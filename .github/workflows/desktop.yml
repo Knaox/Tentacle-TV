@@ -26,6 +26,12 @@
 # Microsoft Store exige le paquet à chaque soumission, donc il rebâtit toujours.
 # Une cible qui n'a RIEN à reprendre se construit (`promote-probe.mjs`).
 #
+# CONNEXION DIRECTE À JELLYFIN (`jellyfin_direct`, ÉTEINTE d'office — H-11, décision de Damien du
+# 29/11) : compilée dans le moteur ou non, jamais allumée par l'app. Chaque paquet écrit ce qu'il
+# porte (`build-info.json`, dit par le binaire lui-même) ; une REPRISE dont le binaire testé ne
+# porte pas la valeur demandée (ou ne le dit pas) est REFUSÉE dans `prepare`, avant tout job
+# (`desktop-direct-probe.mjs`, règle `lib/desktop-build-info.mjs`). Un tag `desktop-v*` : éteinte.
+#
 # TOUT EST FIGÉ SUR UN COMMIT : `prepare` publie un `sha`, chaque job checkout CE sha.
 #
 # La version vient de versions.json → `desktop` (SOURCE UNIQUE) : le bureau GPUI la lit À LA
@@ -68,6 +74,10 @@ on:
         description: "Au cran store : reprendre ce qui a déjà été testé (sans effet sur Windows)"
         type: boolean
         default: true
+      jellyfin_direct:
+        description: "Compiler la connexion DIRECTE à Jellyfin (éteinte d'office : seul le serveur Tentacle)"
+        type: boolean
+        default: false
 
 concurrency:
   group: release-desktop-${{ github.ref }}
@@ -104,6 +114,7 @@ jobs:
       linux: ${{ steps.plan.outputs.linux }}
       tag: ${{ steps.plan.outputs.tag }}
       siblings: ${{ steps.plan.outputs.siblings }}
+      jellyfin_direct: ${{ steps.plan.outputs.jellyfin_direct }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -169,6 +180,7 @@ jobs:
           IN_TARGETS: ${{ inputs.targets }}
           IN_CHANNEL: ${{ inputs.channel }}
           IN_PROMOTE: ${{ inputs.promote }}
+          IN_JELLYFIN_DIRECT: ${{ inputs.jellyfin_direct }}
           BUMPED_SHA: ${{ steps.pushed.outputs.sha }}
           # Le pré-contrôle de la reprise (promote-probe.mjs, gh release view).
           ASC_KEY_ID: ${{ secrets.APPLE_API_KEY }}
@@ -185,7 +197,7 @@ jobs:
           TAG="desktop-v$VERSION"
 
           if [ "$EVENT" = "push" ]; then
-            TARGETS="macos,windows,linux"; CHANNEL=store; PROMOTE=false
+            TARGETS="macos,windows,linux"; CHANNEL=store; PROMOTE=false; IN_JELLYFIN_DIRECT=false
             TAG="${GITHUB_REF_NAME}"
             if [[ ! "${GITHUB_REF_NAME}" =~ ^desktop-v${VERSION}(-r[0-9]+)?$ ]]; then
               echo "::error::Tag ${GITHUB_REF_NAME} ≠ desktop-v${VERSION}[-rN] (versions.json → desktop). Mets à jour versions.json (source unique) ou corrige le tag."
@@ -195,6 +207,11 @@ jobs:
             TARGETS="$IN_TARGETS"; CHANNEL="$IN_CHANNEL"; PROMOTE="$IN_PROMOTE"
           fi
           [ "$TARGETS" = "all" ] && TARGETS="macos,windows,linux"
+          # La connexion directe à Jellyfin : `true` ou `false`, rien d'autre (vide = éteinte).
+          case "${IN_JELLYFIN_DIRECT:-false}" in
+            true) DIRECT=true ;; false | "") DIRECT=false ;;
+            *) echo "::error::jellyfin_direct : true ou false, pas « ${IN_JELLYFIN_DIRECT} »."; exit 1 ;;
+          esac
 
           want() { case ",$TARGETS," in *",$1,"*) return 0 ;; *) return 1 ;; esac; }
           plan() {
@@ -222,6 +239,17 @@ jobs:
             fi
           fi
 
+          # La reprise ne livre JAMAIS une autre connexion directe que celle demandée (H-11) : le
+          # binaire testé la dit (`build-info.json`) ; une valeur différente, ou muette, arrête TOUT
+          # le run ici — Windows, qui se reconstruit, ne part pas seul.
+          if [ "$MACOS" = promote ]; then
+            WANTED="$DIRECT" VERSION="$VERSION" node .github/scripts/desktop-direct-probe.mjs macos
+          fi
+          if [ "$LINUX" = promote ]; then
+            WANTED="$DIRECT" VERSION="$VERSION" TAG="$TAG" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" \
+              node .github/scripts/desktop-direct-probe.mjs linux
+          fi
+
           # Linux : le bureau GPUI n'y a pas encore de VIDÉO (surface Linux : étape 8 du chantier).
           # Tant que `apps/desktop/packaging/linux/READY` n'existe pas, Linux ne part PAS au cran store
           # (ni Release publiée, ni manifeste : les installations Electron ne s'y mettraient pas à
@@ -244,11 +272,11 @@ jobs:
             [ -n "$SIBLINGS" ] && SIBLINGS="$SIBLINGS — Windows : Microsoft Store" || SIBLINGS="Windows : Microsoft Store"
           fi
 
-          echo "Desktop ${VERSION} — cran ${CHANNEL} · macos=${MACOS} · windows=${WINDOWS} · linux=${LINUX} · build ${BUILD} · sha ${SHA}"
+          echo "Desktop ${VERSION} — cran ${CHANNEL} · macos=${MACOS} · windows=${WINDOWS} · linux=${LINUX} · build ${BUILD} · sha ${SHA} · connexion directe ${DIRECT}"
           {
             echo "sha=$SHA"; echo "version=$VERSION"; echo "build=$BUILD"; echo "channel=$CHANNEL"
             echo "macos=$MACOS"; echo "windows=$WINDOWS"; echo "linux=$LINUX"
-            echo "tag=$TAG"; echo "siblings=$SIBLINGS"
+            echo "tag=$TAG"; echo "siblings=$SIBLINGS"; echo "jellyfin_direct=$DIRECT"
           } >> "$GITHUB_OUTPUT"
 
       # Le pré-vol demande les TROIS jeux de notes que le bureau consomme : le
@@ -346,6 +374,7 @@ jobs:
           TENTACLE_SIGN_IDENTITY: ${{ env.SIGN_APP }}
           TENTACLE_ENTITLEMENTS: apps/desktop/packaging/macos/entitlements.mas.plist
           TENTACLE_PROVISIONING: /tmp/embedded.provisionprofile
+          TENTACLE_JELLYFIN_DIRECT: ${{ needs.prepare.outputs.jellyfin_direct }}
         run: |
           set -euo pipefail
           bash apps/desktop/packaging/macos/package.sh
@@ -357,6 +386,17 @@ jobs:
         with:
           name: Tentacle-TV-AppStore-pkg
           path: "*.pkg"
+          if-no-files-found: error
+
+      # Ce que porte CE build (la connexion directe, H-11), nommé par sa version ET son numéro :
+      # la reprise du cran store le relit (desktop-direct-probe.mjs). 90 jours : passé ce délai, la
+      # reprise est refusée et le binaire se reconstruit.
+      - name: Upload build-info (reprise)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: desktop-build-info-macos-${{ needs.prepare.outputs.version }}-${{ needs.prepare.outputs.build }}
+          path: ${{ runner.temp }}/dist-macos/build-info.json
+          retention-days: 90
           if-no-files-found: error
 
       - name: Envoi à App Store Connect
@@ -500,6 +540,7 @@ jobs:
           TENTACLE_DIST: ${{ runner.temp }}/dist-windows
           TENTACLE_PACKAGE_VERSION: ${{ needs.prepare.outputs.version }}
           TENTACLE_WINDOWS_FORMAT: msix
+          TENTACLE_JELLYFIN_DIRECT: ${{ needs.prepare.outputs.jellyfin_direct }}
         run: |
           set -euo pipefail
           bash apps/desktop/packaging/windows/package.sh
@@ -619,12 +660,13 @@ jobs:
           TENTACLE_DIST: ${{ runner.temp }}/dist-linux
           TENTACLE_PACKAGE_VERSION: ${{ needs.prepare.outputs.version }}
           TENTACLE_UPDATE_MANAGED_BY: deb
+          TENTACLE_JELLYFIN_DIRECT: ${{ needs.prepare.outputs.jellyfin_direct }}
         run: |
           set -euo pipefail
           bash apps/desktop/packaging/linux/package.sh
           bash apps/desktop/packaging/linux/deb.sh "$TENTACLE_DIST/AppDir" "$TENTACLE_PACKAGE_VERSION" "$TENTACLE_DIST"
           mkdir -p dist-linux
-          cp "$TENTACLE_DIST"/*.deb "$TENTACLE_DIST"/*.tar.gz dist-linux/
+          cp "$TENTACLE_DIST"/*.deb "$TENTACLE_DIST"/*.tar.gz "$TENTACLE_DIST"/build-info.json dist-linux/
           cp "$TENTACLE_DIST"/*.AppImage dist-linux/ 2>/dev/null || true
           ( cd dist-linux && : > SHA256SUMS
             for f in *.deb *.AppImage; do [ -e "$f" ] && sha256sum "$f" >> SHA256SUMS; done )
@@ -638,6 +680,7 @@ jobs:
             dist-linux/*.deb
             dist-linux/*.tar.gz
             dist-linux/*.AppImage
+            dist-linux/build-info.json
           if-no-files-found: error
 
       - name: Upload SHA256SUMS pour le job manifest
@@ -688,6 +731,7 @@ jobs:
             dist-linux/*.tar.gz
             dist-linux/*.AppImage
             dist-linux/SHA256SUMS
+            dist-linux/build-info.json
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
