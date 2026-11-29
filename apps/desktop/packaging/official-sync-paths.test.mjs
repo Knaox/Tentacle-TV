@@ -65,9 +65,11 @@ test('les montées jusqu’à la racine gagnent le niveau ; celles qui restent d
   for (const kept of ['bash "$here/../cross/licenses.sh"', 'cef_scripts="$(cd "$here/../../deps" && pwd)"', 'dll="$here/../packaging/windows/mpv/libmpv-2.dll"']) {
     assert.equal(rewriteText('desktop/packaging/macos/deps/mac-x86_64.sh', kept), kept);
   }
-  const traces = 'const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");\nconst x = ["core", "desktop"];\n';
-  assert.equal(rewriteText('desktop/tools/extension-traces-check.mjs', traces.replace('["core", "desktop"]', '["ls-files", "--", "core", "desktop"]')),
-    'const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");\nconst x = ["ls-files", "--", "core", "apps/desktop"];\n');
+  const traces = 'const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");\nconst x = ["core", "desktop"];\n' +
+    'const SKIPPED_DIRS = ["core/parity/", "desktop/recette/ref/"];\n';
+  const tracesOut = rewriteText('desktop/tools/extension-traces-check.mjs', traces);
+  assert.ok(tracesOut.startsWith('const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");\nconst x = ["core", "apps/desktop"];\n'));
+  assert.match(tracesOut, /"apps\/desktop\/recette\/ref\/",\n  \/\/ .*\n  "apps\/desktop\/crates\/tentacle-gpui-kit\/src\/i18n\/generated\/"\];\n$/);
   assert.equal(rewriteText('desktop/tools/gen-theme.py', 'ROOT = Path(__file__).resolve().parents[2]'), 'ROOT = Path(__file__).resolve().parents[3]');
   const own = 'GENERATED = Path(__file__).resolve().parents[1] / "crates/x"';
   assert.equal(rewriteText('desktop/tools/theme-contrast.py', own), own);
@@ -92,6 +94,10 @@ test('les mentions depuis la racine suivent — jamais un nom qui contient « de
     'le flux (`updates/desktop/latest.json`), la coquille (`apps/desktop-cef/`)',
     'assert!(all.iter().any(|c| c.note.contains("apps/desktop/vendor/")));',
   ].join('\n'));
+  // Dans le Rust, les commentaires suivent, jamais une chaîne (rustfmt, 120 colonnes).
+  const rust = '//! lancé par `desktop/run.sh`\nlet crates = path.parent().expect("desktop/crates");\n';
+  assert.equal(rewriteText('desktop/crates/tentacle-gpui-kit/src/wheel.rs', rust),
+    '//! lancé par `apps/desktop/run.sh`\nlet crates = path.parent().expect("desktop/crates");\n');
   // Le moteur garde sa place, mais ses mentions du bureau suivent.
   assert.equal(rewriteText('core/tools/check.sh', 'node desktop/tools/extension-traces-check.mjs'), 'node apps/desktop/tools/extension-traces-check.mjs');
   // Un fichier du web qui n'est pas dans le bureau (relatif à son dossier) ne bouge pas.

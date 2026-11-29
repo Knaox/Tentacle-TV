@@ -10,7 +10,9 @@
 //  2. les montées JUSQU'À LA RACINE (`$(dirname "$0")/../..`, `parents[2]`, `"../.."` d'un module)
 //     gagnent les mêmes niveaux ;
 //  3. les MENTIONS d'un chemin depuis la racine (`desktop/run.sh`, `$root/desktop/…`,
-//     `ui/crates/tentacle-client`) prennent leur nouvelle place — code, commentaires, carnets ;
+//     `ui/crates/tentacle-client`) prennent leur nouvelle place — scripts, carnets ; dans le Rust, les COMMENTAIRES
+//     seulement (une chaîne allongée déborderait des 120 colonnes de rustfmt, et `"apps/desktop/vendor/"` contient
+//     déjà `"desktop/vendor/"`) ;
 //  4. quelques réécritures NOMMÉES (`SPECIAL`) que rien de général ne couvre : chacune doit s'appliquer,
 //     sinon la synchronisation s'arrête (le clone a changé la ligne : la règle est à revoir).
 import { posix } from 'node:path';
@@ -70,8 +72,12 @@ const ups = (n) => Array.from({ length: n }, () => '..').join('/');
 export const SPECIAL = [
   // Le contrôle passe dans l'espace du bureau par son nom de dossier, sans barre.
   ['desktop/packaging/check.sh', '\n  cd desktop\n', '\n  cd apps/desktop\n'],
-  // La garde F-13 relève les fichiers suivis sous `core/` et sous le bureau.
+  // La garde F-13 relève les fichiers suivis sous `core/` et sous le bureau…
   ['desktop/tools/extension-traces-check.mjs', '"core", "desktop"]', '"core", "apps/desktop"]'],
+  // … hors les traductions aplaties du web, des DONNÉES qui vivent ici à côté du kit (au clone, hors de sa portée).
+  ['desktop/tools/extension-traces-check.mjs', '"apps/desktop/recette/ref/"];',
+    '"apps/desktop/recette/ref/",\n  // Dépôt officiel : les traductions APLATIES du web que le kit embarque (données, `official-sync-paths.mjs`).\n' +
+    '  "apps/desktop/crates/tentacle-gpui-kit/src/i18n/generated/"];'],
   // La façade et la mise à jour vivent dans `apps/desktop/crates/` mais restent de l'espace RACINE (le moteur :
   // ses lints, ses essais, `check.sh --core`) : l'espace du bureau les écarte, sinon son `crates/*` les prendrait.
   ['desktop/Cargo.toml', '\nexclude = ["vendor"]\n',
@@ -106,7 +112,7 @@ export function rewriteText(path, text, hits = new Set()) {
       return line;
     }).join('\n');
   }
-  out = mapMentions(out);
+  out = path.endsWith('.rs') ? out.split('\n').map((line) => (/^\s*\/\//.test(line) ? mapMentions(line) : line)).join('\n') : mapMentions(out);
   for (const [file, before, after] of SPECIAL) {
     if (file !== path) continue;
     if (!out.includes(before)) throw new Error(`la réécriture nommée de ${file} ne s'applique plus (« ${before.trim()} » absent) : le clone a changé ce fichier, la règle est à revoir`);

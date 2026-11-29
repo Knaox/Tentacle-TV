@@ -164,7 +164,7 @@ mod tests {
         // GPUI est embarqué partout, et une copie retouchée dit d'où elle vient.
         let gpui = all.iter().find(|c| c.name == "gpui-pre").expect("gpui-pre");
         assert_eq!(gpui.targets, "wml");
-        assert!(all.iter().any(|c| c.note.contains("apps/desktop/vendor/")));
+        assert!(all.iter().any(|c| c.note.contains("desktop/vendor/")));
     }
 
     #[test]

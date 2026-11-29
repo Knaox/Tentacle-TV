@@ -44,7 +44,9 @@ const WIRE = [
 ];
 
 // Hors contrôle : données de référence, essais, binaires.
-const SKIPPED_DIRS = ["core/parity/", "core/contract/", "apps/desktop/recette/ref/"];
+const SKIPPED_DIRS = ["core/parity/", "core/contract/", "apps/desktop/recette/ref/",
+  // Dépôt officiel : les traductions APLATIES du web que le kit embarque (données, `official-sync-paths.mjs`).
+  "apps/desktop/crates/tentacle-gpui-kit/src/i18n/generated/"];
 const TEST_FILE = /(^|\/)(tests?|testing)\/|_tests\/|(^|[_/])tests?(_[a-z_]+)?\.rs$|_tests\.rs$|test_kit\.rs$|\.test\.[a-z]+$|\.cases\.json$/;
 const TEXT_FILE = /\.(rs|toml|md|mjs|js|ts|py|sh|json|txt|css|yml|yaml)$/;
 
