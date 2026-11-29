@@ -88,9 +88,9 @@ Apache-2.0 (`desktop/vendor/README.md`).
 Images EMBARQUÉES dans l'exécutable (hors crates, donc absentes de `RUST-CRATES.txt`) : les icônes **Phosphor** du kit
 (MIT, `desktop/crates/tentacle-gpui-kit/assets/icons/`, notice `LICENSE-phosphor.txt`) et les drapeaux de
 **country-flag-icons** (MIT, 3:2, 265 SVG, `desktop/crates/tentacle-gpui-admin/assets/flags/`, notice `LICENSE.txt` —
-les mêmes que le web, paquet npm `country-flag-icons`). ⚠️ Les recettes de paquet (`macos/licenses.sh`,
-`cross/licenses.sh`) ne copient pas encore ces deux notices dans `licenses/` : à reprendre dans le clone avant la
-première livraison (la MIT demande la notice avec chaque copie).
+les mêmes que le web, paquet npm `country-flag-icons`). Les recettes de paquet (`macos/licenses.sh`,
+`cross/licenses.sh`) copient ces deux notices dans `licenses/` (`Phosphor.txt`, `country-flag-icons.txt`) : la MIT
+demande la notice avec chaque copie.
 
 | Système | libmpv livrée | Licence effective | État |
 |---|---|---|---|
