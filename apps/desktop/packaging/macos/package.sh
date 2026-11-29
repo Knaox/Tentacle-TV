@@ -2,10 +2,10 @@
 # L'APP macOS du bureau GPUI : `Tentacle.app` — le binaire GPUI (profil `release`, LTO complète),
 # l'assistant de remplacement des mises à jour (`tentacle-update`), libmpv et sa chaîne LGPL
 # minimale (MoltenVK et son manifeste sur Apple Silicon), les licences. Produit HORS du dépôt.
-# Repris de `desktop/tools/package-mac.sh` (Apple Silicon) et du paquet du bureau Rust d'avant
+# Repris de `apps/desktop/tools/package-mac.sh` (Apple Silicon) et du paquet du bureau Rust d'avant
 # (`ui/crates/tentacle-desktop/packaging/macos/package.sh` : Intel), réunis le 29/11/2026.
 #
-#   desktop/packaging/macos/package.sh                    # Apple Silicon, signature AD HOC
+#   apps/desktop/packaging/macos/package.sh                    # Apple Silicon, signature AD HOC
 #   TENTACLE_ARCH=x86_64 …                                # Intel (SDR : libmpv sans Vulkan)
 #   TENTACLE_ARCH=universal …                             # les deux, fusionnés (Mac App Store)
 #   TENTACLE_DIST=<dossier>                               # ailleurs que ~/.cache/tentacle-desktop/dist
@@ -22,7 +22,7 @@
 # (`core/tools/heavy.sh`) et un verrou des builds natifs ; ailleurs (CI) directement.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-root="$(cd "$here/../../.." && pwd)"
+root="$(cd "$here/../../../.." && pwd)"
 pack="$here"
 arch="${TENTACLE_ARCH:-arm64}"
 cache="${TENTACLE_DEPS_CACHE:-$HOME/.cache/tentacle-desktop}"
@@ -45,8 +45,8 @@ chain_of() {
   if [[ -f "$own/lib/libmpv.2.dylib" ]]; then echo "$own"
   elif [[ -f "$legacy/lib/libmpv.2.dylib" ]]; then echo "$legacy"
   else
-    echo "libmpv ($a) introuvable dans $own/lib — arm64 : desktop/packaging/deps/paquet-deps.sh ;" \
-         "x86_64 : desktop/packaging/macos/deps/mac-x86_64.sh" >&2
+    echo "libmpv ($a) introuvable dans $own/lib — arm64 : apps/desktop/packaging/deps/paquet-deps.sh ;" \
+         "x86_64 : apps/desktop/packaging/macos/deps/mac-x86_64.sh" >&2
     return 1
   fi
 }
@@ -87,7 +87,7 @@ for a in "${arches[@]}"; do
   # l'autre, par sa cible Rust.
   if [[ "$a" == arm64 ]]; then out="$desktop_target/release"; target=()
   else out="$desktop_target/x86_64-apple-darwin/release"; target=(--target x86_64-apple-darwin); fi
-  CARGO_TARGET_DIR="$desktop_target" run_heavy cargo build --manifest-path desktop/Cargo.toml \
+  CARGO_TARGET_DIR="$desktop_target" run_heavy cargo build --manifest-path apps/desktop/Cargo.toml \
     -p tentacle-gpui --locked --release ${target[@]+"${target[@]}"}
   # L'assistant : espace RACINE (le moteur n'y est pas compilé).
   CARGO_TARGET_DIR="$desktop_target" run_heavy cargo build -p tentacle-updater --bin tentacle-update \

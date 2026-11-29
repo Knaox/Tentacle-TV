@@ -132,7 +132,7 @@ mod tests {
     fn the_examples_of_the_contract_are_read_from_the_parity_cases() {
         let path = concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../../core/parity/extensions/viewDocument.cases.json"
+            "/../../../../core/parity/extensions/viewDocument.cases.json"
         );
         let text = std::fs::read_to_string(path).unwrap_or_default();
         let views = examples(&text);

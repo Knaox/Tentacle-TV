@@ -2,7 +2,7 @@
 //! coquille CEF : `NSGlassEffectContainerView` (seul son alpha estompe le verre), `NSGlassEffectView`
 //! (`cornerRadius`, `style`, `tintColor`), `NSAppearance` pour la matière. Aucune API privée.
 //!
-//! Le montage (rendu de GPUI retouché, `desktop/vendor/gpui-pre-apple`) : dans le `contentView`,
+//! Le montage (rendu de GPUI retouché, `apps/desktop/vendor/gpui-pre-apple`) : dans le `contentView`,
 //! au-dessus de la vue de GPUI (la page), chaque verre dans sa vue de découpe, puis la vue qui
 //! porte la couche Metal « dessus » de son niveau (le contenu des verres). Aucune ne prend un clic :
 //! la vue de GPUI reçoit tout, comme sans verre.

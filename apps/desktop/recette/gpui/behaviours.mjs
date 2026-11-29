@@ -9,7 +9,7 @@
 //   d18 : « Qui regarde ? » avec « ne plus demander » coché → menu du compte : « Changer de profil » ;
 //   d10 : fiche d'une série : bande des saisons et générique survolés (flèches, bords fondus).
 //
-//   node desktop/recette/gpui/behaviours.mjs [--only d15,d13,…] [--mode serveur|direct] [--port 5915]
+//   node apps/desktop/recette/gpui/behaviours.mjs [--only d15,d13,…] [--mode serveur|direct] [--port 5915]
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { bancSession } from "../ref/host.mjs";

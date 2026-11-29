@@ -2,13 +2,13 @@
 # Lance le bureau GPUI pour un BANC : paquet AGENT (ni Dock, ni activation — il ne passe jamais
 # devant), fenêtre en arrière-plan, profil JETABLE, coffre en mémoire, canal de banc ouvert.
 #
-#   desktop/bench/launch.sh <port> [session.json] [variables=valeur …]
+#   apps/desktop/bench/launch.sh <port> [session.json] [variables=valeur …]
 #
 # - <port> : le canal de banc (127.0.0.1) — une plage par session (brief § 2).
 # - session.json : `{ "server", "token", "user": { "Id", "Name" } }` (la session de banc, hors dépôt).
 # - Le binaire : $TENTACLE_GPUI_BIN, sinon $CARGO_TARGET_DIR/fast/tentacle-gpui
 #   (`cargo build --profile fast -p tentacle-gpui --features bench`).
-# Dit sur la sortie : le pid, le profil. Arrêt : `desktop/bench/ask.py <port> '{"op":"quit"}'`.
+# Dit sur la sortie : le pid, le profil. Arrêt : `apps/desktop/bench/ask.py <port> '{"op":"quit"}'`.
 set -eu
 port="$1"; shift
 session="${1:-}"; [ $# -gt 0 ] && shift
@@ -16,7 +16,7 @@ bin="${TENTACLE_GPUI_BIN:-${CARGO_TARGET_DIR:?CARGO_TARGET_DIR ou TENTACLE_GPUI_
 [ -x "$bin" ] || { echo "binaire introuvable : $bin" >&2; exit 2; }
 # Jamais pendant une mesure au calme d'une autre session.
 # Sauf si la mesure, c'est NOUS : le propriétaire du verrou est un ancêtre de ce lancement
-# (`core/tools/calm.sh node desktop/recette/gpui/instant.mjs`).
+# (`core/tools/calm.sh node apps/desktop/recette/gpui/instant.mjs`).
 calm_ours() {
   owner="$(cut -d' ' -f1 "$HOME/.cache/tentacle-coeur/calm.lock/owner" 2>/dev/null || true)"
   [ -n "$owner" ] || return 1

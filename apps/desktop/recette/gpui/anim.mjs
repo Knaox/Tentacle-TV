@@ -7,7 +7,7 @@
 //     durée et la même courbe ont les mêmes t50 / t90 ;
 //   - une PLANCHE : CEF en haut, GPUI en bas, aux mêmes instants.
 //
-//   node desktop/recette/gpui/anim.mjs [--scenes a,b] [--variant sombre-sans-verre] [--head <sha>] [--port 5911]
+//   node apps/desktop/recette/gpui/anim.mjs [--scenes a,b] [--variant sombre-sans-verre] [--head <sha>] [--port 5911]
 import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

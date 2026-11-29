@@ -5,8 +5,8 @@
 // voit pas), datées depuis le survol ; puis la planche et les distances image à image dans la zone de la carte.
 // Référence CEF (`ref/motion-catalog.mjs` › instant-apercu) : mini-carte 413 ms, vidéo 821 ms (chaud), ~3,0/3,7 s froid.
 //
-//   node desktop/recette/gpui/preview.mjs [--ms 4500] [--repeat 1] [--mode serveur|direct] [--theme dark]
-//   node desktop/recette/gpui/preview.mjs --marks 5 …   → au lieu de la rafale : 5 survols dans la MÊME app (le 1er
+//   node apps/desktop/recette/gpui/preview.mjs [--ms 4500] [--repeat 1] [--mode serveur|direct] [--theme dark]
+//   node apps/desktop/recette/gpui/preview.mjs --marks 5 …   → au lieu de la rafale : 5 survols dans la MÊME app (le 1er
 //   froid, les suivants chauds, comme les prises 2-3 de CEF), repères du kit sondés au canal : `card.<clé>.mini` (née,
 //   puis opaque 140 ms plus tard : le « posée » de CEF est l'opacité > 0,95) et `card.<clé>.mini.video` (1re image
 //   vidéo peinte). Trace `[aperçu]` du kit dans le journal (`TENTACLE_PREVIEW_TRACE=1`).

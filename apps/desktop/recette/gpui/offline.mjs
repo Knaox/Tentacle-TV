@@ -5,7 +5,7 @@
 // En deux temps : sans `--at`, la feuille est seulement capturée (pour y lire la place du bouton) ; avec
 // `--at x,y`, le parcours entier. Chaque étape est une capture SYSTÈME.
 //
-//   node desktop/recette/gpui/offline.mjs [--at 720,610] [--port 5917]
+//   node apps/desktop/recette/gpui/offline.mjs [--at 720,610] [--port 5917]
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { bancSession } from "../ref/host.mjs";

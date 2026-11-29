@@ -4,7 +4,7 @@
 //! raison pour laquelle elles ne peuvent pas agir ici ; une lettre les lance, panneau ouvert) et
 //! « Diagnostic » (des relevés par section, repliables ; « Copier » en fait un texte).
 //!
-//! Présent dans l'app d'ESSAI (`desktop/run.sh`, l'équivalent de la coquille de développement de
+//! Présent dans l'app d'ESSAI (`apps/desktop/run.sh`, l'équivalent de la coquille de développement de
 //! CEF : `TENTACLE_DEBUG_MENU=1`), jamais dans un paquet livré ni dans un banc. Ce qui n'est pas
 //! affiché ne consomme rien : panneau fermé, rien n'est relu ; ouvert, le diagnostic se relit une
 //! fois par seconde.
@@ -30,7 +30,7 @@ actions!(debug_menu, [ToggleDebugMenu]);
 /// Le diagnostic se relit à ce rythme, panneau ouvert.
 const REFRESH: Duration = Duration::from_secs(1);
 
-/// Le menu est-il demandé pour ce lancement ? (`desktop/run.sh` le demande.)
+/// Le menu est-il demandé pour ce lancement ? (`apps/desktop/run.sh` le demande.)
 pub fn wanted() -> bool {
     std::env::var("TENTACLE_DEBUG_MENU").is_ok_and(|value| value == "1" || value == "on")
 }

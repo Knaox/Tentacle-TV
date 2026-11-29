@@ -6,9 +6,15 @@ import { deriveRootManifest, dirMtimePlan, lockNames, lockSubsetProblems, MIRROR
 const manifest = `# En-tête du clone
 [workspace]
 members = ["core/crates/*", "ui/crates/*"]
+# Le bureau a SON espace (\`desktop/Cargo.toml\`).
+exclude = ["desktop"]
 
 [workspace.dependencies]
 serde = "=1.0.229"
+tentacle-core = { path = "core/crates/tentacle-core" }
+tentacle-client = { path = "ui/crates/tentacle-client" }
+tentacle-shell = { path = "ui/crates/tentacle-shell" }
+tentacle-screens-fiche = { path = "ui/crates/tentacle-screens-fiche" }
 
 [profile.release]
 opt-level = "s"
@@ -39,9 +45,18 @@ test('le manifeste dérivé perd les copies de Blitz et leur commentaire', () =>
   assert.ok(out.endsWith('\n') && !out.endsWith('\n\n'));
 });
 
-test('les membres de ui/ sont nommés un par un (pas de glob sur un dossier qui n’est pas une crate)', () => {
+test('les membres de ui/ sont nommés un par un, à leur place (pas de glob sur un dossier qui n’est pas une crate)', () => {
   const out = deriveRootManifest(manifest);
-  assert.match(out, /^members = \["core\/crates\/\*", "ui\/crates\/tentacle-client", "ui\/crates\/tentacle-updater"\]$/m);
+  assert.match(out, /^members = \["core\/crates\/\*", "apps\/desktop\/crates\/tentacle-client", "apps\/desktop\/crates\/tentacle-updater"\]$/m);
+  assert.match(out, /^exclude = \["apps\/desktop"\]$/m);
+});
+
+test('les dépendances de l’espace racine : la façade à sa place, l’interface Dioxus retirée', () => {
+  const out = deriveRootManifest(manifest);
+  assert.match(out, /^tentacle-client = \{ path = "apps\/desktop\/crates\/tentacle-client" \}$/m);
+  assert.match(out, /^tentacle-core = \{ path = "core\/crates\/tentacle-core" \}$/m);
+  assert.ok(!/^tentacle-shell =/m.test(out) && !/^tentacle-screens-fiche =/m.test(out));
+  assert.ok(out.includes('(`apps/desktop/Cargo.toml`)'), 'une mention depuis la racine suit aussi');
 });
 
 test('un réglage de profil ne reste que si sa crate est au verrou', () => {

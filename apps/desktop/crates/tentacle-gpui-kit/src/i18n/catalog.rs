@@ -25,8 +25,8 @@ fn table(lang: Lang) -> Option<&'static HashMap<String, String>> {
     #[cfg(not(target_arch = "wasm32"))]
     {
         let source = match lang {
-            Lang::Fr => include_str!("../../../../../ui/crates/tentacle-shell/src/i18n/generated/fr.json"),
-            Lang::En => include_str!("../../../../../ui/crates/tentacle-shell/src/i18n/generated/en.json"),
+            Lang::Fr => include_str!("generated/fr.json"),
+            Lang::En => include_str!("generated/en.json"),
         };
         // Une table illisible (jamais vu : elle est générée et vérifiée) est
         // vide : l'écran montre les clés plutôt que de s'arrêter.

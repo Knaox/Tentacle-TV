@@ -2,7 +2,7 @@
 # Construit la libmpv de DÉVELOPPEMENT du bureau (`pnpm desktop:deps`), reprise de la coquille CEF
 # (`apps/desktop-cef/scripts/deps/mpv-build.sh`, archivée le 29/11/2026).
 #   base    : fork de la référence andrewrabert/mpv, branche jellium-desktop (ab0467ff24)
-#   + nos correctifs : desktop/packaging/deps/mpv-patches/*.patch (contexte `moltenvk` : mpv dessine dans
+#   + nos correctifs : apps/desktop/packaging/deps/mpv-patches/*.patch (contexte `moltenvk` : mpv dessine dans
 #     une CAMetalLayer fournie par l'hôte, --wid = la couche, --moltenvk-surface-size)
 #   dépendances : Homebrew (ffmpeg, libplacebo, molten-vk, vulkan-loader, libass…)
 #   build LGPL (-Dgpl=false), sans lua/js, avec le binaire `mpv` (témoin natif macvk).
@@ -11,7 +11,7 @@
 # Sortie : $CACHE/deps/mpv/<sha8 du commit construit>/{lib,include,bin}. Le sha est
 # REPRODUCTIBLE (base + correctifs, dates d'auteur, identité `tentacle-cef` gardée EXPRÈS : elle
 # entre dans le sha) : `tentacle-gpui-player` (`video/mpv/ffi.rs`) le connaît (b81be4b7).
-# Usage : desktop/packaging/deps/mpv-build.sh   (idempotent ; ninja -j4) ; cache :
+# Usage : apps/desktop/packaging/deps/mpv-build.sh   (idempotent ; ninja -j4) ; cache :
 #   TENTACLE_DEPS_CACHE (défaut ~/.cache/tentacle-desktop).
 #   MPV_SRC=<clone> : un autre clone que $CACHE/deps/mpv-src (essais d'un axe, sans toucher
 #   au clone partagé).

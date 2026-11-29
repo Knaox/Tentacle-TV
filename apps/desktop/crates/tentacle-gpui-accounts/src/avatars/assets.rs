@@ -11,13 +11,13 @@ macro_rules! portrait {
             $id,
             include_bytes!(concat!(
                 env!("CARGO_MANIFEST_DIR"),
-                "/../../../apps/web/public/avatars/thumbs/",
+                "/../../../../apps/web/public/avatars/thumbs/",
                 $id,
                 ".webp"
             )) as &[u8],
             include_bytes!(concat!(
                 env!("CARGO_MANIFEST_DIR"),
-                "/../../../apps/web/public/avatars/",
+                "/../../../../apps/web/public/avatars/",
                 $id,
                 ".webp"
             )) as &[u8],

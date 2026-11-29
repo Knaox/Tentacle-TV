@@ -6,7 +6,7 @@
 // une réponse 401/403 du trickplay y fait échouer l'épreuve. Référence CEF : vignette visible à ~89 ms, requête
 // `…/trickplay/320/<n>.jpg?mediaSourceId=…&api_key=<jeton>` → 200.
 //
-//   node desktop/recette/gpui/trickplay.mjs [--modes serveur,direct] [--theme dark] [--out <dossier>]
+//   node apps/desktop/recette/gpui/trickplay.mjs [--modes serveur,direct] [--theme dark] [--out <dossier>]
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { bancSession } from "../ref/host.mjs";

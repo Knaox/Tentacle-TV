@@ -1,11 +1,11 @@
 #!/bin/sh
 # La commande d'ESSAI du bureau GPUI — une commande, aucune variable à poser :
 #
-#   desktop/run.sh             construit puis ouvre le bureau GPUI au premier plan
-#   desktop/run.sh --fresh     efface d'abord le profil d'essai (écran de connexion, rien de prérempli)
-#   desktop/run.sh --debug     ouvre en plus le canal de banc (127.0.0.1) et journalise en détail
-#   desktop/run.sh --sans-verre coupe le verre (allumé d'office sur macOS 26, comme la 1.50.0)
-#   desktop/run.sh --build     construit seulement (n'ouvre rien) : le premier lancement sera immédiat
+#   apps/desktop/run.sh             construit puis ouvre le bureau GPUI au premier plan
+#   apps/desktop/run.sh --fresh     efface d'abord le profil d'essai (écran de connexion, rien de prérempli)
+#   apps/desktop/run.sh --debug     ouvre en plus le canal de banc (127.0.0.1) et journalise en détail
+#   apps/desktop/run.sh --sans-verre coupe le verre (allumé d'office sur macOS 26, comme la 1.50.0)
+#   apps/desktop/run.sh --build     construit seulement (n'ouvre rien) : le premier lancement sera immédiat
 #
 # Dans le dépôt officiel : `pnpm dev:desktop` (options après `--`). TENTACLE_DATA_DIR = un autre
 # profil (un banc : un profil JETABLE), TENTACLE_BACKGROUND=1 n'active pas la fenêtre.
@@ -120,7 +120,7 @@ export TENTACLE_VAULT="${TENTACLE_VAULT:-file}"
 [ "$fresh" = 1 ] && { echo "→ profil d'essai effacé : écran de connexion, rien de prérempli."; set -- --fresh; }
 if [ "$debug" = 1 ]; then
   export TENTACLE_BENCH_PORT="$port" RUST_LOG="${RUST_LOG:-info}"
-  echo "→ débogage : canal de banc sur 127.0.0.1:$port (desktop/bench/CANAL.md ; desktop/bench/ask.py $port '{\"op\":\"state\"}')"
+  echo "→ débogage : canal de banc sur 127.0.0.1:$port (apps/desktop/bench/CANAL.md ; apps/desktop/bench/ask.py $port '{\"op\":\"state\"}')"
 fi
 [ "$no_glass" = 1 ] && { echo "→ verre coupé (TENTACLE_LIQUID_GLASS=off)."; export TENTACLE_LIQUID_GLASS=off; }
 echo "→ profil d'essai : $profile"

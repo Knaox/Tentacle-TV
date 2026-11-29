@@ -2,7 +2,7 @@
 //! (classe PUBLIQUE) que les surfaces du kit déclarent (`tentacle_gpui_kit::glass`).
 //!
 //! Le montage (`refonte/vague4b/verre/rapport.md`) : le rendu de GPUI, retouché
-//! (`desktop/vendor/gpui-pre-apple`), découpe chaque image — la page dans la couche de GPUI, les
+//! (`apps/desktop/vendor/gpui-pre-apple`), découpe chaque image — la page dans la couche de GPUI, les
 //! verres posés au-dessus par l'hôte (`host`), leur contenu dans des couches Metal « dessus ». Une
 //! seule fenêtre : clavier, survols, infobulles, animations restent ceux de GPUI.
 //!

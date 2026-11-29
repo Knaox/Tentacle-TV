@@ -3,23 +3,23 @@
 # le coordinateur du chantier rejoue à chaque intégration (`vague4g/controle.sh`), sans la parité
 # TypeScript du moteur, qui vit encore avec `packages/core` dans le clone (`core/tools/check.sh`).
 #
-#   desktop/packaging/check.sh            tout
-#   desktop/packaging/check.sh --core     le moteur, la façade et la mise à jour seulement (espace racine)
-#   desktop/packaging/check.sh --desktop  le bureau seulement (espace `desktop/`)
+#   apps/desktop/packaging/check.sh            tout
+#   apps/desktop/packaging/check.sh --core     le moteur, la façade et la mise à jour seulement (espace racine)
+#   apps/desktop/packaging/check.sh --desktop  le bureau seulement (espace `apps/desktop/`)
 #
 # Bureau : fmt, zones (`gpui-deps-check.mjs`), thème (`gen-theme.py --check`), clippy avec et sans
 # `bench`, le binaire seul, les essais. Moteur : fmt, clippy, essais du moteur, de son habit natif,
 # de la façade (`tentacle-client`) et de la mise à jour ; aucune trace d'extension.
 # Le dossier de compilation vit hors du dépôt (`core/tools/env.sh`, ou CARGO_TARGET_DIR).
 set -euo pipefail
-root="$(cd "$(dirname "$0")/../.." && pwd)"
+root="$(cd "$(dirname "$0")/../../.." && pwd)"
 cd "$root"
 scope="${1:-all}"
 # Les types TypeScript que `cargo test` écrit (ts-rs) : hors du dépôt tant que `packages/core` n'y
 # est pas (ils y entreront avec lui, vague 4.5).
 export TS_RS_EXPORT_DIR="${TS_RS_EXPORT_DIR:-${CARGO_TARGET_DIR:-$HOME/.cache/tentacle-desktop/target}/ts-bindings}"
 [[ -n "${CARGO_TARGET_DIR:-}" ]] || export CARGO_TARGET_DIR="$HOME/.cache/tentacle-desktop/target"
-# Les DEUX espaces cargo (la racine : le moteur ; `desktop/` : le bureau) ne partagent JAMAIS un
+# Les DEUX espaces cargo (la racine : le moteur ; `apps/desktop/` : le bureau) ne partagent JAMAIS un
 # dossier : chacun compile le moteur sous les MÊMES noms d'artefacts, mais pas à l'identique (chemin
 # relatif d'un côté, absolu de l'autre) — au passage suivant, les deux se mêlaient (« multiple
 # different versions of crate `tentacle_core` », vécu le 29/11 ; et la CI garde ce dossier en cache).
@@ -31,7 +31,7 @@ step() { printf '\n== %s\n' "$1"; }
 
 if [[ "$scope" == all || "$scope" == --core ]]; then
   export CARGO_TARGET_DIR="$engine_target"
-  step "moteur : traces d'extension"; node desktop/tools/extension-traces-check.mjs
+  step "moteur : traces d'extension"; node apps/desktop/tools/extension-traces-check.mjs
   step "moteur : format"
   cargo fmt -p tentacle-core -p tentacle-core-native -p tentacle-core-wasm -p tentacle-client -p tentacle-updater --check
   step "moteur : clippy"
@@ -47,7 +47,7 @@ if [[ "$scope" == all || "$scope" == --core ]]; then
 fi
 if [[ "$scope" == all || "$scope" == --desktop ]]; then
   export CARGO_TARGET_DIR="$desktop_target"
-  cd desktop
+  cd apps/desktop
   step "bureau : format"; cargo fmt --all --check
   step "bureau : zones"; node tools/gpui-deps-check.mjs
   step "bureau : thème"; python3 tools/gen-theme.py --check

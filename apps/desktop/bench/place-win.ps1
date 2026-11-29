@@ -1,5 +1,5 @@
 # Déplace la fenêtre visible d'un processus de banc, SOUS toutes les autres, sans l'activer (diagnostic).
-#   powershell -NoProfile -ExecutionPolicy Bypass -File desktop/bench/place-win.ps1 -AppPid <pid> -X 0 -Y 0
+#   powershell -NoProfile -ExecutionPolicy Bypass -File apps/desktop/bench/place-win.ps1 -AppPid <pid> -X 0 -Y 0
 param([int]$AppPid, [int]$X, [int]$Y)
 Add-Type -TypeDefinition @"
 using System; using System.Runtime.InteropServices;

@@ -110,7 +110,7 @@ pub fn start(launch: &Launch, cx: &mut App) {
     route::apply_guards(cx);
 
     menus::install(cx);
-    // Le menu de débogage de la référence : l'app d'essai (`desktop/run.sh`), ou un banc qui le
+    // Le menu de débogage de la référence : l'app d'essai (`apps/desktop/run.sh`), ou un banc qui le
     // demande (`TENTACLE_DEBUG_MENU=1`) ; jamais un paquet livré.
     if debug::wanted() {
         debug::install(cx);

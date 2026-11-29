@@ -4,7 +4,7 @@
 // (rendu relu du GPU), écart pixel à pixel avec `<référence>/<zone>/<route>/<variante>/page.png` et une paire
 // côte à côte, plus un résultat JSON (adresse rendue, calme, modale, images encore en vol, écart).
 //
-//   node desktop/recette/gpui/carte.mjs --lot accueil,bibliotheque --mode serveur|direct --out <dossier jetable>
+//   node apps/desktop/recette/gpui/carte.mjs --lot accueil,bibliotheque --mode serveur|direct --out <dossier jetable>
 //        [--themes sombre,clair] [--account Knaoxtest] [--port 5900] [--only id,id] [--variant verre|sans-verre]
 //        [--wait 10000] [--settle 600] [--slices]  (tranches défilées de 800 pt, comme la référence)
 //
@@ -41,13 +41,13 @@ if (!out) {
   console.error("carte : --out <dossier jetable> est requis");
   process.exit(2);
 }
-const COMPARE = join(here, "../../../ui/recette/compare.mjs");
+const COMPARE = join(here, "../../../../ui/recette/compare.mjs");
 const wanted = (r) => (r.account ?? "Knaoxtest") === account && !r.stay && (!only.length || only.includes(r.id));
 const routes = arg("lot", "coquille").split(",").flatMap((name) => LOTS[name] ?? []).filter(wanted);
 const ids = await resolveIds(await bancSession(account));
 const sessionFile = mode === "direct" ? join(KEEP, `session-direct-${account}.json`) : join(KEEP, `session-${account}.json`);
 if (!existsSync(sessionFile)) {
-  console.error(`séance absente : ${sessionFile} (direct : node desktop/recette/gpui/direct-session.mjs ${account})`);
+  console.error(`séance absente : ${sessionFile} (direct : node apps/desktop/recette/gpui/direct-session.mjs ${account})`);
   process.exit(2);
 }
 mkdirSync(join(out, "paires"), { recursive: true });

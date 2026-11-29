@@ -1,5 +1,5 @@
 //! Les POLICES embarquées : les instances statiques de Figtree et Bricolage Grotesque
-//! (`typography.rs`, `desktop/tools/font_instances.py`), enregistrées avant toute fenêtre.
+//! (`typography.rs`, `apps/desktop/tools/font_instances.py`), enregistrées avant toute fenêtre.
 //!
 //! Windows : telles quelles, DirectWrite les range mal (relevé du 17/11 par une sonde
 //! `IDWriteFontSet`) — il nomme chaque instance d'après la table `STAT` héritée de la police

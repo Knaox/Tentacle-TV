@@ -114,7 +114,7 @@ for pair in "FFmpeg-$FFMPEG_TAG:$s/ffmpeg/COPYING.LGPLv2.1" "mpv:$s/mpv/LICENSE.
   cp "${pair#*:}" "$lic/${pair%%:*}.txt"
 done
 printf '%s\n' "Bibliothèques tierces de Tentacle TV (paquet macOS). Construites par" \
-  "desktop/packaging/deps/paquet-libs.sh et paquet-deps.sh du dépôt" \
+  "apps/desktop/packaging/deps/paquet-libs.sh et paquet-deps.sh du dépôt" \
   "https://github.com/Knaox/Tentacle-TV (versions, options et correctifs y figurent, au tag" \
   "desktop-vX.Y.Z de la version) ; FFmpeg $FFMPEG_TAG en LGPL 2.1, sans composant GPL ni" \
   "nonfree ; libmpv et FFmpeg sont des bibliothèques dynamiques de Contents/Frameworks, que" \

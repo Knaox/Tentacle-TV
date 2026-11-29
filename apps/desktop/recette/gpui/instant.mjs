@@ -5,7 +5,7 @@
 //   `inFlight` à 0) ; fin-transition : `transition` retombée ; et, si le canal a l'op `trace` (demandée à `socle`),
 //   ses horodatages de première image — sinon ces repères sont ceux du SONDAGE (un `state` toutes les ~2 ms), dits tels.
 //
-//   node desktop/recette/gpui/instant.mjs [--port 5910] [--repeat 5] [--account Knaoxtest] [--server http://127.0.0.1:13001]
+//   node apps/desktop/recette/gpui/instant.mjs [--port 5910] [--repeat 5] [--account Knaoxtest] [--server http://127.0.0.1:13001]
 //
 // Le binaire : `TENTACLE_GPUI_BIN` (construit avec `--features bench`). Arrière-plan, paquet agent, muet (app.mjs).
 import { appendFileSync, mkdirSync, rmSync } from "node:fs";

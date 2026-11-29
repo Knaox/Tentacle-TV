@@ -1,4 +1,4 @@
-# `desktop/packaging/` — construire, empaqueter et contrôler le bureau GPUI
+# `apps/desktop/packaging/` — construire, empaqueter et contrôler le bureau GPUI
 
 Depuis le 29/11/2026, le bureau GPUI est le bureau OFFICIEL de Tentacle TV (`Tentacle-TV`, `pnpm dev:desktop`). Ce dossier
 réunit ce qui le fait sortir du dépôt : les paquets par système, la chaîne de lecture (libmpv LGPL), les ressources (icônes,

@@ -12,7 +12,7 @@
 //!     .run(|_, window, cx| player::toggle_hwdec(window, cx)));
 //! debug::add_section(cx, |cx| player::debug_sections(cx));
 //! ```
-//! Inerte hors d'un lancement de débogage (`desktop/run.sh`) : rien n'est rendu, rien n'est relu.
+//! Inerte hors d'un lancement de débogage (`apps/desktop/run.sh`) : rien n'est rendu, rien n'est relu.
 use std::rc::Rc;
 
 use gpui::{App, Global, Window};

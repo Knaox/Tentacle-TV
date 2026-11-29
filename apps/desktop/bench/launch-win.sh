@@ -3,12 +3,12 @@
 # fenêtre garée hors écran, jamais activée (`TENTACLE_BACKGROUND=1`, `background_windows.rs`),
 # muette, canal de banc ouvert, sur un profil DONNÉ (une copie : `refonte/vague4d/profil.py`).
 #
-#   desktop/bench/launch-win.sh <port> <dossier du profil> [variables=valeur …]
+#   apps/desktop/bench/launch-win.sh <port> <dossier du profil> [variables=valeur …]
 #
 # - Le binaire : $TENTACLE_GPUI_BIN, sinon $CARGO_TARGET_DIR/fast/tentacle-gpui.exe
 #   (`cargo build --profile fast -p tentacle-gpui --features bench`) ; `libmpv-2.dll` posée à côté.
 # - Le coffre reste celui du profil (pas `TENTACLE_VAULT=memory` : la session est dans la copie).
-# Dit sur la sortie : le pid Windows et le journal. Arrêt : `desktop/bench/ask.py <port> '{"op":"quit"}'`.
+# Dit sur la sortie : le pid Windows et le journal. Arrêt : `apps/desktop/bench/ask.py <port> '{"op":"quit"}'`.
 set -eu
 port="$1"; profile="$2"; shift 2
 here="$(cd "$(dirname "$0")" && pwd)"

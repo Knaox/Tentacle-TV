@@ -3,11 +3,11 @@
 //   fiche  : haut de la fiche de Metropolis (rangée d'actions : « Bande-annonce », « Regarder ensemble ») ;
 //   verre  : menu « Plus » ouvert, verre allumé (d'office) puis coupé (`TENTACLE_LIQUID_GLASS=off`), sombre et clair
 //            (D-6 ; fenêtre INACTIVE au banc : le verre natif y est plus sombre qu'à l'écran de Damien) ;
-//   langue : démarrage SANS langue imposée, comme `desktop/run.sh` (`LANG=fr_FR.UTF-8`) : la langue du COMPTE
+//   langue : démarrage SANS langue imposée, comme `apps/desktop/run.sh` (`LANG=fr_FR.UTF-8`) : la langue du COMPTE
 //            (Knaoxtest = `en` au serveur) doit l'emporter, comme CEF ;
 //   anglais: l'accueil en anglais imposé (`TENTACLE_LANG=en`), sombre et clair.
 //
-//   node desktop/recette/gpui/visuals.mjs [--only fiche,verre,langue,anglais] [--port 5918]
+//   node apps/desktop/recette/gpui/visuals.mjs [--only fiche,verre,langue,anglais] [--port 5918]
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { captureWindow } from "../lib/agent.mjs";

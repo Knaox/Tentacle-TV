@@ -6,7 +6,7 @@
 // CEF (`anim/mesures.md`, 3 prises) : route 45-51 · écran de chargement 54-370 · lecture (barre partie) 96 / 579 / 1137.
 // La 1re image vidéo de CEF n'entre pas dans son film (mpv sous la page) : la « lecture » de CEF est la borne comparable.
 //
-//   node desktop/recette/gpui/player-open.mjs [--repeat 3] [--mode serveur|direct] [--port 5914]
+//   node apps/desktop/recette/gpui/player-open.mjs [--repeat 3] [--mode serveur|direct] [--port 5914]
 import { mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { bancSession } from "../ref/host.mjs";

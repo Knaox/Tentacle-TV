@@ -4,7 +4,7 @@
 // Capture SYSTÈME (la vidéo comprise), puis une planche par écran : CEF à gauche, GPUI à droite, une ligne par variante.
 // Références : `reference/cef-0660079d1/<zone>/<écran>/<variante>/page.png` (français) et `…-en/…` (anglais).
 //
-//   node desktop/recette/gpui/path.mjs [--head <sha>] [--screens accueil,fiche,lecteur,reglages] [--port 5918]
+//   node apps/desktop/recette/gpui/path.mjs [--head <sha>] [--screens accueil,fiche,lecteur,reglages] [--port 5918]
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";

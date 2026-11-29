@@ -1,4 +1,4 @@
-//! GÉNÉRÉ par `desktop/tools/gen-theme.py` depuis `apps/web/src/theme/liquidGlassTokens.css` — ne se retouche pas.
+//! GÉNÉRÉ par `apps/desktop/tools/gen-theme.py` depuis `apps/web/src/theme/liquidGlassTokens.css` — ne se retouche pas.
 //! Le clair du bureau s'écarte du web là où `DESKTOP_LIGHT` le dit (D-47).
 //! Un jeton CSS `--fill-soft` devient le champ `fill_soft` (couleur, ombre) ou la constante `FILL_SOFT`.
 #![allow(unused_imports, clippy::excessive_precision, clippy::approx_constant)]

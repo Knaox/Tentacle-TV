@@ -1,9 +1,12 @@
 // La RÈGLE de la synchronisation du bureau GPUI, du clone du chantier (`Tentacle-Coeur`) vers le
 // dépôt officiel (`Tentacle-TV`) : quels chemins sont recopiés tels quels, et comment l'espace
 // cargo RACINE est dérivé pour le dépôt officiel, qui n'a pas l'interface Dioxus du clone.
-// Pure (aucune entrée-sortie), essais : `node --test desktop/packaging/official-sync.test.mjs`.
+// Pure (aucune entrée-sortie), essais : `node --test desktop/packaging/official-sync.test.mjs`. La PLACE de
+// chaque chemin dans le dépôt officiel (rangé le 29/11 : `apps/desktop/`) : `official-sync-paths.mjs`.
+import { mapMentions, placeOf } from './official-sync-paths.mjs';
 
-/** Recopiés À L'IDENTIQUE depuis le commit du clone (le dépôt officiel n'y retouche jamais). */
+/** Recopiés depuis le commit du clone (le dépôt officiel n'y retouche jamais), À LEUR PLACE (`placeOf`) :
+ *  chemins du CLONE. */
 export const MIRRORED = [
   'core',
   'desktop',
@@ -23,18 +26,20 @@ export const MIRRORED = [
   'docs/FAMILLE-DIRECT.md',
 ];
 
-/** Les crates de `ui/crates/` que le dépôt officiel reçoit : les membres EXPLICITES de son espace racine. */
+/** Les crates de `ui/crates/` que le dépôt officiel reçoit : les membres EXPLICITES de son espace racine
+ *  (chemins du clone ; à leur place, elles vivent dans `apps/desktop/crates/`). */
 export const UI_CRATES = MIRRORED.filter((p) => /^ui\/crates\/[^/]+$/.test(p));
 
 /** Dérivés par cette règle (Cargo.toml) et par cargo lui-même (Cargo.lock, élagué). */
 export const DERIVED = ['Cargo.toml', 'Cargo.lock'];
 
 export const DERIVED_HEADER = [
-  '# ⚠️ FICHIER DÉRIVÉ — ne pas le retoucher ici : il est réécrit par',
-  '# `node desktop/packaging/official-sync.mjs` depuis le `Cargo.toml` du clone du chantier',
+  '# ⚠️ FICHIER DÉRIVÉ — ne pas le retoucher ici : il est réécrit par la synchronisation',
+  '# (`apps/desktop/packaging/official-sync.mjs`) depuis le `Cargo.toml` du clone du chantier',
   '# (`Tentacle-Coeur`), SANS ses `[patch.crates-io]` (les copies de Blitz de l’interface Dioxus,',
-  '# `ui/vendor/`, qui n’entrent pas dans ce dépôt) ni les réglages de profil des crates qui ne sont',
-  '# plus au verrou. Le verrou (`Cargo.lock`) est celui du clone élagué par cargo : mêmes versions.',
+  '# `ui/vendor/`, qui n’entrent pas dans ce dépôt), ni ses crates Dioxus, ni les réglages de profil',
+  '# des crates qui ne sont plus au verrou ; ses chemins à leur place d’ici (`apps/desktop/`). Le',
+  '# verrou (`Cargo.lock`) est celui du clone élagué par cargo : mêmes versions.',
   '',
 ].join('\n');
 
@@ -60,7 +65,8 @@ export function tomlSections(text) {
 /**
  * Le `Cargo.toml` racine du dépôt officiel, d'après celui du clone : sans `[patch.crates-io]`,
  * sans les `[profile.<p>.package.<crate>]` dont la crate n'est pas dans `lockedNames` (si donné),
- * avec l'en-tête « dérivé ». Les commentaires qui PRÉCÈDENT un bloc retiré partent avec lui.
+ * sans les crates de `ui/` qui ne viennent pas, ses chemins à leur place (`placeOf`), avec l'en-tête
+ * « dérivé ». Les commentaires qui PRÉCÈDENT un bloc retiré partent avec lui.
  */
 export function deriveRootManifest(text, lockedNames = null) {
   const sections = tomlSections(text);
@@ -73,13 +79,23 @@ export function deriveRootManifest(text, lockedNames = null) {
       (prof && lockedNames && !lockedNames.has(prof[1].replace(/^"|"$/g, '')));
     if (drop) continue; // son commentaire d'annonce part avec lui (`tomlSections`)
     // `ui/crates/*` désignerait aussi un dossier qui n'est pas une crate (les traductions générées
-    // de `tentacle-shell`) : les membres de `ui/` sont nommés un par un.
-    const lines = h === 'workspace'
-      ? section.lines.map((l) => (/^members\s*=/.test(l) ? l.replace('"ui/crates/*"', UI_CRATES.map((c) => `"${c}"`).join(', ')) : l))
-      : section.lines;
+    // de `tentacle-shell`) : les membres de `ui/` sont nommés un par un, à leur place.
+    const workspace = (l) => {
+      if (/^members\s*=/.test(l)) return l.replace('"ui/crates/*"', UI_CRATES.map((c) => `"${placeOf(c)}"`).join(', '));
+      if (/^exclude\s*=/.test(l)) return l.replace('"desktop"', `"${placeOf('desktop')}"`);
+      return l;
+    };
+    // Une crate de `ui/` qui ne vient pas (l'interface Dioxus) n'a rien à faire dans les dépendances.
+    const absent = (l) => {
+      const path = /^[A-Za-z0-9_-]+\s*=\s*\{[^}]*\bpath\s*=\s*"(ui\/[^"]+)"/.exec(l)?.[1];
+      return path !== undefined && placeOf(path) === path;
+    };
+    const lines = h === 'workspace' ? section.lines.map(workspace)
+      : h === 'workspace.dependencies' ? section.lines.filter((l) => !absent(l))
+        : section.lines;
     kept.push({ header: h, lines: [...lines] });
   }
-  const body = kept.map((s) => s.lines.join('\n')).join('\n').replace(/\n{3,}/g, '\n\n').trimEnd();
+  const body = mapMentions(kept.map((s) => s.lines.join('\n')).join('\n')).replace(/\n{3,}/g, '\n\n').trimEnd();
   return `${DERIVED_HEADER}${body}\n`;
 }
 

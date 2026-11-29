@@ -1,6 +1,6 @@
 //! Les SENTINELLES : trois quads que la surface peint pour déclarer son verre dans la scène, et que
 //! le rendu retouché retire toujours. Le CONTRAT est celui de
-//! `desktop/vendor/gpui-pre-apple/src/metal_renderer/glass_split.rs` — mêmes constantes, copiées
+//! `apps/desktop/vendor/gpui-pre-apple/src/metal_renderer/glass_split.rs` — mêmes constantes, copiées
 //! ici parce que le kit ne voit pas le rendu (un essai de la coquille les compare).
 use gpui::{BorderStyle, Bounds, Corners, Edges, Hsla, Pixels, Window, black, quad};
 

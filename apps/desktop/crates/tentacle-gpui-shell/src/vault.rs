@@ -4,7 +4,7 @@
 //!   `tv.tentacle.desktop`, compte = la clé, jamais synchronisé par iCloud — contrat de
 //!   `comptes`, `besoins/bureau-natif.md`), dans l'app EMPAQUETÉE et signée ;
 //! - un binaire de développement (`cargo run`, `run-desktop.sh`) : un fichier 0600 du
-//!   dossier de données (`desktop/run.sh`, les bancs). Raison : le Trousseau lie l'accès d'un
+//!   dossier de données (`apps/desktop/run.sh`, les bancs). Raison : le Trousseau lie l'accès d'un
 //!   élément à la signature du binaire qui l'a créé, et chaque recompilation (signature ad hoc
 //!   nouvelle) ferait surgir une demande de mot de passe du système — `TENTACLE_VAULT=keychain` le force,
 //!   `TENTACLE_VAULT=file` force le fichier, `TENTACLE_VAULT=memory` le garde en mémoire

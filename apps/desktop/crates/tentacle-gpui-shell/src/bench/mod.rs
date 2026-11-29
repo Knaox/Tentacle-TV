@@ -1,6 +1,6 @@
 //! Le CANAL DE BANC : piloter et relire l'app sans passer devant l'utilisateur. Ouvert par la
 //! variable d'environnement `TENTACLE_BENCH_PORT` seulement, sur `127.0.0.1`. Une requête JSON par
-//! ligne, une réponse JSON par ligne. Contrat : `desktop/bench/CANAL.md`.
+//! ligne, une réponse JSON par ligne. Contrat : `apps/desktop/bench/CANAL.md`.
 mod ops;
 mod pointer;
 mod report;

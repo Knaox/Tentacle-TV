@@ -4,7 +4,7 @@
 // GARDÉE au lancement suivant, `--fresh` qui la retire, connexion directe à Jellyfin, séance gardée en direct.
 // Le mot de passe du banc n'est jamais imprimé ; le profil est jetable (jamais celui de Damien).
 //
-//   node desktop/recette/gpui/essai.mjs --out <dossier jetable> [--port 5791]
+//   node apps/desktop/recette/gpui/essai.mjs --out <dossier jetable> [--port 5791]
 import { execFileSync } from "node:child_process";
 import { createConnection } from "node:net";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";

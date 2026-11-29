@@ -1,4 +1,4 @@
-// Le bureau GPUI au banc (session `recette`, vague 4) : lancement par `desktop/bench/launch.sh` (paquet AGENT,
+// Le bureau GPUI au banc (session `recette`, vague 4) : lancement par `apps/desktop/bench/launch.sh` (paquet AGENT,
 // arrière-plan, profil jetable, coffre en mémoire, muet), canal de banc (une requête JSON par ligne), garde du
 // premier plan par PID — l'app ne passe JAMAIS devant ; si elle y passe, elle est arrêtée net.
 import { execFileSync } from "node:child_process";

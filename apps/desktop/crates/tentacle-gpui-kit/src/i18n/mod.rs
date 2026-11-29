@@ -1,6 +1,6 @@
 //! Les TEXTES de l'interface — UNE source : les locales TypeScript de
 //! `packages/shared/src/i18n/locales/{fr,en}/`, aplaties par `ui/tools/gen-i18n.mjs` en
-//! `ui/crates/tentacle-shell/src/i18n/generated/{fr,en}.json` (une clé `espace:chemin.de.la.clé`
+//! `apps/desktop/crates/tentacle-gpui-kit/src/i18n/generated/{fr,en}.json` (une clé `espace:chemin.de.la.clé`
 //! par ligne), que ce module EMBARQUE tel quel. Jamais une chaîne en dur : `t!("espace:clé")`,
 //! `t!("espace:clé", count = n, name = nom)`. Les clés ne se renomment jamais.
 //!

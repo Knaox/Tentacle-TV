@@ -3,7 +3,7 @@
 // `tentacle-client` (la porte du moteur), `tentacle-gpui-kit`, `gpui`, `gpui-base` et `serde*`.
 // Ni requête HTTP, ni règle recopiée, ni autre zone, ni la coquille.
 //
-//   node desktop/tools/gpui-deps-check.mjs        # sort en erreur si une arête interdite existe
+//   node apps/desktop/tools/gpui-deps-check.mjs        # sort en erreur si une arête interdite existe
 //
 // Tolérances (décidées, écrites ici) :
 //  - `tentacle-gpui-player` porte le NATIF de la vidéo (libmpv, couches, fenêtres) ;

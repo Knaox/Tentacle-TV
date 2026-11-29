@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Parle au canal de banc : ask.py <port> '<requête JSON>' … — une réponse JSON par ligne.
 
-    desktop/bench/ask.py 5710 '{"op":"waitCalm"}' '{"op":"state"}' '{"op":"shot","path":"/tmp/a.png"}'
+    apps/desktop/bench/ask.py 5710 '{"op":"waitCalm"}' '{"op":"state"}' '{"op":"shot","path":"/tmp/a.png"}'
 
-Sort en erreur (1) si une réponse dit `"ok": false`. Contrat : desktop/bench/CANAL.md.
+Sort en erreur (1) si une réponse dit `"ok": false`. Contrat : apps/desktop/bench/CANAL.md.
 """
 import json
 import socket

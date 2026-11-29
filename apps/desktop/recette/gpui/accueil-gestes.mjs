@@ -3,7 +3,7 @@
 // flèche d'une rangée, survol des ronds de la bannière — rejoués par les REPÈRES (`rail.*`, `card.*`, `hero.*`), en paire
 // avec l'état de CEF. Session `recette`, vague 4E.
 //
-//   node desktop/recette/gpui/accueil-gestes.mjs --mode serveur|direct --out <dossier jetable> [--theme sombre] [--port 5901]
+//   node apps/desktop/recette/gpui/accueil-gestes.mjs --mode serveur|direct --out <dossier jetable> [--theme sombre] [--port 5901]
 import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";

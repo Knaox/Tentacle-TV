@@ -1,6 +1,6 @@
 //! L'icône de la marque dans l'exécutable WINDOWS (F-10) : GPUI la charge (ressource n° 1) pour la
 //! fenêtre et la barre des tâches. C'est l'`icon.ico` que `brand/generate-icons.py` écrit pour le
-//! bureau (`desktop/packaging/icons/`), jamais redessinée. Ailleurs, rien (macOS : le paquet et `platform::set_app_icon`).
+//! bureau (`apps/desktop/packaging/icons/`), jamais redessinée. Ailleurs, rien (macOS : le paquet et `platform::set_app_icon`).
 use std::path::PathBuf;
 
 fn main() {

@@ -54,7 +54,7 @@ mimalloc = { version = "=0.1.52", default-features = false }
 
 [features]
 # Le banc du lecteur : `pip_render` relit la fenêtre PiP sans écran (`Window::render_to_image`, réservé
-# au `test-support` de GPUI) — jamais dans le binaire livré ni dans `desktop/run.sh`.
+# au `test-support` de GPUI) — jamais dans le binaire livré ni dans `apps/desktop/run.sh`.
 bench = ["gpui/test-support"]
 
 [[example]]

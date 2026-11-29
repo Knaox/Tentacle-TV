@@ -13,7 +13,7 @@
 #   TENTACLE_MSIX_IDENTITY_NAME / TENTACLE_MSIX_PUBLISHER     (identité du Partner Center ; défaut : le bureau)
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-root="$(cd "$here/../../.." && pwd)"
+root="$(cd "$here/../../../.." && pwd)"
 case "$(uname -s)" in MINGW* | MSYS* | CYGWIN*) ;; *) echo "à lancer sur Windows (Git Bash)" >&2; exit 2 ;; esac
 cache="${TENTACLE_DEPS_CACHE:-$HOME/.cache/tentacle-desktop}"
 dist="${TENTACLE_DIST:-$cache/dist/windows-x64}"
@@ -26,7 +26,7 @@ cd "$root"
 if [[ -n "${TENTACLE_UPDATE_PUBLIC_KEYS:-}" && -z "${TENTACLE_UPDATE_FEED:-}" ]]; then
   export TENTACLE_UPDATE_FEED="$TENTACLE_UPDATE_FEED_BASE/${TENTACLE_UPDATE_CHANNEL:-stable}.json"
 fi
-CARGO_TARGET_DIR="$target" cargo build --manifest-path desktop/Cargo.toml -p tentacle-gpui --locked --release --target "$triple"
+CARGO_TARGET_DIR="$target" cargo build --manifest-path apps/desktop/Cargo.toml -p tentacle-gpui --locked --release --target "$triple"
 CARGO_TARGET_DIR="$target" cargo build -p tentacle-updater --bin tentacle-update --locked --release --target "$triple"
 out="$target/$triple/release"
 version="${TENTACLE_PACKAGE_VERSION:-$(sed -n 's/.*"desktop": *"\([0-9.]*\)".*/\1/p' versions.json)}"

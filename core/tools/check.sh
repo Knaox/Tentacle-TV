@@ -19,8 +19,8 @@ cd "$(dirname "$0")/../.."
 # dérivation qui manque — un type arrivé par une fusion — se pose par l'outil, jamais à la main.
 node core/tools/wire-derives.mjs --check >/dev/null
 # Aucune trace d'extension dans le cœur ni le bureau (F-13) : une fonction se lit sur le CONTRAT déclaré, un nom
-# d'extension vient de SON manifeste (`desktop/tools/extension-traces-check.mjs`, sa liste des noms qui traversent).
-node desktop/tools/extension-traces-check.mjs
+# d'extension vient de SON manifeste (`apps/desktop/tools/extension-traces-check.mjs`, sa liste des noms qui traversent).
+node apps/desktop/tools/extension-traces-check.mjs
 cargo fmt -p tentacle-core -p tentacle-core-native -p tentacle-core-wasm --check
 # Sans `-p` ni `--workspace` : les `default-members`, le moteur seul.
 cargo clippy --all-targets --locked -- -D warnings

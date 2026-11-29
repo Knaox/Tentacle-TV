@@ -3,25 +3,25 @@
 
 Lit `apps/web/src/theme/tokens.css` et `liquidGlassTokens.css` (`:root` = sombre,
 `:root[data-theme="light"]` = clair, qui ne redéclare que ce qui change) et écrit
-`desktop/crates/tentacle-gpui-kit/src/theme/generated/` : les couleurs (`Palette`), les ombres
+`apps/desktop/crates/tentacle-gpui-kit/src/theme/generated/` : les couleurs (`Palette`), les ombres
 (`Shadows`), les longueurs, durées et courbes. Rien ne s'y retouche à la main.
 
-    python3 desktop/tools/gen-theme.py           # régénère
-    python3 desktop/tools/gen-theme.py --check   # refuse une table qui n'est plus celle des jetons
+    python3 apps/desktop/tools/gen-theme.py           # régénère
+    python3 apps/desktop/tools/gen-theme.py --check   # refuse une table qui n'est plus celle des jetons
 """
 import json
 import re
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 SOURCES = [("tokens", "apps/web/src/theme/tokens.css"), ("glass", "apps/web/src/theme/liquidGlassTokens.css")]
-OUT = ROOT / "desktop/crates/tentacle-gpui-kit/src/theme/generated"
+OUT = ROOT / "apps/desktop/crates/tentacle-gpui-kit/src/theme/generated"
 # D-47 (23/11, Damien : « le thème clair pique les yeux ») : le clair du BUREAU, adouci — des fonds
 # moins blancs (la page de L 0,89 à 0,79, les cartes et feuilles du blanc pur à L 0,88), l'accent un
 # cran plus profond pour garder son contraste sur ces fonds. Contrastes WCAG tenus (AA, 4,5:1) de
 # CHAQUE texte (primaire → quaternaire, accent) sur chaque surface, survol et sélection compris :
-# `desktop/tools/theme-contrast.py`. Le web suivra (vague 4.5) : ces valeurs vont alors dans
+# `apps/desktop/tools/theme-contrast.py`. Le web suivra (vague 4.5) : ces valeurs vont alors dans
 # `tokens.css` et cette table se vide.
 DESKTOP_LIGHT = {
     "tokens": {
@@ -213,7 +213,7 @@ def generate(prefix, css):
         else:
             raw.append((name, dark.expand(value), light.expand(light.tokens[name])))
     out = [
-        f"//! GÉNÉRÉ par `desktop/tools/gen-theme.py` depuis `{dict(SOURCES)[prefix]}` — ne se retouche pas.",
+        f"//! GÉNÉRÉ par `apps/desktop/tools/gen-theme.py` depuis `{dict(SOURCES)[prefix]}` — ne se retouche pas.",
         "//! Le clair du bureau s'écarte du web là où `DESKTOP_LIGHT` le dit (D-47).",
         "//! Un jeton CSS `--fill-soft` devient le champ `fill_soft` (couleur, ombre) ou la constante `FILL_SOFT`.",
         "#![allow(unused_imports, clippy::excessive_precision, clippy::approx_constant)]",
@@ -272,7 +272,7 @@ def main():
             target.write_text(text)
         print(f"{prefix} : {counts[0]} couleurs, {counts[1]} ombres, {counts[2]} mesures, {counts[3]} bruts")
     if stale:
-        sys.exit("le thème généré n'est plus celui des jetons : python3 desktop/tools/gen-theme.py")
+        sys.exit("le thème généré n'est plus celui des jetons : python3 apps/desktop/tools/gen-theme.py")
 
 
 main()

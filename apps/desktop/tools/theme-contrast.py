@@ -2,8 +2,8 @@
 """Les CONTRASTES du thème du bureau (D-47) : chaque texte (primaire → quaternaire, accent) sur
 chaque surface (page, carte, survol, sélection), d'après la palette GÉNÉRÉE, en ratio WCAG 2.
 
-    python3 desktop/tools/theme-contrast.py           # le tableau, sombre et clair
-    python3 desktop/tools/theme-contrast.py --check   # refuse un texte du CLAIR sous 4,5:1 (AA)
+    python3 apps/desktop/tools/theme-contrast.py           # le tableau, sombre et clair
+    python3 apps/desktop/tools/theme-contrast.py --check   # refuse un texte du CLAIR sous 4,5:1 (AA)
 
 L'accent n'est exigé qu'en dehors de la sélection (`surface_4`), comme le web
 (`lightContrast.test.ts`) : il y vaut un trait, rarement un texte. Le sombre est celui du web,

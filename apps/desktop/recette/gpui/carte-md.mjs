@@ -3,7 +3,7 @@
 // (`carte.<mode>.<compte>.json`) et des VERDICTS posés à l'œil par `recette` (un JSON : { "<zone>/<route>|<mode>|<thème>":
 // "ok" | "REC-n, REC-m" | "absent attendu" | … }). Une case sans verdict dit seulement ce que la machine a vu.
 //
-//   node desktop/recette/gpui/carte-md.mjs --results <dossier>[,<dossier>…] --verdicts <verdicts.json> --out carte.md
+//   node apps/desktop/recette/gpui/carte-md.mjs --results <dossier>[,<dossier>…] --verdicts <verdicts.json> --out carte.md
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { LOTS } from "../ref/catalog/index.mjs";

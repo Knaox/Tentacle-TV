@@ -2,7 +2,7 @@
 # L'ÉPREUVE d'une tête intégrée (session `recette`, vague 4E) : rejoue la carte (serveur / direct, sombre / clair, tranches),
 # les gestes, l'accueil, le trickplay et l'administration sur UN binaire de banc, dans un dossier jetable.
 #
-#   desktop/recette/gpui/epreuve.sh <binaire> <dossier de sortie> [port=5901]
+#   apps/desktop/recette/gpui/epreuve.sh <binaire> <dossier de sortie> [port=5901]
 #
 # Rien ne passe devant l'utilisateur (paquet agent, arrière-plan, muet) ; écran verrouillé → arrêt net (GPUI ne dessine rien).
 set -u

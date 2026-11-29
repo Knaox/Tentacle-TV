@@ -1,4 +1,4 @@
-# Composants tiers du bureau GPUI — ÉCRIT par desktop/tools/licenses.py, jamais à la main.
+# Composants tiers du bureau GPUI — ÉCRIT par apps/desktop/tools/licenses.py, jamais à la main.
 # nom	version	licence	cibles (w Windows, m macOS, l Linux)	source	mention
 accesskit	0.24.1	MIT OR Apache-2.0	wml	https://github.com/AccessKit/accesskit	
 accesskit_consumer	0.38.0	MIT OR Apache-2.0	wm	https://github.com/AccessKit/accesskit	
@@ -178,7 +178,7 @@ glow	0.17.0	MIT OR Apache-2.0 OR Zlib	l	https://github.com/grovesNL/glow
 gpu-allocator	0.28.0	MIT OR Apache-2.0	l	https://github.com/Traverse-Research/gpu-allocator	
 gpui-base	0.9.0	Apache-2.0	wml	https://github.com/longbridge/gpui-kit	
 gpui-pre	0.3.11	Apache-2.0	wml	https://github.com/zed-industries/zed	
-gpui-pre-apple	0.3.11	Apache-2.0	m	https://github.com/zed-industries/zed	Modified copy: desktop/vendor/gpui-pre-apple (see its README)
+gpui-pre-apple	0.3.11	Apache-2.0	m	https://github.com/zed-industries/zed	Modified copy: apps/desktop/vendor/gpui-pre-apple (see its README)
 gpui-pre-bench-metrics	0.3.11	Apache-2.0	wml	https://github.com/zed-industries/zed	
 gpui-pre-collections	0.3.11	Apache-2.0	wml	https://github.com/zed-industries/zed	
 gpui-pre-derive-refineable	0.3.11	Apache-2.0	wml	https://github.com/zed-industries/zed	

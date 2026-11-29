@@ -14,7 +14,7 @@
 //!   zone verticale sans verrou d'axe reprendrait le déplacement horizontal À LA VERTICALE.
 //!
 //! `.horizontal_track()` est la SEULE façon de faire défiler de côté : un essai refuse tout
-//! défilement horizontal écrit à la main ailleurs dans `desktop/crates`.
+//! défilement horizontal écrit à la main ailleurs dans `apps/desktop/crates`.
 use std::time::{Duration, Instant};
 
 use gpui::{Axis, Div, Global, ScrollEvent, Stateful, TouchPhase, prelude::*};
@@ -179,7 +179,7 @@ mod tests {
     /// il reprendrait la molette verticale de la page. Tout passe par `.horizontal_track()`.
     #[test]
     fn every_horizontal_scroller_goes_through_the_track() {
-        let crates = Path::new(env!("CARGO_MANIFEST_DIR")).parent().expect("desktop/crates");
+        let crates = Path::new(env!("CARGO_MANIFEST_DIR")).parent().expect("apps/desktop/crates");
         let needles = [concat!("overflow_x", "_scroll("), concat!("overflow", "_scroll(")];
         let mut found = Vec::new();
         let mut pending = vec![crates.to_path_buf()];

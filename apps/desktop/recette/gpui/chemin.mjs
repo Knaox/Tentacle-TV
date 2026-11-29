@@ -4,7 +4,7 @@
 // Chaque geste est joué AUX COORDONNÉES de la référence CEF (un bureau identique y répond pareil) ; chaque étape
 // est capturée et posée à côté de la capture de référence. Le mot de passe du banc n'est jamais imprimé.
 //
-//   node desktop/recette/gpui/chemin.mjs --out <dossier jetable> [--server http://127.0.0.1:13001 | http://127.0.0.1:5449]
+//   node apps/desktop/recette/gpui/chemin.mjs --out <dossier jetable> [--server http://127.0.0.1:13001 | http://127.0.0.1:5449]
 //        [--theme dark|light] [--port 5794] [--account Knaoxtest]
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";

@@ -1,5 +1,5 @@
 //! Le THÈME du bureau : les jetons de la référence (`apps/web/src/theme/tokens.css`), SOMBRE et
-//! CLAIR, GÉNÉRÉS (`desktop/tools/gen-theme.py`) — jamais une valeur recopiée à la main.
+//! CLAIR, GÉNÉRÉS (`apps/desktop/tools/gen-theme.py`) — jamais une valeur recopiée à la main.
 //!
 //! ```ignore
 //! use tentacle_gpui_kit::theme::{self, TextScaleExt};

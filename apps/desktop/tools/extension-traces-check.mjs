@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // La garde « AUCUNE TRACE D'EXTENSION » (F-13, demande de Damien du 24/11) : le cœur Rust (`core/`) et le bureau
-// (`desktop/`) ne connaissent AUCUNE extension — ni son identifiant, ni son nom, ni une règle écrite pour elle, ni les
+// (`apps/desktop/`) ne connaissent AUCUNE extension — ni son identifiant, ni son nom, ni une règle écrite pour elle, ni les
 // services qu'elle pilote. Une extension se lit sur ce qu'elle DÉCLARE (`/api/plugins/active` : ses contrats, ses
 // pages, ses mots) ; son nom vient de SON manifeste, à l'exécution. Ce fichier est le SEUL endroit qui les nomme.
 //
-//   node desktop/tools/extension-traces-check.mjs          # sort en erreur à la première trace
-//   node desktop/tools/extension-traces-check.mjs --list   # le relevé complet, sans erreur (pour nettoyer)
+//   node apps/desktop/tools/extension-traces-check.mjs          # sort en erreur à la première trace
+//   node apps/desktop/tools/extension-traces-check.mjs --list   # le relevé complet, sans erreur (pour nettoyer)
 //
-// Ce qui est contrôlé : tout fichier TEXTE suivi par git sous `core/` et `desktop/` — code, commentaires, scripts,
+// Ce qui est contrôlé : tout fichier TEXTE suivi par git sous `core/` et `apps/desktop/` — code, commentaires, scripts,
 // documents. Ce qui ne l'est pas, et pourquoi (liste fermée, ci-dessous) :
 //  - les DONNÉES DE RÉFÉRENCE (`core/parity/`, `core/contract/`) : des réponses de serveurs et des cas communs avec
 //    le TypeScript, recopiés tels quels — on n'y réécrit pas ce qu'un vrai serveur a répondu ;
@@ -21,8 +21,8 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const SELF = "desktop/tools/extension-traces-check.mjs";
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+const SELF = "apps/desktop/tools/extension-traces-check.mjs";
 
 // Les extensions connues et les services qu'elles pilotent. Une extension nouvelle s'ajoute ICI.
 // Sensible à la casse, chaque forme écrite : « databaseErrorLogs » et « favoritesOnArrival » ne nomment personne.
@@ -44,12 +44,12 @@ const WIRE = [
 ];
 
 // Hors contrôle : données de référence, essais, binaires.
-const SKIPPED_DIRS = ["core/parity/", "core/contract/", "desktop/recette/ref/"];
+const SKIPPED_DIRS = ["core/parity/", "core/contract/", "apps/desktop/recette/ref/"];
 const TEST_FILE = /(^|\/)(tests?|testing)\/|_tests\/|(^|[_/])tests?(_[a-z_]+)?\.rs$|_tests\.rs$|test_kit\.rs$|\.test\.[a-z]+$|\.cases\.json$/;
 const TEXT_FILE = /\.(rs|toml|md|mjs|js|ts|py|sh|json|txt|css|yml|yaml)$/;
 
 function tracked() {
-  const out = execFileSync("git", ["ls-files", "-z", "--", "core", "desktop"], { cwd: root, maxBuffer: 64 << 20 });
+  const out = execFileSync("git", ["ls-files", "-z", "--", "core", "apps/desktop"], { cwd: root, maxBuffer: 64 << 20 });
   return out.toString("utf8").split("\0").filter(Boolean);
 }
 
@@ -84,7 +84,7 @@ for (const file of tracked()) {
 
 const list = process.argv.includes("--list");
 if (findings.length === 0) {
-  console.log("traces d'extension : aucune dans core/ ni desktop/");
+  console.log("traces d'extension : aucune dans core/ ni apps/desktop/");
   process.exit(0);
 }
 const byFile = new Map();

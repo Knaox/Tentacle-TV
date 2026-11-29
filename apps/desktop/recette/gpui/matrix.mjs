@@ -4,7 +4,7 @@
 // différence pixel à pixel avec `<référence>/<zone>/<route>/<variante>/page.png` et une paire côte à côte.
 //
 //   export CARGO_TARGET_DIR=~/.cache/tentacle-coeur/target/v4-recette
-//   node desktop/recette/gpui/matrix.mjs --lot coquille,accueil,bibliotheque,fiche --out <dossier jetable>
+//   node apps/desktop/recette/gpui/matrix.mjs --lot coquille,accueil,bibliotheque,fiche --out <dossier jetable>
 //        [--themes sombre,clair] [--verre] [--only <id,id>] [--port 5790] [--account Knaoxtest] [--states]
 //
 // `--states` rejoue aussi les états SIMPLES de la référence (survol, clic) AUX MÊMES COORDONNÉES que dans la
@@ -34,7 +34,7 @@ if (!out) {
   console.error("matrice : --out <dossier jetable> est requis");
   process.exit(2);
 }
-const COMPARE = join(here, "../../../ui/recette/compare.mjs");
+const COMPARE = join(here, "../../../../ui/recette/compare.mjs");
 const routes = arg("lot", "coquille").split(",").flatMap((name) => LOTS[name] ?? []).filter((r) => (r.account ?? "Knaoxtest") === account && !r.stay && (!only.length || only.includes(r.id)));
 const session = await bancSession(account);
 const ids = await resolveIds(session);

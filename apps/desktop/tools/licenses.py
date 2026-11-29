@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """La liste des composants tiers du BUREAU GPUI, pour Crédits › Licences.
 
-    python desktop/tools/licenses.py          # réécrit le fichier de données
-    python desktop/tools/licenses.py --check  # sort en erreur s'il n'est plus à jour
+    python apps/desktop/tools/licenses.py          # réécrit le fichier de données
+    python apps/desktop/tools/licenses.py --check  # sort en erreur s'il n'est plus à jour
 
 Lit `cargo metadata` (livré avec cargo : aucun outil à installer ; `--locked` : le verrou ne bouge pas,
 seules les sources des crates d'une AUTRE cible manquantes se téléchargent — vérifiées par le verrou,
@@ -11,7 +11,7 @@ NORMALES (ni de développement, ni de compilation : elles ne sont pas embarquée
 composant : nom, version, licence SPDX, cibles où il est embarqué, adresse de sa source.
 
 Les crates de Tentacle (le bureau, le moteur, la façade) ne sont pas des composants tiers ; une copie
-RETOUCHÉE de `desktop/vendor/` en est un, avec sa mention. À relancer après toute montée du verrou.
+RETOUCHÉE de `apps/desktop/vendor/` en est un, avec sa mention. À relancer après toute montée du verrou.
 """
 
 import json
@@ -75,7 +75,7 @@ def row(package):
     note = ""
     if is_vendor:
         folder = os.path.basename(os.path.dirname(package["manifest_path"]))
-        note = f"Modified copy: desktop/vendor/{folder} (see its README)"
+        note = f"Modified copy: apps/desktop/vendor/{folder} (see its README)"
     return package["name"], package["version"], " ".join(license.replace("/", " OR ").split()), source, note
 
 
@@ -92,7 +92,7 @@ def collect():
             entry = rows.setdefault(key, {"row": described, "targets": set()})
             entry["targets"].add(letter)
     lines = [
-        "# Composants tiers du bureau GPUI — ÉCRIT par desktop/tools/licenses.py, jamais à la main.",
+        "# Composants tiers du bureau GPUI — ÉCRIT par apps/desktop/tools/licenses.py, jamais à la main.",
         "# nom\tversion\tlicence\tcibles (w Windows, m macOS, l Linux)\tsource\tmention",
     ]
     for key in sorted(rows, key=lambda k: (k[0].lower(), k[1])):
@@ -107,7 +107,7 @@ def main():
     if "--check" in sys.argv:
         current = open(OUT, encoding="utf-8").read() if os.path.exists(OUT) else ""
         if current != text:
-            print("licenses.tsv n'est plus à jour : python desktop/tools/licenses.py", file=sys.stderr)
+            print("licenses.tsv n'est plus à jour : python apps/desktop/tools/licenses.py", file=sys.stderr)
             sys.exit(1)
         return
     with open(OUT, "w", encoding="utf-8", newline="\n") as file:

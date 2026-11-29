@@ -2,7 +2,7 @@
 //! source de CETTE version (le tag `desktop-v<version>`), puis les composants tiers de CE système —
 //! nom, version en quaternaire, licence à droite, mention, adresse de la source.
 //!
-//! La liste est un fichier de DONNÉES (`licenses.tsv`), écrit par `desktop/tools/licenses.py`
+//! La liste est un fichier de DONNÉES (`licenses.tsv`), écrit par `apps/desktop/tools/licenses.py`
 //! d'après `cargo metadata` : les crates que le binaire embarque sur chaque cible.
 //! Écart : pas de « Textes des licences » (les textes complets lisibles hors ligne).
 use std::sync::OnceLock;
@@ -164,7 +164,7 @@ mod tests {
         // GPUI est embarqué partout, et une copie retouchée dit d'où elle vient.
         let gpui = all.iter().find(|c| c.name == "gpui-pre").expect("gpui-pre");
         assert_eq!(gpui.targets, "wml");
-        assert!(all.iter().any(|c| c.note.contains("desktop/vendor/")));
+        assert!(all.iter().any(|c| c.note.contains("apps/desktop/vendor/")));
     }
 
     #[test]

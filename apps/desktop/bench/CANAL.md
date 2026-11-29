@@ -5,8 +5,8 @@ Piloter et relire l'app **sans passer devant l'utilisateur**. Ouvert par la vari
 (`{"ok": true, …}` ou `{"ok": false, "error": "<code>"}`).
 
 ```bash
-desktop/bench/launch.sh 5710 ~/…/session.json TENTACLE_THEME=light     # paquet agent, arrière-plan, profil jetable
-desktop/bench/ask.py 5710 '{"op":"waitCalm"}' '{"op":"shot","path":"/tmp/x/a.png"}' '{"op":"quit"}'
+apps/desktop/bench/launch.sh 5710 ~/…/session.json TENTACLE_THEME=light     # paquet agent, arrière-plan, profil jetable
+apps/desktop/bench/ask.py 5710 '{"op":"waitCalm"}' '{"op":"shot","path":"/tmp/x/a.png"}' '{"op":"quit"}'
 ```
 
 | `op` | Champs | Fait |
@@ -74,4 +74,4 @@ refermé, ils s'en vont.
 
 GPUI ne pose la cible d'un dépôt (`on_drop`, `drag_over`) qu'à l'image suivant le départ du glisser :
 `down`, des `pointer` avec `"pressed": true` espacés de quelques dizaines de millisecondes, puis `up`.
-`desktop/bench/drag.py <port> x0 y0 x1 y1 [pas]` le joue.
+`apps/desktop/bench/drag.py <port> x0 y0 x1 y1 [pas]` le joue.

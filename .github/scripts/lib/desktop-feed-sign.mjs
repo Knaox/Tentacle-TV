@@ -1,5 +1,5 @@
 // L'ENVELOPPE signée du flux de mise à jour du bureau Rust — celle que l'app ouvre
-// (`ui/crates/tentacle-updater/src/envelope.rs`) :
+// (`apps/desktop/crates/tentacle-updater/src/envelope.rs`) :
 //
 //   { "format": 1, "keyId": "…", "manifest": "<texte JSON>", "signature": "<base64>" }
 //

@@ -24,7 +24,7 @@ use tentacle_core::host::testing::TestHost;
 /// Les cas d'un fichier de `core/parity/` : `(nom, entrée)`.
 fn cases(file: &str) -> Vec<(String, Value)> {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../../core/parity")
+        .join("../../../../core/parity")
         .join(file);
     let text = std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{} illisible", path.display()));
     let parsed: Value = serde_json::from_str(&text).expect("cas communs illisibles");
@@ -119,7 +119,7 @@ fn chaque_intention_rejouee_de_discovery_et_extensions_rend_la_meme_chose() {
     let mut checked = 0;
     for domain in ["discovery", "extensions"] {
         let directory = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../../core/parity")
+            .join("../../../../core/parity")
             .join(domain);
         let mut files: Vec<_> = std::fs::read_dir(&directory)
             .expect("cas communs absents")

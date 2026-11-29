@@ -1,5 +1,5 @@
 #!/bin/sh
-# La commande d'essai de Damien (`desktop/run.sh`) éprouvée SANS passer devant lui (session `recette`) :
+# La commande d'essai de Damien (`apps/desktop/run.sh`) éprouvée SANS passer devant lui (session `recette`) :
 # le MÊME binaire, les MÊMES arguments que la ligne `exec` de run.sh (`--user-data=<profil> [--fresh]`),
 # mais dans un paquet AGENT, en arrière-plan, muet, avec le canal de banc de `--debug`, et sur un profil
 # d'essai JETABLE (jamais celui de Damien : il doit trouver le sien vide). Le coffre est celui du profil

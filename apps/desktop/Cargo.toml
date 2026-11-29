@@ -10,7 +10,8 @@
 resolver = "3"
 members = ["crates/*"]
 # Les copies RETOUCHÉES de crates publiées (`vendor/README.md`) ne sont pas des membres : ni lints, ni essais.
-exclude = ["vendor"]
+# Dépôt officiel : `crates/tentacle-client` et `crates/tentacle-updater` sont de l'espace RACINE (le moteur).
+exclude = ["vendor", "crates/tentacle-client", "crates/tentacle-updater"]
 
 [workspace.package]
 version = "0.1.0"
@@ -23,11 +24,11 @@ publish = false
 # avec l'AGPL. Une montée se fait ici, une ligne à la fois.
 [workspace.dependencies]
 # Le moteur et sa façade typée (`ask(Intent) → Answer`) : la SEULE porte des écrans vers les données.
-tentacle-core = { path = "../core/crates/tentacle-core" }
-tentacle-client = { path = "../ui/crates/tentacle-client" }
+tentacle-core = { path = "../../core/crates/tentacle-core" }
+tentacle-client = { path = "crates/tentacle-client" }
 # La mise à jour du bureau, côté système (enveloppe signée, préparation, échange, assistant) : la
 # crate du bureau Rust d'avant, reprise telle quelle (ring, serde_json, libc : déjà au verrou).
-tentacle-updater = { path = "../ui/crates/tentacle-updater" }
+tentacle-updater = { path = "crates/tentacle-updater" }
 
 # GPUI : l'instantané hebdomadaire du dépôt de Zed (zed@f816e1f, 01/11/2026), publié le 02/11/2026 —
 # vérifié ligne à ligne contre ce commit. `gpui_platform` : le binaire seulement.
@@ -73,7 +74,7 @@ serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = { version = "=1.0.154", features = ["float_roundtrip"] }
 
 # Les crates du bureau. Une ZONE ne dépend que de `tentacle-client`, `tentacle-gpui-kit`, `gpui`,
-# `gpui-base` et `serde*` (`desktop/tools/gpui-deps-check.mjs`).
+# `gpui-base` et `serde*` (`apps/desktop/tools/gpui-deps-check.mjs`).
 tentacle-gpui-kit = { path = "crates/tentacle-gpui-kit" }
 tentacle-gpui-shell = { path = "crates/tentacle-gpui-shell" }
 tentacle-gpui-player = { path = "crates/tentacle-gpui-player" }

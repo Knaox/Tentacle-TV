@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Un GLISSER par le canal de banc : drag.py <port> <x0> <y0> <x1> <y1> [pas]
 
-    desktop/bench/drag.py 5890 400 300 400 520
+    apps/desktop/bench/drag.py 5890 400 300 400 520
 
 Appuie en (x0, y0), passe par `pas` positions intermédiaires bouton tenu (`pointer` avec
 `"pressed": true`), relâche en (x1, y1). Une pause de 40 ms entre deux étapes : GPUI ne pose la
 cible de dépôt (`on_drop`, `drag_over`) qu'à l'image suivant le départ du glisser — envoyés dans la
-même image, le dépôt n'arrive jamais. Contrat : desktop/bench/CANAL.md (`down`, `pointer`, `up`).
+même image, le dépôt n'arrive jamais. Contrat : apps/desktop/bench/CANAL.md (`down`, `pointer`, `up`).
 """
 import json
 import socket

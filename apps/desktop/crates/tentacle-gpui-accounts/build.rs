@@ -1,6 +1,6 @@
 //! La version du bureau (`versions.json` → `desktop`), lue comme la coquille : « À propos ».
 fn main() {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../versions.json");
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../versions.json");
     println!("cargo:rerun-if-changed={path}");
     let text = std::fs::read_to_string(path).unwrap_or_default();
     let version = text

@@ -3,7 +3,7 @@
 // (`/Users/AuthenticateByName`) avec une identité d'appareil à nous, puis la forme que le moteur garde
 // (`tentacle_token`, `tentacle_user`, `tentacle_direct_session`, sans `tentacle_server_url`).
 //
-//   node desktop/recette/gpui/direct-session.mjs [Knaoxtest]   → ~/.cache/tentacle-coeur/recette/v4/session-direct-<compte>.json
+//   node apps/desktop/recette/gpui/direct-session.mjs [Knaoxtest]   → ~/.cache/tentacle-coeur/recette/v4/session-direct-<compte>.json
 //   BANC_JELLYFIN=http://127.0.0.1:5861 BANC_SESSION_TAG=-5861 … → …/session-direct-<compte>-5861.json (le clone de
 //   `lecteur` SANS authentification héritée : D-19).
 //

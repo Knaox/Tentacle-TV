@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Une SUITE d'images par le canal de banc : burst.py <port> <dossier> <secondes> [requête préalable …]
 
-    desktop/bench/burst.py 5830 /tmp/suite 4 '{"op":"waitCalm"}'
+    apps/desktop/bench/burst.py 5830 /tmp/suite 4 '{"op":"waitCalm"}'
 
 Joue d'abord les requêtes données, puis enchaîne `shot` aussi vite que le canal répond pendant
 <secondes> ; écrit `NNN.png` et `times.txt` (ms depuis la première capture, une ligne par image).
-Contrat du canal : desktop/bench/CANAL.md. Analyse : desktop/tools/motion_track.py.
+Contrat du canal : apps/desktop/bench/CANAL.md. Analyse : apps/desktop/tools/motion_track.py.
 """
 import json
 import os

@@ -63,7 +63,7 @@ meson_lib libplacebo "$src/libplacebo" -Dvulkan=enabled -Dvulkan-registry=/usr/s
 
 # FFmpeg : les composants de la coquille, le matériel de Linux à la place de VideoToolbox.
 # shellcheck source=/dev/null
-source "$repo/desktop/packaging/deps/ffmpeg-components.sh"
+source "$repo/apps/desktop/packaging/deps/ffmpeg-components.sh"
 hw="h264_vaapi,hevc_vaapi,vp9_vaapi,av1_vaapi,mpeg2_vaapi,vc1_vaapi,h264_vulkan,hevc_vulkan,av1_vulkan"
 components=()
 for c in "${FFMPEG_COMPONENTS[@]}"; do
@@ -85,7 +85,7 @@ fi
 if [[ ! -f "$stamps/mpv" ]]; then
   echo "== mpv" >&2
   git -C "$src/mpv" checkout -q -- . && git -C "$src/mpv" switch -q paquet-93355861
-  git -C "$src/mpv" apply "$repo/desktop/packaging/deps/mpv-patches-linux/"*.patch
+  git -C "$src/mpv" apply "$repo/apps/desktop/packaging/deps/mpv-patches-linux/"*.patch
   rm -rf "$src/mpv/build-linux"
   meson setup "$src/mpv/build-linux" "$src/mpv" --prefix="$prefix" --libdir=lib --buildtype=release \
     -Db_ndebug=true -Dgpl=false -Dlibmpv=true -Dcplayer=false -Dvulkan=enabled -Dwayland=enabled \

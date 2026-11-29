@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Suivi sous-pixel d'un mouvement dans une suite de captures (`shot` du canal de banc) — D-22.
 
-    python desktop/tools/motion_track.py <dossier> --box x,y,w,h [--box …] [--scale 1.0]
+    python apps/desktop/tools/motion_track.py <dossier> --box x,y,w,h [--box …] [--scale 1.0]
 
 Le dossier contient `NNN.png` (dans l'ordre) et, si possible, `times.txt` (une heure en ms par
 image). Pour chaque boîte (en POINTS de la fenêtre ; `--scale` = facteur de la capture), le

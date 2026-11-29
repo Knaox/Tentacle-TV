@@ -6,7 +6,7 @@
 //!
 //! Verre allumé (macOS 26, réglage « Liquid Glass » d'Apparence, allumé d'office comme la 1.50.0),
 //! la surface déclare son verre dans la scène (`sentinel`) ; le rendu de GPUI, retouché
-//! (`desktop/vendor/gpui-pre-apple`), découpe l'image : la page sous un VRAI `NSGlassEffectView`
+//! (`apps/desktop/vendor/gpui-pre-apple`), découpe l'image : la page sous un VRAI `NSGlassEffectView`
 //! (classe publique d'AppKit, posé par la coquille), le contenu de la surface net par-dessus. La
 //! coquille choisit les verres vivants (budget de 8, jamais de verre sur du verre) ; une surface qui
 //! n'est pas retenue garde son habit. Ailleurs (verre coupé, macOS < 26, Windows, Linux) : rien de

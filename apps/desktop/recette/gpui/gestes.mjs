@@ -2,7 +2,7 @@
 // Les GESTES de la carte (D-51) : un état de la référence CEF (`etat-<nom>.png`) rejoué sur le bureau GPUI par le canal
 // de banc (repères `find`, clics, touches), capturé, mis en paire avec l'état de CEF. Session `recette`, vague 4E.
 //
-//   node desktop/recette/gpui/gestes.mjs --lot barre|fiche|… --mode serveur|direct --out <dossier jetable>
+//   node apps/desktop/recette/gpui/gestes.mjs --lot barre|fiche|… --mode serveur|direct --out <dossier jetable>
 //        [--theme sombre|clair] [--account Knaoxtest] [--port 5901]
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";

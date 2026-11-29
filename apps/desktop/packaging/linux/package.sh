@@ -16,7 +16,7 @@
 #   TENTACLE_DIST=<dossier>  TENTACLE_PACKAGE_VERSION=X.Y.Z  TENTACLE_LINUX_CHAIN=<prefix de libmpv>
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-root="$(cd "$here/../../.." && pwd)"
+root="$(cd "$here/../../../.." && pwd)"
 [[ "$(uname -s)" == Linux ]] || { echo "à lancer sur Linux" >&2; exit 2; }
 arch="$(uname -m)"
 cache="${TENTACLE_DEPS_CACHE:-$HOME/.cache/tentacle-desktop}"
@@ -27,7 +27,7 @@ cd "$root"
 if [[ -n "${TENTACLE_UPDATE_PUBLIC_KEYS:-}" && -z "${TENTACLE_UPDATE_FEED:-}" ]]; then
   export TENTACLE_UPDATE_FEED="$TENTACLE_UPDATE_FEED_BASE/${TENTACLE_UPDATE_CHANNEL:-stable}.json"
 fi
-CARGO_TARGET_DIR="$target" cargo build --manifest-path desktop/Cargo.toml -p tentacle-gpui --locked --release
+CARGO_TARGET_DIR="$target" cargo build --manifest-path apps/desktop/Cargo.toml -p tentacle-gpui --locked --release
 CARGO_TARGET_DIR="$target" cargo build -p tentacle-updater --bin tentacle-update --locked --release
 out="$target/release"
 version="${TENTACLE_PACKAGE_VERSION:-$(sed -n 's/.*"desktop": *"\([0-9.]*\)".*/\1/p' versions.json)}"

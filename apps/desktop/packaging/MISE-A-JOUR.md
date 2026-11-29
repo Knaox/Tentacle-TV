@@ -32,7 +32,7 @@ options et revient sur l'écran où l'on était (`--resume-route` ; jamais une l
 | Où | Quoi |
 |---|---|
 | `core/crates/tentacle-core/src/app_update/` | LA règle, pure (`rule.rs`) ; la lecture du manifeste (`manifest.rs`) ; ce que l'appareil retient (`memory.rs`, clés `tentacle_app_update`, `tentacle_app_update_quiet`) ; l'état d'un lancement, la vue, les gestes. Essais par cas, par la porte, et balayage de propriétés (`tests/`) |
-| `ui/crates/tentacle-updater/` | le SYSTÈME, sans interface ni moteur : enveloppe ed25519, préparation, contrôles, échange atomique, période d'essai, assistant `tentacle-update`, binaire de relecture `tentacle-update-verify` |
+| `apps/desktop/crates/tentacle-updater/` | le SYSTÈME, sans interface ni moteur : enveloppe ed25519, préparation, contrôles, échange atomique, période d'essai, assistant `tentacle-update`, binaire de relecture `tentacle-update-verify` |
 | `ui/crates/tentacle-desktop/src/update/` | le PILOTE : flux compilé et réseau, canal de l'installation, pose et relance, banc par fichiers |
 | `ui/crates/tentacle-screens-ensemble/src/app_update/` | les écrans : avis, écran plein, `/about` — avis et écran plein dans la PEAU de la surcouche de l'app CEF (`skin.rs` : encres opaques, les mêmes en thème clair et sombre) |
 | `.github/scripts/lib/desktop-feed*.mjs` | la décision de ce que la CI publie (voir `CI-PROPOSITION.md`) |

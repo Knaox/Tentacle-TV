@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Le scénario RAM de la zone `ecrans`, joué par le canal de banc (aucune souris réelle, aucun focus pris).
 
-    python desktop/bench/ram_scenario.py <port> <csv de ram-app.ps1> [étapes…]
+    python apps/desktop/bench/ram_scenario.py <port> <csv de ram-app.ps1> [étapes…]
 
 Étapes (dans l'ordre donné ; toutes par défaut) :
   repos      accueil au calme, 60 s
@@ -12,7 +12,7 @@
   apres      accueil au calme, 120 s (la mémoire doit redescendre)
 
 Chaque étape écrit son nom dans `<csv>.tag` (lu par `ram-app.ps1`, une ligne par seconde) et son
-heure de début sur la sortie. Contrat du canal : desktop/bench/CANAL.md.
+heure de début sur la sortie. Contrat du canal : apps/desktop/bench/CANAL.md.
 """
 import json
 import socket

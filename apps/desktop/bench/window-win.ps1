@@ -1,6 +1,6 @@
 # Ce que Windows dit des fenêtres d'un processus — preuve que le banc ne passe pas devant l'utilisateur.
-#   powershell -NoProfile -ExecutionPolicy Bypass -File desktop/bench/window-win.ps1 -AppPid <pid>
-#   powershell -NoProfile -ExecutionPolicy Bypass -File desktop/bench/window-win.ps1 -Foreground
+#   powershell -NoProfile -ExecutionPolicy Bypass -File apps/desktop/bench/window-win.ps1 -AppPid <pid>
+#   powershell -NoProfile -ExecutionPolicy Bypass -File apps/desktop/bench/window-win.ps1 -Foreground
 # Sort : la fenêtre de premier plan (son processus), puis pour chaque fenêtre de premier niveau du
 # processus : visible, rectangle, styles étendus (TOPMOST, TOOLWINDOW, APPWINDOW), et si son rectangle
 # touche un écran. Aucun titre ni contenu de fenêtre d'un AUTRE processus n'est lu.
