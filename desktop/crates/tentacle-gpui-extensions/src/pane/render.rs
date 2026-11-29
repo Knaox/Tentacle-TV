@@ -236,7 +236,7 @@ impl Render for Pane {
 impl Pane {
     /// Ce volet est-il un HUB (une page dont l'en-tête porte la barre d'onglets accrochée) ? Seul un
     /// hub a le halo de marque : la référence le peint dans `HubHeader.tsx` — une page sans hub
-    /// (Sillon « Mes ajouts en cours ») n'en a aucun.
+    /// (une liste en colonne d'une extension de musique) n'en a aucun.
     pub(crate) fn is_hub(&self) -> bool {
         let page = self.kind == PaneKind::Page;
         self.doc
