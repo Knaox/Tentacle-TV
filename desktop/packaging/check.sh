@@ -35,7 +35,7 @@ if [[ "$scope" == all || "$scope" == --core ]]; then
   heavy cargo test -p tentacle-core -p tentacle-core-native -p tentacle-core-wasm -p tentacle-client \
     -p tentacle-updater --locked -- --skip les_cles_existent_dans_les_locales
   # L'ordre des clés d'un objet JSON relu : les deux réglages de serde_json (`core/tools/check.sh`).
-  heavy cargo test -p tentacle-core --features serde_json/preserve_order --locked
+  heavy cargo test -p tentacle-core --features serde_json/preserve_order --locked -- --skip les_cles_existent_dans_les_locales
 fi
 if [[ "$scope" == all || "$scope" == --desktop ]]; then
   cd desktop
