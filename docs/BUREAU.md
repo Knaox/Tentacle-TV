@@ -51,7 +51,16 @@ le thème se génère (`desktop/tools/gen-theme.py --check`) DEPUIS les jetons d
 ## Livrer (`desktop.yml`)
 
 Les mêmes crans et la même page de déploiement qu'avant (`CLAUDE.md`, « Livraison ») — `targets`, `channel`, `version`,
-`promote`, rien de plus. La version est `versions.json` → `desktop`, lue À LA COMPILATION par le bureau.
+`promote`, et `jellyfin_direct` (ci-dessous). La version est `versions.json` → `desktop`, lue À LA COMPILATION par le bureau.
+
+**La connexion directe à Jellyfin** (H-11) : ÉTEINTE dans toute livraison qui ne la demande pas (`jellyfin_direct`, `false`
+d'office ; un tag `desktop-v*` : éteinte). Elle se décide à la COMPILATION, dans le moteur (`tentacle-core`, fonction
+`jellyfin-direct`, `core/…/session/direct_gate.rs`) — rien dans l'app ne la rallume. Éteinte : l'écran de connexion ne
+parle que du serveur Tentacle, aucun Jellyfin proposé, ni Quick Connect de Jellyfin ni « Qui regarde ? » sans serveur ;
+une adresse de Jellyfin « répond, mais ce n'est pas un serveur Tentacle ». En développement :
+`TENTACLE_JELLYFIN_DIRECT=1 pnpm dev:desktop` (ou `pnpm build:desktop`). Chaque paquet porte `build-info.json` (dit par le
+binaire : `tentacle-gpui --build-info`) — `Contents/Resources/` (macOS), à côté de `Tentacle.exe`, `usr/share/tentacle/`
+(Linux) — et une reprise (`promote`) dont le binaire testé ne porte pas la valeur demandée est REFUSÉE dans `prepare`.
 
 | Cible | Paquet | Crans |
 |---|---|---|

@@ -104,6 +104,16 @@ une entrée déclarée que la page n'envoie plus prend son défaut, en silence.
 `server.yml` déclare en plus `windows` (booléen, case « Livrer aussi Tentacle
 Server pour Windows » de la page : un seul run, image Docker + paquet Windows) ;
 `server-windows.yml` déclare aussi `sha`, que la page n'envoie jamais.
+`desktop.yml` déclare en plus **`jellyfin_direct`** (booléen, `false` d'office) : la connexion
+DIRECTE à Jellyfin du bureau, décidée à la COMPILATION par le moteur (fonction `jellyfin-direct`
+de `tentacle-core` ; éteinte, l'app ne parle qu'au serveur Tentacle — « Connectez-vous à votre
+serveur Tentacle », ni écran, ni option, ni Quick Connect de Jellyfin ; décision de Damien du
+29/11, H-11). En développement : `TENTACLE_JELLYFIN_DIRECT=1 pnpm dev:desktop`. **Piège de
+`promote`** : la reprise ressert le binaire du run de TEST, avec SA valeur ; chaque paquet écrit
+ce qu'il porte (`build-info.json`, dit par le binaire, `tentacle-gpui --build-info`), et `prepare`
+REFUSE une reprise dont la valeur diffère ou ne se lit pas (`desktop-direct-probe.mjs`, règle
+`lib/desktop-build-info.mjs`, testée) — on relance alors sans « reprendre ». Proposition pour la
+page : une case, sur le modèle de `windows` (`noJellyfinDirect` pour les autres workflows).
 
 ### Les trois crans
 
