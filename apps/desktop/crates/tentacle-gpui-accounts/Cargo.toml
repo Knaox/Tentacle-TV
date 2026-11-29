@@ -13,5 +13,11 @@ gpui-base = { workspace = true }
 tentacle-client = { workspace = true }
 tentacle-gpui-kit = { workspace = true }
 serde_json = { workspace = true }
+
+[features]
+# La connexion directe à Jellyfin (H-11) : compilée dans le MOTEUR, qui seul la décide ; le binaire
+# la demande (`tentacle-gpui/jellyfin-direct`, `TENTACLE_JELLYFIN_DIRECT=1`).
+jellyfin-direct = ["tentacle-client/jellyfin-direct"]
+
 [lints]
 workspace = true

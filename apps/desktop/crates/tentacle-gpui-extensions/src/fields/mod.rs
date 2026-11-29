@@ -14,7 +14,7 @@ mod values;
 use std::collections::{BTreeMap, HashMap};
 
 use gpui::{Context, Entity, EventEmitter, Subscription};
-use tentacle_client::{ViewField, ViewFieldKind, ViewValue};
+use tentacle_client::{ViewField, ViewFieldKind, ViewValue, state_text};
 use tentacle_gpui_kit::components::{InputState, TextAreaState};
 
 pub use values::{is_posed, number_value, shown_number};
@@ -150,6 +150,18 @@ impl FieldSet {
         cx.notify();
     }
 
+    /// L'état de la vue repose des clés (« Tout effacer », une puce retirée) : une saisie qui dit AUTRE
+    /// chose que la nouvelle valeur s'oublie — sinon le panneau gardait le filtre que la page venait de
+    /// retirer, le comptait (« Filtres avancés 1 ») et le reposait au prochain « Voir N résultats ».
+    pub(crate) fn settle_state(&mut self, state: &BTreeMap<String, String>, cx: &mut Context<Self>) {
+        let before = self.edits.len();
+        self.edits.retain(|key, edit| edit_survives(key, edit, state));
+        if self.edits.len() != before {
+            self.synced.retain(|key, _| !state.contains_key(key));
+            cx.notify();
+        }
+    }
+
     /// Pose la valeur d'un champ et le dit.
     pub(crate) fn edit(&mut self, key: &str, value: ViewValue, cx: &mut Context<Self>) {
         let declared = self
@@ -164,5 +176,33 @@ impl FieldSet {
         }
         cx.emit(FieldEvent::Changed(key.to_owned()));
         cx.notify();
+    }
+}
+
+/// Une saisie survit-elle à un état reposé ? Oui si l'état ne parle pas de sa clé, ou s'il dit la même
+/// chose (« Appliquer » repose justement les saisies). PUR, testé.
+pub(crate) fn edit_survives(key: &str, edit: &ViewValue, state: &BTreeMap<String, String>) -> bool {
+    state.get(key).is_none_or(|value| &state_text(edit) == value)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+
+    use tentacle_client::ViewValue;
+
+    use super::edit_survives;
+
+    #[test]
+    fn tout_effacer_oublie_la_saisie_d_un_filtre() {
+        let netflix = ViewValue::List(vec!["8".to_owned()]);
+        let cleared = BTreeMap::from([("providers".to_owned(), String::new())]);
+        assert!(!edit_survives("providers", &netflix, &cleared));
+        // « Appliquer » repose la saisie elle-même : elle reste jusqu'à la vue relue.
+        let applied = BTreeMap::from([("providers".to_owned(), "8".to_owned())]);
+        assert!(edit_survives("providers", &netflix, &applied));
+        // Une autre clé reposée (le tri, une page) ne touche pas aux plateformes.
+        let other = BTreeMap::from([("page".to_owned(), String::new())]);
+        assert!(edit_survives("providers", &netflix, &other));
     }
 }

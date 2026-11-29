@@ -5,7 +5,6 @@ use tentacle_gpui_kit::{Icon, bench, icon, t, theme};
 
 use super::Step;
 use super::direct::DirectLogin;
-use super::server_login::host_of;
 use crate::auth::{AlertTone, AuthButton, AuthField, auth_alert, text_button};
 
 impl DirectLogin {
@@ -105,7 +104,7 @@ impl DirectLogin {
                             .truncate()
                             .font_weight(theme::WEIGHT_MEDIUM)
                             .text_color(p.text_secondary)
-                            .child(host_of(&self.base_url)),
+                            .child(tentacle_client::server_address_label(&self.base_url)),
                     ),
             )
             .child(text_button(

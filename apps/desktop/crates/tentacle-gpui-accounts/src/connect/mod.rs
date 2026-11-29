@@ -1,6 +1,7 @@
-//! La CONNEXION (`/login`) — « Connectez-vous à votre serveur Jellyfin ou Tentacle ». Un champ
-//! unique : le moteur dit ce qu'est l'adresse (`connect/identify`), puis la connexion du serveur
-//! Tentacle ou la connexion DIRECTE à Jellyfin (Quick Connect en tête).
+//! La CONNEXION (`/login`) — « Connectez-vous à votre serveur Tentacle » ; là où le moteur a la
+//! connexion directe (compilée, H-11) : « … Jellyfin ou Tentacle ». Un champ unique : le moteur dit
+//! ce qu'est l'adresse (`connect/identify`), puis la connexion du serveur Tentacle ou la connexion
+//! DIRECTE à Jellyfin (Quick Connect en tête).
 //!
 //! Les étapes sont la navigation de l'écran ; tout ce qui DÉCIDE (l'adresse, le fournisseur, les
 //! refus, la session) est au moteur.
@@ -16,10 +17,7 @@ mod register;
 mod server_login;
 
 use gpui::{Context, Entity, IntoElement, Render, Subscription, Task, Window, div, prelude::*};
-use tentacle_client::{
-    AccountsAnswer, AccountsIntent, Client, ConnectAnswer, ConnectIntent, DirectAccountsAnswer, DirectAccountsIntent,
-    DirectLaunch,
-};
+use tentacle_client::{Client, ConnectAnswer, ConnectIntent, EntryStart};
 use tentacle_gpui_kit::{activity, engine, theme};
 
 pub use register::RegisterPage;
@@ -79,31 +77,34 @@ pub struct LoginPage {
     _resolve: Option<Task<()>>,
 }
 
-/// Par où commence la connexion : « Qui regarde ? » s'il y a plusieurs comptes sur l'appareil
-/// (`accounts/directState`, rendu `None`), sinon le serveur Tentacle déjà réglé (sa connexion),
-/// sinon le champ unique (`connect/entry`).
-async fn first_step(client: Client) -> Option<Step> {
-    let direct = client
-        .ask(AccountsIntent::Direct(DirectAccountsIntent::DirectState))
-        .await;
-    if let Ok(AccountsAnswer::Direct(DirectAccountsAnswer::DirectState(state))) = direct {
-        if state.launch == DirectLaunch::Picker {
-            return None;
-        }
-        // Plus AUCUN compte connecté sur l'appareil (F-20) : la connexion de leur Jellyfin, sur
-        // l'adresse exacte du dernier compte employé — jamais « Qui regarde ? ».
-        if let Some(prompt) = state.reconnect {
-            return Some(Step::Direct(prompt.server_url));
-        }
-    }
-    Some(first_form(client).await)
+/// La connexion directe à Jellyfin existe-t-elle ici ? Le MOTEUR le dit (`connect/entry`,
+/// `directOffered` : compilée ou non, H-11) ; tant qu'il ne l'a pas dit, NON — l'écran parle du
+/// seul serveur Tentacle.
+#[derive(Default)]
+struct DirectOffered(bool);
+
+impl gpui::Global for DirectOffered {}
+
+/// Ce que le moteur a dit du direct (`connect/entry`).
+pub(crate) fn direct_offered(cx: &gpui::App) -> bool {
+    cx.try_global::<DirectOffered>().is_some_and(|offered| offered.0)
 }
 
-async fn first_form(client: Client) -> Step {
+/// Par où commence la connexion : le MOTEUR le dit (`connect/entry` › `start`, H-13) — après une
+/// session Tentacle, la connexion de CE serveur ; après une session directe, « Qui regarde ? »
+/// (rendu `None`) ou la connexion de son Jellyfin ; sinon le champ unique. Rend aussi `directOffered`.
+async fn first_step(client: Client) -> (Option<Step>, bool) {
     match client.ask(ConnectIntent::Entry).await {
-        Ok(ConnectAnswer::Entry(entry)) if entry.server_url.is_some() => Step::Server(entry.server_url),
-        Ok(ConnectAnswer::Entry(entry)) if !entry.direct_offered => Step::Server(None),
-        _ => Step::Choose,
+        Ok(ConnectAnswer::Entry(entry)) => {
+            let step = match entry.start {
+                EntryStart::Picker => None,
+                EntryStart::Server { server_url } => Some(Step::Server(Some(server_url))),
+                EntryStart::Direct { server_url } => Some(Step::Direct(server_url)),
+                EntryStart::Choose => Some(Step::Choose),
+            };
+            (step, entry.direct_offered)
+        }
+        _ => (Some(Step::Choose), false),
     }
 }
 
@@ -131,15 +132,18 @@ impl LoginPage {
         let client = engine::client(cx);
         let resolve = cx.spawn_in(window, async move |page, cx| {
             let _flight = activity::track();
-            let first = first_step(client).await;
-            let _ = page.update_in(cx, |page, window, cx| match first {
-                Some(step) => {
-                    page.show(step, window, cx);
-                    // La page arrive parfois pendant qu'une autre s'efface : la fenêtre se
-                    // redessine à coup sûr (`wake.rs`).
-                    cx.refresh_windows();
+            let (first, offered) = first_step(client).await;
+            let _ = page.update_in(cx, |page, window, cx| {
+                cx.set_global(DirectOffered(offered));
+                match first {
+                    Some(step) => {
+                        page.show(step, window, cx);
+                        // La page arrive parfois pendant qu'une autre s'efface : la fenêtre se
+                        // redessine à coup sûr (`wake.rs`).
+                        cx.refresh_windows();
+                    }
+                    None => tentacle_gpui_kit::route::replace(crate::profiles::PATH, cx),
                 }
-                None => tentacle_gpui_kit::route::replace(crate::profiles::PATH, cx),
             });
         });
         Self {

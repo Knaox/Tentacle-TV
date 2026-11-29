@@ -9,7 +9,7 @@ use gpui::{
 use tentacle_client::{AdminActivity, AdminServiceHealth};
 use tentacle_gpui_kit::components::{Button, ButtonVariant};
 use tentacle_gpui_kit::theme::{self, TextScaleExt};
-use tentacle_gpui_kit::{Icon, icon, route, t};
+use tentacle_gpui_kit::{Icon, i18n, icon, route, t};
 
 use crate::kit::{self, Tone};
 use crate::tile::{TileTone, stat_tile};
@@ -318,7 +318,8 @@ pub(super) fn shortcuts(cx: &App) -> Div {
                 row.child(shortcut(
                     "shortcut-pair",
                     Icon::Television,
-                    t!("admin:homeShortcutPair"),
+                    // « Connexion rapide » quand le serveur l'offre (le moteur nomme l'entrée, H-8).
+                    t!(i18n::pair_entry_key("admin:homeShortcutPair", cx)),
                     "/pair-device",
                 ))
             })

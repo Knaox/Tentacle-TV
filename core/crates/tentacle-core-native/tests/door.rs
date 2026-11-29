@@ -161,7 +161,7 @@ fn the_three_functions_carry_a_rule_a_call_and_an_event() {
     // 1. Une règle pure.
     let rule = ask(&json!({ "domain": "capabilities", "type": "resolve", "source": { "version": "1.30.0" } }));
     assert_eq!(rule["status"], "ok");
-    assert_eq!(rule["data"]["newestMissingSince"], "1.51.0");
+    assert_eq!(rule["data"]["newestMissingSince"], "1.50.0");
 
     // 2. Un appel HTTP réel (boucle locale), et l'évènement qui le suit.
     let base_url = fake_jellyfin();

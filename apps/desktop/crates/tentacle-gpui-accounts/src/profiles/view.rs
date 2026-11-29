@@ -26,7 +26,7 @@ const TITLE: TextScale = TextScale {
     tracking_em: -0.025,
 };
 /// Le titre de l'écran de refus : `text-2xl font-bold tracking-tight`.
-const TITLE_SMALL: TextScale = TextScale {
+pub(super) const TITLE_SMALL: TextScale = TextScale {
     size: px(24.0),
     line_height: px(32.0),
     weight: Some(theme::WEIGHT_BOLD),
@@ -222,6 +222,18 @@ impl Render for WhoIsWatching {
         } else {
             match self.listing.state() {
                 Loadable::Loading => ("loading", splash()),
+                // Le serveur ne répond pas : l'écran le dit, jamais une rangée de profils inertes.
+                _ if self.server_unreachable() => {
+                    if self.can_cancel() {
+                        corner_button = Some(corner(
+                            Button::new("profiles.cancel", t!("profilePicker:switcher.cancel"))
+                                .variant(ButtonVariant::Soft)
+                                .icon(Icon::X)
+                                .on_click(cx.listener(|view, _, _, cx| view.cancel(cx))),
+                        ));
+                    }
+                    ("unreachable", self.unreachable_screen(window, cx))
+                }
                 Loadable::Failed(_) => ("error", self.failure(window, cx)),
                 Loadable::Ready(listing) => {
                     if self.can_cancel() {

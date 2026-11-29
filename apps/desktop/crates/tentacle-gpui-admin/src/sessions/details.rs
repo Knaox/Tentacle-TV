@@ -1,8 +1,12 @@
 //! Ce qu'une lecture dit d'elle (`SessionCard.tsx`, `PlaybackDetails.tsx`, `DeliveryChip.tsx`) : la
 //! pastille de livraison (direct, remux, son, vidéo), le résumé chiffré de la page, le pourquoi d'un
 //! transcodage, l'application et l'appareil, l'étiquette d'un invité de la Famille.
-use gpui::{Div, FontWeight, ParentElement, Rgba, Styled, div, prelude::FluentBuilder, px};
+use gpui::{
+    Div, FontWeight, InteractiveElement, ParentElement, Rgba, SharedString, Stateful, Styled, div,
+    prelude::FluentBuilder, px,
+};
 use tentacle_client::{AdminSessionApp, AdminSessionCard, admin_humanize_reason};
+use tentacle_gpui_kit::components::Titled as _;
 use tentacle_gpui_kit::i18n::{current_lang, lookup, translate_with};
 use tentacle_gpui_kit::{Icon, icon, t, theme};
 
@@ -54,13 +58,16 @@ fn delivery_style(kind: &str) -> (&'static str, &'static str, &'static str, Rgba
 }
 
 /// La pastille de livraison ; `count` : celle du résumé (« 2 en direct »).
-pub fn delivery_chip(kind: &str, count: Option<u32>, small: bool) -> Div {
-    let (label, counter, _hint, fill, ink, glyph) = delivery_style(kind);
+pub fn delivery_chip(kind: &str, count: Option<u32>, small: bool) -> Stateful<Div> {
+    let (label, counter, hint, fill, ink, glyph) = delivery_style(kind);
     let text = match count {
         Some(count) => t!(&format!("sessions:{counter}"), count = count),
         None => t!(&format!("sessions:{label}")),
     };
+    // Ce que la livraison veut dire, au survol (`title={t(style.hint)}`, H-6).
     div()
+        .id(SharedString::from(format!("delivery-{kind}-{}", count.unwrap_or(0))))
+        .title(t!(&format!("sessions:{hint}")))
         .flex_none()
         .flex()
         .items_center()
@@ -199,7 +206,7 @@ pub fn playback_details(card: &AdminSessionCard) -> Div {
 }
 
 /// L'application, sa version (en chiffres) et l'appareil (`SessionAppLabel`).
-pub fn app_label(app: &AdminSessionApp, after: Option<String>) -> Div {
+pub fn app_label(app: &AdminSessionApp, after: Option<String>) -> Stateful<Div> {
     let p = theme::palette();
     let tail = [app.device.clone(), after]
         .into_iter()
@@ -207,7 +214,20 @@ pub fn app_label(app: &AdminSessionApp, after: Option<String>) -> Div {
         .collect::<Vec<_>>()
         .join(" · ");
     let lead = !app.name.is_empty() || app.version.is_some();
+    // Coupé, le libellé se lit entier au survol (`title={full}`, H-6).
+    let full = [
+        Some(app.name.clone()),
+        app.version.clone(),
+        (!tail.is_empty()).then(|| tail.clone()),
+    ]
+    .into_iter()
+    .flatten()
+    .filter(|part| !part.is_empty())
+    .collect::<Vec<_>>()
+    .join(" · ");
     div()
+        .id("session-app")
+        .title(full)
         .flex()
         .min_w_0()
         .truncate()

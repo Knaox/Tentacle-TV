@@ -4,14 +4,15 @@ use std::time::Duration;
 use crate::theme;
 use gpui::{Pixels, px};
 
-/// Une diapositive dure le temps de son travelling (`HERO_ZOOM_DURATION_S`).
-pub const ROTATE: Duration = Duration::from_secs(8);
+/// Une diapositive dure le temps de son travelling (`HERO_ZOOM_DURATION_S`). Les temps de la bannière
+/// sont ceux du MOTEUR (`library::home::billboard`, partagés avec toutes les apps — audit H-10).
+pub const ROTATE: Duration = Duration::from_millis(tentacle_client::BILLBOARD_ROTATE_MS as u64);
 /// Le fondu enchaîné de deux fonds (`CROSSFADE_S`).
-pub const CROSSFADE: Duration = Duration::from_millis(1200);
+pub const CROSSFADE: Duration = Duration::from_millis(tentacle_client::BILLBOARD_CROSSFADE_MS as u64);
 /// Le fondu de la première image (`ENTRY_FADE_S`).
-pub const ENTRY_FADE: Duration = Duration::from_millis(240);
+pub const ENTRY_FADE: Duration = Duration::from_millis(tentacle_client::BILLBOARD_ENTRY_FADE_MS as u64);
 /// Personne devant l'écran depuis vingt secondes (`IDLE_MS`) : la rotation s'arrête.
-pub const IDLE: Duration = Duration::from_secs(20);
+pub const IDLE: Duration = Duration::from_millis(tentacle_client::BILLBOARD_IDLE_MS as u64);
 /// La cadence du travelling et de la barre (`AMBIENT_HZ` : 30 images par seconde).
 pub const TICK: Duration = Duration::from_millis(33);
 

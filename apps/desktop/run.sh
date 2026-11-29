@@ -9,6 +9,8 @@
 #
 # Dans le dépôt officiel : `pnpm dev:desktop` (options après `--`). TENTACLE_DATA_DIR = un autre
 # profil (un banc : un profil JETABLE), TENTACLE_BACKGROUND=1 n'active pas la fenêtre.
+# TENTACLE_JELLYFIN_DIRECT=1 compile la connexion DIRECTE à Jellyfin (éteinte d'office, comme dans
+# toute livraison qui ne la demande pas : H-11) — `TENTACLE_JELLYFIN_DIRECT=1 pnpm dev:desktop`.
 #
 # Le profil d'ESSAI est persistant et À PART de l'app de production (dossier de données et coffre à
 # lui) : une connexion faite reste faite. Aucun serveur par défaut, aucune session posée d'avance.
@@ -68,7 +70,14 @@ if [ ! -d "$target" ] && [ -d "$hot" ]; then
 fi
 export CARGO_TARGET_DIR="$target"
 features=""
-[ "$debug" = 1 ] && features="--features bench"
+[ "$debug" = 1 ] && features="bench"
+# La connexion directe à Jellyfin (H-11) : compilée sur demande seulement.
+case "${TENTACLE_JELLYFIN_DIRECT:-0}" in
+  1 | true) features="${features:+$features,}jellyfin-direct"; echo "→ connexion directe à Jellyfin : ALLUMÉE (TENTACLE_JELLYFIN_DIRECT=1)." ;;
+  0 | false | "") ;;
+  *) echo "TENTACLE_JELLYFIN_DIRECT : 1 (allumée) ou 0 (éteinte), pas « $TENTACLE_JELLYFIN_DIRECT »." >&2; exit 2 ;;
+esac
+[ -n "$features" ] && features="--features $features"
 echo "→ construction (optimisée, sans LTO) dans ${target}…"
 # shellcheck disable=SC2086
 (cd "$here" && cargo build --profile fast -p tentacle-gpui $features) || { echo "la construction a échoué." >&2; exit 4; }

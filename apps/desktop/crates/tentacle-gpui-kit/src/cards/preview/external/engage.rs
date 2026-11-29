@@ -1,10 +1,12 @@
 //! Ce que voit le MOTEUR de l'aperçu d'une case — les règles de la carte de bibliothèque
 //! (`cards/engage.rs`, `cards/pointer.rs`) : le survol de la case OU de sa mini-carte, un pointeur
 //! qui bouge au-delà du seuil, la molette, et les portes globales (`gates` : silence, défilement)
-//! qui retiennent ce qui n'est pas encore ouvert. Comme sous CEF (`PosterCard.tsx` de l'extension), toute la
-//! case engage l'aperçu, son plateau compris : la mini-carte le recouvre en paraissant.
+//! qui retiennent ce qui n'est pas encore ouvert. Comme sur une carte de bibliothèque (H-3), le pointeur
+//! posé sur une commande du plateau ou sur les étoiles ne lance pas l'aperçu (`controls`) ; le reste
+//! de la case, légende comprise, l'engage (`PosterCard.tsx` de l'extension sous CEF).
 use gpui::{Context, Entity, Pixels, Point, Window};
 
+use super::super::controls;
 use super::super::drive::{Msg, PreviewDrive};
 use super::super::gates::{self, PreviewGates};
 use super::session::PreviewSession;
@@ -30,6 +32,7 @@ impl PreviewSession {
         let position = window.mouse_position();
         // Inconnu : tenu pour dedans (la garde d'une fermeture ne tombe qu'à une VRAIE sortie).
         self.pointer_inside = self.inside(position).unwrap_or(true);
+        self.locate_control(position, cx);
         self.settle_hover(cx);
     }
 
@@ -39,6 +42,18 @@ impl PreviewSession {
     fn inside(&self, position: Point<Pixels>) -> Option<bool> {
         let (bounds, at) = self.card_bounds.get()?;
         (at.elapsed() < FRESH_BOUNDS).then(|| bounds.contains(&position))
+    }
+
+    /// Le pointeur est-il sur une commande de la case (`controls`) ? Sur la mini-carte ouverte, non :
+    /// elle couvre le plateau. Ne dit au moteur que ce qui change.
+    pub(super) fn locate_control(&mut self, position: Point<Pixels>, cx: &mut Context<Self>) {
+        let frame = self.card_bounds.get().map(|(bounds, _)| bounds);
+        let on_control = !self.mini_hover && controls::on_control(&self.controls.get(), frame, position);
+        if on_control != self.on_control {
+            self.on_control = on_control;
+            super::super::trace::line(&self.key, || format!("sur une commande : {on_control}"));
+            self.sync_engine(cx);
+        }
     }
 
     fn settle_hover(&self, cx: &mut Context<Self>) {
@@ -54,6 +69,10 @@ impl PreviewSession {
     /// place du pointeur se relit — la case partie de sous lui n'est plus survolée (la référence,
     /// où le navigateur rejoue le survol après le défilement).
     pub(super) fn relocate(&mut self, position: Point<Pixels>, cx: &mut Context<Self>) {
+        // Le plateau vient peut-être de paraître sous lui (ses zones sont celles de cette image).
+        if self.hovered {
+            self.locate_control(position, cx);
+        }
         if self.card_hover && !self.mini_hover && self.inside(position) == Some(false) {
             super::super::trace::line(&self.key, || {
                 format!(
@@ -108,6 +127,7 @@ impl PreviewSession {
     /// Le pointeur a bougé : au-delà du seuil, la machine l'apprend (il n'a pas encore choisi).
     pub(super) fn pointer_moved(&mut self, position: Point<Pixels>, cx: &mut Context<Self>) {
         gates::gates(cx).update(cx, |gates, cx| gates.pointer_moved(position, cx));
+        self.locate_control(position, cx);
         let Some(drive) = &self.preview else {
             return;
         };
@@ -158,7 +178,7 @@ impl PreviewSession {
         // Une fenêtre posée sur la page (palette, feuille, menu) : la case n'est plus sous le
         // pointeur — la référence la quitte, l'aperçu s'arrête.
         let covered = crate::components::modal::is_open(cx);
-        let wanted = self.hovered && Self::enabled(cx) && !leaving && !covered && !self.dismissed;
+        let wanted = self.hovered && Self::enabled(cx) && !leaving && !covered && !self.dismissed && !self.on_control;
         let engaged = gates::engaged(wanted, drive.visible(), self.engaged, quiet, scrolling);
         if engaged == self.engaged {
             return;

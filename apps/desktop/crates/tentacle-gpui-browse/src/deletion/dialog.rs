@@ -33,7 +33,7 @@ pub(super) fn title_list(items: &[(String, Option<String>)]) -> Div {
         .gap(px(4.0))
         .text_size(px(14.0))
         .text_color(p.text_secondary)
-        .children(shown.into_iter().map(move |(name, kind)| {
+        .children(shown.into_iter().enumerate().map(move |(index, (name, kind))| {
             let kind = kind.map(|kind| i18n::tr(&format!("libraryDelete:types.{kind}")));
             div()
                 .flex()
@@ -41,7 +41,10 @@ pub(super) fn title_list(items: &[(String, Option<String>)]) -> Div {
                 .gap(px(8.0))
                 .min_w_0()
                 .child(
+                    // `title={item.name}` (H-6) : un nom coupé se lit entier au survol.
                     div()
+                        .id(("deletion-title", index))
+                        .tooltip(tentacle_gpui_kit::components::tip(name.clone()))
                         .truncate()
                         .font_weight(WEIGHT_MEDIUM)
                         .text_color(p.text_primary)

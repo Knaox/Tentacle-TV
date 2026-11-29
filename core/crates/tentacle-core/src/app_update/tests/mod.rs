@@ -9,6 +9,7 @@ mod door_channels;
 mod invariants;
 mod properties;
 mod reading;
+mod server_notice;
 
 use super::manifest::{Asset, Level, Manifest, StoreEntry};
 use super::memory::DeviceMemory;

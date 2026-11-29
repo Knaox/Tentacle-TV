@@ -250,6 +250,7 @@ impl Render for PlayerStage {
             return div();
         };
         let started = player.read(cx).state().started;
+        self.keep_trick_sheets(window, cx);
         if !self.chrome.presence.settled(now) {
             window.request_animation_frame();
         }

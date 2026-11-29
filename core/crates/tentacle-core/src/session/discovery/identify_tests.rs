@@ -118,7 +118,10 @@ fn an_empty_entry_is_refused() {
 fn the_entry_starts_at_the_known_tentacle_server_or_at_the_single_field() {
     let host = home_network();
     let entry = host.ask(json!({ "domain": "connect", "type": "entry" }));
-    assert_eq!(entry["data"], json!({ "serverUrl": null, "directOffered": true }));
+    assert_eq!(
+        entry["data"],
+        json!({ "serverUrl": null, "directOffered": true, "start": { "kind": "choose" } })
+    );
     host.platform.set_item("tentacle_server_url", "https://tentacle.maison");
     let entry = host.ask(json!({ "domain": "connect", "type": "entry" }));
     assert_eq!(entry["data"]["serverUrl"], "https://tentacle.maison");

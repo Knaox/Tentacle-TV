@@ -153,6 +153,8 @@ pub fn series_link(view: &FicheView, lines: &mut Lines) -> Option<AnyElement> {
         .text_color(secondary())
         .cursor_pointer()
         .hover(|style| style.text_color(p.on_media_primary))
+        // `title={t("common:goToSeries")}` (H-6).
+        .tooltip(tentacle_gpui_kit::components::tip(i18n::tr("common:goToSeries")))
         .child(label)
         .child(icon(Icon::CaretRight, px(16.0), secondary()))
         .on_click(move |_, _, cx| route::navigate(format!("/media/{series_id}").as_str(), cx));

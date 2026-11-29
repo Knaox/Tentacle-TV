@@ -1,21 +1,35 @@
 //! LA SAGA d'un film — `SagaSection.tsx`, `SagaColumn.tsx` : le nom de la saga selon TMDB et « 8 films ·
-//! 6 dans la bibliothèque · 2 vus », puis ses volets de la bibliothèque dans l'ordre, chacun sur sa carte
-//! du kit et son étiquette dessous (« Volet 4 · Cette fiche », le repère à l'accent : la couleur ne parle
-//! jamais seule). Le film ouvert est cerclé et inerte : on y est déjà. Juste avant les similaires. La
-//! saga et son ordre sont au moteur (`library.ficheSaga`) ; rien ne paraît à moitié.
-use gpui::{AnyElement, Context, Div, Entity, div, prelude::*, px};
-use tentacle_client::{CardModel, FicheSagaView, FicheView, SagaCue};
+//! 6 dans la bibliothèque · 2 vus », puis ses volets dans l'ordre, chacun sur sa carte et son étiquette
+//! dessous (« Volet 4 · Cette fiche », le repère à l'accent : la couleur ne parle jamais seule) — ceux de
+//! la bibliothèque sur la carte du kit, ceux qui MANQUENT (qu'une extension sait donner) sur la carte des
+//! titres absents, dessinée par `parcourir` (l'emplacement `SAGA_ABSENT_SLOT`). Le film ouvert est
+//! cerclé et inerte : on y est déjà. Juste avant les similaires. La saga et son ordre sont au moteur
+//! (`library.ficheSaga`) ; rien ne paraît à moitié.
+use gpui::{AnyElement, App, Context, Div, Entity, Window, div, prelude::*, px};
+use tentacle_client::{CardModel, ExternalSearchItem, FicheSagaView, FicheView, SagaCue};
+use tentacle_gpui_kit::cards::sizes::{self, CardSize};
 use tentacle_gpui_kit::cards::{CardCaption, CardShape, TitleCard};
 use tentacle_gpui_kit::engine::Resource;
-use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
+use tentacle_gpui_kit::theme::{self, TextScaleExt, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::wheel::HorizontalTrack;
-use tentacle_gpui_kit::{i18n, t};
+use tentacle_gpui_kit::{i18n, rail, t, view_slot};
 
 use crate::ask;
 use crate::media::MediaPage;
 
-/// La largeur d'un volet (`POSTER_WIDTH.md` des rangées).
-const WIDTH: f32 = 176.0;
+/// La largeur d'un volet : celle des cartes des rangées de la fiche (`useRowCardWidth`, `POSTER_WIDTH.md`
+/// calée sur la fenêtre), comme « Titres similaires ».
+fn card_width(window: &Window) -> f32 {
+    sizes::fitted_width(
+        sizes::poster_widths(CardSize::Medium),
+        sizes::POSTER_VW,
+        f32::from(rail::page_width(window)),
+        f32::from(theme::ROW_GUTTER_DESKTOP),
+    )
+}
+/// L'emplacement que `parcourir` fournit (`titles::saga_slot::SAGA_ABSENT_SLOT`) ; ses arguments sont du
+/// MÊME type des deux côtés : le volet absent, la largeur d'une carte.
+const SAGA_ABSENT_SLOT: &str = "sagaAbsentCard";
 
 pub struct SagaState {
     asked_for: Option<String>,
@@ -62,13 +76,7 @@ impl MediaPage {
         };
         let cards = models
             .into_iter()
-            .map(|model| {
-                cx.new(|cx| {
-                    let mut card = TitleCard::new(model, CardShape::Poster, cx).caption(CardCaption::Row);
-                    card.set_width(px(WIDTH), cx);
-                    card
-                })
-            })
+            .map(|model| cx.new(|cx| TitleCard::new(model, CardShape::Poster, cx).caption(CardCaption::Row)))
             .collect();
         self.rows.saga.cards = Some(cards);
     }
@@ -101,7 +109,19 @@ fn label(position: Option<u32>, cue: Option<SagaCue>) -> Div {
         .children(cue.map(|cue| div().font_weight(WEIGHT_SEMIBOLD).text_color(p.accent).child(cue)))
 }
 
-pub fn section(page: &MediaPage) -> Option<Div> {
+/// La colonne d'un volet : sa carte, puis son étiquette.
+fn column(card: AnyElement, width: f32, (position, cue): (Option<u32>, Option<SagaCue>)) -> AnyElement {
+    div()
+        .w(px(width))
+        .flex_none()
+        .flex()
+        .flex_col()
+        .child(card)
+        .child(label(position, cue))
+        .into_any_element()
+}
+
+pub fn section(page: &MediaPage, window: &mut Window, cx: &mut App) -> Option<Div> {
     let (saga, _) = page.rows.saga.found.get()?.as_ref()?;
     let cards = page.rows.saga.cards.as_ref()?;
     let p = theme::palette();
@@ -114,60 +134,85 @@ pub fn section(page: &MediaPage) -> Option<Div> {
     if saga.watched > 0 {
         summary.push(t!("media:sagaWatched", count = saga.watched));
     }
-    let columns: Vec<AnyElement> = saga
+    let width = card_width(window);
+    for card in cards {
+        card.update(cx, |card, cx| card.set_width(px(width), cx));
+    }
+    let mut columns: Vec<AnyElement> = saga
         .entries
         .iter()
         .zip(cards.iter())
         .map(|(entry, card)| {
             let current = entry.cue == Some(SagaCue::Current);
-            // Le film ouvert : cerclé, et INERTE (un calque le couvre) — on y est déjà.
-            let poster = div()
-                .relative()
-                .rounded(px(14.0))
-                .when(current, |poster| poster.border_2().border_color(p.accent).p(px(2.0)))
-                .child(card.clone())
-                .when(current, |poster| {
-                    poster.child(div().id("detail-saga-current").absolute().inset_0().occlude())
-                });
-            div()
-                .w(px(WIDTH))
-                .flex_none()
-                .flex()
-                .flex_col()
-                .child(poster)
-                .child(label(entry.position, entry.cue))
-                .into_any_element()
+            // Le film ouvert : cerclé, et INERTE (un calque le couvre) — on y est déjà. L'anneau
+            // (`ring-2 ring-offset-2`, rayon 14) se pose HORS de la mise en page, à 2 points de la
+            // carte : il ne la rogne ni ne la décale.
+            let poster = div().relative().child(card.clone()).when(current, |poster| {
+                poster
+                    .child(
+                        div()
+                            .absolute()
+                            .top(px(-4.0))
+                            .left(px(-4.0))
+                            .right(px(-4.0))
+                            .bottom(px(-4.0))
+                            .rounded(px(18.0))
+                            .border_2()
+                            .border_color(p.accent),
+                    )
+                    .child(div().id("detail-saga-current").absolute().inset_0().occlude())
+            });
+            column(poster.into_any_element(), width, (entry.position, entry.cue))
         })
         .collect();
+    // Les volets absents, chacun à SA place dans la saga entière (`at`).
+    for absent in &saga.absent {
+        let args: (ExternalSearchItem, f32) = (absent.item.clone(), width);
+        let Some(card) = view_slot::render(SAGA_ABSENT_SLOT, &args, window, cx) else {
+            continue;
+        };
+        let at = (absent.at as usize).min(columns.len());
+        columns.insert(at, column(card, width, (absent.position, absent.cue)));
+    }
     Some(
         div()
             .w_full()
+            // `RowHeader` : le titre (`text-heading-2`), puis le résumé sur la même ligne (`text-sm`,
+            // `gap-2.5 mb-1`).
             .child(
                 div()
                     .px(theme::ROW_GUTTER_DESKTOP)
-                    .mb(px(16.0))
+                    .mb(px(4.0))
+                    .flex()
+                    .items_center()
+                    .gap(px(10.0))
                     .child(
                         div()
-                            .text_size(px(20.0))
-                            .font_weight(WEIGHT_SEMIBOLD)
+                            .flex_none()
+                            .text_scale(theme::HEADING_2)
                             .text_color(p.text_primary)
                             .child(title),
                     )
                     .child(
                         div()
-                            .mt(px(4.0))
+                            .min_w_0()
+                            .truncate()
                             .text_size(px(14.0))
+                            .line_height(px(20.0))
                             .text_color(p.text_tertiary)
                             .child(summary.join(" · ")),
                     ),
             )
             .child(
+                // Les marges de `MediaRow` (`gap-3 pt-8 pb-6`) : la carte qui grandit au survol, son
+                // ombre et l'anneau du film ouvert passent, que la piste rognerait à son bord.
                 div()
                     .id("detail-saga")
                     .flex()
-                    .gap(px(16.0))
+                    .gap(px(12.0))
                     .px(theme::ROW_GUTTER_DESKTOP)
-                    .pb(px(8.0))
+                    .pt(px(32.0))
+                    .pb(px(24.0))
                     .horizontal_track()
                     .children(columns),
             ),

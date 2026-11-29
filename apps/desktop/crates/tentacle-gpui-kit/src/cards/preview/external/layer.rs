@@ -22,6 +22,7 @@ pub struct PreviewCard {
     frame: Size<Pixels>,
     rail: Option<String>,
     ceiling: Option<Ceiling>,
+    zones_key: Option<String>,
     card: AnyElement,
     content: MiniContent,
 }
@@ -46,6 +47,7 @@ impl PreviewCard {
             frame: size(gpui::px(frame.0), gpui::px(frame.1)),
             rail: None,
             ceiling: None,
+            zones_key: None,
             card,
             content,
         }
@@ -56,6 +58,13 @@ impl PreviewCard {
         if landscape {
             self.shape = PreviewShape::Landscape;
         }
+        self
+    }
+
+    /// La clé sous laquelle son plateau relève ses zones de commande (`controls::control_zone`),
+    /// quand ce n'est pas `key` (la case ne connaît que son identité).
+    pub fn controls(mut self, key: impl Into<String>) -> Self {
+        self.zones_key = Some(key.into());
         self
     }
 
@@ -84,6 +93,13 @@ impl RenderOnce for PreviewCard {
         let (concealed, bounds, (left, right)) = session.update(cx, |session, _| {
             session.frame = frame;
             session.content = Some(self.content);
+            if let Some(zones_key) = self.zones_key.filter(|wanted| *wanted != session.zones_key) {
+                super::super::controls::forget(&session.zones_key, &session.controls);
+                session.controls = super::super::controls::zones_of(&zones_key);
+                session.zones_key = zones_key;
+            }
+            // Le plateau relève ses zones à la peinture qui suit : un plateau plus dessiné n'en a plus.
+            session.controls.set([None; 2]);
             session.ceiling = self.ceiling;
             (session.concealed(), session.card_bounds.clone(), session.room())
         });

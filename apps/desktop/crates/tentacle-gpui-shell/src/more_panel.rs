@@ -9,11 +9,9 @@
 //!
 //! Épingler passe par le MOTEUR (`NavBarIntent::NavBarPin`) : la barre se redessine telle qu'il la
 //! rend. Ce que personne ne sait ouvrir ne paraît pas (`route::knows`, `bar::provided`).
-use gpui::{
-    App, ClickEvent, Div, SharedString, Stateful, WeakEntity, Window, div, linear_color_stop, linear_gradient,
-    prelude::*, px,
-};
+use gpui::{App, Div, SharedString, Stateful, WeakEntity, div, linear_color_stop, linear_gradient, prelude::*, px};
 use tentacle_client::{NavBarLibrary, NavBarView};
+use tentacle_gpui_kit::components::Titled as _;
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, IconButton, eyebrow};
 use tentacle_gpui_kit::glass::{self, GlassSpec, GlassSurface};
 use tentacle_gpui_kit::icons::{Icon, icon};
@@ -21,25 +19,15 @@ use tentacle_gpui_kit::images::{ImageBox, Placeholder, image_id};
 use tentacle_gpui_kit::theme::{self, hex, hex_alpha};
 use tentacle_gpui_kit::{i18n, route};
 
-use crate::more_rules::{COMPACT_ABOVE, library_columns, library_icon};
+pub(crate) use crate::more_actions::go;
+use crate::more_actions::toggle_pin;
+use crate::more_rules::{COMPACT_ABOVE, library_columns, library_icon, pin_label_key};
 use crate::nav_places::place;
 use crate::top_nav::TopNav;
 
-pub(crate) type Click = Box<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
-
-pub(crate) fn go(nav: &WeakEntity<TopNav>, address: String) -> Click {
-    let nav = nav.clone();
-    Box::new(move |_, _, cx| {
-        nav.update(cx, |nav, cx| nav.close_menu(cx)).ok();
-        route::navigate(address.as_str(), cx);
-    })
-}
-
-fn toggle_pin(nav: &WeakEntity<TopNav>, key: &str, pinned: bool) -> Click {
-    let (nav, key) = (nav.clone(), key.to_owned());
-    Box::new(move |_, _, cx| {
-        nav.update(cx, |nav, cx| nav.pin(key.clone(), !pinned, cx)).ok();
-    })
+/// La bulle de l'épingle (`pinLabel` de la référence, H-6).
+fn pin_label(pinned: bool) -> String {
+    i18n::tr(pin_label_key(pinned))
 }
 
 /// `SectionTitle` : l'intertitre d'une section (`ui-eyebrow mb-2 px-1`).
@@ -147,6 +135,7 @@ fn library_tile(library: &NavBarLibrary, compact: bool, nav: &WeakEntity<TopNav>
                 pin.opacity(0.0).group_hover(id.clone(), |style| style.opacity(1.0))
             })
             .child(icon(glyph, px(14.0), tint))
+            .title(pin_label(library.pinned))
             .on_click(toggle_pin(nav, &library.key, library.pinned))
     });
     div().group(id.clone()).relative().child(link).children(pin)
@@ -217,6 +206,7 @@ fn list_row(key: &str, pinned: bool, nav: &WeakEntity<TopNav>, cx: &App) -> Opti
         if pinned { Icon::PushPinFill } else { Icon::PushPin },
     )
     .size(ButtonSize::Small)
+    .title(pin_label(pinned))
     .on_click(toggle_pin(nav, key, pinned));
     Some(div().flex().items_center().gap(px(4.0)).child(link).child(pin))
 }
@@ -254,9 +244,10 @@ pub fn more_panel(view: &NavBarView, nav: &WeakEntity<TopNav>, cx: &App) -> Glas
         .child(section_title("nav:lists"))
         .children(rows);
 
-    // Le pied : « Jumeler la TV » à gauche, « Personnaliser la barre » à droite.
+    // Le pied : « Jumeler la TV » à gauche (« Connexion rapide » quand le serveur l'offre : le moteur
+    // nomme l'entrée, H-8), « Personnaliser la barre » à droite.
     let pair = route::knows("/pair-device", cx).then(|| {
-        let label = i18n::tr("nav:pairDevice");
+        let label = i18n::tr(i18n::pair_entry_key("nav:pairDevice", cx));
         menu_link("nav-more-pair".into(), Icon::Devices, label, false).on_click(go(nav, "/pair-device".to_owned()))
     });
     // « Personnaliser la barre » : l'éditeur de la coquille, à la place de « Plus ».

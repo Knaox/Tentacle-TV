@@ -6,7 +6,7 @@ use gpui::{
     Styled, div, prelude::FluentBuilder, px,
 };
 use serde_json::Value;
-use tentacle_gpui_kit::components::{Button, ButtonVariant, panel};
+use tentacle_gpui_kit::components::{Button, ButtonVariant, panel, tip};
 use tentacle_gpui_kit::{Icon, icon, route, t, theme};
 
 use super::{PluginsData, PluginsPage, flag, text};
@@ -134,6 +134,7 @@ impl PluginsPage {
             .find(|source| text(source, "id") == text(plugin, "sourceId"));
         let toggle_key = format!("toggle:{plugin_id}");
         let busy = self.busy.is_some();
+        let locked = busy && self.busy.as_deref() != Some(&format!("uninstall:{plugin_id}"));
         let target = plugin.clone();
         let mut pills = div()
             .mt(px(12.0))
@@ -191,11 +192,14 @@ impl PluginsPage {
                                         div()
                                             .min_w_0()
                                             .child(
+                                                // `title={plugin.name}` de CEF : le nom coupé se lit entier.
                                                 div()
+                                                    .id(("plugin-name", index))
                                                     .truncate()
                                                     .text_size(px(16.0))
                                                     .font_weight(FontWeight::SEMIBOLD)
                                                     .text_color(p.text_primary)
+                                                    .tooltip(tip(super::installed_name(plugin, &data.market)))
                                                     .child(super::installed_name(plugin, &data.market)),
                                             )
                                             .child(super::card_parts::identity(plugin)),
@@ -253,15 +257,22 @@ impl PluginsPage {
                         )
                     })
                     .child(
-                        div().ml_auto().child(
-                            Button::new(("plugin-uninstall", index), t!("adminPlugins:uninstall"))
-                                .variant(ButtonVariant::Danger)
-                                .icon(Icon::Trash)
-                                .disabled(busy)
-                                .on_click(
-                                    cx.listener(move |page, _, _, cx| page.confirm_uninstall(&uninstall_target, cx)),
-                                ),
-                        ),
+                        // Verrouillé pendant un AUTRE geste : la bulle de CEF (`lockedHint` du `fieldset`).
+                        div()
+                            .id(("plugin-uninstall-lock", index))
+                            .ml_auto()
+                            .when(locked, |slot| slot.tooltip(tip(t!("adminPlugins:lockedHint"))))
+                            .child(
+                                Button::new(("plugin-uninstall", index), t!("adminPlugins:uninstall"))
+                                    .variant(ButtonVariant::Danger)
+                                    .icon(Icon::Trash)
+                                    .disabled(busy)
+                                    .on_click(
+                                        cx.listener(move |page, _, _, cx| {
+                                            page.confirm_uninstall(&uninstall_target, cx)
+                                        }),
+                                    ),
+                            ),
                     ),
             )
     }

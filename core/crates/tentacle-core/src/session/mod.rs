@@ -8,6 +8,7 @@
 //! - `state` : la session en cours, telle que les domaines la lisent ;
 //! - `store` : où elle dort entre deux lancements (les clés d'aujourd'hui) ;
 //! - `direct`, `quick_connect` : se connecter à Jellyfin sans serveur ;
+//! - `direct_gate` : la connexion directe existe-t-elle dans CE moteur (compilation, H-11) ? ;
 //! - `server` : se connecter au serveur Tentacle, s'en déconnecter, en changer ;
 //! - `validate` : la session vit-elle encore ? ;
 //! - `verify` : est-ce un serveur Tentacle ? ;
@@ -18,7 +19,11 @@
 //! - `route` : par où parler à Jellyfin — en direct dès qu'il est joignable,
 //!   sinon par le relais du serveur.
 
+mod address_label;
 mod direct;
+pub mod direct_gate;
+#[cfg(test)]
+mod direct_gate_tests;
 pub mod discovery;
 pub mod features;
 pub mod impersonation;
@@ -36,6 +41,8 @@ pub mod tv;
 mod validate;
 mod verify;
 
+pub use address_label::server_address_label;
+pub use direct_gate::{BUILT_WITH_JELLYFIN_DIRECT, REFUSAL_JELLYFIN_DIRECT_OFF};
 pub use features::FEATURES;
 pub use messages::{QuickConnectCode, QuickConnectState, SessionAnswer, SessionEvent, SessionIntent};
 pub use pairing::{PAIRING_RELAY_URL, PairingCode, PairingState, PairingVia};
@@ -111,17 +118,29 @@ pub async fn handle(context: &CoreContext, intent: SessionIntent) -> Result<Sess
             base_url,
             username,
             password,
-        } => direct::login(context, &base_url, &username, &password)
-            .await
-            .map(SessionAnswer::LoginDirect),
-        SessionIntent::QuickConnectStart { base_url } => quick_connect::start(context, &base_url)
-            .await
-            .map(|code| SessionAnswer::QuickConnectStart(QuickConnectCode { code })),
+        } => {
+            direct_gate::require_jellyfin_direct()?;
+            direct::login(context, &base_url, &username, &password)
+                .await
+                .map(SessionAnswer::LoginDirect)
+        }
+        SessionIntent::QuickConnectStart { base_url } => {
+            direct_gate::require_jellyfin_direct()?;
+            quick_connect::start(context, &base_url)
+                .await
+                .map(|code| SessionAnswer::QuickConnectStart(QuickConnectCode { code }))
+        }
         SessionIntent::QuickConnectCancel => {
             quick_connect::cancel(context);
             Ok(SessionAnswer::QuickConnectCancel(()))
         }
         SessionIntent::Logout => {
+            // La session qui se ferme dit où mène la déconnexion (H-13 : `connect/entry` › `start`).
+            if let Some(session) = context.session.current() {
+                store::remember_mode(context, session.mode)
+                    .await
+                    .map_err(|error| Refusal(error.code()))?;
+            }
             let done = match context.session.current() {
                 Some(session) if session.mode == SessionMode::Server => server::logout(context, &session).await,
                 _ => {
@@ -177,6 +196,9 @@ pub async fn handle(context: &CoreContext, intent: SessionIntent) -> Result<Sess
 /// qu'elle est là par `session/changed`, comme pour une connexion.
 async fn restore(context: &CoreContext) -> Result<Option<SessionView>, Refusal> {
     let session = store::load(context).await.map_err(|error| Refusal(error.code()))?;
+    // Une session DIRECTE gardée ne se rouvre pas dans un moteur sans le direct (H-11) : elle
+    // reste au stockage, intacte, pour un moteur qui l'a ; ici, l'écran de connexion de Tentacle.
+    let session = session.filter(|session| session.mode != SessionMode::Direct || direct_gate::jellyfin_direct());
     // Une session directe que la mémoire de l'appareil ne tient pas se répare (F-24) ; au mieux.
     if let Some(session) = session.as_ref() {
         let _ = crate::accounts::direct::session_restored(context, session).await;

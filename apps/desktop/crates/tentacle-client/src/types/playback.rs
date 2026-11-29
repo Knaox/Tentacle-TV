@@ -64,3 +64,9 @@ pub use tentacle_core::playback::tracks::native::{
 };
 // ── lecteur : les témoins éphémères (badge central, pilule de saut).
 pub use tentacle_core::playback::overlay::flash::{FlashInput, FlashKind, FlashState, FlashStep};
+// Le message d'une page qui n'a pas pu s'afficher (`PageProblem`) : la règle commune des échecs.
+pub use tentacle_core::playback::js_number::js_number_string;
+pub use tentacle_core::playback::problems::{
+    ProblemActionKey, ProblemAvailability, ProblemModel, ProblemValue, detail_text, page_problem_of_refusal,
+    problem_copy_text,
+};

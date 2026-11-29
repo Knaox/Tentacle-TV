@@ -235,7 +235,7 @@ pub fn action_tray(
 }
 
 /// La capsule du plateau : ses boutons sur l'encre, l'ombre du web.
-fn capsule(s: Scale, buttons: Vec<Stateful<Div>>) -> Div {
+pub(super) fn capsule(s: Scale, buttons: Vec<Stateful<Div>>) -> Div {
     div()
         .flex()
         .flex_none()

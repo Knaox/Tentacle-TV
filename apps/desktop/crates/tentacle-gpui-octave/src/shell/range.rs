@@ -150,18 +150,10 @@ pub fn seek_row(id: &'static str, position: f64, duration: Option<f64>) -> Div {
         .child(div().w_10().flex_none().child(duration_label(duration)))
 }
 
-/// `durationLabel` : « 3:07 », « 1:02:09 » ; inconnue : « –:–– ».
+/// `durationLabel` : « 3:07 », « 1:02:09 » ; inconnue : « –:–– » — la règle du MOTEUR
+/// (`tentacle_core::text::clock` › `media_clock_ms`), partagée par toutes les apps (audit H-10).
 pub fn duration_label(ms: Option<f64>) -> String {
-    let Some(ms) = ms.filter(|ms| ms.is_finite() && *ms >= 0.0) else {
-        return "–:––".to_owned();
-    };
-    let total = (ms / 1000.0).floor() as u64;
-    let (hours, minutes, seconds) = (total / 3600, (total % 3600) / 60, total % 60);
-    if hours > 0 {
-        format!("{hours}:{minutes:02}:{seconds:02}")
-    } else {
-        format!("{minutes}:{seconds:02}")
-    }
+    tentacle_client::media_clock_ms(ms)
 }
 
 #[cfg(test)]

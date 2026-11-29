@@ -111,11 +111,21 @@ impl HeroBanner {
         cx.notify();
     }
 
-    /// La rotation peut-elle repartir ? Plusieurs titres, bannière à l'écran, quelqu'un devant.
+    /// La rotation peut-elle repartir ? Plusieurs titres, et la règle du MOTEUR (`billboard_activity`,
+    /// `billboardActivity.ts`) : bannière à l'écran, quelqu'un devant, hors économie de données (H-10).
     fn rotating(&self, cx: &Context<Self>) -> bool {
-        self.slides.len() > 1
-            && page::scroll_top(cx) < self.frame_height + theme::TOPNAV_HEIGHT
-            && self.last_input.elapsed() < motion::IDLE
+        let placement = tentacle_client::BillboardPlacement {
+            // Le halo se monte à part (`stage`) : seule la rotation se décide ici.
+            near: true,
+            on_screen: page::scroll_top(cx) < self.frame_height + theme::TOPNAV_HEIGHT,
+            idle: tentacle_client::billboard_idle(self.last_input.elapsed().as_secs_f64() * 1000.0),
+            // Le bureau ne mesure pas la qualité du lien : `auto` ne coupe rien, `on` coupe.
+            data_saver: tentacle_client::resolve_data_saver(
+                tentacle_gpui_kit::device::get(tentacle_client::DATA_SAVER_STORAGE_KEY, cx).as_deref(),
+                false,
+            ),
+        };
+        self.slides.len() > 1 && tentacle_client::billboard_activity(placement).rotating
     }
 
     /// Le travelling est au bout : la diapositive suivante, sinon le repos jusqu'au prochain geste.

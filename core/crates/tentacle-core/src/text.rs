@@ -3,6 +3,13 @@
 //! Le moteur d'avant est en TypeScript : pour qu'une règle portée rende
 //! EXACTEMENT la même chose, ses primitives (`trim`, `parseInt`) doivent se
 //! comporter comme celles de JavaScript, pas comme celles de Rust.
+//!
+//! Et les FORMATS que toutes les apps partagent (audit H-10) : `clock` (l'horloge d'un média),
+//! `calendar` (le calendrier civil), `when` (les dates écrites comme `Intl`).
+
+pub mod calendar;
+pub mod clock;
+pub mod when;
 
 /// Les blancs de JavaScript (`WhiteSpace` et `LineTerminator` d'ECMAScript) —
 /// ce que `String.prototype.trim` retire. Diffère de `char::is_whitespace` :

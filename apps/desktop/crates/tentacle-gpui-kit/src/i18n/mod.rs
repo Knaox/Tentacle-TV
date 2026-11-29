@@ -7,11 +7,13 @@
 //! Repris de `tentacle-shell::i18n` (sans Dioxus) : même recherche, même pluriel, même repli.
 
 mod catalog;
+mod pair_label;
 mod plural;
 
 use std::sync::atomic::{AtomicU8, Ordering};
 
 pub use catalog::{keys_with_prefix, lookup};
+pub use pair_label::pair_entry_key;
 pub use plural::plural_suffix;
 
 /// Les langues de l'interface.

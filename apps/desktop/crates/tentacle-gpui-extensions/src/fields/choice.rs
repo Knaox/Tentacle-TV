@@ -1,13 +1,13 @@
 //! Les champs à CHOIX et à CURSEUR : le multi-choix en puces (logo, libellé, aide en infobulle, un
 //! choix désactivé reste lisible et ne se prend pas), le curseur et la plage `[bas, haut]`.
-use gpui::{Context, Div, div, prelude::*, px};
+use gpui::{AnyElement, Context, Div, ElementId, div, prelude::*, px};
 use tentacle_client::{ViewField, ViewOption, ViewValue};
-use tentacle_gpui_kit::components::{self, Range};
+use tentacle_gpui_kit::components::{self, Range, Select};
 use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{Icon, icon};
 
-use super::FieldSet;
-use super::values::{as_f64, as_list, as_range, number_value, range_value, shown_number};
+use super::values::{as_f64, as_list, as_range, number_value, range_value, shown_number, text_of};
+use super::{FieldLayout, FieldSet};
 use crate::{look, media};
 
 /// Le libellé d'un choix dans un sélecteur : son aide entre parenthèses quand il est désactivé.
@@ -19,6 +19,37 @@ pub(super) fn option_label(option: &ViewOption) -> String {
 }
 
 impl FieldSet {
+    /// Le sélecteur ; en rangée d'outils, la PASTILLE de CEF. Le tri (clé d'état `sort`, le nom que le
+    /// contrat donne au tri) y porte l'icône ↓↑ de CEF (`SortIcon` du catalogue).
+    pub(super) fn select(
+        &mut self,
+        field: &ViewField,
+        id: ElementId,
+        value: &ViewValue,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let mut select = Select::new(id, text_of(value)).disabled(self.disabled);
+        if matches!(self.layout, FieldLayout::Toolbar | FieldLayout::Row) {
+            select = select.pill();
+            if field.key == "sort" {
+                select = select.icon(Icon::SortGlyph);
+            }
+        }
+        for option in &field.options {
+            select = select.option(option.value.clone(), option_label(option));
+        }
+        let (options, key, me) = (field.options.clone(), field.key.clone(), cx.weak_entity());
+        select
+            .on_select(move |chosen, _, cx| {
+                // Un choix désactivé (« déjà dans la bibliothèque ») ne se prend pas.
+                if options.iter().any(|option| option.value == chosen && option.disabled) {
+                    return;
+                }
+                let _ = me.update(cx, |set, cx| set.edit(&key, ViewValue::Text(chosen.to_owned()), cx));
+            })
+            .into_any_element()
+    }
+
     /// Le multi-choix : une puce par choix, celle qui est prise à l'accent.
     pub(super) fn chips(&mut self, field: &ViewField, cx: &mut Context<Self>) -> Div {
         let p = theme::palette();

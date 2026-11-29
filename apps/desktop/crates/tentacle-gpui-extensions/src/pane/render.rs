@@ -163,6 +163,7 @@ impl Pane {
 
 impl Render for Pane {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let _clock = crate::trace::DrawClock::start("draw.pane", &self.address.path);
         let Some(doc) = self.doc.clone() else {
             let waiting: AnyElement = match self.failed.clone() {
                 Some(code) => self.failed_view(&code, cx).into_any_element(),

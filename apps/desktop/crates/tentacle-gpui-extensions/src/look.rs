@@ -49,7 +49,8 @@ pub fn glyph(name: &str) -> Option<Icon> {
         "sparkle" => Icon::Sparkle,
         "star" => Icon::Star,
         "trash" => Icon::Trash,
-        "tv" => Icon::Television,
+        // L'écran sur pied de CEF (`TvIcon`), pas le téléviseur à antennes.
+        "tv" => Icon::Monitor,
         "user" => Icon::User,
         "users" => Icon::Users,
         "x" => Icon::X,

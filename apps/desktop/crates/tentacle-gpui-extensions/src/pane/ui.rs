@@ -77,6 +77,8 @@ pub struct Ui {
     /// Le BAS de cette barre dans la fenêtre (accrochée ou non), relevé à la peinture : la
     /// mini-carte d'aperçu d'une case ne monte pas dessus (`safeTopFor` de la référence).
     pub sticky_bottom: std::rc::Rc<std::cell::Cell<Option<f32>>>,
+    /// Les places relevées des lignes des longues listes (leur fenêtrage, `pane/rows.rs`).
+    pub rows: super::rows::RowPlaces,
 }
 
 impl Ui {

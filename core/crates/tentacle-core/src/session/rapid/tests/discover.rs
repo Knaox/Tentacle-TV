@@ -10,16 +10,16 @@ fn discovery_keeps_where_the_answer_came_from_and_the_announced_port_then_verifi
     let host = TestHost::new();
     host.datagrams.reply(
         "192.168.1.20",
-        br#"{"Id":"serveur-1","Name":"Maison","Version":"1.51.0","Port":3000,"Address":"http://172.18.0.3:3000"}"#,
+        br#"{"Id":"serveur-1","Name":"Maison","Version":"1.50.0","Port":3000,"Address":"http://172.18.0.3:3000"}"#,
     );
     host.datagrams
         .reply("192.168.1.99", br#"{"Id":"imposteur","Name":"Faux","Port":3000}"#);
     host.datagrams.reply("192.168.1.50", b"pas du json");
     host.http.handle(|request| {
         let config = if request.url == "http://192.168.1.20:3000/api/config" {
-            r#"{"version":"1.51.0","brandName":"Tentacle TV","serverId":"serveur-1","capabilities":["account.quickConnect"],"features":{"quickConnect":{"enabled":true}}}"#
+            r#"{"version":"1.50.0","brandName":"Tentacle TV","serverId":"serveur-1","capabilities":["account.quickConnect"],"features":{"quickConnect":{"enabled":true}}}"#
         } else if request.url == "http://192.168.1.99:3000/api/config" {
-            r#"{"version":"1.51.0","brandName":"Tentacle TV","serverId":"un-autre","capabilities":[]}"#
+            r#"{"version":"1.50.0","brandName":"Tentacle TV","serverId":"un-autre","capabilities":[]}"#
         } else {
             return None;
         };
@@ -29,7 +29,7 @@ fn discovery_keeps_where_the_answer_came_from_and_the_announced_port_then_verifi
     assert_eq!(
         found["data"],
         json!({ "networkSearched": true, "servers": [{ "serverId": "serveur-1", "name": "Maison", "address": "http://192.168.1.20:3000",
-            "version": "1.51.0", "quickConnect": true }] })
+            "version": "1.50.0", "quickConnect": true }] })
     );
     assert_eq!(host.datagrams.sent(), [(7360, b"who is TentacleServer?".to_vec())]);
 }

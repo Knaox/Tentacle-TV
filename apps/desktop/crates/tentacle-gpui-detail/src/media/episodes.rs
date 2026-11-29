@@ -188,21 +188,31 @@ pub fn row(episode: &FicheCard, current: bool, selected: Option<bool>, cx: &mut 
         .invisible()
         .group_hover(group.clone(), |style| style.visible())
         .child(
-            IconButton::new(
-                toggle_id,
-                if played {
-                    Icon::CheckCircleFill
+            // `title={watchedLabel}` (H-6) : ce que fera la bascule.
+            div()
+                .id(SharedString::from(format!("detail.episode-watched-tip.{}", episode.id)))
+                .tooltip(tentacle_gpui_kit::components::tip(i18n::tr(if played {
+                    "cards:markUnwatched"
                 } else {
-                    Icon::CheckCircle
-                },
-            )
-            .size(ButtonSize::Small)
-            .on(played)
-            .on_click(cx.listener(move |page, _, _, cx| {
-                // Le clic du bouton n'est pas celui de la ligne : il ne lance pas la lecture.
-                cx.stop_propagation();
-                page.set_played(episode_id.clone(), !played, cx);
-            })),
+                    "cards:markWatched"
+                })))
+                .child(
+                    IconButton::new(
+                        toggle_id,
+                        if played {
+                            Icon::CheckCircleFill
+                        } else {
+                            Icon::CheckCircle
+                        },
+                    )
+                    .size(ButtonSize::Small)
+                    .on(played)
+                    .on_click(cx.listener(move |page, _, _, cx| {
+                        // Le clic du bouton n'est pas celui de la ligne : il ne lance pas la lecture.
+                        cx.stop_propagation();
+                        page.set_played(episode_id.clone(), !played, cx);
+                    })),
+                ),
         );
     let target = format!("/watch/{}", episode.id);
     div()

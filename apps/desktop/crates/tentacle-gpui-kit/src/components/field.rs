@@ -15,7 +15,6 @@ use gpui::{
     AnyElement, App, Entity, Focusable, IntoElement, ParentElement, RenderOnce, Rgba, SharedString, Styled, Window,
     div, prelude::FluentBuilder, px,
 };
-use gpui_base::input::Input;
 pub use gpui_base::input::{InputEvent, InputState};
 
 use crate::theme::{self, WEIGHT_MEDIUM};
@@ -163,7 +162,7 @@ impl RenderOnce for Field {
                     .shadow(theme::box_shadow(&shadows))
                     .text_size(px(14.0))
                     .text_color(look.ink)
-                    .child(div().flex_1().min_w_0().child(Input::new(&self.state)))
+                    .child(super::input_tip::input_slot(&self.state, px(14.0), window, cx))
                     .when_some(self.suffix, |field, suffix| {
                         field.child(div().flex_none().child(suffix))
                     }),

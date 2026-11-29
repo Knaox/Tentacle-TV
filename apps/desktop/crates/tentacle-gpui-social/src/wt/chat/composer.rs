@@ -8,9 +8,10 @@ use gpui::{
 };
 use tentacle_client::{ChatView, WatchTogetherIntent};
 use tentacle_gpui_kit::components::{Field, FieldLook, InputState};
-use tentacle_gpui_kit::{Icon, icon, theme};
+use tentacle_gpui_kit::{Icon, icon, t, theme};
 
 use super::{Chat, Skin};
+use tentacle_gpui_kit::components::Titled as _;
 
 impl Chat {
     pub(super) fn composer(
@@ -70,6 +71,7 @@ impl Chat {
         });
         let send = div()
             .id("wt-chat-send")
+            .title(t!("watchTogether:chatSend"))
             .size(px(40.0))
             .flex_none()
             .flex()

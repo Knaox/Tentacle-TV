@@ -82,9 +82,13 @@ impl ExternalResults {
                 title: &item.title,
                 subtitle: item.subtitle.as_deref(),
                 image_url: item.image_url.as_deref(),
-                href: &item.href,
+                href: Some(&item.href),
                 badge: state.and_then(|state| state.badge.as_ref()).or(item.badge.as_ref()),
                 request: state.and_then(|state| state.request.as_ref()).zip(click),
+                key: key.as_deref(),
+                variant: tentacle_client::ExternalCardVariant::Poster,
+                rating: None,
+                dismiss: None,
                 width: self.width,
             };
             let card = external_card(card, window, cx);

@@ -70,6 +70,7 @@ fn elsewhere(view: &WtSessionView, seat: &Seat, cx: &mut Context<Seat>) -> Optio
             .on_click(cx.listener(|seat, _, _, cx| seat.ask(WatchTogetherIntent::SessionJoinHere, cx)))
             .into_any_element(),
         IconButton::new("wt-elsewhere-dismiss", Icon::X)
+            .title(t!("watchTogether:elsewhereDismiss"))
             .size(ButtonSize::Small)
             .on_click(cx.listener(move |seat, _, _, cx| {
                 seat.elsewhere_dismissed = Some(group.clone());

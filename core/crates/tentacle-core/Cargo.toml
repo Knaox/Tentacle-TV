@@ -32,6 +32,10 @@ rusqlite = { workspace = true, features = ["ffi-sqlite-wasm-rs", "backup", "seri
 # L'hôte de doublures (`host::testing`) pour les tests des AUTRES crates ; les
 # tests de ce crate l'ont d'office.
 testing = []
+# La connexion DIRECTE à Jellyfin (H-11) : éteinte d'office, dans toute livraison qui ne la
+# demande pas (`desktop.yml` › `jellyfin_direct`) ; allumée par `TENTACLE_JELLYFIN_DIRECT=1`
+# (`apps/desktop/run.sh`). Les essais l'ont d'office (`session/direct_gate.rs`).
+jellyfin-direct = []
 
 [lints]
 workspace = true

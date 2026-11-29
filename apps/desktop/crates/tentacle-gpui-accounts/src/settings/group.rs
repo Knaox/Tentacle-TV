@@ -3,13 +3,14 @@
 //! le panneau (`.ui-panel` : rayon 20, `--surface-1`, `--shadow-edge`) ; chaque ligne : libellé
 //! (15 / 600), portée si elle diffère, la phrase qui dit ce qu'il fait (13), son contrôle.
 use gpui::{AnyElement, IntoElement, ParentElement, SharedString, Styled, Window, div, prelude::*, px};
+use tentacle_gpui_kit::components::Titled as _;
 use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{Icon, bench, i18n, icon, t};
 
 use crate::text::tracked_title;
 
 /// La pastille de portée : « Compte » (à la teinte franche), « Cet appareil », « Octave seulement ».
-pub fn scope_badge(scope: &str) -> gpui::Div {
+pub fn scope_badge(scope: &str) -> gpui::Stateful<gpui::Div> {
     let p = theme::palette();
     let (bg, ink) = if scope == "account" {
         (p.accent_soft, p.accent)
@@ -21,8 +22,11 @@ pub fn scope_badge(scope: &str) -> gpui::Div {
         "octave" => Icon::MusicNoteBold,
         _ => Icon::MonitorBold,
     };
-    // `.chip` : 24 de haut, 8 de marge, rayon 6, 12 / 600, 5 d'écart.
+    // `.chip` : 24 de haut, 8 de marge, rayon 6, 12 / 600, 5 d'écart ; au survol, ce que la portée
+    // veut dire (`title={t(`scope.${scope}A11y`)}`, H-6).
     div()
+        .id(SharedString::from(format!("scope-{scope}")))
+        .title(i18n::tr(&format!("settingsMobile:scope.{scope}A11y")))
         .h(px(24.0))
         .px(px(8.0))
         .flex()

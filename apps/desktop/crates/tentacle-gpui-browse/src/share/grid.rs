@@ -51,8 +51,11 @@ fn check(selected: bool) -> Div {
     }
 }
 
-fn off_server_badge() -> Div {
+/// `title={t("share:offServerHint")}` (H-6) : la bulle dit pourquoi le titre ne s'ouvre pas.
+fn off_server_badge(index: usize) -> gpui::Stateful<Div> {
     div()
+        .id(("share-off-server", index))
+        .tooltip(tentacle_gpui_kit::components::tip(i18n::tr("share:offServerHint")))
         .absolute()
         .top(px(8.0))
         .right(px(8.0))
@@ -107,7 +110,7 @@ fn cell(
                 .child(item.name.clone())
                 .into_any_element(),
         })
-        .when(!in_library, |image| image.child(off_server_badge()))
+        .when(!in_library, |image| image.child(off_server_badge(index)))
         .when(selected, |image| image.border_2().border_color(p.accent));
     let image = if in_library {
         let target = item.id.clone();

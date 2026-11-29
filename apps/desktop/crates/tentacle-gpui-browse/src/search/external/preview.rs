@@ -63,6 +63,8 @@ impl ExternalResults {
             card,
             content,
         )
+        // Le plateau de la carte relève ses zones sous l'identité de la carte (`external_card`).
+        .controls(id.to_string())
         .into_any_element()
     }
 }

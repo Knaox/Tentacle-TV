@@ -1,6 +1,6 @@
 # Les vues des extensions — le contrat d'interface déclaratif (v1)
 
-Capacité serveur **`plugins.views`** (1.51.0). Source du contrat : `packages/shared/src/plugins/views/`
+Capacité serveur **`plugins.views`** (1.50.0). Source du contrat : `packages/shared/src/plugins/views/`
 (types et lecteurs, recopiés dans `apps/backend/src/plugins/views/`) ; le moteur Rust lit À L'IDENTIQUE
 (`core/crates/tentacle-core/src/extensions/views/`, parité `core/parity/extensions/view*.cases.json`).
 Exemples complets : `packages/shared/src/plugins/views/testing/viewFixtures.ts`.
@@ -183,7 +183,7 @@ les apps dessineront.
 
 ## 6. Qui dessine, où
 
-| App | Rendu | Sans vue (extension d'avant, serveur < 1.51.0) |
+| App | Rendu | Sans vue (extension d'avant, serveur < 1.50.0) |
 |---|---|---|
 | Mobile | `apps/mobile/src/extensionViews/` — l'écran `/plugin/<id>` ET l'onglet Extensions | la WebView d'avant, inchangée |
 | Web et bureau (Dioxus) | `ui/crates/tentacle-screens-extensions/` (`ExtensionScreen`, `ExtensionNavPage`) | rien : ni iframe ni webview |

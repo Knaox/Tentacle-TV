@@ -4,9 +4,9 @@
 //! fait sous la ligne de flottaison) ; la scène, dans le flux, fixe la hauteur et porte le contenu.
 use std::sync::Arc;
 
-use gpui::{AnyElement, Context, Corners, Div, IntoElement, RenderImage, Stateful, div, prelude::*, px};
-use tentacle_client::{FicheView, Refused};
-use tentacle_gpui_kit::components::error_state;
+use gpui::{AnyElement, Context, Corners, Div, IntoElement, RenderImage, Stateful, Window, div, prelude::*, px};
+use tentacle_client::{FicheView, ProblemActionKey, ProblemAvailability, Refused, page_problem_of_refusal};
+use tentacle_gpui_kit::components::page_problem;
 use tentacle_gpui_kit::components::tip;
 use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{Icon, bench, i18n, icon, route};
@@ -34,16 +34,34 @@ pub fn placeholder(geometry: &Geometry, _view: Option<&FicheView>) -> Div {
     div().w_full().h(px(geometry.stage_min_height)).bg(p.surface_0)
 }
 
-/// L'échec : la requête du titre n'a rien rendu — le dire, avec le Retour.
-pub fn failed(geometry: &Geometry, refused: &Refused) -> Div {
-    let p = theme::palette();
+/// L'échec : la requête du titre n'a rien rendu — le DIRE par la règle commune (`DetailPlaceholder` →
+/// `PageProblem`, H-9 de `erreurs`) : un titre retiré dit « Ce titre n'est plus dans la
+/// bibliothèque », un serveur muet le sien ; Retour (l'historique, sinon l'accueil), Réessayer.
+pub fn failed(geometry: &Geometry, refused: &Refused, window: &mut Window, cx: &mut Context<MediaPage>) -> Div {
+    let model = page_problem_of_refusal(
+        &refused.code,
+        ProblemAvailability {
+            can_go_back: Some(true),
+            ..ProblemAvailability::default()
+        },
+    );
+    let page = cx.entity().downgrade();
+    let body = page_problem("detail.problem", &model, window, cx, move |key, _, cx| match key {
+        ProblemActionKey::Retry => {
+            page.update(cx, |page, cx| page.reload(cx)).ok();
+        }
+        ProblemActionKey::SignIn => route::navigate("/login", cx),
+        _ => {
+            if !route::back(cx) {
+                route::replace("/", cx);
+            }
+        }
+    });
     div()
         .relative()
         .w_full()
-        .h(px(geometry.stage_min_height))
-        .bg(p.surface_0)
-        .child(error_state(i18n::tr("media:personLoadError"), refused))
-        .child(corners(geometry, None))
+        .min_h(px(geometry.stage_min_height))
+        .child(body)
 }
 
 /// `.btn.btn-on-media` (`buttons.css`) : l'encre du contrôle posé sur une image, et son liseré.
@@ -180,10 +198,10 @@ fn image_box(
 pub fn scene(
     page: &MediaPage,
     view: &FicheView,
-    stage_art: &StageArt,
-    geometry: &Geometry,
+    (stage_art, geometry): (&StageArt, &Geometry),
     (scrim_image, glow_image): (Option<Arc<RenderImage>>, Option<Arc<RenderImage>>),
     (cascade, poster_concealed): (Cascade, bool),
+    window: &mut Window,
     cx: &mut Context<MediaPage>,
 ) -> Div {
     let mut lines = Lines { cascade, next: 1 };
@@ -256,7 +274,7 @@ pub fn scene(
         .child(stage)
         // Les sections passent AU-DESSUS de la boîte image, qui déborde sous la scène (`relative z-10`).
         .when(page.sections_ready, |scene| {
-            scene.child(sections::sections(page, view, cx))
+            scene.child(sections::sections(page, view, window, cx))
         })
 }
 

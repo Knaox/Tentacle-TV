@@ -69,7 +69,12 @@ pub fn scoreline(view: &FicheView, lines: &mut Lines) -> Option<AnyElement> {
         return None;
     }
     let rating = view.community_rating.map(|score| {
+        // `title={t("media:detailCommunityScore")}` (H-6) : la bulle dit d'où vient la note.
         div()
+            .id("detail.communityScore")
+            .tooltip(tentacle_gpui_kit::components::tip(i18n::tr(
+                "media:detailCommunityScore",
+            )))
             .flex()
             .items_center()
             .gap(px(8.0))

@@ -5,6 +5,7 @@
 //! rapport.
 
 use gpui::{AnyElement, Context, IntoElement, Render, SharedString, Window, div, prelude::*, px};
+use tentacle_gpui_kit::components::Titled as _;
 use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{device, t};
 
@@ -72,14 +73,17 @@ fn segmented(current: &str, options: [(&'static str, String); 3], cx: &mut Conte
 /// `ScopeBadge scope="octave"` (`.chip` : 24 de haut, 8 de marge, rayon 6, 12 / 600, 5 d'écart ; ♪ de 13,
 /// gras) : « Octave seulement ».
 /// La pastille de portée (`ScopeBadge`) : « octave » (la note), « account », « device ».
-fn scope_badge(scope: &'static str) -> gpui::Div {
+fn scope_badge(scope: &'static str) -> gpui::Stateful<gpui::Div> {
     let p = theme::palette();
     let glyph = match scope {
         "account" => tentacle_gpui_kit::icons::Icon::CloudBold,
         "device" => tentacle_gpui_kit::icons::Icon::MonitorBold,
         _ => tentacle_gpui_kit::icons::Icon::MusicNoteBold,
     };
+    // Au survol, ce que la portée veut dire (`ScopeBadge` : `title={t(`scope.${scope}A11y`)}`, H-6).
     div()
+        .id(scope)
+        .title(t!(&format!("settingsMobile:scope.{scope}A11y")))
         .h(px(24.0))
         .px(px(8.0))
         .flex()

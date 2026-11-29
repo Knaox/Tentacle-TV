@@ -125,6 +125,8 @@ impl ViewStack {
 
 impl Render for ViewStack {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let _clock = crate::trace::DrawClock::start("draw.stack", "");
+        let frame = crate::trace::frame_start();
         // Seul le volet du dessus est dessiné ; ceux du dessous gardent leur état.
         let top = self.panes.last().cloned();
         match self.kind {
@@ -197,7 +199,8 @@ impl Render for ViewStack {
                                     .border_b_1()
                                     .border_color(theme::palette().border_subtle)
                                     .child(bar)
-                            })),
+                            }))
+                            .children(crate::trace::frame_end(frame)),
                     )
                     .into_any_element()
             }

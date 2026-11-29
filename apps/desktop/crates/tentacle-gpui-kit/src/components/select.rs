@@ -46,6 +46,8 @@ pub struct Select {
     on_select: Option<OnSelect>,
     /// La PASTILLE d'une rangée d'outils (le tri d'un catalogue dans CEF) : à sa largeur, arrondie.
     pill: bool,
+    /// L'icône de tête d'une pastille (« ↓↑ Popularité » du catalogue de CEF).
+    lead: Option<Icon>,
 }
 
 impl Select {
@@ -57,6 +59,7 @@ impl Select {
             disabled: false,
             on_select: None,
             pill: false,
+            lead: None,
         }
     }
 
@@ -69,6 +72,12 @@ impl Select {
     /// La pastille d'une rangée d'outils : à sa largeur, arrondie, le choix en demi-gras.
     pub fn pill(mut self) -> Self {
         self.pill = true;
+        self
+    }
+
+    /// L'icône de tête, avant le choix courant (16, encre tertiaire).
+    pub fn icon(mut self, icon: Icon) -> Self {
+        self.lead = Some(icon);
         self
     }
 
@@ -135,7 +144,7 @@ impl RenderOnce for Select {
             .bg(p.fill_subtle)
             .shadow(theme::box_shadow(&edge))
             .text_size(px(14.0))
-            .text_color(p.text_primary)
+            .text_color(if pill { p.text_secondary } else { p.text_primary })
             .when(self.disabled, |trigger| trigger.opacity(0.5))
             .when_some(trigger_focus.clone(), |trigger, focus| trigger.track_focus(&focus))
             .when(!self.disabled, |trigger| {
@@ -161,6 +170,7 @@ impl RenderOnce for Select {
                         }
                     })
             })
+            .children(self.lead.map(|lead| icon(lead, px(16.0), p.text_tertiary).flex_none()))
             .child(div().min_w_0().truncate().child(current))
             .child(icon(Icon::CaretDown, px(16.0), p.text_tertiary).flex_none());
         let count = self.options.len();

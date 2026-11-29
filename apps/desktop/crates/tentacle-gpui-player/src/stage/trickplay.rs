@@ -2,6 +2,7 @@
 //! choisie et adressée par le MOTEUR (`trickplayFrame`) pour l'instant visé.
 
 use gpui::Context;
+use tentacle_client::PlaybackTrickplayFrame;
 
 use super::PlayerStage;
 use crate::chrome::timeline::TrickFrame;
@@ -53,21 +54,27 @@ impl PlayerStage {
                     None => serde_json::json!({ "second": second, "frame": null }),
                 });
                 // La référence montre la case à 256 px de large, quelle que soit la planche.
-                stage.chrome.trick_frame = frame.filter(|frame| frame.width > 0.0).map(|frame| {
-                    let scale = (TRICK_WIDTH / frame.width) as f32;
-                    TrickFrame {
-                        url: frame.url,
-                        x: frame.x as f32 * scale,
-                        y: frame.y as f32 * scale,
-                        width: frame.width as f32 * scale,
-                        height: frame.height as f32 * scale,
-                        sheet_width: frame.sheet_width as f32 * scale,
-                        sheet_height: frame.sheet_height as f32 * scale,
-                    }
-                });
+                stage.chrome.trick_frame = frame.and_then(shown);
                 cx.notify();
             });
         })
         .detach();
     }
+}
+
+/// La case telle que la référence la montre : 256 px de large, quelle que soit la planche.
+pub(super) fn shown(frame: PlaybackTrickplayFrame) -> Option<TrickFrame> {
+    if frame.width <= 0.0 {
+        return None;
+    }
+    let scale = (TRICK_WIDTH / frame.width) as f32;
+    Some(TrickFrame {
+        url: frame.url,
+        x: frame.x as f32 * scale,
+        y: frame.y as f32 * scale,
+        width: frame.width as f32 * scale,
+        height: frame.height as f32 * scale,
+        sheet_width: frame.sheet_width as f32 * scale,
+        sheet_height: frame.sheet_height as f32 * scale,
+    })
 }

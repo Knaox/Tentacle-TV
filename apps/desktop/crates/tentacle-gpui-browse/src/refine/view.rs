@@ -55,6 +55,12 @@ impl RefinePage {
         };
         div()
             .id("refine-info")
+            // `title={infoOpen ? t("hideInfo") : t("showInfo")}` (H-6).
+            .tooltip(tentacle_gpui_kit::components::tip(i18n::tr(if self.info_open {
+                "swipe:hideInfo"
+            } else {
+                "swipe:showInfo"
+            })))
             .absolute()
             .bottom(px(16.0))
             .right(px(16.0))

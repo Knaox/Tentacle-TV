@@ -7,7 +7,7 @@ use gpui::{AnyElement, Context, SharedString, div, prelude::*, px};
 use tentacle_gpui_kit::components::{Button, ButtonVariant, SearchField, modal};
 use tentacle_gpui_kit::icons::{Icon, icon};
 use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
-use tentacle_gpui_kit::{engine, i18n, t};
+use tentacle_gpui_kit::{engine, t};
 
 use super::import_playlist::ImportPlaylist;
 use super::import_playlist_parts::{buttons, heading, line};
@@ -202,51 +202,12 @@ impl ImportPlaylist {
     }
 }
 
-/// Le jour, en mots (`Intl.DateTimeFormat` : « 24 novembre », « November 24 ») — en temps universel : le bureau n'a
-/// pas de fuseau. Seulement pour un album sans titre (le nom de repli d'une playlist neuve).
+/// Le jour, en mots (`Intl.DateTimeFormat` : « 24 novembre », « November 24 ») à l'heure de l'appareil — la
+/// règle du moteur (`text::when`, par le kit ; elle était recopiée ici, en temps universel). Seulement pour un
+/// album sans titre (le nom de repli d'une playlist neuve).
 fn today() -> String {
-    const FR: [&str; 12] = [
-        "janvier",
-        "février",
-        "mars",
-        "avril",
-        "mai",
-        "juin",
-        "juillet",
-        "août",
-        "septembre",
-        "octobre",
-        "novembre",
-        "décembre",
-    ];
-    const EN: [&str; 12] = [
-        "January",
-        "February",
-        "March",
-        "April",
-        "May",
-        "June",
-        "July",
-        "August",
-        "September",
-        "October",
-        "November",
-        "December",
-    ];
-    let days = std::time::SystemTime::now()
+    let now_ms = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |elapsed| elapsed.as_secs() / 86_400) as i64;
-    // Le calendrier civil depuis un compte de jours (H. Hinnant).
-    let z = days + 719_468;
-    let era = z.div_euclid(146_097);
-    let doe = z - era * 146_097;
-    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let day = doy - (153 * mp + 2) / 5 + 1;
-    let month = if mp < 10 { mp + 3 } else { mp - 9 } as usize;
-    match i18n::current_lang() {
-        i18n::Lang::Fr => format!("{day} {}", FR[month - 1]),
-        i18n::Lang::En => format!("{} {day}", EN[month - 1]),
-    }
+        .map_or(0.0, |elapsed| elapsed.as_secs_f64() * 1000.0);
+    tentacle_gpui_kit::when::when(now_ms, tentacle_gpui_kit::when::WhenStyle::DayMonth)
 }

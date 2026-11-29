@@ -78,7 +78,7 @@ pub const SERVER_CAPABILITIES: &[(&str, &str)] = &[
     ("music.searchHistory", "1.41.0"),
     ("trailers.openCodecs", "1.41.0"),
     ("sessions.groupChat", "1.50.0"),
-    ("plugins.views", "1.51.0"),
-    ("family.profilesLimit", "1.51.0"),
-    ("account.quickConnect", "1.51.0"),
+    ("plugins.views", "1.50.0"),
+    ("family.profilesLimit", "1.50.0"),
+    ("account.quickConnect", "1.50.0"),
 ];

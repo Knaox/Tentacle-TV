@@ -33,44 +33,10 @@ impl PluginsPage {
     }
 }
 
-/// `2026-11-24…` → « 24 novembre 2026 » (« November 24, 2026 »).
+/// La date de sortie en mots (« 29 septembre 2026 », « September 29, 2026 ») — la règle du moteur
+/// (`text::when`, par le kit) ; `None` si ce n'est pas une date (H-10).
 fn long_date(iso: &str) -> Option<String> {
-    let number = |range: std::ops::Range<usize>| iso.get(range)?.parse::<usize>().ok();
-    let (year, month, day) = (number(0..4)?, number(5..7)?, number(8..10)?);
-    const FR: [&str; 12] = [
-        "janvier",
-        "février",
-        "mars",
-        "avril",
-        "mai",
-        "juin",
-        "juillet",
-        "août",
-        "septembre",
-        "octobre",
-        "novembre",
-        "décembre",
-    ];
-    const EN: [&str; 12] = [
-        "January",
-        "February",
-        "March",
-        "April",
-        "May",
-        "June",
-        "July",
-        "August",
-        "September",
-        "October",
-        "November",
-        "December",
-    ];
-    let index = month.checked_sub(1).filter(|index| *index < 12)?;
-    Some(if i18n::current_lang() == i18n::Lang::Fr {
-        format!("{day} {} {year}", FR[index])
-    } else {
-        format!("{} {day}, {year}", EN[index])
-    })
+    tentacle_gpui_kit::when::try_when_day(iso, tentacle_gpui_kit::when::WhenStyle::DayLong)
 }
 
 /// Les segments en UN texte qui revient à la ligne : le gras à l'encre primaire, le code sur un fond.

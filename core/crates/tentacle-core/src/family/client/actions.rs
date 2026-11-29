@@ -96,7 +96,7 @@ pub fn family_actions(overview: &FamilyOverview) -> OwnerActions {
         None
     };
     let tally = tally(family_counts(overview));
-    // La limite EN VIGUEUR que dit le serveur (1.51.0 : réglée par l'administration).
+    // La limite EN VIGUEUR que dit le serveur (1.50.0 : réglée par l'administration).
     let max = overview.max_profiles();
     let creation = account.creation;
     let denied = |pick: fn(&crate::family::contract::FamilyCreationAllowed) -> bool| {

@@ -1,0 +1,10 @@
+{"cases":[
+{"name":"cycle 1","input":{"rotateMs":8000,"cycleStartedAt":1000,"now":1000},"expected":8000},
+{"name":"cycle 2","input":{"rotateMs":8000,"cycleStartedAt":1000,"now":4500},"expected":4500},
+{"name":"cycle 3","input":{"rotateMs":8000,"cycleStartedAt":1000,"now":9000},"expected":0},
+{"name":"cycle 4","input":{"rotateMs":8000,"cycleStartedAt":1000,"now":9001},"expected":0},
+{"name":"cycle 5","input":{"rotateMs":8000,"cycleStartedAt":1000,"now":60000},"expected":0},
+{"name":"cycle 6","input":{"rotateMs":8000,"cycleStartedAt":5000,"now":1000},"expected":12000},
+{"name":"cycle 7","input":{"rotateMs":0,"cycleStartedAt":0,"now":10},"expected":0},
+{"name":"cycle 8","input":{"rotateMs":5000,"cycleStartedAt":0,"now":2499.5},"expected":2500.5}
+]}

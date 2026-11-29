@@ -13,10 +13,10 @@ use tentacle_client::{PlaybackEpisodesRow, PlaybackEpisodesSeason};
 use tentacle_gpui_kit::glass::GlassSurface;
 use tentacle_gpui_kit::images::{ImageBox, Placeholder, image_id};
 use tentacle_gpui_kit::theme::{self, WEIGHT_BOLD, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD, hex, hex_alpha};
-use tentacle_gpui_kit::wheel::HorizontalTrack;
 use tentacle_gpui_kit::{Icon, bench, icon, motion};
 
 use super::panel::panel_bottom;
+use super::season_strip::{selected_layer, tab_layer};
 use super::tokens::INLINE;
 
 /// `.pl-panel--episodes` : `width: 26rem`.
@@ -74,16 +74,6 @@ fn tones() -> Tones {
     }
 }
 
-/// Une couche de l'onglet (`::before`, `::after`) : sous le libellé, à son opacité.
-fn tab_layer(color: Rgba, opacity: f32) -> Div {
-    div()
-        .absolute()
-        .inset_0()
-        .rounded(theme::RADIUS_PILL)
-        .bg(color)
-        .opacity(opacity)
-}
-
 /// Un onglet de saison. Survol : le voile (`::after`) en fondu de 160 ms (`ease`) ; la saison
 /// choisie : sa couche (`::before`) et son encre en fondu, le voile retiré.
 pub fn season_tab(season: &PlaybackEpisodesSeason, window: &mut Window, cx: &mut App) -> Stateful<Div> {
@@ -122,7 +112,7 @@ pub fn season_tab(season: &PlaybackEpisodesSeason, window: &mut Window, cx: &mut
         .bg(t.tab)
         .on_hover(track)
         .child(tab_layer(t.tab_hover, hover * (1.0 - on)))
-        .child(tab_layer(t.tab_on, on))
+        .child(selected_layer(super::panel::glass_on(), t.tab_on, on))
         .text_color(motion::mix_rgba(p.text_secondary, t.tab_on_fg, on))
         .font_weight(if season.selected {
             WEIGHT_SEMIBOLD
@@ -137,20 +127,9 @@ pub fn season_tab(season: &PlaybackEpisodesSeason, window: &mut Window, cx: &mut
     tab.child(SharedString::from(season.name.clone()))
 }
 
-/// La bande des saisons (`px-2 pb-2`, 8 px entre deux onglets) ; elle défile de côté.
-pub fn seasons(id: &'static str) -> Stateful<Div> {
-    div()
-        .id(id)
-        .flex_none()
-        .px(px(8.0))
-        .pb(px(8.0))
-        .flex()
-        .gap(px(8.0))
-        .horizontal_track()
-}
-
-/// La liste des épisodes : un filet au-dessus (`border-t border-line-subtle`), 6 px de marge.
-pub fn list(id: &'static str) -> Stateful<Div> {
+/// La liste des épisodes : un filet au-dessus (`border-t border-line-subtle`), 6 px de marge ;
+/// suivie par `handle` (l'épisode en cours s'y centre à l'ouverture).
+pub fn list(id: &'static str, handle: &gpui::ScrollHandle) -> Stateful<Div> {
     div()
         .id(id)
         .min_h_0()
@@ -161,6 +140,7 @@ pub fn list(id: &'static str) -> Stateful<Div> {
         .border_t_1()
         .border_color(super::panel::separator())
         .overflow_y_scroll()
+        .track_scroll(handle)
 }
 
 /// Un message au centre de la liste (aucun épisode, chargement).

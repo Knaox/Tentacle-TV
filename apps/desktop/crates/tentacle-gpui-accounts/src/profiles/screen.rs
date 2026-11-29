@@ -48,6 +48,8 @@ pub struct WhoIsWatching {
     pending: Option<Task<()>>,
     /// Le réveil de la fenêtre quand les profils arrivent (`wake.rs`).
     _wake: Task<()>,
+    /// Le serveur injoignable et ses sorties (`unreachable.rs`).
+    pub(super) unreachable: super::unreachable::Unreachable,
 }
 
 impl WhoIsWatching {
@@ -80,7 +82,7 @@ impl WhoIsWatching {
             );
             (listing, None)
         };
-        Self {
+        let mut screen = Self {
             mode,
             at_launch,
             listing,
@@ -97,7 +99,10 @@ impl WhoIsWatching {
             focus,
             pending,
             _wake: crate::wake::wake_when(cx, |view: &Self| !view.listing.is_loading()),
-        }
+            unreachable: Default::default(),
+        };
+        screen.watch_connectivity(cx);
+        screen
     }
 
     /// « Changer de profil », depuis une session : l'écran posé sur l'app.
@@ -125,8 +130,12 @@ impl WhoIsWatching {
 
     /// La réponse du serveur après le miroir : elle remplace la liste montrée (jamais pendant
     /// l'ouverture d'un profil ni sur le pavé ; une app déjà ouverte ne se referme pas).
-    fn refreshed(&mut self, fresh: Result<Listing, engine::Refused>, cx: &mut Context<Self>) {
-        let Ok(fresh) = fresh else { return };
+    pub(super) fn refreshed(&mut self, fresh: Result<Listing, engine::Refused>, cx: &mut Context<Self>) {
+        let Ok(fresh) = fresh else {
+            // Le miroir montré, le serveur muet : le moteur resonde (l'écran suit son verdict).
+            self.suspect_server(cx);
+            return;
+        };
         if self.listing.get().is_none() || self.entering.is_some() || self.pin.is_some() {
             return;
         }
@@ -200,13 +209,17 @@ impl WhoIsWatching {
     fn opened(
         &mut self,
         tile: Tile,
-        opened: Opened,
+        mut opened: Opened,
         session: Option<tentacle_client::SessionView>,
         cx: &mut Context<Self>,
     ) {
         self.entering = None;
         self.slow_opening = false;
         self.spinning = false;
+        if let Opened::Offline(said) = opened {
+            self.suspect_server(cx);
+            opened = *said;
+        }
         match opened {
             Opened::In { switched } => {
                 super::opened_in_this_process();
@@ -237,6 +250,7 @@ impl WhoIsWatching {
             }
             Opened::SignIn(server_url) => self.reconnect(server_url, cx),
             Opened::Ended => route::replace("/login", cx),
+            Opened::Offline(_) => {}
         }
         cx.notify();
     }

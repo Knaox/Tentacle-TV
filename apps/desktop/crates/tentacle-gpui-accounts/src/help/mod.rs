@@ -23,20 +23,13 @@ pub fn register(cx: &mut App) {
     route::register(cx, "/help/trailers", |_, _, _, cx| cx.new(guide::GuidePage::new).into());
 }
 
-/// L'année de l'horloge de l'appareil (le pied « Tentacle TV 1.50.0 — 2026 »).
+/// L'année de l'horloge de l'appareil (le pied « Tentacle TV 1.50.0 — 2026 ») — le calendrier du moteur
+/// (`text::calendar`), à l'heure de l'appareil (H-10).
 fn current_year() -> i64 {
-    let days = std::time::SystemTime::now()
+    let now_ms = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |elapsed| elapsed.as_secs() / 86_400) as i64;
-    // Jours depuis 1970 → année civile (algorithme de Howard Hinnant).
-    let z = days + 719_468;
-    let era = z.div_euclid(146_097);
-    let doe = z - era * 146_097;
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let month = if mp < 10 { mp + 3 } else { mp - 9 };
-    yoe + era * 400 + i64::from(month <= 2)
+        .map_or(0.0, |elapsed| elapsed.as_secs_f64() * 1000.0);
+    tentacle_client::civil_time(now_ms, tentacle_gpui_kit::device::tz_offset_minutes()).year
 }
 
 /// La colonne de la page (`mx-auto max-w-2xl px-6 pb-16`), `top` de marge sous la barre.

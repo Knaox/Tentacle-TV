@@ -6,6 +6,7 @@
 //! illisibles sur une affiche en thème clair.
 use gpui::{Div, Rgba, div, prelude::*, px};
 use tentacle_client::{ExtBadge, ExtTone};
+use tentacle_gpui_kit::cards::frame::Scale;
 use tentacle_gpui_kit::theme;
 
 /// `rgba(var(--scrim-media-rgb), 0.72)`.
@@ -35,4 +36,30 @@ pub fn media_badge(badge: &ExtBadge) -> Div {
         .font_weight(theme::WEIGHT_SEMIBOLD)
         .text_color(ink(badge.tone))
         .child(badge.label.clone())
+}
+
+/// « À la demande » d'une recommandation absente (`RecoCard`) — ou l'état que l'extension en donne
+/// (« Demandé ») : `absolute left-2 top-2 max-w-full rounded-chip bg-[rgba(11,11,12,0.72)] px-2
+/// py-1 text-[10px] font-semibold uppercase leading-tight text-on-media-primary`, sur deux lignes
+/// plutôt que tronquée.
+pub fn on_demand_badge(s: Scale, label: String) -> Div {
+    div()
+        .absolute()
+        .left(s.px(8.0))
+        .top(s.px(8.0))
+        .right(s.px(8.0))
+        .flex()
+        .child(
+            div()
+                .max_w_full()
+                .px(s.px(8.0))
+                .py(s.px(4.0))
+                .rounded(theme::RADIUS_SM)
+                .bg(theme::hex_alpha(0x0B0B0C, 0.72))
+                .text_size(s.px(10.0))
+                .line_height(s.px(12.5))
+                .font_weight(theme::WEIGHT_SEMIBOLD)
+                .text_color(theme::palette().on_media_primary)
+                .child(label.to_uppercase()),
+        )
 }

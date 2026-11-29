@@ -294,5 +294,9 @@ pub fn receive_server_health(context: &CoreContext, state: JellyfinHealthState, 
         context
             .events
             .emit(&Event::Library(LibraryEvent::JellyfinHealth { health }));
+        // Arrêté ou revenu : la connectivité se vérifie tout de suite (H-9, `erreurs`).
+        if crate::library::health::outage::health_wants_connectivity_probe(health.state) {
+            crate::connectivity::monitor::probe_now(context, true);
+        }
     }
 }

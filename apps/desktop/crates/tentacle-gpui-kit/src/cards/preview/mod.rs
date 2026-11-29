@@ -10,9 +10,11 @@
 //! - `host`, `video` : le contrat d'un HÔTE (carte de bibliothèque, case d'extension) et ce
 //!   qu'un pas applique pour tout hôte ;
 //! - `port` : la porte de la vidéo ;
-//! - `external` : l'aperçu d'une case d'EXTENSION (un titre TMDB, `subject`).
+//! - `external` : l'aperçu d'une case d'EXTENSION (un titre TMDB, `subject`) ;
+//! - `controls` : les zones de commande (plateau, étoiles), où l'aperçu ne part jamais.
 mod apply;
 pub mod ask;
+pub mod controls;
 pub mod drive;
 pub mod external;
 pub mod gates;

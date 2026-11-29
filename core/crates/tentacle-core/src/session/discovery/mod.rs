@@ -21,6 +21,9 @@
 
 mod candidates;
 mod entry;
+mod entry_start;
+#[cfg(test)]
+mod entry_tests;
 mod find;
 mod identify;
 #[cfg(test)]
@@ -37,6 +40,7 @@ use ts_rs::TS;
 
 pub use candidates::address_candidates;
 pub use entry::Entry;
+pub use entry_start::EntryStart;
 pub use find::{FoundServer, TriedAddress};
 pub use identify::{AddressKind, Identified, JellyfinProblem};
 pub use network::{DISCOVERY_PORT, NetworkServer};
@@ -45,6 +49,7 @@ pub use rank::{AddressScore, MIN_JELLYFIN_VERSION};
 
 use crate::context::CoreContext;
 use crate::door::Refusal;
+use crate::session::direct_gate;
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
 #[serde(tag = "type")]
@@ -121,19 +126,35 @@ pub enum ConnectAnswer {
 
 pub async fn handle(context: &CoreContext, intent: ConnectIntent) -> Result<ConnectAnswer, Refusal> {
     match intent {
+        // Sans le direct (H-11) : aucun Jellyfin à proposer, et rien à chercher sur le réseau.
+        ConnectIntent::Discover { .. } if !direct_gate::jellyfin_direct() => {
+            Ok(ConnectAnswer::Discover(OfferedServers {
+                servers: Vec::new(),
+                network_searched: false,
+            }))
+        }
         ConnectIntent::Discover { listen_ms } => {
             network::offered(context, listen_ms).await.map(ConnectAnswer::Discover)
         }
-        ConnectIntent::FindServer { address } => find::find_server(context, &address)
-            .await
-            .map(ConnectAnswer::FindServer),
+        ConnectIntent::FindServer { address } => {
+            direct_gate::require_jellyfin_direct()?;
+            find::find_server(context, &address)
+                .await
+                .map(ConnectAnswer::FindServer)
+        }
         ConnectIntent::Entry => entry::entry(context).await.map(ConnectAnswer::Entry),
         ConnectIntent::Identify { address } => identify::identify(context, &address).await.map(ConnectAnswer::Identify),
-        ConnectIntent::PublicUsers { base_url } => public::public_users(context, &base_url)
-            .await
-            .map(ConnectAnswer::PublicUsers),
-        ConnectIntent::QuickConnectEnabled { base_url } => public::quick_connect_enabled(context, &base_url)
-            .await
-            .map(ConnectAnswer::QuickConnectEnabled),
+        ConnectIntent::PublicUsers { base_url } => {
+            direct_gate::require_jellyfin_direct()?;
+            public::public_users(context, &base_url)
+                .await
+                .map(ConnectAnswer::PublicUsers)
+        }
+        ConnectIntent::QuickConnectEnabled { base_url } => {
+            direct_gate::require_jellyfin_direct()?;
+            public::quick_connect_enabled(context, &base_url)
+                .await
+                .map(ConnectAnswer::QuickConnectEnabled)
+        }
     }
 }

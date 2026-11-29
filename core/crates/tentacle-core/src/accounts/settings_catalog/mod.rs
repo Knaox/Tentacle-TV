@@ -5,6 +5,7 @@
 //! paraît se décide ici, d'après le contexte qu'il donne.
 
 mod data;
+pub mod data_saver;
 mod door;
 mod rules;
 #[cfg(test)]

@@ -1,9 +1,12 @@
 //! L'onglet « Marketplace » (`MarketplaceTab`, `MarketplaceCard`, `CatalogEntryAction`) : une carte
 //! par plugin publié — tuile, nom, auteur et version, pastilles (officiel ou source, installé
 //! ou mise à jour, catégorie), description, mots-clés ; « Installer », sinon son état.
-use gpui::{Context, Div, FontWeight, IntoElement, ParentElement, Styled, div, prelude::FluentBuilder, px};
+use gpui::{
+    Context, Div, FontWeight, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div,
+    prelude::FluentBuilder, px,
+};
 use serde_json::Value;
-use tentacle_gpui_kit::components::{Button, ButtonVariant};
+use tentacle_gpui_kit::components::{Button, ButtonVariant, tip};
 use tentacle_gpui_kit::{Icon, t, theme};
 
 use super::installed::grid;
@@ -185,11 +188,14 @@ impl PluginsPage {
                             .min_w_0()
                             .flex_1()
                             .child(
+                                // `title={entry.name}` de CEF.
                                 div()
+                                    .id(("market-name", index))
                                     .truncate()
                                     .text_size(px(16.0))
                                     .font_weight(FontWeight::SEMIBOLD)
                                     .text_color(p.text_primary)
+                                    .tooltip(tip(super::market_name(entry)))
                                     .child(super::market_name(entry)),
                             )
                             .child(

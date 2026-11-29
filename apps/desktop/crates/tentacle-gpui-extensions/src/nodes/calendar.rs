@@ -29,38 +29,10 @@ pub fn group_days(events: &[ViewCalendarEvent]) -> Vec<(&str, Vec<&ViewCalendarE
 /// Le nom d'un jour « AAAA-MM-JJ » dans la langue de l'app (« ven. 20 nov. ») ; un texte qui
 /// n'est pas une date est rendu tel quel.
 pub fn day_label(date: &str, lang: Lang) -> String {
-    let parts: Vec<i32> = date.split('-').filter_map(|part| part.parse().ok()).collect();
-    let [year, month, day] = parts[..] else {
-        return date.to_owned();
-    };
-    if !(1..=12).contains(&month) || !(1..=31).contains(&day) {
-        return date.to_owned();
-    }
-    // La congruence de Zeller (grégorien) : 0 = samedi.
-    let (m, y) = if month < 3 {
-        (month + 12, year - 1)
-    } else {
-        (month, year)
-    };
-    let weekday = (day + 13 * (m + 1) / 5 + y + y / 4 - y / 100 + y / 400).rem_euclid(7);
-    #[allow(clippy::cast_sign_loss)]
-    let (weekday, month) = (weekday as usize, (month - 1) as usize);
-    match lang {
-        Lang::Fr => {
-            let days = ["sam.", "dim.", "lun.", "mar.", "mer.", "jeu.", "ven."];
-            let months = [
-                "janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc.",
-            ];
-            format!("{} {day} {}", days[weekday], months[month])
-        }
-        Lang::En => {
-            let days = ["Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri"];
-            let months = [
-                "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-            ];
-            format!("{}, {} {day}", days[weekday], months[month])
-        }
-    }
+    // La règle du moteur (`text::when`, écrite comme `Intl` : `{ weekday: "short", day, month: "short" }`) —
+    // plus de calendrier ni de noms de jours ici (H-10).
+    tentacle_client::format_day_text(date, lang.code(), tentacle_client::WhenStyle::WeekdayDay)
+        .unwrap_or_else(|| date.to_owned())
 }
 
 /// Le geste d'un bouton de période : la clé de l'état prend cette période, la vue se relit.

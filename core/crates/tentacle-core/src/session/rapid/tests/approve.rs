@@ -9,7 +9,7 @@ use crate::host::testing::TestHost;
 fn approver(features: &str) -> TestHost {
     let host = TestHost::with_server_session();
     let config = format!(
-        r#"{{"version":"1.51.0","capabilities":["account.quickConnect"],"features":{{"quickConnect":{features}}}}}"#
+        r#"{{"version":"1.50.0","capabilities":["account.quickConnect"],"features":{{"quickConnect":{features}}}}}"#
     );
     host.http.json(HttpMethod::Get, "/api/config", 200, &config);
     host.ask(json!({ "domain": "capabilities", "type": "refresh" }));
@@ -154,7 +154,7 @@ fn right_after_a_session_opens_the_entry_waits_for_what_the_server_says() {
         HttpMethod::Get,
         "/api/config",
         200,
-        r#"{"version":"1.51.0","capabilities":["account.quickConnect"],
+        r#"{"version":"1.50.0","capabilities":["account.quickConnect"],
             "features":{"quickConnect":{"enabled":true,"account":true,"relay":true}}}"#,
     );
     host.http.latency(&host.time, 300);

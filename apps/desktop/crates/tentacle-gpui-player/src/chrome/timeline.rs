@@ -168,6 +168,19 @@ fn bubble(width: Pixels, fraction: f32, seconds: f64, frame: Option<TrickFrame>)
         .child(time)
 }
 
+/// La taille de DÉCODAGE d'une case et le nombre de cases d'une planche — la vignette et le
+/// préchargement des planches (`stage/trick_sheets.rs`) demandent ainsi la MÊME entrée du cache.
+/// La planche se décode ENTIÈRE (la case fois le nombre de cases). macOS (Retina, × 2) : à
+/// mi-taille, une case y fait 256 px de large — assez pour une vignette, quatre fois moins de
+/// mémoire. Ailleurs (× 1 le plus souvent) : à sa taille, sinon la vignette serait floue.
+pub fn sheet_layout(frame: &TrickFrame) -> (gpui::Size<Pixels>, f32, f32) {
+    let decode = if cfg!(target_os = "macos") { 0.5 } else { 1.0 };
+    let cell = size(px(frame.width * decode), px(frame.height * decode));
+    let columns = (frame.sheet_width / frame.width).round();
+    let rows = (frame.sheet_height / frame.height).round();
+    (cell, columns, rows)
+}
+
 /// `.lgp-trickplay__frame` : la case de la planche, arrondie à `--lg-player-radius-trickplay`
 /// (`--lg-radius-sm`, 12 px), sur son fond d'attente (`--lg-player-placeholder`, `#25222e`) le temps
 /// que la planche arrive, comme la référence. La case est peinte par `ImageBox::cell` : l'arrondi
@@ -175,11 +188,7 @@ fn bubble(width: Pixels, fraction: f32, seconds: f64, frame: Option<TrickFrame>)
 /// boîte rognée, que GPUI ne coupe qu'à angles droits : un rectangle sans coins.
 fn trick_frame(frame: TrickFrame) -> impl IntoElement {
     let radius = px(theme::glass::LG_RADIUS_SM);
-    // La planche se décode ENTIÈRE (la case affichée fois le nombre de cases). macOS (Retina, × 2) :
-    // à mi-taille, une case y fait 256 px de large — assez pour une vignette, quatre fois moins de
-    // mémoire. Ailleurs (× 1 le plus souvent) : à sa taille, sinon la vignette serait floue.
-    let decode = if cfg!(target_os = "macos") { 0.5 } else { 1.0 };
-    let (columns, rows) = (frame.sheet_width / frame.width, frame.sheet_height / frame.height);
+    let (cell, columns, rows) = sheet_layout(&frame);
     div()
         .flex_none()
         .w(px(frame.width))
@@ -188,10 +197,10 @@ fn trick_frame(frame: TrickFrame) -> impl IntoElement {
         .shadow(rail_edge())
         .child(
             ImageBox::new(image_id(frame.url.clone()), Some(frame.url))
-                .display_size(size(px(frame.width * decode), px(frame.height * decode)))
+                .display_size(cell)
                 .cell(
-                    columns.round(),
-                    rows.round(),
+                    columns,
+                    rows,
                     (frame.x / frame.width).round(),
                     (frame.y / frame.height).round(),
                 )

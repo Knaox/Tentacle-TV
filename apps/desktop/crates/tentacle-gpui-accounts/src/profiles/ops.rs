@@ -31,6 +31,8 @@ pub enum Opened {
     },
     /// Un avis sur l'écran des profils.
     Notice { text: String, reload: bool },
+    /// Le serveur ne répond pas : l'avis (ou le pavé rouvert), et la sonde du moteur relancée.
+    Offline(Box<Opened>),
     /// En direct : ce compte n'a plus de jeton sur l'appareil — sa connexion.
     SignIn(String),
     /// La session est finie (appareil retiré, famille dissoute) : la connexion.
@@ -222,7 +224,7 @@ async fn open_server(client: &Client, tile: &Tile, code: Option<String>, stay: O
             reload: true,
         },
         ProfileRefusal::Ended | ProfileRefusal::Unpaired => Opened::Ended,
-        ProfileRefusal::Offline => say(typed, t!("profilePicker:refusal.offline")),
+        ProfileRefusal::Offline => Opened::Offline(Box::new(say(typed, t!("profilePicker:refusal.offline")))),
         _ => say(typed, t!("profilePicker:refusal.failed")),
     }
 }

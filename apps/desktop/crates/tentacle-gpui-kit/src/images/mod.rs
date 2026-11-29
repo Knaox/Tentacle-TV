@@ -115,6 +115,23 @@ pub fn decoded_filtered(
     )
 }
 
+/// Garde EN SERVICE l'image de cette adresse, décodée pour cette taille d'affichage : chargée tout de
+/// suite (après les images à l'écran), jamais évincée tant qu'un rendu la redemande — à rappeler à
+/// chaque rendu. Ses octets de pixels quand elle est prête. Pour ce qui doit paraître SANS attente
+/// au survol : les planches de vignettes du titre lu (H-24).
+pub fn keep(
+    url: &str,
+    display: gpui::Size<gpui::Pixels>,
+    contain: bool,
+    window: &mut Window,
+    cx: &mut App,
+) -> Option<usize> {
+    let uri = fit::cache_uri(url, display, window.scale_factor(), contain, None, None);
+    let pipeline = pipeline(cx);
+    let image = pipeline.update(cx, |pipeline, cx| pipeline.fetch_in_view(uri, false, window, cx));
+    image.and_then(Result::ok).map(|image| types::bytes_of(&image))
+}
+
 fn ready(uri: &str, cx: &App) -> Option<bool> {
     match status(uri, cx) {
         ImageStatus::Ready { .. } => Some(true),

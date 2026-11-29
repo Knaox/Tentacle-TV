@@ -52,6 +52,8 @@ pub mod theme;
 pub mod view_slot;
 /// La molette : une piste horizontale ne prend que le geste horizontal (F-6).
 pub mod wheel;
+/// Les dates à l'écran : la règle du moteur, à l'heure de l'appareil (H-10).
+pub mod when;
 
 pub use icons::{Assets, Icon, icon};
 

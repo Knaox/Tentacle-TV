@@ -8,10 +8,12 @@
 //!   réseau restent à l'appelant (shared) ;
 //! - `trial` : « Essayer », la question avancée une fois (shared) ;
 //! - `trial_store`, `resync` : l'essai en attente de sa lecture, et quand
-//!   relire le compte (api-client `playback/`).
+//!   relire le compte (api-client `playback/`) ;
+//! - `presence` : les cadences du lecteur (battement, reprise d'un enchaînement, pointeur).
 
 mod choices;
 mod keeper;
+mod presence;
 mod resync;
 mod session;
 #[cfg(test)]
@@ -33,6 +35,10 @@ pub use choices::{
 pub use keeper::{
     PlaybackStillWatching, PlaybackStillWatchingView, PlaybackStillWatchingWrite, rehydrate_still_watching,
     set_still_watching, still_watching_settings, sync_still_watching,
+};
+pub use presence::{
+    STILL_WATCHING_POINTER_THROTTLE_MS, STILL_WATCHING_REENTRY_RESET_MS, STILL_WATCHING_TICK_MS,
+    still_watching_move_counts, still_watching_reentry,
 };
 pub use resync::{STILL_WATCHING_RESYNC_MIN_INTERVAL_MS, should_resync_still_watching};
 pub use session::{

@@ -66,10 +66,13 @@ const PAIR_TV: PairEntry = PairEntry {
     code_length: PAIR_CODE_LENGTH,
 };
 
+/// Le Quick Connect de JELLYFIN (direct) : jamais nommé comme la connexion rapide de Tentacle (H-15) —
+/// « Quick Connect de Jellyfin » au menu et en titre ; ses phrases disent « Connexion rapide », le nom
+/// que l'utilisateur lit dans les applications Jellyfin.
 const QUICK_CONNECT: PairEntry = PairEntry {
     kind: PairEntryKind::QuickConnect,
-    menu_key: "nav:quickConnect",
-    title_key: "pairing:quick.name",
+    menu_key: "nav:quickConnectJellyfin",
+    title_key: "pairing:quick.nameJellyfin",
     lead_key: Some("pairing:quick.lead"),
     hint_key: "pairing:quick.hint",
     submit_key: "pairing:quick.submit",
@@ -88,7 +91,9 @@ const SERVER_QUICK_CONNECT: PairEntry = PairEntry {
     hint_key: "quickConnect:approveIntro",
     submit_key: "quickConnect:connect",
     busy_key: "auth:connecting",
-    expire_key: "quickConnect:scanHint",
+    // Ce que vit le code, vrai sur TOUT appareil (H-17) : « visez le QR code » promettait, sur un
+    // ordinateur, un QR qui ne s'affiche que sur l'AUTRE appareil.
+    expire_key: "quickConnect:approveExpireNote",
     code_length: QUICK_CONNECT_CODE_LENGTH,
 };
 
@@ -145,8 +150,8 @@ mod tests {
     fn en_direct_c_est_la_connexion_rapide_de_jellyfin_pour_tout_appareil() {
         let entry = pair_entry(Some(Provider::Jellyfin)).expect("une entrée");
         assert_eq!(entry.kind, PairEntryKind::QuickConnect);
-        assert_eq!(entry.menu_key, "nav:quickConnect");
-        assert_eq!(entry.title_key, "pairing:quick.name");
+        assert_eq!(entry.menu_key, "nav:quickConnectJellyfin");
+        assert_eq!(entry.title_key, "pairing:quick.nameJellyfin");
         assert_eq!(entry.code_length, 6);
         assert!(
             entry.lead_key.is_some(),
@@ -167,11 +172,15 @@ mod tests {
             (entry.menu_key, entry.title_key),
             ("nav:quickConnect", "quickConnect:title")
         );
+        // Sous le code : ce qu'il vit, jamais un QR absent de l'écran (H-17).
+        assert_eq!(entry.expire_key, "quickConnect:approveExpireNote");
         // Un serveur d'avant : « Jumeler la TV » ; en direct : le Quick Connect de Jellyfin, inchangé.
         let before = pair_entry_with(Some(Provider::Tentacle), None).expect("une entrée");
         assert_eq!(before.menu_key, "nav:pairDevice");
         let direct = pair_entry_with(Some(Provider::Jellyfin), Some(Provider::Jellyfin)).expect("une entrée");
-        assert_eq!(direct.title_key, "pairing:quick.name");
+        // Jamais confondu avec la connexion rapide du serveur (H-15).
+        assert_eq!(direct.title_key, "pairing:quick.nameJellyfin");
+        assert_ne!(direct.menu_key, entry.menu_key);
     }
 
     #[test]

@@ -7,6 +7,12 @@ mod settings_slots;
 use tentacle_gpui_shell::{Launch, launch};
 
 fn main() {
+    // Ce que ce binaire porte (la connexion directe à Jellyfin, H-11), pour les paquets et le
+    // pré-vol de la livraison : écrit, puis rien d'autre — ni fenêtre, ni moteur.
+    if std::env::args().nth(1).as_deref() == Some("--build-info") {
+        println!("{}", tentacle_gpui_accounts::build_info_json());
+        return;
+    }
     // Une panique SORT (code 101) au lieu d'avorter : un avortement fait surgir le dialogue
     // « a quitté de manière imprévue » de macOS AU PREMIER PLAN, devant l'utilisateur.
     std::panic::set_hook(Box::new(|info| {

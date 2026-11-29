@@ -15,7 +15,7 @@ use tentacle_gpui_kit::engine;
 use super::RecoPage;
 use crate::ask::ROW_IMAGES;
 
-async fn cards_by_ids(client: Client, ids: Vec<String>) -> Result<Vec<CardModel>, Refused> {
+pub(crate) async fn cards_by_ids(client: Client, ids: Vec<String>) -> Result<Vec<CardModel>, Refused> {
     let intent = CardsIntentRemote::CardsByIds {
         ids,
         image_sizes: Some(ROW_IMAGES),

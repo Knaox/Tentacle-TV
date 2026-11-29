@@ -4,6 +4,7 @@
 //! écrans entiers quand il n'y a rien à montrer (pas de clé TMDB, personnalisation coupée).
 //! L'INSTANTANÉ : la page paraît dans l'image du clic (le segment, puis la réponse en cache du
 //! moteur s'il en a une) ; le squelette n'a lieu qu'à la toute première visite.
+mod absent;
 mod actors;
 mod cards;
 mod cold;
@@ -33,7 +34,9 @@ use tentacle_gpui_kit::{components, i18n, page, session, theme};
 
 use crate::frame::page_frame;
 use crate::home::hero::stage::{self, HeroStage, StageSlide};
-pub(crate) use rows::reco_row;
+pub(crate) use absent::Dismiss;
+pub(crate) use cards::cards_by_ids;
+pub(crate) use rows::reco_row_with;
 use switch::{RecoSection, section_switch};
 
 /// La fraîcheur de la page (les recommandations bougent peu).
@@ -74,6 +77,8 @@ pub struct RecoPage {
     actors: Option<(Entity<actors::ActorsPanel>, Subscription)>,
     scroll: ScrollHandle,
     _session: Subscription,
+    /// Les titres hors bibliothèque (état, survol) : chaque arrivée redessine la page.
+    _titles: Subscription,
     _stage: Subscription,
     _filters: Subscription,
 }
@@ -102,6 +107,7 @@ impl RecoPage {
             cards: Default::default(),
             asked: Default::default(),
             scroll: page::scroll(cx),
+            _titles: crate::titles::store::observe(cx),
             _session: session::observe(cx, |page, cx| {
                 page.view.reload(cx, |page| &mut page.view, reco_view);
             }),
@@ -255,8 +261,13 @@ impl RecoPage {
             // L'accroche « Affiner » après la rangée que le moteur désigne (`teaserAfter`).
             let teaser_after = view.teaser_after.map(|index| index as usize);
             let mut shelf = div();
+            let page = cx.entity().downgrade();
+            let dismiss: absent::Dismiss = std::rc::Rc::new(move |key, cx| {
+                let _ = page.update(cx, |page, cx| page.dismiss(key, cx));
+            });
             for (index, row) in rows.into_iter().enumerate() {
-                shelf = shelf.child(rows::reco_row_with(row, width, (&self.cards, &self.dismissed), cx));
+                let known = (&self.cards, self.dismissed.as_slice(), &dismiss);
+                shelf = shelf.child(rows::reco_row_with(row, width, known, window, cx));
                 if teaser_after == Some(index) {
                     shelf = shelf.child(teaser::refine_teaser());
                 }

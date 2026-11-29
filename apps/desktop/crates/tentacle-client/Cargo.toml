@@ -36,6 +36,8 @@ web-sys = { workspace = true, features = ["Navigator", "Storage", "Window"] }
 # Le moteur du web dans un Worker (`src/web/worker.rs`) : pas le web livré — mesuré plus lourd
 # en 4G (`src/web/mod.rs`). `tentacle-web` le prend avec sa fonction `engine-worker`.
 web-worker = []
+# La connexion directe à Jellyfin, compilée dans le moteur (H-11, `tentacle-core/jellyfin-direct`).
+jellyfin-direct = ["tentacle-core/jellyfin-direct"]
 
 [dev-dependencies]
 # Les doublures du moteur (`host::testing`) : la parité de la façade avec la porte JSON.

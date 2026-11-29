@@ -171,24 +171,10 @@ fn little_history(raw: &serde_json::Value) -> bool {
     seconds > 0.0 && seconds < 7200.0
 }
 
-/// `2026-11-13…` → « 13 nov. 2026 » / « Nov 13, 2026 » (`isoDay(…, true)`).
+/// Un jour « AAAA-MM-JJ » en mots courts (« 29 sept. 2026 », « Sep 29, 2026 ») ; rien si ce n'est pas une
+/// date — la règle du moteur (`text::when`, par le kit), plus de noms de mois ici (H-10).
 pub(super) fn short_day(iso: &str) -> String {
-    let mut parts = iso.get(..10).unwrap_or("").split('-');
-    let (Some(year), Some(month), Some(day)) = (parts.next(), parts.next(), parts.next()) else {
-        return String::new();
-    };
-    let month: usize = month.parse().unwrap_or(1);
-    let day: u32 = day.parse().unwrap_or(1);
-    const FR: [&str; 12] = [
-        "janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc.",
-    ];
-    const EN: [&str; 12] = [
-        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-    ];
-    match tentacle_gpui_kit::i18n::current_lang() {
-        tentacle_gpui_kit::i18n::Lang::Fr => format!("{day} {} {year}", FR[month.clamp(1, 12) - 1]),
-        _ => format!("{} {day}, {year}", EN[month.clamp(1, 12) - 1]),
-    }
+    tentacle_gpui_kit::when::try_when_day(iso, tentacle_gpui_kit::when::WhenStyle::Day).unwrap_or_default()
 }
 
 /// Une section titrée (`StatsSection`).

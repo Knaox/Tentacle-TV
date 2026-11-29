@@ -15,6 +15,8 @@ use tentacle_client::{
 
 use crate::engine;
 
+mod device_network;
+
 /// La cadence en ligne du bureau (`ONLINE_PROBE_INTERVAL_DESKTOP_MS`).
 const DESKTOP_ONLINE_INTERVAL_MS: u64 = 90_000;
 
@@ -56,6 +58,33 @@ pub fn install(cx: &mut App) {
             if let Event::Connectivity(ConnectivityEvent::Changed { view }) = event {
                 cx.update(|cx| set_view(*view, cx));
             }
+        }
+    })
+    .detach();
+    watch_device_network(cx);
+}
+
+/// Le réseau de l'APPAREIL (`navigator.onLine`, évènements `online` / `offline`) : relevé hors du
+/// fil de l'interface, seul un changement part au moteur, qui sonde aussitôt (`DeviceOnline`).
+fn watch_device_network(cx: &mut App) {
+    let client = engine::client(cx);
+    cx.spawn(async move |cx| {
+        // Le moteur part « avec réseau » : seul un appareil sans réseau a quelque chose à dire.
+        let mut said = true;
+        loop {
+            let online = cx
+                .background_executor()
+                .spawn(async { device_network::device_online() })
+                .await;
+            if let Some(online) = online.filter(|online| *online != said) {
+                said = online;
+                log::info!(
+                    "[connectivité] réseau de l'appareil : {}",
+                    if online { "présent" } else { "absent" }
+                );
+                let _ = client.ask(ConnectivityIntent::DeviceOnline { online }).await;
+            }
+            cx.background_executor().timer(device_network::every()).await;
         }
     })
     .detach();
@@ -161,7 +190,13 @@ pub fn account_return_available(cx: &App) -> bool {
 }
 
 /// Rend la session au compte de l'appareil ; faux si rien n'est fourni ou si le retour échoue.
+/// UNE fois par passage hors ligne : écrire la marque réveille les observateurs de la connectivité
+/// (`offline_mode`, le repli des profils), qui redemandaient le retour tant que la séance relue
+/// n'était pas arrivée — une boucle sans fin (vécu le 29/11 : 21 millions de lignes en 2 min).
 pub fn return_to_account(cx: &mut App) -> bool {
+    if fell_back(cx) {
+        return true;
+    }
     let handler = cx
         .try_global::<Connectivity>()
         .and_then(|state| state.account_return.clone());
@@ -179,4 +214,30 @@ pub fn return_to_account(cx: &mut App) -> bool {
 /// La séance d'un profil a-t-elle été rendue au compte depuis le passage hors ligne ?
 pub fn fell_back(cx: &App) -> bool {
     cx.try_global::<Connectivity>().is_some_and(|state| state.fell_back)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+    use std::rc::Rc;
+
+    use super::{fell_back, provide_account_return, return_to_account};
+
+    #[gpui::test]
+    fn le_retour_au_compte_ne_se_demande_qu_une_fois_par_passage(cx: &mut gpui::TestAppContext) {
+        cx.update(|cx| {
+            let calls = Rc::new(Cell::new(0));
+            let seen = calls.clone();
+            provide_account_return(cx, move |_| {
+                seen.set(seen.get() + 1);
+                true
+            });
+            assert!(return_to_account(cx));
+            assert!(fell_back(cx));
+            // Les observateurs réveillés par la marque redemandent : rien ne repart.
+            assert!(return_to_account(cx));
+            assert!(return_to_account(cx));
+            assert_eq!(calls.get(), 1);
+        });
+    }
 }

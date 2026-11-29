@@ -45,6 +45,9 @@ impl Render for ProvisioningPanel {
         // Lecture seule tant que l'URL publique du serveur n'est pas configurée.
         let read_only = state.public_url.is_empty();
         let locked = read_only || self.busy;
+        // Désactivé (H-18) : le code ne sert à rien — grisé, ni copié ni régénéré, et une ligne dit
+        // comment le réactiver (la date et « Activer », qui restent libres dessous).
+        let dormant = !state.enabled;
         let (chip_bg, chip_ink, chip) = if state.enabled {
             (
                 p.status_success_bg,
@@ -133,12 +136,13 @@ impl Render for ProvisioningPanel {
             .child(
                 Button::new("pair.provisioning.copy", copy_label)
                     .variant(ButtonVariant::Soft)
+                    .disabled(dormant)
                     .on_click(cx.listener(|panel, _, _, cx| panel.copy(cx))),
             )
             .child(
                 Button::new("pair.provisioning.regenerate", t!("admin:provisioningRegenerate"))
                     .variant(ButtonVariant::Soft)
-                    .disabled(locked)
+                    .disabled(locked || dormant)
                     .on_click(cx.listener(|panel, _, window, cx| panel.regenerate(window, cx))),
             );
         let account = div()
@@ -180,7 +184,16 @@ impl Render for ProvisioningPanel {
             .bg(p.surface_2)
             .p(px(16.0))
             .when(read_only, |tile| tile.opacity(0.5))
-            .child(div().child(label(t!("admin:provisioningCodeLabel"))).child(code_row))
+            .child(
+                div()
+                    .child(label(t!("admin:provisioningCodeLabel")))
+                    .child(
+                        div()
+                            .when(dormant && !read_only, |row| row.opacity(0.5))
+                            .child(code_row),
+                    )
+                    .children(dormant.then(|| div().mt(px(8.0)).child(note(t!("admin:provisioningDisabledHint"))))),
+            )
             .child(locked_in(
                 read_only,
                 div()

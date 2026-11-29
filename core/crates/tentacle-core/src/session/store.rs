@@ -11,6 +11,7 @@
 //! | `tentacle_device_id_jf` | l'identité d'appareil ADOPTÉE du serveur |
 //! | `tentacle_credentials` | mobile : `{"username","password"}`, pour la ré-authentification |
 //! | `tentacle_direct_session` | NOUVELLE — `{"baseUrl","serverId","deviceId"}` : la session est en direct |
+//! | `tentacle_last_session_mode` | NOUVELLE — `server` ou `direct` : la DERNIÈRE session ouverte (H-13) ; elle survit à la déconnexion |
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -28,6 +29,8 @@ pub const KEY_SERVER_URL: &str = "tentacle_server_url";
 pub const KEY_DEVICE_ID: &str = "tentacle_device_id";
 pub const KEY_DEVICE_ID_JF: &str = "tentacle_device_id_jf";
 pub const KEY_DIRECT: &str = "tentacle_direct_session";
+/// La dernière session ouverte (`server` / `direct`) : la déconnexion ramène à SA connexion (H-13).
+pub const KEY_LAST_MODE: &str = "tentacle_last_session_mode";
 /// Mobile : `{"username","password"}`, pour se ré-authentifier (au coffre).
 pub const KEY_CREDENTIALS: &str = "tentacle_credentials";
 /// Héritées : plus jamais écrites, seulement effacées au changement de serveur.
@@ -149,6 +152,7 @@ pub async fn save(context: &CoreContext, session: &Session) -> Result<(), HostEr
         None => store.remove(KEY_TOKEN).await?,
     }
     store.set_json(KEY_USER, &session.user.raw).await?;
+    remember_mode(context, session.mode).await?;
     match session.mode {
         SessionMode::Direct => {
             let record = DirectRecord {
@@ -160,6 +164,24 @@ pub async fn save(context: &CoreContext, session: &Session) -> Result<(), HostEr
         }
         SessionMode::Server => store.remove(KEY_DIRECT).await,
     }
+}
+
+/// Retient le mode de la session ouverte (ou qui se ferme) : jamais effacé par la déconnexion.
+pub async fn remember_mode(context: &CoreContext, mode: SessionMode) -> Result<(), HostError> {
+    let value = match mode {
+        SessionMode::Server => "server",
+        SessionMode::Direct => "direct",
+    };
+    context.services.store.set(KEY_LAST_MODE, value).await
+}
+
+/// Le mode de la dernière session ouverte sur l'appareil, s'il est connu.
+pub async fn last_mode(context: &CoreContext) -> Result<Option<SessionMode>, HostError> {
+    Ok(match context.services.store.get(KEY_LAST_MODE).await?.as_deref() {
+        Some("server") => Some(SessionMode::Server),
+        Some("direct") => Some(SessionMode::Direct),
+        _ => None,
+    })
 }
 
 /// Efface la session (déconnexion) : le jeton, le compte, la marque du direct.

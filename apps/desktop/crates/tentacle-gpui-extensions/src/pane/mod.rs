@@ -11,6 +11,7 @@ pub mod forms;
 pub mod halo;
 mod life;
 mod render;
+pub mod rows;
 pub mod ui;
 
 use std::collections::{BTreeMap, HashSet};

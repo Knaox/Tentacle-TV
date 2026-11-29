@@ -165,6 +165,11 @@ impl Pane {
     /// Change des clés de l'état (onglet, filtre, période) : montré aussitôt, relu par le moteur.
     pub(crate) fn restate(&mut self, set: BTreeMap<String, String>, cx: &mut Context<Self>) {
         let mut state = self.state();
+        for (scope, (fields, _)) in &self.ui.fields {
+            if scope.starts_with("filters:") {
+                fields.update(cx, |fields, cx| fields.settle_state(&set, cx));
+            }
+        }
         for key in set.keys() {
             if !self.touched.contains(key) {
                 self.touched.push(key.clone());

@@ -14,6 +14,10 @@ use tentacle_gpui_kit::{i18n, theme};
 
 use crate::ask;
 
+// Une rangée « Pour vous » de l'accueil : ses cartes du kit (`reco_shelf.rs`).
+#[path = "reco_shelf.rs"]
+mod reco_shelf;
+
 /// La fraîcheur d'une rangée (le `staleTime` du web pour l'accueil).
 const FRESH: std::time::Duration = std::time::Duration::from_secs(30);
 
@@ -53,6 +57,10 @@ pub struct HomeRow {
     /// Une rangée reco (`recoRow`) : la page « Pour vous », d'où elle tire ses titres.
     reco: Resource<RecoPageView>,
     _events: Subscription,
+    /// Une rangée reco montre des titres absents : leur état redessine la rangée.
+    _titles: Subscription,
+    /// Une rangée reco : les cartes du kit de ses titres de la bibliothèque.
+    shelf: reco_shelf::RecoShelf,
 }
 
 type RowLibrary = Option<(String, Option<String>)>;
@@ -97,6 +105,8 @@ impl HomeRow {
             rail,
             cards,
             reco,
+            _titles: crate::titles::store::observe(cx),
+            shelf: Default::default(),
             _events: engine::on_event(cx, |row: &mut Self, event, cx| {
                 let Event::Library(LibraryEvent::HomeUpdate { query_keys, .. }) = event else {
                     return;
@@ -154,9 +164,10 @@ impl Render for HomeRow {
                 .reco
                 .get()
                 .and_then(|view| view.rows.iter().find(|row| &row.key == name))
-                .filter(|row| !row.items.is_empty());
+                .filter(|row| !row.items.is_empty())
+                .cloned();
             return match found {
-                Some(row) => crate::reco::reco_row(row, width).into_any_element(),
+                Some(row) => self.reco_shelf(&row, width, window, cx),
                 None => div().into_any_element(),
             };
         }

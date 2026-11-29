@@ -6,6 +6,7 @@
 use gpui::{Bounds, Context, Pixels, Point};
 
 use super::card::TitleCard;
+use super::preview::controls;
 use super::preview::drive::{Msg, PreviewDrive};
 use super::preview::gates;
 
@@ -22,7 +23,7 @@ impl TitleCard {
         } else {
             let inside = self.anchor.get().is_some_and(|frame| frame.contains(&position));
             let zones: [Option<Bounds<Pixels>>; 2] = self.controls.get();
-            let control = inside && zones.iter().flatten().any(|zone| zone.contains(&position));
+            let control = inside && controls::on_control(&zones, None, position);
             (control, !inside)
         };
         if (on_control, off_image) != (self.on_control, self.off_image) {

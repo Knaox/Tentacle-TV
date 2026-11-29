@@ -1,7 +1,8 @@
 //! Les briques de formulaire des pages : la pastille « Tout le serveur », l'étiquette d'un champ,
 //! le surtitre, la section à en-tête riche (`AdminSection` avec `scope` et `badges`).
-use gpui::{Div, FontWeight, ParentElement, Styled, div, prelude::FluentBuilder, px};
+use gpui::{Div, FontWeight, InteractiveElement, ParentElement, SharedString, Styled, div, prelude::FluentBuilder, px};
 use tentacle_gpui_kit::components;
+use tentacle_gpui_kit::components::Titled as _;
 use tentacle_gpui_kit::theme::{self, TextScaleExt};
 use tentacle_gpui_kit::{Icon, icon};
 
@@ -19,7 +20,10 @@ pub fn user_scope() -> Div {
 
 fn scope_badge(glyph: Icon, key: &str) -> Div {
     let p = theme::palette();
-    div()
+    // Au survol, ce que la portée veut dire (`ScopeBadge` : `title={t(`scope.${scope}A11y`)}`, H-6).
+    let badge = div()
+        .id(SharedString::from(key.to_owned()))
+        .title(tentacle_gpui_kit::t!(&format!("{key}A11y")))
         .flex_none()
         .flex()
         .items_center()
@@ -32,7 +36,8 @@ fn scope_badge(glyph: Icon, key: &str) -> Div {
         .font_weight(FontWeight::SEMIBOLD)
         .text_color(p.text_secondary)
         .child(icon(glyph, px(13.0), p.text_secondary))
-        .child(tentacle_gpui_kit::t!(key))
+        .child(tentacle_gpui_kit::t!(key));
+    div().flex_none().child(badge)
 }
 
 /// L'en-tête d'une `AdminSection` à portée, SANS corps (le corps est ajouté par la page) : titre et

@@ -4,9 +4,12 @@
 //! « Ajouter une source » ouvre sa feuille (`add_source`).
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use gpui::{Context, Div, FontWeight, ParentElement, Styled, div, prelude::FluentBuilder, px};
+use gpui::{
+    Context, Div, FontWeight, InteractiveElement, ParentElement, StatefulInteractiveElement, Styled, div,
+    prelude::FluentBuilder, px,
+};
 use serde_json::Value;
-use tentacle_gpui_kit::components::{Button, ButtonVariant};
+use tentacle_gpui_kit::components::{Button, ButtonVariant, tip};
 use tentacle_gpui_kit::theme::{self, TextScaleExt};
 use tentacle_gpui_kit::{Icon, i18n, icon, t};
 
@@ -14,22 +17,10 @@ use super::{PluginsData, PluginsPage, flag, text};
 use crate::kit::{self, Tone};
 use crate::switch::switch;
 
-/// `2026-11-16T09:12:00.000Z` → millisecondes depuis l'époque (UTC).
+/// `2026-11-16T09:12:00.000Z` → millisecondes depuis l'époque (UTC) : la lecture `Date.parse` du moteur
+/// (`iso_date_ms`), plus de calendrier recopié ici (H-10).
 fn iso_ms(iso: &str) -> Option<i64> {
-    let number = |range: std::ops::Range<usize>| iso.get(range)?.parse::<i64>().ok();
-    let (year, month, day) = (number(0..4)?, number(5..7)?, number(8..10)?);
-    let (hour, minute, second) = (number(11..13)?, number(14..16)?, number(17..19).unwrap_or(0));
-    let (y, m) = if month <= 2 {
-        (year - 1, month + 9)
-    } else {
-        (year, month - 3)
-    };
-    let era = y.div_euclid(400);
-    let yoe = y - era * 400;
-    let doy = (153 * m + 2) / 5 + day - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    let days = era * 146_097 + doe - 719_468;
-    Some(((days * 24 + hour) * 60 + minute) * 60_000 + second * 1000)
+    tentacle_client::iso_date_ms(iso)
 }
 
 /// `Intl.RelativeTimeFormat(…, { numeric: "auto" })` : « il y a 23 minutes », « hier ».
@@ -215,12 +206,15 @@ impl PluginsPage {
                             }),
                     )
                     .child(
+                        // `title={source.url}` de CEF : l'adresse coupée se lit entière.
                         div()
+                            .id(("source-url", index))
                             .mt(px(2.0))
                             .truncate()
                             .font_family(tentacle_gpui_kit::theme::FONT_MONO)
                             .text_size(px(12.0))
                             .text_color(p.text_tertiary)
+                            .tooltip(tip(text(source, "url").to_owned()))
                             .child(text(source, "url").to_owned()),
                     )
                     .children(status.map(|(dot, ink, said)| {

@@ -59,7 +59,8 @@ impl RapidPanel {
                     .child(icon(glyph, px(16.0), ink))
                     .child(line(text.clone(), ink))
             }))
-            .child(line(t!("quickConnect:scanHint"), p.text_tertiary))
+        // Pas de « visez le QR code » ici (H-17) : ce QR s'affiche sur l'AUTRE appareil et ne se vise
+        // qu'avec un téléphone ; sur l'ordinateur, la page ne parle que de ce qu'on y fait — taper le code.
     }
 
     fn confirm(&self, request: &RapidRequest, busy: bool, cx: &mut Context<Self>) -> Div {

@@ -3,8 +3,10 @@
 use std::collections::BTreeMap;
 
 use tentacle_client::{
-    Client, ExtensionsAnswer, ExtensionsIntent, ExternalFilmographyAsk, ExternalSearchAsk, ExternalSearchPass,
-    RemoteAnswer, RemoteIntent, SeasonSheet, TitleRequestOutcome, TitleSeason, TitleState,
+    CardsAnswer, CardsIntent, Client, ExtensionsAnswer, ExtensionsIntent, ExternalCardAsk, ExternalCardOverlay,
+    ExternalCardOverlayInput, ExternalCardVariant, ExternalFilmographyAsk, ExternalSearchAsk, ExternalSearchPass,
+    LibraryAnswer, LibraryIntent, MarkKind, RemoteAnswer, RemoteIntent, SeasonSheet, TitleRequestOutcome, TitleSeason,
+    TitleState, ViewsAnswer, ViewsIntent,
 };
 
 async fn ask(client: &Client, intent: RemoteIntent) -> Option<RemoteAnswer> {
@@ -91,5 +93,74 @@ pub async fn filmography(client: &Client, person: ExternalFilmographyAsk) -> Ext
     match ask(client, RemoteIntent::ExternalFilmography(person)).await {
         Some(RemoteAnswer::ExternalFilmography(pass)) => *pass,
         _ => ExternalSearchPass::default(),
+    }
+}
+
+/// Le survol d'une carte absente de chaque variante (`externalCardOverlay`), pour un titre IDENTIFIÉ
+/// (clé TMDB) : l'offre de l'extension, propre à chaque titre, se pose au dessin.
+pub async fn overlays(client: &Client, variants: &[ExternalCardVariant]) -> Option<Vec<ExternalCardOverlay>> {
+    let cards = variants
+        .iter()
+        .map(|variant| ExternalCardAsk {
+            card: ExternalCardOverlayInput {
+                variant: *variant,
+                request: None,
+                identified: true,
+                likes: None,
+                surface: None,
+            },
+            state: None,
+            title: None,
+        })
+        .collect();
+    match client
+        .ask(LibraryIntent::Cards(CardsIntent::ExternalCardOverlay { cards }))
+        .await
+    {
+        Ok(LibraryAnswer::Cards(CardsAnswer::ExternalCardOverlay(views))) => {
+            Some(views.into_iter().map(|view| view.overlay).collect())
+        }
+        _ => None,
+    }
+}
+
+async fn views(client: &Client, intent: ViewsIntent) -> Option<ViewsAnswer> {
+    match client.ask(ExtensionsIntent::Views(intent)).await {
+        Ok(ExtensionsAnswer::Views(answer)) => Some(answer),
+        _ => None,
+    }
+}
+
+/// Bascule « Ma liste à l'arrivée » ou « J'aime » d'un titre absent (le sens se lit au geste) ;
+/// rend la marque posée (vrai) ou retirée (faux), `None` : le geste n'est pas passé.
+pub async fn mark(client: &Client, key: String, kind: MarkKind) -> Option<bool> {
+    match views(
+        client,
+        ViewsIntent::ViewMark {
+            title: key,
+            kind,
+            on: None,
+        },
+    )
+    .await?
+    {
+        ViewsAnswer::ViewMark(outcome) => Some(outcome.on),
+        _ => None,
+    }
+}
+
+/// La note du compte sur un titre absent (1 à 10) ; `None` : pas de note, ou illisible.
+pub async fn score(client: &Client, key: String) -> Option<f64> {
+    match views(client, ViewsIntent::ViewScore { title: key }).await? {
+        ViewsAnswer::ViewScore(score) => score.score,
+        _ => None,
+    }
+}
+
+/// Pose la note du compte (1 à 10) sur un titre absent, ou la retire (`None`) ; rend la note tenue.
+pub async fn rate(client: &Client, key: String, score: Option<f64>) -> Option<Option<f64>> {
+    match views(client, ViewsIntent::ViewRate { title: key, score }).await? {
+        ViewsAnswer::ViewRate(score) => Some(score.score),
+        _ => None,
     }
 }

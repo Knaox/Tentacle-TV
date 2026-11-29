@@ -26,14 +26,14 @@ fn view(title: &str, refresh: u32) -> String {
     .to_string()
 }
 
-/// Un serveur 1.51.0 qui déclare `plugins.views`, et ses extensions.
+/// Un serveur 1.50.0 qui déclare `plugins.views`, et ses extensions.
 fn server() -> TestHost {
     let host = TestHost::with_server_session();
     host.http.json(
         HttpMethod::Get,
         "/api/config",
         200,
-        r#"{"version":"1.51.0","capabilities":["plugins.views"]}"#,
+        r#"{"version":"1.50.0","capabilities":["plugins.views"]}"#,
     );
     host.ask(json!({ "domain": "capabilities", "type": "refresh" }));
     host.settle();
@@ -239,7 +239,7 @@ fn the_pages_wait_for_the_server_to_say_what_it_can_do() {
         HttpMethod::Get,
         "/api/config",
         200,
-        r#"{"version":"1.51.0","capabilities":["plugins.views"]}"#,
+        r#"{"version":"1.50.0","capabilities":["plugins.views"]}"#,
     );
     host.http.json(HttpMethod::Get, "/api/plugins/active", 200, ACTIVE);
     // Une session vient de s'ouvrir : la configuration du serveur est redemandée en tâche de

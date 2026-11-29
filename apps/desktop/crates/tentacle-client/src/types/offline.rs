@@ -23,3 +23,8 @@ pub use tentacle_core::offline::rules::catalog::{
 // La resynchronisation des lectures hors ligne au retour du réseau (bureau GPUI : `offline_mode`).
 pub use tentacle_core::offline::intents::sync::{OfflineSyncAnswer, OfflineSyncIntent};
 pub use tentacle_core::offline::runtime::resync::OfflineSyncScope;
+// « Qui regarde ? » sans serveur : ses sorties (`pickerUnreachableExits`, bureau GPUI : `profiles/unreachable.rs`).
+pub use tentacle_core::offline::intents::rights::{OfflineRightsAnswer, OfflineRightsIntent};
+pub use tentacle_core::offline::rights::{
+    OfflineKeepRight, OfflinePickerUnreachableExits, OfflinePickerUnreachableInput,
+};

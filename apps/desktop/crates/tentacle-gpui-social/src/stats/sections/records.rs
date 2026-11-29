@@ -9,26 +9,15 @@ use serde_json::Value;
 use tentacle_gpui_kit::i18n::{self, Lang};
 use tentacle_gpui_kit::{Icon, icon, t, theme};
 
-/// `formatWatchTime` : « 2 j 4 h », « 3 h 20 » (« 3 h 20 min »), « 45 min ».
+/// `formatWatchTime` : « 2 j 4 h », « 3 h 20 » (« 3 h 20 min »), « 45 min » — la règle du MOTEUR
+/// (`community::stats_view::format`, parité `viewingStats/format.ts`), plus une copie ici (H-10).
 pub(super) fn duration(seconds: f64) -> String {
-    let french = i18n::current_lang() == Lang::Fr;
-    if seconds <= 0.0 {
-        return "0 min".to_owned();
-    }
-    if seconds < 60.0 {
-        return "< 1 min".to_owned();
-    }
-    let minutes = (seconds / 60.0).floor() as i64;
-    let (days, hours, rest) = (minutes / 60 / 24, (minutes / 60) % 24, minutes % 60);
-    let day_unit = if french { "j" } else { "d" };
-    match (days, hours, rest) {
-        (d, 0, _) if d > 0 => format!("{d} {day_unit}"),
-        (d, h, _) if d > 0 => format!("{d} {day_unit} {h} h"),
-        (_, h, 0) if h > 0 => format!("{h} h"),
-        (_, h, m) if h > 0 && french => format!("{h} h {m:02}"),
-        (_, h, m) if h > 0 => format!("{h} h {m} min"),
-        (_, _, m) => format!("{m} min"),
-    }
+    let locale = if i18n::current_lang() == Lang::Fr {
+        tentacle_client::StatsLocale::Fr
+    } else {
+        tentacle_client::StatsLocale::En
+    };
+    tentacle_client::stats_watch_time(seconds, locale)
 }
 
 /// `day(key, withYear)` : « AAAA-MM-JJ » → `dateDay` / `dateDayYear` ; « AAAA-MM » → `dateMonth`.

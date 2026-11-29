@@ -25,7 +25,7 @@ use super::find::{FoundJellyfin, FoundServer, TriedAddress, locate_jellyfin, rem
 use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::host::Platform;
-use crate::session::{ServerCheck, verify_server};
+use crate::session::{ServerCheck, direct_gate, verify_server};
 
 /// Ce qu'est l'adresse.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -79,13 +79,15 @@ pub struct Identified {
     pub direct_offered: bool,
 }
 
-/// Le direct existe-t-il sur cette plateforme ? Mobile, TV, bureau : oui ; le web
-/// (et le serveur) : jamais. Plateforme inconnue (hôte muet) : on essaie.
+/// Le direct existe-t-il ici ? Mobile, TV, bureau : s'il est COMPILÉ (`direct_gate`, H-11) ; le
+/// web (et le serveur) : jamais. Plateforme inconnue (hôte muet) : on essaie, s'il est compilé.
 pub(crate) async fn direct_offered_here(context: &CoreContext) -> bool {
-    match context.services.device().await {
-        Ok(device) => !matches!(device.platform, Platform::Web | Platform::Server),
-        Err(_) => true,
+    let built = direct_gate::jellyfin_direct();
+    if !built {
+        return false;
     }
+    let platform: Option<Platform> = context.services.device().await.ok().map(|device| device.platform);
+    direct_gate::direct_offered_for(platform, built)
 }
 
 /// Mène deux essais de front et rend leurs deux issues.

@@ -3,8 +3,10 @@
 //! Jellyfin que l'appareil connaît et ceux du réseau local (`connect/discover`), s'il y en a ; en tête,
 //! les serveurs Tentacle trouvés sur le réseau (`rapid/discover`), qui mènent droit à leur connexion.
 //!
-//! La référence CEF n'a pas de connexion directe : mêmes mesures, mêmes gestes ; seuls le
-//! sous-titre, le libellé et l'aide disent « Jellyfin ou Tentacle » (décision de Damien, 13/11).
+//! La référence CEF n'a pas de connexion directe : mêmes mesures, mêmes gestes. Là où le moteur
+//! a la connexion directe (compilée, H-11), le sous-titre, le libellé et l'aide disent « Jellyfin
+//! ou Tentacle » (décision de Damien, 13/11) ; sans elle, le serveur Tentacle seul — « Connectez-vous
+//! à votre serveur Tentacle » — et aucun Jellyfin proposé (le moteur n'en rend aucun).
 use gpui::{
     Context, Entity, EventEmitter, IntoElement, ParentElement, Render, SharedString, Styled, Subscription, Task,
     Window, div, prelude::*, px,
@@ -185,14 +187,28 @@ impl ChooseServer {
 impl Render for ChooseServer {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let empty = self.typed(cx).trim().is_empty();
+        // Les mots du champ : le serveur Tentacle seul, sauf là où le direct existe (H-11).
+        let (label, hint, subtitle) = if super::direct_offered(cx) {
+            (
+                "auth:serverAddressAny",
+                "auth:serverUrlHintAny",
+                "auth:enterServerUrlAny",
+            )
+        } else {
+            (
+                "auth:serverAddress",
+                "auth:serverUrlHint",
+                "auth:enterServerUrlTentacle",
+            )
+        };
         let form = div()
             .flex()
             .flex_col()
             .gap(px(16.0))
             .child(
-                AuthField::new(&self.address, "server-url", t!("auth:serverAddressAny"))
+                AuthField::new(&self.address, "server-url", t!(label))
                     .icon(Icon::Globe)
-                    .hint(t!("auth:serverUrlHintAny")),
+                    .hint(t!(hint)),
             )
             .children(self.error.clone().map(|error| auth_alert(AlertTone::Error, error)))
             .child(
@@ -206,7 +222,7 @@ impl Render for ChooseServer {
             AuthFrame {
                 key: "choose",
                 title: t!("auth:welcomeToTentacle").into(),
-                subtitle: Some(t!("auth:enterServerUrlAny").into()),
+                subtitle: Some(t!(subtitle).into()),
                 header: None,
                 body: body.into_any_element(),
                 footer: None,

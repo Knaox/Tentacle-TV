@@ -114,8 +114,15 @@ pub fn header(name: &str, look: Look, caption: String, change_photo: Option<crat
         .group("nav-account-photo")
         .relative()
         .child(place("nav-account-photo"))
+        // La bulle du bouton (`title` d'`AccountHeader`, H-6) : ce que le clic fait.
         .when_some(change_photo, |photo, change| {
-            photo.cursor_pointer().child(veil).on_click(change)
+            photo
+                .cursor_pointer()
+                .child(veil)
+                .tooltip(tentacle_gpui_kit::components::tip(tentacle_gpui_kit::i18n::tr(
+                    "profile:changePhoto",
+                )))
+                .on_click(change)
         });
     let shown = if name.is_empty() { "—" } else { name };
     div()

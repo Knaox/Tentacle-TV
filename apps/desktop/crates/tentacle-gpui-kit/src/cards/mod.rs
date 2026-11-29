@@ -17,6 +17,7 @@ mod card;
 pub mod clip;
 mod context_menu;
 mod engage;
+pub mod external_tray;
 pub mod frame;
 mod gestures;
 pub mod hover;

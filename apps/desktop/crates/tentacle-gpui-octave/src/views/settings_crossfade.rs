@@ -11,26 +11,16 @@ use tentacle_gpui_kit::{device, engine, t};
 
 use crate::data::door;
 
-/// ⚠️ Traverse le stockage : jamais renommée (`CROSSFADE_STORAGE_KEY` du moteur).
-const KEY: &str = "tentacle_octave_crossfade";
-const MIN_S: f32 = 2.0;
-const MAX_S: f32 = 12.0;
-const DEFAULT_MS: f64 = 5_000.0;
+/// ⚠️ Traverse le stockage : jamais renommée (`CROSSFADE_STORAGE_KEY` du moteur, qui la porte).
+const KEY: &str = tentacle_client::CROSSFADE_STORAGE_KEY;
+const MIN_S: f32 = tentacle_client::CROSSFADE_MIN_S as f32;
+const MAX_S: f32 = tentacle_client::CROSSFADE_MAX_S as f32;
+const DEFAULT_MS: f64 = tentacle_client::CROSSFADE_DEFAULT_MS;
 
-/// La durée gardée (`stored_crossfade_ms`) : rien ou illisible → 5 s ; sinon bornée à 2-12 s, « 0 » coupée.
+/// La durée gardée : la règle du MOTEUR (`stored_crossfade_ms` : rien ou illisible → 5 s ; sinon bornée à
+/// 2-12 s, « 0 » coupée), plus une copie ici (audit H-10, A-6).
 pub fn stored_ms(cx: &App) -> f64 {
-    match device::get(KEY, cx)
-        .as_deref()
-        .map(str::trim)
-        .filter(|raw| !raw.is_empty())
-    {
-        None => DEFAULT_MS,
-        Some(raw) => match raw.parse::<f64>() {
-            Ok(value) if value.is_finite() && value <= 0.0 => 0.0,
-            Ok(value) if value.is_finite() => (value / 1000.0).round().clamp(MIN_S as f64, MAX_S as f64) * 1000.0,
-            _ => DEFAULT_MS,
-        },
-    }
+    tentacle_client::stored_crossfade_ms(device::get(KEY, cx).as_deref())
 }
 
 /// Garde la durée et la dit au lecteur.

@@ -1,8 +1,12 @@
 //! Le BOUTON D'ICÔNE — `.icon-btn` de `buttons.css` : un carré en pilule, l'habit fantôme, l'encre
 //! secondaire (l'accent quand il est ALLUMÉ : `aria-pressed`). Socle commun : `button.rs`.
-use gpui::{App, ClickEvent, ElementId, IntoElement, ParentElement, RenderOnce, Styled, Window, px};
+use gpui::{
+    App, ClickEvent, ElementId, IntoElement, ParentElement, RenderOnce, SharedString, Styled, Window,
+    prelude::FluentBuilder as _, px,
+};
 
 use super::button::{ButtonSize, ButtonVariant, Click, composed, keyboard, shell};
+use super::tooltip::Titled;
 use crate::theme;
 use crate::{Icon, icon};
 
@@ -14,6 +18,8 @@ pub struct IconButton {
     size: ButtonSize,
     on: bool,
     disabled: bool,
+    /// La bulle du `title=` de la référence (H-6).
+    title: Option<SharedString>,
     on_click: Option<Click>,
 }
 
@@ -25,6 +31,7 @@ impl IconButton {
             size: ButtonSize::default(),
             on: false,
             disabled: false,
+            title: None,
             on_click: None,
         }
     }
@@ -41,6 +48,12 @@ impl IconButton {
 
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
+        self
+    }
+
+    /// La bulle au survol (`title=` de la référence ; une icône seule a presque toujours la sienne).
+    pub fn title(mut self, text: impl Into<SharedString>) -> Self {
+        self.title = Some(text.into());
         self
     }
 
@@ -67,7 +80,8 @@ impl RenderOnce for IconButton {
             self.on_click,
         )
         .w(px(m.height))
-        .child(icon(self.icon, px(m.icon), ink));
+        .child(icon(self.icon, px(m.icon), ink))
+        .when_some(self.title, |button, text| button.title(text));
         keyboard(button, key, self.disabled, window, cx)
     }
 }

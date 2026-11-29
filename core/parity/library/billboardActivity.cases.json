@@ -1,0 +1,18 @@
+{"cases":[
+{"name":"placement 1","input":{"near":false,"onScreen":false,"idle":false,"dataSaver":false},"expected":{"haloMounted":false,"rotating":false}},
+{"name":"placement 2","input":{"near":false,"onScreen":false,"idle":false,"dataSaver":true},"expected":{"haloMounted":false,"rotating":false}},
+{"name":"placement 3","input":{"near":false,"onScreen":false,"idle":true,"dataSaver":false},"expected":{"haloMounted":false,"rotating":false}},
+{"name":"placement 4","input":{"near":false,"onScreen":false,"idle":true,"dataSaver":true},"expected":{"haloMounted":false,"rotating":false}},
+{"name":"placement 5","input":{"near":false,"onScreen":true,"idle":false,"dataSaver":false},"expected":{"haloMounted":false,"rotating":true}},
+{"name":"placement 6","input":{"near":false,"onScreen":true,"idle":false,"dataSaver":true},"expected":{"haloMounted":false,"rotating":false}},
+{"name":"placement 7","input":{"near":false,"onScreen":true,"idle":true,"dataSaver":false},"expected":{"haloMounted":false,"rotating":false}},
+{"name":"placement 8","input":{"near":false,"onScreen":true,"idle":true,"dataSaver":true},"expected":{"haloMounted":false,"rotating":false}},
+{"name":"placement 9","input":{"near":true,"onScreen":false,"idle":false,"dataSaver":false},"expected":{"haloMounted":true,"rotating":false}},
+{"name":"placement 10","input":{"near":true,"onScreen":false,"idle":false,"dataSaver":true},"expected":{"haloMounted":true,"rotating":false}},
+{"name":"placement 11","input":{"near":true,"onScreen":false,"idle":true,"dataSaver":false},"expected":{"haloMounted":true,"rotating":false}},
+{"name":"placement 12","input":{"near":true,"onScreen":false,"idle":true,"dataSaver":true},"expected":{"haloMounted":true,"rotating":false}},
+{"name":"placement 13","input":{"near":true,"onScreen":true,"idle":false,"dataSaver":false},"expected":{"haloMounted":true,"rotating":true}},
+{"name":"placement 14","input":{"near":true,"onScreen":true,"idle":false,"dataSaver":true},"expected":{"haloMounted":true,"rotating":false}},
+{"name":"placement 15","input":{"near":true,"onScreen":true,"idle":true,"dataSaver":false},"expected":{"haloMounted":true,"rotating":false}},
+{"name":"placement 16","input":{"near":true,"onScreen":true,"idle":true,"dataSaver":true},"expected":{"haloMounted":true,"rotating":false}}
+]}

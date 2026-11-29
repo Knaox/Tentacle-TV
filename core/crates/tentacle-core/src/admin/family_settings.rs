@@ -8,7 +8,7 @@
 //! - « Qui regarde ? » à l'ouverture (`/api/admin/family/picker`, capacité
 //!   `family.launchPlatforms`) : un interrupteur et les plateformes ;
 //! - les profils d'une famille, au plus (`maxProfiles` de `/api/admin/family`,
-//!   capacité `family.profilesLimit`, 1.51.0) : de 2 au plafond du contrat.
+//!   capacité `family.profilesLimit`, 1.50.0) : de 2 au plafond du contrat.
 //!
 //! Portage des règles de l'ancien web (`familyAccessModel.ts`,
 //! `launchSettingsModel.ts` — `apps/web` est gelé : leurs tests sont

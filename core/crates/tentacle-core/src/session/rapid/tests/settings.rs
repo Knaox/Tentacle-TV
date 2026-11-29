@@ -15,7 +15,7 @@ fn admin() -> TestHost {
         HttpMethod::Get,
         "/api/config",
         200,
-        r#"{"version":"1.51.0","capabilities":["account.quickConnect"]}"#,
+        r#"{"version":"1.50.0","capabilities":["account.quickConnect"]}"#,
     );
     host.ask(json!({ "domain": "capabilities", "type": "refresh" }));
     host.settle();

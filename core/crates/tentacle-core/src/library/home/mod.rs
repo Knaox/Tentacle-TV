@@ -2,6 +2,7 @@
 //! « Prochains épisodes » (`next_up`), « Derniers ajouts » (`latest`), sa
 //! bannière (`hero`).
 
+pub mod billboard;
 pub mod door;
 pub mod hero;
 pub mod hero_door;

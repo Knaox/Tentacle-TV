@@ -8,8 +8,8 @@ use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{Icon, bench, icon};
 
 use crate::fields::FieldLayout;
-use crate::pane::Pane;
 use crate::pane::forms::FieldSink;
+use crate::pane::{Pane, rows};
 use crate::parts::paragraphs;
 use crate::{look, media};
 
@@ -47,8 +47,20 @@ impl Pane {
             .children(self.collection_head(key, select.as_ref(), cx))
             .children(self.selection_bar(key, select.as_ref(), cx));
         let p = theme::palette();
+        // Une longue liste se FENÊTRE : loin de l'écran, une ligne n'est qu'une cale de sa hauteur (H-5).
+        let places = (items.len() + extra.len() >= rows::MIN_ROWS).then(|| self.ui.rows.clone());
         for (index, item) in items.iter().chain(extra.iter()).enumerate() {
-            let row = self.list_row(key, item, *thumb, compact, window, cx);
+            let row = match &places {
+                Some(places) => {
+                    let scope = format!("{key}/{}", item.id);
+                    let row = match places.far_height(&scope, window) {
+                        Some(height) => div().w_full().flex_none().h(px(height)),
+                        None => self.list_row(key, item, *thumb, compact, window, cx),
+                    };
+                    row.relative().child(places.probe(scope, window))
+                }
+                None => self.list_row(key, item, *thumb, compact, window, cx),
+            };
             list = list.child(row.when(compact && index > 0, |row| {
                 row.border_t_1().border_color(p.border_subtle)
             }));

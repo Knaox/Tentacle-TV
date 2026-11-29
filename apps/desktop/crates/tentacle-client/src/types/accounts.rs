@@ -37,3 +37,5 @@ pub use tentacle_core::accounts::library_prefs::{LibraryPreference, LibraryPrefs
 // ── comptes : l'éditeur des rangées de l'accueil.
 pub use tentacle_core::accounts::home_rows::{HomeRowEntry, HomeRowsAnswer, HomeRowsIntent};
 pub use tentacle_core::library::home::layout::HomeRowDescriptor;
+// L'économie de données : le réglage de l'appareil et ce qu'il vaut (H-10).
+pub use tentacle_core::accounts::settings_catalog::data_saver::{DATA_SAVER_STORAGE_KEY, resolve_data_saver};

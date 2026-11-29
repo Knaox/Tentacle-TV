@@ -27,8 +27,14 @@ pub fn card_width(window: &Window, tmdb: bool) -> f32 {
 pub fn header(page: &RefinePage) -> Div {
     let p = theme::palette();
     let counts = page.deck.counts;
-    let chip = |glyph: Icon, ink: Rgba, n: f64| {
+    // `title={label}` (H-6) : « 3 j'aime », « 1 coup de cœur », « 2 refus ».
+    let chip = |id: &'static str, key: &'static str, glyph: Icon, ink: Rgba, n: f64| {
         div()
+            .id(id)
+            .tooltip(tentacle_gpui_kit::components::tip(i18n::tr_with(
+                key,
+                &[("count", (n as i64).to_string())],
+            )))
             .flex()
             .items_center()
             .gap(px(6.0))
@@ -62,9 +68,27 @@ pub fn header(page: &RefinePage) -> Div {
                 .flex()
                 .flex_none()
                 .gap(px(8.0))
-                .child(chip(Icon::HeartFill, theme::hex(LIKE), counts.like))
-                .child(chip(Icon::StarFill, theme::hex(SUPER), counts.superlike))
-                .child(chip(Icon::XBold, theme::hex(NOPE), counts.dislike)),
+                .child(chip(
+                    "refine.count.like",
+                    "swipe:countLike",
+                    Icon::HeartFill,
+                    theme::hex(LIKE),
+                    counts.like,
+                ))
+                .child(chip(
+                    "refine.count.super",
+                    "swipe:countSuper",
+                    Icon::StarFill,
+                    theme::hex(SUPER),
+                    counts.superlike,
+                ))
+                .child(chip(
+                    "refine.count.dislike",
+                    "swipe:countDislike",
+                    Icon::XBold,
+                    theme::hex(NOPE),
+                    counts.dislike,
+                )),
         )
 }
 
@@ -94,8 +118,15 @@ pub fn control(
             .bg(p.surface_2)
             .hover(move |style| style.bg(p.surface_3))
     };
+    // `title={key === "undo" ? t("undo") : label}` (H-6).
+    let title = if id == "refine.undo" {
+        i18n::tr("swipe:undo")
+    } else {
+        label.clone()
+    };
     div()
         .id(id)
+        .tooltip(tentacle_gpui_kit::components::tip(title))
         .children(bench::probe(id))
         .w(px(76.0))
         .flex()

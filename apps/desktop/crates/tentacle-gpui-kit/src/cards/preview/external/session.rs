@@ -10,6 +10,7 @@ use gpui::{App, Bounds, Context, Pixels, Point, Size, Subscription, Task, size};
 use tentacle_client::{PreviewMissReason, PreviewShape, PreviewViewport, TrailerPreviewOutcome};
 
 use super::super::ask;
+use super::super::controls;
 use super::super::drive::{Msg, PreviewDrive};
 use super::super::gates;
 use super::super::host::PreviewHost;
@@ -71,6 +72,12 @@ pub struct PreviewSession {
     /// La case entière (image et légende) dans la fenêtre, et quand elle a été relevée : toute la
     /// case engage l'aperçu.
     pub(super) card_bounds: Rc<Cell<Option<Seen>>>,
+    /// Les zones de commande de la case (son plateau, ses étoiles), relevées par qui la dessine
+    /// (`controls::control_zone` sous la clé de la session) : l'aperçu n'y part jamais (H-3).
+    pub(super) controls: Rc<Cell<controls::Zones>>,
+    /// La clé sous laquelle le plateau relève ses zones (celle de la session, sauf `PreviewCard::controls`).
+    pub(super) zones_key: String,
+    pub(super) on_control: bool,
     pub(super) placed_anchor: Option<Bounds<Pixels>>,
     pub(super) viewport: Size<Pixels>,
     /// Le pointeur est sur la case ; sur sa mini-carte (l'une OU l'autre : survolée).
@@ -99,8 +106,9 @@ impl PreviewSession {
         cx: &mut Context<Self>,
     ) -> Self {
         let gates = gates::gates(cx);
+        let zones = controls::zones_of(&key);
         Self {
-            key,
+            key: key.clone(),
             title,
             shape,
             rail,
@@ -111,6 +119,9 @@ impl PreviewSession {
             mini: Tween::at(0.0),
             anchor: Rc::new(Cell::new(None)),
             card_bounds: Rc::new(Cell::new(None)),
+            controls: zones,
+            zones_key: key.clone(),
+            on_control: false,
             placed_anchor: None,
             viewport: size(gpui::px(0.0), gpui::px(0.0)),
             card_hover: false,
@@ -144,6 +155,12 @@ impl PreviewSession {
             let guards = super::leave::guards(cx);
             self.preview = Some(PreviewDrive::hosted(guards, cx));
         }
+    }
+}
+
+impl Drop for PreviewSession {
+    fn drop(&mut self) {
+        controls::forget(&self.zones_key, &self.controls);
     }
 }
 

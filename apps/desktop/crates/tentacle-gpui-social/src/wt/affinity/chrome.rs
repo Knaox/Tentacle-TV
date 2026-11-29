@@ -64,6 +64,7 @@ pub fn header(view: &WtAffinityView, cx: &mut Context<Affinity>) -> Div {
         .variant(ButtonVariant::Soft)
         .size(ButtonSize::Small)
         .icon(Icon::SignOut)
+        .title(t!("watchTogether:affinityQuitLabel"))
         .on_click(cx.listener(|affinity, _, _, cx| affinity.ask(WtAffinityIntent::Quit, cx)));
     let members = view.members.iter().map(|member| {
         let joined = member.judged.is_some();

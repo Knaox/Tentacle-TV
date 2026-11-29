@@ -12,6 +12,7 @@ use tentacle_gpui_kit::{Icon, icon, t, theme};
 
 use super::words::{clock, typing_text};
 use super::{Chat, Skin};
+use tentacle_gpui_kit::components::Titled as _;
 
 /// L'avatar d'un membre dans le fil : 28, l'initiale sur la couleur du nom.
 fn avatar(name: &str) -> Div {
@@ -102,6 +103,7 @@ impl Chat {
             .child(
                 div()
                     .id("wt-chat-collapse")
+                    .title(t!("watchTogether:chatCollapse"))
                     .size(px(32.0))
                     .flex()
                     .items_center()

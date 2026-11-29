@@ -21,8 +21,18 @@ use tentacle_gpui_kit::{connectivity, session};
 use crate::offline_nav::ON_DEVICE;
 
 /// Ce qui reste hors ligne (préfixes de chemin) : le catalogue, les transferts, les fiches
-/// hors ligne, le lecteur, Octave (sa bascule décide seule), les réglages de l'appareil.
-const OFFLINE_PAGES: [&str; 6] = [ON_DEVICE, "/downloads", "/offline/", "/watch/", "/octave", "/settings"];
+/// hors ligne, le lecteur, Octave (sa bascule décide seule), les réglages de l'appareil — et
+/// « Qui regarde ? » (une PORTE chez la référence, jamais arrachée) : c'est lui qui dit que le
+/// serveur ne répond pas et offre ses sorties (`profiles/unreachable.rs` de `comptes`).
+const OFFLINE_PAGES: [&str; 7] = [
+    ON_DEVICE,
+    "/downloads",
+    "/offline/",
+    "/watch/",
+    "/octave",
+    "/settings",
+    "/who-is-watching",
+];
 
 fn lives_offline(path: &str) -> bool {
     OFFLINE_PAGES
@@ -50,25 +60,27 @@ pub fn install(cx: &mut App) {
         |cx| !connectivity::offline(cx) && session::profile_session(cx).is_none() && route::knows(ON_DEVICE, cx),
         |_, _, cx| connectivity::set_manual(true, cx),
     );
-    route::add_guard(cx, |route: &Route, cx: &App| {
+    // L'accueil remplacé par le catalogue : il revient au retour du réseau (même adresse `/` chez
+    // la référence). « Garé » dès que la GARDE y mène — la bascule, « Continuer hors ligne » de
+    // « Qui regarde ? », une ouverture hors ligne —, jamais une visite voulue de la page.
+    let parked = Rc::new(Cell::new(false));
+    let guard_parks = parked.clone();
+    route::add_guard(cx, move |route: &Route, cx: &App| {
         let signed_in = session::view(cx).is_some();
         let profile = session::profile_session(cx).is_some();
-        redirect(&route.path, connectivity::offline(cx), signed_in, profile).map(Route::from)
+        let to = redirect(&route.path, connectivity::offline(cx), signed_in, profile);
+        if to == Some(ON_DEVICE) {
+            guard_parks.set(true);
+        }
+        to.map(Route::from)
     });
-    // L'accueil remplacé par le catalogue : il revient au retour du réseau (même adresse `/` chez
-    // la référence).
-    let parked = Rc::new(Cell::new(false));
     connectivity::on_change(cx, move |cx| {
         let offline = connectivity::offline(cx);
         if offline {
             fall_back(cx);
         }
-        let before = route::current(cx).path;
         route::apply_guards(cx);
-        let after = route::current(cx).path;
-        if offline && after == ON_DEVICE && before != ON_DEVICE {
-            parked.set(true);
-        } else if !offline && parked.replace(false) && after == ON_DEVICE {
+        if !offline && parked.replace(false) && route::current(cx).path == ON_DEVICE {
             route::replace("/", cx);
         }
     })
@@ -107,6 +119,8 @@ mod tests {
             "/watch/c",
             "/octave",
             "/settings/appearance",
+            "/who-is-watching",
+            "/who-is-watching?from=launch",
         ] {
             assert_eq!(redirect(kept, true, true, false), None, "{kept}");
         }

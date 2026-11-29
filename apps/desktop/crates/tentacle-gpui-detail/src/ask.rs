@@ -231,9 +231,11 @@ pub async fn fiche_saga(
     collection_id: i64,
     current_id: String,
 ) -> Result<Option<(tentacle_client::FicheSagaView, Vec<CardModel>)>, Refused> {
+    // La langue de l'interface : les volets absents que les extensions savent donner, dans celle-ci.
     let intent = FicheIntent::FicheSaga {
         collection_id,
         current_id,
+        lang: Some(tentacle_gpui_kit::i18n::current_lang().code().to_owned()),
     };
     let Some(saga) = (match client.ask(LibraryIntent::Fiche(intent)).await? {
         LibraryAnswer::Fiche(FicheAnswer::FicheSaga(saga)) => saga,

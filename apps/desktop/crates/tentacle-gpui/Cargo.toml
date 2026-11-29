@@ -28,6 +28,9 @@ tentacle-gpui-octave = { workspace = true }
 embed-resource = { workspace = true }
 
 [features]
+# La connexion directe à Jellyfin (H-11) : ÉTEINTE d'office, dans toute livraison qui ne la demande pas
+# (`desktop.yml` › `jellyfin_direct`) ; `TENTACLE_JELLYFIN_DIRECT=1` l'allume (`apps/desktop/run.sh`, paquets).
+jellyfin-direct = ["tentacle-gpui-accounts/jellyfin-direct"]
 # Le banc : la capture du rendu SANS écran (`Window::render_to_image`), jamais dans un paquet livré.
 bench = ["gpui/test-support", "gpui_platform/test-support", "tentacle-gpui-shell/bench", "tentacle-gpui-player/bench"]
 

@@ -228,7 +228,7 @@ impl Render for MediaPage {
                 let refused = refused.clone();
                 // L'échec se montre tout de suite (`isError && !item`).
                 self.report_arrival(false, false, cx);
-                stage::failed(&geometry, &refused).into_any_element()
+                stage::failed(&geometry, &refused, window, cx).into_any_element()
             }
             Loadable::Ready(view) => {
                 let view = view.clone();
@@ -272,8 +272,8 @@ impl Render for MediaPage {
                     if self.flight.as_ref().is_some_and(|flight| flight.over()) || target.is_none() {
                         self.flight = None;
                     }
-                    let concealed = self.flight.as_ref().is_some_and(|flight| flight.conceals_poster());
-                    stage::scene(self, &view, &art, &geometry, (scrim, glow), (cascade, concealed), cx)
+                    let shown = (cascade, self.flight.as_ref().is_some_and(|f| f.conceals_poster()));
+                    stage::scene(self, &view, (&art, &geometry), (scrim, glow), shown, window, cx)
                         .children(flying)
                         .into_any_element()
                 }

@@ -95,7 +95,7 @@ impl SettingsPage {
             "familyPin" => pin_button,
             "cardDensity" => self.card_density(cx),
             "changeServer" => Some(self.change_server_button()),
-            "pairedDevices" => Some(self.pair_device_button()),
+            "pairedDevices" => Some(self.pair_device_button(cx)),
             "clearCache" => Some(self.clear_cache_button(cx)),
             "deleteAccount" => Some(self.delete_account_button(cx)),
             "trailerPreviewDelay" => Some(self.trailer_delay(cx)),
@@ -144,10 +144,25 @@ impl SettingsPage {
                 // « Avancé » : ce qu'on ne règle presque jamais, replié — nommé, jamais retiré.
                 let (folded, plain): (Vec<_>, Vec<_>) =
                     shown.into_iter().partition(|entry| entry.advanced == Some(true));
-                let rows = plain
+                let mut rows: Vec<SettingRow> = plain
                     .into_iter()
                     .map(|entry| self.row(here, entry, only, window, cx))
                     .collect();
+                // H-21 (`erreurs`) : « Ne plus m'informer des mises à jour », HORS catalogue (il est tenu à
+                // l'identique du web, qui n'a pas ce réglage), dans « Cet appareil » à côté de « Vider le
+                // cache ». Son interrupteur vient de la coquille (`update_ui`).
+                if found.entries.iter().any(|entry| entry.id == "clearCache")
+                    && let Some(toggle) = settings_slot::render("appUpdateQuiet.trailing", window, cx)
+                {
+                    rows.push(SettingRow {
+                        id: "appUpdateQuiet".to_owned(),
+                        label: t!("appUpdate:quietLabel").into(),
+                        description: t!("appUpdate:quietDescription").into(),
+                        scope: (only != Some("device")).then(|| "device".to_owned()),
+                        trailing: Some(toggle),
+                        control: None,
+                    });
+                }
                 let fold = (!folded.is_empty()).then(|| {
                     let names: Vec<String> = folded
                         .iter()

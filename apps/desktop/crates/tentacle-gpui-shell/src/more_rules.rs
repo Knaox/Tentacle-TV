@@ -5,6 +5,11 @@ use tentacle_gpui_kit::icons::Icon;
 /// Au-delà, les tuiles se tassent (`COMPACT_ABOVE`).
 pub const COMPACT_ABOVE: usize = 9;
 
+/// La bulle de l'épingle (`pinLabel` de `NavMorePanel.tsx`) : la clé selon qu'elle est posée.
+pub fn pin_label_key(pinned: bool) -> &'static str {
+    if pinned { "nav:unpinFromBar" } else { "nav:pinToBar" }
+}
+
 /// `libraryColumns` : 1, 2 (pour deux ou quatre) ou 3 colonnes.
 pub fn library_columns(count: usize) -> u16 {
     match count {
@@ -50,12 +55,18 @@ pub fn moved(pinned: &[String], key: &str, onto: &str) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{library_columns, library_icon, moved, nudge};
+    use super::{library_columns, library_icon, moved, nudge, pin_label_key};
     use tentacle_gpui_kit::icons::Icon;
 
     #[test]
     fn two_or_four_libraries_sit_in_two_columns() {
         assert_eq!([1, 2, 3, 4, 5, 9].map(library_columns), [1, 2, 3, 2, 3, 3]);
+    }
+
+    #[test]
+    fn l_epingle_dit_ce_qu_elle_fera() {
+        assert_eq!(pin_label_key(true), "nav:unpinFromBar");
+        assert_eq!(pin_label_key(false), "nav:pinToBar");
     }
 
     #[test]

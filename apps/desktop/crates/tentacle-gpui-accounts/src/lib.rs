@@ -17,6 +17,17 @@ mod wake;
 mod whats_new;
 
 use gpui::AppContext;
+
+/// Ce que CE binaire porte (H-11) : `--build-info` l'écrit, les paquets le recopient
+/// (`build-info.json`), et le pré-vol de `desktop.yml` refuse une reprise qui ne dit pas la valeur
+/// demandée. Le moteur, lui, décide de ce qui s'affiche (`connect/entry` › `directOffered`).
+pub fn build_info_json() -> String {
+    serde_json::json!({
+        "schema": 1,
+        "jellyfinDirect": cfg!(feature = "jellyfin-direct"),
+    })
+    .to_string()
+}
 use tentacle_gpui_kit::bar::{self, BarAction};
 use tentacle_gpui_kit::route::{self, Chrome};
 
@@ -38,7 +49,11 @@ pub fn init(cx: &mut gpui::App) {
     bar::provide_when(
         cx,
         BarAction::SwitchProfile,
-        |cx| profiles::offer::current(cx).is_some_and(|offer| offer.can_switch),
+        // Hors ligne, jamais (règle du 21/10 : seul le compte de l'appareil ; `!offline` de CEF).
+        |cx| {
+            !tentacle_gpui_kit::connectivity::offline(cx)
+                && profiles::offer::current(cx).is_some_and(|offer| offer.can_switch)
+        },
         |_, window, cx| profiles::open_switch(window, cx),
     );
     // « Changer la photo de profil » du menu du compte : la galerie.

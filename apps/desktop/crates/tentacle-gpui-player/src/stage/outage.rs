@@ -10,7 +10,7 @@
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use gpui::{Context, Subscription, Task};
-use tentacle_client::{Event, LibraryEvent};
+use tentacle_client::{Event, LibraryAnswer, LibraryEvent, LibraryIntent, LiveSessionAnswer, LiveSessionIntent};
 use tentacle_core::library::health::outage::{
     JellyfinHealth, JellyfinHealthState, OutagePhase, OutageView, outage_view, receive_jellyfin_health,
 };
@@ -75,6 +75,21 @@ impl PlayerStage {
                     stage.on_health(*health, cx);
                 }
             }));
+            // La veille du moteur (sans effet si elle tourne déjà) : en DIRECT, c'est elle qui mène la
+            // santé de Jellyfin (socket du compte et sondes) — sans elle, aucun bandeau, et un
+            // redémarrage de Jellyfin fermait la lecture (H-9). Avec serveur : son canal.
+            let client = engine::client(cx);
+            cx.spawn(async move |stage, cx| {
+                let start = LibraryIntent::LiveSession(LiveSessionIntent::LiveStart {});
+                if let Ok(LibraryAnswer::LiveSession(LiveSessionAnswer::LiveStart(status))) = client.ask(start).await {
+                    let _ = stage.update(cx, |stage, cx| {
+                        if status.health != stage.outage.health {
+                            stage.on_health(status.health, cx);
+                        }
+                    });
+                }
+            })
+            .detach();
         }
         self.outage.gate = OutageGate::new();
         self.outage.silenced = false;

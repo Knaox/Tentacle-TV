@@ -107,7 +107,7 @@ fn trending_server(declared: bool, prefs: &str) -> TestHost {
         HttpMethod::Get,
         "/api/config",
         200,
-        &format!(r#"{{"version":"1.51.0","capabilities":[{capabilities}]}}"#),
+        &format!(r#"{{"version":"1.50.0","capabilities":[{capabilities}]}}"#),
     );
     host.ask(json!({ "domain": "capabilities", "type": "refresh" }));
     host.settle();

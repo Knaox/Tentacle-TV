@@ -16,6 +16,8 @@
 #                                                         # signature de livraison (CI)
 #   TENTACLE_UPDATE_FEED=… TENTACLE_UPDATE_PUBLIC_KEYS=id:base64 / TENTACLE_UPDATE_MANAGED_BY=…
 #                                                         # le flux COMPILÉ, ou la boutique qui gère
+#   TENTACLE_JELLYFIN_DIRECT=1                            # la connexion directe à Jellyfin (H-11 ;
+#                                                         # éteinte d'office) — `build-info.json`
 #
 # Construction : la machine doit être Apple Silicon (MoltenVK) ; Intel se construit par la cible
 # Rust `x86_64-apple-darwin`. Sur le Mac du chantier, les compilations passent par la file commune
@@ -63,6 +65,8 @@ if [[ -z "${CI:-}" ]]; then
 fi
 
 cd "$root"
+. "$pack/../build-info.sh"
+direct_features="$(jellyfin_direct_cargo_features)"
 # Les mises à jour : le flux par défaut du canal, SEULEMENT si une clé est compilée.
 . "$pack/../update-defaults.env"
 if [[ -n "${TENTACLE_UPDATE_PUBLIC_KEYS:-}" && -z "${TENTACLE_UPDATE_FEED:-}" ]]; then
@@ -87,8 +91,11 @@ for a in "${arches[@]}"; do
   # l'autre, par sa cible Rust.
   if [[ "$a" == arm64 ]]; then out="$desktop_target/release"; target=()
   else out="$desktop_target/x86_64-apple-darwin/release"; target=(--target x86_64-apple-darwin); fi
+  # shellcheck disable=SC2086
   CARGO_TARGET_DIR="$desktop_target" run_heavy cargo build --manifest-path apps/desktop/Cargo.toml \
-    -p tentacle-gpui --locked --release ${target[@]+"${target[@]}"}
+    -p tentacle-gpui --locked --release ${target[@]+"${target[@]}"} $direct_features
+  # Ce que porte le binaire, dit par lui-même (H-11) — avant toute retouche (signé par l'éditeur de liens).
+  build_info_write "$out/tentacle-gpui" "$work/build-info-$a.json" "$version"
   # L'assistant : espace RACINE (le moteur n'y est pas compilé).
   CARGO_TARGET_DIR="$desktop_target" run_heavy cargo build -p tentacle-updater --bin tentacle-update \
     --locked --release ${target[@]+"${target[@]}"}
@@ -110,6 +117,10 @@ if [[ "$arch" == universal ]]; then
 else
   mv "$work/$arch/Tentacle.app" "$app"
 fi
+# Le binaire de la machine fait foi (l'autre architecture ne se lance pas toujours ici).
+info="$work/build-info-${arches[0]}.json"
+cp "$info" "$app/Contents/Resources/build-info.json"
+cp "$info" "$dist/build-info.json"
 rm -rf "$work"
 sed -e "s/@BUNDLE_ID@/$bundle_id/" -e "s/@VERSION@/$version/" -e "s/@BUILD@/$build/" \
   "$pack/Info.plist.in" >"$app/Contents/Info.plist"

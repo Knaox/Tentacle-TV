@@ -148,7 +148,10 @@ fn tile(index: usize, face: Face, alpha: f32) -> gpui::Stateful<Div> {
                 ),
         )
         .child(
+            // `title={label}` (H-6) : un titre coupé se lit entier au survol.
             div()
+                .id(("detail-extra-title", index))
+                .tooltip(tentacle_gpui_kit::components::tip(face.title.clone()))
                 .mt(px(8.0))
                 .truncate()
                 .text_size(px(14.0))

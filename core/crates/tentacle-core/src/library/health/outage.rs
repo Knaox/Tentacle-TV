@@ -150,3 +150,27 @@ pub fn outage_view(health: &JellyfinHealth, now: f64, clock_offset_ms: Option<f6
 pub fn veil_yields_to_player(player_open: bool, reason: Option<&str>, phase: OutagePhase) -> bool {
     player_open && reason == Some("jellyfin") && phase != OutagePhase::None
 }
+
+/// L'annonce du serveur demande-t-elle une sonde de connectivité COMPLÈTE tout de suite ? En ligne,
+/// le bureau ne sonde que le serveur Tentacle (sonde légère) : un Jellyfin arrêté derrière un
+/// Tentacle qui répond ne se voyait qu'à la prochaine requête en échec — jamais sur un écran au
+/// repos (H-9). « Arrêté » (deux échecs du serveur) et « revenu » se vérifient aussitôt ; un
+/// redémarrage, une extinction en cours ou un démarrage, non : le lecteur les dit seul, sans
+/// basculer l'application hors ligne pour quelques secondes.
+pub fn health_wants_connectivity_probe(state: JellyfinHealthState) -> bool {
+    matches!(state, JellyfinHealthState::Down | JellyfinHealthState::Up)
+}
+
+#[cfg(test)]
+mod probe_tests {
+    use super::{JellyfinHealthState as S, health_wants_connectivity_probe};
+
+    #[test]
+    fn only_down_and_back_up_ask_for_a_full_probe() {
+        assert!(health_wants_connectivity_probe(S::Down));
+        assert!(health_wants_connectivity_probe(S::Up));
+        for passing in [S::Restarting, S::ShuttingDown, S::Starting] {
+            assert!(!health_wants_connectivity_probe(passing));
+        }
+    }
+}

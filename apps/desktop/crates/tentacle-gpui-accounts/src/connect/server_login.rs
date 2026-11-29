@@ -29,12 +29,6 @@ pub struct ServerLogin {
 
 impl EventEmitter<Step> for ServerLogin {}
 
-/// L'hôte d'une adresse, pour le dire sous la carte (`new URL(url).host`).
-pub fn host_of(url: &str) -> String {
-    let rest = url.split_once("://").map_or(url, |(_, rest)| rest);
-    rest.split('/').next().unwrap_or(rest).to_owned()
-}
-
 fn on_input(view: &mut ServerLogin, event: &InputEvent, window: &mut Window, cx: &mut Context<ServerLogin>) {
     match event {
         // Entrée dans un champ = UN envoi.
@@ -141,7 +135,8 @@ impl ServerLogin {
 
     fn footer(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let p = theme::palette();
-        let host = self.server_url.as_deref().map(host_of);
+        // L'adresse EXACTE (hôte et chemin, H-16) : la règle du moteur.
+        let host = self.server_url.as_deref().map(tentacle_client::server_address_label);
         div()
             .flex()
             .flex_col()
@@ -180,6 +175,9 @@ impl ServerLogin {
                     .text_color(p.text_tertiary)
                     .children(host.map(|host| {
                         div()
+                            .id("auth.server-host")
+                            // Coupée à 256, l'adresse se lit ENTIÈRE au survol (`title={host}`, H-6).
+                            .tooltip(tentacle_gpui_kit::components::tip(host.clone()))
                             .flex()
                             .items_center()
                             .gap(px(6.0))

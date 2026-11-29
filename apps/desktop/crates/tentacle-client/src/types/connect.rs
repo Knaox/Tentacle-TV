@@ -6,3 +6,5 @@ pub use tentacle_core::session::tv::{TvServerAnswer, TvServerIntent};
 pub use tentacle_core::session::discovery::{
     AddressKind, Entry as ConnectEntry, Identified, JellyfinProblem, OfferedServer,
 };
+// Le premier écran de la connexion, d'après la session qu'on vient de quitter (H-13).
+pub use tentacle_core::session::discovery::EntryStart;

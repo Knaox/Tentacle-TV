@@ -2,17 +2,20 @@
 //! ne recopie jamais un composant : il manque ici → `besoins/socle.md`.
 mod back;
 mod button;
+mod button_colors;
 mod button_glass;
 mod confirm;
 mod field;
 pub mod glass_rail;
 mod icon_button;
+mod input_tip;
 mod menu;
 pub mod modal;
 mod not_found;
 mod notice_card;
 mod notice_look;
 mod opening;
+mod page_problem;
 mod range;
 mod search_field;
 mod segmented;
@@ -40,6 +43,7 @@ pub use icon_button::IconButton;
 pub use menu::{MenuItem, dropdown, dropdown_right, floating, menu, menu_label, menu_separator};
 pub use not_found::not_found_body;
 pub use notice_card::{NoticeCard, NoticeCountdown, NoticeSeverity, NoticeSurface};
+pub use page_problem::page_problem;
 pub use range::Range;
 pub use search_field::SearchField;
 pub use segmented::Segmented;
@@ -53,7 +57,7 @@ pub use surface_scope::{SurfaceScope, on_surface, surface_scope};
 pub use surfaces::{check, eyebrow, kbd, panel, panel_opaque, scrim, sheet, tile};
 pub use switch::Switch;
 pub use text_area::{TextArea, TextAreaState};
-pub use tooltip::tip;
+pub use tooltip::{Titled, clipped, tip};
 
 /// Pose les calques des composants (modales, avis) et leurs raccourcis.
 pub(crate) fn install(cx: &mut gpui::App) {

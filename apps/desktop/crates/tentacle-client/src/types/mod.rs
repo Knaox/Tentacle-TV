@@ -22,6 +22,7 @@ mod playback;
 mod rapid;
 mod session;
 mod setup;
+mod text;
 mod watch_together;
 // Les mises à jour du bureau (session `maj`).
 mod app_update;
@@ -44,4 +45,5 @@ pub use playback::*;
 pub use rapid::*;
 pub use session::*;
 pub use setup::*;
+pub use text::*;
 pub use watch_together::*;

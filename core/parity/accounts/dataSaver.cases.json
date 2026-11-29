@@ -1,0 +1,16 @@
+{"cases":[
+{"name":"cas 1","input":[null,false],"expected":false},
+{"name":"cas 2","input":[null,true],"expected":true},
+{"name":"cas 3","input":["auto",false],"expected":false},
+{"name":"cas 4","input":["auto",true],"expected":true},
+{"name":"cas 5","input":["on",false],"expected":true},
+{"name":"cas 6","input":["on",true],"expected":true},
+{"name":"cas 7","input":["off",false],"expected":false},
+{"name":"cas 8","input":["off",true],"expected":false},
+{"name":"cas 9","input":["ON",false],"expected":false},
+{"name":"cas 10","input":["ON",true],"expected":true},
+{"name":"cas 11","input":["",false],"expected":false},
+{"name":"cas 12","input":["",true],"expected":true},
+{"name":"cas 13","input":["1",false],"expected":false},
+{"name":"cas 14","input":["1",true],"expected":true}
+]}

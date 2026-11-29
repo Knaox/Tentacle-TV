@@ -203,7 +203,12 @@ fn changing_server_forgets_the_server_but_never_the_device() {
         host.ask(json!({ "domain": "session", "type": "changeServer" }))["status"],
         "ok"
     );
-    assert_eq!(host.platform.item_keys(), vec!["tentacle_device_id"]);
+    // L'appareil reste : sa graine, et la mémoire de la dernière session (un serveur Tentacle oublié
+    // ramène au champ « votre serveur », jamais à un Jellyfin direct : H-13).
+    assert_eq!(
+        host.platform.item_keys(),
+        vec!["tentacle_device_id", "tentacle_last_session_mode"]
+    );
     assert_eq!(host.platform.item("tentacle_device_id"), Some(seed));
     assert_eq!(
         host.ask(json!({ "domain": "session", "type": "restore" }))["data"],

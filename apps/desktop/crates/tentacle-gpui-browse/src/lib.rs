@@ -28,6 +28,9 @@ pub fn init(cx: &mut gpui::App) {
     search::palette::install(cx);
     // La filmographie hors bibliothèque, sous la page d'une personne (`fiche`).
     search::external::person::install(cx);
+    // Les volets absents de la saga d'une fiche (`fiche`) ; la mémoire des titres absents suit la séance.
+    titles::saga_slot::install(cx);
+    titles::store::install(cx);
     // Le champ de recherche de la barre et ⌘K : la palette.
     bar::provide(cx, BarAction::Search, |_, window, cx| search::palette::open(window, cx));
     route::register(cx, "/", |_, _, _, cx| cx.new(home::HomePage::new).into());

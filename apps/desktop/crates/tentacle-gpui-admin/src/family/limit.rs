@@ -1,4 +1,4 @@
-//! « Profils par famille » (D-37, serveur `family.profilesLimit`, 1.51.0) : la limite de profils
+//! « Profils par famille » (D-37, serveur `family.profilesLimit`, 1.50.0) : la limite de profils
 //! d'une famille, propriétaire et invités compris, de 2 au plafond du contrat. Le même choix en
 //! pastilles que les positions des autres rangées ; la valeur rendue est celle que le serveur
 //! RÉPOND, jamais celle qu'on a cliquée. Fonction nouvelle : la référence CEF n'a pas d'écran.

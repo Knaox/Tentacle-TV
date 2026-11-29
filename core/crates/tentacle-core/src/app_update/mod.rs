@@ -18,6 +18,8 @@ pub mod kinds;
 pub mod manifest;
 pub mod memory;
 pub mod rule;
+pub mod server_notice;
+mod server_notice_read;
 mod session;
 #[cfg(test)]
 mod tests;
@@ -113,6 +115,8 @@ pub enum AppUpdateIntent {
     Act {
         action: AppUpdateAction,
     },
+    /// L'avis « serveur Tentacle à mettre à jour » (administrateurs), relu maintenant.
+    ServerNotice,
 }
 
 /// Ce que le pilote doit faire, à cet instant.
@@ -162,6 +166,7 @@ pub enum AppUpdateAnswer {
     SetPlaying,
     View(Box<AppUpdateView>),
     Act(Box<AppUpdateView>),
+    ServerNotice(Option<Box<server_notice::ServerNotice>>),
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -203,5 +208,8 @@ pub async fn handle(context: &CoreContext, intent: AppUpdateIntent) -> Result<Ap
         }
         AppUpdateIntent::View => AppUpdateAnswer::View(Box::new(session::view(context))),
         AppUpdateIntent::Act { action } => AppUpdateAnswer::Act(Box::new(gestures::act(context, action).await)),
+        AppUpdateIntent::ServerNotice => {
+            AppUpdateAnswer::ServerNotice(server_notice_read::read_server_notice(context).await.map(Box::new))
+        }
     })
 }

@@ -1,8 +1,12 @@
 //! LA SAGA d'un film — `useSaga` (api-client), `sagaModel.ts` (shared) : le nom TMDB de la saga, ses volets
 //! DE LA BIBLIOTHÈQUE dans l'ordre (rang, année, titre), « Cette fiche », « Reprendre » ou « À suivre », et le
 //! résumé (« 8 films · 6 dans la bibliothèque · 2 vus »). `GET /api/sagas/:id` (serveur), puis les films relus
-//! chez Jellyfin avec l'état « vu » du compte. Aucune rangée sous deux volets. Les volets ABSENTS ne viennent que
-//! des extensions (contrat `titles`, D-45) : non portés.
+//! chez Jellyfin avec l'état « vu » du compte. Aucune rangée sous deux volets. Les volets ABSENTS viennent des
+//! extensions qui savent les donner (`search.collection`, `saga_external.rs`), à leur rang (`saga_build.rs`).
+#[path = "saga_build.rs"]
+mod build;
+#[path = "saga_external.rs"]
+mod external;
 #[cfg(test)]
 #[path = "saga_tests.rs"]
 mod tests;
@@ -13,8 +17,10 @@ use ts_rs::TS;
 
 use crate::context::CoreContext;
 use crate::door::Refusal;
+use crate::extensions::search_read::ExternalSearchItem;
 use crate::jellyfin::models::MediaItem;
 use crate::library::remote::fetch::Remote;
+use build::build_view;
 
 /// Ce que la fiche demande des films de la saga (`ITEM_FIELDS`).
 const ITEM_FIELDS: &str = "Overview,PrimaryImageAspectRatio,ProviderIds,ParentId,MediaSources";
@@ -51,9 +57,30 @@ pub struct SagaView {
     pub part_count: Option<u32>,
     pub in_library: u32,
     pub watched: u32,
+    /// Les volets ABSENTS que les extensions savent donner, chacun à sa place dans l'ordre entier de
+    /// la saga (`at`) ; vide sans extension qui les déclare (venu après).
+    #[serde(default)]
+    pub absent: Vec<SagaAbsentEntry>,
+}
+
+/// Un volet que la bibliothèque n'a pas, tel qu'une extension le rend (`SagaExternalEntry`).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, rename = "SagaAbsentEntryView")]
+pub struct SagaAbsentEntry {
+    /// `tmdb:<id>`, sinon `<extension>:<id>`.
+    pub key: String,
+    pub plugin_id: String,
+    pub item: ExternalSearchItem,
+    pub position: Option<u32>,
+    /// « À suivre » : le prochain volet à voir est justement celui qui manque.
+    pub cue: Option<SagaCue>,
+    /// Sa place (à partir de 0) dans la saga entière, volets de la bibliothèque compris.
+    pub at: u32,
 }
 
 /// Un volet selon TMDB.
+#[derive(Clone)]
 struct Part {
     tmdb_id: i64,
     release_date: Option<String>,
@@ -129,146 +156,14 @@ fn provider_number(ids: Option<&Value>, key: &str) -> Option<i64> {
     })
 }
 
-fn year_of(item: &MediaItem) -> Option<i64> {
-    item.production_year.map(i64::from).or_else(|| {
-        let date = item.premiere_date.as_deref()?;
-        date.get(..4)?.parse().ok()
-    })
-}
-
-fn played_at(item: &MediaItem) -> i64 {
-    let date = item
-        .user_data
-        .as_ref()
-        .and_then(|data| data.last_played_date.as_deref());
-    date.and_then(crate::library::detail::iso_date::parse_iso_ms)
-        .unwrap_or(0)
-}
-
-fn played(item: &MediaItem) -> bool {
-    item.user_data.as_ref().is_some_and(|data| data.played == Some(true))
-}
-
-fn position_ticks(item: &MediaItem) -> i64 {
-    item.user_data
-        .as_ref()
-        .and_then(|data| data.playback_position_ticks)
-        .unwrap_or(0)
-}
-
-/// `nextKey` : un film ENTAMÉ se reprend ; sinon le successeur du dernier VU (par date, à défaut par
-/// l'ordre) ; rien de vu : le premier. Le dernier vu clôt la saga.
-fn next_index(entries: &[SagaEntry]) -> Option<(usize, SagaCue)> {
-    let most_recent = |indices: &[usize]| {
-        indices.iter().copied().reduce(|best, index| {
-            if played_at(&entries[index].item) >= played_at(&entries[best].item) {
-                index
-            } else {
-                best
-            }
-        })
-    };
-    let started: Vec<usize> = (0..entries.len())
-        .filter(|&index| !played(&entries[index].item) && position_ticks(&entries[index].item) > 0)
-        .collect();
-    if let Some(index) = most_recent(&started) {
-        return Some((index, SagaCue::Resume));
-    }
-    let finished: Vec<usize> = (0..entries.len())
-        .filter(|&index| played(&entries[index].item))
-        .collect();
-    let Some(&last) = finished.last() else {
-        return (!entries.is_empty()).then_some((0, SagaCue::UpNext));
-    };
-    let anchor = if finished.iter().any(|&index| played_at(&entries[index].item) > 0) {
-        most_recent(&finished)?
-    } else {
-        last
-    };
-    (anchor + 1 < entries.len()).then_some((anchor + 1, SagaCue::UpNext))
-}
-
-/// `buildSagaView` (sans les volets absents) : `None` sous deux volets.
-fn build_view(response: &Response, items: Vec<MediaItem>, current_id: &str) -> Option<SagaView> {
-    let parts = response.parts.as_ref().map(|parts| {
-        sorted_parts(
-            parts
-                .iter()
-                .map(|part| Part {
-                    tmdb_id: part.tmdb_id,
-                    release_date: part.release_date.clone(),
-                })
-                .collect(),
-        )
-    });
-    let rank_of = |tmdb: i64| {
-        parts
-            .as_ref()?
-            .iter()
-            .position(|part| part.tmdb_id == tmdb)
-            .map(|index| index as u32 + 1)
-    };
-    let mut seen = std::collections::HashSet::new();
-    let mut entries: Vec<SagaEntry> = Vec::new();
-    for item in items {
-        if !seen.insert(item.id.clone()) {
-            continue;
-        }
-        let member = response
-            .members
-            .iter()
-            .find(|(id, _)| *id == item.id)
-            .and_then(|(_, tmdb)| *tmdb);
-        let tmdb = member.or_else(|| {
-            let ids = item.provider_ids.as_ref()?;
-            ids.iter().find_map(|(name, value)| {
-                let id: i64 = value.parse().ok()?;
-                (name.eq_ignore_ascii_case("Tmdb") && id > 0).then_some(id)
-            })
-        });
-        let position = tmdb.and_then(rank_of);
-        entries.push(SagaEntry {
-            item,
-            position,
-            cue: None,
-        });
-    }
-    if entries.len() < 2 {
-        return None;
-    }
-    entries.sort_by(|a, b| {
-        let rank = |entry: &SagaEntry| entry.position.map_or(i64::MAX, i64::from);
-        let year = |entry: &SagaEntry| year_of(&entry.item).unwrap_or(i64::MAX);
-        rank(a)
-            .cmp(&rank(b))
-            .then(year(a).cmp(&year(b)))
-            .then_with(|| a.item.name.cmp(&b.item.name))
-    });
-    let next = next_index(&entries);
-    for (index, entry) in entries.iter_mut().enumerate() {
-        if entry.item.id == current_id {
-            entry.cue = Some(SagaCue::Current);
-        } else if let Some((next_index, cue)) = next
-            && next_index == index
-        {
-            entry.cue = Some(cue);
-        }
-    }
-    let unranked = entries.iter().filter(|entry| entry.position.is_none()).count() as u32;
-    Some(SagaView {
-        name: response.name.clone(),
-        part_count: parts.as_ref().map(|parts| parts.len() as u32 + unranked),
-        in_library: entries.len() as u32,
-        watched: entries.iter().filter(|entry| played(&entry.item)).count() as u32,
-        entries,
-    })
-}
-
 /// La saga d'un film de la fiche ; serveur d'avant, direct, saga illisible ou trop courte : `None`.
+///
+/// `lang` (deux lettres) : la langue des volets absents ; sans elle, aucune extension n'est interrogée.
 pub async fn fiche_saga(
     context: &CoreContext,
     collection_id: i64,
     current_id: &str,
+    lang: Option<&str>,
 ) -> Result<Option<SagaView>, Refusal> {
     // Sans serveur Tentacle (direct), pas de saga.
     let Ok(server) = context.tentacle() else {
@@ -280,7 +175,15 @@ pub async fn fiche_saga(
     let Some(response) = read_response(&body) else {
         return Ok(None);
     };
-    if response.members.len() < 2 {
+    // Un film seul de la saga dans la bibliothèque : la rangée n'existe que si une extension en donne d'autres.
+    if response.members.is_empty() {
+        return Ok(None);
+    }
+    let absent = match lang {
+        Some(lang) => external::absent_parts(context, collection_id, lang).await,
+        None => Vec::new(),
+    };
+    if response.members.len() < 2 && absent.is_empty() {
         return Ok(None);
     }
     let remote = Remote::open(context)?;
@@ -296,5 +199,5 @@ pub async fn fiche_saga(
         )
         .await
         .map_err(|error| Refusal(error.code()))?;
-    Ok(build_view(&response, items, current_id))
+    Ok(build_view(&response, items, &absent, current_id))
 }

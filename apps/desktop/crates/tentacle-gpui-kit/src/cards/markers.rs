@@ -2,12 +2,12 @@
 //! et le compteur « +3 » : la note en bas à gauche, la pastille d'états (Ma liste, favori, vu) en
 //! haut à droite, la progression au bord inférieur. Tout ce qui est POSÉ SUR l'image reste
 //! blanc / noir constant dans les deux schémas : c'est l'image qui commande le contraste.
-use gpui::{Div, Rgba, div, prelude::*, px};
+use gpui::{Div, Rgba, SharedString, Stateful, div, prelude::*, px};
 use tentacle_client::{CardDeviceState, CardMarkers, CardStatusKind};
 
 use super::frame::Scale;
 use crate::theme::{self, WEIGHT_BOLD};
-use crate::{Icon, icon};
+use crate::{Icon, i18n, icon};
 
 /// `bg-[rgba(11,11,12,0.72)]` : la pastille sombre posée sur un média (écrite en dur par le web).
 pub const ON_MEDIA_PILL: Rgba = theme::hex_alpha(0x0B0B0C, 0.72);
@@ -53,8 +53,15 @@ fn rating_segment(s: Scale, score: String, ink: Rgba, divider: bool) -> Div {
     }
 }
 
-/// La note : la note globale (étoile blanche), puis la note perso (accent) ; rien sans aucune.
-pub fn rating_badge(s: Scale, markers: &CardMarkers, place: RatingPlace, opacity: f32) -> Option<Div> {
+/// La note : la note globale (étoile blanche), puis la note perso (accent) ; rien sans aucune. `id` : son
+/// nom dans l'arbre — sa bulle dit les deux notes en toutes lettres (`title={label}` de `CardRatingBadge`).
+pub fn rating_badge(
+    id: impl Into<SharedString>,
+    s: Scale,
+    markers: &CardMarkers,
+    place: RatingPlace,
+    opacity: f32,
+) -> Option<Stateful<Div>> {
     let community = markers
         .community_rating
         .filter(|rating| *rating > 0.0)
@@ -67,7 +74,20 @@ pub fn rating_badge(s: Scale, markers: &CardMarkers, place: RatingPlace, opacity
         return None;
     }
     let has_community = community.is_some();
+    let label = [
+        community
+            .as_ref()
+            .map(|score| i18n::tr_with("cards:communityRating", &[("score", score.clone())])),
+        mine.as_ref()
+            .map(|score| i18n::tr_with("cards:userRating", &[("score", score.clone())])),
+    ]
+    .into_iter()
+    .flatten()
+    .collect::<Vec<_>>()
+    .join(", ");
     let badge = div()
+        .id(id.into())
+        .tooltip(super::tip::text(label))
         .absolute()
         .flex()
         .items_stretch()

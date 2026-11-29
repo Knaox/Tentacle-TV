@@ -178,14 +178,14 @@ fn the_profiles_limit_is_read_within_its_bounds() {
     assert_eq!(profiles_limit_of(&json!({ "maxProfiles": 12 })), Some(limit(6)));
 }
 
-/// Un serveur 1.51.0 qui déclare `family.profilesLimit`.
+/// Un serveur 1.50.0 qui déclare `family.profilesLimit`.
 fn limit_server() -> TestHost {
     let host = TestHost::with_server_session();
     host.http.json(
         HttpMethod::Get,
         "/api/config",
         200,
-        r#"{"version":"1.51.0","capabilities":["family.profilesLimit"]}"#,
+        r#"{"version":"1.50.0","capabilities":["family.profilesLimit"]}"#,
     );
     host.ask(json!({ "domain": "capabilities", "type": "refresh" }));
     host.settle();

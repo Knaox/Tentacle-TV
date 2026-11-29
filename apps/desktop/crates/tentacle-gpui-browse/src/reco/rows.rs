@@ -1,12 +1,13 @@
 //! Les RANGÉES de « Pour vous » — `RecoRow.tsx` : le titre de la rangée (la clé du moteur), puis
 //! ses affiches sur une piste qui défile.
 //!
-//! Sous chaque carte, la correspondance et la raison (`RecoReasonText`). Restent à porter : la
-//! variante `reco` du survol (plateau, « Ne plus me proposer »), les flèches de rangée, et les
-//! titres hors bibliothèque — absents tant qu'aucune extension de demande n'est active (D-45).
+//! Sous chaque carte, la correspondance et la raison (`RecoReasonText`). Un titre HORS bibliothèque
+//! est la carte des titres absents (`absent.rs` : « À la demande », le survol des cartes de
+//! l'extension) — le moteur ne les rend que si une extension de demande est active (D-45). Reste à
+//! porter : les flèches de rangée.
 use std::collections::HashMap;
 
-use gpui::{AnyElement, App, Div, Entity, SharedString, Stateful, div, prelude::*, px, size};
+use gpui::{AnyElement, App, Div, Entity, SharedString, Stateful, Window, div, prelude::*, px, size};
 use tentacle_client::{RecoCard, RecoRowView};
 use tentacle_gpui_kit::cards::TitleCard;
 use tentacle_gpui_kit::cards::frame::Scale;
@@ -17,6 +18,9 @@ use tentacle_gpui_kit::rail::row_header;
 use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::wheel::HorizontalTrack;
 use tentacle_gpui_kit::{bench, i18n, route};
+
+use super::absent::{Dismiss, absent_card};
+use crate::titles::store;
 
 /// Le titre d'une rangée : la clé du moteur (espace `reco`), avec son nom ou son titre.
 fn row_title(row: &RecoRowView) -> String {
@@ -68,7 +72,13 @@ fn reco_card(row: &str, card: &RecoCard, width: f32) -> Stateful<Div> {
                     .display_size(size(px(width), px(height)))
                     .rounded(theme::RADIUS_LG),
                 )
-                .children(rating_badge(Scale(1.0), &markers, RatingPlace::BottomLeft, 1.0)),
+                .children(rating_badge(
+                    format!("reco-rating-{row}-{}", card.key),
+                    Scale(1.0),
+                    &markers,
+                    RatingPlace::BottomLeft,
+                    1.0,
+                )),
         )
         .child(
             div()
@@ -101,13 +111,10 @@ fn reco_card(row: &str, card: &RecoCard, width: f32) -> Stateful<Div> {
     }
 }
 
-/// Une rangée : son titre, puis ses affiches sur une piste qui défile.
-pub(crate) fn reco_row(row: &RecoRowView, width: f32) -> Div {
-    let cards = row
-        .items
-        .iter()
-        .map(|card| reco_card(&row.key, card, width).into_any_element());
-    row_frame(row, cards.collect())
+/// Les titres absents de ces rangées : leur état se demande à l'extension, une fois.
+fn want_absent(row: &RecoRowView, cx: &mut App) {
+    let keys = row.items.iter().filter(|card| card.jellyfin_item_id.is_none());
+    store::want(keys.map(|card| card.key.clone()), cx);
 }
 
 /// Une rangée de « Pour vous » : un titre de la bibliothèque est la CARTE DU KIT (survol, plateau,
@@ -116,15 +123,27 @@ pub(crate) fn reco_row(row: &RecoRowView, width: f32) -> Div {
 pub(crate) fn reco_row_with(
     row: &RecoRowView,
     width: f32,
-    (known, dismissed): (&HashMap<String, Entity<TitleCard>>, &[String]),
+    (known, dismissed, dismiss): (&HashMap<String, Entity<TitleCard>>, &[String], &Dismiss),
+    window: &mut Window,
     cx: &mut App,
 ) -> Div {
+    want_absent(row, cx);
     let cards = row
         .items
         .iter()
         .filter(|card| !dismissed.contains(&card.key))
         .map(
             |card| match card.jellyfin_item_id.as_ref().and_then(|id| known.get(id)) {
+                // Hors bibliothèque : la carte des titres absents, avec « Ne plus me proposer ».
+                None if card.jellyfin_item_id.is_none() => {
+                    let tile = absent_card(&row.key, card, width, Some(dismiss), window, cx);
+                    div()
+                        .flex_none()
+                        .w(px(width))
+                        .child(tile)
+                        .children(super::reason::reason_line(card).map(|line| line.px(px(2.0))))
+                        .into_any_element()
+                }
                 Some(entity) => {
                     entity.update(cx, |title, cx| title.set_width(px(width), cx));
                     // La carte du kit, puis la raison sous sa légende (`RecoReasonText`).

@@ -55,7 +55,12 @@ fn thumb(index: usize, line: &OmniboxLine, top: bool) -> Option<AnyElement> {
 fn watch_state(line: &OmniboxLine) -> Option<AnyElement> {
     let p = theme::palette();
     if line.played {
-        return Some(icon(Icon::CheckCircleFill, px(16.0), p.accent).into_any_element());
+        // `title={t("watched")}` (H-6).
+        let mark = div()
+            .id("palette.watched")
+            .tooltip(tentacle_gpui_kit::components::tip(i18n::tr("search:watched")))
+            .child(icon(Icon::CheckCircleFill, px(16.0), p.accent));
+        return Some(mark.into_any_element());
     }
     let progress = line.progress?;
     Some(

@@ -16,7 +16,7 @@ fn server() -> TestHost {
         HttpMethod::Get,
         "/api/config",
         200,
-        r#"{"version":"1.51.0","capabilities":["plugins.views"]}"#,
+        r#"{"version":"1.50.0","capabilities":["plugins.views"]}"#,
     );
     host.ask(json!({ "domain": "capabilities", "type": "refresh" }));
     host.settle();

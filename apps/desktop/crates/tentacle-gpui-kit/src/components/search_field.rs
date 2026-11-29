@@ -11,7 +11,7 @@
 //! ```
 //! Vider (croix, Échap) annonce `InputEvent::Change` comme une frappe.
 use gpui::{App, Entity, Focusable, IntoElement, KeyDownEvent, RenderOnce, Window, div, prelude::*, px};
-use gpui_base::input::{Input, InputEvent, InputState};
+use gpui_base::input::{InputEvent, InputState};
 
 use super::{ButtonSize, FieldLook, IconButton};
 use crate::icons::{Icon, icon};
@@ -158,7 +158,12 @@ impl RenderOnce for SearchField {
                 }
             })
             .child(icon(Icon::MagnifyingGlass, px(if self.large { 20.0 } else { 16.0 }), glass).flex_none())
-            .child(div().flex_1().min_w_0().child(Input::new(&self.state)))
+            .child(super::input_tip::input_slot(
+                &self.state,
+                px(if self.large { 16.0 } else { 14.0 }),
+                window,
+                cx,
+            ))
             .children(status)
             .children(clear_button)
     }

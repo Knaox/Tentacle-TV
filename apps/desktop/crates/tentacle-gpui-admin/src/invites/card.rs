@@ -226,12 +226,14 @@ pub fn card(row: &AdminInviteRow, page: &InvitesPage, cx: &mut Context<InvitesPa
                 .justify_between()
                 .gap(px(12.0))
                 .child(
-                    div()
-                        .truncate()
-                        .font_family(tentacle_gpui_kit::theme::FONT_MONO)
-                        .text_size(px(13.0))
-                        .text_color(if active { p.text_primary } else { p.text_tertiary })
-                        .child(card.key.clone()),
+                    // Coupé, le code se lit entier au survol (H-6).
+                    tentacle_gpui_kit::components::clipped(
+                        gpui::ElementId::Name(format!("invite-key-{}", card.id).into()),
+                        card.key.clone(),
+                    )
+                    .font_family(tentacle_gpui_kit::theme::FONT_MONO)
+                    .text_size(px(13.0))
+                    .text_color(if active { p.text_primary } else { p.text_tertiary }),
                 )
                 .child(kit::pill(
                     tone,

@@ -37,9 +37,17 @@ pub enum FicheIntent {
     /// Une rangée de la fiche, en cartes prêtes à afficher.
     #[serde(rename = "ficheRow")]
     FicheRow { row: FicheRow },
-    /// La saga d'un film (`useSaga`) : ses volets de la bibliothèque, rangés ; `null` : pas de rangée.
+    /// La saga d'un film (`useSaga`) : ses volets, rangés — ceux de la bibliothèque, et avec `lang`
+    /// ceux que les extensions savent donner ; `null` : pas de rangée.
     #[serde(rename = "ficheSaga")]
-    FicheSaga { collection_id: i64, current_id: String },
+    FicheSaga {
+        collection_id: i64,
+        current_id: String,
+        /// La langue de l'interface (deux lettres) : les volets absents dans celle-ci (venu après).
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        lang: Option<String>,
+    },
     /// La personne telle que Jellyfin la connaît (biographie, naissance, identifiants).
     #[serde(rename = "personDetails")]
     PersonDetails { person_id: String },
@@ -109,7 +117,10 @@ pub async fn handle(context: &CoreContext, intent: FicheIntent) -> Result<FicheA
         FicheIntent::FicheSaga {
             collection_id,
             current_id,
-        } => FicheAnswer::FicheSaga(super::saga::fiche_saga(context, collection_id, &current_id).await?),
+            lang,
+        } => {
+            FicheAnswer::FicheSaga(super::saga::fiche_saga(context, collection_id, &current_id, lang.as_deref()).await?)
+        }
         FicheIntent::PersonDetails { person_id } => {
             FicheAnswer::PersonDetails(person_details(context, &person_id).await?)
         }

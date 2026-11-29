@@ -84,7 +84,7 @@ impl Pane {
         };
         let (me, owner) = (cx.entity(), key.to_owned());
         let button = Button::new(look::id(key, "filters"), label)
-            .icon(Icon::Funnel)
+            .icon(Icon::FilterLinesGlyph)
             .variant(if set > 0 {
                 ButtonVariant::Accent
             } else {

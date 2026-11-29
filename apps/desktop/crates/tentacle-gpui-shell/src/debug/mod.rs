@@ -1,8 +1,9 @@
 //! Le MENU DE DÉBOGAGE de la référence (`apps/web/src/dev/` : `DebugButton`, `PlayerDebugPanel`,
 //! `debugMenu/`) — demandé par Damien. Un bouton « DEBUG » déplaçable en bas à droite (sa place se
-//! garde), F9 qui ouvre et ferme, et deux onglets : « Actions » (des bascules, avec leur état ou la
-//! raison pour laquelle elles ne peuvent pas agir ici ; une lettre les lance, panneau ouvert) et
-//! « Diagnostic » (des relevés par section, repliables ; « Copier » en fait un texte).
+//! garde), F9 qui ouvre et ferme (fn F9 sur un Mac aux touches multimédia : `toggle_key`), et deux
+//! onglets : « Actions » (des bascules, avec leur état ou la raison pour laquelle elles ne peuvent
+//! pas agir ici ; une lettre les lance, panneau ouvert) et « Diagnostic » (des relevés par section,
+//! repliables ; « Copier » en fait un texte).
 //!
 //! Présent dans l'app d'ESSAI (`apps/desktop/run.sh`, l'équivalent de la coquille de développement de
 //! CEF : `TENTACLE_DEBUG_MENU=1`), jamais dans un paquet livré ni dans un banc. Ce qui n'est pas
@@ -14,6 +15,7 @@ mod panel;
 pub(crate) mod reserved;
 mod sections;
 mod state;
+mod toggle_key;
 mod views;
 
 use std::time::Duration;

@@ -35,9 +35,10 @@ pub fn launch_button(menu: &DebugMenu, viewport: Size<Pixels>, cx: &mut Context<
             .occlude()
             .child(div().size(px(6.0)).rounded(theme::RADIUS_PILL).bg(OK))
             .child("DEBUG")
-            .tooltip(tentacle_gpui_kit::components::tip(
-                "Menu de débogage (F9). Glisser pour déplacer.".to_owned(),
-            ))
+            .tooltip(tentacle_gpui_kit::components::tip(format!(
+                "Menu de débogage ({}). Glisser pour déplacer.",
+                super::toggle_key::label()
+            )))
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(|menu, event: &MouseDownEvent, window, cx| {
@@ -113,10 +114,15 @@ fn head(cx: &mut Context<DebugMenu>) -> Div {
             })),
         )
         .child(
-            icon_button("dbg-close", icon(Icon::XBold, px(14.0), FG_2)).on_click(cx.listener(|menu, _, _, cx| {
-                menu.opened = None;
-                cx.notify();
-            })),
+            icon_button("dbg-close", icon(Icon::XBold, px(14.0), FG_2))
+                .tooltip(tentacle_gpui_kit::components::tip(format!(
+                    "Fermer ({})",
+                    super::toggle_key::label()
+                )))
+                .on_click(cx.listener(|menu, _, _, cx| {
+                    menu.opened = None;
+                    cx.notify();
+                })),
         )
 }
 
@@ -179,7 +185,10 @@ fn foot(menu: &DebugMenu) -> Div {
                     .bg(WARN),
             )
             .child(div().flex_1().min_w_0().text_color(FG).child(text.clone())),
-        None => base.child("F9 ouvre et ferme · une lettre lance son action"),
+        None => base.child(format!(
+            "{} ouvre et ferme · une lettre lance son action",
+            super::toggle_key::label()
+        )),
     }
 }
 

@@ -14,6 +14,7 @@
 # (Le paquet construit sur le Mac par conteneur, du bureau Rust d'avant, est dans l'archive Dioxus.)
 #
 #   TENTACLE_DIST=<dossier>  TENTACLE_PACKAGE_VERSION=X.Y.Z  TENTACLE_LINUX_CHAIN=<prefix de libmpv>
+#   TENTACLE_JELLYFIN_DIRECT=1   la connexion directe à Jellyfin (H-11 ; éteinte d'office) — `build-info.json`
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../../../.." && pwd)"
@@ -27,15 +28,21 @@ cd "$root"
 if [[ -n "${TENTACLE_UPDATE_PUBLIC_KEYS:-}" && -z "${TENTACLE_UPDATE_FEED:-}" ]]; then
   export TENTACLE_UPDATE_FEED="$TENTACLE_UPDATE_FEED_BASE/${TENTACLE_UPDATE_CHANNEL:-stable}.json"
 fi
-CARGO_TARGET_DIR="$target" cargo build --manifest-path apps/desktop/Cargo.toml -p tentacle-gpui --locked --release
+. "$here/../build-info.sh"
+direct_features="$(jellyfin_direct_cargo_features)"
+# shellcheck disable=SC2086
+CARGO_TARGET_DIR="$target" cargo build --manifest-path apps/desktop/Cargo.toml -p tentacle-gpui --locked --release $direct_features
 CARGO_TARGET_DIR="$target" cargo build -p tentacle-updater --bin tentacle-update --locked --release
 out="$target/release"
 version="${TENTACLE_PACKAGE_VERSION:-$(sed -n 's/.*"desktop": *"\([0-9.]*\)".*/\1/p' versions.json)}"
+# Ce que porte le binaire, dit par lui-même (H-11) : à côté des paquets, et dans l'AppDir.
+build_info_write "$out/tentacle-gpui" "$dist/build-info.json" "$version"
 
 app="$dist/AppDir"
 rm -rf "$app" && mkdir -p "$app/usr/bin" "$app/usr/lib" "$app/usr/share"
 cp "$out/tentacle-gpui" "$app/usr/bin/tentacle"
 cp "$out/tentacle-update" "$app/usr/bin/tentacle-update"
+mkdir -p "$app/usr/share/tentacle" && cp "$dist/build-info.json" "$app/usr/share/tentacle/build-info.json"
 strip "$app/usr/bin/tentacle" "$app/usr/bin/tentacle-update"
 cp "$here/../icons/icon.png" "$app/tentacle.png"
 printf '%s\n' "$version" >"$app/VERSION"

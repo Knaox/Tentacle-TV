@@ -13,6 +13,8 @@ enum Health {
     Fine,
     Down,
     Migrating,
+    /// Le serveur répond, son relais vers Jellyfin rend 502 (Jellyfin arrêté).
+    JellyfinDown,
 }
 
 fn bench() -> (TestHost, Rc<Cell<Health>>) {
@@ -23,7 +25,7 @@ fn bench() -> (TestHost, Rc<Cell<Health>>) {
         let path = path_and_query(&request.url).to_owned();
         if path == "/api/health" {
             return Some(Ok(match read.get() {
-                Health::Fine => json_response(200, r#"{"status":"ok"}"#),
+                Health::Fine | Health::JellyfinDown => json_response(200, r#"{"status":"ok"}"#),
                 Health::Down => json_response(500, "{}"),
                 Health::Migrating => json_response(
                     200,
@@ -32,6 +34,9 @@ fn bench() -> (TestHost, Rc<Cell<Health>>) {
             }));
         }
         if path.ends_with("/System/Info/Public") {
+            if read.get() == Health::JellyfinDown {
+                return Some(Ok(json_response(502, "")));
+            }
             return Some(Ok(json_response(200, r#"{"Id":"jf"}"#)));
         }
         None
@@ -91,4 +96,20 @@ fn the_manual_mode_is_kept_on_the_device_under_its_old_key() {
     let view = ask(&host, "view", json!({}));
     assert_eq!(view["data"]["state"], "offline-manual");
     assert_eq!(host.platform.item("tentacle_offline_manual").as_deref(), Some("1"));
+}
+
+#[test]
+fn jellyfin_down_behind_a_live_server_says_jellyfin_not_the_server() {
+    let (host, health) = bench();
+    ask(&host, "start", json!({ "onlineIntervalMs": 90_000 }));
+    host.advance(1_000);
+    health.set(Health::JellyfinDown);
+    ask(&host, "probe", json!({}));
+    let twice = ask(&host, "probe", json!({}));
+    assert_eq!(twice["data"]["state"], "offline-auto", "{twice}");
+    assert_eq!(
+        twice["data"]["case"], "jellyfin",
+        "un 502 du relais n'est pas le serveur muet : {twice}"
+    );
+    assert_eq!(twice["data"]["copy"]["titleKey"], "errors:connectivityJellyfinTitle");
 }

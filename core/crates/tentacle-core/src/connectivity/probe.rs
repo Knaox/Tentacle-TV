@@ -101,6 +101,29 @@ pub async fn run(context: &CoreContext, latency_only: bool, device_offline: bool
             }
         }
     }
+    // Avec serveur : Jellyfin PAR LE RELAIS, en une requête simple, sans l'échelle de reprises — comme
+    // la référence (`fetch` de `/api/jellyfin/System/Info/Public`). L'échelle (6,5 s sur un 502)
+    // dépassait le délai de la sonde : un Jellyfin arrêté se disait « serveur Tentacle hors ligne » (H-9).
+    if !direct && let Ok(tentacle) = context.tentacle() {
+        let latency = Some(elapsed());
+        let request = tentacle.request(HttpMethod::Get, "/api/jellyfin/System/Info/Public", &[]);
+        return match context
+            .timers
+            .timeout(PROBE_TIMEOUT_MS, context.host.http.send(request))
+            .await
+        {
+            Err(_) => failed(failure(device_offline, true, OfflineReason::Jellyfin), latency),
+            Ok(Err(_)) => failed(failure(device_offline, false, OfflineReason::Jellyfin), latency),
+            // 503 : Jellyfin non configuré (assistant) — pas une panne.
+            Ok(Ok(response)) if response.is_success() || response.status == 503 => ProbeResult {
+                ok: true,
+                reason: None,
+                latency_ms: latency,
+                migration: None,
+            },
+            Ok(Ok(_)) => failed(OfflineReason::Jellyfin, latency),
+        };
+    }
     let Ok(jellyfin) = context.jellyfin() else {
         return ProbeResult {
             ok: true,

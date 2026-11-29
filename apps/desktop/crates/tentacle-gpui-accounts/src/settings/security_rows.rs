@@ -101,9 +101,11 @@ fn revoke(device: &PairedDevice, after: AfterRevoke) -> impl IntoElement {
 
 impl SettingsPage {
     /// « Jumeler un appareil » (`<Link to="/pair-device" className={SETTING_BUTTON}>`).
-    pub(super) fn pair_device_button(&self) -> AnyElement {
+    /// « Connexion rapide » quand le serveur l'offre : le moteur nomme l'entrée (H-8).
+    pub(super) fn pair_device_button(&self, cx: &gpui::App) -> AnyElement {
         use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
-        Button::new("settings.pairDevice", t!("pairing:pairDevice"))
+        let label = t!(tentacle_gpui_kit::i18n::pair_entry_key("pairing:pairDevice", cx));
+        Button::new("settings.pairDevice", label)
             .variant(ButtonVariant::Soft)
             .size(ButtonSize::Small)
             .on_click(|_, _, cx| route::navigate(crate::pair::PATH, cx))

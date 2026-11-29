@@ -18,6 +18,7 @@ pub mod problem_screen;
 pub mod quality;
 pub mod row;
 pub mod scrim;
+pub mod season_strip;
 pub mod settle;
 pub mod spinner;
 pub mod still_watching;
@@ -113,6 +114,8 @@ pub struct ChromeState {
     /// La vignette de survol : la seconde demandée au moteur, la case qu'il a rendue.
     pub trick_second: Option<i64>,
     pub trick_frame: Option<timeline::TrickFrame>,
+    /// Les planches du titre lu (sa clé, la première case de chacune), gardées décodées (H-24).
+    pub trick_sheets: Option<(String, Vec<timeline::TrickFrame>)>,
     /// Le menu dessiné à l'image d'avant, et celui qui s'efface (depuis quand) : sa sortie.
     pub panel_shown: std::cell::Cell<Option<Panel>>,
     pub panel_leaving: std::cell::Cell<Option<(Panel, Instant)>>,
@@ -134,6 +137,7 @@ impl ChromeState {
             skip: None,
             trick_second: None,
             trick_frame: None,
+            trick_sheets: None,
             panel_shown: std::cell::Cell::new(None),
             panel_leaving: std::cell::Cell::new(None),
         }

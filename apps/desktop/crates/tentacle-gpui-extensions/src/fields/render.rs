@@ -2,9 +2,7 @@
 //! de texte, interrupteur, sélecteur, curseur. Le libellé au-dessus, l'aide dessous.
 use gpui::{AnyElement, Context, Div, Entity, IntoElement, Render, Window, div, prelude::*, px};
 use tentacle_client::{ViewField, ViewFieldKind, ViewValue};
-use tentacle_gpui_kit::components::{
-    Field, InputEvent, InputState, SearchField, Select, Switch, TextArea, TextAreaState,
-};
+use tentacle_gpui_kit::components::{Field, InputEvent, InputState, SearchField, Switch, TextArea, TextAreaState};
 use tentacle_gpui_kit::t;
 use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM};
 
@@ -147,25 +145,7 @@ impl FieldSet {
             ViewFieldKind::Select if super::checklist::wants_checklist(field) => {
                 self.radios(field, cx).into_any_element()
             }
-            ViewFieldKind::Select => {
-                let mut select = Select::new(id, text_of(&value)).disabled(self.disabled);
-                if self.layout == FieldLayout::Toolbar {
-                    select = select.pill();
-                }
-                for option in &field.options {
-                    select = select.option(option.value.clone(), super::choice::option_label(option));
-                }
-                let options = field.options.clone();
-                select
-                    .on_select(move |chosen, _, cx| {
-                        // Un choix désactivé (« déjà dans la bibliothèque ») ne se prend pas.
-                        if options.iter().any(|option| option.value == chosen && option.disabled) {
-                            return;
-                        }
-                        let _ = me.update(cx, |set, cx| set.edit(&key, ViewValue::Text(chosen.to_owned()), cx));
-                    })
-                    .into_any_element()
-            }
+            ViewFieldKind::Select => self.select(field, id, &value, cx),
             ViewFieldKind::Multiselect if super::checklist::wants_checklist(field) => {
                 self.checklist(field, cx).into_any_element()
             }
@@ -289,7 +269,12 @@ impl Render for FieldSet {
         let mut column = match self.layout {
             FieldLayout::Inline => div().flex().items_center().gap(px(8.0)),
             FieldLayout::Toolbar => div().w_full().flex().flex_wrap().items_center().gap(px(10.0)),
-            FieldLayout::Row => div().flex_1().min_w(px(200.0)).flex().items_center().gap(px(8.0)),
+            // En rangée : une recherche prend sa part ; un sélecteur seul reste à SA largeur (sans quoi
+            // le tri occupait 200 et repoussait « Filtres avancés », collé à lui dans CEF).
+            FieldLayout::Row if fields.iter().any(|field| field.kind == ViewFieldKind::Search) => {
+                div().flex_1().min_w(px(200.0)).flex().items_center().gap(px(8.0))
+            }
+            FieldLayout::Row => div().flex_none().flex().items_center().gap(px(8.0)),
             FieldLayout::Stacked | FieldLayout::Panel => div().w_full().flex().flex_col().gap(px(16.0)),
         };
         for field in &fields {

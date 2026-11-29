@@ -138,7 +138,8 @@ impl Render for TitleCard {
             (false, true) => RatingPlace::AboveProgress,
             (false, false) => RatingPlace::BottomLeft,
         };
-        layers.extend(rating_badge(s, &self.model.markers, place, at_rest).map(IntoElement::into_any_element));
+        let rating = rating_badge(format!("card-rating-{key}"), s, &self.model.markers, place, at_rest);
+        layers.extend(rating.map(IntoElement::into_any_element));
         layers.extend(
             status_markers(s, &self.statuses(), self.model.markers.device, at_rest).map(IntoElement::into_any_element),
         );

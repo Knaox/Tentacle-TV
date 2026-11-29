@@ -92,13 +92,15 @@ pub fn member(row: &WtMemberRow, face: &WtAvatarFace, cx: &mut Context<Seat>) ->
                         .items_center()
                         .gap(px(8.0))
                         .child(
-                            div()
-                                .truncate()
-                                .text_size(px(14.0))
-                                .line_height(px(20.0))
-                                .font_weight(FontWeight::MEDIUM)
-                                .text_color(p.text_primary)
-                                .child(name),
+                            // Coupé, le nom se lit entier au survol (`title={name}`, H-6).
+                            tentacle_gpui_kit::components::clipped(
+                                gpui::ElementId::Name(format!("wt-member-{}", row.member.user_id).into()),
+                                name,
+                            )
+                            .text_size(px(14.0))
+                            .line_height(px(20.0))
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(p.text_primary),
                         )
                         .when(row.member.is_host, |line| line.child(host_chip())),
                 )
@@ -256,7 +258,10 @@ pub fn room_member<V: HasSeat + 'static>(row: &WtMemberRow, face: &WtAvatarFace,
                         .text_size(px(14.0))
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(p.text_primary)
-                        .child(div().truncate().child(name))
+                        .child(tentacle_gpui_kit::components::clipped(
+                            gpui::ElementId::Name(format!("wt-room-member-{}", row.member.user_id).into()),
+                            name,
+                        ))
                         .when(row.member.is_host, |line| line.child(host_chip())),
                 )
                 .child(

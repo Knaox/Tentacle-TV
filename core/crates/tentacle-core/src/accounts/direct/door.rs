@@ -23,6 +23,7 @@ use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::family::direct::{load_cache, mint_guest};
 use crate::family::profile_refusal::ProfileRefusal;
+use crate::session::direct_gate;
 
 /// Le code PIN local n'est pas disponible dans ce cœur (aucune empreinte
 /// fournie) : poser un code, ou ouvrir un compte qui en a un, est refusé.
@@ -127,7 +128,15 @@ pub async fn handle_direct(
     hasher: Option<&dyn PinHasher>,
 ) -> Result<DirectAccountsState, Refusal> {
     let now = context.now_ms();
-    let accounts = load(context).await?;
+    // Sans le direct (H-11) : l'appareil n'a aucun compte à montrer — sa mémoire reste intacte au
+    // stockage, rien ne s'y écrit — et tout autre geste du direct est refusé.
+    let accounts = if direct_gate::jellyfin_direct() {
+        load(context).await?
+    } else if matches!(intent, DirectAccountsIntent::DirectState) {
+        super::model::DeviceAccounts::default()
+    } else {
+        return Err(Refusal(direct_gate::REFUSAL_JELLYFIN_DIRECT_OFF));
+    };
     let step = match intent {
         DirectAccountsIntent::DirectState => Step::of(accounts),
         DirectAccountsIntent::DirectRemember {

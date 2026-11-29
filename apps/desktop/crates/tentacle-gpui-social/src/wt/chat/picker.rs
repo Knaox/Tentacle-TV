@@ -13,6 +13,7 @@ use tentacle_gpui_kit::{Icon, icon, t, theme};
 
 use super::emoji_data::EMOJI_CATEGORIES;
 use super::{Chat, Skin};
+use tentacle_gpui_kit::components::Titled as _;
 
 impl Chat {
     /// Le bouton « Plus d'emojis » de la rangée des réactions (allumé quand le sélecteur est ouvert).
@@ -22,6 +23,7 @@ impl Chat {
         div().child(
             div()
                 .id("wt-chat-picker-open")
+                .title(t!("watchTogether:pickerOpenEmojis"))
                 .size(px(32.0))
                 .flex()
                 .items_center()
@@ -77,6 +79,7 @@ impl Chat {
             cats = cats.child(
                 div()
                     .id(SharedString::from(format!("wt-picker-cat-{}", category.id)))
+                    .title(t!(&format!("watchTogether:{}", category.label_key)))
                     .px(px(6.0))
                     .py(px(2.0))
                     .rounded(theme::RADIUS_MD)
@@ -133,6 +136,7 @@ impl Chat {
             .child(
                 div()
                     .id("wt-picker-close")
+                    .title(t!("watchTogether:pickerClose"))
                     .size(px(28.0))
                     .flex()
                     .items_center()

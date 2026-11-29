@@ -78,8 +78,10 @@ pub fn check_row(
             .children(checked.then(|| icon(Icon::CheckBold, px(15.0), p.accent)))
             .into_any_element(),
     };
+    // `title={label}` (H-6) : un libellé long (un genre importé, une plateforme) se lit en entier au survol.
     div()
         .id(id.clone())
+        .tooltip(tentacle_gpui_kit::components::tip(label.clone()))
         .children(bench::probe(id))
         .w_full()
         .min_h(px(36.0))

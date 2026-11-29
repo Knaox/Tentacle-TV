@@ -43,3 +43,14 @@ pub fn request(key: String, offer: &TitleRequestOffer, settled: Settled, cx: &mu
     })
     .detach();
 }
+
+/// Le geste « Demander » d'une carte lue dans la mémoire partagée des titres (`store`) : l'état
+/// rendu par l'extension y remplace l'ancien, et toutes les cartes du titre le disent.
+pub fn store_click(key: &str, offer: TitleRequestOffer) -> tentacle_gpui_kit::cards::tray::Click {
+    let key = key.to_owned();
+    Box::new(move |_, _, cx| {
+        let settled_key = key.clone();
+        let settled: Settled = Box::new(move |state, cx| super::store::settle(settled_key, state, cx));
+        request(key.clone(), &offer, settled, cx);
+    })
+}

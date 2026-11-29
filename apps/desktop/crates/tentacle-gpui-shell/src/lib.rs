@@ -9,6 +9,7 @@
 mod account_face;
 mod account_menu;
 mod account_menu_rows;
+mod account_sign_out;
 mod app;
 mod avatar_offline;
 #[cfg(windows)]
@@ -26,6 +27,8 @@ pub mod journal;
 pub mod launch;
 mod marker;
 pub mod menus;
+mod migration_screen;
+mod more_actions;
 mod more_pages;
 mod more_panel;
 mod more_rules;
@@ -115,6 +118,7 @@ pub fn start(launch: &Launch, cx: &mut App) {
     if debug::wanted() {
         debug::install(cx);
     }
+    glass::prepare_frame_source();
     open_main_window(launch, cx);
     if let Some(port) = launch.bench_port {
         tentacle_gpui_kit::bench::enable();
@@ -126,6 +130,7 @@ pub fn start(launch: &Launch, cx: &mut App) {
     // La mise à jour : le moteur décide, le pilote constate et exécute (éteint sans flux compilé :
     // aucun réseau). À la sortie, une mise à jour prête se pose. L'écran (avis, obligatoire) suit.
     update_ui::install(cx);
+    migration_screen::install(cx);
     if tentacle_gpui_kit::engine::is_installed(cx) {
         let (client, data_dir) = (tentacle_gpui_kit::engine::client(cx), launch.data_dir.clone());
         let rt = launch::runtime().handle().clone();

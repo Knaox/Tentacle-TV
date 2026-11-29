@@ -26,6 +26,7 @@ mod render;
 mod still;
 mod system_media;
 mod target;
+mod trick_sheets;
 mod trickplay;
 mod waiting;
 mod wt_port;

@@ -11,6 +11,7 @@
 #
 #   TENTACLE_DIST=<dossier>  TENTACLE_PACKAGE_VERSION=X.Y.Z  TENTACLE_WINDOWS_FORMAT=msix|zip
 #   TENTACLE_MSIX_IDENTITY_NAME / TENTACLE_MSIX_PUBLISHER     (identité du Partner Center ; défaut : le bureau)
+#   TENTACLE_JELLYFIN_DIRECT=1   la connexion directe à Jellyfin (H-11 ; éteinte d'office) — `build-info.json`
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../../../.." && pwd)"
@@ -26,7 +27,10 @@ cd "$root"
 if [[ -n "${TENTACLE_UPDATE_PUBLIC_KEYS:-}" && -z "${TENTACLE_UPDATE_FEED:-}" ]]; then
   export TENTACLE_UPDATE_FEED="$TENTACLE_UPDATE_FEED_BASE/${TENTACLE_UPDATE_CHANNEL:-stable}.json"
 fi
-CARGO_TARGET_DIR="$target" cargo build --manifest-path apps/desktop/Cargo.toml -p tentacle-gpui --locked --release --target "$triple"
+. "$here/../build-info.sh"
+direct_features="$(jellyfin_direct_cargo_features)"
+# shellcheck disable=SC2086
+CARGO_TARGET_DIR="$target" cargo build --manifest-path apps/desktop/Cargo.toml -p tentacle-gpui --locked --release --target "$triple" $direct_features
 CARGO_TARGET_DIR="$target" cargo build -p tentacle-updater --bin tentacle-update --locked --release --target "$triple"
 out="$target/$triple/release"
 version="${TENTACLE_PACKAGE_VERSION:-$(sed -n 's/.*"desktop": *"\([0-9.]*\)".*/\1/p' versions.json)}"
@@ -38,6 +42,9 @@ cp "$out/tentacle-update.exe" "$app/tentacle-update.exe"
 # libmpv : la DLL LGPL de mpv-winbuild, celle que la coquille CEF livrait (même fichier).
 cp "$here/mpv/libmpv-2.dll" "$app/libmpv-2.dll"
 printf '%s\n' "$version" >"$app/VERSION"
+# Ce que porte le binaire, dit par lui-même (H-11), sa DLL à côté : dans le paquet, et à côté de lui.
+build_info_write "$app/Tentacle.exe" "$app/build-info.json" "$version"
+cp "$app/build-info.json" "$dist/build-info.json"
 bash "$here/../cross/licenses.sh" "$app/licenses" "$triple" "Windows x64"
 
 if [[ "$format" == msix ]]; then

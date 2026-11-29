@@ -37,6 +37,7 @@ pub mod session_rules;
 #[cfg(test)]
 mod sim;
 pub mod syncplay;
+pub mod transport;
 pub mod ui_model;
 
 use serde::{Deserialize, Serialize};

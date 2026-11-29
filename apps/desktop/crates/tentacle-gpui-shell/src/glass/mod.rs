@@ -57,6 +57,17 @@ fn verdict() -> &'static str {
     }
 }
 
+/// AVANT d'ouvrir la fenêtre : là où le verre natif peut vivre, la source d'images classique de GPUI
+/// plutôt que le `CAMetalDisplayLink`, dont la page arrive une ou deux trames APRÈS les couches
+/// « dessus » des verres (H-19 : le « glitch de V-Sync » en passant d'un menu de l'en-tête à l'autre,
+/// mesuré au banc `TENTACLE_GLASS_TRACE` ; `vendor/gpui-pre-apple/src/display_link.rs`).
+pub(crate) fn prepare_frame_source() {
+    #[cfg(target_os = "macos")]
+    if verdict() == "native" {
+        gpui_apple::display_link::refuse_metal_link();
+    }
+}
+
 /// Pose le verre sur la fenêtre principale (à sa naissance) : l'hôte, puis la porte du kit selon
 /// le réglage de l'appareil.
 pub(crate) fn install(window: &Window, cx: &mut App) {

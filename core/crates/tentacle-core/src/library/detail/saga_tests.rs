@@ -44,7 +44,7 @@ fn the_saga_is_ordered_by_release_and_points_to_the_next_film() {
         ),
         item(B, "Deux", 2005, json!({ "Played": false })),
     ];
-    let view = build_view(&response, items, C).unwrap();
+    let view = build_view(&response, items, &[], C).unwrap();
     let order: Vec<(&str, Option<u32>, Option<SagaCue>)> = view
         .entries
         .iter()
@@ -74,10 +74,10 @@ fn a_started_film_is_resumed_and_a_lone_film_has_no_row() {
             json!({ "Played": false, "PlaybackPositionTicks": 1000 }),
         ),
     ];
-    let view = build_view(&response, items, A).unwrap();
+    let view = build_view(&response, items, &[], A).unwrap();
     assert_eq!(view.entries[1].cue, Some(SagaCue::Resume));
     let alone = vec![item(A, "Un", 2001, json!({}))];
-    assert!(build_view(&response, alone, A).is_none());
+    assert!(build_view(&response, alone, &[], A).is_none());
 }
 
 #[test]
@@ -90,4 +90,54 @@ fn only_a_movie_has_a_saga_id() {
         saga_collection_id(&json!({ "Type": "Movie", "ProviderIds": { "TmdbCollection": "0" } })),
         None
     );
+}
+
+fn absent(id: &str, title: &str, year: i32, tmdb: Option<i64>) -> crate::extensions::search_read::ExternalSearchItem {
+    serde_json::from_value(json!({
+        "id": id, "kind": "movie", "title": title, "year": year, "subtitle": null, "imageUrl": null,
+        "href": format!("/discover?media=movie:{id}"), "badge": null, "tmdbId": tmdb
+    }))
+    .unwrap()
+}
+
+#[test]
+fn absent_parts_take_their_rank_and_never_repeat_the_library() {
+    let response = read_response(&response()).unwrap();
+    let items = vec![
+        item(A, "Un", 2001, json!({ "Played": true })),
+        item(C, "Trois", 2010, json!({})),
+    ];
+    let external = vec![(
+        "ext".to_owned(),
+        vec![
+            // Déjà dans la bibliothèque (par TMDB, puis par titre et année) : jamais deux fois.
+            absent("1", "Un", 2001, Some(1)),
+            absent("x", "Trois", 2010, None),
+            absent("2", "Deux", 2005, Some(2)),
+            absent("4", "Annoncé", 2030, Some(4)),
+            absent("2bis", "Deux", 2005, Some(2)),
+        ],
+    )];
+    let view = build_view(&response, items, &external, C).unwrap();
+    let library: Vec<(&str, Option<SagaCue>)> = view
+        .entries
+        .iter()
+        .map(|entry| (entry.item.name.as_str(), entry.cue))
+        .collect();
+    assert_eq!(library, [("Un", None), ("Trois", Some(SagaCue::Current))]);
+    let missing: Vec<(&str, Option<u32>, u32, Option<SagaCue>)> = view
+        .absent
+        .iter()
+        .map(|entry| (entry.item.title.as_str(), entry.position, entry.at, entry.cue))
+        .collect();
+    // « Deux » manque juste après le dernier vu : c'est lui, « À suivre ».
+    assert_eq!(
+        missing,
+        [
+            ("Deux", Some(2), 1, Some(SagaCue::UpNext)),
+            ("Annoncé", Some(4), 3, None)
+        ]
+    );
+    assert_eq!(view.absent[0].key, "tmdb:2");
+    assert_eq!((view.part_count, view.in_library, view.watched), (Some(4), 2, 1));
 }

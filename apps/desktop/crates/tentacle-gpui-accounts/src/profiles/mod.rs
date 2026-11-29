@@ -22,6 +22,7 @@ mod screen;
 mod stay;
 mod switch;
 mod tile;
+mod unreachable;
 mod view;
 
 use std::sync::atomic::{AtomicBool, Ordering};

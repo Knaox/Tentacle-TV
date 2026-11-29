@@ -59,17 +59,37 @@ pub struct MetalFrameSource {
 /// TENTACLE (retouche n° 1) — banc de D-29. L'image d'un `CAMetalDisplayLink` arrive à l'écran à SON
 /// heure, deux images après la transaction Core Animation du même dessin (mesuré au banc par
 /// `TENTACLE_GLASS_TRACE` : page 4-5 trames de 8,3 ms après le dessin, verres et couches « dessus »
-/// 2-3), quoi qu'on fasse (`presentsWithTransaction`, `preferredFrameLatency`). `TENTACLE_METAL_LINK=off`
-/// donne à la fenêtre la source d'images classique de GPUI (`nextDrawable`), dont la page se présente
-/// dans la transaction — à essayer fenêtre À L'ÉCRAN (hors écran, au banc, elle ne dessine pas).
+/// 2-3), quoi qu'on fasse (`presentsWithTransaction`, `preferredFrameLatency`). La source d'images
+/// classique de GPUI (`nextDrawable`) présente la page DANS la transaction, avec les verres et leurs
+/// couches « dessus ».
+///
+/// H-19 (vague 4H) : mesuré, menus de l'en-tête ouverts l'un après l'autre — avec le lien, quand le
+/// cadre d'une couche « dessus » change, la page arrive 8,3 ou 16,7 ms APRÈS elle (392 fois sur 393) :
+/// une ou deux trames où la page d'avant est sous la couche d'après, le « glitch de V-Sync » ; sans
+/// lien, à la même trame (235 sur 235). La coquille REFUSE donc le lien là où le verre natif peut
+/// vivre (`refuse_metal_link`, avant d'ouvrir la fenêtre). `TENTACLE_METAL_LINK=on` le rend malgré tout,
+/// `=off` le coupe partout (bancs de comparaison).
 fn metal_link_wanted() -> bool {
-    std::env::var("TENTACLE_METAL_LINK").map_or(true, |v| v != "off")
+    match std::env::var("TENTACLE_METAL_LINK").as_deref() {
+        Ok("off") => false,
+        Ok("on") => true,
+        _ => !LINK_REFUSED.load(std::sync::atomic::Ordering::Relaxed),
+    }
+}
+
+/// TENTACLE (retouche n° 1, H-19) : le lien est refusé aux fenêtres ouvertes ensuite.
+static LINK_REFUSED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// TENTACLE (retouche n° 1, H-19) : les fenêtres ouvertes ensuite prennent la source d'images
+/// classique (le verre natif peut y vivre : sa page doit arriver avec ses couches « dessus »).
+pub fn refuse_metal_link() {
+    LINK_REFUSED.store(true, std::sync::atomic::Ordering::Relaxed);
 }
 
 impl MetalFrameSource {
     /// Whether this system has `CAMetalDisplayLink` (macOS 14+, iOS/iPadOS 17+).
     pub fn is_available() -> bool {
-        // TENTACLE (retouche n° 1) : `TENTACLE_METAL_LINK=off` (banc de D-29).
+        // TENTACLE (retouche n° 1) : refusé là où le verre natif vit (H-19), `TENTACLE_METAL_LINK`.
         metal_link_wanted() && AnyClass::get(c"CAMetalDisplayLink").is_some()
     }
 

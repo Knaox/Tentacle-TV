@@ -2,9 +2,9 @@
 //! centre (`PlaybackBadge` : un disque de 84 px, le glyphe de 40, `playbackFlash` 0,7 s), et la
 //! pilule de saut (`SkipBadge` : « +30s », « −10s », cumulée dans un même sens, 1,5 s).
 //!
-//! La règle de QUAND (`playbackFlashState.ts`) est pure : rien avant la première lecture, rien
-//! pendant un changement de source, et une pause que le lecteur pose lui-même (glisser de la
-//! barre) est « armée » d'avance pour ne pas clignoter.
+//! La règle de QUAND est celle du MOTEUR (`playback::overlay::flash`, `playbackFlashState.ts`) :
+//! rien avant la première lecture, rien pendant un changement de source, et une pause que le
+//! lecteur pose lui-même (glisser de la barre) est « armée » d'avance pour ne pas clignoter.
 
 use std::time::{Duration, Instant};
 
@@ -18,55 +18,43 @@ use super::tokens::{fg, ink, tabular_nums};
 pub const FLASH: Duration = Duration::from_millis(700);
 /// `BADGE_MS` : la vie de la pilule de saut.
 pub const SKIP_BADGE: Duration = Duration::from_millis(1500);
-/// `EXPIRY_MS` : une pause armée qui n'arrive pas dans les 3 s est oubliée.
-const ARM_EXPIRY: Duration = Duration::from_millis(3000);
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum FlashKind {
-    Pause,
-    Play,
-    Mute,
-    Unmute,
-}
+pub use tentacle_core::playback::overlay::flash::FlashKind;
+use tentacle_core::playback::overlay::flash::{self as rule, FlashInput};
 
-/// Ce que la règle retient d'un état à l'autre.
+/// La règle de QUAND est au MOTEUR (`playback::overlay::flash`, portage de `playbackFlashState.ts`,
+/// partagée avec toutes les apps — audit H-10) ; le lecteur la tient sous l'horloge d'`Instant`,
+/// datée depuis sa première question (le moteur compte en millisecondes).
 #[derive(Clone, Debug, Default)]
 pub struct FlashState {
-    previous: Option<(bool, bool)>,
-    started: bool,
-    arms: Vec<Instant>,
+    rule: rule::FlashState,
+    origin: Option<Instant>,
 }
 
 impl FlashState {
+    fn ms(&mut self, now: Instant) -> f64 {
+        let origin = *self.origin.get_or_insert(now);
+        now.saturating_duration_since(origin).as_secs_f64() * 1000.0
+    }
+
     /// Le prochain changement lecture ↔ pause vient du lecteur lui-même : pas de témoin.
     pub fn arm(&mut self, now: Instant) {
-        self.arms.push(now);
+        let at = self.ms(now);
+        self.rule = rule::arm(std::mem::take(&mut self.rule), at);
     }
 
     /// L'état du lecteur a changé : faut-il un témoin ? (`decideFlash`)
     pub fn decide(&mut self, paused: bool, muted: bool, inert: bool, now: Instant) -> Option<FlashKind> {
-        let before = self.previous.replace((paused, muted));
-        if !self.started {
-            self.started = !paused;
-            return None;
-        }
-        let (was_paused, was_muted) = before?;
-        if inert {
-            return None;
-        }
-        if was_paused != paused {
-            self.arms
-                .retain(|armed| now.saturating_duration_since(*armed) < ARM_EXPIRY);
-            if !self.arms.is_empty() {
-                self.arms.remove(0);
-                return None;
-            }
-            return Some(if paused { FlashKind::Pause } else { FlashKind::Play });
-        }
-        if was_muted != muted {
-            return Some(if muted { FlashKind::Mute } else { FlashKind::Unmute });
-        }
-        None
+        let at = self.ms(now);
+        let input = FlashInput {
+            paused,
+            muted,
+            inert,
+            now: at,
+        };
+        let step = rule::decide_flash(std::mem::take(&mut self.rule), input);
+        self.rule = step.state;
+        step.kind
     }
 }
 
@@ -109,12 +97,10 @@ pub fn playback_badge(kind: FlashKind, t: f32) -> Div {
     )
 }
 
-/// Le cumul d'une pilule de saut : un saut dans le même sens s'ajoute, sinon il repart.
+/// Le cumul d'une pilule de saut : un saut dans le même sens s'ajoute, sinon il repart
+/// (`skip_accumulate` du moteur, `useSkipFlash`).
 pub fn accumulate(shown: Option<f64>, delta: f64) -> f64 {
-    match shown {
-        Some(total) if total != 0.0 && total.signum() == delta.signum() => total + delta,
-        _ => delta,
-    }
+    rule::skip_accumulate(shown.unwrap_or(0.0), delta)
 }
 
 /// « +30s », « −10s » (le signe moins typographique de la référence).

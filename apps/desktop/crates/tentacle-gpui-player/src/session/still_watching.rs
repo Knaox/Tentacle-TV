@@ -14,21 +14,19 @@ use tentacle_client::{
     PlaybackStillWatchingIntent, StillWatchingPhase, StillWatchingSession,
 };
 use tentacle_core::playback::still_watching::{
-    initial_still_watching_session, still_watching_activity, still_watching_continue, still_watching_pause_now,
+    STILL_WATCHING_TICK_MS, still_watching_activity, still_watching_continue, still_watching_move_counts,
+    still_watching_pause_now, still_watching_reentry,
 };
 
 use crate::video::Player;
 
-/// `TICK_MS` : un battement par seconde.
-const TICK: Duration = Duration::from_secs(1);
-/// `REENTRY_RESET_MS` : rouvert dans la minute, le lecteur garde le temps déjà compté.
-const REENTRY: Duration = Duration::from_secs(60);
-/// `POINTER_MOVE_THROTTLE_MS` : le mouvement du pointeur ne compte qu'une fois par seconde.
-const MOVE_THROTTLE: Duration = Duration::from_secs(1);
+/// `TICK_MS` : un battement par seconde — les cadences (battement, reprise dans la minute, pointeur)
+/// sont celles du MOTEUR (`still_watching::presence`, audit H-10).
+const TICK: Duration = Duration::from_millis(STILL_WATCHING_TICK_MS as u64);
 
 thread_local! {
     /// La séance du lecteur d'avant, et quand il s'est fermé.
-    static LAST: RefCell<Option<(StillWatchingSession, Instant)>> = const { RefCell::new(None) };
+    static LAST: RefCell<Option<(StillWatchingSession, f64)>> = const { RefCell::new(None) };
 }
 
 /// L'heure du moteur (millisecondes depuis l'époque Unix), pour ses fonctions pures.
@@ -53,7 +51,8 @@ pub struct StillWatching {
     session: StillWatchingSession,
     /// Le dernier battement et son heure (le décompte coule entre deux).
     beat: Option<(PlaybackStillWatchingBeat, Instant)>,
-    last_move: Option<Instant>,
+    /// Le dernier mouvement du pointeur qui a compté (ms, horloge du moteur).
+    last_move: Option<f64>,
     /// Chaque geste local avance la génération : un battement parti avant lui ne le défait pas.
     generation: u64,
     _ticks: Task<()>,
@@ -61,10 +60,7 @@ pub struct StillWatching {
 
 impl StillWatching {
     pub fn new(client: Client, player: Entity<Player>, cx: &mut Context<Self>) -> Self {
-        let session = LAST
-            .with_borrow_mut(Option::take)
-            .filter(|(_, closed)| closed.elapsed() <= REENTRY)
-            .map_or_else(initial_still_watching_session, |(session, _)| session);
+        let session = still_watching_reentry(LAST.with_borrow_mut(Option::take), now_ms());
         // La copie locale du réglage s'aligne sur le compte (ce que fait un écran en se montant).
         let sync = client.clone();
         cx.spawn(async move |_, _| {
@@ -178,12 +174,11 @@ impl StillWatching {
     /// Le pointeur bouge : une présence, une fois par seconde, et seulement en lecture (pendant la
     /// question il faut pouvoir amener la souris jusqu'à « Mettre en pause »).
     pub fn moved(&mut self, cx: &mut Context<Self>) {
-        if self.session.phase != StillWatchingPhase::Watching
-            || self.last_move.is_some_and(|at| at.elapsed() < MOVE_THROTTLE)
-        {
+        let now = now_ms();
+        if self.session.phase != StillWatchingPhase::Watching || !still_watching_move_counts(self.last_move, now) {
             return;
         }
-        self.last_move = Some(Instant::now());
+        self.last_move = Some(now);
         self.activity(cx);
     }
 
@@ -209,6 +204,6 @@ impl StillWatching {
 impl Drop for StillWatching {
     fn drop(&mut self) {
         let session = self.session;
-        LAST.with_borrow_mut(|last| *last = Some((session, Instant::now())));
+        LAST.with_borrow_mut(|last| *last = Some((session, now_ms())));
     }
 }
