@@ -39,6 +39,11 @@ test('le manifeste dérivé perd les copies de Blitz et leur commentaire', () =>
   assert.ok(out.endsWith('\n') && !out.endsWith('\n\n'));
 });
 
+test('les membres de ui/ sont nommés un par un (pas de glob sur un dossier qui n’est pas une crate)', () => {
+  const out = deriveRootManifest(manifest);
+  assert.match(out, /^members = \["core\/crates\/\*", "ui\/crates\/tentacle-client", "ui\/crates\/tentacle-updater"\]$/m);
+});
+
 test('un réglage de profil ne reste que si sa crate est au verrou', () => {
   const out = deriveRootManifest(manifest, new Set(['libmimalloc-sys', 'serde']));
   assert.ok(!out.includes('vello_common'));
@@ -61,5 +66,6 @@ test('les chemins recopiés ne touchent ni le web, ni le mobile, ni la TV, ni le
     assert.ok(!/^(apps|packages|stacks|relay)\//.test(p), p);
     assert.ok(p !== 'package.json' && p !== 'pnpm-workspace.yaml' && p !== '.gitignore', p);
   }
-  assert.ok(!MIRRORED.some((p) => p === 'ui' || (p.startsWith('ui/') && !/tentacle-(client|updater)$/.test(p))));
+  const ui = MIRRORED.filter((p) => p === 'ui' || p.startsWith('ui/'));
+  assert.deepEqual(ui, ['ui/crates/tentacle-client', 'ui/crates/tentacle-updater', 'ui/crates/tentacle-shell/src/i18n/generated']);
 });

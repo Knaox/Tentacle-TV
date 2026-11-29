@@ -9,6 +9,10 @@ export const MIRRORED = [
   'desktop',
   'ui/crates/tentacle-client',
   'ui/crates/tentacle-updater',
+  // Les traductions APLATIES que le kit du bureau embarque (`tentacle-gpui-kit/src/i18n/catalog.rs`),
+  // générées dans le clone depuis SES locales TypeScript (`ui/tools/gen-i18n.mjs`) : le dépôt officiel
+  // reçoit la table, jamais les retouches du clone à `packages/shared`.
+  'ui/crates/tentacle-shell/src/i18n/generated',
   'rust-toolchain.toml',
   'rustfmt.toml',
   '.cargo/config.toml',
@@ -18,6 +22,9 @@ export const MIRRORED = [
   'docs/EXTENSIONS-VUES.md',
   'docs/FAMILLE-DIRECT.md',
 ];
+
+/** Les crates de `ui/crates/` que le dépôt officiel reçoit : les membres EXPLICITES de son espace racine. */
+export const UI_CRATES = MIRRORED.filter((p) => /^ui\/crates\/[^/]+$/.test(p));
 
 /** Dérivés par cette règle (Cargo.toml) et par cargo lui-même (Cargo.lock, élagué). */
 export const DERIVED = ['Cargo.toml', 'Cargo.lock'];
@@ -65,7 +72,12 @@ export function deriveRootManifest(text, lockedNames = null) {
       h === 'patch.crates-io' ||
       (prof && lockedNames && !lockedNames.has(prof[1].replace(/^"|"$/g, '')));
     if (drop) continue; // son commentaire d'annonce part avec lui (`tomlSections`)
-    kept.push({ header: h, lines: [...section.lines] });
+    // `ui/crates/*` désignerait aussi un dossier qui n'est pas une crate (les traductions générées
+    // de `tentacle-shell`) : les membres de `ui/` sont nommés un par un.
+    const lines = h === 'workspace'
+      ? section.lines.map((l) => (/^members\s*=/.test(l) ? l.replace('"ui/crates/*"', UI_CRATES.map((c) => `"${c}"`).join(', ')) : l))
+      : section.lines;
+    kept.push({ header: h, lines: [...lines] });
   }
   const body = kept.map((s) => s.lines.join('\n')).join('\n').replace(/\n{3,}/g, '\n\n').trimEnd();
   return `${DERIVED_HEADER}${body}\n`;

@@ -30,8 +30,10 @@ if [[ "$scope" == all || "$scope" == --core ]]; then
   heavy cargo clippy -p tentacle-core -p tentacle-core-native -p tentacle-core-wasm -p tentacle-client \
     -p tentacle-updater --all-targets --locked -- -D warnings
   step "moteur : essais"
+  # Sauf l'essai qui relit les locales TypeScript de `packages/shared` (`pair_entry.rs`) : elles sont
+  # celles du clone, et le dépôt officiel n'a pas encore leurs retouches (vague 4.5) ; il tourne au clone.
   heavy cargo test -p tentacle-core -p tentacle-core-native -p tentacle-core-wasm -p tentacle-client \
-    -p tentacle-updater --locked
+    -p tentacle-updater --locked -- --skip les_cles_existent_dans_les_locales
   # L'ordre des clés d'un objet JSON relu : les deux réglages de serde_json (`core/tools/check.sh`).
   heavy cargo test -p tentacle-core --features serde_json/preserve_order --locked
 fi

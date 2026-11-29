@@ -12,7 +12,7 @@
 # est synchronisé) : `CARGO_TARGET_DIR` est posé par `core/tools/env.sh`.
 [workspace]
 resolver = "3"
-members = ["core/crates/*", "ui/crates/*"]
+members = ["core/crates/*", "ui/crates/tentacle-client", "ui/crates/tentacle-updater"]
 # Le bureau GPUI a SON espace de travail (`desktop/Cargo.toml`) : les `[patch.crates-io]` de Blitz
 # (dont `taffy`) ne doivent pas s'appliquer à GPUI.
 exclude = ["desktop"]
