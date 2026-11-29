@@ -7,7 +7,7 @@ use ts_rs::TS;
 
 use super::monitor::Monitor;
 use crate::library::health::connectivity::{
-    ConnectivityCase, ConnectivityCopy, connectivity_case_of, connectivity_copy,
+    ConnectivityCase, ConnectivityCopy, connectivity_case_of, connectivity_copy_here,
 };
 use crate::library::health::migration::{MigrationView, MigrationWords, migration_words};
 use crate::offline::rules::connectivity::{
@@ -42,8 +42,9 @@ fn reason_text(reason: OfflineReason) -> &'static str {
     }
 }
 
-/// La vue du sondeur ; `migration_declared` : le serveur déclare `server.databaseMigration`.
-pub fn view_of(monitor: &Monitor, migration_declared: bool) -> ConnectivityView {
+/// La vue du sondeur ; `migration_declared` : le serveur déclare `server.databaseMigration` ;
+/// `direct` : la session est en connexion directe (pas de serveur Tentacle à nommer).
+pub fn view_of(monitor: &Monitor, migration_declared: bool, direct: bool) -> ConnectivityView {
     let reachable = monitor.hysteresis().reachable;
     let state = derive_state(monitor.manual, reachable);
     // Hors ligne seulement : en ligne, la cause d'une sonde passée ne se dit plus.
@@ -56,7 +57,7 @@ pub fn view_of(monitor: &Monitor, migration_declared: bool) -> ConnectivityView 
         manual: monitor.manual,
         reachable,
         reason: monitor.reason,
-        copy: case.map(connectivity_copy),
+        copy: case.map(|case| connectivity_copy_here(case, direct)),
         case,
         link_quality: derive_link_quality(monitor.latency().reachable),
         migration_words: monitor

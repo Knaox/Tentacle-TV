@@ -6,8 +6,10 @@
 use std::time::{Duration, Instant};
 
 use gpui::{AnimationExt, App, AppContext, Context, Entity, IntoElement, Render, Task, Window, div, prelude::*, px};
-use tentacle_client::{ConnectivityCase, OfflineReason};
-use tentacle_core::library::health::connectivity::{CONNECTIVITY_OFFLINE_MODE_KEY, connectivity_notice_of};
+use tentacle_client::{ConnectivityCase, OfflineReason, SessionMode};
+use tentacle_core::library::health::connectivity::{
+    CONNECTIVITY_OFFLINE_MODE_KEY, connectivity_copy_here, connectivity_notice_of,
+};
 use tentacle_gpui_kit::components::{NoticeCard, NoticeCountdown, NoticeSeverity};
 use tentacle_gpui_kit::icons::Icon;
 use tentacle_gpui_kit::{connectivity, i18n, layers, route, session, theme};
@@ -61,11 +63,14 @@ impl OfflineNotice {
                     .as_ref()
                     .is_some_and(|shown| shown.occasion == model.occasion) => {}
             Some(model) => {
+                // En connexion directe, pas de serveur Tentacle à nommer (règle d'`erreurs`).
+                let direct = session::view(cx).is_some_and(|view| view.mode == SessionMode::Direct);
+                let copy = connectivity_copy_here(model.kind, direct);
                 self.shown = Some(Shown {
                     occasion: model.occasion,
                     case: model.kind,
-                    title_key: model.title_key,
-                    hint_key: model.hint_key,
+                    title_key: copy.title_key,
+                    hint_key: copy.hint_key,
                     duration_ms: model.duration_ms as f32,
                     remaining_ms: model.duration_ms as f32,
                 });

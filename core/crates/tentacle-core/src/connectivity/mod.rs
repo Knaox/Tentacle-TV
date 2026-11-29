@@ -73,7 +73,8 @@ pub enum ConnectivityEvent {
 /// La vue à cet instant.
 pub fn current(context: &CoreContext) -> ConnectivityView {
     let declared = context.capabilities.server_has("server.databaseMigration");
-    context.read_state(|monitor: &monitor::Monitor| view_of(monitor, declared))
+    let direct = context.session.mode() == Some(crate::session::SessionMode::Direct);
+    context.read_state(|monitor: &monitor::Monitor| view_of(monitor, declared, direct))
 }
 
 pub async fn handle(context: &CoreContext, intent: ConnectivityIntent) -> Result<ConnectivityAnswer, Refusal> {

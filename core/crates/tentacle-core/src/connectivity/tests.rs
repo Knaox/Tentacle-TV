@@ -134,3 +134,24 @@ fn a_silent_relay_behind_a_live_server_is_jellyfin_too() {
     assert_eq!(twice["data"]["state"], "offline-auto", "{twice}");
     assert_eq!(twice["data"]["case"], "jellyfin", "{twice}");
 }
+
+#[test]
+fn in_direct_the_server_case_names_jellyfin_never_a_tentacle_server() {
+    // Connexion directe, Jellyfin arrêté (banc O, 29/11) : l'avis disait « Le serveur Tentacle est hors ligne ».
+    let host = TestHost::with_direct_session();
+    host.http.handle(|request| {
+        path_and_query(&request.url)
+            .ends_with("/System/Info/Public")
+            .then_some(Err(crate::host::TransportError::Unreachable))
+    });
+    ask(&host, "start", json!({}));
+    // La sonde directe passe par l'échelle de reprises : le temps de l'essai avance, la confirmation suit.
+    for _ in 0..6 {
+        host.advance(5_000);
+    }
+    let twice = ask(&host, "view", json!({}));
+    assert_eq!(twice["data"]["state"], "offline-auto", "{twice}");
+    assert_eq!(twice["data"]["case"], "server", "{twice}");
+    assert_eq!(twice["data"]["copy"]["titleKey"], "errors:connectivityJellyfinTitle");
+    assert_eq!(twice["data"]["copy"]["hintKey"], "errors:connectivityServerHint");
+}
