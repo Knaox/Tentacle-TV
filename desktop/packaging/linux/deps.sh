@@ -17,7 +17,7 @@ set -euo pipefail
 repo="$1"
 cef_src="${TENTACLE_DEPS_SOURCES:-${TENTACLE_DEPS_CACHE:-$HOME/.cache/tentacle-desktop}/deps/paquet/src}"
 arch="$(uname -m)"
-out="${TENTACLE_LINUX_DEPS:-$HOME/.cache/tentacle-coeur/deps/linux-$arch}"
+out="${TENTACLE_LINUX_DEPS:-${TENTACLE_DEPS_CACHE:-$HOME/.cache/tentacle-desktop}/deps/linux-$arch}"
 prefix="$out/prefix"; src="$out/src"; logs="$out/logs"; stamps="$out/stamps"
 mkdir -p "$src" "$prefix/lib/pkgconfig" "$logs" "$stamps"
 export PKG_CONFIG_PATH="$prefix/lib/pkgconfig:$prefix/lib64/pkgconfig"

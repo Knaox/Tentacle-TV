@@ -16,12 +16,12 @@
 # paquet/src`, mêmes versions) — rien à télécharger. Sortie : $OUT/prefix/{lib,include,licenses}.
 #
 # Usage : …/deps/mac-x86_64.sh [--force]     (idempotent : marques dans $OUT/stamps ; -j4)
-#   TENTACLE_X86_ROOT=<dossier>               (défaut ~/.cache/tentacle-coeur/deps/mac-x86_64)
+#   TENTACLE_X86_ROOT=<dossier>               (défaut ~/.cache/tentacle-desktop/deps/mac-x86_64)
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 cef_src="${TENTACLE_DEPS_SOURCES:-${TENTACLE_DEPS_CACHE:-$HOME/.cache/tentacle-desktop}/deps/paquet/src}"
 cef_scripts="$(cd "$here/../../deps" && pwd)"
-out="${TENTACLE_X86_ROOT:-$HOME/.cache/tentacle-coeur/deps/mac-x86_64}"
+out="${TENTACLE_X86_ROOT:-${TENTACLE_DEPS_CACHE:-$HOME/.cache/tentacle-desktop}/deps/mac-x86_64}"
 prefix="$out/prefix"; src="$out/src"; logs="$out/logs"; stamps="$out/stamps"
 MPV_BRANCH=paquet-93355861  # le jeu de correctifs de la coquille CEF (0001 à 0003)
 [[ "${1:-}" == "--force" ]] && rm -rf "$prefix" "$stamps"

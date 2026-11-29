@@ -31,7 +31,8 @@ esac
 # qu'avait l'essai du chantier, s'il existe : pas de compilation complète.
 hot="$HOME/.cache/tentacle-coeur/target/bureau-gpui-essai"
 target="${CARGO_TARGET_DIR:-$HOME/.cache/tentacle-desktop/target}"
-port=5719
+# Le canal de banc de --debug : 5719, ou le port que donne un banc (TENTACLE_BENCH_PORT).
+port="${TENTACLE_BENCH_PORT:-5719}"
 fresh=0; debug=0; no_glass=0; build_only=0
 for arg in "$@"; do
   case "$arg" in
