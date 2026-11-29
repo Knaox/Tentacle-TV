@@ -111,3 +111,14 @@ export function lockSubsetProblems(cloneLock, derivedLock) {
 export function lockNames(text) {
   return new Set([...lockPackages(text).keys()].map((k) => k.split(' ')[0]));
 }
+
+/** Les dates à poser après la recopie (`[chemin, date]`) : un fichier au contenu INCHANGÉ retrouve
+ *  la sienne (cargo n'a rien à refaire pour lui), un fichier changé ou nouveau prend `now` — jamais
+ *  la date du commit que pose `git archive` : plus ancienne qu'une construction déjà faite, elle
+ *  cacherait le changement à cargo, et le binaire ne suivrait plus ses sources. */
+export function mtimePlan(previous, present, changed, now) {
+  return present.map((file) => {
+    const before = previous.get(file);
+    return [file, changed.has(file) || before === undefined ? now : before];
+  });
+}

@@ -19,10 +19,18 @@ scope="${1:-all}"
 # est pas (ils y entreront avec lui, vague 4.5).
 export TS_RS_EXPORT_DIR="${TS_RS_EXPORT_DIR:-${CARGO_TARGET_DIR:-$HOME/.cache/tentacle-desktop/target}/ts-bindings}"
 [[ -n "${CARGO_TARGET_DIR:-}" ]] || export CARGO_TARGET_DIR="$HOME/.cache/tentacle-desktop/target"
+# Les DEUX espaces cargo (la racine : le moteur ; `desktop/` : le bureau) ne partagent JAMAIS un
+# dossier : chacun compile le moteur sous les MÊMES noms d'artefacts, mais pas à l'identique (chemin
+# relatif d'un côté, absolu de l'autre) — au passage suivant, les deux se mêlaient (« multiple
+# different versions of crate `tentacle_core` », vécu le 29/11 ; et la CI garde ce dossier en cache).
+# Le bureau garde le dossier de `run.sh`, le moteur prend un sous-dossier (le clone fait de même).
+desktop_target="$CARGO_TARGET_DIR"
+engine_target="$CARGO_TARGET_DIR/engine"
 heavy() { if [[ -x core/tools/heavy.sh && -z "${CI:-}" ]]; then core/tools/heavy.sh "$@"; else "$@"; fi; }
 step() { printf '\n== %s\n' "$1"; }
 
 if [[ "$scope" == all || "$scope" == --core ]]; then
+  export CARGO_TARGET_DIR="$engine_target"
   step "moteur : traces d'extension"; node desktop/tools/extension-traces-check.mjs
   step "moteur : format"
   cargo fmt -p tentacle-core -p tentacle-core-native -p tentacle-core-wasm -p tentacle-client -p tentacle-updater --check
@@ -38,6 +46,7 @@ if [[ "$scope" == all || "$scope" == --core ]]; then
   heavy cargo test -p tentacle-core --features serde_json/preserve_order --locked -- --skip les_cles_existent_dans_les_locales
 fi
 if [[ "$scope" == all || "$scope" == --desktop ]]; then
+  export CARGO_TARGET_DIR="$desktop_target"
   cd desktop
   step "bureau : format"; cargo fmt --all --check
   step "bureau : zones"; node tools/gpui-deps-check.mjs

@@ -10,11 +10,12 @@
 //    ignoré ni un dossier entier), puis `git archive <rev> | tar -x` ;
 // 3. dérive `Cargo.toml` et `Cargo.lock` racine (`official-sync-lib.mjs`) et VÉRIFIE que le verrou
 //    élagué n'ajoute ni ne monte rien ;
-// 4. `git add` de ce qu'il gère, et le résumé. Il ne commite PAS : c'est un geste à part, relu.
+// 4. les dates : seul ce qui a CHANGÉ prend l'heure actuelle, le reste garde la sienne (`mtimePlan`) ;
+// 5. `git add` de ce qu'il gère, et le résumé. Il ne commite PAS : c'est un geste à part, relu.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, rmSync, rmdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, rmSync, rmdirSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { DERIVED, MIRRORED, deriveRootManifest, lockNames, lockSubsetProblems } from './official-sync-lib.mjs';
+import { DERIVED, MIRRORED, deriveRootManifest, lockNames, lockSubsetProblems, mtimePlan } from './official-sync-lib.mjs';
 
 function args() {
   const out = {};
@@ -57,6 +58,10 @@ if (dirty) fail(`des chemins gérés ont des changements non commités dans ${to
 const sha = git(from, 'rev-parse', '--verify', `${rev}^{commit}`).trim();
 const present = MIRRORED.filter((p) => git(from, 'ls-tree', '--name-only', sha, '--', p).trim() !== '');
 
+// Les dates d'avant de chaque fichier géré, rendues plus bas à ceux qui n'ont pas changé.
+const previous = new Map(git(to, 'ls-files', '-z', '--', ...MIRRORED, ...DERIVED).split('\0').filter(Boolean)
+  .filter((f) => existsSync(join(to, f))).map((f) => [f, statSync(join(to, f)).mtime]));
+
 // 2. Les chemins recopiés : les fichiers suivis de la cible partent, ceux du commit arrivent.
 for (const file of git(to, 'ls-files', '-z', '--', ...MIRRORED).split('\0').filter(Boolean)) {
   rmSync(join(to, file), { force: true });
@@ -79,10 +84,16 @@ cargoMetadata(to, true);
 const problems = lockSubsetProblems(cloneLock, trimmed);
 if (problems.length) fail(`le verrou élagué s'écarte de celui du clone :\n  ${problems.join('\n  ')}`);
 
-// 4. L'index, et le résumé. Un fichier que le `.gitignore` de la cible masquerait (`vendor/`,
+// 4. Les dates, AVANT l'index (qui garde la date qu'il voit) : comparé à l'index (= HEAD, chemins propres).
+const wanted = new Set(git(from, 'ls-tree', '-r', '-z', '--name-only', sha, '--', ...present).split('\0').filter(Boolean));
+const changed = new Set(git(to, 'diff', '--name-only', '-z', '--', ...MIRRORED, ...DERIVED).split('\0').filter(Boolean));
+for (const [file, time] of mtimePlan(previous, [...wanted, ...DERIVED], changed, new Date())) {
+  utimesSync(join(to, file), time, time);
+}
+
+// 5. L'index, et le résumé. Un fichier que le `.gitignore` de la cible masquerait (`vendor/`,
 // `build/`…) manquerait en silence : la liste indexée doit être exactement celle du commit.
 git(to, 'add', '-A', '--', ...MIRRORED, ...DERIVED);
-const wanted = new Set(git(from, 'ls-tree', '-r', '-z', '--name-only', sha, '--', ...present).split('\0').filter(Boolean));
 const indexed = new Set(git(to, 'ls-files', '-z', '--', ...MIRRORED).split('\0').filter(Boolean));
 const missing = [...wanted].filter((f) => !indexed.has(f));
 const extra = [...indexed].filter((f) => !wanted.has(f));

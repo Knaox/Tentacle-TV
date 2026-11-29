@@ -11,12 +11,17 @@ texts="$root/packages/shared/src/licenses/texts"
 rm -rf "$out" && mkdir -p "$out"
 cp "$root/LICENSE" "$out/LICENSE"
 cp "$root/LICENSE-EXCEPTIONS" "$out/LICENSE-EXCEPTIONS"
+# Les images EMBARQUÉES dans l'exécutable (pas des crates : absentes de RUST-CRATES.txt) — icônes
+# Phosphor du kit, drapeaux de country-flag-icons ; MIT, dont la notice accompagne chaque copie.
+cp "$root/desktop/crates/tentacle-gpui-kit/assets/icons/LICENSE-phosphor.txt" "$out/Phosphor.txt"
+cp "$root/desktop/crates/tentacle-gpui-admin/assets/flags/LICENSE.txt" "$out/country-flag-icons.txt"
 for id in LGPL-2.1 LGPL-3.0 MIT Apache-2.0 BSD-3-Clause Zlib Unicode-3.0 MPL-2.0 ISC; do
   [[ -f "$texts/$id.txt" ]] && cp "$texts/$id.txt" "$out/$id.txt"
 done
 printf '%s\n' "Bibliothèques tierces de Tentacle TV (bureau, $label)." \
   "libmpv (mpv) et FFmpeg sont en LGPL, sans composant GPL ni nonfree, en bibliothèques" \
   "DYNAMIQUES livrées à côté de l'exécutable : on peut les remplacer par une version modifiée." \
+  "Images embarquées : Phosphor.txt (icônes), country-flag-icons.txt (drapeaux) — MIT." \
   "Source de Tentacle et des scripts de construction : https://github.com/Knaox/Tentacle-TV" \
   "(au tag de la version). Crates Rust liées : RUST-CRATES.txt." >"$out/LISEZMOI.txt"
 (cd "$root" && cargo tree --manifest-path desktop/Cargo.toml -p tentacle-gpui -e normal --target "$triple" --locked --prefix none \

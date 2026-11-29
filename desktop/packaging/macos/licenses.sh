@@ -19,6 +19,10 @@ done
 [[ "$arch" == arm64 ]] || rm -f "$out/MoltenVK.txt" "$out/Vulkan-Loader.txt" "$out/glslang.txt"
 cp "$root/LICENSE" "$out/LICENSE"
 cp "$root/LICENSE-EXCEPTIONS" "$out/LICENSE-EXCEPTIONS"
+# Les images EMBARQUÉES dans l'exécutable (pas des crates : absentes de RUST-CRATES.txt) — icônes
+# Phosphor du kit, drapeaux de country-flag-icons ; MIT, dont la notice accompagne chaque copie.
+cp "$root/desktop/crates/tentacle-gpui-kit/assets/icons/LICENSE-phosphor.txt" "$out/Phosphor.txt"
+cp "$root/desktop/crates/tentacle-gpui-admin/assets/flags/LICENSE.txt" "$out/country-flag-icons.txt"
 printf '%s\n' "Bibliothèques tierces de Tentacle TV (bureau macOS, $arch)." \
   "La chaîne de lecture (libmpv, FFmpeg en LGPL 2.1 sans composant GPL ni nonfree, libplacebo," \
   "libass…) est faite de bibliothèques DYNAMIQUES de Contents/Frameworks, que l'on peut remplacer" \
@@ -26,6 +30,7 @@ printf '%s\n' "Bibliothèques tierces de Tentacle TV (bureau macOS, $arch)." \
   "au tag de la version — arm64 : desktop/packaging/deps/paquet-deps.sh ;" \
   "x86_64 : desktop/packaging/macos/deps/mac-x86_64.sh (versions, options," \
   "correctifs de mpv)." \
+  "Images embarquées : Phosphor.txt (icônes), country-flag-icons.txt (drapeaux) — MIT." \
   "Les crates Rust liées dans l'exécutable : RUST-CRATES.txt (licence de chacune)." \
   "Tentacle TV : LICENSE (AGPL-3.0-or-later), LICENSE-EXCEPTIONS." >"$out/LISEZMOI.txt"
 # Arêtes « normales » seulement (ni build, ni dev), fonctions résolues pour le seul bureau ;

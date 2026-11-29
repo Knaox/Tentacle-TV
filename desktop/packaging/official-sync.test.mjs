@@ -1,7 +1,7 @@
 // Essais de la règle de synchronisation clone → dépôt officiel (`official-sync-lib.mjs`).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { deriveRootManifest, lockNames, lockSubsetProblems, MIRRORED } from './official-sync-lib.mjs';
+import { deriveRootManifest, lockNames, lockSubsetProblems, MIRRORED, mtimePlan } from './official-sync-lib.mjs';
 
 const manifest = `# En-tête du clone
 [workspace]
@@ -68,4 +68,15 @@ test('les chemins recopiés ne touchent ni le web, ni le mobile, ni la TV, ni le
   }
   const ui = MIRRORED.filter((p) => p === 'ui' || p.startsWith('ui/'));
   assert.deepEqual(ui, ['ui/crates/tentacle-client', 'ui/crates/tentacle-updater', 'ui/crates/tentacle-shell/src/i18n/generated']);
+});
+
+test('les dates : un fichier inchangé garde la sienne, un fichier changé ou nouveau prend maintenant', () => {
+  const old = new Date('2026-11-29T02:00:00Z');
+  const now = new Date('2026-11-29T06:30:00Z');
+  const previous = new Map([['a.rs', old], ['b.rs', old]]);
+  const plan = new Map(mtimePlan(previous, ['a.rs', 'b.rs', 'c.rs'], new Set(['b.rs']), now));
+  assert.equal(plan.get('a.rs'), old); // même contenu : cargo n'a rien à refaire
+  assert.equal(plan.get('b.rs'), now); // changé : jamais la date du commit, qui peut précéder une construction
+  assert.equal(plan.get('c.rs'), now); // nouveau
+  assert.equal(plan.size, 3);
 });
