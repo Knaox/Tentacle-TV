@@ -12,8 +12,6 @@
     "build:desktop": "bash desktop/packaging/package.sh",
     "desktop:deps": "bash desktop/packaging/deps/mpv-build.sh",
     "check:desktop": "bash desktop/packaging/check.sh",
-    "dev:cef": "pnpm --filter @tentacle-tv/desktop-cef dev",
-    "cef": "pnpm --filter @tentacle-tv/desktop-cef dev",
     "dev:mobile": "pnpm --filter @tentacle-tv/mobile start",
     "dev:tv": "pnpm --filter @tentacle-tv/tv start",
     "tv:refonte": ": provisoire, le temps de la refonte TV; node apps/tv/harness/launcher/cli.mjs refonte",

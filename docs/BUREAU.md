@@ -45,7 +45,8 @@ pnpm check:desktop                # fmt, zones, thème, clippy, essais — burea
 Règles du code du bureau (le carnet du chantier les détaille) : une zone (crate) ne dépend que de `tentacle-client`, du
 kit, de GPUI et de `serde` (`desktop/tools/gpui-deps-check.mjs`) ; aucune trace d'extension dans `core/` ni `desktop/`
 (`desktop/tools/extension-traces-check.mjs`) : une extension se lit sur le CONTRAT qu'elle déclare (`docs/EXTENSIONS-VUES.md`) ;
-le thème se génère (`desktop/tools/gen-theme.py --check`).
+le thème se génère (`desktop/tools/gen-theme.py --check`) DEPUIS les jetons du web (`apps/web/src/theme/tokens.css`,
+`liquidGlassTokens.css`) : un jeton changé dans un dépôt doit l'être dans l'autre, sinon le contrôle Rust échoue.
 
 ## Livrer (`desktop.yml`)
 

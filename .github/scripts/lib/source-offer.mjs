@@ -53,10 +53,10 @@ export const SOURCES = {
     C('FFmpeg 6.0 (sous-module du décodeur de Jellyfin 1.8.0+1)', 'LGPL-2.1-or-later', COMMIT('FFmpeg/FFmpeg', 'd388c347')),
   ],
   desktop: [
-    // Coquille CEF (1.50.0) — macOS : apps/desktop-cef/scripts/deps/paquet-deps.sh et
+    // Bureau GPUI (1.50.0) — macOS : desktop/packaging/deps/paquet-deps.sh et
     // paquet-libs.sh (versions et options y figurent). libmpv : le fork de jellium-desktop au
-    // commit épinglé (MPV_BASE), plus NOS correctifs (scripts/deps/mpv-patches*/, dans
-    // l'archive de Tentacle) ; Linux : la même base. Rien de GPL depuis la 1.50.0.
+    // commit épinglé (MPV_BASE), plus NOS correctifs (desktop/packaging/deps/mpv-patches*/,
+    // dans l'archive de Tentacle) ; Linux : la même base. Rien de GPL depuis la 1.50.0.
     C('mpv — fork andrewrabert/mpv ab0467ff24 (macOS, Linux)', 'LGPL-2.1-or-later', COMMIT('andrewrabert/mpv', 'ab0467ff24c2efc995b2b6e6b50a8b0912d373a6')),
     C('FFmpeg n9.0.2 (macOS)', 'LGPL-2.1-or-later', GH('FFmpeg/FFmpeg', 'n9.0.2')),
     C('libplacebo 7.360.1 (macOS)', 'LGPL-2.1-or-later', PLACEBO('7.360.1')),

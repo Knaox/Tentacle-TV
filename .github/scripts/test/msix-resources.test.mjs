@@ -11,7 +11,12 @@ import {
   priConfig,
 } from '../lib/msix-resources.mjs';
 
-const PACKAGES = ['apps/desktop-cef/resources/msix', 'apps/server-windows/msix'];
+// Le manifeste et ses visuels : le bureau GPUI (manifeste modèle, `windows/package.sh` y pose la
+// version) et Tentacle Server pour Windows.
+const PACKAGES = [
+  { dir: 'desktop/packaging/windows/msix', manifest: 'desktop/packaging/windows/AppxManifest.xml.in' },
+  { dir: 'apps/server-windows/msix', manifest: 'apps/server-windows/msix/Package.appxmanifest' },
+];
 const TARGET_SIZES = [16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 256];
 
 test("la configuration n'a pas de section packaging, et indexe les dossiers", () => {
@@ -46,9 +51,9 @@ test("une variante répond au nom qualifié, jamais à un voisin de préfixe", (
   assert.deepEqual(missingAssets('"Assets\\Wide310x150Logo.png"', files), ['Assets/Wide310x150Logo.png']);
 });
 
-for (const dir of PACKAGES) {
+for (const { dir, manifest: manifestPath } of PACKAGES) {
   test(`${dir} : chaque visuel du manifeste a ses variantes, sans plaque`, () => {
-    const manifest = readFileSync(`${dir}/Package.appxmanifest`, 'utf8');
+    const manifest = readFileSync(manifestPath, 'utf8');
     const files = readdirSync(`${dir}/Assets`);
     assert.deepEqual(missingAssets(manifest, files), []);
     // Sans `altform-unplated` (et sa version claire), Windows pose l'icône
