@@ -31,3 +31,8 @@ fn row_keys_and_shifts_match_the_typescript_rule() {
     assert_door_parity("rowKeys", "row-keys.cases.json", 6);
     assert_door_parity("rowShift", "row-shift.cases.json", 11);
 }
+
+#[test]
+fn held_row_matches_the_typescript_rule() {
+    assert_door_parity("heldRow", "held-row.cases.json", 9);
+}

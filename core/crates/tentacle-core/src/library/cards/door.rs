@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use super::held_row::{HeldEntry, held_row};
 use super::markers::CardMarkerInput;
 use super::quality::{self, QualityBadge, QualityBadgeKind};
 use super::rows::{self, RowShift};
@@ -51,6 +52,18 @@ pub enum CardsIntent {
         previous: Option<Vec<String>>,
         next: Vec<String>,
     },
+    /// Les cartes d'une rangée TENUE (rien ne bouge sous le curseur), par leurs clés.
+    #[serde(rename = "heldRow", rename_all = "camelCase")]
+    HeldRow {
+        items: Vec<String>,
+        #[ts(optional = nullable)]
+        frozen: Option<Vec<String>>,
+        held: bool,
+        #[serde(default)]
+        dropped: Vec<String>,
+        #[serde(default)]
+        last_seen: Vec<String>,
+    },
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -77,6 +90,8 @@ pub enum CardsAnswer {
     RowKeys(Vec<String>),
     #[serde(rename = "rowShift")]
     RowShift(RowShift),
+    #[serde(rename = "heldRow")]
+    HeldRow(Vec<HeldEntry>),
 }
 
 pub fn handle(intent: CardsIntent) -> CardsAnswer {
@@ -100,5 +115,12 @@ pub fn handle(intent: CardsIntent) -> CardsAnswer {
         } => CardsAnswer::FitQualityBadges(fit_quality_badges_by_prefix(&badges, max_width, &prefix_widths)),
         CardsIntent::RowKeys { ids } => CardsAnswer::RowKeys(rows::row_item_keys(&ids)),
         CardsIntent::RowShift { previous, next } => CardsAnswer::RowShift(rows::row_shift(previous.as_deref(), &next)),
+        CardsIntent::HeldRow {
+            items,
+            frozen,
+            held,
+            dropped,
+            last_seen,
+        } => CardsAnswer::HeldRow(held_row(&items, frozen.as_deref(), held, &dropped, &last_seen)),
     }
 }

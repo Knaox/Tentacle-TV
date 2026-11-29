@@ -23,6 +23,8 @@ pub struct SeasonsState {
     pub focus: Option<FocusHandle>,
     /// La sélection d'épisodes (« Sélectionner », REC-44) ; `None` : hors du mode sélection.
     pub selection: Option<std::collections::BTreeSet<String>>,
+    /// Le pointeur est sur la section : la saison ouverte TIENT (H-30, rien ne bouge sous le curseur).
+    held: bool,
 }
 
 impl Default for SeasonsState {
@@ -37,6 +39,7 @@ impl Default for SeasonsState {
             cursor: None,
             focus: None,
             selection: None,
+            held: false,
         }
     }
 }
@@ -67,6 +70,15 @@ impl MediaPage {
             .picked
             .clone()
             .filter(known)
+            // Sous le pointeur, la saison ouverte tient : « vu » sur le dernier épisode ne fait pas sauter
+            // la section à la saison suivante ; elle s'y range au lâcher (`heldRowView`, H-30).
+            .or_else(|| {
+                self.seasons
+                    .episodes_for
+                    .clone()
+                    .filter(|_| self.seasons.held)
+                    .filter(known)
+            })
             .or_else(|| self.open_season.clone().filter(known))
             .or_else(|| view.season_id.clone().filter(|_| view.kind == "Episode").filter(known))
             .or_else(|| {
@@ -117,6 +129,14 @@ impl MediaPage {
                 |page| &mut page.seasons.episodes,
                 move |client| ask::fiche_row(client, row),
             );
+        }
+    }
+
+    /// Le pointeur entre dans la section ou en sort : au lâcher, la saison ouverte suit à nouveau le moteur.
+    pub(crate) fn hold_seasons(&mut self, held: bool, cx: &mut Context<Self>) {
+        if self.seasons.held != held {
+            self.seasons.held = held;
+            cx.notify();
         }
     }
 

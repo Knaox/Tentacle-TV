@@ -156,7 +156,7 @@ pub fn section_header(title: String) -> Div {
 }
 
 /// La section entière ; rien tant que la série n'a pas dit ses saisons.
-pub fn section(page: &MediaPage, view: &FicheView, cx: &mut Context<MediaPage>) -> Option<Div> {
+pub fn section(page: &MediaPage, view: &FicheView, cx: &mut Context<MediaPage>) -> Option<gpui::Stateful<Div>> {
     series_of(view)?;
     let seasons = page.seasons.seasons.get()?;
     if seasons.is_empty() {
@@ -258,6 +258,8 @@ pub fn section(page: &MediaPage, view: &FicheView, cx: &mut Context<MediaPage>) 
     };
     Some(
         div()
+            .id("detail-seasons-section")
+            .on_hover(cx.listener(|page, hovered: &bool, _, cx| page.hold_seasons(*hovered, cx)))
             .w_full()
             .flex()
             .flex_col()

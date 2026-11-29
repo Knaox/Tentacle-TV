@@ -1,0 +1,11 @@
+{"cases":[
+{"name":"non tenue : la liste telle quelle","input":{"items":["a","c"],"frozen":null,"held":false,"dropped":[],"lastSeen":[]},"expected":[{"key":"a","source":"latest"},{"key":"c","source":"latest"}]},
+{"name":"non tenue, une photographie qui traîne : ignorée","input":{"items":["a","c"],"frozen":["a","b","c"],"held":false,"dropped":[],"lastSeen":[]},"expected":[{"key":"a","source":"latest"},{"key":"c","source":"latest"}]},
+{"name":"tenue sans photographie : la liste","input":{"items":["a","b"],"frozen":null,"held":true,"dropped":[],"lastSeen":[]},"expected":[{"key":"a","source":"latest"},{"key":"b","source":"latest"}]},
+{"name":"« vu » dans Reprendre : la carte perdue reste","input":{"items":["a","c"],"frozen":["a","b","c"],"held":true,"dropped":[],"lastSeen":["b"]},"expected":[{"key":"a","source":"latest"},{"key":"b","source":"lastSeen"},{"key":"c","source":"latest"}]},
+{"name":"perdue sans dernière vue : la photographie","input":{"items":["a","c"],"frozen":["a","b","c"],"held":true,"dropped":[],"lastSeen":[]},"expected":[{"key":"a","source":"latest"},{"key":"b","source":"frozen"},{"key":"c","source":"latest"}]},
+{"name":"ce qui arrive pendant le survol attend","input":{"items":["n","a","b"],"frozen":["a","b"],"held":true,"dropped":[],"lastSeen":[]},"expected":[{"key":"a","source":"latest"},{"key":"b","source":"latest"}]},
+{"name":"« Ne plus me proposer » part tout de suite","input":{"items":["a","b","c"],"frozen":["a","b","c"],"held":true,"dropped":["b"],"lastSeen":[]},"expected":[{"key":"a","source":"latest"},{"key":"c","source":"latest"}]},
+{"name":"l'ordre de la photographie tient, la liste a bougé","input":{"items":["c","a","b"],"frozen":["a","b","c"],"held":true,"dropped":[],"lastSeen":[]},"expected":[{"key":"a","source":"latest"},{"key":"b","source":"latest"},{"key":"c","source":"latest"}]},
+{"name":"tout perdu","input":{"items":[],"frozen":["a","b"],"held":true,"dropped":[],"lastSeen":["a"]},"expected":[{"key":"a","source":"lastSeen"},{"key":"b","source":"frozen"}]}
+]}

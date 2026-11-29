@@ -51,6 +51,8 @@ pub struct ListPage {
     collapsed: HashSet<String>,
     found: Resource<UserListPage>,
     cards: Vec<Entity<TitleCard>>,
+    /// Survolée, la grille ne bouge pas sous le curseur (H-30, `sync.rs`).
+    hold: sync::GridHold,
     /// « Reprendre » (Ma liste) : les titres commencés, en vignettes qui lancent la lecture.
     resume: Entity<Rail>,
     resume_models: Vec<tentacle_client::CardModel>,
@@ -116,6 +118,7 @@ impl ListPage {
                 .subtitle(i18n::tr("watchlist:resumeHint"))
             }),
             resume_models: Vec::new(),
+            hold: Default::default(),
             _bar: cx.subscribe(&bar, |page: &mut Self, _, changed: &BrowseBarChanged, cx| {
                 let state = changed.0.clone();
                 page.set_query(|query| query.state = state, cx);
@@ -266,7 +269,7 @@ impl Render for ListPage {
                 } else {
                     grid::poster_grid(&shown, columns, stride, visible).into_any_element()
                 };
-                (body, facts, panel)
+                (self.held_body(body, cx), facts, panel)
             }
         };
         let text = BannerText { kicker, title, facts };

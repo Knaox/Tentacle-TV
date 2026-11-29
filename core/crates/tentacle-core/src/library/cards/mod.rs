@@ -6,6 +6,7 @@
 
 pub mod door;
 pub mod external;
+pub mod held_row;
 pub mod image_url;
 pub mod markers;
 pub mod meta;

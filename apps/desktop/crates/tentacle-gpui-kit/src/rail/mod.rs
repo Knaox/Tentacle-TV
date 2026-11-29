@@ -11,6 +11,7 @@
 //! ```
 mod builders;
 pub mod entrance;
+mod held;
 mod parts;
 pub mod scroll;
 
@@ -19,7 +20,6 @@ use std::time::Instant;
 use gpui::{
     Context, Entity, IntoElement, Pixels, Render, ScrollHandle, SharedString, Window, div, point, prelude::*, px,
 };
-use tentacle_client::CardModel;
 
 use crate::cards::sizes::{self, CardSize, ROW_GAP};
 use crate::cards::{CardShape, TitleCard, Tween};
@@ -56,6 +56,8 @@ pub struct Rail {
     /// L'entrée de la rangée (`rowEntrance`), et le cadre de sa piste à la dernière image.
     entrance: entrance::Entrance,
     track_bounds: entrance::TrackBounds,
+    /// Survolée, la rangée ne bouge pas sous le curseur (`held.rs`).
+    hold: held::Hold,
 }
 
 impl Rail {
@@ -79,6 +81,7 @@ impl Rail {
             glide: None,
             entrance: entrance::Entrance::new(),
             track_bounds: Default::default(),
+            hold: Default::default(),
         }
     }
 
@@ -93,35 +96,6 @@ impl Rail {
 
     pub fn is_empty(&self) -> bool {
         self.cards.is_empty()
-    }
-
-    /// Les cartes de la rangée : une carte déjà là (même clé) garde son entité (et son survol),
-    /// une nouvelle naît, une partie s'en va.
-    pub fn set_cards(&mut self, models: Vec<CardModel>, cx: &mut Context<Self>) {
-        // Les mêmes cartes, aux mêmes modèles : rien à faire (appelé à chaque rendu de la rangée).
-        if models.len() == self.cards.len()
-            && models
-                .iter()
-                .zip(&self.cards)
-                .all(|(model, card)| card.read(cx).model() == model)
-        {
-            return;
-        }
-        let shape = self.shape;
-        let mut kept: Vec<Entity<TitleCard>> = Vec::with_capacity(models.len());
-        for model in models {
-            let existing = self.cards.iter().find(|card| card.read(cx).key() == model.key).cloned();
-            let card = match existing {
-                Some(card) => {
-                    card.update(cx, |card, cx| card.set_model(model, cx));
-                    card
-                }
-                None => cx.new(|cx| TitleCard::new(model, shape, cx).in_rail()),
-            };
-            kept.push(card);
-        }
-        self.cards = kept;
-        cx.notify();
     }
 
     /// La largeur d'une carte dans une fenêtre de cette largeur.
@@ -144,6 +118,7 @@ impl Rail {
             let target = if hovered { 1.0 } else { 0.0 };
             self.arrows
                 .go(target, crate::cards::hover::REVEAL_IN, theme::ease_out());
+            self.hold(hovered, cx);
             cx.notify();
         }
     }

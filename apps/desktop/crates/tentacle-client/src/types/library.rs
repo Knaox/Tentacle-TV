@@ -102,6 +102,10 @@ pub use tentacle_core::library::cards::external::{
     CardRequestOffer, ExternalCardOverlay, ExternalCardOverlayInput, ExternalCardVariant,
 };
 pub use tentacle_core::library::cards::{ExternalCardAsk, ExternalCardView};
+// La rangée TENUE : rien ne bouge sous le curseur (`heldRowView`).
+pub use tentacle_core::library::cards::held_row::{
+    HeldEntry as HeldRowEntry, HeldSource as HeldRowSource, held_row, held_row_view,
+};
 pub use tentacle_core::library::detail::watch_state::WatchStatus;
 // La bannière qui tourne : sa règle et ses temps sont ceux du moteur (H-10).
 pub use tentacle_core::library::home::billboard::{
