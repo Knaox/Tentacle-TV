@@ -85,6 +85,13 @@ Zed qu'il tire) sur le moteur Rust `core/` (AGPL). La coquille CEF prévue pour 
 `LICENSE-EXCEPTIONS`. Le rendu Metal de GPUI retouché pour le verre (`desktop/vendor/gpui-pre-apple`) garde sa licence
 Apache-2.0 (`desktop/vendor/README.md`).
 
+Images EMBARQUÉES dans l'exécutable (hors crates, donc absentes de `RUST-CRATES.txt`) : les icônes **Phosphor** du kit
+(MIT, `desktop/crates/tentacle-gpui-kit/assets/icons/`, notice `LICENSE-phosphor.txt`) et les drapeaux de
+**country-flag-icons** (MIT, 3:2, 265 SVG, `desktop/crates/tentacle-gpui-admin/assets/flags/`, notice `LICENSE.txt` —
+les mêmes que le web, paquet npm `country-flag-icons`). ⚠️ Les recettes de paquet (`macos/licenses.sh`,
+`cross/licenses.sh`) ne copient pas encore ces deux notices dans `licenses/` : à reprendre dans le clone avant la
+première livraison (la MIT demande la notice avec chaque copie).
+
 | Système | libmpv livrée | Licence effective | État |
 |---|---|---|---|
 | macOS (Apple Silicon, Intel) | fork `andrewrabert/mpv@ab0467ff24` + correctifs du dépôt, `-Dgpl=false` ; FFmpeg n9.0.2 `--disable-gpl --disable-nonfree` ; dylibs dans `Contents/Frameworks` (`desktop/packaging/deps/paquet-deps.sh`, Intel : `macos/deps/mac-x86_64.sh`) | LGPL-2.1+ | ✅ licences de la chaîne dans `Contents/Resources/licenses` |
