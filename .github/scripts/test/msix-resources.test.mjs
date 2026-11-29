@@ -14,7 +14,7 @@ import {
 // Le manifeste et ses visuels : le bureau GPUI (manifeste modèle, `windows/package.sh` y pose la
 // version) et Tentacle Server pour Windows.
 const PACKAGES = [
-  { dir: 'desktop/packaging/windows/msix', manifest: 'desktop/packaging/windows/AppxManifest.xml.in' },
+  { dir: 'apps/desktop/packaging/windows/msix', manifest: 'apps/desktop/packaging/windows/AppxManifest.xml.in' },
   { dir: 'apps/server-windows/msix', manifest: 'apps/server-windows/msix/Package.appxmanifest' },
 ];
 const TARGET_SIZES = [16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 256];

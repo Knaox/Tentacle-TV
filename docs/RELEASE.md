@@ -8,9 +8,9 @@
 
 - Node.js >= 20
 - pnpm >= 10
-- Bureau (1.50.0 et après) : l'app GPUI de `desktop/` (Rust — `rustup`, la version
+- Bureau (1.50.0 et après) : l'app GPUI de `apps/desktop/` (Rust — `rustup`, la version
   est fixée par `rust-toolchain.toml` ; la chaîne mpv est épinglée par
-  `desktop/packaging/deps/`). Carnet : `docs/BUREAU.md`.
+  `apps/desktop/packaging/deps/`). Carnet : `docs/BUREAU.md`.
 
 ## 1. Préparer une release
 
@@ -81,7 +81,7 @@ sans geste ensuite), `store` (en ligne, sans un clic de plus). Les tags
 ## 4. Mises à jour automatiques (desktop)
 
 > **Bureau GPUI (1.50.0)** : l'app a son propre moteur de mise à jour (enveloppe signée,
-> `ui/crates/tentacle-updater`, `desktop/packaging/MISE-A-JOUR.md`), ÉTEINT tant qu'aucune
+> `apps/desktop/crates/tentacle-updater`, `apps/desktop/packaging/MISE-A-JOUR.md`), ÉTEINT tant qu'aucune
 > clé n'est compilée — les paquets de boutique s'en remettent à la fiche. Ce qui suit est le
 > mécanisme du bureau d'avant, toujours lu par les apps Electron installées.
 
@@ -102,8 +102,8 @@ raw.githubusercontent.com, `apps/web/src/lib/storeVersions.ts`) :
 
 ### Bureau — l'app GPUI (depuis la 1.50.0)
 
-Les trois systèmes sortent de `desktop/` (Rust, GPUI, sur le moteur `core/`), par les scripts de
-`desktop/packaging/` — ceux que `desktop.yml` appelle (c'est lui qui fait foi pour les jobs, les
+Les trois systèmes sortent de `apps/desktop/` (Rust, GPUI, sur le moteur `core/`), par les scripts de
+`apps/desktop/packaging/` — ceux que `desktop.yml` appelle (c'est lui qui fait foi pour les jobs, les
 secrets et les canaux ; carnet : `docs/BUREAU.md`) :
 
 - **macOS** : UNE app universelle (arm64 HDR + MoltenVK ⊕ x86_64 SDR), `macos/package.sh` +
@@ -111,9 +111,9 @@ secrets et les canaux ; carnet : `docs/BUREAU.md`) :
   `macos/entitlements.mas.plist`), `.pkg` → TestFlight (test), examen (store).
 - **Windows** : MSIX x64 (`windows/package.sh` sur un runner Windows, index des ressources,
   `makeappx`) → Microsoft Store. Jamais lancé sur une vraie machine :
-  `desktop/packaging/A-TESTER-WINDOWS.md`.
+  `apps/desktop/packaging/A-TESTER-WINDOWS.md`.
 - **Linux** : `.deb` `tentacle-tv`, AppDir, AppImage si `appimagetool` est épinglé — **pas
-  au cran store** tant que l'app n'y lit pas la vidéo (`desktop/packaging/linux/READY`).
+  au cran store** tant que l'app n'y lit pas la vidéo (`apps/desktop/packaging/linux/READY`).
 - **Attributions** : `RUST-CRATES.txt` et les licences de la chaîne dans chaque paquet ;
   À propos → Crédits.
 

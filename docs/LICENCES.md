@@ -76,27 +76,27 @@ source dans l'onglet Licences. `DvCompatRenderer.kt` cite « JellyDV / VoidTV »
 (VoidTV : GPL-3.0) : aucun fichier équivalent dans VoidTV, technique et non copie ;
 de toute façon compatible AGPL.
 
-### Bureau — `desktop/` (depuis la 1.50.0 : l'app GPUI, en Rust)
+### Bureau — `apps/desktop/` (depuis la 1.50.0 : l'app GPUI, en Rust)
 
-Le bureau quitte Electron à la 1.50.0 pour l'app **GPUI** de `desktop/` (Rust ; GPUI, Apache-2.0, et les crates de
+Le bureau quitte Electron à la 1.50.0 pour l'app **GPUI** de `apps/desktop/` (Rust ; GPUI, Apache-2.0, et les crates de
 Zed qu'il tire) sur le moteur Rust `core/` (AGPL). La coquille CEF prévue pour la 1.50.0 n'a jamais été livrée
 (archivée le 29/11/2026). Les crates Rust LIÉES sont listées dans chaque paquet (`RUST-CRATES.txt`, tiré du verrou par
-`cargo tree` : `desktop/packaging/macos/licenses.sh`, `desktop/packaging/cross/licenses.sh`), avec `LICENSE` et
-`LICENSE-EXCEPTIONS`. Le rendu Metal de GPUI retouché pour le verre (`desktop/vendor/gpui-pre-apple`) garde sa licence
-Apache-2.0 (`desktop/vendor/README.md`).
+`cargo tree` : `apps/desktop/packaging/macos/licenses.sh`, `apps/desktop/packaging/cross/licenses.sh`), avec `LICENSE` et
+`LICENSE-EXCEPTIONS`. Le rendu Metal de GPUI retouché pour le verre (`apps/desktop/vendor/gpui-pre-apple`) garde sa licence
+Apache-2.0 (`apps/desktop/vendor/README.md`).
 
 Images EMBARQUÉES dans l'exécutable (hors crates, donc absentes de `RUST-CRATES.txt`) : les icônes **Phosphor** du kit
-(MIT, `desktop/crates/tentacle-gpui-kit/assets/icons/`, notice `LICENSE-phosphor.txt`) et les drapeaux de
-**country-flag-icons** (MIT, 3:2, 265 SVG, `desktop/crates/tentacle-gpui-admin/assets/flags/`, notice `LICENSE.txt` —
+(MIT, `apps/desktop/crates/tentacle-gpui-kit/assets/icons/`, notice `LICENSE-phosphor.txt`) et les drapeaux de
+**country-flag-icons** (MIT, 3:2, 265 SVG, `apps/desktop/crates/tentacle-gpui-admin/assets/flags/`, notice `LICENSE.txt` —
 les mêmes que le web, paquet npm `country-flag-icons`). Les recettes de paquet (`macos/licenses.sh`,
 `cross/licenses.sh`) copient ces deux notices dans `licenses/` (`Phosphor.txt`, `country-flag-icons.txt`) : la MIT
 demande la notice avec chaque copie.
 
 | Système | libmpv livrée | Licence effective | État |
 |---|---|---|---|
-| macOS (Apple Silicon, Intel) | fork `andrewrabert/mpv@ab0467ff24` + correctifs du dépôt, `-Dgpl=false` ; FFmpeg n9.0.2 `--disable-gpl --disable-nonfree` ; dylibs dans `Contents/Frameworks` (`desktop/packaging/deps/paquet-deps.sh`, Intel : `macos/deps/mac-x86_64.sh`) | LGPL-2.1+ | ✅ licences de la chaîne dans `Contents/Resources/licenses` |
-| Windows | **la même DLL tierce** `libmpv-2.dll` (zhongfly/mpv-winbuild, variante LGPL, FFmpeg 8 `--enable-version3` + OpenSSL, statique), rangée dans `desktop/packaging/windows/mpv/` | LGPL-3.0+ | ⚠️ révisions des bibliothèques liées dans la DLL introuvables ; aucune licence copiée par la recette Windows |
-| Linux | notre libmpv (même fork, correctifs Linux en plus), `-Dgpl=false` (`desktop/packaging/linux/deps.sh`), sinon celle du système | LGPL-2.1+ | ⚠️ pas encore de vidéo sous Linux : la chaîne n'est pas encore jointe aux paquets |
+| macOS (Apple Silicon, Intel) | fork `andrewrabert/mpv@ab0467ff24` + correctifs du dépôt, `-Dgpl=false` ; FFmpeg n9.0.2 `--disable-gpl --disable-nonfree` ; dylibs dans `Contents/Frameworks` (`apps/desktop/packaging/deps/paquet-deps.sh`, Intel : `macos/deps/mac-x86_64.sh`) | LGPL-2.1+ | ✅ licences de la chaîne dans `Contents/Resources/licenses` |
+| Windows | **la même DLL tierce** `libmpv-2.dll` (zhongfly/mpv-winbuild, variante LGPL, FFmpeg 8 `--enable-version3` + OpenSSL, statique), rangée dans `apps/desktop/packaging/windows/mpv/` | LGPL-3.0+ | ⚠️ révisions des bibliothèques liées dans la DLL introuvables ; aucune licence copiée par la recette Windows |
+| Linux | notre libmpv (même fork, correctifs Linux en plus), `-Dgpl=false` (`apps/desktop/packaging/linux/deps.sh`), sinon celle du système | LGPL-2.1+ | ⚠️ pas encore de vidéo sous Linux : la chaîne n'est pas encore jointe aux paquets |
 
 Liaison dynamique partout (libmpv chargée à l'exécution) : la libmpv du paquet se remplace par une version modifiée
 (« relier » de la LGPL).
@@ -218,7 +218,7 @@ protégerait mieux la faculté d'accorder les permissions de `LICENSE-EXCEPTIONS
    que les principaux.
 8. **Dépôt** : `apps/desktop-electron` a quitté le dépôt avec la 1.50.0 — avec lui la mpv
    Homebrew GPL commitée `lib/mpv/libmpv.dylib` et les `libmpv-wrapper.*` ; `libmpv-2.dll`
-   (Windows) est gardée dans `desktop/packaging/windows/mpv/` (la coquille CEF, qui l'avait,
+   (Windows) est gardée dans `apps/desktop/packaging/windows/mpv/` (la coquille CEF, qui l'avait,
    est archivée).
 9. **Image** : retirer npm / corepack / yarn de l'étape finale ; figer `fftw-static` et
    l'URL de `tailwind.js` ; servir Inter en local aux iframes.

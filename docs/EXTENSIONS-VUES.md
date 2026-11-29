@@ -187,7 +187,7 @@ les apps dessineront.
 |---|---|---|
 | Mobile | `apps/mobile/src/extensionViews/` — l'écran `/plugin/<id>` ET l'onglet Extensions | la WebView d'avant, inchangée |
 | Web et bureau (Dioxus) | `ui/crates/tentacle-screens-extensions/` (`ExtensionScreen`, `ExtensionNavPage`) | rien : ni iframe ni webview |
-| Bureau (GPUI) | `desktop/crates/tentacle-gpui-extensions/` — la route de chaque page, la prise `extension.page` du kit (la page montée dans un cadre hôte), les feuilles sur la modale du kit | rien : ni webview ni bundle |
+| Bureau (GPUI) | `apps/desktop/crates/tentacle-gpui-extensions/` — la route de chaque page, la prise `extension.page` du kit (la page montée dans un cadre hôte), les feuilles sur la modale du kit | rien : ni webview ni bundle |
 | TV | aucune page d'extension (les contrats `titles` suffisent) | — |
 
 Le MOTEUR (`core/crates/tentacle-core/src/extensions/pages/`) fait tout le reste pour chacune : il dit les pages

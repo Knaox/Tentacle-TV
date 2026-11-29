@@ -1,8 +1,8 @@
 # Tentacle TV — BUREAU GPUI (Rust) : macOS App Store + Microsoft Store + Linux
 #
-# Le bureau est l'app GPUI de `desktop/` (sur le moteur Rust, `core/`) depuis la 1.50.0 —
+# Le bureau est l'app GPUI de `apps/desktop/` (sur le moteur Rust, `core/`) depuis la 1.50.0 —
 # Electron s'est arrêté à la 1.49.x, la coquille CEF n'a jamais été livrée (archivée le
-# 29/11/2026). Les paquets se construisent par `desktop/packaging/` (un script par système,
+# 29/11/2026). Les paquets se construisent par `apps/desktop/packaging/` (un script par système,
 # les mêmes qu'à la main : `pnpm build:desktop`). Carnet : docs/BUREAU.md.
 #
 # ⚠️ ÉCRIT LE 29/11/2026, JAMAIS DÉCLENCHÉ (validé hors ligne seulement : actionlint, essais des
@@ -18,7 +18,7 @@
 #             Windows soumis au Microsoft Store (publication immédiate après
 #             certification ; son bloc du manifeste suit, par store-watch.yml).
 #             Linux : Release publiée et manifeste patché — PAS tant que le bureau GPUI
-#             n'y lit pas la vidéo (`desktop/packaging/linux/READY`, voir `prepare`).
+#             n'y lit pas la vidéo (`apps/desktop/packaging/linux/READY`, voir `prepare`).
 #
 # `promote` (par défaut vrai, au cran store) reprend ce qui a déjà été testé :
 # macOS soumet le DERNIER build TestFlight de la version, Linux bascule sa
@@ -251,11 +251,11 @@ jobs:
           fi
 
           # Linux : le bureau GPUI n'y a pas encore de VIDÉO (surface Linux : étape 8 du chantier).
-          # Tant que `desktop/packaging/linux/READY` n'existe pas, Linux ne part PAS au cran store
+          # Tant que `apps/desktop/packaging/linux/READY` n'existe pas, Linux ne part PAS au cran store
           # (ni Release publiée, ni manifeste : les installations Electron ne s'y mettraient pas à
           # jour vers un lecteur sans image) ; build et test restent permis (pré-version).
-          if [ "$LINUX" != skip ] && [ "$CHANNEL" = store ] && [ ! -f desktop/packaging/linux/READY ]; then
-            echo "::warning::Linux ${VERSION} : pas livré au cran store — le bureau GPUI n'y lit pas encore la vidéo (desktop/packaging/linux/READY absent). Les autres cibles partent."
+          if [ "$LINUX" != skip ] && [ "$CHANNEL" = store ] && [ ! -f apps/desktop/packaging/linux/READY ]; then
+            echo "::warning::Linux ${VERSION} : pas livré au cran store — le bureau GPUI n'y lit pas encore la vidéo (apps/desktop/packaging/linux/READY absent). Les autres cibles partent."
             LINUX=skip
           fi
 
@@ -318,7 +318,7 @@ jobs:
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cache/tentacle-desktop/deps
-          key: mac-chain-${{ hashFiles('desktop/packaging/deps/**', 'desktop/packaging/macos/deps/**') }}
+          key: mac-chain-${{ hashFiles('apps/desktop/packaging/deps/**', 'apps/desktop/packaging/macos/deps/**') }}
 
       - name: Chaîne de lecture (construite si absente du cache)
         run: |
@@ -326,9 +326,9 @@ jobs:
           deps="$HOME/.cache/tentacle-desktop/deps"
           if [ ! -f "$deps/paquet/prefix/lib/libmpv.2.dylib" ]; then
             [ -d "$deps/mpv-src/.git" ] || git clone -q --branch jellium-desktop https://github.com/andrewrabert/mpv "$deps/mpv-src"
-            bash desktop/packaging/deps/paquet-deps.sh
+            bash apps/desktop/packaging/deps/paquet-deps.sh
           fi
-          [ -f "$deps/mac-x86_64/prefix/lib/libmpv.2.dylib" ] || bash desktop/packaging/macos/deps/mac-x86_64.sh
+          [ -f "$deps/mac-x86_64/prefix/lib/libmpv.2.dylib" ] || bash apps/desktop/packaging/macos/deps/mac-x86_64.sh
           ls -l "$deps/paquet/prefix/lib/libmpv.2.dylib" "$deps/mac-x86_64/prefix/lib/libmpv.2.dylib"
 
       - name: Cache de cargo
@@ -338,7 +338,7 @@ jobs:
             ~/.cargo/registry/index
             ~/.cargo/registry/cache
             ${{ env.CARGO_TARGET_DIR }}
-          key: desktop-macos-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', 'desktop/Cargo.lock') }}
+          key: desktop-macos-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', 'apps/desktop/Cargo.lock') }}
           restore-keys: desktop-macos-
 
       - name: Import signing certificates + provisioning profile
@@ -372,12 +372,12 @@ jobs:
           TENTACLE_PACKAGE_BUILD: ${{ needs.prepare.outputs.build }}
           TENTACLE_UPDATE_MANAGED_BY: mac-app-store
           TENTACLE_SIGN_IDENTITY: ${{ env.SIGN_APP }}
-          TENTACLE_ENTITLEMENTS: desktop/packaging/macos/entitlements.mas.plist
+          TENTACLE_ENTITLEMENTS: apps/desktop/packaging/macos/entitlements.mas.plist
           TENTACLE_PROVISIONING: /tmp/embedded.provisionprofile
           TENTACLE_JELLYFIN_DIRECT: ${{ needs.prepare.outputs.jellyfin_direct }}
         run: |
           set -euo pipefail
-          bash desktop/packaging/macos/package.sh
+          bash apps/desktop/packaging/macos/package.sh
           productbuild --component "$TENTACLE_DIST/Tentacle.app" /Applications \
             --sign "$SIGN_PKG" "$GITHUB_WORKSPACE/Tentacle-TV.pkg"
 
@@ -529,7 +529,7 @@ jobs:
             ~/.cargo/registry/index
             ~/.cargo/registry/cache
             ${{ env.CARGO_TARGET_DIR }}
-          key: desktop-windows-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', 'desktop/Cargo.lock') }}
+          key: desktop-windows-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', 'apps/desktop/Cargo.lock') }}
           restore-keys: desktop-windows-
 
       # Le paquet du Store se compile avec TENTACLE_UPDATE_MANAGED_BY=microsoft-store (le bouton
@@ -543,7 +543,7 @@ jobs:
           TENTACLE_JELLYFIN_DIRECT: ${{ needs.prepare.outputs.jellyfin_direct }}
         run: |
           set -euo pipefail
-          bash desktop/packaging/windows/package.sh
+          bash apps/desktop/packaging/windows/package.sh
           stage="$(cygpath -w "$TENTACLE_DIST/msix")"
           echo "STAGE=$stage" >> "$GITHUB_ENV"
           echo "MSIX_VERSION=$TENTACLE_PACKAGE_VERSION" >> "$GITHUB_ENV"
@@ -637,7 +637,7 @@ jobs:
             ~/.cargo/registry/index
             ~/.cargo/registry/cache
             ${{ env.CARGO_TARGET_DIR }}
-          key: desktop-linux-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', 'desktop/Cargo.lock') }}
+          key: desktop-linux-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', 'apps/desktop/Cargo.lock') }}
           restore-keys: desktop-linux-
 
       # L'AppImage demande `appimagetool`, ÉPINGLÉ : son adresse et son empreinte sont des
@@ -663,8 +663,8 @@ jobs:
           TENTACLE_JELLYFIN_DIRECT: ${{ needs.prepare.outputs.jellyfin_direct }}
         run: |
           set -euo pipefail
-          bash desktop/packaging/linux/package.sh
-          bash desktop/packaging/linux/deb.sh "$TENTACLE_DIST/AppDir" "$TENTACLE_PACKAGE_VERSION" "$TENTACLE_DIST"
+          bash apps/desktop/packaging/linux/package.sh
+          bash apps/desktop/packaging/linux/deb.sh "$TENTACLE_DIST/AppDir" "$TENTACLE_PACKAGE_VERSION" "$TENTACLE_DIST"
           mkdir -p dist-linux
           cp "$TENTACLE_DIST"/*.deb "$TENTACLE_DIST"/*.tar.gz "$TENTACLE_DIST"/build-info.json dist-linux/
           cp "$TENTACLE_DIST"/*.AppImage dist-linux/ 2>/dev/null || true
@@ -704,7 +704,7 @@ jobs:
             echo "Application desktop **Tentacle TV** ${V} pour Linux."
             [ -n "$SIBLINGS" ] && echo "(${SIBLINGS}, publiés par le même run.)"
             [ "$CHANNEL" = "test" ] && echo "" && echo "> **Pré-version** — la mise à jour automatique ne la propose pas encore."
-            [ -f desktop/packaging/linux/READY ] || { echo ""; echo "> ⚠️ Le lecteur vidéo de cette version ne s'affiche pas encore sous Linux."; }
+            [ -f apps/desktop/packaging/linux/READY ] || { echo ""; echo "> ⚠️ Le lecteur vidéo de cette version ne s'affiche pas encore sous Linux."; }
             echo ""
             if [ -s notes.md ]; then echo "## Nouveautés"; echo ""; cat notes.md; echo ""; fi
             echo "| Paquet | Distributions |"

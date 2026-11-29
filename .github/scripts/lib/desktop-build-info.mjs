@@ -6,7 +6,7 @@
 // testé au lieu d'en construire un. Ce binaire porte la valeur de SON run de test : la reprendre
 // sans regarder livrerait la connexion directe allumée alors qu'on la voulait éteinte (ou
 // l'inverse). Chaque paquet écrit donc ce qu'il porte (`build-info.json`, dit par le binaire
-// lui-même, `desktop/packaging/build-info.sh`) : la Release Linux le garde en pièce jointe, le run
+// lui-même, `apps/desktop/packaging/build-info.sh`) : la Release Linux le garde en pièce jointe, le run
 // macOS en artefact nommé par la version ET le numéro de build — et `prepare` REFUSE une reprise
 // dont la valeur diffère de la demande, ou ne se lit pas.
 //

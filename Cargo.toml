@@ -1,8 +1,9 @@
-# ⚠️ FICHIER DÉRIVÉ — ne pas le retoucher ici : il est réécrit par
-# `node desktop/packaging/official-sync.mjs` depuis le `Cargo.toml` du clone du chantier
+# ⚠️ FICHIER DÉRIVÉ — ne pas le retoucher ici : il est réécrit par la synchronisation
+# (`apps/desktop/packaging/official-sync.mjs`) depuis le `Cargo.toml` du clone du chantier
 # (`Tentacle-Coeur`), SANS ses `[patch.crates-io]` (les copies de Blitz de l’interface Dioxus,
-# `ui/vendor/`, qui n’entrent pas dans ce dépôt) ni les réglages de profil des crates qui ne sont
-# plus au verrou. Le verrou (`Cargo.lock`) est celui du clone élagué par cargo : mêmes versions.
+# `ui/vendor/`, qui n’entrent pas dans ce dépôt), ni ses crates Dioxus, ni les réglages de profil
+# des crates qui ne sont plus au verrou ; ses chemins à leur place d’ici (`apps/desktop/`). Le
+# verrou (`Cargo.lock`) est celui du clone élagué par cargo : mêmes versions.
 
 # Espace de travail du CŒUR de Tentacle TV — le moteur de comportement, en Rust,
 # le même sur toutes les plateformes (`core/README.md`) — et de l'INTERFACE
@@ -12,10 +13,10 @@
 # est synchronisé) : `CARGO_TARGET_DIR` est posé par `core/tools/env.sh`.
 [workspace]
 resolver = "3"
-members = ["core/crates/*", "ui/crates/tentacle-client", "ui/crates/tentacle-updater"]
-# Le bureau GPUI a SON espace de travail (`desktop/Cargo.toml`) : les `[patch.crates-io]` de Blitz
+members = ["core/crates/*", "apps/desktop/crates/tentacle-client", "apps/desktop/crates/tentacle-updater"]
+# Le bureau GPUI a SON espace de travail (`apps/desktop/Cargo.toml`) : les `[patch.crates-io]` de Blitz
 # (dont `taffy`) ne doivent pas s'appliquer à GPUI.
-exclude = ["desktop"]
+exclude = ["apps/desktop"]
 # Un `cargo build`, `test` ou `clippy` sans `-p` ni `--workspace` ne compile que
 # le MOTEUR : ses contrôles (`core/tools/check.sh`) ne compilent jamais Dioxus.
 # L'interface a les siens (`ui/tools/check-ui.sh`).
@@ -42,19 +43,8 @@ tentacle-core-wasm = { path = "core/crates/tentacle-core-wasm", default-features
 
 # L'interface (`ui/crates/`). Une zone ne dépend que de ces crates, de
 # `dioxus*` et de `serde*` (`ui/tools/ui-deps-check.mjs`).
-tentacle-client = { path = "ui/crates/tentacle-client" }
-tentacle-updater = { path = "ui/crates/tentacle-updater" }
-tentacle-shell = { path = "ui/crates/tentacle-shell" }
-tentacle-ui = { path = "ui/crates/tentacle-ui" }
-tentacle-app = { path = "ui/crates/tentacle-app" }
-tentacle-screens-parcourir = { path = "ui/crates/tentacle-screens-parcourir" }
-tentacle-screens-fiche = { path = "ui/crates/tentacle-screens-fiche" }
-tentacle-screens-lecture = { path = "ui/crates/tentacle-screens-lecture" }
-tentacle-screens-ensemble = { path = "ui/crates/tentacle-screens-ensemble" }
-tentacle-screens-comptes = { path = "ui/crates/tentacle-screens-comptes" }
-tentacle-screens-octave = { path = "ui/crates/tentacle-screens-octave" }
-tentacle-screens-admin = { path = "ui/crates/tentacle-screens-admin" }
-tentacle-screens-extensions = { path = "ui/crates/tentacle-screens-extensions" }
+tentacle-client = { path = "apps/desktop/crates/tentacle-client" }
+tentacle-updater = { path = "apps/desktop/crates/tentacle-updater" }
 
 # Dioxus : UNE version pour toute l'interface (décision du 13/11, publiée le
 # 16/10) ; en changer est une demande à la cheffe. Sans fonction par défaut :

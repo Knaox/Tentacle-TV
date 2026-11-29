@@ -116,12 +116,12 @@ updates:
       prefix: "chore(docker)"
 
   # Le Rust : l'espace RACINE (moteur, façade, mise à jour — son Cargo.toml est DÉRIVÉ de celui du
-  # clone du chantier, `desktop/packaging/official-sync.mjs`) et celui du BUREAU GPUI
-  # (`desktop/Cargo.toml`). Chaque dépendance y est épinglée à la version exacte (« = ») et monte
+  # clone du chantier, `apps/desktop/packaging/official-sync.mjs`) et celui du BUREAU GPUI
+  # (`apps/desktop/Cargo.toml`). Chaque dépendance y est épinglée à la version exacte (« = ») et monte
   # « une ligne à la fois » : Dependabot PROPOSE, jamais fusionné d'office
   # (`lib/dependabot-policy.mjs` ne connaît pas l'écosystème cargo), après sept jours.
   - package-ecosystem: "cargo"
-    directories: ["/", "/desktop"]
+    directories: ["/", "/apps/desktop"]
     schedule:
       interval: "weekly"
       day: "monday"
@@ -142,7 +142,7 @@ updates:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
       # GPUI : l'instantané HEBDOMADAIRE du dépôt de Zed, vérifié ligne à ligne contre son commit,
-      # et son rendu Metal RETOUCHÉ (`desktop/vendor/gpui-pre-apple`) : il monte à la main, avec sa copie.
+      # et son rendu Metal RETOUCHÉ (`apps/desktop/vendor/gpui-pre-apple`) : il monte à la main, avec sa copie.
       - dependency-name: "gpui-pre"
       - dependency-name: "gpui-pre-*"
       - dependency-name: "gpui-base"

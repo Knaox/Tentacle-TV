@@ -1,0 +1,133 @@
+#!/bin/sh
+# La commande d'ESSAI du bureau GPUI — une commande, aucune variable à poser :
+#
+#   apps/desktop/run.sh             construit puis ouvre le bureau GPUI au premier plan
+#   apps/desktop/run.sh --fresh     efface d'abord le profil d'essai (écran de connexion, rien de prérempli)
+#   apps/desktop/run.sh --debug     ouvre en plus le canal de banc (127.0.0.1) et journalise en détail
+#   apps/desktop/run.sh --sans-verre coupe le verre (allumé d'office sur macOS 26, comme la 1.50.0)
+#   apps/desktop/run.sh --build     construit seulement (n'ouvre rien) : le premier lancement sera immédiat
+#
+# Dans le dépôt officiel : `pnpm dev:desktop` (options après `--`). TENTACLE_DATA_DIR = un autre
+# profil (un banc : un profil JETABLE), TENTACLE_BACKGROUND=1 n'active pas la fenêtre.
+#
+# Le profil d'ESSAI est persistant et À PART de l'app de production (dossier de données et coffre à
+# lui) : une connexion faite reste faite. Aucun serveur par défaut, aucune session posée d'avance.
+# Le menu de débogage de la référence est là : le bouton DEBUG en bas à droite, ou F9.
+set -eu
+here="$(cd "$(dirname "$0")" && pwd)"
+windows=0
+case "$(uname -s)" in
+  Darwin) profile="$HOME/Library/Application Support/com.tentacle.media.gpui-essai" ;;
+  # Windows (Git Bash) : le profil d'essai sous %APPDATA%, le cargo de rustup dans le PATH.
+  MINGW* | MSYS* | CYGWIN*)
+    windows=1
+    profile="$(cygpath -u "$APPDATA")/com.tentacle.media.gpui-essai"
+    PATH="$HOME/.cargo/bin:$PATH"
+    ;;
+  *) profile="${XDG_DATA_HOME:-$HOME/.local/share}/com.tentacle.media.gpui-essai" ;;
+esac
+[ -z "${TENTACLE_DATA_DIR:-}" ] || profile="$TENTACLE_DATA_DIR"
+# Le dossier de compilation (hors du dépôt) ; la première fois, une copie (clonefile) de celui
+# qu'avait l'essai du chantier, s'il existe : pas de compilation complète.
+hot="$HOME/.cache/tentacle-coeur/target/bureau-gpui-essai"
+target="${CARGO_TARGET_DIR:-$HOME/.cache/tentacle-desktop/target}"
+# Le canal de banc de --debug : 5719, ou le port que donne un banc (TENTACLE_BENCH_PORT).
+port="${TENTACLE_BENCH_PORT:-5719}"
+fresh=0; debug=0; no_glass=0; build_only=0
+for arg in "$@"; do
+  case "$arg" in
+    --fresh) fresh=1 ;;
+    --debug) debug=1 ;;
+    --sans-verre) no_glass=1 ;;
+    --verre) ;; # d'avant : le verre est allumé d'office
+    --) ;; # `pnpm dev:desktop -- --fresh` : le séparateur de pnpm, sans effet
+    --build) build_only=1 ;;
+    -h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "option inconnue : $arg (voir --help)" >&2; exit 2 ;;
+  esac
+done
+
+command -v cargo >/dev/null 2>&1 || { echo "cargo introuvable : installe la chaîne Rust (rustup), puis relance." >&2; exit 3; }
+# libmpv de développement (macOS) : celle du bureau (`pnpm desktop:deps`) ; tant qu'elle manque, une
+# copie (clonefile) de celle qu'avait construite la coquille CEF, si elle est encore sur le disque.
+libmpv_dir="$HOME/.cache/tentacle-desktop/deps/mpv/b81be4b7"
+legacy_mpv="$HOME/.cache/tentacle-cef/deps/mpv/b81be4b7"
+if [ "$(uname -s)" = "Darwin" ] && [ ! -f "$libmpv_dir/lib/libmpv.2.dylib" ]; then
+  if [ -f "$legacy_mpv/lib/libmpv.2.dylib" ]; then
+    mkdir -p "$(dirname "$libmpv_dir")"
+    cp -cR "$legacy_mpv" "$libmpv_dir" 2>/dev/null || cp -R "$legacy_mpv" "$libmpv_dir"
+  else
+    echo "avis : libmpv introuvable ($libmpv_dir) — la lecture vidéo ne s'ouvrira pas ; pnpm desktop:deps la construit." >&2
+  fi
+fi
+
+# Le dossier de compilation : le sien ; la première fois, une copie (clonefile) du dossier chaud.
+if [ ! -d "$target" ] && [ -d "$hot" ]; then
+  echo "→ dossier de compilation : copie du dossier chaud (une fois)…"
+  cp -cR "$hot" "$target" 2>/dev/null || cp -R "$hot" "$target"
+fi
+export CARGO_TARGET_DIR="$target"
+features=""
+[ "$debug" = 1 ] && features="--features bench"
+echo "→ construction (optimisée, sans LTO) dans ${target}…"
+# shellcheck disable=SC2086
+(cd "$here" && cargo build --profile fast -p tentacle-gpui $features) || { echo "la construction a échoué." >&2; exit 4; }
+bin="$target/fast/tentacle-gpui"
+if [ "$windows" = 1 ]; then
+  bin="$bin.exe"
+  # libmpv : la DLL LGPL de mpv-winbuild (celle que livrait la coquille CEF), posée à
+  # côté de l'exécutable, là où le lecteur la cherche (`video/mpv/ffi.rs`).
+  dll="$here/packaging/windows/mpv/libmpv-2.dll"
+  if [ -f "$dll" ]; then
+    cmp -s "$dll" "$target/fast/libmpv-2.dll" 2>/dev/null || cp "$dll" "$target/fast/libmpv-2.dll"
+  else
+    echo "avis : $dll introuvable — la lecture vidéo ne s'ouvrira pas." >&2
+  fi
+fi
+[ -x "$bin" ] || { echo "binaire introuvable après la construction : $bin" >&2; exit 4; }
+[ "$build_only" = 1 ] && { echo "→ construit : $bin (rien n'est ouvert)."; exit 0; }
+
+# Un paquet minimal : l'app a son nom dans la barre des menus et le Dock (pas « tentacle-gpui »).
+if [ "$(uname -s)" = "Darwin" ]; then
+  app="$target/essai/Tentacle TV (GPUI).app"
+  rm -rf "$app"; mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+  # L'icône de la marque (F-10) : celle du paquet livré, jamais redessinée (`brand/`).
+  cp "$here/packaging/icons/icon.icns" "$app/Contents/Resources/icon.icns"
+  cp -c "$bin" "$app/Contents/MacOS/tentacle-gpui" 2>/dev/null || cp "$bin" "$app/Contents/MacOS/tentacle-gpui"
+  cat > "$app/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleExecutable</key><string>tentacle-gpui</string>
+<key>CFBundleIdentifier</key><string>app.tentacletv.gpui.essai</string>
+<key>CFBundleName</key><string>Tentacle TV (GPUI)</string>
+<key>CFBundleDisplayName</key><string>Tentacle TV (GPUI)</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleIconFile</key><string>icon</string>
+<key>NSHighResolutionCapable</key><true/>
+</dict></plist>
+PLIST
+  bin="$app/Contents/MacOS/tentacle-gpui"
+fi
+
+set --
+# Le menu de débogage de la référence (bouton DEBUG, F9) : l'app d'essai l'a toujours, comme la
+# coquille de développement de CEF.
+export TENTACLE_DEBUG_MENU=1
+# Le coffre en FICHIER 0600 (le Trousseau lie un élément à la signature du binaire : chaque
+# recompilation ferait surgir une demande de mot de passe). Le Trousseau : l'app empaquetée.
+export TENTACLE_VAULT="${TENTACLE_VAULT:-file}"
+[ "$fresh" = 1 ] && { echo "→ profil d'essai effacé : écran de connexion, rien de prérempli."; set -- --fresh; }
+if [ "$debug" = 1 ]; then
+  export TENTACLE_BENCH_PORT="$port" RUST_LOG="${RUST_LOG:-info}"
+  echo "→ débogage : canal de banc sur 127.0.0.1:$port (apps/desktop/bench/CANAL.md ; apps/desktop/bench/ask.py $port '{\"op\":\"state\"}')"
+fi
+[ "$no_glass" = 1 ] && { echo "→ verre coupé (TENTACLE_LIQUID_GLASS=off)."; export TENTACLE_LIQUID_GLASS=off; }
+echo "→ profil d'essai : $profile"
+if [ "$windows" = 1 ]; then
+  echo "→ ouverture (Ctrl-C ou Alt+F4 pour quitter ; le journal est dit ci-dessous)…"
+  # Un exécutable Windows reçoit un chemin Windows (C:\…), jamais un chemin de Git Bash.
+  exec "$bin" "--user-data=$(cygpath -w "$profile")" "$@"
+fi
+echo "→ ouverture (Ctrl-C ou ⌘Q pour quitter ; le journal est dit ci-dessous)…"
+exec "$bin" "--user-data=$profile" "$@"

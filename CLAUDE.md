@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Tentacle TV is a premium multi-platform media client ecosystem for Jellyfin. It features a React web client, a desktop app (`desktop/`, since desktop 1.50.0: a native Rust app on GPUI — Zed's UI framework — over the shared Rust engine `core/`, with libmpv loaded at runtime, on macOS, Windows and Linux; see `docs/BUREAU.md`), an Expo mobile app, an Android TV app, and a Fastify backend with SQLite (one file, `data/tentacle.db`; MariaDB is only READ, once, to migrate older servers). The project is written primarily in French (comments, context docs, commit messages).
+Tentacle TV is a premium multi-platform media client ecosystem for Jellyfin. It features a React web client, a desktop app (`apps/desktop/`, since desktop 1.50.0: a native Rust app on GPUI — Zed's UI framework — over the shared Rust engine `core/`, with libmpv loaded at runtime, on macOS, Windows and Linux; see `docs/BUREAU.md`), an Expo mobile app, an Android TV app, and a Fastify backend with SQLite (one file, `data/tentacle.db`; MariaDB is only READ, once, to migrate older servers). The project is written primarily in French (comments, context docs, commit messages).
 
 ## Commands
 
@@ -12,7 +12,7 @@ Tentacle TV is a premium multi-platform media client ecosystem for Jellyfin. It 
 # Development (run web + backend together for full stack)
 pnpm dev:web          # Web client on port 5173 (proxies /api to :3001)
 pnpm dev:backend      # Backend API on port 3001
-pnpm dev:desktop      # Bureau GPUI (desktop/, Rust) : construit puis ouvre l'app — options après -- (--fresh, --debug, --sans-verre, --build)
+pnpm dev:desktop      # Bureau GPUI (apps/desktop/, Rust) : construit puis ouvre l'app — options après -- (--fresh, --debug, --sans-verre, --build)
 pnpm desktop          # le même (alias)
 pnpm dev:mobile       # Expo mobile app
 pnpm dev:tv           # Android TV app
@@ -20,13 +20,13 @@ pnpm dev:tv           # Android TV app
 # Build
 pnpm build:web        # Production web build (tsc + vite)
 pnpm build:backend    # Production backend build (tsc → dist/)
-pnpm build:desktop    # Paquet du bureau pour le système hôte (desktop/packaging/, hors du dépôt)
+pnpm build:desktop    # Paquet du bureau pour le système hôte (apps/desktop/packaging/, hors du dépôt)
 pnpm desktop:deps     # libmpv de développement du bureau (macOS), une fois par machine
 
 # Quality
 pnpm lint             # ESLint across all packages
 pnpm typecheck        # TypeScript --noEmit across all packages
-pnpm check:desktop    # Rust : fmt, clippy, essais — moteur (core/) et bureau (desktop/)
+pnpm check:desktop    # Rust : fmt, clippy, essais — moteur (core/) et bureau (apps/desktop/)
 
 # Database (run from apps/backend/) — SQLite, never `prisma db push`
 pnpm db:generate      # prisma generate
@@ -273,7 +273,7 @@ rev-parse HEAD) [--version X.Y.Z]`.
 - **`.githooks/pre-push`** refuse un push dont le typecheck ou les tests
   échouent, AVANT qu'il parte. Il ne contrôle que les paquets touchés et ceux
   qui en dépendent. Il s'active seul (`pnpm install` pose `core.hooksPath`).
-  Le RUST (moteur, bureau GPUI) : `desktop/packaging/check.sh` à la portée du
+  Le RUST (moteur, bureau GPUI) : `apps/desktop/packaging/check.sh` à la portée du
   changement (`.github/scripts/lib/rust-scope.mjs`), dans le crochet ET dans
   `quality.yml` (job `rust`, macOS) — fmt, clippy sans avertissement, essais.
 - **`quality.yml`** rejoue le même contrôle sur GitHub, et **aucun workflow de
@@ -439,24 +439,26 @@ apps/web/        → React 19 + Vite 6 + Tailwind CSS (main web client)
 apps/mobile/     → Expo 52 + React Native 0.76 (iOS/Android)
 apps/tv/         → React Native (react-native-tvos) for Apple TV and Android TV
 apps/backend/    → Fastify 5 + Prisma 6 + SQLite
+apps/desktop/    → Desktop app in Rust on GPUI — ALL of it: its cargo workspace (crates tentacle-gpui-*), packaging,
+                   benches, tools, plus tentacle-client (typed façade of the engine) and tentacle-updater (desktop updates)
 
 packages/shared/      → Types, i18n translations, constants (used by all)
 packages/api-client/  → Jellyfin API client + TanStack Query hooks
 packages/ui/          → Shared React components (GlassCard, MediaCard, Shimmer)
 packages/plugins-api/ → Plugin system interfaces
 
-desktop/              → Desktop app in Rust on GPUI (own cargo workspace; crates tentacle-gpui-*)
-core/                 → The Rust engine (tentacle-core), shared by every platform
-ui/crates/            → tentacle-client (typed façade of the engine) + tentacle-updater (desktop updates)
+core/                 → The Rust engine (tentacle-core), shared by every platform (root cargo workspace)
 ```
 
-`desktop/`, `core/` and `ui/crates/` are COPIED from the engine's work clone (`Tentacle-Coeur`) by
-`desktop/packaging/official-sync.mjs` — change them there, never here (`docs/BUREAU.md`).
+`apps/desktop/` and `core/` are COPIED from the engine's work clone (`Tentacle-Coeur`, which keeps its own layout —
+`desktop/`, `ui/crates/` — until the end of wave 4H) by `apps/desktop/packaging/official-sync.mjs`, each path in its
+place here — change them there, never here (`docs/BUREAU.md`). `tentacle-client` and `tentacle-updater` live in
+`apps/desktop/crates/` but belong to the ROOT cargo workspace (the engine's: its lints, its tests, `check.sh --core`).
 
 ### Dependency Graph
 
 - `web` → `ui`, `api-client`, `shared`, `plugins-api`
-- `desktop` (Rust, not a pnpm package) → `core/` through `tentacle-client`; no npm dependency (cargo, launcher `desktop/run.sh`)
+- `desktop` (Rust, not a pnpm package) → `core/` through `tentacle-client`; no npm dependency (cargo, launcher `apps/desktop/run.sh`)
 - `mobile` → `api-client`, `shared` (own UI with NativeWind)
 - `backend` → `shared` only
 
@@ -1638,34 +1640,38 @@ identifiants de code. Les renommer ne gagnerait rien et casserait l'exécution.
 
 ### Le bureau GPUI (Rust) — la vidéo SOUS la vue, dans la même fenêtre
 
-Depuis le 29/11/2026, le bureau est l'app GPUI de `desktop/` sur le moteur Rust (`core/`) — carnet complet :
+Depuis le 29/11/2026, le bureau est l'app GPUI de `apps/desktop/` sur le moteur Rust (`core/`) — carnet complet :
 `docs/BUREAU.md`. Electron s'est arrêté à la 1.49.x ; la coquille CEF (`apps/desktop-cef`, C++) n'a jamais été
 livrée et est ARCHIVÉE (code seul, `~/Desktop/Archives bureau Tentacle/`, et l'historique git).
 
-- **`desktop/`, `core/`, `ui/crates/tentacle-{client,updater}` ne se retouchent PAS ici** : ils sont recopiés du
-  clone du chantier (`Tentacle-Coeur`) par `node desktop/packaging/official-sync.mjs --from <clone> --rev <sha>
-  --to <worktree>` (avec `rust-toolchain.toml`, `rustfmt.toml`, `.cargo/config.toml`, `lib/desktop-feed*.mjs`,
-  deux carnets) ; le `Cargo.toml` et le `Cargo.lock` racine sont DÉRIVÉS (sans les copies de Blitz, verrou élagué,
-  aucune version changée). Une retouche ici serait effacée à la synchronisation suivante : elle se fait dans le clone.
-- **Une zone ne dépend que de `tentacle-client`, du kit, de GPUI et de `serde`** (`desktop/tools/gpui-deps-check.mjs`) ;
-  les écrans ne parlent aux données que par `ask(Intent) → Answer` ; aucune trace d'extension dans `core/` ni `desktop/`
-  (`desktop/tools/extension-traces-check.mjs`) ; le thème se génère (`desktop/tools/gen-theme.py`).
+- **`apps/desktop/` (tout le bureau Rust, façade `tentacle-client` et mise à jour `tentacle-updater` comprises) et
+  `core/` ne se retouchent PAS ici** : ils sont recopiés du clone du chantier (`Tentacle-Coeur`) par
+  `node apps/desktop/packaging/official-sync.mjs --from <clone> --rev <sha> --to <worktree>` (avec
+  `rust-toolchain.toml`, `rustfmt.toml`, `.cargo/config.toml`, `lib/desktop-feed*.mjs`, deux carnets), chaque chemin À
+  SA PLACE d'ici : le clone garde `desktop/` et `ui/crates/` jusqu'à la fin de la vague 4H, `official-sync-paths.mjs`
+  pose `desktop/` dans `apps/desktop/` et réécrit les chemins (essais `official-sync-paths.test.mjs`) ; `--check`
+  compare au HEAD sans rien écrire. Le `Cargo.toml` et le `Cargo.lock` racine sont DÉRIVÉS (sans les copies de Blitz
+  ni les crates Dioxus, verrou élagué, aucune version changée). Une retouche ici serait effacée à la synchronisation
+  suivante : elle se fait dans le clone.
+- **Une zone ne dépend que de `tentacle-client`, du kit, de GPUI et de `serde`** (`apps/desktop/tools/gpui-deps-check.mjs`) ;
+  les écrans ne parlent aux données que par `ask(Intent) → Answer` ; aucune trace d'extension dans `core/` ni `apps/desktop/`
+  (`apps/desktop/tools/extension-traces-check.mjs`) ; le thème se génère (`apps/desktop/tools/gen-theme.py`).
 - **macOS** : mpv dessine dans NOTRE `CAMetalLayer` par MoltenVK (`--wid`, le contexte `moltenvk` de notre fork,
-  `desktop/packaging/deps/mpv-patches/0001`), rangée SOUS la vue de GPUI (`tentacle-gpui-player/src/video/surface/`) —
+  `apps/desktop/packaging/deps/mpv-patches/0001`), rangée SOUS la vue de GPUI (`tentacle-gpui-player/src/video/surface/`) —
   le chemin HDR/EDR. Le verre est le vrai `NSGlassEffectView`, par le rendu Metal de GPUI RETOUCHÉ
-  (`desktop/vendor/gpui-pre-apple` : la scène découpée en couches). Mac Intel : SDR, libmpv sans Vulkan, jamais
-  essayé sur une vraie machine (`desktop/packaging/macos/A-TESTER-MAC-INTEL.md`).
+  (`apps/desktop/vendor/gpui-pre-apple` : la scène découpée en couches). Mac Intel : SDR, libmpv sans Vulkan, jamais
+  essayé sur une vraie machine (`apps/desktop/packaging/macos/A-TESTER-MAC-INTEL.md`).
 - **Windows** : la chaîne de mpv sur une seconde cible DirectComposition, sous celle de GPUI ; libmpv : la
-  `libmpv-2.dll` LGPL de mpv-winbuild (`desktop/packaging/windows/mpv/`). **Jamais lancé sur une vraie machine**
-  (`desktop/packaging/A-TESTER-WINDOWS.md`).
+  `libmpv-2.dll` LGPL de mpv-winbuild (`apps/desktop/packaging/windows/mpv/`). **Jamais lancé sur une vraie machine**
+  (`apps/desktop/packaging/A-TESTER-WINDOWS.md`).
 - **Linux : pas encore de vidéo** (surface Wayland / X11 : « étape 8 » du lecteur) — `desktop.yml` ne livre donc pas
-  Linux au cran store tant que `desktop/packaging/linux/READY` manque. Ce qui reste vrai : **X.Org n'aura jamais de
+  Linux au cran store tant que `apps/desktop/packaging/linux/READY` manque. Ce qui reste vrai : **X.Org n'aura jamais de
   HDR** (le HDR sous Linux passe par `wp-color-management-v1`, un protocole Wayland) ; le relevé des coquilles d'avant :
-  `docs/LINUX-FENETRE-VIDEO.md`, et la chaîne Linux prête (`desktop/packaging/linux/deps.sh`, correctif `wlhostvk`).
+  `docs/LINUX-FENETRE-VIDEO.md`, et la chaîne Linux prête (`apps/desktop/packaging/linux/deps.sh`, correctif `wlhostvk`).
 - **libmpv est chargée à l'exécution** (`tentacle-gpui-player`, `video/mpv/ffi.rs`) : le paquet (`Frameworks`, à côté de
   l'exécutable), puis, en développement macOS, `~/.cache/tentacle-desktop/deps/mpv/b81be4b7/lib` (`pnpm desktop:deps`) ;
   `TENTACLE_LIBMPV` n'est lue que par un banc. Sans elle, l'app s'ouvre et dit la lecture indisponible.
-- **Bancs** : `pnpm dev:desktop -- --debug` ouvre le canal de banc (`desktop/bench/CANAL.md`) ; `TENTACLE_BACKGROUND=1`
+- **Bancs** : `pnpm dev:desktop -- --debug` ouvre le canal de banc (`apps/desktop/bench/CANAL.md`) ; `TENTACLE_BACKGROUND=1`
   (fenêtre sans focus), `TENTACLE_MUTE=1`, `TENTACLE_DATA_DIR=<profil jetable>` — jamais le profil d'essai de Damien.
 
 Le verdict HDR se lit sur le COUPLE `video-params` / `video-target-params`, jamais
@@ -1676,7 +1682,7 @@ PQ. Quand `video-target-params` n'est pas renseigné : verdict null, jamais un f
 
 ⚠️ **Ce qui suit est le verre du client WEB** (`apps/web`), allumé par le pont de la coquille CEF : sans
 coquille (CEF archivé le 29/11/2026), la porte `native` ne s'ouvre plus dans aucun paquet livré. Le bureau
-GPUI a son PROPRE verre natif (`NSGlassEffectView`, `desktop/vendor/gpui-pre-apple`, `tentacle-gpui-kit/src/glass/`),
+GPUI a son PROPRE verre natif (`NSGlassEffectView`, `apps/desktop/vendor/gpui-pre-apple`, `tentacle-gpui-kit/src/glass/`),
 qui suit les mêmes règles de conception (HIG « Materials », jamais de verre sur du verre, contrôles du
 lecteur à l'encre). Le carnet ci-dessous reste la référence de ces règles.
 

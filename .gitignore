@@ -10,7 +10,6 @@ build/
 Builds/
 scripts/
 !apps/backend/scripts/
-!apps/desktop/scripts/
 # La cible webOS range ses outils dans `scripts/`, un nom exclu juste au-dessus.
 # Sa configuration de compilation vit dans `config/` et non `build/` : ce
 # dernier est réexclu plus bas par un bloc auto-généré, où une exception ne
@@ -40,11 +39,6 @@ scripts/
 *firebase-adminsdk*.json
 *-service-account*.json
 service-account*.json
-
-# Tauri
-apps/desktop/src-tauri/target/
-apps/desktop/src-tauri/.tauri-keys/tentacle.key
-apps/desktop/src-tauri/binaries/*.exe
 
 # Release notes (local only)
 RELEASE.md
@@ -161,11 +155,11 @@ REPRISE-LINUX-ELECTRON.md
 # `pnpm docker:*` monte stacks/tentacle-full : son dossier des médias par défaut (./media) naît à côté du compose.
 stacks/*/media/
 
-# Bureau GPUI et moteur Rust (`desktop/`, `core/`, recopiés du clone du chantier par
-# `desktop/packaging/official-sync.mjs`) : le dossier de compilation de cargo vit HORS du dépôt
+# Bureau GPUI et moteur Rust (`apps/desktop/`, `core/`, recopiés du clone du chantier par
+# `apps/desktop/packaging/official-sync.mjs`) : le dossier de compilation de cargo vit HORS du dépôt
 # (`core/tools/env.sh`). Les copies RETOUCHÉES de crates publiées sont SUIVIES malgré `vendor/`.
-!/desktop/vendor/
-!/desktop/vendor/*/vendor/
+!/apps/desktop/vendor/
+!/apps/desktop/vendor/*/vendor/
 # Les types TypeScript que `cargo test` du moteur écrit (ts-rs, `.cargo/config.toml`) : ils
 # entreront avec `packages/core` (vague 4.5) ; d'ici là, jamais commités.
 /packages/core/src/generated/
