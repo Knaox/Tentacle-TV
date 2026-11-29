@@ -3,7 +3,7 @@
 //! après visionnage » et son menu, refus d'espace, pied — aux règles CSS de la référence.
 use gpui::{App, ClickEvent, Context, Div, MouseDownEvent, SharedString, Window, div, prelude::*, px};
 use tentacle_client::OfflineTitlePlan;
-use tentacle_gpui_kit::components::{MenuItem, dropdown, eyebrow, menu, tile};
+use tentacle_gpui_kit::components::{MenuItem, dropdown, eyebrow, menu, tile, tip};
 use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{Icon, i18n, icon};
 
@@ -154,6 +154,8 @@ pub fn delete_row(sheet: &KeepSheet, cx: &mut Context<KeepSheet>) -> Div {
         .text_size(px(14.0))
         .text_color(p.text_primary)
         .cursor_pointer()
+        // `title` du `<select>` de CEF (`AutoDeleteSelect.tsx`, H-6).
+        .tooltip(tip(i18n::tr("downloads:autoDeleteAfterWatch")))
         .child(delay_label(chosen))
         .child(icon(Icon::CaretDownBold, px(12.0), p.text_secondary))
         .on_click(cx.listener(|sheet, _, _, cx| {

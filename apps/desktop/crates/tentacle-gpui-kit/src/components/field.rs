@@ -45,6 +45,21 @@ impl FieldLook {
     }
 }
 
+/// Les encres de la saisie, projetées au rendu (H-27) : le kit n'installe pas de thème `gpui_base`, dont
+/// le défaut est CLAIR (`foreground` presque noir) — le curseur d'un champ sombre était noir, invisible.
+/// Texte et curseur à `ink`, invite à la tertiaire, sélection à l'accent (celles de la connexion).
+pub(super) fn project_ink(state: &Entity<InputState>, ink: Rgba, cx: &mut App) {
+    let p = theme::palette();
+    let style = gpui_base::input::InputEditorStyle {
+        foreground: ink.into(),
+        muted_foreground: p.text_tertiary.into(),
+        caret: ink.into(),
+        selection: Rgba { a: 0.4, ..p.accent }.into(),
+        ..Default::default()
+    };
+    state.update(cx, |state, _| state.set_editor_style(style));
+}
+
 #[derive(IntoElement)]
 pub struct Field {
     state: Entity<InputState>,
@@ -114,6 +129,7 @@ impl RenderOnce for Field {
         // `.field` : 40 de haut, 0 × 14, rayon md, `--fill-subtle`, liseré `--border-subtle` ;
         // focus : liseré d'accent de 1,5 et halo d'accent à 0,22 ; invalide : liseré d'erreur.
         let look = self.look.unwrap_or_else(FieldLook::theme);
+        project_ink(&self.state, look.ink, cx);
         let (edge, width) = if self.invalid {
             (p.status_error, 1.5)
         } else if focused {

@@ -115,3 +115,34 @@ pub fn next_connectivity_episode(episode: i64, was_offline_auto: bool, is_offlin
         episode
     }
 }
+
+/// Les mots d'un cas EN CONNEXION DIRECTE : il n'y a pas de serveur Tentacle, Jellyfin EST le
+/// serveur — le cas « serveur » se dit « Jellyfin n'est pas joignable », avec l'aide du serveur
+/// (« vérifiez votre connexion… »), jamais celle de Jellyfin (elle parle d'un Tentacle connecté).
+/// Sans clé nouvelle ; la référence n'a pas de mode direct. Avec serveur : les mots de toujours.
+pub fn connectivity_copy_here(kind: ConnectivityCase, direct: bool) -> ConnectivityCopy {
+    let copy = connectivity_copy(kind);
+    if direct && kind == ConnectivityCase::Server {
+        return ConnectivityCopy {
+            title_key: "errors:connectivityJellyfinTitle",
+            hint_key: copy.hint_key,
+        };
+    }
+    copy
+}
+
+#[cfg(test)]
+mod direct_tests {
+    use super::{ConnectivityCase as C, connectivity_copy, connectivity_copy_here};
+
+    #[test]
+    fn in_direct_the_server_case_names_jellyfin_with_the_server_hint() {
+        let here = connectivity_copy_here(C::Server, true);
+        assert_eq!(here.title_key, "errors:connectivityJellyfinTitle");
+        assert_eq!(here.hint_key, "errors:connectivityServerHint");
+        for kind in [C::Device, C::Server, C::Jellyfin] {
+            assert_eq!(connectivity_copy_here(kind, false), connectivity_copy(kind));
+        }
+        assert_eq!(connectivity_copy_here(C::Device, true), connectivity_copy(C::Device));
+    }
+}

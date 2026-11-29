@@ -1,7 +1,7 @@
 //! Le CADRE de la feuille (`ModalHeader.tsx`, `DownloadDialogParts.tsx`) : l'en-tête, le refus
 //! d'espace, le pied (taille, espace libre, « Annuler », l'envoi).
 use gpui::{App, ClickEvent, Div, SharedString, Window, div, prelude::*, px};
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, IconButton};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, IconButton, tip};
 use tentacle_gpui_kit::theme::{self, TextScaleExt};
 use tentacle_gpui_kit::{Icon, i18n, icon};
 
@@ -79,6 +79,8 @@ pub fn footer(
     on_start: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
 ) -> Div {
     let p = theme::palette();
+    // `title` de CEF (`DialogFooter`, H-6) : la taille et l'espace libre entiers, s'ils sont coupés.
+    let whole = format!("{} · {} — {}", footer.size, footer.caption, footer.free);
     let free_color = if footer.tight {
         p.status_error_fg
     } else {
@@ -97,6 +99,8 @@ pub fn footer(
         .pb(px(20.0))
         .child(
             div()
+                .id("offline.keep.footer.size")
+                .tooltip(tip(whole))
                 .flex()
                 .flex_col()
                 .flex_1()

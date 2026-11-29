@@ -254,22 +254,26 @@ pub fn actions(
     }
     let white = theme::hex(0xFFFFFF);
     let toggles = status_rounds("hero", states, |kind| on(HeroAction::Toggle(kind)), window, cx);
-    let offline = round(
-        SharedString::from("hero.offline"),
-        Round {
-            side: 36.0,
-            // `bg-[rgba(11,11,12,0.72)]`, `hover:bg-[rgba(11,11,12,0.88)]`.
-            rest: theme::hex_alpha(0x0B0B0C, 0.72),
-            hover: theme::hex_alpha(0x0B0B0C, 0.88),
-            glyph: Icon::DownloadSimple,
-            glyph_size: 16.0,
-            ink: white,
-            label: i18n::tr(offline_label_key(slide)),
-        },
-        on(HeroAction::Offline),
-        window,
-        cx,
-    );
+    // Rien du hors ligne sous une séance de profil, ni sans le droit du serveur (la règle des cartes).
+    let offered = tentacle_gpui_kit::cards::shared::offline_offered(cx);
+    let offline = offered.then(|| {
+        round(
+            SharedString::from("hero.offline"),
+            Round {
+                side: 36.0,
+                // `bg-[rgba(11,11,12,0.72)]`, `hover:bg-[rgba(11,11,12,0.88)]`.
+                rest: theme::hex_alpha(0x0B0B0C, 0.72),
+                hover: theme::hex_alpha(0x0B0B0C, 0.88),
+                glyph: Icon::DownloadSimple,
+                glyph_size: 16.0,
+                ink: white,
+                label: i18n::tr(offline_label_key(slide)),
+            },
+            on(HeroAction::Offline),
+            window,
+            cx,
+        )
+    });
     div()
         .flex()
         .flex_wrap()
@@ -284,6 +288,6 @@ pub fn actions(
                 .items_center()
                 .gap(px(6.0))
                 .child(toggles)
-                .child(offline),
+                .children(offline),
         )
 }

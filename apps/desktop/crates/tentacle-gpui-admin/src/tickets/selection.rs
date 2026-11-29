@@ -8,6 +8,7 @@ use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, ConfirmSp
 use tentacle_gpui_kit::{engine, layers, motion, t, theme};
 
 use super::{TicketsBoard, live};
+use tentacle_gpui_kit::components::Floats as _;
 
 /// Le tableau en sélection (le seul : une page à la fois).
 #[derive(Default)]
@@ -79,7 +80,9 @@ fn render(_: &mut Window, cx: &mut App) -> Option<AnyElement> {
             .disabled(count == 0 || deleting)
             .on_click(move |_, _, cx| confirm_delete(delete_weak.clone(), count, cx)),
         );
+    // La barre flotte sur la liste : elle arrête le clic et le survol (H-29).
     let bar = div()
+        .floats()
         .flex()
         .flex_wrap()
         .items_center()

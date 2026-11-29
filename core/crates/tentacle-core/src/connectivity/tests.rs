@@ -15,6 +15,8 @@ enum Health {
     Migrating,
     /// Le serveur répond, son relais vers Jellyfin rend 502 (Jellyfin arrêté).
     JellyfinDown,
+    /// Le serveur répond, la requête du relais n'aboutit pas (délai, transport).
+    JellyfinSilent,
 }
 
 fn bench() -> (TestHost, Rc<Cell<Health>>) {
@@ -25,7 +27,9 @@ fn bench() -> (TestHost, Rc<Cell<Health>>) {
         let path = path_and_query(&request.url).to_owned();
         if path == "/api/health" {
             return Some(Ok(match read.get() {
-                Health::Fine | Health::JellyfinDown => json_response(200, r#"{"status":"ok"}"#),
+                Health::Fine | Health::JellyfinDown | Health::JellyfinSilent => {
+                    json_response(200, r#"{"status":"ok"}"#)
+                }
                 Health::Down => json_response(500, "{}"),
                 Health::Migrating => json_response(
                     200,
@@ -36,6 +40,9 @@ fn bench() -> (TestHost, Rc<Cell<Health>>) {
         if path.ends_with("/System/Info/Public") {
             if read.get() == Health::JellyfinDown {
                 return Some(Ok(json_response(502, "")));
+            }
+            if read.get() == Health::JellyfinSilent {
+                return Some(Err(crate::host::TransportError::Timeout));
             }
             return Some(Ok(json_response(200, r#"{"Id":"jf"}"#)));
         }
@@ -112,4 +119,18 @@ fn jellyfin_down_behind_a_live_server_says_jellyfin_not_the_server() {
         "un 502 du relais n'est pas le serveur muet : {twice}"
     );
     assert_eq!(twice["data"]["copy"]["titleKey"], "errors:connectivityJellyfinTitle");
+}
+
+#[test]
+fn a_silent_relay_behind_a_live_server_is_jellyfin_too() {
+    // UNE règle (`jellyfin_failure`) : le serveur vient de répondre, la panne est celle de Jellyfin,
+    // que le relais rende 502 (essai ci-dessus) ou n'aboutisse pas.
+    let (host, health) = bench();
+    ask(&host, "start", json!({ "onlineIntervalMs": 90_000 }));
+    host.advance(1_000);
+    health.set(Health::JellyfinSilent);
+    ask(&host, "probe", json!({}));
+    let twice = ask(&host, "probe", json!({}));
+    assert_eq!(twice["data"]["state"], "offline-auto", "{twice}");
+    assert_eq!(twice["data"]["case"], "jellyfin", "{twice}");
 }

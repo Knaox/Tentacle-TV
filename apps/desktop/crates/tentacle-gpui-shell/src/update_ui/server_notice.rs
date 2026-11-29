@@ -18,6 +18,7 @@ use gpui::{
 };
 use tentacle_client::{AccountPrefsIntent, AccountsIntent, AppUpdateAnswer, AppUpdateIntent};
 use tentacle_core::app_update::server_notice::{ServerNotice, ServerNoticeKind};
+use tentacle_gpui_kit::components::Titled as _;
 use tentacle_gpui_kit::icons::{Icon, icon};
 use tentacle_gpui_kit::{engine, layers, route, session, t, theme};
 
@@ -155,6 +156,7 @@ impl ServerNoticeLayer {
 fn close_button(cx: &mut Context<ServerNoticeLayer>) -> AnyElement {
     div()
         .id("server-notice-close")
+        .title(t!("common:close"))
         .size(px(32.0))
         .mt(px(-4.0))
         .mr(px(-4.0))

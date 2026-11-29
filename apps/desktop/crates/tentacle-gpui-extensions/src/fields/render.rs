@@ -119,7 +119,12 @@ impl FieldSet {
                 match self.layout {
                     // Seul dans sa barre : le grand champ d'un hub ; à côté d'autres filtres : compact.
                     FieldLayout::Toolbar if alone => {
-                        div().w_full().max_w(px(768.0)).child(field.large()).into_any_element()
+                        // La grande recherche d'un hub prend ⌘K, comme celle de la référence.
+                        div()
+                            .w_full()
+                            .max_w(px(768.0))
+                            .child(field.large().claims_hotkey())
+                            .into_any_element()
                     }
                     FieldLayout::Toolbar => div().w(px(320.0)).child(field).into_any_element(),
                     FieldLayout::Row => div()

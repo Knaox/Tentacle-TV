@@ -5,6 +5,7 @@
 //! (`screens-ensemble/app_update/notice.rs`).
 use gpui::{AnyElement, Div, div, prelude::*, px};
 use tentacle_client::{AppUpdateAction, AppUpdateLevel, AppUpdatePhase, AppUpdatePrompt, AppUpdateView};
+use tentacle_gpui_kit::components::Titled as _;
 use tentacle_gpui_kit::icons::{Icon, icon};
 use tentacle_gpui_kit::{t, theme};
 
@@ -82,6 +83,7 @@ pub fn update_notice(view: &AppUpdateView) -> AnyElement {
     let close = view.can_postpone.then(|| {
         div()
             .id("app-update-close")
+            .title(t!("common:close"))
             .size(px(32.0))
             .mt(px(-4.0))
             .mr(px(-4.0))

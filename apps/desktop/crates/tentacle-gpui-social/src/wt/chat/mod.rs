@@ -29,6 +29,7 @@ use tentacle_gpui_kit::components::{InputEvent, InputState};
 use tentacle_gpui_kit::{engine, layers, playback, route, t, theme};
 
 use skin::Skin;
+use tentacle_gpui_kit::components::Floats as _;
 
 /// La place du chat : `bottom-40 right-6`.
 const BOTTOM: f32 = 160.0;
@@ -256,7 +257,9 @@ impl Render for Chat {
             .size_full()
             .when(!view.open, |layer| layer.children(floating::layers(&view, &skin)))
             .child(
+                // La bulle ou le panneau flotte sur la page : il arrête le clic et le survol (H-29).
                 div()
+                    .floats()
                     .absolute()
                     .bottom(px(BOTTOM) - self.place.offset.y)
                     .right(px(RIGHT) - self.place.offset.x)

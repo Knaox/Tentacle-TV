@@ -44,6 +44,18 @@ fn failure(device_offline: bool, timed_out: bool, server_side: OfflineReason) ->
     }
 }
 
+/// La cause quand l'étape JELLYFIN échoue. Avec un serveur Tentacle, il vient de RÉPONDRE : même un
+/// délai dépassé est celui de Jellyfin (« Jellyfin injoignable derrière un Tentacle qui répond »,
+/// `connectivityCase`) — `runProbe` de CEF le disait « délai », donc « serveur Tentacle hors ligne ».
+/// En direct, Jellyfin EST le serveur.
+fn jellyfin_failure(direct: bool, device_offline: bool, timed_out: bool) -> OfflineReason {
+    if direct {
+        failure(device_offline, timed_out, OfflineReason::Backend)
+    } else {
+        failure(device_offline, false, OfflineReason::Jellyfin)
+    }
+}
+
 /// `latency_only` : la première étape seulement (la latence qualifie le lien).
 pub async fn run(context: &CoreContext, latency_only: bool, device_offline: bool) -> ProbeResult {
     let started = context.host.clock.monotonic_ms();
@@ -112,8 +124,9 @@ pub async fn run(context: &CoreContext, latency_only: bool, device_offline: bool
             .timeout(PROBE_TIMEOUT_MS, context.host.http.send(request))
             .await
         {
-            Err(_) => failed(failure(device_offline, true, OfflineReason::Jellyfin), latency),
-            Ok(Err(_)) => failed(failure(device_offline, false, OfflineReason::Jellyfin), latency),
+            // Le serveur vient de répondre : même un délai dépassé est celui de Jellyfin (UNE règle).
+            Err(_) => failed(jellyfin_failure(false, device_offline, true), latency),
+            Ok(Err(_)) => failed(jellyfin_failure(false, device_offline, false), latency),
             // 503 : Jellyfin non configuré (assistant) — pas une panne.
             Ok(Ok(response)) if response.is_success() || response.status == 503 => ProbeResult {
                 ok: true,
@@ -133,7 +146,7 @@ pub async fn run(context: &CoreContext, latency_only: bool, device_offline: bool
     let latency = (!direct).then(elapsed);
     let request = jellyfin.send(JellyfinRequest::get("/System/Info/Public"));
     match context.timers.timeout(PROBE_TIMEOUT_MS, request).await {
-        Err(_) => failed(failure(device_offline, true, OfflineReason::Jellyfin), latency),
+        Err(_) => failed(jellyfin_failure(direct, device_offline, true), latency),
         Ok(Ok(_)) => ProbeResult {
             ok: true,
             reason: None,
@@ -148,14 +161,27 @@ pub async fn run(context: &CoreContext, latency_only: bool, device_offline: bool
             migration: None,
         },
         Ok(Err(error)) if error.status().is_some() => failed(OfflineReason::Jellyfin, latency),
-        Ok(Err(_)) => {
-            // En direct, Jellyfin EST le serveur : son silence est celui du serveur.
-            let side = if direct {
-                OfflineReason::Backend
-            } else {
-                OfflineReason::Jellyfin
-            };
-            failed(failure(device_offline, false, side), latency)
-        }
+        Ok(Err(_)) => failed(jellyfin_failure(direct, device_offline, false), latency),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{OfflineReason, jellyfin_failure};
+
+    #[test]
+    fn behind_a_server_that_answered_a_jellyfin_timeout_is_jellyfin() {
+        // Banc O (29/11) : Jellyfin arrêté, `/api/health` répond, la 2e étape dépasse 5 s.
+        assert_eq!(jellyfin_failure(false, false, true), OfflineReason::Jellyfin);
+        assert_eq!(jellyfin_failure(false, false, false), OfflineReason::Jellyfin);
+        // L'appareil sans réseau l'emporte toujours.
+        assert_eq!(jellyfin_failure(false, true, true), OfflineReason::Network);
+    }
+
+    #[test]
+    fn in_direct_jellyfin_is_the_server() {
+        assert_eq!(jellyfin_failure(true, false, true), OfflineReason::Timeout);
+        assert_eq!(jellyfin_failure(true, false, false), OfflineReason::Backend);
+        assert_eq!(jellyfin_failure(true, true, false), OfflineReason::Network);
     }
 }

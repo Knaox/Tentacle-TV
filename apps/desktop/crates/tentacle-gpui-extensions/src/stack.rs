@@ -189,7 +189,10 @@ impl Render for ViewStack {
                             .bg(frame_ink())
                             .child(scroll)
                             .children(pinned.map(|bar| {
+                                // OCCULTANTE (H-26) : sans elle, un clic sur un onglet accroché traversait la
+                                // bande jusqu'à la carte défilée dessous, et ouvrait sa fiche.
                                 div()
+                                    .occlude()
                                     .absolute()
                                     .top_0()
                                     .left_0()

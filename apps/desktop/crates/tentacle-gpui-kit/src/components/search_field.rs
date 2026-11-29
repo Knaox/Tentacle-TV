@@ -25,6 +25,8 @@ pub struct SearchField {
     look: Option<FieldLook>,
     /// Le GRAND champ d'un hub (`h-14 text-base`, loupe de 20) : 56 au lieu de 40.
     large: bool,
+    /// ⌘K vient ici plutôt qu'à la recherche globale, sur la page qui l'affiche (`page_search`).
+    hotkey: bool,
 }
 
 impl SearchField {
@@ -35,12 +37,20 @@ impl SearchField {
             busy: false,
             look: None,
             large: false,
+            hotkey: false,
         }
     }
 
     /// Le grand champ d'un hub (56 de haut, texte 16, loupe de 20).
     pub fn large(mut self) -> Self {
         self.large = true;
+        self
+    }
+
+    /// ⌘K place le curseur ICI, texte choisi, sur la page qui affiche le champ (`useSearchHotkey` du hub
+    /// d'une extension) ; sans lui, ⌘K ouvre la recherche globale.
+    pub fn claims_hotkey(mut self) -> Self {
+        self.hotkey = true;
         self
     }
 
@@ -73,6 +83,9 @@ fn clear(state: &Entity<InputState>, window: &mut Window, cx: &mut App) {
 
 impl RenderOnce for SearchField {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.hotkey {
+            super::page_search::claim(&self.state, cx);
+        }
         let p = theme::palette();
         let focus = self.state.read(cx).focus_handle(cx);
         let focused = focus.contains_focused(window, cx);
@@ -83,6 +96,7 @@ impl RenderOnce for SearchField {
             fill: p.surface_2,
             ..FieldLook::theme()
         });
+        super::field::project_ink(&self.state, look.ink, cx);
         let mut shadows = vec![theme::ShadowLayer {
             x: 0.0,
             y: 0.0,
@@ -166,5 +180,22 @@ impl RenderOnce for SearchField {
             ))
             .children(status)
             .children(clear_button)
+            // VIDE, un champ qui réclame ⌘K le dit (`<kbd>` de la recherche d'un hub : bordé, 11, quaternaire).
+            .when(self.hotkey && value.is_empty(), |field| {
+                field.child(
+                    div()
+                        .flex_none()
+                        .mr(px(8.0))
+                        .px(px(8.0))
+                        .py(px(2.0))
+                        .rounded(px(6.0))
+                        .border_1()
+                        .border_color(p.border_subtle)
+                        .bg(p.fill_subtle)
+                        .text_size(px(11.0))
+                        .text_color(p.text_quaternary)
+                        .child(crate::keys::search_shortcut()),
+                )
+            })
     }
 }

@@ -8,6 +8,8 @@
 pub mod monitor;
 pub mod probe;
 #[cfg(test)]
+mod suspect_tests;
+#[cfg(test)]
 mod tests;
 pub mod view;
 

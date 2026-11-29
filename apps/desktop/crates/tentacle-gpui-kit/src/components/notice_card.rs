@@ -13,6 +13,7 @@ use gpui::{
     App, ClickEvent, ElementId, FontWeight, IntoElement, RenderOnce, SharedString, Window, div, prelude::*, px,
 };
 
+use super::Floats as _;
 use super::notice_look::{countdown_line, look};
 use crate::theme;
 use crate::{Icon, i18n, icon};
@@ -262,7 +263,9 @@ impl RenderOnce for NoticeCard {
             self.surface == NoticeSurface::App,
             crate::glass::GlassSpec::surface().radius(16.0),
         );
+        // Un avis flotte sur la page ou la vidéo : il arrête le clic et le survol (H-29).
         crate::glass::surface(self.id, if app { spec } else { spec.off() })
+            .floats()
             .relative()
             .flex()
             .items_stretch()

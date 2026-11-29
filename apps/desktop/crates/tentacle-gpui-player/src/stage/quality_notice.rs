@@ -6,7 +6,7 @@
 
 use std::time::{Duration, Instant};
 
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, Window, div, px};
+use gpui::{AnyElement, Context, InteractiveElement, IntoElement, ParentElement, Styled, Window, div, px};
 use tentacle_client::{QualityDrop, QualityDropNoticeView};
 use tentacle_gpui_kit::components::{NoticeCard, NoticeCountdown, NoticeSeverity, NoticeSurface};
 use tentacle_gpui_kit::{Icon, i18n, t};
@@ -143,7 +143,9 @@ impl PlayerStage {
                 .px(px(16.0))
                 .flex()
                 .justify_center()
-                .child(card)
+                // L'avis arrête le clic et le survol (H-29) : un clic sur son corps ne met plus la
+                // vidéo en pause par la surface dessous. La bande autour, elle, reste traversable.
+                .child(div().occlude().child(card))
                 .into_any_element(),
         )
     }

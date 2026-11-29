@@ -84,9 +84,15 @@ pub fn dismiss(cx: &mut App) -> bool {
     nav.update(cx, |nav, cx| nav.close_menu(cx)).unwrap_or(false)
 }
 
-/// ⌘K, « / », le champ de la barre : la recherche, par la zone qui la fournit (sinon sa page, si
-/// elle existe) — partout hors du lecteur et d'Octave (`omniboxStore.ts`).
+/// ⌘K : la recherche de la page si elle la réclame, sinon la recherche globale, par la zone qui la
+/// fournit (sinon sa page, si elle existe) — partout hors du lecteur et d'Octave (`omniboxStore.ts`).
 pub fn open_search(cx: &mut App) {
+    open_search_from(true, cx);
+}
+
+/// `page_first` : ⌘K cède à la recherche d'une page qui la réclame ; « / » ouvre toujours la globale
+/// (`omniboxStore.ts`, que la page d'une extension n'écoute pas).
+fn open_search_from(page_first: bool, cx: &mut App) {
     let path = route::current(cx).path;
     if path.starts_with("/watch/") || path.starts_with("/octave") {
         return;
@@ -94,9 +100,14 @@ pub fn open_search(cx: &mut App) {
     let Some(window) = cx.try_global::<NavHandle>().map(|handle| handle.window) else {
         return;
     };
-    // Différé : ⌘K arrive pendant la mise à jour de la fenêtre, qui ne se prête pas deux fois.
+    // Différé : ⌘K arrive pendant la mise à jour de la fenêtre, qui ne se prête pas deux fois. Une page
+    // qui a SA recherche (`SearchField::claims_hotkey`, le hub d'une extension) la prend d'abord.
     cx.defer(move |cx| {
-        let _ = window.update(cx, |_, window, cx| search(window, cx));
+        let _ = window.update(cx, |_, window, cx| {
+            if !(page_first && tentacle_gpui_kit::components::focus_page_search(window, cx)) {
+                search(window, cx);
+            }
+        });
     });
 }
 
@@ -109,7 +120,7 @@ pub fn slash_opens_search(event: &gpui::KeyDownEvent, window: &mut Window, cx: &
     let typing = window.context_stack().iter().any(|context| context.contains("Input"));
     if stroke.key == "/" && bare && !typing {
         cx.stop_propagation();
-        open_search(cx);
+        open_search_from(false, cx);
     }
 }
 

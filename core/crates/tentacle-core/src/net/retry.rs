@@ -2,9 +2,8 @@
 //! (api-client) : un serveur qui redémarre (5 à 15 s d'ordinaire) ne doit pas
 //! se voir.
 //!
-//! - 502, 503, 504 et les pannes réseau se rejouent, après 300, 700, 1 500
-//!   puis 4 000 ms pour une lecture ; UNE fois, après 400 ms, pour une
-//!   écriture (jamais de doublon) ;
+//! - 502, 503, 504 et les pannes réseau réveillent la sonde de connectivité et se rejouent, après 300, 700,
+//!   1 500 puis 4 000 ms pour une lecture ; UNE fois, après 400 ms, pour une écriture (jamais de doublon) ;
 //! - un 401 ne se rejoue JAMAIS (il masquerait une vraie fin de session) ;
 //! - une app qui se sait hors ligne arrête l'échelle ;
 //! - chaque tentative a son délai, relu à chaque fois.
@@ -101,6 +100,7 @@ pub async fn send_with_plan(
                 if !is_restarting(response.status) {
                     return Ok(response);
                 }
+                context.net.report_suspect();
                 // Un état que le serveur DIT (sa base migre) : inutile de dérouler l'échelle.
                 let recognized = upstream == Upstream::Tentacle
                     && context.net.report_refused(&RefusedResponse {

@@ -74,6 +74,13 @@ pub fn feature_available(cx: &App, key: &str) -> bool {
     })
 }
 
+/// « Garder hors ligne » s'offre-t-il ici ? Le serveur le sait faire (`offline.keep`), et ce n'est pas une séance de
+/// PROFIL : le hors ligne appartient au compte de l'appareil, une séance de profil n'en voit rien (règle du 21/10,
+/// `offlineOwnerOf`). Une seule règle pour les cartes, la bannière de l'accueil et ce qui s'y ajoutera.
+pub fn offline_offered(cx: &App) -> bool {
+    feature_available(cx, "offline.keep") && session::profile_session(cx).is_none()
+}
+
 /// Le titre que la note d'une carte vise (film ou série, par son identifiant TMDB).
 pub fn rating_identity(card: &CardModel) -> Option<PersonalIdentity> {
     let media_type = match card.item.r#type.as_str() {
@@ -106,7 +113,7 @@ impl CardShared {
         self.preview_failures.clear();
         let client = engine::client(cx);
         let rated = feature_available(cx, "library.personalRating");
-        let offline = feature_available(cx, "offline.keep") && session::profile_session(cx).is_none();
+        let offline = offline_offered(cx);
         cx.spawn(async move |shared, cx| {
             let inputs = overlay_inputs(offline);
             let overlays = ask::card_overlays(&client, inputs)

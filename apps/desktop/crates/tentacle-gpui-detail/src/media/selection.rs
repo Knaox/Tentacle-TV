@@ -15,6 +15,7 @@ use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{Icon, bench, i18n};
 
 use super::MediaPage;
+use tentacle_gpui_kit::components::Floats as _;
 
 impl MediaPage {
     pub(crate) fn toggle_selected(&mut self, episode_id: &str, cx: &mut Context<Self>) {
@@ -67,7 +68,9 @@ pub fn bar(page: &MediaPage, cx: &mut Context<MediaPage>) -> Option<Div> {
     let small = |id: &'static str, key: &str, variant: ButtonVariant| {
         Button::new(id, i18n::tr(key)).variant(variant).size(ButtonSize::Small)
     };
+    // La barre flotte sur les épisodes : elle arrête le clic et le survol (H-29, « Tout marquer comme vu »).
     let toolbar = div()
+        .floats()
         .relative()
         .children(bench::probe("detail.selection-bar"))
         .max_w_full()

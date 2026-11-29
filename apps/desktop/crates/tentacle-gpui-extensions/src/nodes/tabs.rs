@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use std::time::Duration;
 
 use gpui::{Context, Div, canvas, div, linear_color_stop, linear_gradient, prelude::*, px};
-use tentacle_client::{ViewNode, ViewTab, ViewTabsStyle};
+use tentacle_client::{ViewFieldKind, ViewNode, ViewTab, ViewTabsStyle};
 use tentacle_gpui_kit::theme::{self, WEIGHT_BOLD, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{bench, icon};
 
@@ -123,7 +123,12 @@ impl Pane {
                     pane.warm_tab(&hover_param, &hover_value, *hovered, cx);
                 }))
                 .on_click(cx.listener(move |pane, _, _, cx| {
-                    let set = BTreeMap::from([(click_param.clone(), click_value.clone())]);
+                    let mut set = BTreeMap::from([(click_param.clone(), click_value.clone())]);
+                    // Changer d'onglet QUITTE la recherche de la page (H-28, `goTo` de la référence : la
+                    // requête se vide et l'onglet se montre, au lieu des résultats d'avant).
+                    for key in pane.page_search_keys() {
+                        set.insert(key, String::new());
+                    }
                     pane.restate(set, cx);
                 }));
             item = if on {
@@ -215,6 +220,30 @@ impl Pane {
 /// de la référence : dès que le défilement dépasse sa place dans le contenu.) PUR, testé.
 pub(crate) fn sticky_pinned(scroll_top: f32, offset: Option<f32>) -> bool {
     offset.is_some_and(|offset| scroll_top > offset)
+}
+
+impl Pane {
+    /// Les clés des RECHERCHES de la page (un champ de recherche d'un filtre immédiat, posé au premier
+    /// niveau de la vue) qui portent une valeur : ce qu'un changement d'onglet principal remet à vide.
+    pub(crate) fn page_search_keys(&self) -> Vec<String> {
+        let state = self.state();
+        let Some(doc) = self.doc.as_ref() else {
+            return Vec::new();
+        };
+        doc.body
+            .iter()
+            .filter_map(|node| match node {
+                ViewNode::Filters {
+                    live: true, sections, ..
+                } => Some(sections),
+                _ => None,
+            })
+            .flat_map(|sections| sections.iter().flat_map(|section| section.fields.iter()))
+            .filter(|field| field.kind == ViewFieldKind::Search)
+            .filter(|field| state.get(&field.key).is_some_and(|value| !value.is_empty()))
+            .map(|field| field.key.clone())
+            .collect()
+    }
 }
 
 #[cfg(test)]

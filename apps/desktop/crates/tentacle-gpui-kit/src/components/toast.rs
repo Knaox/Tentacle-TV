@@ -11,6 +11,7 @@ use gpui::{
     Styled, Window, div, px,
 };
 
+use super::Floats as _;
 use crate::glass::{self, GlassSpec};
 use crate::theme::{self, WEIGHT_MEDIUM};
 use crate::{layers, motion};
@@ -103,7 +104,9 @@ fn render(_: &mut Window, cx: &mut App) -> Option<AnyElement> {
     let rows = toasts.shown.iter().map(|toast| {
         // `.ui-toast` : 11 × 16, rayon xl, `--surface-3`, `--shadow-dropdown`, 14 / 500 — une surface
         // de VERRE (verre natif allumé : le vrai verre ; sinon l'avis d'avant).
+        // L'avis flotte sur la page : il arrête le clic et le survol (H-29).
         let row = glass::surface(("ui-toast", toast.serial), GlassSpec::surface().radius(16.0))
+            .floats()
             .px(px(16.0))
             .py(px(11.0))
             .flex()
