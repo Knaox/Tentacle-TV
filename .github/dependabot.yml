@@ -1,6 +1,6 @@
 # Dependabot — mises à jour des dépendances npm (workspace pnpm entier, lu
-# depuis le pnpm-lock.yaml de la racine), des actions GitHub et des images
-# de base Docker.
+# depuis le pnpm-lock.yaml de la racine), des actions GitHub, des images
+# de base Docker et du Rust (cargo : moteur et bureau GPUI).
 #
 # ⚠️ cooldown : une version n'est proposée qu'après quelques jours de
 # publication — le temps qu'un paquet piégé (ver ChainDrop, Shai-Hulud…) soit
@@ -114,3 +114,35 @@ updates:
       default-days: 7
     commit-message:
       prefix: "chore(docker)"
+
+  # Le Rust : l'espace RACINE (moteur, façade, mise à jour — son Cargo.toml est DÉRIVÉ de celui du
+  # clone du chantier, `desktop/packaging/official-sync.mjs`) et celui du BUREAU GPUI
+  # (`desktop/Cargo.toml`). Chaque dépendance y est épinglée à la version exacte (« = ») et monte
+  # « une ligne à la fois » : Dependabot PROPOSE, jamais fusionné d'office
+  # (`lib/dependabot-policy.mjs` ne connaît pas l'écosystème cargo), après sept jours.
+  - package-ecosystem: "cargo"
+    directories: ["/", "/desktop"]
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Europe/Paris"
+    open-pull-requests-limit: 3
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+    commit-message:
+      prefix: "chore(cargo)"
+    groups:
+      cargo:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    ignore:
+      # Aucune majeure d'office (comme npm) : un chantier.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      # GPUI : l'instantané HEBDOMADAIRE du dépôt de Zed, vérifié ligne à ligne contre son commit,
+      # et son rendu Metal RETOUCHÉ (`desktop/vendor/gpui-pre-apple`) : il monte à la main, avec sa copie.
+      - dependency-name: "gpui-pre"
+      - dependency-name: "gpui-pre-*"
+      - dependency-name: "gpui-base"

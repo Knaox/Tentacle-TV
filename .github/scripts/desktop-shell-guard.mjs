@@ -1,8 +1,8 @@
 // Garde de coquille du bureau (règle : lib/desktop-shell.mjs), jouée par le `prepare` de
-// desktop.yml AVANT le bump : une version de l'ère CEF ne part pas d'un workflow Electron, et
+// desktop.yml AVANT le bump : le bureau GPUI ne livre jamais un numéro de l'ère Electron, et
 // inversement.
 //
-//   node .github/scripts/desktop-shell-guard.mjs --shell electron --channel store \
+//   node .github/scripts/desktop-shell-guard.mjs --shell gpui --channel store \
 //     --current "$(jq -r .desktop versions.json)" [--bump X.Y.Z]
 import { shellRefusal } from './lib/desktop-shell.mjs';
 

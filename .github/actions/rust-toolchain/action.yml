@@ -1,0 +1,34 @@
+name: Installer la chaîne Rust du dépôt
+description: >-
+  La version de `rust-toolchain.toml` (canal fixé), avec clippy et rustfmt, et
+  SEULEMENT les cibles demandées — le fichier en liste dix (iPhone, Apple TV,
+  Android, wasm) qu'un job du bureau n'a pas à télécharger. Aucune action tierce :
+  rustup est déjà sur les runners GitHub.
+
+# POURQUOI `RUSTUP_TOOLCHAIN`. Posé dans l'environnement du job, il l'emporte sur
+# `rust-toolchain.toml` : rustup n'installe donc pas d'office toutes les cibles du
+# fichier. La VERSION reste celle du fichier, lue ici — une seule source.
+
+inputs:
+  targets:
+    description: Cibles Rust à ajouter, séparées par des espaces (vide = la cible de la machine).
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: rustup (version de rust-toolchain.toml)
+      shell: bash
+      env:
+        TARGETS: ${{ inputs.targets }}
+      run: |
+        set -euo pipefail
+        channel="$(sed -n 's/^channel *= *"\([^"]*\)".*/\1/p' rust-toolchain.toml)"
+        [ -n "$channel" ] || { echo "::error::canal introuvable dans rust-toolchain.toml"; exit 1; }
+        rustup toolchain install "$channel" --profile minimal --component clippy,rustfmt --no-self-update
+        # shellcheck disable=SC2086
+        [ -z "$TARGETS" ] || rustup target add --toolchain "$channel" $TARGETS
+        echo "RUSTUP_TOOLCHAIN=$channel" >> "$GITHUB_ENV"
+        echo "CARGO_TERM_COLOR=always" >> "$GITHUB_ENV"
+        rustup run "$channel" rustc --version

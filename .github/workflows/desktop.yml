@@ -1,47 +1,48 @@
-# Tentacle TV — BUREAU (macOS App Store + Microsoft Store + Linux)
+# Tentacle TV — BUREAU GPUI (Rust) : macOS App Store + Microsoft Store + Linux
 #
-# ⚠️ Coquille ELECTRON, jusqu'à la 1.49.x seulement : la 1.50.0 est la première version
-# livrée en CEF (apps/desktop-cef), que ce workflow ne sait pas encore construire — la garde
-# « Coquille de la version » de `prepare` refuse donc de livrer ≥ 1.50.0. Ce qui manque pour
-# CEF : apps/desktop-cef/docs/MISE-A-JOUR.md, « Livrer la 1.50.0 ».
+# Le bureau est l'app GPUI de `desktop/` (sur le moteur Rust, `core/`) depuis la 1.50.0 —
+# Electron s'est arrêté à la 1.49.x, la coquille CEF n'a jamais été livrée (archivée le
+# 29/11/2026). Les paquets se construisent par `desktop/packaging/` (un script par système,
+# les mêmes qu'à la main : `pnpm build:desktop`). Carnet : docs/BUREAU.md.
+#
+# ⚠️ ÉCRIT LE 29/11/2026, JAMAIS DÉCLENCHÉ (validé hors ligne seulement : actionlint, essais des
+# scripts). Le premier passage réel se fait au cran `build`, cible par cible.
 #
 # TROIS CRANS, choisis au lancement (`channel`) :
 #   • build — construire et archiver les artefacts. Rien ne part nulle part.
 #   • test  — macOS : TestFlight + distribution au groupe externe.
-#             Linux : Release GitHub en PRÉ-VERSION, manifeste NON patché — donc
-#             l'auto-updater ne propose rien, mais le paquet est téléchargeable.
+#             Linux : Release GitHub en PRÉ-VERSION, manifeste NON patché.
 #             Windows : artefact MSIX seulement. Le Microsoft Store n'a PAS de
 #             canal de test : une soumission y est publique par construction.
 #   • store — macOS soumis à l'examen, mise en vente automatique à l'approbation.
 #             Windows soumis au Microsoft Store (publication immédiate après
 #             certification ; son bloc du manifeste suit, par store-watch.yml).
-#             Linux : Release publiée et manifeste patché. Aucun clic ensuite.
+#             Linux : Release publiée et manifeste patché — PAS tant que le bureau GPUI
+#             n'y lit pas la vidéo (`desktop/packaging/linux/READY`, voir `prepare`).
 #
 # `promote` (par défaut vrai, au cran store) reprend ce qui a déjà été testé :
-# macOS soumet le DERNIER build TestFlight de la version, Linux bascule sa pré-version en version
-# publiée sans rien reconstruire. Windows fait exception — le Microsoft Store
-# exige le paquet à chaque soumission, donc il rebâtit toujours. Une cible qui
-# n'a RIEN à reprendre (aucun run de test pour cette version) se construit :
-# `prepare` le vérifie avant le moindre job (promote-probe.mjs).
+# macOS soumet le DERNIER build TestFlight de la version, Linux bascule sa
+# pré-version en version publiée sans rien reconstruire. Windows fait exception — le
+# Microsoft Store exige le paquet à chaque soumission, donc il rebâtit toujours.
+# Une cible qui n'a RIEN à reprendre se construit (`promote-probe.mjs`).
 #
-# TOUT EST FIGÉ SUR UN COMMIT : le job `prepare` publie un `sha`, et chaque job
-# checkout CE sha — y compris `mac-attach`, qui attend jusqu'à 35 minutes, et
-# les jobs de manifeste, qui lisaient jusqu'ici le changelog à `main`.
+# TOUT EST FIGÉ SUR UN COMMIT : `prepare` publie un `sha`, chaque job checkout CE sha.
 #
-# La version vient de versions.json → `desktop` (SOURCE UNIQUE). L'entrée
-# `version` du dispatch la BUMPE : prepare écrit versions.json, aligne
-# apps/desktop-electron/package.json (la version du bundle, lue par « À
-# propos »), commite, tague `desktop-vX.Y.Z` et pousse.
+# La version vient de versions.json → `desktop` (SOURCE UNIQUE) : le bureau GPUI la lit À LA
+# COMPILATION (`build.rs` de ses crates) ; aucun package.json à aligner. L'entrée `version`
+# du dispatch la BUMPE : prepare écrit versions.json, commite, tague `desktop-vX.Y.Z`, pousse.
 #
 # Build AUTO-INCRÉMENTÉ : minutes depuis 2024-01-01 UTC (CFBundleVersion).
 #
 # ⚠️ Microsoft Store : la version soumise doit être STRICTEMENT SUPÉRIEURE à la
 # publiée. Re-livrer Windows exige donc un vrai bump, un suffixe -rN ne suffit pas.
 #
-# Notes de version : changelogs/desktop.md. Les blocs par canal « ## [mac-X.Y.Z] »
-# et « ## [win-X.Y.Z] » remplacent le bloc nu pour ces cibles-là — le bloc nu
-# dépasse régulièrement les 1500 caractères du Microsoft Store, qui coupe à la
-# puce en silence. Le pré-vol de `prepare` dit AVANT le build de combien ça mord.
+# Mises à jour INTÉGRÉES (hors boutique) : éteintes tant qu'aucune clé n'est compilée — les
+# paquets de boutique ne s'en servent pas (TENTACLE_UPDATE_MANAGED_BY). Le flux signé
+# (`lib/desktop-feed.mjs`) attend les décisions de Damien (adresse, clé, entrées de la page).
+#
+# Notes de version : changelogs/desktop.md (blocs « ## [mac-X.Y.Z] » et « ## [win-X.Y.Z] »
+# pour ces canaux, sinon le bloc nu).
 
 name: Release Desktop
 
@@ -76,6 +77,8 @@ env:
   SIGN_APP: "Apple Distribution: Damien ROUGE (96K3M57W49)"
   SIGN_PKG: "3rd Party Mac Developer Installer: Damien ROUGE (96K3M57W49)"
   STORE_ID: "9NKHL0T84245"
+  # Le dossier de compilation hors du dépôt, comme sur le poste (`core/tools/env.sh`).
+  CARGO_TARGET_DIR: ${{ github.workspace }}/../desktop-target
 
 # Jeton en LECTURE par défaut : chaque job qui écrit (tag, Release, push,
 # image) le déclare lui-même, au plus juste.
@@ -121,16 +124,16 @@ jobs:
         with:
           node-version: 20
 
-      # Ce workflow construit ELECTRON. La 1.50.0 est la première version du bureau livrée en
-      # CEF (apps/desktop-cef) : ni un bump vers elle, ni un cran test/store d'une version
-      # ≥ 1.50.0 ne partent d'ici — AVANT le bump, rien n'est poussé. Règle :
-      # .github/scripts/lib/desktop-shell.mjs.
-      - name: Coquille de la version (Electron < 1.50.0 ≤ CEF)
+      # Ce workflow construit le bureau GPUI (Rust). La 1.50.0 est la première version qu'il
+      # livre (Electron s'est arrêté à la 1.49.x ; la coquille CEF n'a jamais été livrée) : ni un
+      # bump sous elle, ni une version de l'ère Electron ne partent d'ici — AVANT le bump, rien
+      # n'est poussé. Règle : .github/scripts/lib/desktop-shell.mjs.
+      - name: Coquille de la version (Electron < 1.50.0 ≤ GPUI)
         env:
           CHANNEL: ${{ inputs.channel || 'store' }}
           WANTED: ${{ inputs.version }}
         run: |
-          node .github/scripts/desktop-shell-guard.mjs --shell electron --channel "$CHANNEL" \
+          node .github/scripts/desktop-shell-guard.mjs --shell gpui --channel "$CHANNEL" \
             --current "$(jq -r .desktop versions.json)" --bump "$WANTED"
 
       - name: Bump versions.json (si une version est demandée)
@@ -219,6 +222,15 @@ jobs:
             fi
           fi
 
+          # Linux : le bureau GPUI n'y a pas encore de VIDÉO (surface Linux : étape 8 du chantier).
+          # Tant que `desktop/packaging/linux/READY` n'existe pas, Linux ne part PAS au cran store
+          # (ni Release publiée, ni manifeste : les installations Electron ne s'y mettraient pas à
+          # jour vers un lecteur sans image) ; build et test restent permis (pré-version).
+          if [ "$LINUX" != skip ] && [ "$CHANNEL" = store ] && [ ! -f desktop/packaging/linux/READY ]; then
+            echo "::warning::Linux ${VERSION} : pas livré au cran store — le bureau GPUI n'y lit pas encore la vidéo (desktop/packaging/linux/READY absent). Les autres cibles partent."
+            LINUX=skip
+          fi
+
           # Windows ne connaît pas la promotion : le Microsoft Store veut le
           # paquet à chaque soumission, il n'y a rien à « faire monter ».
           want windows && WINDOWS=build || WINDOWS=skip
@@ -252,86 +264,54 @@ jobs:
           # shellcheck disable=SC2086
           node .github/scripts/check-changelog.mjs \
             --changelog changelogs/desktop.md --version "${{ steps.plan.outputs.version }}" $CHECKS
-  # ── macOS App Store (Electron) ───────────────────────────────────────────
-  # 1) Chaîne LGPL par architecture : dylibs mpv/FFmpeg + paquet natif de koffi.
-  #    Ce qui reste par architecture, c'est ce qui se COMPILE : mpv et FFmpeg
-  #    (~1 h par runner), donc les deux tournent en parallèle.
-  mac-libs:
+
+  # ── macOS App Store : UNE app universelle (arm64 HDR ⊕ x86_64 SDR) ──────────
+  # La chaîne de lecture LGPL de chaque architecture (FFmpeg minimal + le fork de mpv ; MoltenVK
+  # sur Apple Silicon) se compile ~1 h la première fois : cache par l'empreinte de ses RECETTES.
+  macos:
     needs: prepare
     if: needs.prepare.outputs.macos == 'build'
-    name: macOS libs LGPL (${{ matrix.label }})
-    strategy:
-      fail-fast: true
-      matrix:
-        include:
-          - os: macos-latest
-            arch: arm64
-            label: Apple Silicon
-          - os: macos-15-intel
-            arch: x64
-            label: Intel
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 120
+    name: macOS — app universelle + envoi
+    runs-on: macos-15
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ needs.prepare.outputs.sha }}
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+
+      - uses: ./.github/actions/rust-toolchain
         with:
-          node-version: 24
-      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
+          targets: x86_64-apple-darwin
 
-      - name: Install dependencies (monorepo)
-        run: pnpm install --frozen-lockfile
+      - name: Outils de la chaîne de lecture
+        run: brew install meson ninja nasm pkgconf cmake
 
-      # mpv sans `gpl=true`, FFmpeg sans `--enable-gpl`, ni x264 ni x265 : la
-      # LECTURE est intacte (les encodeurs GPL ne servent qu'à encoder) et le
-      # script échoue de lui-même si un composant GPL ou un symbole `_lzma_*`
-      # s'invite. C'est la chaîne déjà validée par Apple.
-      - name: Build LGPL libmpv/FFmpeg
-        run: bash apps/desktop-electron/scripts/build-mpv-lgpl-macos.sh
+      - name: Cache de la chaîne de lecture (arm64, x86_64)
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/tentacle-desktop/deps
+          key: mac-chain-${{ hashFiles('desktop/packaging/deps/**', 'desktop/packaging/macos/deps/**') }}
 
-      # Le binaire natif de koffi n'existe QUE pour l'architecture du runner :
-      # `pnpm install` n'installe pas le paquet de l'autre (contrainte `cpu` du
-      # paquet). C'est donc ici qu'on le récolte — le paquet universel a besoin
-      # des deux, sans quoi la lecture meurt sur la moitié des machines.
-      - name: Rassembler dylibs + paquet natif koffi
+      - name: Chaîne de lecture (construite si absente du cache)
         run: |
-          mkdir -p sortie/lib
-          cp apps/desktop-electron/lib/mpv/*.dylib sortie/lib/
-          cp -R "node_modules/@koromix/koffi-darwin-${{ matrix.arch }}" sortie/koffi-pkg
+          set -euo pipefail
+          deps="$HOME/.cache/tentacle-desktop/deps"
+          if [ ! -f "$deps/paquet/prefix/lib/libmpv.2.dylib" ]; then
+            [ -d "$deps/mpv-src/.git" ] || git clone -q --branch jellium-desktop https://github.com/andrewrabert/mpv "$deps/mpv-src"
+            bash desktop/packaging/deps/paquet-deps.sh
+          fi
+          [ -f "$deps/mac-x86_64/prefix/lib/libmpv.2.dylib" ] || bash desktop/packaging/macos/deps/mac-x86_64.sh
+          ls -l "$deps/paquet/prefix/lib/libmpv.2.dylib" "$deps/mac-x86_64/prefix/lib/libmpv.2.dylib"
 
-      - name: Upload libs artifact
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - name: Cache de cargo
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
-          name: mac-libs-${{ matrix.arch }}
-          path: sortie
-          if-no-files-found: error
-          retention-days: 5
-
-  # 2) Paquet Electron universel + signature App Store + .pkg + envoi + notes
-  mac-package:
-    needs: [prepare, mac-libs]
-    if: needs.prepare.outputs.macos == 'build'
-    name: macOS universal package + envoi
-    runs-on: macos-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          ref: ${{ needs.prepare.outputs.sha }}
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          # 24 et non 20 : la coquille s'appuie sur `node:sqlite`, et sa
-          # compilation comme l'empaquetage tournent sous ce Node-là.
-          node-version: 24
-      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          path: artifacts
-
-      - name: Install dependencies (monorepo)
-        run: pnpm install --frozen-lockfile
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ${{ env.CARGO_TARGET_DIR }}
+          key: desktop-macos-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', 'desktop/Cargo.lock') }}
+          restore-keys: desktop-macos-
 
       - name: Import signing certificates + provisioning profile
         env:
@@ -353,48 +333,31 @@ jobs:
           echo "$PROFILE" | base64 --decode > /tmp/embedded.provisionprofile
           rm -f /tmp/app.p12 /tmp/pkg.p12
 
-      # Une dylib mono-architecture dans un paquet universel ne se voit pas au
-      # build : elle se voit au premier film, sur l'autre moitié du parc.
-      - name: Fusionner les dylibs LGPL (arm64 ⊕ x86_64)
+      # La fiche App Store est PARTAGÉE avec iOS et tvOS (`com.tentacle.mobile`) ; le bouton de
+      # mise à jour ouvre la fiche (MANAGED_BY), jamais un remplacement par l'app elle-même.
+      - name: Construire, signer (Mac App Store), .pkg
+        env:
+          TENTACLE_ARCH: universal
+          TENTACLE_DIST: ${{ runner.temp }}/dist-macos
+          TENTACLE_BUNDLE_ID: com.tentacle.mobile
+          TENTACLE_PACKAGE_VERSION: ${{ needs.prepare.outputs.version }}
+          TENTACLE_PACKAGE_BUILD: ${{ needs.prepare.outputs.build }}
+          TENTACLE_UPDATE_MANAGED_BY: mac-app-store
+          TENTACLE_SIGN_IDENTITY: ${{ env.SIGN_APP }}
+          TENTACLE_ENTITLEMENTS: desktop/packaging/macos/entitlements.mas.plist
+          TENTACLE_PROVISIONING: /tmp/embedded.provisionprofile
         run: |
-          bash apps/desktop-electron/scripts/lipo-libs.sh \
-            artifacts/mac-libs-arm64/lib \
-            artifacts/mac-libs-x64/lib \
-            /tmp/lib-universal
-
-      # Le runner est en Apple Silicon : le paquet natif koffi x86_64 n'y est pas
-      # installable, il vient du runner Intel.
-      - name: Poser le paquet natif koffi x86_64
-        run: |
-          rm -rf node_modules/@koromix/koffi-darwin-x64
-          cp -R artifacts/mac-libs-x64/koffi-pkg node_modules/@koromix/koffi-darwin-x64
-
-      # `build:appstore` = build web avec `VITE_DIST_CHANNEL=appstore` (donc la
-      # détection de MAJ passe par le manifeste du dépôt et l'ouverture de la
-      # fiche App Store) + compilation de la coquille.
-      - name: Build web (canal App Store) + coquille
-        run: pnpm --filter @tentacle-tv/desktop-electron build:appstore
-
-      # `--version` écrit la version DANS le paquet livré : c'est elle que rend
-      # `app.getVersion()`, donc celle que la détection de mise à jour compare au
-      # manifeste `updates/store-versions.json`. `--build` = CFBundleVersion.
-      - name: Empaqueter, signer, .pkg
-        run: |
-          node apps/desktop-electron/scripts/package-macos.mjs \
-            --lib /tmp/lib-universal \
-            --arch universal \
-            --version "${{ needs.prepare.outputs.version }}" \
-            --build "${{ needs.prepare.outputs.build }}" \
-            --sign "$SIGN_APP" \
-            --pkg-sign "$SIGN_PKG" \
-            --profile /tmp/embedded.provisionprofile \
-            --pkg-out "$GITHUB_WORKSPACE/Tentacle-TV.pkg"
+          set -euo pipefail
+          bash desktop/packaging/macos/package.sh
+          productbuild --component "$TENTACLE_DIST/Tentacle.app" /Applications \
+            --sign "$SIGN_PKG" "$GITHUB_WORKSPACE/Tentacle-TV.pkg"
 
       - name: Upload .pkg artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: Tentacle-TV-AppStore-pkg
           path: "*.pkg"
+          if-no-files-found: error
 
       - name: Envoi à App Store Connect
         if: needs.prepare.outputs.channel != 'build'
@@ -412,8 +375,8 @@ jobs:
   #    version App Store n'est ouverte ici : une autre peut être en examen, et
   #    ASC refuserait. Seul mac-review (cran store) l'ouvre et y rattache.
   mac-attach:
-    needs: [prepare, mac-package]
-    if: needs.prepare.outputs.macos == 'build' && needs.prepare.outputs.channel != 'build' && needs['mac-package'].result == 'success'
+    needs: [prepare, macos]
+    if: needs.prepare.outputs.macos == 'build' && needs.prepare.outputs.channel != 'build' && needs.macos.result == 'success'
     name: macOS — distribuer sur TestFlight
     runs-on: ubuntu-latest
     timeout-minutes: 50
@@ -446,6 +409,8 @@ jobs:
           BUILD: ${{ needs.prepare.outputs.build }}
           ASC_BETA_GROUP_ID: ${{ secrets.ASC_BETA_GROUP_MACOS_ID }}
         run: node .github/scripts/asc-testflight-distribute.mjs
+
+  # 4) Le dernier geste manuel côté Apple. Au cran store seulement.
 
   # 4) Le dernier geste manuel côté Apple. Au cran store seulement.
   mac-review:
@@ -496,12 +461,16 @@ jobs:
   # ── Windows : MSIX + soumission Microsoft Store ────────────────────────────
   # Le Microsoft Store n'a PAS de canal de test : une soumission y est publique
   # par construction. Au cran « test », on s'arrête donc à l'artefact MSIX.
+
+  # ── Windows : MSIX + soumission Microsoft Store ────────────────────────────
+  # Le Microsoft Store n'a PAS de canal de test : une soumission y est publique
+  # par construction. Au cran « test », on s'arrête donc à l'artefact MSIX.
   windows-store:
     needs: prepare
     if: needs.prepare.outputs.windows == 'build'
     name: Windows MSIX + soumission Store
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -509,64 +478,44 @@ jobs:
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          # 24 et non 20 : la coquille Electron s'appuie sur `node:sqlite`, et
-          # le script d'empaquetage tourne sous ce Node-là.
-          node-version: 24
+          node-version: 22
 
-      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
+      - uses: ./.github/actions/rust-toolchain
 
-      - name: Install dependencies (monorepo)
-        run: pnpm install --frozen-lockfile
+      - name: Cache de cargo
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ${{ env.CARGO_TARGET_DIR }}
+          key: desktop-windows-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', 'desktop/Cargo.lock') }}
+          restore-keys: desktop-windows-
 
-      - name: Injecter la version (versions.json) dans le paquet Electron
-        # « À propos » lit `app.getVersion()`, c'est-à-dire la version du
-        # package.json EMBARQUÉ. Sans ce patch, l'exe livré annonce la version
-        # du dépôt au lieu de celle du tag. Même geste que côté Tauri, où la
-        # version vivait dans `tauri.conf.json`.
-        shell: pwsh
-        run: node -e "const f='apps/desktop-electron/package.json';const fs=require('fs');const j=JSON.parse(fs.readFileSync(f));j.version=process.argv[1];fs.writeFileSync(f,JSON.stringify(j,null,2)+'\n');" "${{ needs.prepare.outputs.version }}"
+      # Le paquet du Store se compile avec TENTACLE_UPDATE_MANAGED_BY=microsoft-store (le bouton
+      # de mise à jour ouvre la fiche) : `windows/package.sh` le pose pour le format msix.
+      - name: Construire + disposition MSIX
+        shell: bash
+        env:
+          TENTACLE_DIST: ${{ runner.temp }}/dist-windows
+          TENTACLE_PACKAGE_VERSION: ${{ needs.prepare.outputs.version }}
+          TENTACLE_WINDOWS_FORMAT: msix
+        run: |
+          set -euo pipefail
+          bash desktop/packaging/windows/package.sh
+          stage="$(cygpath -w "$TENTACLE_DIST/msix")"
+          echo "STAGE=$stage" >> "$GITHUB_ENV"
+          echo "MSIX_VERSION=$TENTACLE_PACKAGE_VERSION" >> "$GITHUB_ENV"
 
-      - name: Build + empaquetage Electron
-        # `pnpm package` enchaîne le build web, la compilation de la coquille et
-        # `@electron/packager`. Sortie : un dossier `Tentacle TV.exe` +
-        # `resources/`, exactement ce que `makeappx` attend.
-        working-directory: apps/desktop-electron
-        run: pnpm package
-
-      - name: Assemble MSIX payload + manifest versionné
+      # Les visuels sont qualifiés (.scale-200, .targetsize-24_altform-unplated) :
+      # sans leur index, Windows ne les voit pas et pose l'icône sur une
+      # plaque à la couleur d'accent. `makeappx /nv` ne le dirait pas.
+      - name: Index des ressources (resources.pri)
         shell: pwsh
         run: |
-          $ver = "${{ needs.prepare.outputs.version }}"
-          $stage = Join-Path $env:RUNNER_TEMP "msixstage"
-          Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
-          New-Item -ItemType Directory -Force -Path $stage | Out-Null
-
-          # Le paquet Electron est repris EN ENTIER : l'exe, mais aussi les
-          # locales, les .pak et les DLL de Chromium. En oublier une donne un
-          # paquet qui s'installe et ne démarre pas.
-          $paquet = "apps\desktop-electron\release\Tentacle TV-win32-x64"
-          if (-not (Test-Path (Join-Path $paquet "Tentacle TV.exe"))) {
-            throw "Sortie d'empaquetage introuvable : $paquet"
-          }
-
-          Copy-Item (Join-Path $paquet "*") $stage -Recurse -Force
-
-          # Tuiles du Store : inchangées, elles appartiennent au manifeste.
-          Copy-Item "apps\desktop-electron\msix\Assets" (Join-Path $stage "Assets") -Recurse
-          $m = Get-Content "apps\desktop-electron\msix\Package.appxmanifest" -Raw
-          $m = $m -creplace '\bVersion="[\d\.]+"', ('Version="' + $ver + '.0"')
-          Set-Content (Join-Path $stage "AppxManifest.xml") $m -Encoding UTF8
-
-          # Les visuels sont qualifiés (.scale-200, .targetsize-24_altform-unplated) :
-          # sans leur index, Windows ne les voit pas et pose l'icône sur une
-          # plaque à la couleur d'accent. `makeappx /nv` ne le dirait pas.
-          node .github/scripts/msix-resources.mjs --stage $stage
+          node .github/scripts/msix-resources.mjs --stage $env:STAGE
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-          "STAGE=$stage" >> $env:GITHUB_ENV
-          "MSIX_VERSION=$ver" >> $env:GITHUB_ENV
-          Write-Host "Payload assemblé pour version $ver.0"
-          Get-ChildItem $stage | Select-Object Name, Length
+          Get-ChildItem $env:STAGE | Select-Object Name, Length
 
       - name: Pack MSIX (makeappx, non signé)
         shell: pwsh
@@ -611,17 +560,17 @@ jobs:
           NOTES_SINCE_BLOCK: win
         run: node .github/scripts/msstore-submit.mjs
 
-  # ── Linux (.deb / .rpm / .pkg.tar.zst / AppImage) → Release desktop-vX.Y.Z ──
+  # ── Linux : AppDir, .deb (et AppImage si l'outil est donné) → Release desktop-vX.Y.Z ──
   #
   # ⚠️ `ubuntu-22.04` et pas plus récent, DÉLIBÉRÉMENT : la glibc est compatible
-  # vers l'avant et jamais vers l'arrière. Une chaîne bâtie ici tourne sur Arch ;
+  # vers l'avant et jamais vers l'arrière. Un binaire bâti ici tourne sur Arch ;
   # l'inverse serait faux.
   linux:
     needs: prepare
     if: needs.prepare.outputs.linux == 'build'
-    name: Linux .deb / .rpm / .pkg.tar.zst / AppImage
+    name: Linux .deb / AppDir (AppImage)
     runs-on: ubuntu-22.04
-    timeout-minutes: 90
+    timeout-minutes: 120
     permissions:
       contents: write
     steps:
@@ -629,88 +578,66 @@ jobs:
         with:
           ref: ${{ needs.prepare.outputs.sha }}
 
-      # `rpm` fournit rpmbuild, `libarchive-tools` fournit bsdtar — fpm en a
-      # besoin pour le .rpm et le .pkg.tar.zst respectivement, et échoue sans.
-      - name: Outils d'empaquetage
+      # Ce que GPUI demande pour se lier sous Linux (Wayland, X11, Vulkan, polices, son).
+      - name: Bibliothèques de construction
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends rpm libarchive-tools fakeroot
+          sudo apt-get install -y --no-install-recommends \
+            build-essential clang cmake pkg-config libssl-dev libasound2-dev libfontconfig1-dev \
+            libfreetype6-dev libwayland-dev libxkbcommon-dev libxkbcommon-x11-dev libx11-dev \
+            libx11-xcb-dev libxcb1-dev libvulkan-dev libzstd-dev dpkg-dev
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: 20
+      - uses: ./.github/actions/rust-toolchain
 
-      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
-
-      # La chaîne mpv est longue à bâtir (~40 min) et ne change que quand la
-      # RECETTE change : la clé est l'empreinte du script, pas celle du dépôt.
-      - name: Cache de la chaîne mpv LGPL
+      - name: Cache de cargo
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
-          path: ~/.cache/tentacle-mpv-linux
-          key: mpv-lgpl-linux-${{ hashFiles('apps/desktop-electron/scripts/build-mpv-linux.sh') }}
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ${{ env.CARGO_TARGET_DIR }}
+          key: desktop-linux-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', 'desktop/Cargo.lock') }}
+          restore-keys: desktop-linux-
 
-      - name: Chaîne mpv LGPL (bâtie si absente du cache)
+      # L'AppImage demande `appimagetool`, ÉPINGLÉ : son adresse et son empreinte sont des
+      # variables du dépôt (APPIMAGETOOL_URL, APPIMAGETOOL_SHA256). Sans elles, pas d'AppImage.
+      - name: appimagetool (si épinglé)
+        env:
+          URL: ${{ vars.APPIMAGETOOL_URL }}
+          SHA: ${{ vars.APPIMAGETOOL_SHA256 }}
         run: |
-          if [ -f "$HOME/.cache/tentacle-mpv-linux/libmpv.so.2" ]; then
-            echo "Chaîne restaurée depuis le cache :"
-            ls -l "$HOME/.cache/tentacle-mpv-linux" | head -20
-          else
-            bash apps/desktop-electron/scripts/build-mpv-linux.sh \
-              --sortie "$HOME/.cache/tentacle-mpv-linux"
+          if [ -z "$URL" ] || [ -z "$SHA" ]; then
+            echo "::notice::APPIMAGETOOL_URL / APPIMAGETOOL_SHA256 non posées : pas d'AppImage, le .deb et l'AppDir partent."
+            exit 0
           fi
+          curl -fsSL "$URL" -o /tmp/appimagetool
+          echo "$SHA  /tmp/appimagetool" | sha256sum -c -
+          chmod +x /tmp/appimagetool && sudo mv /tmp/appimagetool /usr/local/bin/appimagetool
 
-      - name: Install dependencies (monorepo)
-        run: pnpm install --frozen-lockfile
-
-      # Même geste que pour Windows et macOS : `app.getVersion()` lit le
-      # package.json EMBARQUÉ, et c'est cette version que l'auto-updater compare
-      # au manifeste. Sans ce patch, l'application se croirait à jour à vie.
-      - name: Injecter la version (versions.json) dans le paquet Electron
-        run: node -e "const f='apps/desktop-electron/package.json';const fs=require('fs');const j=JSON.parse(fs.readFileSync(f));j.version=process.argv[1];fs.writeFileSync(f,JSON.stringify(j,null,2)+'\n');" "${{ needs.prepare.outputs.version }}"
-
-      - name: Empaqueter (les quatre formats)
+      - name: Construire et empaqueter
+        env:
+          TENTACLE_DIST: ${{ runner.temp }}/dist-linux
+          TENTACLE_PACKAGE_VERSION: ${{ needs.prepare.outputs.version }}
+          TENTACLE_UPDATE_MANAGED_BY: deb
         run: |
-          pnpm --filter @tentacle-tv/desktop-electron package:linux -- \
-            --lib "$HOME/.cache/tentacle-mpv-linux"
-
-      - name: Rassembler les paquets et calculer les empreintes
-        run: |
+          set -euo pipefail
+          bash desktop/packaging/linux/package.sh
+          bash desktop/packaging/linux/deb.sh "$TENTACLE_DIST/AppDir" "$TENTACLE_PACKAGE_VERSION" "$TENTACLE_DIST"
           mkdir -p dist-linux
-          cp apps/desktop-electron/release-linux/paquets/*.deb        dist-linux/ 2>/dev/null || true
-          cp apps/desktop-electron/release-linux/paquets/*.rpm        dist-linux/ 2>/dev/null || true
-          cp apps/desktop-electron/release-linux/paquets/*.AppImage   dist-linux/ 2>/dev/null || true
-          cp apps/desktop-electron/release-linux/paquets/*.pacman     dist-linux/ 2>/dev/null || true
-          # electron-builder nomme le paquet Arch `.pacman` ; l'écosystème, et le
-          # script d'installation, attendent `.pkg.tar.zst`.
-          for f in dist-linux/*.pacman; do
-            [ -e "$f" ] && mv "$f" "${f%.pacman}.pkg.tar.zst"
-          done
-          # GitHub remplace l'espace des noms d'assets par un point → on normalise
-          # AVANT le calcul des sommes (sinon URL d'auto-update en 404).
-          for f in dist-linux/*; do
-            b=$(basename "$f"); c=${b// /.}
-            [ "$b" != "$c" ] && mv "$f" "dist-linux/$c"
-          done
-          echo "Paquets produits :"
-          ls -l dist-linux
+          cp "$TENTACLE_DIST"/*.deb "$TENTACLE_DIST"/*.tar.gz dist-linux/
+          cp "$TENTACLE_DIST"/*.AppImage dist-linux/ 2>/dev/null || true
           ( cd dist-linux && : > SHA256SUMS
-            for f in *.deb *.rpm *.AppImage *.pkg.tar.zst; do
-              [ -e "$f" ] && sha256sum "$f" >> SHA256SUMS
-            done )
-          cat dist-linux/SHA256SUMS
+            for f in *.deb *.AppImage; do [ -e "$f" ] && sha256sum "$f" >> SHA256SUMS; done )
+          ls -l dist-linux; cat dist-linux/SHA256SUMS
 
-      # Les paquets n'existaient QUE dans la Release, elle-même gatée sur le
-      # tag : une livraison en dispatch les rendait inaccessibles.
       - name: Upload des paquets Linux (livraison hors tag)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: tentacle-linux-packages
           path: |
             dist-linux/*.deb
-            dist-linux/*.rpm
+            dist-linux/*.tar.gz
             dist-linux/*.AppImage
-            dist-linux/*.pkg.tar.zst
           if-no-files-found: error
 
       - name: Upload SHA256SUMS pour le job manifest
@@ -720,7 +647,7 @@ jobs:
           path: dist-linux/SHA256SUMS
           if-no-files-found: error
 
-      - name: Corps de release (notes changelog + guide d'installation)
+      - name: Corps de release (notes changelog + installation)
         if: needs.prepare.outputs.channel != 'build'
         env:
           SIBLINGS: ${{ needs.prepare.outputs.siblings }}
@@ -732,42 +659,21 @@ jobs:
             --since-block linux --format github --out notes.md
           {
             echo "Application desktop **Tentacle TV** ${V} pour Linux."
-            # Cette ligne était écrite EN DUR : une livraison Linux seule
-            # promettait l'App Store et le Microsoft Store sans rien y envoyer.
             [ -n "$SIBLINGS" ] && echo "(${SIBLINGS}, publiés par le même run.)"
             [ "$CHANNEL" = "test" ] && echo "" && echo "> **Pré-version** — la mise à jour automatique ne la propose pas encore."
+            [ -f desktop/packaging/linux/READY ] || { echo ""; echo "> ⚠️ Le lecteur vidéo de cette version ne s'affiche pas encore sous Linux."; }
             echo ""
             if [ -s notes.md ]; then echo "## Nouveautés"; echo ""; cat notes.md; echo ""; fi
             echo "| Paquet | Distributions |"
             echo "|--------|---------------|"
             echo "| \`.deb\` | Debian, Ubuntu, Mint, Pop!_OS… |"
-            echo "| \`.rpm\` | Fedora, openSUSE, RHEL… |"
-            echo "| \`.pkg.tar.zst\` | **Arch / Manjaro / EndeavourOS** (pacman natif) |"
-            echo "| \`.AppImage\` | Universel — toute distribution |"
-            echo ""
-            echo "## Installation"
-            echo ""
-            echo "**Le plus simple (toute distribution)** — détecte le format, installe le bon"
-            echo "paquet et pose l'entrée de menu :"
-            echo '```'
-            echo "curl -fsSL https://raw.githubusercontent.com/Knaox/Tentacle-TV/main/scripts/install-linux.sh | sh"
-            echo '```'
-            echo ""
-            echo "## Lecteur vidéo"
-            echo "Le lecteur **mpv est embarqué** dans les quatre paquets — rien à installer."
-            echo "Le HDR demande une session **Wayland** avec un compositeur qui gère la"
-            echo "gestion de couleur (KDE Plasma 6.2+, GNOME 48+, Hyprland) et un pilote"
-            echo "Mesa 25.1+ ou NVIDIA 595+. Sous X11 la vidéo est tone-mappée : X.Org n'a"
-            echo "pas de gestion de couleur et n'en aura pas."
+            echo "| \`.AppImage\` | Universel — toute distribution (si présent) |"
+            echo "| \`.tar.gz\` | L'AppDir : \`./AppDir/AppRun\` |"
           } > release-body.md
           cat release-body.md
 
       # PRÉ-VERSION au cran test : le paquet est téléchargeable, mais le
-      # manifeste n'est pas patché — l'auto-updater ne propose rien.
-      # SHA256SUMS part AVEC les paquets, dès le cran test : la promotion
-      # relit les sommes dans la Release (job « manifest »). Sans lui, la
-      # promotion de 1.40.0 (29/10) publiait la Release sans pouvoir patcher
-      # le manifeste.
+      # manifeste n'est pas patché — la mise à jour ne propose rien.
       - name: Créer la Release GitHub
         if: needs.prepare.outputs.channel != 'build'
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
@@ -779,16 +685,14 @@ jobs:
           body_path: release-body.md
           files: |
             dist-linux/*.deb
-            dist-linux/*.rpm
+            dist-linux/*.tar.gz
             dist-linux/*.AppImage
-            dist-linux/*.pkg.tar.zst
             dist-linux/SHA256SUMS
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   # Promotion Linux : la pré-version déjà publiée au cran test devient une
-  # version pleine. Rien n'est reconstruit — ce sont les paquets TESTÉS qui
-  # deviennent ceux que l'auto-updater propose.
+  # version pleine. Rien n'est reconstruit.
   linux-promote:
     needs: prepare
     if: needs.prepare.outputs.linux == 'promote'
@@ -813,9 +717,9 @@ jobs:
           gh release edit "$TAG" --prerelease=false --latest
           echo "Release ${TAG} publiée."
 
-  # ── Manifeste d'auto-update (updates/store-versions.json, bloc « linux ») ──
-  # Au cran STORE seulement : au cran test, la Release est une pré-version et
-  # l'auto-updater ne doit rien proposer.
+  # ── Manifeste de mise à jour (updates/store-versions.json, bloc « linux ») ──
+  # Au cran STORE seulement : au cran test, la Release est une pré-version et la mise à jour
+  # ne doit rien proposer — et pas tant que Linux n'est pas prêt (voir prepare).
   manifest:
     needs: [prepare, linux, linux-promote]
     if: >-

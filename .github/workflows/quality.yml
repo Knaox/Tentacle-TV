@@ -140,3 +140,66 @@ jobs:
 
       - name: Tests
         run: eval pnpm $QUALITY_FILTER --if-present run test
+
+  # Le RUST — le moteur (`core/`, `ui/crates/`) et le bureau GPUI (`desktop/`) : fmt, clippy sans
+  # un avertissement, essais, zones, thème (`desktop/packaging/check.sh`, le même que le crochet
+  # `pre-push` et `pnpm check:desktop`). Seulement quand un changement le demande
+  # (`lib/rust-scope.mjs`) ; sur macOS, la plateforme première du bureau (verre natif, vidéo).
+  # La parité TypeScript du moteur reste au clone du chantier tant que `packages/core` n'est pas
+  # dans ce dépôt (vague 4.5).
+  rust:
+    name: Rust (moteur et bureau GPUI)
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/../rust-target
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      - name: Portée du contrôle Rust
+        id: scope
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          case "$EVENT_NAME" in
+            pull_request) CAND="$PR_BASE" ;;
+            push)         CAND="$PUSH_BEFORE" ;;
+            *)            CAND="" ;;
+          esac
+          if [ -n "$CAND" ] && git rev-parse --verify --quiet "${CAND}^{commit}" >/dev/null; then
+            PATHS="$(git diff --name-only "$CAND" HEAD)"
+          else
+            PATHS="core/"  # base introuvable : tout
+          fi
+          ARG=$(printf '%s\n' "$PATHS" | node --input-type=module -e "
+            import { checkArgument, rustScope } from './.github/scripts/lib/rust-scope.mjs';
+            let s = ''; process.stdin.on('data', (d) => (s += d)).on('end', () =>
+              console.log(checkArgument(rustScope(s.split('\n').filter(Boolean))) ?? ''));")
+          echo "arg=$ARG" >> "$GITHUB_OUTPUT"
+          echo "Contrôle Rust : ${ARG:-rien à contrôler}"
+
+      - uses: ./.github/actions/rust-toolchain
+        if: steps.scope.outputs.arg != ''
+
+      - name: Cache de cargo
+        if: steps.scope.outputs.arg != ''
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ${{ env.CARGO_TARGET_DIR }}
+          key: quality-rust-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', 'desktop/Cargo.lock') }}
+          restore-keys: quality-rust-
+
+      - name: Contrôle Rust
+        if: steps.scope.outputs.arg != ''
+        run: bash desktop/packaging/check.sh ${{ steps.scope.outputs.arg }}

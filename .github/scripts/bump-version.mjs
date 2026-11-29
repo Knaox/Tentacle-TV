@@ -19,7 +19,9 @@ import fs from 'node:fs';
 
 // Clés de versions.json → package.json à aligner (null = aucun).
 const KEYS = {
-  desktop: 'apps/desktop-cef/package.json',
+  // Le bureau GPUI lit `versions.json` → `desktop` À LA COMPILATION (`build.rs` de ses crates) :
+  // aucun package.json à aligner.
+  desktop: null,
   mobile: 'apps/mobile/package.json',
   tv: 'apps/tv/package.json',
   webos: 'apps/tv-webos/package.json',

@@ -1,0 +1,52 @@
+# Tentacle TV — la VEILLE du Rust (moteur et bureau GPUI)
+#
+# Une fois par semaine, sans qu'aucun code ait changé :
+#   - une chaîne Rust stable plus récente que celle de `rust-toolchain.toml` ?
+#     (une chaîne en retard, ce sont des correctifs de sécurité qu'on n'a pas) ;
+#   - un avis de sécurité paru sur une dépendance DÉJÀ au verrou (racine ET bureau) ?
+#
+# Il ne modifie rien : un run rouge est le signal. Monter la chaîne ou une dépendance se fait à
+# la main, une ligne à la fois (`core/README.md`). Repris de `core-watch.yml` du clone du chantier.
+
+name: Veille du Rust
+
+on:
+  schedule:
+    # Le lundi à 06 h 17 UTC — comme Dependabot, et hors de l'heure pleine.
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: rust-watch
+  cancel-in-progress: true
+
+# Jeton en LECTURE : ce workflow n'écrit nulle part.
+permissions:
+  contents: read
+
+jobs:
+  chaine:
+    name: Chaîne Rust à jour
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: La version fixée est-elle la dernière stable ?
+        run: node core/tools/rust-latest.mjs
+
+  avis:
+    name: Avis de sécurité sur les verrous
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: ./.github/actions/rust-toolchain
+      # Version FIXÉE, publiée depuis plus de sept jours (0.22.2, 05/06/2026).
+      - name: Avis de sécurité
+        run: |
+          cargo install cargo-audit --locked --version 0.22.2
+          cargo audit
+          cargo audit --file desktop/Cargo.lock

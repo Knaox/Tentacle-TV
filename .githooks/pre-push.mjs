@@ -14,6 +14,9 @@
 // de la machine. Activation : `git config core.hooksPath .githooks`, posée
 // automatiquement par le script « prepare » de la racine à chaque install.
 //
+// RUST. Le moteur et le bureau GPUI (`core/`, `desktop/`, `ui/crates/`) ne sont pas des paquets
+// pnpm : un changement qui les touche joue `desktop/packaging/check.sh` à sa portée (`checkRust`).
+//
 // PORTÉE. On ne contrôle QUE les paquets touchés et ceux qui en dépendent
 // (sélecteur pnpm `...[<ref>]`). Toucher apps/mobile ne réveille pas le web ;
 // toucher packages/shared réveille tout ce qui en dépend. Aucune liste de
@@ -27,7 +30,8 @@
 // côté CI (.github/actions/require-quality) rattrape ces cas-là.
 
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { checkArgument, rustScope } from '../.github/scripts/lib/rust-scope.mjs';
 
 const ZERO = '0'.repeat(40);
 // La racine du workspace est TOUJOURS retenue par le sélecteur `...[ref]`, et
@@ -105,6 +109,35 @@ function selectedPackages(base) {
   return parsed.map((p) => p.name).filter((n) => n && n !== ROOT_PACKAGE);
 }
 
+/** Les chemins que les refs poussées changent depuis la base (null : base inconnue). */
+function changedPaths(base, refs) {
+  const heads = refs.map((r) => r.localSha).filter((sha) => sha && sha !== ZERO);
+  if (!base || heads.length === 0) return null;
+  const paths = new Set();
+  for (const head of heads) {
+    const out = git(['diff', '--name-only', base, head]);
+    if (out === null) return null;
+    for (const p of out.split('\n').filter(Boolean)) paths.add(p);
+  }
+  return [...paths];
+}
+
+/**
+ * Le RUST (moteur, bureau GPUI) : `desktop/packaging/check.sh`, à la portée du changement
+ * (`.github/scripts/lib/rust-scope.mjs`) — fmt, clippy, essais. Base inconnue : tout.
+ */
+function checkRust(base, refs) {
+  if (!existsSync('desktop/packaging/check.sh')) return;
+  const paths = changedPaths(base, refs);
+  const arg = checkArgument(paths ? rustScope(paths) : 'all');
+  if (!arg) return;
+  if (run('cargo --version', { capture: true }).code !== 0) {
+    bail('le push touche le Rust et « cargo » est introuvable (installe rustup).');
+  }
+  console.log(`\x1b[2m▸ qualité Rust : desktop/packaging/check.sh ${arg}\x1b[0m`);
+  if (run(`bash desktop/packaging/check.sh ${arg}`).code !== 0) bail('le contrôle Rust a échoué.');
+}
+
 function main() {
   if (process.env.TENTACLE_SKIP_HOOK === '1') return;
 
@@ -119,7 +152,8 @@ function main() {
   const packages = selectedPackages(base);
 
   if (packages.length === 0) {
-    console.log('\x1b[2m▸ qualité : aucun paquet touché — rien à contrôler.\x1b[0m');
+    console.log('\x1b[2m▸ qualité : aucun paquet JavaScript touché.\x1b[0m');
+    checkRust(base, refs);
     return;
   }
 
@@ -138,6 +172,7 @@ function main() {
     const r = run(`pnpm ${filters} --if-present run ${script}`);
     if (r.code !== 0) bail(`« ${script} » a échoué.`);
   }
+  checkRust(base, refs);
 
   console.log('\x1b[32m✓ qualité : c\'est bon.\x1b[0m');
 }
