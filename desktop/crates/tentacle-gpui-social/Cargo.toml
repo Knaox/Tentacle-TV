@@ -1,0 +1,20 @@
+[package]
+name = "tentacle-gpui-social"
+description = "Watch Together, tickets, notifications, statistiques, « voir en tant que »."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+gpui = { workspace = true }
+gpui-base = { workspace = true }
+tentacle-client = { workspace = true }
+tentacle-gpui-kit = { workspace = true }
+serde_json = { workspace = true }
+serde = { workspace = true }
+# L'action nommée `watch_together::DetailAction` (le schéma de ses données, exigé par GPUI ; déjà au verrou).
+schemars = "=1.2.3"
+[lints]
+workspace = true

@@ -1,0 +1,10 @@
+{"cases":[
+{"name":"null · à 0","input":{"currentSrc":null,"now":0},"expected":{"switch":{"fromSrc":null,"at":0},"timeoutMs":20000}},
+{"name":"null · à 1234.5","input":{"currentSrc":null,"now":1234.5},"expected":{"switch":{"fromSrc":null,"at":1234.5},"timeoutMs":20000}},
+{"name":"\"http://jf.test/Videos/a/stream?Static=true\" · à 0","input":{"currentSrc":"http://jf.test/Videos/a/stream?Static=true","now":0},"expected":{"switch":{"fromSrc":"http://jf.test/Videos/a/stream?Static=true","at":0},"timeoutMs":20000}},
+{"name":"\"http://jf.test/Videos/a/stream?Static=true\" · à 1234.5","input":{"currentSrc":"http://jf.test/Videos/a/stream?Static=true","now":1234.5},"expected":{"switch":{"fromSrc":"http://jf.test/Videos/a/stream?Static=true","at":1234.5},"timeoutMs":20000}},
+{"name":"\"http://jf.test/Videos/a/master.m3u8?MaxHeight=720\" · à 0","input":{"currentSrc":"http://jf.test/Videos/a/master.m3u8?MaxHeight=720","now":0},"expected":{"switch":{"fromSrc":"http://jf.test/Videos/a/master.m3u8?MaxHeight=720","at":0},"timeoutMs":20000}},
+{"name":"\"http://jf.test/Videos/a/master.m3u8?MaxHeight=720\" · à 1234.5","input":{"currentSrc":"http://jf.test/Videos/a/master.m3u8?MaxHeight=720","now":1234.5},"expected":{"switch":{"fromSrc":"http://jf.test/Videos/a/master.m3u8?MaxHeight=720","at":1234.5},"timeoutMs":20000}},
+{"name":"\"\" · à 0","input":{"currentSrc":"","now":0},"expected":{"switch":{"fromSrc":"","at":0},"timeoutMs":20000}},
+{"name":"\"\" · à 1234.5","input":{"currentSrc":"","now":1234.5},"expected":{"switch":{"fromSrc":"","at":1234.5},"timeoutMs":20000}}
+]}

@@ -1,0 +1,1617 @@
+{
+ "about": "Une séance SyncPlay RÉELLE à deux sessions (A, B) : chaque appel REST que l'adaptateur du cœur sait émettre, et tout ce que la socket de chaque session a reçu, daté à l'horloge du relevé (ms).",
+ "source": "enregistré — Jellyfin 10.11.11 jetable (local), deux comptes NON administrateurs, 13/11/2026 ; identifiants neutralisés ; l'horloge du serveur avance d'environ 24 ms sur celle du relevé",
+ "entries": [
+  {
+   "at": 1794531118377,
+   "runTimeTicks": 600000000
+  },
+  {
+   "at": 1794531118377,
+   "step": "créer"
+  },
+  {
+   "at": 1794531118409,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000800",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "Data": {
+      "GroupId": "00000000000000000000000000000801",
+      "GroupName": "Banc",
+      "State": "Idle",
+      "Participants": [
+       "Knaoxtest"
+      ],
+      "LastUpdatedAt": "2026-11-13T00:51:58.4331431Z"
+     },
+     "Type": "GroupJoined"
+    },
+    "MessageType": "SyncPlayGroupUpdate"
+   }
+  },
+  {
+   "at": 1794531118409,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000802",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "PlaylistItemId": "00000000000000000000000000000803",
+     "When": "2026-11-13T00:51:58.4331154Z",
+     "PositionTicks": 0,
+     "Command": "Stop",
+     "EmittedAt": "2026-11-13T00:51:58.433661Z"
+    },
+    "MessageType": "SyncPlayCommand"
+   }
+  },
+  {
+   "at": 1794531118377,
+   "from": "A",
+   "path": "/SyncPlay/New",
+   "body": {
+    "GroupName": "Banc"
+   },
+   "status": 200
+  },
+  {
+   "at": 1794531118653,
+   "step": "rejoindre"
+  },
+  {
+   "at": 1794531118747,
+   "to": "B",
+   "message": {
+    "MessageId": "00000000000000000000000000000804",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "Data": {
+      "GroupId": "00000000000000000000000000000801",
+      "GroupName": "Banc",
+      "State": "Idle",
+      "Participants": [
+       "Knaoxtest",
+       "Knaoxtest2"
+      ],
+      "LastUpdatedAt": "2026-11-13T00:51:58.7713943Z"
+     },
+     "Type": "GroupJoined"
+    },
+    "MessageType": "SyncPlayGroupUpdate"
+   }
+  },
+  {
+   "at": 1794531118747,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000805",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "Data": "Knaoxtest2",
+     "Type": "UserJoined"
+    },
+    "MessageType": "SyncPlayGroupUpdate"
+   }
+  },
+  {
+   "at": 1794531118747,
+   "to": "B",
+   "message": {
+    "MessageId": "00000000000000000000000000000806",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "PlaylistItemId": "00000000000000000000000000000803",
+     "When": "2026-11-13T00:51:58.4331154Z",
+     "PositionTicks": 0,
+     "Command": "Stop",
+     "EmittedAt": "2026-11-13T00:51:58.7724052Z"
+    },
+    "MessageType": "SyncPlayCommand"
+   }
+  },
+  {
+   "at": 1794531118653,
+   "from": "B",
+   "path": "/SyncPlay/Join",
+   "body": {
+    "GroupId": "00000000000000000000000000000801"
+   },
+   "status": 204
+  },
+  {
+   "at": 1794531119049,
+   "step": "lancer le titre à 5 s"
+  },
+  {
+   "at": 1794531119087,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000807",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "Data": {
+      "Reason": "NewPlaylist",
+      "LastUpdate": "2026-11-13T00:51:59.1120062Z",
+      "Playlist": [
+       {
+        "ItemId": "00000000000000000000000000000808",
+        "PlaylistItemId": "00000000000000000000000000000809"
+       }
+      ],
+      "PlayingItemIndex": 0,
+      "StartPositionTicks": 50000000,
+      "IsPlaying": false,
+      "ShuffleMode": "Sorted",
+      "RepeatMode": "RepeatNone"
+     },
+     "Type": "PlayQueue"
+    },
+    "MessageType": "SyncPlayGroupUpdate"
+   }
+  },
+  {
+   "at": 1794531119087,
+   "to": "B",
+   "message": {
+    "MessageId": "00000000000000000000000000000810",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "Data": {
+      "Reason": "NewPlaylist",
+      "LastUpdate": "2026-11-13T00:51:59.1120062Z",
+      "Playlist": [
+       {
+        "ItemId": "00000000000000000000000000000808",
+        "PlaylistItemId": "00000000000000000000000000000809"
+       }
+      ],
+      "PlayingItemIndex": 0,
+      "StartPositionTicks": 50000000,
+      "IsPlaying": false,
+      "ShuffleMode": "Sorted",
+      "RepeatMode": "RepeatNone"
+     },
+     "Type": "PlayQueue"
+    },
+    "MessageType": "SyncPlayGroupUpdate"
+   }
+  },
+  {
+   "at": 1794531119049,
+   "from": "A",
+   "path": "/SyncPlay/SetNewQueue",
+   "body": {
+    "PlayingQueue": [
+     "00000000000000000000000000000808"
+    ],
+    "PlayingItemPosition": 0,
+    "StartPositionTicks": 50000000
+   },
+   "status": 204
+  },
+  {
+   "at": 1794531119389,
+   "step": "prêts tous les deux, en pause"
+  },
+  {
+   "at": 1794531119417,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000811",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "PlaylistItemId": "00000000000000000000000000000809",
+     "When": "2026-11-13T00:51:59.44155Z",
+     "PositionTicks": 50000000,
+     "Command": "Pause",
+     "EmittedAt": "2026-11-13T00:51:59.4415908Z"
+    },
+    "MessageType": "SyncPlayCommand"
+   }
+  },
+  {
+   "at": 1794531119390,
+   "from": "A",
+   "path": "/SyncPlay/Ready",
+   "body": {
+    "When": "2026-11-13T00:51:59.389Z",
+    "PositionTicks": 50000000,
+    "IsPlaying": false,
+    "PlaylistItemId": "00000000000000000000000000000809"
+   },
+   "status": 204
+  },
+  {
+   "at": 1794531119450,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000812",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "PlaylistItemId": "00000000000000000000000000000809",
+     "When": "2026-11-13T00:52:00.4744601Z",
+     "PositionTicks": 50000000,
+     "Command": "Unpause",
+     "EmittedAt": "2026-11-13T00:51:59.4744817Z"
+    },
+    "MessageType": "SyncPlayCommand"
+   }
+  },
+  {
+   "at": 1794531119450,
+   "to": "B",
+   "message": {
+    "MessageId": "00000000000000000000000000000813",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "PlaylistItemId": "00000000000000000000000000000809",
+     "When": "2026-11-13T00:52:00.4744601Z",
+     "PositionTicks": 50000000,
+     "Command": "Unpause",
+     "EmittedAt": "2026-11-13T00:51:59.4744817Z"
+    },
+    "MessageType": "SyncPlayCommand"
+   }
+  },
+  {
+   "at": 1794531119450,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000814",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "Data": {
+      "State": "Playing",
+      "Reason": "Ready"
+     },
+     "Type": "StateUpdate"
+    },
+    "MessageType": "SyncPlayGroupUpdate"
+   }
+  },
+  {
+   "at": 1794531119450,
+   "to": "B",
+   "message": {
+    "MessageId": "00000000000000000000000000000815",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "Data": {
+      "State": "Playing",
+      "Reason": "Ready"
+     },
+     "Type": "StateUpdate"
+    },
+    "MessageType": "SyncPlayGroupUpdate"
+   }
+  },
+  {
+   "at": 1794531119417,
+   "from": "B",
+   "path": "/SyncPlay/Ready",
+   "body": {
+    "When": "2026-11-13T00:51:59.417Z",
+    "PositionTicks": 50000000,
+    "IsPlaying": false,
+    "PlaylistItemId": "00000000000000000000000000000809"
+   },
+   "status": 204
+  },
+  {
+   "at": 1794531119853,
+   "step": "pings 90 et 120, reprise demandée"
+  },
+  {
+   "at": 1794531119853,
+   "from": "A",
+   "path": "/SyncPlay/Ping",
+   "body": {
+    "Ping": 90
+   },
+   "status": 204
+  },
+  {
+   "at": 1794531119871,
+   "from": "B",
+   "path": "/SyncPlay/Ping",
+   "body": {
+    "Ping": 120
+   },
+   "status": 204
+  },
+  {
+   "at": 1794531119923,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000816",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "PlaylistItemId": "00000000000000000000000000000809",
+     "When": "2026-11-13T00:52:00.4744601Z",
+     "PositionTicks": 50000000,
+     "Command": "Unpause",
+     "EmittedAt": "2026-11-13T00:51:59.9478341Z"
+    },
+    "MessageType": "SyncPlayCommand"
+   }
+  },
+  {
+   "at": 1794531119892,
+   "from": "A",
+   "path": "/SyncPlay/Unpause",
+   "body": null,
+   "status": 204
+  },
+  {
+   "at": 1794531120624,
+   "step": "pause de A, suivie du seek sur SA position"
+  },
+  {
+   "at": 1794531121154,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000817",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "PlaylistItemId": "00000000000000000000000000000809",
+     "When": "2026-11-13T00:52:01.1790712Z",
+     "PositionTicks": 57046111,
+     "Command": "Pause",
+     "EmittedAt": "2026-11-13T00:52:01.1790867Z"
+    },
+    "MessageType": "SyncPlayCommand"
+   }
+  },
+  {
+   "at": 1794531121154,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000818",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "Data": {
+      "State": "Paused",
+      "Reason": "Pause"
+     },
+     "Type": "StateUpdate"
+    },
+    "MessageType": "SyncPlayGroupUpdate"
+   }
+  },
+  {
+   "at": 1794531121154,
+   "to": "B",
+   "message": {
+    "MessageId": "00000000000000000000000000000819",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "PlaylistItemId": "00000000000000000000000000000809",
+     "When": "2026-11-13T00:52:01.1790712Z",
+     "PositionTicks": 57046111,
+     "Command": "Pause",
+     "EmittedAt": "2026-11-13T00:52:01.1790867Z"
+    },
+    "MessageType": "SyncPlayCommand"
+   }
+  },
+  {
+   "at": 1794531121154,
+   "to": "B",
+   "message": {
+    "MessageId": "00000000000000000000000000000820",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "Data": {
+      "State": "Paused",
+      "Reason": "Pause"
+     },
+     "Type": "StateUpdate"
+    },
+    "MessageType": "SyncPlayGroupUpdate"
+   }
+  },
+  {
+   "at": 1794531121125,
+   "from": "A",
+   "path": "/SyncPlay/Pause",
+   "body": null,
+   "status": 204
+  },
+  {
+   "at": 1794531121182,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000821",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "PlaylistItemId": "00000000000000000000000000000809",
+     "When": "2026-11-13T00:52:01.2074051Z",
+     "PositionTicks": 62000000,
+     "Command": "Seek",
+     "EmittedAt": "2026-11-13T00:52:01.2074112Z"
+    },
+    "MessageType": "SyncPlayCommand"
+   }
+  },
+  {
+   "at": 1794531121182,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000822",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "Data": {
+      "State": "Waiting",
+      "Reason": "Seek"
+     },
+     "Type": "StateUpdate"
+    },
+    "MessageType": "SyncPlayGroupUpdate"
+   }
+  },
+  {
+   "at": 1794531121155,
+   "from": "A",
+   "path": "/SyncPlay/Seek",
+   "body": {
+    "PositionTicks": 62000000
+   },
+   "status": 204
+  },
+  {
+   "at": 1794531121183,
+   "to": "B",
+   "message": {
+    "MessageId": "00000000000000000000000000000823",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "PlaylistItemId": "00000000000000000000000000000809",
+     "When": "2026-11-13T00:52:01.2074051Z",
+     "PositionTicks": 62000000,
+     "Command": "Seek",
+     "EmittedAt": "2026-11-13T00:52:01.2074112Z"
+    },
+    "MessageType": "SyncPlayCommand"
+   }
+  },
+  {
+   "at": 1794531121183,
+   "to": "B",
+   "message": {
+    "MessageId": "00000000000000000000000000000824",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "Data": {
+      "State": "Waiting",
+      "Reason": "Seek"
+     },
+     "Type": "StateUpdate"
+    },
+    "MessageType": "SyncPlayGroupUpdate"
+   }
+  },
+  {
+   "at": 1794531121485,
+   "from": "A",
+   "path": "/SyncPlay/Ready",
+   "body": {
+    "When": "2026-11-13T00:52:01.485Z",
+    "PositionTicks": 62000000,
+    "IsPlaying": false,
+    "PlaylistItemId": "00000000000000000000000000000809"
+   },
+   "status": 204
+  },
+  {
+   "at": 1794531121548,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000825",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "PlaylistItemId": "00000000000000000000000000000809",
+     "When": "2026-11-13T00:52:01.2074051Z",
+     "PositionTicks": 62000000,
+     "Command": "Pause",
+     "EmittedAt": "2026-11-13T00:52:01.5722063Z"
+    },
+    "MessageType": "SyncPlayCommand"
+   }
+  },
+  {
+   "at": 1794531121548,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000826",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "Data": {
+      "State": "Paused",
+      "Reason": "Ready"
+     },
+     "Type": "StateUpdate"
+    },
+    "MessageType": "SyncPlayGroupUpdate"
+   }
+  },
+  {
+   "at": 1794531121516,
+   "from": "B",
+   "path": "/SyncPlay/Ready",
+   "body": {
+    "When": "2026-11-13T00:52:01.516Z",
+    "PositionTicks": 62000000,
+    "IsPlaying": false,
+    "PlaylistItemId": "00000000000000000000000000000809"
+   },
+   "status": 204
+  },
+  {
+   "at": 1794531121549,
+   "to": "B",
+   "message": {
+    "MessageId": "00000000000000000000000000000827",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "PlaylistItemId": "00000000000000000000000000000809",
+     "When": "2026-11-13T00:52:01.2074051Z",
+     "PositionTicks": 62000000,
+     "Command": "Pause",
+     "EmittedAt": "2026-11-13T00:52:01.5722063Z"
+    },
+    "MessageType": "SyncPlayCommand"
+   }
+  },
+  {
+   "at": 1794531121549,
+   "to": "B",
+   "message": {
+    "MessageId": "00000000000000000000000000000828",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "Data": {
+      "State": "Paused",
+      "Reason": "Ready"
+     },
+     "Type": "StateUpdate"
+    },
+    "MessageType": "SyncPlayGroupUpdate"
+   }
+  },
+  {
+   "at": 1794531122051,
+   "step": "reprise, puis seek à 20 s en lecture"
+  },
+  {
+   "at": 1794531122090,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000829",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "PlaylistItemId": "00000000000000000000000000000809",
+     "When": "2026-11-13T00:52:02.6135714Z",
+     "PositionTicks": 62000000,
+     "Command": "Unpause",
+     "EmittedAt": "2026-11-13T00:52:02.1135877Z"
+    },
+    "MessageType": "SyncPlayCommand"
+   }
+  },
+  {
+   "at": 1794531122090,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000830",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "Data": {
+      "State": "Playing",
+      "Reason": "Unpause"
+     },
+     "Type": "StateUpdate"
+    },
+    "MessageType": "SyncPlayGroupUpdate"
+   }
+  },
+  {
+   "at": 1794531122090,
+   "to": "B",
+   "message": {
+    "MessageId": "00000000000000000000000000000831",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "PlaylistItemId": "00000000000000000000000000000809",
+     "When": "2026-11-13T00:52:02.6135714Z",
+     "PositionTicks": 62000000,
+     "Command": "Unpause",
+     "EmittedAt": "2026-11-13T00:52:02.1135877Z"
+    },
+    "MessageType": "SyncPlayCommand"
+   }
+  },
+  {
+   "at": 1794531122090,
+   "to": "B",
+   "message": {
+    "MessageId": "00000000000000000000000000000832",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "Data": {
+      "State": "Playing",
+      "Reason": "Unpause"
+     },
+     "Type": "StateUpdate"
+    },
+    "MessageType": "SyncPlayGroupUpdate"
+   }
+  },
+  {
+   "at": 1794531122052,
+   "from": "A",
+   "path": "/SyncPlay/Unpause",
+   "body": null,
+   "status": 204
+  },
+  {
+   "at": 1794531123021,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000833",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "PlaylistItemId": "00000000000000000000000000000809",
+     "When": "2026-11-13T00:52:03.0450354Z",
+     "PositionTicks": 200000000,
+     "Command": "Seek",
+     "EmittedAt": "2026-11-13T00:52:03.0450424Z"
+    },
+    "MessageType": "SyncPlayCommand"
+   }
+  },
+  {
+   "at": 1794531123021,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000834",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "Data": {
+      "State": "Waiting",
+      "Reason": "Seek"
+     },
+     "Type": "StateUpdate"
+    },
+    "MessageType": "SyncPlayGroupUpdate"
+   }
+  },
+  {
+   "at": 1794531123021,
+   "to": "B",
+   "message": {
+    "MessageId": "00000000000000000000000000000835",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "PlaylistItemId": "00000000000000000000000000000809",
+     "When": "2026-11-13T00:52:03.0450354Z",
+     "PositionTicks": 200000000,
+     "Command": "Seek",
+     "EmittedAt": "2026-11-13T00:52:03.0450424Z"
+    },
+    "MessageType": "SyncPlayCommand"
+   }
+  },
+  {
+   "at": 1794531123021,
+   "to": "B",
+   "message": {
+    "MessageId": "00000000000000000000000000000836",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "Data": {
+      "State": "Waiting",
+      "Reason": "Seek"
+     },
+     "Type": "StateUpdate"
+    },
+    "MessageType": "SyncPlayGroupUpdate"
+   }
+  },
+  {
+   "at": 1794531122993,
+   "from": "A",
+   "path": "/SyncPlay/Seek",
+   "body": {
+    "PositionTicks": 200000000
+   },
+   "status": 204
+  },
+  {
+   "at": 1794531123297,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000837",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "PlaylistItemId": "00000000000000000000000000000809",
+     "When": "2026-11-13T00:52:03.3216647Z",
+     "PositionTicks": 200000000,
+     "Command": "Pause",
+     "EmittedAt": "2026-11-13T00:52:03.3216877Z"
+    },
+    "MessageType": "SyncPlayCommand"
+   }
+  },
+  {
+   "at": 1794531123273,
+   "from": "A",
+   "path": "/SyncPlay/Ready",
+   "body": {
+    "When": "2026-11-13T00:52:03.273Z",
+    "PositionTicks": 200000000,
+    "IsPlaying": false,
+    "PlaylistItemId": "00000000000000000000000000000809"
+   },
+   "status": 204
+  },
+  {
+   "at": 1794531123481,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000838",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "PlaylistItemId": "00000000000000000000000000000809",
+     "When": "2026-11-13T00:52:03.7424067Z",
+     "PositionTicks": 200000000,
+     "Command": "Unpause",
+     "EmittedAt": "2026-11-13T00:52:03.502426Z"
+    },
+    "MessageType": "SyncPlayCommand"
+   }
+  },
+  {
+   "at": 1794531123481,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000839",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "Data": {
+      "State": "Playing",
+      "Reason": "Ready"
+     },
+     "Type": "StateUpdate"
+    },
+    "MessageType": "SyncPlayGroupUpdate"
+   }
+  },
+  {
+   "at": 1794531123481,
+   "to": "B",
+   "message": {
+    "MessageId": "00000000000000000000000000000840",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "PlaylistItemId": "00000000000000000000000000000809",
+     "When": "2026-11-13T00:52:03.7424067Z",
+     "PositionTicks": 200000000,
+     "Command": "Unpause",
+     "EmittedAt": "2026-11-13T00:52:03.502426Z"
+    },
+    "MessageType": "SyncPlayCommand"
+   }
+  },
+  {
+   "at": 1794531123481,
+   "to": "B",
+   "message": {
+    "MessageId": "00000000000000000000000000000841",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "Data": {
+      "State": "Playing",
+      "Reason": "Ready"
+     },
+     "Type": "StateUpdate"
+    },
+    "MessageType": "SyncPlayGroupUpdate"
+   }
+  },
+  {
+   "at": 1794531123452,
+   "from": "B",
+   "path": "/SyncPlay/Ready",
+   "body": {
+    "When": "2026-11-13T00:52:03.452Z",
+    "PositionTicks": 200000000,
+    "IsPlaying": false,
+    "PlaylistItemId": "00000000000000000000000000000809"
+   },
+   "status": 204
+  },
+  {
+   "at": 1794531124083,
+   "step": "B cale en connaissant sa position : seek sur lui"
+  },
+  {
+   "at": 1794531124724,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000842",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "PlaylistItemId": "00000000000000000000000000000809",
+     "When": "2026-11-13T00:52:04.7490665Z",
+     "PositionTicks": 211000000,
+     "Command": "Seek",
+     "EmittedAt": "2026-11-13T00:52:04.7490769Z"
+    },
+    "MessageType": "SyncPlayCommand"
+   }
+  },
+  {
+   "at": 1794531124724,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000843",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "Data": {
+      "State": "Waiting",
+      "Reason": "Seek"
+     },
+     "Type": "StateUpdate"
+    },
+    "MessageType": "SyncPlayGroupUpdate"
+   }
+  },
+  {
+   "at": 1794531124724,
+   "to": "B",
+   "message": {
+    "MessageId": "00000000000000000000000000000844",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "PlaylistItemId": "00000000000000000000000000000809",
+     "When": "2026-11-13T00:52:04.7490665Z",
+     "PositionTicks": 211000000,
+     "Command": "Seek",
+     "EmittedAt": "2026-11-13T00:52:04.7490769Z"
+    },
+    "MessageType": "SyncPlayCommand"
+   }
+  },
+  {
+   "at": 1794531124724,
+   "to": "B",
+   "message": {
+    "MessageId": "00000000000000000000000000000845",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "Data": {
+      "State": "Waiting",
+      "Reason": "Seek"
+     },
+     "Type": "StateUpdate"
+    },
+    "MessageType": "SyncPlayGroupUpdate"
+   }
+  },
+  {
+   "at": 1794531124684,
+   "from": "B",
+   "path": "/SyncPlay/Seek",
+   "body": {
+    "PositionTicks": 211000000
+   },
+   "status": 204
+  },
+  {
+   "at": 1794531125010,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000846",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "PlaylistItemId": "00000000000000000000000000000809",
+     "When": "2026-11-13T00:52:05.0352179Z",
+     "PositionTicks": 211000000,
+     "Command": "Pause",
+     "EmittedAt": "2026-11-13T00:52:05.035244Z"
+    },
+    "MessageType": "SyncPlayCommand"
+   }
+  },
+  {
+   "at": 1794531124976,
+   "from": "A",
+   "path": "/SyncPlay/Ready",
+   "body": {
+    "When": "2026-11-13T00:52:04.976Z",
+    "PositionTicks": 211000000,
+    "IsPlaying": false,
+    "PlaylistItemId": "00000000000000000000000000000809"
+   },
+   "status": 204
+  },
+  {
+   "at": 1794531125044,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000847",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "PlaylistItemId": "00000000000000000000000000000809",
+     "When": "2026-11-13T00:52:05.3083348Z",
+     "PositionTicks": 211000000,
+     "Command": "Unpause",
+     "EmittedAt": "2026-11-13T00:52:05.0683552Z"
+    },
+    "MessageType": "SyncPlayCommand"
+   }
+  },
+  {
+   "at": 1794531125044,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000848",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "Data": {
+      "State": "Playing",
+      "Reason": "Ready"
+     },
+     "Type": "StateUpdate"
+    },
+    "MessageType": "SyncPlayGroupUpdate"
+   }
+  },
+  {
+   "at": 1794531125011,
+   "from": "B",
+   "path": "/SyncPlay/Ready",
+   "body": {
+    "When": "2026-11-13T00:52:05.011Z",
+    "PositionTicks": 211000000,
+    "IsPlaying": false,
+    "PlaylistItemId": "00000000000000000000000000000809"
+   },
+   "status": 204
+  },
+  {
+   "at": 1794531125044,
+   "to": "B",
+   "message": {
+    "MessageId": "00000000000000000000000000000849",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "PlaylistItemId": "00000000000000000000000000000809",
+     "When": "2026-11-13T00:52:05.3083348Z",
+     "PositionTicks": 211000000,
+     "Command": "Unpause",
+     "EmittedAt": "2026-11-13T00:52:05.0683552Z"
+    },
+    "MessageType": "SyncPlayCommand"
+   }
+  },
+  {
+   "at": 1794531125044,
+   "to": "B",
+   "message": {
+    "MessageId": "00000000000000000000000000000850",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "Data": {
+      "State": "Playing",
+      "Reason": "Ready"
+     },
+     "Type": "StateUpdate"
+    },
+    "MessageType": "SyncPlayGroupUpdate"
+   }
+  },
+  {
+   "at": 1794531125645,
+   "step": "B cale sans position : Buffering"
+  },
+  {
+   "at": 1794531126273,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000851",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "PlaylistItemId": "00000000000000000000000000000809",
+     "When": "2026-11-13T00:52:06.2974727Z",
+     "PositionTicks": 220891379,
+     "Command": "Pause",
+     "EmittedAt": "2026-11-13T00:52:06.2974771Z"
+    },
+    "MessageType": "SyncPlayCommand"
+   }
+  },
+  {
+   "at": 1794531126273,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000852",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "Data": {
+      "State": "Waiting",
+      "Reason": "Buffer"
+     },
+     "Type": "StateUpdate"
+    },
+    "MessageType": "SyncPlayGroupUpdate"
+   }
+  },
+  {
+   "at": 1794531126273,
+   "to": "B",
+   "message": {
+    "MessageId": "00000000000000000000000000000853",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "Data": {
+      "State": "Waiting",
+      "Reason": "Buffer"
+     },
+     "Type": "StateUpdate"
+    },
+    "MessageType": "SyncPlayGroupUpdate"
+   }
+  },
+  {
+   "at": 1794531126248,
+   "from": "B",
+   "path": "/SyncPlay/Buffering",
+   "body": {
+    "When": "2026-11-13T00:52:06.248Z",
+    "PositionTicks": 220000000,
+    "IsPlaying": false,
+    "PlaylistItemId": "00000000000000000000000000000809"
+   },
+   "status": 204
+  },
+  {
+   "at": 1794531126612,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000854",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "PlaylistItemId": "00000000000000000000000000000809",
+     "When": "2026-11-13T00:52:06.8766013Z",
+     "PositionTicks": 220891379,
+     "Command": "Unpause",
+     "EmittedAt": "2026-11-13T00:52:06.6366925Z"
+    },
+    "MessageType": "SyncPlayCommand"
+   }
+  },
+  {
+   "at": 1794531126612,
+   "to": "B",
+   "message": {
+    "MessageId": "00000000000000000000000000000855",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "PlaylistItemId": "00000000000000000000000000000809",
+     "When": "2026-11-13T00:52:06.8766013Z",
+     "PositionTicks": 220891379,
+     "Command": "Unpause",
+     "EmittedAt": "2026-11-13T00:52:06.6366925Z"
+    },
+    "MessageType": "SyncPlayCommand"
+   }
+  },
+  {
+   "at": 1794531126613,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000856",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "Data": {
+      "State": "Playing",
+      "Reason": "Ready"
+     },
+     "Type": "StateUpdate"
+    },
+    "MessageType": "SyncPlayGroupUpdate"
+   }
+  },
+  {
+   "at": 1794531126614,
+   "to": "B",
+   "message": {
+    "MessageId": "00000000000000000000000000000857",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "Data": {
+      "State": "Playing",
+      "Reason": "Ready"
+     },
+     "Type": "StateUpdate"
+    },
+    "MessageType": "SyncPlayGroupUpdate"
+   }
+  },
+  {
+   "at": 1794531126574,
+   "from": "B",
+   "path": "/SyncPlay/Ready",
+   "body": {
+    "When": "2026-11-13T00:52:06.574Z",
+    "PositionTicks": 220000000,
+    "IsPlaying": false,
+    "PlaylistItemId": "00000000000000000000000000000809"
+   },
+   "status": 204
+  },
+  {
+   "at": 1794531127316,
+   "step": "seek à 30 s ; A se dit prêt 3 s trop loin"
+  },
+  {
+   "at": 1794531127749,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000858",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "PlaylistItemId": "00000000000000000000000000000809",
+     "When": "2026-11-13T00:52:07.773356Z",
+     "PositionTicks": 300000000,
+     "Command": "Seek",
+     "EmittedAt": "2026-11-13T00:52:07.7733626Z"
+    },
+    "MessageType": "SyncPlayCommand"
+   }
+  },
+  {
+   "at": 1794531127749,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000859",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "Data": {
+      "State": "Waiting",
+      "Reason": "Seek"
+     },
+     "Type": "StateUpdate"
+    },
+    "MessageType": "SyncPlayGroupUpdate"
+   }
+  },
+  {
+   "at": 1794531127749,
+   "to": "B",
+   "message": {
+    "MessageId": "00000000000000000000000000000860",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "PlaylistItemId": "00000000000000000000000000000809",
+     "When": "2026-11-13T00:52:07.773356Z",
+     "PositionTicks": 300000000,
+     "Command": "Seek",
+     "EmittedAt": "2026-11-13T00:52:07.7733626Z"
+    },
+    "MessageType": "SyncPlayCommand"
+   }
+  },
+  {
+   "at": 1794531127749,
+   "to": "B",
+   "message": {
+    "MessageId": "00000000000000000000000000000861",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "Data": {
+      "State": "Waiting",
+      "Reason": "Seek"
+     },
+     "Type": "StateUpdate"
+    },
+    "MessageType": "SyncPlayGroupUpdate"
+   }
+  },
+  {
+   "at": 1794531127718,
+   "from": "A",
+   "path": "/SyncPlay/Seek",
+   "body": {
+    "PositionTicks": 300000000
+   },
+   "status": 204
+  },
+  {
+   "at": 1794531128019,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000862",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "PlaylistItemId": "00000000000000000000000000000809",
+     "When": "2026-11-13T00:52:07.773356Z",
+     "PositionTicks": 300000000,
+     "Command": "Seek",
+     "EmittedAt": "2026-11-13T00:52:08.04393Z"
+    },
+    "MessageType": "SyncPlayCommand"
+   }
+  },
+  {
+   "at": 1794531128019,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000863",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "Data": {
+      "State": "Waiting",
+      "Reason": "Ready"
+     },
+     "Type": "StateUpdate"
+    },
+    "MessageType": "SyncPlayGroupUpdate"
+   }
+  },
+  {
+   "at": 1794531128019,
+   "to": "B",
+   "message": {
+    "MessageId": "00000000000000000000000000000864",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "Data": {
+      "State": "Waiting",
+      "Reason": "Ready"
+     },
+     "Type": "StateUpdate"
+    },
+    "MessageType": "SyncPlayGroupUpdate"
+   }
+  },
+  {
+   "at": 1794531128000,
+   "from": "A",
+   "path": "/SyncPlay/Ready",
+   "body": {
+    "When": "2026-11-13T00:52:08.000Z",
+    "PositionTicks": 330000000,
+    "IsPlaying": false,
+    "PlaylistItemId": "00000000000000000000000000000809"
+   },
+   "status": 204
+  },
+  {
+   "at": 1794531128340,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000865",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "PlaylistItemId": "00000000000000000000000000000809",
+     "When": "2026-11-13T00:52:08.3655334Z",
+     "PositionTicks": 300000000,
+     "Command": "Pause",
+     "EmittedAt": "2026-11-13T00:52:08.3655455Z"
+    },
+    "MessageType": "SyncPlayCommand"
+   }
+  },
+  {
+   "at": 1794531128321,
+   "from": "A",
+   "path": "/SyncPlay/Ready",
+   "body": {
+    "When": "2026-11-13T00:52:08.321Z",
+    "PositionTicks": 300000000,
+    "IsPlaying": false,
+    "PlaylistItemId": "00000000000000000000000000000809"
+   },
+   "status": 204
+  },
+  {
+   "at": 1794531128366,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000866",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "PlaylistItemId": "00000000000000000000000000000809",
+     "When": "2026-11-13T00:52:08.6305714Z",
+     "PositionTicks": 300000000,
+     "Command": "Unpause",
+     "EmittedAt": "2026-11-13T00:52:08.3910103Z"
+    },
+    "MessageType": "SyncPlayCommand"
+   }
+  },
+  {
+   "at": 1794531128366,
+   "to": "B",
+   "message": {
+    "MessageId": "00000000000000000000000000000867",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "PlaylistItemId": "00000000000000000000000000000809",
+     "When": "2026-11-13T00:52:08.6305714Z",
+     "PositionTicks": 300000000,
+     "Command": "Unpause",
+     "EmittedAt": "2026-11-13T00:52:08.3910103Z"
+    },
+    "MessageType": "SyncPlayCommand"
+   }
+  },
+  {
+   "at": 1794531128367,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000868",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "Data": {
+      "State": "Playing",
+      "Reason": "Ready"
+     },
+     "Type": "StateUpdate"
+    },
+    "MessageType": "SyncPlayGroupUpdate"
+   }
+  },
+  {
+   "at": 1794531128341,
+   "from": "B",
+   "path": "/SyncPlay/Ready",
+   "body": {
+    "When": "2026-11-13T00:52:08.341Z",
+    "PositionTicks": 300000000,
+    "IsPlaying": false,
+    "PlaylistItemId": "00000000000000000000000000000809"
+   },
+   "status": 204
+  },
+  {
+   "at": 1794531128368,
+   "to": "B",
+   "message": {
+    "MessageId": "00000000000000000000000000000869",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "Data": {
+      "State": "Playing",
+      "Reason": "Ready"
+     },
+     "Type": "StateUpdate"
+    },
+    "MessageType": "SyncPlayGroupUpdate"
+   }
+  },
+  {
+   "at": 1794531128970,
+   "step": "B ne lit plus (SetIgnoreWait) ; seek à 40 s, A seul se dit prêt"
+  },
+  {
+   "at": 1794531129371,
+   "from": "B",
+   "path": "/SyncPlay/SetIgnoreWait",
+   "body": {
+    "IgnoreWait": true
+   },
+   "status": 204
+  },
+  {
+   "at": 1794531129454,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000870",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "PlaylistItemId": "00000000000000000000000000000809",
+     "When": "2026-11-13T00:52:09.469215Z",
+     "PositionTicks": 400000000,
+     "Command": "Seek",
+     "EmittedAt": "2026-11-13T00:52:09.4692238Z"
+    },
+    "MessageType": "SyncPlayCommand"
+   }
+  },
+  {
+   "at": 1794531129454,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000871",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "Data": {
+      "State": "Waiting",
+      "Reason": "Seek"
+     },
+     "Type": "StateUpdate"
+    },
+    "MessageType": "SyncPlayGroupUpdate"
+   }
+  },
+  {
+   "at": 1794531129415,
+   "from": "A",
+   "path": "/SyncPlay/Seek",
+   "body": {
+    "PositionTicks": 400000000
+   },
+   "status": 204
+  },
+  {
+   "at": 1794531129454,
+   "to": "B",
+   "message": {
+    "MessageId": "00000000000000000000000000000872",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "PlaylistItemId": "00000000000000000000000000000809",
+     "When": "2026-11-13T00:52:09.469215Z",
+     "PositionTicks": 400000000,
+     "Command": "Seek",
+     "EmittedAt": "2026-11-13T00:52:09.4692238Z"
+    },
+    "MessageType": "SyncPlayCommand"
+   }
+  },
+  {
+   "at": 1794531129454,
+   "to": "B",
+   "message": {
+    "MessageId": "00000000000000000000000000000873",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "Data": {
+      "State": "Waiting",
+      "Reason": "Seek"
+     },
+     "Type": "StateUpdate"
+    },
+    "MessageType": "SyncPlayGroupUpdate"
+   }
+  },
+  {
+   "at": 1794531129748,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000874",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "PlaylistItemId": "00000000000000000000000000000809",
+     "When": "2026-11-13T00:52:10.0125803Z",
+     "PositionTicks": 400000000,
+     "Command": "Unpause",
+     "EmittedAt": "2026-11-13T00:52:09.7725991Z"
+    },
+    "MessageType": "SyncPlayCommand"
+   }
+  },
+  {
+   "at": 1794531129748,
+   "to": "B",
+   "message": {
+    "MessageId": "00000000000000000000000000000875",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "PlaylistItemId": "00000000000000000000000000000809",
+     "When": "2026-11-13T00:52:10.0125803Z",
+     "PositionTicks": 400000000,
+     "Command": "Unpause",
+     "EmittedAt": "2026-11-13T00:52:09.7725991Z"
+    },
+    "MessageType": "SyncPlayCommand"
+   }
+  },
+  {
+   "at": 1794531129748,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000876",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "Data": {
+      "State": "Playing",
+      "Reason": "Ready"
+     },
+     "Type": "StateUpdate"
+    },
+    "MessageType": "SyncPlayGroupUpdate"
+   }
+  },
+  {
+   "at": 1794531129748,
+   "to": "B",
+   "message": {
+    "MessageId": "00000000000000000000000000000877",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "Data": {
+      "State": "Playing",
+      "Reason": "Ready"
+     },
+     "Type": "StateUpdate"
+    },
+    "MessageType": "SyncPlayGroupUpdate"
+   }
+  },
+  {
+   "at": 1794531129706,
+   "from": "A",
+   "path": "/SyncPlay/Ready",
+   "body": {
+    "When": "2026-11-13T00:52:09.706Z",
+    "PositionTicks": 400000000,
+    "IsPlaying": false,
+    "PlaylistItemId": "00000000000000000000000000000809"
+   },
+   "status": 204
+  },
+  {
+   "at": 1794531130350,
+   "step": "quitter"
+  },
+  {
+   "at": 1794531130381,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000878",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "Data": "Knaoxtest2",
+     "Type": "UserLeft"
+    },
+    "MessageType": "SyncPlayGroupUpdate"
+   }
+  },
+  {
+   "at": 1794531130381,
+   "to": "B",
+   "message": {
+    "MessageId": "00000000000000000000000000000879",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "Data": "00000000-0000-0000-0000-000000000801",
+     "Type": "GroupLeft"
+    },
+    "MessageType": "SyncPlayGroupUpdate"
+   }
+  },
+  {
+   "at": 1794531130350,
+   "from": "B",
+   "path": "/SyncPlay/Leave",
+   "body": null,
+   "status": 204
+  },
+  {
+   "at": 1794531130411,
+   "to": "A",
+   "message": {
+    "MessageId": "00000000000000000000000000000880",
+    "Data": {
+     "GroupId": "00000000000000000000000000000801",
+     "Data": "00000000-0000-0000-0000-000000000801",
+     "Type": "GroupLeft"
+    },
+    "MessageType": "SyncPlayGroupUpdate"
+   }
+  },
+  {
+   "at": 1794531130381,
+   "from": "A",
+   "path": "/SyncPlay/Leave",
+   "body": null,
+   "status": 204
+  }
+ ]
+}

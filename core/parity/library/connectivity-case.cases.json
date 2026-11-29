@@ -1,0 +1,9 @@
+{"cases":[
+{"name":"cause network","input":{"reason":"network"},"expected":{"kind":"device","copy":{"titleKey":"errors:connectivityDeviceTitle","hintKey":"errors:connectivityDeviceHint"}}},
+{"name":"cause timeout","input":{"reason":"timeout"},"expected":{"kind":"server","copy":{"titleKey":"errors:connectivityServerTitle","hintKey":"errors:connectivityServerHint"}}},
+{"name":"cause backend","input":{"reason":"backend"},"expected":{"kind":"server","copy":{"titleKey":"errors:connectivityServerTitle","hintKey":"errors:connectivityServerHint"}}},
+{"name":"cause jellyfin","input":{"reason":"jellyfin"},"expected":{"kind":"jellyfin","copy":{"titleKey":"errors:connectivityJellyfinTitle","hintKey":"errors:connectivityJellyfinHint"}}},
+{"name":"cause null","input":{"reason":null},"expected":{"kind":null,"copy":null}},
+{"name":"cause autre chose","input":{"reason":"autre chose"},"expected":{"kind":null,"copy":null}},
+{"name":"cause ","input":{"reason":""},"expected":{"kind":null,"copy":null}}
+]}

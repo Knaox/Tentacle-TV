@@ -1,0 +1,183 @@
+{
+  "about": "Les studios d'une bibliothèque.",
+  "source": "enregistré — Jellyfin 10.11.11 jetable local (compte Knaoxtest), neutralisé ; liste abrégée aux 8 premiers titres sur 31 ; champ `Key` des données du compte retiré (un identifiant de titre que gitleaks prend pour une clé)",
+  "method": "GET",
+  "path": "/Studios?ParentId=db4c1708cbb5dd1676284a40f2950aba&UserId=11111111111111111111111111111111",
+  "status": 200,
+  "body": {
+    "Items": [
+      {
+        "Name": "Blender Animation Studio",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "86667aa9e531bf96d0a264f3ab285150",
+        "ChannelId": null,
+        "Type": "Studio",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "ItemId": "86667aa9e531bf96d0a264f3ab285150"
+        },
+        "ImageTags": {},
+        "BackdropImageTags": [],
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Unknown"
+      },
+      {
+        "Name": "Blender Foundation",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "66ac02ba6812c3e031d36b31750e19e3",
+        "ChannelId": null,
+        "Type": "Studio",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "ItemId": "66ac02ba6812c3e031d36b31750e19e3"
+        },
+        "ImageTags": {},
+        "BackdropImageTags": [],
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Unknown"
+      },
+      {
+        "Name": "Blender Institute",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "568fcec1200490396b9fc92ea892067c",
+        "ChannelId": null,
+        "Type": "Studio",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "ItemId": "568fcec1200490396b9fc92ea892067c"
+        },
+        "ImageTags": {},
+        "BackdropImageTags": [],
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Unknown"
+      },
+      {
+        "Name": "BONES",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "4e4eb83739ab7c6a9fb46a0325ef7665",
+        "ChannelId": null,
+        "Type": "Studio",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "ItemId": "4e4eb83739ab7c6a9fb46a0325ef7665"
+        },
+        "ImageTags": {},
+        "BackdropImageTags": [],
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Unknown"
+      },
+      {
+        "Name": "Buster Keaton Productions",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "c7d1fee4e30a69b3bf341b6b875d6744",
+        "ChannelId": null,
+        "Type": "Studio",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "ItemId": "c7d1fee4e30a69b3bf341b6b875d6744"
+        },
+        "ImageTags": {},
+        "BackdropImageTags": [],
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Unknown"
+      },
+      {
+        "Name": "Charles Chaplin Productions",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "6cb3ba61298db8b77f49b15acd770ece",
+        "ChannelId": null,
+        "Type": "Studio",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "ItemId": "6cb3ba61298db8b77f49b15acd770ece"
+        },
+        "ImageTags": {
+          "Thumb": "2597d45fbf169a1bb7e90d1e611684fc"
+        },
+        "BackdropImageTags": [],
+        "ImageBlurHashes": {
+          "Thumb": {
+            "2597d45fbf169a1bb7e90d1e611684fc": "W66RP;~qt7D%004n%Mxut7ayM{IU4UD%Rjog%M%MRjfjfQRjRjof"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Unknown"
+      },
+      {
+        "Name": "Columbia Pictures",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "3e8c9b438ab4664dc15b8cdbfce57134",
+        "ChannelId": null,
+        "Type": "Studio",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "ItemId": "3e8c9b438ab4664dc15b8cdbfce57134"
+        },
+        "ImageTags": {
+          "Thumb": "1813d546efca57bf2d583d0a7848345f"
+        },
+        "BackdropImageTags": [],
+        "ImageBlurHashes": {
+          "Thumb": {
+            "1813d546efca57bf2d583d0a7848345f": "WRF5N,t7M_e:%0t6~WozM{NGxaxa5WkCIqIpt7xtERofWBRkbIt6"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Unknown"
+      },
+      {
+        "Name": "dentsu",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "38f50701b39a112bea478b41efaa04ce",
+        "ChannelId": null,
+        "Type": "Studio",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "ItemId": "38f50701b39a112bea478b41efaa04ce"
+        },
+        "ImageTags": {
+          "Thumb": "c2e57fade06fc5ab449a455c4be12f4e"
+        },
+        "BackdropImageTags": [],
+        "ImageBlurHashes": {
+          "Thumb": {
+            "c2e57fade06fc5ab449a455c4be12f4e": "WbBWe~t7RjofD%Rjj[ofj[WBWBay00Rjt7WB-;t7ayRjWBt7ofof"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Unknown"
+      }
+    ],
+    "TotalRecordCount": 0,
+    "StartIndex": 0
+  }
+}

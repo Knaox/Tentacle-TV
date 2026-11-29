@@ -1,0 +1,12 @@
+{
+  "about": "Les titres proches de « Breaking Bad » (une série) selon Jellyfin.",
+  "source": "enregistré — Jellyfin 10.11.11 jetable (local), jeton d'un compte NON administrateur, 12/11/2026 ; identifiants neutralisés",
+  "method": "GET",
+  "path": "/Items/00000000000000000000000000000186/Similar?userId=11111111111111111111111111111111&limit=16&fields=ProviderIds%2CGenres",
+  "status": 200,
+  "body": {
+    "Items": [],
+    "TotalRecordCount": 0,
+    "StartIndex": 0
+  }
+}

@@ -1,0 +1,22 @@
+{"cases":[
+{"name":"cas 1","input":{"key":"movie:603"},"expected":{"mediaType":"movie","tmdbId":603}},
+{"name":"cas 2","input":{"key":"tv:1399"},"expected":{"mediaType":"tv","tmdbId":1399}},
+{"name":"cas 3","input":{"key":"tv:9999999999"},"expected":{"mediaType":"tv","tmdbId":9999999999}},
+{"name":"cas 4","input":{"key":"movie:12345678901"},"expected":null},
+{"name":"cas 5","input":{"key":"movie:0"},"expected":null},
+{"name":"cas 6","input":{"key":"movie:01"},"expected":null},
+{"name":"cas 7","input":{"key":"movie:"},"expected":null},
+{"name":"cas 8","input":{"key":":603"},"expected":null},
+{"name":"cas 9","input":{"key":"series:603"},"expected":null},
+{"name":"cas 10","input":{"key":"MOVIE:603"},"expected":null},
+{"name":"cas 11","input":{"key":"tv:1:2"},"expected":null},
+{"name":"cas 12","input":{"key":"tv:1 "},"expected":null},
+{"name":"cas 13","input":{"key":" tv:1"},"expected":null},
+{"name":"cas 14","input":{"key":"tv:1\n"},"expected":null},
+{"name":"cas 15","input":{"key":"tv:١٢"},"expected":null},
+{"name":"cas 16","input":{"key":"tv:1.5"},"expected":null},
+{"name":"cas 17","input":{"key":"tv:-1"},"expected":null},
+{"name":"cas 18","input":{"key":"tv:1e3"},"expected":null},
+{"name":"cas 19","input":{"key":""},"expected":null},
+{"name":"cas 20","input":{"key":"movie603"},"expected":null}
+]}

@@ -1,0 +1,188 @@
+//! LA SESSION — axe 1 (socle) : à quel serveur on parle, et au nom de qui.
+//!
+//! Jellyfin en DIRECT est le fournisseur toujours présent : le cœur lui parle
+//! avec le jeton de l'UTILISATEUR, jamais une clé d'administration. Le serveur
+//! Tentacle est un fournisseur de plus, facultatif, auquel le cœur parle
+//! exactement comme les clients d'aujourd'hui.
+//!
+//! - `state` : la session en cours, telle que les domaines la lisent ;
+//! - `store` : où elle dort entre deux lancements (les clés d'aujourd'hui) ;
+//! - `direct`, `quick_connect` : se connecter à Jellyfin sans serveur ;
+//! - `server` : se connecter au serveur Tentacle, s'en déconnecter, en changer ;
+//! - `validate` : la session vit-elle encore ? ;
+//! - `verify` : est-ce un serveur Tentacle ? ;
+//! - `pairing` : jumeler une TV par un code (relais ou serveur) ;
+//! - `messages` : ce qui traverse la porte ;
+//! - `tentacle` : le client du serveur Tentacle ;
+//! - `server_info` : qui est un Jellyfin, d'après son adresse ;
+//! - `route` : par où parler à Jellyfin — en direct dès qu'il est joignable,
+//!   sinon par le relais du serveur.
+
+mod direct;
+pub mod discovery;
+pub mod features;
+pub mod impersonation;
+mod messages;
+mod pairing;
+mod quick_connect;
+pub mod rapid;
+pub mod route;
+mod server;
+mod server_info;
+mod state;
+mod store;
+mod tentacle;
+pub mod tv;
+mod validate;
+mod verify;
+
+pub use features::FEATURES;
+pub use messages::{QuickConnectCode, QuickConnectState, SessionAnswer, SessionEvent, SessionIntent};
+pub use pairing::{PAIRING_RELAY_URL, PairingCode, PairingState, PairingVia};
+pub use route::{JellyfinRouteKind, JellyfinRouteReason, JellyfinRouteView};
+pub use server_info::{PublicInfo, PublicInfoError, fetch_public_info};
+pub use state::{Provider, Session, SessionMode, SessionSettings, SessionState, SessionUser, SessionView};
+pub use store::{DirectRecord, device_seed};
+pub use tentacle::{TentacleAccess, TentacleClient, TentacleError};
+pub use validate::{SessionVerdict, boot};
+pub use verify::{ServerCheck, normalize_server_url, verify_server};
+
+use crate::context::CoreContext;
+use crate::door::{Event, Refusal};
+
+/// Met la session en place (ou la retire, `None`) et le DIT : aux clients
+/// (`session/changed`) et aux capacités, qui relisent ce que le serveur
+/// déclare. Toute ouverture, reprise ou fermeture passe par ici.
+pub(crate) fn install(context: &CoreContext, session: Option<Session>) -> Option<SessionView> {
+    let view = session.as_ref().map(Session::view);
+    context.session.set(session);
+    context
+        .events
+        .emit(&Event::Session(SessionEvent::Changed { session: view.clone() }));
+    route::session_changed(context);
+    crate::capabilities::session_changed(context);
+    view
+}
+
+pub async fn handle(context: &CoreContext, intent: SessionIntent) -> Result<SessionAnswer, Refusal> {
+    match intent {
+        SessionIntent::ServerInfo { base_url } => {
+            let info = fetch_public_info(&context.host, &base_url)
+                .await
+                .map_err(|error| Refusal(error.code()))?;
+            context.events.emit(&Event::Session(SessionEvent::ServerIdentified {
+                base_url,
+                server_id: info.id.clone(),
+                ready: info.ready,
+            }));
+            Ok(SessionAnswer::ServerInfo(info))
+        }
+        SessionIntent::Configure {
+            server_url,
+            language,
+            request_timeout_ms,
+            offline,
+        } => {
+            if let Some(server_url) = server_url {
+                let web_server_url =
+                    Some(crate::net::normalize_base_url(&server_url).to_owned()).filter(|url| !url.is_empty());
+                context.session.set_settings(SessionSettings { web_server_url });
+            }
+            if let Some(language) = language {
+                context.net.set_language(Some(language));
+            }
+            if let Some(timeout_ms) = request_timeout_ms {
+                context.net.set_request_timeout_ms(timeout_ms);
+            }
+            if let Some(offline) = offline {
+                context.net.set_offline(offline);
+            }
+            Ok(SessionAnswer::Configure(()))
+        }
+        SessionIntent::Restore => {
+            let view = restore(context).await?;
+            validate::keep_alive(context).await;
+            Ok(SessionAnswer::Restore(view))
+        }
+        SessionIntent::Current => Ok(SessionAnswer::Current(
+            context.session.current().map(|session| session.view()),
+        )),
+        SessionIntent::LoginDirect {
+            base_url,
+            username,
+            password,
+        } => direct::login(context, &base_url, &username, &password)
+            .await
+            .map(SessionAnswer::LoginDirect),
+        SessionIntent::QuickConnectStart { base_url } => quick_connect::start(context, &base_url)
+            .await
+            .map(|code| SessionAnswer::QuickConnectStart(QuickConnectCode { code })),
+        SessionIntent::QuickConnectCancel => {
+            quick_connect::cancel(context);
+            Ok(SessionAnswer::QuickConnectCancel(()))
+        }
+        SessionIntent::Logout => {
+            let done = match context.session.current() {
+                Some(session) if session.mode == SessionMode::Server => server::logout(context, &session).await,
+                _ => {
+                    // Le compte ouvert quitte l'appareil d'abord (sa tuile reste, « déconnecté ») : D-23.
+                    let _ = crate::accounts::direct::sign_out_active(context).await;
+                    direct::logout(context).await
+                }
+            };
+            context.session.set_keep_alive(None);
+            done.map(SessionAnswer::Logout)
+        }
+        SessionIntent::VerifyServer { url } => Ok(SessionAnswer::VerifyServer(verify_server(context, &url).await)),
+        SessionIntent::LoginServer {
+            server_url,
+            username,
+            password,
+        } => {
+            let view = server::login(context, server_url.as_deref(), &username, &password).await?;
+            validate::keep_alive(context).await;
+            Ok(SessionAnswer::LoginServer(view))
+        }
+        SessionIntent::Validate { throttled } => validate::validate(context, throttled)
+            .await
+            .map(SessionAnswer::Validate),
+        SessionIntent::ChangeServer => {
+            context.session.set_keep_alive(None);
+            server::change_server(context).await.map(SessionAnswer::ChangeServer)
+        }
+        SessionIntent::PairStart {
+            via,
+            server_url,
+            device_name,
+        } => pairing::start(context, via, server_url.as_deref(), device_name.as_deref())
+            .await
+            .map(SessionAnswer::PairStart),
+        SessionIntent::PairCancel => {
+            context.session.set_pending(None);
+            Ok(SessionAnswer::PairCancel(()))
+        }
+        SessionIntent::JellyfinRoute => Ok(SessionAnswer::JellyfinRoute(route::view(context))),
+        SessionIntent::NetworkChanged => {
+            route::network_changed(context);
+            Ok(SessionAnswer::NetworkChanged(route::view(context)))
+        }
+        SessionIntent::JellyfinRouteFailed => {
+            route::direct_failed(context);
+            Ok(SessionAnswer::JellyfinRouteFailed(route::view(context)))
+        }
+    }
+}
+
+/// Relit la session du stockage et la met en place. Les domaines apprennent
+/// qu'elle est là par `session/changed`, comme pour une connexion.
+async fn restore(context: &CoreContext) -> Result<Option<SessionView>, Refusal> {
+    let session = store::load(context).await.map_err(|error| Refusal(error.code()))?;
+    // Une session directe que la mémoire de l'appareil ne tient pas se répare (F-24) ; au mieux.
+    if let Some(session) = session.as_ref() {
+        let _ = crate::accounts::direct::session_restored(context, session).await;
+    }
+    Ok(install(context, session))
+}
+
+#[cfg(test)]
+mod tests;

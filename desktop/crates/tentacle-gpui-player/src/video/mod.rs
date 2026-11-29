@@ -1,0 +1,41 @@
+//! La VIDÉO du bureau : libmpv, la vidéo SOUS la vue de GPUI dans la même fenêtre (`surface/`).
+//!
+//! - `mpv/` : la liaison à libmpv (déclarée à la main, asynchrone, un fil d'évènements) ;
+//! - `surface/` : là où mpv dessine, par OS ;
+//! - `host.rs` : ce que la fenêtre prête au lecteur (ancre native, cœur de mpv) ;
+//! - `options.rs` : les options d'un cœur de mpv (décodage matériel, réserve, reprise) ;
+//! - `inner.rs` : l'état du lecteur et les évènements de mpv ; `player.rs` : l'entité et ses gestes ;
+//! - `load.rs`, `translate.rs` : ouverture et propriétés, PURS (testés sans mpv) ;
+//! - `diagnose.rs` : la trace vue de l'interface et le verdict HDR (le couple source / sortie) ;
+//! - `slot.rs` : la place de la vidéo dans l'arbre de GPUI.
+
+pub mod diagnose;
+mod ending;
+mod host;
+mod inner;
+mod load;
+pub mod mpv;
+mod options;
+mod pip_link;
+mod pip_motion;
+mod player;
+mod slot;
+mod subtitles;
+pub mod surface;
+#[cfg(test)]
+mod tests;
+mod translate;
+#[cfg(target_os = "macos")]
+mod vulkan_driver;
+
+pub use host::SurfaceHost;
+pub(crate) use load::{Step as LoadStep, steps as load_steps};
+pub use options::init_options;
+pub use player::Player;
+pub use slot::video_slot;
+
+/// À appeler AVANT la première fenêtre : macOS — le pilote Vulkan est celui du paquet.
+pub fn prepare_platform() {
+    #[cfg(target_os = "macos")]
+    vulkan_driver::pin_bundled();
+}

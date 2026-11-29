@@ -1,0 +1,207 @@
+{
+  "about": "Les derniers ajouts que le compte n'a pas vus (de quoi notifier en différé).",
+  "source": "enregistré — Jellyfin 10.11.11 jetable (local), jeton d'un compte NON administrateur, 12/11/2026 ; identifiants neutralisés",
+  "method": "GET",
+  "path": "/Users/11111111111111111111111111111111/Items/Latest?Limit=6&Fields=ProviderIds%2CDateCreated&EnableImages=false",
+  "status": 200,
+  "body": [
+    {
+      "Name": "Plan 9 from Outer Space",
+      "ServerId": "00000000000000000000000000000000",
+      "Id": "00000000000000000000000000000147",
+      "DateCreated": "2026-10-13T22:50:15.1293069Z",
+      "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+      "PremiereDate": "1957-03-14T23:00:00.0000000Z",
+      "CriticRating": 66,
+      "OfficialRating": "FR-U",
+      "ChannelId": null,
+      "CommunityRating": 4.2,
+      "RunTimeTicks": 600000000,
+      "ProductionYear": 1957,
+      "ProviderIds": {
+        "Imdb": "tt0052077",
+        "Tmdb": "10513"
+      },
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "00000000-0000-0000-0000-000000000147",
+        "ItemId": "00000000000000000000000000000147"
+      },
+      "ChildCount": 0,
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Charade",
+      "ServerId": "00000000000000000000000000000000",
+      "Id": "00000000000000000000000000000189",
+      "DateCreated": "2026-10-13T22:50:14.317322Z",
+      "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+      "PremiereDate": "1963-11-30T23:00:00.0000000Z",
+      "CriticRating": 95,
+      "OfficialRating": "FR-12",
+      "ChannelId": null,
+      "CommunityRating": 7.7,
+      "RunTimeTicks": 600000000,
+      "ProductionYear": 1963,
+      "ProviderIds": {
+        "Imdb": "tt0056923",
+        "Tmdb": "4808"
+      },
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "Rating": 10,
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Likes": true,
+        "Played": false,
+        "Key": "00000000-0000-0000-0000-000000000189",
+        "ItemId": "00000000000000000000000000000189"
+      },
+      "ChildCount": 0,
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "La Dame du vendredi",
+      "ServerId": "00000000000000000000000000000000",
+      "Id": "00000000000000000000000000000158",
+      "DateCreated": "2026-10-13T22:50:13.4913376Z",
+      "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+      "PremiereDate": "1940-01-18T00:00:00.0000000Z",
+      "CriticRating": 99,
+      "OfficialRating": "FR-U",
+      "ChannelId": null,
+      "CommunityRating": 7.388,
+      "RunTimeTicks": 600000000,
+      "ProductionYear": 1940,
+      "ProviderIds": {
+        "Imdb": "tt0032599",
+        "Tmdb": "3085"
+      },
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "00000000-0000-0000-0000-000000000158",
+        "ItemId": "00000000000000000000000000000158"
+      },
+      "ChildCount": 0,
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Sherlock Junior",
+      "ServerId": "00000000000000000000000000000000",
+      "Id": "00000000000000000000000000000156",
+      "DateCreated": "2026-10-13T22:50:11.8213697Z",
+      "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+      "PremiereDate": "1924-04-16T23:00:00.0000000Z",
+      "CriticRating": 87,
+      "OfficialRating": "NR",
+      "ChannelId": null,
+      "CommunityRating": 8.045,
+      "RunTimeTicks": 600000000,
+      "ProductionYear": 1924,
+      "ProviderIds": {
+        "Imdb": "tt0015324",
+        "Tmdb": "992"
+      },
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "00000000-0000-0000-0000-000000000156",
+        "ItemId": "00000000000000000000000000000156"
+      },
+      "ChildCount": 0,
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Le Mécano de la Générale",
+      "ServerId": "00000000000000000000000000000000",
+      "Id": "00000000000000000000000000000157",
+      "DateCreated": "2026-10-13T22:50:10.9923859Z",
+      "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+      "PremiereDate": "1926-12-25T00:00:00.0000000Z",
+      "CriticRating": 92,
+      "OfficialRating": "FR-U",
+      "ChannelId": null,
+      "CommunityRating": 7.9,
+      "RunTimeTicks": 600000000,
+      "ProductionYear": 1926,
+      "ProviderIds": {
+        "Imdb": "tt0017925",
+        "Tmdb": "961"
+      },
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "00000000-0000-0000-0000-000000000157",
+        "ItemId": "00000000000000000000000000000157"
+      },
+      "ChildCount": 0,
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Wing It!",
+      "ServerId": "00000000000000000000000000000000",
+      "Id": "00000000000000000000000000000191",
+      "DateCreated": "2026-10-13T22:50:08.495436Z",
+      "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+      "PremiereDate": "2023-09-05T22:00:00.0000000Z",
+      "ChannelId": null,
+      "CommunityRating": 7,
+      "RunTimeTicks": 600000000,
+      "ProductionYear": 2023,
+      "ProviderIds": {
+        "Imdb": "tt29100749",
+        "Tmdb": "1177628"
+      },
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "00000000-0000-0000-0000-000000000191",
+        "ItemId": "00000000000000000000000000000191"
+      },
+      "ChildCount": 0,
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ]
+}

@@ -1,0 +1,362 @@
+{
+  "about": "Les titres proches de « Le Kid » selon Jellyfin.",
+  "source": "enregistré — Jellyfin 10.11.11 jetable (local), jeton d'un compte NON administrateur, 12/11/2026 ; identifiants neutralisés",
+  "method": "GET",
+  "path": "/Items/00000000000000000000000000000109/Similar?userId=11111111111111111111111111111111&limit=16&fields=ProviderIds%2CGenres",
+  "status": 200,
+  "body": {
+    "Items": [
+      {
+        "Name": "Sherlock Junior",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000156",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "1924-04-16T23:00:00.0000000Z",
+        "CriticRating": 87,
+        "OfficialRating": "NR",
+        "ChannelId": null,
+        "Genres": [
+          "Action",
+          "Comédie",
+          "Mystère"
+        ],
+        "CommunityRating": 8.045,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 1924,
+        "ProviderIds": {
+          "Imdb": "tt0015324",
+          "Tmdb": "992"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "GenreItems": [
+          {
+            "Name": "Action",
+            "Id": "00000000000000000000000000000139"
+          },
+          {
+            "Name": "Comédie",
+            "Id": "00000000000000000000000000000112"
+          },
+          {
+            "Name": "Mystère",
+            "Id": "00000000000000000000000000000159"
+          }
+        ],
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000156",
+          "ItemId": "00000000000000000000000000000156"
+        },
+        "VideoType": "VideoFile",
+        "ImageTags": {
+          "Logo": "00000000000000000000000000000160",
+          "Thumb": "00000000000000000000000000000161",
+          "Primary": "00000000000000000000000000000162"
+        },
+        "BackdropImageTags": [
+          "00000000000000000000000000000163"
+        ],
+        "ImageBlurHashes": {
+          "Backdrop": {
+            "00000000000000000000000000000163": "W8A^OJ=?Mx?GD$D+_2t7xuROR5?b01E3WCt1%L-.N2W=M{xutS9F"
+          },
+          "Logo": {
+            "00000000000000000000000000000160": "H7ONB[IUIU~qIU_3-;9F_3_34nxuRjt7xuj[D%%M"
+          },
+          "Thumb": {
+            "00000000000000000000000000000161": "WwG95C~q-;t7WBofxuxut7t7t7xuofxuxuj[ofof%Mxut7WBWBay"
+          },
+          "Primary": {
+            "00000000000000000000000000000162": "dHG[QK9akX^i?wt2w[o#?F-:IURj^*XTIVnNNvs*RPNH"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Le Mécano de la Générale",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000157",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "1926-12-25T00:00:00.0000000Z",
+        "CriticRating": 92,
+        "OfficialRating": "FR-U",
+        "ChannelId": null,
+        "Genres": [
+          "Comédie",
+          "Guerre",
+          "Romance"
+        ],
+        "CommunityRating": 7.9,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 1926,
+        "ProviderIds": {
+          "Imdb": "tt0017925",
+          "Tmdb": "961"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "GenreItems": [
+          {
+            "Name": "Comédie",
+            "Id": "00000000000000000000000000000112"
+          },
+          {
+            "Name": "Guerre",
+            "Id": "00000000000000000000000000000164"
+          },
+          {
+            "Name": "Romance",
+            "Id": "00000000000000000000000000000165"
+          }
+        ],
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000157",
+          "ItemId": "00000000000000000000000000000157"
+        },
+        "VideoType": "VideoFile",
+        "ImageTags": {
+          "Thumb": "00000000000000000000000000000166",
+          "Primary": "00000000000000000000000000000167",
+          "Logo": "00000000000000000000000000000168"
+        },
+        "BackdropImageTags": [
+          "00000000000000000000000000000169"
+        ],
+        "ImageBlurHashes": {
+          "Backdrop": {
+            "00000000000000000000000000000169": "WTGSDhRjt7-;%Mj[~qxu-;of%Mxu%Mt7xuof?bxu%Mt7xuxu-;j["
+          },
+          "Thumb": {
+            "00000000000000000000000000000166": "WdNmQX^kkX%M-=xu~pM{ofxuRkt6*0tlVsV@Rjs:^,niWUofjrfl"
+          },
+          "Primary": {
+            "00000000000000000000000000000167": "dMI~SpkBEL?u~qR5RPkq%zt7MxIo^+I;9aMdxvNGNGof"
+          },
+          "Logo": {
+            "00000000000000000000000000000168": "OSFrd;awVsWARjt2Rk0;R+IpRkRjNHjbRO%Lt3jYt5oJxa"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Big Buck Bunny",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000110",
+        "HasSubtitles": true,
+        "Container": "mkv",
+        "PremiereDate": "2008-04-09T22:00:00.0000000Z",
+        "OfficialRating": "FR-TP",
+        "ChannelId": null,
+        "Genres": [
+          "Animation",
+          "Comédie",
+          "Familial"
+        ],
+        "CommunityRating": 6.473,
+        "RunTimeTicks": 600210000,
+        "ProductionYear": 2008,
+        "ProviderIds": {
+          "Imdb": "tt1254207",
+          "Tmdb": "10378"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "GenreItems": [
+          {
+            "Name": "Animation",
+            "Id": "00000000000000000000000000000106"
+          },
+          {
+            "Name": "Comédie",
+            "Id": "00000000000000000000000000000112"
+          },
+          {
+            "Name": "Familial",
+            "Id": "00000000000000000000000000000113"
+          }
+        ],
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 1,
+          "IsFavorite": false,
+          "LastPlayedDate": "2026-11-01T20:00:00.0000000Z",
+          "Played": true,
+          "Key": "00000000-0000-0000-0000-000000000110",
+          "ItemId": "00000000000000000000000000000110"
+        },
+        "VideoType": "VideoFile",
+        "ImageTags": {
+          "Primary": "00000000000000000000000000000132",
+          "Thumb": "00000000000000000000000000000133",
+          "Logo": "00000000000000000000000000000134"
+        },
+        "BackdropImageTags": [
+          "00000000000000000000000000000135"
+        ],
+        "ImageBlurHashes": {
+          "Backdrop": {
+            "00000000000000000000000000000135": "W~IF-;x^ocX9Wrt7?wWssmozj]ofkYIojFj[e.flT1S4a}R*axj]"
+          },
+          "Primary": {
+            "00000000000000000000000000000132": "ddP?p_-;.8_3~qbHWBjZx]x[kCWB_NofMxkC%Mj[Rjay"
+          },
+          "Thumb": {
+            "00000000000000000000000000000133": "WfQJ}{x^=]^*xY?a?vW=oLxZoJof^fs.EOR+WCWV~WxZW.R.WXt6"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "La Dame du vendredi",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000158",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "1940-01-18T00:00:00.0000000Z",
+        "CriticRating": 99,
+        "OfficialRating": "FR-U",
+        "ChannelId": null,
+        "Genres": [
+          "Comédie",
+          "Romance",
+          "Crime"
+        ],
+        "CommunityRating": 7.388,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 1940,
+        "ProviderIds": {
+          "Imdb": "tt0032599",
+          "Tmdb": "3085"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "GenreItems": [
+          {
+            "Name": "Comédie",
+            "Id": "00000000000000000000000000000112"
+          },
+          {
+            "Name": "Romance",
+            "Id": "00000000000000000000000000000165"
+          },
+          {
+            "Name": "Crime",
+            "Id": "00000000000000000000000000000170"
+          }
+        ],
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000158",
+          "ItemId": "00000000000000000000000000000158"
+        },
+        "VideoType": "VideoFile",
+        "ImageTags": {
+          "Thumb": "00000000000000000000000000000171",
+          "Primary": "00000000000000000000000000000172",
+          "Logo": "00000000000000000000000000000173"
+        },
+        "BackdropImageTags": [
+          "00000000000000000000000000000174"
+        ],
+        "ImageBlurHashes": {
+          "Backdrop": {
+            "00000000000000000000000000000174": "WAD9#O~q_3_3xuWB~qxuWBxu%M%M00Rj9FD%xuofRjIURjIUt7WB"
+          },
+          "Thumb": {
+            "00000000000000000000000000000171": "W~O3qc%M%M%2tRt7~qa|afniR*ofr?WBM{V@WVt7xat7ofo1tRt7"
+          },
+          "Primary": {
+            "00000000000000000000000000000172": "dZKA=?~WE4^g0fD%V?agIERht2IXMz%Lt7f8X-OYa#t7"
+          },
+          "Logo": {
+            "00000000000000000000000000000173": "NAKGEYsnJR=J1wWW=JNu]ma|WpJRsno1Nuw{Nusn"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Metropolis",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000102",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "1927-01-10T00:00:00.0000000Z",
+        "CriticRating": 97,
+        "OfficialRating": "FR-TP",
+        "ChannelId": null,
+        "Genres": [
+          "Drame",
+          "Science-Fiction"
+        ],
+        "CommunityRating": 8.082,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 1927,
+        "ProviderIds": {
+          "Imdb": "tt0017136",
+          "Tmdb": "19"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "GenreItems": [
+          {
+            "Name": "Drame",
+            "Id": "00000000000000000000000000000104"
+          },
+          {
+            "Name": "Science-Fiction",
+            "Id": "00000000000000000000000000000105"
+          }
+        ],
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 1,
+          "IsFavorite": true,
+          "LastPlayedDate": "2026-11-10T20:00:00.0000000Z",
+          "Played": true,
+          "Key": "00000000-0000-0000-0000-000000000102",
+          "ItemId": "00000000000000000000000000000102"
+        },
+        "VideoType": "VideoFile",
+        "ImageTags": {
+          "Primary": "00000000000000000000000000000175",
+          "Thumb": "00000000000000000000000000000176",
+          "Logo": "00000000000000000000000000000177"
+        },
+        "BackdropImageTags": [
+          "00000000000000000000000000000178"
+        ],
+        "ImageBlurHashes": {
+          "Backdrop": {
+            "00000000000000000000000000000178": "W87^}Wt700WB-;ofIUWBxuofM{RjRjj[offQj[j[%MofM{WBt7of"
+          },
+          "Primary": {
+            "00000000000000000000000000000175": "dTDlW6%00NIq?Et6IpWCR$WBxat6M{jr%Lt6xsa{aeoe"
+          },
+          "Thumb": {
+            "00000000000000000000000000000176": "WSCPtcj]04Rjt6t6%LofRkRkIWt5WBofxtRkIWt4--oeIqRkt5oe"
+          },
+          "Logo": {
+            "00000000000000000000000000000177": "N7Rysgj[M{?b-;of9Fxut7xuRjt7~qofRjj[M{M{"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      }
+    ],
+    "TotalRecordCount": 5,
+    "StartIndex": 0
+  }
+}

@@ -1,0 +1,7 @@
+#!/bin/sh
+# Windows (Git Bash) : « python3 » n'y est que le raccourci du Microsoft Store, qui ouvre le Store au
+# lieu de lancer Python. Les outils du chantier appellent `python3` : on passe au vrai, `python`.
+# Mode UTF-8 (`PYTHONUTF8=1`) : les outils lisent leurs fichiers sans préciser l'encodage, ce qui vaut
+# UTF-8 sur macOS et Linux mais cp1252 sous Windows (« 'charmap' codec can't decode »).
+# Mis dans le PATH par `core/tools/env.sh`, sous Windows seulement.
+PYTHONUTF8=1 exec python "$@"

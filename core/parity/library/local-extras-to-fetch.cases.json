@@ -1,0 +1,6 @@
+{"cases":[
+{"name":"cas 1","input":{},"expected":{"trailers":true,"features":true}},
+{"name":"cas 2","input":{"LocalTrailerCount":0,"SpecialFeatureCount":0},"expected":{"trailers":false,"features":false}},
+{"name":"cas 3","input":{"LocalTrailerCount":2},"expected":{"trailers":true,"features":true}},
+{"name":"cas 4","input":{"SpecialFeatureCount":1,"LocalTrailerCount":0},"expected":{"trailers":false,"features":true}}
+]}

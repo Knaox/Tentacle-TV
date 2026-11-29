@@ -1,0 +1,12 @@
+{"cases":[
+{"name":"up, courte","input":{"state":"up","long":false},"expected":{"copy":null,"occasion":"up:short","durationMs":10000}},
+{"name":"up, longue","input":{"state":"up","long":true},"expected":{"copy":null,"occasion":"up:long","durationMs":20000}},
+{"name":"restarting, courte","input":{"state":"restarting","long":false},"expected":{"copy":{"titleKey":"player:jellyfinOutage.restarting","hintKey":"player:jellyfinOutage.hint"},"occasion":"restarting:short","durationMs":10000}},
+{"name":"restarting, longue","input":{"state":"restarting","long":true},"expected":{"copy":{"titleKey":"player:jellyfinOutage.longTitle","hintKey":"player:jellyfinOutage.longHint"},"occasion":"restarting:long","durationMs":20000}},
+{"name":"shutting-down, courte","input":{"state":"shutting-down","long":false},"expected":{"copy":{"titleKey":"player:jellyfinOutage.shuttingDown","hintKey":"player:jellyfinOutage.hint"},"occasion":"shutting-down:short","durationMs":10000}},
+{"name":"shutting-down, longue","input":{"state":"shutting-down","long":true},"expected":{"copy":{"titleKey":"player:jellyfinOutage.longTitle","hintKey":"player:jellyfinOutage.longHint"},"occasion":"shutting-down:long","durationMs":20000}},
+{"name":"down, courte","input":{"state":"down","long":false},"expected":{"copy":{"titleKey":"player:jellyfinOutage.down","hintKey":"player:jellyfinOutage.hint"},"occasion":"down:short","durationMs":10000}},
+{"name":"down, longue","input":{"state":"down","long":true},"expected":{"copy":{"titleKey":"player:jellyfinOutage.longTitle","hintKey":"player:jellyfinOutage.longHint"},"occasion":"down:long","durationMs":20000}},
+{"name":"starting, courte","input":{"state":"starting","long":false},"expected":{"copy":{"titleKey":"player:jellyfinOutage.starting","hintKey":"player:jellyfinOutage.hint"},"occasion":"starting:short","durationMs":10000}},
+{"name":"starting, longue","input":{"state":"starting","long":true},"expected":{"copy":{"titleKey":"player:jellyfinOutage.longTitle","hintKey":"player:jellyfinOutage.longHint"},"occasion":"starting:long","durationMs":20000}}
+]}

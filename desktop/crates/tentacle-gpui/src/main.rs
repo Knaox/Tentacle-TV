@@ -1,0 +1,60 @@
+//! Le bureau GPUI de Tentacle TV — l'assemblage : le kit, le lecteur, chaque zone, puis la coquille.
+
+mod allocator;
+mod octave_launch;
+mod settings_slots;
+
+use tentacle_gpui_shell::{Launch, launch};
+
+fn main() {
+    // Une panique SORT (code 101) au lieu d'avorter : un avortement fait surgir le dialogue
+    // « a quitté de manière imprévue » de macOS AU PREMIER PLAN, devant l'utilisateur.
+    std::panic::set_hook(Box::new(|info| {
+        eprintln!("panique : {info}");
+        std::process::exit(101);
+    }));
+
+    // Avant tout autre fil : ce que le processus règle dans son environnement (pilote Vulkan du paquet).
+    tentacle_gpui_shell::platform::prepare_process();
+
+    let options = Launch::from_env();
+    // Le lecteur : ses variables de banc (`TENTACLE_LIBMPV`, `TENTACLE_MUTE`, `TENTACLE_VIDEO_TRACE`) ne
+    // se lisent que dans un banc — jamais dans un lancement ordinaire ; en arrière-plan, aucune de
+    // ses fenêtres (le PiP) ne passe devant.
+    tentacle_gpui_player::hooks::allow_bench(options.bench_port.is_some());
+    tentacle_gpui_player::hooks::set_background(options.background);
+    // La mémoire : mimalloc rend au système ce qu'il libère (purge périodique), et TOUT DE SUITE à
+    // la fin d'une lecture (le cache de mpv vient de partir) ou après une éviction d'images.
+    allocator::start_reclaimer();
+    tentacle_gpui_player::hooks::set_reclaim(allocator::reclaim_now);
+    tentacle_gpui_kit::runtime::set_reclaim(allocator::reclaim_now);
+    // L'environnement tokio du moteur, ENTRÉ sur le fil de l'interface pour la vie de l'app.
+    let _entered = launch::runtime().enter();
+
+    gpui_platform::application()
+        .with_assets(tentacle_gpui_kit::Assets)
+        .run(move |cx: &mut gpui::App| {
+            gpui_base::init(cx);
+            tentacle_gpui_kit::init(cx);
+            tentacle_gpui_player::init(cx);
+            // Les lignes de Réglages que fournit le lecteur (« Décodage matériel »).
+            settings_slots::install(cx);
+            tentacle_gpui_browse::init(cx);
+            tentacle_gpui_detail::init(cx);
+            tentacle_gpui_accounts::init(cx);
+            tentacle_gpui_admin::init(cx);
+            tentacle_gpui_social::init(cx);
+            tentacle_gpui_extensions::init(cx);
+            tentacle_gpui_octave::init(cx);
+            // Le hors ligne des films (`fiche`) : le pilote de transfert, sur le dossier de l'appareil.
+            tentacle_gpui_offline::init(cx, options.data_dir.clone());
+            // Son disque, lisible de toute zone (Octave : « X libres », « refusé faute de place »).
+            tentacle_gpui_kit::device::set_free_space(tentacle_gpui_offline::driver::disk::free_bytes);
+            // La coquille en dernier : elle démarre le moteur et ouvre la fenêtre sur les routes posées.
+            tentacle_gpui_shell::start(&options, cx);
+            // L'icône de la marque dans le Dock, même pour un binaire lancé hors de son paquet (F-10).
+            tentacle_gpui_shell::platform::set_app_icon(options.background);
+            // « Au démarrage, ouvrir » : Octave ou Tentacle (une adresse d'ouverture imposée l'emporte).
+            octave_launch::install(options.start_route.is_some(), cx);
+        });
+}

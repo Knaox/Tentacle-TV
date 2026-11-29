@@ -1,0 +1,24 @@
+{
+  "about": "Une page d'albums vus par le compte, avec le favori du compte sur chacun (`UserData`).",
+  "source": "documenté — API de Jellyfin 10.11 (`GET /Items?IncludeItemTypes=MusicAlbum`), pas encore relevé sur un serveur réel",
+  "method": "GET",
+  "path": "/Items",
+  "status": 200,
+  "body": {
+    "Items": [
+      {
+        "Name": "Les étés", "ServerId": "00000000000000000000000000000000", "Id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", "Type": "MusicAlbum", "IsFolder": true,
+        "ProductionYear": 1975, "RunTimeTicks": 24000000000, "ChildCount": 12, "AlbumArtist": "Joe",
+        "AlbumArtists": [{ "Name": "Joe", "Id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" }], "ArtistItems": [{ "Name": "Joe", "Id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" }],
+        "ProviderIds": { "MusicBrainzAlbum": "00000002-0000-4000-8000-000000000002", "MusicBrainzReleaseGroup": "00000003-0000-4000-8000-000000000003" },
+        "ImageTags": { "Primary": "pochette1" }, "UserData": { "IsFavorite": true, "PlayCount": 0, "Played": false }
+      },
+      {
+        "Name": "Nuit blanche", "ServerId": "00000000000000000000000000000000", "Id": "cccccccccccccccccccccccccccccccc", "Type": "MusicAlbum", "IsFolder": true,
+        "ChildCount": 3, "AlbumArtists": [], "ArtistItems": [], "ImageTags": {}, "UserData": { "IsFavorite": false }
+      }
+    ],
+    "TotalRecordCount": 120,
+    "StartIndex": 50
+  }
+}

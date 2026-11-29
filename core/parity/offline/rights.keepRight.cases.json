@@ -1,0 +1,14 @@
+{"cases":[
+{"name":"{\"kind\":\"legacy\"}, dernier mot null","input":{"state":{"kind":"legacy"},"lastKnown":null},"expected":"legacy"},
+{"name":"{\"kind\":\"legacy\"}, dernier mot true","input":{"state":{"kind":"legacy"},"lastKnown":true},"expected":"legacy"},
+{"name":"{\"kind\":\"legacy\"}, dernier mot false","input":{"state":{"kind":"legacy"},"lastKnown":false},"expected":"legacy"},
+{"name":"{\"kind\":\"pending\"}, dernier mot null","input":{"state":{"kind":"pending"},"lastKnown":null},"expected":"unknown"},
+{"name":"{\"kind\":\"pending\"}, dernier mot true","input":{"state":{"kind":"pending"},"lastKnown":true},"expected":"granted"},
+{"name":"{\"kind\":\"pending\"}, dernier mot false","input":{"state":{"kind":"pending"},"lastKnown":false},"expected":"refused"},
+{"name":"{\"kind\":\"known\",\"abilities\":{\"keepOffline\":true}}, dernier mot null","input":{"state":{"kind":"known","abilities":{"keepOffline":true}},"lastKnown":null},"expected":"granted"},
+{"name":"{\"kind\":\"known\",\"abilities\":{\"keepOffline\":true}}, dernier mot true","input":{"state":{"kind":"known","abilities":{"keepOffline":true}},"lastKnown":true},"expected":"granted"},
+{"name":"{\"kind\":\"known\",\"abilities\":{\"keepOffline\":true}}, dernier mot false","input":{"state":{"kind":"known","abilities":{"keepOffline":true}},"lastKnown":false},"expected":"granted"},
+{"name":"{\"kind\":\"known\",\"abilities\":{\"keepOffline\":false}}, dernier mot null","input":{"state":{"kind":"known","abilities":{"keepOffline":false}},"lastKnown":null},"expected":"refused"},
+{"name":"{\"kind\":\"known\",\"abilities\":{\"keepOffline\":false}}, dernier mot true","input":{"state":{"kind":"known","abilities":{"keepOffline":false}},"lastKnown":true},"expected":"refused"},
+{"name":"{\"kind\":\"known\",\"abilities\":{\"keepOffline\":false}}, dernier mot false","input":{"state":{"kind":"known","abilities":{"keepOffline":false}},"lastKnown":false},"expected":"refused"}
+]}

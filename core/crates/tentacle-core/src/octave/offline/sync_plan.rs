@@ -1,0 +1,225 @@
+//! La TENUE À JOUR de la musique gardée — `music/syncPlan.ts`. Elle reçoit ce
+//! que l'appareil garde, ce que le serveur dit maintenant, et rend les gestes —
+//! jamais un effet.
+//!
+//! 1. Une playlist gardée a gagné un titre : il est gardé ; elle en a perdu un :
+//!    il quitte l'appareil, sauf si quelque chose d'autre le RETIENT.
+//! 2. Un titre gardé depuis l'extension a maintenant sa version Jellyfin, ou une
+//!    nouvelle identité : la version d'aujourd'hui est gardée, puis — SEULEMENT
+//!    une fois complète — l'ancienne copie part. Jamais un titre sans fichier.
+//! 3. La forme voulue par le serveur a changé (le mode Allégé) : la nouvelle
+//!    forme est gardée, l'ancienne part une fois la nouvelle complète.
+
+use std::collections::HashMap;
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use super::kept::{KeptMusicCollection, KeptMusicTrack, is_held};
+use super::kept_track::kept_to_track;
+use super::ordered::Ordered;
+use crate::octave::track::{Track, TrackRef};
+
+#[derive(Clone, Debug, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "octave/")]
+pub struct WantedForm {
+    /// « original » ou « light ».
+    pub variant: String,
+    pub preset: Option<String>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "octave/")]
+pub struct SyncActions {
+    #[ts(type = "Array<Record<string, unknown>>")]
+    pub keep: Vec<TrackRef>,
+    pub remove_file_ids: Vec<i64>,
+    pub save_collections: Vec<KeptMusicCollection>,
+    pub remove_collections: Vec<String>,
+}
+
+pub fn hold_key(track_key: &str) -> String {
+    format!("track:{track_key}")
+}
+
+/// Au plus quelques sauts (`imp:` → `ytm:t:` → `jf:`) : une boucle dans ce
+/// qu'on a appris ne bloque rien.
+const MAX_HOPS: usize = 4;
+
+/// Le titre d'AUJOURD'HUI de cette clé, en suivant la chaîne des jumeaux ;
+/// `None` : elle n'a pas changé.
+pub fn current_of<'a>(twins: &'a HashMap<String, TrackRef>, key: &str) -> Option<&'a TrackRef> {
+    let mut current: Option<&TrackRef> = None;
+    let mut at = key;
+    for _ in 0..MAX_HOPS {
+        let Some(next) = twins.get(at).filter(|next| next.key() != at && next.key() != key) else {
+            break;
+        };
+        current = Some(next);
+        at = next.key();
+    }
+    current
+}
+
+fn unique(keys: impl IntoIterator<Item = String>) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for key in keys {
+        if !out.contains(&key) {
+            out.push(key);
+        }
+    }
+    out
+}
+
+pub struct SyncInputs<'a> {
+    pub kept: &'a [KeptMusicTrack],
+    pub collections: &'a [KeptMusicCollection],
+    /// Le contenu ACTUEL des playlists gardées, par clé de collection ; absente : non relue.
+    pub playlists: &'a HashMap<String, Vec<TrackRef>>,
+    /// Ce qu'EST aujourd'hui un titre d'ailleurs, par clé `ext:`.
+    pub twins: &'a HashMap<String, TrackRef>,
+    /// La forme voulue par le serveur pour un titre de la bibliothèque, dans l'ordre donné.
+    pub wanted: &'a [(String, WantedForm)],
+}
+
+pub fn plan_sync(input: &SyncInputs<'_>, can_keep: impl Fn(&Track) -> bool) -> SyncActions {
+    let mut files: Ordered<Vec<&KeptMusicTrack>> = Ordered::default();
+    for kept in input.kept.iter().filter(|kept| kept.status != "canceled") {
+        match files.get_mut(&kept.track_key) {
+            Some(copies) => copies.push(kept),
+            None => files.set(&kept.track_key, vec![kept]),
+        }
+    }
+    let mut working: Ordered<KeptMusicCollection> = Ordered::default();
+    for collection in input.collections {
+        working.set(&collection.key, collection.clone());
+    }
+    let mut changed: Ordered<()> = Ordered::default();
+    let mut remove_collections: Ordered<()> = Ordered::default();
+    let mut keep: Ordered<TrackRef> = Ordered::default();
+    let mut remove_files: Vec<i64> = Vec::new();
+    let mut remove_file = |id: i64| {
+        if !remove_files.contains(&id) {
+            remove_files.push(id);
+        }
+    };
+    let canonical = |key: &str| current_of(input.twins, key).map_or(key, |twin| twin.key()).to_owned();
+    let want_keep = |track: &TrackRef, keep: &mut Ordered<TrackRef>| {
+        if !files.contains(track.key()) && can_keep(track) {
+            keep.set(track.key(), track.clone());
+        }
+    };
+    let mut candidates: Ordered<()> = Ordered::default();
+    // 1. Les playlists relues : leurs titres d'aujourd'hui, à leur clé de bibliothèque si elle existe.
+    for key in working.keys() {
+        let Some(collection) = working.get_mut(&key) else {
+            continue;
+        };
+        let Some(now) = input.playlists.get(&key).filter(|_| collection.kind == "playlist") else {
+            continue;
+        };
+        let next = unique(now.iter().map(|track| canonical(track.key())));
+        for track in now {
+            want_keep(current_of(input.twins, track.key()).unwrap_or(track), &mut keep);
+        }
+        for old in &collection.track_keys {
+            if !next.contains(&canonical(old)) {
+                candidates.set(old, ());
+            }
+        }
+        if next != collection.track_keys {
+            collection.track_keys = next;
+            changed.set(&key, ());
+        }
+    }
+    // 2. Les copies d'ailleurs dont la version d'aujourd'hui existe : gardée d'abord, l'ancienne part une fois la nouvelle complète.
+    for (key, copies) in files.iter() {
+        let Some(twin) =
+            current_of(input.twins, key).filter(|_| copies.first().is_some_and(|copy| copy.origin == "external"))
+        else {
+            continue;
+        };
+        let ready = files
+            .get(twin.key())
+            .is_some_and(|ready| ready.iter().any(|copy| copy.status == "complete"));
+        if !ready {
+            want_keep(twin, &mut keep);
+            continue;
+        }
+        copies.iter().for_each(|copy| remove_file(copy.file_id));
+        for collection_key in working.keys() {
+            let Some(collection) = working
+                .get_mut(&collection_key)
+                .filter(|collection| collection.track_keys.iter().any(|known| known == key))
+            else {
+                continue;
+            };
+            collection.track_keys = unique(collection.track_keys.iter().map(|known| {
+                if known == key {
+                    twin.key().to_owned()
+                } else {
+                    known.clone()
+                }
+            }));
+            changed.set(&collection_key, ());
+        }
+        if let Some(hold) = working.delete(&hold_key(key)) {
+            remove_collections.set(&hold.key, ());
+            changed.delete(&hold.key);
+            let moved = KeptMusicCollection {
+                key: hold_key(twin.key()),
+                track_keys: vec![twin.key().to_owned()],
+                ..hold
+            };
+            changed.set(&moved.key, ());
+            working.set(&moved.key.clone(), moved);
+        }
+    }
+    // 3. La forme voulue par le serveur a changé : la nouvelle d'abord, l'ancienne ensuite.
+    for (key, form) in input.wanted {
+        let Some(copies) = files.get(key) else {
+            continue;
+        };
+        match copies
+            .iter()
+            .find(|copy| copy.variant == form.variant && copy.preset == form.preset)
+        {
+            None => {
+                if let Some(first) = copies.first() {
+                    let track = kept_to_track(first, None);
+                    if can_keep(&track) {
+                        keep.set(key, TrackRef::new(track));
+                    }
+                }
+            }
+            Some(matching) if matching.status == "complete" => copies
+                .iter()
+                .filter(|copy| copy.file_id != matching.file_id)
+                .for_each(|copy| remove_file(copy.file_id)),
+            Some(_) => {}
+        }
+    }
+    // 4. Les titres que leur playlist a perdus, et que plus rien ne retient : ils quittent l'appareil.
+    for key in candidates.keys() {
+        if is_held(&key, working.values(), None) {
+            continue;
+        }
+        files
+            .get(&key)
+            .into_iter()
+            .flatten()
+            .for_each(|copy| remove_file(copy.file_id));
+        keep.delete(&key);
+    }
+    SyncActions {
+        keep: keep.values().cloned().collect(),
+        remove_file_ids: remove_files,
+        save_collections: changed
+            .keys()
+            .iter()
+            .filter_map(|key| working.get(key).cloned())
+            .collect(),
+        remove_collections: remove_collections.keys(),
+    }
+}

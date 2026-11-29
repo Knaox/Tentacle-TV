@@ -1,0 +1,165 @@
+{
+  "about": "Les genres d'une bibliothèque.",
+  "source": "enregistré — Jellyfin 10.11.11 jetable local (compte Knaoxtest), neutralisé ; liste abrégée aux 8 premiers titres sur 13",
+  "method": "GET",
+  "path": "/Genres?ParentId=db4c1708cbb5dd1676284a40f2950aba&UserId=11111111111111111111111111111111&Fields=PrimaryImageAspectRatio",
+  "status": 200,
+  "body": {
+    "Items": [
+      {
+        "Name": "Action",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "ce06903d834d2c3417e0889dd4049f3b",
+        "ChannelId": null,
+        "Type": "Genre",
+        "PrimaryImageAspectRatio": 1,
+        "ImageTags": {
+          "Primary": "3afef07d72b1ea3fb070918155be6c8b"
+        },
+        "BackdropImageTags": [],
+        "ImageBlurHashes": {
+          "Primary": {
+            "3afef07d72b1ea3fb070918155be6c8b": "eFGk?;0Mt6E0t9_2$_IUt7NKa$ozs*afkDbfxZxZM{V?kSxtWAxuIU"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Unknown"
+      },
+      {
+        "Name": "Animation",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "074229225b7254292f131f9f49f8dcd6",
+        "ChannelId": null,
+        "Type": "Genre",
+        "PrimaryImageAspectRatio": 1,
+        "ImageTags": {
+          "Primary": "cc242aa611dcb21f9f96a76431b083c9"
+        },
+        "BackdropImageTags": [],
+        "ImageBlurHashes": {
+          "Primary": {
+            "cc242aa611dcb21f9f96a76431b083c9": "eCAd4f0JNH={9a9E-ot6NyRjM|xWRkWFt6tTNGs+M|aejCRRWrbtxa"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Unknown"
+      },
+      {
+        "Name": "Aventure",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "4224b8ea18993e46081c00fa1c46a736",
+        "ChannelId": null,
+        "Type": "Genre",
+        "PrimaryImageAspectRatio": 1,
+        "ImageTags": {
+          "Primary": "162f7d5572bcfa63150ec3ea41240d4f"
+        },
+        "BackdropImageTags": [],
+        "ImageBlurHashes": {
+          "Primary": {
+            "162f7d5572bcfa63150ec3ea41240d4f": "eGHxZ-IpfQE30ot8WXfQWYR.fQfQfQfQfQs@R,fQR.W?4=t8fQx]D%"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Unknown"
+      },
+      {
+        "Name": "Comédie",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "24db514c69de5ddeac2b4d6a5e016e9b",
+        "ChannelId": null,
+        "Type": "Genre",
+        "PrimaryImageAspectRatio": 1,
+        "ImageTags": {
+          "Primary": "587d89ffd26df113308ec6bfb3ba8380"
+        },
+        "BackdropImageTags": [],
+        "ImageBlurHashes": {
+          "Primary": {
+            "587d89ffd26df113308ec6bfb3ba8380": "eWHL9%Iot7%3Sh0MD%Rjt3axnN%Mt8WXR,-:M{jFa$jFxtMzayxrjZ"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Unknown"
+      },
+      {
+        "Name": "Crime",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "83a9dab21914792744c8fb23b9925dc6",
+        "ChannelId": null,
+        "Type": "Genre",
+        "PrimaryImageAspectRatio": 1,
+        "ImageTags": {
+          "Primary": "6a6aaedd6658c3725464deccffd81418"
+        },
+        "BackdropImageTags": [],
+        "ImageBlurHashes": {
+          "Primary": {
+            "6a6aaedd6658c3725464deccffd81418": "eJE2,,4oM_-.E1_L9sR,s?j^IW%1xaIns,9u%2tSIoRiIYt2jcnixa"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Unknown"
+      },
+      {
+        "Name": "Drame",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "6a24d9a479675b918371054b545b59a0",
+        "ChannelId": null,
+        "Type": "Genre",
+        "PrimaryImageAspectRatio": 1,
+        "ImageTags": {
+          "Primary": "9716b47371b59f7cd4c84e4616f7ea79"
+        },
+        "BackdropImageTags": [],
+        "ImageBlurHashes": {
+          "Primary": {
+            "9716b47371b59f7cd4c84e4616f7ea79": "eNExq=|.M{TKRQ0x7KtRn5NF#*t8V[n#S2l8w2jDXTs;kEr=bcWUsA"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Unknown"
+      },
+      {
+        "Name": "Familial",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "97c9eef08fe6b2081998f8af5aeda8dc",
+        "ChannelId": null,
+        "Type": "Genre",
+        "PrimaryImageAspectRatio": 1,
+        "ImageTags": {
+          "Primary": "4d09c145751a4e79cedc4dcb9ab3d5a6"
+        },
+        "BackdropImageTags": [],
+        "ImageBlurHashes": {
+          "Primary": {
+            "4d09c145751a4e79cedc4dcb9ab3d5a6": "ecNv[DflfQWFx]DhWEfQWFM{tkj[fQj]oL_NaefQWBof-:offQt6WB"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Unknown"
+      },
+      {
+        "Name": "Fantastique",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "b5a02d49e56312036249ada3e763b1f8",
+        "ChannelId": null,
+        "Type": "Genre",
+        "PrimaryImageAspectRatio": 1,
+        "ImageTags": {
+          "Primary": "2639c7688587c320132b0f0349f16991"
+        },
+        "BackdropImageTags": [],
+        "ImageBlurHashes": {
+          "Primary": {
+            "2639c7688587c320132b0f0349f16991": "eCB:md.8M|IV59~X~ANIE4NHo~rvR-XAjGD,EPs:jYX79YohxuNGwv"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Unknown"
+      }
+    ],
+    "TotalRecordCount": 0,
+    "StartIndex": 0
+  }
+}

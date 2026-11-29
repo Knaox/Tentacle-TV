@@ -1,0 +1,179 @@
+//! Une RANGÉE de l'accueil : sa description vient de la page (`HomeRowModel`), ses cartes du
+//! moteur (`homeRowCards`), relues quand le moteur dit que la rangée a bougé (`homeUpdate` : un
+//! titre repris, un ajout en direct). Vide, elle se tait.
+use gpui::{Context, Entity, IntoElement, Render, Subscription, Window, div, prelude::*};
+use tentacle_client::{
+    CardModel, Client, Event, HomeRowKind, HomeRowModel, HomeRowShape, HomeRowSource, LibraryEvent, RecoPageView,
+    Refused,
+};
+use tentacle_gpui_kit::cards::sizes;
+use tentacle_gpui_kit::cards::{CardShape, CardSize};
+use tentacle_gpui_kit::engine::{self, Loadable, QueryKey, Resource};
+use tentacle_gpui_kit::rail::{self, Rail, row_skeleton};
+use tentacle_gpui_kit::{i18n, theme};
+
+use crate::ask;
+
+/// La fraîcheur d'une rangée (le `staleTime` du web pour l'accueil).
+const FRESH: std::time::Duration = std::time::Duration::from_secs(30);
+
+fn kind_of(source: HomeRowSource) -> Option<HomeRowKind> {
+    Some(match source {
+        HomeRowSource::Resume => HomeRowKind::Resume,
+        HomeRowSource::NextUp => HomeRowKind::NextUp,
+        HomeRowSource::Watched => HomeRowKind::Watched,
+        HomeRowSource::Watchlist => HomeRowKind::Watchlist,
+        HomeRowSource::Favorites => HomeRowKind::Favorites,
+        HomeRowSource::Latest => HomeRowKind::Latest,
+        HomeRowSource::Reco => return None,
+    })
+}
+
+fn title_of(row: &HomeRowModel) -> String {
+    match (&row.title_key, &row.library) {
+        (Some(key), Some(library)) => i18n::tr_with(key, &[("name", library.name.clone())]),
+        (Some(key), None) => i18n::tr(key),
+        _ => String::new(),
+    }
+}
+
+fn shape_of(row: &HomeRowModel) -> CardShape {
+    match row.shape {
+        HomeRowShape::Landscape | HomeRowShape::Episode => CardShape::Landscape,
+        HomeRowShape::Poster => CardShape::Poster,
+    }
+}
+
+pub struct HomeRow {
+    model: HomeRowModel,
+    kind: Option<HomeRowKind>,
+    size: CardSize,
+    rail: Entity<Rail>,
+    cards: Resource<Vec<CardModel>>,
+    /// Une rangée reco (`recoRow`) : la page « Pour vous », d'où elle tire ses titres.
+    reco: Resource<RecoPageView>,
+    _events: Subscription,
+}
+
+type RowLibrary = Option<(String, Option<String>)>;
+
+async fn cards_of(client: Client, kind: Option<HomeRowKind>, library: RowLibrary) -> Result<Vec<CardModel>, Refused> {
+    match kind {
+        Some(kind) => ask::home_row_cards(client, kind, library).await,
+        // Une rangée « Pour vous » : ses cartes viennent de la page des recommandations.
+        None => Ok(Vec::new()),
+    }
+}
+
+impl HomeRow {
+    pub fn new(model: HomeRowModel, size: CardSize, cx: &mut Context<Self>) -> Self {
+        let kind = kind_of(model.source);
+        let shape = shape_of(&model);
+        let (key, title, see_all) = (model.key.clone(), title_of(&model), model.see_all.clone());
+        let rail = cx.new(|cx| Rail::new(key, title, shape, cx).see_all(see_all).size(size));
+        let library = Self::library_of(&model);
+        let cards = Resource::cached(
+            cx,
+            QueryKey::new("home.row", &model.key),
+            FRESH,
+            |row: &mut Self| &mut row.cards,
+            move |client| cards_of(client, kind, library),
+        );
+        // Une rangée reco lit la page « Pour vous » (une seule demande pour toutes, en cache).
+        let reco = if model.reco_row.is_some() {
+            Resource::cached(
+                cx,
+                crate::reco::page_key(),
+                crate::reco::FRESH,
+                |row: &mut Self| &mut row.reco,
+                crate::reco::reco_view,
+            )
+        } else {
+            Resource::idle()
+        };
+        let mut row = Self {
+            kind,
+            size,
+            rail,
+            cards,
+            reco,
+            _events: engine::on_event(cx, |row: &mut Self, event, cx| {
+                let Event::Library(LibraryEvent::HomeUpdate { query_keys, .. }) = event else {
+                    return;
+                };
+                if row.kind.is_some_and(|kind| kind.refreshed_by(query_keys)) {
+                    row.reload(cx);
+                }
+            }),
+            model,
+        };
+        row.sync(cx);
+        row
+    }
+
+    fn library_of(model: &HomeRowModel) -> RowLibrary {
+        model
+            .library
+            .as_ref()
+            .map(|library| (library.id.clone(), library.collection_type.clone()))
+    }
+
+    fn reload(&mut self, cx: &mut Context<Self>) {
+        let (kind, library) = (self.kind, Self::library_of(&self.model));
+        self.cards
+            .reload(cx, |row| &mut row.cards, move |client| cards_of(client, kind, library));
+    }
+
+    /// Les cartes connues passent au rail (une carte déjà là garde son entité) ; son titre suit
+    /// la langue courante.
+    fn sync(&mut self, cx: &mut Context<Self>) {
+        let title = title_of(&self.model);
+        let cards = self.cards.get().cloned();
+        self.rail.update(cx, |rail, cx| {
+            rail.set_title(title, cx);
+            if let Some(cards) = cards {
+                rail.set_cards(cards, cx);
+            }
+        });
+    }
+}
+
+impl Render for HomeRow {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // Une rangée reco : celle de la page « Pour vous » qui porte son nom ; absente ou vide,
+        // elle se tait.
+        if let Some(name) = &self.model.reco_row {
+            let page_width = f32::from(rail::page_width(window));
+            let width = sizes::fitted_width(
+                sizes::poster_widths(self.size),
+                sizes::POSTER_VW,
+                page_width,
+                f32::from(theme::ROW_GUTTER_DESKTOP),
+            );
+            let found = self
+                .reco
+                .get()
+                .and_then(|view| view.rows.iter().find(|row| &row.key == name))
+                .filter(|row| !row.items.is_empty());
+            return match found {
+                Some(row) => crate::reco::reco_row(row, width).into_any_element(),
+                None => div().into_any_element(),
+            };
+        }
+        self.sync(cx);
+        match self.cards.state() {
+            Loadable::Loading => row_skeleton(
+                &self.model.key,
+                shape_of(&self.model),
+                self.size,
+                f32::from(rail::page_width(window)),
+            )
+            .into_any_element(),
+            // Une rangée qui n'a pas pu se lire se tait : la page reste lisible (`RowErrorState`
+            // du web ne paraît que pour une rangée attendue ; ici la page le dit pour toutes).
+            Loadable::Failed(_) => div().into_any_element(),
+            Loadable::Ready(cards) if cards.is_empty() && self.model.hide_when_empty => div().into_any_element(),
+            Loadable::Ready(_) => self.rail.clone().into_any_element(),
+        }
+    }
+}

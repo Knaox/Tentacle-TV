@@ -1,0 +1,10 @@
+{"cases":[
+{"name":"cas 1","input":{"raw":{"request":true}},"expected":{"request":true}},
+{"name":"cas 2","input":{"raw":{"request":false}},"expected":{"request":false}},
+{"name":"cas 3","input":{"raw":{"request":"true"}},"expected":null},
+{"name":"cas 4","input":{"raw":{}},"expected":null},
+{"name":"cas 5","input":{"raw":null},"expected":null},
+{"name":"cas 6","input":{"raw":[true]},"expected":null},
+{"name":"cas 7","input":{"raw":"oui"},"expected":null},
+{"name":"cas 8","input":{"raw":{"request":1}},"expected":null}
+]}

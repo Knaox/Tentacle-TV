@@ -1,0 +1,15 @@
+{
+ "about": "Octave en direct — le cœur d'un album (POST UserFavoriteItems).",
+ "source": "enregistré — Jellyfin 10.11.11 jetable (local), jeton d'un compte NON administrateur, 13/11/2026 ; identifiants neutralisés",
+ "method": "POST",
+ "path": "/UserFavoriteItems/00000000000000000000000000000118?userId=11111111111111111111111111111111",
+ "status": 200,
+ "body": {
+  "PlaybackPositionTicks": 0,
+  "PlayCount": 0,
+  "IsFavorite": true,
+  "Played": false,
+  "Key": "00000000-0000-0000-0000-000000000118",
+  "ItemId": "00000000000000000000000000000118"
+ }
+}

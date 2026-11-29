@@ -1,0 +1,7 @@
+{"cases":[
+{"name":"cas 1","input":{"raw":{"contract":1,"pages":[{"nav":"/music/requests","view":"/views/requests"},{"nav":"/music/requests","view":"/views/other"},{"nav":"/inconnue","view":"/v"}],"imageHosts":["image.tmdb.org","*.x.org","Image.tmdb.org","localhost","image.tmdb.org"],"generation":"/sync/state"},"navPaths":["/music/requests"]},"expected":{"contract":1,"pages":[{"nav":"/music/requests","view":"/views/requests"}],"imageHosts":["image.tmdb.org"],"generation":"/sync/state"}},
+{"name":"cas 2","input":{"raw":{"contract":1,"pages":[{"nav":"/music/requests","view":"views"}]},"navPaths":["/music/requests"]},"expected":null},
+{"name":"cas 3","input":{"raw":{"contract":1,"pages":[{"nav":"/a","view":"/v"}],"generation":"../x"},"navPaths":["/a"]},"expected":{"contract":1,"pages":[{"nav":"/a","view":"/v"}],"imageHosts":[],"generation":null}},
+{"name":"cas 4","input":{"raw":{"contract":2,"pages":[{"nav":"/a","view":"/v"}]},"navPaths":["/a"]},"expected":null},
+{"name":"cas 5","input":{"raw":null,"navPaths":[]},"expected":null}
+]}

@@ -1,0 +1,16 @@
+{"cases":[
+{"name":"\"\"","input":"","expected":""},
+{"name":"\"abc\"","input":"abc","expected":"abc"},
+{"name":"\"hevc,h264\"","input":"hevc,h264","expected":"hevc%2Ch264"},
+{"name":"\"a b&c=d/é\"","input":"a b&c=d/é","expected":"a%20b%26c%3Dd%2F%C3%A9"},
+{"name":"\"-_.!~*'()Az09\"","input":"-_.!~*'()Az09","expected":"-_.!~*'()Az09"},
+{"name":"\" €\"","input":" €","expected":"%C2%A0%E2%82%AC"},
+{"name":"\"😀+\"","input":"😀+","expected":"%F0%9F%98%80%2B"},
+{"name":"\"100%\"","input":"100%","expected":"100%25"},
+{"name":"\"ligne\\nsuivante\\t\"","input":"ligne\nsuivante\t","expected":"ligne%0Asuivante%09"},
+{"name":"\"\\u0000\"","input":"\u0000","expected":"%00%7F"},
+{"name":"\" !\\\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\"","input":" !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~","expected":"%20!%22%23%24%25%26'()*%2B%2C-.%2F0123456789%3A%3B%3C%3D%3E%3F%40ABCDEFGHIJKLMNOPQRSTUVWXYZ%5B%5C%5D%5E_%60abcdefghijklmnopqrstuvwxyz%7B%7C%7D~"},
+{"name":"\"été à Zoë — « ça »\"","input":"été à Zoë — « ça »","expected":"%C3%A9t%C3%A9%20%C3%A0%20Zo%C3%AB%20%E2%80%94%20%C2%AB%20%C3%A7a%20%C2%BB"},
+{"name":"\"中文/日本語?한국어\"","input":"中文/日本語?한국어","expected":"%E4%B8%AD%E6%96%87%2F%E6%97%A5%E6%9C%AC%E8%AA%9E%3F%ED%95%9C%EA%B5%AD%EC%96%B4"},
+{"name":"\"%2C déjà encodé\"","input":"%2C déjà encodé","expected":"%252C%20d%C3%A9j%C3%A0%20encod%C3%A9"}
+]}

@@ -1,0 +1,100 @@
+{
+  "about": "Une page du catalogue d'une bibliothèque (champs de grille).",
+  "source": "enregistré — Jellyfin 10.11.11 jetable local (compte Knaoxtest), neutralisé ; champ `Key` des données du compte retiré (un identifiant de titre que gitleaks prend pour une clé)",
+  "method": "GET",
+  "path": "/Users/11111111111111111111111111111111/Items?ParentId=d565273fd114d77bdf349a2896867069&SortBy=SortName&SortOrder=Ascending&IncludeItemTypes=Movie,Series&Recursive=true&Fields=RecursiveItemCount&ExcludeLocationTypes=Virtual&IsMissing=false&EnableImageTypes=Primary,Backdrop&ImageTypeLimit=1&Limit=30&StartIndex=0&EnableTotalRecordCount=true&EnableUserData=true",
+  "status": 200,
+  "body": {
+    "Items": [
+      {
+        "Name": "Breaking Bad",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "3aaf1d2f2002de846ae4fd70d27aff80",
+        "PremiereDate": "2008-01-19T23:00:00.0000000Z",
+        "CriticRating": 96,
+        "OfficialRating": "FR-16",
+        "ChannelId": null,
+        "CommunityRating": 8.955,
+        "RunTimeTicks": 0,
+        "ProductionYear": 2008,
+        "IsFolder": true,
+        "Type": "Series",
+        "UserData": {
+          "Rating": 10,
+          "PlayedPercentage": 28.57142857142857,
+          "UnplayedItemCount": 5,
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Likes": true,
+          "Played": false,
+          "ItemId": "3aaf1d2f2002de846ae4fd70d27aff80"
+        },
+        "RecursiveItemCount": 7,
+        "Status": "Ended",
+        "AirDays": [],
+        "ImageTags": {
+          "Primary": "6fac76b6c19c78b0bf3097d3ae9ca0d5"
+        },
+        "BackdropImageTags": [
+          "c793af9fbb1e22a9d96a6f5aa4b35a64"
+        ],
+        "ImageBlurHashes": {
+          "Backdrop": {
+            "c793af9fbb1e22a9d96a6f5aa4b35a64": "WSF?C5tRs8%fkVnhUH-:%Ls:ofoz9|tQN{WBt6xuIVIpe-WER-Rk"
+          },
+          "Primary": {
+            "6fac76b6c19c78b0bf3097d3ae9ca0d5": "d88qZl-:4qE3.6t3M}oz04NH%Lx@9IR.?ZxnITWB.6%L"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Unknown",
+        "EndDate": "2013-09-28T22:00:00.0000000Z"
+      },
+      {
+        "Name": "Cowboy Bebop",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "50619fdf80a44609dabe73d713cc3820",
+        "PremiereDate": "1998-04-02T22:00:00.0000000Z",
+        "OfficialRating": "FR-TP",
+        "ChannelId": null,
+        "CommunityRating": 8.481,
+        "RunTimeTicks": 15000000000,
+        "ProductionYear": 1998,
+        "IsFolder": true,
+        "Type": "Series",
+        "UserData": {
+          "PlayedPercentage": 50,
+          "UnplayedItemCount": 1,
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "ItemId": "50619fdf80a44609dabe73d713cc3820"
+        },
+        "RecursiveItemCount": 2,
+        "Status": "Ended",
+        "AirDays": [],
+        "ImageTags": {
+          "Primary": "8c10cea618caf2fbd2fc254affef3379"
+        },
+        "BackdropImageTags": [
+          "2aeae2241c12762b8980cf29d8cfeaca"
+        ],
+        "ImageBlurHashes": {
+          "Backdrop": {
+            "2aeae2241c12762b8980cf29d8cfeaca": "WWJRmtIqEl?a%gx^?bIUNIxufko#IVjFRPkDRkRP?wslIokDoMoz"
+          },
+          "Primary": {
+            "8c10cea618caf2fbd2fc254affef3379": "dREI|nt6}Es:,@J,W;soAWr?AWr@#.;haeR*w{SgsUWV"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Unknown",
+        "EndDate": "1999-04-23T22:00:00.0000000Z"
+      }
+    ],
+    "TotalRecordCount": 2,
+    "StartIndex": 0
+  }
+}

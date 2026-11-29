@@ -1,0 +1,14 @@
+{"cases":[
+{"name":"cas 1","input":{"item":{"Type":"Series","ProviderIds":{"Tmdb":"1399"}}},"expected":"tv:1399"},
+{"name":"cas 2","input":{"item":{"Type":"Series","ProviderIds":{"tmdb":"1396"}}},"expected":"tv:1396"},
+{"name":"cas 3","input":{"item":{"Type":"Series","ProviderIds":{"Tmdb":"1399","tmdb":"1"}}},"expected":"tv:1399"},
+{"name":"cas 4","input":{"item":{"Type":"Movie","ProviderIds":{"Tmdb":"603"}}},"expected":null},
+{"name":"cas 5","input":{"item":{"Type":"Series","ProviderIds":{"Tmdb":"0"}}},"expected":null},
+{"name":"cas 6","input":{"item":{"Type":"Series","ProviderIds":{"Tmdb":"12345678901"}}},"expected":null},
+{"name":"cas 7","input":{"item":{"Type":"Series","ProviderIds":{"Tmdb":1399}}},"expected":null},
+{"name":"cas 8","input":{"item":{"Type":"Series","ProviderIds":{"Imdb":"tt0944947"}}},"expected":null},
+{"name":"cas 9","input":{"item":{"Type":"Series","ProviderIds":null}},"expected":null},
+{"name":"cas 10","input":{"item":{"Type":"Series"}},"expected":null},
+{"name":"cas 11","input":{"item":{"Type":"Series","ProviderIds":{"Tmdb":" 1399"}}},"expected":null},
+{"name":"cas 12","input":{"item":{"Type":"series","ProviderIds":{"Tmdb":"1399"}}},"expected":null}
+]}

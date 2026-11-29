@@ -1,0 +1,196 @@
+# Les vues des extensions — le contrat d'interface déclaratif (v1)
+
+Capacité serveur **`plugins.views`** (1.51.0). Source du contrat : `packages/shared/src/plugins/views/`
+(types et lecteurs, recopiés dans `apps/backend/src/plugins/views/`) ; le moteur Rust lit À L'IDENTIQUE
+(`core/crates/tentacle-core/src/extensions/views/`, parité `core/parity/extensions/view*.cases.json`).
+Exemples complets : `packages/shared/src/plugins/views/testing/viewFixtures.ts`.
+
+Une extension ne livre plus de code d'interface aux apps de la refonte (web et bureau Dioxus, mobile et TV
+React Native) : elle **sert des schémas**, l'app les dessine avec son système de design. Aucune iframe, aucune
+WebView, aucun code tiers chez un client. Le bundle d'aujourd'hui (`entry`) reste pour les clients déjà livrés ;
+une app qui sait dessiner les vues ne le charge plus.
+
+## 1. Le manifeste
+
+```json
+"views": {
+  "contract": 1,
+  "pages": [
+    { "nav": "/music/requests", "view": "/views/requests" },
+    { "nav": "/admin/plugins/sillon", "view": "/views/admin" }
+  ],
+  "imageHosts": ["image.tmdb.org"],
+  "generation": "/sync/state"
+}
+```
+
+- `nav` = le `path` d'une entrée `navItems` : la page garde ses règles (admin, extension configurée, place dans
+  la navigation). Une page que la navigation ne montre pas à ce compte n'a pas de vue.
+- `view` = une route de l'extension (`^\/[A-Za-z0-9_\-/]{1,100}$`, sans `//`).
+- `imageHosts` : les seuls hôtes `https` d'où une vue tire des images (minuscules, sans joker, 10 au plus).
+- `generation` (facultatif) : une route bon marché qui rend `{ "generation": … }`. L'app la relit toutes les
+  10 s tant qu'une vue de l'extension est à l'écran ; la valeur change → toutes ses vues ouvertes se relisent.
+- `/api/plugins/active` rend ce bloc, lu et filtré, sous `views` (avec la capacité seulement).
+
+## 2. Une vue
+
+`GET /api/plugins/<id><view>?<état…>&lang=fr&client=web&tz=Europe%2FParis&screen=wide&contract=1&origin=…`,
+en-tête `X-Tentacle-View: <id>`. L'APP pose `lang` (fr | en), `client` (web | desktop | mobile | tv), `tz`
+(fuseau IANA : le jour LOCAL d'une diffusion se calcule chez vous), `screen` (phone | wide), `contract`, `origin`
+(l'adresse du serveur Tentacle telle que l'app la joint, `https://tentacle.exemple` : une adresse à copier, un
+webhook à donner — le serveur ne la connaît pas toujours lui-même), et `fresh=1` quand la relecture SUIT un geste de
+l'utilisateur (un `call` abouti, un geste d'app sur un titre, « Actualiser ») : ne servez pas alors une copie gardée.
+`fresh` n'est jamais posé par une relecture de fond (`refreshMs`, génération).
+
+```json
+{ "contract": 1, "title": "Mes demandes", "subtitle": null,
+  "state": { "status": "pending" }, "refreshMs": 10000,
+  "toolbar": [ <geste>… ], "body": [ <nœud>… ],
+  "open": { "path": "/views/title", "params": { "title": "movie:603" }, "as": "sheet" } }
+```
+
+- Les mots viennent de l'extension, **déjà dans la langue** demandée ; du texte NU (jamais de HTML). Sur
+  `client=mobile` ou `tv`, jamais « téléchargement / télécharger / download » dans un texte.
+- `state` : l'état de la vue (onglet, filtres, période…), renvoyé en paramètres à chaque relecture. Un onglet,
+  un filtre, une période de calendrier changent UNE clé et relisent la vue ; l'app garde la vue affichée
+  pendant l'attente (pas de clignotement). Les clés réservées (`lang`, `client`, `tz`, `screen`, `contract`, `origin`,
+  `fresh`) sont ignorées. Valeurs en texte : multi-choix et plage joints par des virgules, interrupteur `1` ou vide.
+- `refreshMs` : relire la vue après N ms (2 000 à 3 600 000) tant qu'elle est à l'écran — chaque réponse dit
+  la suivante (4 s pendant une arrivée, 60 s au repos…).
+- `open` (facultatif) : une vue de l'extension à ouvrir À L'ARRIVÉE de la page, une fois — un LIEN PROFOND (l'app
+  ouvre `/discover?media=movie:603` : la page reçoit `media` en paramètre et rend le hub AVEC `open` vers la fiche).
+  En feuille par défaut (`as: "page"` l'empile). Jamais rejouée par une relecture, un `refreshMs` ni un changement
+  d'état ; ne renvoyez pas la clé d'arrivée dans `state`. Une app d'avant l'ignore : elle montre la page.
+- Refusé (rien n'est dessiné) : `contract` ≠ 1, titre vide, corps vide. Un nœud, un geste, un champ qui ne
+  se lit pas disparaît seul ; un formulaire à qui il manque un champ disparaît en entier.
+
+## 3. Les nœuds (`kind`, liste fermée)
+
+| `kind` | Champs |
+|---|---|
+| `text` | `text` (paragraphes, 4 000), `style` body/caption/title/heading, `tone`, `clamp` (lignes avant « Lire la suite », 1 à 20) |
+| `section` | `title`, `subtitle` (une phrase d'introduction, 300), `collapsed` (repliable si booléen), `actions` (4), `children`, `icon` (devant le titre) |
+| `columns` | `children` (1 à 4, empilés sur un écran étroit) |
+| `header` | `title`, `subtitle`, `image` (affiche), `backdrop`, `meta` (8), `text`, `badges`, `logos`, `subject`, `open` (toute la bannière cliquable), `actions` (6) |
+| `tabs` | `param` (clé d'état), `style` tabs/segmented, `selected`, `tabs` [{ `value`, `label`, `badge`, `icon` (devant le libellé) }] (2 à 12), `sticky` (vrai : la barre reste accrochée en haut de la page au défilement) |
+| `list` | `total`, `items` [ligne] (200 par page), `empty`, `more`, `select`, `thumb` (la forme des vignettes : `square` par défaut — une pochette —, `poster` — une affiche 2:3 —, `round` — une personne) |
+| `grid` | `layout` poster/landscape/square/round, `row` (une rangée horizontale), `total`, `items` [case], `empty`, `more`, `select`, `seeAll` |
+| `carousel` | `slides` [{ `id`, `eyebrow` (le surtitre, 60 : « Tendance cette semaine »), `title`, `subtitle`, `text`, `backdrop`, `poster`, `badges`, `subject`, `open`, `actions` (3) }] (10) |
+| `calendar` | `mode` month/week/agenda, `param` (clé d'état), `value` (la période, nommée par vous : « 2026-11 », « 2026-W46 »), `title` (« Semaine du 9 novembre »), `prev`, `next`, `today` (périodes voisines), `events` (500) |
+| `rating` | **curseur de note** : `label`, `value`, `min` (0,5), `max` (10), `step` (0,5 : demi-étoiles), `submit` (un `call`, reçoit `value`), `clear` |
+| `form` | `id`, `fields` (1 à 12), `submit` (un `call`, reçoit les valeurs), `secondary` (3 ; « Tester » : un `call` `after: none`) |
+| `filters` | `sections` [{ `title`, `summary`, `collapsed`, `fields` }] (12), `resultCount` (« Voir N résultats »), `live` (vrai : chaque changement relit ; faux : un bouton applique) |
+| `table` | `columns` [{ `key`, `label`, `align` start/end }] (8), `rows` [{ `id`, `cells` (une par colonne : texte, ou { `text`, `badge`, `control` }), `open`, `actions` (3) }], `empty` |
+| `notice` | `tone`, `title`, `text`, `actions` (3) |
+| `stats` | `items` [{ `label`, `value`, `hint`, `tone` }] (8) |
+| `facts` | `rows` [{ `label`, `value`, `tone` }] (30) |
+| `progress` | `value` (0 à 1, ou `null`), `label`, `tone`, `etaSec` + `at` |
+| `steps` | `items` [{ `title`, `state` done/current/todo/error, `text`, `children` }] (12) |
+| `code` | `text`, `copy` (bouton « Copier ») |
+| `image` | `image`, `caption` |
+| `actions` | `items` (6 gestes), `style` (`buttons` par défaut ; `tiles` : des TUILES qui se partagent la largeur — icône, libellé, chevron : les entrées d'un hub) |
+| `empty` | `icon`, `title`, `text`, `action` |
+| `divider` | — |
+
+Six niveaux d'imbrication, 1 500 nœuds en tout (éléments des collections compris).
+
+- **Ligne** (`list`) : `id`, `title`, `subtitle`, `text` (une phrase en paragraphes, 600 : où en est la demande), `image`, `icon`, `badges` (4), `meta` (6), `logos` (6),
+  `progress`, `subject`, `open`, `primary` (l'action en tête), `actions` (6, le menu « ⋯ »), `controls` (4 champs
+  toggle/select/number/text, chacun avec `change` : un `call` qui enregistre aussitôt), `detail` (des nœuds :
+  le détail DÉPLIABLE — saisons d'une demande).
+- **Case** (`grid`) : `id`, `title`, `subtitle`, `image`, `badges`, `band` ({ `label`, `tone`, `value`, `icon` } : le
+  bandeau d'état, son avancement et son icône), `lines` (3 : « Au cinéma », « Il manque 2 saisons »), `logos`, `progress`,
+  `rating` (0 à 10), `subject`, `open`, `primary`, `actions` (le plateau au survol, la feuille à l'appui long).
+- **`subject`** (« movie:603 ») : le titre TMDB que montre l'élément. L'app y joue l'**aperçu de la
+  bande-annonce** (sa machine, au survol ou au focus) et y pose SES marques (note, Ma liste, j'aime).
+- **Évènement** (`calendar`) : `id`, `date` « AAAA-MM-JJ » (local), `time` « HH:MM » (local), `title`,
+  `subtitle`, `image`, `tone` (le filet d'état), `badges`, `logos`, `subject`, `open`.
+- **Sélection** (`select` : { `actions` }, 4 `call`) : l'app offre le mode sélection et sa barre d'actions
+  groupées ; chaque geste reçoit `ids` (les éléments choisis) dans son corps. Dans le libellé d'un geste groupé,
+  `{count}` est remplacé par le nombre d'éléments choisis (« Supprimer ({count}) »).
+- **Progression** : avec `etaSec` et `at` (millisecondes UTC du relevé, entier), l'app la fait avancer seule
+  chaque seconde, jamais en recul ni au-delà de 99,5 %, jusqu'au relevé suivant.
+- **Champ** : `key`, `kind` text/search/url/secret/number/slider/range/textarea/toggle/select/multiselect,
+  `label`, `hint` (300), `placeholder`, `required`, `value`, `options` [{ `value`, `label`, `hint`, `image` (logo),
+  `disabled` (« déjà dans la bibliothèque ») }], `min`/`max`/`step` (slider et range les exigent), `debounceMs`
+  (search, text : 0 à 2 000). Un `secret` ne redescend jamais : `secretSet: true` dit qu'il y en a un ; laissé
+  vide, il n'est pas renvoyé. Une `range` vaut `[bas, haut]`.
+- **Image** : `"/logos/8.png"` (une route de l'extension, servie avec le jeton du compte : lettres, chiffres,
+  `_-./~!'()*`, `%` suivi de deux chiffres hexadécimaux ; jamais un segment `.`, `..` ni leurs formes encodées
+  `%2e`, ni `%2f`/`%5c`) ou `"https://<hôte déclaré>/…"`, ou `{ "src", "alt" }`. **Logo** : `{ "label", "image" }` (initiales si l'image manque).
+- **Pastille** : `{ "label", "tone" }` — tons `neutral` `info` `success` `warning` `danger`.
+- **Icônes** : `alert bell calendar check chevron-right clock copy edit external eye eye-off film filter folder
+  heart info key link list lock music pause play plus refresh search server settings star trash tv user users x compass layers inbox`.
+
+## 4. Les gestes
+
+```json
+{ "id": "delete", "label": "Supprimer", "icon": "trash", "tone": "danger",
+  "confirm": { "title": "Supprimer la série ?", "text": "…", "confirm": "Supprimer",
+               "fields": [ { "key": "files", "kind": "toggle", "label": "Supprimer aussi les fichiers" } ] },
+  "disabled": false, "do": { … } }
+```
+
+Une confirmation avec `fields` est une FEUILLE : leurs valeurs partent dans le corps du geste (`fields: []` vaut
+l'absence). Une confirmation illisible retire le geste (jamais un geste qui partirait sans elle). Un `change` ne
+vaut que pour un champ de ligne ou de cellule ; dans un formulaire, la valeur part avec l'envoi.
+
+| `do.kind` | Ce que fait l'app |
+|---|---|
+| `call` | `method` + `path` (gabarit, `{clé}` remplie par `params`) + `body` fixe + `after` (refresh par défaut) : **la seule requête**, vers une route de l'extension ; l'app montre l'état « en cours » sur le bouton |
+| `view` | ouvre une autre vue de l'extension (`path`, `params` = son état), en page ou en feuille (`as`) ; les feuilles s'empilent (Retour, Échap) |
+| `state` | change des clés de l'état (`set`) et relit la vue |
+| `open` | une destination de l'app : `{ kind: "item", id }` (fiche Jellyfin), `{ kind: "page", path, params }` (une page d'extension) |
+| `title` | un geste de l'APP sur un titre TMDB : `act` open (sa fiche si le titre est en bibliothèque) / play / trailer / rate / watchlist / like — offert seulement si l'app le sait faire (voir ci-dessous) |
+| `external` | une adresse `http(s)` dans le navigateur du système |
+| `copy` | met `text` dans le presse-papiers |
+| `refresh` | relit la vue |
+
+**Les gestes `title` qui écrivent** (`rate`, `watchlist`, `like`) passent par le serveur Tentacle, jamais par une
+route de l'extension : la note du compte (`/api/ratings`), Ma liste et « j'aime » par clé TMDB (`/api/watchlist/tmdb`,
+`/api/likes/tmdb` — tout de suite pour un titre de la bibliothèque, « à son arrivée » pour un titre absent). Un geste
+BASCULE : l'app lit au moment du clic ce que le compte a posé. Elle ne les offre que si elle sait les faire (elle le
+déclare au moteur : `ViewClientContext.titleMarks`) — aujourd'hui le bureau ; ailleurs ils sont retirés de la vue lue,
+jamais un bouton mort. Après un tel geste l'app RELIT la vue : dites-y le nouvel état (libellé, pastille, `rating`).
+
+**La borne** : chaque `{clé}` d'un gabarit est un segment ENTIER, valeur `[A-Za-z0-9_.:-]{1,200}`, jamais `.` ni
+`..` ; le reste des `params` part en requête. Rien ne sort de `/api/plugins/<id>/` ; le serveur refuse en plus
+toute requête `X-Tentacle-View` qui en sortirait (403 `view_out_of_bounds`).
+
+**Réponse d'un `call`** (un 2xx sans JSON vaut `{ "ok": true }`) :
+
+```json
+{ "ok": false, "error": "lidarr-unreachable", "message": "Lidarr ne répond pas", "tone": "danger",
+  "image": "https://image.tmdb.org/t/p/w92/x.jpg",
+  "after": "refresh", "open": { "path": "/views/x", "params": {}, "as": "sheet" } }
+```
+
+`message` : dit par un avis (vos mots, dans la langue demandée), `tone` et `image` (une vignette) l'habillent ;
+`error` : votre code (`^[a-z0-9_-]{1,40}$`) ; `after` remplace celui du geste ; `open` ouvre une vue ensuite.
+
+**Page suivante** (`more` : `{ "path", "params" }`) : un GET qui rend `{ "items": [...], "more": … }`.
+
+## 5. Éprouver ses vues
+
+Recopier `packages/shared/src/plugins/views/*.ts` (sans les tests) dans le dépôt de l'extension et, dans ses
+tests, passer chaque vue servie par `readViewDocument(vue, { pluginId, imageHosts })` : ce qui en sort est ce que
+les apps dessineront.
+
+## 6. Qui dessine, où
+
+| App | Rendu | Sans vue (extension d'avant, serveur < 1.51.0) |
+|---|---|---|
+| Mobile | `apps/mobile/src/extensionViews/` — l'écran `/plugin/<id>` ET l'onglet Extensions | la WebView d'avant, inchangée |
+| Web et bureau (Dioxus) | `ui/crates/tentacle-screens-extensions/` (`ExtensionScreen`, `ExtensionNavPage`) | rien : ni iframe ni webview |
+| Bureau (GPUI) | `desktop/crates/tentacle-gpui-extensions/` — la route de chaque page, la prise `extension.page` du kit (la page montée dans un cadre hôte), les feuilles sur la modale du kit | rien : ni webview ni bundle |
+| TV | aucune page d'extension (les contrats `titles` suffisent) | — |
+
+Le MOTEUR (`core/crates/tentacle-core/src/extensions/pages/`) fait tout le reste pour chacune : il dit les pages
+servies (`viewPages`) et leurs entrées de navigation (`viewNav`, `viewNavPin` : la barre ou « Plus », les épingles de
+l'appareil), surveille une vue (`viewWatch` → `viewUpdated`), envoie un geste (`viewCall`), demande la page suivante
+(`viewMore`), résout un titre (`viewTitle`) et pose les marques du compte (`viewMark`, `viewScore`, `viewRate`), rend
+affichables les images servies par l'extension (`viewImages` : adresse absolue et jeton du compte, pour un hôte qui ne
+joint ni cookie ni en-tête à une image). Une app ne fabrique jamais une adresse d'extension.
+
+Le bureau montre les pages qu'une extension déclare pour `desktop` OU pour `web` (il est l'héritier du client web dans
+sa coquille), et la page d'administration de chaque extension.

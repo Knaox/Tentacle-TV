@@ -1,0 +1,15 @@
+{"cases":[
+{"name":"cas 1","input":{"pluginId":"sillon","template":"/views/requests","params":{"lang":"fr","client":"web","status":"pending"}},"expected":"/api/plugins/sillon/views/requests?client=web&lang=fr&status=pending"},
+{"name":"cas 2","input":{"pluginId":"sillon","template":"/music/pending/{operationId}/retry","params":{"operationId":"op-1"}},"expected":"/api/plugins/sillon/music/pending/op-1/retry"},
+{"name":"cas 3","input":{"pluginId":"sillon","template":"/music/pending/{operationId}","params":{"operationId":"a:b.c_d-e","extra":"é è&=?"}},"expected":"/api/plugins/sillon/music/pending/a%3Ab.c_d-e?extra=%C3%A9+%C3%A8%26%3D%3F"},
+{"name":"cas 4","input":{"pluginId":"sillon","template":"/x/{id}","params":{"id":".."}},"expected":null},
+{"name":"cas 5","input":{"pluginId":"sillon","template":"/x/{id}","params":{"id":"."}},"expected":null},
+{"name":"cas 6","input":{"pluginId":"sillon","template":"/x/{id}","params":{"id":"..."}},"expected":"/api/plugins/sillon/x/..."},
+{"name":"cas 7","input":{"pluginId":"sillon","template":"/x/{id}","params":{"id":"a/b"}},"expected":null},
+{"name":"cas 8","input":{"pluginId":"sillon","template":"/x/{id}","params":{}},"expected":null},
+{"name":"cas 9","input":{"pluginId":"sillon","template":"/x/{a}/{b}","params":{"a":"1","b":"2","c":"3"}},"expected":"/api/plugins/sillon/x/1/2?c=3"},
+{"name":"cas 10","input":{"pluginId":"sillon","template":"/a//b","params":{}},"expected":null},
+{"name":"cas 11","input":{"pluginId":"sillon","template":"x","params":{}},"expected":null},
+{"name":"cas 12","input":{"pluginId":"sillon","template":"/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","params":{}},"expected":null},
+{"name":"cas 13","input":{"pluginId":"sillon","template":"/a.b","params":{}},"expected":null}
+]}

@@ -1,0 +1,17 @@
+{"cases":[
+{"name":"à jour","input":{"current":"1.22.3","latest":"1.22.3","requiredByClients":"1.22.1","clientMinimum":"1.22.1"},"expected":{"status":"up-to-date","required":null}},
+{"name":"conseillée","input":{"current":"1.22.3","latest":"1.22.4","requiredByClients":"1.22.1","clientMinimum":"1.22.1"},"expected":{"status":"advised","required":null}},
+{"name":"en avance","input":{"current":"1.40.0+preview.abc","latest":"1.22.3","requiredByClients":"1.22.1","clientMinimum":"1.22.1"},"expected":{"status":"ahead","required":null}},
+{"name":"dernière inconnue","input":{"current":"1.22.3","latest":null,"requiredByClients":"1.22.1","clientMinimum":"1.22.1"},"expected":{"status":"unknown","required":null}},
+{"name":"dernière illisible","input":{"current":"1.22.3","latest":"latest","requiredByClients":"1.22.1","clientMinimum":"1.22.1"},"expected":{"status":"unknown","required":null}},
+{"name":"exigence publiée","input":{"current":"1.22.3","latest":"1.23.0","requiredByClients":"1.23.0","clientMinimum":"1.22.1"},"expected":{"status":"mandatory","required":"1.23.0"}},
+{"name":"exigence pas encore publiée","input":{"current":"1.22.3","latest":"1.22.4","requiredByClients":"1.23.0","clientMinimum":"1.22.1"},"expected":{"status":"advised","required":null}},
+{"name":"exigence sans dernière connue","input":{"current":"1.22.3","latest":null,"requiredByClients":"1.23.0","clientMinimum":"1.22.1"},"expected":{"status":"unknown","required":null}},
+{"name":"exigence de ce client","input":{"current":"1.22.3","latest":"1.22.3","requiredByClients":"1.22.1","clientMinimum":"1.24.0"},"expected":{"status":"mandatory","required":"1.24.0"}},
+{"name":"deux exigences, la plus haute","input":{"current":"1.22.3","latest":"1.30.0","requiredByClients":"1.25.0","clientMinimum":"1.24.0"},"expected":{"status":"mandatory","required":"1.25.0"}},
+{"name":"deux exigences égales","input":{"current":"1.22.3","latest":"1.30.0","requiredByClients":"v1.25.0","clientMinimum":"1.25.0"},"expected":{"status":"mandatory","required":"v1.25.0"}},
+{"name":"Store","input":{"current":"1.22.3","latest":"1.30.0","requiredByClients":"1.22.1","clientMinimum":"1.22.1","channel":"microsoft-store"},"expected":{"status":"automatic","required":null}},
+{"name":"Store, exigence","input":{"current":"1.22.3","latest":"1.22.3","requiredByClients":"1.22.1","clientMinimum":"1.30.0","channel":"microsoft-store"},"expected":{"status":"mandatory","required":"1.30.0"}},
+{"name":"exigences illisibles","input":{"current":"1.22.3","latest":"1.22.3","requiredByClients":"x","clientMinimum":""},"expected":{"status":"up-to-date","required":null}},
+{"name":"version en service illisible","input":{"current":"dev","latest":"1.0.0","requiredByClients":"1.22.1","clientMinimum":"1.0.0"},"expected":{"status":"mandatory","required":"1.0.0"}}
+]}

@@ -1,0 +1,7 @@
+{"cases":[
+{"name":"cas 1","input":{"kind":"movie"},"expected":"movie"},
+{"name":"cas 2","input":{"kind":"series"},"expected":"tv"},
+{"name":"cas 3","input":{"kind":"tv"},"expected":"tv"},
+{"name":"cas 4","input":{"kind":"Movie"},"expected":"tv"},
+{"name":"cas 5","input":{"kind":""},"expected":"tv"}
+]}

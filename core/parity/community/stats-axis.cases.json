@@ -1,0 +1,14 @@
+{"cases":[
+{"name":"max 0","input":{"max":0},"expected":{"max":1,"step":1,"ticks":[0,1]}},
+{"name":"max -1","input":{"max":-1},"expected":{"max":1,"step":1,"ticks":[0,1]}},
+{"name":"max 0.4","input":{"max":0.4},"expected":{"max":0.4,"step":0.1,"ticks":[0,0.1,0.2,0.3,0.4]}},
+{"name":"max 1","input":{"max":1},"expected":{"max":1,"step":0.25,"ticks":[0,0.25,0.5,0.75,1]}},
+{"name":"max 3.7","input":{"max":3.7},"expected":{"max":4,"step":1,"ticks":[0,1,2,3,4]}},
+{"name":"max 7.3","input":{"max":7.3},"expected":{"max":8,"step":2,"ticks":[0,2,4,6,8]}},
+{"name":"max 9.99","input":{"max":9.99},"expected":{"max":10,"step":2.5,"ticks":[0,2.5,5,7.5,10]}},
+{"name":"max 10","input":{"max":10},"expected":{"max":10,"step":2.5,"ticks":[0,2.5,5,7.5,10]}},
+{"name":"max 26","input":{"max":26},"expected":{"max":30,"step":10,"ticks":[0,10,20,30]}},
+{"name":"max 48.5","input":{"max":48.5},"expected":{"max":60,"step":20,"ticks":[0,20,40,60]}},
+{"name":"max 123","input":{"max":123},"expected":{"max":150,"step":50,"ticks":[0,50,100,150]}},
+{"name":"max 1000.2","input":{"max":1000.2},"expected":{"max":1500,"step":500,"ticks":[0,500,1000,1500]}}
+]}

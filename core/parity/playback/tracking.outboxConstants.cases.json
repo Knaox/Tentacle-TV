@@ -1,0 +1,3 @@
+{"cases":[
+{"name":"les constantes de la file","input":null,"expected":{"key":"tentacle_playback_outbox","liveNoteMs":2000,"maxAgeMs":604800000,"maxAttempts":20}}
+]}

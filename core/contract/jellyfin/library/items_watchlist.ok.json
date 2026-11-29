@@ -1,0 +1,82 @@
+{
+  "about": "Ma liste : les films et les séries marqués Likes.",
+  "source": "enregistré — Jellyfin 10.11.11 jetable local (compte Knaoxtest), neutralisé ; champ `Key` des données du compte retiré (un identifiant de titre que gitleaks prend pour une clé)",
+  "method": "GET",
+  "path": "/Users/11111111111111111111111111111111/Items?Filters=Likes&Recursive=true&IncludeItemTypes=Movie,Series&SortBy=DateCreated&SortOrder=Descending&Limit=20&Fields=Overview,Genres,PrimaryImageAspectRatio,MediaSources,ProviderIds&EnableImageTypes=Primary,Backdrop,Thumb&ImageTypeLimit=1&EnableUserData=true",
+  "status": 200,
+  "body": {
+    "Items": [
+      {
+        "Name": "Breaking Bad",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "3aaf1d2f2002de846ae4fd70d27aff80",
+        "PremiereDate": "2008-01-19T23:00:00.0000000Z",
+        "CriticRating": 96,
+        "OfficialRating": "FR-16",
+        "ChannelId": null,
+        "Overview": "Un professeur de chimie atteint d'un cancer s'associe à un ancien élève pour fabriquer et vendre de la méthamphétamine afin d'assurer l'avenir financier de sa famille.",
+        "Genres": [
+          "Drame",
+          "Crime"
+        ],
+        "CommunityRating": 8.955,
+        "RunTimeTicks": 0,
+        "ProductionYear": 2008,
+        "ProviderIds": {
+          "Imdb": "tt0903747",
+          "Tmdb": "1396",
+          "TvRage": "18164",
+          "Tvdb": "81189"
+        },
+        "IsFolder": true,
+        "Type": "Series",
+        "GenreItems": [
+          {
+            "Name": "Drame",
+            "Id": "6a24d9a479675b918371054b545b59a0"
+          },
+          {
+            "Name": "Crime",
+            "Id": "83a9dab21914792744c8fb23b9925dc6"
+          }
+        ],
+        "UserData": {
+          "Rating": 10,
+          "UnplayedItemCount": 5,
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Likes": true,
+          "Played": false,
+          "ItemId": "3aaf1d2f2002de846ae4fd70d27aff80"
+        },
+        "Status": "Ended",
+        "AirDays": [],
+        "PrimaryImageAspectRatio": 0.6746666666666666,
+        "ImageTags": {
+          "Thumb": "c8f2450f096e837cf76313377249903e",
+          "Primary": "6fac76b6c19c78b0bf3097d3ae9ca0d5"
+        },
+        "BackdropImageTags": [
+          "c793af9fbb1e22a9d96a6f5aa4b35a64"
+        ],
+        "ImageBlurHashes": {
+          "Backdrop": {
+            "c793af9fbb1e22a9d96a6f5aa4b35a64": "WSF?C5tRs8%fkVnhUH-:%Ls:ofoz9|tQN{WBt6xuIVIpe-WER-Rk"
+          },
+          "Thumb": {
+            "c8f2450f096e837cf76313377249903e": "W89HOLXDD@?7029F?tkCN1%KRkN102MwV?Sj?H-;s*RkV?ICMy${"
+          },
+          "Primary": {
+            "6fac76b6c19c78b0bf3097d3ae9ca0d5": "d88qZl-:4qE3.6t3M}oz04NH%Lx@9IR.?ZxnITWB.6%L"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Unknown",
+        "EndDate": "2013-09-28T22:00:00.0000000Z"
+      }
+    ],
+    "TotalRecordCount": 1,
+    "StartIndex": 0
+  }
+}

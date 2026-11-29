@@ -1,0 +1,1137 @@
+{
+  "about": "Les derniers films et épisodes ajoutés à la bibliothèque, le plus récent d'abord — de quoi annoncer les arrivées en différé.",
+  "source": "enregistré — Jellyfin 10.11.11 jetable (local), jeton d'un compte NON administrateur, 13/11/2026 ; identifiants neutralisés",
+  "method": "GET",
+  "path": "/Users/11111111111111111111111111111111/Items?Recursive=true&IncludeItemTypes=Movie%2CEpisode&SortBy=DateCreated&SortOrder=Descending&Limit=50&Fields=ProviderIds&EnableImages=false&EnableTotalRecordCount=false",
+  "status": 200,
+  "body": {
+    "Items": [
+      {
+        "Name": "Plan 9 from Outer Space",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000502",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "1957-03-14T23:00:00.0000000Z",
+        "CriticRating": 66,
+        "OfficialRating": "FR-U",
+        "ChannelId": null,
+        "CommunityRating": 4.2,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 1957,
+        "ProviderIds": {
+          "Imdb": "tt0052077",
+          "Tmdb": "10513"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000502",
+          "ItemId": "00000000000000000000000000000502"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Charade",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000503",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "1963-11-30T23:00:00.0000000Z",
+        "CriticRating": 95,
+        "OfficialRating": "FR-12",
+        "ChannelId": null,
+        "CommunityRating": 7.7,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 1963,
+        "ProviderIds": {
+          "Imdb": "tt0056923",
+          "Tmdb": "4808"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "UserData": {
+          "Rating": 10,
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Likes": true,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000503",
+          "ItemId": "00000000000000000000000000000503"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "La Dame du vendredi",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000504",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "1940-01-18T00:00:00.0000000Z",
+        "CriticRating": 99,
+        "OfficialRating": "FR-U",
+        "ChannelId": null,
+        "CommunityRating": 7.388,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 1940,
+        "ProviderIds": {
+          "Imdb": "tt0032599",
+          "Tmdb": "3085"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000504",
+          "ItemId": "00000000000000000000000000000504"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Le Kid",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000505",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "1921-01-21T00:00:00.0000000Z",
+        "CriticRating": 100,
+        "OfficialRating": "FR-TP",
+        "ChannelId": null,
+        "CommunityRating": 8.136,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 1921,
+        "ProviderIds": {
+          "Imdb": "tt0012349",
+          "Tmdb": "10098"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 1,
+          "IsFavorite": false,
+          "LastPlayedDate": "2026-11-08T20:00:00.0000000Z",
+          "Played": true,
+          "Key": "00000000-0000-0000-0000-000000000505",
+          "ItemId": "00000000000000000000000000000505"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Sherlock Junior",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000506",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "1924-04-16T23:00:00.0000000Z",
+        "CriticRating": 87,
+        "OfficialRating": "NR",
+        "ChannelId": null,
+        "CommunityRating": 8.045,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 1924,
+        "ProviderIds": {
+          "Imdb": "tt0015324",
+          "Tmdb": "992"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000506",
+          "ItemId": "00000000000000000000000000000506"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Le Mécano de la Générale",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000507",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "1926-12-25T00:00:00.0000000Z",
+        "CriticRating": 92,
+        "OfficialRating": "FR-U",
+        "ChannelId": null,
+        "CommunityRating": 7.9,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 1926,
+        "ProviderIds": {
+          "Imdb": "tt0017925",
+          "Tmdb": "961"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000507",
+          "ItemId": "00000000000000000000000000000507"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Metropolis",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000508",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "1927-01-10T00:00:00.0000000Z",
+        "CriticRating": 97,
+        "OfficialRating": "FR-TP",
+        "ChannelId": null,
+        "CommunityRating": 8.082,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 1927,
+        "ProviderIds": {
+          "Imdb": "tt0017136",
+          "Tmdb": "19"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 1,
+          "IsFavorite": true,
+          "LastPlayedDate": "2026-11-10T20:00:00.0000000Z",
+          "Played": true,
+          "Key": "00000000-0000-0000-0000-000000000508",
+          "ItemId": "00000000000000000000000000000508"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Nosferatu",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000509",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "1922-02-16T00:00:00.0000000Z",
+        "CriticRating": 97,
+        "OfficialRating": "NR",
+        "ChannelId": null,
+        "CommunityRating": 7.7,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 1922,
+        "ProviderIds": {
+          "Imdb": "tt0013442",
+          "Tmdb": "653"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 1,
+          "IsFavorite": false,
+          "LastPlayedDate": "2026-11-09T20:00:00.0000000Z",
+          "Played": true,
+          "Key": "00000000-0000-0000-0000-000000000509",
+          "ItemId": "00000000000000000000000000000509"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Wing It!",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000510",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "2023-09-05T22:00:00.0000000Z",
+        "ChannelId": null,
+        "CommunityRating": 7,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 2023,
+        "ProviderIds": {
+          "Imdb": "tt29100749",
+          "Tmdb": "1177628"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000510",
+          "ItemId": "00000000000000000000000000000510"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Charge",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000511",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "2022-12-14T23:00:00.0000000Z",
+        "ChannelId": null,
+        "CommunityRating": 7.125,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 2022,
+        "ProviderIds": {
+          "Imdb": "tt24787066",
+          "Tmdb": "1062079"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000511",
+          "ItemId": "00000000000000000000000000000511"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Glass Half",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000512",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "2015-10-29T23:00:00.0000000Z",
+        "ChannelId": null,
+        "CommunityRating": 6.167,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 2015,
+        "ProviderIds": {
+          "Imdb": "tt5243642",
+          "Tmdb": "420577"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000512",
+          "ItemId": "00000000000000000000000000000512"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Caminandes: Llama Drama",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000513",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "2013-02-09T23:00:00.0000000Z",
+        "ChannelId": null,
+        "CommunityRating": 6.667,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 2013,
+        "ProviderIds": {
+          "Imdb": "tt6059374",
+          "Tmdb": "253777",
+          "TmdbCollection": "339473"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000513",
+          "ItemId": "00000000000000000000000000000513"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Agent 327: Operation Barbershop",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000514",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "2017-05-11T22:00:00.0000000Z",
+        "ChannelId": null,
+        "CommunityRating": 6.914,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 2017,
+        "ProviderIds": {
+          "Imdb": "tt6914802",
+          "Tmdb": "457784"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000514",
+          "ItemId": "00000000000000000000000000000514"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Sprite Fright",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000515",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "2024-04-05T22:00:00.0000000Z",
+        "ChannelId": null,
+        "CommunityRating": 7.8,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 2024,
+        "ProviderIds": {
+          "Imdb": "tt15804252",
+          "Tmdb": "891761"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000515",
+          "ItemId": "00000000000000000000000000000515"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Épisode 1",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000532",
+        "Container": "mkv",
+        "PremiereDate": "2010-06-15T22:00:00.0000000Z",
+        "ChannelId": null,
+        "CommunityRating": 4.5,
+        "RunTimeTicks": 300210000,
+        "ProductionYear": 2010,
+        "IndexNumber": 1,
+        "ParentIndexNumber": 1,
+        "ProviderIds": {},
+        "IsFolder": false,
+        "Type": "Episode",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "170551001001",
+          "ItemId": "00000000000000000000000000000532"
+        },
+        "SeriesName": "Pioneer One",
+        "SeriesId": "00000000000000000000000000000533",
+        "SeasonId": "00000000000000000000000000000534",
+        "PrimaryImageAspectRatio": 0.6587615283267457,
+        "SeriesPrimaryImageTag": "00000000000000000000000000000535",
+        "SeasonName": "Season 1",
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {
+          "Primary": {
+            "00000000000000000000000000000535": "dQMgVV-p+^}FTcO?wKv~-ot7M{aK}t$iR6V@Syniv~RQ"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "La Nuit des morts-vivants",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000516",
+        "Container": "mkv",
+        "PremiereDate": "1968-10-03T23:00:00.0000000Z",
+        "CriticRating": 95,
+        "OfficialRating": "FR-16",
+        "ChannelId": null,
+        "CommunityRating": 7.6,
+        "RunTimeTicks": 300210000,
+        "ProductionYear": 1968,
+        "ProviderIds": {
+          "Imdb": "tt0063350",
+          "Tmdb": "10331",
+          "TmdbCollection": "261590"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000516",
+          "ItemId": "00000000000000000000000000000516"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Honky Tonk Women",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000536",
+        "HasSubtitles": true,
+        "Container": "mkv",
+        "PremiereDate": "1998-04-09T22:00:00.0000000Z",
+        "ChannelId": null,
+        "CommunityRating": 7.5,
+        "RunTimeTicks": 450210000,
+        "ProductionYear": 1998,
+        "IndexNumber": 2,
+        "ParentIndexNumber": 1,
+        "ProviderIds": {
+          "Imdb": "tt0618971",
+          "Tvdb": "219122"
+        },
+        "IsFolder": false,
+        "Type": "Episode",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "76885001002",
+          "ItemId": "00000000000000000000000000000536"
+        },
+        "SeriesName": "Cowboy Bebop",
+        "SeriesId": "00000000000000000000000000000537",
+        "SeasonId": "00000000000000000000000000000538",
+        "PrimaryImageAspectRatio": 0.6666666666666666,
+        "SeriesPrimaryImageTag": "00000000000000000000000000000539",
+        "SeasonName": "Season 1",
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {
+          "Primary": {
+            "00000000000000000000000000000539": "dREI|nt6}Es:,@J,W;soAWr?AWr@#.;haeR*w{SgsUWV"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Stray Dog Strut",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000540",
+        "HasSubtitles": true,
+        "Container": "mkv",
+        "PremiereDate": "1998-04-02T22:00:00.0000000Z",
+        "ChannelId": null,
+        "CommunityRating": 7.4,
+        "RunTimeTicks": 450210000,
+        "ProductionYear": 1998,
+        "IndexNumber": 1,
+        "ParentIndexNumber": 1,
+        "ProviderIds": {
+          "Imdb": "tt0618978",
+          "Tvdb": "219121"
+        },
+        "IsFolder": false,
+        "Type": "Episode",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "76885001001",
+          "ItemId": "00000000000000000000000000000540"
+        },
+        "SeriesName": "Cowboy Bebop",
+        "SeriesId": "00000000000000000000000000000537",
+        "SeasonId": "00000000000000000000000000000538",
+        "PrimaryImageAspectRatio": 0.6666666666666666,
+        "SeriesPrimaryImageTag": "00000000000000000000000000000539",
+        "SeasonName": "Season 1",
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {
+          "Primary": {
+            "00000000000000000000000000000539": "dREI|nt6}Es:,@J,W;soAWr?AWr@#.;haeR*w{SgsUWV"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Le bon flic / Le mauvais flic",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000517",
+        "Container": "mkv",
+        "PremiereDate": "2009-02-16T23:00:00.0000000Z",
+        "ChannelId": null,
+        "CommunityRating": 7.8,
+        "RunTimeTicks": 300210000,
+        "ProductionYear": 2009,
+        "IndexNumber": 1,
+        "ParentIndexNumber": 0,
+        "ProviderIds": {
+          "Imdb": "tt2392713",
+          "Tvdb": "3859781"
+        },
+        "IsFolder": false,
+        "Type": "Episode",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 1,
+          "IsFavorite": false,
+          "LastPlayedDate": "2026-10-20T20:00:00.0000000Z",
+          "Played": true,
+          "Key": "00000000-0000-0000-0000-000000000517",
+          "ItemId": "00000000000000000000000000000517"
+        },
+        "SeriesName": "Breaking Bad",
+        "SeriesId": "00000000000000000000000000000541",
+        "SeasonId": "00000000000000000000000000000542",
+        "PrimaryImageAspectRatio": 0.6746666666666666,
+        "SeriesPrimaryImageTag": "00000000000000000000000000000543",
+        "SeasonName": "Specials",
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {
+          "Primary": {
+            "00000000000000000000000000000543": "d88qZl-:4qE3.6t3M}oz04NH%Lx@9IR.?ZxnITWB.6%L"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Chasse à l'homme",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000518",
+        "Container": "mkv",
+        "PremiereDate": "2009-03-14T23:00:00.0000000Z",
+        "ChannelId": null,
+        "CommunityRating": 8.857,
+        "RunTimeTicks": 450210000,
+        "ProductionYear": 2009,
+        "IndexNumber": 2,
+        "ParentIndexNumber": 2,
+        "ProviderIds": {
+          "Imdb": "tt1232249",
+          "Tvdb": "438913"
+        },
+        "IsFolder": false,
+        "Type": "Episode",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 1,
+          "IsFavorite": false,
+          "LastPlayedDate": "2026-10-20T20:00:00.0000000Z",
+          "Played": true,
+          "Key": "00000000-0000-0000-0000-000000000518",
+          "ItemId": "00000000000000000000000000000518"
+        },
+        "SeriesName": "Breaking Bad",
+        "SeriesId": "00000000000000000000000000000541",
+        "SeasonId": "00000000000000000000000000000544",
+        "PrimaryImageAspectRatio": 0.6746666666666666,
+        "SeriesPrimaryImageTag": "00000000000000000000000000000543",
+        "SeasonName": "Season 2",
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {
+          "Primary": {
+            "00000000000000000000000000000543": "d88qZl-:4qE3.6t3M}oz04NH%Lx@9IR.?ZxnITWB.6%L"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Traqués",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000519",
+        "Container": "mkv",
+        "PremiereDate": "2009-03-07T23:00:00.0000000Z",
+        "ChannelId": null,
+        "CommunityRating": 8.338,
+        "RunTimeTicks": 450210000,
+        "ProductionYear": 2009,
+        "IndexNumber": 1,
+        "ParentIndexNumber": 2,
+        "ProviderIds": {
+          "Imdb": "tt1232244",
+          "Tvdb": "438912"
+        },
+        "IsFolder": false,
+        "Type": "Episode",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 1,
+          "IsFavorite": false,
+          "LastPlayedDate": "2026-10-20T20:00:00.0000000Z",
+          "Played": true,
+          "Key": "00000000-0000-0000-0000-000000000519",
+          "ItemId": "00000000000000000000000000000519"
+        },
+        "SeriesName": "Breaking Bad",
+        "SeriesId": "00000000000000000000000000000541",
+        "SeasonId": "00000000000000000000000000000544",
+        "PrimaryImageAspectRatio": 0.6746666666666666,
+        "SeriesPrimaryImageTag": "00000000000000000000000000000543",
+        "SeasonName": "Season 2",
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {
+          "Primary": {
+            "00000000000000000000000000000543": "d88qZl-:4qE3.6t3M}oz04NH%Lx@9IR.?ZxnITWB.6%L"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Traqués",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000520",
+        "Container": "mkv",
+        "PremiereDate": "2009-03-07T23:00:00.0000000Z",
+        "ChannelId": null,
+        "CommunityRating": 8.338,
+        "RunTimeTicks": 450210000,
+        "ProductionYear": 2009,
+        "IndexNumber": 1,
+        "ParentIndexNumber": 2,
+        "ProviderIds": {
+          "Imdb": "tt1232244",
+          "Tvdb": "438912"
+        },
+        "IsFolder": false,
+        "Type": "Episode",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 1,
+          "IsFavorite": false,
+          "LastPlayedDate": "2026-10-20T20:00:00.0000000Z",
+          "Played": true,
+          "Key": "00000000-0000-0000-0000-000000000520",
+          "ItemId": "00000000000000000000000000000520"
+        },
+        "SeriesName": "Breaking Bad",
+        "SeriesId": "00000000000000000000000000000541",
+        "SeasonId": "00000000000000000000000000000544",
+        "PrimaryImageAspectRatio": 0.6746666666666666,
+        "SeriesPrimaryImageTag": "00000000000000000000000000000543",
+        "SeasonName": "Season 2",
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {
+          "Primary": {
+            "00000000000000000000000000000543": "d88qZl-:4qE3.6t3M}oz04NH%Lx@9IR.?ZxnITWB.6%L"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Dérapage",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000521",
+        "Container": "mkv",
+        "PremiereDate": "2008-02-09T23:00:00.0000000Z",
+        "ChannelId": null,
+        "CommunityRating": 8.431,
+        "RunTimeTicks": 600210000,
+        "ProductionYear": 2008,
+        "IndexNumber": 3,
+        "ParentIndexNumber": 1,
+        "ProviderIds": {
+          "Imdb": "tt1054725",
+          "TvRage": "637644",
+          "Tvdb": "349235"
+        },
+        "IsFolder": false,
+        "Type": "Episode",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 1,
+          "IsFavorite": false,
+          "LastPlayedDate": "2026-10-20T20:00:00.0000000Z",
+          "Played": true,
+          "Key": "00000000-0000-0000-0000-000000000521",
+          "ItemId": "00000000000000000000000000000521"
+        },
+        "SeriesName": "Breaking Bad",
+        "SeriesId": "00000000000000000000000000000541",
+        "SeasonId": "00000000000000000000000000000545",
+        "PrimaryImageAspectRatio": 0.6746666666666666,
+        "SeriesPrimaryImageTag": "00000000000000000000000000000543",
+        "SeasonName": "Season 1",
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {
+          "Primary": {
+            "00000000000000000000000000000543": "d88qZl-:4qE3.6t3M}oz04NH%Lx@9IR.?ZxnITWB.6%L"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Le Choix",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000522",
+        "Container": "mkv",
+        "PremiereDate": "2008-01-26T23:00:00.0000000Z",
+        "ChannelId": null,
+        "CommunityRating": 8.247,
+        "RunTimeTicks": 600210000,
+        "ProductionYear": 2008,
+        "IndexNumber": 2,
+        "ParentIndexNumber": 1,
+        "ProviderIds": {
+          "Imdb": "tt1054724",
+          "TvRage": "637494",
+          "Tvdb": "349233"
+        },
+        "IsFolder": false,
+        "Type": "Episode",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 1,
+          "IsFavorite": false,
+          "LastPlayedDate": "2026-10-20T20:00:00.0000000Z",
+          "Played": true,
+          "Key": "00000000-0000-0000-0000-000000000522",
+          "ItemId": "00000000000000000000000000000522"
+        },
+        "SeriesName": "Breaking Bad",
+        "SeriesId": "00000000000000000000000000000541",
+        "SeasonId": "00000000000000000000000000000545",
+        "PrimaryImageAspectRatio": 0.6746666666666666,
+        "SeriesPrimaryImageTag": "00000000000000000000000000000543",
+        "SeasonName": "Season 1",
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {
+          "Primary": {
+            "00000000000000000000000000000543": "d88qZl-:4qE3.6t3M}oz04NH%Lx@9IR.?ZxnITWB.6%L"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Chute libre",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000523",
+        "HasSubtitles": true,
+        "Container": "mkv",
+        "PremiereDate": "2008-01-19T23:00:00.0000000Z",
+        "ChannelId": null,
+        "CommunityRating": 8.506,
+        "RunTimeTicks": 600210000,
+        "ProductionYear": 2008,
+        "IndexNumber": 1,
+        "ParentIndexNumber": 1,
+        "ProviderIds": {
+          "Imdb": "tt0959621",
+          "TvRage": "637041",
+          "Tvdb": "349232"
+        },
+        "IsFolder": false,
+        "Type": "Episode",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 1,
+          "IsFavorite": false,
+          "LastPlayedDate": "2026-10-20T20:00:00.0000000Z",
+          "Played": true,
+          "Key": "00000000-0000-0000-0000-000000000523",
+          "ItemId": "00000000000000000000000000000523"
+        },
+        "SeriesName": "Breaking Bad",
+        "SeriesId": "00000000000000000000000000000541",
+        "SeasonId": "00000000000000000000000000000545",
+        "PrimaryImageAspectRatio": 0.6746666666666666,
+        "SeriesPrimaryImageTag": "00000000000000000000000000000543",
+        "SeasonName": "Season 1",
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {
+          "Primary": {
+            "00000000000000000000000000000543": "d88qZl-:4qE3.6t3M}oz04NH%Lx@9IR.?ZxnITWB.6%L"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Cosmos Laundromat",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000524",
+        "Container": "mkv",
+        "PremiereDate": "2015-08-09T22:00:00.0000000Z",
+        "ChannelId": null,
+        "CommunityRating": 6.339,
+        "RunTimeTicks": 450210000,
+        "ProductionYear": 2015,
+        "ProviderIds": {
+          "Imdb": "tt4957236",
+          "Tmdb": "358332"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000524",
+          "ItemId": "00000000000000000000000000000524"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Elephants Dream",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000525",
+        "Container": "mkv",
+        "PremiereDate": "2006-03-23T23:00:00.0000000Z",
+        "OfficialRating": "FR-TP",
+        "ChannelId": null,
+        "CommunityRating": 5.775,
+        "RunTimeTicks": 450000000,
+        "ProductionYear": 2006,
+        "ProviderIds": {
+          "Imdb": "tt0807840",
+          "Tmdb": "9761"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000525",
+          "ItemId": "00000000000000000000000000000525"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "My Hero Academia : Two Heroes",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000526",
+        "Container": "mkv",
+        "PremiereDate": "2018-08-02T22:00:00.0000000Z",
+        "CriticRating": 100,
+        "OfficialRating": "PG-13",
+        "ChannelId": null,
+        "CommunityRating": 7.9,
+        "RunTimeTicks": 600210000,
+        "ProductionYear": 2018,
+        "ProviderIds": {
+          "Imdb": "tt7745068",
+          "Tmdb": "505262",
+          "TmdbCollection": "1189668"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000526",
+          "ItemId": "00000000000000000000000000000526"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Coffee Run",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000527",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "2020-02-26T23:00:00.0000000Z",
+        "ChannelId": null,
+        "CommunityRating": 7,
+        "RunTimeTicks": 1200000000,
+        "ProductionYear": 2020,
+        "ProviderIds": {
+          "Imdb": "tt13716914",
+          "Tmdb": "908389"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000527",
+          "ItemId": "00000000000000000000000000000527"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Spring Breakers",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000528",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "2013-03-05T23:00:00.0000000Z",
+        "CriticRating": 67,
+        "OfficialRating": "FR-12",
+        "ChannelId": null,
+        "CommunityRating": 5.3,
+        "RunTimeTicks": 1200000000,
+        "ProductionYear": 2013,
+        "ProviderIds": {
+          "Imdb": "tt2101441",
+          "Tmdb": "122081",
+          "TmdbCollection": "1745588"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000528",
+          "ItemId": "00000000000000000000000000000528"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Tears of Steel",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000529",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "2012-09-24T22:00:00.0000000Z",
+        "ChannelId": null,
+        "CommunityRating": 5.659,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 2012,
+        "ProviderIds": {
+          "Imdb": "tt5129250",
+          "Tmdb": "133701"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000529",
+          "ItemId": "00000000000000000000000000000529"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Sintel",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000530",
+        "HasSubtitles": true,
+        "Container": "mkv",
+        "PremiereDate": "2010-09-29T22:00:00.0000000Z",
+        "OfficialRating": "PG",
+        "ChannelId": null,
+        "CommunityRating": 7.33,
+        "RunTimeTicks": 600210000,
+        "ProductionYear": 2010,
+        "ProviderIds": {
+          "Imdb": "tt1727587",
+          "Tmdb": "45745"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": true,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000530",
+          "ItemId": "00000000000000000000000000000530"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Big Buck Bunny",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000531",
+        "HasSubtitles": true,
+        "Container": "mkv",
+        "PremiereDate": "2008-04-09T22:00:00.0000000Z",
+        "OfficialRating": "FR-TP",
+        "ChannelId": null,
+        "CommunityRating": 6.473,
+        "RunTimeTicks": 600210000,
+        "ProductionYear": 2008,
+        "ProviderIds": {
+          "Imdb": "tt1254207",
+          "Tmdb": "10378"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 1,
+          "IsFavorite": false,
+          "LastPlayedDate": "2026-11-01T20:00:00.0000000Z",
+          "Played": true,
+          "Key": "00000000-0000-0000-0000-000000000531",
+          "ItemId": "00000000000000000000000000000531"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      }
+    ],
+    "TotalRecordCount": 33,
+    "StartIndex": 0
+  }
+}

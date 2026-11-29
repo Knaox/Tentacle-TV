@@ -1,0 +1,43 @@
+[package]
+name = "tentacle-core-native"
+description = "L'habit NATIF de la porte du cœur : une bibliothèque C à trois fonctions (React Native, bureau)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+# staticlib : iOS, tvOS (liée dans l'app). cdylib : Android (chargée par la JVM).
+# rlib : les tests et un futur bureau en Rust, qui l'appellent directement.
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[dependencies]
+tentacle-core = { workspace = true }
+async-trait = { workspace = true }
+# `net` : la socket UDP de la découverte de Jellyfin (`datagram.rs`).
+tokio = { workspace = true, features = ["net"] }
+# TLS par rustls, certificats vérifiés par le MAGASIN DE LA PLATEFORME (comme
+# le réseau des apps d'aujourd'hui : une autorité privée installée sur
+# l'appareil reste acceptée). Fournisseur de chiffrement : ring.
+reqwest = { workspace = true, features = ["rustls-no-provider", "http2"] }
+rustls = { workspace = true }
+# Le pli scellé de la connexion rapide (`sealing.rs`) : X25519, HKDF-SHA256, ChaCha20-Poly1305. Le
+# fournisseur de chiffrement de rustls, à la même version : aucune caisse de plus.
+ring = { workspace = true }
+tokio-tungstenite = { workspace = true }
+futures-util = { workspace = true }
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = { workspace = true }
+# Android : la vérification passe par la machine virtuelle, qu'il faut lui présenter.
+rustls-platform-verifier = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+# Le faux serveur de sockets du test de la porte ; le serveur d'une ligne du
+# test des redirections (`io-util`).
+tokio = { workspace = true, features = ["net", "io-util"] }
+
+[lints]
+workspace = true

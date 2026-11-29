@@ -1,0 +1,127 @@
+{
+  "rules": [
+    {
+      "module": "packages/api-client/src/watchTogether/engine/groupSyncRefs.ts",
+      "symbols": [
+        "APPLY_ECHO_WINDOW_MS",
+        "REMOTE_JUMP_THRESHOLD_S",
+        "isSettledOn",
+        "sendBarrierReady",
+        "GroupSyncSharedRefs",
+        "latestLocalSeek",
+        "seekLookaheadS",
+        "setPendingIntent",
+        "clearPendingIntent",
+        "hasPendingIntent",
+        "cancelScheduledPlay",
+        "isAwaitingScheduledPlay",
+        "armEcho",
+        "isApplying",
+        "setTransportRate",
+        "ScheduledPlay"
+      ],
+      "replacedBy": "watchTogether.engineRender",
+      "keptFor": null
+    },
+    {
+      "module": "packages/api-client/src/watchTogether/engine/useGroupRemoteApply.ts",
+      "symbols": [
+        "useGroupRemoteApply"
+      ],
+      "replacedBy": "watchTogether.channelMessage",
+      "keptFor": null
+    },
+    {
+      "module": "packages/api-client/src/watchTogether/engine/useGroupDriftLoop.ts",
+      "symbols": [
+        "useGroupDriftLoop"
+      ],
+      "replacedBy": "watchTogether.playerSnapshot",
+      "keptFor": null
+    },
+    {
+      "module": "packages/api-client/src/watchTogether/engine/useGroupTick.ts",
+      "symbols": [
+        "useGroupTick"
+      ],
+      "replacedBy": "watchTogether.engineRender",
+      "keptFor": null
+    },
+    {
+      "module": "packages/api-client/src/watchTogether/engine/useGroupIntents.ts",
+      "symbols": [
+        "useGroupIntents"
+      ],
+      "replacedBy": "watchTogether.playerPlayState",
+      "keptFor": null
+    },
+    {
+      "module": "packages/api-client/src/watchTogether/engine/useReadyPlacement.ts",
+      "symbols": [
+        "useReadyPlacement"
+      ],
+      "replacedBy": "watchTogether.playerBuffering",
+      "keptFor": null
+    },
+    {
+      "module": "packages/api-client/src/watchTogether/engine/useGroupReconnect.ts",
+      "symbols": [
+        "useGroupReconnect"
+      ],
+      "replacedBy": "watchTogether.channelStatus",
+      "keptFor": null
+    },
+    {
+      "module": "packages/shared/src/watchTogether/groupSchedule.ts",
+      "symbols": [
+        "isFutureAnchor",
+        "computePlayDelayMs",
+        "pendingIntentUntil",
+        "updatePlayLatency",
+        "needsPreseek",
+        "updateSeekLatency",
+        "needsStartCorrection",
+        "hardSeekProgress",
+        "HardSeekWatch",
+        "PendingIntent",
+        "PendingIntentKind",
+        "HARD_SEEK_LANDED_S",
+        "HARD_SEEK_WAIT_MAX_MS"
+      ],
+      "replacedBy": "watchTogether.engineRender",
+      "keptFor": null
+    },
+    {
+      "module": "packages/shared/src/player/driftController.ts",
+      "symbols": [
+        "decideDrift",
+        "proportionalRate",
+        "DriftDecision"
+      ],
+      "replacedBy": "watchTogether.playerSnapshot",
+      "keptFor": null
+    },
+    {
+      "module": "packages/shared/src/watchTogether/sessionRules.ts#moteur",
+      "symbols": [
+        "isWaitedForMe",
+        "isRoomWaitingForMe",
+        "isOwnOlderSeekEcho",
+        "wtBufferingFreezeSeconds",
+        "WT_READY_PLACEMENT_TOLERANCE_S",
+        "wtReadyMisplaced"
+      ],
+      "replacedBy": "watchTogether.playerBuffering",
+      "keptFor": null
+    },
+    {
+      "module": "packages/api-client/src/hooks/useRecoPage.ts#requete",
+      "symbols": [
+        "recoPageQuery",
+        "buildRecoPageFetcher"
+      ],
+      "replacedBy": "discovery.recoPage",
+      "keptFor": null
+    }
+  ]
+}

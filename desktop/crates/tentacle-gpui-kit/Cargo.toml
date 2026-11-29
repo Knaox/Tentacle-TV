@@ -1,0 +1,39 @@
+[package]
+name = "tentacle-gpui-kit"
+description = "Le kit du bureau GPUI : thème (jetons de CEF), composants communs, pont du moteur, routes."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+build = "build.rs"
+
+[dependencies]
+gpui = { workspace = true }
+gpui-base = { workspace = true }
+tentacle-client = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true }
+reqwest = { workspace = true }
+rustls = { workspace = true }
+image = { workspace = true }
+resvg = { workspace = true }
+smallvec = { workspace = true }
+smol = { workspace = true }
+log = { workspace = true }
+anyhow = { workspace = true }
+
+# Windows : le décalage horaire de l'appareil (`device::tz_offset_minutes`, `GetTimeZoneInformation`).
+# La version de `windows` que GPUI tire déjà : rien de plus au verrou.
+[target.'cfg(windows)'.dependencies]
+windows = { version = "=0.62.2", features = ["Win32_System_Time"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = { workspace = true }
+
+[dev-dependencies]
+# `#[gpui::test]` : un contexte d'app sans fenêtre pour les essais du routeur.
+gpui = { workspace = true, features = ["test-support"] }
+
+[lints]
+workspace = true

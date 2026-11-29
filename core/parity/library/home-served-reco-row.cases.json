@@ -1,0 +1,8 @@
+{"cases":[
+{"name":"clé reco:forYou","input":{"rows":[{"key":"forYou","items":[1,2]},{"key":"trending","items":[]},{"key":"reco:odd","title":"x"}],"layoutKey":"reco:forYou"},"expected":{"key":"forYou","row":{"key":"forYou","items":[1,2]}}},
+{"name":"clé trending","input":{"rows":[{"key":"forYou","items":[1,2]},{"key":"trending","items":[]},{"key":"reco:odd","title":"x"}],"layoutKey":"trending"},"expected":{"key":"trending","row":{"key":"trending","items":[]}}},
+{"name":"clé reco:absent","input":{"rows":[{"key":"forYou","items":[1,2]},{"key":"trending","items":[]},{"key":"reco:odd","title":"x"}],"layoutKey":"reco:absent"},"expected":{"key":"absent","row":null}},
+{"name":"clé reco:reco:odd","input":{"rows":[{"key":"forYou","items":[1,2]},{"key":"trending","items":[]},{"key":"reco:odd","title":"x"}],"layoutKey":"reco:reco:odd"},"expected":{"key":"reco:odd","row":{"key":"reco:odd","title":"x"}}},
+{"name":"clé reco:","input":{"rows":[{"key":"forYou","items":[1,2]},{"key":"trending","items":[]},{"key":"reco:odd","title":"x"}],"layoutKey":"reco:"},"expected":{"key":"","row":null}},
+{"name":"page reco pas encore servie","input":{"layoutKey":"reco:forYou"},"expected":{"key":"forYou","row":null}}
+]}

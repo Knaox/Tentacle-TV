@@ -1,0 +1,20 @@
+{"cases":[
+{"name":"code « playbackStart/transcodeFailed »","input":"playbackStart/transcodeFailed","expected":{"context":"playbackStart","cause":"transcodeFailed","code":"playbackStart/transcodeFailed"}},
+{"name":"code « page/unknown »","input":"page/unknown","expected":{"context":"page","cause":"unknown","code":"page/unknown"}},
+{"name":"code « transcodeFailed »","input":"transcodeFailed","expected":{"context":"page","cause":"transcodeFailed","code":"page/transcodeFailed"}},
+{"name":"code « foo/bar »","input":"foo/bar","expected":{"context":"page","cause":"unknown","code":"page/unknown"}},
+{"name":"code « playbackStop/decodeFailed »","input":"playbackStop/decodeFailed","expected":{"context":"page","cause":"decodeFailed","code":"page/decodeFailed"}},
+{"name":"code « a/b/c »","input":"a/b/c","expected":{"context":"page","cause":"unknown","code":"page/unknown"}},
+{"name":"code « /decodeFailed »","input":"/decodeFailed","expected":{"context":"page","cause":"decodeFailed","code":"page/decodeFailed"}},
+{"name":"code « connect/ »","input":"connect/","expected":{"context":"connect","cause":"unknown","code":"connect/unknown"}},
+{"name":"code «  »","input":"","expected":{"context":"page","cause":"unknown","code":"page/unknown"}},
+{"name":"code « toString »","input":"toString","expected":{"context":"page","cause":"unknown","code":"page/unknown"}},
+{"name":"code « constructor/__proto__ »","input":"constructor/__proto__","expected":{"context":"page","cause":"unknown","code":"page/unknown"}},
+{"name":"code « PlaybackStart/DecodeFailed »","input":"PlaybackStart/DecodeFailed","expected":{"context":"page","cause":"unknown","code":"page/unknown"}},
+{"name":"code « watchTogether/wtDesync »","input":"watchTogether/wtDesync","expected":{"context":"watchTogether","cause":"wtDesync","code":"watchTogether/wtDesync"}},
+{"name":"code « screen/renderCrash/extra »","input":"screen/renderCrash/extra","expected":{"context":"screen","cause":"renderCrash","code":"screen/renderCrash"}},
+{"name":"code « offlinePlayback/offlineFileMissing »","input":"offlinePlayback/offlineFileMissing","expected":{"context":"offlinePlayback","cause":"offlineFileMissing","code":"offlinePlayback/offlineFileMissing"}},
+{"name":"code « pictureInPicture/pipUnavailable »","input":"pictureInPicture/pipUnavailable","expected":{"context":"pictureInPicture","cause":"pipUnavailable","code":"pictureInPicture/pipUnavailable"}},
+{"name":"code « decodeFailed  »","input":"decodeFailed ","expected":{"context":"page","cause":"unknown","code":"page/unknown"}},
+{"name":"code « cast/castLost »","input":"cast/castLost","expected":{"context":"cast","cause":"castLost","code":"cast/castLost"}}
+]}

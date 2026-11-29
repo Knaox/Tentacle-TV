@@ -1,0 +1,42 @@
+//! Les petites pièces que plusieurs nœuds partagent : l'anneau d'attente, le texte en paragraphes.
+use std::time::Duration;
+
+use gpui::{
+    Animation, AnimationExt, Div, ElementId, IntoElement, Rgba, Transformation, div, percentage, prelude::*, px,
+};
+use tentacle_gpui_kit::wheel::HorizontalTrack;
+use tentacle_gpui_kit::{Icon, icon};
+
+/// L'anneau d'attente (`animate-spin` : un tour par seconde, linéaire), de `size` points.
+pub fn spinner(id: impl Into<ElementId>, size: f32, color: Rgba) -> impl IntoElement {
+    icon(Icon::SpinnerRing, px(size), color).opacity(0.8).with_animation(
+        id,
+        Animation::new(Duration::from_secs(1)).repeat(),
+        |ring, turn| ring.with_transformation(Transformation::rotate(percentage(turn))),
+    )
+}
+
+/// Un texte de l'extension en PARAGRAPHES : chaque ligne du texte est un bloc (du texte nu, jamais
+/// de balisage) ; `lines` : le plafond de lignes de chaque bloc quand le texte est replié.
+pub fn paragraphs(text: &str, gap: f32, clamp: Option<usize>) -> Div {
+    let mut column = div().w_full().flex().flex_col().gap(px(gap));
+    let blocks: Vec<&str> = text.split('\n').filter(|line| !line.trim().is_empty()).collect();
+    match clamp {
+        // Replié : tout le texte dans UN bloc plafonné (le plafond compte les lignes à l'écran).
+        Some(lines) => {
+            column = column.child(div().w_full().line_clamp(lines).child(blocks.join(" ")));
+        }
+        None => {
+            for block in blocks {
+                column = column.child(div().w_full().child(block.to_owned()));
+            }
+        }
+    }
+    column
+}
+
+/// La PISTE d'une rangée horizontale (une rangée de cases) : elle défile de côté par la piste du
+/// kit — une molette verticale la traverse, seul le geste horizontal la fait défiler (F-6).
+pub fn track(id: impl Into<ElementId>) -> gpui::Stateful<Div> {
+    div().id(id).w_full().flex().horizontal_track()
+}

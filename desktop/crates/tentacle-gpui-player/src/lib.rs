@@ -1,0 +1,54 @@
+//! Le LECTEUR du bureau GPUI (session `lecteur`, vague 4).
+//!
+//! - `contract/` : ce qu'on demande au lecteur et ce qu'il dit (types sans cadre) ;
+//! - `video/` : libmpv (chargée à l'exécution), la surface native SOUS la vue de GPUI, le lecteur
+//!   (`Player`, une entité de GPUI) et sa place dans l'arbre (`video_slot`) ;
+//! - `session/` : la séance de lecture par le moteur (flux, pistes, qualité, suivi) ;
+//! - `pip/` : l'image dans l'image (la couche prêtée à une fenêtre native) ;
+//! - `stage/` : la scène du lecteur, hors des routes (« Lire » l'ouvre) ;
+//! - `chrome/` : l'habillage du lecteur (chargement, commandes à l'encre, menus, témoins) ;
+//! - `preview/` : l'aperçu des bandes-annonces au cadre d'une carte (UN lecteur partagé) ;
+//! - `hooks` : ce que l'app prête (garde des variables de banc, purge de l'allocateur).
+//!
+//! Le contrat pour les autres zones : `NOTES/lecteur/CONTRAT.md`.
+
+#[cfg(target_os = "macos")]
+mod background_mac;
+pub mod chrome;
+pub mod contract;
+mod debug_actions;
+pub mod hardware_decoding;
+pub mod hdr;
+pub mod hooks;
+pub mod media_session;
+pub mod pip;
+pub mod preview;
+pub mod session;
+pub mod stage;
+pub mod trailer;
+pub mod video;
+
+pub use stage::{PlayerStage, WatchTarget, set_client, stage};
+
+/// Branche la crate dans l'app, AVANT la première fenêtre : la scène du lecteur et sa route
+/// (`/watch/:itemId`), le lecteur d'aperçu — sans aucun cœur de mpv (ils viennent à la première
+/// demande). Un banc (canal du socle ouvert) est toujours MUET, et son PiP ne passe jamais devant
+/// (`hooks::silent`, `hooks::background`).
+/// Les réglages de l'appareil que le lecteur lit sans contexte (le décodeur, le HDR automatique) :
+/// à l'installation, puis à chaque lecture (Réglages les écrit par les clés de l'appareil).
+pub(crate) fn read_device_settings(cx: &gpui::App) {
+    hardware_decoding::install(cx);
+    hdr::install(cx);
+}
+
+pub fn init(cx: &mut gpui::App) {
+    // Banc en arrière-plan (macOS) : une fois la fenêtre ouverte, l'app ne garde jamais le premier plan.
+    #[cfg(target_os = "macos")]
+    cx.defer(|_| background_mac::settle());
+    video::prepare_platform();
+    read_device_settings(cx);
+    stage::install(cx);
+    preview::player(cx);
+    trailer::init(cx);
+    debug_actions::install(cx);
+}

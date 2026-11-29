@@ -1,0 +1,277 @@
+//! Les ÉLÉMENTS, les NŒUDS d'une vue et le document entier — pendant de
+//! `viewContractNodes.ts`. Liste FERMÉE de sortes (`kind`).
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use super::model::{ViewAction, ViewBadge, ViewImage, ViewLogo, ViewOpen, ViewProgress, ViewTone};
+use super::model_fields::{ViewField, ViewMore};
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export, rename = "ExtViewListItem")]
+pub struct ViewListItem {
+    pub id: String,
+    pub title: String,
+    pub subtitle: Option<String>,
+    pub text: Option<String>,
+    pub image: Option<ViewImage>,
+    pub icon: Option<String>,
+    pub badges: Vec<ViewBadge>,
+    pub meta: Vec<String>,
+    pub logos: Vec<ViewLogo>,
+    pub progress: Option<ViewProgress>,
+    pub subject: Option<String>,
+    pub open: Option<ViewAction>,
+    pub primary: Option<ViewAction>,
+    pub actions: Vec<ViewAction>,
+    pub controls: Vec<ViewField>,
+    pub detail: Vec<ViewNode>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export, rename = "ExtViewGridLayout")]
+pub enum ViewGridLayout {
+    Poster,
+    Landscape,
+    Square,
+    Round,
+}
+
+/// La forme de la vignette des lignes d'une liste.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export, rename = "ExtViewThumb")]
+pub enum ViewThumb {
+    #[default]
+    Square,
+    Poster,
+    Round,
+}
+
+/// L'habit d'un bloc de gestes : des boutons, ou des tuiles pleine largeur.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export, rename = "ExtViewActionsStyle")]
+pub enum ViewActionsStyle {
+    #[default]
+    Buttons,
+    Tiles,
+}
+
+/// Le bandeau d'état d'une affiche.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export, rename = "ExtViewBand")]
+pub struct ViewBand {
+    pub label: String,
+    pub tone: ViewTone,
+    pub value: Option<f64>,
+    /// L'icône devant le libellé (« ⏱ Demandé »), sinon rien.
+    pub icon: Option<String>,
+}
+
+/// Une case de grille ; `subject` : l'app joue l'aperçu de CE titre et y pose ses marques.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export, rename = "ExtViewGridItem")]
+pub struct ViewGridItem {
+    pub id: String,
+    pub title: String,
+    pub subtitle: Option<String>,
+    pub image: Option<ViewImage>,
+    pub badges: Vec<ViewBadge>,
+    pub band: Option<ViewBand>,
+    pub lines: Vec<String>,
+    pub logos: Vec<ViewLogo>,
+    pub progress: Option<ViewProgress>,
+    pub rating: Option<f64>,
+    pub subject: Option<String>,
+    pub open: Option<ViewAction>,
+    pub primary: Option<ViewAction>,
+    pub actions: Vec<ViewAction>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export, rename = "ExtViewCalendarEvent")]
+pub struct ViewCalendarEvent {
+    pub id: String,
+    pub date: String,
+    pub time: Option<String>,
+    pub title: String,
+    pub subtitle: Option<String>,
+    pub image: Option<ViewImage>,
+    pub tone: ViewTone,
+    pub badges: Vec<ViewBadge>,
+    pub logos: Vec<ViewLogo>,
+    pub subject: Option<String>,
+    pub open: Option<ViewAction>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export, rename = "ExtViewCalendarMode")]
+pub enum ViewCalendarMode {
+    Month,
+    Week,
+    Agenda,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export, rename = "ExtViewTab")]
+pub struct ViewTab {
+    pub value: String,
+    pub label: String,
+    pub badge: Option<ViewBadge>,
+    /// L'icône posée devant le libellé (liste fermée des icônes), sinon rien.
+    pub icon: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export, rename = "ExtViewTabsStyle")]
+pub enum ViewTabsStyle {
+    Tabs,
+    Segmented,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export, rename = "ExtViewStepState")]
+pub enum ViewStepState {
+    Done,
+    Current,
+    Todo,
+    Error,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export, rename = "ExtViewStep")]
+pub struct ViewStep {
+    pub title: String,
+    pub state: ViewStepState,
+    pub text: Option<String>,
+    pub children: Vec<ViewNode>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export, rename = "ExtViewStat")]
+pub struct ViewStat {
+    pub label: String,
+    pub value: String,
+    pub hint: Option<String>,
+    pub tone: ViewTone,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export, rename = "ExtViewFact")]
+pub struct ViewFact {
+    pub label: String,
+    pub value: String,
+    pub tone: ViewTone,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export, rename = "ExtViewSlide")]
+pub struct ViewSlide {
+    pub id: String,
+    /// Le surtitre au-dessus du titre (« Tendance cette semaine », 60), sinon rien.
+    pub eyebrow: Option<String>,
+    pub title: String,
+    pub subtitle: Option<String>,
+    pub text: Option<String>,
+    pub backdrop: Option<ViewImage>,
+    pub poster: Option<ViewImage>,
+    pub badges: Vec<ViewBadge>,
+    pub subject: Option<String>,
+    pub open: Option<ViewAction>,
+    pub actions: Vec<ViewAction>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export, rename = "ExtViewFilterSection")]
+pub struct ViewFilterSection {
+    pub title: Option<String>,
+    pub summary: Option<String>,
+    pub collapsed: bool,
+    pub fields: Vec<ViewField>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export, rename = "ExtViewAlign")]
+pub enum ViewAlign {
+    Start,
+    End,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export, rename = "ExtViewColumn")]
+pub struct ViewColumn {
+    pub key: String,
+    pub label: String,
+    pub align: ViewAlign,
+}
+
+/// Une cellule : un texte, une pastille, ou un champ qui enregistre aussitôt.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export, rename = "ExtViewCell")]
+pub struct ViewCell {
+    pub text: Option<String>,
+    pub badge: Option<ViewBadge>,
+    pub control: Option<ViewField>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export, rename = "ExtViewRow")]
+pub struct ViewRow {
+    pub id: String,
+    pub cells: Vec<ViewCell>,
+    pub open: Option<ViewAction>,
+    pub actions: Vec<ViewAction>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export, rename = "ExtViewTextStyle")]
+pub enum ViewTextStyle {
+    Body,
+    Caption,
+    Title,
+    Heading,
+}
+
+pub use super::model_node::ViewNode;
+
+/// Une vue servie par une extension, LUE.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, rename = "ExtViewDocument")]
+pub struct ViewDocument {
+    pub contract: u8,
+    pub title: String,
+    pub subtitle: Option<String>,
+    pub state: BTreeMap<String, String>,
+    pub refresh_ms: Option<u32>,
+    pub toolbar: Vec<ViewAction>,
+    pub body: Vec<ViewNode>,
+    /// Une vue à ouvrir À L'ARRIVÉE de la page, une fois (un lien profond : une fiche par-dessus
+    /// la page) — en feuille par défaut. Jamais rejouée par une relecture ni un changement d'état.
+    #[serde(default)]
+    pub open: Option<ViewOpen>,
+}
+
+/// Une page suivante : lignes d'une liste OU cases d'une grille.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(untagged)]
+#[ts(export, rename = "ExtViewMorePage")]
+pub enum ViewMorePage {
+    List {
+        items: Vec<ViewListItem>,
+        more: Option<ViewMore>,
+    },
+    Grid {
+        items: Vec<ViewGridItem>,
+        more: Option<ViewMore>,
+    },
+}

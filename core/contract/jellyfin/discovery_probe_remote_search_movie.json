@@ -1,0 +1,31 @@
+{
+  "about": "La recherche de métadonnées distantes (TMDB par Jellyfin) avec un jeton utilisateur.",
+  "source": "enregistré — Jellyfin 10.11.11 jetable (local), jeton d'un compte NON administrateur, 12/11/2026 ; identifiants neutralisés",
+  "method": "POST",
+  "path": "/Items/RemoteSearch/Movie",
+  "status": 200,
+  "body": [
+    {
+      "Name": "Metropolis",
+      "ProviderIds": {
+        "Tmdb": "19"
+      },
+      "ProductionYear": 1927,
+      "PremiereDate": "1927-01-10T00:00:00.0000000Z",
+      "ImageUrl": "https://image.tmdb.org/t/p/original/vHDWZOpupmKB7iNuiWFqnUSjfmN.jpg",
+      "SearchProviderName": "TheMovieDb",
+      "Overview": "En 2026, une métropole à l’architecture fantastique vit sous le joug d’un groupe de tyrans. Les aristocrates se prélassent et se divertissent dans de somptueuses demeures et de luxuriants jardins, tandis que la grande masse de la population travaille, dort et survit durement dans les profondeurs de la terre. Le fils du maître de la ville découvre avec effarement l’existence du monde souterrain, où se rencontrent en secret les ouvriers, peu enclins à supporter pour toujours leur situation. Pendant ce temps, un savant invente une femme‐robot qui doit détourner les opprimés de leur révolte…",
+      "Artists": []
+    },
+    {
+      "Name": "Metropolis",
+      "ProviderIds": {
+        "Imdb": "tt0017136"
+      },
+      "ProductionYear": 1927,
+      "ImageUrl": "https://m.media-amazon.com/images/M/MV5BMjhjMGYyMjAtMzJkYy00NzhlLWIwY2MtMWQ2ODIxZDUyOGYyXkEyXkFqcGc@._V1_QL75_UY562_CR0,0,380,562_.jpg",
+      "SearchProviderName": "The Open Movie Database",
+      "Artists": []
+    }
+  ]
+}

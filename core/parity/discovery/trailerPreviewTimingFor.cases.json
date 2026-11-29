@@ -1,0 +1,9 @@
+{"cases":[
+{"name":"cas 1","input":{"base":{"intentMs":1,"revealMs":2,"intentStillMs":120},"delayMs":800,"pace":{"floorMs":200,"leadMs":400}},"expected":{"intentMs":400,"revealMs":800,"intentStillMs":120}},
+{"name":"cas 2","input":{"base":{"intentMs":1,"revealMs":2},"delayMs":500,"pace":{"floorMs":200,"leadMs":400}},"expected":{"intentMs":200,"revealMs":500}},
+{"name":"cas 3","input":{"base":{"intentMs":1,"revealMs":2},"delayMs":2000,"pace":{"floorMs":200,"leadMs":400}},"expected":{"intentMs":1600,"revealMs":2000}},
+{"name":"cas 4","input":{"base":{"intentMs":1,"revealMs":2},"delayMs":650,"pace":{"floorMs":200,"leadMs":400}},"expected":{"intentMs":400,"revealMs":800}},
+{"name":"cas 5","input":{"base":{"intentMs":1,"revealMs":2},"delayMs":800,"pace":{"floorMs":450,"leadMs":350}},"expected":{"intentMs":450,"revealMs":800}},
+{"name":"cas 6","input":{"base":{"intentMs":1,"revealMs":2},"delayMs":500,"pace":{"floorMs":900,"leadMs":100}},"expected":{"intentMs":500,"revealMs":500}},
+{"name":"cas 7","input":{"base":{"intentMs":1,"revealMs":2,"graceMs":30},"delayMs":1200,"pace":{"floorMs":450,"leadMs":2000}},"expected":{"intentMs":450,"revealMs":1200,"graceMs":30}}
+]}

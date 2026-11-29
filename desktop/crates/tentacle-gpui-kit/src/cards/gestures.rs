@@ -1,0 +1,107 @@
+//! Les GESTES d'une carte : ouvrir la fiche ou lancer la lecture, et ce que son plateau fait —
+//! Ma liste, favori, vu (optimistes : l'état bascule tout de suite, le moteur l'écrit, un refus
+//! le rend), la note.
+use gpui::{Context, Window};
+use tentacle_client::{CardStatusKind, UserDataToggle};
+
+use super::ask;
+use super::card::{CardShape, TitleCard};
+use super::shared::rating_identity;
+use super::tray::{TrayAction, slot};
+use crate::{engine, route};
+
+impl TitleCard {
+    /// L'adresse de la fiche (la saison du dernier ajout pour une carte regroupée).
+    pub(super) fn detail_path(&self) -> String {
+        format!("/media/{}{}", self.model.item.id, self.model.detail_query)
+    }
+
+    pub(super) fn play_path(&self) -> String {
+        format!("/watch/{}", self.model.item.id)
+    }
+
+    /// Lire CE titre : la carte remise au lecteur (titre et décor sur son écran de chargement).
+    pub(super) fn play(&self, cx: &mut Context<Self>) {
+        crate::arrival::hand_over(cx, &self.model.item.id, self.model.clone());
+        route::navigate(self.play_path().as_str(), cx);
+    }
+
+    /// Ouvre la fiche : le rectangle du visuel et son image sont posés AVANT la navigation — la
+    /// fiche s'ouvre depuis cette place (`captureDetailOrigin`).
+    pub(super) fn open_details(&mut self, cx: &mut Context<Self>) {
+        if let Some(bounds) = self.anchor.get() {
+            let image = match self.shape {
+                CardShape::Poster => self.model.poster_url.clone(),
+                CardShape::Landscape => self.model.banner_url.clone(),
+            };
+            super::origin::set_detail_origin(cx, self.model.item.id.clone(), bounds, image);
+        }
+        // La carte remise à la fiche (titre, affiche, décor tout de suite), qui la rend au lecteur.
+        crate::arrival::hand_over(cx, &self.model.item.id, self.model.clone());
+        route::navigate(self.detail_path().as_str(), cx);
+    }
+
+    /// Le clic de la carte : la fiche pour une affiche, la lecture pour une vignette.
+    pub(super) fn open(&mut self, cx: &mut Context<Self>) {
+        match self.shape {
+            CardShape::Poster => self.open_details(cx),
+            CardShape::Landscape => self.play(cx),
+        }
+    }
+
+    /// Un geste du plateau.
+    pub(super) fn act(&mut self, action: TrayAction, _: &mut Window, cx: &mut Context<Self>) {
+        match action {
+            // Une série : l'épisode entamé ou le premier non vu (`PosterTile`) ; vue en entier, ou
+            // pas encore su, sa fiche.
+            TrayAction::Play if self.model.item.r#type == "Series" => {
+                match self.series_play.as_ref().and_then(|play| play.episode_id.clone()) {
+                    Some(episode) => route::navigate(format!("/watch/{episode}").as_str(), cx),
+                    None => self.open_details(cx),
+                }
+            }
+            TrayAction::Play => self.play(cx),
+            TrayAction::Details => self.open_details(cx),
+            TrayAction::Toggle(kind) => self.toggle(kind, cx),
+            TrayAction::Offline => self.keep_offline(cx),
+            // La page qui tient la carte la retire et le dit au moteur.
+            TrayAction::Dismiss => cx.emit(super::card::CardDismissed {
+                key: self.model.item.id.clone(),
+            }),
+            TrayAction::Request => {}
+        }
+    }
+
+    /// Ma liste, favori, vu : l'état bascule TOUT DE SUITE, le moteur l'écrit ; un refus le rend.
+    pub(super) fn toggle(&mut self, kind: CardStatusKind, cx: &mut Context<Self>) {
+        let index = slot(kind);
+        let on = !self.states[index];
+        self.states[index] = on;
+        cx.notify();
+        let (toggle, target) = match kind {
+            CardStatusKind::Watchlist => (UserDataToggle::Watchlist, self.model.list_target_id.clone()),
+            CardStatusKind::Favorite => (UserDataToggle::Favorite, self.model.list_target_id.clone()),
+            CardStatusKind::Watched => (UserDataToggle::Played, self.model.item.id.clone()),
+        };
+        let client = engine::client(cx);
+        cx.spawn(async move |card, cx| {
+            if ask::set_user_data(&client, toggle, &target, on).await.is_err() {
+                let _ = card.update(cx, |card, cx| {
+                    card.states[index] = !on;
+                    cx.notify();
+                });
+            }
+        })
+        .detach();
+    }
+
+    /// Un demi-cran d'étoile cliqué : la note part au moteur (ou se retire si c'est déjà elle).
+    pub(super) fn rate(&mut self, score: u8, cx: &mut Context<Self>) {
+        let Some(identity) = rating_identity(&self.model) else {
+            return;
+        };
+        let item_id = self.model.item.id.clone();
+        self.shared
+            .update(cx, |shared, cx| shared.pick_rating(identity, score, item_id, cx));
+    }
+}

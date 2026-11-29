@@ -1,0 +1,129 @@
+//! Ce que la porte rend de la fiche au-delà du titre lui-même (`library.*`) :
+//! le plan de son carrousel d'extras, les extras locaux de ses titres, la page d'une personne.
+
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
+use ts_rs::TS;
+
+use super::extras::{ExtrasPlan, fiche_extras_plan, local_extras};
+use super::person::{Filmography, PersonView, person_details, person_filmography, person_view};
+use super::person_page::{CalendarDate, PersonFacets, PersonProfile, person_facets, person_profile};
+use super::view::{FicheView, fiche_view};
+use super::view_images::FicheCard;
+use super::view_rows::{FicheRow, fiche_row};
+use crate::context::CoreContext;
+use crate::door::Refusal;
+use crate::library::remote::fetch::Remote;
+
+#[derive(Clone, Debug, Serialize, Deserialize, TS)]
+#[serde(tag = "type", rename_all_fields = "camelCase")]
+#[ts(export, rename = "LibraryFicheIntent")]
+pub enum FicheIntent {
+    /// Le plan du carrousel « Extras » : `type`, `seasonNumber`, `seasons`, `entries`, `language`, `catalog`.
+    #[serde(rename = "ficheExtrasPlan")]
+    FicheExtrasPlan {
+        #[ts(type = "Record<string, unknown>")]
+        input: Map<String, Value>,
+    },
+    /// Les extras LOCAUX de ces titres (`Id`, `LocalTrailerCount`, `SpecialFeatureCount`).
+    #[serde(rename = "localExtras")]
+    LocalExtras {
+        #[ts(type = "unknown[]")]
+        owners: Vec<Value>,
+    },
+    /// Le modèle de la fiche, prêt à afficher (faits, images, distribution, données du compte).
+    #[serde(rename = "ficheView")]
+    FicheView { item_id: String },
+    /// Une rangée de la fiche, en cartes prêtes à afficher.
+    #[serde(rename = "ficheRow")]
+    FicheRow { row: FicheRow },
+    /// La saga d'un film (`useSaga`) : ses volets de la bibliothèque, rangés ; `null` : pas de rangée.
+    #[serde(rename = "ficheSaga")]
+    FicheSaga { collection_id: i64, current_id: String },
+    /// La personne telle que Jellyfin la connaît (biographie, naissance, identifiants).
+    #[serde(rename = "personDetails")]
+    PersonDetails { person_id: String },
+    /// Ses titres dans la bibliothèque : l'index du serveur (rôles), sinon Jellyfin.
+    #[serde(rename = "personFilmography")]
+    PersonFilmography {
+        person_id: String,
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        limit: Option<f64>,
+    },
+    /// La page d'une personne, prête à afficher (fiche, vie, biographie, facettes, décor, titres).
+    #[serde(rename = "personView")]
+    PersonView { person_id: String },
+    /// La vie et la biographie d'après une fiche Jellyfin et le jour d'aujourd'hui (règle pure).
+    #[serde(rename = "personProfile")]
+    PersonProfile {
+        #[ts(type = "unknown")]
+        #[serde(default)]
+        details: Value,
+        today: CalendarDate,
+    },
+    /// Les facettes d'une filmographie `{ item, role }` et le titre qui prête son décor (règle pure).
+    #[serde(rename = "personFacets")]
+    PersonFacets {
+        #[ts(type = "unknown[]")]
+        entries: Vec<Value>,
+    },
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, TS)]
+#[serde(tag = "type", content = "data")]
+#[ts(export, rename = "LibraryFicheAnswer")]
+pub enum FicheAnswer {
+    #[serde(rename = "ficheExtrasPlan")]
+    FicheExtrasPlan(ExtrasPlan),
+    /// `{ local, ownerOf }`.
+    #[serde(rename = "localExtras")]
+    LocalExtras(#[ts(type = "unknown")] Value),
+    #[serde(rename = "ficheView")]
+    FicheView(Box<FicheView>),
+    #[serde(rename = "ficheRow")]
+    FicheRow(Vec<FicheCard>),
+    #[serde(rename = "ficheSaga")]
+    FicheSaga(Option<super::saga::SagaView>),
+    #[serde(rename = "personDetails")]
+    PersonDetails(#[ts(type = "unknown")] Value),
+    #[serde(rename = "personFilmography")]
+    PersonFilmography(Filmography),
+    #[serde(rename = "personView")]
+    PersonView(Box<PersonView>),
+    #[serde(rename = "personProfile")]
+    PersonProfile(PersonProfile),
+    #[serde(rename = "personFacets")]
+    PersonFacets(PersonFacets),
+}
+
+pub async fn handle(context: &CoreContext, intent: FicheIntent) -> Result<FicheAnswer, Refusal> {
+    Ok(match intent {
+        FicheIntent::FicheExtrasPlan { input } => FicheAnswer::FicheExtrasPlan(fiche_extras_plan(&input)),
+        FicheIntent::LocalExtras { owners } => {
+            let remote = Remote::open(context)?;
+            FicheAnswer::LocalExtras(local_extras(&remote, &owners).await?)
+        }
+        FicheIntent::FicheView { item_id } => FicheAnswer::FicheView(Box::new(fiche_view(context, &item_id).await?)),
+        FicheIntent::FicheRow { row } => FicheAnswer::FicheRow(fiche_row(context, &row).await?),
+        FicheIntent::FicheSaga {
+            collection_id,
+            current_id,
+        } => FicheAnswer::FicheSaga(super::saga::fiche_saga(context, collection_id, &current_id).await?),
+        FicheIntent::PersonDetails { person_id } => {
+            FicheAnswer::PersonDetails(person_details(context, &person_id).await?)
+        }
+        FicheIntent::PersonFilmography { person_id, limit } => {
+            let limit = limit
+                .filter(|value| value.is_finite() && *value >= 1.0)
+                .unwrap_or(200.0)
+                .min(500.0);
+            FicheAnswer::PersonFilmography(person_filmography(context, &person_id, limit as usize).await?)
+        }
+        FicheIntent::PersonView { person_id } => {
+            FicheAnswer::PersonView(Box::new(person_view(context, &person_id).await?))
+        }
+        FicheIntent::PersonProfile { details, today } => FicheAnswer::PersonProfile(person_profile(&details, today)),
+        FicheIntent::PersonFacets { entries } => FicheAnswer::PersonFacets(person_facets(&entries)),
+    })
+}

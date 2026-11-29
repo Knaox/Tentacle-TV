@@ -1,0 +1,13 @@
+{"cases":[
+{"name":"tout de suite","input":{"createdAt":"2026-11-13T11:59:50.000Z"},"expected":{"unit":"now"}},
+{"name":"une minute","input":{"createdAt":"2026-11-13T11:59:00.000Z"},"expected":{"unit":"minutes","count":1}},
+{"name":"59 minutes","input":{"createdAt":"2026-11-13T11:00:01.000Z"},"expected":{"unit":"minutes","count":59}},
+{"name":"une heure","input":{"createdAt":"2026-11-13T11:00:00.000Z"},"expected":{"unit":"hours","count":1}},
+{"name":"23 heures","input":{"createdAt":"2026-11-12T12:01:00.000Z"},"expected":{"unit":"hours","count":23}},
+{"name":"un jour","input":{"createdAt":"2026-11-12T12:00:00.000Z"},"expected":{"unit":"days","count":1}},
+{"name":"six jours","input":{"createdAt":"2026-11-07T11:00:00.000Z"},"expected":{"unit":"days","count":6}},
+{"name":"sept jours","input":{"createdAt":"2026-11-06T12:00:00.000Z"},"expected":{"unit":"date","at":1793966400000}},
+{"name":"dans le futur","input":{"createdAt":"2026-11-13T13:00:00.000Z"},"expected":{"unit":"now"}},
+{"name":"illisible","input":{"createdAt":"hier soir"},"expected":{"unit":"now"}},
+{"name":"vide","input":{"createdAt":""},"expected":{"unit":"now"}}
+]}

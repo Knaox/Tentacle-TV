@@ -1,0 +1,6 @@
+{"cases":[
+{"name":"moteur mpv","input":"mpv","expected":{"engine":"mpv","videoCodecs":["hevc","h264","av1","vp9"],"hdr":{"hdr10":true,"hdr10Plus":true,"hlg":true,"dolbyVision":true,"dolbyVisionEnhancementLayer":true},"audioCodecs":["aac","ac3","eac3","dts","truehd","flac","opus","mp3","mp2","vorbis","alac","pcm_s16le","pcm_s24le"],"maxAudioChannels":8,"segmentContainer":"ts"}},
+{"name":"moteur avplayer","input":"avplayer","expected":{"engine":"avplayer","videoCodecs":["hevc","h264"],"hdr":{"hdr10":true,"hdr10Plus":true,"hlg":true,"dolbyVision":false,"dolbyVisionEnhancementLayer":false},"audioCodecs":["aac","ac3","eac3","flac","alac","mp3"],"maxAudioChannels":6,"segmentContainer":"mp4"}},
+{"name":"moteur exoplayer","input":"exoplayer","expected":{"engine":"exoplayer","videoCodecs":["hevc","h264"],"hdr":{"hdr10":true,"hdr10Plus":false,"hlg":true,"dolbyVision":false,"dolbyVisionEnhancementLayer":false},"audioCodecs":["aac","ac3","eac3","mp3","opus","flac"],"maxAudioChannels":6,"segmentContainer":"ts"}},
+{"name":"moteur safe","input":"safe","expected":{"engine":"safe","videoCodecs":["h264"],"hdr":{"hdr10":false,"hdr10Plus":false,"hlg":false,"dolbyVision":false,"dolbyVisionEnhancementLayer":false},"audioCodecs":["aac"],"maxAudioChannels":6,"segmentContainer":"ts"}}
+]}

@@ -1,0 +1,85 @@
+{
+ "about": "Octave en direct — un titre inséré en tête d'une playlist (GET Playlists).",
+ "source": "enregistré — Jellyfin 10.11.11 jetable (local), jeton d'un compte NON administrateur, 13/11/2026 ; identifiants neutralisés",
+ "method": "GET",
+ "path": "/Playlists/00000000000000000000000000000149/Items?userId=11111111111111111111111111111111&Fields=&EnableImages=false&EnableUserData=false&StartIndex=0&Limit=500",
+ "status": 200,
+ "body": {
+  "Items": [
+   {
+    "Name": "Aube",
+    "ServerId": "00000000000000000000000000000000",
+    "Id": "00000000000000000000000000000130",
+    "PlaylistItemId": "00000000000000000000000000000130",
+    "HasLyrics": false,
+    "Container": "flac",
+    "PremiereDate": "2021-01-01T00:00:00.0000000Z",
+    "ChannelId": null,
+    "RunTimeTicks": 20000000,
+    "ProductionYear": 2021,
+    "IndexNumber": 1,
+    "IsFolder": false,
+    "Type": "Audio",
+    "Artists": [
+     "Artiste Un"
+    ],
+    "ArtistItems": [
+     {
+      "Name": "Artiste Un",
+      "Id": "00000000000000000000000000000119"
+     }
+    ],
+    "Album": "Album Alpha",
+    "AlbumId": "00000000000000000000000000000118",
+    "AlbumArtist": "Artiste Un",
+    "AlbumArtists": [
+     {
+      "Name": "Artiste Un",
+      "Id": "00000000000000000000000000000119"
+     }
+    ],
+    "ImageBlurHashes": {},
+    "LocationType": "FileSystem",
+    "MediaType": "Audio"
+   },
+   {
+    "Name": "Brume",
+    "ServerId": "00000000000000000000000000000000",
+    "Id": "00000000000000000000000000000131",
+    "PlaylistItemId": "00000000000000000000000000000131",
+    "HasLyrics": false,
+    "Container": "flac",
+    "PremiereDate": "2021-01-01T00:00:00.0000000Z",
+    "ChannelId": null,
+    "RunTimeTicks": 20000000,
+    "ProductionYear": 2021,
+    "IndexNumber": 2,
+    "IsFolder": false,
+    "Type": "Audio",
+    "Artists": [
+     "Artiste Un"
+    ],
+    "ArtistItems": [
+     {
+      "Name": "Artiste Un",
+      "Id": "00000000000000000000000000000119"
+     }
+    ],
+    "Album": "Album Alpha",
+    "AlbumId": "00000000000000000000000000000118",
+    "AlbumArtist": "Artiste Un",
+    "AlbumArtists": [
+     {
+      "Name": "Artiste Un",
+      "Id": "00000000000000000000000000000119"
+     }
+    ],
+    "ImageBlurHashes": {},
+    "LocationType": "FileSystem",
+    "MediaType": "Audio"
+   }
+  ],
+  "TotalRecordCount": 2,
+  "StartIndex": 0
+ }
+}

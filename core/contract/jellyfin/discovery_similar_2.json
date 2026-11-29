@@ -1,0 +1,397 @@
+{
+  "about": "Les titres proches de « Sintel » selon Jellyfin.",
+  "source": "enregistré — Jellyfin 10.11.11 jetable (local), jeton d'un compte NON administrateur, 12/11/2026 ; identifiants neutralisés",
+  "method": "GET",
+  "path": "/Items/00000000000000000000000000000103/Similar?userId=11111111111111111111111111111111&limit=16&fields=ProviderIds%2CGenres",
+  "status": 200,
+  "body": {
+    "Items": [
+      {
+        "Name": "Caminandes: Llama Drama",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000126",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "2013-02-09T23:00:00.0000000Z",
+        "ChannelId": null,
+        "Genres": [
+          "Animation",
+          "Familial",
+          "Comédie"
+        ],
+        "CommunityRating": 6.667,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 2013,
+        "ProviderIds": {
+          "Imdb": "tt6059374",
+          "Tmdb": "253777",
+          "TmdbCollection": "339473"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "GenreItems": [
+          {
+            "Name": "Animation",
+            "Id": "00000000000000000000000000000106"
+          },
+          {
+            "Name": "Familial",
+            "Id": "00000000000000000000000000000113"
+          },
+          {
+            "Name": "Comédie",
+            "Id": "00000000000000000000000000000112"
+          }
+        ],
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000126",
+          "ItemId": "00000000000000000000000000000126"
+        },
+        "VideoType": "VideoFile",
+        "ImageTags": {
+          "Primary": "00000000000000000000000000000130"
+        },
+        "BackdropImageTags": [
+          "00000000000000000000000000000131"
+        ],
+        "ImageBlurHashes": {
+          "Backdrop": {
+            "00000000000000000000000000000131": "WzJj}6t6V@xaays:_NkCRkofayofyCfljsayjZkBxZs.oeayayoL"
+          },
+          "Primary": {
+            "00000000000000000000000000000130": "dqNlMht8S3-T?^W=oKbb-:s-aeWY-ln$W;oetkn%fRf+"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Big Buck Bunny",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000110",
+        "HasSubtitles": true,
+        "Container": "mkv",
+        "PremiereDate": "2008-04-09T22:00:00.0000000Z",
+        "OfficialRating": "FR-TP",
+        "ChannelId": null,
+        "Genres": [
+          "Animation",
+          "Comédie",
+          "Familial"
+        ],
+        "CommunityRating": 6.473,
+        "RunTimeTicks": 600210000,
+        "ProductionYear": 2008,
+        "ProviderIds": {
+          "Imdb": "tt1254207",
+          "Tmdb": "10378"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "GenreItems": [
+          {
+            "Name": "Animation",
+            "Id": "00000000000000000000000000000106"
+          },
+          {
+            "Name": "Comédie",
+            "Id": "00000000000000000000000000000112"
+          },
+          {
+            "Name": "Familial",
+            "Id": "00000000000000000000000000000113"
+          }
+        ],
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 1,
+          "IsFavorite": false,
+          "LastPlayedDate": "2026-11-01T20:00:00.0000000Z",
+          "Played": true,
+          "Key": "00000000-0000-0000-0000-000000000110",
+          "ItemId": "00000000000000000000000000000110"
+        },
+        "VideoType": "VideoFile",
+        "ImageTags": {
+          "Primary": "00000000000000000000000000000132",
+          "Thumb": "00000000000000000000000000000133",
+          "Logo": "00000000000000000000000000000134"
+        },
+        "BackdropImageTags": [
+          "00000000000000000000000000000135"
+        ],
+        "ImageBlurHashes": {
+          "Backdrop": {
+            "00000000000000000000000000000135": "W~IF-;x^ocX9Wrt7?wWssmozj]ofkYIojFj[e.flT1S4a}R*axj]"
+          },
+          "Primary": {
+            "00000000000000000000000000000132": "ddP?p_-;.8_3~qbHWBjZx]x[kCWB_NofMxkC%Mj[Rjay"
+          },
+          "Thumb": {
+            "00000000000000000000000000000133": "WfQJ}{x^=]^*xY?a?vW=oLxZoJof^fs.EOR+WCWV~WxZW.R.WXt6"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Elephants Dream",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000115",
+        "Container": "mkv",
+        "PremiereDate": "2006-03-23T23:00:00.0000000Z",
+        "OfficialRating": "FR-TP",
+        "ChannelId": null,
+        "Genres": [
+          "Animation",
+          "Science-Fiction"
+        ],
+        "CommunityRating": 5.775,
+        "RunTimeTicks": 450000000,
+        "ProductionYear": 2006,
+        "ProviderIds": {
+          "Imdb": "tt0807840",
+          "Tmdb": "9761"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "GenreItems": [
+          {
+            "Name": "Animation",
+            "Id": "00000000000000000000000000000106"
+          },
+          {
+            "Name": "Science-Fiction",
+            "Id": "00000000000000000000000000000105"
+          }
+        ],
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000115",
+          "ItemId": "00000000000000000000000000000115"
+        },
+        "VideoType": "VideoFile",
+        "ImageTags": {
+          "Logo": "00000000000000000000000000000123",
+          "Primary": "00000000000000000000000000000124"
+        },
+        "BackdropImageTags": [
+          "00000000000000000000000000000125"
+        ],
+        "ImageBlurHashes": {
+          "Backdrop": {
+            "00000000000000000000000000000125": "WJAAK@0L$%bHIA?uxvIUxutRM{xuNxxDS4n$R*fkoJkCWBWqs:WB"
+          },
+          "Primary": {
+            "00000000000000000000000000000124": "d47,}Z?H4.9Z^Kn$I[R-9aIVIr%2?ubcMxjE9FR*~B%2"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Cosmos Laundromat",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000127",
+        "Container": "mkv",
+        "PremiereDate": "2015-08-09T22:00:00.0000000Z",
+        "ChannelId": null,
+        "Genres": [
+          "Animation",
+          "Fantastique"
+        ],
+        "CommunityRating": 6.339,
+        "RunTimeTicks": 450210000,
+        "ProductionYear": 2015,
+        "ProviderIds": {
+          "Imdb": "tt4957236",
+          "Tmdb": "358332"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "GenreItems": [
+          {
+            "Name": "Animation",
+            "Id": "00000000000000000000000000000106"
+          },
+          {
+            "Name": "Fantastique",
+            "Id": "00000000000000000000000000000107"
+          }
+        ],
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000127",
+          "ItemId": "00000000000000000000000000000127"
+        },
+        "VideoType": "VideoFile",
+        "ImageTags": {
+          "Logo": "00000000000000000000000000000136",
+          "Primary": "00000000000000000000000000000137"
+        },
+        "BackdropImageTags": [
+          "00000000000000000000000000000138"
+        ],
+        "ImageBlurHashes": {
+          "Backdrop": {
+            "00000000000000000000000000000138": "W59@L,-;H;Mx_3_3~V-o9aM{-:WVMc%2x^t8ITIT_2af?axtIps:"
+          },
+          "Logo": {
+            "00000000000000000000000000000136": "OJC=,ya|IsoKIrj@az0lfQ$}j@NJazWD9fj@WDaz$}oKNJ"
+          },
+          "Primary": {
+            "00000000000000000000000000000137": "dGBMMfJ80#-n+eNFK4$*RhNG%2$*yCWYrts+E2smt2NH"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Agent 327: Operation Barbershop",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000128",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "2017-05-11T22:00:00.0000000Z",
+        "ChannelId": null,
+        "Genres": [
+          "Action",
+          "Animation",
+          "Comédie"
+        ],
+        "CommunityRating": 6.914,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 2017,
+        "ProviderIds": {
+          "Imdb": "tt6914802",
+          "Tmdb": "457784"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "GenreItems": [
+          {
+            "Name": "Action",
+            "Id": "00000000000000000000000000000139"
+          },
+          {
+            "Name": "Animation",
+            "Id": "00000000000000000000000000000106"
+          },
+          {
+            "Name": "Comédie",
+            "Id": "00000000000000000000000000000112"
+          }
+        ],
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000128",
+          "ItemId": "00000000000000000000000000000128"
+        },
+        "VideoType": "VideoFile",
+        "ImageTags": {
+          "Logo": "00000000000000000000000000000140",
+          "Primary": "00000000000000000000000000000141"
+        },
+        "BackdropImageTags": [
+          "00000000000000000000000000000142"
+        ],
+        "ImageBlurHashes": {
+          "Backdrop": {
+            "00000000000000000000000000000142": "WFD9YqsAI8%2MvE,~XsTRNs,o#XUxuRkw[W=Sjs+-qWVslnhe-nh"
+          },
+          "Logo": {
+            "00000000000000000000000000000140": "H9M7u;%M?b4nxut700?b9F_3004nIU?bRj%MM{of"
+          },
+          "Primary": {
+            "00000000000000000000000000000141": "dBBM=QxbI9?b?dRPDhxWEfM{M_t7TLNHt8kr9ERiofRj"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Sprite Fright",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000129",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "2024-04-05T22:00:00.0000000Z",
+        "ChannelId": null,
+        "Genres": [
+          "Animation",
+          "Horreur",
+          "Comédie",
+          "Fantastique"
+        ],
+        "CommunityRating": 7.8,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 2024,
+        "ProviderIds": {
+          "Imdb": "tt15804252",
+          "Tmdb": "891761"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "GenreItems": [
+          {
+            "Name": "Animation",
+            "Id": "00000000000000000000000000000106"
+          },
+          {
+            "Name": "Horreur",
+            "Id": "00000000000000000000000000000111"
+          },
+          {
+            "Name": "Comédie",
+            "Id": "00000000000000000000000000000112"
+          },
+          {
+            "Name": "Fantastique",
+            "Id": "00000000000000000000000000000107"
+          }
+        ],
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000129",
+          "ItemId": "00000000000000000000000000000129"
+        },
+        "VideoType": "VideoFile",
+        "ImageTags": {
+          "Primary": "00000000000000000000000000000143",
+          "Logo": "00000000000000000000000000000144"
+        },
+        "BackdropImageTags": [
+          "00000000000000000000000000000145"
+        ],
+        "ImageBlurHashes": {
+          "Backdrop": {
+            "00000000000000000000000000000145": "NK8Xz|s*9qRjZ$o4XOnQs:XRRWR+9pV@$ooft9of"
+          },
+          "Primary": {
+            "00000000000000000000000000000143": "dC7_HD-;569]t.j^bDow0JIU={-nRMV?aQR.xuoeN1N2"
+          },
+          "Logo": {
+            "00000000000000000000000000000144": "WJIekt-B1H$j5+,@^6xGw{WVW.xGIqoLNtS2soWX}tbHEfWqJ7WV"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      }
+    ],
+    "TotalRecordCount": 6,
+    "StartIndex": 0
+  }
+}

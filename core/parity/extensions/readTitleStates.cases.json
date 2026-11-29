@@ -1,0 +1,10 @@
+{"cases":[
+{"name":"cas 1","input":{"raw":{"items":{"movie:603":{"badge":{"label":"Demandé","tone":"info"}},"tv:1399":{"request":{"mode":"open","label":"Choisir les saisons","href":"/guet/tv/1399"}},"movie:9":{"request":{"mode":"direct","label":"Demander"}}}},"keys":["movie:603","tv:1399","movie:11"]},"expected":{"movie:603":{"badge":{"label":"Demandé","tone":"info"},"request":null},"tv:1399":{"badge":null,"request":{"mode":"open","label":"Choisir les saisons","href":"/guet/tv/1399"}}}},
+{"name":"cas 2","input":{"raw":{"items":{"movie:603":null,"tv:1399":"x","movie:11":{}}},"keys":["movie:603","tv:1399","movie:11"]},"expected":{"movie:11":{"badge":null,"request":null}}},
+{"name":"cas 3","input":{"raw":{"items":[{"badge":{"label":"Demandé","tone":"info"}}]},"keys":["movie:603","tv:1399","movie:11"]},"expected":{}},
+{"name":"cas 4","input":{"raw":{"items":null},"keys":["movie:603","tv:1399","movie:11"]},"expected":{}},
+{"name":"cas 5","input":{"raw":null,"keys":["movie:603","tv:1399","movie:11"]},"expected":{}},
+{"name":"cas 6","input":{"raw":"items","keys":["movie:603","tv:1399","movie:11"]},"expected":{}},
+{"name":"cas 7","input":{"raw":{"items":{"movie:603":{"badge":{"label":"Demandé","tone":"neutral"},"request":{"mode":"direct","label":"Demander"},"page":{"label":"Voir dans le catalogue","href":"/guet/movie/603"},"overview":"  Un résumé en deux phrases. La seconde.  "}}},"keys":["movie:603","movie:603"]},"expected":{"movie:603":{"badge":{"label":"Demandé","tone":"neutral"},"request":{"mode":"direct","label":"Demander","href":null},"page":{"label":"Voir dans le catalogue","href":"/guet/movie/603"},"overview":"Un résumé en deux phrases. La seconde."}}},
+{"name":"cas 8","input":{"raw":{"items":{"movie:603":{"badge":{"label":"Demandé","tone":"info"}}}},"keys":[]},"expected":{}}
+]}

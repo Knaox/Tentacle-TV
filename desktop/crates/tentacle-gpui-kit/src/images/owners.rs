@@ -1,0 +1,77 @@
+//! Les hôtes de page et leurs images : qui se sert de quoi.
+//!
+//! Une page rendue en vue mise en cache ne redemande pas ses images à chaque
+//! image dessinée. Une image reste donc « en service » tant que le DERNIER
+//! rendu de l'hôte de sa page l'a demandée ; l'hôte parti, elle ne sert plus.
+
+use std::sync::Arc;
+use std::time::Instant;
+
+use gpui::{App, ImageCacheError, RenderImage, Window};
+
+use super::eviction::UNUSED_MAX_AGE;
+use super::pipeline::{Entry, ImagePipeline, Slot};
+
+impl ImagePipeline {
+    /// Un hôte de page commence son rendu (ou sa mise en place) : les
+    /// demandes qui suivent sont les siennes.
+    pub fn enter_owner(&mut self, owner: u64) {
+        self.owner = owner;
+        self.owner_tours.insert(owner, (self.tour, None));
+    }
+
+    /// L'hôte d'une page quittée : ses images ne servent plus — sauf celles de la DERNIÈRE page
+    /// quittée, gardées en service `UNUSED_MAX_AGE` (30 s) : un retour d'Octave, de la fiche ou du
+    /// lecteur dans ce délai retrouve ses images DÉCODÉES (le fond de la bannière coûtait 70 ms de
+    /// décodage, et la transition attendait les images à l'écran : besoin d'`octave`, F-8).
+    pub fn forget_owner(&mut self, owner: u64) {
+        let Some((tour, _)) = self.owner_tours.remove(&owner) else {
+            return;
+        };
+        // Une seule page gardée : la précédente redevient une page quittée ordinaire.
+        self.owner_tours.retain(|_, (_, left)| left.is_none());
+        self.owner_tours.insert(owner, (tour, Some(Instant::now())));
+        if self.owner == owner {
+            self.owner = 0;
+        }
+    }
+
+    /// L'image sert-elle encore ? Oui si un hôte vivant l'a demandée à son
+    /// dernier rendu (ou, hors page, pendant la dernière image dessinée).
+    pub(super) fn in_service(&self, entry: &Entry) -> bool {
+        entry.uses.iter().any(|(owner, tour)| match owner {
+            0 => tour + 1 >= self.tour,
+            _ => self
+                .owner_tours
+                .get(owner)
+                .is_some_and(|(last, left)| last == tour && left.is_none_or(|at| at.elapsed() < UNUSED_MAX_AGE)),
+        })
+    }
+
+    /// Comme `fetch`, en disant si la boîte est À L'ÉCRAN : seules les images visibles retiennent
+    /// l'arrivée d'une page (`countPendingImages` du web) — pas celles qu'on charge à l'approche.
+    pub fn fetch_in_view(
+        &mut self,
+        uri: String,
+        on_screen: bool,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Option<Result<Arc<RenderImage>, ImageCacheError>> {
+        self.offscreen = !on_screen;
+        let result = self.fetch(uri, window, cx);
+        self.offscreen = false;
+        result
+    }
+
+    /// Les images À L'ÉCRAN de cet hôte, demandées à son dernier rendu, qui chargent encore
+    /// (`pendingImages` de la transition de page : la page d'arrivée seule).
+    pub fn loading_on_screen(&self, owner: u64) -> usize {
+        let Some((tour, _)) = self.owner_tours.get(&owner) else {
+            return 0;
+        };
+        self.entries
+            .values()
+            .filter(|entry| matches!(entry.slot, Slot::Loading) && entry.shown == Some((owner, *tour)))
+            .count()
+    }
+}

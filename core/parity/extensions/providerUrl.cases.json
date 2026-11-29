@@ -1,0 +1,6 @@
+{"cases":[
+{"name":"cas 1","input":{"provider":{"pluginId":"guet","path":"/search","personPath":"/search/person","collectionPath":"/search/collection","types":null,"label":"Hors bibliothèque","source":"Guet"},"query":"dune","lang":"fr","limit":8,"kind":null},"expected":"/api/plugins/guet/search?q=dune&lang=fr&limit=8"},
+{"name":"cas 2","input":{"provider":{"pluginId":"guet","path":"/search","personPath":"/search/person","collectionPath":"/search/collection","types":null,"label":"Hors bibliothèque","source":"Guet"},"query":"l'été en *pente* douce ~ é","lang":"fr","limit":20,"kind":"movie"},"expected":"/api/plugins/guet/search?q=l%27%C3%A9t%C3%A9+en+*pente*+douce+%7E+%C3%A9&lang=fr&limit=20&type=movie"},
+{"name":"cas 3","input":{"provider":{"pluginId":"atlas & co","path":"/find","personPath":null,"types":["movie"],"label":"Ailleurs","source":"Atlas"},"query":"a+b&c=d/e?f#g","lang":"en","limit":1,"kind":"series"},"expected":"/api/plugins/atlas%20%26%20co/find?q=a%2Bb%26c%3Dd%2Fe%3Ff%23g&lang=en&limit=1&type=series"},
+{"name":"cas 4","input":{"provider":{"pluginId":"guet","path":"/search","personPath":"/search/person","collectionPath":"/search/collection","types":null,"label":"Hors bibliothèque","source":"Guet"},"query":"日本 😀","lang":"ja","limit":8,"kind":null},"expected":"/api/plugins/guet/search?q=%E6%97%A5%E6%9C%AC+%F0%9F%98%80&lang=ja&limit=8"}
+]}

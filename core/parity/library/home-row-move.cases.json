@@ -1,0 +1,11 @@
+{"cases":[
+{"name":"de 0 à 2","input":{"rows":[{"key":"a","enabled":true},{"key":"b","enabled":false},{"key":"c","enabled":true}],"from":0,"to":2},"expected":[{"key":"b","enabled":false},{"key":"c","enabled":true},{"key":"a","enabled":true}]},
+{"name":"de 2 à 0","input":{"rows":[{"key":"a","enabled":true},{"key":"b","enabled":false},{"key":"c","enabled":true}],"from":2,"to":0},"expected":[{"key":"c","enabled":true},{"key":"a","enabled":true},{"key":"b","enabled":false}]},
+{"name":"de 1 à 1","input":{"rows":[{"key":"a","enabled":true},{"key":"b","enabled":false},{"key":"c","enabled":true}],"from":1,"to":1},"expected":[{"key":"a","enabled":true},{"key":"b","enabled":false},{"key":"c","enabled":true}]},
+{"name":"de -1 à 2","input":{"rows":[{"key":"a","enabled":true},{"key":"b","enabled":false},{"key":"c","enabled":true}],"from":-1,"to":2},"expected":[{"key":"a","enabled":true},{"key":"b","enabled":false},{"key":"c","enabled":true}]},
+{"name":"de 0 à 3","input":{"rows":[{"key":"a","enabled":true},{"key":"b","enabled":false},{"key":"c","enabled":true}],"from":0,"to":3},"expected":[{"key":"a","enabled":true},{"key":"b","enabled":false},{"key":"c","enabled":true}]},
+{"name":"de 3 à 0","input":{"rows":[{"key":"a","enabled":true},{"key":"b","enabled":false},{"key":"c","enabled":true}],"from":3,"to":0},"expected":[{"key":"a","enabled":true},{"key":"b","enabled":false},{"key":"c","enabled":true}]},
+{"name":"de 0 à -1","input":{"rows":[{"key":"a","enabled":true},{"key":"b","enabled":false},{"key":"c","enabled":true}],"from":0,"to":-1},"expected":[{"key":"a","enabled":true},{"key":"b","enabled":false},{"key":"c","enabled":true}]},
+{"name":"de 1 à 2","input":{"rows":[{"key":"a","enabled":true},{"key":"b","enabled":false},{"key":"c","enabled":true}],"from":1,"to":2},"expected":[{"key":"a","enabled":true},{"key":"c","enabled":true},{"key":"b","enabled":false}]},
+{"name":"de 2 à 1","input":{"rows":[{"key":"a","enabled":true},{"key":"b","enabled":false},{"key":"c","enabled":true}],"from":2,"to":1},"expected":[{"key":"a","enabled":true},{"key":"c","enabled":true},{"key":"b","enabled":false}]}
+]}

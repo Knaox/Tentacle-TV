@@ -1,0 +1,9 @@
+{"cases":[
+{"name":"cas 0 — null","input":{"result":null},"expected":{"kind":"detail"}},
+{"name":"cas 1 — undefined","input":{},"expected":{"kind":"detail"}},
+{"name":"cas 2 — completed","input":{"result":{"type":"completed"}},"expected":{"kind":"detail"}},
+{"name":"cas 3 — completed","input":{"result":{"type":"completed","first":{"Id":"e1","Name":"Épisode 1","Type":"Episode","SeasonId":"s1","ParentIndexNumber":1,"IndexNumber":1}}},"expected":{"kind":"rewatch","episodeId":"e1"}},
+{"name":"cas 4 — start","input":{"result":{"type":"start","episode":{"Id":"e1","Name":"Épisode 1","Type":"Episode","SeasonId":"s1","ParentIndexNumber":1,"IndexNumber":1}}},"expected":{"kind":"episode","episodeId":"e1"}},
+{"name":"cas 5 — next","input":{"result":{"type":"next","episode":{"Id":"e5","Name":"Épisode 5","Type":"Episode","SeasonId":"s1","ParentIndexNumber":2,"IndexNumber":5}}},"expected":{"kind":"episode","episodeId":"e5"}},
+{"name":"cas 6 — continue","input":{"result":{"type":"continue","episode":{"Id":"e2","Name":"Épisode 2","Type":"Episode","SeasonId":"s1","ParentIndexNumber":1,"IndexNumber":2},"positionTicks":5}},"expected":{"kind":"episode","episodeId":"e2"}}
+]}

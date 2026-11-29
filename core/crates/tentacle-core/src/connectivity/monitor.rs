@@ -1,0 +1,225 @@
+//! Le SONDEUR de l'application — portage de `connectivityStore.ts` (web) :
+//! hystérésis (la règle du hors ligne, `offline::rules::connectivity`), sondes
+//! périodiques à deux cadences, confirmation rapprochée, anti-rafale, réveil
+//! sur les requêtes en échec (`net.on_suspect`), mode hors ligne MANUEL
+//! (bureau) gardé dans `tentacle_offline_manual`, et la base du serveur en
+//! migration relevée toutes les 2 s tant qu'elle dure.
+
+use super::probe::{self, ProbeResult};
+use super::{ConnectivityEvent, START_DELAY_MS};
+use crate::context::CoreContext;
+use crate::door::Event;
+use crate::host::TaskHandle;
+use crate::library::health::migration::{DB_MIGRATION_POLL_MS, MigrationView};
+use crate::offline::rules::connectivity::{
+    INITIAL_HYSTERESIS, LATENCY_HYSTERESIS, OfflineHysteresisConfig, OfflineHysteresisState, OfflineReason,
+    SLOW_LINK_MS, apply_link_lost, apply_probe_result,
+};
+
+/// La clé du mode manuel — la MÊME que l'ancien web (même origine : rien à migrer).
+pub const MANUAL_OFFLINE_KEY: &str = "tentacle_offline_manual";
+const OFFLINE_PROBE_INTERVAL_MS: u64 = 15_000;
+const CONFIRM_PROBE_DELAY_MS: u64 = 3_000;
+const MIN_PROBE_SPACING_MS: u64 = 2_000;
+const HYSTERESIS: OfflineHysteresisConfig = OfflineHysteresisConfig {
+    flip_threshold: 2.0,
+    dwell_ms: 10_000.0,
+};
+
+#[derive(Default)]
+pub struct Monitor {
+    pub(super) started: bool,
+    pub(super) hysteresis: Option<OfflineHysteresisState>,
+    pub(super) latency: Option<OfflineHysteresisState>,
+    pub(super) manual: bool,
+    pub(super) reason: Option<OfflineReason>,
+    pub(super) migration: Option<MigrationView>,
+    /// La plateforme dit l'appareil sans réseau (le navigateur, le système).
+    pub(super) device_offline: bool,
+    /// La cadence en ligne, choisie par la plateforme (web 5 min, bureau 90 s).
+    pub(super) online_interval_ms: u64,
+    probing: bool,
+    last_probe_at: u64,
+    interval: Option<(u64, TaskHandle)>,
+    confirm: Option<TaskHandle>,
+    migration_poll: Option<TaskHandle>,
+}
+
+impl Monitor {
+    pub(super) fn hysteresis(&self) -> OfflineHysteresisState {
+        self.hysteresis.unwrap_or(INITIAL_HYSTERESIS)
+    }
+
+    pub(super) fn latency(&self) -> OfflineHysteresisState {
+        self.latency.unwrap_or(INITIAL_HYSTERESIS)
+    }
+}
+
+pub(super) fn say(context: &CoreContext) {
+    let view = super::current(context);
+    context.events.emit(&Event::Connectivity(ConnectivityEvent::Changed {
+        view: Box::new(view),
+    }));
+}
+
+/// Démarre le sondeur (une fois) : le mode manuel relu, les cadences posées, une sonde au départ.
+pub async fn start(context: &CoreContext, online_interval_ms: u64) {
+    let first = context.with_state(|monitor: &mut Monitor| {
+        monitor.online_interval_ms = online_interval_ms;
+        !std::mem::replace(&mut monitor.started, true)
+    });
+    if !first {
+        return;
+    }
+    let manual = matches!(context.services.store.get(MANUAL_OFFLINE_KEY).await, Ok(Some(value)) if value == "1");
+    context.with_state(|monitor: &mut Monitor| monitor.manual = manual);
+    let task = context.clone();
+    context.net.on_suspect(move || probe_now(&task, false));
+    ensure_timers(context);
+    let task = context.clone();
+    let _ = context.timers.after(START_DELAY_MS, move || probe_now(&task, true));
+}
+
+/// La cadence voulue : 15 s hors ligne, celle de la plateforme en ligne (sonde légère).
+fn ensure_timers(context: &CoreContext) {
+    let (online, wanted, current) = context.read_state(|monitor: &Monitor| {
+        let online = monitor.hysteresis().reachable == Some(true) && !monitor.manual;
+        let wanted = if online {
+            monitor.online_interval_ms
+        } else {
+            OFFLINE_PROBE_INTERVAL_MS
+        };
+        (online, wanted, monitor.interval.as_ref().map(|(period, _)| *period))
+    });
+    if current == Some(wanted) {
+        return;
+    }
+    let task = context.clone();
+    let handle = context.timers.every(wanted, move || spawn_probe(&task, online));
+    if let Some((_, previous)) = context.with_state(|monitor: &mut Monitor| monitor.interval.replace((wanted, handle)))
+    {
+        previous.cancel();
+    }
+}
+
+fn spawn_probe(context: &CoreContext, latency_only: bool) {
+    let task = context.clone();
+    context.tasks.spawn(async move { run(&task, latency_only).await });
+}
+
+/// Une sonde COMPLÈTE tout de suite ; `force` passe l'anti-rafale.
+pub fn probe_now(context: &CoreContext, force: bool) {
+    let now = context.host.clock.monotonic_ms();
+    let recent =
+        context.read_state(|monitor: &Monitor| now.saturating_sub(monitor.last_probe_at) < MIN_PROBE_SPACING_MS);
+    if force || !recent {
+        spawn_probe(context, false);
+    }
+}
+
+/// Mène une sonde et applique son résultat ; rien si une autre est en cours.
+pub async fn run(context: &CoreContext, latency_only: bool) {
+    let (busy, device_offline) = context.with_state(|monitor: &mut Monitor| {
+        let busy = std::mem::replace(&mut monitor.probing, true);
+        if !busy {
+            monitor.last_probe_at = context.host.clock.monotonic_ms();
+        }
+        (busy, monitor.device_offline)
+    });
+    if busy {
+        return;
+    }
+    let result = probe::run(context, latency_only, device_offline).await;
+    let now = context.now_ms() as f64;
+    let (changed, want_confirm) = context.with_state(|monitor: &mut Monitor| {
+        monitor.probing = false;
+        apply(monitor, &result, now)
+    });
+    if changed {
+        ensure_timers(context);
+        say(context);
+    }
+    if want_confirm {
+        schedule_confirm(context);
+    }
+    follow_migration(context);
+}
+
+/// Le résultat d'une sonde : `(changé, confirmation voulue)`.
+fn apply(monitor: &mut Monitor, result: &ProbeResult, now: f64) -> (bool, bool) {
+    // Sans réseau sur l'appareil, la bascule est immédiate (le RETOUR garde sa confirmation).
+    let outcome = if result.reason == Some(OfflineReason::Network) {
+        apply_link_lost(&monitor.hysteresis(), now)
+    } else {
+        apply_probe_result(&monitor.hysteresis(), result.ok, now, &HYSTERESIS)
+    };
+    monitor.hysteresis = Some(outcome.next);
+    let previous_reason = monitor.reason;
+    monitor.reason = if result.ok { None } else { result.reason };
+    let mut quality_flipped = false;
+    if let Some(latency) = result.latency_ms {
+        let quality = apply_probe_result(&monitor.latency(), latency < SLOW_LINK_MS, now, &LATENCY_HYSTERESIS);
+        monitor.latency = Some(quality.next);
+        quality_flipped = quality.flipped;
+    }
+    let migration_changed = monitor.migration != result.migration;
+    monitor.migration.clone_from(&result.migration);
+    let changed = outcome.flipped || quality_flipped || monitor.reason != previous_reason || migration_changed;
+    (changed, outcome.want_confirm)
+}
+
+fn schedule_confirm(context: &CoreContext) {
+    if context.read_state(|monitor: &Monitor| monitor.confirm.is_some()) {
+        return;
+    }
+    let task = context.clone();
+    let handle = context.timers.after(CONFIRM_PROBE_DELAY_MS, move || {
+        task.with_state(|monitor: &mut Monitor| monitor.confirm = None);
+        spawn_probe(&task, false);
+    });
+    context.with_state(|monitor: &mut Monitor| monitor.confirm = Some(handle));
+}
+
+/// Une base en migration se relit toutes les 2 s, jusqu'à ce qu'elle soit prête.
+fn follow_migration(context: &CoreContext) {
+    let migrating = context.read_state(|monitor: &Monitor| monitor.migration.is_some());
+    let polling = context.read_state(|monitor: &Monitor| monitor.migration_poll.is_some());
+    if migrating && !polling {
+        let task = context.clone();
+        let handle = context
+            .timers
+            .every(DB_MIGRATION_POLL_MS, move || spawn_probe(&task, true));
+        context.with_state(|monitor: &mut Monitor| monitor.migration_poll = Some(handle));
+    } else if !migrating && polling {
+        if let Some(handle) = context.with_state(|monitor: &mut Monitor| monitor.migration_poll.take()) {
+            handle.cancel();
+        }
+        // La base est prête : les écrans relisent tout (le compte et son jeton ne bougent pas).
+        context
+            .events
+            .emit(&Event::Connectivity(ConnectivityEvent::MigrationEnded));
+    }
+}
+
+/// Le mode hors ligne manuel (bureau) ; en sortir relance une sonde tout de suite.
+pub async fn set_manual(context: &CoreContext, on: bool) {
+    if context.with_state(|monitor: &mut Monitor| std::mem::replace(&mut monitor.manual, on)) == on {
+        return;
+    }
+    let _ = if on {
+        context.services.store.set(MANUAL_OFFLINE_KEY, "1").await
+    } else {
+        context.services.store.remove(MANUAL_OFFLINE_KEY).await
+    };
+    ensure_timers(context);
+    say(context);
+    if !on {
+        probe_now(context, true);
+    }
+}
+
+/// La plateforme dit que l'appareil a (ou n'a plus) de réseau : une sonde tout de suite.
+pub fn device_online(context: &CoreContext, online: bool) {
+    context.with_state(|monitor: &mut Monitor| monitor.device_offline = !online);
+    probe_now(context, true);
+}

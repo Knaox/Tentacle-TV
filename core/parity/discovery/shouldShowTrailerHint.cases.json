@@ -1,0 +1,14 @@
+{"cases":[
+{"name":"cas 1","input":{"input":{"itemType":"Movie","trailerVisible":false,"trailerSettled":true,"readiness":{"state":"misconfigured","reasons":["few-trailers"],"coverage":0.124},"dismissed":false}},"expected":true},
+{"name":"cas 2","input":{"input":{"itemType":"Series","trailerVisible":false,"trailerSettled":true,"readiness":{"state":"misconfigured","reasons":["few-trailers"],"coverage":0.124},"dismissed":false}},"expected":true},
+{"name":"cas 3","input":{"input":{"itemType":"Episode","trailerVisible":false,"trailerSettled":true,"readiness":{"state":"misconfigured","reasons":["few-trailers"],"coverage":0.124},"dismissed":false}},"expected":false},
+{"name":"cas 4","input":{"input":{"trailerVisible":false,"trailerSettled":true,"readiness":{"state":"misconfigured","reasons":["few-trailers"],"coverage":0.124},"dismissed":false}},"expected":false},
+{"name":"cas 5","input":{"input":{"itemType":"Movie","trailerVisible":true,"trailerSettled":true,"readiness":{"state":"misconfigured","reasons":["few-trailers"],"coverage":0.124},"dismissed":false}},"expected":false},
+{"name":"cas 6","input":{"input":{"itemType":"Movie","trailerVisible":false,"trailerSettled":false,"readiness":{"state":"misconfigured","reasons":["few-trailers"],"coverage":0.124},"dismissed":false}},"expected":false},
+{"name":"cas 7","input":{"input":{"itemType":"Movie","trailerVisible":false,"trailerSettled":true,"readiness":{"state":"misconfigured","reasons":["few-trailers"],"coverage":0.124},"dismissed":true}},"expected":false},
+{"name":"cas 8","input":{"input":{"itemType":"Movie","trailerVisible":false,"trailerSettled":true,"readiness":{"state":"misconfigured","reasons":["few-trailers"],"coverage":0.124}}},"expected":false},
+{"name":"cas 9","input":{"input":{"itemType":"Movie","trailerVisible":false,"trailerSettled":true,"readiness":{"state":"ready","reasons":[]},"dismissed":false}},"expected":false},
+{"name":"cas 10","input":{"input":{"itemType":"Movie","trailerVisible":false,"trailerSettled":true,"readiness":null,"dismissed":false}},"expected":false},
+{"name":"cas 11","input":{"input":{"itemType":"Movie","trailerVisible":false,"trailerSettled":true,"dismissed":false}},"expected":false},
+{"name":"cas 12","input":{"input":{"itemType":"Movie","trailerVisible":false,"trailerSettled":true,"readiness":{"state":"unknown","reasons":[]},"dismissed":false}},"expected":false}
+]}

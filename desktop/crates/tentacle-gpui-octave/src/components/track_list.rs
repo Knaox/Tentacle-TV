@@ -1,0 +1,217 @@
+//! Une liste de titres — `components/TrackList.tsx` : l'en-tête des colonnes (`#`, Titre, (Album),
+//! Durée : capitales tertiaires, filet `--border-subtle`), des sections (un disque) et les rangées.
+//! Un clic lit la liste à partir de ce titre, dans SON contexte (`album:<id>`…) ; sur le titre en
+//! cours de ce contexte, il met en pause ou reprend.
+
+use gpui::{AnyElement, App, Div, SharedString, Window, div, prelude::*};
+use tentacle_gpui_kit::t;
+use tentacle_gpui_kit::theme::WEIGHT_SEMIBOLD;
+
+use super::track_menu::RemoveFrom;
+use super::track_row::{RowShape, RowState, TITLE_FLEX, track_row};
+use crate::data::models::Track;
+use crate::player::actions;
+use crate::player::runtime;
+use crate::theme as oc;
+
+/// Comment numéroter et découper la liste.
+#[derive(Clone, Default)]
+pub struct ListShape {
+    pub row: RowShape,
+    /// Le numéro de piste de l'album (sinon le rang dans la liste).
+    pub track_numbers: bool,
+    pub header: bool,
+    /// Un titre de section à chaque nouveau disque (« Disque 2 »).
+    pub discs: bool,
+    /// Une playlist modifiable : chaque rangée peut en être retirée (son entrée, au même rang).
+    pub removable: Option<std::rc::Rc<Removable>>,
+    /// Une playlist que l'on réordonne en glissant (la poignée de chaque rangée).
+    pub reorder: Option<std::rc::Rc<super::row_drag::Reorder>>,
+    /// La liste mêle bibliothèque et ailleurs (une recherche) : marquer aussi les titres de la bibliothèque.
+    pub mark_library: bool,
+}
+
+/// La playlist dont les rangées se retirent, et l'entrée de chaque rangée.
+pub struct Removable {
+    pub playlist: String,
+    pub name: String,
+    pub entries: Vec<String>,
+}
+
+/// L'en-tête ; `start` : la liste qu'ouvre « Sélectionner » (hors sélection, plus d'un titre).
+fn header(shape: RowShape, grip: bool, start: Option<super::selection::ListRef>) -> Div {
+    let oc = oc::palette();
+    let p = oc.base;
+    let cell = |text: String| div().child(text.to_uppercase());
+    div()
+        .flex()
+        .items_center()
+        .gap_3()
+        .mb_1()
+        .border_b_1()
+        .border_color(oc.line)
+        .px_2()
+        .pb_2()
+        .text_xs()
+        .font_weight(WEIGHT_SEMIBOLD)
+        .text_color(p.text_tertiary)
+        .when(grip, |header| header.child(div().w_5().flex_none()))
+        .child(
+            div()
+                .w_6()
+                .flex_none()
+                .flex()
+                .justify_center()
+                .children(start.map(start_button)),
+        )
+        .child(
+            div()
+                .w_8()
+                .flex_none()
+                .flex()
+                .justify_center()
+                .child(cell(t!("music:track.number"))),
+        )
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .child(cell(t!("music:track.title")))
+                .flex_grow(if shape.album { TITLE_FLEX } else { 1.0 }),
+        )
+        .children(
+            shape
+                .album
+                .then(|| div().flex_1().min_w_0().child(cell(t!("music:track.album")))),
+        )
+        .child(div().flex_none().pr_9().child(cell(t!("music:track.duration"))))
+}
+
+/// « Sélectionner » (28, rond) : les cases paraissent, un clic coche (Cmd/Maj-clic restent).
+fn start_button(list: super::selection::ListRef) -> gpui::AnyElement {
+    let oc = oc::palette();
+    let p = oc.base;
+    div()
+        .id(SharedString::from(format!("{}-select-start", list.owner)))
+        .group("octave-select-start")
+        .flex()
+        .size_7()
+        .items_center()
+        .justify_center()
+        .rounded_full()
+        .cursor_pointer()
+        .hover(move |style| style.bg(oc.hover))
+        .tooltip(tentacle_gpui_kit::components::tip(t!("music:selection.start")))
+        .child(
+            tentacle_gpui_kit::icons::icon(
+                tentacle_gpui_kit::icons::Icon::ListChecks,
+                gpui::px(16.0),
+                p.text_tertiary,
+            )
+            .group_hover("octave-select-start", move |style| style.text_color(p.text_primary)),
+        )
+        .on_click(move |_, _, cx| super::selection::start(list.clone(), cx))
+        .into_any_element()
+}
+
+/// La liste ; `context` : d'où vient la file que la lecture créera (`album:<id>`, `playlist:<id>`…).
+pub fn track_list(
+    id: &str,
+    tracks: &[Track],
+    context: &str,
+    shape: ListShape,
+    window: &mut Window,
+    cx: &mut App,
+) -> Div {
+    let p = oc::palette().base;
+    let (current_key, playing, same_context) = runtime::existing(cx).map_or((None, false, false), |player| {
+        let player = player.read(cx);
+        (
+            player.snapshot.current.as_ref().map(|track| track.key.clone()),
+            player.snapshot.wants_play,
+            player.queue.context_id.as_deref() == Some(context),
+        )
+    });
+    let all: std::rc::Rc<[Track]> = tracks.to_vec().into();
+    // La sélection multiple de CETTE liste (une à la fois dans Octave) : Cmd/Ctrl-clic, Maj-clic, la case.
+    let selection = super::selection::ListRef {
+        owner: id.to_owned(),
+        tracks: all.clone(),
+        removable: shape.removable.as_ref().map(|from| super::selection::Removable {
+            playlist: from.playlist.clone(),
+            name: from.name.clone(),
+        }),
+    };
+    let selecting = super::selection::selecting(id, cx);
+    let mut rows: Vec<AnyElement> = Vec::with_capacity(tracks.len() + 2);
+    if shape.header {
+        let start = (!selecting && tracks.len() > 1).then(|| selection.clone());
+        rows.push(header(shape.row, shape.reorder.is_some(), start).into_any_element());
+    }
+    let mut disc = None;
+    for (index, track) in tracks.iter().enumerate() {
+        if shape.discs && track.disc_number != disc {
+            disc = track.disc_number;
+            let number = disc.unwrap_or(1.0) as i64;
+            rows.push(
+                div()
+                    .px_2()
+                    .pb_1()
+                    .pt_4()
+                    .text_sm()
+                    .font_weight(WEIGHT_SEMIBOLD)
+                    .text_color(p.text_secondary)
+                    .child(t!("music:album.disc", number = number))
+                    .into_any_element(),
+            );
+        }
+        let current = same_context && current_key.as_deref() == Some(track.key.as_str());
+        let number = if shape.track_numbers {
+            track.track_number.map_or(index + 1, |number| number as usize)
+        } else {
+            index + 1
+        };
+        let (list, context) = (all.clone(), context.to_owned());
+        let on_play: std::rc::Rc<dyn Fn(&mut App)> = std::rc::Rc::new(move |cx: &mut App| {
+            if current {
+                actions::simple("toggle", cx);
+            } else {
+                actions::play_list(&list, index, Some(context.clone()), cx);
+            }
+        });
+        let (click_list, click_key) = (selection.clone(), track.key.clone());
+        let on_click = move |modifiers: gpui::Modifiers, cx: &mut App| {
+            super::selection::click(click_list.clone(), click_key.clone(), modifiers, on_play.clone(), cx);
+        };
+        let (select_list, select_key) = (selection.clone(), track.key.clone());
+        let on_select: super::track_row::OnSelect =
+            std::rc::Rc::new(move |gesture, cx| super::selection::apply(select_list.clone(), &select_key, gesture, cx));
+        rows.push(track_row(
+            SharedString::from(format!("{id}-row-{index}")),
+            track,
+            shape.row,
+            RowState {
+                number,
+                current,
+                playing: current && playing,
+                index,
+                reorder: shape.reorder.clone(),
+                mark_library: shape.mark_library,
+                remove: shape.removable.as_ref().and_then(|from| {
+                    // Une rangée en attente de l'extension se retire aussi : son opération est annulée.
+                    from.entries.get(index).map(|_| RemoveFrom {
+                        playlist: from.playlist.clone(),
+                        name: from.name.clone(),
+                    })
+                }),
+                selected: super::selection::selected(id, &track.key, cx),
+                selecting,
+                on_select: Some(on_select),
+            },
+            on_click,
+            window,
+            cx,
+        ));
+    }
+    div().flex().flex_col().children(rows)
+}

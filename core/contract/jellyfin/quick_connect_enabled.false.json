@@ -1,0 +1,8 @@
+{
+  "about": "Quick Connect est coupé sur ce serveur.",
+  "source": "documenté — API de Jellyfin 10.11, pas encore relevé sur un serveur réel",
+  "method": "GET",
+  "path": "/QuickConnect/Enabled",
+  "status": 200,
+  "body": false
+}

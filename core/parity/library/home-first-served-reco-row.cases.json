@@ -1,0 +1,7 @@
+{"cases":[
+{"name":"page reco : forYou","input":{"rows":[{"key":"resume","enabled":true},{"key":"reco:legacy","enabled":false},{"key":"reco:forYouMovies","enabled":true},{"key":"reco:forYou","enabled":true}],"servedRowKeys":["forYou"]},"expected":"reco:forYou"},
+{"name":"page reco : trending, forYouMovies","input":{"rows":[{"key":"resume","enabled":true},{"key":"reco:legacy","enabled":false},{"key":"reco:forYouMovies","enabled":true},{"key":"reco:forYou","enabled":true}],"servedRowKeys":["trending","forYouMovies"]},"expected":"reco:forYouMovies"},
+{"name":"page reco : rien","input":{"rows":[{"key":"resume","enabled":true},{"key":"reco:legacy","enabled":false},{"key":"reco:forYouMovies","enabled":true},{"key":"reco:forYou","enabled":true}],"servedRowKeys":[]},"expected":null},
+{"name":"page reco : legacy","input":{"rows":[{"key":"resume","enabled":true},{"key":"reco:legacy","enabled":false},{"key":"reco:forYouMovies","enabled":true},{"key":"reco:forYou","enabled":true}],"servedRowKeys":["legacy"]},"expected":null},
+{"name":"page reco : resume","input":{"rows":[{"key":"resume","enabled":true},{"key":"reco:legacy","enabled":false},{"key":"reco:forYouMovies","enabled":true},{"key":"reco:forYou","enabled":true}],"servedRowKeys":["resume"]},"expected":null}
+]}

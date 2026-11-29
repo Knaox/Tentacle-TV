@@ -1,0 +1,73 @@
+{
+  "about": "Les épisodes d'une saison (liste légère).",
+  "source": "enregistré — Jellyfin 10.11.11 jetable local (compte Knaoxtest), neutralisé ; champ `Key` des données du compte retiré (un identifiant de titre que gitleaks prend pour une clé)",
+  "method": "GET",
+  "path": "/Shows/3aaf1d2f2002de846ae4fd70d27aff80/Episodes?SeasonId=881e890ea8654d11b91bddcee6e6ff75&userId=11111111111111111111111111111111&Fields=Overview,PrimaryImageAspectRatio&EnableUserData=true",
+  "status": 200,
+  "body": {
+    "Items": [
+      {
+        "Name": "Le bon flic / Le mauvais flic",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "41db1a8192c0fa2d6ae1f549a43c4e84",
+        "Container": "mkv",
+        "PremiereDate": "2009-02-16T23:00:00.0000000Z",
+        "ChannelId": null,
+        "Overview": "Saison 1, mini-épisode 1 : Hank et Marie fêtent la Saint-Valentin.",
+        "CommunityRating": 7.8,
+        "RunTimeTicks": 300210000,
+        "ProductionYear": 2009,
+        "IndexNumber": 1,
+        "ParentIndexNumber": 0,
+        "IsFolder": false,
+        "Type": "Episode",
+        "ParentLogoItemId": "3aaf1d2f2002de846ae4fd70d27aff80",
+        "ParentBackdropItemId": "3aaf1d2f2002de846ae4fd70d27aff80",
+        "ParentBackdropImageTags": [
+          "c793af9fbb1e22a9d96a6f5aa4b35a64"
+        ],
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 1,
+          "IsFavorite": false,
+          "LastPlayedDate": "2026-11-12T22:43:47.0679812Z",
+          "Played": true,
+          "ItemId": "41db1a8192c0fa2d6ae1f549a43c4e84"
+        },
+        "SeriesName": "Breaking Bad",
+        "SeriesId": "3aaf1d2f2002de846ae4fd70d27aff80",
+        "SeasonId": "881e890ea8654d11b91bddcee6e6ff75",
+        "PrimaryImageAspectRatio": 1.7777777777777777,
+        "SeriesPrimaryImageTag": "6fac76b6c19c78b0bf3097d3ae9ca0d5",
+        "SeasonName": "Specials",
+        "VideoType": "VideoFile",
+        "ImageTags": {
+          "Primary": "9eb95783b43f1c55214a69a9d92ec103"
+        },
+        "BackdropImageTags": [],
+        "ParentLogoImageTag": "b54f822a0d7877f488b3bb037bb68f5d",
+        "ImageBlurHashes": {
+          "Primary": {
+            "9eb95783b43f1c55214a69a9d92ec103": "W46an-={8{bcS~Sz0LS#.7RkM|t6x[s:RQsBxuxtt6NGR*xuWBRk",
+            "6fac76b6c19c78b0bf3097d3ae9ca0d5": "d88qZl-:4qE3.6t3M}oz04NH%Lx@9IR.?ZxnITWB.6%L"
+          },
+          "Logo": {
+            "b54f822a0d7877f488b3bb037bb68f5d": "WGDT6GXQ4njI%Mj[?boz?utQV[M{IUxbR%t7WBWB00xbIBWBR%t7"
+          },
+          "Thumb": {
+            "c8f2450f096e837cf76313377249903e": "W89HOLXDD@?7029F?tkCN1%KRkN102MwV?Sj?H-;s*RkV?ICMy${"
+          },
+          "Backdrop": {
+            "c793af9fbb1e22a9d96a6f5aa4b35a64": "WSF?C5tRs8%fkVnhUH-:%Ls:ofoz9|tQN{WBt6xuIVIpe-WER-Rk"
+          }
+        },
+        "ParentThumbItemId": "3aaf1d2f2002de846ae4fd70d27aff80",
+        "ParentThumbImageTag": "c8f2450f096e837cf76313377249903e",
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      }
+    ],
+    "TotalRecordCount": 1,
+    "StartIndex": 0
+  }
+}

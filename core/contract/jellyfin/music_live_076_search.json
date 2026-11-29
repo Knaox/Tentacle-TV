@@ -1,0 +1,95 @@
+{
+ "about": "Octave en direct — la recherche : titres, albums, artistes (GET Items).",
+ "source": "enregistré — Jellyfin 10.11.11 jetable (local), jeton d'un compte NON administrateur, 13/11/2026 ; identifiants neutralisés",
+ "method": "GET",
+ "path": "/Items?userId=11111111111111111111111111111111&IncludeItemTypes=MusicAlbum&Recursive=true&Fields=ProviderIds%2CChildCount&searchTerm=album&Limit=2&EnableUserData=true&EnableImages=true&ImageTypeLimit=1&EnableImageTypes=Primary",
+ "status": 200,
+ "body": {
+  "Items": [
+   {
+    "Name": "Album Alpha",
+    "ServerId": "00000000000000000000000000000000",
+    "Id": "00000000000000000000000000000118",
+    "PremiereDate": "2021-01-01T00:00:00.0000000Z",
+    "ChannelId": null,
+    "RunTimeTicks": 60000000,
+    "ProductionYear": 2021,
+    "ProviderIds": {},
+    "IsFolder": true,
+    "Type": "MusicAlbum",
+    "UserData": {
+     "PlaybackPositionTicks": 0,
+     "PlayCount": 0,
+     "IsFavorite": false,
+     "Played": false,
+     "Key": "00000000-0000-0000-0000-000000000118",
+     "ItemId": "00000000000000000000000000000118"
+    },
+    "ChildCount": 3,
+    "Artists": [
+     "Artiste Un"
+    ],
+    "ArtistItems": [
+     {
+      "Name": "Artiste Un",
+      "Id": "00000000000000000000000000000119"
+     }
+    ],
+    "AlbumArtist": "Artiste Un",
+    "AlbumArtists": [
+     {
+      "Name": "Artiste Un",
+      "Id": "00000000000000000000000000000119"
+     }
+    ],
+    "ImageTags": {},
+    "ImageBlurHashes": {},
+    "LocationType": "FileSystem",
+    "MediaType": "Unknown"
+   },
+   {
+    "Name": "Album Bêta",
+    "ServerId": "00000000000000000000000000000000",
+    "Id": "00000000000000000000000000000120",
+    "PremiereDate": "2023-01-01T00:00:00.0000000Z",
+    "ChannelId": null,
+    "RunTimeTicks": 40000000,
+    "ProductionYear": 2023,
+    "ProviderIds": {},
+    "IsFolder": true,
+    "Type": "MusicAlbum",
+    "UserData": {
+     "PlaybackPositionTicks": 0,
+     "PlayCount": 0,
+     "IsFavorite": false,
+     "Played": false,
+     "Key": "Artiste Un-Album Bêta",
+     "ItemId": "00000000000000000000000000000120"
+    },
+    "ChildCount": 2,
+    "Artists": [
+     "Artiste Un"
+    ],
+    "ArtistItems": [
+     {
+      "Name": "Artiste Un",
+      "Id": "00000000000000000000000000000119"
+     }
+    ],
+    "AlbumArtist": "Artiste Un",
+    "AlbumArtists": [
+     {
+      "Name": "Artiste Un",
+      "Id": "00000000000000000000000000000119"
+     }
+    ],
+    "ImageTags": {},
+    "ImageBlurHashes": {},
+    "LocationType": "FileSystem",
+    "MediaType": "Unknown"
+   }
+  ],
+  "TotalRecordCount": 3,
+  "StartIndex": 0
+ }
+}

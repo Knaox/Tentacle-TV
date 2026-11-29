@@ -1,0 +1,6 @@
+{"cases":[
+{"name":"avant true, maintenant true","input":{"episode":4,"wasOfflineAuto":true,"isOfflineAuto":true},"expected":4},
+{"name":"avant true, maintenant false","input":{"episode":4,"wasOfflineAuto":true,"isOfflineAuto":false},"expected":4},
+{"name":"avant false, maintenant true","input":{"episode":4,"wasOfflineAuto":false,"isOfflineAuto":true},"expected":5},
+{"name":"avant false, maintenant false","input":{"episode":4,"wasOfflineAuto":false,"isOfflineAuto":false},"expected":4}
+]}

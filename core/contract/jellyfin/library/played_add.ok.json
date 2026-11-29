@@ -1,0 +1,15 @@
+{
+  "about": "Marquer un titre vu.",
+  "source": "enregistré — Jellyfin 10.11.11 jetable local (compte Knaoxtest), neutralisé ; champ `Key` des données du compte retiré (un identifiant de titre que gitleaks prend pour une clé)",
+  "method": "POST",
+  "path": "/Users/11111111111111111111111111111111/PlayedItems/bb432ee1ca4fcf2d678a56002a4150c3",
+  "status": 200,
+  "body": {
+    "PlaybackPositionTicks": 0,
+    "PlayCount": 1,
+    "IsFavorite": false,
+    "LastPlayedDate": "2026-11-12T22:43:48.1529871Z",
+    "Played": true,
+    "ItemId": "bb432ee1ca4fcf2d678a56002a4150c3"
+  }
+}

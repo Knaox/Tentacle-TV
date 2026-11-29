@@ -1,0 +1,8 @@
+{
+  "about": "Les bandes-annonces LOCALES d'un titre (fichiers à côté du film).",
+  "source": "enregistré — Jellyfin 10.11.11 jetable (local), jeton d'un compte NON administrateur, 12/11/2026 ; identifiants neutralisés",
+  "method": "GET",
+  "path": "/Items/00000000000000000000000000000102/LocalTrailers?userId=11111111111111111111111111111111",
+  "status": 200,
+  "body": []
+}

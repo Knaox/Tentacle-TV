@@ -1,0 +1,220 @@
+//! Les GESTES du lecteur : ce que font les boutons, les touches et le pointeur. Chacun passe par
+//! le lecteur (`video::Player`) ou la séance du moteur — aucune règle de lecture ici.
+
+use std::time::{Duration, Instant};
+
+use gpui::{Context, Window};
+use tentacle_gpui_kit::route;
+
+use super::PlayerStage;
+use crate::chrome::Panel;
+use crate::chrome::flash::{SKIP_BADGE, accumulate};
+use crate::chrome::tokens::HIDE_AFTER;
+use crate::contract::SeekMode;
+
+impl PlayerStage {
+    /// Un geste : les commandes paraissent, et s'effaceront 3 s après le DERNIER geste, en lecture
+    /// (`useControlsAutoHide`). Un seul minuteur court à la fois.
+    pub(crate) fn wake(&mut self, cx: &mut Context<Self>) {
+        let now = Instant::now();
+        self.last_activity = now;
+        self.cursor_hide_pending = false;
+        if self.chrome.presence.set(true, now) {
+            self.tell_overlay(true, cx);
+            cx.notify();
+        }
+        if self.hide_armed || self.playing.is_none() {
+            return;
+        }
+        self.hide_armed = true;
+        let epoch = self.chrome.wake_epoch;
+        cx.spawn(async move |this, cx| {
+            loop {
+                let Ok(Some(wait)) = this.update(cx, |stage, cx| stage.hide_due(epoch, cx)) else {
+                    return;
+                };
+                cx.background_executor().timer(wait).await;
+            }
+        })
+        .detach();
+    }
+
+    /// Le temps qu'il reste avant de masquer ; `None` : c'est fait (ou la lecture est en pause, ou
+    /// une autre lecture a pris la scène).
+    fn hide_due(&mut self, epoch: u64, cx: &mut Context<Self>) -> Option<Duration> {
+        if epoch != self.chrome.wake_epoch {
+            return None;
+        }
+        let now = Instant::now();
+        let idle = now.saturating_duration_since(self.last_activity);
+        if idle < HIDE_AFTER {
+            return Some(HIDE_AFTER - idle);
+        }
+        self.hide_armed = false;
+        let playing = self
+            .playing
+            .as_ref()
+            .is_some_and(|playing| !playing.player.read(cx).state().paused);
+        if playing && self.chrome.presence.set(false, now) {
+            self.chrome.hover = None;
+            self.cursor_hide_pending = true;
+            self.tell_overlay(false, cx);
+            cx.notify();
+        }
+        None
+    }
+
+    /// Les commandes paraissent ou se retirent : la coquille de lecture le dit au moteur, et le kit à
+    /// qui les suit (le chat de Watch Together).
+    fn tell_overlay(&mut self, visible: bool, cx: &mut Context<Self>) {
+        tentacle_gpui_kit::playback::set_player_controls_visible(cx, visible);
+        if let Some(playing) = &self.playing {
+            playing
+                .overlay
+                .update(cx, |overlay, cx| overlay.set_controls_visible(visible, cx));
+        }
+    }
+
+    pub(crate) fn toggle_pause(&mut self, cx: &mut Context<Self>) {
+        let Some(playing) = &self.playing else { return };
+        let paused = playing.player.read(cx).state().paused;
+        // Watch Together, sur le titre du groupe : la reprise se demande au moteur (une reprise commune).
+        if paused && self.wt_request_play(cx) {
+            return;
+        }
+        let Some(playing) = &self.playing else { return };
+        playing
+            .player
+            .update(cx, |player, _| if paused { player.play() } else { player.pause() });
+    }
+
+    /// Reculer ou avancer de `delta` secondes, dans les bornes du titre.
+    pub(crate) fn skip_by(&mut self, delta: f64, cx: &mut Context<Self>) {
+        let Some(playing) = &self.playing else { return };
+        let state = playing.player.read(cx).state();
+        let Some(position) = state.position_seconds else { return };
+        let mut target = (position + delta).max(0.0);
+        if let Some(duration) = state.duration_seconds.filter(|duration| *duration > 0.0) {
+            target = target.min(duration);
+        }
+        playing
+            .player
+            .update(cx, |player, _| player.seek(target, SeekMode::Exact));
+        // La pilule de saut : cumulée tant que les sauts vont dans le même sens (`useSkipFlash`).
+        let now = Instant::now();
+        let shown = self
+            .chrome
+            .skip
+            .filter(|(_, at)| now.saturating_duration_since(*at) < SKIP_BADGE)
+            .map(|(total, _)| total);
+        self.chrome.skip = Some((accumulate(shown, delta), now));
+        cx.notify();
+    }
+
+    /// Sortir : revenir d'où l'on vient (la route quittée ferme la lecture) ; sans passé, l'accueil.
+    pub(crate) fn leave(&mut self, cx: &mut Context<Self>) {
+        if !route::back(cx) {
+            route::replace("/", cx);
+        }
+    }
+
+    pub(crate) fn toggle_mute(&mut self, cx: &mut Context<Self>) {
+        let Some(playing) = &self.playing else { return };
+        let muted = playing.player.read(cx).state().muted;
+        playing.player.update(cx, |player, _| player.set_muted(!muted));
+    }
+
+    /// Le volume, de 0 à 1 ; le monter rétablit le son.
+    pub(crate) fn set_volume(&mut self, volume: f64, cx: &mut Context<Self>) {
+        let Some(playing) = &self.playing else { return };
+        let muted = playing.player.read(cx).state().muted;
+        playing.player.update(cx, |player, _| {
+            player.set_volume(volume);
+            if muted && volume > 0.0 {
+                player.set_muted(false);
+            }
+        });
+    }
+
+    pub(crate) fn toggle_fullscreen(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        window.toggle_fullscreen();
+        cx.notify();
+    }
+
+    /// L'épisode voisin, s'il existe : la lecture le remplace (touches N et P, boutons).
+    pub(crate) fn go_episode(&mut self, next: bool, cx: &mut Context<Self>) {
+        let Some(playing) = &self.playing else { return };
+        let Some(Ok(watch)) = playing.session.read(cx).watch.clone() else {
+            return;
+        };
+        let episode = if next {
+            &watch.next_episode
+        } else {
+            &watch.previous_episode
+        };
+        if let Some(episode) = episode {
+            route::replace(format!("/watch/{}", episode.item_id), cx);
+        }
+    }
+
+    /// Ouvre ou ferme un menu ; un seul à la fois.
+    pub(crate) fn toggle_panel(&mut self, panel: Panel, cx: &mut Context<Self>) {
+        self.chrome.panel = if self.chrome.panel == Some(panel) {
+            None
+        } else {
+            Some(panel)
+        };
+        cx.notify();
+    }
+
+    /// Le glisser de la barre commence : la lecture se met en pause le temps du geste.
+    pub(crate) fn begin_scrub(&mut self, fraction: f32, cx: &mut Context<Self>) {
+        let Some(playing) = &self.playing else { return };
+        let state = playing.player.read(cx).state();
+        let Some(duration) = state.duration_seconds.filter(|duration| *duration > 0.0) else {
+            return;
+        };
+        let was_playing = !state.paused;
+        if was_playing {
+            // La pause du glisser et la reprise à la levée ne sont pas des gestes : pas de témoin.
+            let now = Instant::now();
+            self.chrome.flash_rule.arm(now);
+            self.chrome.flash_rule.arm(now);
+        }
+        self.chrome.scrub = Some((fraction, was_playing));
+        playing.player.update(cx, |player, _| {
+            if was_playing {
+                player.pause();
+            }
+            player.seek(f64::from(fraction) * duration, SeekMode::Fast);
+        });
+        cx.notify();
+    }
+
+    pub(crate) fn scrub_to(&mut self, fraction: f32, cx: &mut Context<Self>) {
+        let (Some(playing), Some((_, was_playing))) = (&self.playing, self.chrome.scrub) else {
+            return;
+        };
+        let duration = playing.player.read(cx).state().duration_seconds.unwrap_or(0.0);
+        self.chrome.scrub = Some((fraction, was_playing));
+        playing.player.update(cx, |player, _| {
+            player.seek(f64::from(fraction) * duration, SeekMode::Fast)
+        });
+        cx.notify();
+    }
+
+    /// Le doigt est levé : le saut exact, et la lecture reprend si elle jouait.
+    pub(crate) fn end_scrub(&mut self, cx: &mut Context<Self>) {
+        let (Some(playing), Some((fraction, was_playing))) = (&self.playing, self.chrome.scrub.take()) else {
+            return;
+        };
+        let duration = playing.player.read(cx).state().duration_seconds.unwrap_or(0.0);
+        playing.player.update(cx, |player, _| {
+            player.seek(f64::from(fraction) * duration, SeekMode::Exact);
+            if was_playing {
+                player.play();
+            }
+        });
+        cx.notify();
+    }
+}

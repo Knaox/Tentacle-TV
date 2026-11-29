@@ -1,0 +1,30 @@
+{
+  "about": "Le compte du jeton présenté.",
+  "source": "documenté — API de Jellyfin 10.11, pas encore relevé sur un serveur réel",
+  "method": "GET",
+  "path": "/Users/Me",
+  "status": 200,
+  "body": {
+    "Name": "Knaoxtest",
+    "ServerId": "00000000000000000000000000000000",
+    "Id": "11111111111111111111111111111111",
+    "HasPassword": true,
+    "HasConfiguredPassword": true,
+    "HasConfiguredEasyPassword": false,
+    "EnableAutoLogin": false,
+    "LastLoginDate": "2026-11-12T00:00:00.0000000Z",
+    "LastActivityDate": "2026-11-12T00:00:00.0000000Z",
+    "Configuration": {
+      "PlayDefaultAudioTrack": true,
+      "SubtitleLanguagePreference": "",
+      "SubtitleMode": "Default"
+    },
+    "Policy": {
+      "IsAdministrator": false,
+      "IsHidden": true,
+      "IsDisabled": false,
+      "EnableAllFolders": true,
+      "AuthenticationProviderId": "Jellyfin.Server.Implementations.Users.DefaultAuthenticationProvider"
+    }
+  }
+}

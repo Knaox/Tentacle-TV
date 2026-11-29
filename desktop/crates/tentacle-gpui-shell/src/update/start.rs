@@ -1,0 +1,206 @@
+//! Le DÉBUT et la BOUCLE du pilote : ce que l'app sait d'elle-même (installation, version,
+//! identité), sa présentation au moteur, la période d'essai, puis la vie de l'app —
+//! ordres du moteur, rapports du réseau et du disque, banc par fichiers.
+
+use std::path::PathBuf;
+use std::time::Duration;
+
+use tentacle_client::Client;
+use tentacle_core::app_update::kinds::InstallChannel;
+use tentacle_core::app_update::{AppUpdateAnswer, AppUpdateEvent, AppUpdateIntent, AppUpdatePlan};
+use tentacle_core::door::Event;
+use tentacle_updater::layout::platform_key;
+use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
+
+use super::channel::{Here, here};
+use super::driver::{Driver, Report, Tick, later};
+use super::feed::configured;
+use super::install::{Installer, RESUME_ROUTE, hook_exit};
+
+/// La nouvelle version se déclare en bonne santé 10 s après son ouverture.
+const HEALTHY_AFTER: Duration = Duration::from_secs(10);
+/// Ce que le pilote attend avant de se pencher sur l'installation : le démarrage passe d'abord.
+const START_DELAY: Duration = Duration::from_millis(1500);
+
+/// La version en service : celle du paquet (macOS, comme la coquille CEF), sinon celle
+/// compilée. `TENTACLE_UPDATE_APP_VERSION` (compilation) l'emporte.
+fn current_version(here: &Here) -> String {
+    if let Some(version) = option_env!("TENTACLE_UPDATE_APP_VERSION") {
+        return version.to_owned();
+    }
+    #[cfg(target_os = "macos")]
+    if let Some(version) = here
+        .bundle
+        .as_deref()
+        .and_then(tentacle_updater::verify::bundle_version)
+    {
+        return version;
+    }
+    let _ = here;
+    crate::host::APP_VERSION.to_owned()
+}
+
+/// À lancer sur le fil de l'interface (`cx.spawn`), une fois le moteur démarré.
+pub async fn drive(client: Client, data_dir: PathBuf, rt: tokio::runtime::Handle, args: Vec<String>) {
+    // L'écran d'avant la relance est rendu par la coquille elle-même, avant la première image
+    // (`resume_route`, lu dans `shell::start`).
+    let _ = &args;
+    let Some(feed) = configured() else {
+        // Ni flux ni clé compilés : le moteur de mise à jour est ÉTEINT. On le dit au moteur
+        // (la page « À propos » montre la version) et on s'arrête là — aucun processus, aucun
+        // réseau, aucun minuteur : le démarrage n'y perd rien.
+        let key = platform_key(std::env::consts::OS, tentacle_updater::layout::machine_arch(), "");
+        let off = AppUpdateIntent::Start {
+            current: option_env!("TENTACLE_UPDATE_APP_VERSION")
+                .unwrap_or(crate::host::APP_VERSION)
+                .to_owned(),
+            feed_channel: "stable".to_owned(),
+            platform_key: key,
+            install: InstallChannel::Manual {
+                why: "disabled".to_owned(),
+            },
+            enabled: false,
+        };
+        let _ = client.ask(off).await;
+        return;
+    };
+    // La première image d'abord : l'installation, la version et l'identité (plutil, codesign)
+    // se lisent après, et hors du fil de l'interface.
+    let detect = rt.spawn(async {
+        tokio::time::sleep(START_DELAY).await;
+        tokio::task::spawn_blocking(|| {
+            let here = here();
+            (current_version(&here), identity_of(&here), here)
+        })
+        .await
+    });
+    let Ok(Ok((current, identity, here))) = detect.await else {
+        return;
+    };
+    let state_dir = data_dir.join("update");
+    let _ = std::fs::create_dir_all(&state_dir);
+    let installer = here.install.clone().map(|install| Installer {
+        install,
+        helper: here.helper.clone(),
+        state_dir: state_dir.clone(),
+        args: args.clone(),
+    });
+    let (reports, inbox): (_, UnboundedReceiver<Report>) = unbounded_channel();
+    let start = AppUpdateIntent::Start {
+        current: current.clone(),
+        feed_channel: feed.channel.clone(),
+        platform_key: here.platform_key.clone(),
+        install: here.channel.clone(),
+        enabled: true,
+    };
+    if client.ask(start).await.is_err() {
+        return;
+    }
+    super::trial::begin(&client, installer.as_ref(), &current).await;
+    let Ok(http) = reqwest::Client::builder()
+        .connect_timeout(Duration::from_secs(15))
+        .build()
+    else {
+        return;
+    };
+    hook_exit();
+    if installer.is_some() {
+        later(&rt, &reports, HEALTHY_AFTER, Tick::Healthy);
+    }
+    let first = Duration::from_millis(if feed.local { 500 } else { 8_000 });
+    later(&rt, &reports, first, Tick::Check);
+    let driver = Driver {
+        client,
+        rt,
+        http,
+        feed: std::sync::Arc::new(feed),
+        installer,
+        identity,
+        state_dir,
+        current,
+        reports,
+        plan: AppUpdatePlan::default(),
+        staged: None,
+        preparing: None,
+        generation: 0,
+        failures: 0,
+    };
+    run(driver, inbox).await;
+}
+
+fn identity_of(here: &Here) -> (String, String) {
+    #[cfg(target_os = "macos")]
+    if let Some(app) = here.bundle.as_deref() {
+        use tentacle_updater::verify::{bundle_identifier, signing_team};
+        return (bundle_identifier(app).unwrap_or_default(), signing_team(app));
+    }
+    // Windows : pas d'identifiant de paquet ; l'éditeur qui signe l'exécutable en cours.
+    #[cfg(windows)]
+    if let Some(install) = here.install.as_ref() {
+        return (
+            String::new(),
+            tentacle_updater::verify::signing_publisher(&install.executable_in(&install.app)),
+        );
+    }
+    let _ = here;
+    Default::default()
+}
+
+async fn run(mut driver: Driver, mut inbox: UnboundedReceiver<Report>) {
+    let mut events = driver.client.events();
+    // Le banc par fichiers (flux en boucle locale seulement) : un geste déposé se joue.
+    let mut bench = tokio::time::interval(Duration::from_millis(250));
+    let local = driver.feed.local;
+    if let (true, Ok(AppUpdateAnswer::View(view))) = (local, driver.client.ask(AppUpdateIntent::View).await) {
+        super::bench_files::write_view(&driver.state_dir, &view);
+    }
+    // Le premier de trois réveils (sans la macro `select!` de tokio, absente du verrou du bureau) :
+    // chacune de ces attentes se laisse annuler sans rien perdre.
+    let mut inbox_open = true;
+    loop {
+        let event = async { Wake::Event(events.next().await) };
+        let report = async {
+            if inbox_open {
+                Wake::Report(inbox.recv().await)
+            } else {
+                std::future::pending().await
+            }
+        };
+        let tick = async {
+            if local {
+                bench.tick().await;
+                Wake::Bench
+            } else {
+                std::future::pending().await
+            }
+        };
+        match smol::future::or(event, smol::future::or(report, tick)).await {
+            Wake::Event(None) => return,
+            Wake::Event(Some(Event::AppUpdate(AppUpdateEvent::Command { command }))) => driver.command(command).await,
+            Wake::Event(Some(Event::AppUpdate(AppUpdateEvent::Changed { view }))) if local => {
+                super::bench_files::write_view(&driver.state_dir, &view);
+            }
+            Wake::Event(Some(_)) => {}
+            Wake::Report(Some(report)) => driver.report(report).await,
+            Wake::Report(None) => inbox_open = false,
+            Wake::Bench => {
+                if let Some(action) = super::bench_files::take_action(&driver.state_dir) {
+                    let _ = driver.client.ask(AppUpdateIntent::Act { action }).await;
+                }
+            }
+        }
+    }
+}
+
+/// Ce qui réveille la boucle du pilote.
+enum Wake {
+    Event(Option<Event>),
+    Report(Option<Report>),
+    Bench,
+}
+
+/// L'écran à rouvrir après une relance (`--resume-route=/chemin`), s'il y en a un.
+pub fn resume_route(args: &[String]) -> Option<&str> {
+    let route = args.iter().find_map(|arg| arg.strip_prefix(RESUME_ROUTE))?;
+    (route.starts_with('/') && !route.starts_with("//")).then_some(route)
+}

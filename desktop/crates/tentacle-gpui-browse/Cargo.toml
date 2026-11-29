@@ -1,0 +1,20 @@
+[package]
+name = "tentacle-gpui-browse"
+description = "Parcourir : accueil, bibliothèques, Ma liste, favoris, recherche, « Pour vous », Affiner."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+gpui = { workspace = true }
+gpui-base = { workspace = true }
+tentacle-client = { workspace = true }
+tentacle-gpui-kit = { workspace = true }
+# L'APERÇU seulement (`preview::*`) : arête accordée par le coordinateur (CONSIGNES, 16/11 1 h 12).
+tentacle-gpui-player = { workspace = true }
+# La réponse de recherche du moteur est un JSON (`SearchQueryAnswer::SearchView`).
+serde_json = { workspace = true }
+[lints]
+workspace = true

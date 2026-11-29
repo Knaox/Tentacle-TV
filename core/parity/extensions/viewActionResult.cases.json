@@ -1,0 +1,11 @@
+{"cases":[
+{"name":"cas 1","input":{"raw":{"ok":true,"message":"Fait","after":"close"},"httpOk":true},"expected":{"ok":true,"message":"Fait","tone":null,"image":null,"error":null,"after":"close","open":null}},
+{"name":"cas 2","input":{"raw":{"ok":true},"httpOk":false},"expected":{"ok":false,"message":null,"tone":null,"image":null,"error":null,"after":null,"open":null}},
+{"name":"cas 3","input":{"raw":{"ok":false,"error":"lidarr-unreachable","message":"Lidarr ne répond pas","open":{"path":"/v"}},"httpOk":true},"expected":{"ok":false,"message":"Lidarr ne répond pas","tone":null,"image":null,"error":"lidarr-unreachable","after":null,"open":null}},
+{"name":"cas 4","input":{"raw":{"ok":true,"error":"ignored","tone":"warning","image":"https://image.tmdb.org/a.jpg","open":{"path":"/views/x","params":{"id":"1"},"as":"sheet"}},"httpOk":true},"expected":{"ok":true,"message":null,"tone":"warning","image":{"url":"https://image.tmdb.org/a.jpg","auth":false,"alt":null},"error":null,"after":null,"open":{"path":"/views/x","params":{"id":"1"},"as":"sheet"}}},
+{"name":"cas 5","input":{"raw":{"ok":true,"tone":"rose","image":"https://evil.com/a.jpg"},"httpOk":true},"expected":{"ok":true,"message":null,"tone":null,"image":null,"error":null,"after":null,"open":null}},
+{"name":"cas 6","input":{"raw":{"ok":true,"open":{"path":"../x"},"after":"jamais"},"httpOk":true},"expected":{"ok":true,"message":null,"tone":null,"image":null,"error":null,"after":null,"open":null}},
+{"name":"cas 7","input":{"raw":{"error":"Message Brut Interdit"},"httpOk":false},"expected":{"ok":false,"message":null,"tone":null,"image":null,"error":null,"after":null,"open":null}},
+{"name":"cas 8","input":{"raw":"texte","httpOk":true},"expected":{"ok":true,"message":null,"tone":null,"image":null,"error":null,"after":null,"open":null}},
+{"name":"cas 9","input":{"raw":null,"httpOk":false},"expected":{"ok":false,"message":null,"tone":null,"image":null,"error":null,"after":null,"open":null}}
+]}

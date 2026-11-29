@@ -1,0 +1,114 @@
+//! Réordonner une playlist en GLISSANT un titre — `listOrder/DragHandle.tsx`, `useRowDrag.ts` : la POIGNÉE
+//! (⋮⋮, 20 × 32, révélée au survol de la rangée, `cursor-grab`) est la seule prise du glisser ; la rangée
+//! garde son clic qui lit. Lâché sur une autre rangée, le titre prend sa place et l'ordre COMPLET part par la file
+//! d'envoi (`order_outbox` → `reorderPlaylist` : l'ordre de la playlist Jellyfin), la page se relit. Une playlist partagée
+//! garde l'ordre de chacun (pas de poignée : `onJellyfinOrder` seulement hors partage).
+
+use std::rc::Rc;
+
+use gpui::{AnyElement, App, Context, IntoElement, Render, SharedString, Window, div, prelude::*, px};
+use serde_json::json;
+use tentacle_gpui_kit::icons::{Icon, icon};
+use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM};
+use tentacle_gpui_kit::{components, t};
+
+use crate::theme as oc;
+
+/// La playlist que l'on réordonne, et l'entrée de chaque rangée (au même rang).
+pub struct Reorder {
+    pub playlist: String,
+    pub entries: Vec<String>,
+    /// Les clés de titre des mêmes entrées (le rejeu les retrouve quand Jellyfin réécrit la playlist).
+    pub keys: Vec<String>,
+}
+
+/// Ce que tient le glisser : le rang de la rangée prise, et son titre (l'étiquette qui suit le pointeur).
+#[derive(Clone)]
+pub struct DraggedRow {
+    pub index: usize,
+    pub title: String,
+}
+
+impl Render for DraggedRow {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let oc = oc::palette();
+        let p = oc.base;
+        div()
+            .px_3()
+            .py_2()
+            .rounded(oc::RADIUS_NAV)
+            .bg(oc.ink_menu)
+            .shadow(oc::shadow_menu())
+            .text_sm()
+            .font_weight(WEIGHT_MEDIUM)
+            .text_color(p.text_primary)
+            .child(self.title.clone())
+    }
+}
+
+/// L'ordre après avoir pris `from` et l'avoir posé à la place de `to`.
+pub fn moved(entries: &[String], from: usize, to: usize) -> Option<Vec<String>> {
+    if from == to || from >= entries.len() || to >= entries.len() {
+        return None;
+    }
+    let mut order = entries.to_vec();
+    let entry = order.remove(from);
+    order.insert(to, entry);
+    Some(order)
+}
+
+fn send(reorder: &Reorder, from: usize, to: usize, cx: &mut App) {
+    let (Some(order), Some(keys)) = (moved(&reorder.entries, from, to), moved(&reorder.keys, from, to)) else {
+        return;
+    };
+    // Par la file d'envoi de l'appareil : sans réseau, l'ordre attend et se rejoue au retour, fusionné.
+    let write = json!({ "kind": "playlistOrder", "playlistId": reorder.playlist, "entryIds": order,
+        "keys": keys, "base": reorder.keys });
+    crate::data::order_outbox::send(write, cx);
+}
+
+/// La poignée d'une rangée (`reveal` : l'avancée du survol de la rangée).
+pub fn handle(id: &SharedString, index: usize, title: &str, reveal: f32) -> AnyElement {
+    let p = theme::palette();
+    let dragged = DraggedRow {
+        index,
+        title: title.to_owned(),
+    };
+    div()
+        .id(SharedString::from(format!("{id}-grip")))
+        .w_5()
+        .h_8()
+        .flex()
+        .flex_none()
+        .items_center()
+        .justify_center()
+        .rounded_full()
+        .cursor_grab()
+        .opacity(reveal)
+        .tooltip(components::tip(t!("music:listOrder.handle", title = title.to_owned())))
+        .child(icon(Icon::DotsSixVertical, px(16.0), p.text_tertiary))
+        .on_click(|_, _, cx| cx.stop_propagation())
+        .on_drag(dragged, |row, _, _, cx| cx.new(|_| row.clone()))
+        .into_any_element()
+}
+
+/// La rangée reçoit un titre glissé : un filet d'accent au-dessus pendant le survol, la place au lâcher.
+pub fn drop_target(row: gpui::Stateful<gpui::Div>, index: usize, reorder: Rc<Reorder>) -> gpui::Stateful<gpui::Div> {
+    let accent = oc::palette().accent;
+    row.drag_over::<DraggedRow>(move |style, _, _, _| style.border_t_2().border_color(accent))
+        .on_drop(move |dragged: &DraggedRow, _, cx| send(&reorder, dragged.index, index, cx))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::moved;
+
+    #[test]
+    fn a_dragged_row_takes_the_place_of_the_one_it_lands_on() {
+        let entries: Vec<String> = ["a", "b", "c", "d"].iter().map(|s| (*s).to_owned()).collect();
+        assert_eq!(moved(&entries, 0, 2).unwrap(), ["b", "c", "a", "d"]);
+        assert_eq!(moved(&entries, 3, 0).unwrap(), ["d", "a", "b", "c"]);
+        assert_eq!(moved(&entries, 1, 1), None);
+        assert_eq!(moved(&entries, 9, 0), None);
+    }
+}

@@ -1,0 +1,120 @@
+//! Le MOUVEMENT de la fenêtre PiP (`pip/rules/pip_motion` de la coquille CEF) : réduire, l'image
+//! part de là où le lecteur la montrait et rejoint son coin (280 ms) ; revenir, l'inverse (220 ms),
+//! puis le lecteur la reprend ; un cran de molette, la taille glisse (120 ms). Ease-out cubique ;
+//! une image tous les 16 ms ; un pas n'avance jamais de plus de deux images (après un trou du fil
+//! principal, l'animation REPREND où elle en était au lieu de sauter). Un mouvement nouveau
+//! remplace celui en cours (la tâche lâchée s'arrête).
+// Linux : le PiP est à venir ; le mouvement de sa fenêtre n'y est pas encore relié.
+#![cfg_attr(not(any(target_os = "macos", windows)), allow(unused_imports, dead_code))]
+
+use std::time::{Duration, Instant};
+
+use gpui::Context;
+
+use crate::pip::geometry::{GROW_MS, MAX_STEP_MS, ease_out_cubic, interpolate};
+use crate::pip::rules::Box2;
+
+use super::player::Player;
+
+/// Une image à 60 Hz.
+const FRAME: Duration = Duration::from_millis(16);
+
+/// Ce qui suit la fin d'un mouvement.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum AfterMotion {
+    Nothing,
+    /// Le retour au lecteur : la couche revient à la fenêtre principale.
+    Restore,
+}
+
+impl Player {
+    /// Anime la fenêtre PiP de sa place actuelle à `to`, en `ms` millisecondes.
+    pub(crate) fn animate_pip(&mut self, to: Box2, ms: f64, after: AfterMotion, cx: &mut Context<Self>) {
+        #[cfg(any(target_os = "macos", windows))]
+        {
+            let Some(from) = self.inner.pip.as_ref().map(|pip| pip.current()) else {
+                return;
+            };
+            self.pip_motion = Some(cx.spawn(async move |this, cx| {
+                let (mut elapsed, mut last) = (0.0_f64, Instant::now());
+                loop {
+                    cx.background_executor().timer(FRAME).await;
+                    let now = Instant::now();
+                    elapsed += (now.duration_since(last).as_secs_f64() * 1000.0).min(MAX_STEP_MS);
+                    last = now;
+                    let t = if ms > 0.0 { (elapsed / ms).min(1.0) } else { 1.0 };
+                    let step = this.update(cx, |player, _| {
+                        if let Some(pip) = player.inner.pip.as_ref() {
+                            pip.place(&interpolate(&from, &to, ease_out_cubic(t)));
+                        }
+                        player.inner.pip.is_some()
+                    });
+                    match step {
+                        Ok(true) if t < 1.0 => continue,
+                        Ok(true) => break,
+                        _ => return,
+                    }
+                }
+                if after == AfterMotion::Restore {
+                    let _ = this.update(cx, |player, cx| player.exit_pip(true, cx));
+                }
+            }));
+        }
+        #[cfg(not(any(target_os = "macos", windows)))]
+        {
+            let _ = (to, ms);
+            if after == AfterMotion::Restore {
+                self.exit_pip(true, cx);
+            }
+        }
+    }
+
+    /// La fenêtre PiP a changé de taille (une image d'animation, la main, l'ancrage) : la sortie de
+    /// mpv la suit, et GPUI relit ses bornes. Filet du défaut E-1 : un rappel d'AppKit perdu dans
+    /// une mise à jour (« RefCell already borrowed ») ne laisse jamais la mise en page de la fenêtre
+    /// à l'ancienne taille — ce rappel-ci arrive par le canal, hors de la mise à jour qui l'a causé.
+    pub(crate) fn pip_resized(&mut self, cx: &mut Context<Self>) {
+        self.inner.fit_lent();
+        if let Some(handle) = self.pip_window {
+            let _ = handle.update(cx, |_, window, cx| window.bounds_changed(cx));
+        }
+    }
+
+    /// « Revenir au lecteur » : l'image regagne la place du lecteur (220 ms), puis il la reprend.
+    pub(crate) fn grow_back(&mut self, cx: &mut Context<Self>) {
+        #[cfg(target_os = "macos")]
+        {
+            let inset = crate::pip::geometry::PipFrame::of_platform().inset();
+            let aspect = self.inner.picture_aspect();
+            if let Some(pip) = self.inner.pip.as_ref() {
+                self.last_pip_width = Some(pip.video_size().0);
+            }
+            let to = self
+                .inner
+                .host
+                .main_view()
+                .and_then(|main| crate::pip::player_picture(&main, None, aspect, inset));
+            if let Some(to) = to {
+                return self.animate_pip(to, GROW_MS, AfterMotion::Restore, cx);
+            }
+        }
+        // Windows : l'image regagne la place de la vidéo dans la fenêtre principale (sans cadre).
+        #[cfg(windows)]
+        {
+            if let Some(pip) = self.inner.pip.as_ref() {
+                self.last_pip_width = Some(pip.video_size().0);
+            }
+            let aspect = self.inner.picture_aspect();
+            let slot = self.inner.surface.as_deref().and_then(|surface| surface.frame());
+            let to = self
+                .inner
+                .host
+                .main_anchor()
+                .and_then(|main| crate::pip::player_picture(main.hwnd(), slot, aspect));
+            if let Some(to) = to {
+                return self.animate_pip(to, GROW_MS, AfterMotion::Restore, cx);
+            }
+        }
+        self.exit_pip(true, cx);
+    }
+}

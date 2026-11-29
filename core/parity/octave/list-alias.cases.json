@@ -1,0 +1,17 @@
+{"cases":[
+{"name":"l'enregistrement fait foi","input":{"recording":"6b9a509f-6907-4a6e-9345-2f12da09ba4b","title":"Aube","artist":"Artiste Un"},"expected":"6b9a509f-6907-4a6e-9345-2f12da09ba4b"},
+{"name":"un enregistrement vide ne compte pas","input":{"recording":"","title":"Aube","artist":"Artiste Un"},"expected":"s:aube|artiste un"},
+{"name":"titre et artiste repliés","input":{"recording":null,"title":"L'Été Indien (Remasterisé 2019)","artist":"Joe  Dassin"},"expected":"s:l ete indien remasterise 2019|joe dassin"},
+{"name":"accents et casse","input":{"recording":null,"title":"ÉCLAIR — Ça ira !","artist":"Björk"},"expected":"s:eclair ca ira|bjork"},
+{"name":"ponctuation seule","input":{"recording":null,"title":"?!","artist":"…"},"expected":null},
+{"name":"ni titre ni artiste","input":{"recording":null,"title":"","artist":""},"expected":null},
+{"name":"un titre sans artiste","input":{"recording":null,"title":"Aube","artist":""},"expected":"s:aube|"},
+{"name":"un artiste sans titre","input":{"recording":null,"title":"","artist":"ABBA"},"expected":"s:|abba"},
+{"name":"des chiffres","input":{"recording":null,"title":"99 Luftballons","artist":"Nena 2"},"expected":"s:99 luftballons|nena 2"},
+{"name":"une autre écriture","input":{"recording":null,"title":"東京 Tokyo","artist":"椎名林檎"},"expected":"s:東京 tokyo|椎名林檎"},
+{"name":"coupé à 64 caractères","input":{"recording":null,"title":"Un titre vraiment très long qui n'en finit pas de s'étirer sur la ligne","artist":"Un artiste au nom interminable"},"expected":"s:un titre vraiment tres long qui n en finit pas de s etirer sur"},
+{"name":"des espaces autour","input":{"recording":null,"title":"  Aube  ","artist":"\tArtiste\n"},"expected":"s:aube|artiste"},
+{"name":"un tiret et une esperluette","input":{"recording":null,"title":"Rock & Roll - Live","artist":"AC/DC"},"expected":"s:rock roll live|ac dc"},
+{"name":"un emoji","input":{"recording":null,"title":"Aube 🌅","artist":"Artiste"},"expected":"s:aube|artiste"},
+{"name":"une ligature et un eszett","input":{"recording":null,"title":"Cœur de pirate","artist":"Straße"},"expected":"s:cœur de pirate|straße"}
+]}

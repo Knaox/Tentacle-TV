@@ -1,0 +1,87 @@
+//! Ce que la fenêtre prête au lecteur : son ancre native (là où ranger la surface de mpv, sous la
+//! vue de GPUI) et un cœur de mpv neuf, branché sur le canal d'évènements du lecteur qui le demande.
+
+use futures_channel::mpsc::UnboundedSender;
+
+use super::mpv::{CoreError, MpvCore, MpvEvent};
+use super::surface::VideoSurface;
+
+#[derive(Clone)]
+pub struct SurfaceHost {
+    #[cfg(any(target_os = "macos", windows))]
+    anchor: Option<super::surface::WindowAnchor>,
+    events: Option<UnboundedSender<(u64, MpvEvent)>>,
+}
+
+impl SurfaceHost {
+    /// À créer sur le fil de l'interface, pour la fenêtre où la vidéo doit paraître.
+    pub fn new(window: &gpui::Window) -> Self {
+        #[cfg(not(any(target_os = "macos", windows)))]
+        let _ = window;
+        Self {
+            #[cfg(any(target_os = "macos", windows))]
+            anchor: super::surface::WindowAnchor::of(window),
+            events: None,
+        }
+    }
+
+    /// Le canal du lecteur qui tient cet hôte (un par lecteur).
+    pub(crate) fn set_events(&mut self, tx: UnboundedSender<(u64, MpvEvent)>) {
+        self.events = Some(tx);
+    }
+
+    /// La vue de GPUI de la fenêtre principale (macOS) : le PiP s'ancre à sa fenêtre.
+    #[cfg(target_os = "macos")]
+    pub(crate) fn main_view(&self) -> Option<objc2::rc::Retained<objc2_app_kit::NSView>> {
+        self.anchor.as_ref().map(|anchor| anchor.view())
+    }
+
+    /// Bancs : l'ordre des vues natives de la fenêtre, et son état vu du système.
+    pub fn stacking(&self) -> String {
+        #[cfg(target_os = "macos")]
+        return self.anchor.as_ref().map(|a| a.stacking()).unwrap_or_default();
+        #[cfg(not(target_os = "macos"))]
+        String::new()
+    }
+
+    pub fn window_state(&self) -> String {
+        #[cfg(target_os = "macos")]
+        return self.anchor.as_ref().map(|a| a.window_state()).unwrap_or_default();
+        #[cfg(not(target_os = "macos"))]
+        String::new()
+    }
+
+    /// Le PiP est-il possible ici ?
+    pub fn pip_possible(&self) -> bool {
+        cfg!(any(target_os = "macos", windows))
+    }
+
+    /// La fenêtre principale (Windows) : le PiP s'ancre à elle, sa place en part.
+    #[cfg(windows)]
+    pub(crate) fn main_anchor(&self) -> Option<super::surface::WindowAnchor> {
+        self.anchor
+    }
+
+    pub(crate) fn create_surface(&self) -> Option<Box<dyn VideoSurface>> {
+        #[cfg(target_os = "macos")]
+        {
+            let surface = super::surface::MacSurface::create(self.anchor.as_ref()?)?;
+            Some(Box::new(surface))
+        }
+        #[cfg(windows)]
+        {
+            let surface = super::surface::WinSurface::create(self.anchor.as_ref()?)?;
+            Some(Box::new(surface))
+        }
+        #[cfg(not(any(target_os = "macos", windows)))]
+        None
+    }
+
+    /// Un cœur de mpv neuf ; ses évènements partent étiquetés `generation` (un cœur remplacé
+    /// se tait : ses évènements tardifs s'écartent).
+    pub(crate) fn create_core(&self, generation: u64, observed: &[&str]) -> Result<MpvCore, CoreError> {
+        let options = super::options::init_options(crate::hooks::silent());
+        let tx = self.events.clone().ok_or(CoreError::Mpv(-1))?;
+        MpvCore::create(&options, observed, generation, tx)
+    }
+}

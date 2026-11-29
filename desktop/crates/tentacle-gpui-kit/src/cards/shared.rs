@@ -1,0 +1,204 @@
+//! Ce que toutes les cartes PARTAGENT : les survols possibles (demandés UNE fois au moteur — la
+//! variante, la reprise, la note et la surface en décident, pas le titre) et les notes du compte.
+//! Une entité : une carte l'observe, et se redessine quand une note change ou quand les survols
+//! arrivent. Le compte change : tout se redemande.
+use gpui::{App, AppContext, Context, Entity, Global, Subscription};
+use std::collections::HashMap;
+
+use tentacle_client::{
+    CardModel, CardOverlay, PersonalIdentity, RatingEntry, RatingMediaType, TrailerPreviewOutcome,
+    TrailerPreviewSettings,
+};
+
+use super::ask;
+use super::overlay_set::{OverlaySet, overlay_inputs, overlay_set};
+use crate::{engine, session};
+
+/// La surface d'un survol demandé.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OverlaySurface {
+    Poster,
+    Landscape,
+    /// Le bandeau de la mini-carte d'aperçu.
+    Preview,
+    /// Une recommandation (« Pour vous », rangées reco de l'accueil) : « Lire » discret, pas de
+    /// hors ligne, « Ne plus me proposer » (variante `reco` de `resolveCardOverlay`).
+    Reco,
+}
+
+pub struct CardShared {
+    overlays: Option<OverlaySet>,
+    ratings: Vec<RatingEntry>,
+    /// Les réglages de l'aperçu (allumé, temps), lus une fois pour toutes les cartes.
+    preview_settings: Option<TrailerPreviewSettings>,
+    /// Les réponses du serveur gardées le temps qu'elles valent, et les titres dont la vidéo a
+    /// lâché (plus crus de sitôt) : par titre, jusqu'à cette heure (ms).
+    preview_answers: HashMap<String, (TrailerPreviewOutcome, f64)>,
+    preview_failures: HashMap<String, f64>,
+    _session: Subscription,
+}
+
+struct SharedHandle(Entity<CardShared>);
+
+impl Global for SharedHandle {}
+
+/// L'entité partagée (créée au premier appel ; les survols partent aussitôt).
+pub fn shared(cx: &mut App) -> Entity<CardShared> {
+    if let Some(handle) = cx.try_global::<SharedHandle>() {
+        return handle.0.clone();
+    }
+    let entity = cx.new(|cx| {
+        let mut shared = CardShared {
+            overlays: None,
+            ratings: Vec::new(),
+            preview_settings: None,
+            preview_answers: HashMap::new(),
+            preview_failures: HashMap::new(),
+            _session: session::observe(cx, |shared: &mut CardShared, cx| shared.load(cx)),
+        };
+        shared.load(cx);
+        shared
+    });
+    cx.set_global(SharedHandle(entity.clone()));
+    entity
+}
+
+/// Une fonction du moteur est-elle rendue pour cette session ? (Les capacités décident.)
+pub fn feature_available(cx: &App, key: &str) -> bool {
+    session::features(cx).is_some_and(|view| {
+        view.settled
+            && view
+                .features
+                .iter()
+                .any(|feature| feature.key == key && feature.available && feature.provider.is_some())
+    })
+}
+
+/// Le titre que la note d'une carte vise (film ou série, par son identifiant TMDB).
+pub fn rating_identity(card: &CardModel) -> Option<PersonalIdentity> {
+    let media_type = match card.item.r#type.as_str() {
+        "Movie" => RatingMediaType::Movie,
+        "Series" => RatingMediaType::Series,
+        _ => return None,
+    };
+    let tmdb_id = card.item.provider_id("Tmdb")?.parse::<f64>().ok()?;
+    Some(PersonalIdentity {
+        media_type,
+        tmdb_id,
+        season_number: None,
+        episode_number: None,
+    })
+}
+
+fn same_title(row: &RatingEntry, identity: &PersonalIdentity) -> bool {
+    row.media_type == identity.media_type
+        && row.tmdb_id == identity.tmdb_id
+        && row.season_number == 0.0
+        && row.episode_number == 0.0
+}
+
+impl CardShared {
+    fn load(&mut self, cx: &mut Context<Self>) {
+        if !engine::is_installed(cx) {
+            return;
+        }
+        self.preview_answers.clear();
+        self.preview_failures.clear();
+        let client = engine::client(cx);
+        let rated = feature_available(cx, "library.personalRating");
+        let offline = feature_available(cx, "offline.keep") && session::profile_session(cx).is_none();
+        cx.spawn(async move |shared, cx| {
+            let inputs = overlay_inputs(offline);
+            let overlays = ask::card_overlays(&client, inputs)
+                .await
+                .ok()
+                .and_then(|found| <[CardOverlay; 16]>::try_from(found).ok())
+                .map(overlay_set);
+            let ratings = if rated { ask::my_ratings(&client).await } else { None };
+            let _ = shared.update(cx, |shared, cx| {
+                if overlays.is_some() {
+                    shared.overlays = overlays;
+                }
+                shared.ratings = ratings.unwrap_or_default();
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub fn preview_settings(&self) -> Option<TrailerPreviewSettings> {
+        self.preview_settings.clone()
+    }
+
+    pub fn set_preview_settings(&mut self, settings: TrailerPreviewSettings) {
+        self.preview_settings = Some(settings);
+    }
+
+    /// La réponse gardée pour ce titre, si elle vaut encore ; un titre dont la vidéo a lâché
+    /// répond « rien » tant que sa mémoire tient.
+    pub fn kept_preview_answer(&self, item_id: &str, at: f64) -> Option<TrailerPreviewOutcome> {
+        if self.preview_failures.get(item_id).is_some_and(|until| *until > at) {
+            return Some(TrailerPreviewOutcome::Missing {
+                reason: tentacle_client::PreviewMissReason::NoTrailer,
+                retry_in_ms: None,
+                ttl_ms: 0.0,
+            });
+        }
+        self.preview_answers
+            .get(item_id)
+            .filter(|(_, until)| *until > at)
+            .map(|(outcome, _)| outcome.clone())
+    }
+
+    pub fn keep_preview_answer(&mut self, item_id: String, outcome: TrailerPreviewOutcome, until: f64) {
+        self.preview_answers.insert(item_id, (outcome, until));
+    }
+
+    /// La vidéo de ce titre a lâché : sa réponse est oubliée, et il n'est plus demandé avant `until`.
+    pub fn forget_preview_answer(&mut self, item_id: &str, until: f64) {
+        self.preview_answers.remove(item_id);
+        self.preview_failures.insert(item_id.to_owned(), until);
+    }
+
+    /// Le survol d'une carte : `None` tant que le moteur n'a pas répondu.
+    pub fn overlay(&self, surface: OverlaySurface, resume: bool, rateable: bool) -> Option<&CardOverlay> {
+        let set = self.overlays.as_ref()?;
+        let table = match surface {
+            OverlaySurface::Poster => &set.poster,
+            OverlaySurface::Landscape => &set.landscape,
+            OverlaySurface::Preview => &set.preview,
+            OverlaySurface::Reco => &set.reco,
+        };
+        Some(&table[usize::from(resume)][usize::from(rateable)])
+    }
+
+    /// La note posée sur ce titre (1..10).
+    pub fn rating_of(&self, identity: &PersonalIdentity) -> Option<u8> {
+        self.ratings
+            .iter()
+            .find(|row| same_title(row, identity))
+            .map(|row| row.score.round().clamp(1.0, 10.0) as u8)
+    }
+
+    /// Pose (ou retire, si c'est déjà elle) la note d'un titre — par le moteur ; la liste suit sa réponse.
+    pub fn pick_rating(&mut self, identity: PersonalIdentity, score: u8, item_id: String, cx: &mut Context<Self>) {
+        let client = engine::client(cx);
+        let clearing = self.rating_of(&identity) == Some(score);
+        cx.spawn(async move |shared, cx| {
+            let entry = if clearing {
+                ask::delete_rating(&client, identity).await.then_some(None)
+            } else {
+                ask::rate_item(&client, identity, f64::from(score), item_id)
+                    .await
+                    .map(Some)
+            };
+            let Some(entry) = entry else { return };
+            let _ = shared.update(cx, |shared, cx| {
+                shared.ratings.retain(|row| !same_title(row, &identity));
+                shared.ratings.extend(entry);
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+}

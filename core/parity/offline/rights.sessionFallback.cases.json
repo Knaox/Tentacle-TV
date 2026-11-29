@@ -1,0 +1,18 @@
+{"cases":[
+{"name":"profil false, checking, compte restituable false","input":{"profileSession":false,"connectivity":"checking","accountRestorable":false},"expected":"none"},
+{"name":"profil false, checking, compte restituable true","input":{"profileSession":false,"connectivity":"checking","accountRestorable":true},"expected":"none"},
+{"name":"profil false, online, compte restituable false","input":{"profileSession":false,"connectivity":"online","accountRestorable":false},"expected":"none"},
+{"name":"profil false, online, compte restituable true","input":{"profileSession":false,"connectivity":"online","accountRestorable":true},"expected":"none"},
+{"name":"profil false, offline-auto, compte restituable false","input":{"profileSession":false,"connectivity":"offline-auto","accountRestorable":false},"expected":"none"},
+{"name":"profil false, offline-auto, compte restituable true","input":{"profileSession":false,"connectivity":"offline-auto","accountRestorable":true},"expected":"none"},
+{"name":"profil false, offline-manual, compte restituable false","input":{"profileSession":false,"connectivity":"offline-manual","accountRestorable":false},"expected":"none"},
+{"name":"profil false, offline-manual, compte restituable true","input":{"profileSession":false,"connectivity":"offline-manual","accountRestorable":true},"expected":"none"},
+{"name":"profil true, checking, compte restituable false","input":{"profileSession":true,"connectivity":"checking","accountRestorable":false},"expected":"none"},
+{"name":"profil true, checking, compte restituable true","input":{"profileSession":true,"connectivity":"checking","accountRestorable":true},"expected":"none"},
+{"name":"profil true, online, compte restituable false","input":{"profileSession":true,"connectivity":"online","accountRestorable":false},"expected":"none"},
+{"name":"profil true, online, compte restituable true","input":{"profileSession":true,"connectivity":"online","accountRestorable":true},"expected":"none"},
+{"name":"profil true, offline-auto, compte restituable false","input":{"profileSession":true,"connectivity":"offline-auto","accountRestorable":false},"expected":"stranded"},
+{"name":"profil true, offline-auto, compte restituable true","input":{"profileSession":true,"connectivity":"offline-auto","accountRestorable":true},"expected":"returnToAccount"},
+{"name":"profil true, offline-manual, compte restituable false","input":{"profileSession":true,"connectivity":"offline-manual","accountRestorable":false},"expected":"cancelManual"},
+{"name":"profil true, offline-manual, compte restituable true","input":{"profileSession":true,"connectivity":"offline-manual","accountRestorable":true},"expected":"cancelManual"}
+]}

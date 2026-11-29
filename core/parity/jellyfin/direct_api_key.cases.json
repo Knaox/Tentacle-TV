@@ -1,0 +1,15 @@
+{"cases":[
+{"name":"adresse sans paramètre","input":{"url":"https://jellyfin.test/Videos/1/stream","token":"abc123"},"expected":"https://jellyfin.test/Videos/1/stream?ApiKey=abc123"},
+{"name":"adresse avec des paramètres","input":{"url":"https://jellyfin.test/Videos/1/master.m3u8?MediaSourceId=1&Static=true","token":"abc123"},"expected":"https://jellyfin.test/Videos/1/master.m3u8?MediaSourceId=1&Static=true&ApiKey=abc123"},
+{"name":"un api_key déjà là est retiré","input":{"url":"https://jellyfin.test/Videos/1/master.m3u8?api_key=vieux&MediaSourceId=1","token":"neuf"},"expected":"https://jellyfin.test/Videos/1/master.m3u8?MediaSourceId=1&ApiKey=neuf"},
+{"name":"un ApiKey déjà là est remplacé","input":{"url":"https://jellyfin.test/x?ApiKey=vieux","token":"neuf"},"expected":"https://jellyfin.test/x?ApiKey=neuf"},
+{"name":"toute casse de la clé est retirée","input":{"url":"https://jellyfin.test/x?a=1&APIKEY=vieux&Api_Key=autre&b=2","token":"neuf"},"expected":"https://jellyfin.test/x?a=1&b=2&ApiKey=neuf"},
+{"name":"un paramètre qui ne fait que contenir le mot reste","input":{"url":"https://jellyfin.test/x?my_api_key=1&apikeys=2","token":"neuf"},"expected":"https://jellyfin.test/x?my_api_key=1&apikeys=2&ApiKey=neuf"},
+{"name":"les paramètres gardent leur encodage d'origine","input":{"url":"https://jellyfin.test/x?Tag=a%2Fb&Name=l%27%C3%A9t%C3%A9+chaud","token":"neuf"},"expected":"https://jellyfin.test/x?Tag=a%2Fb&Name=l%27%C3%A9t%C3%A9+chaud&ApiKey=neuf"},
+{"name":"le jeton est encodé","input":{"url":"https://jellyfin.test/x","token":"a b&c=d/é"},"expected":"https://jellyfin.test/x?ApiKey=a%20b%26c%3Dd%2F%C3%A9"},
+{"name":"des séparateurs vides ne laissent rien","input":{"url":"https://jellyfin.test/x?&&a=1&","token":"neuf"},"expected":"https://jellyfin.test/x?a=1&ApiKey=neuf"},
+{"name":"un point d'interrogation seul","input":{"url":"https://jellyfin.test/x?","token":"neuf"},"expected":"https://jellyfin.test/x?ApiKey=neuf"},
+{"name":"un second point d'interrogation reste dans les paramètres","input":{"url":"https://jellyfin.test/x?a=1?b=2","token":"neuf"},"expected":"https://jellyfin.test/x?a=1?b=2&ApiKey=neuf"},
+{"name":"une adresse relative (proxy)","input":{"url":"/Videos/1/stream.mkv?Static=true&api_key=vieux","token":"neuf"},"expected":"/Videos/1/stream.mkv?Static=true&ApiKey=neuf"},
+{"name":"un jeton vide","input":{"url":"https://jellyfin.test/x?a=1","token":""},"expected":"https://jellyfin.test/x?a=1&ApiKey="}
+]}

@@ -1,0 +1,335 @@
+{
+ "about": "Octave en direct — un album et ses titres (GET Items).",
+ "source": "enregistré — Jellyfin 10.11.11 jetable (local), jeton d'un compte NON administrateur, 13/11/2026 ; identifiants neutralisés",
+ "method": "GET",
+ "path": "/Items?userId=11111111111111111111111111111111&ParentId=00000000000000000000000000000118&IncludeItemTypes=Audio&Recursive=true&SortBy=ParentIndexNumber%2CIndexNumber%2CSortName&Fields=ProviderIds%2CMediaSources&EnableUserData=true&EnableImages=true&ImageTypeLimit=1&EnableImageTypes=Primary",
+ "status": 200,
+ "body": {
+  "Items": [
+   {
+    "Name": "Aube",
+    "ServerId": "00000000000000000000000000000000",
+    "Id": "00000000000000000000000000000130",
+    "HasLyrics": false,
+    "Container": "flac",
+    "PremiereDate": "2021-01-01T00:00:00.0000000Z",
+    "MediaSources": [
+     {
+      "Protocol": "File",
+      "Id": "00000000000000000000000000000130",
+      "Path": "/music/Artiste Un/Album Alpha/01 - Aube.flac",
+      "Type": "Default",
+      "Container": "flac",
+      "Size": 9617,
+      "Name": "01 - Aube",
+      "IsRemote": false,
+      "ETag": "00000000000000000000000000000132",
+      "RunTimeTicks": 20000000,
+      "ReadAtNativeFramerate": false,
+      "IgnoreDts": false,
+      "IgnoreIndex": false,
+      "GenPtsInput": false,
+      "SupportsTranscoding": true,
+      "SupportsDirectStream": true,
+      "SupportsDirectPlay": true,
+      "IsInfiniteStream": false,
+      "UseMostCompatibleTranscodingProfile": false,
+      "RequiresOpening": false,
+      "RequiresClosing": false,
+      "RequiresLooping": false,
+      "SupportsProbing": true,
+      "MediaStreams": [
+       {
+        "Codec": "flac",
+        "TimeBase": "1/44100",
+        "VideoRange": "Unknown",
+        "VideoRangeType": "Unknown",
+        "AudioSpatialFormat": "None",
+        "LocalizedDefault": "Default",
+        "LocalizedExternal": "External",
+        "DisplayTitle": "FLAC - Stereo",
+        "IsInterlaced": false,
+        "IsAVC": false,
+        "ChannelLayout": "stereo",
+        "BitRate": 38468,
+        "BitDepth": 16,
+        "Channels": 2,
+        "SampleRate": 44100,
+        "IsDefault": false,
+        "IsForced": false,
+        "IsHearingImpaired": false,
+        "Type": "Audio",
+        "Index": 0,
+        "IsExternal": false,
+        "IsTextSubtitleStream": false,
+        "SupportsExternalStream": false,
+        "Level": 0
+       }
+      ],
+      "MediaAttachments": [],
+      "Formats": [],
+      "Bitrate": 38468,
+      "RequiredHttpHeaders": {},
+      "TranscodingSubProtocol": "http",
+      "DefaultAudioStreamIndex": 0,
+      "HasSegments": false
+     }
+    ],
+    "ChannelId": null,
+    "RunTimeTicks": 20000000,
+    "ProductionYear": 2021,
+    "IndexNumber": 1,
+    "ProviderIds": {},
+    "IsFolder": false,
+    "Type": "Audio",
+    "UserData": {
+     "PlaybackPositionTicks": 0,
+     "PlayCount": 2,
+     "IsFavorite": false,
+     "LastPlayedDate": "2026-11-13T00:57:34.4205845Z",
+     "Played": true,
+     "Key": "00000000-0000-0000-0000-000000000130",
+     "ItemId": "00000000000000000000000000000130"
+    },
+    "Artists": [
+     "Artiste Un"
+    ],
+    "ArtistItems": [
+     {
+      "Name": "Artiste Un",
+      "Id": "00000000000000000000000000000119"
+     }
+    ],
+    "Album": "Album Alpha",
+    "AlbumId": "00000000000000000000000000000118",
+    "AlbumArtist": "Artiste Un",
+    "AlbumArtists": [
+     {
+      "Name": "Artiste Un",
+      "Id": "00000000000000000000000000000119"
+     }
+    ],
+    "ImageTags": {},
+    "ImageBlurHashes": {},
+    "LocationType": "FileSystem",
+    "MediaType": "Audio"
+   },
+   {
+    "Name": "Brume",
+    "ServerId": "00000000000000000000000000000000",
+    "Id": "00000000000000000000000000000131",
+    "HasLyrics": false,
+    "Container": "flac",
+    "PremiereDate": "2021-01-01T00:00:00.0000000Z",
+    "MediaSources": [
+     {
+      "Protocol": "File",
+      "Id": "00000000000000000000000000000131",
+      "Path": "/music/Artiste Un/Album Alpha/02 - Brume.flac",
+      "Type": "Default",
+      "Container": "flac",
+      "Size": 9618,
+      "Name": "02 - Brume",
+      "IsRemote": false,
+      "ETag": "00000000000000000000000000000133",
+      "RunTimeTicks": 20000000,
+      "ReadAtNativeFramerate": false,
+      "IgnoreDts": false,
+      "IgnoreIndex": false,
+      "GenPtsInput": false,
+      "SupportsTranscoding": true,
+      "SupportsDirectStream": true,
+      "SupportsDirectPlay": true,
+      "IsInfiniteStream": false,
+      "UseMostCompatibleTranscodingProfile": false,
+      "RequiresOpening": false,
+      "RequiresClosing": false,
+      "RequiresLooping": false,
+      "SupportsProbing": true,
+      "MediaStreams": [
+       {
+        "Codec": "flac",
+        "TimeBase": "1/44100",
+        "VideoRange": "Unknown",
+        "VideoRangeType": "Unknown",
+        "AudioSpatialFormat": "None",
+        "LocalizedDefault": "Default",
+        "LocalizedExternal": "External",
+        "DisplayTitle": "FLAC - Stereo",
+        "IsInterlaced": false,
+        "IsAVC": false,
+        "ChannelLayout": "stereo",
+        "BitRate": 38472,
+        "BitDepth": 16,
+        "Channels": 2,
+        "SampleRate": 44100,
+        "IsDefault": false,
+        "IsForced": false,
+        "IsHearingImpaired": false,
+        "Type": "Audio",
+        "Index": 0,
+        "IsExternal": false,
+        "IsTextSubtitleStream": false,
+        "SupportsExternalStream": false,
+        "Level": 0
+       }
+      ],
+      "MediaAttachments": [],
+      "Formats": [],
+      "Bitrate": 38472,
+      "RequiredHttpHeaders": {},
+      "TranscodingSubProtocol": "http",
+      "DefaultAudioStreamIndex": 0,
+      "HasSegments": false
+     }
+    ],
+    "ChannelId": null,
+    "RunTimeTicks": 20000000,
+    "ProductionYear": 2021,
+    "IndexNumber": 2,
+    "ProviderIds": {},
+    "IsFolder": false,
+    "Type": "Audio",
+    "UserData": {
+     "PlaybackPositionTicks": 0,
+     "PlayCount": 0,
+     "IsFavorite": false,
+     "Played": false,
+     "Key": "00000000-0000-0000-0000-000000000131",
+     "ItemId": "00000000000000000000000000000131"
+    },
+    "Artists": [
+     "Artiste Un"
+    ],
+    "ArtistItems": [
+     {
+      "Name": "Artiste Un",
+      "Id": "00000000000000000000000000000119"
+     }
+    ],
+    "Album": "Album Alpha",
+    "AlbumId": "00000000000000000000000000000118",
+    "AlbumArtist": "Artiste Un",
+    "AlbumArtists": [
+     {
+      "Name": "Artiste Un",
+      "Id": "00000000000000000000000000000119"
+     }
+    ],
+    "ImageTags": {},
+    "ImageBlurHashes": {},
+    "LocationType": "FileSystem",
+    "MediaType": "Audio"
+   },
+   {
+    "Name": "Crête",
+    "ServerId": "00000000000000000000000000000000",
+    "Id": "00000000000000000000000000000134",
+    "HasLyrics": false,
+    "Container": "flac",
+    "PremiereDate": "2021-01-01T00:00:00.0000000Z",
+    "MediaSources": [
+     {
+      "Protocol": "File",
+      "Id": "00000000000000000000000000000134",
+      "Path": "/music/Artiste Un/Album Alpha/03 - Crête.flac",
+      "Type": "Default",
+      "Container": "flac",
+      "Size": 9619,
+      "Name": "03 - Crête",
+      "IsRemote": false,
+      "ETag": "00000000000000000000000000000135",
+      "RunTimeTicks": 20000000,
+      "ReadAtNativeFramerate": false,
+      "IgnoreDts": false,
+      "IgnoreIndex": false,
+      "GenPtsInput": false,
+      "SupportsTranscoding": true,
+      "SupportsDirectStream": true,
+      "SupportsDirectPlay": true,
+      "IsInfiniteStream": false,
+      "UseMostCompatibleTranscodingProfile": false,
+      "RequiresOpening": false,
+      "RequiresClosing": false,
+      "RequiresLooping": false,
+      "SupportsProbing": true,
+      "MediaStreams": [
+       {
+        "Codec": "flac",
+        "TimeBase": "1/44100",
+        "VideoRange": "Unknown",
+        "VideoRangeType": "Unknown",
+        "AudioSpatialFormat": "None",
+        "LocalizedDefault": "Default",
+        "LocalizedExternal": "External",
+        "DisplayTitle": "FLAC - Stereo",
+        "IsInterlaced": false,
+        "IsAVC": false,
+        "ChannelLayout": "stereo",
+        "BitRate": 38476,
+        "BitDepth": 16,
+        "Channels": 2,
+        "SampleRate": 44100,
+        "IsDefault": false,
+        "IsForced": false,
+        "IsHearingImpaired": false,
+        "Type": "Audio",
+        "Index": 0,
+        "IsExternal": false,
+        "IsTextSubtitleStream": false,
+        "SupportsExternalStream": false,
+        "Level": 0
+       }
+      ],
+      "MediaAttachments": [],
+      "Formats": [],
+      "Bitrate": 38476,
+      "RequiredHttpHeaders": {},
+      "TranscodingSubProtocol": "http",
+      "DefaultAudioStreamIndex": 0,
+      "HasSegments": false
+     }
+    ],
+    "ChannelId": null,
+    "RunTimeTicks": 20000000,
+    "ProductionYear": 2021,
+    "IndexNumber": 3,
+    "ProviderIds": {},
+    "IsFolder": false,
+    "Type": "Audio",
+    "UserData": {
+     "PlaybackPositionTicks": 0,
+     "PlayCount": 0,
+     "IsFavorite": false,
+     "Played": false,
+     "Key": "Artiste Un-Album Alpha-0003Crête",
+     "ItemId": "00000000000000000000000000000134"
+    },
+    "Artists": [
+     "Artiste Un"
+    ],
+    "ArtistItems": [
+     {
+      "Name": "Artiste Un",
+      "Id": "00000000000000000000000000000119"
+     }
+    ],
+    "Album": "Album Alpha",
+    "AlbumId": "00000000000000000000000000000118",
+    "AlbumArtist": "Artiste Un",
+    "AlbumArtists": [
+     {
+      "Name": "Artiste Un",
+      "Id": "00000000000000000000000000000119"
+     }
+    ],
+    "ImageTags": {},
+    "ImageBlurHashes": {},
+    "LocationType": "FileSystem",
+    "MediaType": "Audio"
+   }
+  ],
+  "TotalRecordCount": 3,
+  "StartIndex": 0
+ }
+}

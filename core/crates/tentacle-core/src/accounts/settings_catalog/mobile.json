@@ -1,0 +1,291 @@
+{
+  "sections": [
+    {
+      "id": "account",
+      "icon": "user",
+      "label": {"ns": "settingsMobile", "key": "sections.account"},
+      "summaries": [
+        {"requires": ["family"], "label": {"ns": "settingsMobile", "key": "sections.accountSummaryFamily"}},
+        {"label": {"ns": "settingsMobile", "key": "sections.accountSummary"}}
+      ],
+      "groups": [
+        {
+          "entries": [
+            {"kind": "control", "id": "photo", "requires": ["online"]},
+            {"kind": "control", "id": "userName", "requires": ["online"]},
+            {
+              "kind": "pane",
+              "id": "password",
+              "icon": "lock",
+              "label": {"ns": "profile", "key": "password"},
+              "requires": ["online", "personal", "manageAccount"]
+            }
+          ]
+        },
+        {
+          "title": {"ns": "settingsMobile", "key": "account.familyGroup"},
+          "entries": [
+            {
+              "kind": "screen",
+              "id": "family",
+              "icon": "users",
+              "label": {"ns": "profile", "key": "family"},
+              "requires": ["family", "familyEntry", "personal"]
+            },
+            {"kind": "control", "id": "switchProfile", "requires": ["family", "canSwitchProfile"]},
+            {"kind": "control", "id": "askAtLaunch", "requires": ["family", "canSwitchProfile", "personal", "launchAsked"]}
+          ]
+        },
+        {
+          "title": {"ns": "settingsMobile", "key": "account.serverGroup"},
+          "entries": [
+            {
+              "kind": "action",
+              "id": "changeServer",
+              "icon": "repeat",
+              "label": {"ns": "profile", "key": "changeServer"},
+              "requires": ["online", "personal"],
+              "platforms": ["mobile"]
+            },
+            {
+              "kind": "pane",
+              "id": "invites",
+              "icon": "mail",
+              "label": {"ns": "profile", "key": "invitations"},
+              "requires": ["online", "admin", "personal", "invites"]
+            },
+            {
+              "kind": "screen",
+              "id": "sessions",
+              "icon": "activity",
+              "label": {"ns": "sessions", "key": "title"},
+              "requires": ["online", "admin", "personal"]
+            },
+            {
+              "kind": "action",
+              "id": "clearCache",
+              "icon": "trash-2",
+              "label": {"ns": "profile", "key": "clearCache"},
+              "destructive": true,
+              "requires": ["online"]
+            }
+          ]
+        },
+        {
+          "entries": [
+            {
+              "kind": "action",
+              "id": "deleteAccount",
+              "icon": "user-x",
+              "label": {"ns": "profile", "key": "deleteAccount"},
+              "destructive": true,
+              "requires": ["online", "personal", "manageAccount"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "playback",
+      "icon": "play-circle",
+      "label": {"ns": "settingsMobile", "key": "sections.playback"},
+      "summaries": [{"label": {"ns": "profile", "key": "playbackSummary"}}],
+      "groups": [
+        {"entries": [{"kind": "block", "id": "scopeIntro"}]},
+        {
+          "title": {"ns": "settingsMobile", "key": "playback.everywhere"},
+          "caption": {"ns": "settingsMobile", "key": "playback.everywhereCaption"},
+          "scope": "account",
+          "entries": [
+            {"kind": "control", "id": "intros"},
+            {"kind": "control", "id": "nextAutoPlay"},
+            {"kind": "control", "id": "stillWatching", "capability": "playback.stillWatching"},
+            {"kind": "pane", "id": "mediaLanguages", "icon": "message-square", "label": {"ns": "settingsMobile", "key": "playback.mediaLanguages"}},
+            {"kind": "control", "id": "language"},
+            {
+              "kind": "pane",
+              "id": "personalization",
+              "icon": "sliders",
+              "label": {"ns": "profile", "key": "homeAndRecommendations"},
+              "requires": ["online"]
+            },
+            {"kind": "control", "id": "trendingNow", "requires": ["online"], "capability": "reco.trending"}
+          ]
+        },
+        {
+          "title": {"ns": "settingsMobile", "key": "playback.thisDevice"},
+          "caption": {"ns": "settingsMobile", "key": "playback.thisDeviceCaption"},
+          "scope": "device",
+          "entries": [
+            {"kind": "control", "id": "theme"},
+            {"kind": "control", "id": "liquidGlass", "requires": ["liquidGlass"], "platforms": ["mobile"]},
+            {"kind": "control", "id": "subtitleSize", "requires": ["advancedEngine"], "platforms": ["mobile"]},
+            {"kind": "control", "id": "subtitlePosition", "requires": ["advancedEngine"], "platforms": ["mobile"]},
+            {"kind": "control", "id": "dataSaver"},
+            {"kind": "control", "id": "engine", "requires": ["advancedEngine"], "platforms": ["mobile"]},
+            {"kind": "control", "id": "engineOptions", "requires": ["engineOptions"], "platforms": ["mobile"]}
+          ]
+        },
+        {
+          "title": {"ns": "settingsMobile", "key": "boot.group"},
+          "scope": "device",
+          "entries": [
+            {"kind": "control", "id": "bootIntro", "requires": ["bootIntro"], "platforms": ["mobile"]},
+            {"kind": "control", "id": "bootSound", "requires": ["bootIntro"], "platforms": ["mobile"]}
+          ]
+        },
+        {"entries": [{"kind": "control", "id": "advancedOnDesktop"}]}
+      ]
+    },
+    {
+      "id": "devices",
+      "icon": "tv",
+      "label": {"ns": "settingsMobile", "key": "sections.tv"},
+      "summaries": [{"label": {"ns": "settingsMobile", "key": "sections.tvSummary"}}],
+      "groups": [
+        {
+          "entries": [
+            {
+              "kind": "pane",
+              "id": "devices",
+              "icon": "tv",
+              "label": {"ns": "settingsMobile", "key": "sections.tv"},
+              "requires": ["online", "personal", "pairDevices"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "offline",
+      "icon": "smartphone",
+      "label": {"ns": "settingsMobile", "key": "sections.offline"},
+      "summaries": [{"label": {"ns": "settingsMobile", "key": "sections.offlineSummary"}}],
+      "groups": [
+        {
+          "entries": [
+            {
+              "kind": "screen",
+              "id": "offlineTitles",
+              "icon": "smartphone",
+              "label": {"ns": "offline", "key": "myOfflineTitles"},
+              "requires": ["offlineVisible", "personal"],
+              "platforms": ["mobile"]
+            },
+            {
+              "kind": "action",
+              "id": "goOffline",
+              "icon": "wifi-off",
+              "label": {"ns": "nav", "key": "goOffline"},
+              "requires": ["canGoOffline", "personal"],
+              "platforms": ["mobile"]
+            }
+          ]
+        },
+        {"entries": [{"kind": "block", "id": "offlineSpace", "requires": ["offlineVisible", "personal"], "platforms": ["mobile"]}]},
+        {
+          "title": {"ns": "offline", "key": "sectionTransfers"},
+          "scope": "device",
+          "entries": [
+            {"kind": "control", "id": "wifiOnly", "requires": ["offlineVisible", "personal"], "platforms": ["mobile"]},
+            {"kind": "control", "id": "backgroundTransfers", "requires": ["offlineVisible", "personal"], "platforms": ["mobile"]},
+            {"kind": "control", "id": "notifyReady", "requires": ["offlineVisible", "personal"], "platforms": ["mobile"]},
+            {"kind": "control", "id": "liveTransfers", "requires": ["offlineVisible", "personal", "liveTransfers"], "platforms": ["mobile"]}
+          ]
+        },
+        {
+          "title": {"ns": "offline", "key": "sectionTitles"},
+          "entries": [
+            {
+              "kind": "action",
+              "id": "removeAllOffline",
+              "icon": "trash-2",
+              "label": {"ns": "offline", "key": "removeAll"},
+              "destructive": true,
+              "requires": ["offlineVisible", "personal"],
+              "platforms": ["mobile"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "notifications",
+      "icon": "bell",
+      "label": {"ns": "settingsMobile", "key": "sections.notifications"},
+      "summaries": [{"label": {"ns": "settingsMobile", "key": "sections.notificationsSummary"}}],
+      "groups": [
+        {
+          "entries": [
+            {
+              "kind": "pane",
+              "id": "notifications",
+              "icon": "bell",
+              "label": {"ns": "profile", "key": "notifications"},
+              "requires": ["online", "personal", "push"],
+              "platforms": ["mobile"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "help",
+      "icon": "help-circle",
+      "label": {"ns": "settingsMobile", "key": "sections.help"},
+      "summaries": [
+        {"requires": ["online"], "label": {"ns": "settingsMobile", "key": "sections.helpSummary"}},
+        {"label": {"ns": "settingsMobile", "key": "sections.helpSummaryOffline"}}
+      ],
+      "groups": [
+        {
+          "entries": [
+            {"kind": "screen", "id": "support", "icon": "life-buoy", "label": {"ns": "profile", "key": "support"}, "requires": ["online", "tickets"]},
+            {"kind": "screen", "id": "about", "icon": "info", "label": {"ns": "profile", "key": "about"}},
+            {"kind": "action", "id": "privacyPolicy", "icon": "shield", "label": {"ns": "profile", "key": "privacyPolicy"}}
+          ]
+        },
+        {"entries": [{"kind": "control", "id": "advancedOnDesktop"}]}
+      ]
+    }
+  ],
+  "controls": {
+    "photo": {"scope": "account", "type": "sheet"},
+    "userName": {"scope": null, "type": "info"},
+    "switchProfile": {"scope": null, "type": "link"},
+    "askAtLaunch": {"scope": "device", "type": "switch"},
+    "intros": {"scope": "account", "type": "segmented"},
+    "nextAutoPlay": {"scope": "account", "type": "switch"},
+    "stillWatching": {"scope": "account", "type": "switch"},
+    "language": {"scope": "account", "type": "chips"},
+    "trendingNow": {"scope": "account", "type": "switch"},
+    "theme": {"scope": "device", "type": "tiles"},
+    "liquidGlass": {"scope": "device", "type": "switch"},
+    "subtitleSize": {"scope": "device", "type": "slider"},
+    "subtitlePosition": {"scope": "device", "type": "slider"},
+    "dataSaver": {"scope": "device", "type": "segmented"},
+    "engine": {"scope": "device", "type": "segmented"},
+    "engineOptions": {"scope": "device", "type": "disclosure"},
+    "bootIntro": {"scope": "device", "type": "switch"},
+    "bootSound": {"scope": "device", "type": "switch"},
+    "wifiOnly": {"scope": "device", "type": "switch"},
+    "backgroundTransfers": {"scope": "device", "type": "switch"},
+    "notifyReady": {"scope": "device", "type": "switch"},
+    "liveTransfers": {"scope": "device", "type": "switch"},
+    "advancedOnDesktop": {"scope": null, "type": "info"}
+  },
+  "paneScopes": {"password": "account", "mediaLanguages": "account", "personalization": "account", "devices": null, "invites": null, "notifications": null},
+  "desktopOnly": [
+    {"ns": "settingsMobile", "key": "advanced.items.skipDelays"},
+    {"ns": "settingsMobile", "key": "advanced.items.skipCountdown"},
+    {"ns": "settingsMobile", "key": "advanced.items.episodeCredits"},
+    {"ns": "settingsMobile", "key": "advanced.items.filmCredits"},
+    {"ns": "settingsMobile", "key": "advanced.items.previews"},
+    {"ns": "settingsMobile", "key": "advanced.items.nextCard"},
+    {"ns": "settingsMobile", "key": "advanced.items.finalPoster"},
+    {"ns": "settingsMobile", "key": "advanced.items.nextTrigger"},
+    {"ns": "settingsMobile", "key": "advanced.items.libraryRules"},
+    {"ns": "settingsMobile", "key": "advanced.items.nextCountdown"}
+  ],
+  "legacyAliases": {"appearance": "playback", "server": "account"}
+}

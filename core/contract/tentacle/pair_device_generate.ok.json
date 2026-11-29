@@ -1,0 +1,11 @@
+{
+  "about": "La TV demande un code à afficher.",
+  "source": "lu dans le code du serveur (apps/backend/src/routes/pairing/deviceFlow.ts) — pas relevé sur un serveur en marche",
+  "method": "POST",
+  "path": "/api/pair/device/generate",
+  "status": 200,
+  "body": {
+    "code": "ABCD",
+    "expiresIn": 300
+  }
+}

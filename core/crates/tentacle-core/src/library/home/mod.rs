@@ -1,0 +1,17 @@
+//! L'ACCUEIL — la mise en page de ses rangées (`layout`), « Reprendre » et
+//! « Prochains épisodes » (`next_up`), « Derniers ajouts » (`latest`), sa
+//! bannière (`hero`).
+
+pub mod door;
+pub mod hero;
+pub mod hero_door;
+pub mod latest;
+pub mod latest_plan;
+pub mod layout;
+pub mod next_up;
+pub mod prefs;
+#[cfg(test)]
+mod prefs_tests;
+pub mod reco_hero;
+#[cfg(test)]
+mod tests;

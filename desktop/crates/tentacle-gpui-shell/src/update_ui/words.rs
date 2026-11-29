@@ -1,0 +1,66 @@
+//! Les MOTS d'un état de mise à jour (repris du bureau Rust d'avant, `screens-ensemble/app_update/words.rs`) : l'avancement, le libellé du bouton, et ce que
+//! l'écran explique quand l'app ne se remplace pas elle-même.
+
+use tentacle_client::{AppUpdateButton, AppUpdateLocalized, AppUpdatePhase, AppUpdateView, InstallChannel};
+use tentacle_gpui_kit::i18n::{Lang, current_lang};
+use tentacle_gpui_kit::t;
+
+/// Le texte du manifeste dans la langue de l'interface (l'autre langue en repli).
+pub fn localized(text: &AppUpdateLocalized) -> &str {
+    let (wanted, other) = match current_lang() {
+        Lang::Fr => (&text.fr, &text.en),
+        Lang::En => (&text.en, &text.fr),
+    };
+    if wanted.is_empty() { other } else { wanted }
+}
+
+/// Où en est la préparation, en mots ; rien quand il n'y a rien à dire.
+pub fn phase_words(view: &AppUpdateView) -> Option<String> {
+    if view.action != AppUpdateButton::Install {
+        return None;
+    }
+    Some(match view.phase {
+        AppUpdatePhase::Idle => return None,
+        AppUpdatePhase::Downloading => {
+            let percent = (view.progress.unwrap_or(0.0) * 100.0).round() as u32;
+            t!("appUpdate:phaseDownloading", percent = percent)
+        }
+        AppUpdatePhase::Verifying => t!("appUpdate:phaseVerifying"),
+        AppUpdatePhase::Staging => t!("appUpdate:phaseStaging"),
+        AppUpdatePhase::Ready => t!("appUpdate:phaseReady"),
+        AppUpdatePhase::Applying => t!("appUpdate:phaseApplying"),
+        AppUpdatePhase::Failed => t!("appUpdate:phaseFailed"),
+    })
+}
+
+/// Le libellé du bouton, d'après ce qu'il fait.
+pub fn button_words(view: &AppUpdateView) -> String {
+    match view.action {
+        AppUpdateButton::OpenStore => t!("appUpdate:openStore"),
+        AppUpdateButton::Explain => t!("appUpdate:howTo"),
+        _ if view.installing => t!("appUpdate:updating"),
+        _ => t!("appUpdate:update"),
+    }
+}
+
+/// Ce que l'écran explique quand le bouton n'installe pas lui-même.
+pub fn channel_hint(view: &AppUpdateView) -> Option<String> {
+    Some(match (&view.install, view.action) {
+        (_, AppUpdateButton::Install | AppUpdateButton::None) => return None,
+        (InstallChannel::Store { store }, _) => {
+            let name = if store == "microsoft-store" {
+                t!("appUpdate:storeMicrosoft")
+            } else {
+                t!("appUpdate:storeMac")
+            };
+            t!("appUpdate:storeHint", store = name)
+        }
+        (InstallChannel::PackageManager { format }, _) => t!("appUpdate:packageHint", format = format),
+        (InstallChannel::Manual { why }, _) => match why.as_str() {
+            "translocated" => t!("appUpdate:manualTranslocated"),
+            "read-only-volume" | "not-writable" => t!("appUpdate:manualReadOnly"),
+            _ => t!("appUpdate:manualHint"),
+        },
+        (InstallChannel::SelfReplace, _) => t!("appUpdate:manualHint"),
+    })
+}

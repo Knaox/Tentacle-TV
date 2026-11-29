@@ -1,0 +1,6 @@
+{"cases":[
+{"name":"cas 1","input":{"raw":{"items":[{"id":"a","title":"A"},{"id":"b"}],"more":{"path":"/more","params":{"cursor":"3"}}},"kind":"list"},"expected":{"items":[{"id":"a","title":"A","subtitle":null,"text":null,"image":null,"icon":null,"badges":[],"meta":[],"logos":[],"progress":null,"subject":null,"open":null,"primary":null,"actions":[],"controls":[],"detail":[]}],"more":{"path":"/more","params":{"cursor":"3"}}}},
+{"name":"cas 2","input":{"raw":{"items":[{"id":"a","title":"A","rating":5,"image":"https://image.tmdb.org/a.jpg"}],"more":null},"kind":"grid"},"expected":{"items":[{"id":"a","title":"A","subtitle":null,"image":{"url":"https://image.tmdb.org/a.jpg","auth":false,"alt":null},"badges":[],"band":null,"lines":[],"logos":[],"progress":null,"rating":5,"subject":null,"open":null,"primary":null,"actions":[]}],"more":null}},
+{"name":"cas 3","input":{"raw":{"items":"non"},"kind":"list"},"expected":null},
+{"name":"cas 4","input":{"raw":{"items":[]},"kind":"grid"},"expected":{"items":[],"more":null}}
+]}

@@ -1,0 +1,4 @@
+{"cases":[
+{"name":"cas 1","input":{"provider":{"pluginId":"guet","path":"/search","personPath":"/search/person","collectionPath":"/search/collection","types":null,"label":"Hors bibliothèque","source":"Guet"},"collectionId":2344,"lang":"fr","limit":30},"expected":"/api/plugins/guet/search/collection?tmdb=2344&lang=fr&limit=30"},
+{"name":"cas 2","input":{"provider":{"pluginId":"à côté","path":"/search","personPath":"/search/person","collectionPath":"/search/collection","types":null,"label":"Hors bibliothèque","source":"Guet"},"collectionId":10,"lang":"en","limit":4},"expected":"/api/plugins/%C3%A0%20c%C3%B4t%C3%A9/search/collection?tmdb=10&lang=en&limit=4"}
+]}

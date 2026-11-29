@@ -1,0 +1,100 @@
+//! L'image dans l'image : la couche vidéo est PRÊTÉE à une fenêtre, jamais recréée — mpv n'en sait
+//! rien, la lecture et le HDR sont gardés. La fenêtre PiP est une fenêtre GPUI (`view.rs`) : le
+//! cadre (`bezel.rs`) et les boutons de la référence (`overlay.rs`, `PipControls.tsx`), la vidéo
+//! rangée sous sa vue (`macos_host.rs`). macOS : son ancrage à la fenêtre principale, sans en être
+//! une fenêtre fille (`macos_docking.rs`), et sa place (`macos_window.rs`). Windows : la couche
+//! DirectComposition prêtée à la fenêtre PiP (`windows_window.rs`, `windows_hooks.rs`). Linux : à
+//! venir. Les règles de placement, de cadre et de mouvement sont PURES (`rules.rs`, `geometry.rs`).
+
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub mod geometry;
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub mod rules;
+
+mod bezel;
+mod loading;
+mod overlay;
+mod view;
+mod view_buttons;
+
+#[cfg(target_os = "macos")]
+mod macos_docking;
+#[cfg(target_os = "macos")]
+mod macos_geometry;
+#[cfg(target_os = "macos")]
+mod macos_host;
+#[cfg(target_os = "macos")]
+mod macos_ops;
+#[cfg(target_os = "macos")]
+mod macos_window;
+#[cfg(windows)]
+mod windows_geometry;
+#[cfg(windows)]
+mod windows_hooks;
+#[cfg(windows)]
+mod windows_ops;
+#[cfg(windows)]
+mod windows_window;
+
+#[cfg(target_os = "macos")]
+pub(crate) use macos_geometry::player_picture;
+#[cfg(target_os = "macos")]
+pub(crate) use macos_window::{PipStart, PipWindow};
+pub use view::PipView;
+#[cfg(windows)]
+pub(crate) use windows_geometry::player_picture;
+#[cfg(windows)]
+pub(crate) use windows_window::{PipStart, PipWindow};
+
+/// Ce que l'utilisateur demande depuis le PiP.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PipAction {
+    /// « Revenir au lecteur » (bouton, double clic).
+    Restore,
+    TogglePlay,
+    Close,
+    /// Reculer de 10 s, avancer de 30 s.
+    Skip(i32),
+    /// Épingler dans le coin de l'application (`true`) ou détacher.
+    SetDocked(bool),
+}
+
+/// Ce que la fenêtre PiP dit au lecteur, par son canal (jamais un appel direct).
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum PipSignal {
+    Action(PipAction),
+    /// Un cran de molette : le facteur de taille (`geometry::wheel_factor`).
+    Wheel(f64),
+    /// La fenêtre a changé de taille : la sortie de mpv suit.
+    #[cfg_attr(not(any(target_os = "macos", windows)), allow(dead_code))]
+    Resized,
+}
+
+/// Ce que la fenêtre PiP montre de la lecture, POUSSÉ par le lecteur à chaque changement.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct PipSnapshot {
+    pub paused: bool,
+    /// Position et durée, en secondes.
+    pub position: f64,
+    pub duration: f64,
+    /// Une lecture se charge : ni lecture, ni sauts, ni temps.
+    pub loading: bool,
+}
+
+impl PipSnapshot {
+    pub fn of(state: &crate::contract::PlayerState) -> Self {
+        Self {
+            paused: state.paused,
+            position: state.position_seconds.unwrap_or(0.0),
+            duration: state.duration_seconds.unwrap_or(0.0),
+            loading: !state.started || matches!(state.phase, crate::contract::PlayerPhase::Loading),
+        }
+    }
+}
+
+/// Ce que la fenêtre PiP montre du titre en lecture (les libellés des boutons viennent de
+/// l'interface, `player:pip.*`).
+#[derive(Clone, Debug, Default)]
+pub struct PipLabels {
+    pub title: String,
+}

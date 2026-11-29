@@ -1,0 +1,4 @@
+{"cases":[
+{"name":"cas 1","input":{"provider":{"pluginId":"guet","statePath":"/titles/state","requestPath":"/titles/request","accessPath":"/titles/access","minePath":"/titles/mine","seasonsPath":"/titles/seasons","gapsPath":"/titles/gaps"}},"expected":"/api/plugins/guet/titles/access"},
+{"name":"cas 2","input":{"provider":{"pluginId":"atlas des titres","statePath":"/state","requestPath":null,"accessPath":null,"minePath":null,"seasonsPath":null,"gapsPath":null}},"expected":null}
+]}

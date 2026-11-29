@@ -1,0 +1,3 @@
+{"cases":[
+{"name":"les délais du saut","input":null,"expected":{"settleMs":600,"slowHintMs":5000,"timeoutMs":60000,"landingToleranceS":3}}
+]}

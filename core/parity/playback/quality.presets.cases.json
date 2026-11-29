@@ -1,0 +1,3 @@
+{"cases":[
+{"name":"la liste de repli","input":null,"expected":[{"key":"original","bitrate":null,"width":null,"height":null},{"key":"quality1080p","bitrate":8384000,"width":1920,"height":1080},{"key":"quality720p","bitrate":4384000,"width":1280,"height":720},{"key":"quality540p","bitrate":2528000,"width":960,"height":540},{"key":"quality360p","bitrate":1128000,"width":640,"height":360}]}
+]}

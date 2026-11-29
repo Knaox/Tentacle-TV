@@ -1,0 +1,11 @@
+{"cases":[
+{"name":"aucune page","input":{"total":100,"serverCounts":[]},"expected":0},
+{"name":"une page de 30 sur 100","input":{"total":100,"serverCounts":[30]},"expected":30},
+{"name":"tout est chargé","input":{"total":60,"serverCounts":[30,30]},"expected":null},
+{"name":"dernière page courte","input":{"total":65,"serverCounts":[30,30,5]},"expected":null},
+{"name":"bibliothèque vide","input":{"total":0,"serverCounts":[0]},"expected":null},
+{"name":"tranche : il en reste","input":{"filters":{"offset":40,"maxItems":42},"total":500,"serverCounts":[30]},"expected":70},
+{"name":"tranche : finie","input":{"filters":{"offset":40,"maxItems":42},"total":500,"serverCounts":[30,12]},"expected":null},
+{"name":"tranche qui dépasse le total","input":{"filters":{"offset":40,"maxItems":42},"total":55,"serverCounts":[15]},"expected":null},
+{"name":"décalage sans longueur","input":{"filters":{"offset":10},"total":30,"serverCounts":[10]},"expected":20}
+]}

@@ -1,0 +1,6 @@
+{"cases":[
+{"name":"cas 1","input":{"mediaType":"movie","tmdbId":603},"expected":"movie:603"},
+{"name":"cas 2","input":{"mediaType":"tv","tmdbId":1399},"expected":"tv:1399"},
+{"name":"cas 3","input":{"mediaType":"movie","tmdbId":1},"expected":"movie:1"},
+{"name":"cas 4","input":{"mediaType":"tv","tmdbId":9999999999},"expected":"tv:9999999999"}
+]}

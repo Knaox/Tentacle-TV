@@ -1,0 +1,16 @@
+{
+  "about": "Ajouter à Ma liste (UserData.Likes).",
+  "source": "enregistré — Jellyfin 10.11.11 jetable local (compte Knaoxtest), neutralisé ; champ `Key` des données du compte retiré (un identifiant de titre que gitleaks prend pour une clé)",
+  "method": "POST",
+  "path": "/Users/11111111111111111111111111111111/Items/bb432ee1ca4fcf2d678a56002a4150c3/Rating?likes=true",
+  "status": 200,
+  "body": {
+    "Rating": 10,
+    "PlaybackPositionTicks": 0,
+    "PlayCount": 0,
+    "IsFavorite": false,
+    "Likes": true,
+    "Played": false,
+    "ItemId": "bb432ee1ca4fcf2d678a56002a4150c3"
+  }
+}

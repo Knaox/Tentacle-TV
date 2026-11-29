@@ -1,0 +1,69 @@
+//! Ce que les écrans lisent de la connectivité — l'état (en ligne, hors ligne
+//! de lui-même ou à la main), la cause en mots (les trois cas de
+//! `connectivityCase`), la qualité du lien, la base du serveur en migration.
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use super::monitor::Monitor;
+use crate::library::health::connectivity::{
+    ConnectivityCase, ConnectivityCopy, connectivity_case_of, connectivity_copy,
+};
+use crate::library::health::migration::{MigrationView, MigrationWords, migration_words};
+use crate::offline::rules::connectivity::{
+    OfflineConnectivityState, OfflineLinkQuality, OfflineReason, derive_link_quality, derive_state,
+};
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, rename = "ConnectivityView")]
+pub struct ConnectivityView {
+    pub state: OfflineConnectivityState,
+    pub manual: bool,
+    /// Joignabilité confirmée ; `null` : pas encore sondée (« checking » : tenue pour joignable).
+    pub reachable: Option<bool>,
+    pub reason: Option<OfflineReason>,
+    /// Le cas à dire, et ses mots ; `null` quand tout répond.
+    pub case: Option<ConnectivityCase>,
+    pub copy: Option<ConnectivityCopy>,
+    pub link_quality: OfflineLinkQuality,
+    /// La base du serveur en migration (écran d'attente) — seulement d'un serveur qui le déclare.
+    pub migration: Option<MigrationView>,
+    /// Les mots de l'écran d'attente de la migration.
+    pub migration_words: Option<MigrationWords>,
+}
+
+fn reason_text(reason: OfflineReason) -> &'static str {
+    match reason {
+        OfflineReason::Backend => "backend",
+        OfflineReason::Jellyfin => "jellyfin",
+        OfflineReason::Network => "network",
+        OfflineReason::Timeout => "timeout",
+    }
+}
+
+/// La vue du sondeur ; `migration_declared` : le serveur déclare `server.databaseMigration`.
+pub fn view_of(monitor: &Monitor, migration_declared: bool) -> ConnectivityView {
+    let reachable = monitor.hysteresis().reachable;
+    let state = derive_state(monitor.manual, reachable);
+    // Hors ligne seulement : en ligne, la cause d'une sonde passée ne se dit plus.
+    let case = (reachable == Some(false))
+        .then_some(monitor.reason)
+        .flatten()
+        .and_then(|reason| connectivity_case_of(Some(reason_text(reason))));
+    ConnectivityView {
+        state,
+        manual: monitor.manual,
+        reachable,
+        reason: monitor.reason,
+        copy: case.map(connectivity_copy),
+        case,
+        link_quality: derive_link_quality(monitor.latency().reachable),
+        migration_words: monitor
+            .migration
+            .as_ref()
+            .filter(|_| migration_declared)
+            .map(migration_words),
+        migration: monitor.migration.clone().filter(|_| migration_declared),
+    }
+}

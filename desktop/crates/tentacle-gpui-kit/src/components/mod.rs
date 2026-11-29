@@ -1,0 +1,54 @@
+//! Les COMPOSANTS communs, à l'habillage de la référence (`apps/web/src/theme/*.css`). Un écran
+//! ne recopie jamais un composant : il manque ici → `besoins/socle.md`.
+mod back;
+mod button;
+mod confirm;
+mod field;
+mod icon_button;
+mod menu;
+pub mod modal;
+mod not_found;
+mod notice_card;
+mod notice_look;
+mod opening;
+mod range;
+mod search_field;
+mod segmented;
+mod select;
+mod settings_shell;
+mod skeleton;
+/// La liste réordonnable au glisser-déposer.
+pub mod sortable;
+mod state;
+mod surfaces;
+mod switch;
+mod text_area;
+pub mod toast;
+mod tooltip;
+
+pub use back::back_button;
+pub use button::{Button, ButtonSize, ButtonVariant};
+pub use confirm::{ConfirmDialog, ConfirmSpec, confirm_dialog};
+pub use field::{Field, FieldLook, InputEvent, InputState};
+pub use icon_button::IconButton;
+pub use menu::{MenuItem, dropdown, dropdown_right, floating, menu, menu_label, menu_separator};
+pub use not_found::not_found_body;
+pub use notice_card::{NoticeCard, NoticeCountdown, NoticeSeverity, NoticeSurface};
+pub use range::Range;
+pub use search_field::SearchField;
+pub use segmented::Segmented;
+pub use select::Select;
+pub use settings_shell::{SettingsShell, ShellSection};
+pub use skeleton::skeleton;
+pub use sortable::Sortable;
+pub use state::{empty_state, error_state, loading_state};
+pub use surfaces::{check, eyebrow, kbd, panel, scrim, sheet, tile};
+pub use switch::Switch;
+pub use text_area::{TextArea, TextAreaState};
+pub use tooltip::tip;
+
+/// Pose les calques des composants (modales, avis) et leurs raccourcis.
+pub(crate) fn install(cx: &mut gpui::App) {
+    modal::install(cx);
+    toast::install(cx);
+}

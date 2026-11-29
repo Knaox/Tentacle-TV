@@ -1,0 +1,141 @@
+{
+  "about": "Les titres proches de « Nosferatu » selon Jellyfin.",
+  "source": "enregistré — Jellyfin 10.11.11 jetable (local), jeton d'un compte NON administrateur, 12/11/2026 ; identifiants neutralisés",
+  "method": "GET",
+  "path": "/Items/00000000000000000000000000000108/Similar?userId=11111111111111111111111111111111&limit=16&fields=ProviderIds%2CGenres",
+  "status": 200,
+  "body": {
+    "Items": [
+      {
+        "Name": "La Nuit des morts-vivants",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000146",
+        "Container": "mkv",
+        "PremiereDate": "1968-10-03T23:00:00.0000000Z",
+        "CriticRating": 95,
+        "OfficialRating": "FR-16",
+        "ChannelId": null,
+        "Genres": [
+          "Horreur"
+        ],
+        "CommunityRating": 7.6,
+        "RunTimeTicks": 300210000,
+        "ProductionYear": 1968,
+        "ProviderIds": {
+          "Imdb": "tt0063350",
+          "Tmdb": "10331",
+          "TmdbCollection": "261590"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "GenreItems": [
+          {
+            "Name": "Horreur",
+            "Id": "00000000000000000000000000000111"
+          }
+        ],
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000146",
+          "ItemId": "00000000000000000000000000000146"
+        },
+        "VideoType": "VideoFile",
+        "ImageTags": {
+          "Thumb": "00000000000000000000000000000148",
+          "Logo": "00000000000000000000000000000149",
+          "Primary": "00000000000000000000000000000150"
+        },
+        "BackdropImageTags": [
+          "00000000000000000000000000000151"
+        ],
+        "ImageBlurHashes": {
+          "Backdrop": {
+            "00000000000000000000000000000151": "WTDStK?^nQ9FD*WC^8Wra1NFbaxaHs9FoIx]x[t5R5I:xZs:V@Rj"
+          },
+          "Thumb": {
+            "00000000000000000000000000000148": "WB7nRR-;4nD%Rj9Fayj[ofWBRjof00IU?bxuof-;WBRjWBt7xuWB"
+          },
+          "Logo": {
+            "00000000000000000000000000000149": "HXKorP~E$,xb%3%4s=oyf7x[54-q-qays;%3s;NF"
+          },
+          "Primary": {
+            "00000000000000000000000000000150": "dJBf96-U0f9]H@aL%fg3ODS#aenPX,NuRP$j9aWC={s."
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Plan 9 from Outer Space",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000147",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "1957-03-14T23:00:00.0000000Z",
+        "CriticRating": 66,
+        "OfficialRating": "FR-U",
+        "ChannelId": null,
+        "Genres": [
+          "Science-Fiction",
+          "Horreur"
+        ],
+        "CommunityRating": 4.2,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 1957,
+        "ProviderIds": {
+          "Imdb": "tt0052077",
+          "Tmdb": "10513"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "GenreItems": [
+          {
+            "Name": "Science-Fiction",
+            "Id": "00000000000000000000000000000105"
+          },
+          {
+            "Name": "Horreur",
+            "Id": "00000000000000000000000000000111"
+          }
+        ],
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000147",
+          "ItemId": "00000000000000000000000000000147"
+        },
+        "VideoType": "VideoFile",
+        "ImageTags": {
+          "Logo": "00000000000000000000000000000152",
+          "Thumb": "00000000000000000000000000000153",
+          "Primary": "00000000000000000000000000000154"
+        },
+        "BackdropImageTags": [
+          "00000000000000000000000000000155"
+        ],
+        "ImageBlurHashes": {
+          "Backdrop": {
+            "00000000000000000000000000000155": "WWGbxHxu~qt7?bt7?bIURj%Mt7ay9FD%D%xuWBM{WBxuRjWBWBM{"
+          },
+          "Logo": {
+            "00000000000000000000000000000152": "dPH_=Bt700WBxuIUxuoft7IUt7xuIUayWBj[9FofayWB"
+          },
+          "Thumb": {
+            "00000000000000000000000000000153": "WvNh]3sArre.r?$*}twdr?r?Rjt7KiR*nif6Rjoz-VWBayn%V@s:"
+          },
+          "Primary": {
+            "00000000000000000000000000000154": "d9D9q@%2Dit7uO%2IBtQKOR5nib^~pnNIAS#0fsoM{Io"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      }
+    ],
+    "TotalRecordCount": 2,
+    "StartIndex": 0
+  }
+}

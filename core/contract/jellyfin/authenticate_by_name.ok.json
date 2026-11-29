@@ -1,0 +1,39 @@
+{
+  "about": "Une connexion par nom et mot de passe acceptée.",
+  "source": "documenté — API de Jellyfin 10.11, pas encore relevé sur un serveur réel",
+  "method": "POST",
+  "path": "/Users/AuthenticateByName",
+  "status": 200,
+  "body": {
+    "User": {
+      "Name": "Knaoxtest",
+      "ServerId": "00000000000000000000000000000000",
+      "Id": "11111111111111111111111111111111",
+      "HasPassword": true,
+      "HasConfiguredPassword": true,
+      "HasConfiguredEasyPassword": false,
+      "EnableAutoLogin": false,
+      "LastLoginDate": "2026-11-12T00:00:00.0000000Z",
+      "LastActivityDate": "2026-11-12T00:00:00.0000000Z",
+      "Configuration": {
+        "PlayDefaultAudioTrack": true,
+        "SubtitleLanguagePreference": "",
+        "SubtitleMode": "Default"
+      },
+      "Policy": {
+        "IsAdministrator": false,
+        "IsHidden": true,
+        "IsDisabled": false,
+        "EnableAllFolders": true,
+        "AuthenticationProviderId": "Jellyfin.Server.Implementations.Users.DefaultAuthenticationProvider"
+      }
+    },
+    "SessionInfo": {
+      "Id": "22222222222222222222222222222222",
+      "UserId": "11111111111111111111111111111111",
+      "Client": "Tentacle TV - Mobile"
+    },
+    "AccessToken": "jeton-factice-de-test",
+    "ServerId": "00000000000000000000000000000000"
+  }
+}

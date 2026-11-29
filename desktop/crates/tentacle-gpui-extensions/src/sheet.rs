@@ -1,0 +1,69 @@
+//! Les FEUILLES : une vue d'extension ouverte par-dessus tout, dans la modale du kit (voile, feuille
+//! centrée, Échap et le voile la ferment, focus rendu). Elles s'empilent : celle du dessus se montre,
+//! la fermer rend celle d'avant. Chaque feuille est une pile à elle (`ViewStack`) : un geste `view`
+//! en page s'y empile, avec son Retour.
+//!
+//! Une autre zone ouvre une feuille sans dépendre de cette crate, par l'action nommée
+//! `extensions::OpenSheet { plugin_id, path, params }` — l'extension et la route viennent toujours
+//! d'une réponse du moteur (un contrat déclaré), jamais d'une constante.
+use std::cell::Cell;
+use std::collections::BTreeMap;
+
+use gpui::{Action, App, AppContext, WeakEntity};
+use serde::Deserialize;
+use tentacle_gpui_kit::components::modal;
+
+use crate::ask::ViewAddress;
+use crate::pane::Pane;
+use crate::stack::{StackKind, ViewStack};
+
+/// La largeur d'une feuille (la fiche d'un titre, une liste de saisons) : `max-w-5xl` de la référence.
+const SHEET_WIDTH: f32 = 1024.0;
+
+thread_local! {
+    /// Les feuilles d'extension ouvertes (pour toutes les fermer avant de naviguer).
+    static OPEN: Cell<usize> = const { Cell::new(0) };
+}
+
+/// Ouvrir une vue d'extension en feuille.
+#[derive(Clone, PartialEq, Deserialize, schemars::JsonSchema, Action)]
+#[action(namespace = extensions)]
+pub struct OpenSheet {
+    pub plugin_id: String,
+    pub path: String,
+    #[serde(default)]
+    pub params: BTreeMap<String, String>,
+}
+
+pub(crate) fn init(cx: &mut App) {
+    cx.on_action(|action: &OpenSheet, cx| {
+        let address = ViewAddress {
+            plugin_id: action.plugin_id.clone(),
+            path: action.path.clone(),
+            state: action.params.clone(),
+        };
+        open(address, None, cx);
+    });
+}
+
+/// Ouvre la feuille ; `opener` : le volet dont un geste l'ouvre (relu quand elle se ferme sur un
+/// geste abouti).
+pub fn open(address: ViewAddress, opener: Option<WeakEntity<Pane>>, cx: &mut App) {
+    modal::open(cx, SHEET_WIDTH, move |_, cx| {
+        let stack = cx.new(|cx| {
+            OPEN.set(OPEN.get() + 1);
+            cx.on_release(|_, _| OPEN.set(OPEN.get().saturating_sub(1))).detach();
+            ViewStack::new(address, StackKind::Sheet, opener, cx)
+        });
+        stack.into()
+    });
+}
+
+/// Ferme toutes les feuilles d'extension (avant une navigation : la page d'arrivée se voit).
+pub fn close_all(cx: &mut App) {
+    for _ in 0..OPEN.get() {
+        if modal::is_open(cx) {
+            modal::close(cx);
+        }
+    }
+}

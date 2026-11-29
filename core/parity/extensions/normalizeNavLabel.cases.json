@@ -1,0 +1,21 @@
+{"cases":[
+{"name":"cas 1","input":{"value":"Catalogue"},"expected":"Catalogue"},
+{"name":"cas 2","input":{"value":"  Mes   demandes \n du mois "},"expected":"Mes demandes du mois"},
+{"name":"cas 3","input":{"value":""},"expected":null},
+{"name":"cas 4","input":{"value":"   "},"expected":null},
+{"name":"cas 5","input":{"value":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"expected":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+{"name":"cas 6","input":{"value":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"expected":null},
+{"name":"cas 7","input":{"value":"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"},"expected":"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"},
+{"name":"cas 8","input":{"value":"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"},"expected":null},
+{"name":"cas 9","input":{"value":"<b>Gras</b>"},"expected":null},
+{"name":"cas 10","input":{"value":"a > b"},"expected":null},
+{"name":"cas 11","input":{"value":"Sonnette\u0007"},"expected":null},
+{"name":"cas 12","input":{"value":"Effacer"},"expected":null},
+{"name":"cas 13","input":{"value":"Tab\tulation"},"expected":"Tab ulation"},
+{"name":"cas 14","input":{"value":"Insécable ici"},"expected":"Insécable ici"},
+{"name":"cas 15","input":{"value":"éééééééééééééééééééééééééééééééééééééééé"},"expected":"éééééééééééééééééééééééééééééééééééééééé"},
+{"name":"cas 16","input":{"value":12},"expected":null},
+{"name":"cas 17","input":{"value":null},"expected":null},
+{"name":"cas 18","input":{"value":["Catalogue"]},"expected":null},
+{"name":"cas 19","input":{"value":"\u0000"},"expected":null}
+]}

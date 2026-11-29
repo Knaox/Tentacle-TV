@@ -1,0 +1,219 @@
+//! La MODALE (`Modal.tsx` : voile `.ui-scrim`, feuille `.ui-sheet` centrée, 480 de large au plus) —
+//! un calque de racine, hors des routes.
+//!
+//! ```ignore
+//! modal::open(cx, 480.0, |window, cx| cx.new(|cx| ConfirmDelete::new(window, cx)).into());
+//! modal::close(cx);            // depuis un bouton de la feuille ; Échap et le voile la ferment aussi
+//! modal::open_side(cx, 520.0, |window, cx| …);  // la FEUILLE LATÉRALE (`Sheet.tsx`, `.lg-sheet`)
+//! ```
+//!
+//! Une modale ouverte depuis une autre s'EMPILE : celle du dessous reste dessinée sous le voile.
+//!
+//! La feuille latérale : toute la hauteur, à droite, `--surface-sheet`, rayon 3xl à gauche,
+//! `--shadow-sheet`, voile noir à 0,55 ; elle glisse depuis la droite (`sheetIn`, `easeDrawer`) et
+//! défile en elle-même. Mêmes règles que la modale : Échap, le voile, le focus rendu.
+use gpui::{
+    Animation, AnimationExt, AnyElement, AnyView, App, Div, FocusHandle, Global, InteractiveElement, IntoElement,
+    KeyBinding, ParentElement, StatefulInteractiveElement, Styled, Window, actions, div, px,
+};
+
+use super::surfaces::{scrim, sheet};
+use crate::glass::GlassSpec;
+
+/// Le rayon du verre d'une feuille (`--lg-radius-xl`).
+const SIDE_GLASS_RADIUS: f32 = 28.0;
+use crate::{layers, motion, theme};
+
+actions!(modal, [CloseModal]);
+
+struct Open {
+    view: AnyView,
+    max_width: f32,
+    /// La feuille LATÉRALE (sa largeur) plutôt que la feuille centrée.
+    side: bool,
+    /// Le focus de la modale : Échap y arrive même si rien n'y est focalisé ; rendu à sa fermeture.
+    focus: FocusHandle,
+    previous: Option<FocusHandle>,
+    /// Chaque ouverture a son numéro : son entrée ne se joue qu'une fois.
+    serial: usize,
+}
+
+#[derive(Default)]
+struct Modals {
+    stack: Vec<Open>,
+    opened: usize,
+}
+
+impl Global for Modals {}
+
+pub(crate) fn install(cx: &mut App) {
+    cx.set_global(Modals::default());
+    cx.bind_keys([KeyBinding::new("escape", CloseModal, Some("Modal"))]);
+    layers::register(cx, layers::MODAL, render);
+}
+
+/// Ouvre une modale par-dessus tout (une seconde s'empile sur la première).
+pub fn open(cx: &mut App, max_width: f32, build: impl FnOnce(&mut Window, &mut App) -> AnyView + 'static) {
+    push(cx, max_width, false, build);
+}
+
+/// Ouvre une FEUILLE LATÉRALE de `width` points (520 : « Nouveau ticket », la fiche d'un compte).
+pub fn open_side(cx: &mut App, width: f32, build: impl FnOnce(&mut Window, &mut App) -> AnyView + 'static) {
+    push(cx, width, true, build);
+}
+
+fn push(cx: &mut App, max_width: f32, side: bool, build: impl FnOnce(&mut Window, &mut App) -> AnyView + 'static) {
+    cx.defer(move |cx| {
+        let Some(window) = cx.active_window().or_else(|| cx.windows().first().copied()) else {
+            return;
+        };
+        let _ = window.update(cx, |_, window, cx| {
+            let view = build(window, cx);
+            let previous = window.focused(cx);
+            let focus = cx.focus_handle();
+            window.focus(&focus, cx);
+            let modals = cx.global_mut::<Modals>();
+            modals.opened += 1;
+            let serial = modals.opened;
+            modals.stack.push(Open {
+                view,
+                max_width,
+                side,
+                focus,
+                previous,
+                serial,
+            });
+            window.refresh();
+        });
+    });
+}
+
+/// Ferme la modale du dessus ; le focus revient où il était — à défaut, à la modale du dessous.
+pub fn close(cx: &mut App) {
+    let modals = cx.global_mut::<Modals>();
+    let Some(closed) = modals.stack.pop() else {
+        return;
+    };
+    let below = modals.stack.last().map(|open| open.focus.clone());
+    if let Some(focus) = closed.previous.or(below) {
+        // DIFFÉRÉ : `close` est appelé pendant une mise à jour de la fenêtre (Échap, clic sur le
+        // voile), où `window.update` échoue en silence — le focus n'était jamais rendu, et la
+        // feuille restée sous une confirmation n'entendait plus Échap.
+        cx.defer(move |cx| {
+            if let Some(window) = cx.active_window().or_else(|| cx.windows().first().copied()) {
+                let _ = window.update(cx, |_, window, cx| window.focus(&focus, cx));
+            }
+        });
+    }
+    cx.refresh_windows();
+}
+
+pub fn is_open(cx: &App) -> bool {
+    !cx.global::<Modals>().stack.is_empty()
+}
+
+/// TOUTE la pile, du dessous au dessus : une confirmation ouverte depuis une feuille latérale se pose
+/// sur elle, restée en place sous son voile (`ConfirmDialog` par-dessus la `Sheet` de la référence) —
+/// ne dessiner que le dessus effaçait la feuille, qui revenait remontée, son défilement perdu. Seul
+/// le dessus reçoit le pointeur (son voile couvre tout) et les touches (il a le focus).
+fn render(_: &mut Window, cx: &mut App) -> Option<AnyElement> {
+    let stack = &cx.global::<Modals>().stack;
+    match stack.as_slice() {
+        [] => None,
+        [only] => Some(layer(only)),
+        many => Some(
+            div()
+                .size_full()
+                .relative()
+                .children(many.iter().map(|open| div().absolute().inset_0().child(layer(open))))
+                .into_any_element(),
+        ),
+    }
+}
+
+/// Une modale de la pile : son voile et sa feuille (centrée ou latérale).
+fn layer(open: &Open) -> AnyElement {
+    let (view, max_width, serial, focus) = (open.view.clone(), open.max_width, open.serial, open.focus.clone());
+    if open.side {
+        return side_sheet(view, max_width, serial, focus);
+    }
+    // `Modal.tsx` : la feuille monte en `duration.sheetIn`, le voile paraît en `duration.fast`.
+    let leaf = sheet()
+        .id(("modal-sheet", serial))
+        .occlude()
+        .w_full()
+        .max_w(px(max_width))
+        .overflow_hidden()
+        .child(view);
+    let leaf = motion::rise_in(("modal-in", serial), leaf, theme::DURATION_SHEET_IN, 16.0);
+    // Le voile : `.ui-scrim` du kit (sa couleur ; verre allumé, le FLOU de `NATIVE_SCRIM` dessous),
+    // en plaque absolue — mêmes pixels que l'ancien fond, verre coupé.
+    let veil = veil(("modal-scrim", serial), &focus)
+        .flex()
+        .items_center()
+        .justify_center()
+        .px(px(16.0))
+        .child(scrim().absolute().inset_0())
+        .child(leaf);
+    motion::fade_in(("modal-veil", serial), veil, theme::DURATION_FAST).into_any_element()
+}
+
+/// Le voile d'une modale : focus, Échap, appui dehors.
+fn veil(id: (&'static str, usize), focus: &FocusHandle) -> gpui::Stateful<Div> {
+    div()
+        .id(id)
+        .track_focus(focus)
+        .key_context("Modal")
+        .on_action(|_: &CloseModal, _, cx| close(cx))
+        .size_full()
+        .occlude()
+        .on_click(|_, _, cx| close(cx))
+}
+
+/// La feuille latérale (`Sheet.tsx`, `side="right"`). Verre allumé : le verre des feuilles
+/// (`.lg-sheet[data-side]`, rayon 28 à gauche seulement) — le verre natif arrondit ses quatre coins,
+/// la feuille déborde donc de son rayon hors de la fenêtre, à droite (ses coins collés au bord).
+fn side_sheet(view: AnyView, width: f32, serial: usize, focus: FocusHandle) -> AnyElement {
+    let p = theme::palette();
+    let bleed = if crate::glass::enabled() {
+        SIDE_GLASS_RADIUS
+    } else {
+        0.0
+    };
+    let panel = crate::glass::surface(("side-sheet", serial), GlassSpec::surface().radius(SIDE_GLASS_RADIUS))
+        .occlude()
+        .absolute()
+        .top_0()
+        .bottom_0()
+        .right(px(-bleed))
+        .w(px(width + bleed))
+        .pr(px(bleed))
+        .max_w_full()
+        .bg(p.surface_sheet)
+        .rounded_tl(theme::RADIUS_3XL)
+        .rounded_bl(theme::RADIUS_3XL)
+        .shadow(theme::shadow_sheet())
+        .text_color(p.text_primary)
+        .overflow_hidden()
+        .child(
+            div()
+                .id(("side-sheet-body", serial))
+                .size_full()
+                .overflow_y_scroll()
+                .child(view),
+        );
+    let panel = panel.with_animation(
+        ("side-sheet-in", serial),
+        Animation::new(theme::DURATION_SHEET_IN).with_easing(theme::ease_drawer()),
+        move |panel, t| panel.right(px(-width * (1.0 - t) - bleed)),
+    );
+    let shade = veil(("side-sheet-scrim", serial), &focus)
+        .bg(gpui::Rgba {
+            r: 0.0,
+            g: 0.0,
+            b: 0.0,
+            a: 0.55,
+        })
+        .child(panel);
+    motion::fade_in(("side-sheet-veil", serial), shade, theme::DURATION_SHEET_OUT).into_any_element()
+}

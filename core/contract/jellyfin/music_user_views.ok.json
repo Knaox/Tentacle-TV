@@ -1,0 +1,16 @@
+{
+  "about": "Les bibliothèques que le compte voit : une de films, deux de musique (la première par son nom fait foi pour l'état d'Octave).",
+  "source": "documenté — API de Jellyfin 10.11 (`GET /UserViews`), pas encore relevé sur un serveur réel",
+  "method": "GET",
+  "path": "/UserViews",
+  "status": 200,
+  "body": {
+    "Items": [
+      { "Name": "Films", "ServerId": "00000000000000000000000000000000", "Id": "22222222222222222222222222222222", "Type": "CollectionFolder", "CollectionType": "movies", "IsFolder": true },
+      { "Name": "Vinyles", "ServerId": "00000000000000000000000000000000", "Id": "44444444-4444-4444-4444-444444444444", "Type": "CollectionFolder", "CollectionType": "music", "IsFolder": true },
+      { "Name": "Musique", "ServerId": "00000000000000000000000000000000", "Id": "33333333-3333-3333-3333-333333333333", "Type": "CollectionFolder", "CollectionType": "music", "IsFolder": true }
+    ],
+    "TotalRecordCount": 3,
+    "StartIndex": 0
+  }
+}

@@ -1,0 +1,171 @@
+//! La PORTE de l'écran des nouveautés (bureau) — `useWhatsNewGate`,
+//! `whatsNewStorage` et `freshInstall` de l'ancien web.
+//!
+//! UNE décision, une fois les conditions réunies : version courante plus
+//! récente que la vue ET des nouveautés dans l'intervalle → l'écran ; sinon
+//! rien, et si l'intervalle est vide on note la version courante tout de
+//! suite. Aucune version vue ne veut PAS dire première installation (celle-ci
+//! se note à la connexion, `whatsNewFreshInstall`) mais « mis à jour depuis une
+//! version d'avant l'écran » : tout le registre jusqu'à la version courante.
+//! Fermer note la version courante, quel que soit le geste. Jamais décidé sans
+//! la réponse du serveur : une nouveauté qui exige une capacité serait tue
+//! pour de bon.
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use super::model::Selection;
+use super::registry::WHATS_NEW_RELEASES;
+use super::select::{Audience, WHATS_NEW_MAX_FEATURES, is_newer_version, select};
+use crate::context::CoreContext;
+use crate::door::Refusal;
+
+/// La clé de l'appareil (traversée par une chaîne : jamais renommée).
+pub const WHATS_NEW_SEEN_KEY: &str = "tentacle_whats_new_seen";
+
+#[derive(Clone, Debug, Serialize, Deserialize, TS)]
+#[serde(tag = "type", rename_all_fields = "camelCase")]
+#[ts(export)]
+pub enum WhatsNewIntent {
+    /// La décision de la porte pour cette version de l'app.
+    #[serde(rename = "whatsNewDecide")]
+    Decide {
+        /// La version de l'app ; `null` : celle que l'appareil déclare.
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        current: Option<String>,
+        /// `null` : d'après la politique du compte de la session.
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        is_admin: Option<bool>,
+        /// Les traits de l'appareil : `liquidGlass`, `liquidGlassPlayer`.
+        #[serde(default)]
+        traits: Vec<String>,
+    },
+    /// L'écran est fermé : la version courante (`null` : celle de l'appareil) est vue.
+    #[serde(rename = "whatsNewSeen")]
+    Seen {
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        version: Option<String>,
+    },
+    /// Première installation (connexion au serveur) : la version courante est notée, rien n'est montré.
+    #[serde(rename = "whatsNewFreshInstall")]
+    FreshInstall { version: String },
+}
+
+/// Ce que décide la porte.
+#[derive(Clone, Debug, Serialize, Deserialize, TS)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+#[ts(export)]
+pub enum WhatsNewDecision {
+    /// Le serveur n'a pas encore dit ce qu'il sait faire : rien à trancher.
+    Pending,
+    /// Rien à montrer.
+    Nothing,
+    /// L'écran, avec ces nouveautés.
+    Show { selection: Selection },
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, TS)]
+#[serde(tag = "type", content = "data")]
+#[ts(export)]
+pub enum WhatsNewAnswer {
+    #[serde(rename = "whatsNewDecide")]
+    Decide(Box<WhatsNewDecision>),
+    #[serde(rename = "whatsNewSeen")]
+    Seen(bool),
+    #[serde(rename = "whatsNewFreshInstall")]
+    FreshInstall(bool),
+}
+
+/// Une version lisible (`^\d+\.\d+`).
+fn version_shape(text: &str) -> bool {
+    let mut parts = text.splitn(2, '.');
+    let major = parts.next().unwrap_or("");
+    let minor = parts.next().unwrap_or("");
+    !major.is_empty()
+        && major.bytes().all(|b| b.is_ascii_digit())
+        && minor.bytes().next().is_some_and(|b| b.is_ascii_digit())
+}
+
+async fn read_seen(context: &CoreContext) -> Option<String> {
+    let raw = context.services.store.get(WHATS_NEW_SEEN_KEY).await.ok().flatten()?;
+    let raw = crate::text::js_trim(&raw);
+    version_shape(raw).then(|| raw.to_owned())
+}
+
+/// La version de l'app, telle que l'appareil la déclare.
+async fn app_version(context: &CoreContext) -> Option<String> {
+    context.services.device().await.ok().map(|device| device.app_version)
+}
+
+/// Le compte de la session administre-t-il Jellyfin ?
+fn session_is_admin(context: &CoreContext) -> bool {
+    context.session.current().is_some_and(|session| {
+        session.user.raw.pointer("/Policy/IsAdministrator") == Some(&serde_json::Value::Bool(true))
+    })
+}
+
+async fn write_seen(context: &CoreContext, version: &str) -> bool {
+    // Stockage refusé : l'écran se remontrera, sans casse.
+    version_shape(version) && context.services.store.set(WHATS_NEW_SEEN_KEY, version).await.is_ok()
+}
+
+pub async fn handle(context: &CoreContext, intent: WhatsNewIntent) -> Result<WhatsNewAnswer, Refusal> {
+    Ok(match intent {
+        WhatsNewIntent::Decide {
+            current,
+            is_admin,
+            traits,
+        } => {
+            let current = match current {
+                Some(current) => current,
+                None => app_version(context).await.ok_or(Refusal("no_app_version"))?,
+            };
+            let is_admin = is_admin.unwrap_or_else(|| session_is_admin(context));
+            if !context.capabilities.settled() {
+                return Ok(WhatsNewAnswer::Decide(Box::new(WhatsNewDecision::Pending)));
+            }
+            let seen = read_seen(context).await;
+            // Égale ou rétrogradée : rien à montrer, et rien à écrire.
+            if seen.as_deref().is_some_and(|seen| !is_newer_version(&current, seen)) {
+                return Ok(WhatsNewAnswer::Decide(Box::new(WhatsNewDecision::Nothing)));
+            }
+            let capabilities = context.capabilities.server();
+            let audience = Audience {
+                is_admin,
+                capabilities: &capabilities,
+                traits: &traits,
+            };
+            let selection = select(
+                Some(&current),
+                seen.as_deref(),
+                WHATS_NEW_RELEASES,
+                &audience,
+                WHATS_NEW_MAX_FEATURES,
+            );
+            let decision = if selection.features.is_empty() {
+                write_seen(context, &current).await;
+                WhatsNewDecision::Nothing
+            } else {
+                WhatsNewDecision::Show { selection }
+            };
+            WhatsNewAnswer::Decide(Box::new(decision))
+        }
+        WhatsNewIntent::Seen { version } => {
+            let version = match version {
+                Some(version) => Some(version),
+                None => app_version(context).await,
+            };
+            WhatsNewAnswer::Seen(match version {
+                Some(version) => write_seen(context, &version).await,
+                None => false,
+            })
+        }
+        WhatsNewIntent::FreshInstall { version } => {
+            let fresh = read_seen(context).await.is_none();
+            WhatsNewAnswer::FreshInstall(fresh && write_seen(context, &version).await)
+        }
+    })
+}

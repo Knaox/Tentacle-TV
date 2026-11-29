@@ -1,0 +1,20 @@
+[package]
+name = "tentacle-gpui-extensions"
+description = "Les pages des extensions, dessinées d'après leurs vues déclaratives (contrat v1)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+gpui = { workspace = true }
+gpui-base = { workspace = true }
+tentacle-client = { workspace = true }
+tentacle-gpui-kit = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+# Les actions nommées `extensions::Warm` et `extensions::OpenSheet` (le schéma de leurs données, exigé par GPUI ; déjà au verrou).
+schemars = "=1.2.3"
+[lints]
+workspace = true

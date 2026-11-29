@@ -1,0 +1,7 @@
+{"cases":[
+{"name":"cas 1","input":{"provider":{"pluginId":"guet","statePath":"/titles/state","requestPath":"/titles/request","accessPath":"/titles/access","minePath":"/titles/mine","seasonsPath":"/titles/seasons","gapsPath":"/titles/gaps"},"lang":"fr"},"expected":"/api/plugins/guet/titles/mine?lang=fr"},
+{"name":"cas 2","input":{"provider":{"pluginId":"guet","statePath":"/titles/state","requestPath":"/titles/request","accessPath":"/titles/access","minePath":"/titles/mine","seasonsPath":"/titles/seasons","gapsPath":"/titles/gaps"},"lang":"en","origin":"tv"},"expected":"/api/plugins/guet/titles/mine?lang=en&origin=tv"},
+{"name":"cas 3","input":{"provider":{"pluginId":"guet","statePath":"/titles/state","requestPath":"/titles/request","accessPath":"/titles/access","minePath":"/titles/mine","seasonsPath":"/titles/seasons","gapsPath":"/titles/gaps"},"lang":"fr","origin":null},"expected":"/api/plugins/guet/titles/mine?lang=fr"},
+{"name":"cas 4","input":{"provider":{"pluginId":"atlas des titres","statePath":"/state","requestPath":null,"accessPath":null,"minePath":null,"seasonsPath":null,"gapsPath":null},"lang":"fr","origin":"tv"},"expected":null},
+{"name":"cas 5","input":{"provider":{"pluginId":"guet","statePath":"/titles/state","requestPath":"/titles/request","accessPath":"/titles/access","minePath":"/titles/mine","seasonsPath":"/titles/seasons","gapsPath":"/titles/gaps"},"lang":"fr","origin":""},"expected":"/api/plugins/guet/titles/mine?lang=fr"}
+]}

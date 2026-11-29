@@ -1,0 +1,8 @@
+{"cases":[
+{"name":"cas 1","input":{"nav":{"hidden":true}},"expected":true},
+{"name":"cas 2","input":{"nav":{"hidden":false}},"expected":false},
+{"name":"cas 3","input":{"nav":{"hidden":"true"}},"expected":false},
+{"name":"cas 4","input":{"nav":{"hidden":1}},"expected":false},
+{"name":"cas 5","input":{"nav":{}},"expected":false},
+{"name":"cas 6","input":{"nav":{"hidden":null}},"expected":false}
+]}

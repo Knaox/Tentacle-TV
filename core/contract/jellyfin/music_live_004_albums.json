@@ -1,0 +1,62 @@
+{
+ "about": "Octave en direct — les albums, page suivante (GET Items).",
+ "source": "enregistré — Jellyfin 10.11.11 jetable (local), jeton d'un compte NON administrateur, 13/11/2026 ; identifiants neutralisés",
+ "method": "GET",
+ "path": "/Items?userId=11111111111111111111111111111111&IncludeItemTypes=MusicAlbum&Recursive=true&SortBy=SortName&SortOrder=Ascending&StartIndex=3&Limit=3&Fields=ProviderIds%2CChildCount&EnableTotalRecordCount=true&EnableUserData=true&EnableImages=true&ImageTypeLimit=1&EnableImageTypes=Primary",
+ "status": 200,
+ "body": {
+  "Items": [
+   {
+    "Name": "Divers",
+    "ServerId": "00000000000000000000000000000000",
+    "Id": "00000000000000000000000000000125",
+    "PremiereDate": "2020-01-01T00:00:00.0000000Z",
+    "ChannelId": null,
+    "RunTimeTicks": 40000000,
+    "ProductionYear": 2020,
+    "ProviderIds": {
+     "MusicBrainzAlbum": "00000000-0000-0000-0000-000000000123",
+     "MusicBrainzReleaseGroup": "00000000-0000-0000-0000-000000000124"
+    },
+    "IsFolder": true,
+    "Type": "MusicAlbum",
+    "UserData": {
+     "PlaybackPositionTicks": 0,
+     "PlayCount": 0,
+     "IsFavorite": false,
+     "Played": false,
+     "Key": "MusicAlbum-MusicBrainzReleaseGroup-00000000-0000-0000-0000-000000000124",
+     "ItemId": "00000000000000000000000000000125"
+    },
+    "ChildCount": 2,
+    "Artists": [
+     "Artiste Trois",
+     "Artiste Deux"
+    ],
+    "ArtistItems": [
+     {
+      "Name": "Artiste Trois",
+      "Id": "00000000000000000000000000000126"
+     },
+     {
+      "Name": "Artiste Deux",
+      "Id": "00000000000000000000000000000122"
+     }
+    ],
+    "AlbumArtist": "Various Artists",
+    "AlbumArtists": [
+     {
+      "Name": "Various Artists",
+      "Id": "00000000000000000000000000000127"
+     }
+    ],
+    "ImageTags": {},
+    "ImageBlurHashes": {},
+    "LocationType": "FileSystem",
+    "MediaType": "Unknown"
+   }
+  ],
+  "TotalRecordCount": 4,
+  "StartIndex": 3
+ }
+}

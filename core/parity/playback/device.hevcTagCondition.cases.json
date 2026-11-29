@@ -1,0 +1,3 @@
+{"cases":[
+{"name":"la condition dite au serveur","input":null,"expected":{"tags":["hvc1","dvh1"],"condition":{"Condition":"EqualsAny","Property":"VideoCodecTag","Value":"hvc1|dvh1","IsRequired":true}}}
+]}

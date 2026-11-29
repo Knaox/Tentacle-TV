@@ -1,0 +1,7 @@
+{"cases":[
+{"name":"cas 1","input":{"provider":{"pluginId":"guet","path":"/search","personPath":"/search/person","collectionPath":"/search/collection","types":null,"label":"Hors bibliothèque","source":"Guet"},"kind":null},"expected":true},
+{"name":"cas 2","input":{"provider":{"pluginId":"guet","path":"/search","personPath":"/search/person","collectionPath":"/search/collection","types":null,"label":"Hors bibliothèque","source":"Guet"},"kind":"series"},"expected":true},
+{"name":"cas 3","input":{"provider":{"pluginId":"atlas & co","path":"/find","personPath":null,"types":["movie"],"label":"Ailleurs","source":"Atlas"},"kind":null},"expected":true},
+{"name":"cas 4","input":{"provider":{"pluginId":"atlas & co","path":"/find","personPath":null,"types":["movie"],"label":"Ailleurs","source":"Atlas"},"kind":"movie"},"expected":true},
+{"name":"cas 5","input":{"provider":{"pluginId":"atlas & co","path":"/find","personPath":null,"types":["movie"],"label":"Ailleurs","source":"Atlas"},"kind":"series"},"expected":false}
+]}

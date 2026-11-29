@@ -1,0 +1,6 @@
+{"cases":[
+{"name":"cas 1","input":{"ids":[8,3],"trendingNow":false},"expected":["reco-page","3,8"]},
+{"name":"cas 2","input":{"ids":[8,3],"trendingNow":true},"expected":["reco-page","3,8","trendingNow"]},
+{"name":"cas 3","input":{"ids":null,"trendingNow":true},"expected":["reco-page","all","trendingNow"]},
+{"name":"cas 4","input":{"ids":[],"trendingNow":false},"expected":["reco-page","all"]}
+]}

@@ -1,0 +1,12 @@
+{
+ "about": "Octave en direct — la recherche : titres, albums, artistes (GET Items).",
+ "source": "enregistré — Jellyfin 10.11.11 jetable (local), jeton d'un compte NON administrateur, 13/11/2026 ; identifiants neutralisés",
+ "method": "GET",
+ "path": "/Items?userId=11111111111111111111111111111111&searchTerm=album&IncludeItemTypes=Audio&Recursive=true&Limit=4&Fields=ProviderIds%2CMediaSources&EnableUserData=true&EnableImages=true&ImageTypeLimit=1&EnableImageTypes=Primary",
+ "status": 200,
+ "body": {
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+ }
+}

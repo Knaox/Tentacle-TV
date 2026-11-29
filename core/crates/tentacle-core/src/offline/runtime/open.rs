@@ -1,0 +1,201 @@
+//! OUVRIR le moteur : la base locale et le dossier des médias que le CLIENT
+//! désigne, puis le démarrage au nom du compte de l'appareil — par la
+//! session du cœur, jamais par un jeton que le client passerait.
+//!
+//! La base reste `tentacle-local.db`, À L'IDENTIQUE : son schéma est figé et
+//! piloté par `user_version` — les appareils d'aujourd'hui l'ont déjà, avec
+//! leurs titres gardés. Une base existante n'est pas touchée à l'ouverture.
+//!
+//! ⚠️ Tant que le cœur tient cette base, l'hôte ne l'ouvre plus lui-même :
+//! deux SQLite dans le même processus ne voient pas les verrous l'un de
+//! l'autre.
+
+use std::rc::Rc;
+
+use rusqlite::Connection;
+
+use super::owner;
+use super::provider::declared;
+use super::step::{CLOSED, deliver, step};
+use crate::context::CoreContext;
+use crate::door::Refusal;
+use crate::jellyfin::JellyfinError;
+use crate::offline::engine::db;
+use crate::offline::engine::engine::OfflineEngine;
+use crate::offline::engine::engine_types::EngineLimits;
+use crate::offline::engine::error::EngineError;
+use crate::offline::engine::files::{FileStore, StdFiles, Volume};
+use crate::offline::engine::paths::ensure_layout;
+use crate::offline::state::{OfflineOpened, OfflineOwnership, OfflineState};
+
+/// Le moteur est déjà ouvert AILLEURS (autre base, autre dossier) : le fermer d'abord.
+const ALREADY_OPEN: Refusal = Refusal("offline_already_open");
+/// La base locale ne s'ouvre pas, ou n'est pas celle du hors ligne.
+const STORAGE: Refusal = Refusal("offline_storage");
+const INVALID_PATH: Refusal = Refusal("invalid-path");
+
+/// Combien de temps le démarrage attend ce que le serveur déclare — plus que
+/// le délai d'une requête : passé cela, il part sans préparation du serveur.
+const DECLARATION_WAIT_MS: u64 = 20_000;
+const DECLARATION_POLL_MS: u64 = 100;
+
+/// Le disque : le vrai, ou celui que les essais ont posé.
+fn file_store(context: &CoreContext) -> Rc<dyn FileStore> {
+    #[cfg(test)]
+    if let Some(files) = context.read_state(|state: &OfflineState| state.memory_files.clone()) {
+        return files;
+    }
+    let _ = context;
+    Rc::new(StdFiles)
+}
+
+/// Ouvre le moteur sur `db_path` et `media_root`, pose ses réglages, puis le
+/// démarre au nom du compte de l'appareil. Rouvrir à l'identique ne fait que
+/// reposer les réglages et recaler le fournisseur.
+pub async fn open(
+    context: &CoreContext,
+    db_path: String,
+    media_root: &str,
+    limits: EngineLimits,
+) -> Result<(), Refusal> {
+    // Sans session : personne au nom de qui garder, ni dont montrer les titres.
+    if context.session.current().is_none() {
+        return Err(JellyfinError::NoSession.into());
+    }
+    // La racine ne porte pas de séparateur final.
+    let media_root = media_root.trim_end_matches('/').to_owned();
+    if media_root.is_empty() || db_path.is_empty() {
+        return Err(INVALID_PATH);
+    }
+    let same = context.read_state(|state: &OfflineState| {
+        state
+            .opened
+            .as_ref()
+            .map(|opened| opened.db_path == db_path && opened.media_root == media_root)
+    });
+    match same {
+        Some(true) => {
+            step(context, |opened, now_ms| {
+                Ok(((), opened.engine.set_limits(limits, now_ms)?))
+            })?;
+        }
+        Some(false) => return Err(ALREADY_OPEN),
+        None => {
+            let volume = Volume {
+                files: file_store(context),
+                root: media_root.clone(),
+            };
+            let connection = Connection::open(&db_path).map_err(|_| STORAGE)?;
+            db::open(&connection).map_err(|_| STORAGE)?;
+            ensure_layout(&volume).map_err(EngineError::from)?;
+            let mut engine = OfflineEngine::new(connection, volume.clone());
+            // L'aléa de l'hôte, pour les sessions de transcodage du direct.
+            let random = context.random.clone();
+            engine.set_session_ids(move || random.hex(16));
+            // Les réglages AVANT le démarrage : un réseau interdit ne laisse rien partir.
+            let asked = engine.set_limits(limits, context.now_ms())?;
+            context.with_state(|state: &mut OfflineState| {
+                state.opened = Some(OfflineOpened {
+                    engine,
+                    volume,
+                    db_path,
+                    media_root,
+                    seen_user: None,
+                    ownership: OfflineOwnership::Session,
+                    started_for: None,
+                    unheard: false,
+                    prepare_tag: None,
+                });
+            });
+            deliver(context, asked);
+        }
+    }
+    refresh(context).await
+}
+
+/// Recale le moteur sur la session du cœur, MAINTENANT — à l'ouverture, et
+/// quand la session change (connexion, autre compte, profil ouvert ou
+/// refermé) : à qui appartient le hors ligne est RELU dans le stockage de
+/// l'app, puis le fournisseur suit. Si le serveur n'a pas encore dit ce qu'il
+/// sait faire, le démarrage l'attend en tâche de fond, et s'annonce par
+/// `changed`.
+pub async fn refresh(context: &CoreContext) -> Result<(), Refusal> {
+    if !context.read_state(|state: &OfflineState| state.opened.is_some()) {
+        return Err(CLOSED);
+    }
+    // La session d'AVANT la lecture : si elle change pendant qu'on lit, la
+    // prochaine intention relira.
+    let seen_user = context.session.user_id();
+    let ownership = owner::read(context).await;
+    context.with_state(|state: &mut OfflineState| {
+        if let Some(opened) = state.opened.as_mut() {
+            opened.seen_user = seen_user;
+            opened.ownership = ownership;
+            opened.unheard = false;
+        }
+    });
+    step(context, |_, _| Ok(((), Vec::new())))?;
+    let waiting = context
+        .read_state(|state: &OfflineState| state.opened.as_ref().is_some_and(|opened| !declared(context, opened)));
+    let background = context.clone();
+    let starter = waiting.then(|| {
+        context.tasks.spawn(async move {
+            let mut waited_ms = 0;
+            while waited_ms < DECLARATION_WAIT_MS && !heard(&background) {
+                background.timers.wait(DECLARATION_POLL_MS).await;
+                waited_ms += DECLARATION_POLL_MS;
+            }
+            // Rien entendu à temps : le moteur part quand même, sans préparation du serveur.
+            let silent = !heard(&background);
+            background.with_state(|state: &mut OfflineState| {
+                state.starter = None;
+                if let Some(opened) = state.opened.as_mut() {
+                    opened.unheard = silent;
+                }
+            });
+            // Le pas recale le fournisseur : c'est lui qui démarre le moteur.
+            let _ = step(&background, |_, _| Ok(((), Vec::new())));
+        })
+    });
+    let previous = context.with_state(|state: &mut OfflineState| std::mem::replace(&mut state.starter, starter));
+    if let Some(previous) = previous {
+        previous.cancel();
+    }
+    Ok(())
+}
+
+/// La session a changé depuis qu'on a lu à qui appartient le hors ligne : on
+/// le relit AVANT d'agir — une intention ne garde ni ne montre jamais au nom
+/// du compte d'avant. Moteur fermé, session inchangée : rien.
+pub async fn follow_session(context: &CoreContext) {
+    let stale = context.read_state(|state: &OfflineState| {
+        state
+            .opened
+            .as_ref()
+            .is_some_and(|opened| opened.seen_user != context.session.user_id())
+    });
+    if stale {
+        // Fermé entre-temps : l'intention le dira elle-même.
+        let _ = refresh(context).await;
+    }
+}
+
+/// Le serveur a-t-il parlé (ou le moteur est-il fermé : plus rien à attendre) ?
+fn heard(context: &CoreContext) -> bool {
+    context.read_state(|state: &OfflineState| state.opened.as_ref().is_none_or(|opened| declared(context, opened)))
+}
+
+/// Ferme le moteur : ce qui est en vol est arrêté comme à une suspension du
+/// système (la prochaine ouverture le remettra en file), les tâches de fond
+/// s'arrêtent, la base est rendue. Déjà fermé : rien.
+pub fn close(context: &CoreContext) -> Result<(), Refusal> {
+    let now_ms = context.now_ms();
+    let asked = context.with_state(|state: &mut OfflineState| {
+        state.cancel_tasks();
+        let mut opened = state.opened.take()?;
+        // Au mieux : une base qui refuse n'empêche pas de fermer.
+        opened.engine.suspend_for_system(now_ms).ok()
+    });
+    deliver(context, asked.unwrap_or_default());
+    Ok(())
+}

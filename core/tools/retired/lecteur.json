@@ -1,0 +1,82 @@
+{
+  "rules": [
+    {
+      "module": "packages/api-client/src/playback/useAutoNextDispatch.ts",
+      "symbols": ["useAutoNextDispatch"],
+      "replacedBy": "playback.overlayFrame",
+      "keptFor": null
+    },
+    {
+      "module": "packages/api-client/src/playback/useMutedSegments.ts",
+      "symbols": ["useMutedSegments"],
+      "replacedBy": "playback.overlayFrame",
+      "keptFor": null
+    },
+    {
+      "module": "packages/api-client/src/playback/usePostCreditsClaim.ts",
+      "symbols": ["usePostCreditsClaim"],
+      "replacedBy": "playback.overlayFrame",
+      "keptFor": null
+    },
+    {
+      "module": "packages/api-client/src/playback/useGroupSkipProposal.ts",
+      "symbols": ["useGroupSkipProposal"],
+      "replacedBy": "playback.overlayFrame",
+      "keptFor": null
+    },
+    {
+      "module": "packages/api-client/src/playback/useEndOfPlaybackExit.ts",
+      "symbols": ["useEndOfPlaybackExit"],
+      "replacedBy": "playback.overlayFrame",
+      "keptFor": null
+    },
+    {
+      "module": "packages/api-client/src/playback/overlayFrame.ts",
+      "symbols": ["buildFrameInput"],
+      "replacedBy": "playback.overlayFrame",
+      "keptFor": null
+    },
+    {
+      "module": "packages/shared/src/playback/overlayArbiter.ts",
+      "symbols": ["arbitrateOverlay"],
+      "replacedBy": "playback.overlayFrame",
+      "keptFor": null
+    },
+    {
+      "module": "packages/shared/src/playback/nextTriggers.ts",
+      "symbols": ["autoNextEligible", "nextCardTriggerReached", "nextEpisodeReachable"],
+      "replacedBy": "playback.overlayFrame",
+      "keptFor": null
+    },
+    {
+      "module": "packages/shared/src/playback/skipMuting.ts",
+      "symbols": ["isSegmentSilenced", "hasRewoundPastSkip", "segmentsRewoundInto", "segmentsToRelease"],
+      "replacedBy": "playback.overlayFrame",
+      "keptFor": null
+    },
+    {
+      "module": "packages/shared/src/playback/autoNextEngine.ts",
+      "symbols": ["decideAutoNext", "armedCountdownMs", "displayedNextCountdown", "AUTO_NEXT_IDLE"],
+      "replacedBy": "playback.overlayFrame",
+      "keptFor": null
+    },
+    {
+      "module": "packages/shared/src/player/introSkip.ts",
+      "symbols": ["decideIntroSkip", "displayedCountdown", "countdownAllowed", "INTRO_SKIP_IDLE"],
+      "replacedBy": "playback.overlayFrame",
+      "keptFor": null
+    },
+    {
+      "module": "packages/shared/src/playback/segmentWindow.ts",
+      "symbols": ["findActiveSegment", "isInSegmentWindow", "playbackPhase"],
+      "replacedBy": "playback.overlayFrame",
+      "keptFor": null
+    },
+    {
+      "module": "packages/shared/src/playback/skipCandidate.ts",
+      "symbols": ["findSkipCandidate", "segmentSettingsFor"],
+      "replacedBy": "playback.overlayFrame",
+      "keptFor": null
+    }
+  ]
+}

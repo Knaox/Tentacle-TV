@@ -1,0 +1,205 @@
+//! Les ONGLETS : une clé de l'état de la vue. Cliquer en change la valeur et relit ; l'onglet
+//! cliqué s'allume DANS L'IMAGE du clic (avant la réponse), sa vue vient du cache si elle y est.
+//! Survoler un onglet un instant PRÉCHARGE sa vue : le clic qui suit n'attend rien.
+//!
+//! Deux habits : `tabs` — la barre soulignée d'une page (le hub) ; `segmented` — le segmenté du kit.
+use std::collections::BTreeMap;
+use std::time::Duration;
+
+use gpui::{Context, Div, canvas, div, linear_color_stop, linear_gradient, prelude::*, px};
+use tentacle_client::{ViewNode, ViewTab, ViewTabsStyle};
+use tentacle_gpui_kit::components::Segmented;
+use tentacle_gpui_kit::theme::{self, WEIGHT_BOLD, WEIGHT_SEMIBOLD};
+use tentacle_gpui_kit::{bench, icon};
+
+use crate::ask::ViewAddress;
+use crate::look;
+use crate::pane::Pane;
+use crate::warm;
+
+/// Le survol tenu avant de précharger (un balayage de la barre ne demande rien).
+const WARM_AFTER: Duration = Duration::from_millis(90);
+
+impl Pane {
+    /// L'adresse de la vue dans l'état où cette clé vaudrait `value`.
+    fn address_with(&self, param: &str, value: &str) -> ViewAddress {
+        let mut state = self.state();
+        state.insert(param.to_owned(), value.to_owned());
+        ViewAddress {
+            state,
+            ..self.address.clone()
+        }
+    }
+
+    fn warm_tab(&mut self, param: &str, value: &str, hovered: bool, cx: &mut Context<Self>) {
+        if !hovered {
+            self.ui.warm_timer = None;
+            return;
+        }
+        let address = self.address_with(param, value);
+        self.ui.warm_timer = Some(cx.spawn(async move |_, cx| {
+            cx.background_executor().timer(WARM_AFTER).await;
+            cx.update(|cx| warm::warm(address, cx));
+        }));
+    }
+
+    pub(super) fn tabs_node(
+        &mut self,
+        key: &str,
+        param: &str,
+        style: ViewTabsStyle,
+        selected: Option<&str>,
+        tabs: &[ViewTab],
+        cx: &mut Context<Self>,
+    ) -> Div {
+        // Un changement en attente SUR CETTE CLÉ : l'onglet voulu est déjà allumé.
+        let current = match &self.wanted {
+            Some(wanted) if self.touched.iter().any(|touched| touched == param) => wanted.get(param).cloned(),
+            _ => selected.map(str::to_owned),
+        };
+        if style == ViewTabsStyle::Segmented {
+            let mut control = Segmented::new(look::id(key, "seg"));
+            for tab in tabs {
+                let label = match &tab.badge {
+                    Some(badge) => format!("{}  {}", tab.label, badge.label),
+                    None => tab.label.clone(),
+                };
+                control = control.option(tab.value.clone(), label);
+            }
+            if let Some(current) = current {
+                control = control.selected(current);
+            }
+            let (me, param) = (cx.weak_entity(), param.to_owned());
+            let control = control.on_select(move |value, _, cx| {
+                let set = BTreeMap::from([(param.clone(), value.to_owned())]);
+                let _ = me.update(cx, |pane, cx| pane.restate(set, cx));
+            });
+            return div().flex().child(control);
+        }
+        let p = theme::palette();
+        // La barre de la référence (`HubHeader.tsx`) : des onglets de 48, `gap-1`, le filet du bas.
+        let mut bar = div()
+            .w_full()
+            .flex()
+            .items_end()
+            .gap(px(4.0))
+            .border_b_1()
+            .border_color(p.border_subtle);
+        for (index, tab) in tabs.iter().enumerate() {
+            let on = current.as_deref() == Some(tab.value.as_str());
+            let (click_param, click_value) = (param.to_owned(), tab.value.clone());
+            let (hover_param, hover_value) = (param.to_owned(), tab.value.clone());
+            // `px-4 gap-2 text-sm font-semibold` ; l'icône de 18, à la couleur de marque si l'onglet est le courant.
+            let glyph = tab
+                .icon
+                .as_deref()
+                .and_then(look::glyph)
+                .map(|glyph| icon(glyph, px(18.0), if on { p.brand_light } else { p.text_tertiary }));
+            // La pastille : `h-5 min-w-[20px] rounded-full bg-brand-soft px-1.5 text-[11px] font-bold text-brand-light`.
+            let badge = tab.badge.as_ref().map(|badge| {
+                div()
+                    .h(px(20.0))
+                    .min_w(px(20.0))
+                    .px(px(6.0))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .rounded(theme::RADIUS_PILL)
+                    .bg(p.brand_soft)
+                    .text_color(p.brand_light)
+                    .text_size(px(11.0))
+                    .font_weight(WEIGHT_BOLD)
+                    .child(badge.label.clone())
+            });
+            let mut item = div()
+                .id(look::id(key, &format!("tab-{index}")))
+                .relative()
+                .min_h(px(48.0))
+                .px(px(16.0))
+                .flex()
+                .items_center()
+                .gap(px(8.0))
+                .text_size(px(14.0))
+                .font_weight(WEIGHT_SEMIBOLD)
+                .cursor_pointer()
+                .children(bench::probe(format!("ext.tab.{}", tab.value)))
+                .children(glyph)
+                .child(tab.label.clone())
+                .children(badge)
+                .on_hover(cx.listener(move |pane, hovered: &bool, _, cx| {
+                    pane.warm_tab(&hover_param, &hover_value, *hovered, cx);
+                }))
+                .on_click(cx.listener(move |pane, _, _, cx| {
+                    let set = BTreeMap::from([(click_param.clone(), click_value.clone())]);
+                    pane.restate(set, cx);
+                }));
+            item = if on {
+                // L'onglet courant : l'encre franche et le trait dégradé de la marque (`inset-x-2 h-[3px]`).
+                item.text_color(p.text_primary).child(
+                    div()
+                        .absolute()
+                        .left(px(8.0))
+                        .right(px(8.0))
+                        .bottom(px(-1.0))
+                        .h(px(3.0))
+                        .rounded(theme::RADIUS_PILL)
+                        .bg(linear_gradient(
+                            90.0,
+                            linear_color_stop(p.brand, 0.0),
+                            linear_color_stop(p.brand_accent, 1.0),
+                        )),
+                )
+            } else {
+                item.text_color(p.text_tertiary)
+                    .hover(move |style| style.text_color(p.text_primary))
+            };
+            bar = bar.child(item);
+        }
+        bar
+    }
+
+    /// La sonde d'une barre accrochée : passée sous la barre du haut (le défilement l'y a menée), la
+    /// pile la redessine par-dessus — on ne prévient qu'au CHANGEMENT (jamais à chaque image).
+    pub(super) fn sticky_probe(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let (me, was) = (cx.weak_entity(), self.ui.sticky_pinned);
+        canvas(
+            move |bounds, _, cx| {
+                let pinned = f32::from(bounds.origin.y) < f32::from(theme::TOPNAV_HEIGHT);
+                if pinned != was {
+                    cx.defer(move |cx| {
+                        let _ = me.update(cx, |pane, cx| {
+                            pane.ui.sticky_pinned = pinned;
+                            let _ = pane.stack.update(cx, |_, cx| cx.notify());
+                            cx.notify();
+                        });
+                    });
+                }
+            },
+            |_, _, _, _| {},
+        )
+        .absolute()
+        .top_0()
+        .left_0()
+        .w_full()
+        .h(px(1.0))
+    }
+
+    /// La barre accrochée, dessinée par la pile au-dessus du défilement (la même, sur le fond de la page).
+    pub(crate) fn pinned_tabs(&mut self, cx: &mut Context<Self>) -> Option<Div> {
+        if !self.ui.sticky_pinned {
+            return None;
+        }
+        let (key, node) = self.ui.sticky.clone()?;
+        let ViewNode::Tabs {
+            param,
+            style,
+            selected,
+            tabs,
+            ..
+        } = &node
+        else {
+            return None;
+        };
+        Some(self.tabs_node(&key, param, *style, selected.as_deref(), tabs, cx))
+    }
+}

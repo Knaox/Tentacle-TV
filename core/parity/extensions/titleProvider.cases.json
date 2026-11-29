@@ -1,0 +1,20 @@
+{"cases":[
+{"name":"cas 1","input":{"plugins":[]},"expected":null},
+{"name":"cas 2","input":{"plugins":[{"pluginId":"guet","configEnabled":true,"titles":{"state":"/titles/state"}}]},"expected":{"pluginId":"guet","statePath":"/titles/state","requestPath":null,"accessPath":null,"minePath":null,"seasonsPath":null,"gapsPath":null}},
+{"name":"cas 3","input":{"plugins":[{"pluginId":"guet","configEnabled":true,"titles":{"state":"/titles/state","request":"/titles/request","access":"/a","mine":"/m","seasons":"/s","gaps":"/g"}}]},"expected":{"pluginId":"guet","statePath":"/titles/state","requestPath":"/titles/request","accessPath":"/a","minePath":"/m","seasonsPath":"/s","gapsPath":"/g"}},
+{"name":"cas 4","input":{"plugins":[{"pluginId":"guet","configEnabled":false,"titles":{"state":"/titles/state"}}]},"expected":null},
+{"name":"cas 5","input":{"plugins":[{"pluginId":"guet","titles":{"state":"/titles/state"}}]},"expected":null},
+{"name":"cas 6","input":{"plugins":[{"pluginId":"guet","configEnabled":"true","titles":{"state":"/titles/state"}}]},"expected":null},
+{"name":"cas 7","input":{"plugins":[{"pluginId":"guet","configEnabled":true}]},"expected":null},
+{"name":"cas 8","input":{"plugins":[{"pluginId":"guet","configEnabled":true,"titles":null}]},"expected":null},
+{"name":"cas 9","input":{"plugins":[{"pluginId":"guet","configEnabled":true,"titles":{"state":"titles/state"}}]},"expected":null},
+{"name":"cas 10","input":{"plugins":[{"pluginId":"guet","configEnabled":true,"titles":{"state":"/a//b"}}]},"expected":null},
+{"name":"cas 11","input":{"plugins":[{"pluginId":"guet","configEnabled":true,"titles":{"state":"/a?b=1"}}]},"expected":null},
+{"name":"cas 12","input":{"plugins":[{"pluginId":"guet","configEnabled":true,"titles":{"state":"/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}]},"expected":null},
+{"name":"cas 13","input":{"plugins":[{"pluginId":"guet","configEnabled":true,"titles":{"state":"/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}]},"expected":{"pluginId":"guet","statePath":"/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","requestPath":null,"accessPath":null,"minePath":null,"seasonsPath":null,"gapsPath":null}},
+{"name":"cas 14","input":{"plugins":[{"pluginId":"guet","configEnabled":true,"titles":{"state":"/ok","request":"//x","access":4,"mine":"/é","seasons":"","gaps":"/g/"}}]},"expected":{"pluginId":"guet","statePath":"/ok","requestPath":null,"accessPath":null,"minePath":null,"seasonsPath":null,"gapsPath":"/g/"}},
+{"name":"cas 15","input":{"plugins":[{"pluginId":"muet","configEnabled":true,"titles":{"state":7}},{"pluginId":"second","configEnabled":true,"titles":{"state":"/s","request":"/r"}}]},"expected":{"pluginId":"second","statePath":"/s","requestPath":"/r","accessPath":null,"minePath":null,"seasonsPath":null,"gapsPath":null}},
+{"name":"cas 16","input":{"plugins":[{"pluginId":"premier","configEnabled":true,"titles":{"state":"/un"}},{"pluginId":"second","configEnabled":true,"titles":{"state":"/deux"}}]},"expected":{"pluginId":"premier","statePath":"/un","requestPath":null,"accessPath":null,"minePath":null,"seasonsPath":null,"gapsPath":null}},
+{"name":"cas 17","input":{"plugins":[{"pluginId":"guet","configEnabled":true,"titles":"state"}]},"expected":null},
+{"name":"cas 18","input":{"plugins":[{"pluginId":"guet","configEnabled":true,"titles":["/titles/state"]}]},"expected":null}
+]}

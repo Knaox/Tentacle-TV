@@ -1,0 +1,112 @@
+//! Le BANC du lecteur (jamais livré) : une fenêtre GPUI transparente, le lecteur dessous, un
+//! habillage témoin dessus, et une épreuve écrite ligne à ligne sur la sortie standard.
+//!
+//! `TENTACLE_PLAYER_BENCH=<play|hdr|pip|preview>` choisit l'épreuve ; `TENTACLE_PLAYER_FILE` le média
+//! (`preview` : `TENTACLE_PLAYER_MEDIA`, le dossier des médias de banc) ;
+//! `TENTACLE_BENCH_BACKGROUND=1` range la fenêtre hors de l'écran à 8 points près (jamais devant) ;
+//! sans épreuve : la fenêtre au premier plan, pour l'œil. Toujours MUET (`ao=null`).
+mod pip;
+mod play;
+mod preview;
+mod preview_stage;
+mod report;
+mod stage;
+
+use gpui::{
+    App, AppContext, Bounds, WindowBackgroundAppearance, WindowBounds, WindowKind, WindowOptions, point, px, size,
+};
+
+// L'allocateur de l'app (mimalloc, comme le binaire livré) : la mémoire rendue se mesure avec lui.
+#[global_allocator]
+static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
+unsafe extern "C" {
+    fn mi_collect(force: bool);
+}
+
+fn reclaim_now() {
+    // SAFETY : fonction de mimalloc, sûre depuis n'importe quel fil.
+    unsafe { mi_collect(true) };
+}
+
+fn main() {
+    // Une panique SORT (code 101) au lieu d'avorter : un avortement fait surgir le dialogue
+    // « a quitté de manière imprévue » de macOS AU PREMIER PLAN.
+    std::panic::set_hook(Box::new(|info| {
+        eprintln!("panique : {info}");
+        std::process::exit(101);
+    }));
+    tentacle_gpui_player::hooks::allow_bench(true);
+    tentacle_gpui_player::hooks::force_silent(true);
+    tentacle_gpui_player::hooks::set_reclaim(reclaim_now);
+    // La purge périodique de l'app (toutes les 4 s, sur un fil à elle), comme le binaire livré.
+    std::thread::spawn(|| {
+        loop {
+            std::thread::sleep(std::time::Duration::from_secs(4));
+            // SAFETY : fonction de mimalloc, sûre depuis n'importe quel fil.
+            unsafe { mi_collect(false) };
+        }
+    });
+    tentacle_gpui_player::video::prepare_platform();
+    // Les icônes du kit (le PiP, l'habillage) : les mêmes actifs que l'app.
+    gpui_platform::application()
+        .with_assets(tentacle_gpui_kit::Assets)
+        .run(|cx: &mut App| {
+            let background = std::env::var_os("TENTACLE_BENCH_BACKGROUND").is_some();
+            tentacle_gpui_player::hooks::set_background(background);
+            let window_size = size(px(1280.0), px(720.0));
+            let bounds = match cx.primary_display().filter(|_| background) {
+                Some(display) => {
+                    let screen = display.bounds();
+                    // Le coin haut-gauche reste à l'écran : la couche vidéo y est présentée pour de vrai.
+                    Bounds::new(
+                        point(
+                            screen.origin.x + screen.size.width - px(8.0),
+                            screen.origin.y + screen.size.height - px(8.0),
+                        ),
+                        window_size,
+                    )
+                }
+                None => Bounds::centered(None, window_size, cx),
+            };
+            let options = WindowOptions {
+                window_bounds: Some(WindowBounds::Windowed(bounds)),
+                kind: if background {
+                    WindowKind::PopUp
+                } else {
+                    WindowKind::Normal
+                },
+                focus: !background,
+                // La page est transparente là où elle ne peint rien : la vidéo paraît dessous.
+                window_background: WindowBackgroundAppearance::Transparent,
+                ..Default::default()
+            };
+            if std::env::var("TENTACLE_PLAYER_BENCH").as_deref() == Ok("preview") {
+                // L'aperçu est PEINT par GPUI : une page opaque, comme l'accueil.
+                let options = WindowOptions {
+                    window_background: WindowBackgroundAppearance::Opaque,
+                    ..options
+                };
+                let handle = cx
+                    .open_window(options, |_, cx| cx.new(preview_stage::PreviewBench::new))
+                    .expect("ouverture de la fenêtre");
+                return preview::start(handle, cx);
+            }
+            let handle = cx
+                .open_window(options, |window, cx| cx.new(|cx| stage::BenchStage::new(window, cx)))
+                .expect("ouverture de la fenêtre");
+            if !background {
+                cx.activate(true);
+            }
+            match std::env::var("TENTACLE_PLAYER_BENCH").as_deref() {
+                Ok("play") => play::start(handle, false, cx),
+                Ok("hdr") => play::start(handle, true, cx),
+                Ok("pip") => pip::start(handle, cx),
+                Ok(other) => {
+                    eprintln!("épreuve inconnue : {other}");
+                    std::process::exit(2);
+                }
+                Err(_) => play::open_for_the_eye(handle, cx),
+            }
+        });
+}

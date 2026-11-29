@@ -162,3 +162,12 @@ REPRISE-LINUX-ELECTRON.md
 
 # `pnpm docker:*` monte stacks/tentacle-full : son dossier des médias par défaut (./media) naît à côté du compose.
 stacks/*/media/
+
+# Bureau GPUI et moteur Rust (`desktop/`, `core/`, recopiés du clone du chantier par
+# `desktop/packaging/official-sync.mjs`) : le dossier de compilation de cargo vit HORS du dépôt
+# (`core/tools/env.sh`). Les copies RETOUCHÉES de crates publiées sont SUIVIES malgré `vendor/`.
+!/desktop/vendor/
+!/desktop/vendor/*/vendor/
+# Les types TypeScript que `cargo test` du moteur écrit (ts-rs, `.cargo/config.toml`) : ils
+# entreront avec `packages/core` (vague 4.5) ; d'ici là, jamais commités.
+/packages/core/src/generated/

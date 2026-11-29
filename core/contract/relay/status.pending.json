@@ -1,0 +1,10 @@
+{
+  "about": "Le code du relais n'est pas encore confirmé.",
+  "source": "lu dans le code des clients (packages/api-client/src/hooks/useRelayPairing.ts) — pas relevé sur le relais",
+  "method": "GET",
+  "path": "/status/WXYZ",
+  "status": 200,
+  "body": {
+    "status": "pending"
+  }
+}

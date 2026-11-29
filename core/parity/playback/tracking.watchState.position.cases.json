@@ -1,0 +1,21 @@
+{"cases":[
+{"name":"0 ticks","input":0,"expected":"0:00"},
+{"name":"1 ticks","input":1,"expected":"0:00"},
+{"name":"9999999 ticks","input":9999999,"expected":"0:00"},
+{"name":"10000000 ticks","input":10000000,"expected":"0:01"},
+{"name":"590000000 ticks","input":590000000,"expected":"0:59"},
+{"name":"600000000 ticks","input":600000000,"expected":"1:00"},
+{"name":"610000000 ticks","input":610000000,"expected":"1:01"},
+{"name":"5990000000 ticks","input":5990000000,"expected":"9:59"},
+{"name":"35990000000 ticks","input":35990000000,"expected":"59:59"},
+{"name":"36000000000 ticks","input":36000000000,"expected":"1:00:00"},
+{"name":"36610000000 ticks","input":36610000000,"expected":"1:01:01"},
+{"name":"360000000000 ticks","input":360000000000,"expected":"10:00:00"},
+{"name":"863990000000 ticks","input":863990000000,"expected":"23:59:59"},
+{"name":"3600000000000 ticks","input":3600000000000,"expected":"100:00:00"},
+{"name":"-1 ticks","input":-1,"expected":"-1:-1"},
+{"name":"-50000000 ticks","input":-50000000,"expected":"-1:-5"},
+{"name":"-600000000 ticks","input":-600000000,"expected":"-1:00"},
+{"name":"-36000000000 ticks","input":-36000000000,"expected":"0:00"},
+{"name":"125000000 ticks","input":125000000,"expected":"0:12"}
+]}

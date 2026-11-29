@@ -1,0 +1,23 @@
+{
+  "about": "Une connexion acceptée : le jeton, le compte, et l'identité d'appareil présentée à Jellyfin.",
+  "source": "lu dans le code du serveur (apps/backend/src/routes/auth.ts, authRefresh.ts, health.ts) — pas relevé sur un serveur en marche",
+  "method": "POST",
+  "path": "/api/auth/login",
+  "status": 200,
+  "body": {
+    "AccessToken": "jeton-factice-de-test",
+    "User": {
+      "Name": "Knaoxtest",
+      "ServerId": "00000000000000000000000000000000",
+      "Id": "11111111111111111111111111111111",
+      "HasPassword": true,
+      "HasConfiguredPassword": true,
+      "EnableAutoLogin": false,
+      "Policy": {
+        "IsAdministrator": false
+      }
+    },
+    "ServerId": "00000000000000000000000000000000",
+    "DeviceId": "tentacle-a1b2c3d4e5f6-web-0f1e2d3c4b5a6978"
+  }
+}

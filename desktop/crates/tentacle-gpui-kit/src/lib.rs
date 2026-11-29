@@ -1,0 +1,75 @@
+//! Le KIT du bureau GPUI — ce que toute zone emploie, et rien d'autre :
+//!
+//! - `theme` : les jetons de la référence (`tokens.css`), SOMBRE et CLAIR, générés ;
+//! - `i18n` : les textes par les clés existantes (FR, EN) ;
+//! - `engine` : LE patron des écrans — demander au moteur, cache et fraîcheur, évènements ;
+//! - `session` : qui est connecté, ce que le serveur sait faire ;
+//! - `page` : le défilement de la page et sa transition, vus d'une page ;
+//! - `route` : la table des routes (les chemins du web) et la navigation ;
+//! - `components`, `icons`, `images`, `motion` : les pièces communes ;
+//! - `cards`, `rail` : les cartes et les rangées (session `parcourir`).
+//!
+//! Session `socle` (vague 4). Guide : `refonte/vague4/socle/GUIDE-ECRANS.md`.
+
+pub mod activity;
+/// L'arrivée d'une page : l'origine du clic (le vol de l'affiche), ce que la carte sait déjà.
+pub mod arrival;
+/// Les gestes de la barre du haut qu'une zone fournit (palette, notifications…).
+pub mod bar;
+pub mod bench;
+/// Les cartes d'un titre (session `parcourir`).
+pub mod cards;
+pub mod components;
+/// La connectivité du moteur et le mode hors ligne (`useConnectivity`, `useOfflineMode`).
+pub mod connectivity;
+/// Le menu de débogage : ce qu'une zone y ajoute (actions, sections du diagnostic).
+pub mod debug;
+/// Les réglages de l'appareil (clés `tentacle_*` du stockage de l'app).
+pub mod device;
+pub mod engine;
+pub mod focus;
+/// Le Liquid Glass : la surface de verre, primitive unique (session `verre`).
+pub mod glass;
+pub mod i18n;
+pub mod icons;
+pub mod images;
+/// La touche de commande et les libellés des raccourcis selon le clavier (⌘ ou Ctrl).
+pub mod keys;
+pub mod layers;
+pub mod motion;
+/// Les prises : une vue qu'une zone fabrique et qu'une autre monte (les pages d'extension).
+pub mod outlet;
+pub mod page;
+pub mod paint;
+pub mod playback;
+/// Le rail d'une rangée (session `parcourir`).
+pub mod rail;
+pub mod route;
+pub mod runtime;
+pub mod session;
+pub mod settings_slot;
+pub mod theme;
+pub mod view_slot;
+/// La molette : une piste horizontale ne prend que le geste horizontal (F-6).
+pub mod wheel;
+
+pub use icons::{Assets, Icon, icon};
+
+/// Un canal asynchrone (smol) pour qui parle au fil de l'interface depuis un autre fil.
+pub type SmolSender<T> = smol::channel::Sender<T>;
+
+pub fn smol_channel<T>() -> (smol::channel::Sender<T>, smol::channel::Receiver<T>) {
+    smol::channel::unbounded()
+}
+
+/// Branche le kit dans l'app : thème et polices, cache des images, routeur.
+/// Le moteur se pose à part (`engine::install`), par la coquille qui le démarre.
+pub fn init(cx: &mut gpui::App) {
+    theme::install(cx);
+    session::install(cx);
+    page::install(cx);
+    images::install(cx);
+    route::install(cx);
+    components::install(cx);
+    focus::install(cx);
+}

@@ -1,0 +1,9 @@
+{"cases":[
+{"name":"saison 1, épisode 2","input":{"season":1,"episode":2},"expected":{"padded":"S01E02","dot":"S1 · E2"}},
+{"name":"saison 12, épisode 105","input":{"season":12,"episode":105},"expected":{"padded":"S12E105","dot":"S12 · E105"}},
+{"name":"saison 0, épisode 0","input":{"season":0,"episode":0},"expected":{"padded":"S00E00","dot":"S0 · E0"}},
+{"name":"saison null, épisode 4","input":{"season":null,"episode":4},"expected":{"padded":"S00E04","dot":"S? · E4"}},
+{"name":"saison 3, épisode null","input":{"season":3,"episode":null},"expected":{"padded":"S03E00","dot":"S3 · E?"}},
+{"name":"saison null, épisode null","input":{"season":null,"episode":null},"expected":{"padded":"S00E00","dot":"S? · E?"}},
+{"name":"saison undefined, épisode 7","input":{"episode":7},"expected":{"padded":"S00E07","dot":"S? · E7"}}
+]}

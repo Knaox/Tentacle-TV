@@ -1,0 +1,17 @@
+{"cases":[
+{"name":"0 glyphe(s), marge 0","input":{"glyphs":0,"inset":0},"expected":{"width":0,"insetRight":0}},
+{"name":"0 glyphe(s), marge 6","input":{"glyphs":0,"inset":6},"expected":{"width":0,"insetRight":6}},
+{"name":"0 glyphe(s), marge 8.5","input":{"glyphs":0,"inset":8.5},"expected":{"width":0,"insetRight":8.5}},
+{"name":"1 glyphe(s), marge 0","input":{"glyphs":1,"inset":0},"expected":{"width":26,"insetRight":30}},
+{"name":"1 glyphe(s), marge 6","input":{"glyphs":1,"inset":6},"expected":{"width":26,"insetRight":36}},
+{"name":"1 glyphe(s), marge 8.5","input":{"glyphs":1,"inset":8.5},"expected":{"width":26,"insetRight":38.5}},
+{"name":"2 glyphe(s), marge 0","input":{"glyphs":2,"inset":0},"expected":{"width":42,"insetRight":46}},
+{"name":"2 glyphe(s), marge 6","input":{"glyphs":2,"inset":6},"expected":{"width":42,"insetRight":52}},
+{"name":"2 glyphe(s), marge 8.5","input":{"glyphs":2,"inset":8.5},"expected":{"width":42,"insetRight":54.5}},
+{"name":"3 glyphe(s), marge 0","input":{"glyphs":3,"inset":0},"expected":{"width":58,"insetRight":62}},
+{"name":"3 glyphe(s), marge 6","input":{"glyphs":3,"inset":6},"expected":{"width":58,"insetRight":68}},
+{"name":"3 glyphe(s), marge 8.5","input":{"glyphs":3,"inset":8.5},"expected":{"width":58,"insetRight":70.5}},
+{"name":"4 glyphe(s), marge 0","input":{"glyphs":4,"inset":0},"expected":{"width":74,"insetRight":78}},
+{"name":"4 glyphe(s), marge 6","input":{"glyphs":4,"inset":6},"expected":{"width":74,"insetRight":84}},
+{"name":"4 glyphe(s), marge 8.5","input":{"glyphs":4,"inset":8.5},"expected":{"width":74,"insetRight":86.5}}
+]}

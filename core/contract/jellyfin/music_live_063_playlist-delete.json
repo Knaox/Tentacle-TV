@@ -1,0 +1,7 @@
+{
+ "about": "Octave en direct — une playlist supprimée (DELETE Items).",
+ "source": "enregistré — Jellyfin 10.11.11 jetable (local), jeton d'un compte NON administrateur, 13/11/2026 ; identifiants neutralisés",
+ "method": "DELETE",
+ "path": "/Items/00000000000000000000000000000149",
+ "status": 204
+}

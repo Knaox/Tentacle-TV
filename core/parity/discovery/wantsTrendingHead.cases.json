@@ -1,0 +1,14 @@
+{"cases":[
+{"name":"cas 1","input":{"config":{"version":"1.31.0","capabilities":["reco.trending"]},"settings":{"trendingNow":true},"appAccepts":true},"expected":true},
+{"name":"cas 2","input":{"config":{"version":"1.31.0","capabilities":["reco.trending"]},"settings":{"trendingNow":false},"appAccepts":true},"expected":false},
+{"name":"cas 3","input":{"config":{"version":"1.31.0","capabilities":["reco.trending"]},"settings":{},"appAccepts":true},"expected":true},
+{"name":"cas 4","input":{"config":{"version":"1.31.0","capabilities":["reco.trending"]},"settings":null,"appAccepts":true},"expected":true},
+{"name":"cas 5","input":{"config":{"version":"1.31.0","capabilities":["reco.trending"]},"settings":{"trendingNow":true},"appAccepts":false},"expected":false},
+{"name":"cas 6","input":{"config":{"version":"1.40.0","capabilities":["reco.moviesRow"]},"settings":{"trendingNow":true},"appAccepts":true},"expected":false},
+{"name":"cas 7","input":{"config":{"version":"1.40.0","capabilities":[]},"settings":{"trendingNow":true},"appAccepts":true},"expected":false},
+{"name":"cas 8","input":{"config":{"version":"1.31.0"},"settings":{"trendingNow":true},"appAccepts":true},"expected":true},
+{"name":"cas 9","input":{"config":{"version":"1.30.9"},"settings":{"trendingNow":true},"appAccepts":true},"expected":false},
+{"name":"cas 10","input":{"config":{},"settings":{"trendingNow":true},"appAccepts":true},"expected":false},
+{"name":"cas 11","input":{"config":null,"settings":{"trendingNow":true},"appAccepts":true},"expected":false},
+{"name":"cas 12","input":{"appAccepts":true},"expected":false}
+]}

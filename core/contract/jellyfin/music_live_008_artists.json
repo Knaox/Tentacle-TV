@@ -1,0 +1,80 @@
+{
+ "about": "Octave en direct — les artistes (GET Artists).",
+ "source": "enregistré — Jellyfin 10.11.11 jetable (local), jeton d'un compte NON administrateur, 13/11/2026 ; identifiants neutralisés",
+ "method": "GET",
+ "path": "/Artists?userId=11111111111111111111111111111111&SortBy=SortName&SortOrder=Ascending&StartIndex=0&Limit=50&Fields=ProviderIds&EnableTotalRecordCount=true&EnableUserData=true&EnableImages=true&ImageTypeLimit=1&EnableImageTypes=Primary",
+ "status": 200,
+ "body": {
+  "Items": [
+   {
+    "Name": "Artiste Deux",
+    "ServerId": "00000000000000000000000000000000",
+    "Id": "00000000000000000000000000000122",
+    "ChannelId": null,
+    "RunTimeTicks": 0,
+    "ProviderIds": {},
+    "IsFolder": true,
+    "Type": "MusicArtist",
+    "UserData": {
+     "PlaybackPositionTicks": 0,
+     "PlayCount": 0,
+     "IsFavorite": false,
+     "Played": false,
+     "Key": "00000000-0000-0000-0000-000000000122",
+     "ItemId": "00000000000000000000000000000122"
+    },
+    "ImageTags": {},
+    "ImageBlurHashes": {},
+    "LocationType": "FileSystem",
+    "MediaType": "Unknown"
+   },
+   {
+    "Name": "Artiste Trois",
+    "ServerId": "00000000000000000000000000000000",
+    "Id": "00000000000000000000000000000126",
+    "ChannelId": null,
+    "RunTimeTicks": 20000000,
+    "ProviderIds": {},
+    "Type": "MusicArtist",
+    "UserData": {
+     "PlaybackPositionTicks": 0,
+     "PlayCount": 0,
+     "IsFavorite": false,
+     "Played": false,
+     "Key": "Artist-Artiste Trois",
+     "ItemId": "00000000000000000000000000000126"
+    },
+    "ImageTags": {},
+    "ImageBlurHashes": {},
+    "LocationType": "FileSystem",
+    "MediaType": "Unknown"
+   },
+   {
+    "Name": "Artiste Un",
+    "ServerId": "00000000000000000000000000000000",
+    "Id": "00000000000000000000000000000119",
+    "ChannelId": null,
+    "RunTimeTicks": 0,
+    "ProviderIds": {
+     "MusicBrainzArtist": "00000000-0000-0000-0000-000000000136"
+    },
+    "IsFolder": true,
+    "Type": "MusicArtist",
+    "UserData": {
+     "PlaybackPositionTicks": 0,
+     "PlayCount": 0,
+     "IsFavorite": false,
+     "Played": false,
+     "Key": "Artist-Musicbrainz-00000000-0000-0000-0000-000000000136",
+     "ItemId": "00000000000000000000000000000119"
+    },
+    "ImageTags": {},
+    "ImageBlurHashes": {},
+    "LocationType": "FileSystem",
+    "MediaType": "Unknown"
+   }
+  ],
+  "TotalRecordCount": 3,
+  "StartIndex": 0
+ }
+}

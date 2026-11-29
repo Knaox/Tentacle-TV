@@ -1,0 +1,97 @@
+//! LA CONNECTIVITÉ de l'application — le sondeur du serveur (`monitor`, une
+//! sonde à la fois : `probe`), la vue que les écrans lisent (`view`) : en
+//! ligne ou non, POURQUOI (les trois cas de `connectivityCase`), la qualité du
+//! lien, et la base du serveur en migration (l'écran d'attente, `migrationEnded`
+//! au retour). Les règles pures vivent où elles étaient : `library::health`
+//! (cas, mots, migration), `offline::rules::connectivity` (hystérésis).
+
+pub mod monitor;
+pub mod probe;
+#[cfg(test)]
+mod tests;
+pub mod view;
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use crate::context::CoreContext;
+use crate::door::Refusal;
+use view::{ConnectivityView, view_of};
+
+/// La première sonde attend un instant : le démarrage passe d'abord.
+pub const START_DELAY_MS: u64 = 1_000;
+/// La cadence en ligne par défaut (la sonde légère du web : 5 min).
+pub const ONLINE_PROBE_INTERVAL_MS: u64 = 300_000;
+
+#[derive(Clone, Debug, Serialize, Deserialize, TS)]
+#[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
+#[ts(export)]
+pub enum ConnectivityIntent {
+    /// Démarre le sondeur (une fois) ; `onlineIntervalMs` : la cadence en ligne de la plateforme
+    /// (web 300 000, bureau 90 000).
+    Start {
+        #[serde(default)]
+        #[ts(optional)]
+        online_interval_ms: Option<u64>,
+    },
+    View,
+    /// Une sonde complète tout de suite (« Réessayer ») — la réponse arrive une fois la sonde menée.
+    Probe,
+    /// Le mode hors ligne manuel (bureau).
+    SetManual {
+        on: bool,
+    },
+    /// La plateforme dit que l'appareil a (ou n'a plus) de réseau.
+    DeviceOnline {
+        online: bool,
+    },
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, TS)]
+#[serde(tag = "type", content = "data", rename_all = "camelCase")]
+#[ts(export)]
+pub enum ConnectivityAnswer {
+    Start(Box<ConnectivityView>),
+    View(Box<ConnectivityView>),
+    Probe(Box<ConnectivityView>),
+    SetManual,
+    DeviceOnline,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, TS)]
+#[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
+#[ts(export)]
+pub enum ConnectivityEvent {
+    /// La vue a changé.
+    Changed { view: Box<ConnectivityView> },
+    /// La base du serveur est prête après une migration : tout se relit (le compte ne bouge pas).
+    MigrationEnded,
+}
+
+/// La vue à cet instant.
+pub fn current(context: &CoreContext) -> ConnectivityView {
+    let declared = context.capabilities.server_has("server.databaseMigration");
+    context.read_state(|monitor: &monitor::Monitor| view_of(monitor, declared))
+}
+
+pub async fn handle(context: &CoreContext, intent: ConnectivityIntent) -> Result<ConnectivityAnswer, Refusal> {
+    Ok(match intent {
+        ConnectivityIntent::Start { online_interval_ms } => {
+            monitor::start(context, online_interval_ms.unwrap_or(ONLINE_PROBE_INTERVAL_MS)).await;
+            ConnectivityAnswer::Start(Box::new(current(context)))
+        }
+        ConnectivityIntent::View => ConnectivityAnswer::View(Box::new(current(context))),
+        ConnectivityIntent::Probe => {
+            monitor::run(context, false).await;
+            ConnectivityAnswer::Probe(Box::new(current(context)))
+        }
+        ConnectivityIntent::SetManual { on } => {
+            monitor::set_manual(context, on).await;
+            ConnectivityAnswer::SetManual
+        }
+        ConnectivityIntent::DeviceOnline { online } => {
+            monitor::device_online(context, online);
+            ConnectivityAnswer::DeviceOnline
+        }
+    })
+}

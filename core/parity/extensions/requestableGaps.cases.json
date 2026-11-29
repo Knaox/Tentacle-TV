@@ -1,0 +1,4 @@
+{"cases":[
+{"name":"cas 1","input":{"seasons":[]},"expected":[]},
+{"name":"cas 2","input":{"seasons":[{"number":1,"name":null,"episodeCount":10,"badge":null,"requestable":false},{"number":2,"name":"Saison 2","episodeCount":null,"badge":{"label":"Libre","tone":"neutral"},"requestable":true},{"number":3,"name":null,"episodeCount":4,"badge":null,"requestable":true}]},"expected":[{"number":2,"name":"Saison 2","episodeCount":null,"badge":{"label":"Libre","tone":"neutral"},"requestable":true},{"number":3,"name":null,"episodeCount":4,"badge":null,"requestable":true}]}
+]}

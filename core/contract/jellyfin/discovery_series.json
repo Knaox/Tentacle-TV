@@ -1,0 +1,171 @@
+{
+  "about": "Les séries du compte, la plus récemment lue d'abord — `Filters=IsPlayed` ne rend pas une série vue : le cœur lit `UserData.Played`.",
+  "source": "enregistré — Jellyfin 10.11.11 jetable (local), jeton d'un compte NON administrateur, 12/11/2026 ; identifiants neutralisés",
+  "method": "GET",
+  "path": "/Users/11111111111111111111111111111111/Items?Recursive=true&IncludeItemTypes=Series&SortBy=DatePlayed%2CSortName&SortOrder=Descending&Limit=24&Fields=ProviderIds%2CGenres&EnableImages=false&EnableTotalRecordCount=false",
+  "status": 200,
+  "body": {
+    "Items": [
+      {
+        "Name": "Pioneer One",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000192",
+        "PremiereDate": "2010-06-15T22:00:00.0000000Z",
+        "OfficialRating": "NR",
+        "ChannelId": null,
+        "Genres": [
+          "Science-Fiction & Fantastique",
+          "War & Politics",
+          "Drame"
+        ],
+        "CommunityRating": 6.3,
+        "RunTimeTicks": 21000000000,
+        "ProductionYear": 2010,
+        "ProviderIds": {
+          "Imdb": "tt1748166",
+          "Tmdb": "33050",
+          "Tvdb": "170551"
+        },
+        "IsFolder": true,
+        "Type": "Series",
+        "GenreItems": [
+          {
+            "Name": "Science-Fiction & Fantastique",
+            "Id": "00000000000000000000000000000195"
+          },
+          {
+            "Name": "War & Politics",
+            "Id": "00000000000000000000000000000198"
+          },
+          {
+            "Name": "Drame",
+            "Id": "00000000000000000000000000000104"
+          }
+        ],
+        "UserData": {
+          "UnplayedItemCount": 1,
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000192",
+          "ItemId": "00000000000000000000000000000192"
+        },
+        "Status": "Ended",
+        "AirDays": [],
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Unknown",
+        "EndDate": "2011-12-12T23:00:00.0000000Z"
+      },
+      {
+        "Name": "Cowboy Bebop",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000187",
+        "PremiereDate": "1998-04-02T22:00:00.0000000Z",
+        "OfficialRating": "FR-TP",
+        "ChannelId": null,
+        "Genres": [
+          "Animation",
+          "Action & Adventure",
+          "Science-Fiction & Fantastique",
+          "Western"
+        ],
+        "CommunityRating": 8.481,
+        "RunTimeTicks": 15000000000,
+        "ProductionYear": 1998,
+        "ProviderIds": {
+          "Imdb": "tt0213338",
+          "Tmdb": "30991",
+          "Tvdb": "76885"
+        },
+        "IsFolder": true,
+        "Type": "Series",
+        "GenreItems": [
+          {
+            "Name": "Animation",
+            "Id": "00000000000000000000000000000106"
+          },
+          {
+            "Name": "Action & Adventure",
+            "Id": "00000000000000000000000000000194"
+          },
+          {
+            "Name": "Science-Fiction & Fantastique",
+            "Id": "00000000000000000000000000000195"
+          },
+          {
+            "Name": "Western",
+            "Id": "00000000000000000000000000000196"
+          }
+        ],
+        "UserData": {
+          "UnplayedItemCount": 2,
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000187",
+          "ItemId": "00000000000000000000000000000187"
+        },
+        "Status": "Ended",
+        "AirDays": [],
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Unknown",
+        "EndDate": "1999-04-23T22:00:00.0000000Z"
+      },
+      {
+        "Name": "Breaking Bad",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000186",
+        "PremiereDate": "2008-01-19T23:00:00.0000000Z",
+        "CriticRating": 96,
+        "OfficialRating": "FR-16",
+        "ChannelId": null,
+        "Genres": [
+          "Drame",
+          "Crime"
+        ],
+        "CommunityRating": 8.955,
+        "RunTimeTicks": 0,
+        "ProductionYear": 2008,
+        "ProviderIds": {
+          "Imdb": "tt0903747",
+          "Tmdb": "1396",
+          "TvRage": "18164",
+          "Tvdb": "81189"
+        },
+        "IsFolder": true,
+        "Type": "Series",
+        "GenreItems": [
+          {
+            "Name": "Drame",
+            "Id": "00000000000000000000000000000104"
+          },
+          {
+            "Name": "Crime",
+            "Id": "00000000000000000000000000000170"
+          }
+        ],
+        "UserData": {
+          "UnplayedItemCount": 0,
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": true,
+          "Key": "00000000-0000-0000-0000-000000000186",
+          "ItemId": "00000000000000000000000000000186"
+        },
+        "Status": "Ended",
+        "AirDays": [],
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Unknown",
+        "EndDate": "2013-09-28T22:00:00.0000000Z"
+      }
+    ],
+    "TotalRecordCount": 3,
+    "StartIndex": 0
+  }
+}

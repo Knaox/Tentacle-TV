@@ -1,0 +1,53 @@
+[package]
+name = "tentacle-gpui-shell"
+description = "La coquille du bureau GPUI : fenêtre, barre du haut, hôte de page, navigation, canal de banc."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+build = "build.rs"
+
+[dependencies]
+gpui = { workspace = true }
+gpui-base = { workspace = true }
+tentacle-client = { workspace = true }
+tentacle-core = { workspace = true }
+tentacle-gpui-kit = { workspace = true }
+tentacle-updater = { workspace = true }
+# Le flux des mises à jour et l'archive (le reqwest du moteur) ; la boucle du pilote (`smol::future::or`).
+reqwest = { workspace = true }
+smol = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true }
+image = { workspace = true }
+log = { workspace = true }
+
+# macOS : le verre natif (`glass/`) — AppKit, classes publiques seulement.
+[target.'cfg(unix)'.dependencies]
+# `atexit` : la pose d'une mise à jour quand ⌘Q quitte sans rendre la main (`update/install.rs`).
+libc = { workspace = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+security-framework = { workspace = true }
+raw-window-handle = { workspace = true }
+objc2 = { workspace = true }
+objc2-foundation = { workspace = true }
+objc2-app-kit = { workspace = true }
+objc2-core-foundation = { workspace = true }
+objc2-quartz-core = { workspace = true }
+gpui_apple = { workspace = true }
+
+# Windows : la fenêtre de banc posée au fond, sans activation (`background_windows.rs`). La version
+# de `windows` que GPUI tire déjà (`gpui-pre-windows`), comme le lecteur : rien de plus au verrou.
+[target.'cfg(windows)'.dependencies]
+raw-window-handle = { workspace = true }
+windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_UI_HiDpi", "Win32_UI_WindowsAndMessaging"] }
+
+[features]
+# Le banc : `shot` relit le rendu SANS écran (`Window::render_to_image`).
+bench = ["gpui/test-support"]
+
+[lints]
+workspace = true

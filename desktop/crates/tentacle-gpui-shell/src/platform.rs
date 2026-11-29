@@ -1,0 +1,159 @@
+//! Ce que le PROCESSUS règle avant tout le reste (avant tout autre fil) : la graisse du texte de la
+//! référence (`font_smoothing`) et le pilote Vulkan.
+//!
+//! macOS : le pilote Vulkan est CELUI DU PAQUET, et lui seul. libplacebo (mpv) passe par le
+//! chargeur Vulkan, qui cherche ses pilotes dans le paquet PUIS dans les dossiers du système : sur
+//! un Mac où Homebrew a `molten-vk`, il chargeait les deux MoltenVK. `VK_DRIVER_FILES` nomme le
+//! manifeste du paquet : le chargeur n'en lit alors aucun autre. Repris de
+//! `tentacle-desktop/src/video/vulkan_driver.rs`.
+
+/// À appeler EN PREMIER dans `main` (aucun autre fil ne lit encore l'environnement).
+pub fn prepare_process() {
+    #[cfg(target_os = "macos")]
+    font_smoothing::disable_for_this_app();
+    pin_bundled_vulkan();
+}
+
+/// La GRAISSE du texte de la référence : la page de CEF est en `-webkit-font-smoothing:
+/// antialiased` (`body.antialiased`). GPUI, lui, ÉPAISSIT les glyphes comme CoreGraphics dès que le
+/// lissage des polices est permis — tout texte clair sortait plus gras et plus blanc que CEF
+/// (relevé de `comptes` : un lien d'accent à 229,140,240 chez nous, 191,128,207 chez CEF). GPUI ne
+/// lit que la préférence `AppleFontSmoothing` de l'APPLICATION courante : on la pose à 0 pour
+/// cette app, avant le premier texte — le réglage du système de l'utilisateur n'est pas touché.
+#[cfg(target_os = "macos")]
+mod font_smoothing {
+    use std::ffi::{c_char, c_void};
+
+    #[link(name = "CoreFoundation", kind = "framework")]
+    unsafe extern "C" {
+        static kCFPreferencesCurrentApplication: *const c_void;
+        fn CFPreferencesSetAppValue(key: *const c_void, value: *const c_void, application: *const c_void);
+        fn CFStringCreateWithCString(allocator: *const c_void, text: *const c_char, encoding: u32) -> *const c_void;
+        fn CFNumberCreate(allocator: *const c_void, kind: isize, value: *const c_void) -> *const c_void;
+        fn CFRelease(object: *const c_void);
+    }
+
+    const UTF8: u32 = 0x0800_0100;
+    const SINT32: isize = 3;
+
+    pub(super) fn disable_for_this_app() {
+        let zero: i32 = 0;
+        // SAFETY : fonctions publiques de CoreFoundation ; chaque objet créé ici est relâché ici.
+        unsafe {
+            let key = CFStringCreateWithCString(std::ptr::null(), c"AppleFontSmoothing".as_ptr(), UTF8);
+            let value = CFNumberCreate(std::ptr::null(), SINT32, (&raw const zero).cast());
+            if !key.is_null() && !value.is_null() {
+                CFPreferencesSetAppValue(key, value, kCFPreferencesCurrentApplication);
+            }
+            if !value.is_null() {
+                CFRelease(value);
+            }
+            if !key.is_null() {
+                CFRelease(key);
+            }
+        }
+    }
+}
+
+/// macOS : le pilote Vulkan du paquet. Sans paquet (binaire de développement) ou si l'utilisateur a
+/// déjà nommé un pilote : rien.
+fn pin_bundled_vulkan() {
+    #[cfg(target_os = "macos")]
+    {
+        if std::env::var_os("VK_DRIVER_FILES").is_some() || std::env::var_os("VK_ICD_FILENAMES").is_some() {
+            return;
+        }
+        let manifest = std::env::current_exe()
+            .ok()
+            .and_then(|exe| Some(exe.parent()?.join("../Resources/vulkan/icd.d/MoltenVK_icd.json")))
+            .filter(|manifest| manifest.is_file());
+        let Some(manifest) = manifest else { return };
+        // SAFETY : appelée au tout début de `main`, avant l'environnement tokio et la fenêtre —
+        // aucun autre fil ne lit l'environnement à cet instant.
+        unsafe {
+            std::env::set_var("VK_DRIVER_FILES", &manifest);
+            // L'ancien nom, pour un chargeur d'avant la 1.3.207.
+            std::env::set_var("VK_ICD_FILENAMES", &manifest);
+        }
+    }
+}
+
+/// « Réduire les animations » (Réglages Système › Accessibilité › Affichage) — macOS seulement.
+pub fn reduce_motion() -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        use objc2::runtime::AnyObject;
+        use objc2::{class, msg_send};
+        // SÛRETÉ : deux messages publics d'AppKit, sans argument ; l'espace de travail est un
+        // singleton qui vit autant que l'app.
+        unsafe {
+            let workspace: *mut AnyObject = msg_send![class!(NSWorkspace), sharedWorkspace];
+            if workspace.is_null() {
+                return false;
+            }
+            msg_send![workspace, accessibilityDisplayShouldReduceMotion]
+        }
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        false
+    }
+}
+
+/// « Réduire les animations » suivi EN DIRECT, comme `prefers-reduced-motion` dans CEF : relu
+/// toutes les deux secondes (un message d'AppKit, rien d'autre) ; un changement redessine.
+pub fn follow_reduce_motion(cx: &mut gpui::App) {
+    use tentacle_gpui_kit::device;
+    device::set_reduced_motion(reduce_motion());
+    cx.spawn(async move |cx| {
+        loop {
+            cx.background_executor().timer(std::time::Duration::from_secs(2)).await;
+            let now = reduce_motion();
+            if now != device::reduced_motion() {
+                device::set_reduced_motion(now);
+                cx.update(|cx| cx.refresh_windows());
+            }
+        }
+    })
+    .detach();
+}
+
+/// L'icône de la marque dans le Dock et le sélecteur d'apps (F-10), posée à l'exécution : un
+/// binaire lancé hors de son paquet (`cargo run`) n'en a sinon aucune. Dans le paquet, la même
+/// que son `CFBundleIconFile`. Jamais dans un banc (`background` : l'app n'a pas de Dock).
+/// L'icône est celle que `brand/generate-icons.py` écrit pour la coquille CEF, jamais redessinée.
+pub fn set_app_icon(background: bool) {
+    #[cfg(target_os = "macos")]
+    {
+        use objc2::rc::{Allocated, Retained};
+        use objc2::runtime::AnyObject;
+        use objc2::{class, msg_send};
+        static ICON: &[u8] = include_bytes!("../../../packaging/icons/icon.icns");
+        if background {
+            return;
+        }
+        // SÛRETÉ : messages publics de Foundation et d'AppKit, sur le fil principal (appelé dans
+        // `Application::run`) ; les octets sont statiques, `NSData` les recopie.
+        unsafe {
+            let data: *mut AnyObject = msg_send![
+                class!(NSData),
+                dataWithBytes: ICON.as_ptr().cast::<std::ffi::c_void>(),
+                length: ICON.len()
+            ];
+            if data.is_null() {
+                return;
+            }
+            let image: Allocated<AnyObject> = msg_send![class!(NSImage), alloc];
+            let image: Option<Retained<AnyObject>> = msg_send![image, initWithData: data];
+            let Some(image) = image else {
+                return;
+            };
+            let app: *mut AnyObject = msg_send![class!(NSApplication), sharedApplication];
+            if !app.is_null() {
+                let _: () = msg_send![app, setApplicationIconImage: &*image];
+            }
+        }
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = background;
+}

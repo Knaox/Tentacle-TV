@@ -1,0 +1,4 @@
+{"cases":[
+{"name":"une série sans épisode n'est pas montrée","input":{"items":[{"Id":"m","Name":"Film","Type":"Movie"},{"Id":"s1","Name":"Série pleine","Type":"Series","RecursiveItemCount":12},{"Id":"s2","Name":"Série vide","Type":"Series","RecursiveItemCount":0},{"Id":"s3","Name":"Série sans compte","Type":"Series"},{"Id":"e","Name":"Épisode","Type":"Episode","RecursiveItemCount":0}],"totalRecordCount":137},"expected":{"Items":[{"Id":"m","Name":"Film","Type":"Movie"},{"Id":"s1","Name":"Série pleine","Type":"Series","RecursiveItemCount":12},{"Id":"e","Name":"Épisode","Type":"Episode","RecursiveItemCount":0}],"TotalRecordCount":137,"_serverCount":5}},
+{"name":"réponse vide","input":{"items":[],"totalRecordCount":137},"expected":{"Items":[],"TotalRecordCount":137,"_serverCount":0}}
+]}

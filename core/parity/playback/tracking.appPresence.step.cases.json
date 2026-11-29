@@ -1,0 +1,11 @@
+{"cases":[
+{"name":"active → active","input":{"from":"active","to":"active"},"expected":{"pause":false,"report":"none","focusPlay":false,"checkStream":false}},
+{"name":"active → inactive","input":{"from":"active","to":"inactive"},"expected":{"pause":true,"report":"position","focusPlay":false,"checkStream":false}},
+{"name":"active → background","input":{"from":"active","to":"background"},"expected":{"pause":true,"report":"stop","focusPlay":false,"checkStream":false}},
+{"name":"inactive → active","input":{"from":"inactive","to":"active"},"expected":{"pause":false,"report":"none","focusPlay":true,"checkStream":false}},
+{"name":"inactive → inactive","input":{"from":"inactive","to":"inactive"},"expected":{"pause":false,"report":"none","focusPlay":false,"checkStream":false}},
+{"name":"inactive → background","input":{"from":"inactive","to":"background"},"expected":{"pause":true,"report":"stop","focusPlay":false,"checkStream":false}},
+{"name":"background → active","input":{"from":"background","to":"active"},"expected":{"pause":false,"report":"reopen","focusPlay":true,"checkStream":true}},
+{"name":"background → inactive","input":{"from":"background","to":"inactive"},"expected":{"pause":false,"report":"none","focusPlay":false,"checkStream":false}},
+{"name":"background → background","input":{"from":"background","to":"background"},"expected":{"pause":false,"report":"none","focusPlay":false,"checkStream":false}}
+]}

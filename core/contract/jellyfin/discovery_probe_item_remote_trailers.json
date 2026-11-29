@@ -1,0 +1,33 @@
+{
+  "about": "La fiche d'un titre : ses bandes-annonces distantes (`RemoteTrailers`).",
+  "source": "enregistré — Jellyfin 10.11.11 jetable (local), jeton d'un compte NON administrateur, 12/11/2026 ; identifiants neutralisés",
+  "method": "GET",
+  "path": "/Users/11111111111111111111111111111111/Items/00000000000000000000000000000102?Fields=RemoteTrailers%2CProviderIds%2CLocalTrailerCount",
+  "status": 200,
+  "body": {
+    "Name": "Metropolis",
+    "Id": "00000000000000000000000000000102",
+    "Type": "Movie",
+    "ProductionYear": 1927,
+    "ProviderIds": {
+      "Imdb": "tt0017136",
+      "Tmdb": "19"
+    },
+    "RemoteTrailers": [
+      {
+        "Url": "https://www.youtube.com/watch?v=FFUGtw7uzB4",
+        "Name": "Métropolis, bande annonce VF 1927"
+      }
+    ],
+    "LocalTrailerCount": 0,
+    "UserData": {
+      "PlaybackPositionTicks": 0,
+      "PlayCount": 1,
+      "IsFavorite": true,
+      "LastPlayedDate": "2026-11-10T20:00:00.0000000Z",
+      "Played": true,
+      "Key": "00000000-0000-0000-0000-000000000102",
+      "ItemId": "00000000000000000000000000000102"
+    }
+  }
+}

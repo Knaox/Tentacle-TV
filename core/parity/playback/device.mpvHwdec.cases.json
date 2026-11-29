@@ -1,0 +1,20 @@
+{"cases":[
+{"name":"hwdec-current null","input":null,"expected":{"hwdec":"software","copyMaxHeight":1088,"softwareDecode":"MPV_SOFTWARE_DECODE"}},
+{"name":"hwdec-current \"\"","input":"","expected":{"hwdec":"software","copyMaxHeight":1088,"softwareDecode":"MPV_SOFTWARE_DECODE"}},
+{"name":"hwdec-current \"mediacodec\"","input":"mediacodec","expected":{"hwdec":"mediacodec","copyMaxHeight":1088,"softwareDecode":"MPV_SOFTWARE_DECODE"}},
+{"name":"hwdec-current \"MEDIACODEC\"","input":"MEDIACODEC","expected":{"hwdec":"mediacodec","copyMaxHeight":1088,"softwareDecode":"MPV_SOFTWARE_DECODE"}},
+{"name":"hwdec-current \" MediaCodec \"","input":" MediaCodec ","expected":{"hwdec":"mediacodec","copyMaxHeight":1088,"softwareDecode":"MPV_SOFTWARE_DECODE"}},
+{"name":"hwdec-current \"mediacodec-copy\"","input":"mediacodec-copy","expected":{"hwdec":"mediacodec-copy","copyMaxHeight":1088,"softwareDecode":"MPV_SOFTWARE_DECODE"}},
+{"name":"hwdec-current \"Mediacodec-Copy\\n\"","input":"Mediacodec-Copy\n","expected":{"hwdec":"mediacodec-copy","copyMaxHeight":1088,"softwareDecode":"MPV_SOFTWARE_DECODE"}},
+{"name":"hwdec-current \" mediacodec﻿\"","input":" mediacodec﻿","expected":{"hwdec":"mediacodec","copyMaxHeight":1088,"softwareDecode":"MPV_SOFTWARE_DECODE"}},
+{"name":"hwdec-current \"mediacodec\"","input":"mediacodec","expected":{"hwdec":"software","copyMaxHeight":1088,"softwareDecode":"MPV_SOFTWARE_DECODE"}},
+{"name":"hwdec-current \"no\"","input":"no","expected":{"hwdec":"software","copyMaxHeight":1088,"softwareDecode":"MPV_SOFTWARE_DECODE"}},
+{"name":"hwdec-current \"vaapi\"","input":"vaapi","expected":{"hwdec":"software","copyMaxHeight":1088,"softwareDecode":"MPV_SOFTWARE_DECODE"}},
+{"name":"hwdec-current \"videotoolbox\"","input":"videotoolbox","expected":{"hwdec":"software","copyMaxHeight":1088,"softwareDecode":"MPV_SOFTWARE_DECODE"}},
+{"name":"hwdec-current \"auto\"","input":"auto","expected":{"hwdec":"software","copyMaxHeight":1088,"softwareDecode":"MPV_SOFTWARE_DECODE"}},
+{"name":"hwdec-current \"mediacodec_copy\"","input":"mediacodec_copy","expected":{"hwdec":"software","copyMaxHeight":1088,"softwareDecode":"MPV_SOFTWARE_DECODE"}},
+{"name":"hwdec-current \"mediacodec-copy,mediacodec\"","input":"mediacodec-copy,mediacodec","expected":{"hwdec":"software","copyMaxHeight":1088,"softwareDecode":"MPV_SOFTWARE_DECODE"}},
+{"name":"hwdec-current \"mediacodec copy\"","input":"mediacodec copy","expected":{"hwdec":"software","copyMaxHeight":1088,"softwareDecode":"MPV_SOFTWARE_DECODE"}},
+{"name":"hwdec-current \"software\"","input":"software","expected":{"hwdec":"software","copyMaxHeight":1088,"softwareDecode":"MPV_SOFTWARE_DECODE"}},
+{"name":"hwdec-current \"yes\"","input":"yes","expected":{"hwdec":"software","copyMaxHeight":1088,"softwareDecode":"MPV_SOFTWARE_DECODE"}}
+]}

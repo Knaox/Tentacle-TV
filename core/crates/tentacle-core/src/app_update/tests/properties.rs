@@ -1,0 +1,249 @@
+//! La règle BALAYÉE sur une grille d'entrées : on n'y vérifie pas ce que `decide` fait
+//! ligne à ligne, mais les PROPRIÉTÉS demandées par Damien, écrites sans lire son code
+//! (modèle : `apps/desktop-cef/src/update/tests/invariant_tests.cpp`). Chaque propriété
+//! garde son premier contre-exemple.
+
+use std::collections::BTreeMap;
+
+use super::super::manifest::Level;
+use super::super::memory::LATER_SECONDS;
+use super::super::rule::{ButtonAction, FeedReading, InstallChannel, Phase, Prompt, Verdict};
+use super::{Bench, KEY, NOW};
+
+const REASONS: &[&str] = &[
+    "other-channel",
+    "stale-manifest",
+    "store-not-serving",
+    "up-to-date",
+    "rolled-back",
+    "no-asset",
+    "mandatory-waiting",
+    "critical",
+    "below-min",
+    "important-snoozed",
+    "preparing",
+    "waiting-playback",
+    "store-pending",
+    "important",
+    "normal-quiet",
+    "normal-seen",
+    "normal",
+];
+/// Avancement, « un essai a échoué », « une lecture est en cours ».
+pub(super) const DEVICES: [(Phase, bool, bool); 10] = [
+    (Phase::Idle, false, false),
+    (Phase::Downloading, false, false),
+    (Phase::Verifying, false, false),
+    (Phase::Staging, false, false),
+    (Phase::Ready, false, false),
+    (Phase::Applying, false, false),
+    (Phase::Failed, true, false),
+    (Phase::Downloading, true, false),
+    (Phase::Ready, false, true),
+    (Phase::Idle, false, true),
+];
+
+#[derive(Default)]
+pub(super) struct Properties(pub BTreeMap<&'static str, (u64, String)>);
+
+impl Properties {
+    fn expect(&mut self, name: &'static str, holds: bool, case: &Bench, verdict: &Verdict) {
+        let entry = self.0.entry(name).or_default();
+        if !holds {
+            if entry.0 == 0 {
+                entry.1 = format!(
+                    "actuelle {} sur {:?}, flux {:?}, mémoire {:?}, réglage {}, appareil {:?} → {verdict:?}",
+                    case.current, case.install, case.feed, case.memory, case.quiet, case.device
+                );
+            }
+            entry.0 += 1;
+        }
+    }
+}
+
+fn with(case: &Bench, change: impl FnOnce(&mut Bench)) -> Verdict {
+    let mut other = case.clone();
+    change(&mut other);
+    other.decide()
+}
+
+/// Ce que la demande dit, recalculé ici sans la règle.
+struct Facts {
+    newer: bool,
+    installable: bool,
+    mandatory_here: bool,
+    self_replace: bool,
+}
+
+fn facts(case: &Bench) -> Facts {
+    let FeedReading::Verified(m) = &case.feed else {
+        unreachable!("la grille ne pose que des flux vérifiés")
+    };
+    let fresh = m.channel == "stable" && m.issued_at >= case.memory.last_issued_at;
+    let target = match &case.install {
+        InstallChannel::Store { store } => m.stores.get(store).map(|entry| entry.version.clone()),
+        _ => Some(m.version.clone()),
+    };
+    let has_archive = matches!(case.install, InstallChannel::Store { .. }) || m.assets.contains_key(KEY);
+    let newer = fresh && target.as_ref().is_some_and(|t| *t > case.current);
+    let bad = target
+        .as_ref()
+        .is_some_and(|t| case.memory.bad_versions.contains(&t.to_string()));
+    let below = m.min_version.as_ref().is_some_and(|floor| case.current < *floor);
+    let cured = target.as_ref().is_some_and(|t| {
+        m.min_version.as_ref().is_none_or(|floor| !below || t >= floor)
+            && (m.level != Level::Mandatory || *t >= m.version)
+    });
+    Facts {
+        newer,
+        installable: newer && !bad && has_archive,
+        mandatory_here: newer && !bad && has_archive && (below || m.level == Level::Mandatory) && cured,
+        self_replace: case.install == InstallChannel::SelfReplace,
+    }
+}
+
+pub(super) fn check(case: &Bench, props: &mut Properties) {
+    let d = case.decide();
+    let f = facts(case);
+    let mut expect = |name, holds| props.expect(name, holds, case, &d);
+    let failing = case.device.phase == Phase::Failed || case.device.retrying;
+
+    expect("code de raison connu", REASONS.contains(&d.reason));
+    expect(
+        "rien sans version plus récente",
+        f.newer || (d.prompt == Prompt::None && !d.prepare && !d.available),
+    );
+    expect(
+        "jamais une version plus ancienne ni égale",
+        d.target.as_ref().is_none_or(|t| *t > case.current),
+    );
+    expect(
+        "seule une obligatoire installable bloque",
+        d.prompt != Prompt::Block || f.mandatory_here,
+    );
+    expect(
+        "un écran plein dit toujours « obligatoire »",
+        d.prompt != Prompt::Block || d.level == Level::Mandatory,
+    );
+    expect(
+        "jamais de blocage après un échec (hors boutique)",
+        !(f.self_replace && failing) || d.prompt != Prompt::Block,
+    );
+    expect(
+        "une obligatoire installable n'est jamais muette",
+        !f.mandatory_here || d.prompt >= Prompt::Insist,
+    );
+    expect(
+        "une obligatoire installable ne se remet pas à plus tard",
+        !f.mandatory_here || !d.can_postpone,
+    );
+    expect(
+        "obligatoire hors boutique, sans échec → écran plein",
+        !(f.mandatory_here && !failing) || d.prompt == Prompt::Block,
+    );
+    expect(
+        "une normale ne fait jamais plus que proposer",
+        d.level != Level::Normal || d.prompt <= Prompt::Propose,
+    );
+    expect(
+        "une importante ne bloque jamais",
+        d.level != Level::Important || d.prompt <= Prompt::Insist,
+    );
+    expect(
+        "« Plus tard » seulement sur un avis affiché",
+        !d.can_postpone || matches!(d.prompt, Prompt::Propose | Prompt::Insist),
+    );
+    expect(
+        "on ne prépare que ce que l'app sait poser",
+        !d.prepare || (f.self_replace && f.installable),
+    );
+    expect(
+        "on ne pose à la fermeture que ce qu'on prépare",
+        !d.install_on_quit || d.prepare,
+    );
+    expect(
+        "un avis a toujours un bouton",
+        d.prompt == Prompt::None || d.action != ButtonAction::None,
+    );
+    let button = match (&case.install, d.reason) {
+        (_, "no-asset") => ButtonAction::Explain,
+        (InstallChannel::SelfReplace, _) => ButtonAction::Install,
+        (InstallChannel::Store { .. }, _) => ButtonAction::OpenStore,
+        _ => ButtonAction::Explain,
+    };
+    expect(
+        "le bouton est celui du canal",
+        d.action == ButtonAction::None || d.action == button,
+    );
+    expect(
+        "hors boutique, un avis attend la copie prête",
+        !(f.self_replace
+            && matches!(d.prompt, Prompt::Propose | Prompt::Insist)
+            && d.reason != "no-asset"
+            && d.reason != "mandatory-waiting")
+            || matches!(case.device.phase, Phase::Ready | Phase::Applying),
+    );
+
+    // Le réglage « Ne plus m'informer » ne tait QUE les normales.
+    let quiet = with(case, |c| c.quiet = true);
+    let loud = with(case, |c| c.quiet = false);
+    expect(
+        "le réglage ne change rien hors d'une normale",
+        loud.level == Level::Normal || (quiet.prompt == loud.prompt && quiet.level == loud.level),
+    );
+    expect(
+        "réglage allumé : aucune normale annoncée",
+        quiet.level != Level::Normal || quiet.prompt == Prompt::None,
+    );
+    expect(
+        "le réglage ne cache pas qu'une version existe",
+        quiet.available == loud.available && quiet.target == loud.target,
+    );
+
+    // Une lecture retient les avis, jamais l'écran plein.
+    let playing = with(case, |c| c.device.playing = true);
+    let idle = with(case, |c| c.device.playing = false);
+    expect(
+        "une lecture ne lève pas l'écran plein",
+        (idle.prompt == Prompt::Block) == (playing.prompt == Prompt::Block),
+    );
+    expect(
+        "aucun avis pendant une lecture",
+        matches!(playing.prompt, Prompt::None | Prompt::Block) || playing.reason == "mandatory-waiting",
+    );
+
+    // La mémoire de l'appareil ne change rien à un écran plein.
+    let blank = with(case, |c| {
+        c.memory.seen_normal.clear();
+        c.memory.snoozed_key.clear();
+    });
+    expect(
+        "ni « Plus tard » ni « déjà vue » ne changent un écran plein",
+        (blank.prompt == Prompt::Block) == (d.prompt == Prompt::Block),
+    );
+
+    // « Plus tard » : silence jusqu'à l'échéance pour une importante, pour de bon pour une normale.
+    if d.can_postpone {
+        let later = with(case, |c| {
+            if d.level == Level::Normal {
+                c.memory.seen_normal.clone_from(&d.key);
+            } else {
+                c.memory.snoozed_key.clone_from(&d.key);
+                c.memory.snoozed_until = NOW + LATER_SECONDS;
+            }
+        });
+        expect("« Plus tard » fait taire l'avis", later.prompt == Prompt::None);
+        expect(
+            "« Plus tard » n'empêche pas la pose à la fermeture",
+            later.install_on_quit == d.install_on_quit,
+        );
+        if d.level != Level::Normal {
+            let tomorrow = with(case, |c| {
+                c.memory.snoozed_key.clone_from(&d.key);
+                c.memory.snoozed_until = NOW + LATER_SECONDS;
+                c.now = NOW + LATER_SECONDS;
+            });
+            expect("une importante revient le lendemain", tomorrow.prompt == d.prompt);
+        }
+    }
+}

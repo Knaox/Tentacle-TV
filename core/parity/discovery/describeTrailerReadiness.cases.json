@@ -1,0 +1,13 @@
+{"cases":[
+{"name":"cas 1","input":{"readiness":{"state":"ready","reasons":[]}},"expected":{"state":"ready","messageKey":"statusReady","reasons":[]}},
+{"name":"cas 2","input":{"readiness":{"state":"misconfigured","reasons":["few-trailers"],"coverage":0.124}},"expected":{"state":"misconfigured","messageKey":"statusMisconfigured","reasons":[{"reason":"few-trailers","key":"reasonFewTrailers","values":{"percent":12}}]}},
+{"name":"cas 3","input":{"readiness":{"state":"unknown","reasons":[]}},"expected":null},
+{"name":"cas 4","input":{"readiness":null},"expected":null},
+{"name":"cas 5","input":{},"expected":null},
+{"name":"cas 6","input":{"readiness":{"state":"misconfigured","reasons":["few-trailers","tmdb-plugin-disabled","tmdb-fetcher-disabled"],"coverage":0.005}},"expected":{"state":"misconfigured","messageKey":"statusMisconfigured","reasons":[{"reason":"tmdb-plugin-disabled","key":"reasonTmdbPluginDisabled"},{"reason":"tmdb-fetcher-disabled","key":"reasonTmdbFetcherDisabled"},{"reason":"few-trailers","key":"reasonFewTrailers","values":{"percent":1}}]}},
+{"name":"cas 7","input":{"readiness":{"state":"misconfigured","reasons":["tmdb-fetcher-disabled"]}},"expected":{"state":"misconfigured","messageKey":"statusMisconfigured","reasons":[{"reason":"tmdb-fetcher-disabled","key":"reasonTmdbFetcherDisabled"}]}},
+{"name":"cas 8","input":{"readiness":{"state":"misconfigured","reasons":["few-trailers"]}},"expected":{"state":"misconfigured","messageKey":"statusMisconfigured","reasons":[{"reason":"few-trailers","key":"reasonFewTrailers","values":{"percent":0}}]}},
+{"name":"cas 9","input":{"readiness":{"state":"misconfigured","reasons":["few-trailers"],"coverage":0.995}},"expected":{"state":"misconfigured","messageKey":"statusMisconfigured","reasons":[{"reason":"few-trailers","key":"reasonFewTrailers","values":{"percent":100}}]}},
+{"name":"cas 10","input":{"readiness":{"state":"misconfigured","reasons":["raison-de-demain"],"coverage":0.4}},"expected":{"state":"misconfigured","messageKey":"statusMisconfigured","reasons":[]}},
+{"name":"cas 11","input":{"readiness":{"state":"misconfigured","reasons":[]}},"expected":{"state":"misconfigured","messageKey":"statusMisconfigured","reasons":[]}}
+]}

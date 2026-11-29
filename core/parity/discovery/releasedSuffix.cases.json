@@ -1,0 +1,6 @@
+{"cases":[
+{"name":"cas 1","input":{"gender":"m","plural":false},"expected":"est sorti sur Tentacle TV"},
+{"name":"cas 2","input":{"gender":"f","plural":false},"expected":"est sortie sur Tentacle TV"},
+{"name":"cas 3","input":{"gender":"m","plural":true},"expected":"sont sortis sur Tentacle TV"},
+{"name":"cas 4","input":{"gender":"f","plural":true},"expected":"sont sorties sur Tentacle TV"}
+]}

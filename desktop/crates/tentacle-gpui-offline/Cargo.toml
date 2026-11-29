@@ -1,0 +1,38 @@
+[package]
+name = "tentacle-gpui-offline"
+description = "Le hors ligne des films : le pilote de transfert, la page des titres gardés, les fiches hors ligne."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+gpui = { workspace = true }
+tentacle-client = { workspace = true }
+tentacle-core = { workspace = true }
+tentacle-gpui-kit = { workspace = true }
+tokio = { workspace = true }
+reqwest = { workspace = true }
+serde = { workspace = true }
+# Le catalogue de l'appareil : une ligne du moteur relue en entrée du catalogue, `item.json` gardé.
+serde_json = { workspace = true }
+# Les vignettes des titres gardés, lues sur le disque (le chargeur du kit ne lit pas les fichiers).
+image = { workspace = true }
+# L'action nommée `offline::KeepOffline` (le schéma de ses données, exigé par GPUI ; déjà au verrou).
+schemars = "=1.2.3"
+# `statvfs` : l'espace libre du disque des médias (déjà au verrou, par GPUI).
+libc = "=0.2.191"
+
+# Windows : `GetDiskFreeSpaceExW`, l'espace libre du disque des médias. La version et la fonction de
+# `windows` que GPUI tire déjà (`gpui-pre-windows`) : rien de plus au verrou.
+[target.'cfg(windows)'.dependencies]
+windows = { version = "=0.62.2", features = ["Win32_Storage_FileSystem"] }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["net", "io-util"] }
+rustls = { workspace = true }
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

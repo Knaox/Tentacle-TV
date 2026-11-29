@@ -1,0 +1,46 @@
+[package]
+name = "tentacle-client"
+description = "La FAÇADE typée du moteur pour l'interface Dioxus : intention → réponse typée, évènements typés, transports."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# La seule porte de l'interface vers le moteur : les écrans ne dépendent que
+# d'elle (`ui/tools/ui-deps-check.mjs`). Elle RÉEXPORTE les types du moteur
+# (intentions, réponses, modèles), jamais ses règles.
+[dependencies]
+tentacle-core = { workspace = true }
+async-trait = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+# `sync` : la réponse d'une intention et le flux d'évènements, d'un fil à
+# l'autre (bureau) ou dans la page (web) — sans exécuteur tokio.
+tokio = { workspace = true }
+
+# Bureau : le moteur EN PROCESSUS, sur son propre fil (`runtime`).
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+tentacle-core-native = { workspace = true }
+
+# Web : le moteur dans la page, sur l'hôte du navigateur ; le stockage de
+# l'app est `localStorage` (les MÊMES clés `tentacle_*` que l'ancien web).
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+tentacle-core-wasm = { workspace = true }
+js-sys = { workspace = true }
+wasm-bindgen = { workspace = true }
+wasm-bindgen-futures = { workspace = true }
+web-sys = { workspace = true, features = ["Navigator", "Storage", "Window"] }
+
+[features]
+# Le moteur du web dans un Worker (`src/web/worker.rs`) : pas le web livré — mesuré plus lourd
+# en 4G (`src/web/mod.rs`). `tentacle-web` le prend avec sa fonction `engine-worker`.
+web-worker = []
+
+[dev-dependencies]
+# Les doublures du moteur (`host::testing`) : la parité de la façade avec la porte JSON.
+tentacle-core = { workspace = true, features = ["testing"] }
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

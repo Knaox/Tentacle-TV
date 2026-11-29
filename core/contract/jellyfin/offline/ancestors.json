@@ -1,0 +1,16 @@
+[
+  {
+    "Name": "Films",
+    "Id": "aaaaaaaa000000000000000000000001",
+    "Type": "CollectionFolder",
+    "CollectionType": "movies",
+    "IsFolder": true
+  },
+  {
+    "Name": "Media Folders",
+    "Id": "ffffffff000000000000000000000000",
+    "Type": "UserRootFolder",
+    "CollectionType": null,
+    "IsFolder": true
+  }
+]

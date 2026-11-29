@@ -1,0 +1,107 @@
+//! La GRILLE : des cases — affiches 2:3, vignettes 16:9, carrés, ronds. En RANGÉE (`row`) : une
+//! piste qui défile de côté, ses cases à leur largeur. Hors rangée : des colonnes qui REMPLISSENT
+//! la largeur du bloc (mesurée à la mise en place), comme une page de catalogue. Sa tête ouvre le
+//! mode sélection et porte « Tout voir » ; son pied demande la page suivante.
+use gpui::{Context, Div, IntoElement, canvas, div, prelude::*, px};
+use tentacle_client::{MoreKind, ViewGridItem, ViewGridLayout, ViewNode};
+
+use super::card::CardShape;
+use crate::look;
+use crate::pane::Pane;
+use crate::parts::track;
+
+/// L'écart entre deux cases (`ROW_GAP` des rangées de l'app).
+pub(super) const GAP: f32 = 12.0;
+
+impl Pane {
+    /// La SONDE de largeur d'un bloc : mesurée à la mise en place, gardée par clé. Un changement
+    /// redessine APRÈS l'image en cours (jamais un avis pendant le dessin : il serait perdu).
+    fn width_probe(&self, key: &str, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let (me, key, known) = (cx.weak_entity(), key.to_owned(), self.ui.widths.get(key).copied());
+        canvas(
+            move |bounds, _, cx| {
+                let width = f32::from(bounds.size.width);
+                if width > 0.0 && known.is_none_or(|known| (known - width).abs() > 0.5) {
+                    cx.defer(move |cx| {
+                        let _ = me.update(cx, |pane, cx| {
+                            pane.ui.widths.insert(key, width);
+                            cx.notify();
+                        });
+                    });
+                }
+            },
+            |_, _, _, _| {},
+        )
+        .absolute()
+        .top_0()
+        .left_0()
+        .w_full()
+        .h(px(1.0))
+    }
+
+    /// `hoisted` : la section qui porte cette grille a monté son « Tout voir » dans son en-tête.
+    pub(super) fn grid_node(&mut self, key: &str, node: &ViewNode, hoisted: bool, cx: &mut Context<Self>) -> Div {
+        let ViewNode::Grid {
+            layout,
+            row,
+            items,
+            empty,
+            more,
+            select,
+            see_all,
+            ..
+        } = node
+        else {
+            return div();
+        };
+        let extra: Vec<ViewGridItem> = self.ui.more.get(key).map(|more| more.grid.clone()).unwrap_or_default();
+        let mut block = div().relative().w_full().flex().flex_col().gap(px(10.0));
+        if items.is_empty() && extra.is_empty() {
+            return match empty {
+                Some(empty) => block.child(self.empty_block(key, empty, cx)),
+                None => block,
+            };
+        }
+        let shape = CardShape::of(*layout);
+        let mut head = self.collection_head(key, select.as_ref(), cx);
+        if let Some(see_all) = see_all.as_ref().filter(|_| !hoisted) {
+            // « Tout voir » : à droite de la tête (créée au besoin).
+            let link = self.see_all_link(see_all, key, cx);
+            head = Some(head.unwrap_or_else(|| div().w_full().flex().justify_end()).child(link));
+        }
+        block = block
+            .children(head)
+            .children(self.selection_bar(key, select.as_ref(), cx));
+        // Hors rangée : la largeur d'une case est celle d'une colonne qui remplit le bloc.
+        let fitted = if *row {
+            None
+        } else {
+            self.ui.widths.get(key).and_then(|width| shape.fitted(*width))
+        };
+        let cards = items
+            .iter()
+            .chain(extra.iter())
+            .map(|item| self.grid_card(key, item, shape, fitted, cx))
+            .collect::<Vec<_>>();
+        block = if *row {
+            // La rangée : une piste qui défile de côté ; ses cases gardent leur largeur.
+            block.child(track(look::id(key, "track")).gap(px(GAP)).pb(px(4.0)).children(cards))
+        } else {
+            let line_gap = if matches!(layout, ViewGridLayout::Poster | ViewGridLayout::Landscape) {
+                22.0
+            } else {
+                GAP
+            };
+            block.child(self.width_probe(key, cx)).child(
+                div()
+                    .w_full()
+                    .flex()
+                    .flex_wrap()
+                    .gap_x(px(GAP))
+                    .gap_y(px(line_gap))
+                    .children(cards),
+            )
+        };
+        block.children(self.more_footer(key, more.as_ref(), MoreKind::Grid, cx))
+    }
+}

@@ -1,0 +1,47 @@
+[package]
+name = "tentacle-core-wasm"
+description = "L'habit WEB de la porte du cœur : WebAssembly, pour la page et pour Node (le serveur)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+# Tout ce crate n'existe que pour wasm32 : ailleurs il est vide (l'espace de
+# travail compile quand même d'un seul `cargo check`).
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+tentacle-core = { workspace = true }
+async-trait = { workspace = true }
+js-sys = { workspace = true }
+serde_json = { workspace = true }
+sqlite-wasm-rs = { workspace = true }
+sqlite-wasm-vfs = { workspace = true }
+wasm-bindgen = { workspace = true }
+wasm-bindgen-futures = { workspace = true }
+web-sys = { workspace = true, features = [
+  "AbortController",
+  "AbortSignal",
+  "BinaryType",
+  "CloseEvent",
+  "Headers",
+  "MessageEvent",
+  "Request",
+  "RequestCredentials",
+  "RequestInit",
+  "RequestRedirect",
+  "Response",
+  "WebSocket",
+] }
+
+[features]
+# Les trois fonctions JavaScript de la porte (`start`, `dispatch`, `subscribe`) :
+# le module du cœur seul (`build-wasm.sh`), pour la page d'aujourd'hui et Node.
+# Le web Dioxus démarre le cœur lui-même et s'en passe.
+default = ["exports"]
+exports = []
+
+[lints]
+workspace = true

@@ -1,0 +1,124 @@
+//! La surface vidéo native, par OS : là où mpv dessine, rangée SOUS la vue de GPUI dans la MÊME
+//! fenêtre. macOS : notre `CAMetalLayer` dans une vue à nous, sous celle de GPUI (`macos.rs`).
+//! Windows : la chaîne de mpv sur une seconde cible DirectComposition, « en dessous » de celle de
+//! GPUI (`windows.rs`). Linux (sous-surface Wayland, X11) : étape 8.
+//! Tous les appels : fil de l'interface.
+
+#[cfg(windows)]
+mod windows;
+#[cfg(windows)]
+mod windows_anchor;
+#[cfg(windows)]
+pub use windows::WinSurface;
+#[cfg(windows)]
+pub use windows_anchor::WindowAnchor;
+
+#[cfg(target_os = "macos")]
+mod macos;
+#[cfg(target_os = "macos")]
+mod macos_anchor;
+#[cfg(target_os = "macos")]
+mod macos_layer;
+
+#[cfg(target_os = "macos")]
+pub use macos::{HostView, MacSurface};
+#[cfg(target_os = "macos")]
+pub use macos_anchor::WindowAnchor;
+#[cfg(target_os = "macos")]
+pub use macos_layer::{LayerCounters, last_color_state, layer_counters, mark_load};
+
+/// Bancs : ce que la couche vidéo a présenté depuis le dernier `loadfile`. Hors macOS, la chaîne de
+/// mpv présente elle-même et rien n'est compté ici : des zéros (le banc du lecteur le dit tel quel).
+#[cfg(not(target_os = "macos"))]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct LayerCounters {
+    pub first_acquire_ms: f64,
+    pub first_present_ms: f64,
+    pub presented: u64,
+    pub not_presented: u64,
+}
+
+#[cfg(not(target_os = "macos"))]
+pub fn layer_counters() -> LayerCounters {
+    LayerCounters::default()
+}
+
+/// Un cadre en points, origine en HAUT à gauche de la zone de contenu (le repère de GPUI).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct RectPt {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+impl From<gpui::Bounds<gpui::Pixels>> for RectPt {
+    fn from(b: gpui::Bounds<gpui::Pixels>) -> Self {
+        Self {
+            x: f64::from(f32::from(b.origin.x)),
+            y: f64::from(f32::from(b.origin.y)),
+            width: f64::from(f32::from(b.size.width)),
+            height: f64::from(f32::from(b.size.height)),
+        }
+    }
+}
+
+/// L'état de la surface tel que le système la voit (preuve HDR des bancs).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct SurfaceColorState {
+    pub colorspace: String,
+    pub pixel_format: String,
+    pub wants_edr: bool,
+    pub has_edr_metadata: bool,
+}
+
+pub trait VideoSurface {
+    fn show(&mut self);
+    fn hide(&mut self);
+    /// Pose la surface à ce cadre ; la taille en pixels de la sortie de mpv suit.
+    fn place(&mut self, frame: RectPt);
+    /// Taille en pixels du cadre courant (= la chaîne de mpv).
+    fn pixel_size(&self) -> (u32, u32);
+    /// Options de mpv posées à l'attache, AVANT `vo` (contexte, `wid`, taille…).
+    fn attach_options(&self) -> Vec<(String, String)>;
+    /// L'option qui porte la taille en pixels, suivie à chaque changement.
+    fn size_option(&self) -> &'static str;
+    /// Bancs : l'état de couleur de la surface (preuve HDR).
+    fn color_state(&self) -> SurfaceColorState {
+        SurfaceColorState::default()
+    }
+    /// Bancs : le cadre RÉEL de la surface, repère de GPUI (à comparer à la place demandée).
+    fn frame(&self) -> Option<RectPt> {
+        None
+    }
+    /// Bancs : marge EDR de l'écran de la fenêtre (maintenant, potentiel).
+    fn edr_headroom(&self) -> Option<(f64, f64)> {
+        None
+    }
+    /// PiP : la surface PASSE dans la vue native `host` (macOS : une `NSView*`) et la remplit ;
+    /// rend la nouvelle taille en pixels. `None` : cet OS ne sait pas prêter sa surface.
+    fn lend(&mut self, _host: *const std::ffi::c_void) -> Option<(u32, u32)> {
+        None
+    }
+    /// La surface prêtée suit la taille de sa vue d'accueil (fenêtre PiP redimensionnée).
+    fn fit_lent(&mut self) -> Option<(u32, u32)> {
+        None
+    }
+    /// La surface revient dans la fenêtre principale (sa place sera reposée par `place`).
+    fn reclaim(&mut self) {}
+    /// Windows : mpv crée SA chaîne d'échange, que la surface affiche.
+    fn wants_swapchain(&self) -> bool {
+        false
+    }
+    fn set_swapchain(&mut self, _address: i64) {}
+    /// Après chaque (re)configuration de la sortie (`file-loaded`, `video-reconfig`).
+    fn reconfigured(&mut self, _core: &super::mpv::MpvCore) {}
+    /// La surface prend le cœur pour y créer son contexte de rendu, AVANT la sortie.
+    fn attach_core(&mut self, _core: &super::mpv::MpvCore) -> bool {
+        true
+    }
+    /// La sortie vidéo de mpv pour cette surface.
+    fn video_output(&self) -> &'static str {
+        "gpu-next"
+    }
+}

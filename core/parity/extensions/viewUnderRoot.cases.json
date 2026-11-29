@@ -1,0 +1,14 @@
+{"cases":[
+{"name":"cas 1","input":{"pluginId":"sillon","url":"/api/plugins/sillon/views/requests?lang=fr"},"expected":true},
+{"name":"cas 2","input":{"pluginId":"sillon","url":"/api/plugins/sillon/a%3Ab"},"expected":true},
+{"name":"cas 3","input":{"pluginId":"sillon","url":"/api/plugins/sillon"},"expected":false},
+{"name":"cas 4","input":{"pluginId":"sillon","url":"/api/plugins/sillon/"},"expected":false},
+{"name":"cas 5","input":{"pluginId":"sillon","url":"/api/plugins/sillonx/a"},"expected":false},
+{"name":"cas 6","input":{"pluginId":"sillon","url":"/api/plugins/seer/a"},"expected":false},
+{"name":"cas 7","input":{"pluginId":"sillon","url":"/api/admin/users"},"expected":false},
+{"name":"cas 8","input":{"pluginId":"sillon","url":"/api/plugins/sillon/../admin"},"expected":false},
+{"name":"cas 9","input":{"pluginId":"sillon","url":"/api/plugins/sillon/a/%2E%2e/b"},"expected":false},
+{"name":"cas 10","input":{"pluginId":"sillon","url":"/api/plugins/sillon/a%2fb"},"expected":false},
+{"name":"cas 11","input":{"pluginId":"sillon","url":"/api/plugins/sillon//a"},"expected":false},
+{"name":"cas 12","input":{"pluginId":"sillon","url":"/api/plugins/sillon/a\\b"},"expected":false}
+]}

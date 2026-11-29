@@ -1,0 +1,361 @@
+//! La face d'Octave à la PORTE : ses intentions, ses réponses, ses évènements.
+//! Aucune règle ici — chaque intention appelle la règle portée de son module.
+//!
+//! ⚠️ Pour l'instant SANS ÉTAT : la file entre avec le geste et ressort, avec
+//! les compteurs d'`uid` et les états de lisibilité appris (`QueueEnv`). Le
+//! jour où le contexte du cœur garde l'état d'Octave, les mêmes règles
+//! serviront des intentions sans file en entrée. Les réglages de l'appareil,
+//! eux, se lisent déjà par le stockage de l'hôte.
+
+mod account;
+mod device_settings;
+mod events;
+mod extension;
+mod library;
+mod lists;
+mod live;
+mod mode;
+mod offline;
+mod offline_collection;
+mod offline_keep;
+mod offline_live;
+mod offline_sync;
+mod player;
+mod queue;
+mod sharing;
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use ts_rs::TS;
+
+use crate::context::CoreContext;
+use crate::door::Refusal;
+
+pub use account::{DeclaredAsk, DeclaredTold, MusicRightsTold, TrackKeyTold};
+pub use device_settings::{DeviceSettingsAsk, DeviceSettingsKeys, DeviceSettingsTold};
+pub use events::OctaveEvent;
+pub use extension::{ExtensionCall, MusicEventTold};
+pub use library::{SearchHistoryAsk, SearchHistoryTold, ShelvesAsk, ShelvesTold};
+pub use lists::{
+    ListCustomOrderAsk, ListCustomOrderTold, ListPrefsAsk, ListPrefsTold, ListSortAsk, ListSortTold, OrderMergeAsk,
+    OrderQueueAsk, OrderQueueOp, OrderQueueTold, OrderReplayAsk, OrderReplayTold,
+};
+pub use live::{LivePlayabilityAsk, LivePlayabilityTold, LiveQueue, LiveRestored, LiveSaveAsk, LiveStep};
+pub use mode::{ModeLaunchAsk, ModeLaunchTold, ModePageAsk, ModePageTold, ModePathAsk, ModePathTold, ModeStayTold};
+pub use offline::{
+    OfflineKeptAsk, OfflineKeptCollection, OfflineKeptTold, OfflineOrderAsk, OfflinePlayableAsk, OfflinePlayableTold,
+    OfflineReady, OfflineSourceAsk, OfflineSourceTold, OfflineSurfaceAsk, OfflineSurfaceTold, OfflineSwitchTold,
+    OfflineSyncAsk,
+};
+pub use offline_collection::{OfflineCollectionAsk, OfflineCollectionTold};
+pub use offline_keep::{
+    KeepCollection, KeepExternalRoute, OfflineDeviceAsk, OfflineDeviceTold, OfflineKeepAsk, OfflineKeepItemsAsk,
+    OfflineKeepItemsTold, OfflineKeepTold,
+};
+pub use offline_live::{OfflineLiveAsk, OfflineLiveTold};
+pub use offline_sync::{OfflineSyncRunAsk, OfflineSyncRunTold};
+pub use player::{PlayerAction, PlayerTold};
+pub use queue::{
+    PlayabilityAsked, PlayabilityTold, QueueApplied, QueueAsk, QueueCounters, QueueCreate, QueueEnv, QueueLearned,
+    QueueView, ResumeRevive, ResumeRevived, ResumeSave,
+};
+pub use sharing::PlaylistSharingTold;
+
+use super::lists::list_move::{ListMoveAsk, ListMoveTold, list_move};
+use super::lists::list_sort::list_alias;
+use super::lists::list_view::{ListViewAsk, ListViewTold, list_view};
+use super::mode::stay::OctaveModeFacts;
+use super::net::{self, MusicCall};
+use super::offline::rules::OfflineSwitchInputs;
+use super::offline::sync_plan::SyncActions;
+use super::pages::{PageAsk, PageTold};
+use super::player::EngineEvent;
+use super::queue::QueueGesture;
+use super::resume::SavedPlayback;
+
+/// Ce qu'un client demande à ce domaine. Les charges sont en boîte : une
+/// intention d'Octave porte une file, les autres domaines quelques mots.
+#[derive(Clone, Debug, Serialize, Deserialize, TS)]
+#[serde(tag = "type", rename_all = "camelCase")]
+#[ts(export)]
+pub enum OctaveIntent {
+    /// Une file née d'une liste (`createQueue`).
+    QueueCreate(Box<QueueCreate>),
+    /// Un geste sur la file : la file d'après, ou `null` si elle ne change pas.
+    QueueApply(Box<QueueAsk>),
+    /// Ce que l'écran lit d'une file : le courant, le suivant, les deux files.
+    QueueView(Box<QueueAsk>),
+    /// La lisibilité d'un titre, et ce que l'avis d'un titre illisible propose.
+    TrackPlayability(Box<PlayabilityAsked>),
+    /// Ce que l'appareil garde du lecteur en fermant.
+    ResumeSave(Box<ResumeSave>),
+    /// La session refaite d'après ce qui a été gardé.
+    ResumeRevive(Box<ResumeRevive>),
+    /// Un ordre changé sans réseau, fusionné avec celui du serveur.
+    OrderMerge(Box<OrderMergeAsk>),
+    /// La file d'envoi des ordres : la relire, y poser un geste, le solder.
+    OrderQueue(Box<OrderQueueAsk>),
+    /// Ce qu'une écriture en attente doit envoyer, d'après le serveur maintenant.
+    OrderReplay(Box<OrderReplayAsk>),
+    /// La préférence d'ordre d'une liste : sa clé, son défaut, sa validation.
+    ListPrefs(Box<ListPrefsAsk>),
+    /// L'ordre personnalisé d'une liste, appliqué à son ordre naturel.
+    ListCustomOrder(Box<ListCustomOrderAsk>),
+    /// Le tri d'une liste selon sa préférence (titre, artiste, album, année, durée, ajout, écoutes…).
+    ListSort(Box<ListSortAsk>),
+    /// Ce que MONTRE une liste : triée, filtrée, cherchée ; ses filtres, ses tris, le glisser permis ou non.
+    ListView(Box<ListViewAsk>),
+    /// Un glisser dans une liste : la préférence à garder, sa base, le nouvel ordre de la playlist Jellyfin.
+    ListMove(Box<ListMoveAsk>),
+    /// L'identité d'un titre pour l'ordre personnalisé : son MBID d'enregistrement, sinon « titre | artiste » replié.
+    ListAlias {
+        #[serde(default)]
+        recording: Option<String>,
+        title: String,
+        artist: String,
+    },
+    /// Les droits du compte face à l'extension de musique (réponse de `rights`).
+    MusicRights {
+        #[ts(type = "unknown")]
+        raw: Value,
+    },
+    /// Une clé de titre (`jf:…`, `ext:…`) ou un MBID, lus.
+    TrackKey {
+        #[ts(type = "unknown")]
+        value: Value,
+    },
+    /// L'écoute à déclarer aux sessions en cours, et s'il faut la redire.
+    DeclaredPlayback(Box<DeclaredAsk>),
+    /// Dans quel mode l'application s'ouvre, et où elle arrive.
+    ModeLaunch(Box<ModeLaunchAsk>),
+    /// Un écran d'Octave ouvert : y rester, attendre, ou rendre la main — une panne n'est jamais une absence.
+    ModeStay(OctaveModeFacts),
+    /// La page gardée en quittant.
+    ModePage(Box<ModePageAsk>),
+    /// Des pochettes à afficher par un hôte qui ne joint aucun en-tête (le bureau) : leurs adresses
+    /// absolues, le jeton seulement vers la session (`player/artwork_sources.rs`).
+    ArtworkSources { urls: Vec<String> },
+    /// Les adresses d'Octave et ses onglets.
+    ModePath(Box<ModePathAsk>),
+    /// La sélection multiple de titres (Cmd-clic, Maj-clic, « Sélectionner », barre de gestes).
+    Selection(Box<crate::octave::selection::SelectionAsk>),
+    /// Les réglages de l'appareil et leurs clés.
+    DeviceSettings(Box<DeviceSettingsAsk>),
+    /// Ce que l'interface montre de la musique gardée ; un titre peut-il l'être, et sa marque.
+    OfflineSurface(Box<OfflineSurfaceAsk>),
+    /// Passer hors ligne, en revenir, ou réessayer.
+    OfflineSwitch(Box<OfflineSwitchInputs>),
+    /// Où en est la musique gardée : place, transferts, attente du serveur, une collection.
+    OfflineKept(Box<OfflineKeptAsk>),
+    /// Ce qui s'écoute sans réseau : la file à lancer.
+    OfflinePlayable(Box<OfflinePlayableAsk>),
+    /// L'ordre des collections de « Sur cet appareil ».
+    OfflineOrder(Box<OfflineOrderAsk>),
+    /// La tenue à jour des playlists gardées : les gestes à faire.
+    OfflineSync(Box<OfflineSyncAsk>),
+    /// D'où tirer un titre gardé.
+    OfflineSource(Box<OfflineSourceAsk>),
+    /// L'historique de la recherche : du compte, et de l'appareil.
+    SearchHistory(Box<SearchHistoryAsk>),
+    /// Les rubriques de la bibliothèque : favoris en tête, ordre personnel, place d'un ajout.
+    Shelves(Box<ShelvesAsk>),
+    /// La file EN COURS, gardée par le cœur : son instantané entier.
+    LiveQueue,
+    /// Un geste sur la file en cours ; la réponse dit ce qui a changé, sans renvoyer la file.
+    LiveGesture { gesture: Box<QueueGesture> },
+    /// « Arrêter » : la file se vide, aléatoire et répétition restent.
+    LiveClear,
+    /// Des états de lisibilité appris, et les titres gardés sur l'appareil.
+    LivePlayability(Box<LivePlayabilityAsk>),
+    /// Ce que l'appareil garde de la file en cours, pour la reprendre.
+    LiveSave(Box<LiveSaveAsk>),
+    /// La session gardée redevient la file en cours, en pause.
+    LiveRestore {
+        #[ts(type = "unknown")]
+        saved: Value,
+    },
+    /// Un geste du LECTEUR : lancer une liste, lecture, pause, suivant, position, volume, file…
+    /// Les ordres au moteur partent en évènements `octave.engine`.
+    Player(Box<PlayerAction>),
+    /// Ce que le moteur audio de l'hôte rapporte au lecteur.
+    PlayerEngine { event: Box<EngineEvent> },
+    /// L'état du lecteur : instantané, position, vue de la file.
+    PlayerState,
+    /// La musique elle-même : bibliothèque, playlists, favoris, source d'un titre, rapport
+    /// d'écoute — par le serveur Tentacle, ou par Jellyfin en direct (`call` dit quoi).
+    Music(Box<MusicCall>),
+    /// L'extension qui rend la musique hors bibliothèque : qui elle est, ses gestes (cœur,
+    /// playlist), sa liste d'attente, ses vues, sa radio (`call` dit quoi).
+    Extension(Box<ExtensionCall>),
+    /// Un évènement `music:*` du canal des comptes : un titre résolu bascule dans la file et
+    /// dans le moteur, une extension qui change se relit.
+    MusicEvent {
+        #[ts(type = "Record<string, unknown>")]
+        event: Value,
+    },
+    /// Une règle d'une PAGE d'Octave (mot d'accueil, menu d'une collection, transition douce).
+    Page(Box<PageAsk>),
+    /// Le lot qu'un « Garder hors ligne » mettrait en file, d'après les réponses du plan (règle pure).
+    OfflineKeepItems(Box<OfflineKeepItemsAsk>),
+    /// « Garder hors ligne » : le plan du serveur, le lot, la mise en file au nom du compte de l'appareil.
+    OfflineKeep(Box<OfflineKeepAsk>),
+    /// « Sur cet appareil » : les titres et collections gardés, et la place qu'ils prennent.
+    OfflineDevice(Box<OfflineDeviceAsk>),
+    /// La portée de la musique gardée, lue par le cœur, et ce que le compte de l'appareil garde.
+    OfflineLive(Box<OfflineLiveAsk>),
+    /// Le bouton « Garder » d'un album ou d'une playlist : où il en est, ce qui manque, la place.
+    OfflineCollection(Box<OfflineCollectionAsk>),
+    /// Le partage d'une playlist se propose-t-il : son lien public, ses membres.
+    PlaylistSharing,
+    /// Un passage de la tenue à jour de la musique gardée : relire, décider, appliquer.
+    OfflineSyncRun(Box<OfflineSyncRunAsk>),
+    /// L'import d'une playlist d'un autre service : ce qui est collé, le départ, le suivi.
+    Import(Box<super::import::door::ImportAsk>),
+}
+
+/// Ce que ce domaine répond — une variante par intention, du MÊME `type`.
+#[derive(Clone, Debug, Serialize, Deserialize, TS)]
+#[serde(tag = "type", content = "data", rename_all = "camelCase")]
+#[ts(export)]
+pub enum OctaveAnswer {
+    QueueCreate(QueueApplied),
+    QueueApply(QueueApplied),
+    QueueView(QueueView),
+    TrackPlayability(PlayabilityTold),
+    ResumeSave(Option<SavedPlayback>),
+    ResumeRevive(ResumeRevived),
+    OrderMerge(Vec<String>),
+    OrderQueue(OrderQueueTold),
+    OrderReplay(OrderReplayTold),
+    ListPrefs(ListPrefsTold),
+    ListCustomOrder(ListCustomOrderTold),
+    ListSort(ListSortTold),
+    ListView(ListViewTold),
+    ListMove(ListMoveTold),
+    ListAlias(Option<String>),
+    MusicRights(MusicRightsTold),
+    TrackKey(TrackKeyTold),
+    Selection(crate::octave::selection::SelectionTold),
+    DeclaredPlayback(DeclaredTold),
+    ModeLaunch(ModeLaunchTold),
+    ModeStay(ModeStayTold),
+    ModePage(ModePageTold),
+    ModePath(ModePathTold),
+    DeviceSettings(DeviceSettingsTold),
+    OfflineSurface(OfflineSurfaceTold),
+    OfflineSwitch(OfflineSwitchTold),
+    OfflineKept(OfflineKeptTold),
+    OfflinePlayable(OfflinePlayableTold),
+    OfflineOrder(#[ts(type = "Array<number>")] Vec<usize>),
+    OfflineSync(SyncActions),
+    OfflineSource(OfflineSourceTold),
+    SearchHistory(SearchHistoryTold),
+    Shelves(ShelvesTold),
+    LiveQueue(LiveQueue),
+    LiveGesture(LiveStep),
+    LiveClear(LiveStep),
+    LivePlayability(LivePlayabilityTold),
+    LiveSave(Option<SavedPlayback>),
+    LiveRestore(LiveRestored),
+    Player(Box<PlayerTold>),
+    PlayerEngine(Box<PlayerTold>),
+    PlayerState(Box<PlayerTold>),
+    /// La réponse a la forme du contrat de musique (`MusicStatus`, `MusicAlbumPage`,
+    /// `MusicPlaylistDetail`… de `@tentacle-tv/shared/music`), selon l'appel.
+    Music(#[ts(type = "unknown")] Value),
+    /// La forme du contrat des extensions (`ExternalActionOutcome`, `PendingMusicResponse`…), selon l'appel.
+    Extension(#[ts(type = "unknown")] Value),
+    MusicEvent(MusicEventTold),
+    Page(PageTold),
+    OfflineKeepItems(OfflineKeepItemsTold),
+    OfflineKeep(OfflineKeepTold),
+    OfflineDevice(Box<OfflineDeviceTold>),
+    OfflineLive(Box<OfflineLiveTold>),
+    OfflineCollection(OfflineCollectionTold),
+    PlaylistSharing(PlaylistSharingTold),
+    OfflineSyncRun(OfflineSyncRunTold),
+    Import(Box<super::import::door::ImportTold>),
+    ArtworkSources(Vec<String>),
+}
+
+pub async fn handle(context: &CoreContext, intent: OctaveIntent) -> Result<OctaveAnswer, Refusal> {
+    Ok(match intent {
+        OctaveIntent::QueueCreate(ask) => OctaveAnswer::QueueCreate(queue::create(*ask, &context.random)),
+        OctaveIntent::QueueApply(ask) => OctaveAnswer::QueueApply(queue::apply(*ask, &context.random)?),
+        OctaveIntent::QueueView(ask) => OctaveAnswer::QueueView(queue::view(*ask)),
+        OctaveIntent::TrackPlayability(ask) => OctaveAnswer::TrackPlayability(queue::playability(*ask)),
+        OctaveIntent::ResumeSave(ask) => OctaveAnswer::ResumeSave(queue::save(&ask)),
+        OctaveIntent::ResumeRevive(ask) => OctaveAnswer::ResumeRevive(queue::revive(*ask)),
+        OctaveIntent::OrderMerge(ask) => OctaveAnswer::OrderMerge(lists::order_merge(&ask)),
+        OctaveIntent::OrderQueue(ask) => OctaveAnswer::OrderQueue(lists::order_queue(*ask)),
+        OctaveIntent::OrderReplay(ask) => OctaveAnswer::OrderReplay(lists::order_replay(&ask)),
+        OctaveIntent::ListPrefs(ask) => OctaveAnswer::ListPrefs(lists::list_prefs(&ask)),
+        OctaveIntent::ListCustomOrder(ask) => OctaveAnswer::ListCustomOrder(lists::list_custom_order(&ask)),
+        OctaveIntent::ListSort(ask) => OctaveAnswer::ListSort(lists::list_sort(context, &ask).await?),
+        OctaveIntent::ListView(ask) => OctaveAnswer::ListView(
+            list_view(&context.services, &ask)
+                .await
+                .map_err(|_| Refusal("octave_unavailable"))?,
+        ),
+        OctaveIntent::ListMove(ask) => OctaveAnswer::ListMove(list_move(&ask)),
+        OctaveIntent::ListAlias {
+            recording,
+            title,
+            artist,
+        } => OctaveAnswer::ListAlias(list_alias(recording.as_deref(), &title, &artist)),
+        OctaveIntent::MusicRights { raw } => OctaveAnswer::MusicRights(account::music_rights(&raw)),
+        OctaveIntent::TrackKey { value } => OctaveAnswer::TrackKey(account::track_key(&value)),
+        OctaveIntent::Selection(ask) => OctaveAnswer::Selection(crate::octave::selection::selection(*ask)),
+        OctaveIntent::ArtworkSources { urls } => {
+            OctaveAnswer::ArtworkSources(super::player::artwork_sources::artwork_sources(context, urls)?)
+        }
+        OctaveIntent::DeclaredPlayback(ask) => OctaveAnswer::DeclaredPlayback(account::declared(&ask)),
+        OctaveIntent::ModeLaunch(ask) => OctaveAnswer::ModeLaunch(mode::mode_launch(context, &ask).await?),
+        OctaveIntent::ModeStay(facts) => OctaveAnswer::ModeStay(mode::mode_stay(&facts)),
+        OctaveIntent::ModePage(ask) => OctaveAnswer::ModePage(mode::mode_page(context, &ask).await?),
+        OctaveIntent::ModePath(ask) => OctaveAnswer::ModePath(mode::mode_path(&ask)),
+        OctaveIntent::DeviceSettings(ask) => {
+            OctaveAnswer::DeviceSettings(device_settings::device_settings(context, &ask).await?)
+        }
+        OctaveIntent::OfflineSurface(ask) => OctaveAnswer::OfflineSurface(offline::surface(&ask)),
+        OctaveIntent::OfflineSwitch(ask) => OctaveAnswer::OfflineSwitch(offline::switch(&ask)),
+        OctaveIntent::OfflineKept(ask) => OctaveAnswer::OfflineKept(offline::kept(&ask)),
+        OctaveIntent::OfflinePlayable(ask) => OctaveAnswer::OfflinePlayable(offline::playable(&ask)),
+        OctaveIntent::OfflineOrder(ask) => OctaveAnswer::OfflineOrder(offline::order(&ask)),
+        OctaveIntent::OfflineSync(ask) => OctaveAnswer::OfflineSync(offline::sync(&ask)),
+        OctaveIntent::OfflineSource(ask) => OctaveAnswer::OfflineSource(offline::source(&ask)),
+        OctaveIntent::SearchHistory(ask) => OctaveAnswer::SearchHistory(library::search_history(context, *ask).await?),
+        OctaveIntent::Shelves(ask) => OctaveAnswer::Shelves(library::shelves(*ask)),
+        OctaveIntent::LiveQueue => OctaveAnswer::LiveQueue(live::live_queue(context)),
+        OctaveIntent::LiveGesture { gesture } => OctaveAnswer::LiveGesture(live::live_gesture(context, &gesture)),
+        OctaveIntent::LiveClear => OctaveAnswer::LiveClear(live::live_clear(context)),
+        OctaveIntent::LivePlayability(ask) => OctaveAnswer::LivePlayability(live::live_playability(context, *ask)),
+        OctaveIntent::LiveSave(ask) => OctaveAnswer::LiveSave(live::live_save(context, &ask)),
+        OctaveIntent::LiveRestore { saved } => OctaveAnswer::LiveRestore(live::live_restore(context, &saved)),
+        OctaveIntent::Player(action) => OctaveAnswer::Player(Box::new(player::player(context, *action))),
+        OctaveIntent::PlayerEngine { event } => {
+            OctaveAnswer::PlayerEngine(Box::new(player::player_engine(context, &event)))
+        }
+        OctaveIntent::PlayerState => OctaveAnswer::PlayerState(Box::new(player::player_state(context))),
+        OctaveIntent::Music(call) => OctaveAnswer::Music(net::run(context, *call).await?),
+        OctaveIntent::Extension(call) => OctaveAnswer::Extension(extension::extension(context, *call).await?),
+        OctaveIntent::MusicEvent { event } => OctaveAnswer::MusicEvent(extension::music_event(context, &event)),
+        OctaveIntent::Page(ask) => OctaveAnswer::Page(super::pages::page(*ask)),
+        OctaveIntent::OfflineKeepItems(ask) => OctaveAnswer::OfflineKeepItems(offline_keep::keep_items(&ask)),
+        OctaveIntent::OfflineKeep(ask) => OctaveAnswer::OfflineKeep(offline_keep::keep(context, *ask).await),
+        OctaveIntent::OfflineDevice(ask) => OctaveAnswer::OfflineDevice(Box::new(offline_keep::device(&ask))),
+        OctaveIntent::OfflineCollection(ask) => OctaveAnswer::OfflineCollection(offline_collection::collection(&ask)),
+        OctaveIntent::OfflineSyncRun(ask) => OctaveAnswer::OfflineSyncRun(offline_sync::run(context, *ask).await),
+        OctaveIntent::PlaylistSharing => OctaveAnswer::PlaylistSharing(sharing::playlist_sharing(context).await),
+        OctaveIntent::OfflineLive(ask) => OctaveAnswer::OfflineLive(Box::new(offline_live::live(context, *ask).await)),
+        OctaveIntent::Import(ask) => OctaveAnswer::Import(Box::new(super::import::door::import(context, *ask).await)),
+    })
+}
+
+/// Une valeur JSON quelconque, pour les types générés.
+pub(super) type Unknown = Value;
+
+#[cfg(test)]
+mod live_tests;
+#[cfg(test)]
+pub(crate) mod tests;

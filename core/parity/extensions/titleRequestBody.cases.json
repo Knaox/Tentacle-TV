@@ -1,0 +1,8 @@
+{"cases":[
+{"name":"cas 1","input":{"key":"movie:603","lang":"fr"},"expected":{"mediaType":"movie","tmdbId":603,"lang":"fr"}},
+{"name":"cas 2","input":{"key":"tv:1399","lang":"en","seasons":[1,2]},"expected":{"mediaType":"tv","tmdbId":1399,"lang":"en","seasons":[1,2]}},
+{"name":"cas 3","input":{"key":"tv:1399","lang":"fr","seasons":[3],"origin":{"origin":"tv","platform":"appletv"}},"expected":{"mediaType":"tv","tmdbId":1399,"lang":"fr","seasons":[3],"origin":"tv","platform":"appletv"}},
+{"name":"cas 4","input":{"key":"movie:603","lang":"fr","origin":{"origin":"tv","platform":"androidtv"}},"expected":{"mediaType":"movie","tmdbId":603,"lang":"fr","origin":"tv","platform":"androidtv"}},
+{"name":"cas 5","input":{"key":"movie:603","lang":"fr","origin":null},"expected":{"mediaType":"movie","tmdbId":603,"lang":"fr"}},
+{"name":"cas 6","input":{"key":"film:603","lang":"fr"},"expected":null}
+]}

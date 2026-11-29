@@ -1,0 +1,16 @@
+{"cases":[
+{"name":"réponse","input":{"type":"ticket_reply","title":"Son absent","body":null},"expected":{"title":"notifications:ticketReplyTitle|{\"subject\":\"Son absent\"}","body":null}},
+{"name":"réponse d'avant","input":{"type":"ticket_reply","title":"Réponse sur \"Son absent\"","body":null},"expected":{"title":"notifications:ticketReplyTitle|{\"subject\":\"Son absent\"}","body":null}},
+{"name":"statut","input":{"type":"ticket_status","title":"Son absent","body":"resolved"},"expected":{"title":"notifications:ticketStatusTitle|{\"status\":\"tickets:statusResolved\",\"subject\":\"Son absent\"}","body":null}},
+{"name":"statut inconnu","input":{"type":"ticket_status","title":"Son absent","body":"planète"},"expected":{"title":"Son absent","body":null}},
+{"name":"statut d'avant","input":{"type":"ticket_status","title":"Ticket \"Son \"absent\"\" — En cours","body":null},"expected":{"title":"notifications:ticketStatusTitle|{\"status\":\"tickets:statusInProgress\",\"subject\":\"Son \\\"absent\\\"\"}","body":null}},
+{"name":"statut d'avant illisible","input":{"type":"ticket_status","title":"Ticket \"Son absent\" — Autre","body":null},"expected":{"title":"Ticket \"Son absent\" — Autre","body":null}},
+{"name":"nouveau","input":{"type":"ticket_new","title":"Son absent","body":"Alice\nPas de son sur Dark"},"expected":{"title":"notifications:ticketNewTitle|{\"subject\":\"Son absent\",\"username\":\"Alice\"}","body":"Pas de son sur Dark"}},
+{"name":"réponse d'un membre","input":{"type":"ticket_user_reply","title":"Son absent","body":"Alice\nMerci"},"expected":{"title":"notifications:ticketUserReplyTitle|{\"subject\":\"Son absent\",\"username\":\"Alice\"}","body":"Merci"}},
+{"name":"fermé","input":{"type":"ticket_user_closed","title":"Son absent","body":"Alice"},"expected":{"title":"notifications:ticketUserClosedTitle|{\"subject\":\"Son absent\",\"username\":\"\"}","body":"Alice"}},
+{"name":"sans corps","input":{"type":"ticket_new","title":"Son absent","body":null},"expected":{"title":"notifications:ticketNewTitle|{\"subject\":\"Son absent\",\"username\":\"\"}","body":null}},
+{"name":"playlist","input":{"type":"music_playlist_shared","title":"Soirée","body":"Bob"},"expected":{"title":"notifications:musicPlaylistSharedTitle|{\"name\":\"Bob\",\"playlist\":\"Soirée\"}","body":null}},
+{"name":"famille","input":{"type":"family_invite","title":"Carole","body":null},"expected":{"title":"family:notifications.family_invite|{\"name\":\"Carole\"}","body":null}},
+{"name":"arrivée","input":{"type":"library_added","title":"Dune","body":"Le film est arrivé"},"expected":{"title":"Dune","body":"Le film est arrivé"}},
+{"name":"vide","input":{"type":"library_added","title":"Dune","body":""},"expected":{"title":"Dune","body":null}}
+]}

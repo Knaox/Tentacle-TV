@@ -1,0 +1,12 @@
+# Configuration cargo du cœur. ⚠️ Pas de `target-dir` ici : le dossier de
+# compilation vit hors du dépôt, posé par `core/tools/env.sh`.
+
+[env]
+# Les types TypeScript des messages de la porte, générés par `cargo test`
+# (ts-rs) là où les clients les lisent.
+TS_RS_EXPORT_DIR = { value = "packages/core/src/generated", relative = true }
+# Un grand entier (`i64`, `u64` : une date en millisecondes, une taille en
+# octets) est un `number` côté client, pas un `bigint` : il traverse la porte
+# en JSON, où c'est un nombre, et tient largement dans les 53 bits d'un
+# flottant. Réglage COMMUN : sans lui, chaque axe l'annotait champ par champ.
+TS_RS_LARGE_INT = "number"

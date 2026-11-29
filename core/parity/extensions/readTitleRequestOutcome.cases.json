@@ -1,0 +1,18 @@
+{"cases":[
+{"name":"cas 1","input":{"raw":null},"expected":null},
+{"name":"cas 2","input":{},"expected":null},
+{"name":"cas 3","input":{"raw":"ok"},"expected":null},
+{"name":"cas 4","input":{"raw":[]},"expected":null},
+{"name":"cas 5","input":{"raw":{}},"expected":null},
+{"name":"cas 6","input":{"raw":{"ok":true}},"expected":{"kind":"done","ok":true,"message":null,"state":null}},
+{"name":"cas 7","input":{"raw":{"ok":false,"message":"  Quota atteint.  "}},"expected":{"kind":"done","ok":false,"message":"Quota atteint.","state":null}},
+{"name":"cas 8","input":{"raw":{"ok":true,"message":4,"state":{"badge":{"label":"Demandé","tone":"info"},"request":null}}},"expected":{"kind":"done","ok":true,"message":null,"state":{"badge":{"label":"Demandé","tone":"info"},"request":null}}},
+{"name":"cas 9","input":{"raw":{"ok":"true"}},"expected":null},
+{"name":"cas 10","input":{"raw":{"ok":1}},"expected":null},
+{"name":"cas 11","input":{"raw":{"href":"/guet/tv/1399"}},"expected":{"kind":"open","href":"/guet/tv/1399"}},
+{"name":"cas 12","input":{"raw":{"href":"/guet/tv/1399","ok":false}},"expected":{"kind":"open","href":"/guet/tv/1399"}},
+{"name":"cas 13","input":{"raw":{"href":"//ailleurs.test","ok":true,"message":"mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm"}},"expected":{"kind":"done","ok":true,"message":"mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm","state":null}},
+{"name":"cas 14","input":{"raw":{"href":"https://ailleurs.test"}},"expected":null},
+{"name":"cas 15","input":{"raw":{"ok":true,"state":"illisible"}},"expected":{"kind":"done","ok":true,"message":null,"state":null}},
+{"name":"cas 16","input":{"raw":{"ok":false,"state":{}}},"expected":{"kind":"done","ok":false,"message":null,"state":{"badge":null,"request":null}}}
+]}

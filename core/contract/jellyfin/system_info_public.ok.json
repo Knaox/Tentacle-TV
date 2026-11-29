@@ -1,0 +1,16 @@
+{
+  "about": "L'identité publique d'un Jellyfin prêt.",
+  "source": "documenté — API de Jellyfin 10.11, pas encore relevé sur un serveur réel",
+  "method": "GET",
+  "path": "/System/Info/Public",
+  "status": 200,
+  "body": {
+    "LocalAddress": "http://jellyfin.test:8096",
+    "ServerName": "Salon",
+    "Version": "10.11.0",
+    "ProductName": "Jellyfin Server",
+    "OperatingSystem": "",
+    "Id": "00000000000000000000000000000000",
+    "StartupWizardCompleted": true
+  }
+}

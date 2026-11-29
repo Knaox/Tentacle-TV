@@ -1,0 +1,11 @@
+{
+  "about": "La TV demande un code au relais.",
+  "source": "lu dans le code des clients (packages/api-client/src/hooks/useRelayPairing.ts) — pas relevé sur le relais",
+  "method": "POST",
+  "path": "/generate",
+  "status": 200,
+  "body": {
+    "code": "WXYZ",
+    "expiresIn": 300
+  }
+}

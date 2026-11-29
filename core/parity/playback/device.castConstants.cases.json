@@ -1,0 +1,3 @@
+{"cases":[
+{"name":"le récepteur par défaut","input":null,"expected":{"engine":{"engine":"cast","videoCodecs":["h264"],"hdr":{"hdr10":false,"hdr10Plus":false,"hlg":false,"dolbyVision":false,"dolbyVisionEnhancementLayer":false},"audioCodecs":["aac","mp3"],"maxAudioChannels":2,"segmentContainer":"ts"},"maxWidth":1920,"maxHeight":1080,"textSubtitles":["vtt","webvtt","srt","subrip","ass","ssa"],"defaultMaxBitrate":20000000}}
+]}

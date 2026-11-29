@@ -1,0 +1,14 @@
+{
+  "about": "Retirer un favori.",
+  "source": "enregistré — Jellyfin 10.11.11 jetable local (compte Knaoxtest), neutralisé ; champ `Key` des données du compte retiré (un identifiant de titre que gitleaks prend pour une clé)",
+  "method": "DELETE",
+  "path": "/Users/11111111111111111111111111111111/FavoriteItems/bb432ee1ca4fcf2d678a56002a4150c3",
+  "status": 200,
+  "body": {
+    "PlaybackPositionTicks": 0,
+    "PlayCount": 0,
+    "IsFavorite": false,
+    "Played": false,
+    "ItemId": "bb432ee1ca4fcf2d678a56002a4150c3"
+  }
+}

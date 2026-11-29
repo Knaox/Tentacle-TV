@@ -1,0 +1,15 @@
+{
+ "about": "Octave en direct — rapport d'écoute : le début (POST Sessions).",
+ "source": "enregistré — Jellyfin 10.11.11 jetable (local), jeton d'un compte NON administrateur, 13/11/2026 ; identifiants neutralisés",
+ "method": "POST",
+ "path": "/Sessions/Playing",
+ "status": 204,
+ "sent": {
+  "CanSeek": true,
+  "IsPaused": false,
+  "ItemId": "00000000000000000000000000000130",
+  "MediaSourceId": "00000000000000000000000000000130",
+  "PlayMethod": "DirectPlay",
+  "PositionTicks": 0
+ }
+}

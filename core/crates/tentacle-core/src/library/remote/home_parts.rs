@@ -1,0 +1,70 @@
+//! Les lectures de l'accueil À PART de sa page entière : les RANGÉES décrites seules (mise en
+//! page et bibliothèques), que l'accueil demande EN MÊME TEMPS que la page pour monter ses
+//! rangées sans attendre la bannière (D-32 : chez Damien, une vague de serveur de moins en série),
+//! et les titres « Pour vous » de la bannière.
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use super::detail;
+use super::fetch::{Remote, join_all};
+use super::home_page::{HomeRowModel, describe_row};
+use super::libraries::{futures_pair, library_views};
+use crate::context::CoreContext;
+use crate::door::Refusal;
+use crate::jellyfin::models::MediaItem;
+use crate::library::home::hero::has_hero_image;
+use crate::library::home::prefs::home_layout;
+use crate::library::home::reco_hero::{RecoPick, reco_hero_picks, visit_seed};
+
+/// Les rangées de l'accueil, décrites, et la taille de leurs cartes — sans la bannière.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct HomeRowsModel {
+    /// `compact`, `normal`, `large`.
+    pub card_density: String,
+    pub rows: Vec<HomeRowModel>,
+}
+
+/// Les rangées visibles du compte, dans son ordre (celles de `home_page`, à l'identique).
+/// La mise en page et les NOMS des bibliothèques, de front (D-32) : décrire une rangée n'attend
+/// ni les comptes ni les titres au hasard de chaque bibliothèque (dix requêtes de plus, une
+/// vague de plus chez le serveur), seulement `Views`.
+pub async fn home_rows(context: &CoreContext) -> Result<HomeRowsModel, Refusal> {
+    let remote = Remote::open(context)?;
+    let (view, entries) = futures_pair(home_layout(context), library_views(&remote)).await;
+    let view = view?;
+    let entries = entries.unwrap_or_default();
+    Ok(HomeRowsModel {
+        card_density: view.layout.card_density,
+        rows: view
+            .rows
+            .iter()
+            .filter(|row| row.enabled)
+            .filter_map(|row| describe_row(&row.key, &entries))
+            .collect(),
+    })
+}
+
+/// Les titres de la bannière « Pour vous » : la page des recommandations du compte, puis chaque
+/// titre retenu lu dans Jellyfin (un titre effacé est sauté). Vide : la reprise prend le relais.
+pub(super) async fn reco_hero_items(context: &CoreContext, remote: &Remote, kind: &str) -> Vec<(MediaItem, String)> {
+    let Ok(page) = crate::discovery::door_reco::reco_page_for_view(context).await else {
+        return Vec::new();
+    };
+    let picks = reco_hero_picks(&page.page, kind, visit_seed());
+    let reads = picks
+        .iter()
+        .map(|RecoPick { id, key }| {
+            Box::pin(async move { detail::item(remote, id).await.ok().map(|item| (item, key.clone())) })
+                as std::pin::Pin<Box<_>>
+        })
+        .collect();
+    join_all(reads)
+        .await
+        .into_iter()
+        .flatten()
+        .filter(|(item, _)| has_hero_image(item))
+        .collect()
+}

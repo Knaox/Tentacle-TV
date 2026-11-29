@@ -1,0 +1,545 @@
+{
+  "sections": [
+    {
+      "id": "playback",
+      "railGroup": "watch",
+      "label": {"ns": "settingsWeb", "key": "sections.playback.label"},
+      "intro": {"ns": "settingsWeb", "key": "sections.playback.intro"},
+      "groups": [
+        {
+          "id": "player",
+          "title": {"ns": "settingsWeb", "key": "groups.playback.player"},
+          "entries": [
+            {
+              "id": "playbackMode",
+              "scope": "account",
+              "label": {"ns": "settingsWeb", "key": "entries.playbackMode.label"},
+              "description": {"ns": "settingsWeb", "key": "entries.playbackMode.description"},
+              "keywords": {"ns": "settingsWeb", "key": "entries.playbackMode.keywords"}
+            },
+            {
+              "id": "skipPassages",
+              "scope": "account",
+              "label": {"ns": "settingsWeb", "key": "entries.skipPassages.label"},
+              "description": {"ns": "settingsWeb", "key": "entries.skipPassages.description"},
+              "keywords": {"ns": "settingsWeb", "key": "entries.skipPassages.keywords"},
+              "advanced": true
+            }
+          ]
+        },
+        {
+          "id": "nextEpisode",
+          "title": {"ns": "settingsWeb", "key": "groups.playback.nextEpisode"},
+          "entries": [
+            {
+              "id": "upNext",
+              "scope": "account",
+              "label": {"ns": "settingsWeb", "key": "entries.upNext.label"},
+              "description": {"ns": "settingsWeb", "key": "entries.upNext.description"},
+              "keywords": {"ns": "settingsWeb", "key": "entries.upNext.keywords"}
+            },
+            {
+              "id": "stillWatching",
+              "scope": "account",
+              "label": {"ns": "settingsWeb", "key": "entries.stillWatching.label"},
+              "description": {"ns": "settingsWeb", "key": "entries.stillWatching.description"},
+              "keywords": {"ns": "settingsWeb", "key": "entries.stillWatching.keywords"},
+              "capability": "playback.stillWatching"
+            }
+          ]
+        },
+        {
+          "id": "data",
+          "title": {"ns": "settingsWeb", "key": "groups.playback.data"},
+          "entries": [
+            {
+              "id": "dataSaver",
+              "scope": "device",
+              "label": {"ns": "settingsWeb", "key": "entries.dataSaver.label"},
+              "description": {"ns": "settingsWeb", "key": "entries.dataSaver.description"},
+              "keywords": {"ns": "settingsWeb", "key": "entries.dataSaver.keywords"}
+            }
+          ]
+        },
+        {
+          "id": "video",
+          "title": {"ns": "settingsWeb", "key": "groups.playback.video"},
+          "entries": [
+            {
+              "id": "hdrAuto",
+              "scope": "device",
+              "label": {"ns": "settingsWeb", "key": "entries.hdrAuto.label"},
+              "description": {"ns": "settingsWeb", "key": "entries.hdrAuto.description"},
+              "keywords": {"ns": "settingsWeb", "key": "entries.hdrAuto.keywords"},
+              "requires": ["hdrAuto"]
+            },
+            {
+              "id": "hardwareDecoding",
+              "scope": "device",
+              "label": {"ns": "settingsWeb", "key": "entries.hardwareDecoding.label"},
+              "description": {"ns": "settingsWeb", "key": "entries.hardwareDecoding.description"},
+              "keywords": {"ns": "settingsWeb", "key": "entries.hardwareDecoding.keywords"},
+              "requires": ["hardwareDecoding"],
+              "advanced": true
+            },
+            {
+              "id": "linuxSession",
+              "scope": "device",
+              "label": {"ns": "settingsWeb", "key": "entries.linuxSession.label"},
+              "description": {"ns": "settingsWeb", "key": "entries.linuxSession.description"},
+              "keywords": {"ns": "settingsWeb", "key": "entries.linuxSession.keywords"},
+              "requires": ["linuxSession"],
+              "advanced": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "languages",
+      "railGroup": "watch",
+      "label": {"ns": "settingsWeb", "key": "sections.languages.label"},
+      "intro": {"ns": "settingsWeb", "key": "sections.languages.intro"},
+      "groups": [
+        {
+          "id": "tracks",
+          "title": {"ns": "settingsWeb", "key": "groups.languages.tracks"},
+          "entries": [
+            {
+              "id": "libraryTracks",
+              "scope": "account",
+              "label": {"ns": "settingsWeb", "key": "entries.libraryTracks.label"},
+              "description": {"ns": "settingsWeb", "key": "entries.libraryTracks.description"},
+              "keywords": {"ns": "settingsWeb", "key": "entries.libraryTracks.keywords"}
+            }
+          ]
+        },
+        {
+          "id": "interface",
+          "title": {"ns": "settingsWeb", "key": "groups.languages.interface"},
+          "entries": [
+            {
+              "id": "interfaceLanguage",
+              "scope": "account",
+              "label": {"ns": "settingsWeb", "key": "entries.interfaceLanguage.label"},
+              "description": {"ns": "settingsWeb", "key": "entries.interfaceLanguage.description"},
+              "keywords": {"ns": "settingsWeb", "key": "entries.interfaceLanguage.keywords"}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "downloads",
+      "railGroup": "watch",
+      "label": {"ns": "settingsWeb", "key": "sections.downloads.label"},
+      "intro": {"ns": "settingsWeb", "key": "sections.downloads.intro"},
+      "groups": [
+        {
+          "id": "storage",
+          "title": {"ns": "settingsWeb", "key": "groups.downloads.storage"},
+          "entries": [
+            {
+              "id": "downloadsLocation",
+              "scope": "device",
+              "label": {"ns": "settingsWeb", "key": "entries.downloadsLocation.label"},
+              "description": {"ns": "settingsWeb", "key": "entries.downloadsLocation.description"},
+              "keywords": {"ns": "settingsWeb", "key": "entries.downloadsLocation.keywords"},
+              "requires": ["downloads"]
+            },
+            {
+              "id": "downloadsSpace",
+              "scope": null,
+              "label": {"ns": "settingsWeb", "key": "entries.downloadsSpace.label"},
+              "description": {"ns": "settingsWeb", "key": "entries.downloadsSpace.description"},
+              "requires": ["downloads"]
+            }
+          ]
+        },
+        {
+          "id": "transfers",
+          "title": {"ns": "settingsWeb", "key": "groups.downloads.transfers"},
+          "entries": [
+            {
+              "id": "downloadsBackground",
+              "scope": "device",
+              "label": {"ns": "settingsWeb", "key": "entries.downloadsBackground.label"},
+              "description": {"ns": "settingsWeb", "key": "entries.downloadsBackground.description"},
+              "keywords": {"ns": "settingsWeb", "key": "entries.downloadsBackground.keywords"},
+              "requires": ["downloads", "backgroundTransfers"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "appearance",
+      "railGroup": "interface",
+      "label": {"ns": "settingsWeb", "key": "sections.appearance.label"},
+      "intro": {"ns": "settingsWeb", "key": "sections.appearance.intro"},
+      "groups": [
+        {
+          "id": "theme",
+          "title": {"ns": "settingsWeb", "key": "groups.appearance.theme"},
+          "entries": [
+            {
+              "id": "theme",
+              "scope": "device",
+              "label": {"ns": "settingsWeb", "key": "entries.theme.label"},
+              "description": {"ns": "settingsWeb", "key": "entries.theme.description"},
+              "keywords": {"ns": "settingsWeb", "key": "entries.theme.keywords"}
+            }
+          ]
+        },
+        {
+          "id": "effects",
+          "title": {"ns": "settingsWeb", "key": "groups.appearance.effects"},
+          "entries": [
+            {
+              "id": "liquidGlass",
+              "scope": "device",
+              "label": {"ns": "settingsWeb", "key": "entries.liquidGlass.label"},
+              "description": {"ns": "settingsWeb", "key": "entries.liquidGlass.description"},
+              "keywords": {"ns": "settingsWeb", "key": "entries.liquidGlass.keywords"},
+              "requires": ["glassToggle"]
+            }
+          ]
+        },
+        {
+          "id": "octave",
+          "title": {"ns": "settingsWeb", "key": "groups.appearance.octave"},
+          "entries": [
+            {
+              "id": "octaveAppearance",
+              "scope": "octave",
+              "label": {"ns": "settingsWeb", "key": "entries.octaveAppearance.label"},
+              "description": {"ns": "settingsWeb", "key": "entries.octaveAppearance.description"},
+              "keywords": {"ns": "settingsWeb", "key": "entries.octaveAppearance.keywords"},
+              "requires": ["octave"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "personalization",
+      "railGroup": "interface",
+      "label": {"ns": "settingsWeb", "key": "sections.personalization.label"},
+      "intro": {"ns": "settingsWeb", "key": "sections.personalization.intro"},
+      "groups": [
+        {
+          "id": "startup",
+          "title": {"ns": "settingsWeb", "key": "groups.personalization.startup"},
+          "entries": [
+            {
+              "id": "octaveStartup",
+              "scope": "device",
+              "label": {"ns": "settingsWeb", "key": "entries.octaveStartup.label"},
+              "description": {"ns": "settingsWeb", "key": "entries.octaveStartup.description"},
+              "keywords": {"ns": "settingsWeb", "key": "entries.octaveStartup.keywords"},
+              "requires": ["octave"]
+            }
+          ]
+        },
+        {
+          "id": "hero",
+          "title": {"ns": "settingsWeb", "key": "groups.personalization.hero"},
+          "entries": [
+            {
+              "id": "heroSource",
+              "scope": "account",
+              "label": {"ns": "settingsWeb", "key": "entries.heroSource.label"},
+              "description": {"ns": "settingsWeb", "key": "entries.heroSource.description"},
+              "keywords": {"ns": "settingsWeb", "key": "entries.heroSource.keywords"},
+              "requires": ["online"]
+            }
+          ]
+        },
+        {
+          "id": "rows",
+          "title": {"ns": "settingsWeb", "key": "groups.personalization.rows"},
+          "entries": [
+            {
+              "id": "cardDensity",
+              "scope": "account",
+              "label": {"ns": "settingsWeb", "key": "entries.cardDensity.label"},
+              "description": {"ns": "settingsWeb", "key": "entries.cardDensity.description"},
+              "keywords": {"ns": "settingsWeb", "key": "entries.cardDensity.keywords"},
+              "requires": ["online"]
+            },
+            {
+              "id": "homeRows",
+              "scope": "account",
+              "label": {"ns": "settingsWeb", "key": "entries.homeRows.label"},
+              "description": {"ns": "settingsWeb", "key": "entries.homeRows.description"},
+              "keywords": {"ns": "settingsWeb", "key": "entries.homeRows.keywords"},
+              "requires": ["online"]
+            }
+          ]
+        },
+        {
+          "id": "previews",
+          "title": {"ns": "settingsWeb", "key": "groups.personalization.previews"},
+          "entries": [
+            {
+              "id": "trailerPreviews",
+              "scope": "device",
+              "label": {"ns": "settingsWeb", "key": "entries.trailerPreviews.label"},
+              "description": {"ns": "settingsWeb", "key": "entries.trailerPreviews.description"},
+              "keywords": {"ns": "settingsWeb", "key": "entries.trailerPreviews.keywords"},
+              "capability": "trailers.preview"
+            },
+            {
+              "id": "trailerPreviewDelay",
+              "scope": "device",
+              "label": {"ns": "settingsWeb", "key": "entries.trailerPreviewDelay.label"},
+              "description": {"ns": "settingsWeb", "key": "entries.trailerPreviewDelay.description"},
+              "keywords": {"ns": "settingsWeb", "key": "entries.trailerPreviewDelay.keywords"},
+              "capability": "trailers.preview"
+            }
+          ]
+        },
+        {
+          "id": "reco",
+          "title": {"ns": "settingsWeb", "key": "groups.personalization.reco"},
+          "entries": [
+            {
+              "id": "trendingNow",
+              "scope": "account",
+              "label": {"ns": "settingsWeb", "key": "entries.trendingNow.label"},
+              "description": {"ns": "settingsWeb", "key": "entries.trendingNow.description"},
+              "keywords": {"ns": "settingsWeb", "key": "entries.trendingNow.keywords"},
+              "requires": ["online"],
+              "capability": "reco.trending"
+            },
+            {
+              "id": "recoPersonalized",
+              "scope": "account",
+              "label": {"ns": "settingsWeb", "key": "entries.recoPersonalized.label"},
+              "description": {"ns": "settingsWeb", "key": "entries.recoPersonalized.description"},
+              "keywords": {"ns": "settingsWeb", "key": "entries.recoPersonalized.keywords"},
+              "requires": ["online"]
+            },
+            {
+              "id": "recoVigie",
+              "scope": "account",
+              "label": {"ns": "settingsWeb", "key": "entries.recoVigie.label"},
+              "description": {"ns": "settingsWeb", "key": "entries.recoVigie.description"},
+              "keywords": {"ns": "settingsWeb", "key": "entries.recoVigie.keywords"},
+              "requires": ["online", "vigieReco"]
+            },
+            {
+              "id": "recoCommunity",
+              "scope": "account",
+              "label": {"ns": "settingsWeb", "key": "entries.recoCommunity.label"},
+              "description": {"ns": "settingsWeb", "key": "entries.recoCommunity.description"},
+              "keywords": {"ns": "settingsWeb", "key": "entries.recoCommunity.keywords"},
+              "requires": ["online"]
+            },
+            {
+              "id": "recoShareHistory",
+              "scope": "account",
+              "label": {"ns": "settingsWeb", "key": "entries.recoShareHistory.label"},
+              "description": {"ns": "settingsWeb", "key": "entries.recoShareHistory.description"},
+              "keywords": {"ns": "settingsWeb", "key": "entries.recoShareHistory.keywords"},
+              "requires": ["online"]
+            },
+            {
+              "id": "recoBalance",
+              "scope": "account",
+              "label": {"ns": "settingsWeb", "key": "entries.recoBalance.label"},
+              "description": {"ns": "settingsWeb", "key": "entries.recoBalance.description"},
+              "keywords": {"ns": "settingsWeb", "key": "entries.recoBalance.keywords"},
+              "requires": ["online"]
+            },
+            {
+              "id": "recoReset",
+              "scope": null,
+              "label": {"ns": "settingsWeb", "key": "entries.recoReset.label"},
+              "description": {"ns": "settingsWeb", "key": "entries.recoReset.description"},
+              "keywords": {"ns": "settingsWeb", "key": "entries.recoReset.keywords"},
+              "requires": ["online"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "family",
+      "railGroup": "you",
+      "label": {"ns": "settingsWeb", "key": "sections.family.label"},
+      "intro": {"ns": "settingsWeb", "key": "sections.family.intro"},
+      "groups": [
+        {
+          "id": "profiles",
+          "title": {"ns": "settingsWeb", "key": "groups.family.profiles"},
+          "entries": [
+            {
+              "id": "familyProfiles",
+              "scope": "account",
+              "label": {"ns": "settingsWeb", "key": "entries.familyProfiles.label"},
+              "description": {"ns": "settingsWeb", "key": "entries.familyProfiles.description"},
+              "keywords": {"ns": "settingsWeb", "key": "entries.familyProfiles.keywords"},
+              "requires": ["family", "familyEntry"]
+            }
+          ]
+        },
+        {
+          "id": "myPin",
+          "title": {"ns": "settingsWeb", "key": "groups.family.myPin"},
+          "entries": [
+            {
+              "id": "familyPin",
+              "scope": "account",
+              "label": {"ns": "settingsWeb", "key": "entries.familyPin.label"},
+              "description": {"ns": "settingsWeb", "key": "entries.familyPin.description"},
+              "keywords": {"ns": "settingsWeb", "key": "entries.familyPin.keywords"},
+              "requires": ["family", "familyEntry", "personal"]
+            }
+          ]
+        },
+        {
+          "id": "launch",
+          "title": {"ns": "settingsWeb", "key": "groups.family.launch"},
+          "entries": [
+            {
+              "id": "askAtLaunch",
+              "scope": "device",
+              "label": {"ns": "settingsWeb", "key": "entries.askAtLaunch.label"},
+              "description": {"ns": "settingsWeb", "key": "entries.askAtLaunch.description"},
+              "keywords": {"ns": "settingsWeb", "key": "entries.askAtLaunch.keywords"},
+              "requires": ["family", "canSwitchProfile", "personal", "launchAsked"]
+            }
+          ]
+        },
+        {
+          "id": "leave",
+          "title": {"ns": "settingsWeb", "key": "groups.family.leave"},
+          "entries": [
+            {
+              "id": "familyLeave",
+              "scope": null,
+              "label": {"ns": "settingsWeb", "key": "entries.familyLeave.label"},
+              "description": {"ns": "settingsWeb", "key": "entries.familyLeave.description"},
+              "keywords": {"ns": "settingsWeb", "key": "entries.familyLeave.keywords"},
+              "requires": ["family", "familyEntry", "personal"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "security",
+      "railGroup": "you",
+      "label": {"ns": "settingsWeb", "key": "sections.security.label"},
+      "intro": {"ns": "settingsWeb", "key": "sections.security.intro"},
+      "groups": [
+        {
+          "id": "signIn",
+          "title": {"ns": "settingsWeb", "key": "groups.security.signIn"},
+          "entries": [
+            {
+              "id": "password",
+              "scope": "account",
+              "label": {"ns": "settingsWeb", "key": "entries.password.label"},
+              "description": {"ns": "settingsWeb", "key": "entries.password.description"},
+              "keywords": {"ns": "settingsWeb", "key": "entries.password.keywords"},
+              "requires": ["online", "personal", "manageAccount"]
+            },
+            {
+              "id": "pairedDevices",
+              "scope": "account",
+              "label": {"ns": "settingsWeb", "key": "entries.pairedDevices.label"},
+              "description": {"ns": "settingsWeb", "key": "entries.pairedDevices.description"},
+              "keywords": {"ns": "settingsWeb", "key": "entries.pairedDevices.keywords"},
+              "requires": ["online", "personal", "pairDevices"]
+            }
+          ]
+        },
+        {
+          "id": "linked",
+          "title": {"ns": "settingsWeb", "key": "groups.security.linked"},
+          "entries": [
+            {
+              "id": "linkedAccounts",
+              "scope": "account",
+              "label": {"ns": "settingsWeb", "key": "entries.linkedAccounts.label"},
+              "description": {"ns": "settingsWeb", "key": "entries.linkedAccounts.description"},
+              "keywords": {"ns": "settingsWeb", "key": "entries.linkedAccounts.keywords"},
+              "requires": ["online"]
+            }
+          ]
+        },
+        {
+          "id": "thisDevice",
+          "title": {"ns": "settingsWeb", "key": "groups.security.thisDevice"},
+          "entries": [
+            {
+              "id": "changeServer",
+              "scope": "device",
+              "label": {"ns": "settingsWeb", "key": "entries.changeServer.label"},
+              "description": {"ns": "settingsWeb", "key": "entries.changeServer.description"},
+              "keywords": {"ns": "settingsWeb", "key": "entries.changeServer.keywords"},
+              "requires": ["desktopApp", "personal"]
+            },
+            {
+              "id": "clearCache",
+              "scope": "device",
+              "label": {"ns": "settingsWeb", "key": "entries.clearCache.label"},
+              "description": {"ns": "settingsWeb", "key": "entries.clearCache.description"},
+              "keywords": {"ns": "settingsWeb", "key": "entries.clearCache.keywords"},
+              "requires": ["online"]
+            }
+          ]
+        },
+        {
+          "id": "danger",
+          "title": {"ns": "settingsWeb", "key": "groups.security.danger"},
+          "entries": [
+            {
+              "id": "deleteAccount",
+              "scope": "account",
+              "label": {"ns": "settingsWeb", "key": "entries.deleteAccount.label"},
+              "description": {"ns": "settingsWeb", "key": "entries.deleteAccount.description"},
+              "keywords": {"ns": "settingsWeb", "key": "entries.deleteAccount.keywords"},
+              "requires": ["online", "personal", "manageAccount"]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "legacyPaths": {
+    "data": "/settings/playback#dataSaver",
+    "media-languages": "/settings/languages#libraryTracks",
+    "password": "/settings/security#password",
+    "devices": "/settings/security#pairedDevices"
+  },
+  "equivalents": {
+    "control:photo": {"elsewhere": "La photo se change par le menu de l'avatar (« Changer la photo », galerie des personnages)."},
+    "control:userName": {"elsewhere": "Le nom du compte est une information, affichée dans le menu de l'avatar."},
+    "control:switchProfile": {"elsewhere": "Changer de profil : un geste du menu de l'avatar, pas un réglage."},
+    "control:askAtLaunch": {"wide": "askAtLaunch"},
+    "control:intros": {"wide": "skipPassages"},
+    "control:nextAutoPlay": {"wide": "upNext"},
+    "control:stillWatching": {"wide": "stillWatching"},
+    "control:language": {"wide": "interfaceLanguage"},
+    "control:trendingNow": {"wide": "trendingNow"},
+    "control:theme": {"wide": "theme"},
+    "control:dataSaver": {"wide": "dataSaver"},
+    "control:advancedOnDesktop": {"elsewhere": "Renvoi vers l'app de bureau : l'écran large EST cet endroit, chaque réglage fin y a sa ligne."},
+    "pane:password": {"wide": "password"},
+    "pane:mediaLanguages": {"wide": "libraryTracks"},
+    "pane:personalization": {"wide": "heroSource"},
+    "pane:devices": {"wide": "pairedDevices"},
+    "pane:invites": {"elsewhere": "Les invitations relèvent de l'administration (Administration › Utilisateurs)."},
+    "screen:family": {"wide": "familyProfiles"},
+    "screen:sessions": {"elsewhere": "Les sessions en cours relèvent de l'administration (Administration › Sessions)."},
+    "screen:support": {"elsewhere": "Le support est une page de l'app (menu de l'avatar), pas un réglage."},
+    "screen:about": {"elsewhere": "« À propos » est une page de l'app (menu de l'avatar), pas un réglage."},
+    "action:clearCache": {"wide": "clearCache"},
+    "action:deleteAccount": {"wide": "deleteAccount"},
+    "action:privacyPolicy": {"elsewhere": "La politique de confidentialité se lit depuis « À propos »."},
+    "block:scopeIntro": {"elsewhere": "La phrase de portée : chaque rubrique du web large a la sienne (`sections.<id>.intro`)."}
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "about": "Une déconnexion : le jeton meurt chez Jellyfin.",
+  "source": "documenté — API de Jellyfin 10.11, pas encore relevé sur un serveur réel",
+  "method": "POST",
+  "path": "/Sessions/Logout",
+  "status": 204,
+  "bodyText": ""
+}

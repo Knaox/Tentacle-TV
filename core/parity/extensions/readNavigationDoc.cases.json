@@ -1,0 +1,21 @@
+{"cases":[
+{"name":"cas 1","input":{"raw":{"items":[]}},"expected":{"items":[]}},
+{"name":"cas 2","input":{"raw":{"items":[{"path":"/guet","label":"  Mon   catalogue ","primary":true}]}},"expected":{"items":[{"path":"/guet","label":"Mon catalogue","primary":true}]}},
+{"name":"cas 3","input":{"raw":{"items":[{"path":"/guet","label":null,"primary":false,"hidden":true},{"path":"/b","primary":true,"hidden":false}]}},"expected":{"items":[{"path":"/guet","label":null,"primary":false,"hidden":true},{"path":"/b","label":null,"primary":true}]}},
+{"name":"cas 4","input":{"raw":{"items":[{"path":"/guet","primary":true,"hidden":null}]}},"expected":null},
+{"name":"cas 5","input":{"raw":{"items":[{"path":"/guet","primary":true,"hidden":"true"}]}},"expected":null},
+{"name":"cas 6","input":{"raw":{"items":[{"path":"/guet","primary":"true"}]}},"expected":null},
+{"name":"cas 7","input":{"raw":{"items":[{"path":"/guet"}]}},"expected":null},
+{"name":"cas 8","input":{"raw":{"items":[{"path":"guet","primary":true}]}},"expected":null},
+{"name":"cas 9","input":{"raw":{"items":[{"path":"/guet","label":"<i>x</i>","primary":true}]}},"expected":null},
+{"name":"cas 10","input":{"raw":{"items":[{"path":"/guet","label":"","primary":true}]}},"expected":null},
+{"name":"cas 11","input":{"raw":{"items":[{"path":"/guet","label":4,"primary":true}]}},"expected":null},
+{"name":"cas 12","input":{"raw":{"items":[{"path":"/a","primary":true},null]}},"expected":null},
+{"name":"cas 13","input":{"raw":{"items":[["/a",true]]}},"expected":null},
+{"name":"cas 14","input":{"raw":{"items":[{"path":"/p0","primary":true},{"path":"/p1","primary":true},{"path":"/p2","primary":true},{"path":"/p3","primary":true},{"path":"/p4","primary":true},{"path":"/p5","primary":true},{"path":"/p6","primary":true},{"path":"/p7","primary":true},{"path":"/p8","primary":true},{"path":"/p9","primary":true},{"path":"/p10","primary":true},{"path":"/p11","primary":true},{"path":"/p12","primary":true},{"path":"/p13","primary":true},{"path":"/p14","primary":true},{"path":"/p15","primary":true},{"path":"/p16","primary":true},{"path":"/p17","primary":true},{"path":"/p18","primary":true},{"path":"/p19","primary":true},{"path":"/p20","primary":true}]}},"expected":null},
+{"name":"cas 15","input":{"raw":{"items":[{"path":"/p0","primary":true},{"path":"/p1","primary":false},{"path":"/p2","primary":true},{"path":"/p3","primary":false},{"path":"/p4","primary":true},{"path":"/p5","primary":false},{"path":"/p6","primary":true},{"path":"/p7","primary":false},{"path":"/p8","primary":true},{"path":"/p9","primary":false},{"path":"/p10","primary":true},{"path":"/p11","primary":false},{"path":"/p12","primary":true},{"path":"/p13","primary":false},{"path":"/p14","primary":true},{"path":"/p15","primary":false},{"path":"/p16","primary":true},{"path":"/p17","primary":false},{"path":"/p18","primary":true},{"path":"/p19","primary":false}]}},"expected":{"items":[{"path":"/p0","label":null,"primary":true},{"path":"/p1","label":null,"primary":false},{"path":"/p2","label":null,"primary":true},{"path":"/p3","label":null,"primary":false},{"path":"/p4","label":null,"primary":true},{"path":"/p5","label":null,"primary":false},{"path":"/p6","label":null,"primary":true},{"path":"/p7","label":null,"primary":false},{"path":"/p8","label":null,"primary":true},{"path":"/p9","label":null,"primary":false},{"path":"/p10","label":null,"primary":true},{"path":"/p11","label":null,"primary":false},{"path":"/p12","label":null,"primary":true},{"path":"/p13","label":null,"primary":false},{"path":"/p14","label":null,"primary":true},{"path":"/p15","label":null,"primary":false},{"path":"/p16","label":null,"primary":true},{"path":"/p17","label":null,"primary":false},{"path":"/p18","label":null,"primary":true},{"path":"/p19","label":null,"primary":false}]}},
+{"name":"cas 16","input":{"raw":{"items":"liste"}},"expected":null},
+{"name":"cas 17","input":{"raw":{}},"expected":null},
+{"name":"cas 18","input":{"raw":null},"expected":null},
+{"name":"cas 19","input":{"raw":[]},"expected":null}
+]}

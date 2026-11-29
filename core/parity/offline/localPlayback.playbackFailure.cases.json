@@ -1,0 +1,20 @@
+{"cases":[
+{"name":"local false, fichier true, détail undefined","input":{"isLocalPlayback":false,"localFilePresent":true},"expected":{"kind":"player"}},
+{"name":"local false, fichier true, détail \"\"","input":{"isLocalPlayback":false,"localFilePresent":true,"detail":""},"expected":{"kind":"player","detail":""}},
+{"name":"local false, fichier true, détail \"AVFoundationErrorDomain -11800\"","input":{"isLocalPlayback":false,"localFilePresent":true,"detail":"AVFoundationErrorDomain -11800"},"expected":{"kind":"player","detail":"AVFoundationErrorDomain -11800"}},
+{"name":"local false, fichier false, détail undefined","input":{"isLocalPlayback":false,"localFilePresent":false},"expected":{"kind":"player"}},
+{"name":"local false, fichier false, détail \"\"","input":{"isLocalPlayback":false,"localFilePresent":false,"detail":""},"expected":{"kind":"player","detail":""}},
+{"name":"local false, fichier false, détail \"AVFoundationErrorDomain -11800\"","input":{"isLocalPlayback":false,"localFilePresent":false,"detail":"AVFoundationErrorDomain -11800"},"expected":{"kind":"player","detail":"AVFoundationErrorDomain -11800"}},
+{"name":"local false, fichier null, détail undefined","input":{"isLocalPlayback":false,"localFilePresent":null},"expected":{"kind":"player"}},
+{"name":"local false, fichier null, détail \"\"","input":{"isLocalPlayback":false,"localFilePresent":null,"detail":""},"expected":{"kind":"player","detail":""}},
+{"name":"local false, fichier null, détail \"AVFoundationErrorDomain -11800\"","input":{"isLocalPlayback":false,"localFilePresent":null,"detail":"AVFoundationErrorDomain -11800"},"expected":{"kind":"player","detail":"AVFoundationErrorDomain -11800"}},
+{"name":"local true, fichier true, détail undefined","input":{"isLocalPlayback":true,"localFilePresent":true},"expected":{"kind":"player"}},
+{"name":"local true, fichier true, détail \"\"","input":{"isLocalPlayback":true,"localFilePresent":true,"detail":""},"expected":{"kind":"player","detail":""}},
+{"name":"local true, fichier true, détail \"AVFoundationErrorDomain -11800\"","input":{"isLocalPlayback":true,"localFilePresent":true,"detail":"AVFoundationErrorDomain -11800"},"expected":{"kind":"player","detail":"AVFoundationErrorDomain -11800"}},
+{"name":"local true, fichier false, détail undefined","input":{"isLocalPlayback":true,"localFilePresent":false},"expected":{"kind":"media"}},
+{"name":"local true, fichier false, détail \"\"","input":{"isLocalPlayback":true,"localFilePresent":false,"detail":""},"expected":{"kind":"media"}},
+{"name":"local true, fichier false, détail \"AVFoundationErrorDomain -11800\"","input":{"isLocalPlayback":true,"localFilePresent":false,"detail":"AVFoundationErrorDomain -11800"},"expected":{"kind":"media"}},
+{"name":"local true, fichier null, détail undefined","input":{"isLocalPlayback":true,"localFilePresent":null},"expected":{"kind":"player"}},
+{"name":"local true, fichier null, détail \"\"","input":{"isLocalPlayback":true,"localFilePresent":null,"detail":""},"expected":{"kind":"player","detail":""}},
+{"name":"local true, fichier null, détail \"AVFoundationErrorDomain -11800\"","input":{"isLocalPlayback":true,"localFilePresent":null,"detail":"AVFoundationErrorDomain -11800"},"expected":{"kind":"player","detail":"AVFoundationErrorDomain -11800"}}
+]}

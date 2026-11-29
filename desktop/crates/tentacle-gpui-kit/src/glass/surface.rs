@@ -1,0 +1,204 @@
+//! La SURFACE de verre : une `div` (avec un identifiant). Son HABIT — ce qu'elle peint d'elle-même
+//! (fond, liseré, ombre) et ses enfants d'habit (`habit_child`) — est le rendu sans verre.
+//!
+//! Verre coupé : elle se peint EXACTEMENT comme la `div` d'avant (enfants d'habit en tête), sans
+//! sentinelle. Verre allumé : `Start`, l'habit, `Habit`, le contenu, `End` ; le rendu retire l'habit
+//! quand la coquille pose le verre, et le dessine comme avant sinon.
+use std::cell::Cell;
+use std::hash::{DefaultHasher, Hash, Hasher};
+use std::rc::Rc;
+
+use gpui::{
+    AnyElement, App, Bounds, Div, Element, ElementId, GlobalElementId, InspectorElementId, InteractiveElement,
+    Interactivity, IntoElement, LayoutId, ParentElement, Pixels, StatefulInteractiveElement, StyleRefinement, Styled,
+    Window, div,
+};
+
+use super::habit::{self, Marker, MarkerCell, OwnHabit};
+use super::sentinel::{self, Mark};
+use super::{GlassSpec, registry};
+
+/// `glass::surface(id, spec)` à la place de `div()` : mêmes styles, mêmes enfants, mêmes gestes.
+pub fn surface(id: impl Into<ElementId>, spec: GlassSpec) -> GlassSurface {
+    let id = id.into();
+    let mut div = div();
+    div.interactivity().element_id = Some(id.clone());
+    GlassSurface {
+        id,
+        spec,
+        div,
+        habit: Vec::new(),
+        content: Vec::new(),
+    }
+}
+
+/// La surface : une `div` dont l'identifiant est posé (ses gestes à état marchent : clic,
+/// défilement, survol de groupe…).
+pub struct GlassSurface {
+    id: ElementId,
+    spec: GlassSpec,
+    div: Div,
+    habit: Vec<AnyElement>,
+    content: Vec<AnyElement>,
+}
+
+impl GlassSurface {
+    /// Change l'identifiant (comme `div().id(…)` : une surface commune reçoit celui de sa page).
+    pub fn id(mut self, id: impl Into<ElementId>) -> Self {
+        let id = id.into();
+        self.div.interactivity().element_id = Some(id.clone());
+        self.id = id;
+        self
+    }
+
+    /// Change la demande au verre (une barre, une surface claire…).
+    pub fn glass_spec(mut self, spec: GlassSpec) -> Self {
+        self.spec = spec;
+        self
+    }
+
+    /// Un enfant d'HABIT (une plaque absolue, un liseré, une assise) : peint avant le contenu, et
+    /// retiré quand le verre est posé.
+    pub fn habit_child(mut self, child: impl IntoElement) -> Self {
+        self.habit.push(child.into_any_element());
+        self
+    }
+}
+
+impl Styled for GlassSurface {
+    fn style(&mut self) -> &mut StyleRefinement {
+        self.div.style()
+    }
+}
+
+impl ParentElement for GlassSurface {
+    fn extend(&mut self, elements: impl IntoIterator<Item = AnyElement>) {
+        self.content.extend(elements);
+    }
+}
+
+impl InteractiveElement for GlassSurface {
+    fn interactivity(&mut self) -> &mut Interactivity {
+        self.div.interactivity()
+    }
+}
+
+impl StatefulInteractiveElement for GlassSurface {}
+
+impl IntoElement for GlassSurface {
+    type Element = GlassElement;
+
+    fn into_element(mut self) -> GlassElement {
+        let glass =
+            (super::enabled() && !self.spec.off).then(|| (habit::take(self.div.style()), Rc::new(Cell::new(None))));
+        let marker = glass
+            .as_ref()
+            .map(|(_, cell): &(OwnHabit, MarkerCell)| habit::habit_marker(cell.clone()));
+        let child = self
+            .div
+            .children(self.habit)
+            .children(marker)
+            .children(self.content)
+            .into_any_element();
+        GlassElement {
+            id: self.id,
+            spec: self.spec,
+            glass,
+            child,
+        }
+    }
+}
+
+pub struct GlassElement {
+    id: ElementId,
+    spec: GlassSpec,
+    glass: Option<(OwnHabit, MarkerCell)>,
+    child: AnyElement,
+}
+
+impl IntoElement for GlassElement {
+    type Element = Self;
+
+    fn into_element(self) -> Self::Element {
+        self
+    }
+}
+
+/// L'identifiant de sentinelle d'une surface : son chemin d'identifiants, haché (24 bits, jamais 0).
+fn sentinel_id(id: Option<&GlobalElementId>) -> u32 {
+    let mut hasher = DefaultHasher::new();
+    id.hash(&mut hasher);
+    let value = (hasher.finish() & 0x00FF_FFFF) as u32;
+    value.max(1)
+}
+
+impl Element for GlassElement {
+    type RequestLayoutState = ();
+    type PrepaintState = ();
+
+    fn id(&self) -> Option<ElementId> {
+        Some(self.id.clone())
+    }
+
+    fn source_location(&self) -> Option<&'static core::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _id: Option<&GlobalElementId>,
+        _inspector_id: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, Self::RequestLayoutState) {
+        (self.child.request_layout(window, cx), ())
+    }
+
+    fn prepaint(
+        &mut self,
+        _id: Option<&GlobalElementId>,
+        _inspector_id: Option<&InspectorElementId>,
+        _bounds: Bounds<Pixels>,
+        _request_layout: &mut Self::RequestLayoutState,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Self::PrepaintState {
+        self.child.prepaint(window, cx);
+    }
+
+    fn paint(
+        &mut self,
+        id: Option<&GlobalElementId>,
+        _inspector_id: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        _request_layout: &mut Self::RequestLayoutState,
+        _prepaint: &mut Self::PrepaintState,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        let Some((own, cell)) = &self.glass else {
+            self.child.paint(window, cx);
+            return;
+        };
+        let glass = sentinel_id(id);
+        registry::note(glass, self.spec);
+        let style = own.resolved();
+        let radius = match self.spec.radius {
+            Some(radius) => gpui::px(radius)
+                .min(bounds.size.height / 2.0)
+                .min(bounds.size.width / 2.0),
+            None => habit::radius(&style, bounds, window),
+        };
+        cell.set(Some(Marker {
+            id: glass,
+            bounds,
+            radius,
+            opacity: own.opacity,
+        }));
+        sentinel::paint(window, Mark::Start, glass, bounds, radius, own.opacity);
+        style.paint(bounds, window, cx, |_, _| {});
+        // La `div` peint ses enfants d'habit, la sentinelle `Habit`, puis le contenu.
+        self.child.paint(window, cx);
+        sentinel::paint(window, Mark::End, glass, bounds, radius, own.opacity);
+    }
+}

@@ -1,0 +1,10 @@
+{"cases":[
+{"name":"serveur undefined, 0 à l'écran","input":{"server":null,"visible":0},"expected":0},
+{"name":"serveur undefined, 3 à l'écran","input":{"server":null,"visible":3},"expected":3},
+{"name":"serveur 0, 0 à l'écran","input":{"server":0,"visible":0},"expected":0},
+{"name":"serveur 0, 3 à l'écran","input":{"server":0,"visible":3},"expected":3},
+{"name":"serveur 2, 0 à l'écran","input":{"server":2,"visible":0},"expected":2},
+{"name":"serveur 2, 3 à l'écran","input":{"server":2,"visible":3},"expected":3},
+{"name":"serveur 9, 0 à l'écran","input":{"server":9,"visible":0},"expected":9},
+{"name":"serveur 9, 3 à l'écran","input":{"server":9,"visible":3},"expected":9}
+]}

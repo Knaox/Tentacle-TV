@@ -1,0 +1,10 @@
+{"cases":[
+{"name":"cas 1","input":{"ids":[],"trendingNow":false,"themedRows":false},"expected":""},
+{"name":"cas 2","input":{"ids":[8,3,8],"trendingNow":false,"themedRows":false},"expected":"?providers=3,8"},
+{"name":"cas 3","input":{"ids":[],"trendingNow":true,"themedRows":false},"expected":"?trendingNow=1"},
+{"name":"cas 4","input":{"ids":[415],"trendingNow":true,"themedRows":false},"expected":"?providers=415&trendingNow=1"},
+{"name":"cas 5","input":{"ids":[],"trendingNow":false,"themedRows":true},"expected":"?themes=1"},
+{"name":"cas 6","input":{"ids":[8,3],"trendingNow":false,"themedRows":true},"expected":"?providers=3,8&themes=1"},
+{"name":"cas 7","input":{"ids":[],"trendingNow":true,"themedRows":true},"expected":"?themes=1&trendingNow=1"},
+{"name":"cas 8","input":{"ids":[3,0,8],"trendingNow":true,"themedRows":true},"expected":"?providers=3,8&themes=1&trendingNow=1"}
+]}

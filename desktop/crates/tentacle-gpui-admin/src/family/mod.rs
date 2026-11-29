@@ -1,0 +1,269 @@
+//! Admin › Famille (`AdminUsers section="family"`, carte « Famille ») : qui peut créer une famille,
+//! des invités, et si les invités peuvent demander — un choix segmenté (Personne · Autorisés ·
+//! Tout le monde) ou un interrupteur, dit par le moteur (`admin.familySettings`) ; les profils par
+//! famille, au plus (`family.profilesLimit`, D-37 : `limit.rs`) ; « Qui regarde ? » à l'ouverture,
+//! par plateforme (`family.launchPlatforms` : `launch.rs`).
+mod launch;
+mod limit;
+
+use std::collections::HashSet;
+
+use gpui::{
+    AnyView, App, AppContext, Context, Div, FontWeight, InteractiveElement, IntoElement, ParentElement, Render,
+    StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder, px,
+};
+use tentacle_client::{
+    AdminAnswer, AdminFamilyAccessRow, AdminFamilyFeature, AdminFamilyLevel, AdminFamilySettings, AdminIntent,
+};
+use tentacle_gpui_kit::{bench, engine, t, theme};
+
+use crate::kit::{self, Header};
+use crate::switch::switch;
+
+pub struct FamilyPage {
+    settings: Option<AdminFamilySettings>,
+    failed: Option<&'static str>,
+    busy: bool,
+    moved: HashSet<&'static str>,
+    /// « Qui regarde ? » à l'ouverture : le brouillon, et l'état de son enregistrement.
+    launch_draft: Option<launch::LaunchDraft>,
+    launch_pending: bool,
+    launch_saved: bool,
+}
+
+pub fn page(_: &mut Window, cx: &mut App) -> AnyView {
+    cx.new(|cx| {
+        let mut page = FamilyPage {
+            settings: None,
+            failed: None,
+            busy: false,
+            moved: HashSet::new(),
+            launch_draft: None,
+            launch_pending: false,
+            launch_saved: false,
+        };
+        page.send(AdminIntent::FamilySettings, "familyWeb:admin.loadError", cx);
+        page
+    })
+    .into()
+}
+
+fn feature_key(feature: AdminFamilyFeature) -> &'static str {
+    match feature {
+        AdminFamilyFeature::Families => "families",
+        AdminFamilyFeature::Guests => "guests",
+        AdminFamilyFeature::GuestRequests => "guestRequests",
+    }
+}
+
+fn level_key(level: AdminFamilyLevel) -> &'static str {
+    match level {
+        AdminFamilyLevel::Off => "off",
+        AdminFamilyLevel::Allowed => "allowed",
+        AdminFamilyLevel::Everyone => "everyone",
+    }
+}
+
+impl FamilyPage {
+    pub(super) fn send(&mut self, intent: AdminIntent, failure: &'static str, cx: &mut Context<Self>) {
+        self.busy = true;
+        let client = engine::client(cx);
+        cx.spawn(async move |page, cx| {
+            let answer = client.ask(intent).await;
+            let _ = page.update(cx, |page, cx| {
+                page.busy = false;
+                match answer {
+                    Ok(
+                        AdminAnswer::FamilySettings(next)
+                        | AdminAnswer::FamilyAccessSet(next)
+                        | AdminAnswer::FamilyLaunchSet(next)
+                        | AdminAnswer::FamilyMaxProfilesSet(next),
+                    ) => {
+                        page.failed = None;
+                        // Le brouillon repart de la réponse après SON enregistrement (ou à l'arrivée),
+                        // jamais après un autre geste de la page.
+                        let saved = page.launch_pending;
+                        page.launch_pending = false;
+                        if saved || page.launch_draft.is_none() {
+                            page.launch_draft = next.launch.as_ref().map(launch::LaunchDraft::of);
+                        }
+                        page.launch_saved = saved;
+                        page.settings = Some(next);
+                    }
+                    _ => page.failed = Some(failure),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    fn set_level(&mut self, feature: AdminFamilyFeature, level: AdminFamilyLevel, cx: &mut Context<Self>) {
+        if self.busy {
+            return;
+        }
+        self.moved.insert(feature_key(feature));
+        self.send(
+            AdminIntent::FamilyAccessSet { feature, level },
+            "familyWeb:admin.saveError",
+            cx,
+        );
+        cx.notify();
+    }
+
+    fn row(&self, row: &AdminFamilyAccessRow, guests_need_families: bool, cx: &mut Context<Self>) -> Div {
+        let p = theme::palette();
+        let name = feature_key(row.feature);
+        let feature = row.feature;
+        let mut block = div().flex().flex_col().gap(px(8.0)).child(
+            div()
+                .text_size(px(14.0))
+                .font_weight(FontWeight::SEMIBOLD)
+                .text_color(p.text_primary)
+                .child(t!(&format!("familyWeb:admin.{name}"))),
+        );
+        let note = |key: String| {
+            div()
+                .text_size(px(12.0))
+                .line_height(px(19.5))
+                .text_color(p.text_tertiary)
+                .child(t!(&key))
+        };
+        block = match row.level {
+            Some(level) => {
+                let mut segments = div()
+                    .flex()
+                    .p(px(2.0))
+                    .gap(px(2.0))
+                    .rounded(theme::RADIUS_PILL)
+                    .bg(p.fill_subtle);
+                for (index, option) in [
+                    AdminFamilyLevel::Off,
+                    AdminFamilyLevel::Allowed,
+                    AdminFamilyLevel::Everyone,
+                ]
+                .into_iter()
+                .enumerate()
+                {
+                    let on = option == level;
+                    segments = segments.child(
+                        div()
+                            .id(gpui::ElementId::Name(format!("family-{name}-{index}").into()))
+                            .h(px(32.0))
+                            .px(px(12.0))
+                            .flex()
+                            .items_center()
+                            .rounded(theme::RADIUS_PILL)
+                            .text_size(px(13.0))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .cursor_pointer()
+                            .when(on, |segment| {
+                                segment
+                                    .bg(p.surface_3)
+                                    .text_color(p.text_primary)
+                                    .shadow(theme::elev_1())
+                            })
+                            .when(!on, |segment| {
+                                segment
+                                    .text_color(p.text_secondary)
+                                    .hover(|style| style.text_color(theme::palette().text_primary))
+                            })
+                            .child(t!(&format!("familyWeb:admin.{name}Level_{}", level_key(option))))
+                            .on_click(cx.listener(move |page, _, _, cx| page.set_level(feature, option, cx))),
+                    );
+                }
+                block
+                    .child(note(format!("familyWeb:admin.{name}Access")))
+                    .child(div().flex().child(segments))
+                    .child(
+                        div()
+                            .text_size(px(12.0))
+                            .line_height(px(19.5))
+                            .text_color(p.text_secondary)
+                            .child(t!(&format!("familyWeb:admin.{name}LevelDetail_{}", level_key(level)))),
+                    )
+            }
+            None => {
+                let on = row.on;
+                block.child(
+                    div()
+                        .flex()
+                        .items_start()
+                        .justify_between()
+                        .gap(px(16.0))
+                        .child(note(format!("familyWeb:admin.{name}Hint")))
+                        .child(switch(
+                            gpui::ElementId::Name(format!("family-switch-{name}").into()),
+                            on,
+                            self.busy,
+                            self.moved.contains(name),
+                            cx.listener(move |page, _, _, cx| {
+                                page.set_level(
+                                    feature,
+                                    if on {
+                                        AdminFamilyLevel::Off
+                                    } else {
+                                        AdminFamilyLevel::Allowed
+                                    },
+                                    cx,
+                                )
+                            }),
+                        )),
+                )
+            }
+        };
+        if feature == AdminFamilyFeature::Guests && guests_need_families {
+            block = block.child(
+                div()
+                    .text_size(px(12.0))
+                    .text_color(p.status_warning_fg)
+                    .child(t!("familyWeb:admin.guestsNeedFamilies")),
+            );
+        }
+        block
+    }
+}
+
+impl Render for FamilyPage {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let p = theme::palette();
+        let header = Header::new(t!("admin:familyTitle")).description(t!("admin:familyDescription"));
+        let mut content = div().p(px(20.0)).flex().flex_col().gap(px(24.0));
+        match self.settings.clone() {
+            None => {
+                content = content.child(
+                    div()
+                        .text_size(px(14.0))
+                        .text_color(p.text_tertiary)
+                        .child(self.failed.map_or_else(|| t!("common:loading"), |key| t!(key))),
+                );
+            }
+            Some(settings) => {
+                for row in &settings.rows {
+                    content = content.child(self.row(row, settings.guests_need_families, cx));
+                }
+                if let Some(limit) = settings.max_profiles {
+                    content = content.child(self.limit_row(limit, cx));
+                }
+                if let Some(key) = self.failed {
+                    content = content.child(div().text_size(px(14.0)).text_color(p.status_error_fg).child(t!(key)));
+                }
+            }
+        }
+        let section = kit::section(
+            Some(t!("familyWeb:admin.title")),
+            Some(t!("familyWeb:admin.description")),
+            false,
+        )
+        .child(content);
+        let launch = self
+            .settings
+            .as_ref()
+            .and_then(|settings| settings.launch.clone())
+            .map(|saved| self.launch_section(&saved, cx));
+        div()
+            .children(bench::probe("admin.family"))
+            .child(header.render())
+            .child(kit::body().child(section).children(launch))
+    }
+}

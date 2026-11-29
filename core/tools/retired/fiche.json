@@ -1,0 +1,115 @@
+{
+  "rules": [
+    {
+      "module": "packages/api-client/src/search/directSearch.ts",
+      "symbols": [
+        "directSearch",
+        "directSearchEpisodes",
+        "directSearchBrowse",
+        "directSearchResponse",
+        "searchItemOf",
+        "DIRECT_DISCOVER"
+      ],
+      "replacedBy": "library.searchQuery",
+      "keptFor": null
+    },
+    {
+      "module": "apps/web/src/components/search/recentSearches.ts",
+      "symbols": [
+        "readRecentSearches",
+        "pushRecentSearch",
+        "clearRecentSearches",
+        "removeRecentSearch"
+      ],
+      "replacedBy": "library.recentSearchList",
+      "keptFor": "web-legacy"
+    },
+    {
+      "module": "apps/tv/src/storage/recentSearches.ts",
+      "symbols": [],
+      "replacedBy": "library.recentSearchPush",
+      "keptFor": null
+    },
+    {
+      "module": "apps/mobile/src/components/search/useRecentSearches.ts",
+      "symbols": [],
+      "replacedBy": "library.recentSearchPush",
+      "keptFor": null
+    },
+    {
+      "module": "packages/shared/src/trailers/preview/previewMachine.ts",
+      "symbols": [
+        "reduceTrailerPreview",
+        "trailerPreviewReducer"
+      ],
+      "replacedBy": "discovery.previewReduce",
+      "keptFor": "web-legacy"
+    },
+    {
+      "module": "packages/shared/src/trailers/preview/previewMachineSelectors.ts",
+      "symbols": [
+        "nextTrailerPreviewDeadline",
+        "trailerPreviewMounted",
+        "trailerPreviewVisible",
+        "trailerPreviewVideoReady",
+        "trailerPreviewPlaying",
+        "trailerPreviewWantsStream"
+      ],
+      "replacedBy": "discovery.previewReduce",
+      "keptFor": "web-legacy"
+    },
+    {
+      "module": "packages/tv-core/src/cards/trailerPreviewTv.ts#temps",
+      "symbols": [
+        "tvTrailerPreviewTiming",
+        "TV_TRAILER_PREVIEW_PACE"
+      ],
+      "replacedBy": "discovery.previewTimingFor",
+      "keptFor": null
+    },
+    {
+      "module": "packages/api-client/src/swipe/swipeDeckState.ts",
+      "symbols": [
+        "swipeDeckReducer",
+        "deckExcludeKeys"
+      ],
+      "replacedBy": "discovery.refineReduce",
+      "keptFor": null
+    },
+    {
+      "module": "packages/shared/src/help/trailerHint.ts",
+      "symbols": [
+        "TRAILER_HINT_ITEM_TYPES",
+        "describeTrailerReadiness"
+      ],
+      "replacedBy": "discovery.shouldShowTrailerHint",
+      "keptFor": "web-legacy",
+      "note": "shouldShowTrailerHint est aussi le nom de l'intention du cœur que le client nomme : non déclarable"
+    },
+    {
+      "module": "packages/shared/src/utils/seasonExtras.ts",
+      "symbols": [
+        "localExtrasToFetch",
+        "seasonHasExtras"
+      ],
+      "replacedBy": "library.localExtras",
+      "keptFor": null
+    },
+    {
+      "module": "packages/shared/src/extras/ficheExtras.ts",
+      "symbols": [],
+      "replacedBy": "library.ficheExtrasPlan",
+      "keptFor": null,
+      "note": "ficheExtrasPlan est aussi le nom de l'intention du cœur que le client nomme : non déclarable"
+    },
+    {
+      "module": "packages/api-client/src/hooks/useTrailers.ts",
+      "symbols": [
+        "useLocalTrailers",
+        "useSpecialFeatures"
+      ],
+      "replacedBy": "library.localExtras",
+      "keptFor": null
+    }
+  ]
+}

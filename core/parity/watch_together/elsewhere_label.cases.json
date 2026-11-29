@@ -1,0 +1,6 @@
+{"cases":[
+{"name":"le mien","input":{"elsewhere":{"groupId":"g","hostUsername":"Moi","hostUserId":"moi","itemId":null,"memberCount":2,"deviceCount":1},"selfId":"moi"},"expected":{"key":"elsewhereActiveOwn"}},
+{"name":"d'un autre","input":{"elsewhere":{"groupId":"g","hostUsername":"Alice","hostUserId":"a","itemId":"x","memberCount":2,"deviceCount":1},"selfId":"moi"},"expected":{"key":"elsewhereActiveWithHost","params":{"name":"Alice"}}},
+{"name":"sans nom","input":{"elsewhere":{"groupId":"g","hostUsername":"","itemId":null,"memberCount":1,"deviceCount":1},"selfId":"moi"},"expected":{"key":"elsewhereActive"}},
+{"name":"sans soi","input":{"elsewhere":{"groupId":"g","hostUsername":"Alice","hostUserId":"a","itemId":null,"memberCount":1,"deviceCount":1},"selfId":null},"expected":{"key":"elsewhereActiveWithHost","params":{"name":"Alice"}}}
+]}

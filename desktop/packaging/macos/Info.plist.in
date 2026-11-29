@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDevelopmentRegion</key><string>fr</string>
+  <key>CFBundleExecutable</key><string>Tentacle</string>
+  <!-- Identifiant : de DÉVELOPPEMENT par défaut (`tv.tentacle.desktop`) ; la livraison Mac App Store
+       pose `com.tentacle.mobile` (la fiche partagée avec iOS et tvOS, celle d'Electron). -->
+  <key>CFBundleIdentifier</key><string>@BUNDLE_ID@</string>
+  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <!-- Le nom que le système montre : celui d'Electron et de la coquille CEF. -->
+  <key>CFBundleName</key><string>Tentacle TV</string>
+  <key>CFBundleDisplayName</key><string>Tentacle TV</string>
+  <key>CFBundleIconFile</key><string>icon</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>@VERSION@</string>
+  <!-- Le numéro de build : celui de la CI (minutes depuis 2024-01-01), sinon la version. -->
+  <key>CFBundleVersion</key><string>@BUILD@</string>
+  <key>LSMinimumSystemVersion</key><string>14.0</string>
+  <key>LSApplicationCategoryType</key><string>public.app-category.entertainment</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSSupportsAutomaticGraphicsSwitching</key><true/>
+  <key>NSPrincipalClass</key><string>NSApplication</string>
+  <!-- Seul HTTPS / TLS du système : chiffrement exempté (déclaration d'export d'App Store Connect). -->
+  <key>ITSAppUsesNonExemptEncryption</key><false/>
+  <!-- Le réseau local : découverte de Jellyfin (UDP 7359) et serveurs à la maison. -->
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>Tentacle TV cherche les serveurs Jellyfin et Tentacle de votre réseau local.</string>
+  <key>NSBonjourServices</key><array/>
+  <!-- Liens `tentacle://octave/…` : remis par LaunchServices (`application:openURLs:`). -->
+  <key>CFBundleURLTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleURLName</key><string>Tentacle TV</string>
+      <key>CFBundleURLSchemes</key><array><string>tentacle</string></array>
+    </dict>
+  </array>
+</dict>
+</plist>

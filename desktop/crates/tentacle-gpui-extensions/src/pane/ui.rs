@@ -1,0 +1,91 @@
+//! L'état d'INTERFACE d'un volet — ce que l'utilisateur a fait de la vue et que l'extension ne
+//! connaît pas : sections repliées, détails dépliés, mode sélection, pages suivantes déjà lues,
+//! diapositive montrée, menu ouvert. Il SURVIT aux relectures (toutes les 4 à 60 s) : chaque clé
+//! est bâtie de la place du nœud dans la vue et de l'identifiant de l'élément, jamais d'un rang.
+use std::collections::{BTreeSet, HashMap, HashSet};
+
+use gpui::{Entity, Subscription, Task};
+use tentacle_client::{ViewFilterSection, ViewGridItem, ViewListItem, ViewMore};
+
+use crate::fields::FieldSet;
+
+/// Les pages suivantes d'une collection, lues par l'app après la première.
+#[derive(Default)]
+pub struct MoreState {
+    pub list: Vec<ViewListItem>,
+    pub grid: Vec<ViewGridItem>,
+    /// La page suivante que la DERNIÈRE page lue annonce (`None` : la fin).
+    pub next: Option<ViewMore>,
+    /// Une page suivante a été lue : `next` fait foi, plus celui de la vue.
+    pub advanced: bool,
+    pub loading: bool,
+    pub failed: bool,
+}
+
+/// Les filtres d'un nœud montrés en panneau (la feuille latérale les relit ici).
+pub struct FilterPanel {
+    pub sections: Vec<ViewFilterSection>,
+    pub result_count: Option<u32>,
+}
+
+#[derive(Default)]
+pub struct Ui {
+    /// Les jeux de champs (formulaire, filtres, contrôles d'une ligne), par portée.
+    pub fields: HashMap<String, (Entity<FieldSet>, Subscription)>,
+    /// Les sections que l'utilisateur a repliées ou dépliées (clé du nœud → replié).
+    pub collapsed: HashMap<String, bool>,
+    /// Les lignes dont le détail est déplié (`<nœud>/<élément>`).
+    pub expanded: HashSet<String>,
+    /// Les textes dépliés (« Lire la suite »).
+    pub unclamped: HashSet<String>,
+    /// La collection en mode sélection (clé du nœud) et les éléments choisis.
+    pub selecting: Option<String>,
+    pub selected: BTreeSet<String>,
+    /// Les pages suivantes, par collection.
+    pub more: HashMap<String, MoreState>,
+    /// La diapositive montrée, par carrousel.
+    pub slide: HashMap<String, usize>,
+    /// Le menu « ⋯ » ouvert (un seul à la fois).
+    pub menu: Option<String>,
+    /// La case survolée (son plateau se MONTE au survol, jamais masqué à l'opacité 0).
+    pub hovered: Option<String>,
+    /// La note visée au curseur, avant l'envoi (clé du nœud).
+    pub rating: HashMap<String, f64>,
+    /// Les panneaux de filtres de la vue, par nœud (posés au rendu).
+    pub panels: HashMap<String, FilterPanel>,
+    /// Les relectures de filtres en attente (anti-rebond), par nœud : en poser une annule la précédente.
+    pub filter_timers: HashMap<String, Task<()>>,
+    /// Le préchargement d'un onglet survolé, en attente (quitter l'onglet l'annule).
+    pub warm_timer: Option<Task<()>>,
+    /// La seconde qui passe est armée (les progressions avancent seules).
+    pub ticking: bool,
+    /// La dernière image a montré une progression qui avance seule.
+    pub moving: bool,
+    /// La largeur MESURÉE des grilles qui remplissent leur bloc (clé du nœud).
+    pub widths: HashMap<String, f32>,
+    /// La vue se montre en feuille PLEIN CADRE : son en-tête à fond d'image touche les bords de la
+    /// feuille et porte la croix (posé à chaque rendu).
+    pub hero: bool,
+    /// La barre d'onglets ACCROCHÉE de la page (`tabs.sticky`) : sa clé et son nœud (posés au rendu),
+    /// et si elle est passée sous la barre du haut (la pile la redessine alors par-dessus le défilement).
+    pub sticky: Option<(String, tentacle_client::ViewNode)>,
+    pub sticky_pinned: bool,
+}
+
+impl Ui {
+    /// Un repli : celui de l'utilisateur, sinon celui que la vue déclare.
+    pub fn is_collapsed(&self, key: &str, declared: bool) -> bool {
+        self.collapsed.get(key).copied().unwrap_or(declared)
+    }
+
+    pub fn toggle_selected(&mut self, id: &str) {
+        if !self.selected.remove(id) {
+            self.selected.insert(id.to_owned());
+        }
+    }
+
+    pub fn leave_selection(&mut self) {
+        self.selecting = None;
+        self.selected.clear();
+    }
+}

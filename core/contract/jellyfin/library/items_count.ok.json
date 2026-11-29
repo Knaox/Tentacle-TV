@@ -1,0 +1,12 @@
+{
+  "about": "Le compte des titres d'une bibliothèque, sans en charger un seul.",
+  "source": "enregistré — Jellyfin 10.11.11 jetable local (compte Knaoxtest), neutralisé",
+  "method": "GET",
+  "path": "/Users/11111111111111111111111111111111/Items?ParentId=db4c1708cbb5dd1676284a40f2950aba&IncludeItemTypes=Movie,Series&Recursive=true&ExcludeLocationTypes=Virtual&IsMissing=false&Limit=0&EnableTotalRecordCount=true",
+  "status": 200,
+  "body": {
+    "Items": [],
+    "TotalRecordCount": 22,
+    "StartIndex": 0
+  }
+}

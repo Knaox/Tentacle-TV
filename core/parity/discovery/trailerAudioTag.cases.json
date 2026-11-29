@@ -1,0 +1,22 @@
+{"cases":[
+{"name":"piste 1","input":{},"expected":{"tag":{"content":"unknown"},"url":[],"xtags":[]}},
+{"name":"piste 2","input":{"language":"fr"},"expected":{"tag":{"content":"unknown","lang":"fr"},"url":[],"xtags":[]}},
+{"name":"piste 3","input":{"name":"Français (France) - dubbed-auto"},"expected":{"tag":{"content":"dubbed-auto"},"url":[],"xtags":[]}},
+{"name":"piste 4","input":{"name":"English - Auto-Dubbed","language":"en"},"expected":{"tag":{"content":"dubbed-auto","lang":"en"},"url":[],"xtags":[]}},
+{"name":"piste 5","input":{"xtags":"ChQKBWFjb250EgtkdWJiZWQtYXV0bwoNCgRsYW5nEgVmci1GUg"},"expected":{"tag":{"content":"dubbed-auto","lang":"fr-FR"},"url":[],"xtags":[["acont","dubbed-auto"],["lang","fr-FR"]]}},
+{"name":"piste 6","input":{"xtags":"ChEKBWFjb250EghvcmlnaW5hbAoNCgRsYW5nEgVlbi1VUw","language":"de"},"expected":{"tag":{"content":"original","lang":"en-US"},"url":[],"xtags":[["acont","original"],["lang","en-US"]]}},
+{"name":"piste 7","input":{"xtags":"Cg8KBWFjb250EgZkdWJiZWQKCgoEbGFuZxICZnI","uri":"https://manifest.googlevideo.test/api/manifest/hls_playlist/expire/1790970374/ip/203.0.113.7/itag/234/sgoap/itag%3D140%3Bxtags%3Dacont%3Doriginal:lang%3Den/index.m3u8"},"expected":{"tag":{"content":"dubbed","lang":"fr"},"url":[["acont","original"],["lang","en"]],"xtags":[["acont","dubbed"],["lang","fr"]]}},
+{"name":"piste 8","input":{"uri":"https://manifest.googlevideo.test/api/manifest/hls_playlist/expire/1790970374/ip/203.0.113.7/itag/233/sgoap/itag%3D140%3Bxtags%3Dacont%3Ddubbed-auto:lang%3Dde-DE/index.m3u8"},"expected":{"tag":{"content":"dubbed-auto","lang":"de-DE"},"url":[["acont","dubbed-auto"],["lang","de-DE"]],"xtags":[]}},
+{"name":"piste 9","input":{"uri":"https://rr5---sn-test.googlevideo.test/videoplayback?expire=1790970374&ip=203.0.113.7&id=o-test&source=youtube&itag=139&xtags=acont%3Ddubbed-auto%3Alang%3Dfr-FR&mime=audio%2Fmp4&dur=724.369"},"expected":{"tag":{"content":"dubbed-auto","lang":"fr-FR"},"url":[["acont","dubbed-auto"],["lang","fr-FR"]],"xtags":[]}},
+{"name":"piste 10","input":{"uri":"https://rr5---sn-test.googlevideo.test/videoplayback?expire=1790970374&ip=203.0.113.7&id=o-test&source=youtube&itag=140&xtags=drc%3D1&mime=audio%2Fmp4&dur=724.369","language":"en-US"},"expected":{"tag":{"content":"unknown","lang":"en-US"},"url":[["drc","1"]],"xtags":[]}},
+{"name":"piste 11","input":{"uri":"https://rr5---sn-test.googlevideo.test/videoplayback?expire=1790970374&ip=203.0.113.7&id=o-test&source=youtube&itag=140&mime=audio%2Fmp4&dur=724.369"},"expected":{"tag":{"content":"unknown"},"url":[],"xtags":[]}},
+{"name":"piste 12","input":{"uri":"https://h.test/v?XTAGS=acont%253Ddescriptive%253Alang%253Den"},"expected":{"tag":{"content":"descriptive","lang":"en"},"url":[["acont","descriptive"],["lang","en"]],"xtags":[]}},
+{"name":"piste 13","input":{"uri":"https://h.test/v?xtags=acont%3Ddubbed-auto-x%3Blang%3Dja&x=1"},"expected":{"tag":{"content":"dubbed-auto","lang":"ja"},"url":[["acont","dubbed-auto-x"],["lang","ja"]],"xtags":[]}},
+{"name":"piste 14","input":{"uri":"https://h.test/v?xtags=&acont=dubbed"},"expected":{"tag":{"content":"unknown"},"url":[],"xtags":[]}},
+{"name":"piste 15","input":{"uri":"https://h.test/v?xtags=acont%3D%ZZ:lang%3Dfr"},"expected":{"tag":{"content":"unknown"},"url":[],"xtags":[]}},
+{"name":"piste 16","input":{"uri":"https://h.test/v?xtags=acont=original:lang= fr :vide=:=seul"},"expected":{"tag":{"content":"original","lang":"fr"},"url":[["acont","original"],["lang","fr"]],"xtags":[]}},
+{"name":"piste 17","input":{"xtags":"pas du base64 !!","language":"it"},"expected":{"tag":{"content":"unknown","lang":"it"},"url":[],"xtags":[]}},
+{"name":"piste 18","input":{"xtags":"","uri":"","name":"","language":""},"expected":{"tag":{"content":"unknown"},"url":[],"xtags":[]}},
+{"name":"piste 19","input":{"xtags":"CgcKBWFjb250","name":"x - dubbed-auto"},"expected":{"tag":{"content":"dubbed-auto"},"url":[],"xtags":[]}},
+{"name":"piste 20","input":{"xtags":"ChQKBWFjb250EgtEVUJCRUQtQVVUTwoNCgRsYW5nEgVmci1GUg"},"expected":{"tag":{"content":"dubbed-auto","lang":"fr-FR"},"url":[],"xtags":[["acont","DUBBED-AUTO"],["lang","fr-FR"]]}}
+]}

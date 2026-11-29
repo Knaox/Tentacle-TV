@@ -1,0 +1,16 @@
+{
+  "about": "Le relais remet l'adresse du serveur, le jeton d'appareil et le compte.",
+  "source": "lu dans le code des clients (packages/api-client/src/hooks/useRelayPairing.ts) — pas relevé sur le relais",
+  "method": "GET",
+  "path": "/status/WXYZ",
+  "status": 200,
+  "body": {
+    "status": "confirmed",
+    "token": "jeton-appareil-factice",
+    "user": {
+      "id": "11111111111111111111111111111111",
+      "name": "Knaoxtest"
+    },
+    "serverUrl": "https://tentacle.test"
+  }
+}

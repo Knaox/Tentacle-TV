@@ -1,0 +1,241 @@
+//! Une playlist — `views/PlaylistView.tsx` : la tête (sa mosaïque, « Playlist », son nom, sa
+//! description, « n titres · durée »), puis ses titres (pochette, album, en-tête de colonnes).
+
+use std::time::Duration;
+
+use gpui::{Context, IntoElement, Render, SharedString, Window, div, prelude::*};
+use tentacle_gpui_kit::engine::{Loadable, QueryKey, Refused, Resource};
+use tentacle_gpui_kit::{components, t};
+
+use crate::components::collection_header::{Header, back_row, collection_header};
+use crate::components::count_and_duration;
+use crate::components::list_arrange::{Arranged, ListSearch, arrange, no_match};
+use crate::components::track_list::{ListShape, Removable, track_list};
+use crate::components::track_row::RowShape;
+use crate::data::{list_view, models::PlaylistDetail, music};
+use crate::player::actions;
+
+const FRESH: Duration = Duration::from_secs(30);
+
+pub struct PlaylistView {
+    id: String,
+    detail: Resource<PlaylistDetail>,
+    /// « Chercher dans la liste » (créé au premier rendu : il veut la fenêtre).
+    search: Option<ListSearch>,
+    _entries: gpui::Subscription,
+}
+
+async fn load(client: tentacle_client::Client, id: String) -> Result<PlaylistDetail, Refused> {
+    let detail = music::playlist(client.clone(), id.clone())
+        .await
+        .map_err(Refused::new)?;
+    // Ce que l'extension de musique tient encore pour cette playlist, à sa place (`mergePlaylist`).
+    Ok(crate::data::playlist_pending::with_pending(&client, &id, detail).await)
+}
+
+impl PlaylistView {
+    /// « Réessayer » : redemande, en gardant l'échec affiché jusqu'à la réponse (`refetch`).
+    fn retry(&mut self, cx: &mut Context<Self>) {
+        let wanted = self.id.clone();
+        self.detail
+            .reload(cx, |view| &mut view.detail, move |client| load(client, wanted));
+    }
+
+    pub fn new(id: String, cx: &mut Context<Self>) -> Self {
+        let wanted = id.clone();
+        Self {
+            detail: Resource::cached(
+                cx,
+                QueryKey::new("octave.playlist", &id),
+                FRESH,
+                |view| &mut view.detail,
+                move |client| load(client, wanted),
+            ),
+            _entries: crate::data::playlist_add::observe(cx, |view, cx| {
+                let wanted = view.id.clone();
+                view.detail
+                    .reload(cx, |view| &mut view.detail, move |client| load(client, wanted));
+            }),
+            search: None,
+            id,
+        }
+    }
+}
+
+impl Render for PlaylistView {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let detail = match self.detail.state() {
+            Loadable::Ready(detail) => detail.clone(),
+            Loadable::Loading => {
+                return div()
+                    .child(back_row())
+                    .child(components::loading_state())
+                    .into_any_element();
+            }
+            Loadable::Failed(_) => {
+                return div()
+                    .child(back_row())
+                    .child(crate::components::empty::error(
+                        t!("music:playlist.notFound"),
+                        cx.listener(|view, _, _, cx| view.retry(cx)),
+                    ))
+                    .into_any_element();
+            }
+        };
+        let context = format!("playlist:{}", self.id);
+        // L'ordre du compte (`useListOrder`) : trié, filtré, cherché par la règle du moteur ; la lecture suit l'ordre
+        // AFFICHÉ, le compte et la durée de la tête, la liste entière.
+        let search = self.search.get_or_insert_with(|| ListSearch::new(&context, window, cx));
+        let rows: Vec<serde_json::Value> = detail
+            .entries
+            .iter()
+            .map(|entry| list_view::row(&entry.track, Some(&entry.stats)))
+            .collect();
+        let arranged = arrange(&context, &rows, detail.playlist.shared(), search, window, cx);
+        let (entries, bar, can_drag) = match arranged {
+            Arranged::Natural => (detail.entries.clone(), None, true),
+            Arranged::Waiting => {
+                return div()
+                    .child(back_row())
+                    .child(components::loading_state())
+                    .into_any_element();
+            }
+            Arranged::Ready { order, bar, can_drag } => (
+                order.into_iter().map(|at| detail.entries[at].clone()).collect(),
+                Some(bar),
+                can_drag,
+            ),
+        };
+        let total = detail.tracks();
+        let duration: f64 = total.iter().filter_map(|track| track.duration_ms).sum();
+        let tracks: Vec<crate::data::models::Track> = entries.iter().map(|entry| entry.track.clone()).collect();
+        let (play, shuffle) = (tracks.clone(), tracks.clone());
+        let (play_context, shuffle_context) = (context.clone(), context.clone());
+        let keep = crate::components::keep_button::keep_button(
+            crate::components::keep_button::KeepSubject {
+                kind: "playlist",
+                collection_key: format!("jf:{}", self.id),
+                title: detail.playlist.name.clone(),
+                subtitle: None,
+                tracks: &total,
+            },
+            cx,
+        );
+        let extra = {
+            let heart = crate::components::shelf_heart::shelf_heart(
+                "playlists",
+                Some(detail.playlist.jellyfin_id.as_str()),
+                cx,
+            );
+            // Un album : à la fin de CETTE playlist (`ImportIntoButton`).
+            let import = super::import_entry::into_button(&detail.playlist);
+            let add_all = crate::components::add_all::add_all_button(&format!("octave-playlist-{}", self.id), &total);
+            let menu = crate::components::collection_menu::playlist_menu(&detail.playlist, cx);
+            div()
+                .flex()
+                .items_center()
+                .gap_3()
+                .children(heart)
+                .children(keep)
+                .children(import)
+                .children(add_all)
+                .children(menu)
+                .into_any_element()
+        };
+        let header = collection_header(
+            Header {
+                id: SharedString::from(format!("octave-playlist-{}", self.id)),
+                kicker: t!("music:playlist.kicker"),
+                title: detail.playlist.name.clone(),
+                artwork_url: None,
+                round: false,
+                meta: Some(
+                    div()
+                        .flex()
+                        .flex_wrap()
+                        .items_center()
+                        .gap_x(gpui::px(6.0))
+                        .child(count_and_duration(total.len(), Some(duration)))
+                        .children(crate::components::kept_size::kept_size(
+                            "playlist",
+                            &format!("jf:{}", self.id),
+                            &total,
+                            cx,
+                        ))
+                        .into_any_element(),
+                ),
+                can_play: !tracks.is_empty(),
+                emblem: None,
+                sub: true,
+                mosaic: detail.playlist.cover_urls(),
+                description: detail.playlist.description.clone(),
+                extra: Some(extra),
+            },
+            move |cx| actions::play_list(&play, 0, Some(play_context.clone()), cx),
+            move |cx| actions::play_shuffled(&shuffle, shuffle_context.clone(), cx),
+            cx,
+        );
+        let body = if total.is_empty() {
+            // Rien encore : chercher de la musique, ou y importer un album (`ImportIntoButton variant="pill"`).
+            crate::components::empty::empty(
+                Some(tentacle_gpui_kit::icons::Icon::Playlist),
+                t!("music:playlist.empty"),
+                detail.playlist.editable.then(|| t!("music:views.playlistEmptyHint")),
+                [crate::components::empty::EmptyAction::find_music()]
+                    .into_iter()
+                    .chain(super::import_entry::into_action(&detail.playlist))
+                    .collect(),
+            )
+            .into_any_element()
+        } else if tracks.is_empty() {
+            no_match(&context, self.search.as_ref().expect("créé plus haut"))
+        } else {
+            track_list(
+                &format!("octave-playlist-{}", self.id),
+                &tracks,
+                &context,
+                ListShape {
+                    row: RowShape {
+                        artwork: true,
+                        album: true,
+                    },
+                    header: true,
+                    // Glisser un titre à sa place : une playlist modifiable, à soi (une playlist partagée garde
+                    // l'ordre de chacun), et un serveur qui sait l'ordre des listes.
+                    // Des titres encore en attente de l'extension : l'ordre attend leur arrivée.
+                    reorder: (detail.playlist.editable
+                        && can_drag
+                        && !entries
+                            .iter()
+                            .any(|entry| crate::data::playlist_pending::is_pending(&entry.entry_id))
+                        && !detail.playlist.shared()
+                        && tentacle_gpui_kit::cards::shared::feature_available(cx, "octave.listOrder"))
+                    .then(|| {
+                        std::rc::Rc::new(crate::components::row_drag::Reorder {
+                            playlist: self.id.clone(),
+                            entries: entries.iter().map(|entry| entry.entry_id.clone()).collect(),
+                            keys: entries.iter().map(|entry| entry.track.key.clone()).collect(),
+                        })
+                    }),
+                    removable: detail.playlist.editable.then(|| {
+                        std::rc::Rc::new(Removable {
+                            playlist: self.id.clone(),
+                            name: detail.playlist.name.clone(),
+                            entries: entries.iter().map(|entry| entry.entry_id.clone()).collect(),
+                        })
+                    }),
+                    ..ListShape::default()
+                },
+                window,
+                cx,
+            )
+            .into_any_element()
+        };
+        div()
+            .pb_10()
+            .child(back_row())
+            .child(header)
+            .child(div().px_6().children(bar.filter(|_| !total.is_empty())).child(body))
+            .into_any_element()
+    }
+}

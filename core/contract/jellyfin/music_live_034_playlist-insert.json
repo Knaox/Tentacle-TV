@@ -1,0 +1,7 @@
+{
+ "about": "Octave en direct — un titre inséré en tête d'une playlist (POST Playlists).",
+ "source": "enregistré — Jellyfin 10.11.11 jetable (local), jeton d'un compte NON administrateur, 13/11/2026 ; identifiants neutralisés",
+ "method": "POST",
+ "path": "/Playlists/00000000000000000000000000000149/Items?ids=00000000000000000000000000000134%2C00000000000000000000000000000130%2C00000000000000000000000000000131&userId=11111111111111111111111111111111",
+ "status": 204
+}

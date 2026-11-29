@@ -1,0 +1,20 @@
+{
+ "about": "Octave en direct — une playlist créée avec deux titres (POST Playlists).",
+ "source": "enregistré — Jellyfin 10.11.11 jetable (local), jeton d'un compte NON administrateur, 13/11/2026 ; identifiants neutralisés",
+ "method": "POST",
+ "path": "/Playlists",
+ "status": 200,
+ "sent": {
+  "Ids": [
+   "00000000000000000000000000000130",
+   "00000000000000000000000000000131"
+  ],
+  "IsPublic": false,
+  "MediaType": "Audio",
+  "Name": "Banc du cœur",
+  "UserId": "11111111111111111111111111111111"
+ },
+ "body": {
+  "Id": "00000000000000000000000000000149"
+ }
+}

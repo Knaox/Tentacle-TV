@@ -1,0 +1,37 @@
+[package]
+name = "tentacle-core"
+description = "Le cœur de Tentacle TV : règles, état, accès aux données — sans rien savoir de son hôte."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+async-trait = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+ts-rs = { workspace = true }
+unicode-normalization = { workspace = true }
+scrypt = { workspace = true }
+sha2 = { workspace = true }
+qrcodegen = { workspace = true }
+
+# SQLite : le MÊME moteur partout. En natif il est compilé avec le cœur
+# (`bundled` : une seule version sur tous les appareils) ; en wasm c'est
+# `sqlite-wasm-rs`, que rusqlite sait employer.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# `backup` et `serialize` : l'instantané de la base (`storage/snapshot.rs`).
+rusqlite = { workspace = true, features = ["bundled", "backup", "serialize"] }
+url = { workspace = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+rusqlite = { workspace = true, features = ["ffi-sqlite-wasm-rs", "backup", "serialize"] }
+
+[features]
+# L'hôte de doublures (`host::testing`) pour les tests des AUTRES crates ; les
+# tests de ce crate l'ont d'office.
+testing = []
+
+[lints]
+workspace = true

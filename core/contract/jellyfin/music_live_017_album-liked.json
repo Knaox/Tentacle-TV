@@ -1,0 +1,74 @@
+{
+ "about": "Octave en direct — un album aimé (GET Items).",
+ "source": "enregistré — Jellyfin 10.11.11 jetable (local), jeton d'un compte NON administrateur, 13/11/2026 ; identifiants neutralisés",
+ "method": "GET",
+ "path": "/Items/00000000000000000000000000000118?userId=11111111111111111111111111111111&Fields=ProviderIds%2CChildCount%2COverview",
+ "status": 200,
+ "body": {
+  "Name": "Album Alpha",
+  "ServerId": "00000000000000000000000000000000",
+  "Id": "00000000000000000000000000000118",
+  "Etag": "00000000000000000000000000000128",
+  "DateCreated": "2026-11-13T00:50:36.4362907Z",
+  "DateLastMediaAdded": "0001-01-01T00:00:00.0000000Z",
+  "CanDelete": false,
+  "CanDownload": false,
+  "SortName": "album alpha",
+  "PremiereDate": "2021-01-01T00:00:00.0000000Z",
+  "ExternalUrls": [],
+  "Path": "/music/Artiste Un/Album Alpha",
+  "EnableMediaSourceDisplay": true,
+  "ChannelId": null,
+  "Taglines": [],
+  "Genres": [],
+  "CumulativeRunTimeTicks": 60000000,
+  "RunTimeTicks": 60000000,
+  "PlayAccess": "Full",
+  "ProductionYear": 2021,
+  "RemoteTrailers": [],
+  "ProviderIds": {},
+  "IsFolder": true,
+  "ParentId": "00000000000000000000000000000119",
+  "Type": "MusicAlbum",
+  "People": [],
+  "Studios": [],
+  "GenreItems": [],
+  "LocalTrailerCount": 0,
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "PlayCount": 0,
+   "IsFavorite": true,
+   "Played": false,
+   "Key": "00000000-0000-0000-0000-000000000118",
+   "ItemId": "00000000000000000000000000000118"
+  },
+  "RecursiveItemCount": 3,
+  "ChildCount": 3,
+  "SpecialFeatureCount": 0,
+  "DisplayPreferencesId": "00000000000000000000000000000129",
+  "Tags": [],
+  "Artists": [
+   "Artiste Un"
+  ],
+  "ArtistItems": [
+   {
+    "Name": "Artiste Un",
+    "Id": "00000000000000000000000000000119"
+   }
+  ],
+  "AlbumArtist": "Artiste Un",
+  "AlbumArtists": [
+   {
+    "Name": "Artiste Un",
+    "Id": "00000000000000000000000000000119"
+   }
+  ],
+  "ImageTags": {},
+  "BackdropImageTags": [],
+  "ImageBlurHashes": {},
+  "LocationType": "FileSystem",
+  "MediaType": "Unknown",
+  "LockedFields": [],
+  "LockData": false
+ }
+}

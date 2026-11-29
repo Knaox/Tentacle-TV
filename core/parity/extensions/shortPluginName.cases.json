@@ -1,0 +1,12 @@
+{"cases":[
+{"name":"cas 1","input":{"name":"Guet — catalogue (unofficial)"},"expected":"Guet"},
+{"name":"cas 2","input":{"name":"Guet - catalogue – suite"},"expected":"Guet"},
+{"name":"cas 3","input":{"name":"Demi-mot"},"expected":"Demi-mot"},
+{"name":"cas 4","input":{"name":"  — sans nom"},"expected":"  — sans nom"},
+{"name":"cas 5","input":{"name":" Guet –\tcatalogue"},"expected":"Guet"},
+{"name":"cas 6","input":{"name":""},"expected":""},
+{"name":"cas 7","input":{"name":"Guet—collé"},"expected":"Guet—collé"},
+{"name":"cas 8","input":{"name":"Guet -collé"},"expected":"Guet -collé"},
+{"name":"cas 9","input":{"name":"Guet\n-\nligne"},"expected":"Guet"},
+{"name":"cas 10","input":{"name":"  Espaces  "},"expected":"Espaces"}
+]}

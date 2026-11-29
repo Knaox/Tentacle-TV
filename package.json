@@ -7,6 +7,11 @@
   "scripts": {
     "dev:web": "pnpm --filter @tentacle-tv/web dev",
     "dev:backend": "pnpm --filter @tentacle-tv/backend dev",
+    "dev:desktop": "sh desktop/run.sh",
+    "desktop": "sh desktop/run.sh",
+    "build:desktop": "bash desktop/packaging/package.sh",
+    "desktop:deps": "bash desktop/packaging/deps/mpv-build.sh",
+    "check:desktop": "bash desktop/packaging/check.sh",
     "dev:cef": "pnpm --filter @tentacle-tv/desktop-cef dev",
     "cef": "pnpm --filter @tentacle-tv/desktop-cef dev",
     "dev:mobile": "pnpm --filter @tentacle-tv/mobile start",

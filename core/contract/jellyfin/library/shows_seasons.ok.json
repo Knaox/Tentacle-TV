@@ -1,0 +1,187 @@
+{
+  "about": "Les saisons d'une série.",
+  "source": "enregistré — Jellyfin 10.11.11 jetable local (compte Knaoxtest), neutralisé ; champ `Key` des données du compte retiré (un identifiant de titre que gitleaks prend pour une clé)",
+  "method": "GET",
+  "path": "/Shows/3aaf1d2f2002de846ae4fd70d27aff80/Seasons?userId=11111111111111111111111111111111&Fields=PrimaryImageAspectRatio,RemoteTrailers,RecursiveItemCount,SpecialFeatureCount,LocalTrailerCount",
+  "status": 200,
+  "body": {
+    "Items": [
+      {
+        "Name": "Specials",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "881e890ea8654d11b91bddcee6e6ff75",
+        "PremiereDate": "2009-02-16T23:00:00.0000000Z",
+        "ChannelId": null,
+        "ProductionYear": 2009,
+        "IndexNumber": 0,
+        "RemoteTrailers": [],
+        "IsFolder": true,
+        "Type": "Season",
+        "ParentLogoItemId": "3aaf1d2f2002de846ae4fd70d27aff80",
+        "ParentBackdropItemId": "3aaf1d2f2002de846ae4fd70d27aff80",
+        "ParentBackdropImageTags": [
+          "c793af9fbb1e22a9d96a6f5aa4b35a64"
+        ],
+        "LocalTrailerCount": 0,
+        "UserData": {
+          "PlayedPercentage": 100,
+          "UnplayedItemCount": 0,
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": true,
+          "ItemId": "881e890ea8654d11b91bddcee6e6ff75"
+        },
+        "RecursiveItemCount": 1,
+        "ChildCount": 1,
+        "SeriesName": "Breaking Bad",
+        "SeriesId": "3aaf1d2f2002de846ae4fd70d27aff80",
+        "SpecialFeatureCount": 0,
+        "PrimaryImageAspectRatio": 0.6666666666666666,
+        "SeriesPrimaryImageTag": "6fac76b6c19c78b0bf3097d3ae9ca0d5",
+        "ImageTags": {
+          "Primary": "3c489916b697ce96e05623ee39289837"
+        },
+        "BackdropImageTags": [],
+        "ParentLogoImageTag": "b54f822a0d7877f488b3bb037bb68f5d",
+        "ImageBlurHashes": {
+          "Primary": {
+            "3c489916b697ce96e05623ee39289837": "dfQubE?C~6^y?CodRmj@~Pod9eWW-lodocoKE5WWxYaz",
+            "6fac76b6c19c78b0bf3097d3ae9ca0d5": "d88qZl-:4qE3.6t3M}oz04NH%Lx@9IR.?ZxnITWB.6%L"
+          },
+          "Logo": {
+            "b54f822a0d7877f488b3bb037bb68f5d": "WGDT6GXQ4njI%Mj[?boz?utQV[M{IUxbR%t7WBWB00xbIBWBR%t7"
+          },
+          "Thumb": {
+            "c8f2450f096e837cf76313377249903e": "W89HOLXDD@?7029F?tkCN1%KRkN102MwV?Sj?H-;s*RkV?ICMy${"
+          },
+          "Backdrop": {
+            "c793af9fbb1e22a9d96a6f5aa4b35a64": "WSF?C5tRs8%fkVnhUH-:%Ls:ofoz9|tQN{WBt6xuIVIpe-WER-Rk"
+          }
+        },
+        "ParentThumbItemId": "3aaf1d2f2002de846ae4fd70d27aff80",
+        "ParentThumbImageTag": "c8f2450f096e837cf76313377249903e",
+        "LocationType": "FileSystem",
+        "MediaType": "Unknown"
+      },
+      {
+        "Name": "Season 1",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "635a47c4025b8934b06bfc54b908d8c1",
+        "PremiereDate": "2008-01-19T23:00:00.0000000Z",
+        "ChannelId": null,
+        "ProductionYear": 2008,
+        "IndexNumber": 1,
+        "RemoteTrailers": [],
+        "IsFolder": true,
+        "Type": "Season",
+        "ParentLogoItemId": "3aaf1d2f2002de846ae4fd70d27aff80",
+        "ParentBackdropItemId": "3aaf1d2f2002de846ae4fd70d27aff80",
+        "ParentBackdropImageTags": [
+          "c793af9fbb1e22a9d96a6f5aa4b35a64"
+        ],
+        "LocalTrailerCount": 0,
+        "UserData": {
+          "PlayedPercentage": 33.33333333333334,
+          "UnplayedItemCount": 2,
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "ItemId": "635a47c4025b8934b06bfc54b908d8c1"
+        },
+        "RecursiveItemCount": 3,
+        "ChildCount": 3,
+        "SeriesName": "Breaking Bad",
+        "SeriesId": "3aaf1d2f2002de846ae4fd70d27aff80",
+        "SpecialFeatureCount": 1,
+        "PrimaryImageAspectRatio": 0.6666666666666666,
+        "SeriesPrimaryImageTag": "6fac76b6c19c78b0bf3097d3ae9ca0d5",
+        "ImageTags": {
+          "Primary": "69808661361fcb80d5c425a6fab8ee69"
+        },
+        "BackdropImageTags": [],
+        "ParentLogoImageTag": "b54f822a0d7877f488b3bb037bb68f5d",
+        "ImageBlurHashes": {
+          "Primary": {
+            "69808661361fcb80d5c425a6fab8ee69": "dSF%VoS4JD%h80R+X9o}0Naes8M{~Vwcs7aK4:aeoJs;",
+            "6fac76b6c19c78b0bf3097d3ae9ca0d5": "d88qZl-:4qE3.6t3M}oz04NH%Lx@9IR.?ZxnITWB.6%L"
+          },
+          "Logo": {
+            "b54f822a0d7877f488b3bb037bb68f5d": "WGDT6GXQ4njI%Mj[?boz?utQV[M{IUxbR%t7WBWB00xbIBWBR%t7"
+          },
+          "Thumb": {
+            "c8f2450f096e837cf76313377249903e": "W89HOLXDD@?7029F?tkCN1%KRkN102MwV?Sj?H-;s*RkV?ICMy${"
+          },
+          "Backdrop": {
+            "c793af9fbb1e22a9d96a6f5aa4b35a64": "WSF?C5tRs8%fkVnhUH-:%Ls:ofoz9|tQN{WBt6xuIVIpe-WER-Rk"
+          }
+        },
+        "ParentThumbItemId": "3aaf1d2f2002de846ae4fd70d27aff80",
+        "ParentThumbImageTag": "c8f2450f096e837cf76313377249903e",
+        "LocationType": "FileSystem",
+        "MediaType": "Unknown"
+      },
+      {
+        "Name": "Season 2",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "58f865f4dd79557028d28e6af6075a1e",
+        "PremiereDate": "2009-03-07T23:00:00.0000000Z",
+        "ChannelId": null,
+        "ProductionYear": 2009,
+        "IndexNumber": 2,
+        "RemoteTrailers": [],
+        "IsFolder": true,
+        "Type": "Season",
+        "ParentLogoItemId": "3aaf1d2f2002de846ae4fd70d27aff80",
+        "ParentBackdropItemId": "3aaf1d2f2002de846ae4fd70d27aff80",
+        "ParentBackdropImageTags": [
+          "c793af9fbb1e22a9d96a6f5aa4b35a64"
+        ],
+        "LocalTrailerCount": 0,
+        "UserData": {
+          "PlayedPercentage": 0,
+          "UnplayedItemCount": 3,
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "ItemId": "58f865f4dd79557028d28e6af6075a1e"
+        },
+        "RecursiveItemCount": 3,
+        "ChildCount": 3,
+        "SeriesName": "Breaking Bad",
+        "SeriesId": "3aaf1d2f2002de846ae4fd70d27aff80",
+        "SpecialFeatureCount": 0,
+        "PrimaryImageAspectRatio": 0.6666666666666666,
+        "SeriesPrimaryImageTag": "6fac76b6c19c78b0bf3097d3ae9ca0d5",
+        "ImageTags": {
+          "Primary": "3414175712c2bc2de0e47b6452884d8f"
+        },
+        "BackdropImageTags": [],
+        "ParentLogoImageTag": "b54f822a0d7877f488b3bb037bb68f5d",
+        "ImageBlurHashes": {
+          "Primary": {
+            "3414175712c2bc2de0e47b6452884d8f": "dVE3q^x]WX.7u5t7ofxt0NRQaxM{MxRkR*NHVsfkWWWC",
+            "6fac76b6c19c78b0bf3097d3ae9ca0d5": "d88qZl-:4qE3.6t3M}oz04NH%Lx@9IR.?ZxnITWB.6%L"
+          },
+          "Logo": {
+            "b54f822a0d7877f488b3bb037bb68f5d": "WGDT6GXQ4njI%Mj[?boz?utQV[M{IUxbR%t7WBWB00xbIBWBR%t7"
+          },
+          "Thumb": {
+            "c8f2450f096e837cf76313377249903e": "W89HOLXDD@?7029F?tkCN1%KRkN102MwV?Sj?H-;s*RkV?ICMy${"
+          },
+          "Backdrop": {
+            "c793af9fbb1e22a9d96a6f5aa4b35a64": "WSF?C5tRs8%fkVnhUH-:%Ls:ofoz9|tQN{WBt6xuIVIpe-WER-Rk"
+          }
+        },
+        "ParentThumbItemId": "3aaf1d2f2002de846ae4fd70d27aff80",
+        "ParentThumbImageTag": "c8f2450f096e837cf76313377249903e",
+        "LocationType": "FileSystem",
+        "MediaType": "Unknown"
+      }
+    ],
+    "TotalRecordCount": 3,
+    "StartIndex": 0
+  }
+}

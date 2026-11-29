@@ -1,0 +1,18 @@
+{"cases":[
+{"name":"vidéo 1","input":{"name":"Bande-annonce VF","lang":"fr"},"expected":"localized"},
+{"name":"vidéo 2","input":{"name":"Bande-annonce VOST","lang":"fr"},"expected":"subtitled"},
+{"name":"vidéo 3","input":{"name":"Bande-annonce VOST","lang":"en"},"expected":"original"},
+{"name":"vidéo 4","input":{"name":"Official Trailer","lang":"fr"},"expected":"unknown"},
+{"name":"vidéo 5","input":{"name":"Official Trailer","lang":"en"},"expected":"localized"},
+{"name":"vidéo 6","input":{"name":"Official Trailer","tagged":"en","lang":"fr"},"expected":"original"},
+{"name":"vidéo 7","input":{"name":"Bande-annonce","tagged":"fr","lang":"fr-FR"},"expected":"localized"},
+{"name":"vidéo 8","input":{"name":"Trailer subtitled","lang":"de"},"expected":"subtitled"},
+{"name":"vidéo 9","input":{"name":"Trailer subtitled","tagged":"fr","lang":"de"},"expected":"original"},
+{"name":"vidéo 10","input":{"name":"Bande-annonce VO","tagged":"fr","lang":"fr"},"expected":"original"},
+{"name":"vidéo 11","input":{"name":"Bande-annonce VO","lang":"fr"},"expected":"unknown"},
+{"name":"vidéo 12","input":{"lang":"fr"},"expected":"unknown"},
+{"name":"vidéo 13","input":{"name":"Trailer"},"expected":"unknown"},
+{"name":"vidéo 14","input":{"name":"Trailer","lang":null,"tagged":null},"expected":"unknown"},
+{"name":"vidéo 15","input":{"name":"Trailer","tagged":"","lang":"fr"},"expected":"unknown"},
+{"name":"vidéo 16","input":{"name":"Teaser","lang":"fr-FR"},"expected":"unknown"}
+]}

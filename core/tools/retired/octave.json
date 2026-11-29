@@ -1,0 +1,18 @@
+{
+  "rules": [
+    { "module": "packages/shared/src/octave/octavePlayer.ts", "symbols": ["OctavePlayer", "OctavePlayerDeps"], "replacedBy": "octave.player", "keptFor": null },
+    { "module": "packages/shared/src/octave/octaveQueueActions.ts", "symbols": ["queueActions"], "replacedBy": "octave.player", "keptFor": null },
+    { "module": "packages/shared/src/octave/sourceCache.ts", "symbols": ["SourceCache", "SourceResolvers", "SourceIntent", "ExternalRetry", "ExternalRefusal"], "replacedBy": "octave.player", "keptFor": null },
+    { "module": "packages/shared/src/octave/sourceRetry.ts", "symbols": ["scheduleSourceRetry", "waitForSource", "SourceRetryHooks", "RETRY_MAX_WAIT_MS", "SLOW_START_MS"], "replacedBy": "octave.player", "keptFor": null },
+    { "module": "packages/shared/src/octave/failureStreak.ts", "symbols": ["FailureStreak", "MAX_SKIPS_IN_ROW"], "replacedBy": "octave.player", "keptFor": null },
+    { "module": "packages/shared/src/octave/playbackReports.ts", "symbols": ["ReportSinks"], "replacedBy": "octave.player", "keptFor": null },
+    { "module": "packages/shared/src/octave/engineLoss.ts", "symbols": ["engineLostCurrent"], "replacedBy": "octave.playerEngine", "keptFor": null },
+    { "module": "packages/shared/src/octave/remoteCommands.ts", "symbols": ["applyRemoteCommand", "RemoteCommand"], "replacedBy": "octave.playerEngine", "keptFor": null },
+    { "module": "packages/shared/src/octave/octaveResolution.ts", "symbols": ["applyResolution", "refreshEngineSource", "resolvedTrackOf", "matchesExternal"], "replacedBy": "octave.musicEvent", "keptFor": null },
+    { "module": "packages/shared/src/octave/startCause.ts", "symbols": ["StartCause", "CHOSEN_BUDGET_TRIES"], "replacedBy": "octave.player", "keptFor": null },
+    { "module": "packages/api-client/src/music/player/retainedSources.ts", "symbols": ["retainedSourceCache"], "replacedBy": "octave.player", "keptFor": null },
+    { "module": "packages/shared/src/octave/lists/listView.ts", "symbols": ["visibleListRows", "usefulFilters", "reorderBlock", "rowMatches", "rowInFilter", "foldText", "rowSubject", "movedRows", "customOf", "prefsAfterMove", "jellyfinOrderOf", "jellyfinEntryOrder"], "replacedBy": "octave.listView, octave.listMove", "keptFor": null },
+    { "module": "packages/shared/src/music/musicListOrder.ts", "symbols": ["sortListItems", "listAlias", "applyCustomOrder", "customEntriesOf"], "replacedBy": "octave.listView, octave.listMove", "keptFor": "backend" },
+    { "module": "packages/shared/src/octave/lists/libraryShelves.ts", "symbols": ["arrangeShelf", "orderByShelf", "shelfOrderAfterMove", "shelfOrderToTop", "canMoveToTop", "homeFavoritePlaylists"], "replacedBy": "octave.shelves", "keptFor": "web-legacy" }
+  ]
+}

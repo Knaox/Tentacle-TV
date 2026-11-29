@@ -1,0 +1,9 @@
+{"cases":[
+{"name":"cas 1","input":{"plugins":[],"pluginId":"guet"},"expected":false},
+{"name":"cas 2","input":{"plugins":[{"pluginId":"guet","configEnabled":true}],"pluginId":"guet"},"expected":true},
+{"name":"cas 3","input":{"plugins":[{"pluginId":"guet","configEnabled":false}],"pluginId":"guet"},"expected":false},
+{"name":"cas 4","input":{"plugins":[{"pluginId":"guet"}],"pluginId":"guet"},"expected":false},
+{"name":"cas 5","input":{"plugins":[{"pluginId":"guet","configEnabled":"true"}],"pluginId":"guet"},"expected":false},
+{"name":"cas 6","input":{"plugins":[{"pluginId":"atlas","configEnabled":true},{"pluginId":"guet","configEnabled":true}],"pluginId":"guet"},"expected":true},
+{"name":"cas 7","input":{"plugins":[{"pluginId":"Guet","configEnabled":true}],"pluginId":"guet"},"expected":false}
+]}

@@ -1,0 +1,25 @@
+//! La SÉANCE de lecture, PAR LE MOTEUR : le titre, l'ouverture de son flux (lecture directe d'abord,
+//! repli transcodé), ses pistes, sa qualité, le suivi rapporté à Jellyfin. Rien n'est décidé ici :
+//! on demande au moteur (`tentacle-client`), on passe au lecteur (`video::Player`).
+//!
+//! - `engine.rs`, `native_tracks.rs`, `auto_quality.rs` : les demandes au moteur (reprises telles
+//!   quelles de la carte des intentions de l'écran d'avant) ;
+//! - `reports.rs` : le suivi (début, position, saut, arrêt), un rapport à la fois, dans l'ordre ;
+//! - `overlay.rs` : la coquille de lecture (passages à sauter, suite), un pas du moteur à la fois ;
+//! - `watch.rs` : la séance d'un titre — une entité de GPUI ; `tracks.rs` : ses choix de pistes.
+
+pub mod auto_quality;
+pub mod engine;
+mod group_start;
+mod local;
+pub mod native_tracks;
+mod opening;
+mod overlay;
+mod reports;
+pub mod still_watching;
+mod tracks;
+mod watch;
+
+pub use opening::Opening;
+pub use overlay::Overlay;
+pub use watch::WatchSession;

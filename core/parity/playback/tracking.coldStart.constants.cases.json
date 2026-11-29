@@ -1,0 +1,3 @@
+{"cases":[
+{"name":"les constantes de la relance","input":null,"expected":{"key":"tentacle_playback_marker","freshMs":10800000}}
+]}

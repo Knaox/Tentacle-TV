@@ -1,0 +1,18 @@
+{"cases":[
+{"name":"resume — contexte 0","input":{"key":"resume"},"expected":{"available":true,"offered":true}},
+{"name":"resume — contexte 1","input":{"key":"resume","catalog":[{"key":"resume","enabled":true},{"key":"nextUp","enabled":true},{"key":"reco:forYou","enabled":true},{"key":"watched","enabled":true},{"key":"watchlist","enabled":true},{"key":"favorites","enabled":false},{"key":"reco:forYouMovies","enabled":false}]},"expected":{"available":true,"offered":true}},
+{"name":"resume — contexte 2","input":{"key":"resume","capabilities":["reco.moviesRow","jellyfin.health"]},"expected":{"available":true,"offered":true}},
+{"name":"resume — contexte 3","input":{"key":"resume","catalog":[],"capabilities":[]},"expected":{"available":false,"offered":true}},
+{"name":"reco:forYouMovies — contexte 0","input":{"key":"reco:forYouMovies"},"expected":{"available":true,"offered":false}},
+{"name":"reco:forYouMovies — contexte 1","input":{"key":"reco:forYouMovies","catalog":[{"key":"resume","enabled":true},{"key":"nextUp","enabled":true},{"key":"reco:forYou","enabled":true},{"key":"watched","enabled":true},{"key":"watchlist","enabled":true},{"key":"favorites","enabled":false},{"key":"reco:forYouMovies","enabled":false}]},"expected":{"available":true,"offered":false}},
+{"name":"reco:forYouMovies — contexte 2","input":{"key":"reco:forYouMovies","capabilities":["reco.moviesRow","jellyfin.health"]},"expected":{"available":true,"offered":true}},
+{"name":"reco:forYouMovies — contexte 3","input":{"key":"reco:forYouMovies","catalog":[],"capabilities":[]},"expected":{"available":false,"offered":false}},
+{"name":"library:films — contexte 0","input":{"key":"library:films"},"expected":{"available":true,"offered":true}},
+{"name":"library:films — contexte 1","input":{"key":"library:films","catalog":[{"key":"resume","enabled":true},{"key":"nextUp","enabled":true},{"key":"reco:forYou","enabled":true},{"key":"watched","enabled":true},{"key":"watchlist","enabled":true},{"key":"favorites","enabled":false},{"key":"reco:forYouMovies","enabled":false}]},"expected":{"available":true,"offered":true}},
+{"name":"library:films — contexte 2","input":{"key":"library:films","capabilities":["reco.moviesRow","jellyfin.health"]},"expected":{"available":true,"offered":true}},
+{"name":"library:films — contexte 3","input":{"key":"library:films","catalog":[],"capabilities":[]},"expected":{"available":true,"offered":true}},
+{"name":"reco:legacy — contexte 0","input":{"key":"reco:legacy"},"expected":{"available":true,"offered":true}},
+{"name":"reco:legacy — contexte 1","input":{"key":"reco:legacy","catalog":[{"key":"resume","enabled":true},{"key":"nextUp","enabled":true},{"key":"reco:forYou","enabled":true},{"key":"watched","enabled":true},{"key":"watchlist","enabled":true},{"key":"favorites","enabled":false},{"key":"reco:forYouMovies","enabled":false}]},"expected":{"available":false,"offered":true}},
+{"name":"reco:legacy — contexte 2","input":{"key":"reco:legacy","capabilities":["reco.moviesRow","jellyfin.health"]},"expected":{"available":true,"offered":true}},
+{"name":"reco:legacy — contexte 3","input":{"key":"reco:legacy","catalog":[],"capabilities":[]},"expected":{"available":false,"offered":true}}
+]}

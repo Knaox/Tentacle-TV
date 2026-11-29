@@ -1,0 +1,28 @@
+{
+  "about": "Les titres d'un album, dans l'ordre de ses pistes, avec le format vrai de chaque fichier (`MediaSources`).",
+  "source": "documenté — API de Jellyfin 10.11 (`GET /Items?ParentId=…&IncludeItemTypes=Audio`), pas encore relevé sur un serveur réel",
+  "method": "GET",
+  "path": "/Items",
+  "status": 200,
+  "body": {
+    "Items": [
+      {
+        "Name": "Ouverture", "Id": "d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1", "Type": "Audio", "MediaType": "Audio", "Album": "Les étés", "AlbumId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "AlbumPrimaryImageTag": "pochette1", "AlbumArtist": "Joe", "ArtistItems": [{ "Name": "Joe", "Id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" }],
+        "IndexNumber": 1, "ParentIndexNumber": 1, "ProductionYear": 1975, "RunTimeTicks": 1800000000, "NormalizationGain": -6.5,
+        "ProviderIds": { "MusicBrainzRecording": "00000001-0000-4000-8000-000000000001" },
+        "MediaSources": [{ "Container": "flac", "Size": 31415926, "Bitrate": 1411200, "MediaStreams": [{ "Type": "Audio", "Codec": "flac", "SampleRate": 44100, "BitDepth": 16, "Channels": 2 }] }],
+        "UserData": { "IsFavorite": true, "PlayCount": 3 }
+      },
+      {
+        "Name": "Été indien", "Id": "d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2", "Type": "Audio", "MediaType": "Audio", "Album": "Les étés", "AlbumId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "AlbumPrimaryImageTag": "pochette1", "ArtistItems": [{ "Name": "Joe", "Id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" }],
+        "IndexNumber": 2, "ParentIndexNumber": 1, "RunTimeTicks": 2712345678,
+        "MediaSources": [{ "Container": "mp3", "Size": 4000000, "MediaStreams": [{ "Type": "Audio", "Codec": "mp3", "SampleRate": 44100, "BitRate": 320000, "Channels": 2 }] }],
+        "UserData": { "IsFavorite": false, "PlayCount": 0 }
+      }
+    ],
+    "TotalRecordCount": 2,
+    "StartIndex": 0
+  }
+}

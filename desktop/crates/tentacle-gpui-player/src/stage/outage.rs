@@ -1,0 +1,216 @@
+//! La PANNE DE JELLYFIN vue par le lecteur (`useJellyfinOutage`, `useOutageGate`, `outageGate.ts`) :
+//! le serveur Tentacle dit l'état de Jellyfin (`server:jellyfin`, rendu par le moteur en
+//! `LibraryEvent::JellyfinHealth`) ; pendant la panne aucune erreur n'est dite (le lecteur joue sa
+//! réserve), un message temporaire le dit (`outage_notice.rs`), et au RETOUR le flux est rouvert à
+//! la même position s'il le faut (perdu pendant la panne, fini avant la fin, image restée
+//! arrêtée). Toutes les règles sont au moteur (`library::health::outage`, `playback::recovery` :
+//! la vue, le portillon, le message, la perte du flux de mpv) ; ici, leur fil.
+//! Le menu de débogage peut SIMULER une panne (`simulate_outage`) : jamais sur le serveur de Damien.
+
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use gpui::{Context, Subscription, Task};
+use tentacle_client::{Event, LibraryEvent};
+use tentacle_core::library::health::outage::{
+    JellyfinHealth, JellyfinHealthState, OutagePhase, OutageView, outage_view, receive_jellyfin_health,
+};
+use tentacle_core::playback::recovery::{
+    MpvStreamLostInput, OutageGate, OutageGateAction, OutageGateOutcome, PlaybackJellyfinHealthState,
+    PlaybackOutagePhase, mpv_stream_lost, outage_gate_log_line,
+};
+use tentacle_gpui_kit::engine;
+
+use super::PlayerStage;
+use super::outage_notice::OutageNoticeState;
+
+/// L'heure du moteur (millisecondes depuis l'époque Unix).
+pub(super) fn now_ms() -> f64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0.0, |elapsed| elapsed.as_secs_f64() * 1000.0)
+}
+
+pub(super) fn playback_state(state: JellyfinHealthState) -> PlaybackJellyfinHealthState {
+    match state {
+        JellyfinHealthState::Up => PlaybackJellyfinHealthState::Up,
+        JellyfinHealthState::Restarting => PlaybackJellyfinHealthState::Restarting,
+        JellyfinHealthState::ShuttingDown => PlaybackJellyfinHealthState::ShuttingDown,
+        JellyfinHealthState::Down => PlaybackJellyfinHealthState::Down,
+        JellyfinHealthState::Starting => PlaybackJellyfinHealthState::Starting,
+    }
+}
+
+pub(super) fn playback_phase(phase: OutagePhase) -> PlaybackOutagePhase {
+    match phase {
+        OutagePhase::None => PlaybackOutagePhase::None,
+        OutagePhase::Outage => PlaybackOutagePhase::Outage,
+        OutagePhase::Long => PlaybackOutagePhase::Long,
+        OutagePhase::Recovering => PlaybackOutagePhase::Recovering,
+    }
+}
+
+#[derive(Default)]
+pub(super) struct OutageState {
+    pub(super) health: JellyfinHealth,
+    pub(super) view: Option<OutageView>,
+    gate: OutageGate,
+    /// Une erreur du lecteur tue pendant la panne : l'écran d'échec ne paraît pas.
+    pub(super) silenced: bool,
+    pub(super) notice: OutageNoticeState,
+    /// L'écoute des évènements du moteur (posée à la première lecture : le moteur est là).
+    events: Option<Subscription>,
+    /// La vue change d'elle-même (panne longue, fin de la reprise) ; le portillon a une minuterie.
+    _next_change: Option<Task<()>>,
+    _wake: Option<Task<()>>,
+    /// Le lecteur attendait-il des données au pas d'avant ?
+    was_stalled: bool,
+}
+
+impl PlayerStage {
+    /// À l'ouverture d'une lecture : l'écoute des annonces de Jellyfin (une fois), un portillon neuf.
+    pub(super) fn arm_outage(&mut self, cx: &mut Context<Self>) {
+        if self.outage.events.is_none() && engine::is_installed(cx) {
+            self.outage.events = Some(engine::on_event(cx, |stage: &mut Self, event, cx| {
+                if let Event::Library(LibraryEvent::JellyfinHealth { health }) = event {
+                    stage.on_health(*health, cx);
+                }
+            }));
+        }
+        self.outage.gate = OutageGate::new();
+        self.outage.silenced = false;
+        self.outage.was_stalled = false;
+        self.refresh_outage(cx);
+    }
+
+    /// Menu de débogage : Jellyfin passe à `state` (« depuis » maintenant), comme une annonce du serveur.
+    pub(crate) fn simulate_outage(&mut self, state: JellyfinHealthState, cx: &mut Context<Self>) {
+        let now = now_ms();
+        if let Some(health) = receive_jellyfin_health(&self.outage.health, state, now, now) {
+            self.on_health(health, cx);
+        }
+    }
+
+    fn on_health(&mut self, health: JellyfinHealth, cx: &mut Context<Self>) {
+        let returned = health.recoveries > self.outage.health.recoveries;
+        self.outage.health = health;
+        let state = playback_state(health.state);
+        if returned {
+            let started = self.playing.as_ref().is_some_and(|p| p.player.read(cx).state().started);
+            let outcome = self.outage.gate.recovered(now_ms(), state, started, true);
+            self.on_gate(outcome, cx);
+        }
+        self.refresh_outage(cx);
+    }
+
+    /// La vue de la panne à l'instant, le message, et le prochain changement de la vue.
+    pub(super) fn refresh_outage(&mut self, cx: &mut Context<Self>) {
+        let view = outage_view(&self.outage.health, now_ms(), None);
+        self.outage.view = Some(view);
+        if !view.suppress_errors && self.outage.health.state == JellyfinHealthState::Up {
+            self.outage.silenced = false;
+        }
+        self.update_outage_notice(view, cx);
+        self.outage._next_change = view.next_change_in_ms.map(|ms| {
+            cx.spawn(async move |stage, cx| {
+                cx.background_executor()
+                    .timer(Duration::from_millis(ms.max(0.0) as u64 + 50))
+                    .await;
+                let _ = stage.update(cx, |stage, cx| stage.refresh_outage(cx));
+            })
+        });
+        cx.notify();
+    }
+
+    /// Un échec signalé (`problem/`) passe par le portillon : tu pendant la panne (la lecture joue sa
+    /// réserve), sinon diagnostiqué (`Diagnose`).
+    pub(super) fn report_to_gate(&mut self, cx: &mut Context<Self>) {
+        let outcome = self
+            .outage
+            .gate
+            .report(now_ms(), playback_state(self.outage.health.state));
+        if outcome.action == OutageGateAction::Silenced {
+            self.outage.silenced = true;
+        }
+        self.on_gate(outcome, cx);
+    }
+
+    /// Après chaque pas du lecteur : une attente nouvelle passe par le portillon.
+    pub(super) fn watch_outage(&mut self, cx: &mut Context<Self>) {
+        let Some(playing) = &self.playing else { return };
+        let player = playing.player.read(cx).state();
+        let stalled = player.buffering && player.started;
+        if stalled != self.outage.was_stalled {
+            let outcome = self
+                .outage
+                .gate
+                .stalled(stalled, now_ms(), playback_state(self.outage.health.state));
+            self.on_gate(outcome, cx);
+        }
+        self.outage.was_stalled = stalled;
+    }
+
+    /// Ce que le portillon a décidé : rouvrir, interroger le moteur, ou se réveiller plus tard.
+    fn on_gate(&mut self, outcome: OutageGateOutcome, cx: &mut Context<Self>) {
+        if let Some(line) = outage_gate_log_line(&outcome.action) {
+            log_line(&line);
+        }
+        let state = playback_state(self.outage.health.state);
+        match outcome.action {
+            OutageGateAction::Reopen { .. } => self.reopen_after_outage(cx),
+            OutageGateAction::Diagnose => self.diagnose_pending(cx),
+            OutageGateAction::CheckStream { check } => {
+                let lost = self.mpv_stream_lost(cx);
+                let next = self.outage.gate.stream_checked(check, lost, now_ms(), state);
+                return self.on_gate(next, cx);
+            }
+            _ => {}
+        }
+        self.outage._wake = outcome.wake_at.map(|at| {
+            cx.spawn(async move |stage, cx| {
+                let wait = (at - now_ms()).max(0.0);
+                cx.background_executor().timer(Duration::from_millis(wait as u64)).await;
+                let _ = stage.update(cx, |stage, cx| {
+                    let state = playback_state(stage.outage.health.state);
+                    let outcome = stage.outage.gate.wake(now_ms(), state);
+                    stage.on_gate(outcome, cx);
+                });
+            })
+        });
+    }
+
+    /// `desktopStreamLost` : un transcodage est toujours rouvert ; une lecture directe l'est si le
+    /// cache de mpv a fini AVANT la fin du titre.
+    fn mpv_stream_lost(&self, cx: &Context<Self>) -> bool {
+        let Some(playing) = &self.playing else { return false };
+        let transcoding = playing
+            .session
+            .read(cx)
+            .stream
+            .as_ref()
+            .is_some_and(|stream| !stream.is_direct_play);
+        let player = playing.player.read(cx);
+        let cache = player
+            .mpv_property("demuxer-cache-state")
+            .and_then(|raw| serde_json::from_str::<serde_json::Value>(&raw).ok());
+        mpv_stream_lost(&MpvStreamLostInput {
+            transcoding,
+            cache_eof: cache.as_ref().and_then(|c| c.get("eof")).and_then(|v| v.as_bool()),
+            cache_end_s: cache.as_ref().and_then(|c| c.get("cache-end")).and_then(|v| v.as_f64()),
+            duration_s: player.state().duration_seconds,
+        })
+    }
+
+    /// Le flux rouvert à la même position (mêmes pistes, nouvelle session).
+    pub(super) fn reopen_after_outage(&mut self, cx: &mut Context<Self>) {
+        let Some(playing) = &self.playing else { return };
+        let at = playing.player.read(cx).state().position_seconds.unwrap_or(0.0);
+        self.outage.silenced = false;
+        playing.session.update(cx, |session, cx| session.reopen(at, cx));
+        self.clear_problem();
+    }
+}
+
+fn log_line(line: &str) {
+    eprintln!("{line}");
+    crate::video::mpv::trace::line("outage", || serde_json::json!({ "log": line }));
+}

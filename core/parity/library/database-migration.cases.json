@@ -1,0 +1,15 @@
+{"cases":[
+{"name":"rien","input":{"status":200,"body":null},"expected":{"view":null,"maintenance":false}},
+{"name":"sans database","input":{"status":200,"body":{"ok":true}},"expected":{"view":null,"maintenance":false}},
+{"name":"base prête","input":{"status":200,"body":{"database":{"state":"ready"}}},"expected":{"view":null,"maintenance":false}},
+{"name":"migration, progression complète","input":{"status":200,"body":{"database":{"state":"migrating","progress":{"percent":42.9,"done":3,"total":7,"etaSeconds":120}}}},"expected":{"view":{"kind":"migrating","percent":42,"done":3,"total":7,"etaSeconds":120},"maintenance":false}},
+{"name":"migration, pourcentage hors bornes","input":{"status":200,"body":{"database":{"state":"migrating","progress":{"percent":140,"etaSeconds":-5}}}},"expected":{"view":{"kind":"migrating","percent":100,"done":0,"total":0,"etaSeconds":0},"maintenance":false}},
+{"name":"migration, sans progression","input":{"status":200,"body":{"database":{"state":"migrating"}}},"expected":{"view":{"kind":"migrating","percent":0,"done":0,"total":0,"etaSeconds":null},"maintenance":false}},
+{"name":"migration, durée inconnue","input":{"status":200,"body":{"database":{"state":"migrating","progress":{"percent":3,"etaSeconds":null}}}},"expected":{"view":{"kind":"migrating","percent":3,"done":0,"total":0,"etaSeconds":null},"maintenance":false}},
+{"name":"échec connu","input":{"status":200,"body":{"database":{"state":"failed","reason":"disk_space","retryInSeconds":30,"progress":{"percent":80}}}},"expected":{"view":{"kind":"failed","reason":"disk_space","retryInSeconds":30,"percent":80},"maintenance":false}},
+{"name":"échec inconnu","input":{"status":200,"body":{"database":{"state":"failed","reason":"planète"}}},"expected":{"view":{"kind":"failed","reason":"unknown","retryInSeconds":null,"percent":0},"maintenance":false}},
+{"name":"échec sans nouvel essai","input":{"status":200,"body":{"database":{"state":"failed","reason":"source_missing","retryInSeconds":null}}},"expected":{"view":{"kind":"failed","reason":"source_missing","retryInSeconds":null,"percent":0},"maintenance":false}},
+{"name":"503 du mode maintenance","input":{"status":503,"body":{"state":"migrating","progress":{"percent":12}}},"expected":{"view":null,"maintenance":true}},
+{"name":"503 ordinaire","input":{"status":503,"body":{"error":"x"}},"expected":{"view":null,"maintenance":false}},
+{"name":"500 qui dit migrer","input":{"status":500,"body":{"state":"migrating"}},"expected":{"view":null,"maintenance":false}}
+]}

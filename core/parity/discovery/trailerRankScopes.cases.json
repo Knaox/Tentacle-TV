@@ -1,0 +1,13 @@
+{"cases":[
+{"name":"fiche 1","input":{"kind":"movie"},"expected":[{"kind":"movie"}]},
+{"name":"fiche 2","input":{"kind":"series","seasons":[]},"expected":[{"kind":"series"}]},
+{"name":"fiche 3","input":{"kind":"series","seasons":[3,1,2,2,0]},"expected":[{"kind":"series"},{"kind":"season","season":1},{"kind":"season","season":2},{"kind":"season","season":3}]},
+{"name":"fiche 4","input":{"kind":"season","season":2,"seasons":[1,2,3,4]},"expected":[{"kind":"season","season":2},{"kind":"season","season":1},{"kind":"series"},{"kind":"season","season":3},{"kind":"season","season":4}]},
+{"name":"fiche 5","input":{"kind":"season","season":1,"seasons":[1,2]},"expected":[{"kind":"season","season":1},{"kind":"series"},{"kind":"season","season":2}]},
+{"name":"fiche 6","input":{"kind":"season","season":4,"seasons":[1,2,3,4]},"expected":[{"kind":"season","season":4},{"kind":"season","season":3},{"kind":"season","season":2},{"kind":"season","season":1},{"kind":"series"}]},
+{"name":"fiche 7","input":{"kind":"season","season":0,"seasons":[0,1,2]},"expected":[{"kind":"series"},{"kind":"season","season":1},{"kind":"season","season":2}]},
+{"name":"fiche 8","input":{"kind":"season","season":7,"seasons":[1,2]},"expected":[{"kind":"season","season":7},{"kind":"season","season":2},{"kind":"season","season":1},{"kind":"series"}]},
+{"name":"fiche 9","input":{"kind":"season","season":2.5,"seasons":[1,2,3]},"expected":[{"kind":"series"},{"kind":"season","season":1},{"kind":"season","season":2},{"kind":"season","season":3}]},
+{"name":"fiche 10","input":{"kind":"season","season":2,"seasons":[]},"expected":[{"kind":"season","season":2},{"kind":"series"}]},
+{"name":"fiche 11","input":{"kind":"series","seasons":[1.5,-1,12]},"expected":[{"kind":"series"},{"kind":"season","season":12}]}
+]}

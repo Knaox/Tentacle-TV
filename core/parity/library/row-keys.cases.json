@@ -1,0 +1,8 @@
+{"cases":[
+{"name":"rangée vide","input":{"ids":[]},"expected":[]},
+{"name":"titres distincts","input":{"ids":["a","b","c"]},"expected":["a","b","c"]},
+{"name":"un doublon","input":{"ids":["a","b","a"]},"expected":["a","b","a~2"]},
+{"name":"un titre trois fois, un autre deux","input":{"ids":["a","a","b","a","b","c"]},"expected":["a","a~2","b","a~3","b~2","c"]},
+{"name":"un identifiant qui ressemble à une clé de doublon","input":{"ids":["a~2","a","a","a~2"]},"expected":["a~2","a","a~2","a~2~2"]},
+{"name":"identifiant vide","input":{"ids":["","","x"]},"expected":["","~2","x"]}
+]}

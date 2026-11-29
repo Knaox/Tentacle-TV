@@ -1,0 +1,10 @@
+{"cases":[
+{"name":"aucune piste","input":null,"expected":false},
+{"name":"SDR","input":{"VideoRangeType":"SDR"},"expected":false},
+{"name":"Unknown espacé","input":{"VideoRangeType":" unknown "},"expected":false},
+{"name":"HDR10","input":{"VideoRangeType":"HDR10"},"expected":true},
+{"name":"profil Dolby Vision","input":{"DvProfile":8,"VideoRangeType":"SDR"},"expected":true},
+{"name":"HDR10+ par drapeau","input":{"Hdr10PlusPresentFlag":true},"expected":true},
+{"name":"plage en nombre","input":{"VideoRangeType":2},"expected":true},
+{"name":"plage 1 en nombre","input":{"VideoRangeType":1},"expected":false}
+]}

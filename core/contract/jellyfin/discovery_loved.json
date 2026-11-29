@@ -1,0 +1,104 @@
+{
+  "about": "Ce que le compte a aimé (cœur), le plus récemment lu d'abord.",
+  "source": "enregistré — Jellyfin 10.11.11 jetable (local), jeton d'un compte NON administrateur, 12/11/2026 ; identifiants neutralisés",
+  "method": "GET",
+  "path": "/Users/11111111111111111111111111111111/Items?Recursive=true&IncludeItemTypes=Movie%2CSeries&Filters=IsFavorite&SortBy=DatePlayed%2CSortName&SortOrder=Descending&Limit=24&Fields=ProviderIds%2CGenres&EnableImages=false&EnableTotalRecordCount=false",
+  "status": 200,
+  "body": {
+    "Items": [
+      {
+        "Name": "Metropolis",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000102",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "1927-01-10T00:00:00.0000000Z",
+        "CriticRating": 97,
+        "OfficialRating": "FR-TP",
+        "ChannelId": null,
+        "Genres": [
+          "Drame",
+          "Science-Fiction"
+        ],
+        "CommunityRating": 8.082,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 1927,
+        "ProviderIds": {
+          "Imdb": "tt0017136",
+          "Tmdb": "19"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "GenreItems": [
+          {
+            "Name": "Drame",
+            "Id": "00000000000000000000000000000104"
+          },
+          {
+            "Name": "Science-Fiction",
+            "Id": "00000000000000000000000000000105"
+          }
+        ],
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 1,
+          "IsFavorite": true,
+          "LastPlayedDate": "2026-11-10T20:00:00.0000000Z",
+          "Played": true,
+          "Key": "00000000-0000-0000-0000-000000000102",
+          "ItemId": "00000000000000000000000000000102"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Sintel",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000103",
+        "HasSubtitles": true,
+        "Container": "mkv",
+        "PremiereDate": "2010-09-29T22:00:00.0000000Z",
+        "OfficialRating": "PG",
+        "ChannelId": null,
+        "Genres": [
+          "Animation",
+          "Fantastique"
+        ],
+        "CommunityRating": 7.33,
+        "RunTimeTicks": 600210000,
+        "ProductionYear": 2010,
+        "ProviderIds": {
+          "Imdb": "tt1727587",
+          "Tmdb": "45745"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "GenreItems": [
+          {
+            "Name": "Animation",
+            "Id": "00000000000000000000000000000106"
+          },
+          {
+            "Name": "Fantastique",
+            "Id": "00000000000000000000000000000107"
+          }
+        ],
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": true,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000103",
+          "ItemId": "00000000000000000000000000000103"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      }
+    ],
+    "TotalRecordCount": 2,
+    "StartIndex": 0
+  }
+}

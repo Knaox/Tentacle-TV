@@ -1,0 +1,7 @@
+{
+ "about": "Octave en direct — un titre inséré en tête d'une playlist (DELETE Playlists).",
+ "source": "enregistré — Jellyfin 10.11.11 jetable (local), jeton d'un compte NON administrateur, 13/11/2026 ; identifiants neutralisés",
+ "method": "DELETE",
+ "path": "/Playlists/00000000000000000000000000000149/Items?entryIds=00000000000000000000000000000130%2C00000000000000000000000000000131%2C00000000000000000000000000000134",
+ "status": 204
+}

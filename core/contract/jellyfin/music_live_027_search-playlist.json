@@ -1,0 +1,12 @@
+{
+ "about": "Octave en direct — la recherche d'une playlist par son nom (GET Artists).",
+ "source": "enregistré — Jellyfin 10.11.11 jetable (local), jeton d'un compte NON administrateur, 13/11/2026 ; identifiants neutralisés",
+ "method": "GET",
+ "path": "/Artists?userId=11111111111111111111111111111111&searchTerm=B%C3%A2nc%20c%C5%93&Limit=5&Fields=ProviderIds&EnableUserData=true&EnableImages=true&ImageTypeLimit=1&EnableImageTypes=Primary",
+ "status": 200,
+ "body": {
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+ }
+}

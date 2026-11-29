@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Droits du bureau GPUI livré au Mac App Store (`desktop.yml`, cible macos).
+
+  Repris de ceux d'Electron (`apps/desktop-electron/mas/entitlements.mas.plist`, validés par Apple
+  avec le profil `MAS_PROVISIONING_PROFILE_BASE64`), MOINS ce qui ne servait qu'à Chromium :
+  `cs.allow-jit` (V8) et le groupe d'applications (rendez-vous Mach de ses processus). GPUI est UN
+  processus, sans JavaScript. Retirer un droit ne peut pas faire refuser le profil ; en AJOUTER un
+  qu'il ne porte pas fait échouer la validation APRÈS l'envoi (ITMS-90886).
+-->
+<plist version="1.0">
+<dict>
+  <!-- Identité de l'app : DOIT correspondre au profil (<TeamID>.<bundleId>), sinon inéligible TestFlight. -->
+  <key>com.apple.application-identifier</key>
+  <string>96K3M57W49.com.tentacle.mobile</string>
+  <key>com.apple.developer.team-identifier</key>
+  <string>96K3M57W49</string>
+  <!-- App Sandbox : OBLIGATOIRE pour le Mac App Store. -->
+  <key>com.apple.security.app-sandbox</key>
+  <true/>
+  <!-- Réseau sortant : Jellyfin, le serveur Tentacle, les images, les bandes-annonces. -->
+  <key>com.apple.security.network.client</key>
+  <true/>
+  <!-- Serveur de boucle locale (canal de banc, lecture hors ligne) : en bac à sable, bind()/listen()
+       exigent ce droit même sur 127.0.0.1. -->
+  <key>com.apple.security.network.server</key>
+  <true/>
+</dict>
+</plist>

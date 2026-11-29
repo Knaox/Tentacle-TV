@@ -1,0 +1,17 @@
+[package]
+name = "tentacle-gpui-accounts"
+description = "Comptes : connexion, « Qui regarde ? », PIN, Famille, photos de profil, réglages, aide."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+gpui = { workspace = true }
+gpui-base = { workspace = true }
+tentacle-client = { workspace = true }
+tentacle-gpui-kit = { workspace = true }
+serde_json = { workspace = true }
+[lints]
+workspace = true

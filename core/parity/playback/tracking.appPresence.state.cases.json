@@ -1,0 +1,14 @@
+{"cases":[
+{"name":"\"active\"","input":"active","expected":"active"},
+{"name":"\"inactive\"","input":"inactive","expected":"inactive"},
+{"name":"\"background\"","input":"background","expected":"background"},
+{"name":"\"unknown\"","input":"unknown","expected":null},
+{"name":"\"extension\"","input":"extension","expected":null},
+{"name":"\"\"","input":"","expected":null},
+{"name":"\"Active\"","input":"Active","expected":null},
+{"name":"\"BACKGROUND\"","input":"BACKGROUND","expected":null},
+{"name":"\" active\"","input":" active","expected":null},
+{"name":"\"active \"","input":"active ","expected":null},
+{"name":"\"foreground\"","input":"foreground","expected":null},
+{"name":"\"null\"","input":"null","expected":null}
+]}

@@ -1,0 +1,192 @@
+{
+  "about": "« Reprendre » : les titres entamés.",
+  "source": "enregistré — Jellyfin 10.11.11 jetable local (compte Knaoxtest), neutralisé ; champ `Key` des données du compte retiré (un identifiant de titre que gitleaks prend pour une clé)",
+  "method": "GET",
+  "path": "/Users/11111111111111111111111111111111/Items/Resume?Limit=12&Recursive=true&IncludeItemTypes=Movie,Episode&Fields=Overview,Genres,PrimaryImageAspectRatio,MediaSources,ProviderIds,Trickplay&MediaTypes=Video&EnableImageTypes=Primary,Backdrop,Thumb,Logo&ImageTypeLimit=1&EnableUserData=true",
+  "status": 200,
+  "body": {
+    "Items": [
+      {
+        "Name": "Agent 327: Operation Barbershop",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "bb642488c64a08fc1bfa4d856039cd11",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "2017-05-11T22:00:00.0000000Z",
+        "MediaSources": [
+          {
+            "Protocol": "File",
+            "Id": "bb642488c64a08fc1bfa4d856039cd11",
+            "Path": "/media/movies/Agent 327 - Operation Barbershop (2017)/Agent 327 - Operation Barbershop (2017).mp4",
+            "Type": "Default",
+            "Container": "mp4",
+            "Size": 14243694,
+            "Name": "Agent 327 - Operation Barbershop (2017)",
+            "IsRemote": false,
+            "ETag": "c55635d7749c65b245a20481079da49c",
+            "RunTimeTicks": 600000000,
+            "ReadAtNativeFramerate": false,
+            "IgnoreDts": false,
+            "IgnoreIndex": false,
+            "GenPtsInput": false,
+            "SupportsTranscoding": true,
+            "SupportsDirectStream": true,
+            "SupportsDirectPlay": true,
+            "IsInfiniteStream": false,
+            "UseMostCompatibleTranscodingProfile": false,
+            "RequiresOpening": false,
+            "RequiresClosing": false,
+            "RequiresLooping": false,
+            "SupportsProbing": true,
+            "VideoType": "VideoFile",
+            "MediaStreams": [
+              {
+                "Codec": "h264",
+                "CodecTag": "avc1",
+                "Language": "und",
+                "TimeBase": "1/12288",
+                "VideoRange": "SDR",
+                "VideoRangeType": "SDR",
+                "AudioSpatialFormat": "None",
+                "DisplayTitle": "360p H264 SDR",
+                "NalLengthSize": "4",
+                "IsInterlaced": false,
+                "IsAVC": true,
+                "BitRate": 1766876,
+                "BitDepth": 8,
+                "RefFrames": 1,
+                "IsDefault": true,
+                "IsForced": false,
+                "IsHearingImpaired": false,
+                "Height": 360,
+                "Width": 640,
+                "AverageFrameRate": 24,
+                "RealFrameRate": 24,
+                "ReferenceFrameRate": 24,
+                "Profile": "Constrained Baseline",
+                "Type": "Video",
+                "AspectRatio": "16:9",
+                "Index": 0,
+                "IsExternal": false,
+                "IsTextSubtitleStream": false,
+                "SupportsExternalStream": false,
+                "PixelFormat": "yuv420p",
+                "Level": 30,
+                "IsAnamorphic": false
+              },
+              {
+                "Codec": "aac",
+                "CodecTag": "mp4a",
+                "Language": "eng",
+                "TimeBase": "1/48000",
+                "VideoRange": "Unknown",
+                "VideoRangeType": "Unknown",
+                "AudioSpatialFormat": "None",
+                "LocalizedDefault": "Default",
+                "LocalizedExternal": "External",
+                "DisplayTitle": "English - AAC - Stereo - Default",
+                "IsInterlaced": false,
+                "IsAVC": false,
+                "ChannelLayout": "stereo",
+                "BitRate": 128012,
+                "Channels": 2,
+                "SampleRate": 48000,
+                "IsDefault": true,
+                "IsForced": false,
+                "IsHearingImpaired": false,
+                "Profile": "LC",
+                "Type": "Audio",
+                "Index": 1,
+                "IsExternal": false,
+                "IsTextSubtitleStream": false,
+                "SupportsExternalStream": false,
+                "Level": 0
+              }
+            ],
+            "MediaAttachments": [],
+            "Formats": [],
+            "Bitrate": 1899159,
+            "RequiredHttpHeaders": {},
+            "TranscodingSubProtocol": "http",
+            "DefaultAudioStreamIndex": 1,
+            "HasSegments": false
+          }
+        ],
+        "ChannelId": null,
+        "Overview": "Agent 327 is investigating a clue that leads him to a shady barbershop in Amsterdam. Little does he know that he is being tailed by mercenary Boris Kloris.",
+        "Genres": [
+          "Action",
+          "Animation",
+          "Comédie"
+        ],
+        "CommunityRating": 6.914,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 2017,
+        "ProviderIds": {
+          "Imdb": "tt6914802",
+          "Tmdb": "457784"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "GenreItems": [
+          {
+            "Name": "Action",
+            "Id": "ce06903d834d2c3417e0889dd4049f3b"
+          },
+          {
+            "Name": "Animation",
+            "Id": "074229225b7254292f131f9f49f8dcd6"
+          },
+          {
+            "Name": "Comédie",
+            "Id": "24db514c69de5ddeac2b4d6a5e016e9b"
+          }
+        ],
+        "UserData": {
+          "PlayedPercentage": 1500,
+          "PlaybackPositionTicks": 9000000000,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "ItemId": "bb642488c64a08fc1bfa4d856039cd11"
+        },
+        "PrimaryImageAspectRatio": 0.6666666666666666,
+        "VideoType": "VideoFile",
+        "ImageTags": {
+          "Logo": "66a1f7a6153cf0f89d54c52f43484e15",
+          "Primary": "d020b74dd1be154e285dff22b6a39b6c"
+        },
+        "BackdropImageTags": [
+          "b35663ccea5ffa98fe1e56a7f86d1da8"
+        ],
+        "ImageBlurHashes": {
+          "Backdrop": {
+            "b35663ccea5ffa98fe1e56a7f86d1da8": "WFD9YqsAI8%2MvE,~XsTRNs,o#XUxuRkw[W=Sjs+-qWVslnhe-nh"
+          },
+          "Logo": {
+            "66a1f7a6153cf0f89d54c52f43484e15": "H9M7u;%M?b4nxut700?b9F_3004nIU?bRj%MM{of"
+          },
+          "Primary": {
+            "d020b74dd1be154e285dff22b6a39b6c": "dBBM=QxbI9?b?dRPDhxWEfM{M_t7TLNHt8kr9ERiofRj"
+          }
+        },
+        "Trickplay": {
+          "bb642488c64a08fc1bfa4d856039cd11": {
+            "320": {
+              "Width": 320,
+              "Height": 180,
+              "TileWidth": 10,
+              "TileHeight": 10,
+              "ThumbnailCount": 6,
+              "Interval": 10000,
+              "Bandwidth": 688
+            }
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      }
+    ],
+    "TotalRecordCount": 1,
+    "StartIndex": 0
+  }
+}

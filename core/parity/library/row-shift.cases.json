@@ -1,0 +1,13 @@
+{"cases":[
+{"name":"pas de version précédente","input":{"previous":null,"next":["a","b"]},"expected":{"arrived":[],"moved":[]}},
+{"name":"depuis une rangée vide","input":{"previous":[],"next":["a","b"]},"expected":{"arrived":[],"moved":[]}},
+{"name":"rien n'a bougé","input":{"previous":["a","b","c"],"next":["a","b","c"]},"expected":{"arrived":[],"moved":[]}},
+{"name":"une arrivée en tête décale tout","input":{"previous":["a","b","c"],"next":["n","a","b","c"]},"expected":{"arrived":["n"],"moved":[{"key":"a","by":-1},{"key":"b","by":-1},{"key":"c","by":-1}]}},
+{"name":"une arrivée au milieu","input":{"previous":["a","b","c"],"next":["a","n","b","c"]},"expected":{"arrived":["n"],"moved":[{"key":"b","by":-1},{"key":"c","by":-1}]}},
+{"name":"un départ","input":{"previous":["a","b","c"],"next":["b","c"]},"expected":{"arrived":[],"moved":[{"key":"b","by":1},{"key":"c","by":1}]}},
+{"name":"deux arrivées, un départ, un échange","input":{"previous":["a","b","c","d"],"next":["n1","c","b","n2","d"]},"expected":{"arrived":["n1","n2"],"moved":[{"key":"c","by":1},{"key":"b","by":-1},{"key":"d","by":-1}]}},
+{"name":"vers une rangée vide","input":{"previous":["a"],"next":[]},"expected":{"arrived":[],"moved":[]}},
+{"name":"tout est remplacé","input":{"previous":["a","b"],"next":["x","y","z"]},"expected":{"arrived":["x","y","z"],"moved":[]}},
+{"name":"une clé en double dans la nouvelle version","input":{"previous":["a","b"],"next":["n","n","b","a","a"]},"expected":{"arrived":["n"],"moved":[{"key":"b","by":-1},{"key":"a","by":-4}]}},
+{"name":"une clé en double dans l'ancienne version","input":{"previous":["a","a","b"],"next":["a","b","a"]},"expected":{"arrived":[],"moved":[{"key":"a","by":-1},{"key":"b","by":1}]}}
+]}

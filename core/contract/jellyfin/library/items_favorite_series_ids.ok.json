@@ -1,0 +1,12 @@
+{
+  "about": "Les séries favorites, par leur identifiant.",
+  "source": "enregistré — Jellyfin 10.11.11 jetable local (compte Knaoxtest), neutralisé",
+  "method": "GET",
+  "path": "/Users/11111111111111111111111111111111/Items?Filters=IsFavorite&Recursive=true&IncludeItemTypes=Series&EnableUserData=false",
+  "status": 200,
+  "body": {
+    "Items": [],
+    "TotalRecordCount": 0,
+    "StartIndex": 0
+  }
+}

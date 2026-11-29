@@ -1,0 +1,10 @@
+{"cases":[
+{"name":"cas 1","input":{"manifest":{"navigation":"/navigation"}},"expected":"/navigation"},
+{"name":"cas 2","input":{"manifest":{"navigation":"navigation"}},"expected":null},
+{"name":"cas 3","input":{"manifest":{"navigation":"/a//b"}},"expected":null},
+{"name":"cas 4","input":{"manifest":{"navigation":4}},"expected":null},
+{"name":"cas 5","input":{"manifest":{}},"expected":null},
+{"name":"cas 6","input":{"manifest":null},"expected":null},
+{"name":"cas 7","input":{"manifest":"manifeste"},"expected":null},
+{"name":"cas 8","input":{"manifest":["/navigation"]},"expected":null}
+]}

@@ -1,0 +1,49 @@
+#EXTM3U
+#EXT-X-PLAYLIST-TYPE:VOD
+#EXT-X-VERSION:7
+#EXT-X-TARGETDURATION:3
+#EXT-X-MEDIA-SEQUENCE:0
+#EXT-X-MAP:URI="hls1/main/-1.mp4?segmentContainer=mp4&videoCodec=h264&audioCodec=aac&deviceId=tentacle-dl-0a1b2c3d&playSessionId=0a1b2c3d4e5f60718293a4b5c6d7e8f9&allowVideoStreamCopy=false&allowAudioStreamCopy=true&videoBitRate=1500000&audioBitRate=128000&maxHeight=480&runtimeTicks=0&actualSegmentLengthTicks=0"
+#EXTINF:3.000000, nodesc
+hls1/main/0.mp4?segmentContainer=mp4&videoCodec=h264&audioCodec=aac&deviceId=tentacle-dl-0a1b2c3d&playSessionId=0a1b2c3d4e5f60718293a4b5c6d7e8f9&allowVideoStreamCopy=false&allowAudioStreamCopy=true&videoBitRate=1500000&audioBitRate=128000&maxHeight=480&runtimeTicks=0&actualSegmentLengthTicks=30000000
+#EXTINF:3.000000, nodesc
+hls1/main/1.mp4?segmentContainer=mp4&videoCodec=h264&audioCodec=aac&deviceId=tentacle-dl-0a1b2c3d&playSessionId=0a1b2c3d4e5f60718293a4b5c6d7e8f9&allowVideoStreamCopy=false&allowAudioStreamCopy=true&videoBitRate=1500000&audioBitRate=128000&maxHeight=480&runtimeTicks=30000000&actualSegmentLengthTicks=30000000
+#EXTINF:3.000000, nodesc
+hls1/main/2.mp4?segmentContainer=mp4&videoCodec=h264&audioCodec=aac&deviceId=tentacle-dl-0a1b2c3d&playSessionId=0a1b2c3d4e5f60718293a4b5c6d7e8f9&allowVideoStreamCopy=false&allowAudioStreamCopy=true&videoBitRate=1500000&audioBitRate=128000&maxHeight=480&runtimeTicks=60000000&actualSegmentLengthTicks=30000000
+#EXTINF:3.000000, nodesc
+hls1/main/3.mp4?segmentContainer=mp4&videoCodec=h264&audioCodec=aac&deviceId=tentacle-dl-0a1b2c3d&playSessionId=0a1b2c3d4e5f60718293a4b5c6d7e8f9&allowVideoStreamCopy=false&allowAudioStreamCopy=true&videoBitRate=1500000&audioBitRate=128000&maxHeight=480&runtimeTicks=90000000&actualSegmentLengthTicks=30000000
+#EXTINF:3.000000, nodesc
+hls1/main/4.mp4?segmentContainer=mp4&videoCodec=h264&audioCodec=aac&deviceId=tentacle-dl-0a1b2c3d&playSessionId=0a1b2c3d4e5f60718293a4b5c6d7e8f9&allowVideoStreamCopy=false&allowAudioStreamCopy=true&videoBitRate=1500000&audioBitRate=128000&maxHeight=480&runtimeTicks=120000000&actualSegmentLengthTicks=30000000
+#EXTINF:3.000000, nodesc
+hls1/main/5.mp4?segmentContainer=mp4&videoCodec=h264&audioCodec=aac&deviceId=tentacle-dl-0a1b2c3d&playSessionId=0a1b2c3d4e5f60718293a4b5c6d7e8f9&allowVideoStreamCopy=false&allowAudioStreamCopy=true&videoBitRate=1500000&audioBitRate=128000&maxHeight=480&runtimeTicks=150000000&actualSegmentLengthTicks=30000000
+#EXTINF:3.000000, nodesc
+hls1/main/6.mp4?segmentContainer=mp4&videoCodec=h264&audioCodec=aac&deviceId=tentacle-dl-0a1b2c3d&playSessionId=0a1b2c3d4e5f60718293a4b5c6d7e8f9&allowVideoStreamCopy=false&allowAudioStreamCopy=true&videoBitRate=1500000&audioBitRate=128000&maxHeight=480&runtimeTicks=180000000&actualSegmentLengthTicks=30000000
+#EXTINF:3.000000, nodesc
+hls1/main/7.mp4?segmentContainer=mp4&videoCodec=h264&audioCodec=aac&deviceId=tentacle-dl-0a1b2c3d&playSessionId=0a1b2c3d4e5f60718293a4b5c6d7e8f9&allowVideoStreamCopy=false&allowAudioStreamCopy=true&videoBitRate=1500000&audioBitRate=128000&maxHeight=480&runtimeTicks=210000000&actualSegmentLengthTicks=30000000
+#EXTINF:3.000000, nodesc
+hls1/main/8.mp4?segmentContainer=mp4&videoCodec=h264&audioCodec=aac&deviceId=tentacle-dl-0a1b2c3d&playSessionId=0a1b2c3d4e5f60718293a4b5c6d7e8f9&allowVideoStreamCopy=false&allowAudioStreamCopy=true&videoBitRate=1500000&audioBitRate=128000&maxHeight=480&runtimeTicks=240000000&actualSegmentLengthTicks=30000000
+#EXTINF:3.000000, nodesc
+hls1/main/9.mp4?segmentContainer=mp4&videoCodec=h264&audioCodec=aac&deviceId=tentacle-dl-0a1b2c3d&playSessionId=0a1b2c3d4e5f60718293a4b5c6d7e8f9&allowVideoStreamCopy=false&allowAudioStreamCopy=true&videoBitRate=1500000&audioBitRate=128000&maxHeight=480&runtimeTicks=270000000&actualSegmentLengthTicks=30000000
+#EXTINF:3.000000, nodesc
+hls1/main/10.mp4?segmentContainer=mp4&videoCodec=h264&audioCodec=aac&deviceId=tentacle-dl-0a1b2c3d&playSessionId=0a1b2c3d4e5f60718293a4b5c6d7e8f9&allowVideoStreamCopy=false&allowAudioStreamCopy=true&videoBitRate=1500000&audioBitRate=128000&maxHeight=480&runtimeTicks=300000000&actualSegmentLengthTicks=30000000
+#EXTINF:3.000000, nodesc
+hls1/main/11.mp4?segmentContainer=mp4&videoCodec=h264&audioCodec=aac&deviceId=tentacle-dl-0a1b2c3d&playSessionId=0a1b2c3d4e5f60718293a4b5c6d7e8f9&allowVideoStreamCopy=false&allowAudioStreamCopy=true&videoBitRate=1500000&audioBitRate=128000&maxHeight=480&runtimeTicks=330000000&actualSegmentLengthTicks=30000000
+#EXTINF:3.000000, nodesc
+hls1/main/12.mp4?segmentContainer=mp4&videoCodec=h264&audioCodec=aac&deviceId=tentacle-dl-0a1b2c3d&playSessionId=0a1b2c3d4e5f60718293a4b5c6d7e8f9&allowVideoStreamCopy=false&allowAudioStreamCopy=true&videoBitRate=1500000&audioBitRate=128000&maxHeight=480&runtimeTicks=360000000&actualSegmentLengthTicks=30000000
+#EXTINF:3.000000, nodesc
+hls1/main/13.mp4?segmentContainer=mp4&videoCodec=h264&audioCodec=aac&deviceId=tentacle-dl-0a1b2c3d&playSessionId=0a1b2c3d4e5f60718293a4b5c6d7e8f9&allowVideoStreamCopy=false&allowAudioStreamCopy=true&videoBitRate=1500000&audioBitRate=128000&maxHeight=480&runtimeTicks=390000000&actualSegmentLengthTicks=30000000
+#EXTINF:3.000000, nodesc
+hls1/main/14.mp4?segmentContainer=mp4&videoCodec=h264&audioCodec=aac&deviceId=tentacle-dl-0a1b2c3d&playSessionId=0a1b2c3d4e5f60718293a4b5c6d7e8f9&allowVideoStreamCopy=false&allowAudioStreamCopy=true&videoBitRate=1500000&audioBitRate=128000&maxHeight=480&runtimeTicks=420000000&actualSegmentLengthTicks=30000000
+#EXTINF:3.000000, nodesc
+hls1/main/15.mp4?segmentContainer=mp4&videoCodec=h264&audioCodec=aac&deviceId=tentacle-dl-0a1b2c3d&playSessionId=0a1b2c3d4e5f60718293a4b5c6d7e8f9&allowVideoStreamCopy=false&allowAudioStreamCopy=true&videoBitRate=1500000&audioBitRate=128000&maxHeight=480&runtimeTicks=450000000&actualSegmentLengthTicks=30000000
+#EXTINF:3.000000, nodesc
+hls1/main/16.mp4?segmentContainer=mp4&videoCodec=h264&audioCodec=aac&deviceId=tentacle-dl-0a1b2c3d&playSessionId=0a1b2c3d4e5f60718293a4b5c6d7e8f9&allowVideoStreamCopy=false&allowAudioStreamCopy=true&videoBitRate=1500000&audioBitRate=128000&maxHeight=480&runtimeTicks=480000000&actualSegmentLengthTicks=30000000
+#EXTINF:3.000000, nodesc
+hls1/main/17.mp4?segmentContainer=mp4&videoCodec=h264&audioCodec=aac&deviceId=tentacle-dl-0a1b2c3d&playSessionId=0a1b2c3d4e5f60718293a4b5c6d7e8f9&allowVideoStreamCopy=false&allowAudioStreamCopy=true&videoBitRate=1500000&audioBitRate=128000&maxHeight=480&runtimeTicks=510000000&actualSegmentLengthTicks=30000000
+#EXTINF:3.000000, nodesc
+hls1/main/18.mp4?segmentContainer=mp4&videoCodec=h264&audioCodec=aac&deviceId=tentacle-dl-0a1b2c3d&playSessionId=0a1b2c3d4e5f60718293a4b5c6d7e8f9&allowVideoStreamCopy=false&allowAudioStreamCopy=true&videoBitRate=1500000&audioBitRate=128000&maxHeight=480&runtimeTicks=540000000&actualSegmentLengthTicks=30000000
+#EXTINF:3.000000, nodesc
+hls1/main/19.mp4?segmentContainer=mp4&videoCodec=h264&audioCodec=aac&deviceId=tentacle-dl-0a1b2c3d&playSessionId=0a1b2c3d4e5f60718293a4b5c6d7e8f9&allowVideoStreamCopy=false&allowAudioStreamCopy=true&videoBitRate=1500000&audioBitRate=128000&maxHeight=480&runtimeTicks=570000000&actualSegmentLengthTicks=30000000
+#EXTINF:0.021000, nodesc
+hls1/main/20.mp4?segmentContainer=mp4&videoCodec=h264&audioCodec=aac&deviceId=tentacle-dl-0a1b2c3d&playSessionId=0a1b2c3d4e5f60718293a4b5c6d7e8f9&allowVideoStreamCopy=false&allowAudioStreamCopy=true&videoBitRate=1500000&audioBitRate=128000&maxHeight=480&runtimeTicks=600000000&actualSegmentLengthTicks=210000
+#EXT-X-ENDLIST

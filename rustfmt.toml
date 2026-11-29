@@ -1,0 +1,2 @@
+# Le format du cœur : celui de rustfmt, en lignes de 120 (comme le TypeScript du dépôt).
+max_width = 120

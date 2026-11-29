@@ -1,0 +1,40 @@
+[package]
+name = "tentacle-updater"
+description = "La mise à jour du bureau, côté SYSTÈME : enveloppe signée, préparation, échange atomique, assistant de remplacement (`tentacle-update`). Ni interface, ni moteur : léger, pour se construire seul (essai Linux en conteneur)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# ed25519 et SHA-256 : déjà dans le verrou (rustls du moteur), aucune bibliothèque de plus.
+ring = { workspace = true }
+serde_json = { workspace = true }
+
+# La LECTURE du manifeste et la règle (le moteur), pour le seul binaire de relecture de la
+# CI (`tentacle-update-verify`) : hors de la construction par défaut, qui reste légère.
+tentacle-core = { workspace = true, optional = true }
+
+[features]
+verify = ["dep:tentacle-core"]
+
+[[bin]]
+name = "tentacle-update"
+path = "src/bin/tentacle-update.rs"
+
+[[bin]]
+name = "tentacle-update-verify"
+path = "src/bin/tentacle-update-verify.rs"
+required-features = ["verify"]
+
+[target.'cfg(unix)'.dependencies]
+# `renamex_np` / `renameat2`, `setsid`, `access`, `kill` : l'échange atomique et l'assistant détaché.
+libc = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
+# Authenticode (`WinVerifyTrust`) : l'éditeur de la copie préparée. Déjà dans le verrou.
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Security_Cryptography", "Win32_Security_Cryptography_Catalog", "Win32_Security_Cryptography_Sip", "Win32_Security_WinTrust"] }
+
+[lints]
+workspace = true

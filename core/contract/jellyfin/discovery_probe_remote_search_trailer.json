@@ -1,0 +1,29 @@
+{
+  "about": "La recherche distante de bandes-annonces avec un jeton utilisateur.",
+  "source": "enregistré — Jellyfin 10.11.11 jetable (local), jeton d'un compte NON administrateur, 12/11/2026 ; identifiants neutralisés",
+  "method": "POST",
+  "path": "/Items/RemoteSearch/Trailer",
+  "status": 200,
+  "body": [
+    {
+      "Name": "Metropolis",
+      "ProviderIds": {
+        "Imdb": "tt0017136"
+      },
+      "ProductionYear": 1927,
+      "ImageUrl": "https://m.media-amazon.com/images/M/MV5BMjhjMGYyMjAtMzJkYy00NzhlLWIwY2MtMWQ2ODIxZDUyOGYyXkEyXkFqcGc@._V1_QL75_UY562_CR0,0,380,562_.jpg",
+      "SearchProviderName": "The Open Movie Database",
+      "Artists": []
+    },
+    {
+      "Name": "Berlin: Symphony of Metropolis",
+      "ProviderIds": {
+        "Imdb": "tt0017668"
+      },
+      "ProductionYear": 1927,
+      "ImageUrl": "https://m.media-amazon.com/images/M/MV5BYzhjZmRlMDYtOGQzZS00MmJkLTlmYjAtNzlmOTY1Yjg1NDVkXkEyXkFqcGc@._V1_SX300.jpg",
+      "SearchProviderName": "The Open Movie Database",
+      "Artists": []
+    }
+  ]
+}

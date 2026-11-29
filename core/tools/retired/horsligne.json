@@ -1,0 +1,169 @@
+{
+  "rules": [
+    {
+      "module": "packages/offline-core/src/core/engine.ts",
+      "symbols": [
+        "DownloadEngine"
+      ],
+      "replacedBy": "offline.engineOpen",
+      "keptFor": null
+    },
+    {
+      "module": "packages/offline-core/src/core/engineDeps.ts",
+      "symbols": [],
+      "replacedBy": "offline.engineOpen",
+      "keptFor": null
+    },
+    {
+      "module": "packages/offline-core/src/core/engineEnd.ts",
+      "symbols": [
+        "applyEnd",
+        "mediaAwaitingFinalize",
+        "runFinalize"
+      ],
+      "replacedBy": "offline.finalized",
+      "keptFor": null
+    },
+    {
+      "module": "packages/offline-core/src/core/engineGestures.ts",
+      "symbols": [
+        "pauseFile",
+        "resumeFile",
+        "cancelFile"
+      ],
+      "replacedBy": "offline.pause",
+      "keptFor": null
+    },
+    {
+      "module": "packages/offline-core/src/core/engineWork.ts",
+      "symbols": [
+        "runAttempt"
+      ],
+      "replacedBy": "offline.engineOpen",
+      "keptFor": null
+    },
+    {
+      "module": "packages/offline-core/src/core/worker.ts",
+      "symbols": [
+        "preparedReleaseUrl",
+        "runWorker"
+      ],
+      "replacedBy": "offline.engineOpen",
+      "keptFor": null
+    },
+    {
+      "module": "packages/offline-core/src/core/transfer.ts",
+      "symbols": [
+        "TransferFlags"
+      ],
+      "replacedBy": "offline.driverOutcome",
+      "keptFor": null
+    },
+    {
+      "module": "packages/offline-core/src/core/transferNet.ts",
+      "symbols": [],
+      "replacedBy": "offline.driverOutcome",
+      "keptFor": null
+    },
+    {
+      "module": "packages/offline-core/src/core/heal.ts",
+      "symbols": [],
+      "replacedBy": "offline.repairUsage",
+      "keptFor": null
+    },
+    {
+      "module": "packages/offline-core/src/core/snapshot.ts",
+      "symbols": [],
+      "replacedBy": "offline.fetchSubtitles",
+      "keptFor": null
+    },
+    {
+      "module": "packages/offline-core/src/core/networkRetry.ts",
+      "symbols": [
+        "NetworkRetryLadder"
+      ],
+      "replacedBy": "offline.sweepRetries",
+      "keptFor": null
+    },
+    {
+      "module": "packages/offline-core/src/core/retryAfter.ts",
+      "symbols": [
+        "serverWaitMs"
+      ],
+      "replacedBy": "offline.driverOutcome",
+      "keptFor": null
+    },
+    {
+      "module": "packages/offline-core/src/core/musicLane.ts",
+      "symbols": [],
+      "replacedBy": "offline.engineLimits",
+      "keptFor": null
+    },
+    {
+      "module": "packages/offline-core/src/core/engineHold.ts",
+      "symbols": [
+        "HoldTracker",
+        "IDLE_HOLD"
+      ],
+      "replacedBy": "offline.engineStatus",
+      "keptFor": null
+    },
+    {
+      "module": "packages/offline-core/src/core/trickplay.ts",
+      "symbols": [
+        "markNone",
+        "noneRecently"
+      ],
+      "replacedBy": "offline.fetchSubtitles",
+      "keptFor": null
+    },
+    {
+      "module": "packages/offline-core/src/core/segments.ts",
+      "symbols": [],
+      "replacedBy": "offline.fetchSubtitles",
+      "keptFor": null
+    },
+    {
+      "module": "packages/offline-core/src/core/retry.ts",
+      "symbols": [
+        "RetryScheduler",
+        "scheduleNetworkRetry",
+        "requeueDueRetries",
+        "nextRetryDueAt",
+        "countAwaitingRetry",
+        "networkRetryDelay"
+      ],
+      "replacedBy": "offline.sweepRetries",
+      "keptFor": null
+    },
+    {
+      "module": "packages/offline-core/src/core/preparePhase.ts",
+      "symbols": [
+        "preparedByServer",
+        "enterPrepare",
+        "leavePrepare",
+        "onPrepareResponse",
+        "settlePrepare"
+      ],
+      "replacedBy": "offline.engineOpen",
+      "keptFor": null
+    },
+    {
+      "module": "packages/offline-core/src/node/streamDriver.ts",
+      "symbols": [
+        "createStreamDriver",
+        "announcedTotal"
+      ],
+      "replacedBy": "offline.transfer",
+      "keptFor": null
+    },
+    {
+      "module": "packages/offline-core/src/node/nodePartWriter.ts",
+      "symbols": [
+        "nodePartWriter"
+      ],
+      "replacedBy": "offline.transfer",
+      "keptFor": null
+    }
+  ]
+}

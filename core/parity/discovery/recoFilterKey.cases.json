@@ -1,0 +1,12 @@
+{"cases":[
+{"name":"cas 1","input":{},"expected":"all"},
+{"name":"cas 2","input":{"ids":null},"expected":"all"},
+{"name":"cas 3","input":{"ids":[]},"expected":"all"},
+{"name":"cas 4","input":{"ids":[8]},"expected":"8"},
+{"name":"cas 5","input":{"ids":[415,283,8]},"expected":"8,283,415"},
+{"name":"cas 6","input":{"ids":[8,8,3,3]},"expected":"3,8"},
+{"name":"cas 7","input":{"ids":[0,-4,8]},"expected":"8"},
+{"name":"cas 8","input":{"ids":[1.5,2,2.5]},"expected":"2"},
+{"name":"cas 9","input":{"ids":[337,1000,12]},"expected":"12,337,1000"},
+{"name":"cas 10","input":{"ids":[3,0,3,-1,2]},"expected":"2,3"}
+]}

@@ -1,0 +1,28 @@
+{
+  "rules": [
+    {
+      "module": "packages/shared/src/help/dismissibleHints.ts",
+      "symbols": ["normalizeDismissedHints", "normalizeHintMarks", "normalizeKnownHints"],
+      "replacedBy": "accounts.hints",
+      "keptFor": "backend"
+    },
+    {
+      "module": "packages/shared/src/serverConnection.ts",
+      "symbols": ["verifyServer"],
+      "replacedBy": "connect.identify (mobile, TV)",
+      "keptFor": "web-legacy"
+    },
+    {
+      "module": "apps/mobile/src/directConnection/directFlag.ts",
+      "symbols": ["DIRECT_CONNECTION_ENABLED"],
+      "replacedBy": "connect.identify (directOffered : jamais le web)",
+      "keptFor": null
+    },
+    {
+      "module": "packages/shared/src/settingsCatalog/settingsCatalogRules.ts",
+      "symbols": ["visibleSettingsSections", "settingsSectionTarget", "settingsSectionSummary", "resolveSettingsSection"],
+      "replacedBy": "accounts.settingsView",
+      "keptFor": "web-legacy"
+    }
+  ]
+}

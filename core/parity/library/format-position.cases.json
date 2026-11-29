@@ -1,0 +1,11 @@
+{"cases":[
+{"name":"0 ticks","input":{"ticks":0},"expected":"0:00"},
+{"name":"9999999 ticks","input":{"ticks":9999999},"expected":"0:00"},
+{"name":"10000000 ticks","input":{"ticks":10000000},"expected":"0:01"},
+{"name":"590000000 ticks","input":{"ticks":590000000},"expected":"0:59"},
+{"name":"600000000 ticks","input":{"ticks":600000000},"expected":"1:00"},
+{"name":"35990000000 ticks","input":{"ticks":35990000000},"expected":"59:59"},
+{"name":"36000000000 ticks","input":{"ticks":36000000000},"expected":"1:00:00"},
+{"name":"37230000000 ticks","input":{"ticks":37230000000},"expected":"1:02:03"},
+{"name":"900000000000 ticks","input":{"ticks":900000000000},"expected":"25:00:00"}
+]}

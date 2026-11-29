@@ -1,0 +1,9 @@
+{"cases":[
+{"name":"cas 1","input":{"value":"tv"},"expected":true},
+{"name":"cas 2","input":{"value":"TV"},"expected":false},
+{"name":"cas 3","input":{"value":"web"},"expected":false},
+{"name":"cas 4","input":{"value":null},"expected":false},
+{"name":"cas 5","input":{"value":4},"expected":false},
+{"name":"cas 6","input":{"value":["tv"]},"expected":false},
+{"name":"cas 7","input":{"value":""},"expected":false}
+]}

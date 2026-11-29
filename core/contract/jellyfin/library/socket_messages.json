@@ -1,0 +1,84 @@
+{
+  "about": "Les messages de la socket du compte pendant qu'un favori puis un « vu » sont posés et retirés.",
+  "source": "enregistré — Jellyfin 10.11.11 jetable local (compte Knaoxtest), neutralisé ; champ `Key` des données du compte retiré",
+  "messages": [
+    {
+      "MessageId": "0b2d4e41dfa544a3bcf15bbb6a8c364e",
+      "Data": 60,
+      "MessageType": "ForceKeepAlive"
+    },
+    {
+      "MessageId": "f27ffda3e22c45f9b7e214610eb216d6",
+      "Data": {
+        "UserId": "11111111111111111111111111111111",
+        "UserDataList": [
+          {
+            "PlaybackPositionTicks": 0,
+            "PlayCount": 0,
+            "IsFavorite": true,
+            "Played": false,
+            "ItemId": "9308c1b5ece4cbf0b59e051a6f680d6b"
+          },
+          {
+            "UnplayedItemCount": 22,
+            "PlaybackPositionTicks": 0,
+            "PlayCount": 0,
+            "IsFavorite": false,
+            "Played": false,
+            "ItemId": "ba9c5cad4ccd875366bf54fd50e04928"
+          }
+        ]
+      },
+      "MessageType": "UserDataChanged"
+    },
+    {
+      "MessageId": "f5616cd53e7640abbe29788b16d27ba1",
+      "Data": {
+        "UserId": "11111111111111111111111111111111",
+        "UserDataList": [
+          {
+            "PlaybackPositionTicks": 0,
+            "PlayCount": 1,
+            "IsFavorite": false,
+            "LastPlayedDate": "2026-11-12T22:53:54.922568Z",
+            "Played": true,
+            "ItemId": "9308c1b5ece4cbf0b59e051a6f680d6b"
+          },
+          {
+            "UnplayedItemCount": 21,
+            "PlaybackPositionTicks": 0,
+            "PlayCount": 0,
+            "IsFavorite": false,
+            "Played": false,
+            "ItemId": "ba9c5cad4ccd875366bf54fd50e04928"
+          }
+        ]
+      },
+      "MessageType": "UserDataChanged"
+    },
+    {
+      "MessageId": "a15ccc3fe57143a8bbdd300aff49cdd8",
+      "Data": {
+        "UserId": "11111111111111111111111111111111",
+        "UserDataList": [
+          {
+            "PlaybackPositionTicks": 0,
+            "PlayCount": 0,
+            "IsFavorite": false,
+            "Played": false,
+            "ItemId": "9308c1b5ece4cbf0b59e051a6f680d6b"
+          },
+          {
+            "UnplayedItemCount": 22,
+            "PlaybackPositionTicks": 0,
+            "PlayCount": 0,
+            "IsFavorite": false,
+            "Played": false,
+            "ItemId": "ba9c5cad4ccd875366bf54fd50e04928"
+          }
+        ]
+      },
+      "MessageType": "UserDataChanged"
+    }
+  ]
+}

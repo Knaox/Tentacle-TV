@@ -1,0 +1,17 @@
+{
+  "about": "Un code Quick Connect vient d'être demandé.",
+  "source": "documenté — API de Jellyfin 10.11, pas encore relevé sur un serveur réel",
+  "method": "POST",
+  "path": "/QuickConnect/Initiate",
+  "status": 200,
+  "body": {
+    "Authenticated": false,
+    "Secret": "secret-factice-de-test",
+    "Code": "123456",
+    "DeviceId": "graine-qc",
+    "DeviceName": "Apple TV",
+    "AppName": "Tentacle TV - TV",
+    "AppVersion": "1.11.0",
+    "DateAdded": "2026-11-12T00:00:00.0000000Z"
+  }
+}

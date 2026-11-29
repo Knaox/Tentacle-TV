@@ -1,0 +1,419 @@
+{
+  "about": "Le balayage des derniers ajouts d'une bibliothèque de séries.",
+  "source": "enregistré — Jellyfin 10.11.11 jetable local (compte Knaoxtest), neutralisé",
+  "method": "GET",
+  "path": "/Items?userId=11111111111111111111111111111111&ParentId=d565273fd114d77bdf349a2896867069&Recursive=true&SortBy=DateCreated&SortOrder=Descending&Limit=500&Fields=DateCreated&EnableImages=false&EnableUserData=false&EnableTotalRecordCount=false&ExcludeLocationTypes=Virtual&IncludeItemTypes=Episode,Season,Series",
+  "status": 200,
+  "body": {
+    "Items": [
+      {
+        "Name": "Season 1",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "481dadd0d976f3d07f9fac23d649cd2a",
+        "DateCreated": "2026-10-13T22:50:27.8265232Z",
+        "PremiereDate": "1998-04-02T22:00:00.0000000Z",
+        "ChannelId": null,
+        "ProductionYear": 1998,
+        "IndexNumber": 1,
+        "IsFolder": true,
+        "Type": "Season",
+        "SeriesName": "Cowboy Bebop",
+        "SeriesId": "50619fdf80a44609dabe73d713cc3820",
+        "PrimaryImageAspectRatio": 0.6666666666666666,
+        "SeriesPrimaryImageTag": "8c10cea618caf2fbd2fc254affef3379",
+        "ImageBlurHashes": {
+          "Primary": {
+            "8c10cea618caf2fbd2fc254affef3379": "dREI|nt6}Es:,@J,W;soAWr?AWr@#.;haeR*w{SgsUWV"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Unknown"
+      },
+      {
+        "Name": "Season 2",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "58f865f4dd79557028d28e6af6075a1e",
+        "DateCreated": "2026-10-13T22:50:27.8125549Z",
+        "PremiereDate": "2009-03-07T23:00:00.0000000Z",
+        "ChannelId": null,
+        "ProductionYear": 2009,
+        "IndexNumber": 2,
+        "IsFolder": true,
+        "Type": "Season",
+        "SeriesName": "Breaking Bad",
+        "SeriesId": "3aaf1d2f2002de846ae4fd70d27aff80",
+        "PrimaryImageAspectRatio": 0.6746666666666666,
+        "SeriesPrimaryImageTag": "6fac76b6c19c78b0bf3097d3ae9ca0d5",
+        "ImageBlurHashes": {
+          "Primary": {
+            "6fac76b6c19c78b0bf3097d3ae9ca0d5": "d88qZl-:4qE3.6t3M}oz04NH%Lx@9IR.?ZxnITWB.6%L"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Unknown"
+      },
+      {
+        "Name": "Specials",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "881e890ea8654d11b91bddcee6e6ff75",
+        "DateCreated": "2026-10-13T22:50:27.8124987Z",
+        "PremiereDate": "2009-02-16T23:00:00.0000000Z",
+        "ChannelId": null,
+        "ProductionYear": 2009,
+        "IndexNumber": 0,
+        "IsFolder": true,
+        "Type": "Season",
+        "SeriesName": "Breaking Bad",
+        "SeriesId": "3aaf1d2f2002de846ae4fd70d27aff80",
+        "PrimaryImageAspectRatio": 0.6746666666666666,
+        "SeriesPrimaryImageTag": "6fac76b6c19c78b0bf3097d3ae9ca0d5",
+        "ImageBlurHashes": {
+          "Primary": {
+            "6fac76b6c19c78b0bf3097d3ae9ca0d5": "d88qZl-:4qE3.6t3M}oz04NH%Lx@9IR.?ZxnITWB.6%L"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Unknown"
+      },
+      {
+        "Name": "Season 1",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "635a47c4025b8934b06bfc54b908d8c1",
+        "DateCreated": "2026-10-13T22:50:27.8124184Z",
+        "PremiereDate": "2008-01-19T23:00:00.0000000Z",
+        "ChannelId": null,
+        "ProductionYear": 2008,
+        "IndexNumber": 1,
+        "IsFolder": true,
+        "Type": "Season",
+        "SeriesName": "Breaking Bad",
+        "SeriesId": "3aaf1d2f2002de846ae4fd70d27aff80",
+        "PrimaryImageAspectRatio": 0.6746666666666666,
+        "SeriesPrimaryImageTag": "6fac76b6c19c78b0bf3097d3ae9ca0d5",
+        "ImageBlurHashes": {
+          "Primary": {
+            "6fac76b6c19c78b0bf3097d3ae9ca0d5": "d88qZl-:4qE3.6t3M}oz04NH%Lx@9IR.?ZxnITWB.6%L"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Unknown"
+      },
+      {
+        "Name": "Cowboy Bebop",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "50619fdf80a44609dabe73d713cc3820",
+        "DateCreated": "2026-10-13T22:50:27.8052569Z",
+        "PremiereDate": "1998-04-02T22:00:00.0000000Z",
+        "OfficialRating": "FR-TP",
+        "ChannelId": null,
+        "CommunityRating": 8.481,
+        "RunTimeTicks": 15000000000,
+        "ProductionYear": 1998,
+        "IsFolder": true,
+        "Type": "Series",
+        "Status": "Ended",
+        "AirDays": [],
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Unknown",
+        "EndDate": "1999-04-23T22:00:00.0000000Z"
+      },
+      {
+        "Name": "Breaking Bad",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "3aaf1d2f2002de846ae4fd70d27aff80",
+        "DateCreated": "2026-10-13T22:50:27.8051715Z",
+        "PremiereDate": "2008-01-19T23:00:00.0000000Z",
+        "CriticRating": 96,
+        "OfficialRating": "FR-16",
+        "ChannelId": null,
+        "CommunityRating": 8.955,
+        "RunTimeTicks": 0,
+        "ProductionYear": 2008,
+        "IsFolder": true,
+        "Type": "Series",
+        "Status": "Ended",
+        "AirDays": [],
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Unknown",
+        "EndDate": "2013-09-28T22:00:00.0000000Z"
+      },
+      {
+        "Name": "Honky Tonk Women",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "5e655dc70610e347d8ed062518ca4ef3",
+        "DateCreated": "2026-10-13T22:50:02.3525674Z",
+        "HasSubtitles": true,
+        "Container": "mkv",
+        "PremiereDate": "1998-04-09T22:00:00.0000000Z",
+        "ChannelId": null,
+        "CommunityRating": 7.5,
+        "RunTimeTicks": 450210000,
+        "ProductionYear": 1998,
+        "IndexNumber": 2,
+        "ParentIndexNumber": 1,
+        "IsFolder": false,
+        "Type": "Episode",
+        "SeriesName": "Cowboy Bebop",
+        "SeriesId": "50619fdf80a44609dabe73d713cc3820",
+        "SeasonId": "481dadd0d976f3d07f9fac23d649cd2a",
+        "PrimaryImageAspectRatio": 0.6666666666666666,
+        "SeriesPrimaryImageTag": "8c10cea618caf2fbd2fc254affef3379",
+        "SeasonName": "Season 1",
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {
+          "Primary": {
+            "8c10cea618caf2fbd2fc254affef3379": "dREI|nt6}Es:,@J,W;soAWr?AWr@#.;haeR*w{SgsUWV"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Stray Dog Strut",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "358eada15f2b16125513c20d26db3ab4",
+        "DateCreated": "2026-10-13T22:50:01.4615874Z",
+        "HasSubtitles": true,
+        "Container": "mkv",
+        "PremiereDate": "1998-04-02T22:00:00.0000000Z",
+        "ChannelId": null,
+        "CommunityRating": 7.4,
+        "RunTimeTicks": 450210000,
+        "ProductionYear": 1998,
+        "IndexNumber": 1,
+        "ParentIndexNumber": 1,
+        "IsFolder": false,
+        "Type": "Episode",
+        "SeriesName": "Cowboy Bebop",
+        "SeriesId": "50619fdf80a44609dabe73d713cc3820",
+        "SeasonId": "481dadd0d976f3d07f9fac23d649cd2a",
+        "PrimaryImageAspectRatio": 0.6666666666666666,
+        "SeriesPrimaryImageTag": "8c10cea618caf2fbd2fc254affef3379",
+        "SeasonName": "Season 1",
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {
+          "Primary": {
+            "8c10cea618caf2fbd2fc254affef3379": "dREI|nt6}Es:,@J,W;soAWr?AWr@#.;haeR*w{SgsUWV"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Le bon flic / Le mauvais flic",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "41db1a8192c0fa2d6ae1f549a43c4e84",
+        "DateCreated": "2026-10-13T22:50:00.0526196Z",
+        "Container": "mkv",
+        "PremiereDate": "2009-02-16T23:00:00.0000000Z",
+        "ChannelId": null,
+        "CommunityRating": 7.8,
+        "RunTimeTicks": 300210000,
+        "ProductionYear": 2009,
+        "IndexNumber": 1,
+        "ParentIndexNumber": 0,
+        "IsFolder": false,
+        "Type": "Episode",
+        "SeriesName": "Breaking Bad",
+        "SeriesId": "3aaf1d2f2002de846ae4fd70d27aff80",
+        "SeasonId": "881e890ea8654d11b91bddcee6e6ff75",
+        "PrimaryImageAspectRatio": 0.6746666666666666,
+        "SeriesPrimaryImageTag": "6fac76b6c19c78b0bf3097d3ae9ca0d5",
+        "SeasonName": "Specials",
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {
+          "Primary": {
+            "6fac76b6c19c78b0bf3097d3ae9ca0d5": "d88qZl-:4qE3.6t3M}oz04NH%Lx@9IR.?ZxnITWB.6%L"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Chasse à l'homme",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "e4dfd10aafcd84edc68a17dd1f7fec54",
+        "DateCreated": "2026-10-13T22:49:59.6106298Z",
+        "Container": "mkv",
+        "PremiereDate": "2009-03-14T23:00:00.0000000Z",
+        "ChannelId": null,
+        "CommunityRating": 8.857,
+        "RunTimeTicks": 450210000,
+        "ProductionYear": 2009,
+        "IndexNumber": 2,
+        "ParentIndexNumber": 2,
+        "IsFolder": false,
+        "Type": "Episode",
+        "SeriesName": "Breaking Bad",
+        "SeriesId": "3aaf1d2f2002de846ae4fd70d27aff80",
+        "SeasonId": "58f865f4dd79557028d28e6af6075a1e",
+        "PrimaryImageAspectRatio": 0.6746666666666666,
+        "SeriesPrimaryImageTag": "6fac76b6c19c78b0bf3097d3ae9ca0d5",
+        "SeasonName": "Season 2",
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {
+          "Primary": {
+            "6fac76b6c19c78b0bf3097d3ae9ca0d5": "d88qZl-:4qE3.6t3M}oz04NH%Lx@9IR.?ZxnITWB.6%L"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Traqués",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "a5d856baa0ce905d5aeca1665ea6366f",
+        "DateCreated": "2026-10-13T22:49:58.9836444Z",
+        "Container": "mkv",
+        "PremiereDate": "2009-03-07T23:00:00.0000000Z",
+        "ChannelId": null,
+        "CommunityRating": 8.338,
+        "RunTimeTicks": 450210000,
+        "ProductionYear": 2009,
+        "IndexNumber": 1,
+        "ParentIndexNumber": 2,
+        "IsFolder": false,
+        "Type": "Episode",
+        "SeriesName": "Breaking Bad",
+        "SeriesId": "3aaf1d2f2002de846ae4fd70d27aff80",
+        "SeasonId": "58f865f4dd79557028d28e6af6075a1e",
+        "PrimaryImageAspectRatio": 0.6746666666666666,
+        "SeriesPrimaryImageTag": "6fac76b6c19c78b0bf3097d3ae9ca0d5",
+        "SeasonName": "Season 2",
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {
+          "Primary": {
+            "6fac76b6c19c78b0bf3097d3ae9ca0d5": "d88qZl-:4qE3.6t3M}oz04NH%Lx@9IR.?ZxnITWB.6%L"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Traqués",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "a342f1c0ee7b2641951b94ce7a5d8fb5",
+        "DateCreated": "2026-10-13T22:49:57.6966749Z",
+        "Container": "mkv",
+        "PremiereDate": "2009-03-07T23:00:00.0000000Z",
+        "ChannelId": null,
+        "CommunityRating": 8.338,
+        "RunTimeTicks": 450210000,
+        "ProductionYear": 2009,
+        "IndexNumber": 1,
+        "ParentIndexNumber": 2,
+        "IsFolder": false,
+        "Type": "Episode",
+        "SeriesName": "Breaking Bad",
+        "SeriesId": "3aaf1d2f2002de846ae4fd70d27aff80",
+        "SeasonId": "58f865f4dd79557028d28e6af6075a1e",
+        "PrimaryImageAspectRatio": 0.6746666666666666,
+        "SeriesPrimaryImageTag": "6fac76b6c19c78b0bf3097d3ae9ca0d5",
+        "SeasonName": "Season 2",
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {
+          "Primary": {
+            "6fac76b6c19c78b0bf3097d3ae9ca0d5": "d88qZl-:4qE3.6t3M}oz04NH%Lx@9IR.?ZxnITWB.6%L"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Dérapage",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "4ba3df04b9a89e0f00ec6b9d510f8318",
+        "DateCreated": "2026-10-13T22:49:55.3437319Z",
+        "Container": "mkv",
+        "PremiereDate": "2008-02-09T23:00:00.0000000Z",
+        "ChannelId": null,
+        "CommunityRating": 8.431,
+        "RunTimeTicks": 600210000,
+        "ProductionYear": 2008,
+        "IndexNumber": 3,
+        "ParentIndexNumber": 1,
+        "IsFolder": false,
+        "Type": "Episode",
+        "SeriesName": "Breaking Bad",
+        "SeriesId": "3aaf1d2f2002de846ae4fd70d27aff80",
+        "SeasonId": "635a47c4025b8934b06bfc54b908d8c1",
+        "PrimaryImageAspectRatio": 0.6746666666666666,
+        "SeriesPrimaryImageTag": "6fac76b6c19c78b0bf3097d3ae9ca0d5",
+        "SeasonName": "Season 1",
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {
+          "Primary": {
+            "6fac76b6c19c78b0bf3097d3ae9ca0d5": "d88qZl-:4qE3.6t3M}oz04NH%Lx@9IR.?ZxnITWB.6%L"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Le Choix",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "422b1ed10a20d4792041f1015df92f1c",
+        "DateCreated": "2026-10-13T22:49:54.1347619Z",
+        "Container": "mkv",
+        "PremiereDate": "2008-01-26T23:00:00.0000000Z",
+        "ChannelId": null,
+        "CommunityRating": 8.247,
+        "RunTimeTicks": 600210000,
+        "ProductionYear": 2008,
+        "IndexNumber": 2,
+        "ParentIndexNumber": 1,
+        "IsFolder": false,
+        "Type": "Episode",
+        "SeriesName": "Breaking Bad",
+        "SeriesId": "3aaf1d2f2002de846ae4fd70d27aff80",
+        "SeasonId": "635a47c4025b8934b06bfc54b908d8c1",
+        "PrimaryImageAspectRatio": 0.6746666666666666,
+        "SeriesPrimaryImageTag": "6fac76b6c19c78b0bf3097d3ae9ca0d5",
+        "SeasonName": "Season 1",
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {
+          "Primary": {
+            "6fac76b6c19c78b0bf3097d3ae9ca0d5": "d88qZl-:4qE3.6t3M}oz04NH%Lx@9IR.?ZxnITWB.6%L"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Chute libre",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "fddcad9db4b309f325b015add6ceaec1",
+        "DateCreated": "2026-10-13T22:49:52.8647939Z",
+        "HasSubtitles": true,
+        "Container": "mkv",
+        "PremiereDate": "2008-01-19T23:00:00.0000000Z",
+        "ChannelId": null,
+        "CommunityRating": 8.506,
+        "RunTimeTicks": 600210000,
+        "ProductionYear": 2008,
+        "IndexNumber": 1,
+        "ParentIndexNumber": 1,
+        "IsFolder": false,
+        "Type": "Episode",
+        "SeriesName": "Breaking Bad",
+        "SeriesId": "3aaf1d2f2002de846ae4fd70d27aff80",
+        "SeasonId": "635a47c4025b8934b06bfc54b908d8c1",
+        "PrimaryImageAspectRatio": 0.6746666666666666,
+        "SeriesPrimaryImageTag": "6fac76b6c19c78b0bf3097d3ae9ca0d5",
+        "SeasonName": "Season 1",
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {
+          "Primary": {
+            "6fac76b6c19c78b0bf3097d3ae9ca0d5": "d88qZl-:4qE3.6t3M}oz04NH%Lx@9IR.?ZxnITWB.6%L"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      }
+    ],
+    "TotalRecordCount": 15,
+    "StartIndex": 0
+  }
+}

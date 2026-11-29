@@ -1,0 +1,198 @@
+{
+  "about": "Les titres proches de « Metropolis » selon Jellyfin.",
+  "source": "enregistré — Jellyfin 10.11.11 jetable (local), jeton d'un compte NON administrateur, 12/11/2026 ; identifiants neutralisés",
+  "method": "GET",
+  "path": "/Items/00000000000000000000000000000102/Similar?userId=11111111111111111111111111111111&limit=16&fields=ProviderIds%2CGenres",
+  "status": 200,
+  "body": {
+    "Items": [
+      {
+        "Name": "Le Kid",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000109",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "1921-01-21T00:00:00.0000000Z",
+        "CriticRating": 100,
+        "OfficialRating": "FR-TP",
+        "ChannelId": null,
+        "Genres": [
+          "Comédie",
+          "Drame"
+        ],
+        "CommunityRating": 8.136,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 1921,
+        "ProviderIds": {
+          "Imdb": "tt0012349",
+          "Tmdb": "10098"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "GenreItems": [
+          {
+            "Name": "Comédie",
+            "Id": "00000000000000000000000000000112"
+          },
+          {
+            "Name": "Drame",
+            "Id": "00000000000000000000000000000104"
+          }
+        ],
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 1,
+          "IsFavorite": false,
+          "LastPlayedDate": "2026-11-08T20:00:00.0000000Z",
+          "Played": true,
+          "Key": "00000000-0000-0000-0000-000000000109",
+          "ItemId": "00000000000000000000000000000109"
+        },
+        "VideoType": "VideoFile",
+        "ImageTags": {
+          "Thumb": "00000000000000000000000000000116",
+          "Logo": "00000000000000000000000000000117",
+          "Primary": "00000000000000000000000000000118"
+        },
+        "BackdropImageTags": [
+          "00000000000000000000000000000119"
+        ],
+        "ImageBlurHashes": {
+          "Backdrop": {
+            "00000000000000000000000000000119": "N9A^OKxu4nj[xu00oft7xuM{ayt74nD%%Mj[t7-;"
+          },
+          "Thumb": {
+            "00000000000000000000000000000116": "NnQuib~8-;IT$y-M=pskofR+t7oc?8IVM}%LOGbd"
+          },
+          "Logo": {
+            "00000000000000000000000000000117": "NKLXVz00D%00009Ft7oft7ayWBWBM{D%IUxuof-;"
+          },
+          "Primary": {
+            "00000000000000000000000000000118": "dc90Hx*0TMNdLMOGbbo#TLV@r=n#%fxTjFi_JENNbcoJ"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Tears of Steel",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000114",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "2012-09-24T22:00:00.0000000Z",
+        "ChannelId": null,
+        "Genres": [
+          "Science-Fiction",
+          "Animation"
+        ],
+        "CommunityRating": 5.659,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 2012,
+        "ProviderIds": {
+          "Imdb": "tt5129250",
+          "Tmdb": "133701"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "GenreItems": [
+          {
+            "Name": "Science-Fiction",
+            "Id": "00000000000000000000000000000105"
+          },
+          {
+            "Name": "Animation",
+            "Id": "00000000000000000000000000000106"
+          }
+        ],
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000114",
+          "ItemId": "00000000000000000000000000000114"
+        },
+        "VideoType": "VideoFile",
+        "ImageTags": {
+          "Logo": "00000000000000000000000000000120",
+          "Primary": "00000000000000000000000000000121"
+        },
+        "BackdropImageTags": [
+          "00000000000000000000000000000122"
+        ],
+        "ImageBlurHashes": {
+          "Backdrop": {
+            "00000000000000000000000000000122": "WIHxyZ?aM^x,ng~o^[%KIntKoIIn^$?bIUITt6Io_2-;NGRP-pWX"
+          },
+          "Logo": {
+            "00000000000000000000000000000120": "HQEfTit7xu%MD%t7RjRjof~qt7j[t7M{j[Rjofof"
+          },
+          "Primary": {
+            "00000000000000000000000000000121": "diFFmS-:%L%L~p%2t6t7t7a#WBR*RkRjWBR*t7aeoLof"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Elephants Dream",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000115",
+        "Container": "mkv",
+        "PremiereDate": "2006-03-23T23:00:00.0000000Z",
+        "OfficialRating": "FR-TP",
+        "ChannelId": null,
+        "Genres": [
+          "Animation",
+          "Science-Fiction"
+        ],
+        "CommunityRating": 5.775,
+        "RunTimeTicks": 450000000,
+        "ProductionYear": 2006,
+        "ProviderIds": {
+          "Imdb": "tt0807840",
+          "Tmdb": "9761"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "GenreItems": [
+          {
+            "Name": "Animation",
+            "Id": "00000000000000000000000000000106"
+          },
+          {
+            "Name": "Science-Fiction",
+            "Id": "00000000000000000000000000000105"
+          }
+        ],
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000115",
+          "ItemId": "00000000000000000000000000000115"
+        },
+        "VideoType": "VideoFile",
+        "ImageTags": {
+          "Logo": "00000000000000000000000000000123",
+          "Primary": "00000000000000000000000000000124"
+        },
+        "BackdropImageTags": [
+          "00000000000000000000000000000125"
+        ],
+        "ImageBlurHashes": {
+          "Backdrop": {
+            "00000000000000000000000000000125": "WJAAK@0L$%bHIA?uxvIUxutRM{xuNxxDS4n$R*fkoJkCWBWqs:WB"
+          },
+          "Primary": {
+            "00000000000000000000000000000124": "d47,}Z?H4.9Z^Kn$I[R-9aIVIr%2?ubcMxjE9FR*~B%2"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      }
+    ],
+    "TotalRecordCount": 3,
+    "StartIndex": 0
+  }
+}

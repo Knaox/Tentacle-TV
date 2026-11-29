@@ -1,0 +1,196 @@
+//! La boîte d'image du web — `CardImage.tsx` (cartes) et `ui/FadeImage.tsx`
+//! (le reste) : une teinte d'attente, puis UN fondu de 220 ms
+//! (`--duration-card`, `ease-out`) ; déjà vue pendant la séance, l'image est là
+//! d'emblée, sans fondu. Pas de balayage animé : le squelette du web est un
+//! aplat (`.skeleton-shimmer` → `--fill-shimmer`).
+//!
+//! Chargement À L'APPROCHE, comme `useNearViewport("400px")` : l'image n'est
+//! demandée que lorsque sa boîte est à l'écran, ou à moins de 400 points sous
+//! (ou sur) la fenêtre — jamais d'avance en largeur dans une rangée
+//! (`approach.rs`). Et RELÂCHÉE quand elle s'en éloigne de plus de 1 200
+//! points : elle ne « sert » plus, le cache
+//! peut la libérer (Chromium, de même, ne garde décodé que ce qu'il doit
+//! peindre près de l'écran) ; au retour elle est redécodée de ses octets
+//! gardés, sans réseau ni fondu. C'est ce qui tient les affiches hors champ
+//! d'une rangée ou d'une grille hors de la mémoire.
+
+use gpui::{
+    App, ElementId, Entity, ObjectFit, Pixels, Rgba, SharedString, Size, Window, canvas, div, prelude::*, size,
+};
+
+use super::approach::approaching;
+use super::boxed::{ImageBox, Placeholder};
+use super::fit::cache_uri;
+use super::paint_layer::Layer;
+use super::pipeline::ImageStatus;
+use crate::theme;
+
+pub(super) struct NearState {
+    near: bool,
+    /// La taille de l'image décodée, en texels (relevée à sa peinture) : le zoom continu en dépend.
+    pub(super) texels: Option<(f32, f32)>,
+    /// Taille mesurée de la boîte (à défaut de `display_size`).
+    size: Option<Size<Pixels>>,
+}
+
+impl RenderOnce for ImageBox {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let eager = self.eager;
+        let cell = self.cell;
+        // Une planche se décode ENTIÈRE (jamais recadrée) : comme une image `contain`.
+        let contain = matches!(self.object_fit, ObjectFit::Contain | ObjectFit::ScaleDown) || cell.is_some();
+        let state: Entity<NearState> = window.use_keyed_state(self.id.clone(), cx, |_, _| NearState {
+            near: eager,
+            size: None,
+            texels: None,
+        });
+        // La taille de décodage : celle donnée, sinon celle mesurée à l'image
+        // d'avant (l'image attend alors une image de plus).
+        let display = self.display.or(state.read(cx).size).map(|shown| match cell {
+            // La planche entière : la case affichée, fois le nombre de cases.
+            Some([columns, rows, ..]) => size(shown.width * columns, shown.height * rows),
+            None => shown,
+        });
+        let (blur, saturate) = (self.blur, self.saturate);
+        let uri = self
+            .url
+            .as_deref()
+            .and_then(|url| Some(cache_uri(url, display?, window.scale_factor(), contain, blur, saturate)));
+        let status = match (&self.url, &uri) {
+            (None, _) => ImageStatus::Failed,
+            (Some(_), None) => ImageStatus::Unknown,
+            (Some(_), Some(uri)) => super::status(uri, cx),
+        };
+        // Déjà là (vue pendant la séance) : l'image se rend dès le premier
+        // rendu, sans attendre l'approche ; la sonde la relâche si elle est loin.
+        let ready = matches!(status, ImageStatus::Ready { .. });
+        let near = state.read(cx).near || (ready && !state.read(cx).probed());
+
+        let opacity = match status {
+            ImageStatus::Ready { fade: false, .. } => 1.0,
+            ImageStatus::Ready { since, fade: true } => {
+                let t = since.elapsed().as_secs_f32() / theme::DURATION_CARD.as_secs_f32();
+                if t < 1.0 {
+                    window.request_animation_frame();
+                    (theme::ease_out_css())(t)
+                } else {
+                    1.0
+                }
+            }
+            _ => 0.0,
+        };
+        let waiting = !near
+            || matches!(status, ImageStatus::Unknown | ImageStatus::Loading)
+            || (opacity < 1.0 && !matches!(status, ImageStatus::Failed));
+        let failed = matches!(status, ImageStatus::Failed);
+
+        // La sonde : la boîte est-elle à l'approche de la zone visible, et
+        // quelle est sa taille ?
+        let probe = {
+            let state = state.clone();
+            let known = state.read(cx).size;
+            canvas(
+                move |bounds, window, cx| {
+                    let mask = window.content_mask().bounds;
+                    let now_near = eager || approaching(bounds, mask, window.viewport_size(), near);
+                    let measured = Some(bounds.size.map(|v| v.round()));
+                    if now_near != near || measured != known {
+                        state.update(cx, |state, cx| {
+                            state.near = now_near;
+                            state.size = measured;
+                            cx.notify();
+                        });
+                    }
+                },
+                |_, _, _, _| {},
+            )
+            .absolute()
+            .size_full()
+        };
+
+        // L'image : demandée au cache à la mise en place, peinte ici — le cache sait alors qu'elle
+        // est dans l'atlas (`mark_painted`). Zoomée, les quatre découpes entières qui encadrent la
+        // découpe idéale, fondues : un zoom continu, sans le saut d'un texel (F-4, `glide.rs`).
+        let glide = state
+            .read(cx)
+            .texels
+            .filter(|_| cell.is_none())
+            .and_then(|texels| super::glide::glide(self.zoom, texels));
+        // DIAGNOSTIC (F-4, temporaire) : ce que la boîte peint, découpe par découpe.
+        if std::env::var_os("TENTACLE_GLIDE_TRACE").is_some() && self.zoom > 1.0 {
+            eprintln!(
+                "[glide] {:?} zoom={:.5} texels={:?} {:?}",
+                self.id,
+                self.zoom,
+                state.read(cx).texels,
+                glide
+            );
+        }
+        let painter = uri.filter(|_| near && !failed).map(|uri| {
+            let spec = Layer {
+                uri,
+                cell,
+                contain,
+                left: self.left,
+                radius: self.radius,
+                zoom: self.zoom,
+            };
+            // Les couches suivantes, chacune sur les précédentes à son opacité (`glide.rs`).
+            let overlays = glide
+                .into_iter()
+                .flat_map(|glide| glide.layers)
+                .skip(1)
+                // DIAGNOSTIC (F-4, temporaire) : `TENTACLE_GLIDE_LAYERS=n` ne peint que les n premières.
+                .take(
+                    std::env::var("TENTACLE_GLIDE_LAYERS")
+                        .ok()
+                        .and_then(|n| n.parse::<usize>().ok())
+                        .map_or(3, |n| n.saturating_sub(1)),
+                )
+                .filter(|(_, alpha)| *alpha > super::glide::INVISIBLE)
+                .map(|(zooms, alpha)| {
+                    div()
+                        .absolute()
+                        .size_full()
+                        .opacity(alpha)
+                        .child(spec.paint(Some(zooms), None))
+                });
+            div()
+                .absolute()
+                .size_full()
+                .opacity(opacity)
+                .child(spec.paint(glide.map(|glide| glide.layers[0].0), Some(state.clone())))
+                .children(overlays.collect::<Vec<_>>())
+        });
+
+        div()
+            .relative()
+            .size_full()
+            .overflow_hidden()
+            .rounded(self.radius)
+            .when(waiting, |d| match self.placeholder {
+                Placeholder::Skeleton => d.bg(theme::palette().fill_shimmer),
+                Placeholder::Color(color) => d.bg(color),
+                Placeholder::None => d,
+            })
+            // Une image qui ne charge pas : l'aplat neutre — sauf quand l'appelant pose son fond
+            // (`Placeholder::None` : ce qui est dessous reste visible).
+            .when(failed && !matches!(self.placeholder, Placeholder::None), |d| {
+                d.bg(theme::palette().surface_2)
+            })
+            .child(probe)
+            .children(painter)
+    }
+}
+
+impl NearState {
+    /// La sonde a-t-elle déjà mesuré la boîte ?
+    fn probed(&self) -> bool {
+        self.size.is_some()
+    }
+}
+
+/// Un identifiant d'élément à partir d'un texte (`format!("poster-{id}")`).
+pub fn image_id(value: impl Into<SharedString>) -> ElementId {
+    ElementId::Name(value.into())
+}

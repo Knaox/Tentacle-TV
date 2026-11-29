@@ -1,0 +1,29 @@
+# La chaîne Rust du cœur — FIXÉE, pas gelée : c'est une ligne à monter.
+#
+# 1.99.1 est la première version stable qui distribue les cibles de l'Apple TV
+# (`aarch64-apple-tvos`, `aarch64-apple-tvos-sim`). Monter la version : changer
+# `channel`, reconstruire toutes les cibles (`core/tools/build-all.sh`), rejouer
+# les tests (`core/tools/check.sh`). Marche à suivre : `core/README.md`.
+[toolchain]
+channel = "1.99.1"
+profile = "minimal"
+# llvm-tools : `llvm-ar`, sans lequel le SQLite du wasm ne s'archive pas sur macOS.
+components = ["clippy", "rustfmt", "llvm-tools"]
+targets = [
+  # Bureau (macOS, Apple Silicon) et machine de développement.
+  "aarch64-apple-darwin",
+  # iPhone, iPad et leur simulateur.
+  "aarch64-apple-ios",
+  "aarch64-apple-ios-sim",
+  # Apple TV et son simulateur.
+  "aarch64-apple-tvos",
+  "aarch64-apple-tvos-sim",
+  # Android et Android TV (appareils, émulateur).
+  "aarch64-linux-android",
+  "armv7-linux-androideabi",
+  "x86_64-linux-android",
+  # L'émulateur 32 bits : l'app mobile empaquette l'ABI `x86`.
+  "i686-linux-android",
+  # Web, et bibliothèque pour Node (le serveur).
+  "wasm32-unknown-unknown",
+]

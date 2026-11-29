@@ -1,0 +1,3 @@
+{"cases":[
+{"name":"les réglages livrés","input":{},"expected":{"settings":{"intro":{"action":"auto","countdownVisible":true,"autoDelayMs":5000},"outro":{"action":"button","countdownVisible":true,"autoDelayMs":5000},"outroFilm":{"action":"auto","countdownVisible":true,"autoDelayMs":5000},"recap":{"action":"button","countdownVisible":true,"autoDelayMs":5000},"preview":{"action":"auto","countdownVisible":true,"autoDelayMs":5000},"next":{"nextCard":true,"nextCountdown":true,"nextCountdownMs":10000,"nextAutoPlay":true,"nextFinalCard":true,"nextTrigger":"outroStart","beforeEndEnabled":true,"beforeEndDefault":{"mode":"percent","value":98},"beforeEndRules":[]}},"beforeEndDefault":{"mode":"percent","value":98}}}
+]}

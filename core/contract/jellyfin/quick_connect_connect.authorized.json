@@ -1,0 +1,12 @@
+{
+  "about": "Un compte a approuvé le code.",
+  "source": "documenté — API de Jellyfin 10.11, pas encore relevé sur un serveur réel",
+  "method": "GET",
+  "path": "/QuickConnect/Connect",
+  "status": 200,
+  "body": {
+    "Authenticated": true,
+    "Secret": "secret-factice-de-test",
+    "Code": "123456"
+  }
+}

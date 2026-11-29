@@ -1,0 +1,10 @@
+{
+  "about": "Le code a expiré.",
+  "source": "lu dans le code du serveur (apps/backend/src/routes/pairing/deviceFlow.ts) — pas relevé sur un serveur en marche",
+  "method": "GET",
+  "path": "/api/pair/device/status/ABCD",
+  "status": 200,
+  "body": {
+    "status": "expired"
+  }
+}

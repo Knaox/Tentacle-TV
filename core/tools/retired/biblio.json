@@ -1,0 +1,47 @@
+{
+  "rules": [
+    {
+      "module": "packages/shared/src/utils/cardMarkers.ts",
+      "symbols": [
+        "resolveCardMarkers",
+        "isEmptyCardMarkers",
+        "cardMarkerLabelParts",
+        "CARD_STATUS_ORDER"
+      ],
+      "replacedBy": "library.cardMarkers",
+      "keptFor": null
+    },
+    {
+      "module": "packages/api-client/src/utils/mediaFilters.ts",
+      "symbols": [
+        "dedupResumeBySeries",
+        "filterNextUpAgainstResume",
+        "buildSmartNextUp",
+        "buildWatchAnchors",
+        "findStaleSuggestions",
+        "realignNextUp",
+        "groupLatestByRuns"
+      ],
+      "replacedBy": "library.homeResume, library.homeNextUp, library.homeLatest",
+      "keptFor": null
+    },
+    {
+      "module": "packages/api-client/src/hooks/useNextUpSuccessors.ts",
+      "symbols": [
+        "useNextUpSuccessors"
+      ],
+      "replacedBy": "library.homeNextUp",
+      "keptFor": null
+    },
+    {
+      "module": "packages/shared/src/utils/qualityBadges.ts",
+      "symbols": [
+        "qualityBadgesOf",
+        "qualityBadgesOfStreams",
+        "defaultMediaStreams"
+      ],
+      "replacedBy": "library.qualityBadges",
+      "keptFor": null
+    }
+  ]
+}

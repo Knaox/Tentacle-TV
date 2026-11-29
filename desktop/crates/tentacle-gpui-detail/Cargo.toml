@@ -1,0 +1,18 @@
+[package]
+name = "tentacle-gpui-detail"
+description = "La fiche : film, série, personne, collection, bandes-annonces, hors ligne des films."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+gpui = { workspace = true }
+gpui-base = { workspace = true }
+tentacle-client = { workspace = true }
+tentacle-gpui-kit = { workspace = true }
+# Les données d'une action NOMMÉE d'une autre zone (`offline::KeepOffline`).
+serde_json = { workspace = true }
+[lints]
+workspace = true

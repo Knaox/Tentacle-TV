@@ -1,0 +1,284 @@
+{
+  "about": "La fiche d'une série.",
+  "source": "enregistré — Jellyfin 10.11.11 jetable local (compte Knaoxtest), neutralisé ; champ `Key` des données du compte retiré (un identifiant de titre que gitleaks prend pour une clé)",
+  "method": "GET",
+  "path": "/Users/11111111111111111111111111111111/Items/3aaf1d2f2002de846ae4fd70d27aff80?Fields=Overview,Genres,Taglines,MediaSources,MediaStreams,People,Studios,ProviderIds,Chapters,ParentId,Trickplay,RemoteTrailers,SeriesId,SeasonId,Status&EnableUserData=true",
+  "status": 200,
+  "body": {
+    "Name": "Breaking Bad",
+    "OriginalTitle": "Breaking Bad",
+    "ServerId": "00000000000000000000000000000000",
+    "Id": "3aaf1d2f2002de846ae4fd70d27aff80",
+    "Etag": "2177ddbf588d9fbfaf6123bd7e8fda06",
+    "DateCreated": "2026-10-13T22:50:27.8051715Z",
+    "DateLastMediaAdded": "2026-10-13T22:50:00.0526196Z",
+    "CanDelete": false,
+    "CanDownload": false,
+    "SortName": "breaking bad",
+    "PremiereDate": "2008-01-19T23:00:00.0000000Z",
+    "ExternalUrls": [
+      {
+        "Name": "IMDb",
+        "Url": "https://www.imdb.com/title/tt0903747"
+      },
+      {
+        "Name": "TMDB",
+        "Url": "https://www.themoviedb.org/tv/1396"
+      }
+    ],
+    "CriticRating": 96,
+    "Path": "/media/shows/Breaking Bad (2008)",
+    "EnableMediaSourceDisplay": true,
+    "OfficialRating": "FR-16",
+    "ChannelId": null,
+    "Overview": "Un professeur de chimie atteint d'un cancer s'associe à un ancien élève pour fabriquer et vendre de la méthamphétamine afin d'assurer l'avenir financier de sa famille.",
+    "Taglines": [],
+    "Genres": [
+      "Drame",
+      "Crime"
+    ],
+    "CommunityRating": 8.955,
+    "CumulativeRunTimeTicks": 0,
+    "RunTimeTicks": 0,
+    "PlayAccess": "Full",
+    "ProductionYear": 2008,
+    "RemoteTrailers": [
+      {
+        "Url": "https://www.youtube.com/watch?v=CoWsuFdqeYE"
+      }
+    ],
+    "ProviderIds": {
+      "Imdb": "tt0903747",
+      "Tmdb": "1396",
+      "TvRage": "18164",
+      "Tvdb": "81189"
+    },
+    "IsFolder": true,
+    "ParentId": "4580dc8f6d27ce7af26b09d3e103412f",
+    "Type": "Series",
+    "People": [
+      {
+        "Name": "Bryan Cranston",
+        "Id": "2b105a4e9b3e22966ff094ee544581be",
+        "Role": "Walter White",
+        "Type": "Actor",
+        "PrimaryImageTag": "76ee90412413926996d55f0a3e9321da",
+        "ImageBlurHashes": {
+          "Primary": {
+            "76ee90412413926996d55f0a3e9321da": "dI9@SE%M0KIU#%n$OZS5ENR*xCt6E1WC%Ls:M_axxbkD"
+          }
+        }
+      },
+      {
+        "Name": "Aaron Paul",
+        "Id": "066de5f447b7bdef2b6f01339dd5f38b",
+        "Role": "Jesse Pinkman",
+        "Type": "Actor",
+        "PrimaryImageTag": "d982d3870c092a3dc0c0b145f9b74b54",
+        "ImageBlurHashes": {
+          "Primary": {
+            "d982d3870c092a3dc0c0b145f9b74b54": "dVF4l@=|0#9u^QxaNHNGEMNHsms:EMNHofs:EMR*$*s:"
+          }
+        }
+      },
+      {
+        "Name": "Anna Gunn",
+        "Id": "e45fd53ea1ab52c4da78be255a744c38",
+        "Role": "Skyler White",
+        "Type": "Actor",
+        "PrimaryImageTag": "3c1efc259a3615309dd2b5750173ce8a",
+        "ImageBlurHashes": {
+          "Primary": {
+            "3c1efc259a3615309dd2b5750173ce8a": "dlN]qb-p?v?b~qRjXnozcFs:r=t7tRf,xat7%gbbRkt6"
+          }
+        }
+      },
+      {
+        "Name": "RJ Mitte",
+        "Id": "35d51118e960a90f9924fe4ca7c8c138",
+        "Role": "Walter White Jr.",
+        "Type": "Actor",
+        "PrimaryImageTag": "fc9131105ad81a5d1d9f911439f2ee6c",
+        "ImageBlurHashes": {
+          "Primary": {
+            "fc9131105ad81a5d1d9f911439f2ee6c": "dgIha4M|%~%g~qoftRtRJ8xuwcoz.8flxuxu%NWBo0of"
+          }
+        }
+      },
+      {
+        "Name": "Dean Norris",
+        "Id": "0b7c36038d34556440de095e2af58357",
+        "Role": "Hank Schrader",
+        "Type": "Actor",
+        "PrimaryImageTag": "775a8b51ad5e71b61c7353d86403b390",
+        "ImageBlurHashes": {
+          "Primary": {
+            "775a8b51ad5e71b61c7353d86403b390": "djH1iKxa0ebb+@s:T0W;Ndoft6WBNyRjn$t7M_R*ogV@"
+          }
+        }
+      },
+      {
+        "Name": "Betsy Brandt",
+        "Id": "e90475c8744d2c60d4d85d580c27734a",
+        "Role": "Marie Schrader",
+        "Type": "Actor",
+        "PrimaryImageTag": "cbaa2fad191a9102b85e2cbffb7a7942",
+        "ImageBlurHashes": {
+          "Primary": {
+            "cbaa2fad191a9102b85e2cbffb7a7942": "dZCrs9s:0fRkxtj[Rkay9uWV-VofNHays:j[NGayxaof"
+          }
+        }
+      },
+      {
+        "Name": "Bob Odenkirk",
+        "Id": "33cec6f5d2b2e4e404c78ec138ca2f96",
+        "Role": "Saul Goodman",
+        "Type": "Actor",
+        "PrimaryImageTag": "074fa22ee947a4ee05650238056edad9",
+        "ImageBlurHashes": {
+          "Primary": {
+            "074fa22ee947a4ee05650238056edad9": "dUCF#DWC0ft7%1oeNHRkE2oe%2R*Ipayt7s:RkWVs:oL"
+          }
+        }
+      },
+      {
+        "Name": "Jonathan Banks",
+        "Id": "cdb16c341e0c26099cafb219a740d91c",
+        "Role": "Mike Ehrmantraut",
+        "Type": "Actor",
+        "PrimaryImageTag": "7d9fbc07f3f7ff02c70168ae3402a334",
+        "ImageBlurHashes": {
+          "Primary": {
+            "7d9fbc07f3f7ff02c70168ae3402a334": "dwN9@7t7Os%M~Cxa%gxukqkCMxfQtlbHj@Rj-;j[oftR"
+          }
+        }
+      },
+      {
+        "Name": "Diane Mercer",
+        "Id": "91be4d481709c27473ccedbbf0be0175",
+        "Role": "Producer",
+        "Type": "Producer",
+        "ImageBlurHashes": {
+          "Primary": {}
+        }
+      },
+      {
+        "Name": "Bryan Cranston",
+        "Id": "2b105a4e9b3e22966ff094ee544581be",
+        "Role": "Producer",
+        "Type": "Producer",
+        "PrimaryImageTag": "76ee90412413926996d55f0a3e9321da",
+        "ImageBlurHashes": {
+          "Primary": {
+            "76ee90412413926996d55f0a3e9321da": "dI9@SE%M0KIU#%n$OZS5ENR*xCt6E1WC%Ls:M_axxbkD"
+          }
+        }
+      },
+      {
+        "Name": "Stewart Lyons",
+        "Id": "f34d59dbf8a3be52ef65b8384e1807e0",
+        "Role": "Producer",
+        "Type": "Producer",
+        "PrimaryImageTag": "8dc93ac7701b2adfa2c0787c997adb4d",
+        "ImageBlurHashes": {
+          "Primary": {
+            "8dc93ac7701b2adfa2c0787c997adb4d": "dA9ZG@=y5l9^}@xZI;I;9]Na$N$i5lNa$j$%I;R*xas:"
+          }
+        }
+      }
+    ],
+    "Studios": [
+      {
+        "Name": "AMC",
+        "Id": "072771d94e42aaf0e27a71f474a6482f"
+      }
+    ],
+    "GenreItems": [
+      {
+        "Name": "Drame",
+        "Id": "6a24d9a479675b918371054b545b59a0"
+      },
+      {
+        "Name": "Crime",
+        "Id": "83a9dab21914792744c8fb23b9925dc6"
+      }
+    ],
+    "LocalTrailerCount": 1,
+    "UserData": {
+      "Rating": 10,
+      "PlayedPercentage": 28.57142857142857,
+      "UnplayedItemCount": 5,
+      "PlaybackPositionTicks": 0,
+      "PlayCount": 0,
+      "IsFavorite": false,
+      "Likes": true,
+      "Played": false,
+      "ItemId": "3aaf1d2f2002de846ae4fd70d27aff80"
+    },
+    "RecursiveItemCount": 7,
+    "ChildCount": 3,
+    "SpecialFeatureCount": 1,
+    "DisplayPreferencesId": "f63033ff6886ecc7083a696cbeced1b0",
+    "Status": "Ended",
+    "AirDays": [],
+    "Tags": [
+      "new mexico",
+      "drug dealer",
+      "narcissism",
+      "psychopath",
+      "terminal illness",
+      "outlaw",
+      "dark comedy",
+      "cancer",
+      "tragedy",
+      "drugs",
+      "criminal",
+      "meth lab",
+      "drug lord",
+      "high school teacher",
+      "dea agent",
+      "neo-western",
+      "albuquerque, new mexico",
+      "criminal lawyer",
+      "fall from grace",
+      "cartel",
+      "mexican cartel",
+      "male egos",
+      "crystal meth",
+      "complex",
+      "dark",
+      "methamphetamine",
+      "thriller",
+      "violent",
+      "tortured genius"
+    ],
+    "PrimaryImageAspectRatio": 0.6746666666666666,
+    "ImageTags": {
+      "Logo": "b54f822a0d7877f488b3bb037bb68f5d",
+      "Thumb": "c8f2450f096e837cf76313377249903e",
+      "Primary": "6fac76b6c19c78b0bf3097d3ae9ca0d5"
+    },
+    "BackdropImageTags": [
+      "c793af9fbb1e22a9d96a6f5aa4b35a64"
+    ],
+    "ImageBlurHashes": {
+      "Backdrop": {
+        "c793af9fbb1e22a9d96a6f5aa4b35a64": "WSF?C5tRs8%fkVnhUH-:%Ls:ofoz9|tQN{WBt6xuIVIpe-WER-Rk"
+      },
+      "Logo": {
+        "b54f822a0d7877f488b3bb037bb68f5d": "WGDT6GXQ4njI%Mj[?boz?utQV[M{IUxbR%t7WBWB00xbIBWBR%t7"
+      },
+      "Thumb": {
+        "c8f2450f096e837cf76313377249903e": "W89HOLXDD@?7029F?tkCN1%KRkN102MwV?Sj?H-;s*RkV?ICMy${"
+      },
+      "Primary": {
+        "6fac76b6c19c78b0bf3097d3ae9ca0d5": "d88qZl-:4qE3.6t3M}oz04NH%Lx@9IR.?ZxnITWB.6%L"
+      }
+    },
+    "LocationType": "FileSystem",
+    "MediaType": "Unknown",
+    "EndDate": "2013-09-28T22:00:00.0000000Z",
+    "LockedFields": [],
+    "LockData": false
+  }
+}

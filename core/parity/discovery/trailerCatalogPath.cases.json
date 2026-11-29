@@ -1,0 +1,21 @@
+{"cases":[
+{"name":"demande 1","input":{"itemId":"0123456789abcdef0123456789abcdef"},"expected":"/api/trailers/catalog?itemId=0123456789abcdef0123456789abcdef"},
+{"name":"demande 2","input":{"itemId":"0123456789ABCDEF0123456789ABCDEF","lang":"fr"},"expected":"/api/trailers/catalog?itemId=0123456789abcdef0123456789abcdef&lang=fr"},
+{"name":"demande 3","input":{"itemId":"01234567-89AB-cdef-0123-456789abcdef","lang":"fr-CA"},"expected":"/api/trailers/catalog?itemId=0123456789abcdef0123456789abcdef&lang=fr"},
+{"name":"demande 4","input":{"itemId":"0123456789abcdef0123456789abcdef","lang":"zh_Hant-TW"},"expected":"/api/trailers/catalog?itemId=0123456789abcdef0123456789abcdef&lang=zh"},
+{"name":"demande 5","input":{"itemId":"0123456789abcdef0123456789abcdef","lang":"FRA"},"expected":"/api/trailers/catalog?itemId=0123456789abcdef0123456789abcdef&lang=fra"},
+{"name":"demande 6","input":{"itemId":"0123456789abcdef0123456789abcdef","lang":"f"},"expected":"/api/trailers/catalog?itemId=0123456789abcdef0123456789abcdef"},
+{"name":"demande 7","input":{"itemId":"0123456789abcdef0123456789abcdef","lang":"fr-"},"expected":"/api/trailers/catalog?itemId=0123456789abcdef0123456789abcdef"},
+{"name":"demande 8","input":{"itemId":"0123456789abcdef0123456789abcdef","lang":"français"},"expected":"/api/trailers/catalog?itemId=0123456789abcdef0123456789abcdef"},
+{"name":"demande 9","input":{"itemId":"0123456789abcdef0123456789abcdef","lang":12},"expected":"/api/trailers/catalog?itemId=0123456789abcdef0123456789abcdef"},
+{"name":"demande 10","input":{"itemId":"0123456789abcdef0123456789abcdef","lang":""},"expected":"/api/trailers/catalog?itemId=0123456789abcdef0123456789abcdef"},
+{"name":"demande 11","input":{"itemId":"123456789abcdef0123456789abcdef"},"expected":null},
+{"name":"demande 12","input":{"itemId":"0123456789abcdef0123456789abcdef0"},"expected":null},
+{"name":"demande 13","input":{"itemId":"0123456789abcdef0123456789abcdeg"},"expected":null},
+{"name":"demande 14","input":{"itemId":"01234567-89ab-cdef-0123456789abcdef"},"expected":null},
+{"name":"demande 15","input":{"itemId":12},"expected":null},
+{"name":"demande 16","input":{"itemId":null},"expected":null},
+{"name":"demande 17","input":{},"expected":null},
+{"name":"demande 18","input":{"itemId":"","lang":"fr"},"expected":null},
+{"name":"demande 19","input":{"itemId":"0123456789abcdef0123456789abcdef\n"},"expected":null}
+]}

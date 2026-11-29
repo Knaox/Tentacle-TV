@@ -1,0 +1,139 @@
+//! TROUVER UN JELLYFIN comme les clients officiels (Swiftfin,
+//! jellyfin-androidtv, SDK Kotlin — relevé dans leurs sources le 12/11,
+//! `coeur/rapports/notes-partagees/axe7-connexion-vrais-clients-jellyfin.md`).
+//! Domaine de la porte `connect` ; c'est l'écran de connexion directe qui
+//! l'appelle (TV, mobile, bureau — jamais le web).
+//!
+//! - `discover` : les serveurs que l'appareil CONNAÎT d'abord (mémoire des
+//!   comptes, `accounts::direct`), puis ceux que le réseau local annonce
+//!   (« who is JellyfinServer? » diffusé sur le port UDP 7359, par le service
+//!   de l'hôte `host::DatagramProbe`) ;
+//! - `findServer` : une adresse TAPÉE, complétée (`candidates`), chaque
+//!   candidat essayé par `/System/Info/Public` et noté (`rank`) — la
+//!   meilleure est retenue et l'appareil s'en souvient ;
+//! - `identify` : le champ unique « Jellyfin ou Tentacle » — l'adresse essayée
+//!   comme serveur Tentacle ET comme Jellyfin, ce qu'elle est (`identify`) ;
+//! - `publicUsers` : les comptes que le serveur montre (`/Users/Public`) ;
+//! - `quickConnectEnabled` : Quick Connect est-il ouvert (`/QuickConnect/Enabled`) ?
+//!
+//! Se connecter ensuite, c'est la session (`session/loginDirect`,
+//! `session/quickConnectStart`) puis `accounts/directRemember`.
+
+mod candidates;
+mod entry;
+mod find;
+mod identify;
+#[cfg(test)]
+mod identify_tests;
+mod network;
+mod public;
+mod rank;
+
+#[cfg(test)]
+mod tests;
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+pub use candidates::address_candidates;
+pub use entry::Entry;
+pub use find::{FoundServer, TriedAddress};
+pub use identify::{AddressKind, Identified, JellyfinProblem};
+pub use network::{DISCOVERY_PORT, NetworkServer};
+pub use public::PublicUser;
+pub use rank::{AddressScore, MIN_JELLYFIN_VERSION};
+
+use crate::context::CoreContext;
+use crate::door::Refusal;
+
+#[derive(Clone, Debug, Serialize, Deserialize, TS)]
+#[serde(tag = "type")]
+#[ts(export)]
+pub enum ConnectIntent {
+    /// Les serveurs connus de l'appareil, puis ceux du réseau local.
+    #[serde(rename = "discover", rename_all = "camelCase")]
+    Discover {
+        /// Le temps d'écoute des réponses (2,5 s par défaut, 8 s au plus).
+        #[serde(default)]
+        listen_ms: Option<u32>,
+    },
+    /// Une adresse tapée : ses candidats essayés, le meilleur retenu.
+    #[serde(rename = "findServer")]
+    FindServer { address: String },
+    /// Le champ unique « Jellyfin ou Tentacle » : ce qu'est l'adresse.
+    #[serde(rename = "identify")]
+    Identify { address: String },
+    /// Par où commence la connexion : le serveur Tentacle déjà réglé, ou le champ unique.
+    #[serde(rename = "entry")]
+    Entry,
+    /// Les comptes que ce Jellyfin montre sur son écran de connexion.
+    #[serde(rename = "publicUsers", rename_all = "camelCase")]
+    PublicUsers { base_url: String },
+    /// Quick Connect est-il ouvert sur ce Jellyfin ?
+    #[serde(rename = "quickConnectEnabled", rename_all = "camelCase")]
+    QuickConnectEnabled { base_url: String },
+}
+
+/// Un serveur proposé à l'écran : connu de l'appareil, annoncé sur le réseau, ou les deux.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, rename = "ConnectServer")]
+pub struct OfferedServer {
+    pub server_id: String,
+    pub name: Option<String>,
+    /// L'adresse à employer : la dernière qui a marché, sinon celle annoncée.
+    pub address: String,
+    pub version: Option<String>,
+    /// L'appareil le connaît déjà (mémoire des comptes).
+    pub known: bool,
+    /// Il vient de répondre sur le réseau local.
+    pub on_network: bool,
+    /// Les comptes que l'appareil y retient.
+    pub accounts: usize,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, rename = "ConnectServers")]
+pub struct OfferedServers {
+    pub servers: Vec<OfferedServer>,
+    /// Faux : l'hôte n'a pas d'UDP (ou n'a pas pu diffuser) — seuls les connus sont là.
+    pub network_searched: bool,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, TS)]
+#[serde(tag = "type", content = "data")]
+#[ts(export)]
+pub enum ConnectAnswer {
+    #[serde(rename = "discover")]
+    Discover(OfferedServers),
+    #[serde(rename = "findServer")]
+    FindServer(FoundServer),
+    #[serde(rename = "identify")]
+    Identify(Identified),
+    #[serde(rename = "entry")]
+    Entry(Entry),
+    #[serde(rename = "publicUsers")]
+    PublicUsers(Vec<PublicUser>),
+    #[serde(rename = "quickConnectEnabled")]
+    QuickConnectEnabled(bool),
+}
+
+pub async fn handle(context: &CoreContext, intent: ConnectIntent) -> Result<ConnectAnswer, Refusal> {
+    match intent {
+        ConnectIntent::Discover { listen_ms } => {
+            network::offered(context, listen_ms).await.map(ConnectAnswer::Discover)
+        }
+        ConnectIntent::FindServer { address } => find::find_server(context, &address)
+            .await
+            .map(ConnectAnswer::FindServer),
+        ConnectIntent::Entry => entry::entry(context).await.map(ConnectAnswer::Entry),
+        ConnectIntent::Identify { address } => identify::identify(context, &address).await.map(ConnectAnswer::Identify),
+        ConnectIntent::PublicUsers { base_url } => public::public_users(context, &base_url)
+            .await
+            .map(ConnectAnswer::PublicUsers),
+        ConnectIntent::QuickConnectEnabled { base_url } => public::quick_connect_enabled(context, &base_url)
+            .await
+            .map(ConnectAnswer::QuickConnectEnabled),
+    }
+}

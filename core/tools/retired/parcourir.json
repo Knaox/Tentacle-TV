@@ -1,0 +1,120 @@
+{
+  "rules": [
+    {
+      "module": "packages/shared/src/utils/cardOverlay.ts",
+      "symbols": [
+        "resolveCardOverlay",
+        "cardActionEntries"
+      ],
+      "replacedBy": "library.cardOverlay",
+      "keptFor": "web-legacy"
+    },
+    {
+      "module": "packages/shared/src/utils/externalCardOverlay.ts",
+      "symbols": [
+        "resolveExternalCardOverlay",
+        "externalCardActionEntries"
+      ],
+      "replacedBy": "library.externalCardOverlay",
+      "keptFor": "web-legacy"
+    },
+    {
+      "module": "packages/api-client/src/hooks/useLibraryCatalog.ts",
+      "symbols": [
+        "catalogNextPage",
+        "catalogFilterParams",
+        "catalogItemTypes"
+      ],
+      "replacedBy": "library.libraryPage, library.libraryCounts",
+      "keptFor": null
+    },
+    {
+      "module": "packages/api-client/src/libraryDelete/deletableIndex.ts",
+      "symbols": [
+        "fetchLibraryDeletableIndex",
+        "fetchDeletableEntries"
+      ],
+      "replacedBy": "library.deletionIndex",
+      "keptFor": null
+    },
+    {
+      "module": "packages/shared/src/libraryDelete/deletionSelection.ts",
+      "symbols": [
+        "toggleInSelection",
+        "rangeInSelection",
+        "selectAllInSelection",
+        "confirmationPreview",
+        "deletionBatches",
+        "summarizeDeletion",
+        "EMPTY_DELETION_SELECTION"
+      ],
+      "replacedBy": "library.deletionSelect, library.deletionPreview, library.deletionRun",
+      "keptFor": "web-legacy"
+    },
+    {
+      "module": "packages/tv-core/src/groups/libraryGroups.ts",
+      "symbols": [
+        "libraryGroupCandidates",
+        "libraryGroupsFromCounts"
+      ],
+      "replacedBy": "library.libraryGroupRows",
+      "keptFor": null
+    },
+    {
+      "module": "packages/tv-core/src/groups/listGroups.ts",
+      "symbols": [
+        "LETTER_GROUP_COUNT"
+      ],
+      "replacedBy": "library.groupItems",
+      "keptFor": null
+    },
+    {
+      "module": "packages/shared/src/hero/heroPick.ts",
+      "symbols": [
+        "pickHeroMedia"
+      ],
+      "replacedBy": "library.heroPick, library.homePage",
+      "keptFor": "web-legacy"
+    },
+    {
+      "module": "packages/api-client/src/utils/collectionFilter.ts",
+      "symbols": [
+        "filterCollection"
+      ],
+      "replacedBy": "library.collectionFilter, library.collectionGenres (l'intention porte le nom de l'ancienne fonction : seul filterCollection est surveillé)",
+      "keptFor": "web-legacy"
+    },
+    {
+      "module": "packages/api-client/src/utils/favoritesOverview.ts",
+      "symbols": [
+        "groupFavorites",
+        "summarizeFavorites",
+        "favoritesGroupLabel",
+        "favoriteWatchState"
+      ],
+      "replacedBy": "library.favoritesOverview, library.favoritesTiles",
+      "keptFor": "web-legacy"
+    },
+    {
+      "module": "packages/api-client/src/hooks/libraryLanguages.ts",
+      "symbols": [
+        "parseLibraryLanguages",
+        "libraryLanguagesPath"
+      ],
+      "replacedBy": "library.libraryLanguages",
+      "keptFor": "backend"
+    },
+    {
+      "module": "packages/api-client/src/utils/watchlistProgress.ts",
+      "symbols": [
+        "summarizeWatchlist",
+        "filterByWatchStage",
+        "watchStage",
+        "watchProgress",
+        "watchRemaining"
+      ],
+      "replacedBy": "library.watchlistOverview (resumeQueue aussi, non surveillé : Octave a sa propre fonction de ce nom)",
+      "keptFor": "web-legacy"
+    }
+  ]
+}

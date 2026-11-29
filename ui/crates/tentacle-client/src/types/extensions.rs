@@ -1,0 +1,39 @@
+//! Domaine `extensions` : les contrats typés des extensions.
+
+// ── D-46 : le nom propre d'une extension (règle pure, appelée telle quelle par les écrans).
+pub use tentacle_core::extensions::names;
+pub use tentacle_core::extensions::pages::marks::{MarkKind, MarkOutcome, TitleScore};
+pub use tentacle_core::extensions::pages::nav::NavEntry;
+pub use tentacle_core::extensions::pages::progress::{ProgressQuery, ProgressValues, progress_at};
+pub use tentacle_core::extensions::pages::registry::ViewPage;
+pub use tentacle_core::extensions::pages::request::ViewClientContext;
+pub use tentacle_core::extensions::pages::title::TitleTarget;
+pub use tentacle_core::extensions::pages::{ViewsAnswer, ViewsIntent, WatchedView, state_text};
+pub use tentacle_core::extensions::views::document::MoreKind;
+pub use tentacle_core::extensions::views::{
+    ViewAction, ViewActionResult, ViewActionTone, ViewActionsStyle, ViewAfter, ViewAlign, ViewBadge, ViewBand,
+    ViewCalendarEvent, ViewCalendarMode, ViewCell, ViewColumn, ViewConfirm, ViewDo, ViewDocument, ViewEmpty, ViewFact,
+    ViewField, ViewFieldKind, ViewFilterSection, ViewGridItem, ViewGridLayout, ViewImage, ViewListItem, ViewLogo,
+    ViewMethod, ViewMore, ViewMorePage, ViewNode, ViewOpen, ViewOpenTarget, ViewOption, ViewPresentation, ViewProgress,
+    ViewRow, ViewSelect, ViewSlide, ViewStat, ViewStep, ViewStepState, ViewTab, ViewTabsStyle, ViewTextStyle,
+    ViewThumb, ViewTitleAct, ViewTone, ViewValue,
+};
+pub use tentacle_core::extensions::{ExtensionsAnswer, ExtensionsEvent, ExtensionsIntent};
+
+// ── La partie ACTIVE des contrats `titles` et `search` (une app sans couche HTTP à elle : le bureau).
+pub use tentacle_core::extensions::remote::search::{ExternalFilmographyAsk, ExternalSearchAsk, ExternalSearchPass};
+pub use tentacle_core::extensions::remote::titles::{SeasonSheet, TitlesGate};
+pub use tentacle_core::extensions::remote::{RemoteAnswer, RemoteIntent};
+pub use tentacle_core::extensions::search::{ExternalKind, SearchPerson, SearchProvider};
+pub use tentacle_core::extensions::search_read::{ExternalSearchItem, ExternalSearchResult, LibraryTwin};
+// Le modèle de la feuille des saisons (règle pure, appelée telle quelle par les écrans).
+pub use tentacle_core::extensions::season_pick::{
+    SeasonPick, SeasonPickLabel, SeasonPickMessage, SeasonPickRow, SeasonPickStatus, SeasonPickTone, season_pick,
+};
+pub use tentacle_core::extensions::text::{ExtBadge, ExtTone};
+pub use tentacle_core::extensions::title_seasons::{TitleSeason, TitleSeasonsAnswer};
+pub use tentacle_core::extensions::title_state::{
+    TitleRequestMode, TitleRequestOffer, TitleRequestOutcome, TitleState,
+};
+pub use tentacle_core::extensions::titles::{TitleMediaType, title_key, title_media_type};
+pub use tentacle_core::extensions::titles_mine::{MyTitle, MyTitleState};

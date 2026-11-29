@@ -1,0 +1,10 @@
+{
+  "about": "Une déconnexion.",
+  "source": "lu dans le code du serveur (apps/backend/src/routes/auth.ts, authRefresh.ts, health.ts) — pas relevé sur un serveur en marche",
+  "method": "POST",
+  "path": "/api/auth/logout",
+  "status": 200,
+  "body": {
+    "success": true
+  }
+}

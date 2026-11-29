@@ -1,0 +1,8 @@
+{
+  "about": "Le canal des bandes-annonces de la bibliothèque.",
+  "source": "enregistré — Jellyfin 10.11.11 jetable (local), jeton d'un compte NON administrateur, 12/11/2026 ; identifiants neutralisés",
+  "method": "GET",
+  "path": "/Trailers?userId=11111111111111111111111111111111&Limit=3&Recursive=true",
+  "status": 500,
+  "bodyText": "Error processing request."
+}

@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Le contrôle du RUST du dépôt (`pnpm check:desktop`, `quality.yml`, crochet `pre-push`) : ce que
+# le coordinateur du chantier rejoue à chaque intégration (`vague4g/controle.sh`), sans la parité
+# TypeScript du moteur, qui vit encore avec `packages/core` dans le clone (`core/tools/check.sh`).
+#
+#   desktop/packaging/check.sh            tout
+#   desktop/packaging/check.sh --core     le moteur, la façade et la mise à jour seulement (espace racine)
+#   desktop/packaging/check.sh --desktop  le bureau seulement (espace `desktop/`)
+#
+# Bureau : fmt, zones (`gpui-deps-check.mjs`), thème (`gen-theme.py --check`), clippy avec et sans
+# `bench`, le binaire seul, les essais. Moteur : fmt, clippy, essais du moteur, de son habit natif,
+# de la façade (`tentacle-client`) et de la mise à jour ; aucune trace d'extension.
+# Le dossier de compilation vit hors du dépôt (`core/tools/env.sh`, ou CARGO_TARGET_DIR).
+set -euo pipefail
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+cd "$root"
+scope="${1:-all}"
+# Les types TypeScript que `cargo test` écrit (ts-rs) : hors du dépôt tant que `packages/core` n'y
+# est pas (ils y entreront avec lui, vague 4.5).
+export TS_RS_EXPORT_DIR="${TS_RS_EXPORT_DIR:-${CARGO_TARGET_DIR:-$HOME/.cache/tentacle-desktop/target}/ts-bindings}"
+[[ -n "${CARGO_TARGET_DIR:-}" ]] || export CARGO_TARGET_DIR="$HOME/.cache/tentacle-desktop/target"
+heavy() { if [[ -x core/tools/heavy.sh && -z "${CI:-}" ]]; then core/tools/heavy.sh "$@"; else "$@"; fi; }
+step() { printf '\n== %s\n' "$1"; }
+
+if [[ "$scope" == all || "$scope" == --core ]]; then
+  step "moteur : traces d'extension"; node desktop/tools/extension-traces-check.mjs
+  step "moteur : format"
+  cargo fmt -p tentacle-core -p tentacle-core-native -p tentacle-core-wasm -p tentacle-client -p tentacle-updater --check
+  step "moteur : clippy"
+  heavy cargo clippy -p tentacle-core -p tentacle-core-native -p tentacle-core-wasm -p tentacle-client \
+    -p tentacle-updater --all-targets --locked -- -D warnings
+  step "moteur : essais"
+  heavy cargo test -p tentacle-core -p tentacle-core-native -p tentacle-core-wasm -p tentacle-client \
+    -p tentacle-updater --locked
+  # L'ordre des clés d'un objet JSON relu : les deux réglages de serde_json (`core/tools/check.sh`).
+  heavy cargo test -p tentacle-core --features serde_json/preserve_order --locked
+fi
+if [[ "$scope" == all || "$scope" == --desktop ]]; then
+  cd desktop
+  step "bureau : format"; cargo fmt --all --check
+  step "bureau : zones"; node tools/gpui-deps-check.mjs
+  step "bureau : thème"; python3 tools/gen-theme.py --check
+  step "bureau : clippy (bench)"
+  heavy cargo clippy --workspace --all-targets --locked --features tentacle-gpui/bench -- -D warnings
+  step "bureau : clippy"; heavy cargo clippy --workspace --all-targets --locked -- -D warnings
+  # Le binaire de `run.sh` se construit SEUL : les fonctions des essais des autres crates n'y sont
+  # pas unifiées (16/11 : `render_to_image` passait l'espace de travail et cassait run.sh).
+  step "bureau : binaire seul"; heavy cargo check -p tentacle-gpui --locked
+  step "bureau : essais"; heavy cargo test --workspace --locked
+fi
+echo "Rust : contrôle passé ($scope)."

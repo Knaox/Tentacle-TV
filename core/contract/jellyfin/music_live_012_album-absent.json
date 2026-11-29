@@ -1,0 +1,13 @@
+{
+ "about": "Octave en direct — un album qui n'existe pas (GET Items).",
+ "source": "enregistré — Jellyfin 10.11.11 jetable (local), jeton d'un compte NON administrateur, 13/11/2026 ; identifiants neutralisés",
+ "method": "GET",
+ "path": "/Items/ffffffffffffffffffffffffffffffff?userId=11111111111111111111111111111111&Fields=ProviderIds%2CChildCount%2COverview",
+ "status": 404,
+ "body": {
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "00-00000000000000000000000000000148-bc21c84e7dec4ab4-00"
+ }
+}

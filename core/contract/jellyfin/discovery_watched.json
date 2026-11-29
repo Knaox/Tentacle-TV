@@ -1,0 +1,202 @@
+{
+  "about": "Ce que le compte a vu, le plus récent d'abord.",
+  "source": "enregistré — Jellyfin 10.11.11 jetable (local), jeton d'un compte NON administrateur, 12/11/2026 ; identifiants neutralisés",
+  "method": "GET",
+  "path": "/Users/11111111111111111111111111111111/Items?Recursive=true&IncludeItemTypes=Movie%2CSeries&Filters=IsPlayed&SortBy=DatePlayed&SortOrder=Descending&Limit=24&Fields=ProviderIds%2CGenres&EnableImages=false&EnableTotalRecordCount=false",
+  "status": 200,
+  "body": {
+    "Items": [
+      {
+        "Name": "Metropolis",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000102",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "1927-01-10T00:00:00.0000000Z",
+        "CriticRating": 97,
+        "OfficialRating": "FR-TP",
+        "ChannelId": null,
+        "Genres": [
+          "Drame",
+          "Science-Fiction"
+        ],
+        "CommunityRating": 8.082,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 1927,
+        "ProviderIds": {
+          "Imdb": "tt0017136",
+          "Tmdb": "19"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "GenreItems": [
+          {
+            "Name": "Drame",
+            "Id": "00000000000000000000000000000104"
+          },
+          {
+            "Name": "Science-Fiction",
+            "Id": "00000000000000000000000000000105"
+          }
+        ],
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 1,
+          "IsFavorite": true,
+          "LastPlayedDate": "2026-11-10T20:00:00.0000000Z",
+          "Played": true,
+          "Key": "00000000-0000-0000-0000-000000000102",
+          "ItemId": "00000000000000000000000000000102"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Nosferatu",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000108",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "1922-02-16T00:00:00.0000000Z",
+        "CriticRating": 97,
+        "OfficialRating": "NR",
+        "ChannelId": null,
+        "Genres": [
+          "Horreur",
+          "Fantastique"
+        ],
+        "CommunityRating": 7.7,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 1922,
+        "ProviderIds": {
+          "Imdb": "tt0013442",
+          "Tmdb": "653"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "GenreItems": [
+          {
+            "Name": "Horreur",
+            "Id": "00000000000000000000000000000111"
+          },
+          {
+            "Name": "Fantastique",
+            "Id": "00000000000000000000000000000107"
+          }
+        ],
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 1,
+          "IsFavorite": false,
+          "LastPlayedDate": "2026-11-09T20:00:00.0000000Z",
+          "Played": true,
+          "Key": "00000000-0000-0000-0000-000000000108",
+          "ItemId": "00000000000000000000000000000108"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Le Kid",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000109",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "1921-01-21T00:00:00.0000000Z",
+        "CriticRating": 100,
+        "OfficialRating": "FR-TP",
+        "ChannelId": null,
+        "Genres": [
+          "Comédie",
+          "Drame"
+        ],
+        "CommunityRating": 8.136,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 1921,
+        "ProviderIds": {
+          "Imdb": "tt0012349",
+          "Tmdb": "10098"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "GenreItems": [
+          {
+            "Name": "Comédie",
+            "Id": "00000000000000000000000000000112"
+          },
+          {
+            "Name": "Drame",
+            "Id": "00000000000000000000000000000104"
+          }
+        ],
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 1,
+          "IsFavorite": false,
+          "LastPlayedDate": "2026-11-08T20:00:00.0000000Z",
+          "Played": true,
+          "Key": "00000000-0000-0000-0000-000000000109",
+          "ItemId": "00000000000000000000000000000109"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Big Buck Bunny",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000110",
+        "HasSubtitles": true,
+        "Container": "mkv",
+        "PremiereDate": "2008-04-09T22:00:00.0000000Z",
+        "OfficialRating": "FR-TP",
+        "ChannelId": null,
+        "Genres": [
+          "Animation",
+          "Comédie",
+          "Familial"
+        ],
+        "CommunityRating": 6.473,
+        "RunTimeTicks": 600210000,
+        "ProductionYear": 2008,
+        "ProviderIds": {
+          "Imdb": "tt1254207",
+          "Tmdb": "10378"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "GenreItems": [
+          {
+            "Name": "Animation",
+            "Id": "00000000000000000000000000000106"
+          },
+          {
+            "Name": "Comédie",
+            "Id": "00000000000000000000000000000112"
+          },
+          {
+            "Name": "Familial",
+            "Id": "00000000000000000000000000000113"
+          }
+        ],
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 1,
+          "IsFavorite": false,
+          "LastPlayedDate": "2026-11-01T20:00:00.0000000Z",
+          "Played": true,
+          "Key": "00000000-0000-0000-0000-000000000110",
+          "ItemId": "00000000000000000000000000000110"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      }
+    ],
+    "TotalRecordCount": 4,
+    "StartIndex": 0
+  }
+}

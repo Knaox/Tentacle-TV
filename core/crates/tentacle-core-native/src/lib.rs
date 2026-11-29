@@ -1,0 +1,48 @@
+//! L'habit NATIF de la porte : le cœur sur son propre fil, derrière une
+//! bibliothèque C à trois fonctions (`include/tentacle_core.h`).
+//!
+//! - `runtime` : le fil du cœur (mono-fil, comme partout) et sa file de
+//!   commandes ; c'est aussi l'entrée d'un hôte écrit en Rust.
+//! - `http`, `socket`, `clock` : ce que cet hôte prête au cœur — un vrai
+//!   client HTTP, des sockets sur la même pile, l'horloge du système et tokio.
+//! - `ffi` : les trois fonctions en C (iOS, tvOS, macOS).
+//! - `android` : les mêmes, pour la machine virtuelle d'Android (JNI).
+//! - `host` : l'hôte natif seul, pour un hôte Rust qui porte le cœur sur SON
+//!   fil (le bureau Dioxus, par `tentacle-client`).
+
+mod clock;
+mod datagram;
+mod entropy;
+pub mod ffi;
+mod http;
+pub mod runtime;
+mod sealing;
+mod socket;
+mod trace;
+
+#[cfg(target_os = "android")]
+mod android;
+
+use std::rc::Rc;
+
+use tentacle_core::host::{Host, HostBridge, Spawner};
+
+/// L'hôte natif — HTTP, sockets, horloge, hasard, UDP — pour un cœur porté
+/// par le fil de l'appelant. `spawner` lance les tâches de fond du cœur sur ce
+/// même fil ; `bridge` : les services de la plateforme de l'appelant.
+///
+/// ⚠️ Un environnement tokio doit être ENTRÉ sur ce fil (`Runtime::enter`) :
+/// le réseau et la minuterie s'y accrochent.
+pub fn host(spawner: Rc<dyn Spawner>, bridge: Option<Rc<dyn HostBridge>>) -> Host {
+    Host {
+        http: Rc::new(http::ReqwestTransport::new()),
+        clock: Rc::new(clock::SystemClock::new()),
+        sleeper: Rc::new(clock::TokioSleeper),
+        sockets: Rc::new(socket::ReqwestSockets::new(spawner.clone())),
+        spawner,
+        entropy: Rc::new(entropy::SystemEntropy::new()),
+        bridge,
+        datagrams: Some(Rc::new(datagram::UdpProbe)),
+        sealing: Some(Rc::new(sealing::RingSealedBox::default())),
+    }
+}

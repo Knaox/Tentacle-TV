@@ -1,0 +1,268 @@
+{
+  "about": "Tous les épisodes d'une série, pour dire l'épisode à lancer.",
+  "source": "enregistré — Jellyfin 10.11.11 jetable local (compte Knaoxtest), neutralisé ; champ `Key` des données du compte retiré (un identifiant de titre que gitleaks prend pour une clé)",
+  "method": "GET",
+  "path": "/Shows/3aaf1d2f2002de846ae4fd70d27aff80/Episodes?userId=11111111111111111111111111111111&enableImages=false&enableUserData=true",
+  "status": 200,
+  "body": {
+    "Items": [
+      {
+        "Name": "Le bon flic / Le mauvais flic",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "41db1a8192c0fa2d6ae1f549a43c4e84",
+        "Container": "mkv",
+        "PremiereDate": "2009-02-16T23:00:00.0000000Z",
+        "ChannelId": null,
+        "CommunityRating": 7.8,
+        "RunTimeTicks": 300210000,
+        "ProductionYear": 2009,
+        "IndexNumber": 1,
+        "ParentIndexNumber": 0,
+        "IsFolder": false,
+        "Type": "Episode",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 1,
+          "IsFavorite": false,
+          "LastPlayedDate": "2026-11-12T22:43:47.0679812Z",
+          "Played": true,
+          "ItemId": "41db1a8192c0fa2d6ae1f549a43c4e84"
+        },
+        "SeriesName": "Breaking Bad",
+        "SeriesId": "3aaf1d2f2002de846ae4fd70d27aff80",
+        "SeasonId": "881e890ea8654d11b91bddcee6e6ff75",
+        "PrimaryImageAspectRatio": 0.6746666666666666,
+        "SeriesPrimaryImageTag": "6fac76b6c19c78b0bf3097d3ae9ca0d5",
+        "SeasonName": "Specials",
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {
+          "Primary": {
+            "6fac76b6c19c78b0bf3097d3ae9ca0d5": "d88qZl-:4qE3.6t3M}oz04NH%Lx@9IR.?ZxnITWB.6%L"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Chute libre",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "fddcad9db4b309f325b015add6ceaec1",
+        "HasSubtitles": true,
+        "Container": "mkv",
+        "PremiereDate": "2008-01-19T23:00:00.0000000Z",
+        "ChannelId": null,
+        "CommunityRating": 8.506,
+        "RunTimeTicks": 600210000,
+        "ProductionYear": 2008,
+        "IndexNumber": 1,
+        "ParentIndexNumber": 1,
+        "IsFolder": false,
+        "Type": "Episode",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "ItemId": "fddcad9db4b309f325b015add6ceaec1"
+        },
+        "SeriesName": "Breaking Bad",
+        "SeriesId": "3aaf1d2f2002de846ae4fd70d27aff80",
+        "SeasonId": "635a47c4025b8934b06bfc54b908d8c1",
+        "PrimaryImageAspectRatio": 0.6746666666666666,
+        "SeriesPrimaryImageTag": "6fac76b6c19c78b0bf3097d3ae9ca0d5",
+        "SeasonName": "Season 1",
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {
+          "Primary": {
+            "6fac76b6c19c78b0bf3097d3ae9ca0d5": "d88qZl-:4qE3.6t3M}oz04NH%Lx@9IR.?ZxnITWB.6%L"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Le Choix",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "422b1ed10a20d4792041f1015df92f1c",
+        "Container": "mkv",
+        "PremiereDate": "2008-01-26T23:00:00.0000000Z",
+        "ChannelId": null,
+        "CommunityRating": 8.247,
+        "RunTimeTicks": 600210000,
+        "ProductionYear": 2008,
+        "IndexNumber": 2,
+        "ParentIndexNumber": 1,
+        "IsFolder": false,
+        "Type": "Episode",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 1,
+          "IsFavorite": false,
+          "LastPlayedDate": "2026-11-12T22:43:47.0955654Z",
+          "Played": true,
+          "ItemId": "422b1ed10a20d4792041f1015df92f1c"
+        },
+        "SeriesName": "Breaking Bad",
+        "SeriesId": "3aaf1d2f2002de846ae4fd70d27aff80",
+        "SeasonId": "635a47c4025b8934b06bfc54b908d8c1",
+        "PrimaryImageAspectRatio": 0.6746666666666666,
+        "SeriesPrimaryImageTag": "6fac76b6c19c78b0bf3097d3ae9ca0d5",
+        "SeasonName": "Season 1",
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {
+          "Primary": {
+            "6fac76b6c19c78b0bf3097d3ae9ca0d5": "d88qZl-:4qE3.6t3M}oz04NH%Lx@9IR.?ZxnITWB.6%L"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Dérapage",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "4ba3df04b9a89e0f00ec6b9d510f8318",
+        "Container": "mkv",
+        "PremiereDate": "2008-02-09T23:00:00.0000000Z",
+        "ChannelId": null,
+        "CommunityRating": 8.431,
+        "RunTimeTicks": 600210000,
+        "ProductionYear": 2008,
+        "IndexNumber": 3,
+        "ParentIndexNumber": 1,
+        "IsFolder": false,
+        "Type": "Episode",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "ItemId": "4ba3df04b9a89e0f00ec6b9d510f8318"
+        },
+        "SeriesName": "Breaking Bad",
+        "SeriesId": "3aaf1d2f2002de846ae4fd70d27aff80",
+        "SeasonId": "635a47c4025b8934b06bfc54b908d8c1",
+        "PrimaryImageAspectRatio": 0.6746666666666666,
+        "SeriesPrimaryImageTag": "6fac76b6c19c78b0bf3097d3ae9ca0d5",
+        "SeasonName": "Season 1",
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {
+          "Primary": {
+            "6fac76b6c19c78b0bf3097d3ae9ca0d5": "d88qZl-:4qE3.6t3M}oz04NH%Lx@9IR.?ZxnITWB.6%L"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Traqués",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "a342f1c0ee7b2641951b94ce7a5d8fb5",
+        "Container": "mkv",
+        "PremiereDate": "2009-03-07T23:00:00.0000000Z",
+        "ChannelId": null,
+        "CommunityRating": 8.338,
+        "RunTimeTicks": 450210000,
+        "ProductionYear": 2009,
+        "IndexNumber": 1,
+        "ParentIndexNumber": 2,
+        "IsFolder": false,
+        "Type": "Episode",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "ItemId": "a342f1c0ee7b2641951b94ce7a5d8fb5"
+        },
+        "SeriesName": "Breaking Bad",
+        "SeriesId": "3aaf1d2f2002de846ae4fd70d27aff80",
+        "SeasonId": "58f865f4dd79557028d28e6af6075a1e",
+        "PrimaryImageAspectRatio": 0.6746666666666666,
+        "SeriesPrimaryImageTag": "6fac76b6c19c78b0bf3097d3ae9ca0d5",
+        "SeasonName": "Season 2",
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {
+          "Primary": {
+            "6fac76b6c19c78b0bf3097d3ae9ca0d5": "d88qZl-:4qE3.6t3M}oz04NH%Lx@9IR.?ZxnITWB.6%L"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Traqués",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "a5d856baa0ce905d5aeca1665ea6366f",
+        "Container": "mkv",
+        "PremiereDate": "2009-03-07T23:00:00.0000000Z",
+        "ChannelId": null,
+        "CommunityRating": 8.338,
+        "RunTimeTicks": 450210000,
+        "ProductionYear": 2009,
+        "IndexNumber": 1,
+        "ParentIndexNumber": 2,
+        "IsFolder": false,
+        "Type": "Episode",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "ItemId": "a5d856baa0ce905d5aeca1665ea6366f"
+        },
+        "SeriesName": "Breaking Bad",
+        "SeriesId": "3aaf1d2f2002de846ae4fd70d27aff80",
+        "SeasonId": "58f865f4dd79557028d28e6af6075a1e",
+        "PrimaryImageAspectRatio": 0.6746666666666666,
+        "SeriesPrimaryImageTag": "6fac76b6c19c78b0bf3097d3ae9ca0d5",
+        "SeasonName": "Season 2",
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {
+          "Primary": {
+            "6fac76b6c19c78b0bf3097d3ae9ca0d5": "d88qZl-:4qE3.6t3M}oz04NH%Lx@9IR.?ZxnITWB.6%L"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Chasse à l'homme",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "e4dfd10aafcd84edc68a17dd1f7fec54",
+        "Container": "mkv",
+        "PremiereDate": "2009-03-14T23:00:00.0000000Z",
+        "ChannelId": null,
+        "CommunityRating": 8.857,
+        "RunTimeTicks": 450210000,
+        "ProductionYear": 2009,
+        "IndexNumber": 2,
+        "ParentIndexNumber": 2,
+        "IsFolder": false,
+        "Type": "Episode",
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "ItemId": "e4dfd10aafcd84edc68a17dd1f7fec54"
+        },
+        "SeriesName": "Breaking Bad",
+        "SeriesId": "3aaf1d2f2002de846ae4fd70d27aff80",
+        "SeasonId": "58f865f4dd79557028d28e6af6075a1e",
+        "PrimaryImageAspectRatio": 0.6746666666666666,
+        "SeriesPrimaryImageTag": "6fac76b6c19c78b0bf3097d3ae9ca0d5",
+        "SeasonName": "Season 2",
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {
+          "Primary": {
+            "6fac76b6c19c78b0bf3097d3ae9ca0d5": "d88qZl-:4qE3.6t3M}oz04NH%Lx@9IR.?ZxnITWB.6%L"
+          }
+        },
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      }
+    ],
+    "TotalRecordCount": 7,
+    "StartIndex": 0
+  }
+}

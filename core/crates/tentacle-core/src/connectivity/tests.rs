@@ -1,0 +1,94 @@
+//! Le sondeur, sur un faux serveur dont on règle la santé.
+
+use std::cell::Cell;
+use std::rc::Rc;
+
+use serde_json::{Value, json};
+
+use crate::host::testing::{TestHost, json_response, path_and_query};
+
+/// Ce que le faux serveur répond : 200, 500, ou une base en migration.
+#[derive(Clone, Copy, PartialEq)]
+enum Health {
+    Fine,
+    Down,
+    Migrating,
+}
+
+fn bench() -> (TestHost, Rc<Cell<Health>>) {
+    let host = TestHost::with_server_session();
+    let health = Rc::new(Cell::new(Health::Fine));
+    let read = health.clone();
+    host.http.handle(move |request| {
+        let path = path_and_query(&request.url).to_owned();
+        if path == "/api/health" {
+            return Some(Ok(match read.get() {
+                Health::Fine => json_response(200, r#"{"status":"ok"}"#),
+                Health::Down => json_response(500, "{}"),
+                Health::Migrating => json_response(
+                    200,
+                    &json!({ "database": { "state": "migrating", "progress": { "percent": 40 } } }).to_string(),
+                ),
+            }));
+        }
+        if path.ends_with("/System/Info/Public") {
+            return Some(Ok(json_response(200, r#"{"Id":"jf"}"#)));
+        }
+        None
+    });
+    (host, health)
+}
+
+fn ask(host: &TestHost, kind: &str, fields: Value) -> Value {
+    let mut intent = fields.as_object().cloned().unwrap_or_default();
+    intent.insert("domain".to_owned(), json!("connectivity"));
+    intent.insert("type".to_owned(), json!(kind));
+    host.ask(Value::Object(intent))
+}
+
+#[test]
+fn checking_then_online_then_offline_after_two_failures_with_the_server_case() {
+    let (host, health) = bench();
+    let started = ask(&host, "start", json!({ "onlineIntervalMs": 90_000 }));
+    assert_eq!(started["data"]["state"], "checking", "{started}");
+    host.advance(1_000);
+    assert_eq!(ask(&host, "view", json!({}))["data"]["state"], "online");
+    health.set(Health::Down);
+    let once = ask(&host, "probe", json!({}));
+    assert_eq!(
+        once["data"]["state"], "online",
+        "une seule sonde ne fait pas basculer : {once}"
+    );
+    let twice = ask(&host, "probe", json!({}));
+    assert_eq!(twice["data"]["state"], "offline-auto", "{twice}");
+    assert_eq!(twice["data"]["case"], "server");
+    assert_eq!(twice["data"]["copy"]["titleKey"], "errors:connectivityServerTitle");
+    // Revenu : la confirmation et le temps de séjour passés, en ligne de nouveau.
+    health.set(Health::Fine);
+    host.advance(30_000);
+    let back = ask(&host, "view", json!({}));
+    assert_eq!(back["data"]["state"], "online", "{back}");
+    assert!(back["data"]["case"].is_null());
+}
+
+#[test]
+fn a_migrating_server_is_not_down_and_is_shown_only_if_declared() {
+    let (host, health) = bench();
+    health.set(Health::Migrating);
+    ask(&host, "start", json!({}));
+    host.advance(1_000);
+    let view = ask(&host, "view", json!({}));
+    assert_eq!(view["data"]["state"], "online", "{view}");
+    // Le faux serveur ne déclare pas `server.databaseMigration` : rien n'est montré.
+    assert!(view["data"]["migration"].is_null());
+}
+
+#[test]
+fn the_manual_mode_is_kept_on_the_device_under_its_old_key() {
+    let (host, _) = bench();
+    ask(&host, "start", json!({}));
+    ask(&host, "setManual", json!({ "on": true }));
+    let view = ask(&host, "view", json!({}));
+    assert_eq!(view["data"]["state"], "offline-manual");
+    assert_eq!(host.platform.item("tentacle_offline_manual").as_deref(), Some("1"));
+}

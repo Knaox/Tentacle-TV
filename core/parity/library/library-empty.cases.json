@@ -1,0 +1,12 @@
+{"cases":[
+{"name":"bibliothèques inconnues","input":{},"expected":false},
+{"name":"aucune bibliothèque","input":{"libraries":[]},"expected":true},
+{"name":"films vides (compte récursif)","input":{"libraries":[{"Id":"l","Name":"L","CollectionType":"movies","RecursiveItemCount":0,"ChildCount":3}]},"expected":true},
+{"name":"films non vides","input":{"libraries":[{"Id":"l","Name":"L","CollectionType":"movies","RecursiveItemCount":2}]},"expected":false},
+{"name":"films sans compte récursif : le compte direct","input":{"libraries":[{"Id":"l","Name":"L","CollectionType":"tvshows","ChildCount":0}]},"expected":true},
+{"name":"sans type : comme une vidéothèque","input":{"libraries":[{"Id":"l","Name":"L","RecursiveItemCount":0}]},"expected":true},
+{"name":"type vide : comme une vidéothèque","input":{"libraries":[{"Id":"l","Name":"L","CollectionType":"","RecursiveItemCount":0,"ChildCount":4}]},"expected":true},
+{"name":"musique : le compte direct seul","input":{"libraries":[{"Id":"l","Name":"L","CollectionType":"music","RecursiveItemCount":0,"ChildCount":4}]},"expected":false},
+{"name":"musique vide et films vides","input":{"libraries":[{"Id":"l","Name":"L","CollectionType":"music","ChildCount":0},{"Id":"l","Name":"L","CollectionType":"boxsets","RecursiveItemCount":0}]},"expected":true},
+{"name":"aucun compte connu","input":{"libraries":[{"Id":"l","Name":"L","CollectionType":"movies"}]},"expected":false}
+]}

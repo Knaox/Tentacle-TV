@@ -1,0 +1,10 @@
+{
+ "about": "Octave en direct — une playlist renommée (POST Playlists).",
+ "source": "enregistré — Jellyfin 10.11.11 jetable (local), jeton d'un compte NON administrateur, 13/11/2026 ; identifiants neutralisés",
+ "method": "POST",
+ "path": "/Playlists/00000000000000000000000000000149",
+ "status": 204,
+ "sent": {
+  "Name": "Banc renommé"
+ }
+}

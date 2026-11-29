@@ -1,0 +1,8 @@
+{
+  "about": "Les identifiants externes d'un titre : réservé aux administrateurs.",
+  "source": "enregistré — Jellyfin 10.11.11 jetable (local), jeton d'un compte NON administrateur, 12/11/2026 ; identifiants neutralisés",
+  "method": "GET",
+  "path": "/Items/00000000000000000000000000000102/ExternalIdInfos",
+  "status": 403,
+  "bodyText": ""
+}

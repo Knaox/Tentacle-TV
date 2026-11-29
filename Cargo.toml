@@ -1,0 +1,187 @@
+# ⚠️ FICHIER DÉRIVÉ — ne pas le retoucher ici : il est réécrit par
+# `node desktop/packaging/official-sync.mjs` depuis le `Cargo.toml` du clone du chantier
+# (`Tentacle-Coeur`), SANS ses `[patch.crates-io]` (les copies de Blitz de l’interface Dioxus,
+# `ui/vendor/`, qui n’entrent pas dans ce dépôt) ni les réglages de profil des crates qui ne sont
+# plus au verrou. Le verrou (`Cargo.lock`) est celui du clone élagué par cargo : mêmes versions.
+
+# Espace de travail du CŒUR de Tentacle TV — le moteur de comportement, en Rust,
+# le même sur toutes les plateformes (`core/README.md`) — et de l'INTERFACE
+# Dioxus du web et du bureau, qui n'en est qu'une vue (`ui/README.md`).
+#
+# ⚠️ Le dossier de compilation ne vit JAMAIS dans le dépôt (« Projet - local »
+# est synchronisé) : `CARGO_TARGET_DIR` est posé par `core/tools/env.sh`.
+[workspace]
+resolver = "3"
+members = ["core/crates/*", "ui/crates/*"]
+# Le bureau GPUI a SON espace de travail (`desktop/Cargo.toml`) : les `[patch.crates-io]` de Blitz
+# (dont `taffy`) ne doivent pas s'appliquer à GPUI.
+exclude = ["desktop"]
+# Un `cargo build`, `test` ou `clippy` sans `-p` ni `--workspace` ne compile que
+# le MOTEUR : ses contrôles (`core/tools/check.sh`) ne compilent jamais Dioxus.
+# L'interface a les siens (`ui/tools/check-ui.sh`).
+default-members = [
+  "core/crates/tentacle-core",
+  "core/crates/tentacle-core-native",
+  "core/crates/tentacle-core-wasm",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+license = "AGPL-3.0-or-later"
+publish = false
+
+# Dépendances ÉPINGLÉES (version exacte), publiées depuis plus de sept jours
+# (`core/tools/crate-age.mjs` le vérifie sur tout le verrou), licences
+# compatibles avec l'AGPL. Une montée se fait ici, une ligne à la fois.
+[workspace.dependencies]
+tentacle-core = { path = "core/crates/tentacle-core" }
+tentacle-core-native = { path = "core/crates/tentacle-core-native" }
+tentacle-core-wasm = { path = "core/crates/tentacle-core-wasm", default-features = false }
+
+# L'interface (`ui/crates/`). Une zone ne dépend que de ces crates, de
+# `dioxus*` et de `serde*` (`ui/tools/ui-deps-check.mjs`).
+tentacle-client = { path = "ui/crates/tentacle-client" }
+tentacle-updater = { path = "ui/crates/tentacle-updater" }
+tentacle-shell = { path = "ui/crates/tentacle-shell" }
+tentacle-ui = { path = "ui/crates/tentacle-ui" }
+tentacle-app = { path = "ui/crates/tentacle-app" }
+tentacle-screens-parcourir = { path = "ui/crates/tentacle-screens-parcourir" }
+tentacle-screens-fiche = { path = "ui/crates/tentacle-screens-fiche" }
+tentacle-screens-lecture = { path = "ui/crates/tentacle-screens-lecture" }
+tentacle-screens-ensemble = { path = "ui/crates/tentacle-screens-ensemble" }
+tentacle-screens-comptes = { path = "ui/crates/tentacle-screens-comptes" }
+tentacle-screens-octave = { path = "ui/crates/tentacle-screens-octave" }
+tentacle-screens-admin = { path = "ui/crates/tentacle-screens-admin" }
+tentacle-screens-extensions = { path = "ui/crates/tentacle-screens-extensions" }
+
+# Dioxus : UNE version pour toute l'interface (décision du 13/11, publiée le
+# 16/10) ; en changer est une demande à la cheffe. Sans fonction par défaut :
+# chaque crate prend ce qu'il lui faut — `lib` + `router` pour une vue, `web`
+# pour le module du navigateur, `native` (Blitz, SANS webview) pour le bureau.
+# Le rendu `desktop` de Dioxus (wry, une webview) est EXCLU.
+dioxus = { version = "=0.8.0-alpha.3", default-features = false }
+
+async-trait = "=0.1.92"
+serde = { version = "=1.0.229", features = ["derive"] }
+# `float_roundtrip` : un flottant relu est EXACTEMENT celui qui a été écrit
+# (note 7,3 → 7.3, jamais 7.300000000000001) — la parité avec JavaScript en dépend.
+serde_json = { version = "=1.0.154", features = ["float_roundtrip"] }
+rusqlite = { version = "=0.41.1", default-features = false }
+ts-rs = { version = "=12.0.1", default-features = false, features = ["serde-compat", "no-serde-warnings"] }
+# `String.prototype.normalize` (NFD, NFC…) : la recherche sans accents, les
+# clés de tri. Tables d'Unicode embarquées (licence Unicode-3.0).
+unicode-normalization = "=0.1.26"
+# L'empreinte d'un code PIN local, au format de celle du serveur (`scrypt` de
+# Node). La fonction seule : ni format de chaîne, ni tirage de sel.
+scrypt = { version = "=0.12.0", default-features = false }
+# L'empreinte SHA-256 du secret d'une connexion rapide (`session/rapid/codes.rs`) : celle que le
+# serveur recalcule au retrait. Déjà dans l'arbre par `scrypt`, à la même version : aucune caisse de plus.
+sha2 = { version = "=0.11.1", default-features = false }
+# La matrice du QR code d'une connexion rapide (`session/rapid/qr.rs`) : la référence publique de la
+# norme (Project Nayuki, licence MIT), Rust pur, AUCUNE dépendance ; wasm compris.
+qrcodegen = "=1.8.0"
+
+# L'analyse d'une adresse selon WHATWG (le `URL` de JavaScript) : les requêtes
+# déléguées d'Octave, natives seulement (`octave/client_fetch`).
+url = "=2.5.8"
+
+# Hôte natif.
+tokio = { version = "=1.54.1", default-features = false, features = ["rt", "sync", "time"] }
+reqwest = { version = "=0.13.5", default-features = false }
+rustls = { version = "=0.23.46", default-features = false, features = ["ring", "std", "tls12"] }
+jni = "=0.22.4"
+rustls-platform-verifier = "=0.7.1"
+# Sockets : le PROTOCOLE seulement (trames, poignée de main) — la connexion et
+# le TLS restent ceux de reqwest, pour que les sockets acceptent exactement
+# les mêmes certificats que les requêtes.
+tokio-tungstenite = { version = "=0.30.0", default-features = false, features = ["handshake"] }
+futures-util = { version = "=0.3.34", default-features = false, features = ["sink", "std"] }
+
+# Hôte web.
+wasm-bindgen = "=0.2.130"
+wasm-bindgen-futures = "=0.4.80"
+js-sys = "=0.3.107"
+web-sys = "=0.3.107"
+# SQLite dans la page : ses fonctions d'hôte (heure, hasard) par wasm-bindgen,
+# et le stockage persistant du navigateur (OPFS, depuis un Worker).
+sqlite-wasm-rs = { version = "=0.6.2", features = ["wasm-bindgen"] }
+sqlite-wasm-vfs = { version = "=0.3.0", features = ["sahpool"] }
+
+# Bureau Dioxus (`ui/crates/tentacle-desktop`) : le lancement maison de Dioxus
+# Native (ses pièces publiques), le tri du texte (ICU4X, données CLDR compilées —
+# Unicode-3.0), le Trousseau et la session média de macOS, fichiers et
+# presse-papiers (déjà dans le verrou par Blitz).
+dioxus-native = { version = "=0.8.0-alpha.3", default-features = false }
+dioxus-core = "=0.8.0-alpha.3"
+blitz-shell = "=0.3.0-beta.4"
+blitz-traits = "=0.3.0-beta.4"
+data-url = "=0.3.2"
+icu_collator = "=2.4.0"
+icu_locale_core = "=2.4.0"
+ring = "=0.17.14"
+libc = "=0.2.191"
+rfd = { version = "=0.17.2", default-features = false }
+arboard = { version = "=3.7.0", default-features = false }
+objc2-media-player = { version = "=0.3.2", default-features = false }
+objc2-user-notifications = { version = "=0.3.2", default-features = false }
+# Windows : SMTC (« À l'écoute ») par l'ABI WinRT — la version déjà dans le verrou (wgpu).
+security-framework = "=3.7.0"
+# Bureau — la vidéo sous Blitz (session bureau-video). Toutes déjà dans le verrou (Blitz,
+# wgpu, winit) : mêmes versions, aucune crate nouvelle.
+libloading = "=0.8.9"
+# L'allocateur du bureau (session `memoire`, accord de Damien du 15/11) : le code Rust ne partage plus
+# ses pages avec le cache de mpv, et mimalloc rend au système ce qu'il libère. Sans fonction : v3.
+mimalloc = { version = "=0.1.52", default-features = false }
+futures-channel = "=0.3.34"
+raw-window-handle = "=0.6.2"
+objc2 = "=0.6.5"
+block2 = "=0.6.2"
+objc2-foundation = { version = "=0.3.2", default-features = false, features = ["std", "block2", "NSThread", "NSString", "NSGeometry", "NSArray", "NSNotification", "NSOperation", "NSObject"] }
+objc2-app-kit = { version = "=0.3.2", default-features = false, features = ["std", "block2", "objc2-core-foundation", "objc2-quartz-core", "NSView", "NSWindow", "NSPanel", "NSScreen", "NSResponder", "NSGraphics", "NSApplication", "NSButton", "NSControl", "NSImage", "NSColor", "NSTrackingArea", "NSEvent", "NSAnimation"] }
+objc2-quartz-core = { version = "=0.3.2", default-features = false, features = ["std", "CALayer", "CAMetalLayer", "CATransaction", "CAEDRMetadata", "objc2-metal", "objc2-core-graphics"] }
+objc2-metal = { version = "=0.3.2", default-features = false, features = ["std", "objc2-core-foundation", "MTLDevice", "MTLDrawable", "MTLPixelFormat"] }
+objc2-core-graphics = { version = "=0.3.2", default-features = false, features = ["std", "CGColorSpace", "CGColor"] }
+objc2-core-foundation = { version = "=0.3.2", default-features = false, features = ["std", "CFString", "CFCGTypes"] }
+windows = { version = "=0.62.2", default-features = false, features = ["std", "Win32_Foundation", "Win32_Graphics_DirectComposition", "Win32_Graphics_Dxgi", "Win32_UI_HiDpi"] }
+windows-sys = { version = "=0.61.2", default-features = false }
+wgpu_context = { version = "=0.10.0", default-features = false }
+wayland-client = { version = "=0.31.15", default-features = false }
+wayland-backend = { version = "=0.3.17", default-features = false, features = ["client_system"] }
+wayland-protocols = { version = "=0.32.13", default-features = false, features = ["client"] }
+# X11 : l'image de mpv peinte par Blitz (Widget personnalisé, texture wgpu).
+anyrender = { version = "=0.14.0", default-features = false }
+blitz-dom = { version = "=0.3.0-beta.4", default-features = false, features = ["custom-widget"] }
+wgpu = { version = "=30.0.1", default-features = false }
+kurbo = { version = "=0.13.1", default-features = false }
+peniko = { version = "=0.6.1", default-features = false }
+# Bureau — le rendu de la fenêtre (session rendu : `src/render/`, `src/bench/`) : la copie de
+# `ui/vendor/`, déjà dans le verrou par Dioxus Native.
+anyrender_vello_hybrid = { version = "=0.11.0", default-features = false }
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+
+# Développement et tests : LÉGERS sur le disque. Le chantier compile dans une
+# dizaine de dossiers à la fois (un par session, un par sous-agent, hors du
+# dépôt) : avec les informations de débogage et le cache incrémental, chacun
+# montait à 20-30 Go — 218 Go en tout, disque plein le 13/11/2026. Sans eux,
+# une trace d'erreur garde les noms des fonctions (pas les numéros de ligne),
+# et une retouche recompile le crate entier. Pour déboguer au pas à pas :
+# `CARGO_PROFILE_DEV_DEBUG=true` sur la commande, le temps qu'il faut.
+[profile.dev]
+debug = false
+incremental = false
+
+# Livraison : petit d'abord (le module web se télécharge), puis rapide.
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+# « debuginfo » et pas « symbols » : wasm-bindgen lit la section des
+# fonctions wasm employées, qu'un retrait complet emporterait.
+strip = "debuginfo"

@@ -1,0 +1,952 @@
+{
+  "about": "Les titres jamais vus les mieux notés de la bibliothèque.",
+  "source": "enregistré — Jellyfin 10.11.11 jetable (local), jeton d'un compte NON administrateur, 12/11/2026 ; identifiants neutralisés",
+  "method": "GET",
+  "path": "/Users/11111111111111111111111111111111/Items?Recursive=true&IncludeItemTypes=Movie%2CSeries&Filters=IsUnplayed&SortBy=CommunityRating%2CSortName&SortOrder=Descending&Limit=20&Fields=ProviderIds%2CGenres&EnableImages=false&EnableTotalRecordCount=false",
+  "status": 200,
+  "body": {
+    "Items": [
+      {
+        "Name": "Breaking Bad",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000186",
+        "PremiereDate": "2008-01-19T23:00:00.0000000Z",
+        "CriticRating": 96,
+        "OfficialRating": "FR-16",
+        "ChannelId": null,
+        "Genres": [
+          "Drame",
+          "Crime"
+        ],
+        "CommunityRating": 8.955,
+        "RunTimeTicks": 0,
+        "ProductionYear": 2008,
+        "ProviderIds": {
+          "Imdb": "tt0903747",
+          "Tmdb": "1396",
+          "TvRage": "18164",
+          "Tvdb": "81189"
+        },
+        "IsFolder": true,
+        "Type": "Series",
+        "GenreItems": [
+          {
+            "Name": "Drame",
+            "Id": "00000000000000000000000000000104"
+          },
+          {
+            "Name": "Crime",
+            "Id": "00000000000000000000000000000170"
+          }
+        ],
+        "UserData": {
+          "UnplayedItemCount": 0,
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": true,
+          "Key": "00000000-0000-0000-0000-000000000186",
+          "ItemId": "00000000000000000000000000000186"
+        },
+        "Status": "Ended",
+        "AirDays": [],
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Unknown",
+        "EndDate": "2013-09-28T22:00:00.0000000Z"
+      },
+      {
+        "Name": "Cowboy Bebop",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000187",
+        "PremiereDate": "1998-04-02T22:00:00.0000000Z",
+        "OfficialRating": "FR-TP",
+        "ChannelId": null,
+        "Genres": [
+          "Animation",
+          "Action & Adventure",
+          "Science-Fiction & Fantastique",
+          "Western"
+        ],
+        "CommunityRating": 8.481,
+        "RunTimeTicks": 15000000000,
+        "ProductionYear": 1998,
+        "ProviderIds": {
+          "Imdb": "tt0213338",
+          "Tmdb": "30991",
+          "Tvdb": "76885"
+        },
+        "IsFolder": true,
+        "Type": "Series",
+        "GenreItems": [
+          {
+            "Name": "Animation",
+            "Id": "00000000000000000000000000000106"
+          },
+          {
+            "Name": "Action & Adventure",
+            "Id": "00000000000000000000000000000194"
+          },
+          {
+            "Name": "Science-Fiction & Fantastique",
+            "Id": "00000000000000000000000000000195"
+          },
+          {
+            "Name": "Western",
+            "Id": "00000000000000000000000000000196"
+          }
+        ],
+        "UserData": {
+          "UnplayedItemCount": 2,
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000187",
+          "ItemId": "00000000000000000000000000000187"
+        },
+        "Status": "Ended",
+        "AirDays": [],
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Unknown",
+        "EndDate": "1999-04-23T22:00:00.0000000Z"
+      },
+      {
+        "Name": "Sherlock Junior",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000156",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "1924-04-16T23:00:00.0000000Z",
+        "CriticRating": 87,
+        "OfficialRating": "NR",
+        "ChannelId": null,
+        "Genres": [
+          "Action",
+          "Comédie",
+          "Mystère"
+        ],
+        "CommunityRating": 8.045,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 1924,
+        "ProviderIds": {
+          "Imdb": "tt0015324",
+          "Tmdb": "992"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "GenreItems": [
+          {
+            "Name": "Action",
+            "Id": "00000000000000000000000000000139"
+          },
+          {
+            "Name": "Comédie",
+            "Id": "00000000000000000000000000000112"
+          },
+          {
+            "Name": "Mystère",
+            "Id": "00000000000000000000000000000159"
+          }
+        ],
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000156",
+          "ItemId": "00000000000000000000000000000156"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "My Hero Academia : Two Heroes",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000188",
+        "Container": "mkv",
+        "PremiereDate": "2018-08-02T22:00:00.0000000Z",
+        "CriticRating": 100,
+        "OfficialRating": "PG-13",
+        "ChannelId": null,
+        "Genres": [
+          "Animation",
+          "Action",
+          "Aventure",
+          "Fantastique"
+        ],
+        "CommunityRating": 7.9,
+        "RunTimeTicks": 600210000,
+        "ProductionYear": 2018,
+        "ProviderIds": {
+          "Imdb": "tt7745068",
+          "Tmdb": "505262",
+          "TmdbCollection": "1189668"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "GenreItems": [
+          {
+            "Name": "Animation",
+            "Id": "00000000000000000000000000000106"
+          },
+          {
+            "Name": "Action",
+            "Id": "00000000000000000000000000000139"
+          },
+          {
+            "Name": "Aventure",
+            "Id": "00000000000000000000000000000197"
+          },
+          {
+            "Name": "Fantastique",
+            "Id": "00000000000000000000000000000107"
+          }
+        ],
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000188",
+          "ItemId": "00000000000000000000000000000188"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Le Mécano de la Générale",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000157",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "1926-12-25T00:00:00.0000000Z",
+        "CriticRating": 92,
+        "OfficialRating": "FR-U",
+        "ChannelId": null,
+        "Genres": [
+          "Comédie",
+          "Guerre",
+          "Romance"
+        ],
+        "CommunityRating": 7.9,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 1926,
+        "ProviderIds": {
+          "Imdb": "tt0017925",
+          "Tmdb": "961"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "GenreItems": [
+          {
+            "Name": "Comédie",
+            "Id": "00000000000000000000000000000112"
+          },
+          {
+            "Name": "Guerre",
+            "Id": "00000000000000000000000000000164"
+          },
+          {
+            "Name": "Romance",
+            "Id": "00000000000000000000000000000165"
+          }
+        ],
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000157",
+          "ItemId": "00000000000000000000000000000157"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Sprite Fright",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000129",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "2024-04-05T22:00:00.0000000Z",
+        "ChannelId": null,
+        "Genres": [
+          "Animation",
+          "Horreur",
+          "Comédie",
+          "Fantastique"
+        ],
+        "CommunityRating": 7.8,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 2024,
+        "ProviderIds": {
+          "Imdb": "tt15804252",
+          "Tmdb": "891761"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "GenreItems": [
+          {
+            "Name": "Animation",
+            "Id": "00000000000000000000000000000106"
+          },
+          {
+            "Name": "Horreur",
+            "Id": "00000000000000000000000000000111"
+          },
+          {
+            "Name": "Comédie",
+            "Id": "00000000000000000000000000000112"
+          },
+          {
+            "Name": "Fantastique",
+            "Id": "00000000000000000000000000000107"
+          }
+        ],
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000129",
+          "ItemId": "00000000000000000000000000000129"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Charade",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000189",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "1963-11-30T23:00:00.0000000Z",
+        "CriticRating": 95,
+        "OfficialRating": "FR-12",
+        "ChannelId": null,
+        "Genres": [
+          "Comédie",
+          "Mystère",
+          "Romance"
+        ],
+        "CommunityRating": 7.7,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 1963,
+        "ProviderIds": {
+          "Imdb": "tt0056923",
+          "Tmdb": "4808"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "GenreItems": [
+          {
+            "Name": "Comédie",
+            "Id": "00000000000000000000000000000112"
+          },
+          {
+            "Name": "Mystère",
+            "Id": "00000000000000000000000000000159"
+          },
+          {
+            "Name": "Romance",
+            "Id": "00000000000000000000000000000165"
+          }
+        ],
+        "UserData": {
+          "Rating": 10,
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Likes": true,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000189",
+          "ItemId": "00000000000000000000000000000189"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "La Nuit des morts-vivants",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000146",
+        "Container": "mkv",
+        "PremiereDate": "1968-10-03T23:00:00.0000000Z",
+        "CriticRating": 95,
+        "OfficialRating": "FR-16",
+        "ChannelId": null,
+        "Genres": [
+          "Horreur"
+        ],
+        "CommunityRating": 7.6,
+        "RunTimeTicks": 300210000,
+        "ProductionYear": 1968,
+        "ProviderIds": {
+          "Imdb": "tt0063350",
+          "Tmdb": "10331",
+          "TmdbCollection": "261590"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "GenreItems": [
+          {
+            "Name": "Horreur",
+            "Id": "00000000000000000000000000000111"
+          }
+        ],
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000146",
+          "ItemId": "00000000000000000000000000000146"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "La Dame du vendredi",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000158",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "1940-01-18T00:00:00.0000000Z",
+        "CriticRating": 99,
+        "OfficialRating": "FR-U",
+        "ChannelId": null,
+        "Genres": [
+          "Comédie",
+          "Romance",
+          "Crime"
+        ],
+        "CommunityRating": 7.388,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 1940,
+        "ProviderIds": {
+          "Imdb": "tt0032599",
+          "Tmdb": "3085"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "GenreItems": [
+          {
+            "Name": "Comédie",
+            "Id": "00000000000000000000000000000112"
+          },
+          {
+            "Name": "Romance",
+            "Id": "00000000000000000000000000000165"
+          },
+          {
+            "Name": "Crime",
+            "Id": "00000000000000000000000000000170"
+          }
+        ],
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000158",
+          "ItemId": "00000000000000000000000000000158"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Sintel",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000103",
+        "HasSubtitles": true,
+        "Container": "mkv",
+        "PremiereDate": "2010-09-29T22:00:00.0000000Z",
+        "OfficialRating": "PG",
+        "ChannelId": null,
+        "Genres": [
+          "Animation",
+          "Fantastique"
+        ],
+        "CommunityRating": 7.33,
+        "RunTimeTicks": 600210000,
+        "ProductionYear": 2010,
+        "ProviderIds": {
+          "Imdb": "tt1727587",
+          "Tmdb": "45745"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "GenreItems": [
+          {
+            "Name": "Animation",
+            "Id": "00000000000000000000000000000106"
+          },
+          {
+            "Name": "Fantastique",
+            "Id": "00000000000000000000000000000107"
+          }
+        ],
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": true,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000103",
+          "ItemId": "00000000000000000000000000000103"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Charge",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000190",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "2022-12-14T23:00:00.0000000Z",
+        "ChannelId": null,
+        "Genres": [
+          "Animation"
+        ],
+        "CommunityRating": 7.125,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 2022,
+        "ProviderIds": {
+          "Imdb": "tt24787066",
+          "Tmdb": "1062079"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "GenreItems": [
+          {
+            "Name": "Animation",
+            "Id": "00000000000000000000000000000106"
+          }
+        ],
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000190",
+          "ItemId": "00000000000000000000000000000190"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Wing It!",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000191",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "2023-09-05T22:00:00.0000000Z",
+        "ChannelId": null,
+        "Genres": [
+          "Comédie",
+          "Animation"
+        ],
+        "CommunityRating": 7,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 2023,
+        "ProviderIds": {
+          "Imdb": "tt29100749",
+          "Tmdb": "1177628"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "GenreItems": [
+          {
+            "Name": "Comédie",
+            "Id": "00000000000000000000000000000112"
+          },
+          {
+            "Name": "Animation",
+            "Id": "00000000000000000000000000000106"
+          }
+        ],
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000191",
+          "ItemId": "00000000000000000000000000000191"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Coffee Run",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000179",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "2020-02-26T23:00:00.0000000Z",
+        "ChannelId": null,
+        "Genres": [
+          "Comédie"
+        ],
+        "CommunityRating": 7,
+        "RunTimeTicks": 1200000000,
+        "ProductionYear": 2020,
+        "ProviderIds": {
+          "Imdb": "tt13716914",
+          "Tmdb": "908389"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "GenreItems": [
+          {
+            "Name": "Comédie",
+            "Id": "00000000000000000000000000000112"
+          }
+        ],
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000179",
+          "ItemId": "00000000000000000000000000000179"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Agent 327: Operation Barbershop",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000128",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "2017-05-11T22:00:00.0000000Z",
+        "ChannelId": null,
+        "Genres": [
+          "Action",
+          "Animation",
+          "Comédie"
+        ],
+        "CommunityRating": 6.914,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 2017,
+        "ProviderIds": {
+          "Imdb": "tt6914802",
+          "Tmdb": "457784"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "GenreItems": [
+          {
+            "Name": "Action",
+            "Id": "00000000000000000000000000000139"
+          },
+          {
+            "Name": "Animation",
+            "Id": "00000000000000000000000000000106"
+          },
+          {
+            "Name": "Comédie",
+            "Id": "00000000000000000000000000000112"
+          }
+        ],
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000128",
+          "ItemId": "00000000000000000000000000000128"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Caminandes: Llama Drama",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000126",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "2013-02-09T23:00:00.0000000Z",
+        "ChannelId": null,
+        "Genres": [
+          "Animation",
+          "Familial",
+          "Comédie"
+        ],
+        "CommunityRating": 6.667,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 2013,
+        "ProviderIds": {
+          "Imdb": "tt6059374",
+          "Tmdb": "253777",
+          "TmdbCollection": "339473"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "GenreItems": [
+          {
+            "Name": "Animation",
+            "Id": "00000000000000000000000000000106"
+          },
+          {
+            "Name": "Familial",
+            "Id": "00000000000000000000000000000113"
+          },
+          {
+            "Name": "Comédie",
+            "Id": "00000000000000000000000000000112"
+          }
+        ],
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000126",
+          "ItemId": "00000000000000000000000000000126"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Cosmos Laundromat",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000127",
+        "Container": "mkv",
+        "PremiereDate": "2015-08-09T22:00:00.0000000Z",
+        "ChannelId": null,
+        "Genres": [
+          "Animation",
+          "Fantastique"
+        ],
+        "CommunityRating": 6.339,
+        "RunTimeTicks": 450210000,
+        "ProductionYear": 2015,
+        "ProviderIds": {
+          "Imdb": "tt4957236",
+          "Tmdb": "358332"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "GenreItems": [
+          {
+            "Name": "Animation",
+            "Id": "00000000000000000000000000000106"
+          },
+          {
+            "Name": "Fantastique",
+            "Id": "00000000000000000000000000000107"
+          }
+        ],
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000127",
+          "ItemId": "00000000000000000000000000000127"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Pioneer One",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000192",
+        "PremiereDate": "2010-06-15T22:00:00.0000000Z",
+        "OfficialRating": "NR",
+        "ChannelId": null,
+        "Genres": [
+          "Science-Fiction & Fantastique",
+          "War & Politics",
+          "Drame"
+        ],
+        "CommunityRating": 6.3,
+        "RunTimeTicks": 21000000000,
+        "ProductionYear": 2010,
+        "ProviderIds": {
+          "Imdb": "tt1748166",
+          "Tmdb": "33050",
+          "Tvdb": "170551"
+        },
+        "IsFolder": true,
+        "Type": "Series",
+        "GenreItems": [
+          {
+            "Name": "Science-Fiction & Fantastique",
+            "Id": "00000000000000000000000000000195"
+          },
+          {
+            "Name": "War & Politics",
+            "Id": "00000000000000000000000000000198"
+          },
+          {
+            "Name": "Drame",
+            "Id": "00000000000000000000000000000104"
+          }
+        ],
+        "UserData": {
+          "UnplayedItemCount": 1,
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000192",
+          "ItemId": "00000000000000000000000000000192"
+        },
+        "Status": "Ended",
+        "AirDays": [],
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Unknown",
+        "EndDate": "2011-12-12T23:00:00.0000000Z"
+      },
+      {
+        "Name": "Glass Half",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000193",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "2015-10-29T23:00:00.0000000Z",
+        "ChannelId": null,
+        "Genres": [
+          "Animation"
+        ],
+        "CommunityRating": 6.167,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 2015,
+        "ProviderIds": {
+          "Imdb": "tt5243642",
+          "Tmdb": "420577"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "GenreItems": [
+          {
+            "Name": "Animation",
+            "Id": "00000000000000000000000000000106"
+          }
+        ],
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000193",
+          "ItemId": "00000000000000000000000000000193"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Elephants Dream",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000115",
+        "Container": "mkv",
+        "PremiereDate": "2006-03-23T23:00:00.0000000Z",
+        "OfficialRating": "FR-TP",
+        "ChannelId": null,
+        "Genres": [
+          "Animation",
+          "Science-Fiction"
+        ],
+        "CommunityRating": 5.775,
+        "RunTimeTicks": 450000000,
+        "ProductionYear": 2006,
+        "ProviderIds": {
+          "Imdb": "tt0807840",
+          "Tmdb": "9761"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "GenreItems": [
+          {
+            "Name": "Animation",
+            "Id": "00000000000000000000000000000106"
+          },
+          {
+            "Name": "Science-Fiction",
+            "Id": "00000000000000000000000000000105"
+          }
+        ],
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000115",
+          "ItemId": "00000000000000000000000000000115"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      },
+      {
+        "Name": "Tears of Steel",
+        "ServerId": "00000000000000000000000000000000",
+        "Id": "00000000000000000000000000000114",
+        "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+        "PremiereDate": "2012-09-24T22:00:00.0000000Z",
+        "ChannelId": null,
+        "Genres": [
+          "Science-Fiction",
+          "Animation"
+        ],
+        "CommunityRating": 5.659,
+        "RunTimeTicks": 600000000,
+        "ProductionYear": 2012,
+        "ProviderIds": {
+          "Imdb": "tt5129250",
+          "Tmdb": "133701"
+        },
+        "IsFolder": false,
+        "Type": "Movie",
+        "GenreItems": [
+          {
+            "Name": "Science-Fiction",
+            "Id": "00000000000000000000000000000105"
+          },
+          {
+            "Name": "Animation",
+            "Id": "00000000000000000000000000000106"
+          }
+        ],
+        "UserData": {
+          "PlaybackPositionTicks": 0,
+          "PlayCount": 0,
+          "IsFavorite": false,
+          "Played": false,
+          "Key": "00000000-0000-0000-0000-000000000114",
+          "ItemId": "00000000000000000000000000000114"
+        },
+        "VideoType": "VideoFile",
+        "ImageBlurHashes": {},
+        "LocationType": "FileSystem",
+        "MediaType": "Video"
+      }
+    ],
+    "TotalRecordCount": 20,
+    "StartIndex": 0
+  }
+}

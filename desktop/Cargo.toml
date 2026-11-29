@@ -1,0 +1,119 @@
+# Espace de travail du BUREAU GPUI de Tentacle TV (vague 4) — l'interface du bureau refaite sur GPUI
+# (le cadre de Zed), identique à l'app CEF, sur le MOTEUR Rust du chantier (`core/`).
+#
+# À PART de l'espace racine, exprès : les `[patch.crates-io]` de Blitz (dont `taffy`) ne doivent pas
+# s'appliquer à GPUI (`refonte/vague4/preuve/verdict-socle.md` § 2). Le moteur est pris par chemin ;
+# `rust-toolchain.toml` et `.cargo/config.toml` de la racine valent ici aussi.
+#
+# ⚠️ Le dossier de compilation ne vit JAMAIS dans le dépôt : `CARGO_TARGET_DIR` (`core/tools/env.sh`).
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+# Les copies RETOUCHÉES de crates publiées (`vendor/README.md`) ne sont pas des membres : ni lints, ni essais.
+exclude = ["vendor"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+license = "AGPL-3.0-or-later"
+publish = false
+
+# Dépendances ÉPINGLÉES (version exacte), publiées depuis plus de sept jours, licences compatibles
+# avec l'AGPL. Une montée se fait ici, une ligne à la fois.
+[workspace.dependencies]
+# Le moteur et sa façade typée (`ask(Intent) → Answer`) : la SEULE porte des écrans vers les données.
+tentacle-core = { path = "../core/crates/tentacle-core" }
+tentacle-client = { path = "../ui/crates/tentacle-client" }
+# La mise à jour du bureau, côté système (enveloppe signée, préparation, échange, assistant) : la
+# crate du bureau Rust d'avant, reprise telle quelle (ring, serde_json, libc : déjà au verrou).
+tentacle-updater = { path = "../ui/crates/tentacle-updater" }
+
+# GPUI : l'instantané hebdomadaire du dépôt de Zed (zed@f816e1f, 01/11/2026), publié le 02/11/2026 —
+# vérifié ligne à ligne contre ce commit. `gpui_platform` : le binaire seulement.
+gpui = { package = "gpui-pre", version = "=0.3.11" }
+gpui_platform = { package = "gpui-pre-platform", version = "=0.3.11", features = ["font-kit"] }
+# Les COMPORTEMENTS sans style (champ de saisie, IME, annulation, Tab, listes virtualisées…) :
+# l'habillage est à nous (`tentacle-gpui-kit`). `gpui-component` (stylé) n'est PAS pris.
+gpui-base = { version = "=0.9.0" }
+
+# Déjà dans le verrou (par GPUI ou par le moteur), aux MÊMES versions : aucune crate nouvelle.
+tokio = { version = "=1.54.1", default-features = false, features = ["rt", "rt-multi-thread", "sync", "time"] }
+# Le reqwest du MOTEUR (rustls, vérification par le système) : les images acceptent exactement
+# les certificats que les requêtes du moteur acceptent.
+reqwest = { version = "=0.13.5", default-features = false }
+rustls = { version = "=0.23.46", default-features = false, features = ["ring", "std", "tls12"] }
+# `gif` : la première image d'un GIF (les GIF du chat de Watch Together) — le crate `gif` est déjà au verrou.
+image = { version = "=0.25.10", default-features = false, features = ["jpeg", "png", "webp", "gif"] }
+# Un SVG reçu comme image (le kit, `images/svg.rs`) : la version que GPUI emploie déjà, aucun crate de plus.
+resvg = { version = "=0.46.0", default-features = false }
+# Le natif de macOS (verre, fenêtres) : les versions déjà au verrou (GPUI, le lecteur).
+raw-window-handle = "=0.6.2"
+objc2 = "=0.6.5"
+objc2-foundation = { version = "=0.3.2", default-features = false, features = ["std", "NSString", "NSGeometry", "NSObject", "NSArray"] }
+objc2-app-kit = { version = "=0.3.2", default-features = false, features = ["std", "objc2-core-foundation", "objc2-quartz-core", "NSView", "NSWindow", "NSResponder", "NSGraphics", "NSAppearance"] }
+objc2-core-foundation = { version = "=0.3.2", default-features = false, features = ["std", "CFCGTypes"] }
+# Le verre natif : la couche Metal de GPUI et le rendu retouché (`vendor/gpui-pre-apple`).
+objc2-quartz-core = { version = "=0.3.2", default-features = false, features = ["std", "CALayer", "CAMetalLayer"] }
+gpui_apple = { package = "gpui-pre-apple", version = "=0.3.11" }
+# L'allocateur du bureau (session `memoire`, vague 3) : le code Rust ne partage plus ses pages avec
+# le cache de mpv, et mimalloc rend au système ce qu'il libère (purge toutes les 4 s).
+mimalloc = { version = "=0.1.52", default-features = false }
+# L'icône de la marque dans l'exécutable Windows (`tentacle-gpui/build.rs`, F-10) : la version que GPUI tire déjà.
+embed-resource = "=3.0.12"
+smallvec = "=1.16.4"
+# Déjà au verrou (la vérification des certificats) : le Trousseau de macOS (`shell::vault`).
+security-framework = "=3.7.0"
+# Déjà au verrou (GPUI) : l'heure locale de l'appareil (`device::tz_offset_minutes`).
+libc = "=0.2.191"
+smol = "=2.0.2"
+log = { version = "=0.4.35", features = ["std"] }
+anyhow = "=1.0.104"
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = { version = "=1.0.154", features = ["float_roundtrip"] }
+
+# Les crates du bureau. Une ZONE ne dépend que de `tentacle-client`, `tentacle-gpui-kit`, `gpui`,
+# `gpui-base` et `serde*` (`desktop/tools/gpui-deps-check.mjs`).
+tentacle-gpui-kit = { path = "crates/tentacle-gpui-kit" }
+tentacle-gpui-shell = { path = "crates/tentacle-gpui-shell" }
+tentacle-gpui-player = { path = "crates/tentacle-gpui-player" }
+tentacle-gpui-browse = { path = "crates/tentacle-gpui-browse" }
+tentacle-gpui-detail = { path = "crates/tentacle-gpui-detail" }
+tentacle-gpui-offline = { path = "crates/tentacle-gpui-offline" }
+tentacle-gpui-accounts = { path = "crates/tentacle-gpui-accounts" }
+tentacle-gpui-admin = { path = "crates/tentacle-gpui-admin" }
+tentacle-gpui-social = { path = "crates/tentacle-gpui-social" }
+tentacle-gpui-extensions = { path = "crates/tentacle-gpui-extensions" }
+tentacle-gpui-octave = { path = "crates/tentacle-gpui-octave" }
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+
+# Développement : léger sur le disque (comme la racine), mais les DÉPENDANCES optimisées — GPUI non
+# optimisé saccade, et l'on juge des animations.
+[profile.dev]
+debug = false
+incremental = false
+[profile.dev.package."*"]
+opt-level = 2
+
+# Livraison : le réglage mesuré du prototype (vitesse d'abord, code mort retiré par la LTO complète).
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true
+
+# Essais et bancs : optimisé comme la livraison, sans la LTO (lien en secondes au lieu de minutes).
+[profile.fast]
+inherits = "release"
+lto = false
+codegen-units = 16
+
+# Le rendu Metal de GPUI, RETOUCHÉ pour le verre natif (session `verre`, vague 4 suite) : la scène se
+# découpe en couches — la page, puis le vrai `NSGlassEffectView`, puis son contenu (`vendor/README.md`).
+[patch.crates-io]
+gpui-pre-apple = { path = "vendor/gpui-pre-apple" }

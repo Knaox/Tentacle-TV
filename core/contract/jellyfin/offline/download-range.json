@@ -1,0 +1,14 @@
+{
+  "first": {
+    "status": 206,
+    "contentRange": "bytes 0-1023/14243694",
+    "acceptRanges": "bytes",
+    "contentLength": "1024"
+  },
+  "tail": {
+    "status": 206,
+    "contentRange": "bytes 14243182-14243693/14243694"
+  },
+  "size": 14243694,
+  "withoutToken": 401
+}

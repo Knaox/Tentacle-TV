@@ -1,0 +1,15 @@
+{
+  "about": "Le compte a confirmé : le jeton d'appareil est remis, une seule fois.",
+  "source": "lu dans le code du serveur (apps/backend/src/routes/pairing/deviceFlow.ts) — pas relevé sur un serveur en marche",
+  "method": "GET",
+  "path": "/api/pair/device/status/ABCD",
+  "status": 200,
+  "body": {
+    "status": "confirmed",
+    "token": "jeton-appareil-factice",
+    "user": {
+      "id": "11111111111111111111111111111111",
+      "name": "Knaoxtest"
+    }
+  }
+}

@@ -1,0 +1,148 @@
+//! La PLACE du chat (`ChatOverlay.tsx`, `useChatPanelSize.ts`) : la bulle et le panneau se
+//! DÉPLACENT librement sur tout l'écran, depuis la bulle ou l'en-tête du panneau (un clic sur la
+//! bulle après un vrai glisser ne l'ouvre pas) ; le panneau, ancré en bas à droite, se
+//! REDIMENSIONNE par la poignée de son coin supérieur gauche — tirer vers le haut et la gauche
+//! l'agrandit —, borné à 300-560 × 380-760 et jamais plus grand que la fenêtre.
+//! Écarts : la taille n'est pas gardée d'un lancement à l'autre (`wt_chat_panel_size`), et le
+//! rappel dans la fenêtre se fait d'un coup (pas le ressort de 0,3 s).
+use gpui::{
+    Context, Div, InteractiveElement, MouseButton, MouseDownEvent, MouseMoveEvent, Pixels, Point, Size, Styled, Window,
+    div, point, px, size,
+};
+
+use super::Chat;
+
+const MIN_W: f32 = 300.0;
+const MAX_W: f32 = 560.0;
+const MIN_H: f32 = 380.0;
+const MAX_H: f32 = 760.0;
+/// Au-delà de 3 points, c'est un glisser (le seuil de framer).
+const DRAG_THRESHOLD: f32 = 3.0;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum GrabKind {
+    Move,
+    Resize,
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct Grab {
+    kind: GrabKind,
+    from: Point<Pixels>,
+    offset: Point<Pixels>,
+    size: Size<Pixels>,
+}
+
+/// La place gardée par le chat.
+pub(super) struct Placement {
+    /// Le déplacement depuis l'ancre (bas droite) : x positif vers la droite, y vers le bas.
+    pub offset: Point<Pixels>,
+    pub size: Size<Pixels>,
+    pub grab: Option<Grab>,
+    /// Le dernier geste était un vrai glisser : le clic qui suit ne compte pas.
+    pub dragged: bool,
+}
+
+impl Default for Placement {
+    fn default() -> Self {
+        Self {
+            offset: point(px(0.0), px(0.0)),
+            size: size(px(super::PANEL_W), px(super::PANEL_H)),
+            grab: None,
+            dragged: false,
+        }
+    }
+}
+
+fn clamp_size(wanted: Size<Pixels>, window: Size<Pixels>) -> Size<Pixels> {
+    let max_w = px(MAX_W).min(window.width - px(40.0)).max(px(MIN_W));
+    let max_h = px(MAX_H).min(window.height - px(120.0)).max(px(MIN_H));
+    size(
+        wanted.width.max(px(MIN_W)).min(max_w),
+        wanted.height.max(px(MIN_H)).min(max_h),
+    )
+}
+
+impl Chat {
+    /// Le geste commence (bulle, en-tête ou poignée).
+    pub(super) fn grab(&mut self, kind: GrabKind, event: &MouseDownEvent, cx: &mut Context<Self>) {
+        self.place.grab = Some(Grab {
+            kind,
+            from: event.position,
+            offset: self.place.offset,
+            size: self.place.size,
+        });
+        self.place.dragged = false;
+        cx.stop_propagation();
+        cx.notify();
+    }
+
+    fn follow(&mut self, event: &MouseMoveEvent, window: &Window, cx: &mut Context<Self>) {
+        let Some(grab) = self.place.grab else { return };
+        // Le relâcher a pu arriver avant la surface de capture : plus de bouton enfoncé, le geste est fini.
+        if event.pressed_button != Some(MouseButton::Left) {
+            self.release(window, cx);
+            return;
+        }
+        let delta = event.position - grab.from;
+        if f32::from(delta.x).abs() > DRAG_THRESHOLD || f32::from(delta.y).abs() > DRAG_THRESHOLD {
+            self.place.dragged = true;
+        }
+        match grab.kind {
+            GrabKind::Move => self.place.offset = grab.offset + delta,
+            GrabKind::Resize => {
+                let wanted = size(grab.size.width - delta.x, grab.size.height - delta.y);
+                self.place.size = clamp_size(wanted, window.viewport_size());
+            }
+        }
+        cx.notify();
+    }
+
+    fn release(&mut self, window: &Window, cx: &mut Context<Self>) {
+        self.place.grab = None;
+        // Rappel dans la fenêtre (marge 8) : l'ancre est à `right`, `bottom` ; la bulle garde au moins
+        // 48 visibles.
+        let viewport = window.viewport_size();
+        let min_x = -(viewport.width - px(super::RIGHT) - px(56.0));
+        let min_y = -(viewport.height - px(super::BOTTOM) - px(56.0));
+        self.place.offset = point(
+            self.place.offset.x.max(min_x).min(px(super::RIGHT - 8.0)),
+            self.place.offset.y.max(min_y).min(px(super::BOTTOM - 8.0)),
+        );
+        cx.notify();
+    }
+
+    /// Pendant un geste : une surface invisible sur toute la fenêtre suit le pointeur jusqu'au lâcher.
+    pub(super) fn capture(&self, cx: &mut Context<Self>) -> Option<Div> {
+        self.place.grab.is_some().then(|| {
+            div()
+                .absolute()
+                .inset_0()
+                .occlude()
+                .cursor(if matches!(self.place.grab.map(|g| g.kind), Some(GrabKind::Resize)) {
+                    gpui::CursorStyle::ResizeUpLeftDownRight
+                } else {
+                    gpui::CursorStyle::ClosedHand
+                })
+                .on_mouse_move(cx.listener(|chat, event: &MouseMoveEvent, window, cx| chat.follow(event, window, cx)))
+                .on_mouse_up(
+                    MouseButton::Left,
+                    cx.listener(|chat, _, window, cx| chat.release(window, cx)),
+                )
+        })
+    }
+
+    /// La poignée du coin supérieur gauche du panneau (14 × 14).
+    pub(super) fn resize_handle(&self, cx: &mut Context<Self>) -> Div {
+        div()
+            .absolute()
+            .top_0()
+            .left_0()
+            .size(px(14.0))
+            .cursor(gpui::CursorStyle::ResizeUpLeftDownRight)
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|chat, event: &MouseDownEvent, _, cx| chat.grab(GrabKind::Resize, event, cx)),
+            )
+    }
+}

@@ -1,0 +1,26 @@
+[package]
+name = "tentacle-gpui-octave"
+description = "Octave : coquille, écoute, file, hors ligne de la musique, partage, import."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+gpui = { workspace = true }
+gpui-base = { workspace = true }
+tentacle-client = { workspace = true }
+tentacle-gpui-kit = { workspace = true }
+# Les réponses de la musique (`octave.music`) et la porte du lecteur sont des JSON (comme l'écran Dioxus).
+serde = { workspace = true }
+serde_json = { workspace = true }
+# Le NATIF de l'écoute (`audio/`, copie du bureau d'avant) : la liaison libmpv du lecteur
+# (`video::mpv`, `hooks::silent` SEULEMENT — tolérance écrite dans `tools/gpui-deps-check.mjs`)
+# et le canal de ses évènements, aux versions du lecteur.
+tentacle-gpui-player = { workspace = true }
+futures-channel = "=0.3.34"
+futures-util = { version = "=0.3.34", default-features = false, features = ["std"] }
+
+[lints]
+workspace = true

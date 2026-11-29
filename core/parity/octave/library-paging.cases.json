@@ -1,0 +1,11 @@
+{"cases":[
+{"name":"page n° 1","input":{"cursor":"0","limit":"20","offset":0,"taken":20,"total":20},"expected":{"offset":0,"limit":20,"next":null}},
+{"name":"page n° 2","input":{"cursor":"1e","limit":"500","offset":50,"taken":50,"total":101},"expected":{"offset":50,"limit":200,"next":"2s"}},
+{"name":"page n° 3","input":{"cursor":"zzzzzzzz","limit":"0","offset":0,"taken":0,"total":0},"expected":{"offset":2821109907455,"limit":50,"next":null}},
+{"name":"page n° 4","input":{"cursor":"zzzzzzzzz","limit":"-5","offset":100,"taken":0,"total":100},"expected":{"offset":0,"limit":50,"next":null}},
+{"name":"page n° 5","input":{"cursor":"1E","limit":"abc","offset":9000,"taken":200,"total":9001},"expected":{"offset":0,"limit":50,"next":null}},
+{"name":"page n° 6","input":{"cursor":"","limit":"12.9","offset":0,"taken":1,"total":2},"expected":{"offset":0,"limit":12,"next":"1"}},
+{"name":"page n° 7","input":{"cursor":12,"limit":7.8,"offset":35,"taken":1,"total":36},"expected":{"offset":0,"limit":7,"next":null}},
+{"name":"page n° 8","input":{"cursor":null,"limit":null,"offset":35,"taken":1,"total":37},"expected":{"offset":0,"limit":50,"next":"10"}},
+{"name":"page n° 9","input":{"cursor":"a-b","limit":" 25 rangs","offset":0,"taken":50,"total":9000},"expected":{"offset":0,"limit":25,"next":"1e"}}
+]}

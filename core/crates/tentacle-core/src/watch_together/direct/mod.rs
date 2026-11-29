@@ -1,0 +1,31 @@
+//! Watch Together EN DIRECT — la séance et son canal sur SyncPlay de Jellyfin,
+//! tenus par le cœur quand il n'y a pas de serveur Tentacle.
+//!
+//! - `session` : lister les groupes, en créer un, en rejoindre un, le quitter
+//!   (REST, avec le jeton du compte) ;
+//! - `channel` : la socket de Jellyfin, par laquelle arrivent les commandes
+//!   datées et les états du groupe ; l'adaptateur (`syncplay`) en fait l'état
+//!   de salle que le moteur connaît, dit aux clients (`room`) et donné au siège ;
+//! - `outbox` : ce que le moteur veut dire au groupe, traduit en appels
+//!   `/SyncPlay/…` portés dans l'ordre ; l'heure du serveur (`/GetUtcTime`).
+//!
+//! Le moteur est LE MÊME que sur le canal du serveur Tentacle : seul change ce
+//! qui l'entoure. Ni chat, ni réactions : SyncPlay n'en a pas. Les INVITATIONS,
+//! elles, se portent par le nom d'un groupe (`invites`).
+//!
+//! ⚠️ La socket de Jellyfin est ouverte ICI le temps d'une séance. La
+//! bibliothèque en tient une autre pour ses ajouts en direct
+//! (`library::live`) : une seule suffirait — à réunir quand elle saura passer
+//! les messages `SyncPlay*` à ce domaine.
+
+pub mod channel;
+pub mod door;
+pub mod effects;
+pub mod invites;
+#[cfg(test)]
+mod join_tests;
+pub mod outbox;
+pub mod session;
+pub mod state;
+#[cfg(test)]
+mod tests;

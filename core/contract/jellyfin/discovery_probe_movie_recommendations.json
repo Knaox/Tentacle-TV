@@ -1,0 +1,524 @@
+{
+  "about": "Les recommandations de films que Jellyfin calcule lui-même. Corps RÉDUIT à deux titres par catégorie (Jellyfin en rendait huit, sans tenir compte de `itemLimit=4`).",
+  "source": "enregistré — Jellyfin 10.11.11 jetable (local), jeton d'un compte NON administrateur, 12/11/2026 ; identifiants neutralisés",
+  "method": "GET",
+  "path": "/Movies/Recommendations?userId=11111111111111111111111111111111&categoryLimit=5&itemLimit=4&fields=ProviderIds",
+  "status": 200,
+  "body": [
+    {
+      "Items": [
+        {
+          "Name": "Agent 327: Operation Barbershop",
+          "ServerId": "00000000000000000000000000000000",
+          "Id": "00000000000000000000000000000128",
+          "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+          "PremiereDate": "2017-05-11T22:00:00.0000000Z",
+          "ChannelId": null,
+          "CommunityRating": 6.914,
+          "RunTimeTicks": 600000000,
+          "ProductionYear": 2017,
+          "ProviderIds": {
+            "Imdb": "tt6914802",
+            "Tmdb": "457784"
+          },
+          "IsFolder": false,
+          "Type": "Movie",
+          "UserData": {
+            "PlaybackPositionTicks": 0,
+            "PlayCount": 0,
+            "IsFavorite": false,
+            "Played": false,
+            "Key": "00000000-0000-0000-0000-000000000128",
+            "ItemId": "00000000000000000000000000000128"
+          },
+          "VideoType": "VideoFile",
+          "ImageTags": {
+            "Logo": "00000000000000000000000000000140",
+            "Primary": "00000000000000000000000000000141"
+          },
+          "BackdropImageTags": [
+            "00000000000000000000000000000142"
+          ],
+          "ImageBlurHashes": {
+            "Backdrop": {
+              "00000000000000000000000000000142": "WFD9YqsAI8%2MvE,~XsTRNs,o#XUxuRkw[W=Sjs+-qWVslnhe-nh"
+            },
+            "Logo": {
+              "00000000000000000000000000000140": "H9M7u;%M?b4nxut700?b9F_3004nIU?bRj%MM{of"
+            },
+            "Primary": {
+              "00000000000000000000000000000141": "dBBM=QxbI9?b?dRPDhxWEfM{M_t7TLNHt8kr9ERiofRj"
+            }
+          },
+          "LocationType": "FileSystem",
+          "MediaType": "Video"
+        },
+        {
+          "Name": "Big Buck Bunny",
+          "ServerId": "00000000000000000000000000000000",
+          "Id": "00000000000000000000000000000110",
+          "HasSubtitles": true,
+          "Container": "mkv",
+          "PremiereDate": "2008-04-09T22:00:00.0000000Z",
+          "OfficialRating": "FR-TP",
+          "ChannelId": null,
+          "CommunityRating": 6.473,
+          "RunTimeTicks": 600210000,
+          "ProductionYear": 2008,
+          "ProviderIds": {
+            "Imdb": "tt1254207",
+            "Tmdb": "10378"
+          },
+          "IsFolder": false,
+          "Type": "Movie",
+          "UserData": {
+            "PlaybackPositionTicks": 0,
+            "PlayCount": 1,
+            "IsFavorite": false,
+            "LastPlayedDate": "2026-11-01T20:00:00.0000000Z",
+            "Played": true,
+            "Key": "00000000-0000-0000-0000-000000000110",
+            "ItemId": "00000000000000000000000000000110"
+          },
+          "VideoType": "VideoFile",
+          "ImageTags": {
+            "Primary": "00000000000000000000000000000132",
+            "Thumb": "00000000000000000000000000000133",
+            "Logo": "00000000000000000000000000000134"
+          },
+          "BackdropImageTags": [
+            "00000000000000000000000000000135"
+          ],
+          "ImageBlurHashes": {
+            "Backdrop": {
+              "00000000000000000000000000000135": "W~IF-;x^ocX9Wrt7?wWssmozj]ofkYIojFj[e.flT1S4a}R*axj]"
+            },
+            "Primary": {
+              "00000000000000000000000000000132": "ddP?p_-;.8_3~qbHWBjZx]x[kCWB_NofMxkC%Mj[Rjay"
+            },
+            "Thumb": {
+              "00000000000000000000000000000133": "WfQJ}{x^=]^*xY?a?vW=oLxZoJof^fs.EOR+WCWV~WxZW.R.WXt6"
+            }
+          },
+          "LocationType": "FileSystem",
+          "MediaType": "Video"
+        }
+      ],
+      "RecommendationType": "SimilarToRecentlyPlayed",
+      "BaselineItemName": "Metropolis",
+      "CategoryId": "00000000000000000000000000000102"
+    },
+    {
+      "Items": [
+        {
+          "Name": "Agent 327: Operation Barbershop",
+          "ServerId": "00000000000000000000000000000000",
+          "Id": "00000000000000000000000000000128",
+          "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+          "PremiereDate": "2017-05-11T22:00:00.0000000Z",
+          "ChannelId": null,
+          "CommunityRating": 6.914,
+          "RunTimeTicks": 600000000,
+          "ProductionYear": 2017,
+          "ProviderIds": {
+            "Imdb": "tt6914802",
+            "Tmdb": "457784"
+          },
+          "IsFolder": false,
+          "Type": "Movie",
+          "UserData": {
+            "PlaybackPositionTicks": 0,
+            "PlayCount": 0,
+            "IsFavorite": false,
+            "Played": false,
+            "Key": "00000000-0000-0000-0000-000000000128",
+            "ItemId": "00000000000000000000000000000128"
+          },
+          "VideoType": "VideoFile",
+          "ImageTags": {
+            "Logo": "00000000000000000000000000000140",
+            "Primary": "00000000000000000000000000000141"
+          },
+          "BackdropImageTags": [
+            "00000000000000000000000000000142"
+          ],
+          "ImageBlurHashes": {
+            "Backdrop": {
+              "00000000000000000000000000000142": "WFD9YqsAI8%2MvE,~XsTRNs,o#XUxuRkw[W=Sjs+-qWVslnhe-nh"
+            },
+            "Logo": {
+              "00000000000000000000000000000140": "H9M7u;%M?b4nxut700?b9F_3004nIU?bRj%MM{of"
+            },
+            "Primary": {
+              "00000000000000000000000000000141": "dBBM=QxbI9?b?dRPDhxWEfM{M_t7TLNHt8kr9ERiofRj"
+            }
+          },
+          "LocationType": "FileSystem",
+          "MediaType": "Video"
+        },
+        {
+          "Name": "Big Buck Bunny",
+          "ServerId": "00000000000000000000000000000000",
+          "Id": "00000000000000000000000000000110",
+          "HasSubtitles": true,
+          "Container": "mkv",
+          "PremiereDate": "2008-04-09T22:00:00.0000000Z",
+          "OfficialRating": "FR-TP",
+          "ChannelId": null,
+          "CommunityRating": 6.473,
+          "RunTimeTicks": 600210000,
+          "ProductionYear": 2008,
+          "ProviderIds": {
+            "Imdb": "tt1254207",
+            "Tmdb": "10378"
+          },
+          "IsFolder": false,
+          "Type": "Movie",
+          "UserData": {
+            "PlaybackPositionTicks": 0,
+            "PlayCount": 1,
+            "IsFavorite": false,
+            "LastPlayedDate": "2026-11-01T20:00:00.0000000Z",
+            "Played": true,
+            "Key": "00000000-0000-0000-0000-000000000110",
+            "ItemId": "00000000000000000000000000000110"
+          },
+          "VideoType": "VideoFile",
+          "ImageTags": {
+            "Primary": "00000000000000000000000000000132",
+            "Thumb": "00000000000000000000000000000133",
+            "Logo": "00000000000000000000000000000134"
+          },
+          "BackdropImageTags": [
+            "00000000000000000000000000000135"
+          ],
+          "ImageBlurHashes": {
+            "Backdrop": {
+              "00000000000000000000000000000135": "W~IF-;x^ocX9Wrt7?wWssmozj]ofkYIojFj[e.flT1S4a}R*axj]"
+            },
+            "Primary": {
+              "00000000000000000000000000000132": "ddP?p_-;.8_3~qbHWBjZx]x[kCWB_NofMxkC%Mj[Rjay"
+            },
+            "Thumb": {
+              "00000000000000000000000000000133": "WfQJ}{x^=]^*xY?a?vW=oLxZoJof^fs.EOR+WCWV~WxZW.R.WXt6"
+            }
+          },
+          "LocationType": "FileSystem",
+          "MediaType": "Video"
+        }
+      ],
+      "RecommendationType": "SimilarToRecentlyPlayed",
+      "BaselineItemName": "Nosferatu",
+      "CategoryId": "00000000000000000000000000000108"
+    },
+    {
+      "Items": [
+        {
+          "Name": "Agent 327: Operation Barbershop",
+          "ServerId": "00000000000000000000000000000000",
+          "Id": "00000000000000000000000000000128",
+          "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+          "PremiereDate": "2017-05-11T22:00:00.0000000Z",
+          "ChannelId": null,
+          "CommunityRating": 6.914,
+          "RunTimeTicks": 600000000,
+          "ProductionYear": 2017,
+          "ProviderIds": {
+            "Imdb": "tt6914802",
+            "Tmdb": "457784"
+          },
+          "IsFolder": false,
+          "Type": "Movie",
+          "UserData": {
+            "PlaybackPositionTicks": 0,
+            "PlayCount": 0,
+            "IsFavorite": false,
+            "Played": false,
+            "Key": "00000000-0000-0000-0000-000000000128",
+            "ItemId": "00000000000000000000000000000128"
+          },
+          "VideoType": "VideoFile",
+          "ImageTags": {
+            "Logo": "00000000000000000000000000000140",
+            "Primary": "00000000000000000000000000000141"
+          },
+          "BackdropImageTags": [
+            "00000000000000000000000000000142"
+          ],
+          "ImageBlurHashes": {
+            "Backdrop": {
+              "00000000000000000000000000000142": "WFD9YqsAI8%2MvE,~XsTRNs,o#XUxuRkw[W=Sjs+-qWVslnhe-nh"
+            },
+            "Logo": {
+              "00000000000000000000000000000140": "H9M7u;%M?b4nxut700?b9F_3004nIU?bRj%MM{of"
+            },
+            "Primary": {
+              "00000000000000000000000000000141": "dBBM=QxbI9?b?dRPDhxWEfM{M_t7TLNHt8kr9ERiofRj"
+            }
+          },
+          "LocationType": "FileSystem",
+          "MediaType": "Video"
+        },
+        {
+          "Name": "Big Buck Bunny",
+          "ServerId": "00000000000000000000000000000000",
+          "Id": "00000000000000000000000000000110",
+          "HasSubtitles": true,
+          "Container": "mkv",
+          "PremiereDate": "2008-04-09T22:00:00.0000000Z",
+          "OfficialRating": "FR-TP",
+          "ChannelId": null,
+          "CommunityRating": 6.473,
+          "RunTimeTicks": 600210000,
+          "ProductionYear": 2008,
+          "ProviderIds": {
+            "Imdb": "tt1254207",
+            "Tmdb": "10378"
+          },
+          "IsFolder": false,
+          "Type": "Movie",
+          "UserData": {
+            "PlaybackPositionTicks": 0,
+            "PlayCount": 1,
+            "IsFavorite": false,
+            "LastPlayedDate": "2026-11-01T20:00:00.0000000Z",
+            "Played": true,
+            "Key": "00000000-0000-0000-0000-000000000110",
+            "ItemId": "00000000000000000000000000000110"
+          },
+          "VideoType": "VideoFile",
+          "ImageTags": {
+            "Primary": "00000000000000000000000000000132",
+            "Thumb": "00000000000000000000000000000133",
+            "Logo": "00000000000000000000000000000134"
+          },
+          "BackdropImageTags": [
+            "00000000000000000000000000000135"
+          ],
+          "ImageBlurHashes": {
+            "Backdrop": {
+              "00000000000000000000000000000135": "W~IF-;x^ocX9Wrt7?wWssmozj]ofkYIojFj[e.flT1S4a}R*axj]"
+            },
+            "Primary": {
+              "00000000000000000000000000000132": "ddP?p_-;.8_3~qbHWBjZx]x[kCWB_NofMxkC%Mj[Rjay"
+            },
+            "Thumb": {
+              "00000000000000000000000000000133": "WfQJ}{x^=]^*xY?a?vW=oLxZoJof^fs.EOR+WCWV~WxZW.R.WXt6"
+            }
+          },
+          "LocationType": "FileSystem",
+          "MediaType": "Video"
+        }
+      ],
+      "RecommendationType": "SimilarToRecentlyPlayed",
+      "BaselineItemName": "Le Kid",
+      "CategoryId": "00000000000000000000000000000109"
+    },
+    {
+      "Items": [
+        {
+          "Name": "Agent 327: Operation Barbershop",
+          "ServerId": "00000000000000000000000000000000",
+          "Id": "00000000000000000000000000000128",
+          "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+          "PremiereDate": "2017-05-11T22:00:00.0000000Z",
+          "ChannelId": null,
+          "CommunityRating": 6.914,
+          "RunTimeTicks": 600000000,
+          "ProductionYear": 2017,
+          "ProviderIds": {
+            "Imdb": "tt6914802",
+            "Tmdb": "457784"
+          },
+          "IsFolder": false,
+          "Type": "Movie",
+          "UserData": {
+            "PlaybackPositionTicks": 0,
+            "PlayCount": 0,
+            "IsFavorite": false,
+            "Played": false,
+            "Key": "00000000-0000-0000-0000-000000000128",
+            "ItemId": "00000000000000000000000000000128"
+          },
+          "VideoType": "VideoFile",
+          "ImageTags": {
+            "Logo": "00000000000000000000000000000140",
+            "Primary": "00000000000000000000000000000141"
+          },
+          "BackdropImageTags": [
+            "00000000000000000000000000000142"
+          ],
+          "ImageBlurHashes": {
+            "Backdrop": {
+              "00000000000000000000000000000142": "WFD9YqsAI8%2MvE,~XsTRNs,o#XUxuRkw[W=Sjs+-qWVslnhe-nh"
+            },
+            "Logo": {
+              "00000000000000000000000000000140": "H9M7u;%M?b4nxut700?b9F_3004nIU?bRj%MM{of"
+            },
+            "Primary": {
+              "00000000000000000000000000000141": "dBBM=QxbI9?b?dRPDhxWEfM{M_t7TLNHt8kr9ERiofRj"
+            }
+          },
+          "LocationType": "FileSystem",
+          "MediaType": "Video"
+        },
+        {
+          "Name": "Big Buck Bunny",
+          "ServerId": "00000000000000000000000000000000",
+          "Id": "00000000000000000000000000000110",
+          "HasSubtitles": true,
+          "Container": "mkv",
+          "PremiereDate": "2008-04-09T22:00:00.0000000Z",
+          "OfficialRating": "FR-TP",
+          "ChannelId": null,
+          "CommunityRating": 6.473,
+          "RunTimeTicks": 600210000,
+          "ProductionYear": 2008,
+          "ProviderIds": {
+            "Imdb": "tt1254207",
+            "Tmdb": "10378"
+          },
+          "IsFolder": false,
+          "Type": "Movie",
+          "UserData": {
+            "PlaybackPositionTicks": 0,
+            "PlayCount": 1,
+            "IsFavorite": false,
+            "LastPlayedDate": "2026-11-01T20:00:00.0000000Z",
+            "Played": true,
+            "Key": "00000000-0000-0000-0000-000000000110",
+            "ItemId": "00000000000000000000000000000110"
+          },
+          "VideoType": "VideoFile",
+          "ImageTags": {
+            "Primary": "00000000000000000000000000000132",
+            "Thumb": "00000000000000000000000000000133",
+            "Logo": "00000000000000000000000000000134"
+          },
+          "BackdropImageTags": [
+            "00000000000000000000000000000135"
+          ],
+          "ImageBlurHashes": {
+            "Backdrop": {
+              "00000000000000000000000000000135": "W~IF-;x^ocX9Wrt7?wWssmozj]ofkYIojFj[e.flT1S4a}R*axj]"
+            },
+            "Primary": {
+              "00000000000000000000000000000132": "ddP?p_-;.8_3~qbHWBjZx]x[kCWB_NofMxkC%Mj[Rjay"
+            },
+            "Thumb": {
+              "00000000000000000000000000000133": "WfQJ}{x^=]^*xY?a?vW=oLxZoJof^fs.EOR+WCWV~WxZW.R.WXt6"
+            }
+          },
+          "LocationType": "FileSystem",
+          "MediaType": "Video"
+        }
+      ],
+      "RecommendationType": "SimilarToRecentlyPlayed",
+      "BaselineItemName": "Big Buck Bunny",
+      "CategoryId": "00000000000000000000000000000110"
+    },
+    {
+      "Items": [
+        {
+          "Name": "Agent 327: Operation Barbershop",
+          "ServerId": "00000000000000000000000000000000",
+          "Id": "00000000000000000000000000000128",
+          "Container": "mov,mp4,m4a,3gp,3g2,mj2",
+          "PremiereDate": "2017-05-11T22:00:00.0000000Z",
+          "ChannelId": null,
+          "CommunityRating": 6.914,
+          "RunTimeTicks": 600000000,
+          "ProductionYear": 2017,
+          "ProviderIds": {
+            "Imdb": "tt6914802",
+            "Tmdb": "457784"
+          },
+          "IsFolder": false,
+          "Type": "Movie",
+          "UserData": {
+            "PlaybackPositionTicks": 0,
+            "PlayCount": 0,
+            "IsFavorite": false,
+            "Played": false,
+            "Key": "00000000-0000-0000-0000-000000000128",
+            "ItemId": "00000000000000000000000000000128"
+          },
+          "VideoType": "VideoFile",
+          "ImageTags": {
+            "Logo": "00000000000000000000000000000140",
+            "Primary": "00000000000000000000000000000141"
+          },
+          "BackdropImageTags": [
+            "00000000000000000000000000000142"
+          ],
+          "ImageBlurHashes": {
+            "Backdrop": {
+              "00000000000000000000000000000142": "WFD9YqsAI8%2MvE,~XsTRNs,o#XUxuRkw[W=Sjs+-qWVslnhe-nh"
+            },
+            "Logo": {
+              "00000000000000000000000000000140": "H9M7u;%M?b4nxut700?b9F_3004nIU?bRj%MM{of"
+            },
+            "Primary": {
+              "00000000000000000000000000000141": "dBBM=QxbI9?b?dRPDhxWEfM{M_t7TLNHt8kr9ERiofRj"
+            }
+          },
+          "LocationType": "FileSystem",
+          "MediaType": "Video"
+        },
+        {
+          "Name": "Big Buck Bunny",
+          "ServerId": "00000000000000000000000000000000",
+          "Id": "00000000000000000000000000000110",
+          "HasSubtitles": true,
+          "Container": "mkv",
+          "PremiereDate": "2008-04-09T22:00:00.0000000Z",
+          "OfficialRating": "FR-TP",
+          "ChannelId": null,
+          "CommunityRating": 6.473,
+          "RunTimeTicks": 600210000,
+          "ProductionYear": 2008,
+          "ProviderIds": {
+            "Imdb": "tt1254207",
+            "Tmdb": "10378"
+          },
+          "IsFolder": false,
+          "Type": "Movie",
+          "UserData": {
+            "PlaybackPositionTicks": 0,
+            "PlayCount": 1,
+            "IsFavorite": false,
+            "LastPlayedDate": "2026-11-01T20:00:00.0000000Z",
+            "Played": true,
+            "Key": "00000000-0000-0000-0000-000000000110",
+            "ItemId": "00000000000000000000000000000110"
+          },
+          "VideoType": "VideoFile",
+          "ImageTags": {
+            "Primary": "00000000000000000000000000000132",
+            "Thumb": "00000000000000000000000000000133",
+            "Logo": "00000000000000000000000000000134"
+          },
+          "BackdropImageTags": [
+            "00000000000000000000000000000135"
+          ],
+          "ImageBlurHashes": {
+            "Backdrop": {
+              "00000000000000000000000000000135": "W~IF-;x^ocX9Wrt7?wWssmozj]ofkYIojFj[e.flT1S4a}R*axj]"
+            },
+            "Primary": {
+              "00000000000000000000000000000132": "ddP?p_-;.8_3~qbHWBjZx]x[kCWB_NofMxkC%Mj[Rjay"
+            },
+            "Thumb": {
+              "00000000000000000000000000000133": "WfQJ}{x^=]^*xY?a?vW=oLxZoJof^fs.EOR+WCWV~WxZW.R.WXt6"
+            }
+          },
+          "LocationType": "FileSystem",
+          "MediaType": "Video"
+        }
+      ],
+      "RecommendationType": "SimilarToLikedItem",
+      "BaselineItemName": "Sintel",
+      "CategoryId": "00000000000000000000000000000103"
+    }
+  ]
+}

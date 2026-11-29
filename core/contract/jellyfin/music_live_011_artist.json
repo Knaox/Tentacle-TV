@@ -1,0 +1,441 @@
+{
+ "about": "Octave en direct — un artiste : ses albums, ses titres les plus écoutés (GET Items).",
+ "source": "enregistré — Jellyfin 10.11.11 jetable (local), jeton d'un compte NON administrateur, 13/11/2026 ; identifiants neutralisés",
+ "method": "GET",
+ "path": "/Items?userId=11111111111111111111111111111111&ArtistIds=00000000000000000000000000000122&Recursive=true&IncludeItemTypes=Audio&SortBy=PlayCount%2CSortName&SortOrder=Descending%2CAscending&Limit=10&Fields=ProviderIds%2CMediaSources&EnableUserData=true&EnableImages=true&ImageTypeLimit=1&EnableImageTypes=Primary",
+ "status": 200,
+ "body": {
+  "Items": [
+   {
+    "Name": "Fjord",
+    "ServerId": "00000000000000000000000000000000",
+    "Id": "00000000000000000000000000000140",
+    "HasLyrics": false,
+    "Container": "flac",
+    "PremiereDate": "2019-01-01T00:00:00.0000000Z",
+    "MediaSources": [
+     {
+      "Protocol": "File",
+      "Id": "00000000000000000000000000000140",
+      "Path": "/music/Artiste Deux/Album Gamma/01 - Fjord.flac",
+      "Type": "Default",
+      "Container": "flac",
+      "Size": 9622,
+      "Name": "01 - Fjord",
+      "IsRemote": false,
+      "ETag": "00000000000000000000000000000141",
+      "RunTimeTicks": 20000000,
+      "ReadAtNativeFramerate": false,
+      "IgnoreDts": false,
+      "IgnoreIndex": false,
+      "GenPtsInput": false,
+      "SupportsTranscoding": true,
+      "SupportsDirectStream": true,
+      "SupportsDirectPlay": true,
+      "IsInfiniteStream": false,
+      "UseMostCompatibleTranscodingProfile": false,
+      "RequiresOpening": false,
+      "RequiresClosing": false,
+      "RequiresLooping": false,
+      "SupportsProbing": true,
+      "MediaStreams": [
+       {
+        "Codec": "flac",
+        "TimeBase": "1/44100",
+        "VideoRange": "Unknown",
+        "VideoRangeType": "Unknown",
+        "AudioSpatialFormat": "None",
+        "LocalizedDefault": "Default",
+        "LocalizedExternal": "External",
+        "DisplayTitle": "FLAC - Stereo",
+        "IsInterlaced": false,
+        "IsAVC": false,
+        "ChannelLayout": "stereo",
+        "BitRate": 38488,
+        "BitDepth": 16,
+        "Channels": 2,
+        "SampleRate": 44100,
+        "IsDefault": false,
+        "IsForced": false,
+        "IsHearingImpaired": false,
+        "Type": "Audio",
+        "Index": 0,
+        "IsExternal": false,
+        "IsTextSubtitleStream": false,
+        "SupportsExternalStream": false,
+        "Level": 0
+       }
+      ],
+      "MediaAttachments": [],
+      "Formats": [],
+      "Bitrate": 38488,
+      "RequiredHttpHeaders": {},
+      "TranscodingSubProtocol": "http",
+      "DefaultAudioStreamIndex": 0,
+      "HasSegments": false
+     }
+    ],
+    "ChannelId": null,
+    "RunTimeTicks": 20000000,
+    "ProductionYear": 2019,
+    "IndexNumber": 1,
+    "ProviderIds": {},
+    "IsFolder": false,
+    "Type": "Audio",
+    "UserData": {
+     "PlaybackPositionTicks": 0,
+     "PlayCount": 0,
+     "IsFavorite": false,
+     "Played": false,
+     "Key": "Artiste Deux-Album Gamma-0001Fjord",
+     "ItemId": "00000000000000000000000000000140"
+    },
+    "Artists": [
+     "Artiste Deux"
+    ],
+    "ArtistItems": [
+     {
+      "Name": "Artiste Deux",
+      "Id": "00000000000000000000000000000122"
+     }
+    ],
+    "Album": "Album Gamma",
+    "AlbumId": "00000000000000000000000000000121",
+    "AlbumArtist": "Artiste Deux",
+    "AlbumArtists": [
+     {
+      "Name": "Artiste Deux",
+      "Id": "00000000000000000000000000000122"
+     }
+    ],
+    "ImageTags": {},
+    "ImageBlurHashes": {},
+    "LocationType": "FileSystem",
+    "MediaType": "Audio"
+   },
+   {
+    "Name": "Givre",
+    "ServerId": "00000000000000000000000000000000",
+    "Id": "00000000000000000000000000000142",
+    "HasLyrics": false,
+    "Container": "flac",
+    "PremiereDate": "2019-01-01T00:00:00.0000000Z",
+    "MediaSources": [
+     {
+      "Protocol": "File",
+      "Id": "00000000000000000000000000000142",
+      "Path": "/music/Artiste Deux/Album Gamma/02 - Givre.flac",
+      "Type": "Default",
+      "Container": "flac",
+      "Size": 9622,
+      "Name": "02 - Givre",
+      "IsRemote": false,
+      "ETag": "00000000000000000000000000000143",
+      "RunTimeTicks": 20000000,
+      "ReadAtNativeFramerate": false,
+      "IgnoreDts": false,
+      "IgnoreIndex": false,
+      "GenPtsInput": false,
+      "SupportsTranscoding": true,
+      "SupportsDirectStream": true,
+      "SupportsDirectPlay": true,
+      "IsInfiniteStream": false,
+      "UseMostCompatibleTranscodingProfile": false,
+      "RequiresOpening": false,
+      "RequiresClosing": false,
+      "RequiresLooping": false,
+      "SupportsProbing": true,
+      "MediaStreams": [
+       {
+        "Codec": "flac",
+        "TimeBase": "1/44100",
+        "VideoRange": "Unknown",
+        "VideoRangeType": "Unknown",
+        "AudioSpatialFormat": "None",
+        "LocalizedDefault": "Default",
+        "LocalizedExternal": "External",
+        "DisplayTitle": "FLAC - Stereo",
+        "IsInterlaced": false,
+        "IsAVC": false,
+        "ChannelLayout": "stereo",
+        "BitRate": 38488,
+        "BitDepth": 16,
+        "Channels": 2,
+        "SampleRate": 44100,
+        "IsDefault": false,
+        "IsForced": false,
+        "IsHearingImpaired": false,
+        "Type": "Audio",
+        "Index": 0,
+        "IsExternal": false,
+        "IsTextSubtitleStream": false,
+        "SupportsExternalStream": false,
+        "Level": 0
+       }
+      ],
+      "MediaAttachments": [],
+      "Formats": [],
+      "Bitrate": 38488,
+      "RequiredHttpHeaders": {},
+      "TranscodingSubProtocol": "http",
+      "DefaultAudioStreamIndex": 0,
+      "HasSegments": false
+     }
+    ],
+    "ChannelId": null,
+    "RunTimeTicks": 20000000,
+    "ProductionYear": 2019,
+    "IndexNumber": 2,
+    "ProviderIds": {},
+    "IsFolder": false,
+    "Type": "Audio",
+    "UserData": {
+     "PlaybackPositionTicks": 0,
+     "PlayCount": 0,
+     "IsFavorite": false,
+     "Played": false,
+     "Key": "Artiste Deux-Album Gamma-0002Givre",
+     "ItemId": "00000000000000000000000000000142"
+    },
+    "Artists": [
+     "Artiste Deux"
+    ],
+    "ArtistItems": [
+     {
+      "Name": "Artiste Deux",
+      "Id": "00000000000000000000000000000122"
+     }
+    ],
+    "Album": "Album Gamma",
+    "AlbumId": "00000000000000000000000000000121",
+    "AlbumArtist": "Artiste Deux",
+    "AlbumArtists": [
+     {
+      "Name": "Artiste Deux",
+      "Id": "00000000000000000000000000000122"
+     }
+    ],
+    "ImageTags": {},
+    "ImageBlurHashes": {},
+    "LocationType": "FileSystem",
+    "MediaType": "Audio"
+   },
+   {
+    "Name": "Jade",
+    "ServerId": "00000000000000000000000000000000",
+    "Id": "00000000000000000000000000000144",
+    "HasLyrics": false,
+    "Container": "flac",
+    "PremiereDate": "2020-01-01T00:00:00.0000000Z",
+    "MediaSources": [
+     {
+      "Protocol": "File",
+      "Id": "00000000000000000000000000000144",
+      "Path": "/music/Various Artists/Divers/02 - Jade.flac",
+      "Type": "Default",
+      "Container": "flac",
+      "Size": 9619,
+      "Name": "02 - Jade",
+      "IsRemote": false,
+      "ETag": "00000000000000000000000000000145",
+      "RunTimeTicks": 20000000,
+      "ReadAtNativeFramerate": false,
+      "IgnoreDts": false,
+      "IgnoreIndex": false,
+      "GenPtsInput": false,
+      "SupportsTranscoding": true,
+      "SupportsDirectStream": true,
+      "SupportsDirectPlay": true,
+      "IsInfiniteStream": false,
+      "UseMostCompatibleTranscodingProfile": false,
+      "RequiresOpening": false,
+      "RequiresClosing": false,
+      "RequiresLooping": false,
+      "SupportsProbing": true,
+      "MediaStreams": [
+       {
+        "Codec": "flac",
+        "TimeBase": "1/44100",
+        "VideoRange": "Unknown",
+        "VideoRangeType": "Unknown",
+        "AudioSpatialFormat": "None",
+        "LocalizedDefault": "Default",
+        "LocalizedExternal": "External",
+        "DisplayTitle": "FLAC - Stereo",
+        "IsInterlaced": false,
+        "IsAVC": false,
+        "ChannelLayout": "stereo",
+        "BitRate": 38476,
+        "BitDepth": 16,
+        "Channels": 2,
+        "SampleRate": 44100,
+        "IsDefault": false,
+        "IsForced": false,
+        "IsHearingImpaired": false,
+        "Type": "Audio",
+        "Index": 0,
+        "IsExternal": false,
+        "IsTextSubtitleStream": false,
+        "SupportsExternalStream": false,
+        "Level": 0
+       }
+      ],
+      "MediaAttachments": [],
+      "Formats": [],
+      "Bitrate": 38476,
+      "RequiredHttpHeaders": {},
+      "TranscodingSubProtocol": "http",
+      "DefaultAudioStreamIndex": 0,
+      "HasSegments": false
+     }
+    ],
+    "ChannelId": null,
+    "RunTimeTicks": 20000000,
+    "ProductionYear": 2020,
+    "IndexNumber": 2,
+    "ProviderIds": {},
+    "IsFolder": false,
+    "Type": "Audio",
+    "UserData": {
+     "PlaybackPositionTicks": 0,
+     "PlayCount": 0,
+     "IsFavorite": false,
+     "Played": false,
+     "Key": "Various Artists-Divers-0002Jade",
+     "ItemId": "00000000000000000000000000000144"
+    },
+    "Artists": [
+     "Artiste Deux"
+    ],
+    "ArtistItems": [
+     {
+      "Name": "Artiste Deux",
+      "Id": "00000000000000000000000000000122"
+     }
+    ],
+    "Album": "Divers",
+    "AlbumId": "00000000000000000000000000000125",
+    "AlbumArtist": "Various Artists",
+    "AlbumArtists": [
+     {
+      "Name": "Various Artists",
+      "Id": "00000000000000000000000000000127"
+     }
+    ],
+    "ImageTags": {},
+    "ImageBlurHashes": {},
+    "LocationType": "FileSystem",
+    "MediaType": "Audio"
+   },
+   {
+    "Name": "Houle",
+    "ServerId": "00000000000000000000000000000000",
+    "Id": "00000000000000000000000000000146",
+    "HasLyrics": false,
+    "Container": "flac",
+    "PremiereDate": "2019-01-01T00:00:00.0000000Z",
+    "MediaSources": [
+     {
+      "Protocol": "File",
+      "Id": "00000000000000000000000000000146",
+      "Path": "/music/Artiste Deux/Album Gamma/03 - Houle.flac",
+      "Type": "Default",
+      "Container": "flac",
+      "Size": 9622,
+      "Name": "03 - Houle",
+      "IsRemote": false,
+      "ETag": "00000000000000000000000000000147",
+      "RunTimeTicks": 20000000,
+      "ReadAtNativeFramerate": false,
+      "IgnoreDts": false,
+      "IgnoreIndex": false,
+      "GenPtsInput": false,
+      "SupportsTranscoding": true,
+      "SupportsDirectStream": true,
+      "SupportsDirectPlay": true,
+      "IsInfiniteStream": false,
+      "UseMostCompatibleTranscodingProfile": false,
+      "RequiresOpening": false,
+      "RequiresClosing": false,
+      "RequiresLooping": false,
+      "SupportsProbing": true,
+      "MediaStreams": [
+       {
+        "Codec": "flac",
+        "TimeBase": "1/44100",
+        "VideoRange": "Unknown",
+        "VideoRangeType": "Unknown",
+        "AudioSpatialFormat": "None",
+        "LocalizedDefault": "Default",
+        "LocalizedExternal": "External",
+        "DisplayTitle": "FLAC - Stereo",
+        "IsInterlaced": false,
+        "IsAVC": false,
+        "ChannelLayout": "stereo",
+        "BitRate": 38488,
+        "BitDepth": 16,
+        "Channels": 2,
+        "SampleRate": 44100,
+        "IsDefault": false,
+        "IsForced": false,
+        "IsHearingImpaired": false,
+        "Type": "Audio",
+        "Index": 0,
+        "IsExternal": false,
+        "IsTextSubtitleStream": false,
+        "SupportsExternalStream": false,
+        "Level": 0
+       }
+      ],
+      "MediaAttachments": [],
+      "Formats": [],
+      "Bitrate": 38488,
+      "RequiredHttpHeaders": {},
+      "TranscodingSubProtocol": "http",
+      "DefaultAudioStreamIndex": 0,
+      "HasSegments": false
+     }
+    ],
+    "ChannelId": null,
+    "RunTimeTicks": 20000000,
+    "ProductionYear": 2019,
+    "IndexNumber": 3,
+    "ProviderIds": {},
+    "IsFolder": false,
+    "Type": "Audio",
+    "UserData": {
+     "PlaybackPositionTicks": 0,
+     "PlayCount": 0,
+     "IsFavorite": false,
+     "Played": false,
+     "Key": "Artiste Deux-Album Gamma-0003Houle",
+     "ItemId": "00000000000000000000000000000146"
+    },
+    "Artists": [
+     "Artiste Deux"
+    ],
+    "ArtistItems": [
+     {
+      "Name": "Artiste Deux",
+      "Id": "00000000000000000000000000000122"
+     }
+    ],
+    "Album": "Album Gamma",
+    "AlbumId": "00000000000000000000000000000121",
+    "AlbumArtist": "Artiste Deux",
+    "AlbumArtists": [
+     {
+      "Name": "Artiste Deux",
+      "Id": "00000000000000000000000000000122"
+     }
+    ],
+    "ImageTags": {},
+    "ImageBlurHashes": {},
+    "LocationType": "FileSystem",
+    "MediaType": "Audio"
+   }
+  ],
+  "TotalRecordCount": 4,
+  "StartIndex": 0
+ }
+}

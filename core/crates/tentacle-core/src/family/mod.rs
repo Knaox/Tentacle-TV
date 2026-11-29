@@ -1,0 +1,142 @@
+//! LA FAMILLE — axe 4 : profils, rôles, droits, contrôle parental, en direct et avec serveur.
+//!
+//! Le contrat et les règles de `packages/shared/src/family/` (recopiés octet
+//! pour octet dans le backend), portés à l'identique. En mode SERVEUR rien ne
+//! se décide ici à la place du serveur : le cœur applique ce qu'il dit, et ces
+//! règles ne servent qu'à ne pas offrir un geste voué au refus. Le serveur
+//! pourra, lui, charger ces mêmes règles (fin des miroirs).
+
+mod answers;
+pub mod callers;
+pub mod candidates;
+#[cfg(test)]
+mod candidates_tests;
+pub mod client;
+pub mod contract;
+pub mod direct;
+#[cfg(test)]
+mod door_tests;
+mod features;
+mod handle;
+mod intents;
+pub mod iso_date;
+pub mod limits;
+pub mod mobile;
+pub mod parental;
+pub mod parental_age;
+pub mod parental_libraries;
+pub mod parental_model;
+#[cfg(test)]
+mod parental_model_tests;
+#[cfg(test)]
+mod parental_simple_tests;
+#[cfg(test)]
+mod parental_tests;
+pub mod picker;
+pub mod picker_device;
+pub mod picker_device_store;
+pub mod picker_door;
+#[cfg(test)]
+mod picker_door_tests;
+pub mod picker_launch;
+pub mod picker_mirror;
+#[cfg(test)]
+mod picker_mirror_tests;
+pub mod picker_setting;
+#[cfg(test)]
+mod picker_tests;
+pub mod picker_tiles;
+pub mod pin_entry;
+#[cfg(test)]
+mod pin_entry_tests;
+pub mod pin_reminder;
+pub mod profile_refusal;
+pub mod profile_session;
+pub mod profile_session_write;
+pub mod prompts_reset;
+pub mod protocol;
+#[cfg(test)]
+mod protocol_tests;
+pub mod rights;
+#[cfg(test)]
+mod rights_tests;
+pub mod roles;
+pub mod routes;
+pub mod rules;
+pub mod server;
+#[cfg(test)]
+mod server_tests;
+mod session_door;
+#[cfg(test)]
+mod session_tests;
+#[cfg(test)]
+pub(crate) mod testing;
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use crate::context::CoreContext;
+use crate::door::Refusal;
+
+pub use answers::{
+    FamilyErrorReading, FamilyLimits, FamilyRouteCall, ParentalAgeReading, ParentalLibrariesReading,
+    PickerDeviceReading, PickerStayReading, PinLockReading, RefusalReading, family_limits,
+};
+pub use client::{FamilyClientAnswer, FamilyClientIntent};
+pub use direct::{DirectFamilyAnswer, DirectFamilyIntent};
+pub use features::{FAMILY_GUESTS, FAMILY_PROFILES, FEATURES};
+pub use handle::REFUSAL_ROUTE_INVALID;
+pub use intents::{FamilyEvent, FamilyRulesAnswer, FamilyRulesIntent};
+pub use server::{FamilyServerAnswer, FamilyServerIntent, ServerFamily};
+pub use session_door::{
+    FamilySessionAnswer, FamilySessionIntent, MobileLaunchReading, PickerLaunchReading, ProfileSessionReading,
+    REFUSAL_PROFILE_SESSION,
+};
+
+/// Ce qu'un client demande à ce domaine. Chaque groupe est en boîte : une
+/// intention lourde ne doit pas grossir toutes les autres (ni la porte).
+#[derive(Clone, Debug, Serialize, Deserialize, TS)]
+#[serde(untagged)]
+#[ts(export)]
+pub enum FamilyIntent {
+    /// Les règles du contrat (`rightsOf`, `refusal`, `pinPress`, `route`…).
+    Rules(Box<FamilyRulesIntent>),
+    /// Le lancement de « Qui regarde ? » et la session de profil (`pickerLaunch`, `profileEnter`…).
+    Session(Box<FamilySessionIntent>),
+    /// Ce que Réglages › Famille offre (`overview`, `rightsSummary`, `poster`…).
+    Client(Box<FamilyClientIntent>),
+    /// La Famille SANS serveur (`directFamily`, `directFamilyJoin`…).
+    Direct(Box<DirectFamilyIntent>),
+    /// La Famille DU SERVEUR, pour les écrans sans TypeScript (`serverFamily`, `serverCall`).
+    Server(Box<FamilyServerIntent>),
+}
+
+/// Ce que ce domaine répond — une variante par intention, du MÊME `type`.
+#[derive(Clone, Debug, Serialize, Deserialize, TS)]
+#[serde(untagged)]
+#[ts(export)]
+pub enum FamilyAnswer {
+    Rules(FamilyRulesAnswer),
+    Session(FamilySessionAnswer),
+    Client(FamilyClientAnswer),
+    Direct(DirectFamilyAnswer),
+    Server(FamilyServerAnswer),
+}
+
+pub async fn handle(context: &CoreContext, intent: FamilyIntent) -> Result<FamilyAnswer, Refusal> {
+    // L'heure n'est jamais donnée par le client : c'est celle de l'hôte.
+    let now = context.now_ms();
+    match intent {
+        FamilyIntent::Rules(intent) => Ok(FamilyAnswer::Rules(handle::handle_rules(*intent, now)?)),
+        FamilyIntent::Session(intent) => Ok(FamilyAnswer::Session(
+            session_door::handle_session(context, *intent).await?,
+        )),
+        FamilyIntent::Client(intent) => Ok(FamilyAnswer::Client(client::handle_client(context, *intent).await?)),
+        FamilyIntent::Direct(intent) => {
+            let wrap = intent.answer();
+            let view = direct::handle_direct_family(context, *intent).await?;
+            Ok(FamilyAnswer::Direct(wrap(Box::new(view))))
+        }
+        FamilyIntent::Server(intent) => Ok(FamilyAnswer::Server(server::handle_server(context, *intent).await?)),
+    }
+}

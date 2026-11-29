@@ -1,0 +1,109 @@
+//! Les essais des mises à jour du bureau : la règle par CAS (`cases`), puis BALAYÉE sur
+//! une grille contre des propriétés écrites à part (`invariants`), la lecture du
+//! manifeste (`reading`), et le domaine par la porte (`door`).
+
+mod cases;
+mod desk;
+mod door;
+mod door_channels;
+mod invariants;
+mod properties;
+mod reading;
+
+use super::manifest::{Asset, Level, Manifest, StoreEntry};
+use super::memory::DeviceMemory;
+use super::rule::{Device, FeedReading, InstallChannel, Phase, RuleInput, Verdict, decide};
+use super::version::Version;
+
+pub(super) const NOW: i64 = 1_000_000;
+pub(super) const KEY: &str = "macos-arm64";
+
+pub(super) fn v(text: &str) -> Version {
+    Version::parse(text).expect("une version")
+}
+
+pub(super) fn asset() -> Asset {
+    Asset {
+        url: "https://example.org/a.tar.xz".to_owned(),
+        sha256: "a".repeat(64),
+        size: 1,
+    }
+}
+
+/// Un manifeste du canal stable, avec l'archive de cet appareil.
+pub(super) fn manifest(version: &str, level: Level) -> Manifest {
+    Manifest {
+        version: v(version),
+        channel: "stable".to_owned(),
+        level,
+        issued_at: 100,
+        assets: [(KEY.to_owned(), asset())].into(),
+        ..Manifest::default()
+    }
+}
+
+pub(super) fn store(name: &str) -> InstallChannel {
+    InstallChannel::Store { store: name.to_owned() }
+}
+
+pub(super) fn served(mut manifest: Manifest, name: &str, version: &str) -> Manifest {
+    manifest.stores.insert(
+        name.to_owned(),
+        StoreEntry {
+            version: v(version),
+            url: "https://apps.example/app".to_owned(),
+        },
+    );
+    manifest
+}
+
+/// Un appareil et ce qu'il sait : la règle se rejoue en changeant un champ.
+#[derive(Clone)]
+pub(super) struct Bench {
+    pub current: Version,
+    pub install: InstallChannel,
+    pub feed: FeedReading,
+    pub memory: DeviceMemory,
+    pub quiet: bool,
+    pub now: i64,
+    pub device: Device,
+}
+
+impl Bench {
+    pub fn new(current: &str, manifest: Manifest) -> Self {
+        Self {
+            current: v(current),
+            install: InstallChannel::SelfReplace,
+            feed: FeedReading::Verified(Box::new(manifest)),
+            memory: DeviceMemory::default(),
+            quiet: false,
+            now: NOW,
+            device: Device::default(),
+        }
+    }
+
+    /// La copie est prête (canal hors boutique).
+    pub fn ready(mut self) -> Self {
+        self.device.phase = Phase::Ready;
+        self
+    }
+
+    pub fn on(mut self, install: InstallChannel) -> Self {
+        self.install = install;
+        self
+    }
+
+    pub fn decide(&self) -> Verdict {
+        decide(&RuleInput {
+            current: &self.current,
+            feed_channel: "stable",
+            install: &self.install,
+            platform_key: KEY,
+            feed: &self.feed,
+            memory: &self.memory,
+            quiet: self.quiet,
+            now: self.now,
+            device: self.device,
+        })
+    }
+}

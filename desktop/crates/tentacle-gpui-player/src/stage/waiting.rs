@@ -1,0 +1,123 @@
+//! L'ATTENTE de la scène — l'écran de chargement et sa sortie, tant que la première image n'est
+//! pas là — et ce qu'elle montre AVANT la réponse du moteur : ce que la page de départ sait déjà
+//! du titre (`kit::arrival`, la remise de socle). La carte cliquée remet son modèle juste avant
+//! d'ouvrir le lecteur (`arrival::hand_over(cx, &id, card.clone())` puis
+//! `route::navigate("/watch/<id>")`) ; l'attente en tire le titre, sa ligne d'épisode et son
+//! image dès la première image, comme CEF que le cache de requêtes du web (`useItem`) sert
+//! aussitôt. La réponse du moteur prend la place dès qu'elle est là.
+
+use gpui::{
+    App, Context, Entity, InteractiveElement, IntoElement, ParentElement, SharedString, StatefulInteractiveElement,
+    Styled, div,
+};
+use tentacle_client::{CardModel, FicheCard};
+use tentacle_gpui_kit::arrival;
+
+use super::PlayerStage;
+use crate::chrome::View;
+use crate::chrome::loading::{Loading, back_pill, loading};
+use crate::session::{Opening, WatchSession};
+
+/// Ce que l'attente sait du titre avant le moteur.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct Arrived {
+    pub title: Option<SharedString>,
+    pub subtitle: Option<SharedString>,
+    pub image: Option<String>,
+}
+
+impl Arrived {
+    /// La remise de la page de départ pour ce titre, s'il y en a une (lecture non destructive,
+    /// bornée dans le temps par le kit).
+    /// Une carte de bibliothèque (`CardModel` : accueil, rangées, fiche) ou une carte de la fiche
+    /// (`FicheCard` : extras, épisode à reprendre d'une série, titre gardé hors ligne).
+    pub(crate) fn of(cx: &App, item_id: &str) -> Self {
+        if let Some(card) = arrival::received::<CardModel>(cx, item_id) {
+            return Self::of_card(&card);
+        }
+        arrival::received::<FicheCard>(cx, item_id).map_or_else(Self::default, |card| Self::of_fiche_card(&card))
+    }
+
+    /// Une carte de la fiche ne porte pas le nom de la série : son nom, sa ligne d'épisode.
+    fn of_fiche_card(card: &FicheCard) -> Self {
+        let (title, subtitle) = titles(&card.kind, &card.name, None, card.episode_code.as_deref());
+        Self {
+            title: Some(title.into()),
+            subtitle: subtitle.map(SharedString::from),
+            image: card.image_url.clone(),
+        }
+    }
+
+    /// Le titre et sa ligne comme le moteur les dira (`playback_titles` : un épisode prend le nom
+    /// de sa série, sa ligne « S01E02 — Titre ») ; l'image : le décor 16:9 de la carte.
+    fn of_card(card: &CardModel) -> Self {
+        let item = &card.item;
+        let (title, subtitle) = titles(
+            &item.r#type,
+            &item.name,
+            item.series_name.as_deref(),
+            card.episode_code.as_deref(),
+        );
+        Self {
+            title: Some(title.into()),
+            subtitle: subtitle.map(SharedString::from),
+            image: card.banner_url.clone(),
+        }
+    }
+}
+
+/// `playback_titles` du moteur, d'après ce qu'une carte porte.
+fn titles(kind: &str, name: &str, series: Option<&str>, code: Option<&str>) -> (String, Option<String>) {
+    if kind != "Episode" {
+        return (name.to_owned(), None);
+    }
+    let title = series.map_or_else(|| name.to_owned(), str::to_owned);
+    (title, code.map(|code| format!("{code} — {name}")))
+}
+
+impl PlayerStage {
+    /// L'écran de chargement et sa sortie : tant que la première image n'est pas là.
+    pub(super) fn loading_layer(
+        &self,
+        view: &View,
+        session: &Entity<WatchSession>,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        let session = session.read(cx);
+        let watch = session.watch.as_ref().and_then(|watch| watch.as_ref().ok());
+        let before_stream = !matches!(session.opening, Opening::Ready);
+        let known = &self.arrived;
+        div()
+            .absolute()
+            .inset_0()
+            .occlude()
+            .child(loading(Loading {
+                size: view.size,
+                poster: watch
+                    .and_then(|watch| watch.poster_url.clone())
+                    .or_else(|| known.image.clone()),
+                title: watch
+                    .map(|watch| SharedString::from(watch.title.clone()))
+                    .or_else(|| known.title.clone()),
+                subtitle: view.subtitle.clone().or_else(|| known.subtitle.clone()),
+                before_stream,
+            }))
+            .child(back_pill().on_click(cx.listener(|stage, _, _, cx| stage.leave(cx))))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::titles;
+
+    #[test]
+    fn an_episode_takes_its_series_name_and_its_code_line() {
+        assert_eq!(
+            titles("Episode", "Le pilote", Some("Ma série"), Some("S01E01")),
+            ("Ma série".to_owned(), Some("S01E01 — Le pilote".to_owned()))
+        );
+        assert_eq!(titles("Movie", "Nosferatu", None, None), ("Nosferatu".to_owned(), None));
+        // Un épisode sans série connue garde son propre nom.
+        assert_eq!(titles("Episode", "Seul", None, None), ("Seul".to_owned(), None));
+    }
+}

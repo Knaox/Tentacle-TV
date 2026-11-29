@@ -1,0 +1,8 @@
+{"cases":[
+{"name":"cas 1","input":{"since":1000,"now":1000},"expected":250},
+{"name":"cas 2","input":{"since":1000,"now":1100},"expected":150},
+{"name":"cas 3","input":{"since":1000,"now":1250},"expected":0},
+{"name":"cas 4","input":{"since":1000,"now":1900},"expected":0},
+{"name":"cas 5","input":{"since":1000,"now":900},"expected":350},
+{"name":"cas 6","input":{"since":0.5,"now":100.25},"expected":150.25}
+]}
