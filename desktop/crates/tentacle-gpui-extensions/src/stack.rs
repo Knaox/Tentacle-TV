@@ -143,12 +143,12 @@ impl Render for ViewStack {
                     .as_ref()
                     .and_then(|pane| pane.update(cx, |pane, cx| pane.pinned_tabs(scroll_top, cx)));
                 // La largeur que la vue demande (`width`) : une COLONNE centrée (« Mes ajouts en cours » de la
-                // référence : 768 gouttières comprises), sinon toute la largeur.
+                // référence : `max-w-3xl px-6`, 768 moins deux gouttières de 24 — 720 mesurés), sinon toute la largeur.
                 let column = match top
                     .as_ref()
                     .and_then(|pane| pane.read(cx).doc.as_ref().and_then(|doc| doc.width))
                 {
-                    Some(tentacle_client::ViewWidth::Medium) => Some(704.0),
+                    Some(tentacle_client::ViewWidth::Medium) => Some(720.0),
                     Some(tentacle_client::ViewWidth::Narrow) => Some(512.0),
                     _ => None,
                 };

@@ -9,7 +9,7 @@ use gpui::{
 };
 use tentacle_client::PreviewShape;
 
-use super::session::{MiniContent, PreviewSession};
+use super::session::{Ceiling, MiniContent, PreviewSession};
 use super::title::TitleRef;
 
 /// Une case et son aperçu.
@@ -21,6 +21,7 @@ pub struct PreviewCard {
     shape: PreviewShape,
     frame: Size<Pixels>,
     rail: Option<String>,
+    ceiling: Option<Ceiling>,
     card: AnyElement,
     content: MiniContent,
 }
@@ -44,6 +45,7 @@ impl PreviewCard {
             shape: PreviewShape::Poster,
             frame: size(gpui::px(frame.0), gpui::px(frame.1)),
             rail: None,
+            ceiling: None,
             card,
             content,
         }
@@ -63,6 +65,13 @@ impl PreviewCard {
         self.rail = rail;
         self
     }
+
+    /// Le bas d'une barre accrochée de la page (relevé par l'hôte) : la mini-carte d'une case sous
+    /// elle ne monte pas dessus.
+    pub fn ceiling(mut self, ceiling: Option<Ceiling>) -> Self {
+        self.ceiling = ceiling;
+        self
+    }
 }
 
 impl RenderOnce for PreviewCard {
@@ -75,6 +84,7 @@ impl RenderOnce for PreviewCard {
         let (concealed, bounds, (left, right)) = session.update(cx, |session, _| {
             session.frame = frame;
             session.content = Some(self.content);
+            session.ceiling = self.ceiling;
             (session.concealed(), session.card_bounds.clone(), session.room())
         });
         // La place de la case entière, relevée à chaque peinture.

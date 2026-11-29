@@ -3,7 +3,7 @@
 //! « Choisir les saisons » au ton de marque, « Regarder » en disque blanc —, puis ses gestes qui
 //! ont une icône, ceux du plateau de la case), son titre et à sa droite les ÉTOILES de la note du
 //! compte (`StarsInput` `sm`, `onMedia` : celles du survol de la case, `card_stars`), son année, sa
-//! note publique, sa ligne d'état, son image ; « Plus d'infos » ouvre ce que la case ouvre. La
+//! note publique, sa ligne d'état, son fond 16:9 (sinon son affiche) ; « Plus d'infos » ouvre ce que la case ouvre. La
 //! mini-carte elle-même, sa machine et sa vidéo sont celles du kit (`cards::preview::external`).
 use std::rc::Rc;
 
@@ -59,9 +59,12 @@ impl Pane {
         let landscape = shape == CardShape::Landscape;
         let id = look::id(scope, "preview");
         let rail = rail.map(str::to_owned);
+        // La barre d'onglets accrochée de la page, posée par ce même rendu (elle précède les cases).
+        let ceiling = self.ui.sticky.is_some().then(|| self.ui.sticky_bottom.clone());
         PreviewCard::new(id, scope.to_owned(), title, (width, height), card, content)
             .landscape(landscape)
             .rail(rail)
+            .ceiling(ceiling)
             .into_any_element()
     }
 
@@ -124,11 +127,12 @@ impl Pane {
             .map(|open| run(&pane, open, scope));
         MiniContent {
             name: item.title.clone(),
-            // L'image d'un hôte déclaré (TMDB) ; une image de l'extension, servie au jeton, n'y va pas.
-            still: item
-                .image
-                .as_ref()
-                .filter(|image| !image.auth)
+            // Le fond 16:9 du titre (`backdropUrl(…, "w780")` de la référence), sinon son affiche ;
+            // l'image d'un hôte déclaré (TMDB) seulement : une image servie au jeton n'y va pas.
+            still: [item.backdrop.as_ref(), item.image.as_ref()]
+                .into_iter()
+                .flatten()
+                .find(|image| !image.auth)
                 .map(|image| image.url.clone()),
             year: year.map(str::to_owned),
             with_kind: true,

@@ -212,7 +212,8 @@ pub fn section(stage: &HeroStage, frame: Size<Pixels>, content: Vec<AnyElement>,
             div()
                 .relative()
                 // L'intensité du halo sur leur CONTENEUR, comme `AmbilightLayer`. GPUI l'applique à
-                // CHAQUE halo (pas d'opacité de groupe) : le halo quitté compense (`halo_under`).
+                // CHAQUE halo (pas d'opacité de groupe) : les halos du dessous compensent
+                // (`group_opacities`).
                 .child(
                     div()
                         .absolute()

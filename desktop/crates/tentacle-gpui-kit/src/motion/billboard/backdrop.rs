@@ -10,12 +10,17 @@
 //! décodée : l'ancien était retiré à la fin du fondu, le nouveau pas là — la lueur s'éteignait d'un
 //! coup.
 //!
+//! Un changement EN PLEIN FONDU (deux tirets, ou une flèche, en moins de 1,25 s) : le décor qui
+//! arrivait reste FIGÉ à l'opacité où le changement l'a pris, sur ceux qu'il recouvrait, et le nouveau
+//! fond par-dessus le tout ; la pile s'en va quand le nouveau est plein. Avant, l'arrivant passait d'un
+//! coup à pleine opacité et ce qu'il recouvrait disparaissait : l'image sautait au clic.
+//!
 //! L'intensité du halo (0,3 en clair, 0,55 en sombre) est celle de leur CONTENEUR, comme
 //! `AmbilightLayer` : le fondu enchaîné se joue DEDANS, puis le tout est atténué. GPUI n'a pas
 //! d'opacité de groupe : l'atténuation tombe sur CHAQUE halo, et pendant le fondu l'ancien et le
 //! nouveau, chacun à 0,3, couvraient 0,51 — la lueur fonçait de ~30 niveaux en fin de fondu, puis
-//! remontait (mesuré). Le halo quitté prend donc l'opacité qui redonne le fondu de groupe
-//! (`halo_under`) : elle tombe à 0 avec le fondu, sans saut à son retrait.
+//! remontait (mesuré). Les halos du dessous prennent donc l'opacité qui redonne le fondu de groupe
+//! (`group_opacities`) : elle tombe à 0 avec le fondu, sans saut à leur retrait.
 use std::time::{Duration, Instant};
 
 use gpui::{Div, Pixels, Size};
@@ -28,30 +33,65 @@ use super::timing::{self as motion, CROSSFADE, ENTRY_FADE, ROTATE};
 const SLIDE_WAIT: Duration = Duration::from_secs(4);
 /// Le fond quitté reste plein sous le fondu, puis s'en va (`CROSSFADE_EXIT` : 50 ms après).
 const BACKDROP_EXIT: Duration = Duration::from_millis(1250);
+/// Au plus autant de décors quittés sous le montré (des clics en rafale) : au-delà, le plus bas part.
+const MAX_LEAVING: usize = 3;
 
-/// L'opacité du halo QUITTÉ sous le nouveau à `p`, quand le conteneur les atténue CHACUN à `group` :
-/// (1 − p) / (1 − group·p). Peints l'un sur l'autre, ils valent alors exactement le fondu de la
-/// référence (l'ancien plein sous le nouveau, PUIS le tout atténué) : couverture `group`, couleur
-/// group·(p·nouveau + (1 − p)·ancien). PUR, essayé.
-pub(super) fn halo_under(p: f32, group: f32) -> f32 {
-    let rest = 1.0 - group * p;
-    if rest > 1e-6 {
-        ((1.0 - p) / rest).clamp(0.0, 1.0)
-    } else {
-        0.0
+/// Les opacités de calques peints l'un sur l'autre (du dessous au dessus, chacun à `opacities[i]`
+/// DANS le groupe) quand leur conteneur atténue CHACUN à `group` : wᵢ / (1 − group·Σⱼ>ᵢ wⱼ), où
+/// wᵢ = oᵢ·Πⱼ>ᵢ(1 − oⱼ) est le poids du calque dans le groupe. Peints ainsi, ils valent exactement le
+/// groupe atténué de la référence : couverture group·(1 − Π(1 − oᵢ)), couleur group·Σ wᵢ·cᵢ. PUR,
+/// essayé.
+pub(super) fn group_opacities(opacities: &[f32], group: f32) -> Vec<f32> {
+    let mut out = vec![0.0; opacities.len()];
+    // Au-dessus du calque : la somme de leurs poids, et ce qu'ils laissent passer.
+    let (mut above, mut clear) = (0.0_f32, 1.0_f32);
+    for (index, opacity) in opacities.iter().enumerate().rev() {
+        let weight = opacity * clear;
+        let rest = 1.0 - group * above;
+        out[index] = if rest > 1e-6 {
+            (weight / rest).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        above += weight;
+        clear *= 1.0 - opacity;
+    }
+    out
+}
+
+/// Un décor posé : sa diapositive, le départ de son travelling, et son NUMÉRO — l'identité de ses
+/// calques (une diapositive quittée puis revenue est deux fois à l'écran).
+#[derive(Clone)]
+struct Placed {
+    slide: StageSlide,
+    since: Instant,
+    serial: u64,
+}
+
+impl Placed {
+    fn id(&self) -> String {
+        format!("{}~{}", self.slide.key, self.serial)
+    }
+
+    fn travel(&self) -> f32 {
+        (self.since.elapsed().as_secs_f32() / ROTATE.as_secs_f32()).clamp(0.0, 1.0)
     }
 }
 
 #[derive(Default)]
 pub(super) struct BackdropTrack {
-    /// Le décor montré, et depuis quand (son travelling et son fondu partent de là).
-    shown: Option<(StageSlide, Instant)>,
-    /// Le décor quitté, plein dessous le temps du fondu, et où en était son travelling.
-    leaving: Option<(StageSlide, f32)>,
+    /// Le décor montré.
+    shown: Option<Placed>,
+    /// Les décors quittés, du dessous au dessus, chacun FIGÉ à l'opacité où le changement l'a pris
+    /// (plein, hors d'un changement en plein fondu), sous le montré le temps de son fondu. Leur
+    /// travelling continue : celui de la référence ne s'arrête pas à la sortie.
+    leaving: Vec<(Placed, f32)>,
     /// La diapositive voulue, et depuis quand elle attend ses images.
     wanted: Option<(StageSlide, Instant)>,
     /// Le premier décor de la bannière : son apparition est courte (`ENTRY_FADE`).
     entry: bool,
+    /// Le numéro du dernier décor posé.
+    serial: u64,
 }
 
 impl BackdropTrack {
@@ -63,19 +103,25 @@ impl BackdropTrack {
         // Une bannière qui ne montrait rien prend la place tout de suite (son entrée est courte).
         if self.shown.is_none() {
             self.entry = true;
-            self.shown = Some((slide.clone(), Instant::now()));
+            let placed = self.place(slide.clone());
+            self.shown = Some(placed);
         }
         // Même titre, autres adresses : on les prend sans fondu.
-        if let Some((shown, _)) = self.shown.as_mut()
-            && shown.key == slide.key
+        if let Some(shown) = self.shown.as_mut()
+            && shown.slide.key == slide.key
         {
-            *shown = slide.clone();
+            shown.slide = slide.clone();
         }
         self.wanted = Some((slide, Instant::now()));
     }
 
-    fn travel(since: Instant) -> f32 {
-        (since.elapsed().as_secs_f32() / ROTATE.as_secs_f32()).clamp(0.0, 1.0)
+    fn place(&mut self, slide: StageSlide) -> Placed {
+        self.serial += 1;
+        Placed {
+            slide,
+            since: Instant::now(),
+            serial: self.serial,
+        }
     }
 
     /// La diapositive qui attend ses images (à demander à `images::decoded` : son fond et son halo) ;
@@ -90,21 +136,40 @@ impl BackdropTrack {
     /// réponse de `images::decoded` pour chacun), sans image, ou passé `SLIDE_WAIT` ; vrai tant qu'il
     /// reste à attendre ou à fondre (l'horloge de la bannière doit battre).
     pub(super) fn settle(&mut self, image: Option<bool>, halo: Option<bool>) -> bool {
-        if let Some((wanted, since)) = &self.wanted
-            && self.waiting()
-        {
-            let image_ready = wanted.image_url.is_none() || image.is_some();
-            let halo_ready = wanted.halo_url.is_none() || halo.is_some();
-            if (image_ready && halo_ready) || since.elapsed() >= SLIDE_WAIT {
-                self.entry = self.shown.is_none();
-                self.leaving = self.shown.take().map(|(old, at)| (old, Self::travel(at)));
-                self.shown = Some((wanted.clone(), Instant::now()));
-            }
+        let ready = self
+            .wanted
+            .as_ref()
+            .filter(|_| self.waiting())
+            .and_then(|(wanted, since)| {
+                let image_ready = wanted.image_url.is_none() || image.is_some();
+                let halo_ready = wanted.halo_url.is_none() || halo.is_some();
+                ((image_ready && halo_ready) || since.elapsed() >= SLIDE_WAIT).then(|| wanted.clone())
+            });
+        if let Some(wanted) = ready {
+            self.switch(wanted);
         }
-        if self.leaving.is_some() && !self.crossfading() {
-            self.leaving = None;
+        if !self.crossfading() {
+            self.leaving.clear();
         }
         self.waiting() || self.animating()
+    }
+
+    /// La voulue prend la place ; le montré passe dessous, figé là où en était son fondu.
+    fn switch(&mut self, slide: StageSlide) {
+        let reached = self.arriving();
+        self.entry = self.shown.is_none();
+        if let Some(old) = self.shown.take() {
+            // Plein, il cachait déjà tout ce qu'il recouvrait.
+            if reached >= 1.0 {
+                self.leaving.clear();
+            }
+            self.leaving.push((old, reached));
+            if self.leaving.len() > MAX_LEAVING {
+                self.leaving.remove(0);
+            }
+        }
+        let placed = self.place(slide);
+        self.shown = Some(placed);
     }
 
     /// Un fondu court (fond, halo) : il se joue à la cadence de l'écran.
@@ -114,46 +179,45 @@ impl BackdropTrack {
 
     fn waiting(&self) -> bool {
         match (&self.wanted, &self.shown) {
-            (Some((wanted, _)), Some((shown, _))) => wanted.key != shown.key,
+            (Some((wanted, _)), Some(shown)) => wanted.key != shown.slide.key,
             (Some(_), None) => true,
             _ => false,
         }
     }
 
     fn arriving(&self) -> f32 {
-        self.shown.as_ref().map_or(1.0, |(_, since)| {
-            motion::fade(since.elapsed(), if self.entry { ENTRY_FADE } else { CROSSFADE })
+        self.shown.as_ref().map_or(1.0, |shown| {
+            motion::fade(shown.since.elapsed(), if self.entry { ENTRY_FADE } else { CROSSFADE })
         })
     }
 
-    /// Depuis quand le décor montré a pris la place (`None` : aucun décor quitté).
-    fn since_switch(&self) -> Option<Duration> {
-        self.leaving.as_ref()?;
-        self.shown.as_ref().map(|(_, since)| since.elapsed())
-    }
-
-    /// Le décor quitté est encore sous le montré (le fondu enchaîné court).
+    /// Des décors quittés sont encore sous le montré (le fondu enchaîné court).
     fn crossfading(&self) -> bool {
-        self.since_switch().is_some_and(|elapsed| elapsed < BACKDROP_EXIT)
+        !self.leaving.is_empty()
+            && self
+                .shown
+                .as_ref()
+                .is_some_and(|shown| shown.since.elapsed() < BACKDROP_EXIT)
     }
 
-    /// Les calques du fond : le quitté plein, le montré en fondu, la voulue chargée invisible.
+    /// Les décors à peindre, du dessous au dessus, chacun à son opacité dans le fondu.
+    fn stack(&self) -> Vec<(&Placed, f32)> {
+        let leaving = self.leaving.iter().filter(|_| self.crossfading());
+        let mut out: Vec<(&Placed, f32)> = leaving.map(|(placed, opacity)| (placed, *opacity)).collect();
+        out.extend(self.shown.as_ref().map(|shown| (shown, self.arriving())));
+        out
+    }
+
+    /// Les calques du fond : les quittés, le montré en fondu, la voulue chargée invisible.
     pub(super) fn layers(&self, frame: Size<Pixels>) -> Vec<Div> {
-        let mut out = Vec::new();
-        if let Some((old, at)) = &self.leaving
-            && self.crossfading()
-        {
-            out.push(layers::backdrop(&old.key, old.image_url.clone(), frame, *at, 1.0));
-        }
-        if let Some((slide, since)) = &self.shown {
-            out.push(layers::backdrop(
-                &slide.key,
-                slide.image_url.clone(),
-                frame,
-                Self::travel(*since),
-                self.arriving(),
-            ));
-        }
+        let mut out: Vec<Div> = self
+            .stack()
+            .into_iter()
+            .map(|(placed, opacity)| {
+                let url = placed.slide.image_url.clone();
+                layers::backdrop(&placed.id(), url, frame, placed.travel(), opacity)
+            })
+            .collect();
         // Chargée d'avance, invisible : `0.001` et non 0 (une opacité nulle ne peint rien).
         if let Some(wanted) = self.awaited() {
             out.push(layers::backdrop(
@@ -167,25 +231,20 @@ impl BackdropTrack {
         out
     }
 
-    /// Les calques du HALO, au même pas : le quitté sous le montré (`halo_under`), le montré en fondu,
-    /// celui de la voulue chargé invisible.
+    /// Les calques du HALO, au même pas : la pile du fond, aux opacités du fondu de groupe
+    /// (`group_opacities`), et celui de la voulue chargé invisible.
     pub(super) fn halos(&self, frame: Size<Pixels>) -> Vec<Div> {
-        let mut out = Vec::new();
-        if let Some((old, at)) = &self.leaving
-            && self.crossfading()
-        {
-            let under = halo_under(self.arriving(), layers::halo_opacity());
-            out.push(layers::halo(&old.key, old.halo_url.clone(), frame, *at, under));
-        }
-        if let Some((slide, since)) = &self.shown {
-            out.push(layers::halo(
-                &slide.key,
-                slide.halo_url.clone(),
-                frame,
-                Self::travel(*since),
-                self.arriving(),
-            ));
-        }
+        let stack = self.stack();
+        let opacities: Vec<f32> = stack.iter().map(|(_, opacity)| *opacity).collect();
+        let painted = group_opacities(&opacities, layers::halo_opacity());
+        let mut out: Vec<Div> = stack
+            .into_iter()
+            .zip(painted)
+            .map(|((placed, _), opacity)| {
+                let url = placed.slide.halo_url.clone();
+                layers::halo(&placed.id(), url, frame, placed.travel(), opacity)
+            })
+            .collect();
         if let Some(wanted) = self.awaited() {
             out.push(layers::halo(&wanted.key, wanted.halo_url.clone(), frame, 0.0, 0.001));
         }

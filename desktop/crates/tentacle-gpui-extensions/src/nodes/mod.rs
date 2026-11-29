@@ -25,6 +25,7 @@ mod grid;
 mod header;
 mod header_card;
 mod list;
+mod list_compact;
 mod more;
 mod progress;
 mod rating;
@@ -32,6 +33,7 @@ mod selection;
 mod settings;
 mod steps;
 mod table;
+mod table_width;
 mod tabs;
 mod tiles;
 mod toolbar;
@@ -144,9 +146,10 @@ impl Pane {
                 children,
                 look: Some(ViewSectionLook::Card),
                 ..
-            } => self
-                .card_section(key, title.as_deref(), subtitle.as_deref(), children, window, cx)
-                .into_any_element(),
+            } => list_compact::inside_card(|| {
+                self.card_section(key, title.as_deref(), subtitle.as_deref(), children, window, cx)
+            })
+            .into_any_element(),
             ViewNode::Section {
                 title,
                 subtitle,

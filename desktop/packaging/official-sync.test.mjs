@@ -1,7 +1,7 @@
 // Essais de la règle de synchronisation clone → dépôt officiel (`official-sync-lib.mjs`).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { deriveRootManifest, lockNames, lockSubsetProblems, MIRRORED, mtimePlan } from './official-sync-lib.mjs';
+import { deriveRootManifest, dirMtimePlan, lockNames, lockSubsetProblems, MIRRORED, mtimePlan } from './official-sync-lib.mjs';
 
 const manifest = `# En-tête du clone
 [workspace]
@@ -79,4 +79,18 @@ test('les dates : un fichier inchangé garde la sienne, un fichier changé ou no
   assert.equal(plan.get('b.rs'), now); // changé : jamais la date du commit, qui peut précéder une construction
   assert.equal(plan.get('c.rs'), now); // nouveau
   assert.equal(plan.size, 3);
+});
+
+test('les dates des dossiers : mêmes entrées, même date ; une entrée de plus ou de moins, maintenant', () => {
+  const old = new Date('2026-11-29T02:00:00Z');
+  const now = new Date('2026-11-29T07:00:00Z');
+  const previous = new Map([
+    ['kit/icons', { mtime: old, children: ['a.svg', 'b.svg'] }],
+    ['kit/flags', { mtime: old, children: ['FR.svg'] }],
+  ]);
+  const current = new Map([['kit/icons', ['a.svg', 'b.svg']], ['kit/flags', ['FR.svg', 'IT.svg']], ['kit/new', ['x.rs']]]);
+  const plan = new Map(dirMtimePlan(previous, current, now));
+  assert.equal(plan.get('kit/icons'), old); // un `build.rs` qui le surveille n'a rien à refaire
+  assert.equal(plan.get('kit/flags'), now);
+  assert.equal(plan.get('kit/new'), now);
 });

@@ -212,6 +212,14 @@ impl FieldSet {
     fn row(&mut self, field: &ViewField, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let control = self.control(field, window, cx);
         match (self.layout, field.kind) {
+            // En ligne (cellule de tableau, bout d'une rangée), un champ de saisie n'a pas de place à
+            // lui : la largeur de CEF (`max-w-[8rem]` pour un nombre).
+            (FieldLayout::Inline, ViewFieldKind::Number) => {
+                div().w(px(128.0)).flex_shrink_0().child(control).into_any_element()
+            }
+            (FieldLayout::Inline, ViewFieldKind::Text | ViewFieldKind::Url | ViewFieldKind::Secret) => {
+                div().w(px(240.0)).flex_shrink_0().child(control).into_any_element()
+            }
             (FieldLayout::Inline, _) => control,
             // En barre d'outils : la recherche et un sélecteur se disent eux-mêmes (texte d'attente,
             // choix courant), un interrupteur garde ses mots à sa gauche.

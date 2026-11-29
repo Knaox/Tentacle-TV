@@ -74,6 +74,9 @@ pub struct Ui {
     pub sticky: Option<(String, tentacle_client::ViewNode)>,
     pub sticky_offset: std::rc::Rc<std::cell::Cell<Option<f32>>>,
     pub sticky_pinned: bool,
+    /// Le BAS de cette barre dans la fenêtre (accrochée ou non), relevé à la peinture : la
+    /// mini-carte d'aperçu d'une case ne monte pas dessus (`safeTopFor` de la référence).
+    pub sticky_bottom: std::rc::Rc<std::cell::Cell<Option<f32>>>,
 }
 
 impl Ui {

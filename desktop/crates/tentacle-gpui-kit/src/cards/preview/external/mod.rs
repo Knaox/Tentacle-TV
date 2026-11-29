@@ -21,6 +21,6 @@ mod tray;
 
 pub use layer::PreviewCard;
 pub use rail::rail_lead;
-pub use session::{MiniContent, MiniStars};
+pub use session::{Ceiling, MiniContent, MiniStars};
 pub use title::{TitleRef, title_of};
 pub use tray::{MiniAct, MiniButton, MiniTone};

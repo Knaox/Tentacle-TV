@@ -37,6 +37,30 @@ enum Tone {
     Quiet,
     /// Une bascule ou un geste : l'encre seule, un voile clair au survol.
     Plain,
+    /// Une bascule ALLUMÉE (`pressed`) : un voile clair `white/15`, son glyphe plein à cette encre.
+    On(Rgba),
+}
+
+/// Une bascule allumée (`ViewAction.pressed`) : son glyphe PLEIN et son encre — le cœur à l'accent de
+/// marque, le reste au blanc des médias (`PosterHover` : `watchlist.active`, `favorite.active`).
+fn pressed_look(action: &ViewAction, glyph: Icon) -> Option<(Icon, Tone)> {
+    if action.pressed != Some(true) {
+        return None;
+    }
+    let p = theme::palette();
+    let liked = matches!(
+        action.action,
+        ViewDo::Title {
+            act: ViewTitleAct::Like,
+            ..
+        }
+    );
+    let full = match glyph {
+        Icon::BookmarkSimple => Icon::BookmarkSimpleFill,
+        Icon::Heart => Icon::HeartFill,
+        other => other,
+    };
+    Some((full, Tone::On(if liked { p.brand_accent } else { p.on_media_primary })))
 }
 
 /// Le geste « noter » d'une case : le titre visé.
@@ -90,6 +114,7 @@ impl Pane {
             Tone::Brand => p.cta_brand_fg,
             Tone::Quiet => p.on_media_primary,
             Tone::Plain => p.on_media_secondary,
+            Tone::On(ink) => ink,
         };
         let mut round = div()
             .id(look::id(scope, &format!("tray-{}", action.id)))
@@ -111,6 +136,7 @@ impl Pane {
                 .border_1()
                 .border_color(theme::hex_alpha(0xFFFFFF, 0.3)),
             Tone::Plain => round,
+            Tone::On(_) => round.bg(theme::hex_alpha(0xFFFFFF, 0.15)),
         };
         if busy {
             return round
@@ -141,6 +167,7 @@ impl Pane {
                         Tone::Brand => style,
                         Tone::Quiet => style.bg(theme::hex_alpha(0xFFFFFF, 0.3)),
                         Tone::Plain => style.bg(theme::hex_alpha(0xFFFFFF, 0.1)),
+                        Tone::On(_) => style,
                     })
                     .on_click(cx.listener(move |pane, _, _, cx| {
                         cx.stop_propagation();
@@ -180,7 +207,10 @@ impl Pane {
                 continue;
             }
             match look::action_glyph(action) {
-                Some(glyph) => buttons.push(self.capsule_button(scope, action, glyph, Tone::Plain, live, cx)),
+                Some(glyph) => {
+                    let (glyph, tone) = pressed_look(action, glyph).unwrap_or((glyph, Tone::Plain));
+                    buttons.push(self.capsule_button(scope, action, glyph, tone, live, cx));
+                }
                 None => plain.push(action.clone()),
             }
         }
@@ -237,5 +267,40 @@ impl Pane {
         clip.above(px(band))
             .child(hover_veil(clip, band > 0.0).opacity(motion.veil()))
             .child(group)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use tentacle_client::{ViewAction, ViewActionTone, ViewDo, ViewTitleAct};
+    use tentacle_gpui_kit::Icon;
+
+    use super::{Tone, pressed_look};
+
+    fn toggle(act: ViewTitleAct, pressed: Option<bool>) -> ViewAction {
+        ViewAction {
+            id: "t".into(),
+            label: "t".into(),
+            icon: None,
+            tone: ViewActionTone::Quiet,
+            confirm: None,
+            disabled: false,
+            pressed,
+            action: ViewDo::Title {
+                act,
+                title: "movie:1".into(),
+            },
+        }
+    }
+
+    #[test]
+    fn a_pressed_toggle_is_drawn_full() {
+        let on = pressed_look(&toggle(ViewTitleAct::Watchlist, Some(true)), Icon::BookmarkSimple);
+        assert!(matches!(on, Some((Icon::BookmarkSimpleFill, Tone::On(_)))));
+        let liked = pressed_look(&toggle(ViewTitleAct::Like, Some(true)), Icon::Heart);
+        assert!(matches!(liked, Some((Icon::HeartFill, Tone::On(_)))));
+        // Éteinte ou inconnue : dessinée éteinte.
+        assert!(pressed_look(&toggle(ViewTitleAct::Like, Some(false)), Icon::Heart).is_none());
+        assert!(pressed_look(&toggle(ViewTitleAct::Watchlist, None), Icon::BookmarkSimple).is_none());
     }
 }

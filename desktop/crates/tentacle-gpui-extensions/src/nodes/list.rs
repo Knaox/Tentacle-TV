@@ -30,7 +30,13 @@ impl Pane {
             return div();
         };
         let extra: Vec<ViewListItem> = self.ui.more.get(key).map(|more| more.list.clone()).unwrap_or_default();
-        let mut list = div().w_full().flex().flex_col().gap(px(6.0));
+        // Dans une carte, la liste SERRÉE (`list_compact.rs`) : des lignes jointives séparées d'un filet.
+        let compact = super::list_compact::in_card();
+        let mut list = div()
+            .w_full()
+            .flex()
+            .flex_col()
+            .when(!compact, |list| list.gap(px(6.0)));
         if items.is_empty() && extra.is_empty() {
             return match empty {
                 Some(empty) => list.child(self.empty_block(key, empty, cx)),
@@ -40,8 +46,12 @@ impl Pane {
         list = list
             .children(self.collection_head(key, select.as_ref(), cx))
             .children(self.selection_bar(key, select.as_ref(), cx));
-        for item in items.iter().chain(extra.iter()) {
-            list = list.child(self.list_row(key, item, *thumb, window, cx));
+        let p = theme::palette();
+        for (index, item) in items.iter().chain(extra.iter()).enumerate() {
+            let row = self.list_row(key, item, *thumb, compact, window, cx);
+            list = list.child(row.when(compact && index > 0, |row| {
+                row.border_t_1().border_color(p.border_subtle)
+            }));
         }
         list.children(self.more_footer(key, more.as_ref(), MoreKind::List, cx))
     }
@@ -51,6 +61,7 @@ impl Pane {
         key: &str,
         item: &ViewListItem,
         thumb: ViewThumb,
+        compact: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Div {
@@ -98,60 +109,65 @@ impl Pane {
             _ => None,
         };
 
-        // L'ordre de la référence : le titre, sa méta, PUIS les pastilles d'état sur leur ligne.
-        let mut words = div().min_w_0().flex_1().flex().flex_col().gap(px(3.0)).child(
-            div()
-                .min_w_0()
-                .text_size(px(15.0))
-                .line_height(px(21.0))
-                .font_weight(WEIGHT_SEMIBOLD)
-                .text_color(p.text_primary)
-                .child(item.title.clone()),
-        );
-        if let Some(subtitle) = &item.subtitle {
-            words = words.child(
-                div()
-                    .text_size(px(13.0))
-                    .line_height(px(18.0))
-                    .text_color(p.text_secondary)
-                    .child(subtitle.clone()),
-            );
-        }
-        // Une phrase d'état d'UNE ligne se lit À CÔTÉ de sa pastille (`RequestRow` : « ⏱ Demandé  Pas encore
-        // trouvé… ») ; un texte de plusieurs paragraphes reste dessous.
-        let inline = item
-            .text
-            .as_ref()
-            .filter(|text| !item.badges.is_empty() && !text.contains('\n'));
-        if let Some(badges) = look::badges(&item.badges) {
-            let phrase = inline.map(|text| {
+        let mut words = if compact {
+            super::list_compact::compact_words(item)
+        } else {
+            // L'ordre de la référence : le titre, sa méta, PUIS les pastilles d'état sur leur ligne.
+            let mut words = div().min_w_0().flex_1().flex().flex_col().gap(px(3.0)).child(
                 div()
                     .min_w_0()
-                    .text_size(px(14.0))
-                    .line_height(px(20.0))
-                    .text_color(p.text_secondary)
-                    .child(text.clone())
-            });
-            words = words.child(badges.mt(px(3.0)).gap(px(8.0)).children(phrase));
-        }
-        if let Some(text) = item.text.as_ref().filter(|_| inline.is_none()) {
-            words = words.child(
-                div()
-                    .text_size(px(13.0))
-                    .line_height(px(19.0))
-                    .text_color(p.text_tertiary)
-                    .child(paragraphs(text, 2.0, None)),
+                    .text_size(px(15.0))
+                    .line_height(px(21.0))
+                    .font_weight(WEIGHT_SEMIBOLD)
+                    .text_color(p.text_primary)
+                    .child(item.title.clone()),
             );
-        }
-        if let Some(line) = look::meta_line(&item.meta) {
-            words = words.child(
-                div()
-                    .text_size(px(12.0))
-                    .font_weight(WEIGHT_MEDIUM)
-                    .text_color(p.text_tertiary)
-                    .child(line),
-            );
-        }
+            if let Some(subtitle) = &item.subtitle {
+                words = words.child(
+                    div()
+                        .text_size(px(13.0))
+                        .line_height(px(18.0))
+                        .text_color(p.text_secondary)
+                        .child(subtitle.clone()),
+                );
+            }
+            // Une phrase d'état d'UNE ligne se lit À CÔTÉ de sa pastille (`RequestRow` : « ⏱ Demandé  Pas encore
+            // trouvé… ») ; un texte de plusieurs paragraphes reste dessous.
+            let inline = item
+                .text
+                .as_ref()
+                .filter(|text| !item.badges.is_empty() && !text.contains('\n'));
+            if let Some(badges) = look::badges(&item.badges) {
+                let phrase = inline.map(|text| {
+                    div()
+                        .min_w_0()
+                        .text_size(px(14.0))
+                        .line_height(px(20.0))
+                        .text_color(p.text_secondary)
+                        .child(text.clone())
+                });
+                words = words.child(badges.mt(px(3.0)).gap(px(8.0)).children(phrase));
+            }
+            if let Some(text) = item.text.as_ref().filter(|_| inline.is_none()) {
+                words = words.child(
+                    div()
+                        .text_size(px(13.0))
+                        .line_height(px(19.0))
+                        .text_color(p.text_tertiary)
+                        .child(paragraphs(text, 2.0, None)),
+                );
+            }
+            if let Some(line) = look::meta_line(&item.meta) {
+                words = words.child(
+                    div()
+                        .text_size(px(12.0))
+                        .font_weight(WEIGHT_MEDIUM)
+                        .text_color(p.text_tertiary)
+                        .child(line),
+                );
+            }
+            words
+        };
         words = words.children(media::logos(&scope, &item.logos, 20.0, 6, cx).map(|row| row.mt(px(2.0))));
         if let Some(progress) = &item.progress {
             words = words.child(div().mt(px(4.0)).child(self.progress_bar(progress, false)));
@@ -165,6 +181,9 @@ impl Pane {
             words = words.child(div().mt(px(6.0)).flex().child(button));
         }
         let mut tail = div().flex_none().flex().items_center().gap(px(8.0));
+        if compact {
+            tail = tail.children(super::list_compact::compact_badges(item));
+        }
         if !selecting {
             if !item.controls.is_empty() {
                 let change = item
@@ -214,12 +233,15 @@ impl Pane {
         let row = div()
             .id(look::id(&scope, "row"))
             .w_full()
-            .px(px(12.0))
-            .py(px(10.0))
+            .when(compact, |row| row.py(px(12.0)).items_start().gap(px(16.0)))
+            .when(!compact, |row| {
+                row.px(px(12.0))
+                    .py(px(10.0))
+                    .items_center()
+                    .gap(px(14.0))
+                    .rounded(theme::RADIUS_LG)
+            })
             .flex()
-            .items_center()
-            .gap(px(14.0))
-            .rounded(theme::RADIUS_LG)
             .children(bench::probe(format!("ext.item.{}", item.id)))
             .when(selecting, |row| row.child(check(chosen)))
             .children(lead)

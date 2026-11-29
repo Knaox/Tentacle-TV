@@ -43,12 +43,25 @@ pub type MiniStars = std::rc::Rc<dyn Fn(&mut gpui::Window, &mut App) -> gpui::An
 /// Un cadre relevé à la peinture, et quand.
 pub(super) type Seen = (Bounds<Pixels>, std::time::Instant);
 
+/// Le bas d'une barre accrochée de la page, dans la fenêtre (points) ; `None` : pas encore relevé.
+pub type Ceiling = Rc<Cell<Option<f32>>>;
+
+/// Le haut que la mini-carte ne dépasse pas : la barre de l'app, ou plus bas une barre accrochée de
+/// la page si elle est AU-DESSUS de la case (`safeTopFor` de la référence). PUR, testé.
+pub(super) fn safe_top(app: f32, bar_bottom: Option<f32>, anchor_top: f32) -> f32 {
+    bar_bottom
+        .filter(|bottom| *bottom <= anchor_top)
+        .map_or(app, |bottom| bottom.max(app))
+}
+
 pub struct PreviewSession {
     pub(super) key: String,
     pub(super) title: TitleRef,
     pub(super) shape: PreviewShape,
     /// La rangée de la case (son nœud dans la vue) ; `None` : une grille, la mini-carte passe dessus.
     pub(super) rail: Option<String>,
+    /// Le bas d'une barre accrochée de la page (fenêtre, points), relevé à la peinture par l'hôte.
+    pub(super) ceiling: Option<Ceiling>,
     pub(super) content: Option<MiniContent>,
     /// La taille de l'image de la case (la mini-carte part d'elle).
     pub(super) frame: Size<Pixels>,
@@ -91,6 +104,7 @@ impl PreviewSession {
             title,
             shape,
             rail,
+            ceiling: None,
             content: None,
             frame: size(gpui::px(0.0), gpui::px(0.0)),
             preview: None,
@@ -191,12 +205,16 @@ impl PreviewHost for PreviewSession {
         let viewport = self.viewport;
         let shape = self.shape;
         let client = engine::client(cx);
+        // La mini-carte reste sous la bande de titre et la barre du haut, et sous une barre accrochée
+        // de la page qui est au-dessus de la case.
+        let app_top = f32::from(theme::BAND_HEIGHT + theme::TOPNAV_HEIGHT);
+        let bar = self.ceiling.as_ref().and_then(|ceiling| ceiling.get());
+        let top = safe_top(app_top, bar, f32::from(anchor.origin.y));
         cx.spawn(async move |session, cx| {
             let frame = PreviewViewport {
                 width: f64::from(f32::from(viewport.width)),
                 height: f64::from(f32::from(viewport.height)),
-                // La mini-carte reste sous la bande de titre et la barre du haut.
-                safe_top: f64::from(f32::from(theme::BAND_HEIGHT + theme::TOPNAV_HEIGHT)),
+                safe_top: f64::from(top),
             };
             let placement = ask::place(&client, rect_of(anchor), shape, frame).await;
             let _ = session.update(cx, |session, cx| {
@@ -218,5 +236,22 @@ impl PreviewHost for PreviewSession {
 
     fn preview_lost_sight(&mut self, cx: &mut Context<Self>) {
         self.lost_sight(cx);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::safe_top;
+
+    #[test]
+    fn a_pinned_bar_above_the_card_lowers_the_ceiling() {
+        // Pas de barre : la barre de l'app.
+        assert_eq!(safe_top(106.0, None, 300.0), 106.0);
+        // Une barre accrochée au-dessus de la case : son bas.
+        assert_eq!(safe_top(106.0, Some(155.0), 160.0), 155.0);
+        // Une barre plus bas que le haut de la case : ignorée.
+        assert_eq!(safe_top(106.0, Some(400.0), 300.0), 106.0);
+        // Jamais au-dessus de la barre de l'app.
+        assert_eq!(safe_top(106.0, Some(40.0), 300.0), 106.0);
     }
 }

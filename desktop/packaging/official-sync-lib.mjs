@@ -122,3 +122,16 @@ export function mtimePlan(previous, present, changed, now) {
     return [file, changed.has(file) || before === undefined ? now : before];
   });
 }
+
+/** Les dates des DOSSIERS après la recopie : un dossier qui garde les mêmes entrées retrouve la sienne,
+ *  un dossier nouveau ou dont une entrée est partie ou arrivée prend `now`. Un `build.rs` qui surveille
+ *  un dossier (`rerun-if-changed=assets/icons`) relit ces dates : sans elles, toute synchronisation,
+ *  même sans rien changer au code, recompilait le kit et tout ce qui en dépend. */
+export function dirMtimePlan(previous, current, now) {
+  return [...current].map(([dir, children]) => {
+    const before = previous.get(dir);
+    const same = before !== undefined && before.children.length === children.length &&
+      before.children.every((name, i) => name === children[i]);
+    return [dir, same ? before.mtime : now];
+  });
+}

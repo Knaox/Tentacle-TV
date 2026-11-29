@@ -15,13 +15,13 @@ use crate::pane::forms::FieldSink;
 /// La place réservée aux gestes d'une rangée.
 const ACTIONS_WIDTH: f32 = 132.0;
 
-fn cell_box(column: &ViewColumn, first: bool) -> Div {
+/// La case d'une colonne : la première prend le reste ; les autres, la largeur de leur contenu
+/// (`table_width.rs`).
+fn cell_box(column: &ViewColumn, width: Option<f32>) -> Div {
     let cell = div().min_w_0().flex().items_center().gap(px(8.0));
-    // La première colonne nomme la rangée : elle prend deux parts.
-    let cell = if first {
-        cell.flex_grow(2.0).flex_shrink(1.0).flex_basis(px(0.0))
-    } else {
-        cell.flex_1()
+    let cell = match width {
+        None => cell.flex_1(),
+        Some(width) => cell.flex_none().w(px(width)),
     };
     match column.align {
         ViewAlign::Start => cell,
@@ -30,13 +30,51 @@ fn cell_box(column: &ViewColumn, first: bool) -> Div {
 }
 
 impl Pane {
-    fn cell(&mut self, scope: &str, cell: &ViewCell, cx: &mut Context<Self>) -> Vec<gpui::AnyElement> {
+    fn cell(&mut self, scope: &str, cell: &ViewCell, first: bool, cx: &mut Context<Self>) -> Vec<gpui::AnyElement> {
+        let p = theme::palette();
         let mut parts = Vec::new();
-        if let Some(text) = &cell.text {
-            parts.push(div().min_w_0().truncate().child(text.clone()).into_any_element());
-        }
-        if let Some(badge) = &cell.badge {
-            parts.push(look::badge(badge).into_any_element());
+        match (&cell.text, &cell.badge) {
+            // Un nom ET sa précision : la précision en LÉGENDE dessous (`rowheader` de la référence : le nom en
+            // gras, `text-xs` tertiaire), pas une pastille à côté qui couperait le nom.
+            (Some(text), Some(badge)) => parts.push(
+                div()
+                    .min_w_0()
+                    .flex()
+                    .flex_col()
+                    .child(
+                        div()
+                            .min_w_0()
+                            .truncate()
+                            .when(first, |name| name.font_weight(WEIGHT_SEMIBOLD))
+                            .child(text.clone()),
+                    )
+                    .child(
+                        div()
+                            .mt(px(2.0))
+                            .min_w_0()
+                            .truncate()
+                            .text_size(px(12.0))
+                            .line_height(px(16.0))
+                            .text_color(p.text_tertiary)
+                            .child(badge.label.clone()),
+                    )
+                    .into_any_element(),
+            ),
+            (text, badge) => {
+                if let Some(text) = text {
+                    parts.push(
+                        div()
+                            .min_w_0()
+                            .truncate()
+                            .when(first, |name| name.font_weight(WEIGHT_SEMIBOLD))
+                            .child(text.clone())
+                            .into_any_element(),
+                    );
+                }
+                if let Some(badge) = badge {
+                    parts.push(look::badge(badge).into_any_element());
+                }
+            }
         }
         if let Some(control) = &cell.control {
             let sink = control
@@ -83,8 +121,13 @@ impl Pane {
             .text_size(px(12.0))
             .font_weight(WEIGHT_SEMIBOLD)
             .text_color(p.text_tertiary);
-        for (index, column) in columns.iter().enumerate() {
-            head = head.child(cell_box(column, index == 0).child(column.label.clone()));
+        let widths: Vec<Option<f32>> = columns
+            .iter()
+            .enumerate()
+            .map(|(index, column)| super::table_width::column_width(index, column, rows))
+            .collect();
+        for (column, width) in columns.iter().zip(&widths) {
+            head = head.child(cell_box(column, *width).child(column.label.clone()));
         }
         if with_actions {
             head = head.child(div().flex_none().w(px(ACTIONS_WIDTH)));
@@ -108,10 +151,10 @@ impl Pane {
                 .children(bench::probe(format!("ext.item.{}", row.id)));
             for (index, column) in columns.iter().enumerate() {
                 let parts = match row.cells.get(index) {
-                    Some(cell) => self.cell(&format!("{scope}/{}", column.key), cell, cx),
+                    Some(cell) => self.cell(&format!("{scope}/{}", column.key), cell, index == 0, cx),
                     None => Vec::new(),
                 };
-                line = line.child(cell_box(column, index == 0).children(parts));
+                line = line.child(cell_box(column, widths[index]).children(parts));
             }
             if with_actions {
                 let mut tools = div()

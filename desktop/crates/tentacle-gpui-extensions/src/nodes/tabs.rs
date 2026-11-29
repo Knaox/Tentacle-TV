@@ -157,6 +157,7 @@ impl Pane {
     /// la pile que si la mise en page a bougé sans défilement (jamais à chaque image).
     pub(super) fn sticky_probe(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let (me, offset, was) = (cx.weak_entity(), self.ui.sticky_offset.clone(), self.ui.sticky_pinned);
+        let bottom = self.ui.sticky_bottom.clone();
         let handle = self.stack.upgrade().map(|stack| stack.read(cx).scroll_handle());
         canvas(
             move |bounds, window, cx| {
@@ -165,6 +166,8 @@ impl Pane {
                 let top = handle.as_ref().map_or(0.0, |handle| -f32::from(handle.offset().y));
                 let at = f32::from(bounds.origin.y - edge) + top;
                 offset.set(Some(at));
+                // Accrochée, la pile la redessine au bord de la fenêtre de défilement : son bas y est.
+                bottom.set(Some(f32::from(bounds.origin.y.max(edge) + bounds.size.height)));
                 if sticky_pinned(top, Some(at)) != was {
                     cx.defer(move |cx| {
                         let _ = me.update(cx, |pane, cx| {
@@ -178,8 +181,7 @@ impl Pane {
         .absolute()
         .top_0()
         .left_0()
-        .w_full()
-        .h(px(1.0))
+        .size_full()
     }
 
     /// La barre accrochée, dessinée par la pile au bord haut de sa fenêtre de défilement (la même, sur

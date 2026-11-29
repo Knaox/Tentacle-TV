@@ -219,6 +219,11 @@ impl Pane {
             .child(
                 frame
                     .when(chosen, |frame| frame.border_2().border_color(p.accent))
+                    // `group-hover:-translate-y-0.5` : le logo d'une plateforme monte de 2 points au survol.
+                    .when(
+                        shape == CardShape::Square && item.image.is_some() && clickable,
+                        |frame| frame.group_hover(scope.clone(), |style| style.top(px(-2.0))),
+                    )
                     // `group-hover:ring-2 ring-brand/60` : le rond d'une personne s'entoure au survol.
                     .when(round && clickable, |frame| {
                         let brand = Rgba { a: 0.6, ..p.brand };

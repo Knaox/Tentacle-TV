@@ -15,7 +15,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, rmSync, rmdirSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { DERIVED, MIRRORED, deriveRootManifest, lockNames, lockSubsetProblems, mtimePlan } from './official-sync-lib.mjs';
+import { DERIVED, MIRRORED, deriveRootManifest, dirMtimePlan, lockNames, lockSubsetProblems, mtimePlan } from './official-sync-lib.mjs';
 
 function args() {
   const out = {};
@@ -43,6 +43,20 @@ function pruneEmpty(dir) {
   if (readdirSync(dir).length === 0) rmdirSync(dir);
 }
 
+/** Chaque dossier sous les chemins gérés : sa date et ses entrées (triées). */
+function dirsOf(to) {
+  const out = new Map();
+  const walk = (rel) => {
+    const abs = join(to, rel);
+    if (!existsSync(abs) || !statSync(abs).isDirectory()) return;
+    const entries = readdirSync(abs, { withFileTypes: true });
+    out.set(rel, { mtime: statSync(abs).mtime, children: entries.map((e) => e.name).sort() });
+    for (const e of entries) if (e.isDirectory()) walk(join(rel, e.name));
+  };
+  for (const p of MIRRORED) walk(p);
+  return out;
+}
+
 function cargoMetadata(to, locked) {
   // SANS `--no-deps` : c'est la résolution complète qui réécrit (élague) le verrou.
   const r = spawnSync('cargo', ['metadata', '--offline', '--format-version', '1',
@@ -61,6 +75,7 @@ const present = MIRRORED.filter((p) => git(from, 'ls-tree', '--name-only', sha, 
 // Les dates d'avant de chaque fichier géré, rendues plus bas à ceux qui n'ont pas changé.
 const previous = new Map(git(to, 'ls-files', '-z', '--', ...MIRRORED, ...DERIVED).split('\0').filter(Boolean)
   .filter((f) => existsSync(join(to, f))).map((f) => [f, statSync(join(to, f)).mtime]));
+const previousDirs = dirsOf(to);
 
 // 2. Les chemins recopiés : les fichiers suivis de la cible partent, ceux du commit arrivent.
 for (const file of git(to, 'ls-files', '-z', '--', ...MIRRORED).split('\0').filter(Boolean)) {
@@ -90,6 +105,8 @@ const changed = new Set(git(to, 'diff', '--name-only', '-z', '--', ...MIRRORED, 
 for (const [file, time] of mtimePlan(previous, [...wanted, ...DERIVED], changed, new Date())) {
   utimesSync(join(to, file), time, time);
 }
+const currentDirs = new Map([...dirsOf(to)].map(([dir, { children }]) => [dir, children]));
+for (const [dir, time] of dirMtimePlan(previousDirs, currentDirs, new Date())) utimesSync(join(to, dir), time, time);
 
 // 5. L'index, et le résumé. Un fichier que le `.gitignore` de la cible masquerait (`vendor/`,
 // `build/`…) manquerait en silence : la liste indexée doit être exactement celle du commit.
