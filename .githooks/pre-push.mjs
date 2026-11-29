@@ -14,8 +14,8 @@
 // de la machine. Activation : `git config core.hooksPath .githooks`, posée
 // automatiquement par le script « prepare » de la racine à chaque install.
 //
-// RUST. Le moteur et le bureau GPUI (`core/`, `desktop/`, `ui/crates/`) ne sont pas des paquets
-// pnpm : un changement qui les touche joue `desktop/packaging/check.sh` à sa portée (`checkRust`).
+// RUST. Le moteur et le bureau GPUI (`core/`, `apps/desktop/`) ne sont pas des paquets
+// pnpm : un changement qui les touche joue `apps/desktop/packaging/check.sh` à sa portée (`checkRust`).
 //
 // PORTÉE. On ne contrôle QUE les paquets touchés et ceux qui en dépendent
 // (sélecteur pnpm `...[<ref>]`). Toucher apps/mobile ne réveille pas le web ;
@@ -123,19 +123,19 @@ function changedPaths(base, refs) {
 }
 
 /**
- * Le RUST (moteur, bureau GPUI) : `desktop/packaging/check.sh`, à la portée du changement
+ * Le RUST (moteur, bureau GPUI) : `apps/desktop/packaging/check.sh`, à la portée du changement
  * (`.github/scripts/lib/rust-scope.mjs`) — fmt, clippy, essais. Base inconnue : tout.
  */
 function checkRust(base, refs) {
-  if (!existsSync('desktop/packaging/check.sh')) return;
+  if (!existsSync('apps/desktop/packaging/check.sh')) return;
   const paths = changedPaths(base, refs);
   const arg = checkArgument(paths ? rustScope(paths) : 'all');
   if (!arg) return;
   if (run('cargo --version', { capture: true }).code !== 0) {
     bail('le push touche le Rust et « cargo » est introuvable (installe rustup).');
   }
-  console.log(`\x1b[2m▸ qualité Rust : desktop/packaging/check.sh ${arg}\x1b[0m`);
-  if (run(`bash desktop/packaging/check.sh ${arg}`).code !== 0) bail('le contrôle Rust a échoué.');
+  console.log(`\x1b[2m▸ qualité Rust : apps/desktop/packaging/check.sh ${arg}\x1b[0m`);
+  if (run(`bash apps/desktop/packaging/check.sh ${arg}`).code !== 0) bail('le contrôle Rust a échoué.');
 }
 
 function main() {

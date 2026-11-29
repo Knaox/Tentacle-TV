@@ -1,5 +1,5 @@
 // Quelle coquille livre une version du bureau : Electron jusqu'à la 1.49.x, le bureau GPUI (Rust,
-// `desktop/`) à partir de la 1.50.0 — la coquille CEF, prévue pour la 1.50.0, n'a jamais été livrée
+// `apps/desktop/`) à partir de la 1.50.0 — la coquille CEF, prévue pour la 1.50.0, n'a jamais été livrée
 // (archivée le 29/11/2026). Zéro dépendance, testée hors ligne (test/desktop-shell.test.mjs).
 //
 // POURQUOI UNE GARDE. Une 1.50.0 livrée par une autre chaîne partirait sous le numéro réservé au
