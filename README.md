@@ -119,9 +119,9 @@ the overview notices the restarted server on its own.
 | Platform | Status | Get it | Technology |
 |----------|--------|--------|------------|
 | **Web** | ![Available](https://img.shields.io/badge/Available-22c55e?style=flat-square) | Served by your Tentacle server | React 19 + Vite 6 + Tailwind CSS |
-| **macOS** | ![Available](https://img.shields.io/badge/Available-22c55e?style=flat-square) | <a href="https://apps.apple.com/app/id6760205634"><img src="https://img.shields.io/badge/App_Store-000000?style=flat-square&logo=apple&logoColor=white" alt="App Store" /></a> | Native shell (CEF) + mpv player |
-| **Windows** | ![Available](https://img.shields.io/badge/Available-22c55e?style=flat-square) | <a href="https://apps.microsoft.com/detail/9NKHL0T84245"><img src="https://img.shields.io/badge/Microsoft_Store-0078D4?style=flat-square&logo=microsoftstore&logoColor=white" alt="Microsoft Store" /></a> | Native shell (CEF) + mpv player |
-| **Linux** | ![Available](https://img.shields.io/badge/Available-22c55e?style=flat-square) | <a href="https://github.com/Knaox/Tentacle-TV/releases"><img src="https://img.shields.io/badge/deb%20%C2%B7%20rpm%20%C2%B7%20pacman%20%C2%B7%20AppImage-FCC624?style=flat-square&logo=linux&logoColor=black" alt="Linux" /></a> | Native shell (CEF) + mpv player (HDR on Wayland) |
+| **macOS** | ![Available](https://img.shields.io/badge/Available-22c55e?style=flat-square) | <a href="https://apps.apple.com/app/id6760205634"><img src="https://img.shields.io/badge/App_Store-000000?style=flat-square&logo=apple&logoColor=white" alt="App Store" /></a> | Native app (Rust) + mpv player |
+| **Windows** | ![Available](https://img.shields.io/badge/Available-22c55e?style=flat-square) | <a href="https://apps.microsoft.com/detail/9NKHL0T84245"><img src="https://img.shields.io/badge/Microsoft_Store-0078D4?style=flat-square&logo=microsoftstore&logoColor=white" alt="Microsoft Store" /></a> | Native app (Rust) + mpv player |
+| **Linux** | ![Available](https://img.shields.io/badge/Available-22c55e?style=flat-square) | <a href="https://github.com/Knaox/Tentacle-TV/releases"><img src="https://img.shields.io/badge/deb%20%C2%B7%20rpm%20%C2%B7%20pacman%20%C2%B7%20AppImage-FCC624?style=flat-square&logo=linux&logoColor=black" alt="Linux" /></a> | Native app (Rust) + mpv player |
 | **iOS / iPadOS** | ![Available](https://img.shields.io/badge/Available-22c55e?style=flat-square) | <a href="https://apps.apple.com/app/id6760205634"><img src="https://img.shields.io/badge/App_Store-000000?style=flat-square&logo=apple&logoColor=white" alt="App Store" /></a> | React Native + Expo |
 | **Android** | ![Available](https://img.shields.io/badge/Available-22c55e?style=flat-square) | <a href="https://play.google.com/store/apps/details?id=com.tentacletv.mobile"><img src="https://img.shields.io/badge/Google_Play-414141?style=flat-square&logo=googleplay&logoColor=white" alt="Google Play" /></a> | React Native + Expo |
 | **Apple TV** | ![Available](https://img.shields.io/badge/Available-22c55e?style=flat-square) | <a href="https://apps.apple.com/app/id6760205634"><img src="https://img.shields.io/badge/App_Store-000000?style=flat-square&logo=apple&logoColor=white" alt="App Store" /></a> | React Native (tvOS) + AVPlayer |
@@ -135,9 +135,9 @@ the overview notices the restarted server on its own.
 | Plateforme | Statut | Où la trouver | Technologie |
 |------------|--------|---------------|-------------|
 | **Web** | ![Disponible](https://img.shields.io/badge/Disponible-22c55e?style=flat-square) | Servie par votre serveur Tentacle | React 19 + Vite 6 + Tailwind CSS |
-| **macOS** | ![Disponible](https://img.shields.io/badge/Disponible-22c55e?style=flat-square) | <a href="https://apps.apple.com/app/id6760205634"><img src="https://img.shields.io/badge/App_Store-000000?style=flat-square&logo=apple&logoColor=white" alt="App Store" /></a> | Coquille native (CEF) + lecteur mpv |
-| **Windows** | ![Disponible](https://img.shields.io/badge/Disponible-22c55e?style=flat-square) | <a href="https://apps.microsoft.com/detail/9NKHL0T84245"><img src="https://img.shields.io/badge/Microsoft_Store-0078D4?style=flat-square&logo=microsoftstore&logoColor=white" alt="Microsoft Store" /></a> | Coquille native (CEF) + lecteur mpv |
-| **Linux** | ![Disponible](https://img.shields.io/badge/Disponible-22c55e?style=flat-square) | <a href="https://github.com/Knaox/Tentacle-TV/releases"><img src="https://img.shields.io/badge/deb%20%C2%B7%20rpm%20%C2%B7%20pacman%20%C2%B7%20AppImage-FCC624?style=flat-square&logo=linux&logoColor=black" alt="Linux" /></a> | Coquille native (CEF) + lecteur mpv (HDR sous Wayland) |
+| **macOS** | ![Disponible](https://img.shields.io/badge/Disponible-22c55e?style=flat-square) | <a href="https://apps.apple.com/app/id6760205634"><img src="https://img.shields.io/badge/App_Store-000000?style=flat-square&logo=apple&logoColor=white" alt="App Store" /></a> | App native (Rust) + lecteur mpv |
+| **Windows** | ![Disponible](https://img.shields.io/badge/Disponible-22c55e?style=flat-square) | <a href="https://apps.microsoft.com/detail/9NKHL0T84245"><img src="https://img.shields.io/badge/Microsoft_Store-0078D4?style=flat-square&logo=microsoftstore&logoColor=white" alt="Microsoft Store" /></a> | App native (Rust) + lecteur mpv |
+| **Linux** | ![Disponible](https://img.shields.io/badge/Disponible-22c55e?style=flat-square) | <a href="https://github.com/Knaox/Tentacle-TV/releases"><img src="https://img.shields.io/badge/deb%20%C2%B7%20rpm%20%C2%B7%20pacman%20%C2%B7%20AppImage-FCC624?style=flat-square&logo=linux&logoColor=black" alt="Linux" /></a> | App native (Rust) + lecteur mpv |
 | **iOS / iPadOS** | ![Disponible](https://img.shields.io/badge/Disponible-22c55e?style=flat-square) | <a href="https://apps.apple.com/app/id6760205634"><img src="https://img.shields.io/badge/App_Store-000000?style=flat-square&logo=apple&logoColor=white" alt="App Store" /></a> | React Native + Expo |
 | **Android** | ![Disponible](https://img.shields.io/badge/Disponible-22c55e?style=flat-square) | <a href="https://play.google.com/store/apps/details?id=com.tentacletv.mobile"><img src="https://img.shields.io/badge/Google_Play-414141?style=flat-square&logo=googleplay&logoColor=white" alt="Google Play" /></a> | React Native + Expo |
 | **Apple TV** | ![Disponible](https://img.shields.io/badge/Disponible-22c55e?style=flat-square) | <a href="https://apps.apple.com/app/id6760205634"><img src="https://img.shields.io/badge/App_Store-000000?style=flat-square&logo=apple&logoColor=white" alt="App Store" /></a> | React Native (tvOS) + AVPlayer |
@@ -200,20 +200,24 @@ router ports and tests them from the outside.
 
 ## Desktop App
 
-Since **1.50.0** the desktop app is a native shell (`apps/desktop-cef`): the
-[Chromium Embedded Framework](https://github.com/chromiumembedded/cef) renders the web client, [SDL3](https://libsdl.org)
-owns the window and input, and **libmpv** is linked directly for the video (Direct Play, Dolby Vision, HDR, Atmos),
-composited under the page in the same window. The same code runs on macOS, Windows and Linux; macOS is the
-reference today, the Windows and Linux builds of this shell are still being tested. The app carries its own update
-engine (signed manifest, installed on quit) — see [`apps/desktop-cef/docs/MISE-A-JOUR.md`](apps/desktop-cef/docs/MISE-A-JOUR.md).
+Since **1.50.0** the desktop app is a **native Rust app** (`desktop/`), built on [GPUI](https://github.com/zed-industries/zed)
+(the UI framework of the Zed editor) over the shared Rust engine (`core/`) — no web view: every screen is native, and
+**libmpv** plays the video (Direct Play, Dolby Vision, HDR, Atmos), composited under the interface in the same window.
+macOS (Apple Silicon, with the real Liquid Glass of macOS 26) is the reference; the Windows build has not yet run on a
+real machine, and video on Linux is still to come. Details: [`docs/BUREAU.md`](docs/BUREAU.md).
 
-To run it from a checkout: `pnpm cef` (web build + native build, then the app). Prerequisites per system:
-[`apps/desktop-cef/README.md`](apps/desktop-cef/README.md).
+To run it from a checkout (Rust via [rustup](https://rustup.rs); the version is pinned by `rust-toolchain.toml`):
+
+```bash
+pnpm dev:desktop             # build, then open the app (options: pnpm dev:desktop -- --fresh | --debug | --sans-verre)
+pnpm desktop:deps            # macOS, once: the development libmpv (our mpv fork, LGPL)
+pnpm build:desktop           # the release package for this system, outside the repository
+```
 
 ### Linux
 
-The packages below (deb, rpm, pacman, AppImage) are those of the latest published release; packages of the new shell
-are in preparation.
+The packages below (deb, rpm, pacman, AppImage) are those of the latest published release (Electron, 1.49.x); the
+Linux packages of the Rust app will follow once it plays video on Linux.
 
 **One command, any distribution** — detects the format, installs the right package and adds the menu entry
 (`--uninstall` removes both):
@@ -235,16 +239,9 @@ The AppImage needs FUSE (`fuse2` on Arch, `libfuse2t64` on Ubuntu); the install 
 
 #### HDR, Wayland and X11
 
-**X.Org will never support HDR**: HDR on Linux goes through the Wayland `wp-color-management-v1` protocol. The
-new shell follows the desktop session:
-
-| Session | Video | HDR |
-|---------|-------|-----|
-| **Wayland** (any compositor) | a sub-surface under the page, in the app's own window — windowed or fullscreen | **yes**, with a colour-managed compositor |
-| **X11** | drawn by libmpv's render API inside the window; no picture-in-picture | no — tone-mapped to SDR |
-
-HDR needs a colour-managed compositor (KDE Plasma 6.2+, GNOME 48+, Hyprland), plus Mesa 25.1+ or a recent NVIDIA
-driver. A setting forces Wayland or X11.
+**X.Org will never support HDR**: HDR on Linux goes through the Wayland `wp-color-management-v1` protocol. The Linux
+video path of the Rust app (a sub-surface under the interface on Wayland, libmpv's render API on X11) is the next step
+of its player; the playback chain is ready (`desktop/packaging/linux/deps.sh`).
 
 ### First Launch
 
@@ -337,7 +334,8 @@ pnpm dev:web        # Web client → http://localhost:5173 (proxies /api to :300
 ### Other commands
 
 ```bash
-pnpm cef            # Desktop app (CEF shell: web build + native build, then the app)
+pnpm dev:desktop    # Desktop app (Rust, GPUI): build, then open
+pnpm check:desktop  # Rust checks: fmt, clippy, tests (engine and desktop)
 pnpm dev:mobile     # Expo app (iOS, Android)
 pnpm dev:tv         # Apple TV / Android TV app
 pnpm dev:webos      # LG webOS client
@@ -366,8 +364,7 @@ Releases are never triggered by a push: each platform has its own workflow, run 
 
 ```
 apps/
-  web/               React 19 + Vite 6 + Tailwind (web client, also the desktop UI)
-  desktop-cef/       Desktop shell: CEF + SDL3 + libmpv, in C++ (macOS, Windows, Linux)
+  web/               React 19 + Vite 6 + Tailwind (web client)
   mobile/            Expo 52 + React Native (iPhone, iPad, Android)
   tv/                React Native for Apple TV (tvOS) and Android TV
   tv-webos/          LG webOS shell (IPK); the client itself is a build variant of apps/web
@@ -384,6 +381,10 @@ packages/
   offline-core/      Offline engine shared by mobile and desktop
   plugins-api/       Plugin system interfaces
   brand-intro-native/ The start-up animation on TV and mobile
+
+desktop/             The desktop app in Rust on GPUI (its own cargo workspace) and its packaging
+core/                The Rust engine shared by every platform (tentacle-core)
+ui/crates/           tentacle-client (typed façade of the engine), tentacle-updater (desktop updates)
 
 stacks/              The two Docker Compose stacks
 brand/               The logo and every icon, generated from one source
@@ -464,7 +465,7 @@ structure.
 | Layer | Technology |
 |-------|------------|
 | Web | React 19, Vite 6, Tailwind CSS 3, Framer Motion 11 |
-| Desktop | C++ shell: CEF 156 (Chromium Embedded Framework), SDL3, libmpv (Windows, macOS, Linux) |
+| Desktop | Rust on GPUI (Zed's UI framework), libmpv, the shared Rust engine (macOS, Windows, Linux) |
 | Mobile | React Native 0.76, Expo 52, NativeWind 4 |
 | TV | React Native (react-native-tvos), AVPlayer (tvOS), ExoPlayer/Media3 (Android TV) |
 | Backend | Fastify 5, Prisma 6, SQLite |

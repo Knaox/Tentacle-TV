@@ -76,23 +76,23 @@ source dans l'onglet Licences. `DvCompatRenderer.kt` cite « JellyDV / VoidTV »
 (VoidTV : GPL-3.0) : aucun fichier équivalent dans VoidTV, technique et non copie ;
 de toute façon compatible AGPL.
 
-### Bureau — `apps/desktop-cef` (depuis la 1.50.0)
+### Bureau — `desktop/` (depuis la 1.50.0 : l'app GPUI, en Rust)
 
-Le bureau quitte Electron à la 1.50.0 : coquille **CEF** (Chromium Embedded Framework
-156, BSD-3-Clause, avis de Chromium dans `CREDITS-Chromium.html`) + **SDL3** (zlib) +
-**libmpv** liée directement ; nlohmann/json (MIT) et libsodium (ISC, statique) dans
-l'exécutable ; SQLite (domaine public) embarqué sous Windows seulement. Plus d'Electron
-ni de koffi dans le bureau (koffi reste dans Tentacle Server pour Windows). Détail :
-`apps/desktop-cef/THIRD-PARTY-LICENSES.md`.
+Le bureau quitte Electron à la 1.50.0 pour l'app **GPUI** de `desktop/` (Rust ; GPUI, Apache-2.0, et les crates de
+Zed qu'il tire) sur le moteur Rust `core/` (AGPL). La coquille CEF prévue pour la 1.50.0 n'a jamais été livrée
+(archivée le 29/11/2026). Les crates Rust LIÉES sont listées dans chaque paquet (`RUST-CRATES.txt`, tiré du verrou par
+`cargo tree` : `desktop/packaging/macos/licenses.sh`, `desktop/packaging/cross/licenses.sh`), avec `LICENSE` et
+`LICENSE-EXCEPTIONS`. Le rendu Metal de GPUI retouché pour le verre (`desktop/vendor/gpui-pre-apple`) garde sa licence
+Apache-2.0 (`desktop/vendor/README.md`).
 
 | Système | libmpv livrée | Licence effective | État |
 |---|---|---|---|
-| macOS (Apple Silicon) | fork `andrewrabert/mpv@ab0467ff24` + correctifs du dépôt, `-Dgpl=false` ; FFmpeg n9.0.2 `--disable-gpl --disable-nonfree` ; 20 dylibs dans `Contents/Frameworks` (`scripts/deps/paquet-deps.sh`) | LGPL-2.1+ | ✅ garde `CONFIG_GPL 0` au build ; dans `Contents/Resources/licenses` : `LICENSE`, `LICENSE-EXCEPTIONS`, `THIRD-PARTY-LICENSES.md`, `CEF.txt`, `CREDITS-Chromium.html` et les licences des 16 bibliothèques tierces (libsodium et nlohmann/json comprises) |
-| Windows | **la même DLL tierce** `libmpv-2.dll` (zhongfly/mpv-winbuild, variante LGPL, FFmpeg 8 `--enable-version3` + OpenSSL, statique), rangée dans `apps/desktop-cef/resources/windows/mpv/` | LGPL-3.0+ | ⚠️ révisions des bibliothèques liées dans la DLL introuvables ; aucune licence copiée par la recette Windows |
-| Linux | notre libmpv (même fork, correctifs Linux en plus), `-Dgpl=false`, liée au FFmpeg de la distribution | LGPL-2.1+ | ✅ plus de mpv GPL ; ⚠️ aucun paquet Linux de cette coquille encore, donc aucune licence jointe |
+| macOS (Apple Silicon, Intel) | fork `andrewrabert/mpv@ab0467ff24` + correctifs du dépôt, `-Dgpl=false` ; FFmpeg n9.0.2 `--disable-gpl --disable-nonfree` ; dylibs dans `Contents/Frameworks` (`desktop/packaging/deps/paquet-deps.sh`, Intel : `macos/deps/mac-x86_64.sh`) | LGPL-2.1+ | ✅ licences de la chaîne dans `Contents/Resources/licenses` |
+| Windows | **la même DLL tierce** `libmpv-2.dll` (zhongfly/mpv-winbuild, variante LGPL, FFmpeg 8 `--enable-version3` + OpenSSL, statique), rangée dans `desktop/packaging/windows/mpv/` | LGPL-3.0+ | ⚠️ révisions des bibliothèques liées dans la DLL introuvables ; aucune licence copiée par la recette Windows |
+| Linux | notre libmpv (même fork, correctifs Linux en plus), `-Dgpl=false` (`desktop/packaging/linux/deps.sh`), sinon celle du système | LGPL-2.1+ | ⚠️ pas encore de vidéo sous Linux : la chaîne n'est pas encore jointe aux paquets |
 
-Liaison dynamique partout : la libmpv du paquet se remplace par une version modifiée
-(« relier » de la LGPL). La variable `TENTACLE_MPV_LIB` d'Electron n'existe plus.
+Liaison dynamique partout (libmpv chargée à l'exécution) : la libmpv du paquet se remplace par une version modifiée
+(« relier » de la LGPL).
 
 > Jusqu'à la 1.4x, le bureau était Electron 43 (MIT, `LICENSES.chromium.html`) avec
 > koffi (MIT), mpv 0.40.0 LGPL sur macOS et mpv 0.41.0 **GPL** sous Linux (sortie X11) :
@@ -211,6 +211,7 @@ protégerait mieux la faculté d'accorder les permissions de `LICENSE-EXCEPTIONS
    que les principaux.
 8. **Dépôt** : `apps/desktop-electron` a quitté le dépôt avec la 1.50.0 — avec lui la mpv
    Homebrew GPL commitée `lib/mpv/libmpv.dylib` et les `libmpv-wrapper.*` ; `libmpv-2.dll`
-   (Windows) est gardée dans `apps/desktop-cef/resources/windows/mpv/`.
+   (Windows) est gardée dans `desktop/packaging/windows/mpv/` (la coquille CEF, qui l'avait,
+   est archivée).
 9. **Image** : retirer npm / corepack / yarn de l'étape finale ; figer `fftw-static` et
    l'URL de `tailwind.js` ; servir Inter en local aux iframes.

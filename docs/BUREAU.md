@@ -1,0 +1,94 @@
+# Le bureau de Tentacle TV — l'app GPUI, sur le moteur Rust
+
+Depuis le 29/11/2026, le bureau (macOS, Windows, Linux) est l'app **GPUI** de `desktop/` : l'interface refaite en Rust sur
+[GPUI](https://github.com/zed-industries/zed) (le cadre d'interface de Zed), identique à la coquille CEF qu'elle remplace,
+au-dessus du **moteur Rust** de `core/` (le même pour toutes les plateformes, `core/README.md`). Plus de webview : chaque
+écran est natif ; la vidéo est **libmpv**, rangée SOUS la vue de GPUI dans la même fenêtre.
+
+L'histoire : Electron jusqu'à la 1.49.x ; la coquille CEF (C++ : CEF + SDL3 + libmpv, `apps/desktop-cef`) prévue pour la
+1.50.0 n'a jamais été livrée ; le bureau Dioxus / Blitz du chantier a été abandonné le 15/11 (trop lent) ; le bureau GPUI,
+construit dans le clone du chantier (`Tentacle-Coeur`, vagues 4 à 4G), est entré dans ce dépôt le 29/11. Les anciens bureaux
+sont archivés, code seul, dans `~/Desktop/Archives bureau Tentacle/` (et dans l'historique git).
+
+## Lancer, construire, contrôler
+
+```bash
+pnpm dev:desktop                  # construit (profil `fast`) et ouvre le bureau ; options : pnpm dev:desktop -- --fresh
+pnpm dev:desktop -- --debug       # + le canal de banc (desktop/bench/CANAL.md) et un journal détaillé
+pnpm dev:desktop -- --sans-verre  # verre coupé (allumé d'office sur macOS 26)
+pnpm build:desktop                # le paquet de livraison du système hôte, hors du dépôt
+pnpm desktop:deps                 # la libmpv de développement (macOS : fork de mpv + nos correctifs), une fois
+pnpm check:desktop                # fmt, zones, thème, clippy, essais — bureau et moteur
+```
+
+- **Prérequis** : la chaîne Rust (`rustup` ; la version est fixée par `rust-toolchain.toml`), Node et pnpm (outils),
+  Python 3 (contrôle du thème). macOS : Xcode (Metal) ; pour `desktop:deps`, Homebrew (`meson`, `ninja`, `nasm`…).
+- **Le profil d'essai** (`pnpm dev:desktop`) est persistant et À PART de l'app livrée : macOS
+  `~/Library/Application Support/com.tentacle.media.gpui-essai`. `TENTACLE_DATA_DIR=<dossier>` en prend un autre (un banc :
+  un profil jetable), `TENTACLE_BACKGROUND=1` ouvre la fenêtre sans l'activer, `TENTACLE_MUTE=1` coupe le son.
+- **Le dossier de compilation** vit HORS du dépôt : `~/.cache/tentacle-desktop/target` (ou `CARGO_TARGET_DIR`). La
+  première fois, `desktop/run.sh` reprend par copie instantanée celui de l'essai du chantier s'il existe.
+- **libmpv** : chargée à l'exécution. Développement macOS : `~/.cache/tentacle-desktop/deps/mpv/b81be4b7/lib`
+  (`pnpm desktop:deps`, ou recopiée de l'ancien cache de CEF). Windows : `desktop/packaging/windows/mpv/libmpv-2.dll`
+  (LGPL, mpv-winbuild), posée à côté de l'exécutable. Sans elle, l'app s'ouvre et dit que la lecture est indisponible.
+
+## Ce qui vit où
+
+| Chemin | Quoi |
+|---|---|
+| `desktop/` | l'espace cargo du bureau (`desktop/Cargo.toml`, son verrou) : `crates/tentacle-gpui` (le binaire), `-kit` (composants, thème, verre, images), `-shell` (fenêtre, barre, routes, mises à jour), `-player` (mpv, surfaces, PiP, aperçus), `-browse`, `-detail`, `-accounts`, `-admin`, `-social`, `-extensions` (le pont des vues d'extension), `-octave`, `-offline` ; `vendor/gpui-pre-apple` (le rendu Metal de GPUI RETOUCHÉ pour le verre natif) ; `bench/`, `recette/`, `tools/` ; `run.sh` ; `packaging/` |
+| `core/` | le moteur Rust (`tentacle-core`, son habit natif, son module wasm), son contrat, ses cas de parité, ses outils |
+| `ui/crates/tentacle-client`, `ui/crates/tentacle-updater` | la façade typée du moteur (`ask(Intent) → Answer`, la SEULE porte des écrans vers les données) et la mise à jour du bureau (enveloppe signée, assistant de remplacement) |
+| `Cargo.toml`, `Cargo.lock` (racine) | l'espace du moteur, DÉRIVÉ de celui du clone (voir plus bas) |
+| `desktop/packaging/` | paquets par système, chaîne de lecture, icônes et visuels MSIX, contrôle Rust, synchronisation (`desktop/packaging/README.md`) |
+
+Règles du code du bureau (le carnet du chantier les détaille) : une zone (crate) ne dépend que de `tentacle-client`, du
+kit, de GPUI et de `serde` (`desktop/tools/gpui-deps-check.mjs`) ; aucune trace d'extension dans `core/` ni `desktop/`
+(`desktop/tools/extension-traces-check.mjs`) : une extension se lit sur le CONTRAT qu'elle déclare (`docs/EXTENSIONS-VUES.md`) ;
+le thème se génère (`desktop/tools/gen-theme.py --check`).
+
+## Livrer (`desktop.yml`)
+
+Les mêmes crans et la même page de déploiement qu'avant (`CLAUDE.md`, « Livraison ») — `targets`, `channel`, `version`,
+`promote`, rien de plus. La version est `versions.json` → `desktop`, lue À LA COMPILATION par le bureau.
+
+| Cible | Paquet | Crans |
+|---|---|---|
+| `macos` | UNE app universelle (arm64 HDR + MoltenVK ⊕ x86_64 SDR), signée pour le Mac App Store (`com.tentacle.mobile`), `.pkg` | test : TestFlight ; store : examen, mise en vente automatique |
+| `windows` | MSIX x64 (`DamienROUGE.Tentacle`), mise à jour par la fiche du Store | test : artefact ; store : soumission |
+| `linux` | `.deb` (`tentacle-tv`), AppDir `.tar.gz`, AppImage si `appimagetool` est épinglé | test : pré-version ; **store : refusé tant que `desktop/packaging/linux/READY` manque** (pas encore de vidéo sous Linux) |
+
+Les décisions qui restent à Damien (Developer ID ou Mac App Store, mise à jour intégrée et sa clé, formats Linux) : le
+rapport de la session `officiel` de la vague 4G (`DECISIONS.md`) ; les choix par défaut sont appliqués et réversibles.
+Qualité : `quality.yml` › `rust` (macOS) et le crochet `pre-push` jouent `desktop/packaging/check.sh` à la portée du
+changement (`.github/scripts/lib/rust-scope.mjs`) ; `rust-watch.yml` veille la chaîne et les avis de sécurité ;
+Dependabot propose les montées cargo (jamais fusionnées d'office).
+
+## Le clone du chantier et la synchronisation
+
+Le chantier du moteur continue dans le clone `Tentacle-Coeur` (vagues 4.5 : l'ancien web sur le moteur ; 5 : mobile et TV ;
+6 : serveur). Ses retouches au web, au mobile, à la TV et au serveur n'entrent PAS ici avant leur vague. Le bureau, le moteur
+et leurs outils, eux, se recopient d'un commit du clone :
+
+```bash
+node desktop/packaging/official-sync.mjs --from <clone> --rev <sha> --to <worktree Tentacle-TV>
+```
+
+Le script recopie À L'IDENTIQUE `core/`, `desktop/`, les deux crates de `ui/crates/`, `rust-toolchain.toml`, `rustfmt.toml`,
+`.cargo/config.toml`, la décision du flux de mise à jour (`.github/scripts/lib/desktop-feed*.mjs`) et deux carnets ; il
+DÉRIVE l'espace cargo racine (sans les copies de Blitz de l'interface Dioxus, verrou élagué par cargo, vérifié : aucune
+version ajoutée ni changée) ; il indexe sans commiter. **Ne retouchez donc jamais ces chemins ICI** : une retouche se fait
+dans le clone (sinon la synchronisation suivante l'efface) — les icônes de `desktop/packaging/icons/` aussi
+(`brand/generate-icons.py`, puis la copie dans le clone). Ce qui ne vit qu'ici : `package.json`, `.gitignore`, `.github/`
+(hors le flux), `.githooks/`, la doc, `brand/`.
+
+## Ce qui n'est PAS fait (29/11/2026)
+
+- **Linux : pas de vidéo** — la surface de mpv sous Linux (sous-surface Wayland, X11) est l'« étape 8 » du lecteur ; le paquet
+  s'ouvre et navigue. Rien n'a été essayé sur une vraie machine Linux avec le bureau GPUI.
+- **Windows** : construit et empaqueté dans la vague 4D (machine virtuelle), jamais lancé sur une vraie machine
+  (`desktop/packaging/A-TESTER-WINDOWS.md`).
+- **Mac Intel** : la tranche x86_64 de l'app universelle n'a jamais tourné sur un vrai Mac Intel
+  (`desktop/packaging/macos/A-TESTER-MAC-INTEL.md`).
+- **`desktop.yml`** n'a jamais tourné : validé hors ligne seulement. Le premier passage se fait au cran `build`.
+- **La parité TypeScript du moteur** (`core/tools/check.sh` : `packages/core`, types générés) reste au clone jusqu'à la vague 4.5.

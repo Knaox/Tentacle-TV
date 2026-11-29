@@ -8,9 +8,9 @@
 
 - Node.js >= 20
 - pnpm >= 10
-- Bureau (1.50.0 et après) : la coquille CEF `apps/desktop-cef` (C++ — CMake,
-  Ninja ; CEF, SDL3 et la chaîne mpv sont épinglés par ses scripts). Prérequis par
-  système : `apps/desktop-cef/README.md`.
+- Bureau (1.50.0 et après) : l'app GPUI de `desktop/` (Rust — `rustup`, la version
+  est fixée par `rust-toolchain.toml` ; la chaîne mpv est épinglée par
+  `desktop/packaging/deps/`). Carnet : `docs/BUREAU.md`.
 
 ## 1. Préparer une release
 
@@ -80,9 +80,10 @@ sans geste ensuite), `store` (en ligne, sans un clic de plus). Les tags
 
 ## 4. Mises à jour automatiques (desktop)
 
-> **Bureau CEF (1.50.0)** : la coquille a son propre moteur de mise à jour (manifeste
-> signé, `apps/desktop-cef/docs/MISE-A-JOUR.md`). Ce qui suit est le mécanisme du bureau
-> d'avant ; il reste à rapprocher de `desktop.yml` une fois celui-ci réécrit.
+> **Bureau GPUI (1.50.0)** : l'app a son propre moteur de mise à jour (enveloppe signée,
+> `ui/crates/tentacle-updater`, `desktop/packaging/MISE-A-JOUR.md`), ÉTEINT tant qu'aucune
+> clé n'est compilée — les paquets de boutique s'en remettent à la fiche. Ce qui suit est le
+> mécanisme du bureau d'avant, toujours lu par les apps Electron installées.
 
 Le mécanisme réel est le manifeste **`updates/store-versions.json`** (lu par l'app via
 raw.githubusercontent.com, `apps/web/src/lib/storeVersions.ts`) :
@@ -99,32 +100,22 @@ raw.githubusercontent.com, `apps/web/src/lib/storeVersions.ts`) :
 
 ## 5. Spécificités par plateforme
 
-### Bureau — la coquille CEF (depuis la 1.50.0)
+### Bureau — l'app GPUI (depuis la 1.50.0)
 
-Les trois systèmes sortent de `apps/desktop-cef` : CEF (Chromium Embedded
-Framework) + SDL3 + libmpv, le même front `apps/web` servi sous `tentacle://app`.
-La recette de CI vit dans `desktop.yml` (en cours de réécriture pour cette coquille :
-c'est lui qui fait foi pour les jobs, les secrets et les canaux). Ce qui est déjà
-établi :
+Les trois systèmes sortent de `desktop/` (Rust, GPUI, sur le moteur `core/`), par les scripts de
+`desktop/packaging/` — ceux que `desktop.yml` appelle (c'est lui qui fait foi pour les jobs, les
+secrets et les canaux ; carnet : `docs/BUREAU.md`) :
 
-- **Mise à jour** : moteur propre aux trois systèmes (manifeste signé ed25519,
-  assistant `tentacle-update`, installation à la fermeture, retour arrière) —
-  `apps/desktop-cef/docs/MISE-A-JOUR.md`.
-- **macOS (Apple Silicon)** : `scripts/build.sh --dist` construit un `Tentacle.app`
-  autonome — chaîne de lecture LGPL (`scripts/deps/paquet-deps.sh` : FFmpeg n9.0.2
-  `--disable-gpl --disable-nonfree`, libmpv du fork + correctifs du dépôt), 20 dylibs
-  dans `Contents/Frameworks`, licences dans `Contents/Resources/licenses`. Ordre de
-  signature exigé par Developer ID : `apps/desktop-cef/docs/PAQUET.md`, « Signature ».
-- **Windows** : build MSVC (`scripts/dev/windows.mjs`) ; libmpv = la `libmpv-2.dll`
-  LGPL de mpv-winbuild (épinglée par empreinte, `windows-deps.mjs`) ; mise à jour MSIX
-  reconnue (`src/platform/windows/msix_update_windows.*`). Jamais essayé sur une vraie
-  machine : `apps/desktop-cef/docs/A-TESTER-WINDOWS.md`.
-- **Linux** : notre libmpv (`-Dgpl=false`, sortie Wayland par sous-surface) ;
-  `cmake/LinuxApp.cmake` pose l'exécutable et ce que CEF cherche à côté — le paquet de
-  distribution (AppImage, rpm…) reste à écrire. HDR : sessions **Wayland** seulement, avec
-  un compositeur qui gère la couleur — X.Org n'a pas de gestion de couleur et n'en
-  aura pas. À essayer : `apps/desktop-cef/docs/A-TESTER-LINUX.md`.
-- **Attributions** : `apps/desktop-cef/THIRD-PARTY-LICENSES.md` + À propos → Crédits.
+- **macOS** : UNE app universelle (arm64 HDR + MoltenVK ⊕ x86_64 SDR), `macos/package.sh` +
+  `macos/universal.sh`, signée pour le Mac App Store (`com.tentacle.mobile`, droits
+  `macos/entitlements.mas.plist`), `.pkg` → TestFlight (test), examen (store).
+- **Windows** : MSIX x64 (`windows/package.sh` sur un runner Windows, index des ressources,
+  `makeappx`) → Microsoft Store. Jamais lancé sur une vraie machine :
+  `desktop/packaging/A-TESTER-WINDOWS.md`.
+- **Linux** : `.deb` `tentacle-tv`, AppDir, AppImage si `appimagetool` est épinglé — **pas
+  au cran store** tant que l'app n'y lit pas la vidéo (`desktop/packaging/linux/READY`).
+- **Attributions** : `RUST-CRATES.txt` et les licences de la chaîne dans chaque paquet ;
+  À propos → Crédits.
 
 > Jusqu'à la 1.4x, le bureau était Electron (`apps/desktop-electron`, retiré du
 > dépôt) : Mac App Store universel, MSIX, deb/rpm/pacman/AppImage. Les Releases

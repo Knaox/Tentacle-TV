@@ -1,5 +1,9 @@
 # macOS — la fenêtre vidéo, ce qu'elle coûte, et pourquoi deux montages
 
+> ⚠️ **29/11/2026 — le bureau est l'app GPUI (Rust) de `desktop/`** ; la coquille CEF n'a jamais été livrée et
+> est archivée (code seul, `~/Desktop/Archives bureau Tentacle/`). Ce carnet reste le RELEVÉ des coquilles d'avant ;
+> le bureau d'aujourd'hui : `docs/BUREAU.md`.
+
 > **Carnet de la coquille Electron** (bureau jusqu'à la 1.4x, retirée à la 1.50.0). Les
 > mesures restent vraies pour ce qu'elles mesuraient ; les deux montages et les fichiers
 > `apps/desktop-electron/…` cités ici n'existent plus. La coquille CEF (Apple Silicon)

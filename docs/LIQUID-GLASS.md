@@ -1,5 +1,9 @@
 # Liquid Glass — le verre de macOS 26 dans le bureau (1.40.0)
 
+> ⚠️ **29/11/2026 — le bureau est l'app GPUI (Rust) de `desktop/`** ; la coquille CEF n'a jamais été livrée et
+> est archivée (code seul, `~/Desktop/Archives bureau Tentacle/`). Ce carnet reste le RELEVÉ des coquilles d'avant ;
+> le bureau d'aujourd'hui : `docs/BUREAU.md`.
+
 > **Depuis la 1.50.0**, la coquille est CEF : le verre natif (`NSGlassEffectView`),
 > l'échantillonneur et les régions vivent dans `apps/desktop-cef/src/glass/` et
 > `src/platform/macos/glass_*` ; les chemins `apps/desktop-electron/…` cités plus bas

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Tentacle TV is a premium multi-platform media client ecosystem for Jellyfin. It features a React web client, a desktop app (`apps/desktop-cef`, since desktop 1.50.0: a C++ shell on CEF — Chromium Embedded Framework — with SDL3 and libmpv linked directly, on Windows, macOS and Linux), an Expo mobile app, an Android TV app, and a Fastify backend with SQLite (one file, `data/tentacle.db`; MariaDB is only READ, once, to migrate older servers). The project is written primarily in French (comments, context docs, commit messages).
+Tentacle TV is a premium multi-platform media client ecosystem for Jellyfin. It features a React web client, a desktop app (`desktop/`, since desktop 1.50.0: a native Rust app on GPUI — Zed's UI framework — over the shared Rust engine `core/`, with libmpv loaded at runtime, on macOS, Windows and Linux; see `docs/BUREAU.md`), an Expo mobile app, an Android TV app, and a Fastify backend with SQLite (one file, `data/tentacle.db`; MariaDB is only READ, once, to migrate older servers). The project is written primarily in French (comments, context docs, commit messages).
 
 ## Commands
 
@@ -12,18 +12,21 @@ Tentacle TV is a premium multi-platform media client ecosystem for Jellyfin. It 
 # Development (run web + backend together for full stack)
 pnpm dev:web          # Web client on port 5173 (proxies /api to :3001)
 pnpm dev:backend      # Backend API on port 3001
-pnpm cef              # Bureau (apps/desktop-cef, macOS, Linux, Windows) : build web + natif, puis l'app — voir son README
-pnpm dev:cef          # le même (alias)
+pnpm dev:desktop      # Bureau GPUI (desktop/, Rust) : construit puis ouvre l'app — options après -- (--fresh, --debug, --sans-verre, --build)
+pnpm desktop          # le même (alias)
 pnpm dev:mobile       # Expo mobile app
 pnpm dev:tv           # Android TV app
 
 # Build
 pnpm build:web        # Production web build (tsc + vite)
 pnpm build:backend    # Production backend build (tsc → dist/)
+pnpm build:desktop    # Paquet du bureau pour le système hôte (desktop/packaging/, hors du dépôt)
+pnpm desktop:deps     # libmpv de développement du bureau (macOS), une fois par machine
 
 # Quality
 pnpm lint             # ESLint across all packages
 pnpm typecheck        # TypeScript --noEmit across all packages
+pnpm check:desktop    # Rust : fmt, clippy, essais — moteur (core/) et bureau (desktop/)
 
 # Database (run from apps/backend/) — SQLite, never `prisma db push`
 pnpm db:generate      # prisma generate
@@ -260,6 +263,9 @@ rev-parse HEAD) [--version X.Y.Z]`.
 - **`.githooks/pre-push`** refuse un push dont le typecheck ou les tests
   échouent, AVANT qu'il parte. Il ne contrôle que les paquets touchés et ceux
   qui en dépendent. Il s'active seul (`pnpm install` pose `core.hooksPath`).
+  Le RUST (moteur, bureau GPUI) : `desktop/packaging/check.sh` à la portée du
+  changement (`.github/scripts/lib/rust-scope.mjs`), dans le crochet ET dans
+  `quality.yml` (job `rust`, macOS) — fmt, clippy sans avertissement, essais.
 - **`quality.yml`** rejoue le même contrôle sur GitHub, et **aucun workflow de
   livraison n'accepte de tourner sans son feu vert** sur le commit visé. Les
   commits que la CI pousse elle-même (manifestes, bump) n'ont jamais de run :
@@ -420,7 +426,6 @@ axe. Les petites tâches restent dans la session.
 
 ```
 apps/web/        → React 19 + Vite 6 + Tailwind CSS (main web client)
-apps/desktop-cef/ → Desktop shell in C++: CEF + SDL3 + libmpv (Windows, macOS, Linux — serves the web build under tentacle://app)
 apps/mobile/     → Expo 52 + React Native 0.76 (iOS/Android)
 apps/tv/         → React Native (react-native-tvos) for Apple TV and Android TV
 apps/backend/    → Fastify 5 + Prisma 6 + SQLite
@@ -429,12 +434,19 @@ packages/shared/      → Types, i18n translations, constants (used by all)
 packages/api-client/  → Jellyfin API client + TanStack Query hooks
 packages/ui/          → Shared React components (GlassCard, MediaCard, Shimmer)
 packages/plugins-api/ → Plugin system interfaces
+
+desktop/              → Desktop app in Rust on GPUI (own cargo workspace; crates tentacle-gpui-*)
+core/                 → The Rust engine (tentacle-core), shared by every platform
+ui/crates/            → tentacle-client (typed façade of the engine) + tentacle-updater (desktop updates)
 ```
+
+`desktop/`, `core/` and `ui/crates/` are COPIED from the engine's work clone (`Tentacle-Coeur`) by
+`desktop/packaging/official-sync.mjs` — change them there, never here (`docs/BUREAU.md`).
 
 ### Dependency Graph
 
 - `web` → `ui`, `api-client`, `shared`, `plugins-api`
-- `desktop-cef` → serves the `web` build (`apps/web/dist`) in CEF; no npm dependency (CMake/Ninja, launcher `scripts/dev.mjs`)
+- `desktop` (Rust, not a pnpm package) → `core/` through `tentacle-client`; no npm dependency (cargo, launcher `desktop/run.sh`)
 - `mobile` → `api-client`, `shared` (own UI with NativeWind)
 - `backend` → `shared` only
 
@@ -1614,82 +1626,49 @@ Feather (`download`, `download-cloud`), les statuts de base (`downloading`), les
 noms d'évènements du moteur (`downloads://changed`), les chemins et les
 identifiants de code. Les renommer ne gagnerait rien et casserait l'exécution.
 
-### Linux — Wayland, X11, et la vidéo DANS la fenêtre
+### Le bureau GPUI (Rust) — la vidéo SOUS la vue, dans la même fenêtre
 
-Une vérité tient l'architecture : **X.Org n'aura jamais de HDR** — pas de protocole, et il
-n'y en aura pas ; le HDR sous Linux passe par `wp-color-management-v1`, un protocole
-**Wayland**. La coquille CEF (1.50.0) compose la vidéo dans SA fenêtre : plus de fenêtre mpv à
-placer, donc plus de colle KWin ni de détour XWayland (la contrainte d'Electron, dont
-`docs/LINUX-FENETRE-VIDEO.md` reste le relevé). Contrat : `apps/desktop-cef/docs/INTERFACES.md`.
+Depuis le 29/11/2026, le bureau est l'app GPUI de `desktop/` sur le moteur Rust (`core/`) — carnet complet :
+`docs/BUREAU.md`. Electron s'est arrêté à la 1.49.x ; la coquille CEF (`apps/desktop-cef`, C++) n'a jamais été
+livrée et est ARCHIVÉE (code seul, `~/Desktop/Archives bureau Tentacle/`, et l'historique git).
 
-- **Session décidée AVANT CEF et SDL** (`src/platform/linux/graphics_session.h` :
-  `--ozone-platform`, `SDL_HINT_VIDEO_DRIVER`) ; `auto` = la session du bureau ; un réglage
-  (`session-graphique.json` du dossier de données, `TENTACLE_LINUX_SESSION`) force Wayland/X11.
-- **Wayland + notre libmpv** : `wl_subsurface` SOUS la surface de la page (désynchronisée,
-  sans saisie, `wp_viewport`), mpv y dessine par `--gpu-context=wlhostvk` (correctif
-  `scripts/deps/mpv-patches-linux/0004`) ; HDR par les espaces de couleur de la WSI Vulkan.
-  Fenêtre `SDL_WINDOW_TRANSPARENT` sous Wayland SEULEMENT : sans lui SDL déclare la surface
-  opaque et la sous-surface vidéo disparaît.
-- **Sinon** (X11, ou libmpv de la distribution) : API de rendu OpenGL de libmpv dans une
-  texture de NOTRE contexte EGL, sous la page — SDR, et pas de PiP sous X11.
-  `TENTACLE_VIDEO_RENDER_API=1` force ce chemin sous Wayland.
-- **Lecteur préchauffé** (`src/bridge/video_prewarm.h`, sous-surface Wayland) : une instance
-  mpv mince naît au REPOS de la page (3 s sans image ni saisie) et `mpv_init` la reprend —
-  première image 0,83 s → 0,18 s. Jamais sur batterie (`vkCreateDevice` coûte ~550 ms sur
-  NVIDIA, mesuré).
-- Construit et prouvé au banc (sway, X11), **jamais essayé sur de vraies machines** :
-  `apps/desktop-cef/docs/A-TESTER-LINUX.md`.
-
-**Le PiP** : là où la coquille expose `pip_open`, le lecteur est
-rendu par `PlayerStage` HORS des routes (la route `/watch` n'y rend rien) — c'est ce
-qui le fait survivre à la navigation ; une navigation demandée par le lecteur passe par
-`usePlayerNavigate` (pendant le PiP, l'épisode suivant y reste, toute autre sortie le
-ferme) ; une lecture lancée depuis l'application PENDANT le PiP — fiche, carte, autre
-titre — s'y joue et le PiP reste ouvert, comme sur YouTube (`PlayerStage` : la page rend
-aussitôt celle qu'on parcourait). Seuls « Quitter » et le retour au lecteur le ferment. La fenêtre PiP est ouverte par la page (`window.open`, portail React) et
-fabriquée par la coquille ; son TITRE dit le mode et le geste (`pip/pipCaptions.ts`, recopié
-dans `src/pip/rules/pip_captions.h`, jamais traduit). Règles communes de la coquille :
-`src/pip/rules/` (placement, mouvement, cadre). Sous Wayland, la MÊME `wl_surface` de mpv change
-de parent — de la fenêtre principale à celle du PiP et retour — sans que mpv le sache : HDR et
-lecture gardés. Reste sous Wayland : la PLACE de la fenêtre PiP (Electron la confiait à la colle
-KWin, d'après ce titre).
+- **`desktop/`, `core/`, `ui/crates/tentacle-{client,updater}` ne se retouchent PAS ici** : ils sont recopiés du
+  clone du chantier (`Tentacle-Coeur`) par `node desktop/packaging/official-sync.mjs --from <clone> --rev <sha>
+  --to <worktree>` (avec `rust-toolchain.toml`, `rustfmt.toml`, `.cargo/config.toml`, `lib/desktop-feed*.mjs`,
+  deux carnets) ; le `Cargo.toml` et le `Cargo.lock` racine sont DÉRIVÉS (sans les copies de Blitz, verrou élagué,
+  aucune version changée). Une retouche ici serait effacée à la synchronisation suivante : elle se fait dans le clone.
+- **Une zone ne dépend que de `tentacle-client`, du kit, de GPUI et de `serde`** (`desktop/tools/gpui-deps-check.mjs`) ;
+  les écrans ne parlent aux données que par `ask(Intent) → Answer` ; aucune trace d'extension dans `core/` ni `desktop/`
+  (`desktop/tools/extension-traces-check.mjs`) ; le thème se génère (`desktop/tools/gen-theme.py`).
+- **macOS** : mpv dessine dans NOTRE `CAMetalLayer` par MoltenVK (`--wid`, le contexte `moltenvk` de notre fork,
+  `desktop/packaging/deps/mpv-patches/0001`), rangée SOUS la vue de GPUI (`tentacle-gpui-player/src/video/surface/`) —
+  le chemin HDR/EDR. Le verre est le vrai `NSGlassEffectView`, par le rendu Metal de GPUI RETOUCHÉ
+  (`desktop/vendor/gpui-pre-apple` : la scène découpée en couches). Mac Intel : SDR, libmpv sans Vulkan, jamais
+  essayé sur une vraie machine (`desktop/packaging/macos/A-TESTER-MAC-INTEL.md`).
+- **Windows** : la chaîne de mpv sur une seconde cible DirectComposition, sous celle de GPUI ; libmpv : la
+  `libmpv-2.dll` LGPL de mpv-winbuild (`desktop/packaging/windows/mpv/`). **Jamais lancé sur une vraie machine**
+  (`desktop/packaging/A-TESTER-WINDOWS.md`).
+- **Linux : pas encore de vidéo** (surface Wayland / X11 : « étape 8 » du lecteur) — `desktop.yml` ne livre donc pas
+  Linux au cran store tant que `desktop/packaging/linux/READY` manque. Ce qui reste vrai : **X.Org n'aura jamais de
+  HDR** (le HDR sous Linux passe par `wp-color-management-v1`, un protocole Wayland) ; le relevé des coquilles d'avant :
+  `docs/LINUX-FENETRE-VIDEO.md`, et la chaîne Linux prête (`desktop/packaging/linux/deps.sh`, correctif `wlhostvk`).
+- **libmpv est chargée à l'exécution** (`tentacle-gpui-player`, `video/mpv/ffi.rs`) : le paquet (`Frameworks`, à côté de
+  l'exécutable), puis, en développement macOS, `~/.cache/tentacle-desktop/deps/mpv/b81be4b7/lib` (`pnpm desktop:deps`) ;
+  `TENTACLE_LIBMPV` n'est lue que par un banc. Sans elle, l'app s'ouvre et dit la lecture indisponible.
+- **Bancs** : `pnpm dev:desktop -- --debug` ouvre le canal de banc (`desktop/bench/CANAL.md`) ; `TENTACLE_BACKGROUND=1`
+  (fenêtre sans focus), `TENTACLE_MUTE=1`, `TENTACLE_DATA_DIR=<profil jetable>` — jamais le profil d'essai de Damien.
 
 Le verdict HDR se lit sur le COUPLE `video-params` / `video-target-params`, jamais
 sur l'un des deux : sur un écran laissé en HDR, un contenu SDR sort lui aussi en
-PQ. Sous l'API de rendu (X11), `video-target-params` n'est pas renseigné : verdict null,
-jamais un faux « non ».
-
-### macOS et Windows — la vidéo sous la page, dans la même fenêtre
-
-**macOS, Apple Silicon** (distribution CEF `macosarm64` : plus de paquet Intel, ni du montage
-OpenGL qu'Electron y tenait) : mpv dessine dans NOTRE `CAMetalLayer` par MoltenVK (`--wid`,
-correctif `scripts/deps/mpv-patches/0001`, `src/platform/video_surface.h`), rangée SOUS la
-couche web (`CAMetalLayer` BGRA8 sRGB non opaque) dans la fenêtre SDL3 — le chemin HDR/EDR.
-`hwdec` est une liste (`videotoolbox,videotoolbox-copy`) : jamais de repli logiciel
-silencieux. **Le PiP** : fenêtre NATIVE (`platform/macos/compositor_pip_*`) à qui la couche
-vidéo est PRÊTÉE puis rendue, sans que mpv le sache : HDR et lecture gardés. Relevé de la
-coquille d'avant (deux montages, Intel) : `docs/MACOS-FENETRE-VIDEO.md`.
-**Windows** : un visuel DirectComposition dont le contenu est la chaîne d'échange de mpv
-(`gpu-api=d3d11`, `d3d11-output-mode=composition`), sous la page dans le même arbre ; au PiP,
-ce visuel QUITTE l'arbre de la fenêtre principale pour celui de la fenêtre PiP (un seul
-périphérique DComp pour le processus, `DcompDevice::shared()`), fenêtre PiP OPAQUE. libmpv :
-la `libmpv-2.dll` LGPL de mpv-winbuild. **Jamais essayé sur une vraie machine** :
-`apps/desktop-cef/docs/A-TESTER-WINDOWS.md`.
-
-### Molette et cadres d'extension (coquille CEF) — deux règles à ne pas défaire
-
-- **Un cadre d'extension vit dans le Renderer de la page** (`disable-site-isolation-trials`,
-  `src/shell/browser_app.cpp`, 12/11) : isolé dans son processus, il ne reçoit jamais la fin d'un geste de
-  molette (défaut de CEF en rendu hors écran) et reste accroché pour toujours à la première zone défilée —
-  « la fiche de Vigie ne défile pas », puis « la page ne défile plus ». Le pont n'est donné qu'au cadre
-  principal ; les sites tiers embarqués (YouTube, Vimeo, Dailymotion) gardent leur processus
-  (`isolate-origins`). Ne jamais chercher ce blocage dans le code de l'extension : ses verrous sont justes.
-- **La coquille dit elle-même où un geste commence** (`InputRouter::wheel`) : CEF ne transmet pas les phases
-  du geste, Chromium garde la molette sur la zone du geste précédent tant qu'un évènement arrive à moins de
-  500 ms (l'inertie de macOS dure une à trois secondes). Nouveau geste, clic ou touche : l'accroche est rompue ;
-  un évènement sans déplacement n'est pas transmis. Banc : `shell.debug.native` avec `phase`.
+PQ. Quand `video-target-params` n'est pas renseigné : verdict null, jamais un faux « non ».
 
 ### Liquid Glass (bureau macOS 26) — une porte, deux verres
+
+⚠️ **Ce qui suit est le verre du client WEB** (`apps/web`), allumé par le pont de la coquille CEF : sans
+coquille (CEF archivé le 29/11/2026), la porte `native` ne s'ouvre plus dans aucun paquet livré. Le bureau
+GPUI a son PROPRE verre natif (`NSGlassEffectView`, `desktop/vendor/gpui-pre-apple`, `tentacle-gpui-kit/src/glass/`),
+qui suit les mêmes règles de conception (HIG « Materials », jamais de verre sur du verre, contrôles du
+lecteur à l'encre). Le carnet ci-dessous reste la référence de ces règles.
 
 Le bureau 1.40.0 prend le verre de macOS 26 ; carnet complet : `docs/LIQUID-GLASS.md`. **La cible est
 Apple (HIG « Materials »), jamais le « glassmorphisme »** — refonte du 22/10 après le verdict
@@ -1838,7 +1817,7 @@ page au calme, par `shell.debug.webPixel` (pixels de la dernière image reçue p
 | Layer | Technology |
 |-------|-----------|
 | Web | React 19, Vite 6, Tailwind 3, Framer Motion 11 |
-| Desktop | CEF 156 (Chromium Embedded Framework), SDL3, libmpv — C++ (Windows, macOS, Linux) |
+| Desktop | Rust 1.99, GPUI (gpui-pre 0.3.11), libmpv, the Rust engine `core/` (macOS, Windows, Linux) |
 | Mobile | React Native 0.76, Expo 52, NativeWind 4 |
 | Backend | Fastify 5, Prisma 6, SQLite (moteur natif de Prisma, une connexion) |
 | Data | TanStack Query v5 |

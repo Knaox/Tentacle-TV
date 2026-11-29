@@ -1,5 +1,9 @@
 # Linux — la fenêtre vidéo, et ce qu'elle décide
 
+> ⚠️ **29/11/2026 — le bureau est l'app GPUI (Rust) de `desktop/`** ; la coquille CEF n'a jamais été livrée et
+> est archivée (code seul, `~/Desktop/Archives bureau Tentacle/`). Ce carnet reste le RELEVÉ des coquilles d'avant ;
+> le bureau d'aujourd'hui : `docs/BUREAU.md`.
+
 > **Carnet de la coquille Electron** (bureau jusqu'à la 1.4x, retirée à la 1.50.0). Les
 > faits sur Wayland, X.Org, le HDR et mpv restent mesurés ; la colle KWin, XWayland-auto
 > et les fichiers `apps/desktop-electron/…` cités ici n'existent plus. La coquille CEF
