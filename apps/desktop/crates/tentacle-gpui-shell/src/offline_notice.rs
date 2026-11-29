@@ -10,7 +10,7 @@ use tentacle_client::{ConnectivityCase, OfflineReason, SessionMode};
 use tentacle_core::library::health::connectivity::{
     CONNECTIVITY_OFFLINE_MODE_KEY, connectivity_copy_here, connectivity_notice_of,
 };
-use tentacle_gpui_kit::components::{NoticeCard, NoticeCountdown, NoticeSeverity};
+use tentacle_gpui_kit::components::{Floats as _, NoticeCard, NoticeCountdown, NoticeSeverity};
 use tentacle_gpui_kit::icons::Icon;
 use tentacle_gpui_kit::{connectivity, i18n, layers, route, session, theme};
 
@@ -169,7 +169,8 @@ impl Render for OfflineNotice {
             .flex()
             .justify_center()
             .px(px(16.0))
-            .child(div().w(px(448.0)).max_w_full().child(card).with_animation(
+            // H-29 : la carte arrête le clic et le survol de ce qu'elle couvre (la molette passe).
+            .child(div().w(px(448.0)).max_w_full().floats().child(card).with_animation(
                 gpui::ElementId::Name(format!("offline-notice-{}", shown.occasion).into()),
                 gpui::Animation::new(theme::DURATION_BASE).with_easing(theme::ease_out()),
                 |card, t| card.opacity(t).mt(px(-10.0 * (1.0 - t))),
