@@ -8,7 +8,7 @@
 //!
 //! `page::entrances_blocked(cx)` : une page qui en REMPLACE une autre arrive POSÉE — « la
 //! transition de page est son entrée » : elle ne rejoue pas ses animations d'entrée.
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::time::{Duration, Instant};
 
 use gpui::{App, Global, Pixels, ScrollHandle, point, px};
@@ -21,6 +21,7 @@ pub const SCROLLBAR_WIDTH: f32 = 8.0;
 struct PageScroll {
     handle: ScrollHandle,
     manual: Cell<Option<Pixels>>,
+    own: RefCell<Option<ScrollHandle>>,
 }
 
 impl Global for PageScroll {}
@@ -29,6 +30,7 @@ pub(crate) fn install(cx: &mut App) {
     cx.set_global(PageScroll {
         handle: ScrollHandle::new(),
         manual: Cell::new(None),
+        own: RefCell::new(None),
     });
     cx.set_global(TransitionStatus::default());
 }
@@ -40,6 +42,20 @@ pub fn reset_scroll(restored: Pixels, cx: &mut App) {
     scroll.handle = ScrollHandle::new();
     scroll.handle.set_offset(point(px(0.0), -restored));
     scroll.manual.set(None);
+    scroll.own.replace(None);
+}
+
+/// Une page qui défile dans SON cadre (la page d'extension, comme le cadre `tentacle://plugin` de la
+/// référence : sous la barre du haut, il défile en lui-même) le dit avec sa poignée. La coquille ne
+/// lui réserve alors aucune gouttière, la barre du haut ne prend pas d'assise, et la barre de
+/// défilement se pose en surimpression sur ce cadre. Oublié à chaque navigation.
+pub fn set_own_scroll(handle: &ScrollHandle, cx: &App) {
+    cx.global::<PageScroll>().own.replace(Some(handle.clone()));
+}
+
+/// La poignée d'une page qui défile dans son cadre (`set_own_scroll`), s'il y en a une.
+pub fn own_scroll(cx: &App) -> Option<ScrollHandle> {
+    cx.global::<PageScroll>().own.borrow().clone()
 }
 
 /// La poignée du défilement de la page — à prendre UNE fois, dans le constructeur de la page.

@@ -93,10 +93,30 @@ pub fn decoded(
     window: &gpui::Window,
     cx: &App,
 ) -> Option<bool> {
-    match status(
+    ready(
         &fit::cache_uri(url, display, window.scale_factor(), contain, None, None),
         cx,
-    ) {
+    )
+}
+
+/// `decoded` pour une image FLOUTÉE ou SATURÉE au décodage (`ImageBox::blur`, `::saturate` : une entrée
+/// de cache à part) — le halo de la bannière, attendu comme son fond (G-5).
+pub fn decoded_filtered(
+    url: &str,
+    display: gpui::Size<gpui::Pixels>,
+    blur: Option<gpui::Pixels>,
+    saturate: Option<f32>,
+    window: &gpui::Window,
+    cx: &App,
+) -> Option<bool> {
+    ready(
+        &fit::cache_uri(url, display, window.scale_factor(), false, blur, saturate),
+        cx,
+    )
+}
+
+fn ready(uri: &str, cx: &App) -> Option<bool> {
+    match status(uri, cx) {
         ImageStatus::Ready { .. } => Some(true),
         ImageStatus::Failed => Some(false),
         ImageStatus::Unknown | ImageStatus::Loading => None,

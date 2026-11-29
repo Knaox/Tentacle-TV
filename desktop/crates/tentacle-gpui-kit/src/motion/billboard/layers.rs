@@ -1,9 +1,12 @@
 //! Les CALQUES de la bannière sous son texte — `AmbilightLayer`, `HeroBackdrop`, `HeroScrims` :
 //! le halo qui baigne le haut des rangées, le fond et son travelling, les voiles qui tiennent le
 //! texte lisible. Tout ce qui est posé sur l'image est noir / blanc constant dans les deux schémas.
-use crate::images::{ImageBox, Placeholder};
+use crate::images::{self, ImageBox, Placeholder};
 use crate::theme;
-use gpui::{Div, Pixels, SharedString, Size, div, linear_color_stop, linear_gradient, prelude::*, px, relative};
+use gpui::{
+    App, Div, Pixels, SharedString, Size, Window, div, linear_color_stop, linear_gradient, prelude::*, px, relative,
+    size,
+};
 
 /// `--hero-frame-radius`.
 pub const FRAME_RADIUS: Pixels = px(20.0);
@@ -36,43 +39,82 @@ const HALO_BLUR: Pixels = px(48.0);
 /// le halo ne paraissait jamais à temps.
 const HALO_DOWNSCALE: f32 = 8.0;
 
-/// Le halo d'un titre (`AmbilightLayer`, `HALO_BOX` : `-inset-x-[3%] top-2 -bottom-[18%]`) : son
-/// fond FLOUTÉ au décodage (`ImageBox::blur`, une fois, entrée de cache à part), qui déborde de
-/// sa boîte — la boîte de la référence est donc élargie de trois rayons de chaque côté, la place
-/// de la lueur. `travel` : l'avancée du travelling (0 → 1).
-pub fn halo(key: &str, url: Option<String>, frame: Size<Pixels>, travel: f32, opacity: f32) -> Div {
+/// La boîte du halo dans le repère du cadre (`HALO_BOX` : `-inset-x-[3%] top-2 -bottom-[18%]`), élargie de
+/// trois rayons de chaque côté — la place de la lueur : (gauche, haut, taille).
+fn halo_box(frame: Size<Pixels>) -> (Pixels, Pixels, Size<Pixels>) {
     let reach = HALO_BLUR * 3.0;
-    let (width, height) = (
-        frame.width * 1.06 + reach * 2.0,
-        frame.height * 1.18 - px(8.0) + reach * 2.0,
-    );
+    (
+        -frame.width * 0.03 - reach,
+        px(8.0) - reach,
+        size(
+            frame.width * 1.06 + reach * 2.0,
+            frame.height * 1.18 - px(8.0) + reach * 2.0,
+        ),
+    )
+}
+
+/// La taille de décodage du halo (`RENDER_DOWNSCALE`) : la même pour sa boîte et pour son attente.
+fn halo_display(frame: Size<Pixels>) -> Size<Pixels> {
+    let (_, _, boxed) = halo_box(frame);
+    size(boxed.width / HALO_DOWNSCALE, boxed.height / HALO_DOWNSCALE)
+}
+
+/// Le halo d'un titre (`AmbilightLayer`) : son fond FLOUTÉ au décodage (`ImageBox::blur`, une fois, entrée
+/// de cache à part), qui déborde de la boîte de la référence (`halo_box`). `travel` : l'avancée du
+/// travelling (0 → 1).
+///
+/// Le zoom (`hero-halo-zoom`, 1 → 1,12) fait GRANDIR LA BOÎTE autour de son centre, l'image entière s'y
+/// étire : l'échelle du compositeur de la référence, continue (la carte graphique échantillonne entre les
+/// texels). Jamais une découpe de l'image (`ImageBox::zoom`, G-5) : (a) recoupée au bord de sa boîte, la
+/// frange s'arrêtait net ; (b) les quatre découpes du zoom continu du fond (F-4), peintes l'une sur
+/// l'autre, ADDITIONNAIENT la transparence de la frange — la lueur pulsait à chaque texel franchi.
+pub fn halo(key: &str, url: Option<String>, frame: Size<Pixels>, travel: f32, opacity: f32) -> Div {
+    let (left, top, boxed) = halo_box(frame);
+    let zoom = 1.0 + HALO_ZOOM * travel;
+    let grown = size(boxed.width * zoom, boxed.height * zoom);
     div()
         .absolute()
-        .left(-frame.width * 0.03 - reach)
-        .top(px(8.0) - reach)
-        .w(width)
-        .h(height)
+        .left(left - (grown.width - boxed.width) / 2.0)
+        .top(top - (grown.height - boxed.height) / 2.0)
+        .w(grown.width)
+        .h(grown.height)
         // L'intensité du halo vit sur le CONTENEUR des halos (`stage.rs`), jamais ici.
         .opacity(opacity)
         .child(
             ImageBox::new(SharedString::from(format!("hero-halo-{key}")), url)
-                .display_size(gpui::size(width / HALO_DOWNSCALE, height / HALO_DOWNSCALE))
+                .display_size(halo_display(frame))
                 .blur(HALO_BLUR / HALO_DOWNSCALE)
                 .saturate(halo_saturation())
                 .placeholder(Placeholder::None)
-                .eager()
-                .zoom(1.0 + HALO_ZOOM * travel),
+                .eager(),
         )
 }
 
-/// Le fond d'un titre, rogné au rayon du cadre, à cette opacité (le fondu enchaîné).
+/// Le halo de cette adresse est-il décodé (ou en échec) pour ce cadre ? `None` : pas encore — la
+/// bannière l'attend avant de changer de diapositive (`backdrop.rs`).
+pub(super) fn halo_decoded(url: &str, frame: Size<Pixels>, window: &Window, cx: &App) -> Option<bool> {
+    images::decoded_filtered(
+        url,
+        halo_display(frame),
+        Some(HALO_BLUR / HALO_DOWNSCALE),
+        Some(halo_saturation()),
+        window,
+        cx,
+    )
+}
+
+/// Le fond d'un titre, rogné au rayon du cadre, à cette opacité (le fondu enchaîné). L'opacité va à
+/// la boîte d'image (`group_opacity`), jamais à un parent : zoomé, le fond se peint en quatre couches
+/// (`images/glide.rs`) qui, chacune sous l'opacité d'un parent, s'additionnaient — le fond oscillait
+/// pendant tout le fondu (G-5).
 pub fn backdrop(key: &str, url: Option<String>, frame: Size<Pixels>, travel: f32, opacity: f32) -> Div {
-    div().absolute().inset_0().opacity(opacity).child(
+    div().absolute().inset_0().child(
         ImageBox::new(SharedString::from(format!("hero-backdrop-{key}")), url)
             .display_size(frame)
             .placeholder(Placeholder::None)
             .rounded(FRAME_RADIUS)
             .eager()
+            .group_opacity(opacity)
             .zoom(1.0 + BACKDROP_ZOOM * travel),
     )
 }

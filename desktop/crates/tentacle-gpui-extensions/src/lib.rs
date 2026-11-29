@@ -24,6 +24,7 @@ mod filter_sheet;
 mod gallery;
 mod host;
 mod look;
+mod look_more;
 mod media;
 mod nav;
 mod nodes;
@@ -31,6 +32,7 @@ mod pane;
 mod parts;
 mod rate_sheet;
 mod registry;
+mod registry_state;
 mod sheet;
 mod stack;
 mod stars;
@@ -39,6 +41,7 @@ mod trace;
 mod warm;
 
 pub use nav::PinPage;
+pub use registry::Refresh;
 pub use sheet::OpenSheet;
 pub use warm::Warm;
 

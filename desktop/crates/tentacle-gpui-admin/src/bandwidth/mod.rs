@@ -247,9 +247,14 @@ impl Render for BandwidthCard {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = theme::palette();
         let mut body = div().flex().flex_col().gap(px(8.0)).child(
+            // Dans CEF, la note fait partie de la phrase de la section (`span.mt-2.block.text-xs`,
+            // `max-w-[70ch]`) : 8 sous elle, et les lignes 16 plus bas (`pt-4`).
             div()
+                .mt(px(-8.0))
                 .mb(px(8.0))
+                .max_w(px(628.0))
                 .text_size(px(12.0))
+                .line_height(px(16.0))
                 .text_color(p.text_tertiary)
                 .child(t!("admin:bandwidthPoolsHelp")),
         );

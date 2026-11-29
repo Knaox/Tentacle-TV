@@ -4,8 +4,9 @@ use tentacle_gpui_kit::{Icon, icon, t, theme};
 
 pub fn period_empty(show_all: AnyElement) -> Div {
     let p = theme::palette();
+    // `py-16` ; le titre `mb-5` sous la tuile, la phrase `mt-2 leading-relaxed`, le bouton `mt-6`.
     div()
-        .py(px(56.0))
+        .py(px(64.0))
         .flex()
         .flex_col()
         .items_center()
@@ -30,8 +31,9 @@ pub fn period_empty(show_all: AnyElement) -> Div {
         )
         .child(
             div()
-                .mt(px(6.0))
+                .mt(px(8.0))
                 .text_size(px(14.0))
+                .line_height(px(22.75))
                 .text_color(p.text_tertiary)
                 .child(t!("stats:periodEmptyBody")),
         )

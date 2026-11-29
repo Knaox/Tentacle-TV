@@ -20,8 +20,8 @@ pub struct RailSection {
 /// en PLEIN (relevé : « Lecture » active, triangle plein à la teinte franche).
 pub fn section_icon(id: &str, active: bool) -> Icon {
     match (id, active) {
-        ("playback", false) => Icon::Play,
-        ("playback", true) => Icon::PlayFill,
+        // Le transport est TOUJOURS plein (`components/icons/transport.tsx` de CEF).
+        ("playback", _) => Icon::PlayFill,
         ("languages", false) => Icon::Translate,
         ("languages", true) => Icon::TranslateFill,
         ("downloads", false) => Icon::DownloadSimple,
@@ -55,6 +55,7 @@ pub fn rail(
     window: &mut Window,
 ) -> gpui::Div {
     let p = theme::palette();
+    let ink = tentacle_gpui_kit::components::glass_rail::RailInk::current();
     let mut column = div().flex().flex_col();
     let mut last_group: Option<SharedString> = None;
     let mut list = div().flex().flex_col().gap(px(2.0));
@@ -73,7 +74,7 @@ pub fn rail(
                         section.group.to_uppercase().into(),
                         GROUP_LABEL,
                         px(0.55),
-                        p.text_tertiary,
+                        ink.label,
                         window,
                     )),
             );
@@ -90,19 +91,23 @@ pub fn rail(
             .flex()
             .items_center()
             .gap(px(10.0))
-            .rounded(theme::RADIUS_LG)
+            .rounded(ink.radius)
             .text_size(px(14.0))
             .line_height(px(20.0))
             .cursor_pointer()
             .map(|row| {
                 if on {
-                    row.bg(p.fill_soft)
-                        .font_weight(theme::WEIGHT_SEMIBOLD)
-                        .text_color(p.text_primary)
+                    let row = row.font_weight(theme::WEIGHT_SEMIBOLD).text_color(ink.text_active);
+                    match ink.selected.clone() {
+                        // Verre : le remplissage rose → violet et son reflet (`.lgc-sidebar-selection`).
+                        Some((fill, sheen)) => row.bg(fill).shadow(sheen),
+                        None => row.bg(p.fill_soft),
+                    }
                 } else {
+                    let (hover, hover_text) = (ink.hover, ink.text_active);
                     row.font_weight(theme::WEIGHT_MEDIUM)
-                        .text_color(p.text_secondary)
-                        .hover(|style| style.bg(p.fill_subtle).text_color(p.text_primary))
+                        .text_color(ink.text)
+                        .hover(move |style| style.bg(hover).text_color(hover_text))
                 }
             })
             .child(div().w(px(18.0)).flex_none().flex().justify_center().child(icon(

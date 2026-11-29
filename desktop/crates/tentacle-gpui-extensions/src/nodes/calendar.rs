@@ -137,11 +137,13 @@ impl Pane {
                     .text_color(p.text_primary)
                     .child(title.clone()),
             );
-        let mut block = div().w_full().flex().flex_col().gap(px(14.0)).child(head.child(nav));
         let days = group_days(events);
+        // Rien dans la période et la vue le dit elle-même : la référence ne montre QUE son état vide
+        // (ni l'intitulé de la période, ni ses flèches).
         if days.is_empty() && empty_said {
-            return block;
+            return div();
         }
+        let mut block = div().w_full().flex().flex_col().gap(px(14.0)).child(head.child(nav));
         if days.is_empty() {
             return block.child(
                 div()
@@ -211,6 +213,7 @@ impl Pane {
                 .font_weight(WEIGHT_SEMIBOLD)
                 .text_color(p.text_primary)
                 .line_clamp(2)
+                .text_ellipsis()
                 .child(event.title.clone()),
         );
         if let Some(subtitle) = &event.subtitle {

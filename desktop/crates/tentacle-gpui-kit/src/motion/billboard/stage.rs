@@ -14,7 +14,9 @@
 //! billboard::section(stage.read(cx), frame, vec![mon_contenu.into_any_element()], window)
 //! ```
 //!
-//! L'horloge ne bat que pendant un travelling ou un fondu ; au repos, rien.
+//! Le fond ET le halo suivent la même piste (`backdrop.rs`) : ils changent ensemble, quand les
+//! images de la diapositive voulue sont décodées. L'horloge ne bat que pendant un travelling ou un
+//! fondu ; au repos, rien.
 use std::cell::Cell;
 use std::time::{Duration, Instant};
 
@@ -26,7 +28,7 @@ use gpui::{
 
 use super::backdrop::BackdropTrack;
 use super::layers;
-use super::timing::{self as motion, CROSSFADE, ENTRY_FADE, ROTATE, TICK};
+use super::timing::{self as motion, ROTATE, TICK};
 
 /// Ce qu'une bannière montre : la clé de la diapositive (le fondu enchaîné part à son
 /// changement), l'adresse de son fond et celle de la source de son halo (déjà faites).
@@ -42,19 +44,15 @@ pub struct TravelEnded;
 
 pub struct HeroStage {
     current: Option<StageSlide>,
-    /// La diapositive quittée, le temps du fondu, et où en était son travelling.
-    leaving: Option<(StageSlide, f32)>,
     started: Instant,
-    /// La première image de la bannière : son apparition est courte (`ENTRY_FADE`).
-    entry: bool,
     /// La diapositive suivante, chargée d'avance (invisible) pendant la seconde moitié du
     /// travelling : le fondu enchaîné ne part jamais vers une image absente (`useLoadedSlide`).
     next: Option<StageSlide>,
     ticker: Option<Task<()>>,
-    /// Le FOND montré attend que l'image voulue soit décodée (`backdrop.rs`, D-16).
+    /// Le DÉCOR montré (fond et halo) attend que les images voulues soient décodées (`backdrop.rs`).
     backdrop: BackdropTrack,
-    /// La fenêtre et le cadre du dernier dessin : l'horloge demande par eux si l'image attendue
-    /// est décodée (`images::decoded`).
+    /// La fenêtre et le cadre du dernier dessin : l'horloge demande par eux si les images attendues
+    /// sont décodées (`images::decoded`).
     seen: Cell<Option<(AnyWindowHandle, Size<Pixels>)>>,
 }
 
@@ -72,9 +70,7 @@ impl HeroStage {
     pub fn new(_: &mut Context<Self>) -> Self {
         Self {
             current: None,
-            leaving: None,
             started: Instant::now(),
-            entry: true,
             next: None,
             ticker: None,
             backdrop: BackdropTrack::default(),
@@ -104,9 +100,6 @@ impl HeroStage {
             }
             return;
         }
-        self.entry = self.current.is_none();
-        let travel = self.travel();
-        self.leaving = self.current.take().map(|old| (old, travel));
         self.current = Some(slide);
         self.started = Instant::now();
         self.wake(cx);
@@ -116,15 +109,6 @@ impl HeroStage {
     /// L'avancée du travelling de la diapositive montrée (0 → 1 en 8 s).
     pub fn travel(&self) -> f32 {
         (self.started.elapsed().as_secs_f32() / ROTATE.as_secs_f32()).clamp(0.0, 1.0)
-    }
-
-    /// Le fondu de l'image montrée (0 → 1) : 240 ms à l'entrée, 1,2 s d'une image à l'autre.
-    fn arriving(&self) -> f32 {
-        motion::fade(self.started.elapsed(), if self.entry { ENTRY_FADE } else { CROSSFADE })
-    }
-
-    fn crossfading(&self) -> bool {
-        self.leaving.is_some() && self.started.elapsed() < CROSSFADE + Duration::from_millis(50)
     }
 
     /// L'horloge : 30 images par seconde tant que le travelling ou le fondu court.
@@ -144,18 +128,25 @@ impl HeroStage {
     }
 
     fn tick(&mut self, cx: &mut Context<Self>) -> bool {
-        if !self.crossfading() && self.leaving.take().is_some() {
-            cx.notify();
-        }
-        let decoded = match (self.backdrop.awaited().map(str::to_owned), self.seen.get()) {
-            (Some(url), Some((window, frame))) => window
-                .update(cx, |_, window, cx| images::decoded(&url, frame, false, window, cx))
-                .ok()
-                .flatten(),
-            _ => None,
+        // Les images de la diapositive voulue (fond, halo) sont-elles décodées ?
+        let (image, halo) = match (self.backdrop.awaited().cloned(), self.seen.get()) {
+            (Some(wanted), Some((window, frame))) => window
+                .update(cx, |_, window, cx| {
+                    let image = wanted
+                        .image_url
+                        .as_deref()
+                        .and_then(|url| images::decoded(url, frame, false, window, cx));
+                    let halo = wanted
+                        .halo_url
+                        .as_deref()
+                        .and_then(|url| layers::halo_decoded(url, frame, window, cx));
+                    (image, halo)
+                })
+                .unwrap_or_default(),
+            _ => (None, None),
         };
-        let backdrop_busy = self.backdrop.settle(decoded);
-        if self.travel() >= 1.0 && self.leaving.is_none() && !backdrop_busy {
+        let backdrop_busy = self.backdrop.settle(image, halo);
+        if self.travel() >= 1.0 && !backdrop_busy {
             self.ticker = None;
             cx.notify();
             cx.emit(TravelEnded);
@@ -165,29 +156,28 @@ impl HeroStage {
         true
     }
 
-    /// Le halo derrière le cadre (l'ancien plein, le nouveau en fondu par-dessus).
+    /// Le halo derrière le cadre : au pas du fond (`BackdropTrack::halos`), et celui de la suivante
+    /// chargé d'avance, invisible, comme son fond.
     fn halo(&self, frame: Size<Pixels>) -> Vec<Div> {
-        let mut halos = Vec::new();
-        if let Some((old, at)) = &self.leaving {
-            halos.push(layers::halo(&old.key, old.halo_url.clone(), frame, *at, 1.0));
-        }
-        if let Some(slide) = &self.current {
-            halos.push(layers::halo(
-                &slide.key,
-                slide.halo_url.clone(),
-                frame,
-                self.travel(),
-                self.arriving(),
-            ));
+        let mut halos = self.backdrop.halos(frame);
+        if let Some(next) = self.preloaded() {
+            halos.push(layers::halo(&next.key, next.halo_url.clone(), frame, 0.0, 0.001));
         }
         halos
+    }
+
+    /// La suivante, à charger d'avance (invisible) pendant la seconde moitié du travelling.
+    fn preloaded(&self) -> Option<&StageSlide> {
+        self.next
+            .as_ref()
+            .filter(|next| self.travel() > 0.5 && self.current.as_ref().is_none_or(|current| current.key != next.key))
     }
 
     /// Le cadre : les fonds en fondu enchaîné, les voiles, le contenu, le filet.
     fn frame(&self, frame: Size<Pixels>, content: Vec<AnyElement>, window: &mut Window) -> Stateful<Div> {
         // Le fondu se joue à la cadence de l'écran (la référence : sur le compositeur) ; le
         // travelling, lui, à 30 paliers par seconde (l'horloge).
-        if self.crossfading() || self.arriving() < 1.0 || self.backdrop.animating() {
+        if self.backdrop.animating() {
             window.request_animation_frame();
         }
         let mut layers = div()
@@ -201,11 +191,7 @@ impl HeroStage {
         self.seen.set(Some((window.window_handle(), frame)));
         layers = layers.children(self.backdrop.layers(frame));
         // Chargée d'avance, invisible : `0.001` et non 0 (une opacité nulle ne peint rien).
-        if let Some(next) = self
-            .next
-            .as_ref()
-            .filter(|next| self.travel() > 0.5 && self.current.as_ref().is_none_or(|current| current.key != next.key))
-        {
+        if let Some(next) = self.preloaded() {
             layers = layers.child(layers::backdrop(&next.key, next.image_url.clone(), frame, 0.0, 0.001));
         }
         layers
@@ -225,8 +211,8 @@ pub fn section(stage: &HeroStage, frame: Size<Pixels>, content: Vec<AnyElement>,
         .child(
             div()
                 .relative()
-                // L'intensité du halo sur leur CONTENEUR, comme `AmbilightLayer` : le nouveau, plein,
-                // recouvre tout l'ancien, et retirer l'ancien ne change plus rien (F-5 : le saut).
+                // L'intensité du halo sur leur CONTENEUR, comme `AmbilightLayer`. GPUI l'applique à
+                // CHAQUE halo (pas d'opacité de groupe) : le halo quitté compense (`halo_under`).
                 .child(
                     div()
                         .absolute()

@@ -31,6 +31,8 @@ pub struct ImageBox {
     pub(super) blur: Option<Pixels>,
     /// Une saturation (`saturate()`, 1 = rien), faite au décodage après le flou.
     pub(super) saturate: Option<f32>,
+    /// L'opacité que l'appelant donne à l'image (un fondu) : `group_opacity()`.
+    pub(super) group_opacity: f32,
 }
 
 impl ImageBox {
@@ -50,6 +52,7 @@ impl ImageBox {
             cell: None,
             blur: None,
             saturate: None,
+            group_opacity: 1.0,
         }
     }
 
@@ -116,6 +119,14 @@ impl ImageBox {
     /// Chromium. 1 : rien. Une image saturée est une entrée de cache à part.
     pub fn saturate(mut self, amount: f32) -> Self {
         self.saturate = ((amount - 1.0).abs() > f32::EPSILON && amount >= 0.0).then_some(amount);
+        self
+    }
+
+    /// L'opacité de l'image (un fondu enchaîné), à donner ICI plutôt que par un `.opacity()` parent :
+    /// zoomée, l'image se peint en plusieurs couches (`glide.rs`) et GPUI n'a pas d'opacité de groupe —
+    /// chaque couche sous l'opacité du parent, elles s'additionnaient (le fond oscillait, G-5).
+    pub fn group_opacity(mut self, opacity: f32) -> Self {
+        self.group_opacity = opacity.clamp(0.0, 1.0);
         self
     }
 

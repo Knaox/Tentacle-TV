@@ -88,6 +88,15 @@ pub enum DiscoveryTrailersIntent {
         #[ts(optional = nullable)]
         lang: Option<String>,
     },
+    /// La préparation des aperçus des titres TMDB à l'écran (les cases d'extension : leur
+    /// `subject`, « movie:603 ») — même route, même capacité, même réponse ; chaque aperçu prêt
+    /// revient sous sa clé (`trailer_preview_warm_titles`).
+    TrailerPreviewWarmTitles {
+        titles: Vec<String>,
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        lang: Option<String>,
+    },
     /// Les réglages d'appareil de l'aperçu (allumé, délai) et les temps qui en découlent.
     TrailerPreviewSettings {},
     /// Le bandeau de la mini-carte d'un titre : son logo et ses deux lignes (`previewInfo.ts`).
@@ -269,6 +278,9 @@ pub async fn handle(
         )),
         I::TrailerPreviewWarm { item_ids, lang } => A::TrailerPreviewWarm(
             super::trailer_preview_warm::trailer_preview_warm(context, &item_ids, lang.as_deref()).await?,
+        ),
+        I::TrailerPreviewWarmTitles { titles, lang } => A::TrailerPreviewWarm(
+            super::trailer_preview_warm_titles::trailer_preview_warm_titles(context, &titles, lang.as_deref()).await?,
         ),
         I::TrailerPreviewSettings {} => A::TrailerPreviewSettings(trailer_preview_settings(context).await),
         I::PreviewPanel { item_id } => A::PreviewPanel(super::preview_panel::preview_panel(context, &item_id).await?),

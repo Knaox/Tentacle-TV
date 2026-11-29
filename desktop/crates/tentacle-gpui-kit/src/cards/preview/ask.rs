@@ -3,7 +3,8 @@
 use tentacle_client::{
     Client, DiscoveryAnswer, DiscoveryIntent, DiscoveryTrailersAnswer, DiscoveryTrailersIntent, PreviewAnswer,
     PreviewEvent, PreviewIntent, PreviewPanel, PreviewPlacement, PreviewRect, PreviewShape, PreviewState, PreviewStep,
-    PreviewTiming, PreviewViewport, PreviewWarm, RelayStream, TrailerPreviewOutcome, TrailerPreviewSettings,
+    PreviewTiming, PreviewViewport, PreviewWarm, RelayStream, TrailerPreviewMediaType, TrailerPreviewOutcome,
+    TrailerPreviewSettings,
 };
 
 /// Les réglages d'appareil (allumé, délai) et les temps ; `None` : la porte a refusé.
@@ -48,6 +49,27 @@ pub async fn stream(client: &Client, item_id: String, lang: &str, retries: f64) 
     }
 }
 
+/// Le flux de l'aperçu d'un titre désigné par sa clé TMDB (hors bibliothèque : une case
+/// d'extension) ; `None` : la porte a refusé (clé illisible…). Même réponse que `stream`.
+pub async fn title_stream(
+    client: &Client,
+    tmdb_id: f64,
+    media_type: TrailerPreviewMediaType,
+    lang: &str,
+    retries: f64,
+) -> Option<TrailerPreviewOutcome> {
+    let intent = DiscoveryIntent::Trailers(DiscoveryTrailersIntent::TrailerPreviewTitle {
+        tmdb_id,
+        media_type,
+        lang: Some(lang.to_owned()),
+        retries,
+    });
+    match client.ask(intent).await.ok()? {
+        DiscoveryAnswer::Trailers(DiscoveryTrailersAnswer::TrailerPreview(outcome)) => Some(outcome),
+        _ => None,
+    }
+}
+
 /// Le flux de DÉPART pour ce cadre vidéo (points) à l'échelle de l'écran : le maître à hauteur
 /// fixe du niveau qui le couvre — celui que le serveur a lu d'avance (`previewStart`). Refusé : le
 /// flux tel quel.
@@ -75,6 +97,19 @@ pub async fn start(
 pub async fn warm(client: &Client, item_ids: Vec<String>, lang: &str) -> Option<PreviewWarm> {
     let intent = DiscoveryIntent::Trailers(DiscoveryTrailersIntent::TrailerPreviewWarm {
         item_ids,
+        lang: Some(lang.to_owned()),
+    });
+    match client.ask(intent).await.ok()? {
+        DiscoveryAnswer::Trailers(DiscoveryTrailersAnswer::TrailerPreviewWarm(warm)) => Some(warm),
+        _ => None,
+    }
+}
+
+/// La préparation des aperçus de titres désignés par leur clé TMDB (« movie:603 » : les cases
+/// d'extension à l'écran) ; chaque aperçu prêt revient sous sa clé. `None` : la porte a refusé.
+pub async fn warm_titles(client: &Client, titles: Vec<String>, lang: &str) -> Option<PreviewWarm> {
+    let intent = DiscoveryIntent::Trailers(DiscoveryTrailersIntent::TrailerPreviewWarmTitles {
+        titles,
         lang: Some(lang.to_owned()),
     });
     match client.ask(intent).await.ok()? {

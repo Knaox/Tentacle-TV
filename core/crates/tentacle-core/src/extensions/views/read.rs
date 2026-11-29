@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use serde_json::Value;
 
 use super::model::{ViewActionTone, ViewBadge, ViewProgress, ViewTone};
+use super::model_nodes::ViewAlign;
 use crate::extensions::text::{field, utf16_len, utf16_prefix};
 use crate::text::{is_js_whitespace, js_trim};
 
@@ -50,6 +51,12 @@ pub const VIEW_ICONS: &[&str] = &[
     "compass",
     "layers",
     "inbox",
+    // Ajout additif (vague 4G) : l'étincelle des animés.
+    "sparkle",
+    // Ajouts additifs (29/11) : l'administration des extensions (réglettes, grille, prise).
+    "sliders",
+    "grid",
+    "plug",
 ];
 
 /// `isRecord` : un objet, ni tableau ni `null`.
@@ -149,13 +156,23 @@ pub fn read_enum<'a>(value: Option<&Value>, allowed: &[&'a str]) -> Option<&'a s
     allowed.iter().find(|candidate| **candidate == text).copied()
 }
 
+/// La place d'un outil dans sa rangée : `end` seulement s'il est dit, sinon le début.
+pub fn read_align(value: Option<&Value>) -> ViewAlign {
+    if value.and_then(Value::as_str) == Some("end") {
+        ViewAlign::End
+    } else {
+        ViewAlign::Start
+    }
+}
+
 pub fn read_icon(value: Option<&Value>) -> Option<String> {
     read_enum(value, VIEW_ICONS).map(str::to_owned)
 }
 
 pub fn read_tone(value: Option<&Value>) -> ViewTone {
-    match read_enum(value, &["neutral", "info", "success", "warning", "danger"]) {
+    match read_enum(value, &["neutral", "info", "success", "warning", "danger", "brand"]) {
         Some("info") => ViewTone::Info,
+        Some("brand") => ViewTone::Brand,
         Some("success") => ViewTone::Success,
         Some("warning") => ViewTone::Warning,
         Some("danger") => ViewTone::Danger,
@@ -222,6 +239,7 @@ pub fn read_badge(value: &Value) -> Option<ViewBadge> {
     Some(ViewBadge {
         label,
         tone: read_tone(get(badge, "tone")),
+        icon: read_icon(get(badge, "icon")),
     })
 }
 

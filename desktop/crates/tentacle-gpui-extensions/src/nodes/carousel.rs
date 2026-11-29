@@ -6,6 +6,8 @@
 //! image n'est redemandée.
 use gpui::{Context, Div, Rgba, div, linear_color_stop, linear_gradient, prelude::*, px, relative, size};
 use tentacle_client::ViewSlide;
+use tentacle_gpui_kit::cards::clip::CardClip;
+use tentacle_gpui_kit::components;
 use tentacle_gpui_kit::theme::{self, WEIGHT_BOLD, WEIGHT_EXTRABOLD};
 use tentacle_gpui_kit::{Icon, icon};
 
@@ -13,24 +15,40 @@ use crate::pane::Pane;
 use crate::{look, media};
 
 /// `lg:aspect-[21/9] lg:max-h-[480px]` : à la largeur d'une page de bureau, la borne l'emporte.
-const HEIGHT: f32 = 480.0;
+pub(super) const HEIGHT: f32 = 480.0;
 /// `px-8 pb-8` : la marge des mots.
 const PAD: f32 = 32.0;
 
 /// Un calque de voile : un dégradé vertical de `top` à `bottom`, posé de `from` à `to` (fractions de
-/// la hauteur, depuis le BAS) — la référence a trois arrêts, GPUI deux : trois calques jointifs.
+/// la hauteur, depuis le BAS) — la référence a trois arrêts, GPUI deux : trois calques jointifs. Celui
+/// qui touche le haut ou le bas du cadre en porte les coins (GPUI ne rogne qu'en rectangle).
 fn band(from: f32, to: f32, top: Rgba, bottom: Rgba) -> Div {
-    div()
+    let clip = CardClip::new(theme::RADIUS_3XL);
+    let layer = div()
         .absolute()
         .left_0()
         .right_0()
         .bottom(relative(from))
-        .h(relative(to - from))
+        .h(relative(to - from));
+    let corners = clip.corners(to >= 1.0, from <= 0.0);
+    layer
+        .rounded_tl(corners.top_left)
+        .rounded_tr(corners.top_right)
+        .rounded_bl(corners.bottom_left)
+        .rounded_br(corners.bottom_right)
         .bg(linear_gradient(
             180.0,
             linear_color_stop(top, 0.0),
             linear_color_stop(bottom, 1.0),
         ))
+}
+
+/// « Film · 2026 · ★ 6.3 » → (« Film · 2026 », « 6.3 ») : la note se dessine à son étoile.
+fn split_rating(subtitle: &str) -> (&str, Option<&str>) {
+    match subtitle.split_once('★') {
+        Some((meta, note)) => (meta.trim().trim_end_matches('·').trim_end(), Some(note.trim())),
+        None => (subtitle, None),
+    }
 }
 
 impl Pane {
@@ -48,7 +66,8 @@ impl Pane {
                     .line_height(px(16.0))
                     .font_weight(WEIGHT_BOLD)
                     .text_color(p.on_media_secondary)
-                    .child(eyebrow.to_uppercase()),
+                    // `tracking-[0.14em]` : les capitales espacées (`components::spaced` du kit).
+                    .child(components::spaced(eyebrow.to_uppercase(), 0.14)),
             );
         }
         // `mt-1 line-clamp-2 max-w-2xl text-5xl font-extrabold leading-tight`.
@@ -61,16 +80,31 @@ impl Pane {
                 .font_weight(WEIGHT_EXTRABOLD)
                 .text_color(p.on_media_primary)
                 .line_clamp(2)
+                .text_ellipsis()
                 .child(slide.title.clone()),
         );
         if let Some(subtitle) = &slide.subtitle {
+            // `mt-2 flex items-center gap-2 text-sm` : la méta, puis la note à son étoile AMBRE
+            // (le jeton de la note pleine de la référence) — la vue écrit « Film · 2026 · ★ 6.3 » d'un seul texte.
+            let (meta, note) = split_rating(subtitle);
             words = words.child(
                 div()
                     .mt(px(8.0))
+                    .flex()
+                    .items_center()
+                    .gap(px(8.0))
                     .text_size(px(14.0))
                     .line_height(px(20.0))
                     .text_color(p.on_media_secondary)
-                    .child(subtitle.clone()),
+                    .when(!meta.is_empty(), |line| line.child(meta.to_owned()))
+                    .children(note.map(|note| {
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(4.0))
+                            .child(icon(Icon::StarFill, px(14.0), theme::hex(0xF59E0B)))
+                            .child(note.to_owned())
+                    })),
             );
         }
         if let Some(text) = &slide.text {
@@ -83,6 +117,7 @@ impl Pane {
                     .line_height(px(22.75))
                     .text_color(p.on_media_secondary)
                     .line_clamp(2)
+                    .text_ellipsis()
                     .child(text.clone()),
             );
         }
@@ -148,19 +183,11 @@ impl Pane {
             .child(band(0.0, 0.45, scrim(0.55), p.surface_0))
             .child(band(0.45, 0.8, scrim(0.1), scrim(0.55)))
             .child(band(0.8, 1.0, scrim(0.1), scrim(0.1)))
-            .child(
-                div()
-                    .absolute()
-                    .top_0()
-                    .bottom_0()
-                    .left_0()
-                    .w(relative(0.6))
-                    .bg(linear_gradient(
-                        90.0,
-                        linear_color_stop(scrim(0.7), 0.0),
-                        linear_color_stop(scrim(0.0), 1.0),
-                    )),
-            )
+            .child(CardClip::new(theme::RADIUS_3XL).left(relative(0.6)).bg(linear_gradient(
+                90.0,
+                linear_color_stop(scrim(0.7), 0.0),
+                linear_color_stop(scrim(0.0), 1.0),
+            )))
             .child(
                 div()
                     .absolute()
@@ -208,66 +235,16 @@ impl Pane {
         };
         div().w_full().child(root)
     }
+}
 
-    /// Une flèche : la diapositive voisine (elle boucle) — `h-11 w-11`, voile `.45`.
-    fn slide_arrow(
-        &self,
-        key: &str,
-        side: &'static str,
-        glyph: Icon,
-        to: usize,
-        cx: &mut Context<Self>,
-    ) -> gpui::Stateful<Div> {
-        let owner = key.to_owned();
-        div()
-            .id(look::id(key, side))
-            .absolute()
-            .top(px(HEIGHT / 2.0 - 22.0))
-            .size(px(44.0))
-            .flex()
-            .items_center()
-            .justify_center()
-            .rounded(theme::RADIUS_PILL)
-            .bg(theme::scrim_media(0.45))
-            .cursor_pointer()
-            .hover(|style| style.bg(theme::scrim_media(0.7)))
-            .child(icon(glyph, px(20.0), theme::palette().on_media_primary))
-            .on_click(cx.listener(move |pane, _, _, cx| {
-                cx.stop_propagation();
-                pane.ui.slide.insert(owner.clone(), to);
-                cx.notify();
-            }))
-    }
+#[cfg(test)]
+mod tests {
+    use super::split_rating;
 
-    /// Les points, en bas à droite (`bottom-6 right-7`) : des traits fins, des cibles de 24.
-    fn slide_dots(&self, key: &str, index: usize, count: usize, cx: &mut Context<Self>) -> Div {
-        let p = theme::palette();
-        let mut dots = div().absolute().bottom(px(24.0)).right(px(28.0)).flex();
-        for dot in 0..count {
-            let owner = key.to_owned();
-            let on = dot == index;
-            dots = dots.child(
-                div()
-                    .id(look::id(key, &format!("dot-{dot}")))
-                    .h(px(24.0))
-                    .px(px(3.0))
-                    .flex()
-                    .items_center()
-                    .cursor_pointer()
-                    .child(
-                        div()
-                            .h(px(6.0))
-                            .w(px(if on { 24.0 } else { 6.0 }))
-                            .rounded(theme::RADIUS_PILL)
-                            .bg(if on { p.on_media_primary } else { p.on_media_muted }),
-                    )
-                    .on_click(cx.listener(move |pane, _, _, cx| {
-                        cx.stop_propagation();
-                        pane.ui.slide.insert(owner.clone(), dot);
-                        cx.notify();
-                    })),
-            );
-        }
-        dots
+    #[test]
+    fn the_rating_leaves_the_meta_for_its_star() {
+        assert_eq!(split_rating("Film · 2026 · ★ 6.3"), ("Film · 2026", Some("6.3")));
+        assert_eq!(split_rating("Série · 2024"), ("Série · 2024", None));
+        assert_eq!(split_rating("★ 7.1"), ("", Some("7.1")));
     }
 }

@@ -7,6 +7,8 @@ use tentacle_gpui_kit::components::ButtonVariant;
 use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{Icon, icon};
 
+pub use crate::look_more::{badge_on_media, meta_row, tracked};
+
 /// L'icône du kit pour un nom du contrat (`docs/EXTENSIONS-VUES.md` § 3) ou d'un manifeste.
 pub fn glyph(name: &str) -> Option<Icon> {
     Some(match name {
@@ -27,6 +29,9 @@ pub fn glyph(name: &str) -> Option<Icon> {
         "folder" => Icon::FolderSimple,
         "heart" => Icon::Heart,
         "inbox" => Icon::Package,
+        "sliders" => Icon::SlidersHorizontal,
+        "grid" => Icon::SquaresFour,
+        "plug" => Icon::Plugs,
         "info" => Icon::Info,
         "key" => Icon::Key,
         "link" => Icon::Link,
@@ -41,6 +46,7 @@ pub fn glyph(name: &str) -> Option<Icon> {
         "search" => Icon::MagnifyingGlass,
         "server" => Icon::HardDrives,
         "settings" => Icon::Gear,
+        "sparkle" => Icon::Sparkle,
         "star" => Icon::Star,
         "trash" => Icon::Trash,
         "tv" => Icon::Television,
@@ -114,6 +120,31 @@ pub fn tone(tone: ViewTone) -> ToneInk {
             fill: p.status_error_bg,
             ink: p.status_error_fg,
         },
+        // La marque : l'état « demandé » de la référence (violet clair sur un violet lavé).
+        // `--vg-requested-fg` de la référence : violet clair sur le sombre (#C4B5FD), violet foncé sur le clair
+        // (#6D28D9) — l'encre de la marque, éclaircie ou foncée selon le thème.
+        ViewTone::Brand => {
+            let ink = match theme::mode() {
+                theme::ThemeMode::Light => p.brand_dark,
+                _ => lighten(p.brand_light, 0.4),
+            };
+            ToneInk {
+                strong: ink,
+                fill: p.brand_soft,
+                ink,
+            }
+        }
+    }
+}
+
+/// Une couleur rapprochée du blanc (`amount` : 0 rien, 1 blanc).
+fn lighten(color: Rgba, amount: f32) -> Rgba {
+    let mix = |c: f32| c + (1.0 - c) * amount;
+    Rgba {
+        r: mix(color.r),
+        g: mix(color.g),
+        b: mix(color.b),
+        a: color.a,
     }
 }
 
@@ -126,11 +157,22 @@ pub fn tone_text(value: ViewTone, neutral: Rgba) -> Rgba {
 }
 
 /// Une pastille (`{ label, tone }`) : 22 de haut, 11 demi-gras, en pilule.
+/// Une pastille (`StateBadge` de la référence, variante `chip`) : son icône de 14 devant le mot, s'il y en a une.
 pub fn badge(badge: &ViewBadge) -> Div {
-    pill(badge.label.clone(), tone(badge.tone))
+    let ink = tone(badge.tone);
+    let glyph = named_icon(badge.icon.as_deref(), 14.0, ink.ink).map(|glyph| glyph.flex_none());
+    pill_frame(ink)
+        .gap(px(4.0))
+        .children(glyph)
+        .child(div().min_w_0().truncate().child(badge.label.clone()))
 }
 
 pub fn pill(label: impl Into<SharedString>, ink: ToneInk) -> Div {
+    pill_frame(ink).child(div().min_w_0().truncate().child(label.into()))
+}
+
+/// Le cadre d'une pastille (22 de haut, `px-2`, 11 demi-gras), sans son contenu.
+fn pill_frame(ink: ToneInk) -> Div {
     div()
         .h(px(22.0))
         .px(px(8.0))
@@ -142,7 +184,6 @@ pub fn pill(label: impl Into<SharedString>, ink: ToneInk) -> Div {
         .max_w_full()
         .text_size(px(11.0))
         .font_weight(WEIGHT_SEMIBOLD)
-        .child(div().min_w_0().truncate().child(label.into()))
 }
 
 /// Une rangée de pastilles (rien si la liste est vide).
@@ -180,7 +221,7 @@ mod tests {
     fn every_icon_of_the_contract_has_a_glyph() {
         let names = "alert bell calendar check chevron-right clock copy edit external eye eye-off film filter folder \
                      heart info key link list lock music pause play plus refresh search server settings star trash \
-                     tv user users x";
+                     tv user users x compass layers inbox sparkle";
         for name in names.split_whitespace() {
             assert!(glyph(name).is_some(), "{name}");
         }

@@ -208,11 +208,80 @@ impl Render for Pane {
                 )
                 .into_any_element();
         }
-        let header = self.header(&doc, cx);
+        // Montée chez un hôte et ouverte sur son en-tête : c'est lui qui dit le titre (CEF : la page
+        // d'administration d'une extension n'a que l'en-tête de l'extension).
+        let titled = self.kind == PaneKind::Page
+            && doc.toolbar.is_empty()
+            && matches!(doc.body.first(), Some(ViewNode::Header { .. }))
+            && self.stack.upgrade().is_some_and(|stack| stack.read(cx).is_embedded());
+        let header = (!titled).then(|| self.header(&doc, cx));
+        let busy = titled && (self.is_busy() || self.stale);
+        // L'en-tête d'un HUB (une page qui porte une barre d'onglets accrochée, `HubHeader.tsx`) : 16
+        // de l'en-tête au premier nœud (`mt-4` de la recherche) et du dernier nœud aux onglets
+        // (`pb-4`) — 24 partout ailleurs.
+        let tighten = hub_tabs_at(&doc.body, self.kind == PaneKind::Page);
+        let body = body.into_iter().enumerate().map(|(index, element)| match tighten {
+            Some(tabs) if index == 0 || index == tabs => div().w_full().mt(px(-8.0)).child(element).into_any_element(),
+            _ => element,
+        });
         root.gap(px(24.0))
             .when(in_sheet, |root| root.p(px(SHEET_PAD)))
-            .child(header)
+            .children(header)
+            .when(busy, |root| root.children(bench::probe("ext.busy")))
             .children(body)
             .into_any_element()
+    }
+}
+
+impl Pane {
+    /// Ce volet est-il un HUB (une page dont l'en-tête porte la barre d'onglets accrochée) ? Seul un
+    /// hub a le halo de marque : la référence le peint dans `HubHeader.tsx` — une page sans hub
+    /// (Sillon « Mes ajouts en cours ») n'en a aucun.
+    pub(crate) fn is_hub(&self) -> bool {
+        let page = self.kind == PaneKind::Page;
+        self.doc
+            .as_ref()
+            .is_some_and(|doc| hub_tabs_at(&doc.body, page).is_some())
+    }
+}
+
+/// La place de la barre d'onglets ACCROCHÉE d'une page (le hub), si elle suit l'en-tête de près :
+/// seuls des nœuds simples la précèdent (un élément par nœud), au plus deux. PUR, testé.
+fn hub_tabs_at(body: &[ViewNode], page: bool) -> Option<usize> {
+    if !page {
+        return None;
+    }
+    let at = body.iter().position(|node| {
+        matches!(node, ViewNode::Tabs { sticky: true, style, .. } if *style == tentacle_client::ViewTabsStyle::Tabs)
+    })?;
+    // La recherche du hub est un nœud `filters` (sa barre) ; un texte peut la précéder.
+    let simple = body[..at]
+        .iter()
+        .all(|node| matches!(node, ViewNode::Filters { .. } | ViewNode::Text { .. }));
+    (at <= 2 && simple).then_some(at)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::hub_tabs_at;
+    use tentacle_client::{ViewAlign, ViewNode, ViewTabsStyle};
+
+    fn tabs(sticky: bool) -> ViewNode {
+        ViewNode::Tabs {
+            param: "tab".into(),
+            style: ViewTabsStyle::Tabs,
+            selected: None,
+            tabs: Vec::new(),
+            sticky,
+            align: ViewAlign::Start,
+        }
+    }
+
+    #[test]
+    fn seul_un_hub_resserre_son_en_tete() {
+        assert_eq!(hub_tabs_at(&[tabs(true)], true), Some(0));
+        assert_eq!(hub_tabs_at(&[tabs(true)], false), None);
+        assert_eq!(hub_tabs_at(&[tabs(false)], true), None);
+        assert_eq!(hub_tabs_at(&[ViewNode::Divider, tabs(true)], true), None);
     }
 }

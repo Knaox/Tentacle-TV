@@ -23,7 +23,7 @@ type OnSelect = Rc<dyn Fn(&str, &mut Window, &mut App)>;
 #[derive(IntoElement)]
 pub struct Segmented {
     id: ElementId,
-    options: Vec<(SharedString, SharedString)>,
+    options: Vec<(SharedString, SharedString, Option<crate::Icon>)>,
     selected: Option<SharedString>,
     full_width: bool,
     on_select: Option<OnSelect>,
@@ -42,7 +42,19 @@ impl Segmented {
 
     /// Un segment : sa clé (rendue à `on_select`) et son libellé.
     pub fn option(mut self, key: impl Into<SharedString>, label: impl Into<SharedString>) -> Self {
-        self.options.push((key.into(), label.into()));
+        self.options.push((key.into(), label.into(), None));
+        self
+    }
+
+    /// Un segment à ICÔNE (16, devant le libellé, à l'encre du segment) — les onglets d'une vue
+    /// d'extension (`tab.icon` : « ⚙ Réglages », « 👥 Utilisateurs »).
+    pub fn option_icon(
+        mut self,
+        key: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        glyph: crate::Icon,
+    ) -> Self {
+        self.options.push((key.into(), label.into(), Some(glyph)));
         self
     }
 
@@ -83,7 +95,7 @@ impl RenderOnce for Segmented {
         let plate = theme::box_shadow(&plate);
         let full_width = self.full_width;
         let mut segments = Vec::new();
-        for (index, (key, label)) in self.options.into_iter().enumerate() {
+        for (index, (key, label, glyph)) in self.options.into_iter().enumerate() {
             let chosen = self.selected.as_ref() == Some(&key);
             let id = ElementId::NamedInteger(format!("{}-segment", self.id).into(), index as u64);
             let focus = crate::focus::handle(id.clone(), window, cx);
@@ -103,7 +115,14 @@ impl RenderOnce for Segmented {
                 .when(full_width, |segment| segment.flex_1())
                 .rounded(theme::RADIUS_PILL)
                 .text_size(px(13.0))
+                // `leading-tight` : 1,25 × 13.
+                .line_height(px(16.25))
                 .font_weight(theme::WEIGHT_SEMIBOLD)
+                .gap(px(6.0))
+                .children(glyph.map(|glyph| {
+                    let ink = if chosen { p.text_primary } else { p.text_secondary };
+                    crate::icon(glyph, px(16.0), ink)
+                }))
                 .child(label);
             if chosen {
                 segments.push(segment.bg(p.surface_4).shadow(plate.clone()).text_color(p.text_primary));
@@ -126,6 +145,8 @@ impl RenderOnce for Segmented {
             .rounded(theme::RADIUS_PILL)
             .bg(p.surface_2)
             .p(px(3.0))
+            // `gap-0.5` : chaque segmenté de la référence l'a.
+            .gap(px(2.0))
             .children(segments)
     }
 }

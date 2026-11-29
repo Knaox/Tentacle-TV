@@ -8,6 +8,33 @@ use crate::{Icon, icon};
 
 /// `.ui-panel` : un panneau (rayon 2xl, `--surface-1`, liseré du haut).
 pub fn panel() -> Div {
+    let base = div().rounded(theme::RADIUS_2XL);
+    // Verre allumé, dans une page (`.lg-content.ui-panel`) : PAS d'aplat — un voile blanc (3 % en
+    // sombre, 50 % en clair) et le reflet du haut ; le fond d'ambiance passe au travers.
+    if glass::enabled() && !super::surface_scope::on_surface() {
+        let dark = theme::mode() == theme::ThemeMode::Dark;
+        let (veil, sheen) = if dark { (0.03, 0.06) } else { (0.5, 0.9) };
+        let white = |a: f32| gpui::Rgba {
+            r: 1.0,
+            g: 1.0,
+            b: 1.0,
+            a,
+        };
+        return base.bg(white(veil)).shadow(vec![gpui::BoxShadow {
+            color: white(sheen).into(),
+            offset: gpui::point(gpui::px(0.0), gpui::px(1.0)),
+            blur_radius: gpui::px(0.0),
+            spread_radius: gpui::px(0.0),
+            inset: true,
+        }]);
+    }
+    base.bg(theme::palette().surface_1)
+        .shadow(theme::box_shadow(theme::shadows().shadow_edge))
+}
+
+/// `.ui-panel` d'une FICHE : opaque même verre allumé (la fiche peint son fond flouté dessous ; la
+/// référence y garde `--surface-1`).
+pub fn panel_opaque() -> Div {
     div()
         .rounded(theme::RADIUS_2XL)
         .bg(theme::palette().surface_1)
@@ -72,13 +99,8 @@ pub fn eyebrow(label: impl Into<SharedString>) -> Div {
         .text_size(px(12.0))
         .line_height(px(14.4))
         .font_weight(WEIGHT_SEMIBOLD)
-        .child(spaced_caps(&label))
-}
-
-/// Capitales espacées : `text-transform: uppercase` et `letter-spacing: 0.06em` (GPUI n'a ni l'un
-/// ni l'autre : les capitales se font ici, l'espacement reste celui de la police).
-fn spaced_caps(label: &str) -> SharedString {
-    label.to_uppercase().into()
+        // `text-transform: uppercase` et `letter-spacing: 0.06em` (GPUI n'a ni l'un ni l'autre).
+        .child(super::spaced::spaced(label.to_uppercase(), 0.06))
 }
 
 /// `.ui-check` : la case (20, rayon sm) ; cochée : fond d'accent, coche à l'encre d'accent.

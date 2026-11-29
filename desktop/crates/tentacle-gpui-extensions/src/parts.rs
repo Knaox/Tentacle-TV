@@ -24,7 +24,7 @@ pub fn paragraphs(text: &str, gap: f32, clamp: Option<usize>) -> Div {
     match clamp {
         // Replié : tout le texte dans UN bloc plafonné (le plafond compte les lignes à l'écran).
         Some(lines) => {
-            column = column.child(div().w_full().line_clamp(lines).child(blocks.join(" ")));
+            column = column.child(div().w_full().line_clamp(lines).text_ellipsis().child(blocks.join(" ")));
         }
         None => {
             for block in blocks {

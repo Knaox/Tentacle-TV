@@ -155,7 +155,13 @@ impl Render for QuickConnectSection {
             return div();
         }
         let p = theme::palette();
-        let mut content = div().p(px(20.0)).flex().flex_col().gap(px(20.0));
+        let mut content = div()
+            .px(px(20.0))
+            .pb(px(20.0))
+            .pt(px(16.0))
+            .flex()
+            .flex_col()
+            .gap(px(20.0));
         match self.settings {
             None => {
                 content = content.child(

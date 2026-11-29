@@ -60,7 +60,7 @@ impl AdminScreen {
 }
 
 impl Render for AdminScreen {
-    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         let list: &[AdminSection] = self.sections.get().map_or(&[], Vec::as_slice);
         let top = theme::TOPNAV_HEIGHT + px(24.0);
         div()
@@ -69,7 +69,7 @@ impl Render for AdminScreen {
             .gap(px(24.0))
             .px(px(32.0))
             .children(bench::probe("admin.screen"))
-            .child(div().pt(top).child(shell::rail(list, self.active)))
+            .child(div().pt(top).child(shell::rail(list, self.active, window)))
             .child(
                 // D-35 : le conteneur défilant rogne AUSSI à l'horizontale ; le Retour de l'en-tête
                 // déborde de 4 à gauche (`-ml-1`). La colonne s'élargit donc de `BLEED` vers la gauche

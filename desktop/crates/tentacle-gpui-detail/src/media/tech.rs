@@ -7,7 +7,7 @@ use std::f32::consts::FRAC_PI_2;
 use gpui::{Context, Div, Transformation, div, prelude::*, px, radians};
 use tentacle_client::FicheTech;
 use tentacle_gpui_kit::cards::Tween;
-use tentacle_gpui_kit::components::panel;
+use tentacle_gpui_kit::components::panel_opaque as panel;
 use tentacle_gpui_kit::{Icon, bench, i18n, icon, theme};
 
 use super::MediaPage;

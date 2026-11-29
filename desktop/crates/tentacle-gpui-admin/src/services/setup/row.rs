@@ -210,7 +210,10 @@ impl SetupSection {
                                     .text_size(px(11.0))
                                     .font_weight(FontWeight::MEDIUM)
                                     .text_color(p.text_quaternary)
-                                    .child(t!(&format!("adminJellyfin:{}", level_label(&check.level))).to_uppercase()),
+                                    .child(tentacle_gpui_kit::components::spaced(
+                                        t!(&format!("adminJellyfin:{}", level_label(&check.level))).to_uppercase(),
+                                        0.05,
+                                    )),
                             ),
                     )
                     .child(

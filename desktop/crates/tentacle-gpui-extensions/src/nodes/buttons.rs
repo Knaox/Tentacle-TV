@@ -3,7 +3,9 @@
 //! « ⋯ » d'une ligne range ses gestes dans le menu du kit.
 use gpui::{AnyElement, Context, Div, IntoElement, div, prelude::*, px};
 use tentacle_client::{ViewAction, ViewActionTone};
-use tentacle_gpui_kit::components::{Button, ButtonSize, IconButton, MenuItem, dropdown_right, menu, tip};
+use tentacle_gpui_kit::components::{
+    Button, ButtonSize, ButtonVariant, IconButton, MenuItem, dropdown_right, menu, tip,
+};
 use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{Icon, bench, icon, t};
 
@@ -59,13 +61,25 @@ impl Pane {
         size: ButtonSize,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        self.action_button_as(action, scope, size, look::button_variant(action.tone), cx)
+    }
+
+    /// Le bouton d'un geste dans un habit imposé (l'action d'un état vide : le bouton clair de la référence).
+    pub(crate) fn action_button_as(
+        &mut self,
+        action: &ViewAction,
+        scope: &str,
+        size: ButtonSize,
+        variant: ButtonVariant,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let label = label_of(action, None);
         if self.running.contains(&run_key(scope, &action.id)) {
             return busy_pill(label, size).into_any_element();
         }
         let id = look::id(scope, &format!("act-{}", action.id));
         let mut button = Button::new(id, label)
-            .variant(look::button_variant(action.tone))
+            .variant(variant)
             .size(size)
             .disabled(action.disabled);
         if let Some(glyph) = look::action_glyph(action) {
@@ -181,6 +195,28 @@ impl Pane {
         let mut row = div().flex().flex_wrap().items_center().gap(px(8.0));
         for action in actions {
             row = row.child(self.action_button(action, scope, cx));
+        }
+        Some(row)
+    }
+
+    /// La rangée de gestes posée sur l'en-tête SOMBRE d'une fiche (l'en-tête de cinéma de la référence, sombre
+    /// dans les deux thèmes) : l'action principale garde son dégradé, les autres prennent l'habit « sur image ».
+    pub(crate) fn action_row_on_media(
+        &mut self,
+        actions: &[ViewAction],
+        scope: &str,
+        cx: &mut Context<Self>,
+    ) -> Option<Div> {
+        if actions.is_empty() {
+            return None;
+        }
+        let mut row = div().flex().flex_wrap().items_center().gap(px(8.0));
+        for action in actions {
+            let variant = match action.tone {
+                ViewActionTone::Primary => look::button_variant(action.tone),
+                _ => ButtonVariant::OnMedia,
+            };
+            row = row.child(self.action_button_as(action, scope, ButtonSize::Medium, variant, cx));
         }
         Some(row)
     }

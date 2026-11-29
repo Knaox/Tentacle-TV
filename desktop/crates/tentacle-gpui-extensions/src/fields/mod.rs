@@ -6,6 +6,7 @@
 //!
 //! Une relecture de la vue (toutes les 4 à 60 s) ne défait jamais une saisie : une valeur du
 //! serveur ne remplace celle d'un champ que si l'utilisateur n'y a pas touché.
+mod checklist;
 mod choice;
 mod render;
 mod values;
@@ -26,6 +27,9 @@ pub enum FieldLayout {
     /// Des filtres en BARRE D'OUTILS : les champs côte à côte, compacts — un sélecteur dit son
     /// choix, le champ de recherche porte son libellé en texte d'attente.
     Toolbar,
+    /// Un champ DANS une rangée d'outils, à côté d'un segmenté ou d'un bouton (« Mes demandes » :
+    /// [recherche][Tout · Films · Séries]) : la recherche compacte, 40 de haut, 200 à 384 de large.
+    Row,
     /// Une section du panneau des filtres : le champ sous le titre de sa section (un champ seul ne
     /// redit pas son libellé).
     Panel,

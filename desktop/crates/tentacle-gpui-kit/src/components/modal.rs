@@ -13,8 +13,8 @@
 //! `--shadow-sheet`, voile noir à 0,55 ; elle glisse depuis la droite (`sheetIn`, `easeDrawer`) et
 //! défile en elle-même. Mêmes règles que la modale : Échap, le voile, le focus rendu.
 use gpui::{
-    Animation, AnimationExt, AnyElement, AnyView, App, Div, FocusHandle, Global, InteractiveElement, IntoElement,
-    KeyBinding, ParentElement, StatefulInteractiveElement, Styled, Window, actions, div, px,
+    Animation, AnimationExt, AnyElement, AnyView, App, Div, EntityId, FocusHandle, Global, InteractiveElement,
+    IntoElement, KeyBinding, ParentElement, StatefulInteractiveElement, Styled, Window, actions, div, px,
 };
 
 use super::surfaces::{scrim, sheet};
@@ -31,6 +31,8 @@ struct Open {
     max_width: f32,
     /// La feuille LATÉRALE (sa largeur) plutôt que la feuille centrée.
     side: bool,
+    /// La feuille centrée sous ce haut (`open_in_page` : sous la barre du haut) ; le voile couvre tout.
+    top: f32,
     /// Le focus de la modale : Échap y arrive même si rien n'y est focalisé ; rendu à sa fermeture.
     focus: FocusHandle,
     previous: Option<FocusHandle>,
@@ -54,15 +56,33 @@ pub(crate) fn install(cx: &mut App) {
 
 /// Ouvre une modale par-dessus tout (une seconde s'empile sur la première).
 pub fn open(cx: &mut App, max_width: f32, build: impl FnOnce(&mut Window, &mut App) -> AnyView + 'static) {
-    push(cx, max_width, false, build);
+    push(cx, max_width, false, 0.0, build);
+}
+
+/// Ouvre une feuille centrée dans la PAGE, sous la barre du haut (le cadre d'une page d'extension
+/// de la référence : sa feuille ne monte jamais sur la barre) ; son voile couvre toute la fenêtre.
+pub fn open_in_page(cx: &mut App, max_width: f32, build: impl FnOnce(&mut Window, &mut App) -> AnyView + 'static) {
+    let under_bar = crate::route::chrome(cx) == crate::route::Chrome::Shell;
+    let top = if under_bar {
+        f32::from(theme::BAND_HEIGHT + theme::TOPNAV_HEIGHT)
+    } else {
+        0.0
+    };
+    push(cx, max_width, false, top, build);
 }
 
 /// Ouvre une FEUILLE LATÉRALE de `width` points (520 : « Nouveau ticket », la fiche d'un compte).
 pub fn open_side(cx: &mut App, width: f32, build: impl FnOnce(&mut Window, &mut App) -> AnyView + 'static) {
-    push(cx, width, true, build);
+    push(cx, width, true, 0.0, build);
 }
 
-fn push(cx: &mut App, max_width: f32, side: bool, build: impl FnOnce(&mut Window, &mut App) -> AnyView + 'static) {
+fn push(
+    cx: &mut App,
+    max_width: f32,
+    side: bool,
+    top: f32,
+    build: impl FnOnce(&mut Window, &mut App) -> AnyView + 'static,
+) {
     cx.defer(move |cx| {
         let Some(window) = cx.active_window().or_else(|| cx.windows().first().copied()) else {
             return;
@@ -79,6 +99,7 @@ fn push(cx: &mut App, max_width: f32, side: bool, build: impl FnOnce(&mut Window
                 view,
                 max_width,
                 side,
+                top,
                 focus,
                 previous,
                 serial,
@@ -108,6 +129,19 @@ pub fn close(cx: &mut App) {
     cx.refresh_windows();
 }
 
+/// Change la largeur de la modale qui montre la vue `view` (une vue qui dit sa largeur après sa lecture :
+/// « Choisir les saisons » en 448) ; rien si elle n'est plus ouverte ou l'a déjà.
+pub fn set_width(cx: &mut App, view: EntityId, max_width: f32) {
+    let modals = cx.global_mut::<Modals>();
+    let Some(open) = modals.stack.iter_mut().find(|open| open.view.entity_id() == view) else {
+        return;
+    };
+    if (open.max_width - max_width).abs() > f32::EPSILON {
+        open.max_width = max_width;
+        cx.refresh_windows();
+    }
+}
+
 pub fn is_open(cx: &App) -> bool {
     !cx.global::<Modals>().stack.is_empty()
 }
@@ -118,15 +152,18 @@ pub fn is_open(cx: &App) -> bool {
 /// le dessus reçoit le pointeur (son voile couvre tout) et les touches (il a le focus).
 fn render(_: &mut Window, cx: &mut App) -> Option<AnyElement> {
     let stack = &cx.global::<Modals>().stack;
+    // Une modale est une SURFACE : ses boutons n'y prennent pas l'habit de verre de la page.
     match stack.as_slice() {
         [] => None,
-        [only] => Some(layer(only)),
+        [only] => Some(super::surface_scope::surface_scope(layer(only)).into_any_element()),
         many => Some(
-            div()
-                .size_full()
-                .relative()
-                .children(many.iter().map(|open| div().absolute().inset_0().child(layer(open))))
-                .into_any_element(),
+            super::surface_scope::surface_scope(
+                div()
+                    .size_full()
+                    .relative()
+                    .children(many.iter().map(|open| div().absolute().inset_0().child(layer(open)))),
+            )
+            .into_any_element(),
         ),
     }
 }
@@ -153,6 +190,7 @@ fn layer(open: &Open) -> AnyElement {
         .items_center()
         .justify_center()
         .px(px(16.0))
+        .pt(px(open.top))
         .child(scrim().absolute().inset_0())
         .child(leaf);
     motion::fade_in(("modal-veil", serial), veil, theme::DURATION_FAST).into_any_element()

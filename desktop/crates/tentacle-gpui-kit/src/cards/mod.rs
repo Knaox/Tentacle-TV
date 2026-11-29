@@ -14,6 +14,7 @@
 pub mod ask;
 mod caption;
 mod card;
+pub mod clip;
 mod context_menu;
 mod engage;
 pub mod frame;

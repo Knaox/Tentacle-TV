@@ -3,7 +3,7 @@
 //! son action principale, le menu « ⋯ » de ses gestes et le chevron de son détail dépliable.
 use gpui::{AnyElement, Context, Div, Window, div, prelude::*, px, size};
 use tentacle_client::{MoreKind, ViewListItem, ViewNode, ViewThumb};
-use tentacle_gpui_kit::components::{ButtonSize, check};
+use tentacle_gpui_kit::components::{ButtonSize, ButtonVariant, check};
 use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{Icon, bench, icon};
 
@@ -117,10 +117,24 @@ impl Pane {
                     .child(subtitle.clone()),
             );
         }
+        // Une phrase d'état d'UNE ligne se lit À CÔTÉ de sa pastille (`RequestRow` : « ⏱ Demandé  Pas encore
+        // trouvé… ») ; un texte de plusieurs paragraphes reste dessous.
+        let inline = item
+            .text
+            .as_ref()
+            .filter(|text| !item.badges.is_empty() && !text.contains('\n'));
         if let Some(badges) = look::badges(&item.badges) {
-            words = words.child(badges.mt(px(3.0)));
+            let phrase = inline.map(|text| {
+                div()
+                    .min_w_0()
+                    .text_size(px(14.0))
+                    .line_height(px(20.0))
+                    .text_color(p.text_secondary)
+                    .child(text.clone())
+            });
+            words = words.child(badges.mt(px(3.0)).gap(px(8.0)).children(phrase));
         }
-        if let Some(text) = &item.text {
+        if let Some(text) = item.text.as_ref().filter(|_| inline.is_none()) {
             words = words.child(
                 div()
                     .text_size(px(13.0))
@@ -143,6 +157,13 @@ impl Pane {
             words = words.child(div().mt(px(4.0)).child(self.progress_bar(progress, false)));
         }
 
+        // UN seul geste (et pas d'action en tête) : il se montre sous les mots, discret, au lieu d'un « ⋯ » qui ne
+        // cacherait qu'une entrée (« 🗑 Abandonner » de la page de l'extension de musique).
+        let single = (!selecting && item.primary.is_none() && item.actions.len() == 1).then(|| item.actions[0].clone());
+        if let Some(action) = &single {
+            let button = self.action_button_as(action, &scope, ButtonSize::Small, ButtonVariant::Ghost, cx);
+            words = words.child(div().mt(px(6.0)).flex().child(button));
+        }
         let mut tail = div().flex_none().flex().items_center().gap(px(8.0));
         if !selecting {
             if !item.controls.is_empty() {
@@ -157,7 +178,9 @@ impl Pane {
             if let Some(primary) = &item.primary {
                 tail = tail.child(self.action_button_sized(primary, &scope, ButtonSize::Small, cx));
             }
-            tail = tail.children(self.action_menu(&item.actions, &scope, cx));
+            if single.is_none() {
+                tail = tail.children(self.action_menu(&item.actions, &scope, cx));
+            }
         }
         if expandable {
             // Le chevron du détail : son propre bouton (une ligne qui s'OUVRE garde son détail atteignable).

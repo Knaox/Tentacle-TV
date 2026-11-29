@@ -1,4 +1,4 @@
-//! Le PILOTE de l'aperçu d'une carte : il rend à la machine du MOTEUR (`previewReduce`) ce qui
+//! Le PILOTE de l'aperçu d'une carte (de tout hôte, `host.rs`) : il rend à la machine du MOTEUR (`previewReduce`) ce qui
 //! arrive — survol, mouvement, réponse du serveur, première image — un message à la fois, dans
 //! l'ordre, et applique ce que le pas suivant demande (`apply.rs`). Les durées sont celles des
 //! temps du moteur (`PreviewTiming`), jamais écrites ici ; la seule minuterie est son échéance.
@@ -12,8 +12,9 @@ use tentacle_client::{
 };
 
 use super::ask;
+use super::host::PreviewHost;
 use super::port::{VideoEvent, VideoTicket};
-use crate::cards::TitleCard;
+use crate::cards::{TitleCard, shared};
 use crate::{SmolSender, engine, smol_channel};
 
 /// L'heure de la machine, en millisecondes depuis le lancement.
@@ -69,14 +70,20 @@ pub struct PreviewDrive {
 }
 
 impl PreviewDrive {
-    /// Le pilote d'une carte : sa boîte aux lettres et la tâche qui la lit.
+    /// Le pilote d'une carte de bibliothèque : ses gardes (`leave.rs`), sa boîte aux lettres.
     pub fn new(cx: &mut Context<TitleCard>) -> Self {
         let guards = super::leave::guards(cx);
+        Self::hosted(guards, cx)
+    }
+
+    /// Le pilote d'un hôte : sa boîte aux lettres et la tâche qui la lit ; `guards` : ce qui le
+    /// rend quoi qu'il arrive (navigation, hôte relâché), posé par l'hôte.
+    pub fn hosted<H: PreviewHost>(guards: Subscription, cx: &mut Context<H>) -> Self {
         let (inbox, messages) = smol_channel::<Msg>();
         let client = engine::client(cx);
-        let task = cx.spawn(async move |card, cx| {
+        let task = cx.spawn(async move |host, cx| {
             while let Ok(msg) = messages.recv().await {
-                if process(&client, &card, msg, cx).await.is_none() {
+                if process(&client, &host, msg, cx).await.is_none() {
                     break;
                 }
             }
@@ -164,28 +171,23 @@ fn event_of(drive: &mut PreviewDrive, msg: Msg, at: f64) -> Option<PreviewEvent>
 }
 
 /// Un message : l'évènement, le pas suivant de la machine (par le moteur), ce qu'il demande, sa
-/// prochaine échéance. `None` : la carte n'existe plus.
-async fn process(client: &Client, card: &WeakEntity<TitleCard>, msg: Msg, cx: &mut AsyncApp) -> Option<()> {
+/// prochaine échéance. `None` : l'hôte n'existe plus.
+async fn process<H: PreviewHost>(client: &Client, card: &WeakEntity<H>, msg: Msg, cx: &mut AsyncApp) -> Option<()> {
     let at = now_ms();
     // Un nouveau survol relit les réglages de l'appareil (Réglages › Accueil et découverte les
-    // change pendant que l'app tourne) ; les messages suivants du cycle lisent ceux gardés.
+    // change pendant que l'app tourne) ; les messages suivants du cycle lisent ceux gardés —
+    // gardés pour TOUTES les cartes (`shared`), de la bibliothèque comme des extensions.
     let fresh = matches!(msg, Msg::Hover(true));
-    let settings = card
-        .update(cx, |card, cx| {
-            card.shared.read(cx).preview_settings().filter(|_| !fresh)
-        })
-        .ok()?;
+    card.upgrade()?;
+    let settings = cx.update(|cx| shared::shared(cx).read(cx).preview_settings().filter(|_| !fresh));
     let settings = match settings {
         Some(settings) => settings,
         None => {
             let Some(read) = ask::settings(client).await else {
                 return Some(());
             };
-            card.update(cx, |card, cx| {
-                card.shared
-                    .update(cx, |shared, _| shared.set_preview_settings(read.clone()));
-            })
-            .ok()?;
+            card.upgrade()?;
+            cx.update(|cx| shared::shared(cx).update(cx, |shared, _| shared.set_preview_settings(read.clone())));
             read
         }
     };
@@ -198,7 +200,7 @@ async fn process(client: &Client, card: &WeakEntity<TitleCard>, msg: Msg, cx: &m
     // cycle) n'arrête pas le pilote : seul la carte disparue l'arrête.
     let pending = card
         .update(cx, |card, _| {
-            let drive = card.preview.as_mut()?;
+            let drive = card.preview_drive()?;
             let event = event_of(drive, msg, at)?;
             Some((drive.state.clone(), event))
         })
@@ -206,7 +208,7 @@ async fn process(client: &Client, card: &WeakEntity<TitleCard>, msg: Msg, cx: &m
     let Some((state, event)) = pending else {
         return Some(());
     };
-    let key = card.update(cx, |card, _| card.key().to_owned()).ok()?;
+    let key = card.update(cx, |card, _| card.preview_key()).ok()?;
     let told = format!("{event:?}");
     let Some(step) = ask::reduce(client, state, vec![event], timing).await else {
         super::trace::line(&key, || format!("{told} → refusé par la porte"));
@@ -219,16 +221,16 @@ async fn process(client: &Client, card: &WeakEntity<TitleCard>, msg: Msg, cx: &m
         )
     });
     let deadline = step.deadline;
-    card.update(cx, |card, cx| card.apply_preview_step(step, &timing, at, cx))
+    card.update(cx, |card, cx| super::video::apply_step(card, step, &timing, at, cx))
         .ok()?;
     arm(card, deadline, at, cx);
     Some(())
 }
 
 /// La prochaine échéance de la machine : une minuterie, la seule valable (les précédentes se taisent).
-fn arm(card: &WeakEntity<TitleCard>, deadline: Option<f64>, at: f64, cx: &mut AsyncApp) {
+fn arm<H: PreviewHost>(card: &WeakEntity<H>, deadline: Option<f64>, at: f64, cx: &mut AsyncApp) {
     let armed = card.update(cx, |card, _| {
-        let drive = card.preview.as_mut()?;
+        let drive = card.preview_drive()?;
         drive.timer += 1;
         Some((drive.timer, drive.inbox.clone()))
     });

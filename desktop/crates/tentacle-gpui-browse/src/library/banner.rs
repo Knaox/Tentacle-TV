@@ -173,7 +173,7 @@ fn heading(text: BannerText) -> Div {
                 .line_height(px(16.0))
                 .font_weight(WEIGHT_SEMIBOLD)
                 .text_color(p.on_media_secondary)
-                .child(text.kicker.to_uppercase()),
+                .child(tentacle_gpui_kit::components::spaced(text.kicker.to_uppercase(), 0.06)),
         )
         .child(
             div()

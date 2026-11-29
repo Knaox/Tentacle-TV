@@ -120,6 +120,7 @@ fn draw(renderer: &mut MetalRenderer, scene: &Scene, state: &mut GlassState) {
             .chain(state.layers.iter().enumerate().map(|(i, l)| (u32::MAX - i as u32, l.frame, l.frame)))
             .collect();
         trace::frame(state.frame, geometry != state.last_geometry, renderer.glass_sync);
+        trace::detail(describe(state.frame, state));
         state.last_geometry = geometry;
         renderer.glass_frame = Some(state.frame);
     }
@@ -135,7 +136,13 @@ fn draw(renderer: &mut MetalRenderer, scene: &Scene, state: &mut GlassState) {
     for (level, ((overlay, scene), shown)) in state.layers.iter().zip(&mut state.overlays).zip(&mut state.shown).enumerate() {
         let frame = overlay.frame;
         if frame.is_empty() || shown.as_ref().is_some_and(|(seen, at, _)| *at == frame && same::same(seen, scene)) {
+            if trace::on() {
+                trace::detail(format!("R {n} o{} kept", level + 1));
+            }
             continue;
+        }
+        if trace::on() {
+            trace::detail(format!("R {n} o{} drawn", level + 1));
         }
         if let Some(texture) = draw_overlay(renderer, &overlay.layer, scene, (n, level + 1)) {
             // L'image présentée est gardée (échangée : aucune allocation).
@@ -147,6 +154,27 @@ fn draw(renderer: &mut MetalRenderer, scene: &Scene, state: &mut GlassState) {
         }
     }
     measure(renderer, state);
+}
+
+/// Banc : verres déclarés (ordres, boîte), retenus (niveau), couches « dessus », glyphes de la page.
+fn describe(n: u64, state: &GlassState) -> String {
+    let b = |r: &Bounds<ScaledPixels>| {
+        format!("{:.0},{:.0},{:.0}x{:.0}", r.origin.x.0, r.origin.y.0, r.size.width.0, r.size.height.0)
+    };
+    let mut line = format!("D {n} regions");
+    for r in &state.regions {
+        line += &format!(" {:06x}:{}/{}/{}@{}", r.id, r.start, r.habit, r.end, b(&r.clip));
+    }
+    line += " live";
+    for g in &state.live {
+        line += &format!(" {:06x}:L{}", g.region.id, g.level);
+    }
+    for (i, (layer, scene)) in state.layers.iter().zip(&state.overlays).enumerate() {
+        let (q, m, sp) = (scene.quads.len(), scene.monochrome_sprites.len(), scene.subpixel_sprites.len());
+        line += &format!(" o{}@{} q{q} m{m} s{sp} p{}", i + 1, b(&layer.frame), scene.polychrome_sprites.len());
+    }
+    line += &format!(" page m{} s{}", state.page.monochrome_sprites.len(), state.page.subpixel_sprites.len());
+    line
 }
 
 /// Mesure le ton sous les verres que l'hôte demande : la page de cette image et les couches

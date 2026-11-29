@@ -121,7 +121,10 @@ fn stamp(key: &str, ink: u32, strength: f64) -> Div {
         .font_weight(WEIGHT_BOLD)
         .text_color(color)
         .opacity(strength as f32)
-        .child(i18n::tr(key).to_uppercase())
+        .child(tentacle_gpui_kit::components::spaced(
+            i18n::tr(key).to_uppercase(),
+            0.05,
+        ))
 }
 
 /// Les quatre tampons de la carte du dessus, selon son déplacement.

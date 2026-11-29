@@ -68,7 +68,7 @@ fn prune_node(node: &mut ViewNode, marks: bool) {
             keep(actions, marks);
             prune_nodes(children, marks);
         }
-        ViewNode::Columns { children } => prune_nodes(children, marks),
+        ViewNode::Columns { children, .. } => prune_nodes(children, marks),
         ViewNode::Header { open, actions, .. } => {
             keep_boxed(open, marks);
             keep(actions, marks);

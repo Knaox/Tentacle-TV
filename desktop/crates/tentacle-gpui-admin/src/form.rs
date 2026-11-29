@@ -61,7 +61,7 @@ pub fn scoped_header(title: String, description: Option<String>, scope: Div, flu
                 head.child(
                     div()
                         .mt(px(4.0))
-                        .max_w(px(600.0))
+                        .max_w(px(628.0))
                         .text_size(px(14.0))
                         .line_height(px(22.75))
                         .text_color(p.text_secondary)
@@ -89,7 +89,7 @@ pub fn eyebrow(text: impl Into<String>) -> Div {
         .line_height(px(14.4))
         .font_weight(FontWeight::SEMIBOLD)
         .text_color(theme::palette().text_tertiary)
-        .child(text.into().to_uppercase())
+        .child(tentacle_gpui_kit::components::spaced(text.into().to_uppercase(), 0.06))
 }
 
 /// Une section à en-tête riche (`AdminSection` avec `scope` et `badges`) : titre, portée, pastilles
@@ -121,7 +121,7 @@ pub fn scoped_section(title: String, description: Option<String>, badges: Vec<gp
                         div()
                             .mt(px(4.0))
                             // `max-w-[70ch]`.
-                            .max_w(px(600.0))
+                            .max_w(px(628.0))
                             .text_size(px(14.0))
                             .line_height(px(22.75))
                             .text_color(p.text_secondary)

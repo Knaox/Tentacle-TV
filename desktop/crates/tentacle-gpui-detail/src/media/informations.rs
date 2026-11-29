@@ -4,7 +4,7 @@
 //! genres et studios (liens vers la recherche), audio, sous-titres. Rien sans aucun fait.
 use gpui::{AnyElement, Context, Div, SharedString, div, prelude::*, px};
 use tentacle_client::FicheView;
-use tentacle_gpui_kit::components::panel;
+use tentacle_gpui_kit::components::panel_opaque as panel;
 use tentacle_gpui_kit::{i18n, route, t, theme};
 
 use super::{MediaPage, section_header, tech};

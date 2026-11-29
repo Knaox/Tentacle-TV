@@ -11,11 +11,13 @@
 //! - `events.rs` : ce que mpv et le fil de rendu disent, traduit en avis pour la carte ;
 //! - `render.rs` : le fil de rendu (mpv → image en mémoire), et la porte qui écarte l'image d'avant ;
 //! - `view.rs` : l'élément — l'image courante, peinte dans le cadre de son parent ;
-//! - `options.rs` : les options du cœur d'aperçu.
+//! - `options.rs` : les options du cœur d'aperçu ;
+//! - `letterbox.rs` : le rognage des bandes noires incrustées, mesuré sur la première image.
 //!
 //! Les règles (quand demander, quand montrer) sont au moteur (`discovery::preview`) et à la carte.
 
 mod events;
+mod letterbox;
 mod options;
 mod render;
 mod stage;

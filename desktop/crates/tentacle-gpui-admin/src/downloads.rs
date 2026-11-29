@@ -4,8 +4,8 @@
 use std::collections::HashSet;
 
 use gpui::{
-    AnyView, App, AppContext, Context, FontWeight, IntoElement, ParentElement, Render, Styled, Window, div,
-    prelude::FluentBuilder, px,
+    AnyView, App, AppContext, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, Render, Styled,
+    Window, div, prelude::FluentBuilder, px,
 };
 use serde_json::{Value, json};
 use tentacle_client::{AdminAnswer, AdminCallMethod, AdminIntent, Client, Refused};
@@ -111,7 +111,7 @@ impl Render for DownloadsPage {
             t!("admin:downloadsRightsTitle"),
             Some(t!("admin:downloadsIntro")),
             crate::form::user_scope(),
-            true,
+            false,
         );
         if let Some((said, refused)) = &self.notice {
             section = section.child(
@@ -131,8 +131,15 @@ impl Render for DownloadsPage {
                 .text_color(p.text_tertiary)
                 .child(t!("common:loading")),
             Loadable::Ready(Value::Array(users)) => {
-                let mut list = div().mt(px(12.0)).flex().flex_col();
-                for (index, user) in users.iter().enumerate() {
+                // `px-5 pb-5 pt-4` puis `space-y-2` : une tuile par compte.
+                let mut list = div()
+                    .px(px(20.0))
+                    .pb(px(20.0))
+                    .pt(px(16.0))
+                    .flex()
+                    .flex_col()
+                    .gap(px(8.0));
+                for user in &users {
                     let id = text(user, "id").to_owned();
                     let libraries = if flag(user, "enableAllFolders") {
                         t!("admin:downloadsAllLibraries")
@@ -143,13 +150,16 @@ impl Render for DownloadsPage {
                         )
                     };
                     let mut row = div()
+                        .id(gpui::ElementId::Name(format!("dl-row-{id}").into()))
                         .flex()
                         .flex_wrap()
                         .items_center()
-                        .gap(px(16.0))
-                        .px(px(20.0))
+                        .gap(px(12.0))
+                        .rounded(px(16.0))
+                        .bg(p.surface_2)
+                        .hover(|style| style.bg(theme::palette().surface_3))
+                        .px(px(16.0))
                         .py(px(12.0))
-                        .when(index > 0, |row| row.border_t_1().border_color(p.border_subtle))
                         .child(
                             div()
                                 .min_w_0()
@@ -160,6 +170,7 @@ impl Render for DownloadsPage {
                                         .items_center()
                                         .gap(px(8.0))
                                         .text_size(px(14.0))
+                                        .line_height(px(20.0))
                                         .font_weight(FontWeight::SEMIBOLD)
                                         .text_color(p.text_primary)
                                         .child(text(user, "name").to_owned())
@@ -171,6 +182,7 @@ impl Render for DownloadsPage {
                                     div()
                                         .mt(px(2.0))
                                         .text_size(px(12.0))
+                                        .line_height(px(16.0))
                                         .text_color(p.text_tertiary)
                                         .child(libraries),
                                 ),
@@ -185,7 +197,9 @@ impl Render for DownloadsPage {
                                 .items_center()
                                 .gap(px(8.0))
                                 .text_size(px(12.0))
-                                .text_color(p.text_secondary)
+                                .line_height(px(16.0))
+                                .font_weight(FontWeight::MEDIUM)
+                                .text_color(p.text_tertiary)
                                 .child(t!(label))
                                 .child(switch(
                                     gpui::ElementId::Name(format!("dl-{key}").into()),

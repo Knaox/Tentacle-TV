@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 
 use gpui::{Action, App, AppContext, WeakEntity};
 use serde::Deserialize;
+use tentacle_client::ViewWidth;
 use tentacle_gpui_kit::components::modal;
 
 use crate::ask::ViewAddress;
@@ -19,6 +20,16 @@ use crate::stack::{StackKind, ViewStack};
 
 /// La largeur d'une feuille (la fiche d'un titre, une liste de saisons) : `max-w-5xl` de la référence.
 const SHEET_WIDTH: f32 = 1024.0;
+
+/// La largeur d'une feuille selon ce que sa vue demande (`width` du document) : `sm` 448 (« Choisir les
+/// saisons »), `lg` 768 (une personne), sinon la fiche, 1 024 (`Sheet.tsx` / `TitleSheet` de la référence).
+pub fn sheet_width(width: Option<ViewWidth>) -> f32 {
+    match width {
+        Some(ViewWidth::Narrow) => 448.0,
+        Some(ViewWidth::Medium) => 768.0,
+        Some(ViewWidth::Wide) | None => SHEET_WIDTH,
+    }
+}
 
 thread_local! {
     /// Les feuilles d'extension ouvertes (pour toutes les fermer avant de naviguer).
@@ -49,7 +60,7 @@ pub(crate) fn init(cx: &mut App) {
 /// Ouvre la feuille ; `opener` : le volet dont un geste l'ouvre (relu quand elle se ferme sur un
 /// geste abouti).
 pub fn open(address: ViewAddress, opener: Option<WeakEntity<Pane>>, cx: &mut App) {
-    modal::open(cx, SHEET_WIDTH, move |_, cx| {
+    modal::open_in_page(cx, SHEET_WIDTH, move |_, cx| {
         let stack = cx.new(|cx| {
             OPEN.set(OPEN.get() + 1);
             cx.on_release(|_, _| OPEN.set(OPEN.get().saturating_sub(1))).detach();

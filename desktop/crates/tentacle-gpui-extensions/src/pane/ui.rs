@@ -41,6 +41,8 @@ pub struct Ui {
     /// La collection en mode sélection (clé du nœud) et les éléments choisis.
     pub selecting: Option<String>,
     pub selected: BTreeSet<String>,
+    /// La collection dont « Sélectionner » est monté au bout de la rangée d'outils (clé du nœud).
+    pub lifted_select: Option<String>,
     /// Les pages suivantes, par collection.
     pub more: HashMap<String, MoreState>,
     /// La diapositive montrée, par carrousel.
@@ -67,8 +69,10 @@ pub struct Ui {
     /// feuille et porte la croix (posé à chaque rendu).
     pub hero: bool,
     /// La barre d'onglets ACCROCHÉE de la page (`tabs.sticky`) : sa clé et son nœud (posés au rendu),
-    /// et si elle est passée sous la barre du haut (la pile la redessine alors par-dessus le défilement).
+    /// sa place dans le CONTENU défilé (mesurée à chaque peinture), et si la pile la redessine au
+    /// bord haut de la fenêtre de défilement (décidé au rendu de la pile, au défilement de l'image).
     pub sticky: Option<(String, tentacle_client::ViewNode)>,
+    pub sticky_offset: std::rc::Rc<std::cell::Cell<Option<f32>>>,
     pub sticky_pinned: bool,
 }
 

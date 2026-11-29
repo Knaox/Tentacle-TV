@@ -1,125 +1,27 @@
-//! Une CASE de grille : son image dans un cadre à sa forme, et POSÉS SUR l'image (blanc et noir
-//! constants : c'est l'image qui commande le contraste) ses pastilles, sa note, son bandeau d'état
-//! et l'avancement de celui-ci ; dessous sa légende — titre, sous-titre, lignes, logos, progression.
-//! Au survol, le PLATEAU de ses gestes se MONTE (jamais laissé à l'opacité 0) : l'action principale
-//! en tête, puis ses gestes ; rien au centre de l'image — le clic de la case fait son `open`.
-use gpui::{AnyElement, Context, Div, Rgba, div, prelude::*, px, size};
-use tentacle_client::{ViewBand, ViewGridItem, ViewGridLayout};
+//! Une CASE de grille — `PosterCard` de la page de demandes (CEF) : son image dans un cadre à sa forme (`ring-1`
+//! du bord subtil), et POSÉS SUR l'image (blanc et noir constants : c'est l'image qui commande le
+//! contraste) ses pastilles, sa note, son bandeau d'état ; dessous sa légende — titre, sous-titre,
+//! lignes, logos, progression. Au survol l'image grandit DANS son cadre et le PLATEAU de ses gestes
+//! se MONTE (`card_motion`, `tray`) ; rien au centre de l'image — le clic de la case fait son `open`.
+//!
+//! Chaque calque collé à un bord passe par la découpe du kit (`CardClip`) : GPUI ne rogne qu'en
+//! rectangle, un calque sans les coins de la carte y redevenait carré (G-1).
+use gpui::{AnyElement, BoxShadow, Context, Rgba, div, point, prelude::*, px, size};
+use tentacle_client::ViewGridItem;
+use tentacle_gpui_kit::cards::clip::CardClip;
 use tentacle_gpui_kit::cards::markers::ON_MEDIA_PILL;
 use tentacle_gpui_kit::components::check;
 use tentacle_gpui_kit::theme::{self, WEIGHT_BOLD, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{Icon, bench, icon};
 
-use super::progress::gauge;
+use super::card_band::{BAND_HEIGHT, PLATE, band};
+use super::card_motion::{self, HoverLook};
+pub use super::card_shape::CardShape;
+use super::tray::rate_title;
 use crate::pane::Pane;
 use crate::{look, media};
 
 pub(super) const WHITE: Rgba = theme::hex(0xFFFFFF);
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum CardShape {
-    Poster,
-    Landscape,
-    Square,
-    Round,
-}
-
-impl CardShape {
-    pub fn of(layout: ViewGridLayout) -> Self {
-        match layout {
-            ViewGridLayout::Poster => Self::Poster,
-            ViewGridLayout::Landscape => Self::Landscape,
-            ViewGridLayout::Square => Self::Square,
-            ViewGridLayout::Round => Self::Round,
-        }
-    }
-
-    /// La largeur et la hauteur du cadre.
-    pub fn frame(self) -> (f32, f32) {
-        match self {
-            Self::Poster => (168.0, 252.0),
-            Self::Landscape => (300.0, 168.75),
-            Self::Square => (136.0, 136.0),
-            Self::Round => (116.0, 116.0),
-        }
-    }
-
-    /// La largeur d'une case quand ses colonnes REMPLISSENT `width` (un rond garde sa taille) :
-    /// autant de colonnes que la largeur de repos en laisse tenir, au demi-point inférieur.
-    pub fn fitted(self, width: f32) -> Option<f32> {
-        if self == Self::Round {
-            return None;
-        }
-        let (rest, _) = self.frame();
-        let gap = super::grid::GAP;
-        let columns = ((width + gap) / (rest + gap)).floor().max(1.0);
-        Some(((width - (columns - 1.0) * gap) / columns * 2.0).floor() / 2.0)
-    }
-
-    /// Le cadre à cette largeur (ses proportions gardées).
-    fn sized(self, fitted: Option<f32>) -> (f32, f32) {
-        let (width, height) = self.frame();
-        match fitted {
-            Some(fitted) => (fitted, (fitted * height / width).round()),
-            None => (width, height),
-        }
-    }
-
-    fn radius(self) -> gpui::Pixels {
-        match self {
-            Self::Round => theme::RADIUS_PILL,
-            _ => theme::RADIUS_LG,
-        }
-    }
-}
-
-/// Le bandeau d'état au pied de l'image : un filet à son ton, son libellé à son ton sur l'encre, et
-/// son avancement dessous.
-fn band(band: &ViewBand, radius: gpui::Pixels) -> Div {
-    let ink = look::tone(band.tone);
-    // Sur une image : l'encre et le blanc sont constants, seul le ton vient de la palette.
-    let label = if band.tone == tentacle_client::ViewTone::Neutral {
-        WHITE
-    } else {
-        ink.strong
-    };
-    let mut strip = div()
-        .absolute()
-        .left_0()
-        .right_0()
-        .bottom_0()
-        .flex()
-        .flex_col()
-        .rounded_b(radius)
-        .overflow_hidden()
-        .child(
-            div()
-                .w_full()
-                .h(px(28.0))
-                .px(px(8.0))
-                .flex()
-                .items_center()
-                .gap(px(5.0))
-                .border_t_2()
-                .border_color(ink.strong)
-                .bg(theme::hex_alpha(0x0B0B0C, 0.86))
-                .text_color(label)
-                .text_size(px(11.5))
-                .font_weight(WEIGHT_BOLD)
-                // L'icône du bandeau (« ⏱ Demandé »), à la couleur de son libellé.
-                .children(
-                    band.icon
-                        .as_deref()
-                        .and_then(look::glyph)
-                        .map(|glyph| icon(glyph, px(12.0), label).flex_none()),
-                )
-                .child(div().truncate().child(band.label.clone())),
-        );
-    if let Some(value) = band.value {
-        strip = strip.child(gauge(Some(value), band.tone, 3.0).rounded(px(0.0)));
-    }
-    strip
-}
 
 impl Pane {
     pub(super) fn grid_card(
@@ -138,23 +40,48 @@ impl Pane {
         let chosen = selecting && self.ui.selected.contains(&item.id);
         let has_tray = !selecting && (item.primary.is_some() || !item.actions.is_empty());
         let hovered = has_tray && self.ui.hovered.as_deref() == Some(scope.as_str());
-        // Une tuile sans image (un genre) porte son titre DANS le cadre.
-        let tile = item.image.is_none() && matches!(shape, CardShape::Square | CardShape::Round);
+        // Une tuile sans image (un genre) porte son titre DANS le cadre ; un rond sans photo, la silhouette.
+        let tile = item.image.is_none() && shape == CardShape::Square;
+        let round = shape == CardShape::Round;
+        // L'image d'une affiche ou d'une vignette grandit au survol (`group-hover:scale-[1.04]`).
+        let zooms = !selecting && item.image.is_some() && matches!(shape, CardShape::Poster | CardShape::Landscape);
+        let motion = if zooms || has_tray {
+            card_motion::look(&scope)
+        } else {
+            HoverLook::default()
+        };
+        let clip = CardClip::new(radius);
 
+        // `ring-1 ring-tentacle-border-subtle` : un anneau d'un point AUTOUR du cadre.
+        let ring = BoxShadow {
+            color: p.border_subtle.into(),
+            offset: point(px(0.0), px(0.0)),
+            blur_radius: px(0.0),
+            spread_radius: px(1.0),
+            inset: false,
+        };
         let mut frame = div()
             .relative()
             .w(px(width))
             .h(px(height))
             .rounded(radius)
             .overflow_hidden()
-            .bg(p.surface_2);
+            .bg(p.surface_2)
+            .shadow(vec![ring]);
         frame = match &item.image {
             Some(image) => frame.child(
-                media::image_box(look::id(&scope, "img"), image, size(px(width), px(height)), cx).rounded(radius),
+                media::image_box(look::id(&scope, "img"), image, size(px(width), px(height)), cx)
+                    .zoom(motion.scale())
+                    .rounded(radius),
             ),
+            // `UserIcon h-10 w-10 text-disabled`, au centre du rond.
+            None if round => frame.child(clip.fill().flex().items_center().justify_center().child(icon(
+                Icon::User,
+                px(40.0),
+                p.text_disabled,
+            ))),
             None => frame.child(
-                div()
-                    .size_full()
+                clip.fill()
                     .p(px(10.0))
                     .flex()
                     .items_center()
@@ -166,16 +93,8 @@ impl Pane {
                     .child(div().w_full().text_center().line_clamp(3).child(item.title.clone())),
             ),
         };
-        // Le liseré : un trait clair par-dessus l'image (elle se détache d'un fond de même teinte).
-        frame = frame.child(
-            div()
-                .absolute()
-                .inset_0()
-                .rounded(radius)
-                .border_1()
-                .border_color(theme::hex_alpha(0xFFFFFF, 0.08)),
-        );
-        let rated = item.rating.filter(|_| !selecting);
+        // Au survol, les étoiles disent la note : la pastille cède la place (`!active`).
+        let rated = item.rating.filter(|_| !selecting && !hovered);
         if !item.badges.is_empty() {
             frame = frame.child(
                 div()
@@ -193,40 +112,55 @@ impl Pane {
                     })),
             );
         }
-        let lift = if item.band.is_some() { 30.0 } else { 0.0 };
+        let lift = if item.band.is_some() { BAND_HEIGHT } else { 0.0 };
         if let Some(rating) = rated {
-            // La note : en haut à droite de l'image (la coche du mode sélection prend sa place).
+            // La note : en haut à droite de l'image (la coche du mode sélection prend sa place) —
+            // `RatingChip` de la page de demandes : `right-1.5 top-1.5 px-1.5 py-0.5 text-[10px]`, l'étoile ambre.
             frame = frame.child(
                 div()
                     .absolute()
-                    .top(px(8.0))
-                    .right(px(8.0))
-                    .h(px(22.0))
-                    .px(px(7.0))
+                    .top(px(6.0))
+                    .right(px(6.0))
+                    .h(px(18.0))
+                    .px(px(6.0))
                     .flex()
                     .items_center()
-                    .gap(px(4.0))
+                    .gap(px(2.0))
                     .rounded(theme::RADIUS_PILL)
-                    .bg(ON_MEDIA_PILL)
+                    .bg(PLATE)
                     .text_color(WHITE)
-                    .text_size(px(11.5))
+                    .text_size(px(10.0))
+                    .line_height(px(14.0))
                     .font_weight(WEIGHT_BOLD)
-                    .child(icon(Icon::StarFill, px(11.0), theme::hex(0xF5C518)))
+                    .child(icon(Icon::StarFill, px(10.0), theme::hex(0xF59E0B)))
                     .child(format!("{rating:.1}")),
             );
         }
         if let Some(state) = &item.band {
-            frame = frame.child(band(state, radius));
+            frame = frame.child(band(state, clip));
         }
-        if hovered {
-            frame = frame.child(self.tray(&scope, item, lift, radius, cx));
+        if has_tray && motion.mounted() {
+            frame = frame.child(self.tray(&scope, item, lift, clip, motion, cx));
         }
+        frame = frame.children(card_motion::ticker(&scope, motion));
         if selecting {
             frame = frame.child(div().absolute().top(px(8.0)).right(px(8.0)).child(check(chosen)));
         }
 
         let mut caption = div().w_full().flex().flex_col().gap(px(2.0));
-        if !tile {
+        if shape == CardShape::Square && !tile {
+            // Le nom sous un logo : `text-[11px] font-medium text-secondary`, centré.
+            caption = caption.child(
+                div()
+                    .text_size(px(11.0))
+                    .line_height(px(16.0))
+                    .font_weight(WEIGHT_MEDIUM)
+                    .text_color(p.text_secondary)
+                    .truncate()
+                    .text_center()
+                    .child(item.title.clone()),
+            );
+        } else if !tile {
             caption = caption.child(
                 div()
                     .text_size(px(13.0))
@@ -234,7 +168,9 @@ impl Pane {
                     .font_weight(WEIGHT_SEMIBOLD)
                     .text_color(p.text_primary)
                     .truncate()
-                    .when(shape == CardShape::Round, |title| title.text_center())
+                    .when(round, |title| {
+                        title.mt(px(2.0)).text_center().whitespace_normal().line_clamp(2)
+                    })
                     .child(item.title.clone()),
             );
         }
@@ -257,6 +193,7 @@ impl Pane {
                     .font_weight(WEIGHT_MEDIUM)
                     .text_color(p.text_secondary)
                     .truncate()
+                    .when(round, |line| line.text_center())
                     .child(line.clone()),
             );
         }
@@ -267,8 +204,9 @@ impl Pane {
 
         let (hover_scope, click_scope, item_id, open) =
             (scope.clone(), scope.clone(), item.id.clone(), item.open.clone());
+        let rate = rate_title(item).map(str::to_owned);
         let clickable = selecting || item.open.as_ref().is_some_and(|open| !open.disabled);
-        div()
+        let card = div()
             .id(look::id(&scope, "card"))
             .relative()
             .flex_none()
@@ -277,17 +215,37 @@ impl Pane {
             .flex_col()
             .gap(px(6.0))
             .children(bench::probe(format!("ext.item.{}", item.id)))
-            .child(frame.when(chosen, |frame| frame.border_2().border_color(p.accent)))
+            .group(scope.clone())
+            .child(
+                frame
+                    .when(chosen, |frame| frame.border_2().border_color(p.accent))
+                    // `group-hover:ring-2 ring-brand/60` : le rond d'une personne s'entoure au survol.
+                    .when(round && clickable, |frame| {
+                        let brand = Rgba { a: 0.6, ..p.brand };
+                        frame.group_hover(scope.clone(), move |style| {
+                            style.shadow(vec![BoxShadow {
+                                color: brand.into(),
+                                offset: point(px(0.0), px(0.0)),
+                                blur_radius: px(0.0),
+                                spread_radius: px(2.0),
+                                inset: false,
+                            }])
+                        })
+                    }),
+            )
             .child(caption)
             .when(clickable, |card| card.cursor_pointer())
-            .when(has_tray, |card| {
+            .when(has_tray || zooms, |card| {
                 card.on_hover(cx.listener(move |pane, hovered: &bool, _, cx| {
-                    let now = hovered.then(|| hover_scope.clone());
-                    // Quitter une case n'efface pas le survol d'une AUTRE (l'ordre des évènements n'est pas garanti).
-                    if *hovered || pane.ui.hovered.as_deref() == Some(hover_scope.as_str()) {
-                        pane.ui.hovered = now;
-                        cx.notify();
+                    card_motion::hover(&hover_scope, *hovered);
+                    if let Some(title) = rate.as_deref().filter(|_| *hovered) {
+                        pane.learn_score(title, cx);
                     }
+                    // Quitter une case n'efface pas le survol d'une AUTRE (l'ordre des évènements n'est pas garanti).
+                    if has_tray && (*hovered || pane.ui.hovered.as_deref() == Some(hover_scope.as_str())) {
+                        pane.ui.hovered = hovered.then(|| hover_scope.clone());
+                    }
+                    cx.notify();
                 }))
             })
             .on_click(cx.listener(move |pane, _, _, cx| {
@@ -297,7 +255,16 @@ impl Pane {
                 } else if let Some(open) = &open {
                     pane.act(open, &click_scope, Default::default(), None, cx);
                 }
-            }))
-            .into_any_element()
+            }));
+        // L'aperçu de bande-annonce du titre que la case montre (`subject`, G-2 : `card_preview.rs`).
+        let rail = fitted.is_none().then_some(key);
+        self.with_preview(
+            card.into_any_element(),
+            &scope,
+            item,
+            (shape, width, height, rail),
+            selecting || tile,
+            cx,
+        )
     }
 }

@@ -3,7 +3,9 @@
 //! constant (c'est l'image qui commande le contraste) ; sans fond, l'affiche et les mots sur la page.
 use gpui::{Context, Div, Stateful, div, linear_color_stop, linear_gradient, prelude::*, px, relative, size};
 use tentacle_client::{ViewAction, ViewNode};
-use tentacle_gpui_kit::theme::{self, FONT_DISPLAY, WEIGHT_EXTRABOLD, WEIGHT_MEDIUM};
+use tentacle_gpui_kit::theme::{self, FONT_DISPLAY, WEIGHT_EXTRABOLD, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
+
+use super::header_card::HeaderCard;
 
 use crate::pane::Pane;
 use crate::{look, media};
@@ -11,10 +13,47 @@ use crate::{look, media};
 const BANNER_HEIGHT: f32 = 380.0;
 /// La bannière d'une feuille plein cadre : plus haute, sans coins (la feuille la découpe).
 const HERO_HEIGHT: f32 = 460.0;
+/// Le fond de l'en-tête de cinéma sous son image (`--vg-hero-bg` : #0C0C12), le même dans les deux thèmes.
+const HERO_GROUND: gpui::Rgba = gpui::Rgba {
+    r: 12.0 / 255.0,
+    g: 12.0 / 255.0,
+    b: 18.0 / 255.0,
+    a: 1.0,
+};
 
 impl Pane {
     pub(super) fn header_node(&mut self, key: &str, node: &ViewNode, cx: &mut Context<Self>) -> Stateful<Div> {
+        // L'en-tête d'ADMINISTRATION (`icon`, sans image ni fond : additif du 29/11) — la carte de CEF.
+        if let ViewNode::Header {
+            title,
+            subtitle,
+            icon: Some(glyph),
+            image: None,
+            backdrop: None,
+            badges,
+            ..
+        } = node
+        {
+            return self.admin_header(key, title, subtitle.as_deref(), glyph, badges);
+        }
+        // Dans une FEUILLE, l'en-tête sans fond qui redit le titre de la feuille (une personne) : compact, le
+        // nom n'est pas redit (`PersonSheet` : la photo, le métier en marque, le lieu, la bio).
+        if let ViewNode::Header {
+            title,
+            subtitle,
+            image: Some(image),
+            backdrop: None,
+            meta,
+            text,
+            ..
+        } = node
+            && self.kind == crate::pane::PaneKind::Sheet
+            && self.doc.as_ref().is_some_and(|doc| doc.title == *title)
+        {
+            return self.header_compact(key, image, subtitle.as_deref(), meta, text.as_deref(), cx);
+        }
         let ViewNode::Header {
+            eyebrow,
             title,
             subtitle,
             image,
@@ -39,12 +78,41 @@ impl Pane {
         } else {
             (BANNER_HEIGHT, theme::RADIUS_2XL)
         };
+        // Un surtitre dans une PAGE (le meilleur résultat d'une recherche) : la carte de la référence.
+        if let (false, Some(eyebrow)) = (hero, eyebrow.as_deref()) {
+            let card = HeaderCard {
+                eyebrow,
+                title,
+                subtitle: subtitle.as_deref(),
+                image: image.as_ref(),
+                backdrop: backdrop.as_ref(),
+                meta,
+                text: text.as_deref(),
+                badges,
+                logos,
+                open: open.as_deref(),
+                actions,
+            };
+            return self.header_card(key, card, cx);
+        }
         let (ink, soft) = if on_media {
             (p.on_media_primary, p.on_media_secondary)
         } else {
             (p.text_primary, p.text_secondary)
         };
-        let mut words = div().min_w_0().flex_1().flex().flex_col().gap(px(8.0)).child(
+        let mut words = div().min_w_0().flex_1().flex().flex_col().gap(px(8.0));
+        if let Some(eyebrow) = eyebrow {
+            // La méta en SURTITRE (`text-xs font-semibold uppercase tracking-[0.12em]`) : « FILM · 1999 · 2H 16MIN ».
+            words = words.child(
+                div()
+                    .text_size(px(12.0))
+                    .line_height(px(16.0))
+                    .font_weight(WEIGHT_SEMIBOLD)
+                    .text_color(soft)
+                    .child(look::tracked(&eyebrow.to_uppercase(), 12.0, 1.4)),
+            );
+        }
+        words = words.child(
             div()
                 .font_family(FONT_DISPLAY)
                 .text_size(px(if hero { 44.0 } else { 36.0 }))
@@ -56,7 +124,7 @@ impl Pane {
         if let Some(subtitle) = subtitle {
             words = words.child(div().text_size(px(16.0)).text_color(soft).child(subtitle.clone()));
         }
-        if let Some(line) = look::meta_line(meta) {
+        if let Some(line) = look::meta_row(meta) {
             words = words.child(
                 div()
                     .text_size(px(14.0))
@@ -67,7 +135,11 @@ impl Pane {
         }
         let mut marks = div().flex().flex_wrap().items_center().gap(px(10.0));
         let mut marked = false;
-        if let Some(row) = look::badges(badges) {
+        // Sur l'en-tête sombre d'une fiche : les pastilles « media » (les mêmes dans les deux thèmes).
+        if hero && !badges.is_empty() {
+            marks = marks.children(badges.iter().map(look::badge_on_media));
+            marked = true;
+        } else if let Some(row) = look::badges(badges) {
             marks = marks.child(row);
             marked = true;
         }
@@ -75,7 +147,21 @@ impl Pane {
             marks = marks.child(row);
             marked = true;
         }
-        if marked {
+        // Dans une fiche (la bannière d'une feuille), les pastilles et les gestes vont SOUS l'image, sur la
+        // feuille (`TitleHeader` de la référence) ; ailleurs, avec les mots.
+        // L'en-tête de cinéma reste SOMBRE dans les deux thèmes, jusqu'au corps (`--vg-hero-bg` de la référence).
+        let mut below = div()
+            .w_full()
+            .px(px(28.0))
+            .pt(px(20.0))
+            .pb(px(24.0))
+            .bg(HERO_GROUND)
+            .flex()
+            .flex_col()
+            .gap(px(16.0));
+        if marked && hero {
+            below = below.child(marks);
+        } else if marked {
             words = words.child(marks);
         }
         if let Some(text) = text {
@@ -86,10 +172,15 @@ impl Pane {
                     .line_height(px(23.0))
                     .text_color(soft)
                     .line_clamp(4)
+                    .text_ellipsis()
                     .child(text.clone()),
             );
         }
-        if let Some(row) = self.action_row(actions, key, cx) {
+        if hero {
+            if let Some(row) = self.action_row_on_media(actions, key, cx) {
+                below = below.child(row);
+            }
+        } else if let Some(row) = self.action_row(actions, key, cx) {
             words = words.child(row.mt(px(8.0)));
         }
         let poster = image.as_ref().map(|image| {
@@ -169,6 +260,17 @@ impl Pane {
                     )
             }
             None => frame.child(content),
+        };
+        let frame = if hero {
+            div()
+                .id(look::id(key, "hero"))
+                .w_full()
+                .flex()
+                .flex_col()
+                .child(frame)
+                .child(below)
+        } else {
+            frame
         };
         self.clickable(frame, key, open.as_deref(), cx)
     }

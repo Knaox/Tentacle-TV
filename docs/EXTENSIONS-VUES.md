@@ -55,6 +55,8 @@ l'utilisateur (un `call` abouti, un geste d'app sur un titre, « Actualiser ») 
   un filtre, une période de calendrier changent UNE clé et relisent la vue ; l'app garde la vue affichée
   pendant l'attente (pas de clignotement). Les clés réservées (`lang`, `client`, `tz`, `screen`, `contract`, `origin`,
   `fresh`) sont ignorées. Valeurs en texte : multi-choix et plage joints par des virgules, interrupteur `1` ou vide.
+- `width` (facultatif) : `narrow` | `medium` | `wide` — en FEUILLE, 448 / 768 / 1 024 de large (défaut 1 024 : une
+  fiche) ; en PAGE, une colonne centrée (étroite, moyenne) ou toute la largeur (défaut).
 - `refreshMs` : relire la vue après N ms (2 000 à 3 600 000) tant qu'elle est à l'écran — chaque réponse dit
   la suivante (4 s pendant une arrivée, 60 s au repos…).
 - `open` (facultatif) : une vue de l'extension à ouvrir À L'ARRIVÉE de la page, une fois — un LIEN PROFOND (l'app
@@ -69,17 +71,17 @@ l'utilisateur (un `call` abouti, un geste d'app sur un titre, « Actualiser ») 
 | `kind` | Champs |
 |---|---|
 | `text` | `text` (paragraphes, 4 000), `style` body/caption/title/heading, `tone`, `clamp` (lignes avant « Lire la suite », 1 à 20) |
-| `section` | `title`, `subtitle` (une phrase d'introduction, 300), `collapsed` (repliable si booléen), `actions` (4), `children`, `icon` (devant le titre) |
-| `columns` | `children` (1 à 4, empilés sur un écran étroit) |
-| `header` | `title`, `subtitle`, `image` (affiche), `backdrop`, `meta` (8), `text`, `badges`, `logos`, `subject`, `open` (toute la bannière cliquable), `actions` (6) |
-| `tabs` | `param` (clé d'état), `style` tabs/segmented, `selected`, `tabs` [{ `value`, `label`, `badge`, `icon` (devant le libellé) }] (2 à 12), `sticky` (vrai : la barre reste accrochée en haut de la page au défilement) |
+| `section` | `title`, `subtitle` (une phrase d'introduction, 300), `collapsed` (repliable si booléen), `actions` (4), `children`, `icon` (devant le titre), `look` (facultatif, 29/11 : `settings` = les LIGNES GROUPÉES des Réglages — ses `list` en un panneau à séparateurs, tuile d'icône, `badges` en pastilles à point à droite, `controls` qui s'enregistrent seuls, chevron d'une ligne à `open` ; `subtitle` sous le groupe ; `card` = une CARTE bordée, titre, phrase puis ses enfants ; absent du fil s'il n'est pas posé) |
+| `columns` | `children` (1 à 4, empilés sur un écran étroit), `aside` (vrai : la DERNIÈRE colonne est une colonne de côté, plus étroite, ses sections en panneaux — la fiche d'un titre ; absent : colonnes égales) |
+| `header` | `eyebrow` (le surtitre, 60 : « Meilleur résultat », « Film · 1999 · 2 h 16 »), `title`, `subtitle`, `image` (affiche), `backdrop`, `meta` (8), `text`, `badges`, `logos`, `subject`, `open` (toute la bannière cliquable), `actions` (6), `icon` (facultatif, 29/11 : sans `image` ni `backdrop`, l'en-tête d'ADMINISTRATION en carte, tuile de marque ; absent du fil s'il n'est pas posé) |
+| `tabs` | `param` (clé d'état), `style` tabs/segmented/pills (`pills` : des PASTILLES séparées — les états d'une liste et leur compte ; une app d'avant les dessine en onglets), `selected`, `tabs` [{ `value`, `label`, `badge`, `icon` (devant le libellé) }] (2 à 12), `sticky` (vrai : la barre reste accrochée en haut de la page au défilement), `align` (`end` : poussée au BOUT de sa rangée d'outils) |
 | `list` | `total`, `items` [ligne] (200 par page), `empty`, `more`, `select`, `thumb` (la forme des vignettes : `square` par défaut — une pochette —, `poster` — une affiche 2:3 —, `round` — une personne) |
 | `grid` | `layout` poster/landscape/square/round, `row` (une rangée horizontale), `total`, `items` [case], `empty`, `more`, `select`, `seeAll` |
 | `carousel` | `slides` [{ `id`, `eyebrow` (le surtitre, 60 : « Tendance cette semaine »), `title`, `subtitle`, `text`, `backdrop`, `poster`, `badges`, `subject`, `open`, `actions` (3) }] (10) |
 | `calendar` | `mode` month/week/agenda, `param` (clé d'état), `value` (la période, nommée par vous : « 2026-11 », « 2026-W46 »), `title` (« Semaine du 9 novembre »), `prev`, `next`, `today` (périodes voisines), `events` (500) |
 | `rating` | **curseur de note** : `label`, `value`, `min` (0,5), `max` (10), `step` (0,5 : demi-étoiles), `submit` (un `call`, reçoit `value`), `clear` |
 | `form` | `id`, `fields` (1 à 12), `submit` (un `call`, reçoit les valeurs), `secondary` (3 ; « Tester » : un `call` `after: none`) |
-| `filters` | `sections` [{ `title`, `summary`, `collapsed`, `fields` }] (12), `resultCount` (« Voir N résultats »), `live` (vrai : chaque changement relit ; faux : un bouton applique) |
+| `filters` | `sections` [{ `title`, `summary`, `collapsed`, `fields` }] (12), `resultCount` (« Voir N résultats »), `live` (vrai : chaque changement relit ; faux : un bouton applique), `align` (`end` : au BOUT de sa rangée d'outils) |
 | `table` | `columns` [{ `key`, `label`, `align` start/end }] (8), `rows` [{ `id`, `cells` (une par colonne : texte, ou { `text`, `badge`, `control` }), `open`, `actions` (3) }], `empty` |
 | `notice` | `tone`, `title`, `text`, `actions` (3) |
 | `stats` | `items` [{ `label`, `value`, `hint`, `tone` }] (8) |
@@ -89,7 +91,7 @@ l'utilisateur (un `call` abouti, un geste d'app sur un titre, « Actualiser ») 
 | `code` | `text`, `copy` (bouton « Copier ») |
 | `image` | `image`, `caption` |
 | `actions` | `items` (6 gestes), `style` (`buttons` par défaut ; `tiles` : des TUILES qui se partagent la largeur — icône, libellé, chevron : les entrées d'un hub) |
-| `empty` | `icon`, `title`, `text`, `action` |
+| `empty` | `icon`, `title`, `text`, `action` (à plat, ou dans `empty` : la forme que la lecture renvoie) |
 | `divider` | — |
 
 Six niveaux d'imbrication, 1 500 nœuds en tout (éléments des collections compris).
@@ -98,7 +100,7 @@ Six niveaux d'imbrication, 1 500 nœuds en tout (éléments des collections comp
   `progress`, `subject`, `open`, `primary` (l'action en tête), `actions` (6, le menu « ⋯ »), `controls` (4 champs
   toggle/select/number/text, chacun avec `change` : un `call` qui enregistre aussitôt), `detail` (des nœuds :
   le détail DÉPLIABLE — saisons d'une demande).
-- **Case** (`grid`) : `id`, `title`, `subtitle`, `image`, `badges`, `band` ({ `label`, `tone`, `value`, `icon` } : le
+- **Case** (`grid`) : `id`, `title`, `subtitle`, `image`, `backdrop` (le fond 16:9 du titre : la mini-carte de son aperçu s'y pose), `badges`, `band` ({ `label`, `tone`, `value`, `icon` } : le
   bandeau d'état, son avancement et son icône), `lines` (3 : « Au cinéma », « Il manque 2 saisons »), `logos`, `progress`,
   `rating` (0 à 10), `subject`, `open`, `primary`, `actions` (le plateau au survol, la feuille à l'appui long).
 - **`subject`** (« movie:603 ») : le titre TMDB que montre l'élément. L'app y joue l'**aperçu de la
@@ -118,9 +120,9 @@ Six niveaux d'imbrication, 1 500 nœuds en tout (éléments des collections comp
 - **Image** : `"/logos/8.png"` (une route de l'extension, servie avec le jeton du compte : lettres, chiffres,
   `_-./~!'()*`, `%` suivi de deux chiffres hexadécimaux ; jamais un segment `.`, `..` ni leurs formes encodées
   `%2e`, ni `%2f`/`%5c`) ou `"https://<hôte déclaré>/…"`, ou `{ "src", "alt" }`. **Logo** : `{ "label", "image" }` (initiales si l'image manque).
-- **Pastille** : `{ "label", "tone" }` — tons `neutral` `info` `success` `warning` `danger`.
+- **Pastille** : `{ "label", "tone", "icon" }` — tons `neutral` `info` `success` `warning` `danger` `brand` (la marque : un état « demandé » ; une app d'avant le lit `neutral`) ; `icon` (facultatif) devant le libellé (« ⏱ Demandé »).
 - **Icônes** : `alert bell calendar check chevron-right clock copy edit external eye eye-off film filter folder
-  heart info key link list lock music pause play plus refresh search server settings star trash tv user users x compass layers inbox`.
+  heart info key link list lock music pause play plus refresh search server settings star trash tv user users x compass layers inbox sparkle sliders grid plug`.
 
 ## 4. Les gestes
 
@@ -128,8 +130,11 @@ Six niveaux d'imbrication, 1 500 nœuds en tout (éléments des collections comp
 { "id": "delete", "label": "Supprimer", "icon": "trash", "tone": "danger",
   "confirm": { "title": "Supprimer la série ?", "text": "…", "confirm": "Supprimer",
                "fields": [ { "key": "files", "kind": "toggle", "label": "Supprimer aussi les fichiers" } ] },
-  "disabled": false, "do": { … } }
+  "disabled": false, "pressed": null, "do": { … } }
 ```
+
+`pressed` (facultatif) dit l'état d'une BASCULE (« Ma liste », « J'aime ») : `true` allumée (signet plein, cœur plein),
+`false` éteinte ; absent, l'app la dessine éteinte.
 
 Une confirmation avec `fields` est une FEUILLE : leurs valeurs partent dans le corps du geste (`fields: []` vaut
 l'absence). Une confirmation illisible retire le geste (jamais un geste qui partirait sans elle). Un `change` ne

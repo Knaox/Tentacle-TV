@@ -2,13 +2,12 @@
 //! cliqué s'allume DANS L'IMAGE du clic (avant la réponse), sa vue vient du cache si elle y est.
 //! Survoler un onglet un instant PRÉCHARGE sa vue : le clic qui suit n'attend rien.
 //!
-//! Deux habits : `tabs` — la barre soulignée d'une page (le hub) ; `segmented` — le segmenté du kit.
+//! Trois habits : `tabs` — la barre soulignée d'une page (le hub) ; `segmented` et `pills` — `choice.rs`.
 use std::collections::BTreeMap;
 use std::time::Duration;
 
 use gpui::{Context, Div, canvas, div, linear_color_stop, linear_gradient, prelude::*, px};
 use tentacle_client::{ViewNode, ViewTab, ViewTabsStyle};
-use tentacle_gpui_kit::components::Segmented;
 use tentacle_gpui_kit::theme::{self, WEIGHT_BOLD, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{bench, icon};
 
@@ -31,7 +30,7 @@ impl Pane {
         }
     }
 
-    fn warm_tab(&mut self, param: &str, value: &str, hovered: bool, cx: &mut Context<Self>) {
+    pub(super) fn warm_tab(&mut self, param: &str, value: &str, hovered: bool, cx: &mut Context<Self>) {
         if !hovered {
             self.ui.warm_timer = None;
             return;
@@ -57,24 +56,15 @@ impl Pane {
             Some(wanted) if self.touched.iter().any(|touched| touched == param) => wanted.get(param).cloned(),
             _ => selected.map(str::to_owned),
         };
-        if style == ViewTabsStyle::Segmented {
-            let mut control = Segmented::new(look::id(key, "seg"));
-            for tab in tabs {
-                let label = match &tab.badge {
-                    Some(badge) => format!("{}  {}", tab.label, badge.label),
-                    None => tab.label.clone(),
-                };
-                control = control.option(tab.value.clone(), label);
+        match style {
+            // Dans une colonne, le segmenté garde SA largeur (une enveloppe en rangée : l'étirement s'arrête à elle).
+            ViewTabsStyle::Segmented => {
+                return div()
+                    .flex()
+                    .child(self.segmented_bar(key, param, tabs, current.as_deref(), cx));
             }
-            if let Some(current) = current {
-                control = control.selected(current);
-            }
-            let (me, param) = (cx.weak_entity(), param.to_owned());
-            let control = control.on_select(move |value, _, cx| {
-                let set = BTreeMap::from([(param.clone(), value.to_owned())]);
-                let _ = me.update(cx, |pane, cx| pane.restate(set, cx));
-            });
-            return div().flex().child(control);
+            ViewTabsStyle::Pills => return self.pills_bar(key, param, tabs, current.as_deref(), cx),
+            ViewTabsStyle::Tabs => {}
         }
         let p = theme::palette();
         // La barre de la référence (`HubHeader.tsx`) : des onglets de 48, `gap-1`, le filet du bas.
@@ -97,6 +87,9 @@ impl Pane {
                 .map(|glyph| icon(glyph, px(18.0), if on { p.brand_light } else { p.text_tertiary }));
             // La pastille : `h-5 min-w-[20px] rounded-full bg-brand-soft px-1.5 text-[11px] font-bold text-brand-light`.
             let badge = tab.badge.as_ref().map(|badge| {
+                if let Some(dot) = super::choice::tab_mark(badge) {
+                    return dot;
+                }
                 div()
                     .h(px(20.0))
                     .min_w(px(20.0))
@@ -158,19 +151,24 @@ impl Pane {
         bar
     }
 
-    /// La sonde d'une barre accrochée : passée sous la barre du haut (le défilement l'y a menée), la
-    /// pile la redessine par-dessus — on ne prévient qu'au CHANGEMENT (jamais à chaque image).
+    /// La sonde d'une barre accrochée : sa place dans le CONTENU défilé (sa distance au bord haut de
+    /// la fenêtre de défilement, défilement compris). La pile en tire, à chaque rendu et au
+    /// défilement de CETTE image, si la barre est passée au bord (`sticky_pinned`) ; on ne prévient
+    /// la pile que si la mise en page a bougé sans défilement (jamais à chaque image).
     pub(super) fn sticky_probe(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let (me, was) = (cx.weak_entity(), self.ui.sticky_pinned);
+        let (me, offset, was) = (cx.weak_entity(), self.ui.sticky_offset.clone(), self.ui.sticky_pinned);
+        let handle = self.stack.upgrade().map(|stack| stack.read(cx).scroll_handle());
         canvas(
-            move |bounds, _, cx| {
-                let pinned = f32::from(bounds.origin.y) < f32::from(theme::TOPNAV_HEIGHT);
-                if pinned != was {
+            move |bounds, window, cx| {
+                // Le bord haut de la fenêtre de défilement : le masque que pose le conteneur qui défile.
+                let edge = window.content_mask().bounds.origin.y;
+                let top = handle.as_ref().map_or(0.0, |handle| -f32::from(handle.offset().y));
+                let at = f32::from(bounds.origin.y - edge) + top;
+                offset.set(Some(at));
+                if sticky_pinned(top, Some(at)) != was {
                     cx.defer(move |cx| {
                         let _ = me.update(cx, |pane, cx| {
-                            pane.ui.sticky_pinned = pinned;
                             let _ = pane.stack.update(cx, |_, cx| cx.notify());
-                            cx.notify();
                         });
                     });
                 }
@@ -184,8 +182,10 @@ impl Pane {
         .h(px(1.0))
     }
 
-    /// La barre accrochée, dessinée par la pile au-dessus du défilement (la même, sur le fond de la page).
-    pub(crate) fn pinned_tabs(&mut self, cx: &mut Context<Self>) -> Option<Div> {
+    /// La barre accrochée, dessinée par la pile au bord haut de sa fenêtre de défilement (la même, sur
+    /// le fond de la page), si le défilement `scroll_top` l'y a menée.
+    pub(crate) fn pinned_tabs(&mut self, scroll_top: f32, cx: &mut Context<Self>) -> Option<Div> {
+        self.ui.sticky_pinned = sticky_pinned(scroll_top, self.ui.sticky_offset.get());
         if !self.ui.sticky_pinned {
             return None;
         }
@@ -200,6 +200,30 @@ impl Pane {
         else {
             return None;
         };
-        Some(self.tabs_node(&key, param, *style, selected.as_deref(), tabs, cx))
+        // Le filet est porté par la bande, d'un bord à l'autre de la fenêtre (`border-b` de la bande
+        // accrochée de la référence) : pas un second sous les onglets.
+        Some(
+            self.tabs_node(&key, param, *style, selected.as_deref(), tabs, cx)
+                .border_b_0(),
+        )
+    }
+}
+
+/// La barre d'onglets est-elle passée au bord haut de la fenêtre de défilement ? (`position: sticky`
+/// de la référence : dès que le défilement dépasse sa place dans le contenu.) PUR, testé.
+pub(crate) fn sticky_pinned(scroll_top: f32, offset: Option<f32>) -> bool {
+    offset.is_some_and(|offset| scroll_top > offset)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::sticky_pinned;
+
+    #[test]
+    fn la_barre_s_accroche_des_qu_elle_passe_le_bord() {
+        assert!(!sticky_pinned(500.0, None));
+        assert!(!sticky_pinned(0.0, Some(192.0)));
+        assert!(!sticky_pinned(192.0, Some(192.0)));
+        assert!(sticky_pinned(192.5, Some(192.0)));
     }
 }

@@ -8,6 +8,7 @@
 //! déjà allumé. Un volet lâché cesse d'être surveillé.
 mod arrival;
 pub mod forms;
+pub mod halo;
 mod life;
 mod render;
 pub mod ui;

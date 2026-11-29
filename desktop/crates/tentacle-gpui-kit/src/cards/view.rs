@@ -4,8 +4,9 @@ use gpui::{
     linear_gradient, prelude::*, px, size,
 };
 
-use super::caption::{card_title, grid_caption, row_caption};
+use super::caption::{card_title, grid_caption, row_caption, search_caption};
 use super::card::{CardCaption, CardShape, TitleCard};
+use super::clip::CardClip;
 use super::frame::{FrameSpec, Scale, card_frame};
 use super::hover::hover_shell;
 use super::markers::{RatingPlace, added_count_badge, progress_bar, rating_badge, status_markers};
@@ -26,13 +27,8 @@ fn reveal_scrim() -> [Div; 2] {
             .bottom(gpui::relative(0.33))
             .h(gpui::relative(0.17))
             .bg(linear_gradient(180.0, stop(0.0, 0.0), stop(0.38, 1.0))),
-        div()
-            .absolute()
-            .left_0()
-            .right_0()
-            .bottom_0()
-            .h(gpui::relative(0.33))
-            .rounded_b(theme::RADIUS_LG)
+        CardClip::new(theme::RADIUS_LG)
+            .bottom(gpui::relative(0.33))
             .bg(linear_gradient(180.0, stop(0.38, 0.0), stop(0.88, 1.0))),
     ]
 }
@@ -107,9 +103,8 @@ impl Render for TitleCard {
         // planche trickplay à la position où l'on s'est arrêté) ; sinon son image.
         let resume = self.model.resume_frame.as_ref().filter(|_| landscape);
         layers.push(
-            ImageBox::new(SharedString::from(format!("card-image-{key}")), url)
-                .display_size(rest)
-                .rounded(theme::RADIUS_LG)
+            super::frame::clip()
+                .image(ImageBox::new(SharedString::from(format!("card-image-{key}")), url).display_size(rest))
                 .into_any_element(),
         );
         // Posée PAR-DESSUS l'image du titre : une planche qui ne charge pas la laisse voir.
@@ -218,6 +213,7 @@ impl Render for TitleCard {
             match self.caption {
                 CardCaption::Row => row_caption(&self.model).into_iter().collect(),
                 CardCaption::Grid => grid_caption(&self.model),
+                CardCaption::Search => vec![search_caption(&self.model)],
             }
         };
         // `.card-caption` : `--text-tertiary` en sombre, `--text-secondary` en clair (contraste AA).

@@ -90,20 +90,27 @@ fn row(setting: SettingRow, first: bool) -> impl IntoElement {
                                 )
                                 .children(setting.scope.as_deref().map(scope_badge)),
                         )
-                        .child(
-                            div()
-                                .mt(px(4.0))
-                                // `max-w-[62ch]` à 13 px.
-                                .max_w(px(516.5))
-                                .text_size(px(13.0))
-                                .line_height(px(21.125))
-                                .text_color(p.text_secondary)
-                                .child(setting.description),
-                        ),
+                        .when(!setting.description.is_empty(), |text| {
+                            text.child(
+                                div()
+                                    .mt(px(4.0))
+                                    // `max-w-[62ch]` à 13 px.
+                                    .max_w(px(516.5))
+                                    .text_size(px(13.0))
+                                    .line_height(px(21.125))
+                                    .text_color(p.text_secondary)
+                                    .child(setting.description.clone()),
+                            )
+                        }),
                 )
                 .children(setting.trailing.map(|trailing| div().flex_none().child(trailing))),
         )
-        .children(setting.control.map(|control| div().mt(px(14.0)).child(control)))
+        // Sans phrase (`OctaveAppearanceFields` : `mb-2` sous le libellé), le contrôle vient à 8.
+        .children(setting.control.map(|control| {
+            div()
+                .mt(px(if setting.description.is_empty() { 8.0 } else { 14.0 }))
+                .child(control)
+        }))
 }
 
 /// Un geste au clic.
@@ -223,14 +230,4 @@ pub fn group(
                     .flatten(),
                 ),
         )
-}
-
-/// La légende des portées, sous la rubrique.
-pub fn scope_legend() -> impl IntoElement {
-    div()
-        .px(px(4.0))
-        .text_size(px(12.0))
-        .line_height(px(16.0))
-        .text_color(theme::palette().text_tertiary)
-        .child(t!("settingsWeb:scopeLegend"))
 }

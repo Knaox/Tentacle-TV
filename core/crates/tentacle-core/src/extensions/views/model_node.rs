@@ -7,9 +7,9 @@ use ts_rs::TS;
 use super::model::{ViewAction, ViewBadge, ViewImage, ViewLogo, ViewProgress, ViewTone};
 use super::model_fields::{ViewEmpty, ViewField, ViewMore, ViewSelect};
 use super::model_nodes::{
-    ViewActionsStyle, ViewCalendarEvent, ViewCalendarMode, ViewColumn, ViewFact, ViewFilterSection, ViewGridItem,
-    ViewGridLayout, ViewListItem, ViewRow, ViewSlide, ViewStat, ViewStep, ViewTab, ViewTabsStyle, ViewTextStyle,
-    ViewThumb,
+    ViewActionsStyle, ViewAlign, ViewCalendarEvent, ViewCalendarMode, ViewColumn, ViewFact, ViewFilterSection,
+    ViewGridItem, ViewGridLayout, ViewListItem, ViewRow, ViewSectionLook, ViewSlide, ViewStat, ViewStep, ViewTab,
+    ViewTabsStyle, ViewTextStyle, ViewThumb,
 };
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -30,11 +30,24 @@ pub enum ViewNode {
         children: Vec<ViewNode>,
         /// L'icône devant le titre de la section, sinon rien.
         icon: Option<String>,
+        /// L'habit de la section (`settings` : les lignes groupées), sinon le rendu d'avant. Additif :
+        /// absent du fil tant qu'il n'est pas posé.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        look: Option<ViewSectionLook>,
     },
     Columns {
         children: Vec<ViewNode>,
+        /// La DERNIÈRE colonne est une colonne de côté (plus étroite, ses sections en panneaux). Additif : absent
+        /// du fil tant qu'il n'est pas posé.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        aside: Option<bool>,
     },
     Header {
+        /// Le surtitre (« MEILLEUR RÉSULTAT », « FILM · 1999 · 2H 16MIN »), sinon rien.
+        #[serde(default)]
+        eyebrow: Option<String>,
         title: String,
         subtitle: Option<String>,
         image: Option<ViewImage>,
@@ -46,6 +59,11 @@ pub enum ViewNode {
         subject: Option<String>,
         open: Option<Box<ViewAction>>,
         actions: Vec<ViewAction>,
+        /// La tuile d'icône d'un en-tête d'ADMINISTRATION (sans image ni fond) : il se dessine en carte.
+        /// Additif : absent du fil tant qu'il n'est pas posé.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        icon: Option<String>,
     },
     Tabs {
         param: String,
@@ -54,6 +72,9 @@ pub enum ViewNode {
         tabs: Vec<ViewTab>,
         /// La barre reste accrochée en haut de la page au défilement (faux par défaut).
         sticky: bool,
+        /// Sa place dans la rangée d'outils (le début par défaut).
+        #[serde(default)]
+        align: ViewAlign,
     },
     List {
         total: Option<u32>,
@@ -106,6 +127,9 @@ pub enum ViewNode {
         sections: Vec<ViewFilterSection>,
         result_count: Option<u32>,
         live: bool,
+        /// Sa place dans la rangée d'outils (le début par défaut).
+        #[serde(default)]
+        align: ViewAlign,
     },
     Table {
         columns: Vec<ViewColumn>,

@@ -250,7 +250,7 @@ fn anchored_below(
         .occlude()
         .mt(px(8.0))
         .on_mouse_down_out(on_close)
-        .child(content);
+        .child(super::surface_scope::surface_scope(content));
     let list = super::opening::Opening::new(id, list, right, false);
     let anchor = deferred(
         anchored()
@@ -282,7 +282,7 @@ pub fn floating(
         .id(id.clone())
         .occlude()
         .on_mouse_down_out(on_close)
-        .child(content);
+        .child(super::surface_scope::surface_scope(content));
     let right = matches!(corner, Anchor::TopRight | Anchor::BottomRight);
     let bottom = matches!(corner, Anchor::BottomLeft | Anchor::BottomRight);
     let panel = super::opening::Opening::new(id, panel, right, bottom);

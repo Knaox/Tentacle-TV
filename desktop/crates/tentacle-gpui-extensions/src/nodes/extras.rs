@@ -1,9 +1,9 @@
 //! Le bloc de CODE (une adresse à copier), l'IMAGE et sa légende, l'état VIDE d'une collection.
 use gpui::{ClipboardItem, Context, Div, Stateful, div, prelude::*, px};
 use tentacle_client::{ViewEmpty, ViewImage};
-use tentacle_gpui_kit::components::{ButtonSize, IconButton, tip, toast};
-use tentacle_gpui_kit::theme::{self, FONT_MONO, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
-use tentacle_gpui_kit::{Icon, t};
+use tentacle_gpui_kit::components::{ButtonSize, ButtonVariant, IconButton, tip, toast};
+use tentacle_gpui_kit::theme::{self, FONT_MONO, WEIGHT_MEDIUM};
+use tentacle_gpui_kit::{Icon, icon, t};
 
 use crate::pane::Pane;
 use crate::parts::paragraphs;
@@ -85,37 +85,42 @@ impl Pane {
     /// Rien à montrer : une icône, un titre, une phrase, un geste.
     pub(crate) fn empty_block(&mut self, key: &str, empty: &ViewEmpty, cx: &mut Context<Self>) -> Stateful<Div> {
         let p = theme::palette();
+        // `EmptyState` de la référence : `py-16`, l'icône de 64 à l'encre effacée (une pellicule par défaut),
+        // le titre 16 moyen, la phrase 14 sur 320 au plus, le geste en bouton CLAIR.
+        let glyph = look::named_icon(empty.icon.as_deref(), 64.0, p.text_disabled)
+            .unwrap_or_else(|| icon(Icon::FilmSlate, px(64.0), p.text_disabled));
         let mut block = div()
             .id(look::id(key, "empty"))
             .w_full()
-            .py(px(48.0))
+            .py(px(64.0))
             .flex()
             .flex_col()
             .items_center()
-            .gap(px(8.0));
-        if let Some(glyph) = look::named_icon(empty.icon.as_deref(), 32.0, p.text_quaternary) {
-            block = block.child(div().mb(px(4.0)).child(glyph));
-        }
-        block = block.child(
-            div()
-                .text_size(px(16.0))
-                .font_weight(WEIGHT_SEMIBOLD)
-                .text_color(p.text_primary)
-                .child(empty.title.clone()),
-        );
+            .text_center()
+            .child(glyph)
+            .child(
+                div()
+                    .mt(px(16.0))
+                    .text_size(px(16.0))
+                    .line_height(px(24.0))
+                    .font_weight(WEIGHT_MEDIUM)
+                    .text_color(p.text_secondary)
+                    .child(empty.title.clone()),
+            );
         if let Some(text) = &empty.text {
             block = block.child(
                 div()
-                    .max_w(px(480.0))
+                    .mt(px(6.0))
+                    .max_w(px(320.0))
                     .text_size(px(14.0))
                     .line_height(px(20.0))
-                    .font_weight(WEIGHT_MEDIUM)
                     .text_color(p.text_tertiary)
                     .child(text.clone()),
             );
         }
         if let Some(action) = &empty.action {
-            block = block.child(div().mt(px(8.0)).child(self.action_button(action, key, cx)));
+            let button = self.action_button_as(action, key, ButtonSize::Medium, ButtonVariant::Solid, cx);
+            block = block.child(div().mt(px(20.0)).child(button));
         }
         block
     }

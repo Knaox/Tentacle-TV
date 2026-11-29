@@ -1,12 +1,12 @@
 //! L'onglet « Marketplace » (`MarketplaceTab`, `MarketplaceCard`, `CatalogEntryAction`) : une carte
-//! par plugin publié — monogramme, nom, auteur et version, pastilles (officiel ou source, installé
+//! par plugin publié — tuile, nom, auteur et version, pastilles (officiel ou source, installé
 //! ou mise à jour, catégorie), description, mots-clés ; « Installer », sinon son état.
 use gpui::{Context, Div, FontWeight, IntoElement, ParentElement, Styled, div, prelude::FluentBuilder, px};
 use serde_json::Value;
 use tentacle_gpui_kit::components::{Button, ButtonVariant};
 use tentacle_gpui_kit::{Icon, t, theme};
 
-use super::installed::{grid, monogram};
+use super::installed::grid;
 use super::sources::plain_pill;
 use super::{PluginsData, PluginsPage, flag, text};
 use crate::kit::{self, Tone};
@@ -69,7 +69,7 @@ impl PluginsPage {
             .into_iter()
             .map(|index| self.market_card(index, &data.market[index], cx).into_any_element())
             .collect();
-        div().child(toolbar).child(grid(cards))
+        div().child(toolbar).child(grid(cards, 3))
     }
 
     fn market_card(&self, index: usize, entry: &Value, cx: &mut Context<Self>) -> Div {
@@ -84,7 +84,7 @@ impl PluginsPage {
         let update = flag(entry, "updateAvailable");
         let mut pills = div().mt(px(12.0)).flex().flex_wrap().gap(px(6.0));
         pills = pills.child(if flag(entry, "official") {
-            plain_pill(Tone::Brand, t!("adminPlugins:official"))
+            super::card_parts::shield_pill(Tone::Brand, t!("adminPlugins:official"))
         } else {
             plain_pill(Tone::Neutral, text(entry, "sourceName").to_owned())
         });
@@ -174,7 +174,12 @@ impl PluginsPage {
                     .flex()
                     .items_start()
                     .gap(px(16.0))
-                    .child(monogram(&super::market_name(entry), false))
+                    .child(super::card_parts::tile(
+                        &self.installed_twin(entry),
+                        &super::market_name(entry),
+                        false,
+                        false,
+                    ))
                     .child(
                         div()
                             .min_w_0()
@@ -206,6 +211,7 @@ impl PluginsPage {
                     .line_height(px(22.75))
                     .text_color(p.text_tertiary)
                     .line_clamp(3)
+                    .text_ellipsis()
                     .child(if description.is_empty() {
                         t!("adminPlugins:noDescription")
                     } else {

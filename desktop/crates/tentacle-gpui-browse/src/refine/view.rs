@@ -33,6 +33,7 @@ impl RefinePage {
                     .top(px((height - h) / 2.0 + depth as f32 * 12.0 + y))
                     .child(face(card, verso, depth == 0, self.info_open, w))
                     .children((depth == 0).then(|| super::drag::stamps((dx, dy))).flatten())
+                    .children((depth == 0).then(|| self.info_button(cx)))
                     .when(depth == 0, |top| {
                         top.on_mouse_down(
                             gpui::MouseButton::Left,
@@ -42,6 +43,43 @@ impl RefinePage {
             );
         }
         stack.into_any_element()
+    }
+
+    /// ⓘ (`absolute bottom-4 right-4 h-11 w-11`, voile noir à 60 %, liseré blanc à 25 %) : le synopsis.
+    fn info_button(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let black = |a: f32| gpui::Rgba {
+            r: 0.0,
+            g: 0.0,
+            b: 0.0,
+            a,
+        };
+        div()
+            .id("refine-info")
+            .absolute()
+            .bottom(px(16.0))
+            .right(px(16.0))
+            .size(px(44.0))
+            .flex()
+            .items_center()
+            .justify_center()
+            .rounded(theme::RADIUS_PILL)
+            .border_1()
+            .border_color(gpui::Rgba {
+                r: 1.0,
+                g: 1.0,
+                b: 1.0,
+                a: 0.25,
+            })
+            .bg(black(0.6))
+            .hover(move |style| style.bg(black(0.8)))
+            .cursor_pointer()
+            .child(icon(Icon::Info, px(20.0), theme::hex(0xFFFFFF)))
+            // L'appui ne saisit pas la carte (le glissé part de `on_mouse_down`).
+            .on_mouse_down(gpui::MouseButton::Left, |_, _, cx| cx.stop_propagation())
+            .on_click(cx.listener(|page, _, _, cx| {
+                page.info_open = !page.info_open;
+                cx.notify();
+            }))
     }
 
     pub(super) fn body(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {

@@ -41,6 +41,7 @@ fn overview(stats: &StatsPage, raw: &serde_json::Value, period: &str, pending: b
         .child(
             div()
                 .text_size(px(14.0))
+                .line_height(px(20.0))
                 .text_color(p.text_secondary)
                 .child(t!(&format!("stats:heroLead_{period}"))),
         )
@@ -60,8 +61,10 @@ fn overview(stats: &StatsPage, raw: &serde_json::Value, period: &str, pending: b
                 )
                 .child(
                     div()
-                        .pb(px(6.0))
+                        // `items-baseline` : l'unité (24 / 32) finit 2 au-dessus du chiffre (64 / 64).
+                        .pb(px(2.0))
                         .text_size(px(24.0))
+                        .line_height(px(32.0))
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_color(p.text_secondary)
                         .child(t!(unit, count = stats.hero.count)),
@@ -74,8 +77,9 @@ fn overview(stats: &StatsPage, raw: &serde_json::Value, period: &str, pending: b
                 .items_start()
                 .gap(px(6.0))
                 .text_size(px(12.0))
+                .line_height(px(16.5))
                 .text_color(p.text_tertiary)
-                .child(icon(Icon::Info, px(13.0), p.text_tertiary))
+                .child(div().mt(px(1.0)).child(icon(Icon::Info, px(13.0), p.text_tertiary)))
                 .child(source(raw)),
         )
         .when(little_history(raw), |lead| {
@@ -83,6 +87,7 @@ fn overview(stats: &StatsPage, raw: &serde_json::Value, period: &str, pending: b
                 div()
                     .mt(px(8.0))
                     .text_size(px(14.0))
+                    .line_height(px(20.0))
                     .text_color(p.text_secondary)
                     .child(t!("stats:littleHistory")),
             )

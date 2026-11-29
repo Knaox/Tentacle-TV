@@ -72,26 +72,30 @@ impl FamilyPage {
         let draft = self.launch_draft.clone().unwrap_or_else(|| LaunchDraft::of(saved));
         let dirty = draft != LaunchDraft::of(saved);
         let enabled = draft.enabled;
+        // `SettingItem` : l'interrupteur centré sur le texte (`items-center gap-x-5`).
         let toggle = div()
             .flex()
-            .items_start()
+            .items_center()
             .justify_between()
-            .gap(px(16.0))
+            .gap(px(20.0))
             .child(
                 div()
                     .min_w_0()
                     .child(
                         div()
                             .text_size(px(14.0))
+                            .line_height(px(20.0))
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(p.text_primary)
                             .child(t!("profilePicker:launchSettings.enabled")),
                     )
                     .child(
+                        // `mt-0.5 max-w-[62ch] text-[13px] leading-relaxed`.
                         div()
                             .mt(px(2.0))
-                            .text_size(px(12.0))
-                            .line_height(px(19.5))
+                            .max_w(px(516.5))
+                            .text_size(px(13.0))
+                            .line_height(px(21.125))
                             .text_color(p.text_tertiary)
                             .child(t!("profilePicker:launchSettings.enabledHint")),
                     ),

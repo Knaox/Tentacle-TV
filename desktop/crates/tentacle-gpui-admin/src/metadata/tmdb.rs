@@ -184,27 +184,28 @@ impl MetadataPage {
             .flex()
             .flex_col()
             .gap(px(12.0))
+            // `form.space-y-3` : le libellé et la rangée sont FRÈRES — son `mb-1.5` fusionne avec les 12.
+            .child(
+                kit::field_label(t!(if replacing {
+                    "adminMetadata:keyNewLabel"
+                } else {
+                    "adminMetadata:keyLabel"
+                }))
+                .mb(px(0.0)),
+            )
             .child(
                 div()
-                    .child(kit::field_label(t!(if replacing {
-                        "adminMetadata:keyNewLabel"
-                    } else {
-                        "adminMetadata:keyLabel"
-                    })))
+                    .flex()
+                    .flex_wrap()
+                    .gap(px(8.0))
                     .child(
                         div()
-                            .flex()
-                            .flex_wrap()
-                            .gap(px(8.0))
-                            .child(
-                                div()
-                                    .relative()
-                                    .min_w(px(256.0))
-                                    .flex_1()
-                                    .child(Field::new(&self.key).suffix(eye)),
-                            )
-                            .child(buttons),
-                    ),
+                            .relative()
+                            .min_w(px(256.0))
+                            .flex_1()
+                            .child(Field::new(&self.key).suffix(eye)),
+                    )
+                    .child(buttons),
             )
             .children(hint)
             .when_some(self.form_notice.as_ref(), |form, notice| form.child(notice_of(notice)))

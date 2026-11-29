@@ -29,6 +29,8 @@ pub enum ViewTone {
     Success,
     Warning,
     Danger,
+    /// La couleur de la marque (un état « demandé ») ; une app d'avant le lit `neutral`.
+    Brand,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -55,6 +57,9 @@ pub struct ViewImage {
 pub struct ViewBadge {
     pub label: String,
     pub tone: ViewTone,
+    /// L'icône devant le libellé (« ⏱ Demandé »), de la liste fermée.
+    #[serde(default)]
+    pub icon: Option<String>,
 }
 
 /// Un logo : son image, sinon ses initiales tirées de `label`.
@@ -202,6 +207,9 @@ pub struct ViewAction {
     pub tone: ViewActionTone,
     pub confirm: Option<ViewConfirm>,
     pub disabled: bool,
+    /// L'état d'une BASCULE (« Ma liste », « J'aime ») : allumée, éteinte, ou rien (dessinée éteinte).
+    #[serde(default)]
+    pub pressed: Option<bool>,
     #[serde(rename = "do")]
     pub action: ViewDo,
 }

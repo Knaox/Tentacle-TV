@@ -58,6 +58,8 @@ impl ShellRoot {
             PageHost::wake(&self.page, cx);
             return;
         }
+        // La page quittée défilait dans SON cadre (pleine largeur) : elle le garde pendant sa sortie.
+        let left_full_width = page::own_scroll(cx).is_some();
         self.scrolls.insert(self.visit, page::scroll_top(cx));
         self.visit = route::visit_id(cx);
         let restored = self.scrolls.get(&self.visit).copied().unwrap_or(px(0.0));
@@ -100,6 +102,7 @@ impl ShellRoot {
                 self.leaving = Some(Leaving {
                     page: left,
                     was_shell,
+                    full_width: left_full_width,
                     backdrop: left_backdrop,
                     exit: Exit::Holding(SettleState::new(Instant::now())),
                     since: Instant::now(),

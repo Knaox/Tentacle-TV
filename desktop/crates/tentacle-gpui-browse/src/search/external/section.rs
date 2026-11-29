@@ -76,8 +76,9 @@ impl ExternalResults {
             let key = key_of(item);
             let state = key.as_deref().and_then(|key| self.states.get(key));
             let click = key.as_deref().and_then(|key| self.request_click(key, cx));
+            let id = SharedString::from(format!("{name}.{}", item.id));
             let card = ExternalCard {
-                id: SharedString::from(format!("{name}.{}", item.id)),
+                id: id.clone(),
                 title: &item.title,
                 subtitle: item.subtitle.as_deref(),
                 image_url: item.image_url.as_deref(),
@@ -86,7 +87,12 @@ impl ExternalResults {
                 request: state.and_then(|state| state.request.as_ref()).zip(click),
                 width: self.width,
             };
-            cells.push(external_card(card, window, cx));
+            let card = external_card(card, window, cx);
+            // Avec l'identité TMDB du titre, la bande-annonce au survol prolongé (`preview.rs`).
+            cells.push(match key.as_deref() {
+                Some(key) => self.with_preview(card, item, (&id, key), cx),
+                None => card,
+            });
         }
         cells.extend((0..waiting).map(|index| waiting_cell(&name, items.len() + index, self.width)));
         div()

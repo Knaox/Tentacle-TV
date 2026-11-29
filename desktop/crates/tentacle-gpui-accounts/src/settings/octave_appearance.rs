@@ -102,7 +102,8 @@ impl SettingsPage {
                 .flex()
                 .flex_col()
                 .gap(px(14.0))
-                .child(themes)
+                // `inline-grid w-fit` : le segmenté à sa largeur, jamais étiré.
+                .child(div().flex().child(themes))
                 .children(glass_row)
                 .child(open)
                 .into_any_element(),

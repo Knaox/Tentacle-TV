@@ -7,22 +7,23 @@
 //! est la route `/admin/plugins/:pluginId` (le pont des vues, `ext-vues`).
 mod actions;
 mod add_source;
+mod card_parts;
 mod catalog;
 mod changelog;
 mod detail;
+mod extension_page;
 mod installed;
 mod market;
 mod market_bar;
 mod restart;
 mod restart_panel;
 mod sources;
+mod tabs;
 
+pub use extension_page::extension_page;
 pub(crate) use sources::plain_pill;
 
-use gpui::{
-    AnyView, App, AppContext, Context, Entity, FontWeight, InteractiveElement, IntoElement, ParentElement, Render,
-    StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder, px,
-};
+use gpui::{AnyView, App, AppContext, Context, Entity, IntoElement, ParentElement, Render, Styled, Window, div, px};
 use serde_json::Value;
 use tentacle_client::{AdminCallMethod, Client, Refused};
 use tentacle_gpui_kit::components::{Button, ButtonVariant, InputEvent, InputState, skeleton};
@@ -56,6 +57,10 @@ pub struct PluginsPage {
     /// La recherche du marketplace et sa catégorie (elles survivent à un passage par un autre onglet).
     market_query: Entity<InputState>,
     category: Option<String>,
+    /// Les outils du serveur dont l'autorisation part (`tool:<id>:<outil>` → le sens voulu).
+    tool_saving: std::collections::HashMap<String, bool>,
+    /// Les autorisations refusées (le mot sous l'interrupteur).
+    tool_failed: Vec<String>,
 }
 
 pub fn page(window: &mut Window, cx: &mut App) -> AnyView {
@@ -64,6 +69,7 @@ pub fn page(window: &mut Window, cx: &mut App) -> AnyView {
         .into_iter()
         .find(|tab| current.query_value("tab") == Some(*tab))
         .unwrap_or("installed");
+    refresh_extension_pages(cx);
     cx.new(|cx| {
         let market_query = cx.new(|cx| InputState::new(window, cx).placeholder(t!("adminPlugins:searchPlaceholder")));
         cx.subscribe(&market_query, |_, _, event: &InputEvent, cx| {
@@ -82,6 +88,8 @@ pub fn page(window: &mut Window, cx: &mut App) -> AnyView {
             moved: Vec::new(),
             restart: restart::RestartPhase::Idle,
             restarting: false,
+            tool_saving: Default::default(),
+            tool_failed: Vec::new(),
         }
     })
     .into()
@@ -128,72 +136,20 @@ pub(crate) fn flag(value: &Value, key: &str) -> bool {
     value.get(key) == Some(&Value::Bool(true))
 }
 
+/// G-3 : la liste des pages d'extension de l'app se RELIT (l'action nommée du pont des vues, sans
+/// dépendre de sa crate), comme `refreshPlugins()` de CEF — à l'ouverture de cette page, après
+/// chaque geste et au retour du serveur. Sans elle, « Configurer » d'une extension allumée, mise à
+/// jour ou revenue depuis l'ouverture de la session menait à une page que l'app ne connaissait pas.
+pub(crate) fn refresh_extension_pages(cx: &mut App) {
+    if let Ok(action) = cx.build_action("extensions::Refresh", None) {
+        cx.defer(move |cx| cx.dispatch_action(action.as_ref()));
+    }
+}
+
 impl PluginsPage {
     pub(super) fn reload(&mut self, cx: &mut Context<Self>) {
         self.data.reload(cx, |page| &mut page.data, load);
-    }
-
-    /// Les onglets (`Tabs` du kit d'administration) : pilules de 36, le compte dans sa pastille.
-    fn tabs(&self, data: Option<&PluginsData>, cx: &mut Context<Self>) -> impl IntoElement {
-        let p = theme::palette();
-        let mut row = div().mb(px(16.0)).flex().gap(px(8.0));
-        for (index, tab) in TABS.into_iter().enumerate() {
-            let on = tab == self.tab;
-            let count = data.map(|data| match tab {
-                "installed" => data.installed.len(),
-                "marketplace" => data.market.len(),
-                _ => data.sources.len(),
-            });
-            let label = match tab {
-                "installed" => "adminPlugins:tabInstalled",
-                "marketplace" => "adminPlugins:tabMarketplace",
-                _ => "adminPlugins:tabSources",
-            };
-            row = row.child(
-                div()
-                    .id(("plugins-tab", index))
-                    .h(px(36.0))
-                    .pl(px(18.0))
-                    .pr(px(12.0))
-                    .flex()
-                    .items_center()
-                    .gap(px(8.0))
-                    .rounded(theme::RADIUS_PILL)
-                    .text_size(px(14.0))
-                    .cursor_pointer()
-                    .when(on, |tab| {
-                        tab.bg(p.surface_4)
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(p.text_primary)
-                    })
-                    .when(!on, |tab| {
-                        tab.bg(p.fill_faint)
-                            .font_weight(FontWeight::MEDIUM)
-                            .text_color(p.text_secondary)
-                            .hover(|style| style.text_color(theme::palette().text_primary))
-                    })
-                    .child(t!(label))
-                    .children(count.map(|count| {
-                        div()
-                            .min_w(px(20.0))
-                            .h(px(20.0))
-                            .px(px(6.0))
-                            .flex()
-                            .items_center()
-                            .justify_center()
-                            .rounded(theme::RADIUS_PILL)
-                            .bg(p.fill_soft)
-                            .text_size(px(11.0))
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .child(count.to_string())
-                    }))
-                    .on_click(cx.listener(move |page, _, _, cx| {
-                        page.tab = tab;
-                        cx.notify();
-                    })),
-            );
-        }
-        row
+        refresh_extension_pages(cx);
     }
 }
 

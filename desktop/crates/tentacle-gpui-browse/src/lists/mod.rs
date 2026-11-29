@@ -197,7 +197,7 @@ impl Render for ListPage {
         for card in &self.cards {
             card.update(cx, |card, cx| card.set_width(px(card_width), cx));
         }
-        let grid_top = f32::from(collection_banner_height(window)) - 56.0;
+        let grid_top = f32::from(collection_banner_height(window)) - 56.0 + 24.0;
         let rows = grid::row_count(self.cards.len(), columns);
         // Les rangées posées : celles que l'écran montre (une liste se monte entière sous les cases).
         let visible = grid::visible_rows(
@@ -277,6 +277,8 @@ impl Render for ListPage {
                 div()
                     .relative()
                     .mt(px(-56.0))
+                    // `-mt-14 pt-6` (`CollectionPage`) : la bibliothèque n'a pas ce `pt-6`, les listes si.
+                    .pt(px(24.0))
                     .px(px(GRID_GUTTER))
                     .children(panel)
                     .children(

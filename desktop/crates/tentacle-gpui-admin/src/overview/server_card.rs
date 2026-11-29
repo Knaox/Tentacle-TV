@@ -31,7 +31,7 @@ pub async fn refresh_then_overview(client: Client) -> Result<AdminOverview, Refu
     }
 }
 
-/// Le bouton « Revérifier » / « Vérification… » de l'en-tête (`cls.bs` et son icône).
+/// Le bouton « Revérifier » / « Vérification… » de l'en-tête (`btn btn-soft`, 40 de haut, et son icône).
 pub fn recheck_button(
     checking: bool,
     on_click: impl Fn(&gpui::ClickEvent, &mut gpui::Window, &mut App) + 'static,
@@ -46,7 +46,6 @@ pub fn recheck_button(
     )
     .icon(Icon::ArrowsClockwise)
     .variant(ButtonVariant::Soft)
-    .size(ButtonSize::Small)
     .disabled(checking)
     .on_click(on_click)
     .into_any_element()
@@ -111,7 +110,7 @@ pub fn render(overview: &AdminOverview, action: Option<gpui::AnyElement>, retry:
     let title = Some(t!("adminOverview:serverTitle"));
     let (Some(report), Some(current)) = (report, overview.server_current.clone()) else {
         return kit::section(title, None, false).child(
-            div().p(px(20.0)).child(
+            div().px(px(20.0)).pb(px(20.0)).pt(px(16.0)).child(
                 kit::notice(Tone::Error, None, t!("adminOverview:serverLoadError"))
                     .items_center()
                     .children(retry),
@@ -192,7 +191,9 @@ pub fn render(overview: &AdminOverview, action: Option<gpui::AnyElement>, retry:
     let offer = matches!(status, ServerUpdateStatus::Advised | ServerUpdateStatus::Mandatory);
     kit::section_with(title, None, false, action).child(
         div()
-            .p(px(20.0))
+            .px(px(20.0))
+            .pb(px(20.0))
+            .pt(px(16.0))
             .child(head)
             .children(offer.then(|| update_block(&report, overview.update_commands.as_ref())))
             .children(super::watch::outcome_line())

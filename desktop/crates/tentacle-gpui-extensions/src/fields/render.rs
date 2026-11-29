@@ -124,6 +124,12 @@ impl FieldSet {
                         div().w_full().max_w(px(768.0)).child(field.large()).into_any_element()
                     }
                     FieldLayout::Toolbar => div().w(px(320.0)).child(field).into_any_element(),
+                    FieldLayout::Row => div()
+                        .flex_1()
+                        .min_w(px(200.0))
+                        .max_w(px(384.0))
+                        .child(field)
+                        .into_any_element(),
                     _ => field.into_any_element(),
                 }
             }
@@ -137,8 +143,15 @@ impl FieldSet {
                     let _ = me.update(cx, |set, cx| set.edit(&key, ViewValue::Bool(on), cx));
                 })
                 .into_any_element(),
+            // Des choix à aide : les boutons radio de CEF (« Place de la page » d'une administration).
+            ViewFieldKind::Select if super::checklist::wants_checklist(field) => {
+                self.radios(field, cx).into_any_element()
+            }
             ViewFieldKind::Select => {
                 let mut select = Select::new(id, text_of(&value)).disabled(self.disabled);
+                if self.layout == FieldLayout::Toolbar {
+                    select = select.pill();
+                }
                 for option in &field.options {
                     select = select.option(option.value.clone(), super::choice::option_label(option));
                 }
@@ -152,6 +165,9 @@ impl FieldSet {
                         let _ = me.update(cx, |set, cx| set.edit(&key, ViewValue::Text(chosen.to_owned()), cx));
                     })
                     .into_any_element()
+            }
+            ViewFieldKind::Multiselect if super::checklist::wants_checklist(field) => {
+                self.checklist(field, cx).into_any_element()
             }
             ViewFieldKind::Multiselect => self.chips(field, cx).into_any_element(),
             ViewFieldKind::Slider => self.slider(field, cx).into_any_element(),
@@ -199,18 +215,19 @@ impl FieldSet {
             (FieldLayout::Inline, _) => control,
             // En barre d'outils : la recherche et un sélecteur se disent eux-mêmes (texte d'attente,
             // choix courant), un interrupteur garde ses mots à sa gauche.
-            (FieldLayout::Toolbar, ViewFieldKind::Search) => control,
-            (FieldLayout::Toolbar, ViewFieldKind::Select) => {
-                div().flex_none().w(px(232.0)).child(control).into_any_element()
+            (FieldLayout::Toolbar | FieldLayout::Row, ViewFieldKind::Search) => control,
+            // CEF : le sélecteur d'une rangée d'outils est une PASTILLE à sa largeur (`Select::pill`).
+            (FieldLayout::Toolbar | FieldLayout::Row, ViewFieldKind::Select) => {
+                div().flex_none().child(control).into_any_element()
             }
-            (FieldLayout::Toolbar, ViewFieldKind::Toggle) => div()
+            (FieldLayout::Toolbar | FieldLayout::Row, ViewFieldKind::Toggle) => div()
                 .flex()
                 .items_center()
                 .gap(px(8.0))
                 .child(self.label(field))
                 .child(control)
                 .into_any_element(),
-            (FieldLayout::Toolbar, _) => div()
+            (FieldLayout::Toolbar | FieldLayout::Row, _) => div()
                 .min_w(px(260.0))
                 .flex()
                 .flex_col()
@@ -264,6 +281,7 @@ impl Render for FieldSet {
         let mut column = match self.layout {
             FieldLayout::Inline => div().flex().items_center().gap(px(8.0)),
             FieldLayout::Toolbar => div().w_full().flex().flex_wrap().items_center().gap(px(10.0)),
+            FieldLayout::Row => div().flex_1().min_w(px(200.0)).flex().items_center().gap(px(8.0)),
             FieldLayout::Stacked | FieldLayout::Panel => div().w_full().flex().flex_col().gap(px(16.0)),
         };
         for field in &fields {

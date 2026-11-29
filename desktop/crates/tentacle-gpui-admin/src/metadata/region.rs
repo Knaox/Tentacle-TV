@@ -16,16 +16,6 @@ use crate::kit::{self, Tone};
 /// La largeur de la liste : celle du déclencheur (`inset-x-0`), la carte faisant ~500 à 1 440.
 const LIST_WIDTH: f32 = 500.0;
 
-/// La case du drapeau (`CountryFlag` pendant le chargement : 24 × 16, rayon 3, `--fill-soft`).
-fn flag_box() -> Div {
-    div()
-        .w(px(24.0))
-        .h(px(16.0))
-        .flex_none()
-        .rounded(px(3.0))
-        .bg(theme::palette().fill_soft)
-}
-
 impl MetadataPage {
     pub(super) fn region_card(&self, data: &AdminMetadataPage, cx: &mut Context<Self>) -> Div {
         let p = theme::palette();
@@ -114,7 +104,7 @@ impl MetadataPage {
             .border_color(p.border_subtle)
             .cursor_pointer()
             .hover(|style| style.bg(theme::palette().fill_soft))
-            .child(flag_box())
+            .child(super::flags::flag(draft))
             .child(
                 div()
                     .min_w_0()
@@ -169,7 +159,7 @@ impl MetadataPage {
                         row.font_weight(FontWeight::MEDIUM).text_color(p.text_primary)
                     })
                     .when(!selected, |row| row.text_color(p.text_secondary))
-                    .child(flag_box())
+                    .child(super::flags::flag(&code))
                     .child(div().min_w_0().flex_1().truncate().child(option.name.clone()))
                     .children(option.providers.map(|count| {
                         div()

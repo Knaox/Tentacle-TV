@@ -80,6 +80,9 @@ pub struct ViewGridItem {
     pub title: String,
     pub subtitle: Option<String>,
     pub image: Option<ViewImage>,
+    /// L'image de FOND du titre (16:9) : la mini-carte de son aperçu s'y pose ; sinon l'affiche.
+    #[serde(default)]
+    pub backdrop: Option<ViewImage>,
     pub badges: Vec<ViewBadge>,
     pub band: Option<ViewBand>,
     pub lines: Vec<String>,
@@ -133,6 +136,30 @@ pub struct ViewTab {
 pub enum ViewTabsStyle {
     Tabs,
     Segmented,
+    /// Des PASTILLES séparées (les états d'une liste, chacun avec son compte).
+    Pills,
+}
+
+/// La largeur voulue d'une vue : en feuille 448 / 768 / 1 024 ; en page une colonne centrée ou toute la largeur.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export, rename = "ExtViewWidth")]
+pub enum ViewWidth {
+    Narrow,
+    Medium,
+    Wide,
+}
+
+/// L'habit d'une section : `settings`, les LIGNES GROUPÉES des Réglages (titre en petites capitales,
+/// ses listes en un panneau à séparateurs, tuile d'icône, état à droite, chevron d'une ligne qui
+/// s'ouvre ; la phrase sous le groupe) ; `card`, une CARTE (panneau bordé : titre, phrase, puis ses
+/// enfants — les blocs d'administration d'une extension dans CEF). Absent : le rendu d'avant.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export, rename = "ExtViewSectionLook")]
+pub enum ViewSectionLook {
+    Settings,
+    Card,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -197,10 +224,12 @@ pub struct ViewFilterSection {
     pub fields: Vec<ViewField>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+/// La place d'une colonne de tableau, d'un outil dans sa rangée : au début (défaut) ou au BOUT.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
 #[ts(export, rename = "ExtViewAlign")]
 pub enum ViewAlign {
+    #[default]
     Start,
     End,
 }
@@ -255,6 +284,9 @@ pub struct ViewDocument {
     pub refresh_ms: Option<u32>,
     pub toolbar: Vec<ViewAction>,
     pub body: Vec<ViewNode>,
+    /// La largeur voulue (rien : celle de l'app — une feuille de 1 024, une page pleine).
+    #[serde(default)]
+    pub width: Option<ViewWidth>,
     /// Une vue à ouvrir À L'ARRIVÉE de la page, une fois (un lien profond : une fiche par-dessus
     /// la page) — en feuille par défaut. Jamais rejouée par une relecture ni un changement d'état.
     #[serde(default)]

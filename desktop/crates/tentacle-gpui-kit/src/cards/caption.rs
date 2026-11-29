@@ -36,6 +36,22 @@ pub(super) fn row_caption(card: &tentacle_client::CardModel) -> Option<String> {
     item.production_year.map(|year| year.to_string())
 }
 
+/// La légende d'un résultat de RECHERCHE (`SearchResultCard`) : le TYPE d'abord, puis l'année,
+/// d'un point médian — « Film · 1968 », « Collection · 2004 » ; un autre type se dit tel quel.
+pub(super) fn search_caption(card: &tentacle_client::CardModel) -> String {
+    let item = &card.item;
+    let kind = match item.r#type.as_str() {
+        "Movie" => i18n::tr("common:movie"),
+        "Series" => i18n::tr("common:series"),
+        "BoxSet" => i18n::tr("media:kindCollection"),
+        other => other.to_owned(),
+    };
+    match item.production_year {
+        Some(year) => format!("{kind} · {year}"),
+        None => kind,
+    }
+}
+
 /// La légende d'une affiche de GRILLE (`LibraryGridCard`) : l'année, puis « Film » ou « Série » —
 /// deux mots côte à côte, sans point. Un ÉPISODE (le seul qui reste d'une série de Ma liste, D-50)
 /// se légende comme en rangée : « S01E02 · Titre de l'épisode », la série en titre de carte.

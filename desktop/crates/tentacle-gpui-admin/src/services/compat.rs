@@ -8,11 +8,12 @@ use gpui::{
     AnyElement, App, Div, FontWeight, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement,
     Styled, div, prelude::FluentBuilder, px,
 };
-use tentacle_client::{AdminCompatText, AdminCompatVerdict, AdminCompatView};
+use tentacle_client::{AdminCompatText, AdminCompatView};
 use tentacle_gpui_kit::components::{Button, ButtonVariant};
 use tentacle_gpui_kit::{Icon, route};
 use tentacle_gpui_kit::{i18n, t, theme};
 
+use super::compat_column::{column, probes_line, published_line};
 use crate::kit::{self, Tone};
 
 /// Une phrase du moteur : sa clé (`adminJellyfin:`) et ses valeurs ; une valeur `@clé` se traduit
@@ -32,7 +33,7 @@ pub(super) fn say(text: &AdminCompatText) -> String {
     i18n::tr_with(&format!("adminJellyfin:{}", text.key), &params)
 }
 
-fn tone(tone: &str) -> Tone {
+pub(super) fn tone(tone: &str) -> Tone {
     match tone {
         "success" => Tone::Success,
         "warning" => Tone::Warning,
@@ -40,71 +41,6 @@ fn tone(tone: &str) -> Tone {
         "info" => Tone::Info,
         _ => Tone::Neutral,
     }
-}
-
-fn small(text: String, color: gpui::Rgba) -> Div {
-    div()
-        .mt(px(6.0))
-        .text_size(px(12.0))
-        .line_height(px(19.5))
-        .text_color(color)
-        .child(text)
-}
-
-/// Une colonne : l'intitulé, « Jellyfin x.y », le verdict, l'explication, les défauts.
-fn column(
-    title: String,
-    verdict: Option<&AdminCompatVerdict>,
-    badge: Option<Div>,
-    extra: Vec<Div>,
-    fallback: Option<String>,
-) -> Div {
-    let p = theme::palette();
-    let mut column = div()
-        .flex_1()
-        .min_w_0()
-        .rounded(theme::RADIUS_XL)
-        .bg(p.surface_2)
-        .p(px(16.0))
-        .child(kit::eyebrow(title));
-    match verdict {
-        Some(verdict) => {
-            column = column
-                // La version et ses pastilles sur UNE ligne (verdict, « Mise à jour disponible »).
-                .child(
-                    div()
-                        .mt(px(8.0))
-                        .flex()
-                        .flex_wrap()
-                        .items_center()
-                        .gap(px(10.0))
-                        .child(
-                            div()
-                                .text_size(px(18.0))
-                                .font_weight(FontWeight::SEMIBOLD)
-                                .text_color(p.text_primary)
-                                .child(t!("adminJellyfin:compatVersion", version = verdict.version.clone())),
-                        )
-                        .child(kit::pill(
-                            tone(&verdict.tone),
-                            t!(&format!("adminJellyfin:{}", verdict.label_key)),
-                            true,
-                        ))
-                        .children(badge),
-                )
-                .child(small(say(&verdict.explain), p.text_secondary));
-            for gap in &verdict.gaps {
-                column = column.child(small(format!("• {}", gap.label), p.status_warning_fg));
-            }
-            if let Some(more) = &verdict.gaps_more {
-                column = column.child(small(say(more), p.text_tertiary));
-            }
-        }
-        None => {
-            column = column.children(fallback.map(|said| small(said, p.text_tertiary)));
-        }
-    }
-    column.children(extra)
 }
 
 /// « Revérifier » de l'en-tête (`compatRecheck`), « Vérification… » tant que la relecture court.
@@ -179,17 +115,9 @@ fn footer(view: &AdminCompatView, details: bool) -> Div {
 /// `table` : le tableau des fonctionnalités (page Jellyfin) ; sans lui (vue d'ensemble), le lien
 /// vers le détail. `recheck` : le bouton de l'en-tête.
 pub(crate) fn render(view: &AdminCompatView, table: Option<Div>, recheck: AnyElement) -> Div {
-    let p = theme::palette();
     let mut installed_extra = Vec::new();
     if let Some(probes) = &view.installed.probes {
-        installed_extra.push(small(
-            say(probes),
-            if view.installed.probes_warn {
-                p.status_warning_fg
-            } else {
-                p.text_tertiary
-            },
-        ));
+        installed_extra.push(probes_line(say(probes), view.installed.probes_warn));
     }
     let installed = column(
         t!("adminJellyfin:compatInstalled"),
@@ -207,7 +135,9 @@ pub(crate) fn render(view: &AdminCompatView, table: Option<Div>, recheck: AnyEle
         t!("adminJellyfin:compatLatest"),
         view.latest.verdict.as_ref(),
         latest_badge,
-        Vec::new(),
+        published_line(view.latest.published.clone(), view.latest.url.clone())
+            .into_iter()
+            .collect(),
         view.latest
             .unknown_key
             .as_ref()

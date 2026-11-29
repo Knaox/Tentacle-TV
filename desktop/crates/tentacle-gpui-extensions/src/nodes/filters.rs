@@ -6,7 +6,7 @@
 //!   ouvre le PANNEAU latéral — les sections se replient, repliées elles disent leur résumé, et
 //!   « Voir N résultats » applique tout d'un coup.
 use gpui::{AnyElement, Context, Div, div, prelude::*, px};
-use tentacle_client::ViewFilterSection;
+use tentacle_client::{ViewFieldKind, ViewFilterSection};
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
 use tentacle_gpui_kit::theme::{self, WEIGHT_BOLD, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{Icon, bench, icon, t};
@@ -31,18 +31,35 @@ impl Pane {
         sections: &[ViewFilterSection],
         result_count: Option<u32>,
         live: bool,
+        row: bool,
         cx: &mut Context<Self>,
     ) -> Div {
         let panel = !live && sections.iter().any(|section| section.title.is_some());
         if !panel {
-            let mut bar = div().w_full().flex().flex_col().gap(px(10.0));
+            // Dans une rangée d'outils (`row`) : le champ y prend sa part, compact ; sinon toute la largeur.
+            // Une recherche y prend 200 à 384 (`flex-1 sm:max-w-sm`) ; un sélecteur, sa taille.
+            let search = sections
+                .iter()
+                .flat_map(|section| section.fields.iter())
+                .any(|field| field.kind == ViewFieldKind::Search);
+            let (layout, mut bar) = if row {
+                let bar = div().flex().items_center().gap(px(8.0));
+                let bar = if search {
+                    bar.flex_1().min_w(px(200.0)).max_w(px(384.0))
+                } else {
+                    bar.flex_none()
+                };
+                (FieldLayout::Row, bar)
+            } else {
+                (FieldLayout::Toolbar, div().w_full().flex().flex_col().gap(px(10.0)))
+            };
             for (index, section) in sections.iter().enumerate() {
                 let sink = FieldSink::Filters {
                     key: key.to_owned(),
                     live,
                 };
                 let scope = section_scope(key, index, section);
-                bar = bar.child(self.field_set(&scope, &section.fields, FieldLayout::Toolbar, sink, cx));
+                bar = bar.child(self.field_set(&scope, &section.fields, layout, sink, cx));
             }
             if !live {
                 bar = bar.child(self.filters_foot(key, result_count, false, cx));

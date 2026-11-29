@@ -7,6 +7,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use super::letterbox::{CropGeometry, LetterboxCrop, LetterboxFrame, letterbox_crop};
 use super::machine::{next_deadline, reduce};
 use super::placement::{PreviewPlacement, PreviewRect, PreviewShape, PreviewViewport, place_preview};
 use super::state::{INITIAL_PREVIEW_STATE, PreviewEvent, PreviewPhase, PreviewState};
@@ -36,6 +37,12 @@ pub enum PreviewIntent {
         #[serde(default)]
         #[ts(optional = nullable)]
         start: Option<PreviewRect>,
+    },
+    /// Le rognage d'une bande-annonce à bandes noires incrustées, lu sur sa première image
+    /// réduite (`letterbox.rs`).
+    PreviewLetterbox {
+        frame: LetterboxFrame,
+        geometry: CropGeometry,
     },
     /// L'état après ces évènements, pas à pas (le client garde le dernier).
     PreviewReduce {
@@ -97,6 +104,7 @@ pub enum PreviewAnswer {
     PreviewTimingFor(PreviewTiming),
     PreviewReduce(Vec<PreviewStep>),
     PreviewPlace(Option<PreviewPlacement>),
+    PreviewLetterbox(LetterboxCrop),
 }
 
 pub fn handle(intent: PreviewIntent) -> PreviewAnswer {
@@ -114,6 +122,9 @@ pub fn handle(intent: PreviewIntent) -> PreviewAnswer {
             viewport,
             start,
         } => PreviewAnswer::PreviewPlace(place_preview(anchor, shape, viewport, start)),
+        PreviewIntent::PreviewLetterbox { frame, geometry } => {
+            PreviewAnswer::PreviewLetterbox(letterbox_crop(&frame, geometry))
+        }
         PreviewIntent::PreviewReduce {
             state,
             events,

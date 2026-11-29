@@ -10,6 +10,12 @@ use gpui::{AnyElement, Div, Pixels, Size, div, prelude::*, px};
 
 use crate::theme;
 
+/// La DÉCOUPE du cadre (`clip.rs`) : chaque calque posé dans `card_frame` qui touche un bord passe
+/// par elle — GPUI ne rogne qu'en rectangle, le cadre ne peut pas arrondir ses calques lui-même.
+pub fn clip() -> super::clip::CardClip {
+    super::clip::CardClip::new(theme::RADIUS_LG)
+}
+
 /// L'échelle du cadre à cet instant : chaque cote d'un calque passe par elle (`s.px(7.0)`).
 #[derive(Clone, Copy, Debug)]
 pub struct Scale(pub f32);
@@ -50,7 +56,8 @@ fn shadow_layer(shadow: Vec<gpui::BoxShadow>, opacity: f32) -> Option<Div> {
 }
 
 /// Le cadre : la boîte de repos (qui tient la place), et dedans le cadre à l'échelle avec ses
-/// deux ombres, l'image arrondie, puis les calques dans l'ordre de peinture.
+/// deux ombres, puis les calques dans l'ordre de peinture — chacun DÉCOUPÉ par `clip()` s'il touche
+/// un bord (l'image : `clip().image(…)` ; un aplat : `clip().fill()`).
 pub fn card_frame(spec: FrameSpec, layers: impl IntoIterator<Item = AnyElement>) -> Div {
     let scale = Scale::of_hover(spec.hover);
     let (width, height) = (spec.size.width, spec.size.height);

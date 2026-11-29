@@ -9,12 +9,12 @@ mod limit;
 use std::collections::HashSet;
 
 use gpui::{
-    AnyView, App, AppContext, Context, Div, FontWeight, InteractiveElement, IntoElement, ParentElement, Render,
-    StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder, px,
+    AnyView, App, AppContext, Context, Div, FontWeight, IntoElement, ParentElement, Render, Styled, Window, div, px,
 };
 use tentacle_client::{
     AdminAnswer, AdminFamilyAccessRow, AdminFamilyFeature, AdminFamilyLevel, AdminFamilySettings, AdminIntent,
 };
+use tentacle_gpui_kit::components::Segmented;
 use tentacle_gpui_kit::{bench, engine, t, theme};
 
 use crate::kit::{self, Header};
@@ -54,6 +54,19 @@ fn feature_key(feature: AdminFamilyFeature) -> &'static str {
         AdminFamilyFeature::Guests => "guests",
         AdminFamilyFeature::GuestRequests => "guestRequests",
     }
+}
+
+/// `max-w-[65ch]` d'un texte de 13 (Figtree : 541,5 dans la référence).
+const NOTE_MAX: f32 = 541.5;
+
+fn level_of(key: &str) -> Option<AdminFamilyLevel> {
+    [
+        AdminFamilyLevel::Off,
+        AdminFamilyLevel::Allowed,
+        AdminFamilyLevel::Everyone,
+    ]
+    .into_iter()
+    .find(|level| level_key(*level) == key)
 }
 
 fn level_key(level: AdminFamilyLevel) -> &'static str {
@@ -115,68 +128,47 @@ impl FamilyPage {
         let p = theme::palette();
         let name = feature_key(row.feature);
         let feature = row.feature;
-        let mut block = div().flex().flex_col().gap(px(8.0)).child(
+        // `FamilyAccessRow` : le nom (14/20 demi-gras), l'aide (`mt-1 max-w-[65ch]`, 13 relaxed,
+        // tertiaire), le segmenté (`mt-3`) puis son détail (`mt-2`, 12 relaxed, secondaire).
+        let mut block = div().flex().flex_col().child(
             div()
                 .text_size(px(14.0))
+                .line_height(px(20.0))
                 .font_weight(FontWeight::SEMIBOLD)
                 .text_color(p.text_primary)
                 .child(t!(&format!("familyWeb:admin.{name}"))),
         );
         let note = |key: String| {
             div()
-                .text_size(px(12.0))
-                .line_height(px(19.5))
+                .max_w(px(NOTE_MAX))
+                .text_size(px(13.0))
+                .line_height(px(21.125))
                 .text_color(p.text_tertiary)
                 .child(t!(&key))
         };
         block = match row.level {
             Some(level) => {
-                let mut segments = div()
-                    .flex()
-                    .p(px(2.0))
-                    .gap(px(2.0))
-                    .rounded(theme::RADIUS_PILL)
-                    .bg(p.fill_subtle);
-                for (index, option) in [
+                let page = cx.entity().downgrade();
+                let mut segments = Segmented::new(gpui::ElementId::Name(format!("family-{name}").into()))
+                    .selected(level_key(level))
+                    .on_select(move |key, _, cx| {
+                        let Some(option) = level_of(key) else { return };
+                        let _ = page.update(cx, |page, cx| page.set_level(feature, option, cx));
+                    });
+                for option in [
                     AdminFamilyLevel::Off,
                     AdminFamilyLevel::Allowed,
                     AdminFamilyLevel::Everyone,
-                ]
-                .into_iter()
-                .enumerate()
-                {
-                    let on = option == level;
-                    segments = segments.child(
-                        div()
-                            .id(gpui::ElementId::Name(format!("family-{name}-{index}").into()))
-                            .h(px(32.0))
-                            .px(px(12.0))
-                            .flex()
-                            .items_center()
-                            .rounded(theme::RADIUS_PILL)
-                            .text_size(px(13.0))
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .cursor_pointer()
-                            .when(on, |segment| {
-                                segment
-                                    .bg(p.surface_3)
-                                    .text_color(p.text_primary)
-                                    .shadow(theme::elev_1())
-                            })
-                            .when(!on, |segment| {
-                                segment
-                                    .text_color(p.text_secondary)
-                                    .hover(|style| style.text_color(theme::palette().text_primary))
-                            })
-                            .child(t!(&format!("familyWeb:admin.{name}Level_{}", level_key(option))))
-                            .on_click(cx.listener(move |page, _, _, cx| page.set_level(feature, option, cx))),
-                    );
+                ] {
+                    let label = t!(&format!("familyWeb:admin.{name}Level_{}", level_key(option)));
+                    segments = segments.option(level_key(option), label);
                 }
                 block
-                    .child(note(format!("familyWeb:admin.{name}Access")))
-                    .child(div().flex().child(segments))
+                    .child(div().mt(px(4.0)).child(note(format!("familyWeb:admin.{name}Access"))))
+                    .child(div().mt(px(12.0)).flex().child(segments))
                     .child(
                         div()
+                            .mt(px(8.0))
                             .text_size(px(12.0))
                             .line_height(px(19.5))
                             .text_color(p.text_secondary)
@@ -187,6 +179,7 @@ impl FamilyPage {
                 let on = row.on;
                 block.child(
                     div()
+                        .mt(px(4.0))
                         .flex()
                         .items_start()
                         .justify_between()
@@ -215,6 +208,7 @@ impl FamilyPage {
         if feature == AdminFamilyFeature::Guests && guests_need_families {
             block = block.child(
                 div()
+                    .mt(px(8.0))
                     .text_size(px(12.0))
                     .text_color(p.status_warning_fg)
                     .child(t!("familyWeb:admin.guestsNeedFamilies")),
@@ -228,7 +222,13 @@ impl Render for FamilyPage {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = theme::palette();
         let header = Header::new(t!("admin:familyTitle")).description(t!("admin:familyDescription"));
-        let mut content = div().p(px(20.0)).flex().flex_col().gap(px(24.0));
+        let mut content = div()
+            .px(px(20.0))
+            .pb(px(20.0))
+            .pt(px(16.0))
+            .flex()
+            .flex_col()
+            .gap(px(24.0));
         match self.settings.clone() {
             None => {
                 content = content.child(
@@ -250,10 +250,11 @@ impl Render for FamilyPage {
                 }
             }
         }
-        let section = kit::section(
-            Some(t!("familyWeb:admin.title")),
-            Some(t!("familyWeb:admin.description")),
-            false,
+        // `ScopeBadge scope="server"` à côté du titre, comme « Qui regarde ? » dessous.
+        let section = kit::section_badged(
+            t!("familyWeb:admin.title"),
+            t!("familyWeb:admin.description"),
+            kit::server_scope().into_any_element(),
         )
         .child(content);
         let launch = self

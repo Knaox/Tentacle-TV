@@ -30,39 +30,67 @@ impl Pane {
         if !selectable {
             return None;
         }
-        let mut head = div()
+        // Monté au bout de la rangée d'outils qui précède (« Mes demandes » de la référence) : rien ici.
+        if self.ui.lifted_select.as_deref() == Some(key) {
+            return None;
+        }
+        let head = div()
             .w_full()
             .min_h(px(32.0))
             .flex()
             .items_center()
             .justify_end()
-            .gap(px(12.0));
-        {
-            let selecting = self.is_selecting(key);
-            let owner = key.to_owned();
-            head = head.child(
-                Button::new(
-                    look::id(key, "select"),
-                    if selecting {
-                        t!("extensionViews:done")
-                    } else {
-                        t!("extensionViews:select")
-                    },
-                )
+            .gap(px(12.0))
+            .child(self.select_toggle(key, false, cx));
+        Some(head)
+    }
+
+    /// L'entrée du mode sélection : un bouton discret au-dessus de la collection, ou (`pill`) la
+    /// pastille de la rangée d'outils (`pill(false)` de la référence : 36, cerclée, 13 demi-gras).
+    pub(super) fn select_toggle(&mut self, key: &str, pill: bool, cx: &mut Context<Self>) -> gpui::AnyElement {
+        let selecting = self.is_selecting(key);
+        let label = if selecting {
+            t!("extensionViews:done")
+        } else {
+            t!("extensionViews:select")
+        };
+        let owner = key.to_owned();
+        let toggle = move |pane: &mut Pane, cx: &mut Context<Pane>| {
+            if pane.is_selecting(&owner) {
+                pane.ui.leave_selection();
+            } else {
+                pane.ui.selected.clear();
+                pane.ui.selecting = Some(owner.clone());
+            }
+            cx.notify();
+        };
+        if !pill {
+            return Button::new(look::id(key, "select"), label)
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::Small)
-                .on_click(cx.listener(move |pane, _, _, cx| {
-                    if pane.is_selecting(&owner) {
-                        pane.ui.leave_selection();
-                    } else {
-                        pane.ui.selected.clear();
-                        pane.ui.selecting = Some(owner.clone());
-                    }
-                    cx.notify();
-                })),
-            );
+                .on_click(cx.listener(move |pane, _, _, cx| toggle(pane, cx)))
+                .into_any_element();
         }
-        Some(head)
+        let p = theme::palette();
+        div()
+            .id(look::id(key, "select"))
+            .flex_none()
+            .h(px(36.0))
+            .px(px(14.0))
+            .flex()
+            .items_center()
+            .rounded(theme::RADIUS_PILL)
+            .border_1()
+            .border_color(p.border_subtle)
+            .bg(p.fill_subtle)
+            .text_size(px(13.0))
+            .font_weight(theme::WEIGHT_SEMIBOLD)
+            .text_color(p.text_secondary)
+            .cursor_pointer()
+            .hover(move |style| style.bg(p.fill_soft).text_color(p.text_primary))
+            .child(label)
+            .on_click(cx.listener(move |pane, _, _, cx| toggle(pane, cx)))
+            .into_any_element()
     }
 
     /// La barre des gestes groupés (seulement en mode sélection).

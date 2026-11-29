@@ -6,10 +6,10 @@
 //! faite). Au survol : le voile des cartes et le plateau, « Demander » en tête dans les mots de
 //! l'extension — rien au centre de l'affiche.
 //! Écart : ni les étoiles, ni « Ma liste à l'arrivée », ni « J'aime » (le moteur ne sert pas
-//! encore ces gestes par identifiant TMDB), ni la mini-carte d'aperçu.
+//! encore ces gestes par identifiant TMDB). La mini-carte d'aperçu l'enveloppe (`search/external/preview.rs`).
 use gpui::{AnyElement, App, SharedString, Window, div, prelude::*, px, size};
 use tentacle_client::{ExtBadge, TitleRequestOffer};
-use tentacle_gpui_kit::cards::frame::{FrameSpec, Scale, card_frame};
+use tentacle_gpui_kit::cards::frame::{self, FrameSpec, Scale, card_frame};
 use tentacle_gpui_kit::cards::hover::hover_shell;
 use tentacle_gpui_kit::cards::tray::{Click, TraySize, request_tray};
 use tentacle_gpui_kit::images::ImageBox;
@@ -58,11 +58,15 @@ pub fn external_card(card: ExternalCard<'_>, window: &mut Window, cx: &mut App) 
     );
     let s = Scale::of_hover(level);
     let poster: AnyElement = match card.image_url {
-        Some(url) => ImageBox::new(SharedString::from(format!("{}.poster", card.id)), Some(url.to_owned()))
-            .display_size(size(px(width), px(height)))
+        // Chaque calque aux coins du cadre (`frame::clip`) : GPUI ne rogne qu'en rectangle.
+        Some(url) => frame::clip()
+            .image(
+                ImageBox::new(SharedString::from(format!("{}.poster", card.id)), Some(url.to_owned()))
+                    .display_size(size(px(width), px(height))),
+            )
             .into_any_element(),
-        None => div()
-            .size_full()
+        None => frame::clip()
+            .fill()
             .bg(p.fill_soft)
             .flex()
             .items_center()

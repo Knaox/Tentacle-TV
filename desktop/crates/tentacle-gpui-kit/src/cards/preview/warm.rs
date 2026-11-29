@@ -41,7 +41,8 @@ struct WarmTracker {
 
 impl Global for WarmTracker {}
 
-/// Une carte de ce titre vient d'être peinte en `bounds` dans une fenêtre de taille `viewport`.
+/// Une carte de ce titre vient d'être peinte en `bounds` dans une fenêtre de taille `viewport` :
+/// `item_id` est l'identifiant Jellyfin du titre, ou la clé TMDB d'une case d'extension.
 pub fn seen(item_id: &str, bounds: Bounds<Pixels>, viewport: Size<Pixels>, cx: &mut App) {
     let top = f32::from(bounds.origin.y);
     let bottom = top + f32::from(bounds.size.height);
@@ -168,11 +169,34 @@ fn flush(cx: &mut App) {
     tracker.changed_while_sending = false;
     let client = engine::client(cx);
     let lang = i18n::current_lang().code().to_owned();
+    // Les titres de la bibliothèque par leur identifiant, ceux des cases d'extension par leur clé
+    // TMDB (« movie:603 ») : deux demandes au plus, une réponse.
+    let (titles, items): (Vec<String>, Vec<String>) = batch.into_iter().partition(|id| id.contains(':'));
     cx.spawn(async move |cx| {
-        let answer = ask::warm(&client, batch, &lang).await;
-        cx.update(|cx| landed(answer, at, cx));
+        let mut answers = Vec::new();
+        if !items.is_empty() {
+            answers.push(ask::warm(&client, items, &lang).await);
+        }
+        if !titles.is_empty() {
+            answers.push(ask::warm_titles(&client, titles, &lang).await);
+        }
+        cx.update(|cx| landed(merged(answers), at, cx));
     })
     .detach();
+}
+
+/// Les réponses d'un envoi en une : répondu si TOUTES l'ont été, les aperçus prêts de chacune.
+fn merged(answers: Vec<Option<tentacle_client::PreviewWarm>>) -> Option<tentacle_client::PreviewWarm> {
+    let mut all = tentacle_client::PreviewWarm {
+        answered: true,
+        ready: Vec::new(),
+    };
+    for answer in answers {
+        let answer = answer?;
+        all.answered &= answer.answered;
+        all.ready.extend(answer.ready);
+    }
+    Some(all)
 }
 
 /// La réponse : les aperçus prêts entrent dans la mémoire des cartes ; le prochain regard.

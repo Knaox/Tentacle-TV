@@ -4,8 +4,10 @@
 //! Puis le formulaire de la connexion et la compatibilité de Jellyfin.
 //! Puis le tableau des fonctionnalités (`features.rs`) et les réglages recommandés (`setup`).
 pub(crate) mod compat;
+mod compat_column;
 mod compat_load;
 mod connection;
+mod connection_view;
 mod features;
 mod setup;
 
@@ -17,12 +19,12 @@ use gpui::{
 use tentacle_client::{
     AdminAnswer, AdminCompatView, AdminIntent, AdminServiceTile, AdminServicesPage, Client, Refused,
 };
-use tentacle_gpui_kit::components::{Button, ButtonVariant, InputState, skeleton};
+use tentacle_gpui_kit::components::{Button, ButtonVariant, InputState};
 use tentacle_gpui_kit::engine::{Loadable, Resource};
-use tentacle_gpui_kit::{Icon, bench, t, theme};
+use tentacle_gpui_kit::{Icon, bench, t};
 
-use crate::kit::{self, Header, Tone};
-use crate::tile::{TileTone, stat_tile};
+use crate::kit::{self, Header};
+use crate::tile::{TileTone, word_tile};
 
 pub struct ServicesPage {
     page: Resource<AdminServicesPage>,
@@ -85,7 +87,7 @@ fn tile(service: &AdminServiceTile, loading: bool) -> Div {
         "publicurl" => "svc-publicurl",
         _ => "svc-direct",
     };
-    stat_tile(
+    word_tile(
         id,
         t!(&format!("adminServices:{title}")),
         Some(t!(&format!("adminServices:{}", service.label))),
@@ -142,7 +144,6 @@ impl ServicesPage {
 
 impl Render for ServicesPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let p = theme::palette();
         if !self.page.is_loading() {
             self.checking = false;
         }
@@ -163,6 +164,14 @@ impl Render for ServicesPage {
             self.filled = true;
             let url = jellyfin.url.clone();
             self.url.update(cx, |state, cx| state.set_value(url, window, cx));
+            // Une clé déjà enregistrée : le champ vide la GARDE, et le dit (`jellyfinKeyKeep`).
+            let placeholder = if jellyfin.api_key_configured == Some(true) {
+                t!("adminServices:jellyfinKeyKeep")
+            } else {
+                t!("adminServices:jellyfinKeyPaste")
+            };
+            self.key
+                .update(cx, |state, cx| state.set_placeholder(placeholder, window, cx));
         }
         let loading = matches!(state, Loadable::Loading);
         let header = Header::new(t!("adminServices:title"))
@@ -197,63 +206,14 @@ impl Render for ServicesPage {
         let row = tiles.iter().fold(div().flex().gap(px(12.0)), |row, service| {
             row.child(tile(service, loading))
         });
-        let section = kit::section(
-            Some(t!("adminServices:jellyfinConnectionTitle")),
-            Some(t!("adminServices:jellyfinDescription")),
-            false,
-        );
-        let connection = match &state {
-            Loadable::Loading => div()
-                .p(px(20.0))
-                .flex()
-                .gap(px(16.0))
-                .child(skeleton("svc-wait-1", px(400.0), px(64.0), theme::RADIUS_MD))
-                .child(skeleton("svc-wait-2", px(400.0), px(64.0), theme::RADIUS_MD)),
-            Loadable::Ready(AdminServicesPage {
-                jellyfin: Some(jellyfin),
-                ..
-            }) => {
-                let tone = match jellyfin.summary.tone.as_str() {
-                    "success" => Tone::Success,
-                    "warning" => Tone::Warning,
-                    "error" => Tone::Error,
-                    _ => Tone::Neutral,
-                };
-                let named = [jellyfin.server_name.clone(), jellyfin.version.clone()]
-                    .into_iter()
-                    .flatten()
-                    .collect::<Vec<_>>()
-                    .join(" · ");
-                div()
-                    .p(px(20.0))
-                    .flex()
-                    .flex_col()
-                    .gap(px(16.0))
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .gap(px(8.0))
-                            .child(kit::pill(
-                                tone,
-                                t!(&format!("adminServices:{}", jellyfin.summary.label)),
-                                true,
-                            ))
-                            .child(div().text_size(px(13.0)).text_color(p.text_tertiary).child(named)),
-                    )
-                    .child(self.form(jellyfin.api_key_configured == Some(true), cx))
-            }
-            _ => div()
-                .p(px(20.0))
-                .child(kit::notice(Tone::Error, None, t!("adminServices:loadError"))),
-        };
+        let connection = self.connection_section(&state, cx);
         div()
             .children(bench::probe("admin.services"))
             .child(header.render())
             .child(
                 kit::body()
                     .child(row)
-                    .child(section.child(connection))
+                    .child(connection)
                     .child(match self.compat.get() {
                         Some(view) => {
                             let table = features::render(

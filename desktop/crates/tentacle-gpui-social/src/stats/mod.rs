@@ -180,6 +180,7 @@ impl Render for StatsScreen {
                     .items_center()
                     .gap(px(8.0))
                     .text_size(px(11.0))
+                    .line_height(px(16.5))
                     .font_weight(FontWeight::BOLD)
                     .text_color(p.text_tertiary)
                     .child(
@@ -193,7 +194,11 @@ impl Render for StatsScreen {
                                 gpui::linear_color_stop(p.brand_accent, 1.0),
                             )),
                     )
-                    .child(t!("stats:kicker").to_uppercase()),
+                    // `tracking-[0.22em]`.
+                    .child(tentacle_gpui_kit::components::spaced(
+                        t!("stats:kicker").to_uppercase(),
+                        0.22,
+                    )),
             )
             .child(
                 div()
@@ -206,9 +211,10 @@ impl Render for StatsScreen {
                     .child(
                         div()
                             .font_family(theme::FONT_DISPLAY)
+                            // `md:text-display-2` : 48 / 740, interligne 1,02 (48,96).
                             .text_size(px(48.0))
-                            .line_height(px(52.0))
-                            .font_weight(FontWeight::BOLD)
+                            .line_height(px(48.96))
+                            .font_weight(theme::WEIGHT_740)
                             .text_color(p.text_primary)
                             .child(t!("stats:title")),
                     )
@@ -234,6 +240,7 @@ impl Render for StatsScreen {
                 Some((stats, raw)) => {
                     let show_all = Button::new("stats-show-all", t!("stats:periodEmptyCta"))
                         .variant(ButtonVariant::Solid)
+                        .cta()
                         .on_click(cx.listener(|screen, _, _, cx| screen.choose("all", cx)))
                         .into_any_element();
                     sections::body(

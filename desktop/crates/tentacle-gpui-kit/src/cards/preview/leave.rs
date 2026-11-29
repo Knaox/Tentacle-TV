@@ -28,13 +28,8 @@ impl TitleCard {
     /// en cours est tenu pour « monté » : sa sortie (encore montée le temps du fondu) ne la
     /// redemande pas.
     fn give_back_video(&mut self, cx: &mut App) {
-        let Some(drive) = self.preview.as_mut() else {
-            return;
-        };
-        drive.loaded = Some(drive.state.cycle);
-        drive.video_since = None;
-        if let (Some(ticket), Some(port)) = (drive.ticket.take(), port::port(cx)) {
-            port.release(ticket, cx);
+        if let Some(drive) = self.preview.as_mut() {
+            super::video::give_back(drive, cx);
         }
     }
 

@@ -27,6 +27,8 @@ pub const TRAILER_PREVIEW_WARM_MAX_SUBJECTS: usize = 40;
 #[serde(rename_all = "camelCase")]
 #[ts(export, rename = "DiscoveryPreviewWarmReady")]
 pub struct PreviewWarmReady {
+    /// Le titre : son identifiant Jellyfin — ou, préparé par sa clé TMDB
+    /// (`trailerPreviewWarmTitles`), cette clé (« movie:603 »).
     pub item_id: String,
     pub outcome: TrailerPreviewOutcome,
 }

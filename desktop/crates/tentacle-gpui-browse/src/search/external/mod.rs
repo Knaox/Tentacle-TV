@@ -7,6 +7,7 @@
 //! la section garde la place de ses cartes d'ici là. La réponse d'avant reste affichée pendant
 //! la frappe. Sans extension qui sait chercher : rien, pas même une attente.
 pub mod person;
+mod preview;
 mod section;
 
 use std::collections::BTreeMap;

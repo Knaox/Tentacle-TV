@@ -18,21 +18,30 @@ fn white(alpha: f32) -> Rgba {
 
 /// Un bouton rond du plateau de la mini-carte (`.card-preview-btn`) : sa taille, ses fonds, son
 /// glyphe, son libellé.
-struct Round {
-    side: f32,
-    rest: Rgba,
-    hover: Rgba,
-    glyph: Icon,
-    glyph_size: f32,
-    ink: Rgba,
-    label: String,
+pub(super) struct Round {
+    pub side: f32,
+    pub rest: Rgba,
+    pub hover: Rgba,
+    /// Un fond en dégradé posé par-dessus (« Demander » d'une case d'extension, au ton de marque).
+    pub face: Option<gpui::Background>,
+    pub glyph: Icon,
+    pub glyph_size: f32,
+    pub ink: Rgba,
+    pub label: String,
 }
 
-fn button(id: SharedString, look: Round, on_click: Click, window: &mut Window, cx: &mut App) -> Stateful<Div> {
+pub(super) fn button(
+    id: SharedString,
+    look: Round,
+    on_click: Click,
+    window: &mut Window,
+    cx: &mut App,
+) -> Stateful<Div> {
     let Round {
         side,
         rest,
         hover,
+        face,
         glyph,
         glyph_size,
         ink,
@@ -59,6 +68,7 @@ fn button(id: SharedString, look: Round, on_click: Click, window: &mut Window, c
         // La taille et l'appui (`--press-scale` en transition) : `motion::press_round` plus bas.
         .rounded(theme::RADIUS_PILL)
         .bg(crate::motion::mix_rgba(rest, hover, level))
+        .when_some(face, |button, face| button.bg(face))
         .on_hover(move |hovered, window, cx| track(hovered, window, cx))
         .cursor_pointer()
         .tooltip(tip::text(label))
@@ -91,6 +101,7 @@ pub fn preview_tray(
                 side: m.primary,
                 rest: white(1.0),
                 hover: white(0.86),
+                face: None,
                 glyph: Icon::PlayFill,
                 glyph_size: m.icon,
                 ink: theme::hex(0x0B0B0D),
@@ -109,6 +120,7 @@ pub fn preview_tray(
                 side: m.primary,
                 rest: ON_MEDIA_ACCENT,
                 hover: theme::hex(0xEDA4F5),
+                face: None,
                 glyph: Icon::PlusBold,
                 glyph_size: m.icon,
                 ink: ON_ACCENT_INK,
@@ -144,6 +156,7 @@ pub fn preview_tray(
                 side: m.button,
                 rest,
                 hover: white(if active { 0.22 } else { 0.2 }),
+                face: None,
                 glyph,
                 glyph_size: m.icon,
                 ink,
@@ -180,6 +193,7 @@ pub fn preview_tray(
                 side: m.button,
                 rest: white(0.13),
                 hover: white(0.2),
+                face: None,
                 glyph,
                 glyph_size: m.icon,
                 ink: white(0.95),

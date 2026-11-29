@@ -15,7 +15,8 @@ pub const NOPE: u32 = 0xFB7185;
 /// l'habillage est de 24rem (30rem sans clé TMDB : l'avis prend sa place).
 pub fn card_width(window: &Window, tmdb: bool) -> f32 {
     let viewport = window.viewport_size();
-    let height = f32::from(viewport.height - theme::BAND_HEIGHT);
+    // `100dvh` de CEF : la fenêtre ENTIÈRE (le bandeau des feux passe par-dessus la page).
+    let height = f32::from(viewport.height);
     let chrome = if tmdb { 384.0 } else { 480.0 };
     (((height - chrome) * 2.0 / 3.0)
         .min(352.0)

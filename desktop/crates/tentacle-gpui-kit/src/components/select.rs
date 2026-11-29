@@ -44,6 +44,8 @@ pub struct Select {
     options: Vec<(SharedString, SharedString)>,
     disabled: bool,
     on_select: Option<OnSelect>,
+    /// La PASTILLE d'une rangée d'outils (le tri d'un catalogue dans CEF) : à sa largeur, arrondie.
+    pill: bool,
 }
 
 impl Select {
@@ -54,12 +56,19 @@ impl Select {
             options: Vec::new(),
             disabled: false,
             on_select: None,
+            pill: false,
         }
     }
 
     /// Un choix : sa clé (rendue à `on_select`) et son libellé.
     pub fn option(mut self, key: impl Into<SharedString>, label: impl Into<SharedString>) -> Self {
         self.options.push((key.into(), label.into()));
+        self
+    }
+
+    /// La pastille d'une rangée d'outils : à sa largeur, arrondie, le choix en demi-gras.
+    pub fn pill(mut self) -> Self {
+        self.pill = true;
         self
     }
 
@@ -109,16 +118,20 @@ impl RenderOnce for Select {
             });
         }
         let arrow_open = open_state.clone();
+        let pill = self.pill;
         let trigger = div()
             .id(ElementId::Name(format!("{id}-trigger").into()))
-            .w_full()
+            .when(!pill, |trigger| trigger.w_full())
+            .when(pill, |trigger| {
+                trigger.rounded(theme::RADIUS_PILL).font_weight(theme::WEIGHT_SEMIBOLD)
+            })
             .h(px(40.0))
             .px(px(14.0))
             .flex()
             .items_center()
             .justify_between()
             .gap(px(8.0))
-            .rounded(theme::RADIUS_MD)
+            .when(!pill, |trigger| trigger.rounded(theme::RADIUS_MD))
             .bg(p.fill_subtle)
             .shadow(theme::box_shadow(&edge))
             .text_size(px(14.0))
@@ -229,6 +242,6 @@ impl RenderOnce for Select {
                 })
             },
         )
-        .w_full()
+        .when(!pill, |select| select.w_full())
     }
 }

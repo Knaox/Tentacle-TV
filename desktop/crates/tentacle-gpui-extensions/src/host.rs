@@ -56,7 +56,8 @@ impl Render for PageHost {
             return frame.child(stack.clone());
         }
         let frame = div().w_full();
-        if !registry::settled(cx) {
+        // Une lecture en vol (la prise relit avant de conclure) : rien encore.
+        if !registry::may_say_missing(cx) {
             return frame;
         }
         frame

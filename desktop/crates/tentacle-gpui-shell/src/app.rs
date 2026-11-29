@@ -4,7 +4,9 @@
 use std::collections::HashMap;
 use std::time::Instant;
 
-use gpui::{AnyView, App, Context, Div, Entity, Pixels, StyleRefinement, Subscription, Window, div, prelude::*, px};
+use gpui::{
+    AnyView, App, Context, Div, Entity, Pixels, StyleRefinement, Subscription, Window, div, prelude::*, px, relative,
+};
 use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
 use tentacle_gpui_kit::route::{self, Chrome, Route};
 use tentacle_gpui_kit::{images, page, theme};
@@ -18,6 +20,8 @@ pub(crate) struct Leaving {
     pub page: Entity<PageHost>,
     /// Elle était une page de la coquille (sous la barre du haut).
     pub was_shell: bool,
+    /// Elle défilait dans son cadre (`page::own_scroll`) : aucune gouttière, pendant sa sortie aussi.
+    pub full_width: bool,
     /// Le fond qu'elle avait derrière elle (sa plaque le reprend pendant le fondu).
     pub backdrop: Backdrop,
     pub exit: Exit,
@@ -116,8 +120,9 @@ fn page_layer(host: &Entity<PageHost>, cached: bool, gutter: bool, backdrop: Opt
 }
 
 /// La barre du haut dans sa zone de 68 (`fixed inset-x-0 h-[68px]`), en vue mise en cache — sauf
-/// quand elle s'efface avec la page quittée.
-fn nav_layer(nav: &Entity<TopNav>, cached: bool) -> Div {
+/// quand elle s'efface avec la page quittée. `gutter` : elle s'arrête à la gouttière de défilement
+/// (sinon, page qui défile dans son cadre, elle va jusqu'au bord comme dans la référence).
+fn nav_layer(nav: &Entity<TopNav>, cached: bool, gutter: bool) -> Div {
     let view: AnyView = nav.clone().into();
     let view = if cached {
         view.cached(StyleRefinement::default().size_full()).into_any_element()
@@ -128,7 +133,7 @@ fn nav_layer(nav: &Entity<TopNav>, cached: bool) -> Div {
         .absolute()
         .top_0()
         .left_0()
-        .right(px(page::SCROLLBAR_WIDTH))
+        .right(px(if gutter { page::SCROLLBAR_WIDTH } else { 0.0 }))
         .h(theme::TOPNAV_HEIGHT)
         .child(view)
 }
@@ -187,15 +192,17 @@ impl Render for ShellRoot {
         if !page_cached {
             window.request_animation_frame();
         }
-        let mut stage = div().relative().flex_1().min_h_0().child(page_layer(
-            &self.page,
-            page_cached,
-            self.chrome != Chrome::Stage,
-            None,
-        ));
+        // Une page qui défile dans SON cadre (page d'extension, `page::own_scroll`) : ni gouttière, ni
+        // barre de défilement de la coquille — elle pose la sienne en surimpression sur son cadre.
+        let gutter = self.chrome != Chrome::Stage && page::own_scroll(cx).is_none();
+        let mut stage = div()
+            .relative()
+            .flex_1()
+            .min_h_0()
+            .child(page_layer(&self.page, page_cached, gutter, None));
         let nav_on_top = shell_route && leaving.is_none_or(|(l, _)| l.was_shell);
         if shell_route && !nav_on_top {
-            stage = stage.child(nav_layer(&self.nav, true));
+            stage = stage.child(nav_layer(&self.nav, true, gutter));
         }
         if let Some((leaving, opacity)) = leaving {
             // Sa plaque : l'encre et SON fond d'ambiance, calé sur celui de la racine (qui part du
@@ -209,21 +216,21 @@ impl Render for ShellRoot {
                     .bottom_0()
                     .child(layer)
             });
-            let mut layer = page_layer(&leaving.page, !fading, true, backdrop)
+            let mut layer = page_layer(&leaving.page, !fading, !leaving.full_width, backdrop)
                 .bg(ambient::ink())
                 .opacity(opacity)
                 .occlude();
             if leaving.was_shell && !shell_route {
-                layer = layer.child(nav_layer(&self.nav, !fading));
+                layer = layer.child(nav_layer(&self.nav, !fading, !leaving.full_width));
             }
             stage = stage.child(layer);
         }
         if nav_on_top {
-            stage = stage.child(nav_layer(&self.nav, true));
+            stage = stage.child(nav_layer(&self.nav, true, gutter));
         }
         // La gouttière de la barre de défilement (8 points), comme le web — pas sur la scène du lecteur.
         if self.chrome != Chrome::Stage {
-            stage = stage.child(crate::scrollbar::page_scrollbar(cx));
+            stage = stage.child(crate::scrollbar::page_scrollbar(window, cx));
         }
         let layers = tentacle_gpui_kit::layers::render(window, cx);
         let root = div()
@@ -238,7 +245,9 @@ impl Render for ShellRoot {
             .text_color(p.text_primary)
             .font_family(theme::FONT_TEXT)
             .text_size(px(16.0))
-            .line_height(px(24.0));
+            // L'interligne du web : `body { line-height: 1.5 }` (préflight Tailwind), RELATIF à la taille —
+            // un texte qui ne pose que sa taille hérite de 1,5 × elle, jamais de 24 points (G-4, 29/11).
+            .line_height(relative(1.5));
         // La scène du lecteur : RIEN n'est peint derrière (la vidéo est SOUS la fenêtre). Partout
         // ailleurs la racine pose le fond de la page et le bandeau des feux.
         let root = if self.chrome == Chrome::Stage {
@@ -252,7 +261,11 @@ impl Render for ShellRoot {
                     .top_0()
                     .left_0()
                     .bottom_0()
-                    .right(px(page::SCROLLBAR_WIDTH))
+                    .right(px(if page::own_scroll(cx).is_some() {
+                        0.0
+                    } else {
+                        page::SCROLLBAR_WIDTH
+                    }))
                     .child(layer)
             });
             root.bg(ambient::ink())

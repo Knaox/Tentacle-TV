@@ -19,13 +19,16 @@ const WIDTH: f32 = 480.0;
 pub struct PluginDetail {
     page: WeakEntity<PluginsPage>,
     entry: Value,
+    /// L'extension installée de même identifiant (sa tuile), sinon l'entrée elle-même.
+    twin: Value,
 }
 
 impl PluginsPage {
     pub(super) fn open_details(&mut self, entry: &Value, cx: &mut Context<Self>) {
         let page = cx.entity().downgrade();
+        let twin = self.installed_twin(entry);
         let entry = entry.clone();
-        let sheet = cx.new(|_| PluginDetail { page, entry });
+        let sheet = cx.new(|_| PluginDetail { page, entry, twin });
         crate::sheet::open_sized(sheet.into(), WIDTH, cx);
     }
 }
@@ -159,7 +162,7 @@ impl Render for PluginDetail {
         let released = long_date(text(entry, "releaseDate"));
         let changelog = text(entry, "changelog");
         let mut pills = div().flex().flex_wrap().gap(px(6.0)).child(if flag(entry, "official") {
-            plain_pill(Tone::Brand, t!("adminPlugins:official"))
+            super::card_parts::shield_pill(Tone::Brand, t!("adminPlugins:official"))
         } else {
             plain_pill(
                 Tone::Warning,
@@ -258,7 +261,7 @@ impl Render for PluginDetail {
                     .flex()
                     .items_start()
                     .gap(px(16.0))
-                    .child(super::installed::monogram(&name, false))
+                    .child(super::card_parts::tile(&self.twin, &name, false, true))
                     .child(
                         div()
                             .min_w_0()

@@ -6,7 +6,7 @@ use tentacle_gpui_kit::{settings_slot, t, theme};
 
 use super::appearance::{self, ThemeChoice};
 use super::controls::choice_tiles;
-use super::group::{Fold, SettingRow, group, scope_legend};
+use super::group::{Fold, SettingRow, group};
 use super::page::{SettingsPage, text_of};
 
 /// Une ligne que l'état de l'appareil retire (`TrailerPreviewSetting` : le délai n'existe que
@@ -29,6 +29,10 @@ impl SettingsPage {
         let _ = here;
         let mut label: SharedString = text_of(&entry.label.ns, &entry.label.key).into();
         let mut description: SharedString = text_of(&entry.description.ns, &entry.description.key).into();
+        // `OctaveAppearanceFields`, `OctaveStartupSetting` : le libellé seul, sans phrase (CEF ne la rend pas).
+        if entry.id == "octaveAppearance" || entry.id == "octaveStartup" {
+            description = SharedString::default();
+        }
         // La famille partagée : son titre (« Ma famille »), sa phrase, la liste des profils.
         let mut family_list = None;
         if entry.id == "familyProfiles"
@@ -177,11 +181,38 @@ impl SettingsPage {
                         })),
                     }
                 });
-                let title = text_of(&found.title.ns, &found.title.key);
+                // `OctaveStartupSetting` : sa carte s'intitule « Octave » (`music:mode.startupTitle`).
+                let title = if found.id == "startup" {
+                    t!("music:mode.startupTitle")
+                } else {
+                    text_of(&found.title.ns, &found.title.key)
+                };
+                // Les cartes d'Octave ont leur légende dessous (`SettingsCard caption`).
+                let caption = match found.id.as_str() {
+                    "octave" => Some(t!("octaveShell:appearance.caption")),
+                    "startup" => Some(t!("music:mode.startupCaption")),
+                    _ => None,
+                };
                 body = body.child(group(&found.id, title.into(), only, rows, fold, window));
+                // La carte d'Octave a sa légende 8 dessous (`SettingsCard caption`, 12 / 20 tertiaire) : le
+                // groupe garde 36 sous lui.
+                if let Some(caption) = caption {
+                    body = body.child(
+                        div()
+                            .mt(px(-28.0))
+                            .mb(px(36.0))
+                            .px(px(4.0))
+                            .max_w(px(538.0))
+                            .text_size(px(12.0))
+                            .line_height(px(20.0))
+                            .text_color(theme::palette().text_tertiary)
+                            .child(caption),
+                    );
+                }
             }
         }
-        body.child(scope_legend())
+        // La légende des portées (`settingsWeb:scopeLegend`) n'est rendue nulle part dans CEF.
+        body
     }
 
     pub(super) fn results(

@@ -47,6 +47,9 @@ pub struct SearchFound {
     pub top_is_person: bool,
     /// La carte du meilleur résultat (remise au lecteur : `arrival::hand_over`).
     pub top_card: Option<CardModel>,
+    /// Le groupe qui porte le meilleur résultat en tête (`Movie`, `Series`, `BoxSet`) : sa rangée
+    /// de « Tout » ne paraît que s'il a un titre DE PLUS (`response.movies.length > 0` de CEF).
+    pub top_type: Option<String>,
     /// Les puces de genres et de studios (`FacetChips`).
     pub facets: Vec<OmniboxLine>,
 }
@@ -200,6 +203,7 @@ pub async fn search_found(client: Client, query: String, wide: bool) -> Result<S
         top_backdrop: lines.top_backdrop,
         top_is_person: lines.top_is_person,
         top_card,
+        top_type,
         facets: lines.facets,
     })
 }

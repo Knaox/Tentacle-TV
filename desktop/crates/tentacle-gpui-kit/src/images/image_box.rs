@@ -116,16 +116,8 @@ impl RenderOnce for ImageBox {
             .texels
             .filter(|_| cell.is_none())
             .and_then(|texels| super::glide::glide(self.zoom, texels));
-        // DIAGNOSTIC (F-4, temporaire) : ce que la boîte peint, découpe par découpe.
-        if std::env::var_os("TENTACLE_GLIDE_TRACE").is_some() && self.zoom > 1.0 {
-            eprintln!(
-                "[glide] {:?} zoom={:.5} texels={:?} {:?}",
-                self.id,
-                self.zoom,
-                state.read(cx).texels,
-                glide
-            );
-        }
+        // L'opacité de l'image : son propre fondu × celle que l'appelant lui donne (`group_opacity`).
+        let shown = opacity * self.group_opacity;
         let painter = uri.filter(|_| near && !failed).map(|uri| {
             let spec = Layer {
                 uri,
@@ -135,32 +127,28 @@ impl RenderOnce for ImageBox {
                 radius: self.radius,
                 zoom: self.zoom,
             };
-            // Les couches suivantes, chacune sur les précédentes à son opacité (`glide.rs`).
-            let overlays = glide
-                .into_iter()
-                .flat_map(|glide| glide.layers)
-                .skip(1)
-                // DIAGNOSTIC (F-4, temporaire) : `TENTACLE_GLIDE_LAYERS=n` ne peint que les n premières.
-                .take(
-                    std::env::var("TENTACLE_GLIDE_LAYERS")
-                        .ok()
-                        .and_then(|n| n.parse::<usize>().ok())
-                        .map_or(3, |n| n.saturating_sub(1)),
-                )
-                .filter(|(_, alpha)| *alpha > super::glide::INVISIBLE)
-                .map(|(zooms, alpha)| {
-                    div()
-                        .absolute()
-                        .size_full()
-                        .opacity(alpha)
-                        .child(spec.paint(Some(zooms), None))
-                });
-            div()
-                .absolute()
-                .size_full()
-                .opacity(opacity)
-                .child(spec.paint(glide.map(|glide| glide.layers[0].0), Some(state.clone())))
-                .children(overlays.collect::<Vec<_>>())
+            let Some(glide) = glide else {
+                return div()
+                    .absolute()
+                    .size_full()
+                    .opacity(shown)
+                    .child(spec.paint(None, Some(state.clone())));
+            };
+            // Chaque couche à son opacité ABSOLUE, jamais sous une opacité parente : GPUI n'a pas
+            // d'opacité de groupe, les couches s'additionneraient (G-5 : le fond oscillait en fondu).
+            let layers = glide.layers.iter().zip(glide.opacities(shown)).enumerate();
+            div().absolute().size_full().children(
+                layers
+                    .filter(|(index, (_, alpha))| *index == 0 || *alpha > super::glide::INVISIBLE)
+                    .map(|(index, ((zooms, _), alpha))| {
+                        div()
+                            .absolute()
+                            .size_full()
+                            .opacity(alpha)
+                            .child(spec.paint(Some(*zooms), (index == 0).then(|| state.clone())))
+                    })
+                    .collect::<Vec<_>>(),
+            )
         });
 
         div()

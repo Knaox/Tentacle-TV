@@ -49,6 +49,13 @@ pub(crate) fn frame(n: u64, changed: bool, sync: bool) {
     }
 }
 
+/// Une ligne libre du banc (le détail d'une image : verres retenus, couches « dessus »).
+pub(crate) fn detail(line: String) {
+    if let Some(trace) = trace() {
+        push(&trace.lines, line);
+    }
+}
+
 /// Retient l'instant où `drawable` (la page ou une couche) arrive à l'écran.
 pub(crate) fn watch(n: u64, what: &str, drawable: &ProtocolObject<dyn MTLDrawable>) {
     let Some(trace) = trace() else {

@@ -2,29 +2,43 @@
 //! Un nœud a une CLÉ : sa place dans la vue (« n.2.0 ») ; l'état d'interface (replié, déplié,
 //! sélection, saisie) y est rangé et survit aux relectures. Rien n'est décidé ici : la vue dit, le
 //! volet dessine, un geste repart par `Pane::act`.
+mod admin_header;
 mod basic;
 mod blocks;
 pub mod buttons;
 mod calendar;
 mod card;
+mod card_band;
+mod card_motion;
+mod card_preview;
+mod card_shape;
+mod card_stars;
+mod card_tiles;
 mod carousel;
+mod carousel_nav;
+mod choice;
+mod columns;
 mod extras;
 mod filters;
 mod form;
 mod grid;
 mod header;
+mod header_card;
 mod list;
 mod more;
 mod progress;
 mod rating;
 mod selection;
+mod settings;
+mod steps;
 mod table;
 mod tabs;
 mod tiles;
+mod toolbar;
 mod tray;
 
 use gpui::{AnyElement, Context, IntoElement, Window, div, prelude::*, px};
-use tentacle_client::{ViewActionsStyle, ViewNode, ViewTabsStyle, ViewTextStyle};
+use tentacle_client::{ViewActionsStyle, ViewNode, ViewSectionLook, ViewTabsStyle, ViewTextStyle};
 
 use crate::pane::Pane;
 
@@ -40,6 +54,14 @@ impl Pane {
         let mut out = Vec::with_capacity(nodes.len());
         let mut index = 0;
         while index < nodes.len() {
+            // Des outils voisins (segmenté, recherche compacte, « Filtres avancés ») : une même rangée.
+            let run = toolbar::run_len(&nodes[index..]);
+            if run >= 2 {
+                let next = nodes.get(index + run);
+                out.push(self.tool_row(&nodes[index..index + run], next, key, index, window, cx));
+                index += run;
+                continue;
+            }
             let node = &nodes[index];
             let (here, there) = (format!("{key}.{index}"), format!("{key}.{}", index + 1));
             let next = nodes.get(index + 1);
@@ -78,34 +100,11 @@ impl Pane {
                     );
                     index += 1;
                 }
-                // Le segmenté d'une page et le bouton de ses filtres : une même rangée d'outils.
-                (
-                    ViewNode::Tabs {
-                        style: ViewTabsStyle::Segmented,
-                        ..
-                    },
-                    Some(
-                        filters @ ViewNode::Filters {
-                            live: false, sections, ..
-                        },
-                    ),
-                ) if sections.iter().any(|section| section.title.is_some()) => {
-                    let (tabs, filters) = (
-                        self.node(node, &here, window, cx),
-                        self.node(filters, &there, window, cx),
-                    );
-                    out.push(
-                        div()
-                            .w_full()
-                            .flex()
-                            .flex_wrap()
-                            .items_center()
-                            .gap(px(10.0))
-                            .child(tabs)
-                            .child(filters)
-                            .into_any_element(),
-                    );
-                    index += 1;
+                // Deux RANGÉES voisines (une section dont la collection défile en ligne) : l'écart de la
+                // référence (`space-y-10` de l'accueil de l'extension de demandes), 40 au lieu de 24.
+                (ViewNode::Section { .. }, _) if index > 0 && is_rail(node) && is_rail(&nodes[index - 1]) => {
+                    let section = self.node(node, &here, window, cx);
+                    out.push(div().w_full().pt(px(16.0)).child(section).into_any_element());
                 }
                 _ => out.push(self.node(node, &here, window, cx)),
             }
@@ -128,6 +127,26 @@ impl Pane {
                 tone,
                 clamp,
             } => self.text_node(key, text, *style, *tone, *clamp, cx).into_any_element(),
+            // L'habit « réglages » (additif du 29/11) : les lignes groupées (`settings.rs`).
+            ViewNode::Section {
+                title,
+                subtitle,
+                children,
+                look: Some(ViewSectionLook::Settings),
+                ..
+            } => self
+                .settings_section(key, title.as_deref(), subtitle.as_deref(), children, window, cx)
+                .into_any_element(),
+            // L'habit « carte » (additif du 29/11) : un panneau bordé (`settings.rs`).
+            ViewNode::Section {
+                title,
+                subtitle,
+                children,
+                look: Some(ViewSectionLook::Card),
+                ..
+            } => self
+                .card_section(key, title.as_deref(), subtitle.as_deref(), children, window, cx)
+                .into_any_element(),
             ViewNode::Section {
                 title,
                 subtitle,
@@ -135,6 +154,7 @@ impl Pane {
                 actions,
                 children,
                 icon,
+                look: None,
             } => self
                 .section_node(
                     key,
@@ -148,7 +168,9 @@ impl Pane {
                     cx,
                 )
                 .into_any_element(),
-            ViewNode::Columns { children } => self.columns_node(key, children, window, cx).into_any_element(),
+            ViewNode::Columns { children, aside } => self
+                .columns_node(key, children, *aside == Some(true), window, cx)
+                .into_any_element(),
             ViewNode::Header { .. } => self.header_node(key, node, cx).into_any_element(),
             ViewNode::Tabs {
                 param,
@@ -156,6 +178,7 @@ impl Pane {
                 selected,
                 tabs,
                 sticky,
+                ..
             } => {
                 let bar = self.tabs_node(key, param, *style, selected.as_deref(), tabs, cx);
                 if *sticky && self.kind == crate::pane::PaneKind::Page && *style == ViewTabsStyle::Tabs {
@@ -185,8 +208,9 @@ impl Pane {
                 sections,
                 result_count,
                 live,
+                ..
             } => self
-                .filters_node(key, sections, *result_count, *live, cx)
+                .filters_node(key, sections, *result_count, *live, false, cx)
                 .into_any_element(),
             ViewNode::Table { columns, rows, empty } => self
                 .table_node(key, columns, rows, empty.as_ref(), cx)
@@ -200,6 +224,7 @@ impl Pane {
                 .notice_node(key, *tone, title.as_deref(), text, actions, cx)
                 .into_any_element(),
             ViewNode::Stats { items } => blocks::stats(items).into_any_element(),
+            ViewNode::Facts { rows } if columns::in_aside() => blocks::facts_compact(rows).into_any_element(),
             ViewNode::Facts { rows } => blocks::facts(rows).into_any_element(),
             ViewNode::Progress { progress } => self.progress_bar(progress, true).into_any_element(),
             ViewNode::Steps { items } => self.steps_node(key, items, window, cx).into_any_element(),
@@ -218,4 +243,10 @@ impl Pane {
             ViewNode::Divider => basic::divider().into_any_element(),
         }
     }
+}
+
+/// Une RANGÉE : une section dont la première collection défile en ligne (`grid` à `row`).
+fn is_rail(node: &ViewNode) -> bool {
+    matches!(node, ViewNode::Section { children, .. }
+        if matches!(children.first(), Some(ViewNode::Grid { row: true, .. })))
 }

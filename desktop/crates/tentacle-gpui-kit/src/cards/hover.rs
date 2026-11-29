@@ -10,6 +10,7 @@ use std::time::Duration;
 
 use gpui::{AnyElement, Div, div, linear_color_stop, linear_gradient, prelude::*};
 
+use super::clip::CardClip;
 use super::frame::Scale;
 use crate::theme;
 
@@ -20,27 +21,23 @@ pub const REVEAL_OUT: Duration = Duration::from_millis(130);
 
 /// `--card-hover-veil` : `linear-gradient(rgba(0,0,0,.1) 0%, rgba(0,0,0,.3) 38%, rgba(0,0,0,.9)
 /// 100%)` — trois arrêts, donc deux calques à deux arrêts posés bout à bout (GPUI n'en sait que deux).
-fn veil() -> [Div; 2] {
+/// Chacun porte les coins de la carte qu'il touche (`CardClip`) ; `above_band` : le voile s'arrête
+/// au-dessus d'un bandeau d'état (son bas tombe sur le bandeau, pas sur un bord).
+pub fn hover_veil(clip: CardClip, above_band: bool) -> Div {
     let stop = |alpha: f32, at: f32| linear_color_stop(theme::scrim_media(alpha), at);
-    [
-        div()
-            .absolute()
-            .top_0()
-            .left_0()
-            .right_0()
-            .h(gpui::relative(0.38))
-            // GPUI ne rogne pas un enfant au rayon de son parent : le voile porte les coins du cadre.
-            .rounded_t(theme::RADIUS_LG)
-            .bg(linear_gradient(180.0, stop(0.1, 0.0), stop(0.3, 1.0))),
-        div()
-            .absolute()
-            .bottom_0()
-            .left_0()
-            .right_0()
-            .h(gpui::relative(0.62))
-            .rounded_b(theme::RADIUS_LG)
-            .bg(linear_gradient(180.0, stop(0.3, 0.0), stop(0.9, 1.0))),
-    ]
+    let foot = if above_band {
+        div().absolute().bottom_0().left_0().right_0().h(gpui::relative(0.62))
+    } else {
+        clip.bottom(gpui::relative(0.62))
+    };
+    div()
+        .absolute()
+        .inset_0()
+        .child(
+            clip.top(gpui::relative(0.38))
+                .bg(linear_gradient(180.0, stop(0.1, 0.0), stop(0.3, 1.0))),
+        )
+        .child(foot.bg(linear_gradient(180.0, stop(0.3, 0.0), stop(0.9, 1.0))))
 }
 
 /// La coque : `corner` range le groupe dans le coin bas-droit (vignette 16:9) ; sinon il est
@@ -62,6 +59,6 @@ pub fn hover_shell(s: Scale, corner: bool, opacity: f32, group: impl IntoIterato
         .absolute()
         .inset_0()
         .opacity(opacity)
-        .children(veil())
+        .child(hover_veil(CardClip::new(theme::RADIUS_LG), false))
         .child(column.children(group))
 }

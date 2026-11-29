@@ -122,7 +122,7 @@ impl Render for BrowsePage {
             let models = self.shown.as_ref().map(|found| found.cards.clone()).unwrap_or_default();
             self.cards = models
                 .into_iter()
-                .map(|model| cx.new(|cx| TitleCard::new(model, CardShape::Poster, cx).caption(CardCaption::Grid)))
+                .map(|model| cx.new(|cx| TitleCard::new(model, CardShape::Poster, cx).caption(CardCaption::Search)))
                 .collect();
             if let (BrowseTarget::Person { .. }, Some(found)) = (&self.target, &self.shown) {
                 let person = tentacle_client::SearchPerson {

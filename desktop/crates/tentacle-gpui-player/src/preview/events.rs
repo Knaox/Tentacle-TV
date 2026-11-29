@@ -63,6 +63,16 @@ impl PreviewPlayer {
         if frame.epoch != owner.ticket.0 {
             return;
         }
+        // La première image d'une source : ses bandes noires incrustées se rognent (`letterbox.rs`).
+        if !owner.showing {
+            let crop = super::letterbox::crop_of(&frame.pixels, frame.width, frame.height);
+            tentacle_gpui_kit::cards::preview::trace::line("lecteur", || {
+                format!("bandes noires : échelle {crop:.3} ({} × {})", frame.width, frame.height)
+            });
+            if let (true, Some(core)) = (crop > 1.0, &self.core) {
+                core.set("video-zoom", &format!("{:.4}", crop.log2()));
+            }
+        }
         let Some(pixels) = RgbaImage::from_raw(frame.width, frame.height, frame.pixels) else {
             return;
         };

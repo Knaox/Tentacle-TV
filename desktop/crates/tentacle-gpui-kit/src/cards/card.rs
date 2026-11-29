@@ -31,6 +31,8 @@ pub enum CardCaption {
     Row,
     /// Une grille de bibliothèque : l'année, puis « Film » ou « Série ».
     Grid,
+    /// Un résultat de la RECHERCHE (et du parcours d'une personne, d'un genre) : « Film · 1968 ».
+    Search,
 }
 
 /// « Ne plus me proposer » au plateau d'une carte de recommandation : la page retire le titre

@@ -176,6 +176,7 @@ impl TopNav {
         let has_tabs = !offline || !entries.is_empty();
         // Ce qui ne tient pas passe dans « Plus », qui prend le nom de l'onglet actif abrité.
         let (entries, sheltered) = crate::nav_tabs::split(entries, offline, &current, &self.overflow);
+        let sheltered = sheltered.map(|(key, label)| (crate::nav_tabs::sheltered_icon(&key, self.bar.get()), label));
         let active = entries
             .iter()
             .find(|(_, _, address)| *address == current)

@@ -11,7 +11,7 @@ use super::item::{read_grid_item, read_items, read_list_item, read_more};
 use super::media::{ReadContext, read_image};
 use super::model::{VIEW_CONTRACT, VIEW_RESERVED_PARAMS, ViewOpen, ViewPresentation, ViewTone};
 use super::model_fields::{ViewActionResult, ViewPageRef, ViewsMeta};
-use super::model_nodes::{ViewDocument, ViewMorePage};
+use super::model_nodes::{ViewDocument, ViewMorePage, ViewWidth};
 use super::node::{VIEW_MAX_NODES, read_children};
 use super::path::{read_image_host, read_view_path};
 use super::read::{get, read_enum, read_line, read_list, read_number, read_paragraphs, read_string_map, record};
@@ -84,6 +84,12 @@ pub fn read_view_document(raw: Option<&Value>, source: &ViewSource) -> Option<Vi
         refresh_ms: read_refresh(get(doc, "refreshMs")),
         toolbar: read_actions(get(doc, "toolbar"), 4, &context),
         body,
+        width: match read_enum(get(doc, "width"), &["narrow", "medium", "wide"]) {
+            Some("narrow") => Some(ViewWidth::Narrow),
+            Some("medium") => Some(ViewWidth::Medium),
+            Some("wide") => Some(ViewWidth::Wide),
+            _ => None,
+        },
         // À l'arrivée de la page : une feuille par-dessus elle, sauf si la vue dit « page ».
         open: read_open(get(doc, "open"), ViewPresentation::Sheet),
     })
@@ -131,9 +137,10 @@ pub fn read_more_page(raw: Option<&Value>, kind: MoreKind, source: &ViewSource) 
 
 fn read_result_tone(value: Option<&Value>) -> Option<ViewTone> {
     Some(
-        match read_enum(value, &["neutral", "info", "success", "warning", "danger"])? {
+        match read_enum(value, &["neutral", "info", "success", "warning", "danger", "brand"])? {
             "neutral" => ViewTone::Neutral,
             "info" => ViewTone::Info,
+            "brand" => ViewTone::Brand,
             "success" => ViewTone::Success,
             "warning" => ViewTone::Warning,
             _ => ViewTone::Danger,

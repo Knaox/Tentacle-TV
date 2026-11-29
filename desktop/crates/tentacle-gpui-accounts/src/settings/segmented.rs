@@ -18,11 +18,12 @@ pub fn segmented(
     on_change: impl Fn(&'static str) -> Click,
 ) -> gpui::Div {
     let p = theme::palette();
-    let columns = segments.len().max(1) as u16;
+    // `inline-grid w-fit grid-cols-[repeat(n,minmax(0,auto))]` : chaque segment à SA largeur, la
+    // pilule à celle de ses segments (jamais étirée par son parent : enveloppée dans un flex).
     let mut pill = div()
         .flex_none()
-        .grid()
-        .grid_cols(columns)
+        .flex()
+        .items_center()
         .gap(px(2.0))
         .p(px(3.0))
         .rounded(theme::RADIUS_PILL)
@@ -54,5 +55,5 @@ pub fn segmented(
                 .on_click(on_change(segment.id)),
         );
     }
-    pill
+    div().flex().child(pill)
 }

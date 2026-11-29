@@ -15,8 +15,8 @@ pub use tentacle_core::extensions::views::{
     ViewCalendarEvent, ViewCalendarMode, ViewCell, ViewColumn, ViewConfirm, ViewDo, ViewDocument, ViewEmpty, ViewFact,
     ViewField, ViewFieldKind, ViewFilterSection, ViewGridItem, ViewGridLayout, ViewImage, ViewListItem, ViewLogo,
     ViewMethod, ViewMore, ViewMorePage, ViewNode, ViewOpen, ViewOpenTarget, ViewOption, ViewPresentation, ViewProgress,
-    ViewRow, ViewSelect, ViewSlide, ViewStat, ViewStep, ViewStepState, ViewTab, ViewTabsStyle, ViewTextStyle,
-    ViewThumb, ViewTitleAct, ViewTone, ViewValue,
+    ViewRow, ViewSectionLook, ViewSelect, ViewSlide, ViewStat, ViewStep, ViewStepState, ViewTab, ViewTabsStyle,
+    ViewTextStyle, ViewThumb, ViewTitleAct, ViewTone, ViewValue, ViewWidth,
 };
 pub use tentacle_core::extensions::{ExtensionsAnswer, ExtensionsEvent, ExtensionsIntent};
 

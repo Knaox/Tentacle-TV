@@ -43,28 +43,18 @@ pub(super) struct Metrics {
 
 impl ButtonSize {
     pub(super) fn metrics(self) -> Metrics {
-        match self {
-            Self::Small => Metrics {
-                height: 32.0,
-                padding: 13.0,
-                gap: 6.0,
-                font: 13.0,
-                icon: 16.0,
-            },
-            Self::Medium => Metrics {
-                height: 40.0,
-                padding: 18.0,
-                gap: 8.0,
-                font: 14.0,
-                icon: 18.0,
-            },
-            Self::Large => Metrics {
-                height: 52.0,
-                padding: 26.0,
-                gap: 10.0,
-                font: 16.0,
-                icon: 22.0,
-            },
+        // (hauteur, côté, écart, corps, icône)
+        let (height, padding, gap, font, icon) = match self {
+            Self::Small => (32.0, 13.0, 6.0, 13.0, 16.0),
+            Self::Medium => (40.0, 18.0, 8.0, 14.0, 18.0),
+            Self::Large => (52.0, 26.0, 10.0, 16.0, 22.0),
+        };
+        Metrics {
+            height,
+            padding,
+            gap,
+            font,
+            icon,
         }
     }
 }
@@ -81,6 +71,8 @@ pub struct Button {
     size: ButtonSize,
     disabled: bool,
     full_width: bool,
+    /// `h-11 px-7 font-bold` : le grand appel d'un état vide (`StatsStates`).
+    cta: bool,
     behind: Option<Rgba>,
     on_click: Option<Click>,
 }
@@ -95,6 +87,7 @@ impl Button {
             size: ButtonSize::default(),
             disabled: false,
             full_width: false,
+            cta: false,
             behind: None,
             on_click: None,
         }
@@ -110,6 +103,12 @@ impl Button {
     /// bouton désactivé comme le CSS. Par défaut : la page (`--surface-0`).
     pub fn over(mut self, behind: Rgba) -> Self {
         self.behind = Some(behind);
+        self
+    }
+
+    /// Le grand appel d'un état vide (`h-11 px-7 font-bold`) : 44 de haut, 28 de côté, gras.
+    pub fn cta(mut self) -> Self {
+        self.cta = true;
         self
     }
 
@@ -159,11 +158,8 @@ fn colors(variant: ButtonVariant) -> (Option<Rgba>, Option<Rgba>, Rgba) {
     }
 }
 
-/// Le socle commun de `.btn` et `.icon-btn` : pilule, survol, appui (`--press-scale`), désactivé.
-/// `opacity: 0.45` d'un bouton désactivé vaut pour le GROUPE composé (fond puis libellé) ; GPUI
-/// applique l'opacité à CHAQUE tracé (le libellé à 45 % par-dessus un fond déjà à 45 % : il sortait
-/// gris clair au lieu d'encre). On compose donc nous-mêmes : le fond à 45 %, et l'encre telle
-/// qu'elle sort du groupe — 45 % d'encre sur ce qu'il y a DERRIÈRE le bouton (`behind`).
+/// Le socle commun de `.btn` et `.icon-btn`. Désactivé, `opacity: .45` vaut pour le GROUPE (fond
+/// puis libellé) ; GPUI l'applique à chaque tracé : on compose — fond à 45 %, encre sur `behind`.
 const DISABLED: f32 = 0.45;
 
 fn faded(color: Rgba) -> Rgba {
@@ -277,16 +273,31 @@ pub(super) fn keyboard(
 
 impl RenderOnce for Button {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let m = self.size.metrics();
+        let mut m = self.size.metrics();
+        if self.cta {
+            m.height = 44.0;
+            m.padding = 28.0;
+        }
         let behind = self.behind.unwrap_or(theme::palette().surface_0);
-        let ink = dressed(self.variant, self.disabled, behind).2;
+        // Verre allumé, dans une page : l'habit `lg-glass-btn` (`button_glass`) ; désactivé, l'habit d'avant.
+        let glass = (!self.disabled)
+            .then(|| super::button_glass::colors(self.variant))
+            .flatten();
+        let ink = glass.map_or_else(|| dressed(self.variant, self.disabled, behind).2, |glass| glass.2);
         let key = self.id.clone();
-        let button = shell(self.id, self.variant, m.height, self.disabled, behind, self.on_click);
+        let mut button = shell(self.id, self.variant, m.height, self.disabled, behind, self.on_click);
+        if let Some((Some(rest), Some(hover), ink)) = glass {
+            button = super::button_glass::dress(self.variant, button)
+                .bg(rest)
+                .text_color(ink)
+                .hover(move |style| style.bg(hover).text_color(ink));
+        }
         let button = keyboard(button, key, self.disabled, window, cx)
             .gap(px(m.gap))
             .px(px(m.padding))
             .text_size(px(m.font))
             .line_height(px(m.font))
+            .when(self.cta, |button| button.font_weight(theme::WEIGHT_BOLD))
             .children(self.icon.map(|glyph| icon(glyph, px(m.icon), ink)))
             .child(self.label);
         if self.full_width { button.w_full() } else { button }

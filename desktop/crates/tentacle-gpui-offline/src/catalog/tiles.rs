@@ -3,7 +3,7 @@
 //! disque (`LocalCardImage`). Le cadre est celui du catalogue (`cards::frame`) : 3 % de plus au
 //! survol, l'ombre qui monte. ÉCART : ni le plateau du survol (« Lire », « Vu ») ni la note.
 use gpui::{AnyElement, App, ClickEvent, Div, SharedString, Stateful, Window, div, prelude::*, px, size};
-use tentacle_gpui_kit::cards::frame::{FrameSpec, card_frame};
+use tentacle_gpui_kit::cards::frame::{self, FrameSpec, card_frame};
 use tentacle_gpui_kit::images::{ImageBox, Placeholder, image_id};
 use tentacle_gpui_kit::theme;
 
@@ -21,9 +21,9 @@ pub struct Tile {
 
 fn fallback(title: &str) -> Div {
     let p = theme::palette();
-    div()
-        .absolute()
-        .inset_0()
+    // Aux coins du cadre (`frame::clip`) : GPUI ne rogne qu'en rectangle.
+    frame::clip()
+        .fill()
         .flex()
         .items_center()
         .justify_center()

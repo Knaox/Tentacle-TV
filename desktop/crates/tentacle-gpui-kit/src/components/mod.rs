@@ -2,8 +2,10 @@
 //! ne recopie jamais un composant : il manque ici → `besoins/socle.md`.
 mod back;
 mod button;
+mod button_glass;
 mod confirm;
 mod field;
+pub mod glass_rail;
 mod icon_button;
 mod menu;
 pub mod modal;
@@ -19,12 +21,16 @@ mod settings_shell;
 mod skeleton;
 /// La liste réordonnable au glisser-déposer.
 pub mod sortable;
+mod spaced;
 mod state;
+mod surface_scope;
 mod surfaces;
 mod switch;
+mod switch_habit;
 mod text_area;
 pub mod toast;
 mod tooltip;
+pub mod tracked;
 
 pub use back::back_button;
 pub use button::{Button, ButtonSize, ButtonVariant};
@@ -41,8 +47,10 @@ pub use select::Select;
 pub use settings_shell::{SettingsShell, ShellSection};
 pub use skeleton::skeleton;
 pub use sortable::Sortable;
+pub use spaced::{Spaced, spaced};
 pub use state::{empty_state, error_state, loading_state};
-pub use surfaces::{check, eyebrow, kbd, panel, scrim, sheet, tile};
+pub use surface_scope::{SurfaceScope, on_surface, surface_scope};
+pub use surfaces::{check, eyebrow, kbd, panel, panel_opaque, scrim, sheet, tile};
 pub use switch::Switch;
 pub use text_area::{TextArea, TextAreaState};
 pub use tooltip::tip;

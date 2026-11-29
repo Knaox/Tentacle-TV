@@ -108,6 +108,7 @@ pub fn read_grid_item(value: &Value, context: &ReadContext) -> Option<ViewGridIt
         title,
         subtitle: read_line(get(raw, "subtitle"), 120),
         image: read_image(get(raw, "image"), context),
+        backdrop: read_image(get(raw, "backdrop"), context),
         badges: read_badges(get(raw, "badges")),
         band: read_band(get(raw, "band")),
         lines: read_lines(get(raw, "lines"), 3, 80),

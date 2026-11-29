@@ -5,7 +5,7 @@
 //! `parcourir` : marqueurs, survol, plateau) dès qu'elle sera rendue — une seule fonction à changer.
 use gpui::{Div, SharedString, Stateful, Window, div, prelude::*, px, size};
 use tentacle_client::{FicheCard, PersonView};
-use tentacle_gpui_kit::components::panel;
+use tentacle_gpui_kit::components::panel_opaque as panel;
 use tentacle_gpui_kit::images::ImageBox;
 use tentacle_gpui_kit::theme::{self, TextScaleExt, ThemeMode};
 use tentacle_gpui_kit::{bench, i18n, page, route};

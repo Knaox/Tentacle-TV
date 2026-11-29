@@ -118,7 +118,7 @@ fn card(row: &AdminUserRow) -> impl IntoElement {
         badges = badges.child(kit::pill(Tone::Error, t!("admin:userDisabled"), true));
     }
     if row.is_self {
-        badges = badges.child(kit::pill(Tone::Neutral, t!("admin:userYou"), true));
+        badges = badges.child(kit::pill_plain(Tone::Neutral, t!("admin:userYou"), true));
     }
     let opened = row.clone();
     panel()

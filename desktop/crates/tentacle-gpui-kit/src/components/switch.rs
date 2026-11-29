@@ -17,9 +17,9 @@
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use gpui::{App, BoxShadow, ElementId, Hsla, IntoElement, RenderOnce, Window, div, point, prelude::*, px};
+use gpui::{App, ElementId, IntoElement, RenderOnce, Window, div, prelude::*, px};
 
-use crate::theme::{self, hex, hex_alpha};
+use crate::theme;
 
 type OnChange = Rc<dyn Fn(bool, &mut Window, &mut App)>;
 
@@ -113,7 +113,6 @@ fn frame(slide: &mut Option<Slide>, on: bool, now: Instant) -> Frame {
 
 impl RenderOnce for Switch {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let p = theme::palette();
         let armed = window.use_keyed_state(self.id.clone(), cx, |_, _| Armed::default());
         let on = self.on;
         let now = Instant::now();
@@ -126,20 +125,19 @@ impl RenderOnce for Switch {
         let left = from + (to - from) * shown.progress - 1.0;
         // Le `::before` d'accent (inset -1, sous le pouce) : plein allumé, absent éteint, en fondu.
         let accent = if on { shown.tint } else { 1.0 - shown.tint };
+        let habit = super::switch_habit::habit();
         let thumb = div()
             .absolute()
             .top(px(1.0))
             .left(px(left))
             .size(px(20.0))
             .rounded(theme::RADIUS_PILL)
-            .bg(hex(0xFFFFFF))
-            .shadow(vec![BoxShadow {
-                color: Hsla::from(hex_alpha(0, 0.45)),
-                offset: point(px(0.0), px(1.0)),
-                blur_radius: px(3.0),
-                spread_radius: px(0.0),
-                inset: false,
-            }]);
+            .bg(gpui::linear_gradient(
+                180.0,
+                gpui::linear_color_stop(habit.knob.0, 0.0),
+                gpui::linear_color_stop(habit.knob.1, 1.0),
+            ))
+            .shadow(habit.knob_shadow);
         let disabled = self.disabled;
         let change = self.on_change;
         let focus = (!disabled).then(|| crate::focus::handle(self.id.clone(), window, cx));
@@ -155,7 +153,8 @@ impl RenderOnce for Switch {
             .rounded(theme::RADIUS_PILL)
             .border_1()
             .border_color(gpui::transparent_black())
-            .bg(p.fill_strong)
+            .bg(habit.track)
+            .shadow(habit.track_shadow)
             .when(accent > 0.0, |switch| {
                 switch.child(
                     div()
@@ -165,7 +164,7 @@ impl RenderOnce for Switch {
                         .w(px(44.0))
                         .h(px(24.0))
                         .rounded(theme::RADIUS_PILL)
-                        .bg(p.accent)
+                        .bg(habit.on)
                         .opacity(accent),
                 )
             })

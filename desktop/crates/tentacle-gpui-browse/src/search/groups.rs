@@ -18,7 +18,7 @@ pub(super) struct Groups {
 fn cards_of(models: &[CardModel], shape: CardShape, cx: &mut Context<SearchPage>) -> Vec<Entity<TitleCard>> {
     models
         .iter()
-        .map(|model| cx.new(|cx| TitleCard::new(model.clone(), shape, cx).caption(CardCaption::Grid)))
+        .map(|model| cx.new(|cx| TitleCard::new(model.clone(), shape, cx).caption(CardCaption::Search)))
         .collect()
 }
 

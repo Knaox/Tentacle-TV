@@ -137,13 +137,16 @@ impl SystemPage {
                     .child(skeleton(("db-wait", 0usize), px(240.0), px(40.0), theme::RADIUS_MD))
                     .child(skeleton(("db-wait", 1usize), px(240.0), px(40.0), theme::RADIUS_MD))
             };
-            return kit::section(Some(title), Some(description), false).child(div().p(px(20.0)).child(content));
+            return kit::section(Some(title), Some(description), false)
+                .child(div().px(px(20.0)).pb(px(20.0)).pt(px(16.0)).child(content));
         };
         let (tone, key) = crate::database::summary(database);
         let badge = kit::pill(tone, t!(&format!("adminServices:{key}")), true).into_any_element();
         kit::section_badged(title, description, badge).child(
             div()
-                .p(px(20.0))
+                .px(px(20.0))
+                .pb(px(20.0))
+                .pt(px(16.0))
                 .child(crate::database::facts(database))
                 .children(self.migration(cx)),
         )

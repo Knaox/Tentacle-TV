@@ -24,7 +24,9 @@ pub use tentacle_core::discovery::refine::deck::{SwipeAction, SwipeDeck, SwipeVe
 pub use tentacle_core::discovery::refine::door::{RefineAnswer, RefineIntent, SwipeMediaType, SwipeStep};
 pub use tentacle_core::discovery::refine::gesture::DragPoint;
 pub use tentacle_core::discovery::trailer_preview::{PreviewMissReason, TrailerPreviewOutcome};
+// ── apercus : l'aperçu d'un titre désigné par sa clé TMDB (le `subject` d'une case d'extension).
 pub use tentacle_core::discovery::trailer_preview_settings::TrailerPreviewSettings;
+pub use tentacle_core::discovery::trailer_preview_title::TrailerPreviewMediaType;
 pub use tentacle_core::discovery::trailer_preview_warm::{PreviewWarm, PreviewWarmReady};
 // ── fiche : les bandes-annonces d'un titre (catalogue du serveur, cible du bouton).
 pub use tentacle_core::discovery::door_cold::{

@@ -1,13 +1,10 @@
-//! Les blocs de CHIFFRES et de FAITS : tuiles (`stats`), lignes libellé-valeur (`facts`), étapes
-//! (`steps`).
-use gpui::{Context, Div, Window, div, prelude::*, px};
-use tentacle_client::{ViewFact, ViewStat, ViewStep, ViewStepState, ViewTone};
+//! Les blocs de CHIFFRES et de FAITS : tuiles (`stats`), lignes libellé-valeur (`facts`). Les étapes
+//! (`steps`) : `steps.rs`.
+use gpui::{Div, div, prelude::*, px};
+use tentacle_client::{ViewFact, ViewStat, ViewTone};
 use tentacle_gpui_kit::theme::{self, FONT_DISPLAY, WEIGHT_BOLD, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
-use tentacle_gpui_kit::{Icon, icon};
 
 use crate::look;
-use crate::pane::Pane;
-use crate::parts::paragraphs;
 
 /// Des tuiles de chiffres : la valeur en grand (à son ton), le libellé, la précision.
 pub(super) fn stats(items: &[ViewStat]) -> Div {
@@ -91,96 +88,36 @@ pub(super) fn facts(rows: &[ViewFact]) -> Div {
     list
 }
 
-impl Pane {
-    /// Des étapes : la pastille de l'état (faite, en cours, à venir, en erreur), le trait qui les
-    /// relie, le titre, la phrase, puis ce que l'étape porte (une adresse à copier…).
-    pub(super) fn steps_node(
-        &mut self,
-        key: &str,
-        items: &[ViewStep],
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Div {
-        let p = theme::palette();
-        let mut column = div().w_full().max_w(px(720.0)).flex().flex_col();
-        let last = items.len().saturating_sub(1);
-        for (index, step) in items.iter().enumerate() {
-            let (fill, mark) = match step.state {
-                ViewStepState::Done => (p.status_success, Some(icon(Icon::CheckBold, px(12.0), p.surface_0))),
-                ViewStepState::Current => (p.accent, None),
-                ViewStepState::Error => (p.status_error, Some(icon(Icon::XBold, px(12.0), p.surface_0))),
-                ViewStepState::Todo => (p.fill_strong, None),
-            };
-            let bullet = div()
-                .flex_none()
-                .size(px(22.0))
+/// Des faits dans la colonne de CÔTÉ d'une fiche (`DetailInfo` de la référence) : le libellé dans une colonne
+/// de 104, la valeur alignée à GAUCHE à côté, sans filets, 12 entre deux.
+pub(super) fn facts_compact(rows: &[ViewFact]) -> Div {
+    let p = theme::palette();
+    div()
+        .w_full()
+        .flex()
+        .flex_col()
+        .gap(px(12.0))
+        .children(rows.iter().map(|row| {
+            div()
+                .w_full()
                 .flex()
-                .items_center()
-                .justify_center()
-                .rounded(theme::RADIUS_PILL)
-                .bg(fill)
-                .text_size(px(11.0))
-                .font_weight(WEIGHT_BOLD)
-                .text_color(if step.state == ViewStepState::Todo {
-                    p.text_secondary
-                } else {
-                    p.on_accent
-                })
-                .map(|bullet| match mark {
-                    Some(mark) => bullet.child(mark),
-                    None => bullet.child((index + 1).to_string()),
-                });
-            let rail = div()
-                .flex_none()
-                .w(px(22.0))
-                .flex()
-                .flex_col()
-                .items_center()
-                .child(bullet)
-                .when(index < last, |rail| {
-                    rail.child(
-                        div()
-                            .flex_1()
-                            .w(px(2.0))
-                            .min_h(px(12.0))
-                            .my(px(4.0))
-                            .bg(p.border_subtle),
-                    )
-                });
-            let mut words = div()
-                .min_w_0()
-                .flex_1()
-                .pb(px(18.0))
-                .flex()
-                .flex_col()
-                .gap(px(6.0))
+                .items_start()
+                .gap(px(12.0))
+                .text_size(px(14.0))
+                .line_height(px(20.0))
                 .child(
                     div()
-                        .text_size(px(15.0))
-                        .line_height(px(22.0))
-                        .font_weight(WEIGHT_SEMIBOLD)
-                        .text_color(if step.state == ViewStepState::Todo {
-                            p.text_secondary
-                        } else {
-                            p.text_primary
-                        })
-                        .child(step.title.clone()),
-                );
-            if let Some(text) = &step.text {
-                words = words.child(
-                    div()
-                        .text_size(px(13.0))
-                        .line_height(px(19.0))
+                        .flex_none()
+                        .w(px(104.0))
                         .text_color(p.text_tertiary)
-                        .child(paragraphs(text, 4.0, None)),
-                );
-            }
-            let children = self.nodes(&step.children, &format!("{key}.s{index}"), window, cx);
-            if !children.is_empty() {
-                words = words.child(div().mt(px(4.0)).flex().flex_col().gap(px(10.0)).children(children));
-            }
-            column = column.child(div().w_full().flex().gap(px(12.0)).child(rail).child(words));
-        }
-        column
-    }
+                        .child(row.label.clone()),
+                )
+                .child(
+                    div()
+                        .min_w_0()
+                        .flex_1()
+                        .text_color(look::tone_text(row.tone, p.text_primary))
+                        .child(row.value.clone()),
+                )
+        }))
 }

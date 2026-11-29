@@ -152,3 +152,41 @@ pub fn info_line(m: &MiniMetrics, content: &PreviewLine) -> Option<Div> {
         PreviewLine::Progress(progress) => Some(progress_line(m, progress)),
     }
 }
+
+/// La note publique d'un titre, une décimale, à la façon de la langue (« 6,3 » en français).
+fn vote_text(vote: f64) -> String {
+    let text = format!("{vote:.1}");
+    match i18n::current_lang() {
+        i18n::Lang::Fr => text.replace('.', ","),
+        i18n::Lang::En => text,
+    }
+}
+
+/// Les faits d'un titre HORS bibliothèque — `PreviewPanel.tsx` de l'extension : « année • Film/Série •
+/// ★ note publique », l'étoile à la teinte claire de la marque (`.vgp-star`). `kind` : `None` pour
+/// l'année seule (`ExternalResultCard` du cœur : `meta` = l'année).
+pub(super) fn title_facts(m: &MiniMetrics, year: Option<&str>, kind: Option<bool>, vote: Option<f64>) -> Div {
+    let mut parts: Vec<Div> = year.map(|year| div().child(year.to_owned())).into_iter().collect();
+    if let Some(series) = kind {
+        parts.push(div().child(i18n::tr(if series { "common:series" } else { "common:movie" })));
+    }
+    if let Some(vote) = vote.filter(|vote| *vote > 0.0) {
+        let star = theme::palette_of(theme::ThemeMode::Dark).brand_light;
+        parts.push(
+            div()
+                .flex()
+                .items_center()
+                .gap(px(m.text * 0.28))
+                .child(icon(Icon::StarFill, px(m.text * 0.95), star))
+                .child(vote_text(vote)),
+        );
+    }
+    line(m, parts)
+}
+
+/// La ligne d'état (« Demandé », « Il manque 1 saison ») : à 60 %, graisse 450 (`data-line=last`).
+pub(super) fn state_line(m: &MiniMetrics, text: &str) -> Div {
+    line(m, vec![div().truncate().child(text.to_owned())])
+        .text_color(white(0.6))
+        .font_weight(theme::WEIGHT_NORMAL)
+}

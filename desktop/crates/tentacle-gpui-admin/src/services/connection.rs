@@ -2,11 +2,11 @@
 //! serveur Tentacle la joint, la clé d'administration (masquée ; vide : celle enregistrée reste),
 //! « Tester » puis « Enregistrer » (`/api/admin/test-jellyfin`, `/api/admin/jellyfin`). La clé tapée
 //! part au SERVEUR et n'est gardée nulle part ici.
-use gpui::{Context, Div, ParentElement, Styled, Window, div, prelude::FluentBuilder, px};
+use gpui::{Context, Window};
 use serde_json::{Value, json};
 use tentacle_client::AdminCallMethod;
-use tentacle_gpui_kit::components::{Button, ButtonVariant, Field, toast};
-use tentacle_gpui_kit::{engine, t, theme};
+use tentacle_gpui_kit::components::toast;
+use tentacle_gpui_kit::{engine, t};
 
 use super::ServicesPage;
 use crate::remote::{call, text};
@@ -76,92 +76,5 @@ impl ServicesPage {
         })
         .detach();
         cx.notify();
-    }
-
-    pub(super) fn form(&self, key_kept: bool, cx: &mut Context<Self>) -> Div {
-        let p = theme::palette();
-        let typed = !self.url.read(cx).value().trim().is_empty();
-        let busy = self.busy.is_some();
-        let hint = |said: String| {
-            div()
-                .mt(px(6.0))
-                .text_size(px(12.0))
-                .line_height(px(19.5))
-                .text_color(p.text_tertiary)
-                .child(said)
-        };
-        div()
-            .flex()
-            .flex_col()
-            .gap(px(16.0))
-            .child(
-                div()
-                    .flex()
-                    .items_start()
-                    .gap(px(16.0))
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .child(Field::new(&self.url).label(t!("adminServices:jellyfinUrlLabel")))
-                            .child(hint(t!("adminServices:jellyfinUrlHint"))),
-                    )
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .child(Field::new(&self.key).label(t!("adminServices:jellyfinKeyLabel")))
-                            .child(hint(if key_kept {
-                                t!("adminServices:jellyfinKeyKeep")
-                            } else {
-                                t!("adminServices:jellyfinKeyHint")
-                            })),
-                    ),
-            )
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(12.0))
-                    .border_t_1()
-                    .border_color(p.border_subtle)
-                    .pt(px(16.0))
-                    .child(
-                        div()
-                            .mr_auto()
-                            .min_w_0()
-                            .when_some(self.said.clone(), |status, (said, refused)| {
-                                status.child(
-                                    div()
-                                        .text_size(px(12.0))
-                                        .text_color(if refused {
-                                            p.status_error_fg
-                                        } else {
-                                            p.status_success_fg
-                                        })
-                                        .child(said),
-                                )
-                            }),
-                    )
-                    .child(
-                        Button::new(
-                            "jellyfin-test",
-                            t!(if self.busy == Some("test") {
-                                "adminServices:testing"
-                            } else {
-                                "adminServices:test"
-                            }),
-                        )
-                        .variant(ButtonVariant::Soft)
-                        .disabled(!typed || busy)
-                        .on_click(cx.listener(|page, _, _, cx| page.test_jellyfin(cx))),
-                    )
-                    .child(
-                        Button::new("jellyfin-save", t!("adminServices:save"))
-                            .variant(ButtonVariant::Solid)
-                            .disabled(!typed || busy)
-                            .on_click(cx.listener(|page, _, window, cx| page.save_jellyfin(window, cx))),
-                    ),
-            )
     }
 }

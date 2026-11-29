@@ -7,6 +7,7 @@
 //! drapeaux (une case neutre, comme CEF pendant leur chargement).
 mod actions;
 mod fanout;
+mod flags;
 mod preview;
 mod region;
 mod tmdb;

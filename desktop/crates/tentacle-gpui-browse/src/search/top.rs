@@ -214,31 +214,37 @@ pub fn facet_chips(facets: &[OmniboxLine]) -> Option<AnyElement> {
         div()
             .id(("search.facet", index))
             .children(bench::probe(SharedString::from(format!("search.facet.{index}"))))
+            // `btn btn-soft` : 40 de haut, 18 de côté, 14 demi-gras à l'encre primaire ; le type en 10
+            // tertiaire espacé de 0,06 em, le nombre en 500 tertiaire.
             .flex()
+            .flex_none()
             .items_center()
             .gap(px(8.0))
-            .px(px(12.0))
-            .py(px(6.0))
+            .h(px(40.0))
+            .px(px(18.0))
             .rounded(theme::RADIUS_PILL)
             .bg(p.fill_soft)
-            .hover(move |style| style.bg(p.fill_medium))
+            .hover(move |style| style.bg(p.fill_strong))
             .cursor_pointer()
-            .text_size(px(13.0))
-            .text_color(p.text_secondary)
+            .text_size(px(14.0))
+            .line_height(px(14.0))
+            .font_weight(theme::WEIGHT_SEMIBOLD)
+            .text_color(p.text_primary)
             .on_click(move |_, _, cx| route::navigate(path.as_str(), cx))
             .children(facet.meta.first().map(|kind| {
                 div()
                     .text_size(px(10.0))
-                    .font_weight(theme::WEIGHT_SEMIBOLD)
-                    .text_color(p.text_quaternary)
-                    .child(said(kind).to_uppercase())
+                    .line_height(px(10.0))
+                    .text_color(p.text_tertiary)
+                    .child(tentacle_gpui_kit::components::spaced(said(kind).to_uppercase(), 0.06))
             }))
-            .child(div().font_weight(WEIGHT_MEDIUM).child(facet.title.clone()))
-            .children(
-                facet
-                    .count
-                    .map(|count| div().text_color(p.text_quaternary).child((count as i64).to_string())),
-            )
+            .child(div().child(facet.title.clone()))
+            .children(facet.count.map(|count| {
+                div()
+                    .font_weight(WEIGHT_MEDIUM)
+                    .text_color(p.text_tertiary)
+                    .child((count as i64).to_string())
+            }))
     });
     Some(
         div()

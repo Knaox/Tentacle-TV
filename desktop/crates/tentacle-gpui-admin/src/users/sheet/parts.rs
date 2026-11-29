@@ -64,7 +64,7 @@ impl UserSheet {
             badges = badges.child(kit::pill(Tone::Error, t!("admin:userDisabled"), true));
         }
         if self.row.is_self {
-            badges = badges.child(kit::pill(Tone::Neutral, t!("admin:userYou"), true));
+            badges = badges.child(kit::pill_plain(Tone::Neutral, t!("admin:userYou"), true));
         }
         div()
             .flex_none()
@@ -118,7 +118,13 @@ impl UserSheet {
                 .gap(px(16.0))
                 .px(px(16.0))
                 .py(px(12.0))
-                .child(div().text_size(px(14.0)).text_color(p.text_secondary).child(label))
+                .child(
+                    div()
+                        .text_size(px(14.0))
+                        .line_height(px(20.0))
+                        .text_color(p.text_secondary)
+                        .child(label),
+                )
                 .child(
                     div()
                         .flex()
@@ -127,6 +133,7 @@ impl UserSheet {
                         .child(
                             div()
                                 .text_size(px(14.0))
+                                .line_height(px(20.0))
                                 .font_weight(FontWeight::MEDIUM)
                                 .text_color(p.text_primary)
                                 .child(
@@ -136,7 +143,11 @@ impl UserSheet {
                                 ),
                         )
                         .children(words.map(|(_, absolute)| {
-                            div().text_size(px(12.0)).text_color(p.text_tertiary).child(absolute)
+                            div()
+                                .text_size(px(12.0))
+                                .line_height(px(16.0))
+                                .text_color(p.text_tertiary)
+                                .child(absolute)
                         })),
                 )
         };

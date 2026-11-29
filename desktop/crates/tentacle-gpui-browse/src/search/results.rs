@@ -114,12 +114,12 @@ impl SearchPage {
                     blocks.push(div().mt(px(16.0)).child(hero).into_any_element());
                 }
                 blocks.extend(super::top::facet_chips(&found.facets));
-                if !self.groups.movies.is_empty() {
+                if self.groups.movies.len() > usize::from(found.top_type.as_deref() == Some("Movie")) {
                     let body = cards_grid(&self.groups.movies, poster, cx);
                     let more = Self::see_all(page.clone(), SearchTab::Movies);
                     blocks.push(section("search-movies", "search:movies", movies, more, body));
                 }
-                if !self.groups.series.is_empty() {
+                if self.groups.series.len() > usize::from(found.top_type.as_deref() == Some("Series")) {
                     let body = cards_grid(&self.groups.series, poster, cx);
                     let more = Self::see_all(page.clone(), SearchTab::Series);
                     blocks.push(section("search-series", "search:series", series, more, body));
@@ -129,7 +129,7 @@ impl SearchPage {
                     let body = people::strip(&found.people);
                     blocks.push(section("search-people-section", "search:people", people, more, body));
                 }
-                if !self.groups.collections.is_empty() {
+                if self.groups.collections.len() > usize::from(found.top_type.as_deref() == Some("BoxSet")) {
                     let body = cards_grid(&self.groups.collections, poster, cx);
                     blocks.push(section(
                         "search-collections",

@@ -4,14 +4,19 @@
 //! (`discovery::preview`) ; la vidéo : le lecteur d'aperçu, par la porte (`port`).
 //!
 //! - `drive` : le pilote (messages → machine du moteur → pas suivant, sa seule minuterie) ;
-//! - `apply` : ce que la carte applique d'un pas (flux, bandeau, place, vidéo, mini-carte) ;
+//! - `apply` : la carte de bibliothèque comme hôte (son sujet, son flux, son bandeau, sa place) ;
 //! - `mini`, `panel`, `metrics`, `motion` : le dessin de la mini-carte, ses cotes, ses temps ;
 //! - `view` : la mini-carte posée sur sa carte ;
-//! - `port` : la porte de la vidéo.
+//! - `host`, `video` : le contrat d'un HÔTE (carte de bibliothèque, case d'extension) et ce
+//!   qu'un pas applique pour tout hôte ;
+//! - `port` : la porte de la vidéo ;
+//! - `external` : l'aperçu d'une case d'EXTENSION (un titre TMDB, `subject`).
 mod apply;
 pub mod ask;
 pub mod drive;
+pub mod external;
 pub mod gates;
+pub mod host;
 mod leave;
 pub mod lines;
 pub mod metrics;
@@ -23,6 +28,7 @@ pub mod sound;
 mod still;
 pub mod subject;
 pub mod trace;
+mod video;
 mod view;
 pub mod volume;
 pub mod warm;

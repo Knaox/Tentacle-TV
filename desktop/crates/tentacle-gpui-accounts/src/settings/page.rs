@@ -220,12 +220,14 @@ impl Render for SettingsPage {
             .left(left)
             .top(top)
             .w(px(RAIL_WIDTH))
-            .child(div().mb(px(16.0)).child(search_field))
-            .child(rail(
-                &sections,
-                Some(selected.as_str()),
-                |id| Box::new(move |_, _, cx| route::replace(format!("/settings/{id}"), cx)),
-                window,
+            // Verre allumé : la plaque de `useGlassSidebar` derrière la recherche ET les rubriques.
+            .child(tentacle_gpui_kit::components::glass_rail::plate(
+                div().child(div().mb(px(16.0)).child(search_field)).child(rail(
+                    &sections,
+                    Some(selected.as_str()),
+                    |id| Box::new(move |_, _, cx| route::replace(format!("/settings/{id}"), cx)),
+                    window,
+                )),
             ));
         // `BackButton` : `.icon-btn.btn-soft` (40, `--fill-soft`, flèche de 20).
         let back = div()

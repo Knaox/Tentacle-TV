@@ -9,11 +9,11 @@ use super::field::read_fields_all;
 use super::item::{read_empty, read_grid_item, read_items, read_list_item, read_more, read_select, read_total};
 use super::media::{ReadContext, read_image, read_logos};
 use super::model_nodes::{
-    ViewActionsStyle, ViewGridLayout, ViewNode, ViewTab, ViewTabsStyle, ViewTextStyle, ViewThumb,
+    ViewActionsStyle, ViewGridLayout, ViewNode, ViewSectionLook, ViewTab, ViewTabsStyle, ViewTextStyle, ViewThumb,
 };
 use super::read::{
-    get, read_badge, read_badges, read_enum, read_icon, read_key, read_line, read_lines, read_list, read_number,
-    read_paragraphs, read_progress, read_title_key, read_tone, record, short_string,
+    get, read_align, read_badge, read_badges, read_enum, read_icon, read_key, read_line, read_lines, read_list,
+    read_number, read_paragraphs, read_progress, read_title_key, read_tone, record, short_string,
 };
 use crate::extensions::text::utf16_len;
 
@@ -128,15 +128,22 @@ pub fn read_node(value: &Value, context: &mut ReadContext, depth: usize) -> Opti
             actions: read_actions(at("actions"), 4, context),
             children: children(at("children"), context),
             icon: read_icon(at("icon")),
+            look: match at("look").and_then(Value::as_str) {
+                Some("settings") => Some(ViewSectionLook::Settings),
+                Some("card") => Some(ViewSectionLook::Card),
+                _ => None,
+            },
         }),
         "columns" => {
             let mut nodes = children(at("children"), context);
             nodes.truncate(4);
-            (!nodes.is_empty()).then_some(ViewNode::Columns { children: nodes })
+            let aside = (at("aside").and_then(Value::as_bool) == Some(true) && nodes.len() > 1).then_some(true);
+            (!nodes.is_empty()).then_some(ViewNode::Columns { children: nodes, aside })
         }
         "header" => {
             let title = read_line(at("title"), 120)?;
             Some(ViewNode::Header {
+                eyebrow: read_line(at("eyebrow"), 60),
                 title,
                 subtitle: read_line(at("subtitle"), 200),
                 image: read_image(at("image"), context),
@@ -148,6 +155,7 @@ pub fn read_node(value: &Value, context: &mut ReadContext, depth: usize) -> Opti
                 subject: read_title_key(at("subject")),
                 open: read_action(at("open"), context).map(Box::new),
                 actions: read_actions(at("actions"), 6, context),
+                icon: read_icon(at("icon")),
             })
         }
         "tabs" => {
@@ -158,11 +166,10 @@ pub fn read_node(value: &Value, context: &mut ReadContext, depth: usize) -> Opti
                 .and_then(Value::as_str)
                 .filter(|selected| tabs.iter().any(|tab| tab.value == *selected))
                 .map(str::to_owned);
-            let segmented = at("style").and_then(Value::as_str) == Some("segmented");
-            let style = if segmented {
-                ViewTabsStyle::Segmented
-            } else {
-                ViewTabsStyle::Tabs
+            let style = match read_enum(at("style"), &["tabs", "segmented", "pills"]) {
+                Some("segmented") => ViewTabsStyle::Segmented,
+                Some("pills") => ViewTabsStyle::Pills,
+                _ => ViewTabsStyle::Tabs,
             };
             Some(ViewNode::Tabs {
                 param,
@@ -170,6 +177,7 @@ pub fn read_node(value: &Value, context: &mut ReadContext, depth: usize) -> Opti
                 selected,
                 tabs,
                 sticky: at("sticky").and_then(Value::as_bool) == Some(true),
+                align: read_align(at("align")),
             })
         }
         "list" => Some(ViewNode::List {
@@ -252,7 +260,12 @@ pub fn read_node(value: &Value, context: &mut ReadContext, depth: usize) -> Opti
             };
             (!items.is_empty()).then_some(ViewNode::Actions { items, style })
         }
-        "empty" => read_empty(Some(v), context).map(|empty| ViewNode::Empty { empty }),
+        // La forme à plat (`{ kind, title, … }`), ou celle que la lecture RENVOIE (`{ kind, empty: { … } }`).
+        "empty" => read_empty(
+            Some(at("empty").filter(|inner| inner.is_object()).unwrap_or(v)),
+            context,
+        )
+        .map(|empty| ViewNode::Empty { empty }),
         "divider" => Some(ViewNode::Divider),
         _ => None,
     }

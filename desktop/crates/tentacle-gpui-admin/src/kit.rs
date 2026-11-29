@@ -92,7 +92,8 @@ impl Header {
                 titles.child(
                     div()
                         .mt(px(6.0))
-                        .max_w(px(600.0))
+                        // `max-w-[65ch]` d'un texte de 14 : 583,2 dans la référence.
+                        .max_w(px(583.2))
                         .text_size(px(14.0))
                         .line_height(px(22.75))
                         .text_color(p.text_secondary)
@@ -133,7 +134,8 @@ impl Header {
                     .items_center()
                     .gap(px(12.0))
                     .child(div().ml(px(-4.0)).child(back()))
-                    .child(nav),
+                    // `nav.pb-1` : 40 de haut, les onglets (36) en haut — 2 au-dessus du centre de Retour.
+                    .child(div().pb(px(4.0)).child(nav)),
             ),
             None => div(),
         };
@@ -207,7 +209,7 @@ fn section_head(
                     head.child(
                         div()
                             .mt(px(4.0))
-                            .max_w(px(600.0))
+                            .max_w(px(628.0))
                             .text_size(px(14.0))
                             .line_height(px(22.75))
                             .text_color(p.text_secondary)
@@ -254,7 +256,19 @@ pub fn tone_colors(tone: Tone) -> (Rgba, Rgba, Rgba) {
 
 /// `StatusPill` : la pilule pleine, le point de 6 devant le libellé ; `small` : 24 de haut, 11 points.
 pub fn pill(tone: Tone, label: impl Into<String>, small: bool) -> Div {
-    let (fill, ink, dot) = tone_colors(tone);
+    let (_, _, dot) = tone_colors(tone);
+    pill_frame(tone, small)
+        .child(div().size(px(6.0)).rounded(theme::RADIUS_PILL).bg(dot))
+        .child(label.into())
+}
+
+/// `StatusPill dot={false}` : la pastille sans son point (« Non enregistré », « Vous »).
+pub fn pill_plain(tone: Tone, label: impl Into<String>, small: bool) -> Div {
+    pill_frame(tone, small).child(label.into())
+}
+
+fn pill_frame(tone: Tone, small: bool) -> Div {
+    let (fill, ink, _) = tone_colors(tone);
     div()
         .flex_none()
         .flex()
@@ -267,8 +281,6 @@ pub fn pill(tone: Tone, label: impl Into<String>, small: bool) -> Div {
         .text_size(px(if small { 11.0 } else { 12.0 }))
         .font_weight(FontWeight::SEMIBOLD)
         .text_color(ink)
-        .child(div().size(px(6.0)).rounded(theme::RADIUS_PILL).bg(dot))
-        .child(label.into())
 }
 
 pub use crate::notice::{notice, notice_with};

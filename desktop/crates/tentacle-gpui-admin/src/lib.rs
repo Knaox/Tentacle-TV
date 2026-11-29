@@ -123,16 +123,12 @@ pub fn init(cx: &mut App) {
         cx.new(|cx| AdminScreen::new("plugins", plugins::page, window, cx))
             .into()
     });
-    // La page d'administration d'UNE extension (convention `/admin/plugins/<id>`) : la vue que le
-    // pont des pages d'extension fabrique (prise du kit), dans ce cadre ; sans elle, la page des
-    // plugins. Aucun nom d'extension ici : le chemin vient du manifeste.
+    // La page d'administration d'UNE extension (convention `/admin/plugins/<id>`) : « ← Plugins » et la
+    // vue de l'extension (`plugins::extension_page`, comme CEF) ; sans elle, la page des plugins.
     route::register(cx, "/admin/plugins/:pluginId", |route, _, window, cx| {
-        let nav = route.path.clone();
+        let nav = route.address(); // la requête (`?tab=…`) est l'état initial de la vue
         cx.new(|cx| {
-            let build = move |window: &mut gpui::Window, cx: &mut App| {
-                tentacle_gpui_kit::outlet::build("extension.page", &nav, window, cx)
-                    .unwrap_or_else(|| plugins::page(window, cx))
-            };
+            let build = move |window: &mut gpui::Window, cx: &mut App| plugins::extension_page(&nav, window, cx);
             AdminScreen::new("plugins", build, window, cx)
         })
         .into()

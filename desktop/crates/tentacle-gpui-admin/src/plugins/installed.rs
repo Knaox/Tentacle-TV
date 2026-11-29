@@ -1,5 +1,5 @@
 //! L'onglet « Installés » (`InstalledTab`, `InstalledPluginCard`) : l'état vide qui mène au
-//! catalogue, sinon une carte par plugin — monogramme, nom, identifiant et version, l'interrupteur,
+//! catalogue, sinon une carte par plugin — tuile, nom, identifiant et version, l'interrupteur,
 //! l'état, la mise à jour proposée, la source ; « Mettre à jour », « Désinstaller ».
 use gpui::{
     AnyElement, Context, Div, FontWeight, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement,
@@ -13,38 +13,23 @@ use super::{PluginsData, PluginsPage, flag, text};
 use crate::kit::{self, Tone};
 use crate::switch::switch;
 
-/// Le monogramme d'un plugin sans image (`PluginIcon`) : 48, rayon xl, `--surface-3`.
-pub(super) fn monogram(name: &str, muted: bool) -> Div {
-    let p = theme::palette();
-    let letters: String = name
-        .split_whitespace()
+/// Les initiales d'un nom (deux mots au plus), le repli de la tuile d'une extension.
+pub(super) fn initials(name: &str) -> String {
+    name.split_whitespace()
         .filter_map(|word| word.chars().next())
         .take(2)
         .collect::<String>()
-        .to_uppercase();
-    div()
-        .size(px(48.0))
-        .flex_none()
-        .flex()
-        .items_center()
-        .justify_center()
-        .rounded(theme::RADIUS_XL)
-        .bg(p.surface_3)
-        .font_family(theme::FONT_DISPLAY)
-        .font_weight(FontWeight::BOLD)
-        .text_size(px(18.0))
-        .text_color(p.text_primary)
-        .when(muted, |icon| icon.opacity(0.6))
-        .child(letters)
+        .to_uppercase()
 }
 
-/// La grille des cartes (`auto-fill, minmax(28rem, 1fr)`) : deux colonnes à 1 440.
-pub(super) fn grid(cards: Vec<AnyElement>) -> Div {
+/// La grille des cartes (`auto-fill, minmax(…, 1fr)`) : `columns` par rangée — les installés
+/// (28rem) en ont deux à 1 440, le marketplace (20rem) trois.
+pub(super) fn grid(cards: Vec<AnyElement>, columns: usize) -> Div {
     let mut grid = div().flex().flex_col().gap(px(16.0));
     let mut cards = cards.into_iter().peekable();
     while cards.peek().is_some() {
         let mut row = div().flex().gap(px(16.0));
-        for _ in 0..2 {
+        for _ in 0..columns {
             row = row.child(div().flex_1().min_w_0().children(cards.next()));
         }
         grid = grid.child(row);
@@ -63,7 +48,7 @@ impl PluginsPage {
             .enumerate()
             .map(|(index, plugin)| self.installed_card(index, plugin, data, cx).into_any_element())
             .collect();
-        grid(cards)
+        grid(cards, 2)
     }
 
     /// `EmptyState` : le rond de marque (64), le titre, la phrase, « Explorer le catalogue ».
@@ -172,17 +157,8 @@ impl PluginsPage {
                 true,
             ));
         }
-        if let Some(source) = source {
-            pills = pills.child(kit::pill(
-                Tone::Neutral,
-                if flag(source, "official") {
-                    t!("adminPlugins:official")
-                } else {
-                    text(source, "name").to_owned()
-                },
-                true,
-            ));
-        }
+        pills = pills.children(super::card_parts::server_module_pill(plugin));
+        pills = pills.children(source.map(super::card_parts::source_pill));
         let configure = super::catalog::config_route(plugin).filter(|path| route::knows(path, cx));
         let update_target = plugin.clone();
         let uninstall_target = plugin.clone();
@@ -195,7 +171,12 @@ impl PluginsPage {
                     .flex()
                     .items_start()
                     .gap(px(16.0))
-                    .child(monogram(&super::installed_name(plugin, &data.market), !enabled))
+                    .child(super::card_parts::tile(
+                        plugin,
+                        &super::installed_name(plugin, &data.market),
+                        !enabled,
+                        false,
+                    ))
                     .child(
                         div()
                             .min_w_0()
@@ -217,14 +198,7 @@ impl PluginsPage {
                                                     .text_color(p.text_primary)
                                                     .child(super::installed_name(plugin, &data.market)),
                                             )
-                                            .child(
-                                                div()
-                                                    .mt(px(2.0))
-                                                    .truncate()
-                                                    .text_size(px(12.0))
-                                                    .text_color(p.text_tertiary)
-                                                    .child(format!("{plugin_id} · v{}", text(plugin, "version"))),
-                                            ),
+                                            .child(super::card_parts::identity(plugin)),
                                     )
                                     .child(switch(
                                         ("plugin-toggle", index),
@@ -248,9 +222,11 @@ impl PluginsPage {
                             .line_height(px(22.75))
                             .text_color(p.text_tertiary)
                             .line_clamp(2)
+                            .text_ellipsis()
                             .child(description.to_owned())
                     }),
             )
+            .children(self.tool_grants(index, plugin, cx))
             .child(
                 div()
                     .mt(px(16.0))
@@ -264,7 +240,7 @@ impl PluginsPage {
                         row.child(
                             Button::new(("plugin-configure", index), t!("adminPlugins:configure"))
                                 .variant(ButtonVariant::Soft)
-                                .icon(Icon::Gear)
+                                .icon(Icon::SlidersHorizontal)
                                 .on_click(move |_, _, cx| route::navigate(path.as_str(), cx)),
                         )
                     })
@@ -279,7 +255,7 @@ impl PluginsPage {
                     .child(
                         div().ml_auto().child(
                             Button::new(("plugin-uninstall", index), t!("adminPlugins:uninstall"))
-                                .variant(ButtonVariant::Ghost)
+                                .variant(ButtonVariant::Danger)
                                 .icon(Icon::Trash)
                                 .disabled(busy)
                                 .on_click(

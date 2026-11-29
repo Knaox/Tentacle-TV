@@ -1,6 +1,6 @@
 //! La tuile chiffrée (`StatTile.tsx`) : l'icône dans sa tuile de 36 au ton, l'étiquette, la valeur
 //! (un tiret si elle manque), la ligne de contexte ; en attente, deux blocs.
-use gpui::{Div, FontWeight, ParentElement, Rgba, Styled, div, px};
+use gpui::{Div, FontWeight, ParentElement, Rgba, Styled, div, prelude::FluentBuilder, px};
 use tentacle_gpui_kit::components::{panel, skeleton};
 use tentacle_gpui_kit::{Icon, icon, theme};
 
@@ -34,6 +34,34 @@ pub fn stat_tile(
     glyph: Icon,
     tone: TileTone,
     loading: bool,
+) -> Div {
+    tile(id, label, value, hint, glyph, tone, loading, false)
+}
+
+/// `stat_tile` dont la valeur est un MOT (`ServicesSummary` : `<span className="text-xl">`) : 20 / 28
+/// dans la ligne de 32 du chiffre, à sa ligne de base.
+pub fn word_tile(
+    id: &'static str,
+    label: String,
+    value: Option<String>,
+    hint: Option<String>,
+    glyph: Icon,
+    tone: TileTone,
+    loading: bool,
+) -> Div {
+    tile(id, label, value, hint, glyph, tone, loading, true)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn tile(
+    id: &'static str,
+    label: String,
+    value: Option<String>,
+    hint: Option<String>,
+    glyph: Icon,
+    tone: TileTone,
+    loading: bool,
+    word: bool,
 ) -> Div {
     let p = theme::palette();
     let (fill, ink, value_ink) = tones(tone);
@@ -72,8 +100,11 @@ pub fn stat_tile(
             .child(skeleton((id, 1usize), px(112.0), px(12.0), theme::RADIUS_XS))
     } else {
         // `num mt-3 font-display text-[2rem] font-[650] leading-none`, puis `mt-2 text-xs leading-snug`.
+        // En colonne : des marges de bloc s'y fondraient (taffy), pas des marges de flex.
         div()
             .mt(px(12.0))
+            .flex()
+            .flex_col()
             .child(
                 div()
                     .font_family(theme::FONT_DISPLAY)
@@ -81,7 +112,16 @@ pub fn stat_tile(
                     .line_height(px(32.0))
                     .font_weight(FontWeight(650.0))
                     .text_color(value_ink)
-                    .child(value.unwrap_or_else(|| "—".to_owned())),
+                    .when(word, |line| {
+                        // La ligne garde ses 34 ; le mot (20 / 28) y tombe 8 plus bas, comme le web.
+                        line.h(px(34.0)).pt(px(6.0)).child(
+                            div()
+                                .text_size(px(20.0))
+                                .line_height(px(28.0))
+                                .child(value.clone().unwrap_or_else(|| "—".to_owned())),
+                        )
+                    })
+                    .when(!word, |line| line.child(value.unwrap_or_else(|| "—".to_owned()))),
             )
             .children(hint.map(|hint| {
                 div()

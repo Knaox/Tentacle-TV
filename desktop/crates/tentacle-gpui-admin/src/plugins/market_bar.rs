@@ -6,7 +6,7 @@ use gpui::{
     prelude::FluentBuilder, px,
 };
 use tentacle_gpui_kit::components::SearchField;
-use tentacle_gpui_kit::{t, theme};
+use tentacle_gpui_kit::{glass, t, theme};
 
 use super::{PluginsData, PluginsPage};
 
@@ -55,6 +55,7 @@ impl PluginsPage {
                         .gap(px(8.0))
                         .children(chips.into_iter().enumerate().map(|(index, (id, label, count))| {
                             let on = self.category == id;
+                            let glassy = glass::enabled();
                             div()
                                 .id(("plugins-category", index))
                                 .h(px(32.0))
@@ -66,7 +67,10 @@ impl PluginsPage {
                                 .text_size(px(13.0))
                                 .font_weight(FontWeight::MEDIUM)
                                 .cursor_pointer()
-                                .when(on, |chip| chip.bg(p.accent).text_color(p.on_accent))
+                                // CEF : verre coupé, l'accent à 16 % et son encre ; verre allumé, le violet
+                                // « proéminent » (`lg-glass-prominent`) à encre blanche.
+                                .when(on && !glassy, |chip| chip.bg(p.accent_soft).text_color(p.accent))
+                                .when(on && glassy, |chip| chip.bg(prominent()).text_color(gpui::white()))
                                 .when(!on, |chip| chip.bg(p.fill_soft).text_color(p.text_secondary))
                                 .child(label)
                                 .child(
@@ -83,4 +87,13 @@ impl PluginsPage {
                 )
             })
     }
+}
+
+/// Le violet « proéminent » d'une puce choisie, verre allumé (CEF : `rgba(124,58,237,.94)` → `rgb(109,51,208)`).
+fn prominent() -> gpui::Background {
+    gpui::linear_gradient(
+        180.0,
+        gpui::linear_color_stop(gpui::rgba(0x7c3aedf0), 0.0),
+        gpui::linear_color_stop(gpui::rgb(0x6d33d0), 1.0),
+    )
 }

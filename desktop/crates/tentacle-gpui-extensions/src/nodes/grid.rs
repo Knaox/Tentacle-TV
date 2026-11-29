@@ -5,6 +5,8 @@
 use gpui::{Context, Div, IntoElement, canvas, div, prelude::*, px};
 use tentacle_client::{MoreKind, ViewGridItem, ViewGridLayout, ViewNode};
 
+use tentacle_gpui_kit::cards::preview::external;
+
 use super::card::CardShape;
 use crate::look;
 use crate::pane::Pane;
@@ -72,6 +74,13 @@ impl Pane {
         block = block
             .children(head)
             .children(self.selection_bar(key, select.as_ref(), cx));
+        // Des carrés SANS image (les genres) : les tuiles de raccourci, en grille qui remplit le bloc.
+        if shape == CardShape::Square && items.iter().chain(extra.iter()).all(|item| item.image.is_none()) {
+            let all: Vec<&ViewGridItem> = items.iter().chain(extra.iter()).collect();
+            let width = self.ui.widths.get(key).copied();
+            let tiles = self.shortcut_tiles(key, &all, width, cx);
+            return block.child(self.width_probe(key, cx)).child(tiles);
+        }
         // Hors rangée : la largeur d'une case est celle d'une colonne qui remplit le bloc.
         let fitted = if *row {
             None
@@ -85,6 +94,8 @@ impl Pane {
             .collect::<Vec<_>>();
         block = if *row {
             // La rangée : une piste qui défile de côté ; ses cases gardent leur largeur.
+            // Une mini-carte d'aperçu ouverte : la rangée recule de sa place à gauche (`card_preview.rs`).
+            let cards = super::card_preview::rail_back(cards, external::rail_lead(key, cx));
             block.child(track(look::id(key, "track")).gap(px(GAP)).pb(px(4.0)).children(cards))
         } else {
             let line_gap = if matches!(layout, ViewGridLayout::Poster | ViewGridLayout::Landscape) {

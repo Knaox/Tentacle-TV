@@ -14,7 +14,7 @@ use super::model_nodes::{
     ViewStep, ViewStepState,
 };
 use super::read::{
-    get, read_badge, read_enum, read_id, read_key, read_line, read_list, read_paragraphs, read_tone, record,
+    get, read_align, read_badge, read_enum, read_id, read_key, read_line, read_list, read_paragraphs, read_tone, record,
 };
 
 /// `^[0-9A-Za-z_:-]{1,20}$` : une période que l'extension nomme (« 2026-11 », « 2026-W46 »).
@@ -93,6 +93,7 @@ pub fn read_filters(v: &Value, context: &ReadContext) -> Option<ViewNode> {
         sections,
         result_count: read_total(get(v, "resultCount")),
         live: !matches!(get(v, "live"), Some(Value::Bool(false))),
+        align: read_align(get(v, "align")),
     })
 }
 

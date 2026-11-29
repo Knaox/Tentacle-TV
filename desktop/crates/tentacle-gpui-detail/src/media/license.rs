@@ -6,7 +6,7 @@
 //! kit) devant le titre.
 use gpui::{Div, SharedString, div, prelude::*, px};
 use tentacle_client::{FicheView, LicenseCreator};
-use tentacle_gpui_kit::components::{eyebrow, panel};
+use tentacle_gpui_kit::components::{eyebrow, panel_opaque as panel};
 use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{Icon, bench, i18n, icon};
 

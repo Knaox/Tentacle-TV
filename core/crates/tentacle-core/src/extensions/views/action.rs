@@ -204,6 +204,7 @@ pub fn read_action(value: Option<&Value>, context: &ReadContext) -> Option<ViewA
         tone: read_action_tone(get(raw, "tone")),
         confirm,
         disabled: matches!(get(raw, "disabled"), Some(Value::Bool(true))),
+        pressed: get(raw, "pressed").and_then(Value::as_bool),
         action,
     })
 }

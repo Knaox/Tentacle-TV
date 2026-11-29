@@ -5,10 +5,7 @@
 //!   `0 12px 30px -16px rgba(0,0,0,.9)`, assise `--surface-1` dont l'opacité
 //!   suit le défilement ;
 //! - onglet (`NavTab`) : 38 de haut, 14 de marge, 14/600, `--text-secondary`,
-//!   survol `--fill-subtle` et texte primaire (160 ms).
-//!
-//! Écart : GPUI n'a pas de flou d'arrière-plan (`backdrop-filter: blur(20px)
-//! saturate(1.5)`) — le verre est un aplat translucide.
+//!   survol `--fill-subtle` et texte primaire (160 ms). Verre natif allumé : le vrai verre.
 
 use gpui::{AnimationExt, BoxShadow, Div, Hsla, Pixels, SharedString, Stateful, div, point, prelude::*, px};
 
@@ -150,10 +147,18 @@ pub(crate) fn tab_base(id: SharedString, active: bool) -> Stateful<Div> {
         })
 }
 
-/// « Plus » : grille 17 (tertiaire), libellé, chevron 14 (`NavTabs.tsx`).
-/// « Plus » ; `sheltered` : le libellé de l'onglet actif qu'il abrite (`overflowActive`), qu'il prend.
-pub fn more_tab(open: bool, sheltered: Option<SharedString>) -> Stateful<Div> {
+/// « Plus » : grille 17 (tertiaire), libellé, chevron 14 (`NavTabs.tsx`). `sheltered` : l'onglet actif
+/// qu'il abrite (`overflowActive`) — il prend son icône, pleine et à l'accent (`TabIcon`), et son nom.
+pub fn more_tab(open: bool, sheltered: Option<(Icon, SharedString)>) -> Stateful<Div> {
     let active = sheltered.is_some();
+    let (glyph, ink, label) = match sheltered {
+        Some((glyph, label)) => (glyph, theme::palette().accent, label),
+        None => (
+            Icon::SquaresFour,
+            glass::ink::on_bar(theme::palette().text_tertiary),
+            tentacle_gpui_kit::i18n::tr("nav:more").into(),
+        ),
+    };
     tab_base("nav-more".into(), active)
         .when(active && !glass::enabled(), |tab| tab.bg(theme::palette().fill_medium))
         .when(active && glass::enabled(), |tab| {
@@ -165,12 +170,8 @@ pub fn more_tab(open: bool, sheltered: Option<SharedString>) -> Stateful<Div> {
             tab.bg(theme::palette().fill_subtle)
                 .text_color(theme::palette().text_primary)
         })
-        .child(icon(
-            Icon::SquaresFour,
-            px(17.0),
-            glass::ink::on_bar(theme::palette().text_tertiary),
-        ))
-        .child(sheltered.unwrap_or_else(|| tentacle_gpui_kit::i18n::tr("nav:more").into()))
+        .child(icon(glyph, px(17.0), ink))
+        .child(label)
         .child(more_caret(open))
 }
 
