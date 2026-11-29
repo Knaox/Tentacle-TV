@@ -1,6 +1,6 @@
 # Liquid Glass — le verre de macOS 26 dans le bureau (1.40.0)
 
-> ⚠️ **29/11/2026 — le bureau est l'app GPUI (Rust) de `desktop/`** ; la coquille CEF n'a jamais été livrée et
+> ⚠️ **29/11/2026 — le bureau est l'app GPUI (Rust) de `apps/desktop/`** ; la coquille CEF n'a jamais été livrée et
 > est archivée (code seul, `~/Desktop/Archives bureau Tentacle/`). Ce carnet reste le RELEVÉ des coquilles d'avant ;
 > le bureau d'aujourd'hui : `docs/BUREAU.md`.
 

@@ -200,7 +200,7 @@ router ports and tests them from the outside.
 
 ## Desktop App
 
-Since **1.50.0** the desktop app is a **native Rust app** (`desktop/`), built on [GPUI](https://github.com/zed-industries/zed)
+Since **1.50.0** the desktop app is a **native Rust app** (`apps/desktop/`), built on [GPUI](https://github.com/zed-industries/zed)
 (the UI framework of the Zed editor) over the shared Rust engine (`core/`) — no web view: every screen is native, and
 **libmpv** plays the video (Direct Play, Dolby Vision, HDR, Atmos), composited under the interface in the same window.
 macOS (Apple Silicon, with the real Liquid Glass of macOS 26) is the reference; the Windows build has not yet run on a
@@ -241,7 +241,7 @@ The AppImage needs FUSE (`fuse2` on Arch, `libfuse2t64` on Ubuntu); the install 
 
 **X.Org will never support HDR**: HDR on Linux goes through the Wayland `wp-color-management-v1` protocol. The Linux
 video path of the Rust app (a sub-surface under the interface on Wayland, libmpv's render API on X11) is the next step
-of its player; the playback chain is ready (`desktop/packaging/linux/deps.sh`).
+of its player; the playback chain is ready (`apps/desktop/packaging/linux/deps.sh`).
 
 ### First Launch
 
@@ -372,6 +372,9 @@ apps/
   server-windows/    Tentacle Server packaged for the Microsoft Store
   port-check/        External service that tests remote access from the Internet
   server-e2e/        End-to-end benches against real stacks (never run by `pnpm test`)
+  desktop/           The desktop app in Rust on GPUI — all of it: its cargo workspace (crates tentacle-gpui-*),
+                     tentacle-client (typed façade of the engine), tentacle-updater (desktop updates), packaging,
+                     benches and tools
 
 packages/
   shared/            Types, i18n, contracts and pure rules shared by every client
@@ -382,15 +385,27 @@ packages/
   plugins-api/       Plugin system interfaces
   brand-intro-native/ The start-up animation on TV and mobile
 
-desktop/             The desktop app in Rust on GPUI (its own cargo workspace) and its packaging
-core/                The Rust engine shared by every platform (tentacle-core)
-ui/crates/           tentacle-client (typed façade of the engine), tentacle-updater (desktop updates)
+core/                The Rust engine shared by every platform (tentacle-core) — today the desktop, tomorrow web,
+                     mobile and TV; the root cargo workspace (Cargo.toml, Cargo.lock), next to packages/
 
 stacks/              The two Docker Compose stacks
 brand/               The logo and every icon, generated from one source
 relay/               Cloudflare Worker for TV pairing
 docs/                Design notes, measurements and the server guide
+changelogs/          Release notes per platform (the stores' “What's new”)
+updates/             The versions each store serves (cumulative release notes)
+store-assets/        Store logos and posters
+compat/              What Tentacle knows of each Jellyfin version (tested, never guessed)
+bench/               Benches outside the apps (Octave: a disposable Jellyfin with a sample music library)
+design-system/       The visual language shared by every platform (MASTER.md)
+eslint/              The repository's own lint rules (TV navigation)
+patches/             pnpm patches of third-party packages
+deploy/              Bare-metal server setup (Debian 12: nginx, systemd), the alternative to the Docker stacks
+.github/, .githooks/ CI workflows and their scripts, the commit and push hooks
 ```
+
+At the root, `rust-toolchain.toml`, `rustfmt.toml` and `.cargo/config.toml` serve BOTH cargo workspaces (the engine
+at the root, the desktop in `apps/desktop/`); `versions.json` is the single source of every platform's version.
 
 ### Architecture Overview
 
