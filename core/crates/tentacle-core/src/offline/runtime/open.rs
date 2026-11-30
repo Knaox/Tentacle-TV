@@ -93,7 +93,11 @@ pub async fn open(
             let random = context.random.clone();
             engine.set_session_ids(move || random.hex(16));
             // Les réglages AVANT le démarrage : un réseau interdit ne laisse rien partir.
-            let asked = engine.set_limits(limits, context.now_ms())?;
+            let mut asked = engine.set_limits(limits, context.now_ms())?;
+            // Ouvert en mode hors ligne MANUEL (gardé d'une séance à l'autre) : rien ne part (I-11).
+            if context.net.is_silenced() {
+                asked.extend(engine.suspend_for_system(context.now_ms())?);
+            }
             context.with_state(|state: &mut OfflineState| {
                 state.opened = Some(OfflineOpened {
                     engine,

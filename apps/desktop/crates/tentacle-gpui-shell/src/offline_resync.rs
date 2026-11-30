@@ -1,8 +1,9 @@
 //! La RESYNCHRONISATION des lectures hors ligne — `ConnectivityBinding.tsx` de la référence : une
 //! fois en ligne au démarrage (`bootDrained`), puis à chaque retour du réseau (au plus une fois par
 //! 5 s, `RECONNECT_DEBOUNCE_MS`), le moteur pousse au serveur les positions lues hors ligne et reprend
-//! l'état plus récent du serveur (`syncPlaybackState(uid, "all", { force: true })`). Jamais pendant
-//! une lecture (le moteur le demande à l'appelant).
+//! l'état plus récent du serveur (`syncPlaybackState(uid, "all", { force: true })`), puis PRÉPARE le
+//! hors ligne (`prepareOffline` : instantané de « Reprendre », photos d'avant complétées). Jamais
+//! pendant une lecture (le moteur le demande à l'appelant).
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
@@ -58,6 +59,10 @@ pub fn install(cx: &mut App) {
                     "[hors ligne] resynchronisation des lectures : {}",
                     if result.is_ok() { "faite" } else { "refusée" }
                 );
+                // Puis PRÉPARER le hors ligne (vague 4I) : l'instantané de « Reprendre » tel que l'en ligne
+                // le montre, et la photo complète des titres gardés avant elle (en tâche de fond du moteur).
+                let prepare = OfflineSyncIntent::PrepareOffline;
+                let _ = client.ask(OfflineIntent::Sync(Box::new(prepare))).await;
             })
             .detach();
         }

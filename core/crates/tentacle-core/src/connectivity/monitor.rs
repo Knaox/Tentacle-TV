@@ -75,6 +75,9 @@ pub async fn start(context: &CoreContext, online_interval_ms: u64) {
     let manual = matches!(context.services.store.get(MANUAL_OFFLINE_KEY).await, Ok(Some(value)) if value == "1");
     context.with_state(|monitor: &mut Monitor| monitor.manual = manual);
     follow_net(context);
+    if manual {
+        super::suspend_transfers(context, true);
+    }
     let task = context.clone();
     context.net.on_suspect(move || probe_now(&task, false));
     ensure_timers(context);
