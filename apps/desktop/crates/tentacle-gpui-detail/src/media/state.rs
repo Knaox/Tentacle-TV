@@ -2,7 +2,14 @@
 //! jamais une version. Tant qu'on ne sait pas, ni la fonction ni son absence.
 use gpui::{App, Context, Subscription};
 use tentacle_client::{CapabilitiesAnswer, CapabilitiesEvent, CapabilitiesIntent, Event};
-use tentacle_gpui_kit::{engine, session};
+use tentacle_gpui_kit::{connectivity, engine, session};
+
+/// HORS LIGNE (I-9) : la fiche ne montre que ce que l'appareil garde — le moteur répond depuis le
+/// disque ; ce qui exige le serveur (notes, bandes-annonces, rangées, Watch Together, suppression…) se
+/// tait, sans erreur ni requête.
+pub fn offline(cx: &App) -> bool {
+    connectivity::offline(cx)
+}
 
 /// La fonction est-elle rendue, ici et maintenant ?
 pub fn capability(cx: &App, key: &str) -> bool {
@@ -48,4 +55,20 @@ pub fn follow_capabilities<V: 'static>(cx: &mut Context<V>) -> Subscription {
 /// la fiche se signale peu (une réponse du moteur, un geste, son entrée) et vit seule à l'écran.
 pub fn refresh_on_notify<V: 'static>(cx: &mut Context<V>) -> Subscription {
     cx.observe_self(|_, cx| cx.refresh_windows())
+}
+
+/// Les fonctions du serveur, et la CONNECTIVITÉ : passée hors ligne (ou revenue en ligne), la fiche se
+/// relit — le moteur répond alors depuis ce que l'appareil garde (ou de nouveau du serveur). Seule une
+/// BASCULE compte, pas chaque sonde.
+pub fn follow(cx: &mut Context<super::MediaPage>) -> Subscription {
+    let capabilities = follow_capabilities(cx);
+    let mut was_offline = offline(cx);
+    let connectivity = connectivity::observe(cx, move |page, cx| {
+        let now = offline(cx);
+        if std::mem::replace(&mut was_offline, now) != now {
+            page.reload(cx);
+            cx.notify();
+        }
+    });
+    Subscription::join(capabilities, connectivity)
 }

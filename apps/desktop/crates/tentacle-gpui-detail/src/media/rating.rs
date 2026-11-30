@@ -70,7 +70,7 @@ fn star(index: u8, displayed: u8, cx: &mut Context<MediaPage>) -> Div {
 
 /// La capsule « Votre note » ; rien quand le titre n'est pas notable ou que la fonction manque.
 pub fn rating(page: &MediaPage, view: &FicheView, cx: &mut Context<MediaPage>) -> Option<Div> {
-    if !state::capability(cx, "library.personalRating") {
+    if state::offline(cx) || !state::capability(cx, "library.personalRating") {
         return None;
     }
     page.identity(view)?;

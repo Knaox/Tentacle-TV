@@ -112,8 +112,22 @@ pub async fn handle(context: &CoreContext, intent: FicheIntent) -> Result<FicheA
             let remote = Remote::open(context)?;
             FicheAnswer::LocalExtras(local_extras(&remote, &owners).await?)
         }
-        FicheIntent::FicheView { item_id } => FicheAnswer::FicheView(Box::new(fiche_view(context, &item_id).await?)),
-        FicheIntent::FicheRow { row } => FicheAnswer::FicheRow(fiche_row(context, &row).await?),
+        FicheIntent::FicheView { item_id } => {
+            let mut view = fiche_view(context, &item_id).await?;
+            if crate::connectivity::offline_now(context) {
+                super::offline_scrub::fiche(&mut view);
+            }
+            FicheAnswer::FicheView(Box::new(view))
+        }
+        FicheIntent::FicheRow { row } => {
+            let mut cards = fiche_row(context, &row)
+                .await
+                .or_else(|refusal| offline_empty(context, refusal))?;
+            if crate::connectivity::offline_now(context) {
+                super::offline_scrub::cards(&mut cards);
+            }
+            FicheAnswer::FicheRow(cards)
+        }
         FicheIntent::FicheSaga {
             collection_id,
             current_id,
@@ -137,4 +151,14 @@ pub async fn handle(context: &CoreContext, intent: FicheIntent) -> Result<FicheA
         FicheIntent::PersonProfile { details, today } => FicheAnswer::PersonProfile(person_profile(&details, today)),
         FicheIntent::PersonFacets { entries } => FicheAnswer::PersonFacets(person_facets(&entries)),
     })
+}
+
+/// Hors ligne, une rangée que rien de gardé ne remplit (similaires, collection, extras) est VIDE —
+/// elle ne se montre pas — plutôt qu'un refus (contrat du hors ligne, vague 4I).
+fn offline_empty(context: &CoreContext, refusal: Refusal) -> Result<Vec<FicheCard>, Refusal> {
+    if crate::connectivity::offline_now(context) {
+        Ok(Vec::new())
+    } else {
+        Err(refusal)
+    }
 }

@@ -18,6 +18,10 @@ pub struct DownloadsPage {
     _events: Subscription,
     _session: Subscription,
     _connectivity: Subscription,
+    /// La sélection (I-19) : `None` hors du mode, sinon les fichiers cochés (règles du moteur, `bulk.rs`).
+    pub(super) selection: Option<Vec<f64>>,
+    /// Le menu « Supprimer après visionnage » de la sélection, ouvert.
+    pub(super) bulk_menu: bool,
 }
 
 impl DownloadsPage {
@@ -38,10 +42,12 @@ impl DownloadsPage {
             _session: session::observe(cx, |page, cx| page.reload(cx)),
             // La bascule suit la connectivité (manuelle ou subie).
             _connectivity: connectivity::observe(cx, |_, cx| cx.notify()),
+            selection: None,
+            bulk_menu: false,
         }
     }
 
-    fn reload(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn reload(&mut self, cx: &mut Context<Self>) {
         self.kept.reload(cx, |page| &mut page.kept, ask::kept);
     }
 
@@ -57,6 +63,17 @@ impl DownloadsPage {
         entry.file.expected_size = expected.or(entry.file.expected_size);
         self.kept.set(kept);
         cx.notify();
+    }
+
+    /// Une ligne ; en sélection, sa case (et son clic la coche).
+    fn row(
+        &self,
+        entry: &tentacle_client::OfflineListEntry,
+        hide_series: bool,
+        comma: bool,
+        cx: &mut Context<Self>,
+    ) -> gpui::AnyElement {
+        row::row(entry, (hide_series, self.selected(entry.file.id)), comma, cx)
     }
 
     pub(super) fn gesture(&mut self, file_id: i64, gesture: Gesture, cx: &mut Context<Self>) {
@@ -108,6 +125,8 @@ impl Render for DownloadsPage {
                     ),
             )
             .child(parts::space_meter(used, driver::disk::free_bytes(), comma));
+        // Ce qui n'est plus là sort de la sélection.
+        self.prune(&entries.iter().map(|entry| entry.file.id).collect::<Vec<_>>());
         let (active, done): (Vec<_>, Vec<_>) = entries
             .iter()
             .partition(|entry| entry.file.status != OfflineStatus::Complete);
@@ -116,7 +135,7 @@ impl Render for DownloadsPage {
             body = body.child(parts::empty_state());
         }
         if !active.is_empty() {
-            let rows = active.iter().map(|entry| row::row(entry, false, comma, cx)).collect();
+            let rows = active.iter().map(|entry| self.row(entry, false, comma, cx)).collect();
             body = body.child(parts::section(
                 t!("downloads:activeCount", count = active.len()),
                 None,
@@ -125,12 +144,24 @@ impl Render for DownloadsPage {
         }
         // La bascule « Mode hors ligne », sous l'état vide ou la file (`DownloadsPage.tsx`).
         body = body.child(super::mode::mode_card(cx));
+        // La sélection (I-19) : sur les titres de l'appareil.
+        if !done.is_empty() {
+            let files: Vec<i64> = done.iter().map(|entry| entry.file.id).collect();
+            body = body.child(super::bulk::bar(self, &files, cx));
+        }
         // Les films, puis une section par série (`groups.movies`, `groups.series` : par nom de série).
         let (movies, episodes): (Vec<_>, Vec<_>) = done.into_iter().partition(|entry| entry.series_name.is_none());
         if !movies.is_empty() {
             let summary = t!("downloads:deviceTitles", count = movies.len());
-            let rows = movies.iter().map(|entry| row::row(entry, false, comma, cx)).collect();
-            body = body.child(parts::section(i18n::tr("downloads:sectionMovies"), Some(summary), rows));
+            let rows = movies.iter().map(|entry| self.row(entry, false, comma, cx)).collect();
+            let files = movies.iter().map(|entry| entry.file.id).collect();
+            let toggle = super::bulk::section_toggle(self, "movies", files, cx);
+            body = body.child(parts::section_with(
+                i18n::tr("downloads:sectionMovies"),
+                Some(summary),
+                toggle,
+                rows,
+            ));
         }
         let mut series: Vec<&str> = episodes
             .iter()
@@ -144,8 +175,10 @@ impl Render for DownloadsPage {
                 .filter(|entry| entry.series_name.as_deref() == Some(name))
                 .collect();
             let summary = t!("downloads:episodesCount", count = of.len());
-            let rows = of.iter().map(|entry| row::row(entry, true, comma, cx)).collect();
-            body = body.child(parts::section(name.to_owned(), Some(summary), rows));
+            let rows = of.iter().map(|entry| self.row(entry, true, comma, cx)).collect();
+            let files = of.iter().map(|entry| entry.file.id).collect();
+            let toggle = super::bulk::section_toggle(self, name, files, cx);
+            body = body.child(parts::section_with(name.to_owned(), Some(summary), toggle, rows));
         }
         div()
             .id("offline-downloads")

@@ -159,6 +159,16 @@ pub fn empty_state() -> Div {
 
 /// Une section (`DownloadsSection`) : son titre, son résumé, ses lignes séparées d'un filet.
 pub fn section(title: String, summary: Option<String>, rows: Vec<gpui::AnyElement>) -> Div {
+    section_with(title, summary, None, rows)
+}
+
+/// La même, un geste à droite de l'en-tête (« Tout sélectionner » d'une section, I-19).
+pub fn section_with(
+    title: String,
+    summary: Option<String>,
+    trailing: Option<gpui::AnyElement>,
+    rows: Vec<gpui::AnyElement>,
+) -> Div {
     let p = theme::palette();
     div()
         .rounded(theme::RADIUS_2XL)
@@ -180,7 +190,8 @@ pub fn section(title: String, summary: Option<String>, rows: Vec<gpui::AnyElemen
                         .text_size(px(12.0))
                         .text_color(p.text_tertiary)
                         .child(summary)
-                })),
+                }))
+                .children(trailing.map(|trailing| div().ml_auto().flex_none().child(trailing))),
         )
         .children(
             rows.into_iter()

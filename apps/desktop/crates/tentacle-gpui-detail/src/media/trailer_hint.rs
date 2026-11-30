@@ -55,6 +55,9 @@ impl MediaPage {
 
 /// La ligne, ou rien.
 pub fn line(page: &MediaPage, view: &FicheView, cx: &mut Context<MediaPage>) -> Option<Div> {
+    if super::state::offline(cx) {
+        return None;
+    }
     let hint = &page.actions.hint;
     // La règle, une fois les bandes-annonces de CETTE fiche connues.
     if let Loadable::Ready(trailers) = page.actions.trailers.state()

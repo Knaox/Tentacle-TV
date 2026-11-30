@@ -73,7 +73,11 @@ impl Row {
 
     /// Le rail, s'il a de quoi montrer.
     pub fn shown(&self, cx: &Context<MediaPage>) -> Option<Entity<Rail>> {
-        let rail = self.rail.as_ref().filter(|_| self.synced)?;
+        // Passée hors ligne, la page ne montre plus les rangées du serveur (leurs titres n'y sont pas).
+        let rail = self
+            .rail
+            .as_ref()
+            .filter(|_| self.synced && !super::state::offline(cx))?;
         (!rail.read(cx).is_empty()).then(|| rail.clone())
     }
 
@@ -86,6 +90,10 @@ impl Row {
 impl MediaPage {
     /// Les rangées de la fiche, demandées UNE fois par titre, puis remises à leur rail.
     pub(crate) fn ensure_rows(&mut self, view: &FicheView, cx: &mut Context<Self>) {
+        // Hors ligne : ni extras, ni saga, ni « Fait partie de », ni similaires (le serveur seul les sait).
+        if super::state::offline(cx) {
+            return;
+        }
         self.ensure_extras(view, cx);
         self.ensure_saga(view, cx);
         if self.rows.asked_for.as_deref() != Some(view.id.as_str()) {

@@ -48,6 +48,39 @@ pub(super) async fn local_source(client: &Client, item_id: &str, cx: &AsyncApp) 
     }
 }
 
+/// La séance que le MOTEUR sert (I-10 ; hors ligne : série, voisins GARDÉS, trickplay local), à temps.
+pub(super) async fn served_watch(client: &Client, item_id: &str, cx: &AsyncApp) -> Option<PlaybackWatchItem> {
+    let ask = pin!(super::engine::watch_item(client, item_id));
+    let late = pin!(cx.background_executor().timer(LOOKUP_MAX));
+    match select(ask, late).await {
+        Either::Left((Ok(watch), _)) => Some(watch),
+        _ => None,
+    }
+}
+
+/// L'habillage d'un fichier gardé : la séance du moteur s'il l'a servie (Épisodes, Suivant, aperçu de la
+/// barre), PISTES et reprise restant celles du fichier (le lecteur les lit sur lui) ; sinon sa méta.
+pub(super) fn local_watch(
+    item_id: &str,
+    source: &OfflineLocalSource,
+    served: Option<PlaybackWatchItem>,
+) -> PlaybackWatchItem {
+    let local = watch_of(item_id, source);
+    let Some(served) = served.filter(|served| served.item_id == item_id) else {
+        return local;
+    };
+    PlaybackWatchItem {
+        audio_tracks: local.audio_tracks,
+        subtitle_tracks: local.subtitle_tracks,
+        default_audio_index: local.default_audio_index,
+        default_subtitle_index: local.default_subtitle_index,
+        resume_seconds: local.resume_seconds,
+        media_source_id: None,
+        runtime_seconds: served.runtime_seconds.or(local.runtime_seconds),
+        ..served
+    }
+}
+
 /// Une demande au moteur hors ligne dont la réponse ne change rien (un échec n'arrête pas la lecture).
 async fn tell(client: &Client, intent: OfflineLocalIntent) {
     let _ = client.ask(OfflineIntent::Local(Box::new(intent))).await;
@@ -140,9 +173,14 @@ pub(super) fn progress(item_id: &str, seconds: f64, duration: Option<f64>) -> Op
 
 impl WatchSession {
     /// Le fichier gardé passé au lecteur : la séance est prête sans réseau.
-    pub(super) fn start_local(&mut self, item_id: &str, source: OfflineLocalSource, cx: &mut Context<Self>) {
+    pub(super) fn start_local(
+        &mut self,
+        item_id: &str,
+        (source, served): (OfflineLocalSource, Option<PlaybackWatchItem>),
+        cx: &mut Context<Self>,
+    ) {
         step("local");
-        let watch = Rc::new(watch_of(item_id, &source));
+        let watch = Rc::new(local_watch(item_id, &source, served));
         let load = load_local(&watch, &source);
         self.player.update(cx, |player, cx| player.load(load, cx));
         let mut told = vec![OfflineLocalIntent::SetNowPlaying {
@@ -210,6 +248,34 @@ fn send(client: &Client, intents: Vec<OfflineLocalIntent>, cx: &mut App) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn source() -> OfflineLocalSource {
+        serde_json::from_value(serde_json::json!({
+            "fileId": 1, "variant": "original", "absolutePath": "/x/e.mkv", "subtitleFiles": [],
+            "positionTicks": 300_000_000i64, "played": false, "autoDeleteAfterWatch": false,
+            "autoDeleteDelayMinutes": 0, "deleteScheduledAt": null, "title": "Le Choix",
+            "seriesName": "Breaking Bad", "runtimeTicks": 600_000_000i64, "indexNumber": 2,
+            "parentIndexNumber": 1, "libraryId": null, "seriesId": "s", "audioStreamIndex": null
+        }))
+        .expect("une source")
+    }
+
+    #[test]
+    fn la_seance_du_moteur_porte_serie_voisins_et_trickplay_mais_pas_les_pistes() {
+        let local = local_watch("e", &source(), None);
+        assert!(local.series_id.is_none() && local.next_episode.is_none());
+        let mut served = local.clone();
+        served.series_id = Some("s".into());
+        let next = serde_json::json!({ "itemId": "e3", "title": "S01E03", "imageUrl": null, "description": null });
+        served.next_episode = serde_json::from_value(next).ok();
+        served.resume_seconds = Some(99.0);
+        let merged = local_watch("e", &source(), Some(served.clone()));
+        assert_eq!(merged.series_id.as_deref(), Some("s"));
+        assert!(merged.next_episode.is_some() && merged.next_episode == served.next_episode);
+        assert_eq!(merged.resume_seconds, Some(30.0)); // celle du fichier gardé
+        // Une séance d'un autre titre ne s'applique pas.
+        assert!(local_watch("autre", &source(), Some(served)).series_id.is_none());
+    }
 
     #[test]
     fn nothing_is_saved_before_the_first_second_and_the_end_marks_watched() {

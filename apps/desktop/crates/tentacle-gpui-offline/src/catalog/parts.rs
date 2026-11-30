@@ -78,3 +78,28 @@ pub(super) fn empty(offline: bool) -> Div {
                 .child(i18n::tr("downloads:offlineEmptyMessage")),
         )
 }
+
+/// `ProfileOfflineScreen` : une session de PROFIL n'a rien de gardé à elle.
+pub(super) fn profile_empty() -> Div {
+    let p = theme::palette();
+    div()
+        .mt(px(64.0))
+        .flex()
+        .flex_col()
+        .items_center()
+        .gap(px(12.0))
+        .text_center()
+        .child(
+            div()
+                .text_scale(theme::HEADING_3)
+                .text_color(p.text_primary)
+                .child(i18n::tr("downloads:offlineEmptyTitle")),
+        )
+        .child(
+            div()
+                .max_w(px(460.0))
+                .text_size(px(14.0))
+                .text_color(p.text_secondary)
+                .child(i18n::tr("profilePicker:session.offlineMessage")),
+        )
+}

@@ -14,8 +14,9 @@ use crate::text::{Face, tracked};
 /// `xl:grid-cols-4` : la fiche du bureau a toujours au moins 1280 de large.
 const COLUMNS: usize = 4;
 
-/// Les liens d'un genre ou d'un studio : `/search?genre=…` (`Links` de la référence).
-fn links(kind: &'static str, names: &[String]) -> AnyElement {
+/// Les liens d'un genre ou d'un studio : `/search?genre=…` (`Links` de la référence) ; hors ligne
+/// (`linked` faux), du texte seul — la recherche est au serveur.
+fn links(kind: &'static str, names: &[String], linked: bool) -> AnyElement {
     let p = theme::palette();
     let last = names.len().saturating_sub(1);
     div()
@@ -27,16 +28,20 @@ fn links(kind: &'static str, names: &[String]) -> AnyElement {
             div()
                 .id(SharedString::from(format!("detail.facts.{kind}.{index}")))
                 .flex()
-                .cursor_pointer()
                 .child(
                     div()
-                        .border_b_1()
-                        .border_color(p.border_strong)
-                        .hover(move |style| style.border_color(p.text_primary))
+                        .when(linked, |name| {
+                            name.border_b_1()
+                                .border_color(p.border_strong)
+                                .hover(move |style| style.border_color(p.text_primary))
+                        })
                         .child(name.clone()),
                 )
                 .when(index < last, |link| link.child(","))
-                .on_click(move |_, _, cx| route::navigate(query.as_str(), cx))
+                .when(linked, |link| {
+                    link.cursor_pointer()
+                        .on_click(move |_, _, cx| route::navigate(query.as_str(), cx))
+                })
         }))
         .into_any_element()
 }
@@ -77,6 +82,7 @@ fn runtime(view: &FicheView, text: String) -> AnyElement {
 /// La section ; rien sans aucun fait.
 pub fn section(page: &MediaPage, view: &FicheView, cx: &mut Context<MediaPage>) -> Option<Div> {
     let p = theme::palette();
+    let linked = !super::state::offline(cx);
     let mut facts: Vec<(String, AnyElement)> = Vec::new();
     let mut push = |key: &str, value: AnyElement| facts.push((i18n::tr(key), value));
     if let Some(original) = view
@@ -96,10 +102,10 @@ pub fn section(page: &MediaPage, view: &FicheView, cx: &mut Context<MediaPage>) 
         push("media:detailRating", rating.clone().into_any_element());
     }
     if !view.genres.is_empty() {
-        push("media:detailGenres", links("genre", &view.genres));
+        push("media:detailGenres", links("genre", &view.genres, linked));
     }
     if !view.studios.is_empty() {
-        push("media:studioLabel", links("studio", &view.studios));
+        push("media:studioLabel", links("studio", &view.studios, linked));
     }
     if !view.facts.audio.is_empty() {
         push("media:detailAudio", view.facts.audio.join(", ").into_any_element());

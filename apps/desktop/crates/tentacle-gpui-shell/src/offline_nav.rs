@@ -23,9 +23,11 @@ pub fn tab_entries(cx: &App) -> Vec<(SharedString, SharedString, String)> {
         return Vec::new();
     }
     vec![
+        // « Sur cet appareil » (I-9 : le nom de la page et du menu du compte), pas « Téléchargements »,
+        // trop proche de l'onglet voisin « Gérer les téléchargements ».
         (
             "tab-on-device".into(),
-            i18n::tr("nav:downloads").into(),
+            i18n::tr("nav:onDevice").into(),
             ON_DEVICE.to_owned(),
         ),
         (

@@ -170,7 +170,7 @@ impl MediaPage {
             deletion: Default::default(),
             reveals: reveal::Reveals::new(&item_id),
             _session: session::observe(cx, |page, cx| page.reload(cx)),
-            _capabilities: state::follow_capabilities(cx),
+            _capabilities: state::follow(cx),
             _arriving: state::refresh_on_notify(cx),
             item_id,
             open_season,

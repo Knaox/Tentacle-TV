@@ -12,6 +12,8 @@ use super::{MediaPage, cast, extras, informations, seasons};
 mod license;
 
 pub fn sections(page: &MediaPage, view: &FicheView, window: &mut Window, cx: &mut Context<MediaPage>) -> Div {
+    // Hors ligne (I-9) : saisons, générique, informations — ce que l'appareil garde ; le reste se tait.
+    let online = !super::state::offline(cx);
     div()
         .relative()
         .w_full()
@@ -21,13 +23,17 @@ pub fn sections(page: &MediaPage, view: &FicheView, window: &mut Window, cx: &mu
         .flex_col()
         .gap(px(48.0))
         .children(page.rows.collection.shown(cx))
-        .children(extras::section(page, view, cx).map(|section| page.reveals.wrap("extras", section)))
+        .children(
+            extras::section(page, view, cx)
+                .filter(|_| online)
+                .map(|section| page.reveals.wrap("extras", section)),
+        )
         // `Reveal` : saisons, générique, informations paraissent en fondu à leur entrée dans l'écran.
         .children(seasons::section(page, view, cx).map(|section| page.reveals.wrap("seasons", section)))
         .children(cast::section(page, view, cx).map(|section| page.reveals.wrap("cast", section)))
         .children(informations::section(page, view, cx).map(|section| page.reveals.wrap("facts", section)))
         // La saga d'un film (collection TMDB) : juste avant « Fait partie de » et les similaires.
-        .children(super::rows::saga::section(page, window, cx))
+        .children(super::rows::saga::section(page, window, cx).filter(|_| online))
         // Les collections de la bibliothèque qui le contiennent (Jellyfin 12+), juste avant les similaires.
         .children(page.rows.included_in.shown(cx))
         .children(page.rows.similar.shown(cx))

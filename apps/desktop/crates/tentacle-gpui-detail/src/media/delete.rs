@@ -63,7 +63,10 @@ impl Default for DeleteState {
 
 impl MediaPage {
     pub(crate) fn ensure_deletion(&mut self, view: &FicheView, cx: &mut Context<Self>) {
-        if !DELETABLE.contains(&view.kind.as_str()) || self.deletion.asked_for.as_deref() == Some(view.id.as_str()) {
+        if !DELETABLE.contains(&view.kind.as_str())
+            || super::state::offline(cx)
+            || self.deletion.asked_for.as_deref() == Some(view.id.as_str())
+        {
             return;
         }
         self.deletion.asked_for = Some(view.id.clone());
@@ -78,6 +81,9 @@ impl MediaPage {
 
 /// La capsule « ⋯ » et son menu ; rien si le compte ne peut pas supprimer ce titre.
 pub fn more(page: &MediaPage, view: &FicheView, cx: &mut Context<MediaPage>) -> Option<Div> {
+    if super::state::offline(cx) {
+        return None;
+    }
     let entry = page.deletion.entry.get().cloned().flatten()?;
     let open = page.deletion.menu;
     let trigger = capsule().px(px(6.0)).child(

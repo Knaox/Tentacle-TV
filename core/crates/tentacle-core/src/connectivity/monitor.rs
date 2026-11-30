@@ -56,6 +56,7 @@ impl Monitor {
 }
 
 pub(super) fn say(context: &CoreContext) {
+    follow_net(context);
     let view = super::current(context);
     context.events.emit(&Event::Connectivity(ConnectivityEvent::Changed {
         view: Box::new(view),
@@ -73,6 +74,10 @@ pub async fn start(context: &CoreContext, online_interval_ms: u64) {
     }
     let manual = matches!(context.services.store.get(MANUAL_OFFLINE_KEY).await, Ok(Some(value)) if value == "1");
     context.with_state(|monitor: &mut Monitor| monitor.manual = manual);
+    follow_net(context);
+    if manual {
+        super::suspend_transfers(context, true);
+    }
     let task = context.clone();
     context.net.on_suspect(move || probe_now(&task, false));
     ensure_timers(context);
@@ -80,8 +85,28 @@ pub async fn start(context: &CoreContext, online_interval_ms: u64) {
     let _ = context.timers.after(START_DELAY_MS, move || probe_now(&task, true));
 }
 
-/// La cadence voulue : 15 s hors ligne, celle de la plateforme en ligne (sonde légère).
+/// Ce que le réseau du cœur sait du sondeur : hors ligne (les reprises s'arrêtent net), et le
+/// SILENCE du mode manuel — plus rien ne part, sonde comprise (I-11, `net::silence`).
+fn follow_net(context: &CoreContext) {
+    let (offline, manual) = context.read_state(|monitor: &Monitor| {
+        (
+            monitor.manual || monitor.hysteresis().reachable == Some(false),
+            monitor.manual,
+        )
+    });
+    context.net.set_offline(offline);
+    context.net.set_silenced(manual);
+}
+
+/// La cadence voulue : 15 s hors ligne, celle de la plateforme en ligne (sonde légère) — et AUCUNE
+/// sonde en mode manuel : rien ne part tant que l'utilisateur n'en sort pas (`set_manual`).
 fn ensure_timers(context: &CoreContext) {
+    if context.read_state(|monitor: &Monitor| monitor.manual) {
+        if let Some((_, previous)) = context.with_state(|monitor: &mut Monitor| monitor.interval.take()) {
+            previous.cancel();
+        }
+        return;
+    }
     let (online, wanted, current) = context.read_state(|monitor: &Monitor| {
         let online = monitor.hysteresis().reachable == Some(true) && !monitor.manual;
         let wanted = if online {
@@ -126,7 +151,11 @@ pub async fn run(context: &CoreContext, latency_only: bool) {
         }
         (busy, monitor.device_offline)
     });
-    if busy {
+    // Le mode manuel se tait : une sonde n'y part pas (et ne compterait qu'un échec du silence).
+    if busy || context.net.is_silenced() {
+        if !busy {
+            context.with_state(|monitor: &mut Monitor| monitor.probing = false);
+        }
         return;
     }
     let result = probe::run(context, latency_only, device_offline).await;
@@ -206,6 +235,8 @@ pub async fn set_manual(context: &CoreContext, on: bool) {
     if context.with_state(|monitor: &mut Monitor| std::mem::replace(&mut monitor.manual, on)) == on {
         return;
     }
+    // Le silence suit le geste AVANT tout : en sortir laisse partir la sonde qui suit.
+    follow_net(context);
     let _ = if on {
         context.services.store.set(MANUAL_OFFLINE_KEY, "1").await
     } else {

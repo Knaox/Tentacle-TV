@@ -245,7 +245,12 @@ pub async fn handle(context: &CoreContext, intent: OfflineTitleIntent) -> Result
             if items.is_empty() {
                 return Err(Refusal("offline_not_keepable"));
             }
+            let kept: Vec<String> = items.iter().map(|item| item.item_id.clone()).collect();
             let outcome = enqueue_items(context, items, free_bytes, None)?;
+            // La PHOTO de chaque titre gardé, prise par le moteur pendant le transfert (vague 4I).
+            if outcome.accepted {
+                crate::offline::photo::after_keep(context, kept);
+            }
             let lang = lang.as_deref().unwrap_or("fr");
             OfflineTitleAnswer::KeepTitle(OfflineTitleKept {
                 needed_text: size_text(outcome.needed_bytes, lang),

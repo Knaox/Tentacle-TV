@@ -9,6 +9,9 @@
 
 use std::cmp::Ordering;
 
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
 use super::entry::{OfflineCatalogEntry, slice_end, sort_order};
 use super::offline_groups::{by_episode_number, series_key_of_entry};
 use crate::offline::rules::js_math::js_max;
@@ -58,6 +61,46 @@ pub fn pick_resume_entries(entries: &[OfflineCatalogEntry], max: f64) -> Vec<Off
         .iter()
         .map(|entry| (*entry).clone())
         .collect()
+}
+
+/// L'INSTANTANÉ de « Reprendre » EN LIGNE (vague 4I, I-12) : les titres que Tentacle y montrait (un
+/// épisode par série, `dedup_resume_by_series`), et quand (epoch MILLISECONDES).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct OfflineResumeSnapshot {
+    pub taken_at: f64,
+    pub ids: Vec<String>,
+}
+
+/// « Reprendre » HORS LIGNE comme en ligne : les titres entamés que l'instantané montrait, plus ceux
+/// que l'appareil a lus APRÈS lui ; UN épisode par série (le plus récemment lu), comme la rangée en
+/// ligne. Sans instantané (jamais vu en ligne depuis la mise à jour) : les entamés, un par série.
+pub fn pick_resume_entries_since(
+    entries: &[OfflineCatalogEntry],
+    snapshot: Option<&OfflineResumeSnapshot>,
+    max: f64,
+) -> Vec<OfflineCatalogEntry> {
+    let shown = |entry: &OfflineCatalogEntry| {
+        snapshot.is_none_or(|snapshot| {
+            snapshot.ids.contains(&entry.item_id) || entry.last_played_at.is_some_and(|at| at > snapshot.taken_at)
+        })
+    };
+    let resume = sorted(
+        entries.iter().filter(|entry| is_in_progress(entry) && shown(entry)),
+        by_recency,
+    );
+    let mut keys: Vec<String> = Vec::new();
+    let mut out: Vec<OfflineCatalogEntry> = Vec::new();
+    for entry in resume {
+        let key = highlight_key(entry);
+        if !keys.contains(&key) {
+            keys.push(key);
+            out.push(entry.clone());
+        }
+    }
+    out.truncate(slice_end(out.len(), max));
+    out
 }
 
 /// Une série ne prend qu'une diapositive ; un film vaut pour lui-même.

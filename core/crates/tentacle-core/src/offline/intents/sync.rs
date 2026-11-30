@@ -46,6 +46,12 @@ pub enum OfflineSyncIntent {
     /// demande au serveur s'ils lui sont toujours visibles).
     #[serde(rename = "completeItemIds")]
     CompleteItemIds,
+    /// PRÉPARER le hors ligne, EN LIGNE (vague 4I) : l'instantané de « Reprendre » tel que Tentacle le
+    /// montre (I-12), puis, en tâche de fond, la photo des titres gardés avant la photo du moteur (v7)
+    /// — une fois, un titre à la fois. Après chaque tour complet (`syncPlaybackState { all }`). Hors
+    /// ligne, pendant un profil, moteur fermé : rien.
+    #[serde(rename = "prepareOffline")]
+    PrepareOffline,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -58,6 +64,8 @@ pub enum OfflineSyncAnswer {
     SyncPlaybackState(OfflineSyncResult),
     #[serde(rename = "completeItemIds")]
     CompleteItemIds(Vec<String>),
+    #[serde(rename = "prepareOffline")]
+    PrepareOffline(()),
 }
 
 pub async fn handle(context: &CoreContext, intent: OfflineSyncIntent) -> Result<OfflineSyncAnswer, Refusal> {
@@ -77,5 +85,11 @@ pub async fn handle(context: &CoreContext, intent: OfflineSyncIntent) -> Result<
             })?,
             None => Vec::new(),
         }),
+        OfflineSyncIntent::PrepareOffline => {
+            if crate::offline::resume_snapshot::refresh(context).await {
+                crate::offline::photo::resume_pending(context);
+            }
+            OfflineSyncAnswer::PrepareOffline(())
+        }
     })
 }

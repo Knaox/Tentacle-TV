@@ -10,7 +10,7 @@ use tentacle_gpui_kit::{Icon, i18n, icon};
 use super::sheet::KeepSheet;
 
 /// `AUTO_DELETE_DELAYS` et leurs libellés (`DELAY_LABEL_KEYS`).
-const DELAYS: [(i64, &str); 5] = [
+pub(crate) const DELAYS: [(i64, &str); 5] = [
     (0, "downloads:autoDeleteImmediate"),
     (60, "downloads:autoDeleteDelay1h"),
     (360, "downloads:autoDeleteDelay6h"),
@@ -18,7 +18,7 @@ const DELAYS: [(i64, &str); 5] = [
     (1440, "downloads:autoDeleteDelay24h"),
 ];
 
-fn delay_label(delay: Option<i64>) -> String {
+pub(crate) fn delay_label(delay: Option<i64>) -> String {
     let key = delay
         .and_then(|minutes| DELAYS.iter().find(|(value, _)| *value == minutes))
         .map_or("downloads:autoDeleteOff", |(_, key)| key);

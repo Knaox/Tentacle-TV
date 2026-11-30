@@ -21,13 +21,15 @@ use tentacle_gpui_kit::{connectivity, session};
 use crate::offline_nav::ON_DEVICE;
 
 /// Ce qui reste hors ligne (préfixes de chemin) : le catalogue, les transferts, les fiches
-/// hors ligne, le lecteur, Octave (sa bascule décide seule), les réglages de l'appareil — et
+/// hors ligne, la FICHE d'un titre (I-9 : la même qu'en ligne, nourrie par le moteur depuis ce que
+/// l'appareil garde), le lecteur, Octave (sa bascule décide seule), les réglages de l'appareil — et
 /// « Qui regarde ? » (une PORTE chez la référence, jamais arrachée) : c'est lui qui dit que le
 /// serveur ne répond pas et offre ses sorties (`profiles/unreachable.rs` de `comptes`).
-const OFFLINE_PAGES: [&str; 7] = [
+const OFFLINE_PAGES: [&str; 8] = [
     ON_DEVICE,
     "/downloads",
     "/offline/",
+    "/media/",
     "/watch/",
     "/octave",
     "/settings",
@@ -110,12 +112,13 @@ mod tests {
     fn hors_ligne_seules_les_pages_sans_serveur_restent() {
         assert_eq!(redirect("/", true, true, false), Some(ON_DEVICE));
         assert_eq!(redirect("/library/abc", true, true, false), Some(ON_DEVICE));
-        assert_eq!(redirect("/media/abc", true, true, false), Some(ON_DEVICE));
         for kept in [
             ON_DEVICE,
             "/downloads",
             "/offline/item/a",
             "/offline/series/b",
+            "/media/abc",
+            "/media/abc?season=s2",
             "/watch/c",
             "/octave",
             "/settings/appearance",

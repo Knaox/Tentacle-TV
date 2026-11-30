@@ -2,7 +2,7 @@
 //! (`font-display text-heading-3`), le message (14 / 1,625, tertiaire), puis, calés à droite à 8
 //! d'écart : « Annuler » (`btn-soft`) et l'action (`btn-solid`, ou `btn-danger` pour un geste qui
 //! détruit). Pendant l'action (`set_pending`), les deux boutons sont désactivés. Échap et le voile
-//! annulent (la modale).
+//! annulent (la modale) ; ENTRÉE confirme (`modal::open_with_primary`, I-21).
 //!
 //! ```ignore
 //! components::confirm_dialog(cx, ConfirmSpec { title, message, confirm, cancel, danger: true },
@@ -52,13 +52,20 @@ pub fn confirm_dialog(
     on_confirm: impl Fn(&WeakEntity<ConfirmDialog>, &mut Window, &mut App) + 'static,
 ) {
     let on_confirm: OnConfirm = Rc::new(on_confirm);
-    modal::open(cx, 420.0, move |_, cx| {
-        cx.new(|_| ConfirmDialog {
+    // Entrée confirme, comme un clic sur l'action — jamais pendant qu'elle est en cours (I-21).
+    modal::open_with_primary(cx, 420.0, move |_, cx| {
+        let dialog = cx.new(|_| ConfirmDialog {
             spec,
             pending: false,
-            on_confirm,
-        })
-        .into()
+            on_confirm: on_confirm.clone(),
+        });
+        let me = dialog.downgrade();
+        let primary: modal::Primary = Rc::new(move |window, cx| {
+            if me.upgrade().is_some_and(|dialog| !dialog.read(cx).pending) {
+                on_confirm(&me, window, cx);
+            }
+        });
+        (dialog.into(), primary)
     });
 }
 

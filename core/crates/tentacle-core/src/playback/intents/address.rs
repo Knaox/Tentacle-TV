@@ -84,6 +84,11 @@ pub enum PlaybackAddressAnswer {
 }
 
 pub fn handle(context: &CoreContext, intent: PlaybackAddressIntent) -> Result<PlaybackAddressAnswer, Refusal> {
+    if crate::connectivity::offline_now(context)
+        && let Some(answer) = offline_address(context, &intent)
+    {
+        return Ok(answer);
+    }
     let addressing = MediaAddressing::of(context)?;
     Ok(match intent {
         PlaybackAddressIntent::MediaImageUrl {
@@ -142,5 +147,42 @@ pub fn handle(context: &CoreContext, intent: PlaybackAddressIntent) -> Result<Pl
                 sheet_height: info.height * info.tile_height,
             })
         }
+    })
+}
+
+/// Hors ligne : les images et les planches trickplay GARDÉES, en `file://` (contrat du hors ligne,
+/// vague 4I) — jamais une adresse du serveur. `None` : ce qui n'a pas de pendant local (un flux).
+fn offline_address(context: &CoreContext, intent: &PlaybackAddressIntent) -> Option<PlaybackAddressAnswer> {
+    use crate::offline::local_server::{local_image, trickplay_tile};
+    Some(match intent {
+        PlaybackAddressIntent::MediaImageUrl {
+            item_id, image_type, ..
+        } => PlaybackAddressAnswer::MediaImageUrl(local_image(context, item_id, image_type)),
+        PlaybackAddressIntent::TrickplayTileUrl {
+            item_id,
+            width,
+            tile_index,
+            ..
+        } => PlaybackAddressAnswer::TrickplayTileUrl(
+            trickplay_tile(context, item_id, *width, *tile_index).unwrap_or_default(),
+        ),
+        PlaybackAddressIntent::TrickplayFrame {
+            item_id,
+            selection,
+            position_ms,
+        } => {
+            let info = &selection.info;
+            let tile = get_trickplay_tile(*position_ms, info);
+            PlaybackAddressAnswer::TrickplayFrame(PlaybackTrickplayFrame {
+                url: trickplay_tile(context, item_id, selection.width, tile.tile_index).unwrap_or_default(),
+                x: tile.x_in_tile,
+                y: tile.y_in_tile,
+                width: info.width,
+                height: info.height,
+                sheet_width: info.width * info.tile_width,
+                sheet_height: info.height * info.tile_height,
+            })
+        }
+        PlaybackAddressIntent::StreamAddress { .. } => return None,
     })
 }
