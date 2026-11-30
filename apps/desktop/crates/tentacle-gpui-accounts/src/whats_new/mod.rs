@@ -79,8 +79,11 @@ pub fn consider(cx: &mut App) {
     if waits_on(&route::current(cx).path) || modal::is_open(cx) || crate::profiles::curtain_down(cx) {
         return;
     }
-    // L'affiche d'invitation de la Famille passe AVANT.
+    // L'affiche d'invitation de la Famille passe AVANT. Pas encore tranchée : on la relance — elle
+    // aussi s'est écartée pendant le rideau de « Qui regarde ? », et seule la porte se repose la
+    // question à sa levée (sinon les nouveautés attendaient pour toujours). Tranchée, elle revient ici.
     if !crate::family_invite::decided(cx) {
+        crate::family_invite::consider(cx);
         return;
     }
     cx.global_mut::<Gate>().asking = true;
