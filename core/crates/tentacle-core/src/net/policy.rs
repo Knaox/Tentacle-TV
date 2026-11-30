@@ -47,6 +47,10 @@ pub struct NetPolicy {
 struct Inner {
     timeout_ms: Cell<u32>,
     offline: Cell<bool>,
+    /// Le mode hors ligne MANUEL : RIEN ne part (I-11, `silence.rs`).
+    silenced: Cell<bool>,
+    /// Les requêtes et sockets retenues depuis le démarrage (le relevé de banc).
+    held: Cell<u64>,
     language: RefCell<Option<String>>,
     suspect: RefCell<Vec<SuspectListener>>,
     refused: RefCell<Vec<RefusedListener>>,
@@ -60,6 +64,8 @@ impl Default for NetPolicy {
             inner: Rc::new(Inner {
                 timeout_ms: Cell::new(DEFAULT_REQUEST_TIMEOUT_MS),
                 offline: Cell::new(false),
+                silenced: Cell::new(false),
+                held: Cell::new(0),
                 language: RefCell::new(None),
                 suspect: RefCell::default(),
                 refused: RefCell::default(),
@@ -92,6 +98,25 @@ impl NetPolicy {
 
     pub fn set_offline(&self, offline: bool) {
         self.inner.offline.set(offline);
+    }
+
+    /// Le mode hors ligne MANUEL : le transport de l'hôte ne laisse plus RIEN partir — ni requête,
+    /// ni socket, sonde comprise (I-11). Posé par le sondeur (`connectivity::monitor`).
+    pub fn is_silenced(&self) -> bool {
+        self.inner.silenced.get()
+    }
+
+    pub fn set_silenced(&self, silenced: bool) {
+        self.inner.silenced.set(silenced);
+    }
+
+    /// Combien de requêtes et de sockets le silence a retenues (le relevé « rien ne part »).
+    pub fn held_count(&self) -> u64 {
+        self.inner.held.get()
+    }
+
+    pub(crate) fn count_held(&self) {
+        self.inner.held.set(self.inner.held.get().saturating_add(1));
     }
 
     /// La langue de l'interface : Jellyfin 12 y nomme pistes et libellés.

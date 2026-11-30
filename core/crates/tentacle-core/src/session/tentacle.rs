@@ -133,6 +133,11 @@ impl TentacleClient {
     /// qui lisent `home-layout` ensemble ne le font partir qu'une fois ; une écriture ouvre une
     /// nouvelle époque.
     pub async fn send(&self, request: HttpRequest, path: &str) -> Result<HttpResponse, TentacleError> {
+        // Hors ligne (manuel, ou serveur confirmé injoignable) : rien ne part, le refus est immédiat
+        // (contrat du hors ligne, vague 4I) — jamais un délai de 12 s sur un serveur qu'on sait muet.
+        if crate::connectivity::offline_now(&self.context) {
+            return Err(TentacleError::Transport(TransportError::Unreachable));
+        }
         let http = &self.context.host.http;
         let response = match self
             .context

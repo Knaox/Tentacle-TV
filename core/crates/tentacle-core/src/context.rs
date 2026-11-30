@@ -104,7 +104,18 @@ pub struct CoreContext {
 }
 
 impl CoreContext {
-    pub fn new(host: Host, storage: Storage) -> Self {
+    pub fn new(mut host: Host, storage: Storage) -> Self {
+        // Le mode hors ligne MANUEL ne laisse rien partir (I-11) : le transport et les sockets de
+        // l'hôte passent par la politique réseau, qui se tait quand le sondeur le dit (`net::silence`).
+        let net = NetPolicy::default();
+        host.http = Rc::new(crate::net::SilencedHttp {
+            inner: host.http.clone(),
+            net: net.clone(),
+        });
+        host.sockets = Rc::new(crate::net::SilencedSockets {
+            inner: host.sockets.clone(),
+            net: net.clone(),
+        });
         let tasks = Tasks::new(host.spawner.clone());
         let timers = Timers::new(host.clock.clone(), host.sleeper.clone(), tasks.clone());
         let events = EventBus::default();
@@ -116,7 +127,7 @@ impl CoreContext {
         Self {
             random: Random::new(host.entropy.clone()),
             services: HostServices::new(bridge),
-            net: NetPolicy::default(),
+            net,
             session: SessionState::default(),
             capabilities: CapabilitiesState::default(),
             states: StateSlots::default(),

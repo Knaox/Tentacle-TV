@@ -70,6 +70,13 @@ pub enum ConnectivityEvent {
     MigrationEnded,
 }
 
+/// Le moteur est-il HORS LIGNE ? Le mode manuel, ou le serveur confirmé injoignable (`reachable ==
+/// false`) — « pas encore sondé » n'en est pas. La même règle que `connectivity::offline` du bureau :
+/// les écrans et le moteur disent la même chose (contrat du hors ligne, vague 4I).
+pub fn offline_now(context: &CoreContext) -> bool {
+    context.read_state(|monitor: &monitor::Monitor| monitor.manual || monitor.hysteresis().reachable == Some(false))
+}
+
 /// La vue à cet instant.
 pub fn current(context: &CoreContext) -> ConnectivityView {
     let declared = context.capabilities.server_has("server.databaseMigration");
