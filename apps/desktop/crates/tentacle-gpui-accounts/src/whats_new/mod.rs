@@ -5,6 +5,7 @@
 //! faire) se retente au changement suivant de la session. Fermer, par n'importe quel geste, marque
 //! la version vue (`whatsNewSeen`). L'invitation de la galerie passe APRÈS (`decided`).
 mod parts;
+mod scene;
 mod view;
 
 use gpui::{App, AppContext, Context, Entity, Global, Subscription};

@@ -2,14 +2,14 @@
 //! plus) — en-tête (« Nouveautés », « Version x » ou « Depuis la version x »), la colonne des
 //! nouveautés (240), le panneau (la scène, la pastille de sorte, « n / N », le titre, le texte,
 //! « Voir dans l'app »), le pied (Précédent, les points ou la jauge, Suivant / Terminé). ← → Début Fin.
-//! Écart assumé : la SCÈNE animée de CEF n'est pas dessinée — un cadre 16:9 neutre à sa place.
+//! La SCÈNE (J-4) : un faux morceau de l'app aux vraies affiches, joué en boucle (`scene`).
 use gpui::{
     Context, FocusHandle, Focusable, IntoElement, KeyDownEvent, ParentElement, Render, SharedString, Styled, Window,
-    div, prelude::*, px, relative,
+    div, prelude::*, px,
 };
 use tentacle_client::{WhatsNewFeature, WhatsNewSelection};
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, modal};
-use tentacle_gpui_kit::{Icon, bench, icon, route, t, theme};
+use tentacle_gpui_kit::{bench, route, t, theme};
 
 use crate::text::tracked_title;
 
@@ -17,6 +17,7 @@ pub struct WhatsNewView {
     pub(super) selection: WhatsNewSelection,
     pub(super) index: usize,
     focus: FocusHandle,
+    scenes: super::scene::SceneHost,
 }
 
 pub(super) fn tr(key: &str) -> String {
@@ -29,10 +30,12 @@ impl WhatsNewView {
         focus.focus(window, cx);
         // Fermée par n'importe quel geste (croix, Échap, voile, Terminé, lien) : la version est vue.
         cx.on_release(|_, cx| super::closed(cx)).detach();
+        let scenes = super::scene::SceneHost::new(window, cx, |view: &mut Self| &mut view.scenes);
         Self {
             selection,
             index: 0,
             focus,
+            scenes,
         }
     }
 
@@ -41,6 +44,7 @@ impl WhatsNewView {
         let next = index.clamp(0, last) as usize;
         if next != self.index {
             self.index = next;
+            self.scenes.restart();
             cx.notify();
         }
     }
@@ -94,27 +98,15 @@ impl WhatsNewView {
             .child(list)
     }
 
-    fn stage(&self, window: &mut Window, cx: &mut Context<Self>) -> gpui::Stateful<gpui::Div> {
+    fn stage(&mut self, window: &mut Window, cx: &mut Context<Self>) -> gpui::Stateful<gpui::Div> {
         let p = theme::palette();
         let feature = self.feature().clone();
         let count = self.selection.features.len();
-        let scene = div().mx_auto().w_full().max_w(px(600.0)).child(
-            div()
-                .w_full()
-                .pb(relative(9.0 / 16.0))
-                .relative()
-                .rounded(theme::RADIUS_XL)
-                .bg(p.surface_2)
-                .child(
-                    div()
-                        .absolute()
-                        .inset_0()
-                        .flex()
-                        .items_center()
-                        .justify_center()
-                        .child(icon(Icon::Sparkle, px(40.0), p.text_quaternary)),
-                ),
-        );
+        let scene = div()
+            .mx_auto()
+            .w_full()
+            .max_w(px(600.0))
+            .child(self.scenes.element(feature.scene, window, cx));
         let route = feature.route.map(str::to_owned);
         div()
             .id("whatsNew.stage")
