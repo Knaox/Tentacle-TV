@@ -210,7 +210,7 @@ pub fn inked_capsule_button(id: &'static str, glyph: Icon, ink: Rgba, brightens:
 fn toggles(page: &MediaPage, view: &FicheView, cx: &mut Context<MediaPage>) -> Option<Div> {
     // Hors ligne (I-9) : seule la pastille de ce que l'appareil garde — le reste écrit au serveur.
     if super::state::offline(cx) {
-        let kept = super::keep::button(page, view).filter(|_| KEEP_OFFLINE && page.offline_shown(cx))?;
+        let kept = super::keep::offline_button(page, view, cx)?;
         return Some(capsule().gap(px(2.0)).px(px(6.0)).child(kept));
     }
     let data = &view.user_data;

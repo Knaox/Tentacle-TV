@@ -234,6 +234,14 @@ fn ring(ratio: f32) -> impl IntoElement {
     .inset(px(RING_INSET))
 }
 
+/// Hors ligne (I-9) : la pastille d'un film ou d'un épisode GARDÉ en entier seulement (son clic mène aux
+/// transferts) — garder une série, une saison ou un titre absent exige le serveur.
+pub fn offline_button(page: &MediaPage, view: &FicheView, cx: &App) -> Option<Stateful<Div>> {
+    let entry = page.kept.entry.get().cloned().flatten()?;
+    let complete = view.kind != "Series" && entry.file.status == OfflineStatus::Complete;
+    button(page, view).filter(|_| complete && page.offline_shown(cx))
+}
+
 /// Le bouton de la capsule (44, `icon-btn`), s'il a un sens pour ce titre.
 pub fn button(page: &MediaPage, view: &FicheView) -> Option<Stateful<Div>> {
     let series = view.kind == "Series";
