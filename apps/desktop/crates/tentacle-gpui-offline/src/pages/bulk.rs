@@ -34,7 +34,7 @@ impl DownloadsPage {
     pub(super) fn selected(&self, id: i64) -> Option<bool> {
         self.selection
             .as_ref()
-            .map(|selection| selection.iter().any(|known| *known == id as f64))
+            .map(|selection| selection.contains(&(id as f64)))
     }
 
     /// La liste a changé : ce qui n'y est plus sort de la sélection (`pruneSelection`).

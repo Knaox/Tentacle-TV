@@ -278,7 +278,7 @@ pub fn actions(
         .gap(px(12.0))
         .children(play(page, view))
         .children(browse_collection(page, view, cx))
-        .children(trailer(page, view))
+        .children(trailer(page, view).filter(|_| !super::state::offline(cx)))
         .children(toggles(page, view, cx))
         .children(rating::rating(page, view, cx))
         .children(super::delete::more(page, view, cx))
