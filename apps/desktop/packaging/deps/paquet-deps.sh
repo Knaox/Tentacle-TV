@@ -33,7 +33,7 @@ MPV_BASE=ab0467ff24c2efc995b2b6e6b50a8b0912d373a6
 export MACOSX_DEPLOYMENT_TARGET=14.0
 [[ "${1:-}" == "--force" ]] && rm -rf "$prefix" "$root/stamps" "$mpvsrc/build"
 mkdir -p "$root/src" "$prefix/lib/pkgconfig" "$root/stamps"
-"$here/paquet-libs.sh"
+bash "$here/paquet-libs.sh"  # par bash : git ne garde pas le bit d’exécution (core.fileMode=false)
 export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig" PKG_CONFIG_PATH=""
 # zlib et libcurl du système (SDK) : décrites ici pour que pkg-config les trouve sans Homebrew.
 sdk="$(xcrun --show-sdk-path)"
