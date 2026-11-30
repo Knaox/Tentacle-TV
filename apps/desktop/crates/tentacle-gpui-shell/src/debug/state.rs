@@ -14,6 +14,9 @@ pub const PANEL_POS_KEY: &str = "tentacle_debug_panel_pos";
 pub const PANEL_SIZE_KEY: &str = "tentacle_debug_panel_size";
 pub const TAB_KEY: &str = "tentacle_debug_onglet";
 pub const FOLDED_KEY: &str = "tentacle_debug_sections_pliees";
+/// Épinglé (`"1"`) : le menu reste pendant la lecture ; sinon (défaut) il se retire avec les
+/// commandes du lecteur et revient avec elles (I-2).
+pub const PINNED_KEY: &str = "tentacle_debug_epingle";
 
 /// La taille du bouton replié (« DEBUG »), pour le poser en bas à droite au départ.
 pub const BUTTON_SIZE: Size<Pixels> = size(px(72.0), px(26.0));
@@ -56,6 +59,8 @@ pub struct DebugMenu {
     pub panel: Point<Pixels>,
     pub panel_size: Option<Size<Pixels>>,
     pub folded: HashSet<String>,
+    /// Épinglé : visible même quand les commandes du lecteur se retirent.
+    pub pinned: bool,
     pub drag: Option<Drag>,
     /// La phrase du pied : le retour du dernier geste.
     pub feedback: Option<(String, Instant)>,
@@ -79,6 +84,12 @@ fn read_size(cx: &App) -> Option<Size<Pixels>> {
     Some(size(px(value["w"].as_f64()? as f32), px(value["h"].as_f64()? as f32)))
 }
 
+/// La règle d'I-2 : épinglé, toujours là ; désépinglé, avec les commandes du lecteur (toujours
+/// « visibles » hors lecture) ; jamais retiré au milieu d'un glisser.
+pub fn menu_shown(pinned: bool, controls_visible: bool, dragging: bool) -> bool {
+    pinned || controls_visible || dragging
+}
+
 impl DebugMenu {
     pub fn new(cx: &mut App) -> Self {
         let folded = device::get(FOLDED_KEY, cx)
@@ -95,6 +106,7 @@ impl DebugMenu {
             panel: read_point(PANEL_POS_KEY, cx).unwrap_or(point(px(16.0), px(16.0))),
             panel_size: read_size(cx),
             folded: folded.into_iter().collect(),
+            pinned: device::get(PINNED_KEY, cx).as_deref() == Some("1"),
             drag: None,
             feedback: None,
             statuses: HashMap::new(),
@@ -137,6 +149,24 @@ impl DebugMenu {
         let list: Vec<&String> = self.folded.iter().collect();
         device::set(FOLDED_KEY, &json!(list).to_string(), cx);
         cx.notify();
+    }
+
+    /// Épingler / désépingler ; le choix se garde sur l'appareil.
+    pub fn toggle_pin(&mut self, cx: &mut Context<Self>) {
+        self.pinned = !self.pinned;
+        device::set(PINNED_KEY, if self.pinned { "1" } else { "0" }, cx);
+        let said = if self.pinned {
+            "épinglé : il reste pendant la lecture"
+        } else {
+            "désépinglé : il se retire avec les commandes du lecteur"
+        };
+        self.say(said.to_owned(), cx);
+    }
+
+    /// Le menu se montre-t-il ? Désépinglé, il suit les commandes du lecteur (toujours là hors
+    /// lecture : le kit les dit visibles) ; jamais retiré au milieu d'un glisser.
+    pub fn shown(&self, controls_visible: bool) -> bool {
+        menu_shown(self.pinned, controls_visible, self.drag.is_some())
     }
 
     pub fn say(&mut self, text: String, cx: &mut Context<Self>) {
@@ -216,5 +246,26 @@ impl DebugMenu {
             }
         }
         cx.notify();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::menu_shown;
+
+    #[test]
+    fn unpinned_menu_follows_the_player_controls() {
+        assert!(
+            menu_shown(false, true, false),
+            "commandes visibles (ou hors lecture) : là"
+        );
+        assert!(!menu_shown(false, false, false), "commandes retirées : retiré");
+        assert!(menu_shown(false, false, true), "jamais retiré pendant un glisser");
+    }
+
+    #[test]
+    fn pinned_menu_stays_during_playback() {
+        assert!(menu_shown(true, false, false));
+        assert!(menu_shown(true, true, false));
     }
 }

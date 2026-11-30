@@ -139,6 +139,7 @@ impl Player {
         me.added.clear();
         me.replacing = had_file;
         me.seek_pending = false;
+        me.seek_target = None;
         let (known, paused) = (request.known_duration_seconds, request.start_paused);
         // Une reprise se dit dès l'ouverture : la barre et le suivi partent d'où l'on reprend,
         // pas de zéro (mpv confirmera à sa première position).
@@ -181,7 +182,13 @@ impl Player {
         };
         let target = format!("{:.3}", seconds.max(0.0));
         self.inner.seek_pending = true;
+        self.inner.seek_target = Some(seconds.max(0.0));
         self.with_core(|c| c.command(0, &["seek", &target, flags]));
+    }
+
+    /// La cible du saut encore en vol (`None` : aucun) — le point de départ d'un saut relatif.
+    pub fn seek_target(&self) -> Option<f64> {
+        self.inner.seek_target
     }
 
     pub fn set_rate(&self, rate: f64) {

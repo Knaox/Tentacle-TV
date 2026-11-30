@@ -8,10 +8,11 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use futures_channel::mpsc::UnboundedSender;
 
-use super::clock::PlayClock;
+use super::clock::{PlayClock, wall_ms};
 use super::core::{EndReason, MpvEvent, Raw};
 use super::ffi::{self, Api};
 use super::node::{Node, SeenBlocks};
+use super::seek_guard::SeekGuard;
 use super::trace;
 
 pub(super) fn event_loop(
@@ -24,10 +25,16 @@ pub(super) fn event_loop(
 ) {
     let mut snapshots = trace::Snapshots::new();
     let mut seen = SeenBlocks::default();
+    // I-1 : la garde d'après-saut (`seek_guard.rs`) ; un banc la coupe pour comparer.
+    let mut guard =
+        (!crate::hooks::bench_var("TENTACLE_BENCH_NO_SEEK_GUARD").is_some_and(|v| v == "1")).then(SeekGuard::default);
     while !closing.load(Ordering::SeqCst) {
         let ev = unsafe { &*(api.wait_event)(raw.0, -1.0) };
         if ev.event_id != ffi::MPV_EVENT_NONE {
             snapshots.tick(api, raw.0);
+        }
+        if let Some(guard) = guard.as_mut() {
+            watch_seek(guard, ev.event_id, api, raw.0);
         }
         let out = match ev.event_id {
             ffi::MPV_EVENT_NONE => continue,
@@ -69,6 +76,57 @@ pub(super) fn event_loop(
                 return; // l'adaptateur est parti
             }
         }
+    }
+}
+
+/// La garde d'après-saut : elle suit les sauts et les reprises, relit l'écart dans sa fenêtre
+/// (lectures synchrones : permises sur CE fil, jamais sur celui de l'interface) et réaligne.
+fn watch_seek(guard: &mut SeekGuard, event_id: ffi::mpv_event_id, api: &Api, handle: *mut ffi::mpv_handle) {
+    let now = wall_ms();
+    match event_id {
+        ffi::MPV_EVENT_SEEK => return guard.on_seek(),
+        ffi::MPV_EVENT_PLAYBACK_RESTART => return guard.on_restart(now),
+        _ => {}
+    }
+    if !guard.wants_poll(now) {
+        return;
+    }
+    let read = |name: &str| read_string(api, handle, name);
+    let number = |name: &str| read(name).and_then(|text| text.parse::<f64>().ok());
+    let moving = read("core-idle").as_deref() == Some("no");
+    let Some(realign) = guard.on_poll(now, number("avsync"), number("audio-pts"), moving) else {
+        return;
+    };
+    let target = format!("{:.3}", realign.to_seconds);
+    trace::line(
+        "resync",
+        || serde_json::json!({ "avsync": realign.avsync, "to": target }),
+    );
+    let Ok(target) = std::ffi::CString::new(target) else {
+        return;
+    };
+    let mut args = [
+        c"seek".as_ptr(),
+        target.as_ptr(),
+        c"absolute+exact".as_ptr(),
+        std::ptr::null(),
+    ];
+    // SAFETY : `handle` vit tant que ce fil tourne ; mpv recopie les arguments avant de rendre la main.
+    unsafe { (api.command_async)(handle, 0, args.as_mut_ptr()) };
+}
+
+/// Une propriété lue en texte, maintenant (sur ce fil seulement).
+fn read_string(api: &Api, handle: *mut ffi::mpv_handle, name: &str) -> Option<String> {
+    let name = std::ffi::CString::new(name).ok()?;
+    // SAFETY : `handle` vit tant que ce fil tourne ; la chaîne rendue est recopiée puis libérée.
+    unsafe {
+        let p = (api.get_property_string)(handle, name.as_ptr());
+        if p.is_null() {
+            return None;
+        }
+        let text = CStr::from_ptr(p).to_string_lossy().into_owned();
+        (api.free)(p.cast());
+        Some(text)
     }
 }
 

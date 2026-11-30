@@ -61,5 +61,9 @@ bench = ["gpui/test-support"]
 name = "player_bench"
 required-features = ["bench"]
 
+[[example]]
+name = "seek_guard_bench"
+required-features = ["bench"]
+
 [lints]
 workspace = true
