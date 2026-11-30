@@ -3,7 +3,7 @@
 //! son contenu (`HeroContent` : surtitre, logo ou titre écrit, faits, résumé, « Lecture » au dégradé de
 //! marque, « Plus d'infos ») : le titre à reprendre, sinon le dernier gardé. Tout est lu sur le disque
 //! (`meta/<id>/` : décor, logo, `item.json`), une fois, au chargement — rien du serveur.
-use gpui::{AnyElement, Div, ObjectFit, SharedString, div, prelude::*, px};
+use gpui::{AnyElement, Div, ObjectFit, SharedString, div, prelude::*, px, size};
 use serde_json::Value;
 use tentacle_client::OfflineCatalogEntry;
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
@@ -107,6 +107,8 @@ fn title_block(entry: &OfflineCatalogEntry, logo: Option<String>) -> Div {
     if logo.is_some() {
         return div().mb(px(16.0)).w(px(440.0)).h(px(128.0)).child(
             ImageBox::new(image_id(format!("offline-hero-logo-{}", entry.item_id)), logo)
+                // À la taille AFFICHÉE (consigne mémoire) : le logo gardé fait 800 de large.
+                .display_size(size(px(440.0), px(128.0)))
                 .placeholder(Placeholder::None)
                 .object_fit(ObjectFit::Contain)
                 .object_left()
