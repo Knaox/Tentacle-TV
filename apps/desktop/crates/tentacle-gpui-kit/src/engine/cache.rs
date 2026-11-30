@@ -78,6 +78,14 @@ pub fn invalidate(cx: &mut App, key: &QueryKey) {
     cx.default_global::<QueryCache>().entries.remove(key);
 }
 
+/// Oublie toutes les demandes d'un NOM, quels que soient leurs arguments (une zone dont les réponses
+/// changent de source d'un coup : Octave qui passe hors ligne et lit la musique gardée).
+pub fn invalidate_named(cx: &mut App, name: &str) {
+    cx.default_global::<QueryCache>()
+        .entries
+        .retain(|key, _| key.name != name);
+}
+
 /// Oublie tout (changement de compte, de profil, de serveur).
 pub fn invalidate_all(cx: &mut App) {
     cx.default_global::<QueryCache>().entries.clear();
