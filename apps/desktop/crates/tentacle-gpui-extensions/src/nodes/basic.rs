@@ -18,6 +18,19 @@ pub(super) fn divider() -> Div {
     div().w_full().h(px(1.0)).bg(theme::palette().border_subtle)
 }
 
+/// Une NOTE sous des lignes de corps : 13 pt, encre tertiaire (sauf ton dit), détachée de 4.
+pub(super) fn footnote(text: &str, tone: ViewTone) -> Div {
+    let p = theme::palette();
+    div()
+        .w_full()
+        .max_w(px(820.0))
+        .pt(px(4.0))
+        .text_size(px(13.0))
+        .line_height(px(19.0))
+        .text_color(look::tone_text(tone, p.text_tertiary))
+        .child(text.to_owned())
+}
+
 impl Pane {
     pub(super) fn text_node(
         &mut self,
