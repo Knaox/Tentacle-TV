@@ -70,7 +70,9 @@ impl WatchSession {
         cx.spawn(async move |this, cx| {
             // Un titre GARDÉ se lit sur le disque, avant toute requête au serveur.
             if let Some(source) = super::local::local_source(&task_client, &item_id, cx).await {
-                let _ = this.update(cx, |session, cx| session.start_local(&item_id, source, cx));
+                // La séance du moteur (hors ligne : servie du disque) — Épisodes, Suivant, trickplay (I-10).
+                let served = super::local::served_watch(&task_client, &item_id, cx).await;
+                let _ = this.update(cx, |session, cx| session.start_local(&item_id, (source, served), cx));
                 return;
             }
             // La mesure du débit s'amorce tout de suite : sur un réseau local elle aboutit avant
