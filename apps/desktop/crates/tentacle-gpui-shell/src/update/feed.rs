@@ -5,6 +5,11 @@
 //! `TENTACLE_UPDATE_CHANNEL`) : sans lui, le moteur est éteint. Un flux en boucle locale
 //! (`http://127.0.0.1…`, bancs) n'accepte QUE la clé de test (`TENTACLE_UPDATE_TEST_PUBKEY`),
 //! et la clé de test n'est acceptée qu'avec lui — jamais dans un paquet livré.
+//!
+//! Sans flux signé, une installation de BOUTIQUE (`TENTACLE_UPDATE_MANAGED_BY`) lit la liste
+//! publique des boutiques (`updates/store-versions.json` ; `TENTACLE_UPDATE_LISTING` la change
+//! à la compilation, banc compris) : elle ne fait qu'ouvrir la fiche, rien ne s'y télécharge
+//! (I-17, comme le bureau Electron — `tentacle-core` `app_update/store_listing.rs`).
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -17,6 +22,9 @@ use tentacle_updater::envelope::{TrustedKey, open_envelope, parse_keys};
 
 /// Le flux fait 1 Mio au plus.
 const MAX_FEED_BYTES: usize = 1 << 20;
+/// La liste des boutiques que le veilleur `store-watch.yml` tient (celle du bureau Electron).
+pub const DEFAULT_LISTING: &str =
+    "https://raw.githubusercontent.com/Knaox/Tentacle-TV/main/updates/store-versions.json";
 
 pub struct Feed {
     pub url: String,
@@ -24,6 +32,8 @@ pub struct Feed {
     pub keys: Vec<TrustedKey>,
     /// Flux de banc (boucle locale) : cadences courtes, archives en http local permises.
     pub local: bool,
+    /// La liste publique des boutiques, lue telle quelle (aucune clé) : boutique seulement.
+    pub listing: bool,
 }
 
 /// Le flux d'après ce qui est compilé (pur) ; `None` : moteur éteint.
@@ -36,6 +46,24 @@ pub fn feed_from(url: Option<&str>, keys: Option<&str>, test_key: Option<&str>, 
         channel: channel.filter(|c| !c.is_empty()).unwrap_or("stable").to_owned(),
         keys,
         local,
+        listing: false,
+    })
+}
+
+/// La liste des boutiques, pour une installation de boutique (pur) ; `None` : hors boutique,
+/// ou une adresse refusée (https, ou http en boucle locale pour un banc).
+pub fn listing_from(managed: Option<&str>, url: Option<&str>) -> Option<Feed> {
+    if !matches!(managed, Some("mac-app-store" | "microsoft-store")) {
+        return None;
+    }
+    let url = url.filter(|url| !url.is_empty()).unwrap_or(DEFAULT_LISTING);
+    let local = url.starts_with("http://") && is_loopback_url(url);
+    acceptable_url(url, local).then(|| Feed {
+        url: url.to_owned(),
+        channel: "stable".to_owned(),
+        keys: Vec::new(),
+        local,
+        listing: true,
     })
 }
 
@@ -46,6 +74,12 @@ pub fn configured() -> Option<Feed> {
         option_env!("TENTACLE_UPDATE_TEST_PUBKEY"),
         option_env!("TENTACLE_UPDATE_CHANNEL"),
     )
+    .or_else(|| {
+        listing_from(
+            option_env!("TENTACLE_UPDATE_MANAGED_BY"),
+            option_env!("TENTACLE_UPDATE_LISTING"),
+        )
+    })
 }
 
 /// Lit le flux (20 s au plus) et vérifie son enveloppe. Le texte du manifeste part au moteur.
@@ -63,6 +97,12 @@ pub async fn read(http: &reqwest::Client, feed: &Feed) -> FeedTold {
     if body.len() > MAX_FEED_BYTES {
         return FeedTold::Refused {
             code: "envelope_too_large",
+        };
+    }
+    if feed.listing {
+        // Aucune enveloppe : le moteur n'en tire que la version servie et ouvre une fiche figée.
+        return FeedTold::Listing {
+            listing: String::from_utf8_lossy(&body).into_owned(),
         };
     }
     match open_envelope(&String::from_utf8_lossy(&body), &feed.keys) {
@@ -162,5 +202,29 @@ mod tests {
         assert_eq!((bench.channel.as_str(), bench.local), ("beta", true));
         // Jamais de http hors de la boucle locale.
         assert!(feed_from(Some("http://example.org/f.json"), Some(KEY), Some(KEY), None).is_none());
+    }
+
+    #[test]
+    fn a_store_install_without_a_signed_feed_reads_the_public_listing_and_nothing_else_does() {
+        for store in ["mac-app-store", "microsoft-store"] {
+            let feed = listing_from(Some(store), None).expect("la liste");
+            assert_eq!(
+                (feed.url.as_str(), feed.listing, feed.local),
+                (DEFAULT_LISTING, true, false)
+            );
+            assert!(feed.keys.is_empty());
+        }
+        // Hors boutique (paquet, remplacement par l'app) : jamais la liste non signée.
+        for managed in [None, Some("deb"), Some("rpm"), Some("autre")] {
+            assert!(listing_from(managed, None).is_none());
+        }
+        // Un banc la sert en boucle locale ; jamais de http ailleurs.
+        let bench =
+            listing_from(Some("mac-app-store"), Some("http://127.0.0.1:5551/store-versions.json")).expect("banc");
+        assert!(bench.local && bench.listing);
+        assert!(listing_from(Some("mac-app-store"), Some("http://example.org/l.json")).is_none());
+        // Un flux signé l'emporte : il n'est pas une liste.
+        let signed = feed_from(Some("https://example.org/f.json"), Some(KEY), None, None).expect("allumé");
+        assert!(!signed.listing);
     }
 }
