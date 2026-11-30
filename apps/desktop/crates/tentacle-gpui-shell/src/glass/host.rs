@@ -37,6 +37,8 @@ struct WindowGlass {
     overlays: Vec<Overlay>,
     /// L'empilement posé : (verre, niveau) dans l'ordre, et le nombre de couches « dessus ».
     stack: (Vec<(u32, u8)>, usize),
+    /// Les images où la matière des verres est encore REDITE après un rangement (I-8, `reassert`).
+    reassert: u8,
 }
 
 #[derive(Default)]
@@ -69,6 +71,7 @@ pub(crate) fn register(view: Retained<NSView>) {
         regions: HashMap::new(),
         overlays: Vec::new(),
         stack: (Vec::new(), 0),
+        reassert: 0,
     });
 }
 
@@ -190,6 +193,19 @@ impl WindowGlass {
             }
         }
         self.restack(&content, live);
+        // Après un rangement, la matière est redite à cette image et aux deux suivantes : AppKit peut
+        // reconstruire un verre déplacé un tour de boucle plus tard (`Region::reassert`).
+        if self.reassert > 0 {
+            self.reassert -= 1;
+            for region in self.regions.values() {
+                region.reassert();
+            }
+        }
+        for (id, region) in self.regions.iter().filter(|_| super::native::probing()) {
+            if let Some(seen) = region.probe() {
+                log::info!("[liquid-glass] sonde {id:06x} : {seen}");
+            }
+        }
     }
 
     /// Un cadre de GPUI (pixels de l'écran, origine en haut à gauche de sa vue) → points du `contentView`.
@@ -261,6 +277,7 @@ impl WindowGlass {
             self.overlays.len()
         );
         self.stack = (wanted, self.overlays.len());
+        self.reassert = 3;
     }
 }
 
