@@ -21,14 +21,18 @@ let folder = URL(fileURLWithPath: args[1])
 let reference = args.count > 2 && args[2] == "ref"
 let ratio = args.count > 2 ? Double(args[2]) ?? 0.35 : 0.35
 let floorGap = args.count > 3 ? Double(args[3]) ?? 2.0 : 2.0
-// Une petite zone (mode `ref`) se compare à pleine résolution ; une fenêtre entière, en vignette.
-let divisor = reference ? 1 : Int(ProcessInfo.processInfo.environment["WINSPIKE_DIV"] ?? "") ?? 8
-let zone: CGRect? = reference && args.count > 4 ? {
-    let v = args[4].split(separator: ",").compactMap { Double($0) }
+// La zone : 4e argument du mode `ref`, ou `WINSPIKE_ZONE=x,y,l,h` (les deux modes : une modale qui voile
+// toute la fenêtre n'est pas un fantôme, mais une zone qui ne change qu'une trame en est un).
+let zoneText = reference && args.count > 4 ? args[4] : ProcessInfo.processInfo.environment["WINSPIKE_ZONE"]
+let zone: CGRect? = zoneText.flatMap { text in
+    let v = text.split(separator: ",").compactMap { Double($0) }
     // Pixels par point de l'enregistrement : 2 (Retina), 1 avec `WINREC_HALF=1` (`WINSPIKE_SCALE=1`).
     let k = Double(ProcessInfo.processInfo.environment["WINSPIKE_SCALE"] ?? "") ?? 2
     return v.count == 4 ? CGRect(x: v[0] * k, y: v[1] * k, width: v[2] * k, height: v[3] * k) : nil
-}() : nil
+}
+
+// Une zone se compare à pleine résolution ; une fenêtre entière, en vignette.
+let divisor = reference || zoneText != nil ? 1 : Int(ProcessInfo.processInfo.environment["WINSPIKE_DIV"] ?? "") ?? 8
 
 func thumb(_ url: URL) -> [UInt8]? {
     guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
