@@ -91,12 +91,16 @@ impl PlayerStage {
     /// Reculer ou avancer de `delta` secondes, dans les bornes du titre.
     pub(crate) fn skip_by(&mut self, delta: f64, cx: &mut Context<Self>) {
         let Some(playing) = &self.playing else { return };
-        let state = playing.player.read(cx).state();
-        let Some(position) = state.position_seconds else { return };
-        let mut target = (position + delta).max(0.0);
-        if let Some(duration) = state.duration_seconds.filter(|duration| *duration > 0.0) {
-            target = target.min(duration);
-        }
+        let player = playing.player.read(cx);
+        let state = player.state();
+        let Some(target) = skip_target(
+            player.seek_target(),
+            state.position_seconds,
+            delta,
+            state.duration_seconds,
+        ) else {
+            return;
+        };
         playing
             .player
             .update(cx, |player, _| player.seek(target, SeekMode::Exact));
@@ -216,5 +220,41 @@ impl PlayerStage {
             }
         });
         cx.notify();
+    }
+}
+
+/// La cible d'un saut relatif. Un saut encore EN VOL sert de départ (la position publiée date d'avant
+/// lui) : deux flèches enchaînées font +60 s, jamais deux fois la même place (relevé de banc : deux
+/// appuis à 170 ms → deux sauts à 33,000 s).
+pub(crate) fn skip_target(
+    in_flight: Option<f64>,
+    position: Option<f64>,
+    delta: f64,
+    duration: Option<f64>,
+) -> Option<f64> {
+    let mut target = (in_flight.or(position)? + delta).max(0.0);
+    if let Some(duration) = duration.filter(|duration| *duration > 0.0) {
+        target = target.min(duration);
+    }
+    Some(target)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::skip_target;
+
+    #[test]
+    fn stacked_skips_add_up_from_the_seek_in_flight() {
+        // Premier appui à 100 s : +30 → 130 ; le second part de 130, pas de la position périmée.
+        assert_eq!(skip_target(None, Some(100.0), 30.0, Some(3_600.0)), Some(130.0));
+        assert_eq!(skip_target(Some(130.0), Some(100.0), 30.0, Some(3_600.0)), Some(160.0));
+        assert_eq!(skip_target(Some(130.0), Some(100.0), -10.0, Some(3_600.0)), Some(120.0));
+    }
+
+    #[test]
+    fn a_skip_stays_within_the_title() {
+        assert_eq!(skip_target(None, Some(5.0), -10.0, Some(60.0)), Some(0.0));
+        assert_eq!(skip_target(None, Some(50.0), 30.0, Some(60.0)), Some(60.0));
+        assert_eq!(skip_target(None, None, 30.0, Some(60.0)), None, "sans position : rien");
     }
 }

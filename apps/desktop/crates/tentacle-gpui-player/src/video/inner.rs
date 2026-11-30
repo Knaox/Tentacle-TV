@@ -35,6 +35,9 @@ pub(crate) struct Inner {
     pub(crate) added: Vec<String>,
     pub(crate) replacing: bool,
     pub(crate) seek_pending: bool,
+    /// La cible du dernier saut demandé, tant qu'il n'a pas atterri : un saut RELATIF suivant part
+    /// d'elle (des flèches enchaînées s'additionnent au lieu de viser deux fois la même place).
+    pub(crate) seek_target: Option<f64>,
     pub(crate) shadow: PlayerState,
     last_flush: Option<Instant>,
     /// Trace : la dernière position vue par l'INTERFACE (une ligne par seconde au plus).
@@ -61,6 +64,7 @@ impl Inner {
             added: Vec::new(),
             replacing: false,
             seek_pending: false,
+            seek_target: None,
             last_flush: None,
             last_ui_trace: None,
             slot: SlotHandle::default(),
@@ -234,6 +238,7 @@ impl Inner {
                     self.update(|s| s.started = true);
                     self.notice(PlayerNotice::FirstFrame { load_id });
                 }
+                self.seek_target = None;
                 if std::mem::take(&mut self.seek_pending) {
                     let position_seconds = self.shadow.position_seconds.unwrap_or(0.0);
                     self.notice(PlayerNotice::SeekCompleted {
