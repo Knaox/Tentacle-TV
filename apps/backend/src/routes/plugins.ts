@@ -28,6 +28,9 @@ import { registerPluginSourceRoutes } from "./pluginSources";
 import { registerPluginInstalledRoutes } from "./pluginInstalled";
 import { registerPluginConfigRoutes } from "./pluginConfig";
 import { registerPluginSetupRoutes } from "./pluginSetup/pluginSetupRoutes";
+import { readPluginViewsMeta, type PluginViewsMeta } from "../plugins/views";
+import { coreRouteViewGuard } from "../plugins/viewGuard";
+import { isCapabilityDeclared } from "../serverCapabilities/declaredCapabilities";
 
 /** Les extensions, moins les ISOLÉES que ce compte n'a pas le droit d'employer (plugins/runtime/accountRights.ts). */
 async function withoutForbiddenIsolated(plugins: InstalledPlugin[], user: JellyfinUser | undefined): Promise<InstalledPlugin[]> {
@@ -44,6 +47,9 @@ function isAdminNavItem(item: unknown): boolean {
 
 // ── Route registration ──
 export const pluginRoutes: FastifyPluginAsync = async (app) => {
+  // Une vue d'extension n'appelle jamais une route du CŒUR (configuration, outils, proxy, mise à jour…) :
+  // refusée ici, avant toute authentification, pour toute la portée (`viewGuard.ts`).
+  app.addHook("onRequest", coreRouteViewGuard);
   // Les dépendances partagées (React, ReactDOM, TQ, i18next) et Tailwind (inliné dans les
   // iframes : ni CORS ni CSP à négocier sur les coquilles) — sans authentification. Où les
   // trouver : services/pluginSharedDeps. Introuvables, c'est une panne du SERVEUR (500) :
@@ -90,6 +96,8 @@ export const pluginRoutes: FastifyPluginAsync = async (app) => {
       // Les hôtes que le BUREAU joint et lit en direct pour elle (requêtes déléguées) — le principal Electron
       // les lit ICI lui-même, jamais par la page.
       let clientFetch: ClientFetchManifest | null = null;
+      // Les pages que l'extension sert en vues déclaratives (`plugins.views`) — lues plus bas, d'après `shown`.
+      let rawViews: unknown = null;
       const manifestPath = resolve(pluginDir, "plugin.json");
       if (existsSync(manifestPath)) {
         try {
@@ -100,6 +108,7 @@ export const pluginRoutes: FastifyPluginAsync = async (app) => {
           search = readSearchMeta(manifest);
           titles = readTitlesMeta(manifest);
           music = readPluginMusicManifest(manifest.music);
+          rawViews = manifest.views ?? null;
           const runtime = readRuntimeManifest(manifest);
           clientFetch = runtime?.clientFetch && runtime.hostApi?.includes("client") ? runtime.clientFetch : null;
         } catch { /* ignore malformed manifest */ }
@@ -107,6 +116,10 @@ export const pluginRoutes: FastifyPluginAsync = async (app) => {
       const configEnabled = (p.config as Record<string, unknown>)?.enabled === true;
       // Une entrée qui n'est pas un objet n'est pas une page : écartée (la fusion lit son `path`).
       const shown = navItems.filter((n) => typeof n === "object" && n !== null && (isAdminNavItem(n) ? user?.isAdmin === true : configEnabled));
+      // Une page de vue n'existe que si la navigation la montre à CE compte (admin compris).
+      const views: PluginViewsMeta | null = isCapabilityDeclared("plugins.views")
+        ? readPluginViewsMeta(rawViews, shown.map((n) => String((n as { path?: unknown }).path)))
+        : null;
       // Une intégration éteinte n'a pas de pages : rien à demander à son invité.
       const route = configEnabled ? navigation : null;
       return {
@@ -123,6 +136,7 @@ export const pluginRoutes: FastifyPluginAsync = async (app) => {
         ...(configEnabled && titles ? { titles } : {}),
         ...(configEnabled && music ? { music } : {}),
         ...(configEnabled && clientFetch ? { clientFetch } : {}),
+        ...(views ? { views } : {}),
       };
     }));
   });

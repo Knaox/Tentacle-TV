@@ -37,6 +37,7 @@ import { adminSegmentRoutes } from "./adminSegments";
 import { downloadRoutes } from "./downloads";
 import { preparedDownloadRoutes } from "./downloadsPrepared";
 import { pluginRoutes } from "./plugins";
+import { pluginViewGuard } from "../plugins/viewGuard";
 import { pairRoutes } from "./pair";
 import { familyRoutes } from "./family/familyRoutes";
 import { adminFamilyRoutes, familyTvRoutes } from "./family/familyTvRoutes";
@@ -81,6 +82,8 @@ import { musicOpenPublicRoutes } from "../music/sharedLinks/sharedLinkRoutes";
 
 /** Enregistre, dans l'ordre, toutes les routes de l'application, puis le proxy de Jellyfin. */
 export async function registerApplicationRoutes(app: FastifyInstance): Promise<void> {
+  // La borne des vues d'extension, AVANT toute route : une requête `X-Tentacle-View` ne sort pas de `/api/plugins/<id>/`.
+  app.addHook("onRequest", pluginViewGuard);
   await app.register(authRoutes, { prefix: "/api/auth" });
   await app.register(accountAccessRoutes, { prefix: "/api/account" });
   await app.register(accountAbilitiesRoutes, { prefix: "/api/account" });
