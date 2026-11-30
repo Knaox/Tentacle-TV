@@ -15,6 +15,7 @@ cover every case; a guided setup wizard does the rest in the browser.
 | to run Tentacle on a Windows PC without Docker (Microsoft Store app) | [windows.md](windows.md) |
 | who may open the setup wizard, and why (threat model) | [setup-security.md](setup-security.md) |
 | to reach my server away from home, over HTTPS | [remote-access.md](remote-access.md) |
+| to sign a TV, a phone or a computer in with a code (Quick Connect), and how devices find the server | [quick-connect.md](quick-connect.md) |
 | hardware transcoding (Intel, AMD, NVIDIA) | [gpu.md](gpu.md) |
 | to update, back up, reopen the wizard, or migrate from the old compose file | [operations.md](operations.md) |
 | what happens to my MariaDB database in 1.25, and how to remove it afterwards | [sqlite-migration.md](sqlite-migration.md) |

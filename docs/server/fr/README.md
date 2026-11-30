@@ -15,6 +15,7 @@ couvrent tous les cas ; un assistant guidé fait le reste dans le navigateur.
 | faire tourner Tentacle sur un PC Windows sans Docker (app du Microsoft Store) | [windows.md](windows.md) |
 | qui peut ouvrir l'assistant d'installation, et pourquoi (modèle de menace) | [setup-security.md](setup-security.md) |
 | joindre mon serveur hors de chez moi, en HTTPS | [remote-access.md](remote-access.md) |
+| connecter une TV, un téléphone ou un ordinateur par un code (Connexion rapide), et comment les appareils trouvent le serveur | [quick-connect.md](quick-connect.md) |
 | le transcodage matériel (Intel, AMD, NVIDIA) | [gpu.md](gpu.md) |
 | mettre à jour, sauvegarder, rouvrir l'assistant, migrer depuis l'ancien compose | [operations.md](operations.md) |
 | ce que devient ma base MariaDB en 1.25, et comment la retirer ensuite | [sqlite-migration.md](sqlite-migration.md) |

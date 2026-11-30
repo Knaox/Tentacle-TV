@@ -130,6 +130,7 @@ Copiez `.env.example` en `.env` à côté de `compose.yaml`, décommentez ce qu'
 | `TENTACLE_PORT` | `3000` | le port de Tentacle sur cette machine |
 | `JELLYFIN_PORT` | `8096` | *full* : le port de Jellyfin sur cette machine |
 | `JELLYFIN_DISCOVERY_PORT` | `7359` | *full* : le port UDP de découverte de Jellyfin (à changer si un autre Jellyfin tourne ici) |
+| `TENTACLE_DISCOVERY_PORT` | `7360` | le port UDP de détection de Tentacle : les applications trouvent ce serveur sur votre réseau (Connexion rapide). Elles demandent sur le 7360 — sur un autre port, l'adresse du serveur se tape à la main |
 | `PUID` / `PGID` | `1000` | le compte propriétaire de vos fichiers (`id -u`, `id -g`) |
 | `TZ` | `Europe/Paris` | le fuseau horaire |
 | `TENTACLE_VERSION` | `latest` | une version figée (ex. `v1.23.0`) pour ne mettre à jour que quand vous le décidez |

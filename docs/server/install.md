@@ -119,6 +119,7 @@ Copy `.env.example` to `.env` next to `compose.yaml`, uncomment what you need, t
 | `TENTACLE_PORT` | `3000` | Tentacle's port on this machine |
 | `JELLYFIN_PORT` | `8096` | *full*: Jellyfin's port on this machine |
 | `JELLYFIN_DISCOVERY_PORT` | `7359` | *full*: Jellyfin's UDP discovery port (change it if another Jellyfin runs here) |
+| `TENTACLE_DISCOVERY_PORT` | `7360` | Tentacle's UDP discovery port: the apps find this server on your network (Quick Connect). The apps ask on 7360 — on another port, the server address is typed by hand |
 | `PUID` / `PGID` | `1000` | the account owning your files (`id -u`, `id -g`) |
 | `TZ` | `Europe/Paris` | time zone |
 | `TENTACLE_VERSION` | `latest` | pin a version (e.g. `v1.23.0`) to update only when you decide |

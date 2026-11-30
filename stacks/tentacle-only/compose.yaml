@@ -51,6 +51,7 @@ services:
       # TENTACLE_WEB_DEBUG: "on"
     ports:
       - "${TENTACLE_PORT:-3000}:3000"
+      - "${TENTACLE_DISCOVERY_PORT:-7360}:7360/udp" # lets the apps find this server on your network (Quick Connect)
     extra_hosts:
       - "host.docker.internal:host-gateway" # reaches a Jellyfin on this machine
     volumes:
