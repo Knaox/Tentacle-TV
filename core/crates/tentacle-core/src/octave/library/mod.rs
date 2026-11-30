@@ -17,6 +17,7 @@
 //! champ, comme le fait le serveur (`JfItem`), en attendant qu'ils y entrent.
 
 pub mod mapping;
+pub mod mosaic;
 pub mod paging;
 pub mod playlist_order;
 pub mod to_music;
