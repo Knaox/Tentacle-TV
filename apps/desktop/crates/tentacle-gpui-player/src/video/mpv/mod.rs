@@ -9,6 +9,7 @@ pub(crate) mod ffi;
 mod heaps;
 mod node;
 mod render_sw;
+pub(crate) mod seek_guard;
 pub(crate) mod trace;
 
 pub use core::{CoreError, EndReason, MpvCore, MpvEvent};
