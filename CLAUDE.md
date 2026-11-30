@@ -450,9 +450,8 @@ packages/plugins-api/ → Plugin system interfaces
 core/                 → The Rust engine (tentacle-core), shared by every platform (root cargo workspace)
 ```
 
-`apps/desktop/` and `core/` are COPIED from the engine's work clone (`Tentacle-Coeur`, which keeps its own layout —
-`desktop/`, `ui/crates/` — until the end of wave 4H) by `apps/desktop/packaging/official-sync.mjs`, each path in its
-place here — change them there, never here (`docs/BUREAU.md`). `tentacle-client` and `tentacle-updater` live in
+`apps/desktop/` and `core/` are developed HERE since 30/11/2026 (decision of Damien, wave 4I): the engine's work
+clone (`Tentacle-Coeur`) is retired — no more `official-sync.mjs` from it (`docs/BUREAU.md`). `tentacle-client` and `tentacle-updater` live in
 `apps/desktop/crates/` but belong to the ROOT cargo workspace (the engine's: its lints, its tests, `check.sh --core`).
 
 ### Dependency Graph
@@ -1645,14 +1644,9 @@ Depuis le 29/11/2026, le bureau est l'app GPUI de `apps/desktop/` sur le moteur 
 livrée et est ARCHIVÉE (code seul, `~/Desktop/Archives bureau Tentacle/`, et l'historique git).
 
 - **`apps/desktop/` (tout le bureau Rust, façade `tentacle-client` et mise à jour `tentacle-updater` comprises) et
-  `core/` ne se retouchent PAS ici** : ils sont recopiés du clone du chantier (`Tentacle-Coeur`) par
-  `node apps/desktop/packaging/official-sync.mjs --from <clone> --rev <sha> --to <worktree>` (avec
-  `rust-toolchain.toml`, `rustfmt.toml`, `.cargo/config.toml`, `lib/desktop-feed*.mjs`, deux carnets), chaque chemin À
-  SA PLACE d'ici : le clone garde `desktop/` et `ui/crates/` jusqu'à la fin de la vague 4H, `official-sync-paths.mjs`
-  pose `desktop/` dans `apps/desktop/` et réécrit les chemins (essais `official-sync-paths.test.mjs`) ; `--check`
-  compare au HEAD sans rien écrire. Le `Cargo.toml` et le `Cargo.lock` racine sont DÉRIVÉS (sans les copies de Blitz
-  ni les crates Dioxus, verrou élagué, aucune version changée). Une retouche ici serait effacée à la synchronisation
-  suivante : elle se fait dans le clone.
+  `core/` se développent ICI depuis le 30/11/2026** (décision de Damien, vague 4I : « on passe aux modifications dev ») :
+  le clone du chantier (`Tentacle-Coeur`) n'est plus la source, `official-sync.mjs` ne sert plus. Contrôle :
+  `pnpm check:desktop` (fmt, clippy sans avertissement, essais), les compilations lourdes sous `core/tools/heavy.sh`.
 - **Une zone ne dépend que de `tentacle-client`, du kit, de GPUI et de `serde`** (`apps/desktop/tools/gpui-deps-check.mjs`) ;
   les écrans ne parlent aux données que par `ask(Intent) → Answer` ; aucune trace d'extension dans `core/` ni `apps/desktop/`
   (`apps/desktop/tools/extension-traces-check.mjs`) ; le thème se génère (`apps/desktop/tools/gen-theme.py`).
