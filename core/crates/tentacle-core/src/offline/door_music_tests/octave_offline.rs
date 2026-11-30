@@ -192,3 +192,33 @@ fn en_ligne_la_musique_gardee_ne_repond_pas_a_la_place_du_serveur() {
     let reply = music(&bench, json!({ "call": "playlists" }));
     assert_eq!(reply["code"], "octave_not_available", "{reply}");
 }
+
+#[test]
+fn hors_ligne_un_album_garde_s_ouvre_et_se_montre_a_l_accueil() {
+    let bench = kept_online();
+    let album = json!({ "key": "album:jf:almer", "kind": "album", "title": "Mer", "subtitle": "Artiste",
+        "coverItemId": null, "trackKeys": [format!("jf:{}", id(4)), format!("jf:{}", id(5))] });
+    keep(
+        &bench,
+        json!([item(4, "Houle", "Mer"), item(5, "Lagune", "Mer")]),
+        album,
+    );
+    bench
+        .host
+        .ask(json!({ "domain": "connectivity", "type": "setManual", "on": true }));
+    let shown = ok(music(&bench, json!({ "call": "album", "id": "almer" })));
+    assert_eq!(
+        (&shown["title"], &shown["trackCount"]),
+        (&json!("Mer"), &json!(2)),
+        "{shown}"
+    );
+    let titles: Vec<&str> = shown["tracks"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|t| t["title"].as_str())
+        .collect();
+    assert_eq!(titles, ["Houle", "Lagune"]);
+    let home = ok(music(&bench, json!({ "call": "home" })));
+    assert_eq!(home["keptAlbums"][0]["title"], "Mer");
+}

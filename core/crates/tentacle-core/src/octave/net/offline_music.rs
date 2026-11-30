@@ -27,7 +27,7 @@ const NOT_FOUND: Refusal = Refusal("not_found");
 const SEARCH_DEFAULT_LIMIT: usize = 20;
 
 pub async fn run(context: &CoreContext, call: MusicCall) -> Result<Value, Refusal> {
-    let now_ms = context.now_ms() as i64;
+    let now_ms = context.now_ms();
     match call {
         MusicCall::Playlists => {
             let kept = KeptMusic::read(context).await;

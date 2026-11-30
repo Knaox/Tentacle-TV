@@ -163,7 +163,7 @@ pub fn pick(candidates: &[Candidate], subject: &str, now_ms: i64) -> Vec<String>
     }
     let recent_count = RECENT_MIN.max((candidates.len() as f64 * RECENT_SHARE).ceil() as usize);
     let mut by_last: Vec<&Candidate> = candidates.iter().collect();
-    by_last.sort_by(|a, b| b.last.cmp(&a.last));
+    by_last.sort_by_key(|candidate| std::cmp::Reverse(candidate.last));
     let recent: HashSet<&str> = by_last
         .iter()
         .take(recent_count)

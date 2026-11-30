@@ -117,7 +117,7 @@ impl KeptMusic {
             .flat_map(|collection| collection.track_keys.iter())
             .filter_map(|key| by_key.get(key.as_str()).copied())
             .collect();
-        found.sort_by(|a, b| b.copy.created_at.cmp(&a.copy.created_at));
+        found.sort_by_key(|track| std::cmp::Reverse(track.copy.created_at));
         found.dedup_by(|a, b| a.copy.track_key == b.copy.track_key);
         found
     }
