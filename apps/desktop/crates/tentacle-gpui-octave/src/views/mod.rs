@@ -7,6 +7,7 @@ mod device;
 pub mod duplicate_many;
 mod external_playlist;
 mod home;
+mod home_kept;
 mod home_parts;
 mod import_album;
 pub mod import_entry;
@@ -55,7 +56,14 @@ pub fn greeting_prepare(cx: &mut App) {
 
 /// La vue de cette adresse.
 pub fn build(route: &Route, window: &mut Window, cx: &mut App) -> AnyView {
-    match View::of(&route.path) {
+    let view = View::of(&route.path);
+    // Une page qu'Octave ne sert pas maintenant (hors ligne : le catalogue) mène à l'accueil (`modeScope`).
+    let view = if crate::data::scope::serves(&view, cx) {
+        view
+    } else {
+        View::Redirect(crate::paths::HOME)
+    };
+    match view {
         View::Home => cx.new(home::HomeView::new).into(),
         View::Liked => cx.new(liked::LikedView::new).into(),
         View::Playlists => cx.new(|cx| playlists::PlaylistsView::new(window, cx)).into(),

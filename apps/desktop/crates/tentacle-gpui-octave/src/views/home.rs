@@ -24,7 +24,7 @@ pub struct HomeView {
     /// Les ambiances de l'extension de musique de la séance (`HomeMoodsSlot`) ; aucune sans elle.
     moods: Resource<Vec<Mood>>,
     width: f32,
-    hover: HoverTrack,
+    pub(super) hover: HoverTrack,
     resume: Entity<super::resume_card::ResumeCard>,
     resume_shown: bool,
     /// Les ambiances ont été demandées séance posée (sinon on les redemande quand elle l'est).
@@ -224,6 +224,7 @@ impl Render for HomeView {
                     );
                     sections.push(shelf(t!("music:home.mostPlayed"), None, list.into_any_element()));
                 }
+                sections.extend(super::home_kept::nothing(&home));
                 if !home.playlists.is_empty() {
                     let cards = row(
                         home.playlists.iter().cloned().map(CardItem::Playlist).collect(),
@@ -236,6 +237,9 @@ impl Render for HomeView {
                         cards,
                     ));
                 }
+                let width = self.width;
+                let kept = super::home_kept::kept_shelves(&home, width, &self.hover, &me, window, cx);
+                sections.extend(kept);
             }
         }
         div()

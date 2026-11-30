@@ -17,18 +17,26 @@ use crate::data::models::Playlist;
 use crate::paths;
 use crate::theme as oc;
 
-/// Les cinq destinations (`OCTAVE_DESTINATIONS`) : adresse, clé, icône au trait, icône pleine.
-const DESTINATIONS: [(&str, &str, Icon, Icon); 5] = [
-    (paths::HOME, "music:nav.home", Icon::House, Icon::HouseFill),
+/// Les cinq destinations (`OCTAVE_DESTINATIONS`) : nom (`modeScope`), adresse, clé, icône au trait, icône pleine.
+const DESTINATIONS: [(&str, &str, &str, Icon, Icon); 5] = [
+    ("home", paths::HOME, "music:nav.home", Icon::House, Icon::HouseFill),
     (
+        "search",
         paths::SEARCH,
         "music:nav.search",
         Icon::MagnifyingGlass,
         Icon::MagnifyingGlassFill,
     ),
-    (paths::LIBRARY, "music:nav.library", Icon::Books, Icon::BooksFill),
-    (paths::LIKED, "music:nav.liked", Icon::Heart, Icon::HeartFill),
     (
+        "library",
+        paths::LIBRARY,
+        "music:nav.library",
+        Icon::Books,
+        Icon::BooksFill,
+    ),
+    ("liked", paths::LIKED, "music:nav.liked", Icon::Heart, Icon::HeartFill),
+    (
+        "playlists",
         paths::PLAYLISTS,
         "music:nav.playlists",
         Icon::Playlist,
@@ -177,7 +185,11 @@ pub fn sidebar(playlists: &[Playlist], window: &mut gpui::Window, cx: &mut App) 
     let p = oc.base;
     let path = route::current(cx).path;
     let mut destinations = Vec::with_capacity(DESTINATIONS.len());
-    for (to, key, regular, fill) in DESTINATIONS {
+    for (name, to, key, regular, fill) in DESTINATIONS {
+        // Hors ligne, le rail n'offre que ce que la musique gardée sert (`modeScope`).
+        if !crate::data::scope::offers(name, cx) {
+            continue;
+        }
         let current = active(&path, to);
         let id = SharedString::from(format!("octave-nav-{key}"));
         // L'icône suit l'encre du lien (`currentColor`) ; la page courante : pleine, à la teinte franche.
@@ -251,7 +263,12 @@ pub fn sidebar(playlists: &[Playlist], window: &mut gpui::Window, cx: &mut App) 
                         .pl_3()
                         .pr_1()
                         .child(crate::components::eyebrow(t!("music:nav.yourPlaylists")).py_1())
-                        .children(crate::views::import_playlist::rail_entry(cx)),
+                        .children(
+                            crate::data::scope::current(cx)
+                                .writes
+                                .then(|| crate::views::import_playlist::rail_entry(cx))
+                                .flatten(),
+                        ),
                 )
                 .child(div().flex().flex_col().gap(px(2.0)).children(rows)),
         )
