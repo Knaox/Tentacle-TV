@@ -12,6 +12,9 @@ pub mod engine;
 pub mod events;
 mod features;
 pub mod intents;
+pub mod local_server;
+pub mod photo;
+pub mod resume_snapshot;
 pub mod rights;
 pub mod rules;
 pub mod runtime;
@@ -84,7 +87,15 @@ pub async fn handle(context: &CoreContext, intent: OfflineIntent) -> Result<Offl
     Ok(match intent {
         OfflineIntent::Direct(intent) => OfflineAnswer::Direct(Box::new(intents::direct::handle(*intent)?)),
         OfflineIntent::Rights(intent) => OfflineAnswer::Rights(Box::new(intents::rights::handle(*intent)?)),
-        OfflineIntent::Catalog(intent) => OfflineAnswer::Catalog(Box::new(intents::catalog::handle(*intent)?)),
+        // « Reprendre » hors ligne suit l'INSTANTANÉ de l'en ligne (I-12) : lu dans la base.
+        OfflineIntent::Catalog(intent) => OfflineAnswer::Catalog(Box::new(match *intent {
+            OfflineCatalogIntent::Highlights {
+                entries,
+                pick: intents::catalog::OfflineHighlight::Resume,
+                max,
+            } => OfflineCatalogAnswer::Highlights(resume_snapshot::pick(context, &entries, max)),
+            other => intents::catalog::handle(other)?,
+        })),
         // Le réseau du moteur part en tâche de fond : seul le stockage de
         // l'app est attendu ici (à qui appartient le hors ligne).
         OfflineIntent::Engine(intent) => {

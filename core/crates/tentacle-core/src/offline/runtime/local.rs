@@ -29,6 +29,8 @@ pub struct OfflineLocalState {
     pub purge_generation: u64,
     /// Une resynchronisation est en vol : une seule à la fois.
     pub syncing: bool,
+    /// La reprise des photos d'avant est en vol (`offline::photo`) : une seule à la fois.
+    pub photographing: bool,
     /// Ce que la dernière a rendu — ce que reçoit qui l'a demandée pendant qu'elle volait.
     pub last_sync: OfflineSyncResult,
     /// L'heure du dernier tour COMPLET (au plus un par minute, sauf `force`).

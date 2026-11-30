@@ -86,7 +86,9 @@ pub async fn handle(context: &CoreContext, intent: Intent) -> Result<Answer, Ref
         Intent::LocalSource { item_id } => {
             // L'état du serveur pour ce titre d'abord (une reprise posée ailleurs), borné : hors
             // ligne ou serveur lent, la copie part à sa position gardée sans attendre.
-            if context.session.current().is_some() {
+            // Hors ligne (manuel, ou serveur confirmé injoignable) : rien ne part et rien n'attend —
+            // la copie part aussitôt à sa position gardée (I-11, I-13).
+            if context.session.current().is_some() && !crate::connectivity::offline_now(context) {
                 let _ = context
                     .timers
                     .timeout(PULL_BUDGET_MS, runtime::resync::pull_one(context, &item_id))

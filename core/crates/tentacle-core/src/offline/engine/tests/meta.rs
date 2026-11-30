@@ -153,7 +153,7 @@ fn the_snapshot_version_is_zero_until_it_is_marked_done() {
 
     mark_snapshot_done(&db, "ep1", "item,primary", 2_000).expect("marque");
     assert_eq!(meta_version(&db, "ep1").ok(), Some(CURRENT_META_VERSION));
-    assert_eq!(CURRENT_META_VERSION, 6);
+    assert_eq!(CURRENT_META_VERSION, 7);
     assert_eq!(text(&db, "images_state").as_deref(), Some("item,primary"));
     assert_eq!(integer(&db, "updated_at"), 2_000);
     // Marquer un titre inconnu ne crée rien.

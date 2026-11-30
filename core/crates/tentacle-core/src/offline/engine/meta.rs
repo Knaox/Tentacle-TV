@@ -20,10 +20,12 @@ use super::paths::{media_file_exists, safe_join};
 /// 5 = `series.json` et `season.json` enrichis (genres, casting, studios).
 /// 6 = la bibliothèque d'origine porte son NOM et son type de collection
 ///     (`library_name`, `library_type`) : le filtre du catalogue hors ligne.
+/// 7 = la photo prise PAR LE MOTEUR (vague 4I) : `item.json` lu avec le compte, les photos des
+///     personnes (`meta/people/<id>.jpg`), les planches trickplay, les passages résolus.
 ///
 /// Une photo d'une version antérieure reste lisible ; la réparation la
 /// reprend au prochain démarrage en ligne.
-pub const CURRENT_META_VERSION: i64 = 6;
+pub const CURRENT_META_VERSION: i64 = 7;
 
 /// Ce que la base sait d'un titre, posé à la mise en file.
 #[derive(Clone, Debug, PartialEq, Eq)]
