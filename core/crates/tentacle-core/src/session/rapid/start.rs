@@ -132,7 +132,11 @@ pub async fn start(context: &CoreContext, server_url: Option<&str>) -> Result<Ra
     let initiated: Initiated = response.json().ok_or(Refusal("server_unreadable"))?;
     let expires_in = initiated.expires_in.unwrap_or(CODE_LIFETIME_S).min(CODE_LIFETIME_S);
     let interval = initiated.interval.unwrap_or(DEFAULT_INTERVAL_S).clamp(1, 30);
+    // L'adresse du serveur dans le QR (I-14) : son lien public en HTTPS, sinon celle-ci.
+    let config = super::offer::server_config(context, &server_url).await;
+    let address = super::offer::link_address(&server_url, config.as_ref());
     let link = build_link(
+        Some(&address),
         &initiated.code,
         attempt.key_text().as_deref(),
         initiated.server_id.as_deref(),

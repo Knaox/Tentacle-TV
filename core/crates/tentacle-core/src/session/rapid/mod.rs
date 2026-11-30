@@ -7,6 +7,7 @@
 //!
 //! Côté NOUVEL APPAREIL :
 //! - `discover` : les serveurs Tentacle du réseau local (`discover.rs`) ;
+//! - `offer` : ce serveur offre-t-il la connexion rapide (`offer.rs`, I-14) ;
 //! - `start` : demande un code — au serveur donné, sinon au RELAIS (`start.rs`,
 //!   `relay.rs`) ; la suite arrive par évènements (`rapid/state`, puis
 //!   `session/changed`) ; `cancel` : l'écran du code est quitté.
@@ -28,6 +29,7 @@ mod approve;
 pub mod codes;
 mod deliver;
 mod discover;
+mod offer;
 pub mod qr;
 mod relay;
 mod settings;
@@ -56,6 +58,10 @@ pub enum RapidIntent {
     Discover {
         #[serde(default)]
         listen_ms: Option<u32>,
+    },
+    /// Ce serveur offre-t-il la connexion rapide (capacité déclarée, ouverte aux comptes) ?
+    Offer {
+        server_url: String,
     },
     /// Demande un code : à ce serveur, ou — sans adresse — au relais.
     Start {
@@ -110,7 +116,7 @@ pub struct RapidCode {
     pub expires_in: u32,
     /// Le serveur qui a donné le code (rien par le relais : on ne le connaît pas encore).
     pub server_name: Option<String>,
-    /// Ce que le QR code doit dire : le code, la clé de l'appareil, le serveur.
+    /// Ce que le QR code doit dire : l'adresse du serveur, le code, la clé de l'appareil, l'identifiant du serveur.
     pub link: String,
     /// La matrice du QR code de `link`, prête à dessiner (`qr.rs`) ; `None` : lien trop long, le code seul.
     pub qr: Option<RapidQr>,
@@ -144,6 +150,7 @@ pub enum RapidEvent {
 #[ts(export)]
 pub enum RapidAnswer {
     Discover(RapidServers),
+    Offer(bool),
     Start(RapidCode),
     Cancel(()),
     Entry(RapidEntry),
@@ -159,6 +166,7 @@ pub enum RapidAnswer {
 pub async fn handle(context: &CoreContext, intent: RapidIntent) -> Result<RapidAnswer, Refusal> {
     Ok(match intent {
         RapidIntent::Discover { listen_ms } => RapidAnswer::Discover(discover::discover(context, listen_ms).await?),
+        RapidIntent::Offer { server_url } => RapidAnswer::Offer(offer::offer(context, &server_url).await),
         RapidIntent::Start { server_url } => RapidAnswer::Start(start::start(context, server_url.as_deref()).await?),
         RapidIntent::Cancel => {
             context.session.set_pending(None);

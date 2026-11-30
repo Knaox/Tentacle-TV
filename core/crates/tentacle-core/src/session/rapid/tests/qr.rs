@@ -20,10 +20,16 @@ fn finder_at(qr: &RapidQr, x: usize, y: usize) -> bool {
 }
 
 #[test]
-fn the_link_of_a_server_code_fits_in_41_to_45_modules_with_its_three_finders() {
-    let link = build_link("482913", Some(KEY), Some("0123456789abcdef0123456789abcdef"));
+fn the_link_of_a_server_code_fits_in_41_to_49_modules_with_its_three_finders() {
+    // Une adresse de serveur ordinaire (I-14 : le QR porte le serveur, plus le site).
+    let link = build_link(
+        Some("https://tentacle.exemple.fr"),
+        "482913",
+        Some(KEY),
+        Some("0123456789abcdef0123456789abcdef"),
+    );
     let qr = encode(&link).expect("le lien tient dans un QR code");
-    assert!((41..=45).contains(&qr.size), "taille {}", qr.size);
+    assert!((41..=49).contains(&qr.size), "taille {}", qr.size);
     let side = usize::from(qr.size);
     assert_eq!(qr.rows.len(), side);
     assert!(
@@ -40,8 +46,8 @@ fn the_link_of_a_server_code_fits_in_41_to_45_modules_with_its_three_finders() {
 
 #[test]
 fn the_same_link_always_gives_the_same_matrix_and_another_link_another() {
-    let relay = build_link("K7QF2M9A", Some(KEY), None);
-    let server = build_link("482913", Some(KEY), None);
+    let relay = build_link(None, "K7QF2M9A", Some(KEY), None);
+    let server = build_link(Some("http://192.168.1.20:3000"), "482913", Some(KEY), None);
     assert_eq!(encode(&relay), encode(&relay));
     assert_ne!(encode(&relay), encode(&server));
 }
