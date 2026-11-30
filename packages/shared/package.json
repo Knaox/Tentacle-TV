@@ -18,7 +18,8 @@
     "./octave/mode": "./src/octave/mode/index.ts",
     "./octave/testing": "./src/octave/testing.ts",
     "./pluginServerRuntime": "./src/plugins/pluginServerRuntime.ts",
-    "./pluginClientFetch": "./src/plugins/pluginClientFetch.ts"
+    "./pluginClientFetch": "./src/plugins/pluginClientFetch.ts",
+    "./pluginViews": "./src/plugins/views/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
