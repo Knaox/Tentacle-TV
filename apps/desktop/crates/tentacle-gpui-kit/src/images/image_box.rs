@@ -55,7 +55,8 @@ impl RenderOnce for ImageBox {
         let uri = self
             .url
             .as_deref()
-            .and_then(|url| Some(cache_uri(url, display?, window.scale_factor(), contain, blur, saturate)));
+            .and_then(|url| Some(cache_uri(url, display?, window.scale_factor(), contain, blur, saturate)))
+            .map(|uri| super::fit::with_tile(uri, self.tile));
         // Épinglée : l'adresse à peindre est peut-être la DERNIÈRE BONNE de l'emplacement (I-6).
         let uri = match (&self.pin, uri) {
             (Some(slot), Some(uri)) => {

@@ -170,6 +170,9 @@ pub struct DecodeCap {
     pub blur: u32,
     /// Une SATURATION en pour cent (`saturate()` × 100 ; 0 : aucune), après le flou.
     pub saturate: u32,
+    /// Une seule CASE d'une planche (colonnes, rangées, colonne, rangée), découpée AVANT tout le
+    /// reste : seule elle est gardée (`ImageBox::tile`, I-7).
+    pub tile: Option<[u32; 4]>,
 }
 
 /// L'adresse sans son marqueur, et la taille de décodage qu'il porte
@@ -180,9 +183,12 @@ pub fn split_decode_cap(uri: &str) -> (&str, Option<DecodeCap>) {
     };
     let mut parts = uri[at + DECODE_FRAGMENT.len()..].split(',');
     let dims = parts.next().unwrap_or("");
-    let (mut contain, mut blur, mut saturate) = (false, 0, 0);
+    let (mut contain, mut blur, mut saturate, mut tile) = (false, 0, 0, None);
     for part in parts {
-        if let Some(radius) = part.strip_prefix("blur=") {
+        if let Some(cell) = part.strip_prefix("tile=") {
+            let numbers: Vec<u32> = cell.split(':').filter_map(|n| n.parse().ok()).collect();
+            tile = <[u32; 4]>::try_from(numbers).ok();
+        } else if let Some(radius) = part.strip_prefix("blur=") {
             blur = radius.parse().unwrap_or(0);
         } else if let Some(amount) = part.strip_prefix("sat=") {
             saturate = amount.parse().unwrap_or(0);
@@ -198,6 +204,7 @@ pub fn split_decode_cap(uri: &str) -> (&str, Option<DecodeCap>) {
             contain,
             blur,
             saturate,
+            tile,
         })
     });
     (&uri[..at], cap)
@@ -214,6 +221,9 @@ fn decode(bytes: &[u8], cap: Option<DecodeCap>) -> Result<Arc<RenderImage>> {
     } else {
         image::load_from_memory(bytes).context("décodage")?.into_rgba8()
     };
+    if let Some(tile) = cap.and_then(|cap| cap.tile) {
+        image = tile_of(image, tile);
+    }
     if let Some(cap) = cap {
         let (w, h) = image.dimensions();
         let (rw, rh) = (cap.width as f32 / w as f32, cap.height as f32 / h as f32);
@@ -247,6 +257,17 @@ fn decode(bytes: &[u8], cap: Option<DecodeCap>) -> Result<Arc<RenderImage>> {
     }
     let frames: SmallVec<[Frame; 1]> = SmallVec::from_buf([Frame::new(image)]);
     Ok(Arc::new(RenderImage::new(frames)))
+}
+
+/// La case (`col`, `row`) d'une planche de `columns` × `rows` vignettes ; la planche entière si la
+/// case n'y tient pas (une planche plus petite qu'annoncé).
+pub(super) fn tile_of(sheet: image::RgbaImage, [columns, rows, col, row]: [u32; 4]) -> image::RgbaImage {
+    let (w, h) = sheet.dimensions();
+    let (tw, th) = (w / columns.max(1), h / rows.max(1));
+    if tw == 0 || th == 0 || col >= columns || row >= rows {
+        return sheet;
+    }
+    image::imageops::crop_imm(&sheet, col * tw, row * th, tw, th).to_image()
 }
 
 #[cfg(test)]
