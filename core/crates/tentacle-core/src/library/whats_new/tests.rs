@@ -182,3 +182,35 @@ fn an_electron_1_42_profile_sees_the_1_50_alone() {
     let floor = decide(&host, "1.50.0");
     assert_eq!(floor["selection"]["features"], shown["selection"]["features"]);
 }
+
+#[test]
+fn a_screen_closed_before_its_revision_is_shown_once_more() {
+    // Le TestFlight 1533332 a noté « 1.50.0 » en fermant le MAUVAIS écran (le registre d'Electron).
+    let host = TestHost::with_direct_session();
+    host.platform.set_item("tentacle_whats_new_seen", "1.50.0");
+    let shown = decide(&host, "1.50.0");
+    assert_eq!(shown["kind"], "show", "{shown}");
+    assert!(
+        shown["selection"]["features"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|feature| feature["version"] == "1.50.0")
+    );
+    host.ask(json!({ "domain": "library", "type": "whatsNewSeen", "version": "1.50.0" }));
+    assert_eq!(
+        host.platform.item("tentacle_whats_new_revision").as_deref(),
+        Some("1.50.0#1")
+    );
+    assert_eq!(decide(&host, "1.50.0")["kind"], "nothing", "une fois seulement");
+
+    // Une première installation note aussi la révision : rien à revoir.
+    let host = TestHost::with_direct_session();
+    host.ask(json!({ "domain": "library", "type": "whatsNewFreshInstall", "version": "1.50.0" }));
+    assert_eq!(decide(&host, "1.50.0")["kind"], "nothing");
+
+    // Une version plus récente vue (retour en arrière) : rien, révision ou pas.
+    let host = TestHost::with_direct_session();
+    host.platform.set_item("tentacle_whats_new_seen", "1.51.0");
+    assert_eq!(decide(&host, "1.50.0")["kind"], "nothing");
+}

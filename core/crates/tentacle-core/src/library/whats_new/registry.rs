@@ -6,6 +6,12 @@
 
 use super::model::{Feature, Kind, Release};
 
+/// Les RÉVISIONS de l'écran d'une version : son contenu refait sans changer de numéro. Un appareil
+/// qui a fermé l'écran de cette version AVANT la révision le revoit une fois (`door`).
+/// 1.50.0 #1 (J-3, J-4) : le TestFlight 1533332 montrait le registre d'Electron, sans scène, et a
+/// noté « 1.50.0 » à la fermeture ; l'écran de la 1.50 n'avait jamais été montré.
+pub const WHATS_NEW_REVISIONS: &[(&str, u32)] = &[("1.50.0", 1)];
+
 pub const WHATS_NEW_RELEASES: &[Release] = &[
     // 1.50.0 — le bureau natif (GPUI, moteur Rust), J-4 : ses scènes sont dessinées par le bureau
     // (`tentacle-gpui-accounts/src/whats_new/scene/`). Rien sur les extensions.
