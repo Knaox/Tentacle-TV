@@ -20,6 +20,12 @@ impl ImagePipeline {
         self.owner_tours.insert(owner, (self.tour, None));
     }
 
+    /// Pose l'hôte des demandes qui SUIVENT, sans dater de rendu (I-6) : après un calque (page, barre),
+    /// les demandes d'un autre calque ne lui sont plus comptées. 0 : hors de tout hôte.
+    pub fn set_owner(&mut self, owner: u64) {
+        self.owner = owner;
+    }
+
     /// L'hôte d'une page quittée : ses images ne servent plus — sauf celles de la DERNIÈRE page
     /// quittée, gardées en service `UNUSED_MAX_AGE` (30 s) : un retour d'Octave, de la fiche ou du
     /// lecteur dans ce délai retrouve ses images DÉCODÉES (le fond de la bannière coûtait 70 ms de

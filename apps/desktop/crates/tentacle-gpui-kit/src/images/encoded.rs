@@ -1,4 +1,4 @@
-//! Les octets ENCODÉS des images (32 Mo, LRU) : revenir sur une page redécode sans retélécharger — le
+//! Les octets ENCODÉS des images (8 Mo, LRU) : revenir sur une page redécode sans retélécharger — le
 //! rôle du cache HTTP du web. Sorti de `loader.rs`.
 use std::collections::HashMap;
 use std::sync::Arc;

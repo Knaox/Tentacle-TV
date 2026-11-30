@@ -1,6 +1,7 @@
 //! Le bureau GPUI de Tentacle TV — l'assemblage : le kit, le lecteur, chaque zone, puis la coquille.
 
 mod allocator;
+mod big_alloc;
 mod octave_launch;
 mod settings_slots;
 

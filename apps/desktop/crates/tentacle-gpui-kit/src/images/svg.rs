@@ -59,6 +59,7 @@ mod tests {
             contain,
             blur: 0,
             saturate: 0,
+            tile: None,
         })
     }
 

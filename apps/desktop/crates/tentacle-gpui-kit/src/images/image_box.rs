@@ -7,12 +7,13 @@
 //! Chargement À L'APPROCHE, comme `useNearViewport("400px")` : l'image n'est
 //! demandée que lorsque sa boîte est à l'écran, ou à moins de 400 points sous
 //! (ou sur) la fenêtre — jamais d'avance en largeur dans une rangée
-//! (`approach.rs`). Et RELÂCHÉE quand elle s'en éloigne de plus de 1 200
+//! (`approach.rs`). Et RELÂCHÉE quand elle s'en éloigne de plus de 800
 //! points : elle ne « sert » plus, le cache
 //! peut la libérer (Chromium, de même, ne garde décodé que ce qu'il doit
-//! peindre près de l'écran) ; au retour elle est redécodée de ses octets
-//! gardés, sans réseau ni fondu. C'est ce qui tient les affiches hors champ
-//! d'une rangée ou d'une grille hors de la mémoire.
+//! peindre près de l'écran) ; au retour elle est relue du disque, déjà
+//! décodée (`spill.rs`), sinon redécodée de ses octets gardés — sans réseau
+//! ni fondu. C'est ce qui tient les affiches hors champ d'une rangée ou d'une
+//! grille hors de la mémoire.
 
 use gpui::{
     App, ElementId, Entity, ObjectFit, Pixels, Rgba, SharedString, Size, Window, canvas, div, prelude::*, size,
@@ -55,7 +56,16 @@ impl RenderOnce for ImageBox {
         let uri = self
             .url
             .as_deref()
-            .and_then(|url| Some(cache_uri(url, display?, window.scale_factor(), contain, blur, saturate)));
+            .and_then(|url| Some(cache_uri(url, display?, window.scale_factor(), contain, blur, saturate)))
+            .map(|uri| super::fit::with_tile(uri, self.tile));
+        // Épinglée : l'adresse à peindre est peut-être la DERNIÈRE BONNE de l'emplacement (I-6).
+        let uri = match (&self.pin, uri) {
+            (Some(slot), Some(uri)) => {
+                let pipeline = super::pipeline(cx);
+                Some(pipeline.update(cx, |pipeline, cx| pipeline.fetch_pinned(slot, uri, window, cx)))
+            }
+            (_, uri) => uri,
+        };
         let status = match (&self.url, &uri) {
             (None, _) => ImageStatus::Failed,
             (Some(_), None) => ImageStatus::Unknown,

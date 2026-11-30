@@ -29,6 +29,14 @@ pub(super) fn cache_uri(
     format!("{url}{DECODE_FRAGMENT}{w}x{h}{mode}{soft}{vivid}")
 }
 
+/// L'adresse remise au cache pour une seule CASE d'une planche (`ImageBox::tile`) : découpée au décodage.
+pub(super) fn with_tile(uri: String, tile: Option<[u32; 4]>) -> String {
+    match tile {
+        Some([columns, rows, col, row]) => format!("{uri},tile={columns}:{rows}:{col}:{row}"),
+        None => uri,
+    }
+}
+
 /// Où peindre l'image dans sa boîte : `cover` — elle a été recadrée aux
 /// proportions de la boîte, elle la remplit ; `contain` — entière, centrée.
 pub(super) fn fit_bounds(boxed: Bounds<Pixels>, image: Size<f32>, contain: bool, left: bool) -> Bounds<Pixels> {

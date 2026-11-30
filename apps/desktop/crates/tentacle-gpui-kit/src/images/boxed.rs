@@ -33,6 +33,10 @@ pub struct ImageBox {
     pub(super) saturate: Option<f32>,
     /// L'opacité que l'appelant donne à l'image (un fondu) : `group_opacity()`.
     pub(super) group_opacity: f32,
+    /// Une seule CASE d'une planche, découpée au décodage (`tile`) : (colonnes, rangées, colonne, rangée).
+    pub(super) tile: Option<[u32; 4]>,
+    /// L'EMPLACEMENT épinglé de l'image (`pinned`).
+    pub(super) pin: Option<gpui::SharedString>,
 }
 
 impl ImageBox {
@@ -53,6 +57,8 @@ impl ImageBox {
             blur: None,
             saturate: None,
             group_opacity: 1.0,
+            pin: None,
+            tile: None,
         }
     }
 
@@ -61,6 +67,18 @@ impl ImageBox {
     pub fn cell(mut self, columns: f32, rows: f32, col: f32, row: f32) -> Self {
         if columns >= 1.0 && rows >= 1.0 {
             self.cell = Some([columns, rows, col, row]);
+        }
+        self
+    }
+
+    /// Une seule CASE (`col`, `row`) d'une planche de `columns` × `rows` vignettes, DÉCOUPÉE AU
+    /// DÉCODAGE (I-7) : seule la case est gardée en mémoire et sur la carte graphique — ~230 Ko pour
+    /// une vignette de 320 × 180, au lieu des ~22 Mo de la planche entière (3200 × 1800). Les mêmes
+    /// pixels, peints comme une image ordinaire. Pour UNE vignette (la reprise d'une carte) ; le
+    /// survol de la barre de temps, qui parcourt toute la planche, garde `cell`.
+    pub fn tile(mut self, columns: u32, rows: u32, col: u32, row: u32) -> Self {
+        if columns >= 1 && rows >= 1 && col < columns && row < rows {
+            self.tile = Some([columns, rows, col, row]);
         }
         self
     }
@@ -127,6 +145,15 @@ impl ImageBox {
     /// chaque couche sous l'opacité du parent, elles s'additionnaient (le fond oscillait, G-5).
     pub fn group_opacity(mut self, opacity: f32) -> Self {
         self.group_opacity = opacity.clamp(0.0, 1.0);
+        self
+    }
+
+    /// ÉPINGLÉE à un emplacement nommé (la photo du compte, I-6) : jamais évincée, et quand
+    /// l'adresse change, la dernière bonne image de l'emplacement reste peinte jusqu'à ce que la
+    /// nouvelle soit décodée (`pins.rs`). Chargée d'emblée (`eager`).
+    pub fn pinned(mut self, slot: impl Into<gpui::SharedString>) -> Self {
+        self.pin = Some(slot.into());
+        self.eager = true;
         self
     }
 

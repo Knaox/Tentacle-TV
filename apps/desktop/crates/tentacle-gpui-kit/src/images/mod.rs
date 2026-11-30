@@ -25,11 +25,13 @@ mod local;
 pub use local::file_url;
 mod owners;
 mod paint_layer;
+mod pins;
 mod pipeline;
 mod pixels;
 mod raw;
 mod scope;
 mod slots;
+mod spill;
 mod svg;
 mod trace;
 mod types;
@@ -58,10 +60,20 @@ fn budget_from_env(name: &str, default_mb: usize) -> usize {
         * 1024
 }
 
+/// Le dossier du cache DISQUE des images décodées (`spill.rs`), sous le dossier de données : posé
+/// par la coquille au lancement. Sans lui, une image évincée se redécode de ses octets.
+pub fn set_disk_cache(dir: std::path::PathBuf) {
+    spill::set_dir(dir);
+}
+
 /// Le cache des images, à créer avant la fenêtre.
 pub fn install(cx: &mut App) {
-    let unused = budget_from_env("TENTACLE_IMAGE_CACHE_MB", 32);
-    let encoded = budget_from_env("TENTACLE_IMAGE_ENCODED_MB", 32);
+    // Les images qui ne servent plus : 8 Mo de pixels au plus (32 avant I-7) — au-delà, elles
+    // quittent la mémoire et la carte graphique, et reviennent du disque (`spill.rs`).
+    let unused = budget_from_env("TENTACLE_IMAGE_CACHE_MB", 8);
+    // Les octets ENCODÉS (un retour à une autre taille, sans réseau) : 8 Mo (32 avant I-7) — le
+    // retour à la même taille vient du disque, déjà décodé.
+    let encoded = budget_from_env("TENTACLE_IMAGE_ENCODED_MB", 8);
     let pipeline = cx.new(|cx| ImagePipeline::new(unused, encoded, cx));
     // Au repos, rien ne redessine : un minuteur oublie les images qui ne
     // servent plus depuis 30 s.
@@ -183,4 +195,29 @@ pub fn enter_owner(owner: u64, cx: &mut App) {
 pub fn forget_owner(owner: u64, cx: &mut App) {
     let pipeline = pipeline(cx);
     pipeline.update(cx, |pipeline, _| pipeline.forget_owner(owner));
+}
+
+/// Un CALQUE d'images à lui (la barre du haut, vue en cache, I-6) : à poser en PREMIER enfant de sa
+/// racine, avec `enter_owner(owner)` au début de son rendu — ses images restent en service tant que
+/// son DERNIER rendu les a demandées, comme celles d'une page en cache.
+pub fn claim(owner: u64) -> impl gpui::IntoElement {
+    use gpui::Styled as _;
+    gpui::canvas(move |_, _, cx| enter_owner(owner, cx), |_, _, _, _| {})
+        .absolute()
+        .size_0()
+}
+
+/// À poser APRÈS un calque (page, barre) : les demandes des calques suivants ne lui sont plus comptées
+/// (I-6 : la photo de la barre était comptée à la page, et rendue par son éviction).
+pub fn release() -> impl gpui::IntoElement {
+    use gpui::Styled as _;
+    gpui::canvas(
+        |_, _, cx| {
+            let pipeline = pipeline(cx);
+            pipeline.update(cx, |pipeline, _| pipeline.set_owner(0));
+        },
+        |_, _, _, _| {},
+    )
+    .absolute()
+    .size_0()
 }

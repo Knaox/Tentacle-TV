@@ -31,3 +31,28 @@ fn une_image_flouee_est_agrandie_a_la_taille_demandee() {
     assert_eq!(size("u#gpui-decode=32x16,blur=2"), (32 + 12, 16 + 12));
     assert_eq!(size("u#gpui-decode=32x16"), (8, 4), "nette : jamais agrandie");
 }
+
+/// I-7 : la reprise d'une carte ne garde que SA case de la planche — mêmes pixels, une fraction
+/// des octets (3200 × 1800 : ~22 Mo ; une case de 320 × 180 : ~230 Ko).
+#[test]
+fn une_case_de_planche_est_decoupee_au_decodage() {
+    // Une planche de 4 × 2 cases de 8 × 6, chaque case de sa couleur.
+    let sheet = image::RgbaImage::from_fn(32, 12, |x, y| {
+        image::Rgba([(x / 8) as u8 * 50, (y / 6) as u8 * 100, 7, 255])
+    });
+    let mut png = Vec::new();
+    sheet
+        .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+        .expect("png");
+    let (_, cap) = split_decode_cap("u#gpui-decode=16x12,tile=4:2:3:1");
+    assert_eq!(cap.and_then(|cap| cap.tile), Some([4, 2, 3, 1]));
+    let image = decode(&png, cap).expect("décodage");
+    let size = image.size(0);
+    assert_eq!((size.width.0, size.height.0), (8, 6), "la case seule, jamais agrandie");
+    // BGRA : la case (3, 1) — rouge 150, vert 100.
+    let bytes = image.as_bytes(0).expect("pixels");
+    assert_eq!(&bytes[..4], &[7, 100, 150, 255]);
+    assert_eq!(bytes.len(), 8 * 6 * 4);
+    // Une case hors de la planche : la planche entière (rien de perdu).
+    assert_eq!(tile_of(sheet.clone(), [4, 2, 9, 0]).dimensions(), (32, 12));
+}

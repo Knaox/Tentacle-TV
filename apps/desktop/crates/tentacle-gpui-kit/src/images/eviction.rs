@@ -48,7 +48,7 @@ impl ImagePipeline {
         let failed: Vec<u64> = self
             .entries
             .iter()
-            .filter(|(_, entry)| matches!(entry.slot, Slot::Failed { .. }) && !self.in_service(entry))
+            .filter(|(key, entry)| matches!(entry.slot, Slot::Failed { .. }) && !self.keeps(**key, entry))
             .map(|(key, _)| *key)
             .collect();
         for key in failed {
@@ -58,7 +58,7 @@ impl ImagePipeline {
         let mut unused: Vec<(u64, u64, usize, bool)> = self
             .entries
             .iter()
-            .filter(|(_, entry)| !self.in_service(entry))
+            .filter(|(key, entry)| !self.keeps(**key, entry))
             .filter_map(|(key, entry)| match &entry.slot {
                 Slot::Ready(image) => Some((
                     *key,
@@ -165,14 +165,14 @@ impl ImagePipeline {
             evictions: self.evictions,
             ..Default::default()
         };
-        for entry in self.entries.values() {
+        for (key, entry) in &self.entries {
             if let Slot::Ready(image) = &entry.slot {
                 let bytes = bytes_of(image);
                 stats.decoded_bytes += bytes;
                 if !entry.ghost || bytes < BIG_BUFFER {
                     stats.cpu_bytes += bytes;
                 }
-                if self.in_service(entry) {
+                if self.keeps(*key, entry) {
                     stats.in_use_bytes += bytes;
                 }
             }

@@ -16,8 +16,9 @@ use gpui::{Bounds, Pixels, Size, point, px};
 /// Marge d'approche (`useNearViewport("400px")`), en hauteur seulement.
 pub(super) const NEAR_MARGIN: Pixels = px(400.0);
 /// Marge de relâche — plus large que l'approche, et dans les deux axes : une rangée qu'on fait
-/// aller et venir ne relâche pas ce qu'elle vient de montrer.
-pub(super) const RELEASE_MARGIN: Pixels = px(1200.0);
+/// aller et venir ne relâche pas ce qu'elle vient de montrer. 800 (1 200 avant I-7) : au-delà, une
+/// image ne sert plus — elle quitte la mémoire et revient du DISQUE si on y revient (`spill.rs`).
+pub(super) const RELEASE_MARGIN: Pixels = px(800.0);
 
 /// La boîte est-elle (même en partie) À L'ÉCRAN — dans toutes les découpes de ses parents ?
 /// `mask` : le masque de découpe courant (vide quand une découpe la cache : faux).
@@ -96,20 +97,20 @@ mod tests {
     }
 
     #[test]
-    fn la_relache_ne_vient_qu_a_1200_px_dans_les_deux_axes() {
-        let right = card(2400.0, 400.0);
+    fn la_relache_ne_vient_qu_a_800_px_dans_les_deux_axes() {
+        let right = card(2100.0, 400.0);
         assert!(
             approaching(right, mask(right, row_clip()), WINDOW, true),
-            "960 px à droite : gardée"
+            "660 px à droite : gardée"
         );
-        let gone = card(2700.0, 400.0);
+        let gone = card(2300.0, 400.0);
         assert!(
             !approaching(gone, mask(gone, row_clip()), WINDOW, true),
-            "1 260 px : relâchée"
+            "860 px : relâchée"
         );
-        let below = card(300.0, 2000.0);
+        let below = card(300.0, 1600.0);
         assert!(approaching(below, mask(below, row_clip()), WINDOW, true));
-        let deep = card(300.0, 2200.0);
+        let deep = card(300.0, 1800.0);
         assert!(!approaching(deep, mask(deep, row_clip()), WINDOW, true));
     }
 

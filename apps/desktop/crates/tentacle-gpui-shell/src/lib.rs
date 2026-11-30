@@ -86,6 +86,7 @@ pub fn start(launch: &Launch, cx: &mut App) {
     // Le mode hors ligne : la sonde du moteur, la bascule, les gardes, le message de passage.
     offline_mode::install(cx);
     avatar_offline::install(launch.data_dir.clone(), cx);
+    tentacle_gpui_kit::images::set_disk_cache(launch.data_dir.join("cache").join("images"));
     offline_resync::install(cx);
     apply_device_theme(cx);
     platform::follow_reduce_motion(cx);

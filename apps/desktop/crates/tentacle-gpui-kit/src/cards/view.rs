@@ -113,11 +113,12 @@ impl Render for TitleCard {
                 SharedString::from(format!("card-resume-{key}")),
                 Some(frame.url.clone()),
             )
-            .cell(
-                frame.columns as f32,
-                frame.rows as f32,
-                frame.col as f32,
-                frame.row as f32,
+            // La case SEULE, découpée au décodage (I-7) : jamais la planche entière en mémoire.
+            .tile(
+                frame.columns as u32,
+                frame.rows as u32,
+                frame.col as u32,
+                frame.row as u32,
             )
             .display_size(rest)
             .placeholder(crate::images::Placeholder::None)

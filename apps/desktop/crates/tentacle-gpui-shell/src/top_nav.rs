@@ -234,6 +234,10 @@ impl TopNav {
 
 impl Render for TopNav {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // La barre est en cache : ses images (la photo du compte) sont les siennes, en service tant
+        // que son dernier rendu les a demandées — jamais comptées à la page (I-6).
+        let images_owner = cx.entity_id().as_u64();
+        tentacle_gpui_kit::images::enter_owner(images_owner, cx);
         // Assise : `useScrollScrim({ threshold: 140, opacityAt: p => min(0.78, p × 0.95) })`.
         let progress = (f32::from(self.scroll_top) / 140.0).clamp(0.0, 1.0);
         let scrim = (progress * 0.95).min(0.78);
@@ -262,27 +266,31 @@ impl Render for TopNav {
         let keys = self.focus.settle(self.open == Some(NavMenu::Account), window, cx);
         let menu = menu.map(|menu| div().when_some(keys, |keyed, keys| keyed.on_key_down(keys)).child(menu));
         // La zone de 68 est posée par la racine (`nav_layer`) ; ici `px-6` puis `mt-[11px] h-[46px] gap-2`.
-        div().size_full().px(px(24.0)).child(
-            div()
-                .mt(px(11.0))
-                .h(px(46.0))
-                .flex()
-                .items_center()
-                .gap_2()
-                .child(
-                    div()
-                        .relative()
-                        .flex_1()
-                        .min_w_0()
-                        .flex()
-                        .items_center()
-                        .child(self.overflow.slot_probe(self.me.clone()))
-                        .child(main),
-                )
-                .when(!offline, |row| row.child(search))
-                .child(actions)
-                .child(avatar)
-                .children(menu),
-        )
+        div()
+            .size_full()
+            .px(px(24.0))
+            .child(tentacle_gpui_kit::images::claim(images_owner))
+            .child(
+                div()
+                    .mt(px(11.0))
+                    .h(px(46.0))
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .child(
+                        div()
+                            .relative()
+                            .flex_1()
+                            .min_w_0()
+                            .flex()
+                            .items_center()
+                            .child(self.overflow.slot_probe(self.me.clone()))
+                            .child(main),
+                    )
+                    .when(!offline, |row| row.child(search))
+                    .child(actions)
+                    .child(avatar)
+                    .children(menu),
+            )
     }
 }
