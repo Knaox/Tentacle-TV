@@ -89,6 +89,9 @@ pub use tentacle_core::library::remote::platform_filter::PlatformOption;
 pub use tentacle_core::library::remote::user_list_groups::UserListGroup;
 pub use tentacle_core::library::remote::user_list_view::UserListPage;
 pub use tentacle_core::library::whats_new::door::{WhatsNewAnswer, WhatsNewDecision, WhatsNewIntent};
+pub use tentacle_core::library::whats_new::media::{
+    SceneMedia as WhatsNewSceneMedia, ScenePoster as WhatsNewScenePoster,
+};
 pub use tentacle_core::library::whats_new::model::{
     Kind as WhatsNewKind, SelectedFeature as WhatsNewFeature, Selection as WhatsNewSelection,
 };

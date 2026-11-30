@@ -17,6 +17,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use super::media::{SceneMedia, scene_media};
 use super::model::Selection;
 use super::registry::WHATS_NEW_RELEASES;
 use super::select::{Audience, WHATS_NEW_MAX_FEATURES, is_newer_version, select, unseen_floor};
@@ -25,6 +26,9 @@ use crate::door::Refusal;
 
 /// La clé de l'appareil (traversée par une chaîne : jamais renommée).
 pub const WHATS_NEW_SEEN_KEY: &str = "tentacle_whats_new_seen";
+
+/// Le trait d'un appareil où la connexion directe à Jellyfin est compilée (posé par le moteur).
+pub const DIRECT_TRAIT: &str = "jellyfinDirect";
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
 #[serde(tag = "type", rename_all_fields = "camelCase")]
@@ -55,6 +59,9 @@ pub enum WhatsNewIntent {
     /// Première installation (connexion au serveur) : la version courante est notée, rien n'est montré.
     #[serde(rename = "whatsNewFreshInstall")]
     FreshInstall { version: String },
+    /// Les vraies images des scènes (affiches et décor de l'accueil, `media`).
+    #[serde(rename = "whatsNewMedia")]
+    Media {},
 }
 
 /// Ce que décide la porte.
@@ -80,6 +87,8 @@ pub enum WhatsNewAnswer {
     Seen(bool),
     #[serde(rename = "whatsNewFreshInstall")]
     FreshInstall(bool),
+    #[serde(rename = "whatsNewMedia")]
+    Media(Box<SceneMedia>),
 }
 
 /// Une version lisible (`^\d+\.\d+`).
@@ -127,6 +136,11 @@ pub async fn handle(context: &CoreContext, intent: WhatsNewIntent) -> Result<Wha
                 None => app_version(context).await.ok_or(Refusal("no_app_version"))?,
             };
             let is_admin = is_admin.unwrap_or_else(|| session_is_admin(context));
+            // La connexion directe à Jellyfin n'existe que compilée (H-11) : le moteur le sait.
+            let mut traits = traits;
+            if crate::session::discovery::direct_offered_here(context).await {
+                traits.push(DIRECT_TRAIT.to_owned());
+            }
             if !context.capabilities.settled() {
                 return Ok(WhatsNewAnswer::Decide(Box::new(WhatsNewDecision::Pending)));
             }
@@ -168,6 +182,7 @@ pub async fn handle(context: &CoreContext, intent: WhatsNewIntent) -> Result<Wha
                 None => false,
             })
         }
+        WhatsNewIntent::Media {} => WhatsNewAnswer::Media(Box::new(scene_media(context).await)),
         WhatsNewIntent::FreshInstall { version } => {
             let fresh = read_seen(context).await.is_none();
             WhatsNewAnswer::FreshInstall(fresh && write_seen(context, &version).await)

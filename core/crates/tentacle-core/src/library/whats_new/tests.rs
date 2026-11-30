@@ -33,7 +33,7 @@ fn the_registry_runs_newest_first() {
         );
     }
     let total: usize = WHATS_NEW_RELEASES.iter().map(|release| release.features.len()).sum();
-    assert_eq!(total, 61, "le registre de l'ancien web, entier");
+    assert_eq!(total, 69, "le registre de l'ancien web, entier, et les 8 de la 1.50");
 }
 
 #[test]
@@ -111,9 +111,9 @@ fn a_fresh_install_shows_nothing_and_an_update_from_before_shows_what_came_since
 
     // Un intervalle sans rien : la version courante est notée tout de suite.
     let host = TestHost::with_direct_session();
-    host.platform.set_item("tentacle_whats_new_seen", "1.42.0");
-    assert_eq!(decide(&host, "1.50.0")["kind"], "nothing");
-    assert_eq!(host.platform.item("tentacle_whats_new_seen").as_deref(), Some("1.50.0"));
+    host.platform.set_item("tentacle_whats_new_seen", "1.41.0");
+    assert_eq!(decide(&host, "1.42.0")["kind"], "nothing");
+    assert_eq!(host.platform.item("tentacle_whats_new_seen").as_deref(), Some("1.42.0"));
 }
 
 #[test]
@@ -153,4 +153,32 @@ fn never_noted_shows_the_current_version_alone_never_the_whole_registry() {
     let none = decide(&host, "1.41.0");
     assert_eq!(none["kind"], "nothing", "{none}");
     assert_eq!(host.platform.item("tentacle_whats_new_seen").as_deref(), Some("1.41.0"));
+}
+
+#[test]
+fn the_scene_media_answers_even_when_the_library_does_not() {
+    // Une source qui échoue n'est qu'une source de moins : les scènes retombent sur leurs aplats.
+    let host = TestHost::with_direct_session();
+    let media = host.ask(json!({ "domain": "library", "type": "whatsNewMedia" }));
+    assert_eq!(media["type"], "whatsNewMedia", "{media}");
+    assert!(media["data"]["posters"].is_array(), "{media}");
+}
+
+#[test]
+fn an_electron_1_42_profile_sees_the_1_50_alone() {
+    // J-3, le cas de Damien : la version vue d'Electron (1.42.0), reprise par la migration.
+    let host = TestHost::with_direct_session();
+    host.platform.set_item("tentacle_whats_new_seen", "1.42.0");
+    let shown = decide(&host, "1.50.0");
+    assert_eq!(shown["kind"], "show", "{shown}");
+    let features = shown["selection"]["features"].as_array().unwrap();
+    assert!(features.iter().all(|feature| feature["version"] == "1.50.0"), "{shown}");
+    let ids: Vec<&str> = features.iter().map(|feature| feature["id"].as_str().unwrap()).collect();
+    assert_eq!(ids[..2], ["nativeApp", "redesign"]);
+    assert!(!ids.contains(&"nativeGlass"), "le verre exige le trait de l'appareil");
+    assert_eq!(shown["selection"]["spansReleases"], false);
+    // Le même appareil, jamais rien noté (Electron illisible) : la même chose, par le plancher.
+    let host = TestHost::with_direct_session();
+    let floor = decide(&host, "1.50.0");
+    assert_eq!(floor["selection"]["features"], shown["selection"]["features"]);
 }
