@@ -21,6 +21,8 @@ mod direct_offline;
 mod direct_people;
 mod direct_playlists;
 mod duplicate;
+mod offline_kept;
+mod offline_music;
 mod server;
 
 #[cfg(test)]
@@ -301,6 +303,10 @@ pub(crate) async fn capabilities_ready(context: &CoreContext) {
 
 /// Un appel de musique, rendu par qui de droit.
 pub async fn run(context: &CoreContext, call: MusicCall) -> Result<Value, Refusal> {
+    // Hors ligne : la musique GARDÉE répond, rien ne part (`offline_music.rs`, vague 4J).
+    if crate::connectivity::offline_now(context) {
+        return offline_music::run(context, call).await;
+    }
     capabilities_ready(context).await;
     let provider = match (music_provider(context), &call) {
         (Ok(provider), _) => provider,
