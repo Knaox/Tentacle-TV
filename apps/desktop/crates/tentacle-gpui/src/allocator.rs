@@ -12,8 +12,10 @@
 
 use std::time::Duration;
 
+// I-7 : les grands blocs (≥ 256 Kio : images décodées, leurs fantômes) au système, le reste à
+// mimalloc (`big_alloc.rs`).
 #[global_allocator]
-static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
+static ALLOCATOR: crate::big_alloc::BigAlloc = crate::big_alloc::BigAlloc(mimalloc::MiMalloc);
 
 // L'API C de mimalloc, liée par `libmimalloc-sys` (la dépendance de `mimalloc`).
 unsafe extern "C" {
