@@ -115,3 +115,42 @@ fn a_fresh_install_shows_nothing_and_an_update_from_before_shows_what_came_since
     assert_eq!(decide(&host, "1.50.0")["kind"], "nothing");
     assert_eq!(host.platform.item("tentacle_whats_new_seen").as_deref(), Some("1.50.0"));
 }
+
+#[test]
+fn the_floor_is_the_release_before_the_newest_one_not_after_current() {
+    use super::select::unseen_floor;
+    let releases = [
+        Release::new("1.50.0", &[]),
+        Release::new("1.42.0", &[]),
+        Release::new("1.41.0", &[]),
+    ];
+    assert_eq!(unseen_floor("1.50.0", &releases), Some("1.42.0"));
+    assert_eq!(
+        unseen_floor("1.50.3", &releases),
+        Some("1.42.0"),
+        "un correctif garde sa version"
+    );
+    assert_eq!(unseen_floor("1.42.0", &releases), Some("1.41.0"));
+    assert_eq!(unseen_floor("1.41.0", &releases), None, "rien avant elle");
+    assert_eq!(unseen_floor("1.0.0", &releases), None);
+}
+
+#[test]
+fn never_noted_shows_the_current_version_alone_never_the_whole_registry() {
+    // J-3 : le bureau GPUI ouvert sans version vue (profil d'Electron repris sans elle) montrait
+    // les 12 premières nouveautés du registre (1.40 → 1.24). Désormais : la version courante seule.
+    let host = TestHost::with_direct_session();
+    let shown = decide(&host, "1.28.2");
+    assert_eq!(shown["kind"], "show", "{shown}");
+    let features = shown["selection"]["features"].as_array().unwrap();
+    let ids: Vec<&str> = features.iter().map(|feature| feature["id"].as_str().unwrap()).collect();
+    assert_eq!(ids, ["forYou"], "la 1.28.2 seule, pas la 1.28.0 ni avant");
+    assert_eq!(shown["selection"]["spansReleases"], false);
+    assert_eq!(shown["selection"]["to"], "1.28.2");
+
+    // Une version courante sans rien pour ce compte : rien, et elle est notée.
+    let host = TestHost::with_direct_session();
+    let none = decide(&host, "1.41.0");
+    assert_eq!(none["kind"], "nothing", "{none}");
+    assert_eq!(host.platform.item("tentacle_whats_new_seen").as_deref(), Some("1.41.0"));
+}

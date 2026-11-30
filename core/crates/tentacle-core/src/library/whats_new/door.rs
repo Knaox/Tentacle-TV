@@ -4,9 +4,12 @@
 //! UNE décision, une fois les conditions réunies : version courante plus
 //! récente que la vue ET des nouveautés dans l'intervalle → l'écran ; sinon
 //! rien, et si l'intervalle est vide on note la version courante tout de
-//! suite. Aucune version vue ne veut PAS dire première installation (celle-ci
-//! se note à la connexion, `whatsNewFreshInstall`) mais « mis à jour depuis une
-//! version d'avant l'écran » : tout le registre jusqu'à la version courante.
+//! suite. La première installation se note à la connexion
+//! (`whatsNewFreshInstall`, page du choix du serveur). Aucune version vue,
+//! sans être passé par elle (profil d'Electron repris sans sa version vue) :
+//! la VERSION COURANTE SEULE (`unseen_floor`, J-3) — l'« avant l'écran » de
+//! l'ancien web (tout le registre) n'existe plus pour le bureau GPUI : tout
+//! Electron avait l'écran depuis 1.21, et ses scènes décrivent ses écrans.
 //! Fermer note la version courante, quel que soit le geste. Jamais décidé sans
 //! la réponse du serveur : une nouveauté qui exige une capacité serait tue
 //! pour de bon.
@@ -16,7 +19,7 @@ use ts_rs::TS;
 
 use super::model::Selection;
 use super::registry::WHATS_NEW_RELEASES;
-use super::select::{Audience, WHATS_NEW_MAX_FEATURES, is_newer_version, select};
+use super::select::{Audience, WHATS_NEW_MAX_FEATURES, is_newer_version, select, unseen_floor};
 use crate::context::CoreContext;
 use crate::door::Refusal;
 
@@ -138,9 +141,11 @@ pub async fn handle(context: &CoreContext, intent: WhatsNewIntent) -> Result<Wha
                 capabilities: &capabilities,
                 traits: &traits,
             };
+            // Jamais rien noté : le plancher (la version courante seule), jamais tout le registre.
+            let from = seen.as_deref().or_else(|| unseen_floor(&current, WHATS_NEW_RELEASES));
             let selection = select(
                 Some(&current),
-                seen.as_deref(),
+                from,
                 WHATS_NEW_RELEASES,
                 &audience,
                 WHATS_NEW_MAX_FEATURES,

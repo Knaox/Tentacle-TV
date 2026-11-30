@@ -51,6 +51,10 @@ async fn tentacles(client: Client) -> Result<Vec<RapidServer>, Refused> {
 
 impl ChooseServer {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+        // Cette étape n'existe qu'à la première installation (ou « Changer de serveur ») : l'écran
+        // des nouveautés note la version courante ici, pour ne s'imposer qu'à la suivante (J-3,
+        // `recordFreshInstall` d'Electron). Une version déjà notée n'est pas touchée.
+        crate::whats_new::record_fresh_install(cx);
         let address = cx.new(|cx| InputState::new(window, cx).placeholder(t!("auth:serverUrlPlaceholder")));
         // Le champ a le focus à l'arrivée (`autoFocus`).
         address.update(cx, |state, cx| state.focus(window, cx));

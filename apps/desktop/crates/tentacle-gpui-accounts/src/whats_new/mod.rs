@@ -125,6 +125,23 @@ pub fn consider(cx: &mut App) {
     .detach();
 }
 
+/// Première installation (l'étape du choix du serveur) : la version courante est notée si rien ne
+/// l'est encore — le moteur n'écrit que sur une clé absente (`whatsNewFreshInstall`). Sans elle,
+/// la porte lirait « jamais rien noté ».
+pub fn record_fresh_install(cx: &mut App) {
+    if !engine::is_installed(cx) {
+        return;
+    }
+    let client = engine::client(cx);
+    let intent = WhatsNewIntent::FreshInstall {
+        version: crate::help::APP_VERSION.to_owned(),
+    };
+    cx.spawn(async move |_| {
+        let _ = client.ask(LibraryIntent::WhatsNew(intent)).await;
+    })
+    .detach();
+}
+
 /// L'écran s'est refermé (quel que soit le geste) : la version courante est vue, puis ce qui
 /// attendait la porte.
 fn closed(cx: &mut App) {
