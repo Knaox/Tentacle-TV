@@ -217,3 +217,30 @@ fn the_base_is_read_and_repaired_through_the_door() {
         (&json!("error"), &json!("missing"))
     );
 }
+
+#[test]
+fn le_mode_hors_ligne_manuel_suspend_les_transferts_et_les_relance_a_la_sortie() {
+    let bench = Bench::server();
+    bench.open(json!({}));
+    let file = bench.keep(original("film", 8));
+    let (_, request) = transfer(&bench.events());
+    let manual = |on: bool| {
+        bench
+            .host
+            .ask(json!({ "domain": "connectivity", "type": "setManual", "on": on }))
+    };
+    manual(true);
+    // Le pilote du bureau a son propre réseau : le moteur le met en pause (I-11).
+    assert!(bench.events().contains(&signal(file, true, false)));
+    bench.write(&request, b"fi");
+    bench.outcome(file, json!({ "kind": "paused", "bytesKnown": 2 }));
+    assert_eq!(bench.state("film")["pausedByUser"], false);
+    bench.host.advance(60_000);
+    assert!(
+        of_type(&bench.events(), "transfer").is_empty(),
+        "rien ne repart en mode manuel"
+    );
+    manual(false);
+    let (again, resumed) = transfer(&bench.events());
+    assert_eq!((again, &resumed["resumeFrom"]), (file, &json!(2)));
+}

@@ -108,7 +108,11 @@ pub async fn handle(context: &CoreContext, intent: ConnectivityIntent) -> Result
                 };
                 let _ = context.timers.timeout(MANUAL_SNAPSHOT_BUDGET_MS, snapshot).await;
             }
+            let was = context.read_state(|monitor: &monitor::Monitor| monitor.manual);
             monitor::set_manual(context, on).await;
+            if was != on {
+                suspend_transfers(context, on);
+            }
             ConnectivityAnswer::SetManual
         }
         ConnectivityIntent::DeviceOnline { online } => {
@@ -116,4 +120,17 @@ pub async fn handle(context: &CoreContext, intent: ConnectivityIntent) -> Result
             ConnectivityAnswer::DeviceOnline
         }
     })
+}
+
+/// Le mode manuel suspend aussi les TRANSFERTS (pause système : le pilote du bureau a son propre réseau,
+/// I-11) ; en sortir les relance — jamais les pauses de l'utilisateur. Moteur fermé : rien.
+fn suspend_transfers(context: &CoreContext, on: bool) {
+    let _ = crate::offline::runtime::step(context, |opened, now_ms| {
+        let asked = if on {
+            opened.engine.suspend_for_system(now_ms)
+        } else {
+            opened.engine.resume_system_pauses(now_ms)
+        };
+        Ok(((), asked?))
+    });
 }
