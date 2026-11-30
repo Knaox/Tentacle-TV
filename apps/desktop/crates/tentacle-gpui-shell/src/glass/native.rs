@@ -16,6 +16,10 @@ use objc2_foundation::{NSObject, NSPoint, NSString};
 use objc2_quartz_core::CAMetalLayer;
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
+mod probe;
+use probe::bench_reassert;
+pub use probe::{probing, send_behind};
+
 define_class!(
     // SAFETY : NSView se sous-classe ; aucune variable d'instance. `hitTest:` rend nil : la vue ne
     // prend jamais un clic (la vue de GPUI, dessous, les reçoit).
@@ -162,6 +166,8 @@ impl Region {
     /// Pose le verre ; rien n'est redit à AppKit tant que rien ne change.
     pub fn apply(&mut self, look: Look) {
         let before = self.look.replace(look);
+        // BANC (`TENTACLE_GLASS_REASSERT=1`) : tout est redit à AppKit à chaque image.
+        let before = before.filter(|_| bench_reassert() != Some(true));
         if before.map(|b| (b.clip, b.glass)) != Some((look.clip, look.glass)) {
             self.clip.setFrame(look.clip);
             self.container.setFrame(look.glass);
@@ -183,32 +189,70 @@ impl Region {
                     let _: () = msg_send![&**glass, setStyle: if look.clear { 1isize } else { 0isize }];
                 }
                 if before.map(|b| b.tint) != Some(look.tint) {
-                    let color: *mut AnyObject = match (look.tint, AnyClass::get(c"NSColor")) {
-                        (Some([r, g, b, a]), Some(cls)) => {
-                            msg_send![cls, colorWithSRGBRed: r, green: g, blue: b, alpha: a]
-                        }
-                        _ => core::ptr::null_mut(),
-                    };
-                    let _: () = msg_send![&**glass, setTintColor: color];
+                    let _: () = msg_send![&**glass, setTintColor: tint_color(look.tint)];
                 }
             }
             if before.map(|b| b.dark) != Some(look.dark) {
-                let name = NSString::from_str(if look.dark {
-                    "NSAppearanceNameDarkAqua"
-                } else {
-                    "NSAppearanceNameAqua"
-                });
-                if let Some(cls) = AnyClass::get(c"NSAppearance") {
-                    let appearance: *mut AnyObject = msg_send![cls, appearanceNamed: &*name];
-                    let _: () = msg_send![&*self.container, setAppearance: appearance];
-                }
+                set_appearance(&self.container, look.dark);
             }
+        }
+    }
+
+    /// Redit au verre sa MATIÈRE (teinte, style, apparence) après qu'il a été (re)rangé dans la
+    /// fenêtre. I-8, mesuré au banc (30/11, captures `screencapture -l`) : le même verre sortait tantôt
+    /// teinté (44,44,47 sur du blanc, thème sombre), tantôt SANS sa teinte (119,119,119 : le verre nu
+    /// du système, un gris clair où le texte blanc tombe à 2,9:1) — au premier affichage ou après une
+    /// navigation, deux moments où l'hôte retire et remet ses vues. Une teinte posée hors de la fenêtre
+    /// ou sur une vue déplacée n'est pas toujours reprise par AppKit : on la redit, en FORÇANT le
+    /// changement (rien, puis la couleur). Rare : seulement quand l'empilement change.
+    /// Banc : `TENTACLE_GLASS_REASSERT=off` rejoue l'avant.
+    pub fn reassert(&self) {
+        let (Some(glass), Some(look)) = (&self.glass, self.look) else {
+            return;
+        };
+        if bench_reassert() == Some(false) {
+            return;
+        }
+        // SAFETY : propriétés publiques de NSGlassEffectView (macOS 26), NSView, NSAppearance, NSColor.
+        unsafe {
+            let _: () = msg_send![&**glass, setStyle: if look.clear { 1isize } else { 0isize }];
+            set_appearance(&self.container, look.dark);
+            let _: () = msg_send![&**glass, setTintColor: core::ptr::null_mut::<AnyObject>()];
+            let _: () = msg_send![&**glass, setTintColor: tint_color(look.tint)];
         }
     }
 
     /// Un flou (et non un verre).
     pub fn is_blur(&self) -> bool {
         self.glass.is_none()
+    }
+}
+
+/// La teinte d'un verre en `NSColor` (sRGB) ; rien : le verre du système.
+///
+/// SAFETY : appelée sur le fil principal ; `NSColor` est une classe publique, l'objet rendu est
+/// autoreleased (retenu par le verre qui le reçoit).
+unsafe fn tint_color(tint: Option<[f64; 4]>) -> *mut AnyObject {
+    match (tint, AnyClass::get(c"NSColor")) {
+        (Some([r, g, b, a]), Some(cls)) => unsafe { msg_send![cls, colorWithSRGBRed: r, green: g, blue: b, alpha: a] },
+        _ => core::ptr::null_mut(),
+    }
+}
+
+/// L'apparence (claire ou sombre) d'une vue — la matière du verre qu'elle contient.
+///
+/// SAFETY : appelée sur le fil principal ; `NSAppearance` et `setAppearance:` sont publiques.
+unsafe fn set_appearance(view: &NSView, dark: bool) {
+    let name = NSString::from_str(if dark {
+        "NSAppearanceNameDarkAqua"
+    } else {
+        "NSAppearanceNameAqua"
+    });
+    if let Some(cls) = AnyClass::get(c"NSAppearance") {
+        unsafe {
+            let appearance: *mut AnyObject = msg_send![cls, appearanceNamed: &*name];
+            let _: () = msg_send![view, setAppearance: appearance];
+        }
     }
 }
 
@@ -248,14 +292,5 @@ impl Overlay {
         {
             self.view.setFrame(frame);
         }
-    }
-}
-
-/// Banc du verre : la fenêtre À L'ÉCRAN mais rangée DERRIÈRE toutes les autres (le verre n'est
-/// composé que pour une fenêtre à l'écran), jamais activée.
-pub fn send_behind(main_view: &NSView) {
-    if let Some(main) = main_view.window() {
-        main.setLevel(-1);
-        main.orderBack(None);
     }
 }

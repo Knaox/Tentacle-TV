@@ -14,6 +14,8 @@
 mod habit;
 /// Les encres du contenu posé sur le verre (menus, palette).
 pub mod ink;
+/// La preuve de lisibilité des surfaces (pire contraste sur tout dessous).
+pub mod legibility;
 mod registry;
 mod sentinel;
 pub mod setting;
