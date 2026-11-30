@@ -17,8 +17,8 @@ pub use offline_groups::{
     season_label, series_group_matches, series_key_of, series_key_of_entry, watch_state_of,
 };
 pub use offline_highlights::{
-    is_in_progress, pick_hero_entries, pick_next_up_entries, pick_resume_entries, pick_series_play_target,
-    remaining_ticks,
+    OfflineResumeSnapshot, is_in_progress, pick_hero_entries, pick_next_up_entries, pick_resume_entries,
+    pick_resume_entries_since, pick_series_play_target, remaining_ticks,
 };
 pub use offline_overview::{
     OfflineLiveReading, OfflineOverview, OfflineOverviewEntry, ready_bytes_of, summarize_offline,

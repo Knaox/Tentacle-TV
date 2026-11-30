@@ -59,7 +59,10 @@ pub async fn resume(remote: &Remote) -> Result<Vec<MediaItem>, JellyfinError> {
             ],
         )
         .await?;
-    Ok(dedup_resume_by_series(&items))
+    let shown = dedup_resume_by_series(&items);
+    // Ce que l'en ligne montre devient l'INSTANTANÉ de « Reprendre » hors ligne (vague 4I, I-12).
+    crate::offline::resume_snapshot::remember(&remote.context, &remote.user_id, &shown);
+    Ok(shown)
 }
 
 /// Les suggestions de Jellyfin (`/Shows/NextUp`).

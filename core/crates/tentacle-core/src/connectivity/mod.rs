@@ -22,6 +22,8 @@ use view::{ConnectivityView, view_of};
 
 /// La première sonde attend un instant : le démarrage passe d'abord.
 pub const START_DELAY_MS: u64 = 1_000;
+/// Ce qu'on attend au plus l'instantané de l'en ligne avant de passer hors ligne À LA MAIN.
+const MANUAL_SNAPSHOT_BUDGET_MS: u64 = 2_500;
 /// La cadence en ligne par défaut (la sonde légère du web : 5 min).
 pub const ONLINE_PROBE_INTERVAL_MS: u64 = 300_000;
 
@@ -96,6 +98,16 @@ pub async fn handle(context: &CoreContext, intent: ConnectivityIntent) -> Result
             ConnectivityAnswer::Probe(Box::new(current(context)))
         }
         ConnectivityIntent::SetManual { on } => {
+            if on && !offline_now(context) {
+                // Juste avant de couper, l'INSTANTANÉ de l'en ligne (I-12) : progression, vu, « Reprendre »
+                // des titres gardés — borné, au mieux ; le hors ligne le tient ensuite localement.
+                use crate::offline::runtime::resync::{OfflineSyncScope, sync};
+                let snapshot = async {
+                    let _ = sync(context, OfflineSyncScope::All, true).await;
+                    crate::offline::resume_snapshot::refresh(context).await
+                };
+                let _ = context.timers.timeout(MANUAL_SNAPSHOT_BUDGET_MS, snapshot).await;
+            }
             monitor::set_manual(context, on).await;
             ConnectivityAnswer::SetManual
         }
