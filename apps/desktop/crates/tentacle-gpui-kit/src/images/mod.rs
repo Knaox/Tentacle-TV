@@ -25,6 +25,7 @@ mod local;
 pub use local::file_url;
 mod owners;
 mod paint_layer;
+mod pins;
 mod pipeline;
 mod pixels;
 mod raw;
@@ -183,4 +184,29 @@ pub fn enter_owner(owner: u64, cx: &mut App) {
 pub fn forget_owner(owner: u64, cx: &mut App) {
     let pipeline = pipeline(cx);
     pipeline.update(cx, |pipeline, _| pipeline.forget_owner(owner));
+}
+
+/// Un CALQUE d'images à lui (la barre du haut, vue en cache, I-6) : à poser en PREMIER enfant de sa
+/// racine, avec `enter_owner(owner)` au début de son rendu — ses images restent en service tant que
+/// son DERNIER rendu les a demandées, comme celles d'une page en cache.
+pub fn claim(owner: u64) -> impl gpui::IntoElement {
+    use gpui::Styled as _;
+    gpui::canvas(move |_, _, cx| enter_owner(owner, cx), |_, _, _, _| {})
+        .absolute()
+        .size_0()
+}
+
+/// À poser APRÈS un calque (page, barre) : les demandes des calques suivants ne lui sont plus comptées
+/// (I-6 : la photo de la barre était comptée à la page, et rendue par son éviction).
+pub fn release() -> impl gpui::IntoElement {
+    use gpui::Styled as _;
+    gpui::canvas(
+        |_, _, cx| {
+            let pipeline = pipeline(cx);
+            pipeline.update(cx, |pipeline, _| pipeline.set_owner(0));
+        },
+        |_, _, _, _| {},
+    )
+    .absolute()
+    .size_0()
 }

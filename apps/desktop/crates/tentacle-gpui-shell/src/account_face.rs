@@ -45,7 +45,8 @@ pub fn face(name: &str, size: Pixels, look: Look) -> Div {
                 .display_size(gpui::size(size, size))
                 .rounded(theme::RADIUS_PILL)
                 .placeholder(Placeholder::None)
-                .eager(),
+                // Jamais évincée, la dernière bonne image gardée pendant un changement (I-6).
+                .pinned(format!("account-photo-{}", f32::from(size))),
         )
     });
     let round = div()

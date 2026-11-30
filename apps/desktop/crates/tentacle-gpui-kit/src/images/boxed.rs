@@ -33,6 +33,8 @@ pub struct ImageBox {
     pub(super) saturate: Option<f32>,
     /// L'opacité que l'appelant donne à l'image (un fondu) : `group_opacity()`.
     pub(super) group_opacity: f32,
+    /// L'EMPLACEMENT épinglé de l'image (`pinned`).
+    pub(super) pin: Option<gpui::SharedString>,
 }
 
 impl ImageBox {
@@ -53,6 +55,7 @@ impl ImageBox {
             blur: None,
             saturate: None,
             group_opacity: 1.0,
+            pin: None,
         }
     }
 
@@ -127,6 +130,15 @@ impl ImageBox {
     /// chaque couche sous l'opacité du parent, elles s'additionnaient (le fond oscillait, G-5).
     pub fn group_opacity(mut self, opacity: f32) -> Self {
         self.group_opacity = opacity.clamp(0.0, 1.0);
+        self
+    }
+
+    /// ÉPINGLÉE à un emplacement nommé (la photo du compte, I-6) : jamais évincée, et quand
+    /// l'adresse change, la dernière bonne image de l'emplacement reste peinte jusqu'à ce que la
+    /// nouvelle soit décodée (`pins.rs`). Chargée d'emblée (`eager`).
+    pub fn pinned(mut self, slot: impl Into<gpui::SharedString>) -> Self {
+        self.pin = Some(slot.into());
+        self.eager = true;
         self
     }
 

@@ -1,7 +1,5 @@
 //! Le cache des images DÉCODÉES — le premier poste de mémoire d'une page
-//! d'affiches. Branché à la racine (`image_cache(pipeline)` dans `app.rs`) :
-//! tout `img(…)` de l'application passe par lui, cartes des autres axes
-//! comprises.
+//! d'affiches. Branché à la racine : tout `img(…)` de l'application passe par lui.
 //!
 //! Le choix (mesuré au rapport) :
 //! - une image EN SERVICE (redemandée pendant la dernière image dessinée :
@@ -10,11 +8,9 @@
 //!   restent pour un retour rapide, au plus `TENTACLE_PROTO_IMAGE_CACHE_MB`
 //!   (32 Mo de pixels) et au plus 30 s — puis sont libérées, par ordre de
 //!   chargement : mémoire du processeur ET tuile de l'atlas (`eviction.rs`) ;
-//! - GPUI, sans ce cache, garde chaque image décodée pour toujours.
-//!
-//! Le « tour » avance à chaque image dessinée (`begin_frame`, appelé par la
-//! racine avant toute page) : GPUI refait la mise en page de tout l'arbre à
-//! chaque image, donc chaque image montée repasse par `load`.
+//! - GPUI, sans ce cache, garde chaque image décodée pour toujours. Le « tour »
+//!   avance à chaque image dessinée (`begin_frame`, appelé par la racine avant
+//!   toute page) : chaque image montée repasse par `load`.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -57,7 +53,7 @@ pub(super) struct Entry {
     /// chargement partagent une texture d'atlas, rendue quand elle est vide).
     pub(super) seq: u64,
     /// Fin du chargement — départ du fondu.
-    loaded_at: Option<Instant>,
+    pub(super) loaded_at: Option<Instant>,
     /// Faut-il un fondu ? Non si l'image a déjà été montrée dans la séance.
     pub(super) fade: bool,
     /// Peinte au moins une fois avec ses vrais pixels (donc dans l'atlas).
@@ -65,7 +61,7 @@ pub(super) struct Entry {
     /// Sa copie processeur a été rendue (`eviction.rs`, « fantôme »).
     pub(super) ghost: bool,
     /// Échecs déjà subis (les nouvelles tentatives en dépendent).
-    failures: usize,
+    pub(super) failures: usize,
     /// (hôte, tour) de sa dernière demande par une boîte À L'ÉCRAN (`owners.rs`).
     pub(super) shown: Option<(u64, u64)>,
 }
@@ -93,6 +89,8 @@ pub struct ImagePipeline {
     /// La demande en cours vient d'une boîte HORS de l'écran (à l'approche seulement).
     pub(super) offscreen: bool,
     pub(super) evictions: u64,
+    /// Les images ÉPINGLÉES (la photo du compte, I-6) : jamais évincées (`pins.rs`).
+    pub(super) pins: super::pins::Pins,
 }
 
 impl ImagePipeline {
@@ -111,6 +109,7 @@ impl ImagePipeline {
             via_img: false,
             offscreen: false,
             evictions: 0,
+            pins: Default::default(),
         }
     }
 

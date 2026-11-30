@@ -117,6 +117,8 @@ fn page_layer(host: &Entity<PageHost>, cached: bool, gutter: bool, backdrop: Opt
         .right(px(if gutter { page::SCROLLBAR_WIDTH } else { 0.0 }))
         .children(backdrop)
         .child(PageHost::element(host, cached))
+        // Ses images à elle : rien de ce qui suit ne lui est compté (I-6).
+        .child(images::release())
 }
 
 /// La barre du haut dans sa zone de 68 (`fixed inset-x-0 h-[68px]`), en vue mise en cache — sauf
@@ -136,6 +138,7 @@ fn nav_layer(nav: &Entity<TopNav>, cached: bool, gutter: bool) -> Div {
         .right(px(if gutter { page::SCROLLBAR_WIDTH } else { 0.0 }))
         .h(theme::TOPNAV_HEIGHT)
         .child(view)
+        .child(images::release())
 }
 
 /// Le bandeau : sur le fond de la racine (l'encre, le fond d'ambiance), « Tentacle TV » au centre (12/500 tertiaire), et la poignée de la fenêtre.

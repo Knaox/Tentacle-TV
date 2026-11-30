@@ -56,6 +56,14 @@ impl RenderOnce for ImageBox {
             .url
             .as_deref()
             .and_then(|url| Some(cache_uri(url, display?, window.scale_factor(), contain, blur, saturate)));
+        // Épinglée : l'adresse à peindre est peut-être la DERNIÈRE BONNE de l'emplacement (I-6).
+        let uri = match (&self.pin, uri) {
+            (Some(slot), Some(uri)) => {
+                let pipeline = super::pipeline(cx);
+                Some(pipeline.update(cx, |pipeline, cx| pipeline.fetch_pinned(slot, uri, window, cx)))
+            }
+            (_, uri) => uri,
+        };
         let status = match (&self.url, &uri) {
             (None, _) => ImageStatus::Failed,
             (Some(_), None) => ImageStatus::Unknown,
