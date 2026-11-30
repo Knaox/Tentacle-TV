@@ -150,25 +150,35 @@ fn a_report_stays_queued_while_the_network_is_silent_then_leaves_at_the_drain() 
     }
 }
 
-/// ⚠️ À L'IDENTIQUE du TypeScript (`resync.ts` du mobile, `playbackSync.ts` du
-/// bureau), et SIGNALÉ : la lecture groupée se fait AVANT l'envoi, et le
-/// rapprochement du même tour ne protège que les titres restés en file après
-/// une panne. Un titre fini hors ligne que le serveur n'avait jamais vu
-/// (« non vu », sans date, position 0) est donc dé-marqué sur l'appareil par
-/// le tour même qui vient de le dire « vu » au serveur. Ce test tient le
-/// comportement d'aujourd'hui ; il se retournera avec la règle.
+/// Un titre fini hors ligne que le serveur n'avait jamais vu (« non vu », sans date, position 0)
+/// RESTE vu sur l'appareil après le tour qui vient de le dire « vu » au serveur : la lecture
+/// groupée se fait AVANT l'envoi, et elle est périmée pour un titre que le serveur vient de prendre.
+/// (Le TypeScript — `resync.ts` du mobile, `playbackSync.ts` du bureau d'avant — le dé-marquait ;
+/// ce test tenait ce comportement et s'est retourné avec J-5 de la vague 4J : chaque « Marquer comme
+/// vu » hors ligne y tombait.)
 #[test]
-fn a_title_finished_offline_and_unknown_to_the_server_is_unmarked_by_the_same_round_as_today() {
-    let (bench, prefix) = (Bench::server(), "/api/jellyfin");
-    bench.open(json!({}));
-    kept(&bench, "film", b"film");
-    save(&bench, "film", 0, true);
-    unseen(prefix, &bench, &["film"]);
-    let played_path = format!("{prefix}/Users/{TEST_USER_ID}/PlayedItems/film");
-    bench.host.http.json(HttpMethod::Post, &played_path, 200, "{}");
-    assert_eq!(sync(&bench, "pending"), json!({ "pushed": 1, "pulled": 1 }));
-    assert_eq!(bench.host.http.count(HttpMethod::Post, &played_path), 1);
-    assert_eq!(source(&bench, "film")["played"], false);
+fn a_title_finished_offline_and_unknown_to_the_server_stays_watched_after_the_round() {
+    for (bench, prefix) in modes() {
+        bench.open(json!({}));
+        kept(&bench, "film", b"film");
+        save(&bench, "film", 0, true);
+        unseen(prefix, &bench, &["film"]);
+        let played_path = format!("{prefix}/Users/{TEST_USER_ID}/PlayedItems/film");
+        bench.host.http.json(HttpMethod::Post, &played_path, 200, "{}");
+        let watched_at = bench.host.now_ms();
+        assert_eq!(sync(&bench, "pending"), json!({ "pushed": 1, "pulled": 0 }));
+        assert_eq!(bench.host.http.count(HttpMethod::Post, &played_path), 1);
+        // Le serveur dit désormais ce qu'il a pris : vu, à la date du visionnage. Relu avant la
+        // lecture (`localSource`), il ne change rien — et un appareil dé-marqué par le tour (l'ancien
+        // comportement) ne se re-marquerait pas : sa ligne serait plus récente que cette date.
+        let items = json!({ "Items": [{ "Id": "film", "UserData": {
+            "Played": true, "PlaybackPositionTicks": 0,
+            "LastPlayedDate": js_date_to_iso_string(watched_at as f64).expect("une date"),
+        } }] });
+        let path = format!("{prefix}/Users/{TEST_USER_ID}/Items");
+        bench.host.http.json(HttpMethod::Get, &path, 200, &items.to_string());
+        assert_eq!(source(&bench, "film")["played"], true);
+    }
 }
 
 #[test]

@@ -9,8 +9,13 @@
 //!    tous les titres de l'appareil (`all`, au plus une fois par minute).
 //! 3. Chaque rapport en attente est poussé, un à la fois, sauf si le serveur
 //!    a vu le titre APRÈS lui ; un titre perdu pour le serveur est passé, une
-//!    panne arrête le reste, qui attend en file.
-//! 4. L'état serveur plus récent que le local est appliqué (`reconcile`).
+//!    panne arrête le reste, qui attend en file. Un rapport au nom d'une
+//!    saison ou d'une série (« Saison vue » hors ligne) rejoue le geste
+//!    d'en ligne, épisode par épisode si le serveur en a vu après lui
+//!    (`resync_folder`).
+//! 4. L'état serveur plus récent que le local est appliqué (`reconcile`) —
+//!    jamais pour un titre que le serveur vient de prendre : sa lecture
+//!    d'avant l'envoi est périmée.
 //!
 //! Un seul vol à la fois. L'état du domaine n'est jamais emprunté pendant
 //! qu'on attend le réseau : chaque accès à la base est un emprunt court.
@@ -22,11 +27,15 @@ use ts_rs::TS;
 
 use super::local::{announce_playback_changed, stored, viewer, with_base};
 use super::purge;
+use super::resync_folder;
 use super::resync_net::{fetch_user_data, push};
 use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::offline::engine::local_playback::{mark_item_synced, pending_reports};
-use crate::offline::engine::reconcile::{apply_server_user_data, complete_item_ids, prune_report_queue};
+use crate::offline::engine::reconcile::{
+    OfflineServerUserData, apply_server_user_data, complete_item_ids, prune_report_queue,
+};
+use crate::offline::engine::report_queue::with_covered_episodes;
 use crate::offline::rules::sync::{OfflineDrainOutcome, OfflineReportFacts, OfflineServerLastPlayed, server_is_newer};
 use crate::offline::state::OfflineState;
 
@@ -146,17 +155,31 @@ async fn run(
     }
     let jellyfin = context.jellyfin()?;
     // Lecture groupée en échec : on pousse sans tirer, le tour suivant tirera.
-    let server = fetch_user_data(&jellyfin, user_id, &ids).await;
+    let fetched = fetch_user_data(&jellyfin, user_id, &ids).await;
+    let server = fetched.as_ref().map(|fetched| &fetched.entries);
 
     let mut pushed = 0;
     let mut remaining: HashSet<String> = HashSet::new();
+    // Les titres dont le serveur vient de prendre l'état : sa lecture d'AVANT l'envoi est périmée
+    // pour eux (elle dé-marquait un titre fini hors ligne que le serveur n'avait jamais vu).
+    let mut settled: HashSet<String> = HashSet::new();
+    // Les épisodes d'un dossier que le serveur a vus APRÈS le geste : leur état s'applique.
+    let mut newer_children: Vec<OfflineServerUserData> = Vec::new();
     for (index, report) in pending.iter().enumerate() {
         let facts = OfflineReportFacts::from(report);
-        let seen = server
+        let folder = fetched
             .as_ref()
+            .is_some_and(|fetched| fetched.folders.contains(&report.item_id));
+        let seen = server
             .and_then(|server| server.iter().find(|entry| entry.item_id == report.item_id))
             .map(OfflineServerLastPlayed::from);
-        let outcome = if server.is_some() && server_is_newer(&facts, seen.as_ref()) {
+        let outcome = if folder {
+            // « Saison vue » hors ligne : le geste d'en ligne, sauf les épisodes vus ailleurs après.
+            let replay = resync_folder::replay(&jellyfin, user_id, &facts).await;
+            settled.extend(replay.pushed);
+            newer_children.extend(replay.newer);
+            replay.outcome
+        } else if server.is_some() && server_is_newer(&facts, seen.as_ref()) {
             // Dernier écrivain gagne : le serveur a vu ce titre après ce rapport.
             OfflineDrainOutcome::Skipped
         } else {
@@ -176,20 +199,28 @@ async fn run(
             ))
         })?;
         if outcome == OfflineDrainOutcome::Synced {
+            settled.insert(report.item_id.clone());
             pushed += 1;
         }
     }
 
     let mut pulled = 0;
-    if let Some(server) = server.filter(|server| !server.is_empty()) {
+    let mut server: Vec<OfflineServerUserData> = fetched
+        .map(|fetched| fetched.entries)
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|entry| !settled.contains(&entry.item_id))
+        .collect();
+    for child in newer_children {
+        server.retain(|entry| entry.item_id != child.item_id);
+        server.push(child);
+    }
+    if !server.is_empty() {
         let changed = with_base(context, |opened| {
-            stored(apply_server_user_data(
-                opened.engine.db(),
-                user_id,
-                &server,
-                now_ms,
-                &remaining,
-            ))
+            let db = opened.engine.db();
+            // Un dossier resté en file protège aussi ses épisodes gardés.
+            let remaining = stored(with_covered_episodes(db, &remaining))?;
+            stored(apply_server_user_data(db, user_id, &server, now_ms, &remaining))
         })?;
         pulled = i64::try_from(changed.len()).unwrap_or(i64::MAX);
     }
@@ -216,6 +247,7 @@ pub async fn pull_one(context: &CoreContext, item_id: &str) -> Result<bool, Refu
     let jellyfin = context.jellyfin()?;
     let Some(server) = fetch_user_data(&jellyfin, &user_id, &ids)
         .await
+        .map(|fetched| fetched.entries)
         .filter(|server| !server.is_empty())
     else {
         return Ok(false);
@@ -227,6 +259,8 @@ pub async fn pull_one(context: &CoreContext, item_id: &str) -> Result<bool, Refu
             .into_iter()
             .map(|report| report.item_id)
             .collect();
+        // Un « Saison vue » en file couvre aussi les épisodes gardés de la saison.
+        let pending = stored(with_covered_episodes(db, &pending))?;
         stored(apply_server_user_data(db, &user_id, &server, now_ms, &pending))
     })?;
     if changed.is_empty() {
