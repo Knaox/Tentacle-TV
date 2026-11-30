@@ -163,3 +163,19 @@ pub fn serves(view: &View, cx: &App) -> bool {
 pub fn offers(destination: &str, cx: &App) -> bool {
     current(cx).destinations.iter().any(|offered| offered == destination)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Told, page_of};
+    use crate::paths::View;
+
+    #[test]
+    fn chaque_vue_a_son_nom_de_page_et_la_portee_d_avant_offre_tout() {
+        assert_eq!(page_of(&View::of("/octave/playlist/p1")), "playlist");
+        assert_eq!(page_of(&View::of("/octave/library")), "library");
+        assert_eq!(page_of(&View::of("/octave/mix/ext:s:1")), "mix");
+        let before = Told::default();
+        assert!(!before.offline && before.writes && before.pages.is_none());
+        assert_eq!(before.destinations.len(), 5);
+    }
+}

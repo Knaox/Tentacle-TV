@@ -25,6 +25,7 @@ fn le_premier_ecran_demande_les_adresses_que_ses_vues_demanderont() {
         for_you: ForYou::read(Some(
             &json!({ "mixes": [mix], "recentAlbums": [album("r1", "/art/5")] }),
         )),
+        ..Home::default()
     };
     let rail = Playlist::list(Some(
         &json!([{ "jellyfinId": "p1", "name": "Essai", "artworkUrl": "/art/8" }]),
