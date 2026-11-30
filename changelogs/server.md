@@ -11,23 +11,25 @@ service. Il ne change que par `webos.yml`, qui reconstruit alors l'image — ses
 notes vont dans `changelogs/server-webos.md`, pas ici.
 
 ## [1.50.0]
-<!-- Ce bloc est aussi le texte de Tentacle Server pour Windows (Microsoft Store, 1 500 caractères par langue). Le serveur qui accompagne le bureau natif 1.50.0 (Rust, GPUI ; la coquille CEF n’a jamais été livrée) et qui porte la refonte de l'interface web de nov. 2026. Rien sur les extensions. -->
+<!-- Ce bloc est aussi le texte de Tentacle Server pour Windows (Microsoft Store, 1 500 caractères par langue). Tout ce que le serveur gagne depuis la 1.43.0 (relevé du 30/11 : git log 088361928..dev) : la refonte de l'interface web, Watch Together, le hors ligne, des corrections. Rien sur les extensions ni sur les demandes de titres ; pas de connexion rapide (ce serveur ne l'a pas). -->
 ### FR
-- **Une interface web refaite de bout en bout** — barre du haut, accueil, fiches, bibliothèques, recherche, réglages, administration et assistant d'installation : plus sobre, plus lisible, en clair comme en sombre
-- **Prêt pour la nouvelle application de bureau** — les bandes-annonces et leurs aperçus sont relayés dans un format que son lecteur sait lire
-- **Un lecteur web repensé** — commandes regroupées en capsules, menus des pistes et de la qualité plus clairs, et un choix de piste gardé pour toute la série
-- **Hors ligne** — l'écran des transferts montre l'avancement du lot en cours (pourcentage, débit, temps restant)
-- **Watch Together** — un chat refait : messages regroupés, non-lus comptés, fil qui reste en bas
-- Thème clair : les fiches et la bannière ne se voilent plus de gris sous une image sombre
+- **Une interface web refaite de bout en bout** — barre du haut, accueil et bannière, fiches, saisons et épisodes, bibliothèques et filtres, recherche, pages des personnes, Ma liste, Favoris, réglages, administration, assistant d'installation, connexion et « Qui regarde ? » : nouvelles polices, nouvelles icônes, un bouton Retour sur chaque page, et Octave aux mêmes couleurs
+- **Thème clair plus lisible** — contrastes renforcés ; les fiches et la bannière ne se voilent plus de gris
+- **Un lecteur web repensé** — commandes en capsules, menus des pistes et de la qualité plus clairs, et « Appliquer à cette série » l'emporte enfin sur le choix d'un épisode ou d'une saison ; un passage illisible de la vidéo relance la source au lieu de tourner sans fin
+- **Watch Together** — un chat refait, aux messages regroupés ; depuis Sessions, l'administrateur écrit au groupe dans le chat de la salle et peut l'arrêter pour tous
+- **Hors ligne** — « Garder hors ligne » et « Sur cet appareil » refaits : l'épisode qu'une série va lancer, un fichier encore en préparation sur le serveur ; l'avancement ne repart plus à zéro, une série vue ailleurs ne reprend plus à l'épisode 1
+- Vu, favori et Ma liste changent dès le clic, partout ; marquer une saison entière répond
+- Les aperçus des bandes-annonces ne repartent plus de zéro et ne démarrent plus sous un bouton
 - Une page qui tarde à s'ouvrir le dit, par une barre fine en haut de l'écran
 
 ### EN
-- **A web interface redone from end to end** — top bar, home, title pages, libraries, search, settings, administration and the setup wizard: calmer, easier to read, in light and dark themes alike
-- **Ready for the new desktop app** — trailers and their previews are relayed in a format its player can read
-- **A rethought web player** — controls grouped in capsules, clearer track and quality menus, and a track choice kept for the whole series
-- **Offline** — the transfers screen shows the progress of the batch in flight (percentage, speed, time left)
-- **Watch Together** — a redone chat: grouped messages, unread count, a thread that stays at the bottom
-- Light theme: title pages and the banner no longer turn grey under a dark image
+- **A web interface redone from end to end** — top bar, home and banner, title pages, seasons and episodes, libraries and filters, search, people pages, My List, Favorites, settings, administration, setup wizard, sign-in and "Who's watching?": new fonts, new icons, a Back button on every page, and Octave in the same colors
+- **An easier-to-read light theme** — stronger contrast; title pages and the banner no longer turn grey
+- **A rethought web player** — controls in capsules, clearer track and quality menus, and "Apply to this series" now wins over an episode or season choice; an unreadable part of the video reloads the source instead of spinning forever
+- **Watch Together** — a redone chat with grouped messages; from Sessions, the administrator writes to the group in the room's chat and can stop it for everyone
+- **Offline** — "Keep offline" and "On this device" redone: the episode a series will start, a file still being prepared on the server; progress no longer resets, a series watched elsewhere no longer restarts at episode 1
+- Watched, favorite and My List change as soon as you click, everywhere; marking a whole season responds
+- Trailer previews no longer restart from zero and no longer start under a button
 - A page that is slow to open says so, with a thin bar at the top of the screen
 
 ## [1.43.0]

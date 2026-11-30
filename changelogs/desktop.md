@@ -14,51 +14,67 @@ ailleurs, donc Windows ne reçoit que les correctifs qui ont suivi, là où macO
 et Linux reçoivent l'ensemble.
 
 ## [mac-1.50.0]
-<!-- Bloc Mac : App Store Connect seulement. Le bloc nu, plus le HDR (Apple Silicon) et le Liquid Glass (macOS 26). Première version du bureau NATIF (Rust, GPUI) à la place d'Electron (la coquille CEF n'a jamais été livrée). Rien sur les extensions. Pas de « session et titres hors ligne repris » : le bureau natif ne relit pas les données d'Electron (à confirmer par Damien avant d'écrire le contraire). -->
+<!-- Bloc Mac : App Store Connect seulement (jusqu'à ~3 800 caractères par langue). Tout ce qui change depuis le dernier bureau LIVRÉ (Electron 1.42.0 au Mac App Store ; 1.43.0 ailleurs, son bloc suit) : nouveautés et défauts de la 1.42.0 corrigés ; jamais les correctifs de la migration Rust (parité CEF/Electron). Rien sur les extensions, ni la connexion rapide (le serveur 1.50.0 ne l'a pas), ni la reprise des données d'Electron. -->
+<!-- CONNEXION DIRECTE À JELLYFIN : à retirer si le paquet du store est compilé sans (desktop.yml, jellyfin_direct=false). -->
 ### FR
-- **Une application de bureau entièrement nouvelle** — Tentacle TV pour Mac, Windows et Linux est réécrite en application native : elle s'ouvre plus vite, chaque écran répond sans attendre, et le lecteur vidéo vit dans la même fenêtre que l'interface
-- **Une interface refaite de bout en bout** — barre du haut, accueil, fiches, bibliothèques, recherche, réglages et administration : plus sobre, plus lisible, en clair comme en sombre
-- **Un lecteur repensé** — commandes regroupées en capsules, menus des pistes et de la qualité plus clairs, un choix de piste gardé pour toute la série, et l'image dans l'image
-- **Hors ligne** — « Sur cet appareil » refait : l'avancement des transferts en cours (pourcentage, débit, temps restant) et l'épisode qu'une série va lancer
-- **Watch Together** — un chat refait : messages regroupés, non-lus comptés, fil qui reste en bas
-- **Connexion** — chaque champ dit ce qu'il attend
-- Une nouvelle version vous est signalée dès que la boutique la propose
+- **Une application entièrement nouvelle** — Tentacle TV pour Mac est réécrite en application native, sur un moteur commun refait en Rust : elle s'ouvre plus vite, chaque écran répond sans attendre, elle demande moins de mémoire, et le lecteur vidéo vit dans la même fenêtre que l'interface
+- **Une refonte visuelle complète** — barre du haut, accueil et bannière, fiches, saisons et épisodes, bibliothèques et filtres, recherche, pages des personnes, Ma liste, Favoris, réglages et administration : nouvelles polices, nouvelles icônes, un lecteur aux commandes regroupées en capsules, des menus de pistes et de qualité plus clairs
+- **Un thème clair refait** — plus doux et plus lisible, et les fiches ne se voilent plus de gris sous une image sombre
+- **Liquid Glass natif sur macOS 26** — le vrai verre du système pour la barre, les menus et la recherche, lisible sur toutes les images, même les plus claires ; allumé d'office, il se coupe dans Réglages › Apparence
+- **Connexion directe à Jellyfin** — pas de serveur Tentacle ? Connectez-vous directement à votre serveur Jellyfin, par mot de passe ou par Quick Connect, et retrouvez vos bibliothèques
+- **Hors ligne, comme en ligne** — un titre gardé a la même fiche qu'en ligne : épisodes et leur avancement, résumés, acteurs et leurs photos ; et il se lit de la même façon : aperçu sur la barre de lecture, choix de l'épisode, « Passer l'intro » et « Passer le générique »
+- Hors ligne, la reprise est exacte, épisode après épisode, et rien ne part au serveur pendant que vous regardez sans connexion, même s'il est joignable ; une série vue sur un autre appareil ne reprend plus à l'épisode 1
+- **Musique** — la lecture aléatoire est retenue par playlist, d'une écoute à l'autre, même après avoir quitté l'application
+- **Mises à jour** — « Ne plus m'informer des mises à jour » : seules les mises à jour importantes s'annoncent encore ; l'interrupteur se retrouve dans Réglages › Compte et sécurité › Cet appareil
+- **Famille** — « Se déconnecter » est possible depuis un profil ; la fenêtre de déconnexion rappelle le serveur et propose d'oublier aussi ce serveur sur cet appareil
+- « Qui regarde ? » : un anneau tourne sur le profil choisi quand son ouverture prend du temps
+- **Ma liste** — un titre marqué vu à la main en sort, comme après l'avoir regardé jusqu'au bout ; une série à qui il ne reste qu'un épisode s'y montre par cet épisode
+- Vu, favori et Ma liste changent dès le clic ; marquer une saison entière répond aussitôt
+- L'adresse du serveur s'affiche en entier, chemin compris, à la connexion, dans « Qui regarde ? », les réglages et le menu du compte
+- Les aperçus des bandes-annonces ne repartent plus de zéro et ne démarrent plus sous un bouton
 - Une page qui tarde à s'ouvrir le dit, par une barre fine en haut de la fenêtre
-- **HDR sur les écrans qui l'affichent** — la vidéo HDR garde sa lumière sur les Mac Apple Silicon
-- **Liquid Glass activé d'office sur macOS 26** — barre, menus et recherche en verre dès l'ouverture ; il se coupe dans Réglages › Apparence, et le reste d'un lancement à l'autre
 
 ### EN
-- **An all-new desktop app** — Tentacle TV for Mac, Windows and Linux is rewritten as a native app: it opens faster, every screen responds right away, and the video player lives in the same window as the interface
-- **An interface redone from end to end** — top bar, home, title pages, libraries, search, settings and administration: calmer, easier to read, in light and dark themes alike
-- **A rethought player** — controls grouped in capsules, clearer track and quality menus, a track choice kept for the whole series, and picture-in-picture
-- **Offline** — "On this device" redone: the progress of transfers in flight (percentage, speed, time left) and the episode a series will start
-- **Watch Together** — a redone chat: grouped messages, unread count, a thread that stays at the bottom
-- **Sign-in** — every field says what it expects
-- A new version is announced as soon as the store offers it
+- **An all-new app** — Tentacle TV for Mac is rewritten as a native app, on a shared engine rebuilt in Rust: it opens faster, every screen responds right away, it needs less memory, and the video player lives in the same window as the interface
+- **A complete visual redesign** — top bar, home and banner, title pages, seasons and episodes, libraries and filters, search, people pages, My List, Favorites, settings and administration: new fonts, new icons, a player with its controls grouped in capsules, clearer track and quality menus
+- **A redone light theme** — softer and easier to read, and title pages no longer turn grey under a dark image
+- **Native Liquid Glass on macOS 26** — the system's real glass for the top bar, menus and search, readable over every image, even the brightest; on by default, turn it off in Settings › Appearance
+- **Direct connection to Jellyfin** — no Tentacle server? Sign in directly to your Jellyfin server, with a password or Quick Connect, and find your libraries
+- **Offline, just like online** — a kept title has the same page as online: episodes and their progress, overviews, cast and their photos; and it plays the same way: previews on the seek bar, episode picker, "Skip intro" and "Skip credits"
+- Offline, resuming is exact, episode after episode, and nothing goes to the server while you watch without a connection, even when it can be reached; a series watched on another device no longer restarts at episode 1
+- **Music** — shuffle is remembered per playlist, from one listen to the next, even after quitting the app
+- **Updates** — "Don't notify me about updates": only important updates are still announced; the switch lives in Settings › Account and security › This device
+- **Family** — "Sign out" works from a profile; the sign-out window shows the server and offers to forget it on this device too
+- "Who's watching?": a ring spins on the chosen profile when it takes a while to open
+- **My List** — a title marked as watched by hand leaves it, as after watching it to the end; a series with only one episode left shows that episode
+- Watched, favorite and My List change as soon as you click; marking a whole season responds right away
+- The server address shows in full, path included, at sign-in, in "Who's watching?", in settings and in the account menu
+- Trailer previews no longer restart from zero and no longer start under a button
 - A page that is slow to open says so, with a thin bar at the top of the window
-- **HDR on displays that show it** — HDR video keeps its light on Apple silicon Macs
-- **Liquid Glass on by default on macOS 26** — glass top bar, menus and search from the first launch; turn it off in Settings › Appearance and it stays off across launches
 
 ## [1.50.0]
-<!-- Bloc nu : Linux et Microsoft Store (macOS a son bloc [mac-1.50.0], au-dessus ; pas de [win-1.50.0]). Première version du bureau NATIF (Rust, GPUI) à la place d'Electron. Rien sur les extensions. Sous 1 500 caractères par langue (Microsoft Store). -->
+<!-- Bloc nu : Linux et Microsoft Store (≤ 1 500 caractères par langue). Même règle que le bloc Mac, en plus court. -->
+<!-- CONNEXION DIRECTE À JELLYFIN : à retirer si le paquet est compilé sans (desktop.yml, jellyfin_direct=false). -->
 ### FR
-- **Une application de bureau entièrement nouvelle** — Tentacle TV pour Mac, Windows et Linux est réécrite en application native : elle s'ouvre plus vite, chaque écran répond sans attendre, et le lecteur vidéo vit dans la même fenêtre que l'interface
-- **Une interface refaite de bout en bout** — barre du haut, accueil, fiches, bibliothèques, recherche, réglages et administration : plus sobre, plus lisible, en clair comme en sombre
-- **Un lecteur repensé** — commandes regroupées en capsules, menus des pistes et de la qualité plus clairs, un choix de piste gardé pour toute la série, et l'image dans l'image
-- **Hors ligne** — « Sur cet appareil » refait : l'avancement des transferts en cours (pourcentage, débit, temps restant) et l'épisode qu'une série va lancer
-- **Watch Together** — un chat refait : messages regroupés, non-lus comptés, fil qui reste en bas
-- **Connexion** — chaque champ dit ce qu'il attend
-- Une nouvelle version vous est signalée dès que la boutique la propose
+- **Une application entièrement nouvelle** — réécrite en application native sur un moteur refait en Rust : plus rapide à ouvrir, plus fluide, moins gourmande en mémoire, le lecteur dans la même fenêtre
+- **Une refonte visuelle complète** — toutes les pages, nouvelles polices et icônes, un lecteur aux commandes en capsules, et un thème clair refait, plus doux et plus lisible
+- **Connexion directe à Jellyfin** — sans serveur Tentacle, par mot de passe ou Quick Connect
+- **Hors ligne, comme en ligne** — même fiche (épisodes, résumés, acteurs et photos), même lecture (aperçu sur la barre, choix de l'épisode, « Passer l'intro »), reprise exacte, et rien ne part au serveur
+- **Musique** — la lecture aléatoire est retenue par playlist
+- **Mises à jour** — « Ne plus m'informer des mises à jour », réactivable dans Réglages › Compte et sécurité
+- **Famille** — « Se déconnecter » depuis un profil, et oublier le serveur en partant
+- Ma liste : un titre marqué vu à la main en sort ; vu, favori et Ma liste changent dès le clic
 - Une page qui tarde à s'ouvrir le dit, par une barre fine en haut de la fenêtre
 
 ### EN
-- **An all-new desktop app** — Tentacle TV for Mac, Windows and Linux is rewritten as a native app: it opens faster, every screen responds right away, and the video player lives in the same window as the interface
-- **An interface redone from end to end** — top bar, home, title pages, libraries, search, settings and administration: calmer, easier to read, in light and dark themes alike
-- **A rethought player** — controls grouped in capsules, clearer track and quality menus, a track choice kept for the whole series, and picture-in-picture
-- **Offline** — "On this device" redone: the progress of transfers in flight (percentage, speed, time left) and the episode a series will start
-- **Watch Together** — a redone chat: grouped messages, unread count, a thread that stays at the bottom
-- **Sign-in** — every field says what it expects
-- A new version is announced as soon as the store offers it
+- **An all-new app** — rewritten as a native app on an engine rebuilt in Rust: faster to open, smoother, lighter on memory, the player in the same window
+- **A complete visual redesign** — every page, new fonts and icons, a player with its controls in capsules, and a redone light theme, softer and easier to read
+- **Direct connection to Jellyfin** — no Tentacle server needed, with a password or Quick Connect
+- **Offline, just like online** — the same page (episodes, overviews, cast and photos), the same playback (seek-bar previews, episode picker, "Skip intro"), exact resume, and nothing goes to the server
+- **Music** — shuffle is remembered per playlist
+- **Updates** — "Don't notify me about updates", back on in Settings › Account and security
+- **Family** — "Sign out" from a profile, and forget the server as you leave
+- My List: a title marked as watched by hand leaves it; watched, favorite and My List change as soon as you click
 - A page that is slow to open says so, with a thin bar at the top of the window
 
 ## [1.43.0]
