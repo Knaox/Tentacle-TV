@@ -52,10 +52,25 @@ fn theme_dark() -> bool {
     theme::mode() == ThemeMode::Dark
 }
 
+/// Le ton d'une SURFACE suit-il son dessous ? Non (I-8, 30/11) : comme chez Apple, une GRANDE
+/// surface (menu, popover, panneau, feuille) ne bascule jamais entre clair et sombre — « distrayant
+/// sur une grande surface » (WWDC25, « Meet Liquid Glass ») ; seuls les petits éléments basculent.
+/// Basculée au clair sur des affiches blanches, la liste « Plateformes » d'un thème sombre devenait
+/// un aplat crème où ses cases (des fonds, pas des glyphes : jamais remappées) disparaissaient. Le
+/// ton du THÈME, et une matière assez dense pour rester lisible sur tout dessous (`ink::surface_material`).
+/// Banc : `TENTACLE_SURFACE_TONE=measured` rejoue la mesure d'avant (régime « surface » de la référence).
+fn surfaces_measured() -> bool {
+    use std::sync::OnceLock;
+    static MEASURED: OnceLock<bool> = OnceLock::new();
+    *MEASURED.get_or_init(|| std::env::var("TENTACLE_SURFACE_TONE").is_ok_and(|v| v == "measured"))
+}
+
 /// Une surface qui a un ton mesuré (ni barre, ni contrôle, ni flou, ni verre forcé sombre, ni
-/// panneau givré : celui-là garde le ton du thème, `.lg-content-frosted`).
+/// panneau givré : celui-là garde le ton du thème, `.lg-content-frosted`) — au banc seulement
+/// (`surfaces_measured`).
 fn toned(id: u32) -> bool {
-    spec_of(id).is_none_or(|spec| spec.role == GlassRole::Surface && !spec.blur && !spec.dark && !spec.frosted)
+    surfaces_measured()
+        && spec_of(id).is_none_or(|spec| spec.role == GlassRole::Surface && !spec.blur && !spec.dark && !spec.frosted)
 }
 
 impl Tones {
@@ -119,20 +134,8 @@ impl Tones {
             return Some(frosted_inks());
         }
         let dark = self.dark(id);
-        let glass = theme::glass::DARK;
-        let (primary, secondary, danger) = if dark {
-            (
-                glass.lg_glyph_on_dark,
-                glass.lg_glyph_on_dark_secondary,
-                glass.lg_danger_on_dark,
-            )
-        } else {
-            (
-                glass.lg_glyph_on_light,
-                glass.lg_glyph_on_light_secondary,
-                glass.lg_danger_on_light,
-            )
-        };
+        // Les encres d'une SURFACE (`--lg-surface-glyph-on-*`), plus franches que celles d'un contrôle.
+        let (primary, secondary, danger) = ink::surface_inks(dark);
         // Les encres du THÈME COURANT seulement (la référence redéfinit ses `--text-*`) : une encre
         // d'un autre ton posée exprès (l'étiquette sombre d'un bouton clair) garde la sienne.
         let mut entries: Vec<(Hsla, Hsla)> = Vec::new();

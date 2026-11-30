@@ -152,6 +152,32 @@ pub fn surface_material(dark: bool) -> (bool, Rgba) {
     (clear, tint)
 }
 
+/// Les ENCRES d'une SURFACE de ce ton — `--lg-surface-glyph-on-*(-secondary)`,
+/// `--lg-surface-danger-on-*` de la référence (`theme/glass/surfaceTokens.css`, `surfaceMaterial.ts` :
+/// prouvées ≥ 4,5:1 sur tout dessous). Plus franches que celles d'un contrôle (`--lg-glyph-on-*`,
+/// secondaire 0,74 / 0,62) que les surfaces prenaient jusqu'ici : un libellé de menu au repos (une
+/// plateforme non cochée) est une encre SECONDAIRE (I-8). Rend (primaire, secondaire, danger).
+pub fn surface_inks(dark: bool) -> (Rgba, Rgba, Rgba) {
+    let secondary = env_alpha("TENTACLE_SURFACE_SECONDARY");
+    if dark {
+        (
+            rgba(255, 255, 255, 0.96),
+            rgba(255, 255, 255, secondary.unwrap_or(0.8)),
+            rgba(255, 196, 188, 1.0),
+        )
+    } else {
+        (
+            rgba(12, 12, 18, 0.88),
+            rgba(12, 12, 18, secondary.unwrap_or(0.72)),
+            rgba(110, 11, 16, 1.0),
+        )
+    }
+}
+
+fn env_alpha(name: &str) -> Option<f32> {
+    std::env::var(name).ok()?.trim().parse().ok()
+}
+
 /// La teinte CLAIRE d'un verre suit le fond clair du THÈME (D-47 : le clair du bureau adouci, plus de
 /// blanc pur — un verre resté blanc s'y détachait en blanc saturé) ; un fond blanc pur garde la valeur
 /// de la référence. L'opacité est toujours celle de la référence. PUR, testé.
