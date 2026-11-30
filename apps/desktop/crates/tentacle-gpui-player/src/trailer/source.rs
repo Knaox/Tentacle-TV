@@ -1,0 +1,89 @@
+//! D'où vient le FLUX que la visionneuse joue : une vidéo de la liste de la fiche, relayée par le
+//! serveur (`trailerStream`), ou — pour un titre ABSENT de la bibliothèque, désigné par sa clé TMDB
+//! (`movie:603`, `tv:1399` : le `subject` d'une vue d'extension) — la bande-annonce que le serveur
+//! sert pour l'aperçu de ce titre (`trailerPreviewTitle`, même route que les cases). Le serveur peut
+//! dire « en préparation, repasse dans N ms » : on repasse, trois fois au plus.
+
+use std::time::Duration;
+
+use gpui::BackgroundExecutor;
+use tentacle_client::{
+    Client, DiscoveryAnswer, DiscoveryIntent, DiscoveryTrailersAnswer, DiscoveryTrailersIntent, RelayHeader,
+    RelayedPlayback, TrailerPreviewMediaType, TrailerPreviewOutcome, TrailerStreamResult,
+};
+
+/// Combien de fois un flux « en préparation » se redemande.
+const TITLE_RETRIES: u32 = 3;
+/// L'attente la plus longue entre deux demandes (le serveur peut en dire plus).
+const MAX_RETRY_WAIT_MS: f64 = 4_000.0;
+
+/// Ce que la visionneuse lit.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) enum Source {
+    /// Une vidéo de la liste de la fiche, à relayer.
+    Relay(RelayedPlayback),
+    /// La bande-annonce d'un titre désigné par sa clé TMDB.
+    Title {
+        tmdb_id: f64,
+        media_type: TrailerPreviewMediaType,
+    },
+}
+
+/// `movie:603` → (603, film) ; `tv:1399` → (1399, série) ; autre chose : rien.
+pub(crate) fn title_key(key: &str) -> Option<(f64, TrailerPreviewMediaType)> {
+    let (kind, id) = key.split_once(':')?;
+    let media_type = match kind {
+        "movie" => TrailerPreviewMediaType::Movie,
+        "tv" => TrailerPreviewMediaType::Tv,
+        _ => return None,
+    };
+    let id: u64 = id.parse().ok().filter(|id| *id > 0)?;
+    Some((id as f64, media_type))
+}
+
+/// Le flux prêt à jouer (adresse et en-têtes), sinon rien.
+pub(crate) async fn ready(
+    client: &Client,
+    source: Source,
+    lang: &str,
+    timer: &BackgroundExecutor,
+) -> Option<(String, Vec<RelayHeader>)> {
+    match source {
+        Source::Relay(playback) => {
+            let intent = DiscoveryIntent::Trailers(DiscoveryTrailersIntent::TrailerStream { playback });
+            match client.ask(intent).await {
+                Ok(DiscoveryAnswer::Trailers(DiscoveryTrailersAnswer::TrailerStream(TrailerStreamResult::Ready {
+                    stream,
+                    headers,
+                }))) => Some((stream.url, headers)),
+                _ => None,
+            }
+        }
+        Source::Title { tmdb_id, media_type } => {
+            for attempt in 0..=TITLE_RETRIES {
+                let intent = DiscoveryIntent::Trailers(DiscoveryTrailersIntent::TrailerPreviewTitle {
+                    tmdb_id,
+                    media_type,
+                    lang: Some(lang.to_owned()),
+                    retries: f64::from(attempt),
+                });
+                match client.ask(intent).await {
+                    Ok(DiscoveryAnswer::Trailers(DiscoveryTrailersAnswer::TrailerPreview(
+                        TrailerPreviewOutcome::Found { stream, headers, .. },
+                    ))) => return Some((stream.url, headers)),
+                    Ok(DiscoveryAnswer::Trailers(DiscoveryTrailersAnswer::TrailerPreview(
+                        TrailerPreviewOutcome::Missing {
+                            retry_in_ms: Some(wait),
+                            ..
+                        },
+                    ))) if attempt < TITLE_RETRIES => {
+                        let wait = wait.clamp(0.0, MAX_RETRY_WAIT_MS) as u64;
+                        timer.timer(Duration::from_millis(wait)).await;
+                    }
+                    _ => return None,
+                }
+            }
+            None
+        }
+    }
+}

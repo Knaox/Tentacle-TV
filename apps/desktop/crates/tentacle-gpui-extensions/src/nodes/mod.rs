@@ -102,6 +102,24 @@ impl Pane {
                     );
                     index += 1;
                 }
+                // Des lignes de corps puis une phrase : la phrase est une NOTE sous elles (la perspective sous les
+                // sorties d'une fiche, `text-xs text-content-tertiary mt-3` de la référence) — plus petite, en retrait.
+                (
+                    ViewNode::Text {
+                        style: ViewTextStyle::Body,
+                        ..
+                    },
+                    Some(ViewNode::Text {
+                        style: ViewTextStyle::Caption,
+                        text,
+                        tone,
+                        ..
+                    }),
+                ) => {
+                    out.push(self.node(node, &here, window, cx));
+                    out.push(basic::footnote(text, *tone).into_any_element());
+                    index += 1;
+                }
                 // Deux RANGÉES voisines (une section dont la collection défile en ligne) : l'écart de la
                 // référence (`space-y-10` de l'accueil de l'extension de demandes), 40 au lieu de 24.
                 (ViewNode::Section { .. }, _) if index > 0 && is_rail(node) && is_rail(&nodes[index - 1]) => {
