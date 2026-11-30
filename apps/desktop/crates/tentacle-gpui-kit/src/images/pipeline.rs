@@ -6,7 +6,7 @@
 //!   à l'écran ou à son approche) n'est jamais évincée ;
 //! - celles qui ne servent plus (page quittée, carte défilée loin de l'écran)
 //!   restent pour un retour rapide, au plus `TENTACLE_PROTO_IMAGE_CACHE_MB`
-//!   (32 Mo de pixels) et au plus 30 s — puis sont libérées, par ordre de
+//!   (8 Mo de pixels) et au plus 30 s — puis sont libérées, par ordre de
 //!   chargement : mémoire du processeur ET tuile de l'atlas (`eviction.rs`) ;
 //! - GPUI, sans ce cache, garde chaque image décodée pour toujours. Le « tour »
 //!   avance à chaque image dessinée (`begin_frame`, appelé par la racine avant

@@ -31,6 +31,7 @@ mod pixels;
 mod raw;
 mod scope;
 mod slots;
+mod spill;
 mod svg;
 mod trace;
 mod types;
@@ -59,10 +60,20 @@ fn budget_from_env(name: &str, default_mb: usize) -> usize {
         * 1024
 }
 
+/// Le dossier du cache DISQUE des images décodées (`spill.rs`), sous le dossier de données : posé
+/// par la coquille au lancement. Sans lui, une image évincée se redécode de ses octets.
+pub fn set_disk_cache(dir: std::path::PathBuf) {
+    spill::set_dir(dir);
+}
+
 /// Le cache des images, à créer avant la fenêtre.
 pub fn install(cx: &mut App) {
-    let unused = budget_from_env("TENTACLE_IMAGE_CACHE_MB", 32);
-    let encoded = budget_from_env("TENTACLE_IMAGE_ENCODED_MB", 32);
+    // Les images qui ne servent plus : 8 Mo de pixels au plus (32 avant I-7) — au-delà, elles
+    // quittent la mémoire et la carte graphique, et reviennent du disque (`spill.rs`).
+    let unused = budget_from_env("TENTACLE_IMAGE_CACHE_MB", 8);
+    // Les octets ENCODÉS (un retour à une autre taille, sans réseau) : 8 Mo (32 avant I-7) — le
+    // retour à la même taille vient du disque, déjà décodé.
+    let encoded = budget_from_env("TENTACLE_IMAGE_ENCODED_MB", 8);
     let pipeline = cx.new(|cx| ImagePipeline::new(unused, encoded, cx));
     // Au repos, rien ne redessine : un minuteur oublie les images qui ne
     // servent plus depuis 30 s.

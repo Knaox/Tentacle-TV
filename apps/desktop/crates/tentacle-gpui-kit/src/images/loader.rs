@@ -2,7 +2,7 @@
 //!
 //! - Six connexions au plus vers le serveur (ce que Chromium ouvre par hôte en
 //!   HTTP/1.1) : une page d'affiches ne lance pas cent requêtes à la fois.
-//! - Les octets ENCODÉS restent dans un petit cache (32 Mo, LRU) : revenir sur
+//! - Les octets ENCODÉS restent dans un petit cache (8 Mo, LRU) : revenir sur
 //!   une page redécode sans retélécharger — le rôle du cache HTTP du web.
 //! - Décodage au plus à la taille AFFICHÉE (`#gpui-decode=LxH`, en pixels
 //!   physiques) : une image plus grande que sa boîte est réduite à la volée.
@@ -80,6 +80,10 @@ impl Loader {
     /// Octets encodés de l'image (cache, sinon réseau) puis décodage. `near` : l'image n'est
     /// qu'à l'APPROCHE de l'écran — elle passe après celles qu'on voit (`NEAR_CONNECTIONS`).
     pub async fn load(self: Arc<Self>, uri: String, near: bool) -> Result<Arc<RenderImage>> {
+        // Déjà décodée à cette taille : relue du disque, ni réseau ni décodage (`spill.rs`, I-7).
+        if let Some(image) = super::spill::read(&uri).await {
+            return Ok(image);
+        }
         let (url, cap) = split_decode_cap(&uri);
         let mut span = super::trace::Span::start(url);
         let bytes = self.bytes_for(url.to_string(), near).await?;
@@ -93,6 +97,9 @@ impl Loader {
         super::trace::decoding(&mut span);
         let decoded = smol::unblock(move || decode(&bytes, cap)).await;
         super::trace::done(span);
+        if let Ok(image) = &decoded {
+            super::spill::write(&uri, image);
+        }
         decoded.map_err(|err| {
             // Des octets qui ne se décodent pas ne restent pas : le prochain essai les retélécharge.
             self.encoded.lock().unwrap().remove(url);
