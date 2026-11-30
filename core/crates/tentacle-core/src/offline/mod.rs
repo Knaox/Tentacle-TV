@@ -13,6 +13,7 @@ pub mod events;
 mod features;
 pub mod intents;
 pub mod local_server;
+pub mod photo;
 pub mod resume_snapshot;
 pub mod rights;
 pub mod rules;
