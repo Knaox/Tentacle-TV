@@ -1,18 +1,26 @@
 //! CE lancement : son dossier de données, s'il tourne en arrière-plan, son banc — et
 //! l'environnement tokio du moteur, créé une fois pour la vie du processus.
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use tokio::runtime::Runtime;
 
-/// Le dossier du profil d'ESSAI du bureau GPUI : à part de l'app de production
-/// (`com.tentacle.media`), tant que le bureau GPUI ne la remplace pas.
+/// Le dossier du profil d'ESSAI du bureau GPUI (`pnpm dev:desktop`, tout binaire non empaqueté) : à
+/// part de celui de l'app livrée.
 pub const TRIAL_FOLDER: &str = "com.tentacle.media.gpui-essai";
+/// Le dossier de l'app LIVRÉE : celui d'Electron, et de Tauri avant lui (`dataPaths.ts` :
+/// « sinon tentacle-local.db est recréée vide … à la mise à jour »). Le hors ligne (base, médias)
+/// y est repris tel quel ; le reste de ce qu'Electron savait, par `profile_import` (J-1). La 1.50
+/// TestFlight vivait encore dans le dossier d'essai : elle se reprend aussi (J-2).
+pub const PRODUCTION_FOLDER: &str = "com.tentacle.media";
 
 #[derive(Clone, Debug)]
 pub struct Launch {
-    /// `--user-data=<dossier>` ou `TENTACLE_DATA_DIR`, sinon le profil d'essai.
+    /// `--user-data=<dossier>` ou `TENTACLE_DATA_DIR`, sinon celui de l'app livrée (empaquetée) ou
+    /// le profil d'essai.
     pub data_dir: PathBuf,
+    /// `--fresh` : le profil repart de zéro — la reprise du profil d'avant aussi.
+    pub fresh: bool,
     /// Banc : fenêtre poussée hors de l'écran, jamais activée, sans sonde du réseau local.
     pub background: bool,
     /// `TENTACLE_BENCH_PORT` : le canal de banc sur `127.0.0.1` (variable d'environnement SEULEMENT).
@@ -39,7 +47,26 @@ fn window_size(raw: Option<&str>) -> (f32, f32) {
         .map_or((1440.0, 900.0), |(width, height)| (width.max(960.0), height.max(600.0)))
 }
 
-fn data_root() -> Option<PathBuf> {
+/// Où chaque paquet pose `build-info.json`, d'après l'exécutable : `Contents/Resources/` (macOS),
+/// à côté de `Tentacle.exe` (Windows), `usr/share/tentacle/` (Linux). PUR, testé.
+pub fn build_info_candidates(exe: &Path) -> Vec<PathBuf> {
+    let Some(dir) = exe.parent() else { return Vec::new() };
+    let up = dir.parent().unwrap_or(dir);
+    vec![
+        up.join("Resources").join("build-info.json"),
+        dir.join("build-info.json"),
+        up.join("share").join("tentacle").join("build-info.json"),
+    ]
+}
+
+/// Le binaire est-il celui d'un PAQUET livré (et non une compilation de développement) ?
+fn packaged() -> bool {
+    std::env::current_exe()
+        .ok()
+        .is_some_and(|exe| build_info_candidates(&exe).iter().any(|path| path.is_file()))
+}
+
+fn data_root(folder: &str) -> Option<PathBuf> {
     let absolute = |name: &str| {
         std::env::var(name)
             .ok()
@@ -53,7 +80,7 @@ fn data_root() -> Option<PathBuf> {
     } else {
         absolute("XDG_DATA_HOME").or_else(|| absolute("HOME").map(|home| home.join(".local").join("share")))
     }?;
-    Some(base.join(TRIAL_FOLDER))
+    Some(base.join(folder))
 }
 
 impl Launch {
@@ -66,14 +93,16 @@ impl Launch {
             .find_map(|arg| arg.strip_prefix("--user-data="))
             .map(PathBuf::from)
             .or_else(|| var("TENTACLE_DATA_DIR").map(PathBuf::from))
-            .or_else(data_root)
+            .or_else(|| data_root(if packaged() { PRODUCTION_FOLDER } else { TRIAL_FOLDER }))
             .unwrap_or_else(|| std::env::temp_dir().join(TRIAL_FOLDER));
         // `--fresh` : le profil de CE lancement repart de zéro (connexion comprise).
-        if flag("--fresh") {
+        let fresh = flag("--fresh");
+        if fresh {
             clear_profile(&data_dir);
         }
         Self {
             data_dir,
+            fresh,
             background: flag("--background") || var("TENTACLE_BACKGROUND").is_some_and(|v| v == "1"),
             bench_port: var("TENTACLE_BENCH_PORT").and_then(|port| port.parse().ok()),
             bench_session: var("TENTACLE_BENCH_SESSION").map(PathBuf::from),
@@ -133,6 +162,22 @@ mod tests {
         assert_eq!(window_size(Some("1100x800")), (1100.0, 800.0));
         assert_eq!(window_size(Some("400x300")), (960.0, 600.0));
         assert_eq!(window_size(Some("large")), (1440.0, 900.0));
+    }
+
+    #[test]
+    fn a_packaged_build_is_known_by_its_build_info() {
+        let mac = build_info_candidates(Path::new("/Applications/Tentacle TV.app/Contents/MacOS/Tentacle"));
+        assert!(mac.contains(&PathBuf::from(
+            "/Applications/Tentacle TV.app/Contents/Resources/build-info.json"
+        )));
+        let windows = build_info_candidates(Path::new("C:/Program Files/WindowsApps/Tentacle/Tentacle.exe"));
+        assert!(windows.contains(&PathBuf::from("C:/Program Files/WindowsApps/Tentacle/build-info.json")));
+        let linux = build_info_candidates(Path::new("/usr/bin/tentacle"));
+        assert!(linux.contains(&PathBuf::from("/usr/share/tentacle/build-info.json")));
+        // Une compilation de développement n'a rien de tout cela à côté d'elle.
+        let dev = std::env::current_exe().expect("exécutable");
+        assert!(build_info_candidates(&dev).iter().all(|path| !path.is_file()));
+        assert!(!packaged());
     }
 
     #[test]
