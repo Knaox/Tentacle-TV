@@ -12,7 +12,7 @@ use gpui::{
     Anchor, App, Bounds, ClickEvent, Div, ElementId, IntoElement, MouseDownEvent, Pixels, SharedString, Window, canvas,
     div, point, prelude::*, px,
 };
-use tentacle_gpui_kit::components::{check, floating};
+use tentacle_gpui_kit::components::{floating, menu_check};
 use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{Icon, bench, icon};
 
@@ -69,7 +69,7 @@ pub fn check_row(
     let p = theme::palette();
     let ink = if checked { p.text_primary } else { p.text_secondary };
     let marker = match mark {
-        Mark::Box => check(checked).into_any_element(),
+        Mark::Box => menu_check(checked),
         Mark::Check => div()
             .w(px(16.0))
             .flex_none()

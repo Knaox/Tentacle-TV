@@ -58,7 +58,7 @@ pub use sortable::Sortable;
 pub use spaced::{Spaced, spaced};
 pub use state::{empty_state, error_state, loading_state};
 pub use surface_scope::{SurfaceScope, on_surface, surface_scope};
-pub use surfaces::{check, eyebrow, kbd, panel, panel_opaque, scrim, sheet, tile};
+pub use surfaces::{check, eyebrow, kbd, menu_check, panel, panel_opaque, scrim, sheet, tile};
 pub use switch::Switch;
 pub use text_area::{TextArea, TextAreaState};
 pub use tooltip::{Titled, clipped, tip};

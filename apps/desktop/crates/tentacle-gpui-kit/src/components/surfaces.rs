@@ -1,6 +1,8 @@
 //! Les SURFACES de la référence (`apps/web/src/theme/overlays.css`), une fonction par classe CSS :
 //! `.ui-panel`, `.ui-tile`, `.ui-scrim`, `.ui-sheet`, `.ui-kbd`, `.ui-eyebrow`, `.ui-check`.
-use gpui::{Div, ElementId, InteractiveElement, IntoElement, ParentElement, SharedString, Stateful, Styled, div, px};
+use gpui::{
+    AnyElement, Div, ElementId, InteractiveElement, IntoElement, ParentElement, SharedString, Stateful, Styled, div, px,
+};
 
 use crate::glass::{self, GlassSpec, GlassSurface};
 use crate::theme::{self, WEIGHT_SEMIBOLD};
@@ -101,6 +103,26 @@ pub fn eyebrow(label: impl Into<SharedString>) -> Div {
         .font_weight(WEIGHT_SEMIBOLD)
         // `text-transform: uppercase` et `letter-spacing: 0.06em` (GPUI n'a ni l'un ni l'autre).
         .child(super::spaced::spaced(label.to_uppercase(), 0.06))
+}
+
+/// La marque d'une ligne cochable DANS UN MENU. Verre allumé, celle des menus du Mac (`.lg-menu
+/// .lg-check` de la référence, `lgMenu.css`) : rien devant une option non choisie (sa colonne reste),
+/// la coche seule devant la choisie, à l'encre principale — un GLYPHE, qui prend l'encre du verre.
+/// Une case vide sous verre était un fond à l'encre faible du thème, jamais remappée : invisible sur
+/// un verre clair (I-8). Verre coupé : la case (`check`) ; banc : `TENTACLE_MENU_BOX=1` la rend aussi
+/// sous verre (l'« avant » d'I-8).
+pub fn menu_check(checked: bool) -> AnyElement {
+    if !crate::glass::enabled() || std::env::var("TENTACLE_MENU_BOX").is_ok_and(|v| v == "1") {
+        return check(checked).into_any_element();
+    }
+    div()
+        .size(px(20.0))
+        .flex_none()
+        .flex()
+        .items_center()
+        .justify_center()
+        .children(checked.then(|| icon(Icon::CheckBold, px(15.0), theme::palette().text_primary)))
+        .into_any_element()
 }
 
 /// `.ui-check` : la case (20, rayon sm) ; cochée : fond d'accent, coche à l'encre d'accent.
