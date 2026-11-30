@@ -19,14 +19,19 @@ pub fn open(file_id: i64, title: String, cx: &mut App) {
 /// Comme `open`, puis, le titre retiré, `then` (la fiche d'un titre qui n'existe plus ramène au
 /// catalogue, comme `OfflineMediaDetail`).
 pub fn open_then(file_id: i64, title: String, then: Option<&'static str>, cx: &mut App) {
-    modal::open(cx, WIDTH, move |_, cx| {
-        cx.new(|_| Confirm {
+    // ENTRÉE supprime, Échap annule (la règle des confirmations du kit, I-21).
+    modal::open_with_primary(cx, WIDTH, move |_, cx| {
+        let confirm = cx.new(|_| Confirm {
             file_id,
             title: title.into(),
             then,
             busy: false,
-        })
-        .into()
+        });
+        let me = confirm.downgrade();
+        let primary: modal::Primary = std::rc::Rc::new(move |_, cx| {
+            me.update(cx, |confirm, cx| confirm.remove(cx)).ok();
+        });
+        (confirm.into(), primary)
     });
 }
 
