@@ -41,6 +41,16 @@ pub enum Gesture {
     Remove,
 }
 
+/// « Supprimer après visionnage » d'un fichier gardé (`None` : jamais).
+pub async fn set_auto_delete(client: Client, file_id: i64, delay_minutes: Option<i64>) {
+    let intent = OfflineEngineIntent::SetAutoDelete {
+        file_id,
+        enabled: delay_minutes.is_some(),
+        delay_minutes,
+    };
+    let _ = engine(&client, intent).await;
+}
+
 pub async fn gesture(client: Client, file_id: i64, gesture: Gesture) {
     let intent = match gesture {
         Gesture::Pause => OfflineEngineIntent::Pause { file_id },

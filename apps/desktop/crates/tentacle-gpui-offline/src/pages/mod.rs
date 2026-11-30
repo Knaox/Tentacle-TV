@@ -1,6 +1,7 @@
 //! Les PAGES du hors ligne des films : `/downloads` (les titres gardés, la file) ; `/offline/item/:id`
 //! viendra (la fiche d'un titre gardé). Une route posée fait paraître le bouton des transferts de la
 //! barre du haut.
+mod bulk;
 pub(crate) mod confirm;
 pub mod downloads;
 mod mode;

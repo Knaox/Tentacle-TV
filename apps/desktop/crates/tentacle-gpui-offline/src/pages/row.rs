@@ -1,5 +1,5 @@
 //! UNE LIGNE de la page des titres gardés (`DownloadRow.tsx`, `ui/RowThumb.tsx`) : la vignette, le
-//! titre (un clic ouvre sa fiche — la fiche HORS LIGNE `/offline/item` viendra), l'état et la variante, la jauge pendant le
+//! titre (un clic ouvre sa fiche `/media/…`, servie hors ligne par le moteur), l'état et la variante, la jauge pendant le
 //! transfert, puis les petites actions — pause, reprise, suppression.
 use gpui::{AnyElement, Context, Div, SharedString, div, prelude::*, px, relative};
 use tentacle_client::{OfflineListEntry, OfflineStatus};
@@ -37,8 +37,14 @@ pub fn progress(entry: &OfflineListEntry) -> Option<f32> {
     Some((entry.file.bytes_done as f32 / total as f32).clamp(0.0, 1.0))
 }
 
-/// `hide_series` : dans la section de sa série, l'épisode ne la répète pas (`hideSeries`).
-pub fn row(entry: &OfflineListEntry, hide_series: bool, comma: bool, cx: &mut Context<DownloadsPage>) -> AnyElement {
+/// `hide_series` : dans la section de sa série, l'épisode ne la répète pas (`hideSeries`) ; `selected` :
+/// en sélection (I-19), la case de la ligne — son clic la coche, ses actions se taisent.
+pub fn row(
+    entry: &OfflineListEntry,
+    (hide_series, selected): (bool, Option<bool>),
+    comma: bool,
+    cx: &mut Context<DownloadsPage>,
+) -> AnyElement {
     let p = theme::palette();
     let file = &entry.file;
     let status = file.status;
@@ -140,6 +146,12 @@ pub fn row(entry: &OfflineListEntry, hide_series: bool, comma: bool, cx: &mut Co
         .px(px(20.0))
         .py(px(12.0))
         .hover(|style| style.bg(p.fill_faint))
+        .when_some(selected, |row, on| {
+            row.cursor_pointer()
+                .when(on, |row| row.bg(p.accent_soft))
+                .on_click(cx.listener(move |page, _, _, cx| page.toggle(id, cx)))
+                .child(tentacle_gpui_kit::components::check(on))
+        })
         .child(
             // `RowThumb` : 92 × 52, l'image du titre lue sur le disque, sinon le repère.
             {
@@ -182,7 +194,7 @@ pub fn row(entry: &OfflineListEntry, hide_series: bool, comma: bool, cx: &mut Co
                         .line_height(px(20.6))
                         .font_weight(theme::WEIGHT_SEMIBOLD)
                         .text_color(p.text_primary)
-                        .when(playable, |title| {
+                        .when(playable && selected.is_none(), |title| {
                             title
                                 .cursor_pointer()
                                 .on_click(move |_, _, cx| route::navigate(format!("/media/{item_id}"), cx))
@@ -198,7 +210,7 @@ pub fn row(entry: &OfflineListEntry, hide_series: bool, comma: bool, cx: &mut Co
                         .child(detail),
                 ),
         )
-        .child(actions)
+        .when(selected.is_none(), |row| row.child(actions))
         .into_any_element()
 }
 

@@ -11,7 +11,7 @@
 mod ask;
 mod checklist;
 mod frame;
-mod parts;
+pub(crate) mod parts;
 mod scope;
 mod season;
 mod sheet;
