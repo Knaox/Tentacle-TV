@@ -15,6 +15,8 @@ use crate::driver;
 pub struct Catalog {
     /// Les titres complets (la page vide se décide là).
     pub complete: usize,
+    /// La bannière : le titre à reprendre, sinon le dernier gardé — lue sur le disque au chargement.
+    pub hero: Option<super::billboard::Hero>,
     pub resume: Vec<OfflineCatalogEntry>,
     pub next_up: Vec<OfflineCatalogEntry>,
     pub movies: Vec<OfflineCatalogEntry>,
@@ -72,13 +74,59 @@ pub async fn load(client: Client) -> Result<Catalog, Refused> {
         OfflineCatalogAnswer::GroupEntries(grouped) => *grouped,
         _ => return Err(Refused::internal()),
     };
+    let resume = highlights(&client, &complete, OfflineHighlight::Resume, 12.0).await;
+    // Le dernier gardé (`created_at`) : la bannière d'un appareil sans reprise.
+    let latest = complete
+        .iter()
+        .max_by(|a, b| a.created_at.total_cmp(&b.created_at))
+        .cloned();
+    let hero = match (resume.first(), latest) {
+        (Some(entry), _) => Some(super::billboard::Hero::of(entry.clone(), "downloads:heroResume")),
+        (None, Some(entry)) => Some(super::billboard::Hero::of(entry, "downloads:heroLatest")),
+        (None, None) => None,
+    };
     Ok(Catalog {
         complete: complete.len(),
-        resume: highlights(&client, &complete, OfflineHighlight::Resume, 12.0).await,
+        hero,
+        resume,
         next_up: highlights(&client, &complete, OfflineHighlight::NextUp, 12.0).await,
         movies: grouped.groups.movies,
         series: grouped.series,
     })
+}
+
+/// `item.json` gardé à côté du média (le `MediaItem` de Jellyfin au moment du transfert).
+pub fn item_json(item_id: &str) -> Option<serde_json::Value> {
+    let path = driver::disk::media_root()?
+        .join("meta")
+        .join(item_id)
+        .join("item.json");
+    serde_json::from_slice(&std::fs::read(path).ok()?).ok()
+}
+
+/// Un épisode ? (le moteur dit `episode`, Jellyfin `Episode`).
+pub fn is_episode(entry: &OfflineCatalogEntry) -> bool {
+    entry
+        .kind
+        .as_deref()
+        .is_some_and(|kind| kind.eq_ignore_ascii_case("episode"))
+}
+
+/// La FICHE d'un titre gardé (I-9) : la même qu'en ligne, `/media/…`, que le moteur sert depuis ce que
+/// l'appareil garde — un film, ou la SÉRIE d'un épisode.
+pub fn detail_route(entry: &OfflineCatalogEntry) -> String {
+    match entry.series_id.as_deref().filter(|_| is_episode(entry)) {
+        Some(series_id) => format!("/media/{series_id}"),
+        None => format!("/media/{}", entry.item_id),
+    }
+}
+
+/// La fiche d'une série gardée ; sans identifiant de série, la page des épisodes gardés d'avant.
+pub fn series_route(group: &OfflineSeriesGroup) -> String {
+    match group.series_id.as_deref() {
+        Some(series_id) => format!("/media/{series_id}"),
+        None => format!("/offline/series/{}", super::parts::urlencode(&group.key)),
+    }
 }
 
 /// La première image gardée de ce titre parmi `names`, en adresse `file://` pour `ImageBox`.
@@ -102,7 +150,7 @@ pub fn series_poster(item_id: &str) -> Option<String> {
 
 /// L'image 16:9 d'une vignette (`EPISODE_ART` / `MOVIE_ART`).
 pub fn still(entry: &OfflineCatalogEntry) -> Option<String> {
-    if entry.kind.as_deref() == Some("Episode") {
+    if is_episode(entry) {
         art(&entry.item_id, &["primary.jpg", "backdrop.jpg"])
     } else {
         art(&entry.item_id, &["backdrop.jpg", "primary.jpg"])
@@ -113,4 +161,28 @@ pub fn still(entry: &OfflineCatalogEntry) -> Option<String> {
 pub fn progress(entry: &OfflineCatalogEntry) -> Option<f32> {
     let total = entry.runtime_ticks.filter(|ticks| *ticks > 0.0)?;
     (entry.position_ticks > 0.0 && !entry.played).then(|| (entry.position_ticks / total).clamp(0.0, 1.0) as f32)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn entry(kind: &str, series: Option<&str>) -> OfflineCatalogEntry {
+        serde_json::from_value(serde_json::json!({
+            "itemId": "i", "status": "complete", "kind": kind, "title": "T", "seriesName": series,
+            "seriesId": series.map(|_| "s"), "seasonId": null, "indexNumber": null,
+            "parentIndexNumber": null, "runtimeTicks": null, "played": false, "positionTicks": 0,
+            "createdAt": 0, "lastPlayedAt": null
+        }))
+        .expect("une entrée")
+    }
+
+    #[test]
+    fn la_fiche_d_un_film_ou_de_la_serie_d_un_episode() {
+        assert_eq!(detail_route(&entry("movie", None)), "/media/i");
+        assert_eq!(detail_route(&entry("episode", Some("B"))), "/media/s");
+        // Jellyfin écrit `Episode`, le moteur `episode` : les deux sont des épisodes.
+        assert!(is_episode(&entry("Episode", Some("B"))));
+        assert!(!is_episode(&entry("movie", None)));
+    }
 }
