@@ -2,14 +2,13 @@
 //! bouton replié « DEBUG » (déplaçable), puis le panneau — l'en-tête (on le déplace par là), les
 //! onglets, le contenu qui défile, le pied (le retour du dernier geste) et la poignée.
 use gpui::{
-    BoxShadow, ClipboardItem, Context, Div, FontWeight, MouseButton, MouseDownEvent, MouseMoveEvent, Pixels, Size, div,
-    point, prelude::*, px,
+    BoxShadow, Context, Div, FontWeight, MouseButton, MouseDownEvent, MouseMoveEvent, Pixels, Size, div, point,
+    prelude::*, px,
 };
-use tentacle_gpui_kit::icons::{Icon, icon};
 use tentacle_gpui_kit::theme::{self, hex_alpha};
 
 use super::state::{BUTTON_SIZE, DebugMenu, DragWhat, Tab};
-use super::views::{BG, FG, FG_2, FG_3, LINE, MONO, OK, RAISED, WARN};
+use super::views::{BG, FG, FG_3, LINE, MONO, OK, RAISED, WARN};
 
 /// `.dbg-launch` : la pastille « DEBUG » (26 de haut, le point vert, la chasse fixe).
 pub fn launch_button(menu: &DebugMenu, viewport: Size<Pixels>, cx: &mut Context<DebugMenu>) -> Div {
@@ -48,82 +47,6 @@ pub fn launch_button(menu: &DebugMenu, viewport: Size<Pixels>, cx: &mut Context<
             )
             .on_mouse_up(MouseButton::Left, cx.listener(|menu, _, _, cx| menu.end_drag(cx))),
     )
-}
-
-/// `.dbg-iconbtn` : 28 de haut, 8 de rayon, `--dbg-fg-2` ; au survol, un voile et `--dbg-fg`.
-fn icon_button(id: &'static str, child: impl IntoElement) -> gpui::Stateful<Div> {
-    div()
-        .id(id)
-        .h(px(28.0))
-        .min_w(px(28.0))
-        .px(px(8.0))
-        .flex()
-        .flex_none()
-        .items_center()
-        .justify_center()
-        .rounded(px(8.0))
-        .text_size(px(12.0))
-        .text_color(FG_2)
-        .cursor_pointer()
-        .hover(|style| style.bg(hex_alpha(0xFFFFFF, 0.1)).text_color(FG))
-        .child(child)
-}
-
-fn head(cx: &mut Context<DebugMenu>) -> Div {
-    div()
-        .flex()
-        .flex_none()
-        .items_center()
-        .gap(px(10.0))
-        .pl(px(14.0))
-        .pr(px(10.0))
-        .py(px(10.0))
-        .cursor_move()
-        .on_mouse_down(
-            MouseButton::Left,
-            cx.listener(|menu, event: &MouseDownEvent, window, cx| {
-                menu.start_drag(DragWhat::Panel, event.position, window.viewport_size());
-                cx.notify();
-            }),
-        )
-        .child(
-            div()
-                .font_family(theme::FONT_DISPLAY)
-                .text_size(px(14.0))
-                .font_weight(FontWeight(650.0))
-                .child("Débogage"),
-        )
-        .child(
-            div()
-                .px(px(8.0))
-                .py(px(2.0))
-                .rounded(theme::RADIUS_PILL)
-                .bg(hex_alpha(0x4ADE80, 0.12))
-                .text_color(OK)
-                .font_family(MONO)
-                .text_size(px(10.0))
-                .font_weight(FontWeight::BOLD)
-                .child(super::sections::shell_label()),
-        )
-        .child(div().flex_1())
-        .child(
-            icon_button("dbg-copy", "Copier").on_click(cx.listener(|menu, _, _, cx| {
-                let text = super::sections::report(&menu.sections);
-                cx.write_to_clipboard(ClipboardItem::new_string(text));
-                menu.say("diagnostic copié dans le presse-papiers".to_owned(), cx);
-            })),
-        )
-        .child(
-            icon_button("dbg-close", icon(Icon::XBold, px(14.0), FG_2))
-                .tooltip(tentacle_gpui_kit::components::tip(format!(
-                    "Fermer ({})",
-                    super::toggle_key::label()
-                )))
-                .on_click(cx.listener(|menu, _, _, cx| {
-                    menu.opened = None;
-                    cx.notify();
-                })),
-        )
 }
 
 fn tabs(menu: &DebugMenu, cx: &mut Context<DebugMenu>) -> Div {
@@ -258,7 +181,7 @@ pub fn panel(
             },
         ])
         .occlude()
-        .child(head(cx))
+        .child(super::head::head(menu, cx))
         .child(tabs(menu, cx))
         .child(
             div()

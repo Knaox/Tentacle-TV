@@ -10,6 +10,7 @@
 //! affiché ne consomme rien : panneau fermé, rien n'est relu ; ouvert, le diagnostic se relit une
 //! fois par seconde.
 mod actions;
+mod head;
 mod meter;
 mod panel;
 pub(crate) mod reserved;
@@ -129,6 +130,11 @@ impl Render for DebugMenu {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let viewport = window.viewport_size();
         let mut root = div().absolute().inset_0();
+        // Désépinglé, pendant une lecture : retiré avec les commandes du lecteur (le kit relance le
+        // rendu à chaque bascule), revenu avec elles. Rien n'est relu tant qu'il est retiré.
+        if !self.shown(tentacle_gpui_kit::playback::player_controls_visible()) {
+            return root.children(meter::element(window));
+        }
         match self.opened {
             None => root = root.child(panel::launch_button(self, viewport, cx)),
             Some(opened) => {
