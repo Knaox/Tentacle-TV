@@ -8,6 +8,7 @@
 use super::manifest::{Manifest, parse_manifest};
 use super::memory::{DeviceMemory, MEMORY_KEY, QUIET_KEY, quiet_on};
 use super::rule::{Device, FeedReading, InstallChannel, Phase, RuleInput, Verdict, decide};
+use super::store_listing::listing_reading;
 use super::version::Version;
 use super::view::{AppUpdateView, ViewInput, view_of};
 use super::{AppUpdateAsset, AppUpdateCommand, AppUpdateEvent, AppUpdatePlan, FeedTold};
@@ -196,6 +197,18 @@ pub async fn feed(context: &CoreContext, told: FeedTold) -> AppUpdatePlan {
             Ok(manifest) => FeedReading::Verified(Box::new(manifest)),
             Err(error) => FeedReading::Refused(error.code()),
         },
+        // La liste des boutiques (non signée) : une installation de boutique seulement.
+        FeedTold::Listing { listing } => {
+            let target = context.with_state(|session: &mut Session| match session.started.as_ref() {
+                Some(Started {
+                    install: InstallChannel::Store { store },
+                    feed_channel,
+                    ..
+                }) => Some((store.clone(), feed_channel.clone())),
+                _ => None,
+            });
+            listing_reading(&listing, target)
+        }
         FeedTold::Refused { code } => FeedReading::Refused(code),
         FeedTold::Unreachable => FeedReading::Unreachable,
     };
