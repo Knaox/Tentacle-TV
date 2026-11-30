@@ -137,6 +137,8 @@ pub enum OctaveIntent {
     ArtworkSources { urls: Vec<String> },
     /// Les adresses d'Octave et ses onglets.
     ModePath(Box<ModePathAsk>),
+    /// Ce qu'Octave offre à cet instant : en ligne tout, hors ligne la copie de ce qui est gardé.
+    ModeScope,
     /// La sélection multiple de titres (Cmd-clic, Maj-clic, « Sélectionner », barre de gestes).
     Selection(Box<crate::octave::selection::SelectionAsk>),
     /// Les réglages de l'appareil et leurs clés.
@@ -241,6 +243,7 @@ pub enum OctaveAnswer {
     ModeStay(ModeStayTold),
     ModePage(ModePageTold),
     ModePath(ModePathTold),
+    ModeScope(super::mode::scope::ModeScopeTold),
     DeviceSettings(DeviceSettingsTold),
     OfflineSurface(OfflineSurfaceTold),
     OfflineSwitch(OfflineSwitchTold),
@@ -314,6 +317,9 @@ pub async fn handle(context: &CoreContext, intent: OctaveIntent) -> Result<Octav
         OctaveIntent::ModeStay(facts) => OctaveAnswer::ModeStay(mode::mode_stay(&facts)),
         OctaveIntent::ModePage(ask) => OctaveAnswer::ModePage(mode::mode_page(context, &ask).await?),
         OctaveIntent::ModePath(ask) => OctaveAnswer::ModePath(mode::mode_path(&ask)),
+        OctaveIntent::ModeScope => OctaveAnswer::ModeScope(super::mode::scope::octave_scope(
+            crate::connectivity::offline_now(context),
+        )),
         OctaveIntent::DeviceSettings(ask) => {
             OctaveAnswer::DeviceSettings(device_settings::device_settings(context, &ask).await?)
         }
