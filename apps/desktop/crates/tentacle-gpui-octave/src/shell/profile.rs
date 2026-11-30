@@ -1,12 +1,14 @@
 //! Le profil au pied du rail — `profiles/OctaveProfileButton.tsx` : la pastille (32 points, l'initiale
 //! à la teinte franche sur `--surface-2` voilée d'accent), le nom, ⇕ ; son menu s'ouvre AU-DESSUS
 //! (`bottom-full mb-2`, `w-64 p-1.5`, encre de menu) : l'identité en tête (pastille de 40), un filet, puis
-//! « Réglages d'Octave… ». Les gestes de la Famille (changer, gérer) et le passage hors ligne : rapport.
+//! « Réglages d'Octave… », et « Passer hors ligne » (`OfflineSwitchMenuItem`, le même geste que le menu du compte
+//! de Tentacle : `BarAction::GoOffline`, offert en ligne hors d'un profil). Les gestes de la Famille : rapport.
 
 use gpui::{
     AnyElement, App, Div, Global, Rgba, SharedString, deferred, div, linear_color_stop, linear_gradient, prelude::*,
     px, size,
 };
+use tentacle_gpui_kit::bar::{self, BarAction};
 use tentacle_gpui_kit::icons::{Icon, icon};
 use tentacle_gpui_kit::images::{ImageBox, Placeholder, image_id};
 use tentacle_gpui_kit::theme::{self, WEIGHT_BOLD, WEIGHT_SEMIBOLD};
@@ -85,7 +87,33 @@ fn avatar(name: &str, side: f32, photo: Option<&str>, stops: Option<(Rgba, Rgba)
         .children(picture)
 }
 
-fn menu(name: &str, photo: Option<&str>, stops: Option<(Rgba, Rgba)>) -> gpui::Stateful<Div> {
+/// « Passer hors ligne » : le mode manuel de l'app (Octave devient la copie de la musique gardée).
+fn go_offline_row() -> gpui::Stateful<Div> {
+    let oc = oc::palette();
+    let p = oc.base;
+    div()
+        .id("octave-profile-offline")
+        .flex()
+        .min_h(px(44.0))
+        .w_full()
+        .items_center()
+        .gap_3()
+        .rounded(oc::RADIUS_NAV)
+        .px_3()
+        .text_sm()
+        .text_color(p.text_primary)
+        .cursor_pointer()
+        .hover(move |style| style.bg(oc.hover))
+        .tooltip(components::tip(t!("musicOffline:switch.goOfflineHint")))
+        .child(icon(Icon::WifiSlash, px(18.0), p.text_primary))
+        .child(t!("musicOffline:switch.goOffline"))
+        .on_click(|_, window, cx| {
+            set_open(false, cx);
+            bar::run(BarAction::GoOffline, None, window, cx);
+        })
+}
+
+fn menu(name: &str, photo: Option<&str>, stops: Option<(Rgba, Rgba)>, offline_row: bool) -> gpui::Stateful<Div> {
     let oc = oc::palette();
     let p = oc.base;
     let settings = div()
@@ -140,6 +168,7 @@ fn menu(name: &str, photo: Option<&str>, stops: Option<(Rgba, Rgba)>) -> gpui::S
         )
         .child(div().mx_2().my_1().h(px(1.0)).bg(oc.line))
         .child(settings)
+        .children(offline_row.then(go_offline_row))
 }
 
 /// Le bouton (48 points, `px-2 gap-3`, survol `--oc-hover` en fondu) et, ouvert, son menu.
@@ -188,7 +217,15 @@ pub fn profile_button(window: &mut gpui::Window, cx: &mut App) -> Option<AnyElem
             .w_full()
             .child(button)
             .when(open, |root| {
-                root.child(deferred(menu(&name, photo.as_deref(), stops)).with_priority(1))
+                root.child(
+                    deferred(menu(
+                        &name,
+                        photo.as_deref(),
+                        stops,
+                        bar::available(BarAction::GoOffline, cx),
+                    ))
+                    .with_priority(1),
+                )
             })
             .into_any_element(),
     )

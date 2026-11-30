@@ -162,6 +162,12 @@ impl Render for SearchView {
                                 card_grid(&items, self.width, &self.hover, &me, |view| &mut view.hover, window, cx);
                             sections.push(shelf(title, None, cards.into_any_element()));
                         };
+                    // Les albums et artistes vus sont des pages du CATALOGUE : hors ligne, la règle ne l'offre pas.
+                    let (albums, artists) = if crate::data::scope::offers("library", cx) {
+                        (albums, artists)
+                    } else {
+                        (Vec::new(), Vec::new())
+                    };
                     shelf_of(
                         t!("music:octaveHome.viewedAlbums"),
                         albums.into_iter().map(CardItem::Album).collect(),
