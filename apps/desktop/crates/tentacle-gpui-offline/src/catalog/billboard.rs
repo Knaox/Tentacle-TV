@@ -147,7 +147,13 @@ fn progress(entry: &OfflineCatalogEntry) -> Option<Div> {
                     .h(px(4.0))
                     .rounded(theme::RADIUS_PILL)
                     .bg(theme::hex_alpha(0xFFFFFF, 0.25))
-                    .child(div().h_full().w(gpui::relative(ratio)).rounded(theme::RADIUS_PILL).bg(p.accent)),
+                    .child(
+                        div()
+                            .h_full()
+                            .w(gpui::relative(ratio))
+                            .rounded(theme::RADIUS_PILL)
+                            .bg(p.accent),
+                    ),
             )
             .children(remaining(entry).map(|left| {
                 div()

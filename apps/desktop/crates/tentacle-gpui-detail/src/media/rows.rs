@@ -74,7 +74,10 @@ impl Row {
     /// Le rail, s'il a de quoi montrer.
     pub fn shown(&self, cx: &Context<MediaPage>) -> Option<Entity<Rail>> {
         // Passée hors ligne, la page ne montre plus les rangées du serveur (leurs titres n'y sont pas).
-        let rail = self.rail.as_ref().filter(|_| self.synced && !super::state::offline(cx))?;
+        let rail = self
+            .rail
+            .as_ref()
+            .filter(|_| self.synced && !super::state::offline(cx))?;
         (!rail.read(cx).is_empty()).then(|| rail.clone())
     }
 

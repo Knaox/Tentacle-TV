@@ -18,9 +18,9 @@ use gpui::{
     AnyElement, App, AppContext, Context, Div, Entity, IntoElement, Render, SharedString, Subscription, Window, div,
     prelude::*, px,
 };
-use tentacle_gpui_kit::motion::billboard::{HeroStage, frame_size as stage_frame, section as stage_section};
 use tentacle_client::{Event, OfflineEvent};
 use tentacle_gpui_kit::engine::{self, Loadable, Resource};
+use tentacle_gpui_kit::motion::billboard::{HeroStage, frame_size as stage_frame, section as stage_section};
 use tentacle_gpui_kit::{connectivity, i18n, page, route, session, t, theme};
 
 use data::Catalog;

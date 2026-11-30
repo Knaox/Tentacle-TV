@@ -54,7 +54,9 @@ impl DownloadsPage {
     /// « Tout sélectionner » d'un groupe (la page, ou une section) : tout, ou rien s'il l'était déjà —
     /// sans toucher aux lignes cochées hors du groupe.
     pub(super) fn toggle_group(&mut self, files: &[i64], cx: &mut Context<Self>) {
-        let Some(selection) = self.selection.as_mut() else { return };
+        let Some(selection) = self.selection.as_mut() else {
+            return;
+        };
         *selection = group_toggled(selection, &ids(files));
         cx.notify();
     }
@@ -82,12 +84,7 @@ impl DownloadsPage {
 
     /// « Supprimer la sélection » : la confirmation, puis chaque fichier retiré, la sélection refermée.
     fn delete_selection(&mut self, cx: &mut Context<Self>) {
-        let files: Vec<i64> = self
-            .selection
-            .iter()
-            .flatten()
-            .map(|id| *id as i64)
-            .collect();
+        let files: Vec<i64> = self.selection.iter().flatten().map(|id| *id as i64).collect();
         if files.is_empty() {
             return;
         }
@@ -146,7 +143,11 @@ pub(super) fn bar(page: &DownloadsPage, files: &[i64], cx: &mut Context<Download
         .child(
             Button::new(
                 "offline.select.all",
-                i18n::tr(if all { "downloads:selectNone" } else { "downloads:selectAll" }),
+                i18n::tr(if all {
+                    "downloads:selectNone"
+                } else {
+                    "downloads:selectAll"
+                }),
             )
             .variant(ButtonVariant::Soft)
             .size(ButtonSize::Small)
@@ -241,7 +242,11 @@ pub(super) fn section_toggle(
     Some(
         Button::new(
             SharedString::from(format!("offline.select.section.{key}")),
-            i18n::tr(if all { "downloads:selectNone" } else { "downloads:selectAll" }),
+            i18n::tr(if all {
+                "downloads:selectNone"
+            } else {
+                "downloads:selectAll"
+            }),
         )
         .variant(ButtonVariant::Ghost)
         .size(ButtonSize::Small)

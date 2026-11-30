@@ -97,10 +97,7 @@ pub async fn load(client: Client) -> Result<Catalog, Refused> {
 
 /// `item.json` gardé à côté du média (le `MediaItem` de Jellyfin au moment du transfert).
 pub fn item_json(item_id: &str) -> Option<serde_json::Value> {
-    let path = driver::disk::media_root()?
-        .join("meta")
-        .join(item_id)
-        .join("item.json");
+    let path = driver::disk::media_root()?.join("meta").join(item_id).join("item.json");
     serde_json::from_slice(&std::fs::read(path).ok()?).ok()
 }
 

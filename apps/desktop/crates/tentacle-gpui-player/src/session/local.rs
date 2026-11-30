@@ -60,7 +60,11 @@ pub(super) async fn served_watch(client: &Client, item_id: &str, cx: &AsyncApp) 
 
 /// L'habillage d'un fichier gardé : la séance du moteur s'il l'a servie (Épisodes, Suivant, aperçu de la
 /// barre), PISTES et reprise restant celles du fichier (le lecteur les lit sur lui) ; sinon sa méta.
-pub(super) fn local_watch(item_id: &str, source: &OfflineLocalSource, served: Option<PlaybackWatchItem>) -> PlaybackWatchItem {
+pub(super) fn local_watch(
+    item_id: &str,
+    source: &OfflineLocalSource,
+    served: Option<PlaybackWatchItem>,
+) -> PlaybackWatchItem {
     let local = watch_of(item_id, source);
     let Some(served) = served.filter(|served| served.item_id == item_id) else {
         return local;
@@ -262,16 +266,12 @@ mod tests {
         assert!(local.series_id.is_none() && local.next_episode.is_none());
         let mut served = local.clone();
         served.series_id = Some("s".into());
-        served.next_episode = Some(
-            serde_json::from_value(serde_json::json!({
-                "itemId": "e3", "title": "S01E03 — Dérapage", "imageUrl": null, "description": null
-            }))
-            .expect("un voisin"),
-        );
+        let next = serde_json::json!({ "itemId": "e3", "title": "S01E03", "imageUrl": null, "description": null });
+        served.next_episode = serde_json::from_value(next).ok();
         served.resume_seconds = Some(99.0);
         let merged = local_watch("e", &source(), Some(served.clone()));
         assert_eq!(merged.series_id.as_deref(), Some("s"));
-        assert_eq!(merged.next_episode, served.next_episode);
+        assert!(merged.next_episode.is_some() && merged.next_episode == served.next_episode);
         assert_eq!(merged.resume_seconds, Some(30.0)); // celle du fichier gardé
         // Une séance d'un autre titre ne s'applique pas.
         assert!(local_watch("autre", &source(), Some(served)).series_id.is_none());
