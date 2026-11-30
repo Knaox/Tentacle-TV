@@ -9,12 +9,12 @@ use gpui::{
 };
 use tentacle_client::{
     DiscoveryAnswer, DiscoveryIntent, DiscoveryTrailersAnswer, DiscoveryTrailersIntent, FicheTrailers, TrailerPlayable,
-    TrailerStreamResult,
 };
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, IconButton, modal};
 use tentacle_gpui_kit::theme::{self, TextScaleExt};
 use tentacle_gpui_kit::{Icon, engine, t};
 
+use super::source::{self, Source};
 use super::{Choice, OpenTrailer, choices};
 use crate::chrome::spinner::spinner;
 use crate::preview::{self, PreviewEvent, PreviewPlayer, PreviewRequest, PreviewTicket, StreamHeader};
@@ -64,6 +64,10 @@ impl TrailerViewer {
                 .update(|_, cx| engine::is_installed(cx).then(|| engine::client(cx)))
                 .ok()
                 .flatten()?;
+            // Un titre absent : pas de liste à lire, sa bande-annonce se demande par sa clé (`play`).
+            if item_id.is_empty() {
+                return this.update_in(cx, |this, window, cx| this.play(0, window, cx)).ok();
+            }
             let intent = DiscoveryIntent::Trailers(DiscoveryTrailersIntent::FicheTrailers {
                 item_id,
                 lang: Some(lang),
@@ -105,25 +109,25 @@ impl TrailerViewer {
     fn play(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
         self.release(cx);
         self.index = index;
-        let Some(relay) = self.choices.get(index).and_then(|choice| choice.relay.clone()) else {
-            self.shown = Shown::Unavailable;
-            return cx.notify();
+        let relay = self.choices.get(index).and_then(|choice| choice.relay.clone());
+        let title = self.action.title.as_deref().and_then(source::title_key);
+        let source = match (relay, title) {
+            (Some(relay), _) => Source::Relay(relay),
+            (None, Some((tmdb_id, media_type))) => Source::Title { tmdb_id, media_type },
+            (None, None) => {
+                self.shown = Shown::Unavailable;
+                return cx.notify();
+            }
         };
         self.shown = Shown::Loading;
         cx.notify();
+        let lang = self.action.lang.clone();
         cx.spawn_in(window, async move |this, cx| {
             let client = cx
                 .update(|_, cx| engine::is_installed(cx).then(|| engine::client(cx)))
                 .ok()
                 .flatten()?;
-            let intent = DiscoveryIntent::Trailers(DiscoveryTrailersIntent::TrailerStream { playback: relay });
-            let ready = match client.ask(intent).await {
-                Ok(DiscoveryAnswer::Trailers(DiscoveryTrailersAnswer::TrailerStream(TrailerStreamResult::Ready {
-                    stream,
-                    headers,
-                }))) => Some((stream.url, headers)),
-                _ => None,
-            };
+            let ready = source::ready(&client, source, &lang, cx.background_executor()).await;
             this.update_in(cx, |this, window, cx| {
                 if this.index != index {
                     return;
@@ -229,7 +233,11 @@ fn frame(window: &Window) -> gpui::Size<gpui::Pixels> {
 
 impl Render for TrailerViewer {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let link = self.choices.get(self.index).map(|choice| choice.url.clone());
+        let link = self
+            .choices
+            .get(self.index)
+            .map(|choice| choice.url.clone())
+            .filter(|url| !url.is_empty());
         let mut body = div().p(px(BODY_PAD)).child(self.video(window));
         if let Some(url) = link {
             body = body.child(

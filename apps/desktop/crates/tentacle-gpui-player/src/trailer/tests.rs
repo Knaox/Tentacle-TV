@@ -54,3 +54,29 @@ fn without_a_key_the_viewer_opens_what_the_button_targets() {
         "version": "original", "type": "trailer", "source": "tmdb" } });
     assert_eq!(choices(&trailers(target), None).1, 1);
 }
+
+#[test]
+fn la_cle_d_un_titre_absent() {
+    use super::source::title_key;
+    use tentacle_client::TrailerPreviewMediaType;
+    assert_eq!(title_key("movie:603"), Some((603.0, TrailerPreviewMediaType::Movie)));
+    assert_eq!(title_key("tv:1399"), Some((1399.0, TrailerPreviewMediaType::Tv)));
+    assert_eq!(title_key("person:1"), None);
+    assert_eq!(title_key("movie:0"), None);
+    assert_eq!(title_key("movie:abc"), None);
+    assert_eq!(title_key("603"), None);
+}
+
+#[test]
+fn l_action_d_un_titre_absent_se_lit_sans_element() {
+    let action: super::OpenTrailer =
+        serde_json::from_value(json!({ "title": "movie:603", "lang": "en" })).expect("l'action d'un titre absent");
+    assert!(action.item_id.is_empty());
+    assert_eq!(action.title.as_deref(), Some("movie:603"));
+    // L'action d'avant (la fiche de la bibliothèque) se lit comme avant.
+    let action: super::OpenTrailer = serde_json::from_value(json!({ "item_id": "abc" })).expect("l'action d'avant");
+    assert_eq!(
+        (action.item_id.as_str(), action.title, action.lang.as_str()),
+        ("abc", None, "fr")
+    );
+}

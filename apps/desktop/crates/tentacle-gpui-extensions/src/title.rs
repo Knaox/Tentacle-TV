@@ -68,6 +68,7 @@ impl Pane {
     /// Ouvrir, lire, la bande-annonce : là où est le titre dans la bibliothèque du compte.
     fn go_to_title(&mut self, act: ViewTitleAct, title: String, cx: &mut Context<Self>) {
         let client = engine::client(cx);
+        let key = title.clone();
         cx.spawn(async move |_, cx| {
             let target = ask::title(&client, title).await;
             cx.update(|cx| match (act, target.ok().and_then(|target| target.item_id)) {
@@ -85,6 +86,15 @@ impl Pane {
                 (_, Some(id)) => {
                     sheet::close_all(cx);
                     route::navigate(format!("/media/{id}"), cx);
+                }
+                // Un titre ABSENT a quand même sa bande-annonce : celle que le serveur sert pour son
+                // aperçu, par sa clé TMDB (la visionneuse du lecteur, au-dessus de la feuille).
+                (ViewTitleAct::Trailer, None) => {
+                    let data = json!({ "title": key, "lang": i18n::current_lang().code() });
+                    match cx.build_action("player::OpenTrailer", Some(data)) {
+                        Ok(action) => cx.dispatch_action(action.as_ref()),
+                        Err(_) => toast::show(cx, t!("extensionViews:notInLibrary")),
+                    }
                 }
                 (_, None) => toast::show(cx, t!("extensionViews:notInLibrary")),
             });

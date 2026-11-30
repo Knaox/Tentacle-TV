@@ -15,10 +15,14 @@
 //! }
 //! ```
 //!
+//! Un titre ABSENT de la bibliothèque (une vue d'extension) : `{ "title": "movie:603", "lang": "fr" }`,
+//! sans `item_id`.
+//!
 //! `trailer_key` : l'identifiant de la vidéo d'une entrée de `FicheTrailers.entries` (`ytId`,
 //! `videoId`) ou l'adresse d'une vidéo de `remote` ; `null` : ce que lance le bouton
 //! (`FicheTrailers.target`).
 
+mod source;
 mod view;
 
 use gpui::{Action, App, AppContext};
@@ -33,7 +37,13 @@ const MODAL_WIDTH: f32 = 880.0;
 #[derive(Clone, PartialEq, Deserialize, schemars::JsonSchema, Action)]
 #[action(namespace = player)]
 pub struct OpenTrailer {
+    /// L'élément Jellyfin ; vide pour un titre absent de la bibliothèque (`title`).
+    #[serde(default)]
     pub item_id: String,
+    /// Un titre ABSENT de la bibliothèque, par sa clé TMDB (`movie:603`, `tv:1399`) : sa
+    /// bande-annonce vient de l'aperçu que le serveur sert pour ce titre (`source.rs`).
+    #[serde(default)]
+    pub title: Option<String>,
     #[serde(default)]
     pub trailer_key: Option<String>,
     #[serde(default = "default_lang")]
