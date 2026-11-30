@@ -11,7 +11,7 @@ service. Il ne change que par `webos.yml`, qui reconstruit alors l'image — ses
 notes vont dans `changelogs/server-webos.md`, pas ici.
 
 ## [1.50.0]
-<!-- Ce bloc est aussi le texte de Tentacle Server pour Windows (Microsoft Store, 1 500 caractères par langue). Le serveur qui accompagne le bureau 1.50.0 (coquille CEF) et qui porte la refonte de l'interface web de nov. 2026. Rien sur les extensions. -->
+<!-- Ce bloc est aussi le texte de Tentacle Server pour Windows (Microsoft Store, 1 500 caractères par langue). Le serveur qui accompagne le bureau natif 1.50.0 (Rust, GPUI ; la coquille CEF n’a jamais été livrée) et qui porte la refonte de l'interface web de nov. 2026. Rien sur les extensions. -->
 ### FR
 - **Une interface web refaite de bout en bout** — barre du haut, accueil, fiches, bibliothèques, recherche, réglages, administration et assistant d'installation : plus sobre, plus lisible, en clair comme en sombre
 - **Prêt pour la nouvelle application de bureau** — les bandes-annonces et leurs aperçus sont relayés dans un format que son lecteur sait lire

@@ -5,9 +5,9 @@ use gpui::{
     Context, Entity, EventEmitter, IntoElement, ParentElement, Render, SharedString, Styled, Subscription, Task,
     Window, div, prelude::*, px,
 };
-use tentacle_client::{SessionAnswer, SessionIntent};
+use tentacle_client::{Client, RapidAnswer, RapidIntent, SessionAnswer, SessionIntent};
 use tentacle_gpui_kit::components::{InputEvent, InputState};
-use tentacle_gpui_kit::engine::{self, Refused};
+use tentacle_gpui_kit::engine::{self, Refused, Resource};
 use tentacle_gpui_kit::{Icon, activity, bench, icon, route, session, t, theme};
 
 use super::Step;
@@ -25,6 +25,20 @@ pub struct ServerLogin {
     _inputs: [Subscription; 2],
     /// « Utiliser la connexion rapide » : le code du nouvel appareil remplace le formulaire (F-23).
     rapid: Option<(Entity<super::rapid_code::RapidCodeView>, Subscription)>,
+    /// Ce serveur offre-t-il la connexion rapide (`rapid/offer`, I-14) ? Sans la capacité
+    /// `account.quickConnect` déclarée, l'entrée n'existe pas (règle des capacités).
+    rapid_offered: Resource<bool>,
+}
+
+/// L'offre du serveur visé ; aucun serveur connu : pas d'entrée (le relais seul ne suffit pas).
+async fn rapid_offered(client: Client, server_url: Option<String>) -> Result<bool, Refused> {
+    let Some(server_url) = server_url else {
+        return Ok(false);
+    };
+    match client.ask(RapidIntent::Offer { server_url }).await? {
+        RapidAnswer::Offer(offered) => Ok(offered),
+        _ => Ok(false),
+    }
 }
 
 impl EventEmitter<Step> for ServerLogin {}
@@ -40,8 +54,8 @@ fn on_input(view: &mut ServerLogin, event: &InputEvent, window: &mut Window, cx:
 
 impl ServerLogin {
     pub fn new(server_url: Option<String>, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let username = cx.new(|cx| InputState::new(window, cx));
-        let password = Secret::new(window, cx);
+        let username = cx.new(|cx| InputState::new(window, cx).placeholder(t!("auth:usernamePlaceholder")));
+        let password = Secret::with_placeholder(t!("auth:passwordPlaceholder"), window, cx);
         username.update(cx, |state, cx| state.focus(window, cx));
         let inputs = [
             cx.subscribe_in(&username, window, |view, _, event: &InputEvent, window, cx| {
@@ -51,7 +65,13 @@ impl ServerLogin {
                 on_input(view, event, window, cx);
             }),
         ];
+        let target = server_url.clone();
         Self {
+            rapid_offered: Resource::load(
+                cx,
+                |view| &mut view.rapid_offered,
+                move |client| rapid_offered(client, target),
+            ),
             server_url,
             username,
             password,
@@ -239,12 +259,14 @@ impl Render for ServerLogin {
                     .disabled(username.is_empty() || password.is_empty())
                     .on_click(cx.listener(|view, _, window, cx| view.submit(window, cx))),
             )
-            .child(div().flex().justify_center().child(text_button(
-                "auth.rapid.use",
-                t!("quickConnect:use"),
-                None,
-                cx.listener(|view, _, _, cx| view.use_rapid(cx)),
-            )));
+            .children(self.rapid_offered.get().copied().unwrap_or(false).then(|| {
+                div().flex().justify_center().child(text_button(
+                    "auth.rapid.use",
+                    t!("quickConnect:use"),
+                    None,
+                    cx.listener(|view, _, _, cx| view.use_rapid(cx)),
+                ))
+            }));
         let body = match &self.rapid {
             Some((rapid, _)) => rapid.clone().into_any_element(),
             None => form.into_any_element(),

@@ -21,6 +21,7 @@ pub mod rule;
 pub mod server_notice;
 mod server_notice_read;
 mod session;
+pub mod store_listing;
 #[cfg(test)]
 mod tests;
 pub mod version;
@@ -48,6 +49,9 @@ pub enum FeedTold {
     },
     /// Pas de réseau, flux injoignable.
     Unreachable,
+    /// La liste PUBLIQUE des boutiques (`updates/store-versions.json`), lue telle quelle —
+    /// installation de boutique seulement, sans flux signé compilé (`store_listing.rs`, I-17).
+    Listing { listing: String },
 }
 
 /// Le geste de l'utilisateur.

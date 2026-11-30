@@ -230,6 +230,8 @@ impl Driver {
         match command {
             AppUpdateCommand::Check => self.check(),
             AppUpdateCommand::Retry => self.retry(),
+            // Un banc (flux en boucle locale) note la fiche au lieu d'ouvrir la boutique.
+            AppUpdateCommand::Open { url } if self.feed.local => super::bench_files::record_open(&self.state_dir, &url),
             AppUpdateCommand::Open { url } => drop(super::open_external(&url)),
             AppUpdateCommand::Apply { route } => {
                 let (Some(installer), Some(staged)) = (self.installer.clone(), self.staged.clone()) else {

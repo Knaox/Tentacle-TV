@@ -22,6 +22,13 @@ export default {
   enterServerUrl: "Enter your Tentacle TV server address to get started.",
   serverAddress: "Server address",
   serverUrlPlaceholder: "https://tentacle.example.com",
+  // Textes indicatifs des champs de connexion (bureau, I-15).
+  usernamePlaceholder: "Your username",
+  passwordPlaceholder: "Your password",
+  confirmPasswordPlaceholder: "The same password, once more",
+  inviteKeyPlaceholder: "The key your administrator gave you",
+  jellyfinUsernamePlaceholder: "Your Jellyfin username",
+  jellyfinPasswordPlaceholder: "Your Jellyfin password",
   serverUrlHint: "E.g. https://tentacle.example.com or http://192.168.1.100:80",
   connecting: "Connecting...",
   serverNotFound: "Server not found",

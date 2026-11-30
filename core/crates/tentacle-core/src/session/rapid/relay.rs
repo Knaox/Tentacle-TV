@@ -69,7 +69,8 @@ pub(super) async fn start(context: &CoreContext, device: &DeviceInfo, attempt: A
     }
     let created: Created = response.json().ok_or(Refusal("rapid_relay_unavailable"))?;
     let expires_in = created.expires_in.unwrap_or(CODE_LIFETIME_S).min(CODE_LIFETIME_S);
-    let link = build_link(&created.code, attempt.key_text().as_deref(), None);
+    // Aucun serveur connu par le relais : le lien au schéma de l'app (jamais le site).
+    let link = build_link(None, &created.code, attempt.key_text().as_deref(), None);
 
     let background = context.clone();
     let code = created.code.clone();

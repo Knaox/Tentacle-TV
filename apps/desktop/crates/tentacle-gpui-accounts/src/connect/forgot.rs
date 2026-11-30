@@ -26,7 +26,7 @@ impl EventEmitter<Step> for ForgotPassword {}
 
 impl ForgotPassword {
     pub fn new(server_url: Option<String>, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let username = cx.new(|cx| InputState::new(window, cx));
+        let username = cx.new(|cx| InputState::new(window, cx).placeholder(t!("auth:usernamePlaceholder")));
         username.update(cx, |state, cx| state.focus(window, cx));
         let input = cx.subscribe(&username, |view, _, event: &InputEvent, cx| match event {
             InputEvent::PressEnter { .. } => view.submit(cx),

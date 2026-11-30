@@ -30,7 +30,7 @@ fn a_tv_shows_the_server_code_then_takes_its_device_session_with_its_secret() {
     assert_eq!(
         data,
         json!({ "code": "482913", "via": "server", "expiresIn": 300, "serverName": "Maison",
-            "link": format!("https://tentacletv.app/c#v=1&c=482913&k={key}&s=serveur-1") })
+            "link": format!("https://tentacle.test/c#v=1&c=482913&k={key}&s=serveur-1") })
     );
     let link = data["link"].as_str().unwrap_or_default();
     assert_eq!(qr, Some(json!(super::super::qr::encode(link))));
@@ -117,7 +117,7 @@ fn with_a_key_a_session_in_the_clear_is_refused_and_without_one_it_is_taken() {
     let started = start(&web);
     assert_eq!(
         started["data"]["link"],
-        "https://tentacletv.app/c#v=1&c=482913&s=serveur-1"
+        "https://tentacle.test/c#v=1&c=482913&s=serveur-1"
     );
     assert!(body_of(&web, "/api/quick-connect/initiate").get("key").is_none());
     web.advance(2_000);

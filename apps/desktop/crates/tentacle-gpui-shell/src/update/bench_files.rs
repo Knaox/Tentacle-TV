@@ -6,6 +6,8 @@
 //!   <données>/update/view.json   la vue (`AppUpdateView`), réécrite à chaque changement
 //!   <données>/update/act.json    `{"kind":"install","route":"/x"}` — une `AppUpdateAction`,
 //!                                lue, effacée, jouée
+//!   <données>/update/opened.txt  la dernière adresse que l'app aurait ouverte (fiche d'une
+//!                                boutique, page) : le banc n'ouvre jamais l'App Store
 
 use std::path::Path;
 
@@ -25,4 +27,9 @@ pub fn take_action(state_dir: &Path) -> Option<AppUpdateAction> {
     let text = std::fs::read(&file).ok()?;
     let _ = std::fs::remove_file(&file);
     serde_json::from_slice(&text).ok()
+}
+
+/// Le banc n'ouvre rien : il note ce que le bouton aurait ouvert (`opened.txt`).
+pub fn record_open(state_dir: &Path, url: &str) {
+    let _ = write_file_atomic(&state_dir.join("opened.txt"), url.as_bytes());
 }

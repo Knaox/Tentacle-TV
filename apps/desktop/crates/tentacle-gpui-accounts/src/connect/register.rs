@@ -38,9 +38,16 @@ impl RegisterPage {
     pub fn new(invite_key: Option<String>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let given = invite_key.unwrap_or_default();
         let prefilled = !given.is_empty();
-        let invite = cx.new(|cx| InputState::new(window, cx).default_value(given));
-        let username = cx.new(|cx| InputState::new(window, cx));
-        let (password, confirm) = (Secret::new(window, cx), Secret::new(window, cx));
+        let invite = cx.new(|cx| {
+            InputState::new(window, cx)
+                .placeholder(t!("auth:inviteKeyPlaceholder"))
+                .default_value(given)
+        });
+        let username = cx.new(|cx| InputState::new(window, cx).placeholder(t!("auth:usernamePlaceholder")));
+        let (password, confirm) = (
+            Secret::with_placeholder(t!("auth:passwordPlaceholder"), window, cx),
+            Secret::with_placeholder(t!("auth:confirmPasswordPlaceholder"), window, cx),
+        );
         // La clé déjà donnée : on commence par le nom.
         let first = if prefilled { &username } else { &invite };
         first.update(cx, |state, cx| state.focus(window, cx));

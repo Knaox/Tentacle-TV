@@ -6,6 +6,7 @@ mod approve;
 mod device;
 mod discover;
 mod features;
+mod offer;
 mod qr;
 mod relay;
 mod settings;

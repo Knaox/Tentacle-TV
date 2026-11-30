@@ -1,6 +1,6 @@
 //! Un mot de passe et son œil (`PasswordField` du web) : la saisie masquée, le bouton qui la
 //! montre. La vue garde un `Secret` par champ et dit où il est (`field`).
-use gpui::{App, Context, Entity, Window, prelude::*};
+use gpui::{App, Context, Entity, SharedString, Window, prelude::*};
 use tentacle_gpui_kit::Icon;
 use tentacle_gpui_kit::components::{IconButton, InputState};
 
@@ -13,6 +13,19 @@ impl Secret {
     pub fn new<V: 'static>(window: &mut Window, cx: &mut Context<V>) -> Self {
         Self {
             state: cx.new(|cx| InputState::new(window, cx).masked(true)),
+            visible: false,
+        }
+    }
+
+    /// Le même, avec son texte indicatif (champs de connexion, I-15).
+    pub fn with_placeholder<V: 'static>(
+        placeholder: impl Into<SharedString>,
+        window: &mut Window,
+        cx: &mut Context<V>,
+    ) -> Self {
+        let placeholder = placeholder.into();
+        Self {
+            state: cx.new(|cx| InputState::new(window, cx).masked(true).placeholder(placeholder)),
             visible: false,
         }
     }

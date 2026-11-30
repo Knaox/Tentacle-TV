@@ -1,0 +1,97 @@
+//! LA LISTE DES BOUTIQUES (`updates/store-versions.json`, publique, NON signée) — ce que le
+//! Mac App Store et le Microsoft Store SERVENT réellement (le veilleur `store-watch.yml` ne
+//! la change qu'une fois la version en ligne). Tant qu'aucun flux signé n'est compilé
+//! (décision D7, vague 4G), c'est par elle qu'une installation de BOUTIQUE apprend qu'une
+//! nouvelle version l'attend (I-17) — ce que faisait le bureau Electron (`updateCheckers.ts`).
+//!
+//! Pourquoi sans signature : rien ne se télécharge ni ne s'installe par ce chemin. Le bouton
+//! ouvre la fiche de la boutique, à une adresse FIGÉE ici (jamais lue dans le fichier : seul
+//! un identifiant App Store de 5 à 12 chiffres y est pris, comme le web) ; le pire qu'un faux
+//! fichier obtiendrait est un avis de trop. Il ne BLOQUE jamais (niveau normal, sans plancher).
+
+use std::collections::BTreeMap;
+
+use serde_json::Value;
+
+use super::manifest::{Level, Localized, Manifest, ManifestError, StoreEntry};
+use super::rule::FeedReading;
+use super::version::Version;
+
+/// La fiche App Store par défaut (achat universel iOS + macOS, `com.tentacle.mobile`).
+pub const APP_STORE_ID: &str = "6760205634";
+/// La fiche du bureau au Microsoft Store (`.github/scripts/store-live.mjs`).
+pub const MS_STORE_PRODUCT_ID: &str = "9NKHL0T84245";
+
+/// Le bloc de la liste et la fiche d'une boutique ; `None` : boutique inconnue.
+fn block_and_url(store: &str, listing: &serde_json::Map<String, Value>) -> Option<(&'static str, String)> {
+    match store {
+        "mac-app-store" => {
+            let given = listing
+                .get("macAppStore")
+                .and_then(|block| block.get("appId"))
+                .and_then(Value::as_str)
+                .filter(|id| (5..=12).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_digit()));
+            let id = given.unwrap_or(APP_STORE_ID);
+            Some(("macAppStore", format!("macappstore://apps.apple.com/app/id{id}?mt=12")))
+        }
+        "microsoft-store" => Some((
+            "microsoftStore",
+            format!("ms-windows-store://pdp/?ProductId={MS_STORE_PRODUCT_ID}"),
+        )),
+        _ => None,
+    }
+}
+
+fn localized(block: &Value) -> Localized {
+    let text = |lang: &str| {
+        block
+            .pointer(&format!("/notes/{lang}"))
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned()
+    };
+    Localized {
+        fr: text("fr"),
+        en: text("en"),
+    }
+}
+
+/// La liste → un manifeste de BOUTIQUE seule : la version servie, ses nouveautés, la fiche ;
+/// aucune archive, niveau normal, canal `channel` (celui de l'installation).
+pub fn manifest_from_listing(listing: &str, store: &str, channel: &str) -> Result<Manifest, ManifestError> {
+    let value: Value = serde_json::from_str(listing).map_err(|_| ManifestError::Unreadable)?;
+    let object = value.as_object().ok_or(ManifestError::Unreadable)?;
+    let (block_name, url) = block_and_url(store, object).ok_or(ManifestError::BadStore)?;
+    let block = object.get(block_name).ok_or(ManifestError::BadStore)?;
+    let version = block
+        .get("version")
+        .and_then(Value::as_str)
+        .and_then(Version::parse)
+        .ok_or(ManifestError::BadVersion)?;
+    let mut stores = BTreeMap::new();
+    stores.insert(
+        store.to_owned(),
+        StoreEntry {
+            version: version.clone(),
+            url,
+        },
+    );
+    Ok(Manifest {
+        version,
+        channel: channel.to_owned(),
+        level: Level::Normal,
+        notes: localized(block),
+        stores,
+        ..Manifest::default()
+    })
+}
+
+/// Ce que la règle lit d'une liste : `target` = la boutique et le canal de l'installation
+/// présentée (`None` : hors boutique — la liste n'y vaut rien).
+pub(super) fn listing_reading(listing: &str, target: Option<(String, String)>) -> FeedReading {
+    match target.map(|(store, channel)| manifest_from_listing(listing, &store, &channel)) {
+        Some(Ok(manifest)) => FeedReading::Verified(Box::new(manifest)),
+        Some(Err(error)) => FeedReading::Refused(error.code()),
+        None => FeedReading::Refused("listing_not_store"),
+    }
+}

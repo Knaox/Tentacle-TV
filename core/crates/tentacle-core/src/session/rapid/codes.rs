@@ -7,7 +7,10 @@
 //!   refusée ICI, avant toute requête ;
 //! - l'EMPREINTE du secret (`verifier`) : base64url de son SHA-256, ce que le
 //!   serveur recalcule au retrait ;
-//! - le lien du QR code : tout après le `#`, rien de secret.
+//! - le lien du QR code : l'adresse du SERVEUR de l'utilisateur, puis `/c`, et tout
+//!   après le `#`, rien de secret (I-14 : jamais le site `tentacletv.app`, qui ne
+//!   sait pas quel serveur reprendre) ; sans serveur connu (code du relais), le
+//!   schéma de l'app.
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -19,9 +22,12 @@ const SERVER_CODE_LENGTH: usize = 6;
 const RELAY_CODE_LENGTH: usize = 8;
 /// 31 signes, sans 0, O, 1, I, L.
 const RELAY_ALPHABET: &str = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-/// Le lien du QR code, et sa variante au schéma de l'app.
-pub const LINK_BASE: &str = "https://tentacletv.app/c";
-const APP_LINK_BASE: &str = "tentacle://quick-connect";
+/// Le chemin du lien du QR code sur le serveur (`<serveur>/c#…`).
+pub const LINK_PATH: &str = "/c";
+/// L'ancienne forme (le site) : encore LUE, plus jamais écrite.
+const LEGACY_LINK_BASE: &str = "https://tentacletv.app/c";
+/// La variante au schéma de l'app : le lien d'un code du relais (aucun serveur connu).
+pub const APP_LINK_BASE: &str = "tentacle://quick-connect";
 const BASE64URL: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 
 /// Par où passe un code : le serveur lui-même, ou le relais.
@@ -111,10 +117,19 @@ pub struct RapidLink {
     pub code: String,
     pub key: Option<String>,
     pub server_id: Option<String>,
+    /// L'adresse du serveur qui a donné le code (`http(s)://…`, sans `/c`) ; rien
+    /// pour un lien au schéma de l'app ou l'ancien lien du site.
+    pub server_url: Option<String>,
 }
 
-pub fn build_link(code: &str, key: Option<&str>, server_id: Option<&str>) -> String {
-    let mut link = format!("{LINK_BASE}#v=1&c={}", encode_uri_component(code));
+/// Le lien du QR : `<serveur>/c#v=1&c=…[&k=…][&s=…]`, ou `tentacle://quick-connect#…`
+/// sans serveur (`server_url` : `None`, ou une adresse qui n'est pas `http(s)://`).
+pub fn build_link(server_url: Option<&str>, code: &str, key: Option<&str>, server_id: Option<&str>) -> String {
+    let base = server_url
+        .map(|url| url.trim().trim_end_matches('/'))
+        .filter(|url| server_origin(url))
+        .map_or_else(|| APP_LINK_BASE.to_owned(), |url| format!("{url}{LINK_PATH}"));
+    let mut link = format!("{base}#v=1&c={}", encode_uri_component(code));
     for (name, value) in [("k", key), ("s", server_id)] {
         if let Some(value) = value.filter(|value| !value.is_empty()) {
             link.push_str(&format!("&{name}={}", encode_uri_component(value)));
@@ -145,13 +160,27 @@ fn decode_uri_component(value: &str) -> Option<String> {
     String::from_utf8(bytes).ok()
 }
 
-/// Lit un lien de QR (celui du site, ou celui de l'app) ; rien s'il n'en est pas un.
+/// Une adresse de serveur qu'un lien peut porter : `http(s)://` suivi d'un hôte, sans
+/// requête, fragment ni espace (le fragment du lien, lui, vient après).
+fn server_origin(url: &str) -> bool {
+    let rest = url
+        .strip_prefix("https://")
+        .or_else(|| url.strip_prefix("http://"))
+        .unwrap_or("");
+    let host = rest.split('/').next().unwrap_or("");
+    !host.is_empty() && !url.contains(['?', '#']) && !url.chars().any(is_js_whitespace)
+}
+
+/// Lit un lien de QR (celui d'un serveur, de l'app, ou l'ancien du site) ; rien s'il n'en est pas un.
 pub fn parse_link(url: &str) -> Option<RapidLink> {
     let (base, fragment) = url.split_once('#')?;
     let base = base.strip_suffix('/').unwrap_or(base);
-    if base != LINK_BASE && base != APP_LINK_BASE {
-        return None;
-    }
+    let server_url = if base == APP_LINK_BASE || base == LEGACY_LINK_BASE {
+        None
+    } else {
+        let server = base.strip_suffix(LINK_PATH).filter(|server| server_origin(server))?;
+        Some(server.to_owned())
+    };
     let (mut version, mut code, mut key, mut server_id) = (None, None, None, None);
     for pair in fragment.split('&') {
         let Some((name, value)) = pair.split_once('=').filter(|(name, _)| !name.is_empty()) else {
@@ -175,6 +204,7 @@ pub fn parse_link(url: &str) -> Option<RapidLink> {
         code,
         key: key.filter(|key| !key.is_empty()),
         server_id: server_id.filter(|id| !id.is_empty()),
+        server_url,
     })
 }
 
@@ -189,6 +219,8 @@ mod tests {
     #[derive(Deserialize)]
     #[serde(rename_all = "camelCase")]
     struct Built {
+        #[serde(default)]
+        server_url: Option<String>,
         code: String,
         key: Option<String>,
         server_id: Option<String>,
@@ -207,7 +239,12 @@ mod tests {
                 json!({ "verifier": verifier_of(secret) })
             } else {
                 let build: Built = serde_json::from_value(case.input["build"].clone()).expect("un lien à bâtir");
-                json!({ "built": build_link(&build.code, build.key.as_deref(), build.server_id.as_deref()) })
+                json!({ "built": build_link(
+                    build.server_url.as_deref(),
+                    &build.code,
+                    build.key.as_deref(),
+                    build.server_id.as_deref(),
+                ) })
             };
             parity::assert_same_json(&got, &case.expected, &case.name);
         }

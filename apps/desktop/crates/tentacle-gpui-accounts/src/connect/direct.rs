@@ -68,8 +68,8 @@ fn on_input(view: &mut DirectLogin, event: &InputEvent, window: &mut Window, cx:
 
 impl DirectLogin {
     pub fn new(base_url: String, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let username = cx.new(|cx| InputState::new(window, cx));
-        let password = Secret::new(window, cx);
+        let username = cx.new(|cx| InputState::new(window, cx).placeholder(t!("auth:jellyfinUsernamePlaceholder")));
+        let password = Secret::with_placeholder(t!("auth:jellyfinPasswordPlaceholder"), window, cx);
         let (for_quick, for_users) = (base_url.clone(), base_url.clone());
         let subscriptions = vec![
             cx.subscribe_in(&username, window, |view, _, event: &InputEvent, window, cx| {
