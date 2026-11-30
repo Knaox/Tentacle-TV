@@ -7,11 +7,10 @@ use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, tip};
 use tentacle_gpui_kit::theme::{self, TextScaleExt, ThemeMode};
 use tentacle_gpui_kit::{Icon, arrival, bench, i18n, icon, route, session, t};
 
-use super::MediaPage;
 use super::facts::ON_MEDIA_ACCENT;
 use super::stage::{Lines, on_media};
 use super::title::secondary;
-use super::{extras_online, play_ring, rating};
+use super::{MediaPage, extras_online, play_ring, rating};
 
 /// Les gestes de la capsule pas encore branchés : leur bouton ne se montre pas (à rallumer avec eux).
 const KEEP_OFFLINE: bool = true;
@@ -208,11 +207,6 @@ pub fn inked_capsule_button(id: &'static str, glyph: Icon, ink: Rgba, brightens:
 }
 
 fn toggles(page: &MediaPage, view: &FicheView, cx: &mut Context<MediaPage>) -> Option<Div> {
-    // Hors ligne (I-9) : seule la pastille de ce que l'appareil garde — le reste écrit au serveur.
-    if super::state::offline(cx) {
-        let kept = super::keep::offline_button(page, view, cx)?;
-        return Some(capsule().gap(px(2.0)).px(px(6.0)).child(kept));
-    }
     let data = &view.user_data;
     // Le nom de chaque bascule dit ce que fera le clic (`title` du web).
     let button = |id,
@@ -225,6 +219,19 @@ fn toggles(page: &MediaPage, view: &FicheView, cx: &mut Context<MediaPage>) -> O
             .tooltip(tip(i18n::tr(if active { remove } else { add })))
             .on_click(cx.listener(move |page, _, _, cx| page.toggle(toggle, cx)))
     };
+    let watched = button(
+        "detail.watched",
+        (Icon::CheckCircle, Icon::CheckCircleFill),
+        data.played,
+        ("cards:markWatched", "cards:markUnwatched"),
+        UserDataToggle::Played,
+        cx,
+    );
+    // Hors ligne : ce que l'appareil garde, et « vu » (tenu par l'appareil, J-5) ; le reste écrit au serveur.
+    if super::state::offline(cx) {
+        let kept = super::keep::offline_button(page, view, cx);
+        return Some(capsule().gap(px(2.0)).px(px(6.0)).children(kept).child(watched));
+    }
     let mut row = capsule()
         .gap(px(2.0))
         .px(px(6.0))
@@ -244,14 +251,7 @@ fn toggles(page: &MediaPage, view: &FicheView, cx: &mut Context<MediaPage>) -> O
             UserDataToggle::Favorite,
             cx,
         ))
-        .child(button(
-            "detail.watched",
-            (Icon::CheckCircle, Icon::CheckCircleFill),
-            data.played,
-            ("cards:markWatched", "cards:markUnwatched"),
-            UserDataToggle::Played,
-            cx,
-        ));
+        .child(watched);
     // Garder hors ligne (bureau, avec le droit) : un film ou un épisode, par la feuille de la zone du hors
     // ligne (action nommée). Une session de PROFIL n'a pas de hors ligne à elle : aucun bouton.
     if KEEP_OFFLINE && page.offline_shown(cx) {

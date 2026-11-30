@@ -1,9 +1,9 @@
 //! LA LIGNE D'ÉPISODE — `EpisodeRow.tsx` : le numéro en chiffres à chasse fixe, la vignette 16:9 et
 //! sa jauge, le titre et ses états en MOTS (la coche « vu », « Épisode actuel »), le résumé sur deux
-//! lignes, la durée, la date, la qualité. La ligne entière lit ; au survol, la bascule « vu ».
+//! lignes, la durée, la date, la qualité, « Sur cet appareil ». La ligne entière lit ; au survol,
+//! « Retirer de l'appareil » et la bascule « vu » (`episode_actions`).
 use gpui::{Context, Div, SharedString, Stateful, div, prelude::*, px, size};
 use tentacle_client::FicheCard;
-use tentacle_gpui_kit::components::{ButtonSize, IconButton};
 use tentacle_gpui_kit::images::ImageBox;
 use tentacle_gpui_kit::theme::{self, ThemeMode};
 use tentacle_gpui_kit::{Icon, bench, i18n, icon, route, t};
@@ -55,8 +55,15 @@ fn page_chip(label: &str) -> Div {
         .child(tracked(&label.to_uppercase(), face))
 }
 
-/// Une ligne ; `selected` : en mode sélection, la case (cochée ou non) — le clic coche au lieu de lire.
-pub fn row(episode: &FicheCard, current: bool, selected: Option<bool>, cx: &mut Context<MediaPage>) -> Stateful<Div> {
+/// Une ligne ; `selected` : en mode sélection, la case (cochée ou non) — le clic coche au lieu de lire ;
+/// `kept` : le fichier gardé sur l'appareil, s'il y en a un (la pastille, « Retirer de l'appareil »).
+pub fn row(
+    episode: &FicheCard,
+    current: bool,
+    selected: Option<bool>,
+    kept: Option<i64>,
+    cx: &mut Context<MediaPage>,
+) -> Stateful<Div> {
     let p = theme::palette();
     let id = SharedString::from(format!("detail.episode.{}", episode.id));
     let group = SharedString::from(format!("episode-{}", episode.id));
@@ -140,7 +147,8 @@ pub fn row(episode: &FicheCard, current: bool, selected: Option<bool>, cx: &mut 
                     .text_color(p.accent)
                     .child(i18n::tr("common:currentEpisode")),
             )
-        });
+        })
+        .when(kept.is_some(), |line| line.child(super::episode_actions::device_chip()));
     let runtime = episode
         .runtime_minutes
         .filter(|minutes| *minutes > 0.0)
@@ -177,43 +185,8 @@ pub fn row(episode: &FicheCard, current: bool, selected: Option<bool>, cx: &mut 
                 }),
         )
         .child(meta);
-    // La bascule « vu », au survol de la ligne seulement — toujours à sa place, rien ne bouge.
-    let toggle_id = SharedString::from(format!("detail.episode-watched.{}", episode.id));
-    let episode_id = episode.id.clone();
-    let actions = div()
-        .flex()
-        .flex_none()
-        .items_center()
-        .gap(px(6.0))
-        .invisible()
-        .group_hover(group.clone(), |style| style.visible())
-        .child(
-            // `title={watchedLabel}` (H-6) : ce que fera la bascule.
-            div()
-                .id(SharedString::from(format!("detail.episode-watched-tip.{}", episode.id)))
-                .tooltip(tentacle_gpui_kit::components::tip(i18n::tr(if played {
-                    "cards:markUnwatched"
-                } else {
-                    "cards:markWatched"
-                })))
-                .child(
-                    IconButton::new(
-                        toggle_id,
-                        if played {
-                            Icon::CheckCircleFill
-                        } else {
-                            Icon::CheckCircle
-                        },
-                    )
-                    .size(ButtonSize::Small)
-                    .on(played)
-                    .on_click(cx.listener(move |page, _, _, cx| {
-                        // Le clic du bouton n'est pas celui de la ligne : il ne lance pas la lecture.
-                        cx.stop_propagation();
-                        page.set_played(episode_id.clone(), !played, cx);
-                    })),
-                ),
-        );
+    // Au survol : « Retirer de l'appareil » (gardé seulement) puis la bascule « vu » (`episode_actions`).
+    let actions = super::episode_actions::hover_actions(episode, group.clone(), kept, cx);
     let target = format!("/watch/{}", episode.id);
     div()
         .id(id.clone())
@@ -228,7 +201,10 @@ pub fn row(episode: &FicheCard, current: bool, selected: Option<bool>, cx: &mut 
         .p(px(10.0))
         .cursor_pointer()
         .map(|row| {
-            if current {
+            // Cochée en sélection : la teinte d'accent et son filet (`bg-accent-soft`, anneau 1,5).
+            if selected == Some(true) {
+                row.bg(p.accent_soft).border_1().border_color(p.accent)
+            } else if current {
                 row.bg(p.surface_2)
             } else {
                 row.hover(|style| style.bg(p.surface_2))
@@ -254,8 +230,8 @@ pub fn row(episode: &FicheCard, current: bool, selected: Option<bool>, cx: &mut 
         )
         .child(thumb)
         .child(info)
-        // Hors ligne, la bascule « vu » se tait : elle écrit au serveur.
-        .children((selected.is_none() && !super::state::offline(cx)).then_some(actions))
+        // Hors ligne aussi : le moteur tient « vu » sur l'appareil et le rejoue au retour (J-5).
+        .children(selected.is_none().then_some(actions))
         .map(|row| match selected {
             // En sélection, le clic coche (`onToggleSelect`).
             Some(_) => {

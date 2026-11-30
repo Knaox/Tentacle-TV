@@ -67,7 +67,8 @@ pub fn list(page: &MediaPage, current: Option<&str>, cx: &mut Context<MediaPage>
                 .selection
                 .as_ref()
                 .map(|selection| selection.contains(&episode.id));
-            row(episode, current == Some(episode.id.as_str()), selected, cx)
+            let kept = page.device_file(&episode.id, cx);
+            row(episode, current == Some(episode.id.as_str()), selected, kept, cx)
         })),
     }
 }

@@ -244,9 +244,11 @@ pub fn section(page: &MediaPage, view: &FicheView, cx: &mut Context<MediaPage>) 
                 .flex_wrap()
                 .items_center()
                 .gap(px(8.0))
-                // Hors ligne (I-9) : ni « Saison vue », ni sélection, ni « garder la saison » — ils écrivent au serveur.
-                .children(mark_season.filter(|_| online))
-                .children(super::selection::select_button(page, cx).filter(|_| online))
+                // Hors ligne : « Saison vue » et la sélection restent (le moteur tient « vu » sur l'appareil et
+                // le rejoue au retour, J-5 ; la sélection retire de l'appareil, J-6) ; « garder la saison »
+                // se tait — il demande au serveur.
+                .children(mark_season)
+                .children(super::selection::select_button(page, cx))
                 .children(keep_season(page, view, open_card, cx).filter(|_| online)),
         );
     let current_episode = if view.kind == "Episode" {

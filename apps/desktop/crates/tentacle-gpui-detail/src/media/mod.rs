@@ -1,10 +1,11 @@
-//! LA FICHE d'un titre (`/media/:itemId`) — `apps/web/src/pages/MediaDetail.tsx` : la scène (décor,
-//! affiche, titre ou logo, faits, synopsis, actions) puis les sections. Tout vient du modèle du
-//! moteur (`library.ficheView`) ; chaque geste repasse par lui.
+//! LA FICHE d'un titre (`/media/:itemId`) — `apps/web/src/pages/MediaDetail.tsx` : la scène (décor, affiche, titre
+//! ou logo, faits, synopsis, actions) puis les sections. Tout vient du moteur (`library.ficheView`), les gestes aussi.
 mod actions;
 mod arrival;
 mod cast;
 mod delete;
+mod device;
+mod episode_actions;
 mod episode_list;
 mod episodes;
 mod extras;
@@ -44,8 +45,7 @@ use tentacle_gpui_kit::engine::{Loadable, QueryKey, Resource};
 use tentacle_gpui_kit::{page, paint::ambient, paint::glow::GlowCache, session};
 
 use crate::ask;
-use crate::paint::art::Art;
-use crate::paint::scrim::ScrimCache;
+use crate::paint::{art::Art, scrim::ScrimCache};
 use arrival::Arrival;
 use geometry::Geometry;
 pub(crate) use seasons::section_header;
