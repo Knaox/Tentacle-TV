@@ -14,45 +14,51 @@ ailleurs, donc Windows ne reçoit que les correctifs qui ont suivi, là où macO
 et Linux reçoivent l'ensemble.
 
 ## [mac-1.50.0]
-<!-- Bloc Mac : App Store Connect seulement. Même texte que le bloc nu, plus le Liquid Glass (macOS 26), allumé d'office depuis cette version. -->
+<!-- Bloc Mac : App Store Connect seulement. Le bloc nu, plus le HDR (Apple Silicon) et le Liquid Glass (macOS 26). Première version du bureau NATIF (Rust, GPUI) à la place d'Electron (la coquille CEF n'a jamais été livrée). Rien sur les extensions. Pas de « session et titres hors ligne repris » : le bureau natif ne relit pas les données d'Electron (à confirmer par Damien avant d'écrire le contraire). -->
 ### FR
-- **Une application de bureau entièrement nouvelle** — Tentacle TV pour Mac, Windows et Linux change de moteur : l'interface et le lecteur vidéo sont réunis dans une application native, bâtie pour la vidéo. Votre session, vos réglages et vos titres gardés hors ligne sont repris tels quels
+- **Une application de bureau entièrement nouvelle** — Tentacle TV pour Mac, Windows et Linux est réécrite en application native : elle s'ouvre plus vite, chaque écran répond sans attendre, et le lecteur vidéo vit dans la même fenêtre que l'interface
 - **Une interface refaite de bout en bout** — barre du haut, accueil, fiches, bibliothèques, recherche, réglages et administration : plus sobre, plus lisible, en clair comme en sombre
-- **Un lecteur repensé** — commandes regroupées en capsules, menus des pistes et de la qualité plus clairs, et un choix de piste gardé pour toute la série
-- **Hors ligne** — « Sur cet appareil » refait : l'avancement du lot en cours (pourcentage, débit, temps restant) et l'épisode qu'une série va lancer
+- **Un lecteur repensé** — commandes regroupées en capsules, menus des pistes et de la qualité plus clairs, un choix de piste gardé pour toute la série, et l'image dans l'image
+- **Hors ligne** — « Sur cet appareil » refait : l'avancement des transferts en cours (pourcentage, débit, temps restant) et l'épisode qu'une série va lancer
 - **Watch Together** — un chat refait : messages regroupés, non-lus comptés, fil qui reste en bas
-- Thème clair : les fiches et la bannière ne se voilent plus de gris sous une image sombre
+- **Connexion** — chaque champ dit ce qu'il attend
+- Une nouvelle version vous est signalée dès que la boutique la propose
 - Une page qui tarde à s'ouvrir le dit, par une barre fine en haut de la fenêtre
+- **HDR sur les écrans qui l'affichent** — la vidéo HDR garde sa lumière sur les Mac Apple Silicon
 - **Liquid Glass activé d'office sur macOS 26** — barre, menus et recherche en verre dès l'ouverture ; il se coupe dans Réglages › Apparence, et le reste d'un lancement à l'autre
 
 ### EN
-- **An all-new desktop app** — Tentacle TV for Mac, Windows and Linux moves to a new engine: the interface and the video player now live in one native app, built for video. Your session, your settings and the titles you kept offline carry over as they are
+- **An all-new desktop app** — Tentacle TV for Mac, Windows and Linux is rewritten as a native app: it opens faster, every screen responds right away, and the video player lives in the same window as the interface
 - **An interface redone from end to end** — top bar, home, title pages, libraries, search, settings and administration: calmer, easier to read, in light and dark themes alike
-- **A rethought player** — controls grouped in capsules, clearer track and quality menus, and a track choice kept for the whole series
-- **Offline** — "On this device" redone: the progress of the batch in flight (percentage, speed, time left) and the episode a series will start
+- **A rethought player** — controls grouped in capsules, clearer track and quality menus, a track choice kept for the whole series, and picture-in-picture
+- **Offline** — "On this device" redone: the progress of transfers in flight (percentage, speed, time left) and the episode a series will start
 - **Watch Together** — a redone chat: grouped messages, unread count, a thread that stays at the bottom
-- Light theme: title pages and the banner no longer turn grey under a dark image
+- **Sign-in** — every field says what it expects
+- A new version is announced as soon as the store offers it
 - A page that is slow to open says so, with a thin bar at the top of the window
+- **HDR on displays that show it** — HDR video keeps its light on Apple silicon Macs
 - **Liquid Glass on by default on macOS 26** — glass top bar, menus and search from the first launch; turn it off in Settings › Appearance and it stays off across launches
 
 ## [1.50.0]
-<!-- Bloc nu : Linux et Microsoft Store (macOS a son bloc [mac-1.50.0], au-dessus ; pas de [win-1.50.0]). Première version sur la coquille CEF (apps/desktop-cef) à la place d'Electron, et la refonte de l'interface de nov. 2026. Rien sur les extensions. Sous 1 500 caractères par langue (Microsoft Store). -->
+<!-- Bloc nu : Linux et Microsoft Store (macOS a son bloc [mac-1.50.0], au-dessus ; pas de [win-1.50.0]). Première version du bureau NATIF (Rust, GPUI) à la place d'Electron. Rien sur les extensions. Sous 1 500 caractères par langue (Microsoft Store). -->
 ### FR
-- **Une application de bureau entièrement nouvelle** — Tentacle TV pour Mac, Windows et Linux change de moteur : l'interface et le lecteur vidéo sont réunis dans une application native, bâtie pour la vidéo. Votre session, vos réglages et vos titres gardés hors ligne sont repris tels quels
+- **Une application de bureau entièrement nouvelle** — Tentacle TV pour Mac, Windows et Linux est réécrite en application native : elle s'ouvre plus vite, chaque écran répond sans attendre, et le lecteur vidéo vit dans la même fenêtre que l'interface
 - **Une interface refaite de bout en bout** — barre du haut, accueil, fiches, bibliothèques, recherche, réglages et administration : plus sobre, plus lisible, en clair comme en sombre
-- **Un lecteur repensé** — commandes regroupées en capsules, menus des pistes et de la qualité plus clairs, et un choix de piste gardé pour toute la série
-- **Hors ligne** — « Sur cet appareil » refait : l'avancement du lot en cours (pourcentage, débit, temps restant) et l'épisode qu'une série va lancer
+- **Un lecteur repensé** — commandes regroupées en capsules, menus des pistes et de la qualité plus clairs, un choix de piste gardé pour toute la série, et l'image dans l'image
+- **Hors ligne** — « Sur cet appareil » refait : l'avancement des transferts en cours (pourcentage, débit, temps restant) et l'épisode qu'une série va lancer
 - **Watch Together** — un chat refait : messages regroupés, non-lus comptés, fil qui reste en bas
-- Thème clair : les fiches et la bannière ne se voilent plus de gris sous une image sombre
+- **Connexion** — chaque champ dit ce qu'il attend
+- Une nouvelle version vous est signalée dès que la boutique la propose
 - Une page qui tarde à s'ouvrir le dit, par une barre fine en haut de la fenêtre
 
 ### EN
-- **An all-new desktop app** — Tentacle TV for Mac, Windows and Linux moves to a new engine: the interface and the video player now live in one native app, built for video. Your session, your settings and the titles you kept offline carry over as they are
+- **An all-new desktop app** — Tentacle TV for Mac, Windows and Linux is rewritten as a native app: it opens faster, every screen responds right away, and the video player lives in the same window as the interface
 - **An interface redone from end to end** — top bar, home, title pages, libraries, search, settings and administration: calmer, easier to read, in light and dark themes alike
-- **A rethought player** — controls grouped in capsules, clearer track and quality menus, and a track choice kept for the whole series
-- **Offline** — "On this device" redone: the progress of the batch in flight (percentage, speed, time left) and the episode a series will start
+- **A rethought player** — controls grouped in capsules, clearer track and quality menus, a track choice kept for the whole series, and picture-in-picture
+- **Offline** — "On this device" redone: the progress of transfers in flight (percentage, speed, time left) and the episode a series will start
 - **Watch Together** — a redone chat: grouped messages, unread count, a thread that stays at the bottom
-- Light theme: title pages and the banner no longer turn grey under a dark image
+- **Sign-in** — every field says what it expects
+- A new version is announced as soon as the store offers it
 - A page that is slow to open says so, with a thin bar at the top of the window
 
 ## [1.42.0]
