@@ -37,7 +37,7 @@ export function redactUrl(url: string): string {
  */
 const SECRET_FIELDS = [
   "password", "Pw", "apiKey", "api_key", "token", "accessToken", "AccessToken", "authorization", "cookie",
-  "inviteKey", "pin", "currentPin",
+  "inviteKey", "pin", "currentPin", "secret", "verifier", "pollKey", "answerKey",
 ];
 
 export const LOG_REDACT_PATHS = [

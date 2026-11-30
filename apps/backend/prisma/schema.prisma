@@ -1119,3 +1119,25 @@ model MusicSearchHistory {
   @@index([userId, kind, at])
   @@map("music_search_history")
 }
+
+/// La CONNEXION RAPIDE (`quickConnect/`) : le registre des sessions de COMPTE
+/// ouvertes par code — de quoi les lister et les révoquer (supprimer l'appareil
+/// chez Jellyfin tue son jeton). Jamais un jeton : son empreinte seulement. Une
+/// TV connectée par code est un jumelage comme un autre (`paired_devices`).
+model QuickConnectSession {
+  id               String   @id @default(cuid())
+  jellyfinUserId   String
+  username         String
+  deviceName       String
+  /// `mobile` | `desktop` | `web`
+  kind             String
+  /// `local` | `remote` : d'où venait la demande, constaté par le serveur.
+  origin           String
+  /// L'appareil frappé chez Jellyfin pour cette session.
+  jellyfinDeviceId String   @unique
+  tokenHash        String   @unique
+  createdAt        DateTime @default(now())
+
+  @@index([jellyfinUserId])
+  @@map("quick_connect_sessions")
+}

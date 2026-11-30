@@ -5,6 +5,10 @@
 import Fastify from "fastify";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
+vi.mock("../quickConnect/quickConnectSettings", () => ({
+  quickConnectFeatures: () => ({ enabled: true, account: true, relay: true }),
+  serverIdentity: async () => ({ serverId: "serveur-essai", serverName: "Tentacle" }),
+}));
 vi.mock("../services/configStore", () => ({
   getDirectStreamingConfig: () => ({ enabled: false, publicUrl: null, privateUrl: null }),
   getJellyfinUrl: () => null,

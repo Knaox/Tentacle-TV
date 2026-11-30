@@ -10,6 +10,10 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 
 const state = vi.hoisted(() => ({ desktopHosts: new Set<string>(), hostLookupFails: false, minted: [] as string[] }));
 
+vi.mock("../quickConnect/quickConnectSettings", () => ({
+  quickConnectFeatures: () => ({ enabled: true, account: true, relay: true }),
+  serverIdentity: async () => ({ serverId: "serveur-essai", serverName: "Tentacle" }),
+}));
 vi.mock("../services/configStore", () => ({
   getDirectStreamingConfig: () => ({ enabled: true, publicUrl: "https://media.example", privateUrl: "http://192.168.1.2:8096" }),
   getJellyfinUrl: () => "http://jellyfin.test",

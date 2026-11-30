@@ -19,6 +19,7 @@ import { startJellyfinCorsSync } from "./jellyfinCorsSync";
 import { whenCachesReady } from "../dbMigration/cache/cacheCopyGate";
 import { startMusicIndex } from "../music/musicService";
 import { isCapabilityDeclared } from "../serverCapabilities/declaredCapabilities";
+import { startDiscoveryResponder } from "../quickConnect/discoveryResponder";
 
 /**
  * Les tâches de fond d'un serveur INSTALLÉ, lancées une seule fois par
@@ -63,6 +64,8 @@ export function startBackgroundServices(): void {
   // Octave : l'index local de la musique (passage complet, puis évènements des comptes) — seulement
   // sur un serveur qui déclare `music.library` (sa version l'atteint) : sinon, rien n'est relevé.
   if (isCapabilityDeclared("music.library")) startMusicIndex();
+  // La connexion rapide : le serveur répond à la détection du réseau local (UDP 7360).
+  if (isCapabilityDeclared("account.quickConnect")) startDiscoveryResponder();
 }
 
 export function backgroundServicesStarted(): boolean {

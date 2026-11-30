@@ -14,20 +14,26 @@ import { isPickerProfileSession } from "../services/family/familyPickerHosts";
 import { serverAddresses } from "../remoteAccess/serverAddresses";
 import { directMediaBaseUrl, pairingUrl } from "../remoteAccess/exposure";
 import { declaredServerCapabilities } from "../serverCapabilities/declaredCapabilities";
+import { quickConnectFeatures, serverIdentity } from "../quickConnect/quickConnectSettings";
 
 const DEMO_MODE = process.env.DEMO_MODE === "true";
 
 export const configRoutes: FastifyPluginAsync = async (app) => {
   app.get("/config", async (request) => {
     const clientIsPrivate = isPrivateIp(getRealClientIp(request));
+    // L'identité PUBLIQUE du serveur (additif) : ce qu'un appareil vérifie après l'avoir trouvé sur le réseau.
+    const identity = await serverIdentity().catch(() => null);
     return {
       version: BACKEND_VERSION,
       brandName: "Tentacle TV",
+      ...(identity ?? {}),
       features: {
         downloads: false,
         demo: DEMO_MODE,
         // La Famille : absente d'un serveur d'avant — les clients n'en montrent rien.
         family: familyCapability(),
+        // La connexion rapide (`account.quickConnect`) : ce que l'administration laisse allumé.
+        quickConnect: quickConnectFeatures(),
       },
       // Ce que ce serveur sait faire (`serverCapabilities.ts`) : un client ne
       // montre rien de ce qui n'y figure pas. Absent d'un serveur d'avant 1.24.0.

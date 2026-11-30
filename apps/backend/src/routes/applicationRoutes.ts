@@ -39,6 +39,7 @@ import { preparedDownloadRoutes } from "./downloadsPrepared";
 import { pluginRoutes } from "./plugins";
 import { pluginViewGuard } from "../plugins/viewGuard";
 import { pairRoutes } from "./pair";
+import { quickConnectRoutes } from "./quickConnect";
 import { familyRoutes } from "./family/familyRoutes";
 import { adminFamilyRoutes, familyTvRoutes } from "./family/familyTvRoutes";
 import { familyPickerRoutes } from "./family/familyPickerRoutes";
@@ -104,6 +105,7 @@ export async function registerApplicationRoutes(app: FastifyInstance): Promise<v
   await app.register(preparedDownloadRoutes, { prefix: "/api/downloads" });
   await app.register(pluginRoutes, { prefix: "/api/plugins" });
   await app.register(pairRoutes, { prefix: "/api/pair" });
+  await app.register(quickConnectRoutes, { prefix: "/api/quick-connect" });
   // La Famille (docs/FAMILLE.md) : routes et appelants tirés du contrat.
   await app.register(familyRoutes, { prefix: "/api/family" });
   await app.register(familyTvRoutes, { prefix: "/api/family" });

@@ -1,6 +1,6 @@
 import type { FastifyRequest, FastifyReply } from "fastify";
 import { getJellyfinUrl } from "../services/configStore";
-import { verifyImpersonationToken } from "../services/jwt";
+import { hashToken, verifyImpersonationToken } from "../services/jwt";
 import { jellyfinAuthHeaders, tokenFromAuthHeaders } from "../services/jellyfinAuth";
 import { pairedDeviceStatus, PROFILE_ENDED_REPLY, REVOKED_REPLY } from "../services/pairedDeviceStatus";
 import { profileSessionScope } from "../services/family/profileSessionLimits";
@@ -139,6 +139,12 @@ export async function validateToken(token: string): Promise<ValidationResult> {
 export function forgetValidatedToken(token: string): void {
   tokenCache.delete(token);
   forgetTokenOwner(token);
+}
+
+/** Le même oubli pour qui ne connaît que l'EMPREINTE du jeton (une session de
+ *  connexion rapide révoquée, `quickConnect/sessionRegistry.ts`). */
+export function forgetValidatedTokenByHash(tokenHash: string): void {
+  for (const token of [...tokenCache.keys()]) if (hashToken(token) === tokenHash) forgetValidatedToken(token);
 }
 
 /** Le refus d'une porte : 503 sans verdict, 401 sinon — avec `revoked` quand

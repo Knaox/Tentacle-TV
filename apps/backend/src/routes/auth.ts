@@ -18,6 +18,7 @@ import { lockedOutRefusal, loginRefusal } from "../services/accountAccess/connec
 import { afterPasswordLogin, beforePasswordLogin } from "../services/accountAccess/loginLockout";
 import { rememberTokenOwner } from "../services/accountAccess/tokenOwners";
 import { ACCOUNT_CONNECT_REFUSAL_STATUS } from "../accountAccess/accountAccessContract";
+import { forgetQuickConnectSession } from "../quickConnect/sessionRegistry";
 
 /** Session : ouverture, sortie d'impersonation, fermeture. Le cycle de vie du
  *  compte vit dans `authAccount.ts`, la revalidation dans `authRefresh.ts` et le
@@ -201,6 +202,8 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
         // Plus cru sur parole : sans quoi le cache de validation l'accepterait
         // encore cinq minutes (un hôte de profils pourrait renaître).
         forgetValidatedToken(token);
+        // Une session ouverte par la connexion rapide quitte la liste « Appareils connectés ».
+        if (hasPrisma()) void forgetQuickConnectSession(token);
       }
     }
 
