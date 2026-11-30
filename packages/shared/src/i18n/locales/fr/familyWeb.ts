@@ -239,6 +239,10 @@ export default {
     guestRequestsLevelDetail_off: "Aucun invité ne demande, et personne ne peut le permettre, administrateurs compris. Les cases déjà cochées sont suspendues, pas effacées : rallumer les rend.",
     guestRequestsLevelDetail_allowed: "Les administrateurs, et les comptes permis dans leur fiche (Famille). La case d'un invité ne vaut que tant que le compte qui l'a cochée en a le droit.",
     guestRequestsLevelDetail_everyone: "Chaque compte qui gère des invités, sauf ceux refusés dans leur fiche (Famille).",
+    // Serveur `family.profilesLimit` (1.50.0) : la limite de profils par famille.
+    maxProfiles: "Profils par famille",
+    maxProfilesHint: "Le nombre de profils d'une famille, au plus, propriétaire et invités compris ; une invitation en attente réserve sa place.",
+    maxProfilesDetail: "Une famille compte au plus {{max}} profils. La baisser ne retire personne : seuls les ajouts au-delà sont refusés.",
   },
   accountRights: {
     title: "Famille",

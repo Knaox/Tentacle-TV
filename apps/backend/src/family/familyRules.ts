@@ -6,6 +6,7 @@ import {
   FAMILY_MAX_GUESTS,
   FAMILY_MAX_PENDING_PER_INVITEE,
   FAMILY_MAX_PROFILES,
+  FAMILY_PROFILES_LIMIT_MIN,
   FAMILY_PICKER_MIN_PROFILES,
   FAMILY_PIN_LOCK_STEPS_MS,
   FAMILY_PIN_MAX_FAILURES,
@@ -91,18 +92,35 @@ export interface FamilyCounts {
   pendingInvitations: number;
 }
 
-/** Ajouter un profil de cette sorte (invitation ou invité) : refusé pourquoi ? */
-export function capacityError(kind: "member" | "guest", counts: FamilyCounts): FamilyErrorCode | null {
+/** Ajouter un profil de cette sorte (invitation ou invité) : refusé pourquoi ? `maxProfiles` : la
+ *  limite réglée par l'administration (`FAMILY_MAX_PROFILES` par défaut). */
+export function capacityError(
+  kind: "member" | "guest",
+  counts: FamilyCounts,
+  maxProfiles: number = FAMILY_MAX_PROFILES,
+): FamilyErrorCode | null {
   const taken = 1 + counts.members + counts.guests + counts.pendingInvitations;
-  if (taken + 1 > FAMILY_MAX_PROFILES) return "family.full";
+  if (taken + 1 > maxProfiles) return "family.full";
   if (kind === "guest" && counts.guests + 1 > FAMILY_MAX_GUESTS) return "family.guests_full";
   return null;
 }
 
 /** Accepter une invitation : sa place est déjà réservée — seuls comptent les
  *  profils présents (une course entre deux acceptations reste bornée). */
-export function canAcceptInvitation(counts: Pick<FamilyCounts, "members" | "guests">): boolean {
-  return 1 + counts.members + counts.guests + 1 <= FAMILY_MAX_PROFILES;
+export function canAcceptInvitation(
+  counts: Pick<FamilyCounts, "members" | "guests">,
+  maxProfiles: number = FAMILY_MAX_PROFILES,
+): boolean {
+  return 1 + counts.members + counts.guests + 1 <= maxProfiles;
+}
+
+/** La limite de profils réglée par l'administration, lue telle qu'elle est stockée : un entier
+ *  de `FAMILY_PROFILES_LIMIT_MIN` à `FAMILY_MAX_PROFILES` ; absente ou illisible, le plafond
+ *  (le comportement d'avant). */
+export function familyProfilesLimitOf(stored: unknown): number {
+  const value = typeof stored === "number" ? stored : typeof stored === "string" && stored.trim() !== "" ? Number(stored) : NaN;
+  if (!Number.isInteger(value)) return FAMILY_MAX_PROFILES;
+  return Math.min(FAMILY_MAX_PROFILES, Math.max(FAMILY_PROFILES_LIMIT_MIN, value));
 }
 
 // ── Invitations ─────────────────────────────────────────────────────────────

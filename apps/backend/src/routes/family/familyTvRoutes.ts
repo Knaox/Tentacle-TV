@@ -1,6 +1,12 @@
 import type { FastifyPluginAsync } from "fastify";
 import { hashToken } from "../../services/jwt";
-import { getFamilySwitches, setFamilySwitches } from "../../services/family/familyConfig";
+import {
+  getFamilyProfilesLimit,
+  getFamilySwitches,
+  setFamilyProfilesLimit,
+  setFamilySwitches,
+} from "../../services/family/familyConfig";
+import { isCapabilityDeclared } from "../../serverCapabilities/declaredCapabilities";
 import { getFamilyLaunchPolicy, setFamilyLaunchPolicy } from "../../services/family/familyLaunchPolicy";
 import { accountFamilyRights, setAccountFamilyRights } from "../../services/family/familyAccountAdmin";
 import { getCreationDefaults, setCreationDefaults } from "../../services/family/familyCreationRights";
@@ -53,14 +59,30 @@ export const familyTvRoutes: FastifyPluginAsync = async (app) => {
  * rallumer les rend — chaque famille relit aussitôt (`notifyAllFamilies`).
  */
 export const adminFamilyRoutes: FastifyPluginAsync = async (app) => {
-  const adminSwitches = (): FamilyAdminSwitchesDto => ({ ...getFamilySwitches(), requestExtension: hasRequestExtension() });
+  const adminSwitches = (): FamilyAdminSwitchesDto => ({
+    ...getFamilySwitches(),
+    requestExtension: hasRequestExtension(),
+    // 1.50.0 : la limite de profils par famille, seulement si ce serveur la déclare.
+    ...(isCapabilityDeclared("family.profilesLimit") ? { maxProfiles: getFamilyProfilesLimit() } : {}),
+  });
 
   registerFamilyRoute(app, "adminSwitches", async () => adminSwitches());
 
   registerFamilyRoute(app, "adminSetSwitches", async (request) => {
-    const patch = adminSwitchesBodySchema.parse(request.body);
+    const { maxProfiles, ...patch } = adminSwitchesBodySchema.parse(request.body);
     const before = getFamilySwitches();
     const after = await setFamilySwitches(patch);
+    // La limite de profils : la baisser ne retire personne, seuls les ajouts au-delà sont refusés ;
+    // chaque famille relit son aperçu (`limits.maxProfiles`) pour griser « Inviter ».
+    if (maxProfiles !== undefined && isCapabilityDeclared("family.profilesLimit")) {
+      const previous = getFamilyProfilesLimit();
+      const limit = await setFamilyProfilesLimit(maxProfiles);
+      if (limit !== previous) {
+        console.log(`[family] Profils par famille : ${limit} au plus`);
+        await notifyAllFamilies();
+        familySettingsChanged();
+      }
+    }
     if (before.families && !after.families) await endSessionsOfKinds(["member", "guest"], "families_disabled");
     else if (after.families && before.guests && !after.guests) await endSessionsOfKinds(["guest"], "guests_disabled");
     if (before.guestRequests !== after.guestRequests) await notifyAllFamilies();

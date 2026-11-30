@@ -4,7 +4,7 @@ import { getJellyfinUsers } from "../watchTogether/usersCache";
 import { FAMILY_INVITATION_TTL_MS, type OutgoingInvitationDto } from "../../family/familyContract";
 import type { FamilyInvitationStatus } from "../../family/familyProtocol";
 import { capacityError, inviteBlock, sameUserId, type InviteHistory } from "../../family/familyRules";
-import { isReviewAccount, refuseReviewAccount, requireFamilies } from "./familyConfig";
+import { getFamilyProfilesLimit, isReviewAccount, refuseReviewAccount, requireFamilies } from "./familyConfig";
 import { requireCreation } from "./familyCreationRights";
 import { FamilyFailure, iso } from "./familyErrors";
 import { isFamilyGuest } from "./familyGuestMarkers";
@@ -104,7 +104,7 @@ export async function inviteMember(owner: Actor, inviteeUserId: string, now: num
     const existing = current?.family ?? null;
     if (existing && (await findProfile(existing.id, target.id))) throw new FamilyFailure("family.already_member", "Déjà dans la famille");
     const counts = existing ? await familyCounts(existing.id, now) : { members: 0, guests: 0, pendingInvitations: 0 };
-    const full = capacityError("member", counts);
+    const full = capacityError("member", counts, getFamilyProfilesLimit());
     if (full) throw new FamilyFailure(full, "Famille complète");
     const block = inviteBlock(await inviteHistory(owner.userId, target.id, now), now);
     if (block) {

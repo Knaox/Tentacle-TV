@@ -8,8 +8,14 @@
  * pour octet (commande de recopie : l'en-tête de `familyContract.ts`).
  */
 
-/** Profils d'une famille, propriétaire compris (invitations en attente comptées). */
+/** Profils d'une famille, propriétaire compris (invitations en attente comptées). Le PLAFOND du
+ *  contrat ; l'administration peut le baisser pour tout le serveur (`FAMILY_PROFILES_LIMIT_MIN`). */
 export const FAMILY_MAX_PROFILES = 6;
+/** La limite de profils par famille que l'administration règle (capacité `family.profilesLimit`,
+ *  `GET|PUT /api/admin/family` → `maxProfiles`) : de deux (le propriétaire et un autre) à
+ *  `FAMILY_MAX_PROFILES`, qui reste le défaut. La baisser ne retire personne : seuls les ajouts
+ *  au-delà (invitation, invité, acceptation) sont refusés (`family.full`). */
+export const FAMILY_PROFILES_LIMIT_MIN = 2;
 /** Invités d'une famille, au plus — tous créateurs confondus. */
 export const FAMILY_MAX_GUESTS = 3;
 /** Une invitation vaut sept jours. */

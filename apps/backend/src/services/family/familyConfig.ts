@@ -1,7 +1,9 @@
 import { getConfigValue, setConfigValue } from "../configStore";
 import { getPrisma, hasPrisma } from "../db";
 import { hasRequestExtension } from "../pluginRequests";
-import { FAMILY_CONTRACT_VERSION, type FamilyCapability, type FamilySwitches } from "../../family/familyContract";
+import { FAMILY_CONTRACT_VERSION, FAMILY_MAX_PROFILES, type FamilyCapability, type FamilySwitches } from "../../family/familyContract";
+import { familyProfilesLimitOf } from "../../family/familyRules";
+import { isCapabilityDeclared } from "../../serverCapabilities/declaredCapabilities";
 import { FamilyFailure } from "./familyErrors";
 
 /**
@@ -18,6 +20,24 @@ import { FamilyFailure } from "./familyErrors";
 export const FAMILY_ENABLED_KEY = "family_enabled";
 export const FAMILY_GUESTS_KEY = "family_guests_enabled";
 export const FAMILY_GUEST_REQUESTS_KEY = "family_guest_requests_enabled";
+/** 1.50.0 (`family.profilesLimit`) : la limite de profils par famille ; absente = le plafond. */
+export const FAMILY_MAX_PROFILES_KEY = "family_max_profiles";
+
+/**
+ * La limite de profils par famille EN VIGUEUR (propriétaire compris, invitations en attente
+ * comptées) : celle de l'administration, bornée (`familyProfilesLimitOf`) — seulement si ce
+ * serveur déclare `family.profilesLimit`, sinon le plafond d'avant.
+ */
+export function getFamilyProfilesLimit(): number {
+  if (!isCapabilityDeclared("family.profilesLimit")) return FAMILY_MAX_PROFILES;
+  return familyProfilesLimitOf(getConfigValue(FAMILY_MAX_PROFILES_KEY));
+}
+
+/** Pose la limite (déjà validée par le schéma du corps) ; rend celle qui vaut désormais. */
+export async function setFamilyProfilesLimit(maxProfiles: number): Promise<number> {
+  await setConfigValue(FAMILY_MAX_PROFILES_KEY, String(familyProfilesLimitOf(maxProfiles)));
+  return getFamilyProfilesLimit();
+}
 
 export function getFamilySwitches(): FamilySwitches {
   return {

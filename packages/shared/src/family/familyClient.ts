@@ -91,8 +91,10 @@ export function familyActions(overview: FamilyOverviewDto): OwnerActions {
   const tally = { members: counts.members, guests: counts.guests, pendingInvitations: counts.pending };
   const creation = account.creation;
   const founding: FamilyErrorCode | null = !family && creation?.createFamily === false ? "family.create_family_denied" : null;
+  // La limite EN VIGUEUR que dit le serveur (1.50.0 : réglée par l'administration).
+  const max = overview.limits?.maxProfiles ?? FAMILY_MAX_PROFILES;
   return {
-    invite: base ?? (family?.role === "member" ? "family.not_owner" : founding ?? capacityError("member", tally)),
+    invite: base ?? (family?.role === "member" ? "family.not_owner" : founding ?? capacityError("member", tally, max)),
     addGuest:
       base ??
       (!switches.guests
@@ -100,7 +102,7 @@ export function familyActions(overview: FamilyOverviewDto): OwnerActions {
         : creation?.createGuests === false
           ? "family.create_guests_denied"
           : (founding ??
-            (family?.role === "member" && !family.rights.createGuests ? "family.guest_right_required" : capacityError("guest", tally)))),
+            (family?.role === "member" && !family.rights.createGuests ? "family.guest_right_required" : capacityError("guest", tally, max)))),
   };
 }
 

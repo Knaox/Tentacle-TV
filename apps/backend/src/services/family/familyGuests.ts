@@ -10,7 +10,7 @@ import type {
 } from "../../family/familyContract";
 import { canManageGuest, familyRightsOf } from "../../family/familyRights";
 import { capacityError, guestQuotaBlock, normalizeGuestName } from "../../family/familyRules";
-import { getFamilySwitches, isReviewAccount, refuseReviewAccount, requireGuests } from "./familyConfig";
+import { getFamilyProfilesLimit, getFamilySwitches, isReviewAccount, refuseReviewAccount, requireGuests } from "./familyConfig";
 import { requireCreation } from "./familyCreationRights";
 import { FamilyFailure, iso } from "./familyErrors";
 import { forgetFamilyGuests, isFamilyGuest } from "./familyGuestMarkers";
@@ -109,7 +109,7 @@ export async function createGuest(actor: Actor, body: { name: unknown; color: Fa
     if (!mine && before) await requireCreation(actor.userId, { founding: true, guest: true });
     const existing = mine?.family ?? null;
     const counts = existing ? await familyCounts(existing.id, now) : { members: 0, guests: 0, pendingInvitations: 0 };
-    const full = capacityError("guest", counts);
+    const full = capacityError("guest", counts, getFamilyProfilesLimit());
     if (full) throw new FamilyFailure(full, "Plus de place pour un invité");
     const key = fold(lockKey);
     const remembered = (recentCreations.get(key) ?? []).filter((at) => now - at < DAY_MS);

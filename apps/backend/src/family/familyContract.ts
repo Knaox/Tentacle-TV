@@ -70,6 +70,10 @@ export interface FamilyAdminSwitchesDto extends FamilySwitches {
   /** 1.30.0 : une extension active et configurée sait demander un titre (`hasRequestExtension`).
    *  Faux ou absent : l'interrupteur `guestRequests` ne se montre pas. */
   requestExtension?: boolean;
+  /** 1.50.0 (`family.profilesLimit`) : les profils d'une famille, au plus, propriétaire compris —
+   *  de `FAMILY_PROFILES_LIMIT_MIN` à `FAMILY_MAX_PROFILES` (le défaut). Absent : serveur d'avant,
+   *  `FAMILY_MAX_PROFILES`. Se règle par `PUT` avec les interrupteurs (`{ maxProfiles }`). */
+  maxProfiles?: number;
 }
 
 /** `GET /api/config` → `features.family`. ABSENT : serveur d'avant la Famille
@@ -283,6 +287,8 @@ export interface FamilyOverviewDto {
   /** Vide hors session personnelle, et pour un compte déjà dans une famille :
    *  une TV ne montre jamais d'invitation. */
   incoming: IncomingInvitationDto[];
+  /** `maxProfiles` : la limite EN VIGUEUR — celle de l'administration depuis 1.50.0
+   *  (`family.profilesLimit`), sinon `FAMILY_MAX_PROFILES`. */
   limits: { maxProfiles: number; maxGuests: number };
 }
 

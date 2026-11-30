@@ -374,6 +374,11 @@ export const SERVER_CAPABILITIES = {
    *  `/api/plugins/<id>/`. Sans elle : aucune page d'extension dessinée par l'app (les clients d'avant gardent
    *  leur iframe). */
   "plugins.views": "1.50.0",
+  /** La limite de PROFILS PAR FAMILLE réglée par l'administration (`GET|PUT /api/admin/family` →
+   *  `maxProfiles`, de 2 à `FAMILY_MAX_PROFILES`), appliquée par le serveur (`family.full` au-delà :
+   *  invitation, invité, acceptation) et rendue dans `limits.maxProfiles` de l'aperçu de la Famille.
+   *  Sans elle : aucun réglage dans l'administration, la limite fixe d'avant. */
+  "family.profilesLimit": "1.50.0",
   /** La CONNEXION RAPIDE vers ce serveur (`quickConnect/quickConnectContract.ts`, routes
    *  `/api/quick-connect/*`) : un nouvel appareil affiche un code — ou son QR code —, une session
    *  PERSONNELLE le valide ; une TV reçoit sa session d'appareil, un téléphone ou un ordinateur une

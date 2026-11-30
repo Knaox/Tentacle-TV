@@ -3,7 +3,6 @@ import type { CachedJellyfinUser } from "../watchTogether/usersCache";
 import {
   FAMILY_CONTRACT_VERSION,
   FAMILY_MAX_GUESTS,
-  FAMILY_MAX_PROFILES,
   type FamilyDto,
   type FamilyGuestRights,
   type FamilyOverviewDto,
@@ -14,7 +13,7 @@ import {
 } from "../../family/familyContract";
 import { familyRightsOf } from "../../family/familyRights";
 import type { FamilyCreationAllowed } from "../../family/familyRoles";
-import { getFamilySwitches, isReviewAccount } from "./familyConfig";
+import { getFamilyProfilesLimit, getFamilySwitches, isReviewAccount } from "./familyConfig";
 import { creationAllowedFor } from "./familyCreationRights";
 import { profilesWithPin } from "./familyPins";
 import { withParentalState } from "./familyGuestParental";
@@ -219,6 +218,6 @@ export async function buildOverview(caller: OverviewCaller, now: number): Promis
     // Familles coupées : une invitation ne s'accepte plus (`requireFamilies`) — elle se tait, gardée
     // pour le jour où l'administration les rallume.
     incoming: caller.personal && mine === null && switches.families ? await incomingOf(caller, users, now) : [],
-    limits: { maxProfiles: FAMILY_MAX_PROFILES, maxGuests: FAMILY_MAX_GUESTS },
+    limits: { maxProfiles: getFamilyProfilesLimit(), maxGuests: FAMILY_MAX_GUESTS },
   };
 }

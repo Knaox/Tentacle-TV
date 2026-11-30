@@ -10,6 +10,7 @@ import {
 import {
   afterPinFailure,
   canAcceptInvitation,
+  familyProfilesLimitOf,
   capacityError,
   defaultProfileColor,
   effectiveInvitationStatus,
@@ -81,6 +82,24 @@ describe("capacité", () => {
   it("garde sa place à une invitation acceptée", () => {
     expect(canAcceptInvitation({ members: 3, guests: 1 })).toBe(true);
     expect(canAcceptInvitation({ members: 2, guests: 3 })).toBe(false);
+  });
+
+  it("suit la limite réglée par l'administration", () => {
+    expect(capacityError("member", { members: 1, guests: 0, pendingInvitations: 0 }, 3)).toBeNull();
+    expect(capacityError("member", { members: 1, guests: 1, pendingInvitations: 0 }, 3)).toBe("family.full");
+    expect(capacityError("guest", { members: 0, guests: 1, pendingInvitations: 0 }, 2)).toBe("family.full");
+    expect(canAcceptInvitation({ members: 1, guests: 0 }, 3)).toBe(true);
+    expect(canAcceptInvitation({ members: 1, guests: 0 }, 2)).toBe(false);
+  });
+
+  it("lit la limite stockée, bornée de 2 au plafond", () => {
+    expect(familyProfilesLimitOf(undefined)).toBe(6);
+    expect(familyProfilesLimitOf("")).toBe(6);
+    expect(familyProfilesLimitOf("abc")).toBe(6);
+    expect(familyProfilesLimitOf("3.5")).toBe(6);
+    expect(familyProfilesLimitOf("4")).toBe(4);
+    expect(familyProfilesLimitOf(1)).toBe(2);
+    expect(familyProfilesLimitOf("12")).toBe(6);
   });
 });
 

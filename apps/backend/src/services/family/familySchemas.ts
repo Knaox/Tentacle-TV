@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { FAMILY_GUEST_PHOTO_MAX_BASE64, FAMILY_GUEST_PHOTO_TYPES, FAMILY_PROFILE_COLORS } from "../../family/familyContract";
+import {
+  FAMILY_GUEST_PHOTO_MAX_BASE64,
+  FAMILY_GUEST_PHOTO_TYPES,
+  FAMILY_MAX_PROFILES,
+  FAMILY_PROFILE_COLORS,
+  FAMILY_PROFILES_LIMIT_MIN,
+} from "../../family/familyContract";
 import { FAMILY_LAUNCH_ASK_PLATFORMS, FAMILY_PICKER_PLATFORMS, FAMILY_PICKER_PREFERENCE_PLATFORMS } from "../../family/familyPickerContract";
 import { FAMILY_CREATION_RIGHT_VALUES } from "../../family/familyRoles";
 
@@ -98,6 +104,8 @@ export const adminSwitchesBodySchema = z.object({
   families: z.boolean().optional(),
   guests: z.boolean().optional(),
   guestRequests: z.boolean().optional(),
+  /** 1.50.0 (`family.profilesLimit`) : les profils d'une famille, au plus. */
+  maxProfiles: z.number().int().min(FAMILY_PROFILES_LIMIT_MIN).max(FAMILY_MAX_PROFILES).optional(),
 });
 
 const launchModeSchema = z.enum(["off", "choice"]);

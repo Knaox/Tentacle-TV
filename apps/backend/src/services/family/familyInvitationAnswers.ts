@@ -1,7 +1,7 @@
 import { getPrisma } from "../db";
 import { FAMILY_SNOOZE_MS, type FamilyMembershipDto, type IncomingInvitationDto } from "../../family/familyContract";
 import { canAcceptInvitation, sameUserId } from "../../family/familyRules";
-import { isReviewAccount, requireFamilies } from "./familyConfig";
+import { getFamilyProfilesLimit, isReviewAccount, requireFamilies } from "./familyConfig";
 import { FamilyFailure } from "./familyErrors";
 import { isFamilyGuest } from "./familyGuestMarkers";
 import { type Actor, closeIncomingInvitations, invitationClosed, invitationNotFound, shortId } from "./familyInvitations";
@@ -52,7 +52,7 @@ export async function acceptInvitation(caller: Actor, id: string, now: number): 
       throw invitationClosed("cancelled");
     }
     if (await findProfile(family.id, caller.userId)) throw new FamilyFailure("family.already_member", "Déjà dans la famille");
-    if (!canAcceptInvitation(await familyCounts(family.id, now))) throw new FamilyFailure("family.full", "Famille complète");
+    if (!canAcceptInvitation(await familyCounts(family.id, now), getFamilyProfilesLimit())) throw new FamilyFailure("family.full", "Famille complète");
     // La ligne d'abord : si le compte vient d'entrer ailleurs (fondé sa
     // famille, accepté une autre invitation), l'unicité la refuse.
     let row;

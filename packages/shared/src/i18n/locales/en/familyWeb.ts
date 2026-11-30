@@ -235,6 +235,10 @@ export default {
     guestRequestsLevelDetail_off: "No guest requests, and nobody can allow it, administrators included. Boxes already ticked are suspended, not erased: turning it back on restores them.",
     guestRequestsLevelDetail_allowed: "Administrators, and accounts allowed on their page (Family). A guest's box only counts while the account that ticked it keeps the right.",
     guestRequestsLevelDetail_everyone: "Every account that manages guests, except those denied on their page (Family).",
+    // Server `family.profilesLimit` (1.50.0): the profile limit per family.
+    maxProfiles: "Profiles per family",
+    maxProfilesHint: "The most profiles a family can have, owner and guests included; a pending invitation holds its spot.",
+    maxProfilesDetail: "A family has at most {{max}} profiles. Lowering it removes no one: only additions beyond it are refused.",
   },
   accountRights: {
     title: "Family",
