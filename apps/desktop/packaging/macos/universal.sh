@@ -18,6 +18,8 @@ cp -R "$arm" "$out"
 done
 merged=0; single=0
 for exe in Tentacle tentacle-update; do
+  # L'assistant n'est pas dans un paquet de boutique (`package.sh`, TENTACLE_UPDATE_MANAGED_BY).
+  [[ -f "$arm/Contents/MacOS/$exe" ]] || continue
   lipo -create "$arm/Contents/MacOS/$exe" "$x64/Contents/MacOS/$exe" -output "$out/Contents/MacOS/$exe"
 done
 for lib in "$arm/Contents/Frameworks/"*.dylib; do

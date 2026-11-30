@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # L'APP macOS du bureau GPUI : `Tentacle.app` — le binaire GPUI (profil `release`, LTO complète),
-# l'assistant de remplacement des mises à jour (`tentacle-update`), libmpv et sa chaîne LGPL
+# l'assistant de remplacement des mises à jour (`tentacle-update`, HORS boutique seulement : un
+# paquet dont les mises à jour sont gérées — TENTACLE_UPDATE_MANAGED_BY — ne l'emporte pas, et le Mac
+# App Store refuse un exécutable sans le droit sandbox, 409 du 30/11/2026), libmpv et sa chaîne LGPL
 # minimale (MoltenVK et son manifeste sur Apple Silicon), les licences. Produit HORS du dépôt.
 # Repris de `apps/desktop/tools/package-mac.sh` (Apple Silicon) et du paquet du bureau Rust d'avant
 # (`ui/crates/tentacle-desktop/packaging/macos/package.sh` : Intel), réunis le 29/11/2026.
@@ -72,6 +74,10 @@ direct_features="$(jellyfin_direct_cargo_features)"
 if [[ -n "${TENTACLE_UPDATE_PUBLIC_KEYS:-}" && -z "${TENTACLE_UPDATE_FEED:-}" ]]; then
   export TENTACLE_UPDATE_FEED="$TENTACLE_UPDATE_FEED_BASE/${TENTACLE_UPDATE_CHANNEL:-stable}.json"
 fi
+# L'assistant ne sert qu'à l'app qui se remplace elle-même : une boutique ou un gestionnaire de
+# paquets met l'app à jour, le canal de l'app (`update/channel.rs`) ne l'appelle jamais.
+ship_helper=1
+[[ -z "${TENTACLE_UPDATE_MANAGED_BY:-}" ]] || ship_helper=0
 version="${TENTACLE_PACKAGE_VERSION:-$(sed -n 's/.*"desktop": *"\([0-9.]*\)".*/\1/p' versions.json)}"
 build="${TENTACLE_PACKAGE_BUILD:-$version}"
 
@@ -96,16 +102,18 @@ for a in "${arches[@]}"; do
     -p tentacle-gpui --locked --release ${target[@]+"${target[@]}"} $direct_features
   # Ce que porte le binaire, dit par lui-même (H-11) — avant toute retouche (signé par l'éditeur de liens).
   build_info_write "$out/tentacle-gpui" "$work/build-info-$a.json" "$version"
-  # L'assistant : espace RACINE (le moteur n'y est pas compilé).
-  CARGO_TARGET_DIR="$desktop_target" run_heavy cargo build -p tentacle-updater --bin tentacle-update \
-    --locked --release ${target[@]+"${target[@]}"}
   app="$work/$a/Tentacle.app"
   mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$app/Contents/Frameworks"
   cp "$out/tentacle-gpui" "$app/Contents/MacOS/Tentacle"
-  # L'assistant vit À CÔTÉ de l'exécutable : l'app le copie hors du paquet avant de s'en servir.
-  cp "$out/tentacle-update" "$app/Contents/MacOS/tentacle-update"
+  if [[ "$ship_helper" == 1 ]]; then
+    # L'assistant : espace RACINE (le moteur n'y est pas compilé). Il vit À CÔTÉ de l'exécutable :
+    # l'app le copie hors du paquet avant de s'en servir.
+    CARGO_TARGET_DIR="$desktop_target" run_heavy cargo build -p tentacle-updater --bin tentacle-update \
+      --locked --release ${target[@]+"${target[@]}"}
+    cp "$out/tentacle-update" "$app/Contents/MacOS/tentacle-update"
+    strip "$app/Contents/MacOS/tentacle-update"
+  fi
   TENTACLE_ARCH="$a" bash "$pack/embed-dylibs.sh" "$app" "$app/Contents/MacOS/Tentacle" "$chain/lib"
-  strip "$app/Contents/MacOS/tentacle-update"
   strip -x "$app/Contents/Frameworks/"*.dylib
   bash "$pack/licenses.sh" "$app/Contents/Resources/licenses" "$chain" "$a"
 done
@@ -133,6 +141,7 @@ if [[ -n "${TENTACLE_SIGN_IDENTITY:-}" ]]; then
   ents=()
   [[ -z "${TENTACLE_ENTITLEMENTS:-}" ]] || ents=(--entitlements "$TENTACLE_ENTITLEMENTS")
   for f in "$app/Contents/Frameworks/"*.dylib "$app/Contents/MacOS/tentacle-update"; do
+    [[ -e "$f" ]] || continue
     codesign --force --timestamp --options runtime --sign "$TENTACLE_SIGN_IDENTITY" "$f"
   done
   codesign --force --timestamp --options runtime --sign "$TENTACLE_SIGN_IDENTITY" ${ents[@]+"${ents[@]}"} "$app"
