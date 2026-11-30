@@ -152,7 +152,8 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 90
     env:
-      CARGO_TARGET_DIR: ${{ github.workspace }}/../rust-target
+      # Un VOISIN du dépôt, jamais `…/../…` : `actions/cache` refuse un chemin avec `..` (cache jamais gardé).
+      CARGO_TARGET_DIR: ${{ github.workspace }}-rust-target
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:

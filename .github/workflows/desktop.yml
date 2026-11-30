@@ -87,8 +87,9 @@ env:
   SIGN_APP: "Apple Distribution: Damien ROUGE (96K3M57W49)"
   SIGN_PKG: "3rd Party Mac Developer Installer: Damien ROUGE (96K3M57W49)"
   STORE_ID: "9NKHL0T84245"
-  # Le dossier de compilation hors du dépôt, comme sur le poste (`core/tools/env.sh`).
-  CARGO_TARGET_DIR: ${{ github.workspace }}/../desktop-target
+  # Le dossier de compilation hors du dépôt, comme sur le poste (`core/tools/env.sh`). Un VOISIN du dépôt, jamais
+  # `…/../…` : `actions/cache` refuse un chemin avec `..` (« Invalid pattern ») et le cache de cargo n'était jamais gardé.
+  CARGO_TARGET_DIR: ${{ github.workspace }}-desktop-target
 
 # Jeton en LECTURE par défaut : chaque job qui écrit (tag, Release, push,
 # image) le déclare lui-même, au plus juste.
