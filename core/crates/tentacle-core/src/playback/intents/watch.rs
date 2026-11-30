@@ -7,6 +7,7 @@ use ts_rs::TS;
 
 use crate::context::CoreContext;
 use crate::door::Refusal;
+use crate::offline::local_server::local_image;
 use crate::playback::watch::{EpisodesPanel, WatchItem, load_episodes_panel, load_watch_item};
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -44,22 +45,46 @@ pub enum PlaybackWatchAnswer {
 pub async fn handle(context: &CoreContext, intent: PlaybackWatchIntent) -> Result<PlaybackWatchAnswer, Refusal> {
     Ok(match intent {
         PlaybackWatchIntent::WatchItem { item_id } => {
-            PlaybackWatchAnswer::WatchItem(Box::new(load_watch_item(context, &item_id).await?))
+            let mut item = load_watch_item(context, &item_id).await?;
+            if crate::connectivity::offline_now(context) {
+                localize_watch_item(context, &mut item);
+            }
+            PlaybackWatchAnswer::WatchItem(Box::new(item))
         }
         PlaybackWatchIntent::WatchEpisodes {
             series_id,
             season_id,
             playing_item_id,
             playing_season_id,
-        } => PlaybackWatchAnswer::WatchEpisodes(Box::new(
-            load_episodes_panel(
+        } => {
+            let mut panel = load_episodes_panel(
                 context,
                 &series_id,
                 season_id.as_deref(),
                 &playing_item_id,
                 playing_season_id.as_deref(),
             )
-            .await?,
-        )),
+            .await?;
+            if crate::connectivity::offline_now(context) {
+                for row in &mut panel.episodes {
+                    row.image_url = local_image(context, &row.item_id, "Primary");
+                }
+            }
+            PlaybackWatchAnswer::WatchEpisodes(Box::new(panel))
+        }
     })
+}
+
+/// Hors ligne, les images de la séance sont celles que l'appareil GARDE (le décor de la série d'un
+/// épisode, la vignette d'un voisin), jamais une adresse du serveur (contrat du hors ligne, 4I).
+fn localize_watch_item(context: &CoreContext, item: &mut WatchItem) {
+    let decor = item.series_id.clone().unwrap_or_else(|| item.item_id.clone());
+    item.poster_url =
+        local_image(context, &decor, "Backdrop").or_else(|| local_image(context, &item.item_id, "Primary"));
+    for episode in [&mut item.previous_episode, &mut item.next_episode]
+        .into_iter()
+        .flatten()
+    {
+        episode.image_url = local_image(context, &episode.item_id, "Primary");
+    }
 }

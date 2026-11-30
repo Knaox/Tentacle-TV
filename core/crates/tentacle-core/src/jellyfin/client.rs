@@ -60,9 +60,9 @@ pub struct JellyfinAccess {
 /// Une requête à Jellyfin : un chemin, des paramètres, parfois un corps.
 #[derive(Clone, Debug)]
 pub struct JellyfinRequest {
-    method: HttpMethod,
-    path: String,
-    query: Vec<(String, String)>,
+    pub(crate) method: HttpMethod,
+    pub(crate) path: String,
+    pub(crate) query: Vec<(String, String)>,
     body: Option<Vec<u8>>,
     /// Le type du corps quand il n'est pas du JSON (une image envoyée : C-29).
     content_type: Option<&'static str>,
@@ -162,13 +162,19 @@ impl JellyfinClient {
         &self.access
     }
 
-    /// L'adresse d'un chemin de Jellyfin — SANS jeton (images, liens).
+    /// L'adresse d'un chemin de Jellyfin — SANS jeton (images, liens) ; une image gardée hors ligne : `file://`.
     pub fn url<K: AsRef<str>, V: AsRef<str>>(&self, path: &str, query: &[(K, V)]) -> String {
+        if let Some(local) = crate::offline::local_server::offline_image_url(&self.context, path) {
+            return local;
+        }
         build_url(&self.access.base_url, path, query)
     }
 
-    /// Envoie la requête et rend la réponse de succès, telle quelle.
+    /// Envoie la requête et rend la réponse de succès ; HORS LIGNE, rien ne part (« Jellyfin local », 4I).
     pub async fn send(&self, request: JellyfinRequest) -> Result<HttpResponse, JellyfinError> {
+        if crate::connectivity::offline_now(&self.context) {
+            return crate::offline::local_server::serve_jellyfin(&self.context, &request);
+        }
         let Some(relay) = &self.relay else {
             return self.send_on(&self.access, request, RetryPlan::FULL).await;
         };

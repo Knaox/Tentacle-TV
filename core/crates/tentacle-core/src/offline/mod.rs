@@ -12,6 +12,7 @@ pub mod engine;
 pub mod events;
 mod features;
 pub mod intents;
+pub mod local_server;
 pub mod rights;
 pub mod rules;
 pub mod runtime;

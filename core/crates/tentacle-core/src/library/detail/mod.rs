@@ -15,6 +15,7 @@ pub mod images;
 pub mod iso_date;
 pub mod item_extras;
 pub mod license;
+pub mod offline_scrub;
 pub mod person;
 pub mod person_page;
 #[cfg(test)]

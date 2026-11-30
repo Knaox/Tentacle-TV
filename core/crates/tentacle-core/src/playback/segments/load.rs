@@ -55,6 +55,11 @@ pub async fn load_playback_segments(
         return Err(Refusal("invalid_item_id"));
     }
     let session = context.session.current().ok_or(Refusal("no_session"))?;
+    // Hors ligne : les passages GARDÉS avec le titre (`meta/<id>/segments.json`, sinon ses chapitres) —
+    // « passer l'intro / le générique » marche sans serveur (contrat du hors ligne, vague 4I).
+    if crate::connectivity::offline_now(context) {
+        return Ok(crate::offline::local_server::open(context).map(|local| local.segments(item_id)));
+    }
     Ok(match session.mode {
         SessionMode::Server => from_server(context, item_id).await,
         SessionMode::Direct => Some(from_jellyfin(context, &context.jellyfin()?, &session.user.id, item_id).await),

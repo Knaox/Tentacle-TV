@@ -73,6 +73,11 @@ pub async fn sync(context: &CoreContext, scope: OfflineSyncScope, force: bool) -
     let Some(user_id) = viewer(context)? else {
         return Ok(OfflineSyncResult::default());
     };
+    // Hors ligne : rien à pousser ni à tirer (le « Jellyfin local » rendrait l'état de l'appareil
+    // comme s'il venait du serveur) — le tour attend le retour du réseau.
+    if crate::connectivity::offline_now(context) {
+        return Ok(OfflineSyncResult::default());
+    }
     // Déjà en vol : on attend sa fin, et on rend ce qu'il a fait.
     if context.read_state(|state: &OfflineState| state.local.syncing) {
         while context.read_state(|state: &OfflineState| state.local.syncing) {
@@ -204,7 +209,7 @@ pub async fn pull_one(context: &CoreContext, item_id: &str) -> Result<bool, Refu
     let Some(user_id) = viewer(context)? else {
         return Ok(false);
     };
-    if context.read_state(|state: &OfflineState| state.local.syncing) {
+    if context.read_state(|state: &OfflineState| state.local.syncing) || crate::connectivity::offline_now(context) {
         return Ok(false);
     }
     let ids = vec![item_id.to_owned()];
