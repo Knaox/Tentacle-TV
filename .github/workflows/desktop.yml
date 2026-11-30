@@ -315,8 +315,11 @@ jobs:
         # molten-vk : la libMoltenVK embarquée (Apple Silicon) et sa licence ; nlohmann-json : sa licence (paquet-deps.sh).
         run: brew install meson ninja nasm pkgconf cmake molten-vk nlohmann-json
 
+      # Restauration et sauvegarde SÉPARÉES : `actions/cache` ne sauve qu'à la fin d'un job RÉUSSI ; un envoi refusé
+      # par Apple jetait ainsi les ~2 h de la chaîne (vécu le 30/11). La chaîne se garde dès qu'elle est construite.
       - name: Cache de la chaîne de lecture (arm64, x86_64)
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        id: chain-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cache/tentacle-desktop/deps
           key: mac-chain-${{ hashFiles('apps/desktop/packaging/deps/**', 'apps/desktop/packaging/macos/deps/**') }}
@@ -332,8 +335,16 @@ jobs:
           [ -f "$deps/mac-x86_64/prefix/lib/libmpv.2.dylib" ] || bash apps/desktop/packaging/macos/deps/mac-x86_64.sh
           ls -l "$deps/paquet/prefix/lib/libmpv.2.dylib" "$deps/mac-x86_64/prefix/lib/libmpv.2.dylib"
 
+      - name: Garder la chaîne de lecture
+        if: steps.chain-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/tentacle-desktop/deps
+          key: ${{ steps.chain-cache.outputs.cache-primary-key }}
+
       - name: Cache de cargo
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        id: cargo-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             ~/.cargo/registry/index
@@ -381,6 +392,16 @@ jobs:
           bash apps/desktop/packaging/macos/package.sh
           productbuild --component "$TENTACLE_DIST/Tentacle.app" /Applications \
             --sign "$SIGN_PKG" "$GITHUB_WORKSPACE/Tentacle-TV.pkg"
+
+      - name: Garder le cache de cargo
+        if: steps.cargo-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ${{ env.CARGO_TARGET_DIR }}
+          key: ${{ steps.cargo-cache.outputs.cache-primary-key }}
 
       - name: Upload .pkg artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
