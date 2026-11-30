@@ -5,7 +5,7 @@ import en from "./locales/en";
 
 const NAMESPACES = [
   "common", "auth", "player", "admin",
-  "tickets", "pairing", "preferences", "about", "notifications", "nav",
+  "tickets", "pairing", "quickConnect", "preferences", "about", "notifications", "nav",
   "adminPlugins", "adminInvites", "adminServices", "adminMetadata", "adminJellyfin", "adminRecommended", "media", "errors", "profile", "disclaimer",
   "watchTogether", "downloads", "easterEggs", "reco", "whatsNew", "offline", "sessions", "search",
   "cards", "library", "watchlist", "favorites", "swipe",

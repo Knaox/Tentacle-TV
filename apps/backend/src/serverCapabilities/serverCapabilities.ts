@@ -374,6 +374,14 @@ export const SERVER_CAPABILITIES = {
    *  `/api/plugins/<id>/`. Sans elle : aucune page d'extension dessinée par l'app (les clients d'avant gardent
    *  leur iframe). */
   "plugins.views": "1.50.0",
+  /** La CONNEXION RAPIDE vers ce serveur (`quickConnect/quickConnectContract.ts`, routes
+   *  `/api/quick-connect/*`) : un nouvel appareil affiche un code — ou son QR code —, une session
+   *  PERSONNELLE le valide ; une TV reçoit sa session d'appareil, un téléphone ou un ordinateur une
+   *  session de COMPTE (un jeton Jellyfin frappé pour lui). Le code désigne, un secret de l'appareil
+   *  retire ; `GET /api/config` porte `serverId`, `serverName` et `features.quickConnect`, et le serveur
+   *  répond à la détection du réseau local (UDP 7360). Sans elle : « Jumeler une TV » et son code de
+   *  quatre caractères, comme avant ; un téléphone se connecte par mot de passe. */
+  "account.quickConnect": "1.50.0",
 } as const satisfies Record<string, string>;
 
 export type ServerCapability = keyof typeof SERVER_CAPABILITIES;

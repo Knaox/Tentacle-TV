@@ -4,6 +4,7 @@ import player from "./player";
 import admin from "./admin";
 import tickets from "./tickets";
 import pairing from "./pairing";
+import quickConnect from "./quickConnect";
 import preferences from "./preferences";
 import about from "./about";
 import notifications from "./notifications";
@@ -73,7 +74,7 @@ import octaveShell from "./octaveShell";
 
 export default {
   common, auth, player, admin,
-  tickets, pairing, preferences, about, notifications, nav,
+  tickets, pairing, quickConnect, preferences, about, notifications, nav,
   adminPlugins, adminInvites, adminServices, adminMetadata, adminJellyfin, adminRecommended, media, errors, profile, disclaimer,
   watchTogether, downloads, easterEggs, reco, whatsNew, offline, sessions, search,
   cards, library, watchlist, favorites, swipe,
