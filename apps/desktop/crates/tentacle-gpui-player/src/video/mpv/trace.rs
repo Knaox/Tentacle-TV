@@ -123,6 +123,7 @@ const SNAPSHOT: &[&str] = &[
     "paused-for-cache",
     "hwdec-current",
     "current-vo",
+    "current-ao",
     "frame-drop-count",
     "decoder-frame-drop-count",
     "vo-delayed-frame-count",

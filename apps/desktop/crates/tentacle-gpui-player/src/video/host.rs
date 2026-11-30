@@ -80,7 +80,14 @@ impl SurfaceHost {
     /// Un cœur de mpv neuf ; ses évènements partent étiquetés `generation` (un cœur remplacé
     /// se tait : ses évènements tardifs s'écartent).
     pub(crate) fn create_core(&self, generation: u64, observed: &[&str]) -> Result<MpvCore, CoreError> {
-        let options = super::options::init_options(crate::hooks::silent());
+        let mut options = super::options::init_options(crate::hooks::silent());
+        // Banc des sauts (I-1) : une VRAIE sortie son (son horloge, sa latence), en sourdine et à
+        // volume nul — `TENTACLE_BENCH_AO=coreaudio`. Rien n'est audible ; le son du Mac n'est pas touché.
+        if let Some(ao) = crate::hooks::bench_var("TENTACLE_BENCH_AO").and_then(|v| v.into_string().ok()) {
+            let ao: &'static str = Box::leak(ao.into_boxed_str());
+            options.retain(|(name, _)| !matches!(*name, "ao" | "mute" | "volume"));
+            options.extend([("ao", ao), ("mute", "yes"), ("volume", "0")]);
+        }
         let tx = self.events.clone().ok_or(CoreError::Mpv(-1))?;
         MpvCore::create(&options, observed, generation, tx)
     }
