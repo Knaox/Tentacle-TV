@@ -93,7 +93,12 @@ close_modal()
 time.sleep(60)
 measure("accueil")
 # L'aperçu d'une carte (la mini-carte et sa bande-annonce, mpv) : en cours, puis arrêté.
-marks = [m for m in ask("find", name="card.").get("marks", []) if m["name"].count(".") == 1 and 150 < m["y"] < 800]
+marks = [
+    m
+    for m in ask("find", name="card.").get("marks", [])
+    if m["name"].count(".") == 1 and 100 < m["y"] + m["height"] / 2 < 860 and m["width"] > 40
+]
+print(f"cartes visibles : {len(marks)}", flush=True)
 if marks:
     card = marks[0]
     ask("pointer", x=card["x"] + card["width"] / 2, y=card["y"] + card["height"] / 2)
