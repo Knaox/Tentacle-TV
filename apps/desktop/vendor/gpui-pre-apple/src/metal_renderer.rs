@@ -20,7 +20,7 @@ use objc2_foundation::{NSRange, NSString};
 use objc2_metal::MTLCopyAllDevices;
 use objc2_metal::{
     MTLBlendFactor, MTLBlendOperation, MTLBuffer, MTLClearColor, MTLCommandBuffer,
-    MTLCommandEncoder, MTLCommandQueue, MTLCreateSystemDefaultDevice, MTLDevice, MTLDrawable,
+    MTLCommandEncoder, MTLCommandQueue, MTLCreateSystemDefaultDevice, MTLDevice,
     MTLGPUFamily, MTLLibrary, MTLLoadAction, MTLPixelFormat, MTLPrimitiveType,
     MTLRenderCommandEncoder, MTLRenderPassDescriptor, MTLRenderPipelineDescriptor,
     MTLRenderPipelineState, MTLResourceOptions, MTLStorageMode, MTLStoreAction, MTLTexture,
@@ -617,33 +617,47 @@ impl MetalRenderer {
         }
     }
 
-    // TENTACLE (retouche n° 1) : le `draw` d'origine, inchangé.
+    // TENTACLE (retouche n° 1) : le `draw` d'origine, en deux temps — l'image RENDUE (`prepare_page`),
+    // puis PRÉSENTÉE (`present_page`). La découpe du verre prend toutes ses images AVANT de changer un
+    // cadre (I-3, `glass_split/overlay.rs`) ; sans verre, les deux temps se suivent, comme avant.
     fn draw_page(&mut self, scene: &Scene) {
+        if let Some(page) = self.prepare_page(scene) {
+            self.present_page(page);
+        }
+    }
+
+    // TENTACLE (retouche n° 1) : la page rendue, pas encore présentée.
+    fn prepare_page(&mut self, scene: &Scene) -> Option<glass_split::Prepared> {
         let layer = match &self.layer {
             Some(l) => l.clone(),
             None => {
                 log::error!(
                     "draw() called on headless renderer - use render_scene_to_image() instead"
                 );
-                return;
+                return None;
             }
         };
         let drawable = match &mut self.display_link_mode {
             DisplayLinkMode::Attached { drawable } => {
                 let Some(drawable) = drawable.take() else {
                     log::error!("skipped a frame drawn outside its display link's update");
-                    return;
+                    return None;
                 };
                 drawable
             }
             DisplayLinkMode::Detached => {
+                let waited = glass_split::trace_on().then(std::time::Instant::now);
                 let Some(drawable) = layer.nextDrawable() else {
                     log::error!(
                         "failed to retrieve next drawable, drawable size: {:?}",
                         layer.drawableSize()
                     );
-                    return;
+                    return None;
                 };
+                // TENTACLE (retouche n° 1) : banc — l'attente d'une image libre.
+                if let (Some(n), Some(at)) = (self.glass_frame, waited) {
+                    glass_split::trace_wait(n, "page", at.elapsed());
+                }
                 drawable
             }
         };
@@ -660,26 +674,21 @@ impl MetalRenderer {
             Ok(command_buffer) => command_buffer,
             Err(error) => {
                 log::error!("failed to render: {error:#}");
-                return;
+                return None;
             }
         };
+        Some(glass_split::Prepared {
+            layer,
+            drawable,
+            command_buffer,
+        })
+    }
 
-        // TENTACLE (retouche n° 1) : verre vivant → présentée dans la transaction (D-29).
+    // TENTACLE (retouche n° 1) : présente la page rendue ; verre vivant → DANS la transaction (D-29).
+    fn present_page(&self, page: glass_split::Prepared) {
         let in_transaction = self.presents_with_transaction || self.glass_sync;
-        if layer.presentsWithTransaction() != in_transaction {
-            layer.setPresentsWithTransaction(in_transaction);
-        }
-        if let Some(n) = self.glass_frame.filter(|_| glass_split::trace_on()) {
-            glass_split::trace_watch(n, "page", ProtocolObject::from_ref(&*drawable));
-        }
-        if in_transaction {
-            command_buffer.commit();
-            command_buffer.waitUntilScheduled();
-            drawable.present();
-        } else {
-            command_buffer.presentDrawable(ProtocolObject::from_ref(&*drawable));
-            command_buffer.commit();
-        }
+        let what = self.glass_frame.map(|n| (n, "page".to_owned()));
+        page.present(in_transaction, what);
     }
 
     fn render_frame(

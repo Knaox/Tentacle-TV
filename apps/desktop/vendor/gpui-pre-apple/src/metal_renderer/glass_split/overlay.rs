@@ -7,17 +7,13 @@
 use std::mem;
 
 use gpui::{Bounds, ScaledPixels, Scene};
-use objc2::rc::Retained;
-use objc2::runtime::ProtocolObject;
-use objc2_metal::{MTLCommandBuffer, MTLDrawable, MTLPixelFormat, MTLTexture};
-use objc2_core_foundation::CGSize;
-use objc2_quartz_core::{CAMetalDrawable, CAMetalLayer};
+use objc2_quartz_core::CAMetalLayer;
 
 use super::super::MetalRenderer;
 use super::assign::{self, KINDS};
 use super::ink::{InkMap, Inks};
 use super::sample::{self, Below, Measures, Request, Texture};
-use super::{GlassRegion, LiveGlass, OverlayLayer, local, regions, same, sync, trace, with_host};
+use super::{GlassRegion, LiveGlass, OverlayLayer, Prepared, layer, local, regions, same, sync, trace, with_host};
 
 /// Ce que la découpe garde d'une image à l'autre (aucune allocation au fil des images).
 #[derive(Default)]
@@ -32,6 +28,8 @@ pub(crate) struct GlassState {
     /// Ce que montre chaque couche « dessus » (sa dernière image présentée), à quelle place, et
     /// cette image (le ton d'un verre posé au-dessus s'y mesure).
     shown: Vec<Option<(Scene, Bounds<ScaledPixels>, Texture)>>,
+    /// Les images rendues de cette image, en attente de présentation (vidée à chaque image).
+    pending: Vec<Option<Prepared>>,
     /// Les tons mesurés, en route depuis le processeur graphique.
     measures: Measures,
     /// L'image d'avant avait des verres posés (ou des couches « dessus ») à retirer.
@@ -84,7 +82,7 @@ fn draw(renderer: &mut MetalRenderer, scene: &Scene, state: &mut GlassState) {
     let wanted = if state.live.is_empty() { 0 } else { top as usize };
     while state.layers.len() < wanted {
         state.layers.push(OverlayLayer {
-            layer: new_overlay(renderer, &page_layer),
+            layer: layer::new_overlay(renderer, &page_layer),
             frame: Bounds::default(),
         });
     }
@@ -107,7 +105,7 @@ fn draw(renderer: &mut MetalRenderer, scene: &Scene, state: &mut GlassState) {
     for (overlay, scene) in state.layers.iter_mut().zip(&mut state.overlays) {
         overlay.frame = local::frame_of(scene, page).unwrap_or_default();
         local::shift(scene, overlay.frame.origin.x.0, overlay.frame.origin.y.0);
-        fit(&overlay.layer, &page_layer, overlay.frame);
+        layer::fit(&overlay.layer, &page_layer, overlay.frame);
     }
     // D-29 : la pose des verres, la page et les couches « dessus » dans UNE transaction (`sync`).
     renderer.glass_sync = sync::enabled();
@@ -124,36 +122,78 @@ fn draw(renderer: &mut MetalRenderer, scene: &Scene, state: &mut GlassState) {
         state.last_geometry = geometry;
         renderer.glass_frame = Some(state.frame);
     }
-    if renderer.glass_sync {
-        sync::quiet_transaction();
+    // I-3, I-4, I-5 : toutes les images RENDUES d'abord (`nextDrawable` peut valider la transaction
+    // en cours quand il attend), les cadres posés ensuite, tout présenté enfin (`present`).
+    // `TENTACLE_GLASS_ORDER=old` : l'ordre d'avant, les cadres d'abord (banc de comparaison).
+    let place_first = sync::place_first();
+    let mut probe = None;
+    if place_first {
+        place(renderer, &page_layer, state, wanted);
+        probe = trace::FlushProbe::arm(&state.layers);
     }
-    if wanted > 0 || state.placed {
-        with_host(|host| host.place(&page_layer, &state.live, &state.layers));
+    let page = renderer.prepare_page(&state.page);
+    if let Some(probe) = &mut probe {
+        probe.check(state.frame, "page");
     }
-    state.placed = wanted > 0;
-    renderer.draw_page(&state.page);
     let n = state.frame;
-    for (level, ((overlay, scene), shown)) in state.layers.iter().zip(&mut state.overlays).zip(&mut state.shown).enumerate() {
+    let mut rendered = mem::take(&mut state.pending);
+    rendered.clear();
+    for (level, ((overlay, scene), shown)) in state.layers.iter_mut().zip(&state.overlays).zip(&state.shown).enumerate() {
         let frame = overlay.frame;
         if frame.is_empty() || shown.as_ref().is_some_and(|(seen, at, _)| *at == frame && same::same(seen, scene)) {
             if trace::on() {
                 trace::detail(format!("R {n} o{} kept", level + 1));
             }
+            rendered.push(None);
             continue;
         }
         if trace::on() {
             trace::detail(format!("R {n} o{} drawn", level + 1));
         }
-        if let Some(texture) = draw_overlay(renderer, &overlay.layer, scene, (n, level + 1)) {
-            // L'image présentée est gardée (échangée : aucune allocation).
-            let mut kept = shown.take().map(|(seen, _, _)| seen).unwrap_or_default();
-            mem::swap(&mut kept, scene);
-            *shown = Some((kept, frame, texture));
-        } else {
-            *shown = None;
+        let prepared = layer::render(renderer, &overlay.layer, scene, (n, level + 1));
+        if let Some(probe) = &mut probe {
+            probe.check(n, &format!("o{}", level + 1));
         }
+        if prepared.is_none() && !place_first {
+            // Pas d'image : la couche garde son cadre ET son image d'avant, jamais l'un sans l'autre
+            // (sans image montrée, elle se cache) ; elle se redessine à l'image suivante.
+            overlay.frame = shown.as_ref().map_or_else(Bounds::default, |(_, at, _)| *at);
+        }
+        rendered.push(prepared);
     }
+    if !place_first {
+        place(renderer, &page_layer, state, wanted);
+    }
+    if let Some(page) = page {
+        renderer.present_page(page);
+    }
+    let in_transaction = renderer.presents_with_transaction || renderer.glass_sync;
+    for (level, ((overlay, scene), (shown, prepared))) in
+        state.layers.iter().zip(&mut state.overlays).zip(state.shown.iter_mut().zip(rendered.drain(..))).enumerate()
+    {
+        let Some(prepared) = prepared else {
+            continue;
+        };
+        let texture = layer::texture_of(&prepared);
+        prepared.present(in_transaction, trace::on().then(|| (n, format!("o{}", level + 1))));
+        // L'image présentée est gardée (échangée : aucune allocation).
+        let mut kept = shown.take().map(|(seen, _, _)| seen).unwrap_or_default();
+        mem::swap(&mut kept, scene);
+        *shown = Some((kept, overlay.frame, texture));
+    }
+    state.pending = rendered;
     measure(renderer, state);
+}
+
+/// La pose des verres et des couches « dessus » (l'hôte), dans la transaction du tour de boucle.
+fn place(renderer: &MetalRenderer, page_layer: &CAMetalLayer, state: &mut GlassState, wanted: usize) {
+    if renderer.glass_sync {
+        sync::quiet_transaction();
+    }
+    if wanted > 0 || state.placed {
+        with_host(|host| host.place(page_layer, &state.live, &state.layers));
+    }
+    state.placed = wanted > 0;
 }
 
 /// Banc : verres déclarés (ordres, boîte), retenus (niveau), couches « dessus », glyphes de la page.
@@ -224,71 +264,4 @@ pub(crate) fn without_glass(scene: &Scene) -> Option<Scene> {
     let mut page = Scene::default();
     assign::split_into(scene, &targets, &mut page, &mut [], None);
     Some(page)
-}
-
-/// Une couche « dessus » configurée comme la page, transparente.
-fn new_overlay(renderer: &MetalRenderer, page: &CAMetalLayer) -> Retained<CAMetalLayer> {
-    let layer = CAMetalLayer::new();
-    layer.setDevice(Some(&renderer.device));
-    layer.setPixelFormat(MTLPixelFormat::BGRA8Unorm);
-    layer.setColorspace(page.colorspace().as_deref());
-    layer.setOpaque(false);
-    layer.setMaximumDrawableCount(3);
-    // Lisible : le ton d'un verre posé au-dessus s'y mesure.
-    layer.setFramebufferOnly(false);
-    // Une couche « dessus » ne doit jamais tenir le fil principal : sans image libre, on passe.
-    layer.setAllowsNextDrawableTimeout(true);
-    layer
-}
-
-/// L'image de la couche à la taille de sa place (pixels), l'échelle de la page.
-fn fit(layer: &CAMetalLayer, page: &CAMetalLayer, frame: Bounds<ScaledPixels>) {
-    let size = CGSize::new(f64::from(frame.size.width.0), f64::from(frame.size.height.0));
-    if !frame.is_empty() && layer.drawableSize() != size {
-        layer.setDrawableSize(size);
-    }
-    let scale = page.contentsScale();
-    if layer.contentsScale() != scale {
-        layer.setContentsScale(scale);
-    }
-}
-
-/// Rend et présente une couche « dessus » ; son image, ou `None` si rien n'a pu être présenté.
-fn draw_overlay(renderer: &mut MetalRenderer, layer: &CAMetalLayer, scene: &Scene, (n, level): (u64, usize)) -> Option<Texture> {
-    let Some(drawable) = layer.nextDrawable() else {
-        log::error!("verre natif : aucune image libre pour une couche « dessus »");
-        return None;
-    };
-    if trace::on() {
-        trace::watch(n, &format!("o{level}"), ProtocolObject::from_ref(&*drawable));
-    }
-    let texture = drawable.texture();
-    let viewport = gpui::size(
-        (texture.width() as i32).into(),
-        (texture.height() as i32).into(),
-    );
-    // Pendant un redimensionnement, GPUI présente la page DANS la transaction de la fenêtre : la
-    // couche « dessus » fait de même, sinon elle décroche de la page et des verres. Verre vivant :
-    // toujours (D-29, `sync`) — son cadre change dans la transaction, son image avec lui.
-    let in_transaction = renderer.presents_with_transaction || renderer.glass_sync;
-    if layer.presentsWithTransaction() != in_transaction {
-        layer.setPresentsWithTransaction(in_transaction);
-    }
-    match renderer.render_frame(scene, &texture, viewport) {
-        Ok(command_buffer) => {
-            if in_transaction {
-                command_buffer.commit();
-                command_buffer.waitUntilScheduled();
-                drawable.present();
-            } else {
-                command_buffer.presentDrawable(ProtocolObject::from_ref(&*drawable));
-                command_buffer.commit();
-            }
-            Some(texture)
-        }
-        Err(error) => {
-            log::error!("verre natif : couche « dessus » non rendue : {error:#}");
-            None
-        }
-    }
 }

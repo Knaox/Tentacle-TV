@@ -56,6 +56,49 @@ pub(crate) fn detail(line: String) {
     }
 }
 
+/// L'attente d'une image libre (`nextDrawable`) : `W <n> <couche> <ms>`, au-delà de 0,3 ms seulement.
+pub(crate) fn wait(n: u64, what: &str, waited: std::time::Duration) {
+    let ms = waited.as_secs_f64() * 1000.0;
+    if ms > 0.3 {
+        detail(format!("W {n} {what} {ms:.2}"));
+    }
+}
+
+/// Banc de I-3 : les couches « dessus » dont le cadre posé n'est pas encore VALIDÉ (sa couche de
+/// présentation ne l'a pas) — relu après chaque `nextDrawable` : un cadre validé entre-temps l'a été
+/// PAR cet appel (`X <n> <après quoi> o<niveau>`), avant que son image ne soit présentée.
+pub(crate) struct FlushProbe(Vec<(usize, objc2::rc::Retained<objc2_quartz_core::CAMetalLayer>)>);
+
+fn committed(layer: &objc2_quartz_core::CALayer) -> bool {
+    // SAFETY : `presentationLayer`, propriété publique de CALayer, lue sur le fil principal.
+    unsafe { layer.presentationLayer() }.is_some_and(|shown| shown.frame() == layer.frame() && shown.bounds() == layer.bounds())
+}
+
+impl FlushProbe {
+    pub(crate) fn arm(layers: &[super::OverlayLayer]) -> Option<Self> {
+        on().then(|| {
+            Self(
+                layers
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, l)| !committed(&l.layer))
+                    .map(|(i, l)| (i, l.layer.clone()))
+                    .collect(),
+            )
+        })
+    }
+
+    pub(crate) fn check(&mut self, n: u64, after: &str) {
+        self.0.retain(|(i, layer)| {
+            let done = committed(layer);
+            if done {
+                detail(format!("X {n} {after} o{}", i + 1));
+            }
+            !done
+        });
+    }
+}
+
 /// Retient l'instant où `drawable` (la page ou une couche) arrive à l'écran.
 pub(crate) fn watch(n: u64, what: &str, drawable: &ProtocolObject<dyn MTLDrawable>) {
     let Some(trace) = trace() else {

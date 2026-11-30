@@ -16,8 +16,10 @@
 //! habit, dessiné comme avant. Sans sentinelle, rien ne change : le chemin de GPUI, tel quel.
 pub mod assign;
 mod ink;
+mod layer;
 mod local;
 mod overlay;
+mod present;
 mod same;
 mod sample;
 mod sync;
@@ -31,7 +33,8 @@ use objc2_quartz_core::CAMetalLayer;
 
 pub use ink::InkMap;
 pub(super) use overlay::{GlassState, draw_split};
-pub(super) use trace::{on as trace_on, watch as trace_watch};
+pub(crate) use present::Prepared;
+pub(super) use trace::{on as trace_on, wait as trace_wait};
 #[cfg(any(test, feature = "bench-support", feature = "test-support"))]
 pub(super) use overlay::without_glass;
 

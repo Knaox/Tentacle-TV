@@ -75,3 +75,20 @@ refermé, ils s'en vont.
 GPUI ne pose la cible d'un dépôt (`on_drop`, `drag_over`) qu'à l'image suivant le départ du glisser :
 `down`, des `pointer` avec `"pressed": true` espacés de quelques dizaines de millisecondes, puis `up`.
 `apps/desktop/bench/drag.py <port> x0 y0 x1 y1 [pas]` le joue.
+
+## Voir la COMPOSITION, image par image (`winrec`, `winspike`)
+
+`shot` relit le GPU : il ne voit ni les verres natifs ni les couches Metal « dessus » telles qu'AppKit les COMPOSE.
+Un défaut de composition (un cadre de couche qui arrive une trame avant son image : I-3, I-4, I-5 de la vague 4I)
+se voit par ScreenCaptureKit, sur la fenêtre du banc même poussée au coin hors de l'écran :
+
+```bash
+swiftc -O apps/desktop/bench/winrec.swift -o /tmp/winrec && swiftc -O apps/desktop/bench/winspike.swift -o /tmp/winspike
+WINREC_HALF=1 /tmp/winrec <pid> /tmp/rec 20 0,0,1440,900 &   # chaque trame COMPOSÉE qui change (PNG + times.txt)
+apps/desktop/bench/ask.py <port> …                           # la rafale, pendant ce temps
+/tmp/winspike /tmp/rec                                       # images transitoires (fantômes d'une ou deux trames)
+WINSPIKE_SCALE=1 /tmp/winspike /tmp/rec ref 8 60,425,400,30  # une zone qui ne doit pas changer, contre sa référence
+```
+
+Exige l'autorisation « Enregistrement de l'écran » du terminal. Les instants de `times.txt` sont ceux de l'horloge de
+l'hôte, comme ceux de `TENTACLE_GLASS_TRACE` : une image fautive se relie à SA ligne de trace (`F`, `D`, `W`, `S`).

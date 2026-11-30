@@ -33,3 +33,10 @@ pub(crate) fn quiet_transaction() {
         }
     }
 }
+
+/// I-3 (vague 4I) : `TENTACLE_GLASS_ORDER=old` pose les cadres AVANT de prendre les images (l'ordre
+/// d'avant, banc de comparaison) ; par défaut, les images d'abord (`present`).
+pub(crate) fn place_first() -> bool {
+    static OLD: OnceLock<bool> = OnceLock::new();
+    *OLD.get_or_init(|| std::env::var("TENTACLE_GLASS_ORDER").is_ok_and(|v| v == "old"))
+}
