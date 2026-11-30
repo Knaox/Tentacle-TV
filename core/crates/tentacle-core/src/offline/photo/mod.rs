@@ -10,6 +10,8 @@
 
 mod fetch;
 mod parts;
+#[cfg(test)]
+mod tests;
 
 use serde_json::Value;
 
@@ -93,12 +95,15 @@ pub async fn take(context: &CoreContext, item_id: &str) -> Result<Vec<&'static s
         done.push("segments");
     }
 
-    let state = serde_json::json!({ "ok": done }).to_string();
-    let now_ms = context.now_ms();
-    with_base(context, |opened| {
-        let _ = mark_snapshot_done(opened.engine.db(), item_id, &state, now_ms);
-        Ok(())
-    })?;
+    // Sans sa fiche, la photo n'est pas faite : elle se retentera à la prochaine reprise.
+    if item.is_some() {
+        let state = serde_json::json!({ "ok": done }).to_string();
+        let now_ms = context.now_ms();
+        with_base(context, |opened| {
+            let _ = mark_snapshot_done(opened.engine.db(), item_id, &state, now_ms);
+            Ok(())
+        })?;
+    }
     announce_changed(context);
     Ok(done)
 }
@@ -132,9 +137,12 @@ pub async fn complete_pending(context: &CoreContext) {
     }
     if let Some(user_id) = able(context) {
         for item_id in pending(context, &user_id) {
-            if able(context).is_none() || take(context, &item_id).await.is_err() {
+            // Hors ligne, ou un profil ouvert : la reprise s'arrête (elle repartira) ; un titre qui
+            // échoue n'arrête pas les suivants.
+            if able(context).is_none() {
                 break;
             }
+            let _ = take(context, &item_id).await;
         }
     }
     context.with_state(|state: &mut OfflineState| state.local.photographing = false);
