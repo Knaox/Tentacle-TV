@@ -366,6 +366,14 @@ export const SERVER_CAPABILITIES = {
    *  FERME une salle où personne ne lit (`wt:dissolved`). Sans elle : le compositeur d'avant (durée
    *  d'affichage), un groupe sans lecture ne reçoit rien. */
   "sessions.groupChat": "1.50.0",
+  // ── Refonte Dioxus (13/11) : les extensions sans iframe ni WebView ──
+  /** Le CONTRAT D'INTERFACE DÉCLARATIF des extensions, v1 (`plugins/views/`) : une extension sert ses pages
+   *  en schémas (liste, grille, feuille, onglets, formulaire, gestes vers SES routes), que chaque app dessine
+   *  avec son système de design ; `/api/plugins/active` porte le bloc `views` du manifeste (les pages que la
+   *  navigation montre à ce compte), et le serveur refuse qu'une requête marquée `X-Tentacle-View` sorte de
+   *  `/api/plugins/<id>/`. Sans elle : aucune page d'extension dessinée par l'app (les clients d'avant gardent
+   *  leur iframe). */
+  "plugins.views": "1.50.0",
 } as const satisfies Record<string, string>;
 
 export type ServerCapability = keyof typeof SERVER_CAPABILITIES;

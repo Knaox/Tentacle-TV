@@ -59,6 +59,8 @@ describe("capacités du serveur", () => {
     // Les salles du tableau de bord sans lecture (1.50.0 : message au chat, fermeture) non plus en 1.41.0.
     expect(resolveServerCapabilities({ version: "1.41.0" }).size).toBe(since(["1.50.0"]).length);
     expect(resolveServerCapabilities({ version: "1.41.0" }).has("sessions.groupChat")).toBe(false);
+    // Les vues déclaratives des extensions (1.50.0) non plus en 1.41.0 ; un 1.50.0 les a toutes.
+    expect(resolveServerCapabilities({ version: "1.41.0" }).has("plugins.views")).toBe(false);
     expect(resolveServerCapabilities({ version: "1.50.0" }).size).toBe(SERVER_CAPABILITY_KEYS.length);
   });
 
