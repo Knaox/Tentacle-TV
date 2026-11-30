@@ -41,7 +41,7 @@ async fn session(client: Client) -> Result<Option<WtSessionView>, Refused> {
 impl MediaPage {
     /// La séance, lue une fois puis suivie (l'évènement `session` du moteur la redit).
     pub(crate) fn ensure_together(&mut self, cx: &mut Context<Self>) {
-        if self.together.asked || !state::capability(cx, "watchTogether.session") {
+        if self.together.asked || state::offline(cx) || !state::capability(cx, "watchTogether.session") {
             return;
         }
         self.together.asked = true;

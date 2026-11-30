@@ -254,7 +254,8 @@ pub fn row(episode: &FicheCard, current: bool, selected: Option<bool>, cx: &mut 
         )
         .child(thumb)
         .child(info)
-        .children(selected.is_none().then_some(actions))
+        // Hors ligne, la bascule « vu » se tait : elle écrit au serveur.
+        .children((selected.is_none() && !super::state::offline(cx)).then_some(actions))
         .map(|row| match selected {
             // En sélection, le clic coche (`onToggleSelect`).
             Some(_) => {

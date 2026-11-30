@@ -187,8 +187,9 @@ fn query_escape(text: &str) -> String {
         .collect()
 }
 
-/// Les genres (cinq au plus) : chacun ouvre son parcours dans la recherche.
-pub fn genres(view: &FicheView, lines: &mut Lines) -> Option<AnyElement> {
+/// Les genres (cinq au plus) : chacun ouvre son parcours dans la recherche — hors ligne (`linked`
+/// faux), du texte seul.
+pub fn genres(view: &FicheView, linked: bool, lines: &mut Lines) -> Option<AnyElement> {
     if view.genres.is_empty() {
         return None;
     }
@@ -210,10 +211,13 @@ pub fn genres(view: &FicheView, lines: &mut Lines) -> Option<AnyElement> {
             div()
                 .id(SharedString::from(format!("detail.genre.{index}")))
                 .text_color(secondary())
-                .cursor_pointer()
-                .hover(|style| style.text_color(p.on_media_primary).underline())
                 .child(genre.clone())
-                .on_click(move |_, _, cx| route::navigate(address.as_str(), cx)),
+                .when(linked, |genre| {
+                    genre
+                        .cursor_pointer()
+                        .hover(|style| style.text_color(p.on_media_primary).underline())
+                        .on_click(move |_, _, cx| route::navigate(address.as_str(), cx))
+                }),
         );
     }
     Some(lines.rise("detail-genres", row))

@@ -209,6 +209,7 @@ pub fn section(page: &MediaPage, view: &FicheView, cx: &mut Context<MediaPage>) 
         .as_ref()
         .and_then(|id| seasons.iter().find(|season| &season.id == id));
     let season_watched = open_card.is_some_and(|season| season.watched);
+    let online = !super::state::offline(cx);
     // « Saison vue » (`btn btn-soft btn-sm`) : toute la saison ouverte d'un geste.
     let mark_season = open.clone().map(|season_id| {
         Button::new(
@@ -243,9 +244,10 @@ pub fn section(page: &MediaPage, view: &FicheView, cx: &mut Context<MediaPage>) 
                 .flex_wrap()
                 .items_center()
                 .gap(px(8.0))
-                .children(mark_season)
-                .children(super::selection::select_button(page, cx))
-                .children(keep_season(page, view, open_card, cx)),
+                // Hors ligne (I-9) : ni « Saison vue », ni sélection, ni « garder la saison » — ils écrivent au serveur.
+                .children(mark_season.filter(|_| online))
+                .children(super::selection::select_button(page, cx).filter(|_| online))
+                .children(keep_season(page, view, open_card, cx).filter(|_| online)),
         );
     let current_episode = if view.kind == "Episode" {
         Some(view.id.clone())

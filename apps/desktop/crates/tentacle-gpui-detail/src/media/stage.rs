@@ -219,7 +219,7 @@ pub fn scene(
         .children(title::series_link(view, &mut lines))
         .children(facts::scoreline(view, &mut lines))
         .children(facts::metadata(view, &mut lines))
-        .children(facts::genres(view, &mut lines))
+        .children(facts::genres(view, !super::state::offline(cx), &mut lines))
         .children(overview::overview(page, view, &mut lines, cx))
         .children(actions::actions(page, view, &mut lines, cx))
         .children(super::versions::picker(page, view, cx));

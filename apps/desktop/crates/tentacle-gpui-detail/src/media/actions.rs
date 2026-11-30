@@ -128,8 +128,7 @@ fn play(page: &MediaPage, view: &FicheView) -> Option<Stateful<Div>> {
     }
 }
 
-/// Une collection n'a rien à lire : son action principale est d'en parcourir le contenu, juste sous la
-/// scène (`btn btn-solid btn-lg`, « Voir les 3 titres »).
+/// Une collection n'a rien à lire : son action principale parcourt son contenu (« Voir les 3 titres »).
 fn browse_collection(page: &MediaPage, view: &FicheView, cx: &mut Context<MediaPage>) -> Option<Button> {
     if view.kind != "BoxSet" {
         return None;
@@ -208,7 +207,12 @@ pub fn inked_capsule_button(id: &'static str, glyph: Icon, ink: Rgba, brightens:
         }))
 }
 
-fn toggles(page: &MediaPage, view: &FicheView, cx: &mut Context<MediaPage>) -> Div {
+fn toggles(page: &MediaPage, view: &FicheView, cx: &mut Context<MediaPage>) -> Option<Div> {
+    // Hors ligne (I-9) : seule la pastille de ce que l'appareil garde — le reste écrit au serveur.
+    if super::state::offline(cx) {
+        let kept = super::keep::button(page, view).filter(|_| KEEP_OFFLINE && page.offline_shown(cx))?;
+        return Some(capsule().gap(px(2.0)).px(px(6.0)).child(kept));
+    }
     let data = &view.user_data;
     // Le nom de chaque bascule dit ce que fera le clic (`title` du web).
     let button = |id,
@@ -248,16 +252,14 @@ fn toggles(page: &MediaPage, view: &FicheView, cx: &mut Context<MediaPage>) -> D
             UserDataToggle::Played,
             cx,
         ));
-    // Garder hors ligne (bureau, avec le droit) : un film ou un épisode — la feuille vit dans la
-    // zone du hors ligne, ouverte par son action nommée (aucune dépendance entre zones). La saison et
-    // la série entières passent par la feuille (son périmètre).
-    // Une session de PROFIL n'a pas de hors ligne à elle (`offlineSurfaceOf`) : aucun bouton.
+    // Garder hors ligne (bureau, avec le droit) : un film ou un épisode, par la feuille de la zone du hors
+    // ligne (action nommée). Une session de PROFIL n'a pas de hors ligne à elle : aucun bouton.
     if KEEP_OFFLINE && page.offline_shown(cx) {
         row = row.children(super::keep::button(page, view));
     }
     // « Regarder ensemble » (`useWtDetailAction`) : la séance du moteur décide, `ensemble` agit.
     row = row.children(super::together::button(page, view));
-    row
+    Some(row)
 }
 
 /// La rangée d'actions (`mt-7`, `gap-3`).
@@ -277,7 +279,7 @@ pub fn actions(
         .children(play(page, view))
         .children(browse_collection(page, view, cx))
         .children(trailer(page, view))
-        .child(toggles(page, view, cx))
+        .children(toggles(page, view, cx))
         .children(rating::rating(page, view, cx))
         .children(super::delete::more(page, view, cx))
         .children(super::trailer_hint::line(page, view, cx));

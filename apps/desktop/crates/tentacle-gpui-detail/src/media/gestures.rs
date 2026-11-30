@@ -78,7 +78,10 @@ impl MediaPage {
     /// Les demandes annexes de la rangée d'actions, UNE fois par titre — la note dès que la fonction
     /// est là (le serveur peut la déclarer après l'arrivée de la fiche).
     pub(crate) fn ensure_actions(&mut self, view: &FicheView, cx: &mut Context<Self>) {
+        // Hors ligne : seule la pilule de lecture d'une série se demande (le moteur répond du disque).
+        let offline = state::offline(cx);
         if self.actions.score_for.as_deref() != Some(view.id.as_str())
+            && !offline
             && state::capability(cx, "library.personalRating")
             && let Some(identity) = self.identity(view)
         {
@@ -94,6 +97,7 @@ impl MediaPage {
         }
         self.actions.asked_for = Some(view.id.clone());
         if view.kind == "Episode"
+            && !offline
             && let Some(series_id) = view.series_id.clone()
         {
             self.actions.series_tmdb = Resource::load(
@@ -109,6 +113,9 @@ impl MediaPage {
                 |page| &mut page.actions.series,
                 move |client| ask::series_play(client, series_id),
             );
+        }
+        if offline {
+            return;
         }
         let (item_id, lang) = (view.id.clone(), i18n::current_lang().code().to_owned());
         self.actions.trailers = Resource::load(

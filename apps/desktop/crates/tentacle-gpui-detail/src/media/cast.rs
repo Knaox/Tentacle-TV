@@ -123,7 +123,12 @@ fn card(credit: &CastCredit, crew: bool) -> Stateful<Div> {
                 .text_ellipsis()
                 .child(subtitle)
         }))
-        .on_click(move |_, _, cx| route::navigate(address.as_str(), cx))
+        // Hors ligne, la page d'une personne n'existe pas (le serveur seul la sait) : la carte reste inerte.
+        .on_click(move |_, _, cx| {
+            if !super::state::offline(cx) {
+                route::navigate(address.as_str(), cx)
+            }
+        })
 }
 
 /// La section ; rien sans générique.
