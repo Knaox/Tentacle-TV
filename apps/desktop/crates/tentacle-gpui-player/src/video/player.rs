@@ -225,7 +225,7 @@ impl Player {
         let me = &mut self.inner;
         me.generation += 1; // les évènements du cœur qui s'en va s'écartent
         me.slot.detach();
-        me.core = None;
+        me.drop_core();
         me.surface = None;
         me.request = None;
         me.update(|s| {

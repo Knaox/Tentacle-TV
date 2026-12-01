@@ -1,5 +1,6 @@
 //! La surface vidéo native, par OS : là où mpv dessine, rangée SOUS la vue de GPUI dans la MÊME
-//! fenêtre. macOS : notre `CAMetalLayer` dans une vue à nous, sous celle de GPUI (`macos.rs`).
+//! fenêtre. macOS : notre `CAMetalLayer` dans une vue à nous, sous celle de GPUI (`macos.rs`) ;
+//! sur Mac INTEL, une `CAOpenGLLayer` à la même place (`macos_gl.rs` : sa libmpv n'a pas Vulkan).
 //! Windows : la chaîne de mpv sur une seconde cible DirectComposition, « en dessous » de celle de
 //! GPUI (`windows.rs`). Linux (sous-surface Wayland, X11) : étape 8.
 //! Tous les appels : fil de l'interface.
@@ -17,6 +18,10 @@ pub use windows_anchor::WindowAnchor;
 mod macos;
 #[cfg(target_os = "macos")]
 mod macos_anchor;
+#[cfg(all(target_os = "macos", target_arch = "x86_64"))]
+mod macos_gl;
+#[cfg(all(target_os = "macos", target_arch = "x86_64"))]
+mod macos_gl_layer;
 #[cfg(target_os = "macos")]
 mod macos_layer;
 
@@ -24,6 +29,8 @@ mod macos_layer;
 pub use macos::{HostView, MacSurface};
 #[cfg(target_os = "macos")]
 pub use macos_anchor::WindowAnchor;
+#[cfg(all(target_os = "macos", target_arch = "x86_64"))]
+pub use macos_gl::MacGlSurface;
 #[cfg(target_os = "macos")]
 pub use macos_layer::{LayerCounters, last_color_state, layer_counters, mark_load};
 
@@ -117,6 +124,9 @@ pub trait VideoSurface {
     fn attach_core(&mut self, _core: &super::mpv::MpvCore) -> bool {
         true
     }
+    /// Le cœur va être détruit : la surface rend AVANT ce qu'elle y a créé (Mac Intel : le rendu
+    /// OpenGL de mpv — `render.h` : libéré après le cœur, comportement indéfini).
+    fn release_core(&mut self) {}
     /// La sortie vidéo de mpv pour cette surface.
     fn video_output(&self) -> &'static str {
         "gpu-next"

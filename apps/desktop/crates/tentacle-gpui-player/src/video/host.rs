@@ -63,7 +63,13 @@ impl SurfaceHost {
     }
 
     pub(crate) fn create_surface(&self) -> Option<Box<dyn VideoSurface>> {
-        #[cfg(target_os = "macos")]
+        // Mac Intel : la couche OpenGL (sa libmpv n'a ni Vulkan ni MoltenVK) ; Apple Silicon : Metal.
+        #[cfg(all(target_os = "macos", target_arch = "x86_64"))]
+        {
+            let surface = super::surface::MacGlSurface::create(self.anchor.as_ref()?)?;
+            Some(Box::new(surface))
+        }
+        #[cfg(all(target_os = "macos", not(target_arch = "x86_64")))]
         {
             let surface = super::surface::MacSurface::create(self.anchor.as_ref()?)?;
             Some(Box::new(surface))

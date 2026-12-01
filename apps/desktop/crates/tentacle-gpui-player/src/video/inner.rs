@@ -126,6 +126,15 @@ impl Inner {
         }
     }
 
+    /// Le cœur s'en va : la surface rend d'abord ce qu'elle y a créé (`render.h` : le rendu de mpv
+    /// libéré APRÈS le cœur, comportement indéfini — Mac Intel), puis le cœur est détruit.
+    pub(crate) fn drop_core(&mut self) {
+        if let Some(surface) = self.surface.as_deref_mut() {
+            surface.release_core();
+        }
+        self.core = None;
+    }
+
     pub(crate) fn run(&self, steps: &[Step]) {
         let Some(core) = &self.core else { return };
         for step in steps {
@@ -160,8 +169,10 @@ impl Inner {
         let (Some(core), Some(surface)) = (&self.core, self.surface.as_deref()) else {
             return;
         };
-        if px.0 > 1 && px.1 > 1 {
-            core.set(surface.size_option(), &format!("{}x{}", px.0, px.1));
+        // Mac Intel (OpenGL) : aucune option, mpv rend à la taille du tampon de la couche.
+        let option = surface.size_option();
+        if px.0 > 1 && px.1 > 1 && !option.is_empty() {
+            core.set(option, &format!("{}x{}", px.0, px.1));
         }
     }
 
@@ -248,7 +259,7 @@ impl Inner {
                 }
             }
             MpvEvent::EndFile { reason, error } => self.on_end(reason, error),
-            MpvEvent::Shutdown => self.core = None,
+            MpvEvent::Shutdown => self.drop_core(),
             _ => {}
         }
     }
@@ -278,5 +289,11 @@ impl Inner {
             surface.set_swapchain(address);
         }
         surface.reconfigured(core);
+    }
+}
+
+impl Drop for Inner {
+    fn drop(&mut self) {
+        self.drop_core();
     }
 }

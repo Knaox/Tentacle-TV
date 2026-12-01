@@ -58,6 +58,19 @@ pub fn mark_load() {
     }
 }
 
+/// Mac Intel : une image de mpv dessinée dans la couche OpenGL (`macos_gl_layer.rs`). Elle n'a ni
+/// drawable ni avis d'affichage : le dessin, que Core Animation compose aussitôt, vaut présentation.
+#[cfg(target_arch = "x86_64")]
+pub(super) fn note_gl_frame() {
+    let at = since_load_us();
+    if ACQUIRED.fetch_add(1, Ordering::Relaxed) == 0 {
+        FIRST_ACQUIRE_US.store(at, Ordering::Relaxed);
+    }
+    if PRESENTED.fetch_add(1, Ordering::Relaxed) == 0 {
+        FIRST_PRESENT_US.store(at, Ordering::Relaxed);
+    }
+}
+
 fn since_load_us() -> u64 {
     let at = *LOAD_AT.lock().unwrap_or_else(|e| e.into_inner());
     at.map(|t| t.elapsed().as_micros() as u64).unwrap_or(0).max(1)

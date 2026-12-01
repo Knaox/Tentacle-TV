@@ -46,18 +46,29 @@ impl HostView {
         Some(Self { view, root })
     }
 
-    fn scale(&self) -> f64 {
+    /// La vue hôte et sa couche racine (noire), où se range la couche vidéo.
+    #[cfg_attr(not(target_arch = "x86_64"), allow(dead_code))] // Mac Intel (`macos_gl.rs`)
+    pub(super) fn view(&self) -> &NSView {
+        &self.view
+    }
+
+    #[cfg_attr(not(target_arch = "x86_64"), allow(dead_code))] // Mac Intel (`macos_gl.rs`)
+    pub(super) fn root(&self) -> &CALayer {
+        &self.root
+    }
+
+    pub(super) fn scale(&self) -> f64 {
         self.view.window().map(|w| w.backingScaleFactor()).unwrap_or(2.0)
     }
 
     /// Repère de GPUI (haut à gauche) → repère de notre couche racine (bas à gauche).
-    fn to_layer(&self, r: RectPt) -> CGRect {
+    pub(super) fn to_layer(&self, r: RectPt) -> CGRect {
         let bounds = self.view.bounds();
         let y = bounds.size.height - r.y - r.height;
         CGRect::new(CGPoint::new(r.x, y), CGSize::new(r.width.max(1.0), r.height.max(1.0)))
     }
 
-    fn fill(&self) -> CGRect {
+    pub(super) fn fill(&self) -> CGRect {
         let b = self.view.bounds();
         CGRect::new(
             CGPoint::new(0.0, 0.0),
@@ -238,7 +249,7 @@ impl VideoSurface for MacSurface {
     }
 }
 
-fn without_animation(f: impl FnOnce()) {
+pub(super) fn without_animation(f: impl FnOnce()) {
     CATransaction::begin();
     CATransaction::setDisableActions(true);
     f();

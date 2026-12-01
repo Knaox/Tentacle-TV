@@ -35,7 +35,8 @@ objc2 = "=0.6.5"
 block2 = "=0.6.2"
 objc2-foundation = { version = "=0.3.2", default-features = false, features = ["std", "block2", "NSThread", "NSString", "NSGeometry", "NSArray", "NSObject", "NSNotification", "NSOperation"] }
 objc2-app-kit = { version = "=0.3.2", default-features = false, features = ["std", "block2", "objc2-core-foundation", "objc2-core-graphics", "objc2-quartz-core", "NSView", "NSWindow", "NSPanel", "NSScreen", "NSResponder", "NSGraphics", "NSColor", "NSApplication", "NSButton", "NSControl", "NSImage", "NSTrackingArea", "NSEvent", "NSAnimation", "NSWorkspace", "NSRunningApplication", "NSCursor"] }
-objc2-quartz-core = { version = "=0.3.2", default-features = false, features = ["std", "CALayer", "CAMetalLayer", "CATransaction", "CAEDRMetadata", "objc2-metal", "objc2-core-graphics", "objc2-core-foundation"] }
+# `CAOpenGLLayer` : la couche vidéo du Mac Intel (`video/surface/macos_gl_layer.rs`).
+objc2-quartz-core = { version = "=0.3.2", default-features = false, features = ["std", "CALayer", "CAMetalLayer", "CAOpenGLLayer", "CATransaction", "CAEDRMetadata", "objc2-metal", "objc2-core-graphics", "objc2-core-foundation"] }
 objc2-metal = { version = "=0.3.2", default-features = false, features = ["std", "block2", "objc2-core-foundation", "MTLDevice", "MTLDrawable", "MTLPixelFormat"] }
 objc2-core-graphics = { version = "=0.3.2", default-features = false, features = ["std", "CGColorSpace", "CGColor"] }
 objc2-core-foundation = { version = "=0.3.2", default-features = false, features = ["std", "CFString", "CFCGTypes"] }
