@@ -12,8 +12,9 @@
 # TENTACLE_JELLYFIN_DIRECT=1 compile la connexion DIRECTE à Jellyfin (éteinte d'office, comme dans
 # toute livraison qui ne la demande pas : H-11) — `TENTACLE_JELLYFIN_DIRECT=1 pnpm dev:desktop`.
 #
-# Le profil d'ESSAI est persistant et À PART de l'app de production (dossier de données et coffre à
-# lui) : une connexion faite reste faite. Aucun serveur par défaut, aucune session posée d'avance.
+# macOS : le profil est celui de l'APP INSTALLÉE (TestFlight / Mac App Store) dès qu'elle l'a repris —
+# même session, mêmes réglages, mêmes titres gardés ; app installée fermée. Ailleurs (ou
+# TENTACLE_DEV_PROFILE=essai), le profil d'ESSAI, persistant et À PART : une connexion faite reste faite.
 # Le menu de débogage de la référence est là : le bouton DEBUG en bas à droite, ou F9.
 set -eu
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -28,6 +29,21 @@ case "$(uname -s)" in
     ;;
   *) profile="${XDG_DATA_HOME:-$HOME/.local/share}/com.tentacle.media.gpui-essai" ;;
 esac
+# macOS : le profil de l'APP INSTALLÉE (Mac App Store / TestFlight, même conteneur qu'Electron),
+# dès que le bureau GPUI livré l'a repris (son `tentacle-store.json` existe) — décision de Damien du
+# 01/12 : le dev et l'app installée partagent UN profil. Le jeton est alors au Trousseau (comme
+# l'app installée) ; `--fresh` y est refusé ; l'app installée doit être fermée. Le profil d'essai
+# reste le repli (`TENTACLE_DEV_PROFILE=essai` le force). ⚠️ Un dev plus récent que l'app installée
+# peut faire monter le schéma de ses bases : relivrer l'app avant de la rouvrir.
+installed="$HOME/Library/Containers/com.tentacle.mobile/Data/Library/Application Support/com.tentacle.media"
+shared=0
+if [ "$(uname -s)" = "Darwin" ] && [ -z "${TENTACLE_DATA_DIR:-}" ] && [ "${TENTACLE_DEV_PROFILE:-}" != "essai" ]; then
+  if [ -f "$installed/tentacle-store.json" ]; then
+    profile="$installed"; shared=1
+  elif [ -d "$installed" ]; then
+    echo "avis : le profil de l'app installée n'est pas encore repris par le bureau GPUI — ouvre une fois l'app installée (TestFlight), puis relance : en attendant, le profil d'essai." >&2
+  fi
+fi
 [ -z "${TENTACLE_DATA_DIR:-}" ] || profile="$TENTACLE_DATA_DIR"
 # Le dossier de compilation (hors du dépôt) ; la première fois, une copie (clonefile) de celui
 # qu'avait l'essai du chantier, s'il existe : pas de compilation complète.
@@ -44,10 +60,17 @@ for arg in "$@"; do
     --verre) ;; # d'avant : le verre est allumé d'office
     --) ;; # `pnpm dev:desktop -- --fresh` : le séparateur de pnpm, sans effet
     --build) build_only=1 ;;
-    -h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "option inconnue : $arg (voir --help)" >&2; exit 2 ;;
   esac
 done
+
+if [ "$shared" = 1 ]; then
+  [ "$fresh" = 1 ] && { echo "--fresh refusé : le profil est celui de l'app installée (il effacerait ta vraie session). TENTACLE_DEV_PROFILE=essai pour un profil d'essai à effacer." >&2; exit 2; }
+  if [ "$build_only" = 0 ] && pgrep -f "/Applications/Tentacle TV.app/Contents/MacOS/" >/dev/null 2>&1; then
+    echo "L'app installée (Tentacle TV) est ouverte : ferme-la d'abord, les deux ne partagent pas le profil en même temps." >&2; exit 5
+  fi
+fi
 
 command -v cargo >/dev/null 2>&1 || { echo "cargo introuvable : installe la chaîne Rust (rustup), puis relance." >&2; exit 3; }
 # libmpv de développement (macOS) : celle du bureau (`pnpm desktop:deps`) ; tant qu'elle manque, une
@@ -126,13 +149,16 @@ export TENTACLE_DEBUG_MENU=1
 # Le coffre en FICHIER 0600 (le Trousseau lie un élément à la signature du binaire : chaque
 # recompilation ferait surgir une demande de mot de passe). Le Trousseau : l'app empaquetée.
 export TENTACLE_VAULT="${TENTACLE_VAULT:-file}"
+# Le profil de l'app installée : SON coffre, le Trousseau (service `tv.tentacle.desktop`). macOS
+# demande d'y autoriser l'app d'essai (« Toujours autoriser »), de nouveau après une recompilation.
+[ "$shared" = 1 ] && export TENTACLE_VAULT=keychain
 [ "$fresh" = 1 ] && { echo "→ profil d'essai effacé : écran de connexion, rien de prérempli."; set -- --fresh; }
 if [ "$debug" = 1 ]; then
   export TENTACLE_BENCH_PORT="$port" RUST_LOG="${RUST_LOG:-info}"
   echo "→ débogage : canal de banc sur 127.0.0.1:$port (apps/desktop/bench/CANAL.md ; apps/desktop/bench/ask.py $port '{\"op\":\"state\"}')"
 fi
 [ "$no_glass" = 1 ] && { echo "→ verre coupé (TENTACLE_LIQUID_GLASS=off)."; export TENTACLE_LIQUID_GLASS=off; }
-echo "→ profil d'essai : $profile"
+if [ "$shared" = 1 ]; then echo "→ profil de l'APP INSTALLÉE (partagé) : $profile"; else echo "→ profil d'essai : $profile"; fi
 if [ "$windows" = 1 ]; then
   echo "→ ouverture (Ctrl-C ou Alt+F4 pour quitter ; le journal est dit ci-dessous)…"
   # Un exécutable Windows reçoit un chemin Windows (C:\…), jamais un chemin de Git Bash.
