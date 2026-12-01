@@ -57,7 +57,7 @@ pub fn quiet_updates(stage: &Stage) -> Vec<AnyElement> {
     let mut out = Vec::new();
     backdrop_row(stage, &mut out);
     let popup = stage.fade(|k| k <= 2);
-    let panel = stage.fade(|k| k >= 4);
+    let panel = stage.fade(|k| k >= 3);
     let on = stage.value(Motion::Fast, |k| if (3..=5).contains(&k) { 1.0 } else { 0.0 });
     out.push(
         dialog(stage, POPUP.0, POPUP.1, 320.0, 204.0)
@@ -139,7 +139,7 @@ pub fn quiet_updates(stage: &Stage) -> Vec<AnyElement> {
         stage,
         |k| match k {
             0 => (470.0, 320.0),
-            1..=3 => (POPUP.0 + 90.0, POPUP.1 + 181.0),
+            1 | 2 => (POPUP.0 + 90.0, POPUP.1 + 181.0),
             _ => switch,
         },
         |k| k == 2 || k == 5,

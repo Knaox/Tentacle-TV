@@ -173,7 +173,7 @@ pub fn offline(stage: &Stage) -> Vec<AnyElement> {
 }
 
 pub const LIST_STEPS: &[u32] = &[900, 800, 400, 700, 1200, 1700];
-const LIST_Y: f32 = 58.0;
+const LIST_Y: f32 = 92.0;
 const LIST_W: f32 = 96.0;
 const TARGET: usize = 1;
 
@@ -192,7 +192,7 @@ pub fn my_list(stage: &Stage) -> Vec<AnyElement> {
     let mut out: Vec<AnyElement> = vec![
         stage.place(0.0, 0.0, 640.0, 360.0).bg(p.surface_0).into_any_element(),
         stage
-            .place(32.0, 32.0, 300.0, 18.0)
+            .place(32.0, 64.0, 300.0, 18.0)
             .text_size(stage.s(13.0))
             .font_weight(theme::WEIGHT_BOLD)
             .text_color(p.text_primary)

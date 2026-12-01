@@ -79,13 +79,16 @@ fn poster_of(remote: &Remote, item: &MediaItem) -> Option<ScenePoster> {
 
 /// Les affiches, sans doublon, dans l'ordre des sources ; le décor du premier titre à la une.
 pub fn compose(remote: &Remote, sources: &[Vec<MediaItem>]) -> SceneMedia {
+    // Sans doublon de TITRE ni d'IMAGE : les épisodes d'une série prennent l'affiche de la série.
     let mut seen = BTreeSet::new();
     let mut posters = Vec::new();
     for item in sources.iter().flatten() {
         if posters.len() >= POSTERS_MAX || !seen.insert(item.id.clone()) {
             continue;
         }
-        posters.extend(poster_of(remote, item));
+        if let Some(poster) = poster_of(remote, item).filter(|poster| seen.insert(poster.url.clone())) {
+            posters.push(poster);
+        }
     }
     let hero = sources.first().and_then(|featured| featured.first());
     SceneMedia {

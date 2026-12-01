@@ -14,15 +14,16 @@ pub const GLASS_STEPS: &[u32] = &[900, 1700, 800, 400, 1900];
 const COLS: usize = 6;
 const CARD: f32 = 84.0;
 
-/// Une forme de verre clair (le matériau, pas son intensité) : presque transparente, un filet de
-/// lumière en haut, une ombre portée douce.
+/// Une forme de verre (le matériau, pas son intensité) : une teinte sombre légère — le vrai verre
+/// floute ce qui passe dessous, un dessin ne le peut pas : sans elle, les libellés se perdaient
+/// sur les affiches —, un filet de lumière au bord, une ombre portée douce.
 fn glass(stage: &Stage, x: f32, y: f32, w: f32, h: f32) -> Div {
     stage
         .place(x, y, w, h)
         .rounded(stage.s(h.min(40.0) / 2.0))
-        .bg(alpha(theme::hex(0xffffff), 0.16))
+        .bg(theme::hex_alpha(0x1a1724, 0.62))
         .border_1()
-        .border_color(alpha(theme::hex(0xffffff), 0.32))
+        .border_color(alpha(theme::hex(0xffffff), 0.28))
         .shadow(theme::box_shadow(theme::shadows().elev_2))
 }
 
