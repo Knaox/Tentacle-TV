@@ -295,14 +295,21 @@ jobs:
             --changelog changelogs/desktop.md --version "${{ steps.plan.outputs.version }}" $CHECKS
 
   # ── macOS App Store : UNE app universelle (arm64 HDR ⊕ x86_64 SDR) ──────────
+  # Chaque architecture se compile sur SON runner, EN MÊME TEMPS (`macos-slice`) : ~30 min chacune, la
+  # LTO complète tenant sur un seul cœur — l'une après l'autre, c'était ~57 min (01/12). Le job `macos`
+  # fusionne les deux tranches, signe, construit le .pkg et l'envoie : la signature vient APRÈS la
+  # fusion (`lipo` invalide celle d'un Mach-O), les tranches voyagent donc non signées.
   # La chaîne de lecture LGPL de chaque architecture (FFmpeg minimal + le fork de mpv ; MoltenVK
   # sur Apple Silicon) se compile ~1 h la première fois : cache par l'empreinte de ses RECETTES.
-  macos:
+  macos-slice:
     needs: prepare
     if: needs.prepare.outputs.macos == 'build'
-    name: macOS — app universelle + envoi
+    name: macOS — tranche ${{ matrix.arch }}
     runs-on: macos-15
     timeout-minutes: 240
+    strategy:
+      matrix:
+        arch: [arm64, x86_64]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -310,7 +317,7 @@ jobs:
 
       - uses: ./.github/actions/rust-toolchain
         with:
-          targets: x86_64-apple-darwin
+          targets: ${{ matrix.arch == 'x86_64' && 'x86_64-apple-darwin' || '' }}
 
       - name: Outils de la chaîne de lecture
         # molten-vk : la libMoltenVK embarquée (Apple Silicon) et sa licence ; nlohmann-json : sa licence (paquet-deps.sh).
@@ -318,6 +325,7 @@ jobs:
 
       # Restauration et sauvegarde SÉPARÉES : `actions/cache` ne sauve qu'à la fin d'un job RÉUSSI ; un envoi refusé
       # par Apple jetait ainsi les ~2 h de la chaîne (vécu le 30/11). La chaîne se garde dès qu'elle est construite.
+      # UN cache pour les deux architectures : la chaîne Intel part des sources de celle d'arm64 (`mac-x86_64.sh`).
       - name: Cache de la chaîne de lecture (arm64, x86_64)
         id: chain-cache
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
@@ -325,6 +333,8 @@ jobs:
           path: ~/.cache/tentacle-desktop/deps
           key: mac-chain-${{ hashFiles('apps/desktop/packaging/deps/**', 'apps/desktop/packaging/macos/deps/**') }}
 
+      # Cache absent : chaque tranche construit les DEUX chaînes (comme avant la mise en parallèle : même durée),
+      # et seule celle d'arm64 garde le cache — deux sauvegardes de la même clé se disputeraient.
       - name: Chaîne de lecture (construite si absente du cache)
         run: |
           set -euo pipefail
@@ -337,12 +347,14 @@ jobs:
           ls -l "$deps/paquet/prefix/lib/libmpv.2.dylib" "$deps/mac-x86_64/prefix/lib/libmpv.2.dylib"
 
       - name: Garder la chaîne de lecture
-        if: steps.chain-cache.outputs.cache-hit != 'true'
+        if: matrix.arch == 'arm64' && steps.chain-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cache/tentacle-desktop/deps
           key: ${{ steps.chain-cache.outputs.cache-primary-key }}
 
+      # Un cache de cargo PAR architecture. Le repli `desktop-macos-` reprend, la première fois, le cache
+      # d'avant la mise en parallèle (les deux architectures dans le même dossier).
       - name: Cache de cargo
         id: cargo-cache
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
@@ -351,8 +363,76 @@ jobs:
             ~/.cargo/registry/index
             ~/.cargo/registry/cache
             ${{ env.CARGO_TARGET_DIR }}
-          key: desktop-macos-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', 'apps/desktop/Cargo.lock') }}
-          restore-keys: desktop-macos-
+          key: desktop-macos-${{ matrix.arch }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', 'apps/desktop/Cargo.lock') }}
+          restore-keys: |
+            desktop-macos-${{ matrix.arch }}-
+            desktop-macos-
+
+      # Les variables lues à la COMPILATION (`option_env!` : TENTACLE_UPDATE_*) sont celles du paquet de la
+      # boutique : la tranche est le binaire livré, seule la signature viendra après.
+      - name: Construire la tranche ${{ matrix.arch }}
+        env:
+          TENTACLE_ARCH: ${{ matrix.arch }}
+          TENTACLE_MAC_STAGE: slice
+          TENTACLE_SLICES: ${{ runner.temp }}/slices
+          TENTACLE_PACKAGE_VERSION: ${{ needs.prepare.outputs.version }}
+          TENTACLE_PACKAGE_BUILD: ${{ needs.prepare.outputs.build }}
+          TENTACLE_UPDATE_MANAGED_BY: mac-app-store
+          TENTACLE_JELLYFIN_DIRECT: ${{ needs.prepare.outputs.jellyfin_direct }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          bash apps/desktop/packaging/macos/package.sh
+          # Une archive tar : l'artefact (zip) perdrait les droits d'exécution.
+          tar -C "$TENTACLE_SLICES" -cf "$RUNNER_TEMP/macos-slice-$ARCH.tar" .
+
+      # La tranche arm64 ne garde pas le dossier Intel qu'un cache d'avant la mise en parallèle lui a rendu.
+      - name: Alléger le cache de cargo
+        if: matrix.arch == 'arm64' && steps.cargo-cache.outputs.cache-hit != 'true'
+        run: rm -rf "$CARGO_TARGET_DIR/x86_64-apple-darwin"
+
+      - name: Garder le cache de cargo
+        if: steps.cargo-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ${{ env.CARGO_TARGET_DIR }}
+          key: ${{ steps.cargo-cache.outputs.cache-primary-key }}
+
+      - name: Transmettre la tranche
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: macos-slice-${{ matrix.arch }}
+          path: ${{ runner.temp }}/macos-slice-${{ matrix.arch }}.tar
+          retention-days: 1
+          if-no-files-found: error
+
+  macos:
+    needs: [prepare, macos-slice]
+    if: needs.prepare.outputs.macos == 'build'
+    name: macOS — app universelle + envoi
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+
+      - name: Recevoir les tranches
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: macos-slice-*
+          path: ${{ runner.temp }}/slices-tar
+          merge-multiple: true
+
+      - name: Déballer les tranches
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/slices"
+          for a in arm64 x86_64; do tar -C "$RUNNER_TEMP/slices" -xf "$RUNNER_TEMP/slices-tar/macos-slice-$a.tar"; done
+          ls -l "$RUNNER_TEMP/slices"
 
       - name: Import signing certificates + provisioning profile
         env:
@@ -376,9 +456,11 @@ jobs:
 
       # La fiche App Store est PARTAGÉE avec iOS et tvOS (`com.tentacle.mobile`) ; le bouton de
       # mise à jour ouvre la fiche (MANAGED_BY), jamais un remplacement par l'app elle-même.
-      - name: Construire, signer (Mac App Store), .pkg
+      - name: Fusionner, signer (Mac App Store), .pkg
         env:
           TENTACLE_ARCH: universal
+          TENTACLE_MAC_STAGE: assemble
+          TENTACLE_SLICES: ${{ runner.temp }}/slices
           TENTACLE_DIST: ${{ runner.temp }}/dist-macos
           TENTACLE_BUNDLE_ID: com.tentacle.mobile
           TENTACLE_PACKAGE_VERSION: ${{ needs.prepare.outputs.version }}
@@ -393,16 +475,6 @@ jobs:
           bash apps/desktop/packaging/macos/package.sh
           productbuild --component "$TENTACLE_DIST/Tentacle.app" /Applications \
             --sign "$SIGN_PKG" "$GITHUB_WORKSPACE/Tentacle-TV.pkg"
-
-      - name: Garder le cache de cargo
-        if: steps.cargo-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: |
-            ~/.cargo/registry/index
-            ~/.cargo/registry/cache
-            ${{ env.CARGO_TARGET_DIR }}
-          key: ${{ steps.cargo-cache.outputs.cache-primary-key }}
 
       - name: Upload .pkg artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

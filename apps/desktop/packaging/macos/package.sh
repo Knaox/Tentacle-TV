@@ -20,6 +20,12 @@
 #                                                         # le flux COMPILÉ, ou la boutique qui gère
 #   TENTACLE_JELLYFIN_DIRECT=1                            # la connexion directe à Jellyfin (H-11 ;
 #                                                         # éteinte d'office) — `build-info.json`
+#   TENTACLE_MAC_STAGE=slice TENTACLE_SLICES=<dossier> TENTACLE_ARCH=<arch> …
+#                                                         # CI : la TRANCHE d'une architecture (app non
+#                                                         # signée + build-info), sans fusion ni signature
+#   TENTACLE_MAC_STAGE=assemble TENTACLE_SLICES=<dossier> TENTACLE_ARCH=universal …
+#                                                         # CI : fusionne les tranches déjà construites
+#                                                         # (une par runner, en même temps), puis signe
 #
 # Construction : la machine doit être Apple Silicon (MoltenVK) ; Intel se construit par la cible
 # Rust `x86_64-apple-darwin`. Sur le Mac du chantier, les compilations passent par la file commune
@@ -88,10 +94,20 @@ case "$arch" in
   *) echo "TENTACLE_ARCH : arm64, x86_64 ou universal" >&2; exit 2 ;;
 esac
 
-# Un paquet par architecture, dans un dossier de travail ; « universal » les fusionne ensuite.
-work="$dist/.work"
-rm -rf "$work" && mkdir -p "$work"
-for a in "${arches[@]}"; do
+# Un paquet par architecture, dans un dossier de travail ; « universal » les fusionne ensuite. En CI,
+# chaque architecture se construit sur SON runner (`slice`) et un dernier job les fusionne
+# (`assemble`) : les tranches vivent alors dans TENTACLE_SLICES, qui n'est jamais effacé ici.
+stage="${TENTACLE_MAC_STAGE:-all}"
+case "$stage" in
+  all) work="$dist/.work"; rm -rf "$work" && mkdir -p "$work" ;;
+  slice | assemble)
+    [[ -n "${TENTACLE_SLICES:-}" ]] || { echo "TENTACLE_MAC_STAGE=$stage : TENTACLE_SLICES manque" >&2; exit 2; }
+    work="$TENTACLE_SLICES"; mkdir -p "$work" ;;
+  *) echo "TENTACLE_MAC_STAGE : all, slice ou assemble" >&2; exit 2 ;;
+esac
+[[ "$stage" == assemble ]] && built=() || built=("${arches[@]}")
+for a in ${built[@]+"${built[@]}"}; do
+  rm -rf "${work:?}/$a" "$work/build-info-$a.json"
   chain="$(chain_of "$a")"
   # L'architecture de la machine se construit sans `--target` (le dossier `release/` déjà tiède) ;
   # l'autre, par sa cible Rust.
@@ -118,6 +134,23 @@ for a in "${arches[@]}"; do
   bash "$pack/licenses.sh" "$app/Contents/Resources/licenses" "$chain" "$a"
 done
 
+if [[ "$stage" == slice ]]; then
+  echo "Tranche ${arches[*]} : $work"
+  exit 0
+fi
+for a in "${arches[@]}"; do
+  [[ -d "$work/$a/Tentacle.app" && -f "$work/build-info-$a.json" ]] || { echo "tranche $a absente de $work" >&2; exit 1; }
+done
+# Les deux moitiés d'une app universelle portent la MÊME version et la MÊME connexion directe (H-11) :
+# deux tranches construites à part pourraient diverger. Seul « verified » peut différer (Intel ne se
+# lance pas toujours sur la machine qui construit).
+if [[ "$arch" == universal ]]; then
+  said() { sed -e 's/,"verified":[a-z]*//' "$work/build-info-$1.json"; }
+  [[ "$(said arm64)" == "$(said x86_64)" ]] || {
+    echo "tranches divergentes : arm64 $(said arm64) ≠ x86_64 $(said x86_64)" >&2; exit 3; }
+fi
+
+mkdir -p "$dist"
 app="$dist/Tentacle.app"
 rm -rf "$app"
 if [[ "$arch" == universal ]]; then
@@ -129,7 +162,7 @@ fi
 info="$work/build-info-${arches[0]}.json"
 cp "$info" "$app/Contents/Resources/build-info.json"
 cp "$info" "$dist/build-info.json"
-rm -rf "$work"
+[[ "$stage" != all ]] || rm -rf "$work"
 sed -e "s/@BUNDLE_ID@/$bundle_id/" -e "s/@VERSION@/$version/" -e "s/@BUILD@/$build/" \
   "$pack/Info.plist.in" >"$app/Contents/Info.plist"
 cp "$pack/../icons/icon.icns" "$app/Contents/Resources/icon.icns"

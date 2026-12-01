@@ -76,7 +76,7 @@ binaire : `tentacle-gpui --build-info`) — `Contents/Resources/` (macOS), à c�
 
 | Cible | Paquet | Crans |
 |---|---|---|
-| `macos` | UNE app universelle (arm64 HDR + MoltenVK ⊕ x86_64 SDR), signée pour le Mac App Store (`com.tentacle.mobile`), `.pkg` | test : TestFlight ; store : examen, mise en vente automatique |
+| `macos` | UNE app universelle (arm64 HDR + MoltenVK ⊕ x86_64 SDR), signée pour le Mac App Store (`com.tentacle.mobile`), `.pkg` — chaque architecture se compile sur son runner, en même temps (`macos-slice`, `package.sh` en `TENTACLE_MAC_STAGE=slice`), puis `macos` les fusionne et signe (`assemble`) | test : TestFlight ; store : examen, mise en vente automatique |
 | `windows` | MSIX x64 (`DamienROUGE.Tentacle`), mise à jour par la fiche du Store | test : artefact ; store : soumission |
 | `linux` | `.deb` (`tentacle-tv`), AppDir `.tar.gz`, AppImage si `appimagetool` est épinglé | test : pré-version ; **store : refusé tant que `apps/desktop/packaging/linux/READY` manque** (pas encore de vidéo sous Linux) |
 
