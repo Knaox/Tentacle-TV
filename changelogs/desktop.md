@@ -14,7 +14,7 @@ ailleurs, donc Windows ne reçoit que les correctifs qui ont suivi, là où macO
 et Linux reçoivent l'ensemble.
 
 ## [mac-1.50.0]
-<!-- Bloc Mac : App Store Connect seulement (jusqu'à ~3 800 caractères par langue). Tout ce qui change depuis le dernier bureau LIVRÉ (Electron 1.42.0 au Mac App Store ; 1.43.0 ailleurs, son bloc suit) : nouveautés et défauts de la 1.42.0 corrigés ; jamais les correctifs de la migration Rust (parité CEF/Electron). Rien sur les extensions, ni la connexion rapide (le serveur 1.50.0 ne l'a pas), ni la reprise des données d'Electron. -->
+<!-- Bloc Mac : App Store Connect seulement (jusqu'à ~3 800 caractères par langue). Tout ce qui change depuis le dernier bureau LIVRÉ (Electron 1.42.0 au Mac App Store ; 1.43.0 ailleurs, son bloc suit) : nouveautés et défauts de la 1.42.0 corrigés ; jamais les correctifs de la migration Rust (parité CEF/Electron). Rien sur les extensions. Vague 4J : la connexion rapide et la limite de profils (serveur 1.50.0, pas encore publié) et le retrait d'épisodes y entrent ; pas la reprise des données d'Electron (une mise à jour d'Electron gardait déjà tout), ni Octave hors ligne et la coche « vu » d'un épisode hors ligne (déjà en 1.42.0). -->
 <!-- CONNEXION DIRECTE À JELLYFIN : à retirer si le paquet du store est compilé sans (desktop.yml, jellyfin_direct=false). -->
 ### FR
 - **Une application entièrement nouvelle** — Tentacle TV pour Mac est réécrite en application native, sur un moteur commun refait en Rust : elle s'ouvre plus vite, chaque écran répond sans attendre, elle demande moins de mémoire, et le lecteur vidéo vit dans la même fenêtre que l'interface
@@ -24,9 +24,12 @@ et Linux reçoivent l'ensemble.
 - **Connexion directe à Jellyfin** — pas de serveur Tentacle ? Connectez-vous directement à votre serveur Jellyfin, par mot de passe ou par Quick Connect, et retrouvez vos bibliothèques
 - **Hors ligne, comme en ligne** — un titre gardé a la même fiche qu'en ligne : épisodes et leur avancement, résumés, acteurs et leurs photos ; et il se lit de la même façon : aperçu sur la barre de lecture, choix de l'épisode, « Passer l'intro » et « Passer le générique »
 - Hors ligne, la reprise est exacte, épisode après épisode, et rien ne part au serveur pendant que vous regardez sans connexion, même s'il est joignable ; une série vue sur un autre appareil ne reprend plus à l'épisode 1
+- **Épisodes sur l'ordinateur** — depuis la fiche d'une série, en ligne comme hors ligne, retirez de l'appareil un épisode ou toute une sélection ; hors ligne, une saison entière ou une sélection se marque vue ou non vue, et le serveur l'apprend au retour d'Internet
 - **Musique** — la lecture aléatoire est retenue par playlist, d'une écoute à l'autre, même après avoir quitté l'application
 - **Mises à jour** — « Ne plus m'informer des mises à jour » : seules les mises à jour importantes s'annoncent encore ; l'interrupteur se retrouve dans Réglages › Compte et sécurité › Cet appareil
 - **Famille** — « Se déconnecter » est possible depuis un profil ; la fenêtre de déconnexion rappelle le serveur et propose d'oublier aussi ce serveur sur cet appareil
+- **Connexion rapide** — connectez cet ordinateur sans mot de passe, par un code validé depuis un appareil déjà connecté, ou validez le code d'un autre appareil, et retrouvez vos appareils connectés (serveur Tentacle 1.50)
+- Administration : le nombre de profils par famille se règle pour tout le serveur (serveur Tentacle 1.50)
 - « Qui regarde ? » : un anneau tourne sur le profil choisi quand son ouverture prend du temps
 - **Ma liste** — un titre marqué vu à la main en sort, comme après l'avoir regardé jusqu'au bout ; une série à qui il ne reste qu'un épisode s'y montre par cet épisode
 - Vu, favori et Ma liste changent dès le clic ; marquer une saison entière répond aussitôt
@@ -42,9 +45,12 @@ et Linux reçoivent l'ensemble.
 - **Direct connection to Jellyfin** — no Tentacle server? Sign in directly to your Jellyfin server, with a password or Quick Connect, and find your libraries
 - **Offline, just like online** — a kept title has the same page as online: episodes and their progress, overviews, cast and their photos; and it plays the same way: previews on the seek bar, episode picker, "Skip intro" and "Skip credits"
 - Offline, resuming is exact, episode after episode, and nothing goes to the server while you watch without a connection, even when it can be reached; a series watched on another device no longer restarts at episode 1
+- **Episodes on your computer** — from a series page, online or offline, remove one episode or a whole selection from this device; offline, a whole season or a selection can be marked watched or unwatched, and the server learns it once you are back online
 - **Music** — shuffle is remembered per playlist, from one listen to the next, even after quitting the app
 - **Updates** — "Don't notify me about updates": only important updates are still announced; the switch lives in Settings › Account and security › This device
 - **Family** — "Sign out" works from a profile; the sign-out window shows the server and offers to forget it on this device too
+- **Quick Connect** — sign this computer in without a password, with a code approved from a device that is already signed in, or approve another device's code, and find your connected devices (Tentacle server 1.50)
+- Administration: the number of profiles per family can be set for the whole server (Tentacle server 1.50)
 - "Who's watching?": a ring spins on the chosen profile when it takes a while to open
 - **My List** — a title marked as watched by hand leaves it, as after watching it to the end; a series with only one episode left shows that episode
 - Watched, favorite and My List change as soon as you click; marking a whole season responds right away
@@ -63,6 +69,8 @@ et Linux reçoivent l'ensemble.
 - **Musique** — la lecture aléatoire est retenue par playlist
 - **Mises à jour** — « Ne plus m'informer des mises à jour », réactivable dans Réglages › Compte et sécurité
 - **Famille** — « Se déconnecter » depuis un profil, et oublier le serveur en partant
+- **Connexion rapide** — sans mot de passe, par un code validé depuis un appareil déjà connecté (serveur Tentacle 1.50)
+- Épisodes : retirez-en de l'appareil un ou toute une sélection depuis la fiche de la série ; hors ligne, une saison se marque vue ou non vue
 - Ma liste : un titre marqué vu à la main en sort ; vu, favori et Ma liste changent dès le clic
 - Une page qui tarde à s'ouvrir le dit, par une barre fine en haut de la fenêtre
 
@@ -74,6 +82,8 @@ et Linux reçoivent l'ensemble.
 - **Music** — shuffle is remembered per playlist
 - **Updates** — "Don't notify me about updates", back on in Settings › Account and security
 - **Family** — "Sign out" from a profile, and forget the server as you leave
+- **Quick Connect** — no password, with a code approved from a device that is already signed in (Tentacle server 1.50)
+- Episodes: remove one or a whole selection from this device from the series page; offline, a season can be marked watched or unwatched
 - My List: a title marked as watched by hand leaves it; watched, favorite and My List change as soon as you click
 - A page that is slow to open says so, with a thin bar at the top of the window
 
