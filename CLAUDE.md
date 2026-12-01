@@ -108,7 +108,7 @@ Server pour Windows » de la page : un seul run, image Docker + paquet Windows) 
 DIRECTE à Jellyfin du bureau, décidée à la COMPILATION par le moteur (fonction `jellyfin-direct`
 de `tentacle-core` ; éteinte, l'app ne parle qu'au serveur Tentacle — « Connectez-vous à votre
 serveur Tentacle », ni écran, ni option, ni Quick Connect de Jellyfin ; décision de Damien du
-29/11, H-11). En développement : `TENTACLE_JELLYFIN_DIRECT=1 pnpm dev:desktop`. **Piège de
+29/11, H-11). En développement, `pnpm dev:desktop` l'ALLUME d'office (comme le TestFlight, 01/12) ; `TENTACLE_JELLYFIN_DIRECT=0` l'éteint. **Piège de
 `promote`** : la reprise ressert le binaire du run de TEST, avec SA valeur ; chaque paquet écrit
 ce qu'il porte (`build-info.json`, dit par le binaire, `tentacle-gpui --build-info`), et `prepare`
 REFUSE une reprise dont la valeur diffère ou ne se lit pas (`desktop-direct-probe.mjs`, règle

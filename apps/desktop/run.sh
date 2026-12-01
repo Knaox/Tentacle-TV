@@ -9,8 +9,8 @@
 #
 # Dans le dépôt officiel : `pnpm dev:desktop` (options après `--`). TENTACLE_DATA_DIR = un autre
 # profil (un banc : un profil JETABLE), TENTACLE_BACKGROUND=1 n'active pas la fenêtre.
-# TENTACLE_JELLYFIN_DIRECT=1 compile la connexion DIRECTE à Jellyfin (éteinte d'office, comme dans
-# toute livraison qui ne la demande pas : H-11) — `TENTACLE_JELLYFIN_DIRECT=1 pnpm dev:desktop`.
+# La connexion DIRECTE à Jellyfin est compilée d'office en dev, comme le TestFlight (décision de
+# Damien du 01/12) ; TENTACLE_JELLYFIN_DIRECT=0 l'éteint, comme une livraison au Store (H-11).
 #
 # macOS : le profil est celui de l'APP INSTALLÉE (TestFlight / Mac App Store) dès qu'elle l'a repris —
 # même session, mêmes réglages, mêmes titres gardés ; app installée fermée. Ailleurs (ou
@@ -94,10 +94,10 @@ fi
 export CARGO_TARGET_DIR="$target"
 features=""
 [ "$debug" = 1 ] && features="bench"
-# La connexion directe à Jellyfin (H-11) : compilée sur demande seulement.
-case "${TENTACLE_JELLYFIN_DIRECT:-0}" in
+# La connexion directe à Jellyfin (H-11) : ALLUMÉE d'office en dev (01/12) ; =0 pour le rendu du Store.
+case "${TENTACLE_JELLYFIN_DIRECT:-1}" in
   1 | true) features="${features:+$features,}jellyfin-direct"; echo "→ connexion directe à Jellyfin : ALLUMÉE (TENTACLE_JELLYFIN_DIRECT=1)." ;;
-  0 | false | "") ;;
+  0 | false | "") echo "→ connexion directe à Jellyfin : ÉTEINTE (TENTACLE_JELLYFIN_DIRECT=0, comme le Store)." ;;
   *) echo "TENTACLE_JELLYFIN_DIRECT : 1 (allumée) ou 0 (éteinte), pas « $TENTACLE_JELLYFIN_DIRECT »." >&2; exit 2 ;;
 esac
 [ -n "$features" ] && features="--features $features"
