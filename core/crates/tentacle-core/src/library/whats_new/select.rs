@@ -27,6 +27,28 @@ pub fn is_newer_version(a: &str, b: &str) -> bool {
     false
 }
 
+/// Le PLANCHER d'un appareil qui n'a jamais rien noté (bureau GPUI, J-3) : la version de la
+/// release qui précède la plus récente `≤ current` — sans version vue, seule la version courante
+/// se montre, jamais le registre d'Electron (1.21 → 1.42, des écrans qui n'existent plus). `None` :
+/// rien avant elle (le registre entier, c'est-à-dire elle seule).
+pub fn unseen_floor(current: &str, releases: &[Release]) -> Option<&'static str> {
+    let mut older: Vec<&'static str> = releases
+        .iter()
+        .map(|release| release.version)
+        .filter(|version| !is_newer_version(version, current))
+        .collect();
+    older.sort_by(|a, b| {
+        if is_newer_version(a, b) {
+            std::cmp::Ordering::Less
+        } else if is_newer_version(b, a) {
+            std::cmp::Ordering::Greater
+        } else {
+            std::cmp::Ordering::Equal
+        }
+    });
+    older.get(1).copied()
+}
+
 /// Qui regarde, et ce que le serveur et l'appareil permettent.
 pub struct Audience<'a> {
     pub is_admin: bool,

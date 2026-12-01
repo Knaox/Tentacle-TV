@@ -5,6 +5,7 @@
 //! faire) se retente au changement suivant de la session. Fermer, par n'importe quel geste, marque
 //! la version vue (`whatsNewSeen`). L'invitation de la galerie passe APRÈS (`decided`).
 mod parts;
+mod scene;
 mod view;
 
 use gpui::{App, AppContext, Context, Entity, Global, Subscription};
@@ -78,8 +79,11 @@ pub fn consider(cx: &mut App) {
     if waits_on(&route::current(cx).path) || modal::is_open(cx) || crate::profiles::curtain_down(cx) {
         return;
     }
-    // L'affiche d'invitation de la Famille passe AVANT.
+    // L'affiche d'invitation de la Famille passe AVANT. Pas encore tranchée : on la relance — elle
+    // aussi s'est écartée pendant le rideau de « Qui regarde ? », et seule la porte se repose la
+    // question à sa levée (sinon les nouveautés attendaient pour toujours). Tranchée, elle revient ici.
     if !crate::family_invite::decided(cx) {
+        crate::family_invite::consider(cx);
         return;
     }
     cx.global_mut::<Gate>().asking = true;
@@ -121,6 +125,23 @@ pub fn consider(cx: &mut App) {
                 }
             }
         });
+    })
+    .detach();
+}
+
+/// Première installation (l'étape du choix du serveur) : la version courante est notée si rien ne
+/// l'est encore — le moteur n'écrit que sur une clé absente (`whatsNewFreshInstall`). Sans elle,
+/// la porte lirait « jamais rien noté ».
+pub fn record_fresh_install(cx: &mut App) {
+    if !engine::is_installed(cx) {
+        return;
+    }
+    let client = engine::client(cx);
+    let intent = WhatsNewIntent::FreshInstall {
+        version: crate::help::APP_VERSION.to_owned(),
+    };
+    cx.spawn(async move |_| {
+        let _ = client.ask(LibraryIntent::WhatsNew(intent)).await;
     })
     .detach();
 }

@@ -32,6 +32,9 @@ mod network;
 mod public;
 mod rank;
 
+/// Le direct existe-t-il ici (compilé, plateforme) ? Lu aussi par l'écran des nouveautés.
+pub(crate) use identify::direct_offered_here;
+
 #[cfg(test)]
 mod tests;
 
