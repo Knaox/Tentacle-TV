@@ -6,6 +6,14 @@ OpenGL traduite en Metal) : ce qui suit est la première vraie épreuve. Une lig
 geste, puis l'attendu. L'état réel de chaque ligne au 15/11 est dans le rapport de la session
 (« Mac Intel »).
 
+> **01/12/2026 — écran noir du TestFlight 1.50.0 sur Intel.** Le passage du bureau Blitz à GPUI
+> n'avait repris que la couche Metal : le Mac Intel demandait à mpv `gpu-next` + `moltenvk`, que sa
+> libmpv n'a pas (construite sans Vulkan) — le son partait, l'image restait noire. La couche OpenGL
+> est revenue (`tentacle-gpui-player` : `video/surface/macos_gl.rs`, `macos_gl_layer.rs`,
+> `video/mpv/render_gl.rs`). Le contrôle du croisé : `cargo clippy -p tentacle-gpui-player
+> --target x86_64-apple-darwin -- -D warnings` (le `check.sh` d'un Mac Apple Silicon ne compile
+> pas ce chemin).
+
 ## Ce qui change sur Intel (et pourquoi)
 
 | | Apple Silicon | Intel |
@@ -31,12 +39,12 @@ HDR branché à un Mac Intel.
 ## Le paquet
 
 ```bash
-TENTACLE_ARCH=x86_64 ui/crates/tentacle-desktop/packaging/macos/package.sh
+TENTACLE_ARCH=x86_64 apps/desktop/packaging/macos/package.sh
 ```
 
 Sur le Mac Apple Silicon qui construit (la chaîne de lecture se construit une fois, ~20 min :
-`ui/crates/tentacle-desktop/packaging/macos/deps/mac-x86_64.sh`). Le paquet :
-`~/.cache/tentacle-coeur/dist/bureau-x86_64/Tentacle.app` (et `Tentacle.zip` à côté). Le copier sur
+`apps/desktop/packaging/macos/deps/mac-x86_64.sh`). Le paquet :
+`~/.cache/tentacle-desktop/dist/macos-x86_64/Tentacle.app` (et `Tentacle.zip` à côté). Le copier sur
 le Mac Intel (AirDrop, clé), le décompresser dans `/Applications`. Signature AD HOC : au premier
 lancement, clic droit › Ouvrir (Gatekeeper), ou `xattr -dr com.apple.quarantine /Applications/Tentacle.app`.
 
