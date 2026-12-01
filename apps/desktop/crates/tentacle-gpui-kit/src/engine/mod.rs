@@ -30,7 +30,7 @@ mod resource;
 use gpui::{App, AppContext, Context, Entity, EventEmitter, Global, Subscription};
 use tentacle_client::{Client, Event};
 
-pub use cache::{QueryKey, invalidate, invalidate_all};
+pub use cache::{QueryKey, invalidate, invalidate_all, invalidate_named};
 pub use prefetch::prefetch;
 pub use resource::{Loadable, Resource};
 pub use tentacle_client::Refused;

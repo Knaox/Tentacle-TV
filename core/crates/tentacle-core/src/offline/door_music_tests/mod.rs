@@ -4,4 +4,5 @@
 
 mod keep;
 mod kit;
+mod octave_offline;
 mod owner;

@@ -12,6 +12,7 @@
 pub mod launch;
 pub mod page;
 pub mod paths;
+pub mod scope;
 pub mod settings;
 pub mod startup;
 pub mod stay;

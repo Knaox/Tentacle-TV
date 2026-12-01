@@ -30,6 +30,8 @@ pub fn init(cx: &mut gpui::App) {
     }
     // Octave se prépare au repos, et dit si la séance a de la musique (F-8, D-15).
     prepare::install(cx);
+    // Ce qu'Octave offre (en ligne : tout ; hors ligne : la copie de ce qui est gardé), dit par le moteur.
+    data::scope::install(cx);
     // Le lecteur « En cours » : un calque de racine, par-dessus la page et la gouttière de l'app.
     shell::install_sheet_layer(cx);
     // La bascule de la barre de Tentacle, seulement avec de la musique : on change seulement de PAGE (Octave

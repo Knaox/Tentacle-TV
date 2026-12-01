@@ -30,6 +30,10 @@ pub struct Home {
     pub playlists: Vec<Playlist>,
     /// Les rangées « Pour vous » (un serveur d'avant n'en envoie pas : vide).
     pub for_you: ForYou,
+    /// Hors ligne seulement (l'accueil de la musique gardée) : les albums gardés…
+    pub kept_albums: Vec<Album>,
+    /// … et les titres gardés seuls.
+    pub kept_tracks: Vec<Track>,
 }
 
 pub async fn home(client: Client) -> Outcome<Home> {
@@ -40,6 +44,8 @@ pub async fn home(client: Client) -> Outcome<Home> {
         most_played: Track::list(value.get("mostPlayed")),
         playlists: Playlist::list(value.get("playlists")),
         for_you: ForYou::read(value.get("forYou")),
+        kept_albums: Album::list(value.get("keptAlbums")),
+        kept_tracks: Track::list(value.get("keptTracks")),
     })
 }
 

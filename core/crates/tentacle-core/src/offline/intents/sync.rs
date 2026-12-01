@@ -88,6 +88,8 @@ pub async fn handle(context: &CoreContext, intent: OfflineSyncIntent) -> Result<
         OfflineSyncIntent::PrepareOffline => {
             if crate::offline::resume_snapshot::refresh(context).await {
                 crate::offline::photo::resume_pending(context);
+                // Les pochettes de la musique gardée avant qu'elles ne se gardent (vague 4J, J-7).
+                crate::offline::music_covers::spawn(context);
             }
             OfflineSyncAnswer::PrepareOffline(())
         }

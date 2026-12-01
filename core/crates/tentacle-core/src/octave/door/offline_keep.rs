@@ -198,12 +198,16 @@ pub async fn keep(context: &CoreContext, ask: OfflineKeepAsk) -> OfflineKeepTold
             needed_bytes: outcome.needed_bytes,
             ..OfflineKeepTold::default()
         },
-        Ok(OfflineMusicAnswer::MusicEnqueue(_)) => OfflineKeepTold {
-            kind: "queued",
-            count,
-            refused: tracks.len() as i64 - count + refused_ahead,
-            needed_bytes: 0,
-        },
+        Ok(OfflineMusicAnswer::MusicEnqueue(_)) => {
+            // La pochette de chaque titre gardé, posée par le moteur (au mieux, en tâche de fond).
+            crate::offline::music_covers::spawn(context);
+            OfflineKeepTold {
+                kind: "queued",
+                count,
+                refused: tracks.len() as i64 - count + refused_ahead,
+                needed_bytes: 0,
+            }
+        }
         _ => failed(),
     }
 }

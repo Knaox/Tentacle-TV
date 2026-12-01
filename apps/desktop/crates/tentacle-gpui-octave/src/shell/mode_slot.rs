@@ -84,7 +84,7 @@ fn switch_track(off: f32) -> Div {
 pub fn mode_slot(window: &mut gpui::Window, cx: &gpui::App) -> Div {
     div()
         .relative()
-        .child(slot(off_amount(window)))
+        .child(slot(off_amount(window)).children(super::offline_row::offline_row(cx)))
         .children(super::first_visit::bubble(cx))
 }
 

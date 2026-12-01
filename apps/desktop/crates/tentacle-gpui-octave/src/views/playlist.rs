@@ -122,15 +122,25 @@ impl Render for PlaylistView {
             cx,
         );
         let extra = {
-            let heart = crate::components::shelf_heart::shelf_heart(
-                "playlists",
-                Some(detail.playlist.jellyfin_id.as_str()),
-                cx,
-            );
+            // Hors ligne, rien ne s'écrit (`modeScope`) : ni cœur, ni import, ni menu de la playlist.
+            let writes = crate::data::scope::current(cx).writes;
+            let heart = writes
+                .then(|| {
+                    crate::components::shelf_heart::shelf_heart(
+                        "playlists",
+                        Some(detail.playlist.jellyfin_id.as_str()),
+                        cx,
+                    )
+                })
+                .flatten();
             // Un album : à la fin de CETTE playlist (`ImportIntoButton`).
-            let import = super::import_entry::into_button(&detail.playlist);
+            let import = writes
+                .then(|| super::import_entry::into_button(&detail.playlist))
+                .flatten();
             let add_all = crate::components::add_all::add_all_button(&format!("octave-playlist-{}", self.id), &total);
-            let menu = crate::components::collection_menu::playlist_menu(&detail.playlist, cx);
+            let menu = writes
+                .then(|| crate::components::collection_menu::playlist_menu(&detail.playlist, cx))
+                .flatten();
             div()
                 .flex()
                 .items_center()

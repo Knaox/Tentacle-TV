@@ -20,6 +20,7 @@ pub mod mode_slot;
 mod now_playing;
 mod now_playing_sheet;
 mod ocean;
+mod offline_row;
 mod profile;
 mod queue_panel;
 mod range;
@@ -57,6 +58,8 @@ pub struct OctavePage {
     scrollable: bool,
     /// La séance pour laquelle les adresses de pochettes et les playlists valent.
     session: Option<tentacle_client::SessionView>,
+    /// La portée a changé (Octave passe hors ligne, ou en revient) : la page se refait au prochain rendu.
+    rebuild: bool,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -104,6 +107,12 @@ impl OctavePage {
                     crate::data::offline::on_event(event, cx);
                 }
             }),
+            // Octave passe hors ligne (ou en revient) : la page et le rail relisent leur source (`modeScope`).
+            crate::data::scope::observe(cx, |page, cx| {
+                page.rebuild = true;
+                page.playlists = Resource::load(cx, |page| &mut page.playlists, queries::playlists);
+                cx.notify();
+            }),
             // Une playlist créée, renommée, dupliquée, supprimée, remplie : le rail se relit.
             crate::data::playlist_add::observe(cx, |page, cx| {
                 page.playlists = Resource::load(cx, |page| &mut page.playlists, queries::playlists);
@@ -133,6 +142,7 @@ impl OctavePage {
             playlists: rail_playlists,
             scrollable: false,
             session: session::view(cx),
+            rebuild: false,
             _subscriptions: subscriptions,
         }
     }
@@ -140,6 +150,12 @@ impl OctavePage {
 
 impl Render for OctavePage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if std::mem::take(&mut self.rebuild) {
+            // La vue de l'adresse courante, refaite pour la nouvelle portée (une page qu'elle ne sert plus
+            // mène à l'accueil : `views::build`).
+            let route = tentacle_gpui_kit::route::current(cx);
+            self.view = views::build(&route, window, cx);
+        }
         let ink = ambient::ink();
         let artwork = self
             .player

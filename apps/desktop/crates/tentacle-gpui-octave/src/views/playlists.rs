@@ -63,6 +63,7 @@ impl Render for PlaylistsView {
         let me: Entity<Self> = cx.entity();
         let measure = me.downgrade();
         let me_new = me.downgrade();
+        let writes = crate::data::scope::current(cx).writes;
         let body: AnyElement = match self.playlists.state() {
             Loadable::Loading => components::loading_state().into_any_element(),
             Loadable::Failed(_) => {
@@ -72,7 +73,8 @@ impl Render for PlaylistsView {
             Loadable::Ready(list) if list.is_empty() => {
                 // Le formulaire ouvert, la capsule s'efface (`creating ? undefined : …`).
                 let open = me.downgrade();
-                let actions = (!self.new.open)
+                // Hors ligne, rien ne se crée : l'état vide de la musique gardée (`modeScope`).
+                let actions = (!self.new.open && writes)
                     .then(|| EmptyAction {
                         id: "octave-empty-new-playlist",
                         glyph: Icon::Plus,
@@ -87,13 +89,15 @@ impl Render for PlaylistsView {
                     })
                     .into_iter()
                     .collect();
-                empty(
-                    Some(Icon::Playlist),
-                    t!("music:views.playlistsEmptyTitle"),
-                    Some(t!("music:views.playlistsEmptyHint")),
-                    actions,
-                )
-                .into_any_element()
+                let (title, hint) = if writes {
+                    (
+                        t!("music:views.playlistsEmptyTitle"),
+                        t!("music:views.playlistsEmptyHint"),
+                    )
+                } else {
+                    (t!("musicOffline:view.empty"), t!("musicOffline:view.emptyHint"))
+                };
+                empty(Some(Icon::Playlist), title, Some(hint), actions).into_any_element()
             }
             Loadable::Ready(list) => {
                 let items: Vec<CardItem> = list.iter().cloned().map(CardItem::Playlist).collect();
@@ -122,18 +126,20 @@ impl Render for PlaylistsView {
                             .items_center()
                             .gap_2()
                             // « Importer » (`ImportEntryButton`, pilule) : seulement avec `music.playlistImport` (REC-19).
-                            .children(super::import_playlist::available(cx).then(import_button))
-                            .child(new_playlist::render(
-                                &self.new,
-                                move |open, cx| {
-                                    let _ = me_new.update(cx, |view, cx| {
-                                        view.new.open = open;
-                                        view.new.focus_pending = open;
-                                        cx.notify();
-                                    });
-                                },
-                                cx,
-                            )),
+                            .children((writes && super::import_playlist::available(cx)).then(import_button))
+                            .children(writes.then(|| {
+                                new_playlist::render(
+                                    &self.new,
+                                    move |open, cx| {
+                                        let _ = me_new.update(cx, |view, cx| {
+                                            view.new.open = open;
+                                            view.new.focus_pending = open;
+                                            cx.notify();
+                                        });
+                                    },
+                                    cx,
+                                )
+                            })),
                     ),
             )
             .child(

@@ -28,6 +28,7 @@ pub mod playlist_pick;
 pub mod playlist_removal;
 pub mod playlist_sharing;
 pub mod queries;
+pub mod scope;
 pub mod search_external;
 pub mod search_history;
 pub mod shelves;
