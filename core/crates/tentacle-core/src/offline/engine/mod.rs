@@ -33,6 +33,7 @@ pub mod provider;
 pub mod purge;
 pub mod queue;
 pub mod reconcile;
+pub mod report_queue;
 pub mod retry;
 pub mod rows;
 pub mod schema;

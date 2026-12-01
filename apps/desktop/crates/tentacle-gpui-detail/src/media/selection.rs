@@ -5,7 +5,9 @@
 //! comme non vu ». Changer de saison referme la sélection.
 //!
 //! « Garder la sélection hors ligne » (`downloadSelection`, là où le hors ligne se montre) ouvre la
-//! feuille du hors ligne en mode saison, les seuls épisodes choisis cochés.
+//! feuille du hors ligne en mode saison, les seuls épisodes choisis cochés. « Retirer (N) » (J-6) retire
+//! de l'appareil ce que la sélection y garde, confirmé. Hors ligne, la barre reste : « vu / non vu » est
+//! tenu par l'appareil (J-5), garder se tait.
 use std::collections::BTreeSet;
 
 use gpui::{Context, Div, div, prelude::*, px};
@@ -131,7 +133,8 @@ pub fn bar(page: &MediaPage, cx: &mut Context<MediaPage>) -> Option<Div> {
                     )
                     .disabled(idle)
                     .on_click(cx.listener(|page, _, _, cx| page.mark_selection(false, cx))),
-                ),
+                )
+                .children(remove_selection(page, cx)),
         );
     Some(
         div()
@@ -149,7 +152,8 @@ pub fn bar(page: &MediaPage, cx: &mut Context<MediaPage>) -> Option<Div> {
 /// « Garder la sélection hors ligne » : la feuille du hors ligne (action NOMMÉE, aucune dépendance
 /// entre zones), mode saison, la sélection seule cochée ; puis le mode se referme.
 fn keep_selection(page: &MediaPage, count: usize, cx: &mut Context<MediaPage>) -> Option<Button> {
-    if !page.offline_shown(cx) {
+    // Hors ligne, garder demande au serveur : le bouton se tait.
+    if !page.offline_shown(cx) || super::state::offline(cx) {
         return None;
     }
     let view = page.view.get()?;
@@ -175,5 +179,57 @@ fn keep_selection(page: &MediaPage, count: usize, cx: &mut Context<MediaPage>) -
                     cx.defer(move |cx| cx.dispatch_action(action.as_ref()));
                 }
             })),
+    )
+}
+
+/// « Retirer (N) » (J-6) : la sélection qui est SUR l'appareil (le compte ne dit qu'elle), en dernier et
+/// à part — un filet la sépare des gestes « vu » ; rien si la saison n'a aucun épisode gardé.
+fn remove_selection(page: &MediaPage, cx: &mut Context<MediaPage>) -> Option<Div> {
+    let episodes = match page.seasons.episodes.state() {
+        Loadable::Ready(episodes) => episodes,
+        _ => return None,
+    };
+    let kept: Vec<(String, i64)> = episodes
+        .iter()
+        .filter_map(|episode| Some((episode.id.clone(), page.device_file(&episode.id, cx)?)))
+        .collect();
+    if kept.is_empty() {
+        return None;
+    }
+    let chosen: Vec<(String, i64)> = kept
+        .into_iter()
+        .filter(|(id, _)| {
+            page.seasons
+                .selection
+                .as_ref()
+                .is_some_and(|picked| picked.contains(id))
+        })
+        .collect();
+    let count = chosen.len();
+    let p = theme::palette();
+    Some(
+        div()
+            .flex()
+            .items_center()
+            .gap(px(6.0))
+            .child(div().w(px(1.0)).h(px(20.0)).mx(px(2.0)).bg(p.border_subtle))
+            .child(
+                div()
+                    .id("detail.selection.remove-tip")
+                    .tooltip(tentacle_gpui_kit::components::tip(i18n::tr("offline:remove")))
+                    .child(
+                        Button::new(
+                            "detail.selection.remove",
+                            tentacle_gpui_kit::t!("offline:bulkRemove", count = count),
+                        )
+                        .variant(ButtonVariant::Danger)
+                        .size(ButtonSize::Small)
+                        .icon(Icon::Trash)
+                        .disabled(count == 0)
+                        .on_click(cx.listener(move |page, _, _, cx| {
+                            page.remove_from_device(chosen.clone(), None, cx);
+                        })),
+                    ),
+            ),
     )
 }

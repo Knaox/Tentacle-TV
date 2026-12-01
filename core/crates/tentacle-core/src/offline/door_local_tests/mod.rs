@@ -13,3 +13,4 @@ mod reconcile;
 mod store;
 mod subtitles;
 mod sync;
+mod watched;

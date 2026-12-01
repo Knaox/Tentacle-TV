@@ -159,11 +159,15 @@ fn a_pending_report_crosses_the_door_under_its_typescript_names() {
         item_id: "item1".to_owned(),
         position_ticks: 9_000,
         played: true,
+        unplayed: false,
         occurred_at_utc: 3_000,
     };
     assert_eq!(
         serde_json::to_value(report).expect("sérialisable"),
-        serde_json::json!({ "id": 7, "itemId": "item1", "positionTicks": 9000, "played": true, "occurredAtUtc": 3000 })
+        serde_json::json!({
+            "id": 7, "itemId": "item1", "positionTicks": 9000, "played": true, "unplayed": false,
+            "occurredAtUtc": 3000,
+        })
     );
 }
 
@@ -265,4 +269,29 @@ fn restarting_creates_nothing_for_an_item_never_played() {
     let db = database();
     restart_playback(&db, "u", "item1", 5_000).expect("recommencer");
     assert_eq!(count_rows(&db, "playback_state"), 0);
+}
+
+/// « Non vu » explicite (J-5) : la file le garde, et une reprise partielle qui suit en HÉRITE (le
+/// drain ne garde que le dernier rapport d'un titre) ; « vu » efface l'héritage.
+#[test]
+fn an_explicit_unplayed_survives_a_partial_playback_and_watched_clears_it() {
+    use crate::offline::engine::report_queue::mark_unplayed;
+    let db = database();
+    set_playback_state(&db, "u", "e1", 0, true, true, 1_000).expect("vu");
+    mark_unplayed(&db, "u", "e1", 2_000).expect("non vu");
+    assert_eq!(
+        state(&db, "u", "e1").map(|(position, played, _)| (position, played)),
+        Some((0, 0))
+    );
+    let last = |db: &Connection| pending_reports(db, "u").expect("lecture").pop().expect("un rapport");
+    assert!(last(&db).unplayed && !last(&db).played);
+    set_playback_state(&db, "u", "e1", 7_000, false, true, 3_000).expect("reprise partielle");
+    let partial = last(&db);
+    assert_eq!((partial.position_ticks, partial.unplayed), (7_000, true));
+    set_playback_state(&db, "u", "e1", 0, true, true, 4_000).expect("fini");
+    let finished = last(&db);
+    assert!(finished.played && !finished.unplayed);
+    // Un titre jamais lu sur l'appareil : la ligne naît « non vue ».
+    mark_unplayed(&db, "u", "neuf", 5_000).expect("non vu");
+    assert_eq!(state(&db, "u", "neuf").map(|(_, played, _)| played), Some(0));
 }

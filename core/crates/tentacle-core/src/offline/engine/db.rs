@@ -118,10 +118,22 @@ mod tests {
         assert_eq!(setting_get(&db, "storage_root").ok(), Some(Some("/b".to_owned())));
     }
 
+    /// Les onze paliers du TypeScript (`offline-core`), au caractère près ; le douzième (« non vu »
+    /// en file, J-5 de la vague 4J) n'existe que dans le moteur Rust — la base du bureau, pas celle
+    /// du mobile.
     #[test]
     fn the_schema_is_the_typescript_schema_byte_for_byte() {
         let cases = parity::load::<String, Vec<String>>("offline/engine.schema.cases.json");
         assert_eq!(cases.len(), 1);
-        assert_eq!(cases[0].expected, MIGRATIONS.map(str::to_owned).to_vec());
+        let typescript = &cases[0].expected;
+        assert_eq!(typescript.len(), 11);
+        assert_eq!(
+            typescript.as_slice(),
+            &MIGRATIONS.map(str::to_owned)[..typescript.len()]
+        );
+        assert_eq!(
+            MIGRATIONS[typescript.len()..],
+            ["\nALTER TABLE report_queue ADD COLUMN unplayed INTEGER NOT NULL DEFAULT 0;\n"]
+        );
     }
 }

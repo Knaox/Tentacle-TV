@@ -25,6 +25,8 @@ pub struct SeasonsState {
     pub selection: Option<std::collections::BTreeSet<String>>,
     /// Le pointeur est sur la section : la saison ouverte TIENT (H-30, rien ne bouge sous le curseur).
     held: bool,
+    /// Les épisodes de la série gardés sur l'appareil (J-6).
+    pub device: super::device::DeviceEpisodes,
 }
 
 impl Default for SeasonsState {
@@ -40,6 +42,7 @@ impl Default for SeasonsState {
             focus: None,
             selection: None,
             held: false,
+            device: Default::default(),
         }
     }
 }
@@ -99,6 +102,7 @@ impl MediaPage {
         if self.seasons.focus.is_none() {
             self.seasons.focus = Some(cx.focus_handle().tab_stop(true));
         }
+        self.ensure_device(&series_id, cx);
         if self.seasons.asked_for.as_deref() != Some(series_id.as_str()) {
             self.seasons.asked_for = Some(series_id.clone());
             let wanted = series_id.clone();
@@ -168,7 +172,7 @@ impl MediaPage {
         .detach();
     }
 
-    fn refresh_series(&mut self, cx: &mut Context<Self>) {
+    pub(crate) fn refresh_series(&mut self, cx: &mut Context<Self>) {
         let Some(series_id) = self.seasons.asked_for.clone() else {
             return;
         };

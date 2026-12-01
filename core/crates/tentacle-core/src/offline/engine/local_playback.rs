@@ -19,6 +19,9 @@ use super::file_lookup::complete_file_for_item;
 use super::files::Volume;
 use super::paths::safe_join;
 use super::queue::set_status;
+// La file des rapports vit à part ; ses noms restent lisibles d'ici (chemins d'avant).
+use super::report_queue::queue_report;
+pub use super::report_queue::{OfflinePendingReport, mark_item_synced, pending_reports};
 use super::rows::{OfflineStatus, OfflineVariant};
 use crate::offline::rules::js_collate::js_locale_compare;
 
@@ -185,7 +188,8 @@ pub fn local_source(
 }
 
 /// Progression locale, par compte. `queue_for_sync` = lecture HORS LIGNE :
-/// l'évènement rejoint la file de resynchronisation, dédupliquée au drain.
+/// l'évènement rejoint la file de resynchronisation, dédupliquée au drain
+/// (un arrêt partiel qui suit un « non vu » explicite en hérite : `report_queue`).
 ///
 /// `played` ne redescend JAMAIS par cette voie — le `MAX` est délibéré : une
 /// position rejouée depuis le début ne doit pas effacer le fait que l'épisode
@@ -210,11 +214,7 @@ pub fn set_playback_state(
     )?;
 
     if queue_for_sync {
-        db.execute(
-            "INSERT INTO report_queue (jellyfin_user_id, item_id, position_ticks, played, occurred_at_utc)
-             VALUES (?, ?, ?, ?, ?)",
-            params![user_id, item_id, position_ticks, i64::from(played), now_ms],
-        )?;
+        queue_report(db, user_id, item_id, position_ticks, played, false, now_ms)?;
     }
     Ok(())
 }
@@ -241,53 +241,6 @@ pub fn restart_playback(db: &Connection, user_id: &str, item_id: &str, now_ms: i
          WHERE jellyfin_user_id = ?
            AND file_id IN (SELECT id FROM files WHERE item_id = ?)",
         params![user_id, item_id],
-    )?;
-    Ok(())
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export)]
-pub struct OfflinePendingReport {
-    pub id: i64,
-    pub item_id: String,
-    pub position_ticks: i64,
-    pub played: bool,
-    pub occurred_at_utc: i64,
-}
-
-/// Rapports à resynchroniser, DÉDUPLIQUÉS : un seul par titre, le plus
-/// récent. Les entrées plus anciennes du même titre seront marquées en même
-/// temps que lui — voir `mark_item_synced`.
-pub fn pending_reports(db: &Connection, user_id: &str) -> DbResult<Vec<OfflinePendingReport>> {
-    let mut statement = db.prepare(
-        "SELECT id, item_id, position_ticks, played, occurred_at_utc
-         FROM report_queue AS rq
-         WHERE synced = 0 AND jellyfin_user_id = ?
-           AND id = (SELECT MAX(id) FROM report_queue
-                     WHERE jellyfin_user_id = rq.jellyfin_user_id
-                       AND item_id = rq.item_id AND synced = 0)
-         ORDER BY id ASC",
-    )?;
-    statement
-        .query_map(params![user_id], |row| {
-            Ok(OfflinePendingReport {
-                id: row.get(0)?,
-                item_id: row.get(1)?,
-                position_ticks: row.get(2)?,
-                played: row.get::<_, i64>(3)? != 0,
-                occurred_at_utc: row.get(4)?,
-            })
-        })?
-        .collect()
-}
-
-/// Marque synchronisés TOUS les rapports d'un titre jusqu'à `up_to_id` inclus.
-pub fn mark_item_synced(db: &Connection, user_id: &str, item_id: &str, up_to_id: i64) -> DbResult<()> {
-    db.execute(
-        "UPDATE report_queue SET synced = 1
-         WHERE jellyfin_user_id = ? AND item_id = ? AND id <= ?",
-        params![user_id, item_id, up_to_id],
     )?;
     Ok(())
 }

@@ -53,6 +53,7 @@ fn report(played: bool, position_ticks: f64, occurred_at_utc: f64) -> OfflineRep
         item_id: "abc".to_owned(),
         position_ticks,
         played,
+        unplayed: false,
         occurred_at_utc,
     }
 }
@@ -120,4 +121,30 @@ fn the_reports_match_the_typescript_rule_on_the_shared_cases() {
         let newer = server_is_newer(&input.report, input.server.as_ref());
         assert_eq!(newer, expected.server_is_newer, "plus récent — {name}");
     }
+}
+
+/// « Marquer comme non vu » hors ligne (J-5) : le geste d'en ligne, `DELETE PlayedItems` ; repris
+/// ensuite pour une partie, la position part AVEC `Played: false` ; « vu » l'emporte toujours.
+#[test]
+fn an_explicit_unplayed_report_replays_the_online_gesture() {
+    let mut facts = report(false, 0.0, 1_700_000_000_000.0);
+    facts.unplayed = true;
+    let request = report_request(&facts, "u 1");
+    assert_eq!(
+        (request.method.as_str(), request.path.as_str(), request.body),
+        ("DELETE", "Users/u%201/PlayedItems/abc", None)
+    );
+    facts.position_ticks = 5_000.0;
+    let request = report_request(&facts, "u 1");
+    assert_eq!(
+        (request.method.as_str(), request.path.as_str()),
+        ("POST", "UserItems/abc/UserData")
+    );
+    let body = request.body.expect("un corps");
+    assert_eq!((body.played, body.playback_position_ticks), (Some(false), 5_000.0));
+    assert!(body.last_played_date.is_some());
+    // Un rapport « vu » ne porte jamais le drapeau ; s'il le portait, « vu » gagnerait.
+    facts.played = true;
+    assert_eq!(report_request(&facts, "u").method, "POST");
+    assert!(report_request(&facts, "u").path.starts_with("Users/u/PlayedItems/abc"));
 }

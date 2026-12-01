@@ -9,13 +9,16 @@
 //!
 //! - `index` : les titres gardés du compte qui voit le hors ligne (jamais un profil) ;
 //! - `items` : les DTO et leurs données du compte, LOCALES ;
-//! - `images` : l'adresse `file://` d'une image gardée.
+//! - `images` : l'adresse `file://` d'une image gardée ;
+//! - `writes` : la SEULE écriture servie, « vu / non vu » d'un titre gardé (J-5), tenue par
+//!   l'appareil et renvoyée au serveur au retour en ligne.
 
 mod images;
 mod index;
 mod items;
 #[cfg(test)]
 mod tests;
+mod writes;
 
 use serde_json::Value;
 
@@ -77,9 +80,11 @@ pub fn answer(local: &Local, path: &str, query: &[(String, String)]) -> Option<V
 }
 
 /// `JellyfinClient::send` hors ligne : la réponse locale (200, JSON), sinon le refus immédiat.
+/// Une écriture n'est servie que pour « vu / non vu » (`writes`).
 pub fn serve_jellyfin(context: &CoreContext, request: &JellyfinRequest) -> Result<HttpResponse, JellyfinError> {
     if !request.method.is_read() {
-        return Err(REFUSED);
+        // « Vu / non vu » d'un titre gardé : tenu par l'appareil, renvoyé au retour (J-5).
+        return writes::serve(context, request);
     }
     let body = open(context)
         .and_then(|local| answer(&local, &request.path, &request.query))

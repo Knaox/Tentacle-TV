@@ -9,6 +9,7 @@ use crate::offline::engine::local_playback::{OfflineLocalSource, local_source, r
 use crate::offline::engine::purge::schedule_on_played;
 use crate::offline::rights::{OFFLINE_HIDDEN_SETTING_KEY, is_offline_hidden, parse_offline_hidden};
 use crate::offline::runtime::local::{announce_playback_changed, stored, viewer, with_base, writer};
+use crate::offline::runtime::watched::WatchedTarget;
 use crate::offline::runtime::{self, purge};
 use crate::offline::state::OfflineState;
 
@@ -114,15 +115,10 @@ pub async fn handle(context: &CoreContext, intent: Intent) -> Result<Answer, Ref
             Answer::RestartPlayback(())
         }
         Intent::SetLocalWatched { item_ids, played } => {
+            // « Vu » comme « non vu » rejoignent la file : le serveur les apprend au retour (J-5).
             let user_id = writer(context)?;
-            for item_id in &item_ids {
-                if played {
-                    save(context, &user_id, item_id, 0, true, true)?;
-                } else {
-                    restart(context, &user_id, item_id)?;
-                }
-            }
-            progressed(context);
+            let targets: Vec<WatchedTarget> = item_ids.into_iter().map(WatchedTarget::Title).collect();
+            runtime::watched::set_watched(context, &user_id, &targets, played)?;
             Answer::SetLocalWatched(())
         }
         Intent::SetNowPlaying { item_id } => {

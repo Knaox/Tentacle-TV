@@ -16,7 +16,7 @@
 //!   titre en lecture) ; `purge` : l'auto-suppression des titres vus, à son
 //!   heure ; `resync` : l'état de visionnage, dans les deux sens, par le
 //!   réseau du socle ; `subtitles` : les side-cars de sous-titres, demandés
-//!   par le cœur.
+//!   par le cœur ; `watched` : « vu / non vu » tenu par l'appareil hors ligne.
 
 pub mod local;
 mod net;
@@ -25,12 +25,14 @@ mod owner;
 mod provider;
 pub mod purge;
 pub mod resync;
+mod resync_folder;
 mod resync_net;
 mod step;
 pub mod subtitles;
 #[cfg(test)]
 pub(crate) mod testing;
 mod wake;
+pub mod watched;
 
 pub use local::OfflineLocalState;
 pub use open::{close, follow_session, open, refresh};

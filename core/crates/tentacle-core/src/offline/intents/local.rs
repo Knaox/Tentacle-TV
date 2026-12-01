@@ -40,7 +40,7 @@ pub enum OfflineLocalIntent {
     RestartPlayback { item_id: String },
     /// Le rond « vu » des fiches locales, pour un titre ou toute une série :
     /// vu = une lecture complète (en file pour le serveur, suppression armée) ;
-    /// non vu = repartir de zéro, en local seulement.
+    /// non vu = repartir de zéro ; l'un comme l'autre rejoignent la file (le serveur les apprend au retour).
     #[serde(rename = "setLocalWatched", rename_all = "camelCase")]
     SetLocalWatched { item_ids: Vec<String>, played: bool },
     /// Le lecteur local s'ouvre sur ce titre : la purge l'épargne tant qu'il joue.

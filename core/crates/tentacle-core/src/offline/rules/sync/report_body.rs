@@ -30,6 +30,9 @@ pub struct OfflineReportFacts {
     pub item_id: String,
     pub position_ticks: f64,
     pub played: bool,
+    /// « Non vu » EXPLICITE (le geste « Marquer comme non vu » hors ligne) : le serveur dé-marque.
+    #[serde(default)]
+    pub unplayed: bool,
     /// L'instant réel du visionnage (epoch ms).
     pub occurred_at_utc: f64,
 }
@@ -50,6 +53,7 @@ impl From<&crate::offline::engine::local_playback::OfflinePendingReport> for Off
             item_id: report.item_id.clone(),
             position_ticks: report.position_ticks as f64,
             played: report.played,
+            unplayed: report.unplayed,
             occurred_at_utc: report.occurred_at_utc as f64,
         }
     }
@@ -95,7 +99,7 @@ pub fn report_body(report: &OfflineReportFacts) -> OfflineReportBody {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct OfflineReportRequest {
-    /// Toujours `POST`.
+    /// `POST` ; `DELETE` pour un « non vu » explicite (`unplayed`).
     pub method: String,
     /// Relatif à `/api/jellyfin/`.
     pub path: String,
@@ -104,9 +108,32 @@ pub struct OfflineReportRequest {
 
 /// La requête d'un rapport — les deux routes que le proxy laisse passer
 /// (`Users/{u}/PlayedItems/{id}`, `UserItems/{id}/UserData`).
+///
+/// Un « non vu » EXPLICITE (`unplayed`) rejoue le geste d'en ligne : `DELETE PlayedItems` (Jellyfin
+/// remet aussi la date et le compteur à zéro) ; repris ensuite pour une partie, il devient la
+/// position AVEC `Played: false` — le seul cas où ce champ part faux.
 pub fn report_request(report: &OfflineReportFacts, user_id: &str) -> OfflineReportRequest {
     let date = occurred_at(report);
     let method = "POST".to_owned();
+    if report.unplayed && !report.played {
+        if report.position_ticks <= 0.0 {
+            let user = js_encode_uri_component(user_id);
+            return OfflineReportRequest {
+                method: "DELETE".to_owned(),
+                path: format!("Users/{user}/PlayedItems/{}", report.item_id),
+                body: None,
+            };
+        }
+        return OfflineReportRequest {
+            method,
+            path: format!("UserItems/{}/UserData", report.item_id),
+            body: Some(OfflineReportBody {
+                playback_position_ticks: report.position_ticks,
+                played: Some(false),
+                last_played_date: date,
+            }),
+        };
+    }
     if report.played {
         let query = date.map_or_else(String::new, |date| {
             format!("?datePlayed={}", js_encode_uri_component(&date))

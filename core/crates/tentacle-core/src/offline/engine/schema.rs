@@ -177,13 +177,19 @@ CREATE TABLE IF NOT EXISTS music_collections (
 );
 "#;
 
+/// v12 — « marquer NON VU » hors ligne (J-5) : un rapport qui dit au serveur, au retour, de
+/// dé-marquer le titre (`DELETE …/PlayedItems/{id}`, le geste d'en ligne). Un rapport d'avant vaut 0.
+const SCHEMA_V12: &str = r#"
+ALTER TABLE report_queue ADD COLUMN unplayed INTEGER NOT NULL DEFAULT 0;
+"#;
+
 /// Les paliers, dans l'ordre. L'INDEX vaut la version : le palier 0 amène à
 /// `user_version = 1`. Ajouter un palier, c'est pousser à la fin — jamais
 /// réordonner.
-pub const MIGRATIONS: [&str; 11] = [
+pub const MIGRATIONS: [&str; 12] = [
     SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10,
-    SCHEMA_V11,
+    SCHEMA_V11, SCHEMA_V12,
 ];
 
 /// Version de schéma que ce code sait produire et lire.
-pub const SCHEMA_VERSION: i64 = 11;
+pub const SCHEMA_VERSION: i64 = 12;
