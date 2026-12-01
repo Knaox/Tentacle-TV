@@ -27,6 +27,16 @@ pnpm check:desktop                # fmt, zones, thème, clippy, essais — burea
 - **Le profil d'essai** (`pnpm dev:desktop`) est persistant et À PART de l'app livrée : macOS
   `~/Library/Application Support/com.tentacle.media.gpui-essai`. `TENTACLE_DATA_DIR=<dossier>` en prend un autre (un banc :
   un profil jetable), `TENTACLE_BACKGROUND=1` ouvre la fenêtre sans l'activer, `TENTACLE_MUTE=1` coupe le son.
+- **L'app LIVRÉE** (un `build-info.json` là où le paquet le pose) range ses données dans **`com.tentacle.media`** — le
+  dossier d'Electron, et de Tauri avant lui (macOS Mac App Store : dans le conteneur `com.tentacle.mobile`, le même pour
+  Electron et pour ce bureau ; Windows : `%APPDATA%`, même identité MSIX ; Linux : `~/.local/share`). Le hors ligne
+  d'Electron (`tentacle-local.db`, `downloads/`) y est donc repris tel quel. Le reste de ce qu'Electron savait — session
+  (jeton, compte, graine d'appareil : aucun « nouvel appareil »), profil de la Famille retenu, réglages, nouveautés vues —
+  est REPRIS une fois au premier lancement depuis son `localStorage` (LevelDB de Chromium, lu seulement), sous les mêmes
+  clés : `apps/desktop/crates/tentacle-gpui-shell/src/profile_import/` (J-1). La 1.50 TestFlight vivait encore dans le
+  dossier d'essai : son profil (session, réglages, titres gardés) passe AVANT celui d'Electron. Règles : rien de ce que
+  l'app a déjà ne s'écrase, la session vient d'UNE source (J-2) ; le marqueur `tentacle_profile_import` dit ce qui a été
+  repris (sans un secret) et arrête toute reprise suivante. `--fresh` marque la reprise faite sans rien reprendre.
 - **Le dossier de compilation** vit HORS du dépôt : `~/.cache/tentacle-desktop/target` (ou `CARGO_TARGET_DIR`). La
   première fois, `apps/desktop/run.sh` reprend par copie instantanée celui de l'essai du chantier s'il existe.
 - **libmpv** : chargée à l'exécution. Développement macOS : `~/.cache/tentacle-desktop/deps/mpv/b81be4b7/lib`

@@ -45,6 +45,10 @@ gpui_apple = { workspace = true }
 raw-window-handle = { workspace = true }
 windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_UI_HiDpi", "Win32_UI_WindowsAndMessaging"] }
 
+[dev-dependencies]
+# Les essais de la reprise du profil fabriquent des bases du hors ligne (`profile_import/tests.rs`).
+rusqlite = { workspace = true }
+
 [features]
 # Le banc : `shot` relit le rendu SANS écran (`Window::render_to_image`).
 bench = ["gpui/test-support"]

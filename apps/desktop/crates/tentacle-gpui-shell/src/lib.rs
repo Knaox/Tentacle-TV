@@ -48,6 +48,7 @@ mod offline_resync;
 mod page_host;
 mod parts;
 pub mod platform;
+mod profile_import;
 mod queue_ring;
 mod route_progress;
 mod scrollbar;

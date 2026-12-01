@@ -96,6 +96,9 @@ pub fn bridge(launch: &Launch) -> AppBridge {
             let _ = storage.set(&key, &value);
         }
     }
+    // Ce que savait l'app d'avant (Electron, la 1.50 du dossier d'essai), une fois, AVANT que le
+    // moteur ne relise la session et que l'appareil ne relise ses réglages (J-1, J-2).
+    crate::profile_import::run(dir, storage.as_ref(), launch.fresh);
     AppBridge {
         storage,
         vault: Some(vault),

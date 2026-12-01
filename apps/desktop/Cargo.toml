@@ -29,6 +29,9 @@ tentacle-client = { path = "crates/tentacle-client" }
 # La mise à jour du bureau, côté système (enveloppe signée, préparation, échange, assistant) : la
 # crate du bureau Rust d'avant, reprise telle quelle (ring, serde_json, libc : déjà au verrou).
 tentacle-updater = { path = "crates/tentacle-updater" }
+# SQLite : celui du moteur (même version, déjà au verrou) — les ESSAIS de la reprise du profil
+# seulement (`tentacle-gpui-shell`, en développement) fabriquent des bases du hors ligne.
+rusqlite = { version = "=0.41.1", default-features = false }
 
 # GPUI : l'instantané hebdomadaire du dépôt de Zed (zed@f816e1f, 01/11/2026), publié le 02/11/2026 —
 # vérifié ligne à ligne contre ce commit. `gpui_platform` : le binaire seulement.

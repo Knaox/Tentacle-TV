@@ -22,6 +22,7 @@ mod local_playback_details;
 mod local_playback_source;
 mod local_playback_state;
 mod meta;
+mod profile_merge;
 mod provider;
 mod purge;
 mod queue_retry;

@@ -28,6 +28,7 @@ pub mod local_playback;
 pub mod meta;
 pub mod music;
 pub mod paths;
+pub mod profile_merge;
 pub mod provider;
 pub mod purge;
 pub mod queue;
