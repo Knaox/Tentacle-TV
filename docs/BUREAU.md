@@ -118,9 +118,13 @@ dans le clone (sinon la synchronisation suivante l'efface) — les icônes de `a
   (`tentacle-gpui-player`, `video/surface/linux_wayland.rs`, repris du bureau Rust d'avant). Elle exige la chaîne du fork
   (`apps/desktop/packaging/linux/deps.sh`, dans un conteneur Fedora ; `run.sh` la charge depuis
   `~/.cache/tentacle-desktop/deps/linux-<arch>/prefix`) ; une libmpv de distribution n'a pas `wlhostvk` : pas de vidéo.
-  Banc du lecteur (`player_bench`, épreuve `play`) : 8 cas sur 8. Restent : **X11** (la fenêtre s'ouvre, pas la vidéo),
-  le **PiP**, le **HDR** (non éprouvé), et la chaîne dans la CI (le paquet prend encore la libmpv du système) — d'où
-  `apps/desktop/packaging/linux/READY` toujours absent.
+  Banc du lecteur (`player_bench`) : `play` 11 cas sur 11, `hdr` 13 sur 13 — mire HDR10 4K décodée par VA-API, sortie de
+  mpv en PQ / BT.2020 sur une chaîne 10 bits avec ses métadonnées (à l'œil sur l'écran HDR : à confirmer).
+  ⚠️ **Défaut du pilote NVIDIA** (570 → 620 au moins) : détruire une VkInstance qui a présenté sous Wayland invalide
+  une table commune au processus, et GPUI plantait à l'image suivante (fermer une lecture = segfault) — d'où le
+  correctif mpv `0005` : l'instance de `wlhostvk` est créée une fois et JAMAIS détruite. Restent : **X11** (la
+  fenêtre s'ouvre, pas la vidéo), le **PiP**, et la chaîne dans la CI (le paquet prend encore la libmpv du système)
+  — d'où `apps/desktop/packaging/linux/READY` toujours absent.
 - **Windows** : construit et empaqueté dans la vague 4D (machine virtuelle), jamais lancé sur une vraie machine
   (`apps/desktop/packaging/A-TESTER-WINDOWS.md`).
 - **Mac Intel** : la tranche x86_64 de l'app universelle n'a jamais tourné sur un vrai Mac Intel
