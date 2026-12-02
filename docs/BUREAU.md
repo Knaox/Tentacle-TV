@@ -113,8 +113,14 @@ dans le clone (sinon la synchronisation suivante l'efface) — les icônes de `a
 
 ## Ce qui n'est PAS fait (29/11/2026)
 
-- **Linux : pas de vidéo** — la surface de mpv sous Linux (sous-surface Wayland, X11) est l'« étape 8 » du lecteur ; le paquet
-  s'ouvre et navigue. Rien n'a été essayé sur une vraie machine Linux avec le bureau GPUI.
+- **Linux : la vidéo sous Wayland en DÉVELOPPEMENT seulement** (02/12/2026, Bazzite, KDE Plasma Wayland, NVIDIA) — une
+  sous-surface sous celle de la fenêtre, où mpv dessine par le contexte `wlhostvk` de la libmpv du fork
+  (`tentacle-gpui-player`, `video/surface/linux_wayland.rs`, repris du bureau Rust d'avant). Elle exige la chaîne du fork
+  (`apps/desktop/packaging/linux/deps.sh`, dans un conteneur Fedora ; `run.sh` la charge depuis
+  `~/.cache/tentacle-desktop/deps/linux-<arch>/prefix`) ; une libmpv de distribution n'a pas `wlhostvk` : pas de vidéo.
+  Banc du lecteur (`player_bench`, épreuve `play`) : 8 cas sur 8. Restent : **X11** (la fenêtre s'ouvre, pas la vidéo),
+  le **PiP**, le **HDR** (non éprouvé), et la chaîne dans la CI (le paquet prend encore la libmpv du système) — d'où
+  `apps/desktop/packaging/linux/READY` toujours absent.
 - **Windows** : construit et empaqueté dans la vague 4D (machine virtuelle), jamais lancé sur une vraie machine
   (`apps/desktop/packaging/A-TESTER-WINDOWS.md`).
 - **Mac Intel** : la tranche x86_64 de l'app universelle n'a jamais tourné sur un vrai Mac Intel
