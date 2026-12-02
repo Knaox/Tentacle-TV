@@ -104,6 +104,38 @@ async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut R
         format!("{p1:.2} → {p2:.2} s"),
     );
 
+    // Linux : un glisser franc vers le coin opposé — la fenêtre (en superposition, immobile) est
+    // ROUVERTE en haut à gauche ; la vidéo la suit, la lecture continue, rien n'est rechargé.
+    if cfg!(target_os = "linux") {
+        let before_drag = on(handle, cx, |s, _, cx| s.player.read(cx).pip_frame());
+        on(handle, cx, |s, _, cx| {
+            s.player.update(cx, |p, cx| p.pip_drag(-4000.0, -3000.0, cx))
+        });
+        pause(cx, 1200).await;
+        let moved = on(handle, cx, |s, _, cx| s.player.read(cx).pip_frame());
+        let (frame, st) = (diag(cx), state(cx));
+        report.check(
+            "glisser vers l'autre coin : la fenêtre PiP y est rouverte",
+            moved
+                .zip(before_drag)
+                .is_some_and(|(m, b)| m.0 < b.0 && m.1 < b.1 && m.0 < 100.0 && m.1 < 100.0),
+            format!("{before_drag:?} → {moved:?}"),
+        );
+        report.check(
+            "la vidéo a suivi la fenêtre rouverte, même ouverture",
+            frame["frame"][2].as_f64() == Some(w) && st.pip_active && st.load_id == load_id,
+            format!("couche {} px {}", frame["frame"], frame["pixels"]),
+        );
+        let p3 = state(cx).position_seconds.unwrap_or(0.0);
+        pause(cx, 1000).await;
+        let p4 = state(cx).position_seconds.unwrap_or(0.0);
+        report.check(
+            "la lecture continue après le changement de coin",
+            p4 > p3 + 0.6,
+            format!("{p3:.2} → {p4:.2} s"),
+        );
+    }
+
     // Le bouton « pause » du PiP (son canal) : la lecture s'arrête, puis reprend.
     on(handle, cx, |s, _, cx| {
         s.player.update(cx, |p, cx| {
@@ -160,4 +192,8 @@ async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut R
         after["layer"] == before["layer"] && after["hdr"] == before["hdr"],
         format!("{} / {}", after["hdr"], after["layer"]),
     );
+    // La lecture s'arrête avant la sortie (comme l'épreuve play) : sortir avec une sortie vidéo
+    // vivante fait planter les destructeurs du pilote NVIDIA (l'app, elle, sort par `_exit`).
+    on(handle, cx, |s, _, cx| s.player.update(cx, |p, cx| p.stop(cx)));
+    pause(cx, 800).await;
 }
