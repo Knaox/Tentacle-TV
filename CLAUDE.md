@@ -1660,7 +1660,7 @@ livrée et est ARCHIVÉE (code seul, `~/Desktop/Archives bureau Tentacle/`, et l
   (`apps/desktop/packaging/A-TESTER-WINDOWS.md`).
 - **Linux : la vidéo sous Wayland, en développement seulement** (02/12/2026) — une sous-surface sous celle de GPUI,
   où mpv dessine par le contexte `wlhostvk` de la libmpv du FORK (`video/surface/linux_wayland.rs`) ; il faut la chaîne
-  `apps/desktop/packaging/linux/deps.sh` (conteneur Fedora), que `run.sh` charge. Ni X11, ni PiP, ni chaîne dans la CI :
+  `apps/desktop/packaging/linux/deps.sh` (conteneur Fedora), que `run.sh` charge. PiP en SUPERPOSITION (`layer-shell`, un coin de l'écran ; pas sous GNOME). Ni X11, ni chaîne dans la CI :
   `desktop.yml` ne livre donc pas
   Linux au cran store tant que `apps/desktop/packaging/linux/READY` manque. Ce qui reste vrai : **X.Org n'aura jamais de
   HDR** (le HDR sous Linux passe par `wp-color-management-v1`, un protocole Wayland) ; le relevé des coquilles d'avant :

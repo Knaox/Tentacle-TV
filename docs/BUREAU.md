@@ -122,9 +122,14 @@ dans le clone (sinon la synchronisation suivante l'efface) — les icônes de `a
   mpv en PQ / BT.2020 sur une chaîne 10 bits avec ses métadonnées (à l'œil sur l'écran HDR : à confirmer).
   ⚠️ **Défaut du pilote NVIDIA** (570 → 620 au moins) : détruire une VkInstance qui a présenté sous Wayland invalide
   une table commune au processus, et GPUI plantait à l'image suivante (fermer une lecture = segfault) — d'où le
-  correctif mpv `0005` : l'instance de `wlhostvk` est créée une fois et JAMAIS détruite. Restent : **X11** (la
-  fenêtre s'ouvre, pas la vidéo), le **PiP**, et la chaîne dans la CI (le paquet prend encore la libmpv du système)
-  — d'où `apps/desktop/packaging/linux/READY` toujours absent.
+  correctif mpv `0005` : l'instance de `wlhostvk` est créée une fois et JAMAIS détruite ; et l'app sort par `_exit`
+  (`tentacle-gpui/src/main.rs`) — les destructeurs du pilote plantaient sous un fil de mpv encore vivant.
+  **PiP** (décision de Damien du 02/12/2026 : la SUPERPOSITION) : une fenêtre `zwlr_layer_shell_v1`, couche « overlay »
+  (au-dessus de tout), posée dans un coin de l'écran ; la vidéo y est prêtée (la sous-surface change de parent).
+  Wayland ne laisse pas placer une fenêtre : ni ancrage à l'application (pas de bouton), ni glisser libre — un glisser
+  franc vers un autre coin rouvre la fenêtre là ; la molette règle la taille. GNOME n'a pas `layer-shell` : pas de PiP
+  (`pip_possible`). Banc `pip` : 15 cas sur 15. Restent : **X11** (la fenêtre s'ouvre, pas la vidéo), et la chaîne
+  dans la CI (le paquet prend encore la libmpv du système) — d'où `apps/desktop/packaging/linux/READY` toujours absent.
 - **Windows** : construit et empaqueté dans la vague 4D (machine virtuelle), jamais lancé sur une vraie machine
   (`apps/desktop/packaging/A-TESTER-WINDOWS.md`).
 - **Mac Intel** : la tranche x86_64 de l'app universelle n'a jamais tourné sur un vrai Mac Intel
