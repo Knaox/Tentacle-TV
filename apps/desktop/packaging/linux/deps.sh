@@ -84,7 +84,9 @@ fi
 
 if [[ ! -f "$stamps/mpv" ]]; then
   echo "== mpv" >&2
-  git -C "$src/mpv" checkout -q -- . && git -C "$src/mpv" switch -q paquet-93355861
+  # `clean` : les fichiers que les correctifs AJOUTENT (context_wlhost.c) restent sinon d'une
+  # construction à l'autre, et `git apply` refuse de les recréer.
+  git -C "$src/mpv" checkout -q -- . && git -C "$src/mpv" clean -fdq && git -C "$src/mpv" switch -q paquet-93355861
   git -C "$src/mpv" apply "$repo/apps/desktop/packaging/deps/mpv-patches-linux/"*.patch
   rm -rf "$src/mpv/build-linux"
   meson setup "$src/mpv/build-linux" "$src/mpv" --prefix="$prefix" --libdir=lib --buildtype=release \

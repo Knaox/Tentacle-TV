@@ -1,0 +1,95 @@
+From: Knaox <noreply@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 14:30:00 +0100
+Subject: [PATCH] vulkan: wlhostvk keeps one process-wide VkInstance
+
+On NVIDIA (570 to 620 at least), destroying any VkInstance that used Wayland
+WSI invalidates the driver's process-global libwayland dispatch table: the
+host application, presenting through Wayland WSI on the same wl_display,
+then crashes on a NULL call in vkQueuePresentKHR / vkAcquireNextImageKHR as
+soon as a VO is uninitialized. wlhostvk now creates its instance once and
+never destroys it; device, swapchain and surface are still destroyed.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+--- a/video/out/vulkan/context_wlhost.c
++++ b/video/out/vulkan/context_wlhost.c
+@@ -25,6 +25,7 @@
+ // picks an HDR swapchain color space (see --target-colorspace-hint), the
+ // driver describes the surface to the compositor (color-management-v1).
+ 
++#include <pthread.h>
+ #include <stdint.h>
+ 
+ #include <wayland-client.h>
+@@ -35,6 +36,7 @@
+ #include "common.h"
+ #include "context.h"
+ #include "utils.h"
++#include "video/out/placebo/utils.h"
+ 
+ #define MPV_WLHOST_MAGIC 0x574c4854u /* "THLW" */
+ 
+@@ -50,12 +52,47 @@
+     struct mpvk_ctx vk;
+ };
+ 
++// NVIDIA (570 to 620 at least): destroying ANY VkInstance that used Wayland WSI
++// invalidates the process-global libwayland dispatch table of the driver, and
++// the host application, which presents through Wayland WSI too, then crashes
++// on a NULL call in vkQueuePresentKHR / vkAcquireNextImageKHR. The instance of
++// wlhostvk is therefore created once and NEVER destroyed: every VO of the
++// process shares it. Device, swapchain and surface are still destroyed.
++static pthread_mutex_t wlhost_inst_lock = PTHREAD_MUTEX_INITIALIZER;
++static pl_vk_inst wlhost_inst;
++
++static pl_vk_inst wlhost_shared_instance(void)
++{
++    pthread_mutex_lock(&wlhost_inst_lock);
++    if (!wlhost_inst) {
++        const char *exts[] = {
++            VK_KHR_SURFACE_EXTENSION_NAME,
++            VK_KHR_WAYLAND_SURFACE_EXTENSION_NAME,
++        };
++        // A log of its own, never destroyed: the instance outlives every VO.
++        wlhost_inst = pl_vk_inst_create(pl_log_create(PL_API_VER, NULL),
++                                        &(struct pl_vk_inst_params) {
++            .extensions = exts,
++            .num_extensions = MP_ARRAY_SIZE(exts),
++        });
++    }
++    pl_vk_inst inst = wlhost_inst;
++    pthread_mutex_unlock(&wlhost_inst_lock);
++    return inst;
++}
++
+ static void wlhost_uninit(struct ra_ctx *ctx)
+ {
+     struct priv *p = ctx->priv;
++    struct mpvk_ctx *vk = &p->vk;
+ 
+     ra_vk_ctx_uninit(ctx);
+-    mpvk_uninit(&p->vk);
++    if (vk->surface) {
++        vkDestroySurfaceKHR(vk->vkinst->instance, vk->surface, NULL);
++        vk->surface = VK_NULL_HANDLE;
++    }
++    vk->vkinst = NULL; // shared: never destroyed (see above)
++    pl_log_destroy(&vk->pllog);
+ }
+ 
+ static bool wlhost_init(struct ra_ctx *ctx)
+@@ -76,7 +113,11 @@
+         goto error;
+     }
+ 
+-    if (!mpvk_init(vk, ctx, VK_KHR_WAYLAND_SURFACE_EXTENSION_NAME))
++    vk->pllog = mppl_log_create(ctx, ctx->vo->log);
++    if (!vk->pllog)
++        goto error;
++    vk->vkinst = wlhost_shared_instance();
++    if (!vk->vkinst)
+         goto error;
+ 
+     VkWaylandSurfaceCreateInfoKHR info = {
+-- 
+2.53.0
