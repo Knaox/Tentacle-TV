@@ -4,7 +4,7 @@
 //! le compte dit ce qui reste. Le menu « Trier par » : `list_sort.rs`.
 
 use gpui::{AnyElement, App, Entity, Focusable, SharedString, Window, div, prelude::*, px};
-use gpui_base::input::{Input, InputState};
+use gpui_base::input::InputState;
 use serde_json::Value;
 use tentacle_gpui_kit::icons::{Icon, icon};
 use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM};
@@ -53,7 +53,7 @@ fn search(key: &str, input: &Entity<InputState>, window: &mut Window, cx: &mut A
                 .left_3()
                 .child(icon(Icon::MagnifyingGlass, px(16.0), p.text_tertiary)),
         )
-        .child(div().flex_1().min_w_0().child(Input::new(input)))
+        .child(div().flex_1().min_w_0().child(components::ThemedInput::new(input)))
         .children(has_text.then(|| {
             div()
                 .id(SharedString::from(format!("octave-list-clear-{key}")))

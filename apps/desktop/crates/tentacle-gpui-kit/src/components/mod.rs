@@ -40,7 +40,7 @@ pub mod tracked;
 pub use back::back_button;
 pub use button::{Button, ButtonSize, ButtonVariant};
 pub use confirm::{ConfirmDialog, ConfirmSpec, confirm_dialog};
-pub use field::{Field, FieldLook, InputEvent, InputState};
+pub use field::{Field, FieldLook, InputEvent, InputState, ThemedInput};
 pub use floats::Floats;
 pub use icon_button::IconButton;
 pub use menu::{MenuItem, dropdown, dropdown_right, floating, menu, menu_label, menu_separator};

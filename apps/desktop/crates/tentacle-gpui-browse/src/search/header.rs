@@ -2,7 +2,8 @@
 //! loupe, croix qui efface), puis, une saisie posée, les onglets par type et leurs nombres.
 //! Écart : le repère de l'onglet retenu ne GLISSE pas d'un onglet à l'autre (`SlidingMarker`).
 use gpui::{App, ClickEvent, Div, Entity, SharedString, Window, div, prelude::*, px};
-use gpui_base::input::{Input, InputState};
+use gpui_base::input::InputState;
+use tentacle_gpui_kit::components::ThemedInput;
 use tentacle_gpui_kit::theme::{self, TextScaleExt, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{Icon, bench, i18n, icon};
 
@@ -67,7 +68,7 @@ pub fn field(
         .text_size(px(17.0))
         .text_color(p.text_primary)
         .child(icon(Icon::MagnifyingGlass, px(20.0), p.text_tertiary))
-        .child(div().flex_1().min_w_0().child(Input::new(input)))
+        .child(div().flex_1().min_w_0().child(ThemedInput::new(input)))
         .children(filled.then(|| {
             div()
                 .id("search.clear")

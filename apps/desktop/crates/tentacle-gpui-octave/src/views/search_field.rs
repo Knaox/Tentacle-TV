@@ -2,7 +2,8 @@
 //! la recherche nue), cerné de la teinte franche quand il a le focus ; à côté, « Rechercher ».
 
 use gpui::{App, Div, Entity, Focusable, Window, div, prelude::*, px};
-use gpui_base::input::{Input, InputState};
+use gpui_base::input::InputState;
+use tentacle_gpui_kit::components::ThemedInput;
 use tentacle_gpui_kit::icons::{Icon, icon};
 use tentacle_gpui_kit::route;
 use tentacle_gpui_kit::{t, theme};
@@ -37,7 +38,7 @@ pub fn field(input_state: &Entity<InputState>, window: &mut Window, cx: &mut App
                 .left_4()
                 .child(icon(Icon::MagnifyingGlass, px(20.0), p.text_tertiary)),
         )
-        .child(div().flex_1().child(Input::new(input_state)))
+        .child(div().flex_1().child(ThemedInput::new(input_state)))
         .children(has_text.then(|| {
             div()
                 .id("octave-search-clear")

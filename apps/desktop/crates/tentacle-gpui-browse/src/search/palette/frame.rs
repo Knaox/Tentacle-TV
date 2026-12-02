@@ -3,8 +3,7 @@
 //! rayon 20, `--surface-modal`, son ombre et son filet), le champ (64 de haut) et le pied des
 //! raccourcis (40). Le clavier est pris en CAPTURE sur la feuille, avant le champ.
 use gpui::{AnyElement, App, Context, Div, KeyDownEvent, Render, SharedString, Window, div, prelude::*, px, relative};
-use gpui_base::input::Input;
-use tentacle_gpui_kit::components::kbd;
+use tentacle_gpui_kit::components::{ThemedInput, kbd};
 use tentacle_gpui_kit::glass::{self, GlassSpec};
 use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{Icon, bench, i18n, icon};
@@ -139,7 +138,7 @@ impl Palette {
                     .text_size(px(17.0))
                     .line_height(px(24.0))
                     .children(ghost)
-                    .child(Input::new(&self.input)),
+                    .child(ThemedInput::new(&self.input)),
             )
             .children(clear)
             .child(escape)

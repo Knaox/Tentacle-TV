@@ -44,6 +44,9 @@ impl TextArea {
 impl RenderOnce for TextArea {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let p = theme::palette();
+        // Les encres du thème, comme `Field` : sans elles, le curseur était noir sur le fond sombre.
+        let style = super::field::ink_style(p.text_primary);
+        self.state.update(cx, |state, _| state.set_editor_style(style));
         let focused = self.state.read(cx).focus_handle(cx).contains_focused(window, cx);
         let (edge, width) = if self.invalid {
             (p.status_error, 1.5)

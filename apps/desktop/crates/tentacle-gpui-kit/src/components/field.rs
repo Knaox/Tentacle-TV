@@ -48,16 +48,42 @@ impl FieldLook {
 /// Les encres de la saisie, projetées au rendu (H-27) : le kit n'installe pas de thème `gpui_base`, dont
 /// le défaut est CLAIR (`foreground` presque noir) — le curseur d'un champ sombre était noir, invisible.
 /// Texte et curseur à `ink`, invite à la tertiaire, sélection à l'accent (celles de la connexion).
-pub(super) fn project_ink(state: &Entity<InputState>, ink: Rgba, cx: &mut App) {
+pub(super) fn ink_style(ink: Rgba) -> gpui_base::input::InputEditorStyle {
     let p = theme::palette();
-    let style = gpui_base::input::InputEditorStyle {
+    gpui_base::input::InputEditorStyle {
         foreground: ink.into(),
         muted_foreground: p.text_tertiary.into(),
         caret: ink.into(),
         selection: Rgba { a: 0.4, ..p.accent }.into(),
         ..Default::default()
-    };
+    }
+}
+
+pub(super) fn project_ink(state: &Entity<InputState>, ink: Rgba, cx: &mut App) {
+    let style = ink_style(ink);
     state.update(cx, |state, _| state.set_editor_style(style));
+}
+
+/// L'`Input` de `gpui-base` NU, pour une pilule que la page dessine elle-même (la recherche, sa
+/// palette, les champs d'Octave) : les encres du thème y sont projetées comme dans `Field` — posé
+/// sans elles, son curseur prenait le noir du thème clair de `gpui-base` et ne se voyait pas sur
+/// un fond sombre (« on ne sait pas qu'on peut taper »).
+#[derive(IntoElement)]
+pub struct ThemedInput {
+    state: Entity<InputState>,
+}
+
+impl ThemedInput {
+    pub fn new(state: &Entity<InputState>) -> Self {
+        Self { state: state.clone() }
+    }
+}
+
+impl RenderOnce for ThemedInput {
+    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+        project_ink(&self.state, theme::palette().text_primary, cx);
+        gpui_base::input::Input::new(&self.state)
+    }
 }
 
 #[derive(IntoElement)]
