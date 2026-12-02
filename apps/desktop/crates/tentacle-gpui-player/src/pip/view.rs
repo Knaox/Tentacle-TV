@@ -1,7 +1,9 @@
 //! La VUE de la fenêtre PiP (`PipControls.tsx`) : une fenêtre GPUI transparente, la couche vidéo
 //! rangée SOUS elle. Le cadre (`bezel.rs`) et ce qui se pose sur l'image (`overlay.rs`) ; au
 //! survol les contrôles paraissent (200 ms), en pause ils restent. Flottante, un appui qui bouge
-//! sur la vidéo glisse la fenêtre ; ancrée, elle ne bouge pas. Double clic : revenir au lecteur ;
+//! sur la vidéo glisse la fenêtre ; ancrée, elle ne bouge pas. Linux (superposition) : le glisser,
+//! lâché, est dit au lecteur, qui rouvre la fenêtre dans le coin visé ; ni ancrage à l'application,
+//! ni son bouton. Double clic : revenir au lecteur ;
 //! molette : la taille ; Espace : pause. Les gestes partent au lecteur par son canal
 //! (`PipSignal`), jamais par un appel direct : aucune mise à jour imbriquée.
 
@@ -10,7 +12,8 @@ use std::time::Duration;
 use futures_channel::mpsc::UnboundedSender;
 use gpui::{
     App, Context, FocusHandle, Focusable, InteractiveElement, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent,
-    ParentElement, Render, ScrollEvent, SharedString, StatefulInteractiveElement, Styled, Window, div, px,
+    MouseUpEvent, ParentElement, Pixels, Point, Render, ScrollEvent, SharedString, StatefulInteractiveElement, Styled,
+    Window, div, px,
 };
 use tentacle_gpui_kit::{Icon, motion, t, theme};
 
@@ -43,6 +46,9 @@ pub struct PipView {
     pub(super) plain: bool,
     /// Le pointeur est sur la fenêtre.
     hovered: bool,
+    /// Linux : où l'appui a commencé (le glisser se mesure au lâcher).
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+    drag_from: Option<Point<Pixels>>,
     focus: FocusHandle,
 }
 
@@ -63,6 +69,7 @@ impl PipView {
             docked,
             plain: cfg!(target_os = "macos"),
             hovered: false,
+            drag_from: None,
             poster: None,
             focus: cx.focus_handle(),
         }
@@ -82,8 +89,26 @@ impl PipView {
             if let Some(anchor) = crate::video::surface::WindowAnchor::of(window) {
                 super::windows_hooks::begin_drag(anchor.hwnd());
             }
-            #[cfg(not(windows))]
+            #[cfg(target_os = "linux")]
+            {
+                let _ = window;
+                self.drag_from = Some(event.position);
+            }
+            #[cfg(not(any(windows, target_os = "linux")))]
             window.start_window_move();
+        }
+    }
+
+    /// Linux : le glisser lâché (même hors de la fenêtre : Wayland la garde pendant l'appui) ; au-delà
+    /// d'un seuil, le lecteur choisit le coin visé.
+    fn on_up(&mut self, event: &MouseUpEvent, _: &mut Window, _: &mut Context<Self>) {
+        let Some(from) = self.drag_from.take() else { return };
+        let (dx, dy) = (
+            f64::from(f32::from(event.position.x - from.x)),
+            f64::from(f32::from(event.position.y - from.y)),
+        );
+        if dx.abs().max(dy.abs()) > 24.0 {
+            let _ = self.signals.unbounded_send(PipSignal::Dragged(dx, dy));
         }
     }
 
@@ -175,11 +200,9 @@ impl Render for PipView {
                 window,
                 cx,
             ));
-            let top_right = overlay::row(px(6.0))
-                .absolute()
-                .right(px(8.0))
-                .top(px(8.0))
-                .child(self.button(
+            // Linux : l'ancrage à l'application est impossible (Wayland) — pas de bouton.
+            let dock = (!cfg!(target_os = "linux")).then(|| {
+                self.button(
                     "dock",
                     Variant::Chrome,
                     dock_tip.into(),
@@ -187,7 +210,13 @@ impl Render for PipView {
                     PipAction::SetDocked(!self.docked),
                     window,
                     cx,
-                ))
+                )
+            });
+            let top_right = overlay::row(px(6.0))
+                .absolute()
+                .right(px(8.0))
+                .top(px(8.0))
+                .children(dock)
                 .child(self.button(
                     "close",
                     Variant::Chrome,
@@ -258,6 +287,8 @@ impl Render for PipView {
                 cx.notify();
             }))
             .on_scroll(cx.listener(Self::on_wheel))
+            .on_mouse_up(MouseButton::Left, cx.listener(Self::on_up))
+            .on_mouse_up_out(MouseButton::Left, cx.listener(Self::on_up))
             .child(surface)
             .child(super::bezel::bezel(self.frame, level))
     }

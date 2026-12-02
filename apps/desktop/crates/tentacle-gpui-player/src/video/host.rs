@@ -51,8 +51,12 @@ impl SurfaceHost {
         String::new()
     }
 
-    /// Le PiP est-il possible ici ?
+    /// Le PiP est-il possible ici ? Linux : sous Wayland, si le compositeur sait les fenêtres en
+    /// superposition (KDE, wlroots — pas GNOME).
     pub fn pip_possible(&self) -> bool {
+        #[cfg(target_os = "linux")]
+        return self.anchor.as_ref().is_some_and(|anchor| anchor.layer_shell());
+        #[cfg(not(target_os = "linux"))]
         cfg!(any(target_os = "macos", windows))
     }
 

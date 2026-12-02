@@ -18,7 +18,7 @@ pub use windows_anchor::WindowAnchor;
 #[cfg(target_os = "linux")]
 mod linux_wayland;
 #[cfg(target_os = "linux")]
-pub use linux_wayland::{WaylandSurface, WindowAnchor};
+pub use linux_wayland::{PipHost, WaylandSurface, WindowAnchor};
 
 #[cfg(target_os = "macos")]
 mod macos;

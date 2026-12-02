@@ -1,0 +1,58 @@
+//! Ce que la fenêtre PiP montre et ce qu'en lisent les bancs : le titre (un épisode enchaîné dans
+//! la fenêtre), la largeur du dernier PiP fermé, un bouton pressé par son canal, son rendu et son
+//! cadre à l'écran.
+
+use gpui::Context;
+
+use crate::pip::{PipAction, PipSignal};
+
+use super::player::Player;
+
+impl Player {
+    /// Bancs (Linux) : un glisser de la fenêtre PiP, lâché à `(dx, dy)` points, par son canal.
+    pub fn pip_drag(&mut self, dx: f64, dy: f64, _cx: &mut Context<Self>) {
+        let _ = self.pip_tx.unbounded_send(PipSignal::Dragged(dx, dy));
+    }
+
+    /// Bancs : un bouton de la fenêtre PiP, pressé par son canal (comme le fait la fenêtre).
+    pub fn pip_press(&mut self, action: PipAction, _cx: &mut Context<Self>) {
+        let _ = self.pip_tx.unbounded_send(PipSignal::Action(action));
+    }
+
+    /// Le titre montré par la fenêtre PiP (un épisode enchaîné dans la fenêtre).
+    pub fn set_pip_title(&mut self, title: String, poster: Option<String>, cx: &mut Context<Self>) {
+        if let Some(handle) = self.pip_window {
+            let _ = handle.update(cx, |view, _, cx| {
+                if view.title.as_ref() != title || view.poster != poster {
+                    view.title = title.into();
+                    view.poster = poster;
+                    cx.notify();
+                }
+            });
+        }
+    }
+
+    /// La largeur de vidéo du dernier PiP fermé (la scène la reprend au suivant).
+    pub fn last_pip_width(&self) -> Option<f64> {
+        self.last_pip_width
+    }
+
+    /// Bancs : la fenêtre PiP rendue hors écran (ce que GPUI y dessine — la vidéo, couche dessous,
+    /// n'y est pas). Fonction `bench` seulement (`Window::render_to_image` est du `test-support`).
+    #[cfg(feature = "bench")]
+    pub fn pip_render(&mut self, cx: &mut Context<Self>) -> Option<image::RgbaImage> {
+        let handle = self.pip_window?;
+        handle
+            .update(cx, |_, window, _| window.render_to_image().ok())
+            .ok()
+            .flatten()
+    }
+
+    /// Bancs : le cadre de la fenêtre PiP à l'écran (x, y, largeur, hauteur), si elle est ouverte.
+    pub fn pip_frame(&self) -> Option<(f64, f64, f64, f64)> {
+        #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
+        return self.inner.pip.as_ref().map(|pip| pip.frame());
+        #[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
+        None
+    }
+}

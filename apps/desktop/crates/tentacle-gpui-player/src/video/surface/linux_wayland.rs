@@ -5,23 +5,26 @@
 //! voir la vidéo là où elle ne peint rien (`Chrome::Stage`) : la fenêtre est ouverte en
 //! `WindowBackgroundAppearance::Transparent` (sinon GPUI déclare sa surface opaque et la
 //! sous-surface disparaît). Repris du bureau Rust d'avant (`Tentacle-Coeur`, `linux_wayland.rs`,
-//! prouvé en conteneur), sans le PiP.
+//! prouvé en conteneur). L'aide Wayland du processus : `helper.rs` ; le prêt au PiP : `lend.rs`.
 //!
-//! Deux durées de vie : l'AIDE Wayland (connexion, file d'évènements, globales) vit tout le
-//! processus sur le fil de l'interface — détruire une file à laquelle le registre reste attaché
-//! ferait déposer ses évènements dans une file morte ; la sous-surface et sa `wl_surface`
-//! (`Parts`) survivent au cœur de mpv (`outlive_core`), dont le contexte Vulkan la tient.
+//! La sous-surface et sa `wl_surface` (`Parts`) SURVIVENT au cœur de mpv (`outlive_core`), dont le
+//! contexte Vulkan la tient.
 
-use std::cell::RefCell;
+mod helper;
+mod lend;
+
 use std::ffi::c_void;
 use std::ptr::NonNull;
 
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle, RawDisplayHandle, RawWindowHandle};
-use wayland_backend::client::{Backend, ObjectId};
-use wayland_client::protocol::{wl_compositor, wl_region, wl_registry, wl_subcompositor, wl_subsurface, wl_surface};
-use wayland_client::{Connection, Dispatch, EventQueue, Proxy, QueueHandle, delegate_noop};
-use wayland_protocols::wp::viewporter::client::{wp_viewport, wp_viewporter};
+use wayland_backend::client::ObjectId;
+use wayland_client::protocol::{wl_subsurface, wl_surface};
+use wayland_client::{Connection, Proxy};
+use wayland_protocols::wp::viewporter::client::wp_viewport;
 
+pub use lend::PipHost;
+
+use self::helper::{drain, with_helper};
 use super::{RectPt, VideoSurface};
 
 /// Doit rester identique à `struct mpv_wlhost_target` du correctif 0004 (version 1).
@@ -57,82 +60,21 @@ impl WindowAnchor {
             scale: f64::from(window.scale_factor()),
         })
     }
-}
 
-#[derive(Default)]
-struct Globals {
-    compositor: Option<wl_compositor::WlCompositor>,
-    subcompositor: Option<wl_subcompositor::WlSubcompositor>,
-    viewporter: Option<wp_viewporter::WpViewporter>,
-}
-
-impl Dispatch<wl_registry::WlRegistry, ()> for Globals {
-    fn event(
-        g: &mut Self,
-        r: &wl_registry::WlRegistry,
-        e: wl_registry::Event,
-        _: &(),
-        _: &Connection,
-        qh: &QueueHandle<Self>,
-    ) {
-        if let wl_registry::Event::Global {
-            name,
-            interface,
-            version,
-        } = e
-        {
-            match interface.as_str() {
-                "wl_compositor" => g.compositor = Some(r.bind(name, version.min(4), qh, ())),
-                "wl_subcompositor" => g.subcompositor = Some(r.bind(name, 1, qh, ())),
-                "wp_viewporter" => g.viewporter = Some(r.bind(name, 1, qh, ())),
-                _ => {}
-            }
-        }
+    /// La `wl_surface` de la fenêtre (le PiP y reçoit la vidéo prêtée).
+    pub(crate) fn surface(&self) -> NonNull<c_void> {
+        self.surface
     }
-}
 
-delegate_noop!(Globals: ignore wl_compositor::WlCompositor);
-delegate_noop!(Globals: ignore wl_subcompositor::WlSubcompositor);
-delegate_noop!(Globals: ignore wl_subsurface::WlSubsurface);
-delegate_noop!(Globals: ignore wl_surface::WlSurface);
-delegate_noop!(Globals: ignore wl_region::WlRegion);
-delegate_noop!(Globals: ignore wp_viewporter::WpViewporter);
-delegate_noop!(Globals: ignore wp_viewport::WpViewport);
+    pub(crate) fn scale(&self) -> f64 {
+        self.scale
+    }
 
-/// L'aide Wayland du processus, sur la connexion de GPUI (une seule : un seul affichage).
-struct Helper {
-    display: *mut c_void,
-    conn: Connection,
-    queue: EventQueue<Globals>,
-    globals: Globals,
-}
-
-thread_local! {
-    static HELPER: RefCell<Option<Helper>> = const { RefCell::new(None) };
-}
-
-/// `f` sur l'aide de cet affichage, née au premier appel (registre lu une fois).
-fn with_helper<R>(display: NonNull<c_void>, f: impl FnOnce(&mut Helper) -> Option<R>) -> Option<R> {
-    HELPER.with(|cell| {
-        let mut slot = cell.borrow_mut();
-        if slot.as_ref().is_none_or(|h| h.display != display.as_ptr()) {
-            // SAFETY : GPUI garde son affichage vivant tant que l'application tourne ; ce
-            // `Backend` ne fait que l'emprunter (aucune fermeture à sa destruction).
-            let backend = unsafe { Backend::from_foreign_display(display.as_ptr().cast()) };
-            let conn = Connection::from_backend(backend);
-            let mut queue = conn.new_event_queue::<Globals>();
-            conn.display().get_registry(&queue.handle(), ());
-            let mut globals = Globals::default();
-            queue.roundtrip(&mut globals).ok()?;
-            *slot = Some(Helper {
-                display: display.as_ptr(),
-                conn,
-                queue,
-                globals,
-            });
-        }
-        f(slot.as_mut()?)
-    })
+    /// Le compositeur sait-il les fenêtres en SUPERPOSITION (`zwlr_layer_shell_v1`) ? Le PiP
+    /// en a besoin : KDE et wlroots oui, GNOME non.
+    pub(crate) fn layer_shell(&self) -> bool {
+        with_helper(self.display, |h| Some(h.globals.layer_shell)).unwrap_or(false)
+    }
 }
 
 /// Ce qui doit survivre au contexte Vulkan de mpv : la `wl_surface` où il dessine.
@@ -166,6 +108,10 @@ pub struct WaylandSurface {
     display: NonNull<c_void>,
     /// `None` une fois confiées au cœur qui s'en va (`outlive_core`) : la surface est inerte.
     parts: Option<Parts>,
+    /// La `wl_surface` de la fenêtre principale, où la vidéo revient après le PiP.
+    home: wl_surface::WlSurface,
+    /// PiP : la fenêtre qui porte la vidéo (`PipHost`, vivant tant que le PiP l'est).
+    lent: Option<*const PipHost>,
     scale: f64,
     frame: RectPt,
     visible: bool,
@@ -175,7 +121,7 @@ pub struct WaylandSurface {
 impl WaylandSurface {
     /// `None` sans `wl_subcompositor` (aucun compositeur Wayland courant n'en manque).
     pub fn create(anchor: &WindowAnchor) -> Option<Self> {
-        let parts = with_helper(anchor.display, |h| {
+        let (parts, home) = with_helper(anchor.display, |h| {
             let qh = h.queue.handle();
             let (compositor, subcompositor) = (h.globals.compositor.clone()?, h.globals.subcompositor.clone()?);
             // SAFETY : la `wl_surface` de la fenêtre de GPUI, vivante tant que la fenêtre l'est (le
@@ -201,17 +147,20 @@ impl WaylandSurface {
                 display: anchor.display.as_ptr(),
                 surface: child.id().as_ptr().cast(),
             });
-            Some(Parts {
+            let parts = Parts {
                 conn: h.conn.clone(),
                 child,
                 sub: Some(sub),
                 viewport,
                 target,
-            })
+            };
+            Some((parts, parent))
         })?;
         Some(Self {
             display: anchor.display,
             parts: Some(parts),
+            home,
+            lent: None,
             scale: anchor.scale,
             frame: RectPt::default(),
             visible: false,
@@ -220,6 +169,9 @@ impl WaylandSurface {
     }
 
     fn apply(&mut self) {
+        if self.lent.is_some() {
+            return; // prêtée : sa place et sa taille sont celles du PiP (`fit_lent`)
+        }
         let f = self.frame;
         self.size = (
             ((f.width * self.scale).round() as u32).max(1),
@@ -242,8 +194,7 @@ impl WaylandSurface {
         }
         parts.child.commit();
         let _ = parts.conn.flush();
-        // Les évènements de nos objets (entrée sur un écran, échelle préférée) : vidés, ignorés.
-        let _ = with_helper(self.display, |h| h.queue.dispatch_pending(&mut h.globals).ok());
+        drain(self.display);
     }
 }
 
@@ -286,8 +237,27 @@ impl VideoSurface for WaylandSurface {
         "wlhostvk-surface-size"
     }
 
+    /// Prêtée : la place de l'image dans le PiP (repère de sa fenêtre), comme sur macOS.
     fn frame(&self) -> Option<RectPt> {
-        (self.visible && self.parts.is_some()).then_some(self.frame)
+        self.parts.as_ref()?;
+        match self.lent {
+            // SAFETY : voir `lend.rs` — le `PipHost` vit tant que la vidéo lui est prêtée.
+            Some(host) => Some(unsafe { (*host).picture.get() }),
+            None => self.visible.then_some(self.frame),
+        }
+    }
+
+    /// PiP : `host` est le `PipHost` de la fenêtre PiP ; la vidéo y passe, à sa place.
+    fn lend(&mut self, host: *const c_void) -> Option<(u32, u32)> {
+        self.lend_to(host)
+    }
+
+    fn fit_lent(&mut self) -> Option<(u32, u32)> {
+        self.fit_lent_now()
+    }
+
+    fn reclaim(&mut self) {
+        self.reclaim_home();
     }
 
     /// La sous-surface quitte la fenêtre tout de suite (son rôle est rendu : elle n'est plus

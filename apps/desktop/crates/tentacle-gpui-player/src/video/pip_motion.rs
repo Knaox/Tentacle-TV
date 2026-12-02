@@ -60,7 +60,16 @@ impl Player {
                 }
             }));
         }
-        #[cfg(not(any(target_os = "macos", windows)))]
+        // Linux : une fenêtre en superposition ne se déplace pas — la taille, d'un coup.
+        #[cfg(target_os = "linux")]
+        {
+            let _ = ms;
+            self.resize_pip_linux(to, cx);
+            if after == AfterMotion::Restore {
+                self.exit_pip(true, cx);
+            }
+        }
+        #[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
         {
             let _ = (to, ms);
             if after == AfterMotion::Restore {
@@ -114,6 +123,11 @@ impl Player {
             if let Some(to) = to {
                 return self.animate_pip(to, GROW_MS, AfterMotion::Restore, cx);
             }
+        }
+        // Linux : aucune animation de retour ; la largeur est retenue pour le PiP suivant.
+        #[cfg(target_os = "linux")]
+        if let Some(pip) = self.inner.pip.as_ref() {
+            self.last_pip_width = Some(pip.video_size().0);
         }
         self.exit_pip(true, cx);
     }

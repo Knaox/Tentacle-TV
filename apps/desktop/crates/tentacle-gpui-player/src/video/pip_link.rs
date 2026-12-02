@@ -2,7 +2,8 @@
 //! référence) sous laquelle la couche vidéo est PRÊTÉE puis rendue ; mpv suit seulement la nouvelle
 //! taille de sa sortie. Les gestes de la fenêtre reviennent par un canal, relu par une tâche de
 //! l'entité (jamais un rappel qui toucherait GPUI en plein milieu d'une mise à jour).
-// Linux : le PiP est à venir ; ce qui ne sert qu'à lui n'y est pas encore relié.
+// Linux : ses fenêtres et son prêt sont à part (`pip_linux.rs`) ; ce qui ne sert qu'à macOS et
+// Windows n'y est pas relié.
 #![cfg_attr(not(any(target_os = "macos", windows)), allow(unused_imports, dead_code))]
 
 use futures_channel::mpsc::UnboundedSender;
@@ -102,7 +103,7 @@ impl Inner {
 
     /// Rend la vidéo à la fenêtre principale. `restore` : l'utilisateur veut revenir au lecteur.
     pub(crate) fn exit_pip(&mut self, restore: bool) {
-        #[cfg(any(target_os = "macos", windows))]
+        #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
         {
             let Some(pip) = self.pip.take() else { return };
             if let Some(surface) = self.surface.as_deref_mut() {
@@ -114,7 +115,7 @@ impl Inner {
             self.update(|s| s.pip_active = false);
             self.notice(PlayerNotice::PipClosed { restore });
         }
-        #[cfg(not(any(target_os = "macos", windows)))]
+        #[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
         let _ = restore;
     }
 }
@@ -171,7 +172,12 @@ impl Player {
                 None => close_window(handle, cx),
             }
         }
-        #[cfg(not(any(target_os = "macos", windows)))]
+        // Linux : en superposition, dans le dernier coin choisi (`pip_linux.rs`).
+        #[cfg(target_os = "linux")]
+        if !self.enter_pip_linux(request, labels, cx) {
+            return;
+        }
+        #[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
         let _ = (request, labels);
         self.publish(cx);
     }
@@ -179,7 +185,7 @@ impl Player {
     /// Ferme le PiP : la vidéo revient à sa place dans la fenêtre principale.
     pub fn exit_pip(&mut self, restore: bool, cx: &mut Context<Self>) {
         // Fermée sur place : sa largeur est retenue (au retour, `grow_back` l'a prise AVANT de l'agrandir).
-        #[cfg(any(target_os = "macos", windows))]
+        #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
         if let Some(pip) = self.inner.pip.as_ref().filter(|_| !restore) {
             self.last_pip_width = Some(pip.video_size().0);
         }
@@ -207,6 +213,10 @@ impl Player {
             PipSignal::Action(PipAction::SetDocked(docked)) => self.retarget_pip(Some(docked), 1.0, cx),
             PipSignal::Wheel(factor) => self.retarget_pip(None, factor, cx),
             PipSignal::Resized => self.pip_resized(cx),
+            #[cfg(target_os = "linux")]
+            PipSignal::Dragged(dx, dy) => self.pip_dragged(dx, dy, cx),
+            #[cfg(not(target_os = "linux"))]
+            PipSignal::Dragged(..) => {}
         }
         self.publish(cx);
     }
@@ -214,7 +224,7 @@ impl Player {
     /// Un autre mode (épingler, détacher) ou une autre taille (molette) : la même largeur de vidéo,
     /// multipliée par `factor`, bornée par le mode.
     fn retarget_pip(&mut self, docked: Option<bool>, factor: f64, cx: &mut Context<Self>) {
-        #[cfg(any(target_os = "macos", windows))]
+        #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
         if let Some(pip) = self.inner.pip.as_mut() {
             let mode = match docked {
                 Some(true) => PipMode::Docked,
@@ -232,7 +242,7 @@ impl Player {
                 });
             }
         }
-        #[cfg(not(any(target_os = "macos", windows)))]
+        #[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
         let _ = (docked, factor, cx);
     }
 
@@ -244,52 +254,10 @@ impl Player {
             pip.follow_main();
         }
     }
-
-    /// Bancs : un bouton de la fenêtre PiP, pressé par son canal (comme le fait la fenêtre).
-    pub fn pip_press(&mut self, action: PipAction, _cx: &mut Context<Self>) {
-        let _ = self.pip_tx.unbounded_send(PipSignal::Action(action));
-    }
-
-    /// Le titre montré par la fenêtre PiP (un épisode enchaîné dans la fenêtre).
-    pub fn set_pip_title(&mut self, title: String, poster: Option<String>, cx: &mut Context<Self>) {
-        if let Some(handle) = self.pip_window {
-            let _ = handle.update(cx, |view, _, cx| {
-                if view.title.as_ref() != title || view.poster != poster {
-                    view.title = title.into();
-                    view.poster = poster;
-                    cx.notify();
-                }
-            });
-        }
-    }
-
-    /// La largeur de vidéo du dernier PiP fermé (la scène la reprend au suivant).
-    pub fn last_pip_width(&self) -> Option<f64> {
-        self.last_pip_width
-    }
-
-    /// Bancs : la fenêtre PiP rendue hors écran (ce que GPUI y dessine — la vidéo, couche dessous,
-    /// n'y est pas). Fonction `bench` seulement (`Window::render_to_image` est du `test-support`).
-    #[cfg(feature = "bench")]
-    pub fn pip_render(&mut self, cx: &mut Context<Self>) -> Option<image::RgbaImage> {
-        let handle = self.pip_window?;
-        handle
-            .update(cx, |_, window, _| window.render_to_image().ok())
-            .ok()
-            .flatten()
-    }
-
-    /// Bancs : le cadre de la fenêtre PiP à l'écran (x, y, largeur, hauteur), si elle est ouverte.
-    pub fn pip_frame(&self) -> Option<(f64, f64, f64, f64)> {
-        #[cfg(any(target_os = "macos", windows))]
-        return self.inner.pip.as_ref().map(|pip| pip.frame());
-        #[cfg(not(any(target_os = "macos", windows)))]
-        None
-    }
 }
 
 /// Ferme la fenêtre PiP par GPUI, après la mise à jour en cours (jamais pendant la sienne).
-fn close_window(handle: WindowHandle<PipView>, cx: &mut Context<Player>) {
+pub(super) fn close_window(handle: WindowHandle<PipView>, cx: &mut Context<Player>) {
     cx.defer(move |cx| {
         let _ = handle.update(cx, |_, window, _| window.remove_window());
     });

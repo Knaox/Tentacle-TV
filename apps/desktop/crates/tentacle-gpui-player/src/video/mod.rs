@@ -17,7 +17,10 @@ mod load;
 pub mod mpv;
 mod options;
 mod pip_link;
+#[cfg(target_os = "linux")]
+mod pip_linux;
 mod pip_motion;
+mod pip_state;
 mod player;
 mod slot;
 mod subtitles;

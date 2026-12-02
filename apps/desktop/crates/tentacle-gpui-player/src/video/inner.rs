@@ -44,7 +44,7 @@ pub(crate) struct Inner {
     last_ui_trace: Option<Instant>,
     pub(crate) slot: SlotHandle,
     /// La fenêtre PiP, quand la couche lui est prêtée.
-    #[cfg(any(target_os = "macos", windows))]
+    #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
     pub(crate) pip: Option<crate::pip::PipWindow>,
 }
 
@@ -68,7 +68,7 @@ impl Inner {
             last_flush: None,
             last_ui_trace: None,
             slot: SlotHandle::default(),
-            #[cfg(any(target_os = "macos", windows))]
+            #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
             pip: None,
         }
     }

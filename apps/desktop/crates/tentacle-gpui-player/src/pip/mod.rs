@@ -3,8 +3,9 @@
 //! cadre (`bezel.rs`) et les boutons de la référence (`overlay.rs`, `PipControls.tsx`), la vidéo
 //! rangée sous sa vue (`macos_host.rs`). macOS : son ancrage à la fenêtre principale, sans en être
 //! une fenêtre fille (`macos_docking.rs`), et sa place (`macos_window.rs`). Windows : la couche
-//! DirectComposition prêtée à la fenêtre PiP (`windows_window.rs`, `windows_hooks.rs`). Linux : à
-//! venir. Les règles de placement, de cadre et de mouvement sont PURES (`rules.rs`, `geometry.rs`).
+//! DirectComposition prêtée à la fenêtre PiP (`windows_window.rs`, `windows_hooks.rs`). Linux
+//! (Wayland) : une fenêtre en SUPERPOSITION dans un coin de l'écran (`linux_window.rs`). Les règles
+//! de placement, de cadre et de mouvement sont PURES (`rules.rs`, `geometry.rs`).
 
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub mod geometry;
@@ -17,6 +18,8 @@ mod overlay;
 mod view;
 mod view_buttons;
 
+#[cfg(target_os = "linux")]
+mod linux_window;
 #[cfg(target_os = "macos")]
 mod macos_docking;
 #[cfg(target_os = "macos")]
@@ -36,6 +39,8 @@ mod windows_ops;
 #[cfg(windows)]
 mod windows_window;
 
+#[cfg(target_os = "linux")]
+pub(crate) use linux_window::{Corner, PipWindow, window_size as linux_window_size};
 #[cfg(target_os = "macos")]
 pub(crate) use macos_geometry::player_picture;
 #[cfg(target_os = "macos")]
@@ -68,6 +73,10 @@ pub(crate) enum PipSignal {
     /// La fenêtre a changé de taille : la sortie de mpv suit.
     #[cfg_attr(not(any(target_os = "macos", windows)), allow(dead_code))]
     Resized,
+    /// Linux : un glisser de la fenêtre, de `(dx, dy)` points, lâché — vers un autre coin, la
+    /// fenêtre y est rouverte (une fenêtre en superposition ne se déplace pas).
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+    Dragged(f64, f64),
 }
 
 /// Ce que la fenêtre PiP montre de la lecture, POUSSÉ par le lecteur à chaque changement.
