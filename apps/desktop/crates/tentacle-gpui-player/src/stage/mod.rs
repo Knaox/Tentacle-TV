@@ -23,6 +23,7 @@ mod problem;
 mod problem_screen;
 mod quality_notice;
 mod render;
+mod sound;
 mod still;
 mod system_media;
 mod target;
@@ -189,9 +190,9 @@ impl PlayerStage {
         crate::preview::player(cx).update(cx, |preview, cx| preview.release_any(cx));
         let player = cx.new(|cx| Player::new(window, cx));
         // mpv naît juste après la première image de la page d'attente, pendant que le moteur
-        // négocie le flux (jamais avant : l'arrivée sur la route reste dans l'image du clic).
-        let early = player.clone();
-        window.on_next_frame(move |_, cx| early.update(cx, |player, cx| player.prepare(cx)));
+        // négocie le flux (jamais avant : l'arrivée sur la route reste dans l'image du clic) ; le
+        // son gardé sur l'appareil s'y pose aussitôt.
+        sound::prepare_next_frame(&player, window, cx);
         self.attach(target, client, player, cx);
         self.claim_system_media(window, cx);
         self.arm_outage(cx);

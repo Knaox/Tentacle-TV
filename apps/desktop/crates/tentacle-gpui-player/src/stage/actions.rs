@@ -122,13 +122,15 @@ impl PlayerStage {
         }
     }
 
+    /// La sourdine, gardée sur l'appareil pour les lectures suivantes (`sound.rs`).
     pub(crate) fn toggle_mute(&mut self, cx: &mut Context<Self>) {
         let Some(playing) = &self.playing else { return };
         let muted = playing.player.read(cx).state().muted;
         playing.player.update(cx, |player, _| player.set_muted(!muted));
+        super::sound::save_muted(!muted, cx);
     }
 
-    /// Le volume, de 0 à 1 ; le monter rétablit le son.
+    /// Le volume, de 0 à 1 ; le monter rétablit le son. Gardé, lui aussi, pour la suite.
     pub(crate) fn set_volume(&mut self, volume: f64, cx: &mut Context<Self>) {
         let Some(playing) = &self.playing else { return };
         let muted = playing.player.read(cx).state().muted;
@@ -138,6 +140,10 @@ impl PlayerStage {
                 player.set_muted(false);
             }
         });
+        super::sound::save_volume(volume, cx);
+        if muted && volume > 0.0 {
+            super::sound::save_muted(false, cx);
+        }
     }
 
     pub(crate) fn toggle_fullscreen(&mut self, window: &mut Window, cx: &mut Context<Self>) {
