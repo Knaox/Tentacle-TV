@@ -109,13 +109,20 @@ pub(crate) fn remember_active_decoder(value: &str, cx: &App) {
 
 /// `mpvHwdecValue` : la valeur de l'option `hwdec` de mpv pour le choix en cours. macOS n'a qu'UN
 /// décodeur (`videotoolbox`), deux chemins de remise de la trame : sa liste lui est propre.
+///
+/// Linux : le décodage VULKAN d'abord — il décode sur le périphérique même où mpv dessine, la trame
+/// ne quitte jamais la carte. La chaîne du fork n'a pas NVDEC (VA-API et Vulkan seulement :
+/// `packaging/linux/deps.sh`) : `nvdec` en tête échouait toujours, et VA-API ouvrait le PREMIER
+/// GPU venu — sur un poste à deux cartes, l'iGPU AMD, d'où chaque image passait vers la carte
+/// NVIDIA par la mémoire système. Mesuré au banc (mire 4K HDR10, RTX 5090 + iGPU AMD) : 852 → 553
+/// Mo en lecture, première image 850 → 610 ms, HDR intact. Sans décodage Vulkan, VA-API.
 pub(crate) fn mpv_hwdec_value() -> &'static str {
     match current() {
         HardwareDecoding::Off => "no",
         HardwareDecoding::Copy if cfg!(target_os = "macos") => "videotoolbox-copy",
         HardwareDecoding::Copy => "auto-safe-copy",
         HardwareDecoding::Auto if cfg!(target_os = "macos") => "videotoolbox,videotoolbox-copy",
-        HardwareDecoding::Auto if cfg!(target_os = "linux") => "nvdec,vaapi,auto-safe",
+        HardwareDecoding::Auto if cfg!(target_os = "linux") => "vulkan,vaapi,auto-safe",
         HardwareDecoding::Auto => "auto-safe",
     }
 }
