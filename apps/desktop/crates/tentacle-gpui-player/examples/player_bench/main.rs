@@ -12,6 +12,7 @@ mod preview_stage;
 mod report;
 mod seeks;
 mod stage;
+mod stall;
 
 use gpui::{
     App, AppContext, Bounds, WindowBackgroundAppearance, WindowBounds, WindowKind, WindowOptions, point, px, size,

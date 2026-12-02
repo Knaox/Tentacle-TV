@@ -64,9 +64,15 @@ async fn run(handle: WindowHandle<BenchStage>, hdr: bool, cx: &mut AsyncApp, rep
         format!("rss {:.0} empreinte {:?}", before.0, before.1),
     );
 
-    read(handle, cx, |stage, _, cx| {
+    // Le gel du fil de l'interface : au repos, puis de l'ouverture à 3 s après la première image.
+    let stalls = crate::stall::start(handle, cx);
+    pause(cx, 1000).await;
+    let idle = crate::stall::take_worst_ms(&stalls);
+    // `load` fait naître le cœur et la surface SUR le fil de l'interface : ce qu'il y coûte.
+    let load_ms = read(handle, cx, |stage, _, cx| {
         stage.loaded_at = Some(std::time::Instant::now());
         stage.player.update(cx, |p, cx| p.load(request(), cx));
+        stage.loaded_at.map_or(0.0, |at| at.elapsed().as_secs_f64() * 1000.0)
     });
     // La première image : l'avis du lecteur (mpv `playback-restart`).
     let mut first = None;
@@ -91,6 +97,11 @@ async fn run(handle: WindowHandle<BenchStage>, hdr: bool, cx: &mut AsyncApp, rep
         format!("fichier ouvert à {loaded:.0?} ms, première image à {first:.0?} ms après load"),
     );
     pause(cx, 3000).await;
+    let opening = crate::stall::take_worst_ms(&stalls);
+    report.fact(
+        "gel_ui_ms",
+        format!("repos {idle:.0} ; ouverture {opening:.0} (dont load sur le fil {load_ms:.0})"),
+    );
 
     let diag = read(handle, cx, |s, _, cx| s.player.read(cx).diagnostics());
     report.fact("diagnostic", &diag);
