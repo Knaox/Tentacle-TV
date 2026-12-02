@@ -5,6 +5,26 @@ use gpui::{Context, Div, HoverListenerMode, MouseMoveEvent, Pixels, Point, Scrol
 use super::card::TitleCard;
 use super::preview::drive::Msg;
 
+/// Le pointeur est-il VRAIMENT dans la fenêtre ? Linux : GPUI relit sa place chez le client Wayland
+/// quand la fenêtre change de taille — une place commune à toutes les fenêtres de l'app, et (0, 0)
+/// hors d'elles. Le pointeur parti sur le PiP (ou hors de l'app), la page revenue tenait pour
+/// survolé ce qui est en haut à gauche : la première carte lançait son aperçu sous un pointeur
+/// absent. macOS et Windows lisent la vraie place du pointeur : rien n'y change.
+pub(crate) fn pointer_in_window(window: &gpui::Window) -> bool {
+    !cfg!(target_os = "linux") || window.is_window_hovered()
+}
+
+/// Un mouvement SUR la case (bouton relâché, sans glisser) alors qu'elle se croit quittée : le
+/// survol écarté par `pointer_in_window` revient — GPUI la tenait déjà pour survolée et ne le
+/// redira pas. Linux seulement : ailleurs, rien n'est écarté.
+pub(crate) fn hover_returns(event: &MouseMoveEvent, hovered: bool, window: &gpui::Window, cx: &gpui::App) -> bool {
+    cfg!(target_os = "linux")
+        && !hovered
+        && event.pressed_button.is_none()
+        && !cx.has_active_drag()
+        && window.is_window_hovered()
+}
+
 impl TitleCard {
     /// Le pointeur entre sur la carte ou sur sa mini-carte, ou en sort : la carte est survolée
     /// tant qu'il est sur l'une des deux. Les deux avis d'un même mouvement se lisent ensemble.
@@ -15,6 +35,7 @@ impl TitleCard {
         window: &gpui::Window,
         cx: &mut Context<Self>,
     ) {
+        let hovered = hovered && pointer_in_window(window);
         if on_mini {
             self.mini_hover = hovered;
         } else {

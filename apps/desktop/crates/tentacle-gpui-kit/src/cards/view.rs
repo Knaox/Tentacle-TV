@@ -233,7 +233,10 @@ impl Render for TitleCard {
             // Le survol tient malgré une touche (la référence ne le retire jamais au clavier).
             .hover_listener_mode(gpui::HoverListenerMode::InputModalityIndependent)
             .on_hover(cx.listener(|card, hovered: &bool, window, cx| card.hover_changed(false, *hovered, window, cx)))
-            .on_mouse_move(cx.listener(|card, event: &gpui::MouseMoveEvent, _, cx| {
+            .on_mouse_move(cx.listener(|card, event: &gpui::MouseMoveEvent, window, cx| {
+                if super::pointer::hover_returns(event, card.card_hover || card.mini_hover, window, cx) {
+                    card.hover_changed(false, true, window, cx);
+                }
                 card.pointer_moved(event.position, cx);
             }))
             .on_scroll(cx.listener(|card, event: &gpui::ScrollEvent, _, cx| card.wheel_turned(event.position, cx)))

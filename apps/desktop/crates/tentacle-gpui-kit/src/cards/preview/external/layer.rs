@@ -125,9 +125,15 @@ impl RenderOnce for PreviewCard {
                 let hovered = *hovered;
                 on_hover.update(cx, |session, cx| session.hover_changed(false, hovered, window, cx));
             })
-            .on_mouse_move(move |event: &MouseMoveEvent, _, cx| {
+            .on_mouse_move(move |event: &MouseMoveEvent, window, cx| {
                 let position = event.position;
-                on_move.update(cx, |session, cx| session.pointer_moved(position, cx));
+                on_move.update(cx, |session, cx| {
+                    let hovered = session.card_hover || session.mini_hover;
+                    if crate::cards::pointer::hover_returns(event, hovered, window, cx) {
+                        session.hover_changed(false, true, window, cx);
+                    }
+                    session.pointer_moved(position, cx)
+                });
             })
             .on_scroll(move |event: &ScrollEvent, _, cx| {
                 let position = event.position;

@@ -21,6 +21,8 @@ impl PreviewSession {
     /// Le pointeur entre sur la case ou sur sa mini-carte, ou en sort : la case est survolée tant
     /// qu'il est sur l'une des deux.
     pub(super) fn hover_changed(&mut self, on_mini: bool, hovered: bool, window: &Window, cx: &mut Context<Self>) {
+        // Sous Wayland, un survol annoncé hors de la fenêtre n'en est pas un (`pointer.rs`).
+        let hovered = hovered && crate::cards::pointer::pointer_in_window(window);
         if on_mini {
             self.mini_hover = hovered;
         } else {
