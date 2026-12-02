@@ -2,7 +2,8 @@
 //! fenêtre. macOS : notre `CAMetalLayer` dans une vue à nous, sous celle de GPUI (`macos.rs`) ;
 //! sur Mac INTEL, une `CAOpenGLLayer` à la même place (`macos_gl.rs` : sa libmpv n'a pas Vulkan).
 //! Windows : la chaîne de mpv sur une seconde cible DirectComposition, « en dessous » de celle de
-//! GPUI (`windows.rs`). Linux (sous-surface Wayland, X11) : étape 8.
+//! GPUI (`windows.rs`). Linux, Wayland : une sous-surface SOUS celle de la fenêtre, où mpv dessine
+//! par le contexte `wlhostvk` de la libmpv du fork (`linux_wayland.rs`) ; X11 : pas encore.
 //! Tous les appels : fil de l'interface.
 
 #[cfg(windows)]
@@ -13,6 +14,11 @@ mod windows_anchor;
 pub use windows::WinSurface;
 #[cfg(windows)]
 pub use windows_anchor::WindowAnchor;
+
+#[cfg(target_os = "linux")]
+mod linux_wayland;
+#[cfg(target_os = "linux")]
+pub use linux_wayland::{WaylandSurface, WindowAnchor};
 
 #[cfg(target_os = "macos")]
 mod macos;
@@ -127,6 +133,12 @@ pub trait VideoSurface {
     /// Le cœur va être détruit : la surface rend AVANT ce qu'elle y a créé (Mac Intel : le rendu
     /// OpenGL de mpv — `render.h` : libéré après le cœur, comportement indéfini).
     fn release_core(&mut self) {}
+    /// Le cœur va être détruit (hors du fil de l'interface) : ce qui doit lui SURVIVRE, rendu
+    /// après sa destruction (Linux : la `wl_surface` de son contexte Vulkan). La surface n'est
+    /// plus montrée ensuite.
+    fn outlive_core(&mut self) -> Option<Box<dyn Send>> {
+        None
+    }
     /// La sortie vidéo de mpv pour cette surface.
     fn video_output(&self) -> &'static str {
         "gpu-next"

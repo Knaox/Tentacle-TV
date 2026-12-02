@@ -180,6 +180,17 @@ if [ "$debug" = 1 ]; then
 fi
 [ "$no_glass" = 1 ] && { echo "→ verre coupé (TENTACLE_LIQUID_GLASS=off)."; export TENTACLE_LIQUID_GLASS=off; }
 if [ "$shared" = 1 ]; then echo "→ profil de l'APP INSTALLÉE (partagé) : $profile"; else echo "→ profil d'essai : $profile"; fi
+# Linux : la chaîne du fork (`packaging/linux/deps.sh` : libmpv avec le contexte `wlhostvk`, son
+# FFmpeg, sa libplacebo), que l'app charge d'elle-même ; ses bibliothèques n'ont pas de RUNPATH,
+# d'où LD_LIBRARY_PATH (au lancement seulement). Sans elle : la libmpv du système, sans vidéo.
+if [ "$(uname -s)" = "Linux" ]; then
+  chain="$HOME/.cache/tentacle-desktop/deps/linux-$(uname -m)/prefix/lib"
+  if [ -f "$chain/libmpv.so.2" ]; then
+    export LD_LIBRARY_PATH="$chain${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+  else
+    echo "avis : chaîne de lecture Linux absente ($chain) — pas de vidéo ; elle se construit par apps/desktop/packaging/linux/deps.sh." >&2
+  fi
+fi
 if [ "$windows" = 1 ]; then
   echo "→ ouverture (Ctrl-C ou Alt+F4 pour quitter ; le journal est dit ci-dessous)…"
   # Un exécutable Windows reçoit un chemin Windows (C:\…), jamais un chemin de Git Bash.

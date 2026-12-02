@@ -7,6 +7,8 @@ mod core;
 mod events;
 pub(crate) mod ffi;
 mod heaps;
+#[cfg(target_os = "linux")]
+mod linux_probe;
 mod node;
 // Mac Intel : l'API de rendu OpenGL (sa libmpv n'a ni Vulkan ni MoltenVK).
 #[cfg(all(target_os = "macos", target_arch = "x86_64"))]
@@ -16,6 +18,8 @@ pub(crate) mod seek_guard;
 pub(crate) mod trace;
 
 pub use core::{CoreError, EndReason, MpvCore, MpvEvent};
+#[cfg(target_os = "linux")]
+pub(crate) use linux_probe::knows_wlhostvk;
 pub use node::Node;
 #[cfg(all(target_os = "macos", target_arch = "x86_64"))]
 pub use render_gl::{CglContext, CglPixelFormat, GlContext, GlRender, clear_black};

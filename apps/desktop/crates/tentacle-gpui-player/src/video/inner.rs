@@ -131,6 +131,9 @@ impl Inner {
     pub(crate) fn drop_core(&mut self) {
         if let Some(surface) = self.surface.as_deref_mut() {
             surface.release_core();
+            if let (Some(core), Some(keep)) = (self.core.as_mut(), surface.outlive_core()) {
+                core.keep_until_destroyed(keep);
+            }
         }
         self.core = None;
     }

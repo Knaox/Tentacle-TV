@@ -154,7 +154,8 @@ pub fn api() -> Result<&'static Api, LoadError> {
 
 /// Où chercher libmpv, dans l'ordre : `TENTACLE_LIBMPV` (banc), le paquet (`Frameworks` du
 /// `.app`, à côté de l'exécutable ailleurs), le cache du bureau puis celui de la coquille CEF
-/// (développement macOS : le fork avec le contexte `moltenvk`, `pnpm desktop:deps`), puis le nom
+/// (développement macOS : le fork avec le contexte `moltenvk`, `pnpm desktop:deps`), la chaîne
+/// Linux du fork (développement : le contexte `wlhostvk`, `packaging/linux/deps.sh`), puis le nom
 /// du système.
 fn candidates() -> Vec<PathBuf> {
     let mut out: Vec<PathBuf> = Vec::new();
@@ -186,6 +187,17 @@ fn candidates() -> Vec<PathBuf> {
                     .join(file),
             );
         }
+    }
+    if cfg!(target_os = "linux")
+        && let Some(home) = std::env::var_os("HOME")
+    {
+        out.push(
+            PathBuf::from(&home)
+                .join(".cache/tentacle-desktop/deps")
+                .join(format!("linux-{}", std::env::consts::ARCH))
+                .join("prefix/lib")
+                .join(file),
+        );
     }
     out.extend(system.iter().map(PathBuf::from));
     out

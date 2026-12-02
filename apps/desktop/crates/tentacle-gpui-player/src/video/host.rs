@@ -8,7 +8,7 @@ use super::surface::VideoSurface;
 
 #[derive(Clone)]
 pub struct SurfaceHost {
-    #[cfg(any(target_os = "macos", windows))]
+    #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
     anchor: Option<super::surface::WindowAnchor>,
     events: Option<UnboundedSender<(u64, MpvEvent)>>,
 }
@@ -16,10 +16,10 @@ pub struct SurfaceHost {
 impl SurfaceHost {
     /// À créer sur le fil de l'interface, pour la fenêtre où la vidéo doit paraître.
     pub fn new(window: &gpui::Window) -> Self {
-        #[cfg(not(any(target_os = "macos", windows)))]
+        #[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
         let _ = window;
         Self {
-            #[cfg(any(target_os = "macos", windows))]
+            #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
             anchor: super::surface::WindowAnchor::of(window),
             events: None,
         }
@@ -79,7 +79,18 @@ impl SurfaceHost {
             let surface = super::surface::WinSurface::create(self.anchor.as_ref()?)?;
             Some(Box::new(surface))
         }
-        #[cfg(not(any(target_os = "macos", windows)))]
+        // Linux, Wayland : la sous-surface, si la libmpv chargée sait y dessiner (`wlhostvk`, le
+        // fork) — celle d'une distribution ne le sait pas.
+        #[cfg(target_os = "linux")]
+        {
+            let anchor = self.anchor.as_ref()?;
+            if !super::mpv::knows_wlhostvk() {
+                return None;
+            }
+            let surface = super::surface::WaylandSurface::create(anchor)?;
+            Some(Box::new(surface))
+        }
+        #[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
         None
     }
 

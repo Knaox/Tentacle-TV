@@ -6435,6 +6435,9 @@ dependencies = [
  "tentacle-core",
  "tentacle-gpui-kit",
  "tokio",
+ "wayland-backend",
+ "wayland-client",
+ "wayland-protocols",
  "windows 0.62.2",
 ]
 

@@ -72,6 +72,8 @@ pub struct MpvCore {
     events: Option<JoinHandle<()>>,
     /// La position DATÉE (image et son), tenue par le fil d'évènements (`clock.rs`).
     clock: Arc<PlayClock>,
+    /// Ce qui doit SURVIVRE à la destruction (`keep_until_destroyed`), rendu juste après elle.
+    afterwards: Vec<Box<dyn Send>>,
 }
 
 fn c(s: &str) -> CString {
@@ -144,7 +146,15 @@ impl MpvCore {
             closing,
             events: Some(events),
             clock,
+            afterwards: Vec::new(),
         })
+    }
+
+    /// Garde `keep` vivant jusqu'à la FIN de la destruction du cœur (faite hors du fil de
+    /// l'interface) : Linux, la `wl_surface` où dessine le contexte Vulkan de mpv — la détruire
+    /// avant lui serait une erreur de protocole Wayland.
+    pub(crate) fn keep_until_destroyed(&mut self, keep: Box<dyn Send>) {
+        self.afterwards.push(keep);
     }
 
     /// Commande asynchrone ; `id` revient dans `MpvEvent::Reply` (0 : sans réponse attendue).
@@ -207,8 +217,10 @@ impl Drop for MpvCore {
             let _ = t.join();
         }
         let (raw, api) = (self.raw, self.api);
+        let afterwards = std::mem::take(&mut self.afterwards);
         let _ = std::thread::Builder::new().name("mpv-destroy".into()).spawn(move || {
             raw.destroy(api);
+            drop(afterwards);
             // Sa réserve rendue au tas, le tas la rend au système (`heaps.rs`).
             super::heaps::give_back();
         });
