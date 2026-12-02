@@ -73,11 +73,24 @@ pub fn init_options(silent: bool) -> Vec<(&'static str, &'static str)> {
         // l'option dans son journal (sans effet, `vo=libmpv`) : elle ne se pose pas.
         options.retain(|(name, _)| *name != "gpu-api");
     }
+    if nvidia_driver() {
+        // NVIDIA : la file de CALCUL asynchrone coûte ~160 ms à la création du périphérique Vulkan
+        // de mpv (550 → 400 ms, mesuré pour la coquille d'avant : `docs/LINUX-FENETRE-VIDEO.md`,
+        // « Où va la seconde ») — le manuel de mpv conseille de la couper chez NVIDIA. Ce temps
+        // GÈLE l'interface : le pilote tient un verrou du processus pendant la création, et le
+        // rendu de GPUI l'attend. Zéro image perdue ou retardée en 4K HDR sans elle.
+        options.push(("vulkan-async-compute", "no"));
+    }
     if silent {
         // Banc muet : aucune sortie son, sourdine forcée.
         options.extend([("ao", "null"), ("mute", "yes")]);
     }
     options
+}
+
+/// Le pilote propriétaire de NVIDIA est-il chargé (Linux) ? Son module noyau le dit.
+fn nvidia_driver() -> bool {
+    cfg!(target_os = "linux") && std::path::Path::new("/sys/module/nvidia").exists()
 }
 
 #[cfg(test)]
