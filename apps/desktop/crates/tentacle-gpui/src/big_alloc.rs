@@ -17,8 +17,11 @@
 use std::alloc::{GlobalAlloc, Layout};
 
 /// À partir de cette taille, un bloc va au système (une affiche décodée : ~0,5 Mo).
+/// Hors macOS, `BIG`, `PAGE` et `big` ne servent qu'aux essais : l'allocateur y délègue tout à mimalloc.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub const BIG: usize = 256 * 1024;
 /// La plus petite page des Mac (Intel) : un `mmap` est toujours aligné au moins sur elle.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 const PAGE: usize = 4096;
 
 /// mimalloc pour le reste.
@@ -68,6 +71,7 @@ mod sys {
 
 /// Ce bloc va-t-il au système ? (Décidé sur la disposition : la même à l'allocation et à la libération.)
 #[inline]
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 fn big(layout: &Layout) -> bool {
     cfg!(target_os = "macos") && layout.size() >= BIG && layout.align() <= PAGE
 }
