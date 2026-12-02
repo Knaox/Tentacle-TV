@@ -266,4 +266,40 @@ async fn run(handle: WindowHandle<BenchStage>, hdr: bool, cx: &mut AsyncApp, rep
         !stacking.contains("NSView <"),
         &stacking,
     );
+    // La page continue de se dessiner après l'arrêt, comme celle de l'app (vécu sous Linux,
+    // NVIDIA : la destruction de la sortie de mpv faisait planter le rendu de GPUI à l'image suivante).
+    for _ in 0..40 {
+        read(handle, cx, |_, window, _| window.refresh());
+        pause(cx, 50).await;
+    }
+    report.check("la page se redessine encore après l'arrêt", true, "40 images");
+
+    // Un cœur NEUF après l'arrêt (l'app en crée un à chaque lecture) : sous Linux, sa sortie reprend
+    // l'instance Vulkan partagée (correctif mpv 0005) ; puis un second arrêt, la page toujours vivante.
+    read(handle, cx, |stage, _, cx| {
+        stage.notices.clear();
+        stage.loaded_at = Some(std::time::Instant::now());
+        stage.player.update(cx, |p, cx| p.load(request(), cx));
+    });
+    let mut again = None;
+    for _ in 0..200 {
+        pause(cx, 50).await;
+        again = read(handle, cx, |s, _, _| {
+            s.notice_at(|n| matches!(n, PlayerNotice::FirstFrame { .. }))
+        });
+        if again.is_some() {
+            break;
+        }
+    }
+    report.check(
+        "un cœur neuf après l'arrêt : première image",
+        again.is_some(),
+        format!("{again:.0?} ms"),
+    );
+    read(handle, cx, |s, _, cx| s.player.update(cx, |p, cx| p.stop(cx)));
+    for _ in 0..40 {
+        read(handle, cx, |_, window, _| window.refresh());
+        pause(cx, 50).await;
+    }
+    report.check("la page se redessine après le second arrêt", true, "40 images");
 }
