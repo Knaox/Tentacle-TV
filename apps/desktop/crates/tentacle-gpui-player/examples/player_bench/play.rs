@@ -117,28 +117,37 @@ async fn run(handle: WindowHandle<BenchStage>, hdr: bool, cx: &mut AsyncApp, rep
         format!("image n° {decoded}, sautées {dropped}, en retard {delayed}"),
     );
     let hw = mpv(handle, cx, "hwdec-current");
+    // macOS : VideoToolbox ; ailleurs, le décodeur du GPU (Linux : nvdec, vaapi…) — jamais « no ».
     report.check(
         "décodage matériel (jamais le logiciel en silence)",
-        hw.contains("videotoolbox"),
+        if cfg!(target_os = "macos") {
+            hw.contains("videotoolbox")
+        } else {
+            !hw.is_empty() && hw != "no"
+        },
         &hw,
     );
 
+    // Compteurs de la couche et ordre des vues : relevés par macOS seulement (ailleurs, la chaîne de
+    // mpv présente elle-même) — de simples constats.
     let counters = layer_counters();
     report.fact("couche", format!("{counters:?}"));
-    report.check(
-        "la couche a présenté des images à l'écran",
-        counters.presented > 30,
-        format!(
-            "affichées {} / non affichées {} ; 1re demandée {:.0} ms, 1re affichée {:.0} ms",
-            counters.presented, counters.not_presented, counters.first_acquire_ms, counters.first_present_ms
-        ),
-    );
     let stacking = read(handle, cx, |s, _, cx| s.player.read(cx).stacking());
-    report.check(
-        "la vue vidéo est rangée SOUS la vue de GPUI",
-        stacking.starts_with("NSView <") && stacking.ends_with("GPUIView"),
-        &stacking,
-    );
+    if cfg!(target_os = "macos") {
+        report.check(
+            "la couche a présenté des images à l'écran",
+            counters.presented > 30,
+            format!(
+                "affichées {} / non affichées {} ; 1re demandée {:.0} ms, 1re affichée {:.0} ms",
+                counters.presented, counters.not_presented, counters.first_acquire_ms, counters.first_present_ms
+            ),
+        );
+        report.check(
+            "la vue vidéo est rangée SOUS la vue de GPUI",
+            stacking.starts_with("NSView <") && stacking.ends_with("GPUIView"),
+            &stacking,
+        );
+    }
     let window_state = read(handle, cx, |s, _, cx| s.player.read(cx).window_state());
     report.fact("fenetre", &window_state);
     if let Some(path) = crate::report::shot(&window_state, if hdr { "hdr" } else { "play" }) {
@@ -146,20 +155,25 @@ async fn run(handle: WindowHandle<BenchStage>, hdr: bool, cx: &mut AsyncApp, rep
     }
 
     // La page de GPUI au-dessus : transparente au centre (la vidéo paraît), peinte sur le bandeau.
-    let image = read(handle, cx, |_, window, _| window.render_to_image()).expect("rendu hors écran");
-    let (w, h) = (image.width(), image.height());
-    let center = image.get_pixel(w / 2, h / 2).0;
-    let bar = image.get_pixel(w / 2, h - (52.0 * w as f32 / 1280.0) as u32).0;
-    report.check(
-        "la page ne peint rien au centre (alpha 0)",
-        center[3] == 0,
-        format!("{center:?}"),
-    );
-    report.check(
-        "le bandeau témoin est peint par-dessus la vidéo",
-        bar[3] > 150,
-        format!("{bar:?}"),
-    );
+    // Le rendu hors écran n'existe pas partout (Linux) : un constat, pas une panique.
+    match read(handle, cx, |_, window, _| window.render_to_image()) {
+        Ok(image) => {
+            let (w, h) = (image.width(), image.height());
+            let center = image.get_pixel(w / 2, h / 2).0;
+            let bar = image.get_pixel(w / 2, h - (52.0 * w as f32 / 1280.0) as u32).0;
+            report.check(
+                "la page ne peint rien au centre (alpha 0)",
+                center[3] == 0,
+                format!("{center:?}"),
+            );
+            report.check(
+                "le bandeau témoin est peint par-dessus la vidéo",
+                bar[3] > 150,
+                format!("{bar:?}"),
+            );
+        }
+        Err(error) => report.fact("rendu hors écran", format!("indisponible : {error}")),
+    }
 
     // La place suit la fenêtre : la couche prend le nouveau cadre, mpv la nouvelle taille.
     let frame_of = |diag: &serde_json::Value| diag["frame"].clone();
