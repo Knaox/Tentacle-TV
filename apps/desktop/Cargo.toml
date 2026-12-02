@@ -36,7 +36,10 @@ rusqlite = { version = "=0.41.1", default-features = false }
 # GPUI : l'instantané hebdomadaire du dépôt de Zed (zed@f816e1f, 01/11/2026), publié le 02/11/2026 —
 # vérifié ligne à ligne contre ce commit. `gpui_platform` : le binaire seulement.
 gpui = { package = "gpui-pre", version = "=0.3.11" }
-gpui_platform = { package = "gpui-pre-platform", version = "=0.3.11", features = ["font-kit"] }
+# Linux : `wayland` et `x11` sont OBLIGATOIRES — `gpui-pre-platform` tire `gpui-pre-linux` sans ses
+# fonctions par défaut ; sans elles, aucun serveur d'affichage n'est connu et l'app tourne SANS ÉCRAN
+# (aucune fenêtre, aucune erreur : vécu le 02/12/2026). Sans effet ailleurs (dépendance propre à Linux).
+gpui_platform = { package = "gpui-pre-platform", version = "=0.3.11", features = ["font-kit", "wayland", "x11"] }
 # Les COMPORTEMENTS sans style (champ de saisie, IME, annulation, Tab, listes virtualisées…) :
 # l'habillage est à nous (`tentacle-gpui-kit`). `gpui-component` (stylé) n'est PAS pris.
 gpui-base = { version = "=0.9.0" }

@@ -25,7 +25,7 @@ Section: video
 Priority: optional
 Architecture: $arch
 Installed-Size: $size
-Depends: libc6 (>= 2.35), libxkbcommon0, libwayland-client0, libvulkan1, libfontconfig1, libasound2 | libasound2t64
+Depends: libc6 (>= 2.35), libxkbcommon0, libxkbcommon-x11-0, libxcb1, libwayland-client0, libvulkan1, libfontconfig1, libasound2 | libasound2t64
 Maintainer: ${TENTACLE_DEB_MAINTAINER:-Tentacle TV <tentacle-tv@users.noreply.github.com>}
 Homepage: https://github.com/Knaox/Tentacle-TV
 Description: Tentacle TV — client de bureau pour Jellyfin

@@ -92,6 +92,27 @@ if [ ! -d "$target" ] && [ -d "$hot" ]; then
   cp -cR "$hot" "$target" 2>/dev/null || cp -R "$hot" "$target"
 fi
 export CARGO_TARGET_DIR="$target"
+# Linux sur un système IMMUABLE (Bazzite, Silverblue…) : les liens de développement (`libX.so`) des
+# bibliothèques que GPUI lie (X11, xkbcommon) manquent, seules les `libX.so.N` sont là — vécu le
+# 02/12 : `-lxkbcommon-x11` introuvable. On pose ceux qui manquent dans le dossier de compilation ;
+# LIBRARY_PATH n'est lue qu'à l'édition de liens (cargo ne la suit pas : rien n'est recompilé).
+if [ "$(uname -s)" = "Linux" ]; then
+  links="$target/linux-dev-links"
+  multiarch="/usr/lib/$(uname -m)-linux-gnu"
+  for lib in xkbcommon xkbcommon-x11 xcb freetype; do
+    for dir in /usr/lib64 "$multiarch" /usr/lib; do
+      [ -e "$dir/lib$lib.so" ] && continue 2
+    done
+    for so in /usr/lib64/lib"$lib".so.[0-9]* "$multiarch"/lib"$lib".so.[0-9]* /usr/lib/lib"$lib".so.[0-9]*; do
+      [ -e "$so" ] || continue
+      mkdir -p "$links"
+      [ -L "$links/lib$lib.so" ] || echo "→ lib$lib.so (lien de développement) absent du système : pris sur $so."
+      ln -sf "$so" "$links/lib$lib.so"
+      break
+    done
+  done
+  [ -d "$links" ] && export LIBRARY_PATH="$links${LIBRARY_PATH:+:$LIBRARY_PATH}"
+fi
 features=""
 [ "$debug" = 1 ] && features="bench"
 # La connexion directe à Jellyfin (H-11) : ALLUMÉE d'office en dev (01/12) ; =0 pour le rendu du Store.
