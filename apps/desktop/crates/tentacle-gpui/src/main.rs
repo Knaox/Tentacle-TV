@@ -64,4 +64,17 @@ fn main() {
             // « Au démarrage, ouvrir » : Octave ou Tentacle (une adresse d'ouverture imposée l'emporte).
             octave_launch::install(options.start_route.is_some(), cx);
         });
+    // Linux : la boucle a rendu la main (fermeture PROPRE : `update::on_quit` a déjà posé une copie
+    // prête). Le processus sort SANS les destructeurs des bibliothèques : ceux du pilote NVIDIA
+    // démontent le GPU pendant qu'un fil de mpv s'en sert encore (une lecture, le PiP) — vidage
+    // mémoire à chaque fermeture (vécu le 02/12/2026, pilote 620). Rien de Rust n'en dépend : les
+    // statiques ne sont jamais détruites à la sortie ; les sorties standard sont vidées d'abord.
+    #[cfg(target_os = "linux")]
+    {
+        use std::io::Write as _;
+        let _ = std::io::stdout().flush();
+        let _ = std::io::stderr().flush();
+        // SAFETY : `_exit` termine le processus sur-le-champ, sans rien rendre.
+        unsafe { libc::_exit(0) }
+    }
 }

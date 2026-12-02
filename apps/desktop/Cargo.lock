@@ -6277,6 +6277,7 @@ dependencies = [
  "gpui-base",
  "gpui-pre",
  "gpui-pre-platform",
+ "libc",
  "mimalloc",
  "tentacle-gpui-accounts",
  "tentacle-gpui-admin",

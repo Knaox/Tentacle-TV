@@ -24,6 +24,10 @@ tentacle-gpui-social = { workspace = true }
 tentacle-gpui-extensions = { workspace = true }
 tentacle-gpui-octave = { workspace = true }
 
+# Linux : la sortie sans les destructeurs des bibliothèques (`_exit`, `main.rs`). Déjà au verrou.
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = { workspace = true }
+
 [build-dependencies]
 embed-resource = { workspace = true }
 
