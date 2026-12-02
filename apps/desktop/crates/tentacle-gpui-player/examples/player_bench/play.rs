@@ -210,16 +210,29 @@ async fn run(handle: WindowHandle<BenchStage>, hdr: bool, cx: &mut AsyncApp, rep
             verdict.code() == "real",
             format!("source {source:?} sortie {sink:?} → {}", verdict.code()),
         );
-        let layer = &diag["layer"];
-        report.check(
-            "la couche est en PQ, en EDR",
-            layer["colorspace"]
-                .as_str()
-                .is_some_and(|c| c.contains("PQ") || c.contains("2100"))
-                && layer["edr"] == true,
-            layer,
-        );
-        report.fact("marge_edr_ecran (maintenant, potentiel)", &diag["edr"]);
+        // La couche Metal et l'EDR : macOS seulement. Ailleurs (Linux : la chaîne Vulkan de mpv,
+        // décrite au compositeur par la WSI), le verdict ci-dessus fait foi, avec les primaires.
+        if cfg!(target_os = "macos") {
+            let layer = &diag["layer"];
+            report.check(
+                "la couche est en PQ, en EDR",
+                layer["colorspace"]
+                    .as_str()
+                    .is_some_and(|c| c.contains("PQ") || c.contains("2100"))
+                    && layer["edr"] == true,
+                layer,
+            );
+            report.fact("marge_edr_ecran (maintenant, potentiel)", &diag["edr"]);
+        } else {
+            let primaries = serde_json::from_str::<serde_json::Value>(&target)
+                .ok()
+                .and_then(|v| v["primaries"].as_str().map(str::to_owned));
+            report.check(
+                "la sortie est en BT.2020",
+                primaries.as_deref() == Some("bt.2020"),
+                format!("{primaries:?}"),
+            );
+        }
     }
 
     // Un second fichier dans le lecteur CHAUD (l'épisode suivant) : la première image, sans l'init.
