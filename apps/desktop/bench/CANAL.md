@@ -11,7 +11,7 @@ apps/desktop/bench/ask.py 5710 '{"op":"waitCalm"}' '{"op":"shot","path":"/tmp/x/
 
 | `op` | Champs | Fait |
 |---|---|---|
-| `state` | — | `route`, `routes` (motifs posés), `theme`, `lang`, `inFlight`, `imagesLoading`, `transition`, `scrollTop`, `window` (`width`, `height`, `scale`), `active`, `modal`, `navMenu` (`account`, `more` ou `null` : le menu ouvert de la barre du haut), `pagesAlive` (hôtes de page vivants), `images` (le cache : `entries`, `decodedMb`, `cpuMb`, `inUseMb`, `encodedMb`, `loads`, `imgLoads`, `evictions`) |
+| `state` | — | `route`, `routes` (motifs posés), `theme`, `lang`, `inFlight`, `imagesLoading`, `transition`, `scrollTop`, `window` (`width`, `height`, `scale`, `fullscreen`, `maximized` : l'état que GPUI tient de la fenêtre), `active`, `modal`, `navMenu` (`account`, `more` ou `null` : le menu ouvert de la barre du haut), `pagesAlive` (hôtes de page vivants), `images` (le cache : `entries`, `decodedMb`, `cpuMb`, `inUseMb`, `encodedMb`, `loads`, `imgLoads`, `evictions`) |
 | `poke` | — | réveille la page courante comme une réponse du moteur (`cx.notify()`), SANS souris ; `state.pageRenders` compte les rendus de l'hôte de page — une vue en cache qui ne suit plus sa page ne bouge pas |
 | `waitCalm` | `ms` (8000) | attend ni demande au moteur, ni image, ni transition, 300 ms de suite ; `timeout` sinon |
 | `go` | `route` | `route::navigate` (une adresse du web : `/library/abc?sort=name`) |

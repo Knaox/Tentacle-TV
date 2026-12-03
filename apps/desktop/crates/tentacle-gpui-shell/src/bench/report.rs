@@ -20,7 +20,14 @@ pub(super) fn state(window: &Window, cx: &App) -> Value {
         "imagesLoading": images::loading_in_service(cx),
         "transition": page::transition_in_progress(cx),
         "scrollTop": f32::from(page::scroll_top(cx)),
-        "window": { "width": f32::from(viewport.width), "height": f32::from(viewport.height), "scale": window.scale_factor() },
+        "window": {
+            "width": f32::from(viewport.width),
+            "height": f32::from(viewport.height),
+            "scale": window.scale_factor(),
+            // L'état que GPUI TIENT de la fenêtre (sous Wayland : celui du dernier `configure`).
+            "fullscreen": window.is_fullscreen(),
+            "maximized": window.is_maximized(),
+        },
         "active": window.is_window_active(),
         "modal": tentacle_gpui_kit::components::modal::is_open(cx),
         "navMenu": crate::nav_menu::open_name(cx),
