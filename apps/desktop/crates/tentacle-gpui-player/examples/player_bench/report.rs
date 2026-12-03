@@ -54,7 +54,13 @@ impl Memory {
         let field = |text: &str, name: &str| {
             text.lines()
                 .find_map(|line| line.strip_prefix(name))
-                .and_then(|rest| rest.trim_start_matches(':').split_whitespace().next()?.parse::<f64>().ok())
+                .and_then(|rest| {
+                    rest.trim_start_matches(':')
+                        .split_whitespace()
+                        .next()?
+                        .parse::<f64>()
+                        .ok()
+                })
                 .map_or(0.0, |kib| kib / 1024.0)
         };
         let (Ok(status), Ok(rollup)) = (

@@ -90,7 +90,11 @@ mod tests {
         assert!(!amd.nvidia);
         assert_eq!(amd.name, "AMD Radeon Graphics (RADV RAPHAEL_MENDOCINO)");
         // Le pilote libre de Mesa pour NVIDIA (NVK) n'est pas le pilote propriétaire.
-        assert!(!card_of("NVIDIA GeForce RTX 3060 (NVK)", "NVK", false).expect("une carte").nvidia);
+        assert!(
+            !card_of("NVIDIA GeForce RTX 3060 (NVK)", "NVK", false)
+                .expect("une carte")
+                .nvidia
+        );
     }
 
     #[test]

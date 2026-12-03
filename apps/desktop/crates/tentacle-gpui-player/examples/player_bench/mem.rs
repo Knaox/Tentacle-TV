@@ -21,10 +21,7 @@ use crate::stage::BenchStage;
 const STAIRCASE_MIB: f64 = 30.0;
 
 fn env_number(name: &str, default: f64) -> f64 {
-    std::env::var(name)
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(default)
+    std::env::var(name).ok().and_then(|v| v.parse().ok()).unwrap_or(default)
 }
 
 fn request() -> LoadRequest {
@@ -86,7 +83,9 @@ async fn seek_back(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, back: f6
     read(handle, cx, |stage, _, cx| {
         stage.notices.clear();
         stage.loaded_at = Some(std::time::Instant::now());
-        stage.player.update(cx, |p, _| p.seek((position - back).max(0.0), SeekMode::Exact));
+        stage
+            .player
+            .update(cx, |p, _| p.seek((position - back).max(0.0), SeekMode::Exact));
     });
     let mut landed = None;
     for _ in 0..400 {
@@ -98,7 +97,11 @@ async fn seek_back(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, back: f6
             break;
         }
     }
-    let how = if behind >= back { "dans la réserve" } else { "par le réseau" };
+    let how = if behind >= back {
+        "dans la réserve"
+    } else {
+        "par le réseau"
+    };
     format!("{landed:.0?} ms, {how} (la réserve tenait {behind:.1} s derrière)")
 }
 
