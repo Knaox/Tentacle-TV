@@ -125,9 +125,13 @@ def measure(pid):
 
 
 def main():
-    args = [arg for arg in sys.argv[1:] if not arg.startswith("--")]
-    pid = int(args[0])
-    top = int(sys.argv[sys.argv.index("--top") + 1]) if "--top" in sys.argv else 12
+    args = sys.argv[1:]
+    top = 12
+    if "--top" in args:
+        at = args.index("--top")
+        top = int(args[at + 1])
+        del args[at : at + 2]
+    pid = int(next(arg for arg in args if not arg.startswith("--")))
     totals, posts, maps = measure(pid)
     if "--json" in sys.argv:
         flat = {key: (round(value, 1) if isinstance(value, float) else value) for key, value in totals.items()}
