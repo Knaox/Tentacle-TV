@@ -6,8 +6,9 @@
 #     mêmes versions), rien de téléchargé ; mpv = même fork, mêmes correctifs 0001-0003, plus le
 #     0004 Linux de la coquille (`wlhostvk` : la sous-surface Wayland) ;
 #   - FFmpeg : les composants de la coquille (`ffmpeg-components.sh`), le décodage matériel de Linux
-#     (VA-API, Vulkan) au lieu de VideoToolbox, TLS par l'OpenSSL du système (`--enable-version3` :
-#     FFmpeg passe en LGPL v3, toujours sans GPL ni nonfree) ;
+#     (Vulkan Video : H.264, HEVC, AV1, VP9 — la carte où mpv dessine ; VA-API en repli hors NVIDIA)
+#     au lieu de VideoToolbox, TLS par l'OpenSSL du système (`--enable-version3` : FFmpeg passe en
+#     LGPL v3, toujours sans GPL ni nonfree). Pas de NVDEC : voir plus bas ;
 #   - libplacebo : Vulkan ET OpenGL (API de rendu sous X11), glslang STATIQUE (sans shaderc) ;
 #   - libass, fribidi, lcms2, uchardet : celles de la distribution (petites) ; FreeType, HarfBuzz,
 #     fontconfig, Wayland, EGL, Vulkan, audio (PipeWire, Pulse, ALSA), OpenSSL : le socle du système.
@@ -62,9 +63,15 @@ meson_lib libplacebo "$src/libplacebo" -Dvulkan=enabled -Dvulkan-registry=/usr/s
 (( $(grep -c 'Building without any GLSL compiler' "$logs/libplacebo.log") == 0 )) || { echo "libplacebo sans glslang" >&2; exit 1; }
 
 # FFmpeg : les composants de la coquille, le matériel de Linux à la place de VideoToolbox.
+# `vp9_vulkan` (3 déc. 2026) : NVIDIA comme RADV décodent VP9 par Vulkan Video ; sans lui, VP9 partait
+# en VA-API — sur un poste NVIDIA + iGPU, décodé par l'AUTRE carte (1 738 Mo de mémoire vidéo et
+# +310 Mo de mémoire système pour un 4K, mesuré) —, sinon en logiciel.
+# NVDEC n'y est pas, exprès : il ne servirait qu'à ce que Vulkan Video ne prend pas (MPEG-2, VC-1,
+# MPEG-4, VP8 — de la définition standard ou HD à faible coût en logiciel), au prix d'un contexte
+# CUDA par lecture (mémoire système et vidéo en plus) et d'en-têtes de plus dans la chaîne.
 # shellcheck source=/dev/null
 source "$repo/apps/desktop/packaging/deps/ffmpeg-components.sh"
-hw="h264_vaapi,hevc_vaapi,vp9_vaapi,av1_vaapi,mpeg2_vaapi,vc1_vaapi,h264_vulkan,hevc_vulkan,av1_vulkan"
+hw="h264_vaapi,hevc_vaapi,vp9_vaapi,av1_vaapi,mpeg2_vaapi,vc1_vaapi,h264_vulkan,hevc_vulkan,av1_vulkan,vp9_vulkan"
 components=()
 for c in "${FFMPEG_COMPONENTS[@]}"; do
   case "$c" in --enable-hwaccel=*) components+=("--enable-hwaccel=$hw") ;; *) components+=("$c") ;; esac
