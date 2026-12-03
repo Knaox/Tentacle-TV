@@ -12,7 +12,7 @@ Tentacle TV is a premium multi-platform media client ecosystem for Jellyfin. It 
 # Development (run web + backend together for full stack)
 pnpm dev:web          # Web client on port 5173 (proxies /api to :3001)
 pnpm dev:backend      # Backend API on port 3001
-pnpm dev:desktop      # Bureau GPUI (apps/desktop/, Rust) : construit puis ouvre l'app — options après -- (--fresh, --debug, --sans-verre, --build)
+pnpm dev:desktop      # Bureau GPUI (apps/desktop/, Rust) : construit puis ouvre l'app sur le profil de l'app INSTALLÉE — options après -- (--debug, --sans-verre, --build ; --fresh : avec TENTACLE_DEV_PROFILE=essai)
 pnpm desktop          # le même (alias)
 pnpm dev:mobile       # Expo mobile app
 pnpm dev:tv           # Android TV app
@@ -130,6 +130,19 @@ Lui aussi se lance À LA MAIN seulement (décision du 2026-10-27 : plus de
 déclencheur `push` sur `dev`), depuis la page de déploiement ou
 `gh workflow run server.yml --ref dev -f channel=dev` ; `quality.yml` tourne
 aussi sur `dev` et garde ce cran comme les autres.
+
+**Le cran `dev` du bureau** (`desktop.yml`, 03/12, écrit et JAMAIS lancé) : un
+paquet de développement — la version ne bouge pas (entrée `version` refusée ; ni
+bump, ni tag, ni `store-versions.json`), le NUMÉRO DE BUILD monte. macOS :
+TestFlight ; Windows : l'artefact ; Linux : l'AppImage dans la Release roulante
+`desktop-dev`, puis le flux `dev.json` signé EN DERNIER (job `dev-feed`,
+`lib/desktop-feed-dev.mjs`). Sur le canal `dev` SEULEMENT, l'app lit « même
+version, build supérieur » comme une mise à jour normale et nomme la sortie
+« 1.50.0+build ». Clé du flux : secret `TENTACLE_UPDATE_SIGNING_KEY`, variable
+`TENTACLE_UPDATE_PUBLIC_KEYS` (gestes : `apps/desktop/packaging/MISE-A-JOUR.md`) ;
+absentes, refus avant tout build de Linux. Banc local de bout en bout, sans CI :
+`apps/desktop/packaging/update-bench/linux.sh`. La page de déploiement : `dev`
+aux valeurs de `channel` pour `desktop.yml` seulement, `version` vide.
 
 `promote` (le défaut au cran store) reprend **le binaire déjà testé** au lieu
 d'en reconstruire un autre. Windows fait exception : le Microsoft Store exige le
@@ -1658,18 +1671,54 @@ livrée et est ARCHIVÉE (code seul, `~/Desktop/Archives bureau Tentacle/`, et l
 - **Windows** : la chaîne de mpv sur une seconde cible DirectComposition, sous celle de GPUI ; libmpv : la
   `libmpv-2.dll` LGPL de mpv-winbuild (`apps/desktop/packaging/windows/mpv/`). **Jamais lancé sur une vraie machine**
   (`apps/desktop/packaging/A-TESTER-WINDOWS.md`).
-- **Linux : la vidéo sous Wayland, en développement seulement** (02/12/2026) — une sous-surface sous celle de GPUI,
-  où mpv dessine par le contexte `wlhostvk` de la libmpv du FORK (`video/surface/linux_wayland.rs`) ; il faut la chaîne
-  `apps/desktop/packaging/linux/deps.sh` (conteneur Fedora), que `run.sh` charge. PiP en SUPERPOSITION (`layer-shell`, un coin de l'écran ; pas sous GNOME). Ni X11, ni chaîne dans la CI :
-  `desktop.yml` ne livre donc pas
-  Linux au cran store tant que `apps/desktop/packaging/linux/READY` manque. Ce qui reste vrai : **X.Org n'aura jamais de
-  HDR** (le HDR sous Linux passe par `wp-color-management-v1`, un protocole Wayland) ; le relevé des coquilles d'avant :
-  `docs/LINUX-FENETRE-VIDEO.md`, et la chaîne Linux prête (`apps/desktop/packaging/linux/deps.sh`, correctif `wlhostvk`).
+- **Linux : la vidéo sous Wayland** (02/12/2026) — une sous-surface sous celle de GPUI, où mpv dessine par le contexte
+  `wlhostvk` de la libmpv du FORK (`video/surface/linux_wayland.rs`), sur la CARTE DE GPUI, NVIDIA ou AMD
+  (`video/gpu_choice.rs`, `vulkan-device`). En développement : la chaîne `apps/desktop/packaging/linux/deps.sh` (conteneur
+  Fedora), que `run.sh` charge. Le PAQUET porte la sienne (03/12 : `linux/chain.sh`, sources et image épinglées ;
+  `package.sh` : RUNPATH `$ORIGIN`, socle nommé dans `system-libs.txt`, AppImage toujours produite — appimagetool épinglé
+  dans le script ; plancher glibc 2.38 : Ubuntu 24.04, Debian 13, Fedora 39), que le job `linux` de `desktop.yml` construit
+  et garde en cache (job jamais lancé). Pas de X11 : `desktop.yml` ne livre pas Linux au cran store tant que
+  `apps/desktop/packaging/linux/READY` manque. Ce qui reste vrai : **X.Org n'aura jamais de HDR** (le HDR sous Linux passe
+  par `wp-color-management-v1`, un protocole Wayland) ; le relevé des coquilles d'avant : `docs/LINUX-FENETRE-VIDEO.md`.
+- **PiP** : sous Linux une SUPERPOSITION (`layer-shell`, un coin de l'écran DE L'APP ; pas sous GNOME). Il se
+  redimensionne (03/12) : les deux bords d'en face du coin tenu se tirent, la molette vaut 10 % par cran — règle commune
+  aux trois systèmes (`pip/resize.rs` : ratio tenu, 256 × 144 → 60 % de l'écran), largeur retenue à la clé
+  `tentacle_pip_video_width`. macOS et Windows : écrits, JAMAIS compilés ni éprouvés (`apps/desktop/packaging/A-TESTER-PIP.md`).
+- **Mémoire sous Linux** (03/12) : mimalloc sans pages énormes (`no_thp`), grands blocs ≥ 256 Kio en `mmap`
+  (`tentacle-gpui/src/big_alloc.rs`, macOS et Linux), purge périodique sur un fil QUI A ALLOUÉ (mimalloc 3 : `mi_collect`
+  ne fait rien sinon), pages de code du binaire rendues 12 s après le lancement (`code_pages.rs`). La colonne « Mémoire »
+  du Moniteur système de Plasma est le PSS ; mesurer par `apps/desktop/bench/mem_linux.sh`, à l'ÉCHELLE de l'écran visé
+  (2 chez Damien), au 2e lancement d'un binaire (au 1er, le pilote NVIDIA recompile ses shaders). Repères du 03/12 (KWin
+  virtuel, échelle 2) : fenêtre GPUI vide 98 Mo, accueil connecté 145 Mo, lecture 4K ~410 Mo, quittée ~230 Mo.
+- **Mémoire d'une lecture** (03/12) : la réserve de mpv a un BUDGET (`video/reserve.rs` : 64 Mio devant, 32 derrière,
+  `demuxer-donate-buffer=no` — sinon toute lecture finit à plafond + arrière, 544 Mio) ; ses shaders vivent dans
+  `<profil>/cache/mpv-shaders` (sans dossier, tout se recompile à chaque lecture) ; les planches de vignettes ne sont tenues
+  que commandes visibles ; sous Linux `mallopt(M_MMAP_THRESHOLD)` au lancement (`video/mpv/heaps.rs`) pour que l'arrêt rende
+  tout, et pas de NVDEC dans la chaîne (un contexte CUDA pèse plus que le décodage logiciel d'un MPEG-2). Banc :
+  `TENTACLE_PLAYER_BENCH=mem` sur un film à débit RÉEL servi en HTTP — une mire à 13 Mbit/s ne montre rien.
+- **Le profil** (03/12) : `pnpm dev:desktop` ouvre le profil de l'APP INSTALLÉE — une règle pure du binaire
+  (`tentacle-gpui-shell/src/launch/profile/rule.rs` ; `run.sh` pose `TENTACLE_DEV_PROFILE=partage`) : Linux, toujours
+  `~/.local/share/com.tentacle.media` ; macOS, Windows, dès que le bureau GPUI livré l'a repris. `--fresh` y est refusé
+  (code 2) ; app installée ouverte ou profil déjà ouvert : code 5 (verrou `tentacle-profile.lock` ; le verrou d'instance
+  d'Electron vit dans `~/.config/Tentacle TV/SingletonLock`) ; les bases sont sauvegardées (`<profil>/backups/`) avant la
+  première ouverture partagée et avant toute montée de schéma (code 6 si impossible). `TENTACLE_DEV_PROFILE=essai` : le
+  profil d'essai ; un binaire lancé nu aussi. Un banc donne TOUJOURS son dossier (`--user-data=`, `TENTACLE_DATA_DIR`).
+- **Le menu de débogage** (`run.sh` : bouton DEBUG, F9 ; `tentacle-gpui-shell/src/debug/`, contrat
+  `tentacle-gpui-kit/src/debug.rs`) : une option dit ses BESOINS (`Need`), une règle PURE (`DebugContext::has`, testée par
+  plateforme) décide — ce qui n'existe pas sur ce système ne s'affiche pas, jamais une ligne grisée, jamais un `cfg!` dans
+  une vue. Le verdict « Lecture » et le badge de la vidéo (HDR, SDR, HDR → SDR, HDR ?) lisent le couple `video-params` /
+  `video-target-params` PUIS l'écran (`ScreenHdr` : sous Wayland, mpv transmet du PQ même vers un écran en SDR, que KWin
+  ramène en SDR). Jamais `path` dans le diagnostic (il porte un jeton).
 - **libmpv est chargée à l'exécution** (`tentacle-gpui-player`, `video/mpv/ffi.rs`) : le paquet (`Frameworks`, à côté de
   l'exécutable), puis, en développement macOS, `~/.cache/tentacle-desktop/deps/mpv/b81be4b7/lib` (`pnpm desktop:deps`) ;
   `TENTACLE_LIBMPV` n'est lue que par un banc. Sans elle, l'app s'ouvre et dit la lecture indisponible.
 - **Bancs** : `pnpm dev:desktop -- --debug` ouvre le canal de banc (`apps/desktop/bench/CANAL.md`) ; `TENTACLE_BACKGROUND=1`
-  (fenêtre sans focus), `TENTACLE_MUTE=1`, `TENTACLE_DATA_DIR=<profil jetable>` — jamais le profil d'essai de Damien.
+  (fenêtre sans focus), `TENTACLE_MUTE=1`, `TENTACLE_DATA_DIR=<profil jetable>` — jamais un profil de Damien. Sous Linux,
+  pas de `shot` (`Window::render_to_image` n'existe que pour macOS dans GPUI 0.3.11) : un banc voit par un KWin virtuel +
+  `spectacle`. Une mire se joue sans serveur ni compte par `/dev/lecture` (`TENTACLE_DEBUG_MENU=1`, `TENTACLE_DEBUG_FILE`).
+  Sur un VRAI compte : `TENTACLE_BENCH_NO_REPORTS=1` retient les rapports de lecture, mais SEULEMENT dans un binaire
+  compilé avec `bench` (sans elle la variable est ignorée en silence, et la reprise du compte avance — vécu le 03/12) :
+  la ligne « rapport de lecture retenu » doit être au journal.
 
 Le verdict HDR se lit sur le COUPLE `video-params` / `video-target-params`, jamais
 sur l'un des deux : sur un écran laissé en HDR, un contenu SDR sort lui aussi en
