@@ -1701,6 +1701,8 @@ livrée et est ARCHIVÉE (code seul, `~/Desktop/Archives bureau Tentacle/`, et l
   perdre une (x264 rapide avec images B — ce que Jellyfin transcode —, tout le 10 bits ; pilote 620 ; RADV est juste). Une
   liste de décodage ne se change qu'avec `tentacle-gpui-player/bench/exact-matrix.sh` vert (épreuve `exact` : l'image
   montrée contre celle du logiciel, fenêtre VISIBLE dans un KWin virtuel) — compter les images perdues ne voit pas ce défaut.
+  L'aperçu des cartes (`preview/options.rs`, `auto-copy-safe`) ne passe pas par Vulkan (liste blanche de mpv) : H.264 en
+  logiciel, quatre fils ; épreuve `preview-decoder` du banc à rejouer à chaque montée de mpv.
 - **La sortie sous Linux a UNE porte** (03/12, `tentacle-gpui-shell/src/exit.rs`) : « Quitter », la fenêtre fermée et le
   canal de banc y passent, jamais `cx.quit()` — GPUI démonterait l'app dans `Application::run` (fenêtres, puis la
   connexion Wayland AVANT le lecteur, qui est un global) : SIGSEGV à chaque sortie en lecture. Elle ferme la lecture,
