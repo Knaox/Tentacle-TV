@@ -49,8 +49,30 @@ pub fn video_slot(player: Entity<Player>) -> impl IntoElement {
         move |bounds, _window, cx| {
             // Hors de tout rendu d'entité (phase `prepaint`) : le lecteur peut être tenu.
             player.update(cx, |player, _| player.place(bounds.into()));
+            #[cfg(target_os = "linux")]
+            follow_window(&player, cx);
         },
         |_, _, _, _| {},
     )
     .size_full()
+}
+
+/// Wayland : la fenêtre vient d'être redimensionnée — le nouveau cadre de la vidéo s'applique AVEC
+/// l'image de la fenêtre (sous-surface synchrone le temps de ce dépôt) ; au tour suivant, cette
+/// image partie, elle redevient libre (`surface/linux_wayland/place.rs`).
+#[cfg(target_os = "linux")]
+fn follow_window(player: &Entity<Player>, cx: &mut gpui::App) {
+    let held = |player: &Player| player.inner.surface.as_deref().is_some_and(|s| s.frame_held());
+    if !held(player.read(cx)) {
+        return;
+    }
+    let player = player.downgrade();
+    cx.spawn(async move |cx| {
+        let _ = player.update(cx, |player, _| {
+            if let Some(surface) = player.inner.surface.as_deref_mut() {
+                surface.release_frame();
+            }
+        });
+    })
+    .detach();
 }

@@ -54,6 +54,7 @@ impl WaylandSurface {
         });
         parts.sub = sub;
         (self.raised, self.until_seen, self.above) = (false, false, false);
+        (self.dest, self.held) = (None, false);
     }
 
     /// Tient la vidéo par-dessus la page, ou la rend à sa place dessous (`Hold`).

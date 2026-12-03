@@ -5,13 +5,15 @@
 //! voir la vidéo là où elle ne peint rien (`Chrome::Stage`) : la fenêtre est ouverte en
 //! `WindowBackgroundAppearance::Transparent` (sinon GPUI déclare sa surface opaque et la
 //! sous-surface disparaît). Repris du bureau Rust d'avant (`Tentacle-Coeur`, `linux_wayland.rs`,
-//! prouvé en conteneur). L'aide Wayland du processus : `helper.rs` ; le prêt au PiP : `lend.rs`.
+//! prouvé en conteneur). L'aide Wayland du processus : `helper.rs` ; sa place dans la fenêtre :
+//! `place.rs` ; le prêt au PiP : `lend.rs`.
 //!
 //! La sous-surface et sa `wl_surface` (`Parts`) SURVIVENT au cœur de mpv (`outlive_core`), dont le
 //! contexte Vulkan la tient.
 
 mod helper;
 mod lend;
+mod place;
 
 use std::ffi::c_void;
 use std::ptr::NonNull;
@@ -24,7 +26,7 @@ use wayland_protocols::wp::viewporter::client::wp_viewport;
 
 pub use lend::PipHost;
 
-use self::helper::{drain, with_helper};
+use self::helper::with_helper;
 use super::{RectPt, VideoSurface};
 
 /// Doit rester identique à `struct mpv_wlhost_target` du correctif 0004 (version 1).
@@ -112,6 +114,10 @@ pub struct WaylandSurface {
     home: wl_surface::WlSurface,
     /// PiP : la fenêtre qui porte la vidéo (`PipHost`, vivant tant que le PiP l'est).
     lent: Option<*const PipHost>,
+    /// Le dernier cadre posé, visible, dans la fenêtre de l'application ; `held` : il vient de
+    /// changer avec elle — synchrone jusqu'à ce que son image soit partie (`place.rs`).
+    dest: Option<(i32, i32)>,
+    held: bool,
     /// Tenue visible PAR-DESSUS la page (`Hold` : elle change de fenêtre) — `until_seen` : jusqu'à
     /// ce que la page du lecteur se redessine ; `above` : ce qui est demandé au compositeur.
     raised: bool,
@@ -166,6 +172,8 @@ impl WaylandSurface {
             parts: Some(parts),
             home,
             lent: None,
+            dest: None,
+            held: false,
             raised: false,
             until_seen: false,
             above: false,
@@ -174,36 +182,6 @@ impl WaylandSurface {
             visible: false,
             size: (0, 0),
         })
-    }
-
-    fn apply(&mut self) {
-        if self.lent.is_some() {
-            return; // prêtée : sa place et sa taille sont celles du PiP (`fit_lent`)
-        }
-        let f = self.frame;
-        self.size = (
-            ((f.width * self.scale).round() as u32).max(1),
-            ((f.height * self.scale).round() as u32).max(1),
-        );
-        let Some(parts) = &self.parts else { return };
-        let Some(sub) = &parts.sub else { return };
-        // Cachée : posée hors de la fenêtre (une sous-surface n'a pas de « masquer »). La place
-        // s'applique au prochain commit de la page (GPUI en fait un à chaque image).
-        let (x, y) = if self.visible || self.raised {
-            (f.x.round() as i32, f.y.round() as i32)
-        } else {
-            (-100_000, -100_000)
-        };
-        sub.set_position(x, y);
-        lend::restack(sub, &self.home, self.raised, &mut self.above);
-        let (w, h) = ((f.width.round() as i32).max(1), (f.height.round() as i32).max(1));
-        match &parts.viewport {
-            Some(v) => v.set_destination(w, h),
-            None => parts.child.set_buffer_scale((self.scale.round() as i32).max(1)),
-        }
-        parts.child.commit();
-        let _ = parts.conn.flush();
-        drain(self.display);
     }
 }
 
@@ -280,6 +258,14 @@ impl VideoSurface for WaylandSurface {
 
     fn hold(&mut self, hold: super::Hold) {
         self.hold_now(hold);
+    }
+
+    fn frame_held(&self) -> bool {
+        self.held
+    }
+
+    fn release_frame(&mut self) {
+        self.release_frame_now();
     }
 
     fn reclaim(&mut self) {

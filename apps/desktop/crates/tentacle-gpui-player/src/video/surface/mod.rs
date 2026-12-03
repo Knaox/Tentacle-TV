@@ -146,6 +146,15 @@ pub trait VideoSurface {
     /// fenêtre (`Hold`).
     #[cfg(target_os = "linux")]
     fn hold(&mut self, _hold: Hold) {}
+    /// Wayland : le cadre vient-il de changer avec la fenêtre (redimensionnée) — la surface,
+    /// synchrone le temps que l'image de la fenêtre l'emporte, attend-elle d'être rendue libre ?
+    #[cfg(target_os = "linux")]
+    fn frame_held(&self) -> bool {
+        false
+    }
+    /// Wayland : l'image de la fenêtre est partie, la surface redevient libre (`slot.rs`).
+    #[cfg(target_os = "linux")]
+    fn release_frame(&mut self) {}
     /// Windows : mpv crée SA chaîne d'échange, que la surface affiche.
     fn wants_swapchain(&self) -> bool {
         false
