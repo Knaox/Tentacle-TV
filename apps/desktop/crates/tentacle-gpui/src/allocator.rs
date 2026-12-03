@@ -39,8 +39,14 @@ pub fn reclaim_now() {
 }
 
 /// La purge périodique, sur un fil à elle (dort entre deux passages).
+///
+/// mimalloc 3 : `mi_collect` ne fait RIEN sur un fil qui n'a jamais alloué (son tas de fil n'existe
+/// pas encore : retour immédiat, avant la purge des arènes) — or ce fil ne fait que dormir. Mesuré
+/// sous Linux (03/12, accueil défilé puis 40 s au calme) : 338 Mo anonymes, que rien ne rendait ;
+/// 190 avec une purge qui passe. D'où l'allocation d'entrée, gardée pour la vie du fil.
 pub fn start_reclaimer() {
     let _ = std::thread::Builder::new().name("memory-reclaim".into()).spawn(|| {
+        let _own_heap = std::hint::black_box(Box::new(0u8));
         loop {
             std::thread::sleep(RECLAIM_EVERY);
             reclaim();
