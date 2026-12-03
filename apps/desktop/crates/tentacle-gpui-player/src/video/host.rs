@@ -18,6 +18,9 @@ impl SurfaceHost {
     pub fn new(window: &gpui::Window) -> Self {
         #[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
         let _ = window;
+        // Linux : la carte où GPUI dessine cette fenêtre — mpv dessinera et décodera sur la même.
+        #[cfg(target_os = "linux")]
+        super::gpu_choice::remember(window);
         Self {
             #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
             anchor: super::surface::WindowAnchor::of(window),

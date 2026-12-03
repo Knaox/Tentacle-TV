@@ -110,20 +110,45 @@ pub(crate) fn remember_active_decoder(value: &str, cx: &App) {
 /// `mpvHwdecValue` : la valeur de l'option `hwdec` de mpv pour le choix en cours. macOS n'a qu'UN
 /// décodeur (`videotoolbox`), deux chemins de remise de la trame : sa liste lui est propre.
 ///
-/// Linux : le décodage VULKAN d'abord — il décode sur le périphérique même où mpv dessine, la trame
-/// ne quitte jamais la carte. La chaîne du fork n'a pas NVDEC (VA-API et Vulkan seulement :
-/// `packaging/linux/deps.sh`) : `nvdec` en tête échouait toujours, et VA-API ouvrait le PREMIER
-/// GPU venu — sur un poste à deux cartes, l'iGPU AMD, d'où chaque image passait vers la carte
-/// NVIDIA par la mémoire système. Mesuré au banc (mire 4K HDR10, RTX 5090 + iGPU AMD) : 852 → 553
-/// Mo en lecture, première image 850 → 610 ms, HDR intact. Sans décodage Vulkan, VA-API.
+/// « Copie mémoire » : les noms de mpv sont `auto-copy-safe` et `<décodeur>-copy` — l'ancien
+/// `auto-safe-copy` n'en était pas un, et mpv décodait alors en LOGICIEL sans le dire.
 pub(crate) fn mpv_hwdec_value() -> &'static str {
     match current() {
         HardwareDecoding::Off => "no",
         HardwareDecoding::Copy if cfg!(target_os = "macos") => "videotoolbox-copy",
-        HardwareDecoding::Copy => "auto-safe-copy",
+        HardwareDecoding::Copy if cfg!(target_os = "linux") => "vulkan-copy,vaapi-copy,auto-copy-safe",
+        HardwareDecoding::Copy => "auto-copy-safe",
         HardwareDecoding::Auto if cfg!(target_os = "macos") => "videotoolbox,videotoolbox-copy",
-        HardwareDecoding::Auto if cfg!(target_os = "linux") => "vulkan,vaapi,auto-safe",
+        HardwareDecoding::Auto if cfg!(target_os = "linux") => linux_list(page_card_is_nvidia()),
         HardwareDecoding::Auto => "auto-safe",
+    }
+}
+
+/// La carte de la page est-elle servie par le pilote NVIDIA (`video/gpu_choice.rs`) ? `None` :
+/// pas encore connue (aucune fenêtre), ou hors Linux.
+fn page_card_is_nvidia() -> Option<bool> {
+    #[cfg(target_os = "linux")]
+    return crate::video::gpu_choice::nvidia();
+    #[cfg(not(target_os = "linux"))]
+    None
+}
+
+/// Linux : le décodage VULKAN d'abord — il décode sur le périphérique même où mpv dessine (la
+/// carte de la page), la trame ne quitte jamais sa mémoire vidéo : H.264, HEVC, AV1 et VP9 chez
+/// NVIDIA comme chez AMD (RADV), prouvé au banc `mem` le 3 déc. 2026. Ensuite :
+/// - pilote NVIDIA : RIEN d'autre. Il n'a pas de VA-API à lui : celle que mpv trouvait était
+///   `nvidia-vaapi-driver` (NVDEC derrière VA-API, quand il est installé) — un second contexte de
+///   décodage, les images repassées par dmabuf : pour un VP9 4K, 786 Mo résidents et 1 738 Mo de
+///   mémoire vidéo, contre 417 et 524 par Vulkan. Un codec que le décodage Vulkan ne prend pas
+///   (MPEG-2, VC-1, MPEG-4) se décode en logiciel, et cela se DIT (`hwdec-current` = `no`,
+///   Réglages › Lecture) ;
+/// - AMD, Intel : VA-API, que mpv ouvre sur la carte du compositeur — celle de la page ;
+/// - carte inconnue : la liste d'avant, la sélection sûre de mpv en dernier.
+fn linux_list(nvidia: Option<bool>) -> &'static str {
+    match nvidia {
+        Some(true) => "vulkan",
+        Some(false) => "vulkan,vaapi",
+        None => "vulkan,vaapi,auto-safe",
     }
 }
 
@@ -137,6 +162,17 @@ mod tests {
         assert_eq!(HardwareDecoding::from_stored(Some("copy")), HardwareDecoding::Copy);
         assert_eq!(HardwareDecoding::from_stored(Some("off")), HardwareDecoding::Off);
         assert_eq!(HardwareDecoding::from_stored(Some("COPY")), HardwareDecoding::Auto);
+    }
+
+    #[test]
+    fn linux_decodes_on_the_page_card_and_never_through_a_copy() {
+        assert_eq!(linux_list(Some(true)), "vulkan");
+        // Hors NVIDIA, VA-API suit le décodage Vulkan ; jamais une copie quand le direct marche.
+        assert_eq!(linux_list(Some(false)), "vulkan,vaapi");
+        assert!(linux_list(None).starts_with("vulkan,"));
+        for list in [linux_list(Some(true)), linux_list(Some(false)), linux_list(None)] {
+            assert!(!list.contains("copy"), "{list}");
+        }
     }
 
     #[test]

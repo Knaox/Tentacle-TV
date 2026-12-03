@@ -2,7 +2,8 @@
 //!
 //! - `mpv/` : la liaison à libmpv (déclarée à la main, asynchrone, un fil d'évènements) ;
 //! - `surface/` : là où mpv dessine, par OS ;
-//! - `host.rs` : ce que la fenêtre prête au lecteur (ancre native, cœur de mpv) ;
+//! - `host.rs` : ce que la fenêtre prête au lecteur (ancre native, cœur de mpv) ; `gpu_choice.rs`
+//!   (Linux) : la carte de la page, que mpv reprend ;
 //! - `options.rs` : les options d'un cœur de mpv (décodage matériel, réserve, reprise) ; `reserve.rs` :
 //!   le budget d'octets de la réserve ;
 //! - `inner.rs` : l'état du lecteur et les évènements de mpv ; `player.rs` : l'entité et ses gestes ;
@@ -12,6 +13,8 @@
 
 pub mod diagnose;
 mod ending;
+#[cfg(target_os = "linux")]
+pub(crate) mod gpu_choice;
 mod host;
 mod inner;
 mod load;

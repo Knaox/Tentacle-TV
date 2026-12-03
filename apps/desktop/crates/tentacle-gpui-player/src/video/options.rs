@@ -95,9 +95,13 @@ pub fn init_options(silent: bool) -> Vec<(&'static str, &'static str)> {
     options
 }
 
-/// Le pilote propriétaire de NVIDIA est-il chargé (Linux) ? Son module noyau le dit.
+/// La lecture se fait-elle par le pilote propriétaire de NVIDIA (Linux) ? La carte de la page le
+/// dit (`gpu_choice.rs`) ; tant qu'elle n'est pas connue, son module noyau chargé.
 fn nvidia_driver() -> bool {
-    cfg!(target_os = "linux") && std::path::Path::new("/sys/module/nvidia").exists()
+    #[cfg(target_os = "linux")]
+    return super::gpu_choice::nvidia().unwrap_or_else(|| std::path::Path::new("/sys/module/nvidia").exists());
+    #[cfg(not(target_os = "linux"))]
+    false
 }
 
 #[cfg(test)]

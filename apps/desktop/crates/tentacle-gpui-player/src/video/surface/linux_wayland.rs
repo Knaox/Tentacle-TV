@@ -223,14 +223,18 @@ impl VideoSurface for WaylandSurface {
             return Vec::new();
         };
         let wid = (&*parts.target as *const WlhostTarget) as i64;
-        vec![
+        // La carte de la page (`gpu_choice.rs`) : le contexte de mpv naît dessus.
+        let card = crate::video::gpu_choice::mpv_device().map(|name| ("vulkan-device".to_owned(), name.to_owned()));
+        let mut options = vec![
             (
                 "wlhostvk-surface-size".into(),
                 format!("{}x{}", self.size.0.max(2), self.size.1.max(2)),
             ),
             ("gpu-context".into(), "wlhostvk".into()),
             ("wid".into(), wid.to_string()),
-        ]
+        ];
+        options.extend(card);
+        options
     }
 
     fn size_option(&self) -> &'static str {
