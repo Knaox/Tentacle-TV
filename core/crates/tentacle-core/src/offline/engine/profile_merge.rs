@@ -217,3 +217,11 @@ pub fn storage_root(database: &Path) -> Option<String> {
         .flatten()
         .filter(|root| !root.trim().is_empty())
 }
+
+/// Le palier de schéma d'une base (`user_version`), lu SANS la faire monter ni y écrire (lecture
+/// seule ; le journal WAL est lu avec elle, sans point de reprise). `None` : pas une base lisible.
+/// L'hôte s'en sert pour sauvegarder la base AVANT qu'une ouverture ne la fasse monter.
+pub fn schema_version(database: &Path) -> Option<i64> {
+    let connection = Connection::open_with_flags(database, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).ok()?;
+    db::user_version(&connection).ok()
+}

@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use rusqlite::{Connection, params};
 
 use crate::offline::engine::db;
-use crate::offline::engine::profile_merge::{MergeOutcome, candidate_items, merge, storage_root};
+use crate::offline::engine::profile_merge::{MergeOutcome, candidate_items, merge, schema_version, storage_root};
 
 struct Pair {
     dir: PathBuf,
@@ -164,4 +164,29 @@ fn an_older_source_without_the_music_tables_still_merges() {
         count(&pair.target, "SELECT paused_by_user FROM files WHERE item_id = 'vieux'"),
         0
     );
+}
+
+#[test]
+fn the_schema_version_is_read_without_raising_it() {
+    let pair = pair("palier");
+    assert_eq!(
+        schema_version(&pair.target),
+        Some(crate::offline::engine::schema::SCHEMA_VERSION)
+    );
+    // Une base d'un palier d'avant (celle d'une app plus ancienne) : lue, jamais montée.
+    std::fs::remove_file(&pair.source).expect("retrait");
+    let old = Connection::open(&pair.source).expect("base");
+    for sql in &crate::offline::engine::schema::MIGRATIONS[..11] {
+        old.execute_batch(sql).expect("palier");
+    }
+    old.execute_batch("PRAGMA journal_mode = WAL; PRAGMA user_version = 11")
+        .expect("version");
+    // Un palier resté dans le journal WAL (connexion encore ouverte) se lit aussi.
+    assert_eq!(schema_version(&pair.source), Some(11));
+    drop(old);
+    assert_eq!(schema_version(&pair.source), Some(11));
+    assert_eq!(schema_version(&pair.source), Some(11), "relue, toujours au même palier");
+    assert_eq!(schema_version(&pair.dir.join("absente.db")), None);
+    std::fs::write(pair.dir.join("texte.db"), "pas une base").expect("fichier");
+    assert_eq!(schema_version(&pair.dir.join("texte.db")), None);
 }
