@@ -10,6 +10,12 @@
 //   level           normal (défaut) · important · mandatory   — entrée du workflow
 //   mandatory_below X.Y.Z, ou vide : plancher inchangé          — entrée du workflow
 //
+// Le canal de DÉVELOPPEMENT (`dev`, cran dev de desktop.yml) : un paquet de dev ne change pas
+// de version, son NUMÉRO DE BUILD monte — l'app y lit « même version, build supérieur » comme
+// une mise à jour normale (`tentacle-core` `app_update/release.rs`). Sur ce canal seulement :
+// build obligatoire et STRICTEMENT croissant, version inchangée permise, ni niveau ni plancher.
+// Sur `stable` et `beta`, le build n'est ni exigé ni écrit : rien n'y change.
+//
 // Refusés, jamais publiés : un niveau absent ou inconnu ; un plancher au-dessus de la
 // version ; un plancher qui BAISSE sans demande explicite ; un `issuedAt` qui recule ;
 // une version qui recule ; une archive manquante (ou mal formée) pour une cible livrée ;
@@ -33,6 +39,10 @@ export const ASSET_KEYS = Object.freeze([
 ]);
 /** Les boutiques : leur entrée n'entre au flux que lorsqu'elles SERVENT la version. */
 export const STORE_KEYS = Object.freeze(['mac-app-store', 'microsoft-store']);
+
+/** Le canal où le numéro de build compte (le mot que l'app compile : TENTACLE_UPDATE_CHANNEL). */
+export const DEV_CHANNEL = 'dev';
+const isBuild = (value) => Number.isSafeInteger(value) && value > 0;
 
 const SHA256_RE = /^[0-9a-f]{64}$/;
 const isHttps = (url) => typeof url === 'string' && /^https:\/\/[^/@\s]+\/\S*$/.test(url);
@@ -90,12 +100,26 @@ function commonProblems({ level, mandatoryBelow, allowLowerFloor, version, previ
   return problems;
 }
 
+/** Ce que le canal de développement exige en plus : un build qui monte, ni niveau ni plancher. */
+function devProblems({ build, level, mandatoryBelow, previous }) {
+  const problems = [];
+  if (!isBuild(build)) problems.push(`canal dev : numéro de build « ${build ?? ''} » absent ou mal formé (un entier positif)`);
+  else if (isBuild(previous?.build) && build <= previous.build) {
+    problems.push(`canal dev : le build ${build} ne dépasse pas celui en service (${previous.build}) : aucune app ne le prendrait`);
+  }
+  // À version égale l'app lit toujours « normale » : un niveau ou un plancher y seraient un mensonge.
+  if (Object.hasOwn(SEVERITY_OF, level ?? '') && level !== 'normal') problems.push(`canal dev : niveau « ${level} » refusé (un paquet de développement est toujours une mise à jour normale)`);
+  if (text(mandatoryBelow) || isVersion(previous?.minVersion)) problems.push('canal dev : aucun plancher (un paquet de développement ne bloque jamais)');
+  return problems;
+}
+
 /**
  * Le manifeste d'une LIVRAISON.
  *
  * @param {object} p
  * @param {string} p.version         la version livrée (X.Y.Z)
- * @param {string} p.channel         « stable »
+ * @param {string} p.channel         « stable », « beta », ou « dev » (le build y compte)
+ * @param {number} [p.build]         le numéro de build du paquet — canal dev : obligatoire, strictement croissant
  * @param {string} p.level           normal · important · mandatory
  * @param {string} [p.mandatoryBelow] plancher demandé ; vide : inchangé
  * @param {boolean} [p.allowLowerFloor] baisser le plancher, demandé explicitement
@@ -121,6 +145,8 @@ export function deliveryManifest(p) {
     problems.push(`le flux sert déjà ${previous.version}, plus récente que ${version}`);
   }
   problems.push(...commonProblems(p));
+  const dev = text(p.channel) === DEV_CHANNEL;
+  if (dev) problems.push(...devProblems(p));
   if (!p.targets?.length) problems.push('aucune cible livrée');
   for (const key of p.targets ?? []) {
     if (!p.assets?.[key]) problems.push(`archive manquante pour la cible livrée « ${key} »`);
@@ -135,7 +161,8 @@ export function deliveryManifest(p) {
   const stores = Object.fromEntries(Object.entries(previous?.stores ?? {})
     .filter(([key, entry]) => storeProblems(key, entry, version).length === 0));
   const manifest = {
-    version, channel: text(p.channel), severity: SEVERITY_OF[p.level], issuedAt: p.now,
+    version, ...(dev ? { build: p.build } : {}),
+    channel: text(p.channel), severity: SEVERITY_OF[p.level], issuedAt: p.now,
     ...(floor ? { minVersion: floor } : {}),
     ...(since ? { majorSince: since } : {}),
     notes: { fr: text(p.notes?.fr), en: text(p.notes?.en) },
@@ -223,6 +250,7 @@ export function reviewProblems({ decided, readBack, downloads }) {
     if ((got ?? '') !== (want ?? '')) problems.push(`${name} : l'app lit « ${got ?? ''} », la décision était « ${want ?? ''} »`);
   };
   same('version', read.version, decided.version);
+  same('build', read.build || 0, decided.build || 0);
   same('canal', read.channel, decided.channel);
   same('niveau', read.level, levelOfManifest(decided));
   same('plancher', read.minVersion, decided.minVersion);
