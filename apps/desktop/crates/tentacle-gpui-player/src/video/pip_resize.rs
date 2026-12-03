@@ -19,7 +19,7 @@ impl Player {
         // Linux : toujours flottante ; la taille visée, sur l'écran où le compositeur l'a posée.
         #[cfg(target_os = "linux")]
         if let Some(target) = self.pip_wheel_target(factor, cx).filter(|_| docked.is_none()) {
-            self.resize_pip_linux(target, cx);
+            self.glide_pip_linux(target, cx);
             self.remember_pip_width(cx);
         }
         #[cfg(any(target_os = "macos", windows))]

@@ -103,6 +103,8 @@ pub struct PipWindow {
     shown: Cell<(f64, f64)>,
     /// L'envol en cours de l'image (entrée, retour au lecteur) : `linux_flight.rs`.
     pub(crate) flight: RefCell<Option<Flight>>,
+    /// Le glissement en cours de la TAILLE (un cran de molette) : `video/pip_glide.rs`.
+    pub(crate) glide: RefCell<Option<Flight>>,
 }
 
 impl PipWindow {
@@ -124,6 +126,7 @@ impl PipWindow {
             size: Cell::new(size),
             shown: Cell::new(size),
             flight: RefCell::new(None),
+            glide: RefCell::new(None),
         };
         pip.place_picture();
         pip

@@ -46,6 +46,9 @@ const SETTLE: Duration = Duration::from_millis(60);
 /// L'envol de l'image à l'entrée et au retour.
 #[path = "pip_flight.rs"]
 mod flight;
+/// Le glissement de la taille à la molette.
+#[path = "pip_glide.rs"]
+mod glide;
 /// L'écran de la fenêtre PiP : celui de l'application, puis celui qu'elle dit.
 #[path = "pip_screen.rs"]
 mod screen;
@@ -225,6 +228,7 @@ impl Player {
     pub(crate) fn pip_pulled(&mut self, lead: Lead, width: f64, height: f64, cx: &mut Context<Self>) {
         self.refresh_pip_area(cx);
         let Some(pip) = self.inner.pip.as_ref() else { return };
+        pip.glide.take(); // la main reprend la taille : un glissement de molette s'arrête
         let to = pip.pulled(lead, (width, height));
         if (to.width, to.height) != pip.size() {
             self.resize_pip_linux(to, cx);

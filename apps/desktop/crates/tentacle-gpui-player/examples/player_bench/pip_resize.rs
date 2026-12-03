@@ -150,7 +150,8 @@ impl Bench<'_> {
             touch_phase: TouchPhase::Moved,
             source: Default::default(),
         }));
-        pause(self.cx, 120).await;
+        // Le glissement de la taille (120 ms) et l'image qui la porte.
+        pause(self.cx, 260).await;
     }
 
     /// Un TIRAGE : appui en `from` (point d'écran), pointeur tenu jusqu'à `from + by` en `steps`
