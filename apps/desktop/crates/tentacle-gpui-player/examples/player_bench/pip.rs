@@ -174,12 +174,7 @@ async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut R
     );
 
     // `TENTACLE_PIP_CYCLES=<n>` : l'endurance des allers-retours du PiP (`pip_cycles.rs`).
-    if let Some(n) = std::env::var("TENTACLE_PIP_CYCLES")
-        .ok()
-        .and_then(|s| s.parse::<u32>().ok())
-    {
-        cycles::run(handle, cx, report, n, width).await;
-    }
+    cycles::run_if_asked(handle, cx, report, width).await;
 
     // `TENTACLE_PIP_HOLD=<secondes>` : la fenêtre PiP reste ouverte, son cadre relevé à chaque
     // changement, pendant qu'une VRAIE souris agit (celle, factice, d'un KWin virtuel) ; puis fin.

@@ -10,7 +10,17 @@ use tentacle_gpui_player::pip::{PipAction, PipLabels};
 use crate::report::{Report, pause};
 use crate::stage::BenchStage;
 
-pub async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut Report, cycles: u32, width: f64) {
+/// L'endurance n'est jouée que demandée (`TENTACLE_PIP_CYCLES=<n>`).
+pub async fn run_if_asked(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut Report, width: f64) {
+    let asked = std::env::var("TENTACLE_PIP_CYCLES")
+        .ok()
+        .and_then(|s| s.parse::<u32>().ok());
+    if let Some(cycles) = asked {
+        run(handle, cx, report, cycles, width).await;
+    }
+}
+
+async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut Report, cycles: u32, width: f64) {
     let load_id = |cx: &mut AsyncApp| {
         handle
             .update(cx, |s, _, cx| s.player.read(cx).state().load_id)
