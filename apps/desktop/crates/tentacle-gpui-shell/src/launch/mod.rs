@@ -5,20 +5,18 @@ use std::sync::OnceLock;
 
 use tokio::runtime::Runtime;
 
-/// Le dossier du profil d'ESSAI du bureau GPUI (`pnpm dev:desktop`, tout binaire non empaqueté) : à
-/// part de celui de l'app livrée.
-pub const TRIAL_FOLDER: &str = "com.tentacle.media.gpui-essai";
-/// Le dossier de l'app LIVRÉE : celui d'Electron, et de Tauri avant lui (`dataPaths.ts` :
-/// « sinon tentacle-local.db est recréée vide … à la mise à jour »). Le hors ligne (base, médias)
-/// y est repris tel quel ; le reste de ce qu'Electron savait, par `profile_import` (J-1). La 1.50
-/// TestFlight vivait encore dans le dossier d'essai : elle se reprend aussi (J-2).
-pub const PRODUCTION_FOLDER: &str = "com.tentacle.media";
+pub mod profile;
+
+pub use profile::dirs::{PRODUCTION_FOLDER, TRIAL_FOLDER};
+pub use profile::rule::Kind as ProfileKind;
 
 #[derive(Clone, Debug)]
 pub struct Launch {
-    /// `--user-data=<dossier>` ou `TENTACLE_DATA_DIR`, sinon celui de l'app livrée (empaquetée) ou
-    /// le profil d'essai.
+    /// `--user-data=<dossier>` ou `TENTACLE_DATA_DIR`, sinon celui que rend la règle du profil
+    /// (`profile/rule.rs`) : l'app livrée, le profil de l'app installée en partage, ou l'essai.
     pub data_dir: PathBuf,
+    /// Ce qu'est ce dossier pour ce lancement.
+    pub profile: ProfileKind,
     /// `--fresh` : le profil repart de zéro — la reprise du profil d'avant aussi.
     pub fresh: bool,
     /// Banc : fenêtre poussée hors de l'écran, jamais activée, sans sonde du réseau local.
@@ -66,42 +64,35 @@ fn packaged() -> bool {
         .is_some_and(|exe| build_info_candidates(&exe).iter().any(|path| path.is_file()))
 }
 
-fn data_root(folder: &str) -> Option<PathBuf> {
-    let absolute = |name: &str| {
-        std::env::var(name)
-            .ok()
-            .map(PathBuf::from)
-            .filter(|path| path.is_absolute())
-    };
-    let base = if cfg!(target_os = "macos") {
-        absolute("HOME").map(|home| home.join("Library").join("Application Support"))
-    } else if cfg!(target_os = "windows") {
-        absolute("APPDATA")
-    } else {
-        absolute("XDG_DATA_HOME").or_else(|| absolute("HOME").map(|home| home.join(".local").join("share")))
-    }?;
-    Some(base.join(folder))
-}
-
 impl Launch {
     pub fn from_env() -> Self {
         let args: Vec<String> = std::env::args().collect();
         let flag = |name: &str| args.iter().any(|arg| arg == name);
         let var = |name: &str| std::env::var(name).ok().filter(|value| !value.is_empty());
-        let data_dir = args
+        let explicit = args
             .iter()
             .find_map(|arg| arg.strip_prefix("--user-data="))
             .map(PathBuf::from)
-            .or_else(|| var("TENTACLE_DATA_DIR").map(PathBuf::from))
-            .or_else(|| data_root(if packaged() { PRODUCTION_FOLDER } else { TRIAL_FOLDER }))
-            .unwrap_or_else(|| std::env::temp_dir().join(TRIAL_FOLDER));
-        // `--fresh` : le profil de CE lancement repart de zéro (connexion comprise).
+            .or_else(|| var("TENTACLE_DATA_DIR").map(PathBuf::from));
+        // `--fresh` : le profil de CE lancement repart de zéro (connexion comprise) — refusé sur le
+        // profil de l'app installée.
         let fresh = flag("--fresh");
+        let packaged = packaged();
+        // Le dossier, son verrou, la sauvegarde de ses bases : avant toute ouverture.
+        let profile::Resolved { data_dir, kind } = profile::resolve(profile::Request {
+            explicit,
+            fresh,
+            packaged,
+        });
         if fresh {
             clear_profile(&data_dir);
+            if !packaged {
+                eprintln!("→ profil d'essai effacé : écran de connexion, rien de prérempli.");
+            }
         }
         Self {
             data_dir,
+            profile: kind,
             fresh,
             background: flag("--background") || var("TENTACLE_BACKGROUND").is_some_and(|v| v == "1"),
             bench_port: var("TENTACLE_BENCH_PORT").and_then(|port| port.parse().ok()),

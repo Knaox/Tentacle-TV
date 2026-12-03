@@ -2,7 +2,7 @@
 # La commande d'ESSAI du bureau GPUI — une commande, aucune variable à poser :
 #
 #   apps/desktop/run.sh             construit puis ouvre le bureau GPUI au premier plan
-#   apps/desktop/run.sh --fresh     efface d'abord le profil d'essai (écran de connexion, rien de prérempli)
+#   apps/desktop/run.sh --fresh     efface d'abord le profil d'ESSAI (TENTACLE_DEV_PROFILE=essai ; refusé sur celui de l'app installée)
 #   apps/desktop/run.sh --debug     ouvre en plus le canal de banc (127.0.0.1) et journalise en détail
 #   apps/desktop/run.sh --sans-verre coupe le verre (allumé d'office sur macOS 26, comme la 1.50.0)
 #   apps/desktop/run.sh --build     construit seulement (n'ouvre rien) : le premier lancement sera immédiat
@@ -12,39 +12,30 @@
 # La connexion DIRECTE à Jellyfin est compilée d'office en dev, comme le TestFlight (décision de
 # Damien du 01/12) ; TENTACLE_JELLYFIN_DIRECT=0 l'éteint, comme une livraison au Store (H-11).
 #
-# macOS : le profil est celui de l'APP INSTALLÉE (TestFlight / Mac App Store) dès qu'elle l'a repris —
-# même session, mêmes réglages, mêmes titres gardés ; app installée fermée. Ailleurs (ou
-# TENTACLE_DEV_PROFILE=essai), le profil d'ESSAI, persistant et À PART : une connexion faite reste faite.
+# Le profil est celui de l'APP INSTALLÉE — même session, mêmes réglages, mêmes titres gardés, app
+# installée fermée : sous Linux toujours (`~/.local/share/com.tentacle.media`), sous macOS et
+# Windows dès que le bureau GPUI livré l'a repris. TENTACLE_DEV_PROFILE=essai : le profil d'ESSAI,
+# persistant et À PART. C'est le BINAIRE qui décide (une règle, testée : `launch/profile/rule.rs`).
 # Le menu de débogage de la référence est là : le bouton DEBUG en bas à droite, ou F9.
 set -eu
 here="$(cd "$(dirname "$0")" && pwd)"
 windows=0
 case "$(uname -s)" in
-  Darwin) profile="$HOME/Library/Application Support/com.tentacle.media.gpui-essai" ;;
-  # Windows (Git Bash) : le profil d'essai sous %APPDATA%, le cargo de rustup dans le PATH.
+  # Windows (Git Bash) : le cargo de rustup dans le PATH.
   MINGW* | MSYS* | CYGWIN*)
     windows=1
-    profile="$(cygpath -u "$APPDATA")/com.tentacle.media.gpui-essai"
     PATH="$HOME/.cargo/bin:$PATH"
     ;;
-  *) profile="${XDG_DATA_HOME:-$HOME/.local/share}/com.tentacle.media.gpui-essai" ;;
 esac
-# macOS : le profil de l'APP INSTALLÉE (Mac App Store / TestFlight, même conteneur qu'Electron),
-# dès que le bureau GPUI livré l'a repris (son `tentacle-store.json` existe) — décision de Damien du
-# 01/12 : le dev et l'app installée partagent UN profil. Le jeton est alors au Trousseau (comme
-# l'app installée) ; `--fresh` y est refusé ; l'app installée doit être fermée. Le profil d'essai
-# reste le repli (`TENTACLE_DEV_PROFILE=essai` le force). ⚠️ Un dev plus récent que l'app installée
-# peut faire monter le schéma de ses bases : relivrer l'app avant de la rouvrir.
-installed="$HOME/Library/Containers/com.tentacle.mobile/Data/Library/Application Support/com.tentacle.media"
-shared=0
-if [ "$(uname -s)" = "Darwin" ] && [ -z "${TENTACLE_DATA_DIR:-}" ] && [ "${TENTACLE_DEV_PROFILE:-}" != "essai" ]; then
-  if [ -f "$installed/tentacle-store.json" ]; then
-    profile="$installed"; shared=1
-  elif [ -d "$installed" ]; then
-    echo "avis : le profil de l'app installée n'est pas encore repris par le bureau GPUI — ouvre une fois l'app installée (TestFlight), puis relance : en attendant, le profil d'essai." >&2
-  fi
-fi
-[ -z "${TENTACLE_DATA_DIR:-}" ] || profile="$TENTACLE_DATA_DIR"
+# QUEL PROFIL : le binaire le décide (`crates/tentacle-gpui-shell/src/launch/profile/`, une règle pure
+# et testée pour les trois systèmes — décision de Damien du 01/12 pour macOS, du 03/12 pour tous :
+# le dev et l'app installée partagent UN profil). Ce lanceur ne fait que dire la consigne :
+# `partage` (le profil de l'app installée), que `TENTACLE_DEV_PROFILE=essai` remplace ; un dossier
+# donné (`TENTACLE_DATA_DIR`) l'emporte toujours. Sur le profil partagé, le binaire refuse `--fresh`
+# (code 2) et refuse de s'ouvrir si l'app installée tourne (code 5) ; il sauvegarde les bases avant
+# la première ouverture partagée et avant toute montée de schéma (`<profil>/backups/`, code 6 si la
+# sauvegarde est impossible). Un binaire lancé SANS ce lanceur garde le profil d'essai.
+export TENTACLE_DEV_PROFILE="${TENTACLE_DEV_PROFILE:-partage}"
 # Le dossier de compilation (hors du dépôt) ; la première fois, une copie (clonefile) de celui
 # qu'avait l'essai du chantier, s'il existe : pas de compilation complète.
 hot="$HOME/.cache/tentacle-coeur/target/bureau-gpui-essai"
@@ -60,17 +51,10 @@ for arg in "$@"; do
     --verre) ;; # d'avant : le verre est allumé d'office
     --) ;; # `pnpm dev:desktop -- --fresh` : le séparateur de pnpm, sans effet
     --build) build_only=1 ;;
-    -h|--help) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "option inconnue : $arg (voir --help)" >&2; exit 2 ;;
   esac
 done
-
-if [ "$shared" = 1 ]; then
-  [ "$fresh" = 1 ] && { echo "--fresh refusé : le profil est celui de l'app installée (il effacerait ta vraie session). TENTACLE_DEV_PROFILE=essai pour un profil d'essai à effacer." >&2; exit 2; }
-  if [ "$build_only" = 0 ] && pgrep -f "/Applications/Tentacle TV.app/Contents/MacOS/" >/dev/null 2>&1; then
-    echo "L'app installée (Tentacle TV) est ouverte : ferme-la d'abord, les deux ne partagent pas le profil en même temps." >&2; exit 5
-  fi
-fi
 
 command -v cargo >/dev/null 2>&1 || { echo "cargo introuvable : installe la chaîne Rust (rustup), puis relance." >&2; exit 3; }
 # libmpv de développement (macOS) : celle du bureau (`pnpm desktop:deps`) ; tant qu'elle manque, une
@@ -168,18 +152,17 @@ set --
 # coquille de développement de CEF.
 export TENTACLE_DEBUG_MENU=1
 # Le coffre en FICHIER 0600 (le Trousseau lie un élément à la signature du binaire : chaque
-# recompilation ferait surgir une demande de mot de passe). Le Trousseau : l'app empaquetée.
+# recompilation ferait surgir une demande de mot de passe). Le Trousseau : l'app empaquetée — et le
+# profil PARTAGÉ de macOS, où le binaire prend SON coffre quoi que dise cette variable (service
+# `tv.tentacle.desktop` ; macOS demande d'y autoriser l'app d'essai, « Toujours autoriser », de
+# nouveau après une recompilation).
 export TENTACLE_VAULT="${TENTACLE_VAULT:-file}"
-# Le profil de l'app installée : SON coffre, le Trousseau (service `tv.tentacle.desktop`). macOS
-# demande d'y autoriser l'app d'essai (« Toujours autoriser »), de nouveau après une recompilation.
-[ "$shared" = 1 ] && export TENTACLE_VAULT=keychain
-[ "$fresh" = 1 ] && { echo "→ profil d'essai effacé : écran de connexion, rien de prérempli."; set -- --fresh; }
+[ "$fresh" = 1 ] && set -- --fresh
 if [ "$debug" = 1 ]; then
   export TENTACLE_BENCH_PORT="$port" RUST_LOG="${RUST_LOG:-info}"
   echo "→ débogage : canal de banc sur 127.0.0.1:$port (apps/desktop/bench/CANAL.md ; apps/desktop/bench/ask.py $port '{\"op\":\"state\"}')"
 fi
 [ "$no_glass" = 1 ] && { echo "→ verre coupé (TENTACLE_LIQUID_GLASS=off)."; export TENTACLE_LIQUID_GLASS=off; }
-if [ "$shared" = 1 ]; then echo "→ profil de l'APP INSTALLÉE (partagé) : $profile"; else echo "→ profil d'essai : $profile"; fi
 # Linux : la chaîne du fork (`packaging/linux/deps.sh` : libmpv avec le contexte `wlhostvk`, son
 # FFmpeg, sa libplacebo), que l'app charge d'elle-même ; ses bibliothèques n'ont pas de RUNPATH,
 # d'où LD_LIBRARY_PATH (au lancement seulement). Sans elle : la libmpv du système, sans vidéo.
@@ -191,10 +174,16 @@ if [ "$(uname -s)" = "Linux" ]; then
     echo "avis : chaîne de lecture Linux absente ($chain) — pas de vidéo ; elle se construit par apps/desktop/packaging/linux/deps.sh." >&2
   fi
 fi
+# Un dossier DONNÉ passe tel quel ; sinon le binaire choisit (et le dit).
+if [ -n "${TENTACLE_DATA_DIR:-}" ]; then
+  profile="$TENTACLE_DATA_DIR"
+  # Un exécutable Windows reçoit un chemin Windows (C:\…), jamais un chemin de Git Bash.
+  [ "$windows" = 1 ] && profile="$(cygpath -w "$profile")"
+  set -- "--user-data=$profile" "$@"
+fi
 if [ "$windows" = 1 ]; then
   echo "→ ouverture (Ctrl-C ou Alt+F4 pour quitter ; le journal est dit ci-dessous)…"
-  # Un exécutable Windows reçoit un chemin Windows (C:\…), jamais un chemin de Git Bash.
-  exec "$bin" "--user-data=$(cygpath -w "$profile")" "$@"
+else
+  echo "→ ouverture (Ctrl-C ou ⌘Q pour quitter ; le journal est dit ci-dessous)…"
 fi
-echo "→ ouverture (Ctrl-C ou ⌘Q pour quitter ; le journal est dit ci-dessous)…"
-exec "$bin" "--user-data=$profile" "$@"
+exec "$bin" "$@"

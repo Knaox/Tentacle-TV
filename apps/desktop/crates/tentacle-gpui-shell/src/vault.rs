@@ -12,10 +12,17 @@
 //! - Windows : le Gestionnaire d'identifiants — PAS ENCORE porté ici (le fichier 0600) ;
 //! - Linux : le fichier 0600 pour l'instant (Secret Service : à porter, D-Bus).
 //!
+//! Le profil PARTAGÉ (`pnpm dev:desktop` sur le profil de l'app installée, `launch/profile/`) lit
+//! le coffre de l'app installée : sous Windows et Linux, c'est le MÊME fichier du même dossier
+//! (app livrée et binaire de développement s'y retrouvent, rien à faire) ; sous macOS, le
+//! Trousseau de l'app installée, quoi que dise `TENTACLE_VAULT` (`use_installed_keychain`) — macOS
+//! demande d'y autoriser le binaire d'essai, de nouveau après une recompilation.
+//!
 //! ⚠️ Ces valeurs sont des jetons : jamais journalisées.
 
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use tentacle_client::bridge::KeyValue;
 
@@ -23,6 +30,30 @@ use crate::store::FileStore;
 
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub const KEYCHAIN_SERVICE: &str = "tv.tentacle.desktop";
+
+/// Ce lancement ouvre le profil de l'app installée de macOS : son coffre est le Trousseau.
+static INSTALLED_KEYCHAIN: AtomicBool = AtomicBool::new(false);
+
+/// Posé par la règle du profil (`launch/profile/`), avant que le coffre ne s'ouvre.
+pub fn use_installed_keychain() {
+    INSTALLED_KEYCHAIN.store(true, Ordering::Relaxed);
+}
+
+fn installed_keychain() -> bool {
+    INSTALLED_KEYCHAIN.load(Ordering::Relaxed)
+}
+
+/// La consigne du coffre : le profil partagé de macOS l'emporte, puis le banc en mémoire, puis
+/// `TENTACLE_VAULT`. PUR, testé.
+fn forced_kind(installed_keychain: bool, in_memory: bool, env: Option<String>) -> Option<String> {
+    if installed_keychain {
+        Some("keychain".to_owned())
+    } else if in_memory {
+        Some("memory".to_owned())
+    } else {
+        env
+    }
+}
 
 /// Où vit le coffre de ce lancement (règle pure, testée).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -52,11 +83,7 @@ pub fn running_packaged() -> bool {
 
 /// Le coffre de ce lancement ; `in_memory` : un banc (`TENTACLE_VAULT=memory`).
 pub fn open(data_dir: &std::path::Path, in_memory: bool) -> Rc<dyn KeyValue> {
-    let forced = if in_memory {
-        Some("memory".to_owned())
-    } else {
-        std::env::var("TENTACLE_VAULT").ok()
-    };
+    let forced = forced_kind(installed_keychain(), in_memory, std::env::var("TENTACLE_VAULT").ok());
     match vault_kind(cfg!(target_os = "macos"), running_packaged(), forced.as_deref()) {
         #[cfg(target_os = "macos")]
         VaultKind::Keychain => Rc::new(Keychain {
@@ -120,6 +147,19 @@ mod tests {
         assert_eq!(vault_kind(true, true, Some("file")), VaultKind::File);
         assert_eq!(vault_kind(false, true, Some("keychain")), VaultKind::File);
         assert_eq!(vault_kind(true, true, Some("memory")), VaultKind::Memory);
+    }
+
+    #[test]
+    fn the_shared_mac_profile_keeps_the_keychain_of_the_installed_app() {
+        let env = |value: &str| Some(value.to_owned());
+        // `run.sh` pose `TENTACLE_VAULT=file` d'office : le profil partagé passe devant.
+        assert_eq!(forced_kind(true, false, env("file")).as_deref(), Some("keychain"));
+        assert_eq!(forced_kind(true, true, env("memory")).as_deref(), Some("keychain"));
+        assert_eq!(forced_kind(false, true, env("file")).as_deref(), Some("memory"));
+        assert_eq!(forced_kind(false, false, env("file")).as_deref(), Some("file"));
+        assert_eq!(forced_kind(false, false, None), None);
+        // Ailleurs que sous macOS, « keychain » reste le fichier du profil : celui de l'app installée.
+        assert_eq!(vault_kind(false, false, Some("keychain")), VaultKind::File);
     }
 
     /// Le VRAI Trousseau : un élément écrit, relu, retiré (service propre au test).
