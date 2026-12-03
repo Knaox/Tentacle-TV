@@ -24,6 +24,10 @@ unsafe extern "C" {
 
 /// La période de la purge (celle du « reclaimer » de PartitionAlloc).
 const RECLAIM_EVERY: Duration = Duration::from_secs(4);
+/// Le code du binaire qui ne sert plus (`code_pages.rs`, Linux) est rendu au troisième passage
+/// (12 s : le lancement est fini), puis un passage sur 75 (toutes les cinq minutes).
+const CODE_FIRST_PASS: u32 = 3;
+const CODE_EVERY: u32 = 75;
 
 /// Rend au système les pages libres dont le délai de purge est passé (quelques microsecondes
 /// quand il n'y a rien à rendre).
@@ -47,9 +51,14 @@ pub fn reclaim_now() {
 pub fn start_reclaimer() {
     let _ = std::thread::Builder::new().name("memory-reclaim".into()).spawn(|| {
         let _own_heap = std::hint::black_box(Box::new(0u8));
+        let mut pass = 0u32;
         loop {
             std::thread::sleep(RECLAIM_EVERY);
             reclaim();
+            pass = pass.wrapping_add(1);
+            if pass == CODE_FIRST_PASS || pass.is_multiple_of(CODE_EVERY) {
+                crate::code_pages::release();
+            }
         }
     });
 }
