@@ -109,13 +109,13 @@ impl SurfaceHost {
             options.retain(|(name, _)| !matches!(*name, "ao" | "mute" | "volume"));
             options.extend([("ao", ao), ("mute", "yes"), ("volume", "0")]);
         }
-        let tx = self.events.clone().ok_or(CoreError::Mpv(-1))?;
-        MpvCore::create(&options, observed, generation, tx)
-    }
         for (name, value) in bench_overrides() {
             options.retain(|(known, _)| known != name);
             options.push((name, value));
         }
+        let tx = self.events.clone().ok_or(CoreError::Mpv(-1))?;
+        MpvCore::create(&options, observed, generation, tx)
+    }
 }
 
 /// Bancs : des options de mpv posées PAR-DESSUS celles du lecteur, pour comparer deux réglages sans
