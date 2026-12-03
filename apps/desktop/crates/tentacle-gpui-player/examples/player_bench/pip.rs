@@ -6,7 +6,7 @@
 //! retenue), et l'ENTRÉE en PiP s'y mesure (appel, première image à la taille du PiP, gel du fil
 //! de l'interface).
 use gpui::{App, AsyncApp, WindowHandle};
-use tentacle_gpui_player::contract::{LoadRequest, PipMode, PipRequest, PlayerNotice, StreamKind};
+use tentacle_gpui_player::contract::{LoadRequest, PipRequest, PlayerNotice, StreamKind};
 use tentacle_gpui_player::pip::PipLabels;
 
 use crate::report::{Report, pause};
@@ -15,12 +15,15 @@ use crate::stage::BenchStage;
 #[path = "pip_cycles.rs"]
 mod cycles;
 #[cfg(target_os = "linux")]
+#[path = "pip_place.rs"]
+mod place;
+#[cfg(target_os = "linux")]
 #[path = "pip_resize.rs"]
 mod resize;
 
 pub fn start(handle: WindowHandle<BenchStage>, cx: &mut App) {
     #[cfg(target_os = "linux")]
-    let stored = resize::install_store(cx);
+    let stored = place::install_store(cx);
     #[cfg(not(target_os = "linux"))]
     let stored = false;
     cx.spawn(async move |cx| {
@@ -72,18 +75,16 @@ async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut R
     let width = cx
         .update(|cx| tentacle_gpui_player::pip::remembered::width(cx))
         .unwrap_or(480.0);
-    // Linux : la fenêtre PiP s'ouvre sur l'écran de la fenêtre du banc, comme dans l'app.
+    // Linux : le lecteur connaît la fenêtre du banc et ses changements, comme dans l'app.
     #[cfg(target_os = "linux")]
-    on(handle, cx, |_, window, cx| {
-        tentacle_gpui_player::video::Player::pip_home(window, 0.0, cx);
-    });
+    place::watch_home(handle, cx);
     let stalls = crate::stall::start(handle, cx);
     pause(cx, 400).await;
     let idle = crate::stall::take_worst_ms(&stalls);
     let asked = std::time::Instant::now();
     on(handle, cx, |s, _, cx| {
         let request = PipRequest {
-            mode: PipMode::Docked,
+            mode: cycles::mode(),
             width,
             height: width * 270.0 / 480.0,
         };
@@ -205,38 +206,12 @@ async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut R
     report.fact("sortie_apres_les_tirages (gamma / primaires)", target(cx));
     let w = diag(cx)["frame"][2].as_f64().unwrap_or(w);
 
-    // Linux : un glisser franc vers le coin opposé — la fenêtre (en superposition, immobile) est
-    // ROUVERTE en haut à gauche ; la vidéo la suit, la lecture continue, rien n'est rechargé.
-    if cfg!(target_os = "linux") {
-        let before_drag = on(handle, cx, |s, _, cx| s.player.read(cx).pip_frame());
-        on(handle, cx, |s, _, cx| {
-            s.player.update(cx, |p, cx| p.pip_drag(-4000.0, -3000.0, cx))
-        });
-        pause(cx, 1200).await;
-        let moved = on(handle, cx, |s, _, cx| s.player.read(cx).pip_frame());
-        let (frame, st) = (diag(cx), state(cx));
-        report.check(
-            "glisser vers l'autre coin : la fenêtre PiP y est rouverte",
-            moved
-                .zip(before_drag)
-                .is_some_and(|(m, b)| m.0 < b.0 && m.1 < b.1 && m.0 < 100.0 && m.1 < 100.0),
-            format!("{before_drag:?} → {moved:?}"),
-        );
-        report.check(
-            "la vidéo a suivi la fenêtre rouverte, même ouverture",
-            frame["frame"][2].as_f64() == Some(w) && st.pip_active && st.load_id == load_id,
-            format!("couche {} px {}", frame["frame"], frame["pixels"]),
-        );
-        let p3 = state(cx).position_seconds.unwrap_or(0.0);
-        pause(cx, 1000).await;
-        let p4 = state(cx).position_seconds.unwrap_or(0.0);
-        report.check(
-            "la lecture continue après le changement de coin",
-            p4 > p3 + 0.6,
-            format!("{p3:.2} → {p4:.2} s"),
-        );
-    }
-
+    // Linux : la PLACE — ancrée, la carte se porte dans la fenêtre et la suit ; flottante, un
+    // glisser franc la rouvre dans un autre coin (`pip_place.rs`).
+    #[cfg(target_os = "linux")]
+    place::run(handle, cx, report, w, load_id).await;
+    #[cfg(not(target_os = "linux"))]
+    let _ = w;
     // Le bouton « pause » du PiP (son canal) : la lecture s'arrête, puis reprend.
     on(handle, cx, |s, _, cx| {
         s.player.update(cx, |p, cx| {

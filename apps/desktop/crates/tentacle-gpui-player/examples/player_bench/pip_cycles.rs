@@ -34,7 +34,7 @@ async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut R
         pause(cx, 350).await;
         let _ = handle.update(cx, |s, _, cx| {
             let request = PipRequest {
-                mode: PipMode::Docked,
+                mode: mode(),
                 width,
                 height: width * 270.0 / 480.0,
             };
@@ -73,4 +73,13 @@ pub async fn main_hold_if_asked(handle: WindowHandle<BenchStage>, cx: &mut Async
     let _ = handle.update(cx, |s, _, cx| s.player.update(cx, |p, cx| p.stop(cx)));
     pause(cx, 800).await;
     report.finish();
+}
+
+/// Le mode demandé par le banc : ancré (le défaut d'une réduction, partout) ;
+/// `TENTACLE_PIP_MODE=floating` : la fenêtre libre (Linux : la superposition dans un coin de l'écran).
+pub fn mode() -> PipMode {
+    match std::env::var("TENTACLE_PIP_MODE").as_deref() {
+        Ok("floating") => PipMode::Floating,
+        _ => PipMode::Docked,
+    }
 }
