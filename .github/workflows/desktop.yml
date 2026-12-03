@@ -751,15 +751,19 @@ jobs:
           NOTES_SINCE_BLOCK: win
         run: node .github/scripts/msstore-submit.mjs
 
-  # ── Linux : AppDir, .deb (et AppImage si l'outil est donné) → Release desktop-vX.Y.Z ──
+  # ── Linux : .deb, AppImage, AppDir → Release desktop-vX.Y.Z ──
   #
-  # ⚠️ `ubuntu-22.04` et pas plus récent, DÉLIBÉRÉMENT : la glibc est compatible
-  # vers l'avant et jamais vers l'arrière. Un binaire bâti ici tourne sur Arch ;
-  # l'inverse serait faux.
+  # Le paquet porte SA chaîne de lecture (libmpv du fork avec `wlhostvk`, FFmpeg, libplacebo, dav1d)
+  # et ce qu'elle tire hors du socle : `linux/chain.sh` la construit des sources épinglées, dans une
+  # image épinglée (Ubuntu 24.04), une fois par jeu de scripts et de correctifs (cache à clé).
+  #
+  # ⚠️ Le PLANCHER du paquet vient de cette image (mesuré : glibc 2.38 — Ubuntu 24.04, Debian 13, Fedora 39).
+  # L'app, elle, se compile sur `ubuntu-22.04` (glibc 2.35), DÉLIBÉRÉMENT pas plus récent : la glibc
+  # est compatible vers l'avant et jamais vers l'arrière — ce n'est jamais elle qui remonte le plancher.
   linux:
     needs: prepare
     if: needs.prepare.outputs.linux == 'build'
-    name: Linux .deb / AppDir (AppImage)
+    name: Linux .deb / AppImage / AppDir
     runs-on: ubuntu-22.04
     timeout-minutes: 120
     permissions:
@@ -769,14 +773,15 @@ jobs:
         with:
           ref: ${{ needs.prepare.outputs.sha }}
 
-      # Ce que GPUI demande pour se lier sous Linux (Wayland, X11, Vulkan, polices, son).
+      # Ce que GPUI demande pour se lier sous Linux (Wayland, X11, Vulkan, polices, son), et
+      # `patchelf` : le RUNPATH ($ORIGIN) des bibliothèques du paquet.
       - name: Bibliothèques de construction
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             build-essential clang cmake pkg-config libssl-dev libasound2-dev libfontconfig1-dev \
             libfreetype6-dev libwayland-dev libxkbcommon-dev libxkbcommon-x11-dev libx11-dev \
-            libx11-xcb-dev libxcb1-dev libvulkan-dev libzstd-dev dpkg-dev
+            libx11-xcb-dev libxcb1-dev libvulkan-dev libzstd-dev dpkg-dev patchelf
 
       - uses: ./.github/actions/rust-toolchain
 
@@ -790,21 +795,27 @@ jobs:
           key: desktop-linux-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', 'apps/desktop/Cargo.lock') }}
           restore-keys: desktop-linux-
 
-      # L'AppImage demande `appimagetool`, ÉPINGLÉ : son adresse et son empreinte sont des
-      # variables du dépôt (APPIMAGETOOL_URL, APPIMAGETOOL_SHA256). Sans elles, pas d'AppImage.
-      - name: appimagetool (si épinglé)
-        env:
-          URL: ${{ vars.APPIMAGETOOL_URL }}
-          SHA: ${{ vars.APPIMAGETOOL_SHA256 }}
-        run: |
-          if [ -z "$URL" ] || [ -z "$SHA" ]; then
-            echo "::notice::APPIMAGETOOL_URL / APPIMAGETOOL_SHA256 non posées : pas d'AppImage, le .deb et l'AppDir partent."
-            exit 0
-          fi
-          curl -fsSL "$URL" -o /tmp/appimagetool
-          echo "$SHA  /tmp/appimagetool" | sha256sum -c -
-          chmod +x /tmp/appimagetool && sudo mv /tmp/appimagetool /usr/local/bin/appimagetool
+      # La chaîne de lecture : la clé est l'empreinte de TOUT ce qui la décide (le script et ses
+      # épingles, les options de `deps.sh`, les composants de FFmpeg, les correctifs de mpv, la
+      # liste de ce qui s'embarque). Pas de `restore-keys` : une chaîne d'un autre jeu ne sert pas.
+      - name: Cache de la chaîne de lecture
+        id: chain-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cache/tentacle-desktop/deps/linux-x86_64/prefix
+            ~/.cache/tentacle-desktop/deps/linux-x86_64/bundle
+          key: desktop-linux-chain-${{ hashFiles('apps/desktop/packaging/linux/chain.sh', 'apps/desktop/packaging/linux/deps.sh', 'apps/desktop/packaging/linux/system-libs.txt', 'apps/desktop/packaging/deps/ffmpeg-components.sh', 'apps/desktop/packaging/deps/mpv-patches/**', 'apps/desktop/packaging/deps/mpv-patches-linux/**') }}
 
+      - name: Construire la chaîne de lecture (sources épinglées, image épinglée)
+        if: steps.chain-cache.outputs.cache-hit != 'true'
+        env:
+          TENTACLE_CONTAINER_ENGINE: docker
+        run: bash apps/desktop/packaging/linux/chain.sh
+
+      # `package.sh` REFUSE un paquet sans chaîne, pose le RUNPATH, contrôle que rien ne sort du
+      # socle (`linux/system-libs.txt`) et produit l'AppImage (appimagetool et runtime épinglés par
+      # SHA-256 dans le script). `deb.sh` tire ses `Depends` de ce contrôle.
       - name: Construire et empaqueter
         env:
           TENTACLE_DIST: ${{ runner.temp }}/dist-linux
@@ -823,9 +834,11 @@ jobs:
           set -euo pipefail
           bash apps/desktop/packaging/linux/package.sh
           bash apps/desktop/packaging/linux/deb.sh "$TENTACLE_DIST/AppDir" "$TENTACLE_PACKAGE_VERSION" "$TENTACLE_DIST"
+          # Le paquet répond de lui-même, et charge SA libmpv (jamais celle du runner : il n'en a pas).
+          "$TENTACLE_DIST/AppDir/AppRun" --build-info
+          APPIMAGE_EXTRACT_AND_RUN=1 "$TENTACLE_DIST"/*.AppImage --build-info
           mkdir -p dist-linux
-          cp "$TENTACLE_DIST"/*.deb "$TENTACLE_DIST"/*.tar.gz "$TENTACLE_DIST"/build-info.json dist-linux/
-          cp "$TENTACLE_DIST"/*.AppImage dist-linux/ 2>/dev/null || true
+          cp "$TENTACLE_DIST"/*.deb "$TENTACLE_DIST"/*.tar.gz "$TENTACLE_DIST"/*.AppImage "$TENTACLE_DIST"/build-info.json dist-linux/
           ( cd dist-linux && : > SHA256SUMS
             for f in *.deb *.AppImage; do [ -e "$f" ] && sha256sum "$f" >> SHA256SUMS; done )
           ls -l dist-linux; cat dist-linux/SHA256SUMS
@@ -868,8 +881,8 @@ jobs:
             if [ -s notes.md ]; then echo "## Nouveautés"; echo ""; cat notes.md; echo ""; fi
             echo "| Paquet | Distributions |"
             echo "|--------|---------------|"
-            echo "| \`.deb\` | Debian, Ubuntu, Mint, Pop!_OS… |"
-            echo "| \`.AppImage\` | Universel — toute distribution (si présent) |"
+            echo "| \`.deb\` | Debian 13, Ubuntu 24.04 et après, Mint 22, Pop!_OS 24.04… |"
+            echo "| \`.AppImage\` | Toute distribution à glibc ≥ 2.38 (Fedora 39 et après, Arch…) |"
             echo "| \`.tar.gz\` | L'AppDir : \`./AppDir/AppRun\` |"
           } > release-body.md
           cat release-body.md

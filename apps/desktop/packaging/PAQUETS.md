@@ -1,46 +1,110 @@
-# Les paquets du bureau Rust — un format par canal (session `paquet`, 15/11/2026)
+# Les paquets du bureau GPUI — un format par canal
 
-Tout se construit SUR CE MAC. Rust compile toujours sur le Mac (la VM colima de 6 Go ne tient pas
-la compilation de l'app) ; pour Windows et Linux, seuls l'éditeur de liens, les fichiers C et
-pkg-config passent par un conteneur, sur les mêmes chemins (`cross/tool.sh`). La CI construira la
-même chose sur ses runners (macOS, Windows en MSVC, Linux), sans conteneur.
+Chaque système construit SON paquet (`pnpm build:desktop` → `packaging/package.sh`), hors du dépôt
+(`~/.cache/tentacle-desktop/dist/…`) ; la CI (`desktop.yml`) fait de même sur ses runners.
 
-| Canal | Commande | Sortie | Archive du flux | Taille |
-|---|---|---|---|---|
-| macOS Apple Silicon, hors boutique | `macos/package.sh` | `dist/bureau/Tentacle.app` + `.zip` | `macos-arm64` | 57 Mio, zip 26 Mio |
-| Mac Intel, hors boutique | `TENTACLE_ARCH=x86_64 macos/package.sh` | `dist/bureau-x86_64/` | `macos-x86_64` | 56 Mio, zip 26 Mio |
-| Windows x64, dossier par utilisateur | `windows/package.sh` | `dist/bureau-windows/Tentacle/` + `.zip` | `windows-x86_64-zip` | 134 Mio, zip 56 Mio (dont libmpv-2.dll : 96 Mio) |
-| Windows, Microsoft Store | `TENTACLE_WINDOWS_FORMAT=msix windows/package.sh` | `dist/bureau-windows-msix/msix/` (pour `makeappx`) | — (la boutique) | — |
-| Linux arm64, AppImage | `linux/package.sh` | `dist/bureau-linux-aarch64/AppDir` + `.tar.gz` | `linux-arm64-appimage` | 55 Mio, archive 25 Mio |
-| Linux x86_64, AppImage | `TENTACLE_LINUX_ARCH=x86_64 linux/package.sh` (image x86_64 à fournir) | idem | `linux-x86_64-appimage` | non construit |
+| Canal | Commande | Sortie | Archive du flux |
+|---|---|---|---|
+| macOS Apple Silicon, hors boutique | `macos/package.sh` | `Tentacle.app` + `.zip` | `macos-arm64` |
+| Mac Intel, hors boutique | `TENTACLE_ARCH=x86_64 macos/package.sh` | idem | `macos-x86_64` |
+| Windows x64, dossier par utilisateur | `windows/package.sh` | `Tentacle/` + `.zip` | `windows-x86_64-zip` |
+| Windows, Microsoft Store | `TENTACLE_WINDOWS_FORMAT=msix windows/package.sh` | disposition MSIX | — (la boutique) |
+| Linux x86_64 | `linux/chain.sh` (une fois), `linux/package.sh`, `linux/deb.sh` | AppDir + `.tar.gz`, `.AppImage`, `.deb` | `linux-x86_64-appimage`, `linux-x86_64-deb` |
+| Linux arm64 | — | **non construit** (ni épingle d'appimagetool, ni runner) | `linux-arm64-appimage` |
 
-(`dist/` = `~/.cache/tentacle-coeur/dist/`.)
+## Linux : un paquet qui porte tout ce qu'il lui faut pour LIRE (3 déc. 2026)
+
+Tailles mesurées (x86_64, 1.50.0) : AppDir 107 Mio (l'app : 78 Mio ; la chaîne et les bibliothèques
+embarquées : 29 Mio), AppImage 44 Mio, `.deb` 36 Mio, archive 46 Mio.
+
+```
+AppRun                       lance usr/bin/tentacle (seul geste : le secours OpenSSL, plus bas)
+tentacle.desktop  tentacle.png  .DirIcon  VERSION
+usr/bin/tentacle             l'app                usr/bin/tentacle-update   l'assistant de mise à jour
+usr/bin/libmpv.so.2          → ../lib/libmpv.so.2 : l'app cherche SA libmpv à côté d'elle, AVANT tout autre endroit
+usr/lib/                     la chaîne (libmpv du fork + wlhostvk, FFmpeg n9.0.2 LGPL, libplacebo, dav1d),
+                             libass, libunibreak, lcms2, uchardet, libbz2, libtentacle-wl-compat.so
+usr/lib/fallback/            libssl.so.3, libcrypto.so.3 : seulement si le système n'en a pas
+usr/share/applications/, icons/hicolor/512x512/apps/, tentacle/build-info.json, tentacle/glibc-floor
+usr/share/licenses/          Tentacle (AGPL + exceptions), LGPL 2.1 et 3.0, crates Rust, chain/ (une licence
+                             par bibliothèque), SOURCES.txt (commits, image, paquets d'Ubuntu : l'offre des sources)
+```
+
+- **Aucun `LD_LIBRARY_PATH`** : chaque bibliothèque de `usr/lib` porte le RUNPATH `$ORIGIN` (`patchelf`).
+  Ce que l'app lance (`xdg-open`) garde donc les bibliothèques du système.
+- **Le socle, nommé** (`linux/system-libs.txt`, la seule liste) : glibc ≥ 2.38, libgcc, libstdc++, zlib ;
+  Wayland (client, cursor, egl), xkbcommon (+ x11), xcb, le chargeur Vulkan, EGL ; VA-API (libva, -drm,
+  -wayland), libdrm ; ALSA, PulseAudio, PipeWire ; libcurl ; fontconfig, FreeType, HarfBuzz, FriBidi.
+  `package.sh` ARRÊTE la construction si un binaire du paquet demande autre chose, et écrit
+  `system-needs.txt` ; `deb.sh` en tire ses `Depends` (aucun écrit à la main).
+- **Chargé par nom à l'exécution**, hors des liens : libmpv (celle du paquet), `libwayland-client.so.0`
+  et `libvulkan.so.1` (GPUI), les pilotes Vulkan et VA-API de la machine. Par D-Bus, sans bibliothèque :
+  les portails (`org.freedesktop.portal.*` : réglages, ouverture d'adresses, fichiers, veille), le
+  trousseau (`org.freedesktop.secrets`), les notifications. Par commande : `xdg-open` (une adresse à
+  ouvrir). Polices : embarquées dans l'exécutable (Figtree, Bricolage Grotesque) ; celles du système
+  (`/usr/share/fonts`) servent de repli pour les autres écritures.
+- **Le plancher : glibc 2.38** — Ubuntu 24.04, Debian 13, Fedora 39 et après, Arch. Ubuntu 22.04 et
+  Debian 12 ne le lancent pas. La chaîne se construit dans Ubuntu 24.04 (image épinglée) ; l'app sur
+  `ubuntu-22.04` (glibc 2.35) : ce n'est jamais elle qui remonte le plancher.
+- **Wayland 1.22 (Ubuntu 24.04)** : mpv exige Wayland ≥ 1.23 à la construction, pour UNE fonction que le
+  contexte `wlhostvk` n'appelle pas. `linux/wl-compat.c` la fournit au paquet (`libtentacle-wl-compat.so`,
+  ajoutée aux NEEDED de libmpv) ; `chain.sh` refuse tout autre symbole de 1.23.
+- **OpenSSL** : celle du SYSTÈME (ses correctifs de sécurité), toujours. Arch est passé à OpenSSL 4
+  (`libssl.so.4`) : là seulement, `AppRun` ajoute `usr/lib/fallback` (l'OpenSSL 3.0 d'Ubuntu 24.04).
+  Jamais dans `usr/lib` : chargée d'office, elle casserait la libcurl d'un système en OpenSSL 3.5.
+- **AppImage** : `appimagetool` 1.9.1 et le runtime `20251108`, épinglés par SHA-256 DANS `package.sh`
+  (plus de variables du dépôt). Le runtime est statique : aucune libfuse à installer, mais `/dev/fuse`
+  et `fusermount` — sinon `APPIMAGE_EXTRACT_AND_RUN=1`.
+- **`.deb`** : sous `/opt/tentacle-tv`, commande `tentacle-tv`, `tentacle-tv.desktop` (le nom du fichier
+  est l'identifiant de la fenêtre), l'icône, `x-scheme-handler/tentacle`. `Recommends` : un pilote Vulkan,
+  `xdg-utils`, `xdg-desktop-portal`.
+
+### La chaîne de lecture, reproductible (`linux/chain.sh`)
+
+Sources épinglées par COMMIT (un commit git est une empreinte du contenu), image épinglée par
+empreinte ; les paquets `-dev` viennent du dépôt courant d'Ubuntu 24.04 (signé), ou d'un instantané daté
+si `TENTACLE_APT_SNAPSHOT` le demande :
+
+| | Version | Commit |
+|---|---|---|
+| dav1d | 1.5.4 | `54706fc6bc0c` |
+| glslang (statique) | vulkan-sdk-1.4.357.0 | `168d452a4f46` |
+| libplacebo | v7.360.1 (+ ses sous-modules : en-têtes Vulkan 1.4.337, glad, jinja) | `cee9b076f2c6` |
+| FFmpeg | n9.0.2, LGPL v3, sans GPL ni nonfree | `946fcce07b6d` |
+| mpv | le fork (`andrewrabert/mpv`) + correctifs 0001-0005 du dépôt | `ab0467ff24c2` |
+| Wayland (édition de liens seulement) | 1.23.1, wayland-protocols 1.47 | `a9fec8dd6597`, `88223018d1b5` |
+| image | `ubuntu:24.04@sha256:168a88cc…7c391` | |
+
+Les OPTIONS de compilation restent dans `linux/deps.sh` (et `deps/ffmpeg-components.sh`) ; `chain.sh` ne
+fait que lui donner des sources et un environnement. Durée mesurée : ~5 min à 8 fils. L'instantané
+n'est pas la règle : `snapshot.ubuntu.com` servait à 60 ko/s le 3 déc. (une construction figée 10 min).
+La CI garde le résultat en cache, à la clé de tout ce qui le décide.
 
 ## Les chaînes de lecture — LGPL, minimales, les mêmes sources partout
 
 | | macOS arm64 | Mac Intel | Linux | Windows |
 |---|---|---|---|---|
-| Script | `apps/desktop-cef/scripts/deps/paquet-deps.sh` (coquille) | `macos/deps/mac-x86_64.sh` | `linux/deps.sh` (dans le conteneur) | aucun : la DLL de mpv-winbuild (coquille) |
-| Rendu | Vulkan → MoltenVK (HDR) | OpenGL (SDR) | Vulkan `wlhostvk` (Wayland), OpenGL (X11) | D3D11 |
-| Décodage matériel | VideoToolbox | VideoToolbox | VA-API, Vulkan | D3D11VA (DLL) |
-| Taille | 23 Mio | 20 Mio | 25 Mio | **96 Mio** — prochain chantier : une DLL minimale (mingw, mêmes composants) |
+| Script | `deps/paquet-deps.sh` | `macos/deps/mac-x86_64.sh` | `linux/chain.sh` → `linux/deps.sh` | aucun : la DLL de mpv-winbuild |
+| Rendu | Vulkan → MoltenVK (HDR) | OpenGL (SDR) | Vulkan `wlhostvk` (Wayland) ; X11 : pas de vidéo | D3D11 |
+| Décodage matériel | VideoToolbox | VideoToolbox | Vulkan, VA-API | D3D11VA (DLL) |
 
 ## Ce qui est prouvé, et ce qui ne l'est pas
 
-| | Construit | Lié | Lancé | Lecture |
-|---|---|---|---|---|
-| macOS arm64 | oui | oui | paquet agent, arrière-plan | film du banc lu |
-| Mac Intel | oui (croisé) | oui | sous Rosetta seulement | film du banc lu (image non vue : écran verrouillé) |
-| Windows x64 | oui (croisé, `-gnu`) | **oui** (mingw-w64, conteneur) | **jamais** (ni Windows ni Wine) | non |
-| Linux arm64 | oui (croisé) | oui (conteneur Fedora 44) | **oui** : conteneur, sway sans écran, Mesa logiciel | film du banc lu |
-| Linux x86_64 | non | non | non | non |
+| | Construit | Lancé | Lecture |
+|---|---|---|---|
+| macOS arm64 | oui | oui | oui |
+| Mac Intel | oui (croisé) | sous Rosetta seulement | jamais sur une vraie machine |
+| Windows x64 | oui | **jamais** sur une vraie machine | non |
+| Linux x86_64 | oui, comme la CI (app : Ubuntu 22.04 ; chaîne : Ubuntu 24.04) | conteneurs propres Ubuntu 24.04, Debian 13, Fedora 43 et 44, Arch ; l'hôte (Fedora 45, KDE) | voir `A-TESTER-LINUX.md` |
+| Linux arm64 | non | non | non |
 
-## À faire par la CI (proposition, aucun workflow touché)
+Le détail Linux (matrice distribution × paquet, ce qui reste à éprouver à la main) : `A-TESTER-LINUX.md`.
 
-- **AppImage** : `appimagetool AppDir Tentacle-linux-<arch>.AppImage` (l'outil et son runtime ne sont
-  pas sur ce Mac), sur la distribution la plus ANCIENNE visée (la glibc de la construction est le
-  plancher) — le conteneur de ce Mac est Fedora 44 (glibc 2.43) : bon pour l'essai, pas pour livrer.
-- **MSIX** : `makeappx pack /d msix /p Tentacle.msix` puis la soumission (Partner Center), comme la coquille.
-- **Signatures** : Developer ID et notarisation (macOS), Authenticode (Windows) — l'assistant de
-  mise à jour EXIGE que la nouvelle copie soit signée par le même éditeur que l'app en cours.
-- **Windows en MSVC** : sur le runner Windows, `--target x86_64-pc-windows-msvc` (sans conteneur).
+## Ce qui manque pour poser `linux/READY` (Linux au cran store)
+
+1. La vidéo sous **X11** (aujourd'hui : « Wayland seulement », l'app s'ouvre et navigue).
+2. Un run **réel** du job `linux` de `desktop.yml` (jamais lancé : validé hors ligne seulement — `actionlint`,
+   et les mêmes scripts rejoués ici dans les mêmes images).
+3. Une lecture vue par un humain dans l'app INSTALLÉE (`.deb` puis AppImage), session connectée, sur
+   NVIDIA et sur AMD ou Intel.
+4. La mise à jour de bout en bout sur ce paquet (`A-TESTER-MISE-A-JOUR.md`).
