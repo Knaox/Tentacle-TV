@@ -25,6 +25,23 @@ impl Report {
         }
     }
 
+    /// Le décodeur pris est-il celui qu'on attend ? macOS : VideoToolbox ; ailleurs, celui du GPU
+    /// (Linux : vulkan, vaapi…) — jamais « no », sauf là où la règle du lecteur le VEUT
+    /// (`TENTACLE_BENCH_SOFTWARE=1` : un codec que la carte ne lit pas, ou le H.264 avec le pilote
+    /// NVIDIA sous Linux — `hardware_decoding.rs`).
+    pub fn decoder(&mut self, current: &str) {
+        if std::env::var_os("TENTACLE_BENCH_SOFTWARE").is_some() {
+            self.check("décodage logiciel attendu pour ce flux", current == "no", current);
+        } else {
+            let hardware = if cfg!(target_os = "macos") {
+                current.contains("videotoolbox")
+            } else {
+                !current.is_empty() && current != "no"
+            };
+            self.check("décodage matériel (jamais le logiciel en silence)", hardware, current);
+        }
+    }
+
     pub fn finish(&self) -> ! {
         println!("BILAN  {} cas, {} échec(s)", self.cases, self.failed);
         std::process::exit(i32::from(self.failed > 0));

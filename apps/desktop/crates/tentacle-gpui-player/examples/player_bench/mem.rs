@@ -6,9 +6,11 @@
 //! `TENTACLE_PLAYER_FILE` : le média (chemin ou `http://…`) ; `TENTACLE_BENCH_PLAY_SECS` : la durée
 //! d'une lecture (40) ; `TENTACLE_BENCH_ROUNDS` : le nombre de lectures (3) ;
 //! `TENTACLE_BENCH_MAX_ADDED_MIB` : ce qu'une lecture a le droit d'AJOUTER à la mémoire
-//! PROPORTIONNELLE du processus (250) — le PSS, la colonne « Mémoire » du Moniteur système de
-//! Plasma : tas, réserve, mappings du pilote, et la part des bibliothèques que nul autre ne partage ; `TENTACLE_BENCH_SOFTWARE=1` : le décodage logiciel est attendu (codec que la carte ne
-//! sait pas lire) — sinon le matériel est exigé, images restées sur la carte ;
+//! PROPORTIONNELLE du processus (250 ; 400 en logiciel, où les images décodées vivent en mémoire
+//! centrale) — le PSS, la colonne « Mémoire » du Moniteur système de Plasma : tas, réserve,
+//! mappings du pilote, et la part des bibliothèques que nul autre ne partage ;
+//! `TENTACLE_BENCH_SOFTWARE=1` : le décodage logiciel est attendu (codec que la carte ne sait pas
+//! lire, H.264 avec le pilote NVIDIA) — sinon le matériel est exigé, images restées sur la carte ;
 //! `TENTACLE_BENCH_SEEK_BACK=<s>` : à la fin de chaque lecture, un retour en arrière de tant de
 //! secondes (le saut exact des flèches), chronométré — dans la réserve arrière ou par le réseau ;
 //! `TENTACLE_BENCH_SID=<n>` : la piste de sous-titres n° n est choisie dès la première image (ce
@@ -123,8 +125,8 @@ async fn breathe(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, ms: u64) {
 async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut Report) {
     let seconds = env_number("TENTACLE_BENCH_PLAY_SECS", 40.0) as u64;
     let rounds = env_number("TENTACLE_BENCH_ROUNDS", 3.0) as usize;
-    let allowed = env_number("TENTACLE_BENCH_MAX_ADDED_MIB", 250.0);
     let software = std::env::var_os("TENTACLE_BENCH_SOFTWARE").is_some();
+    let allowed = env_number("TENTACLE_BENCH_MAX_ADDED_MIB", if software { 400.0 } else { 250.0 });
 
     let specs = read(handle, cx, |_, window, _| window.gpu_specs());
     report.fact(
@@ -211,14 +213,8 @@ async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut R
         );
         report.fact(&format!("lecture {round} carte"), cards(cx).await);
         if round == 1 {
-            if software {
-                report.check("décodage logiciel attendu pour ce codec", hw == "no", &hw);
-            } else {
-                report.check(
-                    "décodage matériel (jamais le logiciel en silence)",
-                    !hw.is_empty() && hw != "no",
-                    &hw,
-                );
+            report.decoder(&hw);
+            if !software {
                 // Une image restée sur la carte se dit par son format MATÉRIEL (`vulkan`, `vaapi`,
                 // `cuda`…) et n'a de format de pixels qu'« intérieur » ; une copie (`*-copy`) rend
                 // des images en mémoire système (`nv12`, `p010`…).

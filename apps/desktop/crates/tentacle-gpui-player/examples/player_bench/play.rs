@@ -128,16 +128,7 @@ async fn run(handle: WindowHandle<BenchStage>, hdr: bool, cx: &mut AsyncApp, rep
         format!("image n° {decoded}, sautées {dropped}, en retard {delayed}"),
     );
     let hw = mpv(handle, cx, "hwdec-current");
-    // macOS : VideoToolbox ; ailleurs, le décodeur du GPU (Linux : nvdec, vaapi…) — jamais « no ».
-    report.check(
-        "décodage matériel (jamais le logiciel en silence)",
-        if cfg!(target_os = "macos") {
-            hw.contains("videotoolbox")
-        } else {
-            !hw.is_empty() && hw != "no"
-        },
-        &hw,
-    );
+    report.decoder(&hw);
 
     // Compteurs de la couche et ordre des vues : relevés par macOS seulement (ailleurs, la chaîne de
     // mpv présente elle-même) — de simples constats.
