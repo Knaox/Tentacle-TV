@@ -2,8 +2,8 @@
 //! référence), à qui la couche vidéo DirectComposition est PRÊTÉE (`compositor_windows.cpp` de la
 //! coquille : un seul périphérique pour les deux arbres). Comme `pip_windows.cpp` : sans cadre ni
 //! marge, coins arrondis du système (Windows 11), bords de redimensionnement par une bande de 6 DIP
-//! qui répond à `WM_NCHITTEST` ; le ratio de l'image est tenu pendant le geste (`WM_SIZING`,
-//! `pip_resize_guard`). Ancrée : fenêtre POSSÉDÉE par la principale (toujours devant elle, jamais
+//! qui répond à `WM_NCHITTEST` ; le ratio de l'image et les bornes communes sont tenus pendant le
+//! geste (`WM_SIZING`, `resize::pulled_box`). Ancrée : fenêtre POSSÉDÉE par la principale (toujours devant elle, jamais
 //! au-dessus des autres) ; flottante : au-dessus de tout.
 //!
 //! En ARRIÈRE-PLAN (`TENTACLE_BACKGROUND`, bancs) la fenêtre reste possédée et ne flotte jamais :
@@ -52,13 +52,14 @@ pub struct PipWindow {
 
 impl PipWindow {
     /// Fait de la fenêtre GPUI de `anchor` la fenêtre PiP de la fenêtre `main`. `on_resize` : la
-    /// fenêtre a changé de taille (la sortie de mpv suit). Rend aussi la place VISÉE (son coin), où
-    /// l'appelant l'anime.
+    /// fenêtre a changé de taille (la sortie de mpv suit) ; `on_resize_end` : un bord tiré par la
+    /// main est lâché. Rend aussi la place VISÉE (son coin), où l'appelant l'anime.
     pub fn adopt(
         anchor: &WindowAnchor,
         main: &WindowAnchor,
         start: PipStart,
         on_resize: Box<dyn Fn()>,
+        on_resize_end: Box<dyn Fn()>,
     ) -> Option<(Self, Box2)> {
         let PipStart {
             mode,
@@ -78,7 +79,7 @@ impl PipWindow {
                 std::mem::size_of_val(&round) as u32,
             )
         };
-        let hooks = Hooks::install(hwnd, aspect, on_resize)?;
+        let hooks = Hooks::install(hwnd, aspect, on_resize, on_resize_end)?;
         // Les gestes de fenêtre passent par la file de la sous-classe (`windows_ops.rs`) : jamais
         // pendant une mise à jour de GPUI.
         hooks.post(Op::Frame);
@@ -164,10 +165,28 @@ impl PipWindow {
         } else {
             rules::corner_placement(w, h, &area)
         };
-        self.hooks.set_guard(self.aspect, rules::MIN_VIDEO_WIDTH * k);
+        // Un bord tiré par la main : les bornes communes du mode, en pixels.
+        let limits = rules::width_limits(self.aspect, &area, share);
+        let limits_px = rules::WidthLimits {
+            min: limits.min * k,
+            max: limits.max * k,
+        };
+        self.hooks.set_guard(self.aspect, limits_px);
         if self.mode != mode {
             self.mode = mode;
             self.start_mode(mode);
+        }
+        target
+    }
+
+    /// Un bord tiré par la main est lâché : la place dans les bornes de son mode. Ancrée, elle
+    /// regagne son coin de l'application ; flottante, elle reste où la main l'a laissée.
+    pub fn settle_after_resize(&mut self) -> Box2 {
+        let (width, _) = self.video_size();
+        let target = self.retarget(self.mode, (width, 0.0));
+        if self.mode == PipMode::Docked {
+            let area = to_rules(client_on_screen(self.main), self.scale());
+            return rules::corner_placement(target.width, target.height, &area);
         }
         target
     }

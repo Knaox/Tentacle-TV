@@ -63,10 +63,10 @@ impl Player {
         let _ = cx;
     }
 
-    /// Un bord tiré est lâché : la largeur choisie est retenue. macOS (les bords du système) : la
-    /// fenêtre est reposée au ratio EXACT de l'image, dans les bornes de son mode.
+    /// Un bord tiré est lâché : la largeur choisie est retenue. macOS, Windows (les bords du
+    /// système) : la fenêtre est reposée au ratio EXACT de l'image, dans les bornes de son mode.
     pub(super) fn pip_resize_ended(&mut self, cx: &mut Context<Self>) {
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", windows))]
         if let Some(pip) = self.inner.pip.as_mut() {
             let target = pip.settle_after_resize();
             pip.place(&target);

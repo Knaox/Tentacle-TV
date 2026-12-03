@@ -99,7 +99,11 @@ impl Inner {
             aspect,
             from: crate::pip::player_picture(main.hwnd(), slot, aspect),
         };
-        let (pip, target) = crate::pip::PipWindow::adopt(&anchor, &main, start, on_resize)?;
+        let ended = tx.clone();
+        let on_resize_end = Box::new(move || {
+            let _ = ended.unbounded_send(PipSignal::ResizeEnded);
+        });
+        let (pip, target) = crate::pip::PipWindow::adopt(&anchor, &main, start, on_resize, on_resize_end)?;
         let host = pip.host_hwnd();
         self.pip = Some(pip);
         if let Some(px) = self.surface.as_deref_mut().and_then(|s| s.lend(host)) {
