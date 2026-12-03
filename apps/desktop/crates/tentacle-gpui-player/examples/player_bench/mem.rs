@@ -10,7 +10,9 @@
 //! Plasma : tas, réserve, mappings du pilote, et la part des bibliothèques que nul autre ne partage ; `TENTACLE_BENCH_SOFTWARE=1` : le décodage logiciel est attendu (codec que la carte ne
 //! sait pas lire) — sinon le matériel est exigé, images restées sur la carte ;
 //! `TENTACLE_BENCH_SEEK_BACK=<s>` : à la fin de chaque lecture, un retour en arrière de tant de
-//! secondes (le saut exact des flèches), chronométré — dans la réserve arrière ou par le réseau.
+//! secondes (le saut exact des flèches), chronométré — dans la réserve arrière ou par le réseau ;
+//! `TENTACLE_BENCH_SID=<n>` : la piste de sous-titres n° n est choisie dès la première image (ce
+//! que pèsent le rendu des sous-titres et ses polices).
 use gpui::{App, AsyncApp, WindowHandle};
 use tentacle_gpui_player::contract::{LoadRequest, PlayerNotice, SeekMode, StreamKind};
 
@@ -163,6 +165,9 @@ async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut R
         );
         if first.is_none() {
             break;
+        }
+        if let Ok(track) = std::env::var("TENTACLE_BENCH_SID") {
+            read(handle, cx, |s, _, cx| s.player.read(cx).mpv_set("sid", &track));
         }
 
         // La lecture : un relevé toutes les 5 s — la mémoire monte-t-elle avec la réserve ?
