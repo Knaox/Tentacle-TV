@@ -24,9 +24,11 @@ unsafe extern "C" {
 
 /// La période de la purge (celle du « reclaimer » de PartitionAlloc).
 const RECLAIM_EVERY: Duration = Duration::from_secs(4);
-/// Le code du binaire qui ne sert plus (`code_pages.rs`, Linux) est rendu au troisième passage
-/// (12 s : le lancement est fini), puis un passage sur 75 (toutes les cinq minutes).
+/// Le code qui ne sert plus (`code_pages.rs`, Linux : le binaire et les bibliothèques) est rendu au
+/// troisième passage (12 s : le lancement est fini), une minute après (la première page est posée,
+/// ses shaders compilés), puis un passage sur 75 (toutes les cinq minutes).
 const CODE_FIRST_PASS: u32 = 3;
+const CODE_SETTLED_PASS: u32 = 18;
 const CODE_EVERY: u32 = 75;
 
 /// Rend au système les pages libres dont le délai de purge est passé (quelques microsecondes
@@ -56,7 +58,7 @@ pub fn start_reclaimer() {
             std::thread::sleep(RECLAIM_EVERY);
             reclaim();
             pass = pass.wrapping_add(1);
-            if pass == CODE_FIRST_PASS || pass.is_multiple_of(CODE_EVERY) {
+            if pass == CODE_FIRST_PASS || pass == CODE_SETTLED_PASS || pass.is_multiple_of(CODE_EVERY) {
                 crate::code_pages::release();
             }
         }
