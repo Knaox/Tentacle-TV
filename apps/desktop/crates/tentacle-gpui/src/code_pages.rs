@@ -73,7 +73,7 @@ mod tests {
     }
 
     #[test]
-    fn le_code_rendu_quitte_la_memoire_et_revient_a_l_appel() {
+    fn released_code_leaves_the_process_and_comes_back_when_called() {
         let before = resident_file_kb();
         let released = super::release();
         let after = resident_file_kb();
