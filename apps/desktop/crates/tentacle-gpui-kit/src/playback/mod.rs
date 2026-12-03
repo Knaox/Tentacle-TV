@@ -8,7 +8,9 @@
 //! ```
 use std::sync::atomic::{AtomicBool, Ordering};
 
+mod farewell;
 mod up_next;
+pub use farewell::{Farewell, close_for_exit, has_last_words, on_app_leaving};
 pub use up_next::{INK, IVORY, UpNextCard, countdown_fill, up_next_card};
 
 use gpui::App;

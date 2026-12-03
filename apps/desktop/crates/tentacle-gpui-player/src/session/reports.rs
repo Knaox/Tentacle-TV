@@ -67,7 +67,7 @@ pub(super) fn post(mailbox: &Rc<RefCell<Mailbox>>, client: &Client, intent: Play
         return;
     }
     let (mailbox, client) = (mailbox.clone(), client.clone());
-    cx.spawn(async move |_| {
+    super::pending::spawn(cx, async move {
         loop {
             let next = mailbox.borrow_mut().queue.pop_front();
             let Some(intent) = next else {
@@ -76,8 +76,7 @@ pub(super) fn post(mailbox: &Rc<RefCell<Mailbox>>, client: &Client, intent: Play
             };
             report(&client, intent).await;
         }
-    })
-    .detach();
+    });
 }
 
 /// La fin d'une séance : la dernière position (c'est elle que Jellyfin garde pour la reprise), PUIS

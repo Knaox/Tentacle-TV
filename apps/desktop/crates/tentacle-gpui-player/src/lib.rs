@@ -48,6 +48,11 @@ pub fn init(cx: &mut gpui::App) {
     video::prepare_platform();
     read_device_settings(cx);
     stage::install(cx);
+    // La sortie de l'app : la lecture se ferme, ses derniers rapports sont attendus (`shell/exit.rs`).
+    tentacle_gpui_kit::playback::on_app_leaving(tentacle_gpui_kit::playback::Farewell {
+        close: |cx| stage(cx).update(cx, |stage, cx| stage.close(cx)),
+        pending: session::has_pending_reports,
+    });
     preview::player(cx);
     trailer::init(cx);
     debug_actions::install(cx);

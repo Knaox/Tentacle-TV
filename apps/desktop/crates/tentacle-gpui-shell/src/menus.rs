@@ -79,7 +79,7 @@ pub fn set_menus(cx: &mut App) {
 
 /// Pose les gestes de l'app, leurs raccourcis (ceux de macOS) et la barre de menus.
 pub(crate) fn install(cx: &mut App) {
-    cx.on_action(|_: &Quit, cx| cx.quit());
+    cx.on_action(|_: &Quit, cx| crate::exit::request(cx));
     cx.on_action(|_: &Hide, cx| cx.hide());
     cx.on_action(|_: &HideOthers, cx| cx.hide_other_apps());
     cx.on_action(|_: &ShowAll, cx| cx.unhide_other_apps());
@@ -87,7 +87,14 @@ pub(crate) fn install(cx: &mut App) {
     cx.on_action(|_: &Minimize, cx| on_window(cx, |window| window.minimize_window()));
     cx.on_action(|_: &Zoom, cx| on_window(cx, |window| window.zoom_window()));
     cx.on_action(|_: &ToggleFullscreen, cx| on_window(cx, |window| window.toggle_fullscreen()));
-    cx.on_action(|_: &CloseWindow, cx| on_window(cx, |window| window.remove_window()));
+    // Linux : la seule fenêtre ordinaire est la principale — la fermer, c'est quitter (`exit.rs`).
+    cx.on_action(|_: &CloseWindow, cx| {
+        if cfg!(target_os = "linux") {
+            crate::exit::request(cx);
+        } else {
+            on_window(cx, |window| window.remove_window());
+        }
+    });
     // ⌘K : la recherche (`SearchLauncher`). Échap : le menu ouvert de la barre se referme ; sans
     // menu, la touche continue sa route (une modale, le lecteur, un champ la prennent).
     cx.on_action(|_: &OpenSearch, cx| crate::nav_menu::open_search(cx));

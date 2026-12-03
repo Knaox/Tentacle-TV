@@ -259,7 +259,8 @@ pub(super) async fn run(request: &Value, cx: &mut AsyncApp) -> Value {
             None => refused("bad_request"),
         },
         "quit" => {
-            cx.quit();
+            // La VRAIE porte de sortie (`exit.rs`), pas `cx.quit()` : c'est elle que les bancs éprouvent.
+            crate::exit::request(cx);
             done()
         }
         _ => refused("bad_request"),
