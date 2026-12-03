@@ -3,21 +3,23 @@
 //! `player.cpp` de la coquille CEF) : mpv n'est qu'un moteur — ni fenêtre, ni touche, ni
 //! terminal ; aucune sortie vidéo tant qu'aucune surface n'est attachée.
 //!
-//! Trois choix qui pèsent, chacun payé une fois :
+//! Quatre choix qui pèsent, chacun payé une fois :
 //! - **le décodage matériel est une LISTE** : `hwdec` n'est qu'un souhait, et une valeur seule
 //!   dont l'import échoue fait retomber mpv sur le processeur, en silence (mpv#12675 : un Mac
 //!   Intel qui chauffe). La liste essaie l'import direct puis la copie, jamais le logiciel
 //!   sans le dire — `hwdec-current` (l'état du lecteur) dit ce qui a été pris ;
-//! - **la réserve se compte en SECONDES** : 30 s d'avance, ce que la référence VISAIT — mais
-//!   cache allumé, c'est `cache-secs` qui commande (`demuxer-readahead-secs` ne compte que
-//!   s'il est plus grand), et son défaut est « sans fin » : mpv lisait devant lui jusqu'au
-//!   plafond d'octets, 512 Mio chez la référence, quel que soit le film (mesuré le 14/11 : les
-//!   120 s d'un film de 120 s). `cache-secs=30` tient la promesse ; le plafond d'octets n'est
-//!   plus qu'un garde-fou pour les très gros débits. La réserve ARRIÈRE est plus courte que
-//!   celle de la référence (32 Mio contre 75) : de la mémoire tenue pour un retour en arrière
-//!   que le réseau sait resservir ;
+//! - **la réserve a un BUDGET D'OCTETS** (`reserve.rs`) : 30 s d'avance au plus, sous 64 Mio,
+//!   et 32 Mio derrière — 96 Mio au pire, quel que soit le film. Avant (512 Mio + 32, le choix
+//!   de la référence), mpv PRÊTAIT à la réserve arrière tout ce que l'avance n'utilisait pas du
+//!   plafond : toute lecture finissait par tenir 544 Mio, un film à 60 Mbit/s en 45 s ;
 //! - **un flux coupé se reprend** (reconnexions bornées de FFmpeg) et la lecture se REMPLIT
-//!   avant la première image (`cache-pause-initial`) : jamais « l'image, puis un chargement ».
+//!   avant la première image (`cache-pause-initial`) : jamais « l'image, puis un chargement » ;
+//! - **les shaders compilés se gardent sur le disque** (`gpu-shader-cache-dir`, dans le cache du
+//!   profil) : sans dossier — `config=no` n'en donne aucun —, chaque lecture recompilait tout
+//!   (glslang, puis le compilateur du pilote). Mesuré sous Linux (NVIDIA, 4K HDR) : 36 Mo de
+//!   moins en lecture, 46 Mo privés de moins après l'arrêt.
+
+use super::reserve;
 
 /// Le décodage matériel : le choix de l'appareil, par système (`crate::hardware_decoding`).
 fn hwdec() -> &'static str {
@@ -48,12 +50,13 @@ pub fn init_options(silent: bool) -> Vec<(&'static str, &'static str)> {
         ("keep-open", "yes"),
         // Saut à l'image clé par défaut (le saut exact casse les bords de segment d'un flux HLS).
         ("hr-seek", "default"),
-        // La réserve : 30 s d'avance ; le plafond d'octets ne borne que les très gros débits.
+        // La réserve : 30 s d'avance sous un budget d'octets, rien de prêté à l'arrière (`reserve.rs`).
         ("cache", "yes"),
-        ("cache-secs", "30"),
-        ("demuxer-readahead-secs", "30"),
-        ("demuxer-max-bytes", "512MiB"),
-        ("demuxer-max-back-bytes", "32MiB"),
+        ("cache-secs", reserve::AHEAD_SECONDS),
+        ("demuxer-readahead-secs", reserve::AHEAD_SECONDS),
+        ("demuxer-max-bytes", reserve::AHEAD_BYTES),
+        ("demuxer-max-back-bytes", reserve::BEHIND_BYTES),
+        ("demuxer-donate-buffer", "no"),
         // Se remplir AVANT la première image, et repartir avec 15 s de marge après une coupure.
         ("cache-pause-initial", "yes"),
         ("cache-pause-wait", "15"),
@@ -73,6 +76,10 @@ pub fn init_options(silent: bool) -> Vec<(&'static str, &'static str)> {
         // l'option dans son journal (sans effet, `vo=libmpv`) : elle ne se pose pas.
         options.retain(|(name, _)| *name != "gpu-api");
     }
+    if let Some(dir) = crate::hooks::shader_cache_dir() {
+        // Les shaders de libplacebo (SPIR-V et caches de pipelines du pilote), d'une lecture à l'autre.
+        options.push(("gpu-shader-cache-dir", dir));
+    }
     if nvidia_driver() {
         // NVIDIA : la file de CALCUL asynchrone coûte ~160 ms à la création du périphérique Vulkan
         // de mpv (550 → 400 ms, mesuré pour la coquille d'avant : `docs/LINUX-FENETRE-VIDEO.md`,
@@ -88,9 +95,13 @@ pub fn init_options(silent: bool) -> Vec<(&'static str, &'static str)> {
     options
 }
 
-/// Le pilote propriétaire de NVIDIA est-il chargé (Linux) ? Son module noyau le dit.
+/// La lecture se fait-elle par le pilote propriétaire de NVIDIA (Linux) ? La carte de la page le
+/// dit (`gpu_choice.rs`) ; tant qu'elle n'est pas connue, son module noyau chargé.
 fn nvidia_driver() -> bool {
-    cfg!(target_os = "linux") && std::path::Path::new("/sys/module/nvidia").exists()
+    #[cfg(target_os = "linux")]
+    return super::gpu_choice::nvidia().unwrap_or_else(|| std::path::Path::new("/sys/module/nvidia").exists());
+    #[cfg(not(target_os = "linux"))]
+    false
 }
 
 #[cfg(test)]
@@ -119,8 +130,10 @@ mod tests {
         // Cache allumé, c'est `cache-secs` qui borne l'avance : sans lui, tout le plafond d'octets.
         assert_eq!(value(&options, "cache-secs"), Some("30"));
         assert_eq!(value(&options, "demuxer-readahead-secs"), Some("30"));
-        assert_eq!(value(&options, "demuxer-max-bytes"), Some("512MiB"));
+        assert_eq!(value(&options, "demuxer-max-bytes"), Some("64MiB"));
         assert_eq!(value(&options, "demuxer-max-back-bytes"), Some("32MiB"));
+        // Sans cela, mpv prête à l'arrière ce que l'avance n'utilise pas : le budget ne tient plus.
+        assert_eq!(value(&options, "demuxer-donate-buffer"), Some("no"));
         assert_eq!(value(&options, "cache-pause-initial"), Some("yes"));
     }
 

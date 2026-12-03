@@ -1,10 +1,12 @@
 //! Le BANC du lecteur (jamais livré) : une fenêtre GPUI transparente, le lecteur dessous, un
 //! habillage témoin dessus, et une épreuve écrite ligne à ligne sur la sortie standard.
 //!
-//! `TENTACLE_PLAYER_BENCH=<play|hdr|pip|preview|seeks>` choisit l'épreuve ; `TENTACLE_PLAYER_FILE` le média
+//! `TENTACLE_PLAYER_BENCH=<play|hdr|pip|preview|seeks|mem>` choisit l'épreuve ; `TENTACLE_PLAYER_FILE` le média
 //! (`preview` : `TENTACLE_PLAYER_MEDIA`, le dossier des médias de banc) ;
 //! `TENTACLE_BENCH_BACKGROUND=1` range la fenêtre hors de l'écran à 8 points près (jamais devant) ;
 //! sans épreuve : la fenêtre au premier plan, pour l'œil. Toujours MUET (`ao=null`).
+mod gpu;
+mod mem;
 mod pip;
 mod play;
 mod preview;
@@ -41,6 +43,10 @@ fn main() {
     tentacle_gpui_player::hooks::allow_bench(true);
     tentacle_gpui_player::hooks::force_silent(true);
     tentacle_gpui_player::hooks::set_reclaim(reclaim_now);
+    // Le cache de shaders de mpv, comme l'app le pose dans son profil (`TENTACLE_BENCH_CACHE_DIR`).
+    if let Some(dir) = std::env::var_os("TENTACLE_BENCH_CACHE_DIR") {
+        tentacle_gpui_player::hooks::set_cache_dir(std::path::Path::new(&dir));
+    }
     // La purge périodique de l'app (toutes les 4 s, sur un fil à elle), comme le binaire livré.
     std::thread::spawn(|| {
         loop {
@@ -105,6 +111,7 @@ fn main() {
                 Ok("hdr") => play::start(handle, true, cx),
                 Ok("pip") => pip::start(handle, cx),
                 Ok("seeks") => seeks::start(handle, cx),
+                Ok("mem") => mem::start(handle, cx),
                 Ok(other) => {
                     eprintln!("épreuve inconnue : {other}");
                     std::process::exit(2);

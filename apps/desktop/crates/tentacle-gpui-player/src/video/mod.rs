@@ -2,8 +2,10 @@
 //!
 //! - `mpv/` : la liaison à libmpv (déclarée à la main, asynchrone, un fil d'évènements) ;
 //! - `surface/` : là où mpv dessine, par OS ;
-//! - `host.rs` : ce que la fenêtre prête au lecteur (ancre native, cœur de mpv) ;
-//! - `options.rs` : les options d'un cœur de mpv (décodage matériel, réserve, reprise) ;
+//! - `host.rs` : ce que la fenêtre prête au lecteur (ancre native, cœur de mpv) ; `gpu_choice.rs`
+//!   (Linux) : la carte de la page, que mpv reprend ;
+//! - `options.rs` : les options d'un cœur de mpv (décodage matériel, réserve, reprise) ; `reserve.rs` :
+//!   le budget d'octets de la réserve ;
 //! - `inner.rs` : l'état du lecteur et les évènements de mpv ; `player.rs` : l'entité et ses gestes ;
 //! - `load.rs`, `translate.rs` : ouverture et propriétés, PURS (testés sans mpv) ;
 //! - `diagnose.rs` : la trace vue de l'interface et le verdict HDR (le couple source / sortie) ;
@@ -11,6 +13,8 @@
 
 pub mod diagnose;
 mod ending;
+#[cfg(target_os = "linux")]
+pub(crate) mod gpu_choice;
 mod host;
 mod inner;
 mod load;
@@ -22,6 +26,7 @@ mod pip_linux;
 mod pip_motion;
 mod pip_state;
 mod player;
+mod reserve;
 mod slot;
 mod subtitles;
 pub mod surface;
@@ -37,8 +42,10 @@ pub use options::init_options;
 pub use player::Player;
 pub use slot::video_slot;
 
-/// À appeler AVANT la première fenêtre : macOS — le pilote Vulkan est celui du paquet.
+/// À appeler AVANT la première fenêtre : macOS — le pilote Vulkan est celui du paquet ; Linux — les
+/// gros blocs de mpv et de FFmpeg hors des tas de glibc (`mpv/heaps.rs`).
 pub fn prepare_platform() {
     #[cfg(target_os = "macos")]
     vulkan_driver::pin_bundled();
+    mpv::heaps::tune();
 }

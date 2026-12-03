@@ -6,6 +6,15 @@
 //! REND les grands au système). Linux : le `malloc` de glibc (celui de mpv et de FFmpeg : mimalloc
 //! ne sert que le code Rust) garde de même les pages libérées dans ses tas, un par fil de mpv ;
 //! `malloc_trim` les rend au système. Ailleurs : rien (macOS rend ses zones lui-même).
+//!
+//! Linux, AVANT toute lecture (`tune`) : les gros blocs restent HORS des tas. Par défaut, le seuil
+//! au-delà duquel glibc sert un bloc par `mmap` (128 Kio) MONTE tout seul, jusqu'à 32 Mio, dès qu'un
+//! gros bloc est libéré : les paquets vidéo d'un film (300 Kio en moyenne à 60 Mbit/s, 4 Mio pour une
+//! image clé) et les tables par image de FFmpeg finissent alors dans les tas des fils de mpv, qu'ils
+//! morcellent — et `malloc_trim` ne rend qu'un tas dont le SOMMET est libre. Seuil FIXÉ à 128 Kio :
+//! chaque gros bloc retourne au système à sa libération. Mesuré au banc `mem` (4K HDR10, six lectures
+//! enchaînées) : 20 Mo de moins en lecture, et après l'arrêt la mémoire anonyme revient à 2 Mo près
+//! de ce qu'elle était avant la première lecture (+16 Mo sans le réglage).
 
 #[cfg(windows)]
 pub fn give_back() {
@@ -35,3 +44,21 @@ pub fn give_back() {
 
 #[cfg(not(any(windows, all(target_os = "linux", target_env = "gnu"))))]
 pub fn give_back() {}
+
+/// Linux (glibc) : le seuil de `mmap` fixé — voir l'en-tête. Vaut pour tout le processus (mpv, FFmpeg,
+/// le pilote graphique : le code Rust, lui, alloue par mimalloc) ; à appeler une fois, au lancement.
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+pub fn tune() {
+    /// `M_MMAP_THRESHOLD` de `malloc.h`.
+    const MMAP_THRESHOLD: i32 = -3;
+    unsafe extern "C" {
+        fn mallopt(param: i32, value: i32) -> i32;
+    }
+    // SAFETY : fonction de glibc ; elle ne fait que régler l'allocateur (et fige son seuil dynamique).
+    unsafe {
+        mallopt(MMAP_THRESHOLD, 128 * 1024);
+    }
+}
+
+#[cfg(not(all(target_os = "linux", target_env = "gnu")))]
+pub fn tune() {}

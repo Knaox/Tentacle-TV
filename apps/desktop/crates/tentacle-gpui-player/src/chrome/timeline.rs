@@ -40,6 +40,9 @@ pub struct TrickFrame {
     pub height: f32,
     pub sheet_width: f32,
     pub sheet_height: f32,
+    /// La part de sa taille affichée à laquelle la planche se DÉCODE (`stage/trickplay.rs`,
+    /// `decode_factor` : 0,5 à l'échelle 2 — le cache décode à la taille affichée × l'échelle).
+    pub decode: f32,
 }
 
 /// `--lg-player-progress-edge` : `0 0 0 .5px rgb(0 0 0 / .45), 0 1px 3px rgb(0 0 0 / .4)`.
@@ -170,12 +173,11 @@ fn bubble(width: Pixels, fraction: f32, seconds: f64, frame: Option<TrickFrame>)
 
 /// La taille de DÉCODAGE d'une case et le nombre de cases d'une planche — la vignette et le
 /// préchargement des planches (`stage/trick_sheets.rs`) demandent ainsi la MÊME entrée du cache.
-/// La planche se décode ENTIÈRE (la case fois le nombre de cases). macOS (Retina, × 2) : à
-/// mi-taille, une case y fait 256 px de large — assez pour une vignette, quatre fois moins de
-/// mémoire. Ailleurs (× 1 le plus souvent) : à sa taille, sinon la vignette serait floue.
+/// La planche se décode ENTIÈRE (la case fois le nombre de cases), à la part de sa taille affichée
+/// que dit la case (`TrickFrame::decode`) : à mi-taille sur un écran à l'échelle 2, où une case fait
+/// alors 256 px de large — assez pour une vignette, quatre fois moins de mémoire.
 pub fn sheet_layout(frame: &TrickFrame) -> (gpui::Size<Pixels>, f32, f32) {
-    let decode = if cfg!(target_os = "macos") { 0.5 } else { 1.0 };
-    let cell = size(px(frame.width * decode), px(frame.height * decode));
+    let cell = size(px(frame.width * frame.decode), px(frame.height * frame.decode));
     let columns = (frame.sheet_width / frame.width).round();
     let rows = (frame.sheet_height / frame.height).round();
     (cell, columns, rows)

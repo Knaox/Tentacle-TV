@@ -6,7 +6,7 @@ pub(crate) mod clock;
 mod core;
 mod events;
 pub(crate) mod ffi;
-mod heaps;
+pub(crate) mod heaps;
 #[cfg(target_os = "linux")]
 mod linux_probe;
 mod node;
