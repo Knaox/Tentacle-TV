@@ -5,6 +5,12 @@
 //! fenêtre éclaire son coin libre. La main est suivie dans TOUTE la fenêtre et hors d'elle
 //! (Wayland la lui garde pendant l'appui) ; la taille qu'elle demande part au lecteur, qui tient le
 //! ratio et les bornes (`resize.rs`) et change la taille de la fenêtre (`video/pip_linux.rs`).
+//!
+//! UNE taille par image présentée. La position du pointeur est relative à la fenêtre telle que le
+//! COMPOSITEUR la pose ; la taille de GPUI, elle, change dès la demande, une image avant. Entre
+//! les deux, un mouvement lu avec la nouvelle taille et l'ancienne origine redemande le même écart
+//! — à 250 Hz, quatre fois par image : la taille oscillait d'une borne à l'autre (mesuré, souris
+//! rapide). Tant qu'une taille demandée n'est pas à l'écran, les mouvements sont donc écartés.
 
 use std::time::Duration;
 
@@ -57,11 +63,25 @@ impl PipView {
     /// son prochain dépôt la porte) : le lecteur y range l'image — jamais avant, elle ne devance
     /// pas son cadre.
     pub(crate) fn watch_size(&self, window: &mut Window, cx: &mut Context<Self>) {
-        cx.observe_window_bounds(window, |view, window, _| {
+        cx.observe_window_bounds(window, |view, window, cx| {
             let (width, height) = size_of(window);
             view.signal(PipSignal::Configured(width, height));
+            // Cette taille sera à l'écran quand l'image qui la porte (la suivante) aura été
+            // présentée : le rappel d'image d'après le dit.
+            view.sizes.0 += 1;
+            let (asked, view) = (view.sizes.0, cx.weak_entity());
+            window.on_next_frame(move |window, _| {
+                window.on_next_frame(move |_, cx| {
+                    let _ = view.update(cx, |view, _| view.sizes.1 = view.sizes.1.max(asked));
+                });
+            });
         })
         .detach();
+    }
+
+    /// Toute taille demandée est-elle à l'écran ? (le pointeur dit alors vrai)
+    fn size_shown(&self) -> bool {
+        self.sizes.0 == self.sizes.1
     }
 
     /// Les zones de saisie, le coin éclairé et le suivi de la main, posés sur la vue.
@@ -173,14 +193,25 @@ impl PipView {
             // Le lâcher s'est perdu (hors de la fenêtre) : le tirage est fini.
             return self.end_pull(cx);
         }
-        let (width, height) = pull.proposed(points(event.position), size_of(window));
+        if self.size_shown() {
+            self.ask(pull, event.position, window);
+        }
+    }
+
+    /// La taille que la main demande, pointeur en `at`, part au lecteur.
+    fn ask(&mut self, pull: Pull, at: Point<Pixels>, window: &Window) {
+        let (width, height) = pull.proposed(points(at), size_of(window));
         let lead: Lead = pull.grip.lead();
         self.pulled = true;
         self.signal(PipSignal::Pull { lead, width, height });
     }
 
-    fn on_pull_up(&mut self, _: &MouseUpEvent, _: &mut Window, cx: &mut Context<Self>) {
-        if self.pull.is_some() {
+    fn on_pull_up(&mut self, event: &MouseUpEvent, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(pull) = self.pull {
+            // Le lâcher dit où la main s'est arrêtée (les derniers mouvements ont pu être écartés).
+            if self.pulled && self.size_shown() {
+                self.ask(pull, event.position, window);
+            }
             self.end_pull(cx);
         }
     }

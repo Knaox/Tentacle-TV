@@ -59,6 +59,10 @@ pub struct PipView {
     /// Linux : la main a bougé pendant le tirage en cours.
     #[cfg(target_os = "linux")]
     pub(super) pulled: bool,
+    /// Linux : les tailles demandées, et celles déjà À L'ÉCRAN (`view_pull.rs` : entre les deux,
+    /// la position du pointeur ne dit plus sa distance au bord tenu).
+    #[cfg(target_os = "linux")]
+    pub(super) sizes: (u64, u64),
     focus: FocusHandle,
 }
 
@@ -88,6 +92,8 @@ impl PipView {
             grip_hot: false,
             #[cfg(target_os = "linux")]
             pulled: false,
+            #[cfg(target_os = "linux")]
+            sizes: (0, 0),
             poster: None,
             focus: cx.focus_handle(),
         }
