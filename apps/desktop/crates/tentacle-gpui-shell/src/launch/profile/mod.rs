@@ -1,11 +1,13 @@
-//! LE PROFIL de ce lancement : quel dossier (la règle, `rule.rs`), décidé avant que quoi que ce
-//! soit ne s'y ouvre. `pnpm dev:desktop` ouvre le profil de l'APP INSTALLÉE sur les trois systèmes
-//! (décision de Damien, 01/12 puis 03/12) ; le carnet : `docs/BUREAU.md`, « Le profil ».
+//! LE PROFIL de ce lancement : quel dossier (la règle, `rule.rs`), puis ce qui le garde avant que
+//! quoi que ce soit ne s'y ouvre — le verrou d'instance (`lock.rs`). `pnpm dev:desktop` ouvre le
+//! profil de l'APP INSTALLÉE sur les trois systèmes (décision de Damien, 01/12 puis 03/12) ; le
+//! carnet : `docs/BUREAU.md`, « Le profil ».
 //!
 //! Un refus SORT du processus avant la moindre fenêtre, avec ses mots et son code : 2 (`--fresh`
-//! sur le profil partagé, consigne inconnue), 5 (l'app installée est ouverte).
+//! sur le profil partagé, consigne inconnue), 5 (deux apps sur un profil).
 
 pub mod dirs;
+pub mod lock;
 pub mod probe;
 pub mod rule;
 
@@ -65,8 +67,8 @@ fn folder_of(kind: Kind, dirs: Option<&Dirs>, explicit: Option<PathBuf>) -> Path
     }
 }
 
-/// Décide du profil de ce lancement, AVANT que le stockage, la reprise du profil ou le moteur
-/// n'ouvrent quoi que ce soit.
+/// Décide du profil de ce lancement et le verrouille, AVANT que le stockage, la reprise du profil
+/// ou le moteur n'ouvrent quoi que ce soit.
 pub fn resolve(request: Request) -> Resolved {
     let os = Os::current();
     let dev_profile = DevProfile::parse(std::env::var("TENTACLE_DEV_PROFILE").ok().as_deref());
@@ -102,6 +104,10 @@ pub fn resolve(request: Request) -> Resolved {
             Kind::Shared => eprintln!("→ profil de l'APP INSTALLÉE (partagé) : {}", data_dir.display()),
             _ => eprintln!("→ profil d'essai : {}", data_dir.display()),
         }
+    }
+    let locked = lock::acquire(&data_dir);
+    if lock::refuses(locked, request.packaged) {
+        refuse(&lock::busy_message(&data_dir), lock::BUSY_EXIT_CODE);
     }
     if keychain {
         crate::vault::use_installed_keychain();
