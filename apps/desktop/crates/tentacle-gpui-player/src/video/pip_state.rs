@@ -48,6 +48,19 @@ impl Player {
             .flatten()
     }
 
+    /// Bancs : un évènement de souris remis à la fenêtre PiP par la distribution de GPUI, comme le
+    /// ferait la plateforme (repère de la fenêtre PiP, en points). `false` : pas de fenêtre PiP.
+    #[cfg(feature = "bench")]
+    pub fn pip_input(&mut self, input: gpui::PlatformInput, cx: &mut Context<Self>) -> bool {
+        let Some(handle) = self.pip_window else { return false };
+        // Par la fenêtre SEULE (sa vue n'est pas empruntée : ses écoutes la mettent à jour).
+        gpui::AnyWindowHandle::from(handle)
+            .update(cx, |_, window, cx| {
+                window.dispatch_event(input, cx);
+            })
+            .is_ok()
+    }
+
     /// Bancs : le cadre de la fenêtre PiP à l'écran (x, y, largeur, hauteur), si elle est ouverte.
     pub fn pip_frame(&self) -> Option<(f64, f64, f64, f64)> {
         #[cfg(any(target_os = "macos", windows, target_os = "linux"))]

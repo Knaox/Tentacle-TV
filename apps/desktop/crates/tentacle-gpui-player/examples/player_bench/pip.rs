@@ -1,6 +1,10 @@
 //! L'épreuve « PiP » : la couche vidéo est PRÊTÉE à la fenêtre native puis rendue, sans que mpv le
 //! sache — même ouverture, lecture continue, HDR gardé. En banc la fenêtre PiP est ANCRÉE au coin de
 //! la fenêtre principale (hors écran) : rien ne paraît devant ; l'image à l'écran se voit sans banc.
+//! Linux : la fenêtre PiP est une superposition dans un coin de l'écran (à jouer dans un KWin
+//! virtuel) ; sa TAILLE s'y éprouve (`pip_resize.rs` : molette, bords tirés, bornes, largeur
+//! retenue), et l'ENTRÉE en PiP s'y mesure (appel, première image à la taille du PiP, gel du fil
+//! de l'interface).
 use gpui::{App, AsyncApp, WindowHandle};
 use tentacle_gpui_player::contract::{LoadRequest, PipMode, PipRequest, PlayerNotice, StreamKind};
 use tentacle_gpui_player::pip::PipLabels;
@@ -8,11 +12,19 @@ use tentacle_gpui_player::pip::PipLabels;
 use crate::report::{Report, pause};
 use crate::stage::BenchStage;
 
+#[cfg(target_os = "linux")]
+#[path = "pip_resize.rs"]
+mod resize;
+
 pub fn start(handle: WindowHandle<BenchStage>, cx: &mut App) {
+    #[cfg(target_os = "linux")]
+    let stored = resize::install_store(cx);
+    #[cfg(not(target_os = "linux"))]
+    let stored = false;
     cx.spawn(async move |cx| {
         let mut report = Report::default();
         pause(cx, 600).await;
-        run(handle, cx, &mut report).await;
+        run(handle, cx, &mut report, stored).await;
         report.finish();
     })
     .detach();
@@ -26,7 +38,8 @@ fn on<R>(
     handle.update(cx, f).expect("fenêtre fermée")
 }
 
-async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut Report) {
+async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut Report, stored: bool) {
+    let _ = stored;
     let url = std::env::var("TENTACLE_PLAYER_FILE").expect("TENTACLE_PLAYER_FILE : le média de l'épreuve");
     on(handle, cx, |stage, _, cx| {
         stage.loaded_at = Some(std::time::Instant::now());
@@ -48,19 +61,54 @@ async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut R
         &before["frame"],
     );
 
-    // Réduire : la couche passe dans la fenêtre PiP, à sa taille.
+    // Réduire : la couche passe dans la fenêtre PiP, à la largeur RETENUE (sinon 480), comme la
+    // scène de l'app (`stage/pip.rs`). L'entrée se mesure : l'appel, la première image rendue à la
+    // taille du PiP, et le plus long gel du fil de l'interface pendant ce temps.
+    let width = cx
+        .update(|cx| tentacle_gpui_player::pip::remembered::width(cx))
+        .unwrap_or(480.0);
+    let stalls = crate::stall::start(handle, cx);
+    pause(cx, 400).await;
+    let idle = crate::stall::take_worst_ms(&stalls);
+    let asked = std::time::Instant::now();
     on(handle, cx, |s, _, cx| {
         let request = PipRequest {
             mode: PipMode::Docked,
-            width: 480.0,
-            height: 270.0,
+            width,
+            height: width * 270.0 / 480.0,
         };
         let labels = PipLabels {
             title: "Banc · PiP".into(),
         };
         s.player.update(cx, |p, cx| p.enter_pip(request, &labels, cx));
     });
-    pause(cx, 1500).await;
+    let call_ms = asked.elapsed().as_secs_f64() * 1000.0;
+    let mut first_ms = None;
+    while first_ms.is_none() && asked.elapsed().as_millis() < 1500 {
+        pause(cx, 4).await;
+        let osd = on(handle, cx, |s, _, cx| {
+            s.player.read(cx).mpv_property("osd-dimensions/w")
+        });
+        if osd.and_then(|w| w.parse::<f64>().ok()).is_some_and(|w| w < 1200.0) {
+            first_ms = Some(asked.elapsed().as_secs_f64() * 1000.0);
+        }
+    }
+    pause(cx, 1500_u64.saturating_sub(asked.elapsed().as_millis() as u64)).await;
+    let stall_ms = crate::stall::take_worst_ms(&stalls);
+    report.fact(
+        "entree_en_pip",
+        format!(
+            "appel {call_ms:.1} ms, première image à la taille du PiP {:.0} ms, gel du fil de l'interface {stall_ms:.0} ms (au repos {idle:.0} ms)",
+            first_ms.unwrap_or(-1.0)
+        ),
+    );
+    if let Ok(limit) = std::env::var("TENTACLE_PIP_STALL_MS").map(|v| v.parse::<f64>().unwrap_or(0.0)) {
+        report.check(
+            "l'entrée en PiP ne gèle pas l'interface",
+            stall_ms <= limit && first_ms.is_some(),
+            format!("{stall_ms:.0} ms (plafond {limit:.0})"),
+        );
+    }
     let (inside, st) = (diag(cx), state(cx));
     let pip = on(handle, cx, |s, _, cx| s.player.read(cx).pip_frame());
     report.fact("fenetre_pip (x, y, largeur, hauteur)", format!("{pip:?}"));
@@ -71,9 +119,9 @@ async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut R
     // La couche occupe la fenêtre moins son cadre (ombre + liseré, de chaque côté).
     let inset = 2.0 * tentacle_gpui_player::pip::geometry::PipFrame::of_platform().inset();
     report.check(
-        "la couche remplit la fenêtre PiP, cadre ôté",
-        pip.is_some_and(|f| (f.2 - inset - w).abs() < 1.0 && (f.3 - inset - h).abs() < 1.0) && w < 700.0,
-        format!("couche {w} × {h}, fenêtre {pip:?}"),
+        "la couche remplit la fenêtre PiP, cadre ôté, à la largeur demandée",
+        pip.is_some_and(|f| (f.2 - inset - w).abs() < 1.0 && (f.3 - inset - h).abs() < 1.0) && w == width,
+        format!("couche {w} × {h}, fenêtre {pip:?}, demandée {width}"),
     );
     let osd = on(handle, cx, |s, _, cx| {
         s.player.read(cx).mpv_property("osd-dimensions/w")
@@ -103,6 +151,11 @@ async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut R
         p2 > p1 + 0.8,
         format!("{p1:.2} → {p2:.2} s"),
     );
+
+    // Linux : la TAILLE (molette, bords tirés, bornes, largeur retenue) — `pip_resize.rs`.
+    #[cfg(target_os = "linux")]
+    resize::run(handle, cx, report, stored).await;
+    let w = diag(cx)["frame"][2].as_f64().unwrap_or(w);
 
     // Linux : un glisser franc vers le coin opposé — la fenêtre (en superposition, immobile) est
     // ROUVERTE en haut à gauche ; la vidéo la suit, la lecture continue, rien n'est rechargé.
