@@ -23,6 +23,7 @@ pub const MPV_FORMAT_DOUBLE: mpv_format = 5;
 pub const MPV_FORMAT_NODE: mpv_format = 6;
 pub const MPV_FORMAT_NODE_ARRAY: mpv_format = 7;
 pub const MPV_FORMAT_NODE_MAP: mpv_format = 8;
+pub const MPV_FORMAT_BYTE_ARRAY: mpv_format = 9;
 
 pub type mpv_event_id = c_int;
 pub const MPV_EVENT_NONE: mpv_event_id = 0;
@@ -85,6 +86,13 @@ pub struct mpv_node {
     pub format: mpv_format,
 }
 
+/// Un bloc d'octets rendu par mpv (`MPV_FORMAT_BYTE_ARRAY` : les pixels d'une capture).
+#[repr(C)]
+pub struct mpv_byte_array {
+    pub data: *mut c_void,
+    pub size: usize,
+}
+
 #[repr(C)]
 pub struct mpv_node_list {
     pub num: c_int,
@@ -136,6 +144,9 @@ pub struct Api {
     pub observe_property: unsafe extern "C" fn(*mut mpv_handle, u64, *const c_char, mpv_format) -> c_int,
     pub wait_event: unsafe extern "C" fn(*mut mpv_handle, c_double) -> *mut mpv_event,
     pub wakeup: unsafe extern "C" fn(*mut mpv_handle),
+    /// Bancs seulement (`shot.rs`) : absentes, le lecteur vit sans elles.
+    pub command_node: Option<unsafe extern "C" fn(*mut mpv_handle, *mut mpv_node, *mut mpv_node) -> c_int>,
+    pub free_node_contents: Option<unsafe extern "C" fn(*mut mpv_node)>,
     pub render_create:
         unsafe extern "C" fn(*mut *mut mpv_render_context, *mut mpv_handle, *mut mpv_render_param) -> c_int,
     pub render_set_update_callback:
@@ -236,6 +247,8 @@ fn load() -> Result<Api, LoadError> {
             observe_property: sym!("mpv_observe_property"),
             wait_event: sym!("mpv_wait_event"),
             wakeup: sym!("mpv_wakeup"),
+            command_node: lib.get(b"mpv_command_node\0").ok().map(|symbol| *symbol),
+            free_node_contents: lib.get(b"mpv_free_node_contents\0").ok().map(|symbol| *symbol),
             render_create: sym!("mpv_render_context_create"),
             render_set_update_callback: sym!("mpv_render_context_set_update_callback"),
             render_update: sym!("mpv_render_context_update"),

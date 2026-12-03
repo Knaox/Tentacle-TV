@@ -1,10 +1,11 @@
 //! Le BANC du lecteur (jamais livré) : une fenêtre GPUI transparente, le lecteur dessous, un
 //! habillage témoin dessus, et une épreuve écrite ligne à ligne sur la sortie standard.
 //!
-//! `TENTACLE_PLAYER_BENCH=<play|hdr|pip|preview|seeks|mem>` choisit l'épreuve ; `TENTACLE_PLAYER_FILE` le média
+//! `TENTACLE_PLAYER_BENCH=<play|hdr|pip|preview|seeks|mem|exact>` choisit l'épreuve ; `TENTACLE_PLAYER_FILE` le média
 //! (`preview` : `TENTACLE_PLAYER_MEDIA`, le dossier des médias de banc) ;
 //! `TENTACLE_BENCH_BACKGROUND=1` range la fenêtre hors de l'écran à 8 points près (jamais devant) ;
 //! sans épreuve : la fenêtre au premier plan, pour l'œil. Toujours MUET (`ao=null`).
+mod exact;
 mod gpu;
 mod mem;
 mod pip;
@@ -112,6 +113,7 @@ fn main() {
                 Ok("pip") => pip::start(handle, cx),
                 Ok("seeks") => seeks::start(handle, cx),
                 Ok("mem") => mem::start(handle, cx),
+                Ok("exact") => exact::start(handle, cx),
                 Ok(other) => {
                     eprintln!("épreuve inconnue : {other}");
                     std::process::exit(2);
