@@ -11,13 +11,15 @@
 #                                     SOURCES.txt), sources/ (les dépôts épinglés)
 #   TENTACLE_CONTAINER_ENGINE=podman|docker   (défaut : podman s'il est là, sinon docker)
 #   TENTACLE_JOBS=<n>                 fils de compilation (défaut : nproc)
+#   TENTACLE_APT_SNAPSHOT=<AAAAMMJJThhmmssZ>  fige aussi les paquets `-dev` d'Ubuntu à cet instantané
+#                                     (snapshot.ubuntu.com : lent certains jours — 60 ko/s le 3 déc. —,
+#                                     d'où l'option plutôt que la règle)
 #
-# L'image est Ubuntu 24.04 : la glibc de la construction (2.39) est le PLANCHER du paquet — Ubuntu
-# 24.04, Debian 13, Fedora 40 et après. mpv exige Wayland ≥ 1.23 pour se CONSTRUIRE (24.04 a 1.22) :
-# on le construit ici, pour l'édition de liens seulement. Le seul symbole de 1.23 que libmpv importe
-# (`wl_display_create_queue_with_name`) n'est appelé que par SA sortie Wayland, jamais par le contexte
-# `wlhostvk` (liaison paresseuse) : le paquet tourne sur la libwayland 1.22 du système. `--inside` le
-# vérifie (aucun autre symbole de 1.23, pas de BIND_NOW).
+# L'image est Ubuntu 24.04 : la glibc de la construction (2.39) borne le PLANCHER du paquet (mesuré :
+# 2.38 — Ubuntu 24.04, Debian 13, Fedora 39 et après). mpv exige Wayland ≥ 1.23 pour se CONSTRUIRE
+# (24.04 a 1.22) : on le construit ici, pour l'édition de liens seulement. Le seul symbole de 1.23 que
+# libmpv importe (`wl_display_create_queue_with_name`, jamais appelé par le contexte `wlhostvk`) est
+# fourni au paquet par `wl-compat.c` (`package.sh`) ; `--inside` refuse tout AUTRE symbole de 1.23.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="$(cd "$here/../../../.." && pwd)"
@@ -25,9 +27,8 @@ arch="$(uname -m)"
 out="${TENTACLE_LINUX_DEPS:-${TENTACLE_DEPS_CACHE:-$HOME/.cache/tentacle-desktop}/deps/linux-$arch}"
 sources="$out/sources"
 
-# L'image de construction, et l'instantané des dépôts d'Ubuntu (les paquets `-dev` ne bougent plus).
+# L'image de construction, épinglée par empreinte.
 IMAGE="docker.io/library/ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391"
-APT_SNAPSHOT="20261201T000000Z"
 # Les sources : <nom> <dépôt> <commit> — les versions de la chaîne macOS (`deps/paquet-deps.sh`,
 # `paquet-libs.sh`), plus Wayland pour l'édition de liens. Un commit git EST une empreinte du contenu.
 PINS="
@@ -81,15 +82,22 @@ fetch_sources() {
 # DANS l'image : les outils, Wayland 1.23 et les en-têtes Vulkan, `deps.sh`, puis ce qui s'embarque.
 inside() {
   export DEBIAN_FRONTEND=noninteractive
-  # L'instantané se sert en HTTPS et l'image n'a pas de certificats : pour les installer (depuis
-  # l'instantané lui-même), apt vérifie TLS avec le magasin de la machine hôte, monté en lecture
-  # seule. (Les prendre du dépôt courant casserait l'instantané : une libssl plus récente que celle
-  # qu'attend libssl-dev.) Ensuite, tout se fait avec les certificats de l'image.
-  { apt-get update -qq --snapshot "$APT_SNAPSHOT" -o Acquire::https::CAInfo=/run/host-ca.crt
-    apt-get install -y -qq --no-install-recommends --snapshot "$APT_SNAPSHOT" \
-      -o Acquire::https::CAInfo=/run/host-ca.crt ca-certificates; } >/dev/null
-  apt-get update -qq --snapshot "$APT_SNAPSHOT"
-  apt-get install -y -qq --no-install-recommends --snapshot "$APT_SNAPSHOT" \
+  # Un serveur muet ne fige pas la construction (vécu : 7 min sans un octet) : délai court, reprises.
+  printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' >/etc/apt/apt.conf.d/80tentacle
+  # Les paquets `-dev` : le dépôt courant d'Ubuntu 24.04 (signé ; une LTS n'y reçoit que des
+  # correctifs), ou un instantané daté si TENTACLE_APT_SNAPSHOT le demande. L'instantané se sert en
+  # HTTPS et l'image n'a pas de certificats : apt vérifie alors TLS avec le magasin de l'hôte, monté
+  # en lecture seule, le temps d'installer ceux de l'instantané (ceux du dépôt courant le casseraient :
+  # une libssl plus récente que celle qu'attend sa libssl-dev).
+  local snap=()
+  if [[ -n "${TENTACLE_APT_SNAPSHOT:-}" ]]; then
+    snap=(--snapshot "$TENTACLE_APT_SNAPSHOT")
+    { apt-get update -qq "${snap[@]}" -o Acquire::https::CAInfo=/run/host-ca.crt
+      apt-get install -y -qq --no-install-recommends "${snap[@]}" -o Acquire::https::CAInfo=/run/host-ca.crt \
+        ca-certificates; } >/dev/null
+  fi
+  apt-get update -qq "${snap[@]}"
+  apt-get install -y -qq --no-install-recommends "${snap[@]}" \
     build-essential git ca-certificates pkg-config meson ninja-build cmake nasm python3 \
     libssl-dev zlib1g-dev libbz2-dev libva-dev libdrm-dev libvulkan-dev libegl-dev libgl-dev \
     libass-dev liblcms2-dev libuchardet-dev libcurl4-openssl-dev libasound2-dev libpulse-dev \
@@ -116,7 +124,7 @@ inside() {
   [[ -z "${HOST_OWNER:-}" ]] || chown -R "$HOST_OWNER" "$out"
 }
 
-# Range les bibliothèques `bundle` de `system-libs.txt` et refuse toute bibliothèque inconnue.
+# Range les bibliothèques `bundle` et `fallback` de `system-libs.txt`, refuse toute bibliothèque inconnue.
 bundle_and_check() {
   local prefix="$out/prefix" b="$out/bundle" soname role pkgs file pending seen=" "
   rm -rf "$b" && mkdir -p "$b/lib" "$b/licenses"
@@ -132,45 +140,43 @@ bundle_and_check() {
         read -r role pkgs < <(awk -v s="$soname" '$1 == s { $1 = ""; print; exit }' "$here/system-libs.txt") || true
         case "${role:-}" in
           system) ;;
-          bundle)
-            local real; real="$(ldconfig -p | awk -v s="$soname" '$1 == s { print $NF; exit }')"
-            cp -L "$real" "$b/lib/$soname"
+          bundle | fallback)
+            local real dest="$b/lib"; [[ "$role" == bundle ]] || dest="$b/fallback"
+            real="$(ldconfig -p | awk -v s="$soname" '$1 == s { print $NF; exit }')"
+            mkdir -p "$dest" && cp -L "$real" "$dest/$soname"
             cp "/usr/share/doc/$pkgs/copyright" "$b/licenses/$pkgs.txt"
             dpkg-query -W -f '${Package} ${Version} (source : ${source:Package} ${source:Version})\n' "$pkgs" >>"$b/packages.txt"
-            next+=" $b/lib/$soname" ;;
+            next+=" $dest/$soname" ;;
           *) echo "bibliothèque inconnue : $soname (demandée par $(basename "$file")) — à ranger dans system-libs.txt" >&2; exit 1 ;;
         esac
       done
     done
     pending="$next"
   done
-  # Le plancher : la glibc la plus récente demandée, et la liaison paresseuse de libmpv (voir l'en-tête).
+  # Le plancher : la glibc la plus récente demandée ; et les symboles de Wayland 1.23 (voir l'en-tête).
   local floor wl
-  floor="$(objdump -T "$prefix"/lib/*.so.* "$b"/lib/* | grep -oE 'GLIBC_[0-9.]+' | sort -uV | tail -1)"
+  floor="$(objdump -T "$prefix"/lib/*.so.* "$b"/lib/* "$b"/fallback/* | grep -oE 'GLIBC_[0-9.]+' | sort -uV | tail -1)"
   wl="$(nm -D --undefined-only "$prefix/lib/libmpv.so.2" | awk '$2 ~ /^wl_(display_create_queue_with_name|display_dispatch_queue_timeout|display_dispatch_timeout|proxy_get_queue|proxy_get_display|event_queue_get_name|display_set_max_buffer_size)$/ { print $2 }' | sort | tr '\n' ' ')"
-  [[ "$wl" == "wl_display_create_queue_with_name " || -z "$wl" ]] || { echo "libmpv importe des symboles de Wayland 1.23 inattendus : $wl" >&2; exit 1; }
-  if readelf -d "$prefix/lib/libmpv.so.2" | grep -qE 'BIND_NOW|\(FLAGS_1\).*NOW'; then
-    echo "libmpv est liée en BIND_NOW : elle ne se chargerait pas sur Wayland 1.22" >&2; exit 1
-  fi
+  [[ "$wl" == "wl_display_create_queue_with_name " || -z "$wl" ]] || { echo "libmpv importe des symboles de Wayland 1.23 que wl-compat.c ne fournit pas : $wl" >&2; exit 1; }
   { echo "Chaîne de lecture du bureau Tentacle TV pour Linux ($arch) — sources et offre des sources."
     echo
     echo "Construite par apps/desktop/packaging/linux/chain.sh (dépôt https://github.com/Knaox/Tentacle-TV,"
     echo "au tag de la version) dans l'image $IMAGE,"
-    echo "dépôts d'Ubuntu figés à l'instantané $APT_SNAPSHOT. Plancher : $floor."
+    echo "paquets d'Ubuntu : ${TENTACLE_APT_SNAPSHOT:+instantané }${TENTACLE_APT_SNAPSHOT:-dépôt courant du $(date -u +%F)}. Plancher : $floor."
     echo
     echo "Bibliothèques construites (LGPL pour mpv et FFmpeg, sans composant GPL ni nonfree) :"
     while read -r name url commit; do [[ -n "$name" ]] && echo "  $name — $url @ $commit"; done <<<"$PINS"
     echo "  mpv porte en plus les correctifs du dépôt : apps/desktop/packaging/deps/mpv-patches/ et mpv-patches-linux/."
     echo
-    echo "Bibliothèques d'Ubuntu embarquées telles quelles (source : « apt source <paquet> » à cette version,"
-    echo "https://snapshot.ubuntu.com/ubuntu/$APT_SNAPSHOT) :"
-    sed 's/^/  /' "$b/packages.txt"
+    echo "Bibliothèques d'Ubuntu embarquées telles quelles (source : « apt source <paquet>=<version> »,"
+    echo "ou https://launchpad.net/ubuntu/+source/<source>/<version>) :"
+    sort -u "$b/packages.txt" | sed 's/^/  /'
     echo
     echo "Chacune est une bibliothèque DYNAMIQUE de usr/lib : on peut la remplacer par une version modifiée."
     echo "Les sources exactes de ce paquet s'obtiennent aussi sur demande, pendant trois ans, à l'adresse du dépôt."
   } >"$b/SOURCES.txt"
   rm -f "$b/packages.txt"
-  echo "Embarqué : $(find "$b/lib" -type f -printf '%f ' ) — plancher $floor" >&2
+  echo "Embarqué : $(find "$b/lib" -type f -printf '%f ') · secours : $(find "$b/fallback" -type f -printf '%f ') — plancher $floor" >&2
 }
 
 case "${1:-}" in
@@ -189,5 +195,5 @@ for ca in /etc/ssl/certs/ca-certificates.crt /etc/ssl/cert.pem; do
 done
 mkdir -p "$out"
 "$engine" run --rm "${extra[@]}" -v "$repo:$repo:ro" -v "$out:$out" -v "$(readlink -f "$ca"):/run/host-ca.crt:ro" \
-  -e TENTACLE_LINUX_DEPS="$out" -e TENTACLE_JOBS="${TENTACLE_JOBS:-}" "$IMAGE" bash "$here/chain.sh" --inside
+  -e TENTACLE_LINUX_DEPS="$out" -e TENTACLE_JOBS="${TENTACLE_JOBS:-}" -e TENTACLE_APT_SNAPSHOT="${TENTACLE_APT_SNAPSHOT:-}" "$IMAGE" bash "$here/chain.sh" --inside
 echo "Chaîne : $out/prefix ($(du -sh "$out/prefix/lib" | cut -f1)), embarqué : $out/bundle/lib"

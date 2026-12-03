@@ -2,7 +2,7 @@
 # `pnpm build:desktop` : le paquet de livraison du bureau GPUI pour le système HÔTE, hors du dépôt
 # (`~/.cache/tentacle-desktop/dist/…`). macOS : `Tentacle.app` + zip (Apple Silicon ; Intel par
 # TENTACLE_ARCH=x86_64, universel par TENTACLE_ARCH=universal) ; Windows : dossier et disposition
-# MSIX ; Linux : AppDir (+ AppImage si `appimagetool` est là). Chaque script dit ses variables.
+# MSIX ; Linux : AppDir et AppImage (la chaîne de lecture d'abord : `linux/chain.sh`). Chaque script dit ses variables.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 case "$(uname -s)" in
