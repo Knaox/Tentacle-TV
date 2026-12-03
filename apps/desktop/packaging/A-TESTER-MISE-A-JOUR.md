@@ -1,9 +1,51 @@
-# Mises à jour du bureau Rust — ce qui reste à essayer sur de vraies machines
+# Mises à jour du bureau — ce qui reste à essayer sur de vraies machines
 
 Ce que les bancs ont prouvé est dans `MISE-A-JOUR.md` et dans le rapport de la session. Ici :
-ce qu'AUCUN banc ne peut prouver à ta place, système par système. Partout, les trois niveaux
-se jouent de la même façon : un flux local signé par la clé de test, deux paquets de versions
-différentes (`update-bench/bench.mjs` pour macOS ; le même principe ailleurs).
+ce qu'AUCUN banc ne peut prouver à ta place, système par système. Partout, le principe est le
+même : un flux local signé par la clé de test, deux paquets (de versions différentes pour les
+trois niveaux ; de la même version et de builds différents pour le canal `dev`).
+
+⚠️ Les sections macOS et Windows datent du bureau Rust d'avant (14/11) : leur banc
+(`update-bench/bench.mjs`) est resté dans le clone du chantier, retiré depuis — seul le banc Linux
+(`update-bench/linux.sh`) vit dans ce dépôt. Les parcours à voir restent les mêmes.
+
+## Linux — voir la mise à jour de ses yeux (03/12 : le banc a tout joué dans un KWin virtuel)
+
+Le banc local (`update-bench/linux.sh`) a prouvé, sans rien afficher : l'avis, l'échange, la relance,
+la période d'essai, le retour arrière, la pose à la fermeture, et les refus (archive corrompue,
+build identique ou inférieur). Reste ce qu'il ne peut pas juger — l'app sur TA session :
+
+```bash
+export CARGO_TARGET_DIR=~/.cache/tentacle-desktop/target
+```
+
+```bash
+bash apps/desktop/packaging/update-bench/linux.sh build
+```
+
+```bash
+bash apps/desktop/packaging/update-bench/linux.sh demo
+```
+
+`demo` dit la commande à lancer dans un autre terminal (l'AppImage du build N, profil jetable). À voir :
+
+1. l'avis paraît en bas à droite une dizaine de secondes après l'ouverture, sans voler le focus, et
+   nomme la sortie avec son build (« 1.50.0+1001 ») ;
+2. « Mettre à jour » : l'app se ferme et REVIENT seule, devant toi, sur le même écran ;
+3. « Plus tard », puis fermer la fenêtre : au lancement suivant, c'est le build N+1 (posé à la fermeture) ;
+4. pendant un film (profil connecté) : l'avis attend la fin de la lecture ;
+5. X11 (une session X.Org, ou `WAYLAND_DISPLAY= ` vide) : jamais essayé.
+
+**Le vrai canal dev, par la CI** (après les gestes de la clé, `MISE-A-JOUR.md`) :
+
+```bash
+gh workflow run desktop.yml --ref dev -f channel=dev -f targets=linux
+```
+
+puis prendre l'AppImage dans la Release `desktop-dev`, la poser où tu veux (un dossier inscriptible :
+`~/Applications`), `chmod +x`, l'ouvrir. Relancer la même commande `gh workflow run` : au prochain
+contrôle (8 s après l'ouverture, puis toutes les 6 h, ou À propos › « Rechercher une mise à jour »),
+l'app installée propose le nouveau build. Le profil est celui de l'app installée.
 
 ## macOS, fenêtre VISIBLE (Apple Silicon)
 
@@ -90,12 +132,14 @@ obligatoire doit prévenir sans bloquer.
 6. Paquet MSIX du Microsoft Store (`TENTACLE_UPDATE_MANAGED_BY=microsoft-store`) : le bouton ouvre
    la fiche ; une obligatoire ne bloque qu'une fois l'entrée `microsoft-store` au flux.
 
-## Linux, X11 et Wayland (l'assistant prouvé en conteneur ; l'app jamais lancée sous Linux ici)
+## Linux — ce que le banc n'a pas couvert
 
-1. Une VRAIE AppImage (runtime type 2) : `$APPIMAGE` est lu, l'assistant est copié hors du montage,
-   l'échange se fait sur le fichier, la relance repart du nouveau fichier — sous X11 puis Wayland.
-2. x86_64 (le conteneur était en aarch64) ; ext4, btrfs, xfs ; un dossier non inscriptible (`/opt`)
-   → l'écran dit comment, rien n'est téléchargé.
+1. X11 ; aarch64 ; ext4 et xfs (le poste est en btrfs) ; un dossier non inscriptible (`/opt`) → l'écran
+   dit comment, rien n'est téléchargé (codé, essayé par `channel.rs`, jamais vu à l'écran).
+2. Une AppImage faite par le VRAI `appimagetool` (le banc assemble la sienne : l'amorce du cache
+   d'electron-builder + squashfs) et l'amorce statique récente (sans libfuse2).
 3. Paquets `.deb`, `.rpm`, pacman (`TENTACLE_UPDATE_MANAGED_BY=deb|rpm|pacman`) : l'avis dit de
    passer par le gestionnaire de paquets, le bouton ouvre la page de téléchargement ; une
    obligatoire bloque si le paquet est au flux.
+4. Les niveaux « importante » et « obligatoire » dans l'app GPUI sous Linux : la règle est commune
+   (essais du moteur), l'écran plein n'a pas été rejoué ici (le canal dev n'en publie jamais).

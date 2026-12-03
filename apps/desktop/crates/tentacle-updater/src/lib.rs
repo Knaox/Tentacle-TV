@@ -12,7 +12,7 @@
 //!   échange, relance, surveille la nouvelle version et revient à l'ancienne si elle meurt.
 //!
 //! La RÈGLE (quoi proposer, quand bloquer) est dans le moteur (`tentacle-core`
-//! `app_update/`) ; le réseau et le pilote, dans `tentacle-desktop` `update/`. Modèle :
+//! `app_update/`) ; le réseau et le pilote, dans `tentacle-gpui-shell` `update/`. Modèle :
 //! `apps/desktop-cef/src/update/` et `docs/MISE-A-JOUR.md`.
 
 pub mod authenticode;

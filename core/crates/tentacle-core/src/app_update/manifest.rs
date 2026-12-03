@@ -1,6 +1,6 @@
 //! Le MANIFESTE de mise à jour du bureau, tel que le flux signé le donne — sa LECTURE
 //! seulement : la signature de l'enveloppe est vérifiée par la plateforme (ed25519,
-//! `tentacle-desktop` `update/crypto.rs`), qui ne remet ici qu'un texte déjà vérifié.
+//! `tentacle-updater` `envelope.rs`), qui ne remet ici qu'un texte déjà vérifié.
 //!
 //! ```json
 //! { "version": "1.51.0", "build": 1538123, "channel": "stable", "severity": "minor|major|critical",

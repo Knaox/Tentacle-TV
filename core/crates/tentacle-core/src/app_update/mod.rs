@@ -9,7 +9,7 @@
 //! - `session` : l'état d'un lancement, tenu par le moteur ;
 //! - `view` : ce que les écrans affichent.
 //!
-//! Deux interlocuteurs : le PILOTE de la plateforme (`tentacle-desktop` `update/` : réseau,
+//! Deux interlocuteurs : le PILOTE de la plateforme (`tentacle-gpui-shell` `update/` : réseau,
 //! signature ed25519, téléchargement vérifié, remplacement) dit ce qu'il constate et reçoit
 //! un PLAN ; les ÉCRANS lisent la vue et disent le geste de l'utilisateur. Le moteur ne
 //! touche ni au réseau ni au disque pour une mise à jour.
