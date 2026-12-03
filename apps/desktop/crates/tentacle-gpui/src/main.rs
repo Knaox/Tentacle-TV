@@ -36,7 +36,7 @@ fn main() {
     // La mémoire : mimalloc rend au système ce qu'il libère (purge périodique), et TOUT DE SUITE à
     // la fin d'une lecture (le cache de mpv vient de partir) ou après une éviction d'images.
     allocator::start_reclaimer();
-    tentacle_gpui_player::hooks::set_reclaim(allocator::reclaim_now);
+    tentacle_gpui_player::hooks::set_reclaim(allocator::player_core_gone);
     // Les shaders compilés de mpv restent dans le cache du profil, d'une lecture à l'autre.
     tentacle_gpui_player::hooks::set_cache_dir(&options.data_dir.join("cache"));
     tentacle_gpui_kit::runtime::set_reclaim(allocator::reclaim_now);

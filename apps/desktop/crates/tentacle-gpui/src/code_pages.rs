@@ -22,22 +22,59 @@
 //!   propre code au chargement) est devenue une page privée — elle reste où elle est.
 
 /// Rend les pages résidentes du code et des constantes des objets chargés ; les octets RENDUS.
-/// `TENTACLE_CODE_RELEASE=off` : rien n'est rendu (le témoin d'une mesure, ou d'un doute).
+/// `TENTACLE_CODE_RELEASE=off` : rien n'est rendu (le témoin d'une mesure, ou d'un doute) ;
+/// `=trace` : chaque rendu est dit au journal.
 #[cfg(target_os = "linux")]
 pub fn release() -> usize {
-    use std::sync::OnceLock;
-    static ENABLED: OnceLock<bool> = OnceLock::new();
-    if !*ENABLED.get_or_init(|| std::env::var("TENTACLE_CODE_RELEASE").as_deref() != Ok("off")) {
+    let mode = mode();
+    if mode == Some("off") {
         return 0;
     }
+    let before = resident_files();
     let mut segments = Vec::with_capacity(512);
     linux::read_only_segments(&mut segments);
-    linux::drop_file_pages(&segments)
+    let released = linux::drop_file_pages(&segments);
+    if mode == Some("trace") {
+        let mb = |bytes: usize| bytes >> 20;
+        let (before, after) = (before.map_or(0, mb), resident_files().map_or(0, mb));
+        eprintln!(
+            "[mémoire] code rendu : {} Mo (fichiers résidents {before} → {after} Mo)",
+            mb(released)
+        );
+    }
+    released
+}
+
+/// `TENTACLE_CODE_RELEASE`, lue une fois.
+#[cfg(target_os = "linux")]
+fn mode() -> Option<&'static str> {
+    use std::sync::OnceLock;
+    static MODE: OnceLock<Option<String>> = OnceLock::new();
+    MODE.get_or_init(|| std::env::var("TENTACLE_CODE_RELEASE").ok())
+        .as_deref()
 }
 
 #[cfg(not(target_os = "linux"))]
 pub fn release() -> usize {
     0
+}
+
+/// Les pages de FICHIERS résidentes du processus (code, constantes, mémoire partagée), en octets :
+/// ce qui regrossit quand du code resert (`allocator::CodeWatch`). `None` hors de Linux.
+pub fn resident_files() -> Option<usize> {
+    #[cfg(target_os = "linux")]
+    {
+        // `statm` : taille, résident, PARTAGÉ (fichiers et mémoire partagée)… en pages.
+        let statm = std::fs::read_to_string("/proc/self/statm").ok()?;
+        let pages: usize = statm.split_whitespace().nth(2)?.parse().ok()?;
+        // SAFETY : sans argument à valider.
+        let page = usize::try_from(unsafe { libc::sysconf(libc::_SC_PAGESIZE) }).unwrap_or(4096);
+        Some(pages * page)
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        None
+    }
 }
 
 #[cfg(target_os = "linux")]
