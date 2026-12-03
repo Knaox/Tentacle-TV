@@ -1,13 +1,15 @@
 //! Le BANC du lecteur (jamais livré) : une fenêtre GPUI transparente, le lecteur dessous, un
 //! habillage témoin dessus, et une épreuve écrite ligne à ligne sur la sortie standard.
 //!
-//! `TENTACLE_PLAYER_BENCH=<play|hdr|pip|preview|preview-decoder|seeks|mem|exact>` choisit l'épreuve ; `TENTACLE_PLAYER_FILE` le média
+//! `TENTACLE_PLAYER_BENCH=<play|hdr|pip|preview|preview-decoder|seeks|mem|mem-switch|exact>` choisit l'épreuve ; `TENTACLE_PLAYER_FILE` le média
 //! (`preview` : `TENTACLE_PLAYER_MEDIA`, le dossier des médias de banc) ;
 //! `TENTACLE_BENCH_BACKGROUND=1` range la fenêtre hors de l'écran à 8 points près (jamais devant) ;
+//! `TENTACLE_BENCH_WINDOW=<largeur>x<hauteur>` : sa taille en points ;
 //! sans épreuve : la fenêtre au premier plan, pour l'œil. Toujours MUET (`ao=null`).
 mod exact;
 mod gpu;
 mod mem;
+mod mem_switch;
 mod pip;
 mod play;
 mod preview;
@@ -64,7 +66,14 @@ fn main() {
         .run(|cx: &mut App| {
             let background = std::env::var_os("TENTACLE_BENCH_BACKGROUND").is_some();
             tentacle_gpui_player::hooks::set_background(background);
-            let window_size = size(px(1280.0), px(720.0));
+            // `TENTACLE_BENCH_WINDOW=1920x1080` : la fenêtre du banc, en points (1 280 × 720 d'office) — les
+            // sous-titres et la sortie de mpv se calculent à SA taille en pixels.
+            let asked = std::env::var("TENTACLE_BENCH_WINDOW").ok().and_then(|text| {
+                let (width, height) = text.split_once('x')?;
+                Some((width.parse::<f32>().ok()?, height.parse::<f32>().ok()?))
+            });
+            let (width, height) = asked.unwrap_or((1280.0, 720.0));
+            let window_size = size(px(width), px(height));
             let bounds = match cx.primary_display().filter(|_| background) {
                 Some(display) => {
                     let screen = display.bounds();
@@ -118,6 +127,7 @@ fn main() {
                 Ok("pip") => pip::start(handle, cx),
                 Ok("seeks") => seeks::start(handle, cx),
                 Ok("mem") => mem::start(handle, cx),
+                Ok("mem-switch") => mem_switch::start(handle, cx),
                 Ok("exact") => exact::start(handle, cx),
                 Ok(other) => {
                     eprintln!("épreuve inconnue : {other}");
