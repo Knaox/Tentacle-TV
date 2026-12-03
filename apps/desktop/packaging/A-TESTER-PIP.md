@@ -1,0 +1,66 @@
+# À essayer — le PiP redimensionnable (3 déc. 2026)
+
+Le PiP se redimensionne à la souris sur les trois systèmes. **Linux (KDE Wayland) est éprouvé** (banc
+`TENTACLE_PLAYER_BENCH=pip`, 24 cas, et une vraie souris dans un KWin virtuel). **macOS et Windows ne
+l'ont jamais été** : le code est écrit d'après les sources de GPUI et d'AppKit / Win32, compilé en
+croisé quand la chaîne existe — cette fiche dit ce qu'il faut y essayer.
+
+Une règle commune (`tentacle-gpui-player/src/pip/resize.rs`, `rules.rs`) : le bord tiré mène, le
+ratio de l'image suit, la vidéo fait de **256 × 144** à **60 % de l'écran** (flottant) ou **45 % de la
+fenêtre de l'app** (ancré), en largeur et en hauteur ; le coin d'en face ne bouge pas. La largeur
+choisie est retenue sur l'appareil (clé `tentacle_pip_video_width`, celle du bureau d'avant) : le PiP
+suivant, même après relance, s'ouvre à cette taille.
+
+## Ce qui empêchait de redimensionner
+
+| Système | Cause | Correctif |
+|---|---|---|
+| Linux | superposition `layer-shell` : ni bordure ni redimensionnement du compositeur ; la molette seule, 7 % par cran, rien pour la signaler | poignée à nous : les deux bords d'en face du coin tenu et leur coin ; molette à 10 % |
+| macOS | GPUI ne pose le masque `Resizable` que sur une fenêtre à barre de titre ; la nôtre n'en a pas : AppKit n'offrait AUCUN bord | masque ajouté à l'adoption ; AppKit tient ratio et bornes |
+| Windows | l'appui sur la bande de 6 DIP passait par GPUI, qui le remettait à la vue ; elle lançait le glisser de la fenêtre, dont `ReleaseCapture` annulait le redimensionnement : la fenêtre se DÉPLAÇAIT | l'appui sur un bord va droit au système ; la garde `WM_SIZING` applique la règle commune |
+
+## macOS (non éprouvé)
+
+Lancer une lecture, réduire (bouton PiP ou touche I).
+
+| Geste | Attendu |
+|---|---|
+| Survoler un bord ou un coin de la fenêtre PiP | le curseur de redimensionnement du système paraît |
+| Tirer le coin haut-gauche (PiP ancré, en bas à droite de l'app) | la fenêtre grandit vers le haut et la gauche, le coin bas-droit ne bouge pas, l'image garde son ratio, pas de bande noire durable |
+| Tirer très loin | s'arrête à 45 % de la fenêtre de l'app (ancré) ; à 60 % de l'écran une fois détaché |
+| Tirer vers l'intérieur | s'arrête à 256 × 144 (les boutons tiennent encore) |
+| Lâcher | la fenêtre se cale au ratio exact (un ajustement de quelques points au plus) ; ancrée, elle regagne son coin de l'app |
+| Molette sur le PiP | 10 % par cran (pavé tactile : continu) |
+| Tirer l'IMAGE (pas un bord), PiP détaché | la fenêtre se déplace, comme avant |
+| Double clic en haut de la fenêtre | « revenir au lecteur » — PAS un zoom de fenêtre (le masque `Resizable` est nouveau) |
+| Fermer le PiP, relancer l'app, rouvrir un PiP | il s'ouvre à la taille choisie |
+| « Revenir au lecteur » après un redimensionnement | l'animation de retour va jusqu'à l'image du lecteur (plus grande que la borne : la borne ne doit pas la retenir) |
+| Épingler / détacher après un redimensionnement | la taille passe dans les bornes du nouveau mode, sans saut de place |
+
+À surveiller dans le journal : « RefCell already borrowed » (défaut E-1) — le masque est posé par la
+file de la fenêtre, hors de toute mise à jour de GPUI ; s'il apparaît au premier PiP, le dire.
+
+## Windows (non éprouvé, non compilé ici)
+
+| Geste | Attendu |
+|---|---|
+| Survoler un bord (6 DIP) ou un coin | flèches de redimensionnement du système |
+| Tirer un bord latéral | la largeur mène, la hauteur suit ; le bord d'en face ne bouge pas |
+| Tirer le haut ou le bas | la hauteur mène |
+| Tirer un coin | la plus grande des deux demandes mène : la fenêtre rejoint la main sur un axe, sans saut |
+| Tirer très loin / vers l'intérieur | 60 % de la zone de travail (flottant), 45 % de la fenêtre (ancré) ; 256 × 144 |
+| Appuyer sur un bord SANS bouger | rien — la fenêtre ne part pas en déplacement |
+| Double clic sur un bord | rien (ni « revenir au lecteur », ni agrandissement) |
+| Tirer l'image, PiP détaché | la fenêtre se déplace ; la largeur retenue ne change pas (un déplacement n'est pas un choix de taille) |
+| Molette | 10 % par cran |
+| Fermer, relancer, rouvrir un PiP | la taille choisie est reprise |
+| Écran à 150 % | les bornes sont celles de l'écran en points (pas le double) |
+
+## Linux
+
+- **KDE Plasma (Wayland)** : éprouvé. Le coin tenu par le compositeur ne bouge pas ; seuls les deux
+  bords d'en face (et leur coin, éclairé au survol) se tirent. Rejouer : `player_bench` avec
+  `TENTACLE_PLAYER_BENCH=pip` dans un KWin virtuel (sa fenêtre PiP paraît à l'écran sinon).
+- **GNOME** : pas de `zwlr_layer_shell_v1` — pas de PiP du tout (`Player::supports_pip` dit non, réduire
+  ne fait rien). Non testable sur le poste, inchangé par ce chantier.
+- **X11** : pas de vidéo du bureau (Wayland seulement), donc pas de PiP.
