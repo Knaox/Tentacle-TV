@@ -11,6 +11,7 @@
 //!   PartitionAlloc dans CEF). Il tient sous macOS 26, mais coûte +60 à +80 Mo EN lecture (mpv crée et
 //!   détruit des dizaines de fils, chacun garde ses pages) sans rien gagner au repos (rapport, § 3).
 
+use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
@@ -58,6 +59,66 @@ pub fn player_core_gone() {
     CODE_DUE.store(true, Ordering::Relaxed);
 }
 
+/// L'exécuteur d'arrière-plan de GPUI (ses fils « Worker-N »), posé à l'ouverture de l'app.
+static WORKERS: OnceLock<gpui::BackgroundExecutor> = OnceLock::new();
+/// Les fils de travail ramassent leurs pages un passage sur cinq (toutes les vingt secondes).
+const WORKERS_EVERY: u32 = 5;
+/// Les tâches remises à l'environnement du moteur (deux fils) : chacun en prend au moins une.
+const ENGINE_TASKS: usize = 4;
+
+/// Les fils du groupe `blocking` (smol : lecture et décodage des images), au plus.
+///
+/// `blocking` 1.7 ne termine plus un fil inactif tant que le groupe est SOUS sa limite (500
+/// d'office) : il ne fait que grandir, jusqu'au pic de tâches simultanées. Mesuré (accueil,
+/// quatre pages visitées) : 14 fils de plus, vivants pour toujours, chacun avec sa pile (0,6 Mo
+/// touchés) et les pages de son tas. Huit suffisent : deux décodages à la fois (`loader.rs`), des
+/// lectures et des écritures de quelques millisecondes.
+const BLOCKING_THREADS: usize = 8;
+
+/// À appeler AVANT tout autre fil : la limite du groupe `blocking`, lue à sa première tâche.
+/// Une valeur déjà posée par l'utilisateur est gardée. Linux seulement, où elle a été mesurée :
+/// macOS et Windows gardent la limite d'office tant qu'un essai ne l'a pas éprouvée là-bas.
+pub fn bound_blocking_threads() {
+    #[cfg(target_os = "linux")]
+    {
+        const LIMIT: &str = "BLOCKING_MAX_THREADS";
+        if std::env::var_os(LIMIT).is_none() {
+            // SAFETY : le processus n'a encore qu'un fil (premier geste de `main`).
+            unsafe { std::env::set_var(LIMIT, BLOCKING_THREADS.to_string()) };
+        }
+    }
+}
+
+/// Les fils de travail de GPUI rendront eux aussi leurs pages libres (`collect_workers`).
+pub fn watch_workers(executor: gpui::BackgroundExecutor) {
+    let _ = WORKERS.set(executor);
+}
+
+/// Chaque fil de travail ramasse SES pages. mimalloc 3 ne collecte que le tas du fil qui appelle
+/// (`mi_collect` : « cannot really collect process wide ») ; un bloc libéré par un AUTRE fil que
+/// le sien attend, dans sa page, que son fil repasse dans l'allocateur (tous les dix mille
+/// appels). Or les fils de travail (GPUI, le moteur, le groupe `blocking`) allouent ce que le fil
+/// de l'interface libère, puis DORMENT : leurs pages vides restaient engagées — mesuré (accueil,
+/// quatre pages visitées, cent secondes au calme) : l'arène à 61 Mo, pour 25 au repos.
+/// Chaque tâche tient son fil deux millisecondes : les autres fils prennent les suivantes.
+fn collect_workers() {
+    fn collect_here() {
+        reclaim();
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    if let Some(workers) = WORKERS.get() {
+        for _ in 0..workers.num_cpus() * 2 {
+            workers.spawn(async { collect_here() }).detach();
+        }
+    }
+    if let Some(engine) = tentacle_gpui_kit::runtime::handle() {
+        for _ in 0..ENGINE_TASKS {
+            engine.spawn(async { collect_here() });
+        }
+    }
+    tentacle_gpui_kit::runtime::collect_on_blocking_threads(BLOCKING_THREADS * 2, reclaim);
+}
+
 /// La purge périodique, sur un fil à elle (dort entre deux passages).
 ///
 /// mimalloc 3 : `mi_collect` ne fait RIEN sur un fil qui n'a jamais alloué (son tas de fil n'existe
@@ -69,10 +130,15 @@ pub fn start_reclaimer() {
         let _own_heap = std::hint::black_box(Box::new(0u8));
         let mut pass = 0u32;
         let mut watch = CodeWatch::default();
+        // `TENTACLE_WORKERS_COLLECT=off` : les fils de travail gardent leurs pages (témoin de mesure).
+        let workers = std::env::var_os("TENTACLE_WORKERS_COLLECT").is_none_or(|value| value != "off");
         loop {
             std::thread::sleep(RECLAIM_EVERY);
             reclaim();
             pass = pass.wrapping_add(1);
+            if workers && pass.is_multiple_of(WORKERS_EVERY) {
+                collect_workers();
+            }
             let due = CODE_DUE.swap(false, Ordering::Relaxed);
             let planned = pass == CODE_FIRST_PASS || pass == CODE_SETTLED_PASS || pass.is_multiple_of(CODE_EVERY);
             if watch.pass(due || planned, crate::code_pages::resident_files()) {

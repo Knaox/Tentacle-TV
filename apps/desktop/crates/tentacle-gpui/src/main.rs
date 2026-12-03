@@ -24,6 +24,8 @@ fn main() {
         std::process::exit(101);
     }));
 
+    // Avant tout autre fil : le groupe de fils des lectures et décodages d'images est borné.
+    allocator::bound_blocking_threads();
     // Avant tout autre fil : ce que le processus règle dans son environnement (pilote Vulkan du paquet).
     tentacle_gpui_shell::platform::prepare_process();
 
@@ -46,6 +48,8 @@ fn main() {
     gpui_platform::application()
         .with_assets(tentacle_gpui_kit::Assets)
         .run(move |cx: &mut gpui::App| {
+            // Les fils de travail de GPUI rendent leurs pages libres, comme le fil de purge.
+            allocator::watch_workers(cx.background_executor().clone());
             gpui_base::init(cx);
             tentacle_gpui_kit::init(cx);
             tentacle_gpui_player::init(cx);
