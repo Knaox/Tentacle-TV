@@ -133,7 +133,7 @@ async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut R
     );
     breathe(handle, cx, 2000).await;
     let before = Memory::now();
-    report.fact("memoire_avant", &before);
+    report.fact("memoire_avant", before);
     report.fact("carte_avant", cards(cx).await);
 
     let mut after_first: Option<Memory> = None;
@@ -241,7 +241,7 @@ async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut R
         read(handle, cx, |s, _, cx| s.player.update(cx, |p, cx| p.stop(cx)));
         breathe(handle, cx, 6000).await;
         let after = Memory::now();
-        report.fact(&format!("lecture {round} arrêtée"), &after);
+        report.fact(&format!("lecture {round} arrêtée"), after);
         report.fact(&format!("lecture {round} arrêtée, carte"), cards(cx).await);
         match &after_first {
             None => {
