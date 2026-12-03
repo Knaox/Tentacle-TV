@@ -1,17 +1,21 @@
 //! LE PROFIL de ce lancement : quel dossier (la règle, `rule.rs`), puis ce qui le garde avant que
-//! quoi que ce soit ne s'y ouvre — le verrou d'instance (`lock.rs`). `pnpm dev:desktop` ouvre le
-//! profil de l'APP INSTALLÉE sur les trois systèmes (décision de Damien, 01/12 puis 03/12) ; le
-//! carnet : `docs/BUREAU.md`, « Le profil ».
+//! quoi que ce soit ne s'y ouvre — le verrou d'instance (`lock.rs`), la sauvegarde des bases
+//! (`backup.rs`). `pnpm dev:desktop` ouvre le profil de l'APP INSTALLÉE sur les trois systèmes
+//! (décision de Damien, 01/12 puis 03/12) ; le carnet : `docs/BUREAU.md`, « Le profil ».
 //!
 //! Un refus SORT du processus avant la moindre fenêtre, avec ses mots et son code : 2 (`--fresh`
-//! sur le profil partagé, consigne inconnue), 5 (deux apps sur un profil).
+//! sur le profil partagé, consigne inconnue), 5 (deux apps sur un profil), 6 (sauvegarde
+//! impossible, base plus récente que ce binaire).
 
+pub mod backup;
 pub mod dirs;
 pub mod lock;
 pub mod probe;
 pub mod rule;
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+
+use tentacle_core::offline::engine::{profile_merge, schema::SCHEMA_VERSION};
 
 use dirs::{Dirs, Roots, TRIAL_FOLDER};
 use rule::{Choice, DevProfile, Facts, Installed, Kind, Os};
@@ -67,8 +71,21 @@ fn folder_of(kind: Kind, dirs: Option<&Dirs>, explicit: Option<PathBuf>) -> Path
     }
 }
 
-/// Décide du profil de ce lancement et le verrouille, AVANT que le stockage, la reprise du profil
-/// ou le moteur n'ouvrent quoi que ce soit.
+fn unix_secs() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| elapsed.as_secs())
+}
+
+/// Le palier de la base du hors ligne de ce dossier ; présente mais illisible : 0 (inconnu).
+fn base_version(dir: &Path) -> Option<i64> {
+    let base = dir.join(backup::LOCAL_DB);
+    base.is_file()
+        .then(|| profile_merge::schema_version(&base).unwrap_or(0))
+}
+
+/// Décide du profil de ce lancement, le verrouille et sauvegarde ses bases s'il le faut. Tout se
+/// fait AVANT que le stockage, la reprise du profil ou le moteur n'ouvrent quoi que ce soit.
 pub fn resolve(request: Request) -> Resolved {
     let os = Os::current();
     let dev_profile = DevProfile::parse(std::env::var("TENTACLE_DEV_PROFILE").ok().as_deref());
@@ -108,6 +125,19 @@ pub fn resolve(request: Request) -> Resolved {
     let locked = lock::acquire(&data_dir);
     if lock::refuses(locked, request.packaged) {
         refuse(&lock::busy_message(&data_dir), lock::BUSY_EXIT_CODE);
+    }
+    let shared = kind == Kind::Shared;
+    let opening = backup::Opening {
+        shared,
+        strict: shared,
+        base: base_version(&data_dir),
+        schema: SCHEMA_VERSION,
+        unix_secs: unix_secs(),
+    };
+    match backup::guard(&data_dir, opening) {
+        Ok(Some(saved)) => eprintln!("→ bases du profil sauvegardées avant ouverture : {}", saved.display()),
+        Ok(None) => {}
+        Err(refusal) => refuse(&refusal.message(), backup::REFUSAL_EXIT_CODE),
     }
     if keychain {
         crate::vault::use_installed_keychain();
