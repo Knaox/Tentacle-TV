@@ -1,19 +1,29 @@
 //! Le MENU DE DÉBOGAGE de la référence (`apps/web/src/dev/` : `DebugButton`, `PlayerDebugPanel`,
 //! `debugMenu/`) — demandé par Damien. Un bouton « DEBUG » déplaçable en bas à droite (sa place se
 //! garde), F9 qui ouvre et ferme (fn F9 sur un Mac aux touches multimédia : `toggle_key`), et deux
-//! onglets : « Actions » (des bascules, avec leur état ou la raison pour laquelle elles ne peuvent
-//! pas agir ici ; une lettre les lance, panneau ouvert) et « Diagnostic » (des relevés par section,
-//! repliables ; « Copier » en fait un texte).
+//! onglets : « Actions » (des bascules et des gestes avec leur état ; une lettre les lance, panneau
+//! ouvert) et « Diagnostic » (le verdict de la lecture, puis des relevés par section, repliables ;
+//! « Copier » en fait un texte). Pendant une lecture, un BADGE dit le HDR dans le coin de la vidéo.
+//!
+//! Ce qui n'existe pas sur ce système ne s'affiche PAS (`kit::debug::Need`, une règle pure testée
+//! par plateforme) : ni le verre natif hors de macOS 26, ni la bascule HDR de l'écran hors de
+//! Windows, ni les bascules de mpv hors d'une lecture. Une option visible marche.
 //!
 //! Présent dans l'app d'ESSAI (`apps/desktop/run.sh`, l'équivalent de la coquille de développement de
 //! CEF : `TENTACLE_DEBUG_MENU=1`), jamais dans un paquet livré ni dans un banc. Ce qui n'est pas
 //! affiché ne consomme rien : panneau fermé, rien n'est relu ; ouvert, le diagnostic se relit une
 //! fois par seconde.
 mod actions;
+mod badge;
+mod capture;
+mod diagnostic;
 mod head;
+mod memory;
 mod meter;
 mod panel;
-pub(crate) mod reserved;
+mod probes;
+mod report;
+mod screen;
 mod sections;
 mod state;
 mod toggle_key;
@@ -21,7 +31,10 @@ mod views;
 
 use std::time::Duration;
 
-use gpui::{App, AppContext as _, Context, Entity, KeyBinding, KeyDownEvent, Render, Window, actions, div, prelude::*};
+use gpui::{
+    App, AppContext as _, Context, Entity, Global, KeyBinding, KeyDownEvent, Render, WeakEntity, Window, actions, div,
+    prelude::*,
+};
 use tentacle_gpui_kit::debug::{self, DebugAction};
 use tentacle_gpui_kit::{layers, theme};
 
@@ -35,12 +48,27 @@ const REFRESH: Duration = Duration::from_secs(1);
 
 /// Le menu est-il demandé pour ce lancement ? (`apps/desktop/run.sh` le demande.)
 pub fn wanted() -> bool {
-    std::env::var("TENTACLE_DEBUG_MENU").is_ok_and(|value| value == "1" || value == "on")
+    debug::wanted()
 }
 
-/// Pose le menu : F9, le calque de racine (au-dessus de tout), les actions de la coquille.
+/// Le menu posé : ce qui finit APRÈS le geste (une capture par l'outil du bureau) y dit son résultat.
+struct MenuHandle(WeakEntity<DebugMenu>);
+
+impl Global for MenuHandle {}
+
+/// La phrase du pied, dite après coup (hors du geste qui l'a lancée).
+fn say_later(text: String, cx: &mut App) {
+    if let Some(menu) = cx.try_global::<MenuHandle>().and_then(|handle| handle.0.upgrade()) {
+        menu.update(cx, |menu, cx| menu.say(text, cx));
+    }
+}
+
+/// Pose le menu : F9, le calque de racine (au-dessus de tout), les actions de la coquille, et le
+/// moyen de capture de ce système (lu une fois).
 pub fn install(cx: &mut App) {
     let menu = cx.new(|cx| DebugMenu::new(cx));
+    cx.set_global(MenuHandle(menu.downgrade()));
+    debug::update_platform(cx, |traits| traits.ui_capture = capture::method());
     actions::install(cx);
     cx.bind_keys([KeyBinding::new("f9", ToggleDebugMenu, None)]);
     let toggled = menu.clone();
@@ -71,7 +99,12 @@ impl DebugMenu {
         if self.opened.is_none() || !plain {
             return;
         }
-        let Some(action) = debug::actions(cx).into_iter().find(|action| action.key == stroke.key) else {
+        // Parmi les actions qui EXISTENT ici, maintenant : une lettre ne lance jamais une action cachée.
+        let Some(action) = self
+            .shown_actions(cx)
+            .into_iter()
+            .find(|action| action.key == stroke.key)
+        else {
             return;
         };
         if let Some(why) = self
@@ -99,30 +132,33 @@ impl DebugMenu {
         self.refresh(cx);
     }
 
-    /// Relit l'état des actions et les sections du diagnostic.
-    fn refresh(&mut self, cx: &mut Context<Self>) {
-        self.statuses = debug::actions(cx)
+    /// Les actions qui existent ici, maintenant (la règle du kit), dans l'ordre du menu.
+    fn shown_actions(&self, cx: &App) -> Vec<DebugAction> {
+        debug::visible(&actions::ordered(debug::actions(cx)), &debug::context(cx))
+    }
+
+    /// Relit l'état des actions montrées et les sections du diagnostic.
+    pub(super) fn refresh(&mut self, cx: &mut Context<Self>) {
+        self.statuses = self
+            .shown_actions(cx)
             .iter()
             .map(|action| (action.id, (action.status)(cx)))
             .collect();
-        self.sections = sections::all(cx);
+        self.sections = sections::all(&self.probes, cx);
     }
 
-    /// Panneau ouvert : une relecture par seconde (rien quand il est fermé ; une seule à la fois).
-    fn schedule_refresh(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.refresh_task.is_some() {
-            return;
-        }
-        self.refresh_task = Some(cx.spawn_in(window, async move |menu, cx| {
-            cx.background_executor().timer(REFRESH).await;
-            let _ = menu.update(cx, |menu, cx| {
-                menu.refresh_task = None;
-                if menu.opened.is_some() {
-                    menu.refresh(cx);
-                    cx.notify();
-                }
-            });
-        }));
+    /// Le rapport texte de « Copier » : ce que le panneau montre, à cet instant.
+    fn report(&self, cx: &App) -> String {
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |since| since.as_secs());
+        report::report(
+            &debug::platform_traits(cx).shell_label(),
+            &report::utc_stamp(now),
+            &self.shown_actions(cx),
+            &self.statuses,
+            &self.sections,
+        )
     }
 }
 
@@ -130,6 +166,15 @@ impl Render for DebugMenu {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let viewport = window.viewport_size();
         let mut root = div().absolute().inset_0();
+        // Le badge de la vidéo : là pendant une lecture, que le menu soit ouvert, fermé ou retiré.
+        let shown_badge = debug::shown_badge(cx).filter(|_| badge::wanted(cx));
+        if shown_badge.is_some() || self.opened.is_some() {
+            self.watch_screen(window, cx);
+            self.apply_screen(window, cx);
+        }
+        if let Some(shown) = &shown_badge {
+            root = root.child(badge::element(shown));
+        }
         // Désépinglé, pendant une lecture : retiré avec les commandes du lecteur (le kit relance le
         // rendu à chaque bascule), revenu avec elles. Rien n'est relu tant qu'il est retiré.
         if !self.shown(tentacle_gpui_kit::playback::player_controls_visible()) {
@@ -138,6 +183,11 @@ impl Render for DebugMenu {
         match self.opened {
             None => root = root.child(panel::launch_button(self, viewport, cx)),
             Some(opened) => {
+                if self.probes.ui_gpu.is_none() {
+                    self.probes.ui_gpu = window
+                        .gpu_specs()
+                        .map(|gpu| (gpu.device_name, gpu.driver_info, gpu.is_software_emulated));
+                }
                 if self.sections.is_empty() {
                     self.refresh(cx);
                 }
@@ -156,10 +206,12 @@ impl Render for DebugMenu {
                     }
                     OpenedBy::Key => 1.0,
                 };
-                let actions = debug::actions(cx);
                 let body = match self.tab {
-                    Tab::Actions => views::actions_view(self, &actions, cx),
-                    Tab::Diagnostic => views::diagnostic_view(self, cx),
+                    Tab::Actions => {
+                        let waiting = debug::waiting_for_playback(&debug::actions(cx), &debug::context(cx));
+                        views::actions_view(self, &self.shown_actions(cx), waiting, cx)
+                    }
+                    Tab::Diagnostic => diagnostic::diagnostic_view(self, cx),
                 };
                 let focus = self.focus.clone();
                 let frame = panel::panel(self, viewport, body, appear, cx)

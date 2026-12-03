@@ -25,8 +25,8 @@ use gpui::{App, Window};
 
 pub use platform::{DebugContext, Need, Os, PlatformTraits, ScreenHdr, UiCapture};
 pub use registry::{
-    actions, add_action, add_sections, context, offer, platform_traits, screen_hdr, sections, set_badge,
-    set_playback_probe, set_screen_hdr, shown_badge, update_platform, visible, waiting_for_playback,
+    actions, add_action, add_sections, context, platform_traits, screen_hdr, sections, set_badge, set_playback_probe,
+    set_screen_hdr, shown_badge, update_platform, visible, waiting_for_playback,
 };
 
 /// Le menu est-il demandé pour ce lancement ? (`apps/desktop/run.sh` le demande ; jamais un paquet livré.)

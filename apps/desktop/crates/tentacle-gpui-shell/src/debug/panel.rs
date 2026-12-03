@@ -16,6 +16,8 @@ pub fn launch_button(menu: &DebugMenu, viewport: Size<Pixels>, cx: &mut Context<
     div().absolute().left(at.x).top(at.y).child(
         div()
             .id("dbg-launch")
+            .relative()
+            .children(tentacle_gpui_kit::bench::probe("dbg-launch"))
             .h(BUTTON_SIZE.height)
             .pl(px(8.0))
             .pr(px(10.0))
@@ -54,6 +56,8 @@ fn tabs(menu: &DebugMenu, cx: &mut Context<DebugMenu>) -> Div {
         let selected = menu.tab == which;
         div()
             .id(id)
+            .relative()
+            .children(tentacle_gpui_kit::bench::probe(id))
             .flex_1()
             .h(px(28.0))
             .flex()

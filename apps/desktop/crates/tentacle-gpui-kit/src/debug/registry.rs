@@ -43,15 +43,6 @@ pub fn add_action(cx: &mut App, action: DebugAction) {
     registry.actions.push(action);
 }
 
-/// Réserve une place de la référence : posée seulement si aucune zone n'a déjà pris cet
-/// identifiant (celle qui viendra après la remplace par `add_action`).
-pub fn offer(cx: &mut App, action: DebugAction) {
-    let registry = cx.default_global::<DebugRegistry>();
-    if !registry.actions.iter().any(|known| known.id == action.id) {
-        registry.actions.push(action);
-    }
-}
-
 /// Ajoute des sections au diagnostic (relues à chaque rafraîchissement du panneau).
 pub fn add_sections(cx: &mut App, sections: impl Fn(&App) -> Vec<DebugSection> + 'static) {
     cx.default_global::<DebugRegistry>().sections.push(Rc::new(sections));

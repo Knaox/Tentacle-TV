@@ -66,7 +66,7 @@ pub(super) fn head(menu: &DebugMenu, cx: &mut Context<DebugMenu>) -> Div {
                 .font_family(MONO)
                 .text_size(px(10.0))
                 .font_weight(FontWeight::BOLD)
-                .child(super::sections::shell_label()),
+                .child(tentacle_gpui_kit::debug::platform_traits(cx).shell_label()),
         );
     let (pin_icon, pin_tip, pin_color) = if menu.pinned {
         (
@@ -93,9 +93,20 @@ pub(super) fn head(menu: &DebugMenu, cx: &mut Context<DebugMenu>) -> Div {
         )
         .child(
             icon_button("dbg-copy", "Copier").on_click(cx.listener(|menu, _, _, cx| {
-                let text = super::sections::report(&menu.sections);
+                // Le rapport se relit à l'instant du geste (le panneau peut être sur « Actions »).
+                menu.refresh(cx);
+                let text = menu.report(cx);
+                // Le rapport va AUSSI dans un fichier : un presse-papiers n'est pas toujours à
+                // portée (une machine d'essai à distance, un banc sans clavier réel).
+                let written = super::report::write(&text);
                 cx.write_to_clipboard(ClipboardItem::new_string(text));
-                menu.say("diagnostic copié dans le presse-papiers".to_owned(), cx);
+                menu.say(
+                    match written {
+                        Some(path) => format!("diagnostic copié — aussi écrit : {}", path.display()),
+                        None => "diagnostic copié dans le presse-papiers".to_owned(),
+                    },
+                    cx,
+                );
             })),
         )
         .child(
