@@ -111,7 +111,8 @@ async fn carried(b: &mut Bench<'_>, report: &mut Report, load_id: u64) {
     let margin = rules::MARGIN + 4.0 - frame.shadow;
     let (zone, f0) = (window_size(b), b.frame());
     // La main porte la carte de 300 points vers la gauche et 200 vers le haut.
-    b.pull((f0.0 + f0.2 * 0.3, f0.1 + f0.3 * 0.75), (-300.0, -200.0), 14).await;
+    b.pull((f0.0 + f0.2 * 0.3, f0.1 + f0.3 * 0.75), (-300.0, -200.0), 14)
+        .await;
     let (f1, l1) = (b.frame(), layer(b));
     report.check(
         "porter la carte : elle suit la main, à sa taille, l'image avec elle",
@@ -126,7 +127,8 @@ async fn carried(b: &mut Bench<'_>, report: &mut Report, load_id: u64) {
     report.fact("place_retenue (part de la course, x / y)", format!("{spot:?}"));
     // Très loin dehors : elle s'arrête à la marge de la fenêtre, de chaque côté.
     let f = b.frame();
-    b.pull((f.0 + f.2 * 0.3, f.1 + f.3 * 0.75), (-6000.0, -4000.0), 10).await;
+    b.pull((f.0 + f.2 * 0.3, f.1 + f.3 * 0.75), (-6000.0, -4000.0), 10)
+        .await;
     let top_left = b.frame();
     let f = b.frame();
     b.pull((f.0 + f.2 * 0.3, f.1 + f.3 * 0.75), (6000.0, 4000.0), 10).await;
@@ -159,7 +161,8 @@ async fn carried(b: &mut Bench<'_>, report: &mut Report, load_id: u64) {
     // Le bouton d'ancrage : détachée (la superposition, repère de l'ÉCRAN), puis épinglée de nouveau.
     let press = |b: &mut Bench<'_>, docked: bool| {
         let _ = b.handle.update(b.cx, |s, _, cx| {
-            s.player.update(cx, |p, cx| p.pip_press(PipAction::SetDocked(docked), cx))
+            s.player
+                .update(cx, |p, cx| p.pip_press(PipAction::SetDocked(docked), cx))
         });
     };
     let mode = |b: &mut Bench<'_>| {
@@ -192,7 +195,10 @@ async fn carried(b: &mut Bench<'_>, report: &mut Report, load_id: u64) {
             && (card.0 + card.2 - (zone.0 - margin)).abs() < 1.0
             && p3.1 == load_id
             && p4.2 > p3.2 + 0.5,
-        format!("{again:?}, carte {card:?}, couche {}, {:.2} → {:.2} s", back["frame"], p3.2, p4.2),
+        format!(
+            "{again:?}, carte {card:?}, couche {}, {:.2} → {:.2} s",
+            back["frame"], p3.2, p4.2
+        ),
     );
 }
 

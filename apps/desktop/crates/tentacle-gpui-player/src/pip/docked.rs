@@ -151,7 +151,11 @@ mod tests {
         assert_eq!(clamp(&ZONE, CARD, 10.0, (5000.0, 5000.0)), (914.0, 584.0));
         assert_eq!(clamp(&ZONE, CARD, 10.0, (400.4, 300.6)), (400.0, 301.0));
         // Zone plus petite que la carte : collée au départ, jamais une place négative.
-        let tiny = Box2 { width: 300.0, height: 200.0, ..ZONE };
+        let tiny = Box2 {
+            width: 300.0,
+            height: 200.0,
+            ..ZONE
+        };
         assert_eq!(clamp(&tiny, CARD, 10.0, (120.0, 500.0)), (10.0, 50.0));
     }
 
@@ -170,10 +174,19 @@ mod tests {
 
     #[test]
     fn resizing_keeps_the_held_corner_still() {
-        let before = Box2 { x: 914.0, y: 584.0, width: 516.0, height: 306.0 };
+        let before = Box2 {
+            x: 914.0,
+            y: 584.0,
+            width: 516.0,
+            height: 306.0,
+        };
         let grown = resized(&ZONE, &before, (676.0, 396.0), 10.0, (true, true));
         assert_eq!((grown.x + grown.width, grown.y + grown.height), (1430.0, 890.0));
-        let left = Box2 { x: 10.0, y: 50.0, ..before };
+        let left = Box2 {
+            x: 10.0,
+            y: 50.0,
+            ..before
+        };
         let grown = resized(&ZONE, &left, (676.0, 396.0), 10.0, (false, false));
         assert_eq!((grown.x, grown.y), (10.0, 50.0));
     }

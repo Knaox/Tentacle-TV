@@ -32,7 +32,14 @@ pub fn card_size(video: (f64, f64), aspect: f64, zone: &Box2) -> (f64, f64) {
 impl PipWindow {
     /// Le PiP ancré dans la fenêtre de `main` : la carte d'une vidéo `video` dans `zone`, à la
     /// place `spot`. `scale` : l'échelle de la fenêtre de l'application.
-    pub fn adopt_docked(main: &WindowAnchor, zone: Box2, video: (f64, f64), aspect: f64, scale: f64, spot: Spot) -> Self {
+    pub fn adopt_docked(
+        main: &WindowAnchor,
+        zone: Box2,
+        video: (f64, f64),
+        aspect: f64,
+        scale: f64,
+        spot: Spot,
+    ) -> Self {
         let card = card_size(video, aspect, &zone);
         let host = Box::new(PipHost {
             surface: main.surface(),

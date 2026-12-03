@@ -122,11 +122,7 @@ impl Player {
     /// `step` sera appelé à la prochaine image de la fenêtre hôte, qui en dessinera une. Armé au
     /// tour suivant : cette fenêtre peut être celle qui nous appelle (la scène réduit depuis la
     /// fenêtre de l'application, alors en cours de mise à jour).
-    pub(super) fn host_frame(
-        &mut self,
-        cx: &mut Context<Self>,
-        step: fn(&mut Self, &mut Window, &mut Context<Self>),
-    ) {
+    pub(super) fn host_frame(&mut self, cx: &mut Context<Self>, step: fn(&mut Self, &mut Window, &mut Context<Self>)) {
         let (Some(host), me) = (self.pip_host_window(), cx.weak_entity()) else {
             return;
         };

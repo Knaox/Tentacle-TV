@@ -24,9 +24,9 @@ mod loading;
 mod overlay;
 mod view;
 mod view_buttons;
-mod view_input;
 #[cfg(target_os = "linux")]
 mod view_carry;
+mod view_input;
 #[cfg(target_os = "linux")]
 mod view_pull;
 

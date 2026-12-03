@@ -112,7 +112,10 @@ impl Player {
             return false;
         }
         if self.inner.surface.is_some() {
-            let (title, video) = (SharedString::from(labels.title.clone()), (request.width, request.height));
+            let (title, video) = (
+                SharedString::from(labels.title.clone()),
+                (request.width, request.height),
+            );
             // Ancrée dans la fenêtre de l'application ; impossible (ou demandée flottante) : la
             // superposition, dans le dernier coin choisi.
             let docked = request.mode == PipMode::Docked && self.open_pip_docked(video, title.clone(), None, cx);
@@ -152,11 +155,9 @@ impl Player {
                 layer: Layer::Overlay,
                 anchor: corner.anchor(),
                 margin: Some((margin, margin, margin, margin)),
-                // JAMAIS le clavier (le panneau non activant de macOS). « Au clic » ne suffit pas :
-                // KWin donne le clavier à une superposition qui l'accepte dès qu'elle paraît — la
-                // fenêtre de l'application devenait inactive, et GPUI bride une fenêtre inactive à
-                // 30 images par seconde : toute l'app traînait tant que le PiP était ouvert
-                // (mesuré : 33 à 50 ms entre deux images, contre 16,7). Espace reste à
+                // JAMAIS le clavier. « Au clic » ne suffit pas : KWin le donne à une superposition
+                // qui l'accepte dès qu'elle paraît — l'application, inactive, était bridée par GPUI
+                // à 30 images par seconde tant que le PiP était ouvert (mesuré). Espace reste à
                 // l'application (`stage/pip.rs`, `space_in_app`).
                 keyboard_interactivity: KeyboardInteractivity::None,
                 ..LayerShellOptions::default()

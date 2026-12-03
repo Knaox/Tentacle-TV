@@ -238,7 +238,13 @@ impl PipWindow {
 
     /// Une autre taille (molette) : la place VISÉE, dans son coin.
     pub fn retarget(&mut self, _mode: PipMode, video: (f64, f64)) -> Box2 {
-        let (w, h) = rules::window_size(video.0, video.1, self.aspect, &self.area.get(), rules::max_share(self.docked));
+        let (w, h) = rules::window_size(
+            video.0,
+            video.1,
+            self.aspect,
+            &self.area.get(),
+            rules::max_share(self.docked),
+        );
         let inset = 2.0 * PipFrame::of_platform().inset();
         self.boxed((w + inset, h + inset))
     }
