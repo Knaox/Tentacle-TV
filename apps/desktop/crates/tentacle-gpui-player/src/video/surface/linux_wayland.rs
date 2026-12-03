@@ -112,8 +112,12 @@ pub struct WaylandSurface {
     parts: Option<Parts>,
     /// La `wl_surface` de la fenêtre principale, où la vidéo revient après le PiP.
     home: wl_surface::WlSurface,
-    /// PiP : la fenêtre qui porte la vidéo (`PipHost`, vivant tant que le PiP l'est).
+    /// PiP : la fenêtre qui porte la vidéo (`PipHost`, vivant tant que le PiP l'est) ; `away` :
+    /// elle est passée sous une AUTRE fenêtre ; le dernier cadre prêté, et s'il attend, synchrone.
     lent: Option<*const PipHost>,
+    away: bool,
+    lent_frame: Option<(i32, i32)>,
+    lent_sync: bool,
     /// Le dernier cadre posé, visible, dans la fenêtre de l'application ; `held` : il vient de
     /// changer avec elle — synchrone jusqu'à ce que son image soit partie (`place.rs`).
     dest: Option<(i32, i32)>,
@@ -172,6 +176,9 @@ impl WaylandSurface {
             parts: Some(parts),
             home,
             lent: None,
+            away: false,
+            lent_frame: None,
+            lent_sync: false,
             dest: None,
             held: false,
             raised: false,
@@ -266,6 +273,10 @@ impl VideoSurface for WaylandSurface {
 
     fn release_frame(&mut self) {
         self.release_frame_now();
+    }
+
+    fn commit_host(&mut self) {
+        self.commit_host_now();
     }
 
     fn reclaim(&mut self) {

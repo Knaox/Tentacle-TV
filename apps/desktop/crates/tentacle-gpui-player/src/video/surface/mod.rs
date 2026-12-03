@@ -155,6 +155,10 @@ pub trait VideoSurface {
     /// Wayland : l'image de la fenêtre est partie, la surface redevient libre (`slot.rs`).
     #[cfg(target_os = "linux")]
     fn release_frame(&mut self) {}
+    /// Wayland, PiP ancré : la fenêtre de l'application dépose TOUT DE SUITE (sans tampon neuf) —
+    /// ce qui attend sur la vidéo prêtée (tampon de mpv, cadre, place) s'applique maintenant.
+    #[cfg(target_os = "linux")]
+    fn commit_host(&mut self) {}
     /// Windows : mpv crée SA chaîne d'échange, que la surface affiche.
     fn wants_swapchain(&self) -> bool {
         false

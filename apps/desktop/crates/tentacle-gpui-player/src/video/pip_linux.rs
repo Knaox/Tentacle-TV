@@ -1,17 +1,17 @@
-//! Le PiP de Linux (Wayland), côté lecteur : la fenêtre naît en SUPERPOSITION dans un coin de
+//! Le PiP de Linux (Wayland), côté lecteur. Par défaut il est ANCRÉ dans la fenêtre de
+//! l'application (`pip_docked.rs`) ; ce fichier porte ce qui est commun aux deux modes et le mode
+//! FLOTTANT (le bouton « détacher ») : la fenêtre naît en SUPERPOSITION dans un coin de
 //! l'écran (`pip/linux_window.rs`), la vidéo lui est prêtée ; un glisser franc vers un autre coin
 //! la ROUVRE là (la vidéo passe de l'une à l'autre, puis l'ancienne se ferme) ; la taille (molette,
 //! bord tiré) change sur place. Le compositeur pose la fenêtre, rien ne la déplace : c'est
 //! l'IMAGE qui vole du lecteur à son cadre, et retour (`pip_flight.rs`). Le dernier coin choisi
 //! sert au PiP suivant de la session.
 //!
-//! Changer de taille, en trois temps : la taille est DEMANDÉE (`resize_pip_linux` — GPUI la pose
-//! au tour suivant, sans attendre le compositeur) ; quand la fenêtre l'a prise (`pip_configured`),
-//! l'image prêtée s'y range, appliquée AVEC le dépôt suivant de la fenêtre, celui qui porte sa
-//! nouvelle taille (sous-surface synchrone : l'image ne devance ni ne suit son cadre d'une trame —
-//! ordre relu à la trace `WAYLAND_DEBUG`) ; la main posée (`SETTLE`), la sous-surface redevient
-//! libre et mpv rend à la nouvelle taille — une seule chaîne d'images refaite par geste, pas une
-//! par point tiré.
+//! Changer de taille (flottante), en trois temps : la taille est DEMANDÉE (`resize_pip_linux`) ;
+//! quand la fenêtre l'a prise (`pip_configured`), l'image prêtée s'y range, appliquée AVEC le
+//! dépôt suivant de la fenêtre (sous-surface synchrone : ni une trame avant, ni une après) ; la
+//! main posée (`SETTLE`), la sous-surface redevient libre et mpv rend à la nouvelle taille — une
+//! seule chaîne d'images refaite par geste, pas une par point tiré.
 
 use std::cell::Cell;
 use std::time::Duration;
@@ -22,7 +22,7 @@ use gpui::{
     WindowOptions, point, px, size,
 };
 
-use crate::contract::PipRequest;
+use crate::contract::{PipMode, PipRequest};
 use crate::pip::resize::Lead;
 use crate::pip::rules::{self, Box2};
 use crate::pip::{Corner, PipLabels, PipSnapshot, PipView, PipWindow};
@@ -43,6 +43,9 @@ pub(crate) fn last_corner() -> Corner {
 /// Sans geste depuis ce délai, le changement de taille est posé : mpv rend à la nouvelle taille.
 const SETTLE: Duration = Duration::from_millis(60);
 
+/// Le PiP ancré dans la fenêtre de l'application (le défaut).
+#[path = "pip_docked.rs"]
+mod docked;
 /// L'envol de l'image à l'entrée et au retour.
 #[path = "pip_flight.rs"]
 mod flight;
@@ -109,8 +112,13 @@ impl Player {
             return false;
         }
         if self.inner.surface.is_some() {
-            let title = SharedString::from(labels.title.clone());
-            self.open_pip_linux(last_corner(), (request.width, request.height), title, None, cx);
+            let (title, video) = (SharedString::from(labels.title.clone()), (request.width, request.height));
+            // Ancrée dans la fenêtre de l'application ; impossible (ou demandée flottante) : la
+            // superposition, dans le dernier coin choisi.
+            let docked = request.mode == PipMode::Docked && self.open_pip_docked(video, title.clone(), None, cx);
+            if !docked {
+                self.open_pip_linux(last_corner(), video, title, None, cx);
+            }
         }
         true
     }
@@ -127,7 +135,8 @@ impl Player {
     ) -> bool {
         // Sur l'écran de l'application ; une fenêtre PiP déjà ouverte (un autre coin) garde le sien.
         let (display_id, home) = screen::target(cx);
-        let area = self.inner.pip.as_ref().map(|pip| pip.area()).unwrap_or(home);
+        let floating = self.inner.pip.as_ref().filter(|pip| !pip.is_docked());
+        let area = floating.map(|pip| pip.area()).unwrap_or(home);
         let (w, h) = crate::pip::linux_window_size(video, self.inner.picture_aspect(), &area);
         let margin = px(rules::MARGIN as f32);
         let options = WindowOptions {
@@ -191,7 +200,7 @@ impl Player {
         }
         let flying = |pip: &PipWindow| pip.flight.borrow().is_some();
         if self.inner.pip.as_ref().is_some_and(flying) {
-            self.fly_in(handle, cx);
+            self.fly_in(cx);
         } else {
             // Pas d'envol : le cadre paraît tout de suite ; la vidéo est posée avec la première
             // image de la fenêtre, puis rendue à elle-même.
@@ -203,7 +212,9 @@ impl Player {
 
     /// Un glisser lâché : vers un autre coin, la fenêtre y est rouverte.
     pub(crate) fn pip_dragged(&mut self, dx: f64, dy: f64, cx: &mut Context<Self>) {
-        let Some(pip) = self.inner.pip.as_ref() else { return };
+        let Some(pip) = self.inner.pip.as_ref().filter(|pip| !pip.is_docked()) else {
+            return;
+        };
         let corner = pip.corner().after_drag(dx, dy, pip.size(), &pip.area());
         if corner == pip.corner() {
             return;
@@ -245,6 +256,9 @@ impl Player {
     pub(crate) fn resize_pip_linux(&mut self, to: Box2, cx: &mut Context<Self>) {
         let Some(pip) = self.inner.pip.as_ref() else { return };
         pip.request(&to);
+        if pip.is_docked() {
+            return self.place_card(to, cx); // dans NOTRE fenêtre : sans attendre le compositeur
+        }
         if let Some(handle) = self.pip_window {
             let _ = handle.update(cx, |_, window, _| {
                 window.resize(size(px(to.width as f32), px(to.height as f32)));
@@ -258,6 +272,9 @@ impl Player {
     /// appliquée avec le dépôt suivant de la fenêtre ; la sortie de mpv suit une fois la main posée.
     pub(crate) fn pip_configured(&mut self, width: f64, height: f64, scale: f64, cx: &mut Context<Self>) {
         let Some(pip) = self.inner.pip.as_ref() else { return };
+        if pip.is_docked() {
+            return self.popup_configured(width, height, cx);
+        }
         if !pip.configured((width, height), scale) {
             return;
         }

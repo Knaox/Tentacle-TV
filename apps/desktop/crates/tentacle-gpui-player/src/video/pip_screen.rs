@@ -7,12 +7,13 @@
 
 use std::cell::Cell;
 
-use gpui::{App, Context, DisplayId, PlatformDisplay};
+use gpui::{AnyWindowHandle, App, Context, DisplayId, PlatformDisplay};
 
 use crate::pip::flight::Home;
 use crate::pip::rules::Box2;
 
 use super::super::player::Player;
+use super::super::surface::WindowAnchor;
 
 thread_local! {
     /// L'écran de la fenêtre de l'application à la dernière réduction.
@@ -20,6 +21,13 @@ thread_local! {
     /// La fenêtre de l'application, telle que la scène l'a vue en dernier (à la réduction, puis à
     /// chacun de ses changements pendant le PiP) : l'envol de l'image en part et y revient.
     static WINDOW: Cell<Option<Home>> = const { Cell::new(None) };
+    /// Cette fenêtre elle-même : le PiP ancré est sa surface fille (`pip_docked.rs`).
+    static PARENT: Cell<Option<(AnyWindowHandle, WindowAnchor)>> = const { Cell::new(None) };
+}
+
+/// La fenêtre de l'application (sa poignée GPUI, sa surface Wayland) ; `None` : jamais dite.
+pub(super) fn parent() -> Option<(AnyWindowHandle, WindowAnchor)> {
+    PARENT.with(Cell::get)
 }
 
 /// La fenêtre de l'application ; jamais dite : une fenêtre flottante, à l'échelle 1.
@@ -70,6 +78,7 @@ impl Player {
     pub fn pip_home(window: &gpui::Window, band: f64, cx: &App) {
         use crate::pip::flight::HomeState;
         let display = window.display(cx);
+        PARENT.with(|parent| parent.set(WindowAnchor::of(window).map(|anchor| (window.window_handle(), anchor))));
         HOME.with(|home| home.set(display.and_then(|d| Some((d.id(), area_of(d.as_ref())?)))));
         let (fullscreen, size) = (window.is_fullscreen(), window.viewport_size());
         let (width, height) = (f64::from(f32::from(size.width)), f64::from(f32::from(size.height)));
@@ -95,6 +104,9 @@ impl Player {
     /// L'écran où la fenêtre PiP est vraiment posée : les bornes de taille en dépendent.
     pub(super) fn refresh_pip_area(&mut self, cx: &mut Context<Self>) {
         let Some(handle) = self.pip_window else { return };
+        if self.inner.pip.as_ref().is_some_and(|pip| pip.is_docked()) {
+            return; // ancrée : ses bornes sont celles de la fenêtre de l'application
+        }
         let area = handle
             .update(cx, |_, window, cx| window.display(cx).and_then(|d| area_of(d.as_ref())))
             .ok()

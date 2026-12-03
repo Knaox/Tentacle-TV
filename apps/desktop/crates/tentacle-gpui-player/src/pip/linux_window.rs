@@ -9,79 +9,27 @@
 //! deux bords d'en face se tirent (`resize.rs`). Deux tailles : celle DEMANDÉE (les gestes partent
 //! d'elle) et celle que la fenêtre A prise (son tampon, au tour suivant) — l'image suit la
 //! seconde, jamais en avance sur son cadre. Décision de Damien du 02/12/2026 : la superposition.
+//!
+//! Depuis le 04/12/2026 c'est le mode FLOTTANT ; le défaut est le mode ANCRÉ (`linux_docked.rs`) :
+//! une carte DANS la fenêtre de l'application, qui la suit et s'y déplace — la même `PipWindow`,
+//! dont le cadre est alors celui de la carte dans la fenêtre (`origin`), plus celui d'une fenêtre.
 
 use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 
-use gpui::layer_shell::Anchor;
-
+use super::docked::Spot;
 use super::flight::Perch;
 use super::geometry::PipFrame;
 use super::linux_flight::{Flight, Swap};
-use super::resize::{self, Grips, Lead};
+use super::resize::{self, Lead};
 use super::rules::{self, Box2, WidthLimits};
 use crate::contract::PipMode;
 use crate::video::surface::{PipHost, RectPt, WindowAnchor};
 
-/// Le coin de l'écran où la fenêtre est posée.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Corner {
-    TopLeft,
-    TopRight,
-    BottomLeft,
-    #[default]
-    BottomRight,
-}
-
-impl Corner {
-    pub fn anchor(self) -> Anchor {
-        match self {
-            Self::TopLeft => Anchor::TOP | Anchor::LEFT,
-            Self::TopRight => Anchor::TOP | Anchor::RIGHT,
-            Self::BottomLeft => Anchor::BOTTOM | Anchor::LEFT,
-            Self::BottomRight => Anchor::BOTTOM | Anchor::RIGHT,
-        }
-    }
-
-    fn right(self) -> bool {
-        matches!(self, Self::TopRight | Self::BottomRight)
-    }
-
-    fn bottom(self) -> bool {
-        matches!(self, Self::BottomLeft | Self::BottomRight)
-    }
-
-    /// Les bords libres d'une fenêtre tenue par ce coin.
-    pub fn grips(self) -> Grips {
-        Grips::facing(self.right(), self.bottom())
-    }
-
-    fn of(right: bool, bottom: bool) -> Self {
-        match (right, bottom) {
-            (false, false) => Self::TopLeft,
-            (true, false) => Self::TopRight,
-            (false, true) => Self::BottomLeft,
-            (true, true) => Self::BottomRight,
-        }
-    }
-
-    /// Le coin visé par un glisser de `(dx, dy)` points depuis ce coin, dans `area` : le centre de
-    /// la fenêtre, déplacé d'autant, choisit sa moitié d'écran sur chaque axe.
-    pub fn after_drag(self, dx: f64, dy: f64, window: (f64, f64), area: &Box2) -> Self {
-        let (w, h) = window;
-        let cx = if self.right() {
-            area.width - rules::MARGIN - w / 2.0
-        } else {
-            rules::MARGIN + w / 2.0
-        } + dx;
-        let cy = if self.bottom() {
-            area.height - rules::MARGIN - h / 2.0
-        } else {
-            rules::MARGIN + h / 2.0
-        } + dy;
-        Self::of(cx > area.width / 2.0, cy > area.height / 2.0)
-    }
-}
+/// Le coin qui tient la fenêtre, et ce qu'un glisser en fait.
+#[path = "linux_corner.rs"]
+mod corner;
+pub use corner::Corner;
 
 /// La taille de la FENÊTRE (la vidéo et son cadre) pour une vidéo demandée, bornée par l'écran.
 pub fn window_size(video: (f64, f64), aspect: f64, area: &Box2) -> (f64, f64) {
@@ -89,6 +37,10 @@ pub fn window_size(video: (f64, f64), aspect: f64, area: &Box2) -> (f64, f64) {
     let inset = PipFrame::of_platform().inset();
     (w + 2.0 * inset, h + 2.0 * inset)
 }
+
+/// Le PiP ancré dans la fenêtre de l'application.
+#[path = "linux_docked.rs"]
+mod docked_card;
 
 pub struct PipWindow {
     /// Stable (en boîte) : la surface vidéo prêtée en garde l'adresse.
@@ -101,6 +53,14 @@ pub struct PipWindow {
     size: Cell<(f64, f64)>,
     /// La taille que la fenêtre A prise (celle de son tampon) : l'image la suit.
     shown: Cell<(f64, f64)>,
+    /// Ancrée : `area` est la zone de la page (repère de la fenêtre de l'application), `origin` le
+    /// coin haut-gauche de la carte dans cette fenêtre, `spot` sa place retenue.
+    docked: bool,
+    origin: Cell<(f64, f64)>,
+    spot: Cell<Spot>,
+    /// La largeur de vidéo VOULUE (le dernier geste) : une fenêtre rétrécie borne la carte, la
+    /// même fenêtre regrandie la lui rend.
+    wish: Cell<f64>,
     /// L'envol en cours de l'image (entrée, retour au lecteur) : `linux_flight.rs`.
     pub(crate) flight: RefCell<Option<Flight>>,
     /// Le glissement en cours de la TAILLE (un cran de molette) : `video/pip_glide.rs`.
@@ -120,6 +80,7 @@ impl PipWindow {
             surface: anchor.surface(),
             scale: Cell::new(anchor.scale().max(scale)),
             picture: Cell::new(RectPt::default()),
+            above: false,
         });
         let pip = Self {
             host,
@@ -128,6 +89,10 @@ impl PipWindow {
             area: Cell::new(area),
             size: Cell::new(size),
             shown: Cell::new(size),
+            docked: false,
+            origin: Cell::new((0.0, 0.0)),
+            spot: Cell::new(Spot::default()),
+            wish: Cell::new(0.0),
             flight: RefCell::new(None),
             glide: RefCell::new(None),
             swap: Cell::new(None),
@@ -164,11 +129,11 @@ impl PipWindow {
 
     /// L'image occupe la fenêtre (telle qu'elle est posée) moins son cadre.
     fn place_picture(&self) {
-        let (w, h) = self.shown.get();
+        let ((w, h), (x, y)) = (self.shown.get(), self.origin.get());
         let inset = PipFrame::of_platform().inset();
         self.host.picture.set(RectPt {
-            x: inset,
-            y: inset,
+            x: x + inset,
+            y: y + inset,
             width: (w - 2.0 * inset).max(1.0),
             height: (h - 2.0 * inset).max(1.0),
         });
@@ -176,6 +141,9 @@ impl PipWindow {
 
     /// Le cadre d'une fenêtre de cette taille, repère de l'écran (place supposée : son coin, à la marge).
     fn boxed(&self, (w, h): (f64, f64)) -> Box2 {
+        if self.docked {
+            return self.docked_box((w, h));
+        }
         let a = self.area.get();
         Box2 {
             x: if self.corner.right() {
@@ -196,6 +164,7 @@ impl PipWindow {
     /// Une taille demandée (une fenêtre en superposition ne se déplace pas).
     pub fn request(&self, b: &Box2) {
         self.size.set((b.width, b.height));
+        self.wish.set(b.width - 2.0 * PipFrame::of_platform().inset());
     }
 
     /// La fenêtre a pris la taille `size`, à l'échelle `scale` de son écran : l'image s'y range.
@@ -216,13 +185,22 @@ impl PipWindow {
         ((w - 2.0 * inset).max(1.0), (h - 2.0 * inset).max(1.0))
     }
 
-    /// Toujours flottante : l'ancrage à l'application est impossible sous Wayland.
     pub fn mode(&self) -> PipMode {
-        PipMode::Floating
+        match self.docked {
+            true => PipMode::Docked,
+            false => PipMode::Floating,
+        }
     }
 
+    /// Le coin qui la tient : celui de l'écran (flottante), le plus proche de la zone (ancrée).
     pub fn corner(&self) -> Corner {
-        self.corner
+        match self.docked {
+            true => {
+                let (right, bottom) = super::docked::held(self.spot.get());
+                Corner::of(right, bottom)
+            }
+            false => self.corner,
+        }
     }
 
     pub fn area(&self) -> Box2 {
@@ -238,15 +216,18 @@ impl PipWindow {
         self.size.get()
     }
 
-    /// Les bornes de la largeur de la vidéo, sur cet écran.
+    /// Les bornes de la largeur de la vidéo : sur cet écran, ou dans la fenêtre (ancrée).
     pub fn limits(&self) -> WidthLimits {
-        rules::width_limits(self.aspect, &self.area.get(), rules::MAX_SHARE_FLOATING)
+        rules::width_limits(self.aspect, &self.area.get(), rules::max_share(self.docked))
     }
 
     /// Bancs : le cadre de la fenêtre à l'écran, telle qu'elle est POSÉE (x, y, largeur, hauteur ;
     /// points, haut à gauche).
     pub fn frame(&self) -> (f64, f64, f64, f64) {
-        let b = self.boxed(self.shown.get());
+        let b = match self.docked {
+            true => self.card(),
+            false => self.boxed(self.shown.get()),
+        };
         (b.x, b.y, b.width, b.height)
     }
 
@@ -257,7 +238,9 @@ impl PipWindow {
 
     /// Une autre taille (molette) : la place VISÉE, dans son coin.
     pub fn retarget(&mut self, _mode: PipMode, video: (f64, f64)) -> Box2 {
-        self.boxed(window_size(video, self.aspect, &self.area.get()))
+        let (w, h) = rules::window_size(video.0, video.1, self.aspect, &self.area.get(), rules::max_share(self.docked));
+        let inset = 2.0 * PipFrame::of_platform().inset();
+        self.boxed((w + inset, h + inset))
     }
 
     /// Un bord tiré : la main demande une FENÊTRE de taille `proposed` ; la place visée, au ratio

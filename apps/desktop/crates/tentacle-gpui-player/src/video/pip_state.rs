@@ -61,6 +61,13 @@ impl Player {
             .is_ok()
     }
 
+    /// Bancs (Linux) : le mode de la fenêtre PiP ouverte — ancrée dans la fenêtre de l'application,
+    /// ou flottante (la superposition).
+    #[cfg(target_os = "linux")]
+    pub fn pip_mode(&self) -> Option<crate::contract::PipMode> {
+        self.inner.pip.as_ref().map(|pip| pip.mode())
+    }
+
     /// Bancs : le cadre de la fenêtre PiP à l'écran (x, y, largeur, hauteur), si elle est ouverte.
     pub fn pip_frame(&self) -> Option<(f64, f64, f64, f64)> {
         #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
