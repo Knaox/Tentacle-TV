@@ -11,6 +11,7 @@ mod capsules;
 mod cursor;
 mod end_rating;
 mod episodes;
+mod fullscreen_scope;
 mod hdr_steps;
 mod input;
 mod layers;
@@ -79,6 +80,8 @@ pub struct PlayerStage {
     pip_width: Option<f64>,
     /// Au retour d'une incrustation prise en plein écran : y revenir à la prochaine image.
     fullscreen_due: bool,
+    /// La fenêtre telle que le lecteur l'a trouvée : il ne rend que le plein écran qu'il a pris.
+    fullscreen_scope: fullscreen_scope::FullscreenScope,
     /// L'état « en pause » de la dernière image : son changement réveille les commandes.
     was_paused: bool,
     /// Ce que la page de départ a remis du titre ouvert (titre, ligne, image de l'attente).
@@ -125,6 +128,7 @@ pub fn stage(cx: &mut App) -> Entity<PlayerStage> {
         pip_focus: cx.focus_handle(),
         pip_width: None,
         fullscreen_due: false,
+        fullscreen_scope: fullscreen_scope::FullscreenScope::default(),
         was_paused: true,
         arrived: waiting::Arrived::default(),
         quality: quality_notice::QualityNotice::default(),
@@ -132,12 +136,7 @@ pub fn stage(cx: &mut App) -> Entity<PlayerStage> {
         problem: problem::ProblemState::default(),
         end_rating: end_rating::EndRating::default(),
         wt: wt_port::WtPort::default(),
-        // La navigation quitte le lecteur : la lecture se ferme (dernière position rapportée).
-        _route: route::observe(cx, |stage: &mut PlayerStage, cx| {
-            if stage.is_open() && !stage.in_pip() && !route::current(cx).path.starts_with("/watch/") {
-                stage.close_because("route", cx);
-            }
-        }),
+        _route: route::observe(cx, PlayerStage::on_route),
     });
     cx.set_global(GlobalStage(stage.clone()));
     stage
@@ -171,6 +170,7 @@ impl PlayerStage {
             // Le titre déjà en lecture — réduit en incrustation, il revient dans la page, et son
             // clavier avec lui.
             self.return_from_pip(cx);
+            self.fullscreen_scope.enter_in(window);
             window.focus(&self.focus, cx);
             return;
         }
@@ -185,6 +185,7 @@ impl PlayerStage {
             return;
         }
         self.close_because("other-title", cx);
+        self.fullscreen_scope.enter_in(window);
         self.arrived = waiting::Arrived::of(cx, &target.item_id);
         // D-12 : une lecture s'ouvre, l'aperçu d'une carte (souris dessus ou partie) s'arrête.
         crate::preview::player(cx).update(cx, |preview, cx| preview.release_any(cx));
