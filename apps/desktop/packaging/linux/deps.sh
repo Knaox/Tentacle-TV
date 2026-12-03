@@ -64,8 +64,9 @@ meson_lib libplacebo "$src/libplacebo" -Dvulkan=enabled -Dvulkan-registry=/usr/s
 
 # FFmpeg : les composants de la coquille, le matériel de Linux à la place de VideoToolbox.
 # `vp9_vulkan` (3 déc. 2026) : NVIDIA comme RADV décodent VP9 par Vulkan Video ; sans lui, VP9 partait
-# en VA-API — sur un poste NVIDIA + iGPU, décodé par l'AUTRE carte (1 738 Mo de mémoire vidéo et
-# +310 Mo de mémoire système pour un 4K, mesuré) —, sinon en logiciel.
+# en VA-API — avec le pilote NVIDIA, celle de `nvidia-vaapi-driver` quand il est installé (NVDEC derrière
+# VA-API : un second contexte de décodage, les images repassées par dmabuf — 1 738 Mo de mémoire vidéo
+# et +310 Mo de mémoire système pour un 4K, mesuré) —, sinon en logiciel.
 # NVDEC n'y est pas, exprès : il ne servirait qu'à ce que Vulkan Video ne prend pas (MPEG-2, VC-1,
 # MPEG-4, VP8 — de la définition standard ou HD à faible coût en logiciel), au prix d'un contexte
 # CUDA par lecture (mémoire système et vidéo en plus) et d'en-têtes de plus dans la chaîne.
