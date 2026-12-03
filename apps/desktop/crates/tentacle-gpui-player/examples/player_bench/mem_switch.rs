@@ -6,6 +6,8 @@
 //!
 //! `TENTACLE_PLAYER_FILE` : le premier flux ; `TENTACLE_BENCH_SWITCH_FILE` : le second, ouvert à
 //! la position atteinte ; `TENTACLE_BENCH_PLAY_SECS` : la durée de chaque phase (40) ;
+//! `TENTACLE_BENCH_SWITCHES` : le nombre de changements, en alternant les deux flux (1 ; impair :
+//! on finit sur le second) — dans l'app, chaque changement de qualité laissait 20 à 40 Mo derrière lui ;
 //! `TENTACLE_BENCH_MAX_CARRIED_MIB` : ce que le second a le droit de garder du premier, en mémoire
 //! anonyme, contre sa propre lecture seule (30).
 use gpui::{App, AsyncApp, WindowHandle};
@@ -92,12 +94,14 @@ async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut R
     let second_url = std::env::var("TENTACLE_BENCH_SWITCH_FILE").expect("TENTACLE_BENCH_SWITCH_FILE : le second flux");
     let seconds = env_number("TENTACLE_BENCH_PLAY_SECS", 40.0) as u64;
     let allowed = env_number("TENTACLE_BENCH_MAX_CARRIED_MIB", 30.0);
+    // Impair : l'épreuve finit sur le second flux, celui qu'elle rejoue seul.
+    let switches = (env_number("TENTACLE_BENCH_SWITCHES", 1.0) as usize).max(1) | 1;
 
     breathe(handle, cx, 2000).await;
     report.fact("memoire_avant", Memory::now());
 
     // Le premier flux (la lecture directe), puis le second À SA SUITE, dans le même cœur.
-    let first = open(handle, cx, first_url, 0.0).await;
+    let first = open(handle, cx, first_url.clone(), 0.0).await;
     report.check(
         "premier flux : première image",
         first.is_some(),
@@ -107,17 +111,28 @@ async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut R
         return;
     }
     let direct = play(handle, cx, "premier flux", seconds).await;
-    let position: f64 = mpv(handle, cx, "time-pos").parse().unwrap_or(0.0);
-    let switched = open(handle, cx, second_url.clone(), position).await;
-    report.check(
-        "second flux à la suite : première image",
-        switched.is_some(),
-        format!("{switched:.0?} ms"),
-    );
-    if switched.is_none() {
-        return;
+    // Les changements : le second flux, puis le premier, puis le second… — chacun à la position
+    // atteinte, dans le même cœur. Le dernier ouvert est toujours le SECOND (un nombre impair).
+    let mut after = direct;
+    let mut position = 0.0;
+    for change in 1..=switches {
+        position = mpv(handle, cx, "time-pos").parse().unwrap_or(position);
+        let (name, url) = if change % 2 == 1 {
+            ("second flux, à la suite", second_url.clone())
+        } else {
+            ("premier flux, de retour", first_url.clone())
+        };
+        let switched = open(handle, cx, url, position).await;
+        report.check(
+            &format!("changement {change} : première image"),
+            switched.is_some(),
+            format!("{switched:.0?} ms"),
+        );
+        if switched.is_none() {
+            return;
+        }
+        after = play(handle, cx, name, seconds).await;
     }
-    let after = play(handle, cx, "second flux, à la suite", seconds).await;
     report.fact("arrêt", stop(handle, cx).await);
 
     // Le second flux SEUL (un cœur neuf), à la même position : la référence.
