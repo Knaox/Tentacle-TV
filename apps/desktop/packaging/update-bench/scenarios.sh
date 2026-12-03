@@ -42,11 +42,22 @@ scenario_click() {
   check "l'avis paraît" wait_view 60 prompt propose
   sleep 2
   click_update
+  # Copie prête : la pose est immédiate. L'avis MONTRE d'abord l'installation (l'anneau dans le
+  # bouton, « Installation de… ») — capturée au vol, avant la relance.
+  shot installation
+  check "l'avis annonce l'installation avant de poser la copie" app_said "installation annoncée"
   check "un clic sur « Mettre à jour » : l'assistant échange les copies" wait_until 40 "échange" helper_said "$label_next en place"
   check "l'app revient seule en $label_next" wait_view 40 current "$label_next"
   pgrep -af -- "--user-data=$profile" >"$logs/relance.txt" || true
   check "sur l'écran où l'on était (la connexion)" grep -q -- "--resume-route=/login" "$logs/relance.txt"
+  # Le journal de l'app RELANCÉE est celui de l'assistant (`relaunched.log`), pas `app.log`.
+  check "au retour, « Mise à jour installée » est annoncée" wait_until 20 "l'annonce" grep -q "« Mise à jour installée » annoncée" "$profile/update/relaunched.log"
+  sleep 1; shot installee
+  check "l'appareil retient le paquet lancé ($label_next)" grep -q "tentacle_app_last_run[^,}]*$version+$((n + 1))" "$profile/tentacle-store.json"
   check "elle tient : ancienne copie effacée" wait_until 40 "ancienne copie effacée" no_leftover
+  # « À propos » : la version dit son build, la section « Mises à jour » son état (pour l'œil).
+  python3 "$root/apps/desktop/bench/ask.py" "$bench_port" '{"op":"go","route":"/about"}' >/dev/null 2>&1 || true
+  sleep 12; shot apropos
   finish
 }
 

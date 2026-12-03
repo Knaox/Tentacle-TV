@@ -6,7 +6,9 @@
 # un dossier jetable, lancée dans un KWin VIRTUEL (rien ne paraît ni ne s'entend sur la session) :
 #
 #   nominal   l'avis paraît → « Mettre à jour » → échange → relance en N+1 → essai → ancienne copie effacée
-#   click     le même, par un VRAI clic sur le bouton de l'avis (canal de banc)
+#   click     le même, par un VRAI clic sur le bouton de l'avis (canal de banc) : l'installation est
+#             MONTRÉE avant la pose, « Mise à jour installée » est annoncée au retour, le paquet lancé
+#             est retenu sur l'appareil (captures `installation`, `installee`, `apropos`)
 #   corrupt   archive servie corrompue : refusée, rien ne change, on réessaiera
 #   same      flux au MÊME build : rien          lower   flux à un build INFÉRIEUR : rien
 #   dies      le build suivant meurt au démarrage : retour à N, « annulée », plus jamais proposé
@@ -17,6 +19,10 @@
 #   … linux.sh build | run [parcours…]
 #   … linux.sh demo     POUR VOIR, de ses yeux : installe N dans un dossier jetable, sert N+1 en boucle
 #                       locale et dit la commande qui ouvre l'app sur la VRAIE session (Ctrl-C pour finir)
+#
+# `build` passe par `linux/package.sh` SUR LE POSTE : il lui faut gcc et patchelf. Sur un système
+# immuable qui ne les a pas (Bazzite), construire les deux paquets dans un conteneur avec les variables
+# de `build_one`, vers <banc>/dist-<N> et dist-<N+1>, puis `run` (qui ne construit rien).
 #
 # Réglages : TENTACLE_UPDATE_BENCH (dossier du banc, défaut ~/.cache/tentacle-test/update-e2e),
 # _PORT (flux, 5781), _CHANNEL_PORT (canal de banc, 5780), _SOCKET (wl-tcs-maj-banc), _BUILD (N, 1000),

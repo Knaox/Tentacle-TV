@@ -126,6 +126,13 @@ impl Installer {
         self.state_dir.join(PROBATION_FILE)
     }
 
+    /// Ce lancement est-il le PREMIER de la version que l'assistant vient de poser (en essai, pas
+    /// encore dite en bonne santé) ? À lire AVANT `check_probation`, qui compte ce lancement.
+    pub fn just_installed(&self, current: &str) -> bool {
+        Probation::load(&self.probation_file())
+            .is_some_and(|p| p.version == current && !p.healthy && p.launches == 0 && p.rolled_back.is_empty())
+    }
+
     /// Au lancement : la version posée a-t-elle été abandonnée (`Err(version)` : à dire au
     /// moteur), tient-elle (`Ok(true)`), ou faut-il QUITTER pour revenir en arrière (`Ok(false)`) ?
     pub fn check_probation(&self, current: &str) -> Result<bool, String> {

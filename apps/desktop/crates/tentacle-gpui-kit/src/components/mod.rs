@@ -27,6 +27,7 @@ mod skeleton;
 /// La liste réordonnable au glisser-déposer.
 pub mod sortable;
 mod spaced;
+mod spinner;
 mod state;
 mod surface_scope;
 mod surfaces;
@@ -56,6 +57,7 @@ pub use settings_shell::{SettingsShell, ShellSection};
 pub use skeleton::skeleton;
 pub use sortable::Sortable;
 pub use spaced::{Spaced, spaced};
+pub use spinner::spinner;
 pub use state::{empty_state, error_state, loading_state};
 pub use surface_scope::{SurfaceScope, on_surface, surface_scope};
 pub use surfaces::{check, eyebrow, kbd, menu_check, panel, panel_opaque, scrim, sheet, tile};

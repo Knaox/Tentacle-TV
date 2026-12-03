@@ -11,7 +11,7 @@ use tentacle_gpui_kit::{t, theme};
 
 use super::skin::{self, FG_2, FG_3};
 use super::words::{button_words, channel_hint, localized, phase_words};
-use super::{act, press};
+use super::{act, installed, press};
 
 /// La référence ne montre que les quatre premières nouveautés.
 const NOTE_LINES: usize = 4;
@@ -26,6 +26,10 @@ fn title_of(view: &AppUpdateView) -> String {
 }
 
 fn body_of(view: &AppUpdateView) -> String {
+    // La pose : dite en entier (« Redémarrage… » seul ne disait pas ce qui se passait).
+    if view.installing && view.phase == AppUpdatePhase::Applying {
+        return t!("appUpdate:applyingBody", version = view.version);
+    }
     if let Some(phase) = phase_words(view).filter(|_| view.installing) {
         return phase;
     }
@@ -48,8 +52,27 @@ fn note_lines(notes: &str) -> Vec<String> {
         .collect()
 }
 
-/// Le cadre de l'avis : l'icône, le texte, la croix, puis ce qui prend toute la largeur.
-fn toast(warn: bool, head: Div, close: Option<AnyElement>, wide: Vec<AnyElement>) -> Div {
+/// La croix d'un avis.
+fn close_button(id: &'static str, on_click: impl Fn(&mut gpui::App) + 'static) -> AnyElement {
+    div()
+        .id(id)
+        .title(t!("common:close"))
+        .size(px(32.0))
+        .mt(px(-4.0))
+        .mr(px(-4.0))
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded(theme::RADIUS_PILL)
+        .cursor_pointer()
+        .hover(|style| style.bg(tentacle_gpui_kit::theme::hex_alpha(0xFFFFFF, 0.09)))
+        .child(icon(Icon::XBold, px(14.0), FG_2))
+        .on_click(move |_, _, cx| on_click(cx))
+        .into_any_element()
+}
+
+/// Le cadre de l'avis : le rond de l'icône, le texte, la croix, puis ce qui prend toute la largeur.
+fn toast(badge: Div, head: Div, close: Option<AnyElement>, wide: Vec<AnyElement>) -> Div {
     skin::panel()
         .absolute()
         .right(px(20.0))
@@ -68,7 +91,7 @@ fn toast(warn: bool, head: Div, close: Option<AnyElement>, wide: Vec<AnyElement>
                 .flex()
                 .items_start()
                 .gap(px(12.0))
-                .child(skin::badge(warn, false))
+                .child(badge)
                 .child(head.flex_1().min_w_0())
                 .children(close),
         )
@@ -80,23 +103,9 @@ pub fn update_notice(view: &AppUpdateView) -> AnyElement {
     let head = div()
         .child(skin::title(title_of(view)))
         .child(skin::body(body_of(view)));
-    let close = view.can_postpone.then(|| {
-        div()
-            .id("app-update-close")
-            .title(t!("common:close"))
-            .size(px(32.0))
-            .mt(px(-4.0))
-            .mr(px(-4.0))
-            .flex()
-            .items_center()
-            .justify_center()
-            .rounded(theme::RADIUS_PILL)
-            .cursor_pointer()
-            .hover(|style| style.bg(tentacle_gpui_kit::theme::hex_alpha(0xFFFFFF, 0.09)))
-            .child(icon(Icon::XBold, px(14.0), FG_2))
-            .on_click(|_, _, cx| act(AppUpdateAction::Later, cx))
-            .into_any_element()
-    });
+    let close = view
+        .can_postpone
+        .then(|| close_button("app-update-close", |cx| act(AppUpdateAction::Later, cx)));
     let mut wide: Vec<AnyElement> = Vec::new();
     if let Some(done) = view.progress.filter(|_| view.phase == AppUpdatePhase::Downloading) {
         wide.push(skin::gauge((done * 100.0).round() as u32).into_any_element());
@@ -147,7 +156,8 @@ pub fn update_notice(view: &AppUpdateView) -> AnyElement {
         |_, _, cx| press(cx),
     ));
     wide.push(buttons.into_any_element());
-    if normal || view.has_notes_page {
+    // Pendant l'installation : ni réglage ni page, l'app redémarre.
+    if (normal || view.has_notes_page) && !view.installing {
         let mut links = div().flex().flex_wrap().justify_between().gap(px(12.0));
         if normal {
             links = links.child(skin::link(
@@ -167,7 +177,26 @@ pub fn update_notice(view: &AppUpdateView) -> AnyElement {
     div()
         .absolute()
         .inset_0()
-        .child(toast(warn, head, close, wide))
+        .child(toast(skin::badge(warn, false), head, close, wide))
+        .into_any_element()
+}
+
+/// « Mise à jour installée » : le premier lancement du paquet qui vient d'être posé — dit une fois,
+/// retiré seul. `build` : 0 quand le paquet n'en porte pas.
+pub fn installed(version: &str, build: u64) -> AnyElement {
+    let body = if build > 0 {
+        t!("appUpdate:installedBodyBuild", version = version, build = build)
+    } else {
+        t!("appUpdate:installedBody", version = version)
+    };
+    let head = div()
+        .child(skin::title(t!("appUpdate:installedTitle")))
+        .child(skin::body(body));
+    let close = close_button("app-update-installed-close", installed::dismiss);
+    div()
+        .absolute()
+        .inset_0()
+        .child(toast(skin::done_badge(), head, Some(close), Vec::new()))
         .into_any_element()
 }
 
@@ -187,6 +216,11 @@ pub fn rolled_back(version: &str) -> AnyElement {
     div()
         .absolute()
         .inset_0()
-        .child(toast(true, head, None, vec![ack.into_any_element()]))
+        .child(toast(
+            skin::badge(true, false),
+            head,
+            None,
+            vec![ack.into_any_element()],
+        ))
         .into_any_element()
 }

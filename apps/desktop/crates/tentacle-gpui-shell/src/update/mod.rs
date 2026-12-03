@@ -17,6 +17,7 @@ mod bench_files;
 pub mod channel;
 pub mod driver;
 pub mod feed;
+pub mod fresh;
 pub mod install;
 mod start;
 mod trial;
@@ -24,19 +25,11 @@ mod trial;
 pub use install::on_quit;
 pub use start::{drive, resume_route};
 
-/// Le NUMÉRO DE BUILD de ce paquet, COMPILÉ (`TENTACLE_PACKAGE_BUILD` : la CI y met les minutes
-/// depuis le 2024-01-01, le même nombre que le CFBundleVersion de macOS) ; 0 : inconnu (un
-/// binaire de développement). Il ne compte que sur le canal `dev` du flux, où un paquet ne
-/// change pas de version (`tentacle-core` `app_update/release.rs`).
+/// Le NUMÉRO DE BUILD de ce paquet, COMPILÉ (règle de lecture : `kit::package`, la même pour « À propos ») ;
+/// 0 : inconnu (un binaire de développement). Pour le flux, il ne compte que sur le canal `dev`, où
+/// un paquet ne change pas de version (`tentacle-core` `app_update/release.rs`).
 pub fn build_number() -> u64 {
-    parse_build(option_env!("TENTACLE_PACKAGE_BUILD"))
-}
-
-/// Des chiffres seulement, sans zéro en tête ; tout le reste se lit « inconnu ».
-fn parse_build(text: Option<&str>) -> u64 {
-    text.filter(|text| !text.starts_with('0') && text.bytes().all(|b| b.is_ascii_digit()))
-        .and_then(|text| text.parse().ok())
-        .unwrap_or(0)
+    tentacle_gpui_kit::package::build_of(option_env!("TENTACLE_PACKAGE_BUILD"))
 }
 
 /// Ce que `--build-info` dit en plus de ce que portent les comptes (`base`, un objet JSON) : le
@@ -87,23 +80,6 @@ pub fn open_external(url: &str) -> std::io::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    fn the_compiled_build_is_digits_only_and_anything_else_is_unknown() {
-        assert_eq!(super::parse_build(Some("1538123")), 1_538_123);
-        for odd in [
-            None,
-            Some(""),
-            Some("0"),
-            Some("012"),
-            Some("12a"),
-            Some("-3"),
-            Some("1.5"),
-            Some(" 7"),
-        ] {
-            assert_eq!(super::parse_build(odd), 0, "{odd:?}");
-        }
-    }
-
     #[test]
     fn the_build_info_keeps_what_the_accounts_said_and_adds_the_build() {
         let said: serde_json::Value =

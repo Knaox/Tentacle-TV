@@ -39,6 +39,8 @@ pub mod layers;
 pub mod motion;
 /// Les prises : une vue qu'une zone fabrique et qu'une autre monte (les pages d'extension).
 pub mod outlet;
+/// Ce paquet, tel qu'il a été compilé (son numéro de build).
+pub mod package;
 pub mod page;
 pub mod paint;
 pub mod playback;

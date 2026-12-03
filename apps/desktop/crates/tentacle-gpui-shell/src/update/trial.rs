@@ -8,6 +8,10 @@ use super::install::{Installer, set_on_trial};
 
 pub async fn begin(client: &Client, installer: Option<&Installer>, current: &str) {
     let Some(installer) = installer else { return };
+    // Le premier lancement d'un paquet tout juste posé : l'écran le dira (`fresh`, `update_ui`).
+    if installer.just_installed(current) {
+        super::fresh::mark_just_installed();
+    }
     match installer.check_probation(current) {
         Err(version) => {
             eprintln!("[update] {version} abandonnée : retour à {current}");

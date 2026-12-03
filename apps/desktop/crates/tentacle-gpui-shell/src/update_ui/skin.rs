@@ -7,6 +7,7 @@ use gpui::{
     AnyElement, App, BoxShadow, ClickEvent, Div, FontWeight, Hsla, Rgba, SharedString, Window, div, linear_color_stop,
     linear_gradient, point, prelude::*, px, relative,
 };
+use tentacle_gpui_kit::components::spinner;
 use tentacle_gpui_kit::icons::{Icon, icon};
 use tentacle_gpui_kit::theme::{self, hex, hex_alpha};
 
@@ -59,12 +60,21 @@ pub fn body(text: String) -> Div {
 
 /// Le rond de l'icône : 36 dans un avis, 44 dans l'écran plein ; ambre quand l'avis prévient.
 pub fn badge(warn: bool, large: bool) -> Div {
-    let (bg, ink) = if warn {
-        (hex_alpha(0xFBBF24, 0.16), hex(0xFBBF24))
+    let (glyph, bg, ink) = if warn {
+        (Icon::ShieldWarning, hex_alpha(0xFBBF24, 0.16), hex(0xFBBF24))
     } else {
-        (hex_alpha(0xE58CF0, 0.16), hex(0xE58CF0))
+        (Icon::DownloadSimple, hex_alpha(0xE58CF0, 0.16), hex(0xE58CF0))
     };
-    let (side, glyph) = if large { (44.0, 22.0) } else { (36.0, 18.0) };
+    round(glyph, bg, ink, large)
+}
+
+/// Le rond de ce qui est FAIT (« Mise à jour installée ») : la coche, en vert.
+pub fn done_badge() -> Div {
+    round(Icon::Check, hex_alpha(0x34D399, 0.16), hex(0x34D399), false)
+}
+
+fn round(glyph: Icon, bg: Rgba, ink: Rgba, large: bool) -> Div {
+    let (side, size) = if large { (44.0, 22.0) } else { (36.0, 18.0) };
     div()
         .size(px(side))
         .flex_none()
@@ -73,15 +83,7 @@ pub fn badge(warn: bool, large: bool) -> Div {
         .justify_center()
         .rounded(theme::RADIUS_PILL)
         .bg(bg)
-        .child(icon(
-            if warn {
-                Icon::ShieldWarning
-            } else {
-                Icon::DownloadSimple
-            },
-            px(glyph),
-            ink,
-        ))
+        .child(icon(glyph, px(size), ink))
 }
 
 /// La jauge : le dégradé de marque (`#8b5cf6 → #ec4899`) et le pourcentage à droite.
@@ -120,7 +122,8 @@ pub fn gauge(percent: u32) -> Div {
         )
 }
 
-/// Une pilule : l'ivoire pour l'action, transparente pour « Plus tard ».
+/// Une pilule : l'ivoire pour l'action, transparente pour « Plus tard ». L'action RETENUE
+/// (`disabled` : l'installation est en cours) porte l'anneau d'attente devant son libellé.
 pub fn pill(
     id: &'static str,
     label: String,
@@ -129,6 +132,7 @@ pub fn pill(
     disabled: bool,
     on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
 ) -> AnyElement {
+    let waiting = primary && disabled;
     let (h, pad, size) = if large { (40.0, 18.0, 14.0) } else { (36.0, 16.0, 13.0) };
     let hover = if primary {
         hex(0xFFFFFF)
@@ -151,10 +155,14 @@ pub fn pill(
                 pill.text_color(FG_2)
             }
         })
-        .when(disabled, |pill| pill.opacity(0.45))
+        .when(disabled, |pill| pill.opacity(if waiting { 0.72 } else { 0.45 }))
         .when(!disabled, |pill| {
             pill.cursor_pointer()
                 .hover(move |style| style.bg(hover).text_color(if primary { INK } else { FG }))
+        })
+        .when(waiting, |pill| {
+            pill.gap(px(8.0))
+                .child(spinner(SharedString::from(format!("{id}-wait")), px(14.0), INK))
         })
         .child(label)
         .on_click(move |event, window, cx| {
