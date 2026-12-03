@@ -26,7 +26,7 @@ use objc2_app_kit::{
     NSFloatingWindowLevel, NSNormalWindowLevel, NSPanel, NSView, NSWindow, NSWindowCollectionBehavior,
     NSWindowOrderingMode, NSWindowStyleMask,
 };
-use objc2_foundation::{NSSize, NSString};
+use objc2_foundation::{NSObjectProtocol, NSSize, NSString};
 
 use super::macos_docking::Docking;
 use super::macos_geometry::{caption, primary_height, to_appkit, to_rules};
