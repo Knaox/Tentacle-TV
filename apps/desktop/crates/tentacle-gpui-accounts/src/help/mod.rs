@@ -2,6 +2,7 @@
 //! coquille, colonne de 672 centrée. La version est celle du bureau (`versions.json` → `desktop`,
 //! lue à la compilation comme la coquille).
 mod about;
+mod about_updates;
 mod credits;
 mod guide;
 mod guide_status;
@@ -18,7 +19,7 @@ use crate::text::tracked_line;
 pub const APP_VERSION: &str = env!("TENTACLE_DESKTOP_VERSION");
 
 pub fn register(cx: &mut App) {
-    route::register(cx, "/about", |_, _, _, cx| cx.new(|_| about::AboutPage).into());
+    route::register(cx, "/about", |_, _, _, cx| cx.new(about::AboutPage::new).into());
     route::register(cx, "/credits", |_, _, _, cx| cx.new(|_| credits::CreditsPage).into());
     route::register(cx, "/help/trailers", |_, _, _, cx| cx.new(guide::GuidePage::new).into());
 }

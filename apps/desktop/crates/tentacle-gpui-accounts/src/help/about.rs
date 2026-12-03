@@ -1,12 +1,17 @@
 //! « À propos » (`About.tsx`) : le logo de 96 et « Tentacle TV » (40 / 700), la version et la
 //! plateforme, la description, les fonctionnalités (puces de 6), le contact, « Crédits &
 //! Licences open-source », le pied. Colonne de 672 centrée (`max-w-2xl px-6 pt-16 pb-16`).
-use gpui::{Context, IntoElement, ParentElement, Render, Styled, Window, div, prelude::*, px};
+//!
+//! La version dit aussi le NUMÉRO DE BUILD du paquet quand il en porte un (`kit::package`) : sur le
+//! canal `dev` et sur TestFlight la version ne bouge pas d'un paquet au suivant, lui seul dit lequel
+//! tourne. Et la section « Mises à jour » (`about_updates.rs`), dès que le moteur a répondu.
+use gpui::{Context, IntoElement, ParentElement, Render, Styled, Subscription, Window, div, prelude::*, px};
+use tentacle_client::{AppUpdateAnswer, AppUpdateEvent, AppUpdateIntent, AppUpdateView, Event};
 use tentacle_gpui_kit::components::back_button;
 use tentacle_gpui_kit::theme::{self, TextScale};
-use tentacle_gpui_kit::{route, t};
+use tentacle_gpui_kit::{engine, route, t};
 
-use super::{APP_VERSION, column, frame, heading, soft_link};
+use super::{APP_VERSION, about_updates, column, frame, heading, soft_link};
 use crate::auth::mascot;
 
 use crate::text::tracked_line;
@@ -20,7 +25,51 @@ const TITLE: TextScale = TextScale {
     tracking_em: -0.025,
 };
 
-pub struct AboutPage;
+pub struct AboutPage {
+    /// Ce que le moteur dit des mises à jour ; `None` : pas encore répondu.
+    updates: Option<AppUpdateView>,
+    _events: Option<Subscription>,
+}
+
+impl AboutPage {
+    pub fn new(cx: &mut Context<Self>) -> Self {
+        if !engine::is_installed(cx) {
+            return Self {
+                updates: None,
+                _events: None,
+            };
+        }
+        let client = engine::client(cx);
+        cx.spawn(async move |me, cx| {
+            if let Ok(AppUpdateAnswer::View(first)) = client.ask(AppUpdateIntent::View).await {
+                me.update(cx, |me, cx| {
+                    me.updates = Some(*first);
+                    cx.notify();
+                })
+                .ok();
+            }
+        })
+        .detach();
+        let events = engine::on_event(cx, |me: &mut Self, event, cx| {
+            if let Event::AppUpdate(AppUpdateEvent::Changed { view }) = event {
+                me.updates = Some(view.as_ref().clone());
+                cx.notify();
+            }
+        });
+        Self {
+            updates: None,
+            _events: Some(events),
+        }
+    }
+}
+
+/// « Version 1.50.0 », et son build quand le paquet en porte un.
+fn version_words() -> String {
+    match tentacle_gpui_kit::package::build_of(option_env!("TENTACLE_PACKAGE_BUILD")) {
+        0 => t!("about:version", version = APP_VERSION),
+        build => t!("about:versionBuild", version = APP_VERSION, build = build),
+    }
+}
 
 /// Une ligne des fonctionnalités : la puce de 6 et le texte (`text-sm`, 8 d'écart).
 fn feature(text: String) -> gpui::Div {
@@ -69,7 +118,7 @@ impl Render for AboutPage {
                                     .text_size(px(14.0))
                                     .line_height(px(20.0))
                                     .text_color(p.text_tertiary)
-                                    .child(format!("{} — Desktop", t!("about:version", version = APP_VERSION))),
+                                    .child(format!("{} — Desktop", version_words())),
                             ),
                     ),
             );
@@ -93,6 +142,7 @@ impl Render for AboutPage {
                         .text_color(p.text_secondary)
                         .child(t!("about:description")),
                 )
+                .children(self.updates.as_ref().map(|view| about_updates::section(view, window)))
                 .child(heading(t!("about:features"), window))
                 .child(
                     div()
