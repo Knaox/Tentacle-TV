@@ -39,8 +39,10 @@ pub use options::init_options;
 pub use player::Player;
 pub use slot::video_slot;
 
-/// À appeler AVANT la première fenêtre : macOS — le pilote Vulkan est celui du paquet.
+/// À appeler AVANT la première fenêtre : macOS — le pilote Vulkan est celui du paquet ; Linux — les
+/// gros blocs de mpv et de FFmpeg hors des tas de glibc (`mpv/heaps.rs`).
 pub fn prepare_platform() {
     #[cfg(target_os = "macos")]
     vulkan_driver::pin_bundled();
+    mpv::heaps::tune();
 }
