@@ -684,6 +684,9 @@ jobs:
         env:
           TENTACLE_DIST: ${{ runner.temp }}/dist-windows
           TENTACLE_PACKAGE_VERSION: ${{ needs.prepare.outputs.version }}
+          # Le numéro de build, COMPILÉ comme sur macOS et Linux : « À propos » l'écrit, et le paquet
+          # s'en sert pour dire « Mise à jour installée » après une mise à jour du Store.
+          TENTACLE_PACKAGE_BUILD: ${{ needs.prepare.outputs.build }}
           TENTACLE_WINDOWS_FORMAT: msix
           TENTACLE_JELLYFIN_DIRECT: ${{ needs.prepare.outputs.jellyfin_direct }}
         run: |
