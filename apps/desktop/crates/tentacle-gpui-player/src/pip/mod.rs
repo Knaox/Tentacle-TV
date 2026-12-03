@@ -54,7 +54,7 @@ mod windows_ops;
 mod windows_window;
 
 #[cfg(target_os = "linux")]
-pub(crate) use linux_flight::{AfterFlight, Flight, same_shape};
+pub(crate) use linux_flight::{AfterFlight, Flight, Swap, same_shape};
 #[cfg(target_os = "linux")]
 pub(crate) use linux_window::{Corner, PipWindow, window_size as linux_window_size};
 #[cfg(target_os = "macos")]

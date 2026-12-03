@@ -233,6 +233,10 @@ impl Inner {
                 if name == "eof-reached" && value == Node::Flag(true) {
                     return self.ended();
                 }
+                #[cfg(target_os = "linux")]
+                if name == "osd-dimensions" {
+                    return self.output_resized(&value); // la taille de sortie de mpv (`pip_swap.rs`)
+                }
                 let notice = translate::apply(&mut self.shadow, &name, &value, &self.externals);
                 self.trace_ui(&name);
                 self.flush(name != "time-pos" && name != "demuxer-cache-state");

@@ -29,6 +29,9 @@ pub const OBSERVED: &[&str] = &[
     "hwdec-current",
     "container-fps",
     "demuxer-cache-state",
+    // Linux : la taille à laquelle mpv REND — le PiP y attend son changement (`pip_swap.rs`).
+    #[cfg(target_os = "linux")]
+    "osd-dimensions",
 ];
 
 /// Applique une propriété ; rend l'avis ponctuel qu'elle porte, s'il y en a un.

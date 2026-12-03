@@ -11,8 +11,8 @@
 //! passation est sans clignement : à l'entrée, l'image reste dans le lecteur, PAR-DESSUS la page
 //! qui revient, jusqu'à la première image de la fenêtre PiP — elle y passe alors, là où elle
 //! était ; au retour, elle revient sous la fenêtre de l'application par-dessus la page, jusqu'à ce
-//! que le lecteur se redessine. mpv ne change de taille qu'à l'ARRÊT (`swap`) — sauf quand ses
-//! deux tampons ont la même forme. Mouvement réduit (réglage du système) : aucun envol.
+//! que le lecteur se redessine. mpv ne change de taille qu'à l'ARRÊT (`pip_swap.rs`) — sauf quand
+//! ses deux tampons ont la même forme. Mouvement réduit (réglage du système) : aucun envol.
 
 use std::time::{Duration, Instant};
 
@@ -30,11 +30,6 @@ use super::screen;
 /// Une fenêtre PiP qui ne se dessinerait pas (écran éteint) ne garde pas l'image en otage :
 /// passé ce délai après la fin prévue, l'envol est conclu d'office.
 const PATIENCE: Duration = Duration::from_millis(600);
-/// L'ÉCHANGE de tampon, à l'arrêt : le nouveau cadre est mis en attente, mpv rend à sa nouvelle
-/// taille, et la fenêtre PiP ne dépose rien pendant ce délai (l'image tient, immobile et juste) —
-/// puis son dépôt applique le tout. mpv met 3 à 35 ms à rendre à une autre taille (mesuré).
-const SWAP: Duration = Duration::from_millis(70);
-
 /// Le système (ou l'application) demande moins de mouvement.
 fn motion_reduced(cx: &gpui::App) -> bool {
     tentacle_gpui_kit::device::reduced_motion() || cx.reduce_motion()
@@ -60,7 +55,7 @@ fn ratio(width: f64, height: f64, fallback: f64) -> f64 {
     }
 }
 
-fn rect(b: &crate::pip::rules::Box2) -> RectPt {
+pub(super) fn rect(b: &crate::pip::rules::Box2) -> RectPt {
     RectPt {
         x: b.x,
         y: b.y,
@@ -124,6 +119,7 @@ impl Player {
             Some(flight) if flight.after == AfterFlight::Restore => return true, // déjà en route
             flying => flying.is_some(),
         };
+        pip.swap.set(None); // un échange d'arrivée encore en attente est abandonné
         let (slot, _) = pip.picture();
         let far = far_end(&home, aspect, &pip.perch(), &slot);
         // Le tampon du PiP (l'image seule) vole tel quel.
@@ -181,85 +177,6 @@ impl Player {
             });
         })
         .detach();
-    }
-
-    /// L'image est arrivée dans son cadre. Son tampon portait des bandes (`swap`) : mpv rend à la
-    /// taille du cadre, la fenêtre se tait le temps de l'échange, puis paraît autour de l'image.
-    fn land(&mut self, swap: bool, cx: &mut Context<Self>) {
-        let px = self.inner.surface.as_deref_mut().and_then(|s| s.fit_lent());
-        if let Some(px) = px {
-            self.inner.set_output_size(px);
-        }
-        if !swap {
-            return self.show_landed(cx);
-        }
-        // Détachée : rien ne doit l'annuler (un changement de taille remplace `pip_motion`), le
-        // cadre resterait invisible.
-        cx.spawn(async move |this, cx| {
-            cx.background_executor().timer(SWAP).await;
-            let _ = this.update(cx, |player, cx| player.show_landed(cx));
-        })
-        .detach();
-    }
-
-    /// Le cadre et les commandes paraissent autour de l'image posée ; ce dépôt applique sa place.
-    fn show_landed(&mut self, cx: &mut Context<Self>) {
-        let landed = |pip: &PipWindow| pip.flight.borrow().is_none();
-        if !self.inner.pip.as_ref().is_some_and(landed) {
-            return; // fermée, ou déjà repartie vers le lecteur
-        }
-        if let Some(handle) = self.pip_window {
-            let _ = handle.update(cx, |view, window, cx| {
-                view.flying = false;
-                cx.notify();
-                window.refresh();
-            });
-        }
-        self.settle_pip_soon(None, cx);
-    }
-
-    /// L'image est arrivée à la place du lecteur : il la reprend. Si son tampon doit y porter des
-    /// bandes noires, l'échange se fait d'abord ici, à l'arrêt (`SWAP`) — le lecteur reçoit une
-    /// image déjà à sa forme.
-    fn hand_back(&mut self, flight: Flight, cx: &mut Context<Self>) {
-        let (home, aspect, far) = (screen::home(), self.inner.picture_aspect(), flight.destination());
-        let buffer = home.buffer_aspect(aspect);
-        let (Some(px), false) = (home.pixels(), crate::pip::same_shape(aspect, buffer)) else {
-            return self.exit_pip(true, cx);
-        };
-        let shown = Flight::new(far, far, 0.0, AfterFlight::Restore)
-            .with_buffer(aspect, buffer)
-            .shown(&far);
-        if let Some(surface) = self.inner.surface.as_deref_mut() {
-            surface.fly_lent(rect(&shown));
-        }
-        self.inner.set_output_size(px);
-        self.pip_motion = Some(cx.spawn(async move |this, cx| {
-            cx.background_executor().timer(SWAP).await;
-            // Le dépôt de la fenêtre PiP applique l'échange ; l'image d'après, le lecteur reprend.
-            let _ = this.update(cx, |player, cx| {
-                let (Some(handle), me) = (player.pip_window, cx.weak_entity()) else {
-                    return;
-                };
-                let _ = handle.update(cx, |_, window, _| {
-                    window.refresh();
-                    window.on_next_frame(move |window, _| {
-                        window.on_next_frame(move |_, cx| {
-                            cx.defer(move |cx| {
-                                let _ = me.update(cx, |player, cx| player.exit_pip(true, cx));
-                            });
-                        });
-                    });
-                });
-            });
-            // Le filet : une fenêtre PiP qui ne se dessine plus ne retient pas l'image.
-            cx.background_executor().timer(PATIENCE).await;
-            let _ = this.update(cx, |player, cx| {
-                if player.inner.pip.is_some() {
-                    player.exit_pip(true, cx);
-                }
-            });
-        }));
     }
 
     /// Le filet : `ms` plus `PATIENCE` après le départ prévu, un envol encore en cours (aucune

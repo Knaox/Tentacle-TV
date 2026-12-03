@@ -6,11 +6,10 @@
 //! il en était au lieu de sauter.
 //!
 //! Le tampon de mpv change de FORME d'une fenêtre à l'autre : dans le lecteur il porte ses bandes
-//! noires (le ratio de la fenêtre), dans le PiP l'image seule. Rien ne dit à quelle image mpv rend
-//! à sa nouvelle taille (ni le lire sans bloquer le fil de l'interface : mesuré, 35 ms de gel) :
-//! pendant l'envol le tampon ne change donc PAS — celui du lecteur vole avec ses bandes, dans le
-//! cadre qui garde son IMAGE sur la trajectoire (`flight::with_bars`), jamais une image écrasée —,
-//! et l'échange se fait à l'arrêt (`video/pip_flight.rs`, `swap`).
+//! noires (le ratio de la fenêtre), dans le PiP l'image seule. Pendant l'envol il ne change PAS —
+//! celui du lecteur vole avec ses bandes, dans le cadre qui garde son IMAGE sur la trajectoire
+//! (`flight::with_bars`), jamais une image écrasée ; l'échange se fait à l'arrêt, quand mpv a
+//! vraiment rendu à sa nouvelle taille (`Swap`, `video/pip_swap.rs`).
 
 use std::time::Instant;
 
@@ -25,6 +24,36 @@ pub enum AfterFlight {
     Land,
     /// Le retour : le lecteur reprend l'image.
     Restore,
+}
+
+/// Un ÉCHANGE de tampon en attente, l'image à l'arrêt : mpv doit rendre à `awaited` pixels de large
+/// (son tampon change de forme — avec ou sans bandes noires) ; le cadre de l'image ne change
+/// qu'une fois ce tampon-là rendu (`video/pip_swap.rs`).
+#[derive(Clone, Copy, Debug)]
+pub struct Swap {
+    pub awaited: u32,
+    pub since: Instant,
+    pub after: AfterFlight,
+    /// Retour au lecteur : le cadre du tampon À BANDES autour de l'image arrivée.
+    pub shown: Option<Box2>,
+    /// Le cadre est posé : il ne reste qu'à rendre l'image au lecteur.
+    pub applied: bool,
+    /// mpv a dit rendre à `awaited` : la position de l'image affichée à ce moment-là, et l'heure.
+    /// Le tampon neuf n'arrive qu'avec l'image SUIVANTE du film (une période d'image plus tard).
+    pub signalled: Option<(f64, Instant)>,
+}
+
+impl Swap {
+    pub fn new(awaited: u32, after: AfterFlight, shown: Option<Box2>) -> Self {
+        Self {
+            awaited,
+            since: Instant::now(),
+            after,
+            shown,
+            applied: false,
+            signalled: None,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug)]

@@ -52,6 +52,9 @@ mod glide;
 /// L'écran de la fenêtre PiP : celui de l'application, puis celui qu'elle dit.
 #[path = "pip_screen.rs"]
 mod screen;
+/// L'échange de tampon à l'arrêt, quand mpv a rendu à sa nouvelle taille.
+#[path = "pip_swap.rs"]
+mod swap;
 
 impl Inner {
     /// Fait de `window` (née en superposition) la fenêtre PiP et lui prête la vidéo — tout de
@@ -259,7 +262,7 @@ impl Player {
             return;
         }
         // En vol : l'image garde sa trajectoire (son cadre et son échelle sont retenus pour l'arrivée).
-        if pip.flight.borrow().is_some() {
+        if pip.flight.borrow().is_some() || pip.swap.get().is_some() {
             return;
         }
         let px = self.inner.surface.as_deref_mut().and_then(|s| s.fit_lent());

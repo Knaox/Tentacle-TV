@@ -17,7 +17,7 @@ use gpui::layer_shell::Anchor;
 
 use super::flight::Perch;
 use super::geometry::PipFrame;
-use super::linux_flight::Flight;
+use super::linux_flight::{Flight, Swap};
 use super::resize::{self, Grips, Lead};
 use super::rules::{self, Box2, WidthLimits};
 use crate::contract::PipMode;
@@ -105,6 +105,9 @@ pub struct PipWindow {
     pub(crate) flight: RefCell<Option<Flight>>,
     /// Le glissement en cours de la TAILLE (un cran de molette) : `video/pip_glide.rs`.
     pub(crate) glide: RefCell<Option<Flight>>,
+    /// L'échange de tampon en attente, et la largeur (pixels) à laquelle mpv dit rendre.
+    pub(crate) swap: Cell<Option<Swap>>,
+    pub(crate) output: Cell<Option<u32>>,
 }
 
 impl PipWindow {
@@ -127,6 +130,8 @@ impl PipWindow {
             shown: Cell::new(size),
             flight: RefCell::new(None),
             glide: RefCell::new(None),
+            swap: Cell::new(None),
+            output: Cell::new(None),
         };
         pip.place_picture();
         pip

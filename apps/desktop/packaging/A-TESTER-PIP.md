@@ -75,7 +75,7 @@ file de la fenêtre, hors de toute mise à jour de GPUI ; s'il apparaît au prem
 | Réduire depuis le PLEIN ÉCRAN | pareil, depuis tout l'écran (départ décalé de l'épaisseur du tableau de bord, s'il y en a un : la superposition l'évite) |
 | Réduire, fenêtre FLOTTANTE | la place de la fenêtre n'est pas connue (Wayland) : l'image se pose dans son coin en rétrécissant (× 1,4), sans traverser l'écran |
 | « Revenir au lecteur » | l'inverse (220 ms) : le cadre s'efface, l'image regagne le lecteur, qui la reprend sans clignement |
-| Film plus large que la fenêtre (bandes noires) | les bandes volent avec l'image, puis disparaissent ~70 ms après l'arrivée (mpv ne change de taille qu'à l'arrêt) ; l'image ne doit JAMAIS paraître écrasée — sinon le dire |
+| Film plus large que la fenêtre (bandes noires, un 2,39:1) | les bandes volent avec l'image, puis disparaissent 40 à 80 ms après l'arrivée — à l'image du film qui suit le changement de taille de mpv (`video/pip_swap.rs`) ; l'image ne doit JAMAIS paraître écrasée ni étirée, ni à l'arrivée ni à la fin du retour — sinon le dire (au banc : une image de 16,7 ms au plus, dans une minorité de cas) |
 | Un cran de molette | la taille glisse (120 ms) au lieu de sauter |
 | Tirer un coin avec une souris rapide | la fenêtre suit la main sans à-coup ni rebond (elle oscillait d'une borne à l'autre) |
 | L'app pendant que le PiP est ouvert | aussi fluide qu'avant de réduire (elle tombait à 20-30 images/s : la fenêtre PiP prenait le clavier) ; Espace met en pause depuis l'app |
