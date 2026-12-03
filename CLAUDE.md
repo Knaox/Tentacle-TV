@@ -1696,6 +1696,17 @@ livrée et est ARCHIVÉE (code seul, `~/Desktop/Archives bureau Tentacle/`, et l
   que commandes visibles ; sous Linux `mallopt(M_MMAP_THRESHOLD)` au lancement (`video/mpv/heaps.rs`) pour que l'arrêt rende
   tout, et pas de NVDEC dans la chaîne (un contexte CUDA pèse plus que le décodage logiciel d'un MPEG-2). Banc :
   `TENTACLE_PLAYER_BENCH=mem` sur un film à débit RÉEL servi en HTTP — une mire à 13 Mbit/s ne montre rien.
+- **Linux, pilote NVIDIA : jamais de H.264 par le décodage matériel** (03/12, `hardware_decoding.rs` →
+  `hwdec-codecs=hevc,av1,vp9`, logiciel à 6 fils sans `vd-lavc-dr`) : Vulkan Video y rend des images FAUSSES sans en
+  perdre une (x264 rapide avec images B — ce que Jellyfin transcode —, tout le 10 bits ; pilote 620 ; RADV est juste). Une
+  liste de décodage ne se change qu'avec `tentacle-gpui-player/bench/exact-matrix.sh` vert (épreuve `exact` : l'image
+  montrée contre celle du logiciel, fenêtre VISIBLE dans un KWin virtuel) — compter les images perdues ne voit pas ce défaut.
+- **La sortie sous Linux a UNE porte** (03/12, `tentacle-gpui-shell/src/exit.rs`) : « Quitter », la fenêtre fermée et le
+  canal de banc y passent, jamais `cx.quit()` — GPUI démonterait l'app dans `Application::run` (fenêtres, puis la
+  connexion Wayland AVANT le lecteur, qui est un global) : SIGSEGV à chaque sortie en lecture. Elle ferme la lecture,
+  attend ses derniers rapports (2,5 s au plus ; une zone qui joue s'inscrit par `playback::on_app_leaving`), pose une mise
+  à jour prête (`update::on_quit`), puis `_exit(0)`. Ce qui doit se faire à la sortie s'ajoute LÀ, pas dans un
+  observateur `on_app_quit` (jamais joué sous Linux). macOS et Windows gardent `cx.quit()`.
 - **Le profil** (03/12) : `pnpm dev:desktop` ouvre le profil de l'APP INSTALLÉE — une règle pure du binaire
   (`tentacle-gpui-shell/src/launch/profile/rule.rs` ; `run.sh` pose `TENTACLE_DEV_PROFILE=partage`) : Linux, toujours
   `~/.local/share/com.tentacle.media` ; macOS, Windows, dès que le bureau GPUI livré l'a repris. `--fresh` y est refusé
