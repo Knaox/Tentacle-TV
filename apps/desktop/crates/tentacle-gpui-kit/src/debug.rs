@@ -1,21 +1,38 @@
 //! Le MENU DE DÉBOGAGE (`apps/web/src/dev/` de la référence : bouton DEBUG, F9, onglets « Actions »
 //! et « Diagnostic ») — ce qu'une ZONE y ajoute sans connaître la coquille : ses ACTIONS (une
-//! bascule, un geste, des choix) et ses SECTIONS du diagnostic (des lignes clé → valeur, bonne ou
-//! mauvaise). La coquille tient le bouton, le panneau, ses sections à elle (application,
-//! navigation, réseau, images, mémoire) et le compteur d'images.
+//! bascule, un geste, des choix), ses SECTIONS du diagnostic (des lignes clé → valeur, bonne ou
+//! mauvaise) et le BADGE posé sur la vidéo. La coquille tient le bouton, le panneau, ses sections à
+//! elle (application, système, mémoire, navigation, réseau, images) et le compteur d'images.
+//!
+//! Ce qui n'existe pas sur ce système ne s'affiche pas : une action dit ses BESOINS (`needs`), une
+//! section se compose d'après le contexte (`debug::context`) — la règle est dans `platform.rs`.
 //!
 //! ```ignore
 //! // Dans `init` du lecteur :
-//! debug::add_action(cx, DebugAction::switch("hwdec", DebugGroup::Player, "Décodage matériel", "h")
-//!     .hint("mpv : hwdec")
-//!     .status(|cx| DebugStatus::on(player::hwdec_on(cx)))
-//!     .run(|_, window, cx| player::toggle_hwdec(window, cx)));
-//! debug::add_section(cx, |cx| player::debug_sections(cx));
+//! debug::add_action(cx, DebugAction::switch("passthrough", DebugGroup::Display, "Passthrough HDR", "p")
+//!     .needs(&[Need::Playback])
+//!     .status(|cx| DebugStatus::on(player::passthrough(cx)))
+//!     .run(|_, window, cx| player::toggle_passthrough(window, cx)));
+//! debug::add_sections(cx, |cx| player::debug_sections(&debug::context(cx), cx));
 //! ```
 //! Inerte hors d'un lancement de débogage (`apps/desktop/run.sh`) : rien n'est rendu, rien n'est relu.
+mod platform;
+mod registry;
+
 use std::rc::Rc;
 
-use gpui::{App, Global, Window};
+use gpui::{App, Window};
+
+pub use platform::{DebugContext, Need, Os, PlatformTraits, ScreenHdr, UiCapture};
+pub use registry::{
+    actions, add_action, add_sections, context, offer, platform_traits, screen_hdr, sections, set_badge,
+    set_playback_probe, set_screen_hdr, shown_badge, update_platform, visible, waiting_for_playback,
+};
+
+/// Le menu est-il demandé pour ce lancement ? (`apps/desktop/run.sh` le demande ; jamais un paquet livré.)
+pub fn wanted() -> bool {
+    std::env::var("TENTACLE_DEBUG_MENU").is_ok_and(|value| value == "1" || value == "on")
+}
 
 /// Les groupes de l'onglet « Actions », dans l'ordre (`DEBUG_GROUPS` de la référence).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -39,8 +56,9 @@ impl DebugGroup {
     }
 }
 
-/// L'état d'une action, relu à chaque ouverture : allumée, sa valeur en cours, ou POURQUOI elle ne
-/// peut pas agir ici (la raison prend la place de la phrase d'aide).
+/// L'état d'une action, relu à chaque ouverture : allumée, sa valeur en cours. Une action qui ne
+/// peut pas agir ici n'est pas montrée (`needs`) ; `unavailable` reste pour un empêchement
+/// PASSAGER, dit en mots à la place de la phrase d'aide (jamais une ligne grisée sans sa raison).
 #[derive(Clone, Debug, Default)]
 pub struct DebugStatus {
     pub on: Option<bool>,
@@ -87,6 +105,8 @@ pub struct DebugAction {
     pub switch: bool,
     /// `(id, libellé)` des choix proposés sous la ligne.
     pub choices: Vec<(&'static str, String)>,
+    /// Ce dont elle a besoin pour EXISTER ici (`platform.rs`) : un besoin manquant, elle n'est pas montrée.
+    pub needs: &'static [Need],
     pub status: Status,
     pub run: Run,
 }
@@ -101,6 +121,7 @@ impl DebugAction {
             key,
             switch,
             choices: Vec::new(),
+            needs: &[],
             status: Rc::new(|_| DebugStatus::default()),
             run: Rc::new(|_, _, _| String::new()),
         }
@@ -123,6 +144,12 @@ impl DebugAction {
 
     pub fn choices(mut self, choices: &[(&'static str, &str)]) -> Self {
         self.choices = choices.iter().map(|(id, label)| (*id, (*label).to_owned())).collect();
+        self
+    }
+
+    /// Les besoins de l'action : hors d'eux, elle ne s'affiche pas.
+    pub fn needs(mut self, needs: &'static [Need]) -> Self {
+        self.needs = needs;
         self
     }
 
@@ -160,51 +187,37 @@ impl DebugSection {
         self.lines.push((key.to_owned(), value.into(), state));
         self
     }
-}
 
-type Sections = Rc<dyn Fn(&App) -> Vec<DebugSection>>;
+    /// Une ligne qui n'existe que si `shown` (un besoin de la plateforme : `ctx.has(Need::…)`).
+    pub fn line_if(self, shown: bool, key: &str, value: impl Into<String>, state: Option<bool>) -> Self {
+        if shown { self.line(key, value, state) } else { self }
+    }
 
-#[derive(Default)]
-struct DebugRegistry {
-    actions: Vec<DebugAction>,
-    sections: Vec<Sections>,
-}
-
-impl Global for DebugRegistry {}
-
-/// Ajoute une action (la dernière d'un même identifiant l'emporte).
-pub fn add_action(cx: &mut App, action: DebugAction) {
-    let registry = cx.default_global::<DebugRegistry>();
-    registry.actions.retain(|known| known.id != action.id);
-    registry.actions.push(action);
-}
-
-/// Réserve une place de la référence : posée seulement si aucune zone n'a déjà pris cet
-/// identifiant (celle qui viendra après la remplace par `add_action`).
-pub fn offer(cx: &mut App, action: DebugAction) {
-    let registry = cx.default_global::<DebugRegistry>();
-    if !registry.actions.iter().any(|known| known.id == action.id) {
-        registry.actions.push(action);
+    /// Le VERDICT : en tête du diagnostic, sur toute la largeur.
+    pub fn verdict(mut self) -> Self {
+        self.emphasis = true;
+        self
     }
 }
 
-/// Ajoute des sections au diagnostic (relues à chaque rafraîchissement du panneau).
-pub fn add_sections(cx: &mut App, sections: impl Fn(&App) -> Vec<DebugSection> + 'static) {
-    cx.default_global::<DebugRegistry>().sections.push(Rc::new(sections));
+/// Le ton du badge posé sur la vidéo.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BadgeTone {
+    /// Le HDR arrive à l'écran.
+    Good,
+    /// Rien à signaler (contenu SDR).
+    Plain,
+    /// À voir : un contenu HDR ramené en SDR.
+    Warn,
+    /// On ne sait pas (la sortie ne se dit pas).
+    Unknown,
 }
 
-/// Les actions posées (la coquille).
-pub fn actions(cx: &App) -> Vec<DebugAction> {
-    cx.try_global::<DebugRegistry>()
-        .map(|registry| registry.actions.clone())
-        .unwrap_or_default()
-}
-
-/// Les sections des zones, dans l'ordre de leur pose (la coquille).
-pub fn sections(cx: &App) -> Vec<DebugSection> {
-    let builders: Vec<Sections> = cx
-        .try_global::<DebugRegistry>()
-        .map(|registry| registry.sections.clone())
-        .unwrap_or_default();
-    builders.iter().flat_map(|build| build(cx)).collect()
+/// Le BADGE du débogage, dans un coin de la vidéo pendant une lecture : « HDR », « SDR »…
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DebugBadge {
+    pub label: String,
+    pub tone: BadgeTone,
+    /// La phrase de l'infobulle (source → sortie).
+    pub detail: String,
 }
