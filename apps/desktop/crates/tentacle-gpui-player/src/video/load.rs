@@ -19,8 +19,11 @@ const RESERVED: &[&str] = &[
 /// L'option de mpv de la réserve arrière.
 const BEHIND_OPTION: &str = "demuxer-max-back-bytes";
 
-/// Ce que la séance pose pour un flux dont elle connaît le débit TOTAL (bit/s) : sa réserve
-/// arrière comptée en secondes (`reserve.rs`). À ranger dans `LoadRequest::engine_options`.
+/// Ce que la SÉANCE pose à chaque ouverture, dans `LoadRequest::engine_options` : la réserve
+/// arrière du flux, comptée en secondes d'après son débit TOTAL (bit/s ; `reserve.rs`) — débit
+/// inconnu : le plafond. À chaque ouverture, parce qu'une option de mpv survit au fichier
+/// (« Originale » après un palier retrouve ses 32 Mio). Une ouverture qui ne pose rien garde la
+/// réserve de SON cœur : l'aperçu des cartes n'en tient aucune (`preview/options.rs`).
 pub fn reserve_options(bitrate_bps: Option<f64>) -> Vec<(String, String)> {
     vec![(BEHIND_OPTION.to_owned(), super::reserve::behind_bytes_for(bitrate_bps))]
 }
@@ -51,11 +54,6 @@ pub fn steps(request: &LoadRequest) -> Vec<Step> {
             "append".into(),
             line,
         ]));
-    }
-    // La réserve arrière se repose à CHAQUE ouverture (une option de mpv survit au fichier) : celle
-    // que la séance a comptée pour ce flux (`reserve_options`), sinon le plafond.
-    if !request.engine_options.iter().any(|(name, _)| name == BEHIND_OPTION) {
-        out.push(Step::Set(BEHIND_OPTION.into(), super::reserve::BEHIND_BYTES.into()));
     }
     for (name, value) in &request.engine_options {
         if !RESERVED.contains(&name.as_str()) {

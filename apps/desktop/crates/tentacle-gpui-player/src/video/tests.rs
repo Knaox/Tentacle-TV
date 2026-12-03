@@ -142,12 +142,10 @@ fn opening_sets_headers_options_then_loads_with_per_file_options() {
     assert!(matches!(&steps[0], Step::Command(a) if a[2] == "clr"));
     // L'en-tête entier, virgule comprise : `append` ne coupe pas.
     assert!(matches!(&steps[1], Step::Command(a) if a[3] == "Authorization: MediaBrowser a=\"b, c\""));
-    // La réserve arrière se repose à chaque ouverture : sans débit dit par la séance, le plafond.
-    assert_eq!(steps[2], Step::Set("demuxer-max-back-bytes".into(), "32MiB".into()));
-    assert_eq!(steps[3], Step::Set("cache-secs".into(), "30".into()));
+    assert_eq!(steps[2], Step::Set("cache-secs".into(), "30".into()));
     // `vo` est à la surface, jamais à l'écran.
-    assert_eq!(steps.len(), 5);
-    let Step::Command(load) = &steps[4] else {
+    assert_eq!(steps.len(), 4);
+    let Step::Command(load) = &steps[3] else {
         panic!("loadfile attendu")
     };
     assert_eq!(load[0], "loadfile");
@@ -177,7 +175,14 @@ fn the_back_reserve_follows_the_stream_bitrate_and_is_set_once() {
         ..Default::default()
     };
     assert_eq!(back(&heavy), ["33554432"]);
-    assert_eq!(back(&LoadRequest::default()), ["32MiB"]);
+    let unknown = LoadRequest {
+        engine_options: load::reserve_options(None),
+        ..Default::default()
+    };
+    assert_eq!(back(&unknown), ["32MiB"]);
+    // Une ouverture qui ne pose rien ne touche PAS à la réserve de son cœur : l'aperçu des cartes
+    // (`preview/options.rs` : rien derrière) passe par ces mêmes étapes.
+    assert!(back(&LoadRequest::default()).is_empty());
 }
 
 #[test]
