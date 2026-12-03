@@ -142,14 +142,42 @@ fn opening_sets_headers_options_then_loads_with_per_file_options() {
     assert!(matches!(&steps[0], Step::Command(a) if a[2] == "clr"));
     // L'en-tête entier, virgule comprise : `append` ne coupe pas.
     assert!(matches!(&steps[1], Step::Command(a) if a[3] == "Authorization: MediaBrowser a=\"b, c\""));
-    assert_eq!(steps[2], Step::Set("cache-secs".into(), "30".into()));
+    // La réserve arrière se repose à chaque ouverture : sans débit dit par la séance, le plafond.
+    assert_eq!(steps[2], Step::Set("demuxer-max-back-bytes".into(), "32MiB".into()));
+    assert_eq!(steps[3], Step::Set("cache-secs".into(), "30".into()));
     // `vo` est à la surface, jamais à l'écran.
-    assert_eq!(steps.len(), 4);
-    let Step::Command(load) = &steps[3] else {
+    assert_eq!(steps.len(), 5);
+    let Step::Command(load) = &steps[4] else {
         panic!("loadfile attendu")
     };
     assert_eq!(load[0], "loadfile");
     assert_eq!(load[4], "start=754.25,pause=yes,aid=2,sid=3");
+}
+
+#[test]
+fn the_back_reserve_follows_the_stream_bitrate_and_is_set_once() {
+    let back = |request: &LoadRequest| -> Vec<String> {
+        load::steps(request)
+            .into_iter()
+            .filter_map(|step| match step {
+                Step::Set(name, value) if name == "demuxer-max-back-bytes" => Some(value),
+                _ => None,
+            })
+            .collect()
+    };
+    // Un palier transcodé à 4,4 Mbit/s : 20 s derrière (11 Mo), posés une seule fois.
+    let light = LoadRequest {
+        engine_options: load::reserve_options(Some(4_400_000.0)),
+        ..Default::default()
+    };
+    assert_eq!(back(&light), ["11000000"]);
+    // Un flux lourd, ou de débit inconnu : le plafond.
+    let heavy = LoadRequest {
+        engine_options: load::reserve_options(Some(60_000_000.0)),
+        ..Default::default()
+    };
+    assert_eq!(back(&heavy), ["33554432"]);
+    assert_eq!(back(&LoadRequest::default()), ["32MiB"]);
 }
 
 #[test]

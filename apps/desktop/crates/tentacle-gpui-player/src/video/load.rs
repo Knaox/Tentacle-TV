@@ -16,6 +16,15 @@ const RESERVED: &[&str] = &[
     "config",
 ];
 
+/// L'option de mpv de la réserve arrière.
+const BEHIND_OPTION: &str = "demuxer-max-back-bytes";
+
+/// Ce que la séance pose pour un flux dont elle connaît le débit TOTAL (bit/s) : sa réserve
+/// arrière comptée en secondes (`reserve.rs`). À ranger dans `LoadRequest::engine_options`.
+pub fn reserve_options(bitrate_bps: Option<f64>) -> Vec<(String, String)> {
+    vec![(BEHIND_OPTION.to_owned(), super::reserve::behind_bytes_for(bitrate_bps))]
+}
+
 /// Une étape : écrire une propriété, ou lancer une commande.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Step {
@@ -42,6 +51,11 @@ pub fn steps(request: &LoadRequest) -> Vec<Step> {
             "append".into(),
             line,
         ]));
+    }
+    // La réserve arrière se repose à CHAQUE ouverture (une option de mpv survit au fichier) : celle
+    // que la séance a comptée pour ce flux (`reserve_options`), sinon le plafond.
+    if !request.engine_options.iter().any(|(name, _)| name == BEHIND_OPTION) {
+        out.push(Step::Set(BEHIND_OPTION.into(), super::reserve::BEHIND_BYTES.into()));
     }
     for (name, value) in &request.engine_options {
         if !RESERVED.contains(&name.as_str()) {
