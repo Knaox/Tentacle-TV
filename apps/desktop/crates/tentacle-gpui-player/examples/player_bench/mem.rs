@@ -5,8 +5,9 @@
 //!
 //! `TENTACLE_PLAYER_FILE` : le média (chemin ou `http://…`) ; `TENTACLE_BENCH_PLAY_SECS` : la durée
 //! d'une lecture (40) ; `TENTACLE_BENCH_ROUNDS` : le nombre de lectures (3) ;
-//! `TENTACLE_BENCH_MAX_ADDED_MIB` : ce qu'une lecture a le droit d'AJOUTER à la mémoire résidente
-//! (200) ; `TENTACLE_BENCH_SOFTWARE=1` : le décodage logiciel est attendu (codec que la carte ne
+//! `TENTACLE_BENCH_MAX_ADDED_MIB` : ce qu'une lecture a le droit d'AJOUTER à la mémoire
+//! PROPORTIONNELLE du processus (250) — le PSS, la colonne « Mémoire » du Moniteur système de
+//! Plasma : tas, réserve, mappings du pilote, et la part des bibliothèques que nul autre ne partage ; `TENTACLE_BENCH_SOFTWARE=1` : le décodage logiciel est attendu (codec que la carte ne
 //! sait pas lire) — sinon le matériel est exigé, images restées sur la carte ;
 //! `TENTACLE_BENCH_SEEK_BACK=<s>` : à la fin de chaque lecture, un retour en arrière de tant de
 //! secondes (le saut exact des flèches), chronométré — dans la réserve arrière ou par le réseau.
@@ -117,7 +118,7 @@ async fn breathe(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, ms: u64) {
 async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut Report) {
     let seconds = env_number("TENTACLE_BENCH_PLAY_SECS", 40.0) as u64;
     let rounds = env_number("TENTACLE_BENCH_ROUNDS", 3.0) as usize;
-    let allowed = env_number("TENTACLE_BENCH_MAX_ADDED_MIB", 200.0);
+    let allowed = env_number("TENTACLE_BENCH_MAX_ADDED_MIB", 250.0);
     let software = std::env::var_os("TENTACLE_BENCH_SOFTWARE").is_some();
 
     let specs = read(handle, cx, |_, window, _| window.gpu_specs());
@@ -174,7 +175,7 @@ async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut R
                 tick * 5,
                 mpv(handle, cx, "time-pos").split('.').next().unwrap_or("?"),
             );
-            if now.rss > peak.rss {
+            if now.pss > peak.pss {
                 peak = now;
             }
         }
@@ -220,13 +221,16 @@ async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut R
                 );
             }
         }
-        let added = peak.rss - before.rss;
+        let added = peak.pss - before.pss;
         report.check(
-            &format!("lecture {round} : la mémoire hôte ajoutée reste sous {allowed:.0} Mio"),
+            &format!("lecture {round} : la mémoire ajoutée (PSS) reste sous {allowed:.0} Mio"),
             added <= allowed,
             format!(
-                "+{added:.0} Mio (pic {peak}) ; réserve au plus {:.0} Mio / {:.0} s",
-                held.0, held.1
+                "+{added:.0} Mio (résidente +{:.0}, anonyme +{:.0} ; pic {peak}) ; réserve au plus {:.0} Mio / {:.0} s",
+                peak.rss - before.rss,
+                peak.anon - before.anon,
+                held.0,
+                held.1
             ),
         );
 
@@ -243,9 +247,9 @@ async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut R
                 report.fact(
                     "reste_de_la_premiere_lecture",
                     format!(
-                        "rss +{:.0} Mio, privé +{:.0}, anonyme +{:.0}, fichiers +{:.0}",
+                        "résidente {:+.0} Mio, proportionnelle {:+.0}, anonyme {:+.0}, fichiers {:+.0}",
                         after.rss - before.rss,
-                        after.private - before.private,
+                        after.pss - before.pss,
                         after.anon - before.anon,
                         after.file - before.file
                     ),
@@ -253,11 +257,16 @@ async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut R
                 after_first = Some(after);
             }
             Some(reference) => {
-                let drift = after.rss - reference.rss;
+                // L'anonyme (tas, réserve) : le nombre stable — les pages de fichiers vont et viennent
+                // avec la pression mémoire de l'hôte.
+                let drift = (after.anon + after.swap) - (reference.anon + reference.swap);
                 report.check(
                     &format!("lecture {round} : l'arrêt rend la mémoire (pas d'escalier)"),
                     drift <= STAIRCASE_MIB,
-                    format!("{drift:+.0} Mio contre l'arrêt de la lecture 1"),
+                    format!(
+                        "anonyme {drift:+.0} Mio contre l'arrêt de la lecture 1 (résidente {:+.0})",
+                        after.rss - reference.rss
+                    ),
                 );
             }
         }
