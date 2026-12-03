@@ -86,6 +86,12 @@ pub fn display_supports_hdr() -> Option<bool> {
     supported
 }
 
+/// Menu de débogage : l'écran est-il EN HDR à cet instant ? `None` là où il n'y a pas d'interrupteur
+/// à lire (macOS, Linux).
+pub fn display_hdr_active() -> Option<bool> {
+    negotiated().then(display_active)
+}
+
 fn log(line: &str) {
     eprintln!("[lecteur] HDR : {line}");
     crate::video::mpv::trace::line("hdr", || serde_json::json!({ "log": line }));

@@ -1,11 +1,10 @@
-//! Les deux ONGLETS du menu de débogage : « Actions » (`DebugActionsView.tsx`, `debugActions.css`)
-//! et « Diagnostic » (`DebugDiagnosticView.tsx`, `debugDiagnostic.css`).
+//! L'onglet « Actions » du menu de débogage (`DebugActionsView.tsx`, `debugActions.css`) et les
+//! COULEURS du menu ; l'onglet « Diagnostic » : `diagnostic.rs`.
 //!
 //! Le menu est SOMBRE dans les deux thèmes et OPAQUE (il flotte sur n'importe quoi, vidéo
 //! comprise) : ses couleurs sont celles, écrites en dur, de `.dbg` (`--dbg-*`), pas des jetons.
-use gpui::{AnimationExt, AnyElement, Context, Div, FontWeight, Rgba, Stateful, div, prelude::*, px, radians};
-use tentacle_gpui_kit::debug::{DebugAction, DebugGroup, DebugSection, DebugStatus};
-use tentacle_gpui_kit::icons::{Icon, icon};
+use gpui::{AnimationExt, AnyElement, Context, Div, FontWeight, Rgba, Stateful, div, prelude::*, px};
+use tentacle_gpui_kit::debug::{DebugAction, DebugGroup, DebugStatus};
 use tentacle_gpui_kit::theme::{self, hex, hex_alpha};
 
 use super::state::DebugMenu;
@@ -23,7 +22,7 @@ pub const WARN: Rgba = hex(0xFBBF24);
 /// `--dbg-mono` (`ui-monospace, "SF Mono", Menlo…`) : Menlo, présente sur tout macOS.
 pub const MONO: &str = tentacle_gpui_kit::theme::FONT_MONO;
 
-fn tone(state: Option<bool>, plain: Rgba) -> Rgba {
+pub(super) fn tone(state: Option<bool>, plain: Rgba) -> Rgba {
     match state {
         Some(true) => OK,
         Some(false) => BAD,
@@ -32,7 +31,7 @@ fn tone(state: Option<bool>, plain: Rgba) -> Rgba {
 }
 
 /// `.dbg-group__label` : 11 / 650, en capitales, `--dbg-fg-3`.
-fn small_caps(text: &str) -> Div {
+pub(super) fn small_caps(text: &str) -> Div {
     div()
         .text_size(px(11.0))
         .font_weight(FontWeight(650.0))
@@ -72,6 +71,8 @@ fn action_row(action: &DebugAction, status: Option<&DebugStatus>, first: bool, c
     let run = action.clone();
     let row: Stateful<Div> = div()
         .id(gpui::ElementId::Name(format!("dbg-row-{}", action.id).into()))
+        .relative()
+        .children(tentacle_gpui_kit::bench::probe(format!("dbg-row-{}", action.id)))
         .flex()
         .items_center()
         .gap(px(10.0))
@@ -155,6 +156,11 @@ fn action_row(action: &DebugAction, status: Option<&DebugStatus>, first: bool, c
                     .id(gpui::ElementId::Name(
                         format!("dbg-choice-{}-{choice}", action.id).into(),
                     ))
+                    .relative()
+                    .children(tentacle_gpui_kit::bench::probe(format!(
+                        "dbg-choice-{}-{choice}",
+                        action.id
+                    )))
                     .h(px(24.0))
                     .px(px(10.0))
                     .flex()
@@ -179,8 +185,33 @@ fn action_row(action: &DebugAction, status: Option<&DebugStatus>, first: bool, c
     div().child(row).children(choices)
 }
 
-/// L'onglet « Actions » : chaque action dans son groupe, avec son état.
-pub fn actions_view(menu: &DebugMenu, actions: &[DebugAction], cx: &mut Context<DebugMenu>) -> Vec<Div> {
+/// L'onglet « Actions » : chaque action qui EXISTE ici dans son groupe, avec son état ; puis, hors
+/// lecture, combien d'autres attendent une lecture (jamais des lignes grisées).
+pub fn actions_view(
+    menu: &DebugMenu,
+    actions: &[DebugAction],
+    waiting: usize,
+    cx: &mut Context<DebugMenu>,
+) -> Vec<Div> {
+    let mut groups = action_groups(menu, actions, cx);
+    if waiting > 0 {
+        groups.push(
+            div()
+                .mt(px(12.0))
+                .mx(px(4.0))
+                .text_size(px(11.5))
+                .line_height(px(15.5))
+                .text_color(FG_3)
+                .child(format!(
+                    "{waiting} option{s} de plus pendant une lecture : les bascules de mpv en direct, les pannes simulées.",
+                    s = if waiting > 1 { "s" } else { "" }
+                )),
+        );
+    }
+    groups
+}
+
+fn action_groups(menu: &DebugMenu, actions: &[DebugAction], cx: &mut Context<DebugMenu>) -> Vec<Div> {
     DebugGroup::ORDER
         .iter()
         .enumerate()
@@ -199,107 +230,4 @@ pub fn actions_view(menu: &DebugMenu, actions: &[DebugAction], cx: &mut Context<
             })
         })
         .collect()
-}
-
-/// L'onglet « Diagnostic » : le VERDICT d'abord (sur toute la largeur), puis les relevés par
-/// section, repliables (le pli se garde).
-pub fn diagnostic_view(menu: &DebugMenu, cx: &mut Context<DebugMenu>) -> Vec<Div> {
-    menu.sections
-        .iter()
-        .map(|section| {
-            if section.emphasis {
-                return verdict(section);
-            }
-            let open = !menu.folded.contains(&section.title);
-            let bad = section
-                .lines
-                .iter()
-                .filter(|(_, _, state)| *state == Some(false))
-                .count();
-            let title = section.title.clone();
-            let caret = icon(Icon::CaretDownBold, px(11.0), FG_3).with_transformation(gpui::Transformation::rotate(
-                radians(if open { 0.0 } else { -std::f32::consts::FRAC_PI_2 }),
-            ));
-            let head = div()
-                .id(gpui::ElementId::Name(format!("dbg-section-{title}").into()))
-                .flex()
-                .items_center()
-                .gap(px(6.0))
-                .p(px(4.0))
-                .rounded(px(6.0))
-                .cursor_pointer()
-                .child(caret)
-                .child(small_caps(&section.title))
-                .when(!open, |head| {
-                    let count = if bad > 0 {
-                        format!("{bad} à voir")
-                    } else {
-                        section.lines.len().to_string()
-                    };
-                    head.child(
-                        div()
-                            .ml_auto()
-                            .font_family(MONO)
-                            .text_size(px(11.0))
-                            .text_color(if bad > 0 { BAD } else { FG_3 })
-                            .child(count),
-                    )
-                })
-                .on_click(cx.listener(move |menu, _, _, cx| menu.toggle_section(&title, cx)));
-            let lines = open.then(|| {
-                div()
-                    .px(px(4.0))
-                    .pt(px(2.0))
-                    .children(section.lines.iter().map(|(key, value, state)| {
-                        div()
-                            .flex()
-                            .justify_between()
-                            .gap(px(12.0))
-                            .py(px(1.5))
-                            .font_family(MONO)
-                            .text_size(px(11.5))
-                            .child(div().flex_none().text_color(FG_3).child(key.clone()))
-                            .child(
-                                div()
-                                    .min_w_0()
-                                    .truncate()
-                                    .text_color(tone(*state, FG))
-                                    .child(value.clone()),
-                            )
-                    }))
-            });
-            div().mt(px(10.0)).child(head).children(lines)
-        })
-        .collect()
-}
-
-/// `.dbg-verdict` : les phrases du verdict, la clé sur 76.
-fn verdict(section: &DebugSection) -> Div {
-    div()
-        .px(px(12.0))
-        .py(px(10.0))
-        .rounded(px(10.0))
-        .bg(RAISED)
-        .children(section.lines.iter().map(|(key, value, state)| {
-            div()
-                .flex()
-                .gap(px(10.0))
-                .py(px(2.0))
-                .child(
-                    div()
-                        .flex_none()
-                        .w(px(76.0))
-                        .text_size(px(12.0))
-                        .text_color(FG_3)
-                        .child(key.clone()),
-                )
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(tone(*state, FG))
-                        .child(value.clone()),
-                )
-        }))
 }

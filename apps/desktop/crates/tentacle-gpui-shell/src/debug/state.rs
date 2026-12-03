@@ -66,6 +66,10 @@ pub struct DebugMenu {
     pub feedback: Option<(String, Instant)>,
     pub statuses: HashMap<&'static str, DebugStatus>,
     pub sections: Vec<DebugSection>,
+    /// Ce que le panneau relève pour les sections de la coquille (carte de l'interface, mémoire).
+    pub probes: super::sections::Probes,
+    /// L'état HDR des écrans du bureau, relu de loin en loin (`screen.rs`).
+    pub screens: super::screen::ScreenProbe,
     /// La relecture programmée (une seule à la fois, panneau ouvert).
     pub refresh_task: Option<gpui::Task<()>>,
     /// Le focus du panneau : les lettres n'y agissent que lui focalisé (jamais dans un champ).
@@ -111,6 +115,8 @@ impl DebugMenu {
             feedback: None,
             statuses: HashMap::new(),
             sections: Vec::new(),
+            probes: super::sections::Probes::default(),
+            screens: super::screen::ScreenProbe::default(),
             refresh_task: None,
             focus: cx.focus_handle(),
             focus_pending: false,

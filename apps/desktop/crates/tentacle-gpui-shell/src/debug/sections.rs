@@ -1,21 +1,22 @@
-//! Les SECTIONS du diagnostic que la coquille tient elle-même — l'application, la dernière
-//! navigation (l'instantané), le réseau, les images — puis celles des zones (`kit::debug`), et le
-//! RAPPORT texte de « Copier » (`debugReport.ts`).
-use tentacle_gpui_kit::debug::{self, DebugSection};
+//! Les SECTIONS du diagnostic que la coquille tient elle-même — l'application, le système (ce que
+//! CE poste sait faire), la mémoire du processus, la dernière navigation, le réseau, les images —
+//! rangées avec celles des zones (`kit::debug` : le verdict « Lecture » du lecteur vient en tête).
+//! Le rapport texte de « Copier » : `report.rs`.
+use tentacle_gpui_kit::debug::{self, DebugContext, DebugSection, Need, Os, ScreenHdr};
 use tentacle_gpui_kit::{activity, i18n, images, route, session, theme};
 
+use super::memory::{self, MemorySample};
 use crate::host::APP_VERSION;
 use crate::nav_clock;
 
-/// La coquille qui répond (`debugShell`) : c'est elle qui décide de ce qui marche.
-pub fn shell_label() -> &'static str {
-    if cfg!(target_os = "macos") {
-        "GPUI · macOS"
-    } else if cfg!(target_os = "windows") {
-        "GPUI · Windows"
-    } else {
-        "GPUI · Linux"
-    }
+/// Ce que le panneau a relevé pour les sections de la coquille (la fenêtre et le fil de fond).
+#[derive(Clone, Debug, Default)]
+pub struct Probes {
+    /// La carte qui dessine l'INTERFACE (`Window::gpu_specs`) : nom, pilote, rendu logiciel ou non.
+    pub ui_gpu: Option<(String, String, bool)>,
+    pub memory: Option<MemorySample>,
+    /// L'écran de la fenêtre et son état HDR, quand le bureau le dit (`screen.rs` : Linux, KDE).
+    pub screen: Option<(ScreenHdr, String)>,
 }
 
 fn ms(value: Option<std::time::Instant>, origin: Option<std::time::Instant>) -> String {
@@ -29,7 +30,7 @@ fn mib(bytes: usize) -> String {
     format!("{:.1} Mio", bytes as f64 / (1024.0 * 1024.0))
 }
 
-fn application(cx: &gpui::App) -> DebugSection {
+fn application(ctx: &DebugContext, cx: &gpui::App) -> DebugSection {
     let mode = match session::view(cx).map(|view| format!("{:?}", view.mode)) {
         Some(mode) if mode == "Server" => "serveur Tentacle".to_owned(),
         Some(mode) if mode == "Direct" => "Jellyfin en direct".to_owned(),
@@ -38,7 +39,7 @@ fn application(cx: &gpui::App) -> DebugSection {
     };
     DebugSection::new("Application")
         .line("version", APP_VERSION, None)
-        .line("coquille", shell_label(), None)
+        .line("coquille", ctx.platform.shell_label(), None)
         .line("adresse", route::current(cx).address(), None)
         .line(
             "thème",
@@ -51,13 +52,85 @@ fn application(cx: &gpui::App) -> DebugSection {
         )
         .line("langue", i18n::current_lang().code(), None)
         .line("séance", mode, None)
-        .line(
-            "verre natif",
-            if tentacle_gpui_kit::glass::enabled() {
-                "allumé"
+}
+
+/// Le bureau de la session (`XDG_CURRENT_DESKTOP`), Linux seulement.
+fn desktop_name() -> String {
+    std::env::var("XDG_CURRENT_DESKTOP")
+        .ok()
+        .filter(|name| !name.is_empty())
+        .unwrap_or_else(|| "?".to_owned())
+}
+
+/// PUR : ce que CE système sait faire — une ligne par capacité qui EXISTE ici, aucune pour celles
+/// d'un autre système (le verre de macOS 26, l'interrupteur HDR de Windows, Wayland).
+pub fn system(ctx: &DebugContext, probes: &Probes, glass_on: bool, desktop: &str) -> DebugSection {
+    let platform = &ctx.platform;
+    let session = if platform.wayland { "Wayland" } else { "X11" };
+    let gpu = probes.ui_gpu.as_ref().map_or_else(
+        || ("?".to_owned(), None),
+        |(name, driver, software)| {
+            let text = if driver.is_empty() {
+                name.clone()
             } else {
-                "coupé"
-            },
+                format!("{name} — {driver}")
+            };
+            if *software {
+                (format!("{text} (rendu LOGICIEL)"), Some(false))
+            } else {
+                (text, Some(true))
+            }
+        },
+    );
+    DebugSection::new("Système")
+        .line("système", platform.os.label(), None)
+        .line_if(
+            platform.os == Os::Linux,
+            "session",
+            format!("{session} · {desktop}"),
+            None,
+        )
+        .line("carte de l'interface", gpu.0, gpu.1)
+        .line_if(
+            probes.screen.is_some(),
+            "écran de la fenêtre",
+            probes.screen.as_ref().map_or("", |screen| screen.1.as_str()),
+            None,
+        )
+        .line_if(
+            !ctx.has(Need::Video),
+            "vidéo",
+            "aucune surface sous X11 : la lecture demande Wayland",
+            Some(false),
+        )
+        .line_if(
+            ctx.has(Need::WaylandVideo),
+            "vidéo",
+            "sous-surface Wayland (wlhostvk)",
+            None,
+        )
+        .line_if(ctx.has(Need::MetalLayer), "vidéo", "couche Metal sous la vue", None)
+        .line_if(
+            ctx.has(Need::DirectComposition),
+            "vidéo",
+            "cible DirectComposition sous la fenêtre",
+            None,
+        )
+        .line_if(
+            ctx.has(Need::NativeGlass),
+            "verre natif",
+            if glass_on { "allumé" } else { "coupé" },
+            None,
+        )
+        .line_if(
+            ctx.has(Need::HdrSwitch),
+            "HDR de l'écran",
+            "se bascule (Réglages › Lecture)",
+            None,
+        )
+        .line(
+            "capture de l'interface",
+            super::capture::describe(platform.ui_capture),
             None,
         )
 }
@@ -108,41 +181,24 @@ fn pictures(cx: &gpui::App) -> DebugSection {
         .line("évincées", stats.evictions.to_string(), None)
 }
 
-/// Toutes les sections, celles de la coquille d'abord, puis celles des zones.
-pub fn all(cx: &gpui::App) -> Vec<DebugSection> {
-    let mut sections = vec![application(cx), navigation(), network(), pictures(cx)];
-    sections.extend(debug::sections(cx));
+/// Toutes les sections : les VERDICTS des zones d'abord (« Lecture »), puis la coquille, puis le
+/// détail des zones (les propriétés brutes de mpv, la surface).
+pub fn all(probes: &Probes, cx: &gpui::App) -> Vec<DebugSection> {
+    let ctx = debug::context(cx);
+    let (verdicts, details): (Vec<_>, Vec<_>) = debug::sections(cx).into_iter().partition(|section| section.emphasis);
+    let glass_on = tentacle_gpui_kit::glass::enabled();
+    let mut sections = verdicts;
+    sections.extend([
+        application(&ctx, cx),
+        system(&ctx, probes, glass_on, &desktop_name()),
+        memory::section(probes.memory.as_ref()),
+        navigation(),
+        network(),
+        pictures(cx),
+    ]);
+    sections.extend(details);
     sections
 }
 
-/// Le rapport texte (« Copier ») : la coquille, puis chaque section, une ligne par relevé.
-pub fn report(sections: &[DebugSection]) -> String {
-    let mut out = format!("Débogage — {}\n", shell_label());
-    for section in sections {
-        out.push_str(&format!("\n[{}]\n", section.title));
-        for (key, value, state) in &section.lines {
-            let mark = match state {
-                Some(true) => " ✓",
-                Some(false) => " ✗",
-                None => "",
-            };
-            out.push_str(&format!("{key} : {value}{mark}\n"));
-        }
-    }
-    out
-}
-
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn le_rapport_dit_chaque_ligne_et_son_etat() {
-        let sections = [DebugSection::new("Réseau")
-            .line("en vol", "0", None)
-            .line("hdr", "non", Some(false))];
-        let text = report(&sections);
-        assert!(text.starts_with("Débogage — GPUI"));
-        assert!(text.contains("[Réseau]\nen vol : 0\nhdr : non ✗\n"));
-    }
-}
+mod tests;

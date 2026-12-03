@@ -47,6 +47,34 @@ impl HdrVerdict {
     }
 }
 
+/// La réponse du menu de débogage à « la lecture est-elle en HDR ? » : OUI, NON ou INCONNU —
+/// toujours d'après le COUPLE. Plus fine que `HdrVerdict` (qui range « pas encore d'image » avec le
+/// SDR, pour la trace) : ici, ce qu'on ne sait pas se dit INCONNU, jamais « non ».
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HdrAnswer {
+    /// Source HDR, sortie HDR.
+    Yes,
+    /// La source n'est pas du HDR : rien à transmettre.
+    NoSdrContent,
+    /// Source HDR ramenée en SDR par mpv.
+    NoToneMapped,
+    /// Source HDR, sortie non dite.
+    UnknownTarget,
+    /// La source elle-même n'est pas (encore) dite : aucune image.
+    UnknownNoImage,
+}
+
+/// `source` : `video-params/gamma` ; `target` : `video-target-params/gamma` (`None` : non dite).
+pub fn hdr_answer(source: Option<&str>, target: Option<&str>) -> HdrAnswer {
+    match (source.map(is_hdr), target.map(is_hdr)) {
+        (None, _) => HdrAnswer::UnknownNoImage,
+        (Some(false), _) => HdrAnswer::NoSdrContent,
+        (Some(true), None) => HdrAnswer::UnknownTarget,
+        (Some(true), Some(true)) => HdrAnswer::Yes,
+        (Some(true), Some(false)) => HdrAnswer::NoToneMapped,
+    }
+}
+
 /// La ligne `ui` de la trace : position et pause vues par l'interface, décodage, verdict HDR,
 /// état de la couche (espace de couleur, format, EDR) — la preuve qu'une capture ne donne pas.
 pub fn ui_line(state: &PlayerState, surface: Option<&dyn VideoSurface>) -> Value {
@@ -95,5 +123,19 @@ mod tests {
         // La sortie ne se dit pas (X11, avant la première image) : inconnu, jamais « non ».
         assert_eq!(hdr_verdict(Some("pq"), None), HdrVerdict::Unknown);
         assert_eq!(hdr_verdict(None, None), HdrVerdict::Sdr);
+    }
+
+    #[test]
+    fn the_debug_answer_never_says_no_for_what_it_does_not_know() {
+        assert_eq!(hdr_answer(Some("pq"), Some("pq")), HdrAnswer::Yes);
+        assert_eq!(hdr_answer(Some("hlg"), Some("pq")), HdrAnswer::Yes);
+        // Un écran laissé en HDR : une source SDR sort en PQ — NON, quelle que soit la sortie.
+        assert_eq!(hdr_answer(Some("bt.1886"), Some("pq")), HdrAnswer::NoSdrContent);
+        assert_eq!(hdr_answer(Some("bt.1886"), None), HdrAnswer::NoSdrContent);
+        assert_eq!(hdr_answer(Some("pq"), Some("bt.1886")), HdrAnswer::NoToneMapped);
+        // La sortie ne se dit pas, ou rien n'est encore décodé : INCONNU.
+        assert_eq!(hdr_answer(Some("pq"), None), HdrAnswer::UnknownTarget);
+        assert_eq!(hdr_answer(None, None), HdrAnswer::UnknownNoImage);
+        assert_eq!(hdr_answer(None, Some("pq")), HdrAnswer::UnknownNoImage);
     }
 }

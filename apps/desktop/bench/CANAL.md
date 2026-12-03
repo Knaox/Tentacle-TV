@@ -23,7 +23,7 @@ apps/desktop/bench/ask.py 5710 '{"op":"waitCalm"}' '{"op":"shot","path":"/tmp/x/
 | `key` | `key` | `cmd-k`, `shift-tab`, `enter`, `escape`, `a`… (une touche nommée n'insère aucun caractère) |
 | `type` | `text` | frappe caractère par caractère dans le champ qui a le focus |
 | `find` | `name` (préfixe) | les repères posés : `marks: [{ name, x, y, width, height }]` |
-| `shot` | `path` | PNG du rendu de la fenêtre, **relu du GPU sans écran** (`Window::render_to_image`) |
+| `shot` | `path` | PNG du rendu de la fenêtre, **relu du GPU sans écran** (`Window::render_to_image`) — macOS seulement : GPUI 0.3.11 n'a pas cette relecture sous Linux ni sous Windows (`capture_failed`) ; sous Linux, capturer l'écran d'un KWin virtuel (`spectacle`, ci-dessous) |
 | `theme` | `mode` : `light` \| `dark` | bascule en direct |
 | `lang` | `lang` : `fr` \| `en` | bascule en direct |
 | `quit` | — | ferme l'app |
@@ -52,6 +52,22 @@ dizaine du port est la session, l'unité le lancement (trois au plus par session
 et aucun coin n'en contient un autre : deux bancs de sessions différentes ne se masquent jamais. Deux
 lancements au MÊME port se masquent : un port par lancement.
 
+
+## Le menu de débogage dans un banc
+
+`TENTACLE_DEBUG_MENU=1` pose le menu (bouton DEBUG, F9) dans un banc comme dans `run.sh`. Ses repères :
+`dbg-launch`, `dbg-tab-actions`, `dbg-tab-diagnostic`, `dbg-pin`, `dbg-copy`, `dbg-close`, une ligne d'action
+`dbg-row-<id>` et ses choix `dbg-choice-<id>-<choix>`, le badge de la vidéo `dbg-badge`. Une LETTRE lance son
+action, panneau ouvert et focalisé (`{"op":"key","key":"f9"}` puis `{"op":"key","key":"p"}`).
+
+- **« Copier »** (`dbg-copy`) écrit AUSSI le rapport dans `<temp>/tentacle-debug/diagnostic.txt` : un clic de banc
+  n'a pas de numéro de série Wayland, le presse-papiers ne le reçoit pas.
+- **Jouer une mire sans serveur** : `TENTACLE_DEBUG_FILE=<fichier>` puis `{"op":"go","route":"/dev/lecture"}` (ou
+  la lettre `o`) — la page d'essai du lecteur (même cœur de mpv, même surface), publique (`/dev/*`), muette. Le
+  verdict « Lecture » du diagnostic et le badge s'y lisent ; `dev-player-leave` (ou Échap, page focalisée) en sort.
+- **Voir sous Linux** : pas de `shot` ; l'app dans un KWin VIRTUEL (`kwin_wayland --virtual`), puis `spectacle -b -n
+  -f -o x.png` lancé dans cette session — la vidéo (une sous-surface) y est. Un écran virtuel est en SDR : le
+  verdict d'une mire HDR y dit « NON — transmis, mais l'écran est en SDR », ce qui est vrai.
 
 ## La barre du haut
 
