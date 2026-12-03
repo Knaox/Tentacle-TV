@@ -237,12 +237,11 @@ fn send(client: &Client, intents: Vec<OfflineLocalIntent>, cx: &mut App) {
         return;
     }
     let client = client.clone();
-    cx.spawn(async move |_| {
+    super::pending::spawn(cx, async move {
         for intent in intents {
             tell(&client, intent).await;
         }
-    })
-    .detach();
+    });
 }
 
 #[cfg(test)]

@@ -15,6 +15,7 @@ mod local;
 pub mod native_tracks;
 mod opening;
 mod overlay;
+mod pending;
 mod reports;
 pub mod still_watching;
 mod tracks;
@@ -22,4 +23,5 @@ mod watch;
 
 pub use opening::Opening;
 pub use overlay::Overlay;
+pub use pending::has_pending as has_pending_reports;
 pub use watch::WatchSession;

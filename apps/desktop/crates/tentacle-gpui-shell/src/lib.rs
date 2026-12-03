@@ -19,6 +19,7 @@ mod bar_editor_rows;
 mod bench;
 mod debug;
 mod engine_boot;
+mod exit;
 mod gallery;
 mod gallery_controls;
 mod glass;
@@ -145,7 +146,7 @@ pub fn start(launch: &Launch, cx: &mut App) {
     // La dernière fenêtre fermée : l'app s'en va (comme la coquille CEF).
     cx.on_window_closed(|cx, _| {
         if cx.windows().is_empty() {
-            cx.quit();
+            exit::request(cx);
         }
     })
     .detach();
@@ -261,6 +262,7 @@ fn open_main_window(launch: &Launch, cx: &mut App) {
         }
         // Le verre natif (macOS 26) : l'hôte de cette fenêtre, et la porte du kit selon le réglage.
         glass::install(window, cx);
+        exit::guard_main_window(window, cx);
         let root = cx.new(|cx| app::ShellRoot::new(window, cx));
         cx.new(|cx| gpui_base::Root::new(root, window, cx))
     });
