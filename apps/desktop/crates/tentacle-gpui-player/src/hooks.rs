@@ -1,7 +1,7 @@
 //! Ce que l'APP prête au lecteur (posé une fois par le binaire, avant le premier lecteur) : la garde
 //! des variables de banc (une version livrée ne les lit jamais) et la purge de l'allocateur (le
-//! cache de mpv, libéré à sa destruction, est rendu au système tout de suite). Sans rien de posé :
-//! aucune variable de banc lue, aucune purge.
+//! cache de mpv, libéré à sa destruction, est rendu au système tout de suite), le dossier de cache
+//! du profil. Sans rien de posé : aucune variable de banc lue, aucune purge, aucun cache de shaders.
 
 use std::ffi::OsString;
 use std::sync::OnceLock;
@@ -11,6 +11,7 @@ static BENCH_ALLOWED: AtomicBool = AtomicBool::new(false);
 static FORCE_SILENT: AtomicBool = AtomicBool::new(false);
 static BACKGROUND: AtomicBool = AtomicBool::new(false);
 static RECLAIM: OnceLock<fn()> = OnceLock::new();
+static SHADER_CACHE: OnceLock<String> = OnceLock::new();
 
 /// L'app dit si ce binaire est un banc (`release::bench_allowed()` du socle).
 pub fn allow_bench(allowed: bool) {
@@ -52,6 +53,19 @@ pub(crate) fn background() -> bool {
 #[cfg(target_os = "macos")]
 pub(crate) fn background_bench() -> bool {
     BACKGROUND.load(Ordering::Relaxed) && bench_var("TENTACLE_BEHIND").is_none_or(|v| v != "1")
+}
+
+/// Le dossier de CACHE du profil (`<données>/cache`), posé une fois par le binaire : le lecteur y
+/// range les shaders compilés de mpv (`mpv-shaders/`), d'une lecture à l'autre. Sans lui (un
+/// banc) : aucun cache de shaders, comme avant.
+pub fn set_cache_dir(dir: &std::path::Path) {
+    if let Some(dir) = dir.join("mpv-shaders").to_str() {
+        let _ = SHADER_CACHE.set(dir.to_owned());
+    }
+}
+
+pub(crate) fn shader_cache_dir() -> Option<&'static str> {
+    SHADER_CACHE.get().map(String::as_str)
 }
 
 /// La purge immédiate de l'allocateur de l'app (`mi_collect(true)`), posée une fois.

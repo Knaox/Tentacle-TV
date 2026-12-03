@@ -3,7 +3,7 @@
 //! `player.cpp` de la coquille CEF) : mpv n'est qu'un moteur — ni fenêtre, ni touche, ni
 //! terminal ; aucune sortie vidéo tant qu'aucune surface n'est attachée.
 //!
-//! Trois choix qui pèsent, chacun payé une fois :
+//! Quatre choix qui pèsent, chacun payé une fois :
 //! - **le décodage matériel est une LISTE** : `hwdec` n'est qu'un souhait, et une valeur seule
 //!   dont l'import échoue fait retomber mpv sur le processeur, en silence (mpv#12675 : un Mac
 //!   Intel qui chauffe). La liste essaie l'import direct puis la copie, jamais le logiciel
@@ -13,7 +13,11 @@
 //!   de la référence), mpv PRÊTAIT à la réserve arrière tout ce que l'avance n'utilisait pas du
 //!   plafond : toute lecture finissait par tenir 544 Mio, un film à 60 Mbit/s en 45 s ;
 //! - **un flux coupé se reprend** (reconnexions bornées de FFmpeg) et la lecture se REMPLIT
-//!   avant la première image (`cache-pause-initial`) : jamais « l'image, puis un chargement ».
+//!   avant la première image (`cache-pause-initial`) : jamais « l'image, puis un chargement » ;
+//! - **les shaders compilés se gardent sur le disque** (`gpu-shader-cache-dir`, dans le cache du
+//!   profil) : sans dossier — `config=no` n'en donne aucun —, chaque lecture recompilait tout
+//!   (glslang, puis le compilateur du pilote). Mesuré sous Linux (NVIDIA, 4K HDR) : 36 Mo de
+//!   moins en lecture, 46 Mo privés de moins après l'arrêt.
 
 use super::reserve;
 
@@ -71,6 +75,10 @@ pub fn init_options(silent: bool) -> Vec<(&'static str, &'static str)> {
         // Mac Intel : libmpv rend par OpenGL (`surface/macos_gl.rs`), sans Vulkan — mpv refuserait
         // l'option dans son journal (sans effet, `vo=libmpv`) : elle ne se pose pas.
         options.retain(|(name, _)| *name != "gpu-api");
+    }
+    if let Some(dir) = crate::hooks::shader_cache_dir() {
+        // Les shaders de libplacebo (SPIR-V et caches de pipelines du pilote), d'une lecture à l'autre.
+        options.push(("gpu-shader-cache-dir", dir));
     }
     if nvidia_driver() {
         // NVIDIA : la file de CALCUL asynchrone coûte ~160 ms à la création du périphérique Vulkan

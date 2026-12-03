@@ -43,6 +43,10 @@ fn main() {
     tentacle_gpui_player::hooks::allow_bench(true);
     tentacle_gpui_player::hooks::force_silent(true);
     tentacle_gpui_player::hooks::set_reclaim(reclaim_now);
+    // Le cache de shaders de mpv, comme l'app le pose dans son profil (`TENTACLE_BENCH_CACHE_DIR`).
+    if let Some(dir) = std::env::var_os("TENTACLE_BENCH_CACHE_DIR") {
+        tentacle_gpui_player::hooks::set_cache_dir(std::path::Path::new(&dir));
+    }
     // La purge périodique de l'app (toutes les 4 s, sur un fil à elle), comme le binaire livré.
     std::thread::spawn(|| {
         loop {
@@ -107,11 +111,11 @@ fn main() {
                 Ok("hdr") => play::start(handle, true, cx),
                 Ok("pip") => pip::start(handle, cx),
                 Ok("seeks") => seeks::start(handle, cx),
+                Ok("mem") => mem::start(handle, cx),
                 Ok(other) => {
                     eprintln!("épreuve inconnue : {other}");
                     std::process::exit(2);
                 }
-                Ok("mem") => mem::start(handle, cx),
                 Err(_) => play::open_for_the_eye(handle, cx),
             }
         });
