@@ -1,7 +1,7 @@
 //! Le BANC du lecteur (jamais livré) : une fenêtre GPUI transparente, le lecteur dessous, un
 //! habillage témoin dessus, et une épreuve écrite ligne à ligne sur la sortie standard.
 //!
-//! `TENTACLE_PLAYER_BENCH=<play|hdr|pip|preview|seeks|mem|exact>` choisit l'épreuve ; `TENTACLE_PLAYER_FILE` le média
+//! `TENTACLE_PLAYER_BENCH=<play|hdr|pip|preview|preview-decoder|seeks|mem|exact>` choisit l'épreuve ; `TENTACLE_PLAYER_FILE` le média
 //! (`preview` : `TENTACLE_PLAYER_MEDIA`, le dossier des médias de banc) ;
 //! `TENTACLE_BENCH_BACKGROUND=1` range la fenêtre hors de l'écran à 8 points près (jamais devant) ;
 //! sans épreuve : la fenêtre au premier plan, pour l'œil. Toujours MUET (`ao=null`).
@@ -11,6 +11,7 @@ mod mem;
 mod pip;
 mod play;
 mod preview;
+mod preview_decoder;
 mod preview_stage;
 mod report;
 mod seeks;
@@ -90,7 +91,8 @@ fn main() {
                 window_background: WindowBackgroundAppearance::Transparent,
                 ..Default::default()
             };
-            if std::env::var("TENTACLE_PLAYER_BENCH").as_deref() == Ok("preview") {
+            let bench = std::env::var("TENTACLE_PLAYER_BENCH");
+            if matches!(bench.as_deref(), Ok("preview" | "preview-decoder")) {
                 // L'aperçu est PEINT par GPUI : une page opaque, comme l'accueil.
                 let options = WindowOptions {
                     window_background: WindowBackgroundAppearance::Opaque,
@@ -99,6 +101,9 @@ fn main() {
                 let handle = cx
                     .open_window(options, |_, cx| cx.new(preview_stage::PreviewBench::new))
                     .expect("ouverture de la fenêtre");
+                if bench.as_deref() == Ok("preview-decoder") {
+                    return preview_decoder::start(handle, cx);
+                }
                 return preview::start(handle, cx);
             }
             let handle = cx
