@@ -119,6 +119,8 @@ pub fn resolve(request: Request) -> Resolved {
         }
         match kind {
             Kind::Shared => eprintln!("→ profil de l'APP INSTALLÉE (partagé) : {}", data_dir.display()),
+            // Un dossier DONNÉ (un banc, `TENTACLE_DATA_DIR`) n'est pas « le profil d'essai ».
+            Kind::Explicit => eprintln!("→ profil donné : {}", data_dir.display()),
             _ => eprintln!("→ profil d'essai : {}", data_dir.display()),
         }
     }
