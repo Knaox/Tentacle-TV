@@ -4,7 +4,7 @@
 //! points dans l'image, en deçà des boutons —, au curseur de redimensionnement ; survolée, la
 //! fenêtre éclaire son coin libre. La main est suivie dans TOUTE la fenêtre et hors d'elle
 //! (Wayland la lui garde pendant l'appui) ; la taille qu'elle demande part au lecteur, qui tient le
-//! ratio et les bornes (`resize.rs`) et demande la taille au compositeur (`video/pip_linux.rs`).
+//! ratio et les bornes (`resize.rs`) et change la taille de la fenêtre (`video/pip_linux.rs`).
 
 use std::time::Duration;
 
@@ -53,8 +53,9 @@ impl PipView {
         (inset + INNER_BAND, inset + CORNER_REACH)
     }
 
-    /// La fenêtre vient d'être posée à une autre taille par le compositeur : le lecteur y range
-    /// l'image (jamais avant : elle ne devance pas son cadre).
+    /// La fenêtre vient de PRENDRE une autre taille (GPUI l'applique au tour qui suit la demande,
+    /// son prochain dépôt la porte) : le lecteur y range l'image — jamais avant, elle ne devance
+    /// pas son cadre.
     pub(crate) fn watch_size(&self, window: &mut Window, cx: &mut Context<Self>) {
         cx.observe_window_bounds(window, |view, window, _| {
             let (width, height) = size_of(window);
@@ -64,7 +65,13 @@ impl PipView {
     }
 
     /// Les zones de saisie, le coin éclairé et le suivi de la main, posés sur la vue.
-    pub(super) fn with_grips(&self, root: Stateful<Div>, level: f32, window: &mut Window, cx: &mut Context<Self>) -> Stateful<Div> {
+    pub(super) fn with_grips(
+        &self,
+        root: Stateful<Div>,
+        level: f32,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
         if !self.grips.any() {
             return root;
         }
@@ -127,9 +134,22 @@ impl PipView {
             .rounded(px((outer + 1.0) as f32))
             .border(px(2.0))
             .border_color(hex_alpha(0xFFFFFF, 0.92));
-        let ring = if corner.left() { ring.left(px(edge as f32)) } else { ring.right(px(edge as f32)) };
-        let ring = if corner.top() { ring.top(px(edge as f32)) } else { ring.bottom(px(edge as f32)) };
-        let view = div().absolute().w(port).h(port).overflow_hidden().opacity(opacity.clamp(0.0, 1.0));
+        let ring = if corner.left() {
+            ring.left(px(edge as f32))
+        } else {
+            ring.right(px(edge as f32))
+        };
+        let ring = if corner.top() {
+            ring.top(px(edge as f32))
+        } else {
+            ring.bottom(px(edge as f32))
+        };
+        let view = div()
+            .absolute()
+            .w(port)
+            .h(port)
+            .overflow_hidden()
+            .opacity(opacity.clamp(0.0, 1.0));
         let view = if corner.left() { view.left_0() } else { view.right_0() };
         let view = if corner.top() { view.top_0() } else { view.bottom_0() };
         Some(view.child(ring))
@@ -155,6 +175,7 @@ impl PipView {
         }
         let (width, height) = pull.proposed(points(event.position), size_of(window));
         let lead: Lead = pull.grip.lead();
+        self.pulled = true;
         self.signal(PipSignal::Pull { lead, width, height });
     }
 
@@ -164,9 +185,13 @@ impl PipView {
         }
     }
 
+    /// Le tirage est fini ; la main a bougé : la largeur choisie est à retenir (un simple appui
+    /// sur un bord ne choisit rien).
     fn end_pull(&mut self, cx: &mut Context<Self>) {
         self.pull = None;
-        self.signal(PipSignal::ResizeEnded);
+        if std::mem::take(&mut self.pulled) {
+            self.signal(PipSignal::ResizeEnded);
+        }
         cx.notify();
     }
 }

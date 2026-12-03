@@ -37,11 +37,7 @@ pub fn safe_aspect(aspect: f64) -> f64 {
 
 /// La part permise de la zone, selon le mode : 60 % de l'écran flottant, 45 % de l'app ancré.
 pub fn max_share(docked: bool) -> f64 {
-    if docked {
-        MAX_SHARE_DOCKED
-    } else {
-        MAX_SHARE_FLOATING
-    }
+    if docked { MAX_SHARE_DOCKED } else { MAX_SHARE_FLOATING }
 }
 
 /// Les bornes de la largeur de la VIDÉO — la MÊME règle pour la molette, un bord tiré et la taille
@@ -166,10 +162,18 @@ mod tests {
         let tall = width_limits(9.0 / 16.0, &SCREEN, MAX_SHARE_FLOATING);
         assert_eq!(tall.max, 924.0 * 0.6 * 9.0 / 16.0);
         // (au point près : 312 de large, arrondi, font 555 de haut pour 554,4 permis)
-        assert_eq!(window_size(5000.0, 0.0, 9.0 / 16.0, &SCREEN, MAX_SHARE_FLOATING), (312.0, 555.0));
+        assert_eq!(
+            window_size(5000.0, 0.0, 9.0 / 16.0, &SCREEN, MAX_SHARE_FLOATING),
+            (312.0, 555.0)
+        );
         // Ancré : 45 % de la zone ; une zone minuscule garde le minimum.
         assert_eq!(width_limits(16.0 / 9.0, &SCREEN, max_share(true)).max, 1512.0 * 0.45);
-        let tiny = Box2 { x: 0.0, y: 0.0, width: 300.0, height: 200.0 };
+        let tiny = Box2 {
+            x: 0.0,
+            y: 0.0,
+            width: 300.0,
+            height: 200.0,
+        };
         let limits = width_limits(16.0 / 9.0, &tiny, MAX_SHARE_FLOATING);
         assert_eq!((limits.min, limits.max), (256.0, 256.0));
         assert_eq!(limits.clamp(f64::NAN), 256.0);

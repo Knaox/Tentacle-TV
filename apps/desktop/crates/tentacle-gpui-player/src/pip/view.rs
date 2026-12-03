@@ -56,6 +56,9 @@ pub struct PipView {
     pub(super) pull: Option<super::resize::Pull>,
     #[cfg(target_os = "linux")]
     pub(super) grip_hot: bool,
+    /// Linux : la main a bougé pendant le tirage en cours.
+    #[cfg(target_os = "linux")]
+    pub(super) pulled: bool,
     focus: FocusHandle,
 }
 
@@ -83,6 +86,8 @@ impl PipView {
             pull: None,
             #[cfg(target_os = "linux")]
             grip_hot: false,
+            #[cfg(target_os = "linux")]
+            pulled: false,
             poster: None,
             focus: cx.focus_handle(),
         }

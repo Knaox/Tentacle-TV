@@ -6,8 +6,8 @@
 //! l'application (on ignore où elle est), ni glisser libre — un glisser franc vers un autre coin
 //! ROUVRE la fenêtre là (`video/pip_linux.rs`), la vidéo passant de l'une à l'autre. La taille
 //! (molette, bord tiré) se change sur place : le coin tenu par le compositeur ne bouge pas, les
-//! deux bords d'en face se tirent (`resize.rs`). Deux tailles : celle DEMANDÉE au compositeur (les
-//! gestes partent d'elle) et celle que la fenêtre A (sa dernière configuration) — l'image suit la
+//! deux bords d'en face se tirent (`resize.rs`). Deux tailles : celle DEMANDÉE (les gestes partent
+//! d'elle) et celle que la fenêtre A prise (son tampon, au tour suivant) — l'image suit la
 //! seconde, jamais en avance sur son cadre. Décision de Damien du 02/12/2026 : la superposition.
 
 use std::cell::Cell;
@@ -95,9 +95,9 @@ pub struct PipWindow {
     aspect: f64,
     /// L'écran de la fenêtre (affiné quand le compositeur dit où elle est).
     area: Cell<Box2>,
-    /// La taille DEMANDÉE au compositeur, en points : les gestes partent d'elle.
+    /// La taille DEMANDÉE, en points : les gestes partent d'elle.
     size: Cell<(f64, f64)>,
-    /// La taille que la fenêtre A (sa dernière configuration) : l'image la suit.
+    /// La taille que la fenêtre A prise (celle de son tampon) : l'image la suit.
     shown: Cell<(f64, f64)>,
 }
 
@@ -153,12 +153,12 @@ impl PipWindow {
         }
     }
 
-    /// Une taille demandée au compositeur (une fenêtre en superposition ne se déplace pas).
+    /// Une taille demandée (une fenêtre en superposition ne se déplace pas).
     pub fn request(&self, b: &Box2) {
         self.size.set((b.width, b.height));
     }
 
-    /// Le compositeur a posé la fenêtre à `size` : l'image s'y range. `false` : rien n'a changé.
+    /// La fenêtre a pris la taille `size` : l'image s'y range. `false` : rien n'a changé.
     pub fn configured(&self, size: (f64, f64)) -> bool {
         if self.shown.replace(size) == size {
             return false;

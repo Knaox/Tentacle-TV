@@ -68,15 +68,30 @@ fn the_pulled_edge_leads_and_the_ratio_follows() {
     assert_eq!(pulled_size(Lead::Width, (800.0, 10.0), WIDE, limits()), (800.0, 450.0));
     assert_eq!(pulled_size(Lead::Height, (10.0, 450.0), WIDE, limits()), (800.0, 450.0));
     // Un coin : la plus grande des deux demandes, sans saut.
-    assert_eq!(pulled_size(Lead::Larger, (800.0, 300.0), WIDE, limits()), (800.0, 450.0));
-    assert_eq!(pulled_size(Lead::Larger, (500.0, 450.0), WIDE, limits()), (800.0, 450.0));
+    assert_eq!(
+        pulled_size(Lead::Larger, (800.0, 300.0), WIDE, limits()),
+        (800.0, 450.0)
+    );
+    assert_eq!(
+        pulled_size(Lead::Larger, (500.0, 450.0), WIDE, limits()),
+        (800.0, 450.0)
+    );
     // Les bornes : jamais sous 256 × 144, jamais plus de 60 % de l'écran.
     assert_eq!(pulled_size(Lead::Width, (40.0, 0.0), WIDE, limits()), (256.0, 144.0));
-    assert_eq!(pulled_size(Lead::Larger, (-500.0, -500.0), WIDE, limits()), (256.0, 144.0));
+    assert_eq!(
+        pulled_size(Lead::Larger, (-500.0, -500.0), WIDE, limits()),
+        (256.0, 144.0)
+    );
     assert_eq!(pulled_size(Lead::Width, (9000.0, 0.0), WIDE, limits()), (1536.0, 864.0));
-    assert_eq!(pulled_size(Lead::Width, (f64::NAN, 0.0), WIDE, limits()), (256.0, 144.0));
+    assert_eq!(
+        pulled_size(Lead::Width, (f64::NAN, 0.0), WIDE, limits()),
+        (256.0, 144.0)
+    );
     // Un ratio illisible vaut 16:9.
-    assert_eq!(pulled_size(Lead::Width, (800.0, 0.0), f64::NAN, limits()), (800.0, 450.0));
+    assert_eq!(
+        pulled_size(Lead::Width, (800.0, 0.0), f64::NAN, limits()),
+        (800.0, 450.0)
+    );
 }
 
 #[test]
