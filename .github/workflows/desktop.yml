@@ -302,23 +302,18 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       # Cran dev, Linux : le paquet ne vaut que s'il sait se mettre à jour. Sans la clé (le secret
-      # et sa moitié publique, qui doivent ALLER ENSEMBLE) ou sans `appimagetool` épinglé (l'archive
-      # du flux EST l'AppImage), refus ICI, avant le moindre build. Gestes de la clé :
-      # apps/desktop/packaging/MISE-A-JOUR.md.
-      - name: Pré-vol du flux dev (clé, AppImage)
+      # et sa moitié publique, qui doivent ALLER ENSEMBLE), refus ICI, avant le moindre build.
+      # Gestes de la clé : apps/desktop/packaging/MISE-A-JOUR.md. L'archive du flux EST l'AppImage :
+      # `linux/package.sh` la produit toujours (appimagetool et runtime épinglés par SHA-256 DANS
+      # le script) — plus de variables du dépôt à poser pour elle.
+      - name: Pré-vol du flux dev (clé)
         id: devfeed
         if: steps.plan.outputs.channel == 'dev' && steps.plan.outputs.linux != 'skip'
         env:
           SIGNING_KEY: ${{ secrets.TENTACLE_UPDATE_SIGNING_KEY }}
           PUBLIC_KEYS: ${{ vars.TENTACLE_UPDATE_PUBLIC_KEYS }}
-          APPIMAGETOOL_URL: ${{ vars.APPIMAGETOOL_URL }}
-          APPIMAGETOOL_SHA256: ${{ vars.APPIMAGETOOL_SHA256 }}
         run: |
           set -euo pipefail
-          if [ -z "$APPIMAGETOOL_URL" ] || [ -z "$APPIMAGETOOL_SHA256" ]; then
-            echo "::error::cran dev (Linux) : l'archive du flux est l'AppImage, et APPIMAGETOOL_URL / APPIMAGETOOL_SHA256 (variables du dépôt) ne sont pas posées. Pose-les, ou lance sans la cible linux."
-            exit 1
-          fi
           # La sortie du script va à GITHUB_OUTPUT seulement s'il accepte : ses refus restent au journal.
           if ! OUT=$(node .github/scripts/desktop-feed-dev.mjs preflight); then
             echo "$OUT"

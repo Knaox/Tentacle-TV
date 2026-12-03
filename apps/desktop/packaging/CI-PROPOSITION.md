@@ -155,8 +155,8 @@ COMPILÉE dans chaque paquet de dev : la changer demande de réinstaller une foi
 
 1. `prepare` — « version » vide exigée ; feu vert de `quality.yml` ; **pré-vol du flux** si Linux est
    visé : la clé (secret `TENTACLE_UPDATE_SIGNING_KEY`, variable `TENTACLE_UPDATE_PUBLIC_KEYS`, qui
-   doivent aller ensemble) et `appimagetool` épinglé (`APPIMAGETOOL_URL`, `APPIMAGETOOL_SHA256`) —
-   absents, refus AVANT le moindre build. Notes : seul le bloc « mac » du changelog est exigé
+   doivent aller ensemble) — absente, refus AVANT le moindre build. L'AppImage, elle, est toujours
+   produite (`linux/package.sh` épingle `appimagetool` et le runtime par SHA-256). Notes : seul le bloc « mac » du changelog est exigé
    (TestFlight « À tester ») ; Linux dit son commit, pas un changelog.
 2. `linux` — l'AppImage se compile avec l'adresse du flux, le canal `dev`, les clés publiques et le
    build ; aucune Release `desktop-vX.Y.Z` au cran dev.
