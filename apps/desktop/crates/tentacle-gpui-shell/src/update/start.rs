@@ -86,7 +86,10 @@ pub async fn drive(client: Client, data_dir: PathBuf, rt: tokio::runtime::Handle
         install,
         helper: here.helper.clone(),
         state_dir: state_dir.clone(),
-        args: args.clone(),
+        // Les OPTIONS de ce lancement, sans le programme lui-même : repris tel quel, son chemin
+        // (celui de l'ancienne copie) revenait en premier argument de l'app relancée, un de plus à
+        // chaque mise à jour (vu au banc Linux, 03/12).
+        args: args.iter().skip(1).cloned().collect(),
     });
     let (reports, inbox): (_, UnboundedReceiver<Report>) = unbounded_channel();
     let build = super::build_number();
