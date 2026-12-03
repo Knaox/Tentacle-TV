@@ -271,6 +271,17 @@ impl PreviewPlayer {
         }
     }
 
+    /// Bancs : une propriété du cœur d'aperçu lue telle quelle, ou posée en direct — jamais dans l'app.
+    pub fn mpv_property(&self, name: &str) -> Option<String> {
+        self.core.as_ref().and_then(|core| core.get_string(name))
+    }
+
+    pub fn mpv_set(&self, name: &str, value: &str) {
+        if let Some(core) = &self.core {
+            core.set(name, value);
+        }
+    }
+
     pub fn stats(&self) -> PreviewStats {
         PreviewStats {
             cores_created: self.cores_created,
