@@ -67,6 +67,11 @@ async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut R
     let width = cx
         .update(|cx| tentacle_gpui_player::pip::remembered::width(cx))
         .unwrap_or(480.0);
+    // Linux : la fenêtre PiP s'ouvre sur l'écran de la fenêtre du banc, comme dans l'app.
+    #[cfg(target_os = "linux")]
+    on(handle, cx, |_, window, cx| {
+        tentacle_gpui_player::video::Player::pip_home_display(window.display(cx));
+    });
     let stalls = crate::stall::start(handle, cx);
     pause(cx, 400).await;
     let idle = crate::stall::take_worst_ms(&stalls);
@@ -143,6 +148,20 @@ async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut R
         inside["layer"] == before["layer"] && inside["hdr"] == before["hdr"],
         format!("{} / {}", inside["hdr"], inside["layer"]),
     );
+    // La sortie de mpv pendant le PiP (une source HDR : `pq / bt.2020` — la couche a changé de
+    // fenêtre et de taille, pas de couleur).
+    let target = |cx: &mut AsyncApp| {
+        on(handle, cx, |s, _, cx| {
+            let player = s.player.read(cx);
+            let of = |name: &str| player.mpv_property(name).unwrap_or_default();
+            format!(
+                "{} / {}",
+                of("video-target-params/gamma"),
+                of("video-target-params/primaries")
+            )
+        })
+    };
+    report.fact("sortie_en_pip (gamma / primaires)", target(cx));
     let p1 = state(cx).position_seconds.unwrap_or(0.0);
     pause(cx, 1200).await;
     let p2 = state(cx).position_seconds.unwrap_or(0.0);
@@ -152,9 +171,30 @@ async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut R
         format!("{p1:.2} → {p2:.2} s"),
     );
 
+    // `TENTACLE_PIP_HOLD=<secondes>` : la fenêtre PiP reste ouverte, son cadre relevé à chaque
+    // changement, pendant qu'une VRAIE souris agit (celle, factice, d'un KWin virtuel) ; puis fin.
+    if let Some(seconds) = std::env::var("TENTACLE_PIP_HOLD")
+        .ok()
+        .and_then(|s| s.parse::<u64>().ok())
+    {
+        let (held, mut last) = (std::time::Instant::now(), None);
+        while held.elapsed().as_secs() < seconds {
+            let frame = on(handle, cx, |s, _, cx| s.player.read(cx).pip_frame());
+            if frame != last {
+                last = frame;
+                report.fact("tenu", format!("{:>5} ms {frame:?}", held.elapsed().as_millis()));
+            }
+            pause(cx, 16).await;
+        }
+        report.fact("tenu_fin", format!("{:?} px {}", diag(cx)["frame"], diag(cx)["pixels"]));
+        on(handle, cx, |s, _, cx| s.player.update(cx, |p, cx| p.stop(cx)));
+        return pause(cx, 800).await;
+    }
+
     // Linux : la TAILLE (molette, bords tirés, bornes, largeur retenue) — `pip_resize.rs`.
     #[cfg(target_os = "linux")]
     resize::run(handle, cx, report, stored).await;
+    report.fact("sortie_apres_les_tirages (gamma / primaires)", target(cx));
     let w = diag(cx)["frame"][2].as_f64().unwrap_or(w);
 
     // Linux : un glisser franc vers le coin opposé — la fenêtre (en superposition, immobile) est

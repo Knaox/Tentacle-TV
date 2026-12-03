@@ -26,7 +26,10 @@ struct FileStore {
 
 impl FileStore {
     fn save(&self) {
-        let _ = std::fs::write(&self.path, serde_json::to_string(&*self.map.borrow()).unwrap_or_default());
+        let _ = std::fs::write(
+            &self.path,
+            serde_json::to_string(&*self.map.borrow()).unwrap_or_default(),
+        );
     }
 }
 
@@ -216,7 +219,10 @@ pub async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &m
             && layer["frame"][2].as_f64() == Some(pulled.0)
             && layer["frame"][3].as_f64() == Some(pulled.1)
             && osd.parse::<f64>().ok() == layer["pixels"][0].as_f64(),
-        format!("couche {} px {}, osd-dimensions/w {osd}", layer["frame"], layer["pixels"]),
+        format!(
+            "couche {} px {}, osd-dimensions/w {osd}",
+            layer["frame"], layer["pixels"]
+        ),
     );
 
     // Le BORD gauche seul : la largeur mène, la hauteur suit ; un mouvement vertical ne compte pas.
