@@ -1,36 +1,59 @@
-//! La preuve du mécanisme, sans écran : l'EMPREINTE du processus (la colonne « Mémoire » du
-//! Moniteur d'activité, `ri_phys_footprint`) quand on remplace des images décodées par leurs
-//! « fantômes » de zéros (`images/eviction.rs`).
+//! La preuve du mécanisme, sans écran : l'EMPREINTE du processus (macOS : la colonne « Mémoire » du
+//! Moniteur d'activité, `ri_phys_footprint` ; Linux : sa mémoire anonyme, `RssAnon`) quand on
+//! remplace des images décodées par leurs « fantômes » de zéros (`images/eviction.rs`).
 use std::alloc::{GlobalAlloc, Layout};
 
-#[repr(C)]
-#[derive(Default)]
-struct RusageInfoV0 {
-    uuid: [u8; 16],
-    user_time: u64,
-    system_time: u64,
-    pkg_idle_wkups: u64,
-    interrupt_wkups: u64,
-    pageins: u64,
-    wired_size: u64,
-    resident_size: u64,
-    phys_footprint: u64,
-    proc_start_abstime: u64,
-    proc_exit_abstime: u64,
+#[cfg(target_os = "macos")]
+mod probe {
+    #[repr(C)]
+    #[derive(Default)]
+    struct RusageInfoV0 {
+        uuid: [u8; 16],
+        user_time: u64,
+        system_time: u64,
+        pkg_idle_wkups: u64,
+        interrupt_wkups: u64,
+        pageins: u64,
+        wired_size: u64,
+        resident_size: u64,
+        phys_footprint: u64,
+        proc_start_abstime: u64,
+        proc_exit_abstime: u64,
+    }
+
+    unsafe extern "C" {
+        fn proc_pid_rusage(pid: i32, flavor: i32, buffer: *mut RusageInfoV0) -> i32;
+        fn getpid() -> i32;
+    }
+
+    pub fn footprint_mb() -> f64 {
+        let mut info = RusageInfoV0::default();
+        // SAFETY : notre propre pid, saveur 0 (`RUSAGE_INFO_V0`), tampon de la bonne forme.
+        let done = unsafe { proc_pid_rusage(getpid(), 0, &mut info) };
+        assert_eq!(done, 0, "proc_pid_rusage");
+        info.phys_footprint as f64 / 1_048_576.0
+    }
 }
 
-unsafe extern "C" {
-    fn proc_pid_rusage(pid: i32, flavor: i32, buffer: *mut RusageInfoV0) -> i32;
-    fn getpid() -> i32;
+/// Linux : la mémoire ANONYME résidente du processus (`RssAnon`) — ce que le tas tient vraiment.
+#[cfg(target_os = "linux")]
+mod probe {
+    pub fn footprint_mb() -> f64 {
+        let status = std::fs::read_to_string("/proc/self/status").expect("/proc/self/status");
+        let line = status
+            .lines()
+            .find(|line| line.starts_with("RssAnon:"))
+            .expect("RssAnon");
+        let kb: f64 = line
+            .split_whitespace()
+            .nth(1)
+            .and_then(|kb| kb.parse().ok())
+            .expect("Kio");
+        kb / 1024.0
+    }
 }
 
-fn footprint_mb() -> f64 {
-    let mut info = RusageInfoV0::default();
-    // SAFETY : notre propre pid, saveur 0 (`RUSAGE_INFO_V0`), tampon de la bonne forme.
-    let done = unsafe { proc_pid_rusage(getpid(), 0, &mut info) };
-    assert_eq!(done, 0, "proc_pid_rusage");
-    info.phys_footprint as f64 / 1_048_576.0
-}
+use probe::footprint_mb;
 
 const IMAGE: usize = 540 * 1024; // une affiche décodée (300 × 450 × 4)
 const COUNT: usize = 64; // ~34 Mo d'affiches

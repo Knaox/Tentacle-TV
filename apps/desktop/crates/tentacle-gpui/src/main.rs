@@ -2,6 +2,7 @@
 
 mod allocator;
 mod big_alloc;
+mod code_pages;
 mod octave_launch;
 mod settings_slots;
 

@@ -1,5 +1,5 @@
-//! Les GRANDS blocs (≥ 256 Kio) directement au système, sous macOS (I-7, vague 4I) ; le reste à
-//! mimalloc.
+//! Les GRANDS blocs (≥ 256 Kio) directement au système, sous macOS (I-7, vague 4I) et sous Linux
+//! (03/12/2026) ; le reste à mimalloc.
 //!
 //! Mesuré (accueil, bibliothèque) : chaque image décodée coûtait DEUX fois à l'empreinte — sa
 //! texture, et sa copie processeur. Le cache des images rend pourtant cette copie dès que l'image est
@@ -11,18 +11,25 @@
 //!   n'écrit rien), et ne comptent qu'une fois écrites ;
 //! - libéré, il est rendu au système AUSSITÔT (`munmap`) : rien ne traîne après un gros décodage.
 //!
+//! Linux, mesuré le 03/12 (accueil à l'échelle 2, 28 images) : sans cela chaque fantôme pesait son
+//! image (mimalloc remet à zéro une mémoire qu'il réutilise) ; un bloc qui grandit (`Vec`) suit par
+//! `mremap`, sans copie.
+//!
 //! NB : mimalloc étiquette ses pages 100, l'étiquette `VM_MEMORY_IOACCELERATOR` de macOS — la ligne
 //! « IOAccelerator » de `footprint` est donc, pour l'essentiel, NOTRE tas, pas la carte graphique.
 //! Ces grands blocs-ci portent l'étiquette des données d'application (240).
 use std::alloc::{GlobalAlloc, Layout};
 
 /// À partir de cette taille, un bloc va au système (une affiche décodée : ~0,5 Mo).
-/// Hors macOS, `BIG`, `PAGE` et `big` ne servent qu'aux essais : l'allocateur y délègue tout à mimalloc.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+/// Sous Windows, `BIG`, `PAGE` et `big` ne servent qu'aux essais : l'allocateur y délègue tout à mimalloc.
+#[cfg_attr(windows, allow(dead_code))]
 pub const BIG: usize = 256 * 1024;
-/// La plus petite page des Mac (Intel) : un `mmap` est toujours aligné au moins sur elle.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+/// La plus petite page (Mac Intel, Linux x86-64) : un `mmap` est toujours aligné au moins sur elle.
+#[cfg_attr(windows, allow(dead_code))]
 const PAGE: usize = 4096;
+/// Les systèmes où un grand bloc est un `mmap` anonyme.
+#[cfg_attr(windows, allow(dead_code))]
+const MAPPED: bool = cfg!(any(target_os = "macos", target_os = "linux"));
 
 /// mimalloc pour le reste.
 pub struct BigAlloc(pub mimalloc::MiMalloc);
@@ -67,16 +74,62 @@ mod sys {
         // SAFETY : l'appelant rend exactement un bloc de `map`.
         unsafe { munmap(at.cast(), len) };
     }
+
+    /// macOS n'a pas de `mremap` : l'appelant copie.
+    pub unsafe fn remap(_at: *mut u8, _len: usize, _new_len: usize) -> Option<*mut u8> {
+        None
+    }
+}
+
+#[cfg(target_os = "linux")]
+mod sys {
+    /// Des pages neuves (à zéro) ; nul en cas d'échec.
+    pub fn map(len: usize) -> *mut u8 {
+        // SAFETY : un `mmap` anonyme privé, sans adresse imposée.
+        let at = unsafe {
+            libc::mmap(
+                std::ptr::null_mut(),
+                len,
+                libc::PROT_READ | libc::PROT_WRITE,
+                libc::MAP_PRIVATE | libc::MAP_ANONYMOUS,
+                -1,
+                0,
+            )
+        };
+        if at == libc::MAP_FAILED {
+            std::ptr::null_mut()
+        } else {
+            at.cast()
+        }
+    }
+
+    /// Rend des pages obtenues par `map` (même longueur).
+    pub unsafe fn unmap(at: *mut u8, len: usize) {
+        // SAFETY : l'appelant rend exactement un bloc de `map`.
+        unsafe { libc::munmap(at.cast(), len) };
+    }
+
+    /// Le bloc à sa nouvelle longueur, déplacé s'il le faut, SANS copie (les pages changent
+    /// d'adresse, celles qui s'ajoutent sont neuves) ; nul en cas d'échec — l'ancien bloc reste.
+    pub unsafe fn remap(at: *mut u8, len: usize, new_len: usize) -> Option<*mut u8> {
+        // SAFETY : l'appelant donne exactement un bloc de `map` ; sans adresse imposée.
+        let moved = unsafe { libc::mremap(at.cast(), len, new_len, libc::MREMAP_MAYMOVE) };
+        Some(if moved == libc::MAP_FAILED {
+            std::ptr::null_mut()
+        } else {
+            moved.cast()
+        })
+    }
 }
 
 /// Ce bloc va-t-il au système ? (Décidé sur la disposition : la même à l'allocation et à la libération.)
 #[inline]
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+#[cfg_attr(windows, allow(dead_code))]
 fn big(layout: &Layout) -> bool {
-    cfg!(target_os = "macos") && layout.size() >= BIG && layout.align() <= PAGE
+    MAPPED && layout.size() >= BIG && layout.align() <= PAGE
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 unsafe impl GlobalAlloc for BigAlloc {
     #[inline]
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
@@ -115,6 +168,14 @@ unsafe impl GlobalAlloc for BigAlloc {
             // SAFETY : délégué tel quel.
             return unsafe { self.0.realloc(ptr, layout, new_size) };
         }
+        // Grand bloc qui reste grand, sous Linux : les mêmes pages, ailleurs s'il le faut.
+        if big(&layout)
+            && big(&new_layout)
+            // SAFETY : `ptr` vient de `map(layout.size())`.
+            && let Some(moved) = unsafe { sys::remap(ptr, layout.size(), new_size) }
+        {
+            return moved;
+        }
         // Un côté au moins est un grand bloc : nouveau bloc, copie, rendu de l'ancien.
         // SAFETY : disposition valide ; les deux blocs ne se recouvrent pas.
         unsafe {
@@ -128,8 +189,8 @@ unsafe impl GlobalAlloc for BigAlloc {
     }
 }
 
-/// Ailleurs : mimalloc seul (le bloc ci-dessus est propre à macOS).
-#[cfg(not(target_os = "macos"))]
+/// Windows : mimalloc seul.
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 unsafe impl GlobalAlloc for BigAlloc {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
         unsafe { self.0.alloc(layout) }
@@ -145,22 +206,19 @@ unsafe impl GlobalAlloc for BigAlloc {
     }
 }
 
-#[cfg(all(test, target_os = "macos"))]
+#[cfg(all(test, any(target_os = "macos", target_os = "linux")))]
 #[path = "big_alloc_tests.rs"]
 mod footprint_tests;
 
 #[cfg(test)]
 mod tests {
-    use super::{BIG, big};
+    use super::{BIG, MAPPED, big};
     use std::alloc::Layout;
 
     #[test]
     fn seuls_les_grands_blocs_alignes_vont_au_systeme() {
         assert!(!big(&Layout::from_size_align(BIG - 1, 8).unwrap()));
-        assert_eq!(
-            big(&Layout::from_size_align(BIG, 1).unwrap()),
-            cfg!(target_os = "macos")
-        );
+        assert_eq!(big(&Layout::from_size_align(BIG, 1).unwrap()), MAPPED);
         assert!(
             !big(&Layout::from_size_align(BIG, 1 << 20).unwrap()),
             "alignement hors page"

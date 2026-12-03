@@ -108,3 +108,26 @@ WINSPIKE_SCALE=1 /tmp/winspike /tmp/rec ref 8 60,425,400,30  # une zone qui ne d
 
 Exige l'autorisation « Enregistrement de l'écran » du terminal. Les instants de `times.txt` sont ceux de l'horloge de
 l'hôte, comme ceux de `TENTACLE_GLASS_TRACE` : une image fautive se relie à SA ligne de trace (`F`, `D`, `W`, `S`).
+
+## La mémoire sous Linux, sans écran (`mem_linux.sh`)
+
+Les bancs `mem_*` d'avant lisent `footprint` et `vmmap` (macOS). Sous Linux :
+
+```bash
+export CARGO_TARGET_DIR=…                                  # le binaire de `pnpm dev:desktop` (sans `bench`)
+apps/desktop/bench/mem_linux.sh 5730 <profil> <dossier>     # KWin virtuel, app, parcours, arrêt
+python3 apps/desktop/bench/mem_linux.py <pid>               # un relevé, ventilé par poste
+```
+
+- `mem_linux.sh` ouvre un KWin VIRTUEL à lui (rien sur la session de l'utilisateur, ni fenêtre ni son), y lance
+  l'app sur `<profil>` (jetable : l'écran de connexion ; une session de banc : l'accueil — jamais un profil de
+  l'utilisateur, refusé), joue `mem_linux_parcours.py` (repos 60 s, accueil défilé puis remonté, cinq pages) et
+  écrit `<dossier>/releve.tsv`. `MEM_SCREEN` (3840x2160) et `MEM_SCALE` (2) : l'écran simulé — les images se
+  décodent à l'échelle de l'écran, une mesure à l'échelle 1 pèse quatre fois moins d'images.
+- Les colonnes : **PSS** (la colonne « Mémoire » du Moniteur système de Plasma), RSS, privé, **anonyme** et
+  **swap** (ce que le code alloue : le nombre stable — le PSS porte les pages de fichiers, binaire et pilote
+  graphique, que le noyau reprend sous pression et que deux instances se partagent), VRAM (`nvidia-smi pmon`).
+- Une machine qui compile à côté swappe : lire l'anonyme AVEC le swap. Deux instances du même fichier binaire en
+  même temps se partagent son PSS : une copie du binaire par instance mesurée.
+- Le plancher du cadre : `cargo build --profile fast -p tentacle-gpui --example blank_window` (une fenêtre GPUI
+  vide), puis `TENTACLE_GPUI_BIN=…/examples/blank_window mem_linux.sh <port> <profil> <dossier> -- python3 apps/desktop/bench/mem_linux.py`.
