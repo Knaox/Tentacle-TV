@@ -15,6 +15,7 @@ mod node;
 mod render_gl;
 mod render_sw;
 pub(crate) mod seek_guard;
+mod shot;
 pub(crate) mod trace;
 
 pub use core::{CoreError, EndReason, MpvCore, MpvEvent};
@@ -24,3 +25,4 @@ pub use node::Node;
 #[cfg(all(target_os = "macos", target_arch = "x86_64"))]
 pub use render_gl::{CglContext, CglPixelFormat, GlContext, GlRender, clear_black};
 pub use render_sw::SwRender;
+pub use shot::Shot;
