@@ -112,6 +112,11 @@ pub struct WaylandSurface {
     home: wl_surface::WlSurface,
     /// PiP : la fenêtre qui porte la vidéo (`PipHost`, vivant tant que le PiP l'est).
     lent: Option<*const PipHost>,
+    /// Tenue visible PAR-DESSUS la page (`Hold` : elle change de fenêtre) — `until_seen` : jusqu'à
+    /// ce que la page du lecteur se redessine ; `above` : ce qui est demandé au compositeur.
+    raised: bool,
+    until_seen: bool,
+    above: bool,
     scale: f64,
     frame: RectPt,
     visible: bool,
@@ -161,6 +166,9 @@ impl WaylandSurface {
             parts: Some(parts),
             home,
             lent: None,
+            raised: false,
+            until_seen: false,
+            above: false,
             scale: anchor.scale,
             frame: RectPt::default(),
             visible: false,
@@ -181,12 +189,13 @@ impl WaylandSurface {
         let Some(sub) = &parts.sub else { return };
         // Cachée : posée hors de la fenêtre (une sous-surface n'a pas de « masquer »). La place
         // s'applique au prochain commit de la page (GPUI en fait un à chaque image).
-        let (x, y) = if self.visible {
+        let (x, y) = if self.visible || self.raised {
             (f.x.round() as i32, f.y.round() as i32)
         } else {
             (-100_000, -100_000)
         };
         sub.set_position(x, y);
+        lend::restack(sub, &self.home, self.raised, &mut self.above);
         let (w, h) = ((f.width.round() as i32).max(1), (f.height.round() as i32).max(1));
         match &parts.viewport {
             Some(v) => v.set_destination(w, h),
@@ -211,6 +220,7 @@ impl VideoSurface for WaylandSurface {
 
     fn place(&mut self, frame: RectPt) {
         self.frame = frame;
+        (self.raised, self.until_seen) = (false, false); // la page du lecteur : la vidéo dessous
         self.apply();
     }
 
@@ -262,6 +272,14 @@ impl VideoSurface for WaylandSurface {
 
     fn settle_lent(&mut self) {
         self.settle_lent_now();
+    }
+
+    fn fly_lent(&mut self, rect: RectPt) {
+        self.put_lent(rect);
+    }
+
+    fn hold(&mut self, hold: super::Hold) {
+        self.hold_now(hold);
     }
 
     fn reclaim(&mut self) {

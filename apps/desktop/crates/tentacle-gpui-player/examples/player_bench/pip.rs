@@ -43,6 +43,8 @@ fn on<R>(
 async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut Report, stored: bool) {
     let _ = stored;
     let url = std::env::var("TENTACLE_PLAYER_FILE").expect("TENTACLE_PLAYER_FILE : le média de l'épreuve");
+    #[cfg(target_os = "linux")]
+    resize::prepare(handle, cx).await;
     on(handle, cx, |stage, _, cx| {
         stage.loaded_at = Some(std::time::Instant::now());
         let request = LoadRequest {
@@ -72,7 +74,7 @@ async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut R
     // Linux : la fenêtre PiP s'ouvre sur l'écran de la fenêtre du banc, comme dans l'app.
     #[cfg(target_os = "linux")]
     on(handle, cx, |_, window, cx| {
-        tentacle_gpui_player::video::Player::pip_home_display(window.display(cx));
+        tentacle_gpui_player::video::Player::pip_home(window, 0.0, cx);
     });
     let stalls = crate::stall::start(handle, cx);
     pause(cx, 400).await;

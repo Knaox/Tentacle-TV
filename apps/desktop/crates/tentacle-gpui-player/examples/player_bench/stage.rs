@@ -33,6 +33,12 @@ impl BenchStage {
         }
     }
 
+    /// Le lecteur renaît : la fenêtre du banc naît à l'échelle 1, celle de son écran ne lui est
+    /// dite qu'après — l'app, elle, crée son lecteur bien plus tard, à la bonne échelle.
+    pub fn renew_player(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        *self = Self::new(window, cx);
+    }
+
     pub fn notice_at(&self, wanted: impl Fn(&PlayerNotice) -> bool) -> Option<f64> {
         self.notices.iter().find(|(_, n)| wanted(n)).map(|(at, _)| *at)
     }

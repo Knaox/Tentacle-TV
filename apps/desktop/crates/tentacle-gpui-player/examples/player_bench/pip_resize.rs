@@ -64,6 +64,21 @@ pub fn install_store(cx: &mut App) -> bool {
     true
 }
 
+/// `TENTACLE_PIP_WINDOW=maximized|fullscreen` : la fenêtre du banc agrandie ou en plein écran
+/// (l'envol part alors de la vraie place de l'image) ; puis le lecteur renaît à l'échelle de
+/// l'écran (`stage.rs`).
+pub async fn prepare(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp) {
+    let _ = handle.update(cx, |_, window, _| {
+        match std::env::var("TENTACLE_PIP_WINDOW").as_deref() {
+            Ok("maximized") => window.zoom_window(),
+            Ok("fullscreen") => window.toggle_fullscreen(),
+            _ => {}
+        }
+    });
+    pause(cx, 500).await;
+    let _ = handle.update(cx, |stage, window, cx| stage.renew_player(window, cx));
+}
+
 type Frame = (f64, f64, f64, f64);
 
 struct Bench<'a> {

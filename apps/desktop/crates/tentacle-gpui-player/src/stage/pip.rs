@@ -33,6 +33,14 @@ impl PlayerStage {
             return;
         }
         let fullscreen = window.is_fullscreen();
+        // Linux : la fenêtre PiP s'ouvre sur l'écran de l'application, et l'image s'envolera de sa
+        // place dans CETTE fenêtre (lue avant de quitter le plein écran), puis y reviendra — la
+        // scène la redit à chacun de ses changements tant que le PiP est ouvert.
+        #[cfg(target_os = "linux")]
+        {
+            crate::video::Player::pip_home(window, band_points(), cx);
+            watch_main_bounds(window, cx);
+        }
         if fullscreen {
             window.toggle_fullscreen();
         }
@@ -50,9 +58,6 @@ impl PlayerStage {
             title: pip_title(playing, cx),
         };
         let player = playing.player.clone();
-        // Linux : la fenêtre PiP s'ouvre sur l'écran de l'application (ses bornes en dépendent).
-        #[cfg(target_os = "linux")]
-        crate::video::Player::pip_home_display(window.display(cx));
         player.update(cx, |player, cx| player.enter_pip(request, &labels, cx));
         if !player.read(cx).state().pip_active {
             // La fenêtre PiP n'a pas pu s'ouvrir : rien ne change.
@@ -198,6 +203,29 @@ pub(super) fn space_in_app(cx: &mut gpui::App) {
             });
         if ready == Some(true) {
             stage.update(cx, |stage, cx| stage.toggle_pause(cx));
+        }
+    })
+    .detach();
+}
+
+/// Linux : la hauteur du bandeau de la fenêtre au-dessus du lecteur, en points.
+#[cfg(target_os = "linux")]
+fn band_points() -> f64 {
+    f64::from(f32::from(tentacle_gpui_kit::theme::BAND_HEIGHT))
+}
+
+/// Linux : la fenêtre de l'application change (taille, agrandie, plein écran) pendant le PiP — le
+/// retour de l'image vise sa place du moment. Une écoute pour la vie de l'app.
+#[cfg(target_os = "linux")]
+fn watch_main_bounds(window: &mut Window, cx: &mut Context<PlayerStage>) {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    static WATCHED: AtomicBool = AtomicBool::new(false);
+    if WATCHED.swap(true, Ordering::Relaxed) {
+        return;
+    }
+    cx.observe_window_bounds(window, |stage, window, cx| {
+        if stage.pip.is_some() {
+            crate::video::Player::pip_home(window, band_points(), cx);
         }
     })
     .detach();

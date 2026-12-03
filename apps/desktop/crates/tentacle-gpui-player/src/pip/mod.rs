@@ -27,6 +27,10 @@ mod view_input;
 mod view_pull;
 
 #[cfg(target_os = "linux")]
+pub mod flight;
+#[cfg(target_os = "linux")]
+mod linux_flight;
+#[cfg(target_os = "linux")]
 mod linux_window;
 #[cfg(target_os = "macos")]
 mod macos_docking;
@@ -49,6 +53,8 @@ mod windows_ops;
 #[cfg(windows)]
 mod windows_window;
 
+#[cfg(target_os = "linux")]
+pub(crate) use linux_flight::{AfterFlight, Flight, same_shape};
 #[cfg(target_os = "linux")]
 pub(crate) use linux_window::{Corner, PipWindow, window_size as linux_window_size};
 #[cfg(target_os = "macos")]
@@ -98,9 +104,10 @@ pub(crate) enum PipSignal {
     /// Un bord tiré est lâché (Linux : la poignée ; macOS, Windows : les bords du système) : la
     /// largeur choisie est retenue.
     ResizeEnded,
-    /// Linux : le compositeur a posé la fenêtre à cette taille (points) ; l'image la suit.
+    /// Linux : le compositeur a posé la fenêtre à cette taille (points), sur un écran à cette
+    /// échelle ; l'image la suit.
     #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
-    Configured(f64, f64),
+    Configured(f64, f64, f64),
 }
 
 /// Ce que la fenêtre PiP montre de la lecture, POUSSÉ par le lecteur à chaque changement.

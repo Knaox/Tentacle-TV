@@ -124,10 +124,16 @@ impl Player {
                 return self.animate_pip(to, GROW_MS, AfterMotion::Restore, cx);
             }
         }
-        // Linux : aucune animation de retour ; la largeur est retenue pour le PiP suivant.
+        // Linux : la largeur est retenue pour le PiP suivant ; l'IMAGE s'envole vers le lecteur
+        // (la fenêtre, une superposition, ne bouge pas), qui la reprend à l'arrivée (`pip_flight.rs`).
         #[cfg(target_os = "linux")]
-        if let Some(pip) = self.inner.pip.as_ref() {
-            self.last_pip_width = Some(pip.video_size().0);
+        {
+            if let Some(pip) = self.inner.pip.as_ref() {
+                self.last_pip_width = Some(pip.video_size().0);
+            }
+            if self.fly_back(cx) {
+                return;
+            }
         }
         self.exit_pip(true, cx);
     }

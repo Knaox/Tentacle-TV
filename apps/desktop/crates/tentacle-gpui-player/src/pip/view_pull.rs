@@ -65,7 +65,8 @@ impl PipView {
     pub(crate) fn watch_size(&self, window: &mut Window, cx: &mut Context<Self>) {
         cx.observe_window_bounds(window, |view, window, cx| {
             let (width, height) = size_of(window);
-            view.signal(PipSignal::Configured(width, height));
+            let scale = f64::from(window.scale_factor());
+            view.signal(PipSignal::Configured(width, height, scale));
             // Cette taille sera à l'écran quand l'image qui la porte (la suivante) aura été
             // présentée : le rappel d'image d'après le dit.
             view.sizes.0 += 1;
