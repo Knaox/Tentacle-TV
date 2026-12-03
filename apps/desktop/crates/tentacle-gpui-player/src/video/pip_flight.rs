@@ -193,14 +193,21 @@ impl Player {
         if !swap {
             return self.show_landed(cx);
         }
-        self.pip_motion = Some(cx.spawn(async move |this, cx| {
+        // Détachée : rien ne doit l'annuler (un changement de taille remplace `pip_motion`), le
+        // cadre resterait invisible.
+        cx.spawn(async move |this, cx| {
             cx.background_executor().timer(SWAP).await;
             let _ = this.update(cx, |player, cx| player.show_landed(cx));
-        }));
+        })
+        .detach();
     }
 
     /// Le cadre et les commandes paraissent autour de l'image posée ; ce dépôt applique sa place.
     fn show_landed(&mut self, cx: &mut Context<Self>) {
+        let landed = |pip: &PipWindow| pip.flight.borrow().is_none();
+        if !self.inner.pip.as_ref().is_some_and(landed) {
+            return; // fermée, ou déjà repartie vers le lecteur
+        }
         if let Some(handle) = self.pip_window {
             let _ = handle.update(cx, |view, window, cx| {
                 view.flying = false;
@@ -245,6 +252,13 @@ impl Player {
                     });
                 });
             });
+            // Le filet : une fenêtre PiP qui ne se dessine plus ne retient pas l'image.
+            cx.background_executor().timer(PATIENCE).await;
+            let _ = this.update(cx, |player, cx| {
+                if player.inner.pip.is_some() {
+                    player.exit_pip(true, cx);
+                }
+            });
         }));
     }
 
@@ -256,20 +270,6 @@ impl Player {
         self.pip_motion = Some(cx.spawn(async move |this, cx| {
             cx.background_executor().timer(wait).await;
             let _ = this.update(cx, |player, cx| player.conclude_flight(cx));
-        }));
-    }
-
-    /// De retour au lecteur, la vidéo est tenue par-dessus la page jusqu'à ce que celle du lecteur
-    /// se redessine ; si elle ne revient pas (une autre page est restée), la vidéo redescend.
-    pub(in crate::video) fn lower_soon(&mut self, cx: &mut Context<Self>) {
-        self.pip_motion = Some(cx.spawn(async move |this, cx| {
-            cx.background_executor().timer(PATIENCE).await;
-            let _ = this.update(cx, |player, _| {
-                let free = player.inner.pip.is_none();
-                if let Some(surface) = player.inner.surface.as_deref_mut().filter(|_| free) {
-                    surface.hold(Hold::Release);
-                }
-            });
         }));
     }
 

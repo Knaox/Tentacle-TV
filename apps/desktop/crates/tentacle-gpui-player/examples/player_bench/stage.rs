@@ -35,6 +35,7 @@ impl BenchStage {
 
     /// Le lecteur renaît : la fenêtre du banc naît à l'échelle 1, celle de son écran ne lui est
     /// dite qu'après — l'app, elle, crée son lecteur bien plus tard, à la bonne échelle.
+    #[cfg(target_os = "linux")]
     pub fn renew_player(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         *self = Self::new(window, cx);
     }

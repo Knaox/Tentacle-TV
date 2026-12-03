@@ -190,7 +190,9 @@ impl Player {
         if self.inner.pip.as_ref().is_some_and(flying) {
             self.fly_in(handle, cx);
         } else {
-            // La vidéo est posée avec la première image de la fenêtre, puis rendue à elle-même.
+            // Pas d'envol : le cadre paraît tout de suite ; la vidéo est posée avec la première
+            // image de la fenêtre, puis rendue à elle-même.
+            let _ = handle.update(cx, |view, _, _| view.flying = false);
             self.settle_pip_soon(None, cx);
         }
         true

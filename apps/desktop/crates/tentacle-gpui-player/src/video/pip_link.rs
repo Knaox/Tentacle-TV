@@ -233,6 +233,23 @@ impl Player {
         self.publish(cx);
     }
 
+    /// Linux : de retour au lecteur, la vidéo est tenue par-dessus la page jusqu'à ce que celle du
+    /// lecteur se redessine (`slot_seen`) ; si elle ne revient pas (une autre page est restée), la
+    /// vidéo redescend d'elle-même.
+    #[cfg(target_os = "linux")]
+    fn lower_soon(&mut self, cx: &mut Context<Self>) {
+        self.pip_motion = Some(cx.spawn(async move |this, cx| {
+            let patience = std::time::Duration::from_millis(600);
+            cx.background_executor().timer(patience).await;
+            let _ = this.update(cx, |player, _| {
+                let free = player.inner.pip.is_none();
+                if let Some(surface) = player.inner.surface.as_deref_mut().filter(|_| free) {
+                    surface.hold(super::surface::Hold::Release);
+                }
+            });
+        }));
+    }
+
     pub(crate) fn on_pip_signal(&mut self, signal: PipSignal, cx: &mut Context<Self>) {
         match signal {
             PipSignal::Action(PipAction::Restore) => return self.grow_back(cx),
