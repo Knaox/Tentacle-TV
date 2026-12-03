@@ -24,6 +24,8 @@ fn main() {
         std::process::exit(101);
     }));
 
+    // Avant tout autre fil : le groupe de fils des lectures et décodages d'images est borné.
+    allocator::bound_blocking_threads();
     // Avant tout autre fil : ce que le processus règle dans son environnement (pilote Vulkan du paquet).
     tentacle_gpui_shell::platform::prepare_process();
 
@@ -36,7 +38,7 @@ fn main() {
     // La mémoire : mimalloc rend au système ce qu'il libère (purge périodique), et TOUT DE SUITE à
     // la fin d'une lecture (le cache de mpv vient de partir) ou après une éviction d'images.
     allocator::start_reclaimer();
-    tentacle_gpui_player::hooks::set_reclaim(allocator::reclaim_now);
+    tentacle_gpui_player::hooks::set_reclaim(allocator::player_core_gone);
     // Les shaders compilés de mpv restent dans le cache du profil, d'une lecture à l'autre.
     tentacle_gpui_player::hooks::set_cache_dir(&options.data_dir.join("cache"));
     tentacle_gpui_kit::runtime::set_reclaim(allocator::reclaim_now);
@@ -46,6 +48,8 @@ fn main() {
     gpui_platform::application()
         .with_assets(tentacle_gpui_kit::Assets)
         .run(move |cx: &mut gpui::App| {
+            // Les fils de travail de GPUI rendent leurs pages libres, comme le fil de purge.
+            allocator::watch_workers(cx.background_executor().clone());
             gpui_base::init(cx);
             tentacle_gpui_kit::init(cx);
             tentacle_gpui_player::init(cx);

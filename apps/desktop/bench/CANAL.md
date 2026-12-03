@@ -129,5 +129,18 @@ python3 apps/desktop/bench/mem_linux.py <pid>               # un relevé, ventil
   graphique, que le noyau reprend sous pression et que deux instances se partagent), VRAM (`nvidia-smi pmon`).
 - Une machine qui compile à côté swappe : lire l'anonyme AVEC le swap. Deux instances du même fichier binaire en
   même temps se partagent son PSS : une copie du binaire par instance mesurée.
+- **Le PSS dépend des AUTRES bancs** (03/12, soir) : il divise chaque page de fichier par le nombre de processus
+  qui la mappent, et les bibliothèques du pilote graphique pèsent ~100 Mo résidents par instance. Le même accueil
+  lu à 220 Mo seul tombait à 148 dès qu'un autre banc `tentacle-gpui` tournait — d'où un « 138 Mo » du matin que
+  l'utilisateur, seul sur son poste, lisait bien plus haut. Un avant / après se compare en **RSS et anonyme** (ils
+  ne dépendent pas des voisins) ; le PSS, seulement entre deux relevés pris sans autre instance.
+- `TENTACLE_CODE_RELEASE=off` : le code des bibliothèques et du binaire reste résident (`code_pages.rs`) — le
+  témoin d'une mesure ; `=trace` : chaque rendu est dit au journal (`[mémoire] code rendu : 46 Mo (fichiers
+  résidents 73 → 30 Mo)`). Un relevé pris juste après un rendu est flatteur : le code qui sert revient dans la
+  minute (28 → 58 Mo à l'accueil). `TENTACLE_WINDOW=1920x1036` : la fenêtre agrandie d'un écran 3840 × 2160 à
+  l'échelle 2.
+- Un `pointer` du canal ne fait PAS naître l'aperçu d'une carte (mini-carte, bande-annonce) : il faut la vraie
+  souris du compositeur — dans un KWin virtuel lancé avec `KWIN_WAYLAND_NO_PERMISSION_CHECKS=1`, un client
+  `org_kde_kwin_fake_input` qui RESTE vivant le temps du survol (le périphérique part avec lui).
 - Le plancher du cadre : `cargo build --profile fast -p tentacle-gpui --example blank_window` (une fenêtre GPUI
   vide), puis `TENTACLE_GPUI_BIN=…/examples/blank_window mem_linux.sh <port> <profil> <dossier> -- python3 apps/desktop/bench/mem_linux.py`.

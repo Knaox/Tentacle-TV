@@ -29,3 +29,17 @@ pub fn reclaim() {
         reclaim();
     }
 }
+
+/// Les fils du groupe `blocking` (smol : lecture et décodage des images) rendent leurs pages libres
+/// (`collect` : la collecte de l'allocateur de l'app, pour le fil qui l'appelle). Ils allouent ce que
+/// le fil de l'interface libère, puis attendent : l'allocateur ne ramasse un tas que depuis SON fil.
+/// Une tâche APRÈS l'autre — deux à la fois feraient naître un fil de plus —, et chaque réveil
+/// prend le fil qui attend depuis le plus longtemps.
+pub fn collect_on_blocking_threads(rounds: usize, collect: fn()) {
+    smol::spawn(async move {
+        for _ in 0..rounds {
+            smol::unblock(collect).await;
+        }
+    })
+    .detach();
+}
