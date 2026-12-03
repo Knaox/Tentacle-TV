@@ -76,6 +76,22 @@ impl From<gpui::Bounds<gpui::Pixels>> for RectPt {
     }
 }
 
+/// Wayland : la vidéo tenue VISIBLE, par-dessus la page, le temps de changer de fenêtre — la page
+/// quittée (ou retrouvée) se dessine une ou deux images avant (ou après) la fenêtre PiP : sans cela
+/// l'image disparaît le temps d'un clignement.
+#[cfg(target_os = "linux")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Hold {
+    /// Elle part vers le PiP : tenue jusqu'à ce qu'elle soit prêtée.
+    Leaving,
+    /// Elle en revient : tenue jusqu'à ce que la page du lecteur se redessine (`Seen`).
+    Returning,
+    /// La page du lecteur vient de se dessiner : une vidéo qui revenait reprend sa place, dessous.
+    Seen,
+    /// Plus rien à tenir (le PiP est fermé, ou la page du lecteur n'est jamais revenue).
+    Release,
+}
+
 /// L'état de la surface tel que le système la voit (preuve HDR des bancs).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SurfaceColorState {
@@ -120,8 +136,25 @@ pub trait VideoSurface {
     /// PiP : le changement de taille de la surface prêtée est POSÉ. Wayland : la sous-surface,
     /// synchrone le temps du changement (appliquée avec le dépôt de sa fenêtre), redevient libre.
     fn settle_lent(&mut self) {}
+    /// PiP (Wayland) : une image de l'ENVOL de la surface prêtée — ce cadre, dans le repère de la
+    /// fenêtre PiP (elle peut en déborder), appliqué avec le dépôt suivant de cette fenêtre.
+    #[cfg(target_os = "linux")]
+    fn fly_lent(&mut self, _rect: RectPt) {}
     /// La surface revient dans la fenêtre principale (sa place sera reposée par `place`).
     fn reclaim(&mut self) {}
+    /// Wayland : la surface tenue (ou rendue) VISIBLE par-dessus la page, le temps de changer de
+    /// fenêtre (`Hold`).
+    #[cfg(target_os = "linux")]
+    fn hold(&mut self, _hold: Hold) {}
+    /// Wayland : le cadre vient-il de changer avec la fenêtre (redimensionnée) — la surface,
+    /// synchrone le temps que l'image de la fenêtre l'emporte, attend-elle d'être rendue libre ?
+    #[cfg(target_os = "linux")]
+    fn frame_held(&self) -> bool {
+        false
+    }
+    /// Wayland : l'image de la fenêtre est partie, la surface redevient libre (`slot.rs`).
+    #[cfg(target_os = "linux")]
+    fn release_frame(&mut self) {}
     /// Windows : mpv crée SA chaîne d'échange, que la surface affiche.
     fn wants_swapchain(&self) -> bool {
         false

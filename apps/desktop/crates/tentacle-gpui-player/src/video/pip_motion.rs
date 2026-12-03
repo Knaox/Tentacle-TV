@@ -4,7 +4,8 @@
 //! une image tous les 16 ms ; un pas n'avance jamais de plus de deux images (après un trou du fil
 //! principal, l'animation REPREND où elle en était au lieu de sauter). Un mouvement nouveau
 //! remplace celui en cours (la tâche lâchée s'arrête).
-// Linux : le PiP est à venir ; le mouvement de sa fenêtre n'y est pas encore relié.
+// Linux : sa fenêtre (une superposition) ne se déplace pas — c'est l'image qui vole
+// (`pip_flight.rs`), et sa taille qui glisse (`pip_glide.rs`) ; le reste n'y est pas relié.
 #![cfg_attr(not(any(target_os = "macos", windows)), allow(unused_imports, dead_code))]
 
 use std::time::{Duration, Instant};
@@ -60,7 +61,8 @@ impl Player {
                 }
             }));
         }
-        // Linux : une fenêtre en superposition ne se déplace pas — la taille, d'un coup.
+        // Linux : une fenêtre en superposition ne se déplace pas — ici la taille, d'un coup
+        // (la molette la fait glisser : `pip_glide.rs`).
         #[cfg(target_os = "linux")]
         {
             let _ = ms;
@@ -124,10 +126,16 @@ impl Player {
                 return self.animate_pip(to, GROW_MS, AfterMotion::Restore, cx);
             }
         }
-        // Linux : aucune animation de retour ; la largeur est retenue pour le PiP suivant.
+        // Linux : la largeur est retenue pour le PiP suivant ; l'IMAGE s'envole vers le lecteur
+        // (la fenêtre, une superposition, ne bouge pas), qui la reprend à l'arrivée (`pip_flight.rs`).
         #[cfg(target_os = "linux")]
-        if let Some(pip) = self.inner.pip.as_ref() {
-            self.last_pip_width = Some(pip.video_size().0);
+        {
+            if let Some(pip) = self.inner.pip.as_ref() {
+                self.last_pip_width = Some(pip.video_size().0);
+            }
+            if self.fly_back(cx) {
+                return;
+            }
         }
         self.exit_pip(true, cx);
     }

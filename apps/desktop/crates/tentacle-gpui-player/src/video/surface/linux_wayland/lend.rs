@@ -10,19 +10,31 @@ use std::ptr::NonNull;
 
 use wayland_backend::client::ObjectId;
 use wayland_client::Proxy;
-use wayland_client::protocol::wl_surface;
+use wayland_client::protocol::{wl_subsurface, wl_surface};
 
 use super::WaylandSurface;
 use super::helper::{drain, with_helper};
-use crate::video::surface::RectPt;
+use crate::video::surface::{Hold, RectPt};
 
 /// La fenêtre qui reçoit la vidéo prêtée : sa `wl_surface`, son échelle, et la place de l'image
 /// en elle (le cadre l'entoure), en points. Tenue par la fenêtre PiP, vivante tant que la vidéo
 /// lui est prêtée.
 pub struct PipHost {
     pub(crate) surface: NonNull<c_void>,
-    pub(crate) scale: f64,
+    /// L'échelle de son écran : une fenêtre naît à 1, le compositeur dit la sienne juste après.
+    pub(crate) scale: Cell<f64>,
     pub(crate) picture: Cell<RectPt>,
+}
+
+/// Range la sous-surface AU-DESSUS de la page (`raised` : elle change de fenêtre) ou dessous ;
+/// `above` retient ce qui est demandé. Appliqué au dépôt suivant de la fenêtre.
+pub(super) fn restack(sub: &wl_subsurface::WlSubsurface, home: &wl_surface::WlSurface, raised: bool, above: &mut bool) {
+    if std::mem::replace(above, raised) != raised {
+        match raised {
+            true => sub.place_above(home),
+            false => sub.place_below(home),
+        }
+    }
 }
 
 impl WaylandSurface {
@@ -41,6 +53,21 @@ impl WaylandSurface {
             Some(sub)
         });
         parts.sub = sub;
+        (self.raised, self.until_seen, self.above) = (false, false, false);
+        (self.dest, self.held) = (None, false);
+    }
+
+    /// Tient la vidéo par-dessus la page, ou la rend à sa place dessous (`Hold`).
+    pub(super) fn hold_now(&mut self, hold: Hold) {
+        let raised = match hold {
+            Hold::Leaving | Hold::Returning => true,
+            Hold::Seen if !self.until_seen => return,
+            Hold::Seen | Hold::Release => false,
+        };
+        if raised || self.raised {
+            (self.raised, self.until_seen) = (raised, hold == Hold::Returning);
+            self.apply();
+        }
     }
 
     /// La vidéo passe sous la fenêtre de `host` (un `PipHost`), à la place de l'image ; rend la
@@ -60,23 +87,33 @@ impl WaylandSurface {
         self.fit_lent_now()
     }
 
-    /// La vidéo prêtée suit la place de l'image dans le PiP (redimensionné, rouvert ailleurs).
+    /// La vidéo prêtée suit la place de l'image dans le PiP (redimensionné, rouvert ailleurs) ;
+    /// rend la taille en pixels que mpv doit rendre.
     pub(super) fn fit_lent_now(&mut self) -> Option<(u32, u32)> {
         let host = self.lent?;
         // SAFETY : voir `lend_to`.
-        let (picture, scale) = unsafe { ((*host).picture.get(), (*host).scale) };
-        let parts = self.parts.as_ref()?;
-        if let Some(sub) = &parts.sub {
-            // SYNCHRONE le temps du changement : la nouvelle place s'applique AVEC le dépôt suivant
-            // de la fenêtre PiP (sa nouvelle taille), ni une trame avant ni une trame après —
-            // l'image ne déborde jamais de son cadre. `settle_lent_now` la rend à elle-même.
-            sub.set_sync();
-            sub.set_position(picture.x.round() as i32, picture.y.round() as i32);
-        }
-        let (w, h) = (
-            (picture.width.round() as i32).max(1),
-            (picture.height.round() as i32).max(1),
+        let (picture, scale) = unsafe { ((*host).picture.get(), (*host).scale.get()) };
+        self.put_lent(picture);
+        self.size = (
+            ((picture.width * scale).round() as u32).max(1),
+            ((picture.height * scale).round() as u32).max(1),
         );
+        Some(self.size)
+    }
+
+    /// La vidéo prêtée à `rect` (repère de la fenêtre PiP), SYNCHRONE : la place s'applique AVEC
+    /// le dépôt suivant de la fenêtre PiP — sa nouvelle taille, ou une image de l'envol —, ni une
+    /// trame avant ni une trame après. `settle_lent_now` la rend à elle-même.
+    pub(super) fn put_lent(&mut self, rect: RectPt) {
+        let Some(host) = self.lent else { return };
+        // SAFETY : voir `lend_to`.
+        let scale = unsafe { (*host).scale.get() };
+        let Some(parts) = self.parts.as_ref() else { return };
+        if let Some(sub) = &parts.sub {
+            sub.set_sync();
+            sub.set_position(rect.x.round() as i32, rect.y.round() as i32);
+        }
+        let (w, h) = ((rect.width.round() as i32).max(1), (rect.height.round() as i32).max(1));
         match &parts.viewport {
             Some(v) => v.set_destination(w, h),
             None => parts.child.set_buffer_scale((scale.round() as i32).max(1)),
@@ -84,11 +121,6 @@ impl WaylandSurface {
         parts.child.commit();
         let _ = parts.conn.flush();
         drain(self.display);
-        self.size = (
-            ((picture.width * scale).round() as u32).max(1),
-            ((picture.height * scale).round() as u32).max(1),
-        );
-        Some(self.size)
     }
 
     /// Le changement de taille est posé : la sous-surface redevient désynchronisée (mpv dépose

@@ -113,6 +113,15 @@ impl Inner {
         Some(target)
     }
 
+    /// La page du lecteur vient de se redessiner, sa place inchangée. Wayland : une vidéo tenue
+    /// par-dessus elle au retour du PiP (`surface::Hold`) reprend sa place, dessous.
+    pub(crate) fn slot_seen(&mut self) {
+        #[cfg(target_os = "linux")]
+        if let Some(surface) = self.surface.as_deref_mut() {
+            surface.hold(super::surface::Hold::Seen);
+        }
+    }
+
     /// Rend la vidéo à la fenêtre principale. `restore` : l'utilisateur veut revenir au lecteur.
     pub(crate) fn exit_pip(&mut self, restore: bool) {
         #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
@@ -120,6 +129,13 @@ impl Inner {
             let Some(pip) = self.pip.take() else { return };
             if let Some(surface) = self.surface.as_deref_mut() {
                 surface.reclaim();
+                // Wayland : de retour au lecteur, la vidéo reste visible par-dessus la page le
+                // temps que celle du lecteur se dessine (`Inner::place`) ; fermée, non.
+                #[cfg(target_os = "linux")]
+                surface.hold(match restore {
+                    true => super::surface::Hold::Returning,
+                    false => super::surface::Hold::Release,
+                });
                 let px = surface.pixel_size();
                 self.set_output_size(px);
             }
@@ -207,10 +223,31 @@ impl Player {
             self.pip_motion = None;
         }
         self.inner.exit_pip(restore);
+        #[cfg(target_os = "linux")]
+        if restore {
+            self.lower_soon(cx);
+        }
         if let Some(handle) = self.pip_window.take() {
             close_window(handle, cx);
         }
         self.publish(cx);
+    }
+
+    /// Linux : de retour au lecteur, la vidéo est tenue par-dessus la page jusqu'à ce que celle du
+    /// lecteur se redessine (`slot_seen`) ; si elle ne revient pas (une autre page est restée), la
+    /// vidéo redescend d'elle-même.
+    #[cfg(target_os = "linux")]
+    fn lower_soon(&mut self, cx: &mut Context<Self>) {
+        self.pip_motion = Some(cx.spawn(async move |this, cx| {
+            let patience = std::time::Duration::from_millis(600);
+            cx.background_executor().timer(patience).await;
+            let _ = this.update(cx, |player, _| {
+                let free = player.inner.pip.is_none();
+                if let Some(surface) = player.inner.surface.as_deref_mut().filter(|_| free) {
+                    surface.hold(super::surface::Hold::Release);
+                }
+            });
+        }));
     }
 
     pub(crate) fn on_pip_signal(&mut self, signal: PipSignal, cx: &mut Context<Self>) {
@@ -236,7 +273,7 @@ impl Player {
             #[cfg(target_os = "linux")]
             PipSignal::Pull { lead, width, height } => self.pip_pulled(lead, width, height, cx),
             #[cfg(target_os = "linux")]
-            PipSignal::Configured(width, height) => self.pip_configured(width, height, cx),
+            PipSignal::Configured(width, height, scale) => self.pip_configured(width, height, scale, cx),
             #[cfg(not(target_os = "linux"))]
             PipSignal::Dragged(..) | PipSignal::Pull { .. } | PipSignal::Configured(..) => {}
         }

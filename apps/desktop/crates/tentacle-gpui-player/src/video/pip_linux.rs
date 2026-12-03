@@ -1,8 +1,9 @@
 //! Le PiP de Linux (Wayland), côté lecteur : la fenêtre naît en SUPERPOSITION dans un coin de
 //! l'écran (`pip/linux_window.rs`), la vidéo lui est prêtée ; un glisser franc vers un autre coin
 //! la ROUVRE là (la vidéo passe de l'une à l'autre, puis l'ancienne se ferme) ; la taille (molette,
-//! bord tiré) change sur place. Pas d'animation : le compositeur pose la fenêtre, rien ne la
-//! déplace. Le dernier coin choisi sert au PiP suivant de la session.
+//! bord tiré) change sur place. Le compositeur pose la fenêtre, rien ne la déplace : c'est
+//! l'IMAGE qui vole du lecteur à son cadre, et retour (`pip_flight.rs`). Le dernier coin choisi
+//! sert au PiP suivant de la session.
 //!
 //! Changer de taille, en trois temps : la taille est DEMANDÉE (`resize_pip_linux` — GPUI la pose
 //! au tour suivant, sans attendre le compositeur) ; quand la fenêtre l'a prise (`pip_configured`),
@@ -42,22 +43,42 @@ pub(crate) fn last_corner() -> Corner {
 /// Sans geste depuis ce délai, le changement de taille est posé : mpv rend à la nouvelle taille.
 const SETTLE: Duration = Duration::from_millis(60);
 
+/// L'envol de l'image à l'entrée et au retour.
+#[path = "pip_flight.rs"]
+mod flight;
+/// Le glissement de la taille à la molette.
+#[path = "pip_glide.rs"]
+mod glide;
 /// L'écran de la fenêtre PiP : celui de l'application, puis celui qu'elle dit.
 #[path = "pip_screen.rs"]
 mod screen;
+/// L'échange de tampon à l'arrêt, quand mpv a rendu à sa nouvelle taille.
+#[path = "pip_swap.rs"]
+mod swap;
 
 impl Inner {
-    /// Fait de `window` (née en superposition) la fenêtre PiP et lui prête la vidéo. `false` : la
-    /// vidéo n'a pas pu passer (elle reste où elle était).
-    fn adopt_pip_linux(&mut self, window: &gpui::Window, corner: Corner, size: (f64, f64), area: Box2) -> bool {
+    /// Fait de `window` (née en superposition) la fenêtre PiP et lui prête la vidéo — tout de
+    /// suite, ou à sa première image si l'image doit y VOLER (`fly` : `pip_flight.rs`). `false` :
+    /// la vidéo n'a pas pu passer (elle reste où elle était).
+    fn adopt_pip_linux(
+        &mut self,
+        window: &gpui::Window,
+        corner: Corner,
+        size: (f64, f64),
+        area: Box2,
+        fly: bool,
+    ) -> bool {
         let Some(anchor) = super::surface::WindowAnchor::of(window) else {
             return false;
         };
-        let pip = PipWindow::adopt(&anchor, corner, size, self.picture_aspect(), area);
-        let Some(px) = self.surface.as_deref_mut().and_then(|s| s.lend(pip.host())) else {
-            return false;
-        };
-        self.set_output_size(px);
+        let home = screen::home();
+        let pip = PipWindow::adopt(&anchor, corner, size, self.picture_aspect(), area, home.scale);
+        if !(fly && self.plan_arrival(&pip, &home)) {
+            let Some(px) = self.surface.as_deref_mut().and_then(|s| s.lend(pip.host())) else {
+                return false;
+            };
+            self.set_output_size(px);
+        }
         // Rouverte ailleurs : l'ancienne part APRÈS que la vidéo l'a quittée.
         self.pip = Some(pip);
         self.update(|s| s.pip_active = true);
@@ -122,10 +143,18 @@ impl Player {
                 layer: Layer::Overlay,
                 anchor: corner.anchor(),
                 margin: Some((margin, margin, margin, margin)),
-                // Au clic seulement (Espace : pause) ; jamais pris à l'ouverture.
-                keyboard_interactivity: KeyboardInteractivity::OnDemand,
+                // JAMAIS le clavier (le panneau non activant de macOS). « Au clic » ne suffit pas :
+                // KWin donne le clavier à une superposition qui l'accepte dès qu'elle paraît — la
+                // fenêtre de l'application devenait inactive, et GPUI bride une fenêtre inactive à
+                // 30 images par seconde : toute l'app traînait tant que le PiP était ouvert
+                // (mesuré : 33 à 50 ms entre deux images, contre 16,7). Espace reste à
+                // l'application (`stage/pip.rs`, `space_in_app`).
+                keyboard_interactivity: KeyboardInteractivity::None,
                 ..LayerShellOptions::default()
             }),
+            // Elle-même n'est donc jamais « active » : sans bridage, ses fondus, son tirage et son
+            // mouvement se dessinent à la cadence de l'écran (elle ne dessine que sur demande).
+            inactive_frame_interval: None,
             is_movable: false,
             is_resizable: false,
             is_minimizable: false,
@@ -134,11 +163,14 @@ impl Player {
         };
         let snapshot = PipSnapshot::of(self.state());
         let signals = self.pip_tx.clone();
+        // Réduire : l'image vole du lecteur à son cadre (rouverte dans un autre coin : sur place).
+        let fly = self.inner.pip.is_none() && Self::flies(cx);
         let opened = cx.open_window(options, move |window, cx| {
             cx.new(|cx| {
                 let mut view = PipView::new(snapshot, signals, title, false, cx);
                 view.poster = poster;
                 view.grips = corner.grips();
+                view.flying = fly;
                 view.watch_size(window, cx);
                 view
             })
@@ -146,7 +178,7 @@ impl Player {
         let Ok(handle) = opened else { return false };
         let adopted = handle
             .update(cx, |_, window, _| {
-                self.inner.adopt_pip_linux(window, corner, (w, h), area)
+                self.inner.adopt_pip_linux(window, corner, (w, h), area, fly)
             })
             .unwrap_or(false);
         if !adopted {
@@ -157,8 +189,15 @@ impl Player {
         if let Some(old) = self.pip_window.replace(handle) {
             close_window(old, cx);
         }
-        // La vidéo est posée avec la première image de la fenêtre, puis rendue à elle-même.
-        self.settle_pip_soon(None, cx);
+        let flying = |pip: &PipWindow| pip.flight.borrow().is_some();
+        if self.inner.pip.as_ref().is_some_and(flying) {
+            self.fly_in(handle, cx);
+        } else {
+            // Pas d'envol : le cadre paraît tout de suite ; la vidéo est posée avec la première
+            // image de la fenêtre, puis rendue à elle-même.
+            let _ = handle.update(cx, |view, _, _| view.flying = false);
+            self.settle_pip_soon(None, cx);
+        }
         true
     }
 
@@ -194,6 +233,7 @@ impl Player {
     pub(crate) fn pip_pulled(&mut self, lead: Lead, width: f64, height: f64, cx: &mut Context<Self>) {
         self.refresh_pip_area(cx);
         let Some(pip) = self.inner.pip.as_ref() else { return };
+        pip.glide.take(); // la main reprend la taille : un glissement de molette s'arrête
         let to = pip.pulled(lead, (width, height));
         if (to.width, to.height) != pip.size() {
             self.resize_pip_linux(to, cx);
@@ -214,15 +254,15 @@ impl Player {
         }
     }
 
-    /// La fenêtre a pris cette taille : l'image prêtée s'y range, appliquée avec le dépôt suivant
-    /// de la fenêtre ; la sortie de mpv suit une fois la main posée.
-    pub(crate) fn pip_configured(&mut self, width: f64, height: f64, cx: &mut Context<Self>) {
-        if !self
-            .inner
-            .pip
-            .as_ref()
-            .is_some_and(|pip| pip.configured((width, height)))
-        {
+    /// La fenêtre a pris cette taille (ou son écran a dit son échelle) : l'image prêtée s'y range,
+    /// appliquée avec le dépôt suivant de la fenêtre ; la sortie de mpv suit une fois la main posée.
+    pub(crate) fn pip_configured(&mut self, width: f64, height: f64, scale: f64, cx: &mut Context<Self>) {
+        let Some(pip) = self.inner.pip.as_ref() else { return };
+        if !pip.configured((width, height), scale) {
+            return;
+        }
+        // En vol : l'image garde sa trajectoire (son cadre et son échelle sont retenus pour l'arrivée).
+        if pip.flight.borrow().is_some() || pip.swap.get().is_some() {
             return;
         }
         let px = self.inner.surface.as_deref_mut().and_then(|s| s.fit_lent());

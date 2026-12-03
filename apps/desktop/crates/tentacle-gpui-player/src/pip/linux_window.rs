@@ -10,12 +10,14 @@
 //! d'elle) et celle que la fenêtre A prise (son tampon, au tour suivant) — l'image suit la
 //! seconde, jamais en avance sur son cadre. Décision de Damien du 02/12/2026 : la superposition.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 
 use gpui::layer_shell::Anchor;
 
+use super::flight::Perch;
 use super::geometry::PipFrame;
+use super::linux_flight::{Flight, Swap};
 use super::resize::{self, Grips, Lead};
 use super::rules::{self, Box2, WidthLimits};
 use crate::contract::PipMode;
@@ -99,15 +101,24 @@ pub struct PipWindow {
     size: Cell<(f64, f64)>,
     /// La taille que la fenêtre A prise (celle de son tampon) : l'image la suit.
     shown: Cell<(f64, f64)>,
+    /// L'envol en cours de l'image (entrée, retour au lecteur) : `linux_flight.rs`.
+    pub(crate) flight: RefCell<Option<Flight>>,
+    /// Le glissement en cours de la TAILLE (un cran de molette) : `video/pip_glide.rs`.
+    pub(crate) glide: RefCell<Option<Flight>>,
+    /// L'échange de tampon en attente, et la largeur (pixels) à laquelle mpv dit rendre.
+    pub(crate) swap: Cell<Option<Swap>>,
+    pub(crate) output: Cell<Option<u32>>,
 }
 
 impl PipWindow {
     /// Fait de la fenêtre GPUI de `anchor` (née en superposition au coin `corner`, à la taille
-    /// `size`) la fenêtre PiP.
-    pub fn adopt(anchor: &WindowAnchor, corner: Corner, size: (f64, f64), aspect: f64, area: Box2) -> Self {
+    /// `size`) la fenêtre PiP. `scale` : l'échelle de la fenêtre de l'application — une fenêtre
+    /// naît à l'échelle 1, la sienne ne lui est dite qu'après (la vidéo serait rendue à moitié
+    /// de sa définition sur un écran à l'échelle 2).
+    pub fn adopt(anchor: &WindowAnchor, corner: Corner, size: (f64, f64), aspect: f64, area: Box2, scale: f64) -> Self {
         let host = Box::new(PipHost {
             surface: anchor.surface(),
-            scale: anchor.scale(),
+            scale: Cell::new(anchor.scale().max(scale)),
             picture: Cell::new(RectPt::default()),
         });
         let pip = Self {
@@ -117,9 +128,38 @@ impl PipWindow {
             area: Cell::new(area),
             size: Cell::new(size),
             shown: Cell::new(size),
+            flight: RefCell::new(None),
+            glide: RefCell::new(None),
+            swap: Cell::new(None),
+            output: Cell::new(None),
         };
         pip.place_picture();
         pip
+    }
+
+    /// Où elle est perchée (les règles de l'envol : `flight.rs`).
+    pub fn perch(&self) -> Perch {
+        let area = self.area.get();
+        Perch {
+            size: self.shown.get(),
+            right: self.corner.right(),
+            bottom: self.corner.bottom(),
+            margin: rules::MARGIN,
+            screen: (area.width, area.height),
+        }
+    }
+
+    /// L'image dans la fenêtre (son cadre ôté), et sa taille en pixels à l'échelle de l'écran.
+    pub fn picture(&self) -> (Box2, (u32, u32)) {
+        let (p, scale) = (self.host.picture.get(), self.host.scale.get());
+        let px = |v: f64| ((v * scale).round() as u32).max(1);
+        let picture = Box2 {
+            x: p.x,
+            y: p.y,
+            width: p.width,
+            height: p.height,
+        };
+        (picture, (px(p.width), px(p.height)))
     }
 
     /// L'image occupe la fenêtre (telle qu'elle est posée) moins son cadre.
@@ -158,9 +198,11 @@ impl PipWindow {
         self.size.set((b.width, b.height));
     }
 
-    /// La fenêtre a pris la taille `size` : l'image s'y range. `false` : rien n'a changé.
-    pub fn configured(&self, size: (f64, f64)) -> bool {
-        if self.shown.replace(size) == size {
+    /// La fenêtre a pris la taille `size`, à l'échelle `scale` de son écran : l'image s'y range.
+    /// `false` : rien n'a changé.
+    pub fn configured(&self, size: (f64, f64), scale: f64) -> bool {
+        let rescaled = scale > 0.0 && self.host.scale.replace(scale) != scale;
+        if self.shown.replace(size) == size && !rescaled {
             return false;
         }
         self.place_picture();
@@ -229,34 +271,5 @@ impl PipWindow {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    const SCREEN: Box2 = Box2 {
-        x: 0.0,
-        y: 0.0,
-        width: 2560.0,
-        height: 1440.0,
-    };
-
-    #[test]
-    fn un_petit_glisser_garde_le_coin_un_grand_en_change() {
-        let window = (500.0, 300.0);
-        let c = Corner::BottomRight;
-        assert_eq!(c.after_drag(-80.0, -40.0, window, &SCREEN), Corner::BottomRight);
-        assert_eq!(c.after_drag(-1500.0, 0.0, window, &SCREEN), Corner::BottomLeft);
-        assert_eq!(c.after_drag(0.0, -900.0, window, &SCREEN), Corner::TopRight);
-        assert_eq!(c.after_drag(-1500.0, -900.0, window, &SCREEN), Corner::TopLeft);
-        assert_eq!(
-            Corner::TopLeft.after_drag(1500.0, 900.0, window, &SCREEN),
-            Corner::BottomRight
-        );
-    }
-
-    #[test]
-    fn la_fenetre_est_la_video_et_son_cadre() {
-        let (w, h) = window_size((640.0, 360.0), 16.0 / 9.0, &SCREEN);
-        let inset = PipFrame::of_platform().inset();
-        assert_eq!((w - 2.0 * inset, h - 2.0 * inset), (640.0, 360.0));
-    }
-}
+#[path = "linux_window_tests.rs"]
+mod tests;

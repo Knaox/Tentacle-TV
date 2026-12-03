@@ -152,8 +152,11 @@ impl Inner {
     /// sans taille (l'écran du lecteur caché pendant le PiP) ne compte pas : la couche, au retour du
     /// PiP, reprend tout de suite la dernière vraie place.
     pub(crate) fn place(&mut self, rect: RectPt) {
-        if rect.width < 1.0 || rect.height < 1.0 || !self.slot.moved(rect) {
+        if rect.width < 1.0 || rect.height < 1.0 {
             return;
+        }
+        if !self.slot.moved(rect) {
+            return self.slot_seen(); // la page du lecteur s'est redessinée (`pip_link.rs`)
         }
         let Some(surface) = self.surface.as_deref_mut() else {
             return;
@@ -229,6 +232,10 @@ impl Inner {
             MpvEvent::Property { name, value } => {
                 if name == "eof-reached" && value == Node::Flag(true) {
                     return self.ended();
+                }
+                #[cfg(target_os = "linux")]
+                if name == "osd-dimensions" {
+                    return self.output_resized(&value); // la taille de sortie de mpv (`pip_swap.rs`)
                 }
                 let notice = translate::apply(&mut self.shadow, &name, &value, &self.externals);
                 self.trace_ui(&name);

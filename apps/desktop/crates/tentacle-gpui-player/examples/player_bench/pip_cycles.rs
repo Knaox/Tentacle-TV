@@ -55,3 +55,22 @@ async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut R
         format!("{cycles} cycles, pip_active {active}, load_id {}", load_id(cx)),
     );
 }
+
+/// `TENTACLE_PIP_MAIN_HOLD=<secondes>` : la lecture tenue dans la fenêtre PRINCIPALE (avant tout
+/// PiP) pendant qu'une vraie souris la redimensionne — la vidéo doit suivre son cadre ; puis fin.
+pub async fn main_hold_if_asked(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut Report) {
+    let Some(seconds) = std::env::var("TENTACLE_PIP_MAIN_HOLD")
+        .ok()
+        .and_then(|s| s.parse::<u64>().ok())
+    else {
+        return;
+    };
+    pause(cx, seconds * 1000).await;
+    let diag = handle
+        .update(cx, |s, _, cx| s.player.read(cx).diagnostics())
+        .expect("fenêtre fermée");
+    report.fact("tenu_principale", format!("{} px {}", diag["frame"], diag["pixels"]));
+    let _ = handle.update(cx, |s, _, cx| s.player.update(cx, |p, cx| p.stop(cx)));
+    pause(cx, 800).await;
+    report.finish();
+}

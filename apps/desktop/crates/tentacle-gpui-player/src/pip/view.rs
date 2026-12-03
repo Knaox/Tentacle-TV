@@ -23,6 +23,9 @@ use super::{PipAction, PipSignal};
 
 /// `transition-opacity duration-200` : les commandes paraissent et s'effacent.
 const FADE: Duration = Duration::from_millis(200);
+/// Linux : le cadre paraît autour de l'image posée, s'efface quand elle repart.
+#[cfg(target_os = "linux")]
+const PRESENCE: Duration = Duration::from_millis(140);
 /// `transition-colors duration-[160ms]` : le fond d'un bouton au survol.
 pub(super) const HOVER: Duration = Duration::from_millis(160);
 
@@ -59,6 +62,13 @@ pub struct PipView {
     /// Linux : la main a bougé pendant le tirage en cours.
     #[cfg(target_os = "linux")]
     pub(super) pulled: bool,
+    /// Linux : les tailles demandées, et celles déjà À L'ÉCRAN (`view_pull.rs` : entre les deux,
+    /// la position du pointeur ne dit plus sa distance au bord tenu).
+    #[cfg(target_os = "linux")]
+    pub(super) sizes: (u64, u64),
+    /// Linux : l'image VOLE (entrée, retour au lecteur) — le cadre et les commandes s'effacent.
+    #[cfg(target_os = "linux")]
+    pub(crate) flying: bool,
     focus: FocusHandle,
 }
 
@@ -88,6 +98,10 @@ impl PipView {
             grip_hot: false,
             #[cfg(target_os = "linux")]
             pulled: false,
+            #[cfg(target_os = "linux")]
+            sizes: (0, 0),
+            #[cfg(target_os = "linux")]
+            flying: false,
             poster: None,
             focus: cx.focus_handle(),
         }
@@ -268,9 +282,13 @@ impl Render for PipView {
             .on_mouse_up_out(MouseButton::Left, cx.listener(Self::on_up))
             .child(surface)
             .child(super::bezel::bezel(self.frame, level));
-        // Linux : les bords libres se tirent (zones de saisie, coin éclairé, suivi de la main).
+        // Linux : les bords libres se tirent (zones de saisie, coin éclairé, suivi de la main) ;
+        // pendant l'envol de l'image, le cadre et les commandes s'effacent (et reparaissent posée).
         #[cfg(target_os = "linux")]
-        let root = self.with_grips(root, level, window, cx);
+        let root = {
+            let present = motion::transition("pip.present", !self.flying, PRESENCE, tailwind(), window, cx);
+            self.with_grips(root, level, window, cx).opacity(present)
+        };
         root
     }
 }

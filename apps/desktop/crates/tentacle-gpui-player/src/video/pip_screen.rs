@@ -6,10 +6,10 @@
 //! l'écran qu'elle dit fait foi (`refresh_pip_area`).
 
 use std::cell::Cell;
-use std::rc::Rc;
 
 use gpui::{App, Context, DisplayId, PlatformDisplay};
 
+use crate::pip::flight::Home;
 use crate::pip::rules::Box2;
 
 use super::super::player::Player;
@@ -17,6 +17,17 @@ use super::super::player::Player;
 thread_local! {
     /// L'écran de la fenêtre de l'application à la dernière réduction.
     static HOME: Cell<Option<(DisplayId, Box2)>> = const { Cell::new(None) };
+    /// La fenêtre de l'application, telle que la scène l'a vue en dernier (à la réduction, puis à
+    /// chacun de ses changements pendant le PiP) : l'envol de l'image en part et y revient.
+    static WINDOW: Cell<Option<Home>> = const { Cell::new(None) };
+}
+
+/// La fenêtre de l'application ; jamais dite : une fenêtre flottante, à l'échelle 1.
+pub(super) fn home() -> Home {
+    WINDOW.with(Cell::get).unwrap_or(Home {
+        scale: 1.0,
+        ..Home::default()
+    })
 }
 
 fn area_of(display: &dyn PlatformDisplay) -> Option<Box2> {
@@ -52,9 +63,33 @@ pub(super) fn target(cx: &App) -> (Option<DisplayId>, Box2) {
 }
 
 impl Player {
-    /// La fenêtre de l'application est sur cet écran : le PiP s'y ouvrira.
-    pub fn pip_home_display(display: Option<Rc<dyn PlatformDisplay>>) {
+    /// La scène dit la fenêtre de l'application — à la réduction (avant de quitter le plein écran),
+    /// puis à chacun de ses changements pendant le PiP : son écran (le PiP s'y ouvre), son état
+    /// (plein écran, agrandie, flottante), sa taille, son échelle, et le cadre du lecteur — toute
+    /// la fenêtre sous son bandeau de `band` points.
+    pub fn pip_home(window: &gpui::Window, band: f64, cx: &App) {
+        use crate::pip::flight::HomeState;
+        let display = window.display(cx);
         HOME.with(|home| home.set(display.and_then(|d| Some((d.id(), area_of(d.as_ref())?)))));
+        let (fullscreen, size) = (window.is_fullscreen(), window.viewport_size());
+        let (width, height) = (f64::from(f32::from(size.width)), f64::from(f32::from(size.height)));
+        let band = if fullscreen { 0.0 } else { band };
+        let home = Home {
+            state: match (fullscreen, window.is_maximized()) {
+                (true, _) => HomeState::Fullscreen,
+                (false, true) => HomeState::Maximized,
+                _ => HomeState::Floating,
+            },
+            size: (width, height),
+            slot: Box2 {
+                x: 0.0,
+                y: band,
+                width,
+                height: (height - band).max(0.0),
+            },
+            scale: f64::from(window.scale_factor()),
+        };
+        WINDOW.with(|window| window.set(Some(home)));
     }
 
     /// L'écran où la fenêtre PiP est vraiment posée : les bornes de taille en dépendent.
