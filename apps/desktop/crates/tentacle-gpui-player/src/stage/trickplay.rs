@@ -1,6 +1,8 @@
 //! La VIGNETTE de survol de la barre (`TrickplayPreview.tsx`) : la case d'une planche de Jellyfin,
 //! choisie et adressée par le MOTEUR (`trickplayFrame`) pour l'instant visé.
 
+use std::sync::atomic::{AtomicU32, Ordering};
+
 use gpui::Context;
 use tentacle_client::PlaybackTrickplayFrame;
 
@@ -11,6 +13,26 @@ use crate::video::mpv::trace;
 
 /// La largeur affichée d'une vignette (`TrickplayPreview` : 256 px).
 const TRICK_WIDTH: f64 = 256.0;
+
+/// L'échelle de la fenêtre du lecteur (bits d'un `f32`), relevée à chaque rendu de la scène.
+static WINDOW_SCALE: AtomicU32 = AtomicU32::new(0);
+
+pub(super) fn note_window_scale(scale: f32) {
+    WINDOW_SCALE.store(scale.to_bits(), Ordering::Relaxed);
+}
+
+/// La part de la taille AFFICHÉE à laquelle une planche se décode. Le cache des images décode à la
+/// taille affichée × l'échelle de la fenêtre : à l'échelle 2 (Retina ; un écran 4K sous Linux ou
+/// Windows), une planche de 10 × 10 cases de 256 points ferait 5 120 × 2 880 pixels — 59 Mio, et
+/// plus que sa source (3 200 × 1 800). À mi-taille : 2 560 × 1 440, 15 Mio, une case de 256 pixels.
+/// macOS garde sa mi-taille à toute échelle (le choix de H-24, non éprouvé autrement).
+pub(super) fn decode_factor(scale: f32) -> f32 {
+    if cfg!(target_os = "macos") || scale >= 1.5 {
+        0.5
+    } else {
+        1.0
+    }
+}
 
 impl PlayerStage {
     /// La vignette de l'instant survolé : une demande au moteur par seconde visée (le pointeur
@@ -68,7 +90,9 @@ pub(super) fn shown(frame: PlaybackTrickplayFrame) -> Option<TrickFrame> {
         return None;
     }
     let scale = (TRICK_WIDTH / frame.width) as f32;
+    let window_scale = f32::from_bits(WINDOW_SCALE.load(Ordering::Relaxed));
     Some(TrickFrame {
+        decode: decode_factor(window_scale),
         url: frame.url,
         x: frame.x as f32 * scale,
         y: frame.y as f32 * scale,
@@ -77,4 +101,20 @@ pub(super) fn shown(frame: PlaybackTrickplayFrame) -> Option<TrickFrame> {
         sheet_width: frame.sheet_width as f32 * scale,
         sheet_height: frame.sheet_height as f32 * scale,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_sheet_never_decodes_above_what_the_thumbnail_shows() {
+        // Échelle 2 : mi-taille (une case de 256 points × 0,5 × 2 = 256 pixels).
+        assert!((decode_factor(2.0) - 0.5).abs() < f32::EPSILON);
+        assert!((decode_factor(1.5) - 0.5).abs() < f32::EPSILON);
+        // Échelle 1 hors macOS : à sa taille, sinon la vignette serait floue.
+        if !cfg!(target_os = "macos") {
+            assert!((decode_factor(1.0) - 1.0).abs() < f32::EPSILON);
+        }
+    }
 }
