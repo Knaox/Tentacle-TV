@@ -35,6 +35,8 @@ mod macos_geometry;
 #[cfg(target_os = "macos")]
 mod macos_host;
 #[cfg(target_os = "macos")]
+mod macos_observe;
+#[cfg(target_os = "macos")]
 mod macos_ops;
 #[cfg(target_os = "macos")]
 mod macos_window;
@@ -95,7 +97,7 @@ pub(crate) enum PipSignal {
     },
     /// Un bord tiré est lâché (Linux : la poignée ; macOS, Windows : les bords du système) : la
     /// largeur choisie est retenue.
-    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+    #[cfg_attr(windows, allow(dead_code))]
     ResizeEnded,
     /// Linux : le compositeur a posé la fenêtre à cette taille (points) ; l'image la suit.
     #[cfg_attr(not(target_os = "linux"), allow(dead_code))]

@@ -62,7 +62,11 @@ impl Inner {
             inset,
             from,
         };
-        let (pip, target) = crate::pip::PipWindow::adopt(&anchor, &main_view, start, on_resize)?;
+        let ended = tx.clone();
+        let on_resize_end = Box::new(move || {
+            let _ = ended.unbounded_send(PipSignal::ResizeEnded);
+        });
+        let (pip, target) = crate::pip::PipWindow::adopt(&anchor, &main_view, start, on_resize, on_resize_end)?;
         let host = (pip.host_view() as *const objc2_app_kit::NSView).cast::<std::ffi::c_void>();
         self.pip = Some(pip);
         if let Some(px) = self.surface.as_deref_mut().and_then(|s| s.lend(host)) {
