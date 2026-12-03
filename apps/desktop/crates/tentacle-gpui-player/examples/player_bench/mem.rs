@@ -14,7 +14,8 @@
 //! `TENTACLE_BENCH_SEEK_BACK=<s>` : à la fin de chaque lecture, un retour en arrière de tant de
 //! secondes (le saut exact des flèches), chronométré — dans la réserve arrière ou par le réseau ;
 //! `TENTACLE_BENCH_SID=<n>` : la piste de sous-titres n° n est choisie dès la première image (ce
-//! que pèsent le rendu des sous-titres et ses polices).
+//! que pèsent le rendu des sous-titres et ses polices) ; `TENTACLE_BENCH_BITRATE=<bit/s>` : le
+//! débit du flux, dit au lecteur comme le fait la séance (sa réserve arrière se compte en secondes).
 use gpui::{App, AsyncApp, WindowHandle};
 use tentacle_gpui_player::contract::{LoadRequest, PlayerNotice, SeekMode, StreamKind};
 
@@ -24,7 +25,7 @@ use crate::stage::BenchStage;
 /// Après l'arrêt, la mémoire revient à ce qu'elle était après la PREMIÈRE lecture, à tant près.
 const STAIRCASE_MIB: f64 = 30.0;
 
-fn env_number(name: &str, default: f64) -> f64 {
+pub(crate) fn env_number(name: &str, default: f64) -> f64 {
     std::env::var(name).ok().and_then(|v| v.parse().ok()).unwrap_or(default)
 }
 
@@ -35,10 +36,15 @@ fn request() -> LoadRequest {
     } else {
         StreamKind::Local
     };
+    // Le débit du flux, comme la séance le dit au lecteur : la réserve arrière le suit.
+    let bitrate = std::env::var("TENTACLE_BENCH_BITRATE")
+        .ok()
+        .and_then(|v| v.parse().ok());
     LoadRequest {
         url,
         kind,
         title: "Banc mémoire".into(),
+        engine_options: tentacle_gpui_player::video::reserve_options(bitrate),
         ..Default::default()
     }
 }
@@ -53,7 +59,7 @@ pub fn start(handle: WindowHandle<BenchStage>, cx: &mut App) {
     .detach();
 }
 
-fn read<R>(
+pub(crate) fn read<R>(
     handle: WindowHandle<BenchStage>,
     cx: &mut AsyncApp,
     f: impl FnOnce(&mut BenchStage, &mut gpui::Window, &mut gpui::Context<BenchStage>) -> R,
@@ -61,7 +67,7 @@ fn read<R>(
     handle.update(cx, f).expect("fenêtre fermée")
 }
 
-fn mpv(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, name: &'static str) -> String {
+pub(crate) fn mpv(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, name: &'static str) -> String {
     read(handle, cx, |s, _, cx| s.player.read(cx).mpv_property(name)).unwrap_or_default()
 }
 
@@ -70,7 +76,7 @@ fn json(text: &str) -> serde_json::Value {
 }
 
 /// La réserve du démultiplexeur : (octets tenus, secondes d'avance).
-fn reserve(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp) -> (f64, f64) {
+pub(crate) fn reserve(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp) -> (f64, f64) {
     let state = json(&mpv(handle, cx, "demuxer-cache-state"));
     let mib = state["total-bytes"].as_f64().unwrap_or(0.0) / (1024.0 * 1024.0);
     (mib, state["cache-duration"].as_f64().unwrap_or(0.0))
@@ -115,7 +121,7 @@ async fn cards(cx: &mut AsyncApp) -> String {
 }
 
 /// La page continue de se dessiner (comme celle de l'app) pendant `ms`.
-async fn breathe(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, ms: u64) {
+pub(crate) async fn breathe(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, ms: u64) {
     for _ in 0..ms / 100 {
         read(handle, cx, |_, window, _| window.refresh());
         pause(cx, 100).await;

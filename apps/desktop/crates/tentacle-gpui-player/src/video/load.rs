@@ -16,6 +16,18 @@ const RESERVED: &[&str] = &[
     "config",
 ];
 
+/// L'option de mpv de la réserve arrière.
+const BEHIND_OPTION: &str = "demuxer-max-back-bytes";
+
+/// Ce que la SÉANCE pose à chaque ouverture, dans `LoadRequest::engine_options` : la réserve
+/// arrière du flux, comptée en secondes d'après son débit TOTAL (bit/s ; `reserve.rs`) — débit
+/// inconnu : le plafond. À chaque ouverture, parce qu'une option de mpv survit au fichier
+/// (« Originale » après un palier retrouve ses 32 Mio). Une ouverture qui ne pose rien garde la
+/// réserve de SON cœur : l'aperçu des cartes n'en tient aucune (`preview/options.rs`).
+pub fn reserve_options(bitrate_bps: Option<f64>) -> Vec<(String, String)> {
+    vec![(BEHIND_OPTION.to_owned(), super::reserve::behind_bytes_for(bitrate_bps))]
+}
+
 /// Une étape : écrire une propriété, ou lancer une commande.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Step {

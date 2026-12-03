@@ -240,7 +240,7 @@ impl Inner {
             MpvEvent::VideoReconfig => self.refresh_swapchain(),
             MpvEvent::FileLoaded => {
                 self.refresh_swapchain();
-                self.replacing = false;
+                self.loaded();
                 if let Some(SubtitleChoice::External(key)) = self.request.as_ref().map(|r| r.subtitle.clone()) {
                     self.add_external(&key);
                 }

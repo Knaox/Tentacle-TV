@@ -48,7 +48,28 @@ pub(super) fn load_request(
         title: watch.title.clone(),
         subtitle_line: watch.episode_line.clone(),
         poster_url: watch.poster_url.clone(),
-        engine_options: Vec::new(),
+        // La réserve arrière du lecteur, comptée d'après le débit de CE flux.
+        engine_options: crate::video::reserve_options(stream_bitrate(opening)),
+    }
+}
+
+/// Le débit TOTAL du flux ouvert, en bit/s : celui de la source en lecture directe ; un
+/// transcodage ne dépasse ni son palier ni la source (une image copiée garde le débit de la
+/// source). `None` : Jellyfin ne l'a pas dit.
+fn stream_bitrate(opening: &PlaybackOpening) -> Option<f64> {
+    let positive = |bps: f64| bps.is_finite() && bps > 0.0;
+    // ⚠️ `Bitrate` : la casse de `MediaSource` dans l'API de Jellyfin.
+    let source = opening
+        .media_source
+        .get("Bitrate")
+        .and_then(serde_json::Value::as_f64)
+        .filter(|bps| positive(*bps));
+    if opening.is_direct_play {
+        return source;
+    }
+    match (opening.requested_bps.filter(|bps| positive(*bps)), source) {
+        (Some(asked), Some(source)) => Some(asked.min(source)),
+        (asked, source) => asked.or(source),
     }
 }
 

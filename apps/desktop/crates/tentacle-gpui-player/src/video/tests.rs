@@ -153,6 +153,39 @@ fn opening_sets_headers_options_then_loads_with_per_file_options() {
 }
 
 #[test]
+fn the_back_reserve_follows_the_stream_bitrate_and_is_set_once() {
+    let back = |request: &LoadRequest| -> Vec<String> {
+        load::steps(request)
+            .into_iter()
+            .filter_map(|step| match step {
+                Step::Set(name, value) if name == "demuxer-max-back-bytes" => Some(value),
+                _ => None,
+            })
+            .collect()
+    };
+    // Un palier transcodé à 4,4 Mbit/s : 20 s derrière (11 Mo), posés une seule fois.
+    let light = LoadRequest {
+        engine_options: load::reserve_options(Some(4_400_000.0)),
+        ..Default::default()
+    };
+    assert_eq!(back(&light), ["11000000"]);
+    // Un flux lourd, ou de débit inconnu : le plafond.
+    let heavy = LoadRequest {
+        engine_options: load::reserve_options(Some(60_000_000.0)),
+        ..Default::default()
+    };
+    assert_eq!(back(&heavy), ["33554432"]);
+    let unknown = LoadRequest {
+        engine_options: load::reserve_options(None),
+        ..Default::default()
+    };
+    assert_eq!(back(&unknown), ["32MiB"]);
+    // Une ouverture qui ne pose rien ne touche PAS à la réserve de son cœur : l'aperçu des cartes
+    // (`preview/options.rs` : rien derrière) passe par ces mêmes étapes.
+    assert!(back(&LoadRequest::default()).is_empty());
+}
+
+#[test]
 fn an_external_subtitle_is_added_after_loading_and_selected_if_asked() {
     let sub = |key: &str| ExternalSubtitle {
         key: key.into(),
