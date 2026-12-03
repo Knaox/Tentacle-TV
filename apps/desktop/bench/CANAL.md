@@ -11,7 +11,7 @@ apps/desktop/bench/ask.py 5710 '{"op":"waitCalm"}' '{"op":"shot","path":"/tmp/x/
 
 | `op` | Champs | Fait |
 |---|---|---|
-| `state` | — | `route`, `routes` (motifs posés), `theme`, `lang`, `inFlight`, `imagesLoading`, `transition`, `scrollTop`, `window` (`width`, `height`, `scale`), `active`, `modal`, `navMenu` (`account`, `more` ou `null` : le menu ouvert de la barre du haut), `pagesAlive` (hôtes de page vivants), `images` (le cache : `entries`, `decodedMb`, `cpuMb`, `inUseMb`, `encodedMb`, `loads`, `imgLoads`, `evictions`) |
+| `state` | — | `route`, `routes` (motifs posés), `theme`, `lang`, `inFlight`, `imagesLoading`, `transition`, `scrollTop`, `window` (`width`, `height`, `scale`, `fullscreen`, `maximized` : l'état que GPUI tient de la fenêtre), `active`, `modal`, `navMenu` (`account`, `more` ou `null` : le menu ouvert de la barre du haut), `pagesAlive` (hôtes de page vivants), `images` (le cache : `entries`, `decodedMb`, `cpuMb`, `inUseMb`, `encodedMb`, `loads`, `imgLoads`, `evictions`) |
 | `poke` | — | réveille la page courante comme une réponse du moteur (`cx.notify()`), SANS souris ; `state.pageRenders` compte les rendus de l'hôte de page — une vue en cache qui ne suit plus sa page ne bouge pas |
 | `waitCalm` | `ms` (8000) | attend ni demande au moteur, ni image, ni transition, 300 ms de suite ; `timeout` sinon |
 | `go` | `route` | `route::navigate` (une adresse du web : `/library/abc?sort=name`) |
@@ -91,6 +91,16 @@ refermé, ils s'en vont.
 GPUI ne pose la cible d'un dépôt (`on_drop`, `drag_over`) qu'à l'image suivant le départ du glisser :
 `down`, des `pointer` avec `"pressed": true` espacés de quelques dizaines de millisecondes, puis `up`.
 `apps/desktop/bench/drag.py <port> x0 y0 x1 y1 [pas]` le joue.
+
+## Le plein écran (`fullscreen.py`, Linux)
+
+`apps/desktop/bench/fullscreen.py <port> [--watch <itemId>]` : F11 prend puis rend le plein écran d'une page (la
+fenêtre à sa taille d'avant) ; avec un titre, le lecteur rend à sa sortie le plein écran qu'IL a pris et garde celui
+que l'utilisateur avait (`state.window.fullscreen`). L'app dans un KWin virtuel, fenêtre NORMALE et active — sans
+`TENTACLE_BACKGROUND` : le raccourci vise la fenêtre qui a le clavier. Une VRAIE touche du compositeur
+(`org_kde_kwin_fake_input.keyboard_key`) exige une touche d'amorce : le clavier factice naît à sa première touche,
+KWin redonne alors le clavier à la fenêtre (`wl_keyboard.enter`, la touche déjà tenue) et l'app ne reçoit jamais
+l'appui.
 
 ## Voir la COMPOSITION, image par image (`winrec`, `winspike`)
 
