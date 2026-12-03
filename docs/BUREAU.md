@@ -24,17 +24,46 @@ pnpm check:desktop                # fmt, zones, thème, clippy, essais — burea
 
 - **Prérequis** : la chaîne Rust (`rustup` ; la version est fixée par `rust-toolchain.toml`), Node et pnpm (outils),
   Python 3 (contrôle du thème). macOS : Xcode (Metal) ; pour `desktop:deps`, Homebrew (`meson`, `ninja`, `nasm`…).
-- **Le profil d'essai** (`pnpm dev:desktop`) est persistant et À PART de l'app livrée : macOS
-  `~/Library/Application Support/com.tentacle.media.gpui-essai`. `TENTACLE_DATA_DIR=<dossier>` en prend un autre (un banc :
-  un profil jetable), `TENTACLE_BACKGROUND=1` ouvre la fenêtre sans l'activer, `TENTACLE_MUTE=1` coupe le son.
+- **Le profil** : `pnpm dev:desktop` ouvre le profil de l'APP INSTALLÉE — même session, mêmes réglages, mêmes titres
+  gardés, même musique (décision de Damien : macOS le 01/12, les trois systèmes le 03/12). UNE règle, pure et testée,
+  dans le binaire (`apps/desktop/crates/tentacle-gpui-shell/src/launch/profile/rule.rs`, table système × état du dossier
+  × variables × app ouverte) ; `run.sh` ne fait que dire la consigne `TENTACLE_DEV_PROFILE=partage`.
+  - **Linux** : toujours `~/.local/share/com.tentacle.media` (le dossier de l'AppImage d'Electron hier, du paquet GPUI
+    demain — rien ne l'enferme), même s'il faut le créer ; le dev y fait lui-même la reprise unique ci-dessous.
+  - **macOS, Windows** : l'app installée est enfermée (conteneur `com.tentacle.mobile` ; dossier privé du paquet MSIX,
+    `%LOCALAPPDATA%\Packages\DamienROUGE.Tentacle_nc896ct3kqbem\LocalCache\Roaming\com.tentacle.media`). Le dev prend
+    son dossier dès que le bureau GPUI LIVRÉ l'a repris (son `tentacle-store.json` y est) ; avant, un avis et le profil
+    d'essai. Windows : un profil réparti entre le dossier du paquet et le vrai `%APPDATA%` ne se partage pas (avis).
+  - **Le coffre suit** : macOS, le Trousseau de l'app installée (macOS demande d'y autoriser le binaire d'essai, de
+    nouveau après une recompilation) ; Windows et Linux, le fichier 0600 du profil, le même pour les deux.
+  - **Les gardes**, avant que quoi que ce soit ne s'ouvre : `--fresh` refusé sur ce profil (code 2) ; app installée
+    ouverte → refus (code 5 : `pgrep` de `/Applications/Tentacle TV.app` sous macOS ; verrou `SingletonLock` de Chromium
+    sous Linux — l'AppImage d'Electron le pose dans `~/.config/Tentacle TV`, PAS dans son profil (vu sur la vraie 1.42.0),
+    et un lien resté d'un arrêt brutal ne bloque pas — ; `lockfile` de Chromium ou processus `Tentacle.exe` sous Windows) ; verrou du profil (`tentacle-profile.lock`, pris par TOUT lancement du bureau, app livrée comprise : un
+    binaire de développement refuse un profil déjà ouvert, code 5) ; **sauvegarde des bases** dans
+    `<profil>/backups/<date UTC>-<raison>/` avant la PREMIÈRE ouverture partagée (`…-premiere-ouverture-partagee`,
+    jamais purgée) et avant toute montée de schéma, dans tout profil (`…-schema-v11-vers-v12`, les cinq dernières) —
+    bases, journaux WAL et réglages, jamais le coffre ni les médias ; sauvegarde impossible ou base plus récente que le
+    binaire : le profil partagé ne s'ouvre pas (code 6). Revenir en arrière : `RESTAURER.txt` de la sauvegarde.
+  - **Avec l'ancien bureau encore installé** (Linux : l'AppImage d'Electron, schéma v11) : le dev fait monter
+    `tentacle-local.db` en v12 (une colonne de plus, avec défaut) ; Electron la rouvre sans rien y perdre (ses paliers
+    s'arrêtent à 11, il ne redescend rien, ses requêtes nomment leurs colonnes). Ce qui ne se partage PAS : la session
+    et les réglages, repris UNE fois d'Electron puis tenus chacun de son côté (`localStorage` d'un côté,
+    `tentacle-store.json` de l'autre) ; un « marquer non vu » fait hors ligne par le bureau GPUI n'est compris que de lui.
+  - **Le profil d'ESSAI** (`TENTACLE_DEV_PROFILE=essai`, et tout binaire lancé SANS consigne : un banc qui oublie son
+    dossier ne touche jamais le vrai profil) est persistant et À PART : `com.tentacle.media.gpui-essai`, voisin du dossier
+    de l'app livrée. `TENTACLE_DATA_DIR=<dossier>` (ou `--user-data=`) l'emporte toujours (un banc : un profil jetable),
+    `TENTACLE_BACKGROUND=1` ouvre la fenêtre sans l'activer, `TENTACLE_MUTE=1` coupe le son.
 - **L'app LIVRÉE** (un `build-info.json` là où le paquet le pose) range ses données dans **`com.tentacle.media`** — le
   dossier d'Electron, et de Tauri avant lui (macOS Mac App Store : dans le conteneur `com.tentacle.mobile`, le même pour
-  Electron et pour ce bureau ; Windows : `%APPDATA%`, même identité MSIX ; Linux : `~/.local/share`). Le hors ligne
+  Electron et pour ce bureau ; Windows : `%APPDATA%`, que l'identité MSIX range dans le dossier privé du paquet ; Linux :
+  `~/.local/share`). Le hors ligne
   d'Electron (`tentacle-local.db`, `downloads/`) y est donc repris tel quel. Le reste de ce qu'Electron savait — session
   (jeton, compte, graine d'appareil : aucun « nouvel appareil »), profil de la Famille retenu, réglages, nouveautés vues —
   est REPRIS une fois au premier lancement depuis son `localStorage` (LevelDB de Chromium, lu seulement), sous les mêmes
   clés : `apps/desktop/crates/tentacle-gpui-shell/src/profile_import/` (J-1). La 1.50 TestFlight vivait encore dans le
-  dossier d'essai : son profil (session, réglages, titres gardés) passe AVANT celui d'Electron. Règles : rien de ce que
+  dossier d'essai : son profil (session, réglages, titres gardés) passe AVANT celui d'Electron — sous Linux, c'est le
+  profil d'essai du dev qui entre ainsi dans le profil partagé, à sa première ouverture. Règles : rien de ce que
   l'app a déjà ne s'écrase, la session vient d'UNE source (J-2) ; le marqueur `tentacle_profile_import` dit ce qui a été
   repris (sans un secret) et arrête toute reprise suivante. `--fresh` marque la reprise faite sans rien reprendre.
 - **Le dossier de compilation** vit HORS du dépôt : `~/.cache/tentacle-desktop/target` (ou `CARGO_TARGET_DIR`). La
