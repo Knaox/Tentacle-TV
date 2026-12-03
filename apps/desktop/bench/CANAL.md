@@ -92,6 +92,16 @@ GPUI ne pose la cible d'un dépôt (`on_drop`, `drag_over`) qu'à l'image suivan
 `down`, des `pointer` avec `"pressed": true` espacés de quelques dizaines de millisecondes, puis `up`.
 `apps/desktop/bench/drag.py <port> x0 y0 x1 y1 [pas]` le joue.
 
+## Le plein écran (`fullscreen.py`, Linux)
+
+`apps/desktop/bench/fullscreen.py <port> [--watch <itemId>]` : F11 prend puis rend le plein écran d'une page (la
+fenêtre à sa taille d'avant) ; avec un titre, le lecteur rend à sa sortie le plein écran qu'IL a pris et garde celui
+que l'utilisateur avait (`state.window.fullscreen`). L'app dans un KWin virtuel, fenêtre NORMALE et active — sans
+`TENTACLE_BACKGROUND` : le raccourci vise la fenêtre qui a le clavier. Une VRAIE touche du compositeur
+(`org_kde_kwin_fake_input.keyboard_key`) exige une touche d'amorce : le clavier factice naît à sa première touche,
+KWin redonne alors le clavier à la fenêtre (`wl_keyboard.enter`, la touche déjà tenue) et l'app ne reçoit jamais
+l'appui.
+
 ## Voir la COMPOSITION, image par image (`winrec`, `winspike`)
 
 `shot` relit le GPU : il ne voit ni les verres natifs ni les couches Metal « dessus » telles qu'AppKit les COMPOSE.
