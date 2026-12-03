@@ -14,6 +14,9 @@ accès réseau.
 | **Obligatoire** (`critical`, ou version courante sous le plancher `minVersion`) | idem, tout de suite | un **écran plein**, sans échappatoire (pointeur et clavier retenus, lecture mise en pause), la raison écrite dans le manifeste, « Mettre à jour » |
 | Réglage « Ne plus m'informer des mises à jour » (cet appareil) | — | tait les **normales** seulement ; elles se posent quand même à la fermeture, et restent trouvables : À propos › « Rechercher une mise à jour » |
 | La nouvelle version ne démarre pas | retour à l'ancienne copie | « Mise à jour annulée », plus jamais reproposée |
+| « Mettre à jour », copie déjà prête | la pose est immédiate (moins d'une seconde) | l'avis MONTRE d'abord l'installation, 1,2 s : l'anneau dans le bouton (« Mise à jour en cours… »), « Installation de Tentacle X… L'application redémarre dans un instant. » — sans cela l'app redémarrait sans un mot |
+| Premier lancement du paquet posé | — | « Mise à jour installée — Vous utilisez maintenant Tentacle 1.50.0 (build N). », dix secondes, avec sa croix ; jamais par-dessus une lecture |
+| « À propos » | — | « Version 1.50.0 (build N) » dès que le paquet porte un build ; section « Mises à jour » : l'état (à jour, disponible, hors ligne…), « Rechercher une mise à jour », l'anneau pendant la recherche et l'avancement pendant le téléchargement |
 
 **Jamais de blocage** : sans réseau ; sur un flux illisible, mal signé ou rejoué ; sans archive
 pour cet appareil ; pour une version revenue en arrière ; après un téléchargement qui échoue
@@ -34,7 +37,8 @@ options et revient sur l'écran où l'on était (`--resume-route` ; jamais une l
 | `core/crates/tentacle-core/src/app_update/` | LA règle, pure (`rule.rs`) ; la lecture du manifeste (`manifest.rs`) ; ce que l'appareil retient (`memory.rs`, clés `tentacle_app_update`, `tentacle_app_update_quiet`) ; l'état d'un lancement, la vue, les gestes. Essais par cas, par la porte, et balayage de propriétés (`tests/`) |
 | `apps/desktop/crates/tentacle-updater/` | le SYSTÈME, sans interface ni moteur : enveloppe ed25519, préparation, contrôles, échange atomique, période d'essai, assistant `tentacle-update`, binaire de relecture `tentacle-update-verify` |
 | `apps/desktop/crates/tentacle-gpui-shell/src/update/` | le PILOTE : flux compilé et réseau, canal de l'installation, numéro de build compilé, pose et relance, banc par fichiers |
-| `apps/desktop/crates/tentacle-gpui-shell/src/update_ui/` | les écrans : avis, écran plein — dans la PEAU de la surcouche de l'app CEF (`skin.rs` : encres opaques, les mêmes en thème clair et sombre) ; « À propos » : `tentacle-gpui-accounts` `help/` |
+| `apps/desktop/crates/tentacle-gpui-shell/src/update_ui/` | les écrans : avis, écran plein — dans la PEAU de la surcouche de l'app CEF (`skin.rs` : encres opaques, les mêmes en thème clair et sombre) ; l'installation montrée au clic (`mod.rs`, `APPLY_SHOWN`) et « Mise à jour installée » (`installed.rs`) ; « À propos » : `tentacle-gpui-accounts` `help/about_updates.rs` |
+| `apps/desktop/crates/tentacle-gpui-shell/src/update/fresh.rs` | ce lancement suit-il une mise à jour ? La période d'essai que l'assistant vient d'ouvrir (app qui se remplace), ou le dernier paquet retenu sur l'appareil (`tentacle_app_last_run` : boutique, gestionnaire de paquets) — les trois systèmes ; un binaire de développement ne retient ni n'annonce rien |
 | `.github/scripts/lib/desktop-feed*.mjs` | la décision de ce que la CI publie ; `desktop-feed-dev.mjs` : le cran dev (voir `CI-PROPOSITION.md`) |
 | `apps/desktop/packaging/update-bench/` | le banc de bout en bout sous Linux (deux paquets, flux local, six parcours) |
 

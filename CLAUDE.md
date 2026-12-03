@@ -143,6 +143,12 @@ version, build supérieur » comme une mise à jour normale et nomme la sortie
 absentes, refus avant tout build de Linux. Banc local de bout en bout, sans CI :
 `apps/desktop/packaging/update-bench/linux.sh`. La page de déploiement : `dev`
 aux valeurs de `channel` pour `desktop.yml` seulement, `version` vide.
+Publié pour Linux depuis le 03/12 (Release `desktop-dev`, pré-version). La copie
+se prépare AVANT l'avis : « Mettre à jour » la pose en moins d'une seconde —
+l'avis montre donc l'installation (1,2 s, `update_ui`), le paquet posé dit
+« Mise à jour installée » à son premier lancement (`update/fresh.rs`), et
+« À propos » écrit le build et offre « Rechercher une mise à jour » ; sur ce
+canal la version ne bouge pas, seul le build dit quel paquet tourne.
 
 `promote` (le défaut au cran store) reprend **le binaire déjà testé** au lieu
 d'en reconstruire un autre. Windows fait exception : le Microsoft Store exige le
