@@ -112,6 +112,9 @@ impl SurfaceHost {
             options.retain(|(name, _)| !matches!(*name, "ao" | "mute" | "volume"));
             options.extend([("ao", ao), ("mute", "yes"), ("volume", "0")]);
         }
+        // Ce que le décodage pose en plus (Linux, pilote NVIDIA : pas de H.264 matériel, un logiciel
+        // économe). Ici et non dans `init_options` : l'aperçu des cartes, qui en hérite, garde les siens.
+        options.extend_from_slice(crate::hardware_decoding::mpv_decoding_options());
         for (name, value) in bench_overrides() {
             options.retain(|(known, _)| known != name);
             options.push((name, value));

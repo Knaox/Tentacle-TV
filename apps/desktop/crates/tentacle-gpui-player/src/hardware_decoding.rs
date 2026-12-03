@@ -124,6 +124,41 @@ pub(crate) fn mpv_hwdec_value() -> &'static str {
     }
 }
 
+/// Ce que le lecteur principal pose EN PLUS de `hwdec` (`video/host.rs`) ; vide : les choix de mpv.
+///
+/// Linux, pilote NVIDIA : le H.264 ne passe PAS par le décodage matériel (`hwdec-codecs`). Décodé
+/// par Vulkan Video (FFmpeg n9.0.2, pilote 620.73.04), il rend des images FAUSSES sans en perdre
+/// une seule — blocs et aplats étirés jusqu'à l'image clé suivante avec x264 « superfast » à
+/// « fast » dès qu'il y a des images B (ce que Jellyfin produit en transcodage), image entièrement
+/// brouillée en 10 bits. Prouvé le 3 déc. 2026 par l'épreuve `exact` du banc (l'image montrée contre
+/// celle du logiciel au même instant) ; `vulkan-copy` faute de même (le défaut est au décodage) ;
+/// HEVC, AV1 et VP9 sont justes ; RADV (AMD) décode le même H.264 juste.
+///
+/// Le H.264 s'y décode donc en LOGICIEL, et ce logiciel-là est tenu à l'économie : d'office, mpv lui
+/// donne un fil par cœur (seize ici) et fait écrire chaque image dans une mémoire partagée avec le
+/// pilote — un 1080p à 20 Mbit/s tenait 477 Mo (PSS), un 4K 834. Six fils et des images en mémoire
+/// ordinaire (`vd-lavc-dr=no`) : 394 et 514 Mo, aucune image perdue en 4K à 50 Mbit/s ; le Vulkan
+/// fautif en tenait 354.
+pub(crate) fn mpv_decoding_options() -> &'static [(&'static str, &'static str)] {
+    if current() == HardwareDecoding::Off {
+        return &[];
+    }
+    linux_decoding_options(cfg!(target_os = "linux"), page_card_is_nvidia())
+}
+
+/// La règle, pure. Carte encore inconnue : comme NVIDIA (le doute ne montre jamais une image fausse).
+fn linux_decoding_options(linux: bool, nvidia: Option<bool>) -> &'static [(&'static str, &'static str)] {
+    if linux && nvidia != Some(false) {
+        &[
+            ("hwdec-codecs", "hevc,av1,vp9"),
+            ("vd-lavc-dr", "no"),
+            ("vd-lavc-threads", "6"),
+        ]
+    } else {
+        &[]
+    }
+}
+
 /// La carte de la page est-elle servie par le pilote NVIDIA (`video/gpu_choice.rs`) ? `None` :
 /// pas encore connue (aucune fenêtre), ou hors Linux.
 fn page_card_is_nvidia() -> Option<bool> {
@@ -140,8 +175,8 @@ fn page_card_is_nvidia() -> Option<bool> {
 ///   `nvidia-vaapi-driver` (NVDEC derrière VA-API, quand il est installé) — un second contexte de
 ///   décodage, les images repassées par dmabuf : pour un VP9 4K, 786 Mo résidents et 1 738 Mo de
 ///   mémoire vidéo, contre 417 et 524 par Vulkan. Un codec que le décodage Vulkan ne prend pas
-///   (MPEG-2, VC-1, MPEG-4) se décode en logiciel, et cela se DIT (`hwdec-current` = `no`,
-///   Réglages › Lecture) ;
+///   (MPEG-2, VC-1, MPEG-4) ou qu'on lui retire (le H.264 : `mpv_decoding_options`) se décode en
+///   logiciel, et cela se DIT (`hwdec-current` = `no`, Réglages › Lecture) ;
 /// - AMD, Intel : VA-API, que mpv ouvre sur la carte du compositeur — celle de la page ;
 /// - carte inconnue : la liste d'avant, la sélection sûre de mpv en dernier.
 fn linux_list(nvidia: Option<bool>) -> &'static str {
@@ -173,6 +208,27 @@ mod tests {
         for list in [linux_list(Some(true)), linux_list(Some(false)), linux_list(None)] {
             assert!(!list.contains("copy"), "{list}");
         }
+    }
+
+    #[test]
+    fn h264_never_goes_through_the_nvidia_vulkan_decoder() {
+        let options = linux_decoding_options(true, Some(true));
+        let codecs = options
+            .iter()
+            .find(|(name, _)| *name == "hwdec-codecs")
+            .map(|(_, value)| *value)
+            .expect("une liste de codecs avec le pilote NVIDIA");
+        assert!(!codecs.split(',').any(|codec| codec == "h264"));
+        for kept in ["hevc", "av1", "vp9"] {
+            assert!(codecs.split(',').any(|codec| codec == kept), "{kept}");
+        }
+        // Le logiciel qui prend le relais est borné : ni un fil par cœur, ni la mémoire du pilote.
+        assert!(options.contains(&("vd-lavc-dr", "no")));
+        assert!(options.iter().any(|(name, _)| *name == "vd-lavc-threads"));
+        // Carte inconnue : la prudence. AMD, Intel, et hors Linux : les choix de mpv.
+        assert_eq!(linux_decoding_options(true, None), options);
+        assert!(linux_decoding_options(true, Some(false)).is_empty());
+        assert!(linux_decoding_options(false, Some(true)).is_empty());
     }
 
     #[test]
