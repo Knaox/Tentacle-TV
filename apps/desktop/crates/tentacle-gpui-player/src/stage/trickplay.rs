@@ -27,12 +27,12 @@ pub(super) fn note_window_scale(scale: f32) {
 /// plus que sa source (3 200 × 1 800). À mi-taille : 2 560 × 1 440, 15 Mio, une case de 256 pixels.
 /// macOS garde sa mi-taille à toute échelle (le choix de H-24, non éprouvé autrement).
 pub(super) fn decode_factor(scale: f32) -> f32 {
-    if cfg!(target_os = "macos") || scale >= 1.5 {
-        0.5
-    } else {
-        1.0
-    }
+    if ALWAYS_HALF || scale >= 1.5 { 0.5 } else { 1.0 }
 }
+
+/// macOS : la mi-taille à toute échelle (une constante : `cfg!` vaut un littéral, que l'on ne
+/// laisse pas dans une condition).
+const ALWAYS_HALF: bool = cfg!(target_os = "macos");
 
 impl PlayerStage {
     /// La vignette de l'instant survolé : une demande au moteur par seconde visée (le pointeur
