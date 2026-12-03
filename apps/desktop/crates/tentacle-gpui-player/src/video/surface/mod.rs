@@ -117,6 +117,9 @@ pub trait VideoSurface {
     fn fit_lent(&mut self) -> Option<(u32, u32)> {
         None
     }
+    /// PiP : le changement de taille de la surface prêtée est POSÉ. Wayland : la sous-surface,
+    /// synchrone le temps du changement (appliquée avec le dépôt de sa fenêtre), redevient libre.
+    fn settle_lent(&mut self) {}
     /// La surface revient dans la fenêtre principale (sa place sera reposée par `place`).
     fn reclaim(&mut self) {}
     /// Windows : mpv crée SA chaîne d'échange, que la surface affiche.

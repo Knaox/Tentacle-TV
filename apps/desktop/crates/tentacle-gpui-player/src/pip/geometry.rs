@@ -114,6 +114,12 @@ pub fn wheel_factor(delta_y: f64, pinch: bool) -> f64 {
     (-delta_y * rate).exp().clamp(1.0 / WHEEL_STEP, WHEEL_STEP)
 }
 
+/// Un défilement compté en LIGNES (`deltaMode` 1 de la référence, `LINE_PX`), en points : un cran
+/// de souris arrive ainsi (3 lignes sous Linux et Windows : 120 points, les 10 % d'un cran).
+pub fn wheel_lines(lines: f64) -> f64 {
+    lines * 40.0
+}
+
 /// `initialPipSize` (sans largeur retenue) : flottant, le quart de l'écran entre 320 et 640 ;
 /// ancré, 28 % de la fenêtre, 320 au moins — borné par le mode (60 % de l'écran, 45 % de la fenêtre).
 pub fn initial_width(docked: bool, screen_width: f64, window_width: f64) -> f64 {
@@ -194,6 +200,10 @@ mod tests {
         assert!((wheel_factor(100.0, false) - 1.0 / 1.1).abs() < 1e-9);
         assert_eq!(wheel_factor(-10_000.0, false), 1.1);
         assert!(wheel_factor(-10.0, true) > wheel_factor(-10.0, false));
+        // Un cran de souris vu par GPUI (3 lignes vers le haut) : les 10 % entiers, pas 6.
+        assert_eq!(wheel_factor(-wheel_lines(3.0), false), 1.1);
+        assert!((wheel_factor(-wheel_lines(-3.0), false) - 1.0 / 1.1).abs() < 1e-9);
+        assert!((wheel_factor(-wheel_lines(1.0), false) - 1.1_f64.powf(0.4)).abs() < 1e-9);
     }
 
     #[test]

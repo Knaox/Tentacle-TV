@@ -13,12 +13,16 @@ use gpui::{
 };
 
 use crate::contract::{PipMode, PipRequest, PlayerNotice, SeekMode};
-use crate::pip::geometry::{RESIZE_MS, SHRINK_MS};
+use crate::pip::geometry::SHRINK_MS;
 use crate::pip::{PipAction, PipLabels, PipSignal, PipView};
 
 use super::inner::Inner;
 use super::pip_motion::AfterMotion;
 use super::player::Player;
+
+/// La taille choisie (molette, bord lâché) et sa largeur retenue.
+#[path = "pip_resize.rs"]
+mod resize;
 
 impl Inner {
     /// Le ratio de l'image en lecture (16:9 sans réponse de mpv).
@@ -189,6 +193,11 @@ impl Player {
         if let Some(pip) = self.inner.pip.as_ref().filter(|_| !restore) {
             self.last_pip_width = Some(pip.video_size().0);
         }
+        // Linux : un changement de taille pas encore posé ne se pose plus (la vidéo rentre).
+        #[cfg(target_os = "linux")]
+        {
+            self.pip_motion = None;
+        }
         self.inner.exit_pip(restore);
         if let Some(handle) = self.pip_window.take() {
             close_window(handle, cx);
@@ -213,37 +222,17 @@ impl Player {
             PipSignal::Action(PipAction::SetDocked(docked)) => self.retarget_pip(Some(docked), 1.0, cx),
             PipSignal::Wheel(factor) => self.retarget_pip(None, factor, cx),
             PipSignal::Resized => self.pip_resized(cx),
+            PipSignal::ResizeEnded => self.pip_resize_ended(cx),
             #[cfg(target_os = "linux")]
             PipSignal::Dragged(dx, dy) => self.pip_dragged(dx, dy, cx),
+            #[cfg(target_os = "linux")]
+            PipSignal::Pull { lead, width, height } => self.pip_pulled(lead, width, height, cx),
+            #[cfg(target_os = "linux")]
+            PipSignal::Configured(width, height) => self.pip_configured(width, height, cx),
             #[cfg(not(target_os = "linux"))]
-            PipSignal::Dragged(..) => {}
+            PipSignal::Dragged(..) | PipSignal::Pull { .. } | PipSignal::Configured(..) => {}
         }
         self.publish(cx);
-    }
-
-    /// Un autre mode (épingler, détacher) ou une autre taille (molette) : la même largeur de vidéo,
-    /// multipliée par `factor`, bornée par le mode.
-    fn retarget_pip(&mut self, docked: Option<bool>, factor: f64, cx: &mut Context<Self>) {
-        #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
-        if let Some(pip) = self.inner.pip.as_mut() {
-            let mode = match docked {
-                Some(true) => PipMode::Docked,
-                Some(false) => PipMode::Floating,
-                None => pip.mode(),
-            };
-            let (width, _) = pip.video_size();
-            let target = pip.retarget(mode, (width * factor, 0.0));
-            let ms = if docked.is_some() { SHRINK_MS } else { RESIZE_MS };
-            self.animate_pip(target, ms, AfterMotion::Nothing, cx);
-            if let Some(handle) = &self.pip_window {
-                let _ = handle.update(cx, |view, _, cx| {
-                    view.docked = mode == PipMode::Docked;
-                    cx.notify();
-                });
-            }
-        }
-        #[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
-        let _ = (docked, factor, cx);
     }
 
     /// Windows : la fenêtre principale a bougé ou changé de taille ; ancré, le PiP la suit (comme

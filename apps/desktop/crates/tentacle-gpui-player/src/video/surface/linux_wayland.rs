@@ -256,6 +256,10 @@ impl VideoSurface for WaylandSurface {
         self.fit_lent_now()
     }
 
+    fn settle_lent(&mut self) {
+        self.settle_lent_now();
+    }
+
     fn reclaim(&mut self) {
         self.reclaim_home();
     }

@@ -1,0 +1,196 @@
+//! Les BORDS TIRABLES de la fenêtre PiP sous Linux. Une fenêtre en superposition (`layer-shell`)
+//! n'a ni bordure ni redimensionnement du compositeur : la poignée est à nous. Les deux bords
+//! d'en face du coin tenu (et leur coin) sont des zones de saisie — la marge du cadre et quelques
+//! points dans l'image, en deçà des boutons —, au curseur de redimensionnement ; survolée, la
+//! fenêtre éclaire son coin libre. La main est suivie dans TOUTE la fenêtre et hors d'elle
+//! (Wayland la lui garde pendant l'appui) ; la taille qu'elle demande part au lecteur, qui tient le
+//! ratio et les bornes (`resize.rs`) et demande la taille au compositeur (`video/pip_linux.rs`).
+
+use std::time::Duration;
+
+use gpui::{
+    AnyElement, Context, CursorStyle, DispatchPhase, Div, InteractiveElement, IntoElement, MouseButton, MouseDownEvent,
+    MouseMoveEvent, MouseUpEvent, ParentElement, Pixels, Point, Stateful, StatefulInteractiveElement, Styled,
+    WeakEntity, Window, canvas, div, px,
+};
+use tentacle_gpui_kit::motion;
+use tentacle_gpui_kit::theme::hex_alpha;
+
+use super::PipSignal;
+use super::resize::{Grip, Lead, Pull};
+use super::view::{PipView, tailwind};
+
+/// La bande de saisie déborde de ce nombre de points DANS l'image (les boutons commencent à 8).
+const INNER_BAND: f64 = 6.0;
+/// Sur une bande, le coin se saisit jusqu'à cette distance de l'image (au-delà : le bord seul).
+const CORNER_REACH: f64 = 28.0;
+/// Le coin éclairé s'étend de ce nombre de points le long de chaque bord.
+const LIT_RUN: f64 = 22.0;
+const LIGHT: Duration = Duration::from_millis(160);
+
+fn points(at: Point<Pixels>) -> (f64, f64) {
+    (f64::from(f32::from(at.x)), f64::from(f32::from(at.y)))
+}
+
+fn size_of(window: &Window) -> (f64, f64) {
+    let size = window.viewport_size();
+    (f64::from(f32::from(size.width)), f64::from(f32::from(size.height)))
+}
+
+fn cursor_of(grip: Grip) -> CursorStyle {
+    match grip {
+        Grip::Left | Grip::Right => CursorStyle::ResizeLeftRight,
+        Grip::Top | Grip::Bottom => CursorStyle::ResizeUpDown,
+        Grip::TopLeft | Grip::BottomRight => CursorStyle::ResizeUpLeftDownRight,
+        Grip::TopRight | Grip::BottomLeft => CursorStyle::ResizeUpRightDownLeft,
+    }
+}
+
+impl PipView {
+    /// La largeur de la bande de saisie, du bord de la fenêtre vers l'image, et la portée du coin.
+    fn band(&self) -> (f64, f64) {
+        let inset = self.frame.inset();
+        (inset + INNER_BAND, inset + CORNER_REACH)
+    }
+
+    /// La fenêtre vient d'être posée à une autre taille par le compositeur : le lecteur y range
+    /// l'image (jamais avant : elle ne devance pas son cadre).
+    pub(crate) fn watch_size(&self, window: &mut Window, cx: &mut Context<Self>) {
+        cx.observe_window_bounds(window, |view, window, _| {
+            let (width, height) = size_of(window);
+            view.signal(PipSignal::Configured(width, height));
+        })
+        .detach();
+    }
+
+    /// Les zones de saisie, le coin éclairé et le suivi de la main, posés sur la vue.
+    pub(super) fn with_grips(&self, root: Stateful<Div>, level: f32, window: &mut Window, cx: &mut Context<Self>) -> Stateful<Div> {
+        if !self.grips.any() {
+            return root;
+        }
+        let hot = self.grip_hot || self.pull.is_some();
+        let lit = motion::transition("pip.grip", hot, LIGHT, tailwind(), window, cx);
+        root.children(self.lit_corner(level.max(lit) * (0.5 + 0.5 * lit), window))
+            .children(self.grip_zones(cx))
+            .child(pointer_watch(cx.weak_entity()))
+    }
+
+    /// Une zone par bord libre, puis les deux bras du coin par-dessus : le curseur dit le geste.
+    fn grip_zones(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let (band, reach) = self.band();
+        let (band, reach) = (px(band as f32), px(reach as f32));
+        let grips = self.grips;
+        let zone = |name: &'static str, grip: Grip, cx: &mut Context<Self>| {
+            div()
+                .id(name)
+                .absolute()
+                .cursor(cursor_of(grip))
+                .on_hover(cx.listener(|this, hovered: &bool, _, cx| {
+                    this.grip_hot = *hovered;
+                    cx.notify();
+                }))
+                .on_mouse_down(MouseButton::Left, cx.listener(Self::on_grip_down))
+        };
+        let mut zones = Vec::new();
+        if grips.left || grips.right {
+            let grip = if grips.left { Grip::Left } else { Grip::Right };
+            let side = zone("pip.grip.x", grip, cx).top_0().bottom_0().w(band);
+            zones.push(if grips.left { side.left_0() } else { side.right_0() }.into_any_element());
+        }
+        if grips.top || grips.bottom {
+            let grip = if grips.top { Grip::Top } else { Grip::Bottom };
+            let side = zone("pip.grip.y", grip, cx).left_0().right_0().h(band);
+            zones.push(if grips.top { side.top_0() } else { side.bottom_0() }.into_any_element());
+        }
+        if let Some(corner) = grips.corner() {
+            for (name, w, h) in [("pip.grip.cx", reach, band), ("pip.grip.cy", band, reach)] {
+                let arm = zone(name, corner, cx).w(w).h(h);
+                let arm = if corner.left() { arm.left_0() } else { arm.right_0() };
+                zones.push(if corner.top() { arm.top_0() } else { arm.bottom_0() }.into_any_element());
+            }
+        }
+        zones
+    }
+
+    /// Le coin libre du cadre, éclairé : un arc blanc de deux points qui épouse le liseré (le même
+    /// anneau que le cadre, vu par une lucarne posée sur le coin). Rien qui reçoive la souris.
+    fn lit_corner(&self, opacity: f32, window: &Window) -> Option<Div> {
+        let corner = self.grips.corner().filter(|_| opacity > 0.0)?;
+        let (width, height) = size_of(window);
+        let (outer, _) = self.frame.radii();
+        let edge = (self.frame.shadow - 1.0).max(0.0);
+        let port = px((self.frame.inset() + LIT_RUN) as f32);
+        let ring = div()
+            .absolute()
+            .w(px((width - 2.0 * edge) as f32))
+            .h(px((height - 2.0 * edge) as f32))
+            .rounded(px((outer + 1.0) as f32))
+            .border(px(2.0))
+            .border_color(hex_alpha(0xFFFFFF, 0.92));
+        let ring = if corner.left() { ring.left(px(edge as f32)) } else { ring.right(px(edge as f32)) };
+        let ring = if corner.top() { ring.top(px(edge as f32)) } else { ring.bottom(px(edge as f32)) };
+        let view = div().absolute().w(port).h(port).overflow_hidden().opacity(opacity.clamp(0.0, 1.0));
+        let view = if corner.left() { view.left_0() } else { view.right_0() };
+        let view = if corner.top() { view.top_0() } else { view.bottom_0() };
+        Some(view.child(ring))
+    }
+
+    /// L'appui sur une zone : le tirage commence (la surface dessous ne glisse pas la fenêtre).
+    fn on_grip_down(&mut self, event: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        cx.stop_propagation();
+        let (band, reach) = self.band();
+        let (at, size) = (points(event.position), size_of(window));
+        if let Some(grip) = self.grips.at(at, size, band, reach) {
+            self.pull = Some(Pull::start(grip, at, size));
+            cx.notify();
+        }
+    }
+
+    /// La main bouge, bouton tenu : la taille qu'elle demande part au lecteur.
+    fn on_pull_move(&mut self, event: &MouseMoveEvent, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(pull) = self.pull else { return };
+        if event.pressed_button != Some(MouseButton::Left) {
+            // Le lâcher s'est perdu (hors de la fenêtre) : le tirage est fini.
+            return self.end_pull(cx);
+        }
+        let (width, height) = pull.proposed(points(event.position), size_of(window));
+        let lead: Lead = pull.grip.lead();
+        self.signal(PipSignal::Pull { lead, width, height });
+    }
+
+    fn on_pull_up(&mut self, _: &MouseUpEvent, _: &mut Window, cx: &mut Context<Self>) {
+        if self.pull.is_some() {
+            self.end_pull(cx);
+        }
+    }
+
+    fn end_pull(&mut self, cx: &mut Context<Self>) {
+        self.pull = None;
+        self.signal(PipSignal::ResizeEnded);
+        cx.notify();
+    }
+}
+
+/// Le pointeur de TOUTE la fenêtre pendant un tirage : la main sort des zones de saisie dès le
+/// premier point, et de la fenêtre quand elle l'agrandit — les écoutes d'un élément s'y tairaient.
+fn pointer_watch(view: WeakEntity<PipView>) -> impl IntoElement {
+    canvas(
+        |_, _, _| (),
+        move |_, (), window, _| {
+            let on_move = view.clone();
+            window.on_mouse_event(move |event: &MouseMoveEvent, phase, window, cx| {
+                if phase == DispatchPhase::Capture {
+                    let _ = on_move.update(cx, |view, cx| view.on_pull_move(event, window, cx));
+                }
+            });
+            let on_up = view.clone();
+            window.on_mouse_event(move |event: &MouseUpEvent, phase, window, cx| {
+                if phase == DispatchPhase::Capture && event.button == MouseButton::Left {
+                    let _ = on_up.update(cx, |view, cx| view.on_pull_up(event, window, cx));
+                }
+            });
+        },
+    )
+    .absolute()
+    .size_full()
+}

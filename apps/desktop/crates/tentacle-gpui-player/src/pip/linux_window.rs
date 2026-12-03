@@ -5,7 +5,10 @@
 //! fenêtres et GPUI ne change ni l'ancre ni les marges d'une fenêtre née : ni ancrage à
 //! l'application (on ignore où elle est), ni glisser libre — un glisser franc vers un autre coin
 //! ROUVRE la fenêtre là (`video/pip_linux.rs`), la vidéo passant de l'une à l'autre. La taille
-//! (molette) se change sur place. Décision de Damien du 02/12/2026 : la superposition.
+//! (molette, bord tiré) se change sur place : le coin tenu par le compositeur ne bouge pas, les
+//! deux bords d'en face se tirent (`resize.rs`). Deux tailles : celle DEMANDÉE au compositeur (les
+//! gestes partent d'elle) et celle que la fenêtre A (sa dernière configuration) — l'image suit la
+//! seconde, jamais en avance sur son cadre. Décision de Damien du 02/12/2026 : la superposition.
 
 use std::cell::Cell;
 use std::ffi::c_void;
@@ -13,7 +16,8 @@ use std::ffi::c_void;
 use gpui::layer_shell::Anchor;
 
 use super::geometry::PipFrame;
-use super::rules::{self, Box2};
+use super::resize::{self, Grips, Lead};
+use super::rules::{self, Box2, WidthLimits};
 use crate::contract::PipMode;
 use crate::video::surface::{PipHost, RectPt, WindowAnchor};
 
@@ -43,6 +47,11 @@ impl Corner {
 
     fn bottom(self) -> bool {
         matches!(self, Self::BottomLeft | Self::BottomRight)
+    }
+
+    /// Les bords libres d'une fenêtre tenue par ce coin.
+    pub fn grips(self) -> Grips {
+        Grips::facing(self.right(), self.bottom())
     }
 
     fn of(right: bool, bottom: bool) -> Self {
@@ -84,9 +93,12 @@ pub struct PipWindow {
     host: Box<PipHost>,
     corner: Corner,
     aspect: f64,
-    area: Box2,
-    /// La taille de la fenêtre, en points.
+    /// L'écran de la fenêtre (affiné quand le compositeur dit où elle est).
+    area: Cell<Box2>,
+    /// La taille DEMANDÉE au compositeur, en points : les gestes partent d'elle.
     size: Cell<(f64, f64)>,
+    /// La taille que la fenêtre A (sa dernière configuration) : l'image la suit.
+    shown: Cell<(f64, f64)>,
 }
 
 impl PipWindow {
@@ -102,16 +114,17 @@ impl PipWindow {
             host,
             corner,
             aspect,
-            area,
+            area: Cell::new(area),
             size: Cell::new(size),
+            shown: Cell::new(size),
         };
         pip.place_picture();
         pip
     }
 
-    /// L'image occupe la fenêtre moins son cadre.
+    /// L'image occupe la fenêtre (telle qu'elle est posée) moins son cadre.
     fn place_picture(&self) {
-        let (w, h) = self.size.get();
+        let (w, h) = self.shown.get();
         let inset = PipFrame::of_platform().inset();
         self.host.picture.set(RectPt {
             x: inset,
@@ -121,10 +134,9 @@ impl PipWindow {
         });
     }
 
-    /// Le cadre de la fenêtre, repère de l'écran (place supposée : son coin, à la marge).
-    pub fn current(&self) -> Box2 {
-        let (w, h) = self.size.get();
-        let a = &self.area;
+    /// Le cadre d'une fenêtre de cette taille, repère de l'écran (place supposée : son coin, à la marge).
+    fn boxed(&self, (w, h): (f64, f64)) -> Box2 {
+        let a = self.area.get();
         Box2 {
             x: if self.corner.right() {
                 a.x + a.width - w - rules::MARGIN
@@ -141,16 +153,25 @@ impl PipWindow {
         }
     }
 
-    /// La taille posée (une fenêtre en superposition ne se déplace pas : seule la taille compte).
-    pub fn place(&self, b: &Box2) {
+    /// Une taille demandée au compositeur (une fenêtre en superposition ne se déplace pas).
+    pub fn request(&self, b: &Box2) {
         self.size.set((b.width, b.height));
-        self.place_picture();
     }
 
-    /// La taille de la VIDÉO en ce moment.
+    /// Le compositeur a posé la fenêtre à `size` : l'image s'y range. `false` : rien n'a changé.
+    pub fn configured(&self, size: (f64, f64)) -> bool {
+        if self.shown.replace(size) == size {
+            return false;
+        }
+        self.place_picture();
+        true
+    }
+
+    /// La taille de la VIDÉO demandée (la fenêtre, cadre ôté).
     pub fn video_size(&self) -> (f64, f64) {
-        let p = self.host.picture.get();
-        (p.width, p.height)
+        let (w, h) = self.size.get();
+        let inset = PipFrame::of_platform().inset();
+        ((w - 2.0 * inset).max(1.0), (h - 2.0 * inset).max(1.0))
     }
 
     /// Toujours flottante : l'ancrage à l'application est impossible sous Wayland.
@@ -163,16 +184,27 @@ impl PipWindow {
     }
 
     pub fn area(&self) -> Box2 {
-        self.area
+        self.area.get()
+    }
+
+    /// L'écran où le compositeur a posé la fenêtre (les bornes en dépendent).
+    pub fn set_area(&self, area: Box2) {
+        self.area.set(area);
     }
 
     pub fn size(&self) -> (f64, f64) {
         self.size.get()
     }
 
-    /// Bancs : le cadre de la fenêtre à l'écran (x, y, largeur, hauteur ; points, haut à gauche).
+    /// Les bornes de la largeur de la vidéo, sur cet écran.
+    pub fn limits(&self) -> WidthLimits {
+        rules::width_limits(self.aspect, &self.area.get(), rules::MAX_SHARE_FLOATING)
+    }
+
+    /// Bancs : le cadre de la fenêtre à l'écran, telle qu'elle est POSÉE (x, y, largeur, hauteur ;
+    /// points, haut à gauche).
     pub fn frame(&self) -> (f64, f64, f64, f64) {
-        let b = self.current();
+        let b = self.boxed(self.shown.get());
         (b.x, b.y, b.width, b.height)
     }
 
@@ -183,11 +215,16 @@ impl PipWindow {
 
     /// Une autre taille (molette) : la place VISÉE, dans son coin.
     pub fn retarget(&mut self, _mode: PipMode, video: (f64, f64)) -> Box2 {
-        let (w, h) = window_size(video, self.aspect, &self.area);
-        let mut target = self.current();
-        target.width = w;
-        target.height = h;
-        target
+        self.boxed(window_size(video, self.aspect, &self.area.get()))
+    }
+
+    /// Un bord tiré : la main demande une FENÊTRE de taille `proposed` ; la place visée, au ratio
+    /// de l'image et dans les bornes (`resize::pulled_size`), dans son coin.
+    pub fn pulled(&self, lead: Lead, proposed: (f64, f64)) -> Box2 {
+        let inset = 2.0 * PipFrame::of_platform().inset();
+        let video = (proposed.0 - inset, proposed.1 - inset);
+        let (w, h) = resize::pulled_size(lead, video, self.aspect, self.limits());
+        self.boxed((w + inset, h + inset))
     }
 }
 
