@@ -54,11 +54,14 @@ pub fn give_back() {}
 /// rend, une fois le fichier d'avant fini de libérer (mpv ferme son démultiplexeur en fond).
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 pub fn give_back_after_replacement() {
-    /// Le temps que mpv finisse de libérer le fichier remplacé.
-    const SETTLE: std::time::Duration = std::time::Duration::from_secs(2);
+    /// Le temps que mpv finisse de libérer le fichier remplacé — puis un second passage, pour un
+    /// flux lourd dont la fermeture traîne.
+    const SETTLE: [std::time::Duration; 2] = [std::time::Duration::from_secs(2), std::time::Duration::from_secs(10)];
     let _ = std::thread::Builder::new().name("mpv-trim".into()).spawn(|| {
-        std::thread::sleep(SETTLE);
-        give_back();
+        for wait in SETTLE {
+            std::thread::sleep(wait);
+            give_back();
+        }
     });
 }
 
