@@ -4,11 +4,13 @@
 //! bord tiré) change sur place. Pas d'animation : le compositeur pose la fenêtre, rien ne la
 //! déplace. Le dernier coin choisi sert au PiP suivant de la session.
 //!
-//! Changer de taille, en trois temps : la taille est DEMANDÉE au compositeur (`resize_pip_linux`) ;
-//! quand il a posé la fenêtre (`pip_configured`), l'image prêtée s'y range, appliquée AVEC le dépôt
-//! suivant de la fenêtre (sous-surface synchrone : l'image ne devance ni ne suit son cadre d'une
-//! trame) ; la main posée (`SETTLE`), la sous-surface redevient libre et mpv rend à la nouvelle
-//! taille — une seule chaîne d'images refaite par geste, pas une par point tiré.
+//! Changer de taille, en trois temps : la taille est DEMANDÉE (`resize_pip_linux` — GPUI la pose
+//! au tour suivant, sans attendre le compositeur) ; quand la fenêtre l'a prise (`pip_configured`),
+//! l'image prêtée s'y range, appliquée AVEC le dépôt suivant de la fenêtre, celui qui porte sa
+//! nouvelle taille (sous-surface synchrone : l'image ne devance ni ne suit son cadre d'une trame —
+//! ordre relu à la trace `WAYLAND_DEBUG`) ; la main posée (`SETTLE`), la sous-surface redevient
+//! libre et mpv rend à la nouvelle taille — une seule chaîne d'images refaite par geste, pas une
+//! par point tiré.
 
 use std::cell::Cell;
 use std::time::Duration;
@@ -40,31 +42,9 @@ pub(crate) fn last_corner() -> Corner {
 /// Sans geste depuis ce délai, le changement de taille est posé : mpv rend à la nouvelle taille.
 const SETTLE: Duration = Duration::from_millis(60);
 
-fn area_of(display: &dyn gpui::PlatformDisplay) -> Option<Box2> {
-    let size = display.bounds().size;
-    let (width, height) = (f64::from(f32::from(size.width)), f64::from(f32::from(size.height)));
-    (width > 0.0 && height > 0.0).then_some(Box2 {
-        x: 0.0,
-        y: 0.0,
-        width,
-        height,
-    })
-}
-
-/// L'écran supposé AVANT que la fenêtre existe : Wayland n'a pas d'écran « principal » et le
-/// compositeur choisit où poser la superposition (l'écran actif) — le premier écran connu, affiné
-/// dès que la fenêtre dit le sien (`refresh_pip_area`).
-fn screen(cx: &gpui::App) -> Box2 {
-    cx.displays()
-        .first()
-        .and_then(|display| area_of(display.as_ref()))
-        .unwrap_or(Box2 {
-            x: 0.0,
-            y: 0.0,
-            width: 1920.0,
-            height: 1080.0,
-        })
-}
+/// L'écran de la fenêtre PiP : celui de l'application, puis celui qu'elle dit.
+#[path = "pip_screen.rs"]
+mod screen;
 
 impl Inner {
     /// Fait de `window` (née en superposition) la fenêtre PiP et lui prête la vidéo. `false` : la
@@ -124,8 +104,9 @@ impl Player {
         poster: Option<String>,
         cx: &mut Context<Self>,
     ) -> bool {
-        // L'écran de la fenêtre PiP déjà ouverte (un autre coin du même écran), sinon le supposé.
-        let area = self.inner.pip.as_ref().map(|pip| pip.area()).unwrap_or_else(|| screen(cx));
+        // Sur l'écran de l'application ; une fenêtre PiP déjà ouverte (un autre coin) garde le sien.
+        let (display_id, home) = screen::target(cx);
+        let area = self.inner.pip.as_ref().map(|pip| pip.area()).unwrap_or(home);
         let (w, h) = crate::pip::linux_window_size(video, self.inner.picture_aspect(), &area);
         let margin = px(rules::MARGIN as f32);
         let options = WindowOptions {
@@ -135,6 +116,7 @@ impl Player {
             ))),
             titlebar: None,
             focus: false,
+            display_id,
             kind: WindowKind::LayerShell(LayerShellOptions {
                 namespace: "tentacle-pip".into(),
                 layer: Layer::Overlay,
@@ -200,18 +182,6 @@ impl Player {
         self.open_pip_linux(corner, video, title, poster, cx);
     }
 
-    /// L'écran où le compositeur a posé la fenêtre PiP : les bornes de taille en dépendent.
-    fn refresh_pip_area(&mut self, cx: &mut Context<Self>) {
-        let Some(handle) = self.pip_window else { return };
-        let area = handle
-            .update(cx, |_, window, cx| window.display(cx).and_then(|d| area_of(d.as_ref())))
-            .ok()
-            .flatten();
-        if let (Some(area), Some(pip)) = (area, self.inner.pip.as_ref()) {
-            pip.set_area(area);
-        }
-    }
-
     /// Un cran de molette : la taille visée, sur l'écran où la fenêtre est vraiment.
     pub(crate) fn pip_wheel_target(&mut self, factor: f64, cx: &mut Context<Self>) -> Option<Box2> {
         self.refresh_pip_area(cx);
@@ -230,8 +200,8 @@ impl Player {
         }
     }
 
-    /// La taille de `to` est DEMANDÉE au compositeur (sur place) ; l'image suivra la fenêtre quand
-    /// il l'aura posée (`pip_configured`).
+    /// La taille de `to` est DEMANDÉE (sur place) ; l'image suivra la fenêtre quand elle l'aura
+    /// prise (`pip_configured`).
     pub(crate) fn resize_pip_linux(&mut self, to: Box2, cx: &mut Context<Self>) {
         let Some(pip) = self.inner.pip.as_ref() else { return };
         pip.request(&to);
@@ -244,10 +214,15 @@ impl Player {
         }
     }
 
-    /// Le compositeur a posé la fenêtre à cette taille : l'image prêtée s'y range, appliquée avec
-    /// le dépôt suivant de la fenêtre ; la sortie de mpv suit une fois la main posée.
+    /// La fenêtre a pris cette taille : l'image prêtée s'y range, appliquée avec le dépôt suivant
+    /// de la fenêtre ; la sortie de mpv suit une fois la main posée.
     pub(crate) fn pip_configured(&mut self, width: f64, height: f64, cx: &mut Context<Self>) {
-        if !self.inner.pip.as_ref().is_some_and(|pip| pip.configured((width, height))) {
+        if !self
+            .inner
+            .pip
+            .as_ref()
+            .is_some_and(|pip| pip.configured((width, height)))
+        {
             return;
         }
         let px = self.inner.surface.as_deref_mut().and_then(|s| s.fit_lent());

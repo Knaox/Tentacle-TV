@@ -50,6 +50,9 @@ impl PlayerStage {
             title: pip_title(playing, cx),
         };
         let player = playing.player.clone();
+        // Linux : la fenêtre PiP s'ouvre sur l'écran de l'application (ses bornes en dépendent).
+        #[cfg(target_os = "linux")]
+        crate::video::Player::pip_home_display(window.display(cx));
         player.update(cx, |player, cx| player.enter_pip(request, &labels, cx));
         if !player.read(cx).state().pip_active {
             // La fenêtre PiP n'a pas pu s'ouvrir : rien ne change.
