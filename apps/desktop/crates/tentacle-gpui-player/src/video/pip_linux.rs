@@ -122,10 +122,18 @@ impl Player {
                 layer: Layer::Overlay,
                 anchor: corner.anchor(),
                 margin: Some((margin, margin, margin, margin)),
-                // Au clic seulement (Espace : pause) ; jamais pris à l'ouverture.
-                keyboard_interactivity: KeyboardInteractivity::OnDemand,
+                // JAMAIS le clavier (le panneau non activant de macOS). « Au clic » ne suffit pas :
+                // KWin donne le clavier à une superposition qui l'accepte dès qu'elle paraît — la
+                // fenêtre de l'application devenait inactive, et GPUI bride une fenêtre inactive à
+                // 30 images par seconde : toute l'app traînait tant que le PiP était ouvert
+                // (mesuré : 33 à 50 ms entre deux images, contre 16,7). Espace reste à
+                // l'application (`stage/pip.rs`, `space_in_app`).
+                keyboard_interactivity: KeyboardInteractivity::None,
                 ..LayerShellOptions::default()
             }),
+            // Elle-même n'est donc jamais « active » : sans bridage, ses fondus, son tirage et son
+            // mouvement se dessinent à la cadence de l'écran (elle ne dessine que sur demande).
+            inactive_frame_interval: None,
             is_movable: false,
             is_resizable: false,
             is_minimizable: false,
