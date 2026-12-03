@@ -20,13 +20,18 @@
 //! | 80 Mbit/s (UHD, pic)         | 6,7 s (64 Mio)   | 3,4 s    | 96 Mio  |
 //!
 //! Ce que l'on garde : au-dessous de 17 Mbit/s, les 30 s d'avance de la référence, et jusqu'à
-//! 20 Mbit/s le retour de 10 s des flèches sans réseau (10 s et un groupe d'images). Ce que l'on
-//! perd, chiffré au même banc (4K HDR à 60 Mbit/s, flux local à 200 Mbit/s) : ce retour de 10 s
-//! prenait 30 à 55 ms dans la réserve ; hors d'elle il repasse par le réseau — 0,28 s avec une
-//! image clé par seconde (un remux), 0,6 s avec une toutes les 10 s (un réencodage x265, dont la
-//! réserve arrière ne garde de toute façon que des groupes ENTIERS). Une lecture qui a vidé sa
-//! réserve repart dès qu'elle est PLEINE (`cache-pause-wait` ne peut pas demander plus que le
-//! budget : mpv reprend quand le démultiplexeur n'a plus rien à lire).
+//! 20 Mbit/s le retour de 10 s des flèches sans réseau (10 s et un groupe d'images).
+//!
+//! Ce que l'on perd, chiffré au même banc (4K HDR à 60 Mbit/s, flux local plafonné à 200 Mbit/s,
+//! même position de départ) : hors de la réserve, ce retour de 10 s repasse par le réseau et
+//! RECHARGE le flux depuis l'image clé qui précède la cible — 0,29 s au lieu de 0,06 s avec une
+//! image clé par seconde (un remux) ; 1,9 s au lieu de 0,3 s avec une image clé toutes les 10 s
+//! (un réencodage x265 : 52 Mo à relire, à 25 Mo/s ; quatre à cinq fois moins sur un réseau
+//! gigabit). La réserve arrière ne garde que des groupes d'images ENTIERS : un groupe plus gros
+//! qu'elle n'y reste pas.
+//!
+//! Une lecture qui a vidé sa réserve repart dès qu'elle est PLEINE (`cache-pause-wait` ne peut pas
+//! demander plus que le budget : mpv reprend quand le démultiplexeur n'a plus rien à lire).
 
 /// L'avance visée, en secondes (`cache-secs`, `demuxer-readahead-secs`).
 pub const AHEAD_SECONDS: &str = "30";
