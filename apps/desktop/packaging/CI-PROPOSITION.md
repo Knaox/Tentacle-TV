@@ -1,16 +1,17 @@
-# Livrer le bureau Rust : poser le niveau d'une mise à jour — PROPOSITION (rien n'est appliqué)
+# Livrer le bureau : le flux des mises à jour dans la CI — PROPOSITION pour `stable` et `beta`, APPLIQUÉ pour `dev`
 
-Session `maj`, 14/11/2026. Damien : le niveau se pose « comme actuellement, mais fiable ».
-Ce document décrit le changement des workflows et de la page « Tentacle Deploy.html » ; **aucun
-workflow n'est touché**, rien n'est poussé. Seule la bibliothèque de décision est commitée
+Session `maj`, 14/11/2026 (§ 1 à 6), puis 03/12/2026 (§ 7 : le cran dev, écrit dans `desktop.yml`,
+validé hors ligne, JAMAIS lancé). Damien : le niveau se pose « comme actuellement, mais fiable ».
+Les § 1 à 6 décrivent un changement des workflows et de la page « Tentacle Deploy.html » qui
+n'est **pas appliqué** : les crans test et store ne publient aucun flux, et le moteur de mise à
+jour reste éteint dans leurs paquets. Seule la bibliothèque de décision est commitée
 (`.github/scripts/lib/desktop-feed.mjs`, `desktop-feed-sign.mjs`, essais
 `test/desktop-feed.test.mjs`), avec le binaire qui relit le flux par le code de l'app
 (`tentacle-update-verify`).
 
 ## 1. Deux entrées de workflow, et rien d'autre
 
-Dans le workflow qui livrera le bureau Rust (aujourd'hui `desktop.yml` construit ENCORE Electron,
-et sa garde `desktop-shell.mjs` refuse d'en faire partir une version ≥ 1.50.0) :
+Dans `desktop.yml` (qui construit le bureau GPUI depuis le 29/11) :
 
 | Entrée | Valeurs | Défaut | Sens |
 |---|---|---|---|
@@ -122,5 +123,57 @@ Un paquet Intel ouvert par Rosetta sur Apple Silicon demande `macos-arm64` à sa
   paquets) : les trois comportements sont codés, le choix se fait à la compilation. Choix PAR
   DÉFAUT posé (réversible) : hors boutique partout, flux `updates/desktop/<canal>.json` du dépôt
   public — `packaging/update-defaults.env` (aucune clé : moteur éteint).
-- **Aucune clé réelle n'a été créée** ; la clé de test du banc vit hors dépôt
-  (`~/.cache/tentacle-coeur/update-test/`) et n'est acceptée que face à un flux en boucle locale.
+- **Aucune clé réelle n'a été créée** (gestes : `MISE-A-JOUR.md`, « La clé ») ; la clé de test du
+  banc vit hors dépôt (`<banc>/keys/test.pem`, créée par `update-bench/feed.mjs`) et n'est acceptée
+  que face à un flux en boucle locale.
+
+## 7. Le cran `dev` — APPLIQUÉ dans `desktop.yml` (03/12), jamais lancé
+
+« Tester réellement les mises à jour, de A à Z » : un paquet de développement part sur TestFlight ET
+sur Linux (ou sur Linux seul : `targets: linux`) ; la VERSION ne change pas, le NUMÉRO DE BUILD monte,
+et l'app Linux de dev installée reprend ce build.
+
+| | cran `dev` |
+|---|---|
+| D'où | n'importe quelle branche — `dev` en premier lieu (`gh workflow run desktop.yml --ref dev -f channel=dev [-f targets=linux]`) |
+| Version | inchangée : entrée `version` REFUSÉE ; ni bump, ni tag `desktop-v*`, ni `updates/store-versions.json`, ni « latest » |
+| Build | celui de `prepare` (minutes depuis le 2024-01-01) : CFBundleVersion de macOS, et COMPILÉ dans l'app Linux (`TENTACLE_PACKAGE_BUILD`) |
+| macOS | TestFlight, comme au cran test (aucune version App Store ouverte) |
+| Windows | l'artefact MSIX |
+| Linux | AppImage compilée sur le canal `dev` → Release roulante `desktop-dev` → flux `dev.json` signé, EN DERNIER |
+| Jamais | `stable`, `beta`, `main`, une Release `desktop-vX.Y.Z` |
+
+**Où vit le flux dev — choix par défaut, à confirmer.** Un asset de la Release ROULANTE `desktop-dev`
+(pré-version, créée une fois, jamais « latest ») :
+`https://github.com/Knaox/Tentacle-TV/releases/download/desktop-dev/dev.json`. Écartés : un fichier
+poussé sur `main` (un commit de la CI à chaque paquet de dev, poussé depuis la branche `dev`, et le
+cache de 5 min de raw.githubusercontent.com) ; une branche à part (un droit d'écriture de plus, le
+même cache) ; une Release par build (un tag et une Release de plus à chaque essai). L'adresse est
+COMPILÉE dans chaque paquet de dev : la changer demande de réinstaller une fois le paquet à la main.
+
+**Le déroulé** (`prepare`, puis `linux`, puis `dev-feed`) :
+
+1. `prepare` — « version » vide exigée ; feu vert de `quality.yml` ; **pré-vol du flux** si Linux est
+   visé : la clé (secret `TENTACLE_UPDATE_SIGNING_KEY`, variable `TENTACLE_UPDATE_PUBLIC_KEYS`, qui
+   doivent aller ensemble) et `appimagetool` épinglé (`APPIMAGETOOL_URL`, `APPIMAGETOOL_SHA256`) —
+   absents, refus AVANT le moindre build. Notes : seul le bloc « mac » du changelog est exigé
+   (TestFlight « À tester ») ; Linux dit son commit, pas un changelog.
+2. `linux` — l'AppImage se compile avec l'adresse du flux, le canal `dev`, les clés publiques et le
+   build ; aucune Release `desktop-vX.Y.Z` au cran dev.
+3. `dev-feed` (sa file `desktop-feed-dev`, `contents: write` pour lui seul) : le paquet doit DIRE le
+   build et le canal attendus (`build-info.json`) ; le flux en service est relu par sa signature ;
+   `deliveryManifest` (canal dev : build obligatoire et strictement croissant) ; signature ; le flux
+   relu par le code de l'app (`tentacle-update-verify --current-build <build d'avant>` : la règle
+   doit rendre « propose » pour « version+build ») ; l'AppImage posée sous un nom qui porte son build,
+   RETÉLÉCHARGÉE, empreinte et taille comparées ; alors seulement `dev.json` est remplacé ; les
+   paquets au-delà des trois derniers builds sont retirés.
+4. `sources` : l'offre de sources suit le paquet Linux (`sources-desktop-dev`, remplacée).
+
+**La page « Tentacle Deploy.html »** (hors dépôt, à retoucher par Damien) : pour `desktop.yml`
+SEULEMENT, ajouter `dev` aux valeurs de `channel` ; au cran dev, ne pas envoyer `version` (ou vide) ;
+`promote` et `jellyfin_direct` gardent leurs défauts ; `targets` : `all`, ou `linux` pour Linux seul.
+`mobile.yml`, `tv.yml` et `webos.yml` ne déclarent pas `dev` : l'y envoyer serait un 422.
+
+**À savoir** : TestFlight refuse un build pour une version DÉJÀ en vente (le train est fermé) — le
+cran dev ne monte sur TestFlight que tant que `versions.json` → `desktop` est en avance sur l'App
+Store, exactement comme le cran test. Un run de dev lancé pendant qu'un autre publie attend son tour.

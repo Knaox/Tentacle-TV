@@ -108,6 +108,13 @@ pub(super) fn act(action: AppUpdateAction, cx: &mut App) {
     if demo::end(cx) {
         return;
     }
+    tell(action, cx);
+}
+
+/// Le geste, dit au moteur SANS regarder la démonstration : le seul chemin permis depuis le rendu de
+/// la couche — `demo::end` la relit, et GPUI refuse de relire une entité pendant qu'elle se rend
+/// (l'app paniquait à l'instant où le premier avis paraissait ; banc `update-bench/linux.sh`, 03/12).
+fn tell(action: AppUpdateAction, cx: &mut App) {
     let client = engine::client(cx);
     cx.spawn(async move |_| {
         let _ = client.ask(AppUpdateIntent::Act { action }).await;
@@ -169,7 +176,8 @@ impl Render for UpdateLayer {
                     && self.shown.as_deref() != Some(view.version.as_str())
                 {
                     self.shown = Some(view.version.clone());
-                    act(AppUpdateAction::Shown, cx);
+                    // Pas `act` : on est DANS le rendu de la couche, et ce n'est pas une démonstration.
+                    tell(AppUpdateAction::Shown, cx);
                 }
                 notice::update_notice(&view)
             }

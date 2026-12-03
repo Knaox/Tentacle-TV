@@ -4,11 +4,12 @@
 //! (`.github/scripts/lib/desktop-feed.mjs` › `reviewProblems`).
 //!
 //!   tentacle-update-verify --feed stable.json --keys tentacle-2026:<base64>[,id:<base64>]
-//!       [--current 1.50.0 --platform-key macos-arm64 [--store mac-app-store]]
+//!       [--current 1.50.0 [--current-build 1538123] --platform-key macos-arm64 [--store mac-app-store]]
 //!
 //! Sortie : une ligne de JSON. `{"ok":true,"manifest":{…}}` (code 0), ou
 //! `{"ok":false,"code":"bad_signature"}` (code 1). Avec `--current`, `verdict` dit ce que
-//! la règle ferait d'un appareil dans cette version (`block`, `insist`, `propose`, `none`).
+//! la règle ferait d'un appareil dans cette version (`block`, `insist`, `propose`, `none`) —
+//! et à ce build, sur le canal `dev` (`release` : le nom de la sortie qu'il recevrait).
 
 use serde_json::{Value, json};
 use tentacle_core::app_update::manifest::{Manifest, parse_manifest};
@@ -48,6 +49,7 @@ fn manifest_json(manifest: &Manifest) -> Value {
         .then(|| json!({ "fr": manifest.reason.fr, "en": manifest.reason.en }));
     json!({
         "version": manifest.version.to_string(),
+        "build": manifest.build,
         "channel": manifest.channel,
         "level": manifest.level.name(),
         "minVersion": version(&manifest.min_version),
@@ -63,10 +65,11 @@ fn manifest_json(manifest: &Manifest) -> Value {
 }
 
 /// Ce que la règle ferait d'un appareil dans la version donnée, copie prête, sans mémoire.
-fn verdict_json(manifest: &Manifest, current: &Version, platform_key: &str, store: Option<String>) -> Value {
+fn verdict_json(manifest: &Manifest, current: (&Version, u64), platform_key: &str, store: Option<String>) -> Value {
     let install = store.map_or(InstallChannel::SelfReplace, |store| InstallChannel::Store { store });
     let verdict = decide(&RuleInput {
-        current,
+        current: current.0,
+        current_build: current.1,
         feed_channel: &manifest.channel,
         install: &install,
         platform_key,
@@ -81,7 +84,7 @@ fn verdict_json(manifest: &Manifest, current: &Version, platform_key: &str, stor
     });
     let prompt = serde_json::to_value(verdict.prompt).unwrap_or(Value::Null);
     json!({ "prompt": prompt, "level": verdict.level.name(), "code": verdict.reason,
-        "target": verdict.target.map(|target| target.to_string()) })
+        "target": verdict.target.map(|target| target.to_string()), "release": verdict.release })
 }
 
 fn run(args: &[String]) -> Result<Value, &'static str> {
@@ -93,8 +96,9 @@ fn run(args: &[String]) -> Result<Value, &'static str> {
     let mut out = json!({ "ok": true, "manifest": manifest_json(&manifest) });
     if let Some(current) = option(args, "--current") {
         let current = Version::parse(&current).ok_or("bad_current")?;
+        let build = option(args, "--current-build").map_or(Ok(0), |build| build.parse().map_err(|_| "bad_current"))?;
         let key = option(args, "--platform-key").unwrap_or_default();
-        out["verdict"] = verdict_json(&manifest, &current, &key, option(args, "--store"));
+        out["verdict"] = verdict_json(&manifest, (&current, build), &key, option(args, "--store"));
     }
     Ok(out)
 }

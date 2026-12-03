@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 use super::super::manifest::Level;
 use super::super::memory::LATER_SECONDS;
 use super::super::rule::{ButtonAction, FeedReading, InstallChannel, Phase, Prompt, Verdict};
+use super::super::version::Version;
 use super::{Bench, KEY, NOW};
 
 const REASONS: &[&str] = &[
@@ -52,8 +53,15 @@ impl Properties {
         if !holds {
             if entry.0 == 0 {
                 entry.1 = format!(
-                    "actuelle {} sur {:?}, flux {:?}, mémoire {:?}, réglage {}, appareil {:?} → {verdict:?}",
-                    case.current, case.install, case.feed, case.memory, case.quiet, case.device
+                    "actuelle {}+{} ({}) sur {:?}, flux {:?}, mémoire {:?}, réglage {}, appareil {:?} → {verdict:?}",
+                    case.current,
+                    case.current_build,
+                    case.channel,
+                    case.install,
+                    case.feed,
+                    case.memory,
+                    case.quiet,
+                    case.device
                 );
             }
             entry.0 += 1;
@@ -69,6 +77,8 @@ fn with(case: &Bench, change: impl FnOnce(&mut Bench)) -> Verdict {
 
 /// Ce que la demande dit, recalculé ici sans la règle.
 struct Facts {
+    /// Canal `dev` : la même version, à un build supérieur.
+    rebuilt: bool,
     newer: bool,
     installable: bool,
     mandatory_here: bool,
@@ -79,25 +89,37 @@ fn facts(case: &Bench) -> Facts {
     let FeedReading::Verified(m) = &case.feed else {
         unreachable!("la grille ne pose que des flux vérifiés")
     };
-    let fresh = m.channel == "stable" && m.issued_at >= case.memory.last_issued_at;
+    let fresh = m.channel == case.channel && m.issued_at >= case.memory.last_issued_at;
+    let on_store = matches!(case.install, InstallChannel::Store { .. });
+    let build = if case.channel == "dev" && !on_store { m.build } else { 0 };
     let target = match &case.install {
         InstallChannel::Store { store } => m.stores.get(store).map(|entry| entry.version.clone()),
         _ => Some(m.version.clone()),
     };
-    let has_archive = matches!(case.install, InstallChannel::Store { .. }) || m.assets.contains_key(KEY);
-    let newer = fresh && target.as_ref().is_some_and(|t| *t > case.current);
+    let has_archive = on_store || m.assets.contains_key(KEY);
+    let same = target.as_ref().is_some_and(|t| *t == case.current);
+    let rebuilt = fresh && same && build > case.current_build;
+    let newer = rebuilt || (fresh && target.as_ref().is_some_and(|t| *t > case.current));
+    let name = |t: &Version| {
+        if build > 0 {
+            format!("{t}+{build}")
+        } else {
+            t.to_string()
+        }
+    };
     let bad = target
         .as_ref()
-        .is_some_and(|t| case.memory.bad_versions.contains(&t.to_string()));
+        .is_some_and(|t| case.memory.bad_versions.contains(&name(t)));
     let below = m.min_version.as_ref().is_some_and(|floor| case.current < *floor);
     let cured = target.as_ref().is_some_and(|t| {
         m.min_version.as_ref().is_none_or(|floor| !below || t >= floor)
             && (m.level != Level::Mandatory || *t >= m.version)
     });
     Facts {
+        rebuilt,
         newer,
         installable: newer && !bad && has_archive,
-        mandatory_here: newer && !bad && has_archive && (below || m.level == Level::Mandatory) && cured,
+        mandatory_here: newer && !rebuilt && !bad && has_archive && (below || m.level == Level::Mandatory) && cured,
         self_replace: case.install == InstallChannel::SelfReplace,
     }
 }
@@ -114,8 +136,27 @@ pub(super) fn check(case: &Bench, props: &mut Properties) {
         f.newer || (d.prompt == Prompt::None && !d.prepare && !d.available),
     );
     expect(
-        "jamais une version plus ancienne ni égale",
-        d.target.as_ref().is_none_or(|t| *t > case.current),
+        "jamais une sortie plus ancienne ni égale",
+        d.target.as_ref().is_none_or(|t| *t > case.current || f.rebuilt),
+    );
+    expect(
+        "un build de plus n'est jamais qu'une normale",
+        !(f.rebuilt && d.available) || (d.level == Level::Normal && d.prompt <= Prompt::Propose),
+    );
+    expect(
+        "le nom d'une sortie ne porte un build que sur le canal dev",
+        !d.release.contains('+') || (case.channel == "dev" && !matches!(case.install, InstallChannel::Store { .. })),
+    );
+    // Hors du canal dev, aucun numéro de build ne change quoi que ce soit.
+    let other_builds = with(case, |c| {
+        c.current_build = c.current_build.wrapping_add(7) % 11;
+        if let FeedReading::Verified(m) = &mut c.feed {
+            m.build = (m.build + 5) % 13;
+        }
+    });
+    expect(
+        "hors du canal dev, le build n'est pas lu",
+        case.channel == "dev" || other_builds == d,
     );
     expect(
         "seule une obligatoire installable bloque",

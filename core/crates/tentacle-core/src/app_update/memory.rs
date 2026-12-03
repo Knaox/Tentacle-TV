@@ -48,8 +48,9 @@ impl DeviceMemory {
         serde_json::to_string(self).unwrap_or_default()
     }
 
-    pub fn is_bad(&self, version: &Version) -> bool {
-        self.bad_versions.contains(&version.to_string())
+    /// `release` : le nom de la sortie (`release_label` : « 1.51.0 », ou « 1.50.0+1538123 » sur `dev`).
+    pub fn is_bad(&self, release: &str) -> bool {
+        self.bad_versions.iter().any(|bad| bad == release)
     }
 
     /// Une importante remise à plus tard est-elle encore en attente ?
@@ -57,7 +58,8 @@ impl DeviceMemory {
         !key.is_empty() && self.snoozed_key == key && now < self.snoozed_until
     }
 
-    /// La version n'a pas démarré sur cet appareil : on ne la reproposera plus.
+    /// La sortie n'a pas démarré sur cet appareil : on ne la reproposera plus (`version` : son nom,
+    /// build compris sur le canal `dev` — le build suivant, lui, sera proposé).
     pub fn remember_bad(&mut self, version: &str) {
         if Version::parse(version).is_none() || self.bad_versions.iter().any(|bad| bad.as_str() == version) {
             return;

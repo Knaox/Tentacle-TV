@@ -68,6 +68,8 @@ use gpui::{
 use tentacle_gpui_kit::{i18n, route, theme};
 
 pub use launch::Launch;
+// Ce que `--build-info` dit du paquet (build compilé, canal des mises à jour) : lu par le binaire.
+pub use update::build_info_json;
 
 /// Démarre le bureau : le moteur, les routes de la coquille, la fenêtre. À appeler APRÈS le kit et
 /// les zones (elles ont posé leurs routes), l'environnement tokio étant entré (`launch::runtime()`).

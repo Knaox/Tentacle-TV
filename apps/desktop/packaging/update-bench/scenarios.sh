@@ -1,0 +1,151 @@
+# shellcheck shell=bash
+# Les PARCOURS du banc des mises à jour sous Linux (sourcé par `linux.sh`). Chacun part d'une
+# installation neuve du build N et dit, contrôle par contrôle, ce qui est tenu.
+label_n="$version+$n"
+label_next="$version+$((n + 1))"
+previous_copy() { [[ -e "$install/.$appimage_name.previous" ]]; }
+helper_said() { grep -q "$1" "$profile/update/helper.log"; }
+app_said() { grep -q "$1" "$logs/app.log"; }
+view_all() { [[ "$(view "$1")|$(view "$2")|$(view "$3")" == "$4" ]]; } # <champ> <champ> <champ> <a|b|c>
+
+scenario_nominal() {
+  begin nominal
+  publish "$((n + 1))" "$bench/dist-$((n + 1))/$appimage_name"
+  app_start
+  check "l'app $label_n lit le flux et trouve $label_next" wait_view 30 version "$label_next"
+  check "la copie se prépare, puis l'avis PARAÎT (une normale)" wait_view 60 prompt propose
+  check "le bouton pose et relance (install, copie prête, niveau normal)" view_all action phase level "install|ready|normal"
+  sleep 1; shot avis
+  act '{"kind":"shown"}'
+  # La décision de la CI refuse de republier ce build, ou un plus ancien, par-dessus le flux servi.
+  publish "$n" "$bench/dist-$n/$appimage_name" >"$logs/refus-ci.txt" 2>&1 || true
+  check "la CI refuserait de republier le build $n par-dessus $((n + 1))" grep -q "ne dépasse pas celui en service" "$logs/refus-ci.txt"
+  act '{"kind":"install","route":"/about"}'
+  check "« Mettre à jour » : l'assistant échange les copies ($label_next en place)" wait_until 40 "échange" helper_said "$label_next en place"
+  check "l'AppImage installée EST celle du build $((n + 1))" installed_is "$(sha_next)"
+  check "l'app se relance seule, en $label_next" wait_view 40 current "$label_next"
+  pgrep -af -- "--user-data=$profile" >"$logs/relance.txt" || true
+  check "relancée avec SES options, sur l'écran d'avant, sans argument en trop" grep -q -- "usr/bin/tentacle --background --user-data=$profile --resume-route=/about\$" "$logs/relance.txt"
+  check "pendant l'essai, l'ancienne copie attend à côté" previous_copy
+  check "à jour : plus rien à proposer" wait_view 20 check upToDate
+  check "10 s plus tard : en bonne santé" wait_until 40 "bonne santé" grep -q '"healthy": true' "$profile/update/probation.json"
+  check "l'assistant efface l'ancienne copie et rend la main" wait_until 20 "fin de l'assistant" helper_said "en bonne santé : ancienne copie effacée"
+  check "rien ne traîne à côté de l'app" no_leftover
+  shot apres
+  finish
+}
+
+scenario_click() {
+  begin click
+  publish "$((n + 1))" "$bench/dist-$((n + 1))/$appimage_name"
+  app_start
+  check "l'avis paraît" wait_view 60 prompt propose
+  sleep 2
+  click_update
+  check "un clic sur « Mettre à jour » : l'assistant échange les copies" wait_until 40 "échange" helper_said "$label_next en place"
+  check "l'app revient seule en $label_next" wait_view 40 current "$label_next"
+  pgrep -af -- "--user-data=$profile" >"$logs/relance.txt" || true
+  check "sur l'écran où l'on était (la connexion)" grep -q -- "--resume-route=/login" "$logs/relance.txt"
+  check "elle tient : ancienne copie effacée" wait_until 40 "ancienne copie effacée" no_leftover
+  finish
+}
+
+# Dans une SESSION CONNECTÉE (hors de la liste par défaut) : TENTACLE_UPDATE_BENCH_PROFILE=<profil>, ouvert
+# avec le coffre en fichier. Le profil n'est ni copié ni lu ; il garde un dossier `update/` après coup.
+scenario_connected() {
+  [[ -n "${TENTACLE_UPDATE_BENCH_PROFILE:-}" ]] || { echo "connected : TENTACLE_UPDATE_BENCH_PROFILE=<profil connecté>" >&2; return 0; }
+  begin connected
+  publish "$((n + 1))" "$bench/dist-$((n + 1))/$appimage_name"
+  app_start
+  check "l'avis paraît dans l'app connectée" wait_view 60 prompt propose
+  sleep 3
+  check "l'app est bien connectée (pas l'écran de connexion)" test "$(bench_route)" != /login
+  python3 "$root/apps/desktop/bench/ask.py" "$bench_port" '{"op":"go","route":"/about"}' '{"op":"waitCalm"}' >"$logs/go.txt" 2>&1 || true
+  sleep 1; shot avis
+  click_update
+  check "un clic sur « Mettre à jour » : l'AppImage installée devient le build $((n + 1))" wait_until 40 "échange" installed_is "$(sha_next)"
+  check "l'app revient seule en $label_next" wait_view 40 current "$label_next"
+  sleep 4
+  echo "    adresse après la relance : $(bench_route)"
+  check "sur la page où l'on était, session gardée (/about)" test "$(bench_route)" = /about
+  shot apres
+  check "elle tient : ancienne copie effacée" wait_until 40 "ancienne copie effacée" no_leftover
+  finish
+}
+
+scenario_corrupt() {
+  begin corrupt
+  publish "$((n + 1))" "$bench/dist-$((n + 1))/$appimage_name" --corrupt
+  app_start
+  check "l'app trouve $label_next" wait_view 30 version "$label_next"
+  check "l'archive corrompue est REFUSÉE (empreinte)" wait_until 40 "refus" app_said "\[update\] échec : checksum"
+  check "aucun avis, aucun blocage, on réessaiera" view_all prompt retrying phase "none|true|failed"
+  sleep 7
+  echo "    refus comptés : $(grep -c "échec : checksum" "$logs/app.log")"
+  check "elle est redemandée plus tard, et refusée encore" test "$(grep -c "échec : checksum" "$logs/app.log")" -ge 2
+  check "l'app installée n'a pas bougé (build $n)" installed_is "$(sha_n)"
+  check "aucune copie préparée à côté de l'app" no_leftover
+  check "aucune archive gardée" test ! -e "$profile/update/download.part"
+  finish
+}
+
+# Un flux au MÊME build, ou à un build INFÉRIEUR : rien — ni avis, ni téléchargement.
+nothing_for() { # <parcours> <build du flux>
+  begin "$1"
+  publish "$2" "$bench/dist-$n/$appimage_name"
+  app_start
+  check "le flux (build $2) est lu, l'app $label_n se dit à jour" wait_view 30 check upToDate
+  check "rien de proposé (code up-to-date, aucune version, aucun avis)" view_all code version prompt "up-to-date||none"
+  sleep 3
+  grep -c "AppImage" "$logs/http.log" >"$logs/archive-demandee.txt" || true
+  check "l'archive n'a JAMAIS été demandée" test "$(cat "$logs/archive-demandee.txt")" = 0
+  check "le flux, lui, a bien été lu" grep -q "GET /dev.json" "$logs/http.log"
+  check "l'app installée n'a pas bougé" installed_is "$(sha_n)"
+  check "rien à côté de l'app" no_leftover
+  finish
+}
+scenario_same() { nothing_for same "$n"; }
+scenario_lower() { nothing_for lower "$((n - 1))"; }
+
+scenario_dies() {
+  begin dies
+  # Un « build N+2 » qui passe tous les contrôles (empreinte signée, exécutable) et meurt aussitôt.
+  printf '#!/bin/sh\necho "banc : ce build meurt au démarrage" >&2\nexit 3\n' >"$run/mort.AppImage"
+  local dead="$version+$((n + 2))"
+  publish "$((n + 2))" "$run/mort.AppImage"
+  app_start
+  check "l'avis paraît pour $dead" wait_view 60 prompt propose
+  act '{"kind":"install","route":"/"}'
+  check "l'assistant pose $dead" wait_until 40 "échange" helper_said "$dead en place"
+  check "il meurt au démarrage : RETOUR ARRIÈRE" wait_until 30 "retour arrière" helper_said "revenu à l'ancienne copie ($dead abandonnée)"
+  check "l'app installée est de nouveau le build $n" installed_is "$(sha_n)"
+  check "l'app $label_n revient seule et dit « Mise à jour annulée »" wait_view 40 rolledBack "$dead"
+  check "ce build n'est plus jamais proposé (code rolled-back)" wait_view 20 code rolled-back
+  sleep 3
+  check "rien n'est préparé de nouveau" no_leftover
+  act '{"kind":"dismissRollback"}'
+  # Le build SUIVANT, lui, est proposé : la mémoire retient une sortie avec son build.
+  sleep 1.2
+  publish "$((n + 3))" "$bench/dist-$((n + 1))/$appimage_name"
+  act '{"kind":"check"}'
+  check "le build d'après ($version+$((n + 3))) est proposé" wait_view 60 version "$version+$((n + 3))"
+  finish
+}
+
+scenario_quit() {
+  begin quit
+  publish "$((n + 1))" "$bench/dist-$((n + 1))/$appimage_name"
+  app_start
+  check "la copie est prête, l'avis paraît" wait_view 60 prompt propose
+  # On ne clique pas : l'app est QUITTÉE proprement (canal de banc), la copie se pose sans bruit.
+  python3 "$root/apps/desktop/bench/ask.py" "$bench_port" '{"op":"quit"}' >"$logs/quit.txt" 2>&1 || true
+  check "l'app quitte" wait_until 20 "app arrêtée" app_gone
+  check "l'assistant pose $label_next à la fermeture" wait_until 30 "échange" helper_said "$label_next en place"
+  sleep 2
+  check "sans relancer l'app" app_gone
+  check "l'AppImage installée est celle du build $((n + 1))" installed_is "$(sha_next)"
+  app_start
+  check "au lancement suivant : $label_next" wait_view 40 current "$label_next"
+  check "elle tient : ancienne copie effacée" wait_until 40 "ancienne copie effacée" no_leftover
+  finish
+}

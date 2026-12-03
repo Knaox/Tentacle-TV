@@ -1,9 +1,9 @@
 //! Le MANIFESTE de mise à jour du bureau, tel que le flux signé le donne — sa LECTURE
 //! seulement : la signature de l'enveloppe est vérifiée par la plateforme (ed25519,
-//! `tentacle-desktop` `update/crypto.rs`), qui ne remet ici qu'un texte déjà vérifié.
+//! `tentacle-updater` `envelope.rs`), qui ne remet ici qu'un texte déjà vérifié.
 //!
 //! ```json
-//! { "version": "1.51.0", "channel": "stable", "severity": "minor|major|critical",
+//! { "version": "1.51.0", "build": 1538123, "channel": "stable", "severity": "minor|major|critical",
 //!   "minVersion": "1.50.0", "majorSince": "1.50.2", "issuedAt": 1793800000,
 //!   "notes": { "fr": "…", "en": "…" }, "reason": { "fr": "…", "en": "…" },
 //!   "notesUrl": "https://…", "downloadUrl": "https://…",
@@ -13,7 +13,8 @@
 //!
 //! COMPATIBILITÉ (figée à la première livraison) : un champ inconnu est ignoré ; un
 //! niveau (`severity`) inconnu ou absent se lit NORMAL — un flux de demain ne coupe pas
-//! les mises à jour d'une app d'aujourd'hui, et ne la bloque jamais.
+//! les mises à jour d'une app d'aujourd'hui, et ne la bloque jamais. `build` (additif) n'est
+//! lu que sur le canal `dev` (`release.rs`) ; absent ou mal formé : 0, « inconnu ».
 
 use std::collections::BTreeMap;
 
@@ -109,6 +110,8 @@ pub struct StoreEntry {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Manifest {
     pub version: Version,
+    /// Le numéro de build du paquet (0 : absent). Ne compte que sur le canal `dev`.
+    pub build: u64,
     /// « stable », « beta »…
     pub channel: String,
     pub level: Level,
@@ -254,6 +257,7 @@ pub fn parse_manifest(json: &str) -> Result<Manifest, ManifestError> {
     }
     Ok(Manifest {
         version,
+        build: object.get("build").and_then(Value::as_u64).unwrap_or(0),
         channel,
         level: Level::from_severity(&text(object, "severity")),
         min_version,

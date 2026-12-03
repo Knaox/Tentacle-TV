@@ -46,7 +46,7 @@ pub(super) struct Driver {
     /// macOS : l'identifiant et l'équipe de l'app en cours (la nouvelle doit avoir les mêmes).
     pub(super) identity: (String, String),
     pub(super) state_dir: PathBuf,
-    /// La version en service.
+    /// Le nom de la sortie en service (la version ; build compris sur le canal `dev`).
     pub(super) current: String,
     pub(super) reports: UnboundedSender<Report>,
     pub(super) plan: AppUpdatePlan,

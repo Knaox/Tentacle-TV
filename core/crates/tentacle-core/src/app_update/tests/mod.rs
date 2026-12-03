@@ -1,9 +1,11 @@
 //! Les essais des mises à jour du bureau : la règle par CAS (`cases`), puis BALAYÉE sur
 //! une grille contre des propriétés écrites à part (`invariants`), la lecture du
-//! manifeste (`reading`), et le domaine par la porte (`door`).
+//! manifeste (`reading`), le domaine par la porte (`door`), et le canal de développement, où
+//! le numéro de build compte (`dev_builds`).
 
 mod cases;
 mod desk;
+mod dev_builds;
 mod door;
 mod door_channels;
 mod invariants;
@@ -63,6 +65,10 @@ pub(super) fn served(mut manifest: Manifest, name: &str, version: &str) -> Manif
 #[derive(Clone)]
 pub(super) struct Bench {
     pub current: Version,
+    /// Le build compilé dans l'app (0 : inconnu).
+    pub current_build: u64,
+    /// Le canal du flux COMPILÉ dans l'app.
+    pub channel: &'static str,
     pub install: InstallChannel,
     pub feed: FeedReading,
     pub memory: DeviceMemory,
@@ -75,6 +81,8 @@ impl Bench {
     pub fn new(current: &str, manifest: Manifest) -> Self {
         Self {
             current: v(current),
+            current_build: 0,
+            channel: "stable",
             install: InstallChannel::SelfReplace,
             feed: FeedReading::Verified(Box::new(manifest)),
             memory: DeviceMemory::default(),
@@ -95,10 +103,20 @@ impl Bench {
         self
     }
 
+    /// Une app du canal de développement, à tel build, face à un flux `dev` de tel build.
+    pub fn dev(mut self, current_build: u64, feed_build: u64) -> Self {
+        (self.channel, self.current_build) = ("dev", current_build);
+        if let FeedReading::Verified(manifest) = &mut self.feed {
+            (manifest.channel, manifest.build) = ("dev".to_owned(), feed_build);
+        }
+        self
+    }
+
     pub fn decide(&self) -> Verdict {
         decide(&RuleInput {
             current: &self.current,
-            feed_channel: "stable",
+            current_build: self.current_build,
+            feed_channel: self.channel,
             install: &self.install,
             platform_key: KEY,
             feed: &self.feed,

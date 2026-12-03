@@ -8,7 +8,14 @@
 # ⚠️ ÉCRIT LE 29/11/2026, JAMAIS DÉCLENCHÉ (validé hors ligne seulement : actionlint, essais des
 # scripts). Le premier passage réel se fait au cran `build`, cible par cible.
 #
-# TROIS CRANS, choisis au lancement (`channel`) :
+# TROIS CRANS, choisis au lancement (`channel`), ET UN CRAN DE DÉVELOPPEMENT, « dev » :
+#   • dev   — un PAQUET DE DÉVELOPPEMENT, lançable depuis la branche `dev` : la VERSION ne change
+#             pas (ni bump, ni tag `desktop-v*`, ni `updates/store-versions.json`, ni « latest »),
+#             seul le NUMÉRO DE BUILD monte. macOS : TestFlight, comme au cran test. Windows :
+#             l'artefact. Linux : l'AppImage part dans la Release ROULANTE `desktop-dev`
+#             (pré-version), puis le flux `dev` SIGNÉ y est remplacé EN DERNIER — une app Linux
+#             de dev installée y voit « même version, build supérieur » comme une mise à jour
+#             (job `dev-feed`, règles `lib/desktop-feed-dev.mjs`). Jamais `stable` ni `beta`.
 #   • build — construire et archiver les artefacts. Rien ne part nulle part.
 #   • test  — macOS : TestFlight + distribution au groupe externe.
 #             Linux : Release GitHub en PRÉ-VERSION, manifeste NON patché.
@@ -64,10 +71,10 @@ on:
       channel:
         description: "Jusqu'où aller"
         type: choice
-        options: [build, test, store]
+        options: [build, test, store, dev]
         default: test
       version:
-        description: "Version X.Y.Z à livrer (vide = versions.json inchangé)"
+        description: "Version X.Y.Z à livrer (vide = versions.json inchangé ; toujours vide au cran dev)"
         type: string
         default: ""
       promote:
@@ -79,9 +86,11 @@ on:
         type: boolean
         default: false
 
+# Les livraisons d'une même branche se remplacent ; les paquets de dev ont leur file, et s'y
+# ATTENDENT (un run coupé entre l'archive et le flux ne casserait rien, mais ne publierait rien).
 concurrency:
-  group: release-desktop-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ inputs.channel == 'dev' && 'desktop-dev' || format('release-desktop-{0}', github.ref) }}
+  cancel-in-progress: ${{ inputs.channel != 'dev' }}
 
 env:
   SIGN_APP: "Apple Distribution: Damien ROUGE (96K3M57W49)"
@@ -116,7 +125,17 @@ jobs:
       tag: ${{ steps.plan.outputs.tag }}
       siblings: ${{ steps.plan.outputs.siblings }}
       jellyfin_direct: ${{ steps.plan.outputs.jellyfin_direct }}
+      # Cran dev, Linux : l'adresse du flux et son canal, COMPILÉS dans le paquet (vides ailleurs :
+      # moteur de mise à jour éteint, comme avant).
+      update_feed: ${{ steps.devfeed.outputs.feed }}
+      update_channel: ${{ steps.devfeed.outputs.channel }}
     steps:
+      - name: Le cran dev ne bumpe jamais
+        if: inputs.channel == 'dev' && inputs.version != ''
+        run: |
+          echo "::error::Le cran dev publie un paquet de développement sans toucher aux versions (seul le numéro de build monte) : laisse « version » vide."
+          exit 1
+
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
@@ -208,6 +227,8 @@ jobs:
             TARGETS="$IN_TARGETS"; CHANNEL="$IN_CHANNEL"; PROMOTE="$IN_PROMOTE"
           fi
           [ "$TARGETS" = "all" ] && TARGETS="macos,windows,linux"
+          # Cran dev : jamais le tag d'une version — la Release ROULANTE des paquets de développement.
+          [ "$CHANNEL" = dev ] && TAG="desktop-dev"
           # La connexion directe à Jellyfin : `true` ou `false`, rien d'autre (vide = éteinte).
           case "${IN_JELLYFIN_DIRECT:-false}" in
             true) DIRECT=true ;; false | "") DIRECT=false ;;
@@ -280,16 +301,50 @@ jobs:
             echo "tag=$TAG"; echo "siblings=$SIBLINGS"; echo "jellyfin_direct=$DIRECT"
           } >> "$GITHUB_OUTPUT"
 
+      # Cran dev, Linux : le paquet ne vaut que s'il sait se mettre à jour. Sans la clé (le secret
+      # et sa moitié publique, qui doivent ALLER ENSEMBLE) ou sans `appimagetool` épinglé (l'archive
+      # du flux EST l'AppImage), refus ICI, avant le moindre build. Gestes de la clé :
+      # apps/desktop/packaging/MISE-A-JOUR.md.
+      - name: Pré-vol du flux dev (clé, AppImage)
+        id: devfeed
+        if: steps.plan.outputs.channel == 'dev' && steps.plan.outputs.linux != 'skip'
+        env:
+          SIGNING_KEY: ${{ secrets.TENTACLE_UPDATE_SIGNING_KEY }}
+          PUBLIC_KEYS: ${{ vars.TENTACLE_UPDATE_PUBLIC_KEYS }}
+          APPIMAGETOOL_URL: ${{ vars.APPIMAGETOOL_URL }}
+          APPIMAGETOOL_SHA256: ${{ vars.APPIMAGETOOL_SHA256 }}
+        run: |
+          set -euo pipefail
+          if [ -z "$APPIMAGETOOL_URL" ] || [ -z "$APPIMAGETOOL_SHA256" ]; then
+            echo "::error::cran dev (Linux) : l'archive du flux est l'AppImage, et APPIMAGETOOL_URL / APPIMAGETOOL_SHA256 (variables du dépôt) ne sont pas posées. Pose-les, ou lance sans la cible linux."
+            exit 1
+          fi
+          # La sortie du script va à GITHUB_OUTPUT seulement s'il accepte : ses refus restent au journal.
+          if ! OUT=$(node .github/scripts/desktop-feed-dev.mjs preflight); then
+            echo "$OUT"
+            exit 1
+          fi
+          echo "$OUT" | tee -a "$GITHUB_OUTPUT"
+
       # Le pré-vol demande les TROIS jeux de notes que le bureau consomme : le
       # canal « mac » pour App Store Connect, « win » pour le Microsoft Store,
-      # et le bloc nu pour la Release Linux.
+      # et le bloc nu pour la Release Linux. Au cran dev, seul TestFlight lit le
+      # changelog (« À tester ») : Windows reste un artefact, Linux dit son commit.
       - name: Pré-vol des notes de version
         if: steps.plan.outputs.channel != 'build'
+        env:
+          CHANNEL: ${{ steps.plan.outputs.channel }}
         run: |
           CHECKS=""
           [ "${{ steps.plan.outputs.macos }}" != skip ] && CHECKS="$CHECKS --check asc:mac"
-          [ "${{ steps.plan.outputs.windows }}" != skip ] && CHECKS="$CHECKS --check msstore:win"
-          [ "${{ steps.plan.outputs.linux }}" != skip ] && CHECKS="$CHECKS --check github"
+          if [ "$CHANNEL" != dev ]; then
+            [ "${{ steps.plan.outputs.windows }}" != skip ] && CHECKS="$CHECKS --check msstore:win"
+            [ "${{ steps.plan.outputs.linux }}" != skip ] && CHECKS="$CHECKS --check github"
+          fi
+          if [ -z "$CHECKS" ]; then
+            echo "Cran ${CHANNEL} : aucune note de version à contrôler pour ces cibles."
+            exit 0
+          fi
           # shellcheck disable=SC2086
           node .github/scripts/check-changelog.mjs \
             --changelog changelogs/desktop.md --version "${{ steps.plan.outputs.version }}" $CHECKS
@@ -754,7 +809,15 @@ jobs:
         env:
           TENTACLE_DIST: ${{ runner.temp }}/dist-linux
           TENTACLE_PACKAGE_VERSION: ${{ needs.prepare.outputs.version }}
-          TENTACLE_UPDATE_MANAGED_BY: deb
+          # Le numéro de build, COMPILÉ (`--build-info` le redit) : ce que le canal dev compare.
+          TENTACLE_PACKAGE_BUILD: ${{ needs.prepare.outputs.build }}
+          # Cran dev (axe `maj`) : l'AppImage se remplace ELLE-MÊME (aucun canal géré) et lit le flux
+          # `dev` signé — adresse, canal et clés publiques compilés. Ailleurs : comme avant (paquet
+          # géré par `deb`, aucun flux : moteur de mise à jour éteint).
+          TENTACLE_UPDATE_MANAGED_BY: ${{ needs.prepare.outputs.channel != 'dev' && 'deb' || '' }}
+          TENTACLE_UPDATE_FEED: ${{ needs.prepare.outputs.update_feed }}
+          TENTACLE_UPDATE_CHANNEL: ${{ needs.prepare.outputs.update_channel }}
+          TENTACLE_UPDATE_PUBLIC_KEYS: ${{ needs.prepare.outputs.update_feed != '' && vars.TENTACLE_UPDATE_PUBLIC_KEYS || '' }}
           TENTACLE_JELLYFIN_DIRECT: ${{ needs.prepare.outputs.jellyfin_direct }}
         run: |
           set -euo pipefail
@@ -785,8 +848,9 @@ jobs:
           path: dist-linux/SHA256SUMS
           if-no-files-found: error
 
+      # Crans test et store seulement : au cran dev, rien ne part d'ici — `dev-feed` publie.
       - name: Corps de release (notes changelog + installation)
-        if: needs.prepare.outputs.channel != 'build'
+        if: needs.prepare.outputs.channel == 'test' || needs.prepare.outputs.channel == 'store'
         env:
           SIBLINGS: ${{ needs.prepare.outputs.siblings }}
           CHANNEL: ${{ needs.prepare.outputs.channel }}
@@ -813,7 +877,7 @@ jobs:
       # PRÉ-VERSION au cran test : le paquet est téléchargeable, mais le
       # manifeste n'est pas patché — la mise à jour ne propose rien.
       - name: Créer la Release GitHub
-        if: needs.prepare.outputs.channel != 'build'
+        if: needs.prepare.outputs.channel == 'test' || needs.prepare.outputs.channel == 'store'
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           tag_name: ${{ needs.prepare.outputs.tag }}
@@ -924,11 +988,142 @@ jobs:
   # qui le pose, quand la vitrine publique du Store affiche les notes de la
   # version : la règle du bloc macAppStore, qui n'est pas patché ici non plus.
 
+  # ── Cran DEV, Linux : le paquet de développement, puis le flux « dev » SIGNÉ — en dernier ──
+  # Une seule Release ROULANTE, `desktop-dev` (pré-version, jamais « latest ») : l'AppImage de
+  # chaque build y est posée sous un nom qui porte son build, RETÉLÉCHARGÉE et comparée, puis
+  # `dev.json` y est remplacé — le flux relu AVANT par le code même de l'app
+  # (`tentacle-update-verify`), qui doit dire qu'une app au build d'avant se verrait proposer
+  # celui-ci. Rien ne touche `main`, `stable`, `beta`, ni `updates/store-versions.json`.
+  # Où et pourquoi : `.github/scripts/lib/desktop-feed-dev.mjs`.
+  dev-feed:
+    needs: [prepare, linux]
+    if: needs.prepare.outputs.channel == 'dev' && needs.prepare.outputs.linux == 'build'
+    name: Linux — paquet de dev + flux « dev » signé
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    # Deux runs ne s'écrivent jamais par-dessus : le second relit le flux que le premier a posé.
+    concurrency:
+      group: desktop-feed-dev
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RELEASE: ${{ needs.prepare.outputs.tag }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+      BUILD: ${{ needs.prepare.outputs.build }}
+      SHA: ${{ needs.prepare.outputs.sha }}
+      PUBLIC_KEYS: ${{ vars.TENTACLE_UPDATE_PUBLIC_KEYS }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+
+      - uses: ./.github/actions/rust-toolchain
+
+      - name: Cache de cargo (binaire de relecture)
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ${{ env.CARGO_TARGET_DIR }}
+          key: desktop-feed-verify-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
+          restore-keys: desktop-feed-verify-
+
+      - name: Recevoir le paquet construit
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: tentacle-linux-packages
+          path: pkg
+
+      # Le MÊME code que l'app (enveloppe, manifeste, règle) — pas une réécriture en JavaScript.
+      - name: Le binaire qui relit le flux
+        run: cargo build -p tentacle-updater --features verify --bin tentacle-update-verify --locked
+
+      - name: La Release roulante (créée une fois)
+        run: |
+          set -euo pipefail
+          if ! gh release view "$RELEASE" >/dev/null 2>&1; then
+            gh release create "$RELEASE" --prerelease --latest=false --target "$SHA" \
+              --title "Tentacle TV Desktop — paquets de développement" \
+              --notes "Paquets de DÉVELOPPEMENT du bureau (Linux, AppImage) et leur flux de mise à jour signé (dev.json). Pas une version : rien ici n'est destiné au public."
+          fi
+
+      # Une première fois, il n'y en a pas. Un flux présent qui ne se télécharge pas arrête le run :
+      # publier « sans précédent » par-dessus lèverait la garde du build qui monte.
+      - name: Le flux en service
+        run: |
+          set -euo pipefail
+          mkdir -p previous
+          if gh release view "$RELEASE" --json assets --jq '.assets[].name' | grep -qx dev.json; then
+            gh release download "$RELEASE" --pattern dev.json --dir previous
+          else
+            echo "::notice::aucun flux dev en service : premier paquet de développement."
+          fi
+
+      - name: Décider et signer
+        env:
+          SIGNING_KEY: ${{ secrets.TENTACLE_UPDATE_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          APPIMAGE=$(find pkg -maxdepth 1 -name '*.AppImage' | head -n 1)
+          if [ -z "$APPIMAGE" ]; then
+            echo "::error::le paquet construit n'a pas d'AppImage (appimagetool) : rien à publier sur le flux dev."
+            exit 1
+          fi
+          PREVIOUS=()
+          [ -f previous/dev.json ] && PREVIOUS=(--previous previous/dev.json)
+          node .github/scripts/desktop-feed-dev.mjs decide \
+            --appimage "$APPIMAGE" --build-info pkg/build-info.json \
+            --version "$VERSION" --build "$BUILD" --sha "$SHA" --ref "$GITHUB_REF_NAME" \
+            "${PREVIOUS[@]}" --out out
+
+      # Ce qu'un appareil comprendra — et ce que la règle ferait d'une app au build d'avant.
+      - name: Relire le flux signé par le code de l'app
+        run: |
+          set -euo pipefail
+          "$CARGO_TARGET_DIR/debug/tentacle-update-verify" --feed out/dev.json --keys "$PUBLIC_KEYS" \
+            --current "$(jq -r .previousVersion out/plan.json)" \
+            --current-build "$(jq -r .previousBuild out/plan.json)" \
+            --platform-key linux-x86_64-appimage | tee out/read-back.json
+
+      - name: Poser l'archive, la retélécharger, comparer
+        run: |
+          set -euo pipefail
+          ASSET=$(jq -r .asset out/plan.json)
+          gh release upload "$RELEASE" "out/$ASSET" --clobber
+          curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors "$(jq -r .url out/plan.json)" -o out/downloaded
+          node .github/scripts/desktop-feed-dev.mjs review \
+            --decided out/decided.json --read-back out/read-back.json --downloaded out/downloaded
+
+      # EN DERNIER : jusqu'ici, aucune app ne sait que ce paquet existe.
+      - name: Publier le flux dev
+        run: |
+          set -euo pipefail
+          gh release upload "$RELEASE" out/dev.json --clobber
+          echo "Flux dev publié : ${VERSION} build ${BUILD} (${SHA})."
+
+      # Les trois derniers builds restent : une app en plein téléchargement garde son archive.
+      - name: Retirer les anciens paquets
+        run: |
+          set -euo pipefail
+          gh release view "$RELEASE" --json assets --jq '.assets[].name' \
+            | node .github/scripts/desktop-feed-dev.mjs prune --build "$BUILD" \
+            | while read -r name; do gh release delete-asset "$RELEASE" "$name" --yes; done
+
   # ── L'offre de sources (GPL / LGPL) : une Release « sources-<tag> » à part,
-  #    en parallèle de la livraison — rien ne l'attend (sources.yml).
+  #    en parallèle de la livraison — rien ne l'attend (sources.yml). Au cran dev, seulement si
+  #    Linux PUBLIE un paquet (Release roulante `desktop-dev` → `sources-desktop-dev`, remplacée).
   sources:
     needs: prepare
-    if: needs.prepare.outputs.channel == 'test' || needs.prepare.outputs.channel == 'store'
+    if: >-
+      needs.prepare.outputs.channel == 'test' || needs.prepare.outputs.channel == 'store'
+      || (needs.prepare.outputs.channel == 'dev' && needs.prepare.outputs.linux == 'build')
     permissions:
       contents: write
     uses: ./.github/workflows/sources.yml

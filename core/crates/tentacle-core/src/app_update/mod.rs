@@ -3,12 +3,13 @@
 //!
 //! - `manifest` : la lecture du manifeste signé (trois niveaux, plancher, boutiques) ;
 //! - `rule` : LA règle, pure — rien, proposer, insister, bloquer, et ce que fait le bouton ;
+//! - `release` : le nom d'une sortie — sa version, et son build sur le canal `dev` ;
 //! - `memory` : ce que l'appareil retient (normale vue, « Plus tard », versions revenues en
 //!   arrière, rejeu) et le réglage « Ne plus m'informer » ;
 //! - `session` : l'état d'un lancement, tenu par le moteur ;
 //! - `view` : ce que les écrans affichent.
 //!
-//! Deux interlocuteurs : le PILOTE de la plateforme (`tentacle-desktop` `update/` : réseau,
+//! Deux interlocuteurs : le PILOTE de la plateforme (`tentacle-gpui-shell` `update/` : réseau,
 //! signature ed25519, téléchargement vérifié, remplacement) dit ce qu'il constate et reçoit
 //! un PLAN ; les ÉCRANS lisent la vue et disent le geste de l'utilisateur. Le moteur ne
 //! touche ni au réseau ni au disque pour une mise à jour.
@@ -17,10 +18,12 @@ mod gestures;
 pub mod kinds;
 pub mod manifest;
 pub mod memory;
+pub mod release;
 pub mod rule;
 pub mod server_notice;
 mod server_notice_read;
 mod session;
+mod started;
 pub mod store_listing;
 #[cfg(test)]
 mod tests;
@@ -86,6 +89,9 @@ pub enum AppUpdateIntent {
     /// Le pilote se présente, une fois par lancement. `enabled` : un flux et une clé sont compilés.
     Start {
         current: String,
+        /// Le numéro de build compilé dans l'app (absent ou 0 : inconnu). Canal `dev` seulement.
+        #[serde(default)]
+        current_build: u64,
         feed_channel: String,
         platform_key: String,
         install: InstallChannel,
@@ -138,6 +144,7 @@ pub struct AppUpdatePlan {
 #[serde(rename_all = "camelCase")]
 #[ts(export, export_to = "appUpdate/")]
 pub struct AppUpdateAsset {
+    /// Le nom de la sortie (`release.rs`) : la version, build compris sur le canal `dev`.
     pub version: String,
     pub url: String,
     pub sha256: String,
@@ -187,12 +194,13 @@ pub async fn handle(context: &CoreContext, intent: AppUpdateIntent) -> Result<Ap
     Ok(match intent {
         AppUpdateIntent::Start {
             current,
+            current_build,
             feed_channel,
             platform_key,
             install,
             enabled,
         } => {
-            let started = session::Started::new(&current, feed_channel, platform_key, install, enabled)
+            let started = session::Started::new(&current, current_build, feed_channel, platform_key, install, enabled)
                 .ok_or(Refusal("bad_version"))?;
             AppUpdateAnswer::Start(session::start(context, started).await)
         }

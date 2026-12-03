@@ -1,4 +1,4 @@
-# Les mises à jour du bureau Rust (session `maj`, 14/11/2026)
+# Les mises à jour du bureau (bureau GPUI ; sessions `maj` du 14/11 et du 03/12/2026)
 
 Le bureau Rust lit un flux SIGNÉ, à part. L'ancien bureau Electron, lui, lit toujours
 `updates/store-versions.json` (non signé, sans niveau) : on n'y touche pas, rien n'y devient
@@ -33,9 +33,10 @@ options et revient sur l'écran où l'on était (`--resume-route` ; jamais une l
 |---|---|
 | `core/crates/tentacle-core/src/app_update/` | LA règle, pure (`rule.rs`) ; la lecture du manifeste (`manifest.rs`) ; ce que l'appareil retient (`memory.rs`, clés `tentacle_app_update`, `tentacle_app_update_quiet`) ; l'état d'un lancement, la vue, les gestes. Essais par cas, par la porte, et balayage de propriétés (`tests/`) |
 | `apps/desktop/crates/tentacle-updater/` | le SYSTÈME, sans interface ni moteur : enveloppe ed25519, préparation, contrôles, échange atomique, période d'essai, assistant `tentacle-update`, binaire de relecture `tentacle-update-verify` |
-| `ui/crates/tentacle-desktop/src/update/` | le PILOTE : flux compilé et réseau, canal de l'installation, pose et relance, banc par fichiers |
-| `ui/crates/tentacle-screens-ensemble/src/app_update/` | les écrans : avis, écran plein, `/about` — avis et écran plein dans la PEAU de la surcouche de l'app CEF (`skin.rs` : encres opaques, les mêmes en thème clair et sombre) |
-| `.github/scripts/lib/desktop-feed*.mjs` | la décision de ce que la CI publie (voir `CI-PROPOSITION.md`) |
+| `apps/desktop/crates/tentacle-gpui-shell/src/update/` | le PILOTE : flux compilé et réseau, canal de l'installation, numéro de build compilé, pose et relance, banc par fichiers |
+| `apps/desktop/crates/tentacle-gpui-shell/src/update_ui/` | les écrans : avis, écran plein — dans la PEAU de la surcouche de l'app CEF (`skin.rs` : encres opaques, les mêmes en thème clair et sombre) ; « À propos » : `tentacle-gpui-accounts` `help/` |
+| `.github/scripts/lib/desktop-feed*.mjs` | la décision de ce que la CI publie ; `desktop-feed-dev.mjs` : le cran dev (voir `CI-PROPOSITION.md`) |
+| `apps/desktop/packaging/update-bench/` | le banc de bout en bout sous Linux (deux paquets, flux local, six parcours) |
 
 Trois constantes d'une ligne, à trancher par Damien (`app_update/rule.rs`) :
 `NORMAL_INFORMS_BY_DEFAULT` (une normale informe ; `false` : silencieuse comme sous CEF),
@@ -48,7 +49,7 @@ Un fichier JSON en https, une enveloppe : `{ "format": 1, "keyId": "…", "manif
 "signature": "<base64>" }` — signature ed25519 sur les octets du champ `manifest`. Le manifeste :
 
 ```json
-{ "version": "1.51.0", "channel": "stable", "severity": "minor|major|critical",
+{ "version": "1.51.0", "build": 1538123, "channel": "stable", "severity": "minor|major|critical",
   "minVersion": "1.50.0", "majorSince": "1.50.2", "issuedAt": 1793800000,
   "notes": { "fr": "…", "en": "…" }, "reason": { "fr": "…", "en": "…" },
   "notesUrl": "https://…", "downloadUrl": "https://…",
@@ -69,9 +70,76 @@ la boucle locale, face à un flux lui-même local).
 
 À la compilation : `TENTACLE_UPDATE_FEED` (https), `TENTACLE_UPDATE_PUBLIC_KEYS=id:base64[,…]`
 (rotation), `TENTACLE_UPDATE_CHANNEL` (défaut `stable`), `TENTACLE_UPDATE_MANAGED_BY`
-(`mac-app-store`, `microsoft-store`, `deb`, `rpm`, `pacman` ; absent : l'app se remplace).
+(`mac-app-store`, `microsoft-store`, `deb`, `rpm`, `pacman` ; absent ou vide : l'app se remplace),
+`TENTACLE_PACKAGE_BUILD` (le numéro de build, le même que le CFBundleVersion de macOS).
 La clé de TEST (`TENTACLE_UPDATE_TEST_PUBKEY`) n'est acceptée que face à un flux en boucle
 locale, et un flux local n'accepte qu'elle.
+
+## Le canal de développement (`dev`) : le build compte
+
+Un paquet de développement ne change PAS de version : seul son numéro de build monte (minutes
+depuis le 2024-01-01, posé par la CI). Sur le canal `dev` SEULEMENT (`TENTACLE_UPDATE_CHANNEL=dev`),
+la règle lit le champ `build` du manifeste et le build compilé dans l'app :
+
+- même version, build SUPÉRIEUR → une mise à jour **normale** (jamais plus, quoi que dise `severity`) ;
+- même version, build égal, inférieur ou absent → rien ; une version plus récente → la règle de toujours ;
+- la sortie se NOMME « 1.50.0+1538123 » partout où l'appareil la retient (avis déjà vu, sortie
+  revenue en arrière, copie préparée, `probation.json`) : un build qui n'a pas démarré n'est plus
+  proposé, le suivant l'est. L'avis montre ce nom (« À propos » garde la version seule).
+
+Sur `stable` et `beta`, le build n'est jamais lu, et une sortie garde son nom d'avant (« 1.51.0 »).
+Une boutique (TestFlight, Microsoft Store) a ses propres builds : celui du flux n'y compte pas.
+Ce que l'app porte se lit par `tentacle-gpui --build-info` (`"build"`, `"updateChannel"`), recopié
+dans `build-info.json` de chaque paquet.
+
+Le flux `dev` vit dans une Release ROULANTE du dépôt, `desktop-dev` (pré-version, jamais « latest ») :
+`https://github.com/Knaox/Tentacle-TV/releases/download/desktop-dev/dev.json`, à côté des AppImage
+des trois derniers builds. Publié par le cran `dev` de `desktop.yml` (`CI-PROPOSITION.md`, § 7).
+
+## La clé (gestes de Damien — aucune clé réelle n'existe encore)
+
+Sans clé, le moteur est ÉTEINT dans tout paquet, et le cran dev refuse Linux avant le moindre build.
+
+1. **Générer** la paire, sur ta machine, hors du dépôt (la privée ne se copie nulle part ailleurs) :
+
+```bash
+openssl genpkey -algorithm ed25519 -out ~/tentacle-update-2026.pem
+```
+
+2. **La moitié publique**, telle que l'app la compile (32 octets en base64) :
+
+```bash
+openssl pkey -in ~/tentacle-update-2026.pem -pubout -outform DER | tail -c 32 | base64
+```
+
+3. **Le secret** du dépôt (la clé privée, PEM PKCS#8) :
+
+```bash
+gh secret set TENTACLE_UPDATE_SIGNING_KEY --repo Knaox/Tentacle-TV < ~/tentacle-update-2026.pem
+```
+
+4. **La variable** du dépôt (publique : `identifiant:base64`, plusieurs séparées par une virgule) :
+
+```bash
+gh variable set TENTACLE_UPDATE_PUBLIC_KEYS --repo Knaox/Tentacle-TV --body "tentacle-2026:<base64 de l'étape 2>"
+```
+
+5. **Garder** `~/tentacle-update-2026.pem` hors ligne (gestionnaire de mots de passe, clé USB) : une clé
+   perdue sans relève = plus aucune mise à jour pour les apps déjà installées.
+
+L'identifiant de la clé qui signe se DÉDUIT du secret (celle des clés publiques dont il est la moitié
+privée) : pas de variable de plus. Le pré-vol refuse un secret qui ne correspond à aucune clé publique.
+
+**Rotation** (clé compromise, ou relève) : générer la nouvelle paire ; AJOUTER sa moitié publique à
+la variable (`tentacle-2026:…,tentacle-2027:…`) ; livrer une version — les apps qui la reçoivent
+connaissent alors les deux clés ; seulement ensuite, remplacer le secret par la nouvelle clé privée.
+Retirer l'ancienne de la variable quand plus aucune app en service ne dépend d'elle. Sur le canal
+dev, après un changement de secret, le flux en service (signé par l'ancienne clé) ne s'ouvre plus
+que si l'ancienne clé publique est encore dans la variable — sinon retirer l'asset `dev.json` de la
+Release `desktop-dev` à la main.
+
+Conseil de la première session : compiler DEUX clés dès la première livraison stable (une en
+service, une de secours gardée hors ligne). Pour le canal dev seul, une clé suffit pour commencer.
 
 ## Les canaux
 
@@ -102,17 +170,15 @@ volume) ; l'ancienne attend en `.Tentacle.app.previous` le temps de l'essai.
 
 ## Prouvé, non éprouvé
 
-Voir le rapport de la session (`NOTES/maj/rapport.md`) : le tableau OS × canal.
+Linux (AppImage, canal `dev`) : les six parcours du banc local (`update-bench/linux.sh`), journaux à
+l'appui dans le rapport de la session du 03/12. macOS, Windows, paquets signés, vraie CI : voir
+`A-TESTER-MISE-A-JOUR.md`.
 
 ## Commandes
 
 ```bash
-core/tools/heavy.sh cargo test -p tentacle-core app_update::    # la règle, la porte, le balayage
+core/tools/heavy.sh cargo test -p tentacle-core app_update::    # la règle, la porte, les deux balayages
 core/tools/heavy.sh cargo test -p tentacle-updater               # enveloppe, échange, assistant
-node --test .github/scripts/test/desktop-feed.test.mjs           # la décision de la CI
-node ui/crates/tentacle-desktop/packaging/update-bench/bench.mjs prepare      # macOS : paquets de banc
-node ui/crates/tentacle-desktop/packaging/update-bench/bench.mjs run          # macOS : les parcours réels
-node ui/crates/tentacle-desktop/packaging/update-bench/bench.mjs look --out <dossier jetable>   # les écrans face à la référence CEF
-node ui/crates/tentacle-desktop/packaging/update-bench/bench.mjs gestures     # clic réel, clavier de l'écran plein, lecteur
-ui/crates/tentacle-desktop/packaging/update-bench/linux/run.sh                # Linux : l'assistant en conteneur
+node --test .github/scripts/test/desktop-feed.test.mjs .github/scripts/test/desktop-feed-dev.test.mjs   # la décision de la CI
+CARGO_TARGET_DIR=<le tien> bash apps/desktop/packaging/update-bench/linux.sh all   # Linux : de A à Z, en local
 ```
