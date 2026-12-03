@@ -1683,19 +1683,49 @@ livrée et est ARCHIVÉE (code seul, `~/Desktop/Archives bureau Tentacle/`, et l
 - **PiP** : sous Linux une SUPERPOSITION (`layer-shell`, un coin de l'écran DE L'APP ; pas sous GNOME). Il se
   redimensionne (03/12) : les deux bords d'en face du coin tenu se tirent, la molette vaut 10 % par cran — règle commune
   aux trois systèmes (`pip/resize.rs` : ratio tenu, 256 × 144 → 60 % de l'écran), largeur retenue à la clé
-  `tentacle_pip_video_width`. macOS et Windows : écrits, JAMAIS compilés ni éprouvés (`apps/desktop/packaging/A-TESTER-PIP.md`).
+  `tentacle_pip_video_width`. macOS : compilé par `quality.yml` (03/12), Windows : jamais compilé ; JAMAIS éprouvés ni l'un
+  ni l'autre (`apps/desktop/packaging/A-TESTER-PIP.md`).
+- **PiP Linux, le mouvement** (03/12 au soir) : la superposition ne bouge pas, c'est l'IMAGE — la sous-surface vidéo, qui
+  peut déborder de sa fenêtre — qui vole du lecteur à son coin (280 ms) et en revient (220 ms), d'une place CONNUE seulement
+  fenêtre agrandie ou en plein écran ; flottante, elle se pose sur place (`pip/flight.rs`, `video/pip_flight.rs`). Le cadre
+  de l'image ne change qu'une fois le tampon de mpv rendu à la nouvelle taille (`video/pip_swap.rs`, `osd-dimensions`) :
+  sinon une image écrasée ou étirée 30 à 70 ms. **La fenêtre PiP ne prend jamais le clavier**
+  (`KeyboardInteractivity::None`, `inactive_frame_interval: None`) : KWin le lui donnait, l'app devenait inactive, et GPUI
+  bride une fenêtre inactive à 30 images/s — toute l'app traînait pendant un PiP. Au tirage, une taille par image présentée
+  (le pointeur est relatif à la fenêtre du COMPOSITEUR, en retard d'une image sur celle de GPUI). Fenêtre principale
+  redimensionnée en lecture : le cadre de la vidéo passe synchrone le temps du dépôt de sa fenêtre
+  (`surface/linux_wayland/place.rs`). Outils de banc : `~/.cache/tentacle-test/gpui-fluide/pip/` (hors dépôt).
 - **Mémoire sous Linux** (03/12) : mimalloc sans pages énormes (`no_thp`), grands blocs ≥ 256 Kio en `mmap`
   (`tentacle-gpui/src/big_alloc.rs`, macOS et Linux), purge périodique sur un fil QUI A ALLOUÉ (mimalloc 3 : `mi_collect`
   ne fait rien sinon), pages de code du binaire rendues 12 s après le lancement (`code_pages.rs`). La colonne « Mémoire »
   du Moniteur système de Plasma est le PSS ; mesurer par `apps/desktop/bench/mem_linux.sh`, à l'ÉCHELLE de l'écran visé
   (2 chez Damien), au 2e lancement d'un binaire (au 1er, le pilote NVIDIA recompile ses shaders). Repères du 03/12 (KWin
   virtuel, échelle 2) : fenêtre GPUI vide 98 Mo, accueil connecté 145 Mo, lecture 4K ~410 Mo, quittée ~230 Mo.
+- **Mémoire de l'accueil sous Linux** (03/12 au soir) : `code_pages.rs` rend le code du binaire ET des bibliothèques (pilote
+  graphique : 100 Mo parcourus une fois au lancement), seulement les pages encore copies de leur fichier
+  (`/proc/self/pagemap`) — à 12 s, 72 s, toutes les cinq minutes, à la fin d'un cœur de mpv (`allocator::player_core_gone`)
+  et dès qu'il a regrossi de 16 Mio (`CodeWatch`) ; `TENTACLE_CODE_RELEASE=off` le coupe, `=trace` le dit au journal.
+  mimalloc 3 ne collecte que le tas du fil qui appelle : les fils de travail (GPUI, moteur, `blocking`) ramassent leurs
+  pages toutes les 20 s ; `BLOCKING_MAX_THREADS=8` posé avant tout fil (`blocking` 1.7 ne termine plus un fil inactif sous
+  sa limite). **Le PSS d'un banc se partage avec les autres bancs** (bibliothèques du pilote) : comparer en résidente et
+  anonyme, ou une instance à la fois — les « 145 Mo » ci-dessus étaient partagés, seule l'app pesait 193 à 220. Un aperçu
+  de bande-annonce en cours pèse +70 Mo et ne naît qu'avec la VRAIE souris (`fake_input`). Repères (3840 × 2160 à
+  l'échelle 2, fenêtre agrandie) : accueil 111 Mo résidents (217 avant), après quatre pages 158, aperçu en cours 196.
 - **Mémoire d'une lecture** (03/12) : la réserve de mpv a un BUDGET (`video/reserve.rs` : 64 Mio devant, 32 derrière,
   `demuxer-donate-buffer=no` — sinon toute lecture finit à plafond + arrière, 544 Mio) ; ses shaders vivent dans
   `<profil>/cache/mpv-shaders` (sans dossier, tout se recompile à chaque lecture) ; les planches de vignettes ne sont tenues
   que commandes visibles ; sous Linux `mallopt(M_MMAP_THRESHOLD)` au lancement (`video/mpv/heaps.rs`) pour que l'arrêt rende
   tout, et pas de NVDEC dans la chaîne (un contexte CUDA pèse plus que le décodage logiciel d'un MPEG-2). Banc :
   `TENTACLE_PLAYER_BENCH=mem` sur un film à débit RÉEL servi en HTTP — une mire à 13 Mbit/s ne montre rien.
+- **Un fichier REMPLACÉ dans un cœur de mpv laisse les tas de glibc du précédent** (03/12 au soir) : changement de qualité,
+  flux rouvert (`loadfile replace`) — dans l'app, +20 à +40 Mo par changement (143 → 247 Mo en cinq), rendus seulement à la
+  sortie. `video/mpv/heaps.rs` › `give_back_after_replacement` : `malloc_trim` 2 s puis 12 s après le chargement (Linux ; un
+  flux 4K se ferme tard). La réserve ARRIÈRE se compte en secondes quand la séance connaît le débit (`video/reserve.rs` ›
+  `behind_bytes_for` : 20 s, entre 8 et 32 Mio, posée à chaque ouverture par `LoadRequest::engine_options` — jamais par
+  `load::steps` : l'aperçu des cartes passe par ces étapes et n'en garde aucune) ; le cache des sous-titres texte est borné
+  (`sub-bitmap-max-size=32` : libass monte sinon à 128 + 64 Mio sur un film entier). Un flux TRANSCODÉ pèse comme la
+  lecture directe (HEVC chez Damien) ; une lecture se juge au PLATEAU (2-3 min), en anonyme. Banc : épreuve `mem-switch`
+  avec `TENTACLE_BENCH_SWITCHES=5` — UN changement ne montre rien.
 - **Linux, pilote NVIDIA : jamais de H.264 par le décodage matériel** (03/12, `hardware_decoding.rs` →
   `hwdec-codecs=hevc,av1,vp9`, logiciel à 6 fils sans `vd-lavc-dr`) : Vulkan Video y rend des images FAUSSES sans en
   perdre une (x264 rapide avec images B — ce que Jellyfin transcode —, tout le 10 bits ; pilote 620 ; RADV est juste). Une
