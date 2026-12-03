@@ -45,6 +45,26 @@ pub fn give_back() {
 #[cfg(not(any(windows, all(target_os = "linux", target_env = "gnu"))))]
 pub fn give_back() {}
 
+/// Linux : un fichier vient d'en REMPLACER un autre dans le même cœur (changement de qualité, piste
+/// renégociée, flux rouvert après une panne). mpv a libéré le premier — sa réserve, ses tables —,
+/// mais les fils du nouveau fichier prennent d'AUTRES tas de glibc, et ceux des fils partis restent
+/// résidents, pleins de blocs libres : mesuré le 3 déc. 2026 dans l'app sur un vrai transcodage de
+/// Jellyfin, la mémoire anonyme montait de 20 à 40 Mo à CHAQUE changement de qualité (143 Mo au
+/// premier palier, 247 au cinquième changement) et ne revenait qu'à la sortie. `malloc_trim` les
+/// rend, une fois le fichier d'avant fini de libérer (mpv ferme son démultiplexeur en fond).
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+pub fn give_back_after_replacement() {
+    /// Le temps que mpv finisse de libérer le fichier remplacé.
+    const SETTLE: std::time::Duration = std::time::Duration::from_secs(2);
+    let _ = std::thread::Builder::new().name("mpv-trim".into()).spawn(|| {
+        std::thread::sleep(SETTLE);
+        give_back();
+    });
+}
+
+#[cfg(not(all(target_os = "linux", target_env = "gnu")))]
+pub fn give_back_after_replacement() {}
+
 /// Linux (glibc) : le seuil de `mmap` fixé — voir l'en-tête. Vaut pour tout le processus (mpv, FFmpeg,
 /// le pilote graphique : le code Rust, lui, alloue par mimalloc) ; à appeler une fois, au lancement.
 #[cfg(all(target_os = "linux", target_env = "gnu"))]

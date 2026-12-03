@@ -16,6 +16,15 @@ impl Inner {
         self.notice(PlayerNotice::Ended { load_id });
     }
 
+    /// Le fichier demandé est chargé. S'il en REMPLACE un autre dans ce cœur, celui-là est libéré :
+    /// ses tas sont rendus au système (`mpv/heaps.rs`) — sans cela chaque changement de qualité
+    /// laissait derrière lui la réserve du flux d'avant.
+    pub(crate) fn loaded(&mut self) {
+        if std::mem::take(&mut self.replacing) {
+            super::mpv::heaps::give_back_after_replacement();
+        }
+    }
+
     pub(crate) fn on_end(&mut self, reason: EndReason, error: i32) {
         // Le fichier REMPLACÉ par un `load` dit `stop` : ce n'est pas la fin du nouveau.
         if self.replacing && matches!(reason, EndReason::Stop | EndReason::Redirect) {
