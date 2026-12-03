@@ -112,4 +112,30 @@ impl SurfaceHost {
         let tx = self.events.clone().ok_or(CoreError::Mpv(-1))?;
         MpvCore::create(&options, observed, generation, tx)
     }
+        for (name, value) in bench_overrides() {
+            options.retain(|(known, _)| known != name);
+            options.push((name, value));
+        }
+}
+
+/// Bancs : des options de mpv posées PAR-DESSUS celles du lecteur, pour comparer deux réglages sans
+/// recompiler — `TENTACLE_BENCH_MPV_OPTS="hwdec=no;demuxer-max-bytes=64MiB"` (une option par
+/// `;`) ; et le journal de mpv dans un fichier (`TENTACLE_BENCH_MPV_LOG`) : le périphérique Vulkan
+/// pris, le décodeur essayé puis retenu. Lues une fois ; rien dans une version livrée.
+fn bench_overrides() -> &'static [(&'static str, &'static str)] {
+    static OVERRIDES: std::sync::OnceLock<Vec<(&'static str, &'static str)>> = std::sync::OnceLock::new();
+    OVERRIDES.get_or_init(|| {
+        let leak = |text: &str| -> &'static str { Box::leak(text.to_owned().into_boxed_str()) };
+        let text = |name: &str| crate::hooks::bench_var(name).and_then(|v| v.into_string().ok());
+        let mut out: Vec<(&'static str, &'static str)> = text("TENTACLE_BENCH_MPV_OPTS")
+            .unwrap_or_default()
+            .split(';')
+            .filter_map(|pair| pair.split_once('='))
+            .map(|(name, value)| (leak(name.trim()), leak(value.trim())))
+            .collect();
+        if let Some(path) = text("TENTACLE_BENCH_MPV_LOG") {
+            out.push(("log-file", leak(&path)));
+        }
+        out
+    })
 }

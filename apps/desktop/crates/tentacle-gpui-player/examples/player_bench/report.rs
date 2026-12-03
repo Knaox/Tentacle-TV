@@ -35,6 +35,63 @@ pub async fn pause(cx: &AsyncApp, ms: u64) {
     cx.background_executor().timer(Duration::from_millis(ms)).await;
 }
 
+/// La mémoire du processus, en Mio. Linux : `/proc/self/status` (résidente, et sa part anonyme, de
+/// fichiers, partagée) et `smaps_rollup` (proportionnelle, privée) ; ailleurs, la résidente seule.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Memory {
+    pub rss: f64,
+    pub pss: f64,
+    pub private: f64,
+    pub anon: f64,
+    pub file: f64,
+    pub shmem: f64,
+    /// Ce que le noyau a sorti vers l'échange : à lire avec le reste quand l'hôte est sous pression.
+    pub swap: f64,
+}
+
+impl Memory {
+    pub fn now() -> Self {
+        let field = |text: &str, name: &str| {
+            text.lines()
+                .find_map(|line| line.strip_prefix(name))
+                .and_then(|rest| rest.trim_start_matches(':').split_whitespace().next()?.parse::<f64>().ok())
+                .map_or(0.0, |kib| kib / 1024.0)
+        };
+        let (Ok(status), Ok(rollup)) = (
+            std::fs::read_to_string("/proc/self/status"),
+            std::fs::read_to_string("/proc/self/smaps_rollup"),
+        ) else {
+            return Self {
+                rss: rss_mib(),
+                ..Default::default()
+            };
+        };
+        Self {
+            rss: field(&status, "VmRSS"),
+            pss: field(&rollup, "Pss"),
+            private: field(&rollup, "Private_Clean") + field(&rollup, "Private_Dirty"),
+            anon: field(&status, "RssAnon"),
+            file: field(&status, "RssFile"),
+            shmem: field(&status, "RssShmem"),
+            swap: field(&status, "VmSwap"),
+        }
+    }
+}
+
+impl std::fmt::Display for Memory {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "rss {:.0} Mio (pss {:.0}, privé {:.0} ; anonyme {:.0}, fichiers {:.0}, partagé {:.0}",
+            self.rss, self.pss, self.private, self.anon, self.file, self.shmem
+        )?;
+        if self.swap >= 1.0 {
+            write!(f, " ; échange {:.0}", self.swap)?;
+        }
+        write!(f, ")")
+    }
+}
+
 /// La mémoire résidente du processus, en Mio (`ps`).
 pub fn rss_mib() -> f64 {
     let out = std::process::Command::new("ps")
