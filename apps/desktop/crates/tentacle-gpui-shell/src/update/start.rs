@@ -7,6 +7,8 @@ use std::time::Duration;
 
 use tentacle_client::Client;
 use tentacle_core::app_update::kinds::InstallChannel;
+use tentacle_core::app_update::release::current_label;
+use tentacle_core::app_update::version::Version;
 use tentacle_core::app_update::{AppUpdateAnswer, AppUpdateEvent, AppUpdateIntent, AppUpdatePlan};
 use tentacle_core::door::Event;
 use tentacle_updater::layout::platform_key;
@@ -54,6 +56,7 @@ pub async fn drive(client: Client, data_dir: PathBuf, rt: tokio::runtime::Handle
             current: option_env!("TENTACLE_UPDATE_APP_VERSION")
                 .unwrap_or(crate::host::APP_VERSION)
                 .to_owned(),
+            current_build: super::build_number(),
             feed_channel: "stable".to_owned(),
             platform_key: key,
             install: InstallChannel::Manual {
@@ -86,8 +89,10 @@ pub async fn drive(client: Client, data_dir: PathBuf, rt: tokio::runtime::Handle
         args: args.clone(),
     });
     let (reports, inbox): (_, UnboundedReceiver<Report>) = unbounded_channel();
+    let build = super::build_number();
     let start = AppUpdateIntent::Start {
         current: current.clone(),
+        current_build: build,
         feed_channel: feed.channel.clone(),
         platform_key: here.platform_key.clone(),
         install: here.channel.clone(),
@@ -96,6 +101,10 @@ pub async fn drive(client: Client, data_dir: PathBuf, rt: tokio::runtime::Handle
     if client.ask(start).await.is_err() {
         return;
     }
+    // Le NOM de la sortie en service, tel que le moteur nomme celles qu'il fait préparer : la
+    // version, build compris sur le canal `dev` (« 1.50.0+1538123 ») — la période d'essai s'y fie.
+    let current =
+        Version::parse(&current).map_or(current.clone(), |version| current_label(&version, build, &feed.channel));
     super::trial::begin(&client, installer.as_ref(), &current).await;
     let Ok(http) = reqwest::Client::builder()
         .connect_timeout(Duration::from_secs(15))

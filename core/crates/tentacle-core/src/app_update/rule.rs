@@ -10,6 +10,9 @@
 //! - OBLIGATOIRE (`critical`, ou version courante sous le plancher `minVersion`) : un écran
 //!   plein, sans échappatoire.
 //!
+//! Canal de DÉVELOPPEMENT (`dev`, `release.rs`) : à version égale, un BUILD supérieur est une
+//! mise à jour NORMALE — jamais plus. Sur `stable` et `beta`, le build n'est pas lu.
+//!
 //! JAMAIS de blocage sans réseau, sur un flux refusé ou rejoué, sans archive pour cet
 //! appareil, pour une version revenue en arrière, ni tant que la boutique ne SERT pas
 //! une version qui lève le blocage.
@@ -17,6 +20,7 @@
 pub use super::kinds::{ButtonAction, Device, FeedReading, InstallChannel, Phase, Prompt};
 use super::manifest::Level;
 use super::memory::DeviceMemory;
+use super::release::{builds_count, release_label};
 use super::version::Version;
 
 /// Choix par défaut de la cheffe (14/11), à trancher par Damien — une ligne chacun.
@@ -31,7 +35,9 @@ pub const MANDATORY_BLOCKS_WITHOUT_SELF_REPLACE: bool = true;
 
 pub struct RuleInput<'a> {
     pub current: &'a Version,
-    /// Le canal du flux (« stable », « beta »).
+    /// Le numéro de build de l'app en service (0 : inconnu). Lu sur le canal `dev` seulement.
+    pub current_build: u64,
+    /// Le canal du flux (« stable », « beta », « dev »).
     pub feed_channel: &'a str,
     pub install: &'a InstallChannel,
     /// La clé de l'archive de CET appareil dans `Manifest::assets`.
@@ -53,6 +59,9 @@ pub struct Verdict {
     pub action: ButtonAction,
     /// La version que cet appareil peut recevoir.
     pub target: Option<Version>,
+    /// Le NOM de cette sortie (`release_label` : la version, build compris sur le canal `dev`) —
+    /// ce que le pilote prépare et ce que l'appareil retient ; vide : aucune.
+    pub release: String,
     /// Une version plus récente existe ici (Réglages › À propos), même si rien ne s'affiche.
     pub available: bool,
     /// Télécharger, vérifier et préparer en fond (canal hors boutique).
@@ -108,26 +117,36 @@ pub fn decide(input: &RuleInput<'_>) -> Verdict {
     let (current, self_replace) = (input.current, *input.install == InstallChannel::SelfReplace);
     // Ce que CET appareil peut recevoir : la version du flux s'il a son archive, ou ce
     // que sa boutique sert aujourd'hui.
-    let (target, installable) = match input.install {
+    // Le build ne compte que sur le canal `dev`, et jamais pour une boutique (elle a les siens).
+    let (target, installable, build) = match input.install {
         InstallChannel::Store { store } => match manifest.stores.get(store) {
-            Some(entry) => (entry.version.clone(), true),
+            Some(entry) => (entry.version.clone(), true, 0),
             None => return none("store-not-serving"),
         },
         _ => (
             manifest.version.clone(),
             manifest.assets.contains_key(input.platform_key),
+            if builds_count(input.feed_channel) {
+                manifest.build
+            } else {
+                0
+            },
         ),
     };
-    if target <= *current {
+    // Canal `dev` : la MÊME version, reconstruite plus tard — une mise à jour normale.
+    let rebuilt = target == *current && build > input.current_build;
+    if target <= *current && !rebuilt {
         let behind = manifest.version > *current;
         return none(if behind { "store-not-serving" } else { "up-to-date" });
     }
-    if input.memory.is_bad(&target) {
+    let release = release_label(&target, build);
+    if input.memory.is_bad(&release) {
         return none("rolled-back");
     }
     let below_floor = manifest.min_version.as_ref().is_some_and(|floor| current < floor);
     let critical = manifest.level == Level::Mandatory;
-    let mandatory = below_floor || critical;
+    // Un build de plus n'est jamais obligatoire ni important : le niveau parle d'une VERSION.
+    let mandatory = !rebuilt && (below_floor || critical);
     // Installer `target` lève-t-il le blocage ? (Une boutique en retard ne le lève pas.)
     let cures = manifest
         .min_version
@@ -137,12 +156,13 @@ pub fn decide(input: &RuleInput<'_>) -> Verdict {
     let base = Verdict {
         action: action_of(input.install),
         target: Some(target.clone()),
+        release: release.clone(),
         available: true,
         ..Verdict::default()
     };
     if !installable {
         // Aucune archive pour cet appareil : une obligatoire le DIT, sans bloquer ; une autre se tait.
-        let key = target.to_string();
+        let key = release;
         let told = mandatory && !input.memory.snoozed(&key, input.now) && !input.device.playing;
         return Verdict {
             prompt: if told { Prompt::Insist } else { Prompt::None },
@@ -173,18 +193,17 @@ pub fn decide(input: &RuleInput<'_>) -> Verdict {
     let ready = !self_replace || matches!(input.device.phase, Phase::Ready | Phase::Applying);
     // Traverse-t-on une importante ? La version elle-même, une importante publiée entre-temps
     // (`majorSince`), ou une obligatoire que la boutique ne sert pas encore.
-    let self_important = manifest.level == Level::Important && target >= manifest.version;
+    let self_important = !rebuilt && manifest.level == Level::Important && target >= manifest.version;
     let crossed = manifest
         .major_since
         .as_ref()
         .filter(|since| current < *since && **since <= target);
     let reference = match (mandatory, self_important, crossed) {
-        (true, _, _) | (false, true, _) => Some(target.clone()),
-        (false, false, Some(since)) => Some(since.clone()),
+        (true, _, _) | (false, true, _) => Some(release.clone()),
+        (false, false, Some(since)) => Some(since.to_string()),
         (false, false, None) => None,
     };
-    if let Some(reference) = reference {
-        let key = reference.to_string();
+    if let Some(key) = reference {
         let (prompt, reason) = match () {
             () if input.memory.snoozed(&key, input.now) => (Prompt::None, "important-snoozed"),
             () if !ready => (Prompt::None, "preparing"),
@@ -203,7 +222,7 @@ pub fn decide(input: &RuleInput<'_>) -> Verdict {
             ..base
         };
     }
-    let key = target.to_string();
+    let key = release;
     let (prompt, reason) = match () {
         () if input.quiet => (Prompt::None, "normal-quiet"),
         () if !NORMAL_INFORMS_BY_DEFAULT => (Prompt::None, "normal-silent"),

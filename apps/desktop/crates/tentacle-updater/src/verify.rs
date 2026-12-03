@@ -16,6 +16,7 @@ use crate::layout::Install;
 /// Ce que la copie préparée doit être.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Expected {
+    /// Le nom de la sortie : la version, suivie de « +build » sur le canal `dev`.
     pub version: String,
     /// macOS : l'identifiant du paquet en cours ; vide ailleurs.
     pub bundle_id: String,
@@ -143,7 +144,9 @@ mod platform {
         if bundle_identifier(staged).as_deref() != Some(expected.bundle_id.as_str()) {
             return Err("bundle-id".to_owned());
         }
-        if bundle_version(staged).as_deref() != Some(expected.version.as_str()) {
+        // Le paquet porte la VERSION ; le « +build » du canal `dev` n'en fait pas partie.
+        let version = expected.version.split('+').next().unwrap_or_default();
+        if bundle_version(staged).as_deref() != Some(version) {
             return Err("version".to_owned());
         }
         // Une version qui ne s'ouvrirait pas sur CE Mac ne se pose pas (à la fermeture,

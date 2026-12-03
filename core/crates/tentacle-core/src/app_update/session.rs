@@ -8,39 +8,13 @@
 use super::manifest::{Manifest, parse_manifest};
 use super::memory::{DeviceMemory, MEMORY_KEY, QUIET_KEY, quiet_on};
 use super::rule::{Device, FeedReading, InstallChannel, Phase, RuleInput, Verdict, decide};
+pub use super::started::Started;
 use super::store_listing::listing_reading;
 use super::version::Version;
 use super::view::{AppUpdateView, ViewInput, view_of};
 use super::{AppUpdateAsset, AppUpdateCommand, AppUpdateEvent, AppUpdatePlan, FeedTold};
 use crate::context::CoreContext;
 use crate::door::Event;
-
-/// Ce que le pilote dit de l'installation, une fois par lancement.
-pub struct Started {
-    pub(super) current: Version,
-    feed_channel: String,
-    platform_key: String,
-    pub(super) install: InstallChannel,
-    pub(super) enabled: bool,
-}
-
-impl Started {
-    pub fn new(
-        current: &str,
-        feed_channel: String,
-        platform_key: String,
-        install: InstallChannel,
-        enabled: bool,
-    ) -> Option<Self> {
-        Some(Self {
-            current: Version::parse(current)?,
-            feed_channel,
-            platform_key,
-            install,
-            enabled,
-        })
-    }
-}
 
 #[derive(Default)]
 pub struct Session {
@@ -80,6 +54,7 @@ impl Session {
         };
         decide(&RuleInput {
             current: &started.current,
+            current_build: started.current_build,
             feed_channel: &started.feed_channel,
             install: &started.install,
             platform_key: &started.platform_key,
@@ -102,7 +77,7 @@ impl Session {
         let fallback = InstallChannel::SelfReplace;
         view_of(&ViewInput {
             enabled: self.started.as_ref().is_some_and(|started| started.enabled),
-            current: self.started.as_ref().map(|s| s.current.to_string()).unwrap_or_default(),
+            current: self.started.as_ref().map(Started::label).unwrap_or_default(),
             install: self.started.as_ref().map_or(&fallback, |started| &started.install),
             feed: &self.feed,
             verdict: &self.verdict(now),
@@ -120,10 +95,9 @@ impl Session {
     fn plan(&self, now: i64) -> AppUpdatePlan {
         let verdict = self.verdict(now);
         let asset = |started: &Started| {
-            let (manifest, target) = (self.manifest()?, verdict.target.as_ref()?);
-            let asset = manifest.assets.get(&started.platform_key)?;
+            let asset = self.manifest()?.assets.get(&started.platform_key)?;
             Some(AppUpdateAsset {
-                version: target.to_string(),
+                version: verdict.release.clone(),
                 url: asset.url.clone(),
                 sha256: asset.sha256.clone(),
                 size: asset.size,

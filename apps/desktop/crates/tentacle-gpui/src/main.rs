@@ -8,10 +8,12 @@ mod settings_slots;
 use tentacle_gpui_shell::{Launch, launch};
 
 fn main() {
-    // Ce que ce binaire porte (la connexion directe à Jellyfin, H-11), pour les paquets et le
-    // pré-vol de la livraison : écrit, puis rien d'autre — ni fenêtre, ni moteur.
+    // Ce que ce binaire porte (la connexion directe à Jellyfin, H-11 ; son numéro de build et le
+    // canal de ses mises à jour), pour les paquets et le pré-vol de la livraison : écrit, puis
+    // rien d'autre — ni fenêtre, ni moteur.
     if std::env::args().nth(1).as_deref() == Some("--build-info") {
-        println!("{}", tentacle_gpui_accounts::build_info_json());
+        let accounts = tentacle_gpui_accounts::build_info_json();
+        println!("{}", tentacle_gpui_shell::build_info_json(&accounts));
         return;
     }
     // Une panique SORT (code 101) au lieu d'avorter : un avortement fait surgir le dialogue

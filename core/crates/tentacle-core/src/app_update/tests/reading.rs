@@ -149,7 +149,11 @@ fn the_device_memory_survives_a_damaged_text() {
     memory.accept(50);
     memory.accept(20);
     assert_eq!((memory.bad_versions.len(), memory.last_issued_at), (1, 50));
-    assert!(memory.is_bad(&v("1.51.0")) && !memory.is_bad(&v("1.51.1")));
+    assert!(memory.is_bad("1.51.0") && !memory.is_bad("1.51.1"));
+    // Canal `dev` : une sortie se retient avec son build — le build suivant n'est pas « mauvais ».
+    memory.remember_bad("1.51.0+1538123");
+    assert!(memory.is_bad("1.51.0+1538123") && !memory.is_bad("1.51.0+1538124"));
+    memory.bad_versions.pop();
     assert_eq!(DeviceMemory::read(Some(&memory.text())), memory);
     for damaged in [None, Some("{"), Some("[]"), Some(r#"{"badVersions":7}"#)] {
         assert_eq!(DeviceMemory::read(damaged), DeviceMemory::default());

@@ -14,14 +14,14 @@ use super::rule::{ButtonAction, FeedReading, InstallChannel, Phase, Prompt, Verd
 pub struct AppUpdateView {
     /// Le moteur de mise à jour existe-t-il dans ce paquet (flux et clé compilés) ?
     pub enabled: bool,
-    /// La version en service.
+    /// La version en service (build compris sur le canal `dev`).
     pub current: String,
     pub prompt: Prompt,
     pub level: Level,
     pub action: ButtonAction,
     /// Comment cette installation se met à jour (ce que l'écran explique).
     pub install: InstallChannel,
-    /// La version proposée ; vide : aucune.
+    /// La version proposée (build compris sur le canal `dev` : « 1.50.0+1538123 ») ; vide : aucune.
     pub version: String,
     pub notes: Localized,
     /// Obligatoire : pourquoi on ne peut pas continuer (texte du manifeste signé).
@@ -100,7 +100,7 @@ pub fn view_of(input: &ViewInput<'_>) -> AppUpdateView {
         level: verdict.level,
         action: verdict.action,
         install: input.install.clone(),
-        version: verdict.target.as_ref().map(ToString::to_string).unwrap_or_default(),
+        version: verdict.release.clone(),
         notes: manifest.map(|m| m.notes.clone()).unwrap_or_default(),
         reason: manifest.map(|m| m.reason.clone()).unwrap_or_default(),
         has_notes_page: manifest.is_some_and(|m| !m.notes_url.is_empty()),
