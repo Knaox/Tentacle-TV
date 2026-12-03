@@ -65,7 +65,10 @@ objc2-quartz-core = { version = "=0.3.2", default-features = false, features = [
 gpui_apple = { package = "gpui-pre-apple", version = "=0.3.11" }
 # L'allocateur du bureau (session `memoire`, vague 3) : le code Rust ne partage plus ses pages avec
 # le cache de mpv, et mimalloc rend au système ce qu'il libère (purge toutes les 4 s).
-mimalloc = { version = "=0.1.52", default-features = false }
+# `no_thp` (Linux, sans effet ailleurs) : sans pages énormes transparentes. mimalloc 3 les demande
+# pour son arène : chaque zone de 2 Mo touchée restait entière en mémoire — 82 → 45 Mo anonymes à
+# l'écran de connexion (03/12). Il les coupe pour tout le processus (`PR_SET_THP_DISABLE`).
+mimalloc = { version = "=0.1.52", default-features = false, features = ["no_thp"] }
 # L'icône de la marque dans l'exécutable Windows (`tentacle-gpui/build.rs`, F-10) : la version que GPUI tire déjà.
 embed-resource = "=3.0.12"
 smallvec = "=1.16.4"
