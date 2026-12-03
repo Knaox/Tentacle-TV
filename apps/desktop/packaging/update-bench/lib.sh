@@ -44,7 +44,7 @@ kwin_stop() {
 bench_env() {
   env -u DISPLAY -u WAYLAND_SOCKET WAYLAND_DISPLAY="$sock" XDG_SESSION_TYPE=wayland \
     DBUS_SESSION_BUS_ADDRESS="$(cat "$bench/kwin/dbus-addr")" \
-    PULSE_SERVER=unix:/nonexistent TENTACLE_MUTE=1 TENTACLE_VAULT=memory "$@"
+    PULSE_SERVER=unix:/nonexistent TENTACLE_MUTE=1 TENTACLE_VAULT="${bench_vault:-memory}" "$@"
 }
 
 serve_start() { # <dossier>
@@ -116,6 +116,27 @@ wait_until() { # <secondes> <ce qu'on attend> <commande…>
 view_is() { [[ "$(view "$1")" == "$2" ]]; }
 # <secondes> <champ> <valeur>
 wait_view() { wait_until "$1" "vue : $2 = $3" view_is "$2" "$3" || { echo "    (lu : $2 = $(view "$2"))"; return 1; }; }
+
+# L'adresse où l'app se trouve (canal de banc).
+bench_route() {
+  python3 "$root/apps/desktop/bench/ask.py" "$bench_port" '{"op":"state"}' 2>/dev/null \
+    | python3 -c 'import json, sys; print(json.load(sys.stdin).get("route", ""))' 2>/dev/null || true
+}
+
+# Le VRAI clic sur « Mettre à jour » (canal de banc) : le bouton est ancré en bas à droite de la fenêtre.
+click_update() {
+  python3 -c '
+import json, socket, sys
+with socket.create_connection(("127.0.0.1", int(sys.argv[1])), timeout=30) as channel:
+    stream = channel.makefile("rw")
+    def ask(**request):
+        stream.write(json.dumps(request) + "\n"); stream.flush()
+        return json.loads(stream.readline())
+    window = ask(op="state")["window"]
+    x, y = window["width"] - 91, window["height"] - 88
+    print(window, x, y, ask(op="pointer", x=x, y=y), ask(op="click", x=x, y=y))
+' "$bench_port" >"$logs/clic.txt" 2>&1 || true
+}
 
 sha_of() { sha256sum "$1" | cut -d' ' -f1; }
 

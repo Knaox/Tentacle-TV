@@ -12,8 +12,9 @@ trois niveaux ; de la même version et de builds différents pour le canal `dev`
 ## Linux — voir la mise à jour de ses yeux (03/12 : le banc a tout joué dans un KWin virtuel)
 
 Le banc local (`update-bench/linux.sh`) a prouvé, sans rien afficher : l'avis, l'échange, la relance,
-la période d'essai, le retour arrière, la pose à la fermeture, et les refus (archive corrompue,
-build identique ou inférieur). Reste ce qu'il ne peut pas juger — l'app sur TA session :
+la période d'essai, le retour arrière, la pose à la fermeture, les refus (archive corrompue, build
+identique ou inférieur), un vrai clic sur le bouton — et le même clic dans une session connectée
+(`run connected`), l'app revenant sur la page d'avant. Reste ce qu'il ne peut pas juger — l'app sur TA session :
 
 ```bash
 export CARGO_TARGET_DIR=~/.cache/tentacle-desktop/target

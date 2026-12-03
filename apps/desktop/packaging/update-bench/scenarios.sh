@@ -35,28 +35,40 @@ scenario_nominal() {
   finish
 }
 
-# Le VRAI clic sur « Mettre à jour » (canal de banc) : le bouton est ancré en bas à droite de la fenêtre.
 scenario_click() {
   begin click
   publish "$((n + 1))" "$bench/dist-$((n + 1))/$appimage_name"
   app_start
   check "l'avis paraît" wait_view 60 prompt propose
   sleep 2
-  python3 -c '
-import json, socket, sys
-with socket.create_connection(("127.0.0.1", int(sys.argv[1])), timeout=30) as channel:
-    stream = channel.makefile("rw")
-    def ask(**request):
-        stream.write(json.dumps(request) + "\n"); stream.flush()
-        return json.loads(stream.readline())
-    window = ask(op="state")["window"]
-    x, y = window["width"] - 91, window["height"] - 88
-    print(window, x, y, ask(op="pointer", x=x, y=y), ask(op="click", x=x, y=y))
-' "$bench_port" >"$logs/clic.txt" 2>&1 || true
+  click_update
   check "un clic sur « Mettre à jour » : l'assistant échange les copies" wait_until 40 "échange" helper_said "$label_next en place"
   check "l'app revient seule en $label_next" wait_view 40 current "$label_next"
   pgrep -af -- "--user-data=$profile" >"$logs/relance.txt" || true
   check "sur l'écran où l'on était (la connexion)" grep -q -- "--resume-route=/login" "$logs/relance.txt"
+  check "elle tient : ancienne copie effacée" wait_until 40 "ancienne copie effacée" no_leftover
+  finish
+}
+
+# Dans une SESSION CONNECTÉE (hors de la liste par défaut) : TENTACLE_UPDATE_BENCH_PROFILE=<profil>, ouvert
+# avec le coffre en fichier. Le profil n'est ni copié ni lu ; il garde un dossier `update/` après coup.
+scenario_connected() {
+  [[ -n "${TENTACLE_UPDATE_BENCH_PROFILE:-}" ]] || { echo "connected : TENTACLE_UPDATE_BENCH_PROFILE=<profil connecté>" >&2; return 0; }
+  begin connected
+  publish "$((n + 1))" "$bench/dist-$((n + 1))/$appimage_name"
+  app_start
+  check "l'avis paraît dans l'app connectée" wait_view 60 prompt propose
+  sleep 3
+  check "l'app est bien connectée (pas l'écran de connexion)" test "$(bench_route)" != /login
+  python3 "$root/apps/desktop/bench/ask.py" "$bench_port" '{"op":"go","route":"/about"}' '{"op":"waitCalm"}' >"$logs/go.txt" 2>&1 || true
+  sleep 1; shot avis
+  click_update
+  check "un clic sur « Mettre à jour » : l'AppImage installée devient le build $((n + 1))" wait_until 40 "échange" installed_is "$(sha_next)"
+  check "l'app revient seule en $label_next" wait_view 40 current "$label_next"
+  sleep 4
+  echo "    adresse après la relance : $(bench_route)"
+  check "sur la page où l'on était, session gardée (/about)" test "$(bench_route)" = /about
+  shot apres
   check "elle tient : ancienne copie effacée" wait_until 40 "ancienne copie effacée" no_leftover
   finish
 }

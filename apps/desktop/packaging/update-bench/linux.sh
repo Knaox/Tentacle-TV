@@ -11,6 +11,7 @@
 #   same      flux au MÊME build : rien          lower   flux à un build INFÉRIEUR : rien
 #   dies      le build suivant meurt au démarrage : retour à N, « annulée », plus jamais proposé
 #   quit      copie prête, app QUITTÉE sans cliquer : posée à la fermeture, N+1 au lancement suivant
+#   connected (à demander : `run connected`) le clic, dans une session CONNECTÉE (_PROFILE=<profil>)
 #
 #   CARGO_TARGET_DIR=<le tien> bash apps/desktop/packaging/update-bench/linux.sh all     (build + tous)
 #   … linux.sh build | run [parcours…]
@@ -79,7 +80,13 @@ begin() { # <parcours>
   name="$1"
   run="$(mktemp -d "$bench/run/$name.XXXXXX")"
   logs="$bench/logs/$name"
-  install="$run/install"; profile="$run/profile"
+  install="$run/install"; profile="$run/profile"; bench_vault=memory
+  if [[ "$name" == connected ]]; then
+    # Une session connectée : son profil, son coffre en fichier ; ce qu'un passage d'avant y a écrit ne compte pas.
+    profile="$TENTACLE_UPDATE_BENCH_PROFILE"; bench_vault=file
+    mkdir -p "$profile/update"
+    echo '{}' >"$profile/update/view.json"
+  fi
   mkdir -p "$install" "$profile/update" "$run/www" "$logs"
   : >"$logs/app.log"
   cp --reflink=auto "$bench/dist-$n/$appimage_name" "$install/$appimage_name"
@@ -136,5 +143,5 @@ case "${1:-all}" in
   build) build_one "$n"; build_one "$((n + 1))" ;;
   run) shift; run_all "$@" ;;
   all) build_one "$n"; build_one "$((n + 1))"; run_all ;;
-  *) sed -n '2,26p' "$0"; exit 64 ;;
+  *) sed -n '2,27p' "$0"; exit 64 ;;
 esac

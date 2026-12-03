@@ -85,7 +85,7 @@ la règle lit le champ `build` du manifeste et le build compilé dans l'app :
 - même version, build égal, inférieur ou absent → rien ; une version plus récente → la règle de toujours ;
 - la sortie se NOMME « 1.50.0+1538123 » partout où l'appareil la retient (avis déjà vu, sortie
   revenue en arrière, copie préparée, `probation.json`) : un build qui n'a pas démarré n'est plus
-  proposé, le suivant l'est. L'avis et « À propos » montrent ce nom.
+  proposé, le suivant l'est. L'avis montre ce nom (« À propos » garde la version seule).
 
 Sur `stable` et `beta`, le build n'est jamais lu, et une sortie garde son nom d'avant (« 1.51.0 »).
 Une boutique (TestFlight, Microsoft Store) a ses propres builds : celui du flux n'y compte pas.
