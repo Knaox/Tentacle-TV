@@ -1,10 +1,19 @@
 //! Le PiP de Linux (Wayland), côté lecteur : la fenêtre naît en SUPERPOSITION dans un coin de
 //! l'écran (`pip/linux_window.rs`), la vidéo lui est prêtée ; un glisser franc vers un autre coin
-//! la ROUVRE là (la vidéo passe de l'une à l'autre, puis l'ancienne se ferme) ; la taille (molette)
-//! change sur place. Pas d'animation : le compositeur pose la fenêtre, rien ne la déplace. Le
-//! dernier coin choisi sert au PiP suivant de la session.
+//! la ROUVRE là (la vidéo passe de l'une à l'autre, puis l'ancienne se ferme) ; la taille (molette,
+//! bord tiré) change sur place. Pas d'animation : le compositeur pose la fenêtre, rien ne la
+//! déplace. Le dernier coin choisi sert au PiP suivant de la session.
+//!
+//! Changer de taille, en trois temps : la taille est DEMANDÉE (`resize_pip_linux` — GPUI la pose
+//! au tour suivant, sans attendre le compositeur) ; quand la fenêtre l'a prise (`pip_configured`),
+//! l'image prêtée s'y range, appliquée AVEC le dépôt suivant de la fenêtre, celui qui porte sa
+//! nouvelle taille (sous-surface synchrone : l'image ne devance ni ne suit son cadre d'une trame —
+//! ordre relu à la trace `WAYLAND_DEBUG`) ; la main posée (`SETTLE`), la sous-surface redevient
+//! libre et mpv rend à la nouvelle taille — une seule chaîne d'images refaite par geste, pas une
+//! par point tiré.
 
 use std::cell::Cell;
+use std::time::Duration;
 
 use gpui::layer_shell::{KeyboardInteractivity, Layer, LayerShellOptions};
 use gpui::{
@@ -13,6 +22,7 @@ use gpui::{
 };
 
 use crate::contract::PipRequest;
+use crate::pip::resize::Lead;
 use crate::pip::rules::{self, Box2};
 use crate::pip::{Corner, PipLabels, PipSnapshot, PipView, PipWindow};
 
@@ -29,27 +39,12 @@ pub(crate) fn last_corner() -> Corner {
     LAST_CORNER.with(Cell::get)
 }
 
-/// L'écran (son rectangle, en points) : celui que GPUI dit principal — le compositeur pose la
-/// fenêtre sur l'écran actif, de taille voisine dans les montages courants.
-fn screen(cx: &gpui::App) -> Box2 {
-    cx.primary_display()
-        .map(|display| {
-            let b = display.bounds();
-            Box2 {
-                x: 0.0,
-                y: 0.0,
-                width: f64::from(f32::from(b.size.width)),
-                height: f64::from(f32::from(b.size.height)),
-            }
-        })
-        .filter(|b| b.width > 0.0 && b.height > 0.0)
-        .unwrap_or(Box2 {
-            x: 0.0,
-            y: 0.0,
-            width: 1920.0,
-            height: 1080.0,
-        })
-}
+/// Sans geste depuis ce délai, le changement de taille est posé : mpv rend à la nouvelle taille.
+const SETTLE: Duration = Duration::from_millis(60);
+
+/// L'écran de la fenêtre PiP : celui de l'application, puis celui qu'elle dit.
+#[path = "pip_screen.rs"]
+mod screen;
 
 impl Inner {
     /// Fait de `window` (née en superposition) la fenêtre PiP et lui prête la vidéo. `false` : la
@@ -67,6 +62,19 @@ impl Inner {
         self.pip = Some(pip);
         self.update(|s| s.pip_active = true);
         true
+    }
+
+    /// Le changement de taille est posé : la sous-surface redevient libre, mpv rend à `px`.
+    fn settle_lent(&mut self, px: Option<(u32, u32)>) {
+        if self.pip.is_none() {
+            return; // la vidéo est rentrée entre-temps
+        }
+        if let Some(surface) = self.surface.as_deref_mut() {
+            surface.settle_lent();
+        }
+        if let Some(px) = px {
+            self.set_output_size(px);
+        }
     }
 }
 
@@ -96,7 +104,9 @@ impl Player {
         poster: Option<String>,
         cx: &mut Context<Self>,
     ) -> bool {
-        let area = screen(cx);
+        // Sur l'écran de l'application ; une fenêtre PiP déjà ouverte (un autre coin) garde le sien.
+        let (display_id, home) = screen::target(cx);
+        let area = self.inner.pip.as_ref().map(|pip| pip.area()).unwrap_or(home);
         let (w, h) = crate::pip::linux_window_size(video, self.inner.picture_aspect(), &area);
         let margin = px(rules::MARGIN as f32);
         let options = WindowOptions {
@@ -106,6 +116,7 @@ impl Player {
             ))),
             titlebar: None,
             focus: false,
+            display_id,
             kind: WindowKind::LayerShell(LayerShellOptions {
                 namespace: "tentacle-pip".into(),
                 layer: Layer::Overlay,
@@ -123,10 +134,12 @@ impl Player {
         };
         let snapshot = PipSnapshot::of(self.state());
         let signals = self.pip_tx.clone();
-        let opened = cx.open_window(options, move |_, cx| {
+        let opened = cx.open_window(options, move |window, cx| {
             cx.new(|cx| {
                 let mut view = PipView::new(snapshot, signals, title, false, cx);
                 view.poster = poster;
+                view.grips = corner.grips();
+                view.watch_size(window, cx);
                 view
             })
         });
@@ -144,6 +157,8 @@ impl Player {
         if let Some(old) = self.pip_window.replace(handle) {
             close_window(old, cx);
         }
+        // La vidéo est posée avec la première image de la fenêtre, puis rendue à elle-même.
+        self.settle_pip_soon(None, cx);
         true
     }
 
@@ -167,15 +182,62 @@ impl Player {
         self.open_pip_linux(corner, video, title, poster, cx);
     }
 
-    /// La fenêtre PiP prend la taille de `to` (sur place) ; la vidéo prêtée et mpv suivent.
+    /// Un cran de molette : la taille visée, sur l'écran où la fenêtre est vraiment.
+    pub(crate) fn pip_wheel_target(&mut self, factor: f64, cx: &mut Context<Self>) -> Option<Box2> {
+        self.refresh_pip_area(cx);
+        let pip = self.inner.pip.as_mut()?;
+        let (width, _) = pip.video_size();
+        Some(pip.retarget(pip.mode(), (width * factor, 0.0)))
+    }
+
+    /// La main tire un bord : elle demande une fenêtre de `width` × `height` points.
+    pub(crate) fn pip_pulled(&mut self, lead: Lead, width: f64, height: f64, cx: &mut Context<Self>) {
+        self.refresh_pip_area(cx);
+        let Some(pip) = self.inner.pip.as_ref() else { return };
+        let to = pip.pulled(lead, (width, height));
+        if (to.width, to.height) != pip.size() {
+            self.resize_pip_linux(to, cx);
+        }
+    }
+
+    /// La taille de `to` est DEMANDÉE (sur place) ; l'image suivra la fenêtre quand elle l'aura
+    /// prise (`pip_configured`).
     pub(crate) fn resize_pip_linux(&mut self, to: Box2, cx: &mut Context<Self>) {
         let Some(pip) = self.inner.pip.as_ref() else { return };
-        pip.place(&to);
+        pip.request(&to);
         if let Some(handle) = self.pip_window {
             let _ = handle.update(cx, |_, window, _| {
                 window.resize(size(px(to.width as f32), px(to.height as f32)));
+                // La demande part avec le dépôt suivant de la fenêtre : qu'il y en ait un.
+                window.refresh();
             });
         }
-        self.inner.fit_lent();
+    }
+
+    /// La fenêtre a pris cette taille : l'image prêtée s'y range, appliquée avec le dépôt suivant
+    /// de la fenêtre ; la sortie de mpv suit une fois la main posée.
+    pub(crate) fn pip_configured(&mut self, width: f64, height: f64, cx: &mut Context<Self>) {
+        if !self
+            .inner
+            .pip
+            .as_ref()
+            .is_some_and(|pip| pip.configured((width, height)))
+        {
+            return;
+        }
+        let px = self.inner.surface.as_deref_mut().and_then(|s| s.fit_lent());
+        if let Some(handle) = self.pip_window {
+            let _ = handle.update(cx, |_, window, _| window.refresh());
+        }
+        self.settle_pip_soon(px, cx);
+    }
+
+    /// Dans `SETTLE`, sauf nouveau changement (la tâche lâchée s'arrête) : la sous-surface
+    /// redevient libre et mpv rend à `px`.
+    fn settle_pip_soon(&mut self, px: Option<(u32, u32)>, cx: &mut Context<Self>) {
+        self.pip_motion = Some(cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(SETTLE).await;
+            let _ = this.update(cx, |player, _| player.inner.settle_lent(px));
+        }));
     }
 }

@@ -1,8 +1,12 @@
 //! Ce que la fenêtre PiP de Windows demande au système et que GPUI ne donne pas, par une sous-classe
 //! de sa fenêtre (`SetWindowSubclass` : la procédure de GPUI reste derrière) :
 //! - les BORDS : une bande de 6 DIP répond aux zones de redimensionnement (`pip_windows.cpp`,
-//!   `kResizeBandDip`) — une fenêtre sans bordure n'en a pas ;
-//! - la GARDE du geste (`WM_SIZING`, `pip_resize_guard`) : le ratio de l'image, la largeur minimale ;
+//!   `kResizeBandDip`) — une fenêtre sans bordure n'en a pas ; l'appui sur un bord va DROIT au
+//!   système, sans passer par GPUI (il le remettrait à la vue, qui lancerait le glisser de la
+//!   fenêtre : `ReleaseCapture` annulait le redimensionnement — la fenêtre se déplaçait) ;
+//! - la GARDE du geste (`WM_SIZING`) : la règle commune du tirage (`resize::pulled_box` — le ratio
+//!   de l'image, les bornes, le bord d'en face immobile) ; le geste fini (`WM_EXITSIZEMOVE`), la
+//!   largeur choisie est retenue ;
 //! - la TAILLE suivie (`WM_SIZE`) : la sortie de mpv prend celle de la fenêtre ;
 //! - le GLISSER (fenêtre flottante) : demandé par la vue, joué APRÈS son évènement (message posté),
 //!   jamais au milieu de la distribution de GPUI.
@@ -13,11 +17,14 @@ use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM};
 use windows::Win32::UI::Input::KeyboardAndMouse::ReleaseCapture;
 use windows::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass};
 use windows::Win32::UI::WindowsAndMessaging::{
-    HTBOTTOM, HTBOTTOMLEFT, HTBOTTOMRIGHT, HTCAPTION, HTLEFT, HTRIGHT, HTTOP, HTTOPLEFT, HTTOPRIGHT, PostMessageW,
-    SC_MOVE, SendMessageW, WM_APP, WM_NCHITTEST, WM_SIZE, WM_SIZING, WM_SYSCOMMAND, WMSZ_BOTTOM, WMSZ_BOTTOMLEFT,
-    WMSZ_LEFT, WMSZ_TOP, WMSZ_TOPLEFT, WMSZ_TOPRIGHT,
+    DefWindowProcW, HTBOTTOM, HTBOTTOMLEFT, HTBOTTOMRIGHT, HTCAPTION, HTLEFT, HTRIGHT, HTTOP, HTTOPLEFT, HTTOPRIGHT,
+    PostMessageW, SC_MOVE, SendMessageW, WM_APP, WM_EXITSIZEMOVE, WM_NCHITTEST, WM_NCLBUTTONDBLCLK, WM_NCLBUTTONDOWN,
+    WM_SIZE, WM_SIZING, WM_SYSCOMMAND, WMSZ_BOTTOM, WMSZ_BOTTOMLEFT, WMSZ_LEFT, WMSZ_RIGHT, WMSZ_TOP, WMSZ_TOPLEFT,
+    WMSZ_TOPRIGHT,
 };
 
+use super::resize::{self, Grip};
+use super::rules::{Box2, WidthLimits};
 use super::windows_geometry::{scale_of, window_rect};
 use super::windows_ops::{Op, Ops, WM_PIP_OPS};
 
@@ -29,8 +36,12 @@ const SUBCLASS_ID: usize = 0x5049_5021;
 
 struct HookData {
     aspect: Cell<f64>,
-    min_width_px: Cell<f64>,
+    /// Les bornes de la largeur, en PIXELS d'écran.
+    limits: Cell<WidthLimits>,
+    /// La main a changé la taille pendant le geste en cours (un simple déplacement : non).
+    sized: Cell<bool>,
     on_resize: Box<dyn Fn()>,
+    on_resize_end: Box<dyn Fn()>,
     ops: Ops,
 }
 
@@ -40,11 +51,23 @@ pub(super) struct Hooks {
 }
 
 impl Hooks {
-    pub(super) fn install(hwnd: HWND, aspect: f64, on_resize: Box<dyn Fn()>) -> Option<Self> {
+    /// `on_resize` : la fenêtre a changé de taille ; `on_resize_end` : un bord tiré est lâché.
+    pub(super) fn install(
+        hwnd: HWND,
+        aspect: f64,
+        on_resize: Box<dyn Fn()>,
+        on_resize_end: Box<dyn Fn()>,
+    ) -> Option<Self> {
         let data = Box::into_raw(Box::new(HookData {
             aspect: Cell::new(aspect),
-            min_width_px: Cell::new(super::rules::MIN_VIDEO_WIDTH * scale_of(hwnd)),
+            // Jusqu'aux bornes du mode (`set_guard`, posées à l'adoption) : le minimum seul.
+            limits: Cell::new(WidthLimits {
+                min: super::rules::MIN_VIDEO_WIDTH * scale_of(hwnd),
+                max: f64::MAX,
+            }),
+            sized: Cell::new(false),
             on_resize,
+            on_resize_end,
             ops: Ops::default(),
         }));
         // SAFETY : HWND vivant, fil de l'interface ; `data` vit jusqu'à `remove`.
@@ -74,15 +97,15 @@ impl Hooks {
         unsafe { &*self.data }.ops.pending_place()
     }
 
-    /// Le ratio et la largeur minimale (pixels) tenus pendant le geste.
-    pub(super) fn set_guard(&self, aspect: f64, min_width_px: f64) {
+    /// Le ratio et les bornes de la largeur (pixels) tenus pendant le geste.
+    pub(super) fn set_guard(&self, aspect: f64, limits_px: WidthLimits) {
         if self.data.is_null() {
             return;
         }
         // SAFETY : la donnée vit tant que `self` (fil de l'interface).
         let data = unsafe { &*self.data };
         data.aspect.set(aspect);
-        data.min_width_px.set(min_width_px);
+        data.limits.set(limits_px);
     }
 
     pub(super) fn remove(&mut self) {
@@ -130,29 +153,49 @@ fn edge_hit(hwnd: HWND, lparam: LPARAM) -> Option<u32> {
     })
 }
 
-/// `pip_resize_guard` : le bord tiré mène, l'autre dimension suit le ratio ; jamais sous la largeur
-/// minimale. Le coin opposé au bord tiré reste fixe.
-fn guard(edge: u32, r: &mut RECT, aspect: f64, min_width: f64) {
-    let aspect = if aspect.is_finite() && aspect > 0.0 {
-        aspect
-    } else {
-        16.0 / 9.0
+/// Le bord que le système dit tiré (`WM_SIZING`).
+fn grip_of(edge: u32) -> Grip {
+    match edge {
+        WMSZ_LEFT => Grip::Left,
+        WMSZ_RIGHT => Grip::Right,
+        WMSZ_TOP => Grip::Top,
+        WMSZ_BOTTOM => Grip::Bottom,
+        WMSZ_TOPLEFT => Grip::TopLeft,
+        WMSZ_TOPRIGHT => Grip::TopRight,
+        WMSZ_BOTTOMLEFT => Grip::BottomLeft,
+        // `WMSZ_BOTTOMRIGHT` (et rien d'autre : la liste du système est fermée).
+        _ => Grip::BottomRight,
+    }
+}
+
+/// La zone touchée est un bord de redimensionnement.
+fn is_edge(hit: u32) -> bool {
+    [
+        HTLEFT,
+        HTRIGHT,
+        HTTOP,
+        HTBOTTOM,
+        HTTOPLEFT,
+        HTTOPRIGHT,
+        HTBOTTOMLEFT,
+        HTBOTTOMRIGHT,
+    ]
+    .contains(&hit)
+}
+
+/// La garde du geste : le cadre proposé par le système, corrigé sur place par la règle commune
+/// (`resize::pulled_box`) — le bord tiré mène, le ratio et les bornes tiennent, le bord d'en face
+/// ne bouge pas.
+fn guard(edge: u32, r: &mut RECT, aspect: f64, limits: WidthLimits) {
+    let proposed = Box2 {
+        x: f64::from(r.left),
+        y: f64::from(r.top),
+        width: f64::from(r.right - r.left),
+        height: f64::from(r.bottom - r.top),
     };
-    let (mut w, mut h) = (f64::from(r.right - r.left), f64::from(r.bottom - r.top));
-    if matches!(edge, WMSZ_TOP | WMSZ_BOTTOM) {
-        w = h * aspect;
-    }
-    w = w.max(min_width);
-    h = w / aspect;
-    let (w, h) = (w.round() as i32, h.round() as i32);
-    match edge {
-        WMSZ_LEFT | WMSZ_TOPLEFT | WMSZ_BOTTOMLEFT => r.left = r.right - w,
-        _ => r.right = r.left + w,
-    }
-    match edge {
-        WMSZ_TOP | WMSZ_TOPLEFT | WMSZ_TOPRIGHT => r.top = r.bottom - h,
-        _ => r.bottom = r.top + h,
-    }
+    let b = resize::pulled_box(grip_of(edge), &proposed, aspect, limits);
+    (r.left, r.top) = (b.x.round() as i32, b.y.round() as i32);
+    (r.right, r.bottom) = (r.left + b.width.round() as i32, r.top + b.height.round() as i32);
 }
 
 unsafe extern "system" fn subclass(
@@ -171,11 +214,28 @@ unsafe extern "system" fn subclass(
                 return LRESULT(hit as isize);
             }
         }
+        // Un bord pressé : la boucle de redimensionnement du SYSTÈME, sans passer par GPUI (voir
+        // l'en-tête). Un double clic sur un bord ne fait rien (ni « revenir au lecteur »).
+        WM_NCLBUTTONDOWN if is_edge(wparam.0 as u32) => {
+            // SAFETY : le traitement par défaut du système pour ce message, sur une fenêtre vivante.
+            return unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) };
+        }
+        WM_NCLBUTTONDBLCLK if is_edge(wparam.0 as u32) => return LRESULT(0),
         WM_SIZING if lparam.0 != 0 => {
             // SAFETY : `WM_SIZING` porte le cadre proposé, à corriger sur place.
             let rect = unsafe { &mut *(lparam.0 as *mut RECT) };
-            guard(wparam.0 as u32, rect, data.aspect.get(), data.min_width_px.get());
+            guard(wparam.0 as u32, rect, data.aspect.get(), data.limits.get());
+            data.sized.set(true);
             return LRESULT(1);
+        }
+        WM_EXITSIZEMOVE => {
+            // SAFETY : la procédure suivante (GPUI) d'abord ; puis, si la main a changé la taille
+            // (pas un simple déplacement), le lecteur retient la largeur choisie.
+            let done = unsafe { DefSubclassProc(hwnd, msg, wparam, lparam) };
+            if data.sized.replace(false) {
+                (data.on_resize_end)();
+            }
+            return done;
         }
         WM_SIZE => {
             // SAFETY : la procédure suivante (GPUI) d'abord, puis la sortie de mpv suit.

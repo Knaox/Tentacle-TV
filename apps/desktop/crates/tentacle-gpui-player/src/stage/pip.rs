@@ -36,8 +36,11 @@ impl PlayerStage {
         if fullscreen {
             window.toggle_fullscreen();
         }
-        // La largeur choisie (molette, bord tiré) au PiP d'avant, dans ce lancement de l'app.
-        let width = self.pip_width.unwrap_or(PIP_SIZE.0);
+        // La largeur choisie (molette, bord tiré) : retenue sur l'appareil, d'un lancement à
+        // l'autre (`pip/remembered.rs`) ; sans stockage, celle du PiP d'avant.
+        let width = crate::pip::remembered::width(cx)
+            .or(self.pip_width)
+            .unwrap_or(PIP_SIZE.0);
         let request = PipRequest {
             mode: PipMode::Docked,
             width,
@@ -47,6 +50,9 @@ impl PlayerStage {
             title: pip_title(playing, cx),
         };
         let player = playing.player.clone();
+        // Linux : la fenêtre PiP s'ouvre sur l'écran de l'application (ses bornes en dépendent).
+        #[cfg(target_os = "linux")]
+        crate::video::Player::pip_home_display(window.display(cx));
         player.update(cx, |player, cx| player.enter_pip(request, &labels, cx));
         if !player.read(cx).state().pip_active {
             // La fenêtre PiP n'a pas pu s'ouvrir : rien ne change.

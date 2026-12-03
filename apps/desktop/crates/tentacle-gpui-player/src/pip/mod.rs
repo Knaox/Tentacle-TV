@@ -5,10 +5,15 @@
 //! une fenêtre fille (`macos_docking.rs`), et sa place (`macos_window.rs`). Windows : la couche
 //! DirectComposition prêtée à la fenêtre PiP (`windows_window.rs`, `windows_hooks.rs`). Linux
 //! (Wayland) : une fenêtre en SUPERPOSITION dans un coin de l'écran (`linux_window.rs`). Les règles
-//! de placement, de cadre et de mouvement sont PURES (`rules.rs`, `geometry.rs`).
+//! de placement, de cadre et de mouvement sont PURES (`rules.rs`, `geometry.rs`), comme le TIRAGE
+//! d'un bord (`resize.rs` : le ratio, les bornes, le coin d'en face immobile) ; la largeur choisie
+//! est retenue sur l'appareil (`remembered.rs`).
 
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub mod geometry;
+pub mod remembered;
+#[cfg_attr(not(any(target_os = "linux", windows)), allow(dead_code))]
+pub mod resize;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub mod rules;
 
@@ -17,6 +22,9 @@ mod loading;
 mod overlay;
 mod view;
 mod view_buttons;
+mod view_input;
+#[cfg(target_os = "linux")]
+mod view_pull;
 
 #[cfg(target_os = "linux")]
 mod linux_window;
@@ -26,6 +34,8 @@ mod macos_docking;
 mod macos_geometry;
 #[cfg(target_os = "macos")]
 mod macos_host;
+#[cfg(target_os = "macos")]
+mod macos_observe;
 #[cfg(target_os = "macos")]
 mod macos_ops;
 #[cfg(target_os = "macos")]
@@ -77,6 +87,20 @@ pub(crate) enum PipSignal {
     /// fenêtre y est rouverte (une fenêtre en superposition ne se déplace pas).
     #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     Dragged(f64, f64),
+    /// Linux : la main TIRE un bord — la taille de FENÊTRE qu'elle demande (points) et la
+    /// dimension qui mène ; le lecteur y applique le ratio et les bornes (`resize.rs`).
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+    Pull {
+        lead: resize::Lead,
+        width: f64,
+        height: f64,
+    },
+    /// Un bord tiré est lâché (Linux : la poignée ; macOS, Windows : les bords du système) : la
+    /// largeur choisie est retenue.
+    ResizeEnded,
+    /// Linux : le compositeur a posé la fenêtre à cette taille (points) ; l'image la suit.
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+    Configured(f64, f64),
 }
 
 /// Ce que la fenêtre PiP montre de la lecture, POUSSÉ par le lecteur à chaque changement.

@@ -3,22 +3,21 @@
 //! survol les contrôles paraissent (200 ms), en pause ils restent. Flottante, un appui qui bouge
 //! sur la vidéo glisse la fenêtre ; ancrée, elle ne bouge pas. Linux (superposition) : le glisser,
 //! lâché, est dit au lecteur, qui rouvre la fenêtre dans le coin visé ; ni ancrage à l'application,
-//! ni son bouton. Double clic : revenir au lecteur ;
-//! molette : la taille ; Espace : pause. Les gestes partent au lecteur par son canal
-//! (`PipSignal`), jamais par un appel direct : aucune mise à jour imbriquée.
+//! ni son bouton ; ses bords libres se TIRENT (`view_pull.rs`). Double clic : revenir au lecteur ;
+//! molette : la taille ; Espace : pause (`view_input.rs`). Les gestes partent au lecteur par son
+//! canal (`PipSignal`), jamais par un appel direct : aucune mise à jour imbriquée.
 
 use std::time::Duration;
 
 use futures_channel::mpsc::UnboundedSender;
 use gpui::{
-    App, Context, FocusHandle, Focusable, InteractiveElement, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent,
-    MouseUpEvent, ParentElement, Pixels, Point, Render, ScrollEvent, SharedString, StatefulInteractiveElement, Styled,
-    Window, div, px,
+    App, Context, FocusHandle, Focusable, InteractiveElement, IntoElement, MouseButton, ParentElement, Pixels, Point,
+    Render, SharedString, StatefulInteractiveElement, Styled, Window, div, px,
 };
 use tentacle_gpui_kit::{Icon, motion, t, theme};
 
 use super::PipSnapshot;
-use super::geometry::{PipFrame, wheel_factor};
+use super::geometry::PipFrame;
 use super::overlay::{self, ButtonLook, Variant};
 use super::{PipAction, PipSignal};
 
@@ -40,7 +39,7 @@ pub struct PipView {
     pub(crate) title: SharedString,
     /// L'image de ce qui se charge (un épisode enchaîné).
     pub(crate) poster: Option<String>,
-    frame: PipFrame,
+    pub(super) frame: PipFrame,
     pub(crate) docked: bool,
     /// Le verre natif (macOS 26, allumé d'office) : lecture à l'encre, progression blanche.
     pub(super) plain: bool,
@@ -48,7 +47,18 @@ pub struct PipView {
     hovered: bool,
     /// Linux : où l'appui a commencé (le glisser se mesure au lâcher).
     #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
-    drag_from: Option<Point<Pixels>>,
+    pub(super) drag_from: Option<Point<Pixels>>,
+    /// Linux : les bords que la main peut tirer (ceux d'en face du coin tenu par le compositeur).
+    #[cfg(target_os = "linux")]
+    pub(crate) grips: super::resize::Grips,
+    /// Linux : le tirage en cours, et le pointeur posé sur une zone de saisie.
+    #[cfg(target_os = "linux")]
+    pub(super) pull: Option<super::resize::Pull>,
+    #[cfg(target_os = "linux")]
+    pub(super) grip_hot: bool,
+    /// Linux : la main a bougé pendant le tirage en cours.
+    #[cfg(target_os = "linux")]
+    pub(super) pulled: bool,
     focus: FocusHandle,
 }
 
@@ -70,58 +80,25 @@ impl PipView {
             plain: cfg!(target_os = "macos"),
             hovered: false,
             drag_from: None,
+            #[cfg(target_os = "linux")]
+            grips: Default::default(),
+            #[cfg(target_os = "linux")]
+            pull: None,
+            #[cfg(target_os = "linux")]
+            grip_hot: false,
+            #[cfg(target_os = "linux")]
+            pulled: false,
             poster: None,
             focus: cx.focus_handle(),
         }
     }
 
     pub(super) fn send(&self, action: PipAction) {
-        let _ = self.signals.unbounded_send(PipSignal::Action(action));
+        self.signal(PipSignal::Action(action));
     }
 
-    fn on_surface_down(&mut self, event: &MouseDownEvent, window: &mut Window, _: &mut Context<Self>) {
-        if event.click_count >= 2 {
-            self.send(PipAction::Restore);
-        } else if !self.docked {
-            // Flottante : la fenêtre suit la main (ancrée, elle est le coin de l'application).
-            // Windows : GPUI n'y mène pas le glisser — la boucle du système, au message suivant.
-            #[cfg(windows)]
-            if let Some(anchor) = crate::video::surface::WindowAnchor::of(window) {
-                super::windows_hooks::begin_drag(anchor.hwnd());
-            }
-            #[cfg(target_os = "linux")]
-            {
-                let _ = window;
-                self.drag_from = Some(event.position);
-            }
-            #[cfg(not(any(windows, target_os = "linux")))]
-            window.start_window_move();
-        }
-    }
-
-    /// Linux : le glisser lâché (même hors de la fenêtre : Wayland la garde pendant l'appui) ; au-delà
-    /// d'un seuil, le lecteur choisit le coin visé.
-    fn on_up(&mut self, event: &MouseUpEvent, _: &mut Window, _: &mut Context<Self>) {
-        let Some(from) = self.drag_from.take() else { return };
-        let (dx, dy) = (
-            f64::from(f32::from(event.position.x - from.x)),
-            f64::from(f32::from(event.position.y - from.y)),
-        );
-        if dx.abs().max(dy.abs()) > 24.0 {
-            let _ = self.signals.unbounded_send(PipSignal::Dragged(dx, dy));
-        }
-    }
-
-    fn on_wheel(&mut self, event: &ScrollEvent, window: &mut Window, _: &mut Context<Self>) {
-        let delta = event.delta.pixel_delta(window.line_height()).y;
-        let factor = wheel_factor(-f64::from(f32::from(delta)), event.modifiers.control);
-        let _ = self.signals.unbounded_send(PipSignal::Wheel(factor));
-    }
-
-    fn on_key(&mut self, event: &KeyDownEvent, _: &mut Window, _: &mut Context<Self>) {
-        if event.keystroke.key == "space" && !event.is_held {
-            self.send(PipAction::TogglePlay);
-        }
+    pub(super) fn signal(&self, signal: PipSignal) {
+        let _ = self.signals.unbounded_send(signal);
     }
 }
 
@@ -276,7 +253,7 @@ impl Render for PipView {
         } else {
             surface.child(overlay::progress(level, fraction, self.plain))
         };
-        div()
+        let root = div()
             .id("pip.root")
             .size_full()
             .relative()
@@ -290,6 +267,10 @@ impl Render for PipView {
             .on_mouse_up(MouseButton::Left, cx.listener(Self::on_up))
             .on_mouse_up_out(MouseButton::Left, cx.listener(Self::on_up))
             .child(surface)
-            .child(super::bezel::bezel(self.frame, level))
+            .child(super::bezel::bezel(self.frame, level));
+        // Linux : les bords libres se tirent (zones de saisie, coin éclairé, suivi de la main).
+        #[cfg(target_os = "linux")]
+        let root = self.with_grips(root, level, window, cx);
+        root
     }
 }

@@ -67,6 +67,10 @@ impl WaylandSurface {
         let (picture, scale) = unsafe { ((*host).picture.get(), (*host).scale) };
         let parts = self.parts.as_ref()?;
         if let Some(sub) = &parts.sub {
+            // SYNCHRONE le temps du changement : la nouvelle place s'applique AVEC le dépôt suivant
+            // de la fenêtre PiP (sa nouvelle taille), ni une trame avant ni une trame après —
+            // l'image ne déborde jamais de son cadre. `settle_lent_now` la rend à elle-même.
+            sub.set_sync();
             sub.set_position(picture.x.round() as i32, picture.y.round() as i32);
         }
         let (w, h) = (
@@ -85,6 +89,17 @@ impl WaylandSurface {
             ((picture.height * scale).round() as u32).max(1),
         );
         Some(self.size)
+    }
+
+    /// Le changement de taille est posé : la sous-surface redevient désynchronisée (mpv dépose
+    /// ses images sans attendre celles de la fenêtre) ; ce qui restait en attente s'applique.
+    pub(super) fn settle_lent_now(&mut self) {
+        let Some(parts) = self.parts.as_ref() else { return };
+        if let Some(sub) = &parts.sub {
+            sub.set_desync();
+        }
+        let _ = parts.conn.flush();
+        drain(self.display);
     }
 
     /// La vidéo revient sous la fenêtre principale ; sa place y est reposée par `place`.

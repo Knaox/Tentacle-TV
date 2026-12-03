@@ -22,24 +22,63 @@ pub const MAX_SHARE_FLOATING: f64 = 0.6;
 pub const MAX_SHARE_DOCKED: f64 = 0.45;
 
 /// `Math.round` de JavaScript (les règles d'origine), pas l'arrondi de Rust.
-fn js_round(v: f64) -> f64 {
+pub(super) fn js_round(v: f64) -> f64 {
     (v + 0.5).floor()
+}
+
+/// Le ratio de l'image (largeur / hauteur) ; illisible, il vaut 16:9.
+pub fn safe_aspect(aspect: f64) -> f64 {
+    if aspect.is_finite() && aspect > 0.1 {
+        aspect
+    } else {
+        16.0 / 9.0
+    }
+}
+
+/// La part permise de la zone, selon le mode : 60 % de l'écran flottant, 45 % de l'app ancré.
+pub fn max_share(docked: bool) -> f64 {
+    if docked { MAX_SHARE_DOCKED } else { MAX_SHARE_FLOATING }
+}
+
+/// Les bornes de la largeur de la VIDÉO — la MÊME règle pour la molette, un bord tiré et la taille
+/// retenue, sur les trois systèmes.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct WidthLimits {
+    pub min: f64,
+    pub max: f64,
+}
+
+impl WidthLimits {
+    /// La largeur ramenée dans les bornes (le minimum l'emporte ; illisible : le minimum).
+    pub fn clamp(&self, width: f64) -> f64 {
+        if width.is_finite() {
+            width.min(self.max).max(self.min)
+        } else {
+            self.min
+        }
+    }
+}
+
+/// Au moins la taille où les boutons tiennent (256 × 144) ; au plus la part `max_share` de `area`,
+/// en largeur ET en hauteur (une image verticale ne dépasse pas l'écran).
+pub fn width_limits(aspect: f64, area: &Box2, max_share: f64) -> WidthLimits {
+    let aspect = safe_aspect(aspect);
+    let min = MIN_VIDEO_WIDTH.max(MIN_VIDEO_HEIGHT * aspect);
+    let max = (area.width * max_share).min(area.height * max_share * aspect);
+    WidthLimits { min, max: max.max(min) }
 }
 
 /// La taille de la fenêtre pour une vidéo demandée : bornée par le minimum et par la part
 /// permise de `area`, au ratio de l'image (`aspect` = largeur / hauteur).
 pub fn window_size(width: f64, height: f64, aspect: f64, area: &Box2, max_share: f64) -> (f64, f64) {
-    let aspect = if aspect.is_finite() && aspect > 0.1 {
-        aspect
+    let aspect = safe_aspect(aspect);
+    let limits = width_limits(aspect, area, max_share);
+    let wanted = if height > 0.0 && width <= 0.0 {
+        height * aspect
     } else {
-        16.0 / 9.0
+        width
     };
-    let max_w = (area.width * max_share).max(MIN_VIDEO_WIDTH);
-    let mut w = width.max(MIN_VIDEO_WIDTH).min(max_w);
-    if height > 0.0 && width <= 0.0 {
-        w = (height * aspect).max(MIN_VIDEO_WIDTH).min(max_w);
-    }
-    let w = js_round(w.max(MIN_VIDEO_HEIGHT * aspect));
+    let w = js_round(limits.clamp(wanted));
     (w, js_round(w / aspect))
 }
 
@@ -113,6 +152,34 @@ mod tests {
             window_size(256.0, 0.0, 4.0, &SCREEN, MAX_SHARE_FLOATING),
             (576.0, 144.0)
         );
+    }
+
+    #[test]
+    fn the_bounds_follow_the_ratio_and_the_area() {
+        let wide = width_limits(16.0 / 9.0, &SCREEN, MAX_SHARE_FLOATING);
+        assert_eq!((wide.min, wide.max), (256.0, 1512.0 * 0.6));
+        // Une image verticale : bornée par la HAUTEUR de la zone, jamais plus haute que sa part.
+        let tall = width_limits(9.0 / 16.0, &SCREEN, MAX_SHARE_FLOATING);
+        assert_eq!(tall.max, 924.0 * 0.6 * 9.0 / 16.0);
+        // (au point près : 312 de large, arrondi, font 555 de haut pour 554,4 permis)
+        assert_eq!(
+            window_size(5000.0, 0.0, 9.0 / 16.0, &SCREEN, MAX_SHARE_FLOATING),
+            (312.0, 555.0)
+        );
+        // Ancré : 45 % de la zone ; une zone minuscule garde le minimum.
+        assert_eq!(width_limits(16.0 / 9.0, &SCREEN, max_share(true)).max, 1512.0 * 0.45);
+        let tiny = Box2 {
+            x: 0.0,
+            y: 0.0,
+            width: 300.0,
+            height: 200.0,
+        };
+        let limits = width_limits(16.0 / 9.0, &tiny, MAX_SHARE_FLOATING);
+        assert_eq!((limits.min, limits.max), (256.0, 256.0));
+        assert_eq!(limits.clamp(f64::NAN), 256.0);
+        assert_eq!(wide.clamp(100.0), 256.0);
+        assert_eq!(wide.clamp(600.0), 600.0);
+        assert_eq!(wide.clamp(9000.0), 1512.0 * 0.6);
     }
 
     #[test]
