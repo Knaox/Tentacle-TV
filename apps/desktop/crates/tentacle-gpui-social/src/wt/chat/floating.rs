@@ -1,6 +1,7 @@
-//! Panneau fermé : la BULLE (48, le point des non-lus, immobile), les APERÇUS des messages reçus
-//! (`MessageToastLayer`, au-dessus de la bulle) et les RÉACTIONS en rafale (`ReactionLayer` : une
-//! bulle par membre et contenu, dont le compte pulse à chaque réaction de plus).
+//! Panneau fermé : la BULLE (48, le point des non-lus, immobile). Toujours : les APERÇUS des messages
+//! reçus (`MessageToastLayer`, au-dessus de la bulle ; le moteur n'en crée pas panneau ouvert) et les
+//! RÉACTIONS en rafale (`ReactionLayer` : une bulle par membre et contenu, les siennes comprises, dont
+//! le compte pulse à chaque réaction de plus).
 use gpui::SharedString;
 use gpui::{
     Animation, AnimationExt, AnyElement, Context, Div, FontWeight, InteractiveElement, IntoElement, ParentElement,
@@ -127,6 +128,7 @@ pub(super) fn layers(view: &ChatView, skin: &Skin) -> Vec<AnyElement> {
         layers.push(
             div()
                 .absolute()
+                .children(tentacle_gpui_kit::bench::probe(format!("wt-chat-burst.{}", burst.id)))
                 .bottom(px(96.0))
                 .right(px(64.0 + burst.lane as f32 * LANE))
                 .flex()

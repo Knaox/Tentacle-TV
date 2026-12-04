@@ -88,3 +88,29 @@ fn without_a_session_held_by_the_core_nothing_is_sent() {
     assert_eq!(view["data"]["rows"], json!([]));
     assert!(view["data"]["typing"].is_null());
 }
+
+#[test]
+fn the_sender_sees_its_own_reactions_and_gifs_with_the_panel_open() {
+    // L-5 (04/12) : on réagit depuis le panneau OUVERT ; l'écho du serveur (`sendToRoom` : tous les
+    // appareils liés, le sien compris) doit faire une bulle chez l'expéditeur comme chez les autres.
+    use crate::watch_together::messages::WtServerMessage;
+    let host = TestHost::with_server_session();
+    let context = host.context();
+    let me = context.session.user_id().unwrap_or_default();
+    super::runtime::set_open(&context, true);
+    let echo = |value: Value| super::runtime::receive(&context, &WtServerMessage::parse(&value), &me);
+    assert!(echo(
+        json!({ "type": "wt:reaction", "userId": me, "username": "Moi", "emoji": "🔥", "at": 1.0 })
+    ));
+    assert!(echo(json!({ "type": "wt:gif", "userId": me, "username": "Moi",
+        "url": "https://static.klipy.com/x.gif", "w": 220.0, "h": 124.0, "at": 2.0 })));
+    let view = super::view::chat_view(&context);
+    assert!(view.open);
+    assert_eq!(view.bursts.len(), 2, "{:?}", view.bursts);
+    assert_eq!(view.bursts[0].emoji.as_deref(), Some("🔥"));
+    assert_eq!(
+        view.bursts[1].gif.as_ref().map(|gif| gif.url.as_str()),
+        Some("https://static.klipy.com/x.gif")
+    );
+    assert!(view.toasts.is_empty(), "aucun aperçu panneau ouvert");
+}

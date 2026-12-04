@@ -37,6 +37,8 @@ impl Chat {
             reactions = reactions.child(
                 div()
                     .id(("wt-react", index))
+                    .relative()
+                    .children(tentacle_gpui_kit::bench::probe(format!("wt-react.{index}")))
                     .size(px(32.0))
                     .flex()
                     .items_center()

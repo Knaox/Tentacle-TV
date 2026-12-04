@@ -1,7 +1,9 @@
 //! Le CHAT du groupe (`ChatRoot`, `ChatOverlay`) : tant qu'on est dans un groupe, sur TOUTES les
 //! pages, une bulle en bas à droite (le point des non-lus) qui s'ouvre en panneau — l'en-tête, le
-//! fil rangé en suites, « X est en train d'écrire », les réactions d'un clic et le champ. Panneau
-//! fermé : les aperçus des messages reçus et les réactions en rafale. Tout vient du moteur
+//! fil rangé en suites, « X est en train d'écrire », les réactions d'un clic et le champ. Les aperçus
+//! des messages reçus (panneau fermé) et les réactions en rafale — celles de CHACUN, les siennes
+//! comprises, panneau ouvert comme fermé, commandes du lecteur affichées ou non (L-5 ; `ReactionLayer`
+//! du web vit hors de `ChatOverlay`). Tout vient du moteur
 //! (`watchTogether.chatView`, l'évènement `chat`) : suites, non-lus, rafales, débit.
 //! Le panneau se déplace et se redimensionne (`placement.rs`) ; le sélecteur a ses emojis et ses GIF.
 //! Un message de l'administration est une note sur toute la largeur du fil (`admin_note.rs`).
@@ -22,7 +24,7 @@ use std::time::Duration;
 
 use gpui::{
     Animation, AnimationExt, App, AppContext, Context, Entity, Global, IntoElement, ParentElement, Render,
-    ScrollHandle, Styled, Subscription, Window, div, prelude::FluentBuilder, px,
+    ScrollHandle, Styled, Subscription, Window, div, px,
 };
 use tentacle_client::{ChatView, Event, WatchTogetherAnswer, WatchTogetherEvent, WatchTogetherIntent};
 use tentacle_gpui_kit::components::{InputEvent, InputState};
@@ -242,8 +244,12 @@ impl Render for Chat {
             self.hidden = hidden;
             self.shown += usize::from(!hidden);
         }
+        // L-5 (04/12, « je ne vois pas les emojis ou les GIF que j'envoie ») : les rafales ne se
+        // dessinaient que panneau FERMÉ — or on réagit depuis le panneau ouvert. Elles se posent sous
+        // lui (`bottom-24` contre `bottom-40`), sans rien saisir du pointeur.
+        let layers = floating::layers(&view, &skin);
         if hidden {
-            return div().into_any_element();
+            return div().absolute().size_full().children(layers).into_any_element();
         }
         let draft = self.draft(window, cx);
         let body = if view.open {
@@ -255,7 +261,7 @@ impl Render for Chat {
         div()
             .absolute()
             .size_full()
-            .when(!view.open, |layer| layer.children(floating::layers(&view, &skin)))
+            .children(layers)
             .child(
                 // La bulle ou le panneau flotte sur la page : il arrête le clic et le survol (H-29).
                 div()
