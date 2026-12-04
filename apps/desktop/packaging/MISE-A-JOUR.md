@@ -92,7 +92,21 @@ la règle lit le champ `build` du manifeste et le build compilé dans l'app :
   proposé, le suivant l'est. L'avis montre ce nom (« À propos » garde la version seule).
 
 Sur `stable` et `beta`, le build n'est jamais lu, et une sortie garde son nom d'avant (« 1.51.0 »).
-Une boutique (TestFlight, Microsoft Store) a ses propres builds : celui du flux n'y compte pas.
+Une boutique a ses propres builds : celui de l'ARCHIVE n'y compte jamais — seulement celui que son entrée
+du flux dit servir (TestFlight, ci-dessous). Le flux `dev` se relit toutes les 30 min (6 h ailleurs :
+`release::check_every_secs`).
+
+**macOS, builds TestFlight (04/12, K-13)** : le paquet du cran `dev` est compilé AVEC le flux `dev`
+(`MANAGED_BY=mac-app-store`) ; la CI y écrit `stores.testflight { version, build }` une fois le build
+traité ET distribué. L'app tranche à l'EXÉCUTION par son reçu (`Contents/_MASReceipt/receipt`, attribut 0,
+`tentacle-updater::receipt` ; règle : `tentacle-core` `app_update/store_origin.rs`) :
+
+| Reçu | Installation | Ce qu'elle lit, ce qu'elle montre |
+|---|---|---|
+| « ProductionSandbox » (TestFlight), ou aucun (paquet posé à la main) | build de TEST | le build que TestFlight sert ; avis « Nouveau build de test : Tentacle X (build N) », « Ouvrir TestFlight » (`itms-beta://beta.itunes.apple.com/v1/app/6760205634`) et « Installer la version App Store » (la fiche) |
+| « Production », ou illisible | App Store | la liste publique des boutiques, JAMAIS le flux `dev` ni un mot de TestFlight — même pour un binaire de dev repris par `promote` |
+
+L'app ne s'installe jamais elle-même sous macOS. Hors du canal `dev`, rien ne change.
 Ce que l'app porte se lit par `tentacle-gpui --build-info` (`"build"`, `"updateChannel"`), recopié
 dans `build-info.json` de chaque paquet.
 
@@ -183,6 +197,7 @@ l'appui dans le rapport de la session du 03/12. macOS, Windows, paquets signés,
 ```bash
 core/tools/heavy.sh cargo test -p tentacle-core app_update::    # la règle, la porte, les deux balayages
 core/tools/heavy.sh cargo test -p tentacle-updater               # enveloppe, échange, assistant
-node --test .github/scripts/test/desktop-feed.test.mjs .github/scripts/test/desktop-feed-dev.test.mjs   # la décision de la CI
+node --test .github/scripts/test/desktop-feed.test.mjs .github/scripts/test/desktop-feed-dev.test.mjs .github/scripts/test/desktop-feed-testflight.test.mjs   # la décision de la CI
+TENTACLE_TEST_RECEIPT=<reçu> TENTACLE_TEST_RECEIPT_SAYS=ProductionSandbox core/tools/heavy.sh cargo test -p tentacle-updater receipt::   # un VRAI reçu, en lecture
 CARGO_TARGET_DIR=<le tien> bash apps/desktop/packaging/update-bench/linux.sh all   # Linux : de A à Z, en local
 ```
