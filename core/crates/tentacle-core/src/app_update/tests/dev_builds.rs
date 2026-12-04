@@ -6,7 +6,7 @@ use serde_json::json;
 
 use super::super::manifest::{Level, parse_manifest};
 use super::super::memory::MEMORY_KEY;
-use super::super::release::{current_label, release_label};
+use super::super::release::{check_every_secs, current_label, release_label};
 use super::super::rule::{FeedReading, Prompt};
 use super::desk::{Desk, manifest as wire};
 use super::{Bench, manifest, store, v};
@@ -197,4 +197,12 @@ fn through_the_door_a_dev_build_is_prepared_under_its_name_and_rolled_back_alone
     );
     assert_eq!(old["prepare"], json!(null));
     assert_eq!(desk.view()["current"], "1.50.0");
+}
+
+#[test]
+fn the_dev_channel_reads_its_feed_every_half_hour_the_others_every_six_hours() {
+    assert_eq!(check_every_secs("dev"), 30 * 60);
+    for channel in ["stable", "beta", ""] {
+        assert_eq!(check_every_secs(channel), 6 * 60 * 60, "{channel}");
+    }
 }

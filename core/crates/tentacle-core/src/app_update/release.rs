@@ -31,6 +31,13 @@ pub fn release_label(version: &Version, build: u64) -> String {
     }
 }
 
+/// Combien de secondes entre deux contrôles du flux : six heures ; une demi-heure sur le canal `dev`,
+/// où un paquet se teste le matin même (un build TestFlight paru à 8 h s'annonce avant 8 h 30, sans
+/// relancer l'app).
+pub fn check_every_secs(channel: &str) -> u64 {
+    if builds_count(channel) { 30 * 60 } else { 6 * 60 * 60 }
+}
+
 /// Le nom de la sortie EN SERVICE sur ce canal (le build compilé n'entre au nom que sur `dev`).
 pub fn current_label(version: &Version, build: u64, channel: &str) -> String {
     release_label(version, if builds_count(channel) { build } else { 0 })
