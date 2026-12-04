@@ -65,6 +65,14 @@ export async function playlistEntries(userId: string, playlistId: string): Promi
     .map((i) => ({ entryId: i.PlaylistItemId ?? i.Id, itemId: normalizeId(i.Id), plays: playStatsOf(i) }));
 }
 
+/** Le nombre d'entrées de la playlist chez Jellyfin (une page d'une entrée : son total) ; `null` : pas su. */
+export async function playlistEntryCount(userId: string, playlistId: string): Promise<number | null> {
+  const result = await jfAdmin<JfItemsPage>(
+    `/Playlists/${q(playlistId)}/Items?userId=${q(userId)}&StartIndex=0&Limit=1&Fields=&EnableImages=false&EnableUserData=false`,
+  );
+  return result.ok && typeof result.data.TotalRecordCount === "number" ? result.data.TotalRecordCount : null;
+}
+
 /**
  * L'image `Primary` a-t-elle été POSÉE À LA MAIN ? Mesuré sur Jellyfin 10.11 (28/10) : une image envoyée
  * (`POST /Items/{id}/Images/Primary`) s'écrit DANS le dossier de la playlist (`…/playlists/<Nom>/folder.<ext>`) et

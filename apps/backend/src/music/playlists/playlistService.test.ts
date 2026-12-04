@@ -17,6 +17,8 @@ interface FakePlaylist {
   owner: string;
   open: boolean;
   items: string[];
+  /** Jellyfin 10.11 (`jf.lazy`) : des retraits RÉPONDUS mais pas encore appliqués — la prochaine lecture les applique. */
+  pending?: Set<string>;
 }
 
 const { jf } = vi.hoisted(() => ({
@@ -24,6 +26,7 @@ const { jf } = vi.hoisted(() => ({
     playlists: new Map<string, FakePlaylist>(),
     calls: [] as string[],
     refuseAppend: false,
+    lazy: false,
     longest: 0,
     saved: new Map<string, Record<string, unknown>>(),
   },
@@ -57,11 +60,16 @@ function answer(method: string, path: string, body?: unknown): { ok: boolean; st
   const items = path.match(/^\/Playlists\/([^/?]+)\/Items/);
   if (items) {
     const p = jf.playlists.get(items[1]!);
-    if (method === "GET") return visible(p, userId) ? { ok: true, data: { Items: p.items.map((Id) => ({ Id, PlaylistItemId: Id })) } } : { ok: false, status: 404 };
+    if (method === "GET") {
+      if (!visible(p, userId)) return { ok: false, status: 404 };
+      if (p.pending) p.items = p.items.filter((id) => !p.pending!.delete(id));
+      return { ok: true, data: { Items: p.items.map((Id) => ({ Id, PlaylistItemId: Id })), TotalRecordCount: p.items.length } };
+    }
     if (method === "DELETE") {
       // Comme Jellyfin : aucun contrôle de propriétaire.
       const gone = new Set((url.searchParams.get("entryIds") ?? "").split(","));
-      if (p) p.items = p.items.filter((id) => !gone.has(id));
+      if (p && jf.lazy) for (const id of gone) (p.pending ??= new Set()).add(id);
+      else if (p) p.items = p.items.filter((id) => !gone.has(id));
       return { ok: true };
     }
     if (method === "POST") {
@@ -99,6 +107,7 @@ beforeEach(() => {
   resetPlaylistMemoForTests();
   jf.calls.length = 0;
   jf.refuseAppend = false;
+  jf.lazy = false;
   jf.playlists.clear();
   jf.saved.clear();
   jf.playlists.set(P, { owner: OWNER, open: false, items: ["a", "b", "c", "d"] });
@@ -236,3 +245,18 @@ describe("règle de Damien : jamais un titre supprimé du serveur", () => {
   });
 });
 
+describe("Jellyfin 10.11 applique ses retraits APRÈS avoir répondu (vague 4L, priorité : doublons au glisser)", () => {
+  it("la fin réécrite ne revient qu'une fois les retraits vus : ni titre perdu, ni doublon, l'ordre exact", async () => {
+    jf.lazy = true;
+    const ids = Array.from({ length: 20 }, (_, k) => `i${k}`);
+    jf.playlists.set(P, { owner: OWNER, open: false, items: [...ids] });
+    const moved = [...ids];
+    const [taken] = moved.splice(10, 1);
+    moved.splice(12, 0, taken!);
+    expect(await reorderPlaylist(OWNER, P, moved)).toEqual({ ok: true, value: true });
+    // Avant : l'ajout partait aussitôt, Jellyfin voyait encore les titres « retirés » et ne les reprenait pas, puis les
+    // retirait — 10 titres perdus (un vrai Jellyfin, lui, écrivait des doublons : 1 500 → 1 589).
+    const after = (await import("./playlistJellyfin")).playlistEntries(OWNER, P);
+    expect((await after)!.map((e) => e.itemId)).toEqual(moved);
+  });
+});

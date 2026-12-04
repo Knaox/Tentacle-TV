@@ -44,6 +44,7 @@ fn original(size: Option<i64>) -> Vec<(String, WantedForm)> {
             variant: "original".to_owned(),
             preset: None,
             expected_size: size,
+            source_version: None,
         },
     )]
 }
@@ -84,4 +85,53 @@ fn un_fichier_remplace_cote_serveur_se_regarde_puis_l_ancien_part() {
 fn la_meme_taille_ou_une_taille_inconnue_ne_retransfere_rien() {
     assert!(plan(&[copy(1, 3, "complete")], &original(Some(3))).keep.is_empty());
     assert!(plan(&[copy(1, 3, "complete")], &original(None)).keep.is_empty());
+}
+
+/// Vague 4L : un Allégé tiré d'une AUTRE version de la source (un FLAC remplacé par un autre) se regarde ; une copie
+/// d'avant la marque (`v=` absent) tient — la mise à jour ne retransfère pas tout ce qui est gardé.
+#[test]
+fn un_allege_tire_d_une_autre_version_de_la_source_se_regarde() {
+    let light = |file_id: i64, version: Option<&str>, status: &str| KeptMusicTrack {
+        variant: "light".to_owned(),
+        preset: Some("a256".to_owned()),
+        source_path: Some(format!(
+            "/api/downloads/light/0123456789abcdef0123456789abcdef?mediaSourceId=0123456789abcdef0123456789abcdef&preset=a256{}",
+            version.map(|v| format!("&v={v}")).unwrap_or_default()
+        )),
+        ..copy(file_id, 5, status)
+    };
+    let wanted = |version: &str| {
+        vec![(
+            KEY.to_owned(),
+            WantedForm {
+                variant: "light".to_owned(),
+                preset: Some("a256".to_owned()),
+                expected_size: None,
+                source_version: Some(version.to_owned()),
+            },
+        )]
+    };
+    assert_eq!(
+        plan(&[light(1, Some("100"), "complete")], &wanted("200")).keep.len(),
+        1,
+        "l'autre version se garde"
+    );
+    assert!(
+        plan(&[light(1, Some("200"), "complete")], &wanted("200"))
+            .keep
+            .is_empty()
+    );
+    assert!(
+        plan(&[light(1, None, "complete")], &wanted("200")).keep.is_empty(),
+        "une copie d'avant tient"
+    );
+    let done = plan(
+        &[light(1, Some("100"), "complete"), light(2, Some("200"), "complete")],
+        &wanted("200"),
+    );
+    assert_eq!(
+        done.remove_file_ids,
+        [1],
+        "l'ancienne part une fois la nouvelle complète"
+    );
 }

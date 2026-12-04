@@ -5,3 +5,4 @@ mod base;
 mod direct;
 mod keys;
 mod version;
+mod version_light;

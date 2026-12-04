@@ -154,7 +154,8 @@ pub(super) async fn run(direct: &Direct, call: MusicCall) -> Result<Value, Refus
                 .filter(|item| !before.iter().any(|entry| entry.item_id == **item))
                 .cloned()
                 .collect();
-            append(direct, &playlist, &fresh).await?;
+            // Des titres ABSENTS : chaque lot attend d'être vu par Jellyfin avant la relecture qui suit.
+            append(direct, &playlist, &fresh, Some(before.len())).await?;
             let after = entry_refs(direct, &playlist).await?;
             rewrite_to(direct, &playlist, &after, &desired).await?;
             detail(direct, &id).await

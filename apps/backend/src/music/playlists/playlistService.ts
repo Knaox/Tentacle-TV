@@ -9,7 +9,8 @@
 import { jfAdmin, jfWrite, normalizeId, q, type JfItem } from "../jellyfin/musicJellyfin";
 import { tellPlaylistChanged } from "../events/musicLiveEvents";
 import { forgetUserPlaylists, playlistEntries } from "./playlistJellyfin";
-import { chunks, insertedOrder, movedOrder, planRewrite, reorderedOrder, type PlaylistEntryRef } from "./playlistOrder";
+import { insertedOrder, movedOrder, reorderedOrder, type PlaylistEntryRef } from "./playlistOrder";
+import { append, rewriteTo } from "./playlistWrites";
 import { forgetPlaylistOrder } from "../listOrder/listPrefsStore";
 import { noteArrival } from "../listOrder/addedDates";
 import { forgetShelfPlaylist } from "../libraryShelves/shelfFavoriteStore";
@@ -66,42 +67,6 @@ function done(userId: string, playlistId: string, also: readonly string[] = []):
   void tellPlaylistPeople(playlistId, [userId, ...also]);
 }
 
-/** 100 identifiants (~3,3 Kio) par requête : sous la borne de 8 Kio de la ligne de requête de Jellyfin. */
-const BATCH = 100;
-
-/** L'ajout à la FIN, au nom du compte, par lots dans l'ordre : Jellyfin y juge ses droits (404/403). */
-async function append(userId: string, playlistId: string, itemIds: string[]): Promise<PlaylistFailure | null> {
-  for (const batch of chunks(itemIds, BATCH)) {
-    let added = await jfWrite(`/Playlists/${q(playlistId)}/Items?ids=${batch.map(q).join(",")}&userId=${q(userId)}`, "POST");
-    // Un lot refusé par une panne passagère se retente une fois : la fin retirée ne se perd pas en silence.
-    if (!added.ok && added.status !== 404 && added.status !== 403 && added.status !== 401) added = await jfWrite(`/Playlists/${q(playlistId)}/Items?ids=${batch.map(q).join(",")}&userId=${q(userId)}`, "POST");
-    if (!added.ok) return added.status === 404 ? "not_found" : added.status === 403 || added.status === 401 ? "forbidden" : "unavailable";
-  }
-  return null;
-}
-
-/**
- * Mène la playlist de `current` à `desired` : retire la fin à partir du premier
- * rang qui diffère, puis la rajoute dans l'ordre voulu (une seconde tentative si
- * le réajout échoue : la fin retirée ne se perd pas en silence).
- */
-async function rewriteTo(userId: string, playlistId: string, current: PlaylistEntryRef[], desired: string[]): Promise<boolean> {
-  const plan = planRewrite(current, desired);
-  if (!plan) return true;
-  // Sans contrôle de propriétaire chez Jellyfin : l'appelant a vérifié le droit (`authorize`).
-  for (const batch of chunks(plan.remove, BATCH)) {
-    const removed = await jfWrite(`/Playlists/${q(playlistId)}/Items?entryIds=${batch.map(q).join(",")}`, "DELETE");
-    if (!removed.ok) {
-      // Ce qui est déjà retiré revient à la fin, dans l'ordre voulu : rien ne se perd.
-      const gone = new Set(plan.remove.slice(0, plan.remove.indexOf(batch[0]!)));
-      const goneItems = new Set(current.filter((e) => gone.has(e.entryId)).map((e) => e.itemId));
-      const back = plan.append.filter((id) => goneItems.has(id));
-      if (back.length > 0) await append(userId, playlistId, back);
-      return false;
-    }
-  }
-  return (await append(userId, playlistId, plan.append)) === null;
-}
 
 export async function createPlaylist(userId: string, name: string, itemIds: string[]): Promise<PlaylistResult<string>> {
   // Privée par défaut (`IsPublic: false`) : sans lui, Jellyfin l'ouvre à tous les comptes (relevé du banc).
@@ -198,7 +163,8 @@ export function insertAt(
     const desired = shared ? null : insertedOrder(before, ids, await place(before));
     // L'AJOUT d'abord : Jellyfin dit si ce compte peut écrire ; refusé, rien n'a été retiré.
     const fresh = ids.filter((id) => !before.some((e) => e.itemId === id));
-    const refused = await append(actor, playlistId, fresh);
+    // Des titres ABSENTS : chaque lot attend d'être vu par Jellyfin (`playlistWrites.ts`) avant la relecture qui suit.
+    const refused = await append(actor, playlistId, fresh, before.length);
     if (refused) return { ok: false, failure: refused };
     const after = await playlistEntries(actor, playlistId);
     if (!after || (desired && !(await rewriteTo(actor, playlistId, after, desired)))) return { ok: false, failure: "unavailable" };

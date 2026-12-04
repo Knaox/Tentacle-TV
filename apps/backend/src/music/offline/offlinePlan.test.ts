@@ -27,7 +27,8 @@ describe("planTrack", () => {
       id: ID,
       variant: "light",
       preset: "a256",
-      path: `/api/downloads/light/${ID}?mediaSourceId=${ID}&preset=a256`,
+      // La version de la source (sa taille) marque le chemin (vague 4L) : un fichier remplacé se voit en Allégé aussi.
+      path: `/api/downloads/light/${ID}?mediaSourceId=${ID}&preset=a256&v=12000000`,
       container: "m4a",
       expectedSize: null,
       estimatedSize: Math.ceil(((200 * 256_000) / 8) * 1.05),
@@ -53,5 +54,9 @@ describe("planTrack", () => {
     expect(planTrack(track({ ...FLAC, container: "mov,mp4,m4a" }), { light: false }).container).toBe("mov");
     expect(planTrack(track({ ...FLAC, container: "../x" }), { light: false }).container).toBe("audio");
     expect(planTrack(track(null), { light: true })).toMatchObject({ variant: "original", container: "audio" });
+  });
+
+  it("une taille inconnue : aucune marque de version (un chemin d'avant)", () => {
+    expect(planTrack(track(FLAC, { sizeBytes: null }), { light: true }).path).toBe(`/api/downloads/light/${ID}?mediaSourceId=${ID}&preset=a256`);
   });
 });
