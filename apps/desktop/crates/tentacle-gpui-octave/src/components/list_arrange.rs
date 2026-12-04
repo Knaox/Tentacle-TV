@@ -72,9 +72,9 @@ pub fn arrange(
         return Arranged::Waiting;
     };
     let order = list_view::order(&told, rows.len());
-    // ⚠️ Un ordre personnalisé posé ailleurs (CEF) n'est pas réécrit ici : pas de glisser par-dessus lui.
-    let can_drag =
-        told["block"].is_null() && prefs["sort"] == "custom" && prefs["custom"].is_null() && order.len() == rows.len();
+    // Le glisser part de l'ordre AFFICHÉ, quel que soit le tri (vague 4L, L-8 : « quand je change l'ordre, il passe
+    // en mode personnalisé ») : ni recherche ni filtre, la liste entière à l'écran (`reorderBlock`).
+    let can_drag = told["block"].is_null() && order.len() == rows.len();
     let bar = toolbar(
         Toolbar {
             key,
