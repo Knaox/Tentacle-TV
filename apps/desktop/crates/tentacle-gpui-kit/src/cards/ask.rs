@@ -1,9 +1,9 @@
 //! Ce que les cartes DEMANDENT au moteur — une fonction par demande, typée. Aucune règle ici : la
 //! demande part telle quelle, la réponse revient telle que le moteur l'a montée.
 use tentacle_client::{
-    CardOverlay, CardOverlayAsk, CardOverlayInput, CardsAnswer, CardsIntent, Client, LibraryAnswer, LibraryIntent,
-    PersonalAnswer, PersonalIdentity, PersonalIntent, RatingEntry, Refused, RemoteDataAnswer, RemoteDataIntent,
-    UserDataToggle,
+    CardOverlay, CardOverlayAsk, CardOverlayInput, CardsAnswer, CardsIntent, Client, DeviceIndex, LibraryAnswer,
+    LibraryIntent, OfflineAnswer, OfflineEngineAnswer, OfflineEngineIntent, OfflineIntent, PersonalAnswer,
+    PersonalIdentity, PersonalIntent, RatingEntry, Refused, RemoteDataAnswer, RemoteDataIntent, UserDataToggle,
 };
 
 /// Le survol de chaque carte demandée (`cardOverlay`), dans l'ordre.
@@ -20,6 +20,19 @@ pub async fn card_overlays(client: &Client, cards: Vec<CardOverlayInput>) -> Res
             Ok(views.into_iter().map(|view| view.overlay).collect())
         }
         _ => Err(Refused::internal()),
+    }
+}
+
+/// Ce que l'appareil garde (la liste du moteur hors ligne, indexée par sa règle `DeviceIndex`) ; `None` :
+/// le moteur hors ligne n'a pas répondu (fermé, profil).
+pub async fn device_index(client: &Client) -> Option<DeviceIndex> {
+    let intent = OfflineIntent::Engine(Box::new(OfflineEngineIntent::List));
+    match client.ask(intent).await.ok()? {
+        OfflineAnswer::Engine(answer) => match *answer {
+            OfflineEngineAnswer::List(entries) => Some(DeviceIndex::of(&entries)),
+            _ => None,
+        },
+        _ => None,
     }
 }
 

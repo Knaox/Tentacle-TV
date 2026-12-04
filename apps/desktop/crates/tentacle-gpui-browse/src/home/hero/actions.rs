@@ -1,8 +1,11 @@
 //! Les ACTIONS de la bannière — `HeroActions`, `CardQuickActions` (variante `inline`) : « Lecture »
 //! au dégradé de marque, « Plus d'infos », puis Ma liste → favori → vu en ronds, et le hors ligne.
 use gpui::{App, ClickEvent, Div, Rgba, SharedString, Stateful, Window, div, prelude::*, px};
-use tentacle_client::{CardStatusKind, HeroSlide};
+use tentacle_client::{CardStatusKind, HeroSlide, keep_button_look};
+use tentacle_gpui_kit::cards::frame::Scale;
+use tentacle_gpui_kit::cards::keep_mark::{ON_MEDIA_SUCCESS, in_flight_dot, keep_glyph};
 use tentacle_gpui_kit::cards::markers::ON_MEDIA_ACCENT;
+use tentacle_gpui_kit::cards::shared::shared;
 use tentacle_gpui_kit::cards::tip;
 use tentacle_gpui_kit::cards::tray::slot;
 use tentacle_gpui_kit::theme::{self, WEIGHT_BOLD, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
@@ -189,15 +192,6 @@ fn toggle_label_key(kind: CardStatusKind, active: bool) -> &'static str {
     }
 }
 
-/// Le libellé du bouton hors ligne (`CardDownloadAction`) : celui de l'épisode pour un épisode.
-fn offline_label_key(slide: &HeroSlide) -> &'static str {
-    if slide.item.r#type == "Episode" {
-        "downloads:episodeDownload"
-    } else {
-        "downloads:download"
-    }
-}
-
 /// Les trois RONDS Ma liste → favori → vu (44 points, `bg-white/15`, `/24` au survol, l'état actif en
 /// accent) — la bannière de l'accueil et la une de « Pour vous ». `prefix` : leurs identifiants
 /// (`<prefix>.watchlist`…) ; `states` : `[Ma liste, favori, vu]` ; `on` : le geste de chacun.
@@ -256,23 +250,29 @@ pub fn actions(
     let toggles = status_rounds("hero", states, |kind| on(HeroAction::Toggle(kind)), window, cx);
     // Rien du hors ligne sous une séance de profil, ni sans le droit du serveur (la règle des cartes).
     let offered = tentacle_gpui_kit::cards::shared::offline_offered(cx);
+    // Ce que l'appareil garde du titre (L-14) : le bouton le dit comme celui des cartes, le geste ne change pas.
+    let device = offered
+        .then(|| shared(cx).read(cx).device_state(&slide.item.id))
+        .flatten();
+    let keep = keep_button_look(device, slide.item.r#type == "Episode");
     let offline = offered.then(|| {
-        round(
+        let button = round(
             SharedString::from("hero.offline"),
             Round {
                 side: 36.0,
                 // `bg-[rgba(11,11,12,0.72)]`, `hover:bg-[rgba(11,11,12,0.88)]`.
                 rest: theme::hex_alpha(0x0B0B0C, 0.72),
                 hover: theme::hex_alpha(0x0B0B0C, 0.88),
-                glyph: Icon::DownloadSimple,
+                glyph: keep_glyph(keep.done),
                 glyph_size: 16.0,
-                ink: white,
-                label: i18n::tr(offline_label_key(slide)),
+                ink: if keep.on_device { ON_MEDIA_SUCCESS } else { white },
+                label: i18n::tr(keep.label_key),
             },
             on(HeroAction::Offline),
             window,
             cx,
-        )
+        );
+        button.when(keep.in_flight, |button| button.child(in_flight_dot(Scale(1.0))))
     });
     div()
         .flex()

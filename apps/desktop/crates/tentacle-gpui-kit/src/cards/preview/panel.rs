@@ -3,9 +3,11 @@
 //! ou le nom avec les étoiles, puis deux lignes d'infos. Les faits viennent du moteur
 //! (`PreviewPanel`) ; ici on ne fait que les poser.
 use gpui::{App, Div, Rgba, SharedString, Stateful, Window, div, prelude::*, px};
-use tentacle_client::{CardOverlay, CardStatusKind, CardTrayExtra};
+use tentacle_client::{CardOverlay, CardStatusKind, CardTrayExtra, DeviceItemState, keep_button_look};
 
 use super::metrics::MiniMetrics;
+use crate::cards::frame::Scale;
+use crate::cards::keep_mark::{ON_MEDIA_SUCCESS, in_flight_dot, keep_glyph};
 use crate::cards::markers::{ON_ACCENT_INK, ON_MEDIA_ACCENT};
 use crate::cards::tip;
 use crate::cards::tray::{Click, TrayAction, slot};
@@ -85,7 +87,7 @@ pub fn preview_tray(
     id: &str,
     m: &MiniMetrics,
     overlay: &CardOverlay,
-    (title, episode, states): (&str, bool, [bool; 3]),
+    (title, episode, states, device): (&str, bool, [bool; 3], Option<DeviceItemState>),
     on: impl Fn(TrayAction) -> Option<Click>,
     window: &mut Window,
     cx: &mut App,
@@ -168,25 +170,17 @@ pub fn preview_tray(
         ));
     }
     for extra in overlay.extras.iter().copied() {
+        // Le bouton hors ligne dit ce que l'appareil garde (L-14, règle du moteur) ; le geste ne change pas.
+        let keep = keep_button_look(device, episode);
         let (action, glyph, key, part) = match extra {
-            CardTrayExtra::Offline if episode => (
-                TrayAction::Offline,
-                Icon::DownloadSimple,
-                "downloads:episodeDownload",
-                "offline",
-            ),
-            CardTrayExtra::Offline => (
-                TrayAction::Offline,
-                Icon::DownloadSimple,
-                "downloads:download",
-                "offline",
-            ),
+            CardTrayExtra::Offline => (TrayAction::Offline, keep_glyph(keep.done), keep.label_key, "offline"),
             CardTrayExtra::Details => (TrayAction::Details, Icon::Info, "cards:moreInfo", "details"),
             CardTrayExtra::Dismiss => (TrayAction::Dismiss, Icon::EyeSlash, "cards:dismiss", "dismiss"),
         };
         let Some(click) = on(action) else {
             continue;
         };
+        let offline = extra == CardTrayExtra::Offline;
         let control = button(
             name(part),
             Round {
@@ -196,7 +190,11 @@ pub fn preview_tray(
                 face: None,
                 glyph,
                 glyph_size: m.icon,
-                ink: white(0.95),
+                ink: if offline && keep.on_device {
+                    ON_MEDIA_SUCCESS
+                } else {
+                    white(0.95)
+                },
                 label: i18n::tr(key),
             },
             click,
@@ -204,10 +202,10 @@ pub fn preview_tray(
             cx,
         );
         // « Plus d'infos » est poussé à droite (`margin-inline-start: auto`).
-        tray = tray.child(if extra == CardTrayExtra::Details {
-            control.ml_auto()
-        } else {
-            control
+        tray = tray.child(match extra {
+            CardTrayExtra::Details => control.ml_auto(),
+            CardTrayExtra::Offline if keep.in_flight => control.child(in_flight_dot(Scale(1.0))),
+            _ => control,
         });
     }
     tray

@@ -6,8 +6,8 @@ use gpui::{App, AppContext, Context, Entity, Global, Subscription};
 use std::collections::HashMap;
 
 use tentacle_client::{
-    CardModel, CardOverlay, PersonalIdentity, RatingEntry, RatingMediaType, TrailerPreviewOutcome,
-    TrailerPreviewSettings,
+    CardModel, CardOverlay, DeviceIndex, DeviceItemState, Event, OfflineEvent, PersonalIdentity, RatingEntry,
+    RatingMediaType, TrailerPreviewOutcome, TrailerPreviewSettings,
 };
 
 use super::ask;
@@ -35,7 +35,14 @@ pub struct CardShared {
     /// lâché (plus crus de sitôt) : par titre, jusqu'à cette heure (ms).
     preview_answers: HashMap<String, (TrailerPreviewOutcome, f64)>,
     preview_failures: HashMap<String, f64>,
+    /// Ce que l'appareil garde (L-14) : le bouton « garder » d'une carte le dit. `None` : rien de lu, ou le
+    /// hors ligne n'est pas offert ici (séance de profil, serveur qui ne sait pas).
+    device: Option<DeviceIndex>,
+    /// Une lecture de l'appareil en vol ; `device_again` : un changement est arrivé pendant (une seule relecture).
+    device_loading: bool,
+    device_again: bool,
     _session: Subscription,
+    _offline: Option<Subscription>,
 }
 
 struct SharedHandle(Entity<CardShared>);
@@ -54,7 +61,18 @@ pub fn shared(cx: &mut App) -> Entity<CardShared> {
             preview_settings: None,
             preview_answers: HashMap::new(),
             preview_failures: HashMap::new(),
+            device: None,
+            device_loading: false,
+            device_again: false,
             _session: session::observe(cx, |shared: &mut CardShared, cx| shared.load(cx)),
+            // Un transfert fini, un titre retiré : `downloads://changed` — l'appareil se relit.
+            _offline: engine::is_installed(cx).then(|| {
+                engine::on_event(cx, |shared: &mut CardShared, event, cx| {
+                    if matches!(event, Event::Offline(OfflineEvent::Changed)) {
+                        shared.load_device(cx);
+                    }
+                })
+            }),
         };
         shared.load(cx);
         shared
@@ -111,6 +129,7 @@ impl CardShared {
         }
         self.preview_answers.clear();
         self.preview_failures.clear();
+        self.load_device(cx);
         let client = engine::client(cx);
         let rated = feature_available(cx, "library.personalRating");
         let offline = offline_offered(cx);
@@ -131,6 +150,41 @@ impl CardShared {
             });
         })
         .detach();
+    }
+
+    /// Relit ce que l'appareil garde ; rien ne se redessine si rien n'a changé.
+    fn load_device(&mut self, cx: &mut Context<Self>) {
+        if !offline_offered(cx) {
+            if self.device.take().is_some() {
+                cx.notify();
+            }
+            return;
+        }
+        if self.device_loading {
+            self.device_again = true;
+            return;
+        }
+        self.device_loading = true;
+        let client = engine::client(cx);
+        cx.spawn(async move |shared, cx| {
+            let index = ask::device_index(&client).await;
+            let _ = shared.update(cx, |shared, cx| {
+                shared.device_loading = false;
+                if index.is_some() && shared.device != index {
+                    shared.device = index;
+                    cx.notify();
+                }
+                if std::mem::take(&mut shared.device_again) {
+                    shared.load_device(cx);
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// Ce que l'appareil garde d'un film ou d'un épisode (`None` : rien, ou rien de lu).
+    pub fn device_state(&self, item_id: &str) -> Option<DeviceItemState> {
+        self.device.as_ref()?.item_state(item_id)
     }
 
     pub fn preview_settings(&self) -> Option<TrailerPreviewSettings> {

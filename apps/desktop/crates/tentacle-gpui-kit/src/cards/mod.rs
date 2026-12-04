@@ -22,6 +22,7 @@ pub mod frame;
 mod gestures;
 pub mod hover;
 mod hover_group;
+pub mod keep_mark;
 pub mod markers;
 mod meta_chips;
 mod origin;

@@ -2,6 +2,7 @@
 
 mod device_index;
 mod entry;
+mod keep_button;
 mod local_episode_nav;
 mod offline_groups;
 mod offline_highlights;
@@ -12,6 +13,7 @@ mod selection;
 
 pub use device_index::{DeviceIndex, DeviceItemState, keep_offered};
 pub use entry::OfflineCatalogEntry;
+pub use keep_button::{KeepButtonLook, keep_button_look};
 pub use local_episode_nav::{OfflineEpisodeItem, OfflineLocalEpisodeNavigation, find_adjacent_local_episodes};
 pub use offline_groups::{
     OfflineGroups, OfflineSeasonGroup, OfflineSeasonLabel, OfflineSeriesGroup, OfflineWatchState, by_episode_number,

@@ -82,12 +82,13 @@ impl TitleCard {
         };
         let id = format!("card.{key}");
         let name = card_title(&self.model);
+        let device = self.shared.read(cx).device_state(&self.model.item.id);
         let tray = match &overlay {
             Some(overlay) => preview_tray(
                 &id,
                 m,
                 overlay,
-                (&name, episode, self.states),
+                (&name, episode, self.states, device),
                 |action| match action {
                     TrayAction::Play | TrayAction::Toggle(_) | TrayAction::Offline | TrayAction::Details => {
                         Some(click(action))
