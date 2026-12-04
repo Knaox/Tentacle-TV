@@ -1,9 +1,10 @@
 //! La VUE de la fenêtre PiP (`PipControls.tsx`) : une fenêtre GPUI transparente, la couche vidéo
 //! rangée SOUS elle. Le cadre (`bezel.rs`) et ce qui se pose sur l'image (`overlay.rs`) ; au
 //! survol les contrôles paraissent (200 ms), en pause ils restent. Flottante, un appui qui bouge
-//! sur la vidéo glisse la fenêtre ; ancrée, elle ne bouge pas. Linux (superposition) : le glisser,
-//! lâché, est dit au lecteur, qui rouvre la fenêtre dans le coin visé ; ni ancrage à l'application,
-//! ni son bouton ; ses bords libres se TIRENT (`view_pull.rs`). Double clic : revenir au lecteur ;
+//! sur la vidéo glisse la fenêtre ; ancrée, elle ne bouge pas. Linux : ANCRÉE, la vue est une
+//! carte que la main porte dans la fenêtre de l'application (`view_carry.rs`) ; flottante (une
+//! superposition), le glisser, lâché, est dit au lecteur, qui rouvre la fenêtre dans le coin
+//! visé ; ses bords libres se TIRENT (`view_pull.rs`). Double clic : revenir au lecteur ;
 //! molette : la taille ; Espace : pause (`view_input.rs`). Les gestes partent au lecteur par son
 //! canal (`PipSignal`), jamais par un appel direct : aucune mise à jour imbriquée.
 
@@ -23,9 +24,6 @@ use super::{PipAction, PipSignal};
 
 /// `transition-opacity duration-200` : les commandes paraissent et s'effacent.
 const FADE: Duration = Duration::from_millis(200);
-/// Linux : le cadre paraît autour de l'image posée, s'efface quand elle repart.
-#[cfg(target_os = "linux")]
-const PRESENCE: Duration = Duration::from_millis(140);
 /// `transition-colors duration-[160ms]` : le fond d'un bouton au survol.
 pub(super) const HOVER: Duration = Duration::from_millis(160);
 
@@ -69,6 +67,9 @@ pub struct PipView {
     /// Linux : l'image VOLE (entrée, retour au lecteur) — le cadre et les commandes s'effacent.
     #[cfg(target_os = "linux")]
     pub(crate) flying: bool,
+    /// Linux, ancrée : la carte dans le popup qui couvre la fenêtre de l'application.
+    #[cfg(target_os = "linux")]
+    pub(crate) card: super::view_carry::Card,
     focus: FocusHandle,
 }
 
@@ -102,6 +103,8 @@ impl PipView {
             sizes: (0, 0),
             #[cfg(target_os = "linux")]
             flying: false,
+            #[cfg(target_os = "linux")]
+            card: Default::default(),
             poster: None,
             focus: cx.focus_handle(),
         }
@@ -153,7 +156,7 @@ impl Render for PipView {
             .rounded(px(inner_radius as f32))
             .on_mouse_down(MouseButton::Left, cx.listener(Self::on_surface_down))
             .children((loading_level > 0.0).then(|| {
-                let size = window.viewport_size();
+                let size = self.face_size(window);
                 super::loading::pip_loading(self.poster.clone(), &self.title, size, loading_level)
             }))
             .child(overlay::scrims(level, loading));
@@ -191,23 +194,20 @@ impl Render for PipView {
                 window,
                 cx,
             ));
-            // Linux : l'ancrage à l'application est impossible (Wayland) — pas de bouton.
-            let dock = (!cfg!(target_os = "linux")).then(|| {
-                self.button(
-                    "dock",
-                    Variant::Chrome,
-                    dock_tip.into(),
-                    overlay::corner_icon(dock_icon),
-                    PipAction::SetDocked(!self.docked),
-                    window,
-                    cx,
-                )
-            });
+            let dock = self.button(
+                "dock",
+                Variant::Chrome,
+                dock_tip.into(),
+                overlay::corner_icon(dock_icon),
+                PipAction::SetDocked(!self.docked),
+                window,
+                cx,
+            );
             let top_right = overlay::row(px(6.0))
                 .absolute()
                 .right(px(8.0))
                 .top(px(8.0))
-                .children(dock)
+                .child(dock)
                 .child(self.button(
                     "close",
                     Variant::Chrome,
@@ -282,13 +282,10 @@ impl Render for PipView {
             .on_mouse_up_out(MouseButton::Left, cx.listener(Self::on_up))
             .child(surface)
             .child(super::bezel::bezel(self.frame, level));
-        // Linux : les bords libres se tirent (zones de saisie, coin éclairé, suivi de la main) ;
-        // pendant l'envol de l'image, le cadre et les commandes s'effacent (et reparaissent posée).
+        // Linux : les bords libres se tirent ; pendant l'envol de l'image, le cadre et les
+        // commandes s'effacent ; ancrée, la vue est une carte dans son popup (`view_carry.rs`).
         #[cfg(target_os = "linux")]
-        let root = {
-            let present = motion::transition("pip.present", !self.flying, PRESENCE, tailwind(), window, cx);
-            self.with_grips(root, level, window, cx).opacity(present)
-        };
+        let root = self.linux_root(root, level, window, cx);
         root
     }
 }

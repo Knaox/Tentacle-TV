@@ -4,7 +4,9 @@
 //! rangée sous sa vue (`macos_host.rs`). macOS : son ancrage à la fenêtre principale, sans en être
 //! une fenêtre fille (`macos_docking.rs`), et sa place (`macos_window.rs`). Windows : la couche
 //! DirectComposition prêtée à la fenêtre PiP (`windows_window.rs`, `windows_hooks.rs`). Linux
-//! (Wayland) : une fenêtre en SUPERPOSITION dans un coin de l'écran (`linux_window.rs`). Les règles
+//! (Wayland) : ANCRÉE, une carte dans la fenêtre de l'application, qui la suit et s'y déplace
+//! (`linux_docked.rs`, `docked.rs`) ; flottante, une fenêtre en SUPERPOSITION dans un coin de
+//! l'écran (`linux_window.rs`). Les règles
 //! de placement, de cadre et de mouvement sont PURES (`rules.rs`, `geometry.rs`), comme le TIRAGE
 //! d'un bord (`resize.rs` : le ratio, les bornes, le coin d'en face immobile) ; la largeur choisie
 //! est retenue sur l'appareil (`remembered.rs`).
@@ -22,10 +24,14 @@ mod loading;
 mod overlay;
 mod view;
 mod view_buttons;
+#[cfg(target_os = "linux")]
+mod view_carry;
 mod view_input;
 #[cfg(target_os = "linux")]
 mod view_pull;
 
+#[cfg(target_os = "linux")]
+pub mod docked;
 #[cfg(target_os = "linux")]
 pub mod flight;
 #[cfg(target_os = "linux")]
@@ -93,6 +99,13 @@ pub(crate) enum PipSignal {
     /// fenêtre y est rouverte (une fenêtre en superposition ne se déplace pas).
     #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     Dragged(f64, f64),
+    /// Linux, ancrée : la main PORTE la carte dans la fenêtre de l'application — le coin
+    /// haut-gauche qu'elle demande (points, repère de la fenêtre).
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+    Carry(f64, f64),
+    /// Linux, ancrée : la carte est lâchée — sa place est retenue.
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+    Dropped,
     /// Linux : la main TIRE un bord — la taille de FENÊTRE qu'elle demande (points) et la
     /// dimension qui mène ; le lecteur y applique le ratio et les bornes (`resize.rs`).
     #[cfg_attr(not(target_os = "linux"), allow(dead_code))]

@@ -226,6 +226,10 @@ fn watch_main_bounds(window: &mut Window, cx: &mut Context<PlayerStage>) {
     cx.observe_window_bounds(window, |stage, window, cx| {
         if stage.pip.is_some() {
             crate::video::Player::pip_home(window, band_points(), cx);
+            // Ancré dans cette fenêtre, le PiP reprend sa place dans sa nouvelle zone.
+            if let Some(playing) = stage.playing.as_ref() {
+                playing.player.update(cx, |player, cx| player.pip_home_changed(cx));
+            }
         }
     })
     .detach();

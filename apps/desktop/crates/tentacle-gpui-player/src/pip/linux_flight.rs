@@ -98,6 +98,11 @@ impl Flight {
         self.to
     }
 
+    /// L'arrivée a changé de place en plein vol (la fenêtre de l'application a changé de taille).
+    pub fn aim(&mut self, to: Box2) {
+        self.to = to;
+    }
+
     pub fn started(&self) -> bool {
         self.last.is_some()
     }

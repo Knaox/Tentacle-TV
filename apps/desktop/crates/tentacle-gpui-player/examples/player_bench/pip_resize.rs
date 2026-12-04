@@ -3,66 +3,16 @@
 //! compositeur : la position du pointeur est recalculée dans la fenêtre à chaque pas, elle grandit
 //! sous lui), les bornes, la largeur retenue. `TENTACLE_PIP_STORE=<fichier>` : un stockage
 //! d'appareil gardé d'un lancement à l'autre (la taille retenue se relit au lancement suivant).
-use std::cell::RefCell;
-use std::collections::BTreeMap;
-use std::rc::Rc;
-
 use gpui::{
-    App, AsyncApp, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PlatformInput, ScrollDelta, ScrollEvent,
-    TouchPhase, WindowHandle, point, px,
+    AsyncApp, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, PlatformInput, Point, ScrollDelta,
+    ScrollEvent, TouchPhase, WindowHandle, point, px,
 };
-use tentacle_gpui_kit::device::DeviceStore;
+use tentacle_gpui_player::contract::PipMode;
 use tentacle_gpui_player::pip::geometry::PipFrame;
 use tentacle_gpui_player::pip::{remembered, rules};
 
 use crate::report::{Report, pause};
 use crate::stage::BenchStage;
-
-/// Un stockage d'appareil dans un fichier JSON (le banc n'a pas celui de l'app).
-struct FileStore {
-    path: String,
-    map: RefCell<BTreeMap<String, String>>,
-}
-
-impl FileStore {
-    fn save(&self) {
-        let _ = std::fs::write(
-            &self.path,
-            serde_json::to_string(&*self.map.borrow()).unwrap_or_default(),
-        );
-    }
-}
-
-impl DeviceStore for FileStore {
-    fn get(&self, key: &str) -> Option<String> {
-        self.map.borrow().get(key).cloned()
-    }
-    fn set(&self, key: &str, value: &str) {
-        self.map.borrow_mut().insert(key.into(), value.into());
-        self.save();
-    }
-    fn remove(&self, key: &str) {
-        self.map.borrow_mut().remove(key);
-        self.save();
-    }
-}
-
-/// Pose le stockage du banc, s'il est demandé. `true` : la taille retenue se vérifie.
-pub fn install_store(cx: &mut App) -> bool {
-    let Ok(path) = std::env::var("TENTACLE_PIP_STORE") else {
-        return false;
-    };
-    let map = std::fs::read_to_string(&path)
-        .ok()
-        .and_then(|text| serde_json::from_str(&text).ok())
-        .unwrap_or_default();
-    let store = FileStore {
-        path,
-        map: RefCell::new(map),
-    };
-    tentacle_gpui_kit::device::install(Rc::new(store), cx);
-    true
-}
 
 /// `TENTACLE_PIP_WINDOW=maximized|fullscreen` : la fenêtre du banc agrandie ou en plein écran
 /// (l'envol part alors de la vraie place de l'image) ; puis le lecteur renaît à l'échelle de
@@ -81,13 +31,26 @@ pub async fn prepare(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp) {
 
 type Frame = (f64, f64, f64, f64);
 
-struct Bench<'a> {
-    handle: WindowHandle<BenchStage>,
-    cx: &'a mut AsyncApp,
+pub(super) struct Bench<'a> {
+    pub handle: WindowHandle<BenchStage>,
+    pub cx: &'a mut AsyncApp,
+    /// Ancrée : la vue est un popup qui couvre la fenêtre du banc (son repère est celui du cadre).
+    pub docked: bool,
 }
 
-impl Bench<'_> {
-    fn frame(&mut self) -> Frame {
+impl<'a> Bench<'a> {
+    pub fn new(handle: WindowHandle<BenchStage>, cx: &'a mut AsyncApp) -> Self {
+        let docked = super::cycles::mode() == PipMode::Docked;
+        Self { handle, cx, docked }
+    }
+
+    /// Le point `at` (repère du cadre : l'écran, ou la fenêtre du banc) dans la fenêtre de la vue.
+    fn local(&mut self, at: (f64, f64)) -> Point<Pixels> {
+        let f = if self.docked { Frame::default() } else { self.frame() };
+        point(px((at.0 - f.0) as f32), px((at.1 - f.1) as f32))
+    }
+
+    pub fn frame(&mut self) -> Frame {
         self.handle
             .update(self.cx, |s, _, cx| s.player.read(cx).pip_frame())
             .expect("fenêtre fermée")
@@ -109,17 +72,16 @@ impl Bench<'_> {
 
     /// Le pointeur au point d'ÉCRAN `(x, y)` : sa position dans la fenêtre telle qu'elle est posée.
     fn pointer(&mut self, at: (f64, f64), pressed: bool) {
-        let f = self.frame();
+        let position = self.local(at);
         self.input(PlatformInput::MouseMove(MouseMoveEvent {
-            position: point(px((at.0 - f.0) as f32), px((at.1 - f.1) as f32)),
+            position,
             pressed_button: pressed.then_some(MouseButton::Left),
             modifiers: Default::default(),
         }));
     }
 
     fn button(&mut self, at: (f64, f64), down: bool) {
-        let f = self.frame();
-        let position = point(px((at.0 - f.0) as f32), px((at.1 - f.1) as f32));
+        let position = self.local(at);
         self.input(if down {
             PlatformInput::MouseDown(MouseDownEvent {
                 button: MouseButton::Left,
@@ -141,7 +103,7 @@ impl Bench<'_> {
     /// Un cran de molette de souris au centre de la fenêtre (3 lignes : ce que GPUI rend sous Linux).
     async fn notch(&mut self, up: bool) {
         let f = self.frame();
-        let position = point(px((f.2 / 2.0) as f32), px((f.3 / 2.0) as f32));
+        let position = self.local((f.0 + f.2 / 2.0, f.1 + f.3 / 2.0));
         self.pointer((f.0 + f.2 / 2.0, f.1 + f.3 / 2.0), false);
         self.input(PlatformInput::Scroll(ScrollEvent {
             position,
@@ -156,7 +118,7 @@ impl Bench<'_> {
 
     /// Un TIRAGE : appui en `from` (point d'écran), pointeur tenu jusqu'à `from + by` en `steps`
     /// pas d'une image, lâcher ; puis le temps que le changement se pose (mpv suit).
-    async fn pull(&mut self, from: (f64, f64), by: (f64, f64), steps: u32) {
+    pub async fn pull(&mut self, from: (f64, f64), by: (f64, f64), steps: u32) {
         self.pointer(from, false);
         pause(self.cx, 40).await;
         self.button(from, true);
@@ -180,8 +142,13 @@ fn ratio_kept((w, h): (f64, f64)) -> bool {
 
 /// Les épreuves de taille, fenêtre PiP ouverte (au coin bas-droit, sur une mire 16:9).
 pub async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut Report, stored: bool) {
-    let mut b = Bench { handle, cx };
+    let mut b = Bench::new(handle, cx);
     let inset = PipFrame::of_platform().inset();
+    // Les bornes : 60 % de l'écran (flottante) ; ancrée, 45 % de la fenêtre, à sa marge.
+    let (share, margin) = match b.docked {
+        true => (0.45, rules::MARGIN + 4.0 - PipFrame::of_platform().shadow),
+        false => (0.6, rules::MARGIN),
+    };
     let start = b.frame();
     let (right, bottom) = (start.0 + start.2, start.1 + start.3);
     let pinned = |f: Frame| (f.0 + f.2 - right).abs() < 0.5 && (f.1 + f.3 - bottom).abs() < 0.5;
@@ -231,7 +198,7 @@ pub async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &m
         .unwrap_or_default();
     report.check(
         "après le tirage : l'image remplit la fenêtre (cadre ôté) et mpv rend à cette taille",
-        layer["frame"][0].as_f64() == Some(inset)
+        layer["frame"][0].as_f64() == Some(inset + if b.docked { f.0 } else { 0.0 })
             && layer["frame"][2].as_f64() == Some(pulled.0)
             && layer["frame"][3].as_f64() == Some(pulled.1)
             && osd.parse::<f64>().ok() == layer["pixels"][0].as_f64(),
@@ -242,34 +209,36 @@ pub async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &m
     );
 
     // Le BORD gauche seul : la largeur mène, la hauteur suit ; un mouvement vertical ne compte pas.
+    let screen = (right + margin, bottom + margin);
+    let limit = ((screen.0 * share).min(screen.1 * share * 16.0 / 9.0) + 0.5).floor();
     let f = b.frame();
     b.pull((f.0 + 6.0, f.1 + f.3 / 2.0), (-100.0, 60.0), 10).await;
     let edge = b.video();
     report.check(
         "tirer le bord gauche : la largeur mène, la hauteur suit le ratio",
-        (edge.0 - (pulled.0 + 100.0)).abs() < 1.0 && ratio_kept(edge) && pinned(b.frame()),
+        (edge.0 - (pulled.0 + 100.0).min(limit)).abs() < 1.0 && ratio_kept(edge) && pinned(b.frame()),
         format!("{} × {} → {} × {}", pulled.0, pulled.1, edge.0, edge.1),
     );
 
     // Un appui DANS l'image n'est pas un tirage (c'est le glisser vers un autre coin, au-delà de 24 points).
     let f = b.frame();
-    b.pull((f.0 + f.2 * 0.25, f.1 + f.3 * 0.7), (-12.0, -8.0), 4).await;
+    // (ancrée : en deçà des 4 points à partir desquels la main PORTE la carte — `pip_place.rs`)
+    let nudge = if b.docked { (-3.0, -2.0) } else { (-12.0, -8.0) };
+    b.pull((f.0 + f.2 * 0.25, f.1 + f.3 * 0.7), nudge, 4).await;
     report.check(
         "un appui dans l'image ne change pas la taille",
         b.video() == edge && pinned(b.frame()),
         format!("{:?}", b.video()),
     );
 
-    // Les bornes : très loin dehors, 60 % de l'écran (en largeur et en hauteur) ; très loin dedans, 256 × 144.
-    let screen = (right + rules::MARGIN, bottom + rules::MARGIN);
-    let limit = (screen.0 * 0.6).min(screen.1 * 0.6 * 16.0 / 9.0);
+    // Les bornes : très loin dehors, la part permise (en largeur et en hauteur) ; très loin dedans, 256 × 144.
     let f = b.frame();
     b.pull((f.0 + 6.0, f.1 + 6.0), (-6000.0, -4000.0), 12).await;
     let large = b.video();
     report.check(
-        "borne haute : la part permise de l'écran (60 %), jamais plus",
-        (large.0 - (limit + 0.5).floor()).abs() < 0.5 && ratio_kept(large) && pinned(b.frame()),
-        format!("écran {} × {} → {} × {}", screen.0, screen.1, large.0, large.1),
+        "borne haute : la part permise de l'écran (60 %) ou de la fenêtre (45 %), jamais plus",
+        (large.0 - limit).abs() < 0.5 && ratio_kept(large) && pinned(b.frame()),
+        format!("zone {} × {} → {} × {}", screen.0, screen.1, large.0, large.1),
     );
     let f = b.frame();
     b.pull((f.0 + 6.0, f.1 + 6.0), (6000.0, 4000.0), 12).await;

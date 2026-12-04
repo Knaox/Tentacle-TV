@@ -1,12 +1,13 @@
 //! L'ENVOL de l'image, côté lecteur (Linux) : réduire, l'image part du lecteur et rejoint son
 //! cadre dans la fenêtre PiP (280 ms) ; « revenir au lecteur », elle y retourne (220 ms), puis le
 //! lecteur la reprend — le geste de macOS et de Windows, où c'est la fenêtre qui se déplace
-//! (`pip_motion.rs`). Ici la fenêtre PiP ne bouge pas (une superposition) : c'est la sous-surface
-//! vidéo, son enfant, qui vole — elle peut déborder de sa fenêtre. Règles : `pip/flight.rs`
+//! (`pip_motion.rs`). Ici c'est la sous-surface vidéo qui vole : ANCRÉE, dans la fenêtre de
+//! l'application, dont elle reste l'enfant ; flottante, enfant de la fenêtre PiP (une
+//! superposition, qui ne bouge pas), dont elle peut déborder. Règles : `pip/flight.rs`
 //! (d'où elle part, selon ce qu'on sait de la fenêtre de l'application), `pip/linux_flight.rs`
 //! (l'horloge, le tampon et ses bandes noires).
 //!
-//! Une image de l'envol par image de la fenêtre PiP (`on_next_frame` : la cadence de l'ÉCRAN, pas
+//! Une image de l'envol par image de la fenêtre HÔTE (`on_next_frame` : la cadence de l'ÉCRAN, pas
 //! un minuteur à 60 Hz), posée AVEC le dépôt de cette fenêtre (sous-surface synchrone). La
 //! passation est sans clignement : à l'entrée, l'image reste dans le lecteur, PAR-DESSUS la page
 //! qui revient, jusqu'à la première image de la fenêtre PiP — elle y passe alors, là où elle
@@ -16,11 +17,11 @@
 
 use std::time::{Duration, Instant};
 
-use gpui::{Context, WeakEntity, Window, WindowHandle};
+use gpui::{Context, WeakEntity, Window};
 
-use crate::pip::flight::{Home, far_end};
+use crate::pip::flight::Home;
 use crate::pip::geometry::{GROW_MS, SHRINK_MS};
-use crate::pip::{AfterFlight, Flight, PipView, PipWindow};
+use crate::pip::{AfterFlight, Flight, PipWindow};
 
 use super::super::inner::Inner;
 use super::super::player::Player;
@@ -81,7 +82,7 @@ impl Inner {
             return false;
         };
         let ((slot, _), buffer) = (pip.picture(), surface.pixel_size());
-        let far = far_end(home, aspect, &pip.perch(), &slot);
+        let far = pip.far_end(home, aspect);
         // Le tampon du lecteur vole tel quel, bandes noires comprises.
         let flight = Flight::new(far, slot, duration(SHRINK_MS), AfterFlight::Land)
             .with_buffer(aspect, ratio(f64::from(buffer.0), f64::from(buffer.1), aspect));
@@ -97,10 +98,10 @@ impl Player {
         !motion_reduced(cx)
     }
 
-    /// L'arrivée est préparée : elle part à la première image de la fenêtre PiP.
-    pub(in crate::video) fn fly_in(&mut self, handle: WindowHandle<PipView>, cx: &mut Context<Self>) {
-        let me = cx.weak_entity();
-        let _ = handle.update(cx, |_, window, _| next_frame(window, me));
+    /// L'arrivée est préparée : elle part à la première image de la fenêtre hôte (la fenêtre
+    /// PiP, flottante ; celle de l'application, ancrée — `pip_docked.rs`).
+    pub(in crate::video) fn fly_in(&mut self, cx: &mut Context<Self>) {
+        self.host_frame(cx, Self::fly_frame);
         self.watch_flight(duration(SHRINK_MS), cx);
     }
 
@@ -121,7 +122,7 @@ impl Player {
         };
         pip.swap.set(None); // un échange d'arrivée encore en attente est abandonné
         let (slot, _) = pip.picture();
-        let far = far_end(&home, aspect, &pip.perch(), &slot);
+        let far = pip.far_end(&home, aspect);
         // Le tampon du PiP (l'image seule) vole tel quel.
         *pip.flight.borrow_mut() = Some(Flight::new(slot, far, duration(GROW_MS), AfterFlight::Restore));
         // Le lecteur montrera l'image sans bandes (même forme) : mpv rend dès maintenant à SA
@@ -132,14 +133,13 @@ impl Player {
         {
             self.inner.set_output_size(px);
         }
-        let me = cx.weak_entity();
-        let flying = handle.update(cx, |view, window, cx| {
+        let flying = handle.update(cx, |view, _, cx| {
             view.flying = true;
             cx.notify();
-            if !chained {
-                next_frame(window, me);
-            }
         });
+        if !chained {
+            self.host_frame(cx, Self::fly_frame);
+        }
         self.watch_flight(duration(GROW_MS), cx);
         flying.is_ok()
     }

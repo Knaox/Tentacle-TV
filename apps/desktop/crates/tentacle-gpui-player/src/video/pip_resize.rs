@@ -16,11 +16,17 @@ impl Player {
     /// Un autre mode (épingler, détacher) ou une autre taille (molette) : la même largeur de vidéo,
     /// multipliée par `factor`, bornée par le mode. La largeur choisie à la molette est retenue.
     pub(super) fn retarget_pip(&mut self, docked: Option<bool>, factor: f64, cx: &mut Context<Self>) {
-        // Linux : toujours flottante ; la taille visée, sur l'écran où le compositeur l'a posée.
+        // Linux : le bouton change de mode sur place (`pip_docked.rs`) ; la molette vise une taille
+        // — dans la fenêtre de l'application (ancrée), sur l'écran où le compositeur l'a posée.
         #[cfg(target_os = "linux")]
-        if let Some(target) = self.pip_wheel_target(factor, cx).filter(|_| docked.is_none()) {
-            self.glide_pip_linux(target, cx);
-            self.remember_pip_width(cx);
+        match docked {
+            Some(docked) => self.switch_pip_mode(docked, cx),
+            None => {
+                if let Some(target) = self.pip_wheel_target(factor, cx) {
+                    self.glide_pip_linux(target, cx);
+                    self.remember_pip_width(cx);
+                }
+            }
         }
         #[cfg(any(target_os = "macos", windows))]
         if let Some(pip) = self.inner.pip.as_mut() {
@@ -71,6 +77,9 @@ impl Player {
             let target = pip.settle_after_resize();
             pip.place(&target);
         }
+        // Linux, ancrée : un bord lâché a pu déplacer la carte — sa place est retenue aussi.
+        #[cfg(target_os = "linux")]
+        self.pip_dropped(cx);
         self.remember_pip_width(cx);
     }
 }

@@ -16,8 +16,8 @@ use std::time::Duration;
 
 use gpui::{
     AnyElement, Context, CursorStyle, DispatchPhase, Div, InteractiveElement, IntoElement, MouseButton, MouseDownEvent,
-    MouseMoveEvent, MouseUpEvent, ParentElement, Pixels, Point, Stateful, StatefulInteractiveElement, Styled,
-    WeakEntity, Window, canvas, div, px,
+    MouseExitEvent, MouseMoveEvent, MouseUpEvent, ParentElement, Pixels, PlatformInput, Point, Stateful,
+    StatefulInteractiveElement, Styled, WeakEntity, Window, canvas, div, point, px,
 };
 use tentacle_gpui_kit::motion;
 use tentacle_gpui_kit::theme::hex_alpha;
@@ -33,10 +33,6 @@ const CORNER_REACH: f64 = 28.0;
 /// Le coin éclairé s'étend de ce nombre de points le long de chaque bord.
 const LIT_RUN: f64 = 22.0;
 const LIGHT: Duration = Duration::from_millis(160);
-
-fn points(at: Point<Pixels>) -> (f64, f64) {
-    (f64::from(f32::from(at.x)), f64::from(f32::from(at.y)))
-}
 
 fn size_of(window: &Window) -> (f64, f64) {
     let size = window.viewport_size();
@@ -144,7 +140,7 @@ impl PipView {
     /// anneau que le cadre, vu par une lucarne posée sur le coin). Rien qui reçoive la souris.
     fn lit_corner(&self, opacity: f32, window: &Window) -> Option<Div> {
         let corner = self.grips.corner().filter(|_| opacity > 0.0)?;
-        let (width, height) = size_of(window);
+        let (width, height) = self.card_size(window);
         let (outer, _) = self.frame.radii();
         let edge = (self.frame.shadow - 1.0).max(0.0);
         let port = px((self.frame.inset() + LIT_RUN) as f32);
@@ -180,7 +176,7 @@ impl PipView {
     fn on_grip_down(&mut self, event: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         cx.stop_propagation();
         let (band, reach) = self.band();
-        let (at, size) = (points(event.position), size_of(window));
+        let (at, size) = (self.local(event.position), self.card_size(window));
         if let Some(grip) = self.grips.at(at, size, band, reach) {
             self.pull = Some(Pull::start(grip, at, size));
             cx.notify();
@@ -201,7 +197,7 @@ impl PipView {
 
     /// La taille que la main demande, pointeur en `at`, part au lecteur.
     fn ask(&mut self, pull: Pull, at: Point<Pixels>, window: &Window) {
-        let (width, height) = pull.proposed(points(at), size_of(window));
+        let (width, height) = pull.proposed(self.local(at), self.card_size(window));
         let lead: Lead = pull.grip.lead();
         self.pulled = true;
         self.signal(PipSignal::Pull { lead, width, height });
@@ -237,13 +233,35 @@ fn pointer_watch(view: WeakEntity<PipView>) -> impl IntoElement {
             let on_move = view.clone();
             window.on_mouse_event(move |event: &MouseMoveEvent, phase, window, cx| {
                 if phase == DispatchPhase::Capture {
-                    let _ = on_move.update(cx, |view, cx| view.on_pull_move(event, window, cx));
+                    let _ = on_move.update(cx, |view, cx| {
+                        view.on_pull_move(event, window, cx);
+                        view.on_carry_move(event, cx);
+                    });
                 }
             });
             let on_up = view.clone();
             window.on_mouse_event(move |event: &MouseUpEvent, phase, window, cx| {
                 if phase == DispatchPhase::Capture && event.button == MouseButton::Left {
-                    let _ = on_up.update(cx, |view, cx| view.on_pull_up(event, window, cx));
+                    let _ = on_up.update(cx, |view, cx| {
+                        view.on_pull_up(event, window, cx);
+                        view.end_carry(cx);
+                    });
+                }
+            });
+            // Le pointeur QUITTE la fenêtre. GPUI garde alors sa dernière position — dans la carte —
+            // et redit ses éléments « survolés » à l'image suivante : les commandes, le coin éclairé
+            // et l'infobulle d'un bouton restaient affichés (constaté le 04/12, dans les deux modes).
+            // Un mouvement factice, loin dehors, lui dit où le pointeur n'est plus.
+            window.on_mouse_event(move |event: &MouseExitEvent, phase, window, cx| {
+                if phase == DispatchPhase::Capture {
+                    let gone = PlatformInput::MouseMove(MouseMoveEvent {
+                        position: point(px(-10_000.0), px(-10_000.0)),
+                        pressed_button: None,
+                        modifiers: event.modifiers,
+                    });
+                    window.defer(cx, move |window, cx| {
+                        let _ = window.dispatch_event(gone, cx);
+                    });
                 }
             });
         },

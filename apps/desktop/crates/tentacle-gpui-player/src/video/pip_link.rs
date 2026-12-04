@@ -127,6 +127,10 @@ impl Inner {
         #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
         {
             let Some(pip) = self.pip.take() else { return };
+            #[cfg(target_os = "linux")]
+            if restore {
+                self.aim_slot();
+            }
             if let Some(surface) = self.surface.as_deref_mut() {
                 surface.reclaim();
                 // Wayland : de retour au lecteur, la vidéo reste visible par-dessus la page le
@@ -221,6 +225,8 @@ impl Player {
         #[cfg(target_os = "linux")]
         {
             self.pip_motion = None;
+            // Ancrée : la vidéo quitte sa carte avec le dépôt suivant de la fenêtre de l'application.
+            self.refresh_pip_host(cx);
         }
         self.inner.exit_pip(restore);
         #[cfg(target_os = "linux")]
@@ -231,23 +237,6 @@ impl Player {
             close_window(handle, cx);
         }
         self.publish(cx);
-    }
-
-    /// Linux : de retour au lecteur, la vidéo est tenue par-dessus la page jusqu'à ce que celle du
-    /// lecteur se redessine (`slot_seen`) ; si elle ne revient pas (une autre page est restée), la
-    /// vidéo redescend d'elle-même.
-    #[cfg(target_os = "linux")]
-    fn lower_soon(&mut self, cx: &mut Context<Self>) {
-        self.pip_motion = Some(cx.spawn(async move |this, cx| {
-            let patience = std::time::Duration::from_millis(600);
-            cx.background_executor().timer(patience).await;
-            let _ = this.update(cx, |player, _| {
-                let free = player.inner.pip.is_none();
-                if let Some(surface) = player.inner.surface.as_deref_mut().filter(|_| free) {
-                    surface.hold(super::surface::Hold::Release);
-                }
-            });
-        }));
     }
 
     pub(crate) fn on_pip_signal(&mut self, signal: PipSignal, cx: &mut Context<Self>) {
@@ -271,11 +260,17 @@ impl Player {
             #[cfg(target_os = "linux")]
             PipSignal::Dragged(dx, dy) => self.pip_dragged(dx, dy, cx),
             #[cfg(target_os = "linux")]
+            PipSignal::Carry(x, y) => self.pip_carried(x, y, cx),
+            #[cfg(target_os = "linux")]
+            PipSignal::Dropped => self.pip_dropped(cx),
+            #[cfg(target_os = "linux")]
             PipSignal::Pull { lead, width, height } => self.pip_pulled(lead, width, height, cx),
             #[cfg(target_os = "linux")]
             PipSignal::Configured(width, height, scale) => self.pip_configured(width, height, scale, cx),
             #[cfg(not(target_os = "linux"))]
             PipSignal::Dragged(..) | PipSignal::Pull { .. } | PipSignal::Configured(..) => {}
+            #[cfg(not(target_os = "linux"))]
+            PipSignal::Carry(..) | PipSignal::Dropped => {}
         }
         self.publish(cx);
     }

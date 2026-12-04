@@ -2,13 +2,23 @@
 //! Linux : vers un autre coin, au lâcher —, double clic : revenir au lecteur), la molette (la
 //! taille), Espace (pause). Chacun part au lecteur par le canal de la vue.
 
-use gpui::{Context, KeyDownEvent, MouseDownEvent, MouseUpEvent, ScrollDelta, ScrollEvent, Window};
+use gpui::{Context, KeyDownEvent, MouseDownEvent, MouseUpEvent, Pixels, ScrollDelta, ScrollEvent, Size, Window};
 
 use super::geometry::{wheel_factor, wheel_lines};
 use super::view::PipView;
 use super::{PipAction, PipSignal};
 
 impl PipView {
+    /// La taille de ce que la vue dessine : sa fenêtre — sous Linux, ancrée, sa carte dans le
+    /// popup qui couvre la fenêtre de l'application.
+    pub(super) fn face_size(&self, window: &Window) -> Size<Pixels> {
+        #[cfg(target_os = "linux")]
+        if let Some(card) = self.card.bounds {
+            return card.size;
+        }
+        window.viewport_size()
+    }
+
     pub(super) fn on_surface_down(&mut self, event: &MouseDownEvent, window: &mut Window, _: &mut Context<Self>) {
         if event.click_count >= 2 {
             self.send(PipAction::Restore);
@@ -26,6 +36,11 @@ impl PipView {
             }
             #[cfg(not(any(windows, target_os = "linux")))]
             window.start_window_move();
+        }
+        // Linux, ancrée : la main porte la carte DANS la fenêtre de l'application (`view_carry.rs`).
+        #[cfg(target_os = "linux")]
+        if self.docked && event.click_count < 2 {
+            self.begin_carry(event.position);
         }
     }
 
