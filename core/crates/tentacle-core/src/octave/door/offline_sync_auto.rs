@@ -64,8 +64,10 @@ fn active(context: &CoreContext) -> bool {
     on && library && !offline_now(context)
 }
 
-/// Allume (ou coupe) la tenue à jour ; la première fois allumée, le relevé complet part aussitôt.
+/// Allume (ou coupe) la tenue à jour ; la première fois allumée, le relevé complet part aussitôt — ou dès que le
+/// réseau revient, si l'app s'ouvre hors ligne.
 pub fn configure(context: &CoreContext, ask: OfflineSyncAutoAsk) {
+    let online = !offline_now(context);
     let listen = context.with_state(|auto: &mut AutoSync| {
         let was_on = auto.on;
         auto.on = ask.on;
@@ -74,11 +76,19 @@ pub fn configure(context: &CoreContext, ask: OfflineSyncAutoAsk) {
         if !ask.on || !was_on {
             auto.opened = false;
         }
+        // L'état du réseau d'ICI : le sondeur ne dit que ce qui change — une garde (vague 4L, L-10) pour qu'une
+        // app lancée sans serveur relève tout quand il revient, sans compter sur un changement intermédiaire.
+        auto.online.get_or_insert(online);
         !std::mem::replace(&mut auto.listening, true)
     });
     if listen {
         subscribe(context);
     }
+    open_if_ready(context);
+}
+
+/// Le relevé complet de l'ouverture, une fois, dès que la tenue à jour peut passer.
+fn open_if_ready(context: &CoreContext) {
     let first = context.read_state(|auto: &AutoSync| !auto.opened);
     if first && active(context) {
         context.with_state(|auto: &mut AutoSync| auto.opened = true);
@@ -103,9 +113,14 @@ fn subscribe(context: &CoreContext) {
         Event::Connectivity(ConnectivityEvent::Changed { view }) => {
             let online = view.state == OfflineConnectivityState::Online;
             let was = listener.with_state(|auto: &mut AutoSync| auto.online.replace(online));
-            // Le retour du réseau : un relevé complet (la référence relève à la reconnexion).
+            // Le retour du réseau : un relevé complet (la référence relève à la reconnexion) — et celui de
+            // l'ouverture, s'il n'a pas encore pu partir.
             if online && was == Some(false) {
+                let ready = active(&listener);
+                listener.with_state(|auto: &mut AutoSync| auto.opened |= ready);
                 now(&listener, SyncPass::Full);
+            } else if online {
+                open_if_ready(&listener);
             }
         }
         // Une fin de transfert, un retrait : la règle rejouée sur ce qui est su.

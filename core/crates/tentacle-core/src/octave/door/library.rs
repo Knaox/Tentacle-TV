@@ -271,6 +271,10 @@ pub enum ShelvesAsk {
         #[serde(default)]
         #[ts(optional, type = "number")]
         end: Option<Unknown>,
+        /// Où la playlist fait entrer ses nouveaux titres (`music.newTracksPlace`) : « top » | « bottom ».
+        #[serde(default)]
+        #[ts(optional)]
+        new_tracks: Option<String>,
     },
 }
 
@@ -336,9 +340,14 @@ pub fn shelves(ask: ShelvesAsk) -> ShelvesTold {
                 ..ShelvesTold::default()
             }
         }
-        ShelvesAsk::AddPlace { sharing, on_top, end } => ShelvesTold {
+        ShelvesAsk::AddPlace {
+            sharing,
+            on_top,
+            end,
+            new_tracks,
+        } => ShelvesTold {
             shared: is_shared_playlist(sharing.as_ref()),
-            place: add_place(sharing.as_ref(), on_top, end),
+            place: add_place(sharing.as_ref(), on_top && new_tracks.as_deref() != Some("bottom"), end),
             ..ShelvesTold::default()
         },
     }

@@ -99,6 +99,24 @@ pub fn sort(key: &str, sort: &str, direction: &str, cx: &mut App) {
     super::order_outbox::send(write, cx);
 }
 
+/// Un glisser (`prefsAfterMove`) : le tri passe à « Personnalisé », l'ordre glissé ; aussitôt à l'écran, puis au
+/// serveur par la file d'envoi (`base` : l'ordre montré avant, ce que la fusion lit au rejeu).
+pub fn moved_to_custom(key: &str, keys: &[String], base: &[String], cx: &mut App) {
+    let Some(mut prefs) = prefs(key, cx) else { return };
+    let mut seen = std::collections::HashSet::new();
+    let custom: Vec<Value> = keys
+        .iter()
+        .filter(|key| seen.insert(key.as_str()))
+        .map(|key| json!({ "k": key }))
+        .collect();
+    prefs["sort"] = json!("custom");
+    prefs["custom"] = Value::Array(custom);
+    cx.default_global::<Lists>().prefs.insert(key.to_owned(), prefs.clone());
+    crate::components::fade::poke(cx);
+    let write = json!({ "kind": "listPrefs", "key": key, "prefs": prefs, "base": base });
+    super::order_outbox::send(write, cx);
+}
+
 /// La recherche et le filtre de l'écran.
 pub fn screen(key: &str, cx: &App) -> (String, String) {
     cx.try_global::<Lists>()

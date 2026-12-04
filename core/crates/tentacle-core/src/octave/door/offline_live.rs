@@ -135,6 +135,13 @@ async fn provider_keep(context: &CoreContext, readable: bool) -> (Option<String>
 }
 
 pub async fn live(context: &CoreContext, ask: OfflineLiveAsk) -> OfflineLiveTold {
+    // Ce que le serveur sait faire D'ABORD, comme tout appel de musique (`capabilities_ready`) : le bureau lit la
+    // portée dès que la séance est posée, avant que la configuration ait répondu — elle disait alors « rien à
+    // garder » (`library: false`) et la tenue à jour du lancement ne partait jamais (vague 4L, L-10). Hors ligne,
+    // rien à attendre.
+    if !crate::connectivity::offline_now(context) {
+        crate::octave::net::capabilities_ready(context).await;
+    }
     let capability = FEATURES
         .iter()
         .find(|feature| feature.key == "octave.offline")

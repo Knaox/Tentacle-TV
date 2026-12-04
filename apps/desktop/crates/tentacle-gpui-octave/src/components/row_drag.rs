@@ -2,7 +2,8 @@
 //! (⋮⋮, 20 × 32, révélée au survol de la rangée, `cursor-grab`) est la seule prise du glisser ; la rangée
 //! garde son clic qui lit. Lâché sur une autre rangée, le titre prend sa place et l'ordre COMPLET part par la file
 //! d'envoi (`order_outbox` → `reorderPlaylist` : l'ordre de la playlist Jellyfin), la page se relit. Une playlist partagée
-//! garde l'ordre de chacun (pas de poignée : `onJellyfinOrder` seulement hors partage).
+//! garde l'ordre de chacun (pas de poignée : `onJellyfinOrder` seulement hors partage). Le glisser part de l'ordre
+//! AFFICHÉ, quel que soit le tri : le tri passe à « Personnalisé », cet ordre glissé (`prefsAfterMove`, vague 4L).
 
 use std::rc::Rc;
 
@@ -65,6 +66,7 @@ fn send(reorder: &Reorder, from: usize, to: usize, cx: &mut App) {
     let write = json!({ "kind": "playlistOrder", "playlistId": reorder.playlist, "entryIds": order,
         "keys": keys, "base": reorder.keys });
     crate::data::order_outbox::send(write, cx);
+    crate::data::list_view::moved_to_custom(&format!("playlist:{}", reorder.playlist), &keys, &reorder.keys, cx);
 }
 
 /// La poignée d'une rangée (`reveal` : l'avancée du survol de la rangée).

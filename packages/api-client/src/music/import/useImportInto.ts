@@ -55,7 +55,8 @@ const busy = () => current !== null && (current.phase === "files" || current.pha
 function portFor(provider: MusicProvider | null): FillPort {
   return {
     create: (name, itemIds) => musicApi.createPlaylist(name, itemIds),
-    insert: (playlistId, itemIds, position) => musicApi.insertEntries(playlistId, itemIds, position),
+    // Une suite posée à SA place : la tête est imposée, jamais le réglage « nouveaux titres en bas » (vague 4L).
+    insert: (playlistId, itemIds, position) => musicApi.insertEntries(playlistId, itemIds, position, position === 0 ? "top" : undefined),
     externalAdd: provider?.music.playlistAdd ? (externalId, playlistId, position) => addExternalTrackToPlaylist(provider, externalId, playlistId, position) : undefined,
   };
 }

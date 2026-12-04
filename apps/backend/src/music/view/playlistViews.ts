@@ -19,6 +19,7 @@ import { mosaicCandidatesFor, rememberMosaic, withMosaic } from "./playlistMosai
 import { playlistAccess } from "../playlistMembers/playlistAccess";
 import { playStatsFor, sharedListing, sharingFor } from "../playlistMembers/memberViews";
 import { receivedPlaylistFavorites } from "../libraryShelves/shelfFavoriteStore";
+import { readNewTracks, readNewTracksMany } from "../playlists/playlistSettingsStore";
 
 export function toPlaylist(item: JfPlaylist): MusicPlaylist {
   const ticks = item.CumulativeRunTimeTicks ?? item.RunTimeTicks;
@@ -45,14 +46,20 @@ export async function playlistsView(view: UserView): Promise<MusicPlaylist[]> {
   const { received, sharing } = await sharedListing(view.userId, own);
   const receivedIds = new Set(received.map((p) => normalizeId(p.Id)));
   const items = [...own.filter((p) => !receivedIds.has(normalizeId(p.Id))), ...received];
-  const [candidates, kept] = await Promise.all([mosaicCandidatesFor(view, items), received.length > 0 ? receivedPlaylistFavorites(view.userId) : new Set<string>()]);
+  const [candidates, kept, places] = await Promise.all([
+    mosaicCandidatesFor(view, items),
+    received.length > 0 ? receivedPlaylistFavorites(view.userId) : new Set<string>(),
+    readNewTracksMany(own.map((p) => p.Id)),
+  ]);
   const now = Date.now();
   return items.map((item) => {
     const id = normalizeId(item.Id);
     const own = toPlaylist(item);
     const playlist = withMosaic(item.TentacleReaderId ? { ...own, favorite: kept.has(id) } : own, candidates.get(id), now);
     const shared = sharing.get(id);
-    return shared ? { ...playlist, sharing: shared } : playlist;
+    // Où entrent ses nouveaux titres : le réglage de SON propriétaire (une playlist partagée : la fin, pour chacun).
+    const newTracks = own.editable ? places.get(id) : undefined;
+    return { ...playlist, ...(shared && { sharing: shared }), ...(newTracks && { newTracks }) };
   });
 }
 
@@ -99,5 +106,6 @@ export async function playlistDetail(view: UserView, playlistId: string): Promis
   const sharing = await sharingFor(access, playlistId);
   const base = toPlaylist(playlist);
   const favorite = playlist.TentacleReaderId ? (await receivedPlaylistFavorites(view.userId)).has(normalizeId(playlistId)) : base.favorite;
-  return { ...withMosaic({ ...base, ...(favorite !== undefined && { favorite }) }, place), ...(sharing ? { sharing } : {}), cover: place, description: playlist.Overview?.trim() || null, entries: out };
+  const newTracks = base.editable ? await readNewTracks(playlistId) : undefined;
+  return { ...withMosaic({ ...base, ...(favorite !== undefined && { favorite }) }, place), ...(sharing ? { sharing } : {}), ...(newTracks && { newTracks }), cover: place, description: playlist.Overview?.trim() || null, entries: out };
 }

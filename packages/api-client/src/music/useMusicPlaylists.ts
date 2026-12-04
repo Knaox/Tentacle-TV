@@ -78,7 +78,8 @@ function usePlaylistEdit<V extends { playlistId: string }>(run: (vars: V) => Pro
 /** Ajouter des titres, à une position (fin si absente). `tracks` permet l'optimiste ; sans eux, la réponse fait foi. */
 export function useAddToMusicPlaylist() {
   return usePlaylistEdit(
-    (v: { playlistId: string; itemIds: string[]; position?: number; tracks?: MusicTrack[] }) => musicApi.insertEntries(v.playlistId, v.itemIds, v.position),
+    (v: { playlistId: string; itemIds: string[]; position?: number; place?: "top" | "end"; tracks?: MusicTrack[] }) =>
+      musicApi.insertEntries(v.playlistId, v.itemIds, v.position, v.place),
     (v) => (v.tracks?.length ? (entries) => insertedEntries(entries, v.tracks!, v.position) : null),
   );
 }
@@ -118,6 +119,18 @@ export function useUpdateMusicPlaylistDetails() {
       qc.setQueryData(musicKeys.playlist(v.playlistId), detail);
       void qc.invalidateQueries({ queryKey: musicKeys.playlists() });
       void qc.invalidateQueries({ queryKey: musicKeys.home() });
+    },
+  });
+}
+
+/** Où entrent les nouveaux titres d'une playlist (`music.newTracksPlace`) : la réponse fait foi. */
+export function useSetMusicPlaylistNewTracks() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { playlistId: string; place: "top" | "bottom" }) => musicApi.setPlaylistNewTracks(v.playlistId, v.place),
+    onSuccess: (detail, v) => {
+      qc.setQueryData(musicKeys.playlist(v.playlistId), detail);
+      void qc.invalidateQueries({ queryKey: musicKeys.playlists() });
     },
   });
 }

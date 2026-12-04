@@ -128,6 +128,8 @@ fn restore(playlist: String, name: String, removed: Vec<Value>, waits: Vec<Value
                 id: playlist.clone(),
                 item_ids: vec![entry["itemId"].as_str().unwrap_or_default().to_owned()],
                 position: entry["position"].as_f64(),
+                // Remis à SA place : la tête imposée, jamais le réglage « nouveaux titres en bas » (vague 4L).
+                place: (entry["position"].as_f64() == Some(0.0)).then(|| "top".to_owned()),
             };
             if music::music(&client, call).await.is_err() {
                 restored = false;

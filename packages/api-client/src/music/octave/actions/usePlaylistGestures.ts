@@ -51,6 +51,8 @@ export function usePlaylistGestures(provider: MusicProvider | null, ui: OctaveAc
   const { mutateAsync: insertEntries } = useAddToMusicPlaylist();
   // Lot fl : un ajout entre EN TÊTE quand le serveur le date aussitôt (`addPlace`).
   const onTop = useServerCapability("music.addOnTop");
+  // Vague 4L : la playlist dit où entrent ses nouveaux titres ; « En tête » d'un menu l'IMPOSE (`place`).
+  const newTracksPlace = useServerCapability("music.newTracksPlace");
   const { mutateAsync: removeEntry } = useRemoveMusicPlaylistEntry();
   const { mutateAsync: createPlaylist } = useCreateMusicPlaylist();
   const playlists = useMusicPlaylists();
@@ -102,7 +104,8 @@ export function usePlaylistGestures(provider: MusicProvider | null, ui: OctaveAc
         let pending = false;
         const place = position ?? addPlace(playlist, onTop, undefined);
         if (isLibraryTrack(track)) {
-          await insertEntries({ playlistId: playlist.jellyfinId, itemIds: [track.jellyfinId], position: place, tracks: [track] });
+          const imposed = position === 0 && newTracksPlace ? "top" : undefined;
+          await insertEntries({ playlistId: playlist.jellyfinId, itemIds: [track.jellyfinId], position: place, place: imposed, tracks: [track] });
         } else {
           if (!track.external || !ownsTrack(track)) return false;
           if (acquireRef.current.exhausted) return failed("quota"), false;
@@ -122,7 +125,7 @@ export function usePlaylistGestures(provider: MusicProvider | null, ui: OctaveAc
         return false;
       }
     },
-    [added, alreadyIn, failed, gestures, insertEntries, onTop, ownsTrack, store, t],
+    [added, alreadyIn, failed, gestures, insertEntries, newTracksPlace, onTop, ownsTrack, store, t],
   );
   const addToPlaylist = useCallback((track: MusicTrack, playlist: MusicPlaylist, position?: number) => add(track, playlist, position), [add]);
 

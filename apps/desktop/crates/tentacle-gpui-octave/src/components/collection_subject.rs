@@ -86,6 +86,11 @@ impl Subject {
             let share_with = crate::data::playlist_sharing::members(cx);
             context["playlist"] = json!({ "editable": playlist.editable, "isMember": playlist.member(),
                 "canShareWith": share_with, "canShareLink": share_link });
+            // Où entrent ses nouveaux titres : ma playlist, non partagée, serveur qui le sait (vague 4L).
+            if playlist.editable && !playlist.shared() && crate::data::playlist_add::knows_new_tracks_place(cx) {
+                let bottom = playlist.new_tracks == Some(crate::data::playlist_models::NewTracks::Bottom);
+                context["playlist"]["newTracks"] = json!(if bottom { "bottom" } else { "top" });
+            }
         }
         Some(context)
     }
@@ -96,6 +101,8 @@ pub fn label_of(id: &str) -> Option<(Icon, String)> {
     Some(match id {
         "favorite" => (Icon::Heart, t!("musicFavorites:actions.favorite")),
         "unfavorite" => (Icon::HeartBreak, t!("musicFavorites:actions.unfavorite")),
+        "newTracksTop" => (Icon::ArrowLineUp, t!("musicFavorites:actions.newTracksTop")),
+        "newTracksBottom" => (Icon::ArrowLineDown, t!("musicFavorites:actions.newTracksBottom")),
         "edit" => (Icon::PencilSimple, t!("music:playlistManage.editDetails")),
         "duplicate" => (Icon::Copy, t!("music:playlistManage.duplicate")),
         "shareLink" => (Icon::Link, t!("musicFavorites:actions.shareLink")),
@@ -148,6 +155,10 @@ pub fn run(id: &str, subject: &Subject, cx: &mut App) {
             playlist_manage::duplicate(playlist.jellyfin_id.clone(), playlist.name.clone(), cx)
         }
         ("delete", Subject::Playlist(playlist)) => confirm_delete(playlist, cx),
+        ("newTracksTop" | "newTracksBottom", Subject::Playlist(playlist)) => {
+            let place = if id == "newTracksTop" { "top" } else { "bottom" };
+            playlist_manage::set_new_tracks(playlist.jellyfin_id.clone(), place, cx)
+        }
         ("shareLink", Subject::Playlist(playlist)) => crate::views::share_playlist::open(playlist.clone(), cx),
         ("shareWith" | "members", Subject::Playlist(playlist)) => {
             crate::views::playlist_members::open(playlist.clone(), cx)

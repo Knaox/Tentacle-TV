@@ -60,10 +60,43 @@ export function mergeLiked(liked: readonly MusicTrack[], pending: readonly Pendi
 }
 
 /**
- * Une playlist : chaque attente à la position voulue (fin si absente). Une attente d'un IMPORT qui dit son rang dans
- * la source (`sourceIndex`), dans une playlist dont les entrées disent le leur (serveur 1.40.0) : juste après le
- * titre qui la précède dans la source (`sourcePlace`) — sa position, calculée à l'import, devenait fausse à chaque
- * arrivée (27/10, une playlist importée d'Apple Music).
+ * La place d'un ajout demandé au rang `position` à l'instant `askedAt`, lue dans la playlist TELLE QU'ELLE EST : les
+ * entrées ajoutées APRÈS la demande (le serveur les date, `stats.addedAt`) sont entrées par-dessus elle — une
+ * demande « en tête » passe donc sous chaque titre ajouté en tête depuis, au lieu de rester au-dessus de tous
+ * (vague 4L, L-8 : une demande de l'extension pas encore arrivée, ou en échec, gardait sa place tout en haut et
+ * chaque ajout suivant paraissait « un tout petit peu plus bas », d'autant plus bas qu'il y avait d'attentes).
+ * Sans date (serveur d'avant `music.listOrder`) : la position telle quelle, comme avant.
+ */
+export function placeAtTime(ordered: readonly Pick<MusicPlaylistEntry, "stats">[], position: number, askedAt: number): number {
+  if (position >= ordered.length) return position;
+  let older = 0;
+  let at = 0;
+  for (; at < ordered.length; at += 1) {
+    const added = ordered[at]!.stats?.addedAt;
+    if (typeof added === "number" && added > askedAt) continue;
+    if (older >= position) break;
+    older += 1;
+  }
+  return at;
+}
+
+/**
+ * Deux attentes à la même place (`inside` : avant la dernière entrée) : celle d'un import par son rang dans la
+ * source ; deux ajouts à une position voulue DANS la liste, la plus RÉCENTE au-dessus (insérer au même rang pousse
+ * les précédents vers le bas) ; à la fin (ou au-delà : un ajout en fin), dans l'ordre des demandes.
+ */
+function pendingTie(a: PendingMusicItem, b: PendingMusicItem, inside: boolean): number {
+  const byRank = (a.sourceIndex ?? 0) - (b.sourceIndex ?? 0);
+  if (byRank !== 0) return byRank;
+  const stacked = inside && [a, b].every((item) => typeof item.position === "number" && typeof item.sourceIndex !== "number");
+  return stacked ? b.createdAt - a.createdAt : a.createdAt - b.createdAt;
+}
+
+/**
+ * Une playlist : chaque attente à la position voulue (fin si absente), lue dans le temps (`placeAtTime`). Une attente
+ * d'un IMPORT qui dit son rang dans la source (`sourceIndex`), dans une playlist dont les entrées disent le leur
+ * (serveur 1.40.0) : juste après le titre qui la précède dans la source (`sourcePlace`) — sa position, calculée à
+ * l'import, devenait fausse à chaque arrivée (27/10, une playlist importée d'Apple Music).
  */
 export function mergePlaylist(entries: readonly MusicPlaylistEntry[], pending: readonly PendingMusicItem[], playlistId: string): ListRow[] {
   const ordered = [...entries].sort((a, b) => a.position - b.position);
@@ -72,12 +105,12 @@ export function mergePlaylist(entries: readonly MusicPlaylistEntry[], pending: r
   const keys = new Set(tracks.map((t) => t.key));
   const place = sourcePlacer(ordered.map((e) => (typeof e.sourceIndex === "number" ? e.sourceIndex : null)));
   const placeOf = (item: PendingMusicItem): number =>
-    (typeof item.sourceIndex === "number" ? place(item.sourceIndex) : null) ?? pendingAsPlaylistEntry(item).position;
+    (typeof item.sourceIndex === "number" ? place(item.sourceIndex) : null) ?? placeAtTime(ordered, pendingAsPlaylistEntry(item).position, item.createdAt);
   const waiting = pending
     // Un doublon CONFIRMÉ ne se fond pas dans l'entrée existante : il a sa rangée.
     .filter((item) => item.kind === "playlistAdd" && item.playlistId === playlistId && (item.duplicate === true || !alreadyThere(item, recordings, keys)))
     .map((item) => ({ item, entry: { ...pendingAsPlaylistEntry(item), position: placeOf(item) } }))
-    .sort((a, b) => a.entry.position - b.entry.position || (a.item.sourceIndex ?? 0) - (b.item.sourceIndex ?? 0) || a.item.createdAt - b.item.createdAt);
+    .sort((a, b) => a.entry.position - b.entry.position || pendingTie(a.item, b.item, a.entry.position < ordered.length));
 
   const rows: ListRow[] = [];
   let w = 0;

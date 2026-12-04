@@ -19,8 +19,9 @@
 import { sourcePlace } from "../contract/musicSourceOrder";
 import { rowsByIds } from "../index/indexQueries";
 import { normalizeId } from "../jellyfin/musicJellyfin";
-import { noteArrival } from "../listOrder/addedDates";
+import { noteArrival, topPlaceAt } from "../listOrder/addedDates";
 import { insertAt, underPlaylistLock, type PlaylistResult } from "../playlists/playlistService";
+import { readNewTracks } from "../playlists/playlistSettingsStore";
 import { rankForInsert } from "./sourceBinding";
 import { bound, ranksByItem, removedAt } from "./sourceRecord";
 import { readPlaylistSource, savePlaylistSource } from "./sourceStore";
@@ -38,13 +39,20 @@ export function insertFromHost(userId: string, playlistId: string, itemIds: stri
     playlistId,
     ids,
     async (before) => {
+      // Un ajout de l'utilisateur qui arrive : là où la playlist fait entrer ses nouveaux titres (`newTracksPlace.ts`)
+      // — en tête, sous les titres ajoutés en tête depuis sa demande (L-8) ; en bas, à la fin.
+      const asked = async (): Promise<number> => {
+        if (!userAdd || position !== 0) return position;
+        if ((await readNewTracks(playlistId)) === "bottom") return before.length;
+        return topPlaceAt(playlistId, before.map((e) => e.itemId), addedAt!).catch(() => position);
+      };
       const record = await readPlaylistSource(playlistId).catch(() => null);
-      if (!record || ids.length === 0) return position;
+      if (!record || ids.length === 0) return asked();
       const row = (await rowsByIds(ids.slice(0, 1)).catch(() => new Map())).get(ids[0]!) ?? null;
       const found = rankForInsert(record, row, sourceIndex);
-      if (!found) return position;
+      if (!found) return asked();
       keep = () => savePlaylistSource(bound(record, found.rank, ids));
-      if (!found.place || userAdd) return position;
+      if (!found.place || userAdd) return asked();
       const ranks = ranksByItem(record);
       return sourcePlace(before.map((e) => ranks.get(e.itemId) ?? null), found.rank) ?? position;
     },

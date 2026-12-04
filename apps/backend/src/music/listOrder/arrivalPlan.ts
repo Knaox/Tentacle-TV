@@ -59,3 +59,15 @@ export function planArrivalDates({ known, before, inserted, at, identity, addedA
   }
   return out;
 }
+
+/**
+ * Combien d'entrées de TÊTE sont entrées après `at` (vague 4L, L-8) : un ajout demandé en tête à `at`, qui arrive
+ * plus tard (l'extension fait venir le titre), se pose SOUS elles — jamais au-dessus de titres ajoutés en tête
+ * après lui. Le client le montrait déjà ainsi pendant l'attente (`pendingMerge.ts` › `placeAtTime`) : rien ne bouge à
+ * son arrivée. Une entrée sans date compte pour plus ancienne.
+ */
+export function leadingAfter(before: readonly string[], dates: ReadonlyMap<string, number>, at: number): number {
+  let count = 0;
+  while (count < before.length && (dates.get(before[count]!) ?? Number.NEGATIVE_INFINITY) > at) count += 1;
+  return count;
+}

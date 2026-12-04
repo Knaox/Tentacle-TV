@@ -12,6 +12,8 @@ import { HeartBreakIcon as HeartOff } from "@phosphor-icons/react/dist/csr/Heart
 import { LinkIcon as Link2 } from "@phosphor-icons/react/dist/csr/Link";
 import { SignOutIcon as LogOut } from "@phosphor-icons/react/dist/csr/SignOut";
 import { PencilSimpleIcon as Pencil } from "@phosphor-icons/react/dist/csr/PencilSimple";
+import { RowsPlusBottomIcon as RowsPlusBottom } from "@phosphor-icons/react/dist/csr/RowsPlusBottom";
+import { RowsPlusTopIcon as RowsPlusTop } from "@phosphor-icons/react/dist/csr/RowsPlusTop";
 import { TrashIcon as Trash2 } from "@phosphor-icons/react/dist/csr/Trash";
 import { UsersIcon as Users } from "@phosphor-icons/react/dist/csr/Users";
 import type { Icon as IconType } from "@phosphor-icons/react";
@@ -28,6 +30,8 @@ export const COLLECTION_ACTION_LABELS: Record<CollectionActionId, CollectionActi
   unfavorite: { ns: "musicFavorites", key: "actions.unfavorite", icon: HeartOff },
   moveTop: { ns: "musicFavorites", key: "actions.moveTop", icon: ArrowUpToLine },
   reorder: { ns: "musicFavorites", key: "actions.reorder", icon: ArrowUpDown },
+  newTracksTop: { ns: "musicFavorites", key: "actions.newTracksTop", icon: RowsPlusTop },
+  newTracksBottom: { ns: "musicFavorites", key: "actions.newTracksBottom", icon: RowsPlusBottom },
   edit: { ns: "music", key: "playlistManage.editDetails", icon: Pencil },
   duplicate: { ns: "music", key: "playlistManage.duplicate", icon: Copy },
   shareWith: { ns: "musicPlaylistMembers", key: "shareWith", icon: Users },

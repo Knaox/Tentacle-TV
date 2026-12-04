@@ -226,6 +226,13 @@ export interface MusicPlaylistEntry {
   sourceIndex?: number;
 }
 
+/**
+ * Où entrent les nouveaux titres d'une playlist (capacité `music.newTracksPlace`, vague 4L — comme « Ajouter les
+ * nouveaux titres en haut de la playlist » de YouTube Music) : un réglage DE LA PLAYLIST, appliqué par le serveur à
+ * tout ajout (Octave, l'extension) ; `top` par défaut.
+ */
+export type MusicNewTracksPlace = "top" | "bottom";
+
 export interface MusicPlaylist {
   /** L'élément Playlist de Jellyfin — toujours réel, jamais créé ailleurs. */
   jellyfinId: string;
@@ -253,6 +260,8 @@ export interface MusicPlaylist {
    * bibliothèque, celui que Tentacle garde hors bibliothèque. Absent : un serveur d'avant (ni cœur, ni rubrique).
    */
   favorite?: boolean;
+  /** Où entrent ses nouveaux titres (`music.newTracksPlace`). Absent : un serveur d'avant (en tête, `music.addOnTop`). */
+  newTracks?: MusicNewTracksPlace;
   entries?: MusicPlaylistEntry[];
 }
 

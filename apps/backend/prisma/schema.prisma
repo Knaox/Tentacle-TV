@@ -1024,6 +1024,16 @@ model MusicListAdded {
   @@map("music_list_added")
 }
 
+/// 1.50.0 (`music.newTracksPlace`, vague 4L) : les réglages d'une PLAYLIST (pas d'un compte) — où entrent ses
+/// nouveaux titres, `top` (le défaut, une ligne absente) ou `bottom`, appliqué par le serveur à tout ajout.
+model MusicPlaylistSettings {
+  playlistId String   @id
+  newTracks  String
+  updatedAt  DateTime @updatedAt
+
+  @@map("music_playlist_settings")
+}
+
 /// 1.40.0 (`music.listOrder`) : le tri d'une liste d'Octave et son ordre personnalisé, par COMPTE.
 /// `listKey` = `liked` ou `playlist:<id>` ; `customJson` = `MusicCustomEntry[]` (musicListOrder.ts).
 model MusicListPrefs {

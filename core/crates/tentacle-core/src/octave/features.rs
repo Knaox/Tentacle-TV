@@ -56,6 +56,7 @@ pub const FEATURES: &[Feature] = &[
     // s'écrit, dans Jellyfin, qu'avec la clé d'administration).
     Feature::new("octave.searchHistory", &[Supply::TentacleWith("music.searchHistory")]),
     Feature::new("octave.addOnTop", &[Supply::TentacleWith("music.addOnTop")]),
+    Feature::new("octave.newTracksPlace", &[Supply::TentacleWith("music.newTracksPlace")]),
     Feature::new("octave.playlistManage", &[Supply::TentacleWith("music.playlistManage")]),
     // Le lien public d'une playlist, et ses membres sur le même serveur : le serveur seul les tient.
     Feature::new("octave.playlistShare", &[Supply::TentacleWith("music.playlistShare")]),

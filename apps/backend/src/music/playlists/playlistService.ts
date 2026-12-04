@@ -18,6 +18,9 @@ import { forgetPlaylistShares } from "../playlistShare/shareStore";
 import { accessAllows, isShared, playlistAccess, type PlaylistGesture } from "../playlistMembers/playlistAccess";
 import { forgetPlaylistMembers } from "../playlistMembers/memberStore";
 import { tellPlaylistPeople } from "../playlistMembers/memberEvents";
+import type { MusicNewTracksPlace } from "../contract/musicTypes";
+import { entryPosition, type ExplicitPlace } from "./newTracksPlace";
+import { forgetPlaylistSettings, readNewTracks, saveNewTracks } from "./playlistSettingsStore";
 
 export type PlaylistFailure = "not_found" | "forbidden" | "invalid" | "unavailable";
 export type PlaylistResult<T> = { ok: true; value: T } | { ok: false; failure: PlaylistFailure };
@@ -142,6 +145,7 @@ export function deletePlaylist(userId: string, playlistId: string): Promise<Play
     await forgetPlaylistOrder(playlistId).catch(() => undefined);
     await forgetShelfPlaylist(playlistId).catch(() => undefined);
     await forgetPlaylistSource(playlistId).catch(() => undefined);
+    await forgetPlaylistSettings(playlistId).catch(() => undefined);
     // Le lien de partage d'une playlist supprimée ne sert plus rien : il part avec elle.
     await forgetPlaylistShares(playlistId).catch(() => undefined);
     // Ses membres la perdent aussi : chacun relit sa liste.
@@ -151,12 +155,24 @@ export function deletePlaylist(userId: string, playlistId: string): Promise<Play
   });
 }
 
-export function insertIntoPlaylist(userId: string, playlistId: string, itemIds: string[], position?: number): Promise<PlaylistResult<true>> {
-  // Un AJOUT de l'utilisateur : daté maintenant, où qu'il entre (en tête : `music.addOnTop`) — jamais pris pour une
-  // arrivée posée à sa place (`listOrder/addedPlan.ts`).
+export function insertIntoPlaylist(userId: string, playlistId: string, itemIds: string[], position?: number, place?: ExplicitPlace): Promise<PlaylistResult<true>> {
+  // Un AJOUT de l'utilisateur : daté maintenant, où qu'il entre (le réglage de la playlist, `newTracksPlace.ts`) —
+  // jamais pris pour une arrivée posée à sa place (`listOrder/addedPlan.ts`).
   const ids = itemIds.map(normalizeId);
   const settled = (at: number, before: readonly PlaylistEntryRef[]) => noteArrival(playlistId, before.map((e) => e.itemId), ids, at, Date.now());
-  return insertAt(userId, playlistId, itemIds, () => position, settled).then((result) => (result.ok ? { ok: true, value: true } : result));
+  const where = async () => entryPosition(position, place, await readNewTracks(playlistId));
+  return insertAt(userId, playlistId, itemIds, where, settled).then((result) => (result.ok ? { ok: true, value: true } : result));
+}
+
+/** Où entrent les nouveaux titres de la playlist (`music.newTracksPlace`) : son propriétaire le règle. */
+export function setPlaylistNewTracks(userId: string, playlistId: string, place: MusicNewTracksPlace): Promise<PlaylistResult<true>> {
+  return locked(playlistId, async () => {
+    const auth = await authorize(userId, playlistId, "manage");
+    if (typeof auth === "string") return { ok: false, failure: auth };
+    await saveNewTracks(playlistId, place);
+    done(userId, playlistId);
+    return { ok: true, value: true };
+  });
 }
 
 /**

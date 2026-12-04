@@ -6,12 +6,14 @@
  */
 
 import { useCallback, useMemo } from "react";
-import type { MusicPlaylist } from "@tentacle-tv/shared/music";
+import { isSharedPlaylist, type MusicPlaylist } from "@tentacle-tv/shared/music";
 import { collectionActions, type CollectionAction, type CollectionActionId, type CollectionKind } from "@tentacle-tv/shared/octave";
 import type { LibraryShelf } from "./useLibraryShelf";
 import { shelfFavoriteOf, shelfSubjectFavoritable, shelfSubjectKey, useMusicShelves, useToggleShelfFavorite, type MusicShelfSubject } from "./useMusicShelves";
 import { useMusicPlaylistMembersAvailable, usePlaylistSharingRules } from "./useMusicPlaylistMembers";
 import { useMusicPlaylistShareAvailable } from "./useMusicPlaylistShare";
+import { useSetMusicPlaylistNewTracks } from "./useMusicPlaylists";
+import { useServerCapability } from "../hooks/useServerCapabilities";
 
 const KIND: Record<MusicShelfSubject["section"], CollectionKind> = { albums: "album", artists: "artist", playlists: "playlist" };
 
@@ -32,6 +34,10 @@ export function useCollectionMenu(subject: MusicShelfSubject, shelf?: Pick<Libra
   const rules = usePlaylistSharingRules(playlist);
   const members = useMusicPlaylistMembersAvailable();
   const shareLink = useMusicPlaylistShareAvailable();
+  // Où entrent ses nouveaux titres : ma playlist, non partagée (chacun y garde son ordre), serveur qui le sait.
+  const newTracksKnown = useServerCapability("music.newTracksPlace");
+  const setNewTracks = useSetMusicPlaylistNewTracks();
+  const newTracks = newTracksKnown && playlist?.editable && !isSharedPlaylist(playlist) ? (playlist.newTracks ?? "top") : undefined;
   const key = shelfSubjectKey(subject);
   const favorite = shelfFavoriteOf(subject, shelves, capable);
   const ordered = shelf?.ordered(key) ?? false;
@@ -45,10 +51,10 @@ export function useCollectionMenu(subject: MusicShelfSubject, shelf?: Pick<Libra
         atTop: shelf?.atTop(key) ?? true,
         canReorder: shelf?.canReorder(key) ?? false,
         ...(subject.section === "playlists" && {
-          playlist: { editable: playlist?.editable === true, isMember: rules.isMember, canShareWith: members, canShareLink: shareLink },
+          playlist: { editable: playlist?.editable === true, isMember: rules.isMember, canShareWith: members, canShareLink: shareLink, ...(newTracks && { newTracks }) },
         }),
       }),
-    [subject, favorite, capable, ordered, shelf, key, playlist, rules.isMember, members, shareLink],
+    [subject, favorite, capable, ordered, shelf, key, playlist, rules.isMember, members, shareLink, newTracks],
   );
   const run = useCallback(
     (id: CollectionActionId) => {
@@ -60,9 +66,13 @@ export function useCollectionMenu(subject: MusicShelfSubject, shelf?: Pick<Libra
         shelf.moveToTop(key);
         return true;
       }
+      if ((id === "newTracksTop" || id === "newTracksBottom") && playlist) {
+        setNewTracks.mutate({ playlistId: playlist.jellyfinId, place: id === "newTracksTop" ? "top" : "bottom" });
+        return true;
+      }
       return false;
     },
-    [toggle, subject, shelf, key],
+    [toggle, subject, shelf, key, playlist, setNewTracks],
   );
   return { key, actions, favorite, run };
 }

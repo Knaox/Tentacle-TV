@@ -13,11 +13,13 @@ import {
   createPlaylist,
   deletePlaylist,
   insertIntoPlaylist,
+  setPlaylistNewTracks,
   moveInPlaylist,
   removeFromPlaylist,
   updatePlaylistDetails,
   type PlaylistResult,
 } from "../playlists/playlistService";
+import { parseExplicitPlace, parseNewTracks } from "../playlists/newTracksPlace";
 import { playlistDetail, playlistsView } from "../view/playlistViews";
 import { byMbidView, likedView } from "../view/userViews";
 import { parseMatchRequest } from "../view/matchInput";
@@ -120,12 +122,21 @@ export function musicUserRoutes(app: FastifyInstance): void {
     return answer(reply, await deletePlaylist(view.userId, request.params.id), () => ({ ok: true }));
   });
 
-  app.post<{ Params: { id: string }; Body: { itemIds?: unknown; position?: unknown } }>("/playlists/:id/entries", async (request, reply) => {
+  app.post<{ Params: { id: string }; Body: { itemIds?: unknown; position?: unknown; place?: unknown } }>("/playlists/:id/entries", async (request, reply) => {
     const view = await viewOf(request);
     const ids = await playableIds(view, request.body?.itemIds);
     const at = position(request.body?.position);
-    if (!ids || ids.length === 0 || at === null || !isJellyfinId(request.params.id)) return reply.status(400).send({ error: "invalid_input" });
-    return answer(reply, await insertIntoPlaylist(view.userId, request.params.id, ids, at), async () => playlistDetail(view, request.params.id));
+    const place = parseExplicitPlace(request.body?.place);
+    if (!ids || ids.length === 0 || at === null || place === null || !isJellyfinId(request.params.id)) return reply.status(400).send({ error: "invalid_input" });
+    return answer(reply, await insertIntoPlaylist(view.userId, request.params.id, ids, at, place), async () => playlistDetail(view, request.params.id));
+  });
+
+  // Où entrent les nouveaux titres de la playlist (`music.newTracksPlace`, vague 4L) : son propriétaire le règle.
+  app.put<{ Params: { id: string }; Body: { place?: unknown } }>("/playlists/:id/new-tracks", async (request, reply) => {
+    const place = parseNewTracks(request.body?.place);
+    if (!place || !isJellyfinId(request.params.id)) return reply.status(400).send({ error: "invalid_input" });
+    const view = await viewOf(request);
+    return answer(reply, await setPlaylistNewTracks(view.userId, request.params.id, place), async () => playlistDetail(view, request.params.id));
   });
 
   app.patch<{ Params: { id: string; entryId: string }; Body: { position?: unknown } }>("/playlists/:id/entries/:entryId", async (request, reply) => {

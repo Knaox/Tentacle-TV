@@ -33,10 +33,12 @@ pub fn set(on: bool, cx: &mut App) {
 
 /// Au LANCEMENT de l'app, sans attendre qu'Octave s'ouvre (K-5 : « au prochain démarrage ») : à chaque séance
 /// (un autre compte, un autre serveur), la musique gardée est lue, et le moteur apprend réglage et portée — c'est
-/// lui qui fait alors le relevé complet.
+/// lui qui fait alors le relevé complet. Relue encore quand le serveur a dit ce qu'il sait faire : la portée lue
+/// avant (le lancement) pouvait dire « rien à garder », et rien ne la redisait (vague 4L, L-10).
 pub fn install(cx: &mut App) {
     session::observe_app(cx, |cx| {
-        let now = session::view(cx).map(|view| format!("{}|{}", view.server_url, view.user_id));
+        let settled = session::features(cx).is_some_and(|features| features.settled);
+        let now = session::view(cx).map(|view| format!("{}|{}|{settled}", view.server_url, view.user_id));
         let told = cx.default_global::<Told>();
         if now.is_none() || told.1 == now {
             return;
