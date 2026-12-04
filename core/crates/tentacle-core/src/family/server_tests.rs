@@ -23,6 +23,19 @@ fn the_server_family_comes_with_what_the_screen_offers() {
     assert_eq!(reply["status"], "ok", "{reply}");
     assert_eq!(reply["data"]["overview"]["family"]["owner"]["name"], "Léa");
     assert_eq!(reply["data"]["reading"]["viewerRole"], "owner");
+    // Sans `limits` (serveur d'avant `family.profilesLimit`) : les plafonds du contrat.
+    assert_eq!(reply["data"]["limits"], json!({ "maxProfiles": 6, "maxGuests": 3 }));
+}
+
+#[test]
+fn the_limits_in_force_come_from_the_server() {
+    let host = TestHost::with_server_session();
+    let mut overview: Value = serde_json::from_str(OVERVIEW).expect("vue d'ensemble");
+    overview["limits"] = json!({ "maxProfiles": 4, "maxGuests": 2 });
+    host.http
+        .json(HttpMethod::Get, "/api/family", 200, &overview.to_string());
+    let reply = ask(&host, json!({ "type": "serverFamily" }));
+    assert_eq!(reply["data"]["limits"], json!({ "maxProfiles": 4, "maxGuests": 2 }));
 }
 
 #[test]

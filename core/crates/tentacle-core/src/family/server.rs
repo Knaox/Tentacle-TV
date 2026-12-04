@@ -61,6 +61,29 @@ pub struct ServerFamily {
     pub overview: Value,
     /// Ce que l'écran en offre (gestes permis, rôle, comptes).
     pub reading: FamilyReading,
+    /// Les limites EN VIGUEUR (`limits` de la réponse ; sinon les plafonds du contrat) : jamais
+    /// « x / 6 profils » écrit par l'écran (la limite se règle depuis `family.profilesLimit`).
+    pub limits: ServerFamilyLimits,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct ServerFamilyLimits {
+    #[ts(type = "number")]
+    pub max_profiles: i64,
+    #[ts(type = "number")]
+    pub max_guests: i64,
+}
+
+/// Les limites d'une vue d'ensemble. Règle PURE.
+pub fn server_family_limits(overview: &FamilyOverview) -> ServerFamilyLimits {
+    ServerFamilyLimits {
+        max_profiles: overview.max_profiles(),
+        max_guests: overview
+            .limits
+            .map_or(super::limits::FAMILY_MAX_GUESTS, |limits| limits.max_guests),
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -191,6 +214,7 @@ pub async fn handle_server(context: &CoreContext, intent: FamilyServerIntent) ->
             let reading = reading(&overview, viewer.as_deref(), None, &capabilities, context.now_ms());
             Ok(FamilyServerAnswer::ServerFamily(Some(Box::new(ServerFamily {
                 overview: raw,
+                limits: server_family_limits(&overview),
                 reading,
             }))))
         }
