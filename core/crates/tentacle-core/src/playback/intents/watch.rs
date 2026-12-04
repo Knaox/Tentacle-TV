@@ -76,11 +76,14 @@ pub async fn handle(context: &CoreContext, intent: PlaybackWatchIntent) -> Resul
 }
 
 /// Hors ligne, les images de la séance sont celles que l'appareil GARDE (le décor de la série d'un
-/// épisode, la vignette d'un voisin), jamais une adresse du serveur (contrat du hors ligne, 4I).
+/// épisode, son logo, la vignette d'un voisin), jamais une adresse du serveur (contrat du hors ligne, 4I).
 fn localize_watch_item(context: &CoreContext, item: &mut WatchItem) {
     let decor = item.series_id.clone().unwrap_or_else(|| item.item_id.clone());
     item.poster_url =
         local_image(context, &decor, "Backdrop").or_else(|| local_image(context, &item.item_id, "Primary"));
+    // Le logo GARDÉ avec le titre (celui de sa série pour un épisode, `offline/photo/parts.rs`) ;
+    // aucun : le titre s'écrit (L-4).
+    item.logo_url = local_image(context, &item.item_id, "Logo").or_else(|| local_image(context, &decor, "Logo"));
     for episode in [&mut item.previous_episode, &mut item.next_episode]
         .into_iter()
         .flatten()

@@ -10,6 +10,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
 
+use crate::jellyfin::models::MediaItem;
+use crate::library::detail::images::resolve_logo_image;
 use crate::playback::address::{MediaAddressing, MediaImageRequest};
 use crate::playback::tracking::{EpisodeCodeStyle, format_episode_code};
 
@@ -185,6 +187,21 @@ pub fn poster_url(addressing: &MediaAddressing, item: &Value) -> Option<String> 
         return image(addressing, parent, "Backdrop", 1920.0, 80.0);
     }
     text(item, "SeriesId").and_then(|series| image(addressing, series, "Backdrop", 1920.0, 80.0))
+}
+
+/// Le logo du titre — le sien, sinon celui de sa série (`resolve_logo_image`, la règle de la fiche) —
+/// à la taille et à la qualité que demande la fiche (`logo_url` de `library::detail`) : la même
+/// adresse, donc la même image déjà en cache quand on vient de la fiche.
+pub fn logo_url(addressing: &MediaAddressing, item: &Value) -> Option<String> {
+    let media: MediaItem = serde_json::from_value(item.clone()).ok()?;
+    let logo = resolve_logo_image(&media)?;
+    let request = MediaImageRequest {
+        height: Some(320.0),
+        quality: Some(90.0),
+        tag: Some(logo.tag),
+        ..MediaImageRequest::default()
+    };
+    addressing.image_url(&logo.id, "Logo", &request)
 }
 
 /// La carte d'un épisode voisin (`nextEpisodeCard`).
