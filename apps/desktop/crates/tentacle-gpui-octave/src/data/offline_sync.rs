@@ -6,16 +6,17 @@
 
 use gpui::{App, Global};
 use serde_json::json;
-use tentacle_gpui_kit::{device, engine};
+use tentacle_gpui_kit::{device, engine, session};
 
 use super::{door, offline};
 
 /// ⚠️ Traverse le stockage : jamais renommée (`OCTAVE_AUTOSYNC_KEY` du moteur).
 pub const KEY: &str = "tentacle_octave_offline_autosync";
 
-/// Ce que le moteur a reçu en dernier (le réglage, la portée) : il n'est redit que s'il change.
+/// Ce que le moteur a reçu en dernier (le réglage, la portée) : il n'est redit que s'il change. Et la séance
+/// (serveur, compte) pour laquelle la musique gardée a été lue au lancement.
 #[derive(Default)]
-struct Told(Option<String>);
+struct Told(Option<String>, Option<String>);
 
 impl Global for Told {}
 
@@ -28,6 +29,22 @@ pub fn set(on: bool, cx: &mut App) {
     device::set(KEY, if on { "1" } else { "0" }, cx);
     tell(cx);
     crate::components::fade::poke(cx);
+}
+
+/// Au LANCEMENT de l'app, sans attendre qu'Octave s'ouvre (K-5 : « au prochain démarrage ») : à chaque séance
+/// (un autre compte, un autre serveur), la musique gardée est lue, et le moteur apprend réglage et portée — c'est
+/// lui qui fait alors le relevé complet.
+pub fn install(cx: &mut App) {
+    session::observe_app(cx, |cx| {
+        let now = session::view(cx).map(|view| format!("{}|{}", view.server_url, view.user_id));
+        let told = cx.default_global::<Told>();
+        if now.is_none() || told.1 == now {
+            return;
+        }
+        told.1 = now;
+        told.0 = None;
+        offline::reload(cx);
+    });
 }
 
 /// La musique gardée relue (`kept_sources::sync`) : le moteur apprend le réglage et la portée.
