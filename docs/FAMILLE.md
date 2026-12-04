@@ -883,6 +883,33 @@ NOUVELLES créations se gardent (`family.create_family_denied`,
 voisine, `FamilyLaunchPolicySection`) : voir « Qui regarde ? » au lancement
 (bureau) — aucune session n'est fermée, la règle vaut au prochain lancement.
 
+### Les familles de l'administration (1.50.0, `family.adminFamilies`)
+
+L'administrateur, en session personnelle, COMPOSE une famille (Admin › Famille › « Familles du serveur ») :
+il choisit les comptes, le propriétaire, et le rôle des autres — membre, ou membre nommé parent — avec « peut
+créer des profils invités ». Contrat : `family/familyAdmin.ts` ; sept routes `admin*Famil*` de
+`FAMILY_ROUTES` sous `/api/admin/family/families`, appelant `admin` seul — les SEULES routes de la Famille
+qui visent une famille par son identifiant.
+
+- **Sans invitation** : composée par l'administration, l'adhésion vaut acceptée — ni invitation, ni cloche,
+  ni push ; les comptes relisent leur Famille (`family:update`). À leur prochaine ouverture, ils voient
+  « Qui regarde ? » (règle d'ouverture de l'administration) et la proposition de code PIN (rappel `familyPin`,
+  « Configurer plus tard » le masque pour le compte). Les invitations REÇUES par un compte placé sont closes.
+- **Une famille par compte**, tout ou rien : un compte déjà dans une famille fait refuser tout le geste
+  (`family.already_in_family`, `userId` le nomme) ; l'unicité de la base tranche une course, et ce qui venait
+  d'être écrit est retiré. Inconnu, désactivé, invité, compte de démonstration, listé deux fois :
+  `family.candidate_invalid`.
+- **L'administration décide** : le droit de compte « fonder une famille » n'est pas exigé du propriétaire
+  choisi ; les interrupteurs (`family.disabled`, `family.guests_disabled` pour le droit d'invités) et la limite
+  de profils (`family.full`) restent maîtres.
+- **Retoucher** : ajouter un membre, régler son rôle et son droit (jamais parent sous contrôle parental),
+  le retirer (son compte Jellyfin intact, ses invités restent), dissoudre (comme le propriétaire, sans
+  cloche). Invités, codes PIN, photos, contrôle parental et invitations envoyées ne bougent pas. Le
+  propriétaire ne se règle ni ne se retire (`family.owner_must_dissolve`) : il se choisit à la création —
+  pour en changer, dissoudre et recomposer.
+- Serveur d'avant : les routes n'existent pas (404 `not_available` avant la garde), la section ne paraît pas.
+- Preuves : `apps/backend/test/familyAdminFamilies*.test.ts`, `familyAdminMembers.test.ts`.
+
 ## Côté serveur
 
 | Sujet | Fichier (`apps/backend/src/services/family/`) |
