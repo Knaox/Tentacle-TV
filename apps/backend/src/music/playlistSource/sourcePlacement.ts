@@ -39,10 +39,11 @@ export function insertFromHost(userId: string, playlistId: string, itemIds: stri
     playlistId,
     ids,
     async (before) => {
-      // Un ajout de l'utilisateur qui arrive : là où la playlist fait entrer ses nouveaux titres (`newTracksPlace.ts`)
-      // — en tête, sous les titres ajoutés en tête depuis sa demande (L-8) ; en bas, à la fin.
+      // Un ajout de l'utilisateur qui arrive, demandé en tête OU à la fin (« un ajout », depuis Octave comme depuis
+      // l'interface de l'extension) : là où la playlist fait entrer ses nouveaux titres (`newTracksPlace.ts`) — en
+      // tête, sous les titres ajoutés en tête depuis sa demande (L-8) ; en bas, à la fin. Une place au milieu se garde.
       const asked = async (): Promise<number> => {
-        if (!userAdd || position !== 0) return position;
+        if (!userAdd || (position !== 0 && position < before.length)) return position;
         if ((await readNewTracks(playlistId)) === "bottom") return before.length;
         return topPlaceAt(playlistId, before.map((e) => e.itemId), addedAt!).catch(() => position);
       };
