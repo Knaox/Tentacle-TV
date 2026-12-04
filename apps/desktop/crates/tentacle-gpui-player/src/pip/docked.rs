@@ -33,11 +33,13 @@ impl Default for Spot {
 }
 
 /// La marge de la carte au bord de la zone : le liseré de l'image s'arrête à 24 points du bord,
-/// comme dans la référence (l'ombre du cadre mord sur la marge). macOS ; Linux tient la sienne,
-/// la même, dans `linux_docked.rs`.
-#[cfg(target_os = "macos")]
+/// comme dans la référence — l'ombre du cadre mord sur la marge (Linux 10, macOS 20).
 pub fn margin() -> f64 {
-    (super::rules::MARGIN + 4.0 - super::geometry::PipFrame::of_platform().shadow).max(0.0)
+    margin_for(super::geometry::PipFrame::of_platform().shadow)
+}
+
+fn margin_for(shadow: f64) -> f64 {
+    (super::rules::MARGIN + 4.0 - shadow).max(0.0)
 }
 
 /// La course libre d'une carte de taille `card` dans `zone`, à `margin` de ses bords.
@@ -198,6 +200,14 @@ mod tests {
         };
         let grown = resized(&ZONE, &left, (676.0, 396.0), 10.0, (false, false));
         assert_eq!((grown.x, grown.y), (10.0, 50.0));
+    }
+
+    #[test]
+    fn the_bezel_stops_24_points_from_the_edge() {
+        // Linux : ombre 14 ; macOS : ombre 4 ; une ombre plus large que la marge : collée au bord.
+        assert_eq!(margin_for(14.0), 10.0);
+        assert_eq!(margin_for(4.0), 20.0);
+        assert_eq!(margin_for(40.0), 0.0);
     }
 
     #[test]

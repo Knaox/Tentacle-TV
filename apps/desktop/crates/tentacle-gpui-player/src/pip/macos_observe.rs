@@ -37,7 +37,7 @@ impl SizeWatch {
             observe(&center, "NSWindowDidResizeNotification", panel, move || {
                 on_resize(host.bounds().size)
             }),
-            observe(&center, "NSWindowDidMoveNotification", panel, move || on_move()),
+            observe(&center, "NSWindowDidMoveNotification", panel, on_move),
         ])
     }
 }

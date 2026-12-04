@@ -15,12 +15,6 @@ use super::super::rules::{self, Box2};
 use super::{Corner, PipWindow};
 use crate::video::surface::{PipHost, RectPt, WindowAnchor};
 
-/// La marge de la carte au bord de la zone : le liseré de l'image s'arrête à 24 points du bord,
-/// comme dans la référence (l'ombre, plus large sous Linux, mord sur la marge).
-fn margin() -> f64 {
-    (rules::MARGIN + 4.0 - PipFrame::of_platform().shadow).max(0.0)
-}
-
 /// La taille de la CARTE (la vidéo et son cadre) pour une vidéo demandée, bornée par la zone
 /// (45 % de la fenêtre, la part du mode ancré de la référence).
 pub fn card_size(video: (f64, f64), aspect: f64, zone: &Box2) -> (f64, f64) {
@@ -55,7 +49,7 @@ impl PipWindow {
             size: Cell::new(card),
             shown: Cell::new(card),
             docked: true,
-            origin: Cell::new(docked::origin(&zone, card, margin(), spot)),
+            origin: Cell::new(docked::origin(&zone, card, docked::margin(), spot)),
             spot: Cell::new(spot),
             wish: Cell::new(video.0),
             flight: RefCell::new(None),
@@ -86,7 +80,7 @@ impl PipWindow {
     /// Une carte de taille `card` : le coin tenu ne bouge pas, et elle reste dans la zone.
     pub(super) fn docked_box(&self, card: (f64, f64)) -> Box2 {
         let held = docked::held(self.spot.get());
-        docked::resized(&self.area.get(), &self.aimed(), card, margin(), held)
+        docked::resized(&self.area.get(), &self.aimed(), card, docked::margin(), held)
     }
 
     /// La carte est montrée en `b` (sans attendre personne : elle est dans NOTRE fenêtre).
@@ -99,14 +93,14 @@ impl PipWindow {
     /// La main porte la carte : son coin haut-gauche demandé en `to`, gardé dans la zone.
     pub fn carried(&self, to: (f64, f64)) -> Box2 {
         let (width, height) = self.shown.get();
-        let (x, y) = docked::clamp(&self.area.get(), (width, height), margin(), to);
+        let (x, y) = docked::clamp(&self.area.get(), (width, height), docked::margin(), to);
         Box2 { x, y, width, height }
     }
 
     /// Un geste est fini (carte lâchée, bord lâché, cran de molette) : la place que dit `b`.
     pub fn spot_at(&self, b: &Box2) -> Spot {
         let card = (b.width, b.height);
-        let spot = docked::spot_of(&self.area.get(), card, margin(), (b.x, b.y), self.spot.get());
+        let spot = docked::spot_of(&self.area.get(), card, docked::margin(), (b.x, b.y), self.spot.get());
         self.spot.set(spot);
         spot
     }
@@ -119,7 +113,7 @@ impl PipWindow {
         if scale > 0.0 {
             self.host.scale.set(scale);
         }
-        let (x, y) = docked::origin(&zone, card, margin(), self.spot.get());
+        let (x, y) = docked::origin(&zone, card, docked::margin(), self.spot.get());
         let b = Box2 {
             x,
             y,
