@@ -32,6 +32,7 @@ const NAMESPACES = [
   "metadataHint",
   "profilePicker",
   "familyRightsSummary",
+  "familyAdmin",
   "settingsMobile",
   "settingsWeb",
   "avatars",

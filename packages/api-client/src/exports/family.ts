@@ -42,3 +42,6 @@ export {
 // Les bibliothèques permises à un invité ou à un membre mineur (serveur 1.30.0, `family.libraryLimits`).
 export { fetchFamilyLibraries, setFamilyLibraries } from "../family/familyLibrariesApi";
 export { familyLibrariesKey, useFamilyLibraries, useSetFamilyLibraries } from "../hooks/useFamilyLibraries";
+// Les familles composées par l'administration (1.50.0, `family.adminFamilies`).
+export * from "../family/familyAdminFamiliesApi";
+export * from "../hooks/useAdminFamilies";
