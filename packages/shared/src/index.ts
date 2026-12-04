@@ -240,6 +240,7 @@ export * from "./firstRun";
 export * from "./family/familyProfileRefusal";
 export * from "./family/familyPinEntry";
 export * from "./family/familyPinReminder";
+export * from "./family/familyAdminCompose";
 export * from "./family/familyPromptsReset";
 export * from "./family/familyPromptsOffer";
 export * from "./types/websocket";

@@ -34,8 +34,11 @@ export default {
   dissolveTitle: "Dissoudre la famille de {{name}} ?",
   dissolveMessage:
     "Les membres retrouvent leur compte seul, les profils invités sont supprimés avec leur lecture, et les sessions de profil ouvertes se ferment. C'est définitif.",
+  makeOwnerAction: "Nommer propriétaire",
+  ownerTitle: "Faire de {{name}} le propriétaire ?",
+  ownerMessage: "{{name}} gère désormais la famille (membres, invitations en attente, dissolution). {{former}} reste membre, avec ses profils invités.",
   cancel: "Annuler",
-  ownerFixed: "Le propriétaire se choisit à la création. Pour en changer, dissolvez la famille puis composez-la de nouveau.",
+  ownerFixed: "Le propriétaire se choisit à la création, et se change par « Nommer propriétaire » sur un membre : l'ancien reste membre, ses profils invités restent les siens.",
   // La fenêtre de composition, et celle d'ajout.
   composeTitle: "Composer une famille",
   composeHint: "Cochez les comptes, puis désignez le propriétaire. Un compte déjà dans une famille ne peut pas en rejoindre une autre.",

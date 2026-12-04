@@ -1,5 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { AdminCreateFamilyBody, AdminFamiliesDto, AdminFamilyDto, AdminFamilyMemberInput, AdminSetFamilyMemberBody } from "@tentacle-tv/shared";
+import type {
+  AdminCreateFamilyBody,
+  AdminFamiliesDto,
+  AdminFamilyDto,
+  AdminFamilyMemberInput,
+  AdminSetFamilyMemberBody,
+  AdminSetFamilyOwnerBody,
+} from "@tentacle-tv/shared";
 import {
   addAdminFamilyMember,
   createAdminFamily,
@@ -8,6 +15,7 @@ import {
   fetchAdminFamilyCandidates,
   removeAdminFamilyMember,
   setAdminFamilyMember,
+  setAdminFamilyOwner,
 } from "../family/familyAdminFamiliesApi";
 import { useServerCapability } from "./useServerCapabilities";
 import { FAMILY_KEY } from "./useFamily";
@@ -80,4 +88,8 @@ export function useSetAdminFamilyMember() {
 
 export function useRemoveAdminFamilyMember() {
   return useFamilyGesture(({ familyId, userId }: { familyId: string; userId: string }) => removeAdminFamilyMember(familyId, userId));
+}
+
+export function useSetAdminFamilyOwner() {
+  return useFamilyGesture(({ familyId, body }: { familyId: string; body: AdminSetFamilyOwnerBody }) => setAdminFamilyOwner(familyId, body));
 }

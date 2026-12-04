@@ -1,12 +1,11 @@
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { adminFamilyErrorFromApi, useAddAdminFamilyMember } from "@tentacle-tv/api-client";
-import { ADMIN_FAMILY_MEMBER_ROLES, type AdminFamilyDto, type AdminFamilyMemberRole } from "@tentacle-tv/shared";
+import { ADMIN_FAMILY_MEMBER_ROLES, type AdminFamilyDto, type AdminFamilyMemberRole, adminFamilyRefusalText } from "@tentacle-tv/shared";
 import { cls } from "../../../../pages/adminUtils";
 import { Modal } from "../../../ui/Modal";
 import { CHECKBOX } from "../../../parental/fieldStyles";
 import { CandidateSearch } from "./CandidateSearch";
-import { refusalText } from "./composeModel";
 
 /**
  * « Ajouter un compte » à une famille existante : un compte libre, son rôle et son droit, puis
@@ -19,7 +18,7 @@ export function AddMemberDialog({ family, onClose }: { family: AdminFamilyDto | 
   const [role, setRole] = useState<AdminFamilyMemberRole>("member");
   const [createGuests, setCreateGuests] = useState(false);
   const add = useAddAdminFamilyMember();
-  const refusal = add.isError ? refusalText(adminFamilyErrorFromApi(add.error)) : null;
+  const refusal = add.isError ? adminFamilyRefusalText(adminFamilyErrorFromApi(add.error)) : null;
 
   const close = () => {
     setChosen(null);

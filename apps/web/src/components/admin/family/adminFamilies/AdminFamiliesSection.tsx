@@ -6,15 +6,15 @@ import {
   useDissolveAdminFamily,
   useRemoveAdminFamilyMember,
   useSetAdminFamilyMember,
+  useSetAdminFamilyOwner,
 } from "@tentacle-tv/api-client";
-import type { AdminFamilyDto, FamilyProfileDto } from "@tentacle-tv/shared";
+import { type AdminFamilyDto, type FamilyProfileDto, adminFamilyRefusalText } from "@tentacle-tv/shared";
 import { cls } from "../../../../pages/adminUtils";
 import { ConfirmDialog } from "../../../ui/ConfirmDialog";
 import { AdminSection } from "../../kit";
 import { AddMemberDialog } from "./AddMemberDialog";
 import { AdminFamilyCard } from "./AdminFamilyCard";
 import { ComposeFamilyDialog } from "./ComposeFamilyDialog";
-import { refusalText } from "./composeModel";
 
 /**
  * Admin › Famille › « Familles du serveur » (1.50.0, `family.adminFamilies` — la page la monte
@@ -28,18 +28,20 @@ export function AdminFamiliesSection() {
   const setMember = useSetAdminFamilyMember();
   const removeMember = useRemoveAdminFamilyMember();
   const dissolve = useDissolveAdminFamily();
+  const setOwner = useSetAdminFamilyOwner();
   const [composing, setComposing] = useState(false);
   const [adding, setAdding] = useState<AdminFamilyDto | null>(null);
   const [removing, setRemoving] = useState<{ family: AdminFamilyDto; profile: FamilyProfileDto } | null>(null);
   const [dissolving, setDissolving] = useState<AdminFamilyDto | null>(null);
+  const [crowning, setCrowning] = useState<{ family: AdminFamilyDto; profile: FamilyProfileDto } | null>(null);
 
   const maxProfiles = families.data?.limits.maxProfiles ?? 6;
-  const failed = [setMember, removeMember, dissolve].find((gesture) => gesture.isError);
-  const refusal = failed ? refusalText(adminFamilyErrorFromApi(failed.error)) : null;
+  const failed = [setMember, removeMember, dissolve, setOwner].find((gesture) => gesture.isError);
+  const refusal = failed ? adminFamilyRefusalText(adminFamilyErrorFromApi(failed.error)) : null;
   const nameOf = (userId: string | null) =>
     families.data?.families.flatMap((family) => family.profiles).find((profile) => profile.userId === userId)?.name ?? t("someone");
-  const busyId = [setMember, removeMember].find((gesture) => gesture.isPending)?.variables?.familyId ?? (dissolve.isPending ? dissolve.variables : null);
-  const resetErrors = () => [setMember, removeMember, dissolve].forEach((gesture) => gesture.reset());
+  const busyId = [setMember, removeMember, setOwner].find((gesture) => gesture.isPending)?.variables?.familyId ?? (dissolve.isPending ? dissolve.variables : null);
+  const resetErrors = () => [setMember, removeMember, dissolve, setOwner].forEach((gesture) => gesture.reset());
 
   return (
     <AdminSection
@@ -67,6 +69,7 @@ export function AdminFamiliesSection() {
                 setMember.mutate({ familyId: family.id, userId, patch });
               }}
               onRemoveMember={(profile) => setRemoving({ family, profile })}
+              onMakeOwner={(profile) => setCrowning({ family, profile })}
               onAdd={() => setAdding(family)}
               onDissolve={() => setDissolving(family)}
             />
@@ -93,6 +96,20 @@ export function AdminFamiliesSection() {
           if (!removing) return;
           resetErrors();
           removeMember.mutate({ familyId: removing.family.id, userId: removing.profile.userId }, { onSettled: () => setRemoving(null) });
+        }}
+      />
+      <ConfirmDialog
+        open={crowning !== null}
+        title={t("ownerTitle", { name: crowning?.profile.name ?? "" })}
+        message={t("ownerMessage", { name: crowning?.profile.name ?? "", former: crowning?.family.owner.name ?? "" })}
+        confirmLabel={t("makeOwnerAction")}
+        cancelLabel={t("cancel")}
+        pending={setOwner.isPending}
+        onCancel={() => setCrowning(null)}
+        onConfirm={() => {
+          if (!crowning) return;
+          resetErrors();
+          setOwner.mutate({ familyId: crowning.family.id, body: { userId: crowning.profile.userId } }, { onSettled: () => setCrowning(null) });
         }}
       />
       <ConfirmDialog

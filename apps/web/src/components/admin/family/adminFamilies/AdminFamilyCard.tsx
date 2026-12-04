@@ -8,7 +8,7 @@ import { StatusPill } from "../../kit";
 
 /**
  * Une famille du serveur, vue par l'administration : le propriétaire en tête (fixe), chaque
- * membre avec son rôle et « peut créer des invités » réglables et « Retirer », les profils
+ * membre avec son rôle et « peut créer des invités » réglables, « Nommer propriétaire » et « Retirer », les profils
  * invités en lecture seule, le code PIN de chacun dit en mots (jamais par la couleur seule).
  * « Ajouter un compte » au pied, « Dissoudre » à part, en rouge. Les gestes remontent
  * (`onSetMember`…) : la carte affiche la famille que le serveur a RÉPONDUE.
@@ -19,11 +19,12 @@ interface AdminFamilyCardProps {
   busy: boolean;
   onSetMember: (userId: string, patch: { role?: AdminFamilyMemberRole; createGuests?: boolean }) => void;
   onRemoveMember: (profile: FamilyProfileDto) => void;
+  onMakeOwner: (profile: FamilyProfileDto) => void;
   onAdd: () => void;
   onDissolve: () => void;
 }
 
-export const AdminFamilyCard = memo(function AdminFamilyCard({ family, maxProfiles, busy, onSetMember, onRemoveMember, onAdd, onDissolve }: AdminFamilyCardProps) {
+export const AdminFamilyCard = memo(function AdminFamilyCard({ family, maxProfiles, busy, onSetMember, onRemoveMember, onMakeOwner, onAdd, onDissolve }: AdminFamilyCardProps) {
   const { t } = useTranslation("familyAdmin");
   const [owner, ...others] = family.profiles;
   const members = others.filter((profile) => profile.kind === "member");
@@ -62,6 +63,9 @@ export const AdminFamilyCard = memo(function AdminFamilyCard({ family, maxProfil
                   onChange={(event) => onSetMember(profile.userId, { createGuests: event.target.checked })} />
                 <span aria-hidden="true">{t("createGuests")}</span>
               </label>
+              <button type="button" className={`${cls.bs} !px-3 !py-1 text-xs`} disabled={busy} onClick={() => onMakeOwner(profile)}>
+                {t("makeOwnerAction")}<span className="sr-only"> : {profile.name}</span>
+              </button>
               <button type="button" className={`${cls.bs} !px-3 !py-1 text-xs`} disabled={busy} onClick={() => onRemoveMember(profile)}>
                 {t("remove")}<span className="sr-only"> {profile.name}</span>
               </button>
