@@ -10,6 +10,7 @@ mod guard;
 mod help;
 mod paint;
 mod pair;
+mod pin_suggest;
 mod profiles;
 mod settings;
 mod text;
@@ -35,6 +36,7 @@ use tentacle_gpui_kit::route::{self, Chrome};
 pub fn init(cx: &mut gpui::App) {
     guard::install(cx);
     whats_new::install(cx);
+    pin_suggest::install(cx);
     family_invite::install(cx);
     // Seules dans la fenêtre, comme sur le web (hors de l'`AppLayout`).
     route::register_with(cx, "/login", Chrome::Bare, |_, _, window, cx| {

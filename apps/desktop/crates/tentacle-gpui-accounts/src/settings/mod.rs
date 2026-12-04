@@ -59,6 +59,11 @@ pub(crate) use family_card::{read_family, short_date};
 pub(crate) use group::scope_badge;
 pub(crate) use language::provide as provide_language;
 pub(crate) use own_pin::refusal_text;
+
+/// La fenêtre de SON code PIN, ouverte par la proposition de la connexion (`pin_suggest`).
+pub(crate) fn open_own_pin_at_startup(closed: fn(&mut gpui::App), cx: &mut gpui::App) {
+    own_pin::OwnPinDialog::open_at_startup(closed, cx);
+}
 pub use page::SettingsPage;
 pub(crate) use security_rows::{AfterRevoke, device_row, local_date};
 

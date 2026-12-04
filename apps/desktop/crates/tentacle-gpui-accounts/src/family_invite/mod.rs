@@ -99,7 +99,17 @@ pub fn consider(cx: &mut App) {
     if tentacle_gpui_kit::connectivity::offline(cx) {
         return;
     }
-    if waits_on(&route::current(cx).path) || modal::is_open(cx) || crate::profiles::curtain_down(cx) {
+    if waits_on(&route::current(cx).path)
+        || modal::is_open(cx)
+        || crate::profiles::curtain_down(cx)
+        || crate::profiles::opening_pending()
+    {
+        return;
+    }
+    // La proposition du code PIN passe AVANT (`startupOrder.ts`) ; tranchée, elle revient ici par
+    // la porte des nouveautés.
+    if !crate::pin_suggest::decided(cx) {
+        crate::pin_suggest::consider(cx);
         return;
     }
     cx.global_mut::<Host>().asking = true;
