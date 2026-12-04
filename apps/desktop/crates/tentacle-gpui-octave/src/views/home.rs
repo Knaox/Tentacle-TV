@@ -132,6 +132,7 @@ impl Render for HomeView {
                     .into_any_element(),
             ),
             Loadable::Ready(home) => {
+                tentacle_gpui_kit::launch_clock::mark("accueil d'Octave : contenu");
                 let home = home.clone();
                 let row = |items: Vec<CardItem>, window: &mut Window, cx: &mut Context<Self>| {
                     let items: Vec<CardItem> = items.into_iter().take(columns.max(1)).collect();

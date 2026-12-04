@@ -186,7 +186,10 @@ impl Render for HomeRow {
             // du web ne paraît que pour une rangée attendue ; ici la page le dit pour toutes).
             Loadable::Failed(_) => div().into_any_element(),
             Loadable::Ready(cards) if cards.is_empty() && self.model.hide_when_empty => div().into_any_element(),
-            Loadable::Ready(_) => self.rail.clone().into_any_element(),
+            Loadable::Ready(_) => {
+                tentacle_gpui_kit::launch_clock::mark("accueil de Tentacle : cartes");
+                self.rail.clone().into_any_element()
+            }
         }
     }
 }

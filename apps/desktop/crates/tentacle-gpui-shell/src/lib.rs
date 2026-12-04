@@ -93,6 +93,7 @@ pub fn start_with(launch: &Launch, cx: &mut App, before_window: impl FnOnce(&mut
     );
     tentacle_gpui_kit::runtime::set_handle(launch::runtime().handle().clone());
     engine_boot::start(launch, cx);
+    tentacle_gpui_kit::launch_clock::mark("moteur démarré, séance relue");
     // Le mode hors ligne : la sonde du moteur, la bascule, les gardes, le message de passage.
     offline_mode::install(cx);
     avatar_offline::install(launch.data_dir.clone(), cx);
@@ -131,7 +132,9 @@ pub fn start_with(launch: &Launch, cx: &mut App, before_window: impl FnOnce(&mut
     }
     glass::prepare_frame_source();
     before_window(cx);
+    tentacle_gpui_kit::launch_clock::mark("avant la fenêtre");
     open_main_window(launch, cx);
+    tentacle_gpui_kit::launch_clock::mark("fenêtre ouverte");
     if let Some(port) = launch.bench_port {
         tentacle_gpui_kit::bench::enable();
         bench::open(port, cx);

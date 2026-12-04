@@ -162,6 +162,7 @@ fn band() -> impl IntoElement {
 
 impl Render for ShellRoot {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        tentacle_gpui_kit::launch_clock::mark("première image");
         self.follow_route(window, cx);
         if window.focused(cx).is_none() {
             window.focus(&self.focus, cx);

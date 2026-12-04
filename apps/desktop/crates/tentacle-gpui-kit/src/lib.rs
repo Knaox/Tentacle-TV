@@ -35,6 +35,8 @@ pub mod icons;
 pub mod images;
 /// La touche de commande et les libellés des raccourcis selon le clavier (⌘ ou Ctrl).
 pub mod keys;
+/// L'horloge du lancement : les jalons du démarrage (L-7).
+pub mod launch_clock;
 pub mod layers;
 pub mod motion;
 /// Les prises : une vue qu'une zone fabrique et qu'une autre monte (les pages d'extension).

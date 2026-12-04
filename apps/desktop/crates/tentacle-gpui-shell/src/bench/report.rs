@@ -34,6 +34,8 @@ pub(super) fn state(window: &Window, cx: &App) -> Value {
         "pageRenders": crate::page_host::renders(),
         "pagesAlive": crate::page_host::alive(),
         "images": images_of(cx),
+        // Les jalons du lancement (ms depuis le début du processus : `launch_clock`, L-7).
+        "launch": tentacle_gpui_kit::launch_clock::marks().into_iter().map(|(what, ms)| (what.to_owned(), json!(ms))).collect::<serde_json::Map<_, _>>(),
     })
 }
 
