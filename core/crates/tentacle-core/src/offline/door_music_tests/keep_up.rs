@@ -231,7 +231,7 @@ fn un_titre_de_l_extension_ajoute_a_une_playlist_gardee_se_garde_meme_si_elle_en
     assert_eq!(outcome["accepted"], true, "{outcome}");
     bench.events();
     let asked = serve(&bench, Rc::new(RefCell::new(vec![1])));
-    let music = json!({ "pending": "/music/pending", "offline": "/music/offline", "rights": "/music/rights" });
+    let music = json!({ "search": "/music/search", "resolve": "/music/resolve", "pending": "/music/pending", "offline": "/music/offline", "rights": "/music/rights" });
     let active = json!([{ "pluginId": "sillon", "name": "Sillon", "configEnabled": true, "music": music }]);
     bench.host.http.json(
         crate::host::HttpMethod::Get,
