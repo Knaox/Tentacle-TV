@@ -16,31 +16,71 @@ suivant, même après relance, s'ouvre à cette taille.
 | Système | Cause | Correctif |
 |---|---|---|
 | Linux | superposition `layer-shell` : ni bordure ni redimensionnement du compositeur ; la molette seule, 7 % par cran, rien pour la signaler | poignée à nous : les deux bords d'en face du coin tenu et leur coin ; molette à 10 % |
-| macOS | GPUI ne pose le masque `Resizable` que sur une fenêtre à barre de titre ; la nôtre n'en a pas : AppKit n'offrait AUCUN bord | masque ajouté à l'adoption ; AppKit tient ratio et bornes |
+| macOS | GPUI ne pose le masque `Resizable` que sur une fenêtre à barre de titre ; le masque ajouté ensuite (3 déc.) n'offrait toujours aucun bord (vague 4K) | poignée à nous, comme Linux : les deux bords d'en face du coin tenu (4 déc.) |
 | Windows | l'appui sur la bande de 6 DIP passait par GPUI, qui le remettait à la vue ; elle lançait le glisser de la fenêtre, dont `ReleaseCapture` annulait le redimensionnement : la fenêtre se DÉPLAÇAIT | l'appui sur un bord va droit au système ; la garde `WM_SIZING` applique la règle commune |
 
-## macOS (non éprouvé)
+## macOS — ANCRÉ dans la fenêtre (4 déc. 2026, vague 4K : K-8, K-9, K-10)
 
-Lancer une lecture, réduire (bouton PiP ou touche I).
+Ce qui a changé, et pourquoi (« le PiP ne reste pas attaché à l'app ; je ne peux pas le
+redimensionner ») :
+
+- **Il ne restait pas attaché** : la fenêtre PiP SUIVAIT la fenêtre de l'app par les avis d'AppKit
+  (`NSWindowDidMoveNotification`), qui n'arrivent qu'aux pauses et à la fin d'un déplacement — elle
+  traînait puis sautait ; et la bande de titre invisible de sa fenêtre laissait AppKit l'emporter,
+  par son haut, hors de l'application. Désormais : une **fenêtre FILLE** de la fenêtre de l'app
+  (le serveur de fenêtres la déplace avec elle), dans la **zone de la page** (sous les feux), à une
+  place que la main choisit et qui est retenue (`tentacle_pip_docked_spot`, la clé de Linux) ; la
+  bande de titre est à l'app (`app_owns_titlebar_drag`).
+- **Il ne se redimensionnait pas** : le masque `Resizable` posé par la file de la fenêtre ne
+  prenait pas (fenêtre GPUI de genre `PopUp`, style « Titled » sans barre : aucun bord offert,
+  constaté au banc). La poignée est désormais À NOUS, comme sous Linux (`pip/view_hand.rs`) : les
+  deux bords d'en face du coin tenu, et leur coin, au curseur de redimensionnement ; le coin libre
+  s'éclaire au survol.
+- **Deux icônes** : ancrée, le bouton montre une image qui SORT d'un cadre ouvert (« Détacher sur
+  le bureau ») ; détachée, une image DANS un cadre fermé (« Ranger dans l'application »).
+
+Éprouvé au banc (`TENTACLE_PLAYER_BENCH=pip`, épreuve `pip_mac.rs`, gestes passés par la vue avec un
+pointeur d'écran factice) — jamais à la main sur l'écran. À regarder :
 
 | Geste | Attendu |
 |---|---|
-| Survoler un bord ou un coin de la fenêtre PiP | le curseur de redimensionnement du système paraît |
-| Tirer le coin haut-gauche (PiP ancré, en bas à droite de l'app) | la fenêtre grandit vers le haut et la gauche, le coin bas-droit ne bouge pas, l'image garde son ratio, pas de bande noire durable |
-| Tirer très loin | s'arrête à 45 % de la fenêtre de l'app (ancré) ; à 60 % de l'écran une fois détaché |
-| Tirer vers l'intérieur | s'arrête à 256 × 144 (les boutons tiennent encore) |
-| Lâcher | la fenêtre se cale au ratio exact (un ajustement de quelques points au plus) ; ancrée, elle regagne son coin de l'app |
-| Molette sur le PiP | 10 % par cran (pavé tactile : continu) |
-| Tirer l'IMAGE (pas un bord), PiP détaché | la fenêtre se déplace, comme avant |
-| Double clic en haut de la fenêtre | « revenir au lecteur » — PAS un zoom de fenêtre (le masque `Resizable` est nouveau) |
-| Fermer le PiP, relancer l'app, rouvrir un PiP | il s'ouvre à la taille choisie |
-| « Revenir au lecteur » après un redimensionnement | l'animation de retour va jusqu'à l'image du lecteur (plus grande que la borne : la borne ne doit pas la retenir) |
-| Épingler / détacher après un redimensionnement | la taille passe dans les bornes du nouveau mode, sans saut de place |
+| Réduire (bouton PiP, touche I) | l'image part du lecteur et se pose en bas à droite de la PAGE (sous la barre des feux), dans la fenêtre |
+| Déplacer la fenêtre de l'app par sa barre | la carte part AVEC elle, sans retard ni saut (Mission Control, glisser rapide compris) |
+| Redimensionner la fenêtre de l'app | la carte reste dans la page, à sa place (dans son coin si elle y était) ; trop grande (45 % au plus), elle rétrécit, et regrandit avec la fenêtre |
+| Appuyer sur l'image (pas sur un bouton) et bouger | la carte suit la main, librement, et s'arrête à 20 points du bord de la page — jamais dehors |
+| Relâcher, puis réduire plus tard / relancer l'app | la carte reparaît à la place choisie |
+| Survoler un bord : celui d'en face du coin le plus proche | curseur de redimensionnement, le coin libre s'éclaire |
+| Tirer ce bord ou ce coin | la carte grandit vers le milieu, le coin tenu immobile, au ratio de l'image ; 45 % de la page au plus, 256 × 144 au moins |
+| Molette sur l'image | 10 % par cran |
+| Double clic sur l'image, en HAUT compris | « revenir au lecteur » (plus d'agrandissement de fenêtre) |
+| Bouton en haut à droite (image qui sort du cadre) | détache : au-dessus des autres fenêtres, sur tous les bureaux ; elle se glisse par l'image et ses bords se tirent aussi (60 % de l'écran au plus) |
+| Bouton (image dans le cadre) | range dans l'application, à la place retenue |
+| Réduire la fenêtre de l'app dans le Dock | la carte part avec elle et revient avec elle |
+| Mettre la fenêtre de l'app en plein écran PENDANT le PiP | **jamais essayé** : la carte devrait suivre (fenêtre fille) — sinon le dire |
+| Un menu de l'app sous la carte | la carte reste au-dessus de la page (une fenêtre fille), les menus de l'app au-dessus d'elle |
 
-À surveiller dans le journal : « RefCell already borrowed » (défaut E-1) — le masque est posé par la
-file de la fenêtre, hors de toute mise à jour de GPUI ; s'il apparaît au premier PiP, le dire.
+À surveiller dans le journal : « RefCell already borrowed » (défaut E-1).
 
 ## Windows (non éprouvé, non compilé ici)
+
+**Vague 4K (4 déc.) — ce qui change, ce qui reste.** Les deux icônes (K-9) sont là (vue commune), et la bande de
+titre de la fenêtre PiP est déclarée à l'app (`app_owns_titlebar_drag`, sans effet connu sous Windows). Le reste
+de K-8 et K-10 n'est PAS fait pour Windows : aucun poste ni chaîne croisée ici (`x86_64-w64-mingw32-dlltool`
+manque pour la cible GNU ; voir le rapport de l'axe pour la cible MSVC). Ce qu'il faudrait, sur le modèle de macOS :
+
+1. **Rester DANS la page** : ancrée, la fenêtre est POSSÉDÉE par la principale (toujours devant elle, part avec
+   elle) et suit ses changements par `observe_window_bounds` (`stage/pip.rs`) — un déplacement passe par la
+   boucle modale de Windows : vérifier qu'elle suit SANS retard (sinon : `WM_WINDOWPOSCHANGED` de la principale
+   sous-classée, comme `windows_hooks.rs` le fait pour la PiP).
+2. **Place libre retenue** : appliquer `pip/docked.rs` (`origin`, `clamp`, `spot_of`, clé
+   `tentacle_pip_docked_spot`) dans `windows_window.rs` (`retarget`, `follow_main`, `settle_after_resize`), à la
+   place de `corner_placement` ; la zone = la zone cliente de la principale (`client_on_screen`).
+3. **Porter la carte** : `view_input.rs` › `on_surface_down` — ancrée, un appui qui bouge enverrait
+   `PipSignal::Carry` (comme `view_hand.rs` sous macOS, pointeur d'écran par `GetCursorPos`), au lieu de rien.
+4. **Bords** : la garde `WM_SIZING` tient déjà ratio et bornes (`resize::pulled_box`) ; ancrée, garder la carte
+   dans la zone cliente (`docked::resized`) — aujourd'hui elle peut grandir hors de l'app jusqu'à 45 %.
+
+Jusque-là, sous Windows : ancrée = le coin bas-droit de l'app, immobile ; détachée = libre, au-dessus de tout.
 
 | Geste | Attendu |
 |---|---|
