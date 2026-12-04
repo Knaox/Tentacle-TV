@@ -28,3 +28,12 @@ pub use tentacle_core::family::parental::{
 };
 pub use tentacle_core::family::parental_age::ParentalRating;
 pub use tentacle_core::family::parental_model;
+// ── comptes : « Qui regarde ? » à l'ouverture d'une session (K-17), la proposition du code PIN (K-18).
+pub use tentacle_core::family::picker_opening::{
+    LAUNCH_CHECK_BUDGET_MS, OpeningQuestion, SessionOrigin, late_answer_asks, opening_question,
+};
+pub use tentacle_core::family::pin_reminder::FamilyPinReminder;
+pub use tentacle_core::family::pin_startup::{
+    PIN_STARTUP_SETTLE_MS, PinStartupChoice, PinStartupEffect, PinStartupScene, PinStartupStep, pin_startup_effect,
+    pin_startup_proposes, pin_startup_step,
+};
