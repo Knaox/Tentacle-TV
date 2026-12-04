@@ -53,6 +53,45 @@ describe("Playlist + en attente", () => {
   });
 });
 
+describe("un ajout EN TÊTE se lit dans le temps (vague 4L, L-8 : « pas tout en haut, un tout petit peu plus bas »)", () => {
+  // L'ordre de Jellyfin, chaque entrée datée par le serveur (`stats.addedAt`) : N vient d'être ajouté en tête.
+  const stats = (addedAt: number) => ({ addedAt, plays: 0, lastPlayedAt: null });
+  const entries = [
+    { entryId: "e-n", position: 0, track: libraryTrack("n"), stats: stats(300) },
+    { entryId: "e-a", position: 1, track: libraryTrack("a"), stats: stats(100) },
+    { entryId: "e-b", position: 2, track: libraryTrack("b"), stats: stats(50) },
+  ];
+  const onTop = (id: string, createdAt: number, overrides: Partial<PendingMusicItem> = {}) =>
+    pendingItem(id, { kind: "playlistAdd", playlistId: "pl", position: 0, createdAt, ...overrides });
+
+  it("une attente demandée en tête AVANT un ajout de la bibliothèque passe sous lui, jamais au-dessus", () => {
+    // Avant : l'attente (une demande de Sillon pas encore arrivée, ou en échec) restait au-dessus de TOUT titre ajouté
+    // après elle — N, ajouté en tête, paraissait au 2e rang (au rang k avec k attentes).
+    expect(mergePlaylist(entries, [onTop("p", 200)], "pl").map((r) => r.rowKey)).toEqual(["e-n", "pending:op-p", "e-a", "e-b"]);
+    // Une demande en échec d'il y a longtemps : tout ce qui est entré depuis passe au-dessus d'elle.
+    expect(mergePlaylist(entries, [onTop("old", 75, { state: "failed" })], "pl").map((r) => r.rowKey)).toEqual(["e-n", "e-a", "pending:op-old", "e-b"]);
+  });
+
+  it("deux demandes en tête : la plus RÉCENTE au-dessus (avant : la plus ancienne)", () => {
+    const rows = mergePlaylist(entries, [onTop("p1", 310), onTop("p2", 320)], "pl");
+    expect(rows.map((r) => r.rowKey)).toEqual(["pending:op-p2", "pending:op-p1", "e-n", "e-a", "e-b"]);
+  });
+
+  it("une demande en tête plus récente que tout reste en tête", () => {
+    expect(mergePlaylist(entries, [onTop("p", 400)], "pl").map((r) => r.rowKey)).toEqual(["pending:op-p", "e-n", "e-a", "e-b"]);
+  });
+
+  it("des entrées sans date (serveur d'avant `music.listOrder`) : la position de l'attente, comme avant", () => {
+    const bare = entries.map(({ stats: _stats, ...entry }) => entry);
+    expect(mergePlaylist(bare, [onTop("p", 200)], "pl").map((r) => r.rowKey)).toEqual(["pending:op-p", "e-n", "e-a", "e-b"]);
+  });
+
+  it("des ajouts À LA FIN gardent l'ordre de leurs demandes", () => {
+    const rows = mergePlaylist(entries, [onTop("y", 320, { position: null }), onTop("x", 310, { position: null })], "pl");
+    expect(rows.map((r) => r.rowKey)).toEqual(["e-n", "e-a", "e-b", "pending:op-x", "pending:op-y"]);
+  });
+});
+
 describe("un titre jamais deux fois dans « Titres likés » (25/10)", () => {
   it("une attente dont le jumeau (même titre, même artiste) est déjà un favori s'efface, même sans MBID commun", () => {
     const lib = libraryTrack("a", { title: "Worth It", artists: [{ name: "Corbin", mbid: null, jellyfinId: null }] });
