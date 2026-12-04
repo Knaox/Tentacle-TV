@@ -13,10 +13,11 @@
 //! qui l'entoure. Ni chat, ni réactions : SyncPlay n'en a pas. Les INVITATIONS,
 //! elles, se portent par le nom d'un groupe (`invites`).
 //!
-//! ⚠️ La socket de Jellyfin est ouverte ICI le temps d'une séance. La
-//! bibliothèque en tient une autre pour ses ajouts en direct
-//! (`library::live`) : une seule suffirait — à réunir quand elle saura passer
-//! les messages `SyncPlay*` à ce domaine.
+//! ⚠️ La socket de Jellyfin est ouverte ICI le temps d'une séance ; la
+//! bibliothèque en tient une autre pour ses ajouts en direct (`library::live`).
+//! Jellyfin ne remet chaque message qu'à UNE socket de l'appareil (la plus
+//! récemment active) : chacune passe à l'autre ce qui ne lui revient pas —
+//! sans quoi la file d'un titre lancé se perdait (K-11, vague 4K).
 
 pub mod channel;
 pub mod door;
@@ -24,6 +25,8 @@ pub mod effects;
 pub mod invites;
 #[cfg(test)]
 mod join_tests;
+#[cfg(test)]
+mod launch_tests;
 pub mod outbox;
 pub mod session;
 pub mod state;

@@ -185,6 +185,12 @@ pub fn on_message(context: &CoreContext, socket: &Rc<dyn Socket>, text: &str) {
         Some("SyncPlayGroupUpdate") => {
             GroupUpdate::parse(data).and_then(|update| read(&|adapter, now| adapter.on_group_update(&update, now)))
         }
+        // Jellyfin ne remet un message qu'à UNE socket de l'appareil (la plus récemment active) : ce
+        // qui n'est pas à SyncPlay (ajouts, santé du serveur) est à la bibliothèque, qui tient l'autre.
+        Some(kind) if !kind.starts_with("SyncPlay") => {
+            crate::library::live::runtime::relayed_message(context, socket, text);
+            None
+        }
         _ => None,
     };
     if outcome.is_some() {
