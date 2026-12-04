@@ -29,7 +29,7 @@ const fn route(
     }
 }
 
-pub const FAMILY_ROUTES: [FamilyRouteSpec; 47] = [
+pub const FAMILY_ROUTES: [FamilyRouteSpec; 48] = [
     route(
         "overview",
         "GET",
@@ -300,6 +300,13 @@ pub const FAMILY_ROUTES: [FamilyRouteSpec; 47] = [
         "adminDissolveFamily",
         "DELETE",
         "/api/admin/family/families/:familyId",
+        &["admin"],
+        Some((30, MINUTE)),
+    ),
+    route(
+        "adminSetFamilyOwner",
+        "PUT",
+        "/api/admin/family/families/:familyId/owner",
         &["admin"],
         Some((30, MINUTE)),
     ),

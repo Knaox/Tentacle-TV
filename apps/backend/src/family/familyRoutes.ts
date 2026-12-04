@@ -324,6 +324,14 @@ export const FAMILY_ROUTES = {
     callers: ["admin"],
     rateLimit: { max: 30, windowMs: MINUTE },
   },
+  /** `AdminSetFamilyOwnerBody` → `AdminFamilyDto` (ajout du 04/12). Un MEMBRE de la famille en devient le
+   *  propriétaire, l'ancien reste membre ; `family.not_found` si ce n'est pas un membre de CETTE famille. */
+  adminSetFamilyOwner: {
+    method: "PUT",
+    path: "/api/admin/family/families/:familyId/owner",
+    callers: ["admin"],
+    rateLimit: { max: 30, windowMs: MINUTE },
+  },
   /** `AdminFamilyMemberInput` → `AdminFamilyDto`. Un compte de plus, membre aussitôt
    *  (`family.already_member` s'il y est déjà, `family.already_in_family` s'il est ailleurs). */
   adminAddFamilyMember: {

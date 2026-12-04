@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { adminCreateFamily, adminDissolveFamily, listAdminFamilies } from "../../services/family/familyAdminFamilies";
+import { adminSetFamilyOwner } from "../../services/family/familyAdminOwner";
 import {
   adminAddFamilyMember,
   adminFamilyCandidates,
@@ -10,6 +11,7 @@ import {
   adminCreateFamilyBodySchema,
   adminFamilyMemberBodySchema,
   adminSetFamilyMemberBodySchema,
+  adminSetFamilyOwnerBodySchema,
   candidatesQuerySchema,
   familyIdSchema,
   userIdSchema,
@@ -50,6 +52,19 @@ export function registerAdminFamilies(app: FastifyInstance): void {
     app,
     "adminDissolveFamily",
     async (request, actor, now) => adminDissolveFamily(actorOf(actor), familyIdSchema.parse(param(request.params, "familyId")), now),
+    GATED,
+  );
+
+  registerFamilyRoute(
+    app,
+    "adminSetFamilyOwner",
+    async (request, actor, now) =>
+      adminSetFamilyOwner(
+        actorOf(actor),
+        familyIdSchema.parse(param(request.params, "familyId")),
+        adminSetFamilyOwnerBodySchema.parse(request.body),
+        now,
+      ),
     GATED,
   );
 

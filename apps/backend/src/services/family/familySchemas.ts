@@ -93,6 +93,8 @@ export const adminSetFamilyMemberBodySchema = z.object({
   createGuests: z.boolean().optional(),
 });
 
+export const adminSetFamilyOwnerBodySchema = z.object({ userId: userIdSchema, formerOwnerRole: adminMemberRoleSchema.optional() });
+
 export const dissolveBodySchema = z.object({ confirm: z.literal("dissolve") });
 
 export const candidatesQuerySchema = z.object({ q: z.string().max(100).optional() });

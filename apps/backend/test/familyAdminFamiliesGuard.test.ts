@@ -1,7 +1,7 @@
 /**
  * Les familles composées par l'administration — QUI les appelle (1.50.0, `family.adminFamilies`) :
  * un administrateur en session PERSONNELLE, et lui seul. Chaque autre appelant est refusé sur
- * CHACUNE des sept routes, sans rien écrire : pas de jeton, un compte qui n'administre pas, une
+ * CHACUNE des huit routes, sans rien écrire : pas de jeton, un compte qui n'administre pas, une
  * TV (jeton d'avant, jeton de jumelage, session de profil — celle de l'administrateur comprise,
  * gestion ouverte ou non), une session de profil du bureau, « voir en tant que ».
  */
@@ -40,6 +40,7 @@ const ADMIN_ROUTES = [
   "adminFamilyCandidates",
   "adminCreateFamily",
   "adminDissolveFamily",
+  "adminSetFamilyOwner",
   "adminAddFamilyMember",
   "adminSetFamilyMember",
   "adminRemoveFamilyMember",
@@ -71,6 +72,7 @@ function calls(): Array<{ name: FamilyRouteName; method: "GET" | "POST" | "PUT" 
     adminCreateFamily: { ownerUserId: IDS.cache, members: [] },
     adminAddFamilyMember: { userId: IDS.hugo },
     adminSetFamilyMember: { role: "parent" },
+    adminSetFamilyOwner: { userId: IDS.lea },
   };
   return ADMIN_ROUTES.map((name) => ({ name, method: FAMILY_ROUTES[name].method, url: familyPath(name, params), body: bodies[name] }));
 }
@@ -89,7 +91,7 @@ async function refusedEverywhere(token: string | null, status: number, code?: st
   expect(snapshot()).toBe(before);
 }
 
-describe("les sept routes n'admettent qu'un administrateur en session personnelle", () => {
+describe("les huit routes n'admettent qu'un administrateur en session personnelle", () => {
   it("le contrat : appelant `admin` seul, sous /api/admin, aucun secret dans l'URL", () => {
     for (const name of ADMIN_ROUTES) {
       expect(FAMILY_ROUTES[name].callers).toEqual(["admin"]);
@@ -98,7 +100,9 @@ describe("les sept routes n'admettent qu'un administrateur en session personnell
   });
 
   it("l'administrateur en session personnelle passe partout", async () => {
-    for (const call of calls().filter((entry) => entry.name !== "adminDissolveFamily" && entry.name !== "adminRemoveFamilyMember")) {
+    // Le transfert en dernier : il fait de Léa la propriétaire, qu'aucun réglage de membre ne vise plus.
+    const passing = calls().filter((entry) => !["adminDissolveFamily", "adminRemoveFamilyMember", "adminSetFamilyOwner"].includes(entry.name));
+    for (const call of [...passing, ...calls().filter((entry) => entry.name === "adminSetFamilyOwner")]) {
       expect([call.name, (await send(call.method, call.url, tokens.damien, call.body)).statusCode]).toEqual([call.name, 200]);
     }
   });
