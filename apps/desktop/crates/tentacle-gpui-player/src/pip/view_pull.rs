@@ -16,8 +16,8 @@ use std::time::Duration;
 
 use gpui::{
     AnyElement, Context, CursorStyle, DispatchPhase, Div, InteractiveElement, IntoElement, MouseButton, MouseDownEvent,
-    MouseMoveEvent, MouseUpEvent, ParentElement, Pixels, Point, Stateful, StatefulInteractiveElement, Styled,
-    WeakEntity, Window, canvas, div, px,
+    MouseExitEvent, MouseMoveEvent, MouseUpEvent, ParentElement, Pixels, PlatformInput, Point, Stateful,
+    StatefulInteractiveElement, Styled, WeakEntity, Window, canvas, div, point, px,
 };
 use tentacle_gpui_kit::motion;
 use tentacle_gpui_kit::theme::hex_alpha;
@@ -246,6 +246,20 @@ fn pointer_watch(view: WeakEntity<PipView>) -> impl IntoElement {
                         view.on_pull_up(event, window, cx);
                         view.end_carry(cx);
                     });
+                }
+            });
+            // Le pointeur QUITTE la fenêtre. GPUI garde alors sa dernière position — dans la carte —
+            // et redit ses éléments « survolés » à l'image suivante : les commandes, le coin éclairé
+            // et l'infobulle d'un bouton restaient affichés (constaté le 04/12, dans les deux modes).
+            // Un mouvement factice, loin dehors, lui dit où le pointeur n'est plus.
+            window.on_mouse_event(move |event: &MouseExitEvent, phase, window, cx| {
+                if phase == DispatchPhase::Capture {
+                    let gone = PlatformInput::MouseMove(MouseMoveEvent {
+                        position: point(px(-10_000.0), px(-10_000.0)),
+                        pressed_button: None,
+                        modifiers: event.modifiers,
+                    });
+                    window.defer(cx, move |window, cx| drop(window.dispatch_event(gone, cx)));
                 }
             });
         },
