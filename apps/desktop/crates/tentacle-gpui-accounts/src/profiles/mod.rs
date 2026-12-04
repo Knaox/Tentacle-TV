@@ -20,6 +20,7 @@ pub mod offer;
 mod opening;
 mod ops;
 mod pin_pad;
+mod quick;
 mod screen;
 mod stay;
 mod switch;
@@ -81,7 +82,17 @@ pub fn decide_at_launch(cx: &mut App) {
     }
     let address = match launch::take_question() {
         OpeningQuestion::None => return,
-        OpeningQuestion::MirrorFirst => AT_LAUNCH,
+        // L-7 (« au démarrage, aucun temps de chargement ») : quand le moteur répond D'UN TRAIT et que la
+        // question ne se pose pas, l'app reste sur sa page — ni « Chargement des profils… », ni transition
+        // vers l'accueil (≈ 200 ms à chaque lancement, mesuré). Sinon, l'écran comme avant.
+        OpeningQuestion::MirrorFirst => match quick::asked_now(mode_of(cx), cx) {
+            Some(false) => {
+                // Ce que l'écran faisait de la liste gardée qui ne pose pas la question (`entry.rs`).
+                launch::watch_late(mode_of(cx), cx);
+                return;
+            }
+            _ => AT_LAUNCH,
+        },
         OpeningQuestion::ServerOnly => AT_SIGN_IN,
     };
     let current = route::current(cx);
