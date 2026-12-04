@@ -56,6 +56,7 @@ import familyMobile from "./familyMobile";
 import metadataHint from "./metadataHint";
 import profilePicker from "./profilePicker";
 import familyRightsSummary from "./familyRightsSummary";
+import familyAdmin from "./familyAdmin";
 import settingsMobile from "./settingsMobile";
 import settingsWeb from "./settingsWeb";
 import avatars from "./avatars";
@@ -102,6 +103,7 @@ export default {
   metadataHint,
   profilePicker,
   familyRightsSummary,
+  familyAdmin,
   settingsMobile,
   settingsWeb,
   avatars,
