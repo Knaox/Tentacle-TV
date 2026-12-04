@@ -53,12 +53,12 @@ test('canal dev : build absent, mal formé, égal ou inférieur → refus', () =
   assert.match(problems({ previous: { ...previous, channel: 'beta' }, build: 1538124, now: 3000 }), /canal « beta »/);
 });
 
-test('canal dev : ni niveau ni plancher — un paquet de développement ne bloque jamais', () => {
+test('canal dev : ni « important » ni plancher de version — l\'obligatoire passe par le plancher des builds', () => {
   const problems = (over) => deliveryManifest(dev({ reason: { fr: 'x', en: 'x' }, ...over })).problems.join('\n');
   assert.match(problems({ level: 'important' }), /niveau « important » refusé/);
-  assert.match(problems({ level: 'mandatory' }), /niveau « mandatory » refusé/);
-  assert.match(problems({ mandatoryBelow: '1.50.0' }), /aucun plancher/);
-  assert.match(problems({ previous: { ...deliveryManifest(dev()).manifest, minVersion: '1.49.0' }, build: 1538124, now: 3000 }), /aucun plancher/);
+  assert.equal(problems({ level: 'mandatory' }), '');
+  assert.match(problems({ mandatoryBelow: '1.50.0' }), /aucun plancher de version/);
+  assert.match(problems({ previous: { ...deliveryManifest(dev()).manifest, minVersion: '1.49.0' }, build: 1538124, now: 3000 }), /aucun plancher de version/);
 });
 
 test('stable et beta : le build n\'est ni exigé ni écrit — rien n\'y change', () => {

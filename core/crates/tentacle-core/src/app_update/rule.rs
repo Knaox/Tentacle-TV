@@ -11,7 +11,10 @@
 //!   plein, sans échappatoire.
 //!
 //! Canal de DÉVELOPPEMENT (`dev`, `release.rs`) : à version égale, un BUILD supérieur est une
-//! mise à jour NORMALE — jamais plus. Sur `stable` et `beta`, le build n'est pas lu. Une
+//! mise à jour NORMALE — OBLIGATOIRE seulement sous le PLANCHER DES BUILDS que la livraison a
+//! signé (`minBuild`, L-15 : celui des archives, ou celui de la boutique qui sert cette
+//! installation). Le niveau (`severity`) et `minVersion` parlent d'une VERSION : un build de plus
+//! ne les lit pas. Sur `stable` et `beta`, le build n'est pas lu. Une
 //! installation de TEST d'Apple (TestFlight, `store_origin.rs`) y compare le build que
 //! TestFlight sert ; son bouton ouvre TestFlight, l'avis offre le retour à l'App Store.
 //!
@@ -126,15 +129,17 @@ pub fn decide(input: &RuleInput<'_>) -> Verdict {
     // Le build ne compte que sur le canal `dev`. Une boutique a les SIENS : celui de son entrée
     // (TestFlight), jamais celui de l'archive — une boutique qui n'en dit aucun n'en a pas.
     let builds = builds_count(input.feed_channel);
-    let (target, installable, build) = match input.install {
+    // Le plancher des builds suit la MÊME source : l'entrée de la boutique, ou les archives.
+    let builds_of = |build: u64, floor: u64| if builds { (build, floor) } else { (0, 0) };
+    let (target, installable, (build, build_floor)) = match input.install {
         InstallChannel::Store { store } => match manifest.stores.get(store) {
-            Some(entry) => (entry.version.clone(), true, if builds { entry.build } else { 0 }),
+            Some(entry) => (entry.version.clone(), true, builds_of(entry.build, entry.min_build)),
             None => return none("store-not-serving"),
         },
         _ => (
             manifest.version.clone(),
             manifest.assets.contains_key(input.platform_key),
-            if builds { manifest.build } else { 0 },
+            builds_of(manifest.build, manifest.min_build),
         ),
     };
     // Canal `dev` : la MÊME version, reconstruite plus tard — une mise à jour normale.
@@ -149,14 +154,21 @@ pub fn decide(input: &RuleInput<'_>) -> Verdict {
     }
     let below_floor = manifest.min_version.as_ref().is_some_and(|floor| current < floor);
     let critical = manifest.level == Level::Mandatory;
-    // Un build de plus n'est jamais obligatoire ni important : le niveau parle d'une VERSION.
-    let mandatory = !rebuilt && (below_floor || critical);
-    // Installer `target` lève-t-il le blocage ? (Une boutique en retard ne le lève pas.)
-    let cures = manifest
-        .min_version
-        .as_ref()
-        .is_none_or(|floor| !below_floor || target >= *floor)
-        && (!critical || target >= manifest.version);
+    // Sous le plancher des builds (canal `dev`) ; un build inconnu (0) ne l'est jamais.
+    let below_build_floor = input.current_build > 0 && input.current_build < build_floor;
+    // Un build de plus n'est ni important ni obligatoire par le NIVEAU (il parle d'une version) :
+    // seulement sous le plancher des builds signé par la livraison.
+    let mandatory = below_build_floor || (!rebuilt && (below_floor || critical));
+    // Installer `target` lève-t-il le blocage ? (Une boutique en retard ne le lève pas.) Pour un
+    // build de plus, seul le plancher des builds compte.
+    let builds_cure = !below_build_floor || build >= build_floor;
+    let versions_cure = rebuilt
+        || manifest
+            .min_version
+            .as_ref()
+            .is_none_or(|floor| !below_floor || target >= *floor)
+            && (!critical || target >= manifest.version);
+    let cures = builds_cure && versions_cure;
     let base = Verdict {
         action: action_of(input.install),
         target: Some(target.clone()),
@@ -186,10 +198,11 @@ pub fn decide(input: &RuleInput<'_>) -> Verdict {
             level: Level::Mandatory,
             prepare: self_replace,
             install_on_quit: self_replace,
-            reason: match (blocks, critical) {
-                (false, _) => "mandatory-waiting",
-                (true, true) => "critical",
-                (true, false) => "below-min",
+            reason: match () {
+                () if !blocks => "mandatory-waiting",
+                () if critical && !rebuilt => "critical",
+                () if below_floor && !rebuilt => "below-min",
+                () => "below-min-build",
             },
             ..base
         };

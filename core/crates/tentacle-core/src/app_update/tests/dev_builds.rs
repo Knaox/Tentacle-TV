@@ -47,8 +47,10 @@ fn on_dev_the_same_or_a_lower_build_is_nothing() {
     assert_eq!(older.ready().decide().reason, "up-to-date");
 }
 
+/// Le NIVEAU et `minVersion` parlent d'une version : sans plancher des builds (`dev_mandatory`),
+/// un build de plus reste une normale — c'est aussi tout ce qu'une app d'avant L-15 en lit.
 #[test]
-fn a_rebuild_is_never_more_than_normal_whatever_the_manifest_says() {
+fn a_rebuild_is_never_more_than_normal_without_a_build_floor() {
     for level in [Level::Important, Level::Mandatory] {
         let mut feed = manifest("1.50.0", level);
         feed.min_version = Some(v("1.50.0"));

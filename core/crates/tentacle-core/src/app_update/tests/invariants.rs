@@ -2,9 +2,23 @@
 //! canal, de mémoire et d'état d'appareil passe par les propriétés (`properties`).
 
 use super::super::manifest::Level;
-use super::super::rule::InstallChannel;
-use super::properties::{DEVICES, Properties, check};
+use super::super::rule::{InstallChannel, Phase};
+use super::properties::{Properties, check};
 use super::{Bench, NOW, manifest, served, store, v};
+
+/// Avancement, « un essai a échoué », « une lecture est en cours ».
+const DEVICES: [(Phase, bool, bool); 10] = [
+    (Phase::Idle, false, false),
+    (Phase::Downloading, false, false),
+    (Phase::Verifying, false, false),
+    (Phase::Staging, false, false),
+    (Phase::Ready, false, false),
+    (Phase::Applying, false, false),
+    (Phase::Failed, true, false),
+    (Phase::Downloading, true, false),
+    (Phase::Ready, false, true),
+    (Phase::Idle, false, true),
+];
 
 #[test]
 fn the_rule_holds_its_properties_over_the_whole_grid() {
@@ -115,7 +129,20 @@ fn the_dev_channel_holds_the_same_properties_with_builds() {
     let (mut props, mut cases, mut rebuilds) = (Properties::default(), 0_u64, 0_u64);
     for current in ["1.0.0", "1.0.5", "1.1.0"] {
         for version in ["1.0.0", "1.0.5", "1.1.0", "2.0.0"] {
-            for (current_build, feed_build) in [(0, 0), (0, 7), (7, 0), (7, 7), (7, 8), (8, 7), (7, 900)] {
+            for (current_build, feed_build, min_build) in [
+                (0, 0, 0),
+                (0, 7, 7),
+                (7, 0, 0),
+                (7, 7, 0),
+                (7, 8, 0),
+                (7, 8, 8),
+                (8, 7, 0),
+                (7, 900, 0),
+                (7, 900, 8),
+                (7, 900, 900),
+                (8, 900, 8),
+                (7, 7, 8),
+            ] {
                 for level in [Level::Normal, Level::Important, Level::Mandatory] {
                     for (floor, since) in [
                         (None, None),
@@ -128,7 +155,11 @@ fn the_dev_channel_holds_the_same_properties_with_builds() {
                         }
                         for (channel, with_asset) in [("dev", true), ("dev", false), ("stable", true)] {
                             let mut m = served(manifest(version, level), "mac-app-store", "1.0.5");
-                            (m.channel, m.build) = (channel.to_owned(), feed_build);
+                            (m.channel, m.build, m.min_build) = (channel.to_owned(), feed_build, min_build);
+                            // La boutique a SON plancher (TestFlight) : ici sans build servi, jamais guéri.
+                            if let Some(entry) = m.stores.get_mut("mac-app-store") {
+                                entry.min_build = min_build;
+                            }
                             (m.min_version, m.major_since) = (floor.map(v), since.map(v));
                             if !with_asset {
                                 m.assets.clear();

@@ -44,6 +44,18 @@ describe("reconnaître un élément parmi les titres de SA source", () => {
     expect(looseSlot([...SOURCE, slot(300, "Autre", "X", null, 190_900)], row("d", "Kessen Kaishi", "山本健", null, 190_681))).toBeNull();
   });
 
+  it("même titre de base, AUTRE artiste dans la même écriture : une autre chanson, jamais liée (L-16)", () => {
+    // Le cas réel (04/12) : « Jane! » de The Long Faces (186,986 s, MusicBrainz) et « Jane » de Secret Service
+    // (190,853 s), que Lidarr avait livré pour lui — même titre de base, même album de base (« Jane! » / « Jane »).
+    const jane = [slot(191, "Jane!", "The Long Faces", "Jane!", 186_986)];
+    expect(looseSlot(jane, row("ss", "Jane", "Secret Service", "Jane", 190_853))).toBeNull();
+    // Le même artiste écrit autrement (« The » en moins) reste le même : lié.
+    expect(looseSlot(jane, row("lf", "Jane!", "Long Faces", "Jane!", 186_986))?.rank).toBe(191);
+    // Et une durée quasi identique ne lie pas deux titres latins différents (« Jade » n'est pas « Jane! »).
+    expect(looseSlot(jane, row("jd", "Jade", "Secret Service", null, 186_900))).toBeNull();
+    expect(looseSlot(jane, row("jd", "Jade", "Someone", null, 186_900))).toBeNull();
+  });
+
   it("rien à voir : rien", () => {
     expect(looseSlot(SOURCE, row("z", "Chanson sans rapport", "Personne", null, 355_000))).toBeNull();
   });
@@ -57,13 +69,13 @@ describe("reconnaître un élément parmi les titres de SA source", () => {
         row("kessen", "Kessen Kaishi", "山本健", null, 190_681),
       ].map((r) => [r.id, r]),
     );
-    // « Lena » (la livraison de Lidarr pour « Lena! ») d'abord par son titre : « Kessen Kaishi » garde SA durée.
+    // « Lena » de Silver Service (ce que Lidarr a livré pour « Lena! » de The Blue Lanterns) est une AUTRE chanson :
+    // ni par son titre de base (autre artiste, même écriture) ni par sa durée (celle de « Kessen Kaishi ») — L-16.
     const bound = bindEntries(SOURCE, ["kessen", "yoake", "lena", "titan"], rows);
     expect(bound.filter((s) => s.itemIds.length > 0).map((s) => [s.rank, s.itemIds])).toEqual([
       [77, ["yoake"]],
       [78, ["kessen"]],
       [115, ["titan"]],
-      [191, ["lena"]],
     ]);
   });
 });

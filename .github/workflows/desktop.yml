@@ -19,7 +19,11 @@
 #             Linux : l'AppImage part dans la Release ROULANTE `desktop-dev` (pré-version). Le
 #             flux `dev` SIGNÉ y est remplacé EN DERNIER, avec ce que le run a de PRÊT — une app
 #             Linux de dev y voit le build supérieur comme une mise à jour (job `dev-feed`, règles
-#             `lib/desktop-feed-dev.mjs`). Jamais `stable` ni `beta`.
+#             `lib/desktop-feed-dev.mjs`). Jamais `stable` ni `beta`. Entrée `mandatory` (L-15) :
+#             ce build devient OBLIGATOIRE — le flux signe un PLANCHER DES BUILDS (`minBuild`, celui
+#             des archives et celui de l'entrée TestFlight de ce qu'il livre) ; en dessous, l'app
+#             montre l'écran plein (Linux : installer ; TestFlight : « Ouvrir TestFlight »). Les
+#             livraisons normales suivantes reportent le plancher. Refusée hors du cran dev.
 #   • build — construire et archiver les artefacts. Rien ne part nulle part.
 #   • test  — macOS : TestFlight + distribution au groupe externe.
 #             Linux : Release GitHub en PRÉ-VERSION, manifeste NON patché.
@@ -89,6 +93,10 @@ on:
         description: "Compiler la connexion DIRECTE à Jellyfin (éteinte d'office : seul le serveur Tentacle)"
         type: boolean
         default: false
+      mandatory:
+        description: "Cran dev : mise à jour OBLIGATOIRE (écran bloquant pour tout build plus ancien)"
+        type: boolean
+        default: false
 
 # Les livraisons d'une même branche se remplacent ; les paquets de dev ont leur file, et s'y
 # ATTENDENT (un run coupé entre l'archive et le flux ne casserait rien, mais ne publierait rien).
@@ -138,6 +146,13 @@ jobs:
         if: inputs.channel == 'dev' && inputs.version != ''
         run: |
           echo "::error::Le cran dev publie un paquet de développement sans toucher aux versions (seul le numéro de build monte) : laisse « version » vide."
+          exit 1
+
+      # Aucun flux signé n'est publié aux crans build, test et store : « obligatoire » n'y dirait rien.
+      - name: L'obligatoire, au cran dev seulement
+        if: inputs.mandatory && inputs.channel != 'dev'
+        run: |
+          echo "::error::« mandatory » ne vaut qu'au cran dev (seul à publier un flux signé, dev.json) : décoche-la ou choisis le cran dev."
           exit 1
 
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -1051,6 +1066,8 @@ jobs:
       # Ce que CE run a de prêt : l'AppImage construite ; le build TestFlight traité et distribué.
       LINUX: ${{ needs.prepare.outputs.linux == 'build' && needs.linux.result == 'success' }}
       TESTFLIGHT: ${{ needs.prepare.outputs.macos == 'build' && needs['mac-attach'].result == 'success' }}
+      # L-15 : ce build est obligatoire (le flux signe le plancher des builds de ce qu'il livre).
+      MANDATORY: ${{ inputs.mandatory == true }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -1120,10 +1137,12 @@ jobs:
             ARGS+=(--appimage "$APPIMAGE" --build-info pkg/build-info.json)
           fi
           [ "$TESTFLIGHT" = true ] && ARGS+=(--testflight)
+          [ "$MANDATORY" = true ] && ARGS+=(--mandatory)
           node .github/scripts/desktop-feed-dev.mjs decide "${ARGS[@]}"
 
       # Ce qu'un appareil comprendra — et ce que la règle ferait d'une app au build d'avant : une
-      # AppImage (elle se remplace), un build TestFlight (le bouton ouvre TestFlight).
+      # AppImage (elle se remplace), un build TestFlight (le bouton ouvre TestFlight) ; build
+      # obligatoire : l'écran plein, pour l'une comme pour l'autre.
       - name: Relire le flux signé par le code de l'app
         run: |
           set -euo pipefail
@@ -1160,7 +1179,7 @@ jobs:
         run: |
           set -euo pipefail
           gh release upload "$RELEASE" out/dev.json --clobber
-          echo "Flux dev publié : ${VERSION} build ${BUILD} (${SHA}) — Linux ${LINUX}, TestFlight ${TESTFLIGHT}."
+          echo "Flux dev publié : ${VERSION} build ${BUILD} (${SHA}) — Linux ${LINUX}, TestFlight ${TESTFLIGHT}, obligatoire ${MANDATORY}."
 
       # Les trois derniers builds restent : une app en plein téléchargement garde son archive.
       - name: Retirer les anciens paquets

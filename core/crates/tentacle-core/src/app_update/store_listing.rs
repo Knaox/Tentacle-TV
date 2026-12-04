@@ -76,6 +76,7 @@ pub fn manifest_from_listing(listing: &str, store: &str, channel: &str) -> Resul
             version: version.clone(),
             url,
             build: 0,
+            min_build: 0,
         },
     );
     Ok(Manifest {

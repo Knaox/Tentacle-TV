@@ -13,7 +13,9 @@
 // Le canal de DÉVELOPPEMENT (`dev`, cran dev de desktop.yml) : un paquet de dev ne change pas
 // de version, son NUMÉRO DE BUILD monte — l'app y lit « même version, build supérieur » comme
 // une mise à jour normale (`tentacle-core` `app_update/release.rs`). Sur ce canal seulement :
-// build obligatoire et STRICTEMENT croissant, version inchangée permise, ni niveau ni plancher.
+// build STRICTEMENT croissant, version inchangée permise, aucun plancher de version, niveau normal
+// ou mandatory (L-15) : un build obligatoire pose le PLANCHER DES BUILDS (`minBuild`, TestFlight
+// dans son entrée), qu'une livraison normale REPORTE (une app d'avant L-15 l'ignore : une normale).
 // Sur `stable` et `beta`, le build n'est ni exigé ni écrit : rien n'y change.
 //
 // Refusés, jamais publiés : un niveau absent ou inconnu ; un plancher au-dessus de la
@@ -70,6 +72,8 @@ function storeProblems(key, entry, version) {
   if (!isStoreUrl(entry.url)) problems.push(`boutique « ${key} » : adresse de la fiche absente ou refusée`);
   if (entry.build !== undefined && !isBuild(entry.build)) problems.push(`boutique « ${key} » : build « ${entry.build} » mal formé`);
   if (key === 'testflight' && !isBuild(entry.build)) problems.push('boutique « testflight » : le build servi manque (canal dev)');
+  const floor = entry.minBuild;
+  if (floor !== undefined && !(isBuild(floor) && isBuild(entry.build) && floor <= entry.build)) problems.push(`boutique « ${key} » : plancher des builds « ${floor} » mal formé ou au-dessus du build servi (${entry.build}) : bloqués sans remède`);
   if (compareVersions(entry.version, version) > 0) {
     problems.push(`boutique « ${key} » : sert ${entry.version}, plus récente que le flux (${version})`);
   }
@@ -103,16 +107,17 @@ function commonProblems({ level, mandatoryBelow, allowLowerFloor, version, previ
   return problems;
 }
 
-/** Ce que le canal de développement exige en plus : un build qui monte, ni niveau ni plancher. */
+/** Ce que le canal de développement exige en plus : un build qui monte, ni plancher de version. */
 function devProblems({ build, level, mandatoryBelow, previous }) {
   const problems = [];
   if (!isBuild(build)) problems.push(`canal dev : numéro de build « ${build ?? ''} » absent ou mal formé (un entier positif)`);
   else if (isBuild(previous?.build) && build <= previous.build) {
     problems.push(`canal dev : le build ${build} ne dépasse pas celui en service (${previous.build}) : aucune app ne le prendrait`);
   }
-  // À version égale l'app lit toujours « normale » : un niveau ou un plancher y seraient un mensonge.
-  if (Object.hasOwn(SEVERITY_OF, level ?? '') && level !== 'normal') problems.push(`canal dev : niveau « ${level} » refusé (un paquet de développement est toujours une mise à jour normale)`);
-  if (text(mandatoryBelow) || isVersion(previous?.minVersion)) problems.push('canal dev : aucun plancher (un paquet de développement ne bloque jamais)');
+  // « Important » ne parle que d'une version ; un build est obligatoire par le plancher des builds.
+  if (level === 'important') problems.push('canal dev : niveau « important » refusé (un build est normal ou obligatoire : normal, mandatory)');
+  if (text(mandatoryBelow) || isVersion(previous?.minVersion)) problems.push('canal dev : aucun plancher de version (un build obligatoire pose le plancher des builds)');
+  if (previous?.minBuild !== undefined && !isBuild(previous.minBuild)) problems.push(`canal dev : plancher des builds en service « ${previous.minBuild} » mal formé`);
   return problems;
 }
 
@@ -160,6 +165,7 @@ export function deliveryManifest(p) {
   if (problems.length) return { problems, manifest: null };
 
   const floor = text(p.mandatoryBelow) || (isVersion(previous?.minVersion) ? previous.minVersion : '');
+  const minBuild = dev && (p.level === 'mandatory' ? p.build : (isBuild(previous?.minBuild) ? previous.minBuild : 0)); // plancher des builds
   // La dernière importante jusqu'à cette version comprise : celle-ci, sinon celle d'avant.
   const since = p.level === 'important' ? version : (isVersion(previous?.majorSince) ? previous.majorSince : '');
   // Une boutique garde son entrée d'une livraison à l'autre : elle dit ce qu'elle SERT, pas ce qu'on livre.
@@ -172,6 +178,7 @@ export function deliveryManifest(p) {
     version, ...(dev ? { build: p.build } : {}),
     channel: text(p.channel), severity: SEVERITY_OF[p.level], issuedAt: p.now,
     ...(floor ? { minVersion: floor } : {}),
+    ...(minBuild ? { minBuild } : {}),
     ...(since ? { majorSince: since } : {}),
     notes: { fr: text(p.notes?.fr), en: text(p.notes?.en) },
     ...(text(p.reason?.fr) ? { reason: { fr: text(p.reason.fr), en: text(p.reason.en) } } : {}),
@@ -262,6 +269,7 @@ export function reviewProblems({ decided, readBack, downloads }) {
   same('canal', read.channel, decided.channel);
   same('niveau', read.level, levelOfManifest(decided));
   same('plancher', read.minVersion, decided.minVersion);
+  same('plancher des builds', read.minBuild || 0, decided.minBuild || 0);
   same('dernière importante', read.majorSince, decided.majorSince);
   same('issuedAt', read.issuedAt, decided.issuedAt);
   same('raison (fr)', read.reason?.fr, decided.reason?.fr);
@@ -282,7 +290,8 @@ export function reviewProblems({ decided, readBack, downloads }) {
   }
   for (const [key, entry] of Object.entries(decided.stores ?? {})) {
     const seen = read.stores?.[key];
-    if (seen && (seen.version !== entry.version || seen.url !== entry.url || (seen.build || 0) !== (entry.build || 0))) {
+    if (seen && (seen.version !== entry.version || seen.url !== entry.url || (seen.build || 0) !== (entry.build || 0)
+      || (seen.minBuild || 0) !== (entry.minBuild || 0))) {
       problems.push(`boutique « ${key} » : l'app ne lit pas ce qui a été décidé`);
     }
   }

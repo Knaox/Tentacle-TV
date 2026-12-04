@@ -42,7 +42,8 @@ fn manifest_json(manifest: &Manifest) -> Value {
         .map(|(key, store)| {
             (
                 key.clone(),
-                json!({ "version": store.version.to_string(), "url": store.url, "build": store.build }),
+                json!({ "version": store.version.to_string(), "url": store.url, "build": store.build,
+                    "minBuild": store.min_build }),
             )
         })
         .collect();
@@ -54,6 +55,7 @@ fn manifest_json(manifest: &Manifest) -> Value {
         "channel": manifest.channel,
         "level": manifest.level.name(),
         "minVersion": version(&manifest.min_version),
+        "minBuild": manifest.min_build,
         "majorSince": version(&manifest.major_since),
         "issuedAt": manifest.issued_at,
         "reason": reason,
