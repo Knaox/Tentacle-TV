@@ -121,6 +121,7 @@
     "octave::pages::crossfade::CROSSFADE_MIN_S": "constante",
     "octave::pages::crossfade::CROSSFADE_STORAGE_KEY": "constante",
     "octave::pages::crossfade::stored_crossfade_ms": "règle",
+    "offline::rules::catalog::keep_button_look": "règle",
     "offline::rules::catalog::keep_offered": "règle",
     "playback::js_number::js_number_string": "règle",
     "playback::problems::detail_text": "règle",
