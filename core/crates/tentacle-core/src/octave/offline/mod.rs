@@ -8,10 +8,14 @@
 pub mod device_model;
 pub mod keep_items;
 pub mod kept;
+pub mod kept_renames;
 pub mod kept_track;
 mod ordered;
 pub mod rules;
+pub mod sync_pass;
 pub mod sync_plan;
+pub mod sync_retry;
+pub mod sync_twins;
 
 #[cfg(test)]
 mod sync_plan_tests;

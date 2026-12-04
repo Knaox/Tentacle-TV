@@ -20,6 +20,8 @@ mod offline_collection;
 mod offline_keep;
 mod offline_live;
 mod offline_sync;
+mod offline_sync_auto;
+mod offline_sync_read;
 mod player;
 mod queue;
 mod sharing;
@@ -54,6 +56,7 @@ pub use offline_keep::{
 };
 pub use offline_live::{OfflineLiveAsk, OfflineLiveTold};
 pub use offline_sync::{OfflineSyncRunAsk, OfflineSyncRunTold};
+pub use offline_sync_auto::OfflineSyncAutoAsk;
 pub use player::{PlayerAction, PlayerTold};
 pub use queue::{
     PlayabilityAsked, PlayabilityTold, QueueApplied, QueueAsk, QueueCounters, QueueCreate, QueueEnv, QueueLearned,
@@ -211,6 +214,11 @@ pub enum OctaveIntent {
     PlaylistSharing,
     /// Un passage de la tenue à jour de la musique gardée : relire, décider, appliquer.
     OfflineSyncRun(Box<OfflineSyncRunAsk>),
+    /// La tenue à jour tenue par le moteur : allumée (relevé complet), coupée, sa portée.
+    OfflineSyncAuto(Box<OfflineSyncAutoAsk>),
+    /// Un geste de l'appareil a changé cette playlist : elle se relit après la rafale.
+    #[serde(rename_all = "camelCase")]
+    OfflineSyncSignal { playlist_id: String },
     /// L'import d'une playlist d'un autre service : ce qui est collé, le départ, le suivi.
     Import(Box<super::import::door::ImportAsk>),
 }
@@ -277,6 +285,8 @@ pub enum OctaveAnswer {
     OfflineCollection(OfflineCollectionTold),
     PlaylistSharing(PlaylistSharingTold),
     OfflineSyncRun(OfflineSyncRunTold),
+    OfflineSyncAuto(bool),
+    OfflineSyncSignal(bool),
     Import(Box<super::import::door::ImportTold>),
     ArtworkSources(Vec<String>),
 }
@@ -352,6 +362,14 @@ pub async fn handle(context: &CoreContext, intent: OctaveIntent) -> Result<Octav
         OctaveIntent::OfflineDevice(ask) => OctaveAnswer::OfflineDevice(Box::new(offline_keep::device(&ask))),
         OctaveIntent::OfflineCollection(ask) => OctaveAnswer::OfflineCollection(offline_collection::collection(&ask)),
         OctaveIntent::OfflineSyncRun(ask) => OctaveAnswer::OfflineSyncRun(offline_sync::run(context, *ask).await),
+        OctaveIntent::OfflineSyncAuto(ask) => {
+            offline_sync_auto::configure(context, *ask);
+            OctaveAnswer::OfflineSyncAuto(true)
+        }
+        OctaveIntent::OfflineSyncSignal { playlist_id } => {
+            offline_sync_auto::signal_playlist(context, &playlist_id);
+            OctaveAnswer::OfflineSyncSignal(true)
+        }
         OctaveIntent::PlaylistSharing => OctaveAnswer::PlaylistSharing(sharing::playlist_sharing(context).await),
         OctaveIntent::OfflineLive(ask) => OctaveAnswer::OfflineLive(Box::new(offline_live::live(context, *ask).await)),
         OctaveIntent::Import(ask) => OctaveAnswer::Import(Box::new(super::import::door::import(context, *ask).await)),

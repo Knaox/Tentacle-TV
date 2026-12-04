@@ -3,6 +3,7 @@
 //! copie, retirer, tenir les collections — pour le compte de l'appareil.
 
 mod keep;
+mod keep_up;
 mod kit;
 mod octave_offline;
 mod owner;
