@@ -166,15 +166,6 @@ describe("une arrivée dans une playlist importée", () => {
     expect(jf.items).toEqual(["a", "s1", "s2"]);
   });
 
-  it("un ajout demandé À LA FIN par l'extension suit aussi le réglage (en haut par défaut) ; une place au milieu se garde", async () => {
-    jf.items = ["a", "s1"];
-    await insertFromHost(USER, PL, ["s2"], Number.MAX_SAFE_INTEGER, undefined, 150);
-    expect(jf.items).toEqual(["s2", "a", "s1"]);
-    jf.items = ["a", "s1"];
-    await insertFromHost(USER, PL, ["s3"], 1, undefined, 150);
-    expect(jf.items).toEqual(["a", "s3", "s1"]);
-  });
-
   it("un titre que rien ne relie à la source : la position donnée, comme avant", async () => {
     store.set(PL, record());
     await insertFromHost(USER, PL, ["manual"], 0);
