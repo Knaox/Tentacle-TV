@@ -25,6 +25,7 @@ mod server_notice_read;
 mod session;
 mod started;
 pub mod store_listing;
+pub mod store_origin;
 #[cfg(test)]
 mod tests;
 pub mod version;
@@ -76,6 +77,8 @@ pub enum AppUpdateAction {
     Check,
     /// « Nouveautés ».
     OpenNotes,
+    /// « Installer la version App Store » : la fiche de la version stable (installation de test).
+    OpenStable,
     /// L'annonce « Mise à jour annulée » a été lue.
     DismissRollback,
     /// Le réglage « Ne plus m'informer des mises à jour ».

@@ -11,7 +11,9 @@
 //!   plein, sans échappatoire.
 //!
 //! Canal de DÉVELOPPEMENT (`dev`, `release.rs`) : à version égale, un BUILD supérieur est une
-//! mise à jour NORMALE — jamais plus. Sur `stable` et `beta`, le build n'est pas lu.
+//! mise à jour NORMALE — jamais plus. Sur `stable` et `beta`, le build n'est pas lu. Une
+//! installation de TEST d'Apple (TestFlight, `store_origin.rs`) y compare le build que
+//! TestFlight sert ; son bouton ouvre TestFlight, l'avis offre le retour à l'App Store.
 //!
 //! JAMAIS de blocage sans réseau, sur un flux refusé ou rejoué, sans archive pour cet
 //! appareil, pour une version revenue en arrière, ni tant que la boutique ne SERT pas
@@ -21,6 +23,7 @@ pub use super::kinds::{ButtonAction, Device, FeedReading, InstallChannel, Phase,
 use super::manifest::Level;
 use super::memory::DeviceMemory;
 use super::release::{builds_count, release_label};
+use super::store_origin::offers_stable_exit;
 use super::version::Version;
 
 /// Choix par défaut de la cheffe (14/11), à trancher par Damien — une ligne chacun.
@@ -72,6 +75,9 @@ pub struct Verdict {
     pub can_postpone: bool,
     /// Ce que « Plus tard » retient (l'importante de référence, ou la normale vue).
     pub key: String,
+    /// L'avis offre le retour à la version stable (« Installer la version App Store ») : une
+    /// installation de test d'Apple seulement (`store_origin.rs`).
+    pub stable_exit: bool,
     /// Code stable : journaux, tests, écran.
     pub reason: &'static str,
 }
@@ -117,20 +123,18 @@ pub fn decide(input: &RuleInput<'_>) -> Verdict {
     let (current, self_replace) = (input.current, *input.install == InstallChannel::SelfReplace);
     // Ce que CET appareil peut recevoir : la version du flux s'il a son archive, ou ce
     // que sa boutique sert aujourd'hui.
-    // Le build ne compte que sur le canal `dev`, et jamais pour une boutique (elle a les siens).
+    // Le build ne compte que sur le canal `dev`. Une boutique a les SIENS : celui de son entrée
+    // (TestFlight), jamais celui de l'archive — une boutique qui n'en dit aucun n'en a pas.
+    let builds = builds_count(input.feed_channel);
     let (target, installable, build) = match input.install {
         InstallChannel::Store { store } => match manifest.stores.get(store) {
-            Some(entry) => (entry.version.clone(), true, 0),
+            Some(entry) => (entry.version.clone(), true, if builds { entry.build } else { 0 }),
             None => return none("store-not-serving"),
         },
         _ => (
             manifest.version.clone(),
             manifest.assets.contains_key(input.platform_key),
-            if builds_count(input.feed_channel) {
-                manifest.build
-            } else {
-                0
-            },
+            if builds { manifest.build } else { 0 },
         ),
     };
     // Canal `dev` : la MÊME version, reconstruite plus tard — une mise à jour normale.
@@ -158,6 +162,7 @@ pub fn decide(input: &RuleInput<'_>) -> Verdict {
         target: Some(target.clone()),
         release: release.clone(),
         available: true,
+        stable_exit: offers_stable_exit(input.install),
         ..Verdict::default()
     };
     if !installable {

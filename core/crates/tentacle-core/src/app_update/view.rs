@@ -35,6 +35,10 @@ pub struct AppUpdateView {
     /// « Mettre à jour » a été demandé : l'app se relancera dès que la copie est prête.
     pub installing: bool,
     pub can_postpone: bool,
+    /// L'avis offre « Installer la version App Store » (installation de test d'Apple : le
+    /// retour à la version stable). Absent d'une vue d'avant : faux.
+    #[serde(default)]
+    pub stable_exit: bool,
     /// Une version plus récente existe pour cet appareil (Réglages › À propos).
     pub available: bool,
     /// Le contrôle manuel : `disabled` · `idle` · `checking` · `offline` · `refused` ·
@@ -109,6 +113,7 @@ pub fn view_of(input: &ViewInput<'_>) -> AppUpdateView {
         retrying: input.retrying,
         installing: input.installing && verdict.action == ButtonAction::Install,
         can_postpone: verdict.can_postpone,
+        stable_exit: verdict.stable_exit,
         available: verdict.available,
         check: check_of(input),
         rolled_back: input.rolled_back.to_owned(),
