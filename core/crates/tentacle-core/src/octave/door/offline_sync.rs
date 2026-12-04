@@ -174,7 +174,16 @@ async fn read_wanted(context: &CoreContext, kept: &[KeptMusicTrack]) -> Vec<(Str
                 .unwrap_or("original")
                 .to_owned();
             let preset = plan.get("preset").and_then(Value::as_str).map(str::to_owned);
-            out.push((key.clone(), WantedForm { variant, preset }));
+            // La taille EXACTE du fichier d'aujourd'hui : un fichier remplacé (meilleure qualité) se voit là.
+            let expected_size = plan.get("expectedSize").and_then(Value::as_i64);
+            out.push((
+                key.clone(),
+                WantedForm {
+                    variant,
+                    preset,
+                    expected_size,
+                },
+            ));
         }
     }
     out

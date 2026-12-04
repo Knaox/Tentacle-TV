@@ -14,4 +14,7 @@ pub mod rules;
 pub mod sync_plan;
 
 #[cfg(test)]
+mod sync_plan_tests;
+
+#[cfg(test)]
 mod tests;

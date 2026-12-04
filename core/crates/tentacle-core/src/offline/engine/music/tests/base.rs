@@ -11,6 +11,7 @@ use crate::offline::engine::music::library::{
     OfflineMusicCollectionInput, delete_music_collection, is_music_item, list_music_collections, list_music_for_user,
     music_item_of_key, save_music_collection,
 };
+use crate::offline::engine::music::version::SourceVersion;
 use crate::offline::engine::paths::CAPACITY_MARGIN_BYTES;
 use crate::offline::engine::queue::get_file;
 use crate::offline::engine::store::delete_claim;
@@ -62,13 +63,19 @@ fn keep(db: &Connection, user: &str, items: Vec<OfflineMusicKeepItem>, free: i64
 
 #[test]
 fn names_the_media_after_the_variant() {
-    assert_eq!(music_rel_path(JF, &track()), format!("media/{JF}/audio-original.flac"));
+    assert_eq!(
+        music_rel_path(JF, &track(), SourceVersion(None)),
+        format!("media/{JF}/audio-original.flac")
+    );
     let light = OfflineMusicKeepItem {
         variant: "light".to_owned(),
         preset: Some("a256".to_owned()),
         ..track()
     };
-    assert_eq!(music_rel_path(JF, &light), format!("media/{JF}/audio-a256.m4a"));
+    assert_eq!(
+        music_rel_path(JF, &light, SourceVersion(None)),
+        format!("media/{JF}/audio-a256.m4a")
+    );
 }
 
 #[test]
