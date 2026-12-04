@@ -222,3 +222,25 @@ fn playlists_are_listed_created_renamed_and_deleted_and_a_refusal_is_said() {
         "octave_not_found"
     );
 }
+
+/// Vague 4L (priorité du lot) : Jellyfin 10.11 applique ses retraits APRÈS avoir répondu ; un glisser au milieu d'une
+/// grande playlist enchaînait l'ajout sur des retraits pas encore appliqués — des titres perdus ici, des DOUBLONS chez
+/// un vrai Jellyfin (1 500 → 2 033). Chaque écriture attend désormais d'être vue.
+#[test]
+fn a_drag_in_the_middle_waits_for_jellyfin_to_show_each_write() {
+    let host = TestHost::with_direct_session();
+    let shelf = fake(&host, 240);
+    shelf.borrow_mut().lazy = true;
+    let mut wanted: Vec<usize> = (0..240).collect();
+    let taken = wanted.remove(120);
+    wanted.insert(122, taken);
+    let entry_ids: Vec<String> = wanted.iter().map(|n| format!("e{n}")).collect();
+    let told = music(
+        &host,
+        json!({ "call": "reorderPlaylist", "id": PLAYLIST, "entryIds": entry_ids }),
+    );
+    assert_eq!(told["status"], "ok", "{told}");
+    // Une lecture applique ce qui attend encore, comme Jellyfin finit par le faire.
+    music(&host, json!({ "call": "playlist", "id": PLAYLIST }));
+    assert_eq!(order(&shelf), wanted, "ni titre perdu, ni doublon, l'ordre glissé");
+}

@@ -28,6 +28,9 @@ pub(super) struct Shelf {
     pub fail_delete: Option<usize>,
     /// Jellyfin refuse l'écriture (la playlist d'un autre).
     pub forbidden: bool,
+    /// Jellyfin 10.11 (vague 4L) : un retrait RÉPOND avant d'être appliqué — la prochaine lecture l'applique.
+    pub lazy: bool,
+    pub pending: Vec<String>,
     pub asked_fields: Vec<String>,
 }
 
@@ -57,6 +60,8 @@ fn answer(shelf: &mut Shelf, request: &HttpRequest) -> Option<FakeAnswer> {
             "Overview": " Pour la route ", "UserData": { "IsFavorite": true },
         })),
         HttpMethod::Get if path == entries_path => {
+            let pending = std::mem::take(&mut shelf.pending);
+            shelf.entries.retain(|(entry, _)| !pending.contains(entry));
             let start: usize = param(request, "StartIndex")?.parse().ok()?;
             let limit: usize = param(request, "Limit")?.parse().ok()?;
             let fields = param(request, "Fields").unwrap_or_default();
@@ -96,7 +101,11 @@ fn answer(shelf: &mut Shelf, request: &HttpRequest) -> Option<FakeAnswer> {
                 return Some(Ok(json_response(500, "")));
             }
             let gone: Vec<String> = param(request, "entryIds")?.split(',').map(str::to_owned).collect();
-            shelf.entries.retain(|(entry, _)| !gone.contains(entry));
+            if shelf.lazy {
+                shelf.pending.extend(gone);
+            } else {
+                shelf.entries.retain(|(entry, _)| !gone.contains(entry));
+            }
             no_content
         }
         HttpMethod::Post if path == "/Playlists" => ok(json!({ "Id": PLAYLIST })),

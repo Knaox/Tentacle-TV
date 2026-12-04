@@ -50,6 +50,8 @@ const ALBUM_DESCRIPTION_MAX: usize = 4_000;
 pub(super) struct Direct {
     pub jellyfin: JellyfinClient,
     pub user_id: String,
+    /// Les attentes entre deux écritures d'une playlist (`direct_entries.rs`).
+    pub timers: crate::host::Timers,
 }
 
 impl Direct {
@@ -78,6 +80,7 @@ impl Direct {
         Ok(Self {
             jellyfin: context.jellyfin()?,
             user_id: context.session.user_id().ok_or(Refusal("no_session"))?,
+            timers: context.timers.clone(),
         })
     }
 
