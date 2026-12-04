@@ -59,6 +59,12 @@ pub(super) fn bubble(unread: u32, skin: &Skin, cx: &mut Context<Chat>) -> Div {
                 cx.listener(|chat, event: &gpui::MouseDownEvent, _, cx| {
                     chat.grab(super::placement::GrabKind::Move, true, event, cx)
                 }),
+            )
+            // Un relâcher dans la même image que l'appui (clic bref) : la surface de capture n'est pas
+            // encore peinte, c'est la bulle qui le reçoit.
+            .on_mouse_up(
+                gpui::MouseButton::Left,
+                cx.listener(|chat, _, window, cx| chat.release(window, cx)),
             ),
     )
 }

@@ -105,7 +105,7 @@ impl Chat {
         cx.notify();
     }
 
-    fn release(&mut self, window: &Window, cx: &mut Context<Self>) {
+    pub(super) fn release(&mut self, window: &Window, cx: &mut Context<Self>) {
         // Relâché sans glisser, sur la bulle : c'est le clic qui ouvre le panneau.
         if self
             .place
