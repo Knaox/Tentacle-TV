@@ -50,6 +50,9 @@ pub struct UpdateLayer {
     installed: bool,
     /// La version dont l'avis d'une normale a déjà été dit au moteur (`Shown`).
     shown: Option<String>,
+    /// Ce que le moteur sait des lectures : le lecteur, une écoute d'Octave (`SetPlaying`, chacun
+    /// son signal) — c'est lui qui retient les avis pendant une lecture (relevé `coeur`, 4K).
+    told_playing: (bool, bool),
     /// L'état factice du menu de débogage, montré à la place du vrai.
     demo: Option<AppUpdateView>,
     demo_epoch: u64,
@@ -111,6 +114,7 @@ impl UpdateLayer {
             applying: false,
             installed: false,
             shown: None,
+            told_playing: (false, false),
             demo: None,
             demo_epoch: 0,
             focus: cx.focus_handle(),
@@ -169,6 +173,15 @@ fn tell(action: AppUpdateAction, cx: &mut App) {
     .detach();
 }
 
+/// Dit au moteur qu'une lecture commence ou finit (le lecteur vidéo, ou une écoute : `music`).
+fn tell_playing(on: bool, music: bool, cx: &mut App) {
+    let client = engine::client(cx);
+    cx.spawn(async move |_| {
+        let _ = client.ask(AppUpdateIntent::SetPlaying { on, music }).await;
+    })
+    .detach();
+}
+
 /// Le bouton principal : installer et relancer, ouvrir la boutique, ou dire comment — avec l'écran
 /// où l'on est, rouvert après la relance (jamais une lecture).
 pub(super) fn press(cx: &mut App) {
@@ -207,7 +220,20 @@ impl Render for UpdateLayer {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let demo = self.demo.is_some();
         // Une lecture en cours (le lecteur, une musique d'Octave) : un avis attend qu'elle finisse.
-        let busy = route::current(cx).address().starts_with("/watch") || tentacle_gpui_kit::playback::music_playing();
+        let (watching, listening) = (
+            route::current(cx).address().starts_with("/watch"),
+            tentacle_gpui_kit::playback::music_playing(),
+        );
+        let busy = watching || listening;
+        // Chaque signal ne part qu'à son changement : le moteur tient sa règle (`waiting-playback`).
+        let (told_watching, told_listening) = self.told_playing;
+        if watching != told_watching {
+            tell_playing(watching, false, cx);
+        }
+        if listening != told_listening {
+            tell_playing(listening, true, cx);
+        }
+        self.told_playing = (watching, listening);
         let Some(mut view) = self
             .demo
             .clone()
