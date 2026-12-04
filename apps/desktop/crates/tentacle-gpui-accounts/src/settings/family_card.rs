@@ -12,9 +12,6 @@ use tentacle_gpui_kit::{Icon, icon, t, theme};
 
 use crate::profiles::stop_color;
 
-const MAX_PROFILES: usize = 6;
-const MAX_GUESTS: usize = 3;
-
 /// La Famille du serveur ; `None` : ce serveur n'en a pas.
 pub async fn read_family(client: Client) -> Result<Option<ServerFamily>, Refused> {
     let intent = FamilyIntent::Server(Box::new(FamilyServerIntent::ServerFamily));
@@ -209,10 +206,14 @@ pub fn family_card(
         said.push_str(&t!(
             "familyWeb:owned.capacity",
             count = counts.profiles,
-            max = MAX_PROFILES
+            max = found.limits.max_profiles
         ));
         said.push_str(" · ");
-        said.push_str(&t!("familyWeb:owned.guests", count = counts.guests, max = MAX_GUESTS));
+        said.push_str(&t!(
+            "familyWeb:owned.guests",
+            count = counts.guests,
+            max = found.limits.max_guests
+        ));
         SharedString::from(said)
     });
     let count = profiles.len();
