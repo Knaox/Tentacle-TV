@@ -12,12 +12,17 @@ import { collectionActions } from "@tentacle-tv/shared/octave";
 vi.mock("react-i18next", () => ({ useTranslation: (ns?: string) => ({ t: (key: string) => `${ns ?? "music"}:${key}` }) }));
 vi.mock("../../../components/floating/FloatingLayer", () => ({ FloatingLayer: ({ children }: { children: unknown }) => <div role="menu">{children as React.ReactNode}</div> }));
 vi.mock("../playlists/usePlaylistManagement", () => ({ usePlaylistManagement: () => ({ duplicate: async () => true }) }));
+// Où entrent les nouveaux titres de la playlist (`music.newTracksPlace`) ; absent : un serveur d'avant.
+const menuState = vi.hoisted(() => ({ newTracks: undefined as "top" | "bottom" | undefined }));
 vi.mock("@tentacle-tv/api-client", () => ({
   useCollectionMenu: () => ({
     key: "jf:p",
     favorite: true,
     run: () => true,
-    actions: collectionActions({ kind: "playlist", favorite: true, canFavorite: true, ordered: true, atTop: false, canReorder: true, playlist: { editable: true, isMember: false, canShareWith: false, canShareLink: false } }),
+    actions: collectionActions({
+      kind: "playlist", favorite: true, canFavorite: true, ordered: true, atTop: false, canReorder: true,
+      playlist: { editable: true, isMember: false, canShareWith: false, canShareLink: false, ...(menuState.newTracks && { newTracks: menuState.newTracks }) },
+    }),
   }),
 }));
 
@@ -54,5 +59,14 @@ describe("menu d'une collection", () => {
     expect([...at].sort((a, b) => a - b)).toEqual(at);
     expect(html.match(/role="separator"/g)).toHaveLength(3);
     expect(html).toMatch(/text-status-error-fg[^>]*>.*music:playlistManage\.delete/);
+  });
+
+  it("ma playlist sur un serveur qui le sait : « Nouveaux titres en haut / en bas », un seul coché (vague 4L, L-8)", () => {
+    menuState.newTracks = "bottom";
+    const html = renderToStaticMarkup(<CollectionMenuPanel subject={{ section: "playlists", item: { kind: "library", playlist: { jellyfinId: "p", name: "P", trackCount: 0, durationMs: null, artworkUrl: null, editable: true, favorite: true } } }} anchor={{ x: 0, y: 0 }} onClose={() => undefined} ariaLabel="m" />);
+    menuState.newTracks = undefined;
+    expect(html).toMatch(/role="menuitemradio" aria-checked="false"[^>]*>.*?musicFavorites:actions\.newTracksTop/);
+    expect(html).toMatch(/role="menuitemradio" aria-checked="true"[^>]*>.*?musicFavorites:actions\.newTracksBottom/);
+    expect(html.match(/role="separator"/g)).toHaveLength(4);
   });
 });

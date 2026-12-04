@@ -216,7 +216,7 @@ fn panel(actions: &[Action], subject: &Subject) -> AnyElement {
         );
     }
     div()
-        .w(px(240.0))
+        .w(px(272.0))
         .p(px(6.0))
         .flex()
         .flex_col()
