@@ -7,10 +7,12 @@
 mod avatar;
 mod clock;
 mod curtain;
+mod entry;
 mod exits;
 mod face;
 mod fallback;
 mod keys;
+pub(crate) mod launch;
 mod model;
 mod motion;
 pub(crate) mod octave_slot;
@@ -25,10 +27,8 @@ mod tile;
 mod unreachable;
 mod view;
 
-use std::sync::atomic::{AtomicBool, Ordering};
-
 use gpui::{App, AppContext};
-use tentacle_client::SessionMode;
+use tentacle_client::{OpeningQuestion, SessionMode};
 use tentacle_gpui_kit::route::{self, Chrome};
 use tentacle_gpui_kit::{engine, session};
 
@@ -38,15 +38,17 @@ pub use screen::WhoIsWatching;
 
 /// L'adresse de l'écran (interne : le web n'a pas de route pour lui).
 pub const PATH: &str = "/who-is-watching";
+/// À l'ouverture de l'app : le miroir d'abord, le serveur en fond.
 const AT_LAUNCH: &str = "/who-is-watching?from=launch";
+/// Après une connexion : le serveur seul (K-17).
+const AT_SIGN_IN: &str = "/who-is-watching?from=signin";
+/// L'app ouverte d'après le miroir, puis le serveur qui impose la question (K-17).
+const AT_LATE: &str = "/who-is-watching?from=late";
 
-/// La question de l'ouverture se pose UNE fois par processus.
-static DECIDED: AtomicBool = AtomicBool::new(false);
-
-/// Ce processus vient d'ouvrir une session lui-même (connexion, choix d'un profil) : la question
-/// de l'ouverture ne se pose plus.
+/// Ce processus vient d'ouvrir un profil lui-même (ou continue hors ligne) : la question de
+/// l'ouverture a sa réponse.
 pub fn opened_in_this_process() {
-    DECIDED.store(true, Ordering::Relaxed);
+    launch::settle();
 }
 
 /// Le mode de la session courante (sans session : les comptes de l'appareil, en direct).
@@ -57,31 +59,36 @@ fn mode_of(cx: &App) -> Mode {
     }
 }
 
-thread_local! {
-    /// Où l'on allait quand la question de l'ouverture s'est posée.
-    static RETURN_TO: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
-}
-
 /// Là où mener après l'écran (l'adresse d'avant la question, sinon l'accueil).
 pub(crate) fn return_address() -> String {
-    RETURN_TO
-        .with(|slot| slot.borrow_mut().take())
-        .unwrap_or_else(|| "/".to_owned())
+    launch::return_address()
 }
 
-/// « Qui regarde ? » À L'OUVERTURE : une session relue du lancement précédent (jamais une session
-/// que ce processus a ouverte) mène à l'écran, qui demande au moteur si la question se pose —
-/// avec un serveur : s'il le propose et que l'appareil n'a pas choisi « Ne plus proposer » ; en
-/// direct : dès deux comptes — et montre son anneau d'attente d'ici là (`LaunchSplash`).
+/// « Qui regarde ? » peut encore s'imposer (l'attente bornée de l'ouverture) : les fenêtres du
+/// démarrage attendent.
+pub fn opening_pending() -> bool {
+    launch::pending()
+}
+
+/// « Qui regarde ? » À L'OUVERTURE d'une session — relue du lancement précédent, ou ouverte ici
+/// par une connexion (K-17), jamais par le choix d'un profil : le moteur dit si la question se
+/// pose pour elle et où lire sa réponse (`launch.rs`). L'écran demande alors au moteur ce qu'il
+/// en est — avec un serveur : s'il le propose et que l'appareil n'a pas choisi « Ne plus
+/// proposer » ; en direct : dès deux comptes — et montre son anneau d'attente d'ici là.
 pub fn decide_at_launch(cx: &mut App) {
-    if session::view(cx).is_none() || !engine::is_installed(cx) || DECIDED.swap(true, Ordering::Relaxed) {
+    if session::view(cx).is_none() || !engine::is_installed(cx) {
         return;
     }
+    let address = match launch::take_question() {
+        OpeningQuestion::None => return,
+        OpeningQuestion::MirrorFirst => AT_LAUNCH,
+        OpeningQuestion::ServerOnly => AT_SIGN_IN,
+    };
     let current = route::current(cx);
     if current.path != PATH {
-        RETURN_TO.with(|slot| *slot.borrow_mut() = Some(current.address()));
+        launch::keep_return(current.address());
     }
-    route::replace(AT_LAUNCH, cx);
+    route::replace(address, cx);
 }
 
 /// « Changer de profil » ou le rideau d'arrivée couvrent l'app.
@@ -102,8 +109,14 @@ pub fn register(cx: &mut App) {
     fallback::install(cx);
     switch::install(cx);
     route::register_with(cx, PATH, Chrome::Bare, |route, _, window, cx| {
-        let at_launch = route.query_value("from") == Some("launch");
+        let entry = match route.query_value("from") {
+            Some("launch") => entry::Entry::Mirror,
+            Some("signin") => entry::Entry::Server,
+            // La liste fraîche qui a imposé la question ; perdue (adresse rejouée) : le serveur.
+            Some("late") => launch::take_fresh().map_or(entry::Entry::Server, entry::Entry::Fresh),
+            _ => entry::Entry::Switch,
+        };
         let mode = mode_of(cx);
-        cx.new(|cx| WhoIsWatching::new(mode, at_launch, window, cx)).into()
+        cx.new(|cx| WhoIsWatching::new(mode, entry, window, cx)).into()
     });
 }

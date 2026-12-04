@@ -6,6 +6,7 @@ use tentacle_client::PinEntry;
 use tentacle_gpui_kit::engine::{self, Resource};
 use tentacle_gpui_kit::{activity, route, session};
 
+use super::entry::Entry;
 use super::model::{Listing, Tile};
 use super::ops::{self, Mode, Opened};
 
@@ -53,34 +54,24 @@ pub struct WhoIsWatching {
 }
 
 impl WhoIsWatching {
-    pub fn new(mode: Mode, at_launch: bool, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(mode: Mode, entry: Entry, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let focus = cx.focus_handle();
         focus.focus(window, cx);
-        // À l'ouverture : on attend de savoir si la question se pose (l'anneau d'attente).
-        let (listing, pending) = if at_launch {
-            let client = engine::client(cx);
-            let deciding = cx.spawn(async move |view, cx| {
-                // Le miroir d'abord (`launchDecision.ts`) : la question, ou l'app, tout de suite ;
-                // la réponse du serveur la remplace en fond si la question est posée.
-                if let Some(kept) = ops::kept_listing(&client, mode).await {
-                    let _ = view.update(cx, |view, cx| view.launched(Ok((kept, false)), cx));
-                    let fresh = ops::listing(client, mode).await;
-                    let _ = view.update(cx, |view, cx| view.refreshed(fresh, cx));
-                    return;
-                }
-                let _flight = activity::track();
-                let found = ops::launch_listing(client, mode).await;
-                let _ = view.update(cx, |view, cx| view.launched(found, cx));
-            });
-            (Resource::idle(), Some(deciding))
-        } else {
-            let user = session::view(cx).map(|view| view.user_id);
-            let listing = Resource::load(
-                cx,
-                |view: &mut Self| &mut view.listing,
-                move |client| ops::session_listing(client, mode, user),
-            );
-            (listing, None)
+        let at_launch = !matches!(entry, Entry::Switch);
+        let (listing, pending) = match entry {
+            Entry::Switch => {
+                let user = session::view(cx).map(|view| view.user_id);
+                let listing = Resource::load(
+                    cx,
+                    |view: &mut Self| &mut view.listing,
+                    move |client| ops::session_listing(client, mode, user),
+                );
+                (listing, None)
+            }
+            Entry::Fresh(listing) => (Resource::ready(listing), None),
+            // À l'ouverture : on attend de savoir si la question se pose (l'anneau d'attente).
+            Entry::Mirror => (Resource::idle(), Some(Self::decide(mode, true, cx))),
+            Entry::Server => (Resource::idle(), Some(Self::decide(mode, false, cx))),
         };
         let mut screen = Self {
             mode,
@@ -109,13 +100,13 @@ impl WhoIsWatching {
     pub fn switching(mode: Mode, window: &mut Window, cx: &mut Context<Self>) -> Self {
         Self {
             overlay: true,
-            ..Self::new(mode, false, window, cx)
+            ..Self::new(mode, Entry::Switch, window, cx)
         }
     }
 
     /// L'ouverture a sa réponse : la question se pose (les profils), ou l'app s'ouvre. Un refus
     /// (serveur muet, serveur sans Famille) n'arrête jamais l'ouverture.
-    fn launched(&mut self, found: Result<(Listing, bool), engine::Refused>, cx: &mut Context<Self>) {
+    pub(super) fn launched(&mut self, found: Result<(Listing, bool), engine::Refused>, cx: &mut Context<Self>) {
         match found {
             Ok((listing, left_session)) if listing.wanted_at_launch => {
                 if left_session {
