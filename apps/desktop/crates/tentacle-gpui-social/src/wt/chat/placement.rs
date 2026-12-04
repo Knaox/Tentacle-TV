@@ -69,7 +69,10 @@ impl Chat {
     pub(super) fn grab(&mut self, kind: GrabKind, opens: bool, event: &MouseDownEvent, cx: &mut Context<Self>) {
         self.place.grab = Some(Grab {
             kind,
-            press: WtChatPress::start(f64::from(f32::from(event.position.x)), f64::from(f32::from(event.position.y))),
+            press: WtChatPress::start(
+                f64::from(f32::from(event.position.x)),
+                f64::from(f32::from(event.position.y)),
+            ),
             opens,
             offset: self.place.offset,
             size: self.place.size,

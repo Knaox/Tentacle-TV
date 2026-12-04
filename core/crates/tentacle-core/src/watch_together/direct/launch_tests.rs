@@ -95,7 +95,11 @@ fn the_launcher_claims_the_title_then_says_ready_once_its_player_has_loaded() {
     );
     bench.host.settle();
     // La salle l'attend : il est tenu en pause jusqu'à la reprise commune.
-    assert_eq!(orders(&bench), [json!("pause")], "le lecteur du lanceur attend la reprise commune");
+    assert_eq!(
+        orders(&bench),
+        [json!("pause")],
+        "le lecteur du lanceur attend la reprise commune"
+    );
     // 400 ms plus tard le port le dit « prêt » : Jellyfin l'apprend, le groupe peut repartir.
     bench.host.advance(420);
     bench.ask(
@@ -123,8 +127,14 @@ fn what_jellyfin_hands_to_the_session_socket_still_reaches_the_library() {
             sink.borrow_mut().push(event["type"].clone());
         }
     });
-    session.server_sends(&json!({ "MessageType": "LibraryChanged", "MessageId": "m", "Data": { "ItemsAdded": [ITEM] } }).to_string());
+    session.server_sends(
+        &json!({ "MessageType": "LibraryChanged", "MessageId": "m", "Data": { "ItemsAdded": [ITEM] } }).to_string(),
+    );
     bench.host.advance(5_000);
     assert_eq!(bench.host.sockets.opened().len(), before, "aucune socket de plus");
-    assert!(heard.borrow().iter().any(|kind| kind == "homeUpdate"), "{:?}", heard.borrow());
+    assert!(
+        heard.borrow().iter().any(|kind| kind == "homeUpdate"),
+        "{:?}",
+        heard.borrow()
+    );
 }

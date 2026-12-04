@@ -76,7 +76,11 @@ mod tests {
     fn a_tremor_under_the_threshold_moves_nothing_and_stays_a_click() {
         let mut press = WtChatPress::start(100.0, 200.0);
         assert_eq!(press.moved(102.0, 198.5), None);
-        assert_eq!(press.moved(103.0, 203.0), None, "le seuil lui-même n'est pas un glisser");
+        assert_eq!(
+            press.moved(103.0, 203.0),
+            None,
+            "le seuil lui-même n'est pas un glisser"
+        );
         assert_eq!(press.end(), WtChatPressEnd::Click);
     }
 

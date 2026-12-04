@@ -87,7 +87,10 @@ impl PlayerStage {
                 .and_then(|value| value.get("type").and_then(|kind| kind.as_str().map(str::to_owned)));
             // Un refus du moteur se voit dans la trace du lecteur (sinon un port inerte ne laisse rien).
             if let Err(refused) = client.ask(intent).await {
-                crate::video::mpv::trace::line("wt", || serde_json::json!({ "refused": kind, "why": format!("{refused:?}") }));
+                crate::video::mpv::trace::line(
+                    "wt",
+                    || serde_json::json!({ "refused": kind, "why": format!("{refused:?}") }),
+                );
             }
         })
         .detach();
@@ -183,7 +186,9 @@ impl PlayerStage {
             return;
         }
         crate::video::mpv::trace::line("wt", || {
-            let kind = serde_json::to_value(event).ok().and_then(|value| value.get("type").cloned());
+            let kind = serde_json::to_value(event)
+                .ok()
+                .and_then(|value| value.get("type").cloned());
             serde_json::json!({ "event": kind })
         });
         match event {
