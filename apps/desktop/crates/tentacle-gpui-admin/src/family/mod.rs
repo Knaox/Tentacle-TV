@@ -3,13 +3,18 @@
 //! Tout le monde) ou un interrupteur, dit par le moteur (`admin.familySettings`) ; les profils par
 //! famille, au plus (`family.profilesLimit`, D-37 : `limit.rs`) ; « Qui regarde ? » à l'ouverture,
 //! par plateforme (`family.launchPlatforms` : `launch.rs`).
+mod compose;
+mod compose_row;
+mod families;
+mod families_card;
 mod launch;
 mod limit;
 
 use std::collections::HashSet;
 
 use gpui::{
-    AnyView, App, AppContext, Context, Div, FontWeight, IntoElement, ParentElement, Render, Styled, Window, div, px,
+    AnyView, App, AppContext, Context, Div, Entity, FontWeight, IntoElement, ParentElement, Render, Styled, Window,
+    div, px,
 };
 use tentacle_client::{
     AdminAnswer, AdminFamilyAccessRow, AdminFamilyFeature, AdminFamilyLevel, AdminFamilySettings, AdminIntent,
@@ -29,6 +34,8 @@ pub struct FamilyPage {
     launch_draft: Option<launch::LaunchDraft>,
     launch_pending: bool,
     launch_saved: bool,
+    /// « Familles du serveur » (`family.adminFamilies`) : sa propre vue.
+    families: Entity<families::FamiliesSection>,
 }
 
 pub fn page(_: &mut Window, cx: &mut App) -> AnyView {
@@ -41,6 +48,7 @@ pub fn page(_: &mut Window, cx: &mut App) -> AnyView {
             launch_draft: None,
             launch_pending: false,
             launch_saved: false,
+            families: families::FamiliesSection::create(cx),
         };
         page.send(AdminIntent::FamilySettings, "familyWeb:admin.loadError", cx);
         page
@@ -265,6 +273,6 @@ impl Render for FamilyPage {
         div()
             .children(bench::probe("admin.family"))
             .child(header.render())
-            .child(kit::body().child(section).children(launch))
+            .child(kit::body().child(section).children(launch).child(self.families.clone()))
     }
 }
