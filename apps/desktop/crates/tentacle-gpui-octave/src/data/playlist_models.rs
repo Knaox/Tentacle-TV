@@ -21,6 +21,18 @@ pub struct Playlist {
     /// Les pochettes de sa jaquette composée (quatre au plus) ; absentes : `artworkUrl` seule.
     pub mosaic: Option<Vec<String>>,
     pub description: Option<String>,
+    /// Où entrent ses nouveaux titres (`music.newTracksPlace`) ; absent : serveur d'avant.
+    pub new_tracks: Option<NewTracks>,
+}
+
+/// Où une playlist fait entrer ses nouveaux titres (`MusicNewTracksPlace`). Un mot inconnu ne casse rien.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum NewTracks {
+    Top,
+    Bottom,
+    #[serde(other)]
+    Unknown,
 }
 
 impl Playlist {

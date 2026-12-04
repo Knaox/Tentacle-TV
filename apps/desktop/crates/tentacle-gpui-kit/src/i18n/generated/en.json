@@ -3756,6 +3756,8 @@
 "musicFavorites:actions.leave":"Leave playlist",
 "musicFavorites:actions.members":"People",
 "musicFavorites:actions.moveTop":"Move to top",
+"musicFavorites:actions.newTracksBottom":"New tracks at the bottom",
+"musicFavorites:actions.newTracksTop":"New tracks at the top",
 "musicFavorites:actions.reorder":"Reorder",
 "musicFavorites:actions.shareLink":"Share a link",
 "musicFavorites:actions.shareWith":"Share with…",

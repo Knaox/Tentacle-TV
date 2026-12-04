@@ -4,6 +4,7 @@
 
 mod keep;
 mod keep_up;
+mod keep_up_launch;
 mod kit;
 mod octave_offline;
 mod owner;

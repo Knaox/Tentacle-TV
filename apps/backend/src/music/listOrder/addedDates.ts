@@ -13,7 +13,10 @@ import { getPrisma } from "../../services/db";
 import { listAlias } from "../contract/musicListOrder";
 import { rowsByIds } from "../index/indexQueries";
 import { planAddedDates, type AddedPlanOptions } from "./addedPlan";
-import { planArrivalDates } from "./arrivalPlan";
+import { leadingAfter, planArrivalDates } from "./arrivalPlan";
+
+/** Les entrées de tête relues pour placer une arrivée demandée en tête : au-delà, des centaines d'ajouts en tête depuis. */
+const HEAD_READ = 500;
 
 export function likedScope(userId: string): string {
   return `liked:${userId.replace(/-/g, "").toLowerCase()}`;
@@ -85,6 +88,13 @@ export async function addedDatesFor(
     }
   }
   return plan.dates;
+}
+
+/** Où se pose un ajout demandé EN TÊTE à `at` qui arrive maintenant : sous les entrées de tête datées après lui. */
+export async function topPlaceAt(playlistId: string, before: readonly string[], at: number): Promise<number> {
+  const head = before.slice(0, HEAD_READ);
+  const rows = await getPrisma().musicListAdded.findMany({ where: { scope: playlistScope(playlistId), itemId: { in: [...head] } }, select: { itemId: true, addedAt: true } });
+  return leadingAfter(head, new Map(rows.map((r) => [r.itemId, r.addedAt.getTime()])), at);
 }
 
 /** Toutes les dates d'une liste oubliées : la prochaine lecture repart de son ordre (la réparation d'une playlist). */

@@ -38,7 +38,8 @@ export function usePlaylistRemoval(
     (target: PlaylistTarget): RemovalDeps => ({
       removeEntry: (e) => removeEntry({ playlistId: target.jellyfinId, entryId: e.entryId }),
       removeWait: (w) => gestures.removePending(w.operationId),
-      insertEntry: (e) => insertEntries({ playlistId: target.jellyfinId, itemIds: [e.itemId as string], position: e.position, tracks: [e.track] }),
+      // Remis à SA place : la tête est imposée (`place`), jamais le réglage « nouveaux titres en bas » (vague 4L).
+      insertEntry: (e) => insertEntries({ playlistId: target.jellyfinId, itemIds: [e.itemId as string], position: e.position, place: e.position === 0 ? "top" : undefined, tracks: [e.track] }),
       addWait: async (w) => (await gestures.playlistAdd(w.externalId as string, target.jellyfinId, w.position ?? Number.MAX_SAFE_INTEGER, w.duplicate)).ok,
     }),
     [gestures, insertEntries, removeEntry],

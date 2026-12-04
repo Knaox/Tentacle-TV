@@ -12,9 +12,9 @@ use crate::host::HttpResponse;
 use crate::host::testing::FakeAnswer;
 use crate::offline::door_engine_tests::kit::of_type;
 
-const P1: &str = "0000000000000000000000000000aaaa";
+pub(super) const P1: &str = "0000000000000000000000000000aaaa";
 
-fn id(n: u8) -> String {
+pub(super) fn id(n: u8) -> String {
     format!("{n:032x}")
 }
 
@@ -33,24 +33,33 @@ fn item(n: u8) -> Value {
     })
 }
 
-fn ok(reply: &Value) -> &Value {
+pub(super) fn ok(reply: &Value) -> &Value {
     assert_eq!(reply["status"], "ok", "{reply}");
     &reply["data"]
 }
 
-fn octave(bench: &Bench, mut intent: Value) -> Value {
+pub(super) fn octave(bench: &Bench, mut intent: Value) -> Value {
     intent["domain"] = json!("octave");
     bench.host.ask(intent)
 }
 
-/// Le serveur : la playlist (ses entrées d'aujourd'hui), le plan de chaque titre ; les adresses demandées.
+/// Le serveur, sa configuration déjà lue.
 fn serve(bench: &Bench, entries: Rc<RefCell<Vec<u8>>>) -> Rc<RefCell<Vec<String>>> {
+    let asked = serve_only(bench, entries);
+    bench.host.ask(json!({ "domain": "capabilities", "type": "refresh" }));
+    asked
+}
+
+/// Le serveur : la playlist (ses entrées d'aujourd'hui), le plan de chaque titre ; les adresses demandées.
+pub(super) fn serve_only(bench: &Bench, entries: Rc<RefCell<Vec<u8>>>) -> Rc<RefCell<Vec<String>>> {
     let asked = Rc::new(RefCell::new(Vec::new()));
     let seen = asked.clone();
     bench.host.http.handle(move |request| -> Option<FakeAnswer> {
         let body = if request.url.ends_with("/api/config") {
             // Un serveur qui déclare la musique (et son hors ligne).
             json!({ "version": "1.50.0" })
+        } else if request.url.contains("/api/account/abilities") {
+            json!({ "keepOffline": true })
         } else if request.url.contains(&format!("/api/music/playlists/{P1}")) {
             seen.borrow_mut().push(request.url.clone());
             let list: Vec<Value> = entries.borrow().iter().enumerate()
@@ -69,7 +78,6 @@ fn serve(bench: &Bench, entries: Rc<RefCell<Vec<u8>>>) -> Rc<RefCell<Vec<String>
         };
         Some(Ok(HttpResponse { status: 200, headers: Vec::new(), body: body.to_string().into_bytes() }))
     });
-    bench.host.ask(json!({ "domain": "capabilities", "type": "refresh" }));
     asked
 }
 
@@ -78,7 +86,7 @@ fn surface() -> Value {
 }
 
 /// T1 gardé ; T2 arrivé abîmé (en échec) ; la playlist les retient tous deux.
-fn bench_with_kept() -> Bench {
+pub(super) fn bench_with_kept() -> Bench {
     let bench = Bench::server();
     bench.open(json!({}));
     let collection = json!({ "key": format!("playlist:jf:{P1}"), "kind": "playlist", "title": "Route",
@@ -105,7 +113,7 @@ fn bench_with_kept() -> Bench {
     bench
 }
 
-fn statuses(bench: &Bench) -> Vec<(String, String)> {
+pub(super) fn statuses(bench: &Bench) -> Vec<(String, String)> {
     let listed = bench.ask("musicList", json!({}));
     let mut out: Vec<(String, String)> = listed["tracks"]
         .as_array()

@@ -13,6 +13,8 @@ const state = vi.hoisted(() => ({
   policy: null as Record<string, boolean> | null,
   visible: new Set<string>(),
   rows: new Map<string, unknown>(),
+  /** Ce que Jellyfin dit AUJOURD'HUI d'un titre (sa taille) ; l'index ne le sait pas encore. */
+  jellyfin: new Map<string, number>(),
 }));
 
 vi.mock("../../middleware/auth", () => ({ getTokenFromRequest: () => "jeton" }));
@@ -21,6 +23,14 @@ vi.mock("../../services/jellyfinPolicy", () => ({
   audioLightAllowed: (p: Record<string, boolean> | null) => !!p && p.enableMediaConversion === true,
 }));
 vi.mock("../index/indexQueries", () => ({ rowsByIds: async (ids: string[]) => new Map(ids.filter((i) => state.rows.has(i)).map((i) => [i, state.rows.get(i)])) }));
+vi.mock("../index/indexSync", () => ({
+  refreshTrackRows: async (ids: string[]) => {
+    for (const id of ids) {
+      const size = state.jellyfin.get(id);
+      if (size !== undefined && state.rows.has(id)) state.rows.set(id, { ...(state.rows.get(id) as object), sizeBytes: size });
+    }
+  },
+}));
 vi.mock("../view/viewContext", () => ({ visibleRows: (_v: unknown, rows: Iterable<IndexRow>) => [...rows].filter((r) => state.visible.has(r.id)) }));
 vi.mock("./requestView", () => ({
   userOf: () => ({ userId: "u1", username: "banc", isAdmin: false, session: state.session }),
@@ -50,6 +60,7 @@ beforeEach(() => {
   state.policy = { enableContentDownloading: true, enableMediaConversion: false };
   state.visible = new Set([A]);
   state.rows = new Map([[A, row(A)], [B, row(B)]]);
+  state.jellyfin = new Map();
 });
 
 describe("plan de la musique gardée", () => {
@@ -59,6 +70,12 @@ describe("plan de la musique gardée", () => {
     const body = res.json() as { tracks: { id: string; variant: string }[]; refused: string[] };
     expect(body.tracks.map((t) => [t.id, t.variant])).toEqual([[A, "original"]]);
     expect(body.refused).toEqual([B, "c".repeat(32)]);
+  });
+
+  it("un fichier remplacé chez Jellyfin (meilleure qualité), sans évènement reçu : le plan dit la taille d'AUJOURD'HUI (L-10)", async () => {
+    state.jellyfin.set(A, 9_000);
+    const body = (await plan([A])).json() as { tracks: { id: string; expectedSize: number }[] };
+    expect(body.tracks).toEqual([expect.objectContaining({ id: A, expectedSize: 9_000 })]);
   });
 
   it("le mode Allégé de l'administration vaut pour la musique", async () => {

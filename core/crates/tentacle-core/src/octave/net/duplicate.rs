@@ -54,6 +54,7 @@ pub(super) async fn duplicate_playlist(
             id: created.clone(),
             item_ids: batch.to_vec(),
             position: None,
+            place: None,
         };
         detail = dispatch(context, provider, insert).await?;
     }

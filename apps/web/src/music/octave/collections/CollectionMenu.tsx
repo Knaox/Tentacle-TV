@@ -6,6 +6,7 @@
  */
 
 import { Fragment } from "react";
+import { CheckIcon as Check } from "@phosphor-icons/react/dist/csr/Check";
 import { useTranslation } from "react-i18next";
 import { useCollectionMenu, type MusicShelfSubject } from "@tentacle-tv/api-client";
 import { groupCollectionActions, type CollectionActionId } from "@tentacle-tv/shared/octave";
@@ -65,7 +66,7 @@ export function CollectionMenuPanel({ subject, anchor, onClose, ariaLabel }: Pan
       ariaLabel={ariaLabel}
       side="bottom"
       align="end"
-      className="w-60 p-1.5"
+      className="w-[272px] p-1.5"
       // L'encre de menu, opaque, comme le menu d'un titre (docs/REFONTE-UI.md).
       style={{ background: "var(--oc-ink-menu)", borderRadius: "var(--oc-radius-menu)", boxShadow: "var(--oc-shadow-menu)" }}
     >
@@ -76,9 +77,18 @@ export function CollectionMenuPanel({ subject, anchor, onClose, ariaLabel }: Pan
             const label = COLLECTION_ACTION_LABELS[action.id];
             const Icon = label.icon;
             return (
-              <button key={action.id} type="button" role="menuitem" className={`${itemClass} ${action.destructive ? "text-status-error-fg" : ""}`} onClick={() => act(action.id)}>
+              <button
+                key={action.id}
+                type="button"
+                role={action.checked === undefined ? "menuitem" : "menuitemradio"}
+                aria-checked={action.checked}
+                className={`${itemClass} ${action.destructive ? "text-status-error-fg" : ""}`}
+                onClick={() => act(action.id)}
+              >
                 <Icon className={`h-4 w-4 ${action.destructive ? "" : "text-content-tertiary"}`} aria-hidden />
-                {tr[label.ns](label.key)}
+                <span className="flex-1">{tr[label.ns](label.key)}</span>
+                {/* Un choix (où entrent les nouveaux titres) : la coche dit celui en vigueur. */}
+                {action.checked && <Check className="h-4 w-4 text-content-secondary" weight="bold" aria-hidden />}
               </button>
             );
           })}

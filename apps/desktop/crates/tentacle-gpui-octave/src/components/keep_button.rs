@@ -61,7 +61,10 @@ pub struct KeepSubject<'a> {
 fn round(id: SharedString) -> gpui::Stateful<gpui::Div> {
     let oc = oc::palette();
     div()
-        .id(id)
+        .id(id.clone())
+        .relative()
+        // Un repère de banc (inerte hors banc) : « Garder » se touche par le canal (`octave-keep-<collection>`).
+        .children(tentacle_gpui_kit::bench::probe(id))
         .flex()
         .size_12()
         .flex_none()

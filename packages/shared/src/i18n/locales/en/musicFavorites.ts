@@ -17,6 +17,8 @@ export default {
     unfavorite: "Remove from favorites",
     moveTop: "Move to top",
     reorder: "Reorder",
+    newTracksTop: "New tracks at the top",
+    newTracksBottom: "New tracks at the bottom",
     edit: "Edit",
     duplicate: "Duplicate",
     shareWith: "Share with…",

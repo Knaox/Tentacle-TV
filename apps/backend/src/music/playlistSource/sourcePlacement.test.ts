@@ -11,10 +11,14 @@ import { resetPlaylistMemoForTests } from "../playlists/playlistJellyfin";
 import type { PlaylistSourceRecord } from "./sourceRecord";
 import { insertFromHost } from "./sourcePlacement";
 
-const { jf, store, index } = vi.hoisted(() => ({
+const { jf, store, index, dates, settings } = vi.hoisted(() => ({
   jf: { items: [] as string[] },
   store: new Map<string, PlaylistSourceRecord>(),
   index: new Map<string, IndexRow>(),
+  /** Les dates d'entrée gardées par Tentacle (`music_list_added`). */
+  dates: new Map<string, number>(),
+  /** Le réglage de la playlist (`music.newTracksPlace`). */
+  settings: { newTracks: "top" as "top" | "bottom" },
 }));
 
 vi.mock("../jellyfin/musicJellyfin", async (original) => ({
@@ -34,6 +38,14 @@ vi.mock("../jellyfin/musicJellyfin", async (original) => ({
     return { ok: true };
   },
 }));
+vi.mock("../listOrder/addedDates", async () => {
+  const { leadingAfter } = await import("../listOrder/arrivalPlan");
+  return {
+    noteArrival: async () => undefined,
+    topPlaceAt: async (_playlistId: string, before: readonly string[], at: number) => leadingAfter(before, dates, at),
+  };
+});
+vi.mock("../playlists/playlistSettingsStore", () => ({ readNewTracks: async () => settings.newTracks, forgetPlaylistSettings: async () => undefined }));
 vi.mock("../events/musicLiveEvents", () => ({ tellPlaylistChanged: () => undefined }));
 vi.mock("./sourceStore", () => ({
   readPlaylistSource: async (id: string) => store.get(id) ?? null,
@@ -64,6 +76,8 @@ beforeEach(() => {
   jf.items = ["s1"];
   store.clear();
   index.clear();
+  dates.clear();
+  settings.newTracks = "top";
 });
 
 describe("une arrivée dans une playlist importée", () => {
@@ -127,6 +141,29 @@ describe("une arrivée dans une playlist importée", () => {
     store.set(PL, record());
     await insertFromHost(USER, PL, ["s2"], 0);
     expect(jf.items).toEqual(["s1", "s2", "s3"]);
+  });
+
+  it("un ajout demandé en tête qui arrive APRÈS d'autres ajouts en tête : sous eux, jamais au-dessus (L-8)", async () => {
+    // A (ajouté en tête à 300) et B (à 200) sont entrés après la demande de S2 (à 150) ; s1 est plus ancien.
+    jf.items = ["a", "b", "s1"];
+    dates.set("a", 300).set("b", 200).set("s1", 100);
+    const placed = await insertFromHost(USER, PL, ["s2"], 0, undefined, 150);
+    expect(jf.items).toEqual(["a", "b", "s2", "s1"]);
+    expect(placed).toEqual({ ok: true, value: 2 });
+    // Dans une playlist importée aussi (relevé de la source, K-7).
+    store.set(PL, record());
+    jf.items = ["a", "s1", "s3"];
+    dates.set("a", 300);
+    indexed("s4", "S4");
+    await insertFromHost(USER, PL, ["s4"], 0, undefined, 150);
+    expect(jf.items).toEqual(["a", "s4", "s1", "s3"]);
+  });
+
+  it("une playlist réglée « nouveaux titres en bas » : l'ajout de l'utilisateur qui arrive va à la fin (L-8)", async () => {
+    settings.newTracks = "bottom";
+    jf.items = ["a", "s1"];
+    await insertFromHost(USER, PL, ["s2"], 0, undefined, 150);
+    expect(jf.items).toEqual(["a", "s1", "s2"]);
   });
 
   it("un titre que rien ne relie à la source : la position donnée, comme avant", async () => {

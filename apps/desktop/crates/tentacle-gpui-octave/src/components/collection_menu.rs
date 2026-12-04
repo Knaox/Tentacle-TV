@@ -25,6 +25,8 @@ struct Action {
     id: String,
     group: String,
     destructive: bool,
+    /// Un choix (où entrent les nouveaux titres) : coché s'il est celui en vigueur.
+    checked: bool,
 }
 
 #[derive(Default)]
@@ -75,6 +77,7 @@ fn actions_of(context: Value, cx: &mut App) -> Option<Vec<Action>> {
                     id: action["id"].as_str().unwrap_or_default().to_owned(),
                     group: action["group"].as_str().unwrap_or_default().to_owned(),
                     destructive: action["destructive"].as_bool().unwrap_or(false),
+                    checked: action["checked"].as_bool().unwrap_or(false),
                 })
                 .collect();
             cx.update(|cx| {
@@ -200,7 +203,10 @@ fn panel(actions: &[Action], subject: &Subject) -> AnyElement {
                 .cursor_pointer()
                 .hover(move |style| style.bg(oc.hover))
                 .child(icon(glyph, px(16.0), glyph_ink))
-                .child(div().truncate().child(label))
+                .child(div().flex_1().truncate().child(label))
+                .when(action.checked, |row| {
+                    row.child(icon(Icon::Check, px(16.0), p.text_secondary))
+                })
                 .on_click(move |_, _, cx| {
                     cx.stop_propagation();
                     set_open(None, cx);
@@ -210,7 +216,7 @@ fn panel(actions: &[Action], subject: &Subject) -> AnyElement {
         );
     }
     div()
-        .w(px(240.0))
+        .w(px(272.0))
         .p(px(6.0))
         .flex()
         .flex_col()

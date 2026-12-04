@@ -2,7 +2,9 @@
 //! « … ») — `shared/octave/actions/collectionActions.ts`, décrit une fois pour
 //! toutes les plateformes. Ordre fixe, par groupes (un séparateur entre deux) :
 //!   1. `favorite` / `unfavorite` ;
-//!   2. `moveTop`, `reorder` — l'ordre de la rubrique (là où il existe) ;
+//!   2. `moveTop`, `reorder` — l'ordre de la rubrique (là où il existe) ; puis `newTracksTop`,
+//!      `newTracksBottom` — où entrent les nouveaux titres d'une playlist à soi (un seul coché,
+//!      `music.newTracksPlace`, vague 4L) ;
 //!   3. `edit`, `duplicate`, `shareWith`, `shareLink`, `members` — la playlist ;
 //!   4. `delete` (propriétaire) ou `leave` (playlist reçue), en rouge.
 //!
@@ -10,6 +12,15 @@
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
+
+/// Où entrent les nouveaux titres d'une playlist (`music.newTracksPlace`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "octave/", rename = "OctaveNewTracksPlace")]
+pub enum NewTracksPlace {
+    Top,
+    Bottom,
+}
 
 /// Ce que le compte peut faire d'une playlist.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -22,6 +33,10 @@ pub struct PlaylistRights {
     pub can_share_with: bool,
     /// `music.playlistShare` et le droit « Partage public ».
     pub can_share_link: bool,
+    /// Où entrent ses nouveaux titres ; absent : pas de réglage (serveur d'avant, playlist partagée).
+    #[serde(default)]
+    #[ts(optional)]
+    pub new_tracks: Option<NewTracksPlace>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -56,10 +71,26 @@ pub struct CollectionAction {
     pub group: crate::wire::FixedStr,
     /// En rouge, et confirmé par la vue (supprimer, quitter).
     pub destructive: bool,
+    /// Un choix : coché quand il est celui en vigueur.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub checked: Option<bool>,
 }
 
 const fn action(id: &'static str, group: &'static str, destructive: bool) -> CollectionAction {
-    CollectionAction { id, group, destructive }
+    CollectionAction {
+        id,
+        group,
+        destructive,
+        checked: None,
+    }
+}
+
+fn choice(id: &'static str, checked: bool) -> CollectionAction {
+    CollectionAction {
+        checked: Some(checked),
+        ..action(id, "newTracks", false)
+    }
 }
 
 pub fn collection_actions(context: &CollectionActionContext) -> Vec<CollectionAction> {
@@ -83,6 +114,10 @@ pub fn collection_actions(context: &CollectionActionContext) -> Vec<CollectionAc
             out.push(action("leave", "danger", true));
         }
         Some(rights) if rights.editable => {
+            if let Some(place) = rights.new_tracks {
+                out.push(choice("newTracksTop", place == NewTracksPlace::Top));
+                out.push(choice("newTracksBottom", place == NewTracksPlace::Bottom));
+            }
             out.push(action("edit", "manage", false));
             out.push(action("duplicate", "manage", false));
             if rights.can_share_with {
@@ -100,7 +135,7 @@ pub fn collection_actions(context: &CollectionActionContext) -> Vec<CollectionAc
 
 #[cfg(test)]
 mod tests {
-    use super::{CollectionActionContext, PlaylistRights, collection_actions};
+    use super::{CollectionActionContext, NewTracksPlace, PlaylistRights, collection_actions};
 
     fn ids(context: &CollectionActionContext) -> Vec<&'static str> {
         collection_actions(context).iter().map(|action| action.id).collect()
@@ -203,5 +238,27 @@ mod tests {
             ..owner
         };
         assert!(ids(&album).is_empty());
+    }
+
+    #[test]
+    fn my_playlist_says_where_its_new_tracks_go_one_choice_checked() {
+        let owner = playlist(PlaylistRights {
+            editable: true,
+            new_tracks: Some(NewTracksPlace::Bottom),
+            ..PlaylistRights::default()
+        });
+        let choices: Vec<(&str, Option<bool>)> = collection_actions(&owner)
+            .iter()
+            .filter(|action| action.group == "newTracks")
+            .map(|action| (action.id, action.checked))
+            .collect();
+        assert_eq!(
+            choices,
+            [("newTracksTop", Some(false)), ("newTracksBottom", Some(true))]
+        );
+        assert_eq!(
+            ids(&owner),
+            ["newTracksTop", "newTracksBottom", "edit", "duplicate", "delete"]
+        );
     }
 }

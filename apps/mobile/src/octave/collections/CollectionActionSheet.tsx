@@ -10,7 +10,7 @@
 import { Fragment } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { ArrowUpToLine, Copy, GripVertical, Heart, HeartOff, Link2, LogOut, Pencil, Trash2, Users, type LucideIcon } from "lucide-react-native";
+import { ArrowUpToLine, Copy, GripVertical, Heart, HeartOff, Link2, ListEnd, ListStart, LogOut, Pencil, Trash2, Users, type LucideIcon } from "lucide-react-native";
 import { useCollectionMenu, useToggleShelfFavorite } from "@tentacle-tv/api-client";
 import { collectionActionLabelKey, groupCollectionActions, type CollectionActionId } from "@tentacle-tv/shared/octave";
 import { BottomSheet } from "@/components/ui";
@@ -30,6 +30,8 @@ const ICONS: Record<CollectionActionId, LucideIcon> = {
   unfavorite: HeartOff,
   moveTop: ArrowUpToLine,
   reorder: GripVertical,
+  newTracksTop: ListStart,
+  newTracksBottom: ListEnd,
   edit: Pencil,
   duplicate: Copy,
   shareWith: Users,
@@ -67,7 +69,7 @@ function SheetBody({ request }: { request: CollectionSheetRequest }) {
 
   const run = (id: CollectionActionId) => {
     if (id === "favorite" || id === "unfavorite") return favorite(id === "favorite");
-    if (id === "moveTop") {
+    if (id === "moveTop" || id === "newTracksTop" || id === "newTracksBottom") {
       haptic("commit");
       closeCollectionSheet();
       menu.run(id);
@@ -106,7 +108,8 @@ function SheetBody({ request }: { request: CollectionSheetRequest }) {
               key={a.id}
               icon={ICONS[a.id]}
               label={t(collectionActionLabelKey(a.id))}
-              tone={a.destructive ? "danger" : a.id === "unfavorite" ? "accent" : undefined}
+              // Un choix (où entrent les nouveaux titres) : celui en vigueur à l'accent.
+              tone={a.destructive ? "danger" : a.id === "unfavorite" || a.checked ? "accent" : undefined}
               filled={a.id === "unfavorite"}
               // Hors ligne, seul l'ORDRE se règle (il part au retour du réseau, `orderOutbox`) ; le reste attend le serveur.
               disabled={offline && a.id !== "moveTop" && a.id !== "reorder"}

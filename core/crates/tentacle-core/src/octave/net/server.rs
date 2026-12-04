@@ -125,12 +125,25 @@ pub(super) fn request_of(call: &MusicCall) -> ServerRequest {
             )
         }
         MusicCall::DeletePlaylist { id } => write(Delete, format!("/api/music/playlists/{}", at(id)), None),
-        MusicCall::InsertEntries { id, item_ids, position } => {
+        MusicCall::SetPlaylistNewTracks { id, place } => write(
+            Put,
+            format!("/api/music/playlists/{}/new-tracks", at(id)),
+            Some(json!({ "place": place })),
+        ),
+        MusicCall::InsertEntries {
+            id,
+            item_ids,
+            position,
+            place,
+        } => {
             let mut body = Map::new();
             body.insert("itemIds".to_owned(), json!(item_ids));
             // `JSON.stringify` : une position absente ne part pas.
             if let Some(position) = position {
                 body.insert("position".to_owned(), crate::octave::js::number(*position));
+            }
+            if let Some(place) = place {
+                body.insert("place".to_owned(), json!(place));
             }
             write(
                 Post,

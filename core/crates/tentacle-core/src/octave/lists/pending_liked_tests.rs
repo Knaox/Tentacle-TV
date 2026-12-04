@@ -99,3 +99,58 @@ fn une_playlist_et_ses_attentes_rendent_ce_que_rend_le_typescript() {
         assert_eq!(told, case.expected, "« {} »", case.name);
     }
 }
+
+/// Vague 4L, L-8 : une demande « en tête » se lit dans le temps — les cas de `pendingMerge.test.ts`.
+#[test]
+fn une_demande_en_tete_passe_sous_ce_qui_est_ajoute_apres_elle() {
+    use super::pending_playlist::merge_playlist;
+    let entry = |id: &str, position: u32, added: u64| {
+        json!({ "entryId": format!("e-{id}"), "position": position, "track": library(id, None),
+            "stats": { "addedAt": added, "plays": 0, "lastPlayedAt": null } })
+    };
+    let entries = [entry("n", 0, 300), entry("a", 1, 100), entry("b", 2, 50)];
+    let on_top = |id: &str, created: u64| {
+        let mut item = waiting(id, "playlistAdd", "pending", None);
+        (item["playlistId"], item["position"], item["createdAt"]) = (json!("pl"), json!(0), json!(created));
+        item
+    };
+    let keys = |rows: Vec<Value>| -> Vec<String> {
+        rows.iter()
+            .filter_map(|row| row["rowKey"].as_str().map(str::to_owned))
+            .collect()
+    };
+    // Avant : l'attente restait au-dessus de N, ajouté en tête APRÈS elle.
+    assert_eq!(
+        keys(merge_playlist(&entries, &[on_top("p", 200)], "pl")),
+        ["e-n", "pending:op-p", "e-a", "e-b"]
+    );
+    assert_eq!(
+        keys(merge_playlist(&entries, &[on_top("old", 75)], "pl")),
+        ["e-n", "e-a", "pending:op-old", "e-b"]
+    );
+    // Deux demandes en tête : la plus récente au-dessus.
+    assert_eq!(
+        keys(merge_playlist(&entries, &[on_top("p1", 310), on_top("p2", 320)], "pl")),
+        ["pending:op-p2", "pending:op-p1", "e-n", "e-a", "e-b"]
+    );
+    // Sans date : la position telle quelle.
+    let bare: Vec<Value> = entries
+        .iter()
+        .map(|entry| {
+            let mut entry = entry.clone();
+            entry.as_object_mut().map(|object| object.remove("stats"));
+            entry
+        })
+        .collect();
+    assert_eq!(
+        keys(merge_playlist(&bare, &[on_top("p", 200)], "pl")),
+        ["pending:op-p", "e-n", "e-a", "e-b"]
+    );
+    // À la fin : dans l'ordre des demandes.
+    let (mut x, mut y) = (on_top("x", 310), on_top("y", 320));
+    (x["position"], y["position"]) = (Value::Null, Value::Null);
+    assert_eq!(
+        keys(merge_playlist(&entries, &[y, x], "pl")),
+        ["e-n", "e-a", "e-b", "pending:op-x", "pending:op-y"]
+    );
+}

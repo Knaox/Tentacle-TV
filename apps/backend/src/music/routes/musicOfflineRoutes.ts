@@ -14,6 +14,7 @@ import { z } from "zod";
 import { getTokenFromRequest } from "../../middleware/auth";
 import { audioLightAllowed, getUserDownloadPolicy } from "../../services/jellyfinPolicy";
 import { rowsByIds } from "../index/indexQueries";
+import { refreshTrackRows } from "../index/indexSync";
 import { normalizeId } from "../jellyfin/musicJellyfin";
 import { planTrack } from "../offline/offlinePlan";
 import { visibleRows } from "../view/viewContext";
@@ -32,6 +33,8 @@ export function musicOfflineRoutes(app: FastifyInstance): void {
     if (!policy?.enableContentDownloading) return notFound();
 
     const ids = [...new Set(parsed.data.ids.map(normalizeId))];
+    // La taille d'aujourd'hui (un fichier remplacé se regarde) ; Jellyfin muet : l'index tel qu'il est.
+    await refreshTrackRows(ids).catch((error: unknown) => console.warn("[music] plan hors ligne sur l'index tel quel :", (error as Error).message));
     const rows = visibleRows(await viewOf(request), (await rowsByIds(ids)).values()).filter((row) => row.kind === "track");
     const rights = { light: audioLightAllowed(policy) };
     const planned = new Set(rows.map((row) => row.id));
