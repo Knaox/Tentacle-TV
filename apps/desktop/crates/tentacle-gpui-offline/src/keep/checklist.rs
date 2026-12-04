@@ -9,6 +9,7 @@ use tentacle_client::{
     Client, FicheAnswer, FicheCard, FicheIntent, FicheRow, LibraryAnswer, LibraryIntent, OfflineAnswer,
     OfflineEngineAnswer, OfflineEngineIntent, OfflineIntent, Refused,
 };
+use tentacle_client::{DeviceIndex, DeviceItemState};
 use tentacle_gpui_kit::components::{check, eyebrow};
 use tentacle_gpui_kit::{Icon, bench, i18n, icon, t, theme};
 
@@ -16,29 +17,44 @@ use super::ask::{self, Choices};
 use super::sheet::KeepSheet;
 use crate::format;
 
-/// Ce que la liste montre : les épisodes, ceux déjà gardés.
+/// Ce que la liste montre : les épisodes, et ce que l'appareil en garde déjà.
 #[derive(Clone, Default)]
 pub struct Episodes {
     pub cards: Vec<FicheCard>,
-    pub on_device: HashSet<String>,
-    /// Les épisodes déjà sur l'appareil, par saison (`SeasonChecklist` : une saison complète est verrouillée).
-    pub kept_by_season: HashMap<String, usize>,
+    /// La règle du moteur (`DeviceIndex`, K-3) : complet, en route ou en échec, un épisode ne se garde
+    /// pas deux fois ; une saison compte ses épisodes complets ET en route.
+    pub device: DeviceIndex,
 }
 
 impl Episodes {
-    /// Les épisodes d'une saison (une ligne du mode série) qui ne sont PAS encore sur l'appareil ;
+    /// Les épisodes d'une saison (une ligne du mode série) qui ne sont NI sur l'appareil NI en route ;
     /// `None` : son compte est inconnu.
     pub fn season_left(&self, card: &FicheCard) -> Option<usize> {
         let total = card.episode_count? as usize;
-        Some(total.saturating_sub(self.kept_by_season.get(&card.id).copied().unwrap_or(0)))
+        Some(total.saturating_sub(self.device.taken_in(&card.id)))
     }
 
-    /// La ligne est-elle verrouillée : l'épisode est gardé, ou toute la saison l'est.
+    /// La ligne est-elle verrouillée : l'épisode est déjà pris en charge, ou toute la saison l'est.
     pub fn locked(&self, card: &FicheCard, seasons: bool) -> bool {
         if seasons {
             self.season_left(card) == Some(0) && card.episode_count.unwrap_or(0.0) > 0.0
         } else {
-            self.on_device.contains(&card.id)
+            !self.device.keep_offered(&card.id)
+        }
+    }
+
+    /// Ce qu'une ligne verrouillée dit : « Téléchargé », ou « Téléchargement » tant qu'il est en route.
+    fn locked_label(&self, card: &FicheCard, seasons: bool) -> &'static str {
+        let complete = if seasons {
+            card.episode_count
+                .is_some_and(|count| self.device.kept_in(&card.id) >= count as usize)
+        } else {
+            self.device.item_state(&card.id) == Some(DeviceItemState::Complete)
+        };
+        if complete {
+            "downloads:downloadedBadge"
+        } else {
+            "downloads:statusDownloading"
         }
     }
 }
@@ -63,15 +79,9 @@ pub async fn episodes(client: Client, series_id: String, season_id: Option<Strin
         },
         _ => Vec::new(),
     };
-    let mut kept_by_season = HashMap::new();
-    for season in entries.iter().filter_map(|entry| entry.season_id.clone()) {
-        *kept_by_season.entry(season).or_insert(0) += 1;
-    }
-    let on_device = entries.into_iter().map(|entry| entry.file.item_id).collect();
     Ok(Episodes {
         cards,
-        on_device,
-        kept_by_season,
+        device: DeviceIndex::of(&entries),
     })
 }
 
@@ -91,12 +101,14 @@ pub async fn sizes(client: Client, ids: Vec<String>, choices: Choices, lang: Str
 /// Une ligne (`Row` : `rounded-field px-2.5 py-2 gap-3`).
 fn row(
     card: &FicheCard,
-    (checked, locked, seasons, left): (bool, bool, bool, Option<usize>),
+    (checked, locked, seasons, left): (bool, Option<&'static str>, bool, Option<usize>),
     size: Option<String>,
     cx: &mut Context<KeepSheet>,
 ) -> impl IntoElement {
     let p = theme::palette();
     let id = card.id.clone();
+    let badge = locked;
+    let locked = badge.is_some();
     let label = if seasons {
         season_label(card)
     } else {
@@ -150,19 +162,23 @@ fn row(
                 .text_color(if locked { p.text_tertiary } else { p.text_primary })
                 .child(label),
         )
-        .when(locked, |line| {
-            line.child(
-                div()
-                    .flex_none()
-                    .px(px(8.0))
-                    .py(px(2.0))
-                    .rounded(theme::RADIUS_PILL)
-                    .bg(p.status_success_bg)
-                    .text_size(px(12.0))
-                    .text_color(p.status_success_fg)
-                    .child(i18n::tr("downloads:downloadedBadge")),
-            )
-        })
+        .children(badge.map(|key| {
+            // Complet : le vert du succès ; en route : neutre — les mots disent l'état, jamais la couleur seule.
+            let complete = key == "downloads:downloadedBadge";
+            div()
+                .flex_none()
+                .px(px(8.0))
+                .py(px(2.0))
+                .rounded(theme::RADIUS_PILL)
+                .bg(if complete { p.status_success_bg } else { p.fill_soft })
+                .text_size(px(12.0))
+                .text_color(if complete {
+                    p.status_success_fg
+                } else {
+                    p.text_secondary
+                })
+                .child(i18n::tr(key))
+        }))
         .children(size.map(|size| {
             div()
                 .flex_none()
@@ -208,20 +224,21 @@ pub fn list(
     let already = episodes
         .cards
         .iter()
-        .filter(|card| !seasons && episodes.on_device.contains(&card.id))
+        .filter(|card| !seasons && !episodes.device.keep_offered(&card.id))
         .count();
     let rows: Vec<_> = episodes
         .cards
         .iter()
         .map(|card| {
             let locked = episodes.locked(card, seasons);
+            let badge = locked.then(|| episodes.locked_label(card, seasons));
             // Une saison complète ne dit pas de taille (rien ne part) ; un épisode gardé, la sienne.
             let size = sizes
                 .get(&card.id)
                 .filter(|_| !(locked && seasons))
                 .map(|bytes| format::bytes(Some(*bytes), comma));
             let left = seasons.then(|| episodes.season_left(card)).flatten();
-            row(card, (!unchecked.contains(&card.id), locked, seasons, left), size, cx).into_any_element()
+            row(card, (!unchecked.contains(&card.id), badge, seasons, left), size, cx).into_any_element()
         })
         .collect();
     div()
@@ -253,29 +270,5 @@ pub fn list(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn season(id: &str, episodes: f64) -> FicheCard {
-        serde_json::from_value(serde_json::json!({
-            "id": id, "kind": "Season", "name": "Saison", "wide": false,
-            "progressPercent": 0.0, "watched": false, "selected": false, "episodeCount": episodes,
-        }))
-        .expect("une carte de saison")
-    }
-
-    #[test]
-    fn une_saison_entierement_gardee_est_verrouillee() {
-        let cards = vec![season("s1", 3.0), season("s2", 4.0)];
-        let episodes = Episodes {
-            cards: cards.clone(),
-            on_device: HashSet::new(),
-            kept_by_season: HashMap::from([("s1".to_owned(), 3), ("s2".to_owned(), 1)]),
-        };
-        assert!(episodes.locked(&cards[0], true));
-        assert!(!episodes.locked(&cards[1], true));
-        assert_eq!(episodes.season_left(&cards[1]), Some(3));
-        // Une liste d'épisodes : verrou par identifiant.
-        assert!(!episodes.locked(&cards[0], false));
-    }
-}
+#[path = "checklist_tests.rs"]
+mod tests;

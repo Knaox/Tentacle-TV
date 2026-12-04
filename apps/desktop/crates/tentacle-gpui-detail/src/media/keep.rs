@@ -7,8 +7,8 @@
 //! « en cours » dès qu'un de ses épisodes l'est — l'anneau reste à vide, jamais « gardée » en vert.
 use gpui::{App, Bounds, Context, Div, Pixels, Stateful, Subscription, Window, canvas, point, prelude::*, px};
 use tentacle_client::{
-    Client, Event, FicheView, OfflineAnswer, OfflineEngineAnswer, OfflineEngineIntent, OfflineEvent, OfflineIntent,
-    OfflineListEntry, OfflineStatus, Refused,
+    Client, DeviceItemState, Event, FicheView, OfflineAnswer, OfflineEngineAnswer, OfflineEngineIntent, OfflineEvent,
+    OfflineIntent, OfflineListEntry, OfflineStatus, Refused,
 };
 use tentacle_gpui_kit::components::tip;
 use tentacle_gpui_kit::engine::{self, Resource};
@@ -68,10 +68,11 @@ async fn engine_sees(client: Client) -> Option<bool> {
     }
 }
 
+/// En route vers l'appareil (en file, en transfert, en pause, en échec) : la règle du moteur (K-3).
 fn is_active(status: OfflineStatus) -> bool {
     matches!(
-        status,
-        OfflineStatus::Queued | OfflineStatus::Downloading | OfflineStatus::Paused | OfflineStatus::Error
+        DeviceItemState::of_status(status),
+        Some(DeviceItemState::Active | DeviceItemState::Error)
     )
 }
 

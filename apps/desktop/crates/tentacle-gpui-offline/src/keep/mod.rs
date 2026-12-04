@@ -18,6 +18,9 @@ mod sheet;
 
 use gpui::{Action, App, AppContext};
 use serde::Deserialize;
+use tentacle_client::{
+    DeviceItemState, OfflineAnswer, OfflineEngineAnswer, OfflineEngineIntent, OfflineIntent, keep_offered,
+};
 use tentacle_gpui_kit::components::modal;
 
 /// `max-w-[520px]` de la feuille (`OfflineSheetFrame width="md"`).
@@ -58,7 +61,39 @@ pub(crate) fn init(cx: &mut App) {
     cx.on_action(|action: &KeepOffline, cx| open(action.clone(), cx));
 }
 
+/// Un film ou un épisode déjà pris en charge (sur l'appareil, en route, en échec : `keep_offered` du
+/// moteur, K-3) ne se garde pas une seconde fois : son geste mène aux transferts, comme le bouton de la
+/// fiche et celui des cartes de la référence. Une saison, une série : la feuille, dont les cases le disent.
 fn open(action: KeepOffline, cx: &mut App) {
+    if action.season || action.series || !tentacle_gpui_kit::engine::is_installed(cx) {
+        return open_sheet(action, cx);
+    }
+    let client = tentacle_gpui_kit::engine::client(cx);
+    cx.spawn(async move |cx| {
+        let intent = OfflineEngineIntent::StateForItem {
+            item_id: action.item_id.clone(),
+        };
+        let state = match client.ask(OfflineIntent::Engine(Box::new(intent))).await {
+            Ok(OfflineAnswer::Engine(answer)) => match *answer {
+                OfflineEngineAnswer::StateForItem(entry) => {
+                    entry.and_then(|entry| DeviceItemState::of_status(entry.file.status))
+                }
+                _ => None,
+            },
+            _ => None,
+        };
+        cx.update(|cx| {
+            if keep_offered(state) {
+                open_sheet(action, cx);
+            } else {
+                tentacle_gpui_kit::route::navigate("/downloads", cx);
+            }
+        });
+    })
+    .detach();
+}
+
+fn open_sheet(action: KeepOffline, cx: &mut App) {
     modal::open(cx, SHEET_WIDTH, move |_, cx| {
         cx.new(|cx| {
             sheet::KeepSheet::new(
