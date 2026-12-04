@@ -17,8 +17,8 @@ pub(super) struct PipSession {
     fullscreen: bool,
 }
 
-/// La taille de départ de la fenêtre PiP (les règles du PiP la tiennent dans l'écran).
-const PIP_SIZE: (f64, f64) = (480.0, 270.0);
+/// Le ratio de départ de la fenêtre PiP (celui de l'image le remplace dès l'ouverture).
+const PIP_RATIO: f64 = 16.0 / 9.0;
 
 impl PlayerStage {
     /// Une lecture est réduite : quitter la route du lecteur ne la ferme pas.
@@ -45,14 +45,16 @@ impl PlayerStage {
             window.toggle_fullscreen();
         }
         // La largeur choisie (molette, bord tiré) : retenue sur l'appareil, d'un lancement à
-        // l'autre (`pip/remembered.rs`) ; sans stockage, celle du PiP d'avant.
+        // l'autre (`pip/remembered.rs`) ; sans stockage, celle du PiP d'avant ; jamais choisie,
+        // celle de la référence (ancré : 28 % de la fenêtre, 320 au moins — `initialPipSize`).
+        let window_width = f64::from(f32::from(window.viewport_size().width));
         let width = crate::pip::remembered::width(cx)
             .or(self.pip_width)
-            .unwrap_or(PIP_SIZE.0);
+            .unwrap_or_else(|| crate::pip::geometry::initial_width(true, 0.0, window_width));
         let request = PipRequest {
             mode: PipMode::Docked,
             width,
-            height: width * PIP_SIZE.1 / PIP_SIZE.0,
+            height: width / PIP_RATIO,
         };
         let labels = PipLabels {
             title: pip_title(playing, cx),
