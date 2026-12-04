@@ -49,6 +49,7 @@ const MAX_INSTANCE_BUFFER_SIZE: usize = 256 * 1024 * 1024;
 
 // TENTACLE (retouche n° 1) : le verre natif — la scène découpée en couches.
 pub mod glass_split;
+mod path_on_demand; // TENTACLE (retouche n° 2)
 
 pub type Context = Arc<Mutex<InstanceBufferPool>>;
 pub type Renderer = MetalRenderer;
@@ -153,6 +154,8 @@ pub struct MetalRenderer {
     path_intermediate_texture: Option<Retained<ProtocolObject<dyn MTLTexture>>>,
     path_intermediate_msaa_texture: Option<Retained<ProtocolObject<dyn MTLTexture>>>,
     path_sample_count: u32,
+    /// TENTACLE (retouche n° 2) : la dernière image qui a peint un chemin (`path_on_demand`).
+    path_last_used: Option<std::time::Instant>,
     /// Offscreen render target reused across `render_scene` calls when
     /// rendering headlessly without reading pixels back.
     #[cfg(any(test, feature = "bench-support", feature = "test-support"))]
@@ -450,6 +453,7 @@ impl MetalRenderer {
             path_intermediate_texture: None,
             path_intermediate_msaa_texture: None,
             path_sample_count: PATH_SAMPLE_COUNT,
+            path_last_used: None, // TENTACLE (retouche n° 2)
             #[cfg(any(test, feature = "bench-support", feature = "test-support"))]
             headless_render_target: None,
             glass: Default::default(), // TENTACLE (retouche n° 1)
@@ -525,7 +529,11 @@ impl MetalRenderer {
         if let Some(layer) = &self.layer {
             layer.setDrawableSize(CGSize::new(size.width.0 as f64, size.height.0 as f64));
         }
-        if let Err(error) = self.update_path_intermediate_textures(size) {
+        // TENTACLE (retouche n° 2) : seulement une texture qui existe suit la taille ; une page sans
+        // chemin n'en a pas (`path_on_demand`).
+        if self.path_intermediate_texture.is_some()
+            && let Err(error) = self.update_path_intermediate_textures(size)
+        {
             log::error!("failed to resize path textures: {error:#}");
         }
     }
@@ -697,8 +705,20 @@ impl MetalRenderer {
         texture: &ProtocolObject<dyn MTLTexture>,
         viewport_size: Size<DevicePixels>,
     ) -> Result<Retained<ProtocolObject<dyn MTLCommandBuffer>>> {
-        if self.path_intermediate_texture.is_none() {
-            self.update_path_intermediate_textures(viewport_size)?;
+        // TENTACLE (retouche n° 2) : la texture des chemins naît avec le premier chemin et part après
+        // `path_on_demand::IDLE` sans chemin (d'origine : à la première image, pour toujours).
+        match path_on_demand::decide(
+            !scene.paths.is_empty(),
+            self.path_intermediate_texture.is_some(),
+            &mut self.path_last_used,
+            std::time::Instant::now(),
+        ) {
+            path_on_demand::PathTexture::Need => self.update_path_intermediate_textures(viewport_size)?,
+            path_on_demand::PathTexture::Release => {
+                self.path_intermediate_texture = None;
+                self.path_intermediate_msaa_texture = None;
+            }
+            path_on_demand::PathTexture::Keep => {}
         }
         let mut writer = InstanceBufferWriter::new(
             &self.device,

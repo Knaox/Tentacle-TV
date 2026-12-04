@@ -4,8 +4,13 @@
 //! sinon dans Tentacle, sans erreur. Le moteur décide (`modeLaunch`, `modePage`) ; la coquille (zone `ecrans`)
 //! appelle `arrival` au lancement et `note_route` à chaque page affichée.
 //!
-//! Pas le miroir de disponibilité de CEF (`tentacle_octave_launch` : peindre Octave avant la réponse du
-//! serveur) : l'arrivée attend la musique de la séance (le moteur attend la configuration du serveur).
+//! Le miroir de disponibilité de CEF (`tentacle_octave_launch`, tenu par `prepare.rs`) : quand il dit Octave
+//! disponible pour la séance, l'arrivée se fait AVANT la première image, sans le serveur (L-7, vague 4L) ; la
+//! réponse du serveur ne fait ensuite revenir dans Tentacle que sur une absence établie (`confirm`). Sans
+//! miroir, l'arrivée attend la musique de la séance (le moteur attend la configuration du serveur).
+
+use std::future::Future;
+use std::pin::Pin;
 
 use gpui::{App, Task};
 use serde_json::json;
@@ -21,8 +26,10 @@ const MODE_KEY: &str = "tentacle_octave_mode";
 /// Où l'application arrive à l'ouverture.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Arrival {
-    /// L'adresse d'Octave à ouvrir (son accueil : `modePage` › `resumePath`).
+    /// L'adresse d'Octave à ouvrir (son accueil : `modePage` › `resumePath`), la musique dite par le serveur.
     Octave(String),
+    /// La même, sur la foi du MIROIR du lancement (le serveur n'a pas encore répondu : `confirm`).
+    OctaveFromMirror(String),
     Tentacle,
 }
 
@@ -40,28 +47,39 @@ fn now_ms() -> f64 {
 
 /// Où arriver : Octave si le réglage le veut et que la séance a de la musique ; Tentacle sinon (pas de séance,
 /// moteur absent, refus, musique absente).
-pub fn arrival(cx: &mut App) -> Task<Arrival> {
+///
+/// L-7 (vague 4L, « au démarrage, pas de temps de chargement ») : quand le MIROIR du lancement dit Octave
+/// disponible pour cette séance (`modeLaunch` › `landing` : « octave », la règle du moteur), l'arrivée ne pose
+/// plus la question au serveur — tout se lit dans le moteur, et le futur est prêt dès son premier appel : la
+/// coquille arrive dans Octave AVANT la première image (`octave_launch.rs`), plus 270 ms d'accueil de Tentacle
+/// puis le saut. La réponse du serveur vient ensuite (`confirm`) ; sans miroir (`pending`), on l'attend comme
+/// avant (D-48 : le moteur attend la configuration du serveur).
+pub fn arrival(cx: &mut App) -> Pin<Box<dyn Future<Output = Arrival>>> {
     if !engine::is_installed(cx) {
-        return Task::ready(Arrival::Tentacle);
+        return Box::pin(std::future::ready(Arrival::Tentacle));
     }
     let client = engine::client(cx);
     let owner = owner(cx);
-    cx.spawn(async move |_| {
+    Box::pin(async move {
         let unknown = json!({ "available": false, "settled": false });
         let launch = door::ask(
             &client,
             json!({ "type": "modeLaunch", "owner": owner, "fresh": unknown }),
         )
         .await;
-        if !launch.is_ok_and(|told| told["wantsOctave"] == true) {
+        let Ok(told) = launch else { return Arrival::Tentacle };
+        if told["wantsOctave"] != true {
             return Arrival::Tentacle;
         }
-        // La musique de la séance (avec serveur, le moteur attend sa configuration : D-48).
-        let available = music::music(&client, MusicCall::Status)
-            .await
-            .is_ok_and(|status| status["available"] == true);
-        if !available {
-            return Arrival::Tentacle;
+        let mirrored = told["landing"] == "octave";
+        if !mirrored {
+            // La musique de la séance (avec serveur, le moteur attend sa configuration : D-48).
+            let available = music::music(&client, MusicCall::Status)
+                .await
+                .is_ok_and(|status| status["available"] == true);
+            if !available {
+                return Arrival::Tentacle;
+            }
         }
         let page = door::ask(&client, json!({ "type": "modePage", "owner": owner, "now": now_ms() })).await;
         let path = page
@@ -69,7 +87,25 @@ pub fn arrival(cx: &mut App) -> Task<Arrival> {
             .and_then(|told| told["resumePath"].as_str().map(str::to_owned))
             .filter(|path| is_octave(path))
             .unwrap_or_else(|| paths::HOME.to_owned());
-        Arrival::Octave(path)
+        if mirrored {
+            Arrival::OctaveFromMirror(path)
+        } else {
+            Arrival::Octave(path)
+        }
+    })
+}
+
+/// Après une arrivée sur la foi du miroir : la séance a-t-elle TOUJOURS de la musique ? `false` seulement sur
+/// une absence ÉTABLIE par le serveur (`available: false` dans une réponse) — une panne ou le hors ligne gardent
+/// Octave (la musique gardée s'y lit).
+pub fn confirm(cx: &mut App) -> Task<bool> {
+    if !engine::is_installed(cx) {
+        return Task::ready(true);
+    }
+    let client = engine::client(cx);
+    cx.spawn(async move |_| match music::music(&client, MusicCall::Status).await {
+        Ok(status) => status["available"] != false,
+        Err(_) => true,
     })
 }
 

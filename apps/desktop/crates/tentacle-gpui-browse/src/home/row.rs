@@ -80,9 +80,11 @@ impl HomeRow {
         let (key, title, see_all) = (model.key.clone(), title_of(&model), model.see_all.clone());
         let rail = cx.new(|cx| Rail::new(key, title, shape, cx).see_all(see_all).size(size));
         let library = Self::library_of(&model);
-        let cards = Resource::cached(
+        // L-7 : au lancement, les cartes du dernier contenu connu d'un trait (miroir du moteur).
+        let cards = Resource::mirrored(
             cx,
             QueryKey::new("home.row", &model.key),
+            super::mirror::row(&model.key),
             FRESH,
             |row: &mut Self| &mut row.cards,
             move |client| cards_of(client, kind, library),
@@ -184,7 +186,10 @@ impl Render for HomeRow {
             // du web ne paraît que pour une rangée attendue ; ici la page le dit pour toutes).
             Loadable::Failed(_) => div().into_any_element(),
             Loadable::Ready(cards) if cards.is_empty() && self.model.hide_when_empty => div().into_any_element(),
-            Loadable::Ready(_) => self.rail.clone().into_any_element(),
+            Loadable::Ready(_) => {
+                tentacle_gpui_kit::launch_clock::mark("accueil de Tentacle : cartes");
+                self.rail.clone().into_any_element()
+            }
         }
     }
 }

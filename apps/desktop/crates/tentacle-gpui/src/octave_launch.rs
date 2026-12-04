@@ -55,16 +55,44 @@ impl Watch {
             }
             SessionStatus::SignedIn(_) => self.decided = true,
         }
-        let arrival = launch::arrival(cx);
-        cx.spawn(async move |watch, cx| {
-            if let Arrival::Octave(path) = arrival.await {
-                let _ = watch.update(cx, |watch, cx| {
-                    watch.pending = Some(path);
-                    watch.land(cx);
-                });
-            }
-        })
-        .detach();
+        let mut arrival = launch::arrival(cx);
+        // L-7 : décidée d'un trait quand le moteur la tire de son miroir (aucune attente du réseau) — elle
+        // s'applique alors AVANT la première image ; sinon elle arrive par une tâche, comme avant.
+        let mut context = std::task::Context::from_waker(std::task::Waker::noop());
+        match arrival.as_mut().poll(&mut context) {
+            std::task::Poll::Ready(arrival) => self.arrive(arrival, cx),
+            std::task::Poll::Pending => cx
+                .spawn(async move |watch, cx| {
+                    let arrival = arrival.await;
+                    let _ = watch.update(cx, |watch, cx| watch.arrive(arrival, cx));
+                })
+                .detach(),
+        }
+    }
+
+    fn arrive(&mut self, arrival: Arrival, cx: &mut Context<Self>) {
+        let (path, mirrored) = match arrival {
+            Arrival::Octave(path) => (path, false),
+            Arrival::OctaveFromMirror(path) => (path, true),
+            Arrival::Tentacle => return,
+        };
+        self.pending = Some(path);
+        self.land(cx);
+        if mirrored {
+            // Arrivée sur la foi du miroir : une absence de musique ÉTABLIE par le serveur ramène à l'accueil
+            // de Tentacle (si l'on est encore dans Octave) ; une panne, le hors ligne, non.
+            let confirm = launch::confirm(cx);
+            cx.spawn(async move |_, cx| {
+                if !confirm.await {
+                    cx.update(|cx| {
+                        if route::current(cx).path.starts_with("/octave") {
+                            route::replace("/", cx);
+                        }
+                    });
+                }
+            })
+            .detach();
+        }
     }
 
     /// Octave attendu : on y entre dès l'accueil ; une autre page ouverte entre-temps l'annule.

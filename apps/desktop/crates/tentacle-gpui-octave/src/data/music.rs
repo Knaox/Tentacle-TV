@@ -37,8 +37,17 @@ pub struct Home {
 }
 
 pub async fn home(client: Client) -> Outcome<Home> {
-    let value = music(&client, MusicCall::Home).await?;
-    Ok(Home {
+    Ok(home_of(&home_raw(&client).await?))
+}
+
+/// La réponse de l'accueil telle que le moteur la rend (le miroir du lancement la garde ainsi, L-7).
+pub async fn home_raw(client: &Client) -> Outcome<Value> {
+    music(client, MusicCall::Home).await
+}
+
+/// L'accueil lu dans sa réponse.
+pub fn home_of(value: &Value) -> Home {
+    Home {
         recently_played: Track::list(value.get("recentlyPlayed")),
         recently_added: Album::list(value.get("recentlyAdded")),
         most_played: Track::list(value.get("mostPlayed")),
@@ -46,7 +55,7 @@ pub async fn home(client: Client) -> Outcome<Home> {
         for_you: ForYou::read(value.get("forYou")),
         kept_albums: Album::list(value.get("keptAlbums")),
         kept_tracks: Track::list(value.get("keptTracks")),
-    })
+    }
 }
 
 /// Une page d'albums et le curseur de la suivante.

@@ -9,6 +9,8 @@ mod settings_slots;
 use tentacle_gpui_shell::{Launch, launch};
 
 fn main() {
+    // L'horloge du lancement part avec le processus (L-7 : les jalons du démarrage, au journal).
+    tentacle_gpui_kit::launch_clock::begin();
     // Ce que ce binaire porte (la connexion directe à Jellyfin, H-11 ; son numéro de build et le
     // canal de ses mises à jour), pour les paquets et le pré-vol de la livraison : écrit, puis
     // rien d'autre — ni fenêtre, ni moteur.
@@ -30,6 +32,7 @@ fn main() {
     tentacle_gpui_shell::platform::prepare_process();
 
     let options = Launch::from_env();
+    tentacle_gpui_kit::launch_clock::mark("profil résolu");
     // Le lecteur : ses variables de banc (`TENTACLE_LIBMPV`, `TENTACLE_MUTE`, `TENTACLE_VIDEO_TRACE`) ne
     // se lisent que dans un banc — jamais dans un lancement ordinaire ; en arrière-plan, aucune de
     // ses fenêtres (le PiP) ne passe devant.
@@ -48,10 +51,12 @@ fn main() {
     gpui_platform::application()
         .with_assets(tentacle_gpui_kit::Assets)
         .run(move |cx: &mut gpui::App| {
+            tentacle_gpui_kit::launch_clock::mark("application prête");
             // Les fils de travail de GPUI rendent leurs pages libres, comme le fil de purge.
             allocator::watch_workers(cx.background_executor().clone());
             gpui_base::init(cx);
             tentacle_gpui_kit::init(cx);
+            tentacle_gpui_kit::launch_clock::mark("kit prêt");
             tentacle_gpui_player::init(cx);
             // Les lignes de Réglages que fournit le lecteur (« Décodage matériel »).
             settings_slots::install(cx);
@@ -62,16 +67,18 @@ fn main() {
             tentacle_gpui_social::init(cx);
             tentacle_gpui_extensions::init(cx);
             tentacle_gpui_octave::init(cx);
+            tentacle_gpui_kit::launch_clock::mark("zones prêtes");
             // Le hors ligne des films (`fiche`) : le pilote de transfert, sur le dossier de l'appareil.
             tentacle_gpui_offline::init(cx, options.data_dir.clone());
             // Son disque, lisible de toute zone (Octave : « X libres », « refusé faute de place »).
             tentacle_gpui_kit::device::set_free_space(tentacle_gpui_offline::driver::disk::free_bytes);
             // La coquille en dernier : elle démarre le moteur et ouvre la fenêtre sur les routes posées.
-            tentacle_gpui_shell::start(&options, cx);
+            // « Au démarrage, ouvrir » : Octave ou Tentacle (une adresse d'ouverture imposée l'emporte), décidé
+            // AVANT la fenêtre — d'un trait sur le miroir du moteur, la première image est déjà Octave (L-7).
+            let imposed = options.start_route.is_some();
+            tentacle_gpui_shell::start_with(&options, cx, |cx| octave_launch::install(imposed, cx));
             // L'icône de la marque dans le Dock, même pour un binaire lancé hors de son paquet (F-10).
             tentacle_gpui_shell::platform::set_app_icon(options.background);
-            // « Au démarrage, ouvrir » : Octave ou Tentacle (une adresse d'ouverture imposée l'emporte).
-            octave_launch::install(options.start_route.is_some(), cx);
         });
     // Linux : la boucle a rendu la main (fermeture PROPRE : `update::on_quit` a déjà posé une copie
     // prête). Le processus sort SANS les destructeurs des bibliothèques : ceux du pilote NVIDIA

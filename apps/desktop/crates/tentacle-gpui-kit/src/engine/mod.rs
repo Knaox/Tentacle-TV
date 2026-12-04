@@ -21,9 +21,11 @@
 //! ```
 //!
 //! - `Resource::cached` : la même demande, gardée FRAÎCHE un temps (le `staleTime` du web) ;
+//! - `Resource::mirrored` : la même, et au lancement le dernier contenu connu d'un trait (`mirror`, L-7) ;
 //! - `engine::on_event` : un évènement du moteur réveille la vue (abonnement lâché avec elle).
 
 mod cache;
+mod mirror;
 mod prefetch;
 mod resource;
 
@@ -31,6 +33,7 @@ use gpui::{App, AppContext, Context, Entity, EventEmitter, Global, Subscription}
 use tentacle_client::{Client, Event};
 
 pub use cache::{QueryKey, invalidate, invalidate_all, invalidate_named};
+pub use mirror::Mirror;
 pub use prefetch::prefetch;
 pub use resource::{Loadable, Resource};
 pub use tentacle_client::Refused;
