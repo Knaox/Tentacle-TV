@@ -27,6 +27,7 @@ import {
   userIdSchema,
 } from "../../services/family/familySchemas";
 import { actorOf, registerFamilyRoute } from "./familyRouting";
+import { registerAdminFamilies } from "./familyAdminRoutes";
 
 /**
  * L'Apple TV (sous `/api/family/tv`) : l'échange du jeton, « Qui regarde ? »,
@@ -65,6 +66,9 @@ export const adminFamilyRoutes: FastifyPluginAsync = async (app) => {
     // 1.50.0 : la limite de profils par famille, seulement si ce serveur la déclare.
     ...(isCapabilityDeclared("family.profilesLimit") ? { maxProfiles: getFamilyProfilesLimit() } : {}),
   });
+
+  // Les familles composées par l'administration (1.50.0, `family.adminFamilies`).
+  registerAdminFamilies(app);
 
   registerFamilyRoute(app, "adminSwitches", async () => adminSwitches());
 

@@ -34,7 +34,7 @@ async function ownedBy(owner: Actor, targetUserId: string | null): Promise<Famil
 
 /** Une ligne de membre quitte la famille, sous son verrou : ses liens de TV
  *  tombent des deux côtés. Rend les personnes à prévenir. */
-async function detachMember(family: FamilyRow, memberUserId: string, reason: "removed" | "left" | "account_deleted"): Promise<string[]> {
+export async function detachMember(family: FamilyRow, memberUserId: string, reason: "removed" | "left" | "account_deleted"): Promise<string[]> {
   return withFamilyLock(family.ownerUserId, async () => {
     const rows = await familyProfiles(family.id);
     const row = rows.find((entry) => fold(entry.userId) === fold(memberUserId));
@@ -126,8 +126,8 @@ async function dissolve(family: FamilyRow, now: number): Promise<Dissolved> {
 
 /** Hors du verrou : la cloche et les sockets préviennent, puis les comptes des
  *  invités partent de Jellyfin — aussitôt, et jusqu'à confirmation sinon. */
-async function afterDissolve(family: FamilyRow, result: Dissolved): Promise<void> {
-  for (const member of result.members) await ringBell(member, "family_dissolved", family.ownerName, family.id);
+async function afterDissolve(family: FamilyRow, result: Dissolved, bell = true): Promise<void> {
+  if (bell) for (const member of result.members) await ringBell(member, "family_dissolved", family.ownerName, family.id);
   familyUpdate([family.ownerUserId, ...result.members], "family");
   familyUpdate(result.invitees, "invitations");
   await cleanupGuestAccounts(result.guests);
@@ -139,6 +139,17 @@ export async function dissolveFamily(owner: Actor, now: number): Promise<{ disso
   await afterDissolve(family, result);
   console.log(`[family] Famille ${family.id} dissoute`);
   return { dissolved: true };
+}
+
+/**
+ * L'ADMINISTRATION dissout une famille (1.50.0, `family.adminFamilies`) : les mêmes effets que le
+ * propriétaire — sessions de profil fermées, invités supprimés de Jellyfin, membres sortis —, sans
+ * la cloche (elle dirait « le propriétaire a dissous »). Rend le nombre de membres sortis.
+ */
+export async function dissolveFamilyAsAdmin(family: FamilyRow, now: number): Promise<number> {
+  const result = await withFamilyLock(family.ownerUserId, () => dissolve(family, now));
+  await afterDissolve(family, result, false);
+  return result.members.length;
 }
 
 /**

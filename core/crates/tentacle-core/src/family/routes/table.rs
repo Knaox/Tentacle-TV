@@ -29,7 +29,7 @@ const fn route(
     }
 }
 
-pub const FAMILY_ROUTES: [FamilyRouteSpec; 40] = [
+pub const FAMILY_ROUTES: [FamilyRouteSpec; 47] = [
     route(
         "overview",
         "GET",
@@ -277,6 +277,50 @@ pub const FAMILY_ROUTES: [FamilyRouteSpec; 40] = [
         "adminSetAccountRights",
         "PUT",
         "/api/admin/family/accounts/:userId",
+        &["admin"],
+        Some((60, MINUTE)),
+    ),
+    // Les familles composées par l'administration (1.50.0, `family.adminFamilies`).
+    route("adminFamilies", "GET", "/api/admin/family/families", &["admin"], None),
+    route(
+        "adminFamilyCandidates",
+        "GET",
+        "/api/admin/family/families/candidates",
+        &["admin"],
+        Some((60, MINUTE)),
+    ),
+    route(
+        "adminCreateFamily",
+        "POST",
+        "/api/admin/family/families",
+        &["admin"],
+        Some((30, MINUTE)),
+    ),
+    route(
+        "adminDissolveFamily",
+        "DELETE",
+        "/api/admin/family/families/:familyId",
+        &["admin"],
+        Some((30, MINUTE)),
+    ),
+    route(
+        "adminAddFamilyMember",
+        "POST",
+        "/api/admin/family/families/:familyId/members",
+        &["admin"],
+        Some((60, MINUTE)),
+    ),
+    route(
+        "adminSetFamilyMember",
+        "PUT",
+        "/api/admin/family/families/:familyId/members/:userId",
+        &["admin"],
+        Some((60, MINUTE)),
+    ),
+    route(
+        "adminRemoveFamilyMember",
+        "DELETE",
+        "/api/admin/family/families/:familyId/members/:userId",
         &["admin"],
         Some((60, MINUTE)),
     ),
