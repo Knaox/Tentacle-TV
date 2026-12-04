@@ -53,6 +53,28 @@ pub(super) fn fit_bounds(boxed: Bounds<Pixels>, image: Size<f32>, contain: bool,
     )
 }
 
+/// Où peindre une image RECADRÉE (`cover`) : elle remplit sa boîte. Ses proportions sont d'ordinaire
+/// celles de la boîte (le décodage l'y a recadrée) ; quand elles en diffèrent — une taille de décodage
+/// annoncée qui n'est pas celle de la boîte, une boîte redimensionnée avant le décodage suivant —, elle
+/// est agrandie pour la COUVRIR, centrée, et la boîte la coupe : jamais déformée (L-11, la bannière
+/// d'une page d'extension étirée à la largeur de la fenêtre).
+pub(super) fn cover_bounds(boxed: Bounds<Pixels>, image: Size<f32>) -> Bounds<Pixels> {
+    let (bw, bh) = (f32::from(boxed.size.width), f32::from(boxed.size.height));
+    if image.width <= 0.0 || image.height <= 0.0 || bw <= 0.0 || bh <= 0.0 {
+        return boxed;
+    }
+    // Un point d'écart au plus sur la boîte : les arrondis du décodage (un texel), rien à corriger.
+    let scale = (bw / image.width).max(bh / image.height);
+    let (w, h) = (image.width * scale, image.height * scale);
+    if w - bw <= 1.0 && h - bh <= 1.0 {
+        return boxed;
+    }
+    Bounds::new(
+        point(boxed.origin.x - px((w - bw) / 2.0), boxed.origin.y - px((h - bh) / 2.0)),
+        size(px(w), px(h)),
+    )
+}
+
 /// Le zoom d'une image, ARRONDI AU TEXEL sur un axe de `texels` texels (D-22). Zoomée, l'image se
 /// peint par une DÉCOUPE de sa case d'atlas, que GPUI arrondit en texels entiers, origine et taille
 /// chacune de son côté (`Window::paint_image`) : sous un zoom continu, la fenêtre source avançait par
@@ -71,8 +93,8 @@ pub(super) fn texel_zoom(zoom: f32, texels: f32) -> f32 {
 
 #[cfg(test)]
 mod tests {
-    use super::{cache_uri, texel_zoom};
-    use gpui::{px, size};
+    use super::{cache_uri, cover_bounds, texel_zoom};
+    use gpui::{Bounds, point, px, size};
 
     /// Ce que GPUI garde de la case pour ce zoom : (origine, taille) en texels entiers, comme
     /// `Window::paint_image` les arrondit.
@@ -125,5 +147,29 @@ mod tests {
             cache_uri("u", display, 2.0, false, Some(px(5.0)), Some(1.7)),
             "u#gpui-decode=260x120,blur=10,sat=170"
         );
+    }
+
+    #[test]
+    fn une_image_aux_proportions_de_sa_boite_la_remplit_telle_quelle() {
+        let boxed = Bounds::new(point(px(10.0), px(20.0)), size(px(1376.0), px(480.0)));
+        assert_eq!(cover_bounds(boxed, size(2752.0, 960.0)), boxed);
+        // Un texel d'arrondi au décodage ne déplace rien.
+        assert_eq!(cover_bounds(boxed, size(2752.0, 961.0)), boxed);
+    }
+
+    #[test]
+    fn une_image_d_autres_proportions_couvre_sa_boite_centree_jamais_etiree() {
+        // Décodée pour 1376 × 480, peinte dans une bannière de 1800 × 480 (fenêtre plus large).
+        let boxed = Bounds::new(point(px(0.0), px(0.0)), size(px(1800.0), px(480.0)));
+        let placed = cover_bounds(boxed, size(1376.0, 480.0));
+        let (w, h) = (f32::from(placed.size.width), f32::from(placed.size.height));
+        assert!((w / h - 1376.0 / 480.0).abs() < 1e-3, "proportions gardées : {w} × {h}");
+        assert!(w >= 1800.0 - 0.01 && h >= 480.0 - 0.01, "la boîte est couverte");
+        assert!((f32::from(placed.origin.y) + h / 2.0 - 240.0).abs() < 0.01, "centrée");
+        // Et une boîte plus ÉTROITE : la largeur est coupée des deux côtés.
+        let narrow = Bounds::new(point(px(0.0), px(0.0)), size(px(900.0), px(480.0)));
+        let placed = cover_bounds(narrow, size(1376.0, 480.0));
+        assert_eq!(placed.size.height, px(480.0));
+        assert!((f32::from(placed.origin.x) + f32::from(placed.size.width) / 2.0 - 450.0).abs() < 0.01);
     }
 }
