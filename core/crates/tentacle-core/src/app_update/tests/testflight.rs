@@ -24,6 +24,7 @@ fn feed(archive: u64, served: u64) -> Manifest {
             version: v("1.50.0"),
             url: "https://beta.itunes.apple.com/v1/app/6760205634".to_owned(),
             build: served,
+            min_build: 0,
         },
     );
     feed

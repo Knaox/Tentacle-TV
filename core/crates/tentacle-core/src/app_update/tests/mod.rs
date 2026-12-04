@@ -1,11 +1,13 @@
 //! Les essais des mises à jour du bureau : la règle par CAS (`cases`), puis BALAYÉE sur
 //! une grille contre des propriétés écrites à part (`invariants`), la lecture du
 //! manifeste (`reading`), le domaine par la porte (`door`), le canal de développement, où
-//! le numéro de build compte (`dev_builds`), et les builds de test d'Apple (`testflight`).
+//! le numéro de build compte (`dev_builds`), son build OBLIGATOIRE (`dev_mandatory`), et les
+//! builds de test d'Apple (`testflight`).
 
 mod cases;
 mod desk;
 mod dev_builds;
+mod dev_mandatory;
 mod door;
 mod door_channels;
 mod invariants;
@@ -58,6 +60,7 @@ pub(super) fn served(mut manifest: Manifest, name: &str, version: &str) -> Manif
             version: v(version),
             url: "https://apps.example/app".to_owned(),
             build: 0,
+            min_build: 0,
         },
     );
     manifest

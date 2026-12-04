@@ -21,6 +21,7 @@ const REASONS: &[&str] = &[
     "mandatory-waiting",
     "critical",
     "below-min",
+    "below-min-build",
     "important-snoozed",
     "preparing",
     "waiting-playback",
@@ -30,20 +31,6 @@ const REASONS: &[&str] = &[
     "normal-seen",
     "normal",
 ];
-/// Avancement, « un essai a échoué », « une lecture est en cours ».
-pub(super) const DEVICES: [(Phase, bool, bool); 10] = [
-    (Phase::Idle, false, false),
-    (Phase::Downloading, false, false),
-    (Phase::Verifying, false, false),
-    (Phase::Staging, false, false),
-    (Phase::Ready, false, false),
-    (Phase::Applying, false, false),
-    (Phase::Failed, true, false),
-    (Phase::Downloading, true, false),
-    (Phase::Ready, false, true),
-    (Phase::Idle, false, true),
-];
-
 #[derive(Default)]
 pub(super) struct Properties(pub BTreeMap<&'static str, (u64, String)>);
 
@@ -81,6 +68,8 @@ struct Facts {
     rebuilt: bool,
     newer: bool,
     installable: bool,
+    /// Canal `dev` : le build de l'app sous le plancher des builds de ce qu'elle reçoit (L-15).
+    below_build: bool,
     mandatory_here: bool,
     self_replace: bool,
 }
@@ -91,7 +80,15 @@ fn facts(case: &Bench) -> Facts {
     };
     let fresh = m.channel == case.channel && m.issued_at >= case.memory.last_issued_at;
     let on_store = matches!(case.install, InstallChannel::Store { .. });
-    let build = if case.channel == "dev" && !on_store { m.build } else { 0 };
+    let dev = case.channel == "dev";
+    let build = if dev && !on_store { m.build } else { 0 };
+    let floor = match &case.install {
+        _ if !dev => 0,
+        InstallChannel::Store { store } => m.stores.get(store).map_or(0, |entry| entry.min_build),
+        _ => m.min_build,
+    };
+    let below_build = case.current_build > 0 && case.current_build < floor;
+    let builds_cured = !below_build || build >= floor;
     let target = match &case.install {
         InstallChannel::Store { store } => m.stores.get(store).map(|entry| entry.version.clone()),
         _ => Some(m.version.clone()),
@@ -111,15 +108,19 @@ fn facts(case: &Bench) -> Facts {
         .as_ref()
         .is_some_and(|t| case.memory.bad_versions.contains(&name(t)));
     let below = m.min_version.as_ref().is_some_and(|floor| case.current < *floor);
-    let cured = target.as_ref().is_some_and(|t| {
-        m.min_version.as_ref().is_none_or(|floor| !below || t >= floor)
-            && (m.level != Level::Mandatory || *t >= m.version)
+    let versions_cured = target.as_ref().is_some_and(|t| {
+        rebuilt
+            || m.min_version.as_ref().is_none_or(|floor| !below || t >= floor)
+                && (m.level != Level::Mandatory || *t >= m.version)
     });
+    let cured = builds_cured && versions_cured;
+    let required = below_build || (!rebuilt && (below || m.level == Level::Mandatory));
     Facts {
         rebuilt,
         newer,
         installable: newer && !bad && has_archive,
-        mandatory_here: newer && !rebuilt && !bad && has_archive && (below || m.level == Level::Mandatory) && cured,
+        below_build,
+        mandatory_here: newer && !bad && has_archive && required && cured,
         self_replace: case.install == InstallChannel::SelfReplace,
     }
 }
@@ -140,8 +141,8 @@ pub(super) fn check(case: &Bench, props: &mut Properties) {
         d.target.as_ref().is_none_or(|t| *t > case.current || f.rebuilt),
     );
     expect(
-        "un build de plus n'est jamais qu'une normale",
-        !(f.rebuilt && d.available) || (d.level == Level::Normal && d.prompt <= Prompt::Propose),
+        "un build de plus n'est qu'une normale, hors du plancher des builds",
+        !(f.rebuilt && d.available) || f.below_build || (d.level == Level::Normal && d.prompt <= Prompt::Propose),
     );
     expect(
         "le nom d'une sortie ne porte un build que sur le canal dev",

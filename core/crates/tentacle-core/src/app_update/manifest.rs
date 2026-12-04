@@ -7,15 +7,19 @@
 //!   "minVersion": "1.50.0", "majorSince": "1.50.2", "issuedAt": 1793800000,
 //!   "notes": { "fr": "…", "en": "…" }, "reason": { "fr": "…", "en": "…" },
 //!   "notesUrl": "https://…", "downloadUrl": "https://…",
+//!   "minBuild": 1538123,
 //!   "assets": { "macos-arm64": { "url": "https://…", "sha256": "…", "size": 1 } },
 //!   "stores": { "mac-app-store": { "version": "1.51.0", "url": "https://apps.apple.com/…" },
-//!               "testflight": { "version": "1.50.0", "build": 1538123, "url": "https://…" } } }
+//!               "testflight": { "version": "1.50.0", "build": 1538123, "minBuild": 1538123, "url": "https://…" } } }
 //! ```
 //!
 //! COMPATIBILITÉ (figée à la première livraison) : un champ inconnu est ignoré ; un
 //! niveau (`severity`) inconnu ou absent se lit NORMAL — un flux de demain ne coupe pas
 //! les mises à jour d'une app d'aujourd'hui, et ne la bloque jamais. `build` (additif) n'est
-//! lu que sur le canal `dev` (`release.rs`) ; absent ou mal formé : 0, « inconnu ».
+//! lu que sur le canal `dev` (`release.rs`) ; absent ou mal formé : 0, « inconnu ». `minBuild`
+//! (additif, L-15, vague 4L) : le PLANCHER DES BUILDS du canal `dev` — à la racine pour les
+//! archives, dans l'entrée d'une boutique (TestFlight) pour elle ; absent ou mal formé : 0, aucun.
+//! Une app d'avant l'ignore (champ inconnu) : elle n'y lit qu'une mise à jour normale.
 
 use std::collections::BTreeMap;
 
@@ -109,6 +113,9 @@ pub struct StoreEntry {
     /// Le numéro de build que la boutique sert (0 : absent). Lu sur le canal `dev` seulement —
     /// TestFlight (`store_origin.rs`) : une boutique a SES builds, jamais celui de l'archive.
     pub build: u64,
+    /// Le plancher des builds de CETTE boutique (0 : aucun) : en dessous, la mise à jour est
+    /// obligatoire. Canal `dev` seulement — un build livré « obligatoire » à TestFlight.
+    pub min_build: u64,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -121,6 +128,9 @@ pub struct Manifest {
     pub level: Level,
     /// Le plancher : en dessous, la mise à jour est obligatoire.
     pub min_version: Option<Version>,
+    /// Le plancher des BUILDS des archives (0 : aucun), canal `dev` seulement : un appareil qui
+    /// se remplace lui-même et dont le build est en dessous doit se mettre à jour (`rule.rs`).
+    pub min_build: u64,
     /// Dernière importante publiée jusqu'à `version` comprise : un appareil resté avant
     /// elle traverse une importante même si `version` n'est qu'une normale.
     pub major_since: Option<Version>,
@@ -240,7 +250,16 @@ fn stores_of(object: &Map<String, Value>) -> Result<BTreeMap<String, StoreEntry>
                 return Err(ManifestError::BadStore);
             }
             let build = store.get("build").and_then(Value::as_u64).unwrap_or(0);
-            stores.insert(key.clone(), StoreEntry { version, url, build });
+            let min_build = store.get("minBuild").and_then(Value::as_u64).unwrap_or(0);
+            stores.insert(
+                key.clone(),
+                StoreEntry {
+                    version,
+                    url,
+                    build,
+                    min_build,
+                },
+            );
         }
     }
     Ok(stores)
@@ -266,6 +285,7 @@ pub fn parse_manifest(json: &str) -> Result<Manifest, ManifestError> {
         channel,
         level: Level::from_severity(&text(object, "severity")),
         min_version,
+        min_build: object.get("minBuild").and_then(Value::as_u64).unwrap_or(0),
         major_since,
         notes: localized(object, "notes"),
         reason: localized(object, "reason"),
