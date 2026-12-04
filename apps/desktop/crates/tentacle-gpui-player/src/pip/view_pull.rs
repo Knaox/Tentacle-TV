@@ -259,7 +259,9 @@ fn pointer_watch(view: WeakEntity<PipView>) -> impl IntoElement {
                         pressed_button: None,
                         modifiers: event.modifiers,
                     });
-                    window.defer(cx, move |window, cx| drop(window.dispatch_event(gone, cx)));
+                    window.defer(cx, move |window, cx| {
+                        let _ = window.dispatch_event(gone, cx);
+                    });
                 }
             });
         },
