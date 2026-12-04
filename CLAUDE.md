@@ -149,6 +149,14 @@ l'avis montre donc l'installation (1,2 s, `update_ui`), le paquet posé dit
 « Mise à jour installée » à son premier lancement (`update/fresh.rs`), et
 « À propos » écrit le build et offre « Rechercher une mise à jour » ; sur ce
 canal la version ne bouge pas, seul le build dit quel paquet tourne.
+**macOS au cran `dev`** (04/12, vague 4K) : le paquet TestFlight est compilé AVEC le flux `dev` ; le job `dev-feed`
+attend `linux` ET `mac-attach` et n'écrit `stores.testflight {version, build}` qu'une fois le build traité ET
+distribué. L'app tranche à l'EXÉCUTION par son reçu (`tentacle-updater::receipt`, règle
+`core/…/app_update/store_origin.rs`) : « ProductionSandbox » ou aucun reçu = build de test → avis « Ouvrir
+TestFlight » + « Installer la version App Store » ; « Production » = App Store → jamais l'avis TestFlight (la reprise
+`promote` d'un build de dev reste sûre). Le flux `dev` se relit toutes les 30 min (6 h ailleurs). Un build du cran
+`test` ne reçoit pas le suivant. Un paquet LOCAL qui reçoit l'avis s'installe À CÔTÉ de l'app TestFlight, sur son
+profil à lui (pas de profil de provisionnement macOS sur le Mac : le bac à sable `com.tentacle.mobile` lui est fermé).
 
 `promote` (le défaut au cran store) reprend **le binaire déjà testé** au lieu
 d'en reconstruire un autre. Windows fait exception : le Microsoft Store exige le
@@ -1181,6 +1189,19 @@ pour octet dans `apps/backend/src/family/` (`familyMirror.test.ts`) ; carnet :
   livrées envoient. Un nouveau geste d'écriture d'une TV s'y ajoute, testé.
 - Un nouveau geste de la Famille : une entrée dans `FAMILY_ROUTES` d'abord,
   jamais une route à part.
+- **Familles composées par l'administration** (1.50.0, capacité `family.adminFamilies`, contrat `family/familyAdmin.ts`) :
+  un administrateur en session PERSONNELLE choisit les comptes, le propriétaire et les rôles (membre, parent, « peut
+  créer des invités ») — sans invitation, membres aussitôt ; ce sont les seules routes qui visent une famille par son
+  identifiant (`/api/admin/family/families*`, appelant `admin`). Une famille par compte (refus `already_in_family` +
+  `userId`, tout ou rien) ; le droit « fonder » n'est pas exigé, interrupteurs et limite restent. Le propriétaire se
+  change (`adminSetFamilyOwner`). Web : Admin › Famille (espace i18n `familyAdmin`, brouillon
+  `family/familyAdminCompose.ts`) ; bureau : `tentacle-gpui-admin/src/family/`, par les gestes TYPÉS du moteur
+  (`core/…/family/admin_families*.rs`) — son brouillon ne nomme pas encore le premier coché propriétaire, comme le web.
+- **Bureau : « Qui regarde ? » et le code PIN proposé** (04/12) : le sélecteur se pose à l'ouverture d'une session
+  RELUE (miroir d'abord, la réponse du serveur l'impose encore dans les 1,5 s) et à toute CONNEXION à un serveur —
+  jamais après le choix d'un profil (`core/…/family/picker_opening.rs`). La proposition du code PIN
+  (`tentacle-gpui-accounts/src/pin_suggest/`, règle `core/…/family/pin_startup.rs`, QUI la voit : `family_pin_reminder`)
+  est la 2e fenêtre du démarrage ; « Ne plus afficher » = le rappel `familyPin` du COMPTE.
 
 ## Base de données — SQLite, et la migration depuis MariaDB (1.25)
 
@@ -1458,6 +1479,18 @@ TV LG et l'Apple TV / Android TV gardent leur écran, avec ces mêmes mots ; la
 TV demande à la page de connectivité du système si elle a un réseau
 (`deviceNetworkProbe`, seulement après un échec du serveur, gardé 15 s).
 
+Bureau GPUI, règles du moteur (04/12, vague 4K) :
+- **« Réessayer » est un ESSAI du moteur** (`connectivity.retry`, `core/…/connectivity/retry.rs`) : `retry: checking`
+  dès le geste, borné 12 s, une réponse confirmée aussitôt (l'hystérésis du fond est inchangée), puis le verdict
+  (`stillOffline`, tenu 6 s) — jamais une sonde muette. La sonde passe TOUJOURS par le réseau (`send_on`), jamais par
+  le « Jellyfin local » du mode hors ligne (en connexion directe, elle ne voyait jamais Jellyfin revenir).
+- **Un fichier gardé sur l'appareil n'entend pas parler de la panne de Jellyfin**
+  (`playback::recovery::outage_scope`, `PlaybackOrigin`) : ni bandeau, ni erreur tue, ni réouverture. Règle NOUVELLE,
+  sans pendant TypeScript : le mobile montre encore le bandeau sur un fichier gardé.
+- **« Sur cet appareil » et « ne se garde plus »** : `offline::rules::catalog::DeviceIndex` (complet > en route >
+  échec ; annulé = rien) et `keep_offered` — la seule règle, lue par la fiche, la liste d'épisodes, la sélection, la
+  feuille et les cartes ; jamais un statut lu dans une vue.
+
 ## Transcodage — le moteur déclare, la règle décide
 
 Aucun client ne choisit « h264 + aac » lui-même : il déclare ce que son MOTEUR décode
@@ -1520,6 +1553,14 @@ secondes FILM, atterrissage du transcodage compris). Carnet :
   rafales d'emojis regroupées à l'affichage, « est en train d'écrire »
   derrière `watchTogether.typing`. Un saut relatif part de la cible déjà
   demandée, et chaque `wt:seek` porte son `seekToken` (sauts rapides).
+- **En connexion DIRECTE à Jellyfin (bureau, SyncPlay), deux sockets par appareil** (veille de la bibliothèque, canal de
+  la séance) et Jellyfin ne remet chaque message qu'à UNE, la plus récemment active : chacune passe à l'autre ce qui ne
+  lui revient pas (`core/…/library/live/runtime.rs`, `watch_together/direct/channel.rs`) — sans quoi celui qui LANCE
+  un titre ne recevait jamais la file du groupe et jouait seul (K-11, 04/12). Chat, réactions, « Rejoindre ici » et
+  exclure n'existent pas en direct : le MOTEUR les refuse (`FEATURES`), pas un `if` de vue.
+- **Bureau : la bulle du chat flotte**, clic ou glisser se décide au RELÂCHER par la règle du moteur
+  (`watch_together/chat/press.rs`, seuil 3 points) — jamais une surface de capture posée à l'appui (K-12, 04/12). La
+  boîte des invitations déjà montrées est retenue par le moteur (`tentacle_wt_invites_shown`, la clé du TypeScript).
 
 ## Préconfiguration de la barre (TV) — par profil, sur l'appareil
 
@@ -1612,6 +1653,13 @@ Un titre gardé hors ligne va au bout application quittée ou téléphone verrou
   d'extension qui se prépare répond 503 + `Retry-After`, et c'est le SERVEUR qui réveille l'iPhone
   à l'heure dite (`services/offlinePrepare/extensionWaitWake.ts`, même push `offline:prepared`) ;
   la fin des transferts remis réveille aussi la file (`ios/SessionWake.swift`).
+- **Bureau GPUI : la tenue à jour de la musique gardée est au MOTEUR** (04/12, `core/…/octave/door/offline_sync_auto.rs`,
+  portage de `autoSync.ts`) : relevé complet au lancement et à chaque retour du réseau (un titre qui manque repart),
+  passage par playlist aux évènements `music:*` du serveur et aux gestes de l'appareil (rafale fusionnée, 2 s) ; la vue
+  ne dit que le réglage et les gestes (`octave.offlineSyncAuto`, `octave.offlineSyncSignal`). Un fichier remplacé côté
+  serveur (autre taille annoncée) se garde en NOUVELLE version (`<item>@<taille>`) à côté de l'ancienne, retirée
+  seulement après. Un titre ajouté par sa source (Sillon) entre en tête en ordre personnalisé : correctif SERVEUR
+  (`apps/backend/src/music/playlistSource/sourcePlacement.ts`).
 
 ## Coding Standards
 
@@ -1710,6 +1758,21 @@ livrée et est ARCHIVÉE (code seul, `~/Desktop/Archives bureau Tentacle/`, et l
   (le pointeur est relatif à la fenêtre du COMPOSITEUR, en retard d'une image sur celle de GPUI). Fenêtre principale
   redimensionnée en lecture : le cadre de la vidéo passe synchrone le temps du dépôt de sa fenêtre
   (`surface/linux_wayland/place.rs`). Outils de banc : `~/.cache/tentacle-test/gpui-fluide/pip/` (hors dépôt).
+- **PiP macOS ancré** (04/12, vague 4K) : une fenêtre FILLE de la fenêtre de l'app (`addChildWindow`,
+  `pip/macos_docking.rs`), dans la zone de sa page, à la place libre retenue (`tentacle_pip_docked_spot`, règles pures
+  `pip/docked.rs`, communes avec Linux) ; la bande de titre de la fenêtre PiP est à l'app (`app_owns_titlebar_drag`).
+  Ses bords se tirent par NOTRE poignée (`pip/view_hand.rs`, règles `pip/resize.rs`), ancré comme détaché — jamais le
+  masque `Resizable` d'AppKit. Deux icônes à nous, sur les trois systèmes : `pip_dock-glyph` (ranger dans l'app),
+  `pip_undock-glyph` (détacher sur le bureau). Banc : épreuve `pip` du lecteur (`pip_mac.rs`) ; une fenêtre GPUI
+  occultée ne se redessine pas. **Windows : pas fait**, reste à faire dans `apps/desktop/packaging/A-TESTER-PIP.md`.
+- **Saut exact sur un flux transcodé** (04/12) : le lecteur pose `hr-seek-demuxer-offset` à CHAQUE ouverture (12 s sur
+  un HLS, 0 en lecture directe ; `core/…/playback/engines/seek_landing.rs`) — sans lui un saut atterrit à l'image clé
+  voisine et une salle Watch Together en pause recale ce lecteur sans fin. La reprise d'un atterrissage encore en
+  retard (`seek_landing::decide`) est portée et testée mais PAS branchée.
+- **La porte du moteur a sa garde** (04/12, audit `coeur`) : `apps/desktop/tools/engine-door-check.mjs` tient la liste
+  fermée des règles du moteur appelées hors de `ask(Intent) → Answer` (`engine-door-allow.json`) ; une entrée nouvelle
+  se relit avant `--update`. Pas encore branchée à `check.sh`. L'audit (≈ 285 règles encore pilotées par les crates du
+  bureau) et son ordre de marche pour la TV et le mobile : `docs/moteur-partage/AUDIT.md`, relevés par zone à côté.
 - **Le plein écran sous Linux** (04/12) : **F11** bascule le plein écran de la fenêtre, sur toute page comme dans le
   lecteur (`tentacle-gpui-shell/src/menus.rs` › `extra_fullscreen_keys`) — il n'était lié à rien, KWin ne lie d'office
   aucune touche au plein écran, et une fenêtre en plein écran n'a plus de barre de titre : on n'en sortait pas. Le lecteur
