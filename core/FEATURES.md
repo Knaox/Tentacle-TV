@@ -56,6 +56,7 @@ le relais (`session/route`). Une fonction absente n'a ni bouton, ni requête, ni
 | `octave.offline` | serveur si `offline.music` → Jellyfin en direct seulement | Jellyfin | serveur | — (absente) |
 | `octave.searchHistory` | serveur si `music.searchHistory` | — (absente) | serveur | — (absente) |
 | `octave.addOnTop` | serveur si `music.addOnTop` | — (absente) | serveur | — (absente) |
+| `octave.newTracksPlace` | serveur si `music.newTracksPlace` | — (absente) | serveur | — (absente) |
 | `octave.playlistManage` | serveur si `music.playlistManage` | — (absente) | serveur | — (absente) |
 | `octave.playlistShare` | serveur si `music.playlistShare` | — (absente) | serveur | — (absente) |
 | `octave.playlistMembers` | serveur si `music.playlistMembers` | — (absente) | serveur | — (absente) |

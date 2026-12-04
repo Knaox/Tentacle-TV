@@ -25,12 +25,15 @@ fn insert(items: Vec<String>, playlist: Playlist, position: Option<f64>, cx: &mu
     insert_with(items, playlist, position, None, cx);
 }
 
+/// `position` : `Some(-1)` = « En tête », imposé au-dessus du réglage de la playlist (`place`, vague 4L).
 fn insert_with(items: Vec<String>, playlist: Playlist, position: Option<f64>, change: Option<OnChange>, cx: &mut App) {
     let count = items.len();
+    let first = position == Some(FIRST);
     let call = MusicCall::InsertEntries {
         id: playlist.jellyfin_id.clone(),
         item_ids: items,
-        position,
+        position: if first { Some(0.0) } else { position },
+        place: first.then(|| "top".to_owned()),
     };
     let client = engine::client(cx);
     cx.spawn(async move |cx| {
@@ -65,9 +68,16 @@ fn insert_with(items: Vec<String>, playlist: Playlist, position: Option<f64>, ch
     .detach();
 }
 
-/// La place d'un ajout : en tête quand le serveur date l'ajout (`addPlace`), hors partage ; sinon à la fin.
+/// « En tête » d'un menu : la tête IMPOSÉE (jamais le réglage « nouveaux titres en bas » de la playlist).
+const FIRST: f64 = -1.0;
+
+/// La place d'un ajout : en tête quand le serveur date l'ajout (`addPlace`), hors partage et hors playlist réglée
+/// « nouveaux titres en bas » (`music.newTracksPlace` : le serveur l'applique aussi) ; sinon à la fin.
 fn place(playlist: &Playlist, cx: &App) -> Option<f64> {
-    (super::playlist_add::adds_on_top(cx) && !playlist.shared()).then_some(0.0)
+    (super::playlist_add::adds_on_top(cx)
+        && !playlist.shared()
+        && playlist.new_tracks != Some(super::playlist_models::NewTracks::Bottom))
+    .then_some(0.0)
 }
 
 /// Ajoute ce titre ; `first` : « En tête ». Déjà dedans : la question d'abord.
@@ -81,7 +91,7 @@ pub fn add_to_with(track: &Track, playlist: &Playlist, first: bool, change: Opti
         add_external(track, playlist, first, cx);
         return;
     };
-    let position = if first { Some(0.0) } else { place(playlist, cx) };
+    let position = if first { Some(FIRST) } else { place(playlist, cx) };
     let (client, playlist, title, track) = (engine::client(cx), playlist.clone(), track.title.clone(), track.clone());
     cx.spawn(async move |cx| {
         let already = super::bulk_add::plan(&client, &playlist.jellyfin_id, &[track])

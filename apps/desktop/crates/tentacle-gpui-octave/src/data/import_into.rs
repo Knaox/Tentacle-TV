@@ -103,6 +103,8 @@ async fn insert(client: &Client, id: &str, items: &[String], at: usize) -> Resul
         id: id.to_owned(),
         item_ids: items.to_vec(),
         position: Some(at as f64),
+        // À SA place : la tête imposée, jamais le réglage « nouveaux titres en bas » (vague 4L).
+        place: (at == 0).then(|| "top".to_owned()),
     };
     music::music(client, call).await.map(|_| ())
 }

@@ -36,6 +36,17 @@ pub(crate) fn adds_on_top(cx: &App) -> bool {
     })
 }
 
+/// Le serveur sait-il où une playlist fait entrer ses nouveaux titres (`octave.newTracksPlace`) ?
+pub(crate) fn knows_new_tracks_place(cx: &App) -> bool {
+    session::features(cx).is_some_and(|view| {
+        view.settled
+            && view
+                .features
+                .iter()
+                .any(|feature| feature.key == "octave.newTracksPlace" && feature.available)
+    })
+}
+
 /// Ce que la vue d'une playlist observe : ses entrées ont changé.
 pub struct EntriesChanged;
 

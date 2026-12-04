@@ -138,7 +138,9 @@ pub(super) async fn run(direct: &Direct, call: MusicCall) -> Result<Value, Refus
                 .map_err(refusal)?;
             Ok(json!({ "ok": true }))
         }
-        MusicCall::InsertEntries { id, item_ids, position } => {
+        MusicCall::InsertEntries {
+            id, item_ids, position, ..
+        } => {
             if !item_ids.iter().all(|item| is_jellyfin_id(item)) {
                 return Err(INVALID);
             }

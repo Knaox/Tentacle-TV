@@ -125,6 +125,23 @@ pub fn duplicate(id: String, name: String, cx: &mut App) {
     .detach();
 }
 
+/// Où entrent les nouveaux titres de la playlist (`music.newTracksPlace`, vague 4L) : « top » | « bottom ».
+pub fn set_new_tracks(id: String, place: &'static str, cx: &mut App) {
+    let client = engine::client(cx);
+    let call = MusicCall::SetPlaylistNewTracks {
+        id: id.clone(),
+        place: place.to_owned(),
+    };
+    cx.spawn(async move |cx| {
+        let told = music::music(&client, call).await;
+        cx.update(|cx| match told {
+            Ok(_) => invalidate(cx, &id),
+            Err(_) => components::toast::show(cx, t!("music:refusal.failed")),
+        });
+    })
+    .detach();
+}
+
 #[cfg(test)]
 mod tests {
     use super::details_change;

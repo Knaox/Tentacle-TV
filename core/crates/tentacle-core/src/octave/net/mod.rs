@@ -132,18 +132,27 @@ pub enum MusicCall {
     DeletePlaylist {
         id: String,
     },
-    /// Insère à une position (fin si absente).
+    /// Insère à une position (fin si absente). À la position 0 (« un ajout »), le serveur `music.newTracksPlace`
+    /// suit le réglage de la playlist ; `place` (« top » | « end ») l'impose (une réinsertion à SA place).
     InsertEntries {
         id: String,
         item_ids: Vec<String>,
         #[serde(default)]
         #[ts(optional)]
         position: Option<f64>,
+        #[serde(default)]
+        #[ts(optional)]
+        place: Option<String>,
     },
     MoveEntry {
         id: String,
         entry_id: String,
         position: f64,
+    },
+    /// Où entrent les nouveaux titres de la playlist (`music.newTracksPlace`) : « top » | « bottom ».
+    SetPlaylistNewTracks {
+        id: String,
+        place: String,
     },
     RemoveEntry {
         id: String,
