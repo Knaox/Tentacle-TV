@@ -58,6 +58,9 @@ pub async fn handle(context: &CoreContext, intent: I) -> Result<Result<A, Refusa
         I::SessionKick { user_id } => actions::kick(context, &user_id).await.map(|()| A::SessionKick),
         I::SessionJoinHere => actions::join_here(context).await.map(|()| A::SessionJoinHere),
         I::SessionJoinPlayback => actions::join_playback(context).await.map(|()| A::SessionJoinPlayback),
+        I::InboxClaim { invite_ids } => super::super::inbox_shown::claim_on_device(context, &invite_ids)
+            .await
+            .map(A::InboxClaim),
         I::InvitableUsers => actions::invitable_users(context).await.map(A::InvitableUsers),
         I::InviteCandidates { query } => actions::invite_candidates(context, &query)
             .await
