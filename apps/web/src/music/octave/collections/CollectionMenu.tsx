@@ -66,7 +66,7 @@ export function CollectionMenuPanel({ subject, anchor, onClose, ariaLabel }: Pan
       ariaLabel={ariaLabel}
       side="bottom"
       align="end"
-      className="w-60 p-1.5"
+      className="w-[272px] p-1.5"
       // L'encre de menu, opaque, comme le menu d'un titre (docs/REFONTE-UI.md).
       style={{ background: "var(--oc-ink-menu)", borderRadius: "var(--oc-radius-menu)", boxShadow: "var(--oc-shadow-menu)" }}
     >
