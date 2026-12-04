@@ -7,6 +7,8 @@
 //! - `jellyfin_health`, `outage_view`, `outage_notice`, `outage_gate` : l'état
 //!   de Jellyfin dit par le serveur, ce qu'un lecteur en fait, son message,
 //!   et le portillon de ses erreurs (api-client) ;
+//! - `outage_scope` : qui la panne concerne — jamais un fichier gardé sur l'appareil (règle du
+//!   moteur, sans pendant TypeScript : K-1 de la vague 4K) ;
 //! - `playback_recovery` (types dans `recovery_types`), `network_shortfall`,
 //!   `server_outage`, `producer_death`, `segment_timeout`, `startup_wait`,
 //!   `start_gate`, `item_fallback`, `player_errors`, `prefetch_volume` : la
@@ -32,6 +34,7 @@ mod outage_gate_bench;
 #[cfg(test)]
 mod outage_gate_tests;
 mod outage_notice;
+mod outage_scope;
 mod outage_view;
 #[cfg(test)]
 pub(crate) mod parity_json;
@@ -82,6 +85,7 @@ pub use outage_gate::{
     OutageGate, OutageGateAction, OutageGateOutcome, OutageReopenReason, OutageReturnCheck, outage_gate_log_line,
 };
 pub use outage_notice::{OutageNoticeModel, outage_notice_of};
+pub use outage_scope::{PlaybackOrigin, outage_gate_state_for, outage_reaches, outage_view_for};
 pub use outage_view::{
     LONG_OUTAGE_MS, PlaybackOutagePhase, PlaybackOutageView, RECOVERY_GRACE_MS, outage_view, veil_yields_to_player,
 };

@@ -9,7 +9,7 @@ use crate::host::testing::{TestHost, json_response, path_and_query};
 
 /// Ce que le faux serveur répond : 200, 500, ou une base en migration.
 #[derive(Clone, Copy, PartialEq)]
-enum Health {
+pub(super) enum Health {
     Fine,
     Down,
     Migrating,
@@ -19,7 +19,7 @@ enum Health {
     JellyfinSilent,
 }
 
-fn bench() -> (TestHost, Rc<Cell<Health>>) {
+pub(super) fn bench() -> (TestHost, Rc<Cell<Health>>) {
     let host = TestHost::with_server_session();
     let health = Rc::new(Cell::new(Health::Fine));
     let read = health.clone();
@@ -51,7 +51,7 @@ fn bench() -> (TestHost, Rc<Cell<Health>>) {
     (host, health)
 }
 
-fn ask(host: &TestHost, kind: &str, fields: Value) -> Value {
+pub(super) fn ask(host: &TestHost, kind: &str, fields: Value) -> Value {
     let mut intent = fields.as_object().cloned().unwrap_or_default();
     intent.insert("domain".to_owned(), json!("connectivity"));
     intent.insert("type".to_owned(), json!(kind));

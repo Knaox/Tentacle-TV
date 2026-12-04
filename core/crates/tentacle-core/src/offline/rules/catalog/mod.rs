@@ -1,5 +1,6 @@
 //! Le CATALOGUE local : ce que l'appareil garde, regroupé, résumé, sélectionné, mis en avant.
 
+mod device_index;
 mod entry;
 mod local_episode_nav;
 mod offline_groups;
@@ -9,6 +10,7 @@ mod queue_lot;
 mod season_key;
 mod selection;
 
+pub use device_index::{DeviceIndex, DeviceItemState, keep_offered};
 pub use entry::OfflineCatalogEntry;
 pub use local_episode_nav::{OfflineEpisodeItem, OfflineLocalEpisodeNavigation, find_adjacent_local_episodes};
 pub use offline_groups::{

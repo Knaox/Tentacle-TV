@@ -10,6 +10,8 @@ export default {
   offlineServerUnreachable: "Le serveur est injoignable.",
   offlineAutoHint: "L'application repassera en ligne automatiquement dès que le serveur répondra.",
   offlineRetry: "Réessayer",
+  offlineChecking: "Vérification…",
+  offlineStillOffline: "Le serveur ne répond toujours pas.",
   offlineStayOffline: "Rester hors ligne",
   offlineGoOnline: "Repasser en ligne",
   saverChip: "Économie",

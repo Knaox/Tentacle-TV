@@ -43,6 +43,10 @@ pub struct Monitor {
     interval: Option<(u64, TaskHandle)>,
     confirm: Option<TaskHandle>,
     migration_poll: Option<TaskHandle>,
+    /// L'essai demandé par l'utilisateur (« Réessayer », `retry`) : en cours, ou son verdict.
+    pub(super) retry: Option<super::retry::RetryPhase>,
+    /// L'effacement programmé du verdict.
+    pub(super) retry_clear: Option<TaskHandle>,
 }
 
 impl Monitor {
@@ -144,6 +148,16 @@ pub fn probe_now(context: &CoreContext, force: bool) {
 
 /// Mène une sonde et applique son résultat ; rien si une autre est en cours.
 pub async fn run(context: &CoreContext, latency_only: bool) {
+    run_with(context, latency_only, &HYSTERESIS).await;
+}
+
+/// La même, à l'hystérésis donnée (celle d'un essai demandé : `retry`). Rend ce que la sonde a dit
+/// (`true` : le serveur a répondu) ; `None` : aucune sonde menée (une autre est en vol, ou le silence).
+pub(super) async fn run_with(
+    context: &CoreContext,
+    latency_only: bool,
+    hysteresis: &OfflineHysteresisConfig,
+) -> Option<bool> {
     let (busy, device_offline) = context.with_state(|monitor: &mut Monitor| {
         let busy = std::mem::replace(&mut monitor.probing, true);
         if !busy {
@@ -156,13 +170,13 @@ pub async fn run(context: &CoreContext, latency_only: bool) {
         if !busy {
             context.with_state(|monitor: &mut Monitor| monitor.probing = false);
         }
-        return;
+        return None;
     }
     let result = probe::run(context, latency_only, device_offline).await;
     let now = context.now_ms() as f64;
     let (changed, want_confirm) = context.with_state(|monitor: &mut Monitor| {
         monitor.probing = false;
-        apply(monitor, &result, now)
+        apply(monitor, &result, now, hysteresis)
     });
     if changed {
         ensure_timers(context);
@@ -172,15 +186,16 @@ pub async fn run(context: &CoreContext, latency_only: bool) {
         schedule_confirm(context);
     }
     follow_migration(context);
+    Some(result.ok)
 }
 
 /// Le résultat d'une sonde : `(changé, confirmation voulue)`.
-fn apply(monitor: &mut Monitor, result: &ProbeResult, now: f64) -> (bool, bool) {
+fn apply(monitor: &mut Monitor, result: &ProbeResult, now: f64, hysteresis: &OfflineHysteresisConfig) -> (bool, bool) {
     // Sans réseau sur l'appareil, la bascule est immédiate (le RETOUR garde sa confirmation).
     let outcome = if result.reason == Some(OfflineReason::Network) {
         apply_link_lost(&monitor.hysteresis(), now)
     } else {
-        apply_probe_result(&monitor.hysteresis(), result.ok, now, &HYSTERESIS)
+        apply_probe_result(&monitor.hysteresis(), result.ok, now, hysteresis)
     };
     monitor.hysteresis = Some(outcome.next);
     let previous_reason = monitor.reason;
@@ -193,6 +208,14 @@ fn apply(monitor: &mut Monitor, result: &ProbeResult, now: f64) -> (bool, bool) 
     }
     let migration_changed = monitor.migration != result.migration;
     monitor.migration.clone_from(&result.migration);
+    // Revenu en ligne (de lui-même ou par un essai) : un « toujours hors ligne » ne vaut plus.
+    if outcome.flipped
+        && outcome.next.reachable == Some(true)
+        && monitor.retry.take().is_some()
+        && let Some(pending) = monitor.retry_clear.take()
+    {
+        pending.cancel();
+    }
     let changed = outcome.flipped || quality_flipped || monitor.reason != previous_reason || migration_changed;
     (changed, outcome.want_confirm)
 }
@@ -237,6 +260,13 @@ pub async fn set_manual(context: &CoreContext, on: bool) {
     }
     // Le silence suit le geste AVANT tout : en sortir laisse partir la sonde qui suit.
     follow_net(context);
+    // Le verdict d'un essai (« toujours hors ligne ») ne vaut plus : l'utilisateur a choisi.
+    if let Some(pending) = context.with_state(|monitor: &mut Monitor| {
+        monitor.retry = None;
+        monitor.retry_clear.take()
+    }) {
+        pending.cancel();
+    }
     let _ = if on {
         context.services.store.set(MANUAL_OFFLINE_KEY, "1").await
     } else {

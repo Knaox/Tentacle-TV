@@ -7,6 +7,9 @@
 
 pub mod monitor;
 pub mod probe;
+pub mod retry;
+#[cfg(test)]
+mod retry_tests;
 #[cfg(test)]
 mod suspect_tests;
 #[cfg(test)]
@@ -39,8 +42,12 @@ pub enum ConnectivityIntent {
         online_interval_ms: Option<u64>,
     },
     View,
-    /// Une sonde complète tout de suite (« Réessayer ») — la réponse arrive une fois la sonde menée.
+    /// Une sonde complète tout de suite — la réponse arrive une fois la sonde menée (un écran qui
+    /// soupçonne le serveur, le diagnostic du lecteur). Sans attente montrée : voir `Retry`.
     Probe,
+    /// « Réessayer », le GESTE de l'utilisateur hors ligne (K-2, `retry`) : la vue dit `checking`
+    /// dès le geste, l'essai est borné, et la réponse arrive avec le verdict (`retry` de la vue).
+    Retry,
     /// Le mode hors ligne manuel (bureau).
     SetManual {
         on: bool,
@@ -58,6 +65,7 @@ pub enum ConnectivityAnswer {
     Start(Box<ConnectivityView>),
     View(Box<ConnectivityView>),
     Probe(Box<ConnectivityView>),
+    Retry(Box<ConnectivityView>),
     SetManual,
     DeviceOnline,
 }
@@ -96,6 +104,10 @@ pub async fn handle(context: &CoreContext, intent: ConnectivityIntent) -> Result
         ConnectivityIntent::Probe => {
             monitor::run(context, false).await;
             ConnectivityAnswer::Probe(Box::new(current(context)))
+        }
+        ConnectivityIntent::Retry => {
+            retry::run(context).await;
+            ConnectivityAnswer::Retry(Box::new(current(context)))
         }
         ConnectivityIntent::SetManual { on } => {
             if on && !offline_now(context) {

@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::monitor::Monitor;
+use super::retry::RetryPhase;
 use crate::library::health::connectivity::{
     ConnectivityCase, ConnectivityCopy, connectivity_case_of, connectivity_copy_here,
 };
@@ -31,6 +32,10 @@ pub struct ConnectivityView {
     pub migration: Option<MigrationView>,
     /// Les mots de l'écran d'attente de la migration.
     pub migration_words: Option<MigrationWords>,
+    /// L'essai demandé par l'utilisateur (« Réessayer », K-2) : `checking` du geste au verdict,
+    /// `stillOffline` un instant quand le serveur ne répond toujours pas ; `null` sinon.
+    #[serde(default)]
+    pub retry: Option<RetryPhase>,
 }
 
 fn reason_text(reason: OfflineReason) -> &'static str {
@@ -66,5 +71,7 @@ pub fn view_of(monitor: &Monitor, migration_declared: bool, direct: bool) -> Con
             .filter(|_| migration_declared)
             .map(migration_words),
         migration: monitor.migration.clone().filter(|_| migration_declared),
+        // Un essai n'a de sens que hors ligne de lui-même.
+        retry: monitor.retry.filter(|_| state == OfflineConnectivityState::OfflineAuto),
     }
 }

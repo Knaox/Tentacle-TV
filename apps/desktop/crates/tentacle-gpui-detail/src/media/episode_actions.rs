@@ -31,6 +31,27 @@ pub fn device_chip() -> Div {
         .child(i18n::tr("cards:status.onDevice"))
 }
 
+/// La pastille d'un épisode EN ROUTE vers l'appareil (K-3) : neutre, le transfert en mots et en icône
+/// (la flèche pleine du bouton de la fiche en cours), à la place exacte de « Sur cet appareil ».
+pub fn in_flight_chip() -> Div {
+    let p = theme::palette();
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .gap(px(4.0))
+        .h(px(24.0))
+        .px(px(8.0))
+        .rounded(theme::RADIUS_SM)
+        .bg(p.fill_soft)
+        .text_size(px(12.0))
+        .line_height(px(12.0))
+        .font_weight(theme::WEIGHT_SEMIBOLD)
+        .text_color(p.text_secondary)
+        .child(icon(Icon::DownloadSimple, px(12.0), p.text_secondary))
+        .child(i18n::tr("downloads:statusDownloading"))
+}
+
 /// Les actions de survol d'une ligne ; `kept` : le fichier gardé de l'épisode, s'il y en a un.
 pub fn hover_actions(episode: &FicheCard, group: SharedString, kept: Option<i64>, cx: &mut Context<MediaPage>) -> Div {
     let played = episode.watched;

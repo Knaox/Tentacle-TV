@@ -56,12 +56,13 @@ fn page_chip(label: &str) -> Div {
 }
 
 /// Une ligne ; `selected` : en mode sélection, la case (cochée ou non) — le clic coche au lieu de lire ;
-/// `kept` : le fichier gardé sur l'appareil, s'il y en a un (la pastille, « Retirer de l'appareil »).
+/// `kept` : le fichier gardé sur l'appareil, s'il y en a un (la pastille, « Retirer de l'appareil ») ;
+/// `in_flight` : l'épisode est en route vers l'appareil (sa pastille « Téléchargement », K-3).
 pub fn row(
     episode: &FicheCard,
     current: bool,
     selected: Option<bool>,
-    kept: Option<i64>,
+    (kept, in_flight): (Option<i64>, bool),
     cx: &mut Context<MediaPage>,
 ) -> Stateful<Div> {
     let p = theme::palette();
@@ -148,7 +149,10 @@ pub fn row(
                     .child(i18n::tr("common:currentEpisode")),
             )
         })
-        .when(kept.is_some(), |line| line.child(super::episode_actions::device_chip()));
+        .when(kept.is_some(), |line| line.child(super::episode_actions::device_chip()))
+        .when(kept.is_none() && in_flight, |line| {
+            line.child(super::episode_actions::in_flight_chip())
+        });
     let runtime = episode
         .runtime_minutes
         .filter(|minutes| *minutes > 0.0)

@@ -18,7 +18,8 @@ pub use tentacle_core::offline::intents::catalog::{
     OfflineCatalogAnswer, OfflineCatalogIntent, OfflineGroupedEntries, OfflineHighlight,
 };
 pub use tentacle_core::offline::rules::catalog::{
-    OfflineCatalogEntry, OfflineGroups, OfflineSeasonGroup, OfflineSeriesGroup,
+    DeviceIndex, DeviceItemState, OfflineCatalogEntry, OfflineGroups, OfflineSeasonGroup, OfflineSeriesGroup,
+    keep_offered,
 };
 // La resynchronisation des lectures hors ligne au retour du réseau (bureau GPUI : `offline_mode`).
 pub use tentacle_core::offline::intents::sync::{OfflineSyncAnswer, OfflineSyncIntent};

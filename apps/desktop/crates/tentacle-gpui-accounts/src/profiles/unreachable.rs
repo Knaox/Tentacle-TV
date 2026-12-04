@@ -116,7 +116,8 @@ impl WhoIsWatching {
 
     /// Un choix refusé faute de serveur : le moteur resonde tout de suite (l'écran suit son verdict).
     pub(super) fn suspect_server(&mut self, cx: &mut Context<Self>) {
-        connectivity::retry(cx);
+        // Un soupçon, pas le geste « Réessayer » : une sonde sans attente montrée.
+        connectivity::probe(cx);
     }
 
     fn retry(&mut self, cx: &mut Context<Self>) {

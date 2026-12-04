@@ -129,11 +129,15 @@ fn keep_season(
     let subject = format!("{series} · {season_label}");
     let series_id = view.series_id.clone().unwrap_or_else(|| view.id.clone());
     let data = serde_json::json!({ "item_id": season.id, "title": subject, "season": true, "series_id": series_id });
+    // K-3 : toute la saison est déjà sur l'appareil (ou en route) — le bouton le dit et ne regarde rien.
+    let taken = page.season_taken(cx);
+    let label = i18n::tr(taken.unwrap_or("downloads:seasonDownload"));
     Some(
-        Button::new("detail.season-keep", i18n::tr("downloads:seasonDownload"))
+        Button::new("detail.season-keep", label)
             .variant(ButtonVariant::Soft)
             .size(ButtonSize::Small)
-            .icon(Icon::DownloadSimple)
+            .icon(taken.map_or(Icon::DownloadSimple, |_| Icon::DownloadSimpleFill))
+            .disabled(taken.is_some())
             .on_click(move |_, _, cx| {
                 if let Ok(action) = cx.build_action("offline::KeepOffline", Some(data.clone())) {
                     cx.defer(move |cx| cx.dispatch_action(action.as_ref()));

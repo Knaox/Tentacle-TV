@@ -4,7 +4,8 @@
 //! bibliothèque (« Sur cet appareil », « Gérer les téléchargements ») — aucun pour une session de
 //! PROFIL, qui n'a rien de gardé à elle.
 use gpui::{App, Context, Div, SharedString, Stateful, Subscription, WeakEntity, div, prelude::*, px};
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
+use tentacle_client::RetryPhase;
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, spinner};
 use tentacle_gpui_kit::glass::{self, GlassSpec, GlassSurface};
 use tentacle_gpui_kit::icons::{Icon, icon};
 use tentacle_gpui_kit::{connectivity, i18n, session, theme};
@@ -91,8 +92,13 @@ pub fn chip(nav: &WeakEntity<TopNav>, cx: &App) -> Option<Stateful<Div>> {
             .text_color(p.status_warning_fg)
             .text_size(px(13.0))
             .font_weight(theme::WEIGHT_SEMIBOLD)
-            // `WifiSlashIcon weight="fill"` (`ConnectivityChip.tsx`).
-            .child(icon(Icon::WifiSlashFill, px(16.0), p.status_warning_fg))
+            // `WifiSlashIcon weight="fill"` (`ConnectivityChip.tsx`) ; pendant « Réessayer » (K-2), l'anneau
+            // d'attente à sa place exacte — la barre dit que ça cherche, même menu fermé.
+            .child(if connectivity::retrying(cx) {
+                spinner("nav-connectivity-wait", px(16.0), p.status_warning_fg).into_any_element()
+            } else {
+                icon(Icon::WifiSlashFill, px(16.0), p.status_warning_fg).into_any_element()
+            })
             .child(label)
             .child(place("nav-connectivity"))
             .on_click(move |_, _, cx| {
@@ -157,7 +163,8 @@ pub fn popover(nav: &WeakEntity<TopNav>, cx: &App) -> Option<GlassSurface> {
                     .text_color(p.text_tertiary)
                     .child(i18n::tr("downloads:offlineAutoHint")),
             )
-        });
+        })
+        .children(retry_line(cx));
     let mut actions = div().flex().flex_col().gap(px(8.0)).p(px(12.0));
     let button = |id: &'static str, key: &str, variant: ButtonVariant| {
         Button::new(id, i18n::tr(key))
@@ -179,8 +186,16 @@ pub fn popover(nav: &WeakEntity<TopNav>, cx: &App) -> Option<GlassSurface> {
             }),
         );
     } else {
+        // K-2 : dès le clic, le bouton se retient et dit qu'il cherche (l'essai du moteur est borné).
+        let retrying = connectivity::retrying(cx);
+        let key = if retrying {
+            "downloads:offlineChecking"
+        } else {
+            "downloads:offlineRetry"
+        };
         actions = actions.child(
-            button("nav-connectivity-retry", "downloads:offlineRetry", ButtonVariant::Soft)
+            button("nav-connectivity-retry", key, ButtonVariant::Soft)
+                .disabled(retrying)
                 .on_click(|_, _, cx| connectivity::retry(cx)),
         );
         // La session d'un PROFIL n'a pas de hors ligne à elle : y rester ne mènerait à rien.
@@ -211,6 +226,36 @@ pub fn popover(nav: &WeakEntity<TopNav>, cx: &App) -> Option<GlassSurface> {
             .text_color(p.text_primary)
             .child(head)
             .child(actions),
+    )
+}
+
+/// L'état de « Réessayer » sous la cause (K-2) : l'anneau et « Vérification… » pendant l'essai, puis le
+/// verdict « Le serveur ne répond toujours pas. » (le moteur l'efface après quelques secondes) ; rien
+/// sinon — revenu en ligne, la puce et ce menu s'en vont d'eux-mêmes.
+fn retry_line(cx: &App) -> Option<Div> {
+    let p = theme::palette();
+    let (key, ink) = match connectivity::retry_phase(cx)? {
+        RetryPhase::Checking => ("downloads:offlineChecking", p.text_secondary),
+        RetryPhase::StillOffline => ("downloads:offlineStillOffline", p.status_warning_fg),
+    };
+    let glyph = if connectivity::retrying(cx) {
+        spinner("nav-connectivity-retry-wait", px(14.0), ink).into_any_element()
+    } else {
+        icon(Icon::WifiSlashFill, px(14.0), ink).into_any_element()
+    };
+    Some(
+        div()
+            .relative()
+            .child(place("nav-connectivity-retry-state"))
+            .flex()
+            .items_center()
+            .gap(px(8.0))
+            .text_size(px(13.0))
+            .line_height(px(21.0))
+            .font_weight(theme::WEIGHT_SEMIBOLD)
+            .text_color(ink)
+            .child(glyph)
+            .child(i18n::tr(key)),
     )
 }
 

@@ -10,6 +10,8 @@ export default {
   offlineServerUnreachable: "The server is unreachable.",
   offlineAutoHint: "The app will go back online automatically as soon as the server responds.",
   offlineRetry: "Retry",
+  offlineChecking: "Checking…",
+  offlineStillOffline: "The server still isn’t responding.",
   offlineStayOffline: "Stay offline",
   offlineGoOnline: "Go back online",
   saverChip: "Data saver",

@@ -12,11 +12,11 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use gpui::{Context, Subscription, Task};
 use tentacle_client::{Event, LibraryAnswer, LibraryEvent, LibraryIntent, LiveSessionAnswer, LiveSessionIntent};
 use tentacle_core::library::health::outage::{
-    JellyfinHealth, JellyfinHealthState, OutagePhase, OutageView, outage_view, receive_jellyfin_health,
+    JellyfinHealth, JellyfinHealthState, OutagePhase, OutageView, receive_jellyfin_health,
 };
 use tentacle_core::playback::recovery::{
-    MpvStreamLostInput, OutageGate, OutageGateAction, OutageGateOutcome, PlaybackJellyfinHealthState,
-    PlaybackOutagePhase, mpv_stream_lost, outage_gate_log_line,
+    MpvStreamLostInput, OutageGate, OutageGateAction, OutageGateOutcome, PlaybackJellyfinHealthState, PlaybackOrigin,
+    PlaybackOutagePhase, mpv_stream_lost, outage_gate_log_line, outage_gate_state_for, outage_reaches, outage_view_for,
 };
 use tentacle_gpui_kit::engine;
 
@@ -64,6 +64,9 @@ pub(super) struct OutageState {
     _wake: Option<Task<()>>,
     /// Le lecteur attendait-il des données au pas d'avant ?
     was_stalled: bool,
+    /// L'origine pour laquelle la vue a été calculée (un fichier de l'appareil se sait un instant
+    /// APRÈS l'ouverture : `follow_origin`).
+    seen_origin: Option<PlaybackOrigin>,
 }
 
 impl PlayerStage {
@@ -97,6 +100,30 @@ impl PlayerStage {
         self.refresh_outage(cx);
     }
 
+    /// D'où vient ce qui se joue : un fichier GARDÉ sur l'appareil ne dépend pas de Jellyfin — la panne
+    /// ne s'y dit pas, n'y tait rien, n'y rouvre rien (la règle du moteur, `outage_scope` : K-1).
+    pub(super) fn origin(&self, cx: &Context<Self>) -> PlaybackOrigin {
+        let local = self
+            .playing
+            .as_ref()
+            .is_some_and(|playing| playing.session.read(cx).local.is_some());
+        PlaybackOrigin::of(local)
+    }
+
+    /// La séance a changé : si elle se révèle un fichier de l'appareil (le moteur le dit un instant
+    /// après l'ouverture), la vue de la panne se recalcule — un bandeau déjà posé s'en va.
+    fn follow_origin(&mut self, cx: &mut Context<Self>) {
+        if self.outage.seen_origin.is_some_and(|seen| seen != self.origin(cx)) {
+            self.outage.silenced = false;
+            self.refresh_outage(cx);
+        }
+    }
+
+    /// L'état de Jellyfin que le portillon de CETTE lecture lit (`outage_gate_state_for`).
+    fn gate_state(&self, cx: &Context<Self>) -> PlaybackJellyfinHealthState {
+        outage_gate_state_for(self.origin(cx), playback_state(self.outage.health.state))
+    }
+
     /// Menu de débogage : Jellyfin passe à `state` (« depuis » maintenant), comme une annonce du serveur.
     pub(crate) fn simulate_outage(&mut self, state: JellyfinHealthState, cx: &mut Context<Self>) {
         let now = now_ms();
@@ -108,8 +135,9 @@ impl PlayerStage {
     fn on_health(&mut self, health: JellyfinHealth, cx: &mut Context<Self>) {
         let returned = health.recoveries > self.outage.health.recoveries;
         self.outage.health = health;
-        let state = playback_state(health.state);
-        if returned {
+        let state = self.gate_state(cx);
+        // Le retour de Jellyfin ne rouvre jamais un fichier de l'appareil (K-1).
+        if returned && outage_reaches(self.origin(cx)) {
             let started = self.playing.as_ref().is_some_and(|p| p.player.read(cx).state().started);
             let outcome = self.outage.gate.recovered(now_ms(), state, started, true);
             self.on_gate(outcome, cx);
@@ -119,7 +147,9 @@ impl PlayerStage {
 
     /// La vue de la panne à l'instant, le message, et le prochain changement de la vue.
     pub(super) fn refresh_outage(&mut self, cx: &mut Context<Self>) {
-        let view = outage_view(&self.outage.health, now_ms(), None);
+        let origin = self.origin(cx);
+        self.outage.seen_origin = Some(origin);
+        let view = outage_view_for(origin, &self.outage.health, now_ms(), None);
         self.outage.view = Some(view);
         if !view.suppress_errors && self.outage.health.state == JellyfinHealthState::Up {
             self.outage.silenced = false;
@@ -139,10 +169,8 @@ impl PlayerStage {
     /// Un échec signalé (`problem/`) passe par le portillon : tu pendant la panne (la lecture joue sa
     /// réserve), sinon diagnostiqué (`Diagnose`).
     pub(super) fn report_to_gate(&mut self, cx: &mut Context<Self>) {
-        let outcome = self
-            .outage
-            .gate
-            .report(now_ms(), playback_state(self.outage.health.state));
+        let state = self.gate_state(cx);
+        let outcome = self.outage.gate.report(now_ms(), state);
         if outcome.action == OutageGateAction::Silenced {
             self.outage.silenced = true;
         }
@@ -151,14 +179,14 @@ impl PlayerStage {
 
     /// Après chaque pas du lecteur : une attente nouvelle passe par le portillon.
     pub(super) fn watch_outage(&mut self, cx: &mut Context<Self>) {
+        // Le fichier de l'appareil se sait un instant après l'ouverture : la vue suit (K-1).
+        self.follow_origin(cx);
         let Some(playing) = &self.playing else { return };
         let player = playing.player.read(cx).state();
         let stalled = player.buffering && player.started;
         if stalled != self.outage.was_stalled {
-            let outcome = self
-                .outage
-                .gate
-                .stalled(stalled, now_ms(), playback_state(self.outage.health.state));
+            let state = self.gate_state(cx);
+            let outcome = self.outage.gate.stalled(stalled, now_ms(), state);
             self.on_gate(outcome, cx);
         }
         self.outage.was_stalled = stalled;
@@ -169,7 +197,7 @@ impl PlayerStage {
         if let Some(line) = outage_gate_log_line(&outcome.action) {
             log_line(&line);
         }
-        let state = playback_state(self.outage.health.state);
+        let state = self.gate_state(cx);
         match outcome.action {
             OutageGateAction::Reopen { .. } => self.reopen_after_outage(cx),
             OutageGateAction::Diagnose => self.diagnose_pending(cx),
@@ -185,7 +213,7 @@ impl PlayerStage {
                 let wait = (at - now_ms()).max(0.0);
                 cx.background_executor().timer(Duration::from_millis(wait as u64)).await;
                 let _ = stage.update(cx, |stage, cx| {
-                    let state = playback_state(stage.outage.health.state);
+                    let state = stage.gate_state(cx);
                     let outcome = stage.outage.gate.wake(now_ms(), state);
                     stage.on_gate(outcome, cx);
                 });

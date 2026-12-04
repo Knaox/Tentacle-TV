@@ -68,7 +68,14 @@ pub fn list(page: &MediaPage, current: Option<&str>, cx: &mut Context<MediaPage>
                 .as_ref()
                 .map(|selection| selection.contains(&episode.id));
             let kept = page.device_file(&episode.id, cx);
-            row(episode, current == Some(episode.id.as_str()), selected, kept, cx)
+            let in_flight = page.device_in_flight(&episode.id, cx);
+            row(
+                episode,
+                current == Some(episode.id.as_str()),
+                selected,
+                (kept, in_flight),
+                cx,
+            )
         })),
     }
 }

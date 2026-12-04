@@ -119,7 +119,7 @@ pub fn bar(page: &MediaPage, cx: &mut Context<MediaPage>) -> Option<Div> {
                         },
                     )),
                 )
-                .children(keep_selection(page, count, cx))
+                .children(keep_selection(page, cx))
                 .child(
                     small("detail.selection.watched", "common:markWatched", ButtonVariant::Accent)
                         .disabled(idle)
@@ -151,7 +151,7 @@ pub fn bar(page: &MediaPage, cx: &mut Context<MediaPage>) -> Option<Div> {
 
 /// « Garder la sélection hors ligne » : la feuille du hors ligne (action NOMMÉE, aucune dépendance
 /// entre zones), mode saison, la sélection seule cochée ; puis le mode se referme.
-fn keep_selection(page: &MediaPage, count: usize, cx: &mut Context<MediaPage>) -> Option<Button> {
+fn keep_selection(page: &MediaPage, cx: &mut Context<MediaPage>) -> Option<Button> {
     // Hors ligne, garder demande au serveur : le bouton se tait.
     if !page.offline_shown(cx) || super::state::offline(cx) {
         return None;
@@ -159,10 +159,19 @@ fn keep_selection(page: &MediaPage, count: usize, cx: &mut Context<MediaPage>) -
     let view = page.view.get()?;
     let season_id = page.seasons.open_season_id()?.to_owned();
     let series_id = view.series_id.clone().unwrap_or_else(|| view.id.clone());
-    let picked: Vec<String> = page.seasons.selection.iter().flatten().cloned().collect();
+    // K-3 : un épisode déjà sur l'appareil ou en route ne repart pas — seuls les autres sont proposés.
+    let picked: Vec<String> = page
+        .seasons
+        .selection
+        .iter()
+        .flatten()
+        .filter(|id| page.device_keepable(id, cx))
+        .cloned()
+        .collect();
+    let keepable = picked.len();
     let data = serde_json::json!({
         "item_id": season_id,
-        "title": i18n::tr_with("downloads:dialogTitleSelection", &[("count", count.to_string())]),
+        "title": i18n::tr_with("downloads:dialogTitleSelection", &[("count", keepable.to_string())]),
         "season": true,
         "series_id": series_id,
         "picked": picked,
@@ -171,7 +180,7 @@ fn keep_selection(page: &MediaPage, count: usize, cx: &mut Context<MediaPage>) -
         Button::new("detail.selection.keep", i18n::tr("downloads:downloadSelection"))
             .variant(ButtonVariant::Soft)
             .size(ButtonSize::Small)
-            .disabled(count == 0)
+            .disabled(keepable == 0)
             .on_click(cx.listener(move |page, _, _, cx| {
                 page.seasons.selection = None;
                 cx.notify();

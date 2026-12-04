@@ -8,6 +8,7 @@ use crate::context::CoreContext;
 use crate::host::HttpMethod;
 use crate::jellyfin::JellyfinRequest;
 use crate::library::health::migration::{MigrationView, is_migration_maintenance, maintenance_view, migration_of};
+use crate::net::RetryPlan;
 use crate::offline::rules::connectivity::OfflineReason;
 use crate::session::SessionMode;
 
@@ -144,7 +145,14 @@ pub async fn run(context: &CoreContext, latency_only: bool, device_offline: bool
         };
     };
     let latency = (!direct).then(elapsed);
-    let request = jellyfin.send(JellyfinRequest::get("/System/Info/Public"));
+    // TOUJOURS le réseau : hors ligne, `send` sert le « Jellyfin local » (4I) — la sonde ne verrait jamais
+    // Jellyfin revenir, et en direct l'app ne repassait plus en ligne, « Réessayer » compris (K-2). Une
+    // tentative, sans l'échelle de reprises : le délai de la sonde borne l'attente.
+    let once = RetryPlan {
+        transport_retries: false,
+        read_timeout_cap_ms: None,
+    };
+    let request = jellyfin.send_on(jellyfin.access(), JellyfinRequest::get("/System/Info/Public"), once);
     match context.timers.timeout(PROBE_TIMEOUT_MS, request).await {
         Err(_) => failed(jellyfin_failure(direct, device_offline, true), latency),
         Ok(Ok(_)) => ProbeResult {
