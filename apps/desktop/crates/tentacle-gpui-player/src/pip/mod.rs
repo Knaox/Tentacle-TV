@@ -1,8 +1,9 @@
 //! L'image dans l'image : la couche vidéo est PRÊTÉE à une fenêtre, jamais recréée — mpv n'en sait
 //! rien, la lecture et le HDR sont gardés. La fenêtre PiP est une fenêtre GPUI (`view.rs`) : le
 //! cadre (`bezel.rs`) et les boutons de la référence (`overlay.rs`, `PipControls.tsx`), la vidéo
-//! rangée sous sa vue (`macos_host.rs`). macOS : son ancrage à la fenêtre principale, sans en être
-//! une fenêtre fille (`macos_docking.rs`), et sa place (`macos_window.rs`). Windows : la couche
+//! rangée sous sa vue (`macos_host.rs`). macOS : ANCRÉE, une fenêtre fille de la fenêtre
+//! principale, portée dans la zone de sa page (`macos_docking.rs`, `macos_docked.rs`), et sa
+//! place (`macos_window.rs`). Windows : la couche
 //! DirectComposition prêtée à la fenêtre PiP (`windows_window.rs`, `windows_hooks.rs`). Linux
 //! (Wayland) : ANCRÉE, une carte dans la fenêtre de l'application, qui la suit et s'y déplace
 //! (`linux_docked.rs`, `docked.rs`) ; flottante, une fenêtre en SUPERPOSITION dans un coin de
@@ -26,11 +27,13 @@ mod view;
 mod view_buttons;
 #[cfg(target_os = "linux")]
 mod view_carry;
+#[cfg(target_os = "macos")]
+mod view_hand;
 mod view_input;
 #[cfg(target_os = "linux")]
 mod view_pull;
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 pub mod docked;
 #[cfg(target_os = "linux")]
 pub mod flight;
@@ -38,6 +41,10 @@ pub mod flight;
 mod linux_flight;
 #[cfg(target_os = "linux")]
 mod linux_window;
+#[cfg(all(target_os = "macos", feature = "bench"))]
+mod macos_bench;
+#[cfg(target_os = "macos")]
+mod macos_docked;
 #[cfg(target_os = "macos")]
 mod macos_docking;
 #[cfg(target_os = "macos")]
@@ -63,8 +70,12 @@ mod windows_window;
 pub(crate) use linux_flight::{AfterFlight, Flight, Swap, same_shape};
 #[cfg(target_os = "linux")]
 pub(crate) use linux_window::{Corner, PipWindow, window_size as linux_window_size};
+#[cfg(all(target_os = "macos", feature = "bench"))]
+pub(crate) use macos_bench::{main_behind, reframe_main};
 #[cfg(target_os = "macos")]
 pub(crate) use macos_geometry::player_picture;
+#[cfg(all(target_os = "macos", feature = "bench"))]
+pub(crate) use macos_geometry::set_fake_pointer;
 #[cfg(target_os = "macos")]
 pub(crate) use macos_window::{PipStart, PipWindow};
 pub use view::PipView;
@@ -99,24 +110,27 @@ pub(crate) enum PipSignal {
     /// fenêtre y est rouverte (une fenêtre en superposition ne se déplace pas).
     #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     Dragged(f64, f64),
-    /// Linux, ancrée : la main PORTE la carte dans la fenêtre de l'application — le coin
-    /// haut-gauche qu'elle demande (points, repère de la fenêtre).
-    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+    /// Ancrée (Linux, macOS) : la main PORTE la carte dans la fenêtre de l'application — le coin
+    /// haut-gauche qu'elle demande, en points (Linux : repère de la fenêtre ; macOS : de l'écran).
+    #[cfg_attr(not(any(target_os = "linux", target_os = "macos")), allow(dead_code))]
     Carry(f64, f64),
-    /// Linux, ancrée : la carte est lâchée — sa place est retenue.
-    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+    /// Ancrée (Linux, macOS) : la carte est lâchée — sa place est retenue.
+    #[cfg_attr(not(any(target_os = "linux", target_os = "macos")), allow(dead_code))]
     Dropped,
-    /// Linux : la main TIRE un bord — la taille de FENÊTRE qu'elle demande (points) et la
+    /// Linux, macOS : la main TIRE un bord — la taille de FENÊTRE qu'elle demande (points) et la
     /// dimension qui mène ; le lecteur y applique le ratio et les bornes (`resize.rs`).
-    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "linux", target_os = "macos")), allow(dead_code))]
     Pull {
         lead: resize::Lead,
         width: f64,
         height: f64,
     },
-    /// Un bord tiré est lâché (Linux : la poignée ; macOS, Windows : les bords du système) : la
+    /// Un bord tiré est lâché (Linux, macOS : la poignée ; Windows : les bords du système) : la
     /// largeur choisie est retenue.
     ResizeEnded,
+    /// macOS : la fenêtre PiP a changé de place — ses bords tirables peuvent changer.
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+    Moved,
     /// Linux : le compositeur a posé la fenêtre à cette taille (points), sur un écran à cette
     /// échelle ; l'image la suit.
     #[cfg_attr(not(target_os = "linux"), allow(dead_code))]

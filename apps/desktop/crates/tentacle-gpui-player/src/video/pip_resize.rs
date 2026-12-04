@@ -1,5 +1,5 @@
 //! La TAILLE choisie du PiP, côté lecteur : un cran de molette ou un changement de mode vise une
-//! autre taille (`retarget_pip`) ; un bord tiré puis lâché (Linux : la poignée de la vue ; macOS,
+//! autre taille (`retarget_pip`) ; un bord tiré puis lâché (Linux, macOS : la poignée de la vue ;
 //! Windows : les bords du système) la pose. La largeur de vidéo choisie par un GESTE est retenue
 //! sur l'appareil (`pip/remembered.rs`) — jamais celle d'une image d'animation.
 #![cfg_attr(not(any(target_os = "macos", windows)), allow(unused_imports))]
@@ -37,6 +37,11 @@ impl Player {
             };
             let (width, _) = pip.video_size();
             let target = pip.retarget(mode, (width * factor, 0.0));
+            // macOS, ancrée : un cran de molette a pu déplacer la carte — sa place est retenue.
+            #[cfg(target_os = "macos")]
+            if let Some(spot) = pip.settle_spot(&target).filter(|_| docked.is_none()) {
+                crate::pip::docked::remember(spot, cx);
+            }
             let ms = if docked.is_some() { SHRINK_MS } else { RESIZE_MS };
             self.animate_pip(target, ms, AfterMotion::Nothing, cx);
             if docked.is_none() {
@@ -51,6 +56,9 @@ impl Player {
                     cx.notify();
                 });
             }
+            // macOS : un autre mode, une autre taille — d'autres bords se tirent peut-être.
+            #[cfg(target_os = "macos")]
+            self.push_pip_grips(cx);
         }
         #[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
         let _ = (docked, factor, cx);
@@ -69,16 +77,16 @@ impl Player {
         let _ = cx;
     }
 
-    /// Un bord tiré est lâché : la largeur choisie est retenue. macOS, Windows (les bords du
-    /// système) : la fenêtre est reposée au ratio EXACT de l'image, dans les bornes de son mode.
+    /// Un bord tiré est lâché : la largeur choisie est retenue. Windows (les bords du système) :
+    /// la fenêtre est reposée au ratio EXACT de l'image, dans les bornes de son mode.
     pub(super) fn pip_resize_ended(&mut self, cx: &mut Context<Self>) {
-        #[cfg(any(target_os = "macos", windows))]
+        #[cfg(windows)]
         if let Some(pip) = self.inner.pip.as_mut() {
             let target = pip.settle_after_resize();
             pip.place(&target);
         }
-        // Linux, ancrée : un bord lâché a pu déplacer la carte — sa place est retenue aussi.
-        #[cfg(target_os = "linux")]
+        // Linux, macOS, ancrée : un bord lâché a pu déplacer la carte — sa place est retenue aussi.
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         self.pip_dropped(cx);
         self.remember_pip_width(cx);
     }

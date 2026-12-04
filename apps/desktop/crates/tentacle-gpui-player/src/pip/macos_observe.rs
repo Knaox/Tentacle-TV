@@ -1,7 +1,7 @@
-//! Ce que la fenêtre PiP de macOS dit de sa taille, par les avis d'AppKit : elle a changé de
-//! taille (une image d'animation, la main sur un bord : la sortie de mpv suit) ; la main a LÂCHÉ
-//! un bord (`NSWindowDidEndLiveResizeNotification` : la largeur choisie est retenue, la fenêtre
-//! reposée au ratio exact). Les observateurs partent avec la fenêtre.
+//! Ce que la fenêtre PiP de macOS dit d'elle-même, par les avis d'AppKit : elle a changé de
+//! taille (une image d'animation, un bord tiré : la sortie de mpv suit) ; elle a changé de place
+//! (portée, emportée par la fenêtre de l'application, glissée : ses bords tirables peuvent
+//! changer). Les observateurs partent avec la fenêtre.
 
 use std::ptr::NonNull;
 
@@ -24,22 +24,20 @@ fn observe(center: &NSNotificationCenter, name: &str, panel: &NSPanel, act: impl
 }
 
 impl SizeWatch {
-    /// `on_resize` : la nouvelle taille de la vue qui porte la vidéo ; `on_resize_end` : un bord
-    /// tiré par la main est lâché.
+    /// `on_resize` : la nouvelle taille de la vue qui porte la vidéo ; `on_move` : la fenêtre a
+    /// changé de place.
     pub(super) fn start(
         panel: &NSPanel,
         host: Retained<NSView>,
         on_resize: Box<dyn Fn(NSSize)>,
-        on_resize_end: Box<dyn Fn()>,
+        on_move: Box<dyn Fn()>,
     ) -> Self {
         let center = NSNotificationCenter::defaultCenter();
         Self(vec![
             observe(&center, "NSWindowDidResizeNotification", panel, move || {
                 on_resize(host.bounds().size)
             }),
-            observe(&center, "NSWindowDidEndLiveResizeNotification", panel, move || {
-                on_resize_end()
-            }),
+            observe(&center, "NSWindowDidMoveNotification", panel, move || on_move()),
         ])
     }
 }

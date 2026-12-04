@@ -3,7 +3,7 @@
 //! fenêtre principale (d'où part la réduction, où arrive le retour).
 
 use objc2::MainThreadMarker;
-use objc2_app_kit::{NSScreen, NSView};
+use objc2_app_kit::{NSEvent, NSScreen, NSView};
 use objc2_foundation::{NSPoint, NSRect, NSSize};
 
 use super::rules::Box2;
@@ -16,6 +16,31 @@ pub(super) fn primary_height(mtm: MainThreadMarker) -> f64 {
         .firstObject()
         .map(|s| s.frame().size.height)
         .unwrap_or(0.0)
+}
+
+#[cfg(feature = "bench")]
+thread_local! {
+    /// Bancs : un pointeur factice (repère des règles), à la place de celui du système.
+    static FAKE_POINTER: std::cell::Cell<Option<(f64, f64)>> = const { std::cell::Cell::new(None) };
+}
+
+/// Bancs : pose (ou retire) le pointeur factice que lisent les gestes de la fenêtre PiP.
+#[cfg(feature = "bench")]
+pub(crate) fn set_fake_pointer(at: Option<(f64, f64)>) {
+    FAKE_POINTER.with(|pointer| pointer.set(at));
+}
+
+/// Le pointeur À L'ÉCRAN (repère des règles), lu au système — jamais déduit de la position d'un
+/// évènement dans la fenêtre PiP : elle bouge sous la main (portée, tirée), et GPUI rejoue le
+/// dernier mouvement tant que le bouton est tenu (`synthetic_drag`), avec sa position d'AVANT.
+pub(super) fn pointer() -> Option<(f64, f64)> {
+    #[cfg(feature = "bench")]
+    if let Some(at) = FAKE_POINTER.with(std::cell::Cell::get) {
+        return Some(at);
+    }
+    let mtm = MainThreadMarker::new()?;
+    let at = NSEvent::mouseLocation();
+    Some((at.x, primary_height(mtm) - at.y))
 }
 
 pub(super) fn to_rules(r: NSRect, ph: f64) -> Box2 {

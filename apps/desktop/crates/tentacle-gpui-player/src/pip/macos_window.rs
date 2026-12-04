@@ -1,15 +1,14 @@
 //! La fenêtre PiP de macOS : la fenêtre GPUI du PiP (un `NSPanel` non activant, `view.rs` y dessine
 //! le cadre et les boutons de la référence), à qui la couche vidéo est PRÊTÉE
-//! (`compositor_pip_window_mac.mm` de la coquille). Ancré : devant
-//! l'application, dans le coin de la fenêtre principale, SANS en être une fenêtre fille
-//! (`macos_docking.rs`, défaut P-iP-1). Flottant : au-dessus des autres
-//! fenêtres, sur tous les bureaux, plein écran compris. Coins arrondis par la couche ; aucune
-//! ombre de fenêtre transparente (CLAUDE.md, « Coût GPU » : recalculée à chaque image).
+//! (`compositor_pip_window_mac.mm` de la coquille). Ancré (le défaut) : une fenêtre FILLE de la
+//! fenêtre principale, à sa place retenue dans la zone de la page, qu'elle ne quitte pas
+//! (`macos_docking.rs`, `macos_docked.rs`). Flottant : au-dessus des autres fenêtres, sur tous
+//! les bureaux, plein écran compris. Coins arrondis par la couche ; aucune ombre de fenêtre
+//! transparente (CLAUDE.md, « Coût GPU » : recalculée à chaque image).
 //!
-//! Ses BORDS se tirent : le masque `Resizable` est ajouté ici (GPUI ne le donne qu'à une fenêtre à
-//! barre de titre — sans lui AppKit n'offre aucun bord : le PiP ne se redimensionnait qu'à la
-//! molette) ; AppKit tient le ratio et les bornes communes (`rules::width_limits`) pendant le
-//! geste ; lâché, la fenêtre est reposée au ratio exact de l'image (`settle_after_resize`).
+//! Ses BORDS se tirent par NOTRE poignée (`view_hand.rs`), aux règles communes (`resize.rs`) :
+//! le masque `Resizable` d'AppKit n'est plus posé — ancrée, il laissait la carte grandir hors de
+//! l'application, et tenait le ratio de la FENÊTRE, cadre compris, pas celui de l'image.
 //!
 //! Le cadre et l'apparition passent par la file `macos_ops.rs` : jamais pendant une mise à jour de
 //! GPUI (défaut E-1).
@@ -17,6 +16,8 @@
 //! En ARRIÈRE-PLAN (`--background`, bancs) la fenêtre naît DERRIÈRE, juste au-dessus de la
 //! fenêtre principale, et ne flotte jamais : elle ne passe pas devant l'écran de l'utilisateur.
 
+use std::cell::Cell;
+use std::rc::Rc;
 use std::sync::OnceLock;
 
 use crate::contract::PipMode;
@@ -24,10 +25,12 @@ use objc2::rc::Retained;
 use objc2::{ClassType, MainThreadMarker};
 use objc2_app_kit::{
     NSFloatingWindowLevel, NSNormalWindowLevel, NSPanel, NSView, NSWindow, NSWindowCollectionBehavior,
-    NSWindowOrderingMode, NSWindowStyleMask,
+    NSWindowOrderingMode,
 };
 use objc2_foundation::{NSObjectProtocol, NSSize, NSString};
 
+use super::docked::{self, Spot};
+use super::macos_docked::{DockState, page_zone};
 use super::macos_docking::Docking;
 use super::macos_geometry::{caption, primary_height, to_appkit, to_rules};
 use super::macos_host::PipHost;
@@ -44,19 +47,23 @@ fn behind() -> bool {
 
 pub struct PipWindow {
     /// La fenêtre de GPUI (un `GPUIPanel`, sous-classe de `NSPanel`, non activant).
-    panel: Retained<NSPanel>,
+    pub(super) panel: Retained<NSPanel>,
     /// Le cadre et l'apparition, hors des mises à jour de GPUI.
     ops: PanelOps,
     host: PipHost,
-    main: Retained<NSWindow>,
+    pub(super) main: Retained<NSWindow>,
     mode: PipMode,
-    aspect: f64,
+    pub(super) aspect: f64,
     /// La marge de l'ombre et le liseré, autour de la vidéo.
-    inset: f64,
-    /// Les avis de taille d'AppKit (retirés avec la fenêtre).
+    pub(super) inset: f64,
+    /// Les avis de taille et de place d'AppKit (retirés avec la fenêtre).
     _watch: SizeWatch,
     /// L'ancrage à la fenêtre principale (mode ancré seulement).
     docking: Option<Docking>,
+    /// Ancrée : sa place et sa largeur voulue, partagées avec l'ancrage (`macos_docked.rs`).
+    pub(super) dock: Rc<DockState>,
+    /// Le coin tenu pendant le tirage d'un bord en cours (pris à son premier mouvement).
+    pub(super) pulling: Cell<Option<(bool, bool)>>,
 }
 
 /// D'où et comment naît la fenêtre PiP.
@@ -70,19 +77,21 @@ pub struct PipStart {
     pub inset: f64,
     /// L'image du lecteur (repère des règles), d'où la fenêtre part ; `None` : posée à sa place.
     pub from: Option<Box2>,
+    /// Ancrée : la place retenue de la carte dans la fenêtre de l'application.
+    pub spot: Spot,
 }
 
 impl PipWindow {
     /// Fait de la fenêtre GPUI de `anchor` la fenêtre PiP, près de la fenêtre de `main_view` :
     /// la vidéo sous sa vue, en retrait du cadre. `on_resize` : la fenêtre a changé de taille (la
-    /// sortie de mpv suit) ; `on_resize_end` : un bord tiré par la main est lâché. Rend aussi la
-    /// place VISÉE (son coin), où l'appelant l'anime.
+    /// sortie de mpv suit) ; `on_move` : elle a changé de place (ses bords tirables peuvent
+    /// changer). Rend aussi la place VISÉE, où l'appelant l'anime.
     pub fn adopt(
         anchor: &WindowAnchor,
         main_view: &NSView,
         start: PipStart,
         on_resize: Box<dyn Fn(NSSize)>,
-        on_resize_end: Box<dyn Fn()>,
+        on_move: Box<dyn Fn()>,
     ) -> Option<(Self, Box2)> {
         let PipStart {
             mode,
@@ -90,6 +99,7 @@ impl PipWindow {
             aspect,
             inset,
             from,
+            spot,
         } = start;
         let main = main_view.window()?;
         let window = anchor.view().window()?;
@@ -105,11 +115,13 @@ impl PipWindow {
         panel.setTitle(&NSString::from_str(caption(mode)));
         let host = PipHost::under(anchor, inset)?;
         let ops = PanelOps::new(&panel);
-        // Les bords se tirent. Posé par la file, hors de la mise à jour de GPUI (défaut E-1), et
-        // AVANT la première place : le masque ne change pas la taille (contenu pleine fenêtre).
-        let resizable = panel.clone();
-        ops.run(move || resizable.setStyleMask(resizable.styleMask() | NSWindowStyleMask::Resizable));
-        let watch = SizeWatch::start(&panel, host.view_retained(), on_resize, on_resize_end);
+        let watch = SizeWatch::start(&panel, host.view_retained(), on_resize, on_move);
+        let dock = Rc::new(DockState {
+            spot: Cell::new(spot),
+            wish: Cell::new(size.0),
+            aspect,
+            inset,
+        });
         let mut pip = Self {
             panel,
             ops,
@@ -120,6 +132,8 @@ impl PipWindow {
             inset,
             _watch: watch,
             docking: None,
+            dock,
+            pulling: Cell::new(None),
         };
         // La fenêtre naît sur l'image du lecteur (`from`), d'où l'appelant l'anime vers son coin :
         // posée au tour suivant, puis montrée (la file garde l'ordre).
@@ -171,25 +185,23 @@ impl PipWindow {
         self.host.view()
     }
 
-    /// La zone du mode (repère des règles) et la part que le PiP peut en prendre : la fenêtre
-    /// principale (ancré), l'écran visible (flottant).
-    fn zone(&self, mode: PipMode, mtm: MainThreadMarker) -> (Box2, f64) {
+    /// La zone du mode (repère des règles) et la part que le PiP peut en prendre : la zone de la
+    /// page de la fenêtre principale (ancré), l'écran visible (flottant).
+    pub(super) fn zone(&self, mode: PipMode, mtm: MainThreadMarker) -> (Box2, f64) {
+        let ph = primary_height(mtm);
         let area = match mode {
-            PipMode::Docked => self.main.contentRectForFrameRect(self.main.frame()),
-            PipMode::Floating => self
-                .main
-                .screen()
-                .map(|s| s.visibleFrame())
-                .unwrap_or(self.main.frame()),
+            PipMode::Docked => page_zone(&self.main, ph),
+            PipMode::Floating => {
+                let screen = self.main.screen().map(|s| s.visibleFrame());
+                to_rules(screen.unwrap_or(self.main.frame()), ph)
+            }
         };
-        (
-            to_rules(area, primary_height(mtm)),
-            rules::max_share(mode == PipMode::Docked),
-        )
+        (area, rules::max_share(mode == PipMode::Docked))
     }
 
     /// Ancré ou flottant, et sa taille (bornée par la part permise de la zone) : la place VISÉE,
-    /// que l'appelant pose d'un coup ou anime (`video/pip_motion.rs`).
+    /// que l'appelant pose d'un coup ou anime (`video/pip_motion.rs`). Même mode : le coin tenu ne
+    /// bouge pas. Épinglée : sa place retenue dans l'application ; détachée : sur place.
     pub fn retarget(&mut self, mode: PipMode, size: (f64, f64)) -> Box2 {
         let Some(mtm) = MainThreadMarker::new() else {
             return self.current();
@@ -197,42 +209,29 @@ impl PipWindow {
         let (area, share) = self.zone(mode, mtm);
         let (w, h) = rules::window_size(size.0, size.1, self.aspect, &area, share);
         // La fenêtre est la vidéo et son cadre.
-        let frame = 2.0 * self.inset;
-        let (w, h) = (w + frame, h + frame);
-        let target = if self.mode == mode && self.panel.isVisible() {
-            rules::resize_in_place(&self.current(), w, h, &area)
-        } else {
-            rules::corner_placement(w, h, &area)
+        let card = (w + 2.0 * self.inset, h + 2.0 * self.inset);
+        let shown = self.panel.isVisible();
+        let staying = self.mode == mode && shown;
+        let target = match mode {
+            PipMode::Docked if staying => {
+                // Une taille choisie (un cran de molette) : c'est elle qui est voulue désormais.
+                self.dock.wish.set(w);
+                let held = docked::held(self.dock.spot.get());
+                docked::resized(&area, &self.current(), card, docked::margin(), held)
+            }
+            PipMode::Docked => {
+                // La largeur demandée reste voulue : une fenêtre regrandie la rendra.
+                self.dock.wish.set(size.0.max(w));
+                self.dock.placed(&area, card)
+            }
+            PipMode::Floating if shown => rules::resize_in_place(&self.current(), card.0, card.1, &area),
+            PipMode::Floating => rules::corner_placement(card.0, card.1, &area),
         };
-        // Un bord tiré par la main : AppKit tient le ratio et les bornes communes (une place
-        // posée par `setFrame:display:` — une image d'animation — n'y est pas soumise).
-        let limits = rules::width_limits(self.aspect, &area, share);
-        let aspect = rules::safe_aspect(self.aspect);
-        self.panel.setContentAspectRatio(NSSize::new(w, h));
-        self.panel
-            .setMinSize(NSSize::new(limits.min + frame, limits.min / aspect + frame));
-        self.panel
-            .setMaxSize(NSSize::new(limits.max + frame, limits.max / aspect + frame));
         if self.mode != mode {
             self.mode = mode;
             self.start_mode(mode);
         }
         target
-    }
-
-    /// Un bord tiré par la main est lâché : la place au ratio EXACT de l'image (AppKit tient
-    /// celui de la FENÊTRE, cadre compris : l'image dérive de quelques points pendant le geste),
-    /// dans les bornes. Ancrée, elle regagne son coin de l'application ; flottante, le coin le plus
-    /// proche du bord de l'écran reste où la main l'a laissé.
-    pub fn settle_after_resize(&mut self) -> Box2 {
-        let (width, _) = self.video_size();
-        let target = self.retarget(self.mode, (width, 0.0));
-        match (self.mode, MainThreadMarker::new()) {
-            (PipMode::Docked, Some(mtm)) => {
-                rules::corner_placement(target.width, target.height, &self.zone(PipMode::Docked, mtm).0)
-            }
-            _ => target,
-        }
     }
 
     /// Le niveau, les bureaux et l'ancrage du mode.
@@ -242,7 +241,8 @@ impl PipWindow {
             PipMode::Docked => {
                 self.panel.setCollectionBehavior(NSWindowCollectionBehavior::Default);
                 if self.docking.is_none() {
-                    self.docking = Some(Docking::start(&self.ops, &self.panel, &self.main, behind()));
+                    let dock = self.dock.clone();
+                    self.docking = Some(Docking::start(&self.ops, &self.panel, &self.main, dock));
                 }
             }
             PipMode::Floating if behind() => {

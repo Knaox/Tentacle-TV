@@ -37,8 +37,9 @@ impl PipView {
             #[cfg(not(any(windows, target_os = "linux")))]
             window.start_window_move();
         }
-        // Linux, ancrée : la main porte la carte DANS la fenêtre de l'application (`view_carry.rs`).
-        #[cfg(target_os = "linux")]
+        // Ancrée : la main porte la carte DANS la fenêtre de l'application (Linux :
+        // `view_carry.rs` ; macOS : `view_hand.rs`).
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         if self.docked && event.click_count < 2 {
             self.begin_carry(event.position);
         }
