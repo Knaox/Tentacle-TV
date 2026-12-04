@@ -11,6 +11,7 @@ use std::rc::Rc;
 use gpui::{App, Context, Global, Subscription};
 use tentacle_client::{
     ConnectivityAnswer, ConnectivityEvent, ConnectivityIntent, ConnectivityView, Event, OfflineConnectivityState,
+    RetryPhase,
 };
 
 use crate::engine;
@@ -100,10 +101,11 @@ fn set_view(view: ConnectivityView, cx: &mut App) {
         state.episode += 1;
     }
     log::info!(
-        "[connectivité] {:?} (manuel : {}, cause : {:?})",
+        "[connectivité] {:?} (manuel : {}, cause : {:?}, essai : {:?})",
         view.state,
         view.manual,
-        view.reason
+        view.reason,
+        view.retry
     );
     if view.state == OfflineConnectivityState::Online {
         state.fell_back = false;
@@ -151,8 +153,25 @@ pub fn set_manual(on: bool, cx: &mut App) {
     .detach();
 }
 
-/// « Réessayer » (`probeNow(true)`) : une sonde complète tout de suite.
+/// « Réessayer », le GESTE (K-2) : le moteur mène l'essai — sa vue dit `checking` dès le geste (elle
+/// arrive par son évènement : l'attente se montre aussitôt), l'essai est borné, et le verdict vient
+/// avec la réponse (`retry_phase` : « toujours hors ligne », ou plus rien — de retour en ligne).
 pub fn retry(cx: &mut App) {
+    if !engine::is_installed(cx) {
+        return;
+    }
+    let client = engine::client(cx);
+    cx.spawn(async move |cx| {
+        if let Ok(ConnectivityAnswer::Retry(view)) = client.ask(ConnectivityIntent::Retry).await {
+            cx.update(|cx| set_view(*view, cx));
+        }
+    })
+    .detach();
+}
+
+/// Une sonde complète tout de suite, SANS attente montrée (`probeNow(true)`) : un écran qui soupçonne
+/// le serveur (un choix refusé faute de réponse) — pas le geste « Réessayer ».
+pub fn probe(cx: &mut App) {
     if !engine::is_installed(cx) {
         return;
     }
@@ -163,6 +182,16 @@ pub fn retry(cx: &mut App) {
         }
     })
     .detach();
+}
+
+/// Où en est l'essai demandé (« Réessayer ») : en cours, « toujours hors ligne », ou rien.
+pub fn retry_phase(cx: &App) -> Option<RetryPhase> {
+    view(cx).and_then(|view| view.retry)
+}
+
+/// L'essai est-il en cours (l'attente à montrer, le bouton à retenir) ?
+pub fn retrying(cx: &App) -> bool {
+    retry_phase(cx) == Some(RetryPhase::Checking)
 }
 
 /// La connectivité change (garder l'abonnement dans la vue).

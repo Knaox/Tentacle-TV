@@ -193,7 +193,7 @@ impl JellyfinClient {
         }
     }
 
-    async fn send_on(
+    pub(crate) async fn send_on(
         &self,
         access: &JellyfinAccess,
         request: JellyfinRequest,

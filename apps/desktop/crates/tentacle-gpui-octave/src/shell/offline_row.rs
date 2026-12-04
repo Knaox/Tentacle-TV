@@ -37,7 +37,12 @@ pub fn offline_row(cx: &App) -> Option<AnyElement> {
         .cursor_pointer()
         .hover(move |style| style.bg(oc.selected))
         .tooltip(components::tip(t!(action)))
-        .child(icon(Icon::WifiHigh, px(16.0), p.text_secondary))
+        // « Réessayer » (K-2) : l'anneau d'attente à la place de l'icône tant que le moteur cherche.
+        .child(if connectivity::retrying(cx) {
+            components::spinner("octave-offline-wait", px(16.0), p.text_secondary).into_any_element()
+        } else {
+            icon(Icon::WifiHigh, px(16.0), p.text_secondary).into_any_element()
+        })
         .on_click(move |_, _, cx| {
             cx.stop_propagation();
             if manual {
