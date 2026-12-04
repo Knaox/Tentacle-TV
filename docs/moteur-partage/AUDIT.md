@@ -461,3 +461,32 @@ s'y décide d'important pour la TV et le mobile sera reporté ici.
 - octave `07b872f4f` (dernier palier) : **OK** — la taille annoncée lue comme un nombre JavaScript, dans le moteur.
 - famille-bureau `9fab70edb` (A22) : **OK** — « x / 6 profils » en dur retiré ; la limite en vigueur vient du moteur
   (`family/server.rs` › `server_family_limits`, testée) : défaut D9 FERMÉ.
+
+### Bilan des relectures (6 h 25)
+
+**15 paliers relus, 15 OK** (aucun « à déplacer » bloquant) : famille-serveur ×3, famille-bureau ×3, maj ×2, wt ×3,
+octave ×2, hors-ligne ×1, pip ×1. Sous l'angle de l'audit, la nuit a fait mieux que corriger des défauts : **chaque
+règle nouvelle est née dans `core/`, pure et testée**, et plusieurs relevés de l'audit sont FERMÉS au passage :
+
+| Relevé de l'audit | Fermé par |
+|---|---|
+| R2 + « `music:*` ne va nulle part » (tenue à jour d'Octave dans la vue) | octave `41081d741` — `core/…/octave/door/offline_sync_auto.rs` |
+| D4 / K-3 « déjà sur l'appareil » (une règle par écran) | hors-ligne `0a4b5e5d5` — `core/…/offline/rules/catalog/device_index.rs` (portage de `deviceIndex.ts`) |
+| D7 boîte des invitations rouverte à chaque lancement | wt `49a919b23` — `core/…/watch_together/inbox_shown.rs` (même clé que le TS) |
+| D8 rappel du code PIN jamais affiché | famille-bureau `7b63cf46a` — `core/…/family/pin_startup.rs` + `PinProposal` |
+| D9 « x / 6 profils » en dur | famille-bureau `9fab70edb` — `server_family_limits` |
+| D12 `SetPlaying` jamais envoyé | maj `6c4cb411b` (dans `2efa3cc4d`) |
+| Glisser du chat dans la vue (K-12) | wt `cfdc1d1fb` — `core/…/watch_together/chat/press.rs` |
+| Gestes de la Famille en JSON brut (A21) — pour l'écran d'admin NEUF | famille-bureau `5eaeb5a97` — intentions typées `admin_families_door.rs` (l'existant des Réglages reste à faire) |
+| ~~D2 lecture « solo »~~ | **constat faux**, retiré (le moteur remplit les faits de groupe) |
+
+Restent ouverts, nés ou vus cette nuit : `seek_landing::decide` porté mais jamais appelé (wt) ; brouillon de
+composition différent entre web et bureau (famille-bureau) ; garde « lecture en cours » en double dans la vue (maj) ;
+seuils de geste de `pip/view_hand.rs` à rendre purs avant Windows ; R18 (pas de panne pour un fichier local) à reporter
+dans le TS du mobile.
+
+**Chemins de côté ajoutés cette nuit** (ma garde, à reprendre d'un seul `--update` après l'intégration de TOUTES les
+branches, puis relire le diff de `engine-door-allow.json`) : `direct` +10 (maj 5, hors-ligne 3, wt 2), −1 périmé
+(`library::health::outage::outage_view`) ; `facade` +10 (famille-bureau 9, hors-ligne 1). Toutes relues : des règles
+pures du moteur appelées en fonction — même schéma que l'existant, à doter d'une intention à l'étape 1 de l'ordre de
+marche (§ 9).
