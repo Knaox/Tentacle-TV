@@ -16,6 +16,9 @@ fn episode(id: &str, number: i64, name: &str) -> Value {
 fn answer_episode(mode: &Mode) {
     let mut item = episode("ep2", 2, "Deux");
     item["RunTimeTicks"] = json!(900_000_000);
+    // Le logo de la SÉRIE, comme Jellyfin le joint à un épisode.
+    item["ParentLogoItemId"] = json!("serie1");
+    item["ParentLogoImageTag"] = json!("lg");
     item["UserData"] = json!({ "PlaybackPositionTicks": 300_000_000 });
     item["Trickplay"] = json!({ "src2": { "320": { "Width": 320, "Height": 180, "TileWidth": 10, "TileHeight": 10,
         "ThumbnailCount": 100, "Interval": 10_000 } } });
@@ -60,6 +63,11 @@ fn an_episode_comes_with_its_tracks_its_resume_and_its_neighbours() {
         assert_eq!(watch["previousEpisode"]["itemId"], "ep1");
         assert_eq!(watch["nextEpisode"]["title"], "S01E03 — Trois");
         assert_eq!(watch["nextEpisode"]["description"], "Un résumé & plus");
+        let logo = watch["logoUrl"].as_str().unwrap_or_default();
+        assert!(
+            logo.contains("/Items/serie1/Images/Logo?maxHeight=320&quality=90&tag=lg"),
+            "le logo de la série, à l'adresse de la fiche : {logo}"
+        );
         let poster = watch["posterUrl"].as_str().unwrap_or_default();
         assert!(
             poster.contains("/Items/serie1/Images/Backdrop?maxWidth=1920&quality=80"),
@@ -81,6 +89,25 @@ fn a_film_has_no_episode_line_and_no_neighbours() {
             mode.sent_lines().iter().all(|line| !line.contains("/Shows/")),
             "aucun voisin demandé"
         );
+    }
+}
+
+#[test]
+fn a_film_shows_its_own_logo_and_one_without_is_written() {
+    for mode in both_modes() {
+        let film = json!({ "Id": "film2", "Type": "Movie", "Name": "Nosferatu", "ImageTags": { "Logo": "own" } });
+        mode.answer(HttpMethod::Get, "/Items/film2", 200, &film.to_string());
+        let watch = mode.ask(json!({ "type": "watchItem", "itemId": "film2" }));
+        let logo = watch["logoUrl"].as_str().unwrap_or_default();
+        assert!(
+            logo.contains("/Items/film2/Images/Logo?maxHeight=320&quality=90&tag=own"),
+            "{}: {logo}",
+            mode.name
+        );
+        let bare = json!({ "Id": "film3", "Type": "Movie", "Name": "Sans logo", "ImageTags": { "Primary": "p" } });
+        mode.answer(HttpMethod::Get, "/Items/film3", 200, &bare.to_string());
+        let watch = mode.ask(json!({ "type": "watchItem", "itemId": "film3" }));
+        assert!(watch["logoUrl"].is_null(), "pas de logo : le titre s'écrit");
     }
 }
 

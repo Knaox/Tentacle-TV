@@ -214,6 +214,31 @@ fn hors_ligne_manuel_un_titre_garde_se_lit_sans_qu_aucune_requete_ne_parte() {
 }
 
 #[test]
+fn hors_ligne_le_logo_de_la_seance_est_celui_que_l_appareil_garde() {
+    let bench = kept_then_manual();
+    let watch = |bench: &Bench| {
+        let reply = bench
+            .host
+            .ask(json!({ "domain": "playback", "type": "watchItem", "itemId": FILM }));
+        assert_eq!(reply["status"], "ok", "{reply}");
+        reply["data"].clone()
+    };
+    assert!(
+        watch(&bench)["logoUrl"].is_null(),
+        "sans logo gardé : le titre s'écrit (L-4)"
+    );
+    bench
+        .files
+        .write_bytes(&format!("{ROOT}/meta/{FILM}/logo.png"), b"png")
+        .expect("écrit");
+    let url = watch(&bench)["logoUrl"].as_str().unwrap_or_default().to_owned();
+    assert!(
+        url.starts_with("file://") && url.ends_with(&format!("/meta/{FILM}/logo.png")),
+        "le logo gardé, jamais une adresse du serveur : {url}"
+    );
+}
+
+#[test]
 fn en_mode_manuel_le_transport_lui_meme_se_tait() {
     let bench = kept_then_manual();
     let context = bench.host.context();

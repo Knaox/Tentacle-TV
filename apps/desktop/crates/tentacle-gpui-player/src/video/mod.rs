@@ -20,6 +20,7 @@ mod inner;
 mod load;
 pub mod mpv;
 mod options;
+mod pip_cover;
 mod pip_link;
 #[cfg(target_os = "linux")]
 mod pip_linux;

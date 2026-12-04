@@ -13,6 +13,7 @@
 //! est retenue sur l'appareil (`remembered.rs`).
 
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub mod cover;
 pub mod geometry;
 pub mod remembered;
 #[cfg_attr(not(any(target_os = "linux", windows)), allow(dead_code))]
@@ -131,6 +132,8 @@ pub(crate) enum PipSignal {
     /// macOS : la fenêtre PiP a changé de place — ses bords tirables peuvent changer.
     #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     Moved,
+    /// Le pointeur ENTRE dans la fenêtre PiP : la page dessous lâche son survol (L-2, `cover.rs`).
+    PointerIn,
     /// Linux : le compositeur a posé la fenêtre à cette taille (points), sur un écran à cette
     /// échelle ; l'image la suit.
     #[cfg_attr(not(target_os = "linux"), allow(dead_code))]

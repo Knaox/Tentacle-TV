@@ -116,6 +116,7 @@ pub(super) fn watch_of(item_id: &str, source: &OfflineLocalSource) -> PlaybackWa
         runtime_seconds: source.runtime_ticks.map(|ticks| ticks as f64 / TICKS_PER_SECOND),
         resume_seconds: Some(start_seconds(source)),
         poster_url: None,
+        logo_url: None,
         media_source_id: None,
         audio_tracks: Vec::new(),
         subtitle_tracks: Vec::new(),
@@ -160,8 +161,7 @@ pub(super) fn load_local(watch: &PlaybackWatchItem, source: &OfflineLocalSource)
     }
 }
 
-/// La progression à ranger (`localPlaybackState` du moteur) : `None` tant qu'il n'y a rien à
-/// dire (position nulle, pas vu).
+/// La progression à ranger (`localPlaybackState` du moteur) : `None` sans rien à dire (nulle, pas vue).
 pub(super) fn progress(item_id: &str, seconds: f64, duration: Option<f64>) -> Option<OfflineLocalIntent> {
     let state = local_playback_state(seconds, duration.unwrap_or(0.0), None);
     (state.ticks > 0.0 || state.played).then(|| OfflineLocalIntent::SavePlaybackState {

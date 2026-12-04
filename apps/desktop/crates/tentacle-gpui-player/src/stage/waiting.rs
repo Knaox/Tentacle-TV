@@ -99,7 +99,7 @@ impl PlayerStage {
                 title: watch
                     .map(|watch| SharedString::from(watch.title.clone()))
                     .or_else(|| known.title.clone()),
-                subtitle: view.subtitle.clone().or_else(|| known.subtitle.clone()),
+                subtitle: view.heading.subtitle.clone().or_else(|| known.subtitle.clone()),
                 before_stream,
             }))
             .child(back_pill().on_click(cx.listener(|stage, _, _, cx| stage.leave(cx))))

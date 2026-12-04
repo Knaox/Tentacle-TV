@@ -31,7 +31,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Instant;
 
-use gpui::{Bounds, Pixels, SharedString, Size};
+use gpui::{Bounds, Pixels, Size};
 
 pub use presence::Presence;
 
@@ -40,8 +40,8 @@ pub use presence::Presence;
 pub struct View {
     /// L'aire du lecteur (la fenêtre sous le bandeau), en points.
     pub size: Size<Pixels>,
-    pub title: SharedString,
-    pub subtitle: Option<SharedString>,
+    /// L'en-tête : titre ou logo, ligne d'épisode, « Lecture locale ».
+    pub heading: top::Heading,
     pub paused: bool,
     pub position: f64,
     pub duration: f64,

@@ -145,7 +145,7 @@ pub fn stage(cx: &mut App) -> Entity<PlayerStage> {
 /// Pose la scène et sa route. « Lire » d'une carte ou d'une fiche = `route::navigate("/watch/<id>", cx)`.
 pub(crate) fn install(cx: &mut App) {
     stage(cx);
-    pip::space_in_app(cx);
+    pip::install(cx);
     route::register_with(cx, "/watch/:itemId", Chrome::Stage, |route, params, window, cx| {
         let stage = stage(cx);
         let target = WatchTarget::of(route, params);

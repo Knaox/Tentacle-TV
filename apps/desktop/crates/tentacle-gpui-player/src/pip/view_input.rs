@@ -19,6 +19,16 @@ impl PipView {
         window.viewport_size()
     }
 
+    /// Le pointeur entre dans la fenêtre ou en sort : les commandes paraissent ou s'effacent ;
+    /// entré, la page dessous lâche son survol (L-2, `cover.rs`).
+    pub(super) fn on_hover_changed(&mut self, hovered: &bool, _: &mut Window, cx: &mut Context<Self>) {
+        self.hovered = *hovered;
+        if *hovered {
+            self.signal(PipSignal::PointerIn);
+        }
+        cx.notify();
+    }
+
     pub(super) fn on_surface_down(&mut self, event: &MouseDownEvent, window: &mut Window, _: &mut Context<Self>) {
         if event.click_count >= 2 {
             self.send(PipAction::Restore);

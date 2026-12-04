@@ -4944,6 +4944,7 @@
 "player:loadFailed":"Playback could not start. Check the server or try again.",
 "player:loading":"Loading…",
 "player:loadingMedia":"Loading {{title}}…",
+"player:localPlayback":"Local playback",
 "player:mediaMissingHint":"The downloaded file is no longer on disk. Retry will restart playback — streaming if the server is reachable.",
 "player:mediaMissingTitle":"File not found",
 "player:mpvError":"mpv error: {{error}}",

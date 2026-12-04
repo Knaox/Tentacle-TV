@@ -8,7 +8,9 @@
 use serde_json::Value;
 
 use super::WatchItem;
-use super::media::{audio_tracks, episode_card, playback_titles, poster_url, resume_start_seconds, subtitle_tracks};
+use super::media::{
+    audio_tracks, episode_card, logo_url, playback_titles, poster_url, resume_start_seconds, subtitle_tracks,
+};
 use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::jellyfin::{JellyfinClient, JellyfinError, JellyfinRequest};
@@ -96,6 +98,7 @@ pub async fn load_watch_item(context: &CoreContext, item_id: &str) -> Result<Wat
             .map(|ticks| ticks / TICKS_PER_SECOND),
         resume_seconds: resume_start_seconds(&item),
         poster_url: poster_url(&addressing, &item),
+        logo_url: logo_url(&addressing, &item),
         audio_tracks: audio_tracks(&streams),
         subtitle_tracks: subtitles,
         default_audio_index: source

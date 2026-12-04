@@ -1,12 +1,46 @@
 //! Le HAUT de l'habillage (`GlassTopBar`) : le rond de sortie à l'encre (44 px, la flèche de
-//! 24 px) et l'en-tête — le titre (Bricolage 17 / 650) et sa ligne d'épisode (13 px).
+//! 24 px) et l'en-tête — le LOGO du titre comme sur la fiche, sinon le titre (Bricolage 17 / 650),
+//! et sa ligne d'épisode (13 px) ; à droite, la marque « Lecture locale » d'un fichier lu depuis
+//! l'appareil.
 
-use gpui::{App, Div, IntoElement, ParentElement, SharedString, Stateful, Styled, Window, div, px};
-use tentacle_gpui_kit::theme::{self, ShadowLayer, WEIGHT_650, hex_alpha};
-use tentacle_gpui_kit::{Icon, icon, t};
+use gpui::{App, Div, IntoElement, ObjectFit, ParentElement, SharedString, Stateful, Styled, Window, div, px, size};
+use tentacle_client::PlaybackWatchItem;
+use tentacle_gpui_kit::images::{self, ImageBox, Placeholder};
+use tentacle_gpui_kit::theme::{self, ShadowLayer, WEIGHT_650, WEIGHT_MEDIUM, hex_alpha};
+use tentacle_gpui_kit::{Icon, bench, icon, t};
 
 use super::buttons::{Tone, ink_button};
 use super::tokens::{GAP, ORB, fg, fg_2, ink};
+
+/// La boîte du logo (L-4) : la hauteur du rond de sortie, à peu près — l'en-tête ne
+/// grandit presque pas ; un logo étroit s'y cale à gauche, un logo large y est borné en largeur.
+const LOGO_BOX: (f32, f32) = (240.0, 40.0);
+
+/// Ce que l'en-tête dit du titre en lecture.
+#[derive(Clone, Debug, Default)]
+pub struct Heading {
+    /// Le film, ou la série d'un épisode.
+    pub title: SharedString,
+    /// « S01E02 — Nom » d'un épisode.
+    pub subtitle: Option<SharedString>,
+    /// Le logo du titre (L-4) — l'adresse que donne le moteur, la même que la fiche.
+    pub logo: Option<String>,
+    /// Lu depuis un fichier GARDÉ sur l'appareil (`PlaybackOrigin::Device` du moteur, L-3).
+    pub local: bool,
+}
+
+impl Heading {
+    pub fn of(watch: Option<&PlaybackWatchItem>, local: bool) -> Self {
+        Self {
+            title: watch.map(|watch| watch.title.clone()).unwrap_or_default().into(),
+            subtitle: watch
+                .and_then(|watch| watch.episode_line.clone())
+                .map(SharedString::from),
+            logo: watch.and_then(|watch| watch.logo_url.clone()),
+            local,
+        }
+    }
+}
 
 /// Le rond de sortie (`.lgp-orb`, variante `ink`) ; le geste se pose sur ce qu'il rend.
 pub fn orb(window: &mut Window, cx: &mut App) -> Stateful<Div> {
@@ -37,20 +71,43 @@ pub fn lift_shadow() -> Vec<gpui::BoxShadow> {
     theme::box_shadow(&[layer(6.0, 18.0, 0.2), layer(1.0, 3.0, 0.16)])
 }
 
-/// `.lgp-heading` : le titre et, s'il y en a une, la ligne d'épisode.
-pub fn heading(title: SharedString, subtitle: Option<SharedString>) -> impl IntoElement {
-    let mut heading = div().min_w_0().flex().flex_col().gap(px(2.0)).child(
-        div()
+/// `.lgp-heading` : le logo du titre — une fois DÉCODÉ : jusque-là, et s'il n'y en a pas ou qu'il
+/// échoue, le titre écrit (jamais un en-tête vide) — puis, s'il y en a une, la ligne d'épisode.
+pub fn heading(heading: &Heading, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    let display = size(px(LOGO_BOX.0), px(LOGO_BOX.1));
+    // Gardé en service tant que l'en-tête le demande : chargé sans attendre d'être peint.
+    let logo = heading
+        .logo
+        .clone()
+        .filter(|url| images::keep(url, display, true, window, cx).is_some());
+    let name = match logo {
+        Some(url) => div()
+            .relative()
+            .w(display.width)
+            .h(display.height)
+            .children(bench::probe("player.title-logo"))
+            .child(
+                ImageBox::new("player-title-logo", Some(url))
+                    .display_size(display)
+                    .placeholder(Placeholder::None)
+                    .object_fit(ObjectFit::Contain)
+                    .object_left()
+                    .eager(),
+            ),
+        None => div()
+            .relative()
+            .children(bench::probe("player.title-text"))
             .truncate()
             .font_family(theme::FONT_DISPLAY)
             .text_size(px(17.0))
             .line_height(px(20.4))
             .font_weight(WEIGHT_650)
             .text_color(fg())
-            .child(title),
-    );
-    if let Some(subtitle) = subtitle {
-        heading = heading.child(
+            .child(heading.title.clone()),
+    };
+    let mut column = div().min_w_0().flex().flex_col().gap(px(2.0)).child(name);
+    if let Some(subtitle) = heading.subtitle.clone() {
+        column = column.child(
             div()
                 .truncate()
                 .text_size(px(13.0))
@@ -59,7 +116,35 @@ pub fn heading(title: SharedString, subtitle: Option<SharedString>) -> impl Into
                 .child(subtitle),
         );
     }
-    heading
+    column
+}
+
+/// « Lecture locale » (L-3) : une pastille d'encre, l'icône du disque et le mot — jamais l'icône
+/// seule. Discrète : 12 points, le second ton ; lisible sur n'importe quelle image (l'encre).
+pub fn local_mark(heading: &Heading) -> Option<Div> {
+    heading.local.then(|| {
+        div()
+            .relative()
+            .children(bench::probe("player.local-mark"))
+            .flex_none()
+            .flex()
+            .items_center()
+            .gap(px(6.0))
+            .h(px(30.0))
+            .px(px(12.0))
+            .rounded_full()
+            .bg(ink())
+            .shadow(lift_shadow())
+            .child(icon(Icon::HardDrive, px(15.0), fg_2()))
+            .child(
+                div()
+                    .text_size(px(12.0))
+                    .line_height(px(16.0))
+                    .font_weight(WEIGHT_MEDIUM)
+                    .text_color(fg_2())
+                    .child(t!("player:localPlayback")),
+            )
+    })
 }
 
 /// `.lgp-top__lead` : le rond puis l'en-tête, à 12 px.

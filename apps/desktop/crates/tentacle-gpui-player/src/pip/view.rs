@@ -44,7 +44,7 @@ pub struct PipView {
     /// Le verre natif (macOS 26, allumé d'office) : lecture à l'encre, progression blanche.
     pub(super) plain: bool,
     /// Le pointeur est sur la fenêtre.
-    hovered: bool,
+    pub(super) hovered: bool,
     /// Linux : où l'appui a commencé (le glisser se mesure au lâcher).
     #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     pub(super) drag_from: Option<Point<Pixels>>,
@@ -278,10 +278,7 @@ impl Render for PipView {
             .relative()
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::on_key))
-            .on_hover(cx.listener(|this, hovered: &bool, _, cx| {
-                this.hovered = *hovered;
-                cx.notify();
-            }))
+            .on_hover(cx.listener(Self::on_hover_changed))
             .on_scroll(cx.listener(Self::on_wheel))
             .on_mouse_up(MouseButton::Left, cx.listener(Self::on_up))
             .on_mouse_up_out(MouseButton::Left, cx.listener(Self::on_up))

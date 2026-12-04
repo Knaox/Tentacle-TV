@@ -239,7 +239,11 @@ impl PipWindow {
         self.panel.setTitle(&NSString::from_str(caption(mode)));
         match mode {
             PipMode::Docked => {
-                self.panel.setCollectionBehavior(NSWindowCollectionBehavior::Default);
+                // Fille de la fenêtre de l'application, sur SON Space — plein écran compris (L-1) :
+                // `FullScreenAuxiliary` (que la fenêtre PopUp de GPUI porte à sa naissance, et que
+                // `Default` lui retirait) l'admet dans le Space plein écran de sa mère.
+                self.panel
+                    .setCollectionBehavior(NSWindowCollectionBehavior::FullScreenAuxiliary);
                 if self.docking.is_none() {
                     let dock = self.dock.clone();
                     self.docking = Some(Docking::start(&self.ops, &self.panel, &self.main, dock));

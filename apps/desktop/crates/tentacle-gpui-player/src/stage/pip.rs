@@ -10,10 +10,12 @@ use super::PlayerStage;
 use crate::contract::{PipMode, PipRequest};
 use crate::pip::PipLabels;
 
+mod cover;
+
 /// Une lecture réduite en incrustation.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct PipSession {
-    /// Le lecteur était en plein écran : il y revient au retour.
+    /// Le lecteur a QUITTÉ le plein écran pour le PiP : il y revient au retour.
     fullscreen: bool,
 }
 
@@ -32,7 +34,7 @@ impl PlayerStage {
         if !playing.player.read(cx).supports_pip() {
             return;
         }
-        let fullscreen = window.is_fullscreen();
+        let fullscreen = super::fullscreen_scope::leaves_for_pip(window.is_fullscreen());
         // Linux : la fenêtre PiP s'ouvre sur l'écran de l'application, et l'image s'envolera de sa
         // place dans CETTE fenêtre (lue avant de quitter le plein écran), puis y reviendra — la
         // scène la redit à chacun de ses changements tant que le PiP est ouvert.
@@ -60,6 +62,7 @@ impl PlayerStage {
             title: pip_title(playing, cx),
         };
         let player = playing.player.clone();
+        crate::video::Player::set_pip_page(window);
         player.update(cx, |player, cx| player.enter_pip(request, &labels, cx));
         if !player.read(cx).state().pip_active {
             // La fenêtre PiP n'a pas pu s'ouvrir : rien ne change.
@@ -168,13 +171,19 @@ fn pip_title(playing: &super::Playing, cx: &gpui::App) -> String {
     }
 }
 
+/// Ce que le PiP pose dans l'application : Espace (pause), et le cache de la page sous lui (L-2).
+pub(super) fn install(cx: &mut gpui::App) {
+    space_in_app(cx);
+    cover::register(cx);
+}
+
 /// Espace dans l'APPLICATION pendant le PiP (`PipControls.tsx`, `onAppKey`) : la fenêtre PiP ne
 /// prend jamais le clavier (panneau non activant), c'est la fenêtre principale qui le reçoit.
 /// Comme la référence : seulement quand rien n'y a le focus — le focus propre au PiP, posé à la
 /// réduction (Espace active un bouton focalisé, s'écrit dans un champ), sans touche de modification, sans répétition, hors chargement. L'avis de GPUI
 /// ne dit pas la répétition : une Espace à moins de 250 ms de la précédente est écartée (tenue,
 /// elle se répète toutes les quelques dizaines de millisecondes).
-pub(super) fn space_in_app(cx: &mut gpui::App) {
+fn space_in_app(cx: &mut gpui::App) {
     let last = std::cell::Cell::new(None::<std::time::Instant>);
     cx.observe_keystrokes(move |event, window, cx| {
         let key = &event.keystroke;

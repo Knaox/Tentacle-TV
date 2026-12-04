@@ -23,7 +23,7 @@ use crate::playback::trickplay::TrickplaySelection;
 
 pub use episodes::{EpisodesPanel, EpisodesRow, EpisodesSeason, load_episodes_panel, runtime_label};
 pub use load::load_watch_item;
-pub use media::{WatchEpisode, WatchTrack, strip_overview_html, track_label};
+pub use media::{WatchEpisode, WatchTrack, logo_url, strip_overview_html, track_label};
 
 /// Ce que l'écran du lecteur montre d'un titre.
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -47,6 +47,11 @@ pub struct WatchItem {
     pub resume_seconds: Option<f64>,
     /// Le fond du chargement.
     pub poster_url: Option<String>,
+    /// Le LOGO du titre (ou de sa série), la même image que la fiche (`library::detail::images`) ;
+    /// l'en-tête du lecteur le montre à la place du titre écrit (L-4). Hors ligne : celui que
+    /// l'appareil garde. `null` : pas de logo, le titre s'écrit.
+    #[serde(default)]
+    pub logo_url: Option<String>,
     pub media_source_id: Option<String>,
     pub audio_tracks: Vec<WatchTrack>,
     pub subtitle_tracks: Vec<WatchTrack>,
