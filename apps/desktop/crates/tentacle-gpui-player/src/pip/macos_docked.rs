@@ -129,6 +129,18 @@ impl PipWindow {
         Some(spot)
     }
 
+    /// L-2 : la fenêtre PiP vue du contenu de la fenêtre de l'application (points, origine en
+    /// haut à gauche de ce contenu), bornée à lui — là où la page ne doit rien sentir du pointeur
+    /// (`cover.rs`). `None` : cachée (ancrée, la principale ailleurs), ou hors de la fenêtre.
+    pub fn cover_in_page(&self) -> Option<Box2> {
+        let mtm = MainThreadMarker::new().filter(|_| self.panel.isVisible())?;
+        let content = to_rules(
+            self.main.contentRectForFrameRect(self.main.frame()),
+            primary_height(mtm),
+        );
+        super::cover::cover_in_page(&self.current(), &content)
+    }
+
     /// La zone de la page de l'application à l'écran (repère des règles) — bancs.
     #[cfg_attr(not(feature = "bench"), allow(dead_code))]
     pub fn page(&self) -> Option<Box2> {

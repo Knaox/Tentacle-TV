@@ -218,7 +218,13 @@ impl Player {
     }
 
     pub(crate) fn on_pip_signal(&mut self, signal: PipSignal, cx: &mut Context<Self>) {
+        // macOS : le cache de la page suit le PiP (L-2, `pip_cover.rs`).
+        #[cfg(target_os = "macos")]
+        if matches!(signal, PipSignal::Moved | PipSignal::Resized) {
+            Self::refresh_page(cx);
+        }
         match signal {
+            PipSignal::PointerIn => return Self::release_page_pointer(cx),
             PipSignal::Action(PipAction::Restore) => return self.grow_back(cx),
             PipSignal::Action(PipAction::Close) => return self.exit_pip(false, cx),
             PipSignal::Action(PipAction::TogglePlay) => {
