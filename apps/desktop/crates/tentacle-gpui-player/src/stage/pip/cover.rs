@@ -3,7 +3,7 @@
 //! compris —, OPAQUE au pointeur (`occlude` : ni survol, ni clic, ni molette dessous), curseur
 //! flèche, exactement à la place du PiP. Rien n'y est peint.
 
-use gpui::{AnyElement, App, CursorStyle, InteractiveElement, IntoElement, Styled, Window, div};
+use gpui::{AnyElement, App, CursorStyle, InteractiveElement, IntoElement, ParentElement, Styled, Window, div};
 use tentacle_gpui_kit::layers;
 
 use super::super::GlobalStage;
@@ -29,6 +29,7 @@ fn layer(_: &mut Window, cx: &mut App) -> Option<AnyElement> {
             .h(at.size.height)
             .cursor(CursorStyle::Arrow)
             .occlude()
+            .children(tentacle_gpui_kit::bench::probe("player.pip-cover"))
             .into_any_element(),
     )
 }

@@ -22,7 +22,7 @@ pub(crate) fn cover_in_page(pip: &Box2, content: &Box2) -> Option<Box2> {
     let top = pip.y.max(content.y);
     let right = (pip.x + pip.width).min(content.x + content.width);
     let bottom = (pip.y + pip.height).min(content.y + content.height);
-    (right > left && bottom > top).then(|| Box2 {
+    (right > left && bottom > top).then_some(Box2 {
         x: left - content.x,
         y: top - content.y,
         width: right - left,
