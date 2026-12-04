@@ -21,6 +21,7 @@ import { rowsByIds } from "../index/indexQueries";
 import { normalizeId } from "../jellyfin/musicJellyfin";
 import { noteArrival, topPlaceAt } from "../listOrder/addedDates";
 import { insertAt, underPlaylistLock, type PlaylistResult } from "../playlists/playlistService";
+import { readNewTracks } from "../playlists/playlistSettingsStore";
 import { rankForInsert } from "./sourceBinding";
 import { bound, ranksByItem, removedAt } from "./sourceRecord";
 import { readPlaylistSource, savePlaylistSource } from "./sourceStore";
@@ -38,9 +39,11 @@ export function insertFromHost(userId: string, playlistId: string, itemIds: stri
     playlistId,
     ids,
     async (before) => {
-      // Un ajout de l'utilisateur demandé en tête qui arrive : sous les titres ajoutés en tête depuis sa demande (L-8).
+      // Un ajout de l'utilisateur qui arrive : là où la playlist fait entrer ses nouveaux titres (`newTracksPlace.ts`)
+      // — en tête, sous les titres ajoutés en tête depuis sa demande (L-8) ; en bas, à la fin.
       const asked = async (): Promise<number> => {
         if (!userAdd || position !== 0) return position;
+        if ((await readNewTracks(playlistId)) === "bottom") return before.length;
         return topPlaceAt(playlistId, before.map((e) => e.itemId), addedAt!).catch(() => position);
       };
       const record = await readPlaylistSource(playlistId).catch(() => null);

@@ -395,6 +395,11 @@ export const SERVER_CAPABILITIES = {
    *  aucune section « Familles du serveur » dans l'administration, les familles ne naissent que
    *  d'une invitation acceptée, comme avant. */
   "family.adminFamilies": "1.50.0",
+  /** Vague 4L (L-8) : où entrent les nouveaux titres d'une playlist (`top` | `bottom`, en tête par défaut), un
+   *  réglage DE LA PLAYLIST appliqué par le serveur à tout ajout, l'extension comprise
+   *  (`PUT /api/music/playlists/:id/new-tracks`, `newTracks` de la playlist). Sans elle : pas de réglage, en tête
+   *  (`music.addOnTop`). */
+  "music.newTracksPlace": "1.50.0",
 } as const satisfies Record<string, string>;
 
 export type ServerCapability = keyof typeof SERVER_CAPABILITIES;

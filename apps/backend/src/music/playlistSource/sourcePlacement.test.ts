@@ -11,12 +11,14 @@ import { resetPlaylistMemoForTests } from "../playlists/playlistJellyfin";
 import type { PlaylistSourceRecord } from "./sourceRecord";
 import { insertFromHost } from "./sourcePlacement";
 
-const { jf, store, index, dates } = vi.hoisted(() => ({
+const { jf, store, index, dates, settings } = vi.hoisted(() => ({
   jf: { items: [] as string[] },
   store: new Map<string, PlaylistSourceRecord>(),
   index: new Map<string, IndexRow>(),
   /** Les dates d'entrée gardées par Tentacle (`music_list_added`). */
   dates: new Map<string, number>(),
+  /** Le réglage de la playlist (`music.newTracksPlace`). */
+  settings: { newTracks: "top" as "top" | "bottom" },
 }));
 
 vi.mock("../jellyfin/musicJellyfin", async (original) => ({
@@ -43,6 +45,7 @@ vi.mock("../listOrder/addedDates", async () => {
     topPlaceAt: async (_playlistId: string, before: readonly string[], at: number) => leadingAfter(before, dates, at),
   };
 });
+vi.mock("../playlists/playlistSettingsStore", () => ({ readNewTracks: async () => settings.newTracks, forgetPlaylistSettings: async () => undefined }));
 vi.mock("../events/musicLiveEvents", () => ({ tellPlaylistChanged: () => undefined }));
 vi.mock("./sourceStore", () => ({
   readPlaylistSource: async (id: string) => store.get(id) ?? null,
@@ -74,6 +77,7 @@ beforeEach(() => {
   store.clear();
   index.clear();
   dates.clear();
+  settings.newTracks = "top";
 });
 
 describe("une arrivée dans une playlist importée", () => {
@@ -153,6 +157,13 @@ describe("une arrivée dans une playlist importée", () => {
     indexed("s4", "S4");
     await insertFromHost(USER, PL, ["s4"], 0, undefined, 150);
     expect(jf.items).toEqual(["a", "s4", "s1", "s3"]);
+  });
+
+  it("une playlist réglée « nouveaux titres en bas » : l'ajout de l'utilisateur qui arrive va à la fin (L-8)", async () => {
+    settings.newTracks = "bottom";
+    jf.items = ["a", "s1"];
+    await insertFromHost(USER, PL, ["s2"], 0, undefined, 150);
+    expect(jf.items).toEqual(["a", "s1", "s2"]);
   });
 
   it("un titre que rien ne relie à la source : la position donnée, comme avant", async () => {

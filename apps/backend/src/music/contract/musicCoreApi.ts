@@ -37,8 +37,13 @@ export const MUSIC_ROUTES = {
   playlists: "/api/music/playlists",
   /** GET /:id ; PATCH /:id { name?, description? } (la description : `music.playlistManage`) ; DELETE /:id */
   playlist: "/api/music/playlists/:id",
-  /** POST /:id/entries { itemIds, position? } — insère à une position (fin si absente). */
+  /**
+   * POST /:id/entries { itemIds, position? } — insère à une position (fin si absente). Serveur `music.newTracksPlace` :
+   * à la position 0 (« un ajout »), là où la playlist fait entrer ses nouveaux titres ; `place` (`top` | `end`) l'impose.
+   */
   playlistEntries: "/api/music/playlists/:id/entries",
+  /** PUT /:id/new-tracks { place: `top` | `bottom` } — où entrent les nouveaux titres (`music.newTracksPlace`). */
+  playlistNewTracks: "/api/music/playlists/:id/new-tracks",
   /** PATCH /:id/entries/:entryId { position } — déplace ; DELETE — retire. */
   playlistEntry: "/api/music/playlists/:id/entries/:entryId",
   /** POST { recordings: Mbid[] } — retrouve des éléments audio par MBID d'enregistrement. */
