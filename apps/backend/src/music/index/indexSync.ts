@@ -148,6 +148,22 @@ async function fetchByIds(ids: string[]): Promise<JfItem[]> {
   return out;
 }
 
+/**
+ * Des titres DÉJÀ indexés relus chez Jellyfin, en silence (aucune annonce, aucun évènement) : le plan de la musique
+ * gardée lit la taille d'AUJOURD'HUI. L'index ne suit Jellyfin que par les sockets des appareils connectés : un
+ * fichier remplacé (meilleure qualité) app fermée et aucun appareil en ligne gardait son ancienne taille, et
+ * l'appareil ne regardait jamais la nouvelle version (vague 4L, L-10). Sans évènement : un `music:*` ferait relire
+ * le plan, qui relirait l'index — une boucle.
+ */
+export async function refreshTrackRows(ids: readonly string[]): Promise<void> {
+  const library = await getMusicLibrary();
+  if (!library || ids.length === 0) return;
+  const known = await rowsByIds([...ids]);
+  const items = (await fetchByIds([...known.keys()])).filter((i) => i.Type === "Audio" && under(library, i.Path));
+  const rows = items.map(rowFromItem).filter((r): r is IndexRow => r !== null);
+  if (rows.length > 0) await upsertRows(rows, await currentGeneration());
+}
+
 export interface IncrementalResult {
   added: IndexRow[];
   updated: IndexRow[];
