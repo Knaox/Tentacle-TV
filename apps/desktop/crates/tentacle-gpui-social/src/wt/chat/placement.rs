@@ -3,12 +3,16 @@
 //! bulle après un vrai glisser ne l'ouvre pas) ; le panneau, ancré en bas à droite, se
 //! REDIMENSIONNE par la poignée de son coin supérieur gauche — tirer vers le haut et la gauche
 //! l'agrandit —, borné à 300-560 × 380-760 et jamais plus grand que la fenêtre.
+//! Clic ou glisser : la règle du moteur (`WtChatPress`) — rien ne bouge sous le seuil, et c'est au
+//! RELÂCHER que la bulle s'ouvre (K-12 : l'appui posait la surface de capture, qui cachait la bulle
+//! à son propre clic, et un tremblement d'un point la déplaçait).
 //! Écarts : la taille n'est pas gardée d'un lancement à l'autre (`wt_chat_panel_size`), et le
 //! rappel dans la fenêtre se fait d'un coup (pas le ressort de 0,3 s).
 use gpui::{
     Context, Div, InteractiveElement, MouseButton, MouseDownEvent, MouseMoveEvent, Pixels, Point, Size, Styled, Window,
     div, point, px, size,
 };
+use tentacle_client::{WtChatPress, WtChatPressEnd};
 
 use super::Chat;
 
@@ -16,8 +20,6 @@ const MIN_W: f32 = 300.0;
 const MAX_W: f32 = 560.0;
 const MIN_H: f32 = 380.0;
 const MAX_H: f32 = 760.0;
-/// Au-delà de 3 points, c'est un glisser (le seuil de framer).
-const DRAG_THRESHOLD: f32 = 3.0;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum GrabKind {
@@ -28,7 +30,9 @@ pub(super) enum GrabKind {
 #[derive(Clone, Copy)]
 pub(super) struct Grab {
     kind: GrabKind,
-    from: Point<Pixels>,
+    press: WtChatPress,
+    /// Un clic (sans glisser) ouvre le panneau : l'appui vient de la bulle.
+    opens: bool,
     offset: Point<Pixels>,
     size: Size<Pixels>,
 }
@@ -39,8 +43,6 @@ pub(super) struct Placement {
     pub offset: Point<Pixels>,
     pub size: Size<Pixels>,
     pub grab: Option<Grab>,
-    /// Le dernier geste était un vrai glisser : le clic qui suit ne compte pas.
-    pub dragged: bool,
 }
 
 impl Default for Placement {
@@ -49,7 +51,6 @@ impl Default for Placement {
             offset: point(px(0.0), px(0.0)),
             size: size(px(super::PANEL_W), px(super::PANEL_H)),
             grab: None,
-            dragged: false,
         }
     }
 }
@@ -64,30 +65,36 @@ fn clamp_size(wanted: Size<Pixels>, window: Size<Pixels>) -> Size<Pixels> {
 }
 
 impl Chat {
-    /// Le geste commence (bulle, en-tête ou poignée).
-    pub(super) fn grab(&mut self, kind: GrabKind, event: &MouseDownEvent, cx: &mut Context<Self>) {
+    /// Le geste commence (bulle, en-tête ou poignée) ; `opens` : un clic ouvre le panneau (la bulle).
+    pub(super) fn grab(&mut self, kind: GrabKind, opens: bool, event: &MouseDownEvent, cx: &mut Context<Self>) {
         self.place.grab = Some(Grab {
             kind,
-            from: event.position,
+            press: WtChatPress::start(
+                f64::from(f32::from(event.position.x)),
+                f64::from(f32::from(event.position.y)),
+            ),
+            opens,
             offset: self.place.offset,
             size: self.place.size,
         });
-        self.place.dragged = false;
         cx.stop_propagation();
         cx.notify();
     }
 
     fn follow(&mut self, event: &MouseMoveEvent, window: &Window, cx: &mut Context<Self>) {
-        let Some(grab) = self.place.grab else { return };
+        let Some(grab) = self.place.grab.as_mut() else { return };
         // Le relâcher a pu arriver avant la surface de capture : plus de bouton enfoncé, le geste est fini.
         if event.pressed_button != Some(MouseButton::Left) {
             self.release(window, cx);
             return;
         }
-        let delta = event.position - grab.from;
-        if f32::from(delta.x).abs() > DRAG_THRESHOLD || f32::from(delta.y).abs() > DRAG_THRESHOLD {
-            self.place.dragged = true;
-        }
+        let at = event.position;
+        // Sous le seuil, rien ne bouge : l'appui peut encore être un clic.
+        let Some((dx, dy)) = grab.press.moved(f64::from(f32::from(at.x)), f64::from(f32::from(at.y))) else {
+            return;
+        };
+        let delta = point(px(dx as f32), px(dy as f32));
+        let grab = *grab;
         match grab.kind {
             GrabKind::Move => self.place.offset = grab.offset + delta,
             GrabKind::Resize => {
@@ -98,8 +105,16 @@ impl Chat {
         cx.notify();
     }
 
-    fn release(&mut self, window: &Window, cx: &mut Context<Self>) {
-        self.place.grab = None;
+    pub(super) fn release(&mut self, window: &Window, cx: &mut Context<Self>) {
+        // Relâché sans glisser, sur la bulle : c'est le clic qui ouvre le panneau.
+        if self
+            .place
+            .grab
+            .take()
+            .is_some_and(|grab| grab.opens && grab.press.end() == WtChatPressEnd::Click)
+        {
+            self.set_open(true, cx);
+        }
         // Rappel dans la fenêtre (marge 8) : l'ancre est à `right`, `bottom` ; la bulle garde au moins
         // 48 visibles.
         let viewport = window.viewport_size();
@@ -142,7 +157,7 @@ impl Chat {
             .cursor(gpui::CursorStyle::ResizeUpLeftDownRight)
             .on_mouse_down(
                 MouseButton::Left,
-                cx.listener(|chat, event: &MouseDownEvent, _, cx| chat.grab(GrabKind::Resize, event, cx)),
+                cx.listener(|chat, event: &MouseDownEvent, _, cx| chat.grab(GrabKind::Resize, false, event, cx)),
             )
     }
 }

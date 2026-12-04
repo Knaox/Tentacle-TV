@@ -149,6 +149,15 @@ async fn serve(context: &CoreContext, generation: u64, socket: &Rc<dyn Socket>) 
     }
 }
 
+/// Un message que Jellyfin a remis à l'AUTRE socket de l'appareil (celle de Watch Together en
+/// direct) : il vaut ici comme s'il était arrivé sur celle-ci.
+pub fn relayed_message(context: &CoreContext, socket: &Rc<dyn Socket>, text: &str) {
+    let generation = context.read_state(|live: &LiveState| live.running.then_some(live.generation));
+    if let Some(generation) = generation {
+        on_message(context, generation, socket, text);
+    }
+}
+
 fn on_message(context: &CoreContext, generation: u64, socket: &Rc<dyn Socket>, text: &str) {
     let Ok(message) = serde_json::from_str::<Value>(text) else {
         return;
@@ -176,6 +185,11 @@ fn on_message(context: &CoreContext, generation: u64, socket: &Rc<dyn Socket>, t
             if let Some((user_id, carousels)) = relayed {
                 refresh(context, Some(user_id), carousels);
             }
+        }
+        // Jellyfin ne remet un message qu'à UNE socket de l'appareil (la plus récemment active) :
+        // celui de SyncPlay arrivé ici est à Watch Together en direct, qui tient l'autre (K-11).
+        Some(kind) if kind.starts_with("SyncPlay") => {
+            crate::watch_together::direct::channel::on_message(context, socket, text);
         }
         _ => {}
     }

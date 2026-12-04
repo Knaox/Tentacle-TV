@@ -82,7 +82,16 @@ impl PlayerStage {
     fn wt_ask(&self, intent: WatchTogetherIntent, cx: &mut Context<Self>) {
         let client = engine::client(cx);
         cx.spawn(async move |_, _| {
-            let _ = client.ask(intent).await;
+            let kind = serde_json::to_value(&intent)
+                .ok()
+                .and_then(|value| value.get("type").and_then(|kind| kind.as_str().map(str::to_owned)));
+            // Un refus du moteur se voit dans la trace du lecteur (sinon un port inerte ne laisse rien).
+            if let Err(refused) = client.ask(intent).await {
+                crate::video::mpv::trace::line(
+                    "wt",
+                    || serde_json::json!({ "refused": kind, "why": format!("{refused:?}") }),
+                );
+            }
         })
         .detach();
     }
@@ -162,6 +171,7 @@ impl PlayerStage {
         cx.spawn(async move |stage, cx| {
             let intent = WatchTogetherIntent::EngineRender { props: Box::new(props) };
             if let Ok(WatchTogetherAnswer::EngineRender(seat)) = client.ask(intent).await {
+                crate::video::mpv::trace::line("wt", || serde_json::json!({ "seat": format!("{seat:?}") }));
                 let _ = stage.update(cx, |stage, cx| {
                     stage.wt.seat = Some(seat);
                     cx.notify();
@@ -175,6 +185,12 @@ impl PlayerStage {
         if !self.wt.mounted {
             return;
         }
+        crate::video::mpv::trace::line("wt", || {
+            let kind = serde_json::to_value(event)
+                .ok()
+                .and_then(|value| value.get("type").cloned());
+            serde_json::json!({ "event": kind })
+        });
         match event {
             WatchTogetherEvent::Session { view, .. } => {
                 gestures::trace_room(view);

@@ -4,7 +4,7 @@
 use gpui::SharedString;
 use gpui::{
     Animation, AnimationExt, AnyElement, Context, Div, FontWeight, InteractiveElement, IntoElement, ParentElement,
-    StatefulInteractiveElement, Styled, div, prelude::FluentBuilder, px,
+    Styled, div, prelude::FluentBuilder, px,
 };
 use tentacle_client::ChatView;
 use tentacle_gpui_kit::images::{ImageBox, Placeholder};
@@ -29,6 +29,7 @@ pub(super) fn bubble(unread: u32, skin: &Skin, cx: &mut Context<Chat>) -> Div {
             .bg(skin.capsule)
             .shadow(skin.edge())
             .cursor_pointer()
+            .children(tentacle_gpui_kit::bench::probe("wt-chat-bubble"))
             .child(icon(
                 if filled {
                     Icon::ChatCircleTextFill
@@ -56,15 +57,15 @@ pub(super) fn bubble(unread: u32, skin: &Skin, cx: &mut Context<Chat>) -> Div {
             .on_mouse_down(
                 gpui::MouseButton::Left,
                 cx.listener(|chat, event: &gpui::MouseDownEvent, _, cx| {
-                    chat.grab(super::placement::GrabKind::Move, event, cx)
+                    chat.grab(super::placement::GrabKind::Move, true, event, cx)
                 }),
             )
-            // Un clic après un VRAI glisser n'ouvre pas le panneau.
-            .on_click(cx.listener(|chat, _, _, cx| {
-                if !std::mem::take(&mut chat.place.dragged) {
-                    chat.set_open(true, cx);
-                }
-            })),
+            // Un relâcher dans la même image que l'appui (clic bref) : la surface de capture n'est pas
+            // encore peinte, c'est la bulle qui le reçoit.
+            .on_mouse_up(
+                gpui::MouseButton::Left,
+                cx.listener(|chat, _, window, cx| chat.release(window, cx)),
+            ),
     )
 }
 

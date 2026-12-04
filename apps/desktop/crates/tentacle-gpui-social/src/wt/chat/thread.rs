@@ -80,7 +80,7 @@ impl Chat {
                     .on_mouse_down(
                         gpui::MouseButton::Left,
                         cx.listener(|chat, event: &gpui::MouseDownEvent, _, cx| {
-                            chat.grab(super::placement::GrabKind::Move, event, cx)
+                            chat.grab(super::placement::GrabKind::Move, false, event, cx)
                         }),
                     )
                     .font_family(theme::FONT_DISPLAY)
@@ -270,6 +270,7 @@ impl Chat {
             .rounded(theme::RADIUS_2XL)
             .bg(skin.surface)
             .shadow(skin.shadow())
+            .children(tentacle_gpui_kit::bench::probe("wt-chat-panel"))
             .child(head)
             .child(
                 div()
