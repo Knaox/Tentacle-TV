@@ -13,7 +13,7 @@ use crate::pip::PipLabels;
 /// Une lecture réduite en incrustation.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct PipSession {
-    /// Le lecteur était en plein écran : il y revient au retour.
+    /// Le lecteur a QUITTÉ le plein écran pour le PiP : il y revient au retour.
     fullscreen: bool,
 }
 
@@ -32,7 +32,7 @@ impl PlayerStage {
         if !playing.player.read(cx).supports_pip() {
             return;
         }
-        let fullscreen = window.is_fullscreen();
+        let fullscreen = super::fullscreen_scope::leaves_for_pip(window.is_fullscreen());
         // Linux : la fenêtre PiP s'ouvre sur l'écran de l'application, et l'image s'envolera de sa
         // place dans CETTE fenêtre (lue avant de quitter le plein écran), puis y reviendra — la
         // scène la redit à chacun de ses changements tant que le PiP est ouvert.
