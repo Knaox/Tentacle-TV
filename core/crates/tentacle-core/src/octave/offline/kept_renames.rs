@@ -1,5 +1,5 @@
 //! Les identités qui CHANGENT — `music/keptRenames.ts` : une entrée importée que l'extension
-//! rapproche d'une source change de clé (`ext:sillon:imp:<clé>` → `ext:sillon:ytm:t:<vidéo>`) ;
+//! rapproche d'une source change de clé (`ext:<extension>:imp:<clé>` → `ext:<extension>:<source>:<id>`) ;
 //! l'extension le dit dans ses attentes (`formerIds`, contrat additif). Sans cela, la copie gardée
 //! sous l'ancienne clé n'était plus reconnue, et la tenue à jour la gardait une seconde fois.
 

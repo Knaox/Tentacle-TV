@@ -5,7 +5,7 @@
 //! retirer en dernier : jamais un titre sans fichier. QUAND un passage part : `offline_sync_auto.rs`.
 //!
 //! - Une playlist de la bibliothèque se lit avec les titres que l'extension tient encore pour elle :
-//!   un titre ajouté par l'extension (Sillon) se garde aussitôt, depuis sa route `offline` (K-4).
+//!   un titre ajouté par l'extension de musique se garde aussitôt, depuis sa route `offline` (K-4).
 //! - Les identités qui changent (`formerIds`) et la version Jellyfin d'un titre d'ailleurs, lue dans
 //!   la playlist relue (`sync_twins`), sont les JUMEAUX : la copie d'hier part après celle d'aujourd'hui.
 //! - Au relevé complet, un titre en échec que quelque chose retient repart (K-5, `sync_retry`).

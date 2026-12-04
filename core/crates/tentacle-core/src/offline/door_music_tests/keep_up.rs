@@ -203,3 +203,89 @@ fn reglage_coupe_ou_session_de_profil_rien_ne_part() {
     bench.host.advance(5_000);
     assert!(asked.borrow().is_empty());
 }
+
+/// Un titre de l'extension, tel que ses attentes le décrivent.
+fn sillon(id: &str) -> Value {
+    json!({ "key": format!("ext:sillon:{id}"), "title": format!("S {id}"), "artists": [{ "name": "A" }],
+        "external": { "pluginId": "sillon", "id": id }, "availability": "cache", "durationMs": 20_000 })
+}
+
+#[test]
+fn un_titre_de_l_extension_ajoute_a_une_playlist_gardee_se_garde_meme_si_elle_en_tient_deja_un() {
+    let bench = Bench::server();
+    bench.open(json!({}));
+    // La playlist gardée tient T1 et un titre de Sillon encore en attente (déjà gardé).
+    let mut kept_ext = item(1);
+    kept_ext["trackKey"] = json!("ext:sillon:ytm:t:old");
+    kept_ext["origin"] = json!("external");
+    kept_ext["sourcePath"] = json!("/api/plugins/sillon/music/offline/ytm%3At%3Aold");
+    kept_ext["expectedSize"] = json!(null);
+    kept_ext["estimatedSize"] = json!(10);
+    kept_ext["trackJson"] = json!(sillon("ytm:t:old").to_string());
+    let collection = json!({ "key": format!("playlist:jf:{P1}"), "kind": "playlist", "title": "Route",
+        "subtitle": null, "coverItemId": null, "trackKeys": [format!("jf:{}", id(1)), "ext:sillon:ytm:t:old"] });
+    let outcome = bench.ask(
+        "musicEnqueue",
+        json!({ "items": [item(1), kept_ext], "freeBytes": FREE, "collection": collection }),
+    );
+    assert_eq!(outcome["accepted"], true, "{outcome}");
+    bench.events();
+    let asked = serve(&bench, Rc::new(RefCell::new(vec![1])));
+    let music = json!({ "pending": "/music/pending", "offline": "/music/offline", "rights": "/music/rights" });
+    let active = json!([{ "pluginId": "sillon", "name": "Sillon", "configEnabled": true, "music": music }]);
+    bench.host.http.json(
+        crate::host::HttpMethod::Get,
+        "/api/plugins/active",
+        200,
+        &active.to_string(),
+    );
+    // Ses attentes pour cette playlist : l'ancien (toujours en route) et le NOUVEAU, ajouté en tête.
+    let pending = json!({ "items": [
+        { "operationId": "o0", "kind": "playlistAdd", "playlistId": P1, "position": 1, "externalId": "ytm:t:old",
+          "state": "pending", "createdAt": 1, "track": sillon("ytm:t:old") },
+        { "operationId": "o1", "kind": "playlistAdd", "playlistId": P1, "position": 0, "externalId": "ytm:t:new",
+          "state": "pending", "createdAt": 2, "track": sillon("ytm:t:new") },
+    ] });
+    bench.host.http.json(
+        crate::host::HttpMethod::Get,
+        "/api/plugins/sillon/music/pending",
+        200,
+        &pending.to_string(),
+    );
+    let surface = json!({ "visible": true, "library": true, "externalFrom": "sillon" });
+    ok(&octave(
+        &bench,
+        json!({ "type": "offlineSyncAuto", "on": true, "surface": surface }),
+    ));
+    bench.host.settle();
+    assert_eq!(
+        asked.borrow().len(),
+        1,
+        "la playlist qui tient un titre d'ailleurs n'est plus ignorée"
+    );
+    let keys: Vec<String> = statuses(&bench).into_iter().map(|(key, _)| key).collect();
+    assert!(
+        keys.contains(&"ext:sillon:ytm:t:new".to_owned()),
+        "K-4 : le titre de Sillon se garde : {keys:?}"
+    );
+    assert!(
+        keys.contains(&"ext:sillon:ytm:t:old".to_owned()),
+        "l'attente encore là reste gardée : {keys:?}"
+    );
+    let listed = bench.ask("musicList", json!({}));
+    let held: Vec<&str> = listed["collections"][0]["trackKeys"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .collect();
+    assert_eq!(
+        held,
+        [
+            "ext:sillon:ytm:t:new",
+            format!("jf:{}", id(1)).as_str(),
+            "ext:sillon:ytm:t:old"
+        ],
+        "dans l'ordre montré"
+    );
+}
