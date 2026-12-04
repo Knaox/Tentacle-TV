@@ -13,8 +13,9 @@
 // de raw.githubusercontent.com (5 min) retarderait l'essai. Un asset de Release a une adresse
 // STABLE (compilée dans l'app : TENTACLE_UPDATE_FEED), se remplace sans commit ni tag de plus, et
 // ne touche ni `main`, ni `stable`, ni `beta`, ni `updates/store-versions.json`.
-import { DEV_CHANNEL } from './desktop-feed.mjs';
+import { DEV_CHANNEL, SEVERITY_OF, deliveryManifest } from './desktop-feed.mjs';
 import { publicKeyOf } from './desktop-feed-sign.mjs';
+import { compareVersions, isVersion } from './versions.mjs';
 
 /** Le tag de la Release roulante (ne correspond PAS au déclencheur `desktop-v*`). */
 export const DEV_RELEASE_TAG = 'desktop-dev';
@@ -124,4 +125,63 @@ export function builtPackageProblems({ info, build }) {
     problems.push(`le paquet lit le canal « ${info.updateChannel ?? '(moteur éteint)'} », pas « ${DEV_CHANNEL} » (TENTACLE_UPDATE_FEED, _PUBLIC_KEYS, _CHANNEL à la compilation)`);
   }
   return problems;
+}
+
+/** L'entrée TestFlight du flux dev. Son adresse n'est qu'un repère (https, lisible par l'app) :
+ * l'app ouvre TestFlight à une adresse FIGÉE (`tentacle-core` `store_origin.rs`), jamais celle-ci. */
+export const TESTFLIGHT_STORE = 'testflight';
+export const TESTFLIGHT_STORE_URL = 'https://beta.itunes.apple.com/v1/app/6760205634';
+
+const isBuild = (value) => Number.isSafeInteger(value) && value > 0;
+
+/**
+ * Le flux dev d'UN run (K-15) : l'AppImage de Linux et/ou le build TestFlight de macOS — chacun
+ * n'y entre que s'il est PRÊT (archive posée ; build traité ET distribué). Ce qui n'est pas livré
+ * par ce run garde son entrée d'avant : un run macOS seul ne touche ni l'archive, ni le build de
+ * Linux (une AppImage verrait sinon « build supérieur » et reposerait la même archive).
+ *
+ * @param {object} p
+ * @param {object|null} p.previous  le manifeste en service, ou null
+ * @param {string} p.version        versions.json → desktop
+ * @param {number} p.build          le build de CE run
+ * @param {Record<string, {url: string, sha256: string, size: number}>|null} p.assets  Linux, s'il est livré
+ * @param {boolean} p.testflight    macOS livré : le build est traité et distribué sur TestFlight
+ * @param {{fr: string, en: string}} p.notes
+ * @param {string} [p.downloadUrl]
+ * @param {number} p.now
+ * @returns {{problems: string[], manifest: object|null}}
+ */
+export function devFeedManifest(p) {
+  const { previous, version, build } = p;
+  const served = previous?.stores?.[TESTFLIGHT_STORE]?.build;
+  const stores = p.testflight ? { [TESTFLIGHT_STORE]: { version, build, url: TESTFLIGHT_STORE_URL } } : {};
+  const problems = [];
+  if (!p.assets && !p.testflight) problems.push('canal dev : ni AppImage ni build TestFlight à publier');
+  if (p.testflight && isBuild(served) && isBuild(build) && build <= served) {
+    problems.push(`canal dev : le build TestFlight ${build} ne dépasse pas celui en service (${served}) : aucune app ne le prendrait`);
+  }
+  if (problems.length) return { problems, manifest: null };
+  if (p.assets) {
+    return deliveryManifest({
+      version, build, channel: DEV_CHANNEL, level: 'normal', previous, stores,
+      targets: Object.keys(p.assets), assets: p.assets, notes: p.notes, downloadUrl: p.downloadUrl, now: p.now,
+    });
+  }
+  // macOS seul : la seule entrée TestFlight change ; le reste du flux est repris tel quel.
+  if (!isVersion(version)) problems.push(`version « ${version ?? ''} » : pas une version X.Y.Z`);
+  if (!isBuild(build)) problems.push(`canal dev : numéro de build « ${build ?? ''} » absent ou mal formé (un entier positif)`);
+  if (previous && previous.channel !== DEV_CHANNEL) problems.push(`le flux en service est du canal « ${previous.channel} », pas « ${DEV_CHANNEL} »`);
+  if (Number.isSafeInteger(previous?.issuedAt) && p.now <= previous.issuedAt) {
+    problems.push(`issuedAt ${p.now} ne dépasse pas celui en service (${previous.issuedAt}) : les appareils refuseraient le flux`);
+  }
+  if (isVersion(version) && isVersion(previous?.stores?.[TESTFLIGHT_STORE]?.version)
+    && compareVersions(version, previous.stores[TESTFLIGHT_STORE].version) < 0) {
+    problems.push(`TestFlight sert déjà ${previous.stores[TESTFLIGHT_STORE].version}, plus récente que ${version}`);
+  }
+  if (problems.length) return { problems, manifest: null };
+  const base = previous ?? {
+    version, channel: DEV_CHANNEL, severity: SEVERITY_OF.normal, notes: p.notes,
+    ...(p.downloadUrl ? { downloadUrl: p.downloadUrl } : {}), assets: {},
+  };
+  return { problems: [], manifest: { ...base, issuedAt: p.now, stores: { ...base.stores, ...stores } } };
 }
