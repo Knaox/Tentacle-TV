@@ -16,6 +16,7 @@ pub use tentacle_core::watch_together::affinity::{
     LaunchTarget as WtAffinityLaunchTarget,
 };
 pub use tentacle_core::watch_together::chat::gifs::{GifItem as WtGifItem, GifsPayload as WtGifsPayload};
+pub use tentacle_core::watch_together::chat::press::{WtChatPress, WtChatPressEnd};
 pub use tentacle_core::watch_together::chat::view::ChatView;
 pub use tentacle_core::watch_together::drive::seat::SeatView as WtSeatView;
 pub use tentacle_core::watch_together::drive::snapshot::{
