@@ -1686,14 +1686,23 @@ livrée et est ARCHIVÉE (code seul, `~/Desktop/Archives bureau Tentacle/`, et l
   et garde en cache (job jamais lancé). Pas de X11 : `desktop.yml` ne livre pas Linux au cran store tant que
   `apps/desktop/packaging/linux/READY` manque. Ce qui reste vrai : **X.Org n'aura jamais de HDR** (le HDR sous Linux passe
   par `wp-color-management-v1`, un protocole Wayland) ; le relevé des coquilles d'avant : `docs/LINUX-FENETRE-VIDEO.md`.
-- **PiP** : sous Linux une SUPERPOSITION (`layer-shell`, un coin de l'écran DE L'APP ; pas sous GNOME). Il se
-  redimensionne (03/12) : les deux bords d'en face du coin tenu se tirent, la molette vaut 10 % par cran — règle commune
-  aux trois systèmes (`pip/resize.rs` : ratio tenu, 256 × 144 → 60 % de l'écran), largeur retenue à la clé
-  `tentacle_pip_video_width`. macOS : compilé par `quality.yml` (03/12), Windows : jamais compilé ; JAMAIS éprouvés ni l'un
-  ni l'autre (`apps/desktop/packaging/A-TESTER-PIP.md`).
+- **PiP** : sous Linux il est ANCRÉ dans la fenêtre de l'application (04/12, demande de Damien : la superposition dans un
+  coin de l'écran sortait de la fenêtre et ne la suivait pas). L'image reste la sous-surface de la fenêtre, rangée
+  au-dessus de la page ; son cadre et ses boutons dans un popup de GPUI (`WindowKind::AnchoredPopup` : un `xdg_popup`
+  sans saisie exclusive ni clavier, zone de saisie = la carte, la page reste utilisable dessous) — deux surfaces FILLES
+  que le compositeur déplace avec la fenêtre, jamais une place d'écran devinée (`pip/linux_docked.rs`,
+  `video/pip_docked.rs`, `video/pip_popup.rs`). La carte se porte librement dans la zone de la page, n'en sort jamais,
+  45 % de la fenêtre au plus ; sa place est retenue comme une PART de la course libre (`tentacle_pip_docked_spot`,
+  `"x,y"` ; règles pures `pip/docked.rs`). Le bouton d'ancrage DÉTACHE : la superposition `layer-shell` d'avant (un coin
+  de l'écran DE L'APP ; pas sous GNOME). Il se redimensionne : les deux bords d'en face du coin tenu se tirent, la molette
+  vaut 10 % par cran — règle commune aux trois systèmes (`pip/resize.rs` : ratio tenu), largeur retenue à la clé
+  `tentacle_pip_video_width`. Sous Wayland GPUI garde la dernière place du pointeur après sa sortie : la vue lui remet
+  un mouvement loin dehors, sinon les commandes restent affichées (`pip/view_pull.rs`). macOS : compilé par
+  `quality.yml`, Windows : jamais compilé ; JAMAIS éprouvés ni l'un ni l'autre (`apps/desktop/packaging/A-TESTER-PIP.md`).
 - **PiP Linux, le mouvement** (03/12 au soir) : la superposition ne bouge pas, c'est l'IMAGE — la sous-surface vidéo, qui
-  peut déborder de sa fenêtre — qui vole du lecteur à son coin (280 ms) et en revient (220 ms), d'une place CONNUE seulement
-  fenêtre agrandie ou en plein écran ; flottante, elle se pose sur place (`pip/flight.rs`, `video/pip_flight.rs`). Le cadre
+  peut déborder de sa fenêtre — qui vole du lecteur à sa place (280 ms) et en revient (220 ms) : ancrée, d'une place
+  toujours CONNUE (les images de la fenêtre de l'app mènent l'envol, `host_frame`) ; détachée, seulement fenêtre agrandie
+  ou en plein écran, sinon elle se pose sur place (`pip/flight.rs`, `video/pip_flight.rs`). Le cadre
   de l'image ne change qu'une fois le tampon de mpv rendu à la nouvelle taille (`video/pip_swap.rs`, `osd-dimensions`) :
   sinon une image écrasée ou étirée 30 à 70 ms. **La fenêtre PiP ne prend jamais le clavier**
   (`KeyboardInteractivity::None`, `inactive_frame_interval: None`) : KWin le lui donnait, l'app devenait inactive, et GPUI
@@ -1701,6 +1710,15 @@ livrée et est ARCHIVÉE (code seul, `~/Desktop/Archives bureau Tentacle/`, et l
   (le pointeur est relatif à la fenêtre du COMPOSITEUR, en retard d'une image sur celle de GPUI). Fenêtre principale
   redimensionnée en lecture : le cadre de la vidéo passe synchrone le temps du dépôt de sa fenêtre
   (`surface/linux_wayland/place.rs`). Outils de banc : `~/.cache/tentacle-test/gpui-fluide/pip/` (hors dépôt).
+- **Le plein écran sous Linux** (04/12) : **F11** bascule le plein écran de la fenêtre, sur toute page comme dans le
+  lecteur (`tentacle-gpui-shell/src/menus.rs` › `extra_fullscreen_keys`) — il n'était lié à rien, KWin ne lie d'office
+  aucune touche au plein écran, et une fenêtre en plein écran n'a plus de barre de titre : on n'en sortait pas. Le lecteur
+  tient une SESSION plein écran (`stage/fullscreen_scope.rs`, la règle de la référence) : quitté, il ne rend que le plein
+  écran qu'IL a pris et garde celui posé avant la lecture ; l'épisode enchaîné ne la rouvre pas, le PiP la ferme sans rien
+  défaire. Rendu sous Linux seulement (`GIVES_BACK`) : macOS garde son espace plein écran, Windows inchangé tant qu'il
+  n'est pas éprouvé. Banc : `apps/desktop/bench/fullscreen.py <port> [--watch <id>]`, `state.window.fullscreen` /
+  `.maximized` ; fenêtre NORMALE dans le KWin virtuel (`TENTACLE_BACKGROUND` en fait un `PopUp` sans clavier) ; le
+  clavier factice de KWin exige une touche d'amorce, sa molette ne fait défiler aucune fenêtre GPUI (pas de crans).
 - **Mémoire sous Linux** (03/12) : mimalloc sans pages énormes (`no_thp`), grands blocs ≥ 256 Kio en `mmap`
   (`tentacle-gpui/src/big_alloc.rs`, macOS et Linux), purge périodique sur un fil QUI A ALLOUÉ (mimalloc 3 : `mi_collect`
   ne fait rien sinon), pages de code du binaire rendues 12 s après le lancement (`code_pages.rs`). La colonne « Mémoire »
