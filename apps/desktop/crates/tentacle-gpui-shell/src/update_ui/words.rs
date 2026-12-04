@@ -2,6 +2,7 @@
 //! l'écran explique quand l'app ne se remplace pas elle-même.
 
 use tentacle_client::{AppUpdateButton, AppUpdateLocalized, AppUpdatePhase, AppUpdateView, InstallChannel};
+use tentacle_core::app_update::store_origin::TESTFLIGHT;
 use tentacle_gpui_kit::i18n::{Lang, current_lang};
 use tentacle_gpui_kit::t;
 
@@ -33,9 +34,23 @@ pub fn phase_words(view: &AppUpdateView) -> Option<String> {
     })
 }
 
+/// Une installation de TEST d'Apple : TestFlight la met à jour (le moteur l'a dit, K-13).
+pub fn from_testflight(view: &AppUpdateView) -> bool {
+    matches!(&view.install, InstallChannel::Store { store } if store == TESTFLIGHT)
+}
+
+/// Le nom d'une sortie à l'écran : « 1.50.0+1538123 » se lit « 1.50.0 (build 1538123) ».
+pub fn release_words(release: &str) -> String {
+    match release.split_once('+') {
+        Some((version, build)) => t!("appUpdate:buildLabel", version = version, build = build),
+        None => release.to_owned(),
+    }
+}
+
 /// Le libellé du bouton, d'après ce qu'il fait.
 pub fn button_words(view: &AppUpdateView) -> String {
     match view.action {
+        AppUpdateButton::OpenStore if from_testflight(view) => t!("appUpdate:openTestFlight"),
         AppUpdateButton::OpenStore => t!("appUpdate:openStore"),
         AppUpdateButton::Explain => t!("appUpdate:howTo"),
         _ if view.installing => t!("appUpdate:updating"),
@@ -47,6 +62,8 @@ pub fn button_words(view: &AppUpdateView) -> String {
 pub fn channel_hint(view: &AppUpdateView) -> Option<String> {
     Some(match (&view.install, view.action) {
         (_, AppUpdateButton::Install | AppUpdateButton::None) => return None,
+        // TestFlight : le corps de l'avis le dit déjà.
+        (InstallChannel::Store { store }, _) if store == TESTFLIGHT => return None,
         (InstallChannel::Store { store }, _) => {
             let name = if store == "microsoft-store" {
                 t!("appUpdate:storeMicrosoft")

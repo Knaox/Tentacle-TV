@@ -144,6 +144,7 @@ mod tests {
             retrying: false,
             installing: false,
             can_postpone: true,
+            stable_exit: false,
             available: false,
             check,
             rolled_back: String::new(),
