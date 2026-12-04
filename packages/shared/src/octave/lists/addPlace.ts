@@ -11,9 +11,12 @@
 
 import { isSharedPlaylist } from "../../music/musicPlaylistMembers";
 
-type PlaylistRights = Parameters<typeof isSharedPlaylist>[0];
+type PlaylistRights = Parameters<typeof isSharedPlaylist>[0] & { newTracks?: "top" | "bottom" };
 
-/** La place d'un ajout : `0` (en tête), sinon `end` (absente : la fin). */
+/**
+ * La place d'un ajout : `0` (en tête), sinon `end` (absente : la fin). Une playlist réglée « nouveaux titres en bas »
+ * (`music.newTracksPlace`, vague 4L) : la fin — le serveur l'applique aussi, à tout ajout.
+ */
 export function addPlace<T extends number | undefined>(playlist: PlaylistRights, onTop: boolean, end: T): number | T {
-  return onTop && !isSharedPlaylist(playlist) ? 0 : end;
+  return onTop && !isSharedPlaylist(playlist) && playlist.newTracks !== "bottom" ? 0 : end;
 }

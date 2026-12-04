@@ -23,6 +23,12 @@ describe("collectionActions", () => {
     expect(actions.map((a) => a.id)).toEqual(["favorite", "moveTop", "reorder", "edit", "duplicate", "shareWith", "delete"]);
     expect(actions.find((a) => a.id === "delete")!.destructive).toBe(true);
   });
+  it("ma playlist sur un serveur qui le sait : où entrent ses nouveaux titres, un seul choix coché (vague 4L, L-8)", () => {
+    const actions = collectionActions({ ...base, kind: "playlist", playlist: { editable: true, isMember: false, canShareWith: false, canShareLink: false, newTracks: "bottom" } });
+    const choices = actions.filter((a) => a.group === "newTracks");
+    expect(choices.map((a) => [a.id, a.checked])).toEqual([["newTracksTop", false], ["newTracksBottom", true]]);
+    expect(groupCollectionActions(actions).map((g) => g[0]!.group)).toEqual(["favorite", "newTracks", "manage", "danger"]);
+  });
   it("une playlist reçue : personnes et quitter, jamais modifier ni supprimer", () => {
     expect(ids({ ...base, kind: "playlist", playlist: { editable: false, isMember: true, canShareWith: true, canShareLink: true } })).toEqual(["favorite", "members", "leave"]);
   });

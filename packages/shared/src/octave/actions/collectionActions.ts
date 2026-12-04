@@ -8,6 +8,8 @@
  * Ordre fixe, par groupes (un séparateur entre deux groupes) :
  *   1. `favorite` — Ajouter aux favoris / Retirer des favoris ;
  *   2. `moveTop`, `reorder` — l'ordre de la rubrique (là où il existe) ;
+ *   2 bis. `newTracksTop`, `newTracksBottom` — où entrent les nouveaux titres d'une playlist à soi (un seul coché,
+ *      `music.newTracksPlace`, vague 4L) ;
  *   3. `edit`, `duplicate`, `shareWith`, `shareLink`, `members` — la playlist ;
  *   4. `delete` (propriétaire) ou `leave` (playlist reçue), en rouge.
  * Rien ne s'offre que le serveur ne sait pas faire (capacités lues par l'appelant).
@@ -33,6 +35,8 @@ export type CollectionActionId =
   | "unfavorite"
   | "moveTop"
   | "reorder"
+  | "newTracksTop"
+  | "newTracksBottom"
   | "edit"
   | "duplicate"
   | "shareWith"
@@ -41,13 +45,15 @@ export type CollectionActionId =
   | "leave"
   | "delete";
 
-export type CollectionActionGroup = "favorite" | "order" | "manage" | "danger";
+export type CollectionActionGroup = "favorite" | "order" | "newTracks" | "manage" | "danger";
 
 export interface CollectionAction {
   id: CollectionActionId;
   group: CollectionActionGroup;
   /** En rouge, et confirmé par la vue (supprimer, quitter). */
   destructive: boolean;
+  /** Un choix : coché quand il est celui en vigueur (la vue pose la coche, le geste ne fait rien de plus). */
+  checked?: boolean;
 }
 
 export interface CollectionActionContext {
@@ -70,6 +76,8 @@ export interface CollectionActionContext {
     canShareWith: boolean;
     /** `music.playlistShare` et le droit « Partage public ». */
     canShareLink: boolean;
+    /** Où entrent ses nouveaux titres (`music.newTracksPlace`) ; absent : pas de réglage (serveur d'avant, partagée). */
+    newTracks?: "top" | "bottom";
   };
 }
 
@@ -85,6 +93,10 @@ export function collectionActions(ctx: CollectionActionContext): CollectionActio
     out.push(action("members", "manage"));
     out.push(action("leave", "danger", true));
   } else if (p?.editable) {
+    if (p.newTracks) {
+      out.push({ ...action("newTracksTop", "newTracks"), checked: p.newTracks === "top" });
+      out.push({ ...action("newTracksBottom", "newTracks"), checked: p.newTracks === "bottom" });
+    }
     out.push(action("edit", "manage"));
     out.push(action("duplicate", "manage"));
     if (p.canShareWith) out.push(action("shareWith", "manage"));

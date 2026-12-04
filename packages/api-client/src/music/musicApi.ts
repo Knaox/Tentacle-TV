@@ -65,8 +65,12 @@ export const musicApi = {
   updatePlaylistDetails: (id: string, change: { name?: string; description?: string }) =>
     tentacleApiFetch<MusicPlaylistDetail>(at(MUSIC_ROUTES.playlist, { id }), json("PATCH", change)),
   deletePlaylist: (id: string) => tentacleApiFetch<{ ok: true }>(at(MUSIC_ROUTES.playlist, { id }), { method: "DELETE" }),
-  insertEntries: (id: string, itemIds: string[], position?: number) =>
-    tentacleApiFetch<MusicPlaylistDetail>(at(MUSIC_ROUTES.playlistEntries, { id }), json("POST", { itemIds, position })),
+  /** `place` : une place IMPOSÉE (« En tête » d'un menu), au-dessus du réglage de la playlist (`music.newTracksPlace`). */
+  insertEntries: (id: string, itemIds: string[], position?: number, place?: "top" | "end") =>
+    tentacleApiFetch<MusicPlaylistDetail>(at(MUSIC_ROUTES.playlistEntries, { id }), json("POST", { itemIds, position, ...(place && { place }) })),
+  /** Où entrent les nouveaux titres de la playlist (`music.newTracksPlace`). */
+  setPlaylistNewTracks: (id: string, place: "top" | "bottom") =>
+    tentacleApiFetch<MusicPlaylistDetail>(at(MUSIC_ROUTES.playlistNewTracks, { id }), json("PUT", { place })),
   moveEntry: (id: string, entryId: string, position: number) =>
     tentacleApiFetch<MusicPlaylistDetail>(at(MUSIC_ROUTES.playlistEntry, { id, entryId }), json("PATCH", { position })),
   removeEntry: (id: string, entryId: string) =>
