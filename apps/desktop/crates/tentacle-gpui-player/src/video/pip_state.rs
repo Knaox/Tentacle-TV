@@ -48,6 +48,15 @@ impl Player {
             .flatten()
     }
 
+    /// Bancs : la fenêtre PiP DESSINÉE (une image produite, ses zones de saisie posées) — une
+    /// fenêtre occultée (un banc derrière les autres) n'en dessine aucune d'elle-même.
+    #[cfg(feature = "bench")]
+    pub fn pip_draw(&mut self, cx: &mut Context<Self>) {
+        if let Some(handle) = self.pip_window {
+            let _ = gpui::AnyWindowHandle::from(handle).update(cx, |_, window, cx| window.draw(cx).clear(cx));
+        }
+    }
+
     /// Bancs : un évènement de souris remis à la fenêtre PiP par la distribution de GPUI, comme le
     /// ferait la plateforme (repère de la fenêtre PiP, en points). `false` : pas de fenêtre PiP.
     #[cfg(feature = "bench")]
@@ -66,6 +75,33 @@ impl Player {
     #[cfg(target_os = "linux")]
     pub fn pip_mode(&self) -> Option<crate::contract::PipMode> {
         self.inner.pip.as_ref().map(|pip| pip.mode())
+    }
+
+    /// Bancs (macOS) : l'état de la fenêtre PiP — cadre, zone de la page, fille de l'application,
+    /// bords tirables, place retenue.
+    #[cfg(all(target_os = "macos", feature = "bench"))]
+    pub fn pip_mac_state(&self) -> Option<serde_json::Value> {
+        self.inner.pip.as_ref().map(|pip| pip.bench_state())
+    }
+
+    /// Bancs (macOS) : le pointeur « à l'écran » que lisent les gestes du PiP (repère des règles).
+    #[cfg(all(target_os = "macos", feature = "bench"))]
+    pub fn pip_fake_pointer(&mut self, at: Option<(f64, f64)>) {
+        crate::pip::set_fake_pointer(at);
+    }
+
+    /// Bancs (macOS) : la fenêtre de l'application à l'écran, derrière toutes les autres.
+    #[cfg(all(target_os = "macos", feature = "bench"))]
+    pub fn main_behind(&mut self, at: (f64, f64)) -> Option<()> {
+        let view = self.inner.host.main_view()?;
+        crate::pip::main_behind(&view, at)
+    }
+
+    /// Bancs (macOS) : la fenêtre de l'application déplacée et redimensionnée comme par la main.
+    #[cfg(all(target_os = "macos", feature = "bench"))]
+    pub fn reframe_main(&mut self, dx: f64, dy: f64, dw: f64, dh: f64) -> Option<[f64; 4]> {
+        let view = self.inner.host.main_view()?;
+        crate::pip::reframe_main(&view, dx, dy, dw, dh)
     }
 
     /// Bancs : le cadre de la fenêtre PiP à l'écran (x, y, largeur, hauteur), si elle est ouverte.

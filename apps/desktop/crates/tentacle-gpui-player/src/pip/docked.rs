@@ -1,10 +1,11 @@
-//! Le PiP ANCRÉ de Linux — règles pures. L'image réduite vit DANS la fenêtre de l'application :
+//! Le PiP ANCRÉ (Linux, macOS) — règles pures. L'image réduite vit DANS la fenêtre de l'application :
 //! une « carte » (l'image et son cadre) posée dans la zone de la page, qu'elle ne quitte jamais et
 //! où la main la déplace librement. Sa place est retenue comme une PART de la course libre sur
 //! chaque axe (0 : à gauche, en haut ; 1 : à droite, en bas) — fenêtre redimensionnée, une carte
 //! rangée dans un coin y reste, une carte posée ailleurs garde ses proportions. Jamais des points
 //! d'écran : un client Wayland ignore où est sa fenêtre, et la carte est une surface FILLE de la
-//! fenêtre, qui la suit d'elle-même.
+//! fenêtre, qui la suit d'elle-même (Linux : une sous-surface et un popup ; macOS : une fenêtre
+//! fille, `macos_docking.rs`).
 //!
 //! ⚠️ La clé `tentacle_pip_docked_spot` traverse le stockage de l'appareil (`"x,y"`, quatre
 //! décimales) : ni renommée, ni reformatée. La référence (Electron) n'en avait pas — son PiP
@@ -29,6 +30,16 @@ impl Default for Spot {
     fn default() -> Self {
         Self { x: 1.0, y: 1.0 }
     }
+}
+
+/// La marge de la carte au bord de la zone : le liseré de l'image s'arrête à 24 points du bord,
+/// comme dans la référence — l'ombre du cadre mord sur la marge (Linux 10, macOS 20).
+pub fn margin() -> f64 {
+    margin_for(super::geometry::PipFrame::of_platform().shadow)
+}
+
+fn margin_for(shadow: f64) -> f64 {
+    (super::rules::MARGIN + 4.0 - shadow).max(0.0)
 }
 
 /// La course libre d'une carte de taille `card` dans `zone`, à `margin` de ses bords.
@@ -189,6 +200,14 @@ mod tests {
         };
         let grown = resized(&ZONE, &left, (676.0, 396.0), 10.0, (false, false));
         assert_eq!((grown.x, grown.y), (10.0, 50.0));
+    }
+
+    #[test]
+    fn the_bezel_stops_24_points_from_the_edge() {
+        // Linux : ombre 14 ; macOS : ombre 4 ; une ombre plus large que la marge : collée au bord.
+        assert_eq!(margin_for(14.0), 10.0);
+        assert_eq!(margin_for(4.0), 20.0);
+        assert_eq!(margin_for(40.0), 0.0);
     }
 
     #[test]

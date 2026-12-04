@@ -1,12 +1,11 @@
 //! La VUE de la fenêtre PiP (`PipControls.tsx`) : une fenêtre GPUI transparente, la couche vidéo
 //! rangée SOUS elle. Le cadre (`bezel.rs`) et ce qui se pose sur l'image (`overlay.rs`) ; au
 //! survol les contrôles paraissent (200 ms), en pause ils restent. Flottante, un appui qui bouge
-//! sur la vidéo glisse la fenêtre ; ancrée, elle ne bouge pas. Linux : ANCRÉE, la vue est une
-//! carte que la main porte dans la fenêtre de l'application (`view_carry.rs`) ; flottante (une
-//! superposition), le glisser, lâché, est dit au lecteur, qui rouvre la fenêtre dans le coin
-//! visé ; ses bords libres se TIRENT (`view_pull.rs`). Double clic : revenir au lecteur ;
-//! molette : la taille ; Espace : pause (`view_input.rs`). Les gestes partent au lecteur par son
-//! canal (`PipSignal`), jamais par un appel direct : aucune mise à jour imbriquée.
+//! sur la vidéo glisse la fenêtre. ANCRÉE, la main PORTE la carte dans l'application, et ses bords
+//! libres se TIRENT — macOS : `view_hand.rs` (les deux modes) ; Linux : une carte dans un popup
+//! (`view_carry.rs`, `view_pull.rs`), flottante un glisser lâché la rouvre dans le coin visé ;
+//! Windows : ancrée, elle ne bouge pas. Double clic : revenir au lecteur ; molette : la taille ;
+//! Espace : pause (`view_input.rs`). Les gestes partent au lecteur par son canal (`PipSignal`), jamais par un appel direct : aucune mise à jour imbriquée.
 
 use std::time::Duration;
 
@@ -70,6 +69,9 @@ pub struct PipView {
     /// Linux, ancrée : la carte dans le popup qui couvre la fenêtre de l'application.
     #[cfg(target_os = "linux")]
     pub(crate) card: super::view_carry::Card,
+    /// macOS : la main qui porte la carte ancrée ou tire un bord (`view_hand.rs`).
+    #[cfg(target_os = "macos")]
+    pub(crate) hand: super::view_hand::Hand,
     focus: FocusHandle,
 }
 
@@ -105,6 +107,8 @@ impl PipView {
             flying: false,
             #[cfg(target_os = "linux")]
             card: Default::default(),
+            #[cfg(target_os = "macos")]
+            hand: Default::default(),
             poster: None,
             focus: cx.focus_handle(),
         }
@@ -167,10 +171,11 @@ impl Render for PipView {
             } else {
                 t!("player:pip.dock")
             };
+            // K-9 : ancrée, l'image SORT du cadre (détacher) ; détachée, elle y est (ranger).
             let dock_icon = if self.docked {
-                Icon::ArrowSquareUpLeft
+                Icon::PipUndockGlyph
             } else {
-                Icon::ArrowSquareDownRight
+                Icon::PipDockGlyph
             };
             let play_tip = if paused {
                 t!("player:pip.play")
@@ -286,6 +291,9 @@ impl Render for PipView {
         // commandes s'effacent ; ancrée, la vue est une carte dans son popup (`view_carry.rs`).
         #[cfg(target_os = "linux")]
         let root = self.linux_root(root, level, window, cx);
+        // macOS : la main porte la carte ancrée et tire les bords libres (`view_hand.rs`).
+        #[cfg(target_os = "macos")]
+        let root = self.mac_root(root, level, window, cx);
         root
     }
 }

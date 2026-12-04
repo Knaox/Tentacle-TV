@@ -14,6 +14,9 @@ use crate::stage::BenchStage;
 
 #[path = "pip_cycles.rs"]
 mod cycles;
+#[cfg(target_os = "macos")]
+#[path = "pip_mac.rs"]
+mod mac;
 #[cfg(target_os = "linux")]
 #[path = "pip_place.rs"]
 mod place;
@@ -78,6 +81,9 @@ async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut R
     // Linux : le lecteur connaît la fenêtre du banc et ses changements, comme dans l'app.
     #[cfg(target_os = "linux")]
     place::watch_home(handle, cx);
+    // macOS : la fenêtre du banc à l'écran, derrière les autres — la fenêtre PiP y est posée.
+    #[cfg(target_os = "macos")]
+    mac::prepare(handle, cx);
     let stalls = crate::stall::start(handle, cx);
     pause(cx, 400).await;
     let idle = crate::stall::take_worst_ms(&stalls);
@@ -200,6 +206,9 @@ async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut R
         return pause(cx, 800).await;
     }
 
+    // macOS : ANCRÉE dans la fenêtre, la suit, se porte et se tire ; détachée, se tire (`pip_mac.rs`).
+    #[cfg(target_os = "macos")]
+    mac::run(handle, cx, report).await;
     // Linux : la TAILLE (molette, bords tirés, bornes, largeur retenue) — `pip_resize.rs`.
     #[cfg(target_os = "linux")]
     resize::run(handle, cx, report, stored).await;

@@ -6,6 +6,7 @@
 // Windows n'y est pas relié.
 #![cfg_attr(not(any(target_os = "macos", windows)), allow(unused_imports, dead_code))]
 
+#[cfg(windows)]
 use futures_channel::mpsc::UnboundedSender;
 use gpui::{
     AppContext as _, Bounds, Context, SharedString, WindowBackgroundAppearance, WindowBounds, WindowHandle, WindowKind,
@@ -20,6 +21,10 @@ use super::inner::Inner;
 use super::pip_motion::AfterMotion;
 use super::player::Player;
 
+/// macOS : la carte ancrée portée dans l'application, un bord tiré, les bords tirables.
+#[cfg(target_os = "macos")]
+#[path = "pip_mac.rs"]
+mod mac;
 /// La taille choisie (molette, bord lâché) et sa largeur retenue.
 #[path = "pip_resize.rs"]
 mod resize;
@@ -33,47 +38,6 @@ impl Inner {
             .filter(|v| v.width > 0 && v.height > 0)
             .map(|v| v.width as f64 / v.height as f64)
             .unwrap_or(16.0 / 9.0)
-    }
-
-    /// Fait de la fenêtre GPUI `window` la fenêtre PiP et lui prête la couche vidéo ; rend la
-    /// place visée (la fenêtre est posée sur l'image du lecteur, d'où elle part).
-    #[cfg(target_os = "macos")]
-    fn adopt_pip(
-        &mut self,
-        window: &gpui::Window,
-        request: PipRequest,
-        tx: &UnboundedSender<PipSignal>,
-    ) -> Option<crate::pip::rules::Box2> {
-        let main_view = self.host.main_view()?;
-        let anchor = super::surface::WindowAnchor::of(window)?;
-        let resizes = tx.clone();
-        let on_resize = Box::new(move |_size| {
-            let _ = resizes.unbounded_send(PipSignal::Resized);
-        });
-        let inset = crate::pip::geometry::PipFrame::of_platform().inset();
-        let size = (request.width, request.height);
-        let aspect = self.picture_aspect();
-        let slot = self.surface.as_deref().and_then(|surface| surface.frame());
-        let from = crate::pip::player_picture(&main_view, slot, aspect, inset);
-        let start = crate::pip::PipStart {
-            mode: request.mode,
-            size,
-            aspect,
-            inset,
-            from,
-        };
-        let ended = tx.clone();
-        let on_resize_end = Box::new(move || {
-            let _ = ended.unbounded_send(PipSignal::ResizeEnded);
-        });
-        let (pip, target) = crate::pip::PipWindow::adopt(&anchor, &main_view, start, on_resize, on_resize_end)?;
-        let host = (pip.host_view() as *const objc2_app_kit::NSView).cast::<std::ffi::c_void>();
-        self.pip = Some(pip);
-        if let Some(px) = self.surface.as_deref_mut().and_then(|s| s.lend(host)) {
-            self.set_output_size(px);
-        }
-        self.update(|s| s.pip_active = true);
-        Some(target)
     }
 
     /// Windows : fait de la fenêtre GPUI `window` la fenêtre PiP et lui prête la couche vidéo
@@ -184,6 +148,10 @@ impl Player {
                 is_resizable: true,
                 is_minimizable: false,
                 window_background: WindowBackgroundAppearance::Transparent,
+                // macOS : sa bande de titre (invisible) n'est PAS à AppKit — il emportait sinon la
+                // fenêtre, par son haut, hors de l'application où elle est ancrée (K-8). Flottante,
+                // c'est la vue qui mène le glisser (`start_window_move`).
+                app_owns_titlebar_drag: true,
                 ..WindowOptions::default()
             };
             let signals = tx.clone();
@@ -191,13 +159,23 @@ impl Player {
                 cx.new(|cx| PipView::new(snapshot, signals, title, docked, cx))
             });
             let Ok(handle) = opened else { return };
+            // macOS : la place retenue de la carte dans la fenêtre de l'application.
+            #[cfg(target_os = "macos")]
+            let spot = crate::pip::docked::remembered(cx);
             let adopted = handle
-                .update(cx, |_, window, _| self.inner.adopt_pip(window, request, &tx))
+                .update(cx, |_, window, _| {
+                    #[cfg(target_os = "macos")]
+                    return self.inner.adopt_pip(window, request, &tx, spot);
+                    #[cfg(windows)]
+                    self.inner.adopt_pip(window, request, &tx)
+                })
                 .ok()
                 .flatten();
             match adopted {
                 Some(target) => {
                     self.pip_window = Some(handle);
+                    #[cfg(target_os = "macos")]
+                    self.push_pip_grips(cx);
                     // Réduire : l'image entre dans son coin.
                     self.animate_pip(target, SHRINK_MS, AfterMotion::Nothing, cx);
                 }
@@ -259,18 +237,22 @@ impl Player {
             PipSignal::ResizeEnded => self.pip_resize_ended(cx),
             #[cfg(target_os = "linux")]
             PipSignal::Dragged(dx, dy) => self.pip_dragged(dx, dy, cx),
-            #[cfg(target_os = "linux")]
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
             PipSignal::Carry(x, y) => self.pip_carried(x, y, cx),
-            #[cfg(target_os = "linux")]
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
             PipSignal::Dropped => self.pip_dropped(cx),
-            #[cfg(target_os = "linux")]
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
             PipSignal::Pull { lead, width, height } => self.pip_pulled(lead, width, height, cx),
             #[cfg(target_os = "linux")]
             PipSignal::Configured(width, height, scale) => self.pip_configured(width, height, scale, cx),
+            #[cfg(target_os = "macos")]
+            PipSignal::Moved => self.push_pip_grips(cx),
             #[cfg(not(target_os = "linux"))]
-            PipSignal::Dragged(..) | PipSignal::Pull { .. } | PipSignal::Configured(..) => {}
-            #[cfg(not(target_os = "linux"))]
-            PipSignal::Carry(..) | PipSignal::Dropped => {}
+            PipSignal::Dragged(..) | PipSignal::Configured(..) => {}
+            #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+            PipSignal::Carry(..) | PipSignal::Dropped | PipSignal::Pull { .. } => {}
+            #[cfg(not(target_os = "macos"))]
+            PipSignal::Moved => {}
         }
         self.publish(cx);
     }
