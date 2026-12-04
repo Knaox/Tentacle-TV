@@ -75,6 +75,12 @@ pub use update::build_info_json;
 /// Démarre le bureau : le moteur, les routes de la coquille, la fenêtre. À appeler APRÈS le kit et
 /// les zones (elles ont posé leurs routes), l'environnement tokio étant entré (`launch::runtime()`).
 pub fn start(launch: &Launch, cx: &mut App) {
+    start_with(launch, cx, |_| {});
+}
+
+/// `start`, avec ce qui doit se décider APRÈS le moteur et la séance relue mais AVANT la fenêtre (L-7 :
+/// l'adresse d'arrivée — le lancement en Octave — pour que la première image soit déjà la bonne page).
+pub fn start_with(launch: &Launch, cx: &mut App, before_window: impl FnOnce(&mut App)) {
     let _ = std::fs::create_dir_all(&launch.data_dir);
     match journal::open(&launch.data_dir) {
         Some(path) => eprintln!("[bureau] journal : {}", path.display()),
@@ -124,6 +130,7 @@ pub fn start(launch: &Launch, cx: &mut App) {
         debug::install(cx);
     }
     glass::prepare_frame_source();
+    before_window(cx);
     open_main_window(launch, cx);
     if let Some(port) = launch.bench_port {
         tentacle_gpui_kit::bench::enable();

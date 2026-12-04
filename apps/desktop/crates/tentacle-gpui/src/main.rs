@@ -67,11 +67,12 @@ fn main() {
             // Son disque, lisible de toute zone (Octave : « X libres », « refusé faute de place »).
             tentacle_gpui_kit::device::set_free_space(tentacle_gpui_offline::driver::disk::free_bytes);
             // La coquille en dernier : elle démarre le moteur et ouvre la fenêtre sur les routes posées.
-            tentacle_gpui_shell::start(&options, cx);
+            // « Au démarrage, ouvrir » : Octave ou Tentacle (une adresse d'ouverture imposée l'emporte), décidé
+            // AVANT la fenêtre — d'un trait sur le miroir du moteur, la première image est déjà Octave (L-7).
+            let imposed = options.start_route.is_some();
+            tentacle_gpui_shell::start_with(&options, cx, |cx| octave_launch::install(imposed, cx));
             // L'icône de la marque dans le Dock, même pour un binaire lancé hors de son paquet (F-10).
             tentacle_gpui_shell::platform::set_app_icon(options.background);
-            // « Au démarrage, ouvrir » : Octave ou Tentacle (une adresse d'ouverture imposée l'emporte).
-            octave_launch::install(options.start_route.is_some(), cx);
         });
     // Linux : la boucle a rendu la main (fermeture PROPRE : `update::on_quit` a déjà posé une copie
     // prête). Le processus sort SANS les destructeurs des bibliothèques : ceux du pilote NVIDIA
