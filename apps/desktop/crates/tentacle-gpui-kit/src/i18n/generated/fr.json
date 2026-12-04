@@ -4944,6 +4944,7 @@
 "player:loadFailed":"Impossible de démarrer la lecture. Vérifie le serveur ou réessaie.",
 "player:loading":"Chargement…",
 "player:loadingMedia":"Chargement de {{title}}…",
+"player:localPlayback":"Lecture locale",
 "player:mediaMissingHint":"Le fichier téléchargé n'est plus sur le disque. Réessayer relancera la lecture — en streaming si le serveur est joignable.",
 "player:mediaMissingTitle":"Fichier introuvable",
 "player:mpvError":"Erreur mpv : {{error}}",

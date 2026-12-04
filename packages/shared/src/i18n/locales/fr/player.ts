@@ -109,6 +109,8 @@ export default {
   details: "Détails",
   retry: "Réessayer",
   back: "Retour",
+  // Un fichier GARDÉ sur l'appareil se lit (bureau : la marque des commandes du lecteur).
+  localPlayback: "Lecture locale",
   airplayActive: "Lecture sur un écran externe",
   episodes: "Épisodes",
   noEpisodes: "Aucun épisode",

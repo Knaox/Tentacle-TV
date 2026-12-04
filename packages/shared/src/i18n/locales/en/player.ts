@@ -105,6 +105,8 @@ export default {
   details: "Details",
   retry: "Retry",
   back: "Back",
+  // A file KEPT on the device is playing (desktop: the mark in the player controls).
+  localPlayback: "Local playback",
   airplayActive: "Playing on external display",
   episodes: "Episodes",
   noEpisodes: "No episodes",

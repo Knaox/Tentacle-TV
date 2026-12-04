@@ -6,9 +6,10 @@ use std::time::Instant;
 
 use gpui::{
     Context, DispatchPhase, Entity, InteractiveElement, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent,
-    MouseUpEvent, ParentElement, Pixels, Render, ScrollEvent, SharedString, Size, StatefulInteractiveElement, Styled,
-    WeakEntity, Window, canvas, div, prelude::FluentBuilder, px, size,
+    MouseUpEvent, ParentElement, Pixels, Render, ScrollEvent, Size, StatefulInteractiveElement, Styled, WeakEntity,
+    Window, canvas, div, prelude::FluentBuilder, px, size,
 };
+use tentacle_core::playback::recovery::PlaybackOrigin;
 use tentacle_gpui_kit::bench;
 use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM};
 
@@ -18,7 +19,7 @@ use crate::chrome::row::{capsule_width, row, time};
 use crate::chrome::scrim::{Hole, scrim};
 use crate::chrome::timeline::{Timeline, timeline};
 use crate::chrome::tokens::{CAPS_HEIGHT, EDGE, INLINE, NUDE_SHIFT, ORB, SCRIM_BOTTOM, SCRIM_TOP};
-use crate::chrome::top::{heading, lead, orb};
+use crate::chrome::top::{Heading, heading, lead, local_mark, orb};
 use crate::chrome::{View, volume};
 use crate::session::WatchSession;
 use crate::video::{Player, video_slot};
@@ -49,10 +50,7 @@ impl PlayerStage {
             });
         Some(View {
             size: area,
-            title: watch.map(|watch| watch.title.clone()).unwrap_or_default().into(),
-            subtitle: watch
-                .and_then(|watch| watch.episode_line.clone())
-                .map(SharedString::from),
+            heading: Heading::of(watch.map(|watch| &**watch), self.origin(cx) == PlaybackOrigin::Device),
             paused: state.paused,
             position,
             duration,
@@ -151,7 +149,9 @@ impl PlayerStage {
                             .occlude()
                             .on_click(cx.listener(|stage, _, _, cx| stage.leave(cx))),
                     )
-                    .child(heading(view.title.clone(), view.subtitle.clone())),
+                    .child(heading(&view.heading, window, cx))
+                    .child(div().flex_1())
+                    .children(local_mark(&view.heading)),
             )
             .child(
                 div()
