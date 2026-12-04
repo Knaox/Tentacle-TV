@@ -37,3 +37,9 @@ pub use tentacle_core::family::pin_startup::{
     PIN_STARTUP_SETTLE_MS, PinStartupChoice, PinStartupEffect, PinStartupScene, PinStartupStep, pin_startup_effect,
     pin_startup_proposes, pin_startup_step,
 };
+// ── administration : les familles composées par l'administrateur (`family.adminFamilies`).
+pub use tentacle_core::family::admin_families::{
+    ADMIN_CANDIDATES_SEARCH_DELAY_MS, AdminFamiliesView, AdminFamilyCandidate, AdminFamilyCard, AdminFamilyProfile,
+    AdminMemberDraft, AdminMemberRole, ComposeProblem, compose_problem,
+};
+pub use tentacle_core::family::{AdminFamiliesAnswer, AdminFamiliesIntent};

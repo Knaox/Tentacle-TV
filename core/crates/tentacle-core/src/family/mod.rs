@@ -6,6 +6,10 @@
 //! règles ne servent qu'à ne pas offrir un geste voué au refus. Le serveur
 //! pourra, lui, charger ces mêmes règles (fin des miroirs).
 
+pub mod admin_families;
+mod admin_families_door;
+#[cfg(test)]
+mod admin_families_tests;
 mod answers;
 pub mod callers;
 pub mod candidates;
@@ -84,6 +88,7 @@ use ts_rs::TS;
 use crate::context::CoreContext;
 use crate::door::Refusal;
 
+pub use admin_families_door::{AdminFamiliesAnswer, AdminFamiliesIntent};
 pub use answers::{
     FamilyErrorReading, FamilyLimits, FamilyRouteCall, ParentalAgeReading, ParentalLibrariesReading,
     PickerDeviceReading, PickerStayReading, PinLockReading, RefusalReading, family_limits,
@@ -115,6 +120,8 @@ pub enum FamilyIntent {
     Direct(Box<DirectFamilyIntent>),
     /// La Famille DU SERVEUR, pour les écrans sans TypeScript (`serverFamily`, `serverCall`).
     Server(Box<FamilyServerIntent>),
+    /// Les familles composées par l'administration (`adminFamilies`, `adminCreateFamily`…).
+    AdminFamilies(Box<AdminFamiliesIntent>),
 }
 
 /// Ce que ce domaine répond — une variante par intention, du MÊME `type`.
@@ -127,6 +134,7 @@ pub enum FamilyAnswer {
     Client(FamilyClientAnswer),
     Direct(DirectFamilyAnswer),
     Server(FamilyServerAnswer),
+    AdminFamilies(AdminFamiliesAnswer),
 }
 
 pub async fn handle(context: &CoreContext, intent: FamilyIntent) -> Result<FamilyAnswer, Refusal> {
@@ -144,5 +152,8 @@ pub async fn handle(context: &CoreContext, intent: FamilyIntent) -> Result<Famil
             Ok(FamilyAnswer::Direct(wrap(Box::new(view))))
         }
         FamilyIntent::Server(intent) => Ok(FamilyAnswer::Server(server::handle_server(context, *intent).await?)),
+        FamilyIntent::AdminFamilies(intent) => Ok(FamilyAnswer::AdminFamilies(
+            admin_families_door::handle_admin_families(context, *intent).await?,
+        )),
     }
 }
