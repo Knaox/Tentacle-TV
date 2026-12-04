@@ -27,6 +27,7 @@ mod direct_gate_tests;
 pub mod discovery;
 pub mod features;
 pub mod impersonation;
+pub mod launch_mirror;
 mod messages;
 mod pairing;
 mod quick_connect;
@@ -111,6 +112,36 @@ pub async fn handle(context: &CoreContext, intent: SessionIntent) -> Result<Sess
             validate::keep_alive(context).await;
             Ok(SessionAnswer::Restore(view))
         }
+        SessionIntent::MirrorRead { slot } => {
+            let body = match context.session.current() {
+                Some(session) => {
+                    let view = session.view();
+                    let owner = launch_mirror::owner(&view.server_url, &view.user_id);
+                    launch_mirror::read(&context.storage, &owner, &slot, context.now_ms())
+                        .map_err(|error| Refusal(error.code()))?
+                }
+                None => None,
+            };
+            Ok(SessionAnswer::MirrorRead(body))
+        }
+        SessionIntent::MirrorWrite { slot, body } => {
+            // Hors ligne, une réponse est celle de l'appareil (la musique gardée, le Jellyfin local) :
+            // jamais le dernier contenu connu du SERVEUR (L-7).
+            let kept = match context
+                .session
+                .current()
+                .filter(|_| !crate::connectivity::offline_now(context))
+            {
+                Some(session) => {
+                    let view = session.view();
+                    let owner = launch_mirror::owner(&view.server_url, &view.user_id);
+                    launch_mirror::write(&context.storage, &owner, &slot, &body, context.now_ms())
+                        .map_err(|error| Refusal(error.code()))?
+                }
+                None => false,
+            };
+            Ok(SessionAnswer::MirrorWrite(kept))
+        }
         SessionIntent::Current => Ok(SessionAnswer::Current(
             context.session.current().map(|session| session.view()),
         )),
@@ -137,6 +168,9 @@ pub async fn handle(context: &CoreContext, intent: SessionIntent) -> Result<Sess
         SessionIntent::Logout => {
             // La session qui se ferme dit où mène la déconnexion (H-13 : `connect/entry` › `start`).
             if let Some(session) = context.session.current() {
+                // Ce qu'elle a montré au premier écran part avec elle (L-7).
+                let view = session.view();
+                let _ = launch_mirror::forget(&context.storage, &launch_mirror::owner(&view.server_url, &view.user_id));
                 store::remember_mode(context, session.mode)
                     .await
                     .map_err(|error| Refusal(error.code()))?;

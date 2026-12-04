@@ -2,6 +2,7 @@
 //! l'ordre du moteur (« Là où vous en étiez », les derniers ajouts de chaque bibliothèque, Ma
 //! liste…). La page entière vient du moteur (`homePage`) ; chaque rangée lit ses cartes.
 pub(crate) mod hero;
+mod mirror;
 mod row;
 
 use gpui::{Context, Entity, IntoElement, Render, ScrollHandle, Subscription, Window, div, prelude::*, px};
@@ -53,14 +54,23 @@ pub struct HomePage {
 impl HomePage {
     pub fn new(cx: &mut Context<Self>) -> Self {
         Self {
-            page: Resource::cached(
+            // L-7 : au lancement, le dernier contenu connu (miroir du moteur) d'un trait, le réseau ensuite.
+            page: Resource::mirrored(
                 cx,
                 QueryKey::new("home.page", &()),
+                mirror::page(),
                 FRESH,
                 |home: &mut Self| &mut home.page,
                 ask::home_page,
             ),
-            early_rows: Resource::cached(cx, rows_key(), FRESH, |home: &mut Self| &mut home.early_rows, home_rows),
+            early_rows: Resource::mirrored(
+                cx,
+                rows_key(),
+                mirror::rows(),
+                FRESH,
+                |home: &mut Self| &mut home.early_rows,
+                home_rows,
+            ),
             rows: Vec::new(),
             hero: None,
             scroll: page::scroll(cx),

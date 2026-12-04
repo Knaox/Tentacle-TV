@@ -110,6 +110,13 @@ pub enum SessionIntent {
     /// le relais, tout de suite.
     #[serde(rename = "jellyfinRouteFailed")]
     JellyfinRouteFailed,
+    /// Le dernier contenu connu d'une demande du premier écran, pour la
+    /// séance en cours (`launch_mirror` : liste fermée, quatorze jours).
+    #[serde(rename = "mirrorRead")]
+    MirrorRead { slot: String },
+    /// La réponse fraîche de cette demande, gardée pour le prochain lancement.
+    #[serde(rename = "mirrorWrite")]
+    MirrorWrite { slot: String, body: String },
 }
 
 /// Le code à afficher pendant qu'un compte l'approuve.
@@ -159,6 +166,12 @@ pub enum SessionAnswer {
     NetworkChanged(JellyfinRouteView),
     #[serde(rename = "jellyfinRouteFailed")]
     JellyfinRouteFailed(JellyfinRouteView),
+    /// `null` : rien de gardé (ou trop vieux, ou une autre séance).
+    #[serde(rename = "mirrorRead")]
+    MirrorRead(Option<String>),
+    /// `false` : la réponse n'entre pas au miroir (demande hors liste, trop grande).
+    #[serde(rename = "mirrorWrite")]
+    MirrorWrite(bool),
 }
 
 /// Où en est un code Quick Connect.

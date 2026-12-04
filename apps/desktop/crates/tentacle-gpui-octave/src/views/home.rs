@@ -56,9 +56,11 @@ impl HomeView {
                 cx.notify();
             }),
             // La même demande que la préparation au repos (`prepare.rs`) : au premier clic, elle est là.
-            home: Resource::cached(
+            // L-7 : au lancement, le dernier accueil connu (miroir du moteur) d'un trait, le réseau ensuite.
+            home: Resource::mirrored(
                 cx,
                 queries::home_key(),
+                queries::home_mirror(),
                 queries::FRESH,
                 |view| &mut view.home,
                 queries::home,

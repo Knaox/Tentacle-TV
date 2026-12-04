@@ -128,6 +128,47 @@ impl<T: Clone + 'static> Resource<T> {
     }
 }
 
+impl<T: Clone + 'static> Resource<T> {
+    /// Comme `cached`, avec le MIROIR DU LANCEMENT (L-7) : à la première visite de l'app, quand le cache
+    /// est encore vide, le dernier contenu connu de cette demande (gardé par le moteur au lancement
+    /// d'avant) s'affiche D'UN TRAIT — aucun squelette — et la réponse fraîche le remplace ; chaque
+    /// réponse fraîche est gardée pour le prochain lancement. Le rafraîchissement ne retient pas
+    /// l'arrivée de la page (ce n'est pas un premier chargement).
+    pub fn mirrored<V: 'static, Fut>(
+        cx: &mut Context<V>,
+        key: QueryKey,
+        mirror: super::mirror::Mirror<T>,
+        fresh: Duration,
+        field: fn(&mut V) -> &mut Resource<T>,
+        ask: impl FnOnce(Client) -> Fut + 'static,
+    ) -> Self
+    where
+        Fut: Future<Output = Result<T, Refused>> + 'static,
+    {
+        let known = cache::read::<T>(cx, &key);
+        if let Some((value, age)) = &known
+            && *age <= fresh
+        {
+            return Self::ready(value.clone());
+        }
+        let shown = match known {
+            Some((value, _)) => Some(value),
+            None => super::mirror::read(cx, &mirror),
+        };
+        let (slot, encode) = (mirror.slot, mirror.encode);
+        let store: Store<T> = Box::new(move |cx, value| {
+            cache::write(cx, &key, value.clone());
+            super::mirror::write(cx, &slot, encode, value);
+        });
+        let first = shown.is_none();
+        let state = shown.map_or(Loadable::Loading, Loadable::Ready);
+        Self {
+            state,
+            _task: Some(spawn(cx, field, ask, Some(store), first)),
+        }
+    }
+}
+
 /// Ce qui range une réponse dans le cache (posé par `cached`, qui sait la cloner).
 type Store<T> = Box<dyn Fn(&mut gpui::App, &T)>;
 
