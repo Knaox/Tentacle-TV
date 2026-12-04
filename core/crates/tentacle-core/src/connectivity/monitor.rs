@@ -209,10 +209,12 @@ fn apply(monitor: &mut Monitor, result: &ProbeResult, now: f64, hysteresis: &Off
     let migration_changed = monitor.migration != result.migration;
     monitor.migration.clone_from(&result.migration);
     // Revenu en ligne (de lui-même ou par un essai) : un « toujours hors ligne » ne vaut plus.
-    if outcome.flipped && outcome.next.reachable == Some(true) && monitor.retry.take().is_some() {
-        if let Some(pending) = monitor.retry_clear.take() {
-            pending.cancel();
-        }
+    if outcome.flipped
+        && outcome.next.reachable == Some(true)
+        && monitor.retry.take().is_some()
+        && let Some(pending) = monitor.retry_clear.take()
+    {
+        pending.cancel();
     }
     let changed = outcome.flipped || quality_flipped || monitor.reason != previous_reason || migration_changed;
     (changed, outcome.want_confirm)
