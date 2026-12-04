@@ -19,6 +19,7 @@ pub mod kept_size;
 pub mod list_arrange;
 mod list_sort;
 pub mod list_toolbar;
+pub mod list_window;
 pub mod mix_play;
 pub mod mood_card;
 pub mod quick_add;

@@ -148,8 +148,19 @@ pub fn track_list(
         let start = (!selecting && tracks.len() > 1).then(|| selection.clone());
         rows.push(header(shape.row, shape.reorder.is_some(), start).into_any_element());
     }
+    // Une longue liste (sans sections de disque) : seules les rangées proches de l'écran se construisent, entre
+    // deux cales à la hauteur des autres (`list_window`, L-6).
+    let shown = (!shape.discs && tracks.len() >= super::list_window::WINDOW_FROM)
+        .then(|| super::list_window::visible(id, tracks.len(), window, cx));
+    if let Some(shown) = &shown {
+        rows.push(super::list_window::probe(id).into_any_element());
+        rows.push(spacer(shown.start).into_any_element());
+    }
     let mut disc = None;
     for (index, track) in tracks.iter().enumerate() {
+        if shown.as_ref().is_some_and(|shown| !shown.contains(&index)) {
+            continue;
+        }
         if shape.discs && track.disc_number != disc {
             disc = track.disc_number;
             let number = disc.unwrap_or(1.0) as i64;
@@ -213,5 +224,15 @@ pub fn track_list(
             cx,
         ));
     }
+    if let Some(shown) = &shown {
+        rows.push(spacer(tracks.len() - shown.end).into_any_element());
+    }
     div().flex().flex_col().children(rows)
+}
+
+/// La cale de `count` rangées non construites.
+fn spacer(count: usize) -> Div {
+    div()
+        .flex_none()
+        .h(gpui::px(count as f32 * super::list_window::ROW_HEIGHT))
 }
