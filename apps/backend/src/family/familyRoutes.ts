@@ -295,6 +295,59 @@ export const FAMILY_ROUTES = {
     callers: ["admin"],
     rateLimit: { max: 60, windowMs: MINUTE },
   },
+  // Les familles composées par l'administration (1.50.0, `family.adminFamilies`, `familyAdmin.ts`) :
+  // un administrateur en session personnelle — les SEULES routes qui visent une famille par son
+  // identifiant. Aucune invitation : placé par l'administration, un compte est membre aussitôt.
+  /** → `AdminFamiliesDto` : toutes les familles du serveur. */
+  adminFamilies: { method: "GET", path: "/api/admin/family/families", callers: ["admin"] },
+  /** `?q=` → `AdminFamilyCandidateDto[]` : les comptes du serveur, affinés par la saisie ; ceux
+   *  déjà dans une famille sont rendus avec elle, et ne se placent pas ailleurs. */
+  adminFamilyCandidates: {
+    method: "GET",
+    path: "/api/admin/family/families/candidates",
+    callers: ["admin"],
+    rateLimit: { max: 60, windowMs: MINUTE },
+  },
+  /** `AdminCreateFamilyBody` → `AdminFamilyDto`. Tout ou rien : un compte déjà dans une famille
+   *  (`family.already_in_family` + `userId`), inconnu, désactivé, invité ou listé deux fois
+   *  (`family.candidate_invalid` + `userId`), trop de profils (`family.full`) — rien n'est créé. */
+  adminCreateFamily: {
+    method: "POST",
+    path: "/api/admin/family/families",
+    callers: ["admin"],
+    rateLimit: { max: 30, windowMs: MINUTE },
+  },
+  /** → `{ dissolved: true }`. Comme le propriétaire : membres sortis, invités supprimés de Jellyfin. */
+  adminDissolveFamily: {
+    method: "DELETE",
+    path: "/api/admin/family/families/:familyId",
+    callers: ["admin"],
+    rateLimit: { max: 30, windowMs: MINUTE },
+  },
+  /** `AdminFamilyMemberInput` → `AdminFamilyDto`. Un compte de plus, membre aussitôt
+   *  (`family.already_member` s'il y est déjà, `family.already_in_family` s'il est ailleurs). */
+  adminAddFamilyMember: {
+    method: "POST",
+    path: "/api/admin/family/families/:familyId/members",
+    callers: ["admin"],
+    rateLimit: { max: 60, windowMs: MINUTE },
+  },
+  /** `AdminSetFamilyMemberBody` → `AdminFamilyDto`. Le rôle (membre, parent) et « peut créer des
+   *  invités » d'un membre ; jamais parent sous contrôle parental (`family.member_parental_refused`). */
+  adminSetFamilyMember: {
+    method: "PUT",
+    path: "/api/admin/family/families/:familyId/members/:userId",
+    callers: ["admin"],
+    rateLimit: { max: 60, windowMs: MINUTE },
+  },
+  /** → `AdminFamilyDto`. Le membre sort (son compte Jellyfin n'est jamais touché, les invités
+   *  qu'il a créés restent) ; le propriétaire ne se retire pas (`family.owner_must_dissolve`). */
+  adminRemoveFamilyMember: {
+    method: "DELETE",
+    path: "/api/admin/family/families/:familyId/members/:userId",
+    callers: ["admin"],
+    rateLimit: { max: 60, windowMs: MINUTE },
+  },
 } as const satisfies Record<string, FamilyRouteSpec>;
 
 export type FamilyRouteName = keyof typeof FAMILY_ROUTES;

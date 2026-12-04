@@ -81,4 +81,5 @@ pub const SERVER_CAPABILITIES: &[(&str, &str)] = &[
     ("plugins.views", "1.50.0"),
     ("family.profilesLimit", "1.50.0"),
     ("account.quickConnect", "1.50.0"),
+    ("family.adminFamilies", "1.50.0"),
 ];

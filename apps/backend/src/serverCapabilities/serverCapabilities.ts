@@ -387,6 +387,14 @@ export const SERVER_CAPABILITIES = {
    *  répond à la détection du réseau local (UDP 7360). Sans elle : « Jumeler une TV » et son code de
    *  quatre caractères, comme avant ; un téléphone se connecte par mot de passe. */
   "account.quickConnect": "1.50.0",
+  /** Les familles COMPOSÉES PAR L'ADMINISTRATION (`family/familyAdmin.ts`, routes
+   *  `/api/admin/family/families*`) : un administrateur, en session personnelle, choisit les comptes
+   *  d'une famille, son propriétaire et les rôles (membre, parent) — sans invitation : placés, ils
+   *  sont membres aussitôt et voient « Qui regarde ? » à leur prochaine connexion ; il voit les
+   *  familles du serveur, y ajoute ou en retire un membre, change un rôle, dissout. Sans elle :
+   *  aucune section « Familles du serveur » dans l'administration, les familles ne naissent que
+   *  d'une invitation acceptée, comme avant. */
+  "family.adminFamilies": "1.50.0",
 } as const satisfies Record<string, string>;
 
 export type ServerCapability = keyof typeof SERVER_CAPABILITIES;

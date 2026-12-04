@@ -11,7 +11,7 @@
  * backend ne dépend pas de `@tentacle-tv/shared`). On modifie ICI, on recopie
  * là-bas :
  *
- *   cp packages/shared/src/family/family{Contract,Limits,Parental,Roles,Bodies,Libraries,TvContract,PickerContract,Protocol,Routes,Callers,Rules,Rights}.ts apps/backend/src/family/
+ *   cp packages/shared/src/family/family{Contract,Limits,Parental,Roles,Bodies,Libraries,Admin,TvContract,PickerContract,Protocol,Routes,Callers,Rules,Rights}.ts apps/backend/src/family/
  *
  * UNE famille par compte, PARTAGÉE par tous ses membres (v2). Trois rôles :
  * - le PROPRIÉTAIRE l'a créée : il invite, annule une invitation, retire un
@@ -34,12 +34,14 @@ export const FAMILY_CONTRACT_VERSION = 2;
 
 // Les limites (`familyLimits.ts`), le contrôle parental des invités (`familyParental.ts`), les
 // rôles et droits de création (`familyRoles.ts`) et les corps des requêtes (`familyBodies.ts`),
-// ré-exportés ici — `import { FAMILY_… } from "./familyContract"` reste valable partout.
+// ré-exportés ici — `import { FAMILY_… } from "./familyContract"` reste valable partout. Les familles
+// composées par l'administration (1.50.0, `family.adminFamilies`) : `familyAdmin.ts`.
 export * from "./familyLimits";
 export * from "./familyParental";
 export * from "./familyRoles";
 export * from "./familyBodies";
 export * from "./familyLibraries";
+export * from "./familyAdmin";
 import type { GuestParentalCeiling, GuestParentalControls } from "./familyParental";
 import type { FamilyCreationAllowed } from "./familyRoles";
 

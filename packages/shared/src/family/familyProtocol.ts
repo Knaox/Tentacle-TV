@@ -30,7 +30,12 @@
  *  (gérer depuis une session de profil exige que ce profil ait un code PIN —
  *  `familyCallers.ts`, `profileManage`) ; `family.guest_requests_denied` (cocher
  *  « peut demander » sur un invité sans le droit `grantGuestRequests`, ou l'interrupteur
- *  de l'administration coupé — `familyRoles.ts`). */
+ *  de l'administration coupé — `familyRoles.ts`).
+ *
+ *  1.50.0 (`family.adminFamilies`) : aucun code nouveau — les familles composées par
+ *  l'administration refusent avec ceux d'avant (`family.already_in_family`, `family.already_member`,
+ *  `family.candidate_invalid`, `family.full`, `family.disabled`, `family.not_found`,
+ *  `family.member_parental_refused`), et y joignent `userId` quand un compte est en cause. */
 export const FAMILY_ERROR_STATUS = {
   "family.invalid_input": 400,
   "family.pin_format": 400,
@@ -87,6 +92,10 @@ export interface FamilyErrorBody {
   status?: FamilyInvitationStatus;
   /** `family.pairing_required` : le jumelage n'existe plus — la TV se déjumelle. */
   revoked?: true;
+  /** Les routes de l'administration seulement (1.50.0, `family.adminFamilies`) : le compte qui
+   *  fait refuser le geste — `family.already_in_family`, `family.already_member`,
+   *  `family.candidate_invalid`. Jamais rendu ailleurs (SEC-F-22 : un refus ne dit pas lequel). */
+  userId?: string;
 }
 
 export type FamilyInvitationStatus = "pending" | "accepted" | "declined" | "cancelled" | "expired";
