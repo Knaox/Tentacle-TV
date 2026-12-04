@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  ADMIN_FAMILY_MEMBER_ROLES,
   FAMILY_GUEST_PHOTO_MAX_BASE64,
   FAMILY_GUEST_PHOTO_TYPES,
   FAMILY_MAX_PROFILES,
@@ -70,6 +71,26 @@ export const accountCreationRightsBodySchema = z.object({
   createFamily: z.enum(FAMILY_CREATION_RIGHT_VALUES).optional(),
   createGuests: z.enum(FAMILY_CREATION_RIGHT_VALUES).optional(),
   grantGuestRequests: z.enum(FAMILY_CREATION_RIGHT_VALUES).optional(),
+});
+
+// Les familles composées par l'administration (1.50.0, `family.adminFamilies`). La taille de la
+// liste n'est bornée que contre l'abus : la LIMITE de profils est jugée par le service (`family.full`).
+const adminMemberRoleSchema = z.enum(ADMIN_FAMILY_MEMBER_ROLES);
+
+export const adminFamilyMemberBodySchema = z.object({
+  userId: userIdSchema,
+  role: adminMemberRoleSchema.optional(),
+  createGuests: z.boolean().optional(),
+});
+
+export const adminCreateFamilyBodySchema = z.object({
+  ownerUserId: userIdSchema,
+  members: z.array(adminFamilyMemberBodySchema).max(50),
+});
+
+export const adminSetFamilyMemberBodySchema = z.object({
+  role: adminMemberRoleSchema.optional(),
+  createGuests: z.boolean().optional(),
 });
 
 export const dissolveBodySchema = z.object({ confirm: z.literal("dissolve") });

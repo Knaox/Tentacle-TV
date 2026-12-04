@@ -119,7 +119,8 @@ export function profileDtos(
   return [owner, ...others];
 }
 
-async function pendingOf(family: FamilyRow, users: UserMap, now: number): Promise<OutgoingInvitationDto[]> {
+/** Les invitations qu'une famille a encore en attente (encore valables), des plus anciennes aux plus récentes. */
+export async function pendingOf(family: FamilyRow, users: UserMap, now: number): Promise<OutgoingInvitationDto[]> {
   const pending = await getPrisma().familyInvitation.findMany({
     where: { familyId: family.id, status: "pending", expiresAt: { gt: new Date(now) } },
     orderBy: { createdAt: "asc" },

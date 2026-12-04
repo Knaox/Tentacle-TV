@@ -3,6 +3,8 @@ import { ZodError } from "zod";
 import { FAMILY_ROUTES, splitFamilyPath, type FamilyRouteName } from "../../family/familyRoutes";
 import { familyGuard, type FamilyActor, type FamilyTokenSource } from "../../services/family/familyCaller";
 import { FamilyFailure, sendFamilyFailure } from "../../services/family/familyErrors";
+import { capabilityGate } from "../../serverCapabilities/declaredCapabilities";
+import type { ServerCapability } from "../../serverCapabilities/serverCapabilities";
 
 /**
  * Pose une route de la Famille d'après la table du contrat (`FAMILY_ROUTES`) :
@@ -18,6 +20,9 @@ export interface FamilyRouteOptions {
   bodyLimit?: number;
   /** Où lire le jeton de l'appelant (la réserve du compte, pour « Qui regarde ? » du web). */
   tokenOf?: FamilyTokenSource;
+  /** La capacité qui apporte la route : non déclarée par ce serveur, la route n'existe pas
+   *  (404 `not_available`, avant la garde d'appelant). */
+  capability?: ServerCapability;
 }
 
 export function registerFamilyRoute(
@@ -32,6 +37,7 @@ export function registerFamilyRoute(
   app.route({
     method: spec.method,
     url: rest,
+    ...(options.capability && { onRequest: [capabilityGate(options.capability)] }),
     preHandler: [familyGuard(spec, options.tokenOf)],
     ...(options.bodyLimit && { bodyLimit: options.bodyLimit }),
     ...(rateLimit && { config: { rateLimit: { max: rateLimit.max, timeWindow: rateLimit.windowMs } } }),

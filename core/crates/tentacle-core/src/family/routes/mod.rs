@@ -2,7 +2,8 @@
 //! `familyRoutes.ts` : une seule table, dont les clients tirent leurs URL.
 //!
 //! L'acteur se déduit TOUJOURS du jeton, jamais d'un identifiant du corps ou
-//! de la query. Aucune route ne prend d'identifiant de famille pour AGIR.
+//! de la query. Aucune route ne prend d'identifiant de famille pour AGIR — sauf
+//! celles de l'administration (1.50.0, `family.adminFamilies` : `adminFamilies`…).
 
 mod table;
 
