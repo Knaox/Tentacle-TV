@@ -4,12 +4,13 @@
 //! (`.github/scripts/lib/desktop-feed.mjs` › `reviewProblems`).
 //!
 //!   tentacle-update-verify --feed stable.json --keys tentacle-2026:<base64>[,id:<base64>]
-//!       [--current 1.50.0 [--current-build 1538123] --platform-key macos-arm64 [--store mac-app-store]]
+//!       [--current 1.50.0 [--current-build 1538123] --platform-key macos-arm64 [--store mac-app-store|testflight]]
 //!
 //! Sortie : une ligne de JSON. `{"ok":true,"manifest":{…}}` (code 0), ou
 //! `{"ok":false,"code":"bad_signature"}` (code 1). Avec `--current`, `verdict` dit ce que
 //! la règle ferait d'un appareil dans cette version (`block`, `insist`, `propose`, `none`) —
-//! et à ce build, sur le canal `dev` (`release` : le nom de la sortie qu'il recevrait).
+//! et à ce build, sur le canal `dev` (`release` : le nom de la sortie qu'il recevrait). `--store
+//! testflight` : une installation de TEST d'Apple, qui compare le build que TestFlight sert.
 
 use serde_json::{Value, json};
 use tentacle_core::app_update::manifest::{Manifest, parse_manifest};
@@ -41,7 +42,7 @@ fn manifest_json(manifest: &Manifest) -> Value {
         .map(|(key, store)| {
             (
                 key.clone(),
-                json!({ "version": store.version.to_string(), "url": store.url }),
+                json!({ "version": store.version.to_string(), "url": store.url, "build": store.build }),
             )
         })
         .collect();
@@ -84,7 +85,8 @@ fn verdict_json(manifest: &Manifest, current: (&Version, u64), platform_key: &st
     });
     let prompt = serde_json::to_value(verdict.prompt).unwrap_or(Value::Null);
     json!({ "prompt": prompt, "level": verdict.level.name(), "code": verdict.reason,
-        "target": verdict.target.map(|target| target.to_string()), "release": verdict.release })
+        "target": verdict.target.map(|target| target.to_string()), "release": verdict.release,
+        "action": serde_json::to_value(verdict.action).unwrap_or(Value::Null), "stableExit": verdict.stable_exit })
 }
 
 fn run(args: &[String]) -> Result<Value, &'static str> {
