@@ -905,10 +905,12 @@ qui visent une famille par son identifiant.
 - **Retoucher** : ajouter un membre, régler son rôle et son droit (jamais parent sous contrôle parental),
   le retirer (son compte Jellyfin intact, ses invités restent), dissoudre (comme le propriétaire, sans
   cloche). Invités, codes PIN, photos, contrôle parental et invitations envoyées ne bougent pas. Le
-  propriétaire ne se règle ni ne se retire (`family.owner_must_dissolve`) : il se choisit à la création —
-  pour en changer, dissoudre et recomposer.
+  propriétaire ne se règle ni ne se retire par ces routes (`family.owner_must_dissolve`) : il se CHANGE
+  (`adminSetFamilyOwner`, « Nommer propriétaire ») — un membre le devient, l'ancien reste membre (ou parent)
+  et garde ses invités (une ligne d'invité sans créateur écrit reçoit l'ancien propriétaire avant le
+  transfert), les invitations en attente passent au nouveau ; jamais un membre sous contrôle parental.
 - Serveur d'avant : les routes n'existent pas (404 `not_available` avant la garde), la section ne paraît pas.
-- Preuves : `apps/backend/test/familyAdminFamilies*.test.ts`, `familyAdminMembers.test.ts`.
+- Preuves : `apps/backend/test/familyAdminFamilies*.test.ts`, `familyAdminMembers.test.ts`, `familyAdminOwner.test.ts`.
 
 ## Côté serveur
 
