@@ -76,7 +76,11 @@ pub fn consider(cx: &mut App) {
     if tentacle_gpui_kit::connectivity::offline(cx) {
         return;
     }
-    if waits_on(&route::current(cx).path) || modal::is_open(cx) || crate::profiles::curtain_down(cx) {
+    if waits_on(&route::current(cx).path)
+        || modal::is_open(cx)
+        || crate::profiles::curtain_down(cx)
+        || crate::profiles::opening_pending()
+    {
         return;
     }
     // L'affiche d'invitation de la Famille passe AVANT. Pas encore tranchée : on la relance — elle

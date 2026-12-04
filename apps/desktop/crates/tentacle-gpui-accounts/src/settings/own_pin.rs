@@ -48,15 +48,32 @@ fn digits(state: &Entity<InputState>, cx: &gpui::App) -> String {
 
 impl OwnPinDialog {
     pub fn open(page: gpui::WeakEntity<super::page::SettingsPage>, has_pin: bool, cx: &mut gpui::App) {
-        Self::open_for(FamilyTarget::Server(page), has_pin, None, cx);
+        Self::open_then(FamilyTarget::Server(page), has_pin, None, None, cx);
     }
 
     /// Le code d'un invité de la Famille (`onGuestPin`).
     pub fn open_guest(target: FamilyTarget, has_pin: bool, user_id: String, name: String, cx: &mut gpui::App) {
-        Self::open_for(target, has_pin, Some((user_id, name)), cx);
+        Self::open_then(target, has_pin, Some((user_id, name)), None, cx);
     }
 
-    fn open_for(target: FamilyTarget, has_pin: bool, guest: Option<(String, String)>, cx: &mut gpui::App) {
+    /// SON code, depuis la proposition de la connexion (K-18) : aucune page à relire ; `closed` dit sa fermeture.
+    pub fn open_at_startup(closed: fn(&mut gpui::App), cx: &mut gpui::App) {
+        Self::open_then(
+            FamilyTarget::Server(gpui::WeakEntity::new_invalid()),
+            false,
+            None,
+            Some(closed),
+            cx,
+        );
+    }
+
+    fn open_then(
+        target: FamilyTarget,
+        has_pin: bool,
+        guest: Option<(String, String)>,
+        closed: Option<fn(&mut gpui::App)>,
+        cx: &mut gpui::App,
+    ) {
         let direct =
             tentacle_gpui_kit::session::view(cx).is_some_and(|view| view.mode == tentacle_client::SessionMode::Direct);
         let direct_own = direct
@@ -67,6 +84,9 @@ impl OwnPinDialog {
         modal::open(cx, 480.0, move |window, cx| {
             let direct_own = direct_own.clone();
             cx.new(|cx| {
+                if let Some(closed) = closed {
+                    cx.on_release(move |_: &mut Self, cx| closed(cx)).detach();
+                }
                 let field =
                     |window: &mut Window, cx: &mut Context<Self>| cx.new(|cx| InputState::new(window, cx).masked(true));
                 Self {

@@ -12,8 +12,12 @@ use serde_json::Value;
 use ts_rs::TS;
 
 use super::client::{FamilyOverview, FamilyReading, family_entry_shown, reading};
+use super::pin_reminder::{
+    FAMILY_PIN_HINT, FamilyPinReminder, FamilyPinReminderInput, PinReminderHints, family_pin_reminder,
+};
 use super::protocol::{family_error_of, known_family_error};
 use super::routes::{family_path, family_route};
+use crate::accounts::{account_hints, set_account_hint};
 use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::host::HttpMethod;
@@ -41,6 +45,11 @@ pub enum FamilyServerIntent {
         #[ts(type = "unknown")]
         body: Option<Value>,
     },
+    /// La proposition du code PIN à la connexion (K-18) : la Famille et les rappels du compte,
+    /// lus ensemble — `startup` dit si la fenêtre paraît (`pin_startup`).
+    PinProposal,
+    /// « Ne plus afficher » : le rappel `familyPin` masqué pour le COMPTE.
+    PinProposalDismiss,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -61,6 +70,9 @@ pub enum FamilyServerAnswer {
     /// Rien : ce serveur n'a pas de Famille.
     ServerFamily(Option<Box<ServerFamily>>),
     ServerCall(#[ts(type = "unknown")] Value),
+    PinProposal(FamilyPinReminder),
+    /// Le rappel reste-t-il à proposer d'après la liste que le serveur rend ? (faux : masqué.)
+    PinProposalDismiss(bool),
 }
 
 fn method_of(name: &str) -> HttpMethod {
@@ -85,7 +97,7 @@ fn refusal_of(status: u16, body: &[u8]) -> Refusal {
 }
 
 /// Un appel d'une route de la Famille ; la réponse lue en JSON (`null` : vide).
-async fn call(
+pub(super) async fn call(
     context: &CoreContext,
     name: &str,
     params: &BTreeMap<String, String>,
@@ -133,8 +145,37 @@ pub async fn server_family_entry_shown(context: &CoreContext) -> Option<bool> {
     }
 }
 
+/// « Posez votre code PIN », pour la session en cours : la vue d'ensemble de la Famille et les
+/// rappels du compte, passés à la règle (`family_pin_reminder`). Un serveur d'avant la Famille :
+/// rien, sans erreur.
+async fn pin_proposal(context: &CoreContext) -> Result<FamilyPinReminder, Refusal> {
+    let raw = match call(context, "overview", &BTreeMap::new(), &BTreeMap::new(), None).await {
+        Ok(raw) => raw,
+        Err(Refusal("server_not_found")) => return Ok(FamilyPinReminder::default()),
+        Err(refusal) => return Err(refusal),
+    };
+    let hints = account_hints(context).await?;
+    let owned = |list: &[&'static str]| list.iter().map(|hint| (*hint).to_owned()).collect();
+    Ok(family_pin_reminder(&FamilyPinReminderInput {
+        // Une vue d'ensemble d'une autre forme (serveur d'avant le code PIN) : pas de rappel.
+        overview: serde_json::from_value(raw).ok(),
+        hints: Some(PinReminderHints {
+            dismissed: owned(&hints.dismissed),
+            known: owned(&hints.known),
+        }),
+        user_id: context.session.user_id(),
+    }))
+}
+
 pub async fn handle_server(context: &CoreContext, intent: FamilyServerIntent) -> Result<FamilyServerAnswer, Refusal> {
     match intent {
+        FamilyServerIntent::PinProposal => Ok(FamilyServerAnswer::PinProposal(pin_proposal(context).await?)),
+        FamilyServerIntent::PinProposalDismiss => {
+            let hints = set_account_hint(context, FAMILY_PIN_HINT, true, None).await?;
+            Ok(FamilyServerAnswer::PinProposalDismiss(
+                !hints.dismissed.contains(&FAMILY_PIN_HINT),
+            ))
+        }
         FamilyServerIntent::ServerFamily => {
             let raw = match call(context, "overview", &BTreeMap::new(), &BTreeMap::new(), None).await {
                 Ok(raw) => raw,

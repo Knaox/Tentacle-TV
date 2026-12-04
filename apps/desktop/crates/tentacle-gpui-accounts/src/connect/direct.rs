@@ -191,8 +191,8 @@ impl DirectLogin {
                 },
             };
             if session.is_some() {
-                // Une session ouverte ICI : la question de l'ouverture ne se pose pas pour elle.
-                crate::profiles::opened_in_this_process();
+                // Une session ouverte ICI, en direct : s'y connecter, c'est déjà choisir son compte
+                // (la garde des routes le sait : `profiles::launch::track`).
                 cx.update(|cx| session::set_status(session, cx));
             }
         }));

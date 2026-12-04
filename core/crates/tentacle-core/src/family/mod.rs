@@ -42,6 +42,9 @@ pub mod picker_launch;
 pub mod picker_mirror;
 #[cfg(test)]
 mod picker_mirror_tests;
+pub mod picker_opening;
+#[cfg(test)]
+mod picker_opening_tests;
 pub mod picker_setting;
 #[cfg(test)]
 mod picker_tests;
@@ -50,6 +53,9 @@ pub mod pin_entry;
 #[cfg(test)]
 mod pin_entry_tests;
 pub mod pin_reminder;
+pub mod pin_startup;
+#[cfg(test)]
+mod pin_startup_tests;
 pub mod profile_refusal;
 pub mod profile_session;
 pub mod profile_session_write;

@@ -49,11 +49,15 @@ pub fn after_sign_in(from: &Route) -> String {
 fn enforce(cx: &mut App) {
     crate::connect::expired::watch(cx);
     let current = route::current(cx);
-    match session::status(cx) {
+    let status = session::status(cx);
+    // D'où vient la session (relue, ou ouverte ici) : la question de l'ouverture en dépend.
+    crate::profiles::launch::track(&status);
+    match status {
         SessionStatus::Unknown => {}
         SessionStatus::SignedOut if !is_public(&current.path) => route::replace(login_address(&current), cx),
         SessionStatus::SignedIn(_) if is_sign_in(&current.path) => route::replace(after_sign_in(&current), cx),
-        // Une session relue du lancement précédent : « Qui regarde ? » se demande (une fois).
+        // Une session relue du lancement précédent, ou ouverte ici par une connexion : « Qui
+        // regarde ? » se demande (une fois par session).
         SessionStatus::SignedIn(_) => crate::profiles::decide_at_launch(cx),
         _ => {}
     }

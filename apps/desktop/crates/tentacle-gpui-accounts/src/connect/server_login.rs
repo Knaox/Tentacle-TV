@@ -124,8 +124,8 @@ impl ServerLogin {
             // La session est ouverte : la garde des routes mène à l'accueil.
             Ok(SessionAnswer::LoginServer(view)) => {
                 super::expired::clear(cx);
-                // Une session ouverte ICI : la question de l'ouverture ne se pose pas pour elle.
-                crate::profiles::opened_in_this_process();
+                // La garde des routes sait la session ouverte ICI : « Qui regarde ? » se demande au
+                // serveur (K-17 : une famille peut être née depuis la dernière connexion).
                 session::set_status(Some(view), cx);
             }
             Ok(_) => self.error = Some((t!("auth:loginFailed").into(), false)),
