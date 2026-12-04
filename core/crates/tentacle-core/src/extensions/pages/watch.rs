@@ -1,5 +1,6 @@
 //! Les vues SURVEILLÉES — celles qui sont à l'écran. Le moteur les relit
-//! seul : après le `refreshMs` que chaque réponse donne, et dès que la
+//! seul : après le `refreshMs` que chaque réponse donne (au plus 10 s tant
+//! qu'une arrivée avance à l'écran : `live.rs`), et dès que la
 //! génération de leur extension change (sa route `generation`, relue toutes
 //! les 10 s tant qu'une de ses vues est surveillée). Une vue relue qui n'a
 //! pas changé ne dit rien ; une vue changée part en évènement (`viewUpdated`).
@@ -9,6 +10,7 @@ use std::collections::BTreeMap;
 
 use serde_json::Value;
 
+use super::live::next_read_ms;
 use super::registry::source_of;
 use super::request::{ViewClientContext, open_view, read_generation, read_view};
 use crate::context::CoreContext;
@@ -73,7 +75,7 @@ pub async fn watch(
     if let Some(dropped) = dropped {
         unwatch(context, dropped);
     }
-    schedule(context, handle, view.refresh_ms);
+    schedule(context, handle, next_read_ms(&view));
     if let Some(route) = generation {
         follow_generation(context, plugin_id, &route);
     }
@@ -136,7 +138,7 @@ pub async fn reload(context: &CoreContext, handle: u32, fresh: bool) {
                 Some(false) => {}
                 None => return,
             }
-            schedule(context, handle, view.refresh_ms);
+            schedule(context, handle, next_read_ms(&view));
         }
         Err(Refusal(code)) => emit(
             context,
@@ -168,7 +170,7 @@ pub async fn restate(
             watch.last = serde_json::to_string(&view).ok();
         }
     });
-    schedule(context, handle, view.refresh_ms);
+    schedule(context, handle, next_read_ms(&view));
     Ok(view)
 }
 

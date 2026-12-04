@@ -11,6 +11,7 @@
 //! Aucune ligne propre à une extension.
 
 pub mod images;
+pub mod live;
 pub mod marks;
 pub mod nav;
 pub mod progress;
