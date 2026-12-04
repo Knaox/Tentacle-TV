@@ -28,6 +28,18 @@ pub fn reserve_options(bitrate_bps: Option<f64>) -> Vec<(String, String)> {
     vec![(BEHIND_OPTION.to_owned(), super::reserve::behind_bytes_for(bitrate_bps))]
 }
 
+/// Les options d'une ouverture de la SÉANCE : la réserve (`reserve_options`), et le recul du
+/// démuxeur que la règle du moteur donne pour ce flux (`seek_landing::initial_backoff_s` : 12 s sur
+/// un HLS, zéro en lecture directe) — posé à CHAQUE ouverture, une option de mpv survit au fichier.
+/// Sans lui, un seek exact sur un flux transcodé atterrit à l'image clé voisine, et une salle de
+/// Watch Together en pause recale ce lecteur sans fin (vague 4K).
+pub fn open_options(bitrate_bps: Option<f64>, is_hls: bool) -> Vec<(String, String)> {
+    use tentacle_core::playback::engines::seek_landing::{BACKOFF_OPTION, initial_backoff_s};
+    let mut options = reserve_options(bitrate_bps);
+    options.push((BACKOFF_OPTION.to_owned(), initial_backoff_s(is_hls).to_string()));
+    options
+}
+
 /// Une étape : écrire une propriété, ou lancer une commande.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Step {

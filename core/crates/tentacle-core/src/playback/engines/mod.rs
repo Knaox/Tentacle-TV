@@ -1,6 +1,7 @@
 //! Les MOTEURS de lecture : ce que chacun décode, déclaré une fois.
 
 mod capabilities;
+pub mod seek_landing;
 mod web_open;
 
 pub use capabilities::{

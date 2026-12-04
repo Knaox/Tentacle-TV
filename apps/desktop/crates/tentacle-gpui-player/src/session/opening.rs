@@ -48,8 +48,9 @@ pub(super) fn load_request(
         title: watch.title.clone(),
         subtitle_line: watch.episode_line.clone(),
         poster_url: watch.poster_url.clone(),
-        // La réserve arrière du lecteur, comptée d'après le débit de CE flux.
-        engine_options: crate::video::reserve_options(stream_bitrate(opening)),
+        // La réserve arrière du lecteur, comptée d'après le débit de CE flux ; le recul du démuxeur qui
+        // fait atterrir un seek exact sur un HLS (12 s), zéro en lecture directe (`seek_landing`).
+        engine_options: crate::video::open_options(stream_bitrate(opening), !opening.is_direct_play),
     }
 }
 

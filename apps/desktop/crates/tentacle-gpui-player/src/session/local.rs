@@ -156,7 +156,7 @@ pub(super) fn load_local(watch: &PlaybackWatchItem, source: &OfflineLocalSource)
         subtitle_line: watch.episode_line.clone(),
         poster_url: None,
         // Un fichier du disque : débit inconnu — la réserve arrière au plafond, reposée ici.
-        engine_options: crate::video::reserve_options(None),
+        engine_options: crate::video::open_options(None, false),
     }
 }
 
