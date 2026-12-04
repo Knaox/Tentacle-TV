@@ -9,7 +9,7 @@
 //! - `Sheet` : dans la modale du kit — elle défile dans la hauteur de la fenêtre ; la marge est
 //!   celle du volet (un en-tête à fond d'image touche les bords de la feuille).
 use gpui::{Context, Entity, IntoElement, Render, ScrollHandle, WeakEntity, Window, div, point, prelude::*, px};
-use tentacle_gpui_kit::components::modal;
+use tentacle_gpui_kit::components::{self, modal};
 use tentacle_gpui_kit::{bench, page, route, theme};
 
 use crate::ask::ViewAddress;
@@ -226,14 +226,20 @@ impl Render for ViewStack {
                     height - px(64.0)
                 };
                 let room = room.max(px(240.0));
-                div()
+                let scroll = div()
                     .id("ext-sheet-scroll")
                     .w_full()
                     .max_h(room)
                     .overflow_y_scroll()
                     .track_scroll(&self.scroll)
                     .children(bench::probe("ext.sheet"))
-                    .child(div().w_full().children(top))
+                    .child(div().w_full().children(top));
+                // Son pouce, toujours visible tant qu'il y a une suite (L-12) : redessiné à chaque défilement.
+                div()
+                    .relative()
+                    .w_full()
+                    .child(scroll)
+                    .children(components::scroll_thumb(&self.scroll))
                     .into_any_element()
             }
         }

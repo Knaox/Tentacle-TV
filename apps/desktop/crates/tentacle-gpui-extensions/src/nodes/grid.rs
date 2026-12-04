@@ -2,10 +2,11 @@
 //! piste qui défile de côté, ses cases à leur largeur. Hors rangée : des colonnes qui REMPLISSENT
 //! la largeur du bloc (mesurée à la mise en place), comme une page de catalogue. Sa tête ouvre le
 //! mode sélection et porte « Tout voir » ; son pied demande la page suivante.
-use gpui::{Context, Div, IntoElement, canvas, div, prelude::*, px};
+use gpui::{Context, Div, IntoElement, Window, canvas, div, prelude::*, px};
 use tentacle_client::{MoreKind, ViewGridItem, ViewGridLayout, ViewNode};
 
 use tentacle_gpui_kit::cards::preview::external;
+use tentacle_gpui_kit::rail::arrows::with_arrows;
 
 use super::card::CardShape;
 use crate::look;
@@ -42,7 +43,14 @@ impl Pane {
     }
 
     /// `hoisted` : la section qui porte cette grille a monté son « Tout voir » dans son en-tête.
-    pub(super) fn grid_node(&mut self, key: &str, node: &ViewNode, hoisted: bool, cx: &mut Context<Self>) -> Div {
+    pub(super) fn grid_node(
+        &mut self,
+        key: &str,
+        node: &ViewNode,
+        hoisted: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Div {
         let ViewNode::Grid {
             layout,
             row,
@@ -96,7 +104,14 @@ impl Pane {
             // La rangée : une piste qui défile de côté ; ses cases gardent leur largeur.
             // Une mini-carte d'aperçu ouverte : la rangée recule de sa place à gauche (`card_preview.rs`).
             let cards = super::card_preview::rail_back(cards, external::rail_lead(key, cx));
-            block.child(track(look::id(key, "track")).gap(px(GAP)).pb(px(4.0)).children(cards))
+            // Ses flèches au survol, du côté où elle continue — comme les rangées de l'accueil (L-12).
+            let scroll = self.ui.tracks.entry(key.to_owned()).or_default().clone();
+            let track = track(look::id(key, "track"))
+                .track_scroll(&scroll)
+                .gap(px(GAP))
+                .pb(px(4.0))
+                .children(cards);
+            block.child(with_arrows(format!("ext-arrows-{key}"), &scroll, track, window, cx))
         } else {
             let line_gap = if matches!(layout, ViewGridLayout::Poster | ViewGridLayout::Landscape) {
                 22.0

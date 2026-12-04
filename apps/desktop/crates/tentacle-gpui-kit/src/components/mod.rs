@@ -19,6 +19,7 @@ mod opening;
 mod page_problem;
 mod page_search;
 mod range;
+mod scroll_thumb;
 mod search_field;
 mod segmented;
 mod select;
@@ -50,6 +51,7 @@ pub use notice_card::{NoticeCard, NoticeCountdown, NoticeSeverity, NoticeSurface
 pub use page_problem::page_problem;
 pub use page_search::focus_page_search;
 pub use range::Range;
+pub use scroll_thumb::{scroll_thumb, thumb_geometry};
 pub use search_field::SearchField;
 pub use segmented::Segmented;
 pub use select::Select;

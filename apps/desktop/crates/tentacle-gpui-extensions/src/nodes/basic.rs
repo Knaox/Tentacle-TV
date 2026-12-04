@@ -233,7 +233,7 @@ impl Pane {
             return section;
         }
         match (see_all, children) {
-            (Some(_), [grid]) => section.child(self.grid_node(&format!("{key}.0"), grid, true, cx)),
+            (Some(_), [grid]) => section.child(self.grid_node(&format!("{key}.0"), grid, true, window, cx)),
             // Le segmenté monté : les autres enfants gardent LEUR clé (leur place dans la section).
             _ if lifted => {
                 let rest: Vec<_> = (1..children.len())

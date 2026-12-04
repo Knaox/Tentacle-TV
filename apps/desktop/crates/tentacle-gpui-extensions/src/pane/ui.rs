@@ -47,6 +47,8 @@ pub struct Ui {
     pub more: HashMap<String, MoreState>,
     /// La diapositive montrée, par carrousel.
     pub slide: HashMap<String, usize>,
+    /// Le défilement de chaque rangée (clé du nœud) : ses flèches le lisent et le font glisser (L-12).
+    pub tracks: HashMap<String, gpui::ScrollHandle>,
     /// Le menu « ⋯ » ouvert (un seul à la fois).
     pub menu: Option<String>,
     /// La case survolée (son plateau se MONTE au survol, jamais masqué à l'opacité 0).

@@ -19,11 +19,14 @@ pub(super) fn in_aside() -> bool {
 impl Pane {
     /// `aside` : la DERNIÈRE colonne est une colonne de côté (`TitleSheet` de la référence : 320 de large, chaque
     /// section en PANNEAU — `rounded-3xl bg-surface-1` cerclé, 24 de marge).
+    /// `after` : les nœuds qui SUIVENT ces colonnes dans leur corps (`(nœuds, clé du corps, place du premier)`) —
+    /// ils s'écoulent sous la colonne principale, à côté de la colonne de côté (L-12).
     pub(super) fn columns_node(
         &mut self,
         key: &str,
         children: &[ViewNode],
         aside: bool,
+        after: Option<(&[ViewNode], &str, usize)>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Div {
@@ -35,8 +38,32 @@ impl Pane {
                 row = row.child(self.aside_column(&here, child, window, cx));
                 continue;
             }
-            let child = self.node(child, &here, window, cx);
-            row = row.child(div().flex_1().min_w_0().flex().flex_col().gap(px(16.0)).child(child));
+            let mut column = div()
+                .flex_1()
+                .min_w_0()
+                .flex()
+                .flex_col()
+                .gap(px(16.0))
+                .child(self.node(child, &here, window, cx));
+            // La suite du corps, dans la PREMIÈRE colonne seulement.
+            if let (0, Some((nodes, parent, start))) = (index, after) {
+                let rest = nodes
+                    .iter()
+                    .enumerate()
+                    .map(|(at, node)| self.node(node, &format!("{parent}.{}", start + at), window, cx))
+                    .collect::<Vec<_>>();
+                column = column.child(
+                    div()
+                        .w_full()
+                        .min_w_0()
+                        .pt(px(24.0))
+                        .flex()
+                        .flex_col()
+                        .gap(px(40.0))
+                        .children(rest),
+                );
+            }
+            row = row.child(column);
         }
         row
     }
