@@ -7,6 +7,7 @@ import {
   type AdminFamilyDto,
   type AdminFamilyMemberInput,
   type AdminSetFamilyMemberBody,
+  type AdminSetFamilyOwnerBody,
   type FamilyErrorBody,
 } from "@tentacle-tv/shared";
 import { TentacleApiError, tentacleApiFetch } from "../hooks/usePreferences";
@@ -61,4 +62,9 @@ export function setAdminFamilyMember(familyId: string, userId: string, patch: Ad
 
 export function removeAdminFamilyMember(familyId: string, userId: string): Promise<AdminFamilyDto> {
   return send<AdminFamilyDto>(familyPath("adminRemoveFamilyMember", { familyId, userId }), "DELETE");
+}
+
+/** Un membre devient le propriétaire ; l'ancien reste membre (ou parent). */
+export function setAdminFamilyOwner(familyId: string, body: AdminSetFamilyOwnerBody): Promise<AdminFamilyDto> {
+  return send<AdminFamilyDto>(familyPath("adminSetFamilyOwner", { familyId }), "PUT", body);
 }

@@ -63,6 +63,7 @@ describe("serveur d'avant : les familles de l'administration sont absentes, sans
       ["GET", `${FAMILIES}/candidates`],
       ["POST", FAMILIES, { ownerUserId: IDS.lea, members: [{ userId: IDS.hugo }] }],
       ["DELETE", `${FAMILIES}/abc`],
+      ["PUT", `${FAMILIES}/abc/owner`, { userId: IDS.hugo }],
       ["POST", `${FAMILIES}/abc/members`, { userId: IDS.hugo }],
       ["PUT", `${FAMILIES}/abc/members/${IDS.hugo}`, { role: "parent" }],
       ["DELETE", `${FAMILIES}/abc/members/${IDS.hugo}`],

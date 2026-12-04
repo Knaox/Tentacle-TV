@@ -22,6 +22,9 @@
  *   d'une famille retouchée ne bougent pas ; les invitations REÇUES par un
  *   compte que l'administration place sont closes (il n'en rejoindra pas
  *   d'autre), celles que la famille a envoyées restent.
+ * - Le propriétaire se choisit à la création, et se CHANGE (`adminSetFamilyOwner`) : un membre le
+ *   devient, l'ancien reste membre ; ses invités restent les siens, les invitations en attente passent
+ *   au nouveau. Jamais un membre sous contrôle parental (`family.member_parental_refused`).
  * - Ces routes visent une famille par son identifiant (`:familyId`) : c'est
  *   l'exception de l'administration — partout ailleurs, la famille est celle
  *   du porteur du jeton.
@@ -58,6 +61,13 @@ export interface AdminCreateFamilyBody {
 export interface AdminSetFamilyMemberBody {
   role?: AdminFamilyMemberRole;
   createGuests?: boolean;
+}
+
+/** `adminSetFamilyOwner` : un MEMBRE de cette famille en devient le propriétaire ; l'ancien propriétaire
+ *  y reste, membre (`formerOwnerRole`, défaut `member`). Les invités qu'il avait créés restent les siens. */
+export interface AdminSetFamilyOwnerBody {
+  userId: string;
+  formerOwnerRole?: AdminFamilyMemberRole;
 }
 
 /** Une famille du serveur, vue par l'administration : propriétaire en tête,

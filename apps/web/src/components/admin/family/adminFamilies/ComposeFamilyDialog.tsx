@@ -1,12 +1,11 @@
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { adminFamilyErrorFromApi, useCreateAdminFamily } from "@tentacle-tv/api-client";
-import { ADMIN_FAMILY_MEMBER_ROLES, type AdminFamilyCandidateDto, type AdminFamilyMemberRole } from "@tentacle-tv/shared";
+import { ADMIN_FAMILY_MEMBER_ROLES, type AdminFamilyCandidateDto, type AdminFamilyMemberRole, ADMIN_COMPOSE_EMPTY, adminComposeBody, adminComposeIssue, adminFamilyRefusalText, adminComposeSetMember, adminComposeSetOwner, adminComposeToggle, type AdminComposeDraft } from "@tentacle-tv/shared";
 import { cls } from "../../../../pages/adminUtils";
 import { Modal } from "../../../ui/Modal";
 import { CHECKBOX } from "../../../parental/fieldStyles";
 import { CandidateSearch } from "./CandidateSearch";
-import { EMPTY_DRAFT, composeBody, draftIssue, refusalText, setMemberDraft, setOwner, togglePicked, type ComposeDraft } from "./composeModel";
 
 /**
  * « Composer une famille » : cocher les comptes, désigner le propriétaire (bouton radio, sur les
@@ -17,24 +16,24 @@ export function ComposeFamilyDialog({ open, onClose, maxProfiles }: { open: bool
   const { t } = useTranslation("familyAdmin");
   const titleId = useId();
   const ownerGroup = useId();
-  const [draft, setDraft] = useState<ComposeDraft>(EMPTY_DRAFT);
+  const [draft, setDraft] = useState<AdminComposeDraft>(ADMIN_COMPOSE_EMPTY);
   const [names, setNames] = useState<Record<string, string>>({});
   const create = useCreateAdminFamily();
-  const issue = draftIssue(draft, maxProfiles);
-  const refusal = create.isError ? refusalText(adminFamilyErrorFromApi(create.error)) : null;
+  const issue = adminComposeIssue(draft, maxProfiles);
+  const refusal = create.isError ? adminFamilyRefusalText(adminFamilyErrorFromApi(create.error)) : null;
 
   const close = () => {
-    setDraft(EMPTY_DRAFT);
+    setDraft(ADMIN_COMPOSE_EMPTY);
     create.reset();
     onClose();
   };
   const submit = () => {
-    const body = composeBody(draft);
+    const body = adminComposeBody(draft);
     if (body && !issue) create.mutate(body, { onSuccess: close });
   };
   const toggle = (candidate: AdminFamilyCandidateDto) => {
     setNames((known) => ({ ...known, [candidate.userId]: candidate.name }));
-    setDraft((current) => togglePicked(current, candidate.userId));
+    setDraft((current) => adminComposeToggle(current, candidate.userId));
   };
 
   const controls = (candidate: AdminFamilyCandidateDto) => {
@@ -45,19 +44,19 @@ export function ComposeFamilyDialog({ open, onClose, maxProfiles }: { open: bool
         {entry && (
           <label className="flex items-center gap-1.5 text-xs text-content-secondary">
             <input type="radio" name={ownerGroup} className="h-4 w-4 accent-[var(--accent)]" checked={isOwner}
-              aria-label={t("makeOwnerOf", { name: candidate.name })} onChange={() => setDraft((current) => setOwner(current, candidate.userId))} />
+              aria-label={t("makeOwnerOf", { name: candidate.name })} onChange={() => setDraft((current) => adminComposeSetOwner(current, candidate.userId))} />
             {t("makeOwner")}
           </label>
         )}
         {entry && !isOwner && (
           <>
             <select className={`${cls.inp} !w-auto py-1 text-xs`} value={entry.role} aria-label={t("roleLabel", { name: candidate.name })}
-              onChange={(event) => setDraft((current) => setMemberDraft(current, candidate.userId, { role: event.target.value as AdminFamilyMemberRole }))}>
+              onChange={(event) => setDraft((current) => adminComposeSetMember(current, candidate.userId, { role: event.target.value as AdminFamilyMemberRole }))}>
               {ADMIN_FAMILY_MEMBER_ROLES.map((role) => <option key={role} value={role}>{t(`role_${role}`)}</option>)}
             </select>
             <label className="flex items-center gap-1.5 text-xs text-content-secondary">
               <input type="checkbox" className={CHECKBOX} checked={entry.createGuests}
-                onChange={(event) => setDraft((current) => setMemberDraft(current, candidate.userId, { createGuests: event.target.checked }))} />
+                onChange={(event) => setDraft((current) => adminComposeSetMember(current, candidate.userId, { createGuests: event.target.checked }))} />
               {t("createGuests")}
             </label>
           </>

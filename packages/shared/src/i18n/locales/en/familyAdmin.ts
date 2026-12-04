@@ -30,8 +30,11 @@ export default {
   dissolveTitle: "Dissolve {{name}}'s family?",
   dissolveMessage:
     "Members get their own account back, guest profiles are deleted along with their watch history, and open profile sessions close. This can't be undone.",
+  makeOwnerAction: "Make owner",
+  ownerTitle: "Make {{name}} the owner?",
+  ownerMessage: "{{name}} now manages the family (members, pending invitations, dissolving it). {{former}} stays a member, with their guest profiles.",
   cancel: "Cancel",
-  ownerFixed: "The owner is chosen when the family is built. To change it, dissolve the family and build it again.",
+  ownerFixed: "The owner is chosen when the family is built, and changed with “Make owner” on a member: the former owner stays a member and keeps their guest profiles.",
   composeTitle: "Build a family",
   composeHint: "Tick the accounts, then pick the owner. An account already in a family can't join another one.",
   addTitle: "Add an account to {{name}}'s family",
