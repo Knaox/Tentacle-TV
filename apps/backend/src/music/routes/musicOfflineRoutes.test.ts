@@ -80,8 +80,10 @@ describe("plan de la musique gardée", () => {
 
   it("le mode Allégé de l'administration vaut pour la musique", async () => {
     state.policy = { enableContentDownloading: true, enableMediaConversion: true };
-    const body = (await plan([A])).json() as { tracks: { variant: string; preset: string }[] };
+    const body = (await plan([A])).json() as { tracks: { variant: string; preset: string; path: string }[] };
     expect(body.tracks[0]).toMatchObject({ variant: "light", preset: "a256" });
+    // La version de la source marque le chemin (vague 4L) : un fichier remplacé se voit aussi en Allégé.
+    expect(body.tracks[0]!.path).toMatch(/&v=42$/);
   });
 
   it("une session de profil n'a pas de hors ligne (appel direct compris)", async () => {

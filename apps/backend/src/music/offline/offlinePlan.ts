@@ -39,11 +39,14 @@ export function planTrack(row: IndexRow, rights: OfflinePlanRights): OfflineTrac
   const light = rights.light && format !== null && lightPaysOff({ lossless: format.lossless, bitrate: format.bitrate });
   if (light) {
     const preset = AUDIO_PRESETS[DEFAULT_AUDIO_PRESET];
+    // La version de la SOURCE (sa taille exacte) marque le chemin : un fichier remplacé (meilleure qualité) se
+    // voit aussi pour une copie Allégée, que rien ne compare par sa taille (vague 4L). Le serveur l'ignore.
+    const version = typeof row.sizeBytes === "number" && row.sizeBytes > 0 ? `&v=${row.sizeBytes}` : "";
     return {
       id: row.id,
       variant: "light",
       preset: DEFAULT_AUDIO_PRESET,
-      path: `/api/downloads/light/${row.id}?mediaSourceId=${row.id}&preset=${DEFAULT_AUDIO_PRESET}`,
+      path: `/api/downloads/light/${row.id}?mediaSourceId=${row.id}&preset=${DEFAULT_AUDIO_PRESET}${version}`,
       container: "m4a",
       expectedSize: null,
       estimatedSize: preset ? audioLightEstimate(row.durationMs, preset) : null,
