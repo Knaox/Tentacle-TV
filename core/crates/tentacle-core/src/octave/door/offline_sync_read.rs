@@ -160,7 +160,12 @@ pub async fn read_wanted(context: &CoreContext, kept: &[KeptMusicTrack]) -> Vec<
                 .to_owned();
             let preset = plan.get("preset").and_then(Value::as_str).map(str::to_owned);
             // La taille EXACTE du fichier d'aujourd'hui : un fichier remplacé (meilleure qualité) se voit là.
-            let expected_size = plan.get("expectedSize").and_then(Value::as_i64);
+            // Lue comme un nombre JavaScript (`keep_items` aussi) : un entier peut arriver écrit en flottant.
+            let expected_size = plan
+                .get("expectedSize")
+                .and_then(Value::as_f64)
+                .filter(|size| *size > 0.0)
+                .map(|size| size as i64);
             out.push((
                 key.clone(),
                 WantedForm {
