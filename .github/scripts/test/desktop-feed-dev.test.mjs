@@ -140,7 +140,7 @@ test('le script : pré-vol, décision signée, relecture — et le refus d\'un b
   assert.match(run(['preflight']).stdout, /^feed=https:\/\/github\.com\/Knaox\/Tentacle-TV\/releases\/download\/desktop-dev\/dev\.json\nchannel=dev\nkey_id=tentacle-test\n$/);
   const refused = run(['preflight'], { SIGNING_KEY: pem() });
   assert.equal(refused.status, 1);
-  assert.match(refused.stdout, /::error::cran dev \(Linux\) : le secret .* n'est la moitié privée d'aucune clé/);
+  assert.match(refused.stdout, /::error::cran dev : le secret .* n'est la moitié privée d'aucune clé/);
 
   writeFileSync(join(dir, 'app.AppImage'), 'ELF de banc');
   const decide = (build, more = []) => {
@@ -177,7 +177,7 @@ test('le script : pré-vol, décision signée, relecture — et le refus d\'un b
   const decided = JSON.parse(readFileSync(join(dir, 'out-101', 'decided.json'), 'utf8'));
   const readBack = { ok: true, manifest: { ...decided, level: 'normal', stores: {} }, verdict: { prompt: 'propose', release: '1.50.0+101' } };
   writeFileSync(join(dir, 'read-back.json'), JSON.stringify(readBack));
-  const review = (file, back = 'read-back.json') => run(['review', '--decided', join(dir, 'out-101', 'decided.json'), '--read-back', join(dir, back), '--downloaded', file]);
+  const review = (file, back = 'read-back.json') => run(['review', '--decided', join(dir, 'out-101', 'decided.json'), '--plan', join(dir, 'out-101', 'plan.json'), '--read-back', join(dir, back), '--downloaded', file]);
   assert.equal(review(join(dir, 'out-101', plan.asset.replace('b100', 'b101'))).status, 0);
   writeFileSync(join(dir, 'other.AppImage'), 'autre chose');
   assert.match(review(join(dir, 'other.AppImage')).stdout, /n'a pas l'empreinte signée/);

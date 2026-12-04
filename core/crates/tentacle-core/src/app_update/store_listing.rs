@@ -15,6 +15,7 @@ use serde_json::Value;
 
 use super::manifest::{Level, Localized, Manifest, ManifestError, StoreEntry};
 use super::rule::FeedReading;
+use super::store_origin::mac_app_store_url;
 use super::version::Version;
 
 /// La fiche App Store par défaut (achat universel iOS + macOS, `com.tentacle.mobile`).
@@ -32,7 +33,7 @@ fn block_and_url(store: &str, listing: &serde_json::Map<String, Value>) -> Optio
                 .and_then(Value::as_str)
                 .filter(|id| (5..=12).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_digit()));
             let id = given.unwrap_or(APP_STORE_ID);
-            Some(("macAppStore", format!("macappstore://apps.apple.com/app/id{id}?mt=12")))
+            Some(("macAppStore", mac_app_store_url(id)))
         }
         "microsoft-store" => Some((
             "microsoftStore",
@@ -74,6 +75,7 @@ pub fn manifest_from_listing(listing: &str, store: &str, channel: &str) -> Resul
         StoreEntry {
             version: version.clone(),
             url,
+            build: 0,
         },
     );
     Ok(Manifest {

@@ -173,6 +173,36 @@ pub fn pill(
         .into_any_element()
 }
 
+/// La marque d'une BOUTIQUE (« Installer la version App Store ») : une pilule basse et neutre, le
+/// glyphe de l'App Store devant son libellé — sous l'action principale, jamais à son niveau.
+pub fn store_chip(
+    id: &'static str,
+    label: String,
+    tooltip: String,
+    on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+) -> AnyElement {
+    use tentacle_gpui_kit::components::Titled as _;
+    div()
+        .id(SharedString::from(id))
+        .title(tooltip)
+        .h(px(30.0))
+        .px(px(10.0))
+        .flex()
+        .items_center()
+        .gap(px(6.0))
+        .rounded(theme::RADIUS_PILL)
+        .bg(hex_alpha(0xFFFFFF, 0.06))
+        .text_size(px(12.0))
+        .font_weight(FontWeight::MEDIUM)
+        .text_color(FG_2)
+        .cursor_pointer()
+        .hover(|style| style.bg(hex_alpha(0xFFFFFF, 0.11)).text_color(FG))
+        .child(icon(Icon::AppStoreLogoBold, px(14.0), FG_2))
+        .child(label)
+        .on_click(on_click)
+        .into_any_element()
+}
+
 /// Un lien discret (« Ne plus m'informer », « Nouveautés »).
 pub fn link(
     id: &'static str,

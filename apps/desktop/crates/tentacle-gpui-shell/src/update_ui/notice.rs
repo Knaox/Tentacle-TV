@@ -10,13 +10,16 @@ use tentacle_gpui_kit::icons::{Icon, icon};
 use tentacle_gpui_kit::{t, theme};
 
 use super::skin::{self, FG_2, FG_3};
-use super::words::{button_words, channel_hint, localized, phase_words};
+use super::words::{button_words, channel_hint, from_testflight, localized, phase_words, release_words};
 use super::{act, installed, press};
 
 /// La référence ne montre que les quatre premières nouveautés.
 const NOTE_LINES: usize = 4;
 
 fn title_of(view: &AppUpdateView) -> String {
+    if from_testflight(view) {
+        return t!("appUpdate:testflightTitle", version = release_words(&view.version));
+    }
     match (view.level, view.code) {
         (AppUpdateLevel::Mandatory, "mandatory-waiting") => t!("appUpdate:mandatoryWaitingTitle"),
         (AppUpdateLevel::Mandatory, _) => t!("appUpdate:mandatoryTitle"),
@@ -32,6 +35,9 @@ fn body_of(view: &AppUpdateView) -> String {
     }
     if let Some(phase) = phase_words(view).filter(|_| view.installing) {
         return phase;
+    }
+    if from_testflight(view) {
+        return t!("appUpdate:testflightBody");
     }
     match (view.code, view.level) {
         ("mandatory-waiting", _) => t!("appUpdate:mandatoryWaitingBody", version = view.version),
@@ -135,6 +141,16 @@ pub fn update_notice(view: &AppUpdateView) -> AnyElement {
     }
     if let Some(hint) = channel_hint(view) {
         wide.push(skin::body(hint).into_any_element());
+    }
+    // Un build de test : le retour à la version stable, à part et plus discret que l'action (K-13).
+    if view.stable_exit && !view.installing {
+        let exit = skin::store_chip(
+            "app-update-stable",
+            t!("appUpdate:installStable"),
+            t!("appUpdate:installStableTitle"),
+            |_, _, cx| act(AppUpdateAction::OpenStable, cx),
+        );
+        wide.push(div().flex().child(exit).into_any_element());
     }
     let mut buttons = div().flex().flex_wrap().items_center().justify_end().gap(px(8.0));
     if view.can_postpone {

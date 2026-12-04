@@ -11,6 +11,7 @@ use std::time::Duration;
 
 use tentacle_client::Client;
 use tentacle_core::app_update::kinds::Phase;
+use tentacle_core::app_update::release::check_every_secs;
 use tentacle_core::app_update::{
     AppUpdateAnswer, AppUpdateAsset, AppUpdateCommand, AppUpdateIntent, AppUpdatePlan, FeedTold,
 };
@@ -19,8 +20,6 @@ use tokio::sync::mpsc::UnboundedSender;
 
 use super::feed::{DownloadError, Feed, download, read};
 use super::install::{Installer, Staged, set_at_quit, set_on_trial};
-
-const CHECK_EVERY: Duration = Duration::from_secs(6 * 60 * 60);
 
 pub(super) enum Tick {
     Check,
@@ -206,7 +205,9 @@ impl Driver {
             }
             Report::Tick(Tick::Check) => {
                 self.check();
-                later(&self.rt, &self.reports, CHECK_EVERY, Tick::Check);
+                // Le rythme est la règle du moteur : 6 h, une demi-heure sur le canal `dev`.
+                let every = Duration::from_secs(check_every_secs(&self.feed.channel));
+                later(&self.rt, &self.reports, every, Tick::Check);
             }
             Report::Tick(Tick::Retry) => self.retry(),
             Report::Tick(Tick::Healthy) => {

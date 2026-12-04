@@ -37,8 +37,9 @@ export const ASSET_KEYS = Object.freeze([
   'linux-x86_64-deb', 'linux-x86_64-rpm', 'linux-x86_64-pacman',
   'windows-x86_64-zip', 'windows-arm64-zip',
 ]);
-/** Les boutiques : leur entrée n'entre au flux que lorsqu'elles SERVENT la version. */
-export const STORE_KEYS = Object.freeze(['mac-app-store', 'microsoft-store']);
+/** Les boutiques : leur entrée n'entre au flux que lorsqu'elles SERVENT la version. `testflight` :
+ * canal `dev` seulement, avec SON build (K-13) — écrite une fois le build traité et distribué. */
+export const STORE_KEYS = Object.freeze(['mac-app-store', 'microsoft-store', 'testflight']);
 
 /** Le canal où le numéro de build compte (le mot que l'app compile : TENTACLE_UPDATE_CHANNEL). */
 export const DEV_CHANNEL = 'dev';
@@ -67,6 +68,8 @@ function storeProblems(key, entry, version) {
   if (!STORE_KEYS.includes(key)) problems.push(`boutique « ${key} » : inconnue de l'app`);
   if (!isVersion(entry?.version)) return [...problems, `boutique « ${key} » : version servie absente`];
   if (!isStoreUrl(entry.url)) problems.push(`boutique « ${key} » : adresse de la fiche absente ou refusée`);
+  if (entry.build !== undefined && !isBuild(entry.build)) problems.push(`boutique « ${key} » : build « ${entry.build} » mal formé`);
+  if (key === 'testflight' && !isBuild(entry.build)) problems.push('boutique « testflight » : le build servi manque (canal dev)');
   if (compareVersions(entry.version, version) > 0) {
     problems.push(`boutique « ${key} » : sert ${entry.version}, plus récente que le flux (${version})`);
   }
@@ -126,6 +129,8 @@ function devProblems({ build, level, mandatoryBelow, previous }) {
  * @param {object|null} p.previous   le manifeste en service (relu du flux publié), ou null
  * @param {string[]} p.targets       les clés d'archive des cibles livrées par ce run
  * @param {Record<string, {url: string, sha256: string, size: number}>} p.assets
+ * @param {Record<string, {version: string, url: string, build?: number}>} [p.stores]
+ *                                   ce que ce run fait SERVIR (TestFlight au cran dev, une fois distribué)
  * @param {{fr: string, en: string}} p.notes
  * @param {{fr: string, en: string}} [p.reason]
  * @param {string} [p.notesUrl]
@@ -158,7 +163,10 @@ export function deliveryManifest(p) {
   // La dernière importante jusqu'à cette version comprise : celle-ci, sinon celle d'avant.
   const since = p.level === 'important' ? version : (isVersion(previous?.majorSince) ? previous.majorSince : '');
   // Une boutique garde son entrée d'une livraison à l'autre : elle dit ce qu'elle SERT, pas ce qu'on livre.
-  const stores = Object.fromEntries(Object.entries(previous?.stores ?? {})
+  // Celles que ce run sert lui-même (`p.stores`, TestFlight au cran dev) remplacent les leurs.
+  for (const [key, entry] of Object.entries(p.stores ?? {})) problems.push(...storeProblems(key, entry, version));
+  if (problems.length) return { problems, manifest: null };
+  const stores = Object.fromEntries(Object.entries({ ...previous?.stores, ...p.stores })
     .filter(([key, entry]) => storeProblems(key, entry, version).length === 0));
   const manifest = {
     version, ...(dev ? { build: p.build } : {}),
@@ -274,7 +282,7 @@ export function reviewProblems({ decided, readBack, downloads }) {
   }
   for (const [key, entry] of Object.entries(decided.stores ?? {})) {
     const seen = read.stores?.[key];
-    if (seen && (seen.version !== entry.version || seen.url !== entry.url)) {
+    if (seen && (seen.version !== entry.version || seen.url !== entry.url || (seen.build || 0) !== (entry.build || 0))) {
       problems.push(`boutique « ${key} » : l'app ne lit pas ce qui a été décidé`);
     }
   }

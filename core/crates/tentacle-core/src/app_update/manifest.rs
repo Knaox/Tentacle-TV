@@ -8,7 +8,8 @@
 //!   "notes": { "fr": "…", "en": "…" }, "reason": { "fr": "…", "en": "…" },
 //!   "notesUrl": "https://…", "downloadUrl": "https://…",
 //!   "assets": { "macos-arm64": { "url": "https://…", "sha256": "…", "size": 1 } },
-//!   "stores": { "mac-app-store": { "version": "1.51.0", "url": "https://apps.apple.com/…" } } }
+//!   "stores": { "mac-app-store": { "version": "1.51.0", "url": "https://apps.apple.com/…" },
+//!               "testflight": { "version": "1.50.0", "build": 1538123, "url": "https://…" } } }
 //! ```
 //!
 //! COMPATIBILITÉ (figée à la première livraison) : un champ inconnu est ignoré ; un
@@ -105,6 +106,9 @@ pub struct StoreEntry {
     pub version: Version,
     /// La fiche de l'app dans la boutique.
     pub url: String,
+    /// Le numéro de build que la boutique sert (0 : absent). Lu sur le canal `dev` seulement —
+    /// TestFlight (`store_origin.rs`) : une boutique a SES builds, jamais celui de l'archive.
+    pub build: u64,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -130,7 +134,7 @@ pub struct Manifest {
     pub issued_at: i64,
     /// « macos-arm64 », « macos-x86_64 », « linux-x86_64-appimage », « linux-x86_64-deb »…
     pub assets: BTreeMap<String, Asset>,
-    /// « mac-app-store », « microsoft-store ».
+    /// « mac-app-store », « microsoft-store » ; « testflight » sur le canal `dev`.
     pub stores: BTreeMap<String, StoreEntry>,
 }
 
@@ -235,7 +239,8 @@ fn stores_of(object: &Map<String, Value>) -> Result<BTreeMap<String, StoreEntry>
             if !acceptable_store_url(&url) {
                 return Err(ManifestError::BadStore);
             }
-            stores.insert(key.clone(), StoreEntry { version, url });
+            let build = store.get("build").and_then(Value::as_u64).unwrap_or(0);
+            stores.insert(key.clone(), StoreEntry { version, url, build });
         }
     }
     Ok(stores)

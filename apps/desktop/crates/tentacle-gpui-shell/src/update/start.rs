@@ -16,7 +16,7 @@ use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
 
 use super::channel::{Here, here};
 use super::driver::{Driver, Report, Tick, later};
-use super::feed::configured;
+use super::feed::{configured, listing_from};
 use super::install::{Installer, RESUME_ROUTE, hook_exit};
 
 /// La nouvelle version se déclare en bonne santé 10 s après son ouverture.
@@ -69,16 +69,30 @@ pub async fn drive(client: Client, data_dir: PathBuf, rt: tokio::runtime::Handle
     };
     // La première image d'abord : l'installation, la version et l'identité (plutil, codesign)
     // se lisent après, et hors du fil de l'interface.
-    let detect = rt.spawn(async {
+    let compiled_channel = feed.channel.clone();
+    let detect = rt.spawn(async move {
         tokio::time::sleep(START_DELAY).await;
-        tokio::task::spawn_blocking(|| {
-            let here = here();
+        tokio::task::spawn_blocking(move || {
+            let here = here(&compiled_channel);
             (current_version(&here), identity_of(&here), here)
         })
         .await
     });
     let Ok(Ok((current, identity, here))) = detect.await else {
         return;
+    };
+    // K-13 : le binaire du canal `dev` installé par l'App Store (la reprise d'un build testé) oublie
+    // son flux de développement et lit la liste publique des boutiques, comme tout paquet de boutique.
+    let feed = if here.public_listing {
+        let listing = listing_from(
+            option_env!("TENTACLE_UPDATE_MANAGED_BY"),
+            option_env!("TENTACLE_UPDATE_LISTING"),
+        );
+        let Some(listing) = listing else { return };
+        eprintln!("[update] installation de l'App Store : la liste des boutiques, jamais le flux dev");
+        listing
+    } else {
+        feed
     };
     let state_dir = data_dir.join("update");
     let _ = std::fs::create_dir_all(&state_dir);

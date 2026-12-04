@@ -6,6 +6,8 @@
 //! - `stage`, `verify` : extraire l'archive vérifiée À CÔTÉ de l'app et contrôler ce qu'elle
 //!   contient (identité, version, architecture, signature) ;
 //! - `swap` : l'échange atomique des deux copies, et le retour arrière ;
+//! - `receipt` : le reçu d'une app de boutique d'Apple — l'environnement qu'il déclare (TestFlight
+//!   ou App Store), lu sans dépendance ;
 //! - `state` : la période d'essai (`probation.json`), écrite app fermée ;
 //! - `spawn` : lancer un processus détaché (l'assistant, puis l'app relancée) ;
 //! - `helper` : l'ASSISTANT de remplacement (`tentacle-update`), qui attend la fin de l'app,
@@ -20,6 +22,7 @@ pub mod crypto;
 pub mod envelope;
 pub mod helper;
 pub mod layout;
+pub mod receipt;
 pub mod spawn;
 pub mod stage;
 pub mod state;

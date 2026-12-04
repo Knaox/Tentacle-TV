@@ -20,6 +20,7 @@ impl Global for Handle {}
 /// Les états que la démonstration sait montrer, dans l'ordre de la référence.
 pub const CHOICES: &[(&str, &str)] = &[
     ("toast", "Notification"),
+    ("testflight", "Build de test (TestFlight)"),
     ("ready", "Prête"),
     ("security", "Sécurité"),
     ("applying", "Installation"),
@@ -51,6 +52,7 @@ fn base() -> AppUpdateView {
         retrying: false,
         installing: false,
         can_postpone: true,
+        stable_exit: false,
         available: true,
         check: "ok",
         rolled_back: String::new(),
@@ -64,6 +66,16 @@ fn snapshot(id: &str) -> Option<AppUpdateView> {
     let view = base();
     Some(match id {
         "close" => return None,
+        // Un build de test d'Apple (K-13) : TestFlight en action principale, le retour à l'App Store.
+        "testflight" => AppUpdateView {
+            action: AppUpdateButton::OpenStore,
+            install: InstallChannel::Store {
+                store: tentacle_core::app_update::store_origin::TESTFLIGHT.to_owned(),
+            },
+            version: format!("{VERSION}+1538123"),
+            stable_exit: true,
+            ..view
+        },
         "ready" => AppUpdateView {
             phase: AppUpdatePhase::Ready,
             ..view

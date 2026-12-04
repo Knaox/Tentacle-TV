@@ -1,7 +1,7 @@
 //! Les essais des mises à jour du bureau : la règle par CAS (`cases`), puis BALAYÉE sur
 //! une grille contre des propriétés écrites à part (`invariants`), la lecture du
-//! manifeste (`reading`), le domaine par la porte (`door`), et le canal de développement, où
-//! le numéro de build compte (`dev_builds`).
+//! manifeste (`reading`), le domaine par la porte (`door`), le canal de développement, où
+//! le numéro de build compte (`dev_builds`), et les builds de test d'Apple (`testflight`).
 
 mod cases;
 mod desk;
@@ -13,6 +13,7 @@ mod listing;
 mod properties;
 mod reading;
 mod server_notice;
+mod testflight;
 
 use super::manifest::{Asset, Level, Manifest, StoreEntry};
 use super::memory::DeviceMemory;
@@ -56,6 +57,7 @@ pub(super) fn served(mut manifest: Manifest, name: &str, version: &str) -> Manif
         StoreEntry {
             version: v(version),
             url: "https://apps.example/app".to_owned(),
+            build: 0,
         },
     );
     manifest

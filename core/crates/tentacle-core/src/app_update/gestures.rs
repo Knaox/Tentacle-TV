@@ -5,6 +5,8 @@ use super::manifest::Level;
 use super::memory::{LATER_SECONDS, QUIET_KEY};
 use super::rule::{ButtonAction, InstallChannel, Phase, Prompt, Verdict, resume_route};
 use super::session::{Session, command, now_seconds, persist, publish, view};
+use super::store_listing::APP_STORE_ID;
+use super::store_origin::{mac_app_store_url, store_page};
 use super::view::AppUpdateView;
 use super::{AppUpdateAction, AppUpdateCommand};
 use crate::context::CoreContext;
@@ -28,7 +30,10 @@ fn press(session: &mut Session, verdict: &Verdict, route: &str) -> Option<AppUpd
             session.requested = Some(route);
             (phase == Phase::Failed).then_some(AppUpdateCommand::Retry)
         }
-        (ButtonAction::OpenStore, _) => open(session.manifest()?.stores.get(store).map(|entry| &entry.url)),
+        (ButtonAction::OpenStore, _) => {
+            let listed = session.manifest()?.stores.get(store).map(|entry| entry.url.as_str());
+            store_page(store, listed).map(|url| AppUpdateCommand::Open { url })
+        }
         (ButtonAction::Explain, _) => {
             let manifest = session.manifest()?;
             let page = [&manifest.download_url, &manifest.notes_url];
@@ -78,6 +83,11 @@ pub async fn act(context: &CoreContext, action: AppUpdateAction) -> AppUpdateVie
                     .map(|m| m.notes_url.clone())
                     .filter(|url| !url.is_empty());
                 (url.map(|url| AppUpdateCommand::Open { url }), false)
+            }
+            // Le retour à la version stable : la fiche de l'App Store, à son adresse figée.
+            AppUpdateAction::OpenStable if verdict.stable_exit => {
+                let url = mac_app_store_url(APP_STORE_ID);
+                (Some(AppUpdateCommand::Open { url }), false)
             }
             AppUpdateAction::DismissRollback => {
                 session.rolled_back.clear();

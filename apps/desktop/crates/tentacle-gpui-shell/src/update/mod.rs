@@ -47,13 +47,15 @@ pub fn build_info_json(base: &str) -> String {
 
 /// Ce que l'app accepte d'ouvrir : une page web, ou la fiche d'une BOUTIQUE (`macappstore://`
 /// vers l'App Store, `ms-windows-store://` vers le Microsoft Store — sans elles, « Mettre à
-/// jour » d'une installation de boutique ne faisait rien, I-17). Rien d'autre.
+/// jour » d'une installation de boutique ne faisait rien, I-17 ; `itms-beta://` vers l'app
+/// TestFlight, K-13). Rien d'autre.
 pub fn openable(url: &str) -> bool {
     [
         "https://",
         "http://",
         "macappstore://apps.apple.com/",
         "ms-windows-store://pdp/",
+        "itms-beta://beta.itunes.apple.com/",
     ]
     .iter()
     .any(|prefix| url.starts_with(prefix))
@@ -94,6 +96,7 @@ mod tests {
             "https://github.com/Knaox/Tentacle-TV/releases",
             "macappstore://apps.apple.com/app/id6760205634?mt=12",
             "ms-windows-store://pdp/?ProductId=9NKHL0T84245",
+            "itms-beta://beta.itunes.apple.com/v1/app/6760205634",
         ] {
             assert!(super::openable(url), "{url}");
         }
@@ -101,6 +104,7 @@ mod tests {
             "file:///etc/passwd",
             "macappstore://evil.test/x",
             "ms-windows-store://review",
+            "itms-beta://ailleurs.test/x",
             "javascript:x",
             "https://a b",
         ] {
