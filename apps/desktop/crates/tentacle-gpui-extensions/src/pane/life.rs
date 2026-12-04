@@ -4,7 +4,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{App, Context};
-use tentacle_client::{Refused, ViewDocument, WatchedView};
+use tentacle_client::{Refused, VIEW_EVICTED, VIEW_NOT_WATCHED, ViewDocument, WatchedView};
 use tentacle_gpui_kit::components::toast;
 use tentacle_gpui_kit::{engine, route};
 
@@ -99,6 +99,22 @@ impl Pane {
         cx.notify();
     }
 
+    /// Le volet est-il le DESSUS de sa pile (celui qu'on voit) ?
+    pub(crate) fn is_top(&self, cx: &Context<Self>) -> bool {
+        let me = cx.entity_id();
+        self.stack
+            .upgrade()
+            .is_some_and(|stack| stack.read(cx).top_id() == Some(me))
+    }
+
+    /// Redevenu le dessus de sa pile : un volet dont la surveillance s'est perdue pendant qu'il était caché s'y
+    /// ré-abonne.
+    pub(crate) fn resume_if_orphan(&mut self, cx: &mut Context<Self>) {
+        if self.handle.is_none() && self.stale && self.doc.is_some() {
+            self.watch(cx);
+        }
+    }
+
     /// Le volet tombe : le moteur cesse de relire sa vue.
     pub(super) fn released(&mut self, cx: &mut App) {
         let Some(handle) = self.handle.take() else { return };
@@ -143,6 +159,12 @@ impl Pane {
     /// La vue ne se relit plus : la dernière reste, on redemande après un délai (le moteur ne
     /// reprogramme rien après un refus).
     pub(super) fn lost(&mut self, code: &str, cx: &mut Context<Self>) {
+        // La surveillance n'est plus (lâchée à la borne du moteur, ou disparue) : le volet n'a plus de numéro, et
+        // la redemande plus bas le ré-abonne (`reload` sans numéro = `watch`) — s'il est le dessus de sa pile ; un
+        // volet caché le fera quand la pile le redécouvre (`resume_if_orphan`).
+        if code == VIEW_EVICTED || code == VIEW_NOT_WATCHED {
+            self.handle = None;
+        }
         if self.doc.is_none() {
             self.failed = Some(code.to_owned());
             cx.notify();
@@ -154,7 +176,7 @@ impl Pane {
         cx.spawn(async move |pane, cx| {
             cx.background_executor().timer(LOST_RETRY).await;
             let _ = pane.update(cx, |pane, cx| {
-                if pane.stale && serial == pane.watch_serial {
+                if pane.stale && serial == pane.watch_serial && (pane.handle.is_some() || pane.is_top(cx)) {
                     pane.reload(false, cx);
                 }
             });

@@ -102,8 +102,17 @@ impl ViewStack {
             return false;
         }
         self.panes.pop();
+        // Le volet redécouvert se ré-abonne si sa surveillance s'est perdue pendant qu'il était caché.
+        if let Some(top) = self.panes.last().cloned() {
+            top.update(cx, |pane, cx| pane.resume_if_orphan(cx));
+        }
         cx.notify();
         true
+    }
+
+    /// Le volet du dessus (celui qu'on voit).
+    pub(crate) fn top_id(&self) -> Option<gpui::EntityId> {
+        self.panes.last().map(Entity::entity_id)
     }
 
     /// La poignée du défilement de la pile (la barre accrochée s'y mesure).

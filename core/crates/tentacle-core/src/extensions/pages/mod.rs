@@ -21,6 +21,8 @@ pub mod request;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_lost;
+#[cfg(test)]
 mod tests_marks;
 #[cfg(test)]
 mod tests_title;

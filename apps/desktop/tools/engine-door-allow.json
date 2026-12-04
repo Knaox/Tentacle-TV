@@ -85,6 +85,8 @@
     "extensions::names": "règle",
     "extensions::pages::progress::progress_at": "règle",
     "extensions::pages::state_text": "règle",
+    "extensions::pages::watch::EVICTED": "constante",
+    "extensions::pages::watch::NOT_WATCHED": "constante",
     "extensions::season_pick::season_pick": "règle",
     "extensions::titles::title_key": "règle",
     "extensions::titles::title_media_type": "règle",

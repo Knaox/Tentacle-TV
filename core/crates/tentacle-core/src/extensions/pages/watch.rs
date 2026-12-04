@@ -23,6 +23,10 @@ use crate::host::TaskHandle;
 pub const GENERATION_PERIOD_MS: u64 = 10_000;
 /// Au-delà, une nouvelle surveillance remplace la plus ancienne (une vue oubliée ne tourne pas pour toujours).
 pub const MAX_WATCHED: usize = 8;
+/// Le code d'une surveillance lâchée à la borne (`viewLost`).
+pub const EVICTED: &str = "view_evicted";
+/// Le code d'une relecture demandée pour une surveillance qui n'est plus (`viewLost`).
+pub const NOT_WATCHED: &str = "view_not_watched";
 
 struct Watch {
     plugin_id: String,
@@ -72,8 +76,17 @@ pub async fn watch(
         watches.watches.insert(handle, entry);
         (handle, dropped)
     });
+    // Une surveillance lâchée à la borne le DIT à son volet (L-13) : sans quoi la vue restait affichée, figée, sans
+    // que rien ne la relise jamais plus — le volet du dessus d'une pile se ré-abonne, un volet caché à son retour.
     if let Some(dropped) = dropped {
         unwatch(context, dropped);
+        emit(
+            context,
+            ExtensionsEvent::ViewLost {
+                handle: dropped,
+                code: EVICTED.to_owned(),
+            },
+        );
     }
     schedule(context, handle, next_read_ms(&view));
     if let Some(route) = generation {
@@ -114,6 +127,15 @@ pub async fn reload(context: &CoreContext, handle: u32, fresh: bool) {
             )
         })
     }) else {
+        // Une relecture demandée pour une surveillance qui n'est plus : le volet l'apprend (il se ré-abonne) au lieu
+        // de croire, pour toujours, sa vue relue.
+        emit(
+            context,
+            ExtensionsEvent::ViewLost {
+                handle,
+                code: NOT_WATCHED.to_owned(),
+            },
+        );
         return;
     };
     match read_view(context, &plugin_id, &path, &state, &client, fresh).await {
