@@ -112,6 +112,23 @@ describe("une arrivée dans une playlist importée", () => {
     expect(store.get(PL)!.slots[2]!.itemIds).toEqual(["s2", "s2b"]);
   });
 
+  it("un AJOUT de l'utilisateur qui arrive (daté, sans rang) : en tête comme demandé, jamais à la place d'un titre manquant (K-7)", async () => {
+    store.set(PL, record());
+    jf.items = ["s1", "s3"];
+    indexed("s2", "S2");
+    // Ajouté en tête (`music.addOnTop`) d'une playlist importée à qui S2 manquait encore.
+    const placed = await insertFromHost(USER, PL, ["s2"], 0, undefined, 1_700_000_000_000);
+    expect(jf.items).toEqual(["s2", "s1", "s3"]);
+    expect(placed).toEqual({ ok: true, value: 0 });
+    // Lié au relevé : l'arrivée de l'import ne le doublera pas.
+    expect(store.get(PL)!.slots[2]!.itemIds).toEqual(["s2"]);
+    // Le même ajout SANS date (une arrivée de l'import d'une extension d'avant) : à sa place dans la source.
+    jf.items = ["s1", "s3"];
+    store.set(PL, record());
+    await insertFromHost(USER, PL, ["s2"], 0);
+    expect(jf.items).toEqual(["s1", "s2", "s3"]);
+  });
+
   it("un titre que rien ne relie à la source : la position donnée, comme avant", async () => {
     store.set(PL, record());
     await insertFromHost(USER, PL, ["manual"], 0);

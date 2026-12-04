@@ -7,8 +7,10 @@
 //! 2. Un titre gardé depuis l'extension a maintenant sa version Jellyfin, ou une
 //!    nouvelle identité : la version d'aujourd'hui est gardée, puis — SEULEMENT
 //!    une fois complète — l'ancienne copie part. Jamais un titre sans fichier.
-//! 3. La forme voulue par le serveur a changé (le mode Allégé) : la nouvelle
-//!    forme est gardée, l'ancienne part une fois la nouvelle complète.
+//! 3. La forme voulue par le serveur a changé (le mode Allégé), ou le FICHIER
+//!    du serveur n'est plus celui de la copie (une meilleure qualité y a été
+//!    posée : sa taille exacte a changé — vague 4K, K-6) : la nouvelle copie est
+//!    gardée, l'ancienne part une fois la nouvelle complète.
 
 use std::collections::HashMap;
 
@@ -26,6 +28,24 @@ pub struct WantedForm {
     /// « original » ou « light ».
     pub variant: String,
     pub preset: Option<String>,
+    /// La taille EXACTE du fichier du serveur aujourd'hui (l'original) ; absente : pas sue.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub expected_size: Option<i64>,
+}
+
+impl WantedForm {
+    /// Cette copie est-elle la forme voulue, tirée du fichier d'AUJOURD'HUI ? Un original dont la
+    /// taille exacte n'est plus celle du serveur est une copie d'hier (le fichier a été remplacé).
+    pub fn is_met_by(&self, copy: &KeptMusicTrack) -> bool {
+        if copy.variant != self.variant || copy.preset != self.preset {
+            return false;
+        }
+        match (self.expected_size, copy.expected_size) {
+            (Some(today), Some(kept)) if self.variant == "original" => today == kept,
+            _ => true,
+        }
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -181,9 +201,12 @@ pub fn plan_sync(input: &SyncInputs<'_>, can_keep: impl Fn(&Track) -> bool) -> S
         let Some(copies) = files.get(key) else {
             continue;
         };
-        match copies
-            .iter()
-            .find(|copy| copy.variant == form.variant && copy.preset == form.preset)
+        // La copie d'aujourd'hui déjà complète d'abord : c'est elle qui libère les autres.
+        let met = copies.iter().filter(|copy| form.is_met_by(copy));
+        match met
+            .clone()
+            .find(|copy| copy.status == "complete")
+            .or_else(|| met.clone().next())
         {
             None => {
                 if let Some(first) = copies.first() {

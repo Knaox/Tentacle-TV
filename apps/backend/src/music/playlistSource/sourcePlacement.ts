@@ -8,6 +8,12 @@
  *
  * L'élément posé est lié à son titre dans le relevé : il sert de repère aux suivants et date « Date d'ajout ».
  * Toute insertion de l'extension est datée par sa place (`listOrder/arrivalPlan.ts`), jamais « maintenant ».
+ *
+ * Un AJOUT DE L'UTILISATEUR qui arrive (l'extension le dit : `addedAt`, sans rang de la source — Sillon, hôte
+ * 1.41.0) garde la place DEMANDÉE — en tête depuis `music.addOnTop` —, jamais celle d'un titre de la source :
+ * le « monde clos » des arrivées d'un import (`sourceLooseMatch.ts`) le rapprochait d'un titre encore manquant
+ * et le posait au milieu de la playlist (vague 4K, K-7 : « elle ne se met jamais tout en haut »). Il est lié au
+ * relevé comme avant (une arrivée de l'import ne le doublera pas).
  */
 
 import { sourcePlace } from "../contract/musicSourceOrder";
@@ -25,6 +31,7 @@ import { readPlaylistSource, savePlaylistSource } from "./sourceStore";
  */
 export function insertFromHost(userId: string, playlistId: string, itemIds: string[], position: number, sourceIndex?: number, addedAt?: number): Promise<PlaylistResult<number>> {
   const ids = itemIds.map(normalizeId);
+  const userAdd = addedAt !== undefined && sourceIndex === undefined;
   let keep: (() => Promise<void>) | null = null;
   return insertAt(
     userId,
@@ -37,7 +44,7 @@ export function insertFromHost(userId: string, playlistId: string, itemIds: stri
       const found = rankForInsert(record, row, sourceIndex);
       if (!found) return position;
       keep = () => savePlaylistSource(bound(record, found.rank, ids));
-      if (!found.place) return position;
+      if (!found.place || userAdd) return position;
       const ranks = ranksByItem(record);
       return sourcePlace(before.map((e) => ranks.get(e.itemId) ?? null), found.rank) ?? position;
     },

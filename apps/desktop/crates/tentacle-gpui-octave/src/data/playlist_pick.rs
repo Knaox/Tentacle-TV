@@ -152,6 +152,8 @@ fn add_external(track: &Track, playlist: &Playlist, first: bool, cx: &mut App) {
             components::toast::show(cx, t!(said, name = playlist.name.clone()));
             engine::invalidate(cx, &engine::QueryKey::new("octave.playlist", &playlist.jellyfin_id));
             super::playlist_add::notify_changed(cx);
+            // Un titre de l'extension ajouté à une playlist GARDÉE se garde aussi (K-4) : relue avec ses attentes.
+            super::offline_sync::playlist_changed(&playlist.jellyfin_id, cx);
         });
     })
     .detach();

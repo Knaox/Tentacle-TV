@@ -13,6 +13,7 @@ use ts_rs::TS;
 
 use super::art_url::{is_public_art_url, is_session_jellyfin_art};
 use super::keys::{is_library_download_path, is_server_path, music_item_id, utf16_len};
+use super::version::{SourceVersion, original_version};
 use crate::offline::engine::enqueue::{EnqueueError, OfflineEnqueueOutcome};
 use crate::offline::engine::paths::has_capacity;
 use crate::offline::engine::queue::pending_bytes;
@@ -108,20 +109,21 @@ pub fn validate_music_batch(items: &[OfflineMusicKeepItem], direct_jellyfin: Opt
     }
 }
 
-/// Chemin relatif du média d'un titre — figé : le changer rendrait l'existant invisible.
-pub fn music_rel_path(item_id: &str, item: &OfflineMusicKeepItem) -> String {
+/// Chemin relatif du média d'un titre — figé : le changer rendrait l'existant invisible. Seule une
+/// VERSION de plus (le fichier du serveur remplacé, `version.rs`) porte sa marque.
+pub fn music_rel_path(item_id: &str, item: &OfflineMusicKeepItem, version: SourceVersion) -> String {
     if item.variant == "light" {
         return format!("media/{item_id}/audio-{}.m4a", item.preset.as_deref().unwrap_or("a256"));
     }
-    format!("media/{item_id}/audio-original.{}", item.container_ext)
+    format!("media/{item_id}/{}.{}", version.file_stem(), item.container_ext)
 }
 
-/// Un titre n'a qu'une source : son identifiant d'item en tient lieu.
-fn identity_of(item_id: &str, item: &OfflineMusicKeepItem) -> Option<FileIdentity> {
+/// Un titre n'a qu'une source : son identifiant d'item en tient lieu (une version de plus : `version.rs`).
+fn identity_of(item_id: &str, item: &OfflineMusicKeepItem, version: SourceVersion) -> Option<FileIdentity> {
     let variant = OfflineVariant::parse(&item.variant)?;
     Some(FileIdentity {
         item_id: item_id.to_owned(),
-        media_source_id: item_id.to_owned(),
+        media_source_id: version.media_source_id(item_id),
         variant,
         preset: item.preset.clone().filter(|_| variant == OfflineVariant::Light),
     })
@@ -156,16 +158,22 @@ fn upsert_music_meta(db: &Connection, item_id: &str, item: &OfflineMusicKeepItem
     Ok(())
 }
 
-/// Un lot validé : chaque titre avec son identifiant d'item et son identité de fichier.
-type Planned<'a> = Vec<(String, FileIdentity, &'a OfflineMusicKeepItem)>;
+/// Un lot validé : chaque titre avec son identifiant d'item, sa version et son identité de fichier.
+type Planned<'a> = Vec<(String, SourceVersion, FileIdentity, &'a OfflineMusicKeepItem)>;
 
-fn plan(items: &[OfflineMusicKeepItem]) -> Result<Planned<'_>, EnqueueError> {
+fn plan<'a>(db: &Connection, items: &'a [OfflineMusicKeepItem]) -> Result<Planned<'a>, EnqueueError> {
     items
         .iter()
         .map(|item| {
             let item_id = music_item_id(&item.track_key).ok_or(EnqueueError::InvalidItem)?;
-            let identity = identity_of(&item_id, item).ok_or(EnqueueError::InvalidItem)?;
-            Ok((item_id, identity, item))
+            // L'original d'un titre de la bibliothèque dont le fichier a changé : une version de plus.
+            let version = if item.origin == "library" && item.variant == "original" {
+                original_version(db, &item_id, item.expected_size)?
+            } else {
+                SourceVersion(None)
+            };
+            let identity = identity_of(&item_id, item, version).ok_or(EnqueueError::InvalidItem)?;
+            Ok((item_id, version, identity, item))
         })
         .collect()
 }
@@ -194,10 +202,10 @@ pub fn enqueue_music_batch(
         })
         .collect();
     validate_music_batch(&items, direct_jellyfin)?;
-    let planned = plan(&items)?;
+    let planned = plan(db, &items)?;
 
     let mut needed = pending_bytes(db)?;
-    for (_, identity, item) in &planned {
+    for (_, _, identity, item) in &planned {
         let existing = find_file(db, identity)?;
         if existing.is_none_or(|(_, status)| status == OfflineStatus::Canceled) {
             needed = needed.saturating_add(item.estimated_size.or(item.expected_size).unwrap_or(0));
@@ -215,13 +223,13 @@ pub fn enqueue_music_batch(
     }
 
     let mut file_ids = Vec::with_capacity(planned.len());
-    for (item_id, identity, item) in planned {
+    for (item_id, version, identity, item) in planned {
         upsert_music_meta(db, &item_id, item, now_ms)?;
         let light = item.variant == "light";
         let claim = ClaimSpec {
             identity,
             user_id: user_id.to_owned(),
-            rel_path: music_rel_path(&item_id, item),
+            rel_path: music_rel_path(&item_id, item, version),
             // L'Allégé n'a pas de taille exacte : son estimation donne un total à la barre.
             expected_size: item.expected_size.or(if light { item.estimated_size } else { None }),
             auto_delete_after_watch: false,

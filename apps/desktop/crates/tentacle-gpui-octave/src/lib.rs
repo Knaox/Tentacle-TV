@@ -32,6 +32,8 @@ pub fn init(cx: &mut gpui::App) {
     prepare::install(cx);
     // Ce qu'Octave offre (en ligne : tout ; hors ligne : la copie de ce qui est gardé), dit par le moteur.
     data::scope::install(cx);
+    // La tenue à jour des playlists gardées part au lancement (le moteur la tient), pas à l'ouverture d'Octave.
+    data::offline_sync::install(cx);
     // Le lecteur « En cours » : un calque de racine, par-dessus la page et la gouttière de l'app.
     shell::install_sheet_layer(cx);
     // La bascule de la barre de Tentacle, seulement avec de la musique : on change seulement de PAGE (Octave
