@@ -32,14 +32,36 @@ pub struct WantedForm {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub expected_size: Option<i64>,
+    /// La version de la SOURCE d'un Allégé (`v=` du chemin du plan, serveur de la vague 4L) ; absente : pas dite.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub source_version: Option<String>,
+}
+
+/// La version de la source qu'un chemin d'Allégé porte (`…&v=<taille>`) ; `None` : un chemin d'avant.
+pub fn source_version_of(path: &str) -> Option<&str> {
+    let query = path.split_once('?')?.1;
+    query
+        .split('&')
+        .find_map(|pair| pair.strip_prefix("v="))
+        .filter(|version| !version.is_empty())
 }
 
 impl WantedForm {
     /// Cette copie est-elle la forme voulue, tirée du fichier d'AUJOURD'HUI ? Un original dont la
-    /// taille exacte n'est plus celle du serveur est une copie d'hier (le fichier a été remplacé).
+    /// taille exacte n'est plus celle du serveur est une copie d'hier (le fichier a été remplacé) ; un
+    /// Allégé tiré d'une autre version de la source aussi (vague 4L) — une copie d'avant la marque, elle,
+    /// tient (aucun retransfert de tout ce qui est gardé à la mise à jour).
     pub fn is_met_by(&self, copy: &KeptMusicTrack) -> bool {
         if copy.variant != self.variant || copy.preset != self.preset {
             return false;
+        }
+        if self.variant == "light" {
+            let kept = copy.source_path.as_deref().and_then(source_version_of);
+            return match (self.source_version.as_deref(), kept) {
+                (Some(today), Some(kept)) => today == kept,
+                _ => true,
+            };
         }
         match (self.expected_size, copy.expected_size) {
             (Some(today), Some(kept)) if self.variant == "original" => today == kept,

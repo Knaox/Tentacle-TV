@@ -13,7 +13,7 @@ use ts_rs::TS;
 
 use super::art_url::{is_public_art_url, is_session_jellyfin_art};
 use super::keys::{is_library_download_path, is_server_path, music_item_id, utf16_len};
-use super::version::{SourceVersion, original_version};
+use super::version::{SourceVersion, light_version, original_version};
 use crate::offline::engine::enqueue::{EnqueueError, OfflineEnqueueOutcome};
 use crate::offline::engine::paths::has_capacity;
 use crate::offline::engine::queue::pending_bytes;
@@ -113,7 +113,12 @@ pub fn validate_music_batch(items: &[OfflineMusicKeepItem], direct_jellyfin: Opt
 /// VERSION de plus (le fichier du serveur remplacé, `version.rs`) porte sa marque.
 pub fn music_rel_path(item_id: &str, item: &OfflineMusicKeepItem, version: SourceVersion) -> String {
     if item.variant == "light" {
-        return format!("media/{item_id}/audio-{}.m4a", item.preset.as_deref().unwrap_or("a256"));
+        let preset = item.preset.as_deref().unwrap_or("a256");
+        return match version.0 {
+            // Un Allégé d'une autre source (`version.rs`, vague 4L) : à côté du premier.
+            Some(source) => format!("media/{item_id}/audio-{preset}-{source}.m4a"),
+            None => format!("media/{item_id}/audio-{preset}.m4a"),
+        };
     }
     format!("media/{item_id}/{}.{}", version.file_stem(), item.container_ext)
 }
@@ -167,10 +172,11 @@ fn plan<'a>(db: &Connection, items: &'a [OfflineMusicKeepItem]) -> Result<Planne
         .map(|item| {
             let item_id = music_item_id(&item.track_key).ok_or(EnqueueError::InvalidItem)?;
             // L'original d'un titre de la bibliothèque dont le fichier a changé : une version de plus.
-            let version = if item.origin == "library" && item.variant == "original" {
-                original_version(db, &item_id, item.expected_size)?
-            } else {
-                SourceVersion(None)
+            let version = match (item.origin.as_str(), item.variant.as_str()) {
+                ("library", "original") => original_version(db, &item_id, item.expected_size)?,
+                // L'Allégé d'un titre dont la SOURCE a changé (vague 4L) : une version de plus aussi.
+                ("library", "light") => light_version(db, &item_id, item.preset.as_deref(), &item.source_path)?,
+                _ => SourceVersion(None),
             };
             let identity = identity_of(&item_id, item, version).ok_or(EnqueueError::InvalidItem)?;
             Ok((item_id, version, identity, item))

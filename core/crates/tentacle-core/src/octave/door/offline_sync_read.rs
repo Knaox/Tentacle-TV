@@ -15,7 +15,7 @@ use crate::octave::net::{self, MusicCall};
 use crate::octave::offline::keep_items::{PLAN_BATCH, plans_by_id};
 use crate::octave::offline::kept::{KeptMusicCollection, KeptMusicTrack};
 use crate::octave::offline::sync_pass::LIKED_ID;
-use crate::octave::offline::sync_plan::WantedForm;
+use crate::octave::offline::sync_plan::{WantedForm, source_version_of};
 use crate::octave::track::TrackRef;
 
 /// « Titres likés » gardés en entier (`LIKED_COLLECTION_KEY`) ; au-delà de 5 000 titres, on ne lit plus.
@@ -166,12 +166,19 @@ pub async fn read_wanted(context: &CoreContext, kept: &[KeptMusicTrack]) -> Vec<
                 .and_then(Value::as_f64)
                 .filter(|size| *size > 0.0)
                 .map(|size| size as i64);
+            // Un Allégé : la version de sa source (`v=` du chemin), un fichier remplacé s'y voit.
+            let source_version = plan
+                .get("path")
+                .and_then(Value::as_str)
+                .and_then(source_version_of)
+                .map(str::to_owned);
             out.push((
                 key.clone(),
                 WantedForm {
                     variant,
                     preset,
                     expected_size,
+                    source_version,
                 },
             ));
         }

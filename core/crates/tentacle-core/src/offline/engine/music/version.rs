@@ -10,6 +10,7 @@
 
 use rusqlite::{Connection, params};
 
+use crate::octave::offline::sync_plan::source_version_of;
 use crate::offline::engine::db::DbResult;
 
 /// Ce qui distingue la version à garder : rien (la première copie d'un titre, comme toujours), ou
@@ -64,5 +65,42 @@ pub fn original_version(db: &Connection, item_id: &str, expected_size: Option<i6
     let replaced = rows
         .iter()
         .any(|(_, size, status)| status != "canceled" && size.is_some_and(|size| size > 0));
+    Ok(SourceVersion(replaced.then_some(wanted)))
+}
+
+/// La version sous laquelle garder l'ALLÉGÉ de ce titre (vague 4L) : `source_path` porte la version de sa source
+/// (`v=<taille du fichier du serveur>`, `source_version_of`). Une ligne tirée de cette source, ou d'avant la marque
+/// (on s'y accroche : aucun retransfert de ce qui est gardé) ; sinon, si un Allégé d'une AUTRE source est là (pas
+/// annulé), une version de plus — l'ancienne reste lisible jusqu'à ce que la nouvelle soit complète.
+pub fn light_version(
+    db: &Connection,
+    item_id: &str,
+    preset: Option<&str>,
+    source_path: &str,
+) -> DbResult<SourceVersion> {
+    let Some(wanted) = source_version_of(source_path)
+        .and_then(|v| v.parse::<i64>().ok())
+        .filter(|v| *v > 0)
+    else {
+        return Ok(SourceVersion(None));
+    };
+    let mut statement = db.prepare(
+        "SELECT media_source_id, source_path, status FROM files
+         WHERE item_id = ? AND variant = 'light' AND COALESCE(preset, '') = ? ORDER BY id",
+    )?;
+    let rows: Vec<(String, Option<String>, String)> = statement
+        .query_map(params![item_id, preset.unwrap_or("")], |row| {
+            Ok((row.get(0)?, row.get(1)?, row.get(2)?))
+        })?
+        .collect::<DbResult<_>>()?;
+    let marker = |path: &Option<String>| path.as_deref().and_then(source_version_of).map(str::to_owned);
+    let attach = rows.iter().find(|(_, path, _)| match marker(path) {
+        Some(version) => version == wanted.to_string(),
+        None => true,
+    });
+    if let Some((source, _, _)) = attach {
+        return Ok(version_of(item_id, source));
+    }
+    let replaced = rows.iter().any(|(_, _, status)| status != "canceled");
     Ok(SourceVersion(replaced.then_some(wanted)))
 }
