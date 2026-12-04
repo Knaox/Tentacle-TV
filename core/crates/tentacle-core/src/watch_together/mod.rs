@@ -18,6 +18,7 @@ pub mod drive;
 pub mod engine;
 mod event;
 mod features;
+pub mod inbox_shown;
 pub mod js_num;
 pub mod lobby;
 pub mod messages;
@@ -188,6 +189,11 @@ pub enum WatchTogetherIntent {
     },
     SessionJoinHere,
     SessionJoinPlayback,
+    /// La boîte des invitations va s'ouvrir d'elle-même : celles de `inviteIds` jamais présentées sur
+    /// cet APPAREIL, désormais retenues (`inbox_shown`, clé `tentacle_wt_invites_shown`).
+    InboxClaim {
+        invite_ids: Vec<String>,
+    },
     /// Les comptes qu'on peut inviter (avec un serveur).
     InvitableUsers,
     /// La liste « Inviter des membres » : filtrée par `query`, en ligne d'abord, déjà invités grisés.
@@ -273,6 +279,8 @@ pub enum WatchTogetherAnswer {
     SessionKick,
     SessionJoinHere,
     SessionJoinPlayback,
+    /// Les invitations à présenter (vide : aucune nouvelle sur cet appareil).
+    InboxClaim(Vec<String>),
     InvitableUsers(Vec<server::rest::InvitableUser>),
     InviteCandidates(Vec<server::actions::InviteCandidate>),
     ChatView(Box<chat::view::ChatView>),

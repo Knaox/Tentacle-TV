@@ -2,16 +2,17 @@
 //! qui s'ouvre d'elle-même à l'ACCUEIL — une fois par invitation sur cet appareil, jamais par-dessus
 //! une autre modale ni ailleurs (une fiche, une lecture : le compteur de la barre suffit). Les mêmes
 //! gestes que le panneau (Accepter, Refuser) ; « Plus tard » la ferme ; plus rien à répondre : elle
-//! se referme d'elle-même. Écart : les invitations déjà montrées ne sont retenues que pour CE
-//! lancement (la référence les garde sur l'appareil).
+//! se referme d'elle-même. Les invitations déjà montrées sont retenues sur l'APPAREIL par le moteur
+//! (`inbox_shown`, clé `tentacle_wt_invites_shown`, comme la référence).
 use std::collections::BTreeSet;
 
 use gpui::{
-    AppContext, Context, Entity, IntoElement, ParentElement, Render, Styled, Subscription, Window, div, prelude::*, px,
+    App, AppContext, Context, Entity, IntoElement, ParentElement, Render, Styled, Subscription, Window, div,
+    prelude::*, px,
 };
-use tentacle_client::WatchTogetherIntent;
+use tentacle_client::{WatchTogetherAnswer, WatchTogetherIntent};
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, modal};
-use tentacle_gpui_kit::{Icon, bench, icon, route, t, theme};
+use tentacle_gpui_kit::{Icon, bench, engine, icon, route, t, theme};
 
 use super::Seat;
 
@@ -21,7 +22,8 @@ pub struct Inbox {
 }
 
 impl Seat {
-    /// Les invitations ont changé : la boîte s'ouvre-t-elle d'elle-même ?
+    /// Les invitations ont changé : la boîte s'ouvre-t-elle d'elle-même ? Une invitation déjà
+    /// présentée SUR CET APPAREIL ne revient pas (le moteur la retient : `InboxClaim`).
     pub(super) fn consider_inbox(&mut self, cx: &mut Context<Self>) {
         let Some(view) = &self.view else { return };
         if !view.may_join || view.invites.is_empty() {
@@ -33,10 +35,33 @@ impl Seat {
             .map(|invite| invite.invite_id.clone())
             .filter(|id| !self.inbox_seen.contains(id))
             .collect();
-        if fresh.is_empty() || route::current(cx).path != "/" || modal::is_open(cx) || self.open {
+        if fresh.is_empty() || !Self::inbox_may_open(self, cx) {
             return;
         }
-        self.inbox_seen.extend(fresh);
+        // Demandées une fois par lancement : la réponse du moteur fait foi pour l'appareil.
+        self.inbox_seen.extend(fresh.iter().cloned());
+        let client = engine::client(cx);
+        cx.spawn(async move |seat, cx| {
+            let Ok(WatchTogetherAnswer::InboxClaim(new)) =
+                client.ask(WatchTogetherIntent::InboxClaim { invite_ids: fresh }).await
+            else {
+                return;
+            };
+            let _ = seat.update(cx, |seat, cx| {
+                if !new.is_empty() && Self::inbox_may_open(seat, cx) {
+                    seat.open_inbox(cx);
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// À l'accueil seulement, jamais par-dessus une autre modale ni le panneau ouvert.
+    fn inbox_may_open(&self, cx: &App) -> bool {
+        route::current(cx).path == "/" && !modal::is_open(cx) && !self.open
+    }
+
+    fn open_inbox(&mut self, cx: &mut Context<Self>) {
         let seat = cx.entity();
         modal::open(cx, 448.0, move |_, cx| {
             cx.new(|cx| Inbox {
@@ -54,7 +79,7 @@ impl Seat {
     }
 }
 
-/// Les invitations déjà montrées dans ce lancement.
+/// Les invitations déjà soumises au moteur dans ce lancement (la mémoire de l'APPAREIL est au moteur).
 pub(super) type Seen = BTreeSet<String>;
 
 impl Render for Inbox {
