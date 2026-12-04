@@ -136,6 +136,7 @@ impl RenderOnce for ImageBox {
                 left: self.left,
                 radius: self.radius,
                 zoom: self.zoom,
+                blurred: blur.is_some(),
             };
             let Some(glide) = glide else {
                 return div()

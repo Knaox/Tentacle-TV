@@ -24,6 +24,12 @@ pub fn image_box(id: impl Into<ElementId>, image: &ViewImage, size: Size<Pixels>
     ImageBox::new(id, shown_url(image, cx)).display_size(size)
 }
 
+/// La boîte d'un DÉCOR pleine largeur (bannière, en-tête) : décodé à la taille MESURÉE de sa boîte,
+/// qui suit la fenêtre — jamais à une taille annoncée d'avance, qui l'étirait (L-11).
+pub fn fill_box(id: impl Into<ElementId>, image: &ViewImage, cx: &mut App) -> ImageBox {
+    ImageBox::new(id, shown_url(image, cx))
+}
+
 /// Les initiales d'un logo sans image (deux lettres au plus).
 pub fn initials(label: &str) -> String {
     label

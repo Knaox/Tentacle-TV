@@ -3,9 +3,10 @@
 //! MOTEUR, `CardOverlay`) — « Lire » discret ou « Demander » en tête, puis Ma liste → favori →
 //! vu, puis les extras (hors ligne, fiche, « Ne plus me proposer »). Rien n'est décidé ici.
 use gpui::{App, ClickEvent, Div, Rgba, SharedString, Stateful, Window, div, prelude::*, px};
-use tentacle_client::{CardOpen, CardOverlay, CardStatusKind, CardTrayExtra};
+use tentacle_client::{CardOpen, CardOverlay, CardStatusKind, CardTrayExtra, DeviceItemState, keep_button_look};
 
 use super::frame::Scale;
+use super::keep_mark::{ON_MEDIA_SUCCESS, in_flight_dot, keep_glyph};
 use super::markers::{ON_ACCENT_INK, ON_MEDIA_ACCENT};
 use super::tray_button::{Look, TRAY_INK, Tone, tray_button};
 use crate::theme;
@@ -94,6 +95,8 @@ pub struct TrayTitle<'a> {
     pub episode: bool,
     /// `[Ma liste, favori, vu]`, gestes en vol compris.
     pub states: [bool; 3],
+    /// Ce que l'appareil garde du titre : le bouton hors ligne le dit (L-14).
+    pub device: Option<DeviceItemState>,
 }
 
 /// Le plateau d'une carte ; `on` fabrique le geste de chaque bouton.
@@ -111,12 +114,11 @@ pub fn action_tray(
         title,
         episode,
         states,
+        device,
     } = about;
-    let offline_key = if episode {
-        "downloads:episodeDownload"
-    } else {
-        "downloads:download"
-    };
+    // Le libellé du bouton hors ligne est celui de `CardDownloadAction` (« Télécharger l'épisode », « Sur cet
+    // appareil — voir les téléchargements »), pas celui de la feuille d'actions : la règle du moteur.
+    let keep = keep_button_look(device, episode);
     let white = theme::palette().on_media_primary;
     let soft = theme::hex_alpha(0xFFFFFF, 0.1);
     let plain = |ink: Rgba| Tone {
@@ -194,9 +196,7 @@ pub fn action_tray(
     }
     for extra in overlay.extras.iter().copied() {
         let (action, glyph, key, part) = match extra {
-            // Le libellé du bouton hors ligne est celui de `CardDownloadAction` (« Télécharger »,
-            // « Télécharger l'épisode »), pas celui de la feuille d'actions.
-            CardTrayExtra::Offline => (TrayAction::Offline, Icon::DownloadSimple, offline_key, "offline"),
+            CardTrayExtra::Offline => (TrayAction::Offline, keep_glyph(keep.done), keep.label_key, "offline"),
             CardTrayExtra::Details => (TrayAction::Details, Icon::Info, "cards:moreInfo", "details"),
             CardTrayExtra::Dismiss => (TrayAction::Dismiss, Icon::EyeSlash, "cards:dismiss", "dismiss"),
         };
@@ -207,18 +207,20 @@ pub fn action_tray(
         else {
             continue;
         };
-        // Le bouton hors ligne est à 80 % au repos, plein au survol (`text-white/80 hover:text-white`).
-        let tone = if extra == CardTrayExtra::Offline {
-            Tone {
+        // Le bouton hors ligne est à 80 % au repos, plein au survol (`text-white/80 hover:text-white`) ; sur
+        // l'appareil, le vert CONSTANT des pastilles posées sur média.
+        let offline = extra == CardTrayExtra::Offline;
+        let tone = match (offline, keep.on_device) {
+            (true, true) => plain(ON_MEDIA_SUCCESS),
+            (true, false) => Tone {
                 rest: None,
                 hover: soft,
                 ink: theme::hex_alpha(0xFFFFFF, 0.8),
                 hover_ink: white,
-            }
-        } else {
-            plain(white)
+            },
+            _ => plain(white),
         };
-        buttons.push(tray_button(
+        let button = tray_button(
             name(part),
             (s, size),
             Look {
@@ -229,7 +231,12 @@ pub fn action_tray(
             click,
             window,
             cx,
-        ));
+        );
+        buttons.push(if offline && keep.in_flight {
+            button.child(in_flight_dot(s))
+        } else {
+            button
+        });
     }
     capsule(s, buttons)
 }

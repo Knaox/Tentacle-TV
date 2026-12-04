@@ -9,6 +9,7 @@
 //! rail.update(cx, |rail, cx| rail.set_cards(models, cx));
 //! div().child(rail.clone())
 //! ```
+pub mod arrows;
 mod builders;
 pub mod entrance;
 mod held;

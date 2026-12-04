@@ -170,10 +170,10 @@ impl Pane {
             .border_color(p.border_subtle);
         if let Some(backdrop) = &slide.backdrop {
             frame = frame.child(
-                div().absolute().inset_0().child(
-                    media::image_box(look::id(&scope, "backdrop"), backdrop, size(px(1376.0), px(HEIGHT)), cx)
-                        .rounded(theme::RADIUS_3XL),
-                ),
+                div()
+                    .absolute()
+                    .inset_0()
+                    .child(media::fill_box(look::id(&scope, "backdrop"), backdrop, cx).rounded(theme::RADIUS_3XL)),
             );
         }
         // Le voile de la référence : par le bas `surface-0 0 %, scrim .55 45 %, scrim .1 80 %`, puis

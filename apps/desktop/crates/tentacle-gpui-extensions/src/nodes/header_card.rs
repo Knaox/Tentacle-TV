@@ -113,9 +113,11 @@ impl Pane {
         });
         let radius = theme::RADIUS_3XL;
         let backdrop = card.backdrop.map(|backdrop| {
-            div().absolute().inset_0().opacity(0.4).child(
-                media::image_box(look::id(key, "backdrop"), backdrop, size(px(1280.0), px(240.0)), cx).rounded(radius),
-            )
+            div()
+                .absolute()
+                .inset_0()
+                .opacity(0.4)
+                .child(media::fill_box(look::id(key, "backdrop"), backdrop, cx).rounded(radius))
         });
         // `linear-gradient(90deg, surface-1 0%, scrim 35 % à 60 %, transparent)` : deux arrêts, la surface à gauche.
         let clear = Rgba { a: 0.0, ..p.surface_1 };

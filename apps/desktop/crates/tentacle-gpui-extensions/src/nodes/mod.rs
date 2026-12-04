@@ -120,6 +120,23 @@ impl Pane {
                     out.push(basic::footnote(text, *tone).into_any_element());
                     index += 1;
                 }
+                // Des colonnes à colonne de CÔTÉ suivies d'autres nœuds (la fiche d'un titre : la saga, les similaires) :
+                // ces nœuds S'ÉCOULENT dans la colonne principale, à côté de la colonne de côté — jamais un trou sous une
+                // colonne principale plus courte que l'autre (L-12). Chacun garde SA clé (sa place dans ce corps).
+                (
+                    ViewNode::Columns {
+                        children,
+                        aside: Some(true),
+                    },
+                    Some(_),
+                ) => {
+                    let after = (&nodes[index + 1..], key, index + 1);
+                    out.push(
+                        self.columns_node(&here, children, true, Some(after), window, cx)
+                            .into_any_element(),
+                    );
+                    break;
+                }
                 // Deux RANGÉES voisines (une section dont la collection défile en ligne) : l'écart de la
                 // référence (`space-y-10` de l'accueil de l'extension de demandes), 40 au lieu de 24.
                 (ViewNode::Section { .. }, _) if index > 0 && is_rail(node) && is_rail(&nodes[index - 1]) => {
@@ -190,7 +207,7 @@ impl Pane {
                 )
                 .into_any_element(),
             ViewNode::Columns { children, aside } => self
-                .columns_node(key, children, *aside == Some(true), window, cx)
+                .columns_node(key, children, *aside == Some(true), None, window, cx)
                 .into_any_element(),
             ViewNode::Header { .. } => self.header_node(key, node, cx).into_any_element(),
             ViewNode::Tabs {
@@ -215,7 +232,7 @@ impl Pane {
                 }
             }
             ViewNode::List { .. } => self.list_node(key, node, window, cx).into_any_element(),
-            ViewNode::Grid { .. } => self.grid_node(key, node, false, cx).into_any_element(),
+            ViewNode::Grid { .. } => self.grid_node(key, node, false, window, cx).into_any_element(),
             ViewNode::Carousel { slides } => self.carousel_node(key, slides, cx).into_any_element(),
             ViewNode::Calendar { .. } => self.calendar_node(key, node, false, cx).into_any_element(),
             ViewNode::Rating { .. } => self.rating_node(key, node, cx).into_any_element(),

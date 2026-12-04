@@ -3,7 +3,7 @@
 use gpui::{Bounds, Corners, Entity, IntoElement, Pixels, Styled, canvas, point, size};
 
 use super::approach::shown;
-use super::fit::{fit_bounds, texel_zoom};
+use super::fit::{cover_bounds, fit_bounds, texel_zoom};
 use super::image_box::NearState;
 
 /// Ce que chaque couche d'une boîte partage.
@@ -15,6 +15,9 @@ pub(super) struct Layer {
     pub left: bool,
     pub radius: Pixels,
     pub zoom: f32,
+    /// Floutée : décodée plus petite de trois rayons, le flou la rend à la boîte (`cache_uri`) — elle
+    /// la remplit telle quelle.
+    pub blurred: bool,
 }
 
 impl Layer {
@@ -23,6 +26,7 @@ impl Layer {
     pub fn paint(&self, zooms: Option<(f32, f32)>, record: Option<Entity<NearState>>) -> impl IntoElement + use<> {
         let (fetch_uri, uri) = (self.uri.clone(), self.uri.clone());
         let (cell, contain, left, radius, zoom) = (self.cell, self.contain, self.left, self.radius, self.zoom);
+        let blurred = self.blurred;
         canvas(
             move |bounds, window, cx| {
                 // À l'écran (et pas seulement à l'approche) : elle retient l'arrivée de sa page.
@@ -69,15 +73,21 @@ impl Layer {
                 } else {
                     Corners::all(radius)
                 };
+                // Recadrée : jamais déformée, même si ses proportions ne sont pas celles de la boîte.
+                let base = if contain || blurred {
+                    target
+                } else {
+                    cover_bounds(target, pixels)
+                };
                 // Zoomée, l'image déborde de sa boîte autour de son centre ; la boîte la coupe.
                 // Le zoom est arrondi au texel, axe par axe : sinon l'image vibre (D-22).
                 let (zoom_x, zoom_y) =
                     zooms.unwrap_or_else(|| (texel_zoom(zoom, pixels.width), texel_zoom(zoom, pixels.height)));
-                let grown = size(target.size.width * zoom_x, target.size.height * zoom_y);
+                let grown = size(base.size.width * zoom_x, base.size.height * zoom_y);
                 let placed = Bounds::new(
                     point(
-                        target.origin.x - (grown.width - target.size.width) / 2.0,
-                        target.origin.y - (grown.height - target.size.height) / 2.0,
+                        base.origin.x - (grown.width - base.size.width) / 2.0,
+                        base.origin.y - (grown.height - base.size.height) / 2.0,
                     ),
                     grown,
                 );

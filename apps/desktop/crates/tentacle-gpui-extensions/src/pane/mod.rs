@@ -167,6 +167,7 @@ impl Pane {
                     ..self.address.clone()
                 };
                 self.stale = false;
+                crate::trace::mark("updated", &self.address.path, "");
                 self.set_doc(Rc::new((**view).clone()), &asked, cx);
                 cx.notify();
             }

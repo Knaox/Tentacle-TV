@@ -66,6 +66,7 @@ impl TitleCard {
             title: &title,
             episode,
             states: self.states,
+            device: self.shared.read(cx).device_state(&self.model.item.id),
         };
         let entity = cx.entity();
         let tray = action_tray(

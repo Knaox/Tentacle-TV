@@ -218,15 +218,10 @@ impl Pane {
                     .rounded(banner_radius)
                     .overflow_hidden()
                     .child(
-                        div().absolute().inset_0().child(
-                            media::image_box(
-                                look::id(key, "backdrop"),
-                                backdrop,
-                                size(px(1280.0), px(banner_height)),
-                                cx,
-                            )
-                            .rounded(banner_radius),
-                        ),
+                        div()
+                            .absolute()
+                            .inset_0()
+                            .child(media::fill_box(look::id(key, "backdrop"), backdrop, cx).rounded(banner_radius)),
                     )
                     // Le voile : rien en haut, presque noir en bas (deux calques : GPUI ne sait que deux arrêts).
                     .child(
