@@ -85,7 +85,8 @@ Un paquet de développement ne change PAS de version : seul son numéro de build
 depuis le 2024-01-01, posé par la CI). Sur le canal `dev` SEULEMENT (`TENTACLE_UPDATE_CHANNEL=dev`),
 la règle lit le champ `build` du manifeste et le build compilé dans l'app :
 
-- même version, build SUPÉRIEUR → une mise à jour **normale** (jamais plus, quoi que dise `severity`) ;
+- même version, build SUPÉRIEUR → une mise à jour **normale** — **obligatoire** seulement sous le
+  PLANCHER DES BUILDS signé (`minBuild`, ci-dessous) ; `severity` et `minVersion` ne parlent que d'une version ;
 - même version, build égal, inférieur ou absent → rien ; une version plus récente → la règle de toujours ;
 - la sortie se NOMME « 1.50.0+1538123 » partout où l'appareil la retient (avis déjà vu, sortie
   revenue en arrière, copie préparée, `probation.json`) : un build qui n'a pas démarré n'est plus
@@ -109,6 +110,16 @@ traité ET distribué. L'app tranche à l'EXÉCUTION par son reçu (`Contents/_M
 L'app ne s'installe jamais elle-même sous macOS. Hors du canal `dev`, rien ne change.
 Ce que l'app porte se lit par `tentacle-gpui --build-info` (`"build"`, `"updateChannel"`), recopié
 dans `build-info.json` de chaque paquet.
+
+**Build OBLIGATOIRE (L-15, vague 4L)** : `desktop.yml` cran `dev`, case `mandatory`. Le flux signe
+alors `minBuild` = ce build — à la racine pour l'archive de Linux, dans `stores.testflight` pour macOS,
+SEULEMENT pour ce que le run livre —, `severity: critical` et une raison fixe (FR/EN,
+`DEV_MANDATORY_REASON`). Un appareil dont le build est en dessous (connu, > 0) voit l'écran plein :
+Linux prépare et installe, TestFlight montre « Ouvrir TestFlight » ; l'App Store n'en sait rien. Les
+livraisons normales suivantes REPORTENT les planchers (jamais baissés) : un appareil qui a manqué le
+build obligatoire reste bloqué jusqu'à le dépasser. La relecture du run attend `block`, plus `propose`.
+Hors du cran `dev`, la case est refusée (aucun flux signé n'y est publié). ⚠️ Une app d'AVANT L-15
+(build ≤ 1538301) ignore `minBuild` : elle n'y lit qu'une normale (Linux la pose quand même à la fermeture).
 
 Le flux `dev` vit dans une Release ROULANTE du dépôt, `desktop-dev` (pré-version, jamais « latest ») :
 `https://github.com/Knaox/Tentacle-TV/releases/download/desktop-dev/dev.json`, à côté des AppImage
@@ -197,7 +208,7 @@ l'appui dans le rapport de la session du 03/12. macOS, Windows, paquets signés,
 ```bash
 core/tools/heavy.sh cargo test -p tentacle-core app_update::    # la règle, la porte, les deux balayages
 core/tools/heavy.sh cargo test -p tentacle-updater               # enveloppe, échange, assistant
-node --test .github/scripts/test/desktop-feed.test.mjs .github/scripts/test/desktop-feed-dev.test.mjs .github/scripts/test/desktop-feed-testflight.test.mjs   # la décision de la CI
+node --test .github/scripts/test/desktop-feed.test.mjs .github/scripts/test/desktop-feed-dev.test.mjs .github/scripts/test/desktop-feed-testflight.test.mjs .github/scripts/test/desktop-feed-dev-mandatory.test.mjs   # la décision de la CI
 TENTACLE_TEST_RECEIPT=<reçu> TENTACLE_TEST_RECEIPT_SAYS=ProductionSandbox core/tools/heavy.sh cargo test -p tentacle-updater receipt::   # un VRAI reçu, en lecture
 CARGO_TARGET_DIR=<le tien> bash apps/desktop/packaging/update-bench/linux.sh all   # Linux : de A à Z, en local
 ```

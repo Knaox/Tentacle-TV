@@ -10,6 +10,7 @@
 //                --version X.Y.Z --build N --sha S [--ref R] [--previous F] --out D
 //                [--appimage F --build-info F [--key linux-x86_64-appimage]]   Linux livré
 //                [--testflight]                       macOS : build traité ET distribué sur TestFlight
+//                [--mandatory]                        L-15 : ce build est OBLIGATOIRE (plancher des builds)
 //              écrit D/dev.json, D/decided.json, D/plan.json (et D/<archive nommée par son build>)
 //   built      le paquet construit porte-t-il ce build et le canal dev ? --build-info F --build N
 //   review     ce que l'app relit (`tentacle-update-verify`) et ce qui est EN LIGNE = la décision ?
@@ -55,6 +56,7 @@ if (command === 'preflight') {
   // Linux livré par ce run : son AppImage ; macOS livré : `--testflight` (build traité ET distribué).
   const appimage = opt.appimage || null;
   const testflight = 'testflight' in opt;
+  const mandatory = 'mandatory' in opt;
   if (appimage) {
     const info = existsSync(need('build-info')) ? readJson(opt['build-info']) : null;
     const built = builtPackageProblems({ info, build });
@@ -72,7 +74,7 @@ if (command === 'preflight') {
   const repo = env.GITHUB_REPOSITORY;
   const name = appimage ? devAssetName({ version, build, key }) : null;
   const { problems, manifest } = devFeedManifest({
-    previous, version, build, testflight,
+    previous, version, build, testflight, mandatory,
     assets: appimage ? { [key]: { url: devAssetUrl(repo, name), ...digest(appimage) } } : null,
     notes: devNotes({ version, build, sha: need('sha'), ref: opt.ref }),
     downloadUrl: `https://github.com/${repo}/releases/tag/${DEV_RELEASE_TAG}`,
@@ -87,13 +89,14 @@ if (command === 'preflight') {
   // ce qu'une app en service porte (celle d'avant : la règle de l'app doit lui PROPOSER ce run).
   const served = previous?.stores?.[TESTFLIGHT_STORE];
   const plan = {
-    asset: name, url: manifest.assets?.[key]?.url ?? null, release: `${version}+${build}`,
+    asset: name, url: manifest.assets?.[key]?.url ?? null, release: `${version}+${build}`, mandatory,
     previousVersion: previous?.version ?? version, previousBuild: previous?.build ?? build - 1,
     testflight: testflight ? { previousVersion: served?.version ?? version, previousBuild: served?.build ?? build - 1 } : null,
   };
   writeFileSync(join(out, 'plan.json'), `${JSON.stringify(plan)}\n`);
   const said = [appimage && `Linux ${name}`, testflight && `TestFlight build ${build}`].filter(Boolean).join(' + ');
-  console.log(`Flux dev décidé : ${version} build ${build} (avant : ${previous ? `${previous.version} build ${previous.build ?? '—'}` : 'aucun'}) — ${said}`);
+  const level = mandatory ? 'OBLIGATOIRE' : 'normal';
+  console.log(`Flux dev décidé : ${version} build ${build}, ${level} (avant : ${previous ? `${previous.version} build ${previous.build ?? '—'}` : 'aucun'}) — ${said}`);
 } else if (command === 'built') {
   // Le paquet construit par CE run porte-t-il ce build et le canal dev ? (macOS : avant l'envoi à Apple.)
   const info = existsSync(need('build-info')) ? readJson(opt['build-info']) : null;
@@ -107,19 +110,22 @@ if (command === 'preflight') {
   if (!backs.length) refuse(['aucune relecture du flux par le code de l\'app']);
   const downloads = opt.downloaded ? { [key]: digest(opt.downloaded) } : {};
   const problems = backs.flatMap((readBack) => reviewProblems({ decided, readBack, downloads }));
-  // La règle de l'app, jouée pour un appareil au build d'avant : il doit se voir PROPOSER ce run.
+  // La règle de l'app, jouée pour un appareil au build d'avant : il doit se voir PROPOSER ce run —
+  // ou, build obligatoire, le recevoir par l'écran plein (Linux : installer ; TestFlight : l'ouvrir).
   const wanted = plan.release;
+  const expected = plan.mandatory ? 'block' : 'propose';
   const verdictOf = (file, label, extra) => {
     if (!file) return problems.push(`${label} : la relecture manque`);
     const { prompt, release, action, stableExit } = readJson(file).verdict ?? {};
-    if (prompt !== 'propose' || release !== wanted || (extra && (action !== 'openStore' || stableExit !== true))) {
-      problems.push(`${label} : une app au build d'avant ne prendrait pas ce paquet — la règle rend « ${prompt ?? ''} » pour « ${release ?? ''} »${extra ? ` (bouton ${action ?? ''}, retour à l'App Store ${stableExit ?? ''})` : ''}, « propose » pour « ${wanted} » était attendu`);
+    const button = extra ? action === 'openStore' && (plan.mandatory || stableExit === true) : !plan.mandatory || action === 'install';
+    if (prompt !== expected || release !== wanted || !button) {
+      problems.push(`${label} : une app au build d'avant ne prendrait pas ce paquet — la règle rend « ${prompt ?? ''} » pour « ${release ?? ''} » (bouton ${action ?? ''}, retour à l'App Store ${stableExit ?? ''}), « ${expected} » pour « ${wanted} » était attendu`);
     }
   };
   if (plan.asset) verdictOf(opt['read-back'], 'Linux', false);
   if (plan.testflight) verdictOf(opt['read-back-testflight'], 'TestFlight', true);
   if (problems.length) refuse(problems);
-  console.log(`Flux dev relu par le code de l'app et archive en ligne conformes : ${wanted}.`);
+  console.log(`Flux dev relu par le code de l'app et archive en ligne conformes : ${wanted} (${expected}).`);
 } else if (command === 'prune') {
   const names = readFileSync(0, 'utf8').split('\n').map((line) => line.trim()).filter(Boolean);
   for (const name of prunableAssets(names, Number(need('build')))) console.log(name);

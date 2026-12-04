@@ -127,6 +127,15 @@ export function builtPackageProblems({ info, build }) {
   return problems;
 }
 
+/**
+ * POURQUOI un build obligatoire bloque (l'écran plein de l'app, signé avec le flux) : le cran dev
+ * n'a pas de changelog — un texte fixe, dans les deux langues, au vouvoiement de l'app.
+ */
+export const DEV_MANDATORY_REASON = Object.freeze({
+  fr: 'Ce build de développement remplace les précédents : installez-le pour continuer à utiliser Tentacle.',
+  en: 'This development build replaces the previous ones: install it to keep using Tentacle.',
+});
+
 /** L'entrée TestFlight du flux dev. Son adresse n'est qu'un repère (https, lisible par l'app) :
  * l'app ouvre TestFlight à une adresse FIGÉE (`tentacle-core` `store_origin.rs`), jamais celle-ci. */
 export const TESTFLIGHT_STORE = 'testflight';
@@ -146,6 +155,8 @@ const isBuild = (value) => Number.isSafeInteger(value) && value > 0;
  * @param {number} p.build          le build de CE run
  * @param {Record<string, {url: string, sha256: string, size: number}>|null} p.assets  Linux, s'il est livré
  * @param {boolean} p.testflight    macOS livré : le build est traité et distribué sur TestFlight
+ * @param {boolean} [p.mandatory]   L-15 : ce build est OBLIGATOIRE — il devient le plancher des
+ *                                  builds de ce qu'il livre (archives, entrée TestFlight)
  * @param {{fr: string, en: string}} p.notes
  * @param {string} [p.downloadUrl]
  * @param {number} p.now
@@ -154,7 +165,16 @@ const isBuild = (value) => Number.isSafeInteger(value) && value > 0;
 export function devFeedManifest(p) {
   const { previous, version, build } = p;
   const served = previous?.stores?.[TESTFLIGHT_STORE]?.build;
-  const stores = p.testflight ? { [TESTFLIGHT_STORE]: { version, build, url: TESTFLIGHT_STORE_URL } } : {};
+  const mandatory = p.mandatory === true;
+  // Le plancher de TestFlight suit son entrée : ce build s'il est obligatoire, sinon celui en service.
+  const before = previous?.stores?.[TESTFLIGHT_STORE]?.minBuild;
+  const floor = mandatory ? build : (isBuild(before) ? before : 0);
+  const stores = p.testflight
+    ? { [TESTFLIGHT_STORE]: { version, build, ...(floor ? { minBuild: floor } : {}), url: TESTFLIGHT_STORE_URL } }
+    : {};
+  // Un plancher en service ou posé par ce run : l'écran plein dit pourquoi.
+  const floors = mandatory || isBuild(previous?.minBuild) || isBuild(before);
+  const reason = floors ? DEV_MANDATORY_REASON : undefined;
   const problems = [];
   if (!p.assets && !p.testflight) problems.push('canal dev : ni AppImage ni build TestFlight à publier');
   if (p.testflight && isBuild(served) && isBuild(build) && build <= served) {
@@ -163,7 +183,7 @@ export function devFeedManifest(p) {
   if (problems.length) return { problems, manifest: null };
   if (p.assets) {
     return deliveryManifest({
-      version, build, channel: DEV_CHANNEL, level: 'normal', previous, stores,
+      version, build, channel: DEV_CHANNEL, level: mandatory ? 'mandatory' : 'normal', previous, stores, reason,
       targets: Object.keys(p.assets), assets: p.assets, notes: p.notes, downloadUrl: p.downloadUrl, now: p.now,
     });
   }
@@ -179,9 +199,12 @@ export function devFeedManifest(p) {
     problems.push(`TestFlight sert déjà ${previous.stores[TESTFLIGHT_STORE].version}, plus récente que ${version}`);
   }
   if (problems.length) return { problems, manifest: null };
-  const base = previous ?? {
-    version, channel: DEV_CHANNEL, severity: SEVERITY_OF.normal, notes: p.notes,
-    ...(p.downloadUrl ? { downloadUrl: p.downloadUrl } : {}), assets: {},
+  const { reason: _reason, ...base } = previous ?? {
+    version, channel: DEV_CHANNEL, notes: p.notes, ...(p.downloadUrl ? { downloadUrl: p.downloadUrl } : {}), assets: {},
   };
-  return { problems: [], manifest: { ...base, issuedAt: p.now, stores: { ...base.stores, ...stores } } };
+  const severity = SEVERITY_OF[mandatory ? 'mandatory' : 'normal'];
+  return {
+    problems: [],
+    manifest: { ...base, severity, issuedAt: p.now, ...(reason ? { reason } : {}), stores: { ...base.stores, ...stores } },
+  };
 }
