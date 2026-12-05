@@ -50,6 +50,7 @@ impl Player {
                 }
             }
         });
+        crate::keep_awake::release_with_player(cx);
         let (pip_tx, mut pip_rx) = futures_channel::mpsc::unbounded::<PipSignal>();
         let pip_pump = cx.spawn(async move |this, cx| {
             while let Some(signal) = pip_rx.next().await {
@@ -91,6 +92,7 @@ impl Player {
         let (dirty, notices) = self.inner.take_changes();
         if dirty {
             cx.notify();
+            crate::keep_awake::report_player(cx, &self.inner.state); // M-4 : l'écran reste allumé
             // La fenêtre PiP reçoit l'état (elle ne le lit jamais elle-même).
             if let Some(handle) = self.pip_window {
                 let snapshot = crate::pip::PipSnapshot::of(self.state());

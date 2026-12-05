@@ -6,6 +6,7 @@
 //! playback::set_music_playing(cx, état == Lecture || état == Mise_en_mémoire); // `octave`
 //! playback::set_player_controls_visible(cx, visibles); // le lecteur ; le chat de Watch Together suit
 //! ```
+use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 mod farewell;
@@ -17,12 +18,22 @@ use gpui::App;
 
 static MUSIC: AtomicBool = AtomicBool::new(false);
 static PLAYER_CONTROLS: AtomicBool = AtomicBool::new(true);
+static MUSIC_LISTENER: OnceLock<fn(&mut App, bool)> = OnceLock::new();
 
 /// Une musique joue (ou se charge pour jouer) ; faux à la pause, à l'arrêt, à la fin.
 pub fn set_music_playing(cx: &mut App, playing: bool) {
     if MUSIC.swap(playing, Ordering::Relaxed) != playing {
+        if let Some(listener) = MUSIC_LISTENER.get() {
+            listener(cx, playing);
+        }
         cx.refresh_windows();
     }
+}
+
+/// Ce qui suit la musique, à chaque bascule — posé une fois, par le lecteur : le système ne
+/// s'endort pas en pleine écoute (M-4 ; la zone musique ne dépend pas du lecteur pour autant).
+pub fn on_music_playing(listener: fn(&mut App, bool)) {
+    let _ = MUSIC_LISTENER.set(listener);
 }
 
 pub fn music_playing() -> bool {

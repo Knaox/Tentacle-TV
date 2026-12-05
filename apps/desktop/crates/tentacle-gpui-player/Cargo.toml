@@ -49,6 +49,9 @@ windows = { version = "=0.62.2", features = ["Win32_Devices_Display", "Win32_Fou
 # Linux, Wayland : la sous-surface vidéo (`video/surface/linux_wayland.rs`). Les versions et les
 # fonctions que GPUI tire déjà (`gpui-pre-linux`) : rien de plus au verrou.
 [target.'cfg(target_os = "linux")'.dependencies]
+# Le portail d'inhibition de la veille (`keep_awake/system/linux.rs`, M-4) : la version et le socle
+# asynchrone que GPUI tire déjà (`gpui-pre-linux`), rien de plus au verrou.
+ashpd = { version = "=0.13.13", default-features = false, features = ["async-io", "inhibit"] }
 wayland-client = "=0.31.15"
 wayland-backend = { version = "=0.3.17", features = ["client_system", "dlopen"] }
 wayland-protocols = { version = "=0.32.13", features = ["client"] }
