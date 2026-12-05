@@ -50,6 +50,7 @@ const MAX_INSTANCE_BUFFER_SIZE: usize = 256 * 1024 * 1024;
 // TENTACLE (retouche n° 1) : le verre natif — la scène découpée en couches.
 pub mod glass_split;
 mod drawable_rest;
+mod same_page; // TENTACLE (retouche n° 4)
 mod path_on_demand; // TENTACLE (retouche n° 2)
 
 pub type Context = Arc<Mutex<InstanceBufferPool>>;
@@ -176,6 +177,8 @@ pub struct MetalRenderer {
     glass_sync: bool,
     // TENTACLE (retouche n° 1) : le numéro de l'image découpée en cours (banc `TENTACLE_GLASS_TRACE`).
     glass_frame: Option<u64>,
+    // TENTACLE (retouche n° 4) : la page à l'écran, pour ne pas la redessiner identique (`same_page`).
+    same_page: same_page::SamePage,
 }
 
 #[repr(C)]
@@ -469,6 +472,7 @@ impl MetalRenderer {
             glass_page: None,          // TENTACLE (retouche n° 1)
             glass_sync: false,         // TENTACLE (retouche n° 1)
             glass_frame: None,         // TENTACLE (retouche n° 1)
+            same_page: Default::default(), // TENTACLE (retouche n° 4)
         })
     }
 
@@ -615,6 +619,7 @@ impl MetalRenderer {
 
     pub fn update_transparency(&mut self, transparent: bool) {
         self.opaque = !transparent;
+        self.same_page.forget(); // TENTACLE (retouche n° 4) : la même scène ne donne plus la même image.
         if let Some(layer) = &self.layer {
             layer.setOpaque(!transparent);
         }
@@ -631,6 +636,9 @@ impl MetalRenderer {
             self.glass_frame = None;
             self.draw_page(scene);
             self.glass_page = None;
+        } else {
+            // TENTACLE (retouche n° 4) : avec du verre vivant, la page se redessine toujours.
+            self.same_page.forget();
         }
     }
 
@@ -638,8 +646,25 @@ impl MetalRenderer {
     // puis PRÉSENTÉE (`present_page`). La découpe du verre prend toutes ses images AVANT de changer un
     // cadre (I-3, `glass_split/overlay.rs`) ; sans verre, les deux temps se suivent, comme avant.
     fn draw_page(&mut self, scene: &Scene) {
-        if let Some(page) = self.prepare_page(scene) {
-            self.present_page(page);
+        // TENTACLE (retouche n° 4) : une page identique à celle de l'écran, hors rafale, ne se rend ni
+        // ne se présente — la couche montre déjà cette image (`same_page`).
+        let now = std::time::Instant::now();
+        let seen = self
+            .layer
+            .as_ref()
+            .map(|layer| (layer.drawableSize(), self.sprite_atlas.epoch()));
+        if let Some((size, atlas)) = seen
+            && self.same_page.spared(scene, size, atlas, now)
+        {
+            return;
+        }
+        match (self.prepare_page(scene), seen) {
+            (Some(page), Some((size, atlas))) => {
+                self.same_page.shown(scene, size, atlas, now);
+                self.present_page(page);
+            }
+            (Some(page), None) => self.present_page(page),
+            (None, _) => self.same_page.forget(),
         }
     }
 
