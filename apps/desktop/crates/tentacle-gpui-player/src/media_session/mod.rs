@@ -154,7 +154,10 @@ fn start(window: Option<&Window>, cx: &mut App) {
 
 #[cfg(windows)]
 fn system_backend(window: Option<&Window>, tx: UnboundedSender<Command>) -> Box<dyn Backend> {
-    match window.and_then(crate::video::surface::WindowAnchor::of).and_then(|a| smtc::SmtcBackend::open(a.hwnd(), tx)) {
+    match window
+        .and_then(crate::video::surface::WindowAnchor::of)
+        .and_then(|a| smtc::SmtcBackend::open(a.hwnd(), tx))
+    {
         Some(backend) => Box::new(backend),
         None => Box::new(NullBackend),
     }

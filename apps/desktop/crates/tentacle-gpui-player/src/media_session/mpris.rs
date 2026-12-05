@@ -32,13 +32,11 @@ pub(super) struct MprisBackend {
 impl MprisBackend {
     pub(super) fn open(tx: UnboundedSender<Command>) -> Option<Self> {
         let (updates, rx) = unbounded();
-        let spawned = std::thread::Builder::new()
-            .name("mpris".into())
-            .spawn(move || {
-                if let Err(err) = zbus::block_on(serve(tx, rx)) {
-                    log::warn!("MPRIS indisponible (touches média sans effet) : {err}");
-                }
-            });
+        let spawned = std::thread::Builder::new().name("mpris".into()).spawn(move || {
+            if let Err(err) = zbus::block_on(serve(tx, rx)) {
+                log::warn!("MPRIS indisponible (touches média sans effet) : {err}");
+            }
+        });
         spawned.ok().map(|_| Self { updates })
     }
 

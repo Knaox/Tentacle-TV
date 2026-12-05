@@ -41,7 +41,11 @@ fn sync(player: &mut OctavePlayer, cx: &mut Context<OctavePlayer>) {
     let now = NowPlaying {
         title: track.title.clone(),
         artist: track.artist_line(),
-        album: track.album.as_ref().map(|album| album.title.clone()).unwrap_or_default(),
+        album: track
+            .album
+            .as_ref()
+            .map(|album| album.title.clone())
+            .unwrap_or_default(),
         artwork_url: track.artwork_url.clone(),
     };
     let duration = player.duration_ms().filter(|d| *d > 0.0);

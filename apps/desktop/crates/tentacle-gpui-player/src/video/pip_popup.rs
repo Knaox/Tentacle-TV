@@ -71,7 +71,11 @@ impl Player {
     /// plein écran), il a pu garder l'ancienne (une demande d'avant sa première pose est perdue).
     pub(in crate::video) fn popup_configured(&mut self, width: f64, height: f64, cx: &mut Context<Self>) {
         let whole = screen::home().size;
-        log::info!("PiP ancré, popup posé à {width:.0}×{height:.0} (fenêtre {:.0}×{:.0})", whole.0, whole.1);
+        log::info!(
+            "PiP ancré, popup posé à {width:.0}×{height:.0} (fenêtre {:.0}×{:.0})",
+            whole.0,
+            whole.1
+        );
         if (whole.0 - width).abs() > 0.5 || (whole.1 - height).abs() > 0.5 {
             ASKED.with(|asked| asked.set((width, height)));
             self.resize_popup(whole, cx);

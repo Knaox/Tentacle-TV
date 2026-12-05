@@ -54,10 +54,16 @@ const COMMANDS: &[(&str, Translate)] = &[
     ("nextTrackCommand", |_| Some(Command::Next)),
     ("previousTrackCommand", |_| Some(Command::Previous)),
     ("skipForwardCommand", |event| Some(Command::SeekBy(interval_ms(event)))),
-    ("skipBackwardCommand", |event| Some(Command::SeekBy(-interval_ms(event)))),
+    ("skipBackwardCommand", |event| {
+        Some(Command::SeekBy(-interval_ms(event)))
+    }),
     // Touche d'avance ou de recul TENUE : un saut au début de l'appui, rien au relâcher.
-    ("seekForwardCommand", |event| seek_begins(event).then_some(Command::SeekBy(SKIP_MS))),
-    ("seekBackwardCommand", |event| seek_begins(event).then_some(Command::SeekBy(-SKIP_MS))),
+    ("seekForwardCommand", |event| {
+        seek_begins(event).then_some(Command::SeekBy(SKIP_MS))
+    }),
+    ("seekBackwardCommand", |event| {
+        seek_begins(event).then_some(Command::SeekBy(-SKIP_MS))
+    }),
     ("changePlaybackPositionCommand", |event| {
         // SÛRETÉ : `positionTime` existe sur `MPChangePlaybackPositionCommandEvent`, seul type reçu ici.
         let seconds: f64 = unsafe { msg_send![event.as_ptr(), positionTime] };
@@ -182,7 +188,11 @@ impl NowPlayingBackend {
                 if !self.now.album.is_empty() {
                     put(MPMediaItemPropertyAlbumTitle, &NSString::from_str(&self.now.album));
                 }
-                let media = if self.kind == Kind::Music { MEDIA_AUDIO } else { MEDIA_VIDEO };
+                let media = if self.kind == Kind::Music {
+                    MEDIA_AUDIO
+                } else {
+                    MEDIA_VIDEO
+                };
                 put(MPNowPlayingInfoPropertyMediaType, &integer(media));
                 if let Some(duration) = self.playback.duration_ms.filter(|d| *d > 0.0) {
                     put(MPMediaItemPropertyPlaybackDuration, &number(duration / 1000.0));

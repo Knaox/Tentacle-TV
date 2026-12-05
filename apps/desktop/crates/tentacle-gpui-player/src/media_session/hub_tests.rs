@@ -110,7 +110,11 @@ fn with_nothing_playing_commands_go_to_the_last_source_that_played() {
     // La musique a réclamé en dernier, mais c'est la vidéo qui a joué ensuite, puis s'est mise en pause.
     hub.set_playback(Kind::Video, playing(0.0), 0.0);
     hub.set_playback(Kind::Video, paused(500.0), 500.0);
-    assert_eq!(hub.shown(), Some(Kind::Video), "la dernière qui a joué garde les touches");
+    assert_eq!(
+        hub.shown(),
+        Some(Kind::Video),
+        "la dernière qui a joué garde les touches"
+    );
     assert_eq!(hub.target(super::Command::Toggle), Some(Kind::Video));
     // La musique joue puis s'arrête : c'est elle, désormais.
     hub.set_playback(Kind::Music, playing(0.0), 600.0);
@@ -144,5 +148,9 @@ fn artwork_reaches_the_system_only_for_the_shown_source() {
     );
     hub.set_artwork("http://a/2.jpg", b"x");
     hub.set_artwork("http://a/1.jpg", b"x");
-    assert_eq!(*seen.borrow(), vec!["http://a/1.jpg".to_owned()], "une pochette d'avant est écartée");
+    assert_eq!(
+        *seen.borrow(),
+        vec!["http://a/1.jpg".to_owned()],
+        "une pochette d'avant est écartée"
+    );
 }

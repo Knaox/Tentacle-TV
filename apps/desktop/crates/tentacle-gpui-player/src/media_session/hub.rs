@@ -156,7 +156,11 @@ impl Hub {
             Kind::Video => &self.video,
             Kind::Music => &self.music,
         });
-        if shown.and_then(|slot| slot.now.as_ref()).and_then(|now| now.artwork_url.as_deref()) == Some(url) {
+        if shown
+            .and_then(|slot| slot.now.as_ref())
+            .and_then(|now| now.artwork_url.as_deref())
+            == Some(url)
+        {
             self.backend.set_artwork(url, bytes);
         }
     }

@@ -113,8 +113,9 @@ impl Player {
     /// le moyeu : il ne la repose que si elle s'écarte de ce que le système extrapole).
     pub(super) fn set_playback(&mut self, playback: Playback) -> Option<i64> {
         let previous = &self.shown.playback;
-        let jumped =
-            previous.status == playback.status && previous.rate == playback.rate && previous.duration_ms == playback.duration_ms;
+        let jumped = previous.status == playback.status
+            && previous.rate == playback.rate
+            && previous.duration_ms == playback.duration_ms;
         self.shown.playback = playback;
         self.at = Instant::now();
         jumped.then(|| micros(playback.position_ms))
