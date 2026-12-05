@@ -177,11 +177,11 @@ impl TrailerStage {
                 if this.attempt != attempt {
                     return;
                 }
-                let Some((url, headers)) = ready else {
+                let Some(ready) = ready else {
                     this.shown = Shown::Unavailable;
                     return cx.notify();
                 };
-                let request = this.request(url, headers);
+                let request = this.request(ready);
                 this.player.update(cx, |player, cx| player.load(request, cx));
                 this.shown = Shown::Playing;
                 this.was_paused = true;
@@ -194,17 +194,21 @@ impl TrailerStage {
         .detach();
     }
 
-    /// L'ouverture du flux relayé. Aucune option de séance : le cœur garde les siennes.
-    fn request(&self, url: String, headers: Vec<tentacle_client::RelayHeader>) -> LoadRequest {
-        let kind = if url.contains(".m3u8") {
+    /// L'ouverture du flux. Les options d'ouverture du lecteur (`video::open_options`) : la réserve, et
+    /// sur un HLS (le maître relayé de YouTube) le recul du démuxeur sans lequel un saut exact atterrit
+    /// à l'image clé voisine — ±10 s tomberaient à côté.
+    fn request(&self, ready: source::Ready) -> LoadRequest {
+        let kind = if ready.hls {
             StreamKind::Hls
         } else {
             StreamKind::Progressive
         };
         LoadRequest {
-            url,
+            engine_options: crate::video::open_options(None, ready.hls),
+            url: ready.url,
             kind,
-            headers: headers
+            headers: ready
+                .headers
                 .into_iter()
                 .map(|header| StreamHeader {
                     name: header.name,
