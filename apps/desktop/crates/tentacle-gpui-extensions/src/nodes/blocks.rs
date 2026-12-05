@@ -88,6 +88,43 @@ pub(super) fn facts(rows: &[ViewFact]) -> Div {
     list
 }
 
+/// Des faits dans une CARTE (`section` à l'habit `card`, les informations de la fiche d'un titre) : une grille qui
+/// remplit la carte — le surtitre du fait, sa valeur dessous —, comme « Informations » de la fiche du cœur
+/// (`DetailFacts`) ; plus une liste plafonnée à 640 qui laissait la moitié de la carte vide (M-16).
+pub(super) fn facts_grid(rows: &[ViewFact]) -> Div {
+    let p = theme::palette();
+    div()
+        .w_full()
+        .flex()
+        .flex_wrap()
+        .gap_x(px(32.0))
+        .gap_y(px(18.0))
+        .children(rows.iter().map(|row| {
+            div()
+                .flex_grow(1.0)
+                .flex_basis(px(200.0))
+                .min_w_0()
+                .flex()
+                .flex_col()
+                .gap(px(4.0))
+                .child(
+                    div()
+                        .text_size(px(12.0))
+                        .line_height(px(16.0))
+                        .font_weight(WEIGHT_SEMIBOLD)
+                        .text_color(p.text_tertiary)
+                        .child(row.label.clone()),
+                )
+                .child(
+                    div()
+                        .text_size(px(14.0))
+                        .line_height(px(20.0))
+                        .text_color(look::tone_text(row.tone, p.text_primary))
+                        .child(row.value.clone()),
+                )
+        }))
+}
+
 /// Des faits dans la colonne de CÔTÉ d'une fiche (`DetailInfo` de la référence) : le libellé dans une colonne
 /// de 104, la valeur alignée à GAUCHE à côté, sans filets, 12 entre deux.
 pub(super) fn facts_compact(rows: &[ViewFact]) -> Div {
