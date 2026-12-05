@@ -15,6 +15,7 @@ tentacle-core = { workspace = true }
 tentacle-gpui-kit = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+log = { workspace = true }
 schemars = "=1.2.3"
 # Le NATIF du lecteur (repris du bureau d'avant, mêmes versions que le verrou racine). libmpv est
 # chargée à l'EXÉCUTION : rien à lier pour construire, vérifier ou tester.

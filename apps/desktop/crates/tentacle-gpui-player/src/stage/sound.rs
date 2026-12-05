@@ -55,11 +55,14 @@ fn saved(cx: &App) -> SavedSound {
 /// Le cœur du lecteur naît à l'image suivante (`Player::prepare`), le son gardé posé dessus.
 pub(super) fn prepare_next_frame(player: &Entity<Player>, window: &mut Window, cx: &App) {
     let (player, sound) = (player.clone(), saved(cx));
+    // Par une référence FAIBLE : une lecture fermée avant l'image suivante (un autre titre ouvert
+    // aussitôt) ne fait pas naître un cœur de mpv et une surface pour rien.
+    let player = player.downgrade();
     window.on_next_frame(move |_, cx| {
-        player.update(cx, |player, cx| {
+        let _ = player.update(cx, |player, cx| {
             player.prepare(cx);
             sound.apply(player);
-        })
+        });
     });
 }
 

@@ -9,6 +9,7 @@
 //! - `watch.rs` : la séance d'un titre — une entité de GPUI ; `tracks.rs` : ses choix de pistes.
 
 pub mod auto_quality;
+mod detour;
 pub mod engine;
 mod group_start;
 mod local;
@@ -21,6 +22,7 @@ pub mod still_watching;
 mod tracks;
 mod watch;
 
+pub use detour::Detour;
 pub use opening::Opening;
 pub use overlay::Overlay;
 pub use pending::has_pending as has_pending_reports;
