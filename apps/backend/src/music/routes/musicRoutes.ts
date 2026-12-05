@@ -18,6 +18,8 @@ import { musicUserRoutes } from "./musicUserRoutes";
 import { musicListRoutes } from "./musicListRoutes";
 import { musicShelfRoutes } from "../libraryShelves/shelfRoutes";
 import { musicSearchHistoryRoutes } from "../searchHistory/searchHistoryRoutes";
+import { musicSuggestionRoutes } from "../suggestions/suggestRoutes";
+import { musicEnrichRoutes } from "../suggestions/enrich/enrichRoutes";
 import { musicOfflineRoutes } from "./musicOfflineRoutes";
 import { musicImportRoutes } from "../playlistImport/importRoutes";
 import { musicSourceOrderRoutes } from "../playlistSource/sourceRoutes";
@@ -95,4 +97,8 @@ export const musicRoutes: FastifyPluginAsync = async (app) => {
   await app.register(async (scope) => musicShelfRoutes(scope));
   // Idem pour `music.searchHistory`.
   await app.register(async (scope) => musicSearchHistoryRoutes(scope));
+  // Idem pour `music.suggestions` (vague 4M : la lecture continue).
+  await app.register(async (scope) => musicSuggestionRoutes(scope));
+  // Idem pour `music.enrich` (vague 4M : Enrichir une playlist).
+  await app.register(async (scope) => musicEnrichRoutes(scope));
 };

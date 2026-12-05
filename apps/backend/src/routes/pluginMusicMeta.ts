@@ -43,7 +43,8 @@ export interface PluginMusicManifest {
   searchKinds?: ("tracks" | "albums" | "artists" | "playlists")[];
   labels?: Record<string, string>;
   /** Le sondage de lisibilité (lot « ol ») : POST { ids, waitMs } → { states, retryAfterMs }. */
-  playability?: string;
+  playability?: string;  /** Fournisseur de suggestions (vague 4M, `musicSuggestions.ts`) : POST <recommend>, POST <recommend>/plays — appelés par le cœur. */
+  recommend?: string;
 }
 
 /* ── Lecture du manifeste (même garde que `search` et `titles`) ── */
@@ -62,7 +63,7 @@ export function readPluginMusicManifest(raw: unknown): PluginMusicManifest | nul
   const resolve = safePath(m.resolve);
   if (!search || !resolve) return null;
   const out: PluginMusicManifest = { search, resolve };
-  for (const key of ["prefetch", "like", "playlistAdd", "pending", "played", "album", "artist", "suggest", "playlist", "radio", "typingPause", "rights", "offline", "moods", "mood", "importRead", "importTracks", "releases", "playability"] as const) {
+  for (const key of ["prefetch", "like", "playlistAdd", "pending", "played", "album", "artist", "suggest", "playlist", "radio", "typingPause", "rights", "offline", "moods", "mood", "importRead", "importTracks", "releases", "playability", "recommend"] as const) {
     const path = safePath(m[key]);
     if (path) out[key] = path;
   }
