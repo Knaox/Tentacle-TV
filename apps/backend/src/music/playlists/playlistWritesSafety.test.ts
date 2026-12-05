@@ -87,6 +87,17 @@ describe("M-19 : une réécriture de playlist ne perd jamais un titre", () => {
     expect(jf.items.slice(0, 5)).toEqual(["x", "a", "b", "c", "d"]);
   });
 
+  it("un autre client écrit pendant la réécriture : un seul lot attend « pas vu à temps », pas tous", async () => {
+    jf.items = Array.from({ length: 300 }, (_, k) => `v${k}`);
+    jf.foreign = "n";
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    expect((await insertIntoPlaylist(OWNER, P, ["x"], 0)).ok).toBe(true);
+    const late = warn.mock.calls.filter(([line]) => String(line).includes("pas vue à temps")).length;
+    warn.mockRestore();
+    expect(jf.items).toHaveLength(302);
+    expect(late).toBeLessThanOrEqual(1);
+  });
+
   it("idem pendant un glisser", async () => {
     jf.foreign = "n";
     expect((await reorderPlaylist(OWNER, P, ["e-d", "e-c", "e-b", "e-a"])).ok).toBe(true);

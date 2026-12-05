@@ -21,11 +21,17 @@ const REWRITE_ROUNDS = 3;
 
 export type WriteFailure = "not_found" | "forbidden" | "unavailable";
 
-/** Attend que Jellyfin montre `expected` entrées ; pas vu à temps : le journal le dit, l'écriture continue. */
-async function settle(userId: string, playlistId: string, expected: number): Promise<void> {
-  if ((await waitForCount(() => playlistEntryCount(userId, playlistId), expected)) === "late") {
-    console.warn(`[music] une écriture de playlist pas vue à temps chez Jellyfin (${expected} entrées attendues) : la suite continue`);
-  }
+/**
+ * Attend que Jellyfin montre `expected` entrées ; pas vu à temps : le journal le dit, l'écriture continue. Rend le total
+ * sur lequel compter ensuite : celui VU quand il n'est pas tombé juste — un autre client a écrit pendant ce temps, et
+ * chaque lot suivant attendait 10 s pour rien (vague 4M, banc : 90 à 141 s pour un seul ajout à une playlist de 300).
+ */
+async function settle(userId: string, playlistId: string, expected: number): Promise<number> {
+  let seen: number | null = null;
+  const read = async () => (seen = await playlistEntryCount(userId, playlistId));
+  if ((await waitForCount(read, expected)) !== "late") return expected;
+  console.warn(`[music] une écriture de playlist pas vue à temps chez Jellyfin (${expected} entrées attendues) : la suite continue`);
+  return seen ?? expected;
 }
 
 /**
@@ -41,10 +47,7 @@ export async function append(userId: string, playlistId: string, itemIds: string
     // Un lot refusé par une panne passagère se retente une fois : la fin retirée ne se perd pas en silence.
     if (!added.ok && added.status !== 404 && added.status !== 403 && added.status !== 401) added = await jfWrite(path, "POST");
     if (!added.ok) return added.status === 404 ? "not_found" : added.status === 403 || added.status === 401 ? "forbidden" : "unavailable";
-    if (count !== undefined) {
-      count += batch.length;
-      await settle(userId, playlistId, count);
-    }
+    if (count !== undefined) count = await settle(userId, playlistId, count + batch.length);
   }
   return null;
 }
@@ -59,8 +62,7 @@ async function writePlan(userId: string, playlistId: string, now: readonly Playl
   for (const batch of chunks(plan.remove, BATCH)) {
     const removed = await jfWrite(`/Playlists/${q(playlistId)}/Items?entryIds=${batch.map(q).join(",")}`, "DELETE");
     if (!removed.ok) return false;
-    count -= batch.length;
-    await settle(userId, playlistId, count);
+    count = await settle(userId, playlistId, count - batch.length);
   }
   return (await append(userId, playlistId, plan.append, count)) === null;
 }
