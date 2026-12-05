@@ -93,6 +93,20 @@ pub fn reordered_order(current: &[PlaylistEntryRef], entry_ids: &[String]) -> Ve
         .collect()
 }
 
+/// L'ordre voulu, sans rien PERDRE de `entries` — `keepingAll` du serveur (vague 4M, M-19 : un titre ajouté à la main
+/// ne disparaît jamais) : un élément de la playlist que `desired` ignore — posé hors de cette écriture (le serveur et
+/// son extension, un autre client de Jellyfin) entre deux lectures — est gardé à la fin, dans l'ordre de la playlist.
+/// Aucun geste ne retire un titre par une réécriture (le retrait passe par l'entrée).
+pub fn keeping_all(entries: &[PlaylistEntryRef], desired: &[String]) -> Vec<String> {
+    let mut out = desired.to_vec();
+    for entry in entries {
+        if !out.contains(&entry.item_id) {
+            out.push(entry.item_id.clone());
+        }
+    }
+    out
+}
+
 /// Ce qu'il faut retirer et rajouter pour passer de `current` à `desired` ;
 /// `None` s'ils sont égaux.
 pub fn plan_rewrite(current: &[PlaylistEntryRef], desired: &[String]) -> Option<TailRewrite> {
