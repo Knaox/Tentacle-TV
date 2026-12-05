@@ -236,7 +236,8 @@ case "$mode" in
     export DEBIAN_FRONTEND=noninteractive
     apt-get update -qq >/dev/null 2>&1; refreshed=1
     cp /bench/app.deb /tmp/app.deb
-    if apt-get install -y -qq --no-install-recommends /tmp/app.deb >"$out/deb-install.log" 2>&1; then
+    # Sans -qq : en cas de refus, apt dit quelle dépendance manque (« Depends: libc6 (>= 2.38) … »).
+    if apt-get install -y --no-install-recommends /tmp/app.deb >"$out/deb-install.log" 2>&1; then
       res "deb : installation" OK "les Depends suffisent (sans Recommends)"
     else
       res "deb : installation" AVIS "$(grep -m1 -E 'Depends: |^E:' "$out/deb-install.log" | tr '\n' ' ' | cut -c1-200)"
