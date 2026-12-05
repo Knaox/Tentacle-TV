@@ -88,7 +88,8 @@ pub(super) fn layers(view: &ChatView, skin: &Skin, chat: &Chat, window: &mut Win
 
 /// La démonstration du menu de débogage (`wt/bubbles/demo.rs`) : le chat posé sur une séance factice
 /// (le groupe « demo », sans fil), pour que la bulle et la pile se dessinent sans serveur ; `false` l'ôte.
-pub(in crate::wt) fn demo_view(on: bool, cx: &mut App) {
+/// `open` : le panneau ouvert d'office (un clic le demanderait au moteur, qui n'a pas de séance).
+pub(in crate::wt) fn demo_view(on: bool, open: bool, cx: &mut App) {
     let Some(chat) = cx.try_global::<ChatHandle>().map(|handle| handle.0.clone()) else {
         return;
     };
@@ -98,7 +99,7 @@ pub(in crate::wt) fn demo_view(on: bool, cx: &mut App) {
             rows: Vec::new(),
             first_unread_id: None,
             unread: 0,
-            open: false,
+            open,
             toasts: Vec::new(),
             bursts: Vec::new(),
             typing: None,
