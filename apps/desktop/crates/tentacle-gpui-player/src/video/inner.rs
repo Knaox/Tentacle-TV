@@ -43,6 +43,7 @@ pub(crate) struct Inner {
     /// Trace : la dernière position vue par l'INTERFACE (une ligne par seconde au plus).
     last_ui_trace: Option<Instant>,
     pub(crate) slot: SlotHandle,
+    pub(crate) reserve_watch: Option<super::disk_reserve::Watch>, // la veille du fichier de réserve
     /// La fenêtre PiP, quand la couche lui est prêtée.
     #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
     pub(crate) pip: Option<crate::pip::PipWindow>,
@@ -68,6 +69,7 @@ impl Inner {
             last_flush: None,
             last_ui_trace: None,
             slot: SlotHandle::default(),
+            reserve_watch: None,
             #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
             pip: None,
         }
@@ -237,6 +239,7 @@ impl Inner {
                 if name == "osd-dimensions" {
                     return self.output_resized(&value); // la taille de sortie de mpv (`pip_swap.rs`)
                 }
+                self.watch_reserve(&name, &value);
                 let notice = translate::apply(&mut self.shadow, &name, &value, &self.externals);
                 self.trace_ui(&name);
                 self.flush(name != "time-pos" && name != "demuxer-cache-state");

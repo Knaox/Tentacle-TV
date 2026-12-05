@@ -89,6 +89,7 @@ impl PlayerStage {
         if let Some(error) = failed.filter(|_| !self.problem.player_failed) {
             if error.code == PlayerErrorCode::MediaMissing {
                 self.problem.media_missing = true;
+                self.leave_pip_for_problem(cx);
                 cx.notify();
             }
             reports.extend(report::player_failure(error));
@@ -168,8 +169,15 @@ impl PlayerStage {
                     "problem",
                     || serde_json::json!({ "cause": diagnosed.cause, "context": diagnosed.context }),
                 );
+                // Au journal de l'app (`logs/tentacle-gpui.log`) : la cause et le contexte, jamais une adresse.
+                log::warn!(
+                    "lecture en échec : cause {:?}, contexte {:?}",
+                    diagnosed.cause,
+                    diagnosed.context
+                );
                 stage.problem.diagnosing = false;
                 stage.problem.diagnosed = Some(diagnosed);
+                stage.leave_pip_for_problem(cx);
                 // L'échec est dit : la salle de Watch Together ne l'attend plus (`notifyFatalError`).
                 stage.wt_fatal(cx);
                 cx.notify();

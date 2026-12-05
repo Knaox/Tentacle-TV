@@ -50,6 +50,7 @@ impl Player {
                 }
             }
         });
+        crate::keep_awake::release_with_player(cx);
         let (pip_tx, mut pip_rx) = futures_channel::mpsc::unbounded::<PipSignal>();
         let pip_pump = cx.spawn(async move |this, cx| {
             while let Some(signal) = pip_rx.next().await {
@@ -91,6 +92,7 @@ impl Player {
         let (dirty, notices) = self.inner.take_changes();
         if dirty {
             cx.notify();
+            crate::keep_awake::report_player(cx, &self.inner.state); // M-4 : l'écran reste allumé
             // La fenêtre PiP reçoit l'état (elle ne le lit jamais elle-même).
             if let Some(handle) = self.pip_window {
                 let snapshot = crate::pip::PipSnapshot::of(self.state());
@@ -124,12 +126,13 @@ impl Player {
         }
     }
 
-    pub fn load(&mut self, request: LoadRequest, cx: &mut Context<Self>) {
+    pub fn load(&mut self, mut request: LoadRequest, cx: &mut Context<Self>) {
         let me = &mut self.inner;
         let had_file = me.request.is_some();
         if !me.ensure_core() {
             return self.publish(cx);
         }
+        me.reserve_watch = super::disk_reserve::settle_for_app(&mut request); // M-3 : disque ou mémoire
         let steps = load::steps(&request);
         me.externals = request
             .external_subtitles

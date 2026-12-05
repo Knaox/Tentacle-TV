@@ -10,7 +10,8 @@ use tentacle_gpui_kit::theme::{self, ShadowLayer, WEIGHT_650, WEIGHT_MEDIUM, hex
 use tentacle_gpui_kit::{Icon, bench, icon, t};
 
 use super::buttons::{Tone, ink_button};
-use super::tokens::{GAP, ORB, fg, fg_2, ink};
+use super::scrim::Hole;
+use super::tokens::{EDGE, GAP, INLINE, ORB, fg, fg_2, ink};
 
 /// La boîte du logo (L-4) : la hauteur du rond de sortie, à peu près — l'en-tête ne
 /// grandit presque pas ; un logo étroit s'y cale à gauche, un logo large y est borné en largeur.
@@ -148,6 +149,23 @@ pub fn local_mark(heading: &Heading) -> Option<Div> {
 }
 
 /// `.lgp-top__lead` : le rond puis l'en-tête, à 12 px.
+///
+/// La rangée a la HAUTEUR DU ROND (M-1) : le voile est percé à la place du rond (`orb_hole`), qui
+/// ne doit donc dépendre de rien d'autre. Sans cette hauteur, un en-tête plus haut que le rond —
+/// le logo (40) et sa ligne d'épisode : 58,9 points — dictait celle de la rangée et le rond, centré,
+/// glissait de 7,45 points SOUS son trou : un croissant de vidéo nue au-dessus de lui, et son pied
+/// d'encre sur le voile. L'en-tête plus haut déborde de part et d'autre, toujours centré sur le rond.
 pub fn lead() -> Div {
-    div().flex().items_center().gap(GAP)
+    div().flex().items_center().gap(GAP).h(ORB)
+}
+
+/// La place du rond de sortie dans l'aire du lecteur : celle où le voile du haut est percé.
+pub fn orb_hole() -> Hole {
+    Hole {
+        x: f32::from(INLINE),
+        y: f32::from(EDGE),
+        width: f32::from(ORB),
+        height: f32::from(ORB),
+        radius: f32::from(ORB) / 2.0,
+    }
 }

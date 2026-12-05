@@ -55,6 +55,8 @@ pub struct WatchSession {
     pub(super) local_saved: Option<Instant>,
     /// Watch Together : la salle rejointe est en pause ou attend — la PREMIÈRE ouverture se fait en pause.
     join_paused: bool,
+    /// La cible n'a pas de flux (une série, un conteneur) : où le lecteur doit aller (`detour.rs`, M-5).
+    pub detour: Option<super::detour::Detour>,
     _subscriptions: [Subscription; 3],
 }
 
@@ -80,6 +82,16 @@ impl WatchSession {
             prime(&task_client).await;
             let loaded = watch_item(&task_client, &item_id).await.map(Rc::new);
             step("watch");
+            // Une série, un conteneur : rien à négocier — la scène suit le détour (M-5).
+            if let Ok(watch) = &loaded
+                && let Some(detour) = super::detour::of(&task_client, watch).await
+            {
+                let _ = this.update(cx, |session, cx| {
+                    session.detour = Some(detour);
+                    cx.notify();
+                });
+                return;
+            }
             // En séance sur ce titre : la position de la SALLE, en pause si elle attend ; sinon la reprise.
             let group = group_start(&task_client, &item_id).await;
             let start = group.map(|group| group.seconds).unwrap_or_else(|| {
@@ -133,6 +145,7 @@ impl WatchSession {
             local: None,
             local_saved: None,
             join_paused: false,
+            detour: None,
             _subscriptions: [on_notice, on_state, on_release],
         }
     }

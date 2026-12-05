@@ -104,6 +104,20 @@ impl PlayerStage {
         cx.notify();
     }
 
+    /// Un échec ne se lit pas dans la fenêtre PiP (elle n'a que son attente) : la lecture revient dans
+    /// la page, où l'écran d'échec dit sa cause et propose « Réessayer » (M-5).
+    pub(super) fn leave_pip_for_problem(&mut self, cx: &mut Context<Self>) {
+        if !self.in_pip() {
+            return;
+        }
+        let Some(item_id) = self.playing.as_ref().map(|playing| playing.target.item_id.clone()) else {
+            return;
+        };
+        crate::video::mpv::trace::line("stage", || serde_json::json!({ "pipLeftFor": "problem" }));
+        self.return_from_pip(cx);
+        route::navigate(format!("/watch/{item_id}"), cx);
+    }
+
     /// La route du titre réduit est rouverte (un lien, « Lire ») : la vidéo revient dans la page.
     pub(super) fn return_from_pip(&mut self, cx: &mut Context<Self>) {
         let Some(session) = self.pip.take() else { return };

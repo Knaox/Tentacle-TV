@@ -186,6 +186,26 @@ fn the_back_reserve_follows_the_stream_bitrate_and_is_set_once() {
 }
 
 #[test]
+fn an_opening_counts_its_ahead_in_seconds_from_the_stream_bitrate() {
+    let ahead = |bitrate: Option<f64>| -> Vec<(String, String)> {
+        load::open_options(bitrate, false)
+            .into_iter()
+            .filter(|(name, _)| name == "cache-secs" || name == "demuxer-readahead-secs")
+            .collect()
+    };
+    let both = |seconds: &str| {
+        vec![
+            ("cache-secs".to_owned(), seconds.to_owned()),
+            ("demuxer-readahead-secs".to_owned(), seconds.to_owned()),
+        ]
+    };
+    // Dix minutes pour un film à 20 Mbit/s (M-3 : au moins cinq) ; deux Gio d'avance pour un UHD.
+    assert_eq!(ahead(Some(20_000_000.0)), both("600"));
+    assert_eq!(ahead(Some(60_000_000.0)), both("286"));
+    assert_eq!(ahead(None), both("300"));
+}
+
+#[test]
 fn an_external_subtitle_is_added_after_loading_and_selected_if_asked() {
     let sub = |key: &str| ExternalSubtitle {
         key: key.into(),

@@ -8,7 +8,8 @@
 //! - `stage/` : la scène du lecteur, hors des routes (« Lire » l'ouvre) ;
 //! - `chrome/` : l'habillage du lecteur (chargement, commandes à l'encre, menus, témoins) ;
 //! - `preview/` : l'aperçu des bandes-annonces au cadre d'une carte (UN lecteur partagé) ;
-//! - `hooks` : ce que l'app prête (garde des variables de banc, purge de l'allocateur).
+//! - `hooks` : ce que l'app prête (garde des variables de banc, purge de l'allocateur) ;
+//! - `keep_awake` : l'ordinateur ne s'endort pas pendant une lecture (vidéo : l'écran ; musique : le système).
 //!
 //! Le contrat pour les autres zones : `NOTES/lecteur/CONTRAT.md`.
 
@@ -20,6 +21,7 @@ mod debug_actions;
 pub mod hardware_decoding;
 pub mod hdr;
 pub mod hooks;
+pub mod keep_awake;
 pub mod media_session;
 pub mod pip;
 pub mod preview;
@@ -53,6 +55,8 @@ pub fn init(cx: &mut gpui::App) {
         close: |cx| stage(cx).update(cx, |stage, cx| stage.close(cx)),
         pending: session::has_pending_reports,
     });
+    // La musique d'Octave tient le système éveillé (M-4) : elle se dit par le kit.
+    tentacle_gpui_kit::playback::on_music_playing(keep_awake::report_music);
     preview::player(cx);
     // Les touches média : le moyeu du lecteur derrière le contrat du kit (Octave y passe, M-9).
     media_session::plug();

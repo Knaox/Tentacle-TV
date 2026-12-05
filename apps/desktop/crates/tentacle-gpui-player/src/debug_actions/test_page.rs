@@ -43,6 +43,30 @@ pub(super) fn bench_file() -> Option<PathBuf> {
         .filter(|path| path.is_file())
 }
 
+/// Banc seulement (`TENTACLE_DEBUG_URL`, une adresse `http…`) : un flux du RÉSEAU joué par la page
+/// d'essai, ouvert comme la séance l'ouvre (`open_options` : la réserve d'après
+/// `TENTACLE_BENCH_BITRATE`, en bit/s) — la réserve sur disque ne se mesure pas sur un fichier.
+fn bench_stream(player: &Entity<Player>, cx: &mut App) -> Option<String> {
+    let url = crate::hooks::bench_var("TENTACLE_DEBUG_URL")?.into_string().ok()?;
+    if !url.starts_with("http") {
+        return None;
+    }
+    let bitrate = crate::hooks::bench_var("TENTACLE_BENCH_BITRATE")
+        .and_then(|value| value.to_str().and_then(|text| text.parse().ok()));
+    let request = LoadRequest {
+        url,
+        kind: crate::contract::StreamKind::Progressive,
+        title: "Banc".into(),
+        engine_options: crate::video::open_options(bitrate, false),
+        ..LoadRequest::default()
+    };
+    player.update(cx, |player, cx| {
+        player.load(request, cx);
+        player.set_muted(true);
+    });
+    Some("flux de banc".to_owned())
+}
+
 /// Ouvre la page d'essai sur ce fichier.
 pub(super) fn open(path: PathBuf, cx: &mut App) {
     cx.set_global(Pending(Some(path)));
@@ -66,6 +90,9 @@ impl TestPage {
         let player = cx.new(|cx| Player::new(window, cx));
         cx.observe(&player, |_, _, cx| cx.notify()).detach();
         let pending = cx.try_global::<Pending>().and_then(|pending| pending.0.clone());
+        if let Some(caption) = pending.is_none().then(|| bench_stream(&player, cx)).flatten() {
+            return Self::shown(player, caption, window, cx);
+        }
         let caption = match pending.or_else(bench_file) {
             Some(path) => {
                 let name = path
@@ -84,6 +111,10 @@ impl TestPage {
             }
             None => "aucun fichier choisi".to_owned(),
         };
+        Self::shown(player, caption, window, cx)
+    }
+
+    fn shown(player: Entity<Player>, caption: String, window: &mut Window, cx: &mut Context<Self>) -> Self {
         cx.set_global(Shown(player.downgrade()));
         // La page s'en va (Échap, une autre adresse) : le cœur de mpv et la surface sont rendus.
         let leaving = player.clone();

@@ -53,6 +53,7 @@ pub mod engines;
 mod features;
 pub mod intents;
 pub mod js_number;
+pub mod keep_awake;
 pub mod open;
 pub mod overlay;
 pub mod plan;

@@ -6410,6 +6410,7 @@ dependencies = [
 name = "tentacle-gpui-player"
 version = "0.1.0"
 dependencies = [
+ "ashpd",
  "block2 0.6.2",
  "futures-channel",
  "futures-util",
@@ -6417,6 +6418,7 @@ dependencies = [
  "gpui-pre",
  "gpui-pre-platform",
  "image",
+ "libc",
  "libloading",
  "log",
  "mimalloc",

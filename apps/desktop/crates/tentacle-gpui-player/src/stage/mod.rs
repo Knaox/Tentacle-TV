@@ -167,8 +167,7 @@ impl PlayerStage {
             return;
         };
         if self.playing.as_ref().is_some_and(|playing| playing.target == target) {
-            // Le titre déjà en lecture — réduit en incrustation, il revient dans la page, et son
-            // clavier avec lui.
+            // Le titre déjà en lecture — réduit en incrustation, il revient dans la page, clavier compris.
             self.return_from_pip(cx);
             self.fullscreen_scope.enter_in(window);
             window.focus(&self.focus, cx);
@@ -238,6 +237,7 @@ impl PlayerStage {
                 stage.sync_system_media(cx);
                 stage.check_quality_drop(cx);
                 stage.watch_failures(cx);
+                stage.follow_detour(cx);
                 stage.render_wt(cx);
                 cx.notify();
             }),

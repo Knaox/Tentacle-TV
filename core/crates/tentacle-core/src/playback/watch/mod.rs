@@ -10,6 +10,7 @@
 mod episodes;
 #[cfg(test)]
 mod episodes_tests;
+mod kind;
 mod load;
 mod media;
 #[cfg(test)]
@@ -22,6 +23,7 @@ use ts_rs::TS;
 use crate::playback::trickplay::TrickplaySelection;
 
 pub use episodes::{EpisodesPanel, EpisodesRow, EpisodesSeason, load_episodes_panel, runtime_label};
+pub use kind::{WatchKind, watch_kind};
 pub use load::load_watch_item;
 pub use media::{WatchEpisode, WatchTrack, logo_url, strip_overview_html, track_label};
 

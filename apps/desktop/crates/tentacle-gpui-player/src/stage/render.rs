@@ -18,8 +18,8 @@ use super::{PlayerStage, cursor};
 use crate::chrome::row::{capsule_width, row, time};
 use crate::chrome::scrim::{Hole, scrim};
 use crate::chrome::timeline::{Timeline, timeline};
-use crate::chrome::tokens::{CAPS_HEIGHT, EDGE, INLINE, NUDE_SHIFT, ORB, SCRIM_BOTTOM, SCRIM_TOP};
-use crate::chrome::top::{Heading, heading, lead, local_mark, orb};
+use crate::chrome::tokens::{CAPS_HEIGHT, EDGE, INLINE, NUDE_SHIFT, SCRIM_BOTTOM, SCRIM_TOP};
+use crate::chrome::top::{Heading, heading, lead, local_mark, orb, orb_hole};
 use crate::chrome::{View, volume};
 use crate::session::WatchSession;
 use crate::video::{Player, video_slot};
@@ -111,13 +111,6 @@ impl PlayerStage {
         let position = scrub.map_or(view.position, |fraction| f64::from(fraction) * view.duration);
         // Les formes d'encre percent le voile (`scrimHoles`) : le rond, les deux capsules.
         let (edge, inline, width) = (f32::from(EDGE), f32::from(INLINE), f32::from(view.size.width));
-        let orb_hole = Hole {
-            x: inline,
-            y: edge,
-            width: f32::from(ORB),
-            height: f32::from(ORB),
-            radius: f32::from(ORB) / 2.0,
-        };
         let caps_y = f32::from(SCRIM_BOTTOM) - edge - f32::from(CAPS_HEIGHT);
         let volume_open = self.chrome.volume_open || self.chrome.volume_drag;
         let right = capsule_width(view.right_buttons(), if volume_open { volume::SLOT } else { 0.0 });
@@ -135,7 +128,7 @@ impl PlayerStage {
         div()
             .absolute()
             .inset_0()
-            .child(scrim(view.size.width, SCRIM_TOP, true, level(0), &[orb_hole]).top_0())
+            .child(scrim(view.size.width, SCRIM_TOP, true, level(0), &[orb_hole()]).top_0())
             .child(scrim(view.size.width, SCRIM_BOTTOM, false, level(0), &caps_holes).bottom_0())
             .child(
                 lead()
