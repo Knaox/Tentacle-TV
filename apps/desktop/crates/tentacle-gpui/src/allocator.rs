@@ -76,16 +76,14 @@ const ENGINE_TASKS: usize = 4;
 const BLOCKING_THREADS: usize = 8;
 
 /// À appeler AVANT tout autre fil : la limite du groupe `blocking`, lue à sa première tâche.
-/// Une valeur déjà posée par l'utilisateur est gardée. Linux seulement, où elle a été mesurée :
-/// macOS et Windows gardent la limite d'office tant qu'un essai ne l'a pas éprouvée là-bas.
+/// Une valeur déjà posée par l'utilisateur est gardée. Mesurée sous Linux (03/12) puis sous macOS
+/// (05/12, M-10 : accueil après quatre pages, 51 fils → 25, ~5 Mo de tas en moins, les images chargées
+/// de même) ; Windows prend la même borne SANS mesure (la crate et ses fils y sont les mêmes).
 pub fn bound_blocking_threads() {
-    #[cfg(target_os = "linux")]
-    {
-        const LIMIT: &str = "BLOCKING_MAX_THREADS";
-        if std::env::var_os(LIMIT).is_none() {
-            // SAFETY : le processus n'a encore qu'un fil (premier geste de `main`).
-            unsafe { std::env::set_var(LIMIT, BLOCKING_THREADS.to_string()) };
-        }
+    const LIMIT: &str = "BLOCKING_MAX_THREADS";
+    if std::env::var_os(LIMIT).is_none() {
+        // SAFETY : le processus n'a encore qu'un fil (premier geste de `main`).
+        unsafe { std::env::set_var(LIMIT, BLOCKING_THREADS.to_string()) };
     }
 }
 
