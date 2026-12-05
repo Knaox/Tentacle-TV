@@ -105,13 +105,27 @@ fn bench_open(cx: &mut App) {
     .detach();
 }
 
-/// Une vidéo proposée : son nom, son adresse publique, et de quoi la relayer.
+/// Une vidéo proposée : son nom, son adresse publique, et de quoi la relayer — ou, pour une
+/// bande-annonce de la BIBLIOTHÈQUE, son élément Jellyfin (lu ici aussi, sans rapport de lecture).
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Choice {
     pub key: String,
     pub name: String,
     pub url: String,
     pub relay: Option<RelayedPlayback>,
+    pub local: Option<String>,
+}
+
+impl Choice {
+    fn local(item_id: &str, name: &str) -> Self {
+        Self {
+            key: item_id.to_owned(),
+            name: name.to_owned(),
+            url: String::new(),
+            relay: None,
+            local: Some(item_id.to_owned()),
+        }
+    }
 }
 
 fn of_entry(entry: &TrailerEntry) -> Option<Choice> {
@@ -128,14 +142,15 @@ fn of_entry(entry: &TrailerEntry) -> Option<Choice> {
                 video_id: video_id.clone(),
             },
         ),
-        // Une bande-annonce de la bibliothèque se lit au lecteur (`/watch/<id>`), pas ici.
-        TrailerPlayback::Jellyfin { .. } => return None,
+        // Une bande-annonce de la bibliothèque se lit ici aussi (M-11 : jamais un rapport de lecture).
+        TrailerPlayback::Jellyfin { item_id } => return Some(Choice::local(item_id, &entry.name)),
     };
     Some(Choice {
         key,
         name: entry.name.clone(),
         url,
         relay: Some(relay),
+        local: None,
     })
 }
 
@@ -150,13 +165,21 @@ pub(crate) fn choices(trailers: &FicheTrailers, wanted: Option<&str>) -> (Vec<Ch
                 name: remote.name.clone(),
                 url: remote.url.clone(),
                 relay: None,
+                local: None,
             });
         }
     }
     let target = match &trailers.target {
         Some(TrailerTarget::Relay { entry }) => of_entry(entry).map(|choice| choice.key),
         Some(TrailerTarget::Remote { trailer }) => Some(trailer.url.clone()),
-        _ => None,
+        Some(TrailerTarget::Local { item_id }) => {
+            // La cible locale du bouton, même absente du catalogue : en tête.
+            if !list.iter().any(|choice| choice.local.as_deref() == Some(item_id)) {
+                list.insert(0, Choice::local(item_id, ""));
+            }
+            Some(item_id.clone())
+        }
+        None => None,
     };
     let key = wanted.map(str::to_owned).or(target);
     let index = key

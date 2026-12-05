@@ -7,9 +7,8 @@
 use std::time::Instant;
 
 use gpui::{
-    AnyElement, Context, DispatchPhase, InteractiveElement, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent,
-    MouseUpEvent, ParentElement, Pixels, Render, Size, StatefulInteractiveElement, Styled, WeakEntity, Window, canvas,
-    div, prelude::FluentBuilder, px, size,
+    AnyElement, Context, InteractiveElement, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, ParentElement,
+    Pixels, Render, Size, StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder, px, size,
 };
 use tentacle_gpui_kit::theme::{self, hex};
 use tentacle_gpui_kit::{bench, motion};
@@ -211,30 +210,6 @@ impl TrailerStage {
     }
 }
 
-/// Le pointeur de toute la fenêtre : un geste réveille les commandes, un glisser se suit même hors
-/// de la barre ou du curseur (les écoutes d'un élément se taisent sous une forme qui occulte).
-fn pointer_watch(stage: WeakEntity<TrailerStage>) -> impl IntoElement {
-    canvas(
-        |_, _, _| (),
-        move |_, (), window, _| {
-            let on_move = stage.clone();
-            window.on_mouse_event(move |event: &MouseMoveEvent, phase, window, cx| {
-                if phase == DispatchPhase::Capture {
-                    let _ = on_move.update(cx, |stage, cx| stage.on_mouse_move(event, window, cx));
-                }
-            });
-            let on_up = stage.clone();
-            window.on_mouse_event(move |event: &MouseUpEvent, phase, _, cx| {
-                if phase == DispatchPhase::Capture && event.button == MouseButton::Left {
-                    let _ = on_up.update(cx, |stage, cx| stage.on_mouse_up(cx));
-                }
-            });
-        },
-    )
-    .absolute()
-    .size_full()
-}
-
 impl Render for TrailerStage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let now = Instant::now();
@@ -247,8 +222,12 @@ impl Render for TrailerStage {
         if !self.chrome.presence.settled(now) {
             window.request_animation_frame();
         }
-        // Le clavier revient à la scène quand personne ne l'a (une fenêtre par-dessus s'est fermée).
-        if window.focused(cx).is_none() {
+        // Le clavier revient à la scène à sa première image et quand une fenêtre modale qui la
+        // couvrait se ferme (elle rend le focus à la page d'AVANT, ou à la coquille) — jamais
+        // pendant qu'une modale est là, jamais à chaque image.
+        let covered = tentacle_gpui_kit::components::modal::is_open(cx);
+        let uncovered = std::mem::replace(&mut self.covered, covered) && !covered;
+        if !covered && (std::mem::take(&mut self.claim_focus) || uncovered) {
             let focus = self.focus.clone();
             window.defer(cx, move |window, cx| window.focus(&focus, cx));
         }
@@ -295,7 +274,7 @@ impl Render for TrailerStage {
                 cx.listener(|this, _: &MouseDownEvent, window, cx| window.focus(&this.focus, cx)),
             )
             .on_key_down(cx.listener(Self::on_key))
-            .child(pointer_watch(cx.entity().downgrade()))
+            .child(super::gestures::pointer_watch(cx.entity().downgrade()))
             .when(!fullscreen, |root| root.child(crate::stage::render::band()))
             .child(content)
     }

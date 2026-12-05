@@ -48,6 +48,9 @@ pub struct TrailerStage {
     pub(crate) volume_nudged: Option<Instant>,
     /// Le plein écran a été pris ICI : la sortie le rend (jamais celui posé avant).
     pub(crate) took_fullscreen: bool,
+    /// Le focus est à prendre à la prochaine image ; une modale couvrait la scène à la dernière.
+    pub(crate) claim_focus: bool,
+    pub(crate) covered: bool,
     was_paused: bool,
     /// Monte à chaque vidéo demandée : une réponse d'avant s'écarte.
     attempt: u64,
@@ -86,6 +89,8 @@ impl TrailerStage {
             cursor_hide_pending: false,
             volume_nudged: None,
             took_fullscreen: false,
+            claim_focus: true,
+            covered: false,
             was_paused: true,
             attempt: 0,
             _observers: observers,
@@ -108,7 +113,11 @@ impl TrailerStage {
                     let intent = DiscoveryIntent::Trailers(DiscoveryTrailersIntent::FicheTrailers {
                         item_id,
                         lang: Some(lang),
-                        playable: vec![TrailerPlayable::Youtube, TrailerPlayable::Dailymotion],
+                        playable: vec![
+                            TrailerPlayable::Local,
+                            TrailerPlayable::Youtube,
+                            TrailerPlayable::Dailymotion,
+                        ],
                     });
                     match client.ask(intent).await {
                         Ok(DiscoveryAnswer::Trailers(DiscoveryTrailersAnswer::FicheTrailers(trailers))) => {
@@ -137,12 +146,15 @@ impl TrailerStage {
         self.index = index;
         self.attempt += 1;
         let attempt = self.attempt;
-        let relay = self.choices.get(index).and_then(|choice| choice.relay.clone());
+        let choice = self.choices.get(index);
+        let relay = choice.and_then(|choice| choice.relay.clone());
+        let local = choice.and_then(|choice| choice.local.clone());
         let title = self.action.title.as_deref().and_then(source::title_key);
-        let source = match (relay, title) {
-            (Some(relay), _) => Source::Relay(relay),
-            (None, Some((tmdb_id, media_type))) => Source::Title { tmdb_id, media_type },
-            (None, None) => {
+        let source = match (relay, local, title) {
+            (Some(relay), _, _) => Source::Relay(relay),
+            (None, Some(item_id), _) => Source::Local { item_id },
+            (None, None, Some((tmdb_id, media_type))) => Source::Title { tmdb_id, media_type },
+            (None, None, None) => {
                 self.shown = Shown::Unavailable;
                 return cx.notify();
             }

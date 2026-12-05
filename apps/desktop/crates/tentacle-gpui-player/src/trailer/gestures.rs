@@ -4,7 +4,10 @@
 
 use std::time::{Duration, Instant};
 
-use gpui::{ClickEvent, Context, KeyDownEvent, MouseMoveEvent, Window};
+use gpui::{
+    ClickEvent, Context, DispatchPhase, IntoElement, KeyDownEvent, MouseButton, MouseMoveEvent, MouseUpEvent, Styled,
+    WeakEntity, Window, canvas,
+};
 use tentacle_gpui_kit::route;
 
 use super::keys::{KeyIntent, key_intent, replays_from_start, stepped_volume};
@@ -260,4 +263,28 @@ impl TrailerStage {
         });
         cx.notify();
     }
+}
+
+/// Le pointeur de toute la fenêtre : un geste réveille les commandes, un glisser se suit même hors
+/// de la barre ou du curseur (les écoutes d'un élément se taisent sous une forme qui occulte).
+pub(crate) fn pointer_watch(stage: WeakEntity<TrailerStage>) -> impl IntoElement {
+    canvas(
+        |_, _, _| (),
+        move |_, (), window, _| {
+            let on_move = stage.clone();
+            window.on_mouse_event(move |event: &MouseMoveEvent, phase, window, cx| {
+                if phase == DispatchPhase::Capture {
+                    let _ = on_move.update(cx, |stage, cx| stage.on_mouse_move(event, window, cx));
+                }
+            });
+            let on_up = stage.clone();
+            window.on_mouse_event(move |event: &MouseUpEvent, phase, _, cx| {
+                if phase == DispatchPhase::Capture && event.button == MouseButton::Left {
+                    let _ = on_up.update(cx, |stage, cx| stage.on_mouse_up(cx));
+                }
+            });
+        },
+    )
+    .absolute()
+    .size_full()
 }
