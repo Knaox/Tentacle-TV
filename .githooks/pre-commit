@@ -11,6 +11,20 @@
 # Échappatoire, en connaissance de cause : TENTACLE_SKIP_GITLEAKS=1 git commit …
 # (ou --no-verify). Le job « Secrets » de la CI relit les mêmes commits.
 
+# Les consignes de Claude Code (.claude/CLAUDE.md, .claude/rules/,
+# .claude/skills/, .worktreeinclude) ne vont pas sur GitHub : le dépôt est
+# public, elles vivent hors de git et passent par Syncthing. Un commit qui en
+# ajoute ou en modifie une est refusé, même après `git add -f` ; un retrait
+# reste permis. L'échappatoire de gitleaks ne lève pas cette garde.
+claude_files=$(git diff --cached --name-only --diff-filter=ACMR -- \
+  'CLAUDE.md' '*/CLAUDE.md' '.claude/' '.worktreeinclude')
+if [ -n "$claude_files" ]; then
+  printf '\033[31m✗ commit refusé — consignes de Claude indexées (elles restent hors de GitHub) :\033[0m\n' >&2
+  printf '%s\n' "$claude_files" | sed 's/^/    /' >&2
+  printf '  Les retirer de l'"'"'index : git restore --staged <fichier>\n' >&2
+  exit 1
+fi
+
 [ "${TENTACLE_SKIP_GITLEAKS:-}" = "1" ] && exit 0
 
 ROOT=$(git rev-parse --show-toplevel) || exit 1
