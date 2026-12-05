@@ -26,8 +26,9 @@ pub(super) fn event_loop(
     let mut snapshots = trace::Snapshots::new();
     let mut seen = SeenBlocks::default();
     // I-1 : la garde d'après-saut (`seek_guard.rs`) ; un banc la coupe pour comparer.
-    let mut guard =
-        (!crate::hooks::bench_var("TENTACLE_BENCH_NO_SEEK_GUARD").is_some_and(|v| v == "1")).then(SeekGuard::default);
+    let mut guard = (!crate::hooks::bench_var("TENTACLE_BENCH_NO_SEEK_GUARD").is_some_and(|v| v == "1")
+        && !guard_switched_off())
+    .then(SeekGuard::default);
     while !closing.load(Ordering::SeqCst) {
         let ev = unsafe { &*(api.wait_event)(raw.0, -1.0) };
         if ev.event_id != ffi::MPV_EVENT_NONE {
@@ -77,6 +78,12 @@ pub(super) fn event_loop(
             }
         }
     }
+}
+
+/// `TENTACLE_SEEK_GUARD=off` coupe la garde d'après-saut — hors banc aussi (un banc est muet) : pour
+/// départager À L'OREILLE, sur un poste, ce qui vient d'elle et ce qui vient de mpv (M-2). Inerte sans elle.
+fn guard_switched_off() -> bool {
+    std::env::var_os("TENTACLE_SEEK_GUARD").is_some_and(|value| value == "off")
 }
 
 /// La garde d'après-saut : elle suit les sauts et les reprises, relit l'écart dans sa fenêtre
