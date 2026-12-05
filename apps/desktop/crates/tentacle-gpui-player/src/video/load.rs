@@ -33,10 +33,17 @@ pub fn reserve_options(bitrate_bps: Option<f64>) -> Vec<(String, String)> {
 /// un HLS, zéro en lecture directe) — posé à CHAQUE ouverture, une option de mpv survit au fichier.
 /// Sans lui, un seek exact sur un flux transcodé atterrit à l'image clé voisine, et une salle de
 /// Watch Together en pause recale ce lecteur sans fin (vague 4K).
+///
+/// Et l'AVANCE visée, en secondes, d'après le débit (M-3 : `disk_reserve::ahead_seconds` du moteur —
+/// dix minutes, bornées à deux Gio sur le disque). Le lecteur la garde si la réserve passe par le
+/// disque, la ramène à trente secondes si elle reste en mémoire (`disk_reserve::settle`).
 pub fn open_options(bitrate_bps: Option<f64>, is_hls: bool) -> Vec<(String, String)> {
+    use tentacle_core::playback::engines::disk_reserve::ahead_seconds;
     use tentacle_core::playback::engines::seek_landing::{BACKOFF_OPTION, initial_backoff_s};
     let mut options = reserve_options(bitrate_bps);
     options.push((BACKOFF_OPTION.to_owned(), initial_backoff_s(is_hls).to_string()));
+    let ahead = ahead_seconds(bitrate_bps).to_string();
+    options.extend(super::disk_reserve::AHEAD.map(|name| (name.to_owned(), ahead.clone())));
     options
 }
 

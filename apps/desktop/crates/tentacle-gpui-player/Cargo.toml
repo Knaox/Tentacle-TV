@@ -41,6 +41,10 @@ objc2-metal = { version = "=0.3.2", default-features = false, features = ["std",
 objc2-core-graphics = { version = "=0.3.2", default-features = false, features = ["std", "CGColorSpace", "CGColor"] }
 objc2-core-foundation = { version = "=0.3.2", default-features = false, features = ["std", "CFString", "CFCGTypes"] }
 
+# La place libre du disque du cache (`video/disk_free.rs`, M-3) : la libc du verrou.
+[target.'cfg(unix)'.dependencies]
+libc = { workspace = true }
+
 # Windows : la surface vidéo DirectComposition (`video/surface/windows.rs`). La version et les
 # fonctions de `windows` que GPUI tire déjà (`gpui-pre-windows`) : rien de plus au verrou.
 [target.'cfg(windows)'.dependencies]

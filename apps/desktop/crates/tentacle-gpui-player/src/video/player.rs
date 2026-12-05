@@ -126,12 +126,13 @@ impl Player {
         }
     }
 
-    pub fn load(&mut self, request: LoadRequest, cx: &mut Context<Self>) {
+    pub fn load(&mut self, mut request: LoadRequest, cx: &mut Context<Self>) {
         let me = &mut self.inner;
         let had_file = me.request.is_some();
         if !me.ensure_core() {
             return self.publish(cx);
         }
+        me.reserve_watch = super::disk_reserve::settle_for_app(&mut request); // M-3 : disque ou mémoire
         let steps = load::steps(&request);
         me.externals = request
             .external_subtitles

@@ -5,13 +5,16 @@
 //! - `host.rs` : ce que la fenêtre prête au lecteur (ancre native, cœur de mpv) ; `gpu_choice.rs`
 //!   (Linux) : la carte de la page, que mpv reprend ;
 //! - `options.rs` : les options d'un cœur de mpv (décodage matériel, réserve, reprise) ; `reserve.rs` :
-//!   le budget d'octets de la réserve ;
+//!   le budget d'octets de la réserve ; `disk_reserve.rs` : la réserve sur disque (dix minutes d'avance
+//!   sans reprendre de mémoire), `disk_free.rs` : la place libre du disque du cache ;
 //! - `inner.rs` : l'état du lecteur et les évènements de mpv ; `player.rs` : l'entité et ses gestes ;
 //! - `load.rs`, `translate.rs` : ouverture et propriétés, PURS (testés sans mpv) ;
 //! - `diagnose.rs` : la trace vue de l'interface et le verdict HDR (le couple source / sortie) ;
 //! - `slot.rs` : la place de la vidéo dans l'arbre de GPUI.
 
 pub mod diagnose;
+mod disk_free;
+mod disk_reserve;
 mod ending;
 #[cfg(target_os = "linux")]
 pub(crate) mod gpu_choice;
