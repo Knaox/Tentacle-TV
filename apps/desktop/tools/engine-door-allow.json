@@ -164,6 +164,7 @@
     "tentacle-gpui-offline/src/driver/mod.rs reqwest": "",
     "tentacle-gpui-offline/src/driver/snapshot.rs reqwest": "",
     "tentacle-gpui-offline/src/driver/transfer.rs reqwest": "",
+    "tentacle-gpui-player/src/media_session/artwork.rs reqwest": "",
     "tentacle-gpui-player/src/stage/problem/probes.rs reqwest": "",
     "tentacle-gpui-shell/src/avatar_offline.rs reqwest": "",
     "tentacle-gpui-shell/src/bench/mod.rs std::net": "",
