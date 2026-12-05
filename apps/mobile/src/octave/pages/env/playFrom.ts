@@ -6,7 +6,7 @@
  */
 
 import type { MusicTrack } from "@tentacle-tv/shared/music";
-import { announceUnavailableTrack, isTrackUnavailable, playTrackGesture, rowClickAction, type OctavePlayer } from "@tentacle-tv/shared/octave";
+import { announceUnavailableTrack, isTrackUnavailable, markPlayerSuggested, playTrackGesture, rowClickAction, type OctavePlayer } from "@tentacle-tv/shared/octave";
 import { offlinePlayableQueue } from "../../offline/useOfflineMusic";
 
 export function playFrom(player: OctavePlayer | null, tracks: readonly MusicTrack[], index: number, contextId: string | null): void {
@@ -37,4 +37,13 @@ export function playRow(player: OctavePlayer | null, tracks: readonly MusicTrack
   if (action === "unavailable") announceUnavailableTrack(track ?? null);
   else if (action === "toggle") player.togglePlay();
   else playFrom(player, tracks, index, contextId);
+}
+
+/**
+ * Une rangée d'une playlist ENRICHIE (M-18) : comme `playRow`, et les titres suggérés de la liste sont marqués dans
+ * la file (`suggested` : la lecture continue ne s'en sert pas comme graines, rien ne les garde).
+ */
+export function playEnrichedRow(player: OctavePlayer | null, tracks: readonly MusicTrack[], index: number, contextId: string, suggested: ReadonlySet<string>): void {
+  playRow(player, tracks, index, contextId);
+  if (player) markPlayerSuggested(player, contextId, suggested);
 }

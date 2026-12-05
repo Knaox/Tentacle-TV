@@ -9,7 +9,7 @@
  * en sélection.
  */
 
-import { memo, useCallback } from "react";
+import { memo, useCallback, type ReactNode } from "react";
 import { CloudSlashIcon as CloudOff } from "@phosphor-icons/react/dist/csr/CloudSlash";
 import { PauseIcon as Pause, PlayIcon as Play } from "../../../components/icons/transport";
 import { useTranslation } from "react-i18next";
@@ -19,6 +19,7 @@ import { durationLabel } from "@tentacle-tv/shared/octave";
 import { usePrefetchHandlers } from "../player/usePrefetchHandlers";
 import { Artwork } from "./Artwork";
 import { AvailabilityMark } from "./AvailabilityMark";
+import { SuggestedMark } from "./SuggestedMark";
 import { HeartButton } from "./HeartButton";
 import { TrackMenu } from "./TrackMenu";
 import { QuickAddButton } from "./QuickAddButton";
@@ -81,6 +82,8 @@ export interface TrackRowProps {
   onSelect?: (index: number, gesture: SelectGesture) => void;
   /** La poignée du glisser (liste réordonnable) : une colonne de plus, en tête. */
   handle?: HandleSlot | null;
+  /** Un titre SUGGÉRÉ par « Enrichir » (M-18) : la marque, et ses gestes à elle (l'ajouter, ne plus la proposer). */
+  suggestion?: ReactNode;
 }
 
 /**
@@ -103,7 +106,7 @@ function NumberCell({ number, current, playing, locked = false }: { number: numb
   );
 }
 
-export const TrackRow = memo(function TrackRow({ track, number, current, playing = false, failed = false, showArtwork = false, showAlbum = false, markLibrary = false, actions, index, onPlayIndex, rowKey, onRemoveRow, note = null, selected = false, selecting = false, onSelect, handle = null }: TrackRowProps) {
+export const TrackRow = memo(function TrackRow({ track, number, current, playing = false, failed = false, showArtwork = false, showAlbum = false, markLibrary = false, actions, index, onPlayIndex, rowKey, onRemoveRow, note = null, selected = false, selecting = false, onSelect, handle = null, suggestion }: TrackRowProps) {
   const { t } = useTranslation("music");
   const stage = useOctaveGlassStage();
   // Un titre qui ne se lit pas (`trackPlayability.ts` : la source le refuse, importé sans source…) : grisé ; le
@@ -174,6 +177,7 @@ export const TrackRow = memo(function TrackRow({ track, number, current, playing
           </div>
           <div className="flex min-w-0 items-center gap-1.5 text-[13px] leading-5 text-content-tertiary">
             {locked ? <UnplayableMark reason={playability.reason} /> : <AvailabilityMark availability={track.availability} failed={failed} note={note} showLibrary={markLibrary} />}
+            {suggestion !== undefined && <SuggestedMark />}
             <KeptMark trackKey={track.key} />
             <span className="truncate">
               <ArtistLinks track={track} />
@@ -196,6 +200,7 @@ export const TrackRow = memo(function TrackRow({ track, number, current, playing
         </div>
       )}
       <div role="gridcell" className="flex items-center gap-1">
+        {suggestion}
         {onRemove && !compact && <QuickRemoveButton title={track.title} onRemove={onRemove} />}
         {!compact && <QuickAddButton track={track} actions={actions} />}
         <HeartButton track={track} actions={actions} quiet />

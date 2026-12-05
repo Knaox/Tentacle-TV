@@ -19,6 +19,17 @@ export interface ListRow {
   pending: null | { operationId: string; failed: boolean; note: string | null };
   /** L'entrée de playlist Jellyfin (retrait, déplacement), `null` pour une attente. */
   entryId: string | null;
+  /** Un titre SUGGÉRÉ par « Enrichir », intercalé (`enrichRows.ts`) : il n'est PAS dans la playlist. */
+  suggestion?: EnrichRowSuggestion;
+}
+
+/** Ce qu'une rangée suggérée garde de sa suggestion (`MusicEnrichSuggestion`, contrat `musicSuggestions.ts`). */
+export interface EnrichRowSuggestion {
+  id: string;
+  /** La clé du titre de la playlist après lequel elle se montre (`null` : en tête). */
+  after: string | null;
+  plays: number;
+  keepOffline: boolean;
 }
 
 function asPendingTrack(item: PendingMusicItem): MusicTrack {

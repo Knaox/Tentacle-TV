@@ -6,7 +6,7 @@
  * Au lecteur d'écran, la poignée offre « Monter » et « Descendre » (le glisser a toujours son équivalent).
  */
 
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { GripVertical, MinusCircle } from "lucide-react-native";
@@ -38,10 +38,13 @@ interface ReorderRowProps {
   onToggle?: (index: number) => void;
   /** Hors « Modifier », là où on peut retirer : le balayage vers la gauche retire le titre. */
   onSwipeRemove?: (index: number) => void;
+  /** Une rangée SUGGÉRÉE par « Enrichir » (M-18) : marquée, et ses gestes (`trailing`). */
+  suggested?: boolean;
+  trailing?: ReactNode;
 }
 
 export const ReorderRow = memo(function ReorderRow(props: ReorderRowProps) {
-  const { track, index, list, contextId, playing, onPlay, gutter, slot, onRemove, editing, selected = false, onToggle, onSwipeRemove } = props;
+  const { track, index, list, contextId, playing, onPlay, gutter, slot, onRemove, editing, selected = false, onToggle, onSwipeRemove, suggested, trailing } = props;
   const { handle, onStep, lifted } = slot;
   const toggling = editing && onToggle !== undefined;
   const { t } = useTranslation("musicLists");
@@ -78,7 +81,7 @@ export const ReorderRow = memo(function ReorderRow(props: ReorderRowProps) {
         </Pressable>
       ) : (
         <View style={styles.flex}>
-          <TrackRow track={track} index={index} list={list} contextId={contextId} playing={playing} onPlay={onPlay} gutter={onRemove ? 4 : gutter} editing={editing} onRemove={onSwipeRemove} />
+          <TrackRow track={track} index={index} list={list} contextId={contextId} playing={playing} onPlay={onPlay} gutter={onRemove ? 4 : gutter} editing={editing} onRemove={onSwipeRemove} suggested={suggested} trailing={trailing} />
         </View>
       )}
       {handle ? (

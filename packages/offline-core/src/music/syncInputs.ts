@@ -11,11 +11,12 @@
  * Jellyfin ET ses titres hors bibliothèque en attente (une playlist importée,
  * `mergePlaylist`). Lue sans eux, elle semblait les avoir perdus et la passe
  * complète les effaçait de l'appareil (relevé du 27/10, « New »). Attentes
- * illisibles : une playlist qui garde des titres d'ailleurs reste intacte.
+ * illisibles : une playlist qui garde des titres d'ailleurs reste intacte. Enrichie (vague 4M), elle garde AUSSI les
+ * suggestions que le serveur dit `keepOffline`, jamais les autres.
  */
 
-import { parseTrackKey, type MusicMatchRequest, type MusicMatchResponse, type MusicOfflinePlanResponse, type MusicPage, type MusicPlaylistDetail, type MusicTrack, type PendingMusicItem } from "@tentacle-tv/shared/music";
-import { mergePlaylist } from "@tentacle-tv/shared/octave";
+import { parseTrackKey, type MusicEnrichSuggestion, type MusicMatchRequest, type MusicMatchResponse, type MusicOfflinePlanResponse, type MusicPage, type MusicPlaylistDetail, type MusicTrack, type PendingMusicItem } from "@tentacle-tv/shared/music";
+import { keptPlaylistTracks, mergePlaylist } from "@tentacle-tv/shared/octave";
 import type { KeptMusicCollection, KeptMusicTrack } from "../core/musicLibrary";
 import { keptToTrack } from "./deviceModel";
 import { planLibrary } from "./keepItems";
@@ -37,6 +38,12 @@ export interface SyncReadApi<P extends SyncProvider = SyncProvider> {
   plan(body: { ids: string[] }): Promise<MusicOfflinePlanResponse>;
   /** Les titres likés, page par page (`GET /api/music/liked`) ; absente : « Titres likés » n'est jamais relue. */
   liked?(cursor: string | null, limit: number): Promise<MusicPage<MusicTrack>>;
+  /**
+   * « Enrichir » (vague 4M) : les suggestions d'une playlist de la bibliothèque. `null` : rien d'offert (serveur sans
+   * `music.enrich`, Enrichir coupé) ; une erreur : illisibles — la playlist reste alors telle qu'elle est gardée. Seules
+   * les suggestions `keepOffline` (assez d'écoutes complètes) se gardent avec elle ; absente : aucune.
+   */
+  enrich?(playlistId: string): Promise<readonly MusicEnrichSuggestion[] | null>;
 }
 
 /**
@@ -120,7 +127,9 @@ export async function readPlaylistsWith<P extends SyncProvider>(
       } else if (target.kind === "library") {
         if (!externalsReadable(c, provider, pending)) continue;
         const entries = (await api.playlist(target.id)).entries;
-        out.set(c.key, mergePlaylist(entries, pending ?? [], target.id).map((row) => row.track));
+        const tracks = mergePlaylist(entries, pending ?? [], target.id).map((row) => row.track);
+        const suggestions = api.enrich ? await api.enrich(target.id) : null;
+        out.set(c.key, keptPlaylistTracks(tracks, suggestions ?? []));
       } else if (provider && provider.pluginId === target.pluginId && provider.music.playlist) {
         const playlist = await api.externalPlaylist(provider, target.id);
         if (playlist?.tracks) out.set(c.key, playlist.tracks);
