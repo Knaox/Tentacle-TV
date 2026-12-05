@@ -70,6 +70,14 @@ fn fields(cx: &mut App) -> Option<AnyElement> {
             .child(
                 Switch::new("octave-continuous-switch", on(cx)).on_change(|on, window, cx| {
                     device::set(KEY, if on { "1" } else { "0" }, cx);
+                    // Le moteur l'apprend tout de suite : coupée, les suggestions encore à lire quittent la file.
+                    let client = tentacle_gpui_kit::engine::client(cx);
+                    cx.spawn(async move |_| {
+                        let set = serde_json::json!({ "setting": "continuous", "value": on });
+                        let ask = serde_json::json!({ "type": "deviceSettings", "set": set });
+                        let _ = crate::data::door::ask(&client, ask).await;
+                    })
+                    .detach();
                     window.refresh();
                 }),
             )

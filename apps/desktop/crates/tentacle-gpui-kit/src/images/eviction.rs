@@ -23,6 +23,9 @@ use super::types::{ImageStats, bytes_of};
 /// Une image qui ne sert plus est oubliée après ce délai (le cache d'images
 /// décodées de Chromium purge de même ses entrées inutilisées).
 pub(super) const UNUSED_MAX_AGE: Duration = Duration::from_secs(30);
+/// Un échec n'est oublié que si plus personne ne l'a demandé depuis ce délai : d'ici là il garde son compte
+/// d'essais et son délai de réessai (`RETRY_DELAYS`).
+pub(super) const FAILED_FORGET_AFTER: Duration = Duration::from_secs(5);
 
 impl ImagePipeline {
     /// Début d'une image dessinée : évince ce qui ne sert plus (au-delà du
@@ -45,10 +48,13 @@ impl ImagePipeline {
         // Une image en ÉCHEC qui ne sert plus est oubliée (aucun pixel à rendre) : redemandée — retour
         // sur sa page, carte qui revient à l'écran —, elle repart de zéro, comme l'`<img>` remonté du
         // web. Gardée, elle restait en échec pour toute la séance (D-48).
+        // … mais pas dans l'instant : une vue qui se redessine SEULE (réveillée par l'échec lui-même) la
+        // redemandait à l'image suivante, sans délai — une demande par image dessinée, jusqu'au 429 du serveur.
         let failed: Vec<u64> = self
             .entries
             .iter()
             .filter(|(key, entry)| matches!(entry.slot, Slot::Failed { .. }) && !self.keeps(**key, entry))
+            .filter(|(_, entry)| now.duration_since(entry.used_at) >= FAILED_FORGET_AFTER)
             .map(|(key, _)| *key)
             .collect();
         for key in failed {

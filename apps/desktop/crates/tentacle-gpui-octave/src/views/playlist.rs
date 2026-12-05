@@ -22,6 +22,8 @@ pub struct PlaylistView {
     detail: Resource<PlaylistDetail>,
     /// « Chercher dans la liste » (créé au premier rendu : il veut la fenêtre).
     search: Option<ListSearch>,
+    /// « Suggestions pour la suite », sous le dernier titre (S1205).
+    pub(super) suggestions: super::playlist_suggestions::PageSuggestions,
     _entries: gpui::Subscription,
     _enrich: gpui::Subscription,
 }
@@ -65,6 +67,7 @@ impl PlaylistView {
                 view.detail
                     .reload(cx, |view| &mut view.detail, move |client| load(client, wanted));
             }),
+            suggestions: super::playlist_suggestions::PageSuggestions::new(&id, cx),
             search: None,
             id,
         }
@@ -126,6 +129,11 @@ impl Render for PlaylistView {
         let total = detail.tracks();
         let duration: f64 = total.iter().filter_map(|track| track.duration_ms).sum();
         let tracks: Vec<crate::data::models::Track> = entries.iter().map(|entry| entry.track.clone()).collect();
+        // La rubrique des suggestions suit la playlist ENTIÈRE dans l'ordre affiché ; une liste filtrée n'en a pas.
+        let whole = entries.len() >= detail.entries.len();
+        if whole {
+            self.suggestions.follow(&tracks, cx);
+        }
         let (play, shuffle) = (tracks.clone(), tracks.clone());
         let (play_context, shuffle_context) = (context.clone(), context.clone());
         let keep = crate::components::keep_button::keep_button(
@@ -218,7 +226,27 @@ impl Render for PlaylistView {
         } else if tracks.is_empty() {
             no_match(&context, self.search.as_ref().expect("créé plus haut"))
         } else {
-            track_list(
+            // Glisser un titre à sa place : une playlist modifiable, à soi (une playlist partagée garde l'ordre de
+            // chacun), et un serveur qui sait l'ordre des listes. Des titres encore en attente de l'extension :
+            // l'ordre attend leur arrivée.
+            let reorder = (detail.playlist.editable
+                && can_drag
+                && !entries.iter().any(|entry| {
+                    crate::data::playlist_pending::is_pending(&entry.entry_id)
+                        || crate::data::enrich::is_row(&entry.entry_id)
+                })
+                && !detail.playlist.shared()
+                && tentacle_gpui_kit::cards::shared::feature_available(cx, "octave.listOrder"))
+            .then(|| {
+                std::rc::Rc::new(crate::components::row_drag::Reorder {
+                    playlist: self.id.clone(),
+                    entries: entries.iter().map(|entry| entry.entry_id.clone()).collect(),
+                    keys: entries.iter().map(|entry| entry.track.key.clone()).collect(),
+                })
+            });
+            // Sous le dernier titre, à part : « Suggestions pour la suite » (la liste entière seulement).
+            let next = whole.then(|| self.suggestions.render(&tracks, reorder.is_some(), window, cx));
+            let list = track_list(
                 &format!("octave-playlist-{}", self.id),
                 &tracks,
                 &context,
@@ -228,24 +256,7 @@ impl Render for PlaylistView {
                         album: true,
                     },
                     header: true,
-                    // Glisser un titre à sa place : une playlist modifiable, à soi (une playlist partagée garde
-                    // l'ordre de chacun), et un serveur qui sait l'ordre des listes.
-                    // Des titres encore en attente de l'extension : l'ordre attend leur arrivée.
-                    reorder: (detail.playlist.editable
-                        && can_drag
-                        && !entries.iter().any(|entry| {
-                            crate::data::playlist_pending::is_pending(&entry.entry_id)
-                                || crate::data::enrich::is_row(&entry.entry_id)
-                        })
-                        && !detail.playlist.shared()
-                        && tentacle_gpui_kit::cards::shared::feature_available(cx, "octave.listOrder"))
-                    .then(|| {
-                        std::rc::Rc::new(crate::components::row_drag::Reorder {
-                            playlist: self.id.clone(),
-                            entries: entries.iter().map(|entry| entry.entry_id.clone()).collect(),
-                            keys: entries.iter().map(|entry| entry.track.key.clone()).collect(),
-                        })
-                    }),
+                    reorder,
                     removable: detail.playlist.editable.then(|| {
                         std::rc::Rc::new(Removable {
                             playlist: self.id.clone(),
@@ -257,8 +268,8 @@ impl Render for PlaylistView {
                 },
                 window,
                 cx,
-            )
-            .into_any_element()
+            );
+            div().child(list).children(next).into_any_element()
         };
         div()
             .pb_10()

@@ -129,19 +129,13 @@ impl QueueShown {
                 .map(|uids| uids.iter().filter_map(entry).collect())
                 .unwrap_or_default()
         };
-        // La rubrique « Suggestions pour la suite » : les suggestions au BOUT de la suite (lecture continue) ; une
-        // suggestion d'Enrichir intercalée garde sa place, sa pastille la dit.
-        let mut context_queue = entries("contextQueue");
-        let tail = context_queue
-            .iter()
-            .rposition(|item| !item.suggested)
-            .map_or(0, |at| at + 1);
-        let suggestions = context_queue.split_off(tail);
+        // La rubrique « Suggestions pour la suite » : le moteur dit lesquelles sont de la lecture continue
+        // (`suggestedQueue`) ; une suggestion d'Enrichir reste dans la suite de sa playlist, sa pastille la dit.
         Self {
             current: view.get("currentUid").and_then(entry),
             user_queue: entries("userQueue"),
-            context_queue,
-            suggestions,
+            context_queue: entries("contextQueue"),
+            suggestions: entries("suggestedQueue"),
             context_title_key: view
                 .get("contextTitleKey")
                 .and_then(Value::as_str)

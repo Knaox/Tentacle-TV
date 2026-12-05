@@ -164,15 +164,9 @@ fn entry(
         .into_any_element()
 }
 
-/// `from`, `count` : la place de la rubrique dans SA file (les suggestions suivent la suite du contexte).
-fn section(
-    title: String,
-    items: &[QueueEntry],
-    clear: bool,
-    (from, count): (usize, usize),
-    window: &mut Window,
-    cx: &mut App,
-) -> Option<Div> {
+/// Une rubrique de la file ; une entrée ne se déplace que dans la sienne (le moteur compte la place dans SA file :
+/// l'attente, la suite du contexte, les suggestions).
+fn section(title: String, items: &[QueueEntry], clear: bool, window: &mut Window, cx: &mut App) -> Option<Div> {
     if items.is_empty() {
         return None;
     }
@@ -181,7 +175,7 @@ fn section(
     let rows: Vec<AnyElement> = items
         .iter()
         .enumerate()
-        .map(|(i, item)| entry(item, from + i, count, false, window, cx))
+        .map(|(i, item)| entry(item, i, items.len(), false, window, cx))
         .collect();
     let head = div()
         .flex()
@@ -222,12 +216,10 @@ pub fn queue_panel(queue: &QueueShown, close: impl Fn(&mut App) + 'static, windo
             .child(eyebrow(t!("music:queue.nowPlaying")).px_2().pb(px(6.0)).pt_2())
             .child(entry(&item, 0, 0, true, window, cx))
     });
-    let mine = (0, queue.user_queue.len());
-    let user = section(t!("music:queue.userQueue"), &queue.user_queue, true, mine, window, cx);
-    let (rest, more) = (queue.context_queue.len(), queue.suggestions.len());
-    let context = section(context_title, &queue.context_queue, false, (0, rest + more), window, cx);
+    let user = section(t!("music:queue.userQueue"), &queue.user_queue, true, window, cx);
+    let context = section(context_title, &queue.context_queue, false, window, cx);
     let heading = t!("music:suggestions.continuous.heading");
-    let suggested = section(heading, &queue.suggestions, false, (rest, rest + more), window, cx);
+    let suggested = section(heading, &queue.suggestions, false, window, cx);
     div()
         .flex()
         .flex_col()

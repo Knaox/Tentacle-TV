@@ -27,6 +27,7 @@ pub mod playlist_details;
 pub mod playlist_members;
 mod playlist_members_rows;
 mod playlist_members_view;
+mod playlist_suggestions;
 mod playlists;
 mod resume_card;
 mod search;

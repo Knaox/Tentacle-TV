@@ -132,6 +132,8 @@ pub struct RowState {
     pub selecting: bool,
     pub on_select: Option<OnSelect>,
     pub mark_library: bool,
+    /// Sans poignée, garder sa place : la rubrique sous une liste qui se réordonne reste alignée sur elle.
+    pub grip_space: bool,
 }
 
 /// La rangée ; `on_play` : le clic (lire, ou basculer la pause du titre en cours).
@@ -239,10 +241,10 @@ pub fn track_row(
                     .unwrap_or_default(),
             )
     });
-    let grip = state
-        .reorder
-        .as_ref()
-        .map(|_| super::row_drag::handle(&id, state.index, &track.title, reveal));
+    let grip = match &state.reorder {
+        Some(_) => Some(super::row_drag::handle(&id, state.index, &track.title, reveal)),
+        None => state.grip_space.then(|| div().w_5().flex_none().into_any_element()),
+    };
     let row = div()
         .id(id.clone())
         .group(id.clone())

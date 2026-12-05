@@ -162,8 +162,12 @@ pub struct QueueView {
     pub next_manual_uid: Option<String>,
     /// La file d'attente de l'utilisateur, dans l'ordre où elle se lira.
     pub user_queue: Vec<String>,
-    /// La suite du contexte, après la file d'attente.
+    /// La suite du contexte, après la file d'attente — sans les suggestions de la lecture continue.
     pub context_queue: Vec<String>,
+    /// Les suggestions de la lecture continue encore à lire, au bout de la suite : leur rubrique à part (S1205).
+    /// Absent du JSON quand il n'y en a pas : la forme d'avant ne bouge pas.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub suggested_queue: Vec<String>,
     #[serde(deserialize_with = "crate::wire::fixed")]
     pub context_kind: crate::wire::FixedStr,
     /// La clé i18n (espace `music`) du titre de la file du contexte.
@@ -179,12 +183,17 @@ pub fn view(ask: QueueAsk) -> QueueView {
 pub fn queue_view(q: &QueueState, book: &PlayabilityBook) -> QueueView {
     let sections = queue_sections(q);
     let uids = |items: Vec<crate::octave::queue::QueueItem>| items.into_iter().map(|item| item.uid).collect();
+    let (suggested, context): (Vec<_>, Vec<_>) = sections
+        .context_queue
+        .into_iter()
+        .partition(crate::octave::continuation::tail::is_continued);
     QueueView {
         current_uid: current_item(q).map(|item| item.uid.clone()),
         next_auto_uid: peek_next(q, true, book).map(|item| item.uid),
         next_manual_uid: peek_next(q, false, book).map(|item| item.uid),
         user_queue: uids(sections.user_queue),
-        context_queue: uids(sections.context_queue),
+        context_queue: uids(context),
+        suggested_queue: uids(suggested),
         context_kind: queue_context_kind(q.context_id.as_deref()),
         context_title_key: queue_context_title_key(q.context_id.as_deref()),
     }

@@ -26,6 +26,40 @@ fn failed(failures: usize, owner: u64, tour: u64) -> Entry {
     }
 }
 
+/// La même entrée, que plus personne n'a demandée depuis le délai d'oubli d'un échec.
+fn long_unused(mut entry: Entry) -> Entry {
+    let age = super::super::eviction::FAILED_FORGET_AFTER + Duration::from_secs(1);
+    entry.used_at = Instant::now().checked_sub(age).expect("une horloge de plus de 6 s");
+    entry
+}
+
+/// S1205 : une vue redessinée SEULE (hôte 0) demande une image qui échoue ; l'échec la réveille, et à l'image
+/// suivante l'entrée « ne sert plus » — oubliée dans l'instant, elle était redemandée sans délai, à chaque image
+/// dessinée (des milliers de demandes, puis le 429 du serveur). Elle garde maintenant son délai de réessai.
+#[gpui::test]
+fn un_echec_tout_juste_demande_n_est_pas_oublie_a_l_image_suivante(cx: &mut TestAppContext) {
+    let pipeline = cx.new(|cx| ImagePipeline::new(1 << 20, 1 << 20, cx));
+    cx.update(|cx| {
+        pipeline.update(cx, |pipeline, cx| {
+            pipeline.tour = 10;
+            // Hors page, demandée il y a trois images : plus « en service ».
+            pipeline.entries.insert(1, failed(1, 0, 7));
+            pipeline.purge_stale(cx);
+            assert!(pipeline.entries.contains_key(&1), "l'échec reste");
+            let wait = pipeline.retry_wait(1).expect("son réessai est prévu");
+            assert!(
+                wait > Duration::from_secs(1),
+                "pas de nouvel essai dans l'instant : {wait:?}"
+            );
+            // Plus personne ne la demande : elle est oubliée, comme avant.
+            let entry = pipeline.entries.remove(&1).expect("gardée");
+            pipeline.entries.insert(1, long_unused(entry));
+            pipeline.purge_stale(cx);
+            assert!(!pipeline.entries.contains_key(&1));
+        });
+    });
+}
+
 #[gpui::test]
 fn un_echec_se_reessaie_toujours_tant_que_l_image_sert(cx: &mut TestAppContext) {
     let pipeline = cx.new(|cx| ImagePipeline::new(1 << 20, 1 << 20, cx));
@@ -56,8 +90,8 @@ fn un_echec_qui_ne_sert_plus_est_oublie(cx: &mut TestAppContext) {
             pipeline.tour = 10;
             // Hôte 7 : une page quittée (plus dans `owner_tours`) ; hôte 8 : la page affichée.
             pipeline.owner_tours.insert(8, (10, None));
-            pipeline.entries.insert(1, failed(3, 7, 4));
-            pipeline.entries.insert(2, failed(3, 8, 10));
+            pipeline.entries.insert(1, long_unused(failed(3, 7, 4)));
+            pipeline.entries.insert(2, long_unused(failed(3, 8, 10)));
             pipeline.purge_stale(cx);
             assert!(
                 !pipeline.entries.contains_key(&1),
@@ -85,7 +119,7 @@ fn un_format_illisible_ne_se_reessaie_pas_tant_qu_il_sert(cx: &mut TestAppContex
                 wake: false,
                 settled: true,
             };
-            pipeline.entries.insert(1, settled);
+            pipeline.entries.insert(1, long_unused(settled));
             assert_eq!(pipeline.retry_wait(1), None, "aucun nouvel essai");
             pipeline.tour = 10;
             pipeline.purge_stale(cx);

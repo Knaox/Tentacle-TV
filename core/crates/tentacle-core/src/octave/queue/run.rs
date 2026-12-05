@@ -221,10 +221,16 @@ pub fn apply_gesture(
                 outcome: QueueOutcome::Moved,
             },
         },
-        QueueGesture::CycleRepeat => changed(Some(QueueState {
-            repeat: cycle_repeat(q.repeat),
-            ..q.clone()
-        })),
+        QueueGesture::CycleRepeat => {
+            let next = QueueState {
+                repeat: cycle_repeat(q.repeat),
+                ..q.clone()
+            };
+            // Répétition allumée : la lecture continue se tait, ses titres encore à lire quittent la file (S1205).
+            let kept = Some(&next).filter(|next| next.repeat != super::RepeatMode::Off);
+            let trimmed = kept.and_then(crate::octave::continuation::tail::without_upcoming);
+            changed(Some(trimmed.unwrap_or(next)))
+        }
         QueueGesture::SetShuffle { on } => changed(set_shuffle(q, *on, &mut *random)),
         QueueGesture::PlayNext { tracks } => changed(play_next(q, tracks, uids)),
         QueueGesture::Enqueue { tracks } => changed(enqueue(q, tracks, uids)),

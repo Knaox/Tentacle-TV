@@ -99,6 +99,10 @@ pub async fn device_settings(context: &CoreContext, ask: &DeviceSettingsAsk) -> 
             (key, None) => store.remove(key).await,
         };
         written.map_err(|error| Refusal(error.code()))?;
+        // « Lecture continue » coupée : les suggestions encore à lire quittent la file (S1205).
+        if let DeviceSettingWrite::Continuous(on) = write {
+            crate::octave::continuation::run::setting_changed(context, *on);
+        }
     }
     let theme = stored(context, OCTAVE_THEME_KEY).await?;
     let liquid_glass = stored(context, OCTAVE_LIQUID_GLASS_KEY).await?;
