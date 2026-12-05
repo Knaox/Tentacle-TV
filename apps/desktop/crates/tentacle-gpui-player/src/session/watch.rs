@@ -273,9 +273,10 @@ impl WatchSession {
         }
         self.negotiation += 1;
         let state = self.player.read(cx).state().clone();
-        if self.local.is_some() {
-            return self.finish_local((state.position_seconds, state.duration_seconds), cx);
-        }
+        // Lecture locale comme flux : la dernière position et l'arrêt partent en direct (M-12).
         post_stop(&self.mailbox, &self.client, &state, cx);
+        if self.local.is_some() {
+            self.finish_local((state.position_seconds, state.duration_seconds), cx);
+        }
     }
 }

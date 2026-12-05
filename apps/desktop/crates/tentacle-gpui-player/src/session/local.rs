@@ -1,11 +1,14 @@
 //! La lecture d'un titre GARDÉ sur cette machine (D-9) — `useLocalSource` et
 //! `useLocalPlaybackReporting` de la référence. AVANT toute requête au serveur, le moteur hors
 //! ligne dit s'il garde un fichier lisible de ce titre (`localSource`, revérifié sur le disque) ;
-//! si oui, le lecteur le prend tel quel : aucun flux négocié, aucun rapport en direct à Jellyfin.
-//! La progression va au moteur toutes les 10 s et à l'arrêt (`savePlaybackState`, sa file de
-//! resynchronisation la rejoint à Jellyfin) ; la purge l'épargne tant qu'il joue
-//! (`setNowPlaying` / `clearNowPlaying`). Un moteur hors ligne absent (bancs) ou qui tarde
-//! (1,5 s) : le titre s'ouvre chez Jellyfin, comme s'il n'était pas gardé.
+//! si oui, le lecteur le prend tel quel : aucun flux négocié. Les rapports à Jellyfin sont ceux
+//! d'un flux en lecture directe (vague 4M, M-12 : début, battement, saut, arrêt — le web d'avant
+//! les envoyait, le bureau GPUI les avait perdus) ; la progression va AUSSI au moteur hors ligne
+//! toutes les 10 s et à l'arrêt (`savePlaybackState` : la file durable, le filet). À la fin,
+//! `settleLocalPlayback` solde cette file si l'arrêt en direct est passé, puis la vide en ligne
+//! (M-13). La purge l'épargne tant qu'il joue (`setNowPlaying` / `clearNowPlaying`). Un moteur
+//! hors ligne absent (bancs) ou qui tarde (1,5 s) : le titre s'ouvre chez Jellyfin, comme s'il
+//! n'était pas gardé.
 
 use std::pin::pin;
 use std::rc::Rc;
@@ -14,7 +17,8 @@ use std::time::{Duration, Instant};
 use futures_util::future::{Either, select};
 use gpui::{App, AsyncApp, Context};
 use tentacle_client::{
-    Client, OfflineAnswer, OfflineIntent, OfflineLocalAnswer, OfflineLocalIntent, OfflineLocalSource, PlaybackWatchItem,
+    Client, OfflineAnswer, OfflineIntent, OfflineLocalAnswer, OfflineLocalIntent, OfflineLocalSource,
+    PlaybackReportsIntent, PlaybackWatchItem,
 };
 use tentacle_core::offline::rules::local_playback::local_playback_state;
 use tentacle_core::playback::tracking::{EpisodeCodeStyle, format_episode_code};
@@ -22,6 +26,7 @@ use tentacle_core::playback::tracking::{EpisodeCodeStyle, format_episode_code};
 use crate::contract::{ExternalSubtitle, LoadRequest, StreamKind};
 
 use super::opening::{Opening, step};
+use super::reports::post;
 use super::watch::WatchSession;
 
 const TICKS_PER_SECOND: f64 = 10_000_000.0;
@@ -82,7 +87,7 @@ pub(super) fn local_watch(
 }
 
 /// Une demande au moteur hors ligne dont la réponse ne change rien (un échec n'arrête pas la lecture).
-async fn tell(client: &Client, intent: OfflineLocalIntent) {
+pub(super) async fn tell(client: &Client, intent: OfflineLocalIntent) {
     let _ = client.ask(OfflineIntent::Local(Box::new(intent))).await;
 }
 
@@ -183,6 +188,14 @@ impl WatchSession {
         step("local");
         let watch = Rc::new(local_watch(item_id, &source, served));
         let load = load_local(&watch, &source);
+        // Le suivi de Jellyfin se décrit avant la première image (M-12) : elle portera le début.
+        let playback = Box::new(super::local_end::local_tracking(item_id, &source));
+        post(
+            &self.mailbox,
+            &self.client,
+            PlaybackReportsIntent::ReportPlayback { playback },
+            cx,
+        );
         self.player.update(cx, |player, cx| player.load(load, cx));
         let mut told = vec![OfflineLocalIntent::SetNowPlaying {
             item_id: item_id.to_owned(),
@@ -213,20 +226,15 @@ impl WatchSession {
         send(&self.client, saved.into_iter().collect(), cx);
     }
 
-    /// L'arrêt d'une lecture locale : la dernière progression, puis la purge cesse de l'épargner.
-    pub(super) fn finish_local(&mut self, at: (Option<f64>, Option<f64>), cx: &mut App) {
-        let Some(item_id) = self.local_item() else { return };
-        let mut told: Vec<_> = self.local_progress(at).into_iter().collect();
-        told.push(OfflineLocalIntent::ClearNowPlaying { item_id });
-        send(&self.client, told, cx);
-    }
-
-    fn local_item(&self) -> Option<String> {
+    pub(super) fn local_item(&self) -> Option<String> {
         self.local.as_ref()?;
         self.watch.as_ref()?.as_ref().ok().map(|watch| watch.item_id.clone())
     }
 
-    fn local_progress(&self, (position, duration): (Option<f64>, Option<f64>)) -> Option<OfflineLocalIntent> {
+    pub(super) fn local_progress(
+        &self,
+        (position, duration): (Option<f64>, Option<f64>),
+    ) -> Option<OfflineLocalIntent> {
         let seconds = position.filter(|seconds| seconds.is_finite())?;
         progress(&self.local_item()?, seconds, duration)
     }
@@ -246,55 +254,5 @@ fn send(client: &Client, intents: Vec<OfflineLocalIntent>, cx: &mut App) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn source() -> OfflineLocalSource {
-        serde_json::from_value(serde_json::json!({
-            "fileId": 1, "variant": "original", "absolutePath": "/x/e.mkv", "subtitleFiles": [],
-            "positionTicks": 300_000_000i64, "played": false, "autoDeleteAfterWatch": false,
-            "autoDeleteDelayMinutes": 0, "deleteScheduledAt": null, "title": "Le Choix",
-            "seriesName": "Breaking Bad", "runtimeTicks": 600_000_000i64, "indexNumber": 2,
-            "parentIndexNumber": 1, "libraryId": null, "seriesId": "s", "audioStreamIndex": null
-        }))
-        .expect("une source")
-    }
-
-    #[test]
-    fn la_seance_du_moteur_porte_serie_voisins_et_trickplay_mais_pas_les_pistes() {
-        let local = local_watch("e", &source(), None);
-        assert!(local.series_id.is_none() && local.next_episode.is_none());
-        let mut served = local.clone();
-        served.series_id = Some("s".into());
-        let next = serde_json::json!({ "itemId": "e3", "title": "S01E03", "imageUrl": null, "description": null });
-        served.next_episode = serde_json::from_value(next).ok();
-        served.resume_seconds = Some(99.0);
-        let merged = local_watch("e", &source(), Some(served.clone()));
-        assert_eq!(merged.series_id.as_deref(), Some("s"));
-        assert!(merged.next_episode.is_some() && merged.next_episode == served.next_episode);
-        assert_eq!(merged.resume_seconds, Some(30.0)); // celle du fichier gardé
-        // Une séance d'un autre titre ne s'applique pas.
-        assert!(local_watch("autre", &source(), Some(served)).series_id.is_none());
-    }
-
-    #[test]
-    fn nothing_is_saved_before_the_first_second_and_the_end_marks_watched() {
-        assert!(progress("i", 0.0, Some(100.0)).is_none());
-        let Some(OfflineLocalIntent::SavePlaybackState {
-            position_ticks, played, ..
-        }) = progress("i", 12.5, Some(100.0))
-        else {
-            panic!("une position à ranger");
-        };
-        assert_eq!((position_ticks, played), (125_000_000, false));
-        assert!(matches!(
-            progress("i", 95.0, Some(100.0)),
-            Some(OfflineLocalIntent::SavePlaybackState { played: true, .. })
-        ));
-        // Durée inconnue : jamais « vu ».
-        assert!(matches!(
-            progress("i", 95.0, None),
-            Some(OfflineLocalIntent::SavePlaybackState { played: false, .. })
-        ));
-    }
-}
+#[path = "local_tests.rs"]
+mod tests;

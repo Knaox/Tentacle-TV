@@ -1,6 +1,8 @@
 //! Le SUIVI de la lecture, rapporté à Jellyfin par le moteur : la séance dit ce que fait le lecteur
 //! (début, position, saut, arrêt), le moteur tient le battement, la file persistée et ce qui part
-//! réellement.
+//! réellement. Une lecture LOCALE (un titre gardé) dit la même chose qu'un flux (vague 4M, M-12) :
+//! hors ligne, le « Jellyfin local » refuse aussitôt, sans réseau, et la file du moteur hors ligne
+//! garde la position.
 //!
 //! Deux règles payées sur le bureau d'avant (Jellyfin voyait une position figée puis « 0 s, pause ») :
 //! - le suivi ÉCOUTE l'état du lecteur (l'entité `Player` notifie), jamais un rendu ;
@@ -12,7 +14,7 @@ use std::collections::VecDeque;
 use std::rc::Rc;
 
 use gpui::{App, Context, Entity};
-use tentacle_client::{Client, PlaybackReportsIntent};
+use tentacle_client::{Client, PlaybackReportsAnswer, PlaybackReportsIntent};
 
 use crate::contract::{PlayerNotice, PlayerState};
 use crate::video::Player;
@@ -33,6 +35,10 @@ pub(super) struct Mailbox {
     pub(super) busy: bool,
     /// La dernière position remise (secondes, pause).
     pub(super) last: Option<(f64, bool)>,
+    /// Jellyfin a-t-il pris le DÉBUT de cette lecture ? Puis l'issue du dernier ARRÊT remis : pris par
+    /// Jellyfin. La fin d'une lecture locale les lit pour solder sa file (`settleLocalPlayback`).
+    pub(super) start_taken: bool,
+    pub(super) last_stop: Option<bool>,
 }
 
 /// Faut-il dire cette position au moteur ? Une position inconnue ne se dit jamais.
@@ -74,7 +80,15 @@ pub(super) fn post(mailbox: &Rc<RefCell<Mailbox>>, client: &Client, intent: Play
                 mailbox.borrow_mut().busy = false;
                 break;
             };
-            report(&client, intent).await;
+            let is_stop = matches!(intent, PlaybackReportsIntent::ReportStop);
+            let answer = report(&client, intent).await;
+            let mut mailbox = mailbox.borrow_mut();
+            match answer {
+                Some(PlaybackReportsAnswer::ReportStart(start)) if start.started => mailbox.start_taken = start.taken,
+                Some(PlaybackReportsAnswer::ReportStop(stop)) => mailbox.last_stop = Some(stop.reported && stop.taken),
+                _ if is_stop => mailbox.last_stop = None,
+                _ => {}
+            }
         }
     });
 }
@@ -82,7 +96,11 @@ pub(super) fn post(mailbox: &Rc<RefCell<Mailbox>>, client: &Client, intent: Play
 /// La fin d'une séance : la dernière position (c'est elle que Jellyfin garde pour la reprise), PUIS
 /// l'arrêt. Les rapports encore en attente sont dépassés.
 pub(super) fn post_stop(mailbox: &Rc<RefCell<Mailbox>>, client: &Client, state: &PlayerState, cx: &mut App) {
-    mailbox.borrow_mut().queue.clear();
+    {
+        let mut mailbox = mailbox.borrow_mut();
+        mailbox.queue.clear();
+        mailbox.last_stop = None;
+    }
     if let Some(seconds) = state.position_seconds.filter(|seconds| seconds.is_finite()) {
         let last = PlaybackReportsIntent::ReportPosition {
             seconds: Some(seconds),
@@ -94,14 +112,11 @@ pub(super) fn post_stop(mailbox: &Rc<RefCell<Mailbox>>, client: &Client, state: 
 }
 
 impl WatchSession {
-    /// Un évènement du lecteur : la première image (le début), un saut abouti. Lecture LOCALE :
-    /// aucun rapport en direct à Jellyfin (la file du moteur hors ligne le rejoint).
+    /// Un évènement du lecteur : la première image (le début), un saut abouti — lecture locale
+    /// comprise (M-12).
     pub(super) fn heard(&mut self, player: Entity<Player>, notice: &PlayerNotice, cx: &mut Context<Self>) {
         if matches!(notice, PlayerNotice::FirstFrame { .. }) {
             step("first-frame");
-        }
-        if self.local.is_some() {
-            return;
         }
         let (position, paused) = {
             let state = player.read(cx).state();
@@ -128,13 +143,13 @@ impl WatchSession {
         post(&self.mailbox, &self.client, intent, cx);
     }
 
-    /// L'état du lecteur a changé : la position rapportée quand elle est due (lecture locale : la
-    /// progression rangée toutes les 10 s).
+    /// L'état du lecteur a changé : la position rapportée quand elle est due ; lecture locale, la
+    /// progression rangée aussi toutes les 10 s par le moteur hors ligne (la file durable).
     pub(super) fn watched(&mut self, player: Entity<Player>, cx: &mut Context<Self>) {
         if self.local.is_some() {
             let state = player.read(cx).state();
             let at = (state.position_seconds, state.duration_seconds);
-            return self.save_local_due(at, cx);
+            self.save_local_due(at, cx);
         }
         let due = position_due(self.mailbox.borrow().last, player.read(cx).state());
         let Some((seconds, paused)) = due else { return };

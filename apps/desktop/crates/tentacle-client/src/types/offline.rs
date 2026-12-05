@@ -9,7 +9,7 @@ pub use tentacle_core::offline::engine::rows::{OfflineFile, OfflineStatus};
 pub use tentacle_core::offline::intents::engine::{OfflineEngineAnswer, OfflineEngineIntent};
 pub use tentacle_core::offline::intents::keep::{OfflineKeepAnswer, OfflineKeepIntent};
 // ── apercus : garder un titre de la bibliothèque (film, épisode, saison, série).
-pub use tentacle_core::offline::intents::local::{OfflineLocalAnswer, OfflineLocalIntent};
+pub use tentacle_core::offline::intents::local::{OfflineLocalAnswer, OfflineLocalIntent, OfflineLocalSettled};
 pub use tentacle_core::offline::intents::title::{
     OfflineTitleAnswer, OfflineTitleIntent, OfflineTitleKept, OfflineTitlePlan,
 };
@@ -18,8 +18,9 @@ pub use tentacle_core::offline::intents::catalog::{
     OfflineCatalogAnswer, OfflineCatalogIntent, OfflineGroupedEntries, OfflineHighlight,
 };
 pub use tentacle_core::offline::rules::catalog::{
-    DeviceIndex, DeviceItemState, KeepButtonLook, OfflineCatalogEntry, OfflineGroups, OfflineSeasonGroup,
-    OfflineSeriesGroup, keep_button_look, keep_offered,
+    DeviceIndex, DeviceItemState, KeepButtonLook, KeptLine, OfflineCatalogEntry, OfflineGroups, OfflineSeasonGroup,
+    OfflineSeriesGroup, RemovalTarget, files_to_remove, keep_button_look, keep_offered, kept_line, kept_order,
+    kept_series, removal_count,
 };
 // La resynchronisation des lectures hors ligne au retour du réseau (bureau GPUI : `offline_mode`).
 pub use tentacle_core::offline::intents::sync::{OfflineSyncAnswer, OfflineSyncIntent};
