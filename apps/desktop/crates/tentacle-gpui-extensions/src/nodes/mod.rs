@@ -7,6 +7,7 @@ mod basic;
 mod blocks;
 pub mod buttons;
 mod calendar;
+mod calendar_today;
 mod card;
 mod card_band;
 mod card_motion;

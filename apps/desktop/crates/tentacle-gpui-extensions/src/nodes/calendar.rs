@@ -109,7 +109,8 @@ impl Pane {
                     .text_color(p.text_primary)
                     .child(title.clone()),
             );
-        let days = group_days(events);
+        // Aujourd'hui à sa place, même sans sortie (M-15).
+        let days = super::calendar_today::with_today(group_days(events), today.as_deref(), value);
         // Rien dans la période et la vue le dit elle-même : la référence ne montre QUE son état vide
         // (ni l'intitulé de la période, ni ses flèches).
         if days.is_empty() && empty_said {
@@ -136,22 +137,41 @@ impl Pane {
             div().w_full().flex().flex_col().gap(px(18.0))
         };
         for (date, list) in days {
+            let is_today = today.as_deref() == Some(date);
+            // Aujourd'hui se nomme, à l'encre de marque : « Aujourd'hui · ven. 20 nov. ».
+            let label = if is_today {
+                format!("{} · {}", t!("extensionViews:today"), day_label(date, lang))
+            } else {
+                day_label(date, lang)
+            };
             let mut column = div().flex().flex_col().gap(px(8.0)).child(
                 div()
                     .text_size(px(12.0))
-                    .font_weight(WEIGHT_SEMIBOLD)
-                    .text_color(p.text_tertiary)
-                    .child(day_label(date, lang)),
+                    .font_weight(if is_today { WEIGHT_BOLD } else { WEIGHT_SEMIBOLD })
+                    .text_color(if is_today { p.brand_light } else { p.text_tertiary })
+                    .child(label),
             );
-            column = if week {
-                column.flex_1().min_w(px(0.0))
-            } else {
-                column.w_full()
-            };
+            if list.is_empty() {
+                column = column.child(
+                    div()
+                        .text_size(px(13.0))
+                        .text_color(p.text_tertiary)
+                        .child(t!("extensionViews:noEvents")),
+                );
+            }
             for event in list {
                 column = column.child(self.calendar_event(key, event, week, cx));
             }
-            board = board.child(column);
+            let cell = if is_today {
+                self.today_frame(column, date, !week, cx)
+            } else {
+                column
+            };
+            board = board.child(if week {
+                cell.flex_1().min_w(px(0.0))
+            } else {
+                cell.w_full()
+            });
         }
         block = block.child(board);
         block
