@@ -59,9 +59,14 @@ fn octave(path: &str) -> bool {
     path == "/octave" || path.starts_with("/octave/")
 }
 
-/// Une page qui JOUE quelque chose tant qu'elle est affichée.
+/// Une page qui JOUE quelque chose tant qu'elle est affichée (`/dev/lecture` : la mire du menu de
+/// débogage, jouée par le vrai lecteur hors de la scène).
 pub(crate) fn plays(path: &str) -> bool {
-    path.starts_with("/watch/") || path == "/trailer" || path.starts_with("/trailer/") || octave(path)
+    path.starts_with("/watch/")
+        || path == "/trailer"
+        || path.starts_with("/trailer/")
+        || path == "/dev/lecture"
+        || octave(path)
 }
 
 /// LA RÈGLE : ce que la mise à jour ferme, selon ce qu'elle trouve.

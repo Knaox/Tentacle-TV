@@ -17,6 +17,7 @@ fn the_player_and_its_pip_are_always_closed_whatever_the_page() {
 fn a_page_that_plays_is_left() {
     assert_eq!(at("/watch/abc", false, false).page, Page::Back);
     assert_eq!(at("/trailer", false, false).page, Page::Back);
+    assert_eq!(at("/dev/lecture", false, false).page, Page::Back);
     // Octave : ses pages se suivent, revenir en arrière y laisserait la musique.
     assert_eq!(at("/octave", true, false).page, Page::Home);
     assert_eq!(at("/octave/album/1", false, false).page, Page::Home);
@@ -36,7 +37,7 @@ fn a_watch_together_session_is_left_only_when_there_is_one() {
 
 #[test]
 fn only_pages_that_play_count_as_playing() {
-    for path in ["/watch/x", "/trailer", "/octave", "/octave/queue"] {
+    for path in ["/watch/x", "/trailer", "/dev/lecture", "/octave", "/octave/queue"] {
         assert!(plays(path), "{path}");
     }
     for path in ["/", "/watchlist", "/octaves", "/library/watch", "/trailers-admin"] {
