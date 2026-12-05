@@ -26,13 +26,18 @@ done <"$needs" | sort -u)
 root="$(mktemp -d)"
 trap 'rm -rf "$root"' EXIT
 mkdir -p "$root/DEBIAN" "$root/opt/tentacle-tv" "$root/usr/bin" "$root/usr/share/applications" \
-  "$root/usr/share/icons/hicolor/512x512/apps" "$root/usr/share/doc/tentacle-tv"
+  "$root/usr/share/doc/tentacle-tv"
 cp -R "$appdir/." "$root/opt/tentacle-tv/"
 ln -s /opt/tentacle-tv/AppRun "$root/usr/bin/tentacle-tv"
 # Le nom du fichier = l'identifiant de la fenêtre (`tentacle-tv`) : le bureau relie l'un à l'autre.
 sed -e 's|^Exec=tentacle |Exec=tentacle-tv |' -e 's|^Icon=tentacle$|Icon=tentacle-tv|' \
   "$appdir/tentacle.desktop" >"$root/usr/share/applications/tentacle-tv.desktop"
-cp "$appdir/tentacle.png" "$root/usr/share/icons/hicolor/512x512/apps/tentacle-tv.png"
+# Les icônes de toutes les tailles que l'AppDir pose sous hicolor, au nom du paquet.
+for icon in "$appdir"/usr/share/icons/hicolor/*/apps/tentacle.png; do
+  size="$(basename "$(dirname "$(dirname "$icon")")")"
+  mkdir -p "$root/usr/share/icons/hicolor/$size/apps"
+  cp "$icon" "$root/usr/share/icons/hicolor/$size/apps/tentacle-tv.png"
+done
 # Les licences et l'offre des sources, là où Debian les attend.
 ln -s /opt/tentacle-tv/usr/share/licenses "$root/usr/share/doc/tentacle-tv/licenses"
 cp "$appdir/usr/share/licenses/LICENSE" "$root/usr/share/doc/tentacle-tv/copyright"

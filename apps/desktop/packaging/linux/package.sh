@@ -64,6 +64,11 @@ printf '%s\n' "$version" >"$app/VERSION"
 cp "$here/../icons/icon.png" "$app/tentacle.png"
 ln -s tentacle.png "$app/.DirIcon"
 cp "$app/tentacle.png" "$app/usr/share/icons/hicolor/512x512/apps/tentacle.png"
+# Les petites tailles aussi : les panneaux X11 (XFCE, MATE, Cinnamon) prennent la plus proche, sans réduire la 512.
+for icon in 32x32:32x32 64x64:64x64 128x128:128x128 128x128@2x:256x256; do
+  mkdir -p "$app/usr/share/icons/hicolor/${icon#*:}/apps"
+  cp "$here/../icons/${icon%%:*}.png" "$app/usr/share/icons/hicolor/${icon#*:}/apps/tentacle.png"
+done
 cat >"$app/tentacle.desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
