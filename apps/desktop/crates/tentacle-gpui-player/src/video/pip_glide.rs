@@ -6,7 +6,7 @@
 
 use std::time::Instant;
 
-use gpui::{Context, WeakEntity, Window, px, size};
+use gpui::{Context, WeakEntity, Window};
 
 use crate::pip::geometry::RESIZE_MS;
 use crate::pip::rules::Box2;
@@ -29,21 +29,15 @@ impl Player {
         }
         let Some(pip) = self.inner.pip.as_ref() else { return };
         let (x, y, width, height) = pip.frame();
-        // Ancrée : la carte glisse de là où elle est (son coin tenu ne bouge pas) ; flottante : la
-        // taille seule (le compositeur tient son coin).
-        let from = match pip.is_docked() {
-            true => Box2 { x, y, width, height },
-            false => Box2 { width, height, ..to },
-        };
+        // La carte glisse de là où elle est (son coin tenu ne bouge pas).
+        let from = Box2 { x, y, width, height };
         // Un glissement en cours tient sa chaîne d'images : elle mènera aussi celui-ci.
         let chained = pip
             .glide
             .replace(Some(Flight::new(from, to, RESIZE_MS, AfterFlight::Land)))
             .is_some();
         pip.request(&to);
-        if pip.is_docked() {
-            docked::remember(pip.spot_at(&to), cx); // la place de la taille choisie
-        }
+        docked::remember_place(pip.place_at(&to), cx); // la place de la taille choisie
         if !chained {
             self.host_frame(cx, Self::glide_frame);
         }
@@ -55,17 +49,13 @@ impl Player {
         let Some(mut glide) = *pip.glide.borrow() else { return };
         let (at, arrived) = glide.step(Instant::now());
         *pip.glide.borrow_mut() = (!arrived).then_some(glide);
-        if pip.is_docked() {
-            let at = Box2 {
-                x: at.x.round(),
-                y: at.y.round(),
-                width: at.width.round(),
-                height: at.height.round(),
-            };
-            self.place_card(at, cx);
-        } else {
-            window.resize(size(px(at.width.round() as f32), px(at.height.round() as f32)));
-        }
+        let at = Box2 {
+            x: at.x.round(),
+            y: at.y.round(),
+            width: at.width.round(),
+            height: at.height.round(),
+        };
+        self.place_card(at, cx);
         // La demande part avec le dépôt suivant de la fenêtre : qu'il y en ait un.
         window.refresh();
         if !arrived {

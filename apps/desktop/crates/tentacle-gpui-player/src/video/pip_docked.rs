@@ -18,7 +18,7 @@ use crate::pip::{AfterFlight, PipSnapshot, PipView, PipWindow, docked};
 
 use super::super::pip_link::close_window;
 use super::super::player::Player;
-use super::{last_corner, screen};
+use super::screen;
 
 /// Le popup lui-même : ses options, sa taille tenue à celle de la fenêtre, sa perte.
 #[path = "pip_popup.rs"]
@@ -80,8 +80,9 @@ impl Player {
         if home.slot.width < 1.0 || home.slot.height < 1.0 || self.inner.surface.is_none() {
             return false;
         }
-        let spot = docked::remembered(cx);
-        let pip = PipWindow::adopt_docked(&anchor, home.slot, video, self.inner.picture_aspect(), home.scale, spot);
+        let remembered = (docked::remembered_place(cx), docked::remembered(cx));
+        let aspect = self.inner.picture_aspect();
+        let pip = PipWindow::adopt_docked(&anchor, home.slot, video, aspect, home.scale, remembered);
         trace_home("ouverture", &home, &pip.card());
         let (card, grips) = (bounds(&pip.card()), pip.corner().grips());
         let options = popup::options(parent, home.size);
@@ -127,13 +128,10 @@ impl Player {
         true
     }
 
-    /// La fenêtre dont les dépôts portent la place de la vidéo prêtée : celle de l'application
-    /// (ancrée), la fenêtre PiP (flottante).
+    /// La fenêtre dont les dépôts portent la place de la vidéo prêtée : celle de l'application.
     fn pip_host_window(&self) -> Option<AnyWindowHandle> {
-        match self.inner.pip.as_ref()?.is_docked() {
-            true => screen::parent().map(|(window, _)| window),
-            false => self.pip_window.map(Into::into),
-        }
+        self.inner.pip.as_ref()?;
+        screen::parent().map(|(window, _)| window)
     }
 
     /// `step` sera appelé à la prochaine image de la fenêtre hôte, qui en dessinera une. Armé au
@@ -207,7 +205,7 @@ impl Player {
 
     /// La main porte la carte : son coin haut-gauche demandé, gardé dans la zone de la page.
     pub(crate) fn pip_carried(&mut self, x: f64, y: f64, cx: &mut Context<Self>) {
-        let Some(pip) = self.inner.pip.as_ref().filter(|pip| pip.is_docked()) else {
+        let Some(pip) = self.inner.pip.as_ref() else {
             return;
         };
         if pip.flight.borrow().is_some() || pip.swap.get().is_some() {
@@ -220,10 +218,10 @@ impl Player {
 
     /// Un geste est fini (carte lâchée, bord lâché) : sa place est retenue sur l'appareil.
     pub(crate) fn pip_dropped(&mut self, cx: &mut Context<Self>) {
-        let Some(pip) = self.inner.pip.as_ref().filter(|pip| pip.is_docked()) else {
+        let Some(pip) = self.inner.pip.as_ref() else {
             return;
         };
-        docked::remember(pip.spot_at(&pip.card()), cx);
+        docked::remember_place(pip.place_at(&pip.card()), cx);
         self.show_card(cx);
     }
 
@@ -232,7 +230,7 @@ impl Player {
     /// en plein vol, c'est l'arrivée de l'image qui change de place.
     pub fn pip_home_changed(&mut self, cx: &mut Context<Self>) {
         let (home, aspect) = (screen::home(), self.inner.picture_aspect());
-        let Some(pip) = self.inner.pip.as_ref().filter(|pip| pip.is_docked()) else {
+        let Some(pip) = self.inner.pip.as_ref() else {
             return;
         };
         if home.slot.width < 1.0 || home.slot.height < 1.0 {
@@ -256,25 +254,5 @@ impl Player {
         let px = self.inner.surface.as_deref_mut().and_then(|s| s.fit_lent());
         self.show_card(cx);
         self.settle_pip_soon(px, cx);
-    }
-
-    /// Le bouton d'ancrage : épingler dans la fenêtre de l'application, ou détacher (la
-    /// superposition dans un coin de l'écran, au-dessus des autres fenêtres). Sur place.
-    pub(crate) fn switch_pip_mode(&mut self, docked: bool, cx: &mut Context<Self>) {
-        let Some(pip) = self.inner.pip.as_ref() else { return };
-        if pip.is_docked() == docked || pip.flight.borrow().is_some() || pip.swap.get().is_some() {
-            return;
-        }
-        let video = pip.video_size();
-        let labels = self.pip_window.and_then(|handle| {
-            let view = handle.read(cx).ok()?;
-            Some((view.title.clone(), view.poster.clone()))
-        });
-        let (title, poster) = labels.unwrap_or_default();
-        self.pip_motion = None;
-        match docked {
-            true => self.open_pip_docked(video, title, poster, cx),
-            false => self.open_pip_linux(last_corner(), video, title, poster, cx),
-        };
     }
 }

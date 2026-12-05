@@ -1,13 +1,10 @@
-//! L'ÉCRAN du PiP de Linux. Wayland n'a pas d'écran « principal », et sans consigne le compositeur
-//! pose une superposition sur l'écran actif : la fenêtre PiP est donc DEMANDÉE sur l'écran de la
-//! fenêtre de l'application (dit par la scène à la réduction), et les bornes de sa taille (60 % de
-//! l'écran) se calculent sur lui — jamais sur le premier écran venu (sur un poste à trois écrans,
-//! un écran vertical bornait la largeur à 691 points au lieu de 1152). Une fois la fenêtre posée,
-//! l'écran qu'elle dit fait foi (`refresh_pip_area`).
+//! La FENÊTRE de l'application, telle que la scène la dit au PiP de Linux : la carte ancrée est sa
+//! surface fille (`pip_docked.rs`), posée dans sa page ; l'image s'envole de la place du lecteur
+//! dans cette fenêtre et y revient.
 
 use std::cell::Cell;
 
-use gpui::{AnyWindowHandle, App, Context, DisplayId, PlatformDisplay};
+use gpui::{AnyWindowHandle, App};
 
 use crate::pip::flight::Home;
 use crate::pip::rules::Box2;
@@ -16,8 +13,6 @@ use super::super::player::Player;
 use super::super::surface::WindowAnchor;
 
 thread_local! {
-    /// L'écran de la fenêtre de l'application à la dernière réduction.
-    static HOME: Cell<Option<(DisplayId, Box2)>> = const { Cell::new(None) };
     /// La fenêtre de l'application, telle que la scène l'a vue en dernier (à la réduction, puis à
     /// chacun de ses changements pendant le PiP) : l'envol de l'image en part et y revient.
     static WINDOW: Cell<Option<Home>> = const { Cell::new(None) };
@@ -38,48 +33,14 @@ pub(super) fn home() -> Home {
     })
 }
 
-fn area_of(display: &dyn PlatformDisplay) -> Option<Box2> {
-    let size = display.bounds().size;
-    let (width, height) = (f64::from(f32::from(size.width)), f64::from(f32::from(size.height)));
-    (width > 0.0 && height > 0.0).then_some(Box2 {
-        x: 0.0,
-        y: 0.0,
-        width,
-        height,
-    })
-}
-
-/// Où ouvrir la fenêtre PiP : l'écran de l'application s'il est encore branché (et son rectangle) ;
-/// sinon au choix du compositeur, les bornes sur le premier écran connu en attendant le sien.
-pub(super) fn target(cx: &App) -> (Option<DisplayId>, Box2) {
-    let displays = cx.displays();
-    if let Some((id, area)) = HOME.with(Cell::get)
-        && displays.iter().any(|display| display.id() == id)
-    {
-        return (Some(id), area);
-    }
-    let guess = displays.first().and_then(|display| area_of(display.as_ref()));
-    (
-        None,
-        guess.unwrap_or(Box2 {
-            x: 0.0,
-            y: 0.0,
-            width: 1920.0,
-            height: 1080.0,
-        }),
-    )
-}
-
 impl Player {
     /// La scène dit la fenêtre de l'application — à la réduction (avant de quitter le plein écran),
-    /// puis à chacun de ses changements pendant le PiP : son écran (le PiP s'y ouvre), son état
+    /// puis à chacun de ses changements pendant le PiP : son état
     /// (plein écran, agrandie, flottante), sa taille, son échelle, et le cadre du lecteur — toute
     /// la fenêtre sous son bandeau de `band` points.
-    pub fn pip_home(window: &gpui::Window, band: f64, cx: &App) {
+    pub fn pip_home(window: &gpui::Window, band: f64, _cx: &App) {
         use crate::pip::flight::HomeState;
-        let display = window.display(cx);
         PARENT.with(|parent| parent.set(WindowAnchor::of(window).map(|anchor| (window.window_handle(), anchor))));
-        HOME.with(|home| home.set(display.and_then(|d| Some((d.id(), area_of(d.as_ref())?)))));
         let (fullscreen, size) = (window.is_fullscreen(), window.viewport_size());
         let (width, height) = (f64::from(f32::from(size.width)), f64::from(f32::from(size.height)));
         let band = if fullscreen { 0.0 } else { band };
@@ -99,20 +60,5 @@ impl Player {
             scale: f64::from(window.scale_factor()),
         };
         WINDOW.with(|window| window.set(Some(home)));
-    }
-
-    /// L'écran où la fenêtre PiP est vraiment posée : les bornes de taille en dépendent.
-    pub(super) fn refresh_pip_area(&mut self, cx: &mut Context<Self>) {
-        let Some(handle) = self.pip_window else { return };
-        if self.inner.pip.as_ref().is_some_and(|pip| pip.is_docked()) {
-            return; // ancrée : ses bornes sont celles de la fenêtre de l'application
-        }
-        let area = handle
-            .update(cx, |_, window, cx| window.display(cx).and_then(|d| area_of(d.as_ref())))
-            .ok()
-            .flatten();
-        if let (Some(area), Some(pip)) = (area, self.inner.pip.as_ref()) {
-            pip.set_area(area);
-        }
     }
 }

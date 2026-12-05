@@ -1,8 +1,8 @@
-//! Les GESTES de la fenêtre PiP hors de ses boutons : un appui sur l'image (glisser la fenêtre —
-//! Linux : vers un autre coin, au lâcher —, double clic : revenir au lecteur), la molette (la
-//! taille), Espace (pause). Chacun part au lecteur par le canal de la vue.
+//! Les GESTES de la fenêtre PiP hors de ses boutons : un appui sur l'image (glisser la fenêtre ;
+//! ancrée, porter la carte — double clic : revenir au lecteur), la molette (la taille), Espace
+//! (pause). Chacun part au lecteur par le canal de la vue.
 
-use gpui::{Context, KeyDownEvent, MouseDownEvent, MouseUpEvent, Pixels, ScrollDelta, ScrollEvent, Size, Window};
+use gpui::{Context, KeyDownEvent, MouseDownEvent, Pixels, ScrollDelta, ScrollEvent, Size, Window};
 
 use super::geometry::{wheel_factor, wheel_lines};
 use super::view::PipView;
@@ -39,32 +39,17 @@ impl PipView {
             if let Some(anchor) = crate::video::surface::WindowAnchor::of(window) {
                 super::windows_hooks::begin_drag(anchor.hwnd());
             }
-            #[cfg(target_os = "linux")]
-            {
-                let _ = window;
-                self.drag_from = Some(event.position);
-            }
+            // Linux : jamais détachée (`rules::detaches`).
             #[cfg(not(any(windows, target_os = "linux")))]
             window.start_window_move();
+            #[cfg(target_os = "linux")]
+            let _ = window;
         }
         // Ancrée : la main porte la carte DANS la fenêtre de l'application (Linux :
         // `view_carry.rs` ; macOS : `view_hand.rs`).
         #[cfg(any(target_os = "linux", target_os = "macos"))]
         if self.docked && event.click_count < 2 {
             self.begin_carry(event.position);
-        }
-    }
-
-    /// Linux : le glisser lâché (même hors de la fenêtre : Wayland la garde pendant l'appui) ; au-delà
-    /// d'un seuil, le lecteur choisit le coin visé.
-    pub(super) fn on_up(&mut self, event: &MouseUpEvent, _: &mut Window, _: &mut Context<Self>) {
-        let Some(from) = self.drag_from.take() else { return };
-        let (dx, dy) = (
-            f64::from(f32::from(event.position.x - from.x)),
-            f64::from(f32::from(event.position.y - from.y)),
-        );
-        if dx.abs().max(dy.abs()) > 24.0 {
-            self.signal(PipSignal::Dragged(dx, dy));
         }
     }
 

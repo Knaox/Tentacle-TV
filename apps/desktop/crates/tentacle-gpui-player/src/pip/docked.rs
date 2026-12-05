@@ -1,15 +1,24 @@
 //! Le PiP ANCRÉ (Linux, macOS) — règles pures. L'image réduite vit DANS la fenêtre de l'application :
 //! une « carte » (l'image et son cadre) posée dans la zone de la page, qu'elle ne quitte jamais et
-//! où la main la déplace librement. Sa place est retenue comme une PART de la course libre sur
-//! chaque axe (0 : à gauche, en haut ; 1 : à droite, en bas) — fenêtre redimensionnée, une carte
-//! rangée dans un coin y reste, une carte posée ailleurs garde ses proportions. Jamais des points
-//! d'écran : un client Wayland ignore où est sa fenêtre, et la carte est une surface FILLE de la
-//! fenêtre, qui la suit d'elle-même (Linux : une sous-surface et un popup ; macOS : une fenêtre
-//! fille, `macos_docking.rs`).
+//! où la main la déplace librement. Jamais des points d'écran : un client Wayland ignore où est sa
+//! fenêtre, et la carte est une surface FILLE de la fenêtre, qui la suit d'elle-même (Linux : une
+//! sous-surface et un popup ; macOS : une fenêtre fille, `macos_docking.rs`).
 //!
-//! ⚠️ La clé `tentacle_pip_docked_spot` traverse le stockage de l'appareil (`"x,y"`, quatre
-//! décimales) : ni renommée, ni reformatée. La référence (Electron) n'en avait pas — son PiP
-//! ancré ne quittait pas son coin.
+//! Deux façons de retenir la place :
+//! - macOS : une PART de la course libre sur chaque axe (`Spot` ; 0 : à gauche, en haut ; 1 : à
+//!   droite, en bas) ;
+//! - Linux (05/12/2026, demande de Damien : « bouger le PiP où on veut dans l'app sans jamais
+//!   forcer un emplacement, ne doit jamais déborder de la page ») : la carte se pose EXACTEMENT où
+//!   la main la lâche — ni aimant vers un coin, ni place préférée —, retenue par axe comme son
+//!   ÉCART AU BORD LE PLUS PROCHE (`Place`). Fenêtre rapetissée, agrandie, en plein écran, la carte
+//!   suit ce bord à la même distance ; elle n'est repoussée que si elle n'y tient plus, et revient
+//!   à sa place quand la zone le permet de nouveau. Le PiP qui grandit garde ce coin immobile.
+//!   La carte n'est jamais plus grande que la zone moins ses marges (`fit`). Règle commune à tout
+//!   PiP de Linux, Wayland comme X11.
+//!
+//! ⚠️ Les clés `tentacle_pip_docked_spot` (`"x,y"`, quatre décimales) et `tentacle_pip_docked_place`
+//! (`"r24,b0"`) traversent le stockage de l'appareil : ni renommées, ni reformatées. La référence
+//! (Electron) n'en avait pas — son PiP ancré ne quittait pas son coin.
 
 use gpui::App;
 use tentacle_gpui_kit::device;
@@ -17,6 +26,7 @@ use tentacle_gpui_kit::device;
 use super::rules::Box2;
 
 const SPOT_KEY: &str = "tentacle_pip_docked_spot";
+const PLACE_KEY: &str = "tentacle_pip_docked_place";
 
 /// La place de la carte : la part de la course libre, par axe.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -67,6 +77,7 @@ pub fn clamp(zone: &Box2, card: (f64, f64), margin: f64, at: (f64, f64)) -> (f64
 }
 
 /// La place que dit un coin haut-gauche ; un axe sans course garde la part de `before`.
+#[cfg_attr(target_os = "linux", allow(dead_code))]
 pub fn spot_of(zone: &Box2, card: (f64, f64), margin: f64, at: (f64, f64), before: Spot) -> Spot {
     let (rx, ry) = run(zone, card, margin);
     let part = |value: f64, start: f64, run: f64, kept: f64| {
@@ -84,6 +95,7 @@ pub fn spot_of(zone: &Box2, card: (f64, f64), margin: f64, at: (f64, f64), befor
 
 /// Le coin de la zone qui « tient » la carte (le plus proche) : `(à droite, en bas)`. Ses bords
 /// d'en face se tirent, elle grandit vers le milieu de la fenêtre.
+#[cfg_attr(target_os = "linux", allow(dead_code))]
 pub fn held(spot: Spot) -> (bool, bool) {
     (spot.x >= 0.5, spot.y >= 0.5)
 }
@@ -123,6 +135,7 @@ fn parse(raw: Option<&str>) -> Option<Spot> {
     })
 }
 
+#[cfg_attr(target_os = "linux", allow(dead_code))]
 fn stored(spot: Spot) -> String {
     format!("{:.4},{:.4}", spot.x.clamp(0.0, 1.0), spot.y.clamp(0.0, 1.0))
 }
@@ -133,90 +146,28 @@ pub fn remembered(cx: &App) -> Spot {
 }
 
 /// Retient la place choisie par un GESTE (l'image lâchée, un bord lâché, un cran de molette).
+#[cfg_attr(target_os = "linux", allow(dead_code))]
 pub fn remember(spot: Spot, cx: &App) {
     device::set(SPOT_KEY, &stored(spot), cx);
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+#[path = "docked_place.rs"]
+mod place;
+#[cfg_attr(not(target_os = "linux"), allow(unused_imports))]
+pub use place::{Edge, Place, fit, origin_at, place_of};
 
-    const ZONE: Box2 = Box2 {
-        x: 0.0,
-        y: 40.0,
-        width: 1440.0,
-        height: 860.0,
-    };
-    const CARD: (f64, f64) = (516.0, 306.0);
-
-    #[test]
-    fn the_default_spot_is_the_bottom_right_corner() {
-        let at = origin(&ZONE, CARD, 10.0, Spot::default());
-        assert_eq!(at, (1440.0 - 516.0 - 10.0, 40.0 + 860.0 - 306.0 - 10.0));
-        assert_eq!(held(Spot::default()), (true, true));
-    }
-
-    #[test]
-    fn the_card_never_leaves_the_zone() {
-        assert_eq!(clamp(&ZONE, CARD, 10.0, (-300.0, -300.0)), (10.0, 50.0));
-        assert_eq!(clamp(&ZONE, CARD, 10.0, (5000.0, 5000.0)), (914.0, 584.0));
-        assert_eq!(clamp(&ZONE, CARD, 10.0, (400.4, 300.6)), (400.0, 301.0));
-        // Zone plus petite que la carte : collée au départ, jamais une place négative.
-        let tiny = Box2 {
-            width: 300.0,
-            height: 200.0,
-            ..ZONE
-        };
-        assert_eq!(clamp(&tiny, CARD, 10.0, (120.0, 500.0)), (10.0, 50.0));
-    }
-
-    #[test]
-    fn a_spot_survives_a_window_resize() {
-        let spot = spot_of(&ZONE, CARD, 10.0, (462.0, 50.0), Spot::default());
-        assert!((spot.x - 0.5).abs() < 0.01 && spot.y == 0.0, "{spot:?}");
-        // Fenêtre deux fois plus large : la carte reste au milieu de sa course, en haut.
-        let wide = Box2 { width: 2880.0, ..ZONE };
-        let (x, y) = origin(&wide, CARD, 10.0, spot);
-        assert!((x - (10.0 + (2880.0 - 516.0 - 20.0) / 2.0)).abs() <= 1.0 && y == 50.0);
-        // Dans un coin, elle y reste.
-        let corner = spot_of(&ZONE, CARD, 10.0, (914.0, 584.0), Spot::default());
-        assert_eq!(origin(&wide, CARD, 10.0, corner), (2880.0 - 516.0 - 10.0, 584.0));
-    }
-
-    #[test]
-    fn resizing_keeps_the_held_corner_still() {
-        let before = Box2 {
-            x: 914.0,
-            y: 584.0,
-            width: 516.0,
-            height: 306.0,
-        };
-        let grown = resized(&ZONE, &before, (676.0, 396.0), 10.0, (true, true));
-        assert_eq!((grown.x + grown.width, grown.y + grown.height), (1430.0, 890.0));
-        let left = Box2 {
-            x: 10.0,
-            y: 50.0,
-            ..before
-        };
-        let grown = resized(&ZONE, &left, (676.0, 396.0), 10.0, (false, false));
-        assert_eq!((grown.x, grown.y), (10.0, 50.0));
-    }
-
-    #[test]
-    fn the_bezel_stops_24_points_from_the_edge() {
-        // Linux : ombre 14 ; macOS : ombre 4 ; une ombre plus large que la marge : collée au bord.
-        assert_eq!(margin_for(14.0), 10.0);
-        assert_eq!(margin_for(4.0), 20.0);
-        assert_eq!(margin_for(40.0), 0.0);
-    }
-
-    #[test]
-    fn the_spot_is_stored_and_read_back() {
-        let spot = Spot { x: 0.25, y: 1.0 };
-        assert_eq!(stored(spot), "0.2500,1.0000");
-        assert_eq!(parse(Some("0.2500,1.0000")), Some(spot));
-        for bad in [None, Some(""), Some("0.5"), Some("a,b"), Some("1.5,0"), Some("NaN,0")] {
-            assert_eq!(parse(bad), None, "{bad:?}");
-        }
-    }
+/// Linux : la place retenue sur l'appareil ; jamais choisie (ou illisible) : `None`.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub fn remembered_place(cx: &App) -> Option<Place> {
+    place::parse(device::get(PLACE_KEY, cx).as_deref())
 }
+
+/// Linux : retient la place choisie par un GESTE (la carte lâchée, un bord lâché, un cran de molette).
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub fn remember_place(place: Place, cx: &App) {
+    device::set(PLACE_KEY, &place::stored(place), cx);
+}
+
+#[cfg(test)]
+#[path = "docked_tests.rs"]
+mod tests;

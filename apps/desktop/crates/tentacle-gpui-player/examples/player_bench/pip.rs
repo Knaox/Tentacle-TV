@@ -1,8 +1,8 @@
 //! L'épreuve « PiP » : la couche vidéo est PRÊTÉE à la fenêtre native puis rendue, sans que mpv le
 //! sache — même ouverture, lecture continue, HDR gardé. En banc la fenêtre PiP est ANCRÉE au coin de
 //! la fenêtre principale (hors écran) : rien ne paraît devant ; l'image à l'écran se voit sans banc.
-//! Linux : la fenêtre PiP est une superposition dans un coin de l'écran (à jouer dans un KWin
-//! virtuel) ; sa TAILLE s'y éprouve (`pip_resize.rs` : molette, bords tirés, bornes, largeur
+//! Linux : la fenêtre PiP est une carte dans la fenêtre du banc (à jouer dans un KWin virtuel) ;
+//! sa TAILLE s'y éprouve (`pip_resize.rs` : molette, bords tirés, bornes, largeur
 //! retenue), et l'ENTRÉE en PiP s'y mesure (appel, première image à la taille du PiP, gel du fil
 //! de l'interface).
 use gpui::{App, AsyncApp, WindowHandle};
@@ -20,6 +20,9 @@ mod mac;
 #[cfg(target_os = "linux")]
 #[path = "pip_place.rs"]
 mod place;
+#[cfg(target_os = "linux")]
+#[path = "pip_place_more.rs"]
+mod place_more;
 #[cfg(target_os = "linux")]
 #[path = "pip_resize.rs"]
 mod resize;
@@ -215,11 +218,10 @@ async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut R
     report.fact("sortie_apres_les_tirages (gamma / primaires)", target(cx));
     let w = diag(cx)["frame"][2].as_f64().unwrap_or(w);
 
-    // Linux : la PLACE — ancrée, la carte se porte dans la fenêtre et la suit ; flottante, un
-    // glisser franc la rouvre dans un autre coin (`pip_place.rs`).
+    // Linux : la PLACE — la carte se pose où la main la lâche, ne sort jamais de la fenêtre et
+    // suit le bord qu'elle tient (`pip_place.rs`, `pip_place_more.rs`).
     #[cfg(target_os = "linux")]
-    place::run(handle, cx, report, w, load_id).await;
-    #[cfg(not(target_os = "linux"))]
+    place::run(handle, cx, report, load_id).await;
     let _ = w;
     // Le bouton « pause » du PiP (son canal) : la lecture s'arrête, puis reprend.
     on(handle, cx, |s, _, cx| {

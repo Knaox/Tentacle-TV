@@ -35,6 +35,13 @@ pub fn safe_aspect(aspect: f64) -> f64 {
     }
 }
 
+/// Le PiP a-t-il un mode DÉTACHÉ, et son bouton (`pip_dock-glyph` / `pip_undock-glyph`) ? macOS et
+/// Windows, oui. Linux, non (05/12/2026, demande de Damien : « supprime le bouton ranger ») : un
+/// seul mode, ancré dans la page ; un mode détaché demandé s'y lit comme ancré.
+pub fn detaches() -> bool {
+    !cfg!(target_os = "linux")
+}
+
 /// La part permise de la zone, selon le mode : 60 % de l'écran flottant, 45 % de l'app ancré.
 pub fn max_share(docked: bool) -> f64 {
     if docked { MAX_SHARE_DOCKED } else { MAX_SHARE_FLOATING }
@@ -131,6 +138,11 @@ mod tests {
         width: 1512.0,
         height: 924.0,
     };
+
+    #[test]
+    fn only_linux_has_a_single_mode() {
+        assert_eq!(detaches(), !cfg!(target_os = "linux"));
+    }
 
     #[test]
     fn the_pip_goes_to_the_bottom_right_corner_at_the_margin() {
