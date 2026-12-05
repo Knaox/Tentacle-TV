@@ -12,7 +12,7 @@
 mod admin_note;
 mod composer;
 mod emoji_data;
-mod floating;
+pub(in crate::wt) mod floating;
 mod gif_tab;
 mod picker;
 mod placement;
@@ -247,7 +247,7 @@ impl Render for Chat {
         // L-5 (04/12, « je ne vois pas les emojis ou les GIF que j'envoie ») : les rafales ne se
         // dessinaient que panneau FERMÉ — or on réagit depuis le panneau ouvert. Elles se posent sous
         // lui (`bottom-24` contre `bottom-40`), sans rien saisir du pointeur.
-        let layers = floating::layers(&view, &skin);
+        let layers = floating::layers(&view, &skin, self, window, cx);
         if hidden {
             return div().absolute().size_full().children(layers).into_any_element();
         }
