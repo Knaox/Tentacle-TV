@@ -59,9 +59,10 @@ fn read_layout(value: Option<&Value>) -> ViewGridLayout {
 }
 
 fn read_thumb(value: Option<&Value>) -> ViewThumb {
-    match read_enum(value, &["square", "poster", "round"]) {
+    match read_enum(value, &["square", "poster", "round", "wide"]) {
         Some("poster") => ViewThumb::Poster,
         Some("round") => ViewThumb::Round,
+        Some("wide") => ViewThumb::Wide,
         _ => ViewThumb::Square,
     }
 }

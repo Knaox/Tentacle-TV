@@ -23,7 +23,7 @@ export const VIEW_MAX_NODES = 1500;
 
 const STYLES: readonly ViewTextStyle[] = ["body", "caption", "title", "heading"];
 const LAYOUTS: readonly ViewGridLayout[] = ["poster", "landscape", "square", "round"];
-const THUMBS: readonly ViewThumb[] = ["square", "poster", "round"];
+const THUMBS: readonly ViewThumb[] = ["square", "poster", "round", "wide"];
 const ACTION_STYLES: readonly ViewActionsStyle[] = ["buttons", "tiles"];
 const TABS_STYLES: readonly ViewTabsStyle[] = ["tabs", "segmented", "pills"];
 const FORM_ID = /^[A-Za-z0-9_-]{1,40}$/;

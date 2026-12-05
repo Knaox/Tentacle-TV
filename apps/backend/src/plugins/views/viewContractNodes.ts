@@ -45,7 +45,8 @@ export interface ViewListItem {
 
 export type ViewGridLayout = "poster" | "landscape" | "square" | "round";
 /** La forme de la vignette des lignes d'une liste : carrée (une pochette), affiche 2:3, ronde (une personne). */
-export type ViewThumb = "square" | "poster" | "round";
+/** `wide` : une vignette 16:9 (l'image d'un épisode) — additif du 05/12/2026, lu `square` par un client d'avant. */
+export type ViewThumb = "square" | "poster" | "round" | "wide";
 /** L'habit d'un bloc de gestes : des boutons, ou des TUILES pleine largeur (les entrées d'un hub). */
 export type ViewActionsStyle = "buttons" | "tiles";
 
