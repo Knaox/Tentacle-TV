@@ -60,6 +60,12 @@ pub(crate) fn nvidia() -> Option<bool> {
     CARD.get().and_then(Option::as_ref).map(|card| card.nvidia)
 }
 
+/// La carte de la page : son nom Vulkan et son pilote (NVIDIA ou non) — X11 : le périphérique EGL
+/// où mpv rend (`surface/linux_render/device.rs`).
+pub(crate) fn card() -> Option<(&'static str, bool)> {
+    CARD.get()?.as_ref().map(|card| (card.name.as_str(), card.nvidia))
+}
+
 /// `vulkan-device` pour mpv : la carte de la page — seulement s'il y a un CHOIX (plusieurs cartes).
 /// Sur un poste à une carte, rien : mpv n'a pas à valider un nom (il crée une instance Vulkan pour
 /// cela, à chaque cœur).

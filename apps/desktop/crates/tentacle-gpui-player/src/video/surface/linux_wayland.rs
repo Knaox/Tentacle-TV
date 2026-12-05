@@ -47,10 +47,9 @@ pub struct WindowAnchor {
 }
 
 impl WindowAnchor {
-    /// `None` hors Wayland : GPUI sous X11 n'a pas encore de vidéo.
+    /// `None` hors Wayland : sous X11, l'image est peinte par GPUI (`linux_render.rs`).
     pub fn of(window: &gpui::Window) -> Option<Self> {
         let RawWindowHandle::Wayland(w) = HasWindowHandle::window_handle(window).ok()?.as_raw() else {
-            eprintln!("[lecteur] fenêtre X11 : la vidéo n'y est pas encore prise en charge (Wayland seulement)");
             return None;
         };
         let RawDisplayHandle::Wayland(d) = HasDisplayHandle::display_handle(window).ok()?.as_raw() else {
