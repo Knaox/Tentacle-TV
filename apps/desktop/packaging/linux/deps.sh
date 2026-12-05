@@ -10,6 +10,10 @@
 #     au lieu de VideoToolbox, TLS par l'OpenSSL du système (`--enable-version3` : FFmpeg passe en
 #     LGPL v3, toujours sans GPL ni nonfree). Pas de NVDEC : voir plus bas ;
 #   - libplacebo : Vulkan ET OpenGL (API de rendu sous X11), glslang STATIQUE (sans shaderc) ;
+#   - X11 (06/12) : `-Dx11=disabled` RESTE — le code X11 de mpv est GPL (meson le refuse en LGPL :
+#     « Feature x11 cannot be enabled: the build is not GPL! »). Sous X11 la vidéo passe par l'API de
+#     rendu OPENGL (`-Dgl=enabled`) dans un contexte EGL sans fenêtre, peinte par GPUI
+#     (`tentacle-gpui-player/src/video/surface/linux_render.rs`) : à garder, la fin du script le vérifie ;
 #   - libass, fribidi, lcms2, uchardet : celles de la distribution (petites) ; FreeType, HarfBuzz,
 #     fontconfig, Wayland, EGL, Vulkan, audio (PipeWire, Pulse, ALSA), OpenSSL : le socle du système.
 # S'exécute DANS le conteneur (image Fedora du banc CEF : meson, ninja, cmake, en-têtes) :
@@ -115,4 +119,7 @@ for pair in "FFmpeg:$src/ffmpeg/COPYING.LGPLv3" "mpv:$src/mpv/LICENSE.LGPL" "lib
 done
 # grep -c et non -q : avec pipefail, -q coupe le tube et rend un faux négatif.
 (( $(strings "$prefix/lib/libmpv.so.2" | grep -c wlhostvk) > 0 )) || { echo "libmpv sans wlhostvk" >&2; exit 1; }
+# L'API de rendu OpenGL (la vidéo sous X11) : une phrase de `video/out/opengl/libmpv_gl.c`.
+(( $(strings "$prefix/lib/libmpv.so.2" | grep -c 'Rendering to FBO requested') > 0 )) || {
+  echo "libmpv sans l'API de rendu OpenGL (-Dgl) : pas de vidéo sous X11" >&2; exit 1; }
 echo "Chaîne Linux ($arch) prête : $prefix ($(du -sh "$prefix/lib" | cut -f1))"
