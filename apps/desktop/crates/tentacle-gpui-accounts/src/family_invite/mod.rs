@@ -82,6 +82,8 @@ fn waits_on(path: &str) -> bool {
     crate::guard::is_public(path)
         || path.starts_with("/who-is-watching")
         || path.starts_with("/watch")
+        // Le lecteur des bandes-annonces (M-11) : un lecteur aussi.
+        || path.starts_with("/trailer")
         || path.starts_with("/pair")
 }
 

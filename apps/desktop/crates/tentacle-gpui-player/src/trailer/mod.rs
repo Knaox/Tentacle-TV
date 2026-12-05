@@ -1,10 +1,11 @@
-//! La VISIONNEUSE des bandes-annonces EN LIGNE de la fiche (`TrailerModal.tsx`, `TrailerViewer.tsx`) :
-//! une modale de 880 px au plus — l'en-tête (le nom de la vidéo, la croix), la vidéo en 16:9 sur
-//! fond noir, « Ouvrir sur YouTube » toujours là (le repli quand la vidéo ne se lit pas), et le
-//! choix des vidéos quand il y en a plusieurs. La vidéo est RELAYÉE par le serveur
-//! (`trailerStream` du moteur) et jouée par le lecteur d'APERÇU, peinte par GPUI dans le cadre
-//! (une couche sous la page serait cachée par la fiche dessinée dessus) ; aucune vue web, donc
-//! aucun lecteur officiel de YouTube : sans flux relayé, la modale le dit.
+//! Le LECTEUR des bandes-annonces EN LIGNE (M-11, vague 4M : « vraiment un vrai lecteur »). Le
+//! bouton « Bande-annonce » d'une fiche du cœur ou d'une page d'extension ouvre la route
+//! `/trailer` : toute la fenêtre, comme le lecteur, la vidéo jouée par le VRAI lecteur
+//! (`video::Player`, sous la vue de GPUI) avec l'habillage du lecteur (`chrome/`) — barre de
+//! progression qui se tire, ±10 s, son et sourdine, plein écran, raccourcis, fermeture. La vidéo
+//! est RELAYÉE par le serveur (`trailerStream` du moteur) ; sans flux relayé, la scène le dit, avec
+//! « Réessayer » et « Ouvrir sur YouTube ». Jamais un rapport de lecture (`stage.rs`). L'aperçu au
+//! survol des cartes ne passe pas par ici (`preview/`).
 //!
 //! La fiche l'ouvre SANS dépendre de cette crate, par l'action nommée et ses données JSON :
 //!
@@ -22,16 +23,25 @@
 //! `videoId`) ou l'adresse d'une vidéo de `remote` ; `null` : ce que lance le bouton
 //! (`FicheTrailers.target`).
 
+mod controls;
+mod gestures;
+mod keys;
+mod render;
 mod source;
-mod view;
+mod stage;
 
-use gpui::{Action, App, AppContext};
+use gpui::{Action, App, AppContext, Global};
 use serde::Deserialize;
 use tentacle_client::{FicheTrailers, RelayedPlayback, TrailerEntry, TrailerPlayback, TrailerTarget};
-use tentacle_gpui_kit::components::modal;
+use tentacle_gpui_kit::route::{self, Chrome};
 
-/// `maxWidth={880}` de la référence.
-const MODAL_WIDTH: f32 = 880.0;
+/// L'adresse de la scène : seule dans la fenêtre, la coquille ne peint rien (`Chrome::Stage`).
+const PATH: &str = "/trailer";
+
+/// La bande-annonce demandée, en attente de sa scène.
+struct Pending(OpenTrailer);
+
+impl Global for Pending {}
 
 /// Ouvrir la visionneuse des bandes-annonces d'un titre.
 #[derive(Clone, PartialEq, Deserialize, schemars::JsonSchema, Action)]
@@ -57,11 +67,24 @@ fn default_lang() -> String {
 pub(crate) fn init(cx: &mut App) {
     #[cfg(feature = "bench")]
     bench_open(cx);
-    cx.on_action(|action: &OpenTrailer, cx| {
-        let action = action.clone();
-        modal::open(cx, MODAL_WIDTH, move |window, cx| {
-            cx.new(|cx| view::TrailerViewer::new(action, window, cx)).into()
+    route::register_with(cx, PATH, Chrome::Stage, |_, _, window, cx| {
+        let action = cx.try_global::<Pending>().map(|pending| pending.0.clone());
+        let action = action.unwrap_or_else(|| OpenTrailer {
+            item_id: String::new(),
+            title: None,
+            trailer_key: None,
+            lang: default_lang(),
         });
+        cx.new(|cx| stage::TrailerStage::new(action, window, cx)).into()
+    });
+    cx.on_action(|action: &OpenTrailer, cx| {
+        cx.set_global(Pending(action.clone()));
+        // Déjà sur la scène (une autre vidéo demandée) : elle se refait, sans empiler l'historique.
+        if route::current(cx).path == PATH {
+            route::replace(PATH, cx);
+        } else {
+            route::navigate(PATH, cx);
+        }
     });
 }
 

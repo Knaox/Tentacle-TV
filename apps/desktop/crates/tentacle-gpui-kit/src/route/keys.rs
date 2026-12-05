@@ -21,6 +21,8 @@ pub fn group_key(path: &str) -> String {
     let first = parts.next().unwrap_or("");
     match (first, parts.next()) {
         ("media", Some(id)) => format!("media/{id}"),
+        // Le lecteur des bandes-annonces (`/trailer`, M-11) est un lecteur : jamais de transition non plus.
+        ("trailer", _) => PLAYER_GROUP.to_owned(),
         _ if OUTSIDE_SHELL.contains(&first) => first.to_owned(),
         _ => "shell".to_owned(),
     }
@@ -52,6 +54,7 @@ mod tests {
         assert_eq!(group_key("/settings/playback"), "shell");
         assert_eq!(group_key("/media/abc"), "media/abc");
         assert_eq!(group_key("/watch/abc"), PLAYER_GROUP);
+        assert_eq!(group_key("/trailer"), PLAYER_GROUP);
         assert_eq!(group_key("/login"), "login");
         assert_eq!(section_key("/library/a/x"), "library/a");
         assert_eq!(section_key("/admin/users"), "admin");

@@ -6,9 +6,9 @@
 /// Cache le curseur jusqu'à son prochain mouvement. À n'appeler que fenêtre ACTIVE (le curseur
 /// est celui du système entier).
 #[cfg(target_os = "macos")]
-pub(super) fn hide_until_moved() {
+pub(crate) fn hide_until_moved() {
     objc2_app_kit::NSCursor::setHiddenUntilMouseMoves(true);
 }
 
 #[cfg(not(target_os = "macos"))]
-pub(super) fn hide_until_moved() {}
+pub(crate) fn hide_until_moved() {}

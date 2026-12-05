@@ -41,6 +41,19 @@ pub(crate) fn title_key(key: &str) -> Option<(f64, TrailerPreviewMediaType)> {
     Some((id as f64, media_type))
 }
 
+/// Bancs (`--features bench`) : `TENTACLE_BENCH_TRAILER_FILE` (un fichier ou une adresse) tient lieu de
+/// flux relayé — la scène s'éprouve sans serveur ni YouTube (qui refuse après ~150 extractions).
+pub(crate) fn bench_stream() -> Option<(String, Vec<RelayHeader>)> {
+    #[cfg(feature = "bench")]
+    if let Some(file) = std::env::var("TENTACLE_BENCH_TRAILER_FILE")
+        .ok()
+        .filter(|file| !file.is_empty())
+    {
+        return Some((file, Vec::new()));
+    }
+    None
+}
+
 /// Le flux prêt à jouer (adresse et en-têtes), sinon rien.
 pub(crate) async fn ready(
     client: &Client,
