@@ -7,7 +7,8 @@ here="$(dirname "$(readlink -f "$0")")"
 # found » (sur un terminal que personne ne voit depuis le menu). On le dit en clair, et en fenêtre.
 floor="$(sed 's/^GLIBC_//' "$here/usr/share/tentacle/glibc-floor" 2>/dev/null)"
 have="$(getconf GNU_LIBC_VERSION 2>/dev/null | sed 's/^glibc //')"
-if [ -n "$floor" ] && [ -n "$have" ] && [ "${TENTACLE_SKIP_GLIBC_CHECK:-0}" != 1 ] &&
+# `--build-info` ne fait que décrire le binaire (glibc 2.35 lui suffit) : la CI le lance sur ubuntu-22.04.
+if [ -n "$floor" ] && [ -n "$have" ] && [ "${TENTACLE_SKIP_GLIBC_CHECK:-0}" != 1 ] && [ "${1:-}" != --build-info ] &&
   awk -v a="$have" -v b="$floor" 'BEGIN { split(a, x, "."); split(b, y, "."); exit !(x[1] < y[1] || (x[1] == y[1] && x[2] < y[2])) }'; then
   msg="Tentacle TV demande la glibc $floor ou plus récente ; ce système a la $have : il faut une distribution plus récente.
 Tentacle TV needs glibc $floor or newer; this system has $have: a newer distribution is required."
