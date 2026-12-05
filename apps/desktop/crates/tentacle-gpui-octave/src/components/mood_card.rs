@@ -13,7 +13,7 @@ use tentacle_gpui_kit::theme::{self, WEIGHT_BOLD};
 use tentacle_gpui_kit::{components, engine, i18n, route, t};
 
 use super::fade;
-use super::wave::{self, Frame, Wave};
+use super::wave::{self, Frame, RoundFloor, Wave};
 use crate::data::extension::{self, Mood};
 use crate::paths;
 use crate::player::actions;
@@ -59,6 +59,13 @@ pub fn mood_artwork(mood: &Mood, side: gpui::Size<Pixels>, radius: Pixels, slide
         shift: 0.0,
         lift: 1.0,
     };
+    // La houle se referme sur les coins arrondis de la carte, pas sur le bas carré de sa boîte (M-21).
+    let (inset_left, inset_right) = (8.0 + 12.0 * slide, 16.0 - 12.0 * slide);
+    let floor = RoundFloor {
+        left: inset_left,
+        right: inset_right,
+        radius: f32::from(radius),
+    };
     div()
         .relative()
         .flex_none()
@@ -73,8 +80,11 @@ pub fn mood_artwork(mood: &Mood, side: gpui::Size<Pixels>, radius: Pixels, slide
             linear_color_stop(mood.color, 1.0),
         ))
         .children(mood.artwork_url.clone().map(|url| {
+            // Son rayon sur l'image elle-même : GPUI ne la rogne pas à celui de la carte (M-21).
             div().absolute().inset_0().opacity(0.3).child(
-                ImageBox::new(SharedString::from(format!("octave-mood-art-{}", mood.id)), Some(url)).display_size(side),
+                ImageBox::new(SharedString::from(format!("octave-mood-art-{}", mood.id)), Some(url))
+                    .display_size(side)
+                    .rounded(radius),
             )
         }))
         .child(
@@ -82,9 +92,9 @@ pub fn mood_artwork(mood: &Mood, side: gpui::Size<Pixels>, radius: Pixels, slide
                 .absolute()
                 .top_0()
                 .bottom_0()
-                .left(px(-8.0 - 12.0 * slide))
-                .right(px(-16.0 + 12.0 * slide))
-                .child(wave::bodies(waves, frame)),
+                .left(px(-inset_left))
+                .right(px(-inset_right))
+                .child(wave::bodies(waves, frame, Some(floor))),
         )
 }
 

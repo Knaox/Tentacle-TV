@@ -13,7 +13,7 @@ pub(super) struct Layer {
     pub cell: Option<[f32; 4]>,
     pub contain: bool,
     pub left: bool,
-    pub radius: Pixels,
+    pub corners: Corners<Pixels>,
     pub zoom: f32,
     /// Floutée : décodée plus petite de trois rayons, le flou la rend à la boîte (`cache_uri`) — elle
     /// la remplit telle quelle.
@@ -25,7 +25,7 @@ impl Layer {
     /// D-22). `record` : la boîte où relever la taille de l'image (la couche du dessous seule).
     pub fn paint(&self, zooms: Option<(f32, f32)>, record: Option<Entity<NearState>>) -> impl IntoElement + use<> {
         let (fetch_uri, uri) = (self.uri.clone(), self.uri.clone());
-        let (cell, contain, left, radius, zoom) = (self.cell, self.contain, self.left, self.radius, self.zoom);
+        let (cell, contain, left, corners, zoom) = (self.cell, self.contain, self.left, self.corners, self.zoom);
         let blurred = self.blurred;
         canvas(
             move |bounds, window, cx| {
@@ -59,7 +59,7 @@ impl Layer {
                         size(bounds.size.width * columns, bounds.size.height * rows),
                     );
                     if window
-                        .paint_image(bounds, sheet, Corners::all(radius), image, 0, false)
+                        .paint_image(bounds, sheet, corners, image, 0, false)
                         .is_ok()
                     {
                         let pipeline = super::pipeline(cx);
@@ -71,7 +71,7 @@ impl Layer {
                 let radii = if contain {
                     Corners::default()
                 } else {
-                    Corners::all(radius)
+                    corners
                 };
                 // Recadrée : jamais déformée, même si ses proportions ne sont pas celles de la boîte.
                 let base = if contain || blurred {

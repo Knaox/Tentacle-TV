@@ -58,7 +58,7 @@ pub fn band(band: Band, drift: f32, amplitude: f32, top: Rgba, crest: Rgba) -> i
                 linear_color_stop(top, 0.15),
                 linear_color_stop(Rgba { a: 0.0, ..top }, 1.0),
             );
-            wave::paint_body(window, band.shape(), frame, bounds, fill);
+            wave::paint_body(window, band.shape(), frame, bounds, fill, None);
             if band.crest {
                 let mut line = PathBuilder::stroke(px(1.25));
                 wave::trace(&mut line, band.shape(), frame, bounds);
