@@ -13,6 +13,8 @@ pub trait Backend {
     fn set_now_playing(&mut self, kind: Kind, now: &NowPlaying);
     fn set_playback(&mut self, playback: &Playback);
     fn set_controls(&mut self, controls: &Controls);
+    /// La pochette de `url`, téléchargée par la session (macOS : une image ; MPRIS : un fichier).
+    fn set_artwork(&mut self, _url: &str, _bytes: &[u8]) {}
 }
 
 /// `kJumpMs` : l'écart toléré en lecture avant de reposer la position.
@@ -148,6 +150,17 @@ impl Hub {
         }
     }
 
+    /// La pochette téléchargée : le système ne la montre que si elle est celle de la source montrée.
+    pub fn set_artwork(&mut self, url: &str, bytes: &[u8]) {
+        let shown = self.shown.map(|kind| match kind {
+            Kind::Video => &self.video,
+            Kind::Music => &self.music,
+        });
+        if shown.and_then(|slot| slot.now.as_ref()).and_then(|now| now.artwork_url.as_deref()) == Some(url) {
+            self.backend.set_artwork(url, bytes);
+        }
+    }
+
     /// La source à qui va une commande du système.
     pub fn target(&self, _command: Command) -> Option<Kind> {
         self.shown
@@ -156,13 +169,15 @@ impl Hub {
     fn elect(&self) -> Option<Kind> {
         let mut best: Option<(Kind, (u8, u64))> = None;
         for (kind, slot) in [(Kind::Music, &self.music), (Kind::Video, &self.video)] {
-            if !slot.claimed || slot.now.is_none() {
+            // Une fiche sans titre (la séance charge encore) ne se montre pas : jamais une carte vide.
+            if !slot.claimed || slot.now.as_ref().is_none_or(|now| now.title.is_empty()) {
                 continue;
             }
+            // Sans source qui joue : la DERNIÈRE qui a joué (M-9), sinon la dernière à avoir réclamé.
             let rank = if slot.playback.status == Status::Playing {
                 (1, slot.playing_seq)
             } else {
-                (0, slot.claim_seq)
+                (0, slot.claim_seq.max(slot.playing_seq))
             };
             if best.is_none_or(|(_, b)| rank > b) {
                 best = Some((kind, rank));

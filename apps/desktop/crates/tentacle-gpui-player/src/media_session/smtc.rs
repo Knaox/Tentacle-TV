@@ -52,6 +52,9 @@ fn command_of(button: SystemMediaTransportControlsButton) -> Option<Command> {
         SystemMediaTransportControlsButton::Stop => Some(Command::Stop),
         SystemMediaTransportControlsButton::Next => Some(Command::Next),
         SystemMediaTransportControlsButton::Previous => Some(Command::Previous),
+        // Les touches d'avance et de recul (M-9) : 10 s, comme les commandes du lecteur.
+        SystemMediaTransportControlsButton::FastForward => Some(Command::SeekBy(super::SKIP_MS)),
+        SystemMediaTransportControlsButton::Rewind => Some(Command::SeekBy(-super::SKIP_MS)),
         _ => None,
     }
 }
@@ -119,6 +122,8 @@ impl SmtcBackend {
 
     fn apply_controls(&self) -> windows::core::Result<()> {
         self.smtc.SetIsNextEnabled(self.controls.next)?;
+        self.smtc.SetIsFastForwardEnabled(self.controls.seek)?;
+        self.smtc.SetIsRewindEnabled(self.controls.seek)?;
         self.smtc.SetIsPreviousEnabled(self.controls.previous)
     }
 

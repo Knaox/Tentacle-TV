@@ -4,9 +4,22 @@
 //! `useSmtc` / `useDesktopMediaControls` de la page lui disent) et la MUSIQUE d'Octave ; le moyeu
 //! (`hub.rs`) choisit laquelle le système montre. Les commandes du système arrivent sur un fil de
 //! travail : elles passent par un canal, relu sur le fil de l'interface (jamais un appel direct).
-//! Hors Windows : aucun système branché pour l'instant (macOS : à recontrôler sur le Mac).
+//! Les systèmes branchés (M-9, vague 4M) : Windows SMTC (`smtc.rs`, écrit, jamais éprouvé), macOS
+//! `MPRemoteCommandCenter` + `MPNowPlayingInfoCenter` (`macos.rs`), Linux MPRIS sur le bus de session
+//! (`mpris.rs`). Les touches de VOLUME et de muet restent au système : jamais détournées.
 
+mod artwork;
 mod hub;
+#[cfg(target_os = "macos")]
+mod macos;
+#[cfg(target_os = "macos")]
+mod macos_artwork;
+#[cfg(target_os = "linux")]
+mod mpris;
+#[cfg(target_os = "linux")]
+mod mpris_art;
+#[cfg(target_os = "linux")]
+mod mpris_iface;
 #[cfg(windows)]
 mod smtc;
 
@@ -36,7 +49,13 @@ pub enum Command {
     Previous,
     /// Une position ABSOLUE, en millisecondes.
     Seek(f64),
+    /// Avancer (positif) ou reculer (négatif), en millisecondes : touches d'avance et de recul.
+    SeekBy(f64),
 }
+
+/// L'écart d'une touche d'avance ou de recul sans durée donnée par le système (10 s, comme les
+/// commandes du lecteur).
+pub const SKIP_MS: f64 = 10_000.0;
 
 /// Ce qui joue : titre, « artiste » (vidéo : la série, « S01E02 »), album, pochette.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -90,11 +109,14 @@ struct MediaSession {
     video: Option<Handler>,
     music: Option<Handler>,
     clock: Instant,
+    /// La pochette demandée en dernier (`artwork.rs`).
+    artwork_asked: Option<String>,
 }
 
 impl Global for MediaSession {}
 
 /// Sans système branché : le moyeu tourne à vide.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 struct NullBackend;
 
 impl Backend for NullBackend {
@@ -107,9 +129,12 @@ impl Backend for NullBackend {
 
 /// Branche la session du système sur la fenêtre principale `window` (une fois par app).
 pub fn install(window: &Window, cx: &mut App) {
-    if cx.has_global::<MediaSession>() {
-        return;
+    if !cx.has_global::<MediaSession>() {
+        start(Some(window), cx);
     }
+}
+
+fn start(window: Option<&Window>, cx: &mut App) {
     let (tx, mut rx) = unbounded::<Command>();
     let backend = system_backend(window, tx);
     cx.set_global(MediaSession {
@@ -117,6 +142,7 @@ pub fn install(window: &Window, cx: &mut App) {
         video: None,
         music: None,
         clock: Instant::now(),
+        artwork_asked: None,
     });
     cx.spawn(async move |cx| {
         while let Some(command) = rx.next().await {
@@ -127,16 +153,45 @@ pub fn install(window: &Window, cx: &mut App) {
 }
 
 #[cfg(windows)]
-fn system_backend(window: &Window, tx: UnboundedSender<Command>) -> Box<dyn Backend> {
-    match crate::video::surface::WindowAnchor::of(window).and_then(|a| smtc::SmtcBackend::open(a.hwnd(), tx)) {
+fn system_backend(window: Option<&Window>, tx: UnboundedSender<Command>) -> Box<dyn Backend> {
+    match window.and_then(crate::video::surface::WindowAnchor::of).and_then(|a| smtc::SmtcBackend::open(a.hwnd(), tx)) {
         Some(backend) => Box::new(backend),
         None => Box::new(NullBackend),
     }
 }
 
-#[cfg(not(windows))]
-fn system_backend(_: &Window, _: UnboundedSender<Command>) -> Box<dyn Backend> {
+#[cfg(target_os = "macos")]
+fn system_backend(_: Option<&Window>, tx: UnboundedSender<Command>) -> Box<dyn Backend> {
+    Box::new(macos::NowPlayingBackend::new(tx))
+}
+
+#[cfg(target_os = "linux")]
+fn system_backend(_: Option<&Window>, tx: UnboundedSender<Command>) -> Box<dyn Backend> {
+    match mpris::MprisBackend::open(tx) {
+        Some(backend) => Box::new(backend),
+        None => Box::new(NullBackend),
+    }
+}
+
+#[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
+fn system_backend(_: Option<&Window>, _: UnboundedSender<Command>) -> Box<dyn Backend> {
     Box::new(NullBackend)
+}
+
+/// La session pour une source qui n'a pas de fenêtre sous la main (Octave) ; `false` : pas encore
+/// (à redemander). Hors Windows le système ne demande aucune fenêtre ; sous Windows, SMTC se rattache à
+/// la première fenêtre de l'app — introuvable pendant sa propre mise à jour, d'où le « pas encore ».
+pub fn ensure(cx: &mut App) -> bool {
+    if cx.has_global::<MediaSession>() {
+        return true;
+    }
+    #[cfg(not(windows))]
+    start(None, cx);
+    #[cfg(windows)]
+    if let Some(handle) = cx.windows().into_iter().next() {
+        let _ = handle.update(cx, |_, window, cx| install(window, cx));
+    }
+    cx.has_global::<MediaSession>()
 }
 
 /// La commande va au gestionnaire de la source montrée (retiré le temps de l'appel : il peut
@@ -196,7 +251,11 @@ pub fn release(kind: Kind, cx: &mut App) {
 }
 
 pub fn set_now_playing(kind: Kind, now: NowPlaying, cx: &mut App) {
+    let artwork = now.artwork_url.clone();
     with(cx, |session| session.hub.set_now_playing(kind, now));
+    if cx.has_global::<MediaSession>() {
+        artwork::want(artwork.as_deref(), cx);
+    }
 }
 
 pub fn set_playback(kind: Kind, playback: Playback, cx: &mut App) {

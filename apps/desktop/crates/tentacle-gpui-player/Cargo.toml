@@ -29,6 +29,7 @@ smallvec = "1"
 # sur son environnement tokio, comme les images du kit.
 reqwest = { workspace = true }
 tokio = { workspace = true }
+log = { workspace = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "=0.6.5"
@@ -52,6 +53,8 @@ windows = { version = "=0.62.2", features = ["Win32_Devices_Display", "Win32_Fou
 wayland-client = "=0.31.15"
 wayland-backend = { version = "=0.3.17", features = ["client_system", "dlopen"] }
 wayland-protocols = { version = "=0.32.13", features = ["client"] }
+# MPRIS, les touches média sous Linux (M-9) : la version que GPUI tire déjà (`ashpd`), sur `async-io`.
+zbus = { version = "=5.19.0", default-features = false, features = ["async-io"] }
 
 [dev-dependencies]
 # Le banc du lecteur (`examples/player_bench/`) : un binaire à lui, jamais livré.
