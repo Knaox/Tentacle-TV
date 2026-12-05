@@ -1130,6 +1130,39 @@ model MusicSearchHistory {
   @@map("music_search_history")
 }
 
+/// 1.50.0 (`music.enrich`, vague 4M) : ENRICHIR une playlist, par COMPTE (`music/suggestions/enrich/`, contrat
+/// `musicSuggestions.ts`). `suggestionsJson` = les suggestions tirées (le titre en instantané, son ancre, ses
+/// écoutes complètes, « gardée ») ; `recentJson` = les clés des tirages d'avant (« Autres suggestions » n'y
+/// revient pas tout de suite). Rien n'est jamais écrit dans la playlist de Jellyfin : couper Enrichir ne lui
+/// change rien. Identifiants sans tirets, en minuscules.
+model MusicPlaylistEnrich {
+  userId          String
+  playlistId      String
+  enabled         Boolean
+  suggestionsJson String
+  recentJson      String
+  drawnAt         DateTime?
+  updatedAt       DateTime  @updatedAt
+
+  @@id([userId, playlistId])
+  @@index([playlistId])
+  @@map("music_playlist_enrich")
+}
+
+/// 1.50.0 (`music.enrich`) : « Ne plus proposer » — un titre que le compte ne veut plus voir SUGGÉRÉ, ni par
+/// Enrichir ni par la lecture continue. `trackKey` = la clé du titre (`jf:…`, `ext:…`) ; `identity` = son titre
+/// et son premier artiste normalisés, pour l'écarter aussi sous une autre clé (une autre parution, la
+/// bibliothèque après l'extension).
+model MusicSuggestionBlock {
+  userId    String
+  trackKey  String
+  identity  String
+  createdAt DateTime @default(now())
+
+  @@id([userId, trackKey])
+  @@map("music_suggestion_blocks")
+}
+
 /// La CONNEXION RAPIDE (`quickConnect/`) : le registre des sessions de COMPTE
 /// ouvertes par code — de quoi les lister et les révoquer (supprimer l'appareil
 /// chez Jellyfin tue son jeton). Jamais un jeton : son empreinte seulement. Une
