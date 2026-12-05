@@ -13,6 +13,7 @@ use super::super::constants::{WT_CHAT_MAX_LENGTH, WT_TYPING_IDLE_MS, WT_TYPING_R
 use super::super::messages::WtServerMessage;
 use super::super::reaction_bursts::WtGifRef;
 use super::super::server::runtime as server;
+use super::outbox::{Held, Outbox, offer};
 use super::state::{ChatState, FloatingReaction};
 use super::view::chat_view;
 use crate::context::CoreContext;
@@ -29,7 +30,10 @@ const TYPING_PRUNE_MS: u64 = 1_000;
 #[derive(Default)]
 pub struct WtChat {
     pub(super) state: ChatState,
-    rates: BTreeMap<&'static str, WtRateBucket>,
+    pub(super) rates: BTreeMap<&'static str, WtRateBucket>,
+    /// Les réactions et GIF au-delà du débit, et le réveil qui les fera partir (`outbox.rs`).
+    pub(super) outbox: Outbox,
+    pub(super) draining: [Option<TaskHandle>; 2],
     seq: u64,
     /// Ce que CET appareil dit de sa frappe.
     typing_active: bool,
@@ -38,7 +42,7 @@ pub struct WtChat {
     pruning: Option<TaskHandle>,
 }
 
-fn say(context: &CoreContext) {
+pub(super) fn say(context: &CoreContext) {
     let view = chat_view(context);
     context
         .events
@@ -66,6 +70,12 @@ pub fn on_room(context: &CoreContext, group_id: Option<&str>) {
             open: chat.state.open,
             ..ChatState::default()
         };
+        // Ce qui attendait était pour l'autre groupe.
+        chat.outbox.clear();
+        chat.draining
+            .iter_mut()
+            .filter_map(Option::take)
+            .for_each(|handle| handle.cancel());
         true
     });
     if changed {
@@ -195,17 +205,21 @@ pub fn send_text(context: &CoreContext, text: &str) -> bool {
     server::send(context, &json!({ "type": "wt:chat", "text": trimmed }))
 }
 
+/// Une réaction ; au-delà du débit elle attend son jeton (`outbox.rs`) ; `false` : file pleine ou canal fermé.
 pub fn send_reaction(context: &CoreContext, emoji: &str) -> bool {
-    allow(context, WtChatRateKind::Reaction, "reaction")
-        && server::send(context, &json!({ "type": "wt:reaction", "emoji": emoji }))
+    offer(
+        context,
+        Held::Reaction,
+        json!({ "type": "wt:reaction", "emoji": emoji }),
+    )
 }
 
 pub fn send_gif(context: &CoreContext, gif: &WtGifRef) -> bool {
-    allow(context, WtChatRateKind::Gif, "gif")
-        && server::send(
-            context,
-            &json!({ "type": "wt:gif", "url": gif.url, "w": gif.w, "h": gif.h }),
-        )
+    offer(
+        context,
+        Held::Gif,
+        json!({ "type": "wt:gif", "url": gif.url, "w": gif.w, "h": gif.h }),
+    )
 }
 
 pub fn set_open(context: &CoreContext, open: bool) {
