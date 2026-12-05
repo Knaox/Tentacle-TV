@@ -12,6 +12,9 @@ pub fn prepare_process() {
     #[cfg(target_os = "macos")]
     font_smoothing::disable_for_this_app();
     pin_bundled_vulkan();
+    // X11 : une échelle que GPUI ne lit pas le ferait paniquer à l'ouverture (`x11_scale.rs`).
+    #[cfg(target_os = "linux")]
+    crate::x11_scale::sanitize();
 }
 
 /// La GRAISSE du texte de la référence : la page de CEF est en `-webkit-font-smoothing:

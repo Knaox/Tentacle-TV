@@ -61,6 +61,8 @@ mod update;
 mod update_ui;
 mod vault;
 mod witness;
+#[cfg(target_os = "linux")]
+mod x11_scale;
 
 use gpui::{
     App, AppContext, Bounds, TitlebarOptions, WindowBackgroundAppearance, WindowBounds, WindowKind, WindowOptions,
