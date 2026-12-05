@@ -83,4 +83,6 @@ pub const SERVER_CAPABILITIES: &[(&str, &str)] = &[
     ("account.quickConnect", "1.50.0"),
     ("family.adminFamilies", "1.50.0"),
     ("music.newTracksPlace", "1.50.0"),
+    ("music.suggestions", "1.50.0"),
+    ("music.enrich", "1.50.0"),
 ];
