@@ -127,6 +127,20 @@ describe("lecture continue", () => {
     r.off();
   });
 
+  it("le réseau revenu (porte rallumée) redemande sur le même titre", async () => {
+    // Un paquet complet au retour : la file n'est plus près de sa fin, pas de 3e demande.
+    const replies: Array<MusicTrack[] | null> = [null, tracksOf("s1", "s2", "s3", "s4", "s5")];
+    const r = rig(async () => replies.shift() ?? null);
+    await playAndSound(r, tracksOf("a"));
+    expect(r.fetch).toHaveBeenCalledTimes(1);
+    r.toggle(false);
+    r.toggle(true);
+    await flush();
+    expect(r.fetch).toHaveBeenCalledTimes(2);
+    expect(r.upcomingKeys()).toEqual(["jf:s1", "jf:s2", "jf:s3", "jf:s4", "jf:s5"]);
+    r.off();
+  });
+
   it("une requête qui échoue (exception) compte comme une panne", async () => {
     const r = rig(async () => {
       throw new Error("réseau");

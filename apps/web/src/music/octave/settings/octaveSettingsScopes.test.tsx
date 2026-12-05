@@ -34,6 +34,8 @@ vi.mock("../../../theme/useLiquidGlass", () => ({ useLiquidGlass: () => ({ toggl
 vi.mock("../mode/useOctaveAvailability", () => ({ useOctaveAvailability: () => ({ available: true, settled: true }) }));
 vi.mock("../offline/offlineSurfaceContext", () => ({ useOfflineSurface: () => ({ library: true }) }));
 vi.mock("../../../downloads/backgroundTransfersStore", () => ({ useBackgroundTransfers: () => true, setBackgroundTransfers: async () => undefined }));
+// « Lecture continue » (M-17) lit la capacité du serveur : hors sujet ici (la portée des groupes).
+vi.mock("./ContinuousPlaySetting", () => ({ ContinuousPlaySetting: () => null }));
 vi.mock("../profiles", () => ({
   OctaveProfilesSettings: ({ badge }: { badge?: ReactNode }) => <section data-title="settings.profiles">{badge}</section>,
 }));

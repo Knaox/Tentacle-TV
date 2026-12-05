@@ -24,7 +24,7 @@ import {
   type SuggestionAsk,
 } from "@tentacle-tv/shared/octave";
 
-/** La requête au serveur : `null` en cas d'échec (réseau, serveur), une liste (vide comprise) sinon. */
+/** La requête au serveur (`fetchMusicSuggestions`) : `null` en cas d'échec (réseau, serveur), une liste (vide comprise) sinon. */
 export type SuggestionFetch = (ask: SuggestionAsk) => Promise<readonly MusicTrack[] | null>;
 
 export interface ContinuousPlayDeps {
@@ -47,6 +47,7 @@ export function followQueueWithSuggestions(player: OctavePlayer, deps: Continuou
   let misses = 0;
   let waitUid: string | null = null;
   let context = "";
+  let wasEnabled = false;
 
   const remember = (keys: readonly string[]) => {
     for (const key of keys) proposed.add(key);
@@ -57,6 +58,12 @@ export function followQueueWithSuggestions(player: OctavePlayer, deps: Continuou
     const snap = player.snapshot.get();
     const queue = snap.queue;
     const enabled = deps.enabled();
+    // Rallumée (réglage, réseau revenu, capacité connue) : les pannes d'avant ne comptent plus (contrat, règle 5).
+    if (enabled && !wasEnabled) {
+      misses = 0;
+      waitUid = null;
+    }
+    wasEnabled = enabled;
     if (!enabled || queue.repeat !== "off") {
       const dropped = dropSuggestions(queue);
       if (dropped !== queue) {
@@ -110,5 +117,32 @@ export function followQueueWithSuggestions(player: OctavePlayer, deps: Continuou
   return () => {
     offSnapshot();
     offEnabled();
+  };
+}
+
+/**
+ * La PORTE de la lecture continue pour un client : le réglage, la capacité `music.suggestions` et le réseau, posés par
+ * l'application (`set`, depuis ses crochets), lus et suivis par `followQueueWithSuggestions`.
+ */
+export interface ContinuousGate {
+  enabled: () => boolean;
+  subscribe: (listener: () => void) => () => void;
+  set: (on: boolean) => void;
+}
+
+export function createContinuousGate(): ContinuousGate {
+  let on = false;
+  const listeners = new Set<() => void>();
+  return {
+    enabled: () => on,
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    set: (next) => {
+      if (next === on) return;
+      on = next;
+      for (const listener of [...listeners]) listener();
+    },
   };
 }

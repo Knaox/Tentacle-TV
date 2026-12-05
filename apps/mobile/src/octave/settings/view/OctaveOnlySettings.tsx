@@ -13,7 +13,7 @@ import { SettingsChoiceRow, SettingsSection } from "@/components/settings";
 import { useAccountKeepRight, useOfflineProfileSession } from "@/offline/rights/useOfflineOwner";
 import { useOfflineMode } from "@/offline/useOfflineMode";
 import { useThemeMode } from "@/theme";
-import { octaveAutoSync, octaveLiquidGlass, octaveSkipLaunchPin, octaveTheme } from "../octaveSettings";
+import { octaveAutoSync, octaveContinuous, octaveLiquidGlass, octaveSkipLaunchPin, octaveTheme } from "../octaveSettings";
 import { autoSyncRowShown } from "../settingsRights";
 import { CrossfadeRows } from "./CrossfadeRows";
 import { RetestConnectionRow } from "./RetestConnectionRow";
@@ -23,6 +23,7 @@ export const OctaveOnlySettings = memo(function OctaveOnlySettings() {
   const { t } = useTranslation(["octaveShell", "musicOffline"]);
   // Hors ligne, la section « Hors ligne » (et son « Retester la connexion ») passe en tête : c'est ce qu'on vient y chercher.
   const offline = useOfflineMode();
+  const continuous = useServerCapability("music.suggestions");
   return (
     <>
       {offline && <OfflineSection />}
@@ -30,7 +31,8 @@ export const OctaveOnlySettings = memo(function OctaveOnlySettings() {
         <AppearanceRows />
       </SettingsSection>
       <SettingsSection title={t("octaveShell:crossfade.section")} caption={t("octaveShell:crossfade.caption")}>
-        <CrossfadeRows />
+        <CrossfadeRows followed={continuous} />
+        {continuous && <ContinuousPlayRow />}
       </SettingsSection>
       {!offline && <OfflineSection />}
       <SettingsSection title={t("octaveShell:settings.startup")}>
@@ -46,6 +48,16 @@ export const OctaveOnlySettings = memo(function OctaveOnlySettings() {
     </>
   );
 });
+
+/**
+ * « Lecture continue » (M-17) : posée seulement si le serveur sait suggérer (capacité `music.suggestions`) — sans
+ * elle, ni ligne ni effet. Allumée par défaut.
+ */
+function ContinuousPlayRow() {
+  const { t } = useTranslation("music");
+  const on = octaveContinuous.use();
+  return <SwitchRow icon="repeat" label={t("suggestions.continuous.label")} description={t("suggestions.continuous.hint")} value={on} onChange={octaveContinuous.set} last />;
+}
 
 /** Les lignes de l'apparence d'Octave : aussi posées sur place dans le hub « Compte ». */
 export function AppearanceRows() {

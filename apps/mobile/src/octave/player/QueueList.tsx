@@ -92,7 +92,7 @@ const QueueEntryRow = memo(function QueueEntryRow({ item, slot }: { item: QueueI
   const player = useOctavePlayer();
   const artist = item.track.artists.map((a) => a.name).join(", ");
   // Un titre de la lecture continue (M-17) : marqué d'une étincelle et dit « Suggéré » (jamais gardé, jamais écrit).
-  const suggested = item.suggested === true;
+  const suggested = item.suggested !== undefined;
   // Un titre illisible reste dans la file, grisé : la file le saute, le toucher ouvre sa feuille (`trackPlayability.ts`).
   const locked = useTrackPlayability(item.track).greyed;
   return (

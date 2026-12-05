@@ -15,6 +15,7 @@
 
 import type { MusicTrack } from "../music";
 import { wrapTracks } from "./queueEntries";
+import type { OctavePlayer } from "./octavePlayer";
 import type { QueueItem, QueueState } from "./queueModel";
 
 /** Combien de titres suggérés par paquet. */
@@ -86,23 +87,47 @@ export function appendSuggestions(q: QueueState, tracks: readonly MusicTrack[], 
     return true;
   });
   if (fresh.length === 0) return q;
-  const added: QueueItem[] = wrapTracks(fresh).map((item) => ({ ...item, suggested: true }));
+  const added: QueueItem[] = wrapTracks(fresh).map((item) => ({ ...item, suggested: "continue" as const }));
   return { ...q, items: [...q.items, ...added], original: [...q.original, ...added.map((item) => item.uid)] };
 }
 
 /** Les entrées suggérées encore à venir (pour un « Retirer les suggestions », et les essais). */
 export function upcomingSuggestions(q: QueueState): readonly QueueItem[] {
-  return q.cursor < 0 ? [] : q.items.slice(q.cursor + 1).filter((item) => item.suggested);
+  return q.cursor < 0 ? [] : q.items.slice(q.cursor + 1).filter((item) => item.suggested === "continue");
 }
 
 /**
- * Retire les suggestions de la file (sauf celle qui joue) : la répétition vient d'être allumée (elle reboucle sur la
- * file de l'utilisateur, jamais sur des suggestions), ou la lecture continue vient d'être coupée.
+ * Retire les titres de la LECTURE CONTINUE (sauf celui qui joue) : la répétition vient d'être allumée (elle reboucle
+ * sur la file de l'utilisateur, jamais sur des suggestions), ou la lecture continue vient d'être coupée. Les titres
+ * d'une playlist ENRICHIE restent : ils font partie de la playlist affichée.
  */
 export function dropSuggestions(q: QueueState): QueueState {
   const current = q.items[q.cursor];
-  const gone = new Set(q.items.filter((item) => item.suggested && item !== current).map((item) => item.uid));
+  const gone = new Set(q.items.filter((item) => item.suggested === "continue" && item !== current).map((item) => item.uid));
   if (gone.size === 0) return q;
   const items = q.items.filter((item) => !gone.has(item.uid));
   return { ...q, items, original: q.original.filter((uid) => !gone.has(uid)), cursor: current ? items.indexOf(current) : q.cursor };
+}
+
+/**
+ * Une playlist ENRICHIE lancée (M-18) : la file suit l'ordre affiché, et ses titres suggérés y sont marqués comme
+ * ceux de la lecture continue (jamais des graines, jamais gardés). `keys` : les clés des titres suggérés.
+ */
+export function markSuggested(q: QueueState, keys: ReadonlySet<string>): QueueState {
+  if (keys.size === 0) return q;
+  let changed = false;
+  const items = q.items.map((item) => {
+    if (item.suggested || !keys.has(item.track.key)) return item;
+    changed = true;
+    return { ...item, suggested: "enrich" as const };
+  });
+  return changed ? { ...q, items } : q;
+}
+
+/** Après le lancement d'une playlist enrichie (rangée, « Lecture », « Aléatoire ») : ses suggestions marquées dans la file. */
+export function markPlayerSuggested(player: OctavePlayer, contextId: string, keys: ReadonlySet<string>): void {
+  const queue = player.snapshot.get().queue;
+  if (keys.size === 0 || queue.contextId !== contextId) return;
+  const marked = markSuggested(queue, keys);
+  if (marked !== queue) player.snapshot.update({ queue: marked });
 }

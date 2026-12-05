@@ -12,8 +12,8 @@ import { rangeFill } from "../../../lib/rangeFill";
 import { CROSSFADE_DEFAULT_S, CROSSFADE_MAX_S, CROSSFADE_MIN_S } from "../../engine/crossfadeRules";
 import { setCrossfadeMs, useCrossfadeMs } from "../../engine/crossfadeSetting";
 
-/** `badge` : la pastille de portée, à côté du titre du groupe. */
-export function CrossfadeSetting({ badge }: { badge?: ReactNode } = {}) {
+/** `badge` : la pastille de portée, à côté du titre du groupe ; `children` : les lignes suivantes de la section. */
+export function CrossfadeSetting({ badge, children }: { badge?: ReactNode; children?: ReactNode } = {}) {
   const { t } = useTranslation("octaveShell");
   const ms = useCrossfadeMs();
   const on = ms > 0;
@@ -46,6 +46,7 @@ export function CrossfadeSetting({ badge }: { badge?: ReactNode } = {}) {
           />
         </div>
       )}
+      {children}
     </SettingsSection>
   );
 }

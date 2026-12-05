@@ -23,6 +23,7 @@ import { OctaveStartupSetting } from "../mode/OctaveStartupSetting";
 import { OctaveProfilesSettings } from "../profiles";
 import { OctaveAppearanceFields } from "./OctaveAppearanceFields";
 import { AutoSyncSetting } from "../offline/autosync/AutoSyncSetting";
+import { ContinuousPlaySetting } from "./ContinuousPlaySetting";
 import { CrossfadeSetting } from "./CrossfadeSetting";
 import { LanguageSetting } from "./LanguageSetting";
 import { OctaveTransfersSetting } from "./OctaveTransfersSetting";
@@ -41,7 +42,9 @@ export function OctaveSettingsView() {
         <SettingsSection title={t("settings.appearance")} caption={t("appearance.caption")} badge={octaveOnly}>
           <OctaveAppearanceFields />
         </SettingsSection>
-        <CrossfadeSetting badge={octaveOnly} />
+        <CrossfadeSetting badge={octaveOnly}>
+          <ContinuousPlaySetting />
+        </CrossfadeSetting>
         <AutoSyncSetting variant="section" badge={octaveOnly} />
       </div>
       <div className="mt-10" data-octave-settings-part="shared">

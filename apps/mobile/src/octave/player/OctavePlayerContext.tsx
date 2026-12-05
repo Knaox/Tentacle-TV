@@ -12,7 +12,7 @@
 import { createContext, useContext, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { AppState } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
-import { attachPlayerResume, buildOctavePlayer, followSearchWithRadio, socketReportPacing, useTentacleConfig } from "@tentacle-tv/api-client";
+import { attachPlayerResume, buildOctavePlayer, fetchMusicSuggestions, followQueueWithSuggestions, followSearchWithRadio, socketReportPacing, useTentacleConfig } from "@tentacle-tv/api-client";
 import { attachPlayModes, createDeferredEngine, type EnginePrefs, type OctavePlayer, type PlayerSnapshot, type PositionState } from "@tentacle-tv/shared/octave";
 import { bindCrossfadeStorage, getCrossfadeMs, subscribeCrossfade } from "../audio/crossfadeSetting";
 import { followKeptCopies } from "../audio/keptCopySwap";
@@ -24,6 +24,7 @@ import { keptPlaybackSource, withKeptSources } from "../offline/keptPlayback";
 import { setKeptPlayHandler } from "../offline/keptPlayPort";
 import { followListeningForProbe } from "./listeningProbe";
 import { mobileResumeDeps, octaveOwnerOf } from "./playerResumeMobile";
+import { useContinuousGate } from "./useContinuousGate";
 
 const PlayerContext = createContext<OctavePlayer | null>(null);
 
@@ -41,6 +42,7 @@ export function OctavePlayerProvider({ children }: { children: ReactNode }) {
   const providerRef = useRef(provider);
   providerRef.current = provider;
   const [player, setPlayer] = useState<OctavePlayer | null>(null);
+  const continuous = useContinuousGate();
   bindCrossfadeStorage(storage);
 
   useLayoutEffect(() => {
@@ -60,6 +62,8 @@ export function OctavePlayerProvider({ children }: { children: ReactNode }) {
     );
     // Après le premier son d'un titre de recherche, sa radio devient la suite (comme au bureau).
     const offRadio = followSearchWithRadio(p, () => providerRef.current);
+    // La file finie, répétition coupée : des titres suggérés s'enchaînent (M-17, lecture continue).
+    const offContinuous = followQueueWithSuggestions(p, { enabled: continuous.enabled, subscribeEnabled: continuous.subscribe, fetch: fetchMusicSuggestions });
     // La transition douce suit le réglage de l'appareil, même pendant l'écoute (le fondu suivant la prend).
     const applyCrossfade = () => engine.setCrossfade?.(getCrossfadeMs());
     applyCrossfade();
@@ -90,6 +94,7 @@ export function OctavePlayerProvider({ children }: { children: ReactNode }) {
       offResume();
       offModes();
       offCrossfade();
+      offContinuous();
       offRadio();
       p.dispose();
       pacing.dispose();

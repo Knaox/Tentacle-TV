@@ -24,11 +24,18 @@ const playable = (item: QueueItem | null | undefined): item is QueueItem => !!it
 
 export type RepeatMode = "off" | "all" | "one";
 
+/** D'où vient un titre suggéré de la file (les deux `purpose` du contrat `musicSuggestions.ts`). */
+export type SuggestionOrigin = "continue" | "enrich";
+
 export interface QueueItem {
   uid: string;
   track: MusicTrack;
-  /** Un titre SUGGÉRÉ par la lecture continue (`queueSuggestions.ts`) : marqué, jamais écrit ni gardé. */
-  suggested?: true;
+  /**
+   * Un titre SUGGÉRÉ (`queueSuggestions.ts`) — `continue` : ajouté par la lecture continue (la répétition le
+   * retire) ; `enrich` : une suggestion d'une playlist enrichie lancée (il fait partie de la playlist affichée).
+   * Marqué dans la file, jamais une graine, jamais écrit ni gardé par la file.
+   */
+  suggested?: SuggestionOrigin;
 }
 
 export interface QueueState {
