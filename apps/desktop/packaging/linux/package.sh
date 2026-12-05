@@ -135,21 +135,9 @@ else
   (( $(strings "$app/usr/lib/libmpv.so.2" | grep -c wlhostvk) > 0 )) || { echo "libmpv sans wlhostvk" >&2; exit 1; }
 fi
 
-# Le contrôle : tout ce qu'un binaire du paquet demande est DANS le paquet ou dans le socle nommé.
-# Écrit aussi ce que le paquet attend du système (`deb.sh` en tire ses `Depends`).
-: >"$dist/system-needs.txt"
-for elf in "$app"/usr/bin/tentacle "$app"/usr/bin/tentacle-update "$app"/usr/lib/*.so* "$app"/usr/lib/fallback/*; do
-  [[ -f "$elf" ]] || continue
-  for soname in $(patchelf --print-needed "$elf"); do
-    [[ -e "$app/usr/lib/$soname" || -e "$app/usr/lib/fallback/$soname" ]] && continue
-    awk -v s="$soname" '$1 == s && $2 == "system" { found = 1 } END { exit !found }' "$here/system-libs.txt" || {
-      echo "$(basename "$elf") demande $soname : ni dans le paquet, ni dans le socle (linux/system-libs.txt)" >&2; exit 1; }
-    echo "$soname" >>"$dist/system-needs.txt"
-  done
-done
-# Ce que l'app charge PAR NOM (GPUI : Wayland, Vulkan) — absent de ses NEEDED, dans le socle quand même.
-printf '%s\n' libwayland-client.so.0 libwayland-cursor.so.0 libvulkan.so.1 >>"$dist/system-needs.txt"
-sort -u -o "$dist/system-needs.txt" "$dist/system-needs.txt"
+# Le contrôle : tout ce qu'un binaire du paquet demande est DANS le paquet ou dans le socle nommé
+# (`needs.sh`). Écrit aussi ce que le paquet attend du système (`deb.sh` en tire ses `Depends`).
+bash "$here/needs.sh" "$app" "$dist/system-needs.txt"
 floor="$(objdump -T "$app"/usr/bin/tentacle "$app"/usr/bin/tentacle-update "$app"/usr/lib/*.so* "$app"/usr/lib/fallback/* 2>/dev/null | grep -oE 'GLIBC_[0-9.]+' | sort -uV | tail -1)"
 echo "Socle attendu du système : $(tr '\n' ' ' <"$dist/system-needs.txt")"
 echo "Plancher : $floor"
