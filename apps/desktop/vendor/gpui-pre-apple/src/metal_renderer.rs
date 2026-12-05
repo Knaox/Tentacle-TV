@@ -49,6 +49,7 @@ const MAX_INSTANCE_BUFFER_SIZE: usize = 256 * 1024 * 1024;
 
 // TENTACLE (retouche n° 1) : le verre natif — la scène découpée en couches.
 pub mod glass_split;
+mod drawable_rest;
 mod path_on_demand; // TENTACLE (retouche n° 2)
 
 pub type Context = Arc<Mutex<InstanceBufferPool>>;
