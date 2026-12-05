@@ -35,6 +35,8 @@ impl Prepared {
         if layer.presentsWithTransaction() != in_transaction {
             layer.setPresentsWithTransaction(in_transaction);
         }
+        // TENTACLE (retouche n° 3) : la réserve d'images de cette couche se rendra au repos.
+        super::super::drawable_rest::presented(&layer);
         let what = what.filter(|_| trace::on());
         if let Some((n, name)) = &what {
             trace::watch(*n, name, ProtocolObject::from_ref(&*drawable));

@@ -24,7 +24,14 @@ impl MetalAtlas {
             supports_shared_storage,
             monochrome_textures: AtlasTextureList::default(),
             polychrome_textures: AtlasTextureList::default(),
+            epoch: 0, // TENTACLE (retouche n° 4)
         })))
+    }
+
+    /// TENTACLE (retouche n° 4) : ce compte change chaque fois qu'une tuile entre dans l'atlas ou en sort —
+    /// les mêmes primitives ne donnent alors plus forcément la même image (`same_page`).
+    pub(crate) fn epoch(&self) -> u64 {
+        self.0.lock().backend.epoch
     }
 
     /// Returns the GPU texture backing `id`, or `None` once every tile in it
@@ -44,6 +51,8 @@ struct MetalAtlasTextures {
     supports_shared_storage: bool,
     monochrome_textures: AtlasTextureList<MetalAtlasTexture>,
     polychrome_textures: AtlasTextureList<MetalAtlasTexture>,
+    /// TENTACLE (retouche n° 4) : les entrées et les sorties de tuiles (`MetalAtlas::epoch`).
+    epoch: u64,
 }
 
 impl PlatformAtlas for MetalAtlas {
@@ -68,6 +77,7 @@ impl AtlasBackend for MetalAtlasTextures {
         bytes: &[u8],
     ) -> Result<AtlasTile> {
         let upload = AtlasUpload::new(kind, size, bytes)?;
+        self.epoch = self.epoch.wrapping_add(1); // TENTACLE (retouche n° 4)
         let tile = self.allocate(size, kind)?;
         let texture = self
             .texture(tile.texture_id)
@@ -77,6 +87,7 @@ impl AtlasBackend for MetalAtlasTextures {
     }
 
     fn remove(&mut self, tile: AtlasTile) {
+        self.epoch = self.epoch.wrapping_add(1); // TENTACLE (retouche n° 4)
         let id = tile.texture_id;
 
         let textures = match id.kind {
