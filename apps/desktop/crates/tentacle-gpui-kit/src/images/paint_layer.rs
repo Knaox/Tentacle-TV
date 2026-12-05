@@ -58,21 +58,14 @@ impl Layer {
                         ),
                         size(bounds.size.width * columns, bounds.size.height * rows),
                     );
-                    if window
-                        .paint_image(bounds, sheet, corners, image, 0, false)
-                        .is_ok()
-                    {
+                    if window.paint_image(bounds, sheet, corners, image, 0, false).is_ok() {
                         let pipeline = super::pipeline(cx);
                         pipeline.update(cx, |pipeline, _| pipeline.mark_painted(&uri));
                     }
                     return;
                 }
                 let target = fit_bounds(bounds, pixels, contain, left);
-                let radii = if contain {
-                    Corners::default()
-                } else {
-                    corners
-                };
+                let radii = if contain { Corners::default() } else { corners };
                 // Recadrée : jamais déformée, même si ses proportions ne sont pas celles de la boîte.
                 let base = if contain || blurred {
                     target

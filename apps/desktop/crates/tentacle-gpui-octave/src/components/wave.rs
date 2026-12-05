@@ -134,7 +134,11 @@ pub fn paint_body(
             let at = |x: f32, y: f32| point(px(x), px(y));
             body.line_to(point(far_right, top));
             body.line_to(at(right, bottom - r));
-            body.cubic_bezier_to(at(right - r, bottom), at(right, bottom - hold), at(right - hold, bottom));
+            body.cubic_bezier_to(
+                at(right - r, bottom),
+                at(right, bottom - hold),
+                at(right - hold, bottom),
+            );
             body.line_to(at(left + r, bottom));
             body.cubic_bezier_to(at(left, bottom - r), at(left + hold, bottom), at(left, bottom - hold));
             body.line_to(point(far_left, top));

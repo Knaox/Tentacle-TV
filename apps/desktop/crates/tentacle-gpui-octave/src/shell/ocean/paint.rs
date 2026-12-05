@@ -17,7 +17,10 @@ use crate::components::wave::{self, Frame};
 pub fn grown(bounds: Bounds<Pixels>, texels: u32) -> Bounds<Pixels> {
     let inner = texels.saturating_sub(2).max(1) as f32;
     let cell = size(bounds.size.width / inner, bounds.size.height / inner);
-    Bounds::new(bounds.origin - point(cell.width, cell.height), bounds.size + cell + cell)
+    Bounds::new(
+        bounds.origin - point(cell.width, cell.height),
+        bounds.size + cell + cell,
+    )
 }
 
 /// La texture (case de bord comprise, `texture::FULL`), étirée sur toute la boîte de son parent et découpée à
