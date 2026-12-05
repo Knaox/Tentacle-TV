@@ -10,7 +10,9 @@ use tentacle_gpui_kit::icons::{Icon, icon};
 use tentacle_gpui_kit::{t, theme};
 
 use super::skin::{self, FG_2, FG_3};
-use super::words::{button_words, channel_hint, from_testflight, localized, phase_words, release_words};
+use super::words::{
+    button_words, channel_hint, from_testflight, localized, phase_words, preparing_words, release_words,
+};
 use super::{act, installed, press};
 
 /// La référence ne montre que les quatre premières nouveautés.
@@ -35,6 +37,11 @@ fn body_of(view: &AppUpdateView) -> String {
     }
     if let Some(phase) = phase_words(view).filter(|_| view.installing) {
         return phase;
+    }
+    // Connue mais pas encore prête : l'avis paraît quand même, et dit qu'elle se prépare (la jauge
+    // suit le téléchargement) — 05/12, il venait trop tard.
+    if view.code == "preparing" {
+        return preparing_words(view);
     }
     if from_testflight(view) {
         return t!("appUpdate:testflightBody");

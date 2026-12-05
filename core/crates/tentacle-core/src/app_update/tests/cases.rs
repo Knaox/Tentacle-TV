@@ -6,11 +6,12 @@ use super::super::rule::{ButtonAction, FeedReading, InstallChannel, Phase, Promp
 use super::{Bench, NOW, manifest, served, store, v};
 
 #[test]
-fn a_normal_update_is_proposed_once_ready_and_once_per_version() {
+fn a_normal_update_is_proposed_as_soon_as_known_and_once_per_version() {
     let bench = Bench::new("1.50.0", manifest("1.50.1", Level::Normal));
-    // En préparation : rien ne paraît, mais la copie se prépare et se posera à la fermeture.
+    // En préparation : l'avis paraît DÉJÀ et le dit (05/12 : il venait trop tard) ; la copie se
+    // prépare et se posera à la fermeture.
     let preparing = bench.decide();
-    assert_eq!((preparing.prompt, preparing.reason), (Prompt::None, "preparing"));
+    assert_eq!((preparing.prompt, preparing.reason), (Prompt::Propose, "preparing"));
     assert!(preparing.prepare && preparing.install_on_quit && preparing.available);
     let ready = bench.clone().ready();
     let shown = ready.decide();

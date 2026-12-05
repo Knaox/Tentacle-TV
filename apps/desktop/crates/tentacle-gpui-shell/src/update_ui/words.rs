@@ -34,6 +34,16 @@ pub fn phase_words(view: &AppUpdateView) -> Option<String> {
     })
 }
 
+/// La copie se prépare encore (l'avis paraît sans l'attendre) : « Préparation… », la jauge dit le
+/// téléchargement ; un essai manqué, « Nouvel essai… ».
+pub fn preparing_words(view: &AppUpdateView) -> String {
+    match view.phase {
+        AppUpdatePhase::Verifying => t!("appUpdate:phaseVerifying"),
+        AppUpdatePhase::Failed => t!("appUpdate:phaseFailed"),
+        _ => t!("appUpdate:phaseStaging"),
+    }
+}
+
 /// Une installation de TEST d'Apple : TestFlight la met à jour (le moteur l'a dit, K-13).
 pub fn from_testflight(view: &AppUpdateView) -> bool {
     matches!(&view.install, InstallChannel::Store { store } if store == TESTFLIGHT)
