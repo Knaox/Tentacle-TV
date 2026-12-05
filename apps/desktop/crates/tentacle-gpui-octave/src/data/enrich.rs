@@ -2,7 +2,8 @@
 //! le serveur et montré TEL QUEL ; ses gestes (la bascule, « Autres suggestions », « Ajouter à la playlist »,
 //! « Ne plus proposer ») ; et la liste AFFICHÉE, où chaque suggestion prend sa place stable (`place`, règle du
 //! moteur). Une suggestion n'est jamais dans la playlist de Jellyfin : une ligne `suggestion:<id>`, ni réordonnée,
-//! ni retirée de Jellyfin, ni gardée hors ligne ; son titre porte `SUGGESTION_FIELD` pour entrer dans la file
+//! ni retirée de Jellyfin, gardée hors ligne avec la playlist seulement si le serveur dit `keepOffline` (règle du
+//! moteur, `kept_with_suggestions`) ; son titre porte `SUGGESTION_FIELD` pour entrer dans la file
 //! marqué « suggéré ».
 
 use gpui::App;
@@ -46,6 +47,12 @@ pub async fn call(
         suggestion_id: suggestion.map(str::to_owned),
     };
     music(client, call).await.map(|value| EnrichState::read(&value))
+}
+
+/// La réponse de l'extension à un ajout (`playlistAdd`) vaut-elle ACCEPTATION ? `ok`, en place ou en attente de
+/// son arrivée dans la bibliothèque ; un refus, une réponse vide ou illisible, non.
+pub fn accepted_by(told: &serde_json::Value) -> bool {
+    told["ok"] == true
 }
 
 /// Une ligne suggérée de la liste ?
@@ -92,4 +99,26 @@ pub fn interleave(playlist: &str, entries: Vec<PlaylistEntry>, state: &EnrichSta
             }
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::accepted_by;
+
+    #[test]
+    fn seul_un_ajout_accepte_laisse_partir_la_suggestion() {
+        assert!(accepted_by(&json!({ "ok": true, "state": "added" })));
+        assert!(
+            accepted_by(&json!({ "ok": true, "state": "pending" })),
+            "en attente de la bibliothèque : accepté"
+        );
+        assert!(!accepted_by(&json!({ "ok": false, "error": "refused" })));
+        assert!(
+            !accepted_by(&json!({})),
+            "une réponse vide (échec du canal) n'est pas une acceptation"
+        );
+        assert!(!accepted_by(&json!({ "ok": "true" })));
+    }
 }
