@@ -65,14 +65,18 @@ async function writePlan(userId: string, playlistId: string, now: readonly Playl
   return (await append(userId, playlistId, plan.append, count)) === null;
 }
 
-/** Les pauses avant chaque essai de remise (la première aussitôt) : Jellyfin lent ou en panne passagère. */
-export const PUT_BACK_PAUSES_MS = [0, 1_000, 3_000];
+/**
+ * Les pauses avant chaque essai de remise (la première aussitôt) : Jellyfin lent ou en panne passagère. Une minute en
+ * tout — le verrou de la playlist reste pris, mieux vaut un geste lent qu'une fin perdue (banc : Jellyfin figé 45 s en
+ * pleine réécriture, 300 → 101 titres avant ce correctif).
+ */
+export const PUT_BACK_PAUSES_MS = [0, 1_000, 3_000, 10_000, 30_000];
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /**
  * Vague 4M, M-19 : un lot refusé EN ROUTE laissait la fin déjà retirée hors de la playlist — perdue (une seule nouvelle
  * tentative par lot, puis `false`). Ce qui manque à `wanted`, relu chez Jellyfin, revient à la fin dans l'ordre voulu,
- * jusqu'à trois essais ; jamais rien n'est retiré ici. `false` : la playlist a encore des absents (le journal le dit).
+ * jusqu'à cinq essais ; jamais rien n'est retiré ici. `false` : la playlist a encore des absents (le journal le dit).
  */
 async function putBack(userId: string, playlistId: string, wanted: readonly string[]): Promise<boolean> {
   for (const ms of PUT_BACK_PAUSES_MS) {
