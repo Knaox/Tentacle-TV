@@ -27,7 +27,7 @@
         "NSAppTransportSecurity": {
           "NSAllowsArbitraryLoads": true
         },
-        "NSCameraUsageDescription": "Tentacle TV does not use the camera. This entry is required because the video playback library (FFmpeg) includes a capture module that is never called.",
+        "NSCameraUsageDescription": "Tentacle TV uses the camera only to scan the Quick Connect QR code shown by another device you are signing in, so you can approve it from your phone. Nothing is recorded or sent.",
         "NSMicrophoneUsageDescription": "Tentacle TV does not use the microphone. This entry is required because the video playback library (FFmpeg) includes a capture module that is never called.",
         "CFBundleDocumentTypes": [
           {
@@ -48,7 +48,10 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#080812"
       },
-      "package": "com.tentacletv.mobile"
+      "package": "com.tentacletv.mobile",
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "plugins": [
       "expo-router",
@@ -74,6 +77,13 @@
         }
       ],
       "expo-sqlite",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Tentacle TV uses the camera only to scan the Quick Connect QR code shown by another device you are signing in, so you can approve it from your phone. Nothing is recorded or sent.",
+          "recordAudioAndroid": false
+        }
+      ],
       "./plugins/withTransferLiveActivity",
       "./plugins/withShareToTentacle"
     ],
