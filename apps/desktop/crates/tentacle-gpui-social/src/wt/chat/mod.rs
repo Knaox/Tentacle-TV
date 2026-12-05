@@ -11,6 +11,7 @@
 //! Écart : le fondu de sortie est immédiat. L'activité dans le chat retient les commandes (`hold.rs`).
 mod admin_note;
 mod composer;
+mod demo;
 mod emoji_data;
 mod floating;
 mod gif_tab;
@@ -89,6 +90,7 @@ pub fn init(cx: &mut App) {
         _route: route::observe(cx, |_: &mut Chat, cx| cx.notify()),
     });
     cx.set_global(ChatHandle(chat.clone()));
+    demo::install(cx);
     layers::register(cx, layers::OVERLAY, move |_, cx| {
         let in_group = chat.read(cx).view.as_ref().is_some_and(|view| view.group_id.is_some());
         in_group.then(|| chat.clone().into_any_element())
