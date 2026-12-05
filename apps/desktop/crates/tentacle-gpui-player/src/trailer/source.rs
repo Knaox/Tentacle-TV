@@ -17,6 +17,14 @@ const TITLE_RETRIES: u32 = 3;
 /// L'attente la plus longue entre deux demandes (le serveur peut en dire plus).
 const MAX_RETRY_WAIT_MS: f64 = 4_000.0;
 
+/// Un flux prêt à jouer : son adresse, ses en-têtes, et s'il est un maître HLS (dit par le moteur).
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Ready {
+    pub url: String,
+    pub headers: Vec<RelayHeader>,
+    pub hls: bool,
+}
+
 /// Ce que la visionneuse lit.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum Source {
@@ -44,26 +52,38 @@ pub(crate) fn title_key(key: &str) -> Option<(f64, TrailerPreviewMediaType)> {
     Some((id as f64, media_type))
 }
 
-/// Bancs (`--features bench`) : `TENTACLE_BENCH_TRAILER_FILE` (un fichier ou une adresse) tient lieu de
-/// flux relayé — la scène s'éprouve sans serveur ni YouTube (qui refuse après ~150 extractions).
-pub(crate) fn bench_stream() -> Option<(String, Vec<RelayHeader>)> {
+/// Bancs (`--features bench`) : `TENTACLE_BENCH_TRAILER_FILE` (un fichier ou une adresse, un `.m3u8` est un
+/// HLS) tient lieu de flux relayé — la scène s'éprouve sans serveur ni YouTube (qui refuse après ~150 extractions).
+pub(crate) fn bench_stream() -> Option<Ready> {
     #[cfg(feature = "bench")]
     if let Some(file) = std::env::var("TENTACLE_BENCH_TRAILER_FILE")
         .ok()
         .filter(|file| !file.is_empty())
     {
-        return Some((file, Vec::new()));
+        // `TENTACLE_BENCH_TRAILER_HEADER=« Nom: valeur »` : un en-tête exigé, comme le jeton du relais.
+        let headers = std::env::var("TENTACLE_BENCH_TRAILER_HEADER")
+            .ok()
+            .and_then(|line| {
+                let (name, value) = line.split_once(':')?;
+                Some(RelayHeader {
+                    name: name.trim().to_owned(),
+                    value: value.trim().to_owned(),
+                })
+            })
+            .into_iter()
+            .collect();
+        let hls = file.contains(".m3u8");
+        return Some(Ready {
+            url: file,
+            headers,
+            hls,
+        });
     }
     None
 }
 
 /// Le flux prêt à jouer (adresse et en-têtes), sinon rien.
-pub(crate) async fn ready(
-    client: &Client,
-    source: Source,
-    lang: &str,
-    timer: &BackgroundExecutor,
-) -> Option<(String, Vec<RelayHeader>)> {
+pub(crate) async fn ready(client: &Client, source: Source, lang: &str, timer: &BackgroundExecutor) -> Option<Ready> {
     match source {
         Source::Local { item_id } => {
             let request = crate::session::engine::OpenRequest {
@@ -75,7 +95,12 @@ pub(crate) async fn ready(
                 tier: None,
             };
             match crate::session::engine::open(client, PlaybackProfileRequest::Mpv, &request).await {
-                Ok(Ok(opening)) => Some((opening.stream_url, Vec::new())),
+                // Le jeton est dans l'adresse ; une conversion de Jellyfin est un HLS (`session/opening.rs`).
+                Ok(Ok(opening)) => Some(Ready {
+                    hls: !opening.is_direct_play,
+                    url: opening.stream_url,
+                    headers: Vec::new(),
+                }),
                 _ => None,
             }
         }
@@ -85,7 +110,11 @@ pub(crate) async fn ready(
                 Ok(DiscoveryAnswer::Trailers(DiscoveryTrailersAnswer::TrailerStream(TrailerStreamResult::Ready {
                     stream,
                     headers,
-                }))) => Some((stream.url, headers)),
+                }))) => Some(Ready {
+                    url: stream.url,
+                    headers,
+                    hls: stream.hls,
+                }),
                 _ => None,
             }
         }
@@ -100,7 +129,13 @@ pub(crate) async fn ready(
                 match client.ask(intent).await {
                     Ok(DiscoveryAnswer::Trailers(DiscoveryTrailersAnswer::TrailerPreview(
                         TrailerPreviewOutcome::Found { stream, headers, .. },
-                    ))) => return Some((stream.url, headers)),
+                    ))) => {
+                        return Some(Ready {
+                            url: stream.url,
+                            headers,
+                            hls: stream.hls,
+                        });
+                    }
                     Ok(DiscoveryAnswer::Trailers(DiscoveryTrailersAnswer::TrailerPreview(
                         TrailerPreviewOutcome::Missing {
                             retry_in_ms: Some(wait),
