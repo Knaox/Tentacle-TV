@@ -11,6 +11,10 @@
 // API offerte aux autres axes (accueil, biblio, mesures) : tout n'y sert pas encore.
 #![allow(dead_code, unused_imports)]
 
+mod animated;
+pub use animated::{AnimatedStatus, animated};
+mod animated_sample;
+pub use animated_sample::sample_gif;
 mod approach;
 mod blur;
 mod boxed;
