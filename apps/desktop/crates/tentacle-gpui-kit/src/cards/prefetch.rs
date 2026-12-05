@@ -6,7 +6,8 @@
 //! ouvre la fiche ; celui d'une vignette lance la lecture) ; un survol de passage ne demande rien.
 //!
 //! Et « garder hors ligne » du plateau : la feuille de la crate hors ligne, ouverte par son action
-//! nommée (`offline::KeepOffline`), sans dépendre d'elle.
+//! nommée (`offline::KeepOffline`), sans dépendre d'elle — comme « Retirer de cet appareil »
+//! (`offline::RemoveFromDevice`, M-14).
 use gpui::{App, Context};
 use tentacle_client::MediaItem;
 
@@ -33,6 +34,19 @@ impl TitleCard {
     /// « Garder hors ligne » du plateau : la feuille du titre.
     pub(super) fn keep_offline(&self, cx: &mut App) {
         keep_offline(&self.model.item, cx);
+    }
+}
+
+/// « Retirer de cet appareil » d'un film ou d'un épisode gardé (M-14) : la confirmation de la crate hors
+/// ligne, par son action nommée, APRÈS le clic (comme `keep_offline`).
+pub fn remove_from_device(item: &MediaItem, cx: &mut App) {
+    let title = match (&item.series_name, item.r#type == "Episode") {
+        (Some(series), true) => format!("{series} — {}", item.name),
+        _ => item.name.clone(),
+    };
+    let data = serde_json::json!({ "target_id": item.id, "scope": "item", "title": title });
+    if let Ok(action) = cx.build_action("offline::RemoveFromDevice", Some(data)) {
+        cx.defer(move |cx| cx.dispatch_action(action.as_ref()));
     }
 }
 

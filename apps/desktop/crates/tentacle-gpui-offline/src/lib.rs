@@ -14,6 +14,8 @@ pub mod driver;
 mod format;
 pub mod keep;
 pub mod pages;
+/// « Retirer de cet appareil » d'une fiche ou d'une carte (M-14), par son action nommée.
+pub mod remove;
 /// Les réglages des titres gardés (emplacement, espace, arrière-plan), dessinés par `comptes`.
 pub mod settings;
 pub mod settings_controls;
@@ -22,6 +24,7 @@ pub mod settings_controls;
 /// données de l'appareil (`tentacle-local.db`, `downloads/` — les mêmes que sous CEF).
 pub fn init(cx: &mut App, data_dir: PathBuf) {
     keep::init(cx);
+    remove::init(cx);
     pages::init(cx);
     catalog::init(cx);
     provide_settings(cx);

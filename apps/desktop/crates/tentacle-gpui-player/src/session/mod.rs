@@ -13,6 +13,7 @@ mod detour;
 pub mod engine;
 mod group_start;
 mod local;
+mod local_end;
 pub mod native_tracks;
 mod opening;
 mod overlay;

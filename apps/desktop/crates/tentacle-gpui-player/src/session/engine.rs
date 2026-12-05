@@ -6,9 +6,9 @@ use tentacle_client::{
     Client, PlaybackAddressAnswer, PlaybackAddressIntent, PlaybackAnswer, PlaybackEpisodesPanel, PlaybackIntent,
     PlaybackOpenAnswer, PlaybackOpenFailure, PlaybackOpenInput, PlaybackOpenIntent, PlaybackOpenOutcome,
     PlaybackOpening, PlaybackOverlayAnswer, PlaybackOverlayFacts, PlaybackOverlayGesture, PlaybackOverlayIntent,
-    PlaybackOverlayView, PlaybackProfileRequest, PlaybackQualityAnswer, PlaybackQualityIntent, PlaybackReportsIntent,
-    PlaybackTrickplayFrame, PlaybackWatchAnswer, PlaybackWatchIntent, PlaybackWatchItem, QualityMediaSource,
-    QualityPreset, TrackingPlaybackProps, TrickplaySelection,
+    PlaybackOverlayView, PlaybackProfileRequest, PlaybackQualityAnswer, PlaybackQualityIntent, PlaybackReportsAnswer,
+    PlaybackReportsIntent, PlaybackTrickplayFrame, PlaybackWatchAnswer, PlaybackWatchIntent, PlaybackWatchItem,
+    QualityMediaSource, QualityPreset, TrackingPlaybackProps, TrickplaySelection,
 };
 
 /// Un refus du moteur ou de Jellyfin, par son code (liste fermée).
@@ -167,18 +167,24 @@ pub async fn overlay_close(client: &Client, session: &str) {
     let _ = ask(client, intent).await;
 }
 
+/// Les rapports de lecture sont-ils RETENUS ? Banc dans les conditions de Damien (profil COPIÉ du
+/// sien, ses données) : aucun rapport ne part — un début de lecture remet « vu » à faux et compte une
+/// lecture chez Jellyfin. Jamais hors de la fonction `bench`.
+pub fn reports_held() -> bool {
+    cfg!(feature = "bench") && std::env::var_os("TENTACLE_BENCH_NO_REPORTS").is_some()
+}
+
 /// Un rapport à Jellyfin (début, position, saut, arrêt) — un envoi raté n'est
-/// jamais une erreur de l'écran.
-pub async fn report(client: &Client, intent: PlaybackReportsIntent) {
-    // Banc dans les conditions de Damien (profil COPIÉ du sien, ses données) : aucun rapport ne
-    // part — un début de lecture remet « vu » à faux et compte une lecture chez Jellyfin. Jamais
-    // hors de la fonction `bench`.
-    #[cfg(feature = "bench")]
-    if std::env::var_os("TENTACLE_BENCH_NO_REPORTS").is_some() {
+/// jamais une erreur de l'écran. Rend ce que le moteur en dit (`None` : retenu, ou refusé).
+pub async fn report(client: &Client, intent: PlaybackReportsIntent) -> Option<PlaybackReportsAnswer> {
+    if reports_held() {
         eprintln!("[lecteur] banc : rapport de lecture retenu (TENTACLE_BENCH_NO_REPORTS)");
-        return;
+        return None;
     }
-    let _ = ask(client, PlaybackIntent::Reports(Box::new(intent))).await;
+    match ask(client, PlaybackIntent::Reports(Box::new(intent))).await.ok()? {
+        PlaybackAnswer::Reports(answer) => Some(*answer),
+        _ => None,
+    }
 }
 
 /// La description de la lecture en cours, pour le suivi.

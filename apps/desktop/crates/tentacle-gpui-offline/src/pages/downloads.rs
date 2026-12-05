@@ -3,7 +3,7 @@
 //! la place prise et libre), puis l'état vide, ou les transferts en cours et les films sur
 //! l'appareil. Le moteur dit tout ; chaque changement de la file la fait relire.
 use gpui::{Context, IntoElement, Render, Subscription, Window, div, prelude::*, px};
-use tentacle_client::{Event, OfflineEvent, OfflineStatus};
+use tentacle_client::{Event, OfflineEvent, OfflineStatus, kept_order, kept_series};
 use tentacle_gpui_kit::engine::{self, Loadable, Resource};
 use tentacle_gpui_kit::theme::{self, TextScaleExt};
 use tentacle_gpui_kit::{connectivity, i18n, page, session, t};
@@ -127,6 +127,9 @@ impl Render for DownloadsPage {
             .child(parts::space_meter(used, driver::disk::free_bytes(), comma));
         // Ce qui n'est plus là sort de la sélection.
         self.prune(&entries.iter().map(|entry| entry.file.id).collect::<Vec<_>>());
+        // Rangés par série, saison, numéro, les films d'abord (M-14, règle du moteur `kept_order`).
+        let mut entries = entries;
+        entries.sort_by(kept_order);
         let (active, done): (Vec<_>, Vec<_>) = entries
             .iter()
             .partition(|entry| entry.file.status != OfflineStatus::Complete);
@@ -163,22 +166,16 @@ impl Render for DownloadsPage {
                 rows,
             ));
         }
-        let mut series: Vec<&str> = episodes
-            .iter()
-            .filter_map(|entry| entry.series_name.as_deref())
-            .collect();
-        series.sort_unstable();
-        series.dedup();
-        for name in series {
+        for name in kept_series(&episodes) {
             let of: Vec<_> = episodes
                 .iter()
-                .filter(|entry| entry.series_name.as_deref() == Some(name))
+                .filter(|entry| entry.series_name.as_deref() == Some(name.as_str()))
                 .collect();
             let summary = t!("downloads:episodesCount", count = of.len());
             let rows = of.iter().map(|entry| self.row(entry, true, comma, cx)).collect();
             let files = of.iter().map(|entry| entry.file.id).collect();
-            let toggle = super::bulk::section_toggle(self, name, files, cx);
-            body = body.child(parts::section_with(name.to_owned(), Some(summary), toggle, rows));
+            let toggle = super::bulk::section_toggle(self, &name, files, cx);
+            body = body.child(parts::section_with(name, Some(summary), toggle, rows));
         }
         div()
             .id("offline-downloads")

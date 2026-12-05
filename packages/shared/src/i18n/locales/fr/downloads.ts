@@ -180,6 +180,9 @@ export default {
   episodesCount_one: "{{count}} épisode",
   episodesCount_other: "{{count}} épisodes",
   episodePlay: "Lire l'épisode",
+  // Bureau : une ligne des titres gardés et des transferts (« S2 · É5 — titre »).
+  episodeLine: "S{{season}} · É{{episode}} — {{title}}",
+  episodeLineSeries: "{{series}} · S{{season}} · É{{episode}} — {{title}}",
   seasonNotFound: "Cette saison n'est plus téléchargée.",
   seasonsCount_one: "{{count}} saison",
   seasonsCount_other: "{{count}} saisons",

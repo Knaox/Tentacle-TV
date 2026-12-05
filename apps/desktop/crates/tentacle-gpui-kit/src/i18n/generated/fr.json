@@ -1962,6 +1962,8 @@
 "downloads:emptyStep3":"Regardez-le ici, même sans réseau",
 "downloads:emptyTitle":"Aucun téléchargement",
 "downloads:episodeDownload":"Télécharger l'épisode",
+"downloads:episodeLine":"S{{season}} · É{{episode}} — {{title}}",
+"downloads:episodeLineSeries":"{{series}} · S{{season}} · É{{episode}} — {{title}}",
 "downloads:episodePlay":"Lire l'épisode",
 "downloads:episodesCount_one":"{{count}} épisode",
 "downloads:episodesCount_other":"{{count}} épisodes",

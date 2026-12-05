@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::offline::engine::local_playback::OfflineLocalSource;
+use crate::offline::runtime::resync::OfflineSyncResult;
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
 #[serde(tag = "type")]
@@ -43,6 +44,18 @@ pub enum OfflineLocalIntent {
     /// non vu = repartir de zéro ; l'un comme l'autre rejoignent la file (le serveur les apprend au retour).
     #[serde(rename = "setLocalWatched", rename_all = "camelCase")]
     SetLocalWatched { item_ids: Vec<String>, played: bool },
+    /// La FIN d'une lecture locale, une fois ses rapports en direct remis (vague 4M, M-12 et M-13) :
+    /// si Jellyfin a pris son début (`liveStarted`) ET son arrêt (`liveStopped`), les rapports de ce
+    /// titre en file sont SOLDÉS (il sait tout ; les rejouer compterait une lecture de plus). Puis,
+    /// en ligne, la file repart vers le serveur (`syncPlaybackState { pending }`) : les autres titres
+    /// qui attendaient, et celui-ci s'il n'est pas soldé. Hors ligne : rien ne part, la file attend le
+    /// retour du réseau. Pendant un profil : rien.
+    #[serde(rename = "settleLocalPlayback", rename_all = "camelCase")]
+    SettleLocalPlayback {
+        item_id: String,
+        live_started: bool,
+        live_stopped: bool,
+    },
     /// Le lecteur local s'ouvre sur ce titre : la purge l'épargne tant qu'il joue.
     #[serde(rename = "setNowPlaying", rename_all = "camelCase")]
     SetNowPlaying { item_id: String },
@@ -61,6 +74,16 @@ pub enum OfflineLocalIntent {
     },
 }
 
+/// Ce que la fin d'une lecture locale a fait de la file.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct OfflineLocalSettled {
+    /// Les rapports de ce titre en file ont été soldés par ses rapports en direct.
+    pub settled: bool,
+    /// Le tour de la file qui a suivi (rien hors ligne).
+    pub sync: OfflineSyncResult,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
 #[serde(tag = "type", content = "data")]
 #[ts(export)]
@@ -73,6 +96,8 @@ pub enum OfflineLocalAnswer {
     RestartPlayback(()),
     #[serde(rename = "setLocalWatched")]
     SetLocalWatched(()),
+    #[serde(rename = "settleLocalPlayback")]
+    SettleLocalPlayback(OfflineLocalSettled),
     #[serde(rename = "setNowPlaying")]
     SetNowPlaying(()),
     #[serde(rename = "clearNowPlaying")]

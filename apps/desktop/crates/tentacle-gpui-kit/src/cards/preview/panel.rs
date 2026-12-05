@@ -207,6 +207,25 @@ pub fn preview_tray(
             CardTrayExtra::Offline if keep.in_flight => control.child(in_flight_dot(Scale(1.0))),
             _ => control,
         });
+        // Sur l'appareil en entier : « Retirer de cet appareil » juste après (M-14).
+        if let (true, true, Some(click)) = (offline, keep.on_device, on(TrayAction::RemoveFromDevice)) {
+            tray = tray.child(remove_button(name("remove"), m, click, window, cx));
+        }
     }
     tray
+}
+
+/// La corbeille de la mini-carte, au gabarit de ses voisins.
+fn remove_button(id: SharedString, m: &MiniMetrics, click: Click, window: &mut Window, cx: &mut App) -> Stateful<Div> {
+    let look = Round {
+        side: m.button,
+        rest: white(0.13),
+        hover: white(0.2),
+        face: None,
+        glyph: Icon::Trash,
+        glyph_size: m.icon,
+        ink: white(0.95),
+        label: i18n::tr("offline:remove"),
+    };
+    button(id, look, click, window, cx)
 }

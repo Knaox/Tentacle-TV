@@ -1,14 +1,17 @@
 //! Le traitement du sujet « lecture d'un titre gardé » : chaque intention lit
 //! ou écrit la base du moteur d'un trait, pour le compte de l'appareil.
 
-use super::local::{OfflineLocalAnswer as Answer, OfflineLocalIntent as Intent};
+use super::local::{OfflineLocalAnswer as Answer, OfflineLocalIntent as Intent, OfflineLocalSettled};
 use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::offline::engine::db::setting_get;
 use crate::offline::engine::local_playback::{OfflineLocalSource, local_source, restart_playback, set_playback_state};
 use crate::offline::engine::purge::schedule_on_played;
+use crate::offline::engine::report_queue::settle_item;
 use crate::offline::rights::{OFFLINE_HIDDEN_SETTING_KEY, is_offline_hidden, parse_offline_hidden};
+use crate::offline::rules::sync::live_stop_settles_queue;
 use crate::offline::runtime::local::{announce_playback_changed, stored, viewer, with_base, writer};
+use crate::offline::runtime::resync::OfflineSyncScope;
 use crate::offline::runtime::watched::WatchedTarget;
 use crate::offline::runtime::{self, purge};
 use crate::offline::state::OfflineState;
@@ -67,6 +70,25 @@ fn restart(context: &CoreContext, user_id: &str, item_id: &str) -> Result<(), Re
     })
 }
 
+/// La fin d'une lecture locale : la file soldée si le début et l'arrêt en direct sont passés, puis le
+/// tour de la file en ligne (le moteur se tait lui-même hors ligne et pendant un profil).
+async fn settle(
+    context: &CoreContext,
+    item_id: &str,
+    started: bool,
+    stopped: bool,
+) -> Result<OfflineLocalSettled, Refusal> {
+    let Some(user_id) = viewer(context)? else {
+        return Ok(OfflineLocalSettled::default());
+    };
+    let settled = live_stop_settles_queue(started, stopped)
+        && with_base(context, |opened| {
+            stored(settle_item(opened.engine.db(), &user_id, item_id))
+        })?;
+    let sync = runtime::resync::sync(context, OfflineSyncScope::Pending, false).await?;
+    Ok(OfflineLocalSettled { settled, sync })
+}
+
 /// La progression a changé : les listes se relisent, et la purge se recale
 /// sur l'échéance qui vient de naître ou de disparaître.
 fn progressed(context: &CoreContext) {
@@ -121,6 +143,11 @@ pub async fn handle(context: &CoreContext, intent: Intent) -> Result<Answer, Ref
             runtime::watched::set_watched(context, &user_id, &targets, played)?;
             Answer::SetLocalWatched(())
         }
+        Intent::SettleLocalPlayback {
+            item_id,
+            live_started,
+            live_stopped,
+        } => Answer::SettleLocalPlayback(settle(context, &item_id, live_started, live_stopped).await?),
         Intent::SetNowPlaying { item_id } => {
             now_playing(context, |playing| *playing = Some(item_id))?;
             Answer::SetNowPlaying(())
