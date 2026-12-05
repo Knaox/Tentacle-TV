@@ -11,6 +11,7 @@ use ts_rs::TS;
 
 use super::queue::{QueueView, queue_view};
 use crate::context::CoreContext;
+use crate::octave::continuation::page_run::play_suggestion;
 use crate::octave::player::actions::{play_list, play_shuffled, prefetch, queue_gesture, set_kept};
 use crate::octave::player::engine::on_engine;
 use crate::octave::player::fade::set_crossfade;
@@ -37,6 +38,14 @@ pub enum PlayerAction {
         index: i64,
         #[serde(default)]
         context_id: Option<String>,
+    },
+    /// Un titre touché dans la rubrique « Suggestions pour la suite » de la page d'une playlist (S1205) : la
+    /// lecture y passe, la suite continue. `tracks` : la playlist, dans l'ordre affiché.
+    PlaySuggestion {
+        playlist_id: String,
+        key: String,
+        #[ts(type = "Array<Record<string, unknown>>")]
+        tracks: Vec<TrackRef>,
     },
     /// « Aléatoire » d'une tête de liste : un titre au hasard ouvre la file.
     PlayShuffled {
@@ -153,6 +162,11 @@ pub fn player(context: &CoreContext, action: PlayerAction) -> PlayerTold {
             PlayerAction::PlayShuffled { tracks, context_id } => {
                 play_shuffled(octave, fx, &tracks, context_id, draw, now_ms)
             }
+            PlayerAction::PlaySuggestion {
+                playlist_id,
+                key,
+                tracks,
+            } => play_suggestion(octave, fx, (&playlist_id, &key), &tracks, draw, now_ms),
             PlayerAction::Toggle => toggle_play(octave, fx, now_ms),
             PlayerAction::Pause => pause(octave, fx),
             PlayerAction::Resume => resume(octave, fx, now_ms),

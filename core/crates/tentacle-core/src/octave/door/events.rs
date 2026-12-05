@@ -24,6 +24,12 @@ pub enum OctaveEvent {
         #[serde(rename = "playlistId")]
         playlist_id: String,
     },
+    /// Le lot de la rubrique « Suggestions pour la suite » de la page de cette playlist a changé (S1205) : la
+    /// page le relit (`pageSuggestions`).
+    PageSuggestionsChanged {
+        #[serde(rename = "playlistId")]
+        playlist_id: String,
+    },
     /// Un geste a visé un titre indisponible : l'application le dit dans son avis.
     TrackUnavailable {
         #[ts(type = "Record<string, unknown> | null")]

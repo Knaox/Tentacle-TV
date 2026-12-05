@@ -10,12 +10,18 @@
 //!   geste qui change la fin de la file (lecture relancée, titre ajouté) rouvre la demande.
 //!
 //! La tâche qui appelle le serveur et pose la réponse : `run.rs` ; le mode de répétition retenu : `play_modes.rs`.
+//!
+//! S1205 — ces suggestions se VOIENT : la page d'une playlist les montre sous son dernier titre (`page.rs`,
+//! `page_run.rs`), par lots de cinq (`tail.rs`), et ce sont elles que la file lit ensuite.
 
 pub mod enrich;
+pub mod page;
+pub mod page_run;
 pub mod play_modes;
 pub mod run;
+pub mod tail;
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use serde::Serialize;
 
@@ -26,9 +32,9 @@ use super::track::TrackRef;
 /// Combien de titres par demande (`SUGGESTION_BATCH` du contrat).
 pub const SUGGESTION_BATCH: usize = 5;
 /// Au plus autant de graines (le serveur garde les 50 dernières).
-const MAX_SEEDS: usize = 50;
+pub(super) const MAX_SEEDS: usize = 50;
 /// Au plus autant d'exclusions (le serveur garde les 2 000 dernières).
-const MAX_EXCLUDE: usize = 2_000;
+pub(super) const MAX_EXCLUDE: usize = 2_000;
 /// Le réglage « Lecture continue » de l'appareil : absent = allumée, `"0"` = coupée (même clé que web et mobile).
 pub const CONTINUOUS_KEY: &str = "tentacle_octave_continuous";
 
@@ -43,6 +49,11 @@ pub struct ContinuationState {
     pub dry_at: Option<String>,
     /// `music:enrich` est écouté (une fois par cœur).
     pub listening: bool,
+    /// Les ARRIVÉES de suggestions dans la file, dans l'ordre : les `uid` de chaque lot (S1205).
+    pub lots: Vec<Vec<String>>,
+    /// Le lot de la page de chaque playlist vue dans la séance : celui qu'elle a demandé, puis le dernier que
+    /// la file de cette playlist a montré (S1205).
+    pub pages: HashMap<String, page::PageLot>,
 }
 
 /// Ce qui ne se lit pas dans la file : le réglage, la capacité du serveur, le réseau.
@@ -74,7 +85,7 @@ fn remaining(q: &QueueState, book: &PlayabilityBook) -> usize {
 }
 
 /// Les `max` dernières clés d'une suite, sans doublon (la DERNIÈRE occurrence compte), dans l'ordre.
-fn last_unique<'a>(keys: impl DoubleEndedIterator<Item = &'a str>, max: usize) -> Vec<String> {
+pub(super) fn last_unique<'a>(keys: impl DoubleEndedIterator<Item = &'a str>, max: usize) -> Vec<String> {
     let mut seen = HashSet::new();
     let mut out: Vec<String> = keys
         .rev()
@@ -97,6 +108,11 @@ pub fn due(
         return None;
     }
     if q.cursor < 0 || remaining(q, book) > 1 {
+        return None;
+    }
+    // La page de cette playlist a sa demande en vol : sa réponse sera le lot de la file (une seule vérité).
+    let page = tail::playlist_of(q).and_then(|id| state.pages.get(id));
+    if page.is_some_and(|page| page.in_flight) {
         return None;
     }
     let last = q.items.last().map(|item| item.uid.as_str());
@@ -160,5 +176,11 @@ pub fn continue_with(q: &QueueState, tracks: &[TrackRef], uids: &mut QueueUids) 
 
 #[cfg(test)]
 mod host_tests;
+#[cfg(test)]
+mod page_host_tests;
+#[cfg(test)]
+mod page_tests;
+#[cfg(test)]
+mod tail_tests;
 #[cfg(test)]
 mod tests;

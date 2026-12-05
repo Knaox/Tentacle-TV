@@ -5,9 +5,10 @@ use std::collections::HashMap;
 use super::entries::{Random, shuffled};
 use super::files::{context_set, rebuild, split};
 use super::{QueueItem, QueueState};
+use crate::octave::continuation::tail::is_continued;
 use crate::octave::js::slice_bounds;
 
-/// Aléatoire : allumé, seule la suite du contexte est battue ; éteint, le
+/// Aléatoire : allumé, seule la suite du contexte est battue (sans les suggestions de la lecture continue) ; éteint, le
 /// contexte reprend son ordre au titre en cours (ou au dernier titre du
 /// contexte lu avant lui), la file d'attente toujours devant.
 pub fn set_shuffle(q: &QueueState, on: bool, random: Random<'_>) -> Option<QueueState> {
@@ -22,9 +23,13 @@ pub fn set_shuffle(q: &QueueState, on: bool, random: Random<'_>) -> Option<Queue
     };
     if on {
         let (user, context) = split(q);
+        // Les suggestions de la lecture continue restent APRÈS la playlist, dans leur ordre : jamais battues.
+        let (tail, own): (Vec<QueueItem>, Vec<QueueItem>) = context.into_iter().partition(is_continued);
+        let mut context = shuffled(&own, random);
+        context.extend(tail);
         return Some(QueueState {
             shuffle: true,
-            ..rebuild(q, user, shuffled(&context, random))
+            ..rebuild(q, user, context)
         });
     }
     let ctx = context_set(q);

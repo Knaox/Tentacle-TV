@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use crate::host::HttpMethod;
 use crate::host::testing::{TestHost, json_response};
 
-fn track(n: usize) -> Value {
+pub(super) fn track(n: usize) -> Value {
     json!({ "key": format!("jf:t{n}"), "jellyfinId": format!("t{n}"), "external": null, "title": format!("Titre {n}"),
         "artists": [], "durationMs": 180_000, "availability": "library", "favorite": false })
 }
@@ -36,17 +36,17 @@ fn server(version: &str, suggestions: Value) -> TestHost {
     host
 }
 
-fn launch(host: &TestHost, tracks: &[Value]) {
+pub(super) fn launch(host: &TestHost, tracks: &[Value]) {
     host.ask(json!({ "domain": "octave", "type": "liveGesture", "gesture": {
         "type": "launch", "tracks": tracks, "startIndex": 0, "contextId": "playlist:pl1" } }));
     host.settle();
 }
 
-fn queue(host: &TestHost) -> Value {
+pub(super) fn queue(host: &TestHost) -> Value {
     host.ask(json!({ "domain": "octave", "type": "liveQueue" }))["data"]["queue"].clone()
 }
 
-fn sent_to(host: &TestHost, part: &str) -> Vec<(HttpMethod, String, Option<Value>)> {
+pub(super) fn sent_to(host: &TestHost, part: &str) -> Vec<(HttpMethod, String, Option<Value>)> {
     host.http
         .requests()
         .into_iter()

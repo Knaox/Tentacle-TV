@@ -5,7 +5,7 @@
 use serde_json::{Value, json};
 
 use super::play_modes::{self, PLAY_MODES_KEY, PlayModes};
-use super::{CONTINUOUS_KEY, Conditions, SuggestionsRequest, due};
+use super::{CONTINUOUS_KEY, Conditions, SuggestionsRequest, due, page, tail};
 use crate::context::CoreContext;
 use crate::door::Event;
 use crate::octave::door::OctaveEvent;
@@ -35,22 +35,48 @@ pub fn settle(context: &CoreContext, before: PlayModes) {
     check(context);
 }
 
-/// La suite de la file, si elle est due : la demande part (une seule à la fois).
-pub fn check(context: &CoreContext) {
-    let when = Conditions {
-        // Le réglage se lit dans la tâche (le stockage répond plus tard) : coupé, elle n'appelle rien.
-        enabled: true,
+/// Ce que la lecture continue doit faire après un geste.
+enum Next {
+    /// La file prend le lot que la page de sa playlist a déjà (S1205) : rien à demander au serveur.
+    Adopt,
+    Ask(SuggestionsRequest),
+}
+
+/// Ce qui ne se lit pas dans la file ; le réglage se lit dans la tâche (le stockage répond plus tard) : coupé,
+/// elle n'appelle rien.
+pub(super) fn conditions(context: &CoreContext, enabled: bool) -> Conditions {
+    Conditions {
+        enabled,
         capability: context.capabilities.server_has(CAPABILITY),
         online: !crate::connectivity::offline_now(context),
-    };
-    let ask = context.with_state(|octave: &mut OctaveState| {
-        let ask = due(&octave.queue, &octave.continuation, when, &octave.book)?;
+    }
+}
+
+/// La suite de la file, si elle est due : le lot de la page s'adopte, sinon la demande part (une seule à la fois).
+pub fn check(context: &CoreContext) {
+    let when = conditions(context, true);
+    let next = context.with_state(|octave: &mut OctaveState| {
+        // Le lot que la file montre sur la page de sa playlist devient celui de la page (une seule vérité).
+        if let Some((id, tracks)) = page::shown_by_queue(&octave.queue, &octave.continuation) {
+            octave.continuation.pages.entry(id).or_default().tracks = tracks;
+        }
+        let next = if page::adoption(&octave.queue, &octave.continuation, when).is_some() {
+            Next::Adopt
+        } else {
+            Next::Ask(due(&octave.queue, &octave.continuation, when, &octave.book)?)
+        };
         octave.continuation.in_flight = true;
-        Some(ask)
+        Some(next)
     });
-    if let Some(ask) = ask {
-        let background = context.clone();
-        context.tasks.spawn(async move { fetch(background, ask).await });
+    let background = context.clone();
+    match next {
+        Some(Next::Adopt) => {
+            context.tasks.spawn(async move { adopt(background).await });
+        }
+        Some(Next::Ask(ask)) => {
+            context.tasks.spawn(async move { fetch(background, ask).await });
+        }
+        None => {}
     }
 }
 
@@ -76,6 +102,22 @@ pub fn tracks_of(answer: &Value) -> Vec<TrackRef> {
         .collect()
 }
 
+/// Des titres suggérés au bout de la file, et leur lot noté ; rend combien sont entrés.
+fn enqueue_lot(
+    octave: &mut OctaveState,
+    fx: &mut Vec<crate::octave::player::Effect>,
+    tracks: &[TrackRef],
+    draw: &mut dyn FnMut() -> f64,
+    now_ms: f64,
+) -> usize {
+    let gesture = QueueGesture::Continue {
+        tracks: tracks.to_vec(),
+    };
+    let added = queue_gesture(octave, fx, &gesture, draw, now_ms);
+    tail::record_lot(&octave.queue, &mut octave.continuation.lots, added);
+    added
+}
+
 async fn fetch(context: CoreContext, ask: SuggestionsRequest) {
     let tracks = if continuous_on(&context).await {
         let call = MusicCall::Suggestions { body: json!(ask) };
@@ -91,8 +133,7 @@ async fn fetch(context: CoreContext, ask: SuggestionsRequest) {
         let added = if tracks.is_empty() {
             0
         } else {
-            let gesture = QueueGesture::Continue { tracks: tracks.clone() };
-            queue_gesture(octave, fx, &gesture, draw, now_ms)
+            enqueue_lot(octave, fx, &tracks, draw, now_ms)
         };
         octave
             .continuation
@@ -101,6 +142,46 @@ async fn fetch(context: CoreContext, ask: SuggestionsRequest) {
         if added == 0 {
             // Rien de neuf pour cette fin de file : on n'y redemande pas.
             octave.continuation.dry_at = octave.queue.items.last().map(|item| item.uid.clone());
+        }
+    });
+}
+
+/// La file prend le lot de la page de sa playlist (S1205). Le réglage coupé : rien, et les pages n'ont plus de lot.
+async fn adopt(context: CoreContext) {
+    let when = conditions(&context, continuous_on(&context).await);
+    let again = act(&context, |octave, fx, now_ms, draw| {
+        octave.continuation.in_flight = false;
+        if !when.enabled {
+            octave.continuation.pages.clear();
+            return false;
+        }
+        let lot = page::adoption(&octave.queue, &octave.continuation, when).map(<[TrackRef]>::to_vec);
+        let Some(tracks) = lot else { return false };
+        if enqueue_lot(octave, fx, &tracks, draw, now_ms) > 0 {
+            return false;
+        }
+        // Tout le lot est déjà dans la file : il ne vaut plus rien, la file demandera la sienne.
+        if let Some(id) = tail::playlist_of(&octave.queue).map(str::to_owned) {
+            octave.continuation.pages.remove(&id);
+        }
+        true
+    });
+    if again {
+        check(&context);
+    }
+}
+
+/// Le réglage « Lecture continue » vient de changer (S1205). Coupé : les suggestions encore à lire quittent la
+/// file, les pages n'ont plus de lot. Allumé : la suite de la file se redemande si elle est due.
+pub fn setting_changed(context: &CoreContext, on: bool) {
+    if on {
+        return check(context);
+    }
+    act(context, |octave, fx, now_ms, _| {
+        octave.continuation.pages.clear();
+        if let Some(queue) = tail::without_upcoming(&octave.queue) {
+            octave.set_queue(queue);
+            crate::octave::player::start::schedule_next(octave, fx, now_ms);
         }
     });
 }

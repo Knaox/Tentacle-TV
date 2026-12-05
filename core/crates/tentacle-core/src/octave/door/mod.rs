@@ -58,12 +58,17 @@ pub use offline_live::{OfflineLiveAsk, OfflineLiveTold};
 pub use offline_sync::{OfflineSyncRunAsk, OfflineSyncRunTold};
 pub use offline_sync_auto::OfflineSyncAutoAsk;
 pub use player::{PlayerAction, PlayerTold};
+#[cfg(test)]
+pub(crate) use queue::queue_view;
 pub use queue::{
     PlayabilityAsked, PlayabilityTold, QueueApplied, QueueAsk, QueueCounters, QueueCreate, QueueEnv, QueueLearned,
     QueueView, ResumeRevive, ResumeRevived, ResumeSave,
 };
 pub use sharing::PlaylistSharingTold;
 
+pub use super::continuation::page_run::{PageSuggestionsAsk, PageSuggestionsTold};
+
+use super::continuation::page_run::page_suggestions;
 use super::lists::list_move::{ListMoveAsk, ListMoveTold, list_move};
 use super::lists::list_sort::list_alias;
 use super::lists::list_view::{ListViewAsk, ListViewTold, list_view};
@@ -172,6 +177,8 @@ pub enum OctaveIntent {
     LiveClear,
     /// Au lancement : la répétition et l'aléatoire retenus par l'appareil, posés sur la file vide (M-17).
     PlayModesRestore,
+    /// La rubrique « Suggestions pour la suite » de la page d'une playlist (S1205) : ses titres, celui qui joue.
+    PageSuggestions(Box<PageSuggestionsAsk>),
     /// Des états de lisibilité appris, et les titres gardés sur l'appareil.
     LivePlayability(Box<LivePlayabilityAsk>),
     /// Ce que l'appareil garde de la file en cours, pour la reprendre.
@@ -269,6 +276,7 @@ pub enum OctaveAnswer {
     LiveClear(LiveStep),
     /// Vrai : des modes retenus ont été repris.
     PlayModesRestore(bool),
+    PageSuggestions(PageSuggestionsTold),
     LivePlayability(LivePlayabilityTold),
     LiveSave(Option<SavedPlayback>),
     LiveRestore(LiveRestored),
@@ -352,6 +360,7 @@ pub async fn handle(context: &CoreContext, intent: OctaveIntent) -> Result<Octav
                 .await
                 .is_some(),
         ),
+        OctaveIntent::PageSuggestions(ask) => OctaveAnswer::PageSuggestions(page_suggestions(context, *ask).await),
         OctaveIntent::LiveGesture { gesture } => OctaveAnswer::LiveGesture(live::live_gesture(context, &gesture)),
         OctaveIntent::LiveClear => OctaveAnswer::LiveClear(live::live_clear(context)),
         OctaveIntent::LivePlayability(ask) => OctaveAnswer::LivePlayability(live::live_playability(context, *ask)),

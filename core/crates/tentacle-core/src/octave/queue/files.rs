@@ -11,6 +11,7 @@ use std::collections::HashSet;
 
 use super::entries::{QueueUids, wrap_tracks};
 use super::{QueueItem, QueueState};
+use crate::octave::continuation::tail::is_continued;
 use crate::octave::track::TrackRef;
 
 /// Ce qui reste à lire, rangé en deux files.
@@ -129,15 +130,13 @@ pub fn carry_user_queue(prev: &QueueState, next: QueueState) -> QueueState {
 
 /// Déplace une entrée à venir à la place `to_index` de SA file.
 pub fn move_upcoming(q: &QueueState, uid: &str, to_index: i64) -> Option<QueueState> {
-    let (mut user, mut context) = split(q);
-    let in_user = user.iter().any(|item| item.uid == uid);
-    let list = if in_user {
-        &mut user
-    } else if context.iter().any(|item| item.uid == uid) {
-        &mut context
-    } else {
-        return None;
-    };
+    let (mut user, context) = split(q);
+    // Trois files : celle de l'utilisateur, la suite du contexte, les suggestions de la lecture continue au bout
+    // (S1205) — une entrée ne change jamais de file.
+    let (mut suggested, mut context): (Vec<QueueItem>, Vec<QueueItem>) = context.into_iter().partition(is_continued);
+    let list = [&mut user, &mut context, &mut suggested]
+        .into_iter()
+        .find(|list| list.iter().any(|item| item.uid == uid))?;
     let from = list.iter().position(|item| item.uid == uid)?;
     let target = to_index.max(0).min(list.len() as i64 - 1) as usize;
     if target == from {
@@ -145,6 +144,7 @@ pub fn move_upcoming(q: &QueueState, uid: &str, to_index: i64) -> Option<QueueSt
     }
     let moved = list.remove(from);
     list.insert(target, moved);
+    context.extend(suggested);
     Some(rebuild(q, user, context))
 }
 
@@ -231,12 +231,18 @@ pub fn follow_with(
 /// file faite de la seule file d'attente reboucle entière.
 pub fn wrap_to_start(q: &QueueState) -> QueueState {
     let ctx = context_set(q);
-    let items: Vec<QueueItem> = q
-        .items
-        .iter()
-        .filter(|item| ctx.contains(item.uid.as_str()))
-        .cloned()
-        .collect();
+    let of_context = |with_continued: bool| -> Vec<QueueItem> {
+        q.items
+            .iter()
+            .filter(|item| ctx.contains(item.uid.as_str()) && (with_continued || !is_continued(item)))
+            .cloned()
+            .collect()
+    };
+    // Les suggestions de la lecture continue ne sont pas le contexte : on reboucle sans elles (S1205).
+    let mut items = of_context(false);
+    if items.is_empty() {
+        items = of_context(true);
+    }
     if items.is_empty() {
         return QueueState { cursor: 0, ..q.clone() };
     }
