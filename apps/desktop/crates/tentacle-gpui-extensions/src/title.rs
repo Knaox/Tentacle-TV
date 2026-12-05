@@ -72,8 +72,9 @@ impl Pane {
         let key = title.clone();
         cx.spawn(async move |_, cx| {
             let target = ask::title(&client, title).await.ok();
-            // « Lire » une SÉRIE lance un épisode, jamais la série (M-5, chemin Vigie : `/watch/<id de série>`
-            // échouait) — l'épisode entamé ou le premier non vu, la règle des cartes (`library.seriesWatch`).
+            // « Lire » une SÉRIE lance un épisode, jamais la série (M-5, depuis la fiche d'une extension :
+            // `/watch/<id de série>` échouait) — l'épisode entamé ou le premier non vu, la règle des cartes
+            // (`library.seriesWatch`).
             let series = target
                 .as_ref()
                 .filter(|target| act == ViewTitleAct::Play && target.media_type == "tv");
