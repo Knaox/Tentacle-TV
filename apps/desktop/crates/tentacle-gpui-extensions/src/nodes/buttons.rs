@@ -212,6 +212,11 @@ impl Pane {
         }
         let mut row = div().flex().flex_wrap().items_center().gap(px(8.0));
         for action in actions {
+            // Ma liste, J'aime, Noter : des ronds à icône, à la suite des pilules (M-16).
+            if super::hero_toggles::is_mark(action) {
+                row = row.child(self.mark_on_media(action, scope, cx));
+                continue;
+            }
             let variant = match action.tone {
                 ViewActionTone::Primary => look::button_variant(action.tone),
                 _ => ButtonVariant::OnMedia,

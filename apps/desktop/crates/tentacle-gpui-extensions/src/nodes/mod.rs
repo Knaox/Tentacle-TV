@@ -25,6 +25,7 @@ mod form;
 mod grid;
 mod header;
 mod header_card;
+mod hero_toggles;
 mod list;
 mod list_compact;
 mod more;
