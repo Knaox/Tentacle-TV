@@ -165,6 +165,32 @@ fn first_button(id: String, run: impl Fn(&mut App) + 'static) -> AnyElement {
         .into_any_element()
 }
 
+/// Ce qui suit les gestes de file : pour une suggestion d'Enrichir, « Ajouter à la playlist » et « Ne plus
+/// proposer » (M-18) ; sinon « Garder hors ligne » — jamais pour une suggestion (elle ne se garde pas).
+pub(super) fn extra_rows(key: &SharedString, track: &Track, cx: &App) -> Vec<AnyElement> {
+    if let Some((playlist, suggestion)) = crate::data::enrich::ids(track) {
+        let (target, block) = (track.clone(), (playlist.clone(), suggestion.clone()));
+        return vec![
+            row_with(
+                format!("{key}-enrich-add"),
+                icon(Icon::ListPlus, px(16.0), oc::palette().base.text_tertiary),
+                t!("music:suggestions.enrich.add"),
+                move |cx| crate::data::enrich_gestures::add(&target, &playlist, &suggestion, cx),
+            ),
+            row_with(
+                format!("{key}-enrich-block"),
+                icon(Icon::Prohibit, px(16.0), oc::palette().base.text_tertiary),
+                t!("music:suggestions.enrich.block"),
+                move |cx| crate::data::enrich_gestures::block(&block.0, &block.1, cx),
+            ),
+        ];
+    }
+    if crate::data::enrich::is_suggestion(track) {
+        return Vec::new();
+    }
+    keep_row(key, track, cx).into_iter().collect()
+}
+
 /// « Garder hors ligne » / « Retirer de cet appareil » (`KeepMenuItem`) : le menu est déjà le geste
 /// réfléchi, le retrait s'y fait d'un clic. Rien hors de la porte du hors ligne.
 pub(super) fn keep_row(key: &SharedString, track: &Track, cx: &App) -> Option<AnyElement> {

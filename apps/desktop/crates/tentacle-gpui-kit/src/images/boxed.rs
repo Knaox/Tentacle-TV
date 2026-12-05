@@ -1,7 +1,7 @@
 //! La BOÎTE D'IMAGE, vue de qui l'emploie : son attente (`Placeholder`) et ses réglages (taille
 //! affichée, ajustement, rayon, zoom, case d'une planche, flou, chargement immédiat). Son rendu :
 //! `image_box.rs`.
-use gpui::{ElementId, IntoElement, ObjectFit, Pixels, Rgba, Size, px};
+use gpui::{Corners, ElementId, IntoElement, ObjectFit, Pixels, Rgba, Size};
 
 /// L'attente d'une image.
 #[derive(Clone, Copy)]
@@ -22,7 +22,8 @@ pub struct ImageBox {
     pub(super) placeholder: Placeholder,
     pub(super) object_fit: ObjectFit,
     pub(super) eager: bool,
-    pub(super) radius: Pixels,
+    /// Le rayon de chaque coin (`rounded`, `corners`).
+    pub(super) corners: Corners<Pixels>,
     pub(super) zoom: f32,
     pub(super) left: bool,
     /// Une CASE d'une planche : (colonnes, rangées, colonne, rangée).
@@ -50,7 +51,7 @@ impl ImageBox {
             placeholder: Placeholder::Skeleton,
             object_fit: ObjectFit::Cover,
             eager: false,
-            radius: px(0.0),
+            corners: Corners::default(),
             zoom: 1.0,
             left: false,
             cell: None,
@@ -118,7 +119,14 @@ impl ImageBox {
     /// (`overflow_hidden` découpe au rectangle) : le rayon se pose sur l'image
     /// et sur son aplat d'attente — le donner ici, pas sur le conteneur.
     pub fn rounded(mut self, radius: Pixels) -> Self {
-        self.radius = radius;
+        self.corners = Corners::all(radius);
+        self
+    }
+
+    /// Un rayon par coin (M-21, vague 4M) : la case d'angle d'une mosaïque prend le rayon de SON coin de la
+    /// mosaïque, les autres restent carrés — sinon le cadre arrondi montrait quatre coins carrés.
+    pub fn corners(mut self, corners: Corners<Pixels>) -> Self {
+        self.corners = corners;
         self
     }
 

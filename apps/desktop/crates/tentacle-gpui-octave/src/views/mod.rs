@@ -39,6 +39,7 @@ mod search_suggest;
 mod search_top;
 mod settings;
 mod settings_autosync;
+mod settings_continuous;
 pub mod settings_crossfade;
 mod settings_shared;
 pub mod share_playlist;

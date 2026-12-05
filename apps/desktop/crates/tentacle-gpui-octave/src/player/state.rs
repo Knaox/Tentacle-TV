@@ -71,6 +71,8 @@ impl Position {
 pub struct QueueEntry {
     pub uid: String,
     pub track: Track,
+    /// Un titre SUGGÉRÉ par la lecture continue (M-17) : marqué dans la file.
+    pub suggested: bool,
 }
 
 /// La file, telle que l'écran la montre.
@@ -79,6 +81,8 @@ pub struct QueueShown {
     pub current: Option<QueueEntry>,
     pub user_queue: Vec<QueueEntry>,
     pub context_queue: Vec<QueueEntry>,
+    /// Les titres que la lecture continue a mis au bout de la suite (M-17), dans leur ordre.
+    pub suggestions: Vec<QueueEntry>,
     /// La clé i18n (espace `music`) du titre de la suite du contexte.
     pub context_title_key: String,
     pub shuffle: bool,
@@ -100,9 +104,16 @@ impl QueueShown {
                 items
                     .iter()
                     .filter_map(|item| {
+                        let suggested = item.get("suggested").and_then(Value::as_bool).unwrap_or(false);
+                        let mut track = Track::from_value(item.get("track")?)?;
+                        // La marque de la rangée (`enrich::is_suggestion`) : jamais gardée hors ligne non plus.
+                        if suggested {
+                            track.raw["suggested"] = Value::Bool(true);
+                        }
                         Some(QueueEntry {
                             uid: item.get("uid")?.as_str()?.to_owned(),
-                            track: Track::from_value(item.get("track")?)?,
+                            track,
+                            suggested,
                         })
                     })
                     .collect()
@@ -118,10 +129,19 @@ impl QueueShown {
                 .map(|uids| uids.iter().filter_map(entry).collect())
                 .unwrap_or_default()
         };
+        // La rubrique « Suggestions pour la suite » : les suggestions au BOUT de la suite (lecture continue) ; une
+        // suggestion d'Enrichir intercalée garde sa place, sa pastille la dit.
+        let mut context_queue = entries("contextQueue");
+        let tail = context_queue
+            .iter()
+            .rposition(|item| !item.suggested)
+            .map_or(0, |at| at + 1);
+        let suggestions = context_queue.split_off(tail);
         Self {
             current: view.get("currentUid").and_then(entry),
             user_queue: entries("userQueue"),
-            context_queue: entries("contextQueue"),
+            context_queue,
+            suggestions,
             context_title_key: view
                 .get("contextTitleKey")
                 .and_then(Value::as_str)

@@ -6,6 +6,7 @@
 
 #[cfg(not(target_arch = "wasm32"))]
 pub mod client_fetch;
+pub mod continuation;
 pub mod declared;
 pub mod door;
 pub mod extension;

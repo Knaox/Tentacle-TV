@@ -80,21 +80,79 @@ pub fn trace(path: &mut PathBuilder, wave: Wave, frame: Frame, bounds: Bounds<Pi
     (start.0, curves.last().map_or(start.0, |(_, (x, _))| *x))
 }
 
-/// Peint le CORPS de la vague (`waveBodyPath`) : la vague, refermée par le fond de sa boîte.
-pub fn paint_body(window: &mut Window, wave: Wave, frame: Frame, bounds: Bounds<Pixels>, fill: impl Into<Background>) {
+/// Le fond aux coins du bas ARRONDIS où se referme le corps d'une vague (M-21, vague 4M) : GPUI découpe un
+/// enfant au RECTANGLE de son parent (`overflow_hidden`), jamais à son rayon — refermée par le fond carré de sa
+/// boîte, la houle d'une carte d'ambiance remplissait ses coins arrondis. `left`, `right` : les retraits (points)
+/// de la boîte visible dans celle du dessin ; `radius` : son rayon.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RoundFloor {
+    pub left: f32,
+    pub right: f32,
+    pub radius: f32,
+}
+
+impl RoundFloor {
+    /// La boîte visible dans celle du dessin : (gauche, droite, fond, rayon), le rayon borné à la moitié de la
+    /// largeur et à la hauteur. PUR, testé.
+    pub fn edges(&self, bounds: Bounds<Pixels>) -> (f32, f32, f32, f32) {
+        let left = f32::from(bounds.origin.x) + self.left;
+        let right = f32::from(bounds.origin.x + bounds.size.width) - self.right;
+        let bottom = f32::from(bounds.origin.y + bounds.size.height);
+        let radius = self
+            .radius
+            .min(((right - left) / 2.0).max(0.0))
+            .min(f32::from(bounds.size.height));
+        (left, right, bottom, radius.max(0.0))
+    }
+}
+
+/// La part du rayon où tombent les points de contrôle d'un quart de cercle en courbe cubique.
+const KAPPA: f32 = 0.552_284_8;
+
+/// Peint le CORPS de la vague (`waveBodyPath`) : la vague, refermée par le fond de sa boîte — aux coins arrondis
+/// de `floor` s'il est donné.
+pub fn paint_body(
+    window: &mut Window,
+    wave: Wave,
+    frame: Frame,
+    bounds: Bounds<Pixels>,
+    fill: impl Into<Background>,
+    floor: Option<RoundFloor>,
+) {
     let mut body = PathBuilder::fill();
     let (first, last) = trace(&mut body, wave, frame, bounds);
-    let floor = |x: f32| frame.place(bounds, (x, frame.height));
-    body.line_to(floor(last));
-    body.line_to(floor(first));
+    let far = |x: f32| frame.place(bounds, (x, frame.height));
+    match floor {
+        None => {
+            body.line_to(far(last));
+            body.line_to(far(first));
+        }
+        Some(floor) => {
+            let (left, right, bottom, r) = floor.edges(bounds);
+            let (far_right, far_left) = (far(last).x, far(first).x);
+            let (top, hold) = (px(bottom - r), r * (1.0 - KAPPA));
+            let at = |x: f32, y: f32| point(px(x), px(y));
+            body.line_to(point(far_right, top));
+            body.line_to(at(right, bottom - r));
+            body.cubic_bezier_to(
+                at(right - r, bottom),
+                at(right, bottom - hold),
+                at(right - hold, bottom),
+            );
+            body.line_to(at(left + r, bottom));
+            body.cubic_bezier_to(at(left, bottom - r), at(left + hold, bottom), at(left, bottom - hold));
+            body.line_to(point(far_left, top));
+        }
+    }
     body.close();
     if let Ok(body) = body.build() {
         window.paint_path(body, fill);
     }
 }
 
-/// Un canevas qui remplit sa boîte de corps de vagues, du plus lointain au plus proche (`absolute`, `size_full`).
-pub fn bodies(waves: Vec<(Wave, Background)>, frame: Frame) -> impl IntoElement {
+/// Un canevas qui remplit sa boîte de corps de vagues, du plus lointain au plus proche (`absolute`, `size_full`) ;
+/// `floor` : les coins arrondis de la boîte qui les montre.
+pub fn bodies(waves: Vec<(Wave, Background)>, frame: Frame, floor: Option<RoundFloor>) -> impl IntoElement {
     canvas(
         |_, _, _| (),
         move |bounds: Bounds<Pixels>, (), window: &mut Window, _: &mut App| {
@@ -102,7 +160,7 @@ pub fn bodies(waves: Vec<(Wave, Background)>, frame: Frame) -> impl IntoElement 
                 return;
             }
             for (wave, fill) in waves {
-                paint_body(window, wave, frame, bounds, fill);
+                paint_body(window, wave, frame, bounds, fill, floor);
             }
         },
     )
@@ -158,5 +216,20 @@ mod tests {
             ..frame
         };
         assert_eq!(moved.place(bounds, (10.0, 100.0)), point(px(10.0), px(200.0)));
+    }
+
+    #[test]
+    fn le_fond_arrondi_suit_la_boite_visible_et_borne_son_rayon() {
+        // La boîte du dessin déborde de 8 points à gauche et de 16 à droite de la carte (`-left-2`).
+        let bounds = Bounds::new(point(px(-8.0), px(0.0)), gpui::size(px(224.0), px(150.0)));
+        let floor = RoundFloor {
+            left: 8.0,
+            right: 16.0,
+            radius: 12.0,
+        };
+        assert_eq!(floor.edges(bounds), (0.0, 200.0, 150.0, 12.0));
+        // Une boîte plus étroite que deux rayons : le rayon se borne à sa demi-largeur.
+        let narrow = RoundFloor { radius: 300.0, ..floor };
+        assert_eq!(narrow.edges(bounds).3, 100.0);
     }
 }

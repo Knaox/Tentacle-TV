@@ -115,6 +115,7 @@ pub fn revive_playback(saved: &Value, uids: &mut QueueUids) -> Option<RevivedPla
         .map(|track| QueueItem {
             uid: uids.next_revived(),
             track: TrackRef::new(track),
+            suggested: false,
         })
         .collect();
     // Les indices absents de `original` sont la FILE D'ATTENTE de l'utilisateur :

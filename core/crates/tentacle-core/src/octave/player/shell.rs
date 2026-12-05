@@ -30,25 +30,28 @@ pub fn act<R>(
 ) -> R {
     let now_ms = context.now_ms() as f64;
     let random = context.random.clone();
-    let (told, effects, player_changed, queue_revision) = context.with_state(|octave: &mut OctaveState| {
-        let (player_before, queue_before) = (octave.player.revision, octave.revision);
-        let mut effects = Vec::new();
-        // Les tirages donnés d'avance d'abord (rejeu), sinon le hasard de l'hôte.
-        let mut scripted = octave.scripted_draws.take();
-        let mut draw = || match scripted.as_mut() {
-            Some((values, next)) => {
-                let value = values.get(*next % values.len().max(1)).copied().unwrap_or(0.0);
-                *next += 1;
-                value
-            }
-            None => random.unit(),
-        };
-        let told = gesture(octave, &mut effects, now_ms, &mut draw);
-        octave.scripted_draws = scripted;
-        let player_changed = (octave.player.revision != player_before).then(|| octave.player.snapshot.clone());
-        let queue_revision = (octave.revision != queue_before).then_some(octave.revision);
-        (told, effects, player_changed, queue_revision)
-    });
+    let (told, effects, player_changed, queue_revision, modes_before) =
+        context.with_state(|octave: &mut OctaveState| {
+            let (player_before, queue_before) = (octave.player.revision, octave.revision);
+            let modes_before = crate::octave::continuation::play_modes::of(&octave.queue);
+            let mut effects = Vec::new();
+            // Les tirages donnés d'avance d'abord (rejeu), sinon le hasard de l'hôte.
+            let mut scripted = octave.scripted_draws.take();
+            let mut draw = || match scripted.as_mut() {
+                Some((values, next)) => {
+                    let value = values.get(*next % values.len().max(1)).copied().unwrap_or(0.0);
+                    *next += 1;
+                    value
+                }
+                None => random.unit(),
+            };
+            let told = gesture(octave, &mut effects, now_ms, &mut draw);
+            octave.scripted_draws = scripted;
+            let player_changed = (octave.player.revision != player_before).then(|| octave.player.snapshot.clone());
+            let queue_revision = (octave.revision != queue_before).then_some(octave.revision);
+            (told, effects, player_changed, queue_revision, modes_before)
+        });
+    let touched = queue_revision.is_some() || player_changed.is_some();
     if let Some(revision) = queue_revision {
         context
             .events
@@ -61,6 +64,10 @@ pub fn act<R>(
     }
     for effect in effects {
         execute(context, effect);
+    }
+    // Les modes retenus et la lecture continue (M-17) : après tout geste qui a touché la file ou le lecteur.
+    if touched {
+        crate::octave::continuation::run::settle(context, modes_before);
     }
     told
 }
@@ -145,6 +152,7 @@ async fn wait_for_source(
                 let item = QueueItem {
                     uid: uid.clone(),
                     track: track.clone(),
+                    suggested: false,
                 };
                 launch(octave, fx, &item, source, start_ms);
             }

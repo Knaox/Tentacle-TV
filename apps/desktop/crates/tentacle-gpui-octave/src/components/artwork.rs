@@ -2,7 +2,7 @@
 //! `data/art.rs`), sinon le repli à SON nom (teinte stable, initiale d'un artiste, note). Le rayon
 //! suit les jetons d'Octave (`--oc-radius-art-*`).
 
-use gpui::{App, Div, ElementId, Pixels, SharedString, div, prelude::*, px, relative, size};
+use gpui::{App, Corners, Div, ElementId, Pixels, SharedString, div, prelude::*, px, relative, size};
 use tentacle_gpui_kit::icons::{Icon, icon};
 use tentacle_gpui_kit::images::{ImageBox, Placeholder};
 use tentacle_gpui_kit::theme::{self, FONT_DISPLAY, WEIGHT_BOLD};
@@ -73,7 +73,7 @@ pub struct Artwork {
     id: ElementId,
     url: Option<String>,
     side: Pixels,
-    radius: Pixels,
+    corners: Corners<Pixels>,
     label: String,
     artist: bool,
     thumb: bool,
@@ -86,7 +86,7 @@ impl Artwork {
             id: id.into(),
             url: url.filter(|url| !url.is_empty()).map(str::to_owned),
             side,
-            radius: crate::theme::RADIUS_ART_SM,
+            corners: Corners::all(crate::theme::RADIUS_ART_SM),
             label: String::new(),
             artist: false,
             thumb: false,
@@ -95,13 +95,19 @@ impl Artwork {
     }
 
     pub fn radius(mut self, radius: Pixels) -> Self {
-        self.radius = radius;
+        self.corners = Corners::all(radius);
+        self
+    }
+
+    /// Un rayon par coin : une case d'angle de mosaïque (M-21).
+    pub fn corners(mut self, corners: Corners<Pixels>) -> Self {
+        self.corners = corners;
         self
     }
 
     /// Ronde : la photo d'un artiste.
     pub fn round(mut self) -> Self {
-        self.radius = theme::RADIUS_PILL;
+        self.corners = Corners::all(theme::RADIUS_PILL);
         self
     }
 
@@ -136,13 +142,16 @@ impl Artwork {
             .relative()
             .flex_none()
             .size(self.side)
-            .rounded(self.radius)
+            .rounded_tl(self.corners.top_left)
+            .rounded_tr(self.corners.top_right)
+            .rounded_bl(self.corners.bottom_left)
+            .rounded_br(self.corners.bottom_right)
             .overflow_hidden()
             .bg(p.fill_soft);
         if let Some(url) = shown {
             let mut image = ImageBox::new(self.id, Some(url))
                 .display_size(size(self.side, self.side))
-                .rounded(self.radius)
+                .corners(self.corners)
                 .placeholder(Placeholder::Color(p.fill_soft));
             if self.eager {
                 image = image.eager();
@@ -182,6 +191,19 @@ impl Artwork {
     }
 }
 
+/// Le rayon des coins de la case `index` (0 à 3, en lisant) d'une mosaïque 2 × 2 de rayon `radius` : celui de
+/// son coin de la mosaïque, rien ailleurs. PUR, testé.
+fn mosaic_corner(index: usize, radius: Pixels) -> Corners<Pixels> {
+    let zero = px(0.0);
+    let at = |corner: usize| if index == corner { radius } else { zero };
+    Corners {
+        top_left: at(0),
+        top_right: at(1),
+        bottom_left: at(2),
+        bottom_right: at(3),
+    }
+}
+
 /// La jaquette d'une playlist — `PlaylistArtwork.tsx` : 2 × 2 à partir de quatre images, sinon la
 /// première seule (ou le repli à son nom).
 pub fn playlist_artwork(id: &str, urls: &[String], side: Pixels, radius: Pixels, label: &str, cx: &mut App) -> Div {
@@ -201,8 +223,9 @@ pub fn playlist_artwork(id: &str, urls: &[String], side: Pixels, radius: Pixels,
         .take(4)
         .enumerate()
         .map(|(index, url)| {
+            // GPUI ne rogne pas un enfant au rayon de son parent : chaque case porte le rayon de SON coin (M-21).
             Artwork::new(SharedString::from(format!("{id}-{index}")), Some(url), half)
-                .radius(px(0.0))
+                .corners(mosaic_corner(index, radius))
                 .label(label)
                 .thumb()
                 .render(cx)
@@ -229,6 +252,18 @@ mod tests {
     fn la_teinte_du_repli_est_stable() {
         assert_eq!(fallback_tone("Daft Punk"), fallback_tone("Daft Punk"));
         assert!((0..FALLBACK_TONES).contains(&fallback_tone("x")));
+    }
+
+    #[test]
+    fn chaque_case_d_angle_de_la_mosaique_prend_le_rayon_de_son_coin() {
+        let r = px(8.0);
+        assert_eq!(mosaic_corner(0, r).top_left, r);
+        assert_eq!(mosaic_corner(1, r).top_right, r);
+        assert_eq!(mosaic_corner(2, r).bottom_left, r);
+        assert_eq!(mosaic_corner(3, r).bottom_right, r);
+        // Les coins intérieurs restent carrés.
+        assert_eq!(mosaic_corner(0, r).bottom_right, px(0.0));
+        assert_eq!(mosaic_corner(3, r).top_left, px(0.0));
     }
 
     #[test]

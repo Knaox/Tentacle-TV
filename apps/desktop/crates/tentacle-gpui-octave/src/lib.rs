@@ -36,6 +36,8 @@ pub fn init(cx: &mut gpui::App) {
     data::offline_sync::install(cx);
     // Le lecteur « En cours » : un calque de racine, par-dessus la page et la gouttière de l'app.
     shell::install_sheet_layer(cx);
+    // La vitrine des cartes et de la mer, pour un banc (`/dev/octave`, comme `/dev/kit`).
+    shell::install_showcase(cx);
     // La bascule de la barre de Tentacle, seulement avec de la musique : on change seulement de PAGE (Octave
     // s'allume en s'ouvrant).
     bar::provide_when(cx, BarAction::Octave, prepare::switch_shown, |_, _, cx| {

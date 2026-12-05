@@ -71,6 +71,11 @@ pub enum QueueGesture {
         #[ts(type = "Array<Record<string, unknown>>")]
         tracks: Vec<TrackRef>,
     },
+    /// La lecture continue (M-17) : des titres SUGGÉRÉS au bout de la file, marqués, sans doublon.
+    Continue {
+        #[ts(type = "Array<Record<string, unknown>>")]
+        tracks: Vec<TrackRef>,
+    },
     /// Un champ d'un titre, partout dans la file (favori, disponibilité).
     PatchTracks {
         key: String,
@@ -233,6 +238,7 @@ pub fn apply_gesture(
             context_id,
         } => changed(follow_with(q, uid, tracks, context_id, uids)),
         QueueGesture::ExtendWith { context_id, tracks } => changed(extend_with(q, context_id, tracks, uids)),
+        QueueGesture::Continue { tracks } => changed(crate::octave::continuation::continue_with(q, tracks, uids)),
         QueueGesture::PatchTracks { key, patch } => changed(patch_tracks(q, key, patch)),
         QueueGesture::ReplaceTrack { key, track } => changed(replace_track(q, |known| known.key() == key, track)),
         QueueGesture::Refuse { key, reason } => {

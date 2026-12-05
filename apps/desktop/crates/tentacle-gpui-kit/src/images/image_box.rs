@@ -134,7 +134,7 @@ impl RenderOnce for ImageBox {
                 cell,
                 contain,
                 left: self.left,
-                radius: self.radius,
+                corners: self.corners,
                 zoom: self.zoom,
                 blurred: blur.is_some(),
             };
@@ -166,7 +166,10 @@ impl RenderOnce for ImageBox {
             .relative()
             .size_full()
             .overflow_hidden()
-            .rounded(self.radius)
+            .rounded_tl(self.corners.top_left)
+            .rounded_tr(self.corners.top_right)
+            .rounded_bl(self.corners.bottom_left)
+            .rounded_br(self.corners.bottom_right)
             .when(waiting, |d| match self.placeholder {
                 Placeholder::Skeleton => d.bg(theme::palette().fill_shimmer),
                 Placeholder::Color(color) => d.bg(color),

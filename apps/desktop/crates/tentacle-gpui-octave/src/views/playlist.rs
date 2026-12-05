@@ -23,6 +23,7 @@ pub struct PlaylistView {
     /// « Chercher dans la liste » (créé au premier rendu : il veut la fenêtre).
     search: Option<ListSearch>,
     _entries: gpui::Subscription,
+    _enrich: gpui::Subscription,
 }
 
 async fn load(client: tentacle_client::Client, id: String) -> Result<PlaylistDetail, Refused> {
@@ -54,6 +55,11 @@ impl PlaylistView {
                 |view| &mut view.detail,
                 move |client| load(client, wanted),
             ),
+            // Enrichir (M-18) : l'état de cette playlist, relu à l'ouverture ; un geste ou `music:enrich` le remplace.
+            _enrich: {
+                crate::data::enrich_gestures::load(&id, cx);
+                cx.observe_global::<crate::data::enrich_gestures::EnrichStates>(|_, cx| cx.notify())
+            },
             _entries: crate::data::playlist_add::observe(cx, |view, cx| {
                 let wanted = view.id.clone();
                 view.detail
@@ -109,6 +115,14 @@ impl Render for PlaylistView {
                 can_drag,
             ),
         };
+        // Les suggestions d'Enrichir à leur place stable, dans l'ordre AFFICHÉ (la lecture le suit) ; une liste
+        // filtrée (recherche, « non écoutés »…) n'en montre pas.
+        let enrich = crate::data::enrich_gestures::state(&self.id, cx).unwrap_or_default();
+        let entries = if entries.len() == detail.entries.len() {
+            crate::data::enrich::interleave(&self.id, entries, &enrich)
+        } else {
+            entries
+        };
         let total = detail.tracks();
         let duration: f64 = total.iter().filter_map(|track| track.duration_ms).sum();
         let tracks: Vec<crate::data::models::Track> = entries.iter().map(|entry| entry.track.clone()).collect();
@@ -149,6 +163,7 @@ impl Render for PlaylistView {
                 .items_center()
                 .gap_3()
                 .children(heart)
+                .children(crate::components::enrich_toggle::enrich_toggle(&self.id, cx))
                 .children(keep)
                 .children(import)
                 .children(add_all)
@@ -218,9 +233,10 @@ impl Render for PlaylistView {
                     // Des titres encore en attente de l'extension : l'ordre attend leur arrivée.
                     reorder: (detail.playlist.editable
                         && can_drag
-                        && !entries
-                            .iter()
-                            .any(|entry| crate::data::playlist_pending::is_pending(&entry.entry_id))
+                        && !entries.iter().any(|entry| {
+                            crate::data::playlist_pending::is_pending(&entry.entry_id)
+                                || crate::data::enrich::is_row(&entry.entry_id)
+                        })
                         && !detail.playlist.shared()
                         && tentacle_gpui_kit::cards::shared::feature_available(cx, "octave.listOrder"))
                     .then(|| {

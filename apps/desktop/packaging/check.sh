@@ -51,6 +51,8 @@ if [[ "$scope" == all || "$scope" == --desktop ]]; then
   step "bureau : format"; cargo fmt --all --check
   step "bureau : zones"; node tools/gpui-deps-check.mjs
   step "bureau : thème"; python3 tools/gen-theme.py --check
+  # Toute clé de texte demandée existe en français et en anglais (M-22 : une clé absente s'affiche brute).
+  step "bureau : textes"; node tools/i18n-keys-check.mjs
   step "bureau : clippy (bench)"
   heavy cargo clippy --workspace --all-targets --locked --features tentacle-gpui/bench -- -D warnings
   step "bureau : clippy"; heavy cargo clippy --workspace --all-targets --locked -- -D warnings

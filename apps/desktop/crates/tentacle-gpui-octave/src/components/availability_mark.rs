@@ -50,8 +50,17 @@ pub fn availability_mark(
 /// Les marques d'une rangée de titre (`TrackRow`) : d'où il vient (hors bibliothèque toujours ; la bibliothèque si la
 /// liste mêle les deux, `mark_library`), puis « gardé sur cet appareil ».
 pub fn row_marks(id: &str, track: &crate::data::models::Track, mark_library: bool, cx: &App) -> Vec<AnyElement> {
-    availability_mark(&format!("{id}-from"), &track.availability, false, mark_library, cx)
+    // Une suggestion (Enrichir, lecture continue) le dit d'abord (M-17, M-18).
+    let suggested = crate::data::enrich::is_suggestion(track).then(|| super::suggested_mark::mark().into_any_element());
+    suggested
         .into_iter()
+        .chain(availability_mark(
+            &format!("{id}-from"),
+            &track.availability,
+            false,
+            mark_library,
+            cx,
+        ))
         .chain(super::kept_mark::kept_mark(id, &track.key, cx))
         .collect()
 }

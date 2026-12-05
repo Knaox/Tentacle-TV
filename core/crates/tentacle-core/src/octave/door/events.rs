@@ -19,6 +19,11 @@ pub enum OctaveEvent {
     PlayerChanged { snapshot: PlayerSnapshot },
     /// Un ordre au moteur audio de l'hôte : à appliquer dans l'ordre reçu.
     Engine { command: EngineCommand },
+    /// Le serveur a changé l'état d'Enrichir de cette playlist (`music:enrich`, M-18) : la relire si on la montre.
+    EnrichChanged {
+        #[serde(rename = "playlistId")]
+        playlist_id: String,
+    },
     /// Un geste a visé un titre indisponible : l'application le dit dans son avis.
     TrackUnavailable {
         #[ts(type = "Record<string, unknown> | null")]

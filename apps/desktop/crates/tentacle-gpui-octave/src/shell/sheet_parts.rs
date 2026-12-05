@@ -159,7 +159,7 @@ pub fn chips(track: &Track, format: Option<&AudioFormat>, from_device: bool) -> 
         .children(from_device.then(|| {
             chip(
                 Icon::DownloadSimpleFill,
-                t!("music:player.fromDevice"),
+                t!("musicOffline:player.fromDevice"),
                 p.status_success_fg,
             )
         }))

@@ -235,6 +235,23 @@ pub enum MusicCall {
     },
     /// Les comptes à qui partager (ni soi, ni invité, ni compte désactivé).
     PlaylistMemberCandidates,
+    /// La suite d'une file (`music.suggestions`, `MusicSuggestionsRequest`) — serveur seulement (M-17).
+    Suggestions {
+        #[ts(type = "unknown")]
+        body: Value,
+    },
+    /// Enrichir une playlist (`music.enrich`, M-18) — serveur seulement. `op` : « get », « set » (`enabled`),
+    /// « refresh », « remove » et « block » (`suggestion_id`) ; la réponse est toujours `MusicEnrichState`.
+    Enrich {
+        id: String,
+        op: String,
+        #[serde(default)]
+        #[ts(optional)]
+        enabled: Option<bool>,
+        #[serde(default)]
+        #[ts(optional)]
+        suggestion_id: Option<String>,
+    },
     /// L'historique de recherche du COMPTE (`music.searchHistory`, `MusicSearchHistory`) — serveur seulement.
     SearchHistory,
     /// Des entrées à y ajouter (le corps de `POST /search-history` : `{ queries?, tracks? }`) ; rend l'historique.

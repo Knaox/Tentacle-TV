@@ -199,6 +199,28 @@ pub(super) fn request_of(call: &MusicCall) -> ServerRequest {
         ),
         MusicCall::LeavePlaylist { id } => write(Delete, format!("/api/music/playlists/{}/membership", at(id)), None),
         MusicCall::PlaylistMemberCandidates => get("/api/music/playlist-members/candidates"),
+        MusicCall::Suggestions { body } => write(Post, "/api/music/suggestions", Some(body.clone())),
+        MusicCall::Enrich {
+            id,
+            op,
+            enabled,
+            suggestion_id,
+        } => {
+            let base = format!("/api/music/playlists/{}/enrich", at(id));
+            let one = |tail: &str| {
+                format!(
+                    "{base}/suggestions/{}{tail}",
+                    at(suggestion_id.as_deref().unwrap_or(""))
+                )
+            };
+            match op.as_str() {
+                "set" => write(Put, base, Some(json!({ "enabled": enabled.unwrap_or(false) }))),
+                "refresh" => write(Post, format!("{base}/refresh"), None),
+                "remove" => write(Delete, one(""), None),
+                "block" => write(Post, one("/block"), None),
+                _ => get(base),
+            }
+        }
         MusicCall::SearchHistory => get("/api/music/search-history"),
         MusicCall::SearchHistoryAdd { body } => write(Post, "/api/music/search-history", Some(body.clone())),
         MusicCall::SearchHistoryForget { body } => write(Post, "/api/music/search-history/forget", Some(body.clone())),
