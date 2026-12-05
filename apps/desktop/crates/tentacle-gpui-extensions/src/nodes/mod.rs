@@ -17,6 +17,7 @@ mod card_tiles;
 mod carousel;
 mod carousel_nav;
 mod choice;
+mod clickable;
 mod columns;
 mod extras;
 mod filters;
