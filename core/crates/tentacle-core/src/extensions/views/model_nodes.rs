@@ -49,6 +49,8 @@ pub enum ViewThumb {
     Square,
     Poster,
     Round,
+    /// Une vignette 16:9 (l'image d'un épisode) — additif du 05/12/2026.
+    Wide,
 }
 
 /// L'habit d'un bloc de gestes : des boutons, ou des tuiles pleine largeur.

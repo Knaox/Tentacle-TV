@@ -7,6 +7,7 @@ mod basic;
 mod blocks;
 pub mod buttons;
 mod calendar;
+mod calendar_today;
 mod card;
 mod card_band;
 mod card_motion;
@@ -17,6 +18,7 @@ mod card_tiles;
 mod carousel;
 mod carousel_nav;
 mod choice;
+mod clickable;
 mod columns;
 mod extras;
 mod filters;
@@ -24,6 +26,7 @@ mod form;
 mod grid;
 mod header;
 mod header_card;
+mod hero_toggles;
 mod list;
 mod list_compact;
 mod more;
@@ -263,6 +266,7 @@ impl Pane {
                 .into_any_element(),
             ViewNode::Stats { items } => blocks::stats(items).into_any_element(),
             ViewNode::Facts { rows } if columns::in_aside() => blocks::facts_compact(rows).into_any_element(),
+            ViewNode::Facts { rows } if list_compact::in_card() => blocks::facts_grid(rows).into_any_element(),
             ViewNode::Facts { rows } => blocks::facts(rows).into_any_element(),
             ViewNode::Progress { progress } => self.progress_bar(progress, true).into_any_element(),
             ViewNode::Steps { items } => self.steps_node(key, items, window, cx).into_any_element(),

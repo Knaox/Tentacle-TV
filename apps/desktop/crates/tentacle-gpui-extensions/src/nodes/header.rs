@@ -2,7 +2,7 @@
 //! le voile qui l'assombrit par le bas, l'affiche, le titre et ses faits posés dessus, en blanc
 //! constant (c'est l'image qui commande le contraste) ; sans fond, l'affiche et les mots sur la page.
 use gpui::{Context, Div, Stateful, div, linear_color_stop, linear_gradient, prelude::*, px, relative, size};
-use tentacle_client::{ViewAction, ViewNode};
+use tentacle_client::ViewNode;
 use tentacle_gpui_kit::theme::{self, FONT_DISPLAY, WEIGHT_EXTRABOLD, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
 
 use super::header_card::HeaderCard;
@@ -11,8 +11,18 @@ use crate::pane::Pane;
 use crate::{look, media};
 
 const BANNER_HEIGHT: f32 = 380.0;
-/// La bannière d'une feuille plein cadre : plus haute, sans coins (la feuille la découpe).
+/// La bannière d'une feuille plein cadre : plus haute, ses coins du HAUT à ceux de la feuille.
 const HERO_HEIGHT: f32 = 460.0;
+
+/// Le rayon de la feuille du kit (`components::sheet`) : 28 sous le verre, 24 sans (M-16 : GPUI ne découpe
+/// qu'en rectangle, une bannière sans coins débordait de la feuille arrondie).
+fn sheet_radius() -> gpui::Pixels {
+    if tentacle_gpui_kit::glass::enabled() {
+        px(28.0)
+    } else {
+        theme::RADIUS_3XL
+    }
+}
 /// Le fond de l'en-tête de cinéma sous son image (`--vg-hero-bg` : #0C0C12), le même dans les deux thèmes.
 const HERO_GROUND: gpui::Rgba = gpui::Rgba {
     r: 12.0 / 255.0,
@@ -74,9 +84,16 @@ impl Pane {
         // En tête d'une feuille plein cadre : la bannière touche ses bords et se fond dans son fond.
         let hero = self.ui.hero && key == "n.0" && on_media;
         let (banner_height, banner_radius) = if hero {
-            (HERO_HEIGHT, px(0.0))
+            (HERO_HEIGHT, sheet_radius())
         } else {
             (BANNER_HEIGHT, theme::RADIUS_2XL)
+        };
+        // Plein cadre : l'image peinte arrondie et PROLONGÉE d'un rayon sous le bord bas, que le cadre coupe —
+        // seuls ses coins du haut se voient ; le bas reste droit, fondu dans le sol de l'en-tête.
+        let (bleed, bottom_radius) = if hero {
+            (banner_radius, px(0.0))
+        } else {
+            (px(0.0), banner_radius)
         };
         // Un surtitre dans une PAGE (le meilleur résultat d'une recherche) : la carte de la référence.
         if let (false, Some(eyebrow)) = (hero, eyebrow.as_deref()) {
@@ -215,12 +232,16 @@ impl Pane {
                 frame
                     .relative()
                     .h(px(banner_height))
-                    .rounded(banner_radius)
+                    .rounded_t(banner_radius)
+                    .rounded_b(bottom_radius)
                     .overflow_hidden()
                     .child(
                         div()
                             .absolute()
-                            .inset_0()
+                            .top_0()
+                            .left_0()
+                            .right_0()
+                            .h(px(banner_height) + bleed)
                             .child(media::fill_box(look::id(key, "backdrop"), backdrop, cx).rounded(banner_radius)),
                     )
                     // Le voile : rien en haut, presque noir en bas (deux calques : GPUI ne sait que deux arrêts).
@@ -241,7 +262,7 @@ impl Pane {
                             .left_0()
                             .right_0()
                             .h(relative(0.6))
-                            .rounded_b(banner_radius)
+                            .rounded_b(bottom_radius)
                             .bg(linear_gradient(180.0, stop(0.3, 0.0), stop(0.92, 1.0))),
                     )
                     .child(
@@ -268,22 +289,5 @@ impl Pane {
             frame
         };
         self.clickable(frame, key, open.as_deref(), cx)
-    }
-
-    /// Rend un bloc cliquable par son geste `open` (toute la bannière, toute la ligne).
-    pub(crate) fn clickable(
-        &mut self,
-        block: Stateful<Div>,
-        scope: &str,
-        open: Option<&ViewAction>,
-        cx: &mut Context<Self>,
-    ) -> Stateful<Div> {
-        let Some(open) = open.filter(|open| !open.disabled) else {
-            return block;
-        };
-        let (open, scope) = (open.clone(), scope.to_owned());
-        block.cursor_pointer().on_click(cx.listener(move |pane, _, _, cx| {
-            pane.act(&open, &scope, Default::default(), None, cx);
-        }))
     }
 }

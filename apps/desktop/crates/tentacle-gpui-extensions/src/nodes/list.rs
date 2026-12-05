@@ -91,6 +91,8 @@ impl Pane {
                     ViewThumb::Poster => (64.0, 96.0, theme::RADIUS_MD),
                     ViewThumb::Round => (THUMB, THUMB, theme::RADIUS_PILL),
                     ViewThumb::Square => (THUMB, THUMB, theme::RADIUS_MD),
+                    // L'image d'un épisode, en 16:9 (la liste des épisodes de la fiche du cœur : 128 × 72).
+                    ViewThumb::Wide => (128.0, 72.0, theme::RADIUS_MD),
                 };
                 Some(
                     div()
