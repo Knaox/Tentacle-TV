@@ -5,10 +5,14 @@ mod big_alloc;
 mod code_pages;
 mod octave_launch;
 mod settings_slots;
+mod system_heap;
 
 use tentacle_gpui_shell::{Launch, launch};
 
 fn main() {
+    // macOS : le tas du système en mode économe — libmalloc le lit avant `main`, le processus se relance
+    // donc une fois, tout de suite (`system_heap.rs`, M-10).
+    system_heap::relaunch_space_efficient();
     // L'horloge du lancement part avec le processus (L-7 : les jalons du démarrage, au journal).
     tentacle_gpui_kit::launch_clock::begin();
     // Ce que ce binaire porte (la connexion directe à Jellyfin, H-11 ; son numéro de build et le
