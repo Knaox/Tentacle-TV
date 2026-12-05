@@ -114,3 +114,21 @@ fn la_derniere_page_quittee_garde_ses_images(cx: &mut TestAppContext) {
         assert!(pipeline.in_service(&other));
     });
 }
+
+/// Retour de Damien du 05/12 : une image en échec qui se RÉESSAIE reste dessinée en échec — le même aplat, pas
+/// celui d'attente : une adresse cassée ne clignote plus à chaque essai. Une première demande attend, elle.
+#[gpui::test]
+fn une_reprise_reste_dessinee_en_echec(cx: &mut TestAppContext) {
+    use super::ImageStatus;
+    let pipeline = cx.new(|cx| ImagePipeline::new(1 << 20, 1 << 20, cx));
+    pipeline.update(cx, |pipeline, _| {
+        let loading = |failures| Entry {
+            slot: Slot::Loading,
+            ..failed(failures, 0, 0)
+        };
+        pipeline.entries.insert(super::key_of("https://a/1.jpg"), loading(2));
+        pipeline.entries.insert(super::key_of("https://a/2.jpg"), loading(0));
+        assert!(matches!(pipeline.status("https://a/1.jpg"), ImageStatus::Failed));
+        assert!(matches!(pipeline.status("https://a/2.jpg"), ImageStatus::Loading));
+    });
+}

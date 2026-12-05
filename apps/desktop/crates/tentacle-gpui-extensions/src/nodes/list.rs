@@ -1,7 +1,7 @@
 //! La LISTE : des lignes — image ou icône, titre et pastilles, sous-titre, phrase d'état en
 //! paragraphes, faits, logos, progression — puis à droite ses contrôles (qui enregistrent aussitôt),
 //! son action principale, le menu « ⋯ » de ses gestes et le chevron de son détail dépliable.
-use gpui::{AnyElement, Context, Div, Window, div, prelude::*, px, size};
+use gpui::{Context, Div, Window, div, prelude::*, px};
 use tentacle_client::{MoreKind, ViewListItem, ViewNode, ViewThumb};
 use tentacle_gpui_kit::components::{ButtonSize, ButtonVariant, check};
 use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
@@ -14,7 +14,7 @@ use crate::parts::paragraphs;
 use crate::{look, media};
 
 /// Le côté de la vignette d'une ligne.
-const THUMB: f32 = 56.0;
+pub(super) const THUMB: f32 = 56.0;
 
 impl Pane {
     pub(super) fn list_node(&mut self, key: &str, node: &ViewNode, window: &mut Window, cx: &mut Context<Self>) -> Div {
@@ -49,17 +49,19 @@ impl Pane {
         let p = theme::palette();
         // Une longue liste se FENÊTRE : loin de l'écran, une ligne n'est qu'une cale de sa hauteur (H-5).
         let places = (items.len() + extra.len() >= rows::MIN_ROWS).then(|| self.ui.rows.clone());
+        // Une liste à vignettes garde la place de chacune : une ligne sans image a son cadre (retour du 05/12).
+        let framed = items.iter().chain(extra.iter()).any(|item| item.image.is_some());
         for (index, item) in items.iter().chain(extra.iter()).enumerate() {
             let row = match &places {
                 Some(places) => {
                     let scope = format!("{key}/{}", item.id);
                     let row = match places.far_height(&scope, window) {
                         Some(height) => div().w_full().flex_none().h(px(height)),
-                        None => self.list_row(key, item, *thumb, compact, window, cx),
+                        None => self.list_row(key, item, (*thumb, framed), compact, window, cx),
                     };
                     row.relative().child(places.probe(scope, window))
                 }
-                None => self.list_row(key, item, *thumb, compact, window, cx),
+                None => self.list_row(key, item, (*thumb, framed), compact, window, cx),
             };
             list = list.child(row.when(compact && index > 0, |row| {
                 row.border_t_1().border_color(p.border_subtle)
@@ -72,7 +74,8 @@ impl Pane {
         &mut self,
         key: &str,
         item: &ViewListItem,
-        thumb: ViewThumb,
+        // La forme des vignettes, et si la liste en a (une ligne sans image garde alors son cadre).
+        (thumb, framed): (ViewThumb, bool),
         compact: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -84,44 +87,7 @@ impl Pane {
         let expandable = !item.detail.is_empty();
         let expanded = expandable && self.ui.expanded.contains(&scope);
 
-        let lead: Option<AnyElement> = match (&item.image, item.icon.as_deref().and_then(look::glyph)) {
-            (Some(image), _) => {
-                // La vignette à la forme que la liste déclare : pochette, affiche 2:3, portrait rond.
-                let (width, height, radius) = match thumb {
-                    ViewThumb::Poster => (64.0, 96.0, theme::RADIUS_MD),
-                    ViewThumb::Round => (THUMB, THUMB, theme::RADIUS_PILL),
-                    ViewThumb::Square => (THUMB, THUMB, theme::RADIUS_MD),
-                    // L'image d'un épisode, en 16:9 (la liste des épisodes de la fiche du cœur : 128 × 72).
-                    ViewThumb::Wide => (128.0, 72.0, theme::RADIUS_MD),
-                };
-                Some(
-                    div()
-                        .flex_none()
-                        .w(px(width))
-                        .h(px(height))
-                        .rounded(radius)
-                        .overflow_hidden()
-                        .child(
-                            media::image_box(look::id(&scope, "img"), image, size(px(width), px(height)), cx)
-                                .rounded(radius),
-                        )
-                        .into_any_element(),
-                )
-            }
-            (None, Some(glyph)) => Some(
-                div()
-                    .flex_none()
-                    .size(px(40.0))
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .rounded(theme::RADIUS_PILL)
-                    .bg(p.fill_soft)
-                    .child(icon(glyph, px(18.0), p.text_secondary))
-                    .into_any_element(),
-            ),
-            _ => None,
-        };
+        let lead = super::list_thumb::lead(&scope, item, thumb, framed, cx);
 
         let mut words = if compact {
             super::list_compact::compact_words(item)
