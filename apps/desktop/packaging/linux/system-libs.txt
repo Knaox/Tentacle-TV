@@ -35,6 +35,17 @@ libwayland-cursor.so.0    system  libwayland-cursor0
 libwayland-egl.so.1       system  libwayland-egl1
 libvulkan.so.1            system  libvulkan1
 libEGL.so.1               system  libegl1
+# X11 dans libmpv (si `deps.sh` l'active : mpv tire x11, xext, xrandr, xscrnsaver, xpresent). Un
+# bureau X11 — et tout bureau Wayland, par XWayland — a les autres ; libXss et libXpresent
+# manquent à une installation minimale : embarquées. Rangées d'avance : sans elles, `chain.sh` arrête.
+libX11.so.6               system  libx11-6
+libX11-xcb.so.1           system  libx11-xcb1
+libXext.so.6              system  libxext6
+libXrandr.so.2            system  libxrandr2
+libXrender.so.1           system  libxrender1
+libXfixes.so.3            system  libxfixes3
+libXss.so.1               bundle  libxss1
+libXpresent.so.1          bundle  libxpresent1
 
 # la chaîne de lecture : décodage matériel, son, réseau, polices des sous-titres
 libva.so.2                system  libva2
