@@ -100,22 +100,44 @@ pub fn reduce_motion() -> bool {
     }
 }
 
-/// « Réduire les animations » suivi EN DIRECT, comme `prefers-reduced-motion` dans CEF : relu
-/// toutes les deux secondes (un message d'AppKit, rien d'autre) ; un changement redessine.
+/// « Réduire les animations » et le mode d'ÉCONOMIE D'ÉNERGIE du système (M-8) suivis EN DIRECT, comme
+/// `prefers-reduced-motion` dans CEF : relus toutes les deux secondes (un message d'AppKit, une valeur
+/// que GPUI tient à jour) ; un changement redessine. `TENTACLE_POWER_MODE=low` (ou `normal`) impose
+/// le mode, pour un banc.
 pub fn follow_reduce_motion(cx: &mut gpui::App) {
-    use tentacle_gpui_kit::device;
-    device::set_reduced_motion(reduce_motion());
+    let read = |cx: &gpui::App| (reduce_motion(), power_saving(cx));
+    let mut last = read(cx);
+    apply_calm(last);
     cx.spawn(async move |cx| {
         loop {
             cx.background_executor().timer(std::time::Duration::from_secs(2)).await;
-            let now = reduce_motion();
-            if now != device::reduced_motion() {
-                device::set_reduced_motion(now);
+            let now = cx.update(|cx| read(cx));
+            if now != last {
+                last = now;
+                apply_calm(now);
                 cx.update(|cx| cx.refresh_windows());
             }
         }
     })
     .detach();
+}
+
+fn apply_calm((reduce, saving): (bool, bool)) {
+    use tentacle_gpui_kit::device;
+    if saving != device::power_saving() {
+        log::info!("économie d'énergie : {}", if saving { "active" } else { "coupée" });
+    }
+    device::set_reduced_motion(reduce);
+    device::set_power_saving(saving);
+}
+
+/// Le système est-il en économie d'énergie ? GPUI le lit sur les trois systèmes (`PowerMode::LowPower`).
+fn power_saving(cx: &gpui::App) -> bool {
+    match std::env::var("TENTACLE_POWER_MODE").as_deref() {
+        Ok("low") => true,
+        Ok("normal") => false,
+        _ => cx.power_mode() == gpui::PowerMode::LowPower,
+    }
 }
 
 /// L'icône de la marque dans le Dock et le sélecteur d'apps (F-10), posée à l'exécution : un

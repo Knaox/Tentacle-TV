@@ -4,9 +4,22 @@
 //! `useSmtc` / `useDesktopMediaControls` de la page lui disent) et la MUSIQUE d'Octave ; le moyeu
 //! (`hub.rs`) choisit laquelle le système montre. Les commandes du système arrivent sur un fil de
 //! travail : elles passent par un canal, relu sur le fil de l'interface (jamais un appel direct).
-//! Hors Windows : aucun système branché pour l'instant (macOS : à recontrôler sur le Mac).
+//! Les systèmes branchés (M-9, vague 4M) : Windows SMTC (`smtc.rs`, écrit, jamais éprouvé), macOS
+//! `MPRemoteCommandCenter` + `MPNowPlayingInfoCenter` (`macos.rs`), Linux MPRIS sur le bus de session
+//! (`mpris.rs`). Les touches de VOLUME et de muet restent au système : jamais détournées.
 
+mod artwork;
 mod hub;
+#[cfg(target_os = "macos")]
+mod macos;
+#[cfg(target_os = "macos")]
+mod macos_artwork;
+#[cfg(target_os = "linux")]
+mod mpris;
+#[cfg(target_os = "linux")]
+mod mpris_art;
+#[cfg(target_os = "linux")]
+mod mpris_iface;
 #[cfg(windows)]
 mod smtc;
 
@@ -18,70 +31,9 @@ use gpui::{App, Global, Window};
 
 use hub::{Backend, Hub};
 
-/// La source qui parle au système.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Kind {
-    Video,
-    Music,
-}
-
-/// Ce que le système demande.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Command {
-    Play,
-    Pause,
-    Toggle,
-    Stop,
-    Next,
-    Previous,
-    /// Une position ABSOLUE, en millisecondes.
-    Seek(f64),
-}
-
-/// Ce qui joue : titre, « artiste » (vidéo : la série, « S01E02 »), album, pochette.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct NowPlaying {
-    pub title: String,
-    pub artist: String,
-    pub album: String,
-    pub artwork_url: Option<String>,
-}
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Status {
-    #[default]
-    Stopped,
-    Playing,
-    Paused,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Playback {
-    pub status: Status,
-    pub position_ms: f64,
-    /// `None` : un flux sans durée (une ligne de temps vide plutôt qu'une barre fausse).
-    pub duration_ms: Option<f64>,
-    pub rate: f64,
-}
-
-impl Default for Playback {
-    fn default() -> Self {
-        Self {
-            status: Status::Stopped,
-            position_ms: 0.0,
-            duration_ms: None,
-            rate: 1.0,
-        }
-    }
-}
-
-/// Ce que « suivant », « précédent » et le saut feraient : le système grise ce qui ne mène nulle part.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Controls {
-    pub next: bool,
-    pub previous: bool,
-    pub seek: bool,
-}
+/// Le contrat (types et points d'entrée) vit dans le kit, seule porte d'une zone (Octave) :
+/// `tentacle_gpui_kit::playback::system_media`. Le lecteur en porte l'implémentation (`port`).
+pub use tentacle_gpui_kit::playback::system_media::{Command, Controls, Kind, NowPlaying, Playback, SKIP_MS, Status};
 
 type Handler = Box<dyn Fn(Command, &mut App)>;
 
@@ -90,11 +42,14 @@ struct MediaSession {
     video: Option<Handler>,
     music: Option<Handler>,
     clock: Instant,
+    /// La pochette demandée en dernier (`artwork.rs`).
+    artwork_asked: Option<String>,
 }
 
 impl Global for MediaSession {}
 
 /// Sans système branché : le moyeu tourne à vide.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 struct NullBackend;
 
 impl Backend for NullBackend {
@@ -107,9 +62,12 @@ impl Backend for NullBackend {
 
 /// Branche la session du système sur la fenêtre principale `window` (une fois par app).
 pub fn install(window: &Window, cx: &mut App) {
-    if cx.has_global::<MediaSession>() {
-        return;
+    if !cx.has_global::<MediaSession>() {
+        start(Some(window), cx);
     }
+}
+
+fn start(window: Option<&Window>, cx: &mut App) {
     let (tx, mut rx) = unbounded::<Command>();
     let backend = system_backend(window, tx);
     cx.set_global(MediaSession {
@@ -117,6 +75,7 @@ pub fn install(window: &Window, cx: &mut App) {
         video: None,
         music: None,
         clock: Instant::now(),
+        artwork_asked: None,
     });
     cx.spawn(async move |cx| {
         while let Some(command) = rx.next().await {
@@ -127,16 +86,48 @@ pub fn install(window: &Window, cx: &mut App) {
 }
 
 #[cfg(windows)]
-fn system_backend(window: &Window, tx: UnboundedSender<Command>) -> Box<dyn Backend> {
-    match crate::video::surface::WindowAnchor::of(window).and_then(|a| smtc::SmtcBackend::open(a.hwnd(), tx)) {
+fn system_backend(window: Option<&Window>, tx: UnboundedSender<Command>) -> Box<dyn Backend> {
+    match window
+        .and_then(crate::video::surface::WindowAnchor::of)
+        .and_then(|a| smtc::SmtcBackend::open(a.hwnd(), tx))
+    {
         Some(backend) => Box::new(backend),
         None => Box::new(NullBackend),
     }
 }
 
-#[cfg(not(windows))]
-fn system_backend(_: &Window, _: UnboundedSender<Command>) -> Box<dyn Backend> {
+#[cfg(target_os = "macos")]
+fn system_backend(_: Option<&Window>, tx: UnboundedSender<Command>) -> Box<dyn Backend> {
+    Box::new(macos::NowPlayingBackend::new(tx))
+}
+
+#[cfg(target_os = "linux")]
+fn system_backend(_: Option<&Window>, tx: UnboundedSender<Command>) -> Box<dyn Backend> {
+    match mpris::MprisBackend::open(tx) {
+        Some(backend) => Box::new(backend),
+        None => Box::new(NullBackend),
+    }
+}
+
+#[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
+fn system_backend(_: Option<&Window>, _: UnboundedSender<Command>) -> Box<dyn Backend> {
     Box::new(NullBackend)
+}
+
+/// La session pour une source qui n'a pas de fenêtre sous la main (Octave) ; `false` : pas encore
+/// (à redemander). Hors Windows le système ne demande aucune fenêtre ; sous Windows, SMTC se rattache à
+/// la première fenêtre de l'app — introuvable pendant sa propre mise à jour, d'où le « pas encore ».
+pub fn ensure(cx: &mut App) -> bool {
+    if cx.has_global::<MediaSession>() {
+        return true;
+    }
+    #[cfg(not(windows))]
+    start(None, cx);
+    #[cfg(windows)]
+    if let Some(handle) = cx.windows().into_iter().next() {
+        let _ = handle.update(cx, |_, window, cx| install(window, cx));
+    }
+    cx.has_global::<MediaSession>()
 }
 
 /// La commande va au gestionnaire de la source montrée (retiré le temps de l'appel : il peut
@@ -176,12 +167,28 @@ fn with(cx: &mut App, act: impl FnOnce(&mut MediaSession)) {
 
 /// Une source réclame la session ; `handler` reçoit les commandes du système quand elle est montrée.
 pub fn claim(kind: Kind, handler: impl Fn(Command, &mut App) + 'static, cx: &mut App) {
+    claim_boxed(kind, Box::new(handler), cx);
+}
+
+fn claim_boxed(kind: Kind, handler: Handler, cx: &mut App) {
     with(cx, |session| {
         match kind {
-            Kind::Video => session.video = Some(Box::new(handler)),
-            Kind::Music => session.music = Some(Box::new(handler)),
+            Kind::Video => session.video = Some(handler),
+            Kind::Music => session.music = Some(handler),
         }
         session.hub.claim(kind);
+    });
+}
+
+/// Branche ce moyeu derrière le contrat du kit (une fois, à l'`init` du lecteur).
+pub(crate) fn plug() {
+    tentacle_gpui_kit::playback::system_media::plug(tentacle_gpui_kit::playback::system_media::Port {
+        ensure,
+        claim: claim_boxed,
+        release,
+        set_now_playing,
+        set_playback,
+        set_controls,
     });
 }
 
@@ -196,7 +203,11 @@ pub fn release(kind: Kind, cx: &mut App) {
 }
 
 pub fn set_now_playing(kind: Kind, now: NowPlaying, cx: &mut App) {
+    let artwork = now.artwork_url.clone();
     with(cx, |session| session.hub.set_now_playing(kind, now));
+    if cx.has_global::<MediaSession>() {
+        artwork::want(artwork.as_deref(), cx);
+    }
 }
 
 pub fn set_playback(kind: Kind, playback: Playback, cx: &mut App) {

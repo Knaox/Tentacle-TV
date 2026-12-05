@@ -67,6 +67,8 @@ impl Face {
     fn font(&self) -> Font {
         Font {
             weight: self.weight,
+            // Les emoji en couleur sous Linux (M-6 de la vague 4M : `theme::emoji`).
+            fallbacks: tentacle_gpui_kit::theme::emoji::fallbacks(),
             ..font(self.family)
         }
     }

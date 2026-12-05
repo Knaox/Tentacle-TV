@@ -85,17 +85,33 @@ pub fn tz_offset_minutes() -> i32 {
 }
 
 static REDUCED_MOTION: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static POWER_SAVING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// « Réduire les animations » du système (`prefers-reduced-motion`), lu par la coquille au lancement :
 /// la transition de page part d'un coup, la barre « la page arrive » est posée sans course, une
-/// animation d'agrément ne se joue pas.
+/// animation d'agrément ne se joue pas. Vrai aussi en ÉCONOMIE D'ÉNERGIE (`power_saving`, M-8) :
+/// les mêmes animations se taisent.
 pub fn reduced_motion() -> bool {
-    REDUCED_MOTION.load(std::sync::atomic::Ordering::Relaxed)
+    REDUCED_MOTION.load(std::sync::atomic::Ordering::Relaxed) || power_saving()
 }
 
 /// La coquille seule l'appelle (le réglage du système, au lancement).
 pub fn set_reduced_motion(reduced: bool) {
     REDUCED_MOTION.store(reduced, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Le mode d'ÉCONOMIE D'ÉNERGIE du système (M-8, vague 4M) : macOS « Mode Économie d'énergie »,
+/// Linux le profil `power-saver` (power-profiles-daemon : KDE, GNOME), Windows « Économiseur
+/// d'énergie » — lu par GPUI (`App::power_mode`), suivi par la coquille. Il fait taire les
+/// animations (`reduced_motion`), la rotation et le travelling de la bannière, les aperçus des
+/// bandes-annonces au survol ; GPUI y bride déjà la cadence à 30 images par seconde.
+pub fn power_saving() -> bool {
+    POWER_SAVING.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// La coquille seule l'appelle (le mode du système, suivi en direct).
+pub fn set_power_saving(saving: bool) {
+    POWER_SAVING.store(saving, std::sync::atomic::Ordering::Relaxed);
 }
 
 /// L'espace LIBRE du disque des médias gardés hors ligne (octets) — la sonde est posée par le

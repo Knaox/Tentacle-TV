@@ -2,8 +2,9 @@
 //! titre, ligne de l'épisode, affiche, lecture ou pause, position (celle de mpv, comme la coquille
 //! CEF) ; « suivant » et « précédent » seulement là où un épisode voisin existe. En retour, les
 //! touches média : lecture, pause, bascule, arrêt (= sortir), épisode suivant ou précédent ; une
-//! touche prouve une présence (« Vous regardez encore ? »). Le saut demandé par le système n'est
-//! pas suivi : la page de la référence ne sait pas sauter depuis le système.
+//! touche prouve une présence (« Vous regardez encore ? »). Le saut du système (touches d'avance et
+//! de recul, barre du Centre de contrôle ou du widget de Plasma) passe par `skip_by`, comme ±10 s
+//! (M-9, vague 4M).
 
 use gpui::{Context, Window};
 
@@ -33,14 +34,21 @@ impl PlayerStage {
     fn on_system_command(&mut self, command: Command, cx: &mut Context<Self>) {
         self.still_activity(cx);
         let Some(playing) = &self.playing else { return };
+        let (paused, position) = {
+            let state = playing.player.read(cx).state();
+            (state.paused, state.position_seconds.unwrap_or(0.0))
+        };
+        // Lecture et pause par la bascule : elle passe par la salle Watch Together.
         match command {
             Command::Toggle => self.toggle_pause(cx),
-            Command::Play => playing.player.update(cx, |player, _| player.play()),
-            Command::Pause => playing.player.update(cx, |player, _| player.pause()),
+            Command::Play if paused => self.toggle_pause(cx),
+            Command::Pause if !paused => self.toggle_pause(cx),
+            Command::Play | Command::Pause => {}
             Command::Stop => self.leave(cx),
             Command::Next => self.go_episode(true, cx),
             Command::Previous => self.go_episode(false, cx),
-            Command::Seek(_) => {}
+            Command::Seek(ms) => self.skip_by(ms / 1000.0 - position, cx),
+            Command::SeekBy(ms) => self.skip_by(ms / 1000.0, cx),
         }
     }
 
@@ -65,7 +73,7 @@ impl PlayerStage {
                 Controls {
                     next: watch.next_episode.is_some(),
                     previous: watch.previous_episode.is_some(),
-                    seek: false,
+                    seek: true,
                 },
             )),
             _ => None,

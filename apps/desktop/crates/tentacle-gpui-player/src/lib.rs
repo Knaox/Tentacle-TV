@@ -54,6 +54,8 @@ pub fn init(cx: &mut gpui::App) {
         pending: session::has_pending_reports,
     });
     preview::player(cx);
+    // Les touches média : le moyeu du lecteur derrière le contrat du kit (Octave y passe, M-9).
+    media_session::plug();
     trailer::init(cx);
     debug_actions::install(cx);
 }

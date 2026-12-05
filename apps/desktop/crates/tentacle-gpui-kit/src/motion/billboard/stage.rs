@@ -20,7 +20,7 @@
 use std::cell::Cell;
 use std::time::{Duration, Instant};
 
-use crate::{bench, images, rail, theme};
+use crate::{bench, device, images, rail, theme};
 use gpui::{
     AnyElement, AnyWindowHandle, Context, Div, EventEmitter, Pixels, Size, Stateful, Task, Window, div, prelude::*, px,
     size,
@@ -102,6 +102,8 @@ impl HeroStage {
         }
         self.current = Some(slide);
         self.started = Instant::now();
+        // La minuterie d'une diapositive immobile (animations réduites) cède à l'horloge du fondu.
+        self.ticker = None;
         self.wake(cx);
         cx.notify();
     }
@@ -150,6 +152,20 @@ impl HeroStage {
             self.ticker = None;
             cx.notify();
             cx.emit(TravelEnded);
+            return false;
+        }
+        // Animations réduites ou économie d'énergie (M-8) : l'image est immobile (`Placed::travel`) —
+        // l'horloge ne bat plus, une seule minuterie dit la fin de la diapositive à son heure.
+        if device::reduced_motion() && !backdrop_busy {
+            let remaining = ROTATE.saturating_sub(self.started.elapsed());
+            cx.notify();
+            self.ticker = Some(cx.spawn(async move |stage, cx| {
+                cx.background_executor().timer(remaining).await;
+                let _ = stage.update(cx, |stage, cx| {
+                    stage.ticker = None;
+                    cx.emit(TravelEnded);
+                });
+            }));
             return false;
         }
         cx.notify();

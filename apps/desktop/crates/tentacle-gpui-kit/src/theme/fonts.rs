@@ -32,7 +32,11 @@ const FONTS: &[&[u8]] = &[
 
 /// Enregistre les polices embarquées (avant toute fenêtre).
 pub fn install(cx: &mut App) {
-    let fonts = FONTS.iter().map(|bytes| platform_font(bytes)).collect();
+    #[allow(unused_mut)]
+    let mut fonts: Vec<Cow<'static, [u8]>> = FONTS.iter().map(|bytes| platform_font(bytes)).collect();
+    // Les emoji en couleur, que le système ne garantit pas sous Linux (`emoji.rs`).
+    #[cfg(target_os = "linux")]
+    fonts.push(Cow::Borrowed(super::emoji::EMOJI_FONT));
     if let Err(err) = cx.text_system().add_fonts(fonts) {
         log::error!("polices embarquées : {err:#}");
     }

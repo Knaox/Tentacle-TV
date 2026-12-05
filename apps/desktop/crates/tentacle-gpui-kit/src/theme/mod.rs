@@ -17,6 +17,7 @@ mod generated {
     #[rustfmt::skip]
     pub mod tokens;
 }
+pub mod emoji;
 mod fonts;
 mod metrics;
 mod motion;

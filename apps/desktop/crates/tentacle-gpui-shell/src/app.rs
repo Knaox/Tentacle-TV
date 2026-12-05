@@ -237,7 +237,8 @@ impl Render for ShellRoot {
             stage = stage.child(crate::scrollbar::page_scrollbar(window, cx));
         }
         let layers = tentacle_gpui_kit::layers::render(window, cx);
-        let root = div()
+        // Le repli d'emoji de Linux (M-6) : tout le texte de la fenêtre en hérite.
+        let root = theme::emoji::with_fallback(div())
             .size_full()
             .relative()
             // La mesure de l'instantané : l'appui qui cause une navigation est daté ici, avant tout.

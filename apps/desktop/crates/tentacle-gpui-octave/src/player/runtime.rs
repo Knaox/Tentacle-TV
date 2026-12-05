@@ -140,6 +140,8 @@ impl OctavePlayer {
             }),
         };
         player.attach(cx);
+        // Les touches média et « À l'écoute » du système (M-9).
+        super::system_media::follow(cx);
         player
     }
 

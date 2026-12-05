@@ -24,6 +24,22 @@ use super::{last_corner, screen};
 #[path = "pip_popup.rs"]
 mod popup;
 
+/// M-7 (vague 4M) : la géométrie du PiP ancré au journal (`RUST_LOG=info`), à chaque ouverture et à
+/// chaque changement de la fenêtre — de quoi lire, sur le poste Linux, ce que le lecteur croit de la
+/// fenêtre (taille, état, échelle) et où il pose la carte. Une ligne par évènement, jamais par image.
+pub(super) fn trace_home(why: &str, home: &crate::pip::flight::Home, card: &Box2) {
+    let b = |b: &Box2| format!("{:.0},{:.0} {:.0}×{:.0}", b.x, b.y, b.width, b.height);
+    log::info!(
+        "PiP ancré, {why} : fenêtre {:.0}×{:.0} ({:?}, échelle {}), zone {}, carte {}",
+        home.size.0,
+        home.size.1,
+        home.state,
+        home.scale,
+        b(&home.slot),
+        b(card)
+    );
+}
+
 fn bounds(b: &Box2) -> Bounds<Pixels> {
     Bounds::new(
         point(px(b.x as f32), px(b.y as f32)),
@@ -66,6 +82,7 @@ impl Player {
         }
         let spot = docked::remembered(cx);
         let pip = PipWindow::adopt_docked(&anchor, home.slot, video, self.inner.picture_aspect(), home.scale, spot);
+        trace_home("ouverture", &home, &pip.card());
         let (card, grips) = (bounds(&pip.card()), pip.corner().grips());
         let options = popup::options(parent, home.size);
         let snapshot = PipSnapshot::of(self.state());
@@ -223,6 +240,7 @@ impl Player {
         }
         let before = pip.card();
         let card = pip.refit(home.slot, home.scale);
+        trace_home("fenêtre changée", &home, &card);
         let mut busy = pip.swap.get().is_some();
         if let Some(flight) = pip.flight.borrow_mut().as_mut() {
             flight.aim(match flight.after {
