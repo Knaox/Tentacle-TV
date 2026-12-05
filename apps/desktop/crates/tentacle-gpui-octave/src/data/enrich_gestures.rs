@@ -63,7 +63,7 @@ pub fn on_changed(event: &serde_json::Value, cx: &mut App) {
         .and_then(serde_json::Value::as_str)
         .unwrap_or_default();
     if state(playlist, cx).is_some() {
-        load(&playlist.to_owned(), cx);
+        load(playlist, cx);
     }
 }
 
