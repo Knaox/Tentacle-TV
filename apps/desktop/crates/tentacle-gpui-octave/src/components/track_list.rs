@@ -208,6 +208,7 @@ pub fn track_list(
                 index,
                 reorder: shape.reorder.clone(),
                 mark_library: shape.mark_library,
+                grip_space: false,
                 remove: shape.removable.as_ref().and_then(|from| {
                     // Une rangée en attente de l'extension se retire aussi : son opération est annulée.
                     // Une suggestion d'Enrichir n'est pas dans la playlist : rien à en retirer.

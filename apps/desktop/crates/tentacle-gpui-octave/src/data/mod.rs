@@ -3,6 +3,7 @@
 
 pub mod art;
 pub mod bulk_add;
+pub mod continuation;
 pub mod door;
 pub mod enrich;
 pub mod enrich_gestures;

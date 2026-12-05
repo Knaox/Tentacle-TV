@@ -48,6 +48,15 @@ pub fn play_shuffled(tracks: &[Track], context: String, cx: &mut App) {
     );
 }
 
+/// Un titre touché dans la rubrique « Suggestions pour la suite » de la page d'une playlist (S1205) : le moteur y
+/// saute dans la file de cette playlist, sinon la lance (`tracks` : la playlist, dans l'ordre affiché).
+pub fn play_suggestion(playlist: &str, key: &str, tracks: &[Track], cx: &mut App) {
+    send(
+        json!({ "do": "playSuggestion", "playlistId": playlist, "key": key, "tracks": raw(tracks) }),
+        cx,
+    );
+}
+
 /// Un geste simple : `toggle`, `next`, `previous`, `stop`, `clear`, `toggleMute`, `retry`.
 pub fn simple(action: &'static str, cx: &mut App) {
     send(json!({ "do": action }), cx);
