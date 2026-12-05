@@ -35,5 +35,9 @@ libc = { workspace = true }
 # `#[gpui::test]` : un contexte d'app sans fenêtre pour les essais du routeur.
 gpui = { workspace = true, features = ["test-support"] }
 
+# Linux : le vrai système de texte de GPUI, sans écran, pour l'essai des emoji dessinés (`theme/emoji_render_tests.rs`).
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+gpui_platform = { workspace = true }
+
 [lints]
 workspace = true
