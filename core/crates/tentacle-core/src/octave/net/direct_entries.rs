@@ -8,7 +8,7 @@ use crate::door::Refusal;
 use crate::jellyfin::{JellyfinError, JellyfinRequest};
 use crate::octave::js;
 use crate::octave::library::normalize_id;
-use crate::octave::library::playlist_order::{PlaylistEntryRef, plan_rewrite};
+use crate::octave::library::playlist_order::{PlaylistEntryRef, keeping_all, plan_rewrite};
 
 /// Une page d'entrées lue à Jellyfin.
 const PAGE: usize = 500;
@@ -76,8 +76,10 @@ const CAREFUL_FROM: usize = 100;
 
 /// Attend que Jellyfin MONTRE `expected` entrées avant l'écriture suivante (vague 4L) : Jellyfin 10.11 répond avant
 /// d'avoir réécrit la playlist, et une écriture partie aussitôt relit un état périmé et l'écrase — des retraits perdus,
-/// puis des DOUBLONS (1 500 → 2 033 entrées au glisser, relevé de perf). Pas vu à temps : la suite continue.
-async fn settle(direct: &Direct, id: &str, expected: usize) {
+/// puis des DOUBLONS (1 500 → 2 033 entrées au glisser, relevé de perf). Pas vu à temps : la suite continue, et le
+/// total VU devient la base des lots suivants (vague 4M : un autre client a écrit pendant ce temps — sinon chaque lot
+/// attendait 10 s pour rien, comme au serveur, `playlistWrites.ts › settle`).
+async fn settle(direct: &Direct, id: &str, expected: usize) -> usize {
     let path = format!("/Playlists/{id}/Items");
     let query = [
         ("StartIndex", "0"),
@@ -85,13 +87,18 @@ async fn settle(direct: &Direct, id: &str, expected: usize) {
         ("Fields", ""),
         ("EnableImages", "false"),
     ];
+    let mut seen = expected;
     for _ in 0..SETTLE_ATTEMPTS {
         match direct.items(&path, &query).await {
-            Ok((_, total)) if total == expected => return,
-            Ok(_) => direct.timers.wait(SETTLE_STEP_MS).await,
-            Err(_) => return,
+            Ok((_, total)) if total == expected => return expected,
+            Ok((_, total)) => {
+                seen = total;
+                direct.timers.wait(SETTLE_STEP_MS).await;
+            }
+            Err(_) => return expected,
         }
     }
+    seen
 }
 
 /// Ajoute des éléments à la FIN, par lots ; un lot refusé une fois se retente une fois, sauf si Jellyfin a dit non
@@ -120,15 +127,42 @@ pub(super) async fn append(
         }
         added.map_err(refusal)?;
         if let Some(count) = count.as_mut() {
-            *count += batch.len();
-            settle(direct, id, *count).await;
+            *count = settle(direct, id, *count + batch.len()).await;
         }
     }
     Ok(())
 }
 
+/// Les pauses avant chaque essai de remise, la première aussitôt (`playlistWrites.ts › PUT_BACK_PAUSES_MS`) : une
+/// minute en tout, Jellyfin lent ou en panne passagère.
+const PUT_BACK_PAUSES_MS: [u64; 5] = [0, 1_000, 3_000, 10_000, 30_000];
+
+/// Un lot refusé EN ROUTE (vague 4M, M-19) : ce qui manque à `wanted`, relu chez Jellyfin, revient à la fin dans
+/// l'ordre voulu — la fin déjà retirée n'est jamais perdue. Au mieux : la réécriture est de toute façon refusée.
+async fn put_back(direct: &Direct, id: &str, wanted: &[String]) {
+    for pause in PUT_BACK_PAUSES_MS {
+        if pause > 0 {
+            direct.timers.wait(pause).await;
+        }
+        let Ok(there) = entry_refs(direct, id).await else {
+            continue;
+        };
+        let mut missing: Vec<String> = Vec::new();
+        for item in wanted {
+            if !there.iter().any(|entry| entry.item_id == *item) && !missing.contains(item) {
+                missing.push(item.clone());
+            }
+        }
+        if missing.is_empty() || append(direct, id, &missing, None).await.is_ok() {
+            return;
+        }
+    }
+}
+
 /// Passe de `current` à `desired` en réécrivant la fin, chaque écriture vue par Jellyfin avant la suivante ; relue à
-/// la fin et reprise si l'ordre voulu n'y est pas. Un retrait qui échoue en route remet ce qui était déjà parti.
+/// la fin et reprise si l'ordre voulu n'y est pas. Une réécriture ne retire JAMAIS un titre (M-19) : un élément que
+/// l'ordre voulu ignore — posé entre deux lectures par le serveur, son extension ou un autre client — est gardé
+/// (`keeping_all`), et un lot refusé en route remet ce qui était déjà parti (`put_back`).
 pub(super) async fn rewrite_to(
     direct: &Direct,
     id: &str,
@@ -136,51 +170,43 @@ pub(super) async fn rewrite_to(
     desired: &[String],
 ) -> Result<(), Refusal> {
     let mut now = current.to_vec();
+    let mut wanted = keeping_all(current, desired);
     for _ in 0..REWRITE_ROUNDS {
-        let Some(plan) = plan_rewrite(&now, desired) else {
+        let Some(plan) = plan_rewrite(&now, &wanted) else {
             return Ok(());
         };
         let path = format!("/Playlists/{id}/Items");
-        let careful = now.len().max(desired.len()) >= CAREFUL_FROM;
+        let careful = now.len().max(wanted.len()) >= CAREFUL_FROM;
         let mut count = now.len();
-        for (index, batch) in plan.remove.chunks(BATCH).enumerate() {
+        for batch in plan.remove.chunks(BATCH) {
             let removed = direct
                 .jellyfin
                 .execute(JellyfinRequest::delete(path.as_str()).query("entryIds", batch.join(",")))
                 .await;
             if removed.is_err() {
-                let gone = &plan.remove[..index * BATCH];
-                let gone_items: Vec<&str> = now
-                    .iter()
-                    .filter(|entry| gone.contains(&entry.entry_id))
-                    .map(|entry| entry.item_id.as_str())
-                    .collect();
-                let back: Vec<String> = plan
-                    .append
-                    .iter()
-                    .filter(|item| gone_items.contains(&item.as_str()))
-                    .cloned()
-                    .collect();
-                if !back.is_empty() {
-                    let _ = append(direct, id, &back, None).await;
-                }
+                put_back(direct, id, &wanted).await;
                 return Err(UNAVAILABLE);
             }
             count -= batch.len();
             if careful {
-                settle(direct, id, count).await;
+                count = settle(direct, id, count).await;
             }
         }
-        append(direct, id, &plan.append, careful.then_some(count))
+        if append(direct, id, &plan.append, careful.then_some(count))
             .await
-            .map_err(|_| UNAVAILABLE)?;
+            .is_err()
+        {
+            put_back(direct, id, &wanted).await;
+            return Err(UNAVAILABLE);
+        }
         if !careful {
             return Ok(());
         }
         now = entry_refs(direct, id).await?;
-        if now.len() == desired.len() && now.iter().zip(desired).all(|(entry, item)| entry.item_id == *item) {
+        if now.len() == wanted.len() && now.iter().zip(&wanted).all(|(entry, item)| entry.item_id == *item) {
             return Ok(());
         }
+        wanted = keeping_all(&now, &wanted);
     }
     Err(UNAVAILABLE)
 }

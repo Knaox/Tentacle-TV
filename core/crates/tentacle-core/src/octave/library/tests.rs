@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use super::mapping::{format_of, row_from_item};
 use super::paging::{clamp_limit, next_cursor, parse_cursor};
 use super::playlist_order::{
-    PlaylistEntryRef, TailRewrite, inserted_order, moved_order, plan_rewrite, reordered_order,
+    PlaylistEntryRef, TailRewrite, inserted_order, keeping_all, moved_order, plan_rewrite, reordered_order,
 };
 use super::to_music::{ArtFrom, ViewContext, artwork_url, to_album, to_artist, to_playlist, to_track};
 use crate::parity;
@@ -164,4 +164,17 @@ fn paging_matches_the_server_rules_on_the_shared_cases() {
         });
         assert_eq!(got, case.expected, "{}", case.name);
     }
+}
+
+#[test]
+fn a_rewrite_never_loses_an_entry_the_wanted_order_forgot() {
+    // M-19 : « n » posé hors de l'écriture entre les deux lectures reste, à la fin ; rien n'est doublé.
+    let entry = |id: &str| PlaylistEntryRef {
+        entry_id: format!("e-{id}"),
+        item_id: id.to_owned(),
+    };
+    let after = [entry("a"), entry("n"), entry("b"), entry("x")];
+    let desired: Vec<String> = ["x", "a", "b"].iter().map(|s| (*s).to_owned()).collect();
+    assert_eq!(keeping_all(&after, &desired), ["x", "a", "b", "n"]);
+    assert_eq!(keeping_all(&after[..1], &desired), desired);
 }

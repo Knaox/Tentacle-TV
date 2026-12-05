@@ -98,6 +98,30 @@ pub async fn plan(client: &Client, playlist_id: &str, tracks: &[Track]) -> AddPl
     }
 }
 
+/// Un titre de l'EXTENSION (hors bibliothèque) est-il déjà dans cette playlist — une entrée, ou un ajout encore en
+/// attente (`playlistHasTrack`, règle du moteur) ? Vague 4M, M-19 : le bureau l'ajoutait sans demander ; déjà là,
+/// rien ne changeait à l'écran (Jellyfin ne garde jamais deux fois le même élément, l'attente se fondait dans
+/// l'entrée) et l'ajout semblait avoir disparu. Moteur ou playlist muets : non (l'ajout part, comme avant).
+pub async fn external_duplicate(client: &Client, playlist_id: &str, track: &Track) -> bool {
+    let pending = super::playlist_pending::read_pending(client).await;
+    let entries = music::music(
+        client,
+        MusicCall::Playlist {
+            id: playlist_id.to_owned(),
+        },
+    )
+    .await
+    .map(|detail| detail["entries"].clone())
+    .unwrap_or_else(|_| json!([]));
+    let ask = json!({ "type": "selection", "op": "bulkAdd", "tracks": [&track.raw], "entries": entries,
+        "pending": pending["items"], "playlistId": playlist_id });
+    door::ask(client, ask)
+        .await
+        .ok()
+        .and_then(|told| told["bulkAdd"]["duplicates"].as_array().map(|keys| !keys.is_empty()))
+        .unwrap_or(false)
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::json;

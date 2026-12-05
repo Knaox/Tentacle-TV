@@ -16,9 +16,21 @@ pub fn is_pending(entry_id: &str) -> bool {
 }
 
 pub async fn with_pending(client: &Client, id: &str, detail: PlaylistDetail) -> PlaylistDetail {
-    let told = door::ask(client, json!({ "type": "extension", "call": "pending" }))
+    let told = read_pending(client).await;
+    merge_pending(client, id, detail, told).await
+}
+
+/// Les attentes de l'extension (toutes les playlists). Vague 4M, M-19 : la page les lit AVANT la playlist — lues
+/// après, une attente que l'extension clôt entre les deux lectures (son titre posé dans Jellyfin) n'était nulle part :
+/// ni « en attente », ni dans les entrées déjà lues, et la page gardait cette réponse.
+pub async fn read_pending(client: &Client) -> Value {
+    door::ask(client, json!({ "type": "extension", "call": "pending" }))
         .await
-        .unwrap_or_default();
+        .unwrap_or_default()
+}
+
+/// La playlist et les attentes déjà lues (`read_pending`), mêlées à leur place (`mergePlaylist`).
+pub async fn merge_pending(client: &Client, id: &str, detail: PlaylistDetail, told: Value) -> PlaylistDetail {
     let ours = |item: &&Value| item["kind"] == "playlistAdd" && item["playlistId"].as_str() == Some(id);
     let items: Vec<Value> = told["items"]
         .as_array()

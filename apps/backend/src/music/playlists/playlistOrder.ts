@@ -66,6 +66,17 @@ export function chunks<T>(list: readonly T[], size: number): T[][] {
   return out;
 }
 
+/**
+ * L'ordre voulu, sans rien PERDRE de `entries` (vague 4M, M-19 : un titre ajouté à la main ne disparaît jamais) : un
+ * élément de la playlist que `desired` ignore — posé hors du serveur pendant une réécriture — est gardé à la fin, dans
+ * l'ordre de la playlist. Aucun geste du cœur ne retire un titre par une réécriture (le retrait passe par l'entrée).
+ */
+export function keepingAll(entries: readonly PlaylistEntryRef[], desired: readonly string[]): string[] {
+  const wanted = new Set(desired);
+  const kept = [...new Set(entries.map((e) => e.itemId))].filter((id) => !wanted.has(id));
+  return kept.length === 0 ? [...desired] : [...desired, ...kept];
+}
+
 /** Ce qu'il faut retirer et rajouter pour passer de `current` à `desired` ; `null` s'ils sont égaux. */
 export function planRewrite(current: readonly PlaylistEntryRef[], desired: readonly string[]): TailRewrite | null {
   let start = 0;

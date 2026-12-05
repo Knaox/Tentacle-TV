@@ -26,11 +26,14 @@ pub struct PlaylistView {
 }
 
 async fn load(client: tentacle_client::Client, id: String) -> Result<PlaylistDetail, Refused> {
+    use crate::data::playlist_pending::{merge_pending, read_pending};
+    // Les attentes de l'extension D'ABORD (M-19) : une attente close entre les deux lectures a déjà son entrée.
+    let pending = read_pending(&client).await;
     let detail = music::playlist(client.clone(), id.clone())
         .await
         .map_err(Refused::new)?;
     // Ce que l'extension de musique tient encore pour cette playlist, à sa place (`mergePlaylist`).
-    Ok(crate::data::playlist_pending::with_pending(&client, &id, detail).await)
+    Ok(merge_pending(&client, &id, detail, pending).await)
 }
 
 impl PlaylistView {
