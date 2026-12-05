@@ -67,7 +67,8 @@ pub fn merge_passes(a: Option<SyncPass>, b: SyncPass) -> SyncPass {
 pub fn pass_of_music_event(event: &Value) -> Option<SyncPass> {
     let count = |name: &str| event[name].as_array().map_or(0, Vec::len);
     match event["type"].as_str()? {
-        "music:playlist" => event["playlistId"].as_str().map(SyncPass::playlist),
+        // `music:enrich` : une suggestion à garder est apparue ou partie (M-18) — la playlist se relit.
+        "music:playlist" | "music:enrich" => event["playlistId"].as_str().map(SyncPass::playlist),
         // Un cœur posé ou retiré : « Titres likés », si elle est gardée, se relit.
         "music:userdata" if count("changes") > 0 => Some(SyncPass::playlist(LIKED_ID)),
         // Un ajout ou une mise à jour de la bibliothèque : un titre d'ailleurs a peut-être sa version
@@ -123,6 +124,9 @@ mod tests {
     fn les_evenements_music_reveillent_ce_qu_il_faut() {
         let playlist = json!({ "type": "music:playlist", "playlistId": "p1" });
         assert_eq!(pass_of_music_event(&playlist), Some(SyncPass::playlist("p1")));
+        // Une suggestion d'Enrichir à garder est apparue ou partie : la playlist se relit (M-18).
+        let enrich = json!({ "type": "music:enrich", "playlistId": "p1" });
+        assert_eq!(pass_of_music_event(&enrich), Some(SyncPass::playlist("p1")));
         let liked = json!({ "type": "music:userdata", "changes": [{}] });
         assert_eq!(pass_of_music_event(&liked), Some(SyncPass::playlist(LIKED_ID)));
         assert_eq!(

@@ -82,7 +82,8 @@ pub fn refresh(playlist: &str, cx: &mut App) {
     run(playlist, "refresh", None, None, None, cx);
 }
 
-/// « Ajouter à la playlist » : le geste d'ajout qui existe, vers CETTE playlist, puis la suggestion quitte la liste.
+/// « Ajouter à la playlist » : le geste d'ajout qui existe, vers CETTE playlist ; la suggestion ne quitte la liste
+/// qu'une fois l'ajout ACCEPTÉ (contrat § 2.3) — un échec, un doublon refusé la laissent à sa place.
 /// Le compte ne peut pas écrire dans la playlist : le geste ne part pas (le menu ne l'offre qu'aux siennes).
 pub fn add(track: &Track, playlist: &str, suggestion: &str, cx: &mut App) {
     let Some(target) = super::playlist_add::editable(cx)
@@ -92,8 +93,10 @@ pub fn add(track: &Track, playlist: &str, suggestion: &str, cx: &mut App) {
         toast::show(cx, t!("music:suggestions.enrich.failed"));
         return;
     };
-    super::playlist_pick::add_to(track, &target, false, cx);
-    run(playlist, "remove", None, Some(suggestion.to_owned()), None, cx);
+    let (id, suggestion) = (playlist.to_owned(), suggestion.to_owned());
+    let leave: super::playlist_pick::OnChange =
+        std::rc::Rc::new(move |cx: &mut App| run(&id, "remove", None, Some(suggestion.clone()), None, cx));
+    super::playlist_pick::add_then(track, &target, leave, cx);
 }
 
 /// « Ne plus proposer ».

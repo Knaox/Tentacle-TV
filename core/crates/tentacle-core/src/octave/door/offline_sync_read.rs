@@ -9,6 +9,7 @@ use std::collections::{BTreeSet, HashMap};
 use serde_json::{Value, json};
 
 use crate::context::CoreContext;
+use crate::octave::continuation::enrich::{self, EnrichState};
 use crate::octave::extension::{gestures, music_extension};
 use crate::octave::lists::pending_playlist::merge_playlist;
 use crate::octave::net::{self, MusicCall};
@@ -94,12 +95,28 @@ async fn read_library_playlist(context: &CoreContext, id: &str, pending: Option<
         .ok()?;
     let entries = detail.get("entries")?.as_array()?;
     let waiting = pending.map_or(&[][..], |pending| pending.items.as_slice());
-    Some(
-        merge_playlist(entries, waiting, id)
-            .into_iter()
-            .filter_map(|row| serde_json::from_value::<TrackRef>(row["track"].clone()).ok())
-            .collect(),
-    )
+    let tracks = merge_playlist(entries, waiting, id)
+        .into_iter()
+        .filter_map(|row| serde_json::from_value::<TrackRef>(row["track"].clone()).ok())
+        .collect();
+    with_kept_suggestions(context, id, tracks).await
+}
+
+/// Les suggestions d'Enrichir à garder (M-18, `enrich::kept_with_suggestions`), si le serveur sait enrichir. Un état
+/// illisible ne donne RIEN (la règle laisse alors ce qui est gardé tel quel) : jamais une playlist relue sans elles,
+/// qui ferait partir leurs copies.
+async fn with_kept_suggestions(context: &CoreContext, id: &str, tracks: Vec<TrackRef>) -> Option<Vec<TrackRef>> {
+    if !context.capabilities.server_has(enrich::CAPABILITY) {
+        return Some(tracks);
+    }
+    let call = MusicCall::Enrich {
+        id: id.to_owned(),
+        op: "get".to_owned(),
+        enabled: None,
+        suggestion_id: None,
+    };
+    let state = net::run(context, call).await.ok()?;
+    Some(enrich::kept_with_suggestions(tracks, &EnrichState::read(&state)))
 }
 
 /// Le contenu d'aujourd'hui des playlists gardées (celles de `only` s'il est donné).

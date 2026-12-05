@@ -22,11 +22,19 @@ fn refresh(cx: &mut App, id: &str) {
 pub type OnChange = std::rc::Rc<dyn Fn(&mut App)>;
 
 fn insert(items: Vec<String>, playlist: Playlist, position: Option<f64>, cx: &mut App) {
-    insert_with(items, playlist, position, None, cx);
+    insert_with(items, playlist, position, None, None, cx);
 }
 
 /// `position` : `Some(-1)` = « En tête », imposé au-dessus du réglage de la playlist (`place`, vague 4L).
-fn insert_with(items: Vec<String>, playlist: Playlist, position: Option<f64>, change: Option<OnChange>, cx: &mut App) {
+/// `accepted` : joué une fois l'ajout ACCEPTÉ par le serveur, jamais sur un échec ni un doublon refusé.
+fn insert_with(
+    items: Vec<String>,
+    playlist: Playlist,
+    position: Option<f64>,
+    change: Option<OnChange>,
+    accepted: Option<OnChange>,
+    cx: &mut App,
+) {
     let count = items.len();
     let first = position == Some(FIRST);
     let call = MusicCall::InsertEntries {
@@ -49,6 +57,9 @@ fn insert_with(items: Vec<String>, playlist: Playlist, position: Option<f64>, ch
                 refresh(cx, &playlist.jellyfin_id);
                 super::playlist_add::notify_changed(cx);
                 super::offline_sync::playlist_changed(&playlist.jellyfin_id, cx);
+                if let Some(accepted) = accepted.clone() {
+                    accepted(cx);
+                }
                 let said = if count == 1 {
                     t!("music:playlist.added", name = playlist.name.clone())
                 } else {
@@ -73,7 +84,7 @@ const FIRST: f64 = -1.0;
 
 /// La place d'un ajout : en tête quand le serveur date l'ajout (`addPlace`), hors partage et hors playlist réglée
 /// « nouveaux titres en bas » (`music.newTracksPlace` : le serveur l'applique aussi) ; sinon à la fin.
-fn place(playlist: &Playlist, cx: &App) -> Option<f64> {
+pub(super) fn place(playlist: &Playlist, cx: &App) -> Option<f64> {
     (super::playlist_add::adds_on_top(cx)
         && !playlist.shared()
         && playlist.new_tracks != Some(super::playlist_models::NewTracks::Bottom))
@@ -87,8 +98,24 @@ pub fn add_to(track: &Track, playlist: &Playlist, first: bool, cx: &mut App) {
 
 /// La même chose ; `change` : l'avis offre « Changer » (l'ajout rapide du « + »).
 pub fn add_to_with(track: &Track, playlist: &Playlist, first: bool, change: Option<OnChange>, cx: &mut App) {
+    add(track, playlist, first, change, None, cx);
+}
+
+/// À sa place, puis `accepted` une fois l'ajout accepté (une suggestion d'Enrichir ne quitte la liste qu'alors).
+pub fn add_then(track: &Track, playlist: &Playlist, accepted: OnChange, cx: &mut App) {
+    add(track, playlist, false, None, Some(accepted), cx);
+}
+
+fn add(
+    track: &Track,
+    playlist: &Playlist,
+    first: bool,
+    change: Option<OnChange>,
+    accepted: Option<OnChange>,
+    cx: &mut App,
+) {
     let Some(item) = track.jellyfin_id.clone() else {
-        add_external(track, playlist, first, cx);
+        super::playlist_pick_external::add_external(track, playlist, first, accepted, cx);
         return;
     };
     let position = if first { Some(FIRST) } else { place(playlist, cx) };
@@ -100,7 +127,7 @@ pub fn add_to_with(track: &Track, playlist: &Playlist, first: bool, change: Opti
             > 0;
         cx.update(|cx| {
             if !already {
-                insert_with(vec![item], playlist, position, change, cx);
+                insert_with(vec![item], playlist, position, change, accepted, cx);
                 return;
             }
             components::confirm_dialog(
@@ -119,85 +146,10 @@ pub fn add_to_with(track: &Track, playlist: &Playlist, first: bool, change: Opti
                 },
                 move |_, _, cx| {
                     components::modal::close(cx);
-                    insert_with(vec![item.clone()], playlist.clone(), position, change.clone(), cx);
+                    let (change, accepted) = (change.clone(), accepted.clone());
+                    insert_with(vec![item.clone()], playlist.clone(), position, change, accepted, cx);
                 },
             );
-        });
-    })
-    .detach();
-}
-
-/// Un titre de l'EXTENSION de musique ajouté à une playlist (`playlistAdd`) : il y paraît « en attente », à sa place
-/// (`mergePlaylist`), jusqu'à son arrivée dans la bibliothèque ; l'avis le dit, un refus aussi. Déjà dans la playlist
-/// (une entrée ou une attente, M-19) : la même question qu'un titre de la bibliothèque, `duplicate` s'il est confirmé.
-fn add_external(track: &Track, playlist: &Playlist, first: bool, cx: &mut App) {
-    let Some(external) = track
-        .raw
-        .pointer("/external/id")
-        .and_then(serde_json::Value::as_str)
-        .map(str::to_owned)
-    else {
-        return;
-    };
-    // En tête (« En tête », ou un serveur qui date l'ajout), sinon à la fin.
-    let position = if first || place(playlist, cx).is_some() {
-        0.0
-    } else {
-        playlist.track_count.unwrap_or(0.0)
-    };
-    let (client, playlist, track) = (engine::client(cx), playlist.clone(), track.clone());
-    cx.spawn(async move |cx| {
-        let already = super::bulk_add::external_duplicate(&client, &playlist.jellyfin_id, &track).await;
-        cx.update(|cx| {
-            if !already {
-                send_external(external, playlist, position, false, cx);
-                return;
-            }
-            let message = t!(
-                "music:playlist.duplicateMessage",
-                title = track.title.clone(),
-                name = playlist.name.clone()
-            );
-            components::confirm_dialog(
-                cx,
-                ConfirmSpec {
-                    title: t!("music:playlist.duplicateTitle").into(),
-                    message: message.into(),
-                    confirm: t!("music:playlist.duplicateConfirm").into(),
-                    cancel: t!("music:playlist.duplicateCancel").into(),
-                    danger: false,
-                },
-                move |_, _, cx| {
-                    components::modal::close(cx);
-                    send_external(external.clone(), playlist.clone(), position, true, cx);
-                },
-            );
-        });
-    })
-    .detach();
-}
-
-fn send_external(external: String, playlist: Playlist, position: f64, duplicate: bool, cx: &mut App) {
-    let client = engine::client(cx);
-    cx.spawn(async move |cx| {
-        let call = serde_json::json!({ "type": "extension", "call": "playlistAdd", "externalId": external,
-            "playlistId": playlist.jellyfin_id, "position": position, "duplicate": duplicate });
-        let told = super::door::ask(&client, call).await.unwrap_or_default();
-        cx.update(|cx| {
-            if told["ok"] != true {
-                components::toast::show(cx, t!("music:common.error"));
-                return;
-            }
-            let said = if told["state"] == "pending" {
-                "music:playlist.addedPending"
-            } else {
-                "music:playlist.added"
-            };
-            components::toast::show(cx, t!(said, name = playlist.name.clone()));
-            engine::invalidate(cx, &engine::QueryKey::new("octave.playlist", &playlist.jellyfin_id));
-            super::playlist_add::notify_changed(cx);
-            // Un titre de l'extension ajouté à une playlist GARDÉE se garde aussi (K-4) : relue avec ses attentes.
-            super::offline_sync::playlist_changed(&playlist.jellyfin_id, cx);
         });
     })
     .detach();

@@ -27,6 +27,7 @@ pub mod playlist_manage;
 pub mod playlist_models;
 pub mod playlist_pending;
 pub mod playlist_pick;
+mod playlist_pick_external;
 pub mod playlist_removal;
 pub mod playlist_sharing;
 pub mod queries;

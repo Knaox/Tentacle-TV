@@ -4,7 +4,7 @@
 //! `offered`), et ce qu'une playlist gardée hors ligne emporte (seulement `keepOffline` : le serveur l'a dit après
 //! « Après combien d'écoutes complètes ? » de l'extension — un seul compteur, le sien).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use serde_json::Value;
 
@@ -12,8 +12,11 @@ use crate::octave::track::{Track, TrackRef};
 
 /// Le champ qu'un client pose sur le titre d'une suggestion d'Enrichir (l'identifiant de la suggestion) : lancée
 /// depuis la playlist enrichie, elle entre dans la file MARQUÉE « suggéré » (`QueueItem::suggested`), comme une
-/// suggestion de la lecture continue — jamais une graine, jamais gardée hors ligne.
+/// suggestion de la lecture continue — jamais une graine ; gardée hors ligne seulement par `keepOffline`.
 pub const SUGGESTION_FIELD: &str = "enrichSuggestionId";
+
+/// La capacité du serveur qui sert Enrichir.
+pub const CAPABILITY: &str = "music.enrich";
 
 /// Une suggestion intercalée (`MusicEnrichSuggestion`).
 #[derive(Clone, Debug)]
@@ -134,6 +137,31 @@ pub fn place(entry_keys: &[&str], anchors: &[Option<&str>]) -> Vec<Placed> {
     rows
 }
 
+/// Le contenu d'une playlist GARDÉE hors ligne, suggestions comprises (M-18 : « sauf si l'utilisateur l'écoute
+/// plus de tant de fois ») : ses titres, et à leur place stable les suggestions que le serveur dit à garder
+/// (`kept_offline`), sans doublon de clé. Une suggestion qui quitte l'état (bascule coupée, ajoutée à la playlist,
+/// « Ne plus proposer ») n'y est plus : la tenue à jour retire alors sa copie, comme un titre retiré. PUR.
+pub fn kept_with_suggestions(tracks: Vec<TrackRef>, state: &EnrichState) -> Vec<TrackRef> {
+    let mut seen: HashSet<&str> = tracks.iter().map(|track| track.key()).collect();
+    let kept: Vec<&EnrichSuggestion> = state
+        .kept_offline()
+        .into_iter()
+        .filter(|suggestion| seen.insert(suggestion.track.key()))
+        .collect();
+    if kept.is_empty() {
+        return tracks;
+    }
+    let keys: Vec<&str> = tracks.iter().map(|track| track.key()).collect();
+    let anchors: Vec<Option<&str>> = kept.iter().map(|suggestion| suggestion.after.as_deref()).collect();
+    place(&keys, &anchors)
+        .into_iter()
+        .filter_map(|placed| match placed {
+            Placed::Entry(at) => tracks.get(at).cloned(),
+            Placed::Suggestion(at) => kept.get(at).map(|suggestion| suggestion.track.clone()),
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::json;
@@ -178,5 +206,43 @@ mod tests {
         disabled.enabled = false;
         assert!(disabled.shown().is_empty());
         assert!(EnrichState::read(&json!("illisible")).shown().is_empty());
+    }
+
+    fn keys(tracks: &[TrackRef]) -> Vec<&str> {
+        tracks.iter().map(|track| track.key()).collect()
+    }
+
+    #[test]
+    fn une_playlist_gardee_emporte_ses_suggestions_a_garder_a_leur_place_et_les_rend_quand_elles_partent() {
+        use crate::octave::track::fixtures::library;
+        let suggestion = |id: &str, key: &str, after: Option<&str>, keep: bool| {
+            json!({ "id": id, "after": after, "plays": if keep { 6 } else { 1 }, "keepOffline": keep,
+                "track": { "key": key, "title": id, "artists": [] } })
+        };
+        let state = |enabled: bool, list: Vec<Value>| {
+            EnrichState::read(&json!({ "offered": true, "enabled": enabled, "suggestions": list }))
+        };
+        let tracks = vec![library("a"), library("b")];
+        let all = vec![
+            suggestion("s1", "jf:k1", Some("jf:a"), true),
+            suggestion("s2", "jf:n2", None, false),
+            suggestion("s3", "ext:demo:k3", Some("jf:zz"), true),
+            suggestion("s4", "jf:b", None, true),
+        ];
+        let kept = kept_with_suggestions(tracks.clone(), &state(true, all.clone()));
+        // s1 après « a », s3 (ancre introuvable) à la fin ; s2 (pas assez écoutée) et s4 (déjà là) non.
+        assert_eq!(keys(&kept), ["jf:a", "jf:k1", "jf:b", "ext:demo:k3"]);
+        // La suggestion partie de l'état (ajoutée, bloquée) : la playlist relue ne l'a plus, sa copie partira.
+        let left = kept_with_suggestions(tracks.clone(), &state(true, all[1..].to_vec()));
+        assert_eq!(keys(&left), ["jf:a", "jf:b", "ext:demo:k3"]);
+        // Bascule coupée : rien de plus que les titres.
+        assert_eq!(
+            keys(&kept_with_suggestions(tracks.clone(), &state(false, all))),
+            ["jf:a", "jf:b"]
+        );
+        assert_eq!(
+            keys(&kept_with_suggestions(tracks, &EnrichState::default())),
+            ["jf:a", "jf:b"]
+        );
     }
 }
