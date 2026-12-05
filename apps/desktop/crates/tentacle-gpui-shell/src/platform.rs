@@ -179,3 +179,35 @@ pub fn set_app_icon(background: bool) {
     #[cfg(not(target_os = "macos"))]
     let _ = background;
 }
+
+/// L'icône de la FENÊTRE sous Linux : `_NET_WM_ICON`, que GPUI ne pose que sous X11 (Wayland relie la
+/// fenêtre à son `.desktop` par l'`app_id`). Sans elle, un gestionnaire X11 qui ne lit pas les `.desktop`
+/// (openbox, xfwm4, i3…) montrait l'icône générique dans la barre de titre, la barre des tâches et
+/// Alt+Tab. L'icône 128 px que `brand/generate-icons.py` écrit pour le bureau, jamais redessinée ;
+/// décodée une fois au lancement (~1 ms). `None` ailleurs, ou si le PNG ne se lit pas.
+pub fn window_icon() -> Option<std::sync::Arc<image::RgbaImage>> {
+    #[cfg(target_os = "linux")]
+    {
+        static ICON: &[u8] = include_bytes!("../../../packaging/icons/128x128.png");
+        image::load_from_memory_with_format(ICON, image::ImageFormat::Png)
+            .ok()
+            .map(|icon| std::sync::Arc::new(icon.into_rgba8()))
+    }
+    #[cfg(not(target_os = "linux"))]
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    /// L'icône de la fenêtre se décode, carrée, à la taille que la marque écrit (Linux seulement).
+    #[test]
+    fn window_icon_decodes_on_linux_only() {
+        let icon = super::window_icon();
+        if cfg!(target_os = "linux") {
+            let icon = icon.expect("128x128.png illisible");
+            assert_eq!((icon.width(), icon.height()), (128, 128));
+        } else {
+            assert!(icon.is_none());
+        }
+    }
+}
