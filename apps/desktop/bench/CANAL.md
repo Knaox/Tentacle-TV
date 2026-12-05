@@ -138,7 +138,10 @@ la relèvent étape par étape ; `vmmap <pid>` dit QUELLES surfaces (`IOSurface 
   : un relevé « après une lecture » pris sur un Mac chargé est un majorant.
 - **Témoins** (un avant / après sur le MÊME binaire) : `TENTACLE_DRAWABLE_REST=off` (la réserve d'images des couches
   n'est pas rendue au repos ; `=trace` le dit), `TENTACLE_SAME_PAGE=off` (une page identique se redessine ; `=trace`
-  compte) — `vendor/README.md`, retouches n° 3 et 4.
+  compte) — `vendor/README.md`, retouches n° 3 et 4 ; `TENTACLE_SYSTEM_HEAP=default` (le tas du système d'office :
+  mpv et FFmpeg gardent les pages de leurs blocs libérés — `tentacle-gpui/src/system_heap.rs`). Un banc lancé
+  directement se relance une fois avec `MallocSpaceEfficient=1` (`ps eww <pid>` la montre) ; l'app empaquetée la
+  reçoit de LaunchServices.
 - **L'image COMPOSÉE** d'une fenêtre de banc (verres natifs compris), sans autorisation de plus que la capture d'écran :
   `screencapture -x -o -l <numéro de fenêtre>` ; deux captures se comparent par `compare -metric AE` (ImageMagick).
 - Un port par banc ET une dizaine par session (`background_corner`) : les ports `…2` à `…9` d'une même dizaine
