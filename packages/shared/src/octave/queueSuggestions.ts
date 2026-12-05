@@ -87,8 +87,15 @@ export function appendSuggestions(q: QueueState, tracks: readonly MusicTrack[], 
     return true;
   });
   if (fresh.length === 0) return q;
-  const added: QueueItem[] = wrapTracks(fresh).map((item) => ({ ...item, suggested: "continue" as const }));
+  // Un paquet = un LOT, numéroté à la suite des lots déjà dans la file (la rubrique d'une playlist en montre un).
+  const batch = nextBatch(q);
+  const added: QueueItem[] = wrapTracks(fresh).map((item) => ({ ...item, suggested: "continue" as const, batch }));
   return { ...q, items: [...q.items, ...added], original: [...q.original, ...added.map((item) => item.uid)] };
+}
+
+/** Le numéro du prochain lot de la lecture continue (1 pour une file qui n'en a aucun). */
+export function nextBatch(q: QueueState): number {
+  return q.items.reduce((max, item) => (item.suggested === "continue" ? Math.max(max, item.batch ?? 0) : max), 0) + 1;
 }
 
 /** Les entrées suggérées encore à venir (pour un « Retirer les suggestions », et les essais). */

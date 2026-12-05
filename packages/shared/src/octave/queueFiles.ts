@@ -14,7 +14,8 @@
  *   avant la suite du contexte.
  * - Un nouveau contexte lancé (un album, une playlist) GARDE la file d'attente,
  *   qui passe avant sa suite ; « Effacer » la vide.
- * - L'aléatoire ne bat que la suite du contexte, jamais la file d'attente.
+ * - L'aléatoire ne bat que la suite du contexte, jamais la file d'attente ni les titres de la lecture continue,
+ *   qui restent au bout.
  * - Une entrée ne se déplace que dans SA file.
  * - Sauter à une entrée (clic dans la file) ne jette jamais la file d'attente :
  *   ce qu'elle avait devant reste à lire juste après.
@@ -121,7 +122,10 @@ export function setShuffle(q: QueueState, on: boolean, random: Random = Math.ran
   const ctx = contextSet(q);
   if (on) {
     const { user, context } = split(q);
-    return { ...rebuild(q, user, shuffled(context, random)), shuffle: true };
+    // Les titres de la lecture continue restent APRÈS la playlist, dans leur ordre : jamais mêlés au tirage (S1205).
+    const drawn = context.filter((item) => item.suggested !== "continue");
+    const after = context.filter((item) => item.suggested === "continue");
+    return { ...rebuild(q, user, [...shuffled(drawn, random), ...after]), shuffle: true };
   }
   const byUid = new Map(q.items.map((item) => [item.uid, item]));
   const ordered = q.original.map((uid) => byUid.get(uid)).filter((item): item is QueueItem => item !== undefined);

@@ -32,6 +32,7 @@ export * from "./pages";
 export * from "./octaveDeviceSettings";
 export * from "./playModes";
 export * from "./queueSuggestions";
+export * from "./playlistSuggestions";
 export * from "./octaveLaunchPin";
 export * from "./remoteCommands";
 export * from "./engine";
