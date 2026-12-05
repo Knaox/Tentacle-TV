@@ -248,6 +248,9 @@ impl Chat {
         }
         let status = if self.refused {
             Some(t!("watchTogether:chatSlowDown"))
+        } else if view.held > 0 {
+            // Au-delà du débit, le moteur retient réactions et GIF : il le dit, sobrement.
+            Some(t!("watchTogether:chatHeld", count = view.held))
         } else {
             view.typing.as_ref().map(typing_text)
         };
