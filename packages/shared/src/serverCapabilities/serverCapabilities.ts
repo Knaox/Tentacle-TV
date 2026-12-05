@@ -400,6 +400,15 @@ export const SERVER_CAPABILITIES = {
    *  (`PUT /api/music/playlists/:id/new-tracks`, `newTracks` de la playlist). Sans elle : pas de réglage, en tête
    *  (`music.addOnTop`). */
   "music.newTracksPlace": "1.50.0",
+  /** Vague 4M (M-17) : la LECTURE CONTINUE d'Octave — `POST /api/music/suggestions` rend la suite d'une file qui se
+   *  termine (des titres lisibles selon les goûts du compte : la bibliothèque, et ce qu'une extension « fournisseur
+   *  de suggestions » y mêle), contrat `music/musicSuggestions.ts`. Sans elle : la file s'arrête à sa fin, comme avant,
+   *  et le réglage « Lecture continue » ne s'affiche pas. */
+  "music.suggestions": "1.50.0",
+  /** Vague 4M (M-18) : ENRICHIR une playlist — l'état par playlist et par compte et ses titres suggérés intercalés
+   *  (`/api/music/playlists/:id/enrich`, `music:enrich`), jamais écrits dans la playlist de Jellyfin. La bascule ne
+   *  s'affiche que si l'état le dit (`offered` : une extension fournit des suggestions à ce compte). */
+  "music.enrich": "1.50.0",
 } as const satisfies Record<string, string>;
 
 export type ServerCapability = keyof typeof SERVER_CAPABILITIES;
