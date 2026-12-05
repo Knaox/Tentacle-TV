@@ -8,6 +8,7 @@ export * from "./pluginMusicContract";
 export * from "./musicLibraryMatch";
 export * from "./musicRights";
 export * from "./musicMoods";
+export * from "./musicSuggestions";
 export * from "./musicImport";
 export * from "./musicImportExtension";
 export * from "./musicImportSkip";

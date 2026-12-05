@@ -6,6 +6,7 @@
 import rights from "./musicRights";
 import octaveHome from "./musicHome";
 import moods from "./musicMoods";
+import suggestions from "./musicSuggestions";
 import listOrder from "./musicListOrder";
 import playlistManage from "./musicPlaylistManage";
 import searchHistory from "./musicSearchHistory";
@@ -376,6 +377,7 @@ export default {
   rights,
   octaveHome,
   moods,
+  suggestions,
   listOrder,
   playlistManage,
   searchHistory,

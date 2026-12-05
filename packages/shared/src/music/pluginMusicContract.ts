@@ -117,6 +117,15 @@ export interface PluginMusicManifest {
    * des titres `unknown` QUE LE CLIENT MONTRE. Absent (extension d'avant) : le client n'appelle rien.
    */
   playability?: string;
+  /**
+   * FOURNISSEUR DE SUGGESTIONS (vague 4M, `musicSuggestions.ts`) — un chemin de BASE, appelé par le CŒUR au nom du
+   * compte, jamais par un client : `POST <recommend>` (`ExternalRecommendRequest` → `ExternalRecommendResponse` : des
+   * titres hors bibliothèque lisibles, d'après des graines) et `POST <recommend>/plays` (les écoutes complètes du
+   * compte et le seuil au-delà duquel un titre suggéré se garde hors ligne). Le cœur les mêle aux titres de la
+   * bibliothèque dans la lecture continue (`music.suggestions`) ; sa présence OFFRE « Enrichir » (`music.enrich`).
+   * Absent (extension d'avant) : la bibliothèque seule, et pas d'Enrichir.
+   */
+  recommend?: string;
   /** Nom de la section de recherche, par langue (« Pas encore dans la bibliothèque »). */
   labels?: Record<string, string>;
 }
@@ -343,7 +352,7 @@ export function readPluginMusicManifest(raw: unknown): PluginMusicManifest | nul
   const resolve = safePath(m.resolve);
   if (!search || !resolve) return null;
   const out: PluginMusicManifest = { search, resolve };
-  for (const key of ["prefetch", "like", "playlistAdd", "pending", "played", "album", "artist", "suggest", "playlist", "radio", "typingPause", "rights", "offline", "moods", "mood", "importRead", "importTracks", "releases", "playability"] as const) {
+  for (const key of ["prefetch", "like", "playlistAdd", "pending", "played", "album", "artist", "suggest", "playlist", "radio", "typingPause", "rights", "offline", "moods", "mood", "importRead", "importTracks", "releases", "playability", "recommend"] as const) {
     const path = safePath(m[key]);
     if (path) out[key] = path;
   }

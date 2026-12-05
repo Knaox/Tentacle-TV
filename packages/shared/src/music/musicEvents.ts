@@ -20,6 +20,7 @@ export const MUSIC_EVENT_TYPES = [
   "music:provider",
   "music:listPrefs",
   "music:shelves",
+  "music:enrich",
 ] as const;
 
 export type MusicEventType = (typeof MUSIC_EVENT_TYPES)[number];
@@ -88,6 +89,16 @@ export interface MusicShelvesEvent {
   section: MusicShelfSection;
 }
 
+/**
+ * L'état d'Enrichir d'une playlist a changé pour ce compte (bascule depuis un autre appareil, tirage terminé,
+ * suggestion retirée) : relire `GET /api/music/playlists/:id/enrich` (`musicSuggestions.ts`). Émis par le CŒUR, à
+ * tous les appareils du compte — celui qui a fait le geste a déjà l'état dans sa réponse.
+ */
+export interface MusicEnrichEvent {
+  type: "music:enrich";
+  playlistId: string;
+}
+
 export type MusicEvent =
   | MusicLibraryEvent
   | MusicUserDataEvent
@@ -96,7 +107,8 @@ export type MusicEvent =
   | MusicPendingEvent
   | MusicProviderEvent
   | MusicListPrefsEvent
-  | MusicShelvesEvent;
+  | MusicShelvesEvent
+  | MusicEnrichEvent;
 
 /** Les seuls types qu'une EXTENSION peut émettre par l'API d'hôte (le reste est refusé). */
 export const PLUGIN_EMITTABLE_MUSIC_EVENTS = ["music:resolved", "music:pending"] as const;
