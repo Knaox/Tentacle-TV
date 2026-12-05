@@ -17,6 +17,12 @@
   <!-- Le numéro de build : celui de la CI (minutes depuis 2024-01-01), sinon la version. -->
   <key>CFBundleVersion</key><string>@BUILD@</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
+  <!-- M-10 (vague 4M) : le tas du système (mpv, FFmpeg) rend ses pages libres — lu par libmalloc avant main
+       (`tentacle-gpui/src/system_heap.rs`). -->
+  <key>LSEnvironment</key>
+  <dict>
+    <key>MallocSpaceEfficient</key><string>1</string>
+  </dict>
   <key>LSApplicationCategoryType</key><string>public.app-category.entertainment</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSSupportsAutomaticGraphicsSwitching</key><true/>
