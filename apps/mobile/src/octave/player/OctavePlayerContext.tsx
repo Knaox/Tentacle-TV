@@ -13,7 +13,7 @@ import { createContext, useContext, useLayoutEffect, useRef, useState, useSyncEx
 import { AppState } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { attachPlayerResume, buildOctavePlayer, followSearchWithRadio, socketReportPacing, useTentacleConfig } from "@tentacle-tv/api-client";
-import { createDeferredEngine, type EnginePrefs, type OctavePlayer, type PlayerSnapshot, type PositionState } from "@tentacle-tv/shared/octave";
+import { attachPlayModes, createDeferredEngine, type EnginePrefs, type OctavePlayer, type PlayerSnapshot, type PositionState } from "@tentacle-tv/shared/octave";
 import { bindCrossfadeStorage, getCrossfadeMs, subscribeCrossfade } from "../audio/crossfadeSetting";
 import { followKeptCopies } from "../audio/keptCopySwap";
 import { createMobileAudioEngine } from "../audio/mobileAudioEngine";
@@ -64,6 +64,8 @@ export function OctavePlayerProvider({ children }: { children: ReactNode }) {
     const applyCrossfade = () => engine.setCrossfade?.(getCrossfadeMs());
     applyCrossfade();
     const offCrossfade = subscribeCrossfade(applyCrossfade);
+    // La répétition et l'aléatoire retenus par l'appareil (M-17), avant la reprise qui porte les siens.
+    const offModes = attachPlayModes(p, storage);
     // La session quittée revient en pause (dernier titre, file, position), comme au bureau.
     const offResume = attachPlayerResume(p, owner, mobileResumeDeps(storage, auth.baseUrl));
     // … et sa source se prépare tout de suite (en fond) : le premier « Lecture » n'attend rien.
@@ -86,6 +88,7 @@ export function OctavePlayerProvider({ children }: { children: ReactNode }) {
       offProbe();
       offAlive();
       offResume();
+      offModes();
       offCrossfade();
       offRadio();
       p.dispose();

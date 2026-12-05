@@ -85,6 +85,8 @@ const STORAGE_KEYS = [
   "tentacle_octave_recent_search_tracks", "tentacle_octave_search_history_synced",
   // Octave : la session du lecteur reprise en pause au retour (`attachPlayerResume`, api-client).
   "tentacle_octave_player",
+  // Octave : la répétition et l'aléatoire retenus par l'appareil, la « Lecture continue » (M-17, shared › playModes).
+  "tentacle_octave_play_modes", "tentacle_octave_continuous",
 ];
 
 /** Délai avant le second essai de lecture du trousseau. */

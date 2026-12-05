@@ -17,7 +17,7 @@ import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { buildOctavePlayer as buildSharedOctavePlayer, followSearchWithRadio, useServerCapability, type MusicProvider } from "@tentacle-tv/api-client";
 import type { AudioEnginePort } from "@tentacle-tv/shared/music";
-import type { OctavePlayer, PlayerSnapshot, PositionState } from "@tentacle-tv/shared/octave";
+import { attachPlayModes, type OctavePlayer, type PlayerSnapshot, type PositionState } from "@tentacle-tv/shared/octave";
 import { AudioEngineProvider, useAudioEngine, type EnginePrefs } from "../../engine";
 import { attachPlayerResume } from "../cache/playerResume";
 import { octaveOwner } from "../cache/octaveOwner";
@@ -80,6 +80,8 @@ function PlayerOnEngine({ children }: { children: ReactNode }) {
     // Les sessions en cours de l'administration : ce qui joue s'y dit, et s'y commande.
     const remote = attachSessionRemote(p, () => declaresRef.current);
     remoteRef.current = remote;
+    // La répétition et l'aléatoire retenus par l'appareil (M-17), avant la reprise qui porte les siens.
+    const offModes = attachPlayModes(p, localStorage);
     // La session quittée revient en pause (dernier titre, file, position) ; gardée AVANT l'arrêt du lecteur.
     const offResume = attachPlayerResume(p, octaveOwner());
     setPlayer(p);
@@ -89,6 +91,7 @@ function PlayerOnEngine({ children }: { children: ReactNode }) {
       remote.detach();
       remoteRef.current = null;
       offResume();
+      offModes();
       p.dispose();
       setPlayer(null);
     };

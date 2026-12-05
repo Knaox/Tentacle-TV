@@ -30,6 +30,7 @@ export * from "./lists";
 export * from "./actions";
 export * from "./pages";
 export * from "./octaveDeviceSettings";
+export * from "./playModes";
 export * from "./octaveLaunchPin";
 export * from "./remoteCommands";
 export * from "./engine";
