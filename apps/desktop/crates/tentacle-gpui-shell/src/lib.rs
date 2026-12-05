@@ -149,7 +149,7 @@ pub fn start_with(launch: &Launch, cx: &mut App, before_window: impl FnOnce(&mut
     if tentacle_gpui_kit::engine::is_installed(cx) {
         let (client, data_dir) = (tentacle_gpui_kit::engine::client(cx), launch.data_dir.clone());
         let rt = launch::runtime().handle().clone();
-        cx.spawn(async move |_| update::drive(client, data_dir, rt, args).await)
+        cx.spawn(async move |cx| update::drive(cx.clone(), client, data_dir, rt, args).await)
             .detach();
     }
     cx.on_app_quit(|_| async { update::on_quit() }).detach();

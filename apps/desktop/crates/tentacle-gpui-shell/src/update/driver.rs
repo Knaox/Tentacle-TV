@@ -38,6 +38,8 @@ pub(super) enum Report {
 
 pub(super) struct Driver {
     pub(super) client: Client,
+    /// L'app, pour fermer la lecture et sortir par sa porte avant la pose.
+    pub(super) cx: gpui::AsyncApp,
     pub(super) rt: tokio::runtime::Handle,
     pub(super) http: reqwest::Client,
     pub(super) feed: std::sync::Arc<Feed>,
@@ -239,12 +241,19 @@ impl Driver {
                     return;
                 };
                 self.tell(Phase::Applying, Some(1.0)).await;
+                // 05/12 : la lecture (rapports de fin compris), le PiP et la séance de Watch Together se
+                // ferment proprement AVANT la pose — sinon la lecture continuait jusqu'à la sortie.
+                crate::update_ui::settle::before_restart(&self.client, &mut self.cx).await;
                 match installer.apply(&staged, Some(&route)) {
                     Ok(()) => {
                         eprintln!("[update] pose de {} et relance", staged.expected.version);
                         // L'assistant attend notre sortie : rien d'autre à poser en partant.
                         set_at_quit(None);
                         set_on_trial(None);
+                        // Linux : la porte unique de la sortie (`exit.rs` : rien ne se démonte sous mpv).
+                        #[cfg(target_os = "linux")]
+                        self.cx.update(crate::exit::request);
+                        #[cfg(not(target_os = "linux"))]
                         std::process::exit(0);
                     }
                     Err(code) => {

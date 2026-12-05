@@ -43,7 +43,13 @@ fn current_version(here: &Here) -> String {
 }
 
 /// À lancer sur le fil de l'interface (`cx.spawn`), une fois le moteur démarré.
-pub async fn drive(client: Client, data_dir: PathBuf, rt: tokio::runtime::Handle, args: Vec<String>) {
+pub async fn drive(
+    cx: gpui::AsyncApp,
+    client: Client,
+    data_dir: PathBuf,
+    rt: tokio::runtime::Handle,
+    args: Vec<String>,
+) {
     // L'écran d'avant la relance est rendu par la coquille elle-même, avant la première image
     // (`resume_route`, lu dans `shell::start`).
     let _ = &args;
@@ -137,6 +143,7 @@ pub async fn drive(client: Client, data_dir: PathBuf, rt: tokio::runtime::Handle
     later(&rt, &reports, first, Tick::Check);
     let driver = Driver {
         client,
+        cx,
         rt,
         http,
         feed: std::sync::Arc::new(feed),
