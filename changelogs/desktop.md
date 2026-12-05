@@ -26,6 +26,8 @@ et Linux reçoivent l'ensemble.
 - Hors ligne, la reprise est exacte, épisode après épisode, et rien ne part au serveur pendant que vous regardez sans connexion, même s'il est joignable ; une série vue sur un autre appareil ne reprend plus à l'épisode 1
 - **Épisodes sur l'ordinateur** — depuis la fiche d'une série, en ligne comme hors ligne, retirez de l'appareil un épisode ou toute une sélection ; hors ligne, une saison entière ou une sélection se marque vue ou non vue, et le serveur l'apprend au retour d'Internet
 - **Musique** — la lecture aléatoire est retenue par playlist, d'une écoute à l'autre, même après avoir quitté l'application
+- **Octave : des suggestions à la fin de vos playlists** — 5 titres suggérés s'affichent à part, sous les vôtres ; la lecture y passe d'elle-même quand la playlist se termine, puis 5 autres suivent ; « Lecture continue » se règle dans les Réglages d'Octave (serveur Tentacle 1.50)
+- **Octave : Enrichir une playlist** — des titres à votre goût se glissent dans une playlist sans la modifier ; ajoutez-les à la playlist ou écartez-les d'un clic (serveur Tentacle 1.50)
 - **Mises à jour** — « Ne plus m'informer des mises à jour » : seules les mises à jour importantes s'annoncent encore ; l'interrupteur se retrouve dans Réglages › Compte et sécurité › Cet appareil
 - **Famille** — « Se déconnecter » est possible depuis un profil ; la fenêtre de déconnexion rappelle le serveur et propose d'oublier aussi ce serveur sur cet appareil
 - **Connexion rapide** — connectez cet ordinateur sans mot de passe, par un code validé depuis un appareil déjà connecté, ou validez le code d'un autre appareil, et retrouvez vos appareils connectés (serveur Tentacle 1.50)
@@ -47,6 +49,8 @@ et Linux reçoivent l'ensemble.
 - Offline, resuming is exact, episode after episode, and nothing goes to the server while you watch without a connection, even when it can be reached; a series watched on another device no longer restarts at episode 1
 - **Episodes on your computer** — from a series page, online or offline, remove one episode or a whole selection from this device; offline, a whole season or a selection can be marked watched or unwatched, and the server learns it once you are back online
 - **Music** — shuffle is remembered per playlist, from one listen to the next, even after quitting the app
+- **Octave: suggestions at the end of your playlists** — 5 suggested tracks show separately, below your own; playback moves on to them when the playlist ends, then 5 more follow; "Autoplay" can be turned off in Octave settings (Tentacle server 1.50)
+- **Octave: Enrich a playlist** — tracks you'll like slip into a playlist without changing it; add them to the playlist or dismiss them in one click (Tentacle server 1.50)
 - **Updates** — "Don't notify me about updates": only important updates are still announced; the switch lives in Settings › Account and security › This device
 - **Family** — "Sign out" works from a profile; the sign-out window shows the server and offers to forget it on this device too
 - **Quick Connect** — sign this computer in without a password, with a code approved from a device that is already signed in, or approve another device's code, and find your connected devices (Tentacle server 1.50)
@@ -66,7 +70,7 @@ et Linux reçoivent l'ensemble.
 - **Une refonte visuelle complète** — toutes les pages, nouvelles polices et icônes, un lecteur aux commandes en capsules, et un thème clair refait, plus doux et plus lisible
 - **Connexion directe à Jellyfin** — sans serveur Tentacle, par mot de passe ou Quick Connect
 - **Hors ligne, comme en ligne** — même fiche (épisodes, résumés, acteurs et photos), même lecture (aperçu sur la barre, choix de l'épisode, « Passer l'intro »), reprise exacte, et rien ne part au serveur
-- **Musique** — la lecture aléatoire est retenue par playlist
+- **Octave** — à la fin d'une playlist, 5 titres suggérés s'enchaînent ; « Enrichir » y glisse des titres à votre goût ; l'aléatoire est retenu par playlist
 - **Mises à jour** — « Ne plus m'informer des mises à jour », réactivable dans Réglages › Compte et sécurité
 - **Famille** — « Se déconnecter » depuis un profil, et oublier le serveur en partant
 - **Connexion rapide** — sans mot de passe, par un code validé depuis un appareil déjà connecté (serveur Tentacle 1.50)
@@ -79,7 +83,7 @@ et Linux reçoivent l'ensemble.
 - **A complete visual redesign** — every page, new fonts and icons, a player with its controls in capsules, and a redone light theme, softer and easier to read
 - **Direct connection to Jellyfin** — no Tentacle server needed, with a password or Quick Connect
 - **Offline, just like online** — the same page (episodes, overviews, cast and photos), the same playback (seek-bar previews, episode picker, "Skip intro"), exact resume, and nothing goes to the server
-- **Music** — shuffle is remembered per playlist
+- **Octave** — at the end of a playlist, 5 suggested tracks play on; "Enrich" slips in tracks you'll like; shuffle is remembered per playlist
 - **Updates** — "Don't notify me about updates", back on in Settings › Account and security
 - **Family** — "Sign out" from a profile, and forget the server as you leave
 - **Quick Connect** — no password, with a code approved from a device that is already signed in (Tentacle server 1.50)
