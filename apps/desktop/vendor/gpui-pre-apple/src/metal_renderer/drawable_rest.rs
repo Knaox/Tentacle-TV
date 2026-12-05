@@ -11,14 +11,16 @@
 //! celle qui est à l'écran reste, c'est le contenu de la couche — et, la taille remise, la réserve se
 //! refait à la demande (0,5 ms pour la première image) : deux images en redessin espacé, trois en rafale.
 //!
-//! D'où : `REST` après la dernière image d'une couche (`pace`), sa taille est changée puis remise, d'un
-//! trait, entre deux images. Rien n'est redessiné, rien ne change à l'écran, et au repos plus rien ne
-//! se réveille. `TENTACLE_DRAWABLE_REST=off` : rien n'est rendu (le témoin d'une mesure) ; `=trace` :
+//! D'où : `REST` après la dernière image d'une couche, sa taille est changée puis remise, d'un trait,
+//! entre deux images ; une couche qui se redessine encore de loin en loin (une barre de lecture, un
+//! curseur qui clignote) y passe à chaque tranche de `REST` et retombe à deux images ; une animation en
+//! cours n'est jamais touchée (`pace`). Rien n'est redessiné, rien ne change à l'écran, et au repos plus
+//! rien ne se réveille. `TENTACLE_DRAWABLE_REST=off` : rien n'est rendu (le témoin d'une mesure) ; `=trace` :
 //! chaque rendu est dit sur la sortie d'erreur.
 pub(crate) mod pace;
 
 use std::cell::RefCell;
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
 use dispatch2::{DispatchQueue, DispatchTime};
@@ -27,6 +29,8 @@ use objc2_core_foundation::CGSize;
 use objc2_quartz_core::CAMetalLayer;
 
 use pace::Pace;
+
+use super::InstanceBufferPool;
 
 /// Une couche suivie : son adresse (pour la retrouver sans la charger), elle-même (faiblement : une
 /// couche « dessus » part avec son verre) et ce qu'elle a présenté.
@@ -46,6 +50,28 @@ struct Watch {
 thread_local! {
     /// Les couches du fil de l'interface (GPUI dessine et présente sur le fil principal).
     static WATCH: RefCell<Watch> = RefCell::default();
+    /// Les réserves de tampons d'instances (une par application) : elles se rendent avec les images.
+    static POOLS: RefCell<Vec<std::sync::Weak<parking_lot::Mutex<InstanceBufferPool>>>> = RefCell::default();
+}
+
+/// Une réserve de tampons d'instances à rendre au repos (2 Mo par tampon libre ; il en reste un).
+pub(crate) fn watch_pool(pool: &Arc<parking_lot::Mutex<InstanceBufferPool>>) {
+    let _ = POOLS.try_with(|pools| {
+        let mut pools = pools.borrow_mut();
+        pools.retain(|known| known.strong_count() > 0);
+        if !pools.iter().any(|known| known.as_ptr() == Arc::as_ptr(pool)) {
+            pools.push(Arc::downgrade(pool));
+        }
+    });
+}
+
+/// Toutes les couches sont au repos : les tampons d'instances libres aussi.
+fn rest_pools() {
+    let _ = POOLS.try_with(|pools| {
+        for pool in pools.borrow().iter().filter_map(std::sync::Weak::upgrade) {
+            pool.lock().rest();
+        }
+    });
 }
 
 /// `TENTACLE_DRAWABLE_REST`, lue une fois.
@@ -96,8 +122,8 @@ fn pass_after(after: Duration) {
     }
 }
 
-/// Un passage : rend la réserve des couches dont l'échéance est passée, oublie les couches mortes,
-/// et se redemande pour la prochaine échéance — au repos, plus aucun passage.
+/// Un passage : rend la réserve des couches que la règle désigne (`Pace::pass`), oublie les couches
+/// mortes, et se redemande pour la prochaine échéance — au repos, plus aucun passage.
 fn pass() {
     let now = Instant::now();
     let mut due: Vec<Retained<CAMetalLayer>> = Vec::new();
@@ -109,13 +135,12 @@ fn pass() {
                 let Some(layer) = watched.layer.load() else {
                     return false;
                 };
-                match watched.pace.due() {
-                    Some(at) if at <= now => {
-                        watched.pace.released();
-                        due.push(layer);
-                    }
-                    Some(at) => next = Some(next.map_or(at, |soonest| soonest.min(at))),
-                    None => {}
+                let verdict = watched.pace.pass(now);
+                if verdict.release {
+                    due.push(layer);
+                }
+                if let Some(at) = verdict.again {
+                    next = Some(next.map_or(at, |soonest| soonest.min(at)));
                 }
                 true
             });
@@ -128,9 +153,10 @@ fn pass() {
     for layer in &due {
         release(layer);
     }
-    if let Some(next) = next {
+    match next {
         // Jamais en boucle serrée : une échéance tout juste passée attend le prochain quart de seconde.
-        pass_after(next.saturating_duration_since(now).max(Duration::from_millis(250)));
+        Some(next) => pass_after(next.saturating_duration_since(now).max(Duration::from_millis(250))),
+        None => rest_pools(),
     }
 }
 

@@ -121,6 +121,12 @@ impl InstanceBufferPool {
             self.buffers.push(buffer)
         }
     }
+
+    /// TENTACLE (retouche n° 3) : au repos, un seul tampon libre reste (2 Mo chacun ; une rafale en
+    /// laisse autant que d'images en vol, pour toujours).
+    pub(crate) fn rest(&mut self) {
+        self.buffers.truncate(1);
+    }
 }
 
 enum DisplayLinkMode {
@@ -289,6 +295,8 @@ impl MetalRenderer {
         opaque: bool,
         instance_buffer_pool: Arc<Mutex<InstanceBufferPool>>,
     ) -> Result<Self> {
+        // TENTACLE (retouche n° 3) : la réserve des tampons d'instances se rend au repos, avec les images.
+        drawable_rest::watch_pool(&instance_buffer_pool);
         #[cfg(feature = "runtime_shaders")]
         let library = device
             .newLibraryWithSource_options_error(
