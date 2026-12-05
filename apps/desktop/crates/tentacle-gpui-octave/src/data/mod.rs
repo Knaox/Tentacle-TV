@@ -4,6 +4,8 @@
 pub mod art;
 pub mod bulk_add;
 pub mod door;
+pub mod enrich;
+pub mod enrich_gestures;
 pub mod extension;
 pub mod first_screen;
 pub mod for_you;

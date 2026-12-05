@@ -210,10 +210,14 @@ pub fn track_list(
                 mark_library: shape.mark_library,
                 remove: shape.removable.as_ref().and_then(|from| {
                     // Une rangée en attente de l'extension se retire aussi : son opération est annulée.
-                    from.entries.get(index).map(|_| RemoveFrom {
-                        playlist: from.playlist.clone(),
-                        name: from.name.clone(),
-                    })
+                    // Une suggestion d'Enrichir n'est pas dans la playlist : rien à en retirer.
+                    from.entries
+                        .get(index)
+                        .filter(|entry| !crate::data::enrich::is_row(entry))
+                        .map(|_| RemoveFrom {
+                            playlist: from.playlist.clone(),
+                            name: from.name.clone(),
+                        })
                 }),
                 selected: super::selection::selected(id, &track.key, cx),
                 selecting,

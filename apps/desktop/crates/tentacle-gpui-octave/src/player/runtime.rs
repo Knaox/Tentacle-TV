@@ -168,6 +168,8 @@ impl OctavePlayer {
             if let Ok(told) = door::engine_news(&client, idle).await {
                 let _ = this.update(cx, |player, cx| player.apply(&told, cx));
             }
+            // La répétition et l'aléatoire retenus par l'appareil, sur la file vide (M-17 : l'app quittée les perdait).
+            let _ = door::ask(&client, json!({ "type": "playModesRestore" })).await;
             if let Ok(live) = door::live_queue(&client).await {
                 let _ = this.update(cx, |player, cx| {
                     player.queue = QueueShown::read(&live);
@@ -206,6 +208,7 @@ impl OctavePlayer {
                 }
             }
             Some("queueChanged") => self.reload_queue(cx),
+            Some("enrichChanged") => crate::data::enrich_gestures::on_changed(&event, cx),
             _ => {}
         }
     }

@@ -208,9 +208,7 @@ pub fn track_menu(
             ));
         }
     }
-    if let Some(row) = rows::keep_row(&key, track, cx) {
-        rows.push(row);
-    }
+    rows.extend(rows::extra_rows(&key, track, cx));
     if mode != Picking::None {
         rows = picker_rows(&key, track, mode, cx);
     }

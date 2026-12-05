@@ -10,7 +10,7 @@ use tentacle_gpui_kit::icons::{Icon, icon};
 use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{components, t};
 
-use crate::components::{artwork::Artwork, eyebrow, fade};
+use crate::components::{artwork::Artwork, eyebrow, fade, suggested_mark};
 use crate::player::actions;
 use crate::player::state::{QueueEntry, QueueShown};
 use crate::theme as oc;
@@ -106,6 +106,7 @@ fn entry(
                         )
                         .child(div().truncate().text_xs().text_color(p.text_tertiary).child(line)),
                 )
+                .when(item.suggested, |line| line.child(suggested_mark::mark()))
                 // Le titre en cours : sa houle, au bout (`NowSwell ml-auto mr-1`).
                 .when(current, |line| {
                     line.child(div().ml_auto().mr_1().child(icon(Icon::Waves, px(16.0), oc.accent)))
@@ -163,17 +164,24 @@ fn entry(
         .into_any_element()
 }
 
-fn section(title: String, items: &[QueueEntry], clear: bool, window: &mut Window, cx: &mut App) -> Option<Div> {
+/// `from`, `count` : la place de la rubrique dans SA file (les suggestions suivent la suite du contexte).
+fn section(
+    title: String,
+    items: &[QueueEntry],
+    clear: bool,
+    (from, count): (usize, usize),
+    window: &mut Window,
+    cx: &mut App,
+) -> Option<Div> {
     if items.is_empty() {
         return None;
     }
     let oc = oc::palette();
     let p = oc.base;
-    let count = items.len();
     let rows: Vec<AnyElement> = items
         .iter()
         .enumerate()
-        .map(|(i, item)| entry(item, i, count, false, window, cx))
+        .map(|(i, item)| entry(item, from + i, count, false, window, cx))
         .collect();
     let head = div()
         .flex()
@@ -208,14 +216,18 @@ pub fn queue_panel(queue: &QueueShown, close: impl Fn(&mut App) + 'static, windo
     } else {
         t!(&format!("music:{}", queue.context_title_key))
     };
-    let empty = queue.user_queue.is_empty() && queue.context_queue.is_empty();
+    let empty = queue.user_queue.is_empty() && queue.context_queue.is_empty() && queue.suggestions.is_empty();
     let now = current.map(|item| {
         div()
             .child(eyebrow(t!("music:queue.nowPlaying")).px_2().pb(px(6.0)).pt_2())
             .child(entry(&item, 0, 0, true, window, cx))
     });
-    let user = section(t!("music:queue.userQueue"), &queue.user_queue, true, window, cx);
-    let context = section(context_title, &queue.context_queue, false, window, cx);
+    let mine = (0, queue.user_queue.len());
+    let user = section(t!("music:queue.userQueue"), &queue.user_queue, true, mine, window, cx);
+    let (rest, more) = (queue.context_queue.len(), queue.suggestions.len());
+    let context = section(context_title, &queue.context_queue, false, (0, rest + more), window, cx);
+    let heading = t!("music:suggestions.continuous.heading");
+    let suggested = section(heading, &queue.suggestions, false, (rest, rest + more), window, cx);
     div()
         .flex()
         .flex_col()
@@ -249,6 +261,7 @@ pub fn queue_panel(queue: &QueueShown, close: impl Fn(&mut App) + 'static, windo
                 .children(now)
                 .children(user)
                 .children(context)
+                .children(suggested)
                 .children(empty.then(|| {
                     div()
                         .px_2()

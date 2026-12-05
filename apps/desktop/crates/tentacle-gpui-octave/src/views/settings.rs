@@ -209,6 +209,7 @@ impl Render for SettingsView {
         ];
         let choice = segmented(&current, options, cx);
         let autosync = super::settings_autosync::fields(cx);
+        let continuous = super::settings_continuous::section(cx);
         // `SettingsSection` (`@tentacle-tv/ui`) : le titre en capitales tertiaires, la dalle `rounded-panel
         // bg-surface-1 shadow-edge`, la légende dessous.
         let section = div()
@@ -278,6 +279,7 @@ impl Render for SettingsView {
                             t!("octaveShell:crossfade.caption"),
                             super::settings_crossfade::fields(cx),
                         ))
+                        .children(continuous)
                         .children(autosync.map(|fields| {
                             settings_section(
                                 t!("musicOffline:autosync.section"),
