@@ -60,6 +60,10 @@ pub(super) fn serve_only(bench: &Bench, entries: Rc<RefCell<Vec<u8>>>) -> Rc<Ref
             json!({ "version": "1.50.0" })
         } else if request.url.contains("/api/account/abilities") {
             json!({ "keepOffline": true })
+        } else if request.url.contains(&format!("/api/music/playlists/{P1}/enrich")) {
+            // L'état d'Enrichir (M-18), lu AVEC la relecture quand le serveur déclare `music.enrich` : pas une
+            // relecture de plus. Rien d'offert ici : la playlist se garde telle quelle.
+            json!({ "playlistId": P1, "offered": false, "enabled": false, "preparing": false, "suggestions": [] })
         } else if request.url.contains(&format!("/api/music/playlists/{P1}")) {
             seen.borrow_mut().push(request.url.clone());
             let list: Vec<Value> = entries.borrow().iter().enumerate()
