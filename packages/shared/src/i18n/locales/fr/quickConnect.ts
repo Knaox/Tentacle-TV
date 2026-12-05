@@ -31,6 +31,22 @@ export default {
   approvedUnnamed: "L'appareil est connecté.",
   denied: "Demande refusée.",
 
+  // ── Valider depuis le téléphone : viser le QR code ou saisir le code (mobile, S1205) ──
+  connectDevice: "Connecter un appareil",
+  connectDeviceHint: "Un téléviseur, un ordinateur ou un autre téléphone affiche un QR code : visez-le pour le connecter à votre compte.",
+  scanAim: "Placez le QR code affiché par l'appareil dans le cadre.",
+  notQuickConnectQr: "Ce QR code n'est pas celui d'une connexion rapide.",
+  cameraWhy: "L'appareil photo sert seulement à lire le QR code. Rien n'est enregistré.",
+  allowCamera: "Autoriser l'appareil photo",
+  cameraDenied: "L'appareil photo n'est pas autorisé : saisissez le code affiché, ou autorisez-le dans les Réglages.",
+  openSettings: "Ouvrir les Réglages",
+  typeCodeInstead: "Ou saisissez le code affiché",
+  checkCode: "Vérifier le code",
+  checking: "Vérification…",
+  approving: "Connexion…",
+  otherServer: "Ce QR code vient d'un autre serveur que le vôtre : connectez l'appareil à votre serveur, puis réessayez.",
+  done: "Terminé",
+
   // ── Les sessions ouvertes par code ──
   sessionsTitle: "Appareils connectés",
   noSessions: "Aucun appareil connecté par code.",

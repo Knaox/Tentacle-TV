@@ -28,3 +28,4 @@ export * from "./exports/libraryDelete"; // Supprimer des titres de la biblioth√
 export * from "./exports/pluginMusic"; // Octave : points d'extension musique (fournisseur, recherche, source, gestes, en attente)
 export * from "./exports/music"; // Octave : la musique de la biblioth√®que Jellyfin
 export * from "./exports/octavePages"; // Octave : crochets des pages (accueil, recherche, album, artiste)
+export * from "./exports/quickConnect"; // Connexion rapide : valider un appareil (lookup, approve, deny)

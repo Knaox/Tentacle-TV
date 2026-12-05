@@ -191,6 +191,7 @@ export * from "./help/packagedHelp";
 export * from "./pairing/pairingServerUrl";
 // La connexion rapide vers un serveur Tentacle (capacité `account.quickConnect`) : routes, codes, refus, QR code.
 export * from "./quickConnect/quickConnectContract";
+export * from "./quickConnect/quickConnectScan";
 // La mise à jour du serveur Tentacle : le contrat de /api/admin/server-update
 // (miroir backend), ce que la carte du tableau de bord en dit (à jour,
 // conseillée, obligatoire) et la commande à copier — sans jamais parler à Docker.

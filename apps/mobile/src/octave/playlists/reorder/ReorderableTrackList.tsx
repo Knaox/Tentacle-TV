@@ -14,7 +14,7 @@ import { useTranslation } from "react-i18next";
 import type { ReorderBlock } from "@tentacle-tv/api-client";
 import type { ListRow } from "@tentacle-tv/shared/octave";
 import { TRACK_ROW_HEIGHT, usePagesCurrentKey, usePagesPlayer } from "../../pages";
-import { playEnrichedRow } from "../../pages/env/playFrom";
+import { playEnrichedRow, type QueueShape } from "../../pages/env/playFrom";
 import { closeSwipe } from "../../pages/actions/swipeOpenStore";
 import { OCTAVE_TOP_BAR_HEIGHT } from "../../layout/useOctavePageScroll";
 import { ReorderList, type ReorderSlot } from "../../reorder/ReorderList";
@@ -43,13 +43,15 @@ interface Props {
   onSwipeRemove?: (row: ListRow) => void;
   /** Les gestes d'une rangée SUGGÉRÉE par « Enrichir » (M-18 : l'ajouter, ne plus la proposer). */
   suggestionActions?: (row: ListRow) => ReactNode;
+  /** La file retouchée quand une rangée lance la liste (les suggestions de la rubrique au bout, S1205). */
+  shape?: QueueShape;
 }
 
 const rowKeyOf = (row: ListRow) => row.rowKey;
 /** La barre de sélection (mode « Modifier ») recouvre le bas de la liste : le défilement part de son bord. */
 const SELECTION_BAR_COVER = 64;
 
-export function ReorderableTrackList({ rows, contextId, gutter, scrollY, header, footer, bottomInset, reorder, editing, onRemove, selected, onToggle, extraBottom = 0, onSwipeRemove, suggestionActions }: Props) {
+export function ReorderableTrackList({ rows, contextId, gutter, scrollY, header, footer, bottomInset, reorder, editing, onRemove, selected, onToggle, extraBottom = 0, onSwipeRemove, suggestionActions, shape }: Props) {
   const { t } = useTranslation("musicLists");
   const player = usePagesPlayer();
   const current = usePagesCurrentKey();
@@ -66,7 +68,7 @@ export function ReorderableTrackList({ rows, contextId, gutter, scrollY, header,
   const canDrag = editing && reorder !== null && reorder.block === null;
   const onMove = useCallback((from: number, to: number) => reorder?.onMove(from, to), [reorder]);
   // Hors ligne, seuls les titres gardés sur l'appareil partent (la règle de m5, `playFrom`).
-  const play = useCallback((index: number) => playEnrichedRow(player, tracks, index, contextId, suggestedKeys), [contextId, player, suggestedKeys, tracks]);
+  const play = useCallback((index: number) => playEnrichedRow(player, tracks, index, contextId, suggestedKeys, shape), [contextId, player, shape, suggestedKeys, tracks]);
   const announce = useCallback(
     (from: number, to: number) => {
       const title = rows[from]?.track.title ?? "";

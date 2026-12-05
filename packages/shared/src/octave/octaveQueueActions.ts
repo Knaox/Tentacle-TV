@@ -47,11 +47,11 @@ export const queueActions = {
     player.snapshot.update({ queue: { ...EMPTY_QUEUE, shuffle, repeat }, durationMs: null, format: null });
   },
   /** « Aléatoire » d'une tête de liste : l'aléatoire s'allume, un titre au hasard ouvre la file. */
-  playShuffled(player: OctavePlayer, tracks: readonly MusicTrack[], contextId: string): void {
+  playShuffled(player: OctavePlayer, tracks: readonly MusicTrack[], contextId: string, shape?: (queue: QueueState) => QueueState): void {
     if (tracks.length === 0) return;
     const q = player.snapshot.get().queue;
     if (!q.shuffle) player.snapshot.update({ queue: { ...q, shuffle: true } });
-    player.playList(tracks, Math.floor(player.random() * tracks.length), contextId);
+    player.playList(tracks, Math.floor(player.random() * tracks.length), contextId, shape);
   },
 
   toggleShuffle(player: OctavePlayer): void {

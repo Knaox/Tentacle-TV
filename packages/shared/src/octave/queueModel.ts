@@ -36,6 +36,11 @@ export interface QueueItem {
    * Marqué dans la file, jamais une graine, jamais écrit ni gardé par la file.
    */
   suggested?: SuggestionOrigin;
+  /**
+   * Le LOT d'un titre de la lecture continue (1, 2, 3… dans la file) : la rubrique « Suggestions pour la suite » d'une
+   * playlist montre le lot où la lecture se trouve, jamais une liste qui s'allonge (`playlistSuggestions.ts`).
+   */
+  batch?: number;
 }
 
 export interface QueueState {

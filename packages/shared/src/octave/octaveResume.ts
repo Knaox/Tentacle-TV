@@ -33,6 +33,8 @@ export interface SavedPlayback {
   positionMs: number;
   /** Les titres SUGGÉRÉS par la lecture continue (indices dans `tracks`) : ils reviennent marqués. */
   suggested?: number[];
+  /** Le lot de chacun de ces titres, dans le même ordre que `suggested` (absent : sauvegarde d'avant S1205). */
+  batches?: number[];
   /** Les titres suggérés d'une playlist ENRICHIE lancée (indices dans `tracks`). */
   enriched?: number[];
 }
@@ -46,6 +48,7 @@ export function savePlayback(snapshot: PlayerSnapshot, positionMs: number, max: 
   const index = new Map(kept.map((item, i) => [item.uid, i]));
   const original = queue.original.map((uid) => index.get(uid)).filter((i): i is number => i !== undefined);
   const suggested = kept.flatMap((item, i) => (item.suggested === "continue" ? [i] : []));
+  const batches = suggested.map((i) => kept[i]?.batch ?? 1);
   const enriched = kept.flatMap((item, i) => (item.suggested === "enrich" ? [i] : []));
   return {
     v: 1,
@@ -56,12 +59,18 @@ export function savePlayback(snapshot: PlayerSnapshot, positionMs: number, max: 
     repeat: queue.repeat,
     contextId: queue.contextId,
     positionMs: Math.max(0, Math.round(positionMs)),
-    ...(suggested.length > 0 ? { suggested } : {}),
+    ...(suggested.length > 0 ? { suggested, batches } : {}),
     ...(enriched.length > 0 ? { enriched } : {}),
   };
 }
 
 let reviveSeq = 0;
+
+/** Le lot du n-ième titre suggéré d'une sauvegarde ; une sauvegarde d'avant les lots les range tous dans le 1er. */
+function batchAt(batches: unknown, n: number): number {
+  const value = Array.isArray(batches) ? batches[n] : undefined;
+  return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : 1;
+}
 
 function isTrack(value: unknown): value is MusicTrack {
   const t = value as Partial<MusicTrack> | null;
@@ -74,9 +83,9 @@ export function revivePlayback(saved: unknown): { queue: QueueState; positionMs:
   if (!s || s.v !== 1 || !Array.isArray(s.tracks) || s.tracks.length === 0 || !s.tracks.every(isTrack)) return null;
   const cursor = typeof s.cursor === "number" && Number.isInteger(s.cursor) ? s.cursor : -1;
   if (cursor < 0 || cursor >= s.tracks.length) return null;
-  const continued = new Set(Array.isArray(s.suggested) ? s.suggested : []);
+  const continued = new Map((Array.isArray(s.suggested) ? s.suggested : []).map((at, n) => [at, batchAt(s.batches, n)]));
   const enriched = new Set(Array.isArray(s.enriched) ? s.enriched : []);
-  const origin = (i: number) => (continued.has(i) ? { suggested: "continue" as const } : enriched.has(i) ? { suggested: "enrich" as const } : {});
+  const origin = (i: number) => (continued.has(i) ? { suggested: "continue" as const, batch: continued.get(i) } : enriched.has(i) ? { suggested: "enrich" as const } : {});
   const items: QueueItem[] = s.tracks.map((track, i) => ({ uid: `r${(reviveSeq += 1).toString(36)}`, track, ...origin(i) }));
   // Les indices absents de `original` sont la FILE D'ATTENTE de l'utilisateur : elle revient telle quelle. Une
   // sauvegarde sans `original` lisible refait un contexte entier.

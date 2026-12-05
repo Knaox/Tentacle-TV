@@ -77,12 +77,13 @@ export class OctavePlayer {
    * Lit `tracks` à partir de `index` — la barre est à jour AVANT le retour de cette fonction. La file d'attente encore
    * à lire passe avant la suite de ce nouveau contexte (`carryUserQueue`).
    */
-  playList(tracks: readonly MusicTrack[], index: number, contextId: string | null = null): void {
+  playList(tracks: readonly MusicTrack[], index: number, contextId: string | null = null, shape?: (queue: QueueState) => QueueState): void {
     this.failures.reset();
     const before = this.snapshot.get().queue;
     const { shuffle, repeat } = before;
     const queue = carryUserQueue(before, createQueue(tracks, index, { shuffle, repeat, contextId, random: this.random }));
-    this.startItem(queue, 0);
+    // `shape` : la file retouchée avant le départ (les suggestions d'une playlist au bout, un saut à l'une d'elles).
+    this.startItem(shape ? shape(queue) : queue, 0);
   }
 
   /** Démarre l'entrée courante de `queue` à `startMs` — choisie par l'utilisateur, sauf mention contraire. */

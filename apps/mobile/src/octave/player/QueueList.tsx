@@ -47,7 +47,7 @@ export const QueueList = memo(function QueueList() {
     if (row.kind === "header") {
       return (
         <View style={styles.header}>
-          <Text style={[styles.heading, { color: colors.textSecondary }]} accessibilityRole="header">{row.section === "user" ? t("queue.userQueue") : contextTitle}</Text>
+          <Text style={[styles.heading, { color: colors.textSecondary }]} accessibilityRole="header">{row.section === "user" ? t("queue.userQueue") : row.section === "suggestions" ? t("suggestions.continuous.heading") : contextTitle}</Text>
           {row.clearable && (
             <Pressable onPress={() => queueActions.clearUserQueue(player)} hitSlop={8} style={styles.clear} accessibilityRole="button" accessibilityLabel={t("queue.clearLabel")}>
               <Text style={[styles.clearText, { color: colors.accentText }]}>{t("queue.clear")}</Text>

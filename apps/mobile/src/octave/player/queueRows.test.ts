@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createQueue, enqueue, moveUpcoming, queueSections } from "@tentacle-tv/shared/octave";
+import { appendSuggestions, createQueue, enqueue, moveUpcoming, queueSections } from "@tentacle-tv/shared/octave";
 import { libraryTrack } from "@tentacle-tv/shared/octave/testing";
 import { queueRows } from "./queueRows";
 
@@ -36,5 +36,16 @@ describe("rangées de la file du lecteur", () => {
     const { rows, bounds } = queueRows(createQueue(["a", "b", "c"].map(t), 0, { contextId: "album:1" }));
     expect(rows.map((r) => r.key.startsWith("h:") ? r.key : "item")).toEqual(["h:context", "item", "item"]);
     expect(bounds(2)).toEqual({ min: 1, max: 2 });
+  });
+
+  it("les suggestions de la lecture continue à part, sous leur rubrique, après la suite du contexte (S1205)", () => {
+    const q = appendSuggestions(createQueue(["a", "b", "c"].map(t), 0, { contextId: "playlist:1" }), [t("s1"), t("s2")], new Set());
+    const { rows, bounds, moveOf } = queueRows(q);
+    expect(rows.map((r) => (r.kind === "header" ? r.key : r.item.track.key.slice(3)))).toEqual(["h:context", "b", "c", "h:suggestions", "s1", "s2"]);
+    expect(bounds(4)).toEqual({ min: 4, max: 5 });
+    expect(moveOf(5, 2)).toBeNull();
+    const move = moveOf(5, 4);
+    const next = moveUpcoming(q, move!.uid, move!.toIndex);
+    expect(queueSections(next).contextQueue.map((i) => i.track.key.slice(3))).toEqual(["b", "c", "s2", "s1"]);
   });
 });

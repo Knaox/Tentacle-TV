@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import type { FamilyCapability } from "@tentacle-tv/shared";
+import type { FamilyCapability, QuickConnectFeatures } from "@tentacle-tv/shared";
 
 let _backendBase = "";
 
@@ -13,6 +13,8 @@ export interface AppFeatures {
   sharedWatchlists?: boolean;
   /** La Famille : absente d'un serveur d'avant (rien ne s'en montre alors). */
   family?: FamilyCapability;
+  /** La connexion rapide : ce que l'administration laisse allumé (absent d'un serveur d'avant). */
+  quickConnect?: QuickConnectFeatures;
 }
 
 export interface AppConfig {
