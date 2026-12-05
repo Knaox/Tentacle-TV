@@ -6,12 +6,12 @@
  * rangées concernées.
  */
 
-import { Fragment, memo, useCallback, useEffect, useMemo, useRef } from "react";
+import { Fragment, memo, useCallback, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { ListChecksIcon as ListChecks } from "@phosphor-icons/react/dist/csr/ListChecks";
 import { useTranslation } from "react-i18next";
 import type { MusicTrack } from "@tentacle-tv/shared/music";
 import { useTrackActions } from "../actions/useTrackActions";
-import { announceUnavailableTrack, isTrackUnavailable, rowClickAction, type ListRow } from "@tentacle-tv/shared/octave";
+import { announceUnavailableTrack, isTrackUnavailable, markPlayerSuggested, rowClickAction, type ListRow } from "@tentacle-tv/shared/octave";
 import type { SelectGesture } from "@tentacle-tv/shared/octave";
 import { useCurrentKey, useOctavePlayer, usePlayerSelector } from "../player/OctavePlayerProvider";
 import { TrackRow, rowColumns } from "./TrackRow";
@@ -54,6 +54,8 @@ interface TrackListProps {
    */
   virtual?: boolean;
   reorder?: { block: ReorderBlock | null; onMove: (from: number, to: number) => void } | null;
+  /** Les gestes d'une rangée SUGGÉRÉE par « Enrichir » (M-18, `ListRow.suggestion`). */
+  suggestionActions?: (row: ListRow) => ReactNode;
 }
 
 /** Un clic sur une rangée : la règle partagée avec le mobile (`pages/rowClick.ts`). */
@@ -63,7 +65,7 @@ export function rowsOf(tracks: readonly MusicTrack[]): ListRow[] {
   return tracks.map((track) => ({ rowKey: track.key, track, pending: null, entryId: null }));
 }
 
-export const TrackList = memo(function TrackList({ rows, contextId, showArtwork = false, showAlbum = false, markLibrary = false, useTrackNumbers = false, label, showHeader = false, onRemoveRows, queueTracks, sectionBefore, virtual = false, reorder = null }: TrackListProps) {
+export const TrackList = memo(function TrackList({ rows, contextId, showArtwork = false, showAlbum = false, markLibrary = false, useTrackNumbers = false, label, showHeader = false, onRemoveRows, queueTracks, sectionBefore, virtual = false, reorder = null, suggestionActions }: TrackListProps) {
   const { t } = useTranslation("music");
   const compact = useCompactRows();
   const player = useOctavePlayer();
@@ -72,6 +74,8 @@ export const TrackList = memo(function TrackList({ rows, contextId, showArtwork 
   const playingContext = usePlayerSelector((s) => s.queue.contextId);
   const wantsPlay = usePlayerSelector((s) => s.wantsPlay);
   const tracks = useMemo(() => queueTracks ?? rows.map((r) => r.track), [queueTracks, rows]);
+  // Enrichie (M-18) : lue, la liste garde ses titres suggérés MARQUÉS dans la file (jamais des graines, jamais gardés).
+  const suggestedKeys = useMemo(() => new Set(rows.flatMap((r) => (r.suggestion ? [r.track.key] : []))), [rows]);
   // Les titres pas encore sus de cette liste : sondés à l'affichage, l'état arrive sur place (lot « ol »).
   usePlayabilityProbe(useOctaveProvider(), tracks);
   // Lu au clic, jamais une dépendance du rappel (sinon chaque titre suivant redessinerait toute la liste).
@@ -86,9 +90,12 @@ export const TrackList = memo(function TrackList({ rows, contextId, showArtwork 
       const action = rowClickAction(track?.key, key, context, contextId, !!track && isTrackUnavailable(track));
       if (action === "unavailable") announceUnavailableTrack(track ?? null);
       else if (action === "toggle") player.togglePlay();
-      else player.playList(tracks, index, contextId);
+      else {
+        player.playList(tracks, index, contextId);
+        markPlayerSuggested(player, contextId, suggestedKeys);
+      }
     },
-    [contextId, player, tracks],
+    [contextId, player, suggestedKeys, tracks],
   );
   const removeRow = useMemo(() => (onRemoveRows ? (rowKey: string) => onRemoveRows([rowKey]) : undefined), [onRemoveRows]);
 
@@ -126,6 +133,7 @@ export const TrackList = memo(function TrackList({ rows, contextId, showArtwork 
       selecting={selection.selecting}
       onSelect={selectIndex}
       handle={handle}
+      suggestion={row.suggestion ? (suggestionActions?.(row) ?? null) : undefined}
     />
   );
 

@@ -24,9 +24,18 @@ const playable = (item: QueueItem | null | undefined): item is QueueItem => !!it
 
 export type RepeatMode = "off" | "all" | "one";
 
+/** D'où vient un titre suggéré de la file (les deux `purpose` du contrat `musicSuggestions.ts`). */
+export type SuggestionOrigin = "continue" | "enrich";
+
 export interface QueueItem {
   uid: string;
   track: MusicTrack;
+  /**
+   * Un titre SUGGÉRÉ (`queueSuggestions.ts`) — `continue` : ajouté par la lecture continue (la répétition le
+   * retire) ; `enrich` : une suggestion d'une playlist enrichie lancée (il fait partie de la playlist affichée).
+   * Marqué dans la file, jamais une graine, jamais écrit ni gardé par la file.
+   */
+  suggested?: SuggestionOrigin;
 }
 
 export interface QueueState {
@@ -202,7 +211,7 @@ export function replaceTrack(q: QueueState, matches: (track: MusicTrack) => bool
   const items = q.items.map((item) => {
     if (!matches(item.track)) return item;
     changed = true;
-    return { uid: item.uid, track: next };
+    return { ...item, track: next };
   });
   return changed ? { ...q, items } : q;
 }
@@ -219,7 +228,7 @@ function replaceTrackWhere(q: QueueState, key: string, update: (track: MusicTrac
     const track = update(item.track);
     if (track === item.track) return item;
     changed = true;
-    return { uid: item.uid, track };
+    return { ...item, track };
   });
   return changed ? { ...q, items } : q;
 }

@@ -61,6 +61,9 @@ export { usePlaylistManageGestures, type PlaylistManageHooks } from "../music/oc
 export { buildOctavePlayer, isFromMusicProvider, type OctaveKeptPort, type OctaveReportPacing } from "../music/player/buildOctavePlayer";
 export { socketReportPacing, type SocketReportPacing } from "../music/player/socketReportPacing";
 export { followSearchWithRadio, RADIO_REFILL_AT, RADIO_MISSES_MAX } from "../music/player/searchRadio";
+export { createContinuousGate, followQueueWithSuggestions, type ContinuousGate, type ContinuousPlayDeps, type SuggestionFetch } from "../music/player/continuousPlay";
+export { fetchMusicSuggestions, musicSuggestionsApi } from "../music/suggestions/musicSuggestionsApi";
+export { useMusicEnrich, enrichPollInterval, ENRICH_PREPARING_POLL_MS, type MusicEnrich } from "../music/suggestions/useMusicEnrich";
 export { attachPlayerResume, readSavedPlayback, OCTAVE_PLAYER_KEY, type PlayerResumeDeps } from "../music/player/playerResume";
 export { applyOctaveEvent } from "../music/octave/events/octaveEventEffects";
 // Octave — les favoris de la bibliothèque (albums, artistes, playlists) et l'ordre de ses rubriques (`music.libraryFavorites`).

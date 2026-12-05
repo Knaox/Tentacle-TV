@@ -15,9 +15,9 @@
 
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { buildOctavePlayer as buildSharedOctavePlayer, followSearchWithRadio, useServerCapability, type MusicProvider } from "@tentacle-tv/api-client";
+import { buildOctavePlayer as buildSharedOctavePlayer, fetchMusicSuggestions, followQueueWithSuggestions, followSearchWithRadio, useServerCapability, type MusicProvider } from "@tentacle-tv/api-client";
 import type { AudioEnginePort } from "@tentacle-tv/shared/music";
-import type { OctavePlayer, PlayerSnapshot, PositionState } from "@tentacle-tv/shared/octave";
+import { attachPlayModes, type OctavePlayer, type PlayerSnapshot, type PositionState } from "@tentacle-tv/shared/octave";
 import { AudioEngineProvider, useAudioEngine, type EnginePrefs } from "../../engine";
 import { attachPlayerResume } from "../cache/playerResume";
 import { octaveOwner } from "../cache/octaveOwner";
@@ -25,6 +25,7 @@ import { useOctaveProvider } from "../mode/useOctaveProvider";
 import { useUpdateLockPause } from "../../../components/update/useUpdateLockPause";
 import { keptFor, withKeptSources } from "../offline/keptSources";
 import { attachSessionRemote, type SessionRemote } from "./octaveSessionRemote";
+import { useContinuousGate } from "./useContinuousGate";
 
 const PlayerContext = createContext<OctavePlayer | null>(null);
 
@@ -56,6 +57,7 @@ function PlayerOnEngine({ children }: { children: ReactNode }) {
   const declares = useServerCapability("sessions.musicControl");
   declaresRef.current = declares;
   const remoteRef = useRef<SessionRemote | null>(null);
+  const continuous = useContinuousGate();
   const [player, setPlayer] = useState<OctavePlayer | null>(null);
   // La capacité connue après la reprise (configuration en route) : l'écoute se dit aussitôt.
   useEffect(() => remoteRef.current?.resync(), [declares]);
@@ -77,22 +79,28 @@ function PlayerOnEngine({ children }: { children: ReactNode }) {
     });
     // S3 : après le premier son d'un titre de recherche, sa radio devient la suite.
     const offRadio = followSearchWithRadio(p, () => providerRef.current);
+    // M-17 : la file finie, répétition coupée, des titres suggérés s'enchaînent (lecture continue).
+    const offContinuous = followQueueWithSuggestions(p, { enabled: continuous.enabled, subscribeEnabled: continuous.subscribe, fetch: fetchMusicSuggestions });
     // Les sessions en cours de l'administration : ce qui joue s'y dit, et s'y commande.
     const remote = attachSessionRemote(p, () => declaresRef.current);
     remoteRef.current = remote;
+    // La répétition et l'aléatoire retenus par l'appareil (M-17), avant la reprise qui porte les siens.
+    const offModes = attachPlayModes(p, localStorage);
     // La session quittée revient en pause (dernier titre, file, position) ; gardée AVANT l'arrêt du lecteur.
     const offResume = attachPlayerResume(p, octaveOwner());
     setPlayer(p);
     return () => {
       off();
       offRadio();
+      offContinuous();
       remote.detach();
       remoteRef.current = null;
       offResume();
+      offModes();
       p.dispose();
       setPlayer(null);
     };
-  }, [engine, qc]);
+  }, [continuous, engine, qc]);
 
   if (!player) return null;
   return (

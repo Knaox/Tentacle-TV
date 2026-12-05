@@ -21,7 +21,7 @@ import { KeptSizeMeta } from "../offline/KeptSizeMeta";
 import { TrackList } from "../components/TrackList";
 import { EMPTY_ACTION_CLASS, EmptyState, ErrorState, HeaderSkeleton, RowsSkeleton } from "../components/ViewStates";
 import { octavePaths } from "../octavePaths";
-import { mergePlaylist, queueActions, type JellyfinOrder } from "@tentacle-tv/shared/octave";
+import { markPlayerSuggested, mergePlaylist, queueActions, type JellyfinOrder } from "@tentacle-tv/shared/octave";
 import { usePendingMusic } from "../pending/usePendingMusic";
 import { useLibraryFirstRows } from "@tentacle-tv/api-client";
 import { usePlaylistRemoval } from "../actions/usePlaylistRemoval";
@@ -35,6 +35,9 @@ import { ShelfHeartButton } from "../collections/ShelfHeartButton";
 import { SharedPlaylistLine } from "../playlists/members/SharedPlaylistLine";
 import { ImportIntoButton } from "../import/into/ImportIntoButton";
 import { AddAllToPlaylistButton } from "../actions/AddAllToPlaylistButton";
+import { EnrichBar } from "../playlists/enrich/EnrichBar";
+import { EnrichButton } from "../playlists/enrich/EnrichButton";
+import { useWebPlaylistEnrich } from "../playlists/enrich/useWebPlaylistEnrich";
 
 export function PlaylistView() {
   const { t } = useTranslation("music");
@@ -60,9 +63,12 @@ export function PlaylistView() {
     onJellyfinOrder: editable && !shared.isShared ? onJellyfinOrder : undefined,
     newcomers: shared.isShared ? "end" : undefined,
   });
-  const rows = order.rows;
-  // La lecture suit l'ordre AFFICHÉ (trié, cherché) : « Lire » joue ce qu'on voit.
+  // « Enrichir » (M-18) : des suggestions intercalées à leur place, jamais écrites dans la playlist.
+  const enriched = useWebPlaylistEnrich(id, playlist.data, order.rows, order.reorder, shared.canAdd);
+  const rows = enriched.rows;
+  // La lecture suit l'ordre AFFICHÉ (trié, cherché, enrichi) : « Lire » joue ce qu'on voit.
   const tracks = useMemo(() => rows.map((r) => r.track), [rows]);
+  const suggestedKeys = useMemo(() => new Set(rows.flatMap((r) => (r.suggestion ? [r.track.key] : []))), [rows]);
   const allTracks = useMemo(() => natural.map((r) => r.track), [natural]);
   const meta = useCountAndDuration(natural.length, natural.reduce((s, r) => s + (r.track.durationMs ?? 0), 0));
   const contextId = `playlist:${id}`;
@@ -99,8 +105,14 @@ export function PlaylistView() {
         }
         canPlay={tracks.length > 0}
         onPress={() => tracks[0] && player.prefetch([tracks[0]], "press")}
-        onPlay={() => player.playList(tracks, 0, contextId)}
-        onShuffle={() => queueActions.playShuffled(player, tracks, contextId)}
+        onPlay={() => {
+          player.playList(tracks, 0, contextId);
+          markPlayerSuggested(player, contextId, suggestedKeys);
+        }}
+        onShuffle={() => {
+          queueActions.playShuffled(player, tracks, contextId);
+          markPlayerSuggested(player, contextId, suggestedKeys);
+        }}
         description={data.description ?? null}
         extra={
           <>
@@ -108,6 +120,7 @@ export function PlaylistView() {
             <KeepCollectionButton kind="playlist" collectionKey={`jf:${id}`} title={data.name} tracks={allTracks} />
             {/* Un album, des fichiers de l'ordinateur : à la fin de CETTE playlist. */}
             <ImportIntoButton playlistId={id} name={data.name} canAdd={shared.canAdd} className="h-12 w-12" />
+            {enriched.shown && <EnrichButton enrich={enriched.enrich} className="h-12 w-12" />}
             {/* Tous ses titres, dans l'ordre, dans une AUTRE playlist (doublons : au choix). */}
             <AddAllToPlaylistButton tracks={allTracks} className="h-12 w-12" />
             {/* Gérer la playlist : seulement si le serveur dit que ce compte peut la modifier. */}
@@ -134,6 +147,7 @@ export function PlaylistView() {
           </EmptyState>
         ) : (
           <>
+            {enriched.shown && <EnrichBar enrich={enriched.enrich} />}
             {order.capable && (
               <ListToolbar
                 query={order.query}
@@ -144,14 +158,14 @@ export function PlaylistView() {
                 prefs={order.prefs}
                 sorts={order.sorts}
                 onSort={order.onSort}
-                shown={rows.length}
+                shown={order.rows.length}
                 total={natural.length}
               />
             )}
-            {rows.length === 0 ? (
+            {order.rows.length === 0 ? (
               <NoMatch onReset={order.reset} />
             ) : (
-              <TrackList rows={rows} contextId={contextId} showArtwork showAlbum showHeader label={data.name} onRemoveRows={shared.canRemove ? onRemoveRows : undefined} virtual reorder={order.reorder} />
+              <TrackList rows={rows} contextId={contextId} showArtwork showAlbum showHeader label={data.name} onRemoveRows={shared.canRemove ? onRemoveRows : undefined} virtual reorder={enriched.reorder} suggestionActions={enriched.suggestionActions} />
             )}
           </>
         )}

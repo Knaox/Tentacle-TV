@@ -18,6 +18,8 @@ export const musicKeys = {
   liked: (limit: number) => ["music", "liked", limit] as const,
   playlists: () => ["music", "playlists"] as const,
   playlist: (id: string) => ["music", "playlist", id] as const,
+  /** « Enrichir » d'une playlist pour le compte (`music.enrich`, vague 4M). */
+  enrich: (id: string) => ["music", "enrich", id] as const,
   /** Le tri et l'ordre personnalisé d'une liste (`liked`, `playlist:<id>`), par compte. */
   listPrefs: (key: string) => ["music", "list-prefs", key] as const,
   /** Les favoris de la bibliothèque et l'ordre de ses rubriques (`music.libraryFavorites`). */

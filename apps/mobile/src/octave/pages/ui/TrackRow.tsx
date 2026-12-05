@@ -10,11 +10,11 @@
  * virtualisées connaissent la place de chaque rangée.
  */
 
-import { memo, useCallback, useMemo } from "react";
+import { memo, useCallback, useMemo, type ReactNode } from "react";
 import type { AccessibilityActionEvent } from "react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { Heart, MoreHorizontal } from "lucide-react-native";
+import { Heart, MoreHorizontal, Sparkles } from "lucide-react-native";
 import { useLiked, useTrackPlayability } from "@tentacle-tv/api-client";
 import type { MusicTrack } from "@tentacle-tv/shared/music";
 import { announceUnavailableTrack } from "@tentacle-tv/shared/octave";
@@ -48,9 +48,13 @@ interface TrackRowProps {
   editing?: boolean;
   /** Retirer le titre de la liste (balayage vers la gauche, action du lecteur d'écran) : là seulement où on le peut. */
   onRemove?: (index: number) => void;
+  /** Un titre SUGGÉRÉ par « Enrichir » (M-18) : l'étincelle et « Suggestion » devant les artistes. */
+  suggested?: boolean;
+  /** Des gestes à elle, avant le « ⋯ » (ceux d'une suggestion : l'ajouter, ne plus la proposer). */
+  trailing?: ReactNode;
 }
 
-export const TrackRow = memo(function TrackRow({ track, index, list, contextId, playing, onPlay, numbered, gutter, hide, editing = false, onRemove }: TrackRowProps) {
+export const TrackRow = memo(function TrackRow({ track, index, list, contextId, playing, onPlay, numbered, gutter, hide, editing = false, onRemove, suggested = false, trailing }: TrackRowProps) {
   const theme = useTheme();
   const { t } = useTranslation("music");
   const { t: tl } = useTranslation("musicLists");
@@ -93,7 +97,7 @@ export const TrackRow = memo(function TrackRow({ track, index, list, contextId, 
       style={({ pressed }) => [styles.row, { paddingHorizontal: gutter, opacity: playable || locked || editing ? 1 : 0.4, backgroundColor: pressed ? theme.colors.fill.subtle : "transparent" }]}
       accessibilityRole={editing ? "text" : "button"}
       accessibilityLabel={editing ? track.title : locked ? t("unplayableTrack.rowLabel", { title: track.title }) : t("track.play", { title: track.title })}
-      accessibilityHint={artists}
+      accessibilityHint={suggested ? `${t("suggestions.badge")} · ${artists}` : artists}
       accessibilityState={{ selected: playing, disabled: !playable && !locked && !editing }}
       accessibilityActions={a11yActions.length > 0 ? a11yActions : undefined}
       onAccessibilityAction={a11yActions.length > 0 ? onA11yAction : undefined}
@@ -119,11 +123,13 @@ export const TrackRow = memo(function TrackRow({ track, index, list, contextId, 
         <View style={styles.sub}>
           <TrackStateMark track={track} size={11} unavailable={locked} />
           {liked ? <Heart size={11} color={accent} fill={accent} accessibilityLabel={t("track.unlike")} /> : null}
+          {suggested ? <Sparkles size={11} color={accent} /> : null}
           <Text numberOfLines={1} style={[typography.caption, styles.flex, { color: theme.colors.text.tertiary }]}>
-            {locked ? `${artists} · ${t("unplayableTrack.badge")}` : artists}
+            {locked ? `${artists} · ${t("unplayableTrack.badge")}` : suggested ? `${t("suggestions.badge")} · ${artists}` : artists}
           </Text>
         </View>
       </View>
+      {editing ? null : trailing}
       {editing ? null : (
         <Pressable onPress={sheet} hitSlop={8} style={styles.more} accessibilityRole="button" accessibilityLabel={t("track.more", { title: track.title })}>
           <MoreHorizontal size={20} color={theme.colors.text.secondary} />

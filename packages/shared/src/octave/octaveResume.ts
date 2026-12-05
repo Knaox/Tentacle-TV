@@ -31,6 +31,10 @@ export interface SavedPlayback {
   repeat: RepeatMode;
   contextId: string | null;
   positionMs: number;
+  /** Les titres SUGGÉRÉS par la lecture continue (indices dans `tracks`) : ils reviennent marqués. */
+  suggested?: number[];
+  /** Les titres suggérés d'une playlist ENRICHIE lancée (indices dans `tracks`). */
+  enriched?: number[];
 }
 
 /** Ce qu'on garde d'un instantané (null : rien en cours, rien à garder). */
@@ -41,6 +45,8 @@ export function savePlayback(snapshot: PlayerSnapshot, positionMs: number, max: 
   const kept = queue.items.slice(start, start + max);
   const index = new Map(kept.map((item, i) => [item.uid, i]));
   const original = queue.original.map((uid) => index.get(uid)).filter((i): i is number => i !== undefined);
+  const suggested = kept.flatMap((item, i) => (item.suggested === "continue" ? [i] : []));
+  const enriched = kept.flatMap((item, i) => (item.suggested === "enrich" ? [i] : []));
   return {
     v: 1,
     tracks: kept.map((item) => item.track),
@@ -50,6 +56,8 @@ export function savePlayback(snapshot: PlayerSnapshot, positionMs: number, max: 
     repeat: queue.repeat,
     contextId: queue.contextId,
     positionMs: Math.max(0, Math.round(positionMs)),
+    ...(suggested.length > 0 ? { suggested } : {}),
+    ...(enriched.length > 0 ? { enriched } : {}),
   };
 }
 
@@ -66,7 +74,10 @@ export function revivePlayback(saved: unknown): { queue: QueueState; positionMs:
   if (!s || s.v !== 1 || !Array.isArray(s.tracks) || s.tracks.length === 0 || !s.tracks.every(isTrack)) return null;
   const cursor = typeof s.cursor === "number" && Number.isInteger(s.cursor) ? s.cursor : -1;
   if (cursor < 0 || cursor >= s.tracks.length) return null;
-  const items: QueueItem[] = s.tracks.map((track) => ({ uid: `r${(reviveSeq += 1).toString(36)}`, track }));
+  const continued = new Set(Array.isArray(s.suggested) ? s.suggested : []);
+  const enriched = new Set(Array.isArray(s.enriched) ? s.enriched : []);
+  const origin = (i: number) => (continued.has(i) ? { suggested: "continue" as const } : enriched.has(i) ? { suggested: "enrich" as const } : {});
+  const items: QueueItem[] = s.tracks.map((track, i) => ({ uid: `r${(reviveSeq += 1).toString(36)}`, track, ...origin(i) }));
   // Les indices absents de `original` sont la FILE D'ATTENTE de l'utilisateur : elle revient telle quelle. Une
   // sauvegarde sans `original` lisible refait un contexte entier.
   const indices = Array.isArray(s.original) ? [...new Set(s.original.filter((i): i is number => Number.isInteger(i) && i >= 0 && i < items.length))] : [];

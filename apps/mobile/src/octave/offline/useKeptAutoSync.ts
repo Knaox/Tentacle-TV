@@ -9,7 +9,7 @@
  */
 
 import { useEffect, useRef } from "react";
-import { fetchExternalPlaylist, fetchPendingMusic, libraryMatchRequest, musicApi, musicRouteUrl, type MusicProvider } from "@tentacle-tv/api-client";
+import { fetchExternalPlaylist, fetchPendingMusic, libraryMatchRequest, musicApi, musicRouteUrl, musicSuggestionsApi, useServerCapability, type MusicProvider } from "@tentacle-tv/api-client";
 import { autoSyncActive, externalKeepPath, startKeptAutoSync, type MusicOfflineSurface, type SyncReadApi } from "@tentacle-tv/offline-core/music";
 import { useConnectivity } from "../../offline/useConnectivity";
 import { fetchMusicOfflinePlan, keepActions, keptMusicStore } from "./keptMusic";
@@ -30,13 +30,25 @@ export function useKeptAutoSync(surface: MusicOfflineSurface, provider: MusicPro
   const active = autoSyncActive(on, surface, state);
   const live = useRef({ surface, provider });
   live.current = { surface, provider };
+  // « Enrichir » (M-18) : seulement face à un serveur qui le déclare — sinon aucune requête, la playlist seule.
+  const enrichCapable = useServerCapability("music.enrich");
+  const enrichRef = useRef(enrichCapable);
+  enrichRef.current = enrichCapable;
 
   useEffect(() => {
     if (!active) return;
     return startKeptAutoSync({
       store: keptMusicStore,
       actions: keepActions,
-      api: mobileSyncReadApi,
+      api: {
+        ...mobileSyncReadApi,
+        // Une playlist gardée et enrichie garde aussi ses suggestions `keepOffline` (assez d'écoutes complètes).
+        enrich: async (id) => {
+          if (!enrichRef.current) return null;
+          const state = await musicSuggestionsApi.enrich(id);
+          return state.offered && state.enabled ? state.suggestions : null;
+        },
+      },
       current: () => ({ ...live.current, externalPath: externalKeepPath(live.current.provider, musicRouteUrl) }),
     });
   }, [active]);

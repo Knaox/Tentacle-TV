@@ -9,6 +9,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 const h = vi.hoisted(() => ({ native: false, octave: true }));
 
+// « Lecture continue » (M-17) lit la capacité du serveur : hors sujet ici.
+vi.mock("./ContinuousPlaySetting", () => ({ ContinuousPlaySetting: () => null }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock("react-router-dom", () => ({
   useLocation: () => ({ hash: "" }),

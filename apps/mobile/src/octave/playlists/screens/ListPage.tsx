@@ -16,7 +16,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { SearchX } from "lucide-react-native";
 import type { useListOrder } from "@tentacle-tv/api-client";
-import type { ListRow } from "@tentacle-tv/shared/octave";
+import type { MusicEnrichSuggestion } from "@tentacle-tv/shared/music";
+import { enrichListRows, type ListRow } from "@tentacle-tv/shared/octave";
 import { typography, useTheme } from "@/theme";
 import { OctavePagesHost } from "../../pages";
 import { PageTopBar } from "../../pages/entity/PageTopBar";
@@ -46,22 +47,29 @@ interface Props {
   onRemoveRows?: (rowKeys: readonly string[]) => void;
   /** À droite de la barre du haut, après « Modifier ». */
   actions?: ReactNode;
+  /** « Enrichir » (M-18) : les suggestions intercalées hors du mode « Modifier », et leurs gestes. */
+  suggestions?: readonly MusicEnrichSuggestion[];
+  suggestionActions?: (row: ListRow) => ReactNode;
 }
 
-export function ListPage({ title, contextId, hero, natural, order, loading, empty, onRemove, onRemoveRows, actions }: Props) {
+export function ListPage({ title, contextId, hero, natural, order, loading, empty, onRemove, onRemoveRows, actions, suggestions, suggestionActions }: Props) {
   const { t } = useTranslation("music");
   const { t: tl } = useTranslation("musicLists");
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { gutter, bottomInset } = usePageMetrics();
   const scrollY = useSharedValue(0);
-  const rows = order.rows;
   const block = order.reorder?.block ?? null;
   // « Modifier » existe dès qu'il y a quelque chose à modifier : l'ordre (liste du compte) ou les titres.
   // (et la sélection : dès qu'il y a des titres, ajout du 29/10).
   const canEdit = !loading && natural.length > 0;
   const [editRequested, setEditing] = useState(false);
   const editing = canEdit && editRequested;
+  // Enrichie : les suggestions à leur place, mais jamais en mode « Modifier » (ni glissées, ni cochées, ni retirées).
+  const rows = useMemo(
+    () => (editing || !suggestions || suggestions.length === 0 ? order.rows : enrichListRows(order.rows, suggestions)),
+    [editing, order.rows, suggestions],
+  );
   // « Modifier » ouvre la sélection (vide) ; « OK » la ferme.
   const keys = useMemo(() => rows.map((r) => r.rowKey), [rows]);
   const selection = useTrackSelection(keys);
@@ -91,7 +99,7 @@ export function ListPage({ title, contextId, hero, natural, order, loading, empt
           prefs={order.prefs}
           sorts={order.sorts}
           onSort={order.onSort}
-          shown={rows.length}
+          shown={order.rows.length}
           total={natural.length}
           block={block}
         />
@@ -99,7 +107,7 @@ export function ListPage({ title, contextId, hero, natural, order, loading, empt
       {editHint ? <Text style={[typography.small, styles.hint, { color: theme.colors.text.tertiary, paddingHorizontal: gutter }]}>{editHint}</Text> : null}
       {loading ? <TrackRowsSkeleton count={10} gutter={gutter} /> : null}
       {!loading && natural.length === 0 ? empty : null}
-      {!loading && natural.length > 0 && rows.length === 0 ? (
+      {!loading && natural.length > 0 && order.rows.length === 0 ? (
         <EmptyState icon={SearchX} title={t("listOrder.noMatch")} hint={t("listOrder.noMatchHint")} action={<PillButton label={t("listOrder.reset")} onPress={order.reset} />} />
       ) : null}
     </View>
@@ -121,6 +129,7 @@ export function ListPage({ title, contextId, hero, natural, order, loading, empt
         onToggle={editing ? selection.toggle : undefined}
         extraBottom={editing ? SELECTION_BAR_ROOM : 0}
         onSwipeRemove={editing ? undefined : onRemove}
+        suggestionActions={suggestionActions}
       />
       <PageTopBar title={title} scrollY={scrollY} threshold={320} />
       {canEdit || actions ? (

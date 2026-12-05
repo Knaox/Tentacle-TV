@@ -12,7 +12,8 @@ import { spacing } from "@/theme";
 import { CROSSFADE_DEFAULT_MS, CROSSFADE_MAX_S, CROSSFADE_MIN_S, setCrossfadeMs, useCrossfadeMs } from "../crossfadeStore";
 import { SwitchRow } from "./SwitchRow";
 
-export function CrossfadeRows() {
+/** `followed` : une autre ligne vient après dans la même section (la « Lecture continue ») — pas de dernière ligne ici. */
+export function CrossfadeRows({ followed = false }: { followed?: boolean } = {}) {
   const { t } = useTranslation("octaveShell");
   const ms = useCrossfadeMs();
   const on = ms > 0;
@@ -28,7 +29,7 @@ export function CrossfadeRows() {
         description={t("crossfade.hint")}
         value={on}
         onChange={(next) => setCrossfadeMs(next ? CROSSFADE_DEFAULT_MS : 0)}
-        last={!on}
+        last={!on && !followed}
       />
       {on && (
         <View style={styles.slider}>

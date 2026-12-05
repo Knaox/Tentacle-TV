@@ -71,8 +71,13 @@ export function applyMusicEvent(qc: QueryClient, event: MusicEvent): void {
       return;
     case "music:provider":
       // L'extension elle-même (`/api/plugins/active`) se relit ailleurs ; ici, ce qu'elle mêlait.
-      // Les favoris d'une extension coupée (ou rallumée) disparaissent (ou reviennent) de la bibliothèque.
-      invalidateScopes(qc, ["liked", "playlist", "shelves"]);
+      // Les favoris d'une extension coupée (ou rallumée) disparaissent (ou reviennent) de la bibliothèque ; Enrichir
+      // n'est offert que si une extension fournit des suggestions.
+      invalidateScopes(qc, ["liked", "playlist", "shelves", "enrich"]);
+      return;
+    case "music:enrich":
+      // Bascule sur un autre appareil, tirage terminé, suggestion retirée (vague 4M) : l'état de CETTE playlist.
+      void qc.invalidateQueries({ queryKey: musicKeys.enrich(event.playlistId) });
       return;
   }
 }

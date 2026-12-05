@@ -3,7 +3,7 @@
 import { BrandSwitch, SettingsRow } from "@/components/settings";
 
 interface SwitchRowProps {
-  icon: "unlock" | "droplet" | "refresh-cw" | "shuffle";
+  icon: "unlock" | "droplet" | "refresh-cw" | "shuffle" | "repeat";
   label: string;
   description?: string;
   value: boolean;
