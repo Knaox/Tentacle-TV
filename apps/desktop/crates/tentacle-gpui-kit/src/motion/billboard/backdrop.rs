@@ -73,7 +73,12 @@ impl Placed {
         format!("{}~{}", self.slide.key, self.serial)
     }
 
+    /// L'avancée du travelling ; immobile (0) quand les animations se taisent — animations réduites
+    /// ou économie d'énergie (M-8).
     fn travel(&self) -> f32 {
+        if crate::device::reduced_motion() {
+            return 0.0;
+        }
         (self.since.elapsed().as_secs_f32() / ROTATE.as_secs_f32()).clamp(0.0, 1.0)
     }
 }

@@ -120,10 +120,11 @@ impl HeroBanner {
             on_screen: page::scroll_top(cx) < self.frame_height + theme::TOPNAV_HEIGHT,
             idle: tentacle_client::billboard_idle(self.last_input.elapsed().as_secs_f64() * 1000.0),
             // Le bureau ne mesure pas la qualité du lien : `auto` ne coupe rien, `on` coupe.
+            // L'économie d'ÉNERGIE du système (M-8) fige la bannière comme l'économie de données.
             data_saver: tentacle_client::resolve_data_saver(
                 tentacle_gpui_kit::device::get(tentacle_client::DATA_SAVER_STORAGE_KEY, cx).as_deref(),
                 false,
-            ),
+            ) || tentacle_gpui_kit::device::power_saving(),
         };
         self.slides.len() > 1 && tentacle_client::billboard_activity(placement).rotating
     }

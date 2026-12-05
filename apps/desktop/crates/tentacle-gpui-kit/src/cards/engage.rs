@@ -70,11 +70,13 @@ impl TitleCard {
             (gates.is_quiet(), gates.is_scrolling())
         };
         let leaving = crate::route::current(cx).path != self.born_path;
-        let enabled = self
-            .shared
-            .read(cx)
-            .preview_settings()
-            .is_none_or(|settings| settings.enabled);
+        // En économie d'énergie (M-8), aucun aperçu ne se lance au survol : un cœur de mpv de plus.
+        let enabled = !crate::device::power_saving()
+            && self
+                .shared
+                .read(cx)
+                .preview_settings()
+                .is_none_or(|settings| settings.enabled);
         // Une fenêtre posée sur la page (palette, feuille, menu) : la carte n'est plus sous le
         // pointeur — la référence la quitte (Chromium rejoue le survol), l'aperçu s'arrête.
         let covered = crate::components::modal::is_open(cx) || self.context_menu_open();
