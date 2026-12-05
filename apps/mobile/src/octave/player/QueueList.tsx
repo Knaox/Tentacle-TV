@@ -9,7 +9,7 @@
 import { memo, useCallback, useMemo } from "react";
 import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
-import { GripVertical, X } from "lucide-react-native";
+import { GripVertical, Sparkles, X } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { useTrackPlayability } from "@tentacle-tv/api-client";
 import { queueActions, queueContextTitleKey, type QueueItem } from "@tentacle-tv/shared/octave";
@@ -91,17 +91,24 @@ const QueueEntryRow = memo(function QueueEntryRow({ item, slot }: { item: QueueI
   const colors = useOctaveColors();
   const player = useOctavePlayer();
   const artist = item.track.artists.map((a) => a.name).join(", ");
+  // Un titre de la lecture continue (M-17) : marqué d'une étincelle et dit « Suggéré » (jamais gardé, jamais écrit).
+  const suggested = item.suggested === true;
   // Un titre illisible reste dans la file, grisé : la file le saute, le toucher ouvre sa feuille (`trackPlayability.ts`).
   const locked = useTrackPlayability(item.track).greyed;
   return (
     <View style={styles.row}>
-      <Pressable onPress={() => queueActions.jumpTo(player, item.uid)} style={({ pressed }) => [styles.main, pressed && { backgroundColor: colors.pressed }]} accessibilityRole="button" accessibilityLabel={locked ? t("unplayableTrack.rowLabel", { title: item.track.title }) : `${item.track.title} — ${artist}`}>
+      <Pressable onPress={() => queueActions.jumpTo(player, item.uid)} style={({ pressed }) => [styles.main, pressed && { backgroundColor: colors.pressed }]} accessibilityRole="button" accessibilityLabel={locked ? t("unplayableTrack.rowLabel", { title: item.track.title }) : `${item.track.title} — ${artist}${suggested ? ` · ${t("suggestions.badge")}` : ""}`}>
         <View style={locked ? styles.locked : undefined}>
           <PlayerArtwork url={item.track.artworkUrl} size={44} radius={8} />
         </View>
         <View style={styles.texts}>
           <Text numberOfLines={1} style={[styles.title, { color: locked ? colors.textSecondary : colors.text }]}>{item.track.title}</Text>
-          <Text numberOfLines={1} style={[styles.artist, { color: colors.textSecondary }]}>{locked ? `${artist} · ${t("unplayableTrack.badge")}` : artist}</Text>
+          <View style={styles.subline}>
+            {suggested && <Sparkles size={12} color={colors.accentText} />}
+            <Text numberOfLines={1} style={[styles.artist, { color: colors.textSecondary }]}>
+              {locked ? `${artist} · ${t("unplayableTrack.badge")}` : suggested ? `${t("suggestions.badge")} · ${artist}` : artist}
+            </Text>
+          </View>
         </View>
       </Pressable>
       <Pressable onPress={() => queueActions.remove(player, item.uid)} hitSlop={6} style={styles.remove} accessibilityRole="button" accessibilityLabel={t("queue.remove")}>
@@ -139,7 +146,8 @@ const styles = StyleSheet.create({
   main: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12, height: ROW, borderRadius: 12, paddingHorizontal: 4 },
   texts: { flex: 1, minWidth: 0 },
   title: { fontSize: 15, fontWeight: "600" },
-  artist: { fontSize: 13, marginTop: 2 },
+  subline: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 2 },
+  artist: { flexShrink: 1, fontSize: 13 },
   remove: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   handle: { width: 44, height: ROW, alignItems: "center", justifyContent: "center", marginRight: -10 },
 });

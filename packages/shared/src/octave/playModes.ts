@@ -65,3 +65,14 @@ export function attachPlayModes(player: OctavePlayer, storage: SyncStorage): () 
     }
   });
 }
+
+/**
+ * « Lecture continue » (M-17) : ALLUMÉE par défaut (décision du coordinateur) — seul « 0 » la coupe. Le réglage
+ * n'est montré (et n'agit) que si le serveur déclare les suggestions (capacité `music.suggestions`).
+ * ⚠️ Clé traversée par une chaîne (`tentacle_octave_continuous`) : jamais renommée.
+ */
+export const OCTAVE_CONTINUOUS_KEY = "tentacle_octave_continuous";
+
+export function octaveContinuousOn(raw: string | null | undefined): boolean {
+  return raw !== "0";
+}

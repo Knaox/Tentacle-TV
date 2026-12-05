@@ -27,6 +27,8 @@ export type RepeatMode = "off" | "all" | "one";
 export interface QueueItem {
   uid: string;
   track: MusicTrack;
+  /** Un titre SUGGÉRÉ par la lecture continue (`queueSuggestions.ts`) : marqué, jamais écrit ni gardé. */
+  suggested?: true;
 }
 
 export interface QueueState {
@@ -202,7 +204,7 @@ export function replaceTrack(q: QueueState, matches: (track: MusicTrack) => bool
   const items = q.items.map((item) => {
     if (!matches(item.track)) return item;
     changed = true;
-    return { uid: item.uid, track: next };
+    return { ...item, track: next };
   });
   return changed ? { ...q, items } : q;
 }
@@ -219,7 +221,7 @@ function replaceTrackWhere(q: QueueState, key: string, update: (track: MusicTrac
     const track = update(item.track);
     if (track === item.track) return item;
     changed = true;
-    return { uid: item.uid, track };
+    return { ...item, track };
   });
   return changed ? { ...q, items } : q;
 }

@@ -26,6 +26,7 @@ import { useTrackActions, type TrackActions } from "../actions/useTrackActions";
 import { useOctavePlayer, usePlayerSelector } from "../player/OctavePlayerProvider";
 import { SelectCell } from "../components/SelectCell";
 import { UnplayableMark } from "../components/UnplayableMark";
+import { SuggestedMark } from "../components/SuggestedMark";
 import { SelectionBar } from "../actions/selection/SelectionBar";
 import { clickGesture, orderedKeys, type SelectGesture } from "@tentacle-tv/shared/octave";
 import { useTrackPlayability } from "@tentacle-tv/api-client";
@@ -113,6 +114,7 @@ const QueueEntry = memo(function QueueEntry({ item, index, count, current, actio
           <span className={`block truncate text-sm font-medium ${current ? "text-octave-accent-text" : locked ? "text-content-secondary" : "text-content-primary"}`}>{track.title}</span>
           <span className="flex items-center gap-1.5 truncate text-xs text-content-tertiary">
             {locked ? <UnplayableMark reason={playability.reason} /> : <AvailabilityMark availability={track.availability} />}
+            {item.suggested && !locked && <SuggestedMark />}
             <span className="pointer-events-auto relative truncate">
               <ArtistLinks track={track} />
               {track.album && (
