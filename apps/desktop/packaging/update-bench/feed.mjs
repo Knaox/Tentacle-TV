@@ -51,6 +51,10 @@ if (command === 'key') {
     version, build, channel: 'dev', level: opt.level || 'normal', previous, targets: [TARGET],
     assets: { [TARGET]: { url: `https://bench.invalid/${name}`, sha256: createHash('sha256').update(bytes).digest('hex'), size: bytes.length } },
     notes: devNotes({ version, build, sha: 'banc0000', ref: 'banc local' }),
+    // Une obligatoire porte sa raison, dans les deux langues (la décision de la CI l'exige).
+    ...(opt.level === 'mandatory'
+      ? { reason: { fr: 'Banc : mise à jour obligatoire.', en: 'Bench: mandatory update.' } }
+      : {}),
     now: Math.floor(Date.now() / 1000),
   });
   if (problems.length) {
