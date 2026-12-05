@@ -143,8 +143,11 @@ export interface HostApi {
    * source, `position` n'étant qu'un repli ; il rend la place prise. Hôte d'avant : paramètre inconnu (`invalid`).
    * `addedAt` (serveur 1.41.0, ms) : QUAND l'utilisateur a demandé cet ajout (l'attente qui arrive) — la date de
    * « Derniers ajouts », jamais celle de l'arrivée. Hôte d'avant : paramètre inconnu (`invalid`).
+   * `skipped: "removedByUser"` (vague 4M, M-19) : l'utilisateur vient de RETIRER ces éléments de cette playlist (moins de
+   * 24 h) — rien n'est posé ; l'extension garde le titre demandé tel quel, jamais l'élément retiré à sa place. Un élément
+   * retenu parmi d'autres est seulement laissé dehors. Hôte d'avant : jamais dit.
    */
-  "jellyfin.playlistInsert": { params: { userId: string; playlistId: string; itemIds: string[]; position: number; sourceIndex?: number; addedAt?: number }; result: { ok: true; position?: number } };
+  "jellyfin.playlistInsert": { params: { userId: string; playlistId: string; itemIds: string[]; position: number; sourceIndex?: number; addedAt?: number }; result: { ok: true; position?: number; skipped?: "removedByUser" } };
   /**
    * L'utilisateur a RETIRÉ de cette playlist importée le titre de rang `sourceIndex` de la source (l'entrée que
    * l'extension tenait pour lui) : il n'y reviendra jamais, même arrivé dans la bibliothèque. `marked: false` : rien à

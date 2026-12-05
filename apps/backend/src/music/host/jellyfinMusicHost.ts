@@ -19,6 +19,7 @@ import { getMusicLibrary } from "../jellyfin/musicLibrary";
 import { listUserPlaylists, playlistEntries as entriesOf } from "../playlists/playlistJellyfin";
 import { accessAllows, playlistAccess } from "../playlistMembers/playlistAccess";
 import { insertFromHost, markSourceRemoved } from "../playlistSource/sourcePlacement";
+import { heldOut } from "../playlists/removedByUser";
 import type { AudioItemRef } from "../events/audioItemsFeed";
 import { isAdminUser, listUserIds } from "./hostUsers";
 import { isLibraryPath, refreshContaining } from "./folderRefresh";
@@ -105,12 +106,17 @@ export async function setFavorite(params: { userId: string; itemId: string; favo
  * Une playlist IMPORTÉE (relevé de l'ordre de sa source) : le titre entre à SA place dans l'ordre de la source
  * (`sourceIndex`, sinon le titre qu'il est), `position` n'étant qu'un repli (`playlistSource/sourcePlacement.ts`).
  */
-export async function playlistInsert(params: { userId: string; playlistId: string; itemIds: string[]; position: number; sourceIndex?: number; addedAt?: number }): Promise<{ ok: true; position: number }> {
+export async function playlistInsert(params: { userId: string; playlistId: string; itemIds: string[]; position: number; sourceIndex?: number; addedAt?: number }): Promise<{ ok: true; position?: number; skipped?: "removedByUser" }> {
   const [userId, playlistId] = ids([params.userId, params.playlistId]);
-  const itemIds = ids(params.itemIds);
-  if (itemIds.length === 0 || !Number.isInteger(params.position) || params.position < 0) throw new HostMusicFailure("invalid", "itemIds / position");
+  const asked = ids(params.itemIds);
+  if (asked.length === 0 || !Number.isInteger(params.position) || params.position < 0) throw new HostMusicFailure("invalid", "itemIds / position");
   if (params.sourceIndex !== undefined && (!Number.isInteger(params.sourceIndex) || params.sourceIndex < 0)) throw new HostMusicFailure("invalid", "sourceIndex");
   if (params.addedAt !== undefined && (!Number.isInteger(params.addedAt) || params.addedAt < 0)) throw new HostMusicFailure("invalid", "addedAt");
+  // M-19 : ce que l'utilisateur vient de retirer de CETTE playlist n'y revient pas par une extension (`removedByUser.ts`).
+  const held = new Set(heldOut(playlistId!, asked));
+  const itemIds = asked.filter((id) => !held.has(id));
+  if (held.size > 0) console.info(`[music] ${held.size} titre(s) que l'utilisateur vient de retirer de la playlist ${playlistId} : l'extension ne les y remet pas`);
+  if (itemIds.length === 0) return { ok: true, skipped: "removedByUser" };
   const result = await insertFromHost(userId!, playlistId!, itemIds, params.position, params.sourceIndex, params.addedAt);
   if (result.ok) return { ok: true, position: result.value };
   throw new HostMusicFailure(result.failure === "not_found" ? "notFound" : result.failure === "invalid" ? "invalid" : result.failure, "playlist");

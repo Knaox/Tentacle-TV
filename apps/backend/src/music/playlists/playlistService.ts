@@ -22,6 +22,7 @@ import { tellPlaylistPeople } from "../playlistMembers/memberEvents";
 import type { MusicNewTracksPlace } from "../contract/musicTypes";
 import { entryPosition, type ExplicitPlace } from "./newTracksPlace";
 import { forgetPlaylistSettings, readNewTracks, saveNewTracks } from "./playlistSettingsStore";
+import { forgetRemovedByUser, noteRemovedByUser } from "./removedByUser";
 
 export type PlaylistFailure = "not_found" | "forbidden" | "invalid" | "unavailable";
 export type PlaylistResult<T> = { ok: true; value: T } | { ok: false; failure: PlaylistFailure };
@@ -124,6 +125,8 @@ export function insertIntoPlaylist(userId: string, playlistId: string, itemIds: 
   // Un AJOUT de l'utilisateur : daté maintenant, où qu'il entre (le réglage de la playlist, `newTracksPlace.ts`) —
   // jamais pris pour une arrivée posée à sa place (`listOrder/addedPlan.ts`).
   const ids = itemIds.map(normalizeId);
+  // Le geste de l'utilisateur : ce qu'il remet lui-même n'est plus « retiré » (`removedByUser.ts`).
+  forgetRemovedByUser(playlistId, ids);
   const settled = (at: number, before: readonly PlaylistEntryRef[]) => noteArrival(playlistId, before.map((e) => e.itemId), ids, at, Date.now());
   const where = async () => entryPosition(position, place, await readNewTracks(playlistId));
   return insertAt(userId, playlistId, itemIds, where, settled).then((result) => (result.ok ? { ok: true, value: true } : result));
@@ -230,9 +233,12 @@ export function removeFromPlaylist(userId: string, playlistId: string, entryId: 
     if (typeof auth === "string") return { ok: false, failure: auth };
     const current = await playlistEntries(auth.actor, playlistId);
     if (!current) return { ok: false, failure: "unavailable" };
-    if (!current.some((e) => e.entryId === entryId)) return { ok: false, failure: "not_found" };
+    const entry = current.find((e) => e.entryId === entryId);
+    if (!entry) return { ok: false, failure: "not_found" };
     const removed = await jfWrite(`/Playlists/${q(playlistId)}/Items?entryIds=${q(entryId)}`, "DELETE");
     if (!removed.ok) return { ok: false, failure: "unavailable" };
+    // M-19 : retiré par l'utilisateur, une extension ne le remet pas sans geste (`removedByUser.ts`).
+    noteRemovedByUser(playlistId, entry.itemId);
     done(userId, playlistId);
     return { ok: true, value: true };
   });
