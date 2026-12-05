@@ -31,76 +31,9 @@ use gpui::{App, Global, Window};
 
 use hub::{Backend, Hub};
 
-/// La source qui parle au système.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Kind {
-    Video,
-    Music,
-}
-
-/// Ce que le système demande.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Command {
-    Play,
-    Pause,
-    Toggle,
-    Stop,
-    Next,
-    Previous,
-    /// Une position ABSOLUE, en millisecondes.
-    Seek(f64),
-    /// Avancer (positif) ou reculer (négatif), en millisecondes : touches d'avance et de recul.
-    SeekBy(f64),
-}
-
-/// L'écart d'une touche d'avance ou de recul sans durée donnée par le système (10 s, comme les
-/// commandes du lecteur).
-pub const SKIP_MS: f64 = 10_000.0;
-
-/// Ce qui joue : titre, « artiste » (vidéo : la série, « S01E02 »), album, pochette.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct NowPlaying {
-    pub title: String,
-    pub artist: String,
-    pub album: String,
-    pub artwork_url: Option<String>,
-}
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Status {
-    #[default]
-    Stopped,
-    Playing,
-    Paused,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Playback {
-    pub status: Status,
-    pub position_ms: f64,
-    /// `None` : un flux sans durée (une ligne de temps vide plutôt qu'une barre fausse).
-    pub duration_ms: Option<f64>,
-    pub rate: f64,
-}
-
-impl Default for Playback {
-    fn default() -> Self {
-        Self {
-            status: Status::Stopped,
-            position_ms: 0.0,
-            duration_ms: None,
-            rate: 1.0,
-        }
-    }
-}
-
-/// Ce que « suivant », « précédent » et le saut feraient : le système grise ce qui ne mène nulle part.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Controls {
-    pub next: bool,
-    pub previous: bool,
-    pub seek: bool,
-}
+/// Le contrat (types et points d'entrée) vit dans le kit, seule porte d'une zone (Octave) :
+/// `tentacle_gpui_kit::playback::system_media`. Le lecteur en porte l'implémentation (`port`).
+pub use tentacle_gpui_kit::playback::system_media::{Command, Controls, Kind, NowPlaying, Playback, SKIP_MS, Status};
 
 type Handler = Box<dyn Fn(Command, &mut App)>;
 
@@ -234,12 +167,28 @@ fn with(cx: &mut App, act: impl FnOnce(&mut MediaSession)) {
 
 /// Une source réclame la session ; `handler` reçoit les commandes du système quand elle est montrée.
 pub fn claim(kind: Kind, handler: impl Fn(Command, &mut App) + 'static, cx: &mut App) {
+    claim_boxed(kind, Box::new(handler), cx);
+}
+
+fn claim_boxed(kind: Kind, handler: Handler, cx: &mut App) {
     with(cx, |session| {
         match kind {
-            Kind::Video => session.video = Some(Box::new(handler)),
-            Kind::Music => session.music = Some(Box::new(handler)),
+            Kind::Video => session.video = Some(handler),
+            Kind::Music => session.music = Some(handler),
         }
         session.hub.claim(kind);
+    });
+}
+
+/// Branche ce moyeu derrière le contrat du kit (une fois, à l'`init` du lecteur).
+pub(crate) fn plug() {
+    tentacle_gpui_kit::playback::system_media::plug(tentacle_gpui_kit::playback::system_media::Port {
+        ensure,
+        claim: claim_boxed,
+        release,
+        set_now_playing,
+        set_playback,
+        set_controls,
     });
 }
 

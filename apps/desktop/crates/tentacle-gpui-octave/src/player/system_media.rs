@@ -1,14 +1,16 @@
 //! Octave dit au SYSTÈME ce qui joue (M-9, vague 4M) — titre, artiste, album, pochette, position —
 //! et reçoit en retour les touches média du clavier, le Centre de contrôle (macOS), le widget de
 //! Plasma (MPRIS), la carte de Windows (SMTC) : lecture / pause, titre suivant, précédent, avance et
-//! recul de 10 s, position demandée. Le moyeu (`tentacle_gpui_player::media_session`) choisit entre
+//! recul de 10 s, position demandée. Le moyeu (contrat : `tentacle_gpui_kit::playback::system_media`) choisit entre
 //! la vidéo et la musique : celle qui joue, sinon la dernière qui a joué. Les touches de volume
 //! restent au système.
 
 use std::cell::Cell;
 
 use gpui::{App, Context};
-use tentacle_gpui_player::media_session::{self, Command, Controls, Kind, NowPlaying, Playback, Status};
+use tentacle_gpui_kit::playback::system_media::{
+    self as media_session, Command, Controls, Kind, NowPlaying, Playback, Status,
+};
 
 use super::actions;
 use super::runtime::{self, OctavePlayer};
@@ -36,7 +38,7 @@ fn sync(player: &mut OctavePlayer, cx: &mut Context<OctavePlayer>) {
     if !CLAIMED.get() && media_session::ensure(cx) {
         CLAIMED.set(true);
         crate::audio::bench_trace(|| "à l'écoute : session réclamée".to_owned());
-        media_session::claim(Kind::Music, on_command, cx);
+        media_session::claim(Kind::Music, Box::new(on_command), cx);
     }
     let now = NowPlaying {
         title: track.title.clone(),
