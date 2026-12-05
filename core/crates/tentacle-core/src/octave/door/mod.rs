@@ -170,6 +170,8 @@ pub enum OctaveIntent {
     LiveGesture { gesture: Box<QueueGesture> },
     /// « Arrêter » : la file se vide, aléatoire et répétition restent.
     LiveClear,
+    /// Au lancement : la répétition et l'aléatoire retenus par l'appareil, posés sur la file vide (M-17).
+    PlayModesRestore,
     /// Des états de lisibilité appris, et les titres gardés sur l'appareil.
     LivePlayability(Box<LivePlayabilityAsk>),
     /// Ce que l'appareil garde de la file en cours, pour la reprendre.
@@ -265,6 +267,8 @@ pub enum OctaveAnswer {
     LiveQueue(LiveQueue),
     LiveGesture(LiveStep),
     LiveClear(LiveStep),
+    /// Vrai : des modes retenus ont été repris.
+    PlayModesRestore(bool),
     LivePlayability(LivePlayabilityTold),
     LiveSave(Option<SavedPlayback>),
     LiveRestore(LiveRestored),
@@ -343,6 +347,11 @@ pub async fn handle(context: &CoreContext, intent: OctaveIntent) -> Result<Octav
         OctaveIntent::SearchHistory(ask) => OctaveAnswer::SearchHistory(library::search_history(context, *ask).await?),
         OctaveIntent::Shelves(ask) => OctaveAnswer::Shelves(library::shelves(*ask)),
         OctaveIntent::LiveQueue => OctaveAnswer::LiveQueue(live::live_queue(context)),
+        OctaveIntent::PlayModesRestore => OctaveAnswer::PlayModesRestore(
+            crate::octave::continuation::run::restore_play_modes(context)
+                .await
+                .is_some(),
+        ),
         OctaveIntent::LiveGesture { gesture } => OctaveAnswer::LiveGesture(live::live_gesture(context, &gesture)),
         OctaveIntent::LiveClear => OctaveAnswer::LiveClear(live::live_clear(context)),
         OctaveIntent::LivePlayability(ask) => OctaveAnswer::LivePlayability(live::live_playability(context, *ask)),

@@ -77,6 +77,8 @@ pub fn live_gesture(context: &CoreContext, gesture: &QueueGesture) -> LiveStep {
     // D-49 : l'aléatoire retenu de la playlist lancée, posé avant que la file ne se crée.
     let launch_shuffle =
         shuffle_memory::launched_by(gesture).and_then(|launched| shuffle_memory::before_launch(context, launched));
+    let modes_before =
+        context.read_state(|octave: &OctaveState| crate::octave::continuation::play_modes::of(&octave.queue));
     let (step, queue_context, shuffle) = context.with_state(|octave: &mut OctaveState| {
         if let Some(on) = launch_shuffle {
             octave.queue.shuffle = on;
@@ -121,6 +123,7 @@ pub fn live_gesture(context: &CoreContext, gesture: &QueueGesture) -> LiveStep {
     }
     if step.changed {
         announce(context, step.revision);
+        crate::octave::continuation::run::settle(context, modes_before);
     }
     step
 }

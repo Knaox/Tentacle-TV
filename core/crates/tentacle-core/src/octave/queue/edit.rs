@@ -73,6 +73,7 @@ fn map_tracks(q: &QueueState, update: impl Fn(&TrackRef) -> Option<TrackRef>) ->
                 QueueItem {
                     uid: item.uid.clone(),
                     track,
+                    suggested: item.suggested,
                 }
             }
             None => item.clone(),

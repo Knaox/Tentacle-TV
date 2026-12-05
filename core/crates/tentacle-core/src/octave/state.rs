@@ -42,6 +42,8 @@ pub struct OctaveState {
     /// La mémoire de l'aléatoire par playlist (D-49) mise de côté : la trace de CEF, qui ne la connaît
     /// pas, se rejoue sans elle (`player/trace_rig.rs`).
     pub(crate) shuffle_memory_off: bool,
+    /// La lecture continue de la séance (M-17) : ce qui a été suggéré, la demande en vol.
+    pub continuation: crate::octave::continuation::ContinuationState,
 }
 
 impl OctaveState {

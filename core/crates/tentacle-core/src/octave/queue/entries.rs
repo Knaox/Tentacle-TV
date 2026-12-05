@@ -35,6 +35,9 @@ pub fn wrap_tracks(tracks: &[TrackRef], uids: &mut QueueUids) -> Vec<QueueItem> 
         .map(|track| QueueItem {
             uid: uids.next_uid(),
             track: track.clone(),
+            suggested: track
+                .field(crate::octave::continuation::enrich::SUGGESTION_FIELD)
+                .is_some(),
         })
         .collect()
 }

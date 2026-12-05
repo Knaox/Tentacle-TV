@@ -33,6 +33,8 @@ pub enum DeviceSettingWrite {
     IntroSeen(bool),
     /// La DERNIÈRE playlist où l'on a ajouté un titre (`lastPlaylist.ts`) : la cible du « + » ; vide : effacée.
     LastPlaylist(String),
+    /// « Lecture continue » (M-17) : allumée par défaut (la clé s'efface), « 0 » la coupe.
+    Continuous(bool),
 }
 
 impl DeviceSettingWrite {
@@ -56,6 +58,7 @@ impl DeviceSettingWrite {
             Self::AlbumSort(sort) => (LIBRARY_ALBUM_SORT_KEY, Some(parse_album_sort(Some(sort)).to_owned())),
             Self::IntroSeen(seen) => (FIRST_VISIT_HINT_KEY, seen.then(|| "1".to_owned())),
             Self::LastPlaylist(id) => (LAST_PLAYLIST_KEY, last_playlist_of(Some(id)).map(str::to_owned)),
+            Self::Continuous(on) => (crate::octave::continuation::CONTINUOUS_KEY, on_off(*on)),
         }
     }
 }

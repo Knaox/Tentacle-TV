@@ -53,6 +53,10 @@ pub struct QueueItem {
     pub uid: String,
     #[ts(type = "Record<string, unknown>")]
     pub track: TrackRef,
+    /// Un titre SUGGÉRÉ par la lecture continue (M-17, vague 4M) : marqué dans la file, jamais gardé hors ligne,
+    /// jamais écrit dans une playlist. Absent du JSON quand il est faux : la forme d'avant ne bouge pas.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub suggested: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]

@@ -55,6 +55,9 @@ pub const FEATURES: &[Feature] = &[
     // Ce que seul le serveur sait faire : rien à l'écran en direct (la description d'une playlist ne
     // s'écrit, dans Jellyfin, qu'avec la clé d'administration).
     Feature::new("octave.searchHistory", &[Supply::TentacleWith("music.searchHistory")]),
+    // La lecture continue et Enrichir (M-17, M-18, vague 4M) : le serveur choisit les titres.
+    Feature::new("octave.continuous", &[Supply::TentacleWith("music.suggestions")]),
+    Feature::new("octave.enrich", &[Supply::TentacleWith("music.enrich")]),
     Feature::new("octave.addOnTop", &[Supply::TentacleWith("music.addOnTop")]),
     Feature::new("octave.newTracksPlace", &[Supply::TentacleWith("music.newTracksPlace")]),
     Feature::new("octave.playlistManage", &[Supply::TentacleWith("music.playlistManage")]),
