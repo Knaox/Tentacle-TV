@@ -25,6 +25,7 @@ import { EmptyState, PillButton, TrackRowsSkeleton } from "../../pages/ui/ViewSt
 import { usePageMetrics } from "../../pages/ui/pageStyle";
 import { ListControls } from "../controls/ListControls";
 import { ReorderableTrackList } from "../reorder/ReorderableTrackList";
+import type { QueueShape } from "../../pages/env/playFrom";
 import { GlassTextButton } from "./BarButtons";
 import { MobileSelectionBar } from "../../pages/selection/MobileSelectionBar";
 import { SELECTION_BAR_ROOM, selectionBarBottom, useTrackSelection } from "../../pages/selection/useTrackSelection";
@@ -50,9 +51,13 @@ interface Props {
   /** « Enrichir » (M-18) : les suggestions intercalées hors du mode « Modifier », et leurs gestes. */
   suggestions?: readonly MusicEnrichSuggestion[];
   suggestionActions?: (row: ListRow) => ReactNode;
+  /** Sous les titres, à part (S1205 : « Suggestions pour la suite ») ; jamais en mode « Modifier ». */
+  footer?: (scrollY: SharedValue<number>) => ReactElement | null;
+  /** La file retouchée quand une rangée lance la liste. */
+  shape?: QueueShape;
 }
 
-export function ListPage({ title, contextId, hero, natural, order, loading, empty, onRemove, onRemoveRows, actions, suggestions, suggestionActions }: Props) {
+export function ListPage({ title, contextId, hero, natural, order, loading, empty, onRemove, onRemoveRows, actions, suggestions, suggestionActions, footer, shape }: Props) {
   const { t } = useTranslation("music");
   const { t: tl } = useTranslation("musicLists");
   const theme = useTheme();
@@ -130,6 +135,8 @@ export function ListPage({ title, contextId, hero, natural, order, loading, empt
         extraBottom={editing ? SELECTION_BAR_ROOM : 0}
         onSwipeRemove={editing ? undefined : onRemove}
         suggestionActions={suggestionActions}
+        footer={footer && !editing && !loading && natural.length > 0 ? footer(scrollY) : null}
+        shape={shape}
       />
       <PageTopBar title={title} scrollY={scrollY} threshold={320} />
       {canEdit || actions ? (

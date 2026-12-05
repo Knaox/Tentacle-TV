@@ -40,6 +40,8 @@ import { useCollectionLongPress } from "../../collections/useCollectionLongPress
 import { EnrichBar } from "../enrich/EnrichBar";
 import { EnrichToggle } from "../enrich/EnrichToggle";
 import { usePlaylistEnrich } from "../enrich/usePlaylistEnrich";
+import { PlaylistSuggestionsSection } from "../suggestions/PlaylistSuggestionsSection";
+import { usePlaylistSuggestionGestures } from "../suggestions/usePlaylistSuggestions";
 
 export function OctavePlaylistScreen({ id }: { id: string }) {
   const { t } = useTranslation("music");
@@ -73,6 +75,8 @@ export function OctavePlaylistScreen({ id }: { id: string }) {
   const shownRows = useMemo(() => (enriched.shown ? enrichListRows(order.rows, enriched.enrich.suggestions) : order.rows), [enriched.enrich.suggestions, enriched.shown, order.rows]);
   const shownTracks = useMemo(() => shownRows.map((r) => r.track), [shownRows]);
   const suggestedKeys = useMemo(() => new Set(shownRows.flatMap((r) => (r.suggestion ? [r.track.key] : []))), [shownRows]);
+  // « Suggestions pour la suite » (S1205) : à part, sous les titres ; elles partent au bout de la file de chaque lancement.
+  const next = usePlaylistSuggestionGestures(id, shownTracks);
 
   // Hors ligne, la page gardée (son dernier affichage en ligne) se montre ; sans elle, la playlist gardée sur l'appareil.
   if (page.view === "kept" || page.view === "offlineMissing") return <OfflinePageFallback keptKey={page.keptKey} />;
@@ -95,12 +99,12 @@ export function OctavePlaylistScreen({ id }: { id: string }) {
         canPlay={tracks.length > 0}
         // La lecture suit l'ordre AFFICHÉ (trié, cherché) : « Lecture » joue ce qu'on voit.
         onPlay={() => {
-          playFrom(player, shownTracks, 0, contextId);
+          playFrom(player, shownTracks, 0, contextId, next.shape);
           if (player) markPlayerSuggested(player, contextId, suggestedKeys);
         }}
         onShuffle={() => {
           if (!player) return;
-          queueActions.playShuffled(player, shownTracks, contextId);
+          queueActions.playShuffled(player, shownTracks, contextId, next.shape);
           markPlayerSuggested(player, contextId, suggestedKeys);
         }}
         // Garder la playlist ENTIÈRE sur l'appareil (et la tenir à jour), comme le bureau.
@@ -163,6 +167,8 @@ export function OctavePlaylistScreen({ id }: { id: string }) {
       actions={actions}
       suggestions={enriched.shown ? enriched.enrich.suggestions : undefined}
       suggestionActions={enriched.suggestionActions}
+      shape={next.shape}
+      footer={(scrollY) => <PlaylistSuggestionsSection playlistId={id} tracks={allTracks} scrollY={scrollY} gutter={gutter} onPlay={next.playSuggestion} />}
     />
   );
 }
