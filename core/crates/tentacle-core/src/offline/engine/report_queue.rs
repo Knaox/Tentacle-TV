@@ -136,6 +136,18 @@ pub fn mark_item_synced(db: &Connection, user_id: &str, item_id: &str, up_to_id:
     Ok(())
 }
 
+/// SOLDE tous les rapports en file d'un titre (vague 4M) : l'arrêt EN DIRECT d'une lecture locale,
+/// que Jellyfin a pris, porte déjà sa position et son « vu » — les rejouer compterait une lecture de
+/// plus. Rend vrai si une ligne attendait.
+pub fn settle_item(db: &Connection, user_id: &str, item_id: &str) -> DbResult<bool> {
+    let settled = db.execute(
+        "UPDATE report_queue SET synced = 1
+         WHERE jellyfin_user_id = ? AND item_id = ? AND synced = 0",
+        params![user_id, item_id],
+    )?;
+    Ok(settled > 0)
+}
+
 /// Les titres qu'une lecture du serveur ne doit pas écraser : `ids`, plus les épisodes GARDÉS d'une
 /// saison ou d'une série qui en fait partie (le geste d'un dossier les a changés sans rapport à eux).
 pub fn with_covered_episodes(db: &Connection, ids: &HashSet<String>) -> DbResult<HashSet<String>> {

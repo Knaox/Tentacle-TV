@@ -10,6 +10,7 @@ mod playback;
 mod profile;
 mod purge;
 mod reconcile;
+mod settle;
 mod store;
 mod subtitles;
 mod sync;
