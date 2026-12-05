@@ -53,7 +53,7 @@ fn the_system_section_shows_only_what_exists_here() {
 }
 
 #[test]
-fn linux_under_x11_says_the_video_is_missing_and_why() {
+fn linux_under_x11_says_its_video_is_painted_by_gpui_in_sdr() {
     let x11 = DebugContext::idle(PlatformTraits::bare(Os::Linux));
     let section = system(&x11, &Probes::default(), false, "KDE");
     let video = section
@@ -61,8 +61,8 @@ fn linux_under_x11_says_the_video_is_missing_and_why() {
         .iter()
         .find(|line| line.0 == "vidéo")
         .expect("ligne vidéo");
-    assert_eq!(video.2, Some(false));
-    assert!(video.1.contains("Wayland"));
+    assert_eq!(video.2, None);
+    assert!(video.1.contains("GPUI") && video.1.contains("SDR"), "{}", video.1);
     assert_eq!(section.lines[1].1, "X11 · KDE");
 }
 

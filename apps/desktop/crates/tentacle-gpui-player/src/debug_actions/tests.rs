@@ -19,8 +19,13 @@ fn outside_a_playback_only_what_can_act_is_shown() {
     assert_eq!(ids(&idle), ["hwdec", "local-file"]);
     // Le reste n'attend qu'une lecture : il se compte, il ne se grise pas.
     assert_eq!(waiting_for_playback(&build(), &idle), 6);
-    // Linux sous X11 : pas de vidéo, donc rien du lecteur.
-    assert!(ids(&DebugContext::idle(PlatformTraits::bare(Os::Linux))).is_empty());
+    // Linux sous X11 : la vidéo est peinte par GPUI — le lecteur a ses options…
+    let x11 = PlatformTraits::bare(Os::Linux);
+    assert_eq!(ids(&DebugContext::idle(x11)), ["hwdec", "local-file"]);
+    // … sauf le passthrough HDR : X.Org n'a pas de HDR.
+    let mut playing = DebugContext::idle(x11);
+    playing.playing = true;
+    assert_eq!(ids(&playing), ["tone-mapping", "gamut", "shown", "hwdec", "local-file"]);
 }
 
 #[test]

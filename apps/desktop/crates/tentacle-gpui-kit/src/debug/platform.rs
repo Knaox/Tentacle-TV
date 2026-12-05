@@ -121,12 +121,17 @@ pub enum Need {
     HdrSwitch,
     /// Une capture de l'interface en PNG, par l'un ou l'autre moyen.
     UiCapture,
-    /// La vidéo a une surface ici (tout sauf Linux sous X11).
+    /// La vidéo se montre ici — partout depuis le 06/12/2026 (sous X11, peinte par GPUI).
     Video,
+    /// Une sortie vidéo qui PEUT être HDR (le passthrough a un sens) : tout sauf Linux sous X11
+    /// (X.Org n'a pas de HDR ; mpv y ramène tout en SDR).
+    HdrOutput,
     /// La couche Metal du lecteur et sa plage étendue (EDR) : macOS.
     MetalLayer,
     /// La sous-surface Wayland du lecteur (`wlhostvk`) : Linux, Wayland.
     WaylandVideo,
+    /// L'image de mpv PEINTE par GPUI (API de rendu OpenGL, `linux_render.rs`) : Linux, X11.
+    PaintedVideo,
     /// Le PiP en superposition (`layer-shell`) : Linux, Wayland, hors GNOME.
     LayerShell,
     /// La cible DirectComposition du lecteur : Windows.
@@ -172,9 +177,11 @@ impl DebugContext {
             Need::NativeGlass => p.os == Os::MacOs && p.native_glass,
             Need::HdrSwitch => p.os == Os::Windows && p.hdr_switch,
             Need::UiCapture => p.ui_capture != UiCapture::None,
-            Need::Video => p.os != Os::Linux || p.wayland,
+            Need::Video => true,
+            Need::HdrOutput => p.os != Os::Linux || p.wayland,
             Need::MetalLayer => p.os == Os::MacOs,
             Need::WaylandVideo => p.os == Os::Linux && p.wayland,
+            Need::PaintedVideo => p.os == Os::Linux && !p.wayland,
             Need::LayerShell => p.os == Os::Linux && p.wayland && !p.gnome,
             Need::DirectComposition => p.os == Os::Windows,
             Need::ProcFs => p.os == Os::Linux,

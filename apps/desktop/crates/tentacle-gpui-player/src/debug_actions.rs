@@ -29,10 +29,12 @@ fn subject(cx: &App) -> Option<Entity<Player>> {
 
 /// L'écran de la fenêtre est-il en HDR ? Chaque système a son témoin : Windows, l'interrupteur de
 /// l'écran ; macOS, la plage étendue que l'écran PEUT donner (EDR potentiel > 1) ; Linux, ce que la
-/// coquille a lu du bureau (`debug::screen_hdr` : KDE). Ce qui ne se lit pas : INCONNU.
+/// coquille a lu du bureau (`debug::screen_hdr` : KDE) ; sous X11, jamais (X.Org n'a pas de HDR).
+/// Ce qui ne se lit pas : INCONNU.
 fn screen_hdr(ctx: &DebugContext, player: &Player, cx: &App) -> ScreenHdr {
     let of = |on: bool| if on { ScreenHdr::On } else { ScreenHdr::Off };
     match ctx.platform.os {
+        Os::Linux if !ctx.platform.wayland => ScreenHdr::Off,
         Os::Windows => crate::hdr::display_hdr_active().map_or(ScreenHdr::Unknown, of),
         Os::MacOs => player.diagnostics()["edr"]
             .as_array()
@@ -180,7 +182,7 @@ pub(crate) fn build() -> Vec<DebugAction> {
             }),
         DebugAction::switch("passthrough", DebugGroup::Display, "Passthrough HDR (mpv)", "p")
             .hint("target-colorspace-hint : transmettre le signal tel quel, ou laisser mpv convertir.")
-            .needs(&[Need::Playback])
+            .needs(&[Need::Playback, Need::HdrOutput])
             .status(|cx| DebugStatus::on(property(cx, "target-colorspace-hint").as_deref() == Some("yes")))
             .run(cycle("target-colorspace-hint", &["yes", "no"])),
         DebugAction::button("tone-mapping", DebugGroup::Display, "Tone-mapping", "t")
