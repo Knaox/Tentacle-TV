@@ -20,6 +20,7 @@ import { playlistAccess } from "../playlistMembers/playlistAccess";
 import { playStatsFor, sharedListing, sharingFor } from "../playlistMembers/memberViews";
 import { receivedPlaylistFavorites } from "../libraryShelves/shelfFavoriteStore";
 import { readNewTracks, readNewTracksMany } from "../playlists/playlistSettingsStore";
+import { indexMissingEntries } from "../playlists/entryIndexGap";
 
 export function toPlaylist(item: JfPlaylist): MusicPlaylist {
   const ticks = item.CumulativeRunTimeTicks ?? item.RunTimeTicks;
@@ -85,6 +86,8 @@ export async function playlistDetail(view: UserView, playlistId: string): Promis
   const ids = entries.map((e) => e.itemId);
   // Lue au nom du propriétaire, Jellyfin rend SES écoutes : celles du membre se relisent à son nom.
   const ownPlays = readerId === normalizeId(view.userId) ? null : await playStatsFor(view.userId, ids);
+  // Une entrée que l'index ignore encore (arrivée sans relais de `LibraryChanged`) y entre : jamais cachée (M-19).
+  await indexMissingEntries(ids);
   const rows = await visibleInOrder(view, ids);
   const ordered = await tracksOf(view, rows);
   const tracks = new Map(ordered.map((t) => [t.jellyfinId!, t]));
