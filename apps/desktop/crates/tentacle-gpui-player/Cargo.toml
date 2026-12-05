@@ -30,7 +30,6 @@ smallvec = "1"
 # sur son environnement tokio, comme les images du kit.
 reqwest = { workspace = true }
 tokio = { workspace = true }
-log = { workspace = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "=0.6.5"
