@@ -160,7 +160,7 @@ fn settle(cx: &mut App, now: Instant) {
         cx.spawn(async move |cx| {
             // Un rien après l'échéance : la règle doit avoir changé d'avis quand on la redemande.
             cx.background_executor().timer(Duration::from_millis(ms + 50)).await;
-            let _ = cx.update(|cx| settle(cx, Instant::now()));
+            cx.update(|cx| settle(cx, Instant::now()));
         })
     });
     cx.global_mut::<Registry>().recheck = recheck;
