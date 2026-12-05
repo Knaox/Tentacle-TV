@@ -27,6 +27,22 @@ export default {
   approvedUnnamed: "The device is connected.",
   denied: "Request declined.",
 
+  // ── Approve from the phone: aim at the QR code or type the code (mobile, S1205) ──
+  connectDevice: "Connect a device",
+  connectDeviceHint: "A TV, a computer or another phone shows a QR code: aim at it to connect it to your account.",
+  scanAim: "Fit the QR code shown on the device inside the frame.",
+  notQuickConnectQr: "This QR code isn't a Quick Connect code.",
+  cameraWhy: "The camera is only used to read the QR code. Nothing is recorded.",
+  allowCamera: "Allow camera access",
+  cameraDenied: "Camera access is off: type the code shown instead, or allow it in Settings.",
+  openSettings: "Open Settings",
+  typeCodeInstead: "Or type the code shown",
+  checkCode: "Check code",
+  checking: "Checking…",
+  approving: "Connecting…",
+  otherServer: "This QR code comes from a different server: connect the device to your server, then try again.",
+  done: "Done",
+
   sessionsTitle: "Connected devices",
   noSessions: "No device connected by a code.",
   connectedOn: "Connected on {{date}}",
