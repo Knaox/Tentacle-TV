@@ -122,6 +122,10 @@ impl ImagePipeline {
                 since,
                 fade: entry.fade,
             },
+            // La REPRISE d'une image en échec se dessine encore en échec, jusqu'à ce qu'elle aboutisse : passer
+            // de l'aplat d'échec à celui d'attente à chaque essai faisait clignoter une adresse cassée (retour de
+            // Damien du 05/12, vignettes d'épisodes).
+            (Slot::Loading, _) if entry.failures > 0 => ImageStatus::Failed,
             (Slot::Ready(_), None) | (Slot::Loading, _) => ImageStatus::Loading,
             (Slot::Failed { .. }, _) => ImageStatus::Failed,
         }
