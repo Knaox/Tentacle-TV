@@ -6,6 +6,7 @@
 use gpui::Context;
 use serde_json::json;
 use tentacle_client::{MarkKind, ViewAction, ViewTitleAct};
+use tentacle_gpui_kit::cards::ask::series_play;
 use tentacle_gpui_kit::components::toast;
 use tentacle_gpui_kit::route;
 use tentacle_gpui_kit::{engine, i18n, t};
@@ -70,11 +71,20 @@ impl Pane {
         let client = engine::client(cx);
         let key = title.clone();
         cx.spawn(async move |_, cx| {
-            let target = ask::title(&client, title).await;
-            cx.update(|cx| match (act, target.ok().and_then(|target| target.item_id)) {
+            let target = ask::title(&client, title).await.ok();
+            // « Lire » une SÉRIE lance un épisode, jamais la série (M-5, chemin Vigie : `/watch/<id de série>`
+            // échouait) — l'épisode entamé ou le premier non vu, la règle des cartes (`library.seriesWatch`).
+            let series = target
+                .as_ref()
+                .filter(|target| act == ViewTitleAct::Play && target.media_type == "tv");
+            let episode = match series.and_then(|target| target.item_id.clone()) {
+                Some(id) => Some(series_play(&client, &id).await.and_then(|play| play.episode_id)),
+                None => None,
+            };
+            cx.update(|cx| match (act, target.and_then(|target| target.item_id)) {
                 (ViewTitleAct::Play, Some(id)) => {
                     sheet::close_all(cx);
-                    route::navigate(format!("/watch/{id}"), cx);
+                    route::navigate(play_route(&id, episode), cx);
                 }
                 (ViewTitleAct::Trailer, Some(id)) => {
                     let data = json!({ "item_id": id, "lang": i18n::current_lang().code() });
@@ -100,5 +110,30 @@ impl Pane {
             });
         })
         .detach();
+    }
+}
+
+/// Où mène « Lire » d'un titre résolu : la lecture de l'épisode choisi pour une série (`Some(Some(…))`),
+/// sa fiche quand elle n'en a aucun à lancer (vue en entier, sans épisode, état illisible : `Some(None)`),
+/// la lecture du titre lui-même sinon (un film). PUR, testé.
+fn play_route(item_id: &str, episode: Option<Option<String>>) -> String {
+    match episode {
+        Some(Some(episode)) => format!("/watch/{episode}"),
+        Some(None) => format!("/media/{item_id}"),
+        None => format!("/watch/{item_id}"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::play_route;
+
+    #[test]
+    fn playing_a_series_launches_an_episode_never_the_series() {
+        assert_eq!(play_route("serie", Some(Some("ep4".into()))), "/watch/ep4");
+        // Rien à lancer : la fiche de la série, jamais `/watch/<série>`.
+        assert_eq!(play_route("serie", Some(None)), "/media/serie");
+        // Un film se lit lui-même.
+        assert_eq!(play_route("film", None), "/watch/film");
     }
 }
