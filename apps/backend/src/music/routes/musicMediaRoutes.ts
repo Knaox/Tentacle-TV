@@ -11,6 +11,7 @@ import { artworkFor, artworkSize } from "../media/artworkCache";
 import { parsePlaybackReport, reportPlayback } from "../media/playbackReport";
 import { playableRow, sourceFor } from "../media/playbackSource";
 import { AUDIO_BYTES, relayStream } from "../media/streamRelay";
+import { noteCompletedListen } from "../suggestions/enrich/enrichPlays";
 import { visibleRows, type UserView } from "../view/viewContext";
 import { userOf, viewOf } from "./requestView";
 
@@ -55,6 +56,8 @@ export function musicMediaRoutes(app: FastifyInstance): void {
     if (!report) return reply.status(400).send({ error: "invalid_input" });
     const view = await viewOf(request);
     if (!(await playableRow(view, report.itemId))) return reply.status(404).send({ error: "not_found" });
+    // Une écoute menée au bout d'un titre qu'une playlist ENRICHIE du compte suggère se compte (`music.enrich`).
+    if (report.event === "stop" && report.completed) void noteCompletedListen(view.userId, report.itemId).catch(() => undefined);
     return reportPlayback(request, userOf(request).userId, { ...report, itemId: normalizeId(report.itemId) });
   });
 }
