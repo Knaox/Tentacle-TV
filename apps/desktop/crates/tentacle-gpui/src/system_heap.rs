@@ -8,21 +8,39 @@
 //! (`MallocSpaceEfficient`, celui des démons à mémoire comptée) rend les pages d'un bloc libéré au
 //! système : même expérience, 854 Mo libérés → 5 Mo d'empreinte au lieu de 561.
 //!
-//! libmalloc lit ce réglage à son initialisation, AVANT `main` : le processus se relance donc une fois,
-//! la variable posée (`exec` : même processus, même identifiant, quelques millisecondes — le binaire
-//! est déjà en mémoire). `TENTACLE_SYSTEM_HEAP=default` : le tas d'office (le témoin d'une mesure) ;
-//! `MallocSpaceEfficient` déjà posée (à 0 ou à 1) : on la respecte.
+//! libmalloc lit ce réglage à son initialisation, AVANT `main`. Deux chemins :
+//! - l'app EMPAQUETÉE le reçoit de LaunchServices (`LSEnvironment` de `packaging/macos/Info.plist.in`) :
+//!   rien à faire ici ;
+//! - lancée autrement (le binaire de développement, un banc, un terminal), elle se relance une fois, la
+//!   variable posée (`exec` : même processus, même identifiant, quelques millisecondes — le binaire est
+//!   déjà en mémoire). JAMAIS dans le bac à sable de l'App Store (`APP_SANDBOX_CONTAINER_ID`) : la relance
+//!   d'un processus déjà enfermé n'y est pas éprouvée — sans `LSEnvironment`, il garde le tas d'office.
+//!
+//! `TENTACLE_SYSTEM_HEAP=default` : le tas d'office (le témoin d'une mesure) ; `MallocSpaceEfficient` déjà
+//! posée (à 0 ou à 1) : on la respecte.
 
 /// La variable de libmalloc. (Linux et Windows ne s'en servent qu'aux essais.)
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub const VAR: &str = "MallocSpaceEfficient";
 
-/// Faut-il se relancer ? PUR, testé. `current` : la variable de libmalloc telle que le processus l'a
-/// reçue ; `opt_out` : `TENTACLE_SYSTEM_HEAP` ; `build_info` : le binaire n'est lancé que pour dire ce
-/// qu'il porte (paquets, pré-vol de la livraison) — rien à relancer.
+/// Ce qui décide d'une relance, tel que le processus l'a reçu.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub fn wants_relaunch(current: Option<&str>, opt_out: Option<&str>, build_info: bool) -> bool {
-    current.is_none() && opt_out != Some("default") && !build_info
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Launch<'a> {
+    /// La variable de libmalloc.
+    pub current: Option<&'a str>,
+    /// `TENTACLE_SYSTEM_HEAP`.
+    pub opt_out: Option<&'a str>,
+    /// Le binaire n'est lancé que pour dire ce qu'il porte (paquets, pré-vol de la livraison).
+    pub build_info: bool,
+    /// Le processus est dans le bac à sable de l'App Store.
+    pub sandboxed: bool,
+}
+
+/// Faut-il se relancer ? PUR, testé.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn wants_relaunch(launch: Launch<'_>) -> bool {
+    launch.current.is_none() && launch.opt_out != Some("default") && !launch.build_info && !launch.sandboxed
 }
 
 /// Relance le processus avec le tas économe, s'il le faut ; ne revient qu'en cas d'échec (le tas
@@ -32,8 +50,13 @@ pub fn relaunch_space_efficient() {
     use std::os::unix::process::CommandExt as _;
     let current = std::env::var(VAR).ok();
     let opt_out = std::env::var("TENTACLE_SYSTEM_HEAP").ok();
-    let build_info = std::env::args().nth(1).as_deref() == Some("--build-info");
-    if !wants_relaunch(current.as_deref(), opt_out.as_deref(), build_info) {
+    let launch = Launch {
+        current: current.as_deref(),
+        opt_out: opt_out.as_deref(),
+        build_info: std::env::args().nth(1).as_deref() == Some("--build-info"),
+        sandboxed: std::env::var_os("APP_SANDBOX_CONTAINER_ID").is_some(),
+    };
+    if !wants_relaunch(launch) {
         return;
     }
     let Ok(exe) = std::env::current_exe() else {
@@ -51,24 +74,47 @@ pub fn relaunch_space_efficient() {}
 
 #[cfg(test)]
 mod tests {
-    use super::wants_relaunch;
+    use super::{Launch, wants_relaunch};
 
     #[test]
     fn an_ordinary_launch_relaunches_once() {
-        assert!(wants_relaunch(None, None, false));
+        assert!(wants_relaunch(Launch::default()));
         // Le relancé a la variable : il ne se relance pas (jamais de boucle).
-        assert!(!wants_relaunch(Some("1"), None, false));
+        assert!(!wants_relaunch(Launch {
+            current: Some("1"),
+            ..Launch::default()
+        }));
     }
 
     #[test]
-    fn a_value_set_by_the_user_is_kept() {
-        assert!(!wants_relaunch(Some("0"), None, false));
+    fn a_value_set_by_the_user_or_by_launch_services_is_kept() {
+        assert!(!wants_relaunch(Launch {
+            current: Some("0"),
+            ..Launch::default()
+        }));
     }
 
     #[test]
     fn the_witness_and_build_info_do_not_relaunch() {
-        assert!(!wants_relaunch(None, Some("default"), false));
-        assert!(wants_relaunch(None, Some("autre"), false));
-        assert!(!wants_relaunch(None, None, true));
+        assert!(!wants_relaunch(Launch {
+            opt_out: Some("default"),
+            ..Launch::default()
+        }));
+        assert!(wants_relaunch(Launch {
+            opt_out: Some("autre"),
+            ..Launch::default()
+        }));
+        assert!(!wants_relaunch(Launch {
+            build_info: true,
+            ..Launch::default()
+        }));
+    }
+
+    #[test]
+    fn the_app_store_sandbox_never_relaunches() {
+        assert!(!wants_relaunch(Launch {
+            sandboxed: true,
+            ..Launch::default()
+        }));
     }
 }
