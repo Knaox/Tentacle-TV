@@ -67,7 +67,11 @@ fn scene(cx: &App) -> PinStartupScene {
             .as_ref()
             .is_some_and(|user| host.is_some_and(|host| host.settled.contains(user))),
         offline: tentacle_gpui_kit::connectivity::offline(cx),
-        entry_screen: crate::guard::is_public(&path) || path.starts_with("/watch") || path.starts_with("/pair"),
+        // `/trailer` : le lecteur des bandes-annonces (M-11), un lecteur aussi.
+        entry_screen: crate::guard::is_public(&path)
+            || path.starts_with("/watch")
+            || path.starts_with("/trailer")
+            || path.starts_with("/pair"),
         covered: modal::is_open(cx) || crate::profiles::switch_is_open(cx) || crate::profiles::opening_pending(),
     }
 }

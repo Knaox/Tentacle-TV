@@ -146,20 +146,34 @@ fn open_key(item_id: &str, trailer_key: Option<&str>, public_url: &str, cx: &mut
     }
 }
 
-/// Le bouton « Bande-annonce » de la scène (`TrailerButton`) : la locale au lecteur, une vidéo en ligne à
-/// la visionneuse.
+/// Le bouton « Bande-annonce » de la scène (`TrailerButton`) : toute bande-annonce, locale comme en ligne,
+/// au lecteur de bandes-annonces (M-11 : la locale aussi — jamais un rapport de lecture pour elle).
 pub fn open_target(item_id: &str, target: &TrailerTarget, cx: &mut App) {
     match target {
-        TrailerTarget::Local { item_id } => route::navigate(format!("/watch/{item_id}"), cx),
+        TrailerTarget::Local { item_id: local } => open_local(item_id, local, cx),
         TrailerTarget::Remote { trailer } => open_key(item_id, None, &trailer.url, cx),
         TrailerTarget::Relay { entry } => {
             let url = match &entry.playback {
                 TrailerPlayback::Youtube { yt_id } => format!("https://www.youtube.com/watch?v={yt_id}"),
                 TrailerPlayback::Dailymotion { video_id } => format!("https://www.dailymotion.com/video/{video_id}"),
-                TrailerPlayback::Jellyfin { item_id } => return route::navigate(format!("/watch/{item_id}"), cx),
+                TrailerPlayback::Jellyfin { item_id: local } => return open_local(item_id, local, cx),
             };
             open_key(item_id, None, &url, cx);
         }
+    }
+}
+
+/// Une bande-annonce de la bibliothèque : au lecteur de bandes-annonces (sa clé est l'élément
+/// Jellyfin) ; sans lui, au lecteur.
+fn open_local(item_id: &str, local: &str, cx: &mut App) {
+    let data = json!({
+        "item_id": item_id,
+        "trailer_key": local,
+        "lang": i18n::current_lang().code(),
+    });
+    match cx.build_action("player::OpenTrailer", Some(data)) {
+        Ok(action) => cx.defer(move |cx| cx.dispatch_action(action.as_ref())),
+        Err(_) => route::navigate(format!("/watch/{local}"), cx),
     }
 }
 

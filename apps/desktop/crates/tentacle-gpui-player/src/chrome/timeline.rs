@@ -157,6 +157,8 @@ fn bubble(width: Pixels, fraction: f32, seconds: f64, frame: Option<TrickFrame>)
         .line_height(px(20.0))
         .font_weight(WEIGHT_SEMIBOLD)
         .font_features(tabular_nums())
+        // Jamais sur deux lignes (« 0:4 » / « 5 ») : la largeur estimée sans vignette est juste.
+        .whitespace_nowrap()
         .child(label);
     div()
         .absolute()

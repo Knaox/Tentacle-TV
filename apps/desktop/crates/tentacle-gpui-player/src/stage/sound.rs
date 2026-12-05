@@ -53,7 +53,7 @@ fn saved(cx: &App) -> SavedSound {
 }
 
 /// Le cœur du lecteur naît à l'image suivante (`Player::prepare`), le son gardé posé dessus.
-pub(super) fn prepare_next_frame(player: &Entity<Player>, window: &mut Window, cx: &App) {
+pub(crate) fn prepare_next_frame(player: &Entity<Player>, window: &mut Window, cx: &App) {
     let (player, sound) = (player.clone(), saved(cx));
     window.on_next_frame(move |_, cx| {
         player.update(cx, |player, cx| {
@@ -70,11 +70,11 @@ fn stored_volume(volume: f64) -> String {
 
 /// Le volume choisi (le stockage n'écrit rien quand l'entier ne change pas : un glisser n'écrit
 /// qu'à chaque pour cent franchi).
-pub(super) fn save_volume(volume: f64, cx: &App) {
+pub(crate) fn save_volume(volume: f64, cx: &App) {
     device::set(VOLUME_KEY, &stored_volume(volume), cx);
 }
 
-pub(super) fn save_muted(muted: bool, cx: &App) {
+pub(crate) fn save_muted(muted: bool, cx: &App) {
     device::set(MUTED_KEY, if muted { "1" } else { "0" }, cx);
 }
 

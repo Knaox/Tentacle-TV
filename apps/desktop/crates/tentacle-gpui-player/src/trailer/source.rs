@@ -8,8 +8,8 @@ use std::time::Duration;
 
 use gpui::BackgroundExecutor;
 use tentacle_client::{
-    Client, DiscoveryAnswer, DiscoveryIntent, DiscoveryTrailersAnswer, DiscoveryTrailersIntent, RelayHeader,
-    RelayedPlayback, TrailerPreviewMediaType, TrailerPreviewOutcome, TrailerStreamResult,
+    Client, DiscoveryAnswer, DiscoveryIntent, DiscoveryTrailersAnswer, DiscoveryTrailersIntent, PlaybackProfileRequest,
+    RelayHeader, RelayedPlayback, TrailerPreviewMediaType, TrailerPreviewOutcome, TrailerStreamResult,
 };
 
 /// Combien de fois un flux « en préparation » se redemande.
@@ -27,6 +27,9 @@ pub(crate) enum Source {
         tmdb_id: f64,
         media_type: TrailerPreviewMediaType,
     },
+    /// Une bande-annonce de la bibliothèque : son élément Jellyfin, ouvert par le moteur comme une
+    /// lecture (l'adresse porte son jeton) — SANS aucun rapport : ni début, ni progression, ni arrêt.
+    Local { item_id: String },
 }
 
 /// `movie:603` → (603, film) ; `tv:1399` → (1399, série) ; autre chose : rien.
@@ -41,6 +44,19 @@ pub(crate) fn title_key(key: &str) -> Option<(f64, TrailerPreviewMediaType)> {
     Some((id as f64, media_type))
 }
 
+/// Bancs (`--features bench`) : `TENTACLE_BENCH_TRAILER_FILE` (un fichier ou une adresse) tient lieu de
+/// flux relayé — la scène s'éprouve sans serveur ni YouTube (qui refuse après ~150 extractions).
+pub(crate) fn bench_stream() -> Option<(String, Vec<RelayHeader>)> {
+    #[cfg(feature = "bench")]
+    if let Some(file) = std::env::var("TENTACLE_BENCH_TRAILER_FILE")
+        .ok()
+        .filter(|file| !file.is_empty())
+    {
+        return Some((file, Vec::new()));
+    }
+    None
+}
+
 /// Le flux prêt à jouer (adresse et en-têtes), sinon rien.
 pub(crate) async fn ready(
     client: &Client,
@@ -49,6 +65,20 @@ pub(crate) async fn ready(
     timer: &BackgroundExecutor,
 ) -> Option<(String, Vec<RelayHeader>)> {
     match source {
+        Source::Local { item_id } => {
+            let request = crate::session::engine::OpenRequest {
+                item_id,
+                media_source_id: None,
+                audio_index: None,
+                subtitle_index: None,
+                start_seconds: 0.0,
+                tier: None,
+            };
+            match crate::session::engine::open(client, PlaybackProfileRequest::Mpv, &request).await {
+                Ok(Ok(opening)) => Some((opening.stream_url, Vec::new())),
+                _ => None,
+            }
+        }
         Source::Relay(playback) => {
             let intent = DiscoveryIntent::Trailers(DiscoveryTrailersIntent::TrailerStream { playback });
             match client.ask(intent).await {

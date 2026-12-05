@@ -30,20 +30,22 @@ fn trailers(target: serde_json::Value) -> FicheTrailers {
 #[test]
 fn the_viewer_lists_online_videos_and_opens_the_wanted_one() {
     let (list, index) = choices(&trailers(serde_json::Value::Null), None);
-    // La bande-annonce de la bibliothèque n'y est pas (elle se lit au lecteur) ; la vidéo de
+    // La bande-annonce de la bibliothèque y est (M-11 : lue ici, sans rapport) ; la vidéo de
     // `remote` déjà au catalogue n'est pas doublée.
     let keys: Vec<&str> = list.iter().map(|choice| choice.key.as_str()).collect();
-    assert_eq!(keys, ["yt1", "dm1", "https://www.youtube.com/watch?v=yt9"]);
+    assert_eq!(keys, ["local", "yt1", "dm1", "https://www.youtube.com/watch?v=yt9"]);
     assert_eq!(index, 0);
-    assert!(list[2].relay.is_none());
-    assert_eq!(choices(&trailers(serde_json::Value::Null), Some("dm1")).1, 1);
+    assert_eq!(list[0].local.as_deref(), Some("local"));
+    assert!(list[0].relay.is_none() && list[0].url.is_empty());
+    assert!(list[3].relay.is_none() && list[3].local.is_none());
+    assert_eq!(choices(&trailers(serde_json::Value::Null), Some("dm1")).1, 2);
     assert_eq!(
         choices(
             &trailers(serde_json::Value::Null),
             Some("https://www.youtube.com/watch?v=yt9")
         )
         .1,
-        2
+        3
     );
 }
 
@@ -52,7 +54,18 @@ fn without_a_key_the_viewer_opens_what_the_button_targets() {
     let target = json!({ "kind": "relay", "entry": { "scope": { "kind": "movie" },
         "playback": { "kind": "dailymotion", "videoId": "dm1" }, "name": "VO",
         "version": "original", "type": "trailer", "source": "tmdb" } });
-    assert_eq!(choices(&trailers(target), None).1, 1);
+    assert_eq!(choices(&trailers(target), None).1, 2);
+}
+
+#[test]
+fn the_local_target_of_the_button_plays_here_even_off_catalogue() {
+    // Au catalogue : la cible locale est choisie.
+    let (list, index) = choices(&trailers(json!({ "kind": "local", "itemId": "local" })), None);
+    assert_eq!(list[index].local.as_deref(), Some("local"));
+    // Absente du catalogue : elle passe en tête, et c'est elle qui joue.
+    let (list, index) = choices(&trailers(json!({ "kind": "local", "itemId": "ailleurs" })), None);
+    assert_eq!((index, list[0].local.as_deref()), (0, Some("ailleurs")));
+    assert_eq!(list.len(), 5);
 }
 
 #[test]

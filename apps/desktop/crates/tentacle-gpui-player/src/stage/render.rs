@@ -174,7 +174,7 @@ impl PlayerStage {
 
 /// Le bandeau de la fenêtre (`.bandeau-hote`) : la référence le garde au-dessus du lecteur, hors
 /// plein écran — `--surface-0`, « Tentacle TV » au centre (12 / 500, tertiaire), poignée de la fenêtre.
-fn band() -> impl IntoElement {
+pub(crate) fn band() -> impl IntoElement {
     let p = theme::palette();
     div()
         .id("player-band")

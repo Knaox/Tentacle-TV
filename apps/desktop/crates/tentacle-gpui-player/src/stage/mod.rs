@@ -6,14 +6,14 @@
 //!
 //! Sans lecture ouverte, la scène ne peint RIEN et ne tient aucun lecteur.
 
-mod actions;
+pub(crate) mod actions;
 mod capsules;
-mod cursor;
+pub(crate) mod cursor;
 mod end_rating;
 mod episodes;
 mod fullscreen_scope;
 mod hdr_steps;
-mod input;
+pub(crate) mod input;
 mod layers;
 mod outage;
 mod outage_notice;
@@ -23,8 +23,8 @@ mod pip;
 mod problem;
 mod problem_screen;
 mod quality_notice;
-mod render;
-mod sound;
+pub(crate) mod render;
+pub(crate) mod sound;
 mod still;
 mod system_media;
 mod target;
