@@ -64,6 +64,7 @@ impl TitleCard {
             TrayAction::Details => self.open_details(cx),
             TrayAction::Toggle(kind) => self.toggle(kind, cx),
             TrayAction::Offline => self.keep_offline(cx),
+            TrayAction::RemoveFromDevice => super::prefetch::remove_from_device(&self.model.item, cx),
             // La page qui tient la carte la retire et le dit au moteur.
             TrayAction::Dismiss => cx.emit(super::card::CardDismissed {
                 key: self.model.item.id.clone(),

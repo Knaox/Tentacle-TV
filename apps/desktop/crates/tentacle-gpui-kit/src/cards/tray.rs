@@ -47,6 +47,8 @@ pub enum TrayAction {
     Request,
     Toggle(CardStatusKind),
     Offline,
+    /// « Retirer de cet appareil » (M-14) : la carte qui s'ouvre, d'un titre gardé en entier.
+    RemoveFromDevice,
     Details,
     Dismiss,
 }

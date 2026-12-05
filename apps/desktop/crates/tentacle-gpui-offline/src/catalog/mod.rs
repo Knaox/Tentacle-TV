@@ -129,7 +129,20 @@ impl CatalogPage {
                     .series_name
                     .clone()
                     .unwrap_or_else(|| entry.title.clone().unwrap_or_default());
-                let subtitle = entry.series_name.as_ref().and(entry.title.clone());
+                // Un épisode : « S2 · É5 — titre » (M-14), comme la bannière et la page des titres gardés.
+                let subtitle = entry.series_name.as_ref().and(entry.title.clone()).map(|title| {
+                    match (entry.parent_index_number, entry.index_number) {
+                        (Some(season), Some(episode)) => {
+                            t!(
+                                "downloads:episodeLine",
+                                season = season,
+                                episode = episode,
+                                title = title
+                            )
+                        }
+                        _ => title,
+                    }
+                });
                 let tile = Tile {
                     key: format!("offline-row-{}", entry.item_id).into(),
                     image: data::still(entry),

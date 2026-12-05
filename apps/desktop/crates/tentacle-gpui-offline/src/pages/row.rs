@@ -2,9 +2,9 @@
 //! titre (un clic ouvre sa fiche `/media/…`, servie hors ligne par le moteur), l'état et la variante, la jauge pendant le
 //! transfert, puis les petites actions — pause, reprise, suppression.
 use gpui::{AnyElement, Context, Div, SharedString, div, prelude::*, px, relative};
-use tentacle_client::{OfflineListEntry, OfflineStatus};
+use tentacle_client::{OfflineListEntry, OfflineStatus, kept_line};
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, tip};
-use tentacle_gpui_kit::{Icon, bench, i18n, icon, route, theme};
+use tentacle_gpui_kit::{Icon, bench, i18n, icon, route, t, theme};
 
 use super::downloads::DownloadsPage;
 use crate::ask::Gesture;
@@ -22,12 +22,19 @@ fn status_label(status: OfflineStatus) -> String {
     })
 }
 
-/// Le nom d'une ligne : l'épisode sous sa série, sinon le titre.
+/// Le nom d'une ligne (M-14, règle du moteur `kept_line`) : « S2 · É5 — titre » dans la section de sa
+/// série, la série devant hors d'elle (les transferts) ; un film, son titre.
 pub fn title_of(entry: &OfflineListEntry, hide_series: bool) -> String {
-    let title = entry.title.clone().unwrap_or_else(|| entry.file.item_id.clone());
-    match &entry.series_name {
-        Some(series) if !hide_series && entry.index_number.is_some() => format!("{series} — {title}"),
-        _ => title,
+    let line = kept_line(entry, hide_series);
+    match line.key {
+        Some(key) => t!(
+            key,
+            series = line.series,
+            season = line.season,
+            episode = line.episode,
+            title = line.title
+        ),
+        None => line.title,
     }
 }
 

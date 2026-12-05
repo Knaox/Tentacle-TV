@@ -90,10 +90,8 @@ impl TitleCard {
                 overlay,
                 (&name, episode, self.states, device),
                 |action| match action {
-                    TrayAction::Play | TrayAction::Toggle(_) | TrayAction::Offline | TrayAction::Details => {
-                        Some(click(action))
-                    }
-                    _ => None,
+                    TrayAction::Request | TrayAction::Dismiss => None,
+                    _ => Some(click(action)),
                 },
                 window,
                 cx,

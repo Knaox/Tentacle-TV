@@ -229,7 +229,7 @@ fn toggles(page: &MediaPage, view: &FicheView, cx: &mut Context<MediaPage>) -> O
     );
     // Hors ligne : ce que l'appareil garde, et « vu » (tenu par l'appareil, J-5) ; le reste écrit au serveur.
     if super::state::offline(cx) {
-        let kept = super::keep::offline_button(page, view, cx);
+        let kept = super::device_remove::offline_with(page, view, cx);
         return Some(capsule().gap(px(2.0)).px(px(6.0)).children(kept).child(watched));
     }
     let mut row = capsule()
@@ -255,7 +255,7 @@ fn toggles(page: &MediaPage, view: &FicheView, cx: &mut Context<MediaPage>) -> O
     // Garder hors ligne (bureau, avec le droit) : un film ou un épisode, par la feuille de la zone du hors
     // ligne (action nommée). Une session de PROFIL n'a pas de hors ligne à elle : aucun bouton.
     if KEEP_OFFLINE && page.offline_shown(cx) {
-        row = row.children(super::keep::button(page, view));
+        row = row.children(super::device_remove::with_keep(page, view, cx));
     }
     // « Regarder ensemble » (`useWtDetailAction`) : la séance du moteur décide, `ensemble` agit.
     row = row.children(super::together::button(page, view));

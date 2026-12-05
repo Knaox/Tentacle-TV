@@ -5,6 +5,7 @@ mod arrival;
 mod cast;
 mod delete;
 mod device;
+mod device_remove;
 mod episode_actions;
 mod episode_list;
 mod episodes;
