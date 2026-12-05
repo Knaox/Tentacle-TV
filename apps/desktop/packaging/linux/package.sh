@@ -80,26 +80,8 @@ StartupWMClass=tentacle-tv
 X-AppImage-Version=$version
 DESKTOP
 cp "$app/tentacle.desktop" "$app/usr/share/applications/tentacle.desktop"
-cat >"$app/AppRun" <<'APPRUN'
-#!/bin/sh
-# L'app trouve sa libmpv à côté d'elle, et chaque bibliothèque de usr/lib trouve ses voisines par son
-# RUNPATH ($ORIGIN) : rien à poser dans l'environnement. Seule exception, les bibliothèques de SECOURS
-# (usr/lib/fallback : OpenSSL 3) — prises seulement si le système n'a pas la sienne (Arch : OpenSSL 4).
-here="$(dirname "$(readlink -f "$0")")"
-for lib in "$here"/usr/lib/fallback/*; do
-  [ -e "$lib" ] || continue
-  name="$(basename "$lib")"; found=0
-  for dir in /usr/lib64 /lib64 /usr/lib/x86_64-linux-gnu /lib/x86_64-linux-gnu /usr/lib/aarch64-linux-gnu /usr/lib /lib; do
-    [ -e "$dir/$name" ] && found=1 && break
-  done
-  if [ "$found" = 0 ]; then
-    export LD_LIBRARY_PATH="$here/usr/lib/fallback${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-    break
-  fi
-done
-exec "$here/usr/bin/tentacle" "$@"
-APPRUN
-chmod +x "$app/AppRun"
+# Le lanceur : `AppRun.sh` (le plancher de la glibc dit en clair, le secours OpenSSL).
+install -m 755 "$here/AppRun.sh" "$app/AppRun"
 
 # La chaîne de lecture (libmpv du fork, FFmpeg, libplacebo, dav1d) et ce qu'elle tire hors du socle.
 chain="${TENTACLE_LINUX_CHAIN:-$cache/deps/linux-$arch/prefix}"
