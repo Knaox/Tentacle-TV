@@ -119,6 +119,31 @@ WINSPIKE_SCALE=1 /tmp/winspike /tmp/rec ref 8 60,425,400,30  # une zone qui ne d
 Exige l'autorisation « Enregistrement de l'écran » du terminal. Les instants de `times.txt` sont ceux de l'horloge de
 l'hôte, comme ceux de `TENTACLE_GLASS_TRACE` : une image fautive se relie à SA ligne de trace (`F`, `D`, `W`, `S`).
 
+## La mémoire sous macOS (`footprint`, `vmmap`)
+
+La colonne « Mémoire » du Moniteur d'activité est l'EMPREINTE (`footprint <pid>`), mémoire de la carte comprise
+(mémoire unifiée) : ce que Linux et Windows ne comptent pas au processus y est. `mem_parcours.py` et `mem_session.py`
+la relèvent étape par étape ; `vmmap <pid>` dit QUELLES surfaces (`IOSurface … 2880x1800 … 'CAMetalLayer'`).
+
+- **Lire les postes** : « IOSurface » = les images des couches Metal (la page, les couches « dessus » du verre, la
+  couche vidéo) ; « IOAccelerator (graphics) » = les textures (atlas, images) ; « IOAccelerator » sans « graphics » =
+  le tas de mimalloc (il étiquette ses pages 100) ; « app-specific tag 1 » = les grands blocs (`big_alloc.rs`) ;
+  « MALLOC_* » = le tas du système (mpv, FFmpeg, AppKit) ; « Owned physical footprint (unmapped) (graphics) » = la
+  mémoire que le pilote graphique tient pour le processus sans la lui montrer — les images décodées par
+  VideoToolbox (23,7 Mo par image 4K) et ~50 Mo dès qu'une fenêtre se REDESSINE, rendus 1 à 2 s après sa dernière image.
+- **Une page qui se redessine sans fin** (un curseur qui clignote, un aperçu animé) coûte donc ~70 Mo tant qu'elle est
+  affichée : `state.pageRenders` relevé deux fois à 5 s d'écart le dit (0 au repos).
+- **Sous pression mémoire** (beaucoup de sessions, `vm_stat` : pages dans le compresseur), une page compressée compte
+  dans l'empreinte, et une page libérée APRÈS avoir été compressée y reste comptée (`MALLOC_SMALL (empty)` « swapped »)
+  : un relevé « après une lecture » pris sur un Mac chargé est un majorant.
+- **Témoins** (un avant / après sur le MÊME binaire) : `TENTACLE_DRAWABLE_REST=off` (la réserve d'images des couches
+  n'est pas rendue au repos ; `=trace` le dit), `TENTACLE_SAME_PAGE=off` (une page identique se redessine ; `=trace`
+  compte) — `vendor/README.md`, retouches n° 3 et 4.
+- **L'image COMPOSÉE** d'une fenêtre de banc (verres natifs compris), sans autorisation de plus que la capture d'écran :
+  `screencapture -x -o -l <numéro de fenêtre>` ; deux captures se comparent par `compare -metric AE` (ImageMagick).
+- Un port par banc ET une dizaine par session (`background_corner`) : les ports `…2` à `…9` d'une même dizaine
+  tombent au même coin, deux fenêtres s'y recouvrent et celle du dessous ne se redessine plus.
+
 ## La mémoire sous Linux, sans écran (`mem_linux.sh`)
 
 Les bancs `mem_*` d'avant lisent `footprint` et `vmmap` (macOS). Sous Linux :
