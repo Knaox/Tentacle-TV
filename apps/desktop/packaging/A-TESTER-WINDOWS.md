@@ -11,6 +11,17 @@ vérifié depuis le Mac (session `plateformes`, 15/11) :
   du PiP (`pip/rules.rs`), boutons du PiP (`pip/linux_controls.rs`, mêmes places que Windows), règle HDR
   (`video/surface/windows_hdr_rule.rs`).
 
+**06/12 (axe `win-maj`)** : `cargo clippy --workspace --all-targets --locked --target x86_64-pc-windows-msvc
+-- -D warnings` du bureau GPUI (depuis `apps/desktop/`), puis `-p tentacle-updater -p tentacle-client -p
+tentacle-core` (depuis la racine) : verts, sans un avertissement — **jamais lié**. Recette du Mac, C compris
+par clang avec les en-têtes mingw-w64 (copiés de l'image `tentacle-cef-maj-cross:bookworm`,
+`/usr/share/mingw-w64/include`) : `CC_x86_64_pc_windows_msvc=clang`, `AR_…=llvm-ar` (llvm-tools de rustup),
+`CFLAGS_…="--target=x86_64-pc-windows-msvc -isystem <en-têtes> -D_WIN32_WINNT=0x0A00 -fgnuc-version=12.2
+-D__declspec=__declspec -Wno-everything"` ; le C++ de mimalloc et les ressources de gpui (`llvm-rc`) passent
+par des relais qui écrivent un fichier vide (rien n'est lié : seul le Rust est vérifié) —
+`RC_x86_64_pc_windows_msvc` : un script qui répond « LLVM Resource Converter » à `-V /?` et crée la sortie
+`/fo` ; `CXX_x86_64_pc_windows_msvc` : un script qui crée la sortie `-o` d'un `-c` et passe le reste à `clang++`.
+
 Tout le reste est **non éprouvé**. Une ligne par cas : le geste, puis l'attendu.
 
 | Ligne de Damien | État |
@@ -20,7 +31,7 @@ Tout le reste est **non éprouvé**. Une ligne par cas : le geste, puis l'attend
 | Vidéo (DirectComposition sous la page) | écrite, compilée ; **non éprouvée** |
 | HDR (bascule de l'écran, transmission) | écrite, compilée, règle éprouvée ; **non éprouvé** |
 | PiP | écrit, compilé ; **non éprouvé** |
-| Mise à jour | voir `A-TESTER-MISE-A-JOUR.md` (assistant compilé en croisé ; **non éprouvé**) |
+| Mise à jour | le paquet du Store, Electron → Rust puis normale et obligatoire : gestes A, B, C de `A-TESTER-MISE-A-JOUR.md` › « le paquet du Microsoft Store, de bout en bout » (06/12) ; **non éprouvé** |
 
 ## Prérequis (une fois)
 
