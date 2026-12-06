@@ -131,8 +131,9 @@ pub fn ensure(cx: &mut App) -> bool {
 }
 
 /// La commande va au gestionnaire de la source montrée (retiré le temps de l'appel : il peut
-/// lui-même parler à la session).
-fn dispatch(command: Command, cx: &mut App) {
+/// lui-même parler à la session). Une touche du système, ou un tableau de bord d'administration
+/// (`remote_control.rs`) : le lecteur qui joue la reçoit.
+pub(crate) fn dispatch(command: Command, cx: &mut App) {
     let Some(session) = cx.try_global::<MediaSession>() else {
         return;
     };

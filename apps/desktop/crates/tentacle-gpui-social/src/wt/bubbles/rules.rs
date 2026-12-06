@@ -3,6 +3,9 @@
 //!
 //! - Tout message du fil arrivé APRÈS l'ouverture de la séance entre — les miens compris (demande 2
 //!   du 05/12 : « que je voie en pop-up ce que j'écris ») ; le fil déjà là à l'arrivée ne ressort pas.
+//!   Partout dans l'app, panneau du chat ouvert ou non (retours du 06/12 : « on voit les messages dans
+//!   la conversation, mais on ne les voit pas s'afficher dans l'app » — panneau ouvert hors de la
+//!   vidéo, rien n'entrait).
 //! - Un GIF, un emoji (réaction ou message fait d'emojis seuls) : une bulle par MEMBRE et par CONTENU,
 //!   la clé de la règle partagée `reactionBursts` (`<membre>|emoji:🔥`, `<membre>|gif:<adresse>`) — une
 //!   rafale ne fait jamais une bulle par clic : la bulle garde sa place, son compte monte et pulse, et
@@ -126,9 +129,9 @@ impl Stack {
         true
     }
 
-    /// Ce que montre le chat maintenant. `show` faux (le fil est déjà sous les yeux) : rien n'entre, et ce
-    /// qui est à l'écran s'en va. Rend vrai si la pile a changé.
-    pub fn ingest(&mut self, group: Option<&str>, incoming: Vec<Incoming>, show: bool, now: f64) -> bool {
+    /// Ce que montre le chat maintenant : ce qui est nouveau entre, où que l'on soit dans l'app et le
+    /// panneau du chat ouvert ou non (retours du 06/12). Rend vrai si la pile a changé.
+    pub fn ingest(&mut self, group: Option<&str>, incoming: Vec<Incoming>, now: f64) -> bool {
         if self.group.as_deref() != group {
             let had = !self.bubbles.is_empty();
             *self = Self {
@@ -148,11 +151,8 @@ impl Stack {
             return false;
         }
         let mut changed = false;
-        if !show {
-            changed |= self.dismiss(now);
-        }
         for item in incoming {
-            if !self.mark_seen(&item.seen_key) || !show {
+            if !self.mark_seen(&item.seen_key) {
                 continue;
             }
             changed = true;
@@ -196,16 +196,6 @@ impl Stack {
         {
             bubble.leaving = Some(now);
         }
-    }
-
-    /// Toutes s'en vont.
-    pub fn dismiss(&mut self, now: f64) -> bool {
-        let mut changed = false;
-        for bubble in self.bubbles.iter_mut().filter(|b| b.alive()) {
-            bubble.leaving = Some(now);
-            changed = true;
-        }
-        changed
     }
 
     /// Le temps passe : les bulles échues partent, celles parties quittent la pile.

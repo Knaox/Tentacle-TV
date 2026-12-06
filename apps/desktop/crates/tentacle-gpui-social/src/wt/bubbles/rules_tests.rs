@@ -37,7 +37,7 @@ fn gif(key: &str, user: &str, url: &str) -> Incoming {
 /// Une pile déjà ouverte sur la séance « g » (le fil d'avant vu).
 fn seeded(before: Vec<Incoming>) -> Stack {
     let mut stack = Stack::default();
-    assert!(!stack.ingest(Some("g"), before, true, 0.0));
+    assert!(!stack.ingest(Some("g"), before, 0.0));
     stack
 }
 
@@ -52,20 +52,19 @@ fn le_fil_deja_la_ne_ressort_pas_mais_le_suivant_entre_les_miens_compris() {
     assert!(stack.ingest(
         Some("g"),
         vec![text("m1", "ami", "salut"), text("m2", "moi", "coucou")],
-        true,
         10.0
     ));
     assert_eq!(ids(&stack), [("m2", true)]);
     assert!(stack.bubbles()[0].is_self);
     // Revu (le même fil renvoyé) : rien de plus.
-    assert!(!stack.ingest(Some("g"), vec![text("m2", "moi", "coucou")], true, 20.0));
+    assert!(!stack.ingest(Some("g"), vec![text("m2", "moi", "coucou")], 20.0));
 }
 
 #[test]
 fn quatre_au_plus_et_la_plus_ancienne_part_la_premiere() {
     let mut stack = seeded(vec![]);
     for n in 1..=5 {
-        stack.ingest(Some("g"), vec![text(&format!("m{n}"), "ami", "x")], true, n as f64);
+        stack.ingest(Some("g"), vec![text(&format!("m{n}"), "ami", "x")], n as f64);
     }
     assert_eq!(
         ids(&stack),
@@ -79,10 +78,10 @@ fn quatre_au_plus_et_la_plus_ancienne_part_la_premiere() {
 #[test]
 fn une_rafale_d_emoji_fait_une_seule_bulle_qui_pulse() {
     let mut stack = seeded(vec![]);
-    stack.ingest(Some("g"), vec![emoji("r1", "ami", "🔥", 1)], true, 0.0);
-    stack.ingest(Some("g"), vec![emoji("r2", "ami", "🔥", 2)], true, 300.0);
+    stack.ingest(Some("g"), vec![emoji("r1", "ami", "🔥", 1)], 0.0);
+    stack.ingest(Some("g"), vec![emoji("r2", "ami", "🔥", 2)], 300.0);
     // Un message fait du même emoji seul rejoint la même bulle (la clé de `reactionBursts`).
-    stack.ingest(Some("g"), vec![emoji("m9", "ami", "🔥", 1)], true, 600.0);
+    stack.ingest(Some("g"), vec![emoji("m9", "ami", "🔥", 1)], 600.0);
     assert_eq!(ids(&stack), [("ami|emoji:🔥", true)]);
     let bubble = &stack.bubbles()[0];
     assert_eq!((bubble.count, bubble.pulse), (3, 2));
@@ -91,7 +90,6 @@ fn une_rafale_d_emoji_fait_une_seule_bulle_qui_pulse() {
     stack.ingest(
         Some("g"),
         vec![emoji("r3", "moi", "🔥", 1), emoji("r4", "ami", "😂", 1)],
-        true,
         700.0,
     );
     assert_eq!(stack.bubbles().len(), 3);
@@ -100,17 +98,17 @@ fn une_rafale_d_emoji_fait_une_seule_bulle_qui_pulse() {
 #[test]
 fn le_compte_du_moteur_l_emporte_s_il_est_plus_haut() {
     let mut stack = seeded(vec![]);
-    stack.ingest(Some("g"), vec![emoji("r1", "ami", "❤️", 1)], true, 0.0);
-    stack.ingest(Some("g"), vec![emoji("r5", "ami", "❤️", 5)], true, 100.0);
+    stack.ingest(Some("g"), vec![emoji("r1", "ami", "❤️", 1)], 0.0);
+    stack.ingest(Some("g"), vec![emoji("r5", "ami", "❤️", 5)], 100.0);
     assert_eq!(stack.bubbles()[0].count, 5);
 }
 
 #[test]
 fn un_gif_renvoye_pulse_et_un_autre_gif_fait_sa_bulle() {
     let mut stack = seeded(vec![]);
-    stack.ingest(Some("g"), vec![gif("r1", "ami", "https://x/a.gif")], true, 0.0);
-    stack.ingest(Some("g"), vec![gif("r2", "ami", "https://x/a.gif")], true, 100.0);
-    stack.ingest(Some("g"), vec![gif("r3", "ami", "https://x/b.gif")], true, 200.0);
+    stack.ingest(Some("g"), vec![gif("r1", "ami", "https://x/a.gif")], 0.0);
+    stack.ingest(Some("g"), vec![gif("r2", "ami", "https://x/a.gif")], 100.0);
+    stack.ingest(Some("g"), vec![gif("r3", "ami", "https://x/b.gif")], 200.0);
     assert_eq!(
         ids(&stack),
         [("ami|gif:https://x/a.gif", true), ("ami|gif:https://x/b.gif", true)]
@@ -121,7 +119,7 @@ fn un_gif_renvoye_pulse_et_un_autre_gif_fait_sa_bulle() {
 #[test]
 fn une_bulle_echue_part_puis_quitte_la_pile() {
     let mut stack = seeded(vec![]);
-    stack.ingest(Some("g"), vec![text("m1", "ami", "x")], true, 0.0);
+    stack.ingest(Some("g"), vec![text("m1", "ami", "x")], 0.0);
     assert_eq!(stack.next_deadline(), Some(TEXT_TTL_MS));
     assert!(!stack.tick(TEXT_TTL_MS - 1.0));
     assert!(stack.tick(TEXT_TTL_MS));
@@ -135,12 +133,12 @@ fn une_bulle_echue_part_puis_quitte_la_pile() {
 #[test]
 fn une_rafale_ne_ressuscite_pas_une_bulle_partie() {
     let mut stack = seeded(vec![]);
-    stack.ingest(Some("g"), vec![emoji("r1", "ami", "🔥", 1)], true, 0.0);
+    stack.ingest(Some("g"), vec![emoji("r1", "ami", "🔥", 1)], 0.0);
     stack.tick(EMOJI_TTL_MS);
     // La même réaction encore annoncée (même dernière clé) : déjà vue.
-    assert!(!stack.ingest(Some("g"), vec![emoji("r1", "ami", "🔥", 1)], true, EMOJI_TTL_MS + 10.0));
+    assert!(!stack.ingest(Some("g"), vec![emoji("r1", "ami", "🔥", 1)], EMOJI_TTL_MS + 10.0));
     // Une nouvelle : une bulle neuve, pas la partante.
-    stack.ingest(Some("g"), vec![emoji("r2", "ami", "🔥", 1)], true, EMOJI_TTL_MS + 20.0);
+    stack.ingest(Some("g"), vec![emoji("r2", "ami", "🔥", 1)], EMOJI_TTL_MS + 20.0);
     assert_eq!(ids(&stack), [("ami|emoji:🔥", false), ("ami|emoji:🔥", true)]);
 }
 
@@ -164,23 +162,13 @@ fn un_long_texte_reste_plus_longtemps_mais_pas_sans_fin() {
 }
 
 #[test]
-fn fil_deja_sous_les_yeux_rien_n_entre_et_tout_part() {
-    let mut stack = seeded(vec![]);
-    stack.ingest(Some("g"), vec![text("m1", "ami", "x")], true, 0.0);
-    assert!(stack.ingest(Some("g"), vec![text("m2", "ami", "y")], false, 10.0));
-    assert_eq!(ids(&stack), [("m1", false)]);
-    // Vu pendant ce temps : il ne ressort pas plus tard.
-    assert!(!stack.ingest(Some("g"), vec![text("m2", "ami", "y")], true, 20.0));
-}
-
-#[test]
 fn changer_de_groupe_repart_de_zero() {
     let mut stack = seeded(vec![]);
-    stack.ingest(Some("g"), vec![text("m1", "ami", "x")], true, 0.0);
-    assert!(stack.ingest(None, vec![], true, 10.0));
+    stack.ingest(Some("g"), vec![text("m1", "ami", "x")], 0.0);
+    assert!(stack.ingest(None, vec![], 10.0));
     assert!(stack.bubbles().is_empty());
     // Une autre séance : son fil d'arrivée ne ressort pas.
-    assert!(!stack.ingest(Some("h"), vec![text("m7", "ami", "x")], true, 20.0));
+    assert!(!stack.ingest(Some("h"), vec![text("m7", "ami", "x")], 20.0));
     assert!(stack.bubbles().is_empty());
 }
 

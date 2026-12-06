@@ -26,6 +26,7 @@ use crate::library::LibraryEvent;
 use crate::library::health::machine::{HealthAction, HealthInput, HealthMachine};
 use crate::library::health::outage::{JellyfinHealth, JellyfinHealthState, receive_jellyfin_health};
 use crate::library::health::probe::{ProbeVerdict, classify_auth_probe, classify_probe};
+use crate::session::remote::from_jellyfin;
 
 const INITIAL_BACKOFF_MS: u64 = 1_000;
 const MAX_BACKOFF_MS: u64 = 30_000;
@@ -109,6 +110,8 @@ async fn watch(context: CoreContext, generation: u64) {
             backoff = INITIAL_BACKOFF_MS;
             context.with_state(|live: &mut LiveState| live.socket = Some(socket.clone()));
             tell_health(&context, generation, HealthInput::SocketOpened);
+            // L'appareil se dit pilotable : sans quoi aucun tableau de bord ne le commande (`session/remote.rs`).
+            crate::session::remote::declare_capabilities(&context);
             serve(&context, generation, &socket).await;
             context.with_state(|live: &mut LiveState| live.socket = None);
         }
@@ -186,6 +189,8 @@ fn on_message(context: &CoreContext, generation: u64, socket: &Rc<dyn Socket>, t
                 refresh(context, Some(user_id), carousels);
             }
         }
+        // En direct, un tableau de bord commande cet appareil, ou lui écrit (`session/remote.rs`).
+        Some("Playstate" | "GeneralCommand") => crate::session::remote::tell(context, from_jellyfin(&message)),
         // Jellyfin ne remet un message qu'à UNE socket de l'appareil (la plus récemment active) :
         // celui de SyncPlay arrivé ici est à Watch Together en direct, qui tient l'autre (K-11).
         Some(kind) if kind.starts_with("SyncPlay") => {

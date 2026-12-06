@@ -10,6 +10,7 @@ mod account_face;
 mod account_menu;
 mod account_menu_rows;
 mod account_sign_out;
+mod admin_message;
 mod app;
 mod avatar_offline;
 #[cfg(windows)]
@@ -99,6 +100,8 @@ pub fn start_with(launch: &Launch, cx: &mut App, before_window: impl FnOnce(&mut
     tentacle_gpui_kit::launch_clock::mark("moteur démarré, séance relue");
     // Le mode hors ligne : la sonde du moteur, la bascule, les gardes, le message de passage.
     offline_mode::install(cx);
+    // Les messages d'un tableau de bord d'administration (« Sessions en direct »), au-dessus de tout.
+    admin_message::install(cx);
     avatar_offline::install(launch.data_dir.clone(), cx);
     // La veille en direct dès la séance ouverte : l'accueil suit ce qui change ailleurs (« Reprendre »).
     live_watch::install(cx);

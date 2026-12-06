@@ -9,9 +9,10 @@
 //!
 //! Écarts avec le web, tranchés : le web ne montre que les messages des AUTRES, panneau fermé
 //! (`MessageToastLayer`), et ses réactions flottent en voies à part (`ReactionLayer`). Ici une seule
-//! pile tient tout (messages, GIF, emojis), les miens compris ; panneau ouvert SUR LA VIDÉO, elle se
-//! pose à gauche du panneau (on écrit depuis le panneau : sans elle, ses propres messages ne paraîtraient
-//! jamais) ; panneau ouvert ailleurs, le fil EST la page : rien n'entre, pas de doublon. PiP : la pile
+//! pile tient tout (messages, GIF, emojis), les miens compris, PARTOUT dans l'app : panneau ouvert, elle
+//! se pose à sa gauche (on écrit depuis le panneau : sans elle, ses propres messages ne paraîtraient
+//! jamais). Retours du 06/12 : panneau ouvert hors de la vidéo, rien n'entrait (« on voit les messages
+//! dans la conversation, mais pas dans l'app ») — plus de cas à part (`feed::take`). PiP : la pile
 //! reste dans la fenêtre de l'app, rien dans la vignette (trop petite pour la lire).
 //!
 //! Les bulles ne prennent ni la saisie ni le pointeur : de simples dessins, sans écouteur ni `floats`.
@@ -25,7 +26,7 @@ use std::time::{Duration, Instant};
 
 use gpui::{AnyElement, App, AppContext, Context, Entity, Global, Subscription, Window};
 use tentacle_client::{ChatView, Event, WatchTogetherAnswer, WatchTogetherEvent, WatchTogetherIntent};
-use tentacle_gpui_kit::{engine, route, session};
+use tentacle_gpui_kit::{engine, session};
 
 pub(in crate::wt) use place::ChatSpot;
 pub(in crate::wt) use view::Ink;
@@ -97,12 +98,9 @@ impl Bubbles {
         if self.demo {
             return;
         }
-        // Le fil sous les yeux (panneau ouvert hors de la vidéo) : pas de doublon.
-        let show = !view.open || route::current(cx).path.starts_with("/watch/");
         let self_id = session::view(cx).map(|session| session.user_id);
-        let incoming = feed::incoming(view, self_id.as_deref());
         let now = self.now();
-        if self.stack.ingest(view.group_id.as_deref(), incoming, show, now) {
+        if feed::take(&mut self.stack, view, self_id.as_deref(), now) {
             self.changed(cx);
         }
     }
