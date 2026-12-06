@@ -1,5 +1,12 @@
 //! Le bureau GPUI de Tentacle TV — l'assemblage : le kit, le lecteur, chaque zone, puis la coquille.
 
+// Windows, paquet livré (compilé sans `debug_assertions`) : une application FENÊTRÉE, pas une
+// application console — sans quoi le menu Démarrer ouvre une console noire à côté de l'app (vu le
+// 06/12 par les axes win-maj et win-profil). Les compilations de débogage gardent leur console pour
+// les essais. `--build-info` se lit toujours par un tube (`packaging/build-info.sh`) : un processus
+// fenêtré hérite des sorties qu'on lui passe.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
 mod allocator;
 mod big_alloc;
 mod code_pages;
