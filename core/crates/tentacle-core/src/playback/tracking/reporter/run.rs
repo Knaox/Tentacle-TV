@@ -115,6 +115,10 @@ async fn kill_and_stop(
     if let Some(rest) = rest {
         context.tasks.spawn(rest);
     }
+    // L'arrêt est chez Jellyfin : « Reprendre » se relit APRÈS lui (retours du 06/12).
+    if outcome.taken {
+        crate::library::live::gesture::tell_stop(context);
+    }
     outcome
 }
 

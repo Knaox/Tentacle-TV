@@ -22,6 +22,8 @@ mod door_recovery_tests;
 #[cfg(test)]
 mod door_reports_flush_parity_tests;
 #[cfg(test)]
+mod door_reports_home_tests;
+#[cfg(test)]
 mod door_reports_outbox_tests;
 #[cfg(test)]
 mod door_reports_parity_tests;
