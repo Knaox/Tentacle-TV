@@ -74,7 +74,10 @@ le parcours entier : kwin, openbox, xfwm4, xfwm4-nocomp, none, openbox à 192 et
 - **Un glisser de barre de titre** doit être progressif (petits pas espacés) : openbox ne prend un
   déplacement qu'au-delà de son seuil.
 - **xclip dans la session KWin** : absent de l'hôte (Bazzite), il tourne dans l'image du banc, branché sur
-  la SEULE socket du Xwayland du banc (`--timeout 60`). `xclip -i` garde la sélection : toujours `-loops`.
+  la SEULE socket du Xwayland du banc (`--timeout 60`). `xclip -i` garde la sélection : toujours `-loops`
+  et `-quiet` (sans lui, xclip passe en arrière-plan en quittant son parent, et le conteneur `--rm` s'arrête
+  avec). Sous KWin, le pont Xwayland ↔ Wayland LIT la sélection dès qu'elle change de main : deux demandes
+  de plus à prévoir dans `-loops`.
 - **L'échelle HiDPI sous X11** : GPUI lit `GPUI_X11_SCALE_FACTOR` (un nombre ou `randr`), puis `Xft.dpi`
   (`dpi / 96`), puis RandR, sinon 1 — jamais `GDK_SCALE` ni les XSettings. `x11.sh up xvfb … <dpi>` pose
   `Xft.dpi` par `xrdb`. Une valeur de `GPUI_X11_SCALE_FACTOR` qui n'est pas un nombre fait PANIQUER GPUI.

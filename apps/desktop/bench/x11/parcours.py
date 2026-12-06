@@ -76,10 +76,13 @@ def step_input():
     key("ctrl+a", "ctrl+c")
     typed = clipboard()
     ok = typed == "fête é ï"
-    # Coller : xclip tient la sélection pour quatre demandes (une relecture, puis TARGETS et le texte du
-    # collage) ; son démarrage (un conteneur, sous KWin) se guette par la relecture.
-    paste = subprocess.Popen(["bash", f"{HERE}/x11.sh", "x", PORT, "xclip", "-i", "-selection", "clipboard", "-loops", "4"],
-                             stdin=subprocess.PIPE, text=True)
+    # Coller : xclip tient la sélection pour dix demandes (la relecture, TARGETS et le texte du collage, et
+    # sous KWin le pont Xwayland ↔ Wayland qui la lit dès qu'elle change de main), au PREMIER plan
+    # (`-quiet` : sinon il passe en arrière-plan en quittant son parent, et sous KWin son conteneur `--rm`
+    # s'arrête avec) ; son démarrage se guette par la relecture.
+    paste = subprocess.Popen(["bash", f"{HERE}/x11.sh", "x", PORT, "xclip", "-i", "-quiet", "-selection", "clipboard",
+                              "-loops", "10"], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL, text=True)
     paste.stdin.write("collé depuis X11 ✓")
     paste.stdin.close()
     for _ in range(20):
