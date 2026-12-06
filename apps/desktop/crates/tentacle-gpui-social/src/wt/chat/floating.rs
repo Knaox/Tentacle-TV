@@ -104,6 +104,7 @@ pub(in crate::wt) fn demo_view(on: bool, open: bool, cx: &mut App) {
             bursts: Vec::new(),
             typing: None,
             quick_reactions: Vec::new(),
+            held: 0,
         });
         cx.notify();
     });

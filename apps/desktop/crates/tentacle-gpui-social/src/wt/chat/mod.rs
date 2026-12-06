@@ -1,9 +1,9 @@
 //! Le CHAT du groupe (`ChatRoot`, `ChatOverlay`) : tant qu'on est dans un groupe, sur TOUTES les
 //! pages, une bulle en bas à droite (le point des non-lus) qui s'ouvre en panneau — l'en-tête, le
-//! fil rangé en suites, « X est en train d'écrire », les réactions d'un clic et le champ. Les aperçus
-//! des messages reçus (panneau fermé) et les réactions en rafale — celles de CHACUN, les siennes
-//! comprises, panneau ouvert comme fermé, commandes du lecteur affichées ou non (L-5 ; `ReactionLayer`
-//! du web vit hors de `ChatOverlay`). Tout vient du moteur
+//! fil rangé en suites, « X est en train d'écrire », les réactions d'un clic et le champ. Au-dessus,
+//! la pile des bulles (`wt/bubbles/`, posée par `floating.rs`) : messages — les siens compris —, GIF
+//! animés et rafales d'emojis de CHACUN, panneau ouvert sur la vidéo comme fermé, commandes du lecteur
+//! affichées ou non (retours du 05/12 ; le web garde ses aperçus et `ReactionLayer`). Tout vient du moteur
 //! (`watchTogether.chatView`, l'évènement `chat`) : suites, non-lus, rafales, débit.
 //! Le panneau se déplace et se redimensionne (`placement.rs`) ; le sélecteur a ses emojis et ses GIF.
 //! Un message de l'administration est une note sur toute la largeur du fil (`admin_note.rs`).
@@ -249,9 +249,8 @@ impl Render for Chat {
             self.shown += usize::from(!hidden);
         }
         hold::report(self, hidden, window, cx);
-        // L-5 (04/12, « je ne vois pas les emojis ou les GIF que j'envoie ») : les rafales ne se
-        // dessinaient que panneau FERMÉ — or on réagit depuis le panneau ouvert. Elles se posent sous
-        // lui (`bottom-24` contre `bottom-40`), sans rien saisir du pointeur.
+        // La pile des bulles (`wt/bubbles/`) : ce qu'on envoie s'y voit aussi, panneau ouvert (L-5 du
+        // 04/12, retours du 05/12), posée d'après la place réelle du chat, sans rien saisir du pointeur.
         let layers = floating::layers(&view, &skin, self, window, cx);
         if hidden {
             return div().absolute().size_full().children(layers).into_any_element();
