@@ -48,6 +48,8 @@ pub mod package;
 pub mod page;
 pub mod paint;
 pub mod playback;
+/// Le pointeur qui QUITTE une fenêtre : GPUI apprend qu'il est loin dehors (survol rendu, 06/12).
+pub mod pointer_leave;
 /// Le rail d'une rangée (session `parcourir`).
 pub mod rail;
 pub mod route;

@@ -29,6 +29,8 @@ pub(super) fn state(window: &Window, cx: &App) -> Value {
             "maximized": window.is_maximized(),
         },
         "active": window.is_window_active(),
+        // Où GPUI croit le pointeur (sa dernière place vue ; `leave` : ce qu'il en reste).
+        "pointer": { "x": f32::from(window.mouse_position().x), "y": f32::from(window.mouse_position().y) },
         "modal": tentacle_gpui_kit::components::modal::is_open(cx),
         // Une modale MONTRÉE (une feuille suspendue sous une scène plein cadre ne l'est pas).
         "modalShown": tentacle_gpui_kit::components::modal::covers(cx),

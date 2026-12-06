@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use gpui::{
     AnyWindowHandle, App, AsyncApp, KeyDownEvent, KeyUpEvent, Keystroke, Modifiers, MouseButton, MouseDownEvent,
-    MouseMoveEvent, MouseUpEvent, Pixels, PlatformInput, Point, Window, point, px,
+    MouseExitEvent, MouseMoveEvent, MouseUpEvent, Pixels, PlatformInput, Point, Window, point, px,
 };
 use serde_json::{Value, json};
 use tentacle_gpui_kit::{bench, i18n, route, theme};
@@ -102,7 +102,9 @@ pub(super) async fn run(request: &Value, cx: &mut AsyncApp) -> Value {
         let limit = number(request, "ms").unwrap_or(8000.0);
         return super::report::wait_calm(cx, Duration::from_millis(limit as u64)).await;
     }
-    let Some(handle): Option<AnyWindowHandle> = cx.update(|cx| cx.windows().first().copied()) else {
+    // `"window": 1` : la DEUXIÈME fenêtre de l'app (le PiP) ; la page sinon.
+    let index = number(request, "window").map_or(0, |index| index as usize);
+    let Some(handle): Option<AnyWindowHandle> = cx.update(|cx| cx.windows().get(index).copied()) else {
         return refused("no_window");
     };
     let done = || json!({ "ok": true });
@@ -168,6 +170,17 @@ pub(super) async fn run(request: &Value, cx: &mut AsyncApp) -> Value {
             }
             Err(why) => why,
         },
+        // Le pointeur SORT de la fenêtre (vers une autre fenêtre, vers le PiP), sans dernier mouvement :
+        // ce que la plateforme envoie quand la main part vite, à la dernière place vue.
+        "leave" => {
+            let exited = MouseExitEvent {
+                position: window.mouse_position(),
+                pressed_button: None,
+                modifiers: Modifiers::default(),
+            };
+            window.dispatch_event(PlatformInput::MouseExited(exited), cx);
+            done()
+        }
         // Un glisser en trois temps : `down`, des `pointer` avec `"pressed": true`, puis `up`.
         "down" | "up" => match target(request) {
             Ok(position) => {

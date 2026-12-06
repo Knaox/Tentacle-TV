@@ -164,6 +164,10 @@ impl PipView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Stateful<Div> {
+        // Le pointeur sorti du PiP : GPUI ressurvolait la vue à l'image suivante (dernière place
+        // gardée) — les commandes revenaient, et le PiP, tenu pour survolé, ne disait plus à la
+        // page qu'on y entrait (`PointerIn`) : la carte quittée sous lui lançait son aperçu (06/12).
+        let root = root.child(tentacle_gpui_kit::pointer_leave::leave_watch());
         if !self.hand.grips.any() {
             return root.child(pointer_watch(cx.weak_entity()));
         }
