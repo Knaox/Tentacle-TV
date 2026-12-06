@@ -19,6 +19,8 @@ pub mod bar;
 pub mod bench;
 /// Les cartes d'un titre (session `parcourir`).
 pub mod cards;
+/// Tab complète une barre de recherche (la suite grisée) : la règle, et pourquoi la barre écoute `FocusNext`.
+pub mod completion;
 pub mod components;
 /// La connectivité du moteur et le mode hors ligne (`useConnectivity`, `useOfflineMode`).
 pub mod connectivity;

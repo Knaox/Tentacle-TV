@@ -1,8 +1,8 @@
-//! Réordonner une playlist en GLISSANT un titre — `listOrder/DragHandle.tsx`, `useRowDrag.ts` : la POIGNÉE
-//! (⋮⋮, 20 × 32, révélée au survol de la rangée, `cursor-grab`) est la seule prise du glisser ; la rangée
-//! garde son clic qui lit. Lâché sur une autre rangée, le titre prend sa place et l'ordre COMPLET part par la file
-//! d'envoi (`order_outbox` → `reorderPlaylist` : l'ordre de la playlist Jellyfin), la page se relit. Une playlist partagée
-//! garde l'ordre de chacun (pas de poignée : `onJellyfinOrder` seulement hors partage). Le glisser part de l'ordre
+//! Réordonner une playlist en GLISSANT un titre — `listOrder/DragHandle.tsx`, `useRowDrag.ts` : la rangée entière se
+//! saisit (06/12), la POIGNÉE (⋮⋮, 20 × 32, révélée au survol, `cursor-grab`) le dit ; un clic sans mouvement lit.
+//! Lâché sur une autre rangée, le titre prend sa place et l'ordre COMPLET part par la file d'envoi (`order_outbox` →
+//! `reorderPlaylist` : l'ordre de la playlist Jellyfin), la page se relit. Une playlist partagée garde l'ordre de
+//! chacun (pas de poignée : `onJellyfinOrder` seulement hors partage). Le glisser part de l'ordre
 //! AFFICHÉ, quel que soit le tri : le tri passe à « Personnalisé », cet ordre glissé (`prefsAfterMove`, vague 4L).
 
 use std::rc::Rc;
@@ -94,11 +94,36 @@ pub fn handle(id: &SharedString, index: usize, title: &str, reveal: f32) -> AnyE
         .into_any_element()
 }
 
-/// La rangée reçoit un titre glissé : un filet d'accent au-dessus pendant le survol, la place au lâcher.
-pub fn drop_target(row: gpui::Stateful<gpui::Div>, index: usize, reorder: Rc<Reorder>) -> gpui::Stateful<gpui::Div> {
+/// La rangée se saisit TOUTE ENTIÈRE (retour de Damien du 06/12 : on prend la musique, pas une poignée de 20 points
+/// qui ne paraît qu'au survol — saisir le titre ne faisait rien) ; un clic sans mouvement lit toujours (GPUI ne
+/// part en glisser qu'au-delà de 2 points). Elle reçoit aussi un titre glissé : un filet d'accent du côté où il se
+/// posera — au-dessus en montant, au-dessous en descendant (il prend la place de cette rangée) —, la place au lâcher.
+pub fn drop_target(
+    row: gpui::Stateful<gpui::Div>,
+    index: usize,
+    title: &str,
+    reorder: Rc<Reorder>,
+) -> gpui::Stateful<gpui::Div> {
     let accent = oc::palette().accent;
-    row.drag_over::<DraggedRow>(move |style, _, _, _| style.border_t_2().border_color(accent))
+    let dragged = DraggedRow {
+        index,
+        title: title.to_owned(),
+    };
+    row.on_drag(dragged, |row, _, _, cx| cx.new(|_| row.clone()))
+        .drag_over::<DraggedRow>(move |style, dragged, _, _| {
+            if lands_below(dragged.index, index) {
+                style.border_b_2().border_color(accent)
+            } else {
+                style.border_t_2().border_color(accent)
+            }
+        })
         .on_drop(move |dragged: &DraggedRow, _, cx| send(&reorder, dragged.index, index, cx))
+}
+
+/// Le titre pris en `from`, lâché sur la rangée `to`, se pose-t-il SOUS elle ? (il prend sa place : en descendant,
+/// la rangée visée remonte d'un cran, le titre arrive après elle).
+pub fn lands_below(from: usize, to: usize) -> bool {
+    from < to
 }
 
 #[cfg(test)]
@@ -112,5 +137,17 @@ mod tests {
         assert_eq!(moved(&entries, 3, 0).unwrap(), ["d", "a", "b", "c"]);
         assert_eq!(moved(&entries, 1, 1), None);
         assert_eq!(moved(&entries, 9, 0), None);
+    }
+
+    #[test]
+    fn le_filet_dit_ou_le_titre_se_pose() {
+        use super::lands_below;
+        let entries: Vec<String> = ["a", "b", "c", "d"].iter().map(|s| (*s).to_owned()).collect();
+        // « a » lâché sur « c » (en descendant) : après « c », le filet sous « c ».
+        assert_eq!(moved(&entries, 0, 2).unwrap(), ["b", "c", "a", "d"]);
+        assert!(lands_below(0, 2));
+        // « d » lâché sur « b » (en montant) : avant « b », le filet au-dessus de « b ».
+        assert_eq!(moved(&entries, 3, 1).unwrap(), ["a", "d", "b", "c"]);
+        assert!(!lands_below(3, 1));
     }
 }

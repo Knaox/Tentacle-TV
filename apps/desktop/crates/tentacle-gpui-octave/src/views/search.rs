@@ -111,6 +111,26 @@ impl SearchView {
         view
     }
 
+    /// Tab : la suggestion désignée, sinon la première, remplit la barre (curseur au bout) ; la liste suit la
+    /// nouvelle saisie. Sans suggestion montrée, Tab garde son rôle (le contrôle suivant).
+    fn accept_suggestion(
+        &mut self,
+        _: &tentacle_gpui_kit::focus::FocusNext,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let focused = self.input.read(cx).focus_handle(cx).is_focused(window);
+        match super::search_suggest::tab_pick(&self.suggest).filter(|_| focused) {
+            Some(text) => {
+                // `set_value` n'émet aucun `Change` : la liste suit la nouvelle saisie ici (`onChange` du web).
+                self.input
+                    .update(cx, |state, cx| state.set_value(text.clone(), window, cx));
+                super::search_suggest::typed(self, text, cx);
+            }
+            None => cx.propagate(),
+        }
+    }
+
     pub(super) fn suggest_mut(&mut self) -> &mut super::search_suggest::Suggest {
         &mut self.suggest
     }
@@ -233,6 +253,9 @@ impl Render for SearchView {
                             .relative()
                             .max_w(px(672.0))
                             // Les flèches parcourent les suggestions, Échap les ferme (`OctaveSearchBox`).
+                            // Tab prend la suggestion : il arrive en action `FocusNext` (GPUI joue les liaisons avant tout `key_down`).
+                            .key_context(tentacle_gpui_kit::completion::CONTEXT)
+                            .on_action(cx.listener(Self::accept_suggestion))
                             .capture_key_down(cx.listener(|view, event: &gpui::KeyDownEvent, _, cx| {
                                 let count = view.suggest.items.len();
                                 let step = match event.keystroke.key.as_str() {

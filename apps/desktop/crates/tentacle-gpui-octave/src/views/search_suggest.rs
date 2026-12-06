@@ -50,6 +50,16 @@ pub fn chosen(suggest: &Suggest) -> Option<String> {
     suggest.items.get(index)?["text"].as_str().map(str::to_owned)
 }
 
+/// Ce que Tab met dans la barre : la suggestion désignée par les flèches, sinon la première de la liste montrée ;
+/// rien sans liste (Tab garde alors son rôle).
+pub fn tab_pick(suggest: &Suggest) -> Option<String> {
+    if !suggest.open {
+        return None;
+    }
+    let index = usize::try_from(suggest.active).unwrap_or(0);
+    suggest.items.get(index)?["text"].as_str().map(str::to_owned)
+}
+
 /// La saisie a changé : la liste s'ouvre, les suggestions suivent après la pause de frappe.
 pub fn typed(view: &mut SearchView, draft: String, cx: &mut Context<SearchView>) {
     let suggest = view.suggest_mut();
@@ -205,4 +215,32 @@ pub fn list(suggest: &Suggest, focused: bool, cx: &mut Context<SearchView>) -> O
             .child(deferred(panel).with_priority(1))
             .into_any_element(),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::{Suggest, tab_pick};
+
+    fn listed(active: isize, open: bool) -> Suggest {
+        Suggest {
+            items: vec![
+                json!({ "text": "Imagine Dragons" }),
+                json!({ "text": "Imagine John Lennon" }),
+            ],
+            active,
+            open,
+            ..Suggest::default()
+        }
+    }
+
+    #[test]
+    fn tab_prend_la_suggestion_designee_sinon_la_premiere() {
+        assert_eq!(tab_pick(&listed(-1, true)).as_deref(), Some("Imagine Dragons"));
+        assert_eq!(tab_pick(&listed(1, true)).as_deref(), Some("Imagine John Lennon"));
+        // Liste fermée (Échap) ou vide : Tab garde son rôle.
+        assert_eq!(tab_pick(&listed(-1, false)), None);
+        assert_eq!(tab_pick(&Suggest::default()), None);
+    }
 }

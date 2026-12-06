@@ -3,6 +3,7 @@
 //! rayon 20, `--surface-modal`, son ombre et son filet), le champ (64 de haut) et le pied des
 //! raccourcis (40). Le clavier est pris en CAPTURE sur la feuille, avant le champ.
 use gpui::{AnyElement, App, Context, Div, KeyDownEvent, Render, SharedString, Window, div, prelude::*, px, relative};
+use tentacle_gpui_kit::completion;
 use tentacle_gpui_kit::components::{ThemedInput, kbd};
 use tentacle_gpui_kit::glass::{self, GlassSpec};
 use tentacle_gpui_kit::theme;
@@ -52,19 +53,13 @@ impl Palette {
                 self.reveal.reveal(self.active.max(0) as usize);
             }
             "escape" => close(window, cx),
-            "tab" | "right" => {
-                // Seulement le curseur au BOUT de la saisie (`atEnd`) : au milieu, → déplace le curseur.
-                let at_end = self.input.read(cx).cursor() == self.value(cx).len();
-                match self.completion(cx).filter(|_| !modifiers.shift && at_end) {
-                    Some(rest) => {
-                        let full = format!("{}{rest}", self.value(cx));
-                        self.set_query(full, window, cx);
-                    }
-                    // → sans complétion : le curseur bouge dans le champ.
-                    None if key == "right" => return,
-                    None => {}
-                }
-            }
+            // → au bout de la saisie : la suite proposée. Tab arrive en action `FocusNext` (`accept_completion`) : GPUI
+            // joue les liaisons avant ce `key_down`, qui ne le voit jamais.
+            "right" if !modifiers.shift => match self.completed(cx) {
+                Some(full) => self.set_query(full, window, cx),
+                // → sans complétion : le curseur bouge dans le champ.
+                None => return,
+            },
             "enter" => {
                 let typed = !self.value(cx).trim().is_empty();
                 if modifiers.platform || modifiers.control || (typed && !self.current(cx)) || self.active < 0 {
@@ -77,6 +72,29 @@ impl Palette {
         }
         cx.stop_propagation();
         cx.notify();
+    }
+
+    /// La saisie complétée par la suite proposée, curseur au bout (`atEnd`) ; sinon rien.
+    fn completed(&self, cx: &App) -> Option<String> {
+        let value = self.value(cx);
+        let at_end = self.input.read(cx).cursor() == value.len();
+        completion::completed(&value, at_end, self.completion(cx).as_deref())
+    }
+
+    /// Tab : la suite proposée se prend ; sans elle, Tab garde son rôle (le contrôle suivant).
+    fn accept_completion(
+        &mut self,
+        _: &tentacle_gpui_kit::focus::FocusNext,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match self.completed(cx) {
+            Some(full) => {
+                self.set_query(full, window, cx);
+                cx.notify();
+            }
+            None => cx.propagate(),
+        }
     }
 
     fn field(&self, window: &mut Window, cx: &mut Context<Self>) -> Div {
@@ -208,6 +226,8 @@ impl Render for Palette {
         let sheet = glass::surface("palette", GlassSpec::surface().radius(28.0))
             .children(bench::probe("palette"))
             .track_focus(&self.focus)
+            .key_context(completion::CONTEXT)
+            .on_action(cx.listener(Self::accept_completion))
             .capture_key_down(cx.listener(Self::on_key))
             .occlude()
             .on_mouse_down(gpui::MouseButton::Left, |_, _, cx| cx.stop_propagation())

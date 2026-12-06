@@ -2,7 +2,8 @@
 //! `OctaveSidebar.tsx` (`PlaylistDropTarget`) : toute la rangée se prend à la souris (le menu du titre reste
 //! l'équivalent au clavier), l'étiquette du titre suit le pointeur, une playlist du rail qu'on peut modifier prend un
 //! contour à la teinte franche pendant le survol, et le titre y entre au lâcher — un doublon demande confirmation,
-//! comme tout ajout (`playlist_pick::add_to`). Dans une playlist qu'on réordonne, la poignée garde le glisser.
+//! comme tout ajout (`playlist_pick::add_to`). Dans une playlist qu'on réordonne, la rangée glisse pour changer de place
+//! (`row_drag::drop_target`).
 
 use std::rc::Rc;
 
@@ -40,7 +41,7 @@ impl Render for DraggedTrack {
 /// une playlist (un titre de la bibliothèque : l'ajout passe par son élément Jellyfin).
 pub fn finish(row: Stateful<Div>, track: &Track, index: usize, reorder: Option<Rc<Reorder>>) -> AnyElement {
     match reorder {
-        Some(reorder) => row_drag::drop_target(row, index, reorder).into_any_element(),
+        Some(reorder) => row_drag::drop_target(row, index, &track.title, reorder).into_any_element(),
         None if track.jellyfin_id.is_some() => {
             let dragged = DraggedTrack { track: track.clone() };
             row.on_drag(dragged, |dragged, _, _, cx| cx.new(|_| dragged.clone()))
