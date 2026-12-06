@@ -76,9 +76,13 @@ impl TopNav {
             scroll_top: px(0.0),
             open: None,
             me: cx.weak_entity(),
-            // La session change (connexion, profil) : la barre se redemande.
+            // La session change (connexion, profil) : la barre se redemande — pas pour une commande ou
+            // un message d'un tableau de bord, qui ne changent rien à la session.
             _events: Some(engine::on_event(cx, |nav, event, cx| {
-                if matches!(event, tentacle_client::Event::Session(_)) {
+                use tentacle_client::{Event, SessionEvent};
+                if matches!(event, Event::Session(session)
+                    if !matches!(session, SessionEvent::Remote { .. } | SessionEvent::AdminMessage { .. }))
+                {
                     nav.bar.reload(cx, |nav| &mut nav.bar, nav_bar);
                 }
             })),

@@ -25,6 +25,7 @@ pub mod keep_awake;
 pub mod media_session;
 pub mod pip;
 pub mod preview;
+mod remote_control;
 pub mod session;
 pub mod stage;
 pub mod trailer;
@@ -64,6 +65,8 @@ pub fn init(cx: &mut gpui::App) {
     preview::player(cx);
     // Les touches média : le moyeu du lecteur derrière le contrat du kit (Octave y passe, M-9).
     media_session::plug();
+    // Le tableau de bord d'administration commande le lecteur qui joue, par le même moyeu.
+    remote_control::install(cx);
     trailer::init(cx);
     debug_actions::install(cx);
 }
