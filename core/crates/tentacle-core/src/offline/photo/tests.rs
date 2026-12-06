@@ -120,3 +120,23 @@ fn hors_ligne_la_photo_ne_part_pas() {
     assert!(bench.host.block_on(super::take(&context, EPISODE)).is_err());
     assert_eq!(bench.host.http.requests().len(), before);
 }
+
+#[test]
+fn la_bibliotheque_d_un_titre_garde_est_son_dernier_dossier_de_collection() {
+    let ancestors = serde_json::json!([
+        { "Id": "saison", "Type": "Season" },
+        { "Id": "serie", "Type": "Series" },
+        { "Id": "anim", "Type": "CollectionFolder", "Name": "Animés", "CollectionType": "tvshows" },
+        { "Id": "racine", "Type": "UserRootFolder" }
+    ]);
+    let library = super::library::library_of(&ancestors).expect("une bibliothèque");
+    assert_eq!(
+        (
+            library.id.as_str(),
+            library.name.as_deref(),
+            library.collection_type.as_deref()
+        ),
+        ("anim", Some("Animés"), Some("tvshows"))
+    );
+    assert!(super::library::library_of(&serde_json::json!([])).is_none());
+}

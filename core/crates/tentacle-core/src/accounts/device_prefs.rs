@@ -34,7 +34,7 @@ pub fn jellyfin_declines(error: JellyfinError) -> bool {
 
 /// Le compte de la session, tel que l'appareil le range : son serveur (son
 /// identifiant, sinon son adresse) et son identifiant, sans casse ni tirets.
-fn account_key(context: &CoreContext) -> Result<String, Refusal> {
+pub(crate) fn account_key(context: &CoreContext) -> Result<String, Refusal> {
     let session = context.session.current().ok_or(Refusal("no_session"))?;
     let view = session.view();
     let server = view.server_id.unwrap_or(view.server_url);

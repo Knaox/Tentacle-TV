@@ -22,7 +22,13 @@ fn a_library_preference_is_read_set_and_reset_through_the_server() {
                 { "libraryId": "films", "audioLang": "fre", "subtitleLang": null, "subtitleMode": "none" },
                 { "bogus": true }
             ]),
-            (HttpMethod::Put | HttpMethod::Delete, "/api/preferences/series") => json!({ "ok": true }),
+            (HttpMethod::Put, "/api/preferences") => {
+                let body: Value =
+                    serde_json::from_slice(request.body.as_deref().unwrap_or_default()).unwrap_or_default();
+                log.borrow_mut().push(format!("corps {body}"));
+                json!({ "ok": true })
+            }
+            (HttpMethod::Delete, "/api/preferences/series") => json!({ "ok": true }),
             _ => return None,
         };
         Some(Ok(json_response(200, &body.to_string())))
@@ -41,7 +47,10 @@ fn a_library_preference_is_read_set_and_reset_through_the_server() {
     let reset = host.ask(json!({ "domain": "accounts", "type": "libraryPrefReset", "libraryId": "series" }));
     assert!(reset["preferences"].is_array(), "{reset}");
     let asked = seen.borrow().join(" | ");
-    assert!(asked.contains("Put /api/preferences/series"), "{asked}");
+    // La route du serveur : `PUT /api/preferences`, la bibliothèque dans le corps.
+    assert!(asked.contains("Put /api/preferences |"), "{asked}");
+    assert!(asked.contains(r#""libraryId":"series""#), "{asked}");
+    assert!(asked.contains(r#""subtitleMode":"always""#), "{asked}");
     assert!(asked.contains("Delete /api/preferences/series"), "{asked}");
 }
 
