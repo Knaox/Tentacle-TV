@@ -35,6 +35,8 @@ use tentacle_gpui_kit::route::{self, Chrome};
 /// Branche la crate dans l'app (routes, raccourcis, globaux) : appelée une fois par le binaire.
 pub fn init(cx: &mut gpui::App) {
     guard::install(cx);
+    // La langue de l'interface choisie hors ligne part au retour du réseau (retours du 05/12).
+    auth::push_pending_on_reconnect(cx);
     whats_new::install(cx);
     pin_suggest::install(cx);
     family_invite::install(cx);
