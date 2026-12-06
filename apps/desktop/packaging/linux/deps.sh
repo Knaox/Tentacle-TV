@@ -15,7 +15,10 @@
 #     rendu OPENGL (`-Dgl=enabled`) dans un contexte EGL sans fenêtre, peinte par GPUI
 #     (`tentacle-gpui-player/src/video/surface/linux_render.rs`) : à garder, la fin du script le vérifie ;
 #   - libass, fribidi, lcms2, uchardet : celles de la distribution (petites) ; FreeType, HarfBuzz,
-#     fontconfig, Wayland, EGL, Vulkan, audio (PipeWire, Pulse, ALSA), OpenSSL : le socle du système.
+#     fontconfig, Wayland, EGL, Vulkan, audio (Pulse, ALSA), OpenSSL : le socle du système ;
+#   - PipeWire : `-Dpipewire=disabled` (06/12) — la chaîne se construit dans Ubuntu 22.04 (plancher
+#     glibc 2.35), dont la libpipewire 0.3.48 est trop vieille pour mpv (≥ 0.3.57). Le son passe par
+#     PulseAudio : `pipewire-pulse` le sert sur toute distribution PipeWire.
 # S'exécute DANS le conteneur (image Fedora du banc CEF : meson, ninja, cmake, en-têtes) :
 #   docker run --rm -v "$HOME:$HOME" tentacle-cef-linux:f44 bash …/linux/deps.sh <racine du dépôt>
 set -euo pipefail
@@ -106,7 +109,7 @@ if [[ ! -f "$stamps/mpv" ]]; then
     -Degl=enabled -Dgl=enabled -Dx11=disabled -Dlua=disabled -Djavascript=disabled -Dmanpage-build=disabled \
     -Drubberband=disabled -Dvapoursynth=disabled -Dlibarchive=disabled -Dlibbluray=disabled -Ddvdnav=disabled \
     -Dzimg=disabled -Djpeg=disabled -Dlibavdevice=enabled -Dcdda=disabled -Duchardet=enabled -Dcaca=disabled \
-    -Dsdl2-audio=disabled -Dsdl2-video=disabled -Dsdl2-gamepad=disabled -Dpipewire=enabled -Dpulse=enabled \
+    -Dsdl2-audio=disabled -Dsdl2-video=disabled -Dsdl2-gamepad=disabled -Dpipewire=disabled -Dpulse=enabled \
     -Dalsa=enabled -Dvaapi=enabled -Ddrm=disabled >"$logs/mpv.log" 2>&1
   ninja -C "$src/mpv/build-linux" -j"$jobs" install >>"$logs/mpv.log" 2>&1
   touch "$stamps/mpv"

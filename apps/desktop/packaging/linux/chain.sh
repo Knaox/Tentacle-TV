@@ -15,11 +15,17 @@
 #                                     (snapshot.ubuntu.com : lent certains jours — 60 ko/s le 3 déc. —,
 #                                     d'où l'option plutôt que la règle)
 #
-# L'image est Ubuntu 24.04 : la glibc de la construction (2.39) borne le PLANCHER du paquet (mesuré :
-# 2.38 — Ubuntu 24.04, Debian 13, Fedora 39 et après). mpv exige Wayland ≥ 1.23 pour se CONSTRUIRE
-# (24.04 a 1.22) : on le construit ici, pour l'édition de liens seulement. Le seul symbole de 1.23 que
-# libmpv importe (`wl_display_create_queue_with_name`, jamais appelé par le contexte `wlhostvk`) est
-# fourni au paquet par `wl-compat.c` (`package.sh`) ; `--inside` refuse tout AUTRE symbole de 1.23.
+# L'image est Ubuntu 22.04 (06/12) : la glibc de la construction (2.35) borne le PLANCHER du paquet
+# — Ubuntu 22.04, Debian 12, Mint 21, Pop!_OS 22.04, Fedora 36 et après. Jamais une image plus récente
+# sans le vouloir : les en-têtes d'une glibc 2.38+ redirigent `strtol`/`sscanf` vers `__isoc23_*`
+# (GLIBC_2.38), et un GCC 13 tire `GLIBCXX_3.4.32` ; `--inside` refuse tout ce qui dépasse
+# GLIBC_2.35 / GLIBCXX_3.4.30. Ce que 22.04 n'a pas : meson ≥ 1.3 (pip, version et empreinte
+# épinglées), un C++20 sûr (`g++-12` de jammy, qui garde la libstdc++ de 22.04), PipeWire ≥ 0.3.57
+# (la sortie pipewire de mpv est coupée : le son passe par PulseAudio, pipewire-pulse partout).
+# mpv exige Wayland ≥ 1.23 pour se CONSTRUIRE (22.04 a 1.20) : on le construit ici, pour l'édition
+# de liens seulement. Le seul symbole d'après 1.20 que libmpv importe
+# (`wl_display_create_queue_with_name`, jamais appelé par le contexte `wlhostvk`) est fourni au
+# paquet par `wl-compat.c` (`package.sh`) ; `--inside` refuse tout AUTRE symbole d'après 1.20.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="$(cd "$here/../../../.." && pwd)"
@@ -28,7 +34,11 @@ out="${TENTACLE_LINUX_DEPS:-${TENTACLE_DEPS_CACHE:-$HOME/.cache/tentacle-desktop
 sources="$out/sources"
 
 # L'image de construction, épinglée par empreinte.
-IMAGE="docker.io/library/ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391"
+IMAGE="docker.io/library/ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb"
+# meson par pip (22.04 a 0.61 ; mpv demande ≥ 1.3.0) : la version d'Ubuntu 24.04, roue épinglée par SHA-256.
+MESON_REQUIREMENT="meson==1.3.2 --hash=sha256:0ba4a71fbc060c44721c7b674807598c5af9ea51335073cae7a3e9a95b375c89"
+# Le plafond de ce que le paquet demande au système (le plancher des distributions visées).
+GLIBC_CEILING="2.35"; GLIBCXX_CEILING="3.4.30"
 # Les sources : <nom> <dépôt> <commit> — les versions de la chaîne macOS (`deps/paquet-deps.sh`,
 # `paquet-libs.sh`), plus Wayland pour l'édition de liens. Un commit git EST une empreinte du contenu.
 PINS="
@@ -84,24 +94,31 @@ inside() {
   export DEBIAN_FRONTEND=noninteractive
   # Un serveur muet ne fige pas la construction (vécu : 7 min sans un octet) : délai court, reprises.
   printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' >/etc/apt/apt.conf.d/80tentacle
-  # Les paquets `-dev` : le dépôt courant d'Ubuntu 24.04 (signé ; une LTS n'y reçoit que des
-  # correctifs), ou un instantané daté si TENTACLE_APT_SNAPSHOT le demande. L'instantané se sert en
+  # Les paquets `-dev` : le dépôt courant d'Ubuntu 22.04 (signé ; une LTS n'y reçoit que des
+  # correctifs), ou un instantané daté si TENTACLE_APT_SNAPSHOT le demande. L'apt de 22.04 n'a pas
+  # `--snapshot` : les sources sont réécrites vers snapshot.ubuntu.com. L'instantané se sert en
   # HTTPS et l'image n'a pas de certificats : apt vérifie alors TLS avec le magasin de l'hôte, monté
-  # en lecture seule, le temps d'installer ceux de l'instantané (ceux du dépôt courant le casseraient :
-  # une libssl plus récente que celle qu'attend sa libssl-dev).
-  local snap=()
+  # en lecture seule, le temps d'installer ceux de l'instantané.
+  local ca=()
   if [[ -n "${TENTACLE_APT_SNAPSHOT:-}" ]]; then
-    snap=(--snapshot "$TENTACLE_APT_SNAPSHOT")
-    { apt-get update -qq "${snap[@]}" -o Acquire::https::CAInfo=/run/host-ca.crt
-      apt-get install -y -qq --no-install-recommends "${snap[@]}" -o Acquire::https::CAInfo=/run/host-ca.crt \
-        ca-certificates; } >/dev/null
+    sed -i -E "s#https?://(archive|security)\.ubuntu\.com/ubuntu/?#https://snapshot.ubuntu.com/ubuntu/$TENTACLE_APT_SNAPSHOT/#" \
+      /etc/apt/sources.list
+    ca=(-o Acquire::https::CAInfo=/run/host-ca.crt)
+    { apt-get update -qq "${ca[@]}"
+      apt-get install -y -qq --no-install-recommends "${ca[@]}" ca-certificates; } >/dev/null
+    ca=()
   fi
-  apt-get update -qq "${snap[@]}"
-  apt-get install -y -qq --no-install-recommends "${snap[@]}" \
-    build-essential git ca-certificates pkg-config meson ninja-build cmake nasm python3 \
+  apt-get update -qq "${ca[@]}"
+  apt-get install -y -qq --no-install-recommends "${ca[@]}" \
+    build-essential gcc-12 g++-12 git ca-certificates pkg-config python3 python3-pip ninja-build cmake nasm \
     libssl-dev zlib1g-dev libbz2-dev libva-dev libdrm-dev libvulkan-dev libegl-dev libgl-dev \
     libass-dev liblcms2-dev libuchardet-dev libcurl4-openssl-dev libasound2-dev libpulse-dev \
-    libpipewire-0.3-dev libxkbcommon-dev libffi-dev libexpat1-dev libxml2-dev >/dev/null
+    libxkbcommon-dev libffi-dev libexpat1-dev libxml2-dev >/dev/null
+  printf '%s\n' "$MESON_REQUIREMENT" >/tmp/meson-requirements.txt
+  pip3 install -q --no-deps --require-hashes --only-binary :all: -r /tmp/meson-requirements.txt
+  # GCC 12 pour tout ce que meson et cmake construisent (le C++20 de libplacebo et de mpv) ; sa
+  # libstdc++ reste celle de 22.04 (GLIBCXX_3.4.30).
+  export CC=gcc-12 CXX=g++-12
   git config --global --add safe.directory '*'
   local logs="$out/logs"; mkdir -p "$logs"
   local multi; multi="lib/$(dpkg-architecture -qDEB_HOST_MULTIARCH)"
@@ -112,8 +129,8 @@ inside() {
     ninja -C /tmp/wl install
     meson setup /tmp/wlp "$sources/wayland-protocols" --prefix=/usr/local -Dtests=false
     ninja -C /tmp/wlp install
-    # Les en-têtes Vulkan du sous-module de libplacebo (FFmpeg demande ≥ 1.3.277, Ubuntu 24.04 a
-    # 1.3.275) : à la place de ceux de l'image, registre `vk.xml` compris.
+    # Les en-têtes Vulkan du sous-module de libplacebo (FFmpeg demande ≥ 1.3.277, Ubuntu 22.04 a
+    # 1.3.204) : à la place de ceux de l'image, registre `vk.xml` compris.
     cmake -S "$sources/libplacebo/3rdparty/Vulkan-Headers" -B /tmp/vkh -DCMAKE_INSTALL_PREFIX=/usr
     cmake --install /tmp/vkh
     ldconfig; } >"$logs/host-libs.log" 2>&1
@@ -142,10 +159,17 @@ bundle_and_check() {
           system) ;;
           bundle | fallback)
             local real dest="$b/lib"; [[ "$role" == bundle ]] || dest="$b/fallback"
-            real="$(ldconfig -p | awk -v s="$soname" '$1 == s { print $NF; exit }')"
+            # Jamais `exit` dans awk au bout d'un tube : ldconfig, coupé, sort en SIGPIPE (pipefail : 141).
+            real="$(ldconfig -p | awk -v s="$soname" '$1 == s && !found { print $NF; found = 1 }')"
             mkdir -p "$dest" && cp -L "$real" "$dest/$soname"
-            cp "/usr/share/doc/$pkgs/copyright" "$b/licenses/$pkgs.txt"
-            dpkg-query -W -f '${Package} ${Version} (source : ${source:Package} ${source:Version})\n' "$pkgs" >>"$b/packages.txt"
+            # Le paquet qui la porte : la première alternative installée (`libssl3t64 | libssl3`).
+            local pkg alt; pkg=""
+            for alt in ${pkgs//|/ }; do
+              [[ "$(dpkg-query -W -f '${Status}' "$alt" 2>/dev/null)" == *"ok installed" ]] && { pkg="$alt"; break; }
+            done
+            [[ -n "$pkg" ]] || { echo "$soname : aucun de « $pkgs » n'est installé dans l'image" >&2; exit 1; }
+            cp "/usr/share/doc/$pkg/copyright" "$b/licenses/$pkg.txt"
+            dpkg-query -W -f '${Package} ${Version} (source : ${source:Package} ${source:Version})\n' "$pkg" >>"$b/packages.txt"
             next+=" $dest/$soname" ;;
           *) echo "bibliothèque inconnue : $soname (demandée par $(basename "$file")) — à ranger dans system-libs.txt" >&2; exit 1 ;;
         esac
@@ -153,11 +177,18 @@ bundle_and_check() {
     done
     pending="$next"
   done
-  # Le plancher : la glibc la plus récente demandée ; et les symboles de Wayland 1.23 (voir l'en-tête).
-  local floor wl
+  # Le plancher : la glibc et la libstdc++ les plus récentes demandées, jamais au-dessus du plafond
+  # (voir l'en-tête) ; et les symboles de Wayland d'après 1.20 (1.21 : tags ; 1.22 : max_buffer_size,
+  # 1.23 : files nommées, délais).
+  local floor cxx wl
   floor="$(objdump -T "$prefix"/lib/*.so.* "$b"/lib/* "$b"/fallback/* | grep -oE 'GLIBC_[0-9.]+' | sort -uV | tail -1)"
-  wl="$(nm -D --undefined-only "$prefix/lib/libmpv.so.2" | awk '$2 ~ /^wl_(display_create_queue_with_name|display_dispatch_queue_timeout|display_dispatch_timeout|proxy_get_queue|proxy_get_display|event_queue_get_name|display_set_max_buffer_size)$/ { print $2 }' | sort | tr '\n' ' ')"
-  [[ "$wl" == "wl_display_create_queue_with_name " || -z "$wl" ]] || { echo "libmpv importe des symboles de Wayland 1.23 que wl-compat.c ne fournit pas : $wl" >&2; exit 1; }
+  cxx="$(objdump -T "$prefix"/lib/*.so.* "$b"/lib/* "$b"/fallback/* | grep -oE 'GLIBCXX_[0-9.]+' | sort -uV | tail -1)"
+  [[ "$(printf '%s\n' "GLIBC_$GLIBC_CEILING" "$floor" | sort -V | tail -1)" == "GLIBC_$GLIBC_CEILING" ]] || {
+    echo "la chaîne demande $floor : au-dessus du plancher visé (GLIBC_$GLIBC_CEILING)" >&2; exit 1; }
+  [[ -z "$cxx" || "$(printf '%s\n' "GLIBCXX_$GLIBCXX_CEILING" "$cxx" | sort -V | tail -1)" == "GLIBCXX_$GLIBCXX_CEILING" ]] || {
+    echo "la chaîne demande $cxx : au-dessus de la libstdc++ de 22.04 (GLIBCXX_$GLIBCXX_CEILING)" >&2; exit 1; }
+  wl="$(nm -D --undefined-only "$prefix/lib/libmpv.so.2" | awk '$2 ~ /^wl_(display_create_queue_with_name|display_dispatch_queue_timeout|display_dispatch_timeout|proxy_get_queue|proxy_get_display|event_queue_get_name|display_set_max_buffer_size|proxy_set_tag|proxy_get_tag)$/ { print $2 }' | sort | tr '\n' ' ')"
+  [[ "$wl" == "wl_display_create_queue_with_name " || -z "$wl" ]] || { echo "libmpv importe des symboles de Wayland d'après 1.20 que wl-compat.c ne fournit pas : $wl" >&2; exit 1; }
   { echo "Chaîne de lecture du bureau Tentacle TV pour Linux ($arch) — sources et offre des sources."
     echo
     echo "Construite par apps/desktop/packaging/linux/chain.sh (dépôt https://github.com/Knaox/Tentacle-TV,"

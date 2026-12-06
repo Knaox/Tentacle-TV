@@ -7,7 +7,7 @@
 #   AppDir/usr/bin/tentacle          l'app ;  AppDir/usr/bin/tentacle-update  l'assistant
 #   AppDir/usr/bin/libmpv.so.2       → ../lib : l'app cherche SA libmpv à côté de l'exécutable, avant tout
 #   AppDir/usr/lib/                  la chaîne de lecture LGPL (`chain.sh`), les bibliothèques embarquées et
-#                                    `libtentacle-wl-compat.so` (Wayland 1.22), chacune avec le RUNPATH
+#                                    `libtentacle-wl-compat.so` (Wayland < 1.23), chacune avec le RUNPATH
 #                                    `$ORIGIN` (aucun LD_LIBRARY_PATH)
 #   AppDir/tentacle.desktop, tentacle.png, .DirIcon, usr/share/{applications,icons,licenses,tentacle}
 #
@@ -102,7 +102,7 @@ else
     dest="$app/usr/lib"; [[ "$lib" != */bundle/fallback/* ]] || dest="$app/usr/lib/fallback"
     mkdir -p "$dest" && cp "$lib" "$dest/${soname:-$(basename "$lib")}"
   done
-  # Wayland 1.22 (Ubuntu 24.04) : le seul symbole de 1.23 que libmpv importe (`wl-compat.c`).
+  # Wayland < 1.23 (Ubuntu 22.04 et 24.04) : le seul symbole de 1.23 que libmpv importe (`wl-compat.c`).
   gcc -shared -fPIC -O2 -Wl,-soname,libtentacle-wl-compat.so -o "$app/usr/lib/libtentacle-wl-compat.so" \
     "$here/wl-compat.c" -lwayland-client
   patchelf --add-needed libtentacle-wl-compat.so "$app/usr/lib/libmpv.so.2"
