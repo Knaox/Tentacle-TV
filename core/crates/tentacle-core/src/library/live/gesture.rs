@@ -8,6 +8,9 @@
 //! mais il ne sait pas retirer un titre d'une liste ni l'y remettre — « vu »
 //! dans « Reprendre » laissait la carte, « Prochains épisodes » restait sur
 //! l'épisode d'avant (`WATCH_COMPOSED_PREFIXES`). Ces rangées-là se relisent.
+//!
+//! Une lecture de cet appareil arrêtée et prise par Jellyfin (`tell_stop`) fait de même pour
+//! « Reprendre » : c'est le rapporteur du suivi qui le dit.
 
 use super::relay::carousel_query_keys;
 use super::runtime::LiveState;
@@ -27,11 +30,29 @@ pub fn toggle_carousels(toggle: UserDataToggle) -> &'static [&'static str] {
     }
 }
 
+/// Les rangées qu'une lecture arrêtée change : « Reprendre » et « Prochains épisodes »
+/// (`continue_watching`), « Déjà visionné » quand elle est allée au bout.
+pub const STOP_CAROUSELS: [&str; 2] = ["continue_watching", "watched"];
+
 /// Dit aux clients les rangées qu'un geste abouti a changées. L'écho que
 /// Jellyfin enverra par la socket du compte (`UserDataChanged`) tombe alors
 /// dans la fenêtre des doublons du relais : la rangée ne se relit qu'une fois.
 pub fn tell_gesture(context: &CoreContext, user_id: &str, toggle: UserDataToggle) {
-    let carousels = toggle_carousels(toggle);
+    tell(context, user_id, toggle_carousels(toggle));
+}
+
+/// Une lecture de CET appareil vient de s'arrêter et Jellyfin a PRIS l'arrêt : « Reprendre » se
+/// relit maintenant, après lui (retours du 06/12). L'accueil qui revient du lecteur relit EN MÊME
+/// TEMPS que l'arrêt part, et peut lire l'état d'avant ; la socket du compte (direct) ou le
+/// `home:update` du serveur (retenu jusqu'à 5 s après les progressions) le rattrapaient, ou non.
+/// Le pendant de `useWatchStopInvalidation` du web, qui attend l'arrêt avant de relire.
+pub fn tell_stop(context: &CoreContext) {
+    if let Some(user_id) = context.session.user_id() {
+        tell(context, &user_id, &STOP_CAROUSELS);
+    }
+}
+
+fn tell(context: &CoreContext, user_id: &str, carousels: &[&str]) {
     let now = context.now_ms();
     context.with_state(|live: &mut LiveState| live.note_user_data(user_id, now));
     context.events.emit(&Event::Library(LibraryEvent::HomeUpdate {
