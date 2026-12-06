@@ -76,7 +76,7 @@ pnpm check:desktop                # fmt, zones, thème, clippy, essais — burea
 
 | Chemin | Quoi |
 |---|---|
-| `apps/desktop/` | TOUT le bureau Rust. Son espace cargo (`apps/desktop/Cargo.toml`, son verrou) : `crates/tentacle-gpui` (le binaire), `-kit` (composants, thème, verre, images, traductions embarquées), `-shell` (fenêtre, barre, routes, mises à jour), `-player` (mpv, surfaces, PiP, aperçus), `-browse`, `-detail`, `-accounts`, `-admin`, `-social`, `-extensions` (le pont des vues d'extension), `-octave`, `-offline` ; `vendor/gpui-pre-apple` (le rendu Metal de GPUI RETOUCHÉ pour le verre natif) ; `bench/`, `recette/`, `tools/` ; `run.sh` ; `packaging/` |
+| `apps/desktop/` | TOUT le bureau Rust. Son espace cargo (`apps/desktop/Cargo.toml`, son verrou) : `crates/tentacle-gpui` (le binaire), `-kit` (composants, thème, verre, images, traductions embarquées), `-shell` (fenêtre, barre, routes, mises à jour), `-player` (mpv, surfaces, PiP, aperçus), `-browse`, `-detail`, `-accounts`, `-admin`, `-social`, `-extensions` (le pont des vues d'extension), `-octave`, `-offline` ; `vendor/gpui-pre-apple` (le rendu Metal de GPUI RETOUCHÉ pour le verre natif) ; `vendor/gpui-pre-linux` (sa plateforme Linux, retouchée pour X11 : `vendor/README.md`) ; `bench/`, `recette/`, `tools/` ; `run.sh` ; `packaging/` |
 | `apps/desktop/crates/tentacle-client`, `apps/desktop/crates/tentacle-updater` | la façade typée du moteur (`ask(Intent) → Answer`, la SEULE porte des écrans vers les données) et la mise à jour du bureau (enveloppe signée, assistant de remplacement) — rangées avec le bureau, mais de l'espace cargo RACINE (celui du moteur : ses lints, ses essais, `check.sh --core`) ; l'espace du bureau les écarte (`exclude`) |
 | `core/` | le moteur Rust (`tentacle-core`, son habit natif, son module wasm), son contrat, ses cas de parité, ses outils — à la racine, à côté de `packages/` : il servira demain le web, le mobile et la TV |
 | `Cargo.toml`, `Cargo.lock` (racine) | l'espace du moteur, DÉRIVÉ de celui du clone (voir plus bas) ; `rust-toolchain.toml`, `rustfmt.toml` et `.cargo/config.toml` valent pour les DEUX espaces |
@@ -107,7 +107,7 @@ binaire : `tentacle-gpui --build-info`) — `Contents/Resources/` (macOS), à c�
 |---|---|---|
 | `macos` | UNE app universelle (arm64 HDR + MoltenVK ⊕ x86_64 SDR), signée pour le Mac App Store (`com.tentacle.mobile`), `.pkg` — chaque architecture se compile sur son runner, en même temps (`macos-slice`, `package.sh` en `TENTACLE_MAC_STAGE=slice`), puis `macos` les fusionne et signe (`assemble`) | test : TestFlight ; store : examen, mise en vente automatique |
 | `windows` | MSIX x64 (`DamienROUGE.Tentacle`), mise à jour par la fiche du Store | test : artefact ; store : soumission |
-| `linux` | `.deb` (`tentacle-tv`), AppDir `.tar.gz`, AppImage si `appimagetool` est épinglé | test : pré-version ; **store : refusé tant que `apps/desktop/packaging/linux/READY` manque** (pas encore de vidéo sous Linux) |
+| `linux` | `.deb` (`tentacle-tv`), AppDir `.tar.gz`, AppImage si `appimagetool` est épinglé | test : pré-version ; **store : refusé tant que `apps/desktop/packaging/linux/READY` manque** (Linux au cran dev seulement) |
 
 Les décisions qui restent à Damien (Developer ID ou Mac App Store, mise à jour intégrée et sa clé, formats Linux) : le
 rapport de la session `officiel` de la vague 4G (`DECISIONS.md`) ; les choix par défaut sont appliqués et réversibles.
@@ -140,6 +140,27 @@ dans le clone (sinon la synchronisation suivante l'efface) — les icônes de `a
 (`brand/generate-icons.py`, puis la copie dans le clone). Ce qui ne vit qu'ici : `package.json`, `.gitignore`, `.github/`
 (hors le flux), `.githooks/`, la doc, `brand/`.
 
+## Repères des retours du 05/12
+
+- **La mise à jour passe par la porte de sortie** : l'écran obligatoire et la pose ferment lecture, PiP, page qui joue et
+  séance Watch Together (`tentacle-gpui-shell/src/update_ui/settle.rs`, règle pure), puis la pose sort par `exit.rs` sous
+  Linux. L'avis paraît dès la lecture du flux (code `preparing`), sans attendre la copie prête.
+- **Une modale sous une scène** : une modale du kit ouverte hors d'une scène plein cadre (`Chrome::Stage` : lecteur,
+  bande-annonce) est suspendue — ni dessinée, ni au clavier — tant que la scène occupe la fenêtre, puis rendue avec son
+  focus (`kit/components/modal_stage.rs`) ; `modal::covers` dit une modale MONTRÉE (canal de banc : `modalShown`).
+- **Emoji sous Linux** : GPUI écarte toute police sans glyphe « m » (`cosmic_text_system::load_family`) ; la police
+  d'emoji embarquée en porte un, muet (`tools/emoji_font.py`). Un repli de police se prouve par
+  `theme/emoji_render_tests.rs` (le vrai système de texte, sans écran), jamais par `fc-list`.
+- **Chat Watch Together** : la pile des bulles (`tentacle-gpui-social/src/wt/bubbles/`, quatre au plus : messages — les
+  siens compris —, GIF animés par `kit::images::animated`, rafales d'emojis) ; écrire ou agir dans le chat retient les
+  commandes du lecteur (`kit/playback/controls_hold.rs`) ; au-delà du débit, le moteur retient réactions et GIF
+  (`watch_together/chat/outbox.rs`). Banc sans serveur : `/dev/chat` (`/bulle`, `/file`), menu DEBUG › « Bulles Watch
+  Together » (`TENTACLE_WT_BUBBLES_DEMO=loop|panel`).
+- **Pistes à l'ouverture** : `watchItem` remplace les pistes par défaut de Jellyfin par la résolution du serveur
+  Tentacle (`accounts/library_prefs/opening.rs`, 2,5 s au plus) ; un titre gardé prend sa préférence par `localTracks`
+  sur la copie de l'appareil (`tentacle_track_prefs` : photo, bibliothèques, file des gestes faits hors ligne, poussée
+  au retour du réseau par `libraryPrefsSync`).
+
 ## Ce qui n'est PAS fait (29/11/2026)
 
 - **Linux : la vidéo sous Wayland en DÉVELOPPEMENT seulement** (02/12/2026, Bazzite, KDE Plasma Wayland, NVIDIA) — une
@@ -153,12 +174,18 @@ dans le clone (sinon la synchronisation suivante l'efface) — les icônes de `a
   une table commune au processus, et GPUI plantait à l'image suivante (fermer une lecture = segfault) — d'où le
   correctif mpv `0005` : l'instance de `wlhostvk` est créée une fois et JAMAIS détruite ; et l'app sort par `_exit`
   (`tentacle-gpui/src/main.rs`) — les destructeurs du pilote plantaient sous un fil de mpv encore vivant.
-  **PiP** (décision de Damien du 02/12/2026 : la SUPERPOSITION) : une fenêtre `zwlr_layer_shell_v1`, couche « overlay »
-  (au-dessus de tout), posée dans un coin de l'écran ; la vidéo y est prêtée (la sous-surface change de parent).
-  Wayland ne laisse pas placer une fenêtre : ni ancrage à l'application (pas de bouton), ni glisser libre — un glisser
-  franc vers un autre coin rouvre la fenêtre là ; la molette règle la taille. GNOME n'a pas `layer-shell` : pas de PiP
-  (`pip_possible`). Banc `pip` : 15 cas sur 15. Restent : **X11** (la fenêtre s'ouvre, pas la vidéo), et la chaîne
-  dans la CI (le paquet prend encore la libmpv du système) — d'où `apps/desktop/packaging/linux/READY` toujours absent.
+  **PiP** (05/12, demande de Damien) : un seul mode, ancré DANS la fenêtre de l'app — ni bouton d'ancrage ni
+  superposition `layer-shell` ; la carte se pose où on la lâche, garde son écart au bord le plus proche quand la fenêtre
+  change (`tentacle_pip_docked_place`, règles pures `pip/docked_place.rs`) et ne déborde jamais (`docked::fit`).
+  **X11** (06/12) : la vidéo y est PEINTE par GPUI — mpv rend par son API de rendu OpenGL dans une texture RGBA8 (jamais
+  RGB8 : noire sous Mesa) d'un contexte EGL sans fenêtre, sinon par son rendu logiciel (jamais d'OpenGL logiciel),
+  `video/surface/linux_render.rs` ; SDR ; le PiP y est une carte dans la page (`pip/inpage.rs`). Mesuré : une image 1080p
+  coûte 0,5 ms en OpenGL contre 14,6 ms en logiciel, une 4K HDR ramenée en SDR 4,4 ms. Le code X11 de mpv est GPL :
+  `-Dx11` reste coupé (`deps.sh`). L'interface sous X11 et le paquet sont éprouvés par `apps/desktop/bench/x11/` (Xwayland
+  d'un KWin virtuel, Xvfb : openbox, xfwm4, sans gestionnaire, 96/144/192 dpi) et `apps/desktop/packaging/linux/distro-matrix.sh`
+  (conteneurs neufs, X11 et Wayland, AppImage et `.deb` : vert sur Ubuntu 24.04/25.10, Debian 13, Fedora 43/44, Arch,
+  Tumbleweed) ; sous le plancher (glibc 2.38) `AppRun` s'arrête en le disant. Reste la décision de livrer Linux au store
+  (`apps/desktop/packaging/linux/READY` toujours absent).
 - **Windows** : construit et empaqueté dans la vague 4D (machine virtuelle), jamais lancé sur une vraie machine
   (`apps/desktop/packaging/A-TESTER-WINDOWS.md`).
 - **Mac Intel** : la tranche x86_64 de l'app universelle n'a jamais tourné sur un vrai Mac Intel
