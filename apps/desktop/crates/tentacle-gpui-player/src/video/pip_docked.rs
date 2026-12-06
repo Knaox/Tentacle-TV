@@ -221,7 +221,18 @@ impl Player {
         let Some(pip) = self.inner.pip.as_ref() else {
             return;
         };
-        docked::remember_place(pip.place_at(&pip.card()), cx);
+        let (card, place) = (pip.card(), pip.place_at(&pip.card()));
+        // M-7 : la place lâchée au journal (`RUST_LOG=info`), une ligne par geste.
+        log::info!(
+            "PiP ancré, carte lâchée : {:.0},{:.0} {:.0}×{:.0} dans la zone {:.0}×{:.0}, place {place:?}",
+            card.x,
+            card.y,
+            card.width,
+            card.height,
+            pip.zone().width,
+            pip.zone().height
+        );
+        docked::remember_place(place, cx);
         self.show_card(cx);
     }
 

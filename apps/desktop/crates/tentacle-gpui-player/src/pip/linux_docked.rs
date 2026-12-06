@@ -72,6 +72,11 @@ impl PipWindow {
         pip
     }
 
+    /// La zone de la page (repère de la fenêtre de l'application).
+    pub fn zone(&self) -> Box2 {
+        self.area.get()
+    }
+
     /// La carte telle qu'elle est MONTRÉE (repère de la fenêtre de l'application).
     pub fn card(&self) -> Box2 {
         let ((x, y), (width, height)) = (self.origin.get(), self.shown.get());
