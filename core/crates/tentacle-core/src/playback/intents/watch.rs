@@ -43,13 +43,23 @@ pub enum PlaybackWatchAnswer {
     WatchEpisodes(Box<EpisodesPanel>),
 }
 
+/// Ce que l'ouverture d'un titre attend, au plus, des préférences de pistes du serveur Tentacle
+/// (trois lectures de front puis `/resolve`) : un serveur qui ne répond plus ne retient pas la
+/// lecture — passé ce délai, les pistes de Jellyfin restent, comme sans préférence. Chaque requête
+/// a sinon 15 s (`host/http.rs`).
+const OPENING_TRACKS_BUDGET_MS: u64 = 2_500;
+
 pub async fn handle(context: &CoreContext, intent: PlaybackWatchIntent) -> Result<PlaybackWatchAnswer, Refusal> {
     Ok(match intent {
         PlaybackWatchIntent::WatchItem { item_id } => {
             let mut item = load_watch_item(context, &item_id).await?;
             if crate::connectivity::offline_now(context) {
                 localize_watch_item(context, &mut item);
-            } else if let Some(tracks) = opening_tracks(context, &item_id, &item.item).await {
+            } else if let Ok(Some(tracks)) = context
+                .timers
+                .timeout(OPENING_TRACKS_BUDGET_MS, opening_tracks(context, &item_id, &item.item))
+                .await
+            {
                 apply_opening_tracks(&mut item, tracks);
             }
             PlaybackWatchAnswer::WatchItem(Box::new(item))
