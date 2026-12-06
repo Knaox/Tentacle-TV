@@ -6,6 +6,7 @@
 //! L'adhésion est PAR APPAREIL (`watchTogether.deviceMembership`) : le moteur ne livre la salle
 //! qu'aux appareils liés, et « ailleurs » aux autres — on affiche ce qu'il dit.
 mod affinity;
+mod bubbles;
 mod chat;
 mod detail_action;
 mod inbox;
@@ -48,6 +49,7 @@ impl Global for SeatHandle {}
 
 pub fn init(cx: &mut App) {
     chat::init(cx);
+    bubbles::init(cx);
     affinity::init(cx);
     detail_action::init(cx);
     let seat = cx.new(Seat::new);
@@ -182,6 +184,7 @@ impl Seat {
                 }
             }));
             chat::attach(cx);
+            bubbles::attach(cx);
             affinity::attach_global(cx);
         }
         if !available(cx) {
