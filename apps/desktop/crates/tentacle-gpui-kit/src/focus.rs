@@ -19,7 +19,8 @@ use crate::theme;
 
 actions!(focus, [FocusNext, FocusPrev]);
 
-/// Tab et ⇧Tab, pour toute la fenêtre (un champ qui veut la tabulation la prend avant).
+/// Tab et ⇧Tab, pour toute la fenêtre. Un champ qui veut la tabulation écoute l'ACTION `FocusNext` sur un parent
+/// (`completion`) : un `key_down` ne la voit jamais, GPUI joue les liaisons avant les écouteurs de touche.
 pub(crate) fn install(cx: &mut App) {
     cx.bind_keys([
         KeyBinding::new("tab", FocusNext, None),
