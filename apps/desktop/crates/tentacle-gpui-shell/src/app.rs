@@ -243,6 +243,8 @@ impl Render for ShellRoot {
             .relative()
             // La mesure de l'instantané : l'appui qui cause une navigation est daté ici, avant tout.
             .child(crate::nav_clock::input_probe())
+            // Le pointeur sorti de la fenêtre ne laisse rien « survolé » derrière lui (aperçu des cartes, 06/12).
+            .child(tentacle_gpui_kit::pointer_leave::leave_watch())
             .track_focus(&self.focus)
             .on_key_down(crate::nav_menu::slash_opens_search)
             .flex()
