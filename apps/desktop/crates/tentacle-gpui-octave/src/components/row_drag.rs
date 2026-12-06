@@ -1,9 +1,10 @@
 //! Réordonner une playlist en GLISSANT un titre — `listOrder/DragHandle.tsx`, `useRowDrag.ts` : la rangée entière se
 //! saisit (06/12), la POIGNÉE (⋮⋮, 20 × 32, révélée au survol, `cursor-grab`) le dit ; un clic sans mouvement lit.
-//! Lâché sur une autre rangée, le titre prend sa place et l'ordre COMPLET part par la file d'envoi (`order_outbox` →
-//! `reorderPlaylist` : l'ordre de la playlist Jellyfin), la page se relit. Une playlist partagée garde l'ordre de
-//! chacun (pas de poignée : `onJellyfinOrder` seulement hors partage). Le glisser part de l'ordre
-//! AFFICHÉ, quel que soit le tri : le tri passe à « Personnalisé », cet ordre glissé (`prefsAfterMove`, vague 4L).
+//! Lâché sur une autre rangée, le titre prend sa place : l'ordre du compte, et celui de la playlist Jellyfin par la
+//! file d'envoi (`order_outbox` → `reorderPlaylist`) quand elle est à soi, modifiable et non partagée
+//! (`onJellyfinOrder` seulement hors partage) ; suggestions d'Enrichir et titres en attente : `row_drag_plan`. Le
+//! glisser part de l'ordre AFFICHÉ, quel que soit le tri : le tri passe à « Personnalisé », cet ordre glissé
+//! (`prefsAfterMove`, vague 4L).
 
 use std::rc::Rc;
 
@@ -21,6 +22,17 @@ pub struct Reorder {
     pub entries: Vec<String>,
     /// Les clés de titre des mêmes entrées (le rejeu les retrouve quand Jellyfin réécrit la playlist).
     pub keys: Vec<String>,
+    /// L'ordre s'écrit aussi chez Jellyfin : une playlist à soi, modifiable, non partagée.
+    pub writes_jellyfin: bool,
+}
+
+impl Reorder {
+    /// La rangée `index` se saisit-elle ? Une suggestion d'Enrichir n'est pas dans la playlist : non.
+    pub fn movable(&self, index: usize) -> bool {
+        self.entries
+            .get(index)
+            .is_some_and(|entry| !crate::data::enrich::is_row(entry))
+    }
 }
 
 /// Ce que tient le glisser : le rang de la rangée prise, et son titre (l'étiquette qui suit le pointeur).
@@ -47,26 +59,27 @@ impl Render for DraggedRow {
     }
 }
 
-/// L'ordre après avoir pris `from` et l'avoir posé à la place de `to`.
-pub fn moved(entries: &[String], from: usize, to: usize) -> Option<Vec<String>> {
-    if from == to || from >= entries.len() || to >= entries.len() {
-        return None;
-    }
-    let mut order = entries.to_vec();
-    let entry = order.remove(from);
-    order.insert(to, entry);
-    Some(order)
-}
-
 fn send(reorder: &Reorder, from: usize, to: usize, cx: &mut App) {
-    let (Some(order), Some(keys)) = (moved(&reorder.entries, from, to), moved(&reorder.keys, from, to)) else {
+    let Some(plan) = super::row_drag_plan::plan(&reorder.entries, &reorder.keys, reorder.writes_jellyfin, from, to)
+    else {
         return;
     };
     // Par la file d'envoi de l'appareil : sans réseau, l'ordre attend et se rejoue au retour, fusionné.
-    let write = json!({ "kind": "playlistOrder", "playlistId": reorder.playlist, "entryIds": order,
-        "keys": keys, "base": reorder.keys });
-    crate::data::order_outbox::send(write, cx);
-    crate::data::list_view::moved_to_custom(&format!("playlist:{}", reorder.playlist), &keys, &reorder.keys, cx);
+    if let Some(order) = plan.jellyfin {
+        let write = json!({ "kind": "playlistOrder", "playlistId": reorder.playlist, "entryIds": order.entry_ids,
+            "keys": order.keys, "base": order.base });
+        crate::data::order_outbox::send(write, cx);
+    }
+    crate::data::list_view::moved_to_custom(&format!("playlist:{}", reorder.playlist), &plan.custom, &plan.base, cx);
+}
+
+/// La colonne de la poignée : la poignée, ou sa place vide sur une rangée qui ne se saisit pas (une suggestion).
+pub fn grip(reorder: &Reorder, id: &SharedString, index: usize, title: &str, reveal: f32) -> AnyElement {
+    if reorder.movable(index) {
+        handle(id, index, title, reveal)
+    } else {
+        div().w_5().flex_none().into_any_element()
+    }
 }
 
 /// La poignée d'une rangée (`reveal` : l'avancée du survol de la rangée).
@@ -98,6 +111,7 @@ pub fn handle(id: &SharedString, index: usize, title: &str, reveal: f32) -> AnyE
 /// qui ne paraît qu'au survol — saisir le titre ne faisait rien) ; un clic sans mouvement lit toujours (GPUI ne
 /// part en glisser qu'au-delà de 2 points). Elle reçoit aussi un titre glissé : un filet d'accent du côté où il se
 /// posera — au-dessus en montant, au-dessous en descendant (il prend la place de cette rangée) —, la place au lâcher.
+/// Une suggestion d'Enrichir n'est pas dans la playlist : elle ne se saisit pas, mais reçoit (`row_drag_plan`).
 pub fn drop_target(
     row: gpui::Stateful<gpui::Div>,
     index: usize,
@@ -109,15 +123,18 @@ pub fn drop_target(
         index,
         title: title.to_owned(),
     };
-    row.on_drag(dragged, |row, _, _, cx| cx.new(|_| row.clone()))
-        .drag_over::<DraggedRow>(move |style, dragged, _, _| {
-            if lands_below(dragged.index, index) {
-                style.border_b_2().border_color(accent)
-            } else {
-                style.border_t_2().border_color(accent)
-            }
-        })
-        .on_drop(move |dragged: &DraggedRow, _, cx| send(&reorder, dragged.index, index, cx))
+    let movable = reorder.movable(index);
+    row.when(movable, |row| {
+        row.on_drag(dragged, |row, _, _, cx| cx.new(|_| row.clone()))
+    })
+    .drag_over::<DraggedRow>(move |style, dragged, _, _| {
+        if lands_below(dragged.index, index) {
+            style.border_b_2().border_color(accent)
+        } else {
+            style.border_t_2().border_color(accent)
+        }
+    })
+    .on_drop(move |dragged: &DraggedRow, _, cx| send(&reorder, dragged.index, index, cx))
 }
 
 /// Le titre pris en `from`, lâché sur la rangée `to`, se pose-t-il SOUS elle ? (il prend sa place : en descendant,
@@ -128,26 +145,29 @@ pub fn lands_below(from: usize, to: usize) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::moved;
+    use super::lands_below;
+    use crate::components::row_drag_plan::plan;
+
+    fn custom(from: usize, to: usize) -> Option<Vec<String>> {
+        let keys: Vec<String> = ["a", "b", "c", "d"].iter().map(|s| (*s).to_owned()).collect();
+        plan(&keys, &keys, true, from, to).map(|plan| plan.custom)
+    }
 
     #[test]
     fn a_dragged_row_takes_the_place_of_the_one_it_lands_on() {
-        let entries: Vec<String> = ["a", "b", "c", "d"].iter().map(|s| (*s).to_owned()).collect();
-        assert_eq!(moved(&entries, 0, 2).unwrap(), ["b", "c", "a", "d"]);
-        assert_eq!(moved(&entries, 3, 0).unwrap(), ["d", "a", "b", "c"]);
-        assert_eq!(moved(&entries, 1, 1), None);
-        assert_eq!(moved(&entries, 9, 0), None);
+        assert_eq!(custom(0, 2).unwrap(), ["b", "c", "a", "d"]);
+        assert_eq!(custom(3, 0).unwrap(), ["d", "a", "b", "c"]);
+        assert_eq!(custom(1, 1), None);
+        assert_eq!(custom(9, 0), None);
     }
 
     #[test]
     fn le_filet_dit_ou_le_titre_se_pose() {
-        use super::lands_below;
-        let entries: Vec<String> = ["a", "b", "c", "d"].iter().map(|s| (*s).to_owned()).collect();
         // « a » lâché sur « c » (en descendant) : après « c », le filet sous « c ».
-        assert_eq!(moved(&entries, 0, 2).unwrap(), ["b", "c", "a", "d"]);
+        assert_eq!(custom(0, 2).unwrap(), ["b", "c", "a", "d"]);
         assert!(lands_below(0, 2));
         // « d » lâché sur « b » (en montant) : avant « b », le filet au-dessus de « b ».
-        assert_eq!(moved(&entries, 3, 1).unwrap(), ["a", "d", "b", "c"]);
+        assert_eq!(custom(3, 1).unwrap(), ["a", "d", "b", "c"]);
         assert!(!lands_below(3, 1));
     }
 }

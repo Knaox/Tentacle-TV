@@ -25,6 +25,7 @@ pub mod mix_play;
 pub mod mood_card;
 pub mod quick_add;
 pub mod row_drag;
+pub mod row_drag_plan;
 pub mod select_cell;
 pub mod selection;
 pub mod shelf_heart;
