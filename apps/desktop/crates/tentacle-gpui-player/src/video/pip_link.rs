@@ -120,6 +120,11 @@ impl Player {
     /// Réduit la lecture dans sa fenêtre PiP (ou change son mode et sa taille). La lecture et le HDR
     /// sont gardés : la couche change seulement de fenêtre.
     pub fn enter_pip(&mut self, request: PipRequest, labels: &PipLabels, cx: &mut Context<Self>) {
+        // Linux, vidéo peinte par GPUI (X11) : une carte dans la page, aucune fenêtre (`inpage_pip.rs`).
+        #[cfg(target_os = "linux")]
+        if self.enter_inpage_pip(&request, labels, cx) {
+            return self.publish(cx);
+        }
         #[cfg(any(target_os = "macos", windows))]
         {
             let open = self.inner.pip.as_mut();
@@ -194,6 +199,10 @@ impl Player {
 
     /// Ferme le PiP : la vidéo revient à sa place dans la fenêtre principale.
     pub fn exit_pip(&mut self, restore: bool, cx: &mut Context<Self>) {
+        #[cfg(target_os = "linux")]
+        if self.exit_inpage_pip(restore, cx) {
+            return;
+        }
         // Fermée sur place : sa largeur est retenue (au retour, `grow_back` l'a prise AVANT de l'agrandir).
         #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
         if let Some(pip) = self.inner.pip.as_ref().filter(|_| !restore) {

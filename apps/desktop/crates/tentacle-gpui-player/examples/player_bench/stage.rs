@@ -46,15 +46,20 @@ impl BenchStage {
 }
 
 impl Render for BenchStage {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let state = self.player.read(cx).state().clone();
         let position = state.position_seconds.unwrap_or(0.0);
+        // La vidéo PEINTE en carte PiP (X11) : la place de la scène se retire (dans l'app, la page du
+        // lecteur est quittée), la carte la peint — par les calques de racine, comme la coquille.
+        let in_card = state.pip_active && self.player.read(cx).diagnostics()["renderer"].is_object();
         div()
             .size_full()
             .relative()
             // L'attente : opaque tant que la première image n'est pas là (jamais l'image d'avant).
             .when(!state.started, |d| d.bg(rgb(0x0d0b13)))
-            .child(div().absolute().inset_0().child(video_slot(self.player.clone())))
+            .when(!in_card, |d| {
+                d.child(div().absolute().inset_0().child(video_slot(self.player.clone())))
+            })
             .child(
                 div()
                     .absolute()
@@ -70,5 +75,6 @@ impl Render for BenchStage {
                     .text_color(rgb(0xffffff))
                     .child(format!("banc du lecteur — {position:.1} s — {:?}", state.phase)),
             )
+            .children(tentacle_gpui_kit::layers::render(window, cx))
     }
 }

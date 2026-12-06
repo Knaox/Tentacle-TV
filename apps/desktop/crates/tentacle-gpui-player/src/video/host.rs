@@ -55,10 +55,14 @@ impl SurfaceHost {
     }
 
     /// Le PiP est-il possible ici ? Linux : sous Wayland, si le compositeur sait les fenêtres en
-    /// superposition (KDE, wlroots — pas GNOME) ; pas encore pour la vidéo peinte par GPUI (X11).
+    /// superposition (KDE, wlroots — pas GNOME) ; la vidéo peinte par GPUI (X11), toujours — une
+    /// carte dans la page (`pip/inpage.rs`).
     pub fn pip_possible(&self) -> bool {
         #[cfg(target_os = "linux")]
-        return self.anchor.as_ref().is_some_and(|anchor| anchor.layer_shell()) && linux_subsurface();
+        return match self.anchor.as_ref().filter(|_| linux_subsurface()) {
+            Some(anchor) => anchor.layer_shell(),
+            None => true,
+        };
         #[cfg(not(target_os = "linux"))]
         cfg!(any(target_os = "macos", windows))
     }

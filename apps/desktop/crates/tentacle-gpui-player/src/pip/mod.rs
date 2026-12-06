@@ -38,6 +38,9 @@ mod view_pull;
 pub mod docked;
 #[cfg(target_os = "linux")]
 pub mod flight;
+/// Linux, vidéo peinte par GPUI (X11) : le PiP est une carte dans la page (`inpage.rs`).
+#[cfg(target_os = "linux")]
+pub mod inpage;
 #[cfg(target_os = "linux")]
 mod linux_flight;
 #[cfg(target_os = "linux")]
