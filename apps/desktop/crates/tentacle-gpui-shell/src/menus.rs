@@ -48,6 +48,14 @@ const fn extra_fullscreen_keys() -> &'static [&'static str] {
     if cfg!(target_os = "linux") { &["f11"] } else { &[] }
 }
 
+/// Les touches de « Quitter » EN PLUS de `cmd-q`. Linux : Ctrl+Q, la touche des apps du bureau (GNOME,
+/// KDE) — l'app n'y a pas de barre de menus, et GPUI y lit `cmd-q` Super+Q, que Plasma prend pour son
+/// sélecteur d'activités : « Quitter » n'avait sinon aucune touche (relevé du banc X11, 06/12). macOS et
+/// Windows : rien de plus, inchangés.
+const fn extra_quit_keys() -> &'static [&'static str] {
+    if cfg!(target_os = "linux") { &["ctrl-q"] } else { &[] }
+}
+
 fn named(key: &str) -> String {
     i18n::tr_with(key, &[("name", APP_NAME.to_owned())])
 }
@@ -128,12 +136,27 @@ pub(crate) fn install(cx: &mut App) {
             .iter()
             .map(|key| KeyBinding::new(key, ToggleFullscreen, None)),
     );
+    cx.bind_keys(extra_quit_keys().iter().map(|key| KeyBinding::new(key, Quit, None)));
     set_menus(cx);
 }
 
 #[cfg(test)]
 mod tests {
-    use super::extra_fullscreen_keys;
+    use super::{extra_fullscreen_keys, extra_quit_keys};
+
+    #[test]
+    fn ctrl_q_quits_on_linux_and_nowhere_else() {
+        let keys = extra_quit_keys();
+        assert_eq!(keys.contains(&"ctrl-q"), cfg!(target_os = "linux"));
+        assert_eq!(
+            keys.is_empty(),
+            !cfg!(target_os = "linux"),
+            "macOS et Windows : inchangés"
+        );
+        for key in keys {
+            assert!(gpui::Keystroke::parse(key).is_ok(), "{key}");
+        }
+    }
 
     #[test]
     fn f11_toggles_fullscreen_on_linux_and_nowhere_else() {
