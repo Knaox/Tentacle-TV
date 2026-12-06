@@ -124,6 +124,8 @@ lto = false
 codegen-units = 16
 
 # Le rendu Metal de GPUI, RETOUCHÉ pour le verre natif (session `verre`, vague 4 suite) : la scène se
-# découpe en couches — la page, puis le vrai `NSGlassEffectView`, puis son contenu (`vendor/README.md`).
+# découpe en couches — la page, puis le vrai `NSGlassEffectView`, puis son contenu ; la plateforme Linux
+# de GPUI, retouchée pour X11 (la taille minimale à l'échelle de l'écran). Tout : `vendor/README.md`.
 [patch.crates-io]
 gpui-pre-apple = { path = "vendor/gpui-pre-apple" }
+gpui-pre-linux = { path = "vendor/gpui-pre-linux" }

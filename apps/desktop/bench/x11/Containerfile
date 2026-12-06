@@ -1,0 +1,16 @@
+# L'image du banc X11 « sans carte » : un Xvfb, deux gestionnaires de fenêtres X11 (openbox, sans
+# compositeur ; xfwm4, compositeur intégré), Vulkan LOGICIEL (lavapipe de Mesa) et les outils de
+# pilotage (xdotool, xclip, xprop, import). La Fedora du poste de construction (`rpm -E %fedora`) : le
+# binaire construit sur l'hôte s'y lance tel quel (même glibc). Rien de l'hôte n'est installé ni touché.
+#
+#   podman build --build-arg FEDORA=$(rpm -E %fedora) -t localhost/tentacle-x11-bench \
+#     -f apps/desktop/bench/x11/Containerfile apps/desktop/bench/x11
+ARG FEDORA=45
+FROM registry.fedoraproject.org/fedora:${FEDORA}
+RUN dnf -y install --setopt=install_weak_deps=False \
+      xorg-x11-server-Xvfb openbox xfwm4 xfconf dbus-daemon dbus-x11 \
+      xdotool xclip xprop xwininfo xdpyinfo xrdb setxkbmap xwd ImageMagick \
+      mesa-vulkan-drivers vulkan-loader vulkan-tools mesa-dri-drivers mesa-libEGL mesa-libGL \
+      libxkbcommon libxkbcommon-x11 libxcb freetype fontconfig libwayland-client libwayland-cursor \
+      dejavu-sans-fonts google-noto-color-emoji-fonts python3 procps-ng \
+    && dnf clean all

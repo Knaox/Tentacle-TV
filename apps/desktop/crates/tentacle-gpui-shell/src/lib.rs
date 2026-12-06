@@ -61,6 +61,8 @@ mod update;
 mod update_ui;
 mod vault;
 mod witness;
+#[cfg(target_os = "linux")]
+mod x11_scale;
 
 use gpui::{
     App, AppContext, Bounds, TitlebarOptions, WindowBackgroundAppearance, WindowBounds, WindowKind, WindowOptions,
@@ -258,6 +260,7 @@ fn open_main_window(launch: &Launch, cx: &mut App) {
             traffic_light_position: Some(point(px(16.0), px(13.0))),
         }),
         app_id: Some("tentacle-tv".into()), // Linux : relie la fenêtre à son `.desktop` (celui de CEF).
+        icon: platform::window_icon(),      // X11 : `_NET_WM_ICON` (les gestionnaires sans `.desktop`).
         ..Default::default()
     };
     #[cfg(target_os = "macos")]
