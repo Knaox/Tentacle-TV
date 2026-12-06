@@ -21,6 +21,11 @@ mod reco_shelf;
 /// La fraîcheur d'une rangée (le `staleTime` du web pour l'accueil).
 const FRESH: std::time::Duration = std::time::Duration::from_secs(30);
 
+/// La clé de cache des cartes d'une rangée (sa clé dans la mise en page).
+fn cache_key(row: &str) -> QueryKey {
+    QueryKey::new("home.row", &row.to_owned())
+}
+
 fn kind_of(source: HomeRowSource) -> Option<HomeRowKind> {
     Some(match source {
         HomeRowSource::Resume => HomeRowKind::Resume,
@@ -83,7 +88,7 @@ impl HomeRow {
         // L-7 : au lancement, les cartes du dernier contenu connu d'un trait (miroir du moteur).
         let cards = Resource::mirrored(
             cx,
-            QueryKey::new("home.row", &model.key),
+            cache_key(&model.key),
             super::mirror::row(&model.key),
             FRESH,
             |row: &mut Self| &mut row.cards,
@@ -114,6 +119,10 @@ impl HomeRow {
                     return;
                 };
                 if row.kind.is_some_and(|kind| kind.refreshed_by(query_keys)) {
+                    // La relecture ne réécrit pas le cache : la réponse d'avant n'y vaut plus rien. Sans
+                    // cet oubli, un accueil remonté dans les 30 s la resservait sans relire — « Reprendre »
+                    // revenait à l'état d'avant la lecture (retours du 06/12).
+                    engine::invalidate(cx, &cache_key(&row.model.key));
                     row.reload(cx);
                 }
             }),
