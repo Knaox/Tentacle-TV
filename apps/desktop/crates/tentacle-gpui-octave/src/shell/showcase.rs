@@ -46,7 +46,15 @@ impl Render for Showcase {
             .map(|m| mood_card(&mood(m), px(200.0), window, cx))
             .collect();
         let urls: Vec<String> = (1..=4).map(|n| format!("/api/music/artwork/vitrine-{n}")).collect();
-        let mosaic = playlist_artwork("octave-vitrine-mosaic", &urls, px(184.0), oc::RADIUS_ART, "Vitrine", cx);
+        let mosaic = playlist_artwork(
+            "octave-vitrine-mosaic",
+            &urls,
+            px(184.0),
+            px(184.0),
+            oc::RADIUS_ART,
+            "Vitrine",
+            cx,
+        );
         // La teinte d'une pochette chaude, comme celle de la capture 5.
         let tint = Some(Rgba {
             r: 0.36,

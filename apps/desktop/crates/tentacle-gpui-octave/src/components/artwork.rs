@@ -73,6 +73,8 @@ pub struct Artwork {
     id: ElementId,
     url: Option<String>,
     side: Pixels,
+    /// La taille de DÉCODAGE, quand elle n'est pas `side` (`decoded_at`).
+    decode: Option<Pixels>,
     corners: Corners<Pixels>,
     label: String,
     artist: bool,
@@ -86,12 +88,26 @@ impl Artwork {
             id: id.into(),
             url: url.filter(|url| !url.is_empty()).map(str::to_owned),
             side,
+            decode: None,
             corners: Corners::all(crate::theme::RADIUS_ART_SM),
             label: String::new(),
             artist: false,
             thumb: false,
             eager: false,
         }
+    }
+
+    /// Décodée à `side` (la taille de REPOS) quand la pochette s'anime : la taille de décodage est
+    /// dans la clé de l'image, une taille nouvelle à chaque image du survol la redemandait — l'aplat
+    /// d'attente la remplaçait, elle clignotait (06/12). Comme les cartes du catalogue (`display_size(rest)`).
+    pub fn decoded_at(mut self, side: Pixels) -> Self {
+        self.decode = Some(side);
+        self
+    }
+
+    /// La taille à laquelle l'image se décode (et se range au cache).
+    fn decode_side(&self) -> Pixels {
+        self.decode.unwrap_or(self.side)
     }
 
     pub fn radius(mut self, radius: Pixels) -> Self {
@@ -149,8 +165,9 @@ impl Artwork {
             .overflow_hidden()
             .bg(p.fill_soft);
         if let Some(url) = shown {
+            let decode = self.decode_side();
             let mut image = ImageBox::new(self.id, Some(url))
-                .display_size(size(self.side, self.side))
+                .display_size(size(decode, decode))
                 .corners(self.corners)
                 .placeholder(Placeholder::Color(p.fill_soft));
             if self.eager {
@@ -206,13 +223,23 @@ fn mosaic_corner(index: usize, radius: Pixels) -> Corners<Pixels> {
 
 /// La jaquette d'une playlist — `PlaylistArtwork.tsx` : 2 × 2 à partir de quatre images, sinon la
 /// première seule (ou le repli à son nom).
-pub fn playlist_artwork(id: &str, urls: &[String], side: Pixels, radius: Pixels, label: &str, cx: &mut App) -> Div {
+/// `rest` : sa taille de repos, celle du décodage quand `side` s'anime (`Artwork::decoded_at`).
+pub fn playlist_artwork(
+    id: &str,
+    urls: &[String],
+    side: Pixels,
+    rest: Pixels,
+    radius: Pixels,
+    label: &str,
+    cx: &mut App,
+) -> Div {
     if urls.len() < 4 {
         return Artwork::new(
             SharedString::from(format!("{id}-0")),
             urls.first().map(String::as_str),
             side,
         )
+        .decoded_at(rest)
         .radius(radius)
         .label(label)
         .render(cx);
@@ -225,6 +252,7 @@ pub fn playlist_artwork(id: &str, urls: &[String], side: Pixels, radius: Pixels,
         .map(|(index, url)| {
             // GPUI ne rogne pas un enfant au rayon de son parent : chaque case porte le rayon de SON coin (M-21).
             Artwork::new(SharedString::from(format!("{id}-{index}")), Some(url), half)
+                .decoded_at(rest / 2.0)
                 .corners(mosaic_corner(index, radius))
                 .label(label)
                 .thumb()
@@ -245,39 +273,5 @@ pub fn playlist_artwork(id: &str, urls: &[String], side: Pixels, radius: Pixels,
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn la_teinte_du_repli_est_stable() {
-        assert_eq!(fallback_tone("Daft Punk"), fallback_tone("Daft Punk"));
-        assert!((0..FALLBACK_TONES).contains(&fallback_tone("x")));
-    }
-
-    #[test]
-    fn chaque_case_d_angle_de_la_mosaique_prend_le_rayon_de_son_coin() {
-        let r = px(8.0);
-        assert_eq!(mosaic_corner(0, r).top_left, r);
-        assert_eq!(mosaic_corner(1, r).top_right, r);
-        assert_eq!(mosaic_corner(2, r).bottom_left, r);
-        assert_eq!(mosaic_corner(3, r).bottom_right, r);
-        // Les coins intérieurs restent carrés.
-        assert_eq!(mosaic_corner(0, r).bottom_right, px(0.0));
-        assert_eq!(mosaic_corner(3, r).top_left, px(0.0));
-    }
-
-    #[test]
-    fn un_article_ne_fait_pas_l_initiale() {
-        assert_eq!(initial_of("The Beatles"), "B");
-        assert_eq!(initial_of("Indochine"), "I");
-    }
-
-    #[test]
-    fn une_vignette_demande_sa_taille_au_coeur() {
-        assert_eq!(
-            sized("/api/music/artwork/a?tag=t", 128),
-            "/api/music/artwork/a?tag=t&size=128"
-        );
-        assert_eq!(sized("https://x.org/a.jpg", 128), "https://x.org/a.jpg");
-    }
-}
+#[path = "artwork_tests.rs"]
+mod tests;

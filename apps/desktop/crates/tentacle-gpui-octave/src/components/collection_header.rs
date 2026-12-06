@@ -141,6 +141,7 @@ pub fn collection_header_art(
             &header.id,
             &header.mosaic,
             px(224.0),
+            px(224.0),
             oc::RADIUS_ART_LG,
             &header.title,
             cx,

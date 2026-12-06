@@ -148,6 +148,7 @@ pub fn card<V: 'static>(
         url.as_deref(),
         art_side + extra * 2.0,
     )
+    .decoded_at(art_side)
     .label(label);
     art = if round {
         art.round().artist()
@@ -164,6 +165,7 @@ pub fn card<V: 'static>(
                 &format!("{key}-art"),
                 urls,
                 art_side + extra * 2.0,
+                art_side,
                 oc::RADIUS_ART,
                 &title,
                 cx,
