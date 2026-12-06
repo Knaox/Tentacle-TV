@@ -48,27 +48,29 @@ Tout le reste est **non éprouvé**. Une ligne par cas : le geste, puis l'attend
 - Node 22+, pnpm, Git (ceux du monorepo).
 - **Electron (Tentacle TV) fermé** si tu prends son profil (plus bas).
 
-## Construire et lancer (PowerShell, à la racine du dépôt)
+## Construire et lancer
 
-```powershell
-pnpm install --frozen-lockfile --ignore-scripts
-cd ui\styles; ..\..\node_modules\.bin\tailwindcss.cmd -c tailwind.config.ts -i input.css -o dist\tentacle.css --minify; cd ..\..
-cargo build --release -p tentacle-desktop --locked
-copy apps\desktop-cef\resources\windows\mpv\libmpv-2.dll target\release\
-.\target\release\tentacle-desktop.exe --user-data=$env:TEMP\tentacle-rust
+Le plus simple : l'artefact `tentacle-tv-msix` d'un run Windows de `desktop.yml` (le paquet du Store,
+`libmpv-2.dll` comprise), comme au geste W-3 plus bas. Construit sur ce PC (Git Bash, à la racine du
+dépôt, prérequis plus haut) :
+
+```bash
+TENTACLE_WINDOWS_FORMAT=zip bash apps/desktop/packaging/windows/package.sh
 ```
 
-- La feuille de styles (`ui\styles\dist\tentacle.css`) n'est PAS dans le dépôt : sans la deuxième
-  ligne, l'app s'ouvre sans aucun style (la construction le dit par un avertissement).
-- `libmpv-2.dll` : celle d'Electron et de la coquille CEF (déjà dans le dépôt, n'importe que des DLL
-  du système). Ailleurs : `$env:TENTACLE_LIBMPV="C:\chemin\libmpv-2.dll"`. Sans elle, l'app s'ouvre et
-  le lecteur dit « Lecture impossible » (attendu).
+puis, dans PowerShell :
+
+```powershell
+& "$env:USERPROFILE\.cache\tentacle-desktop\dist\windows-x64\Tentacle\Tentacle.exe" --user-data=$env:TEMP\tentacle-rust
+```
+
 - `--user-data=…` : un profil à part. Sans lui, l'app prend `%APPDATA%\com.tentacle.media`, CELUI
   d'Electron (même base du hors ligne, mêmes pochettes) — essaie d'abord à part.
-- La console reste ouverte à côté de la fenêtre (exécutable « console ») : c'est voulu pour ces
-  essais, elle porte le journal. **Si quelque chose casse, envoie sa sortie.** Pour la vidéo :
-  `$env:TENTACLE_VIDEO_TRACE="1"` avant de lancer.
-- Son coupé : `--mute`.
+- Le paquet est une application **fenêtrée** (06/12) : aucune console ne s'ouvre à côté. Le journal
+  s'écrit dans `<profil>\logs\tentacle-gpui.log` (ici `$env:TEMP\tentacle-rust\logs\tentacle-gpui.log`,
+  repris à chaque lancement), au niveau de `$env:RUST_LOG` (`warn` d'office, `info` pour plus) ; le
+  suivre en direct : `Get-Content -Wait <ce fichier>`. **Si quelque chose casse, envoie ce fichier.**
+  Une compilation de débogage (`cargo build`, sans `--release`) garde sa console.
 
 ## Socle : fenêtre, page, saisie
 
@@ -79,7 +81,7 @@ copy apps\desktop-cef\resources\windows\mpv\libmpv-2.dll target\release\
 | 3 | Glisser la fenêtre vers un écran d'une autre échelle | la page se remet à l'échelle de cet écran |
 | 4 | Redimensionner en tirant un bord, lentement puis vite | la page suit ; bords noirs au pire, jamais blancs ni transparents |
 | 5 | Agrandir, restaurer | la page remplit la fenêtre à chaque fois |
-| 6 | Se connecter (serveur Tentacle, puis Jellyfin direct) | la session tient ; quitter et relancer : toujours connecté (coffre : Gestionnaire d'identifiants, `tv.tentacle.desktop/…`) |
+| 6 | Se connecter (serveur Tentacle, puis Jellyfin direct) | la session tient ; quitter et relancer : toujours connecté (coffre : le fichier `tentacle-vault.json` du profil ; le Gestionnaire d'identifiants n'est pas encore porté) |
 | 7 | Taper dans la recherche (AZERTY) : `é è ç à`, `^` puis `e`, AltGr+0 (`@`) | les bons caractères |
 | 8 | Ctrl+A / C / V / X dans un champ, Entrée sur la connexion | comme dans Electron |
 | 9 | Molette d'un cran, pavé tactile à deux doigts | défilement continu |
@@ -188,7 +190,7 @@ $copie = "$env:TEMP\tentacle-reprise\com.tentacle.media"
 | W-1 | `Test-Path "$pkg\Local Storage\leveldb"`, puis `Test-Path "$env:APPDATA\com.tentacle.media"` | `True`, puis `False` le plus souvent (`True` : un reste de l'app Tauri d'avant — dis-le : la copie ci-dessous n'en prend alors qu'une part) |
 | W-2 | `robocopy $pkg $copie /E /XD Cache "Code Cache" GPUCache DawnGraphiteCache DawnWebGPUCache` | la copie, `downloads\` compris (sa taille : `"{0:N1} Go" -f ((Get-ChildItem $pkg -Recurse -File \| Measure-Object Length -Sum).Sum/1GB)`) |
 | W-3 | Le bureau Rust, dans `$rust` : l'artefact `tentacle-tv-msix` d'un run Windows de `desktop.yml` (`Copy-Item TentacleTV.msix t.zip; Expand-Archive t.zip .\tentacle-rust; $rust = ".\tentacle-rust"`), ou construit sur ce PC (prérequis plus haut ; Git Bash à la racine du dépôt : `TENTACLE_WINDOWS_FORMAT=zip bash apps/desktop/packaging/windows/package.sh`, puis `$rust = "$env:USERPROFILE\.cache\tentacle-desktop\dist\windows-x64\Tentacle"`) | `$rust` contient `Tentacle.exe`, `libmpv-2.dll`, `build-info.json` |
-| W-4 | `$env:RUST_LOG="info"; & "$rust\Tentacle.exe" --user-data=$copie` | la console dit `[reprise] profil repris : {… "electron":"read" … "session":"electron" … "failed":0 …}` ; l'app s'ouvre sur l'accueil, **sans écran de connexion** |
+| W-4 | `$env:RUST_LOG="info"; & "$rust\Tentacle.exe" --user-data=$copie` | le journal (`$copie\logs\tentacle-gpui.log`) dit `[reprise] profil repris : {… "electron":"read" … "session":"electron" … "failed":0 …}` ; l'app s'ouvre sur l'accueil, **sans écran de connexion** |
 | W-5 | Regarder | même serveur, même compte, **même profil de la Famille** en cours ; la langue, les préférences de pistes et les réglages d'Electron ; les nouveautés de la 1.50 une fois (Electron avait vu la 1.42) |
 | W-6 | Hors ligne | les titres gardés dans Electron sont listés et se lisent réseau coupé (un dossier des médias choisi ailleurs dans Electron reste le même) |
 | W-7 | Quitter, relancer la commande de W-4 | toujours connecté ; aucune nouvelle ligne `[reprise]` (une seule fois) |
