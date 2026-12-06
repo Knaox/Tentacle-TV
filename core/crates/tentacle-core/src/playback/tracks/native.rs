@@ -99,15 +99,21 @@ pub enum SubtitleSwitch {
     Wait,
 }
 
-fn canonical(code: &str) -> &str {
+/// Le code canonique de la langue PRIMAIRE : la région ou l'écriture d'une étiquette IETF tombent
+/// (« fr-CA », « fr-FR » → « fra »). mpv lit la langue étendue des MKV (`LanguageIETF`), Jellyfin
+/// n'en donne que le code ISO 639 (« fra ») : sans ce découpage, une piste « fr-FR » ne répondait à
+/// aucune piste française de Jellyfin, et la piste choisie (VFF, forcés) se reliait à sa voisine
+/// (VFQ, complets) — retours du 06/12.
+fn canonical(code: &str) -> String {
+    let primary = code.split(['-', '_']).next().unwrap_or(code).to_lowercase();
     LANGUAGE_CODE_GROUPS
         .iter()
-        .find(|group| group.contains(&code))
-        .and_then(|group| group.last().copied())
-        .unwrap_or(code)
+        .find(|group| group.contains(&primary.as_str()))
+        .and_then(|group| group.last())
+        .map_or(primary, |canonical| (*canonical).to_owned())
 }
 
-/// `langMatch` : deux codes de la même langue, toutes variantes ISO 639 confondues.
+/// `langMatch` : deux codes de la même langue, toutes variantes ISO 639 confondues, région comprise.
 pub fn lang_match(a: Option<&str>, b: Option<&str>) -> bool {
     match (a, b) {
         (Some(a), Some(b)) if !a.is_empty() && !b.is_empty() => a == b || canonical(a) == canonical(b),
