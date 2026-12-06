@@ -59,7 +59,7 @@ fn run(choice: &str, cx: &mut App) -> String {
         bubbles.demo_run += 1;
         bubbles.stack = super::rules::Stack::default();
         let now = bubbles.now();
-        bubbles.stack.ingest(Some("demo"), Vec::new(), true, now);
+        bubbles.stack.ingest(Some("demo"), Vec::new(), now);
         bubbles.changed(cx);
         let serial = bubbles.demo_run;
         cx.spawn(async move |bubbles, cx| {
@@ -73,7 +73,7 @@ fn run(choice: &str, cx: &mut App) -> String {
                             return false;
                         }
                         let now = bubbles.now();
-                        bubbles.stack.ingest(Some("demo"), vec![item], true, now);
+                        bubbles.stack.ingest(Some("demo"), vec![item], now);
                         bubbles.changed(cx);
                         true
                     });
