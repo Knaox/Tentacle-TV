@@ -55,10 +55,14 @@ impl SurfaceHost {
     }
 
     /// Le PiP est-il possible ici ? Linux : sous Wayland, si le compositeur sait les fenêtres en
-    /// superposition (KDE, wlroots — pas GNOME).
+    /// superposition (KDE, wlroots — pas GNOME) ; la vidéo peinte par GPUI (X11), toujours — une
+    /// carte dans la page (`pip/inpage.rs`).
     pub fn pip_possible(&self) -> bool {
         #[cfg(target_os = "linux")]
-        return self.anchor.as_ref().is_some_and(|anchor| anchor.layer_shell());
+        return match self.anchor.as_ref().filter(|_| linux_subsurface()) {
+            Some(anchor) => anchor.layer_shell(),
+            None => true,
+        };
         #[cfg(not(target_os = "linux"))]
         cfg!(any(target_os = "macos", windows))
     }
@@ -87,15 +91,15 @@ impl SurfaceHost {
             Some(Box::new(surface))
         }
         // Linux, Wayland : la sous-surface, si la libmpv chargée sait y dessiner (`wlhostvk`, le
-        // fork) — celle d'une distribution ne le sait pas.
+        // fork) — celle d'une distribution ne le sait pas. Sinon (X11, ou cette libmpv-là) : l'image
+        // de l'API de rendu de mpv, peinte par GPUI (`surface/linux_render.rs`).
         #[cfg(target_os = "linux")]
         {
-            let anchor = self.anchor.as_ref()?;
-            if !super::mpv::knows_wlhostvk() {
-                return None;
+            if let Some(anchor) = self.anchor.as_ref().filter(|_| linux_subsurface()) {
+                let surface = super::surface::WaylandSurface::create(anchor)?;
+                return Some(Box::new(surface));
             }
-            let surface = super::surface::WaylandSurface::create(anchor)?;
-            Some(Box::new(surface))
+            Some(Box::new(super::surface::RenderSurface::create()))
         }
         #[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
         None
@@ -122,6 +126,14 @@ impl SurfaceHost {
         let tx = self.events.clone().ok_or(CoreError::Mpv(-1))?;
         MpvCore::create(&options, observed, generation, tx)
     }
+}
+
+/// Linux, Wayland : la vidéo va-t-elle dans la sous-surface (la libmpv du fork, `wlhostvk`) ? Sinon
+/// l'image est peinte par GPUI — ce que le banc force par `TENTACLE_VIDEO_RENDER_API=1` (le chemin
+/// de X11 éprouvé sous Wayland).
+#[cfg(target_os = "linux")]
+fn linux_subsurface() -> bool {
+    super::mpv::knows_wlhostvk() && crate::hooks::bench_var("TENTACLE_VIDEO_RENDER_API").is_none_or(|v| v != "1")
 }
 
 /// Bancs : des options de mpv posées PAR-DESSUS celles du lecteur, pour comparer deux réglages sans

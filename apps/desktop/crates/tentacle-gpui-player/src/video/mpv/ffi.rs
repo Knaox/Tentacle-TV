@@ -100,7 +100,8 @@ pub struct mpv_node_list {
     pub keys: *mut *mut c_char,
 }
 
-/// API de rendu (`render.h`) — X11 seulement : mpv rend l'image en mémoire (`sw`).
+/// API de rendu (`render.h`) : mpv rend l'image en mémoire (`sw` : les aperçus) ou dans une texture
+/// OpenGL à nous (la vidéo sous X11, Mac Intel).
 #[repr(C)]
 pub struct mpv_render_context {
     _private: [u8; 0],

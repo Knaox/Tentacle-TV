@@ -1,6 +1,7 @@
 //! La PLACE de la vidéo dans l'arbre de GPUI : un élément transparent dont le cadre est lu à son
 //! `prepaint` (bornes en repère fenêtre, défilement compris) pour y poser la couche native, rangée
-//! SOUS la vue de GPUI. La page ne peint rien à cet endroit.
+//! SOUS la vue de GPUI. La page ne peint rien à cet endroit — sauf sous X11, où l'élément peint
+//! lui-même l'image de mpv (`surface/linux_render.rs`).
 
 use gpui::{Entity, IntoElement, Styled, canvas};
 
@@ -45,6 +46,7 @@ impl SlotHandle {
 /// La place de la vidéo de ce lecteur : à poser là où l'image doit paraître (elle prend toute la
 /// place que son parent lui donne). Sa couche suit ce cadre à chaque image dessinée.
 pub fn video_slot(player: Entity<Player>) -> impl IntoElement {
+    let painter = player.clone();
     canvas(
         move |bounds, _window, cx| {
             // Hors de tout rendu d'entité (phase `prepaint`) : le lecteur peut être tenu.
@@ -52,7 +54,14 @@ pub fn video_slot(player: Entity<Player>) -> impl IntoElement {
             #[cfg(target_os = "linux")]
             follow_window(&player, cx);
         },
-        |_, _, _, _| {},
+        // X11 : l'image de mpv peinte ICI, sous tout ce qui suit dans la scène (`linux_render.rs`).
+        move |bounds, _, window, cx| {
+            painter.update(cx, |player, cx| {
+                if let Some(surface) = player.inner.surface.as_deref_mut() {
+                    surface.paint(bounds, window, cx);
+                }
+            });
+        },
     )
     .size_full()
 }

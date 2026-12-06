@@ -92,6 +92,13 @@ pub fn ui_line(state: &PlayerState, surface: Option<&dyn VideoSurface>) -> Value
         "target": target,
     });
     if let (Some(surface), Some(fields)) = (surface, line.as_object_mut()) {
+        // X11 : ce qui rend l'image peinte par GPUI, ses images rendues et peintes.
+        if let Some((label, rendered, painted)) = surface.renderer() {
+            fields.insert(
+                "renderer".into(),
+                json!({ "label": label, "rendered": rendered, "painted": painted }),
+            );
+        }
         let color = surface.color_state();
         fields.insert(
             "layer".into(),

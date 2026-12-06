@@ -90,6 +90,12 @@ fn hdr_line(p: &Props, screen: ScreenHdr) -> (String, Option<bool>) {
             format!("NON — contenu {source} ramené en SDR ({target}) : tone-mapping"),
             Some(false),
         ),
+        // La sortie ne se dit pas (l'API de rendu de mpv, sous X11), mais l'écran est en SDR : le HDR
+        // n'y arrive pas, quoi que mpv rende — un NON sûr, pas une supposition.
+        HdrAnswer::UnknownTarget if screen == ScreenHdr::Off => (
+            format!("NON — contenu {source} ramené en SDR : l'écran est en SDR"),
+            Some(false),
+        ),
         HdrAnswer::UnknownTarget => (format!("INCONNU — contenu {source}, la sortie ne se dit pas"), None),
         HdrAnswer::UnknownNoImage => ("INCONNU — pas encore d'image".to_owned(), None),
     }
@@ -228,7 +234,9 @@ pub fn badge(source: Option<&str>, target: Option<&str>, screen: ScreenHdr) -> O
         (HdrAnswer::Yes, ScreenHdr::On) => ("HDR", BadgeTone::Good),
         // Le lecteur transmet du HDR, l'écran ne se lit pas : dit, sans le vert de la certitude.
         (HdrAnswer::Yes, ScreenHdr::Unknown) => ("HDR", BadgeTone::Unknown),
-        (HdrAnswer::Yes, ScreenHdr::Off) | (HdrAnswer::NoToneMapped, _) => ("HDR → SDR", BadgeTone::Warn),
+        (HdrAnswer::Yes | HdrAnswer::UnknownTarget, ScreenHdr::Off) | (HdrAnswer::NoToneMapped, _) => {
+            ("HDR → SDR", BadgeTone::Warn)
+        }
         (HdrAnswer::NoSdrContent, _) => ("SDR", BadgeTone::Plain),
         (HdrAnswer::UnknownTarget, _) => ("HDR ?", BadgeTone::Unknown),
     };

@@ -66,6 +66,16 @@ fn a_hdr_source_brought_down_is_a_no_and_an_unsaid_output_is_unknown() {
         )
     );
     assert!(line(&unsaid, "Sortie").1.starts_with("ne se dit pas"));
+    // Sortie non dite vers un écran en SDR (X11 : l'API de rendu ne dit pas sa cible) : NON, sûr.
+    let x11 = playback_section(&props(HDR10), ScreenHdr::Off);
+    assert_eq!(
+        line(&x11, "HDR"),
+        &(
+            "HDR".into(),
+            "NON — contenu pq ramené en SDR : l'écran est en SDR".into(),
+            Some(false)
+        )
+    );
 }
 
 #[test]
@@ -163,6 +173,11 @@ fn the_badge_reads_the_pair_and_the_screen_and_says_sdr_too() {
         Some(("HDR → SDR".into(), BadgeTone::Warn))
     );
     assert_eq!(label(Some("hlg"), None, on), Some(("HDR ?".into(), BadgeTone::Unknown)));
+    // X11 : la sortie ne se dit pas, l'écran est en SDR — ramené en SDR, jamais « HDR ? ».
+    assert_eq!(
+        label(Some("pq"), None, ScreenHdr::Off),
+        Some(("HDR → SDR".into(), BadgeTone::Warn))
+    );
     assert_eq!(label(None, None, on), None);
     // Du PQ vers un écran en SDR : ramené en SDR par le système. Écran non lu : « HDR », sans le vert.
     assert_eq!(

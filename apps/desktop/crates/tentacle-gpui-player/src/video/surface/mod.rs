@@ -3,7 +3,9 @@
 //! sur Mac INTEL, une `CAOpenGLLayer` à la même place (`macos_gl.rs` : sa libmpv n'a pas Vulkan).
 //! Windows : la chaîne de mpv sur une seconde cible DirectComposition, « en dessous » de celle de
 //! GPUI (`windows.rs`). Linux, Wayland : une sous-surface SOUS celle de la fenêtre, où mpv dessine
-//! par le contexte `wlhostvk` de la libmpv du fork (`linux_wayland.rs`) ; X11 : pas encore.
+//! par le contexte `wlhostvk` de la libmpv du fork (`linux_wayland.rs`) ; X11 (et une libmpv sans
+//! `wlhostvk`) : l'image de l'API de rendu de mpv, PEINTE par GPUI à la place de la vidéo
+//! (`linux_render.rs`).
 //! Tous les appels : fil de l'interface.
 
 #[cfg(windows)]
@@ -16,7 +18,11 @@ pub use windows::WinSurface;
 pub use windows_anchor::WindowAnchor;
 
 #[cfg(target_os = "linux")]
+mod linux_render;
+#[cfg(target_os = "linux")]
 mod linux_wayland;
+#[cfg(target_os = "linux")]
+pub use linux_render::RenderSurface;
 #[cfg(target_os = "linux")]
 pub use linux_wayland::{PipHost, WaylandSurface, WindowAnchor};
 
@@ -182,5 +188,12 @@ pub trait VideoSurface {
     /// La sortie vidéo de mpv pour cette surface.
     fn video_output(&self) -> &'static str {
         "gpu-next"
+    }
+    /// Linux, X11 : l'image de mpv PEINTE par GPUI dans le cadre de la place (`video_slot`, à sa
+    /// peinture). Ailleurs, la surface est native, sous la vue : rien à peindre.
+    fn paint(&mut self, _bounds: gpui::Bounds<gpui::Pixels>, _window: &mut gpui::Window, _cx: &mut gpui::App) {}
+    /// Diagnostic : ce qui rend l'image peinte par GPUI, ses images rendues et peintes (X11).
+    fn renderer(&self) -> Option<(&str, u64, u64)> {
+        None
     }
 }

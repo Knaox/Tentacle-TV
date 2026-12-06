@@ -1,13 +1,15 @@
 //! Les essais de la règle par plateforme (`platform.rs`).
 use super::*;
 
-const SYSTEM_NEEDS: [Need; 9] = [
+const SYSTEM_NEEDS: [Need; 11] = [
     Need::NativeGlass,
     Need::HdrSwitch,
     Need::UiCapture,
     Need::Video,
+    Need::HdrOutput,
     Need::MetalLayer,
     Need::WaylandVideo,
+    Need::PaintedVideo,
     Need::LayerShell,
     Need::DirectComposition,
     Need::ProcFs,
@@ -30,6 +32,7 @@ fn linux_wayland_shows_nothing_of_macos_or_windows() {
         [
             Need::UiCapture,
             Need::Video,
+            Need::HdrOutput,
             Need::WaylandVideo,
             Need::LayerShell,
             Need::ProcFs
@@ -45,19 +48,29 @@ fn linux_wayland_shows_nothing_of_macos_or_windows() {
 }
 
 #[test]
-fn linux_without_wayland_has_no_video_and_gnome_no_layer_shell() {
-    assert_eq!(held(PlatformTraits::bare(Os::Linux)), [Need::ProcFs]);
+fn linux_without_wayland_paints_its_video_in_sdr_and_gnome_has_no_layer_shell() {
+    // X11 : la vidéo peinte par GPUI, jamais de HDR (pas de passthrough), ni sous-surface ni PiP.
+    assert_eq!(
+        held(PlatformTraits::bare(Os::Linux)),
+        [Need::Video, Need::PaintedVideo, Need::ProcFs]
+    );
     let gnome = PlatformTraits {
         wayland: true,
         gnome: true,
         ..PlatformTraits::bare(Os::Linux)
     };
-    assert_eq!(held(gnome), [Need::Video, Need::WaylandVideo, Need::ProcFs]);
+    assert_eq!(
+        held(gnome),
+        [Need::Video, Need::HdrOutput, Need::WaylandVideo, Need::ProcFs]
+    );
 }
 
 #[test]
 fn macos_has_its_layer_and_the_glass_only_where_it_can_be_laid() {
-    assert_eq!(held(PlatformTraits::bare(Os::MacOs)), [Need::Video, Need::MetalLayer]);
+    assert_eq!(
+        held(PlatformTraits::bare(Os::MacOs)),
+        [Need::Video, Need::HdrOutput, Need::MetalLayer]
+    );
     let tahoe = PlatformTraits {
         native_glass: true,
         ui_capture: UiCapture::Offscreen,
@@ -65,7 +78,13 @@ fn macos_has_its_layer_and_the_glass_only_where_it_can_be_laid() {
     };
     assert_eq!(
         held(tahoe),
-        [Need::NativeGlass, Need::UiCapture, Need::Video, Need::MetalLayer]
+        [
+            Need::NativeGlass,
+            Need::UiCapture,
+            Need::Video,
+            Need::HdrOutput,
+            Need::MetalLayer
+        ]
     );
 }
 
@@ -73,13 +92,16 @@ fn macos_has_its_layer_and_the_glass_only_where_it_can_be_laid() {
 fn windows_has_its_switch_only_with_a_capable_screen() {
     assert_eq!(
         held(PlatformTraits::bare(Os::Windows)),
-        [Need::Video, Need::DirectComposition]
+        [Need::Video, Need::HdrOutput, Need::DirectComposition]
     );
     let hdr = PlatformTraits {
         hdr_switch: true,
         ..PlatformTraits::bare(Os::Windows)
     };
-    assert_eq!(held(hdr), [Need::HdrSwitch, Need::Video, Need::DirectComposition]);
+    assert_eq!(
+        held(hdr),
+        [Need::HdrSwitch, Need::Video, Need::HdrOutput, Need::DirectComposition]
+    );
 }
 
 #[test]

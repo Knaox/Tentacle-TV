@@ -20,6 +20,9 @@ mod ending;
 pub(crate) mod gpu_choice;
 mod host;
 mod inner;
+/// Linux, vidéo peinte par GPUI (X11) : son PiP, une carte dans la page.
+#[cfg(target_os = "linux")]
+mod inpage_pip;
 mod load;
 pub mod mpv;
 mod options;

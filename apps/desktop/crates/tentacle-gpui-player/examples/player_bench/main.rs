@@ -1,7 +1,7 @@
 //! Le BANC du lecteur (jamais livré) : une fenêtre GPUI transparente, le lecteur dessous, un
 //! habillage témoin dessus, et une épreuve écrite ligne à ligne sur la sortie standard.
 //!
-//! `TENTACLE_PLAYER_BENCH=<play|hdr|pip|preview|preview-decoder|seeks|mem|mem-switch|exact>` choisit l'épreuve ; `TENTACLE_PLAYER_FILE` le média
+//! `TENTACLE_PLAYER_BENCH=<play|hdr|pip|pip-inpage|preview|preview-decoder|seeks|mem|mem-switch|exact>` choisit l'épreuve ; `TENTACLE_PLAYER_FILE` le média
 //! (`preview` : `TENTACLE_PLAYER_MEDIA`, le dossier des médias de banc) ;
 //! `TENTACLE_BENCH_BACKGROUND=1` range la fenêtre hors de l'écran à 8 points près (jamais devant) ;
 //! `TENTACLE_BENCH_WINDOW=<largeur>x<hauteur>` : sa taille en points ;
@@ -11,6 +11,8 @@ mod gpu;
 mod mem;
 mod mem_switch;
 mod pip;
+#[cfg(target_os = "linux")]
+mod pip_inpage;
 mod play;
 mod preview;
 mod preview_decoder;
@@ -125,6 +127,8 @@ fn main() {
                 Ok("play") => play::start(handle, false, cx),
                 Ok("hdr") => play::start(handle, true, cx),
                 Ok("pip") => pip::start(handle, cx),
+                #[cfg(target_os = "linux")]
+                Ok("pip-inpage") => pip_inpage::start(handle, cx),
                 Ok("seeks") => seeks::start(handle, cx),
                 Ok("mem") => mem::start(handle, cx),
                 Ok("mem-switch") => mem_switch::start(handle, cx),

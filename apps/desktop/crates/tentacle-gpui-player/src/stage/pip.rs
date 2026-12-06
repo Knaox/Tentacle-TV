@@ -189,6 +189,9 @@ fn pip_title(playing: &super::Playing, cx: &gpui::App) -> String {
 pub(super) fn install(cx: &mut gpui::App) {
     space_in_app(cx);
     cover::register(cx);
+    // Linux, vidéo peinte par GPUI (X11) : la carte PiP dans la page.
+    #[cfg(target_os = "linux")]
+    crate::pip::inpage::register(cx);
 }
 
 /// Espace dans l'APPLICATION pendant le PiP (`PipControls.tsx`, `onAppKey`) : la fenêtre PiP ne

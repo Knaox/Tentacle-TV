@@ -98,10 +98,10 @@ pub fn system(ctx: &DebugContext, probes: &Probes, glass_on: bool, desktop: &str
             None,
         )
         .line_if(
-            !ctx.has(Need::Video),
+            ctx.has(Need::PaintedVideo),
             "vidéo",
-            "aucune surface sous X11 : la lecture demande Wayland",
-            Some(false),
+            "peinte par GPUI (API de rendu OpenGL de mpv) · SDR",
+            None,
         )
         .line_if(
             ctx.has(Need::WaylandVideo),

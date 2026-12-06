@@ -115,6 +115,10 @@ pub struct SurfaceFacts {
     /// macOS : la marge EDR de l'écran (maintenant, potentiel).
     pub edr: Option<(f64, f64)>,
     pub pip_possible: bool,
+    /// X11 : ce qui rend l'image peinte par GPUI (« OpenGL · … », « logiciel »), et ses images
+    /// rendues puis peintes.
+    pub renderer: String,
+    pub frames: Option<(u64, u64)>,
 }
 
 impl SurfaceFacts {
@@ -137,6 +141,10 @@ impl SurfaceFacts {
                 .as_array()
                 .and_then(|edr| Some((edr.first()?.as_f64()?, edr.get(1)?.as_f64()?))),
             pip_possible: player.supports_pip(),
+            renderer: line["renderer"]["label"].as_str().unwrap_or_default().to_owned(),
+            frames: line["renderer"]["rendered"]
+                .as_u64()
+                .zip(line["renderer"]["painted"].as_u64()),
         }
     }
 }
@@ -180,6 +188,26 @@ pub fn surface_section(ctx: &DebugContext, facts: &SurfaceFacts) -> DebugSection
             ctx.has(Need::DirectComposition),
             "montage",
             "cible DirectComposition sous la fenêtre",
+            None,
+        )
+        .line_if(
+            ctx.has(Need::PaintedVideo),
+            "montage",
+            "image de mpv peinte par GPUI (API de rendu) · SDR",
+            None,
+        )
+        .line_if(
+            !facts.renderer.is_empty(),
+            "rendu",
+            or_dash(&facts.renderer),
+            Some(!facts.renderer.starts_with("logiciel")),
+        )
+        .line_if(
+            facts.frames.is_some(),
+            "images rendues / peintes",
+            facts
+                .frames
+                .map_or_else(String::new, |(rendered, painted)| format!("{rendered} / {painted}")),
             None,
         )
         .line("cadre", frame, None)
