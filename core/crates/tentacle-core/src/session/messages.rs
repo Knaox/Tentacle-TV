@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::pairing::{PairingCode, PairingState, PairingVia};
+use super::remote::{AdminMessage, RemoteGesture};
 use super::route::JellyfinRouteView;
 use super::server_info::PublicInfo;
 use super::state::SessionView;
@@ -214,4 +215,10 @@ pub enum SessionEvent {
     /// La route vers Jellyfin a changé (direct ↔ relais).
     #[serde(rename = "jellyfinRoute")]
     JellyfinRoute { route: JellyfinRouteView },
+    /// Un tableau de bord commande le lecteur en cours de cet appareil (`remote.rs`).
+    #[serde(rename = "remote")]
+    Remote { gesture: RemoteGesture },
+    /// Un message de l'administrateur à afficher sur cet appareil (`remote.rs`).
+    #[serde(rename = "adminMessage")]
+    AdminMessage { message: AdminMessage },
 }

@@ -233,6 +233,10 @@ fn on_message(context: &CoreContext, socket: &Rc<dyn Socket>, message: &Value) -
                 carousels: vec!["notifications".to_owned()],
             }));
         }
+        // Un tableau de bord commande cet appareil, ou lui écrit (`session/remote.rs`).
+        Some("session:command" | "session:general" | "session:message") => {
+            crate::session::remote::tell(context, crate::session::remote::from_channel(message));
+        }
         Some("server:jellyfin") => {
             let state = message
                 .get("state")
