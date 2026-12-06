@@ -14,6 +14,10 @@ use super::plan::MARKER_KEY;
 use super::run;
 use crate::launch::{PRODUCTION_FOLDER, TRIAL_FOLDER};
 
+/// La même reprise sur un faux profil d'Electron SOUS WINDOWS (le paquet MSIX du Store).
+#[path = "windows_tests.rs"]
+mod windows;
+
 struct Scratch(PathBuf);
 
 impl Drop for Scratch {
