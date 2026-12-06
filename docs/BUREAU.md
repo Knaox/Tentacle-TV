@@ -106,7 +106,7 @@ binaire : `tentacle-gpui --build-info`) — `Contents/Resources/` (macOS), à c�
 | Cible | Paquet | Crans |
 |---|---|---|
 | `macos` | UNE app universelle (arm64 HDR + MoltenVK ⊕ x86_64 SDR), signée pour le Mac App Store (`com.tentacle.mobile`), `.pkg` — chaque architecture se compile sur son runner, en même temps (`macos-slice`, `package.sh` en `TENTACLE_MAC_STAGE=slice`), puis `macos` les fusionne et signe (`assemble`) | test : TestFlight ; store : examen, mise en vente automatique |
-| `windows` | MSIX x64 (`DamienROUGE.Tentacle`), mise à jour par la fiche du Store | test : artefact ; store : soumission |
+| `windows` | MSIX x64 (`DamienROUGE.Tentacle`, la même identité qu'Electron), mise à jour par la fiche du Store ; obligatoire : plancher `microsoftStore.minVersion` | test : artefact ; store : soumission (case `mandatory` : job `windows-floor`) |
 | `linux` | `.deb` (`tentacle-tv`), AppDir `.tar.gz`, AppImage si `appimagetool` est épinglé | test : pré-version ; **store : refusé tant que `apps/desktop/packaging/linux/READY` manque** (Linux au cran dev seulement) |
 
 Les décisions qui restent à Damien (Developer ID ou Mac App Store, mise à jour intégrée et sa clé, formats Linux) : le
@@ -160,6 +160,38 @@ dans le clone (sinon la synchronisation suivante l'efface) — les icônes de `a
   Tentacle (`accounts/library_prefs/opening.rs`, 2,5 s au plus) ; un titre gardé prend sa préférence par `localTracks`
   sur la copie de l'appareil (`tentacle_track_prefs` : photo, bibliothèques, file des gestes faits hors ligne, poussée
   au retour du réseau par `libraryPrefsSync`).
+
+## Repères des retours du 06/12
+
+- **La télécommande du tableau de bord** : « Sessions en direct » (Tentacle ou Jellyfin) commande le bureau qui lit. Le
+  moteur traduit le canal de session (`session:command`, `session:general`, `session:message`, avec un serveur) et la
+  socket du compte (`Playstate`, `GeneralCommand`, en direct) en `SessionEvent::Remote` ou `SessionEvent::AdminMessage`
+  (`core/…/session/remote.rs`, portage de `useSessionRemote.ts` et `generalMessage.ts`). Le lecteur applique le geste
+  par le moyeu des touches média (`tentacle-gpui-player/src/remote_control.rs`) ; le message paraît par-dessus tout
+  (`tentacle-gpui-shell/src/admin_message.rs`). En direct, le bureau se dit pilotable à chaque ouverture de la socket
+  (`/Sessions/Capabilities/Full`) : sans cela, Jellyfin le montre « non pilotable ».
+- **Les bulles du chat Watch Together paraissent partout** dans l'app, panneau ouvert ou non (`wt/bubbles/feed.rs` › `take`).
+- **Pistes : la langue primaire** — mpv lit la langue étendue des MKV (`fr-FR`, `fr-CA`), Jellyfin le code ISO (`fra`) :
+  une piste de Jellyfin se relie à celle de mpv par la langue primaire (`playback/tracks/native.rs` › `canonical`),
+  jamais par le code entier ; le titre gardé coupe la région comme `baseLang`. Tableau réel commun au moteur et au
+  TypeScript : `core/parity/playback/tracks.realStreams.cases.json`.
+- **« Reprendre » au retour du lecteur** : le moteur annonce `homeUpdate` (`continue_watching`, `watched`) quand
+  Jellyfin a PRIS l'arrêt (`library/live/gesture.rs` › `tell_stop`, appelé par `reporter/run.rs`) ; la veille en direct
+  démarre à la séance ouverte (`tentacle-gpui-shell/src/live_watch.rs`), pas au premier lecteur ; une rangée relue
+  oublie sa clé `home.row/<clé>`. Banc : pointeur HORS de la rangée (`rail/held.rs` la fige au survol).
+- **Octave, glisser un titre** : la rangée entière porte le glisser, la poignée reste ; le filet se pose du côté où le
+  titre arrive (`row_drag.rs` › `lands_below`).
+- **Tab dans un champ** : GPUI joue les liaisons avant les `key_down`, et `tab → FocusNext` (kit, sans contexte) passe
+  avant toute liaison de contexte : une barre qui veut Tab écoute l'action `FocusNext` sur un parent du champ et rend la
+  main quand il n'y a rien à prendre (`tentacle-gpui-kit/src/completion.rs`).
+- **Windows, de bout en bout** : le paquet du Store est le seul canal, avec l'identité d'Electron (famille
+  `DamienROUGE.Tentacle_nc896ct3kqbem`) — le passage d'Electron au bureau Rust est une mise à jour du Store, qui garde
+  `LocalCache`. Le profil d'Electron (`%APPDATA%\com.tentacle.media`, rangé par Windows dans
+  `…\Packages\<famille>\LocalCache\Roaming\`) est repris comme sous macOS, sans rien déchiffrer (Electron n'a jamais
+  appelé `safeStorage`) : essai `profile_import/windows_tests.rs`. L'obligatoire se dit par le plancher
+  `microsoftStore.minVersion` de `updates/store-versions.json` (cran store, case `mandatory`, job `windows-floor`, jamais
+  baissé). Le paquet livré est une application fenêtrée (`windows_subsystem`, sans console). Rien n'a encore tourné sur
+  un PC : gestes dans `A-TESTER-MISE-A-JOUR.md` et `A-TESTER-WINDOWS.md`.
 
 ## Ce qui n'est PAS fait (29/11/2026)
 
