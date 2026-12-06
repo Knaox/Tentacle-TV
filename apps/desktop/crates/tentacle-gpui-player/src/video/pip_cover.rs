@@ -37,6 +37,23 @@ impl Player {
         });
     }
 
+    /// Le PiP rend la lecture à l'application (« Revenir au lecteur », double clic, I) ou s'y range :
+    /// la fenêtre de l'application revient au premier plan, même réduite dans le Dock ou la barre
+    /// des tâches pendant que le PiP détaché jouait seul (retour de Damien du 06/12). GPUI la fait
+    /// ressortir (`makeKeyAndOrderFront` sous macOS, `SW_RESTORE` sous Windows) ; l'app passe devant
+    /// les autres, le PiP ne l'activant pas.
+    pub(crate) fn raise_page(cx: &mut App) {
+        // Un banc en arrière-plan ne passe jamais devant l'utilisateur.
+        if crate::hooks::background() {
+            return;
+        }
+        let Some(page) = PAGE.with(Cell::get) else { return };
+        cx.activate(true);
+        cx.defer(move |cx| {
+            let _ = page.update(cx, |_, window, _| window.activate_window());
+        });
+    }
+
     /// Le PiP a bougé ou changé de taille : la page redessine son cache à la nouvelle place.
     #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     pub(crate) fn refresh_page(cx: &mut App) {

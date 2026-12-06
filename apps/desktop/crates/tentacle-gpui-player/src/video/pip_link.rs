@@ -234,7 +234,10 @@ impl Player {
         }
         match signal {
             PipSignal::PointerIn => return Self::release_page_pointer(cx),
-            PipSignal::Action(PipAction::Restore) => return self.grow_back(cx),
+            PipSignal::Action(PipAction::Restore) => {
+                Self::raise_page(cx);
+                return self.grow_back(cx);
+            }
             PipSignal::Action(PipAction::Close) => return self.exit_pip(false, cx),
             PipSignal::Action(PipAction::TogglePlay) => {
                 if let Some(core) = &self.inner.core {
@@ -246,7 +249,13 @@ impl Player {
                 let end = self.state().duration_seconds.unwrap_or(f64::MAX);
                 self.seek(at.clamp(0.0, end), SeekMode::Exact);
             }
-            PipSignal::Action(PipAction::SetDocked(docked)) => self.retarget_pip(Some(docked), 1.0, cx),
+            PipSignal::Action(PipAction::SetDocked(docked)) => {
+                // Rangé dans l'application : elle revient au premier plan (le PiP s'y pose).
+                if docked {
+                    Self::raise_page(cx);
+                }
+                self.retarget_pip(Some(docked), 1.0, cx)
+            }
             PipSignal::Wheel(factor) => self.retarget_pip(None, factor, cx),
             PipSignal::Resized => self.pip_resized(cx),
             PipSignal::ResizeEnded => self.pip_resize_ended(cx),
