@@ -17,6 +17,7 @@ apps/desktop/bench/ask.py 5710 '{"op":"waitCalm"}' '{"op":"shot","path":"/tmp/x/
 | `go` | `route` | `route::navigate` (une adresse du web : `/library/abc?sort=name`) |
 | `back` | — | l'adresse d'avant ; `ok: false` s'il n'y en a pas |
 | `pointer` | `x`, `y` ou `find` ; `pressed` | déplace le pointeur (survol) ; `"pressed": true` : bouton gauche tenu (un glisser) |
+| `leave` | — | le pointeur SORT de la fenêtre (vers une autre fenêtre, vers le PiP), sans dernier mouvement : un `MouseExited` à la dernière place vue, comme quand la main part vite. `state.pointer` dit ensuite où GPUI croit le pointeur |
 | `down` / `up` | `x`, `y` ou `find` | appui / relâché du bouton gauche, seuls (le début et la fin d'un GLISSER) |
 | `click` | `x`, `y` ou `find` ; `count` (1) ; `button` (`right`) | clic gauche (2 = double clic), ou droit |
 | `wheel` | `x`, `y` ou `find` ; `dx`, `dy` ; `notch` ; `phase` | molette en points (`dy` négatif : vers le bas). Par défaut un déplacement PRÉCIS (pavé tactile ; `"phase": "started"` \| `"ended"` borne un geste, deux crans à plus de 28 ms font deux gestes) ; `"notch": true` : un cran de SOURIS (en lignes, sans verrou d'axe). Maj + molette = un `dx` (la plateforme la rend horizontale) |
@@ -32,6 +33,7 @@ Codes de refus (liste fermée) : `bad_json`, `bad_request`, `no_window`, `not_fo
 `timeout`, `closed`.
 
 - **Coordonnées** : en points, repère de la fenêtre (origine en haut à gauche, bandeau des feux compris).
+- **Fenêtre visée** : la page, sauf `"window": <n>` sur n'importe quelle requête — la n-ième fenêtre de l'app dans l'ordre de leur création (`1` : le PiP détaché ou ancré de macOS). Ses repères se lisent par `find` comme ceux de la page.
 - **Repères** : un élément se rend trouvable par `div().relative().children(bench::probe("zone.nom"))` ; les boutons du
   kit (`Button`, `IconButton`) le sont par leur identifiant. Inerte hors d'un banc.
 - **`shot`** exige un binaire construit avec la fonction `bench` (`--features bench`) ; sans elle : `no_capture`. Les
