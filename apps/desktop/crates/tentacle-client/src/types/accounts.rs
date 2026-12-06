@@ -33,9 +33,7 @@ pub use tentacle_core::accounts::playback_prefs::{
 pub use tentacle_core::accounts::account_actions::{
     AccountActionAnswer, AccountActionIntent, LinkedAccounts, PairedDevice,
 };
-pub use tentacle_core::accounts::library_prefs::{
-    LibraryPreference, LibraryPrefsAnswer, LibraryPrefsIntent, LibraryPrefsSyncReport, TrackLibrary,
-};
+pub use tentacle_core::accounts::library_prefs::{LibraryPreference, LibraryPrefsAnswer, LibraryPrefsIntent};
 // ── comptes : l'éditeur des rangées de l'accueil.
 pub use tentacle_core::accounts::home_rows::{HomeRowEntry, HomeRowsAnswer, HomeRowsIntent};
 pub use tentacle_core::library::home::layout::HomeRowDescriptor;
