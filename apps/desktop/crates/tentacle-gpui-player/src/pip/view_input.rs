@@ -1,6 +1,6 @@
 //! Les GESTES de la fenêtre PiP hors de ses boutons : un appui sur l'image (glisser la fenêtre ;
 //! ancrée, porter la carte — double clic : revenir au lecteur), la molette (la taille), Espace
-//! (pause). Chacun part au lecteur par le canal de la vue.
+//! (pause), I (revenir au lecteur). Chacun part au lecteur par le canal de la vue.
 
 use gpui::{Context, KeyDownEvent, MouseDownEvent, Pixels, ScrollDelta, ScrollEvent, Size, Window};
 
@@ -67,8 +67,14 @@ impl PipView {
     }
 
     pub(super) fn on_key(&mut self, event: &KeyDownEvent, _: &mut Window, _: &mut Context<Self>) {
-        if event.keystroke.key == "space" && !event.is_held {
-            self.send(PipAction::TogglePlay);
+        if event.is_held {
+            return;
+        }
+        match event.keystroke.key.as_str() {
+            "space" => self.send(PipAction::TogglePlay),
+            // I : revenir au lecteur, comme depuis l'application (`stage/pip/keys.rs`).
+            "i" if !event.keystroke.modifiers.modified() => self.send(PipAction::Restore),
+            _ => {}
         }
     }
 }

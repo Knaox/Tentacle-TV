@@ -11,12 +11,15 @@ use crate::contract::{PipMode, PipRequest};
 use crate::pip::PipLabels;
 
 mod cover;
+mod keys;
 
 /// Une lecture réduite en incrustation.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct PipSession {
     /// Le lecteur a QUITTÉ le plein écran pour le PiP : il y revient au retour.
     fullscreen: bool,
+    /// Le moment de la réduction : le I qui l'a demandée, encore tenu, ne la défait pas (`keys.rs`).
+    since: std::time::Instant,
 }
 
 /// Le ratio de départ de la fenêtre PiP (celui de l'image le remplace dès l'ouverture).
@@ -71,7 +74,10 @@ impl PlayerStage {
             }
             return;
         }
-        self.pip = Some(PipSession { fullscreen });
+        self.pip = Some(PipSession {
+            fullscreen,
+            since: std::time::Instant::now(),
+        });
         self.chrome.panel = None;
         #[cfg(windows)]
         watch_main_bounds(window, cx);
@@ -80,7 +86,7 @@ impl PlayerStage {
         }
         // La page revient « sans rien de focalisé » : le `body` de la référence est ici le focus
         // propre au PiP (la coquille reprendrait sinon le sien) ; Espace y met le PiP en pause
-        // (`space_in_app`), un clic sur un bouton ou un champ le lui retire.
+        // (`keys.rs`, où I revient au lecteur), un clic sur un bouton ou un champ le lui retire.
         window.focus(&self.pip_focus, cx);
         cx.notify();
     }
@@ -185,55 +191,14 @@ fn pip_title(playing: &super::Playing, cx: &gpui::App) -> String {
     }
 }
 
-/// Ce que le PiP pose dans l'application : Espace (pause), et le cache de la page sous lui (L-2).
+/// Ce que le PiP pose dans l'application : Espace (pause) et I (revenir au lecteur), et le cache de
+/// la page sous lui (L-2).
 pub(super) fn install(cx: &mut gpui::App) {
-    space_in_app(cx);
+    keys::install(cx);
     cover::register(cx);
     // Linux, vidéo peinte par GPUI (X11) : la carte PiP dans la page.
     #[cfg(target_os = "linux")]
     crate::pip::inpage::register(cx);
-}
-
-/// Espace dans l'APPLICATION pendant le PiP (`PipControls.tsx`, `onAppKey`) : la fenêtre PiP ne
-/// prend jamais le clavier (panneau non activant), c'est la fenêtre principale qui le reçoit.
-/// Comme la référence : seulement quand rien n'y a le focus — le focus propre au PiP, posé à la
-/// réduction (Espace active un bouton focalisé, s'écrit dans un champ), sans touche de modification, sans répétition, hors chargement. L'avis de GPUI
-/// ne dit pas la répétition : une Espace à moins de 250 ms de la précédente est écartée (tenue,
-/// elle se répète toutes les quelques dizaines de millisecondes).
-fn space_in_app(cx: &mut gpui::App) {
-    let last = std::cell::Cell::new(None::<std::time::Instant>);
-    cx.observe_keystrokes(move |event, window, cx| {
-        let key = &event.keystroke;
-        if key.key == "space" {
-            let now = std::time::Instant::now();
-            let repeat = last
-                .replace(Some(now))
-                .is_some_and(|at| now - at < std::time::Duration::from_millis(250));
-            if repeat {
-                return;
-            }
-        }
-        if key.key != "space" || key.modifiers.modified() || event.action.is_some() {
-            return;
-        }
-        let stage = super::stage(cx);
-        if window.focused(cx).as_ref() != Some(&stage.read(cx).pip_focus) {
-            return;
-        }
-        let ready = stage
-            .read(cx)
-            .playing
-            .as_ref()
-            .filter(|_| stage.read(cx).in_pip())
-            .map(|playing| {
-                let state = playing.player.read(cx).state();
-                state.started && !state.buffering
-            });
-        if ready == Some(true) {
-            stage.update(cx, |stage, cx| stage.toggle_pause(cx));
-        }
-    })
-    .detach();
 }
 
 /// Linux : la hauteur du bandeau de la fenêtre au-dessus du lecteur, en points.

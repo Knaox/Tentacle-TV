@@ -1,8 +1,8 @@
 //! Les ENTRÉES du lecteur : le clavier (`useDesktopPlayerShortcuts`) et le pointeur.
 //!
 //! Espace : lecture / pause · ← / → : −10 s / +30 s · F : plein écran · N / P : épisode suivant /
-//! précédent · I : incrustation · Échap : ferme un menu, sinon quitte le plein écran, sinon quitte
-//! la lecture.
+//! précédent · I : incrustation (et, réduit, retour au lecteur : `pip/keys.rs`) · Échap : ferme un
+//! menu, sinon quitte le plein écran, sinon quitte la lecture.
 
 use gpui::{ClickEvent, Context, KeyDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Window};
 
@@ -68,7 +68,12 @@ impl PlayerStage {
             KeyIntent::Skip(delta) => self.skip_by(delta, cx),
             KeyIntent::Fullscreen => self.toggle_fullscreen(window, cx),
             KeyIntent::Episode { next } => self.go_episode(next, cx),
-            KeyIntent::Reduce => self.reduce(window, cx),
+            // Tenue, la touche se répète : une seule réduction (I revient ensuite au lecteur, `pip/keys.rs`).
+            KeyIntent::Reduce => {
+                if !event.is_held {
+                    self.reduce(window, cx);
+                }
+            }
             KeyIntent::Escape => {
                 if self.chrome.panel.take().is_some() {
                     cx.notify();
