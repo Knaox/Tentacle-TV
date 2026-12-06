@@ -241,8 +241,6 @@ impl Player {
             PipSignal::Wheel(factor) => self.retarget_pip(None, factor, cx),
             PipSignal::Resized => self.pip_resized(cx),
             PipSignal::ResizeEnded => self.pip_resize_ended(cx),
-            #[cfg(target_os = "linux")]
-            PipSignal::Dragged(dx, dy) => self.pip_dragged(dx, dy, cx),
             #[cfg(any(target_os = "linux", target_os = "macos"))]
             PipSignal::Carry(x, y) => self.pip_carried(x, y, cx),
             #[cfg(any(target_os = "linux", target_os = "macos"))]
@@ -254,7 +252,7 @@ impl Player {
             #[cfg(target_os = "macos")]
             PipSignal::Moved => self.push_pip_grips(cx),
             #[cfg(not(target_os = "linux"))]
-            PipSignal::Dragged(..) | PipSignal::Configured(..) => {}
+            PipSignal::Configured(..) => {}
             #[cfg(not(any(target_os = "linux", target_os = "macos")))]
             PipSignal::Carry(..) | PipSignal::Dropped | PipSignal::Pull { .. } => {}
             #[cfg(not(target_os = "macos"))]

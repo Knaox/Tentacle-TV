@@ -1,17 +1,16 @@
-//! L'épreuve « PiP », la PLACE (Linux). ANCRÉE (le défaut) : la carte vit dans la fenêtre du banc
-//! — la main la porte où elle veut, jamais hors de la fenêtre ; sa place est retenue ; fenêtre
-//! redimensionnée, elle la suit ; le bouton d'ancrage la détache (superposition dans un coin de
-//! l'écran) puis l'épingle de nouveau. FLOTTANTE (`TENTACLE_PIP_MODE=floating`) : un glisser franc
-//! la rouvre dans un autre coin. Et le stockage d'appareil du banc (`TENTACLE_PIP_STORE`).
+//! L'épreuve « PiP », la PLACE (Linux, un seul mode : ancré). La carte vit dans la fenêtre du banc
+//! — la main la pose EXACTEMENT où elle la lâche, jamais hors de la fenêtre ; sa place est retenue
+//! (l'écart au bord le plus proche, `docked.rs`) ; fenêtre redimensionnée, elle suit ce bord, et
+//! une fenêtre plus petite qu'elle la rétrécit sans qu'elle déborde ; « détacher » ne fait rien.
+//! Et le stockage d'appareil du banc (`TENTACLE_PIP_STORE`).
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use gpui::{App, AsyncApp, WindowHandle, px, size};
 use tentacle_gpui_kit::device::DeviceStore;
-use tentacle_gpui_player::contract::PipMode;
 use tentacle_gpui_player::pip::geometry::PipFrame;
-use tentacle_gpui_player::pip::{PipAction, docked, rules};
+use tentacle_gpui_player::pip::{docked, rules};
 use tentacle_gpui_player::video::Player;
 
 use super::resize::Bench;
@@ -77,20 +76,18 @@ pub fn watch_home(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp) {
     });
 }
 
-pub async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut Report, w: f64, load_id: u64) {
+pub async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut Report, load_id: u64) {
     let mut b = Bench::new(handle, cx);
-    match b.docked {
-        true => carried(&mut b, report, load_id).await,
-        false => corner(&mut b, report, w, load_id).await,
-    }
+    carried(&mut b, report).await;
+    super::place_more::run(&mut b, report, load_id).await;
 }
 
-fn layer(b: &mut Bench<'_>) -> serde_json::Value {
+pub(super) fn layer(b: &mut Bench<'_>) -> serde_json::Value {
     let read = b.handle.update(b.cx, |s, _, cx| s.player.read(cx).diagnostics());
     read.expect("fenêtre fermée")
 }
 
-fn playing(b: &mut Bench<'_>) -> (bool, u64, f64) {
+pub(super) fn playing(b: &mut Bench<'_>) -> (bool, u64, f64) {
     let read = b.handle.update(b.cx, |s, _, cx| {
         let state = s.player.read(cx).state().clone();
         (state.pip_active, state.load_id, state.position_seconds.unwrap_or(0.0))
@@ -99,14 +96,14 @@ fn playing(b: &mut Bench<'_>) -> (bool, u64, f64) {
 }
 
 /// La fenêtre du banc : sa taille, en points.
-fn window_size(b: &mut Bench<'_>) -> (f64, f64) {
+pub(super) fn window_size(b: &mut Bench<'_>) -> (f64, f64) {
     let read = b.handle.update(b.cx, |_, window, _| window.viewport_size());
     let size = read.expect("fenêtre fermée");
     (f64::from(f32::from(size.width)), f64::from(f32::from(size.height)))
 }
 
-/// ANCRÉE : la carte se porte dans la fenêtre, n'en sort pas, la suit, se détache et se rattache.
-async fn carried(b: &mut Bench<'_>, report: &mut Report, load_id: u64) {
+/// La carte se porte dans la fenêtre, n'en sort pas, la suit.
+async fn carried(b: &mut Bench<'_>, report: &mut Report) {
     let (inset, frame) = (PipFrame::of_platform().inset(), PipFrame::of_platform());
     let margin = rules::MARGIN + 4.0 - frame.shadow;
     let (zone, f0) = (window_size(b), b.frame());
@@ -123,8 +120,8 @@ async fn carried(b: &mut Bench<'_>, report: &mut Report, load_id: u64) {
             && l1["frame"][1].as_f64() == Some(f1.1 + inset),
         format!("{f0:?} → {f1:?}, couche {}", l1["frame"]),
     );
-    let spot = b.cx.update(|cx| docked::remembered(cx));
-    report.fact("place_retenue (part de la course, x / y)", format!("{spot:?}"));
+    let place = b.cx.update(|cx| docked::remembered_place(cx));
+    report.fact("place_retenue (bord tenu, écart)", format!("{place:?}"));
     // Très loin dehors : elle s'arrête à la marge de la fenêtre, de chaque côté.
     let f = b.frame();
     b.pull((f.0 + f.2 * 0.3, f.1 + f.3 * 0.75), (-6000.0, -4000.0), 10)
@@ -158,74 +155,4 @@ async fn carried(b: &mut Bench<'_>, report: &mut Report, load_id: u64) {
     );
     followed(b, zone);
     pause(b.cx, 900).await;
-    // Le bouton d'ancrage : détachée (la superposition, repère de l'ÉCRAN), puis épinglée de nouveau.
-    let press = |b: &mut Bench<'_>, docked: bool| {
-        let _ = b.handle.update(b.cx, |s, _, cx| {
-            s.player
-                .update(cx, |p, cx| p.pip_press(PipAction::SetDocked(docked), cx))
-        });
-    };
-    let mode = |b: &mut Bench<'_>| {
-        let read = b.handle.update(b.cx, |s, _, cx| s.player.read(cx).pip_mode());
-        read.expect("fenêtre fermée")
-    };
-    press(b, false);
-    pause(b.cx, 900).await;
-    let (floating, away, p1) = (mode(b), layer(b), playing(b));
-    pause(b.cx, 900).await;
-    let p2 = playing(b);
-    report.check(
-        "détacher : le PiP passe en superposition, même ouverture, la lecture continue",
-        floating == Some(PipMode::Floating)
-            && away["frame"][0].as_f64() == Some(inset)
-            && p1.0
-            && p1.1 == load_id
-            && p2.2 > p1.2 + 0.5,
-        format!("{floating:?}, couche {}, {:.2} → {:.2} s", away["frame"], p1.2, p2.2),
-    );
-    press(b, true);
-    pause(b.cx, 900).await;
-    let (again, back, card, p3) = (mode(b), layer(b), b.frame(), playing(b));
-    pause(b.cx, 900).await;
-    let p4 = playing(b);
-    report.check(
-        "épingler : le PiP revient dans la fenêtre, à sa place, même ouverture, la lecture continue",
-        again == Some(PipMode::Docked)
-            && back["frame"][0].as_f64() == Some(card.0 + inset)
-            && (card.0 + card.2 - (zone.0 - margin)).abs() < 1.0
-            && p3.1 == load_id
-            && p4.2 > p3.2 + 0.5,
-        format!(
-            "{again:?}, carte {card:?}, couche {}, {:.2} → {:.2} s",
-            back["frame"], p3.2, p4.2
-        ),
-    );
-}
-
-/// FLOTTANTE : un glisser franc vers le coin opposé — la fenêtre (en superposition, immobile) est
-/// ROUVERTE en haut à gauche ; la vidéo la suit, la lecture continue, rien n'est rechargé.
-async fn corner(b: &mut Bench<'_>, report: &mut Report, w: f64, load_id: u64) {
-    let before_drag = b.frame();
-    let _ = b.handle.update(b.cx, |s, _, cx| {
-        s.player.update(cx, |p, cx| p.pip_drag(-4000.0, -3000.0, cx))
-    });
-    pause(b.cx, 1200).await;
-    let (moved, frame, st) = (b.frame(), layer(b), playing(b));
-    report.check(
-        "glisser vers l'autre coin : la fenêtre PiP y est rouverte",
-        moved.0 < before_drag.0 && moved.1 < before_drag.1 && moved.0 < 100.0 && moved.1 < 100.0,
-        format!("{before_drag:?} → {moved:?}"),
-    );
-    report.check(
-        "la vidéo a suivi la fenêtre rouverte, même ouverture",
-        frame["frame"][2].as_f64() == Some(w) && st.0 && st.1 == load_id,
-        format!("couche {} px {}", frame["frame"], frame["pixels"]),
-    );
-    pause(b.cx, 1000).await;
-    let after = playing(b);
-    report.check(
-        "la lecture continue après le changement de coin",
-        after.2 > st.2 + 0.6,
-        format!("{:.2} → {:.2} s", st.2, after.2),
-    );
 }

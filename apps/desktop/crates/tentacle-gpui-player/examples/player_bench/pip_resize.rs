@@ -29,7 +29,7 @@ pub async fn prepare(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp) {
     let _ = handle.update(cx, |stage, window, cx| stage.renew_player(window, cx));
 }
 
-type Frame = (f64, f64, f64, f64);
+pub type Frame = (f64, f64, f64, f64);
 
 pub(super) struct Bench<'a> {
     pub handle: WindowHandle<BenchStage>,
@@ -40,7 +40,8 @@ pub(super) struct Bench<'a> {
 
 impl<'a> Bench<'a> {
     pub fn new(handle: WindowHandle<BenchStage>, cx: &'a mut AsyncApp) -> Self {
-        let docked = super::cycles::mode() == PipMode::Docked;
+        // Linux : un seul mode, ancré (`rules::detaches`).
+        let docked = cfg!(target_os = "linux") || super::cycles::mode() == PipMode::Docked;
         Self { handle, cx, docked }
     }
 

@@ -5,9 +5,8 @@
 //! principale, portée dans la zone de sa page (`macos_docking.rs`, `macos_docked.rs`), et sa
 //! place (`macos_window.rs`). Windows : la couche
 //! DirectComposition prêtée à la fenêtre PiP (`windows_window.rs`, `windows_hooks.rs`). Linux
-//! (Wayland) : ANCRÉE, une carte dans la fenêtre de l'application, qui la suit et s'y déplace
-//! (`linux_docked.rs`, `docked.rs`) ; flottante, une fenêtre en SUPERPOSITION dans un coin de
-//! l'écran (`linux_window.rs`). Les règles
+//! : ANCRÉE, un seul mode — une carte dans la fenêtre de l'application, qui la suit et s'y pose
+//! où la main la lâche (`linux_docked.rs`, `docked.rs`). Les règles
 //! de placement, de cadre et de mouvement sont PURES (`rules.rs`, `geometry.rs`), comme le TIRAGE
 //! d'un bord (`resize.rs` : le ratio, les bornes, le coin d'en face immobile) ; la largeur choisie
 //! est retenue sur l'appareil (`remembered.rs`).
@@ -70,7 +69,7 @@ mod windows_window;
 #[cfg(target_os = "linux")]
 pub(crate) use linux_flight::{AfterFlight, Flight, Swap, same_shape};
 #[cfg(target_os = "linux")]
-pub(crate) use linux_window::{Corner, PipWindow, window_size as linux_window_size};
+pub(crate) use linux_window::PipWindow;
 #[cfg(all(target_os = "macos", feature = "bench"))]
 pub(crate) use macos_bench::{main_behind, reframe_main};
 #[cfg(target_os = "macos")]
@@ -94,7 +93,8 @@ pub enum PipAction {
     Close,
     /// Reculer de 10 s, avancer de 30 s.
     Skip(i32),
-    /// Épingler dans le coin de l'application (`true`) ou détacher.
+    /// Épingler dans le coin de l'application (`true`) ou détacher — macOS et Windows ; Linux n'a
+    /// qu'un mode (`rules::detaches`).
     SetDocked(bool),
 }
 
@@ -107,10 +107,6 @@ pub(crate) enum PipSignal {
     /// La fenêtre a changé de taille : la sortie de mpv suit.
     #[cfg_attr(not(any(target_os = "macos", windows)), allow(dead_code))]
     Resized,
-    /// Linux : un glisser de la fenêtre, de `(dx, dy)` points, lâché — vers un autre coin, la
-    /// fenêtre y est rouverte (une fenêtre en superposition ne se déplace pas).
-    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
-    Dragged(f64, f64),
     /// Ancrée (Linux, macOS) : la main PORTE la carte dans la fenêtre de l'application — le coin
     /// haut-gauche qu'elle demande, en points (Linux : repère de la fenêtre ; macOS : de l'écran).
     #[cfg_attr(not(any(target_os = "linux", target_os = "macos")), allow(dead_code))]

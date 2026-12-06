@@ -11,8 +11,8 @@ use std::time::Duration;
 
 use futures_channel::mpsc::UnboundedSender;
 use gpui::{
-    App, Context, FocusHandle, Focusable, InteractiveElement, IntoElement, MouseButton, ParentElement, Pixels, Point,
-    Render, SharedString, StatefulInteractiveElement, Styled, Window, div, px,
+    App, Context, FocusHandle, Focusable, InteractiveElement, IntoElement, MouseButton, ParentElement, Render,
+    SharedString, StatefulInteractiveElement, Styled, Window, div, px,
 };
 use tentacle_gpui_kit::{Icon, motion, t, theme};
 
@@ -45,9 +45,6 @@ pub struct PipView {
     pub(super) plain: bool,
     /// Le pointeur est sur la fenêtre.
     pub(super) hovered: bool,
-    /// Linux : où l'appui a commencé (le glisser se mesure au lâcher).
-    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
-    pub(super) drag_from: Option<Point<Pixels>>,
     /// Linux : les bords que la main peut tirer (ceux d'en face du coin tenu par le compositeur).
     #[cfg(target_os = "linux")]
     pub(crate) grips: super::resize::Grips,
@@ -92,7 +89,6 @@ impl PipView {
             docked,
             plain: cfg!(target_os = "macos"),
             hovered: false,
-            drag_from: None,
             #[cfg(target_os = "linux")]
             grips: Default::default(),
             #[cfg(target_os = "linux")]
@@ -199,20 +195,23 @@ impl Render for PipView {
                 window,
                 cx,
             ));
-            let dock = self.button(
-                "dock",
-                Variant::Chrome,
-                dock_tip.into(),
-                overlay::corner_icon(dock_icon),
-                PipAction::SetDocked(!self.docked),
-                window,
-                cx,
-            );
+            // Linux : un seul mode, aucun bouton d'ancrage (`rules::detaches`).
+            let dock = super::rules::detaches().then(|| {
+                self.button(
+                    "dock",
+                    Variant::Chrome,
+                    dock_tip.into(),
+                    overlay::corner_icon(dock_icon),
+                    PipAction::SetDocked(!self.docked),
+                    window,
+                    cx,
+                )
+            });
             let top_right = overlay::row(px(6.0))
                 .absolute()
                 .right(px(8.0))
                 .top(px(8.0))
-                .child(dock)
+                .children(dock)
                 .child(self.button(
                     "close",
                     Variant::Chrome,
@@ -280,8 +279,6 @@ impl Render for PipView {
             .on_key_down(cx.listener(Self::on_key))
             .on_hover(cx.listener(Self::on_hover_changed))
             .on_scroll(cx.listener(Self::on_wheel))
-            .on_mouse_up(MouseButton::Left, cx.listener(Self::on_up))
-            .on_mouse_up_out(MouseButton::Left, cx.listener(Self::on_up))
             .child(surface)
             .child(super::bezel::bezel(self.frame, level));
         // Linux : les bords libres se tirent ; pendant l'envol de l'image, le cadre et les

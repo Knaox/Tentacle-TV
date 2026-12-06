@@ -224,8 +224,9 @@ impl Render for TrailerStage {
         }
         // Le clavier revient à la scène à sa première image et quand une fenêtre modale qui la
         // couvrait se ferme (elle rend le focus à la page d'AVANT, ou à la coquille) — jamais
-        // pendant qu'une modale est là, jamais à chaque image.
-        let covered = tentacle_gpui_kit::components::modal::is_open(cx);
+        // pendant qu'une modale est là, jamais à chaque image. Une modale de la page d'où l'on
+        // vient (la feuille d'une extension) est suspendue sous la scène : elle ne couvre rien.
+        let covered = tentacle_gpui_kit::components::modal::covers(cx);
         let uncovered = std::mem::replace(&mut self.covered, covered) && !covered;
         if !covered && (std::mem::take(&mut self.claim_focus) || uncovered) {
             let focus = self.focus.clone();

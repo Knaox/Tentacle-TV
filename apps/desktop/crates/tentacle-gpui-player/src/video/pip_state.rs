@@ -9,11 +9,6 @@ use crate::pip::{PipAction, PipSignal};
 use super::player::Player;
 
 impl Player {
-    /// Bancs (Linux) : un glisser de la fenêtre PiP, lâché à `(dx, dy)` points, par son canal.
-    pub fn pip_drag(&mut self, dx: f64, dy: f64, _cx: &mut Context<Self>) {
-        let _ = self.pip_tx.unbounded_send(PipSignal::Dragged(dx, dy));
-    }
-
     /// Bancs : un bouton de la fenêtre PiP, pressé par son canal (comme le fait la fenêtre).
     pub fn pip_press(&mut self, action: PipAction, _cx: &mut Context<Self>) {
         let _ = self.pip_tx.unbounded_send(PipSignal::Action(action));
