@@ -5,6 +5,18 @@ Chaque dossier est la copie EXACTE d'une crate de crates.io, prise par `[patch.c
 GPUI recopie la crate neuve et REJOUE les retouches (elles tiennent dans des fichiers à elles autant
 que possible, et dans quelques lignes marquées `TENTACLE:` ailleurs).
 
+## `gpui-pre-linux` 0.3.11 (plateforme Linux de GPUI : Wayland et X11)
+
+Copie : `~/.cargo/registry/src/*/gpui-pre-linux-0.3.11/` (sans `.cargo-ok`), licence Apache-2.0
+(`LICENSE-APACHE`, conservée). Prise le 06/12/2026 (chantier « retours du 05/12 », axe `x11-ui`).
+
+| N° | Retouche | Où |
+|---|---|---|
+| 1 | **X11 : la taille minimale à l'échelle de l'écran** — GPUI posait `WM_NORMAL_HINTS` (taille minimale) avec les POINTS de `window_min_size`, que le gestionnaire lit en pixels de l'écran : à l'échelle 2 (`Xft.dpi: 192`), la fenêtre de 960 × 600 points se réduisait à 480 × 300 (relevé sur le banc `apps/desktop/bench/x11/`). La taille passe par `to_device_pixels(scale_factor)`, comme les bornes de la fenêtre. | `src/linux/x11/window.rs`, une ligne `TENTACLE:` dans `X11WindowState::new` |
+
+**Rejouer la retouche sur une copie neuve** : dans `X11WindowState::new`, `size_hints.min_size` reçoit
+`size.to_device_pixels(scale_factor)` au lieu des points bruts (chercher `TENTACLE:`).
+
 ## `gpui-pre-apple` 0.3.11 (rendu Metal de GPUI, `zed@f816e1f`)
 
 Copie : `~/.cargo/registry/src/*/gpui-pre-apple-0.3.11/` (sans `.cargo-ok`), licence Apache-2.0
