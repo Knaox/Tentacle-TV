@@ -5,6 +5,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::accounts::library_prefs::{OpeningTracks, opening_tracks};
 use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::offline::local_server::local_image;
@@ -48,6 +49,8 @@ pub async fn handle(context: &CoreContext, intent: PlaybackWatchIntent) -> Resul
             let mut item = load_watch_item(context, &item_id).await?;
             if crate::connectivity::offline_now(context) {
                 localize_watch_item(context, &mut item);
+            } else if let Some(tracks) = opening_tracks(context, &item_id, &item.item).await {
+                apply_opening_tracks(&mut item, tracks);
             }
             PlaybackWatchAnswer::WatchItem(Box::new(item))
         }
@@ -73,6 +76,18 @@ pub async fn handle(context: &CoreContext, intent: PlaybackWatchIntent) -> Resul
             PlaybackWatchAnswer::WatchEpisodes(Box::new(panel))
         }
     })
+}
+
+/// Les pistes d'ouverture que les préférences Tentacle du compte choisissent (retours du 05/12) :
+/// elles remplacent celles que Jellyfin propose d'après SON profil. Un sous-titre `-1` : aucun,
+/// voulu ; rien de dit sur les sous-titres : ceux de Jellyfin restent.
+pub fn apply_opening_tracks(item: &mut WatchItem, tracks: OpeningTracks) {
+    if let Some(audio) = tracks.audio_index {
+        item.default_audio_index = Some(audio);
+    }
+    if let Some(subtitle) = tracks.subtitle_index {
+        item.default_subtitle_index = Some(subtitle);
+    }
 }
 
 /// Hors ligne, les images de la séance sont celles que l'appareil GARDE (le décor de la série d'un
