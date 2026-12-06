@@ -8,7 +8,7 @@
 | `system-libs.txt` | le socle attendu du système et ce qui s'embarque — la seule liste |
 | `AppRun.sh` | le lanceur de l'AppDir : plancher de la glibc dit en clair, secours OpenSSL |
 | `deb.sh` | le `.deb` d'après l'AppDir (`Depends` tirés de `system-needs.txt`) |
-| `wl-compat.c` | la fonction de Wayland 1.23 qui manque à Ubuntu 24.04 |
+| `wl-compat.c` | la fonction de Wayland 1.23 qui manque à Ubuntu 22.04 et 24.04 |
 | `distro-matrix.sh` | la matrice des distributions (ci-dessous) |
 
 Le détail (contenu du paquet, plancher, OpenSSL) : `../PAQUETS.md` ; ce qui reste à voir de ses yeux : `../A-TESTER-LINUX.md`.
@@ -17,7 +17,7 @@ Le détail (contenu du paquet, plancher, OpenSSL) : `../PAQUETS.md` ; ce qui res
 
 Chaque distribution dans une image NEUVE (podman), sans GPU, sans écran, sans `/dev/fuse` : l'app ouverte
 en **X11** (Xvfb + openbox) et en **Wayland** (sway sans écran : `weston --backend=headless` n'a pas de
-`wl_seat`, et GPUI panique sans lui), avec le Vulkan logiciel de Mesa (lavapipe), le son coupé
+`wl_seat`, et GPUI panique sans lui ; le sway d'avant 1.8 — Ubuntu 22.04, Debian 12 — refuse le root : sway et l'app y tournent sous `nobody`), avec le Vulkan logiciel de Mesa (lavapipe), le son coupé
 (`TENTACLE_MUTE=1`), un profil et un coffre jetables (`TENTACLE_DATA_DIR`, `TENTACLE_VAULT=memory`).
 Rien ne s'affiche sur l'écran du poste, rien ne s'installe sur l'hôte ; seules les images restent.
 
@@ -45,7 +45,7 @@ Sortie : `<sortie>/MATRIX.md` (le tableau), et par distribution `result.tsv`, le
 | message du plancher | sous le plancher : ce que dit `AppRun` (celui du paquet, puis celui du dépôt) |
 | entrée de bureau, icônes | `desktop-file-validate`, tailles posées sous `hicolor` |
 | x11 sans polices | X11 avec une configuration fontconfig VIDE : seules les polices de l'exécutable |
-| x11, wayland | l'app en vie à 30 s, sa fenêtre (classe X11 `tentacle-tv`), la capture de l'écran de connexion |
+| x11, wayland | l'app en vie à 30 s, sa fenêtre (classe X11 `tentacle-tv`), la capture de l'écran de connexion ; une capture au centre tout noir passe en AVIS (« capture NOIRE ») : une fenêtre en vie n'est pas une fenêtre dessinée |
 | deb : installation | `apt-get install --no-install-recommends ./….deb` dans l'image nue : les `Depends` suffisent-ils |
 
 Une capture se lit à l'œil : l'écran « Bienvenue sur Tentacle TV », texte et logo dessinés. La lecture
