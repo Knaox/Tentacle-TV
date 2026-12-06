@@ -16,9 +16,14 @@ fn a_normal_update_is_prepared_proposed_and_relaunches_on_the_button() {
         (plan["prepare"]["sha256"].as_str().map(str::len), &plan["installOnQuit"]),
         (Some(64), &json!(true))
     );
+    // L'avis paraît dès la lecture du flux, et dit que la copie se prépare (05/12).
     assert_eq!(
-        (desk.view()["prompt"].clone(), desk.view()["check"].clone()),
-        (json!("none"), json!("available"))
+        (
+            desk.view()["prompt"].clone(),
+            desk.view()["check"].clone(),
+            desk.view()["code"].clone()
+        ),
+        (json!("propose"), json!("available"), json!("preparing"))
     );
     desk.progress("ready");
     let view = desk.view();

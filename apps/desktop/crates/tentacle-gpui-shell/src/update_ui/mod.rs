@@ -22,6 +22,7 @@ mod installed;
 mod mandatory;
 mod notice;
 mod server_notice;
+pub(crate) mod settle;
 mod skin;
 mod words;
 
@@ -53,6 +54,8 @@ pub struct UpdateLayer {
     /// Ce que le moteur sait des lectures : le lecteur, une écoute d'Octave (`SetPlaying`, chacun
     /// son signal) — c'est lui qui retient les avis pendant une lecture (relevé `coeur`, 4K).
     told_playing: (bool, bool),
+    /// La version dont l'écran OBLIGATOIRE a déjà fermé la lecture, le PiP et la séance (`settle`).
+    settled: Option<String>,
     /// L'état factice du menu de débogage, montré à la place du vrai.
     demo: Option<AppUpdateView>,
     demo_epoch: u64,
@@ -115,6 +118,7 @@ impl UpdateLayer {
             installed: false,
             shown: None,
             told_playing: (false, false),
+            settled: None,
             demo: None,
             demo_epoch: 0,
             focus: cx.focus_handle(),
@@ -234,6 +238,8 @@ impl Render for UpdateLayer {
             tell_playing(listening, true, cx);
         }
         self.told_playing = (watching, listening);
+        // Une lecture qui (re)commence : sous l'écran obligatoire, elle se refermera.
+        let started = (watching && !told_watching) || (listening && !told_listening);
         let Some(mut view) = self
             .demo
             .clone()
@@ -259,6 +265,12 @@ impl Render for UpdateLayer {
         }
         match view.prompt {
             AppUpdatePrompt::Block => {
+                // 05/12 : la lecture en cours se ferme proprement, le PiP aussi, la séance se quitte —
+                // seul l'écran obligatoire reste (une fois par version, et à toute lecture relancée).
+                if !demo && (self.settled.as_deref() != Some(view.version.as_str()) || started) {
+                    self.settled = Some(view.version.clone());
+                    settle::on_block(engine::client(cx), cx);
+                }
                 // Le focus entre dans le panneau et n'en sort plus.
                 if !self.focus.is_focused(window) {
                     window.focus(&self.focus, cx);

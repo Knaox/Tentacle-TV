@@ -21,8 +21,10 @@ use super::install::{Installer, RESUME_ROUTE, hook_exit};
 
 /// La nouvelle version se déclare en bonne santé 10 s après son ouverture.
 const HEALTHY_AFTER: Duration = Duration::from_secs(10);
-/// Ce que le pilote attend avant de se pencher sur l'installation : le démarrage passe d'abord.
-const START_DELAY: Duration = Duration::from_millis(1500);
+/// Ce que le pilote attend avant de se pencher sur l'installation : la première image passe d'abord
+/// (la lecture de l'installation tourne hors du fil de l'interface). 1,5 s avant le 05/12 : avec le
+/// premier relevé à 8 s, l'avis venait trop tard.
+const START_DELAY: Duration = Duration::from_millis(300);
 
 /// La version en service : celle du paquet (macOS, comme la coquille CEF), sinon celle
 /// compilée. `TENTACLE_UPDATE_APP_VERSION` (compilation) l'emporte.
@@ -43,7 +45,13 @@ fn current_version(here: &Here) -> String {
 }
 
 /// À lancer sur le fil de l'interface (`cx.spawn`), une fois le moteur démarré.
-pub async fn drive(client: Client, data_dir: PathBuf, rt: tokio::runtime::Handle, args: Vec<String>) {
+pub async fn drive(
+    cx: gpui::AsyncApp,
+    client: Client,
+    data_dir: PathBuf,
+    rt: tokio::runtime::Handle,
+    args: Vec<String>,
+) {
     // L'écran d'avant la relance est rendu par la coquille elle-même, avant la première image
     // (`resume_route`, lu dans `shell::start`).
     let _ = &args;
@@ -133,10 +141,12 @@ pub async fn drive(client: Client, data_dir: PathBuf, rt: tokio::runtime::Handle
     if installer.is_some() {
         later(&rt, &reports, HEALTHY_AFTER, Tick::Healthy);
     }
-    let first = Duration::from_millis(if feed.local { 500 } else { 8_000 });
-    later(&rt, &reports, first, Tick::Check);
+    // Le premier relevé du flux part TOUT DE SUITE (un petit JSON, sur l'exécuteur) : ni la santé
+    // (`HEALTHY_AFTER`) ni l'accueil ne l'attendent — l'avis paraît dès que la mise à jour est connue.
+    later(&rt, &reports, Duration::ZERO, Tick::Check);
     let driver = Driver {
         client,
+        cx,
         rt,
         http,
         feed: std::sync::Arc::new(feed),

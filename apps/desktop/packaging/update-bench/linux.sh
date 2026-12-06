@@ -14,6 +14,9 @@
 #   dies      le build suivant meurt au démarrage : retour à N, « annulée », plus jamais proposé
 #   quit      copie prête, app QUITTÉE sans cliquer : posée à la fermeture, N+1 au lancement suivant
 #   connected (à demander : `run connected`) le clic, dans une session CONNECTÉE (_PROFILE=<profil>)
+#   delay     (à demander) les secondes du lancement à l'avis à l'écran, et à la copie prête
+#   mandatory (à demander, MIRE=<vidéo>) une obligatoire en pleine lecture : la lecture se ferme,
+#             seul l'écran obligatoire reste, puis la pose sort par la porte de l'app
 #
 #   CARGO_TARGET_DIR=<le tien> bash apps/desktop/packaging/update-bench/linux.sh all     (build + tous)
 #   … linux.sh build | run [parcours…]
@@ -76,9 +79,9 @@ build_one() { # <build>
   echo "   $(cat "$dist/build-info.json") — $(du -h "$dist/$appimage_name" | cut -f1)"
 }
 
-publish() { # <build> <AppImage> [--corrupt]
+publish() { # <build> <AppImage> [--corrupt] [--level mandatory]
   node "$here/feed.mjs" publish --pem "$bench/keys/test.pem" --www "$run/www" --base "$base" \
-    --version "$version" --build "$1" --appimage "$2" ${3:-} | sed 's/^/    /'
+    --version "$version" --build "$1" --appimage "$2" "${@:3}" | sed 's/^/    /'
 }
 
 # ── Un parcours : une installation neuve de N, un profil neuf, un flux neuf (dossier neuf) ──
@@ -149,5 +152,5 @@ case "${1:-all}" in
   build) build_one "$n"; build_one "$((n + 1))" ;;
   run) shift; run_all "$@" ;;
   all) build_one "$n"; build_one "$((n + 1))"; run_all ;;
-  *) sed -n '2,27p' "$0"; exit 64 ;;
+  *) sed -n '2,30p' "$0"; exit 64 ;;
 esac

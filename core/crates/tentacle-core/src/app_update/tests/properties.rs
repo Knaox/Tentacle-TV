@@ -217,13 +217,22 @@ pub(super) fn check(case: &Bench, props: &mut Properties) {
         "le bouton est celui du canal",
         d.action == ButtonAction::None || d.action == button,
     );
+    // 05/12 : l'avis n'attend plus la copie prête — il paraît dès que la mise à jour est connue,
+    // et DIT qu'elle se prépare.
     expect(
-        "hors boutique, un avis attend la copie prête",
+        "hors boutique, un avis avant la copie prête dit qu'elle se prépare",
         !(f.self_replace
             && matches!(d.prompt, Prompt::Propose | Prompt::Insist)
-            && d.reason != "no-asset"
-            && d.reason != "mandatory-waiting")
-            || matches!(case.device.phase, Phase::Ready | Phase::Applying),
+            && !matches!(
+                d.reason,
+                "no-asset" | "mandatory-waiting" | "critical" | "below-min" | "below-min-build"
+            ))
+            || matches!(case.device.phase, Phase::Ready | Phase::Applying)
+            || d.reason == "preparing",
+    );
+    expect(
+        "une lecture retient l'avis, même pendant la préparation",
+        !(case.device.playing && d.reason == "preparing"),
     );
 
     // Le réglage « Ne plus m'informer » ne tait QUE les normales.

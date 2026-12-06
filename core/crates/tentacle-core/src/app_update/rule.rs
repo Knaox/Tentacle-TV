@@ -207,7 +207,9 @@ pub fn decide(input: &RuleInput<'_>) -> Verdict {
             ..base
         };
     }
-    // Hors boutique, un avis ne paraît qu'une fois la copie PRÊTE : le bouton redémarre aussitôt.
+    // Hors boutique, l'avis paraît DÈS que la mise à jour est connue (demande du 05/12 : il venait
+    // trop tard) ; tant que la copie n'est pas PRÊTE, il le dit (`preparing`) et le bouton, pressé
+    // tôt, relance dès qu'elle l'est (`session.requested`).
     let ready = !self_replace || matches!(input.device.phase, Phase::Ready | Phase::Applying);
     // Traverse-t-on une importante ? La version elle-même, une importante publiée entre-temps
     // (`majorSince`), ou une obligatoire que la boutique ne sert pas encore.
@@ -224,8 +226,8 @@ pub fn decide(input: &RuleInput<'_>) -> Verdict {
     if let Some(key) = reference {
         let (prompt, reason) = match () {
             () if input.memory.snoozed(&key, input.now) => (Prompt::None, "important-snoozed"),
-            () if !ready => (Prompt::None, "preparing"),
             () if input.device.playing => (Prompt::None, "waiting-playback"),
+            () if !ready => (Prompt::Insist, "preparing"),
             () if mandatory => (Prompt::Insist, "store-pending"),
             () => (Prompt::Insist, "important"),
         };
@@ -245,8 +247,8 @@ pub fn decide(input: &RuleInput<'_>) -> Verdict {
         () if input.quiet => (Prompt::None, "normal-quiet"),
         () if !NORMAL_INFORMS_BY_DEFAULT => (Prompt::None, "normal-silent"),
         () if input.memory.seen_normal == key => (Prompt::None, "normal-seen"),
-        () if !ready => (Prompt::None, "preparing"),
         () if input.device.playing => (Prompt::None, "waiting-playback"),
+        () if !ready => (Prompt::Propose, "preparing"),
         () => (Prompt::Propose, "normal"),
     };
     Verdict {

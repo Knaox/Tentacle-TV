@@ -4,7 +4,7 @@
 //
 //   node feed.mjs key <dossier>          crée <dossier>/test.pem s'il manque ; écrit « test:<base64> »
 //   node feed.mjs publish --pem F --www D --base http://127.0.0.1:PORT --version X.Y.Z --build N
-//                         --appimage F [--corrupt]
+//                         --appimage F [--corrupt] [--level mandatory]
 //
 // `publish` passe par la DÉCISION DE LA CI (`deliveryManifest`, canal dev) : un build qui ne monte
 // pas par rapport au flux déjà servi est refusé ici comme il le serait dans desktop.yml (code 1).
@@ -48,9 +48,13 @@ if (command === 'key') {
     previous = opened.manifest;
   }
   const { problems, manifest } = deliveryManifest({
-    version, build, channel: 'dev', level: 'normal', previous, targets: [TARGET],
+    version, build, channel: 'dev', level: opt.level || 'normal', previous, targets: [TARGET],
     assets: { [TARGET]: { url: `https://bench.invalid/${name}`, sha256: createHash('sha256').update(bytes).digest('hex'), size: bytes.length } },
     notes: devNotes({ version, build, sha: 'banc0000', ref: 'banc local' }),
+    // Une obligatoire porte sa raison, dans les deux langues (la décision de la CI l'exige).
+    ...(opt.level === 'mandatory'
+      ? { reason: { fr: 'Banc : mise à jour obligatoire.', en: 'Bench: mandatory update.' } }
+      : {}),
     now: Math.floor(Date.now() / 1000),
   });
   if (problems.length) {

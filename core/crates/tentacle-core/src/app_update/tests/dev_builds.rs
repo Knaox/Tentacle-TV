@@ -15,7 +15,7 @@ use super::{Bench, manifest, store, v};
 fn on_dev_a_higher_build_of_the_same_version_is_a_normal_update() {
     let bench = Bench::new("1.50.0", manifest("1.50.0", Level::Normal)).dev(100, 101);
     let preparing = bench.decide();
-    assert_eq!((preparing.prompt, preparing.reason), (Prompt::None, "preparing"));
+    assert_eq!((preparing.prompt, preparing.reason), (Prompt::Propose, "preparing"));
     assert!(preparing.prepare && preparing.install_on_quit && preparing.available);
     let ready = bench.clone().ready().decide();
     assert_eq!((ready.prompt, ready.level), (Prompt::Propose, Level::Normal));
