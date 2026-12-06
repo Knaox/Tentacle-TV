@@ -7,7 +7,14 @@
 //! Pourquoi sans signature : rien ne se télécharge ni ne s'installe par ce chemin. Le bouton
 //! ouvre la fiche de la boutique, à une adresse FIGÉE ici (jamais lue dans le fichier : seul
 //! un identifiant App Store de 5 à 12 chiffres y est pris, comme le web) ; le pire qu'un faux
-//! fichier obtiendrait est un avis de trop. Il ne BLOQUE jamais (niveau normal, sans plancher).
+//! fichier obtiendrait est un avis de trop, ou l'écran plein qui envoie à la vraie fiche.
+//!
+//! Niveau normal, toujours. L'OBLIGATOIRE ne se dit que par le PLANCHER d'un bloc (`minVersion`,
+//! 06/12, axe `win-maj`) : la seule façon de le dire à une installation du Microsoft Store, qui
+//! n'a pas de flux signé. `desktop.yml` l'y pose (cran store, case `mandatory`, Windows) dès la
+//! soumission acceptée ; il ne bloque qu'une fois la boutique SERVANT une version qui le lève (le
+//! veilleur change `version` à la mise en ligne) — la règle de toujours (`rule.rs`). Jamais
+//! baissé par la CI : une livraison normale suivante le garde. Illisible, il est ignoré.
 
 use std::collections::BTreeMap;
 
@@ -57,8 +64,13 @@ fn localized(block: &Value) -> Localized {
     }
 }
 
-/// La liste → un manifeste de BOUTIQUE seule : la version servie, ses nouveautés, la fiche ;
-/// aucune archive, niveau normal, canal `channel` (celui de l'installation).
+/// Le plancher d'un bloc (`minVersion`) ; absent ou illisible : aucun (l'avis normal reste).
+fn floor_of(block: &Value) -> Option<Version> {
+    block.get("minVersion").and_then(Value::as_str).and_then(Version::parse)
+}
+
+/// La liste → un manifeste de BOUTIQUE seule : la version servie, ses nouveautés, la fiche, le
+/// plancher de son bloc ; aucune archive, niveau normal, canal `channel` (celui de l'installation).
 pub fn manifest_from_listing(listing: &str, store: &str, channel: &str) -> Result<Manifest, ManifestError> {
     let value: Value = serde_json::from_str(listing).map_err(|_| ManifestError::Unreadable)?;
     let object = value.as_object().ok_or(ManifestError::Unreadable)?;
@@ -83,6 +95,7 @@ pub fn manifest_from_listing(listing: &str, store: &str, channel: &str) -> Resul
         version,
         channel: channel.to_owned(),
         level: Level::Normal,
+        min_version: floor_of(block),
         notes: localized(block),
         stores,
         ..Manifest::default()

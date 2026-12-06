@@ -102,7 +102,64 @@ obligatoire doit prévenir sans bloquer.
   l'image disque, ou « transloquée » par Gatekeeper : aucun téléchargement, l'écran dit comment ;
 - la notarisation survit à l'échange (Gatekeeper ne redemande rien au relancement).
 
-## Windows 10 et 11 (compilé en croisé sans lier, JAMAIS exécuté)
+## Windows — le paquet du Microsoft Store, de bout en bout (axe `win-maj`, 06/12 ; JAMAIS exécuté)
+
+Ce qui part : UN paquet MSIX, par le Microsoft Store seulement — comme Electron, avec la MÊME identité
+(`DamienROUGE.Tentacle`, éditeur `CN=85A5E4E3-…`, famille `DamienROUGE.Tentacle_nc896ct3kqbem`), donc
+une mise à jour du même produit : la tuile, l'épinglage, `tentacle://` et les données restent. L'app
+Rust du Store lit `updates/store-versions.json` (bloc `microsoftStore`) au lancement, toutes les 6 h et
+par À propos › « Rechercher une mise à jour » ; le bouton ouvre la fiche du Store (l'app ne s'installe
+pas elle-même). Preuves du Mac : `MISE-A-JOUR.md` et le rapport `win-maj`.
+
+**Le PC** : Windows 10 ou 11 x64, Tentacle TV **Electron** installé depuis le Microsoft Store (1.42.0),
+connecté, un film à portée. Le profil repris est vérifié par la section de l'axe `win-profil`
+(`A-TESTER-WINDOWS.md`).
+
+### A. Electron → bureau Rust
+
+1. Sur le Mac : `gh workflow run desktop.yml --ref main -f targets=windows -f channel=store` (ou la page
+   de déploiement, Windows seul, cran store). Attendu : run vert, job « Windows MSIX + soumission Store »
+   réussi, la soumission 1.50.0.0 en certification dans Partner Center.
+2. Certification passée (quelques heures) : la fiche du Store montre 1.50.0 ; dans l'heure, le veilleur
+   écrit `"microsoftStore": { "version": "1.50.0", … }` sur `main`.
+3. Sur le PC, Electron ouvert (ou relancé : il cherche au lancement, puis toutes les 6 h) : sa fenêtre
+   « Mise à jour disponible » → « Mettre à jour » → la boîte du Store → Electron se ferme. Ou : Microsoft
+   Store › Bibliothèque › « Obtenir les mises à jour ». Attendu : au lancement suivant, le bureau Rust
+   (À propos : « Version 1.50.0 (build N) »), même tuile dans Démarrer, même épinglage.
+4. PowerShell : `Get-AppxPackage DamienROUGE.Tentacle | Select Name, Version, PackageFamilyName` →
+   `1.50.0.0`, `DamienROUGE.Tentacle_nc896ct3kqbem`.
+
+### B. La mise à jour suivante, NORMALE
+
+1. Sur le Mac : `gh workflow run desktop.yml --ref main -f targets=windows -f channel=store -f version=1.50.1`
+   (la version suivante, avec son bloc `## [1.50.1]` ou `## [win-1.50.1]` dans `changelogs/desktop.md`).
+2. Une fois servie et inscrite au fichier (comme en A.2), sur le PC : À propos › « Rechercher une mise à
+   jour » (ou relancer l'app). Attendu : l'avis en bas à droite, « Mettre à jour » / « Plus tard », une
+   fois pour cette version, jamais pendant un film (il attend la fin de la lecture).
+3. « Mettre à jour » : la fiche de Tentacle TV dans le Microsoft Store ; son bouton « Mettre à jour »
+   installe ; relancer l'app → 1.50.1.
+
+### C. La mise à jour suivante, OBLIGATOIRE
+
+1. Sur le Mac : `gh workflow run desktop.yml --ref main -f targets=windows -f channel=store -f version=1.50.2 -f mandatory=true`.
+   Attendu : le job « Windows — plancher de la mise à jour obligatoire » vert, et sur `main` le commit
+   « chore(update) : plancher Microsoft Store v1.50.2 (obligatoire) » qui pose `"minVersion": "1.50.2"`
+   dans le bloc `microsoftStore`. Tant que le Store ne sert pas 1.50.2, le PC en 1.50.1 ne voit RIEN.
+2. Servie et inscrite : sur le PC en 1.50.1, lancer un film, le passer en PiP (il continue de jouer),
+   rejoindre une séance Watch Together si possible, puis ouvrir À propos › « Rechercher une mise à jour »
+   (l'app contrôle seule au lancement puis toutes les 6 h ; ce bouton évite d'attendre). Attendu :
+   l'ÉCRAN PLEIN, sans « Plus tard » ; le film s'arrête (image ET son), le PiP se ferme, la séance est
+   quittée ; Échap, Tab et les clics derrière ne font rien ; « Ouvrir la boutique » ouvre la fiche du Microsoft Store,
+   qui met à jour ; relancée, l'app est en 1.50.2 et ne bloque plus. Même geste avec une musique d'Octave
+   en cours : elle s'arrête.
+3. Livraison normale suivante (1.50.3, sans la case) : un PC resté en 1.50.1 reste BLOQUÉ (le plancher
+   reste) ; un PC en 1.50.2 voit l'avis normal.
+4. Un plancher posé par erreur : retirer `"minVersion"` du bloc `microsoftStore` de
+   `updates/store-versions.json` sur `main` (la CI ne le baisse jamais).
+5. Refus attendus, avant tout bump : `-f mandatory=true` aux crans `build` et `test`, ou au cran `store` sans
+   Windows dans les cibles (« ne vaut que pour Windows »).
+
+## Windows 10 et 11, format zip hors Store (pas livré ; compilé en croisé sans lier, JAMAIS exécuté)
 
 1. Construire avec MSVC ; `cargo test -p tentacle-updater` (le premier passage réel sous Windows).
 2. Installation par utilisateur (`%LOCALAPPDATA%\Programs\Tentacle`), zip à un seul dossier :
@@ -130,8 +187,8 @@ obligatoire doit prévenir sans bloquer.
      en ligne (une mise à jour ne dépend jamais d'un serveur tiers) ;
    - un certificat de signature EXPIRÉ mais horodaté : la signature doit rester valide (horodatage à exiger à
      la signature : `signtool sign /tr … /td sha256`).
-6. Paquet MSIX du Microsoft Store (`TENTACLE_UPDATE_MANAGED_BY=microsoft-store`) : le bouton ouvre
-   la fiche ; une obligatoire ne bloque qu'une fois l'entrée `microsoft-store` au flux.
+6. Paquet MSIX du Microsoft Store (`TENTACLE_UPDATE_MANAGED_BY=microsoft-store`) : voir la section
+   « le paquet du Microsoft Store, de bout en bout » plus haut.
 
 ## Linux — ce que le banc n'a pas couvert
 

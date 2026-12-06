@@ -23,7 +23,8 @@
 #             ce build devient OBLIGATOIRE — le flux signe un PLANCHER DES BUILDS (`minBuild`, celui
 #             des archives et celui de l'entrée TestFlight de ce qu'il livre) ; en dessous, l'app
 #             montre l'écran plein (Linux : installer ; TestFlight : « Ouvrir TestFlight »). Les
-#             livraisons normales suivantes reportent le plancher. Refusée hors du cran dev.
+#             livraisons normales suivantes reportent le plancher. Au cran store, elle ne vaut que
+#             pour WINDOWS (plancher du Microsoft Store, job `windows-floor`) ; refusée ailleurs.
 #   • build — construire et archiver les artefacts. Rien ne part nulle part.
 #   • test  — macOS : TestFlight + distribution au groupe externe.
 #             Linux : Release GitHub en PRÉ-VERSION, manifeste NON patché.
@@ -31,7 +32,9 @@
 #             canal de test : une soumission y est publique par construction.
 #   • store — macOS soumis à l'examen, mise en vente automatique à l'approbation.
 #             Windows soumis au Microsoft Store (publication immédiate après
-#             certification ; son bloc du manifeste suit, par store-watch.yml).
+#             certification ; son bloc du manifeste suit, par store-watch.yml). Case
+#             `mandatory` : le plancher `microsoftStore.minVersion` est posé dès la
+#             soumission acceptée — l'app Windows bloque une fois la version servie.
 #             Linux : Release publiée et manifeste patché — PAS tant que le bureau GPUI
 #             n'y lit pas la vidéo (`apps/desktop/packaging/linux/READY`, voir `prepare`).
 #
@@ -94,7 +97,7 @@ on:
         type: boolean
         default: false
       mandatory:
-        description: "Cran dev : mise à jour OBLIGATOIRE (écran bloquant pour tout build plus ancien)"
+        description: "Mise à jour OBLIGATOIRE : cran dev (tout build plus ancien), ou Windows au cran store (toute version plus ancienne)"
         type: boolean
         default: false
 
@@ -141,18 +144,13 @@ jobs:
       # ailleurs : moteur de mise à jour éteint, ou liste des boutiques pour macOS, comme avant).
       update_feed: ${{ steps.devfeed.outputs.feed }}
       update_channel: ${{ steps.devfeed.outputs.channel }}
+      # Windows au cran store, case `mandatory` : le plancher du Microsoft Store (`windows-floor`).
+      store_floor: ${{ steps.mandatory.outputs.floor }}
     steps:
       - name: Le cran dev ne bumpe jamais
         if: inputs.channel == 'dev' && inputs.version != ''
         run: |
           echo "::error::Le cran dev publie un paquet de développement sans toucher aux versions (seul le numéro de build monte) : laisse « version » vide."
-          exit 1
-
-      # Aucun flux signé n'est publié aux crans build, test et store : « obligatoire » n'y dirait rien.
-      - name: L'obligatoire, au cran dev seulement
-        if: inputs.mandatory && inputs.channel != 'dev'
-        run: |
-          echo "::error::« mandatory » ne vaut qu'au cran dev (seul à publier un flux signé, dev.json) : décoche-la ou choisis le cran dev."
           exit 1
 
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -173,6 +171,17 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 20
+
+      # « Obligatoire » ne se dit que là où quelque chose est publié pour l'app : au cran dev (le flux
+      # signé dev.json), ou pour WINDOWS au cran store (le plancher du Microsoft Store, job
+      # `windows-floor`). Ailleurs : refus ICI, avant le bump. Règle : .github/scripts/lib/store-floor.mjs.
+      - name: L'obligatoire, au cran dev ou pour Windows au cran store
+        id: mandatory
+        if: inputs.mandatory
+        env:
+          CHANNEL: ${{ inputs.channel }}
+          TARGETS: ${{ inputs.targets }}
+        run: node .github/scripts/store-floor.mjs guard --channel "$CHANNEL" --targets "$TARGETS" >> "$GITHUB_OUTPUT"
 
       # Ce workflow construit le bureau GPUI (Rust). La 1.50.0 est la première version qu'il
       # livre (Electron s'est arrêté à la 1.49.x ; la coquille CEF n'a jamais été livrée) : ni un
@@ -780,6 +789,39 @@ jobs:
           # Les notes reprennent les versions que la fiche n'a jamais servies.
           NOTES_SINCE_BLOCK: win
         run: node .github/scripts/msstore-submit.mjs
+
+  # ── Windows au cran store, case `mandatory` : le PLANCHER du Microsoft Store ──
+  # Une installation du Store n'a pas de flux signé : elle lit updates/store-versions.json. Le plancher
+  # (`microsoftStore.minVersion` = cette version) s'y pose dès la soumission ACCEPTÉE ; l'app ne bloque
+  # qu'une fois le Store SERVANT la version (store-watch.yml change `version` à la mise en ligne) —
+  # règle du moteur, `core/…/app_update/store_listing.rs`. Jamais baissé : les livraisons normales
+  # suivantes le gardent. Le fichier est repris de `main`, comme au job « manifest ».
+  windows-floor:
+    needs: [prepare, windows-store]
+    if: needs.prepare.outputs.store_floor == 'true' && needs.prepare.outputs.channel == 'store'
+    name: Windows — plancher de la mise à jour obligatoire
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - name: Poser le plancher (microsoftStore.minVersion)
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          git fetch --depth=1 origin main
+          git checkout FETCH_HEAD -- updates/store-versions.json
+          node .github/scripts/store-floor.mjs raise --version "$VERSION"
+      - uses: ./.github/actions/push-main
+        with:
+          paths: updates/store-versions.json
+          message: "chore(update) : plancher Microsoft Store v${{ needs.prepare.outputs.version }} (obligatoire)"
 
   # ── Linux : .deb, AppImage, AppDir → Release desktop-vX.Y.Z ──
   #
