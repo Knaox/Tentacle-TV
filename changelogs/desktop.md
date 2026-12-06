@@ -28,6 +28,7 @@ et Linux reçoivent l'ensemble.
 - **Musique** — la lecture aléatoire est retenue par playlist, d'une écoute à l'autre, même après avoir quitté l'application
 - **Octave : des suggestions à la fin de vos playlists** — 5 titres suggérés s'affichent à part, sous les vôtres ; la lecture y passe d'elle-même quand la playlist se termine, puis 5 autres suivent ; « Lecture continue » se règle dans les Réglages d'Octave (serveur Tentacle 1.50)
 - **Octave : Enrichir une playlist** — des titres à votre goût se glissent dans une playlist sans la modifier ; ajoutez-les à la playlist ou écartez-les d'un clic (serveur Tentacle 1.50)
+- **Watch Together** — vos messages, GIF et emojis en bulles sur l'image ; au-delà du rythme permis, réactions et GIF patientent au lieu d'être perdus
 - **Mises à jour** — « Ne plus m'informer des mises à jour » : seules les mises à jour importantes s'annoncent encore ; l'interrupteur se retrouve dans Réglages › Compte et sécurité › Cet appareil
 - **Famille** — « Se déconnecter » est possible depuis un profil ; la fenêtre de déconnexion rappelle le serveur et propose d'oublier aussi ce serveur sur cet appareil
 - **Connexion rapide** — connectez cet ordinateur sans mot de passe, par un code validé depuis un appareil déjà connecté, ou validez le code d'un autre appareil, et retrouvez vos appareils connectés (serveur Tentacle 1.50)
@@ -51,6 +52,7 @@ et Linux reçoivent l'ensemble.
 - **Music** — shuffle is remembered per playlist, from one listen to the next, even after quitting the app
 - **Octave: suggestions at the end of your playlists** — 5 suggested tracks show separately, below your own; playback moves on to them when the playlist ends, then 5 more follow; "Autoplay" can be turned off in Octave settings (Tentacle server 1.50)
 - **Octave: Enrich a playlist** — tracks you'll like slip into a playlist without changing it; add them to the playlist or dismiss them in one click (Tentacle server 1.50)
+- **Watch Together** — your messages, GIFs and emoji pop up over the picture; past the allowed pace, reactions and GIFs wait instead of being dropped
 - **Updates** — "Don't notify me about updates": only important updates are still announced; the switch lives in Settings › Account and security › This device
 - **Family** — "Sign out" works from a profile; the sign-out window shows the server and offers to forget it on this device too
 - **Quick Connect** — sign this computer in without a password, with a code approved from a device that is already signed in, or approve another device's code, and find your connected devices (Tentacle server 1.50)
@@ -71,6 +73,7 @@ et Linux reçoivent l'ensemble.
 - **Connexion directe à Jellyfin** — sans serveur Tentacle, par mot de passe ou Quick Connect
 - **Hors ligne, comme en ligne** — même fiche (épisodes, résumés, acteurs et photos), même lecture (aperçu sur la barre, choix de l'épisode, « Passer l'intro »), reprise exacte, et rien ne part au serveur
 - **Octave** — à la fin d'une playlist, 5 titres suggérés s'enchaînent ; « Enrichir » y glisse des titres à votre goût ; l'aléatoire est retenu par playlist
+- Watch Together : vos messages et GIF en bulles à l'écran
 - **Mises à jour** — « Ne plus m'informer des mises à jour », réactivable dans Réglages › Compte et sécurité
 - **Famille** — « Se déconnecter » depuis un profil, et oublier le serveur en partant
 - **Connexion rapide** — sans mot de passe, par un code validé depuis un appareil déjà connecté (serveur Tentacle 1.50)
@@ -84,6 +87,7 @@ et Linux reçoivent l'ensemble.
 - **Direct connection to Jellyfin** — no Tentacle server needed, with a password or Quick Connect
 - **Offline, just like online** — the same page (episodes, overviews, cast and photos), the same playback (seek-bar previews, episode picker, "Skip intro"), exact resume, and nothing goes to the server
 - **Octave** — at the end of a playlist, 5 suggested tracks play on; "Enrich" slips in tracks you'll like; shuffle is remembered per playlist
+- Watch Together: your messages and GIFs pop up on screen
 - **Updates** — "Don't notify me about updates", back on in Settings › Account and security
 - **Family** — "Sign out" from a profile, and forget the server as you leave
 - **Quick Connect** — no password, with a code approved from a device that is already signed in (Tentacle server 1.50)
