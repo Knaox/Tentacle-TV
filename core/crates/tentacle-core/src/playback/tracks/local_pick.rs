@@ -69,6 +69,13 @@ fn non_empty(value: &Option<String>) -> Option<String> {
     value.clone().filter(|text| !text.is_empty())
 }
 
+/// `baseLang` (`useLocalPlaybackTracks.ts`) : la langue que mpv donne, sans sa région — la règle
+/// compare des codes NUS, et une piste « fr-FR » (VFF) ou « fr-CA » (VFQ) ne répondait sinon à
+/// aucune préférence française (retours du 06/12).
+fn base_lang(value: &Option<String>) -> Option<String> {
+    non_empty(value).map(|lang| lang.split('-').next().unwrap_or_default().to_lowercase())
+}
+
 /// Les pistes que `pref` choisit dans ce fichier et ses side-cars (noms de fichier).
 pub fn local_track_pick(
     pref: Option<&TrackLibraryPreference>,
@@ -84,7 +91,7 @@ pub fn local_track_pick(
         .enumerate()
         .map(|(rank, track)| AudioTrackInfo {
             index: rank as f64,
-            language: non_empty(&track.lang),
+            language: base_lang(&track.lang),
             is_default: Some(track.default),
             title: non_empty(&track.title),
             is_original: None,
@@ -99,7 +106,7 @@ pub fn local_track_pick(
         .enumerate()
         .map(|(rank, track)| SubtitleTrackInfo {
             index: rank as f64,
-            language: non_empty(&track.lang),
+            language: base_lang(&track.lang),
             is_forced: Some(track.forced),
             title: non_empty(&track.title),
         })
