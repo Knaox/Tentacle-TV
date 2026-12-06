@@ -46,15 +46,23 @@ pub fn tell_gesture(context: &CoreContext, user_id: &str, toggle: UserDataToggle
 /// TEMPS que l'arrêt part, et peut lire l'état d'avant ; la socket du compte (direct) ou le
 /// `home:update` du serveur (retenu jusqu'à 5 s après les progressions) le rattrapaient, ou non.
 /// Le pendant de `useWatchStopInvalidation` du web, qui attend l'arrêt avant de relire.
+///
+/// L'écho de Jellyfin (`UserDataChanged`, ~0,6 s après) n'est PAS tenu pour un doublon : l'accueil
+/// qui revient du lecteur peut naître après cette annonce, d'un cache de moins de 30 s qui ne relit
+/// rien — l'écho est alors ce qui le rattrape (une relecture de trop, sinon).
 pub fn tell_stop(context: &CoreContext) {
     if let Some(user_id) = context.session.user_id() {
-        tell(context, &user_id, &STOP_CAROUSELS);
+        announce(context, &user_id, &STOP_CAROUSELS);
     }
 }
 
 fn tell(context: &CoreContext, user_id: &str, carousels: &[&str]) {
     let now = context.now_ms();
     context.with_state(|live: &mut LiveState| live.note_user_data(user_id, now));
+    announce(context, user_id, carousels);
+}
+
+fn announce(context: &CoreContext, user_id: &str, carousels: &[&str]) {
     context.events.emit(&Event::Library(LibraryEvent::HomeUpdate {
         user_id: Some(user_id.to_owned()),
         query_keys: carousels
