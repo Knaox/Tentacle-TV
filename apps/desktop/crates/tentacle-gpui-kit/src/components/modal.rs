@@ -16,15 +16,21 @@
 use std::rc::Rc;
 
 use gpui::{
-    Animation, AnimationExt, AnyElement, AnyView, App, Div, EntityId, FocusHandle, Global, InteractiveElement,
-    IntoElement, KeyBinding, ParentElement, StatefulInteractiveElement, Styled, Window, actions, div, prelude::*, px,
+    AnyElement, AnyView, App, Div, EntityId, FocusHandle, Global, InteractiveElement, IntoElement, KeyBinding,
+    ParentElement, StatefulInteractiveElement, Styled, Window, actions, div, prelude::*, px,
 };
 
 use super::surfaces::{scrim, sheet};
-use crate::glass::GlassSpec;
+
+/// La feuille latérale.
+#[path = "modal_side.rs"]
+mod side;
+/// Une modale sous une scène plein cadre : suspendue, puis rendue.
+#[path = "modal_stage.rs"]
+mod stage;
 
 /// Le rayon du verre d'une feuille (`--lg-radius-xl`).
-const SIDE_GLASS_RADIUS: f32 = 28.0;
+pub(super) const SIDE_GLASS_RADIUS: f32 = 28.0;
 use crate::{layers, motion, theme};
 
 actions!(modal, [CloseModal]);
@@ -45,12 +51,16 @@ struct Open {
     /// Chaque ouverture a son numéro : son entrée ne se joue qu'une fois.
     serial: usize,
     primary: Option<Primary>,
+    /// Ouverte sur une SCÈNE plein cadre (`Chrome::Stage`) : sinon, suspendue sous une scène (`stage.rs`).
+    on_stage: bool,
 }
 
 #[derive(Default)]
 struct Modals {
     stack: Vec<Open>,
     opened: usize,
+    /// Des modales étaient suspendues sous une scène à la dernière image.
+    suspended: bool,
 }
 
 impl Global for Modals {}
@@ -110,6 +120,7 @@ fn push(
         let _ = window.update(cx, |_, window, cx| {
             let (view, primary) = build(window, cx);
             let previous = window.focused(cx);
+            let on_stage = stage::on_stage(cx);
             let focus = cx.focus_handle();
             window.focus(&focus, cx);
             let modals = cx.global_mut::<Modals>();
@@ -124,6 +135,7 @@ fn push(
                 previous,
                 serial,
                 primary,
+                on_stage,
             });
             window.refresh();
         });
@@ -163,16 +175,29 @@ pub fn set_width(cx: &mut App, view: EntityId, max_width: f32) {
     }
 }
 
+/// Une modale est ouverte (montrée, ou suspendue sous une scène).
 pub fn is_open(cx: &App) -> bool {
     !cx.global::<Modals>().stack.is_empty()
+}
+
+/// Une modale COUVRE la page : ouverte et montrée (une suspendue sous une scène ne couvre rien).
+pub fn covers(cx: &App) -> bool {
+    let now = crate::route::chrome(cx);
+    let stack = &cx.global::<Modals>().stack;
+    stack.iter().any(|open| stage::shown(open.on_stage, now))
 }
 
 /// TOUTE la pile, du dessous au dessus : une confirmation ouverte depuis une feuille latérale se pose
 /// sur elle, restée en place sous son voile (`ConfirmDialog` par-dessus la `Sheet` de la référence) —
 /// ne dessiner que le dessus effaçait la feuille, qui revenait remontée, son défilement perdu. Seul
 /// le dessus reçoit le pointeur (son voile couvre tout) et les touches (il a le focus).
-fn render(_: &mut Window, cx: &mut App) -> Option<AnyElement> {
+/// Une modale ouverte hors d'une scène plein cadre n'est pas dessinée tant qu'une scène occupe la
+/// fenêtre (`stage.rs`).
+fn render(window: &mut Window, cx: &mut App) -> Option<AnyElement> {
+    let now = crate::route::chrome(cx);
+    stage::resume_focus(now, window, cx);
     let stack = &cx.global::<Modals>().stack;
+    let stack: Vec<&Open> = stack.iter().filter(|open| stage::shown(open.on_stage, now)).collect();
     // Une modale est une SURFACE : ses boutons n'y prennent pas l'habit de verre de la page.
     match stack.as_slice() {
         [] => None,
@@ -193,7 +218,7 @@ fn render(_: &mut Window, cx: &mut App) -> Option<AnyElement> {
 fn layer(open: &Open) -> AnyElement {
     let (view, max_width, serial, focus) = (open.view.clone(), open.max_width, open.serial, open.focus.clone());
     if open.side {
-        return side_sheet(view, max_width, serial, focus, open.primary.clone());
+        return side::side_sheet(view, max_width, serial, focus, open.primary.clone());
     }
     // `Modal.tsx` : la feuille monte en `duration.sheetIn`, le voile paraît en `duration.fast`.
     let leaf = sheet()
@@ -219,7 +244,7 @@ fn layer(open: &Open) -> AnyElement {
 
 /// Le voile d'une modale : focus, Échap, appui dehors — et Entrée, qui joue son action principale (un champ
 /// ou un bouton focalisé qui traite Entrée la garde : l'évènement n'arrive au voile qu'en remontant).
-fn veil(id: (&'static str, usize), focus: &FocusHandle, primary: Option<Primary>) -> gpui::Stateful<Div> {
+pub(super) fn veil(id: (&'static str, usize), focus: &FocusHandle, primary: Option<Primary>) -> gpui::Stateful<Div> {
     div()
         .id(id)
         .track_focus(focus)
@@ -237,52 +262,4 @@ fn veil(id: (&'static str, usize), focus: &FocusHandle, primary: Option<Primary>
         .size_full()
         .occlude()
         .on_click(|_, _, cx| close(cx))
-}
-
-/// La feuille latérale (`Sheet.tsx`, `side="right"`). Verre allumé : le verre des feuilles
-/// (`.lg-sheet[data-side]`, rayon 28 à gauche seulement) — le verre natif arrondit ses quatre coins,
-/// la feuille déborde donc de son rayon hors de la fenêtre, à droite (ses coins collés au bord).
-fn side_sheet(view: AnyView, width: f32, serial: usize, focus: FocusHandle, primary: Option<Primary>) -> AnyElement {
-    let p = theme::palette();
-    let bleed = if crate::glass::enabled() {
-        SIDE_GLASS_RADIUS
-    } else {
-        0.0
-    };
-    let panel = crate::glass::surface(("side-sheet", serial), GlassSpec::surface().radius(SIDE_GLASS_RADIUS))
-        .occlude()
-        .absolute()
-        .top_0()
-        .bottom_0()
-        .right(px(-bleed))
-        .w(px(width + bleed))
-        .pr(px(bleed))
-        .max_w_full()
-        .bg(p.surface_sheet)
-        .rounded_tl(theme::RADIUS_3XL)
-        .rounded_bl(theme::RADIUS_3XL)
-        .shadow(theme::shadow_sheet())
-        .text_color(p.text_primary)
-        .overflow_hidden()
-        .child(
-            div()
-                .id(("side-sheet-body", serial))
-                .size_full()
-                .overflow_y_scroll()
-                .child(view),
-        );
-    let panel = panel.with_animation(
-        ("side-sheet-in", serial),
-        Animation::new(theme::DURATION_SHEET_IN).with_easing(theme::ease_drawer()),
-        move |panel, t| panel.right(px(-width * (1.0 - t) - bleed)),
-    );
-    let shade = veil(("side-sheet-scrim", serial), &focus, primary)
-        .bg(gpui::Rgba {
-            r: 0.0,
-            g: 0.0,
-            b: 0.0,
-            a: 0.55,
-        })
-        .child(panel);
-    motion::fade_in(("side-sheet-veil", serial), shade, theme::DURATION_SHEET_OUT).into_any_element()
 }

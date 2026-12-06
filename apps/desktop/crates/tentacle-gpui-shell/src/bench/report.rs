@@ -30,6 +30,8 @@ pub(super) fn state(window: &Window, cx: &App) -> Value {
         },
         "active": window.is_window_active(),
         "modal": tentacle_gpui_kit::components::modal::is_open(cx),
+        // Une modale MONTRÉE (une feuille suspendue sous une scène plein cadre ne l'est pas).
+        "modalShown": tentacle_gpui_kit::components::modal::covers(cx),
         "navMenu": crate::nav_menu::open_name(cx),
         "pageRenders": crate::page_host::renders(),
         "pagesAlive": crate::page_host::alive(),
