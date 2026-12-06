@@ -176,13 +176,13 @@ $copie = "$env:TEMP\tentacle-reprise\com.tentacle.media"
 |---|---|---|
 | W-1 | `Test-Path "$pkg\Local Storage\leveldb"`, puis `Test-Path "$env:APPDATA\com.tentacle.media"` | `True`, puis `False` le plus souvent (`True` : un reste de l'app Tauri d'avant — dis-le : la copie ci-dessous n'en prend alors qu'une part) |
 | W-2 | `robocopy $pkg $copie /E /XD Cache "Code Cache" GPUCache DawnGraphiteCache DawnWebGPUCache` | la copie, `downloads\` compris (sa taille : `"{0:N1} Go" -f ((Get-ChildItem $pkg -Recurse -File \| Measure-Object Length -Sum).Sum/1GB)`) |
-| W-3 | Le bureau Rust : ton `Tentacle.exe` (« Construire et lancer »), ou l'artefact `tentacle-tv-msix` d'un run Windows de `desktop.yml` : `Copy-Item TentacleTV.msix t.zip; Expand-Archive t.zip .\tentacle-rust` | un dossier avec `Tentacle.exe`, `libmpv-2.dll`, `build-info.json` |
-| W-4 | `$env:RUST_LOG="info"; .\tentacle-rust\Tentacle.exe --user-data=$copie` | la console dit `[reprise] profil repris : {… "electron":"read" … "session":"electron" … "failed":0 …}` ; l'app s'ouvre sur l'accueil, **sans écran de connexion** |
+| W-3 | Le bureau Rust, dans `$rust` : l'artefact `tentacle-tv-msix` d'un run Windows de `desktop.yml` (`Copy-Item TentacleTV.msix t.zip; Expand-Archive t.zip .\tentacle-rust; $rust = ".\tentacle-rust"`), ou construit sur ce PC (prérequis plus haut ; Git Bash à la racine du dépôt : `TENTACLE_WINDOWS_FORMAT=zip bash apps/desktop/packaging/windows/package.sh`, puis `$rust = "$env:USERPROFILE\.cache\tentacle-desktop\dist\windows-x64\Tentacle"`) | `$rust` contient `Tentacle.exe`, `libmpv-2.dll`, `build-info.json` |
+| W-4 | `$env:RUST_LOG="info"; & "$rust\Tentacle.exe" --user-data=$copie` | la console dit `[reprise] profil repris : {… "electron":"read" … "session":"electron" … "failed":0 …}` ; l'app s'ouvre sur l'accueil, **sans écran de connexion** |
 | W-5 | Regarder | même serveur, même compte, **même profil de la Famille** en cours ; la langue, les préférences de pistes et les réglages d'Electron ; les nouveautés de la 1.50 une fois (Electron avait vu la 1.42) |
 | W-6 | Hors ligne | les titres gardés dans Electron sont listés et se lisent réseau coupé (un dossier des médias choisi ailleurs dans Electron reste le même) |
 | W-7 | Quitter, relancer la commande de W-4 | toujours connecté ; aucune nouvelle ligne `[reprise]` (une seule fois) |
 | W-8 | `(Get-Content "$copie\tentacle-store.json" \| ConvertFrom-Json).tentacle_profile_import` | le marqueur de la reprise (aucun secret) ; le jeton n'est PAS dans ce fichier, il est dans `tentacle-vault.json` à côté |
-| W-9 | `Remove-Item -Recurse -Force "$env:TEMP\tentacle-reprise", .\tentacle-rust, t.zip` | le PC comme avant ; Electron n'a pas été touché |
+| W-9 | `Remove-Item -Recurse -Force "$env:TEMP\tentacle-reprise"` (et `.\tentacle-rust`, `t.zip` s'ils viennent de l'artefact) | le PC comme avant ; Electron n'a pas été touché |
 
 ### Essai B — le vrai chemin, à la première livraison Windows (le Store)
 
