@@ -36,7 +36,8 @@ et Linux reçoivent l'ensemble.
 - « Qui regarde ? » : un anneau tourne sur le profil choisi quand son ouverture prend du temps
 - **Ma liste** — un titre marqué vu à la main en sort, comme après l'avoir regardé jusqu'au bout ; une série à qui il ne reste qu'un épisode s'y montre par cet épisode
 - Vu, favori et Ma liste changent dès le clic ; marquer une saison entière répond aussitôt
-- L'adresse du serveur s'affiche en entier, chemin compris, à la connexion, dans « Qui regarde ? », les réglages et le menu du compte
+- L'adresse du serveur s'affiche en entier, chemin compris
+- Langues : la VFF ou la VFQ choisie est bien celle jouée ; « Forcés uniquement » n'affiche que les forcés
 - Les aperçus des bandes-annonces ne repartent plus de zéro et ne démarrent plus sous un bouton
 - Une page qui tarde à s'ouvrir le dit, par une barre fine en haut de la fenêtre
 
@@ -60,7 +61,8 @@ et Linux reçoivent l'ensemble.
 - "Who's watching?": a ring spins on the chosen profile when it takes a while to open
 - **My List** — a title marked as watched by hand leaves it, as after watching it to the end; a series with only one episode left shows that episode
 - Watched, favorite and My List change as soon as you click; marking a whole season responds right away
-- The server address shows in full, path included, at sign-in, in "Who's watching?", in settings and in the account menu
+- The server address shows in full, path included
+- Languages: the chosen VFF or VFQ is the one that plays; "Forced only" shows only forced subtitles
 - Trailer previews no longer restart from zero and no longer start under a button
 - A page that is slow to open says so, with a thin bar at the top of the window
 
