@@ -2,7 +2,7 @@
 //! `--fill-subtle`, liseré de 1) et sa liste dans un menu ancré du kit.
 use gpui::{App, ClickEvent, Div, ElementId, ParentElement, Pixels, SharedString, Styled, Window, div, prelude::*, px};
 use tentacle_gpui_kit::components::{MenuItem, dropdown, menu};
-use tentacle_gpui_kit::{Icon, icon, theme};
+use tentacle_gpui_kit::{Icon, bench, icon, theme};
 
 type Click = Box<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
 
@@ -30,6 +30,9 @@ pub fn select(
         .unwrap_or_default();
     let trigger = div()
         .id(ElementId::Name(props.id.clone()))
+        // Le repère du banc (inerte hors banc) : `find` le trouve par l'identifiant du champ.
+        .relative()
+        .children(bench::probe(props.id.to_string()))
         .w(props.width)
         .h(px(40.0))
         .px(px(14.0))

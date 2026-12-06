@@ -5,12 +5,19 @@
 //! hors ligne (`prepareOffline` : instantané de « Reprendre », photos d'avant complétées). Jamais
 //! pendant une lecture (le moteur le demande à l'appelant) : la fin d'une lecture locale vide elle-même
 //! la file (`settleLocalPlayback`). Quand : la règle `ResyncTrigger` du moteur, éprouvée là-bas.
+//!
+//! Au même tour (retours du 05/12, demande 3) : les langues par bibliothèque changées hors ligne
+//! partent au serveur — chacune tranchée contre la sienne, la plus récente gagne — et l'appareil
+//! reprend ses photos (préférences, bibliothèques, langues par contenu) pour la prochaine coupure.
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Instant;
 
 use gpui::App;
-use tentacle_client::{OfflineIntent, OfflineSyncIntent, OfflineSyncScope};
+use tentacle_client::{
+    AccountsAnswer, AccountsIntent, LibraryPrefsAnswer, LibraryPrefsIntent, OfflineIntent, OfflineSyncIntent,
+    OfflineSyncScope,
+};
 use tentacle_core::offline::rules::sync::{ResyncFacts, ResyncTrigger};
 use tentacle_gpui_kit::{connectivity, engine, route, session};
 
@@ -45,6 +52,20 @@ pub fn install(cx: &mut App) {
                 // le montre, et la photo complète des titres gardés avant elle (en tâche de fond du moteur).
                 let prepare = OfflineSyncIntent::PrepareOffline;
                 let _ = client.ask(OfflineIntent::Sync(Box::new(prepare))).await;
+                // Les langues par bibliothèque : la file d'abord, puis les photos (sans serveur Tentacle : refusé, rien à faire).
+                let prefs = AccountsIntent::LibraryPrefs(LibraryPrefsIntent::LibraryPrefsSync);
+                if let Ok(AccountsAnswer::LibraryPrefs(LibraryPrefsAnswer::LibraryPrefsSynced(report))) =
+                    client.ask(prefs).await
+                {
+                    log::info!(
+                        "[hors ligne] langues par bibliothèque : {} envoyée(s), {} déjà là, {} gardée(s) par le serveur, {} refusée(s), {} en attente",
+                        report.pushed,
+                        report.already_there,
+                        report.kept_server,
+                        report.refused,
+                        report.remaining
+                    );
+                }
             })
             .detach();
         }

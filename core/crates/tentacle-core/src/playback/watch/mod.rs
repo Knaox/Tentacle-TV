@@ -15,6 +15,8 @@ mod load;
 mod media;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_prefs;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -57,7 +59,9 @@ pub struct WatchItem {
     pub media_source_id: Option<String>,
     pub audio_tracks: Vec<WatchTrack>,
     pub subtitle_tracks: Vec<WatchTrack>,
-    /// Les pistes par défaut de la source (préférences du compte chez Jellyfin).
+    /// Les pistes d'ouverture : celles des préférences Tentacle du compte quand l'une s'applique
+    /// (`accounts::library_prefs::opening`, retours du 05/12), sinon celles que Jellyfin propose
+    /// d'après SON profil. Un sous-titre négatif : aucun, voulu.
     pub default_audio_index: Option<f64>,
     pub default_subtitle_index: Option<f64>,
     pub previous_episode: Option<WatchEpisode>,

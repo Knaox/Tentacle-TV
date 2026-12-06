@@ -6,7 +6,8 @@
 //!   quelles de la carte des intentions de l'écran d'avant) ;
 //! - `reports.rs` : le suivi (début, position, saut, arrêt), un rapport à la fois, dans l'ordre ;
 //! - `overlay.rs` : la coquille de lecture (passages à sauter, suite), un pas du moteur à la fois ;
-//! - `watch.rs` : la séance d'un titre — une entité de GPUI ; `tracks.rs` : ses choix de pistes.
+//! - `watch.rs` : la séance d'un titre — une entité de GPUI ; `tracks.rs` : ses choix de pistes ;
+//!   `local_tracks.rs` : celles d'un titre gardé, d'après la préférence du compte.
 
 pub mod auto_quality;
 mod detour;
@@ -14,6 +15,7 @@ pub mod engine;
 mod group_start;
 mod local;
 mod local_end;
+mod local_tracks;
 pub mod native_tracks;
 mod opening;
 mod overlay;

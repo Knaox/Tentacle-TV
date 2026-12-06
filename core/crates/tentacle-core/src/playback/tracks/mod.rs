@@ -10,9 +10,11 @@ mod description;
 mod js_text;
 mod lang_match;
 mod languages;
+mod local_pick;
 pub mod native;
 mod option_line;
 mod resolve;
+mod scope;
 mod stream_languages;
 pub mod subtitles;
 mod track_titles;
@@ -23,11 +25,13 @@ pub use lang_match::{lang_matches, parse_variant, variant_matches_title};
 pub use languages::{
     LANGUAGES, ORIGINAL_AUDIO_LANG, SUBTITLE_MODES, SubtitleMode, SubtitleModeOption, TrackLanguageOption,
 };
+pub use local_pick::{LocalSubtitlePick, LocalTrack, LocalTrackPick, local_track_pick};
 pub use option_line::{TrackLine, parse_track_label, track_line};
 pub use resolve::{
     AudioTrackInfo, SubtitleTrackInfo, TrackLibraryPreference, TrackResolution, original_audio_index,
     resolve_media_tracks,
 };
+pub use scope::{ScopedItem, TrackPrefScope, series_id_of, track_pref_scope};
 pub use stream_languages::{
     TrackStreamKind, language_name_without_intl, normalize_language_code, stream_language_codes,
     stream_languages_without_intl,

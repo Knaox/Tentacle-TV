@@ -208,7 +208,10 @@ impl WatchSession {
             });
         }
         send(&self.client, told, cx);
-        self.local = Some(Rc::new(source));
+        let source = Rc::new(source);
+        // La préférence de pistes du compte, appliquée dès que le lecteur a listé celles du fichier.
+        self.settle_local_tracks(item_id.to_owned(), source.clone(), cx);
+        self.local = Some(source);
         self.watch = Some(Ok(watch));
         self.opening = Opening::Ready;
         self.local_saved = Some(Instant::now());

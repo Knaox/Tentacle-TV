@@ -9,6 +9,7 @@
 //! en ligne, un titre à la fois). Jamais hors ligne, jamais pendant un profil.
 
 mod fetch;
+mod library;
 mod parts;
 #[cfg(test)]
 mod tests;
@@ -79,6 +80,9 @@ pub async fn take(context: &CoreContext, item_id: &str) -> Result<Vec<&'static s
     }
 
     done.extend(parts::images(&jellyfin, &volume, item_id, series_id.as_deref()).await);
+    if library::keep_library(context, &jellyfin, &user_id, item_id).await {
+        done.push("library");
+    }
     let mut people: Vec<&Value> = Vec::new();
     for source in item.iter().chain(parents.iter()) {
         people.extend(source.get("People").and_then(Value::as_array).into_iter().flatten());
@@ -136,6 +140,15 @@ pub async fn complete_pending(context: &CoreContext) {
         return;
     }
     if let Some(user_id) = able(context) {
+        // La bibliothèque des titres gardés avant qu'elle fasse partie de la photo : une requête chacun.
+        if let Ok(jellyfin) = context.jellyfin() {
+            for item_id in library::without_library(context, &user_id) {
+                if able(context).is_none() {
+                    break;
+                }
+                library::keep_library(context, &jellyfin, &user_id, &item_id).await;
+            }
+        }
         for item_id in pending(context, &user_id) {
             // Hors ligne, ou un profil ouvert : la reprise s'arrête (elle repartira) ; un titre qui
             // échoue n'arrête pas les suivants.

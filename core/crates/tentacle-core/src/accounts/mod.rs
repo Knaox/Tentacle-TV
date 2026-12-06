@@ -15,7 +15,7 @@ pub mod access;
 pub mod account_actions;
 pub mod approve_code;
 pub mod avatars;
-mod device_prefs;
+pub(crate) mod device_prefs;
 #[cfg(test)]
 mod device_prefs_tests;
 pub mod direct;
@@ -42,7 +42,7 @@ mod pref_shapes_tests;
 pub mod prefs;
 mod prefs_door;
 mod prefs_hints;
-mod prefs_lock;
+pub(crate) mod prefs_lock;
 #[cfg(test)]
 mod prefs_tests;
 pub mod rail;

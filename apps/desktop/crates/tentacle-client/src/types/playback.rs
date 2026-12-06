@@ -57,6 +57,8 @@ pub use tentacle_core::playback::watch::{
 };
 // ── lecteur : la ligne d'une piste dans le panneau (le nom, puis la langue et le codec).
 pub use tentacle_core::playback::tracks::TrackLine as PlaybackTrackLine;
+// Les pistes d'un titre GARDÉ d'après la préférence du compte (retours du 05/12).
+pub use tentacle_core::playback::tracks::{LocalSubtitlePick, LocalTrack, LocalTrackPick};
 // ── lecteur : les pistes du lecteur natif (mpv) — choix audio et sous-titres sans renégocier.
 pub use tentacle_core::playback::intents::tracks::{PlaybackTracksAnswer, PlaybackTracksIntent};
 pub use tentacle_core::playback::tracks::native::{
