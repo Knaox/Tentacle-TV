@@ -71,11 +71,7 @@ impl Docs {
                 .as_ref()
                 .map(|pane| cx.observe(pane, |_, _, cx| cx.notify())),
             direct_family,
-            libraries: Resource::load(
-                cx,
-                |page| &mut page.docs.libraries,
-                super::library_tracks::read_libraries,
-            ),
+            libraries: Resource::load(cx, |page| &mut page.docs.libraries, super::track_names::read_libraries),
             next_preview: cx.new(|_| super::up_next_preview::NextPreview::new()),
         }
     }

@@ -3,43 +3,20 @@
 //! choisi (pastilles « Audio : … », « ST : … (mode) »), « Modifier » ; ouverte, trois champs (audio,
 //! sous-titres, mode) puis « Réinitialiser » / « Enregistrer ». Réglage du COMPTE, gardé par le
 //! serveur (`accounts/libraryPrefs`). La musique n'y est pas (elle vit dans Octave).
-use gpui::{Context, IntoElement, ParentElement, Render, SharedString, Styled, Window, div, px};
+//!
+//! Hors ligne (retours du 05/12) : le moteur sert sa copie (bibliothèques et préférences
+//! photographiées), un geste s'y applique aussitôt et part au retour du réseau ; la page le dit
+//! (`preferences:offlineSavedLocally`, comme la référence).
+use gpui::{Context, IntoElement, ParentElement, Render, SharedString, Styled, Subscription, Window, div, px};
 use tentacle_client::{
-    AccountsAnswer, AccountsIntent, Client, LibraryAnswer, LibraryEntry, LibraryIntent, LibraryPreference,
-    LibraryPrefsAnswer, LibraryPrefsIntent, RemoteDataAnswer, RemoteDataIntent,
+    AccountsAnswer, AccountsIntent, Client, LibraryPreference, LibraryPrefsAnswer, LibraryPrefsIntent,
 };
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
 use tentacle_gpui_kit::engine::{self, Refused, Resource};
-use tentacle_gpui_kit::{i18n, t, theme};
+use tentacle_gpui_kit::{connectivity, i18n, t, theme};
 
 use super::select::{SelectProps, select};
-
-const CODES: [&str; 38] = [
-    "fre", "fre-vff", "fre-vfq", "eng", "jpn", "ger", "spa", "ita", "por", "rus", "kor", "chi", "ara", "pol", "dut",
-    "cze", "hin", "tha", "swe", "nor", "fin", "tur", "hun", "rum", "gre", "dan", "heb", "vie", "ind", "may", "ukr",
-    "bul", "hrv", "srp", "cat", "tam", "tel", "per",
-];
-const KEYS: [&str; 38] = [
-    "Fr", "FrVff", "FrVfq", "En", "Ja", "De", "Es", "It", "Pt", "Ru", "Ko", "Zh", "Ar", "Pl", "Nl", "Cs", "Hi", "Th",
-    "Sv", "No", "Fi", "Tr", "Hu", "Ro", "El", "Da", "He", "Vi", "Id", "Ms", "Uk", "Bg", "Hr", "Sr", "Ca", "Ta", "Te",
-    "Fa",
-];
-const MODES: [(&str, &str); 4] = [
-    ("none", "modeDisabled"),
-    ("always", "modeAlwaysOn"),
-    ("forced", "modeForcedOnly"),
-    ("signs", "modeSignsSongs"),
-];
-
-fn language(code: &str) -> String {
-    if code == "original" {
-        return t!("preferences:langOriginal");
-    }
-    CODES.iter().position(|known| *known == code).map_or_else(
-        || code.to_owned(),
-        |index| i18n::tr(&format!("preferences:lang{}", KEYS[index])),
-    )
-}
+use super::track_names::{CODES, MODES, language};
+pub use super::track_names::{language_name, mode_name, small};
 
 #[derive(Clone, Default)]
 struct Draft {
@@ -51,44 +28,63 @@ struct Draft {
     open: Option<&'static str>,
 }
 
+/// Ce que le moteur rend : les préférences en vigueur, les bibliothèques, et d'où elles viennent.
+#[derive(Clone, Default)]
+struct Shown {
+    prefs: Vec<LibraryPreference>,
+    libraries: Vec<(String, String)>,
+    /// Servi de la copie de l'appareil (le serveur ne répond pas).
+    offline: bool,
+}
+
 pub struct LibraryTracks {
-    libraries: Resource<Vec<(String, String)>>,
-    prefs: Resource<Vec<LibraryPreference>>,
+    shown: Resource<Shown>,
     draft: Option<Draft>,
+    /// Le réseau tombe ou revient : la page se relit (copie de l'appareil, ou serveur — la file part d'abord).
+    _connectivity: Subscription,
 }
 
-/// Les bibliothèques du compte, sans la musique (D-15) : aussi les cibles des règles « avant la fin ».
-pub(super) async fn read_libraries(client: Client) -> Result<Vec<(String, String)>, Refused> {
-    match client
-        .ask(LibraryIntent::RemoteData(RemoteDataIntent::Libraries {}))
-        .await?
-    {
-        LibraryAnswer::RemoteData(RemoteDataAnswer::Libraries(entries)) => Ok(entries
-            .into_iter()
-            // D-15 : rien de musical dans Tentacle (ni musique, ni playlists) ; le reste comme la référence.
-            .filter(|entry: &LibraryEntry| {
-                !matches!(entry.view.collection_type.as_deref(), Some("music" | "playlists"))
-            })
-            .map(|entry| (entry.view.id, entry.view.name))
-            .collect()),
-        _ => Err(Refused::internal()),
-    }
-}
-
-async fn prefs(client: Client, intent: LibraryPrefsIntent) -> Result<Vec<LibraryPreference>, Refused> {
+async fn prefs(client: Client, intent: LibraryPrefsIntent) -> Result<Shown, Refused> {
     match client.ask(AccountsIntent::LibraryPrefs(intent)).await? {
-        AccountsAnswer::LibraryPrefs(LibraryPrefsAnswer::LibraryPrefs { preferences }) => Ok(preferences),
+        AccountsAnswer::LibraryPrefs(LibraryPrefsAnswer::LibraryPrefs {
+            preferences,
+            libraries,
+            offline,
+            ..
+        }) => Ok(Shown {
+            prefs: preferences,
+            libraries: libraries
+                .into_iter()
+                .map(|library| (library.id, library.name))
+                .collect(),
+            offline,
+        }),
         _ => Err(Refused::internal()),
     }
 }
 
 impl LibraryTracks {
     pub fn new(cx: &mut Context<Self>) -> Self {
+        let me = cx.weak_entity();
+        let mut was_offline = connectivity::offline(cx);
+        let watch = connectivity::on_change(cx, move |cx| {
+            let offline = connectivity::offline(cx);
+            if offline != was_offline {
+                was_offline = offline;
+                let _ = me.update(cx, |view, cx| {
+                    view.shown.reload(
+                        cx,
+                        |view: &mut Self| &mut view.shown,
+                        |client| prefs(client, LibraryPrefsIntent::LibraryPrefs),
+                    );
+                });
+            }
+        });
         Self {
-            libraries: Resource::load(cx, |view: &mut Self| &mut view.libraries, read_libraries),
-            prefs: Resource::load(
+            _connectivity: watch,
+            shown: Resource::load(
                 cx,
-                |view: &mut Self| &mut view.prefs,
+                |view: &mut Self| &mut view.shown,
                 |client| prefs(client, LibraryPrefsIntent::LibraryPrefs),
             ),
             draft: None,
@@ -100,9 +96,9 @@ impl LibraryTracks {
             self.draft = None;
         } else {
             let pref = self
-                .prefs
+                .shown
                 .get()
-                .and_then(|all| all.iter().find(|pref| pref.library_id == library));
+                .and_then(|shown| shown.prefs.iter().find(|pref| pref.library_id == library));
             self.draft = Some(Draft {
                 library: library.to_owned(),
                 audio: pref.and_then(|pref| pref.audio_lang.clone()).unwrap_or_default(),
@@ -122,7 +118,7 @@ impl LibraryTracks {
             let fresh = prefs(client, intent).await;
             let _ = view.update(cx, |view, cx| {
                 if let Ok(fresh) = fresh {
-                    view.prefs.set(fresh);
+                    view.shown.set(fresh);
                 }
                 cx.notify();
             });
@@ -214,9 +210,25 @@ impl LibraryTracks {
 
 impl Render for LibraryTracks {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let libraries = self.libraries.get().cloned().unwrap_or_default();
+        let shown = self.shown.get().cloned().unwrap_or_default();
+        let p = theme::palette();
         let mut list = div().flex().flex_col().gap(px(8.0));
-        for (id, name) in libraries {
+        if shown.offline {
+            // La bande d'avertissement de la référence (`bg-status-warning-bg`, 13 / 500).
+            list = list.child(
+                div()
+                    .mb(px(12.0))
+                    .px(px(14.0))
+                    .py(px(10.0))
+                    .rounded(theme::RADIUS_MD)
+                    .bg(p.status_warning_bg)
+                    .text_color(p.status_warning_fg)
+                    .text_size(px(13.0))
+                    .font_weight(theme::WEIGHT_MEDIUM)
+                    .child(t!("preferences:offlineSavedLocally")),
+            );
+        }
+        for (id, name) in shown.libraries {
             list = list.child(super::library_card::card(self, &id, &name, cx));
         }
         list
@@ -225,8 +237,9 @@ impl Render for LibraryTracks {
 
 impl LibraryTracks {
     pub(super) fn pref_of(&self, library: &str) -> Option<LibraryPreference> {
-        self.prefs
+        self.shown
             .get()?
+            .prefs
             .iter()
             .find(|pref| pref.library_id == library)
             .cloned()
@@ -272,20 +285,3 @@ impl LibraryTracks {
 
 /// Le brouillon d'une carte ouverte, vu de la carte.
 pub struct Draft2(Draft);
-
-pub fn language_name(code: &str) -> String {
-    language(code)
-}
-
-pub fn mode_name(mode: &str) -> String {
-    MODES
-        .iter()
-        .find(|(id, _)| *id == mode)
-        .map(|(_, key)| i18n::tr(&format!("preferences:{key}")))
-        .unwrap_or_default()
-}
-
-/// Les boutons d'une carte.
-pub fn small(id: SharedString, label: String, variant: ButtonVariant) -> Button {
-    Button::new(id, label).variant(variant).size(ButtonSize::Small)
-}

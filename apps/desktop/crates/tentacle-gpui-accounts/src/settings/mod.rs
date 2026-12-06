@@ -49,6 +49,7 @@ mod segmented;
 mod select;
 mod setting_parts;
 mod still_watching;
+mod track_names;
 mod up_next;
 mod up_next_preview;
 
