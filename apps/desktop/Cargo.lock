@@ -6358,6 +6358,7 @@ dependencies = [
  "anyhow",
  "gpui-base",
  "gpui-pre",
+ "gpui-pre-platform",
  "image",
  "libc",
  "log",

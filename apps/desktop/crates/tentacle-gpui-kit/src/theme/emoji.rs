@@ -7,6 +7,9 @@
 //! CBDT sous une famille à elle (`apps/desktop/tools/emoji_font.py` : provenance, empreinte,
 //! renommage), posée en REPLI de tout le texte de la fenêtre (`with_fallback`, à la racine) — un
 //! caractère que Figtree ou Bricolage n'ont pas part vers elle avant tout repli du système.
+//! Elle porte un « m » muet (`emoji_font.py`) : GPUI écarte toute police sans « m », et sans lui ce
+//! repli restait vide — les emoji retombaient sur la COLR v1 du système, invisibles (06/12, demande
+//! « je vois pas les emojis dans le chat » ; `emoji_render_tests.rs` le tient).
 //!
 //! macOS (Core Text, Apple Color Emoji) et Windows (DirectWrite, Segoe UI Emoji) savent déjà : rien
 //! n'y est embarqué ni posé. ~10,7 Mo dans l'exécutable Linux, jamais copiés en mémoire
@@ -40,6 +43,10 @@ pub fn with_fallback<E: Styled>(element: E) -> E {
         element
     }
 }
+
+#[cfg(all(test, target_os = "linux"))]
+#[path = "emoji_render_tests.rs"]
+mod render_tests;
 
 #[cfg(test)]
 mod tests {

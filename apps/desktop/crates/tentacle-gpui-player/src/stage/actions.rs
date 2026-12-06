@@ -45,11 +45,12 @@ impl PlayerStage {
         if epoch != self.chrome.wake_epoch {
             return None;
         }
-        let now = Instant::now();
-        let idle = now.saturating_duration_since(self.last_activity);
-        if idle < HIDE_AFTER {
-            return Some(HIDE_AFTER - idle);
+        // Un geste dans le chat de Watch Together compte comme un geste sur l'image, et sa saisie
+        // focalisée ou son sélecteur ouvert retiennent les commandes (`playback::controls_hide_wait`).
+        if let Some(wait) = tentacle_gpui_kit::playback::controls_hide_wait(self.last_activity, HIDE_AFTER) {
+            return Some(wait);
         }
+        let now = Instant::now();
         self.hide_armed = false;
         let playing = self
             .playing

@@ -63,7 +63,11 @@ pub(super) fn input_slot(
 fn text_width(text: &SharedString, size: Pixels, window: &mut Window) -> f32 {
     let run = TextRun {
         len: text.len(),
-        font: font(theme::FONT_TEXT),
+        // Le repli d'emoji, comme le champ qu'elle mesure (il hérite de celui de la racine).
+        font: gpui::Font {
+            fallbacks: theme::emoji::fallbacks(),
+            ..font(theme::FONT_TEXT)
+        },
         color: gpui::black(),
         background_color: None,
         underline: None,

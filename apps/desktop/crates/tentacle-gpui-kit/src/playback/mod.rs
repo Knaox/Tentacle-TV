@@ -9,9 +9,11 @@
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+mod controls_hold;
 mod farewell;
 pub mod system_media;
 mod up_next;
+pub use controls_hold::{controls_hide_wait, note_controls_activity, report_controls_hold};
 pub use farewell::{Farewell, close_for_exit, has_last_words, on_app_leaving};
 pub use up_next::{INK, IVORY, UpNextCard, countdown_fill, up_next_card};
 

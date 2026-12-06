@@ -8,12 +8,14 @@
 //! Le panneau se déplace et se redimensionne (`placement.rs`) ; le sélecteur a ses emojis et ses GIF.
 //! Un message de l'administration est une note sur toute la largeur du fil (`admin_note.rs`).
 //! Sur `/watch/*`, il s'efface avec les commandes du lecteur (`playback::player_controls_visible`).
-//! Écart : le fondu de sortie est immédiat, et l'activité dans le panneau ne retient pas les commandes.
+//! Écart : le fondu de sortie est immédiat. L'activité dans le chat retient les commandes (`hold.rs`).
 mod admin_note;
 mod composer;
+mod demo;
 mod emoji_data;
 mod floating;
 mod gif_tab;
+mod hold;
 mod picker;
 mod placement;
 mod skin;
@@ -88,6 +90,7 @@ pub fn init(cx: &mut App) {
         _route: route::observe(cx, |_: &mut Chat, cx| cx.notify()),
     });
     cx.set_global(ChatHandle(chat.clone()));
+    demo::install(cx);
     layers::register(cx, layers::OVERLAY, move |_, cx| {
         let in_group = chat.read(cx).view.as_ref().is_some_and(|view| view.group_id.is_some());
         in_group.then(|| chat.clone().into_any_element())
@@ -203,6 +206,7 @@ impl Chat {
             window,
             |chat, state, event: &InputEvent, window, cx| match event {
                 InputEvent::Change => {
+                    hold::typed();
                     if !state.read(cx).value().trim().is_empty() {
                         chat.tell(WatchTogetherIntent::ChatTyping, cx);
                     }
@@ -244,6 +248,7 @@ impl Render for Chat {
             self.hidden = hidden;
             self.shown += usize::from(!hidden);
         }
+        hold::report(self, hidden, window, cx);
         // L-5 (04/12, « je ne vois pas les emojis ou les GIF que j'envoie ») : les rafales ne se
         // dessinaient que panneau FERMÉ — or on réagit depuis le panneau ouvert. Elles se posent sous
         // lui (`bottom-24` contre `bottom-40`), sans rien saisir du pointeur.
@@ -264,8 +269,7 @@ impl Render for Chat {
             .children(layers)
             .child(
                 // La bulle ou le panneau flotte sur la page : il arrête le clic et le survol (H-29).
-                div()
-                    .floats()
+                hold::watched(div().floats())
                     .absolute()
                     .bottom(px(BOTTOM) - self.place.offset.y)
                     .right(px(RIGHT) - self.place.offset.x)

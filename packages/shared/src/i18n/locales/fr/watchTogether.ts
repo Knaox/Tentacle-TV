@@ -222,4 +222,7 @@ export default {
   chatJump_other: "{{count}} nouveaux messages",
   chatJumpLatest: "Aller au dernier message",
   chatSlowDown: "Doucement — un instant avant le prochain envoi.",
+  // Réactions et GIF au-delà du débit : retenus, ils partent au rythme du serveur (06/12).
+  chatHeld: "{{count}} envoi en attente, il part dans un instant",
+  chatHeld_other: "{{count}} envois en attente, ils partent dans un instant",
 } as const;

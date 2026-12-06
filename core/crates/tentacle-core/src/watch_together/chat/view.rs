@@ -30,6 +30,9 @@ pub struct ChatView {
     /// Les réactions d'un clic, au-dessus du champ (`WT_QUICK_REACTIONS`).
     #[serde(deserialize_with = "crate::wire::fixed")]
     pub quick_reactions: Vec<&'static str>,
+    /// Les réactions et GIF retenus par le débit, qui partiront au retour d'un jeton (`outbox.rs`).
+    #[serde(default)]
+    pub held: u32,
 }
 
 pub fn chat_view(context: &CoreContext) -> ChatView {
@@ -65,6 +68,7 @@ pub fn chat_view(context: &CoreContext) -> ChatView {
             bursts: reaction_bursts(&likes, REACTION_BURST_MAX),
             typing: typing_label(&names),
             quick_reactions: super::super::presentation::WT_QUICK_REACTIONS.to_vec(),
+            held: chat.outbox.len() as u32,
         }
     })
 }

@@ -4,6 +4,7 @@
 //! et l'appui sur sa bulle (`press` : clic ou glisser).
 
 pub mod gifs;
+pub mod outbox;
 pub mod press;
 pub mod runtime;
 pub mod state;

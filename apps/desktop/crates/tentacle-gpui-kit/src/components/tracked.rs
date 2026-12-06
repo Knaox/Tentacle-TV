@@ -50,6 +50,8 @@ pub fn tracked(
     };
     let mut face = font(family);
     face.weight = scale.weight.unwrap_or(theme::WEIGHT_NORMAL);
+    // Une ligne mise en forme hors des styles n'hérite pas du repli de la racine (emoji sous Linux).
+    face.fallbacks = theme::emoji::fallbacks();
     let run = TextRun {
         len: text.len(),
         font: face,
