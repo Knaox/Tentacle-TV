@@ -785,9 +785,10 @@ jobs:
   #
   # Le paquet porte SA chaîne de lecture (libmpv du fork avec `wlhostvk`, FFmpeg, libplacebo, dav1d)
   # et ce qu'elle tire hors du socle : `linux/chain.sh` la construit des sources épinglées, dans une
-  # image épinglée (Ubuntu 24.04), une fois par jeu de scripts et de correctifs (cache à clé).
+  # image épinglée (Ubuntu 22.04), une fois par jeu de scripts et de correctifs (cache à clé).
   #
-  # ⚠️ Le PLANCHER du paquet vient de cette image (mesuré : glibc 2.38 — Ubuntu 24.04, Debian 13, Fedora 39).
+  # ⚠️ Le PLANCHER du paquet vient de cette image (glibc 2.35 — Ubuntu 22.04, Debian 12, Fedora 36 ;
+  # `chain.sh` refuse toute bibliothèque qui demande plus, ou une libstdc++ au-delà de GLIBCXX_3.4.30).
   # L'app, elle, se compile sur `ubuntu-22.04` (glibc 2.35), DÉLIBÉRÉMENT pas plus récent : la glibc
   # est compatible vers l'avant et jamais vers l'arrière — ce n'est jamais elle qui remonte le plancher.
   linux:
@@ -911,8 +912,8 @@ jobs:
             if [ -s notes.md ]; then echo "## Nouveautés"; echo ""; cat notes.md; echo ""; fi
             echo "| Paquet | Distributions |"
             echo "|--------|---------------|"
-            echo "| \`.deb\` | Debian 13, Ubuntu 24.04 et après, Mint 22, Pop!_OS 24.04… |"
-            echo "| \`.AppImage\` | Toute distribution à glibc ≥ 2.38 (Fedora 39 et après, Arch…) |"
+            echo "| \`.deb\` | Debian 12, Ubuntu 22.04 et après, Mint 21, Pop!_OS 22.04… |"
+            echo "| \`.AppImage\` | Toute distribution à glibc ≥ 2.35 (Fedora 36 et après, Arch…) |"
             echo "| \`.tar.gz\` | L'AppDir : \`./AppDir/AppRun\` |"
           } > release-body.md
           cat release-body.md
