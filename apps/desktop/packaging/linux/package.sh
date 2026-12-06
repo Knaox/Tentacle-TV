@@ -64,6 +64,11 @@ printf '%s\n' "$version" >"$app/VERSION"
 cp "$here/../icons/icon.png" "$app/tentacle.png"
 ln -s tentacle.png "$app/.DirIcon"
 cp "$app/tentacle.png" "$app/usr/share/icons/hicolor/512x512/apps/tentacle.png"
+# Les petites tailles aussi : les panneaux X11 (XFCE, MATE, Cinnamon) prennent la plus proche, sans réduire la 512.
+for icon in 32x32:32x32 64x64:64x64 128x128:128x128 128x128@2x:256x256; do
+  mkdir -p "$app/usr/share/icons/hicolor/${icon#*:}/apps"
+  cp "$here/../icons/${icon%%:*}.png" "$app/usr/share/icons/hicolor/${icon#*:}/apps/tentacle.png"
+done
 cat >"$app/tentacle.desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
@@ -80,26 +85,8 @@ StartupWMClass=tentacle-tv
 X-AppImage-Version=$version
 DESKTOP
 cp "$app/tentacle.desktop" "$app/usr/share/applications/tentacle.desktop"
-cat >"$app/AppRun" <<'APPRUN'
-#!/bin/sh
-# L'app trouve sa libmpv à côté d'elle, et chaque bibliothèque de usr/lib trouve ses voisines par son
-# RUNPATH ($ORIGIN) : rien à poser dans l'environnement. Seule exception, les bibliothèques de SECOURS
-# (usr/lib/fallback : OpenSSL 3) — prises seulement si le système n'a pas la sienne (Arch : OpenSSL 4).
-here="$(dirname "$(readlink -f "$0")")"
-for lib in "$here"/usr/lib/fallback/*; do
-  [ -e "$lib" ] || continue
-  name="$(basename "$lib")"; found=0
-  for dir in /usr/lib64 /lib64 /usr/lib/x86_64-linux-gnu /lib/x86_64-linux-gnu /usr/lib/aarch64-linux-gnu /usr/lib /lib; do
-    [ -e "$dir/$name" ] && found=1 && break
-  done
-  if [ "$found" = 0 ]; then
-    export LD_LIBRARY_PATH="$here/usr/lib/fallback${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-    break
-  fi
-done
-exec "$here/usr/bin/tentacle" "$@"
-APPRUN
-chmod +x "$app/AppRun"
+# Le lanceur : `AppRun.sh` (le plancher de la glibc dit en clair, le secours OpenSSL).
+install -m 755 "$here/AppRun.sh" "$app/AppRun"
 
 # La chaîne de lecture (libmpv du fork, FFmpeg, libplacebo, dav1d) et ce qu'elle tire hors du socle.
 chain="${TENTACLE_LINUX_CHAIN:-$cache/deps/linux-$arch/prefix}"
@@ -135,21 +122,9 @@ else
   (( $(strings "$app/usr/lib/libmpv.so.2" | grep -c wlhostvk) > 0 )) || { echo "libmpv sans wlhostvk" >&2; exit 1; }
 fi
 
-# Le contrôle : tout ce qu'un binaire du paquet demande est DANS le paquet ou dans le socle nommé.
-# Écrit aussi ce que le paquet attend du système (`deb.sh` en tire ses `Depends`).
-: >"$dist/system-needs.txt"
-for elf in "$app"/usr/bin/tentacle "$app"/usr/bin/tentacle-update "$app"/usr/lib/*.so* "$app"/usr/lib/fallback/*; do
-  [[ -f "$elf" ]] || continue
-  for soname in $(patchelf --print-needed "$elf"); do
-    [[ -e "$app/usr/lib/$soname" || -e "$app/usr/lib/fallback/$soname" ]] && continue
-    awk -v s="$soname" '$1 == s && $2 == "system" { found = 1 } END { exit !found }' "$here/system-libs.txt" || {
-      echo "$(basename "$elf") demande $soname : ni dans le paquet, ni dans le socle (linux/system-libs.txt)" >&2; exit 1; }
-    echo "$soname" >>"$dist/system-needs.txt"
-  done
-done
-# Ce que l'app charge PAR NOM (GPUI : Wayland, Vulkan) — absent de ses NEEDED, dans le socle quand même.
-printf '%s\n' libwayland-client.so.0 libwayland-cursor.so.0 libvulkan.so.1 >>"$dist/system-needs.txt"
-sort -u -o "$dist/system-needs.txt" "$dist/system-needs.txt"
+# Le contrôle : tout ce qu'un binaire du paquet demande est DANS le paquet ou dans le socle nommé
+# (`needs.sh`). Écrit aussi ce que le paquet attend du système (`deb.sh` en tire ses `Depends`).
+bash "$here/needs.sh" "$app" "$dist/system-needs.txt"
 floor="$(objdump -T "$app"/usr/bin/tentacle "$app"/usr/bin/tentacle-update "$app"/usr/lib/*.so* "$app"/usr/lib/fallback/* 2>/dev/null | grep -oE 'GLIBC_[0-9.]+' | sort -uV | tail -1)"
 echo "Socle attendu du système : $(tr '\n' ' ' <"$dist/system-needs.txt")"
 echo "Plancher : $floor"

@@ -18,14 +18,14 @@ Tailles mesurées (x86_64, 1.50.0) : AppDir 107 Mio (l'app : 78 Mio ; la chaîne
 embarquées : 29 Mio), AppImage 44 Mio, `.deb` 36 Mio, archive 46 Mio.
 
 ```
-AppRun                       lance usr/bin/tentacle (seul geste : le secours OpenSSL, plus bas)
+AppRun                       lance usr/bin/tentacle (`linux/AppRun.sh` : le plancher dit en clair, le secours OpenSSL)
 tentacle.desktop  tentacle.png  .DirIcon  VERSION
 usr/bin/tentacle             l'app                usr/bin/tentacle-update   l'assistant de mise à jour
 usr/bin/libmpv.so.2          → ../lib/libmpv.so.2 : l'app cherche SA libmpv à côté d'elle, AVANT tout autre endroit
 usr/lib/                     la chaîne (libmpv du fork + wlhostvk, FFmpeg n9.0.2 LGPL, libplacebo, dav1d),
                              libass, libunibreak, lcms2, uchardet, libbz2, libtentacle-wl-compat.so
 usr/lib/fallback/            libssl.so.3, libcrypto.so.3 : seulement si le système n'en a pas
-usr/share/applications/, icons/hicolor/512x512/apps/, tentacle/build-info.json, tentacle/glibc-floor
+usr/share/applications/, icons/hicolor/{32,64,128,256,512}/apps/, tentacle/build-info.json, tentacle/glibc-floor
 usr/share/licenses/          Tentacle (AGPL + exceptions), LGPL 2.1 et 3.0, crates Rust, chain/ (une licence
                              par bibliothèque), SOURCES.txt (commits, image, paquets d'Ubuntu : l'offre des sources)
 ```
@@ -44,7 +44,8 @@ usr/share/licenses/          Tentacle (AGPL + exceptions), LGPL 2.1 et 3.0, crat
   ouvrir). Polices : embarquées dans l'exécutable (Figtree, Bricolage Grotesque) ; celles du système
   (`/usr/share/fonts`) servent de repli pour les autres écritures.
 - **Le plancher : glibc 2.38** — Ubuntu 24.04, Debian 13, Fedora 39 et après, Arch. Ubuntu 22.04 et
-  Debian 12 ne le lancent pas. La chaîne se construit dans Ubuntu 24.04 (image épinglée) ; l'app sur
+  Debian 12 ne le lancent pas : `AppRun` le dit en clair (sinon l'app s'ouvrait sans lecture : son binaire
+  ne demande que 2.35, libmpv 2.38) ; le `.deb` y est refusé par apt (`libc6 (>= 2.38)`). La chaîne se construit dans Ubuntu 24.04 (image épinglée) ; l'app sur
   `ubuntu-22.04` (glibc 2.35) : ce n'est jamais elle qui remonte le plancher.
 - **Wayland 1.22 (Ubuntu 24.04)** : mpv exige Wayland ≥ 1.23 à la construction, pour UNE fonction que le
   contexte `wlhostvk` n'appelle pas. `linux/wl-compat.c` la fournit au paquet (`libtentacle-wl-compat.so`,

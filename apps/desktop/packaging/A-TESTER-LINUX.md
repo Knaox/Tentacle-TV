@@ -18,6 +18,24 @@ Paquets 1.50.0 construits comme la CI : l'app dans Ubuntu 22.04, la chaîne dans
 | Arch (2.44, OpenSSL 4) | — | liens complets (OpenSSL 3 de secours) · `/login` | idem |
 | Hôte : Bazzite / Fedora 45, KDE Wayland, NVIDIA | — | montée par FUSE · `/login` · la mire lue (voir plus bas) | — |
 
+**Matrice du 6 déc. 2026 (X11 et Wayland, `linux/distro-matrix.sh`)** — AppImage dev 1.50.0 (build
+1540350) et son `.deb` (`--make-deb`), images neuves sans GPU ni FUSE ; `/login` : l'écran de connexion vu à la capture :
+
+| Distribution (glibc) | AppImage X11 | AppImage Wayland | `.deb` X11 / Wayland |
+|---|---|---|---|
+| Ubuntu 22.04 (2.35), Debian 12 (2.36) | sous le plancher : `AppRun` le dit en clair | — | refusé par apt (`libc6 (>= 2.38)`) |
+| Ubuntu 24.04 (2.39), 25.10 (2.42) | `/login` | `/login` | s'installe · `/login` · `/login` |
+| Debian 13 (2.41) | `/login` | `/login` | s'installe · `/login` · `/login` |
+| Fedora 43 (2.42), 44 (2.43) | `/login` | `/login` | — |
+| Arch (2.44, OpenSSL 4) | `/login` (OpenSSL 3 de secours) | `/login` | — |
+| openSUSE Tumbleweed (2.44) | `/login` | `/login` | — |
+
+X11 : Xvfb + openbox, fenêtre de classe `tentacle-tv` avec son icône (`_NET_WM_ICON`) ; Wayland : sway sans
+écran. Sans AUCUNE police du système (fontconfig vide), l'écran se dessine (polices de l'exécutable).
+Avant le 6 déc., sous le plancher, l'app s'ouvrait SANS lecture (son binaire ne demande que la glibc
+2.35, libmpv la 2.38) ; `AppRun` s'arrête maintenant avec le message (et une fenêtre : zenity, kdialog
+ou notify-send). Le rapport complet du banc est hors dépôt.
+
 - **« s'installe »** : `apt-get install --no-install-recommends ./tentacle-tv_1.50.0_amd64.deb` dans
   l'image nue — les `Depends` suffisent.
 - **« liens complets »** : `ldd` de chaque binaire du paquet, aucun `not found` — sur Fedora et Arch
@@ -64,7 +82,7 @@ sudo pacman -S --needed wayland libxkbcommon libxkbcommon-x11 libxcb vulkan-icd-
 ```
 
 Plus un pilote Vulkan (Mesa ou NVIDIA) : sans lui, l'app ne s'ouvre pas. Ubuntu 22.04 et Debian 12 :
-glibc trop ancienne, le paquet ne se lance pas.
+glibc trop ancienne, le paquet le dit et ne se lance pas (`TENTACLE_SKIP_GLIBC_CHECK=1` : l'app sans lecture).
 
 ## Savoir ce qui est chargé
 

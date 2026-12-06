@@ -16,10 +16,12 @@ produit vit HORS du dépôt (`~/.cache/tentacle-desktop/…`, ou `TENTACLE_DIST`
 | `windows/package.sh` | sur Windows (Git Bash, MSVC) : dossier `Tentacle/` et disposition MSIX (`makeappx pack /d msix`) |
 | `windows/AppxManifest.xml.in`, `windows/msix/Assets/`, `windows/mpv/libmpv-2.dll` | identité du Partner Center, visuels (`brand/generate-icons.py`), libmpv LGPL de mpv-winbuild |
 | `linux/package.sh` | sur Linux : l'AppDir COMPLET (app + chaîne de lecture + bibliothèques embarquées, RUNPATH `$ORIGIN`), son archive et l'AppImage (appimagetool épinglé). Refuse un paquet sans chaîne |
-| `linux/deb.sh` | le `.deb` d'après l'AppDir ; `Depends` tirés du contrôle de `package.sh` |
+| `linux/deb.sh` | le `.deb` d'après l'AppDir ; `Depends` tirés du contrôle (`needs.sh`) |
 | `linux/chain.sh` | la chaîne de lecture Linux de zéro : sources épinglées par commit, puis `deps.sh` dans une image épinglée (Ubuntu 24.04 ; plancher mesuré : glibc 2.38). La CI et tout poste |
 | `linux/deps.sh` | le CONTENU de la chaîne (fork mpv + `wlhostvk`, FFmpeg LGPL, libplacebo, dav1d) : options de compilation |
 | `linux/system-libs.txt`, `linux/wl-compat.c` | le socle attendu du système et ce qui s'embarque — la seule liste ; la fonction de Wayland 1.23 qui manque à Ubuntu 24.04 |
+| `linux/needs.sh`, `linux/AppRun.sh` | le contrôle du socle (écrit `system-needs.txt`) ; le lanceur de l'AppDir (plancher de la glibc dit en clair, secours OpenSSL) |
+| `linux/distro-matrix.sh` | la matrice des distributions : chaque distribution en conteneur neuf, l'app en X11 et en Wayland, AppImage et `.deb` (`linux/README.md`) |
 | `deps/` | la chaîne macOS : `mpv-build.sh` (`pnpm desktop:deps` : la libmpv de développement, `deps/mpv/b81be4b7`), `paquet-deps.sh` + `paquet-libs.sh` (la chaîne MINIMALE des paquets), correctifs de mpv |
 | `icons/` | icônes de l'app (`icon.icns`, `icon.ico`, `icon.png`…), écrites par `brand/generate-icons.py` |
 | `update-defaults.env` | flux de mise à jour par défaut (il ne sert que si une clé publique est compilée) |
