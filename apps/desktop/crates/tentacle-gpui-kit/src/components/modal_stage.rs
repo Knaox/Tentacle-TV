@@ -1,5 +1,5 @@
-//! Une modale sous une SCÈNE plein cadre (05/12/2026, demande de Damien : « le trailer dans Vigie
-//! passe en dessous de la fenêtre détail de la demande »). Une scène (`Chrome::Stage` : le lecteur,
+//! Une modale sous une SCÈNE plein cadre (05/12/2026, demande de Damien : la bande-annonce ouverte
+//! depuis la feuille de détail d'une vue d'extension passait SOUS cette feuille). Une scène (`Chrome::Stage` : le lecteur,
 //! la bande-annonce) occupe toute la fenêtre, sa vidéo SOUS la vue — une modale ouverte AVANT elle,
 //! sur une page, la couvrait. La règle, commune aux trois systèmes et à toute modale : ouverte hors
 //! d'une scène, elle est SUSPENDUE tant qu'une scène occupe la fenêtre — ni dessinée, ni au clavier
