@@ -242,7 +242,7 @@ pub fn track_row(
             )
     });
     let grip = match &state.reorder {
-        Some(_) => Some(super::row_drag::handle(&id, state.index, &track.title, reveal)),
+        Some(reorder) => Some(super::row_drag::grip(reorder, &id, state.index, &track.title, reveal)),
         None => state.grip_space.then(|| div().w_5().flex_none().into_any_element()),
     };
     let row = div()

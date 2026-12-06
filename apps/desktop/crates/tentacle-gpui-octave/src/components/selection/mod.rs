@@ -115,8 +115,19 @@ pub fn apply(list: ListRef, key: &str, gesture: &str, cx: &mut App) {
     let state = cx
         .try_global::<Store>()
         .map_or(Value::Null, |store| store.state.clone());
-    let op = json!({ "op": "apply", "state": state, "owner": list.owner, "order": order(&list), "key": key, "gesture": gesture });
+    let op = apply_op(&state, &list.owner, order(&list), key, gesture);
     ask(op, list, cx);
+}
+
+/// La question « apply » au moteur. Sans sélection encore (le magasin neuf, ou vidé par `clear`), l'état est `null` :
+/// il n'est alors PAS envoyé — le moteur prend l'état vide par défaut, mais refuse un `null` (`invalid_intent`), et la
+/// case d'une rangée ne cochait rien au premier clic (retour de Damien du 06/12).
+fn apply_op(state: &Value, owner: &str, order: Vec<String>, key: &str, gesture: &str) -> Value {
+    let mut op = json!({ "op": "apply", "owner": owner, "order": order, "key": key, "gesture": gesture });
+    if state.is_object() {
+        op["state"] = state.clone();
+    }
+    op
 }
 
 /// Un clic sur une rangée : lire (`on_play`), ou choisir — le moteur décide (`clickGesture`).
@@ -243,4 +254,32 @@ fn chosen_tracks(list: &ListRef, cx: &App) -> Vec<Track> {
         .filter(|track| chosen.contains(&track.key))
         .cloned()
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::{Value, json};
+
+    use super::apply_op;
+
+    /// La question telle que la porte la lit (`door::ask`).
+    fn reads(mut op: Value) -> bool {
+        op["type"] = json!("selection");
+        op["domain"] = json!("octave");
+        serde_json::from_value::<tentacle_client::OctaveIntent>(op).is_ok()
+    }
+
+    #[test]
+    fn la_case_coche_des_le_premier_clic_sans_selection_encore() {
+        let order = vec!["a".to_owned(), "b".to_owned()];
+        // Ce que la case envoyait : `state: null` au premier clic — refusé par la porte, rien ne se cochait.
+        let before =
+            json!({ "op": "apply", "state": null, "owner": "l", "order": order, "key": "a", "gesture": "toggle" });
+        assert!(!reads(before));
+        assert!(reads(apply_op(&Value::Null, "l", order.clone(), "a", "toggle")));
+        let state = json!({ "owner": "l", "keys": ["a"], "anchor": "a", "open": false });
+        let op = apply_op(&state, "l", order, "b", "range");
+        assert_eq!(op["state"], state);
+        assert!(reads(op));
+    }
 }

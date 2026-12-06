@@ -226,24 +226,19 @@ impl Render for PlaylistView {
         } else if tracks.is_empty() {
             no_match(&context, self.search.as_ref().expect("créé plus haut"))
         } else {
-            // Glisser un titre à sa place : une playlist modifiable, à soi (une playlist partagée garde l'ordre de
-            // chacun), et un serveur qui sait l'ordre des listes. Des titres encore en attente de l'extension :
-            // l'ordre attend leur arrivée.
-            let reorder = (detail.playlist.editable
-                && can_drag
-                && !entries.iter().any(|entry| {
-                    crate::data::playlist_pending::is_pending(&entry.entry_id)
-                        || crate::data::enrich::is_row(&entry.entry_id)
-                })
-                && !detail.playlist.shared()
-                && tentacle_gpui_kit::cards::shared::feature_available(cx, "octave.listOrder"))
-            .then(|| {
-                std::rc::Rc::new(crate::components::row_drag::Reorder {
-                    playlist: self.id.clone(),
-                    entries: entries.iter().map(|entry| entry.entry_id.clone()).collect(),
-                    keys: entries.iter().map(|entry| entry.track.key.clone()).collect(),
-                })
-            });
+            // Glisser un titre à sa place (`useListOrder` : `reorder` dès que le serveur sait l'ordre des listes, sans
+            // recherche ni filtre). L'ordre du compte change toujours ; celui de Jellyfin seulement pour une playlist
+            // modifiable, à soi (une playlist partagée garde l'ordre de chacun). Suggestions d'Enrichir et titres en
+            // attente ne coupent plus le geste (retour de Damien du 06/12) : `row_drag_plan`.
+            let reorder = (can_drag && tentacle_gpui_kit::cards::shared::feature_available(cx, "octave.listOrder"))
+                .then(|| {
+                    std::rc::Rc::new(crate::components::row_drag::Reorder {
+                        playlist: self.id.clone(),
+                        entries: entries.iter().map(|entry| entry.entry_id.clone()).collect(),
+                        keys: entries.iter().map(|entry| entry.track.key.clone()).collect(),
+                        writes_jellyfin: detail.playlist.editable && !detail.playlist.shared(),
+                    })
+                });
             // Sous le dernier titre, à part : « Suggestions pour la suite » (la liste entière seulement).
             let next = whole.then(|| self.suggestions.render(&tracks, reorder.is_some(), window, cx));
             let list = track_list(
