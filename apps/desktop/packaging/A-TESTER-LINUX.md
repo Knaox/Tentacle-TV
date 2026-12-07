@@ -134,5 +134,7 @@ X11…` sous X11. `tentacle-tv --build-info` : ce que le binaire porte ; `/opt/t
 - **OpenSSL de secours** : la 3.0.2 d'Ubuntu 22.04, figée à la construction du paquet — elle ne sert que
   là où le système n'a plus de `libssl.so.3`, et ne reçoit de correctifs que par une nouvelle version
   de l'app.
-- **AppImage et mise à jour** : le job de la CI compile encore tous les paquets Linux avec
-  `TENTACLE_UPDATE_MANAGED_BY=deb` (l'AppImage aussi) — à trancher avec l'axe `maj`.
+- **AppImage et mise à jour** : tranché le 07/12 — plus aucun canal géré compilé ; `$APPIMAGE` puis le
+  fichier `managed-by` des paquets décident à l'exécution, et les crans test et store publient les flux
+  signés `beta` et `stable` (`MISE-A-JOUR.md`, « Linux : un binaire, quatre formats »). À voir sur une
+  vraie installation : un `.deb` 1.50.0 qui reçoit la 1.51 par `stable.json`.
