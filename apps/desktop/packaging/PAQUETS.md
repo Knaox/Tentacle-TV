@@ -69,7 +69,9 @@ usr/share/licenses/          Tentacle (AGPL + exceptions), LGPL 2.1 et 3.0, crat
   (`NoDisplay`) pour l'héritage Tauri, et `/usr/bin/tentacle-tv` en SCRIPT — le script de désinstallation
   d'Electron, joué après le dépôt des nouveaux fichiers, efface par `update-alternatives` un lien posé là.
   `usr/share/tentacle/managed-by` dit le format (`deb`, `rpm`, `pacman`) à l'app. `.deb` : `Recommends` un
-  pilote Vulkan, `xdg-utils`, `xdg-desktop-portal`.
+  pilote Vulkan, `xdg-utils`, `xdg-desktop-portal`. `.rpm` (`linux/rpm.sh`) : `Requires` par SONAME
+  (`libX.so.N()(64bit)`, communs à Fedora et openSUSE) et la glibc par `libc.so.6(GLIBC_2.xx)(64bit)`,
+  rien de déduit par rpm, aucun script `brp` (binaires, RUNPATH et `.build-id` intacts).
 
 ### La chaîne de lecture, reproductible (`linux/chain.sh`)
 
