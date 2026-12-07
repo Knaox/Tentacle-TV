@@ -8,6 +8,9 @@
   `cs.allow-jit` (V8) et le groupe d'applications (rendez-vous Mach de ses processus). GPUI est UN
   processus, sans JavaScript. Retirer un droit ne peut pas faire refuser le profil ; en AJOUTER un
   qu'il ne porte pas fait échouer la validation APRÈS l'envoi (ITMS-90886).
+
+  Seule exception : `files.user-selected.read-only`, un droit du bac à sable qu'aucun profil ne
+  porte ni ne restreint (comme `network.*`) — l'ajouter ne touche pas à la validation du profil.
 -->
 <plist version="1.0">
 <dict>
@@ -25,6 +28,12 @@
   <!-- Serveur de boucle locale (canal de banc, lecture hors ligne) : en bac à sable, bind()/listen()
        exigent ce droit même sur 127.0.0.1. -->
   <key>com.apple.security.network.server</key>
+  <true/>
+  <!-- Fichier choisi par l'utilisateur, en lecture : la photo de profil (bouton `avatars:upload`,
+       `tentacle-gpui-accounts/src/avatars/gallery.rs` › `import`). Sans ce droit, macOS refuse d'ouvrir le
+       panneau de choix d'une app en bac à sable, et le bouton ne fait rien. Lecture seule : rien
+       ne s'écrit hors du conteneur (le dossier hors ligne y est fixe, `settings_controls.rs`). -->
+  <key>com.apple.security.files.user-selected.read-only</key>
   <true/>
 </dict>
 </plist>
