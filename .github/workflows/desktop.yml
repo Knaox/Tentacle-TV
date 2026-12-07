@@ -27,7 +27,8 @@
 #             pour WINDOWS (plancher du Microsoft Store, job `windows-floor`) ; refusée ailleurs.
 #   • build — construire et archiver les artefacts. Rien ne part nulle part.
 #   • test  — macOS : TestFlight + distribution au groupe externe.
-#             Linux : Release GitHub en PRÉ-VERSION, manifeste NON patché.
+#             Linux : Release GitHub en PRÉ-VERSION, manifeste NON patché ; paquets compilés sur
+#             le flux signé `beta` (`updates/desktop/beta.json`, publié en dernier : `release-feed`).
 #             Windows : artefact MSIX seulement. Le Microsoft Store n'a PAS de
 #             canal de test : une soumission y est publique par construction.
 #   • store — macOS soumis à l'examen, mise en vente automatique à l'approbation.
@@ -36,12 +37,16 @@
 #             `mandatory` : le plancher `microsoftStore.minVersion` est posé dès la
 #             soumission acceptée — l'app Windows bloque une fois la version servie.
 #             Linux : Release publiée et manifeste patché — PAS tant que le bureau GPUI
-#             n'y lit pas la vidéo (`apps/desktop/packaging/linux/READY`, voir `prepare`).
+#             n'y lit pas la vidéo (`apps/desktop/packaging/linux/READY`, voir `prepare`) ;
+#             paquets compilés sur le flux signé `stable`, publié en dernier (`release-feed`).
 #
 # `promote` (par défaut vrai, au cran store) reprend ce qui a déjà été testé :
-# macOS soumet le DERNIER build TestFlight de la version, Linux bascule sa
-# pré-version en version publiée sans rien reconstruire. Windows fait exception — le
-# Microsoft Store exige le paquet à chaque soumission, donc il rebâtit toujours.
+# macOS soumet le DERNIER build TestFlight de la version. Windows et Linux font
+# exception et rebâtissent toujours — le Microsoft Store exige le paquet à chaque
+# soumission ; le paquet Linux du cran test COMPILE le canal `beta` (adresse du flux
+# gravée à vie) : le reprendre mettrait chaque installation stable sur le flux des
+# pré-versions, pour toujours (07/12). Le cran store reconstruit donc Linux sur `stable`
+# et remplace les fichiers de la même Release `desktop-vX.Y.Z`, qu'il publie.
 # Une cible qui n'a RIEN à reprendre se construit (`promote-probe.mjs`).
 #
 # CONNEXION DIRECTE À JELLYFIN (`jellyfin_direct`, ÉTEINTE d'office — H-11, décision de Damien du
@@ -61,9 +66,13 @@
 # ⚠️ Microsoft Store : la version soumise doit être STRICTEMENT SUPÉRIEURE à la
 # publiée. Re-livrer Windows exige donc un vrai bump, un suffixe -rN ne suffit pas.
 #
-# Mises à jour INTÉGRÉES (hors boutique) : éteintes tant qu'aucune clé n'est compilée — les
-# paquets de boutique ne s'en servent pas (TENTACLE_UPDATE_MANAGED_BY). Le flux signé
-# (`lib/desktop-feed.mjs`) attend les décisions de Damien (adresse, clé, entrées de la page).
+# Mises à jour INTÉGRÉES : LINUX lit un flux signé à chaque cran qui publie — `dev` (Release
+# roulante), `beta` (cran test) et `stable` (cran store), `updates/desktop/<canal>.json` sur main
+# (job `release-feed`, niveau normal, plancher reporté : `lib/desktop-feed-release.mjs`). Le paquet
+# ne compile plus son canal géré : l'app le lit À L'EXÉCUTION (`$APPIMAGE`, puis le fichier
+# `managed-by` que chaque paquet porte). macOS et Windows : inchangés (boutiques,
+# TENTACLE_UPDATE_MANAGED_BY). Les entrées `level` et `mandatory_below` de
+# `apps/desktop/packaging/CI-PROPOSITION.md` ne sont pas posées.
 #
 # Notes de version : changelogs/desktop.md (blocs « ## [mac-X.Y.Z] » et « ## [win-X.Y.Z] »
 # pour ces canaux, sinon le bloc nu).
@@ -144,6 +153,9 @@ jobs:
       # ailleurs : moteur de mise à jour éteint, ou liste des boutiques pour macOS, comme avant).
       update_feed: ${{ steps.devfeed.outputs.feed }}
       update_channel: ${{ steps.devfeed.outputs.channel }}
+      # Linux, à chaque cran qui publie : le flux `dev`, `beta` (cran test) ou `stable` (cran store).
+      linux_update_feed: ${{ steps.devfeed.outputs.feed || steps.releasefeed.outputs.feed }}
+      linux_update_channel: ${{ steps.devfeed.outputs.channel || steps.releasefeed.outputs.channel }}
       # Windows au cran store, case `mandatory` : le plancher du Microsoft Store (`windows-floor`).
       store_floor: ${{ steps.mandatory.outputs.floor }}
     steps:
@@ -268,7 +280,10 @@ jobs:
             want "$1" || { echo skip; return; }
             if [ "$CHANNEL" = "store" ] && [ "$PROMOTE" = "true" ]; then echo promote; else echo build; fi
           }
-          MACOS=$(plan macos); LINUX=$(plan linux)
+          MACOS=$(plan macos)
+          # Linux ne se reprend jamais (07/12) : le paquet du cran test compile le canal `beta`, et
+          # une installation stable doit lire `stable` — il se reconstruit, comme Windows.
+          want linux && LINUX=build || LINUX=skip
 
           # « Reprendre ce qui a été testé » suppose qu'un run de test est passé
           # par là. Sinon la cible se CONSTRUIT : sans ce contrôle, macOS et
@@ -278,26 +293,12 @@ jobs:
           if [ "$MACOS" = promote ]; then
             MACOS=$(LABEL=macOS PLATFORM=MAC_OS VERSION="$VERSION" node .github/scripts/promote-probe.mjs asc)
           fi
-          if [ "$LINUX" = promote ]; then
-            if OUT=$(gh release view "$TAG" --json tagName 2>&1); then
-              echo "::notice::Linux ${VERSION} : reprise de la Release ${TAG}."
-            elif grep -qi "release not found" <<<"$OUT"; then
-              echo "::warning::Linux ${VERSION} : aucune Release ${TAG} à reprendre — la cible est CONSTRUITE au lieu d'être promue."
-              LINUX=build
-            else
-              echo "::warning::Linux ${VERSION} : impossible de vérifier la Release ${TAG} (${OUT}) — la reprise demandée est gardée."
-            fi
-          fi
 
           # La reprise ne livre JAMAIS une autre connexion directe que celle demandée (H-11) : le
           # binaire testé la dit (`build-info.json`) ; une valeur différente, ou muette, arrête TOUT
           # le run ici — Windows, qui se reconstruit, ne part pas seul.
           if [ "$MACOS" = promote ]; then
             WANTED="$DIRECT" VERSION="$VERSION" node .github/scripts/desktop-direct-probe.mjs macos
-          fi
-          if [ "$LINUX" = promote ]; then
-            WANTED="$DIRECT" VERSION="$VERSION" TAG="$TAG" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" \
-              node .github/scripts/desktop-direct-probe.mjs linux
           fi
 
           # Linux : le bureau GPUI n'y a pas encore de VIDÉO (surface Linux : étape 8 du chantier).
@@ -344,6 +345,27 @@ jobs:
           set -euo pipefail
           # La sortie du script va à GITHUB_OUTPUT seulement s'il accepte : ses refus restent au journal.
           if ! OUT=$(node .github/scripts/desktop-feed-dev.mjs preflight); then
+            echo "$OUT"
+            exit 1
+          fi
+          echo "$OUT" | tee -a "$GITHUB_OUTPUT"
+
+      # Crans test et store, Linux : le paquet est compilé sur le flux signé de son canal (`beta`,
+      # `stable` : `<TENTACLE_UPDATE_FEED_BASE>/<canal>.json`, `packaging/update-defaults.env`) et
+      # le flux part en dernier (`release-feed`). Sans la clé : refus ICI, avant le moindre build —
+      # un paquet livré sans flux ne saurait jamais qu'une version existe. La décision est jouée à
+      # blanc contre le flux en service du commit figé (version qui recule, canal, plancher).
+      - name: Pré-vol du flux de livraison Linux (clé, décision à blanc)
+        id: releasefeed
+        if: (steps.plan.outputs.channel == 'test' || steps.plan.outputs.channel == 'store') && steps.plan.outputs.linux != 'skip'
+        env:
+          CRAN: ${{ steps.plan.outputs.channel }}
+          VERSION: ${{ steps.plan.outputs.version }}
+          SIGNING_KEY: ${{ secrets.TENTACLE_UPDATE_SIGNING_KEY }}
+          PUBLIC_KEYS: ${{ vars.TENTACLE_UPDATE_PUBLIC_KEYS }}
+        run: |
+          set -euo pipefail
+          if ! OUT=$(node .github/scripts/desktop-feed-release.mjs preflight --cran "$CRAN" --version "$VERSION"); then
             echo "$OUT"
             exit 1
           fi
@@ -895,13 +917,14 @@ jobs:
           TENTACLE_PACKAGE_VERSION: ${{ needs.prepare.outputs.version }}
           # Le numéro de build, COMPILÉ (`--build-info` le redit) : ce que le canal dev compare.
           TENTACLE_PACKAGE_BUILD: ${{ needs.prepare.outputs.build }}
-          # Cran dev (axe `maj`) : l'AppImage se remplace ELLE-MÊME (aucun canal géré) et lit le flux
-          # `dev` signé — adresse, canal et clés publiques compilés. Ailleurs : comme avant (paquet
-          # géré par `deb`, aucun flux : moteur de mise à jour éteint).
-          TENTACLE_UPDATE_MANAGED_BY: ${{ needs.prepare.outputs.channel != 'dev' && 'deb' || '' }}
-          TENTACLE_UPDATE_FEED: ${{ needs.prepare.outputs.update_feed }}
-          TENTACLE_UPDATE_CHANNEL: ${{ needs.prepare.outputs.update_channel }}
-          TENTACLE_UPDATE_PUBLIC_KEYS: ${{ needs.prepare.outputs.update_feed != '' && vars.TENTACLE_UPDATE_PUBLIC_KEYS || '' }}
+          # Le flux signé de ce cran — `dev`, `beta` (test) ou `stable` (store) : adresse, canal et
+          # clés publiques compilés ; au cran build, aucun (moteur éteint). Aucun canal géré compilé
+          # (07/12) : le MÊME binaire sert l'AppImage (elle se remplace : `$APPIMAGE`) et les paquets
+          # deb, rpm, pacman (le fichier `share/tentacle/managed-by` qu'ils portent, lu à l'exécution).
+          TENTACLE_UPDATE_MANAGED_BY: ""
+          TENTACLE_UPDATE_FEED: ${{ needs.prepare.outputs.linux_update_feed }}
+          TENTACLE_UPDATE_CHANNEL: ${{ needs.prepare.outputs.linux_update_channel }}
+          TENTACLE_UPDATE_PUBLIC_KEYS: ${{ needs.prepare.outputs.linux_update_feed != '' && vars.TENTACLE_UPDATE_PUBLIC_KEYS || '' }}
           TENTACLE_JELLYFIN_DIRECT: ${{ needs.prepare.outputs.jellyfin_direct }}
         run: |
           set -euo pipefail
@@ -980,41 +1003,14 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  # Promotion Linux : la pré-version déjà publiée au cran test devient une
-  # version pleine. Rien n'est reconstruit.
-  linux-promote:
-    needs: prepare
-    if: needs.prepare.outputs.linux == 'promote'
-    name: Linux — publier la pré-version testée
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          ref: ${{ needs.prepare.outputs.sha }}
-      - name: Basculer la Release en version pleine
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ needs.prepare.outputs.tag }}
-        run: |
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
-            echo "::error::aucune Release ${TAG} à promouvoir. Livre d'abord au cran « test », ou relance au cran « store » sans « reprendre ce qui a été testé »."
-            exit 1
-          fi
-          gh release edit "$TAG" --prerelease=false --latest
-          echo "Release ${TAG} publiée."
-
   # ── Manifeste de mise à jour (updates/store-versions.json, bloc « linux ») ──
   # Au cran STORE seulement : au cran test, la Release est une pré-version et la mise à jour
   # ne doit rien proposer — et pas tant que Linux n'est pas prêt (voir prepare).
   manifest:
-    needs: [prepare, linux, linux-promote]
+    needs: [prepare, linux]
     if: >-
       !cancelled() && needs.prepare.outputs.channel == 'store'
-      && needs.prepare.outputs.linux != 'skip'
-      && (needs.linux.result == 'success' || needs['linux-promote'].result == 'success')
+      && needs.prepare.outputs.linux == 'build' && needs.linux.result == 'success'
     name: Manifeste auto-update (Linux)
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -1028,23 +1024,8 @@ jobs:
         with:
           node-version: 20
 
-      # En promotion, les sommes viennent de la Release elle-même : le job de
-      # build n'a pas tourné, mais ses paquets sont en ligne.
-      - name: Récupérer SHA256SUMS
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ needs.prepare.outputs.tag }}
-        run: |
-          if [ "${{ needs.prepare.outputs.linux }}" = "promote" ]; then
-            if ! gh release download "$TAG" --pattern SHA256SUMS --clobber; then
-              echo "::error::la Release ${TAG} n'a pas de SHA256SUMS (pré-version d'avant le 29/10). Dépose celui de l'artefact « tentacle-sums-main » du run de test (ses sommes doivent égaler les empreintes des paquets de la Release), puis relance ce job."
-              exit 1
-            fi
-          fi
-
-      # Au cran store construit, la Release porte déjà SHA256SUMS (job linux).
+      # La Release porte déjà SHA256SUMS (job linux) : le même, par l'artefact du build.
       - name: Récupérer SHA256SUMS (artefact du build)
-        if: needs.prepare.outputs.linux == 'build'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: tentacle-sums-main
