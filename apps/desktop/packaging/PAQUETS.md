@@ -61,9 +61,15 @@ usr/share/licenses/          Tentacle (AGPL + exceptions), LGPL 2.1 et 3.0, crat
 - **AppImage** : `appimagetool` 1.9.1 et le runtime `20251108`, épinglés par SHA-256 DANS `package.sh`
   (plus de variables du dépôt). Le runtime est statique : aucune libfuse à installer, mais `/dev/fuse`
   et `fusermount` — sinon `APPIMAGE_EXTRACT_AND_RUN=1`.
-- **`.deb`** : sous `/opt/tentacle-tv`, commande `tentacle-tv`, `tentacle-tv.desktop` (le nom du fichier
-  est l'identifiant de la fenêtre), l'icône, `x-scheme-handler/tentacle`. `Recommends` : un pilote Vulkan,
-  `xdg-utils`, `xdg-desktop-portal`.
+- **Les paquets de gestionnaire** (`.deb`, `.rpm`, `.pkg.tar.zst`) partagent leur arbre (`linux/tree.sh`) :
+  sous `/opt/tentacle-tv`, commande `tentacle-tv`, `tentacle-tv.desktop` (le nom du fichier est
+  l'identifiant de la fenêtre ; `Exec` en chemin absolu), l'icône, `x-scheme-handler/tentacle`. Pour la
+  montée depuis Electron (même nom de paquet, `tentacle-tv`) : `/opt/tentacle-tv/tentacle-tv` → `AppRun`
+  (Electron relance ce chemin après sa mise à jour), `/usr/bin/tentacle-desktop` et `Tentacle TV.desktop`
+  (`NoDisplay`) pour l'héritage Tauri, et `/usr/bin/tentacle-tv` en SCRIPT — le script de désinstallation
+  d'Electron, joué après le dépôt des nouveaux fichiers, efface par `update-alternatives` un lien posé là.
+  `usr/share/tentacle/managed-by` dit le format (`deb`, `rpm`, `pacman`) à l'app. `.deb` : `Recommends` un
+  pilote Vulkan, `xdg-utils`, `xdg-desktop-portal`.
 
 ### La chaîne de lecture, reproductible (`linux/chain.sh`)
 

@@ -44,7 +44,7 @@ command -v podman >/dev/null 2>&1 || { echo "podman manque" >&2; exit 2; }
 # Les scripts, COPIÉS : bash lit un script au fil de l'exécution, une retouche du dépôt pendant un
 # passage fausserait les conteneurs en cours.
 scripts="$out/.scripts"; rm -rf "$scripts"; mkdir -p "$scripts"
-cp "$here"/{distro-matrix-inside.sh,AppRun.sh,needs.sh,deb.sh,system-libs.txt} "$scripts/"
+cp "$here"/{distro-matrix-inside.sh,AppRun.sh,needs.sh,tree.sh,deb.sh,system-libs.txt} "$scripts/"
 common=(--rm --security-opt label=disable -v "$scripts:/bench/scripts:ro")
 
 # Le .deb, d'après l'AppImage : l'AppDir extrait, son `system-needs.txt` (`needs.sh`), puis `deb.sh`.

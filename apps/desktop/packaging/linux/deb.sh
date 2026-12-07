@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Le paquet `.deb` du bureau GPUI, d'après l'AppDir de `linux/package.sh` : l'app sous
-# /opt/tentacle-tv, la commande `tentacle-tv`, l'entrée de menu et l'icône, le schéma `tentacle://`.
+# Le paquet `.deb` du bureau GPUI, d'après l'AppDir de `linux/package.sh` : l'arbre commun de
+# `tree.sh` (l'app sous /opt/tentacle-tv, la commande `tentacle-tv`, l'entrée de menu et l'icône, le
+# schéma `tentacle://`), et le contrôle de Debian.
 # Nom du paquet : `tentacle-tv`, celui des paquets Electron (1.49.x) — une installation d'avant se
 # met à jour par lui. `dpkg-deb` seul (Debian, Ubuntu) : aucun outil tiers.
 #
@@ -25,23 +26,10 @@ done <"$needs" | sort -u)
 
 root="$(mktemp -d)"
 trap 'rm -rf "$root"' EXIT
-mkdir -p "$root/DEBIAN" "$root/opt/tentacle-tv" "$root/usr/bin" "$root/usr/share/applications" \
-  "$root/usr/share/doc/tentacle-tv"
-cp -R "$appdir/." "$root/opt/tentacle-tv/"
-ln -s /opt/tentacle-tv/AppRun "$root/usr/bin/tentacle-tv"
-# Le nom du fichier = l'identifiant de la fenêtre (`tentacle-tv`) : le bureau relie l'un à l'autre.
-sed -e 's|^Exec=tentacle |Exec=tentacle-tv |' -e 's|^Icon=tentacle$|Icon=tentacle-tv|' \
-  "$appdir/tentacle.desktop" >"$root/usr/share/applications/tentacle-tv.desktop"
-# Les icônes de toutes les tailles que l'AppDir pose sous hicolor, au nom du paquet.
-for icon in "$appdir"/usr/share/icons/hicolor/*/apps/tentacle.png; do
-  size="$(basename "$(dirname "$(dirname "$icon")")")"
-  mkdir -p "$root/usr/share/icons/hicolor/$size/apps"
-  cp "$icon" "$root/usr/share/icons/hicolor/$size/apps/tentacle-tv.png"
-done
-# Les licences et l'offre des sources, là où Debian les attend.
-ln -s /opt/tentacle-tv/usr/share/licenses "$root/usr/share/doc/tentacle-tv/licenses"
-cp "$appdir/usr/share/licenses/LICENSE" "$root/usr/share/doc/tentacle-tv/copyright"
-find "$root" -type d -exec chmod 755 {} +
+# L'arbre commun des paquets (`tree.sh` : /opt/tentacle-tv, commandes, entrées de bureau, icônes,
+# licences, `managed-by`) ; ici, seulement ce qui est propre à Debian.
+bash "$here/tree.sh" "$appdir" "$root" deb
+mkdir -p "$root/DEBIAN"
 size="$(du -sk "$root" | cut -f1)"
 cat >"$root/DEBIAN/control" <<CONTROL
 Package: tentacle-tv
