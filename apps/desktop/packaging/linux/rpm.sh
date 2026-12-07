@@ -80,8 +80,8 @@ mkdir -p "%{buildroot}"
 cp -a "$root/." "%{buildroot}/"
 
 %posttrans
-# Le %postun d'Electron 1.42 (update-alternatives --remove), joué après la pose de nos fichiers,
-# efface /usr/bin/tentacle-tv sous openSUSE — fût-il un fichier ordinaire (Fedora le laisse).
+# Le %postun d'Electron 1.42, joué après la pose de nos fichiers, fait « rm -f /usr/bin/tentacle-tv »
+# là où update-alternatives manque (Tumbleweed sans lui) : notre commande disparaîtrait.
 [ -e /usr/bin/tentacle-tv ] || cp -p /opt/tentacle-tv/usr/share/tentacle/command /usr/bin/tentacle-tv
 # Le paquet d'Electron 1.42 (fpm) ne possédait AUCUN dossier : rpm a retiré ses fichiers et laissé
 # ses dossiers, vides, sous /opt/tentacle-tv — qui ne partirait plus à la désinstallation. Le

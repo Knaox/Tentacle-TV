@@ -54,3 +54,26 @@ Sortie : `<sortie>/MATRIX.md` (le tableau), et par distribution `result.tsv`, le
 
 Une capture se lit à l'œil : l'écran « Bienvenue sur Tentacle TV », texte et logo dessinés. La lecture
 vidéo n'est PAS essayée (mpv refuse le Vulkan logiciel) : elle se prouve sur une vraie machine.
+
+## La montée depuis Electron 1.42
+
+L'updater d'Electron (`desktop-v1.42.0:apps/desktop-electron/src/main/linux/update.ts`) lit le bloc `linux`
+de `updates/store-versions.json`, prend l'archive du format de l'installation, vérifie son SHA-256 et
+l'installe : `apt-get install -y`, `dnf install -y` (ou `zypper --non-interactive install
+--allow-unsigned-rpm`), `pacman -U --noconfirm`, ou l'AppImage remplacée au chemin `$APPIMAGE` ; puis il
+relance `/opt/tentacle-tv/tentacle-tv`. Même nom de paquet (`tentacle-tv`) : c'est une vraie mise à jour.
+Ce que les paquets Electron font de leur côté, et que le banc a montré (07/12/2026) :
+
+| Piège | Réponse |
+|---|---|
+| Leur script d'installation pose `/usr/bin/tentacle-tv` (`update-alternatives`, ou `ln -sf` sans lui) ; leur script de désinstallation, joué par dpkg et rpm APRÈS la pose des nouveaux fichiers, fait `update-alternatives --remove`, qui efface un lien posé là | `/usr/bin/tentacle-tv` est un script (`tree.sh`) ; Debian et Fedora le laissent |
+| Sans `update-alternatives` (Tumbleweed sans lui), ce script fait `rm -f /usr/bin/tentacle-tv` : notre fichier part | `%posttrans` du `.rpm` le repose (`usr/share/tentacle/command`) ; dpkg a toujours `update-alternatives` ; pacman ne joue pas le script de l'ancien paquet |
+| Le `.rpm` d'Electron (fpm) ne possédait aucun dossier : `resources/`, `locales/` restaient vides sous `/opt/tentacle-tv` | `%posttrans` retire leurs dossiers vides |
+| pacman refuse d'écraser un fichier qu'aucun paquet ne possède (le lien d'Electron) | le paquet pacman ne porte pas `/usr/bin/tentacle-tv`, son `.INSTALL` le pose et le retire |
+
+Vérifié dans des conteneurs neufs (Ubuntu 22.04, 24.04, Debian 12, Fedora 44, Tumbleweed, Arch ; AppImage
+sur Ubuntu 22.04 et Fedora 44) : la montée par la commande d'Electron, plus aucun fichier d'Electron,
+`/opt/tentacle-tv/tentacle-tv --build-info`, entrées de bureau et icônes, `managed-by`, intégrité selon la
+base de paquets (`dpkg --verify`, `rpm -V`, `pacman -Qkk`), désinstallation sans reste, puis installation
+à neuf. Ce que le conteneur ne montre pas : l'invite `pkexec`, la relance d'une vraie session graphique, et
+AppArmor (le profil que posait Electron sur Ubuntu 24.04 ; son script de désinstallation le retire).
