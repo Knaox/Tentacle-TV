@@ -845,7 +845,13 @@ jobs:
           paths: updates/store-versions.json
           message: "chore(update) : plancher Microsoft Store v${{ needs.prepare.outputs.version }} (obligatoire)"
 
-  # ── Linux : .deb, AppImage, AppDir → Release desktop-vX.Y.Z ──
+  # ── Linux : AppImage, .deb, .rpm, .pkg.tar.zst, AppDir → Release desktop-vX.Y.Z ──
+  #
+  # Les QUATRE formats d'Electron 1.42 : son updater lit `linux.assets.<format>` du manifeste et
+  # installe le paquet du même format (`apt-get`, `dnf`/`zypper`, `pacman -U`, AppImage remplacée) ; le
+  # job `manifest` refuse une Release où il en manque un. Les paquets de gestionnaire partagent leur
+  # arbre (`linux/tree.sh` : relance d'Electron, compat Tauri, `managed-by`) ; banc de la montée
+  # Electron → GPUI : `apps/desktop/packaging/linux/README.md`.
   #
   # Le paquet porte SA chaîne de lecture (libmpv du fork avec `wlhostvk`, FFmpeg, libplacebo, dav1d)
   # et ce qu'elle tire hors du socle : `linux/chain.sh` la construit des sources épinglées, dans une
@@ -858,7 +864,7 @@ jobs:
   linux:
     needs: prepare
     if: needs.prepare.outputs.linux == 'build'
-    name: Linux .deb / AppImage / AppDir
+    name: Linux AppImage / .deb / .rpm / pacman / AppDir
     runs-on: ubuntu-22.04
     timeout-minutes: 120
     permissions:
@@ -869,14 +875,15 @@ jobs:
           ref: ${{ needs.prepare.outputs.sha }}
 
       # Ce que GPUI demande pour se lier sous Linux (Wayland, X11, Vulkan, polices, son), et
-      # `patchelf` : le RUNPATH ($ORIGIN) des bibliothèques du paquet.
+      # `patchelf` : le RUNPATH ($ORIGIN) des bibliothèques du paquet. `rpm` (rpmbuild) pour le
+      # `.rpm`, `libarchive-tools` (bsdtar, zstd compris) pour le paquet pacman.
       - name: Bibliothèques de construction
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             build-essential clang cmake pkg-config libssl-dev libasound2-dev libfontconfig1-dev \
             libfreetype6-dev libwayland-dev libxkbcommon-dev libxkbcommon-x11-dev libx11-dev \
-            libx11-xcb-dev libxcb1-dev libvulkan-dev libzstd-dev dpkg-dev patchelf
+            libx11-xcb-dev libxcb1-dev libvulkan-dev libzstd-dev dpkg-dev patchelf rpm libarchive-tools
 
       - uses: ./.github/actions/rust-toolchain
 
@@ -910,7 +917,8 @@ jobs:
 
       # `package.sh` REFUSE un paquet sans chaîne, pose le RUNPATH, contrôle que rien ne sort du
       # socle (`linux/system-libs.txt`) et produit l'AppImage (appimagetool et runtime épinglés par
-      # SHA-256 dans le script). `deb.sh` tire ses `Depends` de ce contrôle.
+      # SHA-256 dans le script). `deb.sh`, `rpm.sh` et `pacman.sh` tirent leurs dépendances de ce
+      # contrôle (`system-needs.txt`).
       - name: Construire et empaqueter
         env:
           TENTACLE_DIST: ${{ runner.temp }}/dist-linux
@@ -930,13 +938,22 @@ jobs:
           set -euo pipefail
           bash apps/desktop/packaging/linux/package.sh
           bash apps/desktop/packaging/linux/deb.sh "$TENTACLE_DIST/AppDir" "$TENTACLE_PACKAGE_VERSION" "$TENTACLE_DIST"
+          bash apps/desktop/packaging/linux/rpm.sh "$TENTACLE_DIST/AppDir" "$TENTACLE_PACKAGE_VERSION" "$TENTACLE_DIST"
+          bash apps/desktop/packaging/linux/pacman.sh "$TENTACLE_DIST/AppDir" "$TENTACLE_PACKAGE_VERSION" "$TENTACLE_DIST"
           # Le paquet répond de lui-même, et charge SA libmpv (jamais celle du runner : il n'en a pas).
           "$TENTACLE_DIST/AppDir/AppRun" --build-info
           APPIMAGE_EXTRACT_AND_RUN=1 "$TENTACLE_DIST"/*.AppImage --build-info
           mkdir -p dist-linux
-          cp "$TENTACLE_DIST"/*.deb "$TENTACLE_DIST"/*.tar.gz "$TENTACLE_DIST"/*.AppImage "$TENTACLE_DIST"/build-info.json dist-linux/
+          cp "$TENTACLE_DIST"/*.deb "$TENTACLE_DIST"/*.rpm "$TENTACLE_DIST"/*.pkg.tar.zst "$TENTACLE_DIST"/*.tar.gz \
+            "$TENTACLE_DIST"/*.AppImage "$TENTACLE_DIST"/build-info.json dist-linux/
+          # Les quatre formats, chacun UNE fois : le manifeste en lit un par format.
           ( cd dist-linux && : > SHA256SUMS
-            for f in *.deb *.AppImage; do [ -e "$f" ] && sha256sum "$f" >> SHA256SUMS; done )
+            for pattern in '*.AppImage' '*.deb' '*.rpm' '*.pkg.tar.zst'; do
+              # shellcheck disable=SC2086
+              set -- $pattern
+              [ "$#" = 1 ] && [ -f "$1" ] || { echo "::error::$pattern : $# fichier(s) au lieu d'un"; exit 1; }
+              sha256sum "$1" >> SHA256SUMS
+            done )
           ls -l dist-linux; cat dist-linux/SHA256SUMS
 
       - name: Upload des paquets Linux (livraison hors tag)
@@ -945,6 +962,8 @@ jobs:
           name: tentacle-linux-packages
           path: |
             dist-linux/*.deb
+            dist-linux/*.rpm
+            dist-linux/*.pkg.tar.zst
             dist-linux/*.tar.gz
             dist-linux/*.AppImage
             dist-linux/build-info.json
@@ -971,13 +990,15 @@ jobs:
           {
             echo "Application desktop **Tentacle TV** ${V} pour Linux."
             [ -n "$SIBLINGS" ] && echo "(${SIBLINGS}, publiés par le même run.)"
-            [ "$CHANNEL" = "test" ] && echo "" && echo "> **Pré-version** — la mise à jour automatique ne la propose pas encore."
+            [ "$CHANNEL" = "test" ] && echo "" && echo "> **Pré-version** — les installations d'Electron (1.42) ne la reçoivent pas encore : le manifeste n'est patché qu'à la livraison."
             [ -f apps/desktop/packaging/linux/READY ] || { echo ""; echo "> ⚠️ Le lecteur vidéo de cette version ne s'affiche pas encore sous Linux."; }
             echo ""
             if [ -s notes.md ]; then echo "## Nouveautés"; echo ""; cat notes.md; echo ""; fi
             echo "| Paquet | Distributions |"
             echo "|--------|---------------|"
             echo "| \`.deb\` | Debian 12, Ubuntu 22.04 et après, Mint 21, Pop!_OS 22.04… |"
+            echo "| \`.rpm\` | Fedora 36 et après, openSUSE Tumbleweed… (\`dnf install\`, \`zypper install\`) |"
+            echo "| \`.pkg.tar.zst\` | Arch, Manjaro, EndeavourOS… (\`pacman -U\`) |"
             echo "| \`.AppImage\` | Toute distribution à glibc ≥ 2.35 (Fedora 36 et après, Arch…) |"
             echo "| \`.tar.gz\` | L'AppDir : \`./AppDir/AppRun\` |"
           } > release-body.md
@@ -996,6 +1017,8 @@ jobs:
           body_path: release-body.md
           files: |
             dist-linux/*.deb
+            dist-linux/*.rpm
+            dist-linux/*.pkg.tar.zst
             dist-linux/*.tar.gz
             dist-linux/*.AppImage
             dist-linux/SHA256SUMS

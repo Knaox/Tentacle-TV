@@ -61,9 +61,22 @@ usr/share/licenses/          Tentacle (AGPL + exceptions), LGPL 2.1 et 3.0, crat
 - **AppImage** : `appimagetool` 1.9.1 et le runtime `20251108`, épinglés par SHA-256 DANS `package.sh`
   (plus de variables du dépôt). Le runtime est statique : aucune libfuse à installer, mais `/dev/fuse`
   et `fusermount` — sinon `APPIMAGE_EXTRACT_AND_RUN=1`.
-- **`.deb`** : sous `/opt/tentacle-tv`, commande `tentacle-tv`, `tentacle-tv.desktop` (le nom du fichier
-  est l'identifiant de la fenêtre), l'icône, `x-scheme-handler/tentacle`. `Recommends` : un pilote Vulkan,
-  `xdg-utils`, `xdg-desktop-portal`.
+- **Les paquets de gestionnaire** (`.deb`, `.rpm`, `.pkg.tar.zst`) partagent leur arbre (`linux/tree.sh`) :
+  sous `/opt/tentacle-tv`, commande `tentacle-tv`, `tentacle-tv.desktop` (le nom du fichier est
+  l'identifiant de la fenêtre ; `Exec` en chemin absolu), l'icône, `x-scheme-handler/tentacle`. Pour la
+  montée depuis Electron (même nom de paquet, `tentacle-tv`) : `/opt/tentacle-tv/tentacle-tv` → `AppRun`
+  (Electron relance ce chemin après sa mise à jour), `/usr/bin/tentacle-desktop` et `Tentacle TV.desktop`
+  (`NoDisplay`) pour l'héritage Tauri, et `/usr/bin/tentacle-tv` en SCRIPT — le script de désinstallation
+  d'Electron, joué après le dépôt des nouveaux fichiers, efface par `update-alternatives` un lien posé là.
+  `usr/share/tentacle/managed-by` dit le format (`deb`, `rpm`, `pacman`) à l'app. `.deb` : `Recommends` un
+  pilote Vulkan, `xdg-utils`, `xdg-desktop-portal`. `.rpm` (`linux/rpm.sh`) : `Requires` par SONAME
+  (`libX.so.N()(64bit)`, communs à Fedora et openSUSE) et la glibc par `libc.so.6(GLIBC_2.xx)(64bit)`,
+  rien de déduit par rpm, aucun script `brp` (binaires, RUNPATH et `.build-id` intacts). Son `%posttrans` répare
+  ce que le `%postun` d'Electron défait après la pose (relevé au banc) : `/usr/bin/tentacle-tv`, effacé là où
+  `update-alternatives` manque (`rm -f` ; reposé d'après `usr/share/tentacle/command`), et les dossiers vides d'Electron, qu'il ne possédait pas. `.pkg.tar.zst` (`linux/pacman.sh`) :
+  ce qu'écrit `makepkg`, par `bsdtar` seul ; `depend` d'après `linux/system-libs-arch.txt` (une SONAME
+  absente arrête la construction) ; `/usr/bin/tentacle-tv` posé par le `.INSTALL`, pas porté par le
+  paquet — pacman refuse d'écraser le lien qu'Electron avait posé par script.
 
 ### La chaîne de lecture, reproductible (`linux/chain.sh`)
 
