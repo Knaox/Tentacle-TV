@@ -119,6 +119,8 @@ links() {
 run_app() {
   local tag="$1" wait="$2"; shift 2
   local profile; profile="$(mktemp -d)"
+  # Une app lancée sous `nobody` (sway d'avant 1.8, voir wayland_session) écrit son profil quand même.
+  [[ -z "${RUN_AS:-}" ]] || chown 65534:65534 "$profile"
   # Son propre groupe de processus (setsid) : l'arrêt emporte aussi l'enfant du runtime de l'AppImage.
   setsid env TENTACLE_MUTE=1 TENTACLE_DATA_DIR="$profile" TENTACLE_VAULT=memory RUST_BACKTRACE=1 "$@" \
     >"$out/app-$tag.log" 2>&1 &
@@ -131,7 +133,8 @@ run_app() {
   fi
   capture "$tag"
   local seen="${SEEN:-}"
-  res "$tag" OK "en vie à ${wait} s${seen:+ · $seen} · capture $tag.png"
+  local verdict=OK; [[ "$seen" != *NOIRE* ]] || verdict=AVIS
+  res "$tag" "$verdict" "en vie à ${wait} s${seen:+ · $seen} · capture $tag.png"
   kill -- -"$pid" 2>/dev/null; sleep 2; kill -9 -- -"$pid" 2>/dev/null
   wait "$pid" 2>/dev/null
   return 0
@@ -150,6 +153,13 @@ capture() {  # capture <épreuve> : selon la session ouverte (X11 : DISPLAY, Way
     grim "$out/$1.png" >>"$out/$1-capture.log" 2>&1
     SEEN="$(swaymsg -t get_tree 2>/dev/null | grep -c '"app_id": "tentacle')" ; SEEN="$SEEN fenêtre(s) « tentacle »"
   fi
+  # Une fenêtre en vie n'est pas une fenêtre dessinée : le centre de la capture tout noir le dit
+  # (vu le 06/12 : X11 sous Xvfb avec le lavapipe de Mesa 22-23, Ubuntu 22.04 et Debian 12).
+  local im max; im="$(command -v magick || command -v convert || true)"
+  if [[ -n "$im" && -f "$out/$1.png" ]]; then
+    max="$("$im" "$out/$1.png" -gravity center -crop 50%x50%+0+0 +repage -format '%[fx:maxima]' info: 2>/dev/null)"
+    [[ "$max" == 0 ]] && SEEN+=" · capture NOIRE (rien de dessiné)"
+  fi
   return 0
 }
 x11_session() {  # x11_session <épreuve> <commande…>
@@ -167,12 +177,26 @@ wayland_session() {
   printf 'output HEADLESS-1 resolution 1600x1000\n' >/tmp/sway.conf
   # Une copie sans capacités de fichier (Fedora pose cap_sys_nice sur sway : refusé sans racine).
   cp "$(command -v sway)" /tmp/sway
-  WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 /tmp/sway --unsupported-gpu -c /tmp/sway.conf >"$out/sway.log" 2>&1 &
-  local wpid=$! t=0 sock=""
-  while (( t < 10 )) && [[ -z "$sock" ]]; do sleep 1; t=$((t + 1)); for f in "$XDG_RUNTIME_DIR"/wayland-[0-9]; do [[ -S "$f" ]] && sock="${f##*/}"; done; done
+  # sway d'avant 1.8 (Ubuntu 22.04, Debian 12) refuse de tourner en root (« Unable to drop root ») :
+  # alors sway ET l'app tournent sous `nobody` (setpriv), dans un dossier d'exécution à lui.
+  local as=() wpid t sock
+  for attempt in root nobody; do
+    if [[ "$attempt" == nobody ]]; then
+      grep -q 'Unable to drop root' "$out/sway.log" || break
+      as=(setpriv --reuid=65534 --regid=65534 --clear-groups env HOME=/tmp/home-nobody)
+      mkdir -p /tmp/home-nobody && chown 65534:65534 /tmp/home-nobody "$XDG_RUNTIME_DIR"
+    fi
+    "${as[@]}" env WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
+      /tmp/sway --unsupported-gpu -c /tmp/sway.conf >"$out/sway.log" 2>&1 &
+    wpid=$! t=0 sock=""
+    while (( t < 10 )) && [[ -z "$sock" ]] && kill -0 "$wpid" 2>/dev/null; do
+      sleep 1; t=$((t + 1)); for f in "$XDG_RUNTIME_DIR"/wayland-[0-9]; do [[ -S "$f" ]] && sock="${f##*/}"; done
+    done
+    [[ -n "$sock" ]] && break
+  done
   if [[ -z "$sock" ]]; then res "$tag" — "sway sans écran ne démarre pas ici ($(tail -1 "$out/sway.log" | cut -c1-120))"; kill "$wpid" 2>/dev/null; return; fi
   export SWAYSOCK; SWAYSOCK="$(ls "$XDG_RUNTIME_DIR"/sway-ipc.* 2>/dev/null | head -1)"
-  WAYLAND_DISPLAY="$sock" run_app "$tag" 30 env -u DISPLAY WAYLAND_DISPLAY="$sock" "$@"
+  WAYLAND_DISPLAY="$sock" RUN_AS="${as[*]}" run_app "$tag" 30 "${as[@]}" env -u DISPLAY WAYLAND_DISPLAY="$sock" "$@"
   kill "$wpid" 2>/dev/null; wait "$wpid" 2>/dev/null; rm -f "$XDG_RUNTIME_DIR"/wayland-*
 }
 

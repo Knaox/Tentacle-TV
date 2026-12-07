@@ -32,9 +32,9 @@ usr/share/licenses/          Tentacle (AGPL + exceptions), LGPL 2.1 et 3.0, crat
 
 - **Aucun `LD_LIBRARY_PATH`** : chaque bibliothèque de `usr/lib` porte le RUNPATH `$ORIGIN` (`patchelf`).
   Ce que l'app lance (`xdg-open`) garde donc les bibliothèques du système.
-- **Le socle, nommé** (`linux/system-libs.txt`, la seule liste) : glibc ≥ 2.38, libgcc, libstdc++, zlib ;
+- **Le socle, nommé** (`linux/system-libs.txt`, la seule liste) : glibc ≥ 2.35, libgcc, libstdc++ (GLIBCXX ≤ 3.4.30), zlib ;
   Wayland (client, cursor, egl), xkbcommon (+ x11), xcb, le chargeur Vulkan, EGL ; VA-API (libva, -drm,
-  -wayland), libdrm ; ALSA, PulseAudio, PipeWire ; libcurl ; fontconfig, FreeType, HarfBuzz, FriBidi.
+  -wayland), libdrm ; ALSA, PulseAudio ; libcurl ; fontconfig, FreeType, HarfBuzz, FriBidi.
   `package.sh` ARRÊTE la construction si un binaire du paquet demande autre chose, et écrit
   `system-needs.txt` ; `deb.sh` en tire ses `Depends` (aucun écrit à la main).
 - **Chargé par nom à l'exécution**, hors des liens : libmpv (celle du paquet), `libwayland-client.so.0`
@@ -43,15 +43,20 @@ usr/share/licenses/          Tentacle (AGPL + exceptions), LGPL 2.1 et 3.0, crat
   trousseau (`org.freedesktop.secrets`), les notifications. Par commande : `xdg-open` (une adresse à
   ouvrir). Polices : embarquées dans l'exécutable (Figtree, Bricolage Grotesque) ; celles du système
   (`/usr/share/fonts`) servent de repli pour les autres écritures.
-- **Le plancher : glibc 2.38** — Ubuntu 24.04, Debian 13, Fedora 39 et après, Arch. Ubuntu 22.04 et
-  Debian 12 ne le lancent pas : `AppRun` le dit en clair (sinon l'app s'ouvrait sans lecture : son binaire
-  ne demande que 2.35, libmpv 2.38) ; le `.deb` y est refusé par apt (`libc6 (>= 2.38)`). La chaîne se construit dans Ubuntu 24.04 (image épinglée) ; l'app sur
-  `ubuntu-22.04` (glibc 2.35) : ce n'est jamais elle qui remonte le plancher.
-- **Wayland 1.22 (Ubuntu 24.04)** : mpv exige Wayland ≥ 1.23 à la construction, pour UNE fonction que le
-  contexte `wlhostvk` n'appelle pas. `linux/wl-compat.c` la fournit au paquet (`libtentacle-wl-compat.so`,
-  ajoutée aux NEEDED de libmpv) ; `chain.sh` refuse tout autre symbole de 1.23.
+- **Le plancher : glibc 2.35** (06/12) — Ubuntu 22.04, Debian 12, Mint 21, Pop!_OS 22.04, Fedora 36 et
+  après, Arch. La chaîne se construit dans Ubuntu 22.04 (image épinglée) et l'app sur `ubuntu-22.04` :
+  une image plus récente remonterait le plancher (les en-têtes d'une glibc 2.38+ redirigent `strtol` et
+  `sscanf` vers `__isoc23_*`, un GCC 13 tire `GLIBCXX_3.4.32`) — `chain.sh` refuse tout ce qui dépasse
+  GLIBC_2.35 / GLIBCXX_3.4.30. Sous le plancher, `AppRun` le dit en clair et le `.deb` est refusé par apt
+  (`libc6 (>= 2.35)`). Ce que 22.04 coûte : meson par pip (épinglé), GCC 12, et **pas de sortie PipeWire
+  native** dans mpv (0.3.48 y est trop vieille) — le son passe par PulseAudio, que `pipewire-pulse` sert
+  sur toute distribution PipeWire ; libass 0.15.2.
+- **Wayland < 1.23 (Ubuntu 22.04 : 1.20, 24.04 : 1.22)** : mpv exige Wayland ≥ 1.23 à la construction, pour UNE
+  fonction que le contexte `wlhostvk` n'appelle pas. `linux/wl-compat.c` la fournit au paquet
+  (`libtentacle-wl-compat.so`, ajoutée aux NEEDED de libmpv) ; `chain.sh` refuse tout autre symbole
+  d'après 1.20.
 - **OpenSSL** : celle du SYSTÈME (ses correctifs de sécurité), toujours. Arch est passé à OpenSSL 4
-  (`libssl.so.4`) : là seulement, `AppRun` ajoute `usr/lib/fallback` (l'OpenSSL 3.0 d'Ubuntu 24.04).
+  (`libssl.so.4`) : là seulement, `AppRun` ajoute `usr/lib/fallback` (l'OpenSSL 3.0.2 d'Ubuntu 22.04).
   Jamais dans `usr/lib` : chargée d'office, elle casserait la libcurl d'un système en OpenSSL 3.5.
 - **AppImage** : `appimagetool` 1.9.1 et le runtime `20251108`, épinglés par SHA-256 DANS `package.sh`
   (plus de variables du dépôt). Le runtime est statique : aucune libfuse à installer, mais `/dev/fuse`
@@ -63,7 +68,7 @@ usr/share/licenses/          Tentacle (AGPL + exceptions), LGPL 2.1 et 3.0, crat
 ### La chaîne de lecture, reproductible (`linux/chain.sh`)
 
 Sources épinglées par COMMIT (un commit git est une empreinte du contenu), image épinglée par
-empreinte ; les paquets `-dev` viennent du dépôt courant d'Ubuntu 24.04 (signé), ou d'un instantané daté
+empreinte ; les paquets `-dev` viennent du dépôt courant d'Ubuntu 22.04 (signé), ou d'un instantané daté
 si `TENTACLE_APT_SNAPSHOT` le demande :
 
 | | Version | Commit |
@@ -74,10 +79,11 @@ si `TENTACLE_APT_SNAPSHOT` le demande :
 | FFmpeg | n9.0.2, LGPL v3, sans GPL ni nonfree | `946fcce07b6d` |
 | mpv | le fork (`andrewrabert/mpv`) + correctifs 0001-0005 du dépôt | `ab0467ff24c2` |
 | Wayland (édition de liens seulement) | 1.23.1, wayland-protocols 1.47 | `a9fec8dd6597`, `88223018d1b5` |
-| image | `ubuntu:24.04@sha256:168a88cc…7c391` | |
+| image | `ubuntu:22.04@sha256:b000e69a…18cdb` | |
+| meson (pip, `--require-hashes`) | 1.3.2 | roue `0ba4a71f…75c89` |
 
 Les OPTIONS de compilation restent dans `linux/deps.sh` (et `deps/ffmpeg-components.sh`) ; `chain.sh` ne
-fait que lui donner des sources et un environnement. Durée mesurée : ~5 min à 8 fils. L'instantané
+fait que lui donner des sources et un environnement. Durée mesurée : ~5 min à 8 fils (24.04, 03/12) ; ~2 min 30 à 4 fils en priorité basse sur le poste (22.04, 06/12, sources comprises). L'instantané
 n'est pas la règle : `snapshot.ubuntu.com` servait à 60 ko/s le 3 déc. (une construction figée 10 min).
 La CI garde le résultat en cache, à la clé de tout ce qui le décide.
 
@@ -86,7 +92,7 @@ La CI garde le résultat en cache, à la clé de tout ce qui le décide.
 | | macOS arm64 | Mac Intel | Linux | Windows |
 |---|---|---|---|---|
 | Script | `deps/paquet-deps.sh` | `macos/deps/mac-x86_64.sh` | `linux/chain.sh` → `linux/deps.sh` | aucun : la DLL de mpv-winbuild |
-| Rendu | Vulkan → MoltenVK (HDR) | OpenGL (SDR) | Vulkan `wlhostvk` (Wayland) ; X11 : pas de vidéo | D3D11 |
+| Rendu | Vulkan → MoltenVK (HDR) | OpenGL (SDR) | Vulkan `wlhostvk` (Wayland) ; X11 : API de rendu OpenGL, peinte par GPUI (SDR) | D3D11 |
 | Décodage matériel | VideoToolbox | VideoToolbox | Vulkan, VA-API | D3D11VA (DLL) |
 
 ## Ce qui est prouvé, et ce qui ne l'est pas
@@ -96,7 +102,7 @@ La CI garde le résultat en cache, à la clé de tout ce qui le décide.
 | macOS arm64 | oui | oui | oui |
 | Mac Intel | oui (croisé) | sous Rosetta seulement | jamais sur une vraie machine |
 | Windows x64 | oui | **jamais** sur une vraie machine | non |
-| Linux x86_64 | oui, comme la CI (app : Ubuntu 22.04 ; chaîne : Ubuntu 24.04) | conteneurs propres Ubuntu 24.04, Debian 13, Fedora 43 et 44, Arch ; l'hôte (Fedora 45, KDE) | voir `A-TESTER-LINUX.md` |
+| Linux x86_64 | oui, comme la CI (app et chaîne : Ubuntu 22.04) | conteneurs propres Ubuntu 22.04, 24.04, 25.10, Debian 12 et 13, Fedora 43 et 44, Arch, Tumbleweed ; l'hôte (Fedora 45, KDE) | voir `A-TESTER-LINUX.md` |
 | Linux arm64 | non | non | non |
 
 Le détail Linux (matrice distribution × paquet, ce qui reste à éprouver à la main) : `A-TESTER-LINUX.md`.

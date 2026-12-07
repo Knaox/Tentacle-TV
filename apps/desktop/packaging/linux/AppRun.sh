@@ -3,7 +3,7 @@
 # RUNPATH ($ORIGIN) : rien à poser dans l'environnement. Seule exception, les bibliothèques de SECOURS
 # (usr/lib/fallback : OpenSSL 3) — prises seulement si le système n'a pas la sienne (Arch : OpenSSL 4).
 here="$(dirname "$(readlink -f "$0")")"
-# Le plancher : une glibc plus vieille que celle du paquet ferait dire au chargeur « GLIBC_2.38 not
+# Le plancher : une glibc plus vieille que celle du paquet ferait dire au chargeur « GLIBC_2.35 not
 # found » (sur un terminal que personne ne voit depuis le menu). On le dit en clair, et en fenêtre.
 floor="$(sed 's/^GLIBC_//' "$here/usr/share/tentacle/glibc-floor" 2>/dev/null)"
 have="$(getconf GNU_LIBC_VERSION 2>/dev/null | sed 's/^glibc //')"

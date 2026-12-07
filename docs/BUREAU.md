@@ -215,8 +215,11 @@ dans le clone (sinon la synchronisation suivante l'efface) — les icônes de `a
   coûte 0,5 ms en OpenGL contre 14,6 ms en logiciel, une 4K HDR ramenée en SDR 4,4 ms. Le code X11 de mpv est GPL :
   `-Dx11` reste coupé (`deps.sh`). L'interface sous X11 et le paquet sont éprouvés par `apps/desktop/bench/x11/` (Xwayland
   d'un KWin virtuel, Xvfb : openbox, xfwm4, sans gestionnaire, 96/144/192 dpi) et `apps/desktop/packaging/linux/distro-matrix.sh`
-  (conteneurs neufs, X11 et Wayland, AppImage et `.deb` : vert sur Ubuntu 24.04/25.10, Debian 13, Fedora 43/44, Arch,
-  Tumbleweed) ; sous le plancher (glibc 2.38) `AppRun` s'arrête en le disant. Reste la décision de livrer Linux au store
+  (conteneurs neufs, X11 et Wayland, AppImage et `.deb` : vert sur Ubuntu 22.04/24.04/25.10, Debian 12/13, Fedora 43/44,
+  Arch, Tumbleweed) ; plancher glibc 2.35 depuis que la chaîne se construit dans Ubuntu 22.04 (06/12 : meson par pip,
+  GCC 12, mpv sans sortie PipeWire — le son par PulseAudio), en dessous `AppRun` s'arrête en le disant. Sous X11 avec le
+  Vulkan LOGICIEL d'un vieux Mesa (lavapipe 22-23 : Ubuntu 22.04, Debian 12), la fenêtre de GPUI reste noire — paquet
+  d'avant compris ; `vkcube` s'y dessine : à voir sur une vraie carte. Reste la décision de livrer Linux au store
   (`apps/desktop/packaging/linux/READY` toujours absent).
 - **Windows** : construit et empaqueté dans la vague 4D (machine virtuelle), jamais lancé sur une vraie machine
   (`apps/desktop/packaging/A-TESTER-WINDOWS.md`).
