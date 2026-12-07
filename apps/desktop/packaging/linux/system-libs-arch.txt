@@ -1,0 +1,45 @@
+# Le socle de `system-libs.txt` (lignes `system`) nommé par Arch : le paquet qui fournit chaque SONAME,
+# d'où `pacman.sh` tire les `depend` du `.pkg.tar.zst`. Une SONAME que le paquet demande et qui n'est
+# pas ici ARRÊTE la construction : on la range (relevé : `pacman -Qqo /usr/lib/<soname>` dans une Arch
+# à jour), on ne la devine pas.
+#
+#   <soname>  <paquet Arch>
+
+ld-linux-x86-64.so.2      glibc
+libc.so.6                 glibc
+libm.so.6                 glibc
+# Arch a scindé `gcc-libs` (`libgcc`, `libstdc++`… qui possèdent ces fichiers) ; `gcc-libs` reste,
+# et les tire : c'est le seul nom que connaissent AUSSI les Arch d'avant la scission (Electron en
+# dépendait déjà), là où `pacman -U` résout sur une base locale qui n'a pas été rafraîchie.
+libgcc_s.so.1             gcc-libs
+libstdc++.so.6            gcc-libs
+libz.so.1                 zlib
+
+libxcb.so.1               libxcb
+libxkbcommon.so.0         libxkbcommon
+libxkbcommon-x11.so.0     libxkbcommon-x11
+libwayland-client.so.0    wayland
+libwayland-cursor.so.0    wayland
+libwayland-egl.so.1       wayland
+libvulkan.so.1            vulkan-icd-loader
+libEGL.so.1               libglvnd
+
+libX11.so.6               libx11
+libX11-xcb.so.1           libx11
+libXext.so.6              libxext
+libXrandr.so.2            libxrandr
+libXrender.so.1           libxrender
+libXfixes.so.3            libxfixes
+
+libva.so.2                libva
+libva-drm.so.2            libva
+libva-wayland.so.2        libva
+libdrm.so.2               libdrm
+libasound.so.2            alsa-lib
+libpulse.so.0             libpulse
+libpipewire-0.3.so.0      libpipewire
+libcurl.so.4              curl
+libfontconfig.so.1        fontconfig
+libfreetype.so.6          freetype2
+libharfbuzz.so.0          harfbuzz
+libfribidi.so.0           fribidi

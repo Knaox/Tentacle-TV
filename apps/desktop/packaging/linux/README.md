@@ -10,6 +10,8 @@
 | `tree.sh` | l'arbre commun des paquets de gestionnaire : `/opt/tentacle-tv` (+ `tentacle-tv` → `AppRun`, la relance d'Electron), `managed-by`, commandes, entrées de bureau (compat Tauri comprise), icônes, licences |
 | `deb.sh` | le `.deb` d'après l'AppDir (`Depends` tirés de `system-needs.txt`) |
 | `rpm.sh` | le `.rpm` (`rpmbuild`, `AutoReqProv: no`, `Requires` par SONAME d'après `system-needs.txt`, glibc par `libc.so.6(GLIBC_2.xx)`, aucun `brp`) |
+| `pacman.sh` | le `.pkg.tar.zst` (`.PKGINFO`, `.MTREE`, `.INSTALL`, zstd, par `bsdtar` seul ; `depend` d'après `system-libs-arch.txt`) |
+| `system-libs-arch.txt` | le socle nommé par Arch (SONAME → paquet) : une SONAME absente arrête `pacman.sh` |
 | `wl-compat.c` | la fonction de Wayland 1.23 qui manque à Ubuntu 22.04 et 24.04 |
 | `distro-matrix.sh` | la matrice des distributions (ci-dessous) |
 
