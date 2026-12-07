@@ -76,6 +76,21 @@ test('le bump du serveur hérite aussi, deux bumps d\'affilée compris', () => {
   assert.equal(findQualityTarget(second, (c) => (c === verified2 ? 1 : 0)), verified2);
 });
 
+test('le flux signé du bureau (beta, stable) posé par la CI hérite ; un autre fichier de updates/desktop non', () => {
+  const verified = commit('feat : du code, contrôlé par quality.yml');
+  write('updates/desktop/beta.json', { format: 1, keyId: 'k', manifest: '{}', signature: 's' });
+  const beta = commit('chore(update) : flux beta du bureau desktop-v1.50.0');
+  write('updates/desktop/stable.json', { format: 1, keyId: 'k', manifest: '{}', signature: 's' });
+  write('updates/desktop/beta.json', { format: 1, keyId: 'k', manifest: '{"v":2}', signature: 's' });
+  const stable = commit('chore(update) : flux stable du bureau desktop-v1.50.0');
+  const runs = new Map([[verified, 1]]);
+  assert.equal(findQualityTarget(stable, (c) => runs.get(c) ?? 0), verified);
+  assert.equal(findQualityTarget(beta, (c) => runs.get(c) ?? 0), verified);
+  write('updates/desktop/dev.json', { format: 1 });
+  const other = commit('chore : un flux dev sur main (jamais posé par la CI)');
+  assert.equal(findQualityTarget(other, (c) => runs.get(c) ?? 0), other);
+});
+
 test('un bump qui touche une dépendance n\'est plus neutre', () => {
   const verified = commit('fix : contrôlé');
   write('apps/tv-webos/package.json', { ...WEBOS_PKG, version: '1.2.0', dependencies: { react: '^19.1.0' } });

@@ -37,6 +37,10 @@ const NEUTRAL = new Map([
   // Manifeste lu À L'EXÉCUTION par les clients (raw.githubusercontent.com),
   // jamais au build. C'est tout ce que le bot a poussé jusqu'ici.
   ['updates/store-versions.json', null],
+  // Les flux signés du bureau sous Linux (crans test et store, job `release-feed` de desktop.yml) :
+  // lus par l'app À L'EXÉCUTION (raw.githubusercontent.com), jamais au build ni par un essai.
+  ['updates/desktop/beta.json', null],
+  ['updates/desktop/stable.json', null],
   // Les clés qu'écrit bump-version.mjs — SAUF `desktop` : registry.test.ts
   // (web) exige une entrée de nouveautés pour cette version-là, un bump
   // desktop peut donc le faire tomber. Celui-là attend un vrai contrôle.

@@ -74,7 +74,8 @@ la boucle locale, face à un flux lui-même local).
 
 À la compilation : `TENTACLE_UPDATE_FEED` (https), `TENTACLE_UPDATE_PUBLIC_KEYS=id:base64[,…]`
 (rotation), `TENTACLE_UPDATE_CHANNEL` (défaut `stable`), `TENTACLE_UPDATE_MANAGED_BY`
-(`mac-app-store`, `microsoft-store`, `deb`, `rpm`, `pacman` ; absent ou vide : l'app se remplace),
+(`mac-app-store`, `microsoft-store`, `deb`, `rpm`, `pacman` ; absent ou vide : l'app se remplace —
+sous Linux, l'EXÉCUTION prime, voir « Linux : un binaire, quatre formats »),
 `TENTACLE_PACKAGE_BUILD` (le numéro de build, le même que le CFBundleVersion de macOS).
 La clé de TEST (`TENTACLE_UPDATE_TEST_PUBKEY`) n'est acceptée que face à un flux en boucle
 locale, et un flux local n'accepte qu'elle.
@@ -138,9 +139,30 @@ Le flux `dev` vit dans une Release ROULANTE du dépôt, `desktop-dev` (pré-vers
 `https://github.com/Knaox/Tentacle-TV/releases/download/desktop-dev/dev.json`, à côté des AppImage
 des trois derniers builds. Publié par le cran `dev` de `desktop.yml` (`CI-PROPOSITION.md`, § 7).
 
-## La clé (gestes de Damien — aucune clé réelle n'existe encore)
+## Linux : un binaire, quatre formats ; les flux `beta` et `stable` (07/12)
 
-Sans clé, le moteur est ÉTEINT dans tout paquet, et le cran dev refuse Linux avant le moindre build.
+Le paquet Linux ne compile plus son canal géré. L'app le lit À L'EXÉCUTION
+(`tentacle-gpui-shell/src/update/channel.rs` › `linux_managed`, règle pure) :
+
+| Ce que voit l'app | Canal | Clé d'archive |
+|---|---|---|
+| `$APPIMAGE` posé | elle se remplace (même compilée `deb`, comme les paquets d'avant le 07/12) | `linux-x86_64-appimage` |
+| sinon `<exécutable>/../share/tentacle/managed-by` = `deb`, `rpm` ou `pacman` (`/opt/tentacle-tv/usr/share/tentacle/managed-by`, posé par chaque paquet) | gestionnaire de paquets : l'écran dit comment | `linux-x86_64-<format>` |
+| sinon | la valeur compilée (`TENTACLE_UPDATE_MANAGED_BY`) ; vide : ce que l'installation permet | idem |
+
+Un fichier illisible ou un mot inconnu ne compte pas. macOS et Windows gardent la valeur compilée.
+
+**Les flux.** `desktop.yml` compile Linux sur `beta` au cran test et sur `stable` au cran store,
+adresse `<TENTACLE_UPDATE_FEED_BASE>/<canal>.json` (`update-defaults.env`), et publie
+`updates/desktop/<canal>.json` sur `main` EN DERNIER (job `release-feed`) : chaque format de la
+Release (AppImage, deb, rpm, pacman), niveau normal, plancher reporté, relu par
+`tentacle-update-verify`, archives retéléchargées. Au cran store, Linux se RECONSTRUIT (jamais repris
+du cran test : son binaire lit `beta`). Détail : `CI-PROPOSITION.md`, § 8.
+
+## La clé (gestes de Damien)
+
+La clé du flux dev, en service, signe aussi `beta` et `stable` (07/12). Sans clé, le moteur est
+ÉTEINT dans tout paquet, et les crans dev, test et store refusent Linux avant le moindre build.
 
 1. **Générer** la paire, sur ta machine, hors du dépôt (la privée ne se copie nulle part ailleurs) :
 
@@ -189,7 +211,7 @@ service, une de secours gardée hors ligne). Pour le canal dev seul, une clé su
 |---|---|---|
 | hors boutique (paquet `.app` signé, AppImage, dossier par utilisateur de Windows) | télécharge, vérifie, remplace, relance | dès qu'elle peut s'installer |
 | boutique (Mac App Store, Microsoft Store) | ouvre la fiche, et le dit | seulement si la boutique SERT une version qui lève le blocage |
-| gestionnaire de paquets (deb, rpm, pacman) | dit comment, ouvre la page de téléchargement | si le paquet existe au flux |
+| gestionnaire de paquets (deb, rpm, pacman ; sous Linux, lu à l'exécution : fichier `managed-by`) | dit comment, ouvre la page de téléchargement | si le paquet existe au flux |
 | impossible ici (dossier protégé, image disque, app « transloquée ») | dit comment, ouvre la page de téléchargement | si l'archive existe au flux |
 
 ## Sur l'appareil
@@ -213,15 +235,17 @@ volume) ; l'ancienne attend en `.Tentacle.app.previous` le temps de l'essai.
 ## Prouvé, non éprouvé
 
 Linux (AppImage, canal `dev`) : les six parcours du banc local (`update-bench/linux.sh`), journaux à
-l'appui dans le rapport de la session du 03/12. macOS, Windows, paquets signés, vraie CI : voir
-`A-TESTER-MISE-A-JOUR.md`.
+l'appui dans le rapport de la session du 03/12. Flux `beta` / `stable` (07/12) : décision, signature,
+relecture et comparaison des archives éprouvées hors ligne seulement
+(`test/desktop-feed-release.test.mjs`) ; le job `release-feed` n'a jamais tourné. macOS, Windows,
+paquets signés, vraie CI : voir `A-TESTER-MISE-A-JOUR.md`.
 
 ## Commandes
 
 ```bash
 core/tools/heavy.sh cargo test -p tentacle-core app_update::    # la règle, la porte, les deux balayages
 core/tools/heavy.sh cargo test -p tentacle-updater               # enveloppe, échange, assistant
-node --test .github/scripts/test/desktop-feed.test.mjs .github/scripts/test/desktop-feed-dev.test.mjs .github/scripts/test/desktop-feed-testflight.test.mjs .github/scripts/test/desktop-feed-dev-mandatory.test.mjs   # la décision de la CI
+node --test .github/scripts/test/desktop-feed.test.mjs .github/scripts/test/desktop-feed-dev.test.mjs .github/scripts/test/desktop-feed-testflight.test.mjs .github/scripts/test/desktop-feed-dev-mandatory.test.mjs .github/scripts/test/desktop-feed-release.test.mjs   # la décision de la CI
 TENTACLE_TEST_RECEIPT=<reçu> TENTACLE_TEST_RECEIPT_SAYS=ProductionSandbox core/tools/heavy.sh cargo test -p tentacle-updater receipt::   # un VRAI reçu, en lecture
 CARGO_TARGET_DIR=<le tien> bash apps/desktop/packaging/update-bench/linux.sh all   # Linux : de A à Z, en local
 ```

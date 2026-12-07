@@ -1,10 +1,12 @@
-# Livrer le bureau : le flux des mises à jour dans la CI — PROPOSITION pour `stable` et `beta`, APPLIQUÉ pour `dev`
+# Livrer le bureau : le flux des mises à jour dans la CI — APPLIQUÉ pour `dev`, et pour LINUX sur `beta` et `stable` ; PROPOSITION pour le reste
 
 Session `maj`, 14/11/2026 (§ 1 à 6), puis 03/12/2026 (§ 7 : le cran dev, écrit dans `desktop.yml`,
 validé hors ligne, JAMAIS lancé). Damien : le niveau se pose « comme actuellement, mais fiable ».
-Les § 1 à 6 décrivent un changement des workflows et de la page « Tentacle Deploy.html » qui
-n'est **pas appliqué** : les crans test et store ne publient aucun flux, et le moteur de mise à
-jour reste éteint dans leurs paquets. Seule la bibliothèque de décision est commitée
+**Depuis le 07/12 (§ 8), Linux publie son flux signé aux crans test (`beta`) et store (`stable`)**,
+au niveau `normal`, plancher reporté — le § 3 appliqué à Linux seul. Le reste des § 1 à 6 n'est
+**pas appliqué** : ni les entrées `level`, `mandatory_below`, `lower_floor`, `feed_only`, ni le
+geste « flux seul », ni les boutiques au flux ; macOS et Windows ne lisent aucun flux `beta` ni
+`stable`. La bibliothèque de décision était commitée d'avance
 (`.github/scripts/lib/desktop-feed.mjs`, `desktop-feed-sign.mjs`, essais
 `test/desktop-feed.test.mjs`), avec le binaire qui relit le flux par le code de l'app
 (`tentacle-update-verify`).
@@ -114,11 +116,13 @@ Un paquet Intel ouvert par Rosetta sur Apple Silicon demande `macos-arm64` à sa
 
 ## 6. Ce qui reste à décider (Damien)
 
-- **L'adresse du flux**, compilée À VIE dans chaque app livrée. Proposé :
-  `https://raw.githubusercontent.com/<dépôt public>/main/updates/desktop/stable.json`.
-- **La clé** : une paire ed25519 dédiée (identifiant proposé `tentacle-2026`), la privée en secret
-  de la CI, la publique compilée ; prévoir d'en compiler DEUX dès la première livraison (la
-  seconde, de secours, gardée hors ligne) : une clé perdue sans relève = plus aucune mise à jour.
+- **L'adresse du flux**, compilée À VIE dans chaque app livrée — **tranché pour Linux le 07/12** :
+  `https://raw.githubusercontent.com/Knaox/Tentacle-TV/main/updates/desktop/<canal>.json`
+  (`TENTACLE_UPDATE_FEED_BASE`, `packaging/update-defaults.env`).
+- **La clé** — **tranché le 07/12** : celle du flux dev, déjà en service (secret
+  `TENTACLE_UPDATE_SIGNING_KEY`, variable `TENTACLE_UPDATE_PUBLIC_KEYS`), signe aussi `beta` et
+  `stable`. Reste conseillé : compiler une SECONDE clé publique, de secours, gardée hors ligne,
+  avant la première livraison stable — une clé perdue sans relève = plus aucune mise à jour.
 - **Les canaux** par système (Developer ID ou Mac App Store, Microsoft Store ou zip, AppImage et
   paquets) : les trois comportements sont codés, le choix se fait à la compilation. Choix PAR
   DÉFAUT posé (réversible) : hors boutique partout, flux `updates/desktop/<canal>.json` du dépôt
@@ -177,3 +181,55 @@ SEULEMENT, ajouter `dev` aux valeurs de `channel` ; au cran dev, ne pas envoyer 
 **À savoir** : TestFlight refuse un build pour une version DÉJÀ en vente (le train est fermé) — le
 cran dev ne monte sur TestFlight que tant que `versions.json` → `desktop` est en avance sur l'App
 Store, exactement comme le cran test. Un run de dev lancé pendant qu'un autre publie attend son tour.
+
+## 8. Linux aux crans `test` et `store` — APPLIQUÉ dans `desktop.yml` (07/12), jamais lancé
+
+Décision de Damien du 07/12 : la 1.50.0 de Linux doit apprendre la 1.51 par un flux signé. Avant,
+le paquet des crans test et store était compilé `TENTACLE_UPDATE_MANAGED_BY=deb` sans flux : moteur
+éteint (et l'AppImage se croyait un `.deb`).
+
+| | cran `test` | cran `store` |
+|---|---|---|
+| Canal compilé | `beta` | `stable` |
+| Flux | `updates/desktop/beta.json` sur `main` | `updates/desktop/stable.json` sur `main` |
+| Adresse compilée | `<TENTACLE_UPDATE_FEED_BASE>/beta.json` | `<TENTACLE_UPDATE_FEED_BASE>/stable.json` |
+| Archives au flux | celles de la Release `desktop-vX.Y.Z` (pré-version) | celles de la Release publiée |
+| Niveau | `normal` ; plancher et dernière importante en service reportés | idem |
+
+**Un binaire pour tous les formats.** Le paquet ne compile plus de canal géré : l'app le lit à
+l'exécution (`tentacle-gpui-shell/src/update/channel.rs` › `linux_managed`) — `$APPIMAGE` posé :
+l'AppImage se remplace ; sinon `<exécutable>/../share/tentacle/managed-by` (`deb`, `rpm`, `pacman`,
+posé par chaque paquet de gestionnaire) ; sinon la valeur compilée. La clé d'archive suit
+(`linux-x86_64-appimage|deb|rpm|pacman`).
+
+**Le déroulé** (`prepare`, `linux`, `manifest` au cran store, puis `release-feed`) :
+
+1. `prepare` — pré-vol si Linux est visé (`desktop-feed-release.mjs preflight`) : la clé (refus
+   AVANT le moindre build sans elle, comme au cran dev), l'adresse lue dans `update-defaults.env`,
+   et la décision jouée À BLANC contre le flux en service du commit figé (version qui recule,
+   canal qui change).
+2. `linux` — compilé avec `TENTACLE_UPDATE_FEED`, `_CHANNEL`, `_PUBLIC_KEYS`, `_MANAGED_BY` vide ;
+   Release, `SHA256SUMS`, `build-info.json`.
+3. `release-feed` (sa file `desktop-feed-<canal>`, `contents: write` pour lui seul) : la Release EN
+   LIGNE relue (sommes, `build-info.json` — le paquet doit lire CE canal —, taille de chaque asset) ;
+   le flux en service relu sur `main` par sa signature ; `deliveryManifest` avec chaque format de
+   `SHA256SUMS` (adresse de la Release, SHA-256, taille ; l'AppImage exigée), notes du bloc nu du
+   changelog ; signature ; relecture par `tentacle-update-verify`, une par archive (un appareil au
+   flux d'avant doit se voir PROPOSER la version) ; archives RETÉLÉCHARGÉES, empreinte et taille
+   comparées ; alors seulement `updates/desktop/<canal>.json` est commité sur la TÊTE de `main`
+   (jamais le commit figé : un cran test peut partir de `dev`). Ce fichier est NEUTRE pour
+   `quality-target.mjs`.
+
+**`promote` : Linux se reconstruit au cran store**, comme Windows. Le binaire du cran test grave à
+vie le canal `beta` : le reprendre mettrait chaque installation stable sur le flux des
+pré-versions. Refuser la reprise aurait obligé `promote=false`, donc aussi un macOS reconstruit au
+lieu du build TestFlight testé. Le cran store remplace les fichiers de la Release `desktop-vX.Y.Z`
+(mêmes noms) et la publie ; le job `linux-promote` est retiré. Conséquence assumée : le `beta.json`
+de cette version nomme les fichiers remplacés, leur empreinte ne correspond plus — un appareil
+`beta` encore en retard voit le téléchargement refusé (rien d'installé, rien de bloqué) jusqu'à la
+pré-version suivante.
+
+**Ce que ce § ne change pas** : macOS et Windows (boutiques, liste publique) ;
+`updates/store-versions.json` et Electron (≤ 1.49) ; le cran dev (§ 7) ; la page de déploiement
+(aucune entrée nouvelle).
+

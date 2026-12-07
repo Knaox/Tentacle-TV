@@ -196,7 +196,7 @@ connecté, un film à portée. Le profil repris est vérifié par la section de 
    dit comment, rien n'est téléchargé (codé, essayé par `channel.rs`, jamais vu à l'écran).
 2. Une AppImage faite par le VRAI `appimagetool` (le banc assemble la sienne : l'amorce du cache
    d'electron-builder + squashfs) et l'amorce statique récente (sans libfuse2).
-3. Paquets `.deb`, `.rpm`, pacman (`TENTACLE_UPDATE_MANAGED_BY=deb|rpm|pacman`) : l'avis dit de
+3. Paquets `.deb`, `.rpm`, pacman (canal lu à l'exécution, fichier `share/tentacle/managed-by`, 07/12) : l'avis dit de
    passer par le gestionnaire de paquets, le bouton ouvre la page de téléchargement ; une
    obligatoire bloque si le paquet est au flux.
 4. Les niveaux « importante » et « obligatoire » dans l'app GPUI sous Linux : la règle est commune
