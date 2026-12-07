@@ -107,7 +107,7 @@ binaire : `tentacle-gpui --build-info`) — `Contents/Resources/` (macOS), à c�
 |---|---|---|
 | `macos` | UNE app universelle (arm64 HDR + MoltenVK ⊕ x86_64 SDR), signée pour le Mac App Store (`com.tentacle.mobile`), `.pkg` — chaque architecture se compile sur son runner, en même temps (`macos-slice`, `package.sh` en `TENTACLE_MAC_STAGE=slice`), puis `macos` les fusionne et signe (`assemble`) | test : TestFlight ; store : examen, mise en vente automatique |
 | `windows` | MSIX x64 (`DamienROUGE.Tentacle`, la même identité qu'Electron), mise à jour par la fiche du Store ; obligatoire : plancher `microsoftStore.minVersion` | test : artefact ; store : soumission (case `mandatory` : job `windows-floor`) |
-| `linux` | `.deb` (`tentacle-tv`), AppDir `.tar.gz`, AppImage si `appimagetool` est épinglé | test : pré-version ; **store : refusé tant que `apps/desktop/packaging/linux/READY` manque** (Linux au cran dev seulement) |
+| `linux` | `.deb` (`tentacle-tv`), AppDir `.tar.gz`, AppImage si `appimagetool` est épinglé | test : pré-version ; store : Release publiée, manifeste d'Electron patché, flux signé `stable` (`linux/READY` posé le 07/12) |
 
 Les décisions qui restent à Damien (Developer ID ou Mac App Store, mise à jour intégrée et sa clé, formats Linux) : le
 rapport de la session `officiel` de la vague 4G (`DECISIONS.md`) ; les choix par défaut sont appliqués et réversibles.
@@ -219,8 +219,8 @@ dans le clone (sinon la synchronisation suivante l'efface) — les icônes de `a
   Arch, Tumbleweed) ; plancher glibc 2.35 depuis que la chaîne se construit dans Ubuntu 22.04 (06/12 : meson par pip,
   GCC 12, mpv sans sortie PipeWire — le son par PulseAudio), en dessous `AppRun` s'arrête en le disant. Sous X11 avec le
   Vulkan LOGICIEL d'un vieux Mesa (lavapipe 22-23 : Ubuntu 22.04, Debian 12), la fenêtre de GPUI reste noire — paquet
-  d'avant compris ; `vkcube` s'y dessine : à voir sur une vraie carte. Reste la décision de livrer Linux au store
-  (`apps/desktop/packaging/linux/READY` toujours absent).
+  d'avant compris ; `vkcube` s'y dessine : à voir sur une vraie carte. Linux est livré au store depuis la 1.50.0
+  (`apps/desktop/packaging/linux/READY`, posé le 07/12).
 - **Windows** : construit et empaqueté dans la vague 4D (machine virtuelle), jamais lancé sur une vraie machine
   (`apps/desktop/packaging/A-TESTER-WINDOWS.md`).
 - **Mac Intel** : la tranche x86_64 de l'app universelle n'a jamais tourné sur un vrai Mac Intel

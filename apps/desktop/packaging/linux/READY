@@ -1,0 +1,10 @@
+Linux au cran store : décidé par Damien le 07/12/2026 (« envoie en prod sur linux »).
+
+Ce qui l'a permis (PAQUETS.md, « Ce qui manque pour poser linux/READY ») :
+- la vidéo sous X11, peinte par GPUI (06/12) ;
+- un run réel du job `linux` de desktop.yml : cran test du 07/12 (run 47737476531, commit ca9f04fd7) ;
+- la montée Electron 1.42 → GPUI 1.50.0 rejouée sur les paquets de cette pré-version : Ubuntu 22.04 et 24.04,
+  Debian 12, Fedora 44, Tumbleweed, Arch, AppImage (8 cas sur 8) ;
+- la mise à jour de bout en bout prouvée sur le canal dev, puis le flux signé beta publié par la CI.
+
+Ce fichier n'est lu que pour son EXISTENCE (`desktop.yml` › prepare) : le retirer arrête Linux au cran store.

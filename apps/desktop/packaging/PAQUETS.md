@@ -120,7 +120,11 @@ La CI garde le résultat en cache, à la clé de tout ce qui le décide.
 
 Le détail Linux (matrice distribution × paquet, ce qui reste à éprouver à la main) : `A-TESTER-LINUX.md`.
 
-## Ce qui manque pour poser `linux/READY` (Linux au cran store)
+## `linux/READY` (Linux au cran store) — POSÉ le 07/12/2026
+
+Décision de Damien (« envoie en prod sur linux »), les quatre conditions ci-dessous étant remplies : X11 (06/12),
+le run réel du cran test (07/12), la lecture dans l'app installée (canal dev), la mise à jour de bout en bout (canal
+dev, puis la montée Electron 1.42 → 1.50.0 sur les paquets de la CI). Le détail : `linux/READY`. Ce qui était demandé :
 
 1. La vidéo sous **X11** (aujourd'hui : « Wayland seulement », l'app s'ouvre et navigue).
 2. Un run **réel** du job `linux` de `desktop.yml` (jamais lancé : validé hors ligne seulement — `actionlint`,
