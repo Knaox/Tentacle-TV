@@ -3,6 +3,8 @@
 # commun de `tree.sh`, emballé par `rpmbuild` (Ubuntu : paquet `rpm`). Nom du paquet : `tentacle-tv`,
 # celui des paquets Electron — `dnf install` / `zypper install` d'Electron 1.42 en font une mise à jour.
 #
+# Un seul script, `%posttrans` : les dossiers vides qu'Electron 1.42 laisse (voir le spec).
+#
 # Rien n'est déduit par rpm : `AutoReqProv: no`, et aucun script `brp` ne touche aux binaires (ni
 # `strip`, ni contrôle du RUNPATH `$ORIGIN`, ni liens `.build-id` — `package.sh` a déjà tout posé).
 # Les `Requires` sont les SONAME du socle que le paquet demande vraiment (`system-needs.txt`, écrit
@@ -72,6 +74,15 @@ Le bureau de Tentacle TV (GPUI, moteur Rust), avec sa chaîne de lecture
 %install
 mkdir -p "%{buildroot}"
 cp -a "$root/." "%{buildroot}/"
+
+%posttrans
+# Le paquet d'Electron 1.42 (fpm) ne possédait AUCUN dossier : rpm a retiré ses fichiers et laissé
+# ses dossiers, vides, sous /opt/tentacle-tv — qui ne partirait plus à la désinstallation. Le
+# GPUI n'a ni resources/ ni locales/ : seuls leurs dossiers vides s'en vont, rien d'autre.
+for d in /opt/tentacle-tv/resources /opt/tentacle-tv/locales; do
+  [ -d "\$d" ] && find "\$d" -depth -type d -empty -delete
+done
+exit 0
 
 %files
 %defattr(-,root,root,-)
