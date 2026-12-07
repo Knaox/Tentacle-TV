@@ -967,7 +967,7 @@ jobs:
           {
             echo "Application desktop **Tentacle TV** ${V} pour Linux."
             [ -n "$SIBLINGS" ] && echo "(${SIBLINGS}, publiés par le même run.)"
-            [ "$CHANNEL" = "test" ] && echo "" && echo "> **Pré-version** — la mise à jour automatique ne la propose pas encore."
+            [ "$CHANNEL" = "test" ] && echo "" && echo "> **Pré-version** — les installations d'Electron (1.42) ne la reçoivent pas encore : le manifeste n'est patché qu'à la livraison."
             [ -f apps/desktop/packaging/linux/READY ] || { echo ""; echo "> ⚠️ Le lecteur vidéo de cette version ne s'affiche pas encore sous Linux."; }
             echo ""
             if [ -s notes.md ]; then echo "## Nouveautés"; echo ""; cat notes.md; echo ""; fi
