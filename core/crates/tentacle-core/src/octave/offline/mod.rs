@@ -18,6 +18,9 @@ pub mod sync_retry;
 pub mod sync_twins;
 
 #[cfg(test)]
+mod sync_arrival_tests;
+
+#[cfg(test)]
 mod sync_plan_tests;
 
 #[cfg(test)]

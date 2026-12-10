@@ -18,6 +18,7 @@ export * from "./deviceModel";
 export * from "./deviceCollectionOrder";
 export * from "./syncPlan";
 export * from "./syncRunner";
+export * from "./syncTwins";
 export * from "./syncSignals";
 export * from "./syncInputs";
 export * from "./autoSync";

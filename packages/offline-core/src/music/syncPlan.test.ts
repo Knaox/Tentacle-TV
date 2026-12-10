@@ -126,7 +126,7 @@ describe("planSync — la version Jellyfin remplace la copie d'ailleurs", () => 
     expect(out.removeCollections).toEqual([holdKey(EXT)]);
   });
 
-  it("une playlist d'ailleurs relue garde la clé Jellyfin, sans retirer le titre", () => {
+  it("une playlist d'ailleurs relue garde la copie d'ailleurs tant que la version Jellyfin n'est pas là, sans retirer le titre", () => {
     const old = kept(EXT);
     const out = planSync(inputs({
       kept: [old],
@@ -136,7 +136,7 @@ describe("planSync — la version Jellyfin remplace la copie d'ailleurs", () => 
     }));
     expect(out.keep.map((t) => t.key)).toEqual(["jf:z"]);
     expect(out.removeFileIds).toEqual([]);
-    expect(out.saveCollections[0]!.trackKeys).toEqual(["jf:z"]);
+    expect(out.saveCollections).toEqual([]);
   });
 });
 

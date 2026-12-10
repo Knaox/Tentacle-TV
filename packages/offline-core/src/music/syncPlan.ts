@@ -104,14 +104,24 @@ export function planSync(input: SyncInputs): SyncActions {
     if (!files.has(track.key) && input.canKeep(track)) keep.set(track.key, track);
   };
   const candidates = new Map<string, string>();
+  const ready = (key: string): boolean => (files.get(key) ?? []).some((f) => f.status === "complete");
+  // La copie d'ailleurs que cette collection tient pour `key`, gardée tant que la version d'aujourd'hui n'est pas
+  // complète (Damien, 10/12 : la playlist gardée ne montre que les titres dont la copie est là ; passée trop tôt à la
+  // clé Jellyfin, le titre y disparaissait). C'est l'étape 2 qui la remplace, une fois la nouvelle complète.
+  const shownKey = (key: string, held: readonly string[]): string => {
+    if (ready(key)) return key;
+    const old = held.find((k) => k !== key && canonical(k) === key && ready(k) && files.get(k)?.[0]?.origin === "external");
+    return old ?? key;
+  };
 
   // 1. Les playlists relues : leurs titres d'aujourd'hui, à leur clé de bibliothèque si elle existe.
   for (const c of working.values()) {
     const now = c.kind === "playlist" ? input.playlists.get(c.key) : undefined;
     if (!now) continue;
-    const next = unique(now.map((t) => canonical(t.key)));
+    const next = unique(now.map((t) => shownKey(canonical(t.key), c.trackKeys)));
+    const today = new Set(next.map(canonical));
     for (const t of now) wantKeep(currentOf(input.twins, t.key) ?? t);
-    for (const old of c.trackKeys) if (!next.includes(canonical(old))) candidates.set(old, c.key);
+    for (const old of c.trackKeys) if (!today.has(canonical(old))) candidates.set(old, c.key);
     if (!sameKeys(next, c.trackKeys)) {
       c.trackKeys = next;
       changed.add(c.key);
@@ -122,8 +132,7 @@ export function planSync(input: SyncInputs): SyncActions {
   for (const [key, kept] of files) {
     const twin = currentOf(input.twins, key);
     if (!twin || kept[0]?.origin !== "external") continue;
-    const ready = (files.get(twin.key) ?? []).some((f) => f.status === "complete");
-    if (!ready) {
+    if (!ready(twin.key)) {
       wantKeep(twin);
       continue;
     }
