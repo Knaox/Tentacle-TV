@@ -167,7 +167,9 @@ export const RELEASE_ART_SIZES: readonly ReleaseArtSize[] = ["300", "700", "1200
  * jamais plus grande que la source). Toute autre URL est rendue telle quelle.
  */
 export function releaseArtSized(url: string, size: ReleaseArtSize): string {
-  return /\/music\/releases\/art\/[A-Za-z0-9_-]+\/(?:300|700|1200|full)$/.test(url) ? url.replace(/[^/]+$/, size) : url;
+  // Le dernier segment se coupe à la main (`lastIndexOf`) : `/[^/]+$/` est quadratique sur une longue
+  // chaîne sans `/` (CodeQL `js/polynomial-redos`).
+  return /\/music\/releases\/art\/[A-Za-z0-9_-]+\/(?:300|700|1200|full)$/.test(url) ? `${url.slice(0, url.lastIndexOf("/") + 1)}${size}` : url;
 }
 
 /** Un lien de sortie reconnu SANS réseau (partage système, collage) ; `null` : pas un lien Bandcamp connu. */
