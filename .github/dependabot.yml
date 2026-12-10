@@ -120,8 +120,11 @@ updates:
   # (`apps/desktop/Cargo.toml`). Chaque dépendance y est épinglée à la version exacte (« = ») et monte
   # « une ligne à la fois » : Dependabot PROPOSE, jamais fusionné d'office
   # (`lib/dependabot-policy.mjs` ne connaît pas l'écosystème cargo), après sept jours.
+  # Deux entrées, une par espace, et non `directories: ["/", "/apps/desktop"]` : une mise à jour
+  # GROUPÉE sur plusieurs dossiers échoue chez Dependabot (« No Cargo.toml! » sur `/apps/desktop`,
+  # `GroupUpdateCreation`, run 47758651016 du 07/12) — deux jobs séparés n'empruntent pas ce chemin.
   - package-ecosystem: "cargo"
-    directories: ["/", "/apps/desktop"]
+    directory: "/"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -134,7 +137,28 @@ updates:
     commit-message:
       prefix: "chore(cargo)"
     groups:
-      cargo:
+      cargo-coeur:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    ignore:
+      # Aucune majeure d'office (comme npm) : un chantier.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: "cargo"
+    directory: "/apps/desktop"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Europe/Paris"
+    open-pull-requests-limit: 3
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+    commit-message:
+      prefix: "chore(cargo)"
+    groups:
+      cargo-bureau:
         patterns: ["*"]
         update-types: ["minor", "patch"]
     ignore:
