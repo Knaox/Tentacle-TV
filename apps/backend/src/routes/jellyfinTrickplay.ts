@@ -66,12 +66,24 @@ export const jellyfinTrickplayRoutes: FastifyPluginAsync = async (app) => {
     const adminKey = getJellyfinApiKey();
     const jellyfinToken = device.status === "paired" && adminKey ? adminKey : incomingToken;
 
-    // Encodé en plus du schéma : la tuile ne peut viser qu'elle-même chez Jellyfin.
-    const url = new URL(
-      `${jellyfinUrl}/Videos/${encodeURIComponent(params.itemId)}/Trickplay/${params.width}/${params.index}.jpg`,
-    );
-    if (query.mediaSourceId) {
-      url.searchParams.set("mediaSourceId", query.mediaSourceId);
+    // Chaque morceau venu du client est revalidé ICI, devant l'appel, par une expression
+    // ancrée (le schéma zod le garantit déjà, mais CodeQL ne le lit pas : js/request-forgery
+    // #371) : la tuile ne peut viser qu'elle-même chez Jellyfin.
+    const itemId = params.itemId;
+    const width = String(params.width);
+    const index = String(params.index);
+    const mediaSourceId = query.mediaSourceId;
+    if (
+      !/^[A-Za-z0-9-]{1,64}$/.test(itemId) ||
+      !/^[0-9]{1,4}$/.test(width) ||
+      !/^[0-9]{1,5}$/.test(index) ||
+      (mediaSourceId !== undefined && !/^[A-Za-z0-9-]{1,64}$/.test(mediaSourceId))
+    ) {
+      return reply.status(400).send({ message: "Invalid trickplay tile" });
+    }
+    const url = new URL(`${jellyfinUrl}/Videos/${encodeURIComponent(itemId)}/Trickplay/${width}/${index}.jpg`);
+    if (mediaSourceId !== undefined) {
+      url.searchParams.set("mediaSourceId", mediaSourceId);
     }
 
     try {
