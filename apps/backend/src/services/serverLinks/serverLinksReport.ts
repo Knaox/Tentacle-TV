@@ -2,6 +2,7 @@ import { getConfigValue, getDirectStreamingConfig, getJellyfinApiKey, getJellyfi
 import { jellyfinAcceptsLegacyAuth } from "../jellyfinLegacyAuth";
 import type { ServerLinksDraft, ServerLinksReport } from "./serverLinksContract";
 import { connectedJellyfinId, probeJellyfin, probeTentacle } from "./serverLinksProbe";
+import { trimTrailingSlashes } from "../../utils/trailingSlashes";
 
 /**
  * Le rapport des liens du serveur : les adresses (enregistrées, ou un
@@ -20,7 +21,7 @@ interface Links {
   jellyfinPrivateUrl: string | null;
 }
 
-const clean = (url: string | null | undefined): string | null => (url ?? "").trim().replace(/\/+$/, "") || null;
+const clean = (url: string | null | undefined): string | null => trimTrailingSlashes((url ?? "").trim()) || null;
 
 /** L'origine d'une adresse (« https://tv.example.com ») : ce que le navigateur envoie à Jellyfin. */
 function originOf(url: string | null): string | null {

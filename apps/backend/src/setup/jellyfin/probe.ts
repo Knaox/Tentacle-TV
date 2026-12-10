@@ -5,6 +5,7 @@ import { SetupError } from "../setupErrors";
 import type { JellyfinProbeResult } from "../setupDiscoveryContract";
 import { isLoopbackName } from "./addressGuard";
 import { jellyfinRequest, loopbackAllowed } from "./guardedFetch";
+import { trimTrailingSlashes } from "../../utils/trailingSlashes";
 
 /**
  * « Y a-t-il un Jellyfin à cette adresse, et lequel ? » — `GET
@@ -35,7 +36,7 @@ export function normalizeJellyfinUrl(input: string): string {
   if (url.protocol !== "http:" && url.protocol !== "https:") throw new SetupError("jf_invalid_url");
   if (url.username || url.password || !url.hostname) throw new SetupError("jf_invalid_url");
   if (!loopbackAllowed() && isLoopbackName(url.hostname)) throw new SetupError("jf_localhost_in_docker");
-  const path = url.pathname.replace(/\/+$/, "");
+  const path = trimTrailingSlashes(url.pathname);
   return `${url.protocol}//${url.host}${path}`;
 }
 

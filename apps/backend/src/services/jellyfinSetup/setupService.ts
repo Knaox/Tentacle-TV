@@ -7,6 +7,7 @@ import { BACKEND_VERSION } from "../version";
 import { evaluateSetup, isVideoLibrary, type SetupContext } from "./setupChecks";
 import { readSetupSnapshot, type SetupSnapshot } from "./setupSnapshot";
 import { forgetTrailerCoverage } from "./trailerCoverage";
+import { trimTrailingSlashes } from "../../utils/trailingSlashes";
 
 /**
  * Les réglages recommandés de Jellyfin, tels que les lit l'administration : un
@@ -23,7 +24,7 @@ import { forgetTrailerCoverage } from "./trailerCoverage";
  */
 export function dashboardUrl(): string | null {
   const raw = getDirectStreamingConfig().publicUrl || getJellyfinUrl() || "";
-  return raw.trim().replace(/\/+$/, "") || null;
+  return trimTrailingSlashes(raw.trim()) || null;
 }
 
 /** La zone du manifeste qui parle des bonus et bandes-annonces (cf. `compat/README.md`). */

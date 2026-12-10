@@ -11,6 +11,7 @@ import { detectPublicIp, forgetPublicIp } from "./publicIp";
 import { activeJellyfinPublicUrl, checkServiceUrl, hostPort, jellyfinLanPort, runRemoteCheck } from "./remoteCheck";
 import { derivedPrivateUrl } from "./pairingAddress";
 import { hostLanAddress } from "../setup/jellyfin/hostLanAddress";
+import { trimTrailingSlashes } from "../utils/trailingSlashes";
 
 /**
  * L'accès à distance (`/api/admin/remote-access`) — enregistré depuis
@@ -33,7 +34,7 @@ const localUrl = z
       return false;
     }
   })
-  .transform((value) => (value === "" ? null : value.replace(/\/+$/, "")));
+  .transform((value) => (value === "" ? null : trimTrailingSlashes(value)));
 
 const patchSchema = z
   .object({

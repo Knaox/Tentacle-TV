@@ -5,6 +5,7 @@ import { SetupError } from "../setupErrors";
 import type { SetupErrorCode } from "../setupWizardContract";
 import { classifyAddress } from "./addressGuard";
 import { isHostGatewayException, readHostsFile } from "./hostGateway";
+import { trimTrailingSlashes } from "../../utils/trailingSlashes";
 
 /**
  * Le seul chemin par lequel l'assistant parle à un Jellyfin dont l'adresse
@@ -149,7 +150,7 @@ async function readJsonCapped(res: Response, maxBytes: number): Promise<unknown>
 }
 
 export async function jellyfinRequest(baseUrl: string, path: string, request: JellyfinRequest = {}): Promise<JellyfinReply> {
-  const url = new URL(baseUrl.replace(/\/+$/, "") + path);
+  const url = new URL(trimTrailingSlashes(baseUrl) + path);
   for (const [key, value] of Object.entries(request.query ?? {})) {
     if (value !== undefined) url.searchParams.set(key, String(value));
   }

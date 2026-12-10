@@ -1,4 +1,5 @@
 import type { SegmentPluginKey } from "./segmentPluginsContract";
+import { trimTrailingSlashes } from "../../utils/trailingSlashes";
 
 /**
  * Les trois greffons de passages que Tentacle installe, tels que les
@@ -84,7 +85,7 @@ export function versionAtLeast(version: string, minimum: string): boolean {
 
 /** Une adresse de dépôt, comparée sans la casse ni la barre finale. */
 export function sameRepositoryUrl(a: unknown, b: string): boolean {
-  const clean = (value: string) => value.trim().replace(/\/+$/, "").toLowerCase();
+  const clean = (value: string) => trimTrailingSlashes(value.trim()).toLowerCase();
   return typeof a === "string" && clean(a) === clean(b);
 }
 

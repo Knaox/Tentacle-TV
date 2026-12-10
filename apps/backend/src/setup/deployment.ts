@@ -1,5 +1,6 @@
 import type { ProvisionerKind, SetupDeployment, SetupStack } from "./setupWizardContract";
 import type { SetupPackaging } from "./setupPackagingContract";
+import { trimTrailingSlashes } from "../utils/trailingSlashes";
 
 /**
  * Comment ce serveur a été installé — lu dans l'environnement, jamais deviné
@@ -50,7 +51,7 @@ const NATIVE_JELLYFIN_URL = "http://127.0.0.1:8096";
 const DOCKER_HOST_JELLYFIN_URL = "http://host.docker.internal:8096";
 
 function cleanUrl(value: string | undefined): string | null {
-  const trimmed = value?.trim().replace(/\/+$/, "");
+  const trimmed = trimTrailingSlashes(value?.trim() ?? "");
   return trimmed ? trimmed : null;
 }
 

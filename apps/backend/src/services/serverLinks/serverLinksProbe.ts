@@ -1,5 +1,6 @@
 import { BOOT_ID } from "../pluginRestart";
 import type { LinkProbe, LinkProbeResult } from "./serverLinksContract";
+import { trimTrailingSlashes } from "../../utils/trailingSlashes";
 
 /**
  * Les sondes des liens du serveur : une requête légère par adresse, sans
@@ -82,7 +83,7 @@ export async function probeJellyfin(
 export async function connectedJellyfinId(jellyfinUrl: string | undefined): Promise<string | null> {
   if (!jellyfinUrl) return null;
   try {
-    const { body } = await getJson(`${jellyfinUrl.replace(/\/+$/, "")}/System/Info/Public`);
+    const { body } = await getJson(`${trimTrailingSlashes(jellyfinUrl)}/System/Info/Public`);
     return isRecord(body) ? text(body.Id) || null : null;
   } catch {
     return null;
