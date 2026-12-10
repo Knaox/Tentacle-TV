@@ -11,6 +11,7 @@ import type { MusicTrack, PendingMusicItem } from "@tentacle-tv/shared/music";
 import { renamesOf } from "./keptRenames";
 import type { SyncSignal } from "./syncSignals";
 import { planSync, type SyncActions, type WantedForm } from "./syncPlan";
+import { twinsInPlaylists } from "./syncTwins";
 
 export interface RunnerDeps {
   refresh(): Promise<void>;
@@ -139,6 +140,8 @@ export class SyncRunner {
       const pending = await this.deps.readPending();
       for (const [former, current] of renamesOf(pending ?? [])) this.rename(former, current);
       playlists = await this.deps.readPlaylists(collections, only, pending);
+      // La version Jellyfin d'un titre d'ailleurs, lue dans sa playlist relue : jamais sa copie effacée avant elle (10/12).
+      for (const [former, library] of twinsInPlaylists(tracks, collections, playlists)) this.twins.set(former, library);
     }
     if (pass.kind === "full" || (pass.kind === "signals" && pass.twins)) for (const [k, v] of await this.deps.readTwins(tracks)) this.twins.set(k, v);
     if (pass.kind === "full") this.wanted = await this.deps.readWanted(tracks);

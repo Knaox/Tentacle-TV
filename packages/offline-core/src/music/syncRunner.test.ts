@@ -76,6 +76,23 @@ describe("SyncRunner", () => {
     expect(applied[1]!.saveCollections[0]!.trackKeys).toEqual(["jf:z"]);
   });
 
+  it("Damien, 10/12 : le titre de l'extension entré dans Jellyfin, sans `music:resolved` reçu — sa copie reste jusqu'à la version Jellyfin", async () => {
+    const EXT = "ext:musique:ytm:t:x";
+    const same = { title: "Aube", artists: [{ name: "Nova", mbid: null, jellyfinId: null }], durationMs: 200_000 };
+    const ext = { ...kept(EXT), trackJson: JSON.stringify({ ...track(EXT), ...same }) };
+    const library = { ...track("jf:z"), ...same };
+    const state = { tracks: [kept("jf:a"), ext], collections: [playlist(["jf:a", EXT])] };
+    const { runner, applied } = bench(state, { readPlaylists: async () => new Map([[PL, [track("jf:a"), library]]]) });
+    runner.signal({ kind: "pending" });
+    await runner.idle();
+    expect(applied.map((a) => [a.keep.map((t) => t.key), a.removeFileIds, a.saveCollections.length])).toEqual([[["jf:z"], [], 0]]);
+    state.tracks = [...state.tracks, kept("jf:z")];
+    runner.transferred();
+    await runner.idle();
+    expect(applied[1]!.removeFileIds).toEqual([ext.fileId]);
+    expect(applied[1]!.saveCollections[0]!.trackKeys).toEqual(["jf:a", "jf:z"]);
+  });
+
   it("une rafale de signaux d'une playlist : UNE relecture", async () => {
     const reads = vi.fn(async () => new Map<string, MusicTrack[]>());
     const { runner } = bench({ tracks: [kept("jf:a")], collections: [playlist(["jf:a"])] }, { readPlaylists: reads });
