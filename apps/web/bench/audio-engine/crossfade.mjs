@@ -13,6 +13,7 @@ import { homedir, tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
+import { benchDir } from "./lib/fixtures.mjs";
 import { startBenchServer } from "./lib/serve.mjs";
 import { analyseCrossfade, analyseCut } from "./crossfadeAnalysis.mjs";
 
@@ -38,7 +39,8 @@ export function tones(dir) {
   return dir;
 }
 
-const dir = tones(process.env.BENCH_DIR ?? path.join(tmpdir(), "tentacle-crossfade-bench"));
+// Les tonalités GARDÉES : dans le cache de l'utilisateur (`benchDir`), pas sous un nom fixe du dossier temporaire.
+const dir = tones(benchDir("crossfade"));
 const bundle = await build({ entryPoints: [path.join(here, "crossfadePage.ts")], bundle: true, write: false, format: "esm", target: "es2022", logLevel: "silent" });
 const pages = {
   "index.html": { type: "text/html", body: '<!doctype html><meta charset="utf-8"><script type="module" src="/page/bench.js"></script>' },
