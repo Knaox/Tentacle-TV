@@ -59,7 +59,7 @@
       "koffi",
       "ssh2"
     ],
-    "//overrides": "Au-delà de @types/react : planchers de SÉCURITÉ des dépendances transitives, relevés par Trivy (garde de server-image.yml) puis par Dependabot (2026-10-22, 2026-12-10). Chaque sélecteur relève en principe sa propre majeure ; les exceptions changent de majeure après relecture des usages : tmp (la 0.0 d’external-editor passe à la 0.2, même API fileSync/tmpNameSync) ; glob 9 et 13 → 14 (mêmes glob/globSync/sync/hasMagic pour babel-plugin-module-resolver et Expo, minimatch 11 dedans) ; minimatch 9, 10 → 11 (@expo/cli ne s’en sert pas, @expo/fingerprint n’use que Minimatch#match/negate/pattern) ; fast-xml-parser 4 → 5 (même classe XMLParser pour la CLI React Native 19 de la TV) ; decode-uri-component 0.2 → 0.5.1 (ESM seul : patch de query-string 7, qui le prend sous `default`) ; uuid 7 → 11 (xcode n’appelle que uuid.v4). À retirer quand les parents les tirent d’eux-mêmes.",
+    "//overrides": "Au-delà de @types/react : planchers de SÉCURITÉ des dépendances transitives, relevés par Trivy (garde de server-image.yml) puis par Dependabot (2026-10-22, 2026-12-10). Chaque sélecteur relève en principe sa propre majeure ; les exceptions changent de majeure après relecture des usages : tmp (la 0.0 d’external-editor passe à la 0.2, même API fileSync/tmpNameSync) ; glob 9 et 13 → 14 (mêmes glob/globSync/sync/hasMagic pour babel-plugin-module-resolver et Expo, minimatch 11 dedans) ; minimatch 9, 10 → 11 (@expo/cli ne s’en sert pas, @expo/fingerprint n’use que Minimatch#match/negate/pattern) ; fast-xml-parser 4 → 5 (même classe XMLParser pour la CLI React Native 19 de la TV) ; decode-uri-component 0.2 → 0.5.1 (ESM seul : patch de query-string 7, qui le prend sous `default`) ; tar 7 → 8 (patchs de @expo/cli 54 et de @webos-tools/cli 3.2.6 : extraction depuis un itérable, droits dans onWriteEntry) ; uuid 7 → 11 (xcode n’appelle que uuid.v4). À retirer quand les parents les tirent d’eux-mêmes.",
     "overrides": {
       "@types/react": "^19.0.0",
       "@babel/core@^7": "^7.29.6",
@@ -102,7 +102,7 @@
       "qs@^6": "^6.16.0",
       "shell-quote@^1": "^1.11.0",
       "source-map-js@^1": "^1.2.2",
-      "tar@^7": "^7.5.24",
+      "tar@^7": "^8.0.2",
       "terser@^5": "^5.51.4",
       "tmp@<0.2.6": "^0.2.6",
       "undici@^6": "^6.29.1",
@@ -115,6 +115,8 @@
       "yaml@^2": "^2.8.3"
     },
     "patchedDependencies": {
+      "@expo/cli@54.0.25": "patches/@expo__cli@54.0.25.patch",
+      "@webos-tools/cli@3.2.6": "patches/@webos-tools__cli@3.2.6.patch",
       "react-native-video@6.19.0": "patches/react-native-video@6.19.0.patch",
       "react-native-tvos@0.80.1-0": "patches/react-native-tvos@0.80.1-0.patch",
       "expo-constants": "patches/expo-constants.patch",
