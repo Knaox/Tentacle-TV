@@ -154,6 +154,10 @@ describe("POST /sources", () => {
   it("refuse ce qui n'est pas du HTTP(S), et une adresse déjà présente", async () => {
     expect((await call("POST", "/sources", { url: "ftp://mirror.test/registry.json" })).statusCode).toBe(400);
     expect((await call("POST", "/sources", { url: OFFICIAL_URL })).statusCode).toBe(409);
+    // Ni caractère de contrôle dans le nom, ni hors-URI dans l'adresse : rien n'est écrit.
+    expect((await call("POST", "/sources", { url: "https://neuf.test/a.json", name: "Miroir\u0007" })).statusCode).toBe(400);
+    expect((await call("POST", "/sources", { url: "https://neuf.test/b.json?a=<b>" })).statusCode).toBe(400);
+    expect((await call("POST", "/sources", { url: "https://neuf.test/c.json", name: "Dépôt de l'équipe (privé)" })).statusCode).toBe(200);
   });
 });
 

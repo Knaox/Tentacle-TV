@@ -21,6 +21,15 @@ const addSourceSchema = z.object({
   name: z.string().trim().min(1).max(80).optional(),
 });
 
+/**
+ * Ce qu'une source écrit dans le fichier des sources : une adresse faite des seuls caractères
+ * d'une URI (ni espace, ni caractère de contrôle), un nom de lettres, chiffres et ponctuation
+ * courante. Ancrées et sans joker, l'analyse de CodeQL reconnaît ces deux validations
+ * (js/http-to-file-access) : elles restent écrites en ligne, devant l'écriture.
+ */
+const URI_CHARS = /^[A-Za-z0-9._~:/?#[\]@!/** Une source, et ce qu'on sait de la lecture de son registre. */'()*+,;=%-]{1,2048}$/;
+const SOURCE_NAME = /^[0-9A-Za-zÀ-ÖØ-öø-ÿ ._'’()&+:,!#-]{1,80}$/;
+
 /** Une source, et ce qu'on sait de la lecture de son registre. */
 const withRegistry = (source: PluginSource) => ({ ...source, registry: registryStatus(source.id) });
 
@@ -36,10 +45,11 @@ export function registerPluginSourceRoutes(admin: FastifyInstance): void {
     if (sources.some((s) => s.url === body.url)) {
       return reply.status(409).send({ message: "Source already exists" });
     }
-    const source: PluginSource = {
-      id: randomUUID(), name: body.name || new URL(body.url).hostname,
-      url: body.url, official: false, enabled: true,
-    };
+    const name = body.name || new URL(body.url).hostname;
+    if (!URI_CHARS.test(body.url) || !SOURCE_NAME.test(name)) {
+      return reply.status(400).send({ message: "Invalid source URL or name" });
+    }
+    const source: PluginSource = { id: randomUUID(), name, url: body.url, official: false, enabled: true };
     const custom = getCustomSources();
     custom.push(source);
     saveCustomSources(custom);
