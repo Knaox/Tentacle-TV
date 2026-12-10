@@ -15,3 +15,20 @@ index 16fd52c7fb85eb76852f4bc8303a56c251f7dec9..978251a8ded45b0efeb3ad46a5c0e33f
              return RCTTVRemoteEventKeyActionUp;
          default:
              return nil;
+diff --git a/scripts/codegen/generate-artifacts-executor/generateSchemaInfos.js b/scripts/codegen/generate-artifacts-executor/generateSchemaInfos.js
+index a222b7f..ed6e2d5 100644
+--- a/scripts/codegen/generate-artifacts-executor/generateSchemaInfos.js
++++ b/scripts/codegen/generate-artifacts-executor/generateSchemaInfos.js
+@@ -47,7 +47,11 @@ const APPLE_PLATFORMS = ['ios', 'macos', 'tvos', 'visionos'];
+ 
+ function extractSupportedApplePlatforms(dependency, dependencyPath) {
+   codegenLog('Searching for podspec in the project dependencies.', true);
+-  const podspecs = glob.sync('*.podspec', {cwd: dependencyPath});
++  // glob 14 (plancher de sécurité de pnpm.overrides) ne trie plus : « le premier » podspec
++  // reste celui de glob 7.
++  const podspecs = glob
++    .sync('*.podspec', {cwd: dependencyPath})
++    .sort((a, b) => a.localeCompare(b, 'en'));
+ 
+   if (podspecs.length === 0) {
+     return;

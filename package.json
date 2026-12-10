@@ -59,7 +59,7 @@
       "koffi",
       "ssh2"
     ],
-    "//overrides": "Au-delà de @types/react : planchers de SÉCURITÉ des dépendances transitives, relevés par Trivy (garde de server-image.yml) puis par Dependabot (2026-10-22, 2026-12-10). Chaque sélecteur relève en principe sa propre majeure ; les exceptions changent de majeure après relecture des usages : tmp (la 0.0 d’external-editor passe à la 0.2, même API fileSync/tmpNameSync) ; glob 9 et 13 → 14 (mêmes glob/globSync/sync/hasMagic pour babel-plugin-module-resolver et Expo, minimatch 11 dedans) ; minimatch 9, 10 → 11 (@expo/cli ne s’en sert pas, @expo/fingerprint n’use que Minimatch#match/negate/pattern) ; fast-xml-parser 4 → 5 (même classe XMLParser pour la CLI React Native 19 de la TV) ; css-what 6 → 8 (ESM seul : css-select 5 le prend par require d’ESM, mêmes enums SelectorType/AttributeAction) ; decode-uri-component 0.2 → 0.5.1 (ESM seul : patch de query-string 7, qui le prend sous `default`) ; tar 7 → 8 (patchs de @expo/cli 54 et de @webos-tools/cli 3.2.6 : extraction depuis un itérable, droits dans onWriteEntry) ; image-size 1 → 2 (patchs de metro 0.82.5 et 0.83.3 : appel par imageSize, chemin lu en tampon) ; uuid 7 → 11 (xcode n’appelle que uuid.v4). À retirer quand les parents les tirent d’eux-mêmes.",
+    "//overrides": "Au-delà de @types/react : planchers de SÉCURITÉ des dépendances transitives, relevés par Trivy (garde de server-image.yml) puis par Dependabot (2026-10-22, 2026-12-10). Chaque sélecteur relève en principe sa propre majeure ; les exceptions changent de majeure après relecture des usages : tmp (la 0.0 d’external-editor passe à la 0.2, même API fileSync/tmpNameSync) ; glob 7, 9 et 13 → 14 (glob 7 : patchs du codegen React Native et de generateSchemaInfos de react-native(-tvos), qui retrient comme glob 7 ; patchs de rimraf 2.6.3 / 3.0.2 et de test-exclude 6.0.0, qui l’appelaient en callback) (mêmes glob/globSync/sync/hasMagic pour babel-plugin-module-resolver et Expo, minimatch 11 dedans) ; minimatch 9, 10 → 11 (@expo/cli ne s’en sert pas, @expo/fingerprint n’use que Minimatch#match/negate/pattern) ; fast-xml-parser 4 → 5 (même classe XMLParser pour la CLI React Native 19 de la TV) ; css-what 6 → 8 (ESM seul : css-select 5 le prend par require d’ESM, mêmes enums SelectorType/AttributeAction) ; decode-uri-component 0.2 → 0.5.1 (ESM seul : patch de query-string 7, qui le prend sous `default`) ; tar 7 → 8 (patchs de @expo/cli 54 et de @webos-tools/cli 3.2.6 : extraction depuis un itérable, droits dans onWriteEntry) ; image-size 1 → 2 (patchs de metro 0.82.5 et 0.83.3 : appel par imageSize, chemin lu en tampon) ; uuid 7 → 11 (xcode n’appelle que uuid.v4). À retirer quand les parents les tirent d’eux-mêmes.",
     "overrides": {
       "@types/react": "^19.0.0",
       "@babel/core@^7": "^7.29.6",
@@ -83,6 +83,7 @@
       "fast-uri@^4": "^4.2.3",
       "fast-xml-parser@^4": "^5.12.1",
       "find-my-way@^9": "^9.7.0",
+      "glob@^7": "^14.0.6",
       "glob@^9": "^14.0.6",
       "glob@^13": "^14.0.6",
       "image-size@^1": "^2.0.3",
@@ -117,6 +118,11 @@
       "yaml@^2": "^2.8.3"
     },
     "patchedDependencies": {
+      "@react-native/codegen@0.80.1": "patches/@react-native__codegen@0.80.1.patch",
+      "@react-native/codegen@0.80.3": "patches/@react-native__codegen@0.80.3.patch",
+      "@react-native/codegen@0.81.5": "patches/@react-native__codegen@0.81.5.patch",
+      "@react-native/codegen@0.81.6": "patches/@react-native__codegen@0.81.6.patch",
+      "react-native@0.81.5": "patches/react-native@0.81.5.patch",
       "@expo/cli@54.0.25": "patches/@expo__cli@54.0.25.patch",
       "@webos-tools/cli@3.2.6": "patches/@webos-tools__cli@3.2.6.patch",
       "react-native-video@6.19.0": "patches/react-native-video@6.19.0.patch",
@@ -130,7 +136,10 @@
       "babel-plugin-module-resolver@5.0.3": "patches/babel-plugin-module-resolver@5.0.3.patch",
       "query-string@7.1.3": "patches/query-string@7.1.3.patch",
       "metro@0.82.5": "patches/metro@0.82.5.patch",
-      "metro@0.83.3": "patches/metro@0.83.3.patch"
+      "metro@0.83.3": "patches/metro@0.83.3.patch",
+      "rimraf@2.6.3": "patches/rimraf@2.6.3.patch",
+      "rimraf@3.0.2": "patches/rimraf@3.0.2.patch",
+      "test-exclude@6.0.0": "patches/test-exclude@6.0.0.patch"
     }
   },
   "devDependencies": {

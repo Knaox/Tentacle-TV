@@ -1,0 +1,14 @@
+diff --git a/rimraf.js b/rimraf.js
+index 34da417..2938826 100644
+--- a/rimraf.js
++++ b/rimraf.js
+@@ -110,7 +110,8 @@ const rimraf = (p, options, cb) => {
+     if (!er)
+       return afterGlob(null, [p])
+ 
+-    glob(p, options.glob, afterGlob)
++    // glob 14 (plancher de sécurité de pnpm.overrides) rend une promesse, sans callback.
++    glob.glob(p, options.glob).then(function (results) { afterGlob(null, results) }, afterGlob)
+   })
+ 
+ }

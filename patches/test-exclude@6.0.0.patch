@@ -1,0 +1,34 @@
+diff --git a/index.js b/index.js
+index aecb72d..e820b38 100644
+--- a/index.js
++++ b/index.js
+@@ -2,7 +2,9 @@
+ 
+ const path = require('path');
+ const { promisify } = require('util');
+-const glob = promisify(require('glob'));
++// glob 14 (plancher de sécurité de pnpm.overrides) : `glob` rend une promesse et
++// `globSync` remplace `glob.sync` ; `posix` garde les chemins en « / » comme glob 7.
++const { glob, globSync: globSyncImpl } = require('glob');
+ const minimatch = require('minimatch');
+ const { defaults } = require('@istanbuljs/schema');
+ const isOutsideDir = require('./is-outside-dir');
+@@ -112,8 +114,7 @@ class TestExclude {
+             globOptions.ignore = this.exclude;
+         }
+ 
+-        return glob
+-            .sync(globPatterns, globOptions)
++        return globSyncImpl(globPatterns, { ...globOptions, posix: true })
+             .filter(file => this.shouldInstrument(path.resolve(cwd, file)));
+     }
+ 
+@@ -126,7 +127,7 @@ class TestExclude {
+             globOptions.ignore = this.exclude;
+         }
+ 
+-        const list = await glob(globPatterns, globOptions);
++        const list = await glob(globPatterns, { ...globOptions, posix: true });
+         return list.filter(file => this.shouldInstrument(path.resolve(cwd, file)));
+     }
+ }

@@ -1,0 +1,17 @@
+diff --git a/scripts/codegen/generate-artifacts-executor/generateSchemaInfos.js b/scripts/codegen/generate-artifacts-executor/generateSchemaInfos.js
+index 2137c5f..2567df6 100644
+--- a/scripts/codegen/generate-artifacts-executor/generateSchemaInfos.js
++++ b/scripts/codegen/generate-artifacts-executor/generateSchemaInfos.js
+@@ -57,7 +57,11 @@ function extractSupportedApplePlatforms(
+   dependencyPath /*: string */,
+ ) /*: ?{[string]: boolean} */ {
+   codegenLog('Searching for podspec in the project dependencies.', true);
+-  const podspecs = glob.sync('*.podspec', {cwd: dependencyPath});
++  // glob 14 (plancher de sécurité de pnpm.overrides) ne trie plus : « le premier » podspec
++  // reste celui de glob 7.
++  const podspecs = glob
++    .sync('*.podspec', {cwd: dependencyPath})
++    .sort((a, b) => a.localeCompare(b, 'en'));
+ 
+   if (podspecs.length === 0) {
+     return;

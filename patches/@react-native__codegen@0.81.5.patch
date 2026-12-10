@@ -1,0 +1,33 @@
+diff --git a/lib/cli/combine/combine-js-to-schema.js b/lib/cli/combine/combine-js-to-schema.js
+index 9c2fb5f..b7eb2d7 100644
+--- a/lib/cli/combine/combine-js-to-schema.js
++++ b/lib/cli/combine/combine-js-to-schema.js
+@@ -16,6 +16,12 @@ const {filterJSFile} = require('./combine-utils');
+ const fs = require('fs');
+ const glob = require('glob');
+ const path = require('path');
++// glob 14 (plancher de sécurité de pnpm.overrides) ne trie plus ses résultats et rend
++// des « \ » sous Windows : on rend la liste de glob 7, en « / » et triée.
++const likeGlob7 = files =>
++  files
++    .map(file => file.split(path.sep).join('/'))
++    .sort((a, b) => a.localeCompare(b, 'en'));
+ const flowParser = new FlowParser();
+ const typescriptParser = new TypeScriptParser();
+ function combineSchemas(files, libraryName) {
+@@ -56,13 +62,13 @@ function expandDirectoriesIntoFiles(fileList, platform, exclude) {
+         return [file];
+       }
+       const filePattern = path.sep === '\\' ? file.replace(/\\/g, '/') : file;
+-      return glob.sync(`${filePattern}/**/*{,.fb}.{js,ts,tsx}`, {
++      return likeGlob7(glob.sync(`${filePattern}/**/*{,.fb}.{js,ts,tsx}`, {
+         nodir: true,
+         // TODO: This will remove the need of slash substitution above for Windows,
+         // but it requires glob@v9+; with the package currenlty relying on
+         // glob@7.1.1; and flow-typed repo not having definitions for glob@9+.
+         // windowsPathsNoEscape: true,
+-      });
++      }));
+     })
+     .filter(element => filterJSFile(element, platform, exclude));
+ }
