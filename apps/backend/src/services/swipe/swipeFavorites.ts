@@ -2,6 +2,7 @@ import { favoriteItemForUser, unfavoriteItemForUser } from "../jellyfinLikes";
 import { getLibraryIndexMemo, patchLibraryMemo } from "../reco/candidates/libraryMemo";
 import { dropPendingFlag, holdPendingFlag } from "../watchlistPending";
 import { broadcastToUser } from "../wsManager";
+import { forLog } from "../../utils/logSafe";
 
 /**
  * Le « J'aime » d'Affiner EST le cœur de la bibliothèque (IsFavorite) : un
@@ -97,7 +98,7 @@ export async function syncSwipeFavorite(
     if (isLike) await favoriteForSwipe(userId, mediaType, tmdbId);
     else await unfavoriteForSwipe(userId, mediaType, tmdbId);
   } catch (err) {
-    console.error(`[Swipe] cœur de ${mediaType}:${tmdbId} pour ${userId.slice(0, 8)}… non accordé :`, err);
+    console.error("[Swipe] cœur de %s pour %s… non accordé :", forLog(`${mediaType}:${tmdbId}`), forLog(userId.slice(0, 8)), err);
   }
 }
 

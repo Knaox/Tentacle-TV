@@ -64,6 +64,9 @@ export function parseSums(text) {
   return entries;
 }
 
+/** Une chaîne prise LITTÉRALEMENT dans une expression régulière : tous ses métacaractères échappés. */
+export const escapeRegExp = (value) => String(value ?? '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 const ARCH_KEY = Object.freeze({ x86_64: 'x86_64', amd64: 'x86_64', x64: 'x86_64', aarch64: 'arm64', arm64: 'arm64' });
 
 /**
@@ -73,7 +76,7 @@ const ARCH_KEY = Object.freeze({ x86_64: 'x86_64', amd64: 'x86_64', x64: 'x86_64
  * `null` : un fichier qui n'est pas un paquet, ou d'une autre version.
  */
 export function assetKeyOf(name, version) {
-  const v = String(version ?? '').replaceAll('.', '\\.');
+  const v = escapeRegExp(version);
   const forms = [
     [new RegExp(`^Tentacle_TV-${v}-(x86_64|aarch64)\\.AppImage$`), 'appimage'],
     [new RegExp(`^tentacle-tv_${v}(?:-\\d+)?_(amd64|arm64)\\.deb$`), 'deb'],

@@ -64,12 +64,16 @@ export function getConfigValue(key: string): string | undefined {
 
 export async function setConfigValue(key: string, value: string): Promise<void> {
   const prisma = getPrisma();
-  await prisma.serverConfig.upsert({
+  const row = await prisma.serverConfig.upsert({
     where: { key },
     create: { key, value },
     update: { value },
   });
-  cache.set(key, value);
+  // Le cache reflète la LIGNE écrite, comme `detectAppState` au démarrage : il ne
+  // retient que ce que la base a accepté. CodeQL suivait sinon toute valeur d'un
+  // réglage d'administration (débit, accès à distance…) jusqu'à l'adresse de
+  // Jellyfin, faute de distinguer les clés de cette table.
+  cache.set(row.key, row.value);
 }
 
 export async function deleteConfigValue(key: string): Promise<void> {

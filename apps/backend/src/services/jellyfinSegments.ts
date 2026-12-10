@@ -29,6 +29,7 @@ import type { TrickplayManifest } from "./trickplayFrames";
 import { TICKS_PER_MS } from "../playback/segmentTypes";
 import { getConfigValue, getJellyfinApiKey, getJellyfinUrl } from "./configStore";
 import { jellyfinAuthHeaders } from "./jellyfinAuth";
+import { forLog } from "../utils/logSafe";
 
 const TTL_MS = 60_000;
 const MAX_ENTRIES = 200;
@@ -164,7 +165,7 @@ async function fetchBundle(itemId: string, url: string, apiKey: string): Promise
   if (itemRaw === null) {
     // Sans l'item, pas de durée ni de chapitres : le contrat sera bancal et le
     // dire vaut mieux que de rendre un Outro qui termine un film par surprise.
-    console.warn(`[segments] item ${itemId} illisible chez Jellyfin — durée et chapitres perdus`);
+    console.warn(`[segments] item ${forLog(itemId)} illisible chez Jellyfin — durée et chapitres perdus`);
   }
   const item = (itemRaw ?? {}) as ItemSnapshot;
   const mediaSegments = nativeRaw as SegmentSources["mediaSegments"];

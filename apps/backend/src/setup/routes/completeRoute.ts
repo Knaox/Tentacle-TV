@@ -18,6 +18,7 @@ import { claimedAdminId, forgetClaim, storedJellyfin, type StoredJellyfin } from
 import { setupRuntime } from "../setupRuntime";
 import { discardSetupToken } from "../setupToken";
 import type { SetupCompleteResponse } from "../setupWizardContract";
+import { trimTrailingSlashes } from "../../utils/trailingSlashes";
 
 interface LoginResult {
   AccessToken?: unknown;
@@ -86,7 +87,7 @@ export const setupCompleteRoute: FastifyPluginAsync = async (app) => {
       // L'adresse que les applications recevront pour Jellyfin (lecture directe) :
       // celle revue au récapitulatif, sinon celle que l'assistant propose.
       const clientUrl =
-        body.jellyfinClientUrl?.replace(/\/+$/, "") ??
+        (body.jellyfinClientUrl === undefined ? undefined : trimTrailingSlashes(body.jellyfinClientUrl)) ??
         clientUrlFor(request, stored.url);
       if (clientUrl) {
         await setConfigValue("jellyfin_private_url", clientUrl);

@@ -5,6 +5,7 @@ import {
   type LibraryRescanError,
   type LibraryRescanScope,
 } from "./libraryRescanContract";
+import { forLog } from "../utils/logSafe";
 
 /**
  * « Réanalyser maintenant » : la vraie analyse, demandée à Jellyfin avec la
@@ -41,7 +42,7 @@ export async function startLibraryRescan(itemId: string | undefined, log: Rescan
   if (busy) return { ok: false, error: "busy" };
   busy = true;
   const scope: LibraryRescanScope = itemId ? "item" : "libraries";
-  const label = itemId ? `titre ${shortId(itemId)}` : "toutes les bibliothèques";
+  const label = itemId ? `titre ${forLog(shortId(itemId))}` : "toutes les bibliothèques";
   try {
     const path = itemId
       ? `/Items/${encodeURIComponent(itemId)}/Refresh?${ITEM_REFRESH_QUERY}`

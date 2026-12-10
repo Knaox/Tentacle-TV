@@ -27,6 +27,28 @@ async function getOrCreateRow() {
   return prisma.provisioningCode.create({ data: { code: generateLongCode() } });
 }
 
+interface ProvisioningAccount {
+  jellyfinUserId: string | null;
+  username: string | null;
+  jellyfinAccessToken: string | null;
+}
+
+/** Le compte dédié du code : celui déjà retenu, ou celui dont l'admin donne les identifiants
+ *  (ouvert chez Jellyfin) — `null` si Jellyfin les refuse. */
+async function provisioningAccount(
+  current: ProvisioningAccount,
+  username: string | undefined,
+  password: string | undefined,
+): Promise<ProvisioningAccount | null> {
+  if (!username || !password) return current;
+  try {
+    const auth = await authenticateJellyfinUser(username, password);
+    return { jellyfinUserId: auth.userId, username: auth.username, jellyfinAccessToken: auth.accessToken };
+  } catch {
+    return null;
+  }
+}
+
 /** État exposé au front (jamais le token/JWT brut). */
 function toState(row: {
   code: string;
@@ -86,22 +108,13 @@ export const adminProvisioningRoutes: FastifyPluginAsync = async (app) => {
     const row = await getOrCreateRow();
 
     // 1. Mise à jour du compte de provisioning si identifiants fournis
-    let account = {
-      jellyfinUserId: row.jellyfinUserId,
-      username: row.username,
-      jellyfinAccessToken: row.jellyfinAccessToken,
-    };
-    if (body.username && body.password) {
-      try {
-        const auth = await authenticateJellyfinUser(body.username, body.password);
-        account = {
-          jellyfinUserId: auth.userId,
-          username: auth.username,
-          jellyfinAccessToken: auth.accessToken,
-        };
-      } catch {
-        return reply.status(400).send({ message: "Identifiants du compte de provisioning invalides" });
-      }
+    const account = await provisioningAccount(
+      { jellyfinUserId: row.jellyfinUserId, username: row.username, jellyfinAccessToken: row.jellyfinAccessToken },
+      body.username,
+      body.password,
+    );
+    if (!account) {
+      return reply.status(400).send({ message: "Identifiants du compte de provisioning invalides" });
     }
 
     if (body.enabled) {

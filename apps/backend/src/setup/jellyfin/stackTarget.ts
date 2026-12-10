@@ -3,6 +3,7 @@ import { setupRuntime } from "../setupRuntime";
 import { claimedAdminId } from "../setupStore";
 import { probeJellyfin, type ProbedJellyfin } from "./probe";
 import { checkSiblingNetwork, type SiblingCheckDeps } from "./siblingCheck";
+import { trimTrailingSlashes } from "../../utils/trailingSlashes";
 
 /**
  * Pile complète : le Jellyfin de SA pile se joint par son adresse interne
@@ -15,7 +16,7 @@ export async function assertStackSibling(siblingUrl: string, deps?: SiblingCheck
   if ((await checkSiblingNetwork(siblingUrl, deps)) === "elsewhere") throw new SetupError("jf_sibling_elsewhere");
 }
 
-const trimmed = (url: string): string => url.trim().replace(/\/+$/, "").toLowerCase();
+const trimmed = (url: string): string => trimTrailingSlashes(url.trim()).toLowerCase();
 
 /** L'adresse demandée désigne le Jellyfin de la pile (ou rien : l'assistant le propose d'office). */
 export function designatesSibling(requested: string, siblingUrl: string): boolean {

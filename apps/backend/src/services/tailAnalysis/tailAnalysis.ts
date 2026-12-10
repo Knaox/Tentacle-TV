@@ -25,6 +25,7 @@ import { classifyCell, type ThumbnailMeasure } from "./tailCells";
 import { readTail } from "./tailReading";
 import { storeTailVerdict } from "./tailStore";
 import type { CellMeasure, ProviderSpan, TailInput } from "./tailTimeline";
+import { forLog } from "../../utils/logSafe";
 
 export const NOTHING_FOUND_COOLDOWN_MS = 24 * 3600_000;
 export const FAILURE_COOLDOWN_MS = 3600_000;
@@ -145,17 +146,17 @@ async function run(request: TailAnalysisRequest): Promise<void> {
     const verdict = readTail(input);
     if (verdict === null) {
       coolDown(itemId, NOTHING_FOUND_COOLDOWN_MS);
-      console.info(`[fin] ${itemId} : rien de sûr — rien d'enregistré`);
+      console.info(`[fin] ${forLog(itemId)} : rien de sûr — rien d'enregistré`);
       return;
     }
     await storeTailVerdict(itemId, runtimeMs, verdict);
     const scenes = verdict.scenes.map((s) => mmss(s.startMs)).join(", ");
     console.info(
-      `[fin] ${itemId} : générique ${mmss(verdict.creditsStartMs)}, ` +
+      `[fin] ${forLog(itemId)} : générique ${mmss(verdict.creditsStartMs)}, ` +
         `${verdict.scenes.length > 0 ? `scène(s) ${scenes}` : "pas de scène après"}`,
     );
   } catch (error) {
-    console.warn(`[fin] ${itemId} : analyse abandonnée (${String(error)})`);
+    console.warn(`[fin] ${forLog(itemId)} : analyse abandonnée (${String(error)})`);
     coolDown(itemId, FAILURE_COOLDOWN_MS);
   } finally {
     inFlight.delete(itemId);

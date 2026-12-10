@@ -12,6 +12,7 @@ import { invitePageLang } from "../../static/invitePageText";
 import { isShareToken } from "../contract/musicShare";
 import { loadShareDocument } from "./shareDocument";
 import { musicSharePageHtml } from "./sharePageHtml";
+import { trimTrailingSlashes } from "../../utils/trailingSlashes";
 
 /** La page d'import d'Octave d'un serveur Tentacle (route du web, `apps/web/src/music/octave`). */
 export const OCTAVE_IMPORT_PATH = "/octave/import";
@@ -30,7 +31,7 @@ export function importTargetUrl(typed: string | undefined, link: string): string
     return null;
   }
   if ((url.protocol !== "https:" && url.protocol !== "http:") || !url.hostname || url.username || url.password) return null;
-  const prefix = url.pathname.replace(/\/+$/, "").replace(/\/octave(?:\/.*)?$/, "");
+  const prefix = trimTrailingSlashes(url.pathname).replace(/\/octave(?:\/.*)?$/, "");
   return `${url.origin}${prefix}${OCTAVE_IMPORT_PATH}?share=${encodeURIComponent(link)}`;
 }
 

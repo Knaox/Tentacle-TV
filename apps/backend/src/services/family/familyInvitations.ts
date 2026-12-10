@@ -12,6 +12,7 @@ import { withFamilyLock } from "./familyLock";
 import { clearInvitationBell, familyUpdate, notifyFamily, pushInvitation, ringBell } from "./familyNotify";
 import { invitationDates } from "./familyOverview";
 import { ensureOwnedFamily, familyCounts, familyOf, findProfile } from "./familyStore";
+import { forLog } from "../../utils/logSafe";
 
 /**
  * Inviter et annuler (le propriétaire). L'inviteur est le PORTEUR du jeton,
@@ -38,7 +39,7 @@ export function newInvitationId(): string {
 
 /** Le début d'un identifiant d'invitation : ce que les journaux en montrent (SEC-F-27). */
 export function shortId(id: string): string {
-  return `${id.slice(0, 6)}…`;
+  return `${forLog(id.slice(0, 6))}…`;
 }
 
 export function invitationNotFound(): FamilyFailure {

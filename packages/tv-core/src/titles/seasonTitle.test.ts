@@ -35,4 +35,12 @@ describe("le nom d'une saison sur la TV", () => {
     expect(distinctSeasonName(2, "Season 1")).toBe("Season 1");
     expect(distinctSeasonName(4, "Part 2")).toBe("Part 2");
   });
+
+  it("lit le numéro final en temps linéaire, même sous une longue suite de zéros", () => {
+    expect(distinctSeasonName(3, "Saison 0003")).toBeNull();
+    const hostile = `Saison ${"0".repeat(100_000)}x`;
+    const started = Date.now();
+    expect(distinctSeasonName(3, hostile)).toBe(hostile);
+    expect(Date.now() - started).toBeLessThan(200);
+  });
 });

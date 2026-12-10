@@ -18,6 +18,7 @@ import {
   type QuickConnectLookupReply,
   type QuickConnectRefusalCode,
   type QuickConnectTarget,
+  trimTrailingSlashes,
 } from "@tentacle-tv/shared";
 import { tentacleApiFetch, TentacleApiError } from "../hooks/usePreferences";
 
@@ -62,7 +63,7 @@ export type QuickConnectApprovalStep =
   | { kind: "denied" }
   | { kind: "refused"; refusal: QuickConnectApprovalRefusal };
 
-const sameServer = (a: string, b: string) => a.replace(/\/+$/, "").toLowerCase() === b.replace(/\/+$/, "").toLowerCase();
+const sameServer = (a: string, b: string) => trimTrailingSlashes(a).toLowerCase() === trimTrailingSlashes(b).toLowerCase();
 
 /**
  * Ce que le serveur sait du code. `ownServerUrl` : l'adresse de notre serveur — un QR qui en nomme un autre et dont

@@ -75,7 +75,7 @@ qrcodegen = "=1.8.0"
 
 # L'analyse d'une adresse selon WHATWG (le `URL` de JavaScript) : les requêtes
 # déléguées d'Octave, natives seulement (`octave/client_fetch`).
-url = "=2.5.8"
+url = "=2.5.9"
 
 # Hôte natif.
 tokio = { version = "=1.54.1", default-features = false, features = ["rt", "sync", "time"] }

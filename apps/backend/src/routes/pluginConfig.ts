@@ -40,6 +40,8 @@ export function registerPluginConfigRoutes(admin: FastifyInstance): void {
     saveInstalled(installed);
     // Un invité isolé l'apprend (`settings.changed`), et les clients relisent ce qu'il offre.
     await isolatedPluginChanged(plugin.pluginId);
+    // Du JSON, dit explicitement : la configuration renvoyée telle que reçue n'est jamais lue comme du HTML.
+    reply.header("content-type", "application/json; charset=utf-8");
     return plugin.config;
   });
 

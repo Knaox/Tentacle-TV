@@ -1,6 +1,7 @@
 import { isIP } from "net";
 import type { Deployment } from "../deployment";
 import { isLoopbackName } from "./addressGuard";
+import { trimTrailingSlashes } from "../../utils/trailingSlashes";
 
 /**
  * L'adresse de Jellyfin que les APPLICATIONS recevront (lecture directe,
@@ -73,5 +74,5 @@ export function clientJellyfinUrl(input: ClientUrlInput): string | null {
   if (!isServerOnlyHost(url.hostname) && url.hostname !== input.gateway) return input.jellyfinUrl;
   if (!browser) return null;
   url.hostname = browser;
-  return url.toString().replace(/\/+$/, "");
+  return trimTrailingSlashes(url.toString());
 }

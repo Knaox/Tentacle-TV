@@ -38,6 +38,7 @@ import {
   type FamilyRow,
   type MemberRow,
 } from "./familyStore";
+import { forLog } from "../../utils/logSafe";
 
 /**
  * Les invités d'une famille et leur PIN (docs/FAMILLE.md) — le sien, chacun le
@@ -135,7 +136,7 @@ export async function createGuest(actor: Actor, body: { name: unknown; color: Fa
         },
       });
       recentCreations.set(key, [...remembered, now]);
-      console.log(`[family] Invité créé (compte Jellyfin « ${account.jellyfinName} »)`);
+      console.log(`[family] Invité créé (compte Jellyfin « ${forLog(account.jellyfinName)} »)`);
       return { row: created, founded: existing === null };
     } catch (error) {
       await abandonGuestAccount(account.userId, account.jellyfinName);

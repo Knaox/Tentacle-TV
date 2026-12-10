@@ -37,6 +37,8 @@ const CLIENT_ROOTS = [
 ];
 const SOURCE = /\.(ts|tsx|js|jsx|mjs)$/;
 const KEPT_FOR = ["backend", "web-legacy"];
+/** Un nom pris LITTÉRALEMENT dans une expression régulière : tous ses métacaractères échappés. */
+const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // L'ancien client web, GELÉ pendant la refonte Dioxus : il garde ses règles TypeScript jusqu'à la
 // bascule (il sera retiré entier, et ce qu'il est seul à nommer avec lui).
 const WEB_LEGACY = join(root, "apps/web/src");
@@ -82,7 +84,7 @@ for (const rule of rules) {
     problems.push(`${rule.from} : keptFor vaut null, "backend" ou "web-legacy", pas ${JSON.stringify(rule.keptFor)}`);
   }
   for (const symbol of rule.symbols ?? []) {
-    const pattern = new RegExp(`(^|[^A-Za-z0-9_$])${symbol.replace(/[$]/g, "\\$")}([^A-Za-z0-9_$]|$)`);
+    const pattern = new RegExp(`(^|[^A-Za-z0-9_$])${escapeRegExp(symbol)}([^A-Za-z0-9_$]|$)`);
     for (const [path, text] of texts) {
       if (path === modulePath) continue;
       // Gardé pour le serveur ou l'ancien web : le paquet qui le porte peut encore le réexporter.

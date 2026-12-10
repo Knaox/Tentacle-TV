@@ -6,6 +6,7 @@ import { pathForServer, type SetupSelection } from "../setupFlowContract";
 import { setupRuntime } from "../setupRuntime";
 import { SETUP_KEYS, claimedAdminId, rememberStackChoice, storedJellyfin } from "../setupStore";
 import { isLinked, keyCreatedFor, readSelection, requireStep, saveSelection } from "./setupFlow";
+import { trimTrailingSlashes } from "../../utils/trailingSlashes";
 
 /**
  * `POST /jellyfin/select` — le Jellyfin choisi d'un geste de l'administrateur.
@@ -19,7 +20,7 @@ import { isLinked, keyCreatedFor, readSelection, requireStep, saveSelection } fr
  * la pile verrouillé au démarrage n'est jamais délié ici : sa clé est mise de
  * côté au moment de relier l'autre (`setClaimAside`), un retour sur lui la reprend.
  */
-const trimmed = (url: string): string => url.trim().replace(/\/+$/, "").toLowerCase();
+const trimmed = (url: string): string => trimTrailingSlashes(url.trim()).toLowerCase();
 
 /** L'adresse envoyée désigne le Jellyfin choisi (celui de la pile : aussi par une adresse vide). */
 export function designatesSelection(requested: string, selection: SetupSelection): boolean {

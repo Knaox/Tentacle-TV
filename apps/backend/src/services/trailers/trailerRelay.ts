@@ -24,6 +24,7 @@ import { parseVideoRef } from "./videoRef";
 import type { SubtitleCandidate } from "./trailerSubtitles";
 import { loadEntryMaster, loadEntryMedia, playedAudio, resolvedOf, servable, TOKEN_SLOT, type Entry, type ResolvedTrailer } from "./relayEntry";
 import type { AudioChoice } from "./audioTracks";
+import { forLog } from "../../utils/logSafe";
 
 export { fetchUpstream, isReadable, resolvedOf, TOKEN_SLOT };
 // Ce que les routes lisent d'une vidéo résolue (maître, listes, segments, reprises) : `relayTargets.ts`.
@@ -96,7 +97,7 @@ function siblingOf(ref: string): Entry | null {
 function refuseUnservable(ref: string, entry: Entry): Entry | null {
   if (servable(entry)) return entry;
   misses.set(ref, Date.now() + PERMANENT_MISS_MS);
-  console.warn(`[trailers] ${ref} : aucun flux VP9 + Opus pour cette vidéo`);
+  console.warn(`[trailers] ${forLog(ref)} : aucun flux VP9 + Opus pour cette vidéo`);
   return null;
 }
 
@@ -108,12 +109,12 @@ async function extract(ref: string, options: ExtractionOptions): Promise<Entry |
   if (!result.ok) {
     if (!result.timedOut) misses.set(ref, Date.now() + (result.permanent ? PERMANENT_MISS_MS : TRANSIENT_MISS_MS));
     if (misses.size > 500) for (const [id, until] of misses) if (until <= Date.now()) misses.delete(id);
-    console.warn(`[trailers] ${ref} : aucun flux (${result.reason})`);
+    console.warn(`[trailers] ${forLog(ref)} : aucun flux (${result.reason})`);
     return null;
   }
   if (result.source.kind === "progressive" && !(await isReadable(result.source.url, result.source.headers))) {
     misses.set(ref, Date.now() + TRANSIENT_MISS_MS);
-    console.warn(`[trailers] ${ref} : MP4 refusé par googlevideo au-delà de son début (via ${result.clients.join(",")})`);
+    console.warn(`[trailers] ${forLog(ref)} : MP4 refusé par googlevideo au-delà de son début (via ${result.clients.join(",")})`);
     return null;
   }
   misses.delete(ref);
@@ -133,7 +134,7 @@ async function extract(ref: string, options: ExtractionOptions): Promise<Entry |
   entries.set(ref, entry);
   evict();
   relayChanged();
-  console.log(`[trailers] ${ref} : ${result.source.kind} via ${result.clients.join(",")} en ${Date.now() - started} ms`);
+  console.log(`[trailers] ${forLog(ref)} : ${result.source.kind} via ${result.clients.join(",")} en ${Date.now() - started} ms`);
   return entry;
 }
 

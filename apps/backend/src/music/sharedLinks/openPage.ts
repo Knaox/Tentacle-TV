@@ -15,6 +15,7 @@ import { isWebUiEnabled } from "../../static/webUi";
 import { CSS, escapeHtml } from "../playlistShare/sharePageHtml";
 import { musicSharePageCsp } from "../playlistShare/sharePage";
 import { OCTAVE_OPEN_PAGE_TEXT, type OpenPageKind } from "./openPageText";
+import { trimTrailingSlashes } from "../../utils/trailingSlashes";
 
 const PAGE = /^\/(playlist|album|artist|mix)\/([^/?#]{1,200})$/;
 const EXTRA_CSS = `.primary{display:flex;margin-top:18px;background:linear-gradient(90deg,#7c3aed,#db2777);color:#fff}
@@ -22,7 +23,7 @@ const EXTRA_CSS = `.primary{display:flex;margin-top:18px;background:linear-gradi
 
 /** La page admise et la route Octave qu'elle ouvre (miroir de `octaveOpenLink.ts`, shared) ; sinon `null`. */
 export function openPageTarget(rest: string, q: string | undefined): { kind: OpenPageKind; route: string } | null {
-  const page = rest.replace(/\/+$/, "");
+  const page = trimTrailingSlashes(rest);
   if (page === "/search") {
     const query = (q ?? "").trim().slice(0, 4096);
     return query ? { kind: "search", route: `/octave/search?q=${encodeURIComponent(query)}` } : null;
@@ -83,5 +84,5 @@ export function sendOctaveOpenPage(request: FastifyRequest, reply: FastifyReply)
  * en a un (`publishedPublicUrl`), sinon celle par laquelle le client le joint — comme un lien de partage.
  */
 export function octaveOpenLink(origin: string, kind: Exclude<OpenPageKind, "search">, id: string): string {
-  return `${origin.replace(/\/+$/, "")}/octave/open/${kind}/${encodeURIComponent(id)}`;
+  return `${trimTrailingSlashes(origin)}/octave/open/${kind}/${encodeURIComponent(id)}`;
 }

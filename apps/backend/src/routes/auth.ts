@@ -1,4 +1,4 @@
-import type { FastifyPluginAsync } from "fastify";
+import type { FastifyBaseLogger, FastifyPluginAsync } from "fastify";
 import { z } from "zod";
 import { getJellyfinUrl } from "../services/configStore";
 import { getPrisma, hasPrisma } from "../services/db";
@@ -19,6 +19,42 @@ import { afterPasswordLogin, beforePasswordLogin } from "../services/accountAcce
 import { rememberTokenOwner } from "../services/accountAccess/tokenOwners";
 import { ACCOUNT_CONNECT_REFUSAL_STATUS } from "../accountAccess/accountAccessContract";
 import { forgetQuickConnectSession } from "../quickConnect/sessionRegistry";
+
+/** La session Jellyfin du compte qui se déconnecte : révoquée, sauf si une TV jumelée d'AVANT
+ *  en garde encore une copie. Fonction à part : la route ne fait que dire QUI part. */
+async function endJellyfinSession(jellyfinUrl: string, token: string, log: FastifyBaseLogger): Promise<void> {
+  // Un jumelage d'AVANT gardait une copie du token Jellyfin du navigateur
+  // confirmateur dans paired_devices.jellyfinAccessToken — retirée au
+  // premier contact de la TV, qui reçoit alors son propre jeton. Tant
+  // qu'une copie reste en base, la révoquer côté Jellyfin couperait cette
+  // TV : on se contente d'effacer le cookie, la session Jellyfin survit.
+  // Erreur DB → même prudence : le pire ici est une session Jellyfin qui
+  // survit, pas des téléviseurs morts.
+  let sharedBy = 1;
+  try {
+    sharedBy = hasPrisma()
+      ? await getPrisma().pairedDevice.count({ where: { jellyfinAccessToken: token } })
+      : 1;
+  } catch { /* prudence : on saute la révocation */ }
+  if (sharedBy > 0) {
+    log.info(`logout: token Jellyfin partagé par ${sharedBy} appareil(s) jumelé(s) — révocation Jellyfin sautée`);
+  } else {
+    try {
+      await fetch(`${jellyfinUrl}/Sessions/Logout`, {
+        method: "POST",
+        headers: jellyfinAuthHeaders(token),
+        signal: AbortSignal.timeout(5000),
+      });
+    } catch {
+      // Non-blocking: Jellyfin might be unreachable
+    }
+    // Plus cru sur parole : sans quoi le cache de validation l'accepterait
+    // encore cinq minutes (un hôte de profils pourrait renaître).
+    forgetValidatedToken(token);
+    // Une session ouverte par la connexion rapide quitte la liste « Appareils connectés ».
+    if (hasPrisma()) void forgetQuickConnectSession(token);
+  }
+}
 
 /** Session : ouverture, sortie d'impersonation, fermeture. Le cycle de vie du
  *  compte vit dans `authAccount.ts`, la revalidation dans `authRefresh.ts` et le
@@ -173,39 +209,7 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
     // coupe ses sessions de profil (son hôte), avant la réponse.
     if (token) await endPickerHost(token).catch(() => false);
 
-    if (jellyfinUrl && token) {
-      // Un jumelage d'AVANT gardait une copie du token Jellyfin du navigateur
-      // confirmateur dans paired_devices.jellyfinAccessToken — retirée au
-      // premier contact de la TV, qui reçoit alors son propre jeton. Tant
-      // qu'une copie reste en base, la révoquer côté Jellyfin couperait cette
-      // TV : on se contente d'effacer le cookie, la session Jellyfin survit.
-      // Erreur DB → même prudence : le pire ici est une session Jellyfin qui
-      // survit, pas des téléviseurs morts.
-      let sharedBy = 1;
-      try {
-        sharedBy = hasPrisma()
-          ? await getPrisma().pairedDevice.count({ where: { jellyfinAccessToken: token } })
-          : 1;
-      } catch { /* prudence : on saute la révocation */ }
-      if (sharedBy > 0) {
-        request.log.info(`logout: token Jellyfin partagé par ${sharedBy} appareil(s) jumelé(s) — révocation Jellyfin sautée`);
-      } else {
-        try {
-          await fetch(`${jellyfinUrl}/Sessions/Logout`, {
-            method: "POST",
-            headers: jellyfinAuthHeaders(token),
-            signal: AbortSignal.timeout(5000),
-          });
-        } catch {
-          // Non-blocking: Jellyfin might be unreachable
-        }
-        // Plus cru sur parole : sans quoi le cache de validation l'accepterait
-        // encore cinq minutes (un hôte de profils pourrait renaître).
-        forgetValidatedToken(token);
-        // Une session ouverte par la connexion rapide quitte la liste « Appareils connectés ».
-        if (hasPrisma()) void forgetQuickConnectSession(token);
-      }
-    }
+    if (jellyfinUrl && token) await endJellyfinSession(jellyfinUrl, token, request.log);
 
     clearSessionCookie(reply);
     return { success: true };

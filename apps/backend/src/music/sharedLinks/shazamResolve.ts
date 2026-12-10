@@ -29,11 +29,17 @@ function remember(key: string, value: SharedTrackQuery): SharedTrackQuery {
 
 type TrackLink = Extract<ShazamLink, { kind: "track" }>;
 
-/** L'adresse du catalogue d'un titre, rebâtie : jamais un morceau de l'adresse reçue d'autre que l'identifiant. */
-function catalogUrl(link: TrackLink): string {
+/** Un identifiant de titre des catalogues : des chiffres, rien d'autre (cf. `TRACK_PATH`). */
+const TRACK_ID = /^\d{1,15}$/;
+
+/** L'adresse du catalogue d'un titre, rebâtie : jamais un morceau de l'adresse reçue d'autre que
+ *  l'identifiant, revérifié ici — `null` s'il n'est pas fait que de chiffres. */
+function catalogUrl(link: TrackLink): string | null {
+  const { trackId } = link;
+  if (!TRACK_ID.test(trackId)) return null;
   return link.catalog === "apple"
-    ? `https://itunes.apple.com/lookup?id=${link.trackId}&entity=song`
-    : `https://cdn.shazam.com/discovery/v5/en-US/US/web/-/track/${link.trackId}`;
+    ? `https://itunes.apple.com/lookup?id=${trackId}&entity=song`
+    : `https://cdn.shazam.com/discovery/v5/en-US/US/web/-/track/${trackId}`;
 }
 
 /** Le titre et l'artiste d'une réponse du catalogue ; `null` si la forme n'y est pas. */
@@ -75,7 +81,9 @@ export async function resolveShazamLink(input: string, fetcher: ShazamFetch = fe
     const key = `${link.catalog}:${link.trackId}`;
     const cached = cache.get(key);
     if (cached && Date.now() - cached.at < CACHE_TTL_MS) return cached.value;
-    const response = await fetcher(catalogUrl(link), { headers: HEADERS, redirect: "manual", signal });
+    const url = catalogUrl(link);
+    if (!url) return { refusal: "unsupported" };
+    const response = await fetcher(url, { headers: HEADERS, redirect: "manual", signal });
     if (response.status === 404) return { refusal: "not_found" };
     if (!response.ok) {
       await response.body?.cancel().catch(() => undefined);

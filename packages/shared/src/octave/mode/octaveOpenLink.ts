@@ -12,6 +12,7 @@
  */
 
 import { OCTAVE_BASE_PATH } from "./octavePaths";
+import { trimTrailingSlashes } from "../../utils/trailingSlashes";
 
 /** Le schéma de l'app et l'hôte d'Octave dans ce schéma (traversent le système : jamais renommés). */
 export const TENTACLE_APP_SCHEME = "tentacle";
@@ -67,7 +68,7 @@ export function octaveOpenTarget(input: string | null | undefined): string | nul
 export function octaveOpenUrl(origin: string, octavePath: string): string | null {
   const target = octaveOpenTarget(octavePath);
   if (!target) return null;
-  return `${origin.replace(/\/+$/, "")}${OCTAVE_OPEN_PATH}${target.slice(OCTAVE_BASE_PATH.length)}`;
+  return `${trimTrailingSlashes(origin)}${OCTAVE_OPEN_PATH}${target.slice(OCTAVE_BASE_PATH.length)}`;
 }
 
 /** Le lien du schéma de l'app pour une page admise : `tentacle://octave/<page>` ; sinon `null`. */

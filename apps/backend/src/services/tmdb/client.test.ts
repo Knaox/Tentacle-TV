@@ -135,3 +135,12 @@ describe("client TMDB — transport remplaçable (banc de recommandation)", () =
     expect(taped).toEqual([{ ok: true }]);
   });
 });
+
+describe("chemin d'un appel TMDB", () => {
+  it("refuse un chemin qui sortirait de l'API (identifiant forgé par un client), sans appel réseau", async () => {
+    for (const path of ["/collection/1/../../x", "/movie/1?api_key=x", "/movie/1#x", "/movie/@evil.example", "movie/1", "/"]) {
+      await expect(tmdbFetch(path)).rejects.toMatchObject({ name: "TmdbError", status: 400 });
+    }
+    expect(calls).toHaveLength(0);
+  });
+});

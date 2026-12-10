@@ -9,6 +9,7 @@ import {
   type ServerRelease,
   type ServerUpdateCheckError,
 } from "./serverUpdateContract";
+import { trimTrailingSlashes } from "../../utils/trailingSlashes";
 
 /**
  * La dernière version PUBLIÉE du serveur, lue sur GitHub — jamais un appel par
@@ -60,7 +61,7 @@ const isRecord = (value: unknown): value is Json => typeof value === "object" &&
 function repoApi(): string | null {
   const configured = process.env.TENTACLE_SERVER_UPDATE_REPO?.trim();
   if (configured === "off") return null;
-  return (configured || DEFAULT_REPO_API).replace(/\/+$/, "");
+  return trimTrailingSlashes(configured || DEFAULT_REPO_API);
 }
 
 function versionsUrl(): string | null {

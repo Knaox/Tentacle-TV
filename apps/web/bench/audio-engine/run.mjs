@@ -11,12 +11,12 @@
  */
 
 import { spawn } from "node:child_process";
-import { mkdtempSync, mkdirSync } from "node:fs";
+import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
-import { generate } from "./lib/fixtures.mjs";
+import { benchDir, generate } from "./lib/fixtures.mjs";
 import { startBenchServer } from "./lib/serve.mjs";
 import { referenceAt, trackLag } from "./lagTrack.mjs";
 
@@ -25,8 +25,9 @@ const PORT = 3102;
 const CDP = 9232;
 const CHROME = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 
-const dir = process.env.BENCH_DIR ?? path.join(tmpdir(), "tentacle-audio-bench");
-mkdirSync(dir, { recursive: true });
+// Les témoins GARDÉS d'un passage à l'autre : dans le cache de l'utilisateur (`benchDir`), jamais sous un nom
+// fixe du dossier temporaire partagé (CodeQL js/insecure-temporary-file).
+const dir = benchDir("audio-engine");
 const fx = generate(dir);
 
 const bundle = await build({ entryPoints: [path.join(here, "benchPage.ts")], bundle: true, write: false, format: "esm", target: "es2022", logLevel: "silent" });
