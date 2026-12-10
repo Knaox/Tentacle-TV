@@ -126,9 +126,12 @@ export function registerHintsRoutes(app: FastifyInstance): void {
     const { hint } = paramsSchema.parse(request.params);
     const { dismissed, mark } = bodySchema.parse(request.body);
     const current = await readState(user.userId);
-    const marks: DismissedHintMarks = { ...current.marks };
-    delete marks[hint];
-    if (dismissed && mark) marks[hint] = mark;
+    // Rebâties en paires (`fromEntries`) : aucune affectation `marks[nom reçu]`, ni `delete`.
+    const kept: Array<[string, string]> = Object.entries(current.marks).filter(
+      (entry): entry is [string, string] => entry[0] !== hint && typeof entry[1] === "string",
+    );
+    if (dismissed && mark) kept.push([hint, mark]);
+    const marks: DismissedHintMarks = Object.fromEntries(kept);
     const next: HintsState = {
       dismissed: normalizeDismissedHints(dismissed ? [...current.dismissed, hint] : current.dismissed.filter((entry) => entry !== hint)),
       marks,

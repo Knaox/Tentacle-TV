@@ -60,15 +60,16 @@ export function guestRequestHeaders(
 }
 
 export function clientResponseHeaders(incoming: IncomingHttpHeaders): Record<string, string | string[]> {
-  const out: Record<string, string | string[]> = Object.create(null);
+  const kept: Array<[string, string | string[]]> = [];
   for (const [name, value] of Object.entries(incoming)) {
     const key = name.toLowerCase();
     if (value === undefined || PROTOTYPE_KEYS.has(key) || HOP_BY_HOP.has(key) || key === "set-cookie" || key.startsWith("x-tentacle-")) continue;
     // CORS et sécurité : ceux du cœur, jamais ceux de l'invité.
     if (key.startsWith("access-control-") || key === "content-security-policy" || key === "strict-transport-security") continue;
-    out[key] = value;
+    kept.push([key, value]);
   }
-  return out;
+  // Aucune affectation `objet[nom reçu]` : des propriétés PROPRES (`fromEntries`), sur un objet sans prototype.
+  return Object.assign(Object.create(null) as Record<string, string | string[]>, Object.fromEntries(kept));
 }
 
 /** La session vue par l'invité : une session de profil ou d'appareil regarde, elle n'administre pas. */
