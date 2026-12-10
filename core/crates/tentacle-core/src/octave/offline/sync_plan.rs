@@ -153,6 +153,31 @@ pub fn plan_sync(input: &SyncInputs<'_>, can_keep: impl Fn(&Track) -> bool) -> S
         }
     };
     let mut candidates: Ordered<()> = Ordered::default();
+    let ready = |key: &str| {
+        files
+            .get(key)
+            .is_some_and(|copies| copies.iter().any(|copy| copy.status == "complete"))
+    };
+    // La copie d'ailleurs que cette collection tient pour `key`, gardée tant que la version d'aujourd'hui n'est pas
+    // complète (Damien, 10/12 : la playlist gardée ne montre que les titres dont la copie est là ; passée trop tôt à
+    // la clé Jellyfin, le titre y disparaissait). C'est l'étape 2 qui la remplace, une fois la nouvelle complète.
+    let shown_key = |key: String, held: &[String]| -> String {
+        if ready(&key) {
+            return key;
+        }
+        held.iter()
+            .find(|old| {
+                **old != key
+                    && canonical(old) == key
+                    && ready(old)
+                    && files
+                        .get(old)
+                        .and_then(|copies| copies.first())
+                        .is_some_and(|copy| copy.origin == "external")
+            })
+            .cloned()
+            .unwrap_or(key)
+    };
     // 1. Les playlists relues : leurs titres d'aujourd'hui, à leur clé de bibliothèque si elle existe.
     for key in working.keys() {
         let Some(collection) = working.get_mut(&key) else {
@@ -161,12 +186,16 @@ pub fn plan_sync(input: &SyncInputs<'_>, can_keep: impl Fn(&Track) -> bool) -> S
         let Some(now) = input.playlists.get(&key).filter(|_| collection.kind == "playlist") else {
             continue;
         };
-        let next = unique(now.iter().map(|track| canonical(track.key())));
+        let next = unique(
+            now.iter()
+                .map(|track| shown_key(canonical(track.key()), &collection.track_keys)),
+        );
+        let today: Vec<String> = next.iter().map(|known| canonical(known)).collect();
         for track in now {
             want_keep(current_of(input.twins, track.key()).unwrap_or(track), &mut keep);
         }
         for old in &collection.track_keys {
-            if !next.contains(&canonical(old)) {
+            if !today.contains(&canonical(old)) {
                 candidates.set(old, ());
             }
         }
@@ -182,10 +211,7 @@ pub fn plan_sync(input: &SyncInputs<'_>, can_keep: impl Fn(&Track) -> bool) -> S
         else {
             continue;
         };
-        let ready = files
-            .get(twin.key())
-            .is_some_and(|ready| ready.iter().any(|copy| copy.status == "complete"));
-        if !ready {
+        if !ready(twin.key()) {
             want_keep(twin, &mut keep);
             continue;
         }
