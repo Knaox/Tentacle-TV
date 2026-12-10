@@ -16,16 +16,18 @@ pas vues (`.github/scripts/msix-resources.mjs` le construit désormais).
 
 D'où, ici : la mascotte SEULE sur transparent (alpha droit, rendue à la taille
 exacte, jamais réduite d'une autre), à toutes les échelles et tailles cibles,
-claires et sombres ; aucune plaque peinte. Sous 24 px, sans chapeau (règle de
-`logo-color-nohat.svg`). Sources : https://learn.microsoft.com/windows/apps/
-design/iconography/app-icon-construction et …/uwp/launch-resume/live-tile-icons.
+claires et sombres ; aucune plaque peinte, et le chapeau à toutes les tailles.
+Sources : https://learn.microsoft.com/windows/apps/design/iconography/
+app-icon-construction et …/uwp/launch-resume/live-tile-icons.
 """
 
 # Les deux paquets : dossier des visuels → (logo, logo des petites tailles).
-# Tentacle Server garde son chapeau même sous 24 px (choix de Damien,
-# 2026-10-12 : c'est lui qui le fait reconnaître dans la barre des tâches).
+# Tous deux gardent leur chapeau même sous 24 px : Tentacle Server depuis le
+# 2026-10-12 (choix de Damien : c'est lui qui le fait reconnaître dans la barre
+# des tâches), le bureau depuis la 1.51.0 (2026-12-10 : sans lui, le bouton de
+# l'app OUVERTE — 24 px à 100 % — n'était plus celui de l'app épinglée).
 PACKAGES = {
-    "apps/desktop/packaging/windows/msix/Assets": ("logo-color.svg", "logo-color-nohat.svg"),
+    "apps/desktop/packaging/windows/msix/Assets": ("logo-color.svg", "logo-color.svg"),
     "apps/server-windows/msix/Assets": ("logo-server.svg", "logo-server.svg"),
 }
 
@@ -93,10 +95,22 @@ def framed(svg, bbox, w, h, fill):
     return head + svg[head_end:]
 
 
-# L'icône de la zone de notification de Tentacle Server (`trayWindow.ts` la
-# charge à SM_CXSMICON : 16, 20, 24, 32 selon l'échelle) — et de quoi servir
-# les grandes tailles à l'Explorateur.
-TRAY = ("apps/server-windows/assets/tray.ico", (16, 20, 24, 32, 40, 48, 64, 256))
+# Les icônes des exécutables (`.ico`) : le logo seul sur transparent, AVEC son
+# chapeau à toutes les tailles, comme l'icône de la liste du paquet — c'est ce
+# que Windows pose sur le bouton de la fenêtre ouverte et dans Alt+Tab.
+# Chaque taille est rendue pour elle-même : 16 à 40 pour la petite icône et la
+# barre des tâches selon l'échelle (100 à 250 %), 48 à 256 pour Alt+Tab et
+# l'Explorateur.
+ICO_SIZES = (16, 20, 24, 32, 40, 48, 64, 256)
+ICOS = (
+    # Le bureau GPUI : sa ressource n° 1 (`tentacle-gpui/build.rs`), que GPUI
+    # charge pour la classe de ses fenêtres. Le carré à coins continus d'avant
+    # (`app-icon-rounded.svg`) n'y laissait du chapeau qu'une tache sous 32 px.
+    ("apps/desktop/packaging/icons/icon.ico", "logo-color.svg", ICO_SIZES),
+    # La zone de notification de Tentacle Server (`trayWindow.ts` la charge à
+    # SM_CXSMICON : 16, 20, 24, 32 selon l'échelle).
+    ("apps/server-windows/assets/tray.ico", "logo-server.svg", ICO_SIZES),
+)
 
 # Les visuels que l'hôte du serveur charge lui-même (écran de démarrage,
 # fenêtres) : chemins STABLES, recopiés dans le paquet par `layout.mts`.

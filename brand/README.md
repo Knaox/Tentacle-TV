@@ -7,10 +7,10 @@ Source unique de vérité pour le logo. Tout PNG/ICNS/ICO/WEBP du dépôt est
 |---|---|
 | `logo-color.svg` | Le logo officiel : poulpe-téléviseur coiffé du tricorne. viewBox 240×240, fond transparent. |
 | `logo-mono.svg` | Version monochrome, une seule masse en `currentColor`, détails creusés au masque. Pour fond de marque, gravure, filigrane, monochrome imposé. |
-| `logo-color-nohat.svg` | Sans le chapeau. **À servir sous 24 px** (favicon, badge) : le tricorne y devient une masse indistincte. |
+| `logo-color-nohat.svg` | Sans le chapeau. **À servir sous 24 px** (favicon, badge) : le tricorne y devient une masse indistincte. Jamais pour Windows : l'icône de la liste du paquet et l'`.ico` du bureau gardent le chapeau à toutes les tailles (`windows.py`, 1.51.0). |
 | `app-icon-color.svg` | Icône d'application, 1024², poulpe couleur sur fond cinéma. |
 | `app-icon-mono.svg` | Icône d'application, 1024², mono blanc sur dégradé de marque. |
-| `app-icon-rounded.svg` | La même, **à coins continus**, pleine cadre. Windows et Linux, qui posent l'image telle quelle. |
+| `app-icon-rounded.svg` | La même, **à coins continus**, pleine cadre. Linux, qui pose l'image telle quelle (sous Windows, l'`.ico` est la mascotte seule, comme le paquet). |
 | `app-icon-macos.svg` | La même au gabarit macOS : le squircle tient 824 sur 1024, marge comprise. |
 | `tvos-back.svg` · `tvos-light.svg` · `tvos-body.svg` · `tvos-front.svg` | Les quatre COUCHES de l'icône Apple TV (400×240 ; l'App Store la prend à 1280×768), de l'arrière vers l'avant : fond, lumière de la marque, poulpe, bras avant. Composées dans `tvos.py`. |
 | `banner-topshelf.svg` · `banner-topshelf-wide.svg` | Le Top Shelf Apple TV : la nuit et la lumière de l'icône, la mascotte au centre. |
