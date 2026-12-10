@@ -66,8 +66,9 @@ export const jellyfinTrickplayRoutes: FastifyPluginAsync = async (app) => {
     const adminKey = getJellyfinApiKey();
     const jellyfinToken = device.status === "paired" && adminKey ? adminKey : incomingToken;
 
+    // Encodé en plus du schéma : la tuile ne peut viser qu'elle-même chez Jellyfin.
     const url = new URL(
-      `${jellyfinUrl}/Videos/${params.itemId}/Trickplay/${params.width}/${params.index}.jpg`,
+      `${jellyfinUrl}/Videos/${encodeURIComponent(params.itemId)}/Trickplay/${params.width}/${params.index}.jpg`,
     );
     if (query.mediaSourceId) {
       url.searchParams.set("mediaSourceId", query.mediaSourceId);

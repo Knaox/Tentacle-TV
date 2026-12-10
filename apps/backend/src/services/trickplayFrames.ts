@@ -181,7 +181,8 @@ export async function collectFrameSamples(request: FrameCollectRequest): Promise
     picked.info.ThumbnailCount - 1,
     Math.floor((request.runtimeMs - 1) / picked.info.Interval),
   );
-  const base = `${request.jellyfinUrl}/Videos/${request.itemId}/Trickplay/${String(picked.width)}`;
+  // L'identifiant encodé ne sort pas de son segment de chemin chez Jellyfin.
+  const base = `${request.jellyfinUrl}/Videos/${encodeURIComponent(request.itemId)}/Trickplay/${String(picked.width)}`;
   const samples: ThumbnailMeasure[] = [];
 
   for (let tile = range.first; tile <= range.last; tile++) {

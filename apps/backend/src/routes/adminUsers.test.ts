@@ -98,3 +98,23 @@ describe("GET /api/admin/users", () => {
     expect((await getUsers()).statusCode).toBe(502);
   });
 });
+
+describe("POST /api/admin/impersonate", () => {
+  it("encode l'identifiant visé : il ne sort pas de /Users/<id> chez Jellyfin", async () => {
+    upstream = () => new Response("{}", { status: 404 });
+    const app = Fastify();
+    // La route lit l'administrateur que `requireAdmin` pose en amont.
+    app.addHook("preHandler", async (request) => {
+      (request as unknown as { user: object }).user = { userId: "admin", username: "Admin" };
+    });
+    await app.register(adminUsersRoutes, { prefix: "/api/admin" });
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/admin/impersonate",
+      payload: { userId: "../Startup/User?x=1" },
+    });
+    await app.close();
+    expect(response.statusCode).toBe(404);
+    expect(vi.mocked(fetch).mock.calls[0]?.[0]).toBe("http://jf.test/Users/..%2FStartup%2FUser%3Fx%3D1");
+  });
+});

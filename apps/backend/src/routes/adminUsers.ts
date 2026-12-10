@@ -85,7 +85,8 @@ export const adminUsersRoutes: FastifyPluginAsync = async (app) => {
     // Récupère le profil cible — sert aussi de validation d'existence.
     let target: JellyfinUserDto;
     try {
-      const res = await fetch(`${jellyfinUrl}/Users/${userId}`, {
+      // L'identifiant encodé ne sort pas de `/Users/<id>` (ni `../`, ni `?`).
+      const res = await fetch(`${jellyfinUrl}/Users/${encodeURIComponent(userId)}`, {
         headers: jellyfinAuthHeaders(apiKey),
         signal: AbortSignal.timeout(5000),
       });

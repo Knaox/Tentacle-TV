@@ -137,7 +137,7 @@ function collectionFolderId(raw: unknown): string | null {
 function ancestorsUrl(url: string, itemId: string): string {
   const adminId = getConfigValue("admin_jellyfin_id");
   const user = adminId ? `?userId=${encodeURIComponent(adminId)}` : "";
-  return `${url}/Items/${itemId}/Ancestors${user}`;
+  return `${url}/Items/${encodeURIComponent(itemId)}/Ancestors${user}`;
 }
 
 /**
@@ -149,7 +149,7 @@ function ancestorsUrl(url: string, itemId: string): string {
 function itemUrl(url: string, itemId: string): string {
   const adminId = getConfigValue("admin_jellyfin_id");
   const user = adminId ? `userId=${encodeURIComponent(adminId)}&` : "";
-  return `${url}/Items/${itemId}?${user}fields=Chapters,Trickplay,MediaSources`;
+  return `${url}/Items/${encodeURIComponent(itemId)}?${user}fields=Chapters,Trickplay,MediaSources`;
 }
 
 async function fetchBundle(itemId: string, url: string, apiKey: string): Promise<{
@@ -158,7 +158,7 @@ async function fetchBundle(itemId: string, url: string, apiKey: string): Promise
 }> {
   const [itemRaw, nativeRaw, ancestorsRaw] = await Promise.all([
     fetchJson(itemUrl(url, itemId), apiKey),
-    fetchJson(`${url}/MediaSegments/${itemId}`, apiKey),
+    fetchJson(`${url}/MediaSegments/${encodeURIComponent(itemId)}`, apiKey),
     fetchJson(ancestorsUrl(url, itemId), apiKey),
   ]);
 
@@ -180,12 +180,12 @@ async function fetchBundle(itemId: string, url: string, apiKey: string): Promise
   let pluginTimestamps: SegmentSources["pluginTimestamps"] = null;
   if (!hasNative && item.Type === "Episode") {
     pluginDict = (await fetchJson(
-      `${url}/Episode/${itemId}/IntroSkipperSegments`,
+      `${url}/Episode/${encodeURIComponent(itemId)}/IntroSkipperSegments`,
       apiKey,
     )) as SegmentSources["pluginDict"];
     if (!pluginDict || !dictUsable(pluginDict)) {
       pluginTimestamps = (await fetchJson(
-        `${url}/Episode/${itemId}/Timestamps`,
+        `${url}/Episode/${encodeURIComponent(itemId)}/Timestamps`,
         apiKey,
       )) as SegmentSources["pluginTimestamps"];
     }

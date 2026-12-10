@@ -186,5 +186,14 @@ describe("l'URL de l'item", () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("illisible"));
     warn.mockRestore();
   });
-});
 
+  it("l'identifiant est encodé : chaque appel reste dans le segment de l'item", async () => {
+    scenario = [[/\/Items\//, { json: ITEM }]];
+    await getSegmentSourceBundle("../System/Restart?x=1");
+    expect(calls.length).toBeGreaterThan(0);
+    for (const url of calls) {
+      expect(url).toContain("..%2FSystem%2FRestart%3Fx%3D1");
+      expect(url).not.toContain("/System/");
+    }
+  });
+});
