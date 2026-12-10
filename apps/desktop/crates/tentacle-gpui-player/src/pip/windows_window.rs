@@ -1,8 +1,8 @@
 //! La fenêtre PiP de Windows : la fenêtre GPUI du PiP (`view.rs` y dessine les boutons de la
 //! référence), à qui la couche vidéo DirectComposition est PRÊTÉE (`compositor_windows.cpp` de la
 //! coquille : un seul périphérique pour les deux arbres). Comme `pip_windows.cpp` : sans cadre ni
-//! marge, coins arrondis du système (Windows 11), bords de redimensionnement par une bande de 6 DIP
-//! qui répond à `WM_NCHITTEST` ; le ratio de l'image et les bornes communes sont tenus pendant le
+//! marge, coins arrondis du système (Windows 11), bords de redimensionnement qui répondent à
+//! `WM_NCHITTEST` (`win_grips.rs`) ; le ratio de l'image et les bornes communes sont tenus pendant le
 //! geste (`WM_SIZING`, `resize::pulled_box`). Ancrée : fenêtre POSSÉDÉE par la principale (toujours devant elle, jamais
 //! au-dessus des autres) ; flottante : au-dessus de tout.
 //!
@@ -19,6 +19,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::HSTRING;
 
 use super::rules::{self, Box2};
+use super::win_grips::grips_of;
 use super::windows_geometry::{caption, client_on_screen, scale_of, to_pixels, to_rules, window_rect, work_area};
 use super::windows_hooks::Hooks;
 use super::windows_ops::Op;
@@ -203,6 +204,7 @@ impl PipWindow {
     /// Le titre, le propriétaire et le niveau du mode.
     fn start_mode(&mut self, mode: PipMode) {
         let floating = mode == PipMode::Floating && !behind();
+        self.hooks.set_grips(grips_of(mode));
         // SAFETY : HWND vivants, fil de l'interface. Possédée, la fenêtre reste devant la principale
         // (et part avec elle si elle se réduit) ; flottante, elle n'a plus de propriétaire.
         unsafe {

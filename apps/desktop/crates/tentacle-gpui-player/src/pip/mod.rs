@@ -60,6 +60,8 @@ mod macos_observe;
 mod macos_ops;
 #[cfg(target_os = "macos")]
 mod macos_window;
+#[cfg(any(windows, test))]
+mod win_grips;
 #[cfg(windows)]
 mod windows_geometry;
 #[cfg(windows)]

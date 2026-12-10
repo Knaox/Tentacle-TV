@@ -1,7 +1,7 @@
 //! Ce que la fenêtre PiP de Windows demande au système et que GPUI ne donne pas, par une sous-classe
 //! de sa fenêtre (`SetWindowSubclass` : la procédure de GPUI reste derrière) :
-//! - les BORDS : une bande de 6 DIP répond aux zones de redimensionnement (`pip_windows.cpp`,
-//!   `kResizeBandDip`) — une fenêtre sans bordure n'en a pas ; l'appui sur un bord va DROIT au
+//! - les BORDS : une bande de 8 DIP et des coins de 28 répondent aux zones de redimensionnement
+//!   (règles `win_grips.rs`) — une fenêtre sans bordure n'en a pas ; l'appui sur un bord va DROIT au
 //!   système, sans passer par GPUI (il le remettrait à la vue, qui lancerait le glisser de la
 //!   fenêtre : `ReleaseCapture` annulait le redimensionnement — la fenêtre se déplaçait) ;
 //! - la GARDE du geste (`WM_SIZING`) : la règle commune du tirage (`resize::pulled_box` — le ratio
@@ -23,13 +23,12 @@ use windows::Win32::UI::WindowsAndMessaging::{
     WMSZ_TOPRIGHT,
 };
 
-use super::resize::{self, Grip};
+use super::resize::{self, Grip, Grips};
 use super::rules::{Box2, WidthLimits};
+use super::win_grips::grip_under;
 use super::windows_geometry::{scale_of, window_rect};
 use super::windows_ops::{Op, Ops, WM_PIP_OPS};
 
-/// Les bords saisissables, en DIP (`kResizeBandDip`).
-const RESIZE_BAND_DIP: f64 = 6.0;
 /// Le message posté par la vue pour glisser la fenêtre.
 const WM_PIP_DRAG: u32 = WM_APP + 0x71;
 const SUBCLASS_ID: usize = 0x5049_5021;
@@ -38,6 +37,8 @@ struct HookData {
     aspect: Cell<f64>,
     /// Les bornes de la largeur, en PIXELS d'écran.
     limits: Cell<WidthLimits>,
+    /// Les bords libres du mode (`win_grips::grips_of`).
+    grips: Cell<Grips>,
     /// La main a changé la taille pendant le geste en cours (un simple déplacement : non).
     sized: Cell<bool>,
     on_resize: Box<dyn Fn()>,
@@ -65,6 +66,7 @@ impl Hooks {
                 min: super::rules::MIN_VIDEO_WIDTH * scale_of(hwnd),
                 max: f64::MAX,
             }),
+            grips: Cell::new(Grips::default()),
             sized: Cell::new(false),
             on_resize,
             on_resize_end,
@@ -108,6 +110,14 @@ impl Hooks {
         data.limits.set(limits_px);
     }
 
+    /// Les bords libres du mode.
+    pub(super) fn set_grips(&self, grips: Grips) {
+        if !self.data.is_null() {
+            // SAFETY : la donnée vit tant que `self` (fil de l'interface).
+            unsafe { &*self.data }.grips.set(grips);
+        }
+    }
+
     pub(super) fn remove(&mut self) {
         if self.data.is_null() {
             return;
@@ -133,23 +143,21 @@ pub fn begin_drag(hwnd: HWND) {
     let _ = unsafe { PostMessageW(Some(hwnd), WM_PIP_DRAG, WPARAM(0), LPARAM(0)) };
 }
 
-/// La zone de redimensionnement sous le point d'écran `lparam`, s'il est sur un bord.
-fn edge_hit(hwnd: HWND, lparam: LPARAM) -> Option<u32> {
+/// La zone de redimensionnement sous le point d'écran `lparam`, s'il est sur un bord libre.
+fn edge_hit(hwnd: HWND, lparam: LPARAM, grips: Grips) -> Option<u32> {
     let (x, y) = (i32::from(lparam.0 as i16), i32::from((lparam.0 >> 16) as i16));
     let r = window_rect(hwnd);
-    let band = (RESIZE_BAND_DIP * scale_of(hwnd)).round().max(1.0) as i32;
-    let (left, right) = (x < r.left + band, x >= r.right - band);
-    let (top, bottom) = (y < r.top + band, y >= r.bottom - band);
-    Some(match (top, bottom, left, right) {
-        (true, _, true, _) => HTTOPLEFT,
-        (true, _, _, true) => HTTOPRIGHT,
-        (_, true, true, _) => HTBOTTOMLEFT,
-        (_, true, _, true) => HTBOTTOMRIGHT,
-        (_, _, true, _) => HTLEFT,
-        (_, _, _, true) => HTRIGHT,
-        (true, ..) => HTTOP,
-        (_, true, ..) => HTBOTTOM,
-        _ => return None,
+    let point = (f64::from(x - r.left), f64::from(y - r.top));
+    let window = (f64::from(r.right - r.left), f64::from(r.bottom - r.top));
+    Some(match grip_under(grips, point, window, scale_of(hwnd))? {
+        Grip::TopLeft => HTTOPLEFT,
+        Grip::TopRight => HTTOPRIGHT,
+        Grip::BottomLeft => HTBOTTOMLEFT,
+        Grip::BottomRight => HTBOTTOMRIGHT,
+        Grip::Left => HTLEFT,
+        Grip::Right => HTRIGHT,
+        Grip::Top => HTTOP,
+        Grip::Bottom => HTBOTTOM,
     })
 }
 
@@ -210,7 +218,7 @@ unsafe extern "system" fn subclass(
     let data = unsafe { &*(data as *const HookData) };
     match msg {
         WM_NCHITTEST => {
-            if let Some(hit) = edge_hit(hwnd, lparam) {
+            if let Some(hit) = edge_hit(hwnd, lparam, data.grips.get()) {
                 return LRESULT(hit as isize);
             }
         }
