@@ -68,7 +68,7 @@ unicode-normalization = "=0.1.26"
 scrypt = { version = "=0.12.0", default-features = false }
 # L'empreinte SHA-256 du secret d'une connexion rapide (`session/rapid/codes.rs`) : celle que le
 # serveur recalcule au retrait. Déjà dans l'arbre par `scrypt`, à la même version : aucune caisse de plus.
-sha2 = { version = "=0.11.1", default-features = false }
+sha2 = { version = "=0.11.3", default-features = false }
 # La matrice du QR code d'une connexion rapide (`session/rapid/qr.rs`) : la référence publique de la
 # norme (Project Nayuki, licence MIT), Rust pur, AUCUNE dépendance ; wasm compris.
 qrcodegen = "=1.8.0"
@@ -80,7 +80,7 @@ url = "=2.5.9"
 # Hôte natif.
 tokio = { version = "=1.54.1", default-features = false, features = ["rt", "sync", "time"] }
 reqwest = { version = "=0.13.5", default-features = false }
-rustls = { version = "=0.23.46", default-features = false, features = ["ring", "std", "tls12"] }
+rustls = { version = "=0.23.48", default-features = false, features = ["ring", "std", "tls12"] }
 jni = "=0.22.4"
 rustls-platform-verifier = "=0.7.1"
 # Sockets : le PROTOCOLE seulement (trames, poignée de main) — la connexion et
@@ -96,7 +96,7 @@ js-sys = "=0.3.107"
 web-sys = "=0.3.107"
 # SQLite dans la page : ses fonctions d'hôte (heure, hasard) par wasm-bindgen,
 # et le stockage persistant du navigateur (OPFS, depuis un Worker).
-sqlite-wasm-rs = { version = "=0.6.2", features = ["wasm-bindgen"] }
+sqlite-wasm-rs = { version = "=0.6.3", features = ["wasm-bindgen"] }
 sqlite-wasm-vfs = { version = "=0.3.0", features = ["sahpool"] }
 
 # Bureau Dioxus (`ui/crates/tentacle-desktop`) : le lancement maison de Dioxus
