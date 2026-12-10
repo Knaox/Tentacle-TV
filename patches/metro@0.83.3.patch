@@ -1,0 +1,16 @@
+diff --git a/src/Assets.js b/src/Assets.js
+index 0870a4c..fcb5bad 100644
+--- a/src/Assets.js
++++ b/src/Assets.js
+@@ -14,7 +14,10 @@ var AssetPaths = _interopRequireWildcard(
+ );
+ var _crypto = _interopRequireDefault(require("crypto"));
+ var _fs = _interopRequireDefault(require("fs"));
+-var _imageSize = _interopRequireDefault(require("image-size"));
++// image-size 2 (plancher de sécurité de pnpm.overrides) n’est plus appelable tel quel
++// et ne lit plus un chemin : on garde l’appel d’avant, qui accepte tampon ou chemin.
++var _imageSizeModule = require("image-size");
++var _imageSize = { default: (input) => (_imageSizeModule.imageSize || _imageSizeModule)(typeof input === "string" ? require("fs").readFileSync(input) : input) };
+ var _path = _interopRequireDefault(require("path"));
+ function _interopRequireDefault(e) {
+   return e && e.__esModule ? e : { default: e };

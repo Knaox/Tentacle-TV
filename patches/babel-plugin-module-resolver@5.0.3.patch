@@ -1,0 +1,16 @@
+diff --git a/lib/normalizeOptions.js b/lib/normalizeOptions.js
+index 4dbea7a..740bd22 100644
+--- a/lib/normalizeOptions.js
++++ b/lib/normalizeOptions.js
+@@ -6,7 +6,10 @@ var _fs = _interopRequireDefault(require("fs"));
+ var _path = _interopRequireDefault(require("path"));
+ var _reselect = require("reselect");
+ var _findBabelConfig = _interopRequireDefault(require("find-babel-config"));
+-var _glob = _interopRequireDefault(require("glob"));
++// glob 14 (plancher de sécurité de pnpm.overrides) n’a plus d’export `default` :
++// on garde la forme `_glob.default` qu’attend la suite du fichier.
++var _globModule = require("glob");
++var _glob = { default: _globModule.default || _globModule };
+ var _pkgUp = _interopRequireDefault(require("pkg-up"));
+ var _utils = require("./utils");
+ function _interopRequireDefault(obj) { return obj && obj.__esModule ? obj : { default: obj }; }

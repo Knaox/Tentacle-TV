@@ -1,0 +1,34 @@
+diff --git a/lib/package.js b/lib/package.js
+index 3501ca4..f8c3907 100644
+--- a/lib/package.js
++++ b/lib/package.js
+@@ -1584,14 +1584,14 @@ const appdata = commonTools.appdata,
+                 em.emit('error', new Error(errMsg));
+             }
+             // Make sure readable directories have execute permission
+-            if (entry.isDirectory()) {
++            if (entry.type === "Directory") {
+                 let maskingBits = 201; // 0311
+                 // special case for service directory should have writable permission.
+                 if (pkgServiceNames.indexOf(fileOrFolderName) !== -1) {
+                     maskingBits = 219; // 0333
+                 }
+                 entry.mode |= (entry.mode >>> 2) & maskingBits;
+-            } else if (entry.isFile()) {
++            } else if (entry.type === "File") {
+                 // Add other user's readable permission to all files
+                 entry.mode |= 4; // 04
+             }
+@@ -1613,7 +1613,11 @@ const appdata = commonTools.appdata,
+                     file: dstDir,
+                     gzip: true,
+                     cwd: srcDir,
+-                    filter: fixupDirs
++                    // tar 8 (plancher de sécurité de pnpm.overrides) : les champs d’une
++                    // entrée se changent dans onWriteEntry, plus dans le stat de filter.
++                    onWriteEntry: function (entry) {
++                        fixupDirs(entry.path.replace(/\/$/, ""), entry);
++                    }
+                 }, fileList)
+                     .then(() => setImmediate(next))
+                     .catch(error => setImmediate(next, error));

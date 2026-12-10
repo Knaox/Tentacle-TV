@@ -75,9 +75,5 @@ jobs:
       - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           fail-on-severity: high
-          # Avis tolérés, un par un, justifiés et sans correctif publié :
-          # - GHSA-86w9-cpqp-85rv (node-forge, vérification de signature RSA) :
-          #   node-forge 1.4.0 est la dernière version ; seuls @expo/cli (serveur
-          #   de dev) et @expo/code-signing-certificates (outil de build) le tirent,
-          #   jamais embarqué dans une application livrée. À retirer dès un correctif.
-          allow-ghsas: GHSA-86w9-cpqp-85rv
+          # Aucun avis toléré : la tolérance de node-forge (GHSA-86w9-cpqp-85rv) est
+          # levée depuis node-forge 1.4.4 (plancher de pnpm.overrides, 2026-12-10).
