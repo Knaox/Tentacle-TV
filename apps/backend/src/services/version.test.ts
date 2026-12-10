@@ -27,4 +27,9 @@ describe("resolveServerVersion", () => {
       expect(resolveServerVersion({ override: forced, versionsServer: "1.31.4" }), forced).toEqual({ version: "1.31.4", rejected: forced });
     }
   });
+
+  it("une version illisible dans versions.json ou package.json n'est pas reprise", () => {
+    expect(resolveServerVersion({ versionsServer: "1.31.4\r\nX-Evil: 1", packageVersion: pkg }).version).toBe(pkg());
+    expect(resolveServerVersion({ versionsServer: 7, packageVersion: () => "1.2.3 bis" }).version).toBe("0.0.0");
+  });
 });

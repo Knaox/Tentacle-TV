@@ -39,8 +39,12 @@ export function resolveServerVersion(input: ServerVersionInput): { version: stri
   const forced = input.override?.trim() ?? "";
   if (forced && SERVER_VERSION_OVERRIDE_RE.test(forced)) return { version: forced, rejected: null };
   const rejected = forced || null;
-  if (typeof input.versionsServer === "string" && input.versionsServer) return { version: input.versionsServer, rejected };
-  return { version: input.packageVersion?.() || "0.0.0", rejected };
+  // Ce qu'on lit dans un fichier n'est repris que sous sa forme `X.Y.Z(+build)` : la version part
+  // dans l'en-tête d'autorisation de chaque appel à Jellyfin (jellyfinIdentity.ts).
+  const fromFile = input.versionsServer;
+  if (typeof fromFile === "string" && SERVER_VERSION_OVERRIDE_RE.test(fromFile)) return { version: fromFile, rejected };
+  const fromPackage = input.packageVersion?.() ?? "";
+  return { version: SERVER_VERSION_OVERRIDE_RE.test(fromPackage) ? fromPackage : "0.0.0", rejected };
 }
 
 function packageVersion(): string {
