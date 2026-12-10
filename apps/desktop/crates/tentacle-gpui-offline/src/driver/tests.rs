@@ -106,6 +106,8 @@ fn block_on<F: std::future::Future<Output = ()>>(future: F) {
 }
 
 fn http_client() -> reqwest::Client {
+    // `ring`, comme le moteur (`tentacle-core-native/src/tls_provider.rs`).
+    #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
     reqwest::Client::new()
 }

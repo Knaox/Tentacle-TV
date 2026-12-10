@@ -50,7 +50,7 @@ impl ReqwestTransport {
 
 fn build_client(follow_redirects: bool) -> Option<reqwest::Client> {
     // Un fournisseur déjà posé (un autre composant du processus) est gardé.
-    let _ = rustls::crypto::ring::default_provider().install_default();
+    let _ = crate::tls_provider::ring_provider().install_default();
     let mut builder = reqwest::Client::builder().connect_timeout(Duration::from_secs(10));
     if !follow_redirects {
         // La 3xx revient telle quelle : l'appelant revalide l'adresse suivante.

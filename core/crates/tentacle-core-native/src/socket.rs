@@ -58,7 +58,7 @@ impl ReqwestSockets {
         self.client
             .get_or_init(|| {
                 // Un fournisseur déjà posé (le client HTTP) est gardé.
-                let _ = rustls::crypto::ring::default_provider().install_default();
+                let _ = crate::tls_provider::ring_provider().install_default();
                 reqwest::Client::builder()
                     .http1_only()
                     .connect_timeout(Duration::from_secs(10))

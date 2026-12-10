@@ -18,6 +18,7 @@ mod http;
 pub mod runtime;
 mod sealing;
 mod socket;
+mod tls_provider;
 mod trace;
 
 #[cfg(target_os = "android")]

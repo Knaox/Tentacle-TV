@@ -13,7 +13,7 @@ pub struct SystemEntropy {
 impl SystemEntropy {
     pub fn new() -> Self {
         Self {
-            source: rustls::crypto::ring::default_provider().secure_random,
+            source: crate::tls_provider::ring_provider().secure_random,
         }
     }
 }

@@ -62,7 +62,10 @@ impl Loader {
     pub fn new(encoded_budget: usize) -> Self {
         // Le reqwest du MOTEUR : rustls et la vérification du système, comme ses requêtes. Le
         // fournisseur cryptographique se pose AVANT tout client (le moteur pose le même ; sans
-        // lui, reqwest panique à la construction).
+        // lui, reqwest panique à la construction). `ring` est obsolète depuis rustls 0.23.48 (pas
+        // de post-quantique) mais pleinement pris en charge : le moteur fait le même choix
+        // (`tentacle-core-native/src/tls_provider.rs`).
+        #[allow(deprecated)]
         let _ = rustls::crypto::ring::default_provider().install_default();
         let client = reqwest::Client::builder()
             .pool_max_idle_per_host(MAX_CONNECTIONS)
