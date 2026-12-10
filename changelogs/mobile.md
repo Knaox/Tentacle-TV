@@ -6,18 +6,20 @@ Google Play (max 500). UN seul bloc sert iOS ET Android. Renommer `[Unreleased]`
 en `[X.Y.Z]` au moment d'envoyer (la version vient de `versions.json` → `mobile`).
 
 ## [1.40.0]
-<!-- Bloc nu : Google Play (500 caractères) ET iOS. Vague 4M et lot S1205 : lecture continue, Enrichir, rubrique de suggestions, connexion rapide par QR. Ces fonctions ne paraissent que face à un serveur qui les déclare (1.50). Jamais le mot « téléchargement ». -->
+<!-- Bloc nu : Google Play (500 caractères) ET iOS. Vague 4M et lot S1205 : lecture continue, Enrichir, rubrique de suggestions, connexion rapide par QR ; correctif du 10/12 : le titre qui entre dans la bibliothèque reste dans la playlist gardée. Ces fonctions ne paraissent que face à un serveur qui les déclare (1.50). Jamais le mot « téléchargement ». -->
 ### FR
-- Octave : à la fin d'une playlist, 5 titres suggérés s'enchaînent, puis 5 autres ; ils s'affichent à part, sous la playlist (serveur Tentacle 1.50)
+- Octave : à la fin d'une playlist, 5 titres suggérés s'enchaînent, puis 5 autres, à part, sous la playlist (serveur Tentacle 1.50)
 - Enrichir une playlist : touchez l'étincelle, des titres à votre goût s'y glissent sans la modifier
 - La répétition et l'aléatoire sont retenus d'un lancement à l'autre
 - Connexion rapide : visez avec votre téléphone le QR code affiché par l'app de bureau pour la connecter à votre compte
+- Octave : un titre entré dans la bibliothèque reste dans sa playlist gardée
 
 ### EN
 - Octave: at the end of a playlist, 5 suggested tracks play on, then 5 more; they show separately, below the playlist (Tentacle server 1.50)
 - Enrich a playlist: tap the sparkle and tracks you'll like slip in without changing it
 - Repeat and shuffle are remembered between launches
 - Quick Connect: aim your phone at the QR code shown by the desktop app to sign it in to your account
+- Octave: a track that joins your library stays in the playlist kept on this device
 
 ## [1.34.0]
 <!-- Bloc nu : Google Play (500 caractères) ET iOS. Lot « pg » (playlists géantes). Aucun serveur exigé : avant 1.43, l'import garde ses anciennes limites. Jamais le mot « téléchargement ». -->
