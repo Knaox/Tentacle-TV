@@ -26,6 +26,9 @@ mod place_more;
 #[cfg(target_os = "linux")]
 #[path = "pip_resize.rs"]
 mod resize;
+#[cfg(windows)]
+#[path = "pip_win.rs"]
+mod win;
 
 pub fn start(handle: WindowHandle<BenchStage>, cx: &mut App) {
     #[cfg(target_os = "linux")]
@@ -90,6 +93,8 @@ async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut R
     let stalls = crate::stall::start(handle, cx);
     pause(cx, 400).await;
     let idle = crate::stall::take_worst_ms(&stalls);
+    #[cfg(windows)]
+    let measure = win::begin(); // Windows : l'écran et la trace pendant l'entrée (`pip_win.rs`)
     let asked = std::time::Instant::now();
     on(handle, cx, |s, _, cx| {
         let request = PipRequest {
@@ -115,6 +120,8 @@ async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut R
     }
     pause(cx, 1500_u64.saturating_sub(asked.elapsed().as_millis() as u64)).await;
     let stall_ms = crate::stall::take_worst_ms(&stalls);
+    #[cfg(windows)]
+    win::end("mesure_entree", measure, report);
     report.fact(
         "entree_en_pip",
         format!(
@@ -186,6 +193,9 @@ async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut R
         format!("{p1:.2} → {p2:.2} s"),
     );
 
+    #[cfg(windows)]
+    win::wheel(handle, cx, report).await;
+
     // `TENTACLE_PIP_CYCLES=<n>` : l'endurance des allers-retours du PiP (`pip_cycles.rs`).
     cycles::run_if_asked(handle, cx, report, width).await;
 
@@ -246,6 +256,8 @@ async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut R
     pause(cx, 300).await;
 
     // « Agrandir » : la couche revient à sa place, la fenêtre PiP se ferme, l'avis part.
+    #[cfg(windows)]
+    let measure = win::begin();
     on(handle, cx, |s, _, cx| {
         s.notices.clear();
         s.player.update(cx, |p, cx| {
@@ -253,6 +265,8 @@ async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut R
         });
     });
     pause(cx, 800).await;
+    #[cfg(windows)]
+    win::end("mesure_retour", measure, report);
     let (after, st) = (diag(cx), state(cx));
     let closed = on(handle, cx, |s, _, cx| s.player.read(cx).pip_frame().is_none());
     let restored = on(handle, cx, |s, _, _| {

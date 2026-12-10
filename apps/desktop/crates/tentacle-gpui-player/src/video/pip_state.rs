@@ -14,6 +14,12 @@ impl Player {
         let _ = self.pip_tx.unbounded_send(PipSignal::Action(action));
     }
 
+    /// Bancs : un cran de molette sur la fenêtre PiP (le facteur de taille, `geometry::wheel_factor`).
+    #[cfg(feature = "bench")]
+    pub fn pip_wheel(&mut self, factor: f64) {
+        let _ = self.pip_tx.unbounded_send(PipSignal::Wheel(factor));
+    }
+
     /// Le titre montré par la fenêtre PiP (un épisode enchaîné dans la fenêtre).
     pub fn set_pip_title(&mut self, title: String, poster: Option<String>, cx: &mut Context<Self>) {
         if let Some(handle) = self.pip_window {

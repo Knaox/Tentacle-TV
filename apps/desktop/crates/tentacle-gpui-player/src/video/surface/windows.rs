@@ -236,12 +236,15 @@ impl VideoSurface for WinSurface {
             return;
         }
         self.chain = chain;
+        let address = self.chain.as_ref().map_or(0, |chain| chain.as_raw() as usize);
+        crate::video::pip_trace::set_chain(address);
         self.apply_content();
     }
 }
 
 impl Drop for WinSurface {
     fn drop(&mut self) {
+        crate::video::pip_trace::set_chain(0);
         // SAFETY : objets COM vivants ; l'arbre quitte la fenêtre avant elle.
         unsafe {
             let _ = self.visual.SetContent(None::<&IUnknown>);

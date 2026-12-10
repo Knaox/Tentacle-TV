@@ -36,6 +36,7 @@ impl Player {
             let Some(from) = self.inner.pip.as_ref().map(|pip| pip.current()) else {
                 return;
             };
+            super::pip_trace::mark("motion", || format!("{ms} {from:?} -> {to:?}"));
             self.pip_motion = Some(cx.spawn(async move |this, cx| {
                 let (mut elapsed, mut last) = (0.0_f64, Instant::now());
                 loop {
@@ -56,6 +57,7 @@ impl Player {
                         _ => return,
                     }
                 }
+                super::pip_trace::mark("motion-end", String::new);
                 if after == AfterMotion::Restore {
                     let _ = this.update(cx, |player, cx| player.exit_pip(true, cx));
                 }

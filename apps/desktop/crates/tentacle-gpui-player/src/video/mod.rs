@@ -32,6 +32,8 @@ mod pip_link;
 mod pip_linux;
 mod pip_motion;
 mod pip_state;
+/// Bancs : la trace du mouvement du PiP (vide hors de la fonction `bench`).
+pub mod pip_trace;
 mod player;
 mod reserve;
 mod slot;

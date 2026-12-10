@@ -61,7 +61,11 @@ impl Ops {
                 Op::Place(..) if Some(index) != last_place => {}
                 // SAFETY : HWND vivant, fil de la fenêtre.
                 Op::Place(x, y, w, h) => {
+                    let started = std::time::Instant::now();
                     let _ = unsafe { SetWindowPos(hwnd, None, x, y, w, h, SWP_NOZORDER | SWP_NOACTIVATE) };
+                    // Bancs : le pas joué et son coût (`WM_SIZE` de GPUI compris, synchrone).
+                    let spent = started.elapsed().as_micros();
+                    crate::video::pip_trace::mark("place", || format!("{x} {y} {w} {h} {spent}"));
                 }
                 Op::Level { topmost } => {
                     let level = if topmost { HWND_TOPMOST } else { HWND_NOTOPMOST };
