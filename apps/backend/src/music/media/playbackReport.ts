@@ -47,11 +47,16 @@ const PATHS: Record<MusicPlaybackEvent, string> = {
   stop: "/Sessions/Playing/Stopped",
 };
 
+/** Le jeton d'un appareil jumelé → son accès Jellyfin ; `null` pour une session de compte. */
+async function deviceAuthOf(token: string | null) {
+  if (!token) return null;
+  return resolveDeviceAuth(token).catch(() => null);
+}
+
 export async function reportPlayback(request: FastifyRequest, userId: string, report: MusicPlaybackReport): Promise<{ ok: boolean; via: "device" | "account" | "none" }> {
   // Le jeton a DÉJÀ passé `requireAuth` (preHandler de `musicRoutes`), et le titre `playableRow` : la condition
   // ne fait que choisir AU NOM DE QUI rapporter — l'appareil (son jeton Jellyfin) ou le compte de la session.
-  const token = getTokenFromRequest(request);
-  const auth = token ? await resolveDeviceAuth(token).catch(() => null) : null;
+  const auth = await deviceAuthOf(getTokenFromRequest(request));
   if (auth) return { ok: await jellyfinCaller(auth).post(PATHS[report.event], bodyOf(report)), via: "device" };
   if (report.event === "stop" && report.completed) {
     const marked = await jfWrite(`/UserPlayedItems/${q(report.itemId)}?userId=${q(userId)}`, "POST");
