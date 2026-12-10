@@ -7,6 +7,7 @@ import { restartJellyfinWs } from "../services/jellyfinWs";
 import { jellyfinHealth } from "../services/jellyfinHealth";
 import { invalidateAdminKeyHealth } from "../services/jellyfinKeyHealth";
 import { jellyfinAuthHeaders } from "../services/jellyfinAuth";
+import { PLAIN_BASE_URL } from "../utils/plainBaseUrl";
 
 /**
  * Les connexions du serveur, vues de la page admin « Services » : état de
@@ -87,8 +88,11 @@ function readJellyfinBody(body: unknown): { url: string; typedKey: string | null
   const parsed = jellyfinConfigSchema.safeParse(body);
   if (!parsed.success) return null;
   const typedKey = parsed.data.apiKey?.trim() || null;
+  const url = parsed.data.url.replace(/\/$/, "");
+  // Une base nue (ni identifiants, ni requête, ni fragment) : le serveur y colle `/System/Info`.
+  if (!PLAIN_BASE_URL.test(url)) return null;
   return {
-    url: parsed.data.url.replace(/\/$/, ""),
+    url,
     typedKey,
     apiKey: typedKey ?? getJellyfinApiKey() ?? null,
   };

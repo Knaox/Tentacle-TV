@@ -86,3 +86,18 @@ describe("probeJellyfin", () => {
     expect((await probeJellyfin(base, { expectedId: null, origin: null })).result).toBe("unexpected");
   });
 });
+
+describe("une adresse qui n'est pas une base nue", () => {
+  it("n'est pas sondée : identifiants, requête ou fragment", async () => {
+    let hits = 0;
+    handler = () => {
+      hits++;
+      return { status: 200, body: { bootId: BOOT_ID } };
+    };
+    for (const url of [`${base.replace("://", "://u:p@")}`, `${base}?x=1`, `${base}/#a`]) {
+      expect((await probeTentacle(url)).detail, url).toBe("adresse invalide");
+      expect((await probeJellyfin(url, { expectedId: null, origin: null })).detail, url).toBe("adresse invalide");
+    }
+    expect(hits).toBe(0);
+  });
+});

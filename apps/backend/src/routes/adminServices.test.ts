@@ -146,6 +146,15 @@ describe("POST /test-jellyfin", () => {
     expect(rejected).toMatchObject({ status: 400, body: { error: "jellyfin-rejected", httpStatus: 401, message: "Jellyfin a répondu 401" } });
     expect((await call("POST", "/test-jellyfin", { url: "pas une url" })).body.error).toBe("invalid-body");
   });
+
+  it("refuse une base qui porte identifiants, requête ou fragment — sans rien sonder", async () => {
+    state.config.set("jellyfin_api_key", "bonne-cle");
+    jellyfin.mockClear();
+    for (const url of ["http://u:p@jf.test", "http://jf.test?x=1", "http://jf.test/#a"]) {
+      expect((await call("POST", "/test-jellyfin", { url })).body.error, url).toBe("invalid-body");
+    }
+    expect(jellyfin).not.toHaveBeenCalled();
+  });
 });
 
 describe("PUT /jellyfin", () => {

@@ -1,6 +1,7 @@
 import { BOOT_ID } from "../pluginRestart";
 import type { LinkProbe, LinkProbeResult } from "./serverLinksContract";
 import { trimTrailingSlashes } from "../../utils/trailingSlashes";
+import { PLAIN_BASE_URL } from "../../utils/plainBaseUrl";
 
 /**
  * Les sondes des liens du serveur : une requête légère par adresse, sans
@@ -40,6 +41,8 @@ async function getJson(url: string, headers: Record<string, string> = {}): Promi
 
 /** Le lien public de Tentacle mène-t-il à CE serveur ? */
 export async function probeTentacle(url: string): Promise<LinkProbe> {
+  // Une base nue (ni identifiants, ni requête, ni fragment) : la sonde y colle son chemin.
+  if (!PLAIN_BASE_URL.test(url)) return probe("unexpected", { detail: "adresse invalide" });
   try {
     const { res, body } = await getJson(`${url}/api/health`);
     if (!res.ok) return probe("http-error", { httpStatus: res.status });
@@ -64,6 +67,7 @@ export async function probeJellyfin(
   url: string,
   options: { expectedId: string | null | Promise<string | null>; origin: string | null },
 ): Promise<LinkProbe> {
+  if (!PLAIN_BASE_URL.test(url)) return probe("unexpected", { detail: "adresse invalide" });
   try {
     const { res, body } = await getJson(`${url}/System/Info/Public`, options.origin ? { Origin: options.origin } : {});
     if (!res.ok) return probe("http-error", { httpStatus: res.status });

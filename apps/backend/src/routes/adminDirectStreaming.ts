@@ -3,6 +3,7 @@ import { z } from "zod";
 import { deleteConfigValue, getDirectStreamingConfig, getPublicUrl, setConfigValue } from "../services/configStore";
 import { originOf } from "../services/jellyfinCors";
 import { requestPageOrigin, syncJellyfinCors } from "../services/jellyfinCorsSync";
+import { PLAIN_BASE_URL } from "../utils/plainBaseUrl";
 
 /**
  * La lecture directe (`/api/admin/direct-streaming`, sous `requireAdmin`) :
@@ -27,8 +28,11 @@ interface UrlProbe {
 /** Jellyfin répond-il à cette adresse, et accepte-t-il l'origine donnée (CORS) ? */
 async function probe(url: string, origin: string | null): Promise<UrlProbe> {
   if (!url) return { ok: false, error: "URL vide" };
+  const base = url.replace(/\/$/, "");
+  // Une base nue (ni identifiants, ni requête, ni fragment) : la sonde y colle son chemin.
+  if (!PLAIN_BASE_URL.test(base)) return { ok: false, error: "Adresse invalide" };
   try {
-    const res = await fetch(`${url.replace(/\/$/, "")}/System/Info/Public`, {
+    const res = await fetch(`${base}/System/Info/Public`, {
       // Un appel de serveur à serveur n'a pas d'en-tête Origin : on pose celui de la page.
       headers: origin ? { Origin: origin } : {},
       signal: AbortSignal.timeout(5000),
