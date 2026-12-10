@@ -19,3 +19,27 @@ paths-ignore:
   - "apps/*/android/**"
   - "apps/*/ios/**"
   - "docs/**"
+  # ── Ce qui n'est JAMAIS livré (10/12/2026) ─────────────────────────────────
+  # Le code livré (serveur, clients, paquets, scripts et workflows de la CI) reste
+  # analysé en entier ; aucune ligne ci-dessous n'en couvre un fichier.
+  #
+  # Les ESSAIS : ils lisent des fichiers du dépôt, forgent à dessein des entrées
+  # hostiles (XSS, chemins, jetons) pour éprouver le code, et tournent en CI sur
+  # des données à nous. Leurs alertes étaient rejetées une à une (« used in tests »).
+  - "**/*.test.ts"
+  - "**/*.test.tsx"
+  - "**/*.test.mjs"
+  - "**/*.test.js"
+  - ".github/scripts/test/**"
+  # Les essais d'intégration et les bancs du serveur (faux Jellyfin, bases
+  # factices, bancs de reco ou de contrôle parental) : du code d'essai, joué par
+  # vitest ou à la main, que l'image du serveur n'emporte pas.
+  - "apps/backend/test/**"
+  # Les bancs de mesure du web (Chrome piloté, serveurs locaux sur 127.0.0.1,
+  # témoins générés), la recette du bureau GPUI (pilote l'app installée sur la
+  # machine du développeur) et le banc de mise à jour du bureau : des outils
+  # lancés à la main sur un poste de développement, ni livrés ni joués en CI.
+  # Les fichiers temporaires simples y sont corrigés quand même (`benchDir`).
+  - "apps/web/bench/**"
+  - "apps/desktop/recette/**"
+  - "apps/desktop/packaging/update-bench/**"
