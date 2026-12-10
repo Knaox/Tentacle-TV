@@ -88,6 +88,7 @@ puis, dans PowerShell :
 | 10 | Un lien externe (Crédits) | le navigateur par défaut (`explorer.exe <url>`) |
 | 11 | Lancer une seconde fois (même profil) | la première fenêtre revient devant, la seconde sort |
 | 12 | F11 | **pas encore** : le plein écran se demande par le bouton du lecteur (demande écrite à `coquille`) |
+| 12a | L'app ouverte (bureau à 100 %, puis 150 %) : son bouton de la barre des tâches, puis Alt+Tab | la mascotte AVEC son chapeau, comme l'icône épinglée et la tuile du Store (1.51.0 : l'`.ico` de l'exécutable et les visuels `targetsize-16` à `24` du paquet) |
 
 ## Vidéo sous la page (DirectComposition)
 
@@ -103,6 +104,7 @@ dessous, la page (wgpu) dessus. Là où la page est transparente, on voit la vid
 | 16 | Fin d'un épisode → suivant | la lecture enchaîne, l'image reparaît |
 | 17 | Journal avec `TENTACLE_VIDEO_TRACE=1` | `hwdec-current` non vide (décodage matériel : `d3d11va` le plus souvent) |
 | 18 | Quitter le lecteur | la page revient opaque, aucune image figée dessous |
+| 18a | En lecture, pointeur immobile sur l'image, attendre que les commandes s'effacent (3 s) | le pointeur disparaît avec elles, et revient au premier mouvement avec les commandes (1.51.0, `stage/cursor.rs`) ; pointeur sur une autre fenêtre : il reste |
 
 ## HDR — la bascule de l'écran (portage de la coquille et d'Electron)
 
