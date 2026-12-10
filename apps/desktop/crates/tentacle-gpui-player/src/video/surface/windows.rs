@@ -7,18 +7,32 @@
 //! GPUI tient la cible DirectComposition « au-dessus » de sa fenêtre (`CreateTargetForHwnd(hwnd,
 //! TRUE)`, chaîne à alpha prémultiplié). Une fenêtre peut avoir AUSSI une cible « en dessous »
 //! (`FALSE`) : c'est la nôtre. La vidéo passe sous la page, qui la laisse voir là où rien n'est
-//! peint (`Chrome::Stage`) — sans retoucher GPUI. Tous les appels : fil de l'interface.
+//! peint (`Chrome::Stage`) — sans retoucher GPUI. Tous les appels : fil de l'interface. Le PiP :
+//! la couche prêtée à la fenêtre PiP, ou en vol (`windows_lend.rs`) ; sa pose d'après le tampon
+//! présenté (`windows_pose.rs`).
 
-use windows::Win32::Foundation::{HWND, RECT};
+use std::rc::Rc;
+use std::time::Instant;
+
+use windows::Win32::Foundation::{HWND, POINT, RECT};
 use windows::Win32::Graphics::DirectComposition::{IDCompositionDevice, IDCompositionTarget, IDCompositionVisual};
 use windows::Win32::Graphics::Dxgi::Common::{DXGI_FORMAT_R10G10B10A2_UNORM, DXGI_FORMAT_R16G16B16A16_FLOAT};
 use windows::Win32::Graphics::Dxgi::IDXGISwapChain1;
+use windows::Win32::Graphics::Gdi::ClientToScreen;
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
 use windows::Win32::UI::WindowsAndMessaging::GetClientRect;
 use windows::core::{IUnknown, Interface};
 
 use super::windows_anchor::{WindowAnchor, composition_device, format_name};
+use super::windows_flight::FlightWindow;
+use super::windows_pose::Poser;
 use super::{RectPt, SurfaceColorState, VideoSurface};
+use crate::pip::rules::Box2;
+use crate::pip::win_flight::FlightPlan;
+
+#[path = "windows_lend.rs"]
+mod lend;
+pub(crate) use lend::Host;
 
 pub struct WinSurface {
     /// La fenêtre qui PORTE la couche (la principale, ou la fenêtre PiP qui l'emprunte) : son DPI
@@ -32,11 +46,19 @@ pub struct WinSurface {
     /// d'arbre qu'entre cibles d'un même périphérique, `compositor_windows.cpp`).
     lent: Option<IDCompositionTarget>,
     visual: IDCompositionVisual,
-    /// La chaîne de mpv, retenue : l'image reste valable même si mpv libère sa sortie avant nous.
-    chain: Option<IDXGISwapChain1>,
+    /// La pose de la couche et la chaîne de mpv, retenue (l'image reste valable même si mpv libère
+    /// sa sortie avant nous) ; partagée avec les crochets de la fenêtre PiP.
+    poser: Rc<Poser>,
+    /// La fenêtre d'envol, tant que la couche y vole (ou y est tenue au retour).
+    flight: Option<FlightWindow>,
+    /// L'envol en cours et son départ (`None` : pas encore lancé) — d'où part un envol enchaîné.
+    plan: Option<(FlightPlan, Option<Instant>)>,
+    /// Le retour au lecteur est demandé : la couche sera tenue au-dessus de la page.
+    returning: bool,
+    /// La couche tenue au retour : les dessins de la page du lecteur vus depuis, et depuis quand.
+    held: Option<(u8, Instant)>,
     visible: bool,
     frame: Option<RectPt>,
-    size: (u32, u32),
 }
 
 impl WinSurface {
@@ -52,23 +74,29 @@ impl WinSurface {
             Some(Self {
                 hwnd,
                 home: hwnd,
+                poser: Rc::new(Poser::new(dcomp.clone(), visual.clone())),
                 dcomp,
                 target,
                 lent: None,
                 visual,
-                chain: None,
+                flight: None,
+                plan: None,
+                returning: false,
+                held: None,
                 visible: false,
                 frame: None,
-                size: (0, 0),
             })
         }
     }
 
-    /// L'échelle de la fenêtre (DPI / 96) : les cadres arrivent en points, la chaîne est en pixels.
-    fn scale(&self) -> f64 {
-        // SAFETY : un HWND valide (ou une réponse 0, traitée).
-        let dpi = unsafe { GetDpiForWindow(self.hwnd) };
-        if dpi == 0 { 1.0 } else { f64::from(dpi) / 96.0 }
+    /// La pose de la couche, pour les crochets de la fenêtre PiP (un bord tiré).
+    pub(crate) fn poser(&self) -> Rc<Poser> {
+        self.poser.clone()
+    }
+
+    /// Le ratio de l'image (la pose à l'échelle garde l'image, bandes ôtées).
+    pub(crate) fn set_aspect(&self, aspect: f64) {
+        self.poser.aspect.set(aspect);
     }
 
     /// La taille en pixels de la zone cliente de la fenêtre qui porte la couche (PiP : la vidéo
@@ -77,7 +105,7 @@ impl WinSurface {
         let mut rect = RECT::default();
         // SAFETY : un HWND vivant (la fenêtre PiP part après le retour de la couche).
         if unsafe { GetClientRect(self.hwnd, &mut rect) }.is_err() {
-            return self.size;
+            return self.poser.expected.get();
         }
         (
             (rect.right - rect.left).max(0) as u32,
@@ -85,25 +113,42 @@ impl WinSurface {
         )
     }
 
-    /// Pose le visuel à `frame` dans la fenêtre principale ; la chaîne de mpv en prend la taille.
-    fn put(&mut self, frame: RectPt) {
-        let k = self.scale();
-        // SAFETY : visuel vivant, fil de l'interface.
-        unsafe {
-            let _ = self.visual.SetOffsetX2((frame.x * k).round() as f32);
-            let _ = self.visual.SetOffsetY2((frame.y * k).round() as f32);
-            let _ = self.dcomp.Commit();
-        }
-        self.size = (
+    /// L'origine de la zone cliente de la fenêtre principale, à l'écran (pixels).
+    fn client_origin(&self) -> (i32, i32) {
+        let mut origin = POINT::default();
+        // SAFETY : un HWND vivant ; un échec laisse l'origine à zéro.
+        let _ = unsafe { ClientToScreen(self.home, &mut origin) };
+        (origin.x, origin.y)
+    }
+
+    /// La place de la vidéo dans la fenêtre principale (pixels de sa zone cliente) et sa taille.
+    fn home_slot(&self, frame: RectPt) -> (Box2, (u32, u32)) {
+        // SAFETY : un HWND valide (ou une réponse 0, traitée).
+        let dpi = unsafe { GetDpiForWindow(self.home) };
+        let k = if dpi == 0 { 1.0 } else { f64::from(dpi) / 96.0 };
+        let size = (
             (frame.width * k).round().max(0.0) as u32,
             (frame.height * k).round().max(0.0) as u32,
         );
+        let slot = Box2 {
+            x: (frame.x * k).round(),
+            y: (frame.y * k).round(),
+            width: f64::from(size.0),
+            height: f64::from(size.1),
+        };
+        (slot, size)
+    }
+
+    /// Pose le visuel à `frame` dans la fenêtre principale ; la chaîne de mpv en prend la taille.
+    fn put(&mut self, frame: RectPt) {
+        let (slot, size) = self.home_slot(frame);
+        self.repose(Some(slot), size);
     }
 
     fn apply_content(&self) {
         // SAFETY : objets COM vivants, fil de l'interface.
         unsafe {
-            let _ = match (&self.chain, self.visible) {
+            let _ = match (self.poser.chain.borrow().as_ref(), self.visible) {
                 (Some(chain), true) => self.visual.SetContent(chain),
                 _ => self.visual.SetContent(None::<&IUnknown>),
             };
@@ -119,8 +164,8 @@ impl VideoSurface for WinSurface {
     }
 
     fn hide(&mut self) {
-        // Prêtée, la couche est l'image du PiP : la page qui démonte sa place ne la cache pas.
-        if self.lent.is_some() {
+        // Prêtée ou en vol, la couche est l'image du PiP : la page qui démonte sa place ne la cache pas.
+        if self.lent.is_some() || self.flight.is_some() {
             return;
         }
         self.visible = false;
@@ -129,16 +174,20 @@ impl VideoSurface for WinSurface {
 
     fn place(&mut self, frame: RectPt) {
         self.frame = Some(frame);
-        if self.lent.is_none() {
-            self.put(frame); // prêtée : reposée à son retour (`reclaim`)
+        match self.poser.host.get() {
+            Host::Main => self.put(frame),
+            // Tenue au retour : la page du lecteur se dessine ; prêtée : reposée à son retour.
+            Host::Flight => self.sighted(),
+            Host::Lent => {}
         }
     }
 
     fn pixel_size(&self) -> (u32, u32) {
-        self.size
+        self.poser.expected.get()
     }
 
     fn attach_options(&self) -> Vec<(String, String)> {
+        let size = self.poser.expected.get();
         vec![
             ("gpu-context".into(), "d3d11".into()),
             ("gpu-api".into(), "d3d11".into()),
@@ -148,7 +197,7 @@ impl VideoSurface for WinSurface {
             ("target-colorspace-hint".into(), "no".into()),
             (
                 "d3d11-composition-size".into(),
-                format!("{}x{}", self.size.0.max(2), self.size.1.max(2)),
+                format!("{}x{}", size.0.max(2), size.1.max(2)),
             ),
         ]
     }
@@ -158,7 +207,8 @@ impl VideoSurface for WinSurface {
     }
 
     fn color_state(&self) -> SurfaceColorState {
-        let Some(chain) = &self.chain else {
+        let chain = self.poser.chain.borrow();
+        let Some(chain) = chain.as_ref() else {
             return SurfaceColorState::default();
         };
         // SAFETY : chaîne retenue, lecture seule.
@@ -179,47 +229,18 @@ impl VideoSurface for WinSurface {
     }
 
     fn lend(&mut self, host: *const std::ffi::c_void) -> Option<(u32, u32)> {
-        if host.is_null() || self.lent.is_some() {
+        if host.is_null() || self.poser.host.get() == Host::Lent {
             return None;
         }
-        let pip = HWND(host.cast_mut());
-        // SAFETY : objets COM vivants, fil de l'interface ; hors de l'arbre principal AVANT
-        // d'entrer dans l'autre (un visuel, un parent).
-        unsafe {
-            let target = self.dcomp.CreateTargetForHwnd(pip, false).ok()?;
-            let _ = self.target.SetRoot(None::<&IDCompositionVisual>);
-            let _ = self.dcomp.Commit();
-            target.SetRoot(&self.visual).ok()?;
-            let _ = self.visual.SetOffsetX2(0.0);
-            let _ = self.visual.SetOffsetY2(0.0);
-            let _ = self.dcomp.Commit();
-            self.lent = Some(target);
-        }
-        self.hwnd = pip;
-        self.size = self.client_pixels();
-        Some(self.size)
+        self.lend_to(HWND(host.cast_mut()))
     }
 
     fn fit_lent(&mut self) -> Option<(u32, u32)> {
-        self.lent.as_ref()?;
-        self.size = self.client_pixels();
-        Some(self.size)
+        self.fit_lent_now()
     }
 
     fn reclaim(&mut self) {
-        let Some(lent) = self.lent.take() else { return };
-        // SAFETY : objets COM vivants, fil de l'interface.
-        unsafe {
-            let _ = lent.SetRoot(None::<&IDCompositionVisual>);
-            let _ = self.dcomp.Commit();
-            let _ = self.target.SetRoot(&self.visual);
-            let _ = self.dcomp.Commit();
-        }
-        self.hwnd = self.home;
-        // La couche retrouve sa place d'avant (la page ne la redonne que si elle a bougé).
-        if let Some(frame) = self.frame {
-            self.put(frame);
-        }
+        self.reclaim_now();
     }
 
     fn wants_swapchain(&self) -> bool {
@@ -232,13 +253,19 @@ impl VideoSurface for WinSurface {
         // avant d'être gardée.
         let chain =
             unsafe { IUnknown::from_raw_borrowed(&raw) }.and_then(|unknown| unknown.cast::<IDXGISwapChain1>().ok());
-        if chain.as_ref().map(Interface::as_raw) == self.chain.as_ref().map(Interface::as_raw) {
+        let same = chain.as_ref().map(Interface::as_raw) == self.poser.chain.borrow().as_ref().map(Interface::as_raw);
+        if same {
             return;
         }
-        self.chain = chain;
-        let address = self.chain.as_ref().map_or(0, |chain| chain.as_raw() as usize);
+        let address = chain.as_ref().map_or(0, |chain| chain.as_raw() as usize);
         crate::video::pip_trace::set_chain(address);
+        *self.poser.chain.borrow_mut() = chain;
+        self.poser.chain_changed();
         self.apply_content();
+    }
+
+    fn windows(&mut self) -> Option<&mut WinSurface> {
+        Some(self)
     }
 }
 
@@ -254,5 +281,7 @@ impl Drop for WinSurface {
             let _ = self.target.SetRoot(None::<&IDCompositionVisual>);
             let _ = self.dcomp.Commit();
         }
+        // La fenêtre d'envol (s'il en reste une) lâche la couche et part.
+        self.flight = None;
     }
 }

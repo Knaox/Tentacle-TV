@@ -81,6 +81,10 @@ impl Player {
         if let Some(pip) = self.inner.pip.as_mut() {
             let target = pip.settle_after_resize();
             pip.place(&target);
+            // mpv rend enfin à la taille lâchée (gardée pendant le tirage) ; la couche, à l'échelle
+            // jusque-là, se repose à son tampon neuf.
+            self.inner.fit_lent();
+            self.watch_pose_if_settled(cx);
         }
         // Linux, macOS, ancrée : un bord lâché a pu déplacer la carte — sa place est retenue aussi.
         #[cfg(any(target_os = "linux", target_os = "macos"))]

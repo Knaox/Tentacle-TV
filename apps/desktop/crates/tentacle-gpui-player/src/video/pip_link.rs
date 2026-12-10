@@ -6,8 +6,6 @@
 // Windows n'y est pas relié.
 #![cfg_attr(not(any(target_os = "macos", windows)), allow(unused_imports, dead_code))]
 
-#[cfg(windows)]
-use futures_channel::mpsc::UnboundedSender;
 use gpui::{
     AppContext as _, Bounds, Context, SharedString, WindowBackgroundAppearance, WindowBounds, WindowHandle, WindowKind,
     WindowOptions, point, px, size,
@@ -40,49 +38,17 @@ impl Inner {
             .unwrap_or(16.0 / 9.0)
     }
 
-    /// Windows : fait de la fenêtre GPUI `window` la fenêtre PiP et lui prête la couche vidéo
-    /// DirectComposition (la même chaîne de mpv, un autre arbre) ; rend la place visée.
-    #[cfg(windows)]
-    fn adopt_pip(
-        &mut self,
-        window: &gpui::Window,
-        request: PipRequest,
-        tx: &UnboundedSender<PipSignal>,
-    ) -> Option<crate::pip::rules::Box2> {
-        let main = self.host.main_anchor()?;
-        let anchor = super::surface::WindowAnchor::of(window)?;
-        let resizes = tx.clone();
-        let on_resize = Box::new(move || {
-            let _ = resizes.unbounded_send(PipSignal::Resized);
-        });
-        let aspect = self.picture_aspect();
-        let slot = self.surface.as_deref().and_then(|surface| surface.frame());
-        let start = crate::pip::PipStart {
-            mode: request.mode,
-            size: (request.width, request.height),
-            aspect,
-            from: crate::pip::player_picture(main.hwnd(), slot, aspect),
-        };
-        let ended = tx.clone();
-        let on_resize_end = Box::new(move || {
-            let _ = ended.unbounded_send(PipSignal::ResizeEnded);
-        });
-        let (pip, target) = crate::pip::PipWindow::adopt(&anchor, &main, start, on_resize, on_resize_end)?;
-        let host = pip.host_hwnd();
-        self.pip = Some(pip);
-        if let Some(px) = self.surface.as_deref_mut().and_then(|s| s.lend(host)) {
-            self.set_output_size(px);
-        }
-        self.update(|s| s.pip_active = true);
-        Some(target)
-    }
-
     /// La page du lecteur vient de se redessiner, sa place inchangée. Wayland : une vidéo tenue
     /// par-dessus elle au retour du PiP (`surface::Hold`) reprend sa place, dessous.
     pub(crate) fn slot_seen(&mut self) {
         #[cfg(target_os = "linux")]
         if let Some(surface) = self.surface.as_deref_mut() {
             surface.hold(super::surface::Hold::Seen);
+        }
+        // Windows : l'image tenue au-dessus de la page au retour passe dessous (`windows_lend.rs`).
+        #[cfg(windows)]
+        if let Some(surface) = self.surface.as_deref_mut().and_then(|s| s.windows()) {
+            surface.sighted();
         }
     }
 
@@ -158,6 +124,12 @@ impl Player {
                 // c'est la vue qui mène le glisser (`start_window_move`).
                 app_owns_titlebar_drag: true,
                 ..WindowOptions::default()
+            };
+            // Windows : la fenêtre PiP n'est jamais active — GPUI la briderait à 30 images/s.
+            #[cfg(windows)]
+            let options = WindowOptions {
+                inactive_frame_interval: None,
+                ..options
             };
             let signals = tx.clone();
             let opened = cx.open_window(options, move |_, cx| {

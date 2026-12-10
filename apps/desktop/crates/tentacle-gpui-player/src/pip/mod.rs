@@ -60,6 +60,9 @@ mod macos_observe;
 mod macos_ops;
 #[cfg(target_os = "macos")]
 mod macos_window;
+/// Windows : l'envol de l'image (règles pures, essayées partout).
+#[cfg(any(windows, test))]
+pub mod win_flight;
 #[cfg(any(windows, test))]
 mod win_grips;
 #[cfg(windows)]
@@ -85,7 +88,9 @@ pub(crate) use macos_geometry::set_fake_pointer;
 pub(crate) use macos_window::{PipStart, PipWindow};
 pub use view::PipView;
 #[cfg(windows)]
-pub(crate) use windows_geometry::player_picture;
+pub(crate) use windows_geometry::{player_picture, screen_px};
+#[cfg(windows)]
+pub(crate) use windows_hooks::{Callbacks, Live};
 #[cfg(windows)]
 pub(crate) use windows_window::{PipStart, PipWindow};
 

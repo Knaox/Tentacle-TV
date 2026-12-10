@@ -7,7 +7,8 @@
 //! - la GARDE du geste (`WM_SIZING`) : la règle commune du tirage (`resize::pulled_box` — le ratio
 //!   de l'image, les bornes, le bord d'en face immobile) ; le geste fini (`WM_EXITSIZEMOVE`), la
 //!   largeur choisie est retenue ;
-//! - la TAILLE suivie (`WM_SIZE`) : la sortie de mpv prend celle de la fenêtre ;
+//! - la TAILLE suivie (`WM_SIZE`) : la couche se repose DANS le message (`Live`), la sortie de
+//!   mpv prend la taille de la fenêtre — au lâcher seulement pendant un tirage ;
 //! - le GLISSER (fenêtre flottante) : demandé par la vue, joué APRÈS son évènement (message posté),
 //!   jamais au milieu de la distribution de GPUI.
 
@@ -18,9 +19,9 @@ use windows::Win32::UI::Input::KeyboardAndMouse::ReleaseCapture;
 use windows::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass};
 use windows::Win32::UI::WindowsAndMessaging::{
     DefWindowProcW, HTBOTTOM, HTBOTTOMLEFT, HTBOTTOMRIGHT, HTCAPTION, HTLEFT, HTRIGHT, HTTOP, HTTOPLEFT, HTTOPRIGHT,
-    PostMessageW, SC_MOVE, SendMessageW, WM_APP, WM_EXITSIZEMOVE, WM_NCHITTEST, WM_NCLBUTTONDBLCLK, WM_NCLBUTTONDOWN,
-    WM_SIZE, WM_SIZING, WM_SYSCOMMAND, WMSZ_BOTTOM, WMSZ_BOTTOMLEFT, WMSZ_LEFT, WMSZ_RIGHT, WMSZ_TOP, WMSZ_TOPLEFT,
-    WMSZ_TOPRIGHT,
+    PostMessageW, SC_MOVE, SendMessageW, WM_APP, WM_ENTERSIZEMOVE, WM_EXITSIZEMOVE, WM_NCHITTEST, WM_NCLBUTTONDBLCLK,
+    WM_NCLBUTTONDOWN, WM_SIZE, WM_SIZING, WM_SYSCOMMAND, WMSZ_BOTTOM, WMSZ_BOTTOMLEFT, WMSZ_LEFT, WMSZ_RIGHT, WMSZ_TOP,
+    WMSZ_TOPLEFT, WMSZ_TOPRIGHT,
 };
 
 use super::resize::{self, Grip, Grips};
@@ -43,7 +44,30 @@ struct HookData {
     sized: Cell<bool>,
     on_resize: Box<dyn Fn()>,
     on_resize_end: Box<dyn Fn()>,
+    on_live: Box<dyn Fn(Live)>,
     ops: Ops,
+}
+
+/// Un geste de la main sur la fenêtre, dit DANS le message qui le porte (la couche suit sans
+/// attendre une image de GPUI).
+#[derive(Clone, Copy, Debug)]
+pub enum Live {
+    /// Un geste de taille ou de place commence (`WM_ENTERSIZEMOVE`).
+    Enter,
+    /// La zone cliente a cette taille, en pixels (`WM_SIZE`).
+    Size(i32, i32),
+    /// Le geste est fini (`WM_EXITSIZEMOVE`).
+    Exit,
+}
+
+/// Ce que la fenêtre PiP dit au lecteur.
+pub struct Callbacks {
+    /// La fenêtre a changé de taille (par le canal du lecteur).
+    pub on_resize: Box<dyn Fn()>,
+    /// Un bord tiré est lâché (par le canal du lecteur).
+    pub on_resize_end: Box<dyn Fn()>,
+    /// Le geste, synchrone (la pose de la couche).
+    pub on_live: Box<dyn Fn(Live)>,
 }
 
 pub(super) struct Hooks {
@@ -52,13 +76,13 @@ pub(super) struct Hooks {
 }
 
 impl Hooks {
-    /// `on_resize` : la fenêtre a changé de taille ; `on_resize_end` : un bord tiré est lâché.
-    pub(super) fn install(
-        hwnd: HWND,
-        aspect: f64,
-        on_resize: Box<dyn Fn()>,
-        on_resize_end: Box<dyn Fn()>,
-    ) -> Option<Self> {
+    /// Les rappels : voir `Callbacks`.
+    pub(super) fn install(hwnd: HWND, aspect: f64, calls: Callbacks) -> Option<Self> {
+        let Callbacks {
+            on_resize,
+            on_resize_end,
+            on_live,
+        } = calls;
         let data = Box::into_raw(Box::new(HookData {
             aspect: Cell::new(aspect),
             // Jusqu'aux bornes du mode (`set_guard`, posées à l'adoption) : le minimum seul.
@@ -70,6 +94,7 @@ impl Hooks {
             sized: Cell::new(false),
             on_resize,
             on_resize_end,
+            on_live,
             ops: Ops::default(),
         }));
         // SAFETY : HWND vivant, fil de l'interface ; `data` vit jusqu'à `remove`.
@@ -178,17 +203,10 @@ fn grip_of(edge: u32) -> Grip {
 
 /// La zone touchée est un bord de redimensionnement.
 fn is_edge(hit: u32) -> bool {
-    [
-        HTLEFT,
-        HTRIGHT,
-        HTTOP,
-        HTBOTTOM,
-        HTTOPLEFT,
-        HTTOPRIGHT,
-        HTBOTTOMLEFT,
-        HTBOTTOMRIGHT,
-    ]
-    .contains(&hit)
+    matches!(
+        hit,
+        HTLEFT | HTRIGHT | HTTOP | HTBOTTOM | HTTOPLEFT | HTTOPRIGHT | HTBOTTOMLEFT | HTBOTTOMRIGHT
+    )
 }
 
 /// La garde du geste : le cadre proposé par le système, corrigé sur place par la règle commune
@@ -236,18 +254,23 @@ unsafe extern "system" fn subclass(
             data.sized.set(true);
             return LRESULT(1);
         }
+        WM_ENTERSIZEMOVE => (data.on_live)(Live::Enter),
         WM_EXITSIZEMOVE => {
             // SAFETY : la procédure suivante (GPUI) d'abord ; puis, si la main a changé la taille
             // (pas un simple déplacement), le lecteur retient la largeur choisie.
             let done = unsafe { DefSubclassProc(hwnd, msg, wparam, lparam) };
+            (data.on_live)(Live::Exit);
             if data.sized.replace(false) {
                 (data.on_resize_end)();
             }
             return done;
         }
         WM_SIZE => {
-            // SAFETY : la procédure suivante (GPUI) d'abord, puis la sortie de mpv suit.
+            // SAFETY : la procédure suivante (GPUI) d'abord ; puis la couche se repose ici même (la
+            // fenêtre et l'image changent ensemble), et la sortie de mpv suit par le canal.
             let done = unsafe { DefSubclassProc(hwnd, msg, wparam, lparam) };
+            let (width, height) = (i32::from(lparam.0 as u16), i32::from((lparam.0 >> 16) as u16));
+            (data.on_live)(Live::Size(width, height));
             (data.on_resize)();
             return done;
         }

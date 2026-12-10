@@ -60,8 +60,8 @@ pub struct PipView {
     /// la position du pointeur ne dit plus sa distance au bord tenu).
     #[cfg(target_os = "linux")]
     pub(super) sizes: (u64, u64),
-    /// Linux : l'image VOLE (entrée, retour au lecteur) — le cadre et les commandes s'effacent.
-    #[cfg(target_os = "linux")]
+    /// Linux, Windows : l'image VOLE (entrée, retour au lecteur) — le cadre et les commandes s'effacent.
+    #[cfg(any(target_os = "linux", windows))]
     pub(crate) flying: bool,
     /// Linux, ancrée : la carte dans le popup qui couvre la fenêtre de l'application.
     #[cfg(target_os = "linux")]
@@ -99,7 +99,7 @@ impl PipView {
             pulled: false,
             #[cfg(target_os = "linux")]
             sizes: (0, 0),
-            #[cfg(target_os = "linux")]
+            #[cfg(any(target_os = "linux", windows))]
             flying: false,
             #[cfg(target_os = "linux")]
             card: Default::default(),
@@ -285,6 +285,9 @@ impl Render for PipView {
         // commandes s'effacent ; ancrée, la vue est une carte dans son popup (`view_carry.rs`).
         #[cfg(target_os = "linux")]
         let root = self.linux_root(root, level, window, cx);
+        // Windows : pendant l'envol de l'image, la fenêtre (posée à l'arrivée) ne montre rien.
+        #[cfg(windows)]
+        let root = if self.flying { root.opacity(0.0) } else { root };
         // macOS : la main porte la carte ancrée et tire les bords libres (`view_hand.rs`).
         #[cfg(target_os = "macos")]
         let root = self.mac_root(root, level, window, cx);

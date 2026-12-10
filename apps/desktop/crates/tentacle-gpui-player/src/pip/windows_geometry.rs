@@ -111,3 +111,15 @@ pub fn player_picture(main: HWND, slot: Option<RectPt>, aspect: f64) -> Option<B
     };
     Some(super::geometry::picture_in(&area, aspect))
 }
+
+/// Un cadre du repère des règles en pixels d'écran (l'échelle de la fenêtre principale), arrondi
+/// comme la place d'une fenêtre (`to_pixels`).
+pub fn screen_px(main: HWND, b: &Box2) -> Box2 {
+    let (x, y, w, h) = to_pixels(b, scale_of(main));
+    Box2 {
+        x: f64::from(x),
+        y: f64::from(y),
+        width: f64::from(w),
+        height: f64::from(h),
+    }
+}

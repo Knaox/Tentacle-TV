@@ -24,6 +24,9 @@ use windows::core::Interface;
 use crate::report::{Report, pause};
 use crate::stage::BenchStage;
 
+#[path = "pip_win_hand.rs"]
+mod hand;
+
 /// Les images présentées à l'écran, relevées sur un fil à part jusqu'à `stop` ; et, sur un autre,
 /// la largeur du tampon de mpv à chacune de SES présentations (sa chaîne, sondée toutes les 1 ms).
 pub struct Presents {
@@ -147,15 +150,18 @@ pub fn refresh_ms() -> f64 {
 }
 
 /// Un cran de molette sur la fenêtre PiP ouverte, mesuré.
-pub async fn wheel(handle: gpui::WindowHandle<BenchStage>, cx: &mut gpui::AsyncApp, report: &Report) {
+pub async fn wheel(handle: gpui::WindowHandle<BenchStage>, cx: &mut gpui::AsyncApp, report: &mut Report) {
     let measure = begin();
     let _ = handle.update(cx, |s, _, cx| s.player.update(cx, |p, _| p.pip_wheel(1.1)));
     pause(cx, 700).await;
     end("mesure_molette", measure, report);
+    // Puis la main : les prises des bords et un bord tiré (`pip_win_hand.rs`).
+    hand::check(handle, cx, report).await;
 }
 
 /// Une mesure commence : la trace est armée, l'écran relevé.
 pub fn begin() -> (Presents, Instant) {
+    hand::grab_flight();
     let presents = Presents::start();
     pip_trace::arm();
     (presents, Instant::now())
@@ -260,4 +266,13 @@ pub fn end(label: &str, measure: (Presents, Instant), report: &Report) {
     for (at, width) in &buffers {
         eprintln!("[pip-win] {:>7.1} ms presented  {width}", ms(t0, *at));
     }
+    let times: Vec<String> = shown.iter().map(|f| format!("{:.0}", ms(t0, **f))).collect();
+    eprintln!("[pip-win] images à l'écran (ms) : {}", times.join(" "));
+}
+
+/// La couche dans la fenêtre PiP (points) : elle la remplit, à la taille de sa sortie (`pixels`).
+pub fn layer_size(inside: &serde_json::Value, scale: f32) -> (f64, f64) {
+    let k = if scale > 0.0 { f64::from(scale) } else { 1.0 };
+    let side = |i: usize| inside["pixels"][i].as_f64().unwrap_or(0.0) / k;
+    (side(0), side(1))
 }
