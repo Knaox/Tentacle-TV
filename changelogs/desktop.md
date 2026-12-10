@@ -13,6 +13,32 @@ cas en 1.20.10 — la 1.20.9 est arrivée sur le Microsoft Store, nulle part
 ailleurs, donc Windows ne reçoit que les correctifs qui ont suivi, là où macOS
 et Linux reçoivent l'ensemble.
 
+## [mac-1.51.0]
+<!-- Bloc Mac : App Store Connect seulement. Les correctifs Windows n'y entrent pas ; rien sur les extensions. -->
+### FR
+- Octave : un titre qui entre dans votre bibliothèque reste à sa place dans une playlist gardée hors ligne ; sa copie n'est remplacée qu'une fois la nouvelle prête
+- Correctifs de sécurité
+
+### EN
+- Octave: a track that joins your library keeps its place in a playlist kept offline; its copy is replaced only once the new one is ready
+- Security fixes
+
+## [1.51.0]
+<!-- Bloc nu : Linux et Microsoft Store (≤ 1 500 caractères par langue). Une version de correctifs (10/12). -->
+### FR
+- Windows : l'icône de Tentacle TV garde son chapeau de pirate dans la barre des tâches et dans Alt+Tab quand l'app est ouverte
+- Windows : le pointeur de la souris disparaît avec les commandes du lecteur et revient au premier mouvement
+- Windows : l'image dans l'image s'ouvre et se referme en douceur, et sa fenêtre se redimensionne facilement par ses bords et ses coins
+- Octave : un titre qui entre dans votre bibliothèque reste à sa place dans une playlist gardée hors ligne ; sa copie n'est remplacée qu'une fois la nouvelle prête
+- Correctifs de sécurité
+
+### EN
+- Windows: Tentacle TV's taskbar and Alt+Tab icon keeps its pirate hat while the app is open
+- Windows: the mouse pointer hides with the player controls and comes back as soon as you move it
+- Windows: picture-in-picture opens and closes smoothly, and its window is easy to resize by its edges and corners
+- Octave: a track that joins your library keeps its place in a playlist kept offline; its copy is replaced only once the new one is ready
+- Security fixes
+
 ## [mac-1.50.0]
 <!-- Bloc Mac : App Store Connect seulement (jusqu'à ~3 800 caractères par langue). Tout ce qui change depuis le dernier bureau LIVRÉ (Electron 1.42.0 au Mac App Store ; 1.43.0 ailleurs, son bloc suit) : nouveautés et défauts de la 1.42.0 corrigés ; jamais les correctifs de la migration Rust (parité CEF/Electron). Rien sur les extensions. Vague 4J : la connexion rapide et la limite de profils (serveur 1.50.0, pas encore publié) et le retrait d'épisodes y entrent ; pas la reprise des données d'Electron (une mise à jour d'Electron gardait déjà tout), ni Octave hors ligne et la coche « vu » d'un épisode hors ligne (déjà en 1.42.0). -->
 <!-- CONNEXION DIRECTE À JELLYFIN : à retirer si le paquet du store est compilé sans (desktop.yml, jellyfin_direct=false). -->
