@@ -1,0 +1,15 @@
+diff --git a/index.js b/index.js
+index d45e67d..42aaf5c 100644
+--- a/index.js
++++ b/index.js
+@@ -1,6 +1,9 @@
+ 'use strict';
+ const strictUriEncode = require('strict-uri-encode');
+-const decodeComponent = require('decode-uri-component');
++// decode-uri-component 0.5.1 (correctif de GHSA-qr28-fpjm-wq7f) n’existe qu’en ESM :
++// require() rend alors son espace de noms, la fonction est sous `default`.
++const decodeComponentModule = require('decode-uri-component');
++const decodeComponent = decodeComponentModule.default || decodeComponentModule;
+ const splitOnFirst = require('split-on-first');
+ const filterObject = require('filter-obj');
+ 
