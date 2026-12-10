@@ -49,7 +49,7 @@ tokio = { version = "=1.54.1", default-features = false, features = ["rt", "rt-m
 # Le reqwest du MOTEUR (rustls, vérification par le système) : les images acceptent exactement
 # les certificats que les requêtes du moteur acceptent.
 reqwest = { version = "=0.13.5", default-features = false }
-rustls = { version = "=0.23.46", default-features = false, features = ["ring", "std", "tls12"] }
+rustls = { version = "=0.23.48", default-features = false, features = ["ring", "std", "tls12"] }
 # `gif` : la première image d'un GIF (les GIF du chat de Watch Together) — le crate `gif` est déjà au verrou.
 image = { version = "=0.25.10", default-features = false, features = ["jpeg", "png", "webp", "gif"] }
 # Un SVG reçu comme image (le kit, `images/svg.rs`) : la version que GPUI emploie déjà, aucun crate de plus.
@@ -71,7 +71,7 @@ gpui_apple = { package = "gpui-pre-apple", version = "=0.3.11" }
 mimalloc = { version = "=0.1.52", default-features = false, features = ["no_thp"] }
 # L'icône de la marque dans l'exécutable Windows (`tentacle-gpui/build.rs`, F-10) : la version que GPUI tire déjà.
 embed-resource = "=3.0.12"
-smallvec = "=1.16.4"
+smallvec = "=1.16.6"
 # Déjà au verrou (la vérification des certificats) : le Trousseau de macOS (`shell::vault`).
 security-framework = "=3.7.0"
 # Déjà au verrou (GPUI) : l'heure locale de l'appareil (`device::tz_offset_minutes`).
