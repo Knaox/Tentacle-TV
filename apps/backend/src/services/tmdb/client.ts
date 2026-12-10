@@ -1,6 +1,12 @@
 import { getConfigValue } from "../configStore";
 
 const TMDB_BASE = "https://api.themoviedb.org/3";
+/**
+ * Un chemin de l'API TMDB : des segments de lettres, chiffres et `_`. Un identifiant venu d'un
+ * client (`/collection/:id`, `/:mediaType/:tmdbId`) n'y glisse ni `..`, ni `?`, ni `#`, ni `@` :
+ * la requête part toujours vers l'API, sur le chemin voulu.
+ */
+const TMDB_PATH = /^(?:\/[A-Za-z0-9_]+)+$/;
 
 // TMDB tolère mal les rafales : un espaceur global d'environ 4 requêtes par
 // seconde, partagé par tout le backend. Surchargeable par l'environnement pour
@@ -154,6 +160,7 @@ async function rawFetch<T>(
   priority: TmdbPriority,
   key: string | null = null
 ): Promise<T> {
+  if (!TMDB_PATH.test(path)) throw new TmdbError("TMDB : chemin refusé", 400);
   const apiKey = getTmdbApiKey();
   if (!apiKey) throw new TmdbError("TMDB non configuré", 0);
 
@@ -210,6 +217,7 @@ export async function tmdbWrite<T>(
   body?: unknown,
   opts: TmdbFetchOptions = {}
 ): Promise<T> {
+  if (!TMDB_PATH.test(path)) throw new TmdbError("TMDB : chemin refusé", 400);
   const apiKey = getTmdbApiKey();
   if (!apiKey) throw new TmdbError("TMDB non configuré", 0);
   const q = new URLSearchParams({ ...params, api_key: apiKey });
