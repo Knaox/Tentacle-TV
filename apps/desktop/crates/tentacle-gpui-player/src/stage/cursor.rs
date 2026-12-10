@@ -1,7 +1,15 @@
 //! Le CURSEUR pendant la lecture : la référence le cache avec les commandes (`cursor-none`) et le
-//! rend au premier mouvement. GPUI n'a pas de curseur « aucun » : le système s'en charge
-//! (`NSCursor.setHiddenUntilMouseMoves`), ce qui le rend de lui-même au premier mouvement — qui
-//! réveille aussi les commandes.
+//! rend au premier mouvement. GPUI n'a pas de curseur « aucun » ni d'appel public pour le cacher
+//! (son `hide_cursor_until_mouse_moves` ne sert qu'à la frappe) : le système s'en charge.
+//!
+//! - macOS : `NSCursor.setHiddenUntilMouseMoves`, qui le rend de lui-même au premier mouvement — qui
+//!   réveille aussi les commandes.
+//! - Windows (1.51.0 : il restait affiché) : `SetCursor(NULL)`. Le curseur reste vide jusqu'au
+//!   prochain `WM_SETCURSOR`, que Windows envoie au premier mouvement et où GPUI repose le sien
+//!   (`handle_set_cursor`) : le même « caché jusqu'au mouvement », sans retoucher GPUI. La vidéo de
+//!   mpv n'a aucune fenêtre (un visuel DirectComposition de la nôtre) : rien d'autre ne le repose.
+//!
+//! Ailleurs, rien encore.
 
 /// Cache le curseur jusqu'à son prochain mouvement. À n'appeler que fenêtre ACTIVE (le curseur
 /// est celui du système entier).
@@ -10,5 +18,55 @@ pub(crate) fn hide_until_moved() {
     objc2_app_kit::NSCursor::setHiddenUntilMouseMoves(true);
 }
 
-#[cfg(not(target_os = "macos"))]
+/// Cache le curseur jusqu'à son prochain mouvement, s'il est au-dessus de la fenêtre active (la
+/// nôtre : l'appelant l'a vérifié) — jamais au-dessus d'une autre, ni de la barre des tâches.
+#[cfg(target_os = "windows")]
+pub(crate) fn hide_until_moved() {
+    use windows::Win32::Foundation::POINT;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GA_ROOT, GetAncestor, GetCursorPos, GetForegroundWindow, SetCursor, WindowFromPoint,
+    };
+    let mut point = POINT::default();
+    // SÛRETÉ : appels publics de user32 sur le fil de l'interface (celui des fenêtres de GPUI),
+    // `point` vit le temps de l'appel ; `SetCursor(None)` ne libère rien.
+    unsafe {
+        if GetCursorPos(&mut point).is_err() {
+            return;
+        }
+        let under = GetAncestor(WindowFromPoint(point), GA_ROOT);
+        if hides_over(under.0 as isize, GetForegroundWindow().0 as isize) {
+            SetCursor(None);
+        }
+    }
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
 pub(crate) fn hide_until_moved() {}
+
+/// La règle de Windows : le curseur ne se cache que s'il survole la fenêtre de PREMIER PLAN (la
+/// fenêtre racine sous lui, `0` s'il n'y en a pas). Ailleurs, il appartient à une autre app.
+#[cfg(any(target_os = "windows", test))]
+fn hides_over(root_under_pointer: isize, foreground: isize) -> bool {
+    root_under_pointer != 0 && root_under_pointer == foreground
+}
+
+#[cfg(test)]
+mod tests {
+    use super::hides_over;
+
+    #[test]
+    fn hides_over_the_foreground_window() {
+        assert!(hides_over(0x1234, 0x1234));
+    }
+
+    #[test]
+    fn stays_over_another_window() {
+        assert!(!hides_over(0x1234, 0x5678));
+    }
+
+    #[test]
+    fn stays_without_a_window_under_it() {
+        assert!(!hides_over(0, 0));
+        assert!(!hides_over(0, 0x5678));
+    }
+}
