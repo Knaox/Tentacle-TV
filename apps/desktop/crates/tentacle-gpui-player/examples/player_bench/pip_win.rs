@@ -269,10 +269,3 @@ pub fn end(label: &str, measure: (Presents, Instant), report: &Report) {
     let times: Vec<String> = shown.iter().map(|f| format!("{:.0}", ms(t0, **f))).collect();
     eprintln!("[pip-win] images à l'écran (ms) : {}", times.join(" "));
 }
-
-/// La couche dans la fenêtre PiP (points) : elle la remplit, à la taille de sa sortie (`pixels`).
-pub fn layer_size(inside: &serde_json::Value, scale: f32) -> (f64, f64) {
-    let k = if scale > 0.0 { f64::from(scale) } else { 1.0 };
-    let side = |i: usize| inside["pixels"][i].as_f64().unwrap_or(0.0) / k;
-    (side(0), side(1))
-}

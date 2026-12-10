@@ -160,9 +160,6 @@ impl Poser {
             height: f64::from(height),
         };
         self.slot.set(Some(whole));
-        if !self.live.get() && self.expected.replace((width as u32, height as u32)) != (width as u32, height as u32) {
-            self.sync_count();
-        }
         self.pose();
         // SAFETY : périphérique vivant, fil de l'interface.
         let _ = unsafe { self.dcomp.Commit() };

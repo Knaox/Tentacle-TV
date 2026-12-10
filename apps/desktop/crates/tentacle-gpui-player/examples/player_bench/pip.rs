@@ -141,7 +141,7 @@ async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut R
     report.fact("fenetre_pip (x, y, largeur, hauteur)", format!("{pip:?}"));
     // La couche occupe la fenêtre moins son cadre (ombre + liseré) ; Windows : `pip_win.rs`.
     #[cfg(windows)]
-    let (w, h) = win::layer_size(&inside, on(handle, cx, |_, window, _| window.scale_factor()));
+    let (w, h) = pip.map_or((0.0, 0.0), |f| (f.2, f.3)); // posée à l'échelle : `pip_win_hand.rs`
     #[cfg(not(windows))]
     let (w, h) = (
         inside["frame"][2].as_f64().unwrap_or(0.0),

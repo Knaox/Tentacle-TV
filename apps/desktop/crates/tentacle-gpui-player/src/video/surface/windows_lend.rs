@@ -55,8 +55,10 @@ impl WinSurface {
     }
 
     /// La couche passe dans la fenêtre PiP `pip`, qu'elle remplit — tout de suite (sans envol) ou
-    /// à l'arrivée d'un envol. Rend la taille à demander à mpv ; la couche garde l'échelle du
-    /// tampon présenté jusqu'à son successeur.
+    /// à l'arrivée d'un envol. mpv GARDE sa taille (celle du lecteur) tant que la couche est
+    /// prêtée : la couche se pose à l'échelle d'un tampon qui ne change pas — aucune course entre
+    /// le tampon neuf de mpv et la pose (mesuré : 33 à 80 ms d'image à la mauvaise échelle).
+    /// Rend toujours `None` : rien à demander à mpv.
     pub(super) fn lend_to(&mut self, pip: HWND) -> Option<(u32, u32)> {
         if !self.lent_target(pip) {
             return None;
@@ -69,20 +71,19 @@ impl WinSurface {
         self.poser.host.set(Host::Lent);
         self.hwnd = pip;
         let size = self.client_pixels();
-        self.repose(Some(whole(size)), size);
+        self.repose(Some(whole(size)), self.poser.shown());
         self.end_flight();
-        Some(size)
+        None
     }
 
-    /// La fenêtre PiP a changé de taille : la couche la remplit, mpv rendra à sa taille — sauf
-    /// pendant un envol ou un bord tiré (mpv garde la sienne jusqu'au lâcher).
+    /// La fenêtre PiP a changé de taille : la couche la remplit, à l'échelle (mpv garde sa taille).
     pub(super) fn fit_lent_now(&mut self) -> Option<(u32, u32)> {
         if self.poser.host.get() != Host::Lent || self.poser.live.get() {
             return None;
         }
         let size = self.client_pixels();
-        self.repose(Some(whole(size)), size);
-        Some(size)
+        self.repose(Some(whole(size)), self.poser.shown());
+        None
     }
 
     /// La couche revient à la fenêtre principale. Au retour au lecteur (`prepare_return`) elle

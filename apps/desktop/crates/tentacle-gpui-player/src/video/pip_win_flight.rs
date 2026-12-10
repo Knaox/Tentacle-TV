@@ -208,7 +208,8 @@ impl Player {
                 if let Some(px) = landed.and_then(|surface| surface.land_lent(host)) {
                     self.inner.set_output_size(px);
                 }
-                self.set_pip_flying(false, cx);
+                // Les commandes reviennent quand le tampon neuf est posé (`watch_pose`) : leur
+                // dessin occuperait sinon le fil de l'interface pendant qu'il le guette.
             }
             AfterMotion::Restore => {
                 if let Some(surface) = self.inner.surface.as_deref_mut().and_then(|s| s.windows()) {
@@ -221,7 +222,8 @@ impl Player {
     }
 
     /// La sonde : tant qu'un tampon neuf est attendu (ou l'image tenue au retour), la couche se
-    /// repose dès sa présentation. Un envol nouveau la remplace (il la relancera en se posant).
+    /// repose dès sa présentation ; puis les commandes de la fenêtre PiP reviennent. Un envol
+    /// nouveau la remplace (il la relancera en se posant).
     pub(crate) fn watch_pose(&mut self, cx: &mut Context<Self>) {
         let since = Instant::now();
         self.pip_motion = Some(cx.spawn(async move |this, cx| {
@@ -235,6 +237,7 @@ impl Player {
                     break;
                 }
             }
+            let _ = this.update(cx, |player, cx| player.set_pip_flying(false, cx));
         }));
     }
 

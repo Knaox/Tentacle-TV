@@ -15,7 +15,9 @@ use std::rc::Rc;
 use std::time::Instant;
 
 use windows::Win32::Foundation::{HWND, POINT, RECT};
-use windows::Win32::Graphics::DirectComposition::{IDCompositionDevice, IDCompositionTarget, IDCompositionVisual};
+use windows::Win32::Graphics::DirectComposition::{
+    DCOMPOSITION_BITMAP_INTERPOLATION_MODE_LINEAR, IDCompositionDevice, IDCompositionTarget, IDCompositionVisual,
+};
 use windows::Win32::Graphics::Dxgi::Common::{DXGI_FORMAT_R10G10B10A2_UNORM, DXGI_FORMAT_R16G16B16A16_FLOAT};
 use windows::Win32::Graphics::Dxgi::IDXGISwapChain1;
 use windows::Win32::Graphics::Gdi::ClientToScreen;
@@ -69,6 +71,8 @@ impl WinSurface {
         unsafe {
             let target = dcomp.CreateTargetForHwnd(hwnd, false).ok()?;
             let visual = dcomp.CreateVisual().ok()?;
+            // Posée à l'échelle dans le PiP : filtrée, jamais au plus proche voisin.
+            let _ = visual.SetBitmapInterpolationMode(DCOMPOSITION_BITMAP_INTERPOLATION_MODE_LINEAR);
             target.SetRoot(&visual).ok()?;
             dcomp.Commit().ok()?;
             Some(Self {

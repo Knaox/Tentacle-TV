@@ -1,8 +1,8 @@
 //! Bancs, Windows : la MAIN sur la fenêtre PiP, sans souris. Les zones que la fenêtre répond au
 //! pointeur (`WM_NCHITTEST` envoyé à la fenêtre même : sa sous-classe répond comme au vrai
 //! pointeur) ; puis un bord tiré, joué par les messages de la boucle de redimensionnement du
-//! système (`WM_ENTERSIZEMOVE`, `WM_SIZING`, la taille, `WM_EXITSIZEMOVE`) : pendant le tirage
-//! l'image suit la fenêtre à l'échelle, mpv ne rend à la nouvelle taille qu'au lâcher.
+//! système (`WM_ENTERSIZEMOVE`, `WM_SIZING`, la taille, `WM_EXITSIZEMOVE`) : l'image suit la
+//! fenêtre à l'échelle, mpv garde sa taille (celle du lecteur) tant que la couche est prêtée.
 //! `TENTACLE_PIP_GRAB=<dossier>` : l'écran sous la fenêtre, capturé pendant et après le tirage
 //! (des PPM, à regarder).
 
@@ -154,9 +154,8 @@ async fn pull(
     }
     let pixels = |d: &Option<serde_json::Value>| d.as_ref().map(|d| d["pixels"].clone()).unwrap_or_default();
     report.check(
-        "pendant le tirage, mpv garde sa taille ; au lâcher il rend à la nouvelle",
-        pixels(&during) != pixels(&after)
-            && pixels(&after)[0].as_f64() == Some(f64::from(proposed.right - proposed.left)),
+        "pendant et après le tirage, mpv garde sa taille (l'image suit à l'échelle)",
+        pixels(&during) == pixels(&after) && pixels(&after)[0].as_f64().is_some_and(|w| w > 1.0),
         format!("pendant {} ; après {}", pixels(&during), pixels(&after)),
     );
 }
