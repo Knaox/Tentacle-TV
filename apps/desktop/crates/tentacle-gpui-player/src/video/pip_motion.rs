@@ -5,8 +5,9 @@
 //! principal, l'animation REPREND où elle en était au lieu de sauter). Un mouvement nouveau
 //! remplace celui en cours (la tâche lâchée s'arrête).
 // Linux : sa fenêtre (une superposition) ne se déplace pas — c'est l'image qui vole
-// (`pip_flight.rs`), et sa taille qui glisse (`pip_glide.rs`) ; le reste n'y est pas relié.
-#![cfg_attr(not(any(target_os = "macos", windows)), allow(unused_imports, dead_code))]
+// (`pip_flight.rs`), et sa taille qui glisse (`pip_glide.rs`). Windows : la fenêtre se pose d'un
+// coup, l'image vole, animée par le compositeur (`pip_win_flight.rs`). Le pas à pas : macOS seul.
+#![cfg_attr(not(target_os = "macos"), allow(unused_imports, dead_code))]
 
 use std::time::{Duration, Instant};
 
@@ -31,11 +32,17 @@ pub(crate) enum AfterMotion {
 impl Player {
     /// Anime la fenêtre PiP de sa place actuelle à `to`, en `ms` millisecondes.
     pub(crate) fn animate_pip(&mut self, to: Box2, ms: f64, after: AfterMotion, cx: &mut Context<Self>) {
-        #[cfg(any(target_os = "macos", windows))]
+        // Windows : l'envol de l'image ; sans lui (mouvement réduit), posée d'un coup.
+        #[cfg(windows)]
+        if !self.fly_pip(to, ms, after, cx) {
+            self.place_pip_now(to, after, cx);
+        }
+        #[cfg(target_os = "macos")]
         {
             let Some(from) = self.inner.pip.as_ref().map(|pip| pip.current()) else {
                 return;
             };
+            super::pip_trace::mark("motion", || format!("{ms} {from:?} -> {to:?}"));
             self.pip_motion = Some(cx.spawn(async move |this, cx| {
                 let (mut elapsed, mut last) = (0.0_f64, Instant::now());
                 loop {
@@ -56,6 +63,7 @@ impl Player {
                         _ => return,
                     }
                 }
+                super::pip_trace::mark("motion-end", String::new);
                 if after == AfterMotion::Restore {
                     let _ = this.update(cx, |player, cx| player.exit_pip(true, cx));
                 }
@@ -86,6 +94,9 @@ impl Player {
     /// à l'ancienne taille — ce rappel-ci arrive par le canal, hors de la mise à jour qui l'a causé.
     pub(crate) fn pip_resized(&mut self, cx: &mut Context<Self>) {
         self.inner.fit_lent();
+        // Windows : la couche garde son échelle jusqu'au tampon neuf de mpv (`pip_win_flight.rs`).
+        #[cfg(windows)]
+        self.watch_pose_if_settled(cx);
         if let Some(handle) = self.pip_window {
             let _ = handle.update(cx, |_, window, cx| window.bounds_changed(cx));
         }

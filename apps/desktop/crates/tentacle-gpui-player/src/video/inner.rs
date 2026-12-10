@@ -181,6 +181,7 @@ impl Inner {
         let option = surface.size_option();
         if px.0 > 1 && px.1 > 1 && !option.is_empty() {
             core.set(option, &format!("{}x{}", px.0, px.1));
+            super::pip_trace::mark("output", || format!("{} {}", px.0, px.1));
         }
     }
 

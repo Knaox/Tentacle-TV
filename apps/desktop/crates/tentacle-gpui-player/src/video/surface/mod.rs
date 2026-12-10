@@ -13,6 +13,10 @@ mod windows;
 #[cfg(windows)]
 mod windows_anchor;
 #[cfg(windows)]
+mod windows_flight;
+#[cfg(windows)]
+mod windows_pose;
+#[cfg(windows)]
 pub use windows::WinSurface;
 #[cfg(windows)]
 pub use windows_anchor::WindowAnchor;
@@ -165,6 +169,11 @@ pub trait VideoSurface {
     /// ce qui attend sur la vidéo prêtée (tampon de mpv, cadre, place) s'applique maintenant.
     #[cfg(target_os = "linux")]
     fn commit_host(&mut self) {}
+    /// Windows : la surface elle-même (l'envol et la pose du PiP, `pip_win_flight.rs`).
+    #[cfg(windows)]
+    fn windows(&mut self) -> Option<&mut WinSurface> {
+        None
+    }
     /// Windows : mpv crée SA chaîne d'échange, que la surface affiche.
     fn wants_swapchain(&self) -> bool {
         false

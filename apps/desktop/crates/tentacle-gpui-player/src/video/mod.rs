@@ -32,6 +32,11 @@ mod pip_link;
 mod pip_linux;
 mod pip_motion;
 mod pip_state;
+/// Bancs : la trace du mouvement du PiP (vide hors de la fonction `bench`).
+pub mod pip_trace;
+/// Windows : l'envol de l'image entre le lecteur et la fenêtre PiP.
+#[cfg(windows)]
+mod pip_win_flight;
 mod player;
 mod reserve;
 mod slot;
