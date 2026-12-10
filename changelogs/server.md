@@ -10,6 +10,18 @@ livré par ce workflow : une livraison serveur reprend celui de l'image en
 service. Il ne change que par `webos.yml`, qui reconstruit alors l'image — ses
 notes vont dans `changelogs/server-webos.md`, pas ici.
 
+## [1.51.0]
+<!-- Ce bloc est aussi le texte de Tentacle Server pour Windows (Microsoft Store, 1 500 caractères par langue). Lot du 10/12 : l'analyse de code soldée et les dépendances à jour, sans faille connue. Rien sur les extensions. -->
+### FR
+- **Sécurité** — toutes les alertes de l'analyse de code sont corrigées : les appels vers Jellyfin, TMDB et les liens de partage valident ce qu'ils reçoivent, une requête ne peut plus falsifier les journaux, et aucun chemin de fichier ne vient plus d'une requête
+- **Dépendances à jour** — Fastify, React Router, i18next et toutes les bibliothèques du serveur et du client web, sans aucune faille connue
+- L'adresse de Jellyfin saisie dans l'administration doit être une adresse simple : identifiants, paramètres et fragment y sont refusés
+
+### EN
+- **Security** — every code-scanning alert is fixed: calls to Jellyfin, TMDB and share links validate what they receive, a request can no longer forge the logs, and no file path comes from a request anymore
+- **Up-to-date dependencies** — Fastify, React Router, i18next and every library of the server and web client, with no known vulnerability
+- The Jellyfin address entered in administration must be a plain address: credentials, parameters and fragment are refused
+
 ## [1.50.0]
 <!-- Ce bloc est aussi le texte de Tentacle Server pour Windows (Microsoft Store, 1 500 caractères par langue). Tout ce que le serveur gagne depuis la 1.43.0 (relevé du 30/11 : git log 088361928..dev) : la refonte de l'interface web, Watch Together, le hors ligne, des corrections. Rien sur les extensions ni sur les demandes de titres ; pas de connexion rapide (ce serveur ne l'a pas). -->
 ### FR
