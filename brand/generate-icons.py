@@ -263,24 +263,13 @@ def main():
     if WRITE and icns.exists() and selected(icns):
         build_icns(read_svg("app-icon-macos.svg"), icns)
         print(f"  icns reconstruit : {icns.relative_to(ROOT)}")
-    # L'icône de l'exécutable du bureau : le carré à coins continus.
-    ico = ROOT / "apps/desktop/packaging/icons/icon.ico"
-    if WRITE and ico.exists() and selected(ico):
-        rounded = read_svg("app-icon-rounded.svg")
-        build_ico([(s, rounded) for s in (16, 24, 32, 48, 64, 128, 256)], ico)
-        print(f"  ico reconstruit : {ico.relative_to(ROOT)}")
-    # La zone de notification de Tentacle Server (`appLayout.ts`) : son logo,
-    # sur transparent, AVEC son chapeau à toutes les tailles (choix de Damien,
-    # 2026-10-12 : c'est lui qui fait reconnaître l'icône près de l'horloge).
-    tray, sizes = windows.TRAY
-    tray = ROOT / tray
-    if WRITE and selected(tray):
-        logo, _nohat = windows.PACKAGES["apps/server-windows/msix/Assets"]
-        frames = []
-        for s in sizes:
-            frames.append((s, windows.framed(read_svg(logo), measured_bbox(logo), s, s, windows.FILL_ICON)))
-        build_ico(frames, tray)
-        print(f"  ico reconstruit : {tray.relative_to(ROOT)}")
-
+    # Les icônes des exécutables Windows (`windows.ICOS`) : le logo seul, avec
+    # son chapeau à toutes les tailles, chacune rendue pour elle-même.
+    for rel, source, sizes in windows.ICOS:
+        target = ROOT / rel
+        if WRITE and selected(target):
+            logo, bbox = read_svg(source), measured_bbox(source)
+            build_ico([(s, windows.framed(logo, bbox, s, s, windows.FILL_ICON)) for s in sizes], target)
+            print(f"  ico reconstruit : {target.relative_to(ROOT)}")
 
 main()
