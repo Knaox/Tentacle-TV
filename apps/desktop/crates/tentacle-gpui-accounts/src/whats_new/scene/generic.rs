@@ -6,7 +6,9 @@ use gpui::{AnyElement, IntoElement, Styled, linear_color_stop, linear_gradient};
 use super::faux::{alpha, poster};
 use super::stage::Stage;
 
-pub const STEPS: &[u32] = &[500, 2800];
+// `static`, pas `const` : l'essai de `mod.rs` reconnaît le tableau à son ADRESSE (`ptr::eq`), et
+// deux lectures d'une `const` n'en garantissent pas une seule (vu en passant à Rust 1.100).
+pub static STEPS: &[u32] = &[500, 2800];
 const CARD: f32 = 104.0;
 
 pub fn tableau(stage: &Stage) -> Vec<AnyElement> {

@@ -1,11 +1,11 @@
 # La chaîne Rust du cœur — FIXÉE, pas gelée : c'est une ligne à monter.
 #
-# 1.99.1 est la première version stable qui distribue les cibles de l'Apple TV
+# 1.99.1 a été la première version stable à distribuer les cibles de l'Apple TV
 # (`aarch64-apple-tvos`, `aarch64-apple-tvos-sim`). Monter la version : changer
 # `channel`, reconstruire toutes les cibles (`core/tools/build-all.sh`), rejouer
 # les tests (`core/tools/check.sh`). Marche à suivre : `core/README.md`.
 [toolchain]
-channel = "1.99.1"
+channel = "1.100.1"
 profile = "minimal"
 # llvm-tools : `llvm-ar`, sans lequel le SQLite du wasm ne s'archive pas sur macOS.
 components = ["clippy", "rustfmt", "llvm-tools"]
