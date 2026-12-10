@@ -139,14 +139,11 @@ async fn run(handle: WindowHandle<BenchStage>, cx: &mut AsyncApp, report: &mut R
     let (inside, st) = (diag(cx), state(cx));
     let pip = on(handle, cx, |s, _, cx| s.player.read(cx).pip_frame());
     report.fact("fenetre_pip (x, y, largeur, hauteur)", format!("{pip:?}"));
-    // La couche occupe la fenêtre moins son cadre (ombre + liseré) ; Windows : `pip_win.rs`.
-    #[cfg(windows)]
-    let (w, h) = pip.map_or((0.0, 0.0), |f| (f.2, f.3)); // posée à l'échelle : `pip_win_hand.rs`
     #[cfg(not(windows))]
-    let (w, h) = (
-        inside["frame"][2].as_f64().unwrap_or(0.0),
-        inside["frame"][3].as_f64().unwrap_or(0.0),
-    );
+    let side = |i: usize| inside["frame"][i].as_f64().unwrap_or(0.0);
+    #[cfg(windows)]
+    let side = |i: usize| pip.map_or(0.0, |f| [f.0, f.1, f.2, f.3][i]);
+    let (w, h) = (side(2), side(3)); // la couche, cadre ôté ; Windows : posée à l'échelle (`pip_win_hand.rs`)
     let inset = 2.0 * tentacle_gpui_player::pip::geometry::PipFrame::of_platform().inset();
     report.check(
         "la couche remplit la fenêtre PiP, cadre ôté, à la largeur demandée",

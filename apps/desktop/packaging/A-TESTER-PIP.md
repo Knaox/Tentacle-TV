@@ -69,13 +69,15 @@ toutes les 16 ms) ; à chaque pas GPUI refaisait sa chaîne d'échange, mpv la s
 de la fenêtre. Désormais, comme sous Linux, c'est l'IMAGE qui vole : la fenêtre PiP se pose d'un coup, la couche
 DirectComposition passe dans une fenêtre d'envol et le compositeur l'anime lui-même (`video/pip_win_flight.rs`,
 `surface/windows_flight.rs`, règles `pip/win_flight.rs`) ; la couche garde l'échelle du tampon présenté jusqu'au
-suivant (`surface/windows_pose.rs`). Un bord tiré : l'image suit la fenêtre à l'échelle, dans le message même ;
-mpv ne rend à la nouvelle taille qu'au lâcher.
+suivant (`surface/windows_pose.rs`). Tant que l'image est dans la fenêtre PiP, mpv GARDE la taille du lecteur :
+la couche se pose à l'échelle (filtrée) d'un tampon qui ne change pas — sinon, mpv changeant de tampon sur son
+fil, l'image paraissait une ou deux images à la mauvaise échelle (mesuré : 33 à 80 ms). Un bord tiré : l'image
+suit la fenêtre dans le message même.
 
 Mesuré sur la VM (écran 1920 × 1080 à 30 Hz, banc `TENTACLE_PLAYER_BENCH=pip`, Desktop Duplication pour les
 images à l'écran) : l'entrée passe de 9 à 12 images sur 17 à 18 rafraîchissements (trou de 136 à 340 ms, image à
-une autre taille que son tampon 350 à 450 ms) à 13 ou 14 images sur 14 à 15 (trou de 39 à 67 ms, 1 à 5 ms) ; un
-cran de molette et le retour, une image par rafraîchissement. Les prises des bords et un bord tiré sont éprouvés
+une autre taille que son tampon 350 à 450 ms) à une image par rafraîchissement dès le départ de l'envol et 0 ms
+d'image à la mauvaise taille ; de même pour un cran de molette et le retour. Les prises des bords et un bord tiré sont éprouvés
 par messages (`player_bench/pip_win_hand.rs`), PAS encore à la vraie souris — c'est ce qu'il reste à regarder :
 
 | Geste | Attendu |
