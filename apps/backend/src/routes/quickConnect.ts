@@ -7,6 +7,7 @@ import { quickConnectAccountRoutes } from "./quickConnectAccount";
 import { knownServerAddresses, quickConnectFeatures, serverIdentity } from "../quickConnect/quickConnectSettings";
 import { B64URL_32, quickConnectRequests, startQuickConnectSweeper, verifierOf } from "../quickConnect/requestStore";
 import { sealFor } from "../quickConnect/sealing";
+import { forLog } from "../utils/logSafe";
 import {
   QUICK_CONNECT_CODE_TTL_S,
   QUICK_CONNECT_KINDS,
@@ -83,7 +84,7 @@ export const quickConnectRoutes: FastifyPluginAsync = async (app) => {
       clientBucket: client,
     });
     if (!created) return reply.status(429).send(refusal("too_many_requests"));
-    request.log.info(`[quick-connect] demande créée — ${created.kind}, ${created.origin}`);
+    request.log.info(`[quick-connect] demande créée — ${forLog(created.kind)}, ${forLog(created.origin)}`);
     const answer: QuickConnectInitiateReply = {
       code: created.code,
       expiresIn: QUICK_CONNECT_CODE_TTL_S,
@@ -121,7 +122,7 @@ export const quickConnectRoutes: FastifyPluginAsync = async (app) => {
       ...session,
       server: { serverId, reachedAt, addresses: knownServerAddresses({ home, reachedAt }) },
     };
-    request.log.info(`[quick-connect] session remise — ${pending.kind}, ${pending.origin}${pending.key ? ", scellée" : ""}`);
+    request.log.info(`[quick-connect] session remise — ${forLog(pending.kind)}, ${forLog(pending.origin)}${pending.key ? ", scellée" : ""}`);
     if (pending.key) {
       // Une clé donnée : la session ne part JAMAIS en clair (la clé a été éprouvée à la demande).
       const sealed = sealFor(pending.key, Buffer.from(JSON.stringify(delivered), "utf8"));

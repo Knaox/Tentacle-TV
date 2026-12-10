@@ -15,6 +15,7 @@ import { getSeasonEpisodes } from "../services/tmdb/seasonEpisodes";
 import { jellyfinAuthHeaders } from "../services/jellyfinAuth";
 import { fetchSeerrVideos } from "../services/trailers/titleVideos";
 import { titleAllowedFor } from "../services/reco/recoRights";
+import { forLog } from "../utils/logSafe";
 
 // Cache par plateforme : "movies-8" → Set<tmdbId>
 const discoverCache = new Map<string, Set<number>>();
@@ -33,9 +34,9 @@ async function warmPlatform(seerr: { url: string; apiKey: string }, platformId: 
     ]);
     discoverCache.set(`movies-${platformId}`, movies);
     discoverCache.set(`tv-${platformId}`, tv);
-    console.log(`[TMDB] Platform ${platformId}: ${movies.size} movies + ${tv.size} TV (${((Date.now() - start) / 1000).toFixed(1)}s)`);
+    console.log(`[TMDB] Platform ${forLog(platformId)}: ${movies.size} movies + ${tv.size} TV (${((Date.now() - start) / 1000).toFixed(1)}s)`);
   } catch (err) {
-    console.warn(`[TMDB] Failed platform ${platformId}:`, err);
+    console.warn("[TMDB] Failed platform %s:", forLog(platformId), err);
   }
   warmingPlatforms.delete(platformId);
 }

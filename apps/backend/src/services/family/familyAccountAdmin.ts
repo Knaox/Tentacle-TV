@@ -9,6 +9,7 @@ import type { Actor } from "./familyInvitations";
 import { familyUpdate, notifyFamily } from "./familyNotify";
 import { findFamily, fold } from "./familyStore";
 import { readMemberParental } from "./memberParentalStore";
+import { forLog } from "../../utils/logSafe";
 
 /**
  * La fiche « Famille » d'un compte dans l'administration (`/api/admin/family/accounts/:userId`,
@@ -57,8 +58,8 @@ export async function setAccountFamilyRights(admin: Actor, userId: string, patch
   const row = await getPrisma().familyMember.findUnique({ where: { userId: before.userId }, select: { familyId: true } });
   if (row && patch.grantGuestRequests !== undefined) await notifyFamily(row.familyId, await familyGuestIds(row.familyId));
   console.log(
-    `[family] ${admin.username} → droits d'un compte : famille ${rights.createFamily}, invités ${rights.createGuests}, ` +
-      `demandes des invités ${rights.grantGuestRequests ?? "inherit"}`,
+    `[family] ${forLog(admin.username)} → droits d'un compte : famille ${forLog(rights.createFamily)}, invités ${forLog(rights.createGuests)}, ` +
+      `demandes des invités ${forLog(rights.grantGuestRequests ?? "inherit")}`,
   );
   return accountFamilyRights(before.userId);
 }

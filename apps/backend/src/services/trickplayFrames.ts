@@ -30,6 +30,7 @@
 import { decode } from "jpeg-js";
 import { measureCell, type ThumbnailMeasure } from "./tailAnalysis/tailCells";
 import { jellyfinAuthHeaders } from "./jellyfinAuth";
+import { forLog } from "../utils/logSafe";
 
 /** Ce que Jellyfin publie par (source, largeur) dans le champ `Trickplay`. */
 export interface TrickplayInfo {
@@ -171,7 +172,7 @@ export async function collectFrameSamples(request: FrameCollectRequest): Promise
   if (!range) return { samples: [], intervalMs: 0 };
   if (range.truncated) {
     console.info(
-      `[segments] ${request.itemId} : analyse bornée à ${String(MAX_TILES)} planches` +
+      `[segments] ${forLog(request.itemId)} : analyse bornée à ${String(MAX_TILES)} planches` +
         ` — la fin du média n'est pas entièrement lue`,
     );
   }
@@ -188,7 +189,7 @@ export async function collectFrameSamples(request: FrameCollectRequest): Promise
     // vite (le décodage est le poste coûteux) et taperaient le serveur en rafale.
     const raw = await fetchTile(`${base}/${String(tile)}.jpg`, request.apiKey);
     if (raw === null) {
-      console.warn(`[segments] ${request.itemId} : planche ${String(tile)} illisible`);
+      console.warn(`[segments] ${forLog(request.itemId)} : planche ${String(tile)} illisible`);
       continue;
     }
     try {
@@ -197,7 +198,7 @@ export async function collectFrameSamples(request: FrameCollectRequest): Promise
         ...sampleTile(image.data, image.width, image.height, picked.info, tile, lastFrame),
       );
     } catch {
-      console.warn(`[segments] ${request.itemId} : planche ${String(tile)} indécodable`);
+      console.warn(`[segments] ${forLog(request.itemId)} : planche ${String(tile)} indécodable`);
     }
     // Une planche de 3200 × 1800 pixels décodée pèse ~23 Mo. Elle est relâchée
     // à chaque tour : `samples` ne retient que quatre nombres par vignette.

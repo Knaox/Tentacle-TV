@@ -28,6 +28,7 @@ import { orderSubtitles } from "../services/trailers/trailerSubtitles";
 import { isDailymotionId, isYouTubeId, refOfQuery, refPathSegment, type VideoRef } from "../services/trailers/videoRef";
 import { deliveryOfQuery, refForDelivery } from "../services/trailers/open/delivery";
 import { refreshTitleLanguage } from "../services/reco/titleLanguage";
+import { forLog } from "../utils/logSafe";
 
 /** L'issue d'une lecture, telle que le lecteur la rend (`reportTrailerOutcome`) : `ytId` OU `dmId`. */
 const OUTCOME = z.object({
@@ -176,9 +177,9 @@ export async function trailerRoutes(app: FastifyInstance) {
     const parsed = OUTCOME.safeParse(request.body);
     if (!parsed.success) return reply.status(400).send({ error: "invalid report" });
     const { ok, ms, reason } = parsed.data;
-    const video = parsed.data.ytId ?? `dm:${parsed.data.dmId}`;
-    if (ok) console.log(`[trailers] ${video} : première image en ${ms} ms`);
-    else console.warn(`[trailers] ${video} : échec de lecture après ${ms} ms (${reason ?? "sans raison"})`);
+    const video = forLog(parsed.data.ytId ?? `dm:${parsed.data.dmId}`);
+    if (ok) console.log(`[trailers] ${video} : première image en ${forLog(ms)} ms`);
+    else console.warn(`[trailers] ${video} : échec de lecture après ${forLog(ms)} ms (${forLog(reason ?? "sans raison")})`);
     return reply.status(204).send();
   });
 }

@@ -16,6 +16,7 @@
 
 import type { TailVerdict } from "../../playback/tailVerdict";
 import { getPrisma, hasPrisma } from "../db";
+import { forLog } from "../../utils/logSafe";
 
 /**
  * Monter ce numéro périme toutes les lignes. Il prend la suite de
@@ -67,7 +68,7 @@ export async function storeTailVerdict(itemId: string, runtimeMs: number, verdic
   } catch (error) {
     // Une base indisponible ne fait pas tomber une analyse qui, elle, a abouti :
     // elle sera refaite au prochain lancement.
-    console.warn(`[fin] ${itemId} : verdict non enregistré (${String(error)})`);
+    console.warn(`[fin] ${forLog(itemId)} : verdict non enregistré (${String(error)})`);
   }
 }
 

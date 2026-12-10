@@ -26,6 +26,7 @@ import { readPickerPreference, writePickerPreference } from "./familyPickerPrefe
 import { manageUntilAtOpen, unavailableFor, visibleProfiles } from "./familyTv";
 import { syncGuestPolicy } from "./guestPolicySync";
 import { syncMemberParental } from "./memberParentalSync";
+import { forLog } from "../../utils/logSafe";
 
 /**
  * « Qui regarde ? » sur le BUREAU (docs/FAMILLE.md, « Le bureau ») — joué
@@ -171,6 +172,6 @@ export async function setPickerPreference(caller: PickerCaller, body: SetPickerP
   if (await isReviewAccount(caller.userId)) throw new FamilyFailure("family.review_account", "Compte de démonstration");
   const preference = await writePickerPreference(caller.userId, body.platform, body.atLaunch);
   familyUpdate([caller.userId], "family");
-  console.log(`[family] « Qui regarde ? » au lancement (${body.platform}) : ${body.atLaunch ? "oui" : "non"}`);
+  console.log(`[family] « Qui regarde ? » au lancement (${forLog(body.platform)}) : ${body.atLaunch ? "oui" : "non"}`);
   return preference;
 }
