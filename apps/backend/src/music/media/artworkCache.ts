@@ -11,7 +11,7 @@
  */
 
 import { mkdir, readdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
 import { DATA_ROOT } from "../../services/dataDir";
 import { jfRaw, q } from "../jellyfin/musicJellyfin";
 
@@ -38,7 +38,10 @@ function fileOf(id: string, tag: string, size: number): string | null {
   const safeTag = tag.replace(/[^A-Za-z0-9]/g, "").slice(0, 64);
   if (!CACHE_ID.test(id) || !safeTag || !ARTWORK_SIZES.includes(size as (typeof ARTWORK_SIZES)[number])) return null;
   const file = resolve(DIR, `${id}-${safeTag}-${size}.jpg`);
-  return dirname(file) === DIR ? file : null;
+  // Revérifié sur le chemin lui-même : il est DANS le dossier du cache, à sa racine.
+  if (!file.startsWith(`${DIR}${sep}`)) return null;
+  if (dirname(file) !== DIR) return null;
+  return file;
 }
 
 async function prune(): Promise<void> {

@@ -116,17 +116,21 @@ export function registerPluginInstalledRoutes(admin: FastifyInstance): void {
       // Une version que la source ne publie plus (catalogue relu entre-temps)
       // enregistrait jusqu'ici un plugin SANS fichiers, sous son identifiant.
       if (!reg) return reply.status(404).send({ message: "This plugin version is no longer published by the source" });
-      console.log("[plugin-install]", { pluginId: body.pluginId, version: body.version, downloadUrl: reg.downloadUrl, checksum: reg.checksum });
+      // Ce qui touche le disque (dossier, liste des installés) vient du CATALOGUE et de la source
+      // enregistrée — égaux à la demande, vérifiés ci-dessus —, jamais des chaînes reçues du
+      // client ; `isValidPluginId` revalide l'identifiant en aval.
+      const id = reg.pluginId;
+      console.log("[plugin-install]", { pluginId: id, version: body.version, downloadUrl: reg.downloadUrl, checksum: reg.checksum });
       if (reg.downloadUrl) {
-        const archive = await downloadPlugin(body.pluginId, reg.downloadUrl, reg.checksum);
+        const archive = await downloadPlugin(id, reg.downloadUrl, reg.checksum);
         console.log("[plugin-install] downloaded to:", archive);
-        await extractPlugin(archive, body.pluginId);
+        await extractPlugin(archive, id);
         console.log("[plugin-install] extracted OK");
       }
 
       const plugin: InstalledPlugin = {
-        id: randomUUID(), pluginId: body.pluginId, sourceId: body.sourceId,
-        name: reg.name || body.pluginId, version: body.version, enabled: true, config: {},
+        id: randomUUID(), pluginId: id, sourceId: source.id,
+        name: reg.name || id, version: reg.version, enabled: true, config: {},
         installedAt: new Date().toISOString(),
       };
       // Ce que le manifeste pose d'office (`configDefaults`) : l'extension marche sans un geste.
@@ -137,7 +141,7 @@ export function registerPluginInstalledRoutes(admin: FastifyInstance): void {
       saveInstalled(installed);
       // Un module isolé démarre tout de suite, sans redémarrage (plugins/runtime/).
       await syncIsolatedPlugins();
-      const restart = pluginHasServerModule(body.pluginId);
+      const restart = pluginHasServerModule(id);
       if (restart) requestServerRestart(`Plugin « ${plugin.name} » installé`);
       return { ...plugin, ...restartInfo(restart) };
     } catch (err) {
