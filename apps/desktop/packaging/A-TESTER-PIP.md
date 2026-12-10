@@ -17,7 +17,7 @@ suivant, même après relance, s'ouvre à cette taille.
 |---|---|---|
 | Linux | superposition `layer-shell` : ni bordure ni redimensionnement du compositeur ; la molette seule, 7 % par cran, rien pour la signaler | poignée à nous : les deux bords d'en face du coin tenu et leur coin ; molette à 10 % |
 | macOS | GPUI ne pose le masque `Resizable` que sur une fenêtre à barre de titre ; le masque ajouté ensuite (3 déc.) n'offrait toujours aucun bord (vague 4K) | poignée à nous, comme Linux : les deux bords d'en face du coin tenu (4 déc.) |
-| Windows | l'appui sur la bande de 6 DIP passait par GPUI, qui le remettait à la vue ; elle lançait le glisser de la fenêtre, dont `ReleaseCapture` annulait le redimensionnement : la fenêtre se DÉPLAÇAIT | l'appui sur un bord va droit au système ; la garde `WM_SIZING` applique la règle commune |
+| Windows | l'appui sur la bande de 6 DIP passait par GPUI, qui le remettait à la vue ; elle lançait le glisser de la fenêtre, dont `ReleaseCapture` annulait le redimensionnement : la fenêtre se DÉPLAÇAIT ; puis (1.50.0, retour de Damien) une bande de 6 DIP et des coins de 6 × 6, difficiles à saisir | l'appui sur un bord va droit au système ; la garde `WM_SIZING` applique la règle commune ; depuis la 1.51.0, une bande de 8 DIP et des coins de 28 DIP le long des bords (`pip/win_grips.rs`) ; ancrée, seuls les bords d'en face du coin tenu |
 
 ## macOS — ANCRÉ dans la fenêtre (4 déc. 2026, vague 4K : K-8, K-9, K-10)
 
@@ -61,7 +61,33 @@ pointeur d'écran factice) — jamais à la main sur l'écran. À regarder :
 
 À surveiller dans le journal : « RefCell already borrowed » (défaut E-1).
 
-## Windows (non éprouvé, non compilé ici)
+## Windows — la transition et les bords (10 déc. 2026, 1.51.0)
+
+Retour de Damien sur la 1.50.0 (paquet du Store) : l'entrée en PiP et le retour saccadaient, et la fenêtre PiP
+se redimensionnait mal. Cause : la FENÊTRE se déplaçait et changeait de taille image par image (`SetWindowPos`
+toutes les 16 ms) ; à chaque pas GPUI refaisait sa chaîne d'échange, mpv la sienne, et l'image n'avait pas la taille
+de la fenêtre. Désormais, comme sous Linux, c'est l'IMAGE qui vole : la fenêtre PiP se pose d'un coup, la couche
+DirectComposition passe dans une fenêtre d'envol et le compositeur l'anime lui-même (`video/pip_win_flight.rs`,
+`surface/windows_flight.rs`, règles `pip/win_flight.rs`) ; la couche garde l'échelle du tampon présenté jusqu'au
+suivant (`surface/windows_pose.rs`). Un bord tiré : l'image suit la fenêtre à l'échelle, dans le message même ;
+mpv ne rend à la nouvelle taille qu'au lâcher.
+
+Mesuré sur la VM (écran 1920 × 1080 à 30 Hz, banc `TENTACLE_PLAYER_BENCH=pip`, Desktop Duplication pour les
+images à l'écran) : l'entrée passe de 9 à 12 images sur 17 à 18 rafraîchissements (trou de 136 à 340 ms, image à
+une autre taille que son tampon 350 à 450 ms) à 13 ou 14 images sur 14 à 15 (trou de 39 à 67 ms, 1 à 5 ms) ; un
+cran de molette et le retour, une image par rafraîchissement. Les prises des bords et un bord tiré sont éprouvés
+par messages (`player_bench/pip_win_hand.rs`), PAS encore à la vraie souris — c'est ce qu'il reste à regarder :
+
+| Geste | Attendu |
+|---|---|
+| Réduire (bouton PiP) | l'image glisse du lecteur à son coin, sans saut ni image écrasée ; la fenêtre PiP n'apparaît qu'à l'arrivée |
+| Revenir au lecteur | l'image regagne sa place et la page du lecteur paraît dessous, sans éclair noir |
+| Survoler le bord gauche ou le haut (ancrée) | flèches du système sur 8 DIP ; le coin haut-gauche sur 28 DIP le long de chaque bord |
+| Survoler un bord, flottante | les quatre bords et les quatre coins |
+| Tirer un bord ou un coin | l'image suit la main sans retard ni bandes ; nette au lâcher |
+| Molette | 10 % par cran, l'image glisse |
+
+## Windows — le reste (non éprouvé)
 
 **Vague 4K (4 déc.) — ce qui change, ce qui reste.** Les deux icônes (K-9) sont là (vue commune), et la bande de
 titre de la fenêtre PiP est déclarée à l'app (`app_owns_titlebar_drag`, sans effet connu sous Windows). Le reste
@@ -84,7 +110,7 @@ Jusque-là, sous Windows : ancrée = le coin bas-droit de l'app, immobile ; dét
 
 | Geste | Attendu |
 |---|---|
-| Survoler un bord (6 DIP) ou un coin | flèches de redimensionnement du système |
+| Survoler un bord (8 DIP) ou un coin (28 DIP) | flèches de redimensionnement du système |
 | Tirer un bord latéral | la largeur mène, la hauteur suit ; le bord d'en face ne bouge pas |
 | Tirer le haut ou le bas | la hauteur mène |
 | Tirer un coin | la plus grande des deux demandes mène : la fenêtre rejoint la main sur un axe, sans saut |
