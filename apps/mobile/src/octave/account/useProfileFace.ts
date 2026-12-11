@@ -39,10 +39,12 @@ export function useProfileFace(): ProfileFace {
 
   const serverUrl = storage.getItem("tentacle_server_url") ?? "";
   const userId = user?.Id ?? null;
-  const tag = photoTagFor(userId, user?.PrimaryImageTag ?? null);
+  const storedTag = user?.PrimaryImageTag ?? null;
+  const tag = photoTagFor(userId, storedTag);
   const photo = userId ? profilePhotoUrl(serverUrl, userId, tag) : null;
   const fallback = offline || (photo !== null && failed === photo);
-  const cached = useMemo(() => (userId && fallback ? cachedAvatarUri(userId) : null), [userId, fallback]);
+  // La copie de l'étiquette STOCKÉE : celle d'une photo changée ou retirée n'existe pas.
+  const cached = useMemo(() => (userId && fallback ? cachedAvatarUri(userId, storedTag) : null), [userId, storedTag, fallback]);
   const onError = useCallback(() => {
     if (!fallback) setFailed(photo);
   }, [fallback, photo]);

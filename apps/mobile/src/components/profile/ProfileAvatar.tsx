@@ -58,7 +58,8 @@ export function ProfileAvatar({ user, initial }: Props) {
   // déconnecté. En ligne sans étiquette, c'est l'initiale : la photo a été
   // retirée, et la copie locale le sera à la prochaine synchronisation.
   const fallback = offline || (photoUrl !== null && failedUrl === photoUrl);
-  const cachedUri = useMemo(() => (userId && fallback ? cachedAvatarUri(userId) : null), [userId, fallback]);
+  // La copie de l'étiquette STOCKÉE : celle d'une photo changée ou retirée n'existe pas.
+  const cachedUri = useMemo(() => (userId && fallback ? cachedAvatarUri(userId, storedTag) : null), [userId, storedTag, fallback]);
   const shownUri = fallback ? cachedUri : photoUrl;
   // Une photo gardée tronquée par le cache disque se répare au chargement (`useCachedPhotoRepair`).
   const repair = useCachedPhotoRepair(fallback ? null : photoUrl);
