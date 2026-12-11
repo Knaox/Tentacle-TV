@@ -5,6 +5,7 @@
 //! Un contrôle qui échoue APRÈS un manifeste vérifié ne l'efface pas (rien ne change
 //! hors ligne) ; le manifeste, lui, ne survit pas au lancement.
 
+use super::beta::{BETA, CHANNEL_KEY, chosen_channel};
 use super::manifest::{Manifest, parse_manifest};
 use super::memory::{DeviceMemory, MEMORY_KEY, QUIET_KEY, quiet_on};
 use super::rule::{Device, FeedReading, InstallChannel, Phase, RuleInput, Verdict, decide};
@@ -89,6 +90,11 @@ impl Session {
             last_check: self.last_check,
             rolled_back: &self.rolled_back,
             quiet: self.quiet,
+            beta_offered: self.started.as_ref().is_some_and(|started| started.beta_offered),
+            beta: self
+                .started
+                .as_ref()
+                .is_some_and(|started| started.feed_channel == BETA),
         })
     }
 
@@ -106,6 +112,11 @@ impl Session {
         AppUpdatePlan {
             prepare: self.started.as_ref().filter(|_| verdict.prepare).and_then(asset),
             install_on_quit: verdict.install_on_quit,
+            feed_channel: self
+                .started
+                .as_ref()
+                .map(|started| started.feed_channel.clone())
+                .unwrap_or_default(),
         }
     }
 
@@ -150,10 +161,12 @@ pub(super) async fn persist(context: &CoreContext) {
     let _ = context.services.store.set(MEMORY_KEY, &text).await;
 }
 
-pub async fn start(context: &CoreContext, started: Started) -> AppUpdatePlan {
+pub async fn start(context: &CoreContext, mut started: Started) -> AppUpdatePlan {
     let store = &context.services.store;
     let memory = DeviceMemory::read(store.get(MEMORY_KEY).await.ok().flatten().as_deref());
     let quiet = quiet_on(store.get(QUIET_KEY).await.ok().flatten().as_deref());
+    let chosen = store.get(CHANNEL_KEY).await.ok().flatten();
+    started.feed_channel = chosen_channel(&started.feed_channel, started.beta_offered, chosen.as_deref());
     context.with_state(|session: &mut Session| {
         *session = Session {
             started: Some(started),

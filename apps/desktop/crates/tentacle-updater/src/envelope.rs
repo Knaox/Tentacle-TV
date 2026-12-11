@@ -29,6 +29,7 @@ impl EnvelopeError {
     }
 }
 
+#[derive(Clone)]
 pub struct TrustedKey {
     pub id: String,
     pub key: PublicKey,

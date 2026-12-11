@@ -232,6 +232,14 @@ impl Driver {
     pub(super) async fn command(&mut self, command: AppUpdateCommand) {
         match command {
             AppUpdateCommand::Check => self.check(),
+            // « Recevoir les versions bêta » changé : le flux frère, relu tout de suite (le moteur attend).
+            AppUpdateCommand::Channel { channel } => {
+                if let Some(feed) = self.feed.sibling(&channel) {
+                    eprintln!("[update] canal {channel}");
+                    self.feed = std::sync::Arc::new(feed);
+                }
+                self.check();
+            }
             AppUpdateCommand::Retry => self.retry(),
             // Un banc (flux en boucle locale) note la fiche au lieu d'ouvrir la boutique.
             AppUpdateCommand::Open { url } if self.feed.local => super::bench_files::record_open(&self.state_dir, &url),

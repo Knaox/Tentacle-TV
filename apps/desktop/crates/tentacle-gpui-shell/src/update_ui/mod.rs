@@ -24,20 +24,17 @@ mod notice;
 mod server_notice;
 pub(crate) mod settle;
 mod skin;
+mod switches;
 mod words;
 
 use std::time::Duration;
 
-use gpui::{
-    AnyElement, App, AppContext as _, Context, FocusHandle, IntoElement, ParentElement as _, Render, Styled as _,
-    Subscription, Window, div,
-};
+use gpui::{AnyElement, App, AppContext as _, Context, FocusHandle, IntoElement, Render, Subscription, Window, div};
 use tentacle_client::{
     AppUpdateAction, AppUpdateAnswer, AppUpdateButton, AppUpdateEvent, AppUpdateIntent, AppUpdatePhase,
     AppUpdatePrompt, AppUpdateView, Event,
 };
-use tentacle_gpui_kit::components::Switch;
-use tentacle_gpui_kit::{engine, layers, route, settings_slot};
+use tentacle_gpui_kit::{engine, layers, route};
 
 /// Ce qu'on laisse VOIR de l'installation avant que l'app ne se relance : la copie est déjà
 /// préparée et vérifiée, la poser prend moins d'une seconde.
@@ -77,25 +74,9 @@ pub fn install(cx: &mut App) {
     });
     // L'avis « serveur Tentacle à mettre à jour » (H-23), dans la même peau.
     server_notice::install(cx);
-    // H-21 : l'interrupteur « Ne plus m'informer des mises à jour » de Réglages › Cet appareil. Allumé :
-    // seules les importantes et les obligatoires s'annoncent (règle du moteur, `app_update/rule.rs`).
-    // Montré dès que le moteur répond : tout paquet livré a son flux, et l'app d'essai (sans flux) doit
-    // pouvoir le régler.
+    // Les interrupteurs de Réglages › Cet appareil (« Ne plus m'informer », « versions bêta »).
     let weak = cx.global::<demo::Handle>().0.clone();
-    settings_slot::provide(cx, "appUpdateQuiet.trailing", move |_, cx| {
-        let view = weak.upgrade()?.read(cx).view.clone()?;
-        let quiet = view.quiet;
-        Some(
-            div()
-                .relative()
-                .children(tentacle_gpui_kit::bench::probe("appUpdateQuiet"))
-                .child(
-                    Switch::new("appUpdateQuiet", quiet)
-                        .on_change(|on, _, cx| act(AppUpdateAction::SetQuiet { on }, cx)),
-                )
-                .into_any_element(),
-        )
-    });
+    switches::provide(cx, weak);
 }
 
 impl UpdateLayer {

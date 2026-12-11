@@ -52,6 +52,7 @@ mod still_watching;
 mod track_names;
 mod up_next;
 mod up_next_preview;
+mod update_rows;
 
 use gpui::AppContext;
 use tentacle_gpui_kit::route;

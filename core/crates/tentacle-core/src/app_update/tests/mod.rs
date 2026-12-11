@@ -4,6 +4,7 @@
 //! le numéro de build compte (`dev_builds`), son build OBLIGATOIRE (`dev_mandatory`), et les
 //! builds de test d'Apple (`testflight`).
 
+mod beta_channel;
 mod cases;
 mod desk;
 mod dev_builds;

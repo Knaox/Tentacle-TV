@@ -49,6 +49,12 @@ pub struct AppUpdateView {
     pub rolled_back: String,
     /// « Ne plus m'informer des mises à jour ».
     pub quiet: bool,
+    /// Le choix « Recevoir les versions bêta » est offert à cette installation (`beta.rs`).
+    #[serde(default)]
+    pub beta_offered: bool,
+    /// Le flux lu est celui des versions bêta.
+    #[serde(default)]
+    pub beta: bool,
     /// Le code de la règle (journaux, bancs).
     #[serde(deserialize_with = "crate::wire::fixed")]
     pub code: crate::wire::FixedStr,
@@ -70,6 +76,8 @@ pub struct ViewInput<'a> {
     pub last_check: &'static str,
     pub rolled_back: &'a str,
     pub quiet: bool,
+    pub beta_offered: bool,
+    pub beta: bool,
 }
 
 fn check_of(input: &ViewInput<'_>) -> &'static str {
@@ -118,6 +126,8 @@ pub fn view_of(input: &ViewInput<'_>) -> AppUpdateView {
         check: check_of(input),
         rolled_back: input.rolled_back.to_owned(),
         quiet: input.quiet,
+        beta_offered: input.beta_offered,
+        beta: input.beta,
         code: verdict.reason,
     }
 }

@@ -14,6 +14,7 @@
 //! un PLAN ; les ÉCRANS lisent la vue et disent le geste de l'utilisateur. Le moteur ne
 //! touche ni au réseau ni au disque pour une mise à jour.
 
+pub mod beta;
 mod gestures;
 pub mod kinds;
 pub mod manifest;
@@ -83,6 +84,8 @@ pub enum AppUpdateAction {
     DismissRollback,
     /// Le réglage « Ne plus m'informer des mises à jour ».
     SetQuiet { on: bool },
+    /// « Recevoir les versions bêta » : lire le flux `beta` au lieu du flux `stable` (`beta.rs`).
+    SetBeta { on: bool },
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -99,6 +102,9 @@ pub enum AppUpdateIntent {
         platform_key: String,
         install: InstallChannel,
         enabled: bool,
+        /// Le flux compilé a un frère (`stable` ↔ `beta`) : l'appareil peut choisir (`beta.rs`).
+        #[serde(default)]
+        beta_offered: bool,
     },
     /// Le pilote a contrôlé le flux.
     Feed {
@@ -141,6 +147,10 @@ pub struct AppUpdatePlan {
     pub prepare: Option<AppUpdateAsset>,
     /// Poser la copie préparée à la fermeture, sans bruit.
     pub install_on_quit: bool,
+    /// Le canal du flux à lire (le compilé, ou le choix de l'appareil : `beta.rs`) ; vide : avant
+    /// le démarrage.
+    #[serde(default)]
+    pub feed_channel: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -167,6 +177,8 @@ pub enum AppUpdateCommand {
     Apply { route: String },
     /// Ouvrir une page hors de l'app (fiche de boutique, téléchargement, nouveautés).
     Open { url: String },
+    /// Lire désormais le flux de ce canal (« beta » ou « stable »), et le relire tout de suite.
+    Channel { channel: String },
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -202,9 +214,11 @@ pub async fn handle(context: &CoreContext, intent: AppUpdateIntent) -> Result<Ap
             platform_key,
             install,
             enabled,
+            beta_offered,
         } => {
             let started = session::Started::new(&current, current_build, feed_channel, platform_key, install, enabled)
-                .ok_or(Refusal("bad_version"))?;
+                .ok_or(Refusal("bad_version"))?
+                .offering_beta(beta_offered);
             AppUpdateAnswer::Start(session::start(context, started).await)
         }
         AppUpdateIntent::Feed { reading } => AppUpdateAnswer::Feed(session::feed(context, reading).await),

@@ -148,20 +148,9 @@ impl SettingsPage {
                     .into_iter()
                     .map(|entry| self.row(here, entry, only, window, cx))
                     .collect();
-                // H-21 (`erreurs`) : « Ne plus m'informer des mises à jour », HORS catalogue (il est tenu à
-                // l'identique du web, qui n'a pas ce réglage), dans « Cet appareil » à côté de « Vider le
-                // cache ». Son interrupteur vient de la coquille (`update_ui`).
-                if found.entries.iter().any(|entry| entry.id == "clearCache")
-                    && let Some(toggle) = settings_slot::render("appUpdateQuiet.trailing", window, cx)
-                {
-                    rows.push(SettingRow {
-                        id: "appUpdateQuiet".to_owned(),
-                        label: t!("appUpdate:quietLabel").into(),
-                        description: t!("appUpdate:quietDescription").into(),
-                        scope: (only != Some("device")).then(|| "device".to_owned()),
-                        trailing: Some(toggle),
-                        control: None,
-                    });
+                // Les mises à jour du bureau, à côté de « Vider le cache » (`update_rows`).
+                if found.entries.iter().any(|entry| entry.id == "clearCache") {
+                    rows.extend(super::update_rows::rows(only, window, cx));
                 }
                 let fold = (!folded.is_empty()).then(|| {
                     let names: Vec<String> = folded

@@ -67,6 +67,8 @@
 "about:tentacleLicense":"Tentacle TV {{version}} — © 2026 Damien Rouge. Free software: you can redistribute it and/or modify it under the terms of the GNU Affero General Public License v3.0 or later, with the additional permissions of LICENSE-EXCEPTIONS. It comes with ABSOLUTELY NO WARRANTY. Versions released before 7 October 2026 remain under the MIT License.",
 "about:thirdPartyTitle":"Third-party components",
 "about:title":"About",
+"about:updatesBetaDescription":"Test versions reach this app before everyone else; they may still have flaws. When off, the app only offers versions released to everyone.",
+"about:updatesBetaLabel":"Get beta versions",
 "about:version":"Version {{version}}",
 "about:versionBuild":"Version {{version}} (build {{build}})",
 "about:whatsNewAgain":"See what's new again",

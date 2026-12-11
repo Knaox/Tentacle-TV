@@ -45,6 +45,9 @@ fn press(session: &mut Session, verdict: &Verdict, route: &str) -> Option<AppUpd
 
 pub async fn act(context: &CoreContext, action: AppUpdateAction) -> AppUpdateView {
     let now = now_seconds(context);
+    if let AppUpdateAction::SetBeta { on } = action {
+        super::beta::set_beta(context, on).await;
+    }
     if let AppUpdateAction::SetQuiet { on } = action {
         let store = &context.services.store;
         let written = if on {

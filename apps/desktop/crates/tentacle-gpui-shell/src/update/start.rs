@@ -71,6 +71,7 @@ pub async fn drive(
                 why: "disabled".to_owned(),
             },
             enabled: false,
+            beta_offered: false,
         };
         let _ = client.ask(off).await;
         return;
@@ -122,10 +123,18 @@ pub async fn drive(
         platform_key: here.platform_key.clone(),
         install: here.channel.clone(),
         enabled: true,
+        beta_offered: feed.offers_beta(),
     };
-    if client.ask(start).await.is_err() {
+    let Ok(started) = client.ask(start).await else {
         return;
-    }
+    };
+    // « Recevoir les versions bêta » : le moteur dit quel flux lire (le compilé, ou son frère).
+    let feed = match started {
+        AppUpdateAnswer::Start(plan) if plan.feed_channel != feed.channel => {
+            feed.sibling(&plan.feed_channel).unwrap_or(feed)
+        }
+        _ => feed,
+    };
     // Le NOM de la sortie en service, tel que le moteur nomme celles qu'il fait préparer : la
     // version, build compris sur le canal `dev` (« 1.50.0+1538123 ») — la période d'essai s'y fie.
     let current =

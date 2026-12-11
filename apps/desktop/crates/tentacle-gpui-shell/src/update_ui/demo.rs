@@ -57,6 +57,8 @@ fn base() -> AppUpdateView {
         check: "ok",
         rolled_back: String::new(),
         quiet: false,
+        beta_offered: false,
+        beta: false,
         code: "",
     }
 }

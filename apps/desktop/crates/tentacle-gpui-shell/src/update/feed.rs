@@ -26,6 +26,7 @@ const MAX_FEED_BYTES: usize = 1 << 20;
 pub const DEFAULT_LISTING: &str =
     "https://raw.githubusercontent.com/Knaox/Tentacle-TV/main/updates/store-versions.json";
 
+#[derive(Clone)]
 pub struct Feed {
     pub url: String,
     pub channel: String,
@@ -34,6 +35,31 @@ pub struct Feed {
     pub local: bool,
     /// La liste publique des boutiques, lue telle quelle (aucune clé) : boutique seulement.
     pub listing: bool,
+}
+
+/// Les deux canaux de LIVRAISON : leurs flux sont frères (`updates/desktop/<canal>.json`).
+const RELEASE_CHANNELS: [&str; 2] = ["stable", "beta"];
+
+impl Feed {
+    /// « Recevoir les versions bêta » s'offre à cette installation : son flux a un frère (pur).
+    pub fn offers_beta(&self) -> bool {
+        self.sibling("beta").is_some()
+    }
+
+    /// Le flux du canal `channel`, à côté de celui-ci : `…/stable.json` ↔ `…/beta.json`, mêmes clés
+    /// (pur). Ni le canal `dev`, ni la liste des boutiques, ni une adresse d'une autre forme n'en ont.
+    pub fn sibling(&self, channel: &str) -> Option<Feed> {
+        let release = |name: &str| RELEASE_CHANNELS.contains(&name);
+        if self.listing || !release(channel) || !release(&self.channel) {
+            return None;
+        }
+        let base = self.url.strip_suffix(&format!("/{}.json", self.channel))?;
+        Some(Feed {
+            url: format!("{base}/{channel}.json"),
+            channel: channel.to_owned(),
+            ..self.clone()
+        })
+    }
 }
 
 /// Le flux d'après ce qui est compilé (pur) ; `None` : moteur éteint.
@@ -202,6 +228,34 @@ mod tests {
         assert_eq!((bench.channel.as_str(), bench.local), ("beta", true));
         // Jamais de http hors de la boucle locale.
         assert!(feed_from(Some("http://example.org/f.json"), Some(KEY), Some(KEY), None).is_none());
+    }
+
+    #[test]
+    fn a_release_feed_has_a_beta_sibling_and_nothing_else_does() {
+        let base = "https://raw.githubusercontent.com/Knaox/Tentacle-TV/main/updates/desktop";
+        let stable = feed_from(Some(&format!("{base}/stable.json")), Some(KEY), None, None).expect("allumé");
+        let beta = stable.sibling("beta").expect("le frère");
+        assert_eq!(
+            (beta.url.clone(), beta.channel.as_str()),
+            (format!("{base}/beta.json"), "beta")
+        );
+        assert_eq!((beta.keys.len(), beta.local), (1, false), "mêmes clés, même réseau");
+        assert_eq!(
+            beta.sibling("stable").map(|f| f.url),
+            Some(format!("{base}/stable.json"))
+        );
+        assert!(stable.offers_beta() && beta.offers_beta());
+        // Le canal `dev` (un asset de Release), une adresse d'une autre forme, la liste : aucun frère.
+        let dev = "https://github.com/Knaox/Tentacle-TV/releases/download/desktop-dev/dev.json";
+        assert!(
+            !feed_from(Some(dev), Some(KEY), None, Some("dev"))
+                .expect("dev")
+                .offers_beta()
+        );
+        let odd = feed_from(Some("https://example.org/f.json"), Some(KEY), None, None).expect("allumé");
+        assert!(!odd.offers_beta());
+        assert!(stable.sibling("dev").is_none());
+        assert!(!listing_from(Some("mac-app-store"), None).expect("liste").offers_beta());
     }
 
     #[test]

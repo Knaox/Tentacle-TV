@@ -149,6 +149,8 @@ mod tests {
             check,
             rolled_back: String::new(),
             quiet: false,
+            beta_offered: false,
+            beta: false,
             code: "",
         }
     }

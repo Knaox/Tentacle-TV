@@ -13,6 +13,8 @@ pub struct Started {
     pub(super) platform_key: String,
     pub(super) install: InstallChannel,
     pub(super) enabled: bool,
+    /// Le choix « versions bêta » est offert (`beta.rs`).
+    pub(super) beta_offered: bool,
 }
 
 impl Started {
@@ -31,7 +33,14 @@ impl Started {
             platform_key,
             install,
             enabled,
+            beta_offered: false,
         })
+    }
+
+    /// Le pilote dit si le flux compilé a un frère (`stable` ↔ `beta`).
+    pub fn offering_beta(mut self, offered: bool) -> Self {
+        self.beta_offered = offered && self.enabled;
+        self
     }
 
     /// Le nom de la sortie en service (« 1.50.0 », ou « 1.50.0+1538123 » sur le canal `dev`).

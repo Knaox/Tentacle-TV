@@ -69,4 +69,7 @@ export default {
   licenseTextDesktop: "The desktop player embeds mpv and FFmpeg, with no GPL component: on macOS under LGPL v2.1+ (separate, replaceable dynamic libraries in the app bundle), on Windows under LGPL v3+ (libmpv-2.dll), on Linux our libmpv under LGPL v2.1+, linked against the distribution's FFmpeg. The shell is built on the Chromium Embedded Framework (BSD); Chromium's notices ship with the app (CREDITS-Chromium.html).",
   // Un texte de licence qu'aucun composant tiers ne porte : celui de Tentacle lui-même.
   licenseTentacle: "Tentacle TV's own licence",
+  // Bureau (paquets Linux à flux signé) : lire le flux `beta` au lieu du flux `stable`.
+  updatesBetaLabel: "Get beta versions",
+  updatesBetaDescription: "Test versions reach this app before everyone else; they may still have flaws. When off, the app only offers versions released to everyone.",
 } as const;
