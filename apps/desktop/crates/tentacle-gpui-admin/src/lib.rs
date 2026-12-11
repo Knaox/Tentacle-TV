@@ -12,6 +12,7 @@ mod downloads;
 mod empty;
 mod family;
 mod form;
+mod impersonation_pill;
 mod invites;
 mod kit;
 mod metadata;
@@ -58,6 +59,7 @@ fn allowed(cx: &App) -> Option<bool> {
 /// Branche la crate dans l'app (routes, raccourcis, globaux) : appelée une fois par le binaire.
 pub fn init(cx: &mut App) {
     tickets::init(cx);
+    impersonation_pill::install(cx);
     // Un compte qui n'est pas administrateur (ou une session directe) : l'accueil (`<Navigate to="/" />`).
     route::add_guard(cx, |route: &Route, cx: &App| {
         let admin = route.path == "/admin" || route.path.starts_with("/admin/");
