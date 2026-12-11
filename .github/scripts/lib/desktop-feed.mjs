@@ -107,11 +107,11 @@ function commonProblems({ level, mandatoryBelow, allowLowerFloor, version, previ
   return problems;
 }
 
-/** Ce que le canal de développement exige en plus : un build qui monte, ni plancher de version. */
-function devProblems({ build, level, mandatoryBelow, previous }) {
+/** Ce que le canal de développement exige en plus : un build qui monte (ou sa relance vérifiée), ni plancher de version. */
+function devProblems({ build, level, mandatoryBelow, previous, completes }) {
   const problems = [];
   if (!isBuild(build)) problems.push(`canal dev : numéro de build « ${build ?? ''} » absent ou mal formé (un entier positif)`);
-  else if (isBuild(previous?.build) && build <= previous.build) {
+  else if (isBuild(previous?.build) && (build < previous.build || (build === previous.build && completes !== true))) {
     problems.push(`canal dev : le build ${build} ne dépasse pas celui en service (${previous.build}) : aucune app ne le prendrait`);
   }
   // « Important » ne parle que d'une version ; un build est obligatoire par le plancher des builds.
@@ -128,6 +128,7 @@ function devProblems({ build, level, mandatoryBelow, previous }) {
  * @param {string} p.version         la version livrée (X.Y.Z)
  * @param {string} p.channel         « stable », « beta », ou « dev » (le build y compte)
  * @param {number} [p.build]         le numéro de build du paquet — canal dev : obligatoire, strictement croissant
+ *                                   (sauf `completes` : la relance du build en service, déjà vérifiée)
  * @param {string} p.level           normal · important · mandatory
  * @param {string} [p.mandatoryBelow] plancher demandé ; vide : inchangé
  * @param {boolean} [p.allowLowerFloor] baisser le plancher, demandé explicitement

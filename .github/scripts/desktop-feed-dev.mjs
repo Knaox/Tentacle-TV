@@ -87,16 +87,19 @@ if (command === 'preflight') {
   writeFileSync(join(out, DEV_FEED_ASSET), signEnvelope(manifest, env.SIGNING_KEY, keyId));
   // Ce que le workflow lit ensuite : l'archive posée par CE run, celle du flux à retélécharger, et
   // ce qu'une app en service porte (celle d'avant : la règle de l'app doit lui PROPOSER ce run).
+  // La relance du build en service n'a pas de build d'avant dans le flux : celui qui le précède.
   const served = previous?.stores?.[TESTFLIGHT_STORE];
+  const again = previous?.build === build;
   const plan = {
     asset: name, url: manifest.assets?.[key]?.url ?? null, release: `${version}+${build}`, mandatory,
-    previousVersion: previous?.version ?? version, previousBuild: previous?.build ?? build - 1,
+    previousVersion: previous?.version ?? version, previousBuild: previous?.build < build ? previous.build : build - 1,
     testflight: testflight ? { previousVersion: served?.version ?? version, previousBuild: served?.build ?? build - 1 } : null,
   };
   writeFileSync(join(out, 'plan.json'), `${JSON.stringify(plan)}\n`);
   const said = [appimage && `Linux ${name}`, testflight && `TestFlight build ${build}`].filter(Boolean).join(' + ');
   const level = mandatory ? 'OBLIGATOIRE' : 'normal';
-  console.log(`Flux dev décidé : ${version} build ${build}, ${level} (avant : ${previous ? `${previous.version} build ${previous.build ?? '—'}` : 'aucun'}) — ${said}`);
+  const before = previous ? `${previous.version} build ${previous.build ?? '—'}${again ? ', relancé : le flux est complété' : ''}` : 'aucun';
+  console.log(`Flux dev décidé : ${version} build ${build}, ${level} (avant : ${before}) — ${said}`);
 } else if (command === 'built') {
   // Le paquet construit par CE run porte-t-il ce build et le canal dev ? (macOS : avant l'envoi à Apple.)
   const info = existsSync(need('build-info')) ? readJson(opt['build-info']) : null;

@@ -13,7 +13,7 @@
 // de raw.githubusercontent.com (5 min) retarderait l'essai. Un asset de Release a une adresse
 // STABLE (compilée dans l'app : TENTACLE_UPDATE_FEED), se remplace sans commit ni tag de plus, et
 // ne touche ni `main`, ni `stable`, ni `beta`, ni `updates/store-versions.json`.
-import { DEV_CHANNEL, SEVERITY_OF, deliveryManifest } from './desktop-feed.mjs';
+import { DEV_CHANNEL, SEVERITY_OF, deliveryManifest, levelOfManifest } from './desktop-feed.mjs';
 import { publicKeyOf } from './desktop-feed-sign.mjs';
 import { compareVersions, isVersion } from './versions.mjs';
 
@@ -144,10 +144,39 @@ export const TESTFLIGHT_STORE_URL = 'https://beta.itunes.apple.com/v1/app/676020
 const isBuild = (value) => Number.isSafeInteger(value) && value > 0;
 
 /**
+ * La RELANCE du build en service (« Re-run failed jobs » : macOS reparti après que Linux a publié
+ * seul) COMPLÈTE le flux, sans rien y refaire : même version, même niveau, chaque archive en
+ * service reprise à l'IDENTIQUE (adresse, empreinte, taille), et quelque chose EN PLUS — l'entrée
+ * TestFlight, ou l'archive d'une autre cible. Une relance qui n'ajoute rien, ou qui retire ou
+ * change une archive qu'un appareil a peut-être déjà téléchargée et vérifiée, est refusée.
+ * @returns {string[]} vide : la relance complète le flux en service
+ */
+export function completionProblems({ previous, version, build, level, assets, testflight }) {
+  const served = `canal dev : le build ${build} est déjà en service`;
+  const problems = [];
+  if (previous.version !== version) problems.push(`${served} en ${previous.version} : une relance ne le livre pas en ${version}`);
+  const before = levelOfManifest(previous);
+  if (before !== level) problems.push(`${served} au niveau ${before} : une relance ne le passe pas en ${level}`);
+  for (const [key, asset] of Object.entries(previous.assets ?? {})) {
+    const again = assets?.[key];
+    if (!again) problems.push(`${served} avec l'archive « ${key} » : une relance ne la retire pas`);
+    else if (again.url !== asset.url || again.sha256 !== asset.sha256 || again.size !== asset.size) {
+      problems.push(`${served} avec une autre archive « ${key} » (adresse, empreinte ou taille) : une relance ne la change pas`);
+    }
+  }
+  const added = testflight === true || Object.keys(assets ?? {}).some((key) => !previous.assets?.[key]);
+  if (!problems.length && !added) {
+    problems.push(`canal dev : le build ${build} ne dépasse pas celui en service (${previous.build}) et ne lui ajoute rien (ni archive, ni build TestFlight) : aucune app n'y verrait de changement`);
+  }
+  return problems;
+}
+
+/**
  * Le flux dev d'UN run (K-15) : l'AppImage de Linux et/ou le build TestFlight de macOS — chacun
  * n'y entre que s'il est PRÊT (archive posée ; build traité ET distribué). Ce qui n'est pas livré
  * par ce run garde son entrée d'avant : un run macOS seul ne touche ni l'archive, ni le build de
- * Linux (une AppImage verrait sinon « build supérieur » et reposerait la même archive).
+ * Linux (une AppImage verrait sinon « build supérieur » et reposerait la même archive). La relance
+ * du build en service ne fait que COMPLÉTER le flux (`completionProblems`).
  *
  * @param {object} p
  * @param {object|null} p.previous  le manifeste en service, ou null
@@ -180,10 +209,14 @@ export function devFeedManifest(p) {
   if (p.testflight && isBuild(served) && isBuild(build) && build <= served) {
     problems.push(`canal dev : le build TestFlight ${build} ne dépasse pas celui en service (${served}) : aucune app ne le prendrait`);
   }
+  const level = mandatory ? 'mandatory' : 'normal';
+  // Le build en service, relancé : il complète le flux (`completionProblems`), jamais il ne le refait.
+  const completes = Boolean(p.assets) && isBuild(build) && previous?.build === build;
+  if (completes) problems.push(...completionProblems({ previous, version, build, level, assets: p.assets, testflight: p.testflight }));
   if (problems.length) return { problems, manifest: null };
   if (p.assets) {
     return deliveryManifest({
-      version, build, channel: DEV_CHANNEL, level: mandatory ? 'mandatory' : 'normal', previous, stores, reason,
+      version, build, channel: DEV_CHANNEL, level, previous, stores, reason, completes,
       targets: Object.keys(p.assets), assets: p.assets, notes: p.notes, downloadUrl: p.downloadUrl, now: p.now,
     });
   }
