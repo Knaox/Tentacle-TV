@@ -57,5 +57,7 @@ pub async fn upload_photo(context: &CoreContext, image: &str, content_type: &str
     // La nouvelle étiquette : l'adresse de la photo change avec elle (cache des images compris).
     let me: Value = jellyfin.get("/Users/Me", &[]).await?;
     let image_tag = me.get("PrimaryImageTag").and_then(Value::as_str).map(str::to_owned);
+    // Retenue : les listes tenues d'un cache (serveur, annuaire du direct) la montrent aussitôt (`posted`).
+    super::posted::note_posted(context, &user_id, image_tag.clone());
     Ok(AvatarPhoto { image_tag })
 }

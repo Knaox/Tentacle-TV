@@ -11,6 +11,7 @@ mod entry;
 mod exits;
 mod face;
 mod fallback;
+mod foreground;
 mod keys;
 pub(crate) mod launch;
 mod model;
@@ -117,6 +118,8 @@ pub use switch::open as open_switch;
 pub fn register(cx: &mut App) {
     curtain::install(cx);
     offer::install(cx);
+    // L'offre (et la photo du sujet) relue au retour de l'app au premier plan.
+    foreground::install(cx);
     fallback::install(cx);
     switch::install(cx);
     route::register_with(cx, PATH, Chrome::Bare, |route, _, window, cx| {

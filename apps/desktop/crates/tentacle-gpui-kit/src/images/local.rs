@@ -7,6 +7,9 @@ use std::path::PathBuf;
 /// Le chemin d'une adresse `file://` (les `%XX` décodés), `None` pour toute autre adresse.
 pub(super) fn path(url: &str) -> Option<PathBuf> {
     let rest = url.strip_prefix("file://")?;
+    // Un `?` brut ouvre la requête (`file_url` échappe celui d'un nom en `%3F`) : une VERSION de
+    // l'adresse (`?v=…` : la photo du compte gardée hors ligne), jamais une part du chemin.
+    let rest = rest.split_once('?').map_or(rest, |(path, _)| path);
     // `file://localhost/…` vaut `file:///…`.
     let rest = rest.strip_prefix("localhost").unwrap_or(rest);
     let bytes = rest.as_bytes();
@@ -74,6 +77,9 @@ mod tests {
             Some(PathBuf::from("/Users/a/Mes vignettes/tête.jpg"))
         );
         assert_eq!(path("file://localhost/tmp/x.png"), Some(PathBuf::from("/tmp/x.png")));
+        // Une version en requête ne fait pas partie du chemin ; un `?` du nom, échappé, si.
+        assert_eq!(path("file:///tmp/a.img?v=1f-2a"), Some(PathBuf::from("/tmp/a.img")));
+        assert_eq!(path("file:///tmp/a%3Fb.img?v=1"), Some(PathBuf::from("/tmp/a?b.img")));
         assert_eq!(path("http://h/x.png"), None);
     }
 }

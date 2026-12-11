@@ -159,6 +159,20 @@ pub fn refresh_photos(profiles: &mut [super::picker::DirectProfile], people: &[P
     }
 }
 
+/// La photo que CET appareil vient de poser (`accounts::avatars::posted`), tant qu'elle vaut, en
+/// personne de l'annuaire : `refresh_photos` la pose sur sa tuile.
+pub fn posted_person(context: &CoreContext) -> Option<Person> {
+    let posted = crate::accounts::avatars::fresh_posted(context)?;
+    Some(Person {
+        name: String::new(),
+        id: posted.user_id,
+        image_tag: posted.image_tag,
+        is_disabled: false,
+        sync_play_access: None,
+        last_activity_date: None,
+    })
+}
+
 /// D'autres tuiles que celle du compte ouvert sont de ce Jellyfin (rien à relire sinon).
 pub fn photos_to_refresh(profiles: &[super::picker::DirectProfile], server_id: &str) -> bool {
     let here = profiles

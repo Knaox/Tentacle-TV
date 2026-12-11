@@ -59,6 +59,13 @@ pub(super) async fn view_of(
     let asked = launch_asked_by_server(&read, None);
     let now = context.now_ms();
     let mut tiles = tiles_of(listing, now);
+    // La photo que CET appareil vient de poser prime une minute sur la liste du serveur, qui la
+    // tient d'un cache de 30 s (`accounts::avatars::posted`).
+    for tile in &mut tiles {
+        if let Some(tag) = crate::accounts::avatars::posted_tag(context, &tile.user_id) {
+            tile.image_tag = tag;
+        }
+    }
     // Les photos : chez le Jellyfin de la session (en direct ou par le relais du serveur).
     if let Ok(jellyfin) = context.jellyfin() {
         for tile in &mut tiles {

@@ -5,6 +5,9 @@
 mod catalog;
 mod door;
 mod invite;
+mod posted;
+#[cfg(test)]
+mod posted_tests;
 #[cfg(test)]
 mod tests;
 mod upload;
@@ -19,4 +22,5 @@ pub use invite::{
     honor_avatar_invite_round, parse_invited_subjects, should_invite_to_avatars, with_subject_invited,
     without_subject_invited,
 };
+pub use posted::{POSTED_PHOTO_MS, PostedPhoto, fresh_posted, note_posted, posted_tag};
 pub use upload::{AvatarPhoto, MAX_PHOTO_BASE64, photo_content_type, photo_is_acceptable, upload_photo};

@@ -184,7 +184,9 @@ impl Gallery {
                 );
                 if sent {
                     modal::close(cx);
-                    // La nouvelle étiquette relue : la barre et le menu montrent la nouvelle photo.
+                    // L'offre relue : la barre, le menu et Octave montrent la nouvelle photo. Le moteur
+                    // a retenu l'étiquette que l'envoi a rendue (`accounts/avatars/posted.rs`) : elle
+                    // prime sur la liste du serveur ou l'annuaire du direct, qui la tiennent d'un cache.
                     crate::profiles::offer::refresh(cx);
                 }
                 cx.notify();

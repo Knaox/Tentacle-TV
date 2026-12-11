@@ -1,13 +1,16 @@
 //! Ce que la session sait de « Qui regarde ? » HORS de l'ouverture (`usePickerListing`) :
 //! « Changer de profil » a-t-il un sens (`useProfileMenuItems` : deux profils au moins, la
 //! famille le permet), et l'interrupteur « Demander qui regarde à l'ouverture » de Réglages ›
-//! Famille (`useAskAtLaunch`) — avec un serveur ET en direct. Relu à chaque changement de session.
+//! Famille (`useAskAtLaunch`) — avec un serveur ET en direct. Relu à chaque changement de session,
+//! et au retour de l'app au premier plan (`foreground.rs`, au plus une fois par minute).
+use std::time::Instant;
+
 use gpui::{App, AppContext, Context, Entity, Global, Subscription};
 use tentacle_client::{
     AccountsIntent, DirectAccountsIntent, FamilyAnswer, FamilyIntent, FamilySessionAnswer, FamilySessionIntent,
     PickerStay,
 };
-use tentacle_gpui_kit::{engine, session};
+use tentacle_gpui_kit::{connectivity, engine, session};
 
 use super::face::{self, Face};
 use super::ops::{self, Mode};
@@ -46,6 +49,9 @@ pub struct ProfileOffer {
 struct Offers {
     key: Option<(Mode, String)>,
     offer: Option<ProfileOffer>,
+    /// La dernière relecture lancée : le retour au premier plan n'en relance pas une plus tôt
+    /// qu'une minute après (`foreground::due`).
+    read_at: Option<Instant>,
 }
 
 impl Global for Offers {}
@@ -95,10 +101,18 @@ fn follow(cx: &mut App) {
     if key.is_some() {
         crate::auth::account_language::pull_once(cx);
     }
+    reread(cx);
+}
+
+/// Relit l'offre. En direct, le compte se relit aussi chez Jellyfin (nom, PHOTO — D-24 : une photo
+/// posée ailleurs après la mémorisation du compte n'arrivait jamais), puis l'offre de nouveau.
+fn reread(cx: &mut App) {
     refresh(cx);
-    // En direct, le compte se relit chez Jellyfin à chaque session (nom, PHOTO — D-24 : une photo
-    // posée ailleurs après la mémorisation du compte n'arrivait jamais), puis l'offre se relit.
-    if key.as_ref().is_some_and(|(mode, _)| *mode == Mode::Direct) {
+    let direct = cx
+        .try_global::<Offers>()
+        .and_then(|offers| offers.key.as_ref())
+        .is_some_and(|(mode, _)| *mode == Mode::Direct);
+    if direct {
         let client = engine::client(cx);
         cx.spawn(async move |cx| {
             let _ = client
@@ -107,6 +121,18 @@ fn follow(cx: &mut App) {
             cx.update(refresh);
         })
         .detach();
+    }
+}
+
+/// L'app revient au premier plan (`foreground.rs`) : l'offre se relit — une photo changée depuis un
+/// autre appareil, la session restée ouverte, paraît sans redémarrage —, au plus une fois par minute
+/// et jamais hors ligne (rien de neuf à lire).
+pub(super) fn foreground(cx: &mut App) {
+    let due = cx
+        .try_global::<Offers>()
+        .is_some_and(|offers| offers.key.is_some() && super::foreground::due(offers.read_at, Instant::now()));
+    if due && !connectivity::offline(cx) {
+        reread(cx);
     }
 }
 
@@ -146,6 +172,7 @@ pub fn refresh(cx: &mut App) {
     let Some(key) = cx.try_global::<Offers>().and_then(|offers| offers.key.clone()) else {
         return;
     };
+    cx.default_global::<Offers>().read_at = Some(Instant::now());
     let client = engine::client(cx);
     cx.spawn(async move |cx| {
         let read = read(client, key.0, key.1.clone()).await;

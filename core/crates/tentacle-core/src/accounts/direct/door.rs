@@ -224,11 +224,16 @@ pub async fn handle_direct(
     // Les photos des AUTRES (déconnectés d'ici, profils de la Famille absents) : celles d'aujourd'hui,
     // lues chez le Jellyfin de la session avec le jeton du compte ouvert (F-17). Sans session : celles
     // qu'on avait retenues.
-    if let Some(server_id) = session_server(context)
-        && people::photos_to_refresh(&picker.profiles, &server_id)
-    {
-        let known = people::people(context).await;
-        people::refresh_photos(&mut picker.profiles, &known, &server_id);
+    if let Some(server_id) = session_server(context) {
+        if people::photos_to_refresh(&picker.profiles, &server_id) {
+            let known = people::people(context).await;
+            people::refresh_photos(&mut picker.profiles, &known, &server_id);
+        }
+        // La photo que CET appareil vient de poser prime une minute sur l'annuaire, relu avant elle
+        // (`accounts::avatars::posted`).
+        if let Some(posted) = people::posted_person(context) {
+            people::refresh_photos(&mut picker.profiles, &[posted], &server_id);
+        }
     }
     Ok(DirectAccountsState {
         refusal: step.refusal,
