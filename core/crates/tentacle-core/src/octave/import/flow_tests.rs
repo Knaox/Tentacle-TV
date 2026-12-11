@@ -88,5 +88,7 @@ fn what_the_core_does_not_read_is_said_before_sending() {
     );
     assert_eq!(start_refusal(Some("busy")), "busy");
     assert_eq!(start_refusal(Some("unsupported_url")), "unsupported");
+    assert_eq!(start_refusal(Some("forbidden")), "failed");
+    assert_eq!(start_refusal(Some("not_found")), "failed");
     assert_eq!(start_refusal(None), "network");
 }

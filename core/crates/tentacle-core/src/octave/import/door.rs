@@ -71,11 +71,15 @@ pub(super) fn failed(failure: &str) -> ImportTold {
     }
 }
 
-/// Le code d'un refus du serveur au départ (`importRoutes.ts` : 429 `busy`, 400 `unsupported_url`).
+/// Le code d'un refus du serveur au départ (`importRoutes.ts` : 429 `busy`, 400 `unsupported_url`, 404 `not_found`
+/// d'un compte sans musique, 403 `forbidden` d'un serveur d'avant le 11/12 en « voir en tant que »). Un refus n'est
+/// jamais « le serveur ne répond pas » : celui-là est pour l'absence de réponse.
 fn start_code(error: TentacleError) -> Option<&'static str> {
     match error.status() {
         Some(429) => Some("busy"),
         Some(400) => Some("unsupported_url"),
+        Some(403) => Some("forbidden"),
+        Some(404) => Some("not_found"),
         _ => None,
     }
 }

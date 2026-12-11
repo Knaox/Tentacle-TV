@@ -283,6 +283,8 @@ pub fn start_refusal(code: Option<&str>) -> &'static str {
     match code {
         Some("busy") => "busy",
         Some("unsupported_url") => "unsupported",
+        // Le serveur a répondu, et refusé : la playlist n'est pas créée (jamais « il ne répond pas »).
+        Some("forbidden" | "not_found") => "failed",
         _ => "network",
     }
 }

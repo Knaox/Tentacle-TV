@@ -75,6 +75,11 @@ describe("import — sans extension", () => {
     expect((await run({ kind: "url", url: "https://evil.example/x" }, port())).final.failure).toBe("unsupported");
     const busy = port({ startCore: async () => Promise.reject(new Error("429")), refusal: () => "busy" });
     expect((await run({ kind: "text", text: "A - B" }, busy)).final.failure).toBe("busy");
+    // Un refus du serveur (403, 404) n'est jamais « le serveur ne répond pas » ; l'absence de réponse, si.
+    const refused = port({ startCore: async () => Promise.reject(new Error("403")), refusal: () => "forbidden" });
+    expect((await run({ kind: "text", text: "A - B" }, refused)).final.failure).toBe("failed");
+    const silent = port({ startCore: async () => Promise.reject(new Error("réseau")), refusal: () => null });
+    expect((await run({ kind: "text", text: "A - B" }, silent)).final.failure).toBe("network");
     const none = port({ core: async () => ({ jobId: "j", stage: "failed", source: "text", name: null, total: 2, matched: 2, found: 0, failure: "noneInLibrary" }) });
     expect((await run({ kind: "text", text: "A - B" }, none)).final.failure).toBe("noneInLibrary");
   });

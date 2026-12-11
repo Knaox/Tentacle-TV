@@ -117,14 +117,25 @@ async function pollCore(port: ImportPort, jobId: string, signal: AbortSignal, em
   }
 }
 
+/**
+ * Le refus du DÉPART d'un import, dit à l'écran (pendant : `flow.rs` › `start_refusal`). Le serveur a répondu et
+ * refusé (`not_found` : compte sans musique ; `forbidden` : « voir en tant que » face à un serveur d'avant le 11/12) :
+ * la playlist n'est pas créée — jamais « le serveur ne répond pas », réservé à l'absence de réponse.
+ */
+export function startRefusal(code: string | null): ImportFlowFailure {
+  if (code === "busy") return "busy";
+  if (code === "unsupported_url") return "unsupported";
+  if (code === "forbidden" || code === "not_found") return "failed";
+  return "network";
+}
+
 async function runCore(port: ImportPort, request: MusicImportRequest, signal: AbortSignal, emit: (patch: Partial<ImportFlowState>) => void): Promise<MusicImportJob> {
   let jobId: string;
   try {
     jobId = await port.startCore(request, signal);
   } catch (error) {
     if (signal.aborted) throw error;
-    const code = port.refusal(error);
-    throw new FlowStop(code === "busy" ? "busy" : code === "unsupported_url" ? "unsupported" : "network");
+    throw new FlowStop(startRefusal(port.refusal(error)));
   }
   return pollCore(port, jobId, signal, emit);
 }
