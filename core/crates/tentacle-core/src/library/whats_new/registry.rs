@@ -13,6 +13,8 @@ use super::model::{Feature, Kind, Release};
 pub const WHATS_NEW_REVISIONS: &[(&str, u32)] = &[("1.50.0", 1)];
 
 pub const WHATS_NEW_RELEASES: &[Release] = &[
+    // 1.52.0 — des correctifs (« voir en tant que », import de playlist) : rien à montrer, l'entrée reste vide.
+    Release::new("1.52.0", &[]),
     // 1.51.0 — des correctifs (Windows et Octave) : rien à montrer, l'entrée reste vide.
     Release::new("1.51.0", &[]),
     // 1.50.0 — le bureau natif (GPUI, moteur Rust), J-4 : ses scènes sont dessinées par le bureau

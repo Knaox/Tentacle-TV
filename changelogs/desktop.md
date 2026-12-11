@@ -13,6 +13,26 @@ cas en 1.20.10 — la 1.20.9 est arrivée sur le Microsoft Store, nulle part
 ailleurs, donc Windows ne reçoit que les correctifs qui ont suivi, là où macOS
 et Linux reçoivent l'ensemble.
 
+## [mac-1.52.0]
+<!-- Bloc Mac : App Store Connect seulement. Retours du 11/12 : « voir en tant que » et l'import de playlist. Rien sur les extensions. -->
+### FR
+- « Voir en tant que » : la pastille « Quitter », en bas de la fenêtre, vous ramène à votre compte sans vous déconnecter
+- Octave : l'import d'une playlist fonctionne aussi en « voir en tant que » (serveur Tentacle 1.52) ; un import refusé le dit, au lieu d'annoncer que le serveur ne répond pas
+
+### EN
+- "View as": the "Leave" pill at the bottom of the window takes you back to your account without signing out
+- Octave: importing a playlist also works in "View as" (Tentacle server 1.52); a refused import says so, instead of claiming the server is not responding
+
+## [1.52.0]
+<!-- Bloc nu : Linux et Microsoft Store (≤ 1 500 caractères par langue). Retours du 11/12. -->
+### FR
+- « Voir en tant que » : la pastille « Quitter », en bas de la fenêtre, vous ramène à votre compte sans vous déconnecter
+- Octave : l'import d'une playlist fonctionne aussi en « voir en tant que » (serveur Tentacle 1.52) ; un import refusé le dit, au lieu d'annoncer que le serveur ne répond pas
+
+### EN
+- "View as": the "Leave" pill at the bottom of the window takes you back to your account without signing out
+- Octave: importing a playlist also works in "View as" (Tentacle server 1.52); a refused import says so, instead of claiming the server is not responding
+
 ## [mac-1.51.0]
 <!-- Bloc Mac : App Store Connect seulement. Les correctifs Windows n'y entrent pas ; rien sur les extensions. -->
 ### FR
