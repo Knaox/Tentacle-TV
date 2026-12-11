@@ -37,28 +37,28 @@
   },
   "linux": {
     "$comment": "Auto-updater Linux (custom, aucun store). MAINTENU AUTOMATIQUEMENT par .github/workflows/desktop.yml (job « manifest ») à chaque release desktop-v*. `version`==version desktop courante ⇒ aucune MAJ proposée. `assets.<format>.name` = nom exact du fichier sur la Release `<tag>`, `.sha256` = son empreinte (vérifiée avant install).",
-    "version": "1.50.0",
-    "tag": "desktop-v1.50.0",
+    "version": "1.51.0",
+    "tag": "desktop-v1.51.0",
     "notes": {
-      "fr": "• Une application entièrement nouvelle — réécrite en application native sur un moteur refait en Rust : plus rapide à ouvrir, plus fluide, moins gourmande en mémoire, le lecteur dans la même fenêtre\n• Une refonte visuelle complète — toutes les pages, nouvelles polices et icônes, un lecteur aux commandes en capsules, et un thème clair refait, plus doux et plus lisible\n• Connexion directe à Jellyfin — sans serveur Tentacle, par mot de passe ou Quick Connect\n• Hors ligne, comme en ligne — même fiche (épisodes, résumés, acteurs et photos), même lecture (aperçu sur la barre, choix de l'épisode, « Passer l'intro »), reprise exacte, et rien ne part au serveur\n• Octave — à la fin d'une playlist, 5 titres suggérés s'enchaînent ; « Enrichir » y glisse des titres à votre goût ; l'aléatoire est retenu par playlist\n• Watch Together : vos messages et GIF en bulles à l'écran\n• Mises à jour — « Ne plus m'informer des mises à jour », réactivable dans Réglages › Compte et sécurité\n• Famille — « Se déconnecter » depuis un profil, et oublier le serveur en partant\n• Connexion rapide — sans mot de passe, par un code validé depuis un appareil déjà connecté (serveur Tentacle 1.50)\n• Épisodes : retirez-en de l'appareil un ou toute une sélection depuis la fiche de la série ; hors ligne, une saison se marque vue ou non vue\n• Ma liste : un titre marqué vu à la main en sort ; vu, favori et Ma liste changent dès le clic\n• Une page qui tarde à s'ouvrir le dit, par une barre fine en haut de la fenêtre\n• Octave : des playlists de plusieurs milliers de titres — l'import n'est plus limité : la playlist arrive en entier, chaque titre avec sa pochette et son album (serveur Tentacle 1.43)\n• Octave : une grande playlist importée s'affiche et se met à jour sans ralentir l'application",
-      "en": "• An all-new app — rewritten as a native app on an engine rebuilt in Rust: faster to open, smoother, lighter on memory, the player in the same window\n• A complete visual redesign — every page, new fonts and icons, a player with its controls in capsules, and a redone light theme, softer and easier to read\n• Direct connection to Jellyfin — no Tentacle server needed, with a password or Quick Connect\n• Offline, just like online — the same page (episodes, overviews, cast and photos), the same playback (seek-bar previews, episode picker, \"Skip intro\"), exact resume, and nothing goes to the server\n• Octave — at the end of a playlist, 5 suggested tracks play on; \"Enrich\" slips in tracks you'll like; shuffle is remembered per playlist\n• Watch Together: your messages and GIFs pop up on screen\n• Updates — \"Don't notify me about updates\", back on in Settings › Account and security\n• Family — \"Sign out\" from a profile, and forget the server as you leave\n• Quick Connect — no password, with a code approved from a device that is already signed in (Tentacle server 1.50)\n• Episodes: remove one or a whole selection from this device from the series page; offline, a season can be marked watched or unwatched\n• My List: a title marked as watched by hand leaves it; watched, favorite and My List change as soon as you click\n• A page that is slow to open says so, with a thin bar at the top of the window\n• Octave: playlists of several thousand songs — import is no longer limited: the playlist comes in whole, each song with its cover and album (Tentacle server 1.43)\n• Octave: a large imported playlist shows and updates without slowing the app down"
+      "fr": "• Windows : l'icône de Tentacle TV garde son chapeau de pirate dans la barre des tâches et dans Alt+Tab quand l'app est ouverte\n• Windows : le pointeur de la souris disparaît avec les commandes du lecteur et revient au premier mouvement\n• Windows : l'image dans l'image s'ouvre et se referme en douceur, et sa fenêtre se redimensionne facilement par ses bords et ses coins\n• Octave : un titre qui entre dans votre bibliothèque reste à sa place dans une playlist gardée hors ligne ; sa copie n'est remplacée qu'une fois la nouvelle prête\n• Correctifs de sécurité",
+      "en": "• Windows: Tentacle TV's taskbar and Alt+Tab icon keeps its pirate hat while the app is open\n• Windows: the mouse pointer hides with the player controls and comes back as soon as you move it\n• Windows: picture-in-picture opens and closes smoothly, and its window is easy to resize by its edges and corners\n• Octave: a track that joins your library keeps its place in a playlist kept offline; its copy is replaced only once the new one is ready\n• Security fixes"
     },
     "assets": {
       "appimage": {
-        "name": "Tentacle_TV-1.50.0-x86_64.AppImage",
-        "sha256": "8594c8636d186bc71d5c1918d96d4cf48c24e7e382b55dbe06991333deee5acf"
+        "name": "Tentacle_TV-1.51.0-x86_64.AppImage",
+        "sha256": "053093140887e5c0666bea124cffea00c9fb8b6a76a132b21a918aeeb29fb7f3"
       },
       "deb": {
-        "name": "tentacle-tv_1.50.0_amd64.deb",
-        "sha256": "b725e19203e8522d684863f1d596ae52a0a810c93512bf32240076e6e328f7ab"
+        "name": "tentacle-tv_1.51.0_amd64.deb",
+        "sha256": "53936d16e3002f9abaef4333ca65fd0281641e3f7e879b22ce0757ae9e409a00"
       },
       "rpm": {
-        "name": "tentacle-tv_1.50.0_x86_64.rpm",
-        "sha256": "b790a6af1bdc565b6dfba540f331ff713eae22e2ba5116ade11fe079df15382d"
+        "name": "tentacle-tv_1.51.0_x86_64.rpm",
+        "sha256": "f3494a77daf93849b495f0fe5e63fec4a1a49dfa6cf1fca7066ebf607a48f1db"
       },
       "pacman": {
-        "name": "tentacle-tv_1.50.0_x64.pkg.tar.zst",
-        "sha256": "a7026ae414f575d4d6a8226dd273f528cd87c9f97b062cb332506549019895b1"
+        "name": "tentacle-tv_1.51.0_x64.pkg.tar.zst",
+        "sha256": "bc8398a25a8c16289ca1ce77c9d5c3c6533d6e1d62d2cedc1feb0ad397ee234e"
       }
     }
   }
