@@ -112,6 +112,15 @@ L'app ne s'installe jamais elle-même sous macOS. Hors du canal `dev`, rien ne c
 Ce que l'app porte se lit par `tentacle-gpui --build-info` (`"build"`, `"updateChannel"`), recopié
 dans `build-info.json` de chaque paquet.
 
+**Relancer un run du cran `dev` (« Re-run failed jobs », 11/12)** : un système qui a échoué (macOS
+annulé faute de runner, le 10/12, build 1547837) laisse le flux publié par l'autre seul. La relance
+du MÊME build complète le flux en service : même version, même niveau, chaque archive reprise à
+l'identique (adresse, empreinte, taille), et quelque chose en plus — l'entrée `stores.testflight`,
+ou l'archive d'une autre cible (`completionProblems`, `lib/desktop-feed-dev.mjs`). Refusés : un
+build plus petit, une relance qui n'ajoute rien, un même build qui retire ou change une archive
+déjà publiée. « Re-run failed jobs » garde le build de `prepare` et reprend l'AppImage de
+l'artefact du run ; « Re-run all jobs » repart de `prepare` : un nouveau build, tout se reconstruit.
+
 **Build OBLIGATOIRE (L-15, vague 4L)** : `desktop.yml` cran `dev`, case `mandatory`. Le flux signe
 alors `minBuild` = ce build — à la racine pour l'archive de Linux, dans `stores.testflight` pour macOS,
 SEULEMENT pour ce que le run livre —, `severity: critical` et une raison fixe (FR/EN,
@@ -245,7 +254,7 @@ paquets signés, vraie CI : voir `A-TESTER-MISE-A-JOUR.md`.
 ```bash
 core/tools/heavy.sh cargo test -p tentacle-core app_update::    # la règle, la porte, les deux balayages
 core/tools/heavy.sh cargo test -p tentacle-updater               # enveloppe, échange, assistant
-node --test .github/scripts/test/desktop-feed.test.mjs .github/scripts/test/desktop-feed-dev.test.mjs .github/scripts/test/desktop-feed-testflight.test.mjs .github/scripts/test/desktop-feed-dev-mandatory.test.mjs .github/scripts/test/desktop-feed-release.test.mjs   # la décision de la CI
+node --test .github/scripts/test/desktop-feed.test.mjs .github/scripts/test/desktop-feed-dev.test.mjs .github/scripts/test/desktop-feed-testflight.test.mjs .github/scripts/test/desktop-feed-dev-mandatory.test.mjs .github/scripts/test/desktop-feed-dev-rerun.test.mjs .github/scripts/test/desktop-feed-release.test.mjs   # la décision de la CI
 TENTACLE_TEST_RECEIPT=<reçu> TENTACLE_TEST_RECEIPT_SAYS=ProductionSandbox core/tools/heavy.sh cargo test -p tentacle-updater receipt::   # un VRAI reçu, en lecture
 CARGO_TARGET_DIR=<le tien> bash apps/desktop/packaging/update-bench/linux.sh all   # Linux : de A à Z, en local
 ```
