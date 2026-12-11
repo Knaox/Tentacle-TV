@@ -1,7 +1,8 @@
 /**
  * `POST /api/music/import` : la capacité, l'entrée fermée (aucun hôte hors
- * liste), « voir en tant que » refusé, un compte sans musique 404, et le
- * suivi réservé au compte qui l'a lancé — appels directs compris.
+ * liste), « voir en tant que » admis comme « Nouvelle playlist », un compte
+ * sans musique 404, et le suivi réservé au compte qui l'a lancé — appels
+ * directs compris.
  */
 
 import Fastify from "fastify";
@@ -67,9 +68,13 @@ describe("POST /import — gardes", () => {
     expect((await call("POST", "/import", { playlist: { source: "myspace", tracks: [] } })).statusCode).toBe(400);
   });
 
-  it("« voir en tant que » ne crée rien au nom d'un autre", async () => {
+  it("« voir en tant que » importe comme il crée une playlist à la main : au nom du compte regardé", async () => {
     state.session = "impersonation";
-    expect((await call("POST", "/import", { text: "A - B" })).statusCode).toBe(403);
+    state.userId = "regarde";
+    const res = await call("POST", "/import", { text: "A - B" });
+    expect(res.statusCode).toBe(202);
+    const { jobId } = res.json() as { jobId: string };
+    expect((await call("GET", `/import/${jobId}`)).statusCode).toBe(200);
   });
 
   it("un compte qui ne voit aucune musique : 404", async () => {

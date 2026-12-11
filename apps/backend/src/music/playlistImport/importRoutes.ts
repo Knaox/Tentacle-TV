@@ -2,8 +2,11 @@
  * Octave — `POST /api/music/import` et son suivi (capacité
  * `music.playlistImport`). Mêmes droits que « Nouvelle playlist » (la porte
  * d'Octave, puis un compte qui voit la musique) : la playlist est créée AU
- * NOM du compte de la session (profil de la Famille compris, jamais « voir en
- * tant que »), privée. Seul ce compte lit l'avancée de SON import.
+ * NOM du compte de la session, privée — profil de la Famille et « voir en tant
+ * que » compris, comme une playlist faite à la main (11/12 : l'import y était
+ * refusé alors que « Nouvelle playlist » passait). Le lien d'un autre Tentacle
+ * reste au droit du partage, que « voir en tant que » n'a pas. Seul ce compte
+ * lit l'avancée de SON import.
  */
 
 import type { FastifyInstance } from "fastify";
@@ -37,8 +40,6 @@ export function musicImportRoutes(app: FastifyInstance, overrides: Partial<typeo
   const used = { ...deps, ...overrides };
 
   app.post("/import", { onRequest: gate, bodyLimit: IMPORT_BODY_LIMIT, config: { rateLimit: { max: 20, timeWindow: 10 * 60_000 } } }, async (request, reply) => {
-    // « Voir en tant que » regarde : il ne crée rien au nom de l'autre compte.
-    if (userOf(request).session === "impersonation") return reply.status(403).send({ error: "forbidden" });
     const parsed = parseImportRequest(request.body);
     if (!parsed.ok) return reply.status(400).send({ error: parsed.refusal });
     // Le lien d'un autre Tentacle : le droit du partage (règle 15) — sans lui, comme un lien inconnu.
