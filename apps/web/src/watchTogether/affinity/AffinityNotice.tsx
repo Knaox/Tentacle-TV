@@ -46,7 +46,7 @@ export function AffinityNotice() {
               className="ui-toast max-w-full !gap-2.5 !rounded-pill !py-1.5 !pl-1.5 !pr-4 !text-[13px] leading-snug"
             >
               {member ? (
-                <WtAvatar userId={member.userId} name={member.username} hasAvatar={member.hasAvatar} size={24} />
+                <WtAvatar userId={member.userId} name={member.username} hasAvatar={member.hasAvatar} imageTag={member.avatarTag} size={24} />
               ) : (
                 <span className="grid h-6 w-6 shrink-0 place-items-center rounded-pill bg-fill-soft text-content-secondary">
                   <Info className="h-3.5 w-3.5" />

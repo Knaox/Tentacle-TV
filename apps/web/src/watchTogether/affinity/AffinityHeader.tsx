@@ -74,7 +74,7 @@ function AffinityParticipants({ state }: { state: WtAffinityStateDto }) {
             key={member.userId}
             className={`inline-flex items-center gap-2 rounded-pill py-1 pl-1 pr-3 ${joined ? "bg-surface-2" : "bg-surface-2 opacity-60"}`}
           >
-            <WtAvatar userId={member.userId} name={member.username} hasAvatar={member.hasAvatar} size={24} />
+            <WtAvatar userId={member.userId} name={member.username} hasAvatar={member.hasAvatar} imageTag={member.avatarTag} size={24} />
             <span className="text-xs font-medium text-content-primary">
               {member.userId === selfId ? t("affinityYou") : member.username}
             </span>

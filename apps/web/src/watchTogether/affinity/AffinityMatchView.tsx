@@ -111,7 +111,7 @@ export function AffinityMatchView({
           const member = room?.members.find((m) => m.userId === id);
           return (
             <li key={id}>
-              <WtAvatar userId={id} name={member?.username ?? "?"} hasAvatar={member?.hasAvatar ?? false} size={34} />
+              <WtAvatar userId={id} name={member?.username ?? "?"} hasAvatar={member?.hasAvatar ?? false} imageTag={member?.avatarTag} size={34} />
             </li>
           );
         })}

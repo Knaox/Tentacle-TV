@@ -28,6 +28,7 @@ pub fn invitable(people: &[Person], self_id: &str, members: &[String], now_ms: f
             id: person.id.clone(),
             name: person.name.clone(),
             has_avatar: person.has_avatar(),
+            avatar_tag: person.image_tag.clone(),
             is_online: person
                 .last_activity_date
                 .as_deref()

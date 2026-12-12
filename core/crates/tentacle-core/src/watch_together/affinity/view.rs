@@ -119,10 +119,13 @@ pub(super) fn screen_of(runtime: &AffinityRuntime, self_id: &str) -> AffinityScr
 
 /// Les adresses d'images que la vue pose : l'affiche d'une carte, celle d'un titre de la
 /// bibliothèque (le match), la photo d'un compte.
+/// L'adresse de la photo d'un membre : son identifiant, s'il en a une, et son repère (`member_photo`).
+pub(super) type MemberPhoto<'a> = dyn Fn(&str, bool, Option<&str>) -> Option<String> + 'a;
+
 pub(super) struct Images<'a> {
     pub poster: &'a dyn Fn(&Value) -> Option<String>,
     pub item_poster: &'a dyn Fn(&str) -> Option<String>,
-    pub photo: &'a dyn Fn(&str, bool) -> Option<String>,
+    pub photo: &'a MemberPhoto<'a>,
 }
 
 pub(super) fn build(
@@ -151,7 +154,7 @@ pub(super) fn build(
             name: member.username.clone(),
             has_avatar: member.has_avatar,
             face: WtAvatarFace {
-                photo: photo(&member.user_id, member.has_avatar),
+                photo: photo(&member.user_id, member.has_avatar, member.avatar_tag.as_deref()),
                 ..WtAvatarFace::of(&member.username)
             },
             is_self: member.user_id == self_id,

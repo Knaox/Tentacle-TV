@@ -48,7 +48,7 @@ export const WtMemberRow = memo(function WtMemberRow({ row, onKick }: {
       testID={`wt-member-${member.userId}`}
     >
       <View style={[s.ring, { borderColor: stateColor(theme, state) }]}>
-        <UserAvatar userId={member.userId} name={member.username} hasAvatar={member.hasAvatar} size={AVATAR} />
+        <UserAvatar userId={member.userId} name={member.username} hasAvatar={member.hasAvatar} imageTag={member.avatarTag} size={AVATAR} />
       </View>
       <View style={s.text}>
         <View style={s.nameLine}>
@@ -80,10 +80,12 @@ export const WtMemberRow = memo(function WtMemberRow({ row, onKick }: {
 });
 
 /** Une personne invitée qui n'a pas répondu : en retrait, un sablier IMMOBILE. */
-export const WtPendingInviteRow = memo(function WtPendingInviteRow({ userId, username, hasAvatar }: {
+export const WtPendingInviteRow = memo(function WtPendingInviteRow({ userId, username, hasAvatar, avatarTag }: {
   userId: string;
   username: string;
   hasAvatar: boolean;
+  /** Le repère de sa photo : l'adresse change avec elle. */
+  avatarTag?: string;
 }) {
   const { t } = useTranslation("watchTogether");
   const theme = useTheme();
@@ -91,7 +93,7 @@ export const WtPendingInviteRow = memo(function WtPendingInviteRow({ userId, use
   return (
     <View style={s.row} accessible accessibilityLabel={`${username}, ${t("invitePending")}`}>
       <View style={[s.ring, s.pending]}>
-        <UserAvatar userId={userId} name={username} hasAvatar={hasAvatar} size={AVATAR} />
+        <UserAvatar userId={userId} name={username} hasAvatar={hasAvatar} imageTag={avatarTag} size={AVATAR} />
       </View>
       <View style={s.text}>
         <Text style={[s.name, s.pendingName]} numberOfLines={1}>{username}</Text>

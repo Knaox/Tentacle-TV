@@ -51,7 +51,7 @@ export const AffinityHeaderNative = memo(function AffinityHeaderNative({ state, 
             const joined = count !== undefined;
             return (
               <View key={m.userId} style={[s.person, large && s.personLarge, !joined && s.absent]}>
-                <UserAvatar userId={m.userId} name={m.username} hasAvatar={m.hasAvatar} size={large ? 32 : 24} />
+                <UserAvatar userId={m.userId} name={m.username} hasAvatar={m.hasAvatar} imageTag={m.avatarTag} size={large ? 32 : 24} />
                 <Text style={[s.personName, large && s.personTextLarge]}>{m.userId === selfId ? t("affinityYou") : m.username}</Text>
                 <Text style={[s.personMeta, large && s.personTextLarge]}>{joined ? t("affinityJudged", { count }) : t("affinityNotJoined")}</Text>
               </View>

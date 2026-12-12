@@ -44,7 +44,7 @@ export function GroupPlaybackOverlay({
       key={m.userId}
       userId={m.userId}
       name={m.username}
-      hasAvatar={m.hasAvatar}
+      hasAvatar={m.hasAvatar} imageTag={m.avatarTag}
       size={28}
       status={memberStatus(m)}
     />

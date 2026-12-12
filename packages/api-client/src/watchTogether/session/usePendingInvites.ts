@@ -19,6 +19,8 @@ export interface WtPendingInvite {
   userId: string;
   username: string;
   hasAvatar: boolean;
+  /** Le repère de sa photo (`WtInvitableUserDto.avatarTag`). */
+  avatarTag?: string;
   sentAt: number;
 }
 

@@ -16,6 +16,7 @@ export function roomToDto(room: Room): WtRoomStateDto {
       userId: m.userId,
       username: m.username,
       hasAvatar: m.hasAvatar,
+      ...(m.avatarTag ? { avatarTag: m.avatarTag } : {}),
       online: isMemberOnline(m),
       inPlayback: m.inPlayback,
       buffering: m.buffering,

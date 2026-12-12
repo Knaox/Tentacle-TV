@@ -63,7 +63,7 @@ export const WtGroupPanel = memo(function WtGroupPanel(props: {
           {rows.map(({ member, isSelf, status: state, labelKey }) => (
             <View key={member.userId} style={st.member} accessible
               accessibilityLabel={`${member.username}, ${t(labelKey)}`}>
-              <UserAvatar userId={member.userId} name={member.username} hasAvatar={member.hasAvatar} size={36} />
+              <UserAvatar userId={member.userId} name={member.username} hasAvatar={member.hasAvatar} imageTag={member.avatarTag} size={36} />
               <View style={st.memberText}>
                 <Text style={st.name} numberOfLines={1}>
                   {member.username}{isSelf ? ` (${t("you")})` : ""}{member.isHost ? ` · ${t("host")}` : ""}

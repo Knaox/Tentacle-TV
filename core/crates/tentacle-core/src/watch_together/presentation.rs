@@ -183,19 +183,42 @@ impl WtAvatarFace {
     }
 }
 
-/// L'adresse de la photo d'un compte (`avatarUrl` de `WatchTogetherRows.tsx`), s'il en a une.
-pub fn member_photo(context: &crate::context::CoreContext, user_id: &str, has_avatar: bool) -> Option<String> {
+/// L'adresse de la photo d'un compte (`avatarUrl` de `WatchTogetherRows.tsx`), s'il en a une. Le repère
+/// (`tag`, le `PrimaryImageTag` que le serveur donne) entre dans l'adresse : une photo changée a une autre
+/// adresse, que le cache des images ne confond pas avec l'ancienne (12/12). Sans repère (serveur d'avant) :
+/// l'adresse d'avant.
+pub fn member_photo(
+    context: &crate::context::CoreContext,
+    user_id: &str,
+    has_avatar: bool,
+    tag: Option<&str>,
+) -> Option<String> {
     let jellyfin = context.jellyfin().ok().filter(|_| has_avatar)?;
     Some(jellyfin.url(
         &format!("/Users/{}/Images/Primary", crate::text::encode_uri_component(user_id)),
-        &[("maxWidth", "64"), ("quality", "90")],
+        &photo_query(tag),
     ))
 }
 
+/// Les paramètres de l'adresse d'une photo de membre (pur) : la taille, puis le repère s'il est connu.
+pub fn photo_query(tag: Option<&str>) -> Vec<(&'static str, &str)> {
+    let mut query = vec![("maxWidth", "64"), ("quality", "90")];
+    if let Some(tag) = tag.filter(|tag| !tag.is_empty()) {
+        query.push(("tag", tag));
+    }
+    query
+}
+
 /// Le visage d'un compte : l'initiale sur la couleur de son nom, et sa photo s'il en a une.
-pub fn face_of(context: &crate::context::CoreContext, user_id: &str, name: &str, has_avatar: bool) -> WtAvatarFace {
+pub fn face_of(
+    context: &crate::context::CoreContext,
+    user_id: &str,
+    name: &str,
+    has_avatar: bool,
+    tag: Option<&str>,
+) -> WtAvatarFace {
     WtAvatarFace {
-        photo: member_photo(context, user_id, has_avatar),
+        photo: member_photo(context, user_id, has_avatar, tag),
         ..WtAvatarFace::of(name)
     }
 }
@@ -235,5 +258,16 @@ mod avatar_tests {
         assert_eq!(avatar_initial("  élodie"), "É");
         assert_eq!(avatar_initial("_42"), "4");
         assert_eq!(avatar_initial(""), "?");
+    }
+
+    #[test]
+    fn le_repere_de_la_photo_entre_dans_son_adresse() {
+        let sized = vec![("maxWidth", "64"), ("quality", "90")];
+        let mut tagged = sized.clone();
+        tagged.push(("tag", "abc123"));
+        assert_eq!(photo_query(Some("abc123")), tagged);
+        // Un serveur d'avant ne dit aucun repère : l'adresse d'avant.
+        assert_eq!(photo_query(None), sized);
+        assert_eq!(photo_query(Some("")), sized);
     }
 }

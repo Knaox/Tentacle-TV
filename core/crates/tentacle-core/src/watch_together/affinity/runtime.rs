@@ -53,8 +53,8 @@ pub fn view(context: &CoreContext) -> AffinityView {
     };
     let language = context.net.language().unwrap_or_default();
     let id = self_id(context);
-    let photo = |user_id: &str, has_avatar: bool| {
-        crate::watch_together::presentation::member_photo(context, user_id, has_avatar)
+    let photo = |user_id: &str, has_avatar: bool, tag: Option<&str>| {
+        crate::watch_together::presentation::member_photo(context, user_id, has_avatar, tag)
     };
     let images = Images {
         poster: &poster,

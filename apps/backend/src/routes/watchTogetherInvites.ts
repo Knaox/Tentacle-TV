@@ -143,6 +143,7 @@ export const watchTogetherInviteRoutes: FastifyPluginAsync = async (app) => {
       userId: user.userId,
       username: user.username,
       hasAvatar: profile?.hasAvatar ?? false,
+      avatarTag: profile?.imageTag ?? null,
     }, deviceKey);
     if (!member) {
       // Membre d'un AUTRE groupe : accepter = le quitter (transfert d'hôte/GC
@@ -159,6 +160,7 @@ export const watchTogetherInviteRoutes: FastifyPluginAsync = async (app) => {
         userId: user.userId,
         username: user.username,
         hasAvatar: profile?.hasAvatar ?? false,
+        avatarTag: profile?.imageTag ?? null,
       }, deviceKey);
       if (!member) return reply.status(409).send({ code: "already_in_group" });
     }

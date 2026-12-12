@@ -24,6 +24,10 @@ pub struct InvitableUser {
     pub name: String,
     #[serde(default)]
     pub has_avatar: bool,
+    /// Le repère de sa photo (`WtMember::avatar_tag`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub avatar_tag: Option<String>,
     #[serde(default)]
     pub is_online: bool,
 }

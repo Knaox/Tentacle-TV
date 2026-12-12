@@ -118,7 +118,7 @@ const CandidateRow = memo(function CandidateRow({ candidate, selected, onToggle 
       testID={`wt-invite-user-${user.id}`}
     >
       <View style={invited ? s.dim : undefined}>
-        <UserAvatar userId={user.id} name={user.name} hasAvatar={user.hasAvatar} size={40} />
+        <UserAvatar userId={user.id} name={user.name} hasAvatar={user.hasAvatar} imageTag={user.avatarTag} size={40} />
       </View>
       <View style={s.rowText}>
         <Text style={[s.name, invited && s.nameDim]} numberOfLines={1}>{user.name}</Text>

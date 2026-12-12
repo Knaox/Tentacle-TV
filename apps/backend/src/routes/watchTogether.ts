@@ -46,7 +46,7 @@ export const watchTogetherRoutes: FastifyPluginAsync = async (app) => {
     releaseFromDeadRoom(user.userId);
     // L'appareil qui crée est le seul lié à la salle (adhésion par appareil).
     const room = createRoom(
-      { userId: user.userId, username: user.username, hasAvatar: profile?.hasAvatar ?? false },
+      { userId: user.userId, username: user.username, hasAvatar: profile?.hasAvatar ?? false, avatarTag: profile?.imageTag ?? null },
       contextItemId,
       deviceKeyOf(request),
     );

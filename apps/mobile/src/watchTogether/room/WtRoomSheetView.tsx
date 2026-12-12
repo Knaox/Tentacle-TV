@@ -15,7 +15,7 @@ const COMPACT_HEIGHT = 500;
 const SNAPS: [number, number] = [0.8, 0.94];
 const COMPACT_SNAPS: [number, number] = [0.94, 0.94];
 
-export interface WtPendingInviteView { userId: string; username: string; hasAvatar: boolean }
+export interface WtPendingInviteView { userId: string; username: string; hasAvatar: boolean; avatarTag?: string }
 
 export interface WtRoomSheetViewProps {
   visible: boolean;

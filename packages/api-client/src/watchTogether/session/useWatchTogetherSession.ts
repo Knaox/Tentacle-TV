@@ -179,7 +179,7 @@ export function useWatchTogetherSession(port: WtPlatformPort): WatchTogetherCont
         const { invited } = await sendGroupInvites(users.map((u) => u.id));
         addPending(users
           .filter((u) => invited.includes(u.id))
-          .map((u) => ({ userId: u.id, username: u.name, hasAvatar: u.hasAvatar })));
+          .map((u) => ({ userId: u.id, username: u.name, hasAvatar: u.hasAvatar, avatarTag: u.avatarTag })));
         return invited.length;
       },
       async respond(inviteId, accept) {

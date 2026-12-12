@@ -67,6 +67,7 @@ pub async fn invite(context: &CoreContext, users: Vec<InvitableUser>) -> Result<
                 user_id: user.id,
                 username: user.name,
                 has_avatar: user.has_avatar,
+                avatar_tag: user.avatar_tag,
                 sent_at: now,
             });
         }
@@ -222,7 +223,13 @@ pub async fn invite_candidates(context: &CoreContext, query: &str) -> Result<Vec
         .chain(offline)
         .map(|user| InviteCandidate {
             invited: pending.contains(&user.id),
-            face: crate::watch_together::presentation::face_of(context, &user.id, &user.name, user.has_avatar),
+            face: crate::watch_together::presentation::face_of(
+                context,
+                &user.id,
+                &user.name,
+                user.has_avatar,
+                user.avatar_tag.as_deref(),
+            ),
             user,
         })
         .collect())

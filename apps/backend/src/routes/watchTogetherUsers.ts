@@ -40,6 +40,7 @@ export const watchTogetherUsersRoutes: FastifyPluginAsync = async (app) => {
         id: u.id,
         name: u.name,
         hasAvatar: u.hasAvatar,
+        ...(u.hasAvatar && u.imageTag ? { avatarTag: u.imageTag } : {}),
         isOnline: isUserOnline(u.id),
       }))
       .sort((a, b) => Number(b.isOnline) - Number(a.isOnline) || a.name.localeCompare(b.name));

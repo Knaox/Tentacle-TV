@@ -160,13 +160,25 @@ impl SessionView {
     /// Les photos des membres et des invités qui en ont une.
     fn with_photos(mut self, context: &CoreContext) -> Self {
         for (row, face) in self.member_rows.iter().zip(self.member_faces.iter_mut()) {
-            face.photo = super::super::presentation::member_photo(context, &row.member.user_id, row.member.has_avatar);
+            let member = &row.member;
+            face.photo = super::super::presentation::member_photo(
+                context,
+                &member.user_id,
+                member.has_avatar,
+                member.avatar_tag.as_deref(),
+            );
         }
         self.pending_faces = self
             .pending_invites
             .iter()
             .map(|pending| {
-                super::super::presentation::face_of(context, &pending.user_id, &pending.username, pending.has_avatar)
+                super::super::presentation::face_of(
+                    context,
+                    &pending.user_id,
+                    &pending.username,
+                    pending.has_avatar,
+                    pending.avatar_tag.as_deref(),
+                )
             })
             .collect();
         self

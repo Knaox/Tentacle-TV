@@ -17,9 +17,11 @@ export function avatarInitial(name: string): string {
   return (letter ?? chars[0] ?? "?").toUpperCase();
 }
 
-export function avatarUrl(userId: string): string {
+/** L'adresse de la photo d'un compte ; le repère (`avatarTag` du serveur) la fait changer avec la photo. */
+export function avatarUrl(userId: string, imageTag?: string): string {
   const base = getBackendBase().replace(/\/$/, "");
-  return `${base}/api/jellyfin/Users/${userId}/Images/Primary?maxWidth=64&quality=90`;
+  const tag = imageTag ? `&tag=${encodeURIComponent(imageTag)}` : "";
+  return `${base}/api/jellyfin/Users/${userId}/Images/Primary?maxWidth=64&quality=90${tag}`;
 }
 
 /** L'anneau de l'avatar : l'état du membre (règle partagée, `wtMemberStatus`). */
@@ -37,11 +39,13 @@ const STATUS_RING: Record<Exclude<WtAvatarStatus, "none">, string> = {
 // texte doit rester blanc quel que soit le thème — un token clair y casserait
 // le contraste.
 export function WtAvatar({
-  userId, name, hasAvatar = true, size = 32, status = "none",
+  userId, name, hasAvatar = true, imageTag, size = 32, status = "none",
 }: {
   userId: string;
   name: string;
   hasAvatar?: boolean;
+  /** Le repère de la photo (`avatarTag`) ; absent d'un serveur d'avant. */
+  imageTag?: string;
   size?: number;
   status?: WtAvatarStatus;
 }) {
@@ -64,7 +68,7 @@ export function WtAvatar({
     >
       {showImage ? (
         <img
-          src={avatarUrl(userId)}
+          src={avatarUrl(userId, imageTag)}
           alt={name}
           className="h-full w-full object-cover"
           onError={() => setFailed(true)}
@@ -104,7 +108,7 @@ export function MemberRow({
 
   return (
     <div className="flex items-center gap-3 px-4 py-2.5">
-      <WtAvatar userId={member.userId} name={member.username} hasAvatar={member.hasAvatar} status={status} />
+      <WtAvatar userId={member.userId} name={member.username} hasAvatar={member.hasAvatar} imageTag={member.avatarTag} status={status} />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <span className="truncate text-sm font-medium text-content-primary">

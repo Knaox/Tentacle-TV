@@ -42,6 +42,9 @@ export interface WtMemberDto {
   userId: string;
   username: string;
   hasAvatar: boolean;
+  /** Le repère de sa photo (`PrimaryImageTag`), à mettre dans l'adresse de l'image : une photo changée change
+   *  d'adresse, le cache ne la confond pas avec l'ancienne. FACULTATIF : absent sans photo, ou d'un serveur d'avant. */
+  avatarTag?: string;
   /** Au moins une connexion WS active. */
   online: boolean;
   /** Player monté sur l'item courant du groupe. */
@@ -156,6 +159,8 @@ export interface WtInvitableUserDto {
   id: string;
   name: string;
   hasAvatar: boolean;
+  /** Le repère de sa photo (`WtMemberDto.avatarTag`). Facultatif. */
+  avatarTag?: string;
   isOnline: boolean;
 }
 

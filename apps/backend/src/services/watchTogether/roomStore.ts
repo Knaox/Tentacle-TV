@@ -18,6 +18,7 @@ function newMember(user: UserBasic, now: number): RoomMember {
     userId: user.userId,
     username: user.username,
     hasAvatar: user.hasAvatar,
+    avatarTag: user.hasAvatar ? user.avatarTag ?? null : null,
     inPlayback: false,
     buffering: false,
     playbackError: false,

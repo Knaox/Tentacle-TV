@@ -77,9 +77,9 @@ export function invalidateJellyfinUsers(): void {
   cache = null;
 }
 
-/** Profil minimal d'un utilisateur (username/avatar) — pour peupler les membres. */
-export async function getUserBasic(userId: string): Promise<{ name: string; hasAvatar: boolean } | null> {
+/** Profil minimal d'un utilisateur (username/avatar et son repère) — pour peupler les membres. */
+export async function getUserBasic(userId: string): Promise<{ name: string; hasAvatar: boolean; imageTag: string | null } | null> {
   const users = await getJellyfinUsers();
   const u = users?.find((x) => x.id === userId);
-  return u ? { name: u.name, hasAvatar: u.hasAvatar } : null;
+  return u ? { name: u.name, hasAvatar: u.hasAvatar, imageTag: u.imageTag } : null;
 }

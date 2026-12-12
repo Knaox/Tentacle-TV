@@ -20,6 +20,10 @@ pub struct PendingInvite {
     pub user_id: String,
     pub username: String,
     pub has_avatar: bool,
+    /// Le repère de sa photo (`WtMember::avatar_tag`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub avatar_tag: Option<String>,
     pub sent_at: f64,
 }
 

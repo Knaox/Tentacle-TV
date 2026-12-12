@@ -77,6 +77,14 @@ describe("roomToDto — les champs du protocole v2 sont facultatifs", () => {
     expect("protocolVersion" in member).toBe(false);
     expect("rttMs" in member).toBe(false);
     expect("driftMs" in member).toBe(false);
+    expect("avatarTag" in member).toBe(false);
+  });
+
+  it("le repère de la photo d'un membre part avec lui : l'adresse de l'image change avec la photo", () => {
+    const room = makeRoom(null);
+    const host = room.members.get("u-hote")!;
+    room.members.set("u-hote", { ...host, hasAvatar: true, avatarTag: "tag-nouveau" });
+    expect(roomToDto(room).members[0]!.avatarTag).toBe("tag-nouveau");
   });
 
   it("présents dès qu'ils disent quelque chose", () => {

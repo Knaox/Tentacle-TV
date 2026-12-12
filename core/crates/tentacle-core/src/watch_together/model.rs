@@ -18,6 +18,11 @@ pub struct WtMember {
     pub username: String,
     #[serde(default)]
     pub has_avatar: bool,
+    /// Le repère de sa photo (`PrimaryImageTag`) : l'adresse change avec la photo, sinon le cache garde
+    /// l'ancienne. Absent d'un serveur d'avant : l'adresse sans repère, comme avant.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub avatar_tag: Option<String>,
     #[serde(default)]
     pub online: bool,
     #[serde(default)]

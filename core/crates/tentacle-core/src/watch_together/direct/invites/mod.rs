@@ -119,6 +119,7 @@ pub async fn invite(context: &CoreContext, users: Vec<InvitableUser>) -> Result<
                 user_id: user.id,
                 username: user.name,
                 has_avatar: user.has_avatar,
+                avatar_tag: user.avatar_tag,
                 sent_at: now,
             };
             invites.sent.push((pending, now + INVITE_TTL_MS));

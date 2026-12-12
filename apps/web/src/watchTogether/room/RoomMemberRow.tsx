@@ -44,7 +44,7 @@ export const RoomMemberRow = memo(function RoomMemberRow({ member, isSelf, canKi
 
   return (
     <li className={ROW}>
-      <WtAvatar userId={member.userId} name={member.username} hasAvatar={member.hasAvatar} size={36} status={memberStatus(member)} />
+      <WtAvatar userId={member.userId} name={member.username} hasAvatar={member.hasAvatar} imageTag={member.avatarTag} size={36} status={memberStatus(member)} />
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-2 text-sm font-medium text-content-primary">
           <span className="truncate">{member.username}{isSelf ? ` (${t("you")})` : ""}</span>
@@ -75,7 +75,7 @@ export const PendingInviteRow = memo(function PendingInviteRow({ invite }: { inv
   return (
     <li className={ROW}>
       <span className="opacity-60">
-        <WtAvatar userId={invite.userId} name={invite.username} hasAvatar={invite.hasAvatar} size={36} />
+        <WtAvatar userId={invite.userId} name={invite.username} hasAvatar={invite.hasAvatar} imageTag={invite.avatarTag} size={36} />
       </span>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium text-content-secondary">{invite.username}</p>

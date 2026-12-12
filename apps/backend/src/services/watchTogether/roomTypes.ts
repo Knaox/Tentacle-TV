@@ -16,6 +16,8 @@ export interface RoomMember {
   userId: string;
   username: string;
   hasAvatar: boolean;
+  /** Le repère de sa photo à l'entrée dans la salle (`WtMemberDto.avatarTag`) ; absent ou `null` : aucun. */
+  avatarTag?: string | null;
   inPlayback: boolean;
   buffering: boolean;
   playbackError: boolean;
@@ -163,6 +165,8 @@ export interface UserBasic {
   userId: string;
   username: string;
   hasAvatar: boolean;
+  /** Le repère de sa photo ; absent : aucun (un appelant d'avant). */
+  avatarTag?: string | null;
 }
 
 export interface RemovalResult {

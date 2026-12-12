@@ -49,7 +49,7 @@ function UserRow({ user, selected, invited, onToggle }: {
         }`}
       >
         <span className={invited ? "opacity-50" : undefined}>
-          <WtAvatar userId={user.id} name={user.name} hasAvatar={user.hasAvatar} size={36} status={user.isOnline ? "watching" : "offline"} />
+          <WtAvatar userId={user.id} name={user.name} hasAvatar={user.hasAvatar} imageTag={user.avatarTag} size={36} status={user.isOnline ? "watching" : "offline"} />
         </span>
         <span className="min-w-0 flex-1">
           <span className={`block truncate text-sm font-medium ${invited ? "text-content-tertiary" : "text-content-primary"}`}>{user.name}</span>
@@ -154,7 +154,7 @@ export function InviteView({ room, titleId }: { room: WtRoomStateDto; titleId: s
                   aria-label={t("removeSelection", { name: user.name })}
                   className="btn btn-sm btn-accent gap-1.5 pl-1 pr-2.5 font-medium text-content-primary"
                 >
-                  <WtAvatar userId={user.id} name={user.name} hasAvatar={user.hasAvatar} size={24} />
+                  <WtAvatar userId={user.id} name={user.name} hasAvatar={user.hasAvatar} imageTag={user.avatarTag} size={24} />
                   {user.name}
                   <X aria-hidden className="h-3.5 w-3.5 text-content-tertiary" />
                 </button>
