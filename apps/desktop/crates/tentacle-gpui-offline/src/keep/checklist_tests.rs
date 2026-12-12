@@ -52,3 +52,17 @@ fn une_saison_entierement_prise_est_verrouillee_et_un_episode_en_route_aussi() {
     assert_eq!(episodes.locked_label(&card("e1"), false), "downloads:downloadedBadge");
     assert!(!episodes.locked(&card("e3"), false));
 }
+
+#[test]
+fn deja_vu_part_decoche_sauf_si_la_fiche_a_choisi() {
+    let mut seen = season("e1", 1.0);
+    seen.watched = true;
+    let episodes = Episodes {
+        cards: vec![seen, season("e2", 1.0)],
+        device: DeviceIndex::default(),
+    };
+    assert_eq!(episodes.first_unchecked(None), HashSet::from(["e1".to_owned()]));
+    // La sélection de la fiche l'emporte : elle seule part cochée, vue ou non.
+    let only = HashSet::from(["e1".to_owned()]);
+    assert_eq!(episodes.first_unchecked(Some(&only)), HashSet::from(["e2".to_owned()]));
+}

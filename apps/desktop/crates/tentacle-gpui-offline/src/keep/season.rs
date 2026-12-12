@@ -3,7 +3,8 @@
 //! des seuls épisodes cochés — un à un dans la file du moteur.
 use std::collections::{HashMap, HashSet};
 
-use gpui::Context;
+use gpui::{Context, Subscription};
+use tentacle_client::{Event, OfflineEvent};
 use tentacle_gpui_kit::engine::{self, Resource};
 
 use super::ask::{self, Choices};
@@ -21,6 +22,11 @@ pub struct SeasonPick {
     /// La sélection faite sur la fiche (« Garder la sélection hors ligne ») : seuls ces épisodes
     /// partent cochés, une fois la liste lue.
     pub only: Option<HashSet<String>>,
+    /// Les cases de départ sont posées (une fois la liste lue : `Episodes::first_unchecked`).
+    primed: bool,
+    /// La liste de l'appareil change (un épisode mis en file, fini, retiré) : les lignes prises se
+    /// verrouillent feuille ouverte — un épisode refusé faute de place laissait les autres cochables.
+    _device: Subscription,
 }
 
 impl SeasonPick {
@@ -36,6 +42,12 @@ impl SeasonPick {
             sizes: HashMap::new(),
             sized_for: None,
             only: None,
+            primed: false,
+            _device: engine::on_event(cx, |sheet: &mut KeepSheet, event, cx| {
+                if matches!(event, Event::Offline(OfflineEvent::Changed)) {
+                    reload_device(sheet, cx);
+                }
+            }),
         }
     }
 
@@ -79,6 +91,29 @@ fn field(sheet: &mut KeepSheet) -> &mut Resource<Episodes> {
     &mut sheet.pick.as_mut().expect("le mode saison").episodes
 }
 
+/// Relit ce que l'appareil garde ; les épisodes, eux, ne changent pas.
+fn reload_device(sheet: &mut KeepSheet, cx: &mut Context<KeepSheet>) {
+    if sheet.pick.is_none() {
+        return;
+    }
+    let client = engine::client(cx);
+    cx.spawn(async move |sheet, cx| {
+        let device = checklist::device(client).await;
+        sheet
+            .update(cx, |sheet, cx| {
+                let Some(pick) = sheet.pick.as_mut() else { return };
+                let Some(mut episodes) = pick.episodes.get().cloned() else {
+                    return;
+                };
+                episodes.device = device;
+                pick.episodes.set(episodes);
+                cx.notify();
+            })
+            .ok();
+    })
+    .detach();
+}
+
 impl KeepSheet {
     /// Les tailles des épisodes, redemandées quand la variante change (au rendu).
     pub(super) fn ensure_sizes(&mut self, cx: &mut Context<Self>) {
@@ -90,15 +125,10 @@ impl KeepSheet {
         let Some(episodes) = pick.episodes.get() else {
             return;
         };
-        // La sélection de la fiche, posée une fois : tout ce qui n'en est pas part décoché.
-        if let Some(only) = pick.only.take() {
-            let others: HashSet<String> = episodes
-                .cards
-                .iter()
-                .filter(|card| !only.contains(&card.id))
-                .map(|card| card.id.clone())
-                .collect();
-            pick.unchecked = others;
+        // Les cases de départ, posées une fois : la sélection de la fiche, sinon le déjà-vu décoché.
+        if !pick.primed {
+            pick.primed = true;
+            pick.unchecked = episodes.first_unchecked(pick.only.take().as_ref());
         }
         let Some(episodes) = pick.episodes.get() else {
             return;

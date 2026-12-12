@@ -43,6 +43,16 @@ impl Episodes {
         }
     }
 
+    /// Les cases DÉCOCHÉES à l'ouverture : tout ce qui n'est pas dans la sélection faite sur la fiche,
+    /// s'il y en a une ; sinon ce qui est DÉJÀ VU (12/12, Damien) — on garde d'abord ce qu'on n'a pas vu.
+    pub fn first_unchecked(&self, only: Option<&HashSet<String>>) -> HashSet<String> {
+        self.cards
+            .iter()
+            .filter(|card| only.map_or(card.watched, |only| !only.contains(&card.id)))
+            .map(|card| card.id.clone())
+            .collect()
+    }
+
     /// Ce qu'une ligne verrouillée dit : « Téléchargé », ou « Téléchargement » tant qu'il est en route.
     fn locked_label(&self, card: &FicheCard, seasons: bool) -> &'static str {
         let complete = if seasons {
@@ -69,6 +79,14 @@ pub async fn episodes(client: Client, series_id: String, season_id: Option<Strin
         LibraryAnswer::Fiche(FicheAnswer::FicheRow(cards)) => cards,
         _ => return Err(Refused::internal()),
     };
+    Ok(Episodes {
+        cards,
+        device: device(client).await,
+    })
+}
+
+/// Ce que l'appareil garde (sa liste), relu aussi quand elle change, feuille ouverte (`season.rs`).
+pub async fn device(client: Client) -> DeviceIndex {
     let entries = match client
         .ask(OfflineIntent::Engine(Box::new(OfflineEngineIntent::List)))
         .await
@@ -79,10 +97,7 @@ pub async fn episodes(client: Client, series_id: String, season_id: Option<Strin
         },
         _ => Vec::new(),
     };
-    Ok(Episodes {
-        cards,
-        device: DeviceIndex::of(&entries),
-    })
+    DeviceIndex::of(&entries)
 }
 
 /// La taille de chaque épisode (son plan), l'un après l'autre.
