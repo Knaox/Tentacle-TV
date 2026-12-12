@@ -22,6 +22,7 @@ use crate::offline::engine::usage::{OfflineUsageRepair, UsageRepairOptions, disk
 use crate::offline::rights::{
     OFFLINE_HIDDEN_SETTING_KEY, OfflineHiddenMap, is_offline_hidden, parse_offline_hidden, without_offline_hidden,
 };
+use crate::offline::rules::catalog::DeviceIndex;
 use crate::offline::runtime::{self, CLOSED};
 use crate::offline::state::{OfflineOpened, OfflineState};
 
@@ -90,6 +91,14 @@ pub(super) fn enqueue_items(
             Vec::new()
         };
         Ok((outcome, asked))
+    })
+}
+
+/// Ce que l'appareil garde déjà pour ce compte (complet, en route, en échec — `DeviceIndex`, K-3).
+pub(super) fn device_index(context: &CoreContext) -> Result<DeviceIndex, Refusal> {
+    let user_id = account(context)?;
+    read(context, |opened| {
+        Ok(DeviceIndex::of(&stored(list_for_user(opened.engine.db(), &user_id))?))
     })
 }
 

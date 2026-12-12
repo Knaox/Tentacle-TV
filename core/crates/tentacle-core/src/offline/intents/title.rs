@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
 
-use super::engine_handle::enqueue_items;
+use super::engine_handle::{device_index, enqueue_items};
 use super::keep::keep_capabilities;
 use super::title_build::{KeepOptions, audio_tracks, batch_size_bytes, enqueue_item_of, size_text};
 use crate::context::CoreContext;
@@ -238,10 +238,16 @@ pub async fn handle(context: &CoreContext, intent: OfflineTitleIntent) -> Result
                 ..options(&variant, preset)?
             };
             let titles = titles_of(context, &item_id).await?;
-            let items: Vec<_> = titles
+            let mut items: Vec<_> = titles
                 .iter()
                 .filter_map(|title| enqueue_item_of(title, &options))
                 .collect();
+            // Une saison, une série : ce que l'appareil garde déjà (complet, en route, en échec) n'est
+            // pas repris, même dans une autre variante — jamais un second transfert du même titre (12/12).
+            if items.iter().all(|item| item.item_id != item_id) {
+                let device = device_index(context)?;
+                items.retain(|item| device.keep_offered(&item.item_id));
+            }
             if items.is_empty() {
                 return Err(Refusal("offline_not_keepable"));
             }

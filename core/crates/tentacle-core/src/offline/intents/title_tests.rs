@@ -183,3 +183,55 @@ fn the_window_offers_what_the_server_allows_this_account() {
         .unwrap_or_default();
     assert_eq!(labels, ["1080p", "720p", "480p"], "{plan}");
 }
+
+#[test]
+fn a_season_kept_again_skips_the_episodes_already_on_the_device() {
+    let bench = Bench::direct();
+    bench.open(json!({}));
+    let episode = |id: &str| {
+        json!({ "Id": id, "Type": "Episode", "SeriesId": SERIES, "SeasonId": SEASON, "IndexNumber": 1,
+            "LocationType": "FileSystem", "MediaSources": [{ "Id": id, "Container": "mkv", "Size": 10 }] })
+    };
+    let (first, second) = ("e0000000000000000000000000000001", "e0000000000000000000000000000002");
+    let user_item = |id: &str| format!("/Users/{TEST_USER_ID}/Items/{id}");
+    bench
+        .host
+        .http
+        .json(HttpMethod::Get, &user_item(first), 200, &episode(first).to_string());
+    let season = json!({ "Id": SEASON, "Type": "Season", "SeriesId": SERIES });
+    bench
+        .host
+        .http
+        .json(HttpMethod::Get, &user_item(SEASON), 200, &season.to_string());
+    let body = json!({ "Items": [episode(first), episode(second)] });
+    bench.host.http.json(
+        HttpMethod::Get,
+        &format!("/Shows/{SERIES}/Episodes"),
+        200,
+        &body.to_string(),
+    );
+    let keep = |item: &str, variant: &str| {
+        bench.ask(
+            "keepTitle",
+            json!({ "itemId": item, "variant": variant, "freeBytes": 1_i64 << 40 }),
+        )
+    };
+    // Le premier épisode, gardé seul (en route) ; puis la saison, dans l'autre variante.
+    assert_eq!(
+        keep(first, "original")["outcome"]["fileIds"].as_array().map(Vec::len),
+        Some(1)
+    );
+    let season = keep(SEASON, "light");
+    assert_eq!(season["outcome"]["accepted"], true, "{season}");
+    assert_eq!(
+        season["outcome"]["fileIds"].as_array().map(Vec::len),
+        Some(1),
+        "seul le second épisode part : {season}"
+    );
+    // Toute la saison est prise : rien à garder.
+    let again = bench.reply(
+        "keepTitle",
+        json!({ "itemId": SEASON, "variant": "original", "freeBytes": 1 }),
+    );
+    assert_eq!(again["status"], "refused", "{again}");
+}
