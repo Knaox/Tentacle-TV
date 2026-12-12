@@ -40,10 +40,19 @@ pub struct Feed {
 /// Les deux canaux de LIVRAISON : leurs flux sont frères (`updates/desktop/<canal>.json`).
 const RELEASE_CHANNELS: [&str; 2] = ["stable", "beta"];
 
+/// Le canal bêta n'existe que sous LINUX (12/12, Damien) : macOS et Windows passent par leurs boutiques
+/// (TestFlight, App Store, Microsoft Store), qui gardent seules la main sur les versions de test.
+const BETA_PLATFORM: bool = cfg!(target_os = "linux");
+
 impl Feed {
-    /// « Recevoir les versions bêta » s'offre à cette installation : son flux a un frère (pur).
+    /// « Recevoir les versions bêta » s'offre à cette installation : Linux, et un flux qui a un frère.
     pub fn offers_beta(&self) -> bool {
-        self.sibling("beta").is_some()
+        self.offers_beta_on(BETA_PLATFORM)
+    }
+
+    /// La même règle, le système donné (pur) : hors Linux, jamais, quel que soit le flux compilé.
+    pub fn offers_beta_on(&self, linux: bool) -> bool {
+        linux && self.sibling("beta").is_some()
     }
 
     /// Le flux du canal `channel`, à côté de celui-ci : `…/stable.json` ↔ `…/beta.json`, mêmes clés
@@ -244,18 +253,24 @@ mod tests {
             beta.sibling("stable").map(|f| f.url),
             Some(format!("{base}/stable.json"))
         );
-        assert!(stable.offers_beta() && beta.offers_beta());
+        assert!(stable.offers_beta_on(true) && beta.offers_beta_on(true));
+        // Hors Linux, jamais : macOS et Windows passent par leurs boutiques, même avec un flux frère compilé.
+        assert!(!stable.offers_beta_on(false) && !beta.offers_beta_on(false));
         // Le canal `dev` (un asset de Release), une adresse d'une autre forme, la liste : aucun frère.
         let dev = "https://github.com/Knaox/Tentacle-TV/releases/download/desktop-dev/dev.json";
         assert!(
             !feed_from(Some(dev), Some(KEY), None, Some("dev"))
                 .expect("dev")
-                .offers_beta()
+                .offers_beta_on(true)
         );
         let odd = feed_from(Some("https://example.org/f.json"), Some(KEY), None, None).expect("allumé");
-        assert!(!odd.offers_beta());
+        assert!(!odd.offers_beta_on(true));
         assert!(stable.sibling("dev").is_none());
-        assert!(!listing_from(Some("mac-app-store"), None).expect("liste").offers_beta());
+        assert!(
+            !listing_from(Some("mac-app-store"), None)
+                .expect("liste")
+                .offers_beta_on(true)
+        );
     }
 
     #[test]
