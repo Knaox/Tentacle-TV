@@ -158,20 +158,21 @@ export function insertAt(
   return locked(playlistId, async () => {
     const auth = await authorize(userId, playlistId, "add");
     if (typeof auth === "string") return { ok: false, failure: auth };
-    const { actor, shared } = auth;
+    const { actor } = auth;
     const before = await playlistEntries(actor, playlistId);
     if (!before) return { ok: false, failure: "unavailable" };
     const ids = itemIds.map(normalizeId);
-    // Partagée : chaque ajout entre au BOUT (l'ordre est à chacun), rien de déjà là ne bouge.
-    const desired = shared ? null : insertedOrder(before, ids, await place(before));
+    // Partagée comme à soi (12/12) : l'ajout entre à la place que la playlist règle. L'ordre glissé de chacun ne bouge
+    // pas (il est à lui) : un titre posé en tête de Jellyfin y entre en tête, un titre au bout y entre au bout.
+    const desired = insertedOrder(before, ids, await place(before));
     // L'AJOUT d'abord : Jellyfin dit si ce compte peut écrire ; refusé, rien n'a été retiré.
     const fresh = ids.filter((id) => !before.some((e) => e.itemId === id));
     // Des titres ABSENTS : chaque lot attend d'être vu par Jellyfin (`playlistWrites.ts`) avant la relecture qui suit.
     const refused = await append(actor, playlistId, fresh, before.length);
     if (refused) return { ok: false, failure: refused };
     const after = await playlistEntries(actor, playlistId);
-    if (!after || (desired && !(await rewriteTo(actor, playlistId, after, desired)))) return { ok: false, failure: "unavailable" };
-    const at = Math.max(0, (desired ?? after.map((e) => e.itemId)).indexOf(ids[0]!));
+    if (!after || !(await rewriteTo(actor, playlistId, after, desired))) return { ok: false, failure: "unavailable" };
+    const at = Math.max(0, desired.indexOf(ids[0]!));
     await settled?.(at, before);
     done(userId, playlistId);
     return { ok: true, value: at };

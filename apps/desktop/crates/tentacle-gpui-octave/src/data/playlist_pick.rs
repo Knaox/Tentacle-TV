@@ -1,5 +1,5 @@
 //! Les gestes du CHOIX d'une playlist pour un titre (`usePlaylistGestures` d'api-client) : y ajouter — à
-//! sa place (en tête quand le serveur date l'ajout, `octave.addOnTop`, sur une playlist non partagée ; sinon
+//! sa place (en tête quand le serveur date l'ajout, `octave.addOnTop`, partagée ou non ; sinon
 //! à la fin) ou « En tête » (position 0) —, après avoir demandé si le titre y est DÉJÀ (« Déjà dans la
 //! playlist — l'ajouter quand même ? », `askDuplicate` ; « déjà » : la règle « même morceau » du moteur,
 //! `bulk_add.rs`) ; en créer une avec le titre dedans (« Nouvelle
@@ -82,13 +82,11 @@ fn insert_with(
 /// « En tête » d'un menu : la tête IMPOSÉE (jamais le réglage « nouveaux titres en bas » de la playlist).
 const FIRST: f64 = -1.0;
 
-/// La place d'un ajout : en tête quand le serveur date l'ajout (`addPlace`), hors partage et hors playlist réglée
-/// « nouveaux titres en bas » (`music.newTracksPlace` : le serveur l'applique aussi) ; sinon à la fin.
+/// La place d'un ajout : en tête quand le serveur date l'ajout (`addPlace`), partagée ou non (12/12), hors
+/// playlist réglée « nouveaux titres en bas » (`music.newTracksPlace` : le serveur l'applique aussi) ; sinon à la fin.
 pub(super) fn place(playlist: &Playlist, cx: &App) -> Option<f64> {
-    (super::playlist_add::adds_on_top(cx)
-        && !playlist.shared()
-        && playlist.new_tracks != Some(super::playlist_models::NewTracks::Bottom))
-    .then_some(0.0)
+    (super::playlist_add::adds_on_top(cx) && playlist.new_tracks != Some(super::playlist_models::NewTracks::Bottom))
+        .then_some(0.0)
 }
 
 /// Ajoute ce titre ; `first` : « En tête ». Déjà dedans : la question d'abord.

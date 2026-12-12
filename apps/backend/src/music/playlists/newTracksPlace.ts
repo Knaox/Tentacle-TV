@@ -5,8 +5,8 @@
  *
  * Le serveur l'applique à TOUT ajout : Octave (web, bureau, mobile — un client d'avant qui demande « en tête » par
  * `music.addOnTop` aussi), l'extension qui fait venir un titre (`sourcePlacement.ts`). Un ajout SANS position reste
- * à la fin (dupliquer, ajouts par lots). Une playlist partagée garde
- * la fin (l'ordre y est à chacun, `playlistService.ts`).
+ * à la fin (dupliquer, ajouts par lots). Une playlist partagée aussi (12/12 : un ajout y allait en bas) — en tête de
+ * Jellyfin, il entre en tête de l'ordre de chacun (`applyCustomOrder`, `newcomers` = `end`).
  */
 
 import type { MusicNewTracksPlace } from "../contract/musicTypes";

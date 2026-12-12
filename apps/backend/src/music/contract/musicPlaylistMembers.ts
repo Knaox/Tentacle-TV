@@ -6,8 +6,9 @@
  * - Le propriétaire donne à N'IMPORTE QUEL compte du serveur (jamais un invité de la Famille) un droit :
  *   `read` (lire), `add` (lire et ajouter), `remove` (lire, ajouter et retirer). Le SERVEUR le fait respecter.
  * - Renommer, décrire, supprimer, partager restent au propriétaire (`editable`, comme avant).
- * - L'ORDRE est à chacun (préférence du compte, `musicListOrder.ts`) : une playlist partagée n'est jamais
- *   réordonnée dans Jellyfin, et un titre ajouté par quiconque entre à la FIN de l'ordre de chacun.
+ * - L'ORDRE est à chacun (préférence du compte, `musicListOrder.ts`) : glisser ne réordonne jamais une playlist
+ *   partagée dans Jellyfin. Un AJOUT y entre où le réglage de la playlist le dit (« Nouveaux titres », en tête par
+ *   défaut, 12/12) : en tête de Jellyfin, il entre en tête de l'ordre de chacun ; au bout, au bout de chacun.
  * - Sans rapport avec `music.playlistShare` (le lien public lu par un AUTRE serveur) : les deux coexistent.
  */
 

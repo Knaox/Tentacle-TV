@@ -124,17 +124,18 @@ describe("les gestes d'un membre, tenus par le serveur", () => {
     expect(items()).toEqual(["a", "b", "c"]);
   });
 
-  it("ajouter : au nom du propriétaire, toujours à la FIN (même une position demandée), rien ne bouge", async () => {
+  it("ajouter : au nom du propriétaire, EN TÊTE comme une playlist à soi (12/12) ; retirer reste refusé", async () => {
     expect((await insertIntoPlaylist(ADDER, P, ["x"], 0)).ok).toBe(true);
-    expect(items()).toEqual(["a", "b", "c", "x"]);
-    // Jamais de réécriture de la fin : un ajout dans une playlist partagée ne retire rien.
-    expect(jf.calls.some((c) => c.startsWith("DELETE"))).toBe(false);
+    // Rien ne se perd : la réécriture de la fin rend chaque titre, le nouveau en tête.
+    expect(items()).toEqual(["x", "a", "b", "c"]);
     expect(await removeFromPlaylist(ADDER, P, "a")).toEqual({ ok: false, failure: "forbidden" });
   });
 
-  it("le propriétaire aussi ajoute au bout d'une playlist partagée (l'ordre est à chacun)", async () => {
+  it("le propriétaire aussi ajoute en tête d'une playlist partagée ; un ajout sans place reste au bout", async () => {
     expect((await insertIntoPlaylist(OWNER, P, ["b"], 0)).ok).toBe(true);
-    expect(items()).toEqual(["a", "b", "c"]);
+    expect(items()).toEqual(["b", "a", "c"]);
+    expect((await insertIntoPlaylist(OWNER, P, ["y"])).ok).toBe(true);
+    expect(items()).toEqual(["b", "a", "c", "y"]);
   });
 
   it("retirer : le droit le plus fort retire, au nom du propriétaire", async () => {

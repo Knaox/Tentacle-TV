@@ -87,7 +87,8 @@ impl Subject {
             context["playlist"] = json!({ "editable": playlist.editable, "isMember": playlist.member(),
                 "canShareWith": share_with, "canShareLink": share_link });
             // Où entrent ses nouveaux titres : ma playlist, non partagée, serveur qui le sait (vague 4L).
-            if playlist.editable && !playlist.shared() && crate::data::playlist_add::knows_new_tracks_place(cx) {
+            // Ma playlist, partagée ou non (12/12 : la partagée suit aussi le réglage).
+            if playlist.editable && crate::data::playlist_add::knows_new_tracks_place(cx) {
                 let bottom = playlist.new_tracks == Some(crate::data::playlist_models::NewTracks::Bottom);
                 context["playlist"]["newTracks"] = json!(if bottom { "bottom" } else { "top" });
             }

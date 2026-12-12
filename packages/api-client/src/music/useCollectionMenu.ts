@@ -6,7 +6,7 @@
  */
 
 import { useCallback, useMemo } from "react";
-import { isSharedPlaylist, type MusicPlaylist } from "@tentacle-tv/shared/music";
+import type { MusicPlaylist } from "@tentacle-tv/shared/music";
 import { collectionActions, type CollectionAction, type CollectionActionId, type CollectionKind } from "@tentacle-tv/shared/octave";
 import type { LibraryShelf } from "./useLibraryShelf";
 import { shelfFavoriteOf, shelfSubjectFavoritable, shelfSubjectKey, useMusicShelves, useToggleShelfFavorite, type MusicShelfSubject } from "./useMusicShelves";
@@ -34,10 +34,11 @@ export function useCollectionMenu(subject: MusicShelfSubject, shelf?: Pick<Libra
   const rules = usePlaylistSharingRules(playlist);
   const members = useMusicPlaylistMembersAvailable();
   const shareLink = useMusicPlaylistShareAvailable();
-  // Où entrent ses nouveaux titres : ma playlist, non partagée (chacun y garde son ordre), serveur qui le sait.
+  // Où entrent ses nouveaux titres : ma playlist, partagée ou non (12/12 : la partagée suit aussi le réglage), serveur
+  // qui le sait.
   const newTracksKnown = useServerCapability("music.newTracksPlace");
   const setNewTracks = useSetMusicPlaylistNewTracks();
-  const newTracks = newTracksKnown && playlist?.editable && !isSharedPlaylist(playlist) ? (playlist.newTracks ?? "top") : undefined;
+  const newTracks = newTracksKnown && playlist?.editable ? (playlist.newTracks ?? "top") : undefined;
   const key = shelfSubjectKey(subject);
   const favorite = shelfFavoriteOf(subject, shelves, capable);
   const ordered = shelf?.ordered(key) ?? false;

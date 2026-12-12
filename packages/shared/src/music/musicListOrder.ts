@@ -187,16 +187,16 @@ export function sortListItems<T>(natural: readonly T[], subjectOf: (item: T) => 
 
 /**
  * Où se pose un titre que l'ordre personnalisé ne connaît pas encore : juste après son prédécesseur naturel
- * (`after`, le défaut), ou à la FIN (`end` : une playlist partagée, où chacun garde son ordre et où un titre
- * ajouté par un autre entre au bout de l'ordre de chacun — `musicPlaylistMembers.ts`).
+ * (`after`, le défaut), ou aux BORDS (`end` : une playlist partagée, où chacun garde son ordre — `musicPlaylistMembers.ts`) :
+ * un titre en TÊTE de l'ordre naturel (ajouté « en haut », 12/12) entre en tête de l'ordre de chacun, tout autre au bout.
  */
 export type MusicListNewcomers = "after" | "end";
 
 /**
  * L'ordre personnalisé appliqué à l'ordre naturel. Un titre connu prend son rang ; un titre inconnu
- * se pose juste après son prédécesseur naturel (en tête sans prédécesseur) — ou à la fin (`newcomers`
- * = `end`) —, les inconnus consécutifs gardant leur ordre naturel. Un titre devenu « bibliothèque »
- * retrouve la place de son attente par son MBID d'enregistrement.
+ * se pose juste après son prédécesseur naturel (en tête sans prédécesseur) — ou, `newcomers` = `end`,
+ * en tête sans prédécesseur et à la fin sinon —, les inconnus consécutifs gardant leur ordre naturel.
+ * Un titre devenu « bibliothèque » retrouve la place de son attente par son MBID d'enregistrement.
  */
 export function applyCustomOrder<T>(
   natural: readonly T[],
@@ -238,7 +238,9 @@ export function applyCustomOrder<T>(
       return { item, rank, sub: 0 };
     }
     sub += 1;
-    return { item, rank: newcomers === "end" ? custom.length : anchor, sub: newcomers === "end" ? index + 1 : sub };
+    // Aux bords : sans prédécesseur connu, en tête (dans l'ordre naturel) ; sinon au bout.
+    const atEnd = newcomers === "end" && anchor !== -1;
+    return { item, rank: atEnd ? custom.length : anchor, sub: atEnd ? index + 1 : sub };
   });
   decorated.sort((a, b) => a.rank - b.rank || a.sub - b.sub);
   return decorated.map((d) => d.item);

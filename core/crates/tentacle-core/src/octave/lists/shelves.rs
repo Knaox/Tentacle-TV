@@ -237,12 +237,8 @@ pub fn is_shared_playlist(sharing: Option<&Value>) -> bool {
 }
 
 /// OÙ entre un titre ajouté à une playlist : EN TÊTE si le serveur le sait
-/// (`music.addOnTop`) et qu'elle n'est pas partagée ; sinon `end`. Une playlist réglée « nouveaux titres en bas »
+/// (`music.addOnTop`), partagée ou non (12/12) ; sinon `end`. Une playlist réglée « nouveaux titres en bas »
 /// (`music.newTracksPlace`) : l'appelant passe `on_top` faux (`addPlace.ts`).
-pub fn add_place(sharing: Option<&Value>, on_top: bool, end: Option<Value>) -> Option<Value> {
-    if on_top && !is_shared_playlist(sharing) {
-        Some(Value::from(0))
-    } else {
-        end
-    }
+pub fn add_place(on_top: bool, end: Option<Value>) -> Option<Value> {
+    if on_top { Some(Value::from(0)) } else { end }
 }

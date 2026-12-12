@@ -146,6 +146,13 @@ describe("ordre personnalisé d'une playlist partagée (nouveaux titres à la fi
     expect(keys(applyCustomOrder(natural, id, [{ k: "b" }, { k: "c" }, { k: "a" }]))).toEqual(["b", "c", "x", "y", "a"]);
   });
 
+  it("un titre ajouté EN TÊTE de la playlist entre en tête de mon ordre (12/12)", () => {
+    // Mon ordre : c, a, b ; un autre a ajouté n en tête de la playlist Jellyfin, puis x au bout.
+    const natural = [s("n"), s("a"), s("b"), s("c"), s("x")];
+    const custom = [{ k: "c" }, { k: "a" }, { k: "b" }];
+    expect(keys(applyCustomOrder(natural, id, custom, "end"))).toEqual(["n", "c", "a", "b", "x"]);
+  });
+
   it("sans ordre gardé, l'ordre naturel (ajouts au bout) fait foi", () => {
     const natural = [s("a"), s("b"), s("x")];
     expect(keys(sortListItems(natural, id, { sort: "custom", direction: "asc", custom: null }, "end"))).toEqual(["a", "b", "x"]);

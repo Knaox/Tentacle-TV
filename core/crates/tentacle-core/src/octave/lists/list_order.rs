@@ -129,7 +129,8 @@ pub struct ListOrderSubject {
 }
 
 /// Où se pose un titre que l'ordre personnalisé ne connaît pas encore : juste
-/// après son prédécesseur naturel, ou à la FIN (une playlist partagée).
+/// après son prédécesseur naturel, ou aux BORDS (`End`, une playlist partagée) :
+/// en tête sans prédécesseur connu (ajouté « en haut », 12/12), au bout sinon.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export, export_to = "octave/")]
@@ -141,7 +142,8 @@ pub enum MusicListNewcomers {
 
 /// L'ordre personnalisé appliqué à l'ordre naturel : les RANGS naturels, dans
 /// l'ordre à montrer. Un titre connu prend son rang ; un inconnu se pose juste
-/// après son prédécesseur naturel (en tête sans prédécesseur) — ou à la fin.
+/// après son prédécesseur naturel (en tête sans prédécesseur) — ou, `End`, en
+/// tête sans prédécesseur et à la fin sinon.
 /// Un titre devenu « bibliothèque » retrouve la place de son attente.
 pub fn apply_custom_order(
     subjects: &[ListOrderSubject],
@@ -194,9 +196,10 @@ pub fn apply_custom_order(
             }
             None => {
                 sub += 1;
+                // Aux bords : sans prédécesseur connu, en tête (dans l'ordre naturel) ; sinon au bout.
                 match newcomers {
-                    MusicListNewcomers::End => (index, custom.len() as i64, index + 1),
-                    MusicListNewcomers::After => (index, anchor, sub),
+                    MusicListNewcomers::End if anchor != -1 => (index, custom.len() as i64, index + 1),
+                    _ => (index, anchor, sub),
                 }
             }
         })

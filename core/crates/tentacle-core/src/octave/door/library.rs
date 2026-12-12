@@ -347,7 +347,7 @@ pub fn shelves(ask: ShelvesAsk) -> ShelvesTold {
             new_tracks,
         } => ShelvesTold {
             shared: is_shared_playlist(sharing.as_ref()),
-            place: add_place(sharing.as_ref(), on_top && new_tracks.as_deref() != Some("bottom"), end),
+            place: add_place(on_top && new_tracks.as_deref() != Some("bottom"), end),
             ..ShelvesTold::default()
         },
     }
