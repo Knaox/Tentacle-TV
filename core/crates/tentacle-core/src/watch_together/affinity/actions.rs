@@ -53,6 +53,13 @@ pub fn quit(context: &CoreContext) {
     settle(context, Vec::new());
 }
 
+/// MASQUER la modale sans quitter (12/12) : un clic sur une carte ouvre sa page — la séance continue
+/// chez tous, et l'entrée du panneau ou de la salle rouvre la pile là où elle en était.
+pub fn hide(context: &CoreContext) {
+    context.with_state(|runtime: &mut AffinityRuntime| runtime.store.hide());
+    settle(context, Vec::new());
+}
+
 /// Compte les titres de chaque type que tout le groupe peut lire.
 pub fn count_kinds(context: &CoreContext) {
     let task = context.clone();

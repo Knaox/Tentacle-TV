@@ -82,4 +82,5 @@ pub fn init(cx: &mut gpui::App) {
     route::install(cx);
     components::install(cx);
     focus::install(cx);
+    cards::opening::install(cx);
 }

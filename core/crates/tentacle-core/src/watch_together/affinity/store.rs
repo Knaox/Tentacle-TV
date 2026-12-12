@@ -78,6 +78,8 @@ pub struct AffinityStore {
     pub open: bool,
     pub view: ModalView,
     pub pill_dismissed: Option<f64>,
+    /// La séance dont la modale est MASQUÉE (une carte ouverte) : une relecture ne la rouvre pas.
+    pub hidden: Option<f64>,
     pub notice: Option<Notice>,
     notice_id: u64,
     follow_until: i64,
@@ -115,6 +117,7 @@ impl AffinityStore {
     /// Ouvre la modale sur la vue qui convient : la pile s'il y a une séance.
     pub fn open(&mut self, view: Option<ModalView>) {
         self.open = true;
+        self.hidden = None;
         self.view = view.unwrap_or(if self.state.is_some() {
             ModalView::Deck
         } else {
@@ -126,6 +129,13 @@ impl AffinityStore {
         if self.open {
             self.view = view;
         }
+    }
+
+    /// Masque la modale sans quitter la séance (la page d'une carte s'ouvre) : rien n'est dit au
+    /// serveur, et une relecture (`reconcile`) ne la rouvre pas pour cette séance.
+    pub fn hide(&mut self) {
+        self.hidden = self.state.as_ref().map(|state| state.session_id);
+        self.close();
     }
 
     /// Referme la modale sans rien dire au serveur.

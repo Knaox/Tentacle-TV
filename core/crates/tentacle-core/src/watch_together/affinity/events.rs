@@ -163,7 +163,8 @@ pub fn reconcile(store: &mut AffinityStore, context: &EventContext) -> Vec<Toast
         }
         return Vec::new();
     };
-    if store.open || context.watching {
+    // Masquée par moi (la page d'une carte) : la séance continue, la modale attend qu'on la rouvre.
+    if store.open || context.watching || store.hidden == Some(state.session_id) {
         return Vec::new();
     }
     if state.has_participant(context.self_id) {

@@ -2,7 +2,7 @@
 //! taille, « Changer »), « Quitter », qui swipe (chaque membre et ce qu'il a jugé), le fait du
 //! groupe au-dessus des cartes, la pile (la carte du dessus, deux derrière), les trois boutons
 //! (pas pour moi · annuler · j'aime) et l'aide ; le squelette, l'erreur, « Vous avez tout vu ».
-use gpui::{AnyElement, Context, Div, Window, div, prelude::*, px};
+use gpui::{AnyElement, Context, Div, Window, canvas, div, prelude::*, px};
 use tentacle_client::{WtAffinityIntent, WtAffinityModalView, WtAffinityView};
 use tentacle_gpui_kit::components::{Button, ButtonSize, skeleton};
 use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
@@ -19,7 +19,8 @@ pub fn card_width(window: &Window) -> f32 {
     ((height - 384.0) * 2.0 / 3.0).clamp(208.0, 352.0)
 }
 
-fn stack(view: &WtAffinityView, motion: &DeckMotion, width: f32, cx: &mut Context<Affinity>) -> Div {
+fn stack(view: &WtAffinityView, affinity: &Affinity, width: f32, cx: &mut Context<Affinity>) -> Div {
+    let (motion, top_place) = (&affinity.motion, &affinity.top_place);
     let height = width * 1.5;
     let mut stack = div().relative().w(px(width)).h(px(height));
     for (depth, card) in view.deck.cards.iter().enumerate().rev() {
@@ -40,18 +41,23 @@ fn stack(view: &WtAffinityView, motion: &DeckMotion, width: f32, cx: &mut Contex
             .opacity(opacity)
             .child(face(card, w, drag));
         if top {
-            slot = slot.cursor_grab().on_mouse_down(
-                gpui::MouseButton::Left,
-                cx.listener(|affinity, event: &gpui::MouseDownEvent, _, cx| {
-                    affinity.motion.drag = Some(super::motion::Drag {
-                        origin: (f32::from(event.position.x), f32::from(event.position.y)),
-                        offset: (0.0, 0.0),
-                        velocity: (0.0, 0.0),
-                        at: std::time::Instant::now(),
-                    });
-                    cx.notify();
-                }),
-            );
+            // Sa place dans la fenêtre : un clic ouvre sa page DEPUIS elle (`open_card`).
+            let place = top_place.clone();
+            slot = slot
+                .child(
+                    canvas(move |bounds, _, _| place.set(Some(bounds)), |_, _, _, _| {})
+                        .absolute()
+                        .size_full(),
+                )
+                .cursor_grab()
+                .on_mouse_down(
+                    gpui::MouseButton::Left,
+                    cx.listener(|affinity, event: &gpui::MouseDownEvent, _, cx| {
+                        let (x, y) = (f32::from(event.position.x), f32::from(event.position.y));
+                        affinity.motion.drag = Some(super::motion::Drag::at(x, y));
+                        cx.notify();
+                    }),
+                );
         }
         stack = stack.child(slot);
     }
@@ -131,7 +137,7 @@ pub fn render(view: &WtAffinityView, affinity: &Affinity, window: &mut Window, c
         )
         .into_any_element()
     } else {
-        stack(view, &affinity.motion, width, cx).into_any_element()
+        stack(view, affinity, width, cx).into_any_element()
     };
     let saved = deck.save_failed.then(|| {
         div()

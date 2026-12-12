@@ -35,8 +35,9 @@ use model::{AffinityKind, AffinityVerdict};
 use store::ModalView;
 
 /// Les gestes de l'affinité : sa vue ; ouvrir la modale (sur la vue qui convient, ou celle-ci) ;
-/// changer de vue ; la quitter (fermer, c'est quitter) ; lancer un type ; juger, annuler ;
-/// réessayer ; masquer « non enregistré », la pilule ; dire si l'appareil regarde ; répondre au match.
+/// changer de vue ; la quitter (fermer, c'est quitter) ; la masquer sans quitter (ouvrir la page
+/// d'une carte) ; lancer un type ; juger, annuler ; réessayer ; masquer « non enregistré », la
+/// pilule ; dire si l'appareil regarde ; répondre au match.
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 #[ts(export, rename = "WtAffinityIntent")]
@@ -51,6 +52,7 @@ pub enum AffinityIntent {
         view: ModalView,
     },
     Quit,
+    Hide,
     Start {
         kind: AffinityKind,
     },
@@ -88,6 +90,7 @@ async fn answer(context: &CoreContext, intent: AffinityIntent) -> Result<Affinit
         I::Open { view } => actions::open(context, view),
         I::Show { view } => actions::show(context, view),
         I::Quit => actions::quit(context),
+        I::Hide => actions::hide(context),
         I::Start { kind } => actions::start(context, kind).await,
         I::Judge { verdict } => actions::judge(context, verdict),
         I::Undo => actions::undo(context),

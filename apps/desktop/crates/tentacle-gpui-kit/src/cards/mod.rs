@@ -25,6 +25,7 @@ mod hover_group;
 pub mod keep_mark;
 pub mod markers;
 mod meta_chips;
+pub mod opening;
 mod origin;
 mod overlay_set;
 mod pointer;

@@ -11,12 +11,15 @@ mod kinds;
 mod match_view;
 mod modal;
 mod motion;
+mod open_card;
 mod pill;
 mod said;
 
+use std::cell::Cell;
+use std::rc::Rc;
 use std::time::Instant;
 
-use gpui::{App, AppContext, Context, Entity, FocusHandle, Global, Subscription};
+use gpui::{App, AppContext, Bounds, Context, Entity, FocusHandle, Global, Pixels, Subscription};
 use tentacle_client::{
     Event, WatchTogetherAnswer, WatchTogetherEvent, WatchTogetherIntent, WtAffinityAnswer, WtAffinityIntent,
     WtAffinityLaunchTarget, WtAffinityView,
@@ -35,6 +38,10 @@ pub struct Affinity {
     match_at: Option<(String, Instant)>,
     /// Les titres localisés et durées des cartes (`details.rs`).
     details: details::Details,
+    /// La place de la carte du dessus dans la fenêtre, et les pages des titres hors bibliothèque :
+    /// un clic sur la carte ouvre sa page depuis elle (`open_card.rs`).
+    top_place: Rc<Cell<Option<Bounds<Pixels>>>>,
+    pages: open_card::Pages,
     _events: Option<Subscription>,
     _route: Subscription,
 }
@@ -94,6 +101,8 @@ impl Affinity {
             opened: 0,
             match_at: None,
             details: details::Details::default(),
+            top_place: Rc::default(),
+            pages: open_card::Pages::default(),
             _events: None,
             _route: route::observe(cx, move |affinity: &mut Affinity, cx| {
                 let watching = watching(cx);
@@ -138,6 +147,7 @@ impl Affinity {
         self.motion.follow(&view.deck.cards);
         self.view = Some(view);
         self.dress(cx);
+        self.want_pages(cx);
         cx.notify();
         cx.refresh_windows();
     }

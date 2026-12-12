@@ -46,13 +46,31 @@ pub struct Leaving {
     pub started: Instant,
 }
 
-/// Le glisser en cours : où la souris a pris la carte, où elle est, et sa vitesse.
+/// Un appui lâché sans avoir glissé de plus de `TAP_SLOP` points : un CLIC sur la carte (12/12).
+const TAP_SLOP: f32 = 6.0;
+
+/// Le glisser en cours : où la souris a pris la carte, où elle est, sa vitesse, et le plus grand
+/// écart atteint (un aller-retour n'est pas un clic).
 #[derive(Clone, Copy)]
 pub struct Drag {
     pub origin: (f32, f32),
     pub offset: (f32, f32),
     pub velocity: (f32, f32),
     pub at: Instant,
+    pub travel: f32,
+}
+
+impl Drag {
+    /// L'appui qui commence un glisser, à cette place.
+    pub fn at(x: f32, y: f32) -> Self {
+        Self {
+            origin: (x, y),
+            offset: (0.0, 0.0),
+            velocity: (0.0, 0.0),
+            at: Instant::now(),
+            travel: 0.0,
+        }
+    }
 }
 
 #[derive(Default)]
@@ -149,6 +167,15 @@ impl DeckMotion {
             let left = 1.0 - spring(since(at), STACK.0, STACK.1);
             (x * left, y * left)
         })
+    }
+
+    /// L'appui est lâché SANS avoir glissé : c'est un clic (la carte n'a pas bougé, rien ne revient).
+    pub fn tapped(&mut self) -> bool {
+        let tap = self.drag.is_some_and(|drag| drag.travel <= TAP_SLOP);
+        if tap {
+            self.drag = None;
+        }
+        tap
     }
 
     /// Le glisser est lâché : un verdict s'il passe le seuil (à l'horizontale seulement), sinon

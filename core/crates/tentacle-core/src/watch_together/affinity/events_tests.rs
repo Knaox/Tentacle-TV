@@ -276,3 +276,20 @@ fn ma_pile_ouverte_sur_une_seance_disparue_se_ferme_et_le_dit() {
     assert!(!bench.store.open);
     assert_eq!(bench.toast_keys(), ["affinityClosed"]);
 }
+
+#[test]
+fn masquee_pour_ouvrir_une_carte_une_relecture_ne_la_rouvre_pas() {
+    let mut bench = Bench::new();
+    bench.store.apply_push(parsed(state(1, json!({}))));
+    bench.store.open(Some(ModalView::Deck));
+    bench.store.hide();
+    bench.reconcile();
+    assert!(
+        !bench.store.open && bench.store.state.is_some(),
+        "la séance continue, la modale reste masquée"
+    );
+    // Rouverte par l'entrée du panneau : la pile, et une relecture la laisse ouverte.
+    bench.store.open(None);
+    bench.reconcile();
+    assert!(bench.store.open && bench.store.view == ModalView::Deck);
+}

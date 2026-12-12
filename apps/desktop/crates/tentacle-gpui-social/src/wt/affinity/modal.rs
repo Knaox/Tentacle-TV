@@ -82,12 +82,18 @@ impl Affinity {
         // Deux verdicts : la carte ne glisse qu'à l'horizontale.
         drag.velocity = ((x - drag.offset.0) / dt, 0.0);
         drag.offset = (x, 0.0);
+        drag.travel = drag.travel.max(x.abs());
         drag.at = Instant::now();
         cx.notify();
     }
 
     fn on_release(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.motion.drag.is_none() {
+            return;
+        }
+        // Un clic sur la carte du dessus : sa page (la fiche, ou celle de l'extension).
+        if self.motion.tapped() {
+            self.open_top(window, cx);
             return;
         }
         match self.motion.release() {
