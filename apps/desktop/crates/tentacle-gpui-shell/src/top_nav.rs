@@ -9,8 +9,7 @@
 use gpui::{App, Context, Div, IntoElement, Pixels, Render, Subscription, WeakEntity, Window, div, prelude::*, px};
 use tentacle_client::{LibraryAnswer, LibraryIntent, NavBarAnswer, NavBarIntent, NavBarView};
 use tentacle_gpui_kit::engine::{self, Refused, Resource};
-use tentacle_gpui_kit::glass;
-use tentacle_gpui_kit::{bar, route, session, theme};
+use tentacle_gpui_kit::{bar, glass, route, session, theme};
 
 use crate::account_face::avatar_button;
 use crate::marker::Marker;
@@ -270,10 +269,12 @@ impl Render for TopNav {
         let keys = self.focus.settle(self.open == Some(NavMenu::Account), window, cx);
         let menu = menu.map(|menu| div().when_some(keys, |keyed, keys| keyed.on_key_down(keys)).child(menu));
         // La zone de 68 est posée par la racine (`nav_layer`) ; ici `px-6` puis `mt-[11px] h-[46px] gap-2`.
+        // Le menu HORS de la rangée : elle lui comptait son écart, le dernier onglet passait dans « Plus ».
         div()
             .size_full()
             .px(px(24.0))
             .child(tentacle_gpui_kit::images::claim(images_owner))
+            .children(menu)
             .child(
                 div()
                     .mt(px(11.0))
@@ -293,8 +294,7 @@ impl Render for TopNav {
                     )
                     .when(!offline, |row| row.child(search))
                     .child(actions)
-                    .child(avatar)
-                    .children(menu),
+                    .child(avatar),
             )
     }
 }
