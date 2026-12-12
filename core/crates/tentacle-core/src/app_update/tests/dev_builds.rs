@@ -1,6 +1,6 @@
 //! Le canal de DÉVELOPPEMENT : un paquet de dev ne change pas de version, son numéro de build
-//! monte — à version égale, un build supérieur est une mise à jour normale. Sur `stable` et
-//! `beta`, le build n'est jamais lu.
+//! monte — à version égale, un build supérieur est une mise à jour normale. `beta` fait pareil
+//! (12/12) ; sur `stable`, le build n'est jamais lu.
 
 use serde_json::json;
 
@@ -72,8 +72,26 @@ fn a_rebuild_is_never_more_than_normal_without_a_build_floor() {
 }
 
 #[test]
-fn off_the_dev_channel_the_build_is_never_read() {
-    for channel in ["stable", "beta"] {
+fn on_beta_a_higher_build_of_the_same_version_is_a_normal_update_too() {
+    // Une re-livraison du cran test sous le même numéro (12/12, Damien : « beta et dev = pareil »).
+    let mut feed = manifest("1.52.0", Level::Normal);
+    (feed.channel, feed.build) = ("beta".to_owned(), 1_549_100);
+    let mut bench = Bench::new("1.52.0", feed).ready();
+    (bench.channel, bench.current_build) = ("beta", 1_548_788);
+    let verdict = bench.decide();
+    assert_eq!(verdict.prompt, Prompt::Propose, "{}", verdict.reason);
+    assert_eq!(verdict.release, "1.52.0+1549100");
+    // Le même build (ou un plus ancien) : rien.
+    bench.current_build = 1_549_100;
+    assert_eq!(bench.decide().reason, "up-to-date");
+    assert_eq!(current_label(&v("1.52.0"), 1_549_100, "beta"), "1.52.0+1549100");
+    assert_eq!(check_every_secs("beta"), 30 * 60);
+}
+
+#[test]
+fn on_stable_the_build_is_never_read() {
+    // `stable`, et un canal vide (un paquet sans canal compilé).
+    for channel in ["stable", ""] {
         let mut feed = manifest("1.50.0", Level::Normal);
         (feed.channel, feed.build) = (channel.to_owned(), 999);
         let mut bench = Bench::new("1.50.0", feed).ready();
@@ -202,9 +220,9 @@ fn through_the_door_a_dev_build_is_prepared_under_its_name_and_rolled_back_alone
 }
 
 #[test]
-fn the_dev_channel_reads_its_feed_every_half_hour_the_others_every_six_hours() {
-    assert_eq!(check_every_secs("dev"), 30 * 60);
-    for channel in ["stable", "beta", ""] {
+fn the_dev_and_beta_channels_read_their_feed_every_half_hour_the_others_every_six_hours() {
+    assert_eq!((check_every_secs("dev"), check_every_secs("beta")), (30 * 60, 30 * 60));
+    for channel in ["stable", ""] {
         assert_eq!(check_every_secs(channel), 6 * 60 * 60, "{channel}");
     }
 }

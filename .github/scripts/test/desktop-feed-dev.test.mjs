@@ -61,16 +61,22 @@ test('canal dev : ni « important » ni plancher de version — l\'obligatoire p
   assert.match(problems({ previous: { ...deliveryManifest(dev()).manifest, minVersion: '1.49.0' }, build: 1538124, now: 3000 }), /aucun plancher de version/);
 });
 
-test('stable et beta : le build n\'est ni exigé ni écrit — rien n\'y change', () => {
-  for (const channel of ['stable', 'beta']) {
-    const without = deliveryManifest(dev({ channel, build: undefined }));
-    const withBuild = deliveryManifest(dev({ channel, build: 1538123 }));
-    assert.deepEqual(without.problems, [], channel);
-    assert.deepEqual(withBuild.manifest, without.manifest, channel);
-    assert.equal('build' in without.manifest, false);
-    // Une même version relivrée n'y est pas « un build de plus » : les niveaux y restent permis.
-    assert.deepEqual(deliveryManifest(dev({ channel, build: undefined, level: 'important' })).problems, []);
-  }
+test('stable : le build n\'est ni exigé ni écrit — rien n\'y change', () => {
+  const without = deliveryManifest(dev({ channel: 'stable', build: undefined }));
+  const withBuild = deliveryManifest(dev({ channel: 'stable', build: 1538123 }));
+  assert.deepEqual(without.problems, []);
+  assert.deepEqual(withBuild.manifest, without.manifest);
+  assert.equal('build' in without.manifest, false);
+  // Une même version relivrée n'y est pas « un build de plus » : les niveaux y restent permis.
+  assert.deepEqual(deliveryManifest(dev({ channel: 'stable', build: undefined, level: 'important' })).problems, []);
+});
+
+test('beta compte le build comme dev (12/12), mais garde les niveaux d\'une livraison', () => {
+  assert.match(deliveryManifest(dev({ channel: 'beta', build: undefined })).problems.join(), /canal beta : numéro de build/);
+  const withBuild = deliveryManifest(dev({ channel: 'beta', build: 1538123 }));
+  assert.deepEqual(withBuild.problems, []);
+  assert.equal(withBuild.manifest.build, 1538123);
+  assert.deepEqual(deliveryManifest(dev({ channel: 'beta', build: 1538123, level: 'important' })).problems, []);
 });
 
 test('avant publication : l\'app doit relire le MÊME build', () => {

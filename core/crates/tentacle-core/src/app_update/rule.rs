@@ -10,12 +10,12 @@
 //! - OBLIGATOIRE (`critical`, ou version courante sous le plancher `minVersion`) : un écran
 //!   plein, sans échappatoire.
 //!
-//! Canal de DÉVELOPPEMENT (`dev`, `release.rs`) : à version égale, un BUILD supérieur est une
+//! Canaux `dev` et `beta` (`release.rs`) : à version égale, un BUILD supérieur est une
 //! mise à jour NORMALE — OBLIGATOIRE seulement sous le PLANCHER DES BUILDS que la livraison a
 //! signé (`minBuild`, L-15 : celui des archives, ou celui de la boutique qui sert cette
 //! installation). Le niveau (`severity`) et `minVersion` parlent d'une VERSION : un build de plus
-//! ne les lit pas. Sur `stable` et `beta`, le build n'est pas lu. Une
-//! installation de TEST d'Apple (TestFlight, `store_origin.rs`) y compare le build que
+//! ne les lit pas. Sur `stable`, le build n'est pas lu. Une
+//! installation de TEST d'Apple (TestFlight, flux `dev` seulement, `store_origin.rs`) compare le build que
 //! TestFlight sert ; son bouton ouvre TestFlight, l'avis offre le retour à l'App Store.
 //!
 //! JAMAIS de blocage sans réseau, sur un flux refusé ou rejoué, sans archive pour cet
@@ -126,7 +126,7 @@ pub fn decide(input: &RuleInput<'_>) -> Verdict {
     let (current, self_replace) = (input.current, *input.install == InstallChannel::SelfReplace);
     // Ce que CET appareil peut recevoir : la version du flux s'il a son archive, ou ce
     // que sa boutique sert aujourd'hui.
-    // Le build ne compte que sur le canal `dev`. Une boutique a les SIENS : celui de son entrée
+    // Le build ne compte que sur `dev` et `beta`. Une boutique a les SIENS : celui de son entrée
     // (TestFlight), jamais celui de l'archive — une boutique qui n'en dit aucun n'en a pas.
     let builds = builds_count(input.feed_channel);
     // Le plancher des builds suit la MÊME source : l'entrée de la boutique, ou les archives.

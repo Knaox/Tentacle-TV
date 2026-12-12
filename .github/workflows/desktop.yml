@@ -32,7 +32,8 @@
 #             build TestFlight voit le suivant, de quelque cran qu'il vienne. Sans lui, le paquet
 #             ne lisait que la liste de l'App Store : une 1.52.0 de test ne voyait jamais la suivante.
 #             Linux : Release GitHub en PRÉ-VERSION, manifeste NON patché ; paquets compilés sur
-#             le flux signé `beta` (`updates/desktop/beta.json`, publié en dernier : `release-feed`).
+#             le flux signé `beta` (`updates/desktop/beta.json`, publié en dernier : `release-feed`),
+#             qui compte le build comme `dev` (12/12) : une re-livraison sous le même numéro y passe.
 #             Windows : artefact MSIX seulement. Le Microsoft Store n'a PAS de
 #             canal de test : une soumission y est publique par construction.
 #   • store — macOS soumis à l'examen, mise en vente automatique à l'approbation.
@@ -1174,15 +1175,17 @@ jobs:
             --changelog changelogs/desktop.md --previous "previous/${CHANNEL}.json" --out out
 
       # Ce qu'un appareil comprendra, archive par archive : la règle de l'app, jouée pour un appareil
-      # au flux d'avant (`plan.json` › current), doit lui proposer cette version.
+      # au flux d'avant (`plan.json` › current, et son build sur `beta` : une re-livraison sous le même
+      # numéro s'y joue depuis le build d'avant), doit lui proposer cette sortie.
       - name: Relire le flux signé par le code de l'app
         run: |
           set -euo pipefail
           mkdir -p out/read-back
           CURRENT=$(jq -r .current out/plan.json)
+          CURRENT_BUILD=$(jq -r '.currentBuild // 0' out/plan.json)
           for KEY in $(jq -r '.keys[]' out/plan.json); do
             if ! "$CARGO_TARGET_DIR/debug/tentacle-update-verify" --feed "out/${CHANNEL}.json" --keys "$PUBLIC_KEYS" \
-              --current "$CURRENT" --platform-key "$KEY" > "out/read-back/${KEY}.json"; then
+              --current "$CURRENT" --current-build "$CURRENT_BUILD" --platform-key "$KEY" > "out/read-back/${KEY}.json"; then
               cat "out/read-back/${KEY}.json"
               exit 1
             fi

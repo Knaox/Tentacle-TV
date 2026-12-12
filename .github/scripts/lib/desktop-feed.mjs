@@ -16,7 +16,10 @@
 // build STRICTEMENT croissant, version inchangée permise, aucun plancher de version, niveau normal
 // ou mandatory (L-15) : un build obligatoire pose le PLANCHER DES BUILDS (`minBuild`, TestFlight
 // dans son entrée), qu'une livraison normale REPORTE (une app d'avant L-15 l'ignore : une normale).
-// Sur `stable` et `beta`, le build n'est ni exigé ni écrit : rien n'y change.
+// Le canal `beta` (cran test) compte AUSSI le build (12/12, Damien : « beta et dev = pareil ») : une
+// re-livraison sous le même numéro y est une mise à jour. Le build y est exigé et écrit, jamais en
+// recul à version égale ; le reste (niveau, plancher de version) reste celui d'une livraison. Sur
+// `stable`, le build n'est ni exigé ni écrit.
 //
 // Refusés, jamais publiés : un niveau absent ou inconnu ; un plancher au-dessus de la
 // version ; un plancher qui BAISSE sans demande explicite ; un `issuedAt` qui recule ;
@@ -43,9 +46,15 @@ export const ASSET_KEYS = Object.freeze([
  * canal `dev` seulement, avec SON build (K-13) — écrite une fois le build traité et distribué. */
 export const STORE_KEYS = Object.freeze(['mac-app-store', 'microsoft-store', 'testflight']);
 
-/** Le canal où le numéro de build compte (le mot que l'app compile : TENTACLE_UPDATE_CHANNEL). */
+/** Le canal de développement (le mot que l'app compile : TENTACLE_UPDATE_CHANNEL). */
 export const DEV_CHANNEL = 'dev';
+/** Les canaux où le numéro de build compte — ceux de `tentacle-core` `app_update/release.rs`. */
+export const BUILD_CHANNELS = Object.freeze([DEV_CHANNEL, 'beta']);
 const isBuild = (value) => Number.isSafeInteger(value) && value > 0;
+/** Le numéro de build compte-t-il sur ce canal ? */
+export const buildsCount = (channel) => BUILD_CHANNELS.includes(text(channel));
+/** Le NOM d'une sortie, comme l'app le dit (`release_label`) : « 1.52.0+1549000 » là où le build compte. */
+export const releaseLabel = (manifest) => (isBuild(manifest?.build) ? `${manifest.version}+${manifest.build}` : manifest?.version);
 
 const SHA256_RE = /^[0-9a-f]{64}$/;
 const isHttps = (url) => typeof url === 'string' && /^https:\/\/[^/@\s]+\/\S*$/.test(url);
@@ -107,6 +116,15 @@ function commonProblems({ level, mandatoryBelow, allowLowerFloor, version, previ
   return problems;
 }
 
+/** Ce que le canal bêta exige en plus : un build, qui ne recule pas à version égale (une relance garde le sien). */
+function betaBuildProblems({ build, version, previous }) {
+  if (!isBuild(build)) return [`canal beta : numéro de build « ${build ?? ''} » absent ou mal formé (un entier positif)`];
+  if (previous?.version === version && isBuild(previous?.build) && build < previous.build) {
+    return [`canal beta : le build ${build} recule sous celui en service (${previous.build}) pour la même version ${version}`];
+  }
+  return [];
+}
+
 /** Ce que le canal de développement exige en plus : un build qui monte (ou sa relance vérifiée), ni plancher de version. */
 function devProblems({ build, level, mandatoryBelow, previous, completes }) {
   const problems = [];
@@ -157,7 +175,9 @@ export function deliveryManifest(p) {
   }
   problems.push(...commonProblems(p));
   const dev = text(p.channel) === DEV_CHANNEL;
+  const builds = buildsCount(p.channel);
   if (dev) problems.push(...devProblems(p));
+  else if (builds) problems.push(...betaBuildProblems(p));
   if (!p.targets?.length) problems.push('aucune cible livrée');
   for (const key of p.targets ?? []) {
     if (!p.assets?.[key]) problems.push(`archive manquante pour la cible livrée « ${key} »`);
@@ -176,7 +196,7 @@ export function deliveryManifest(p) {
   const stores = Object.fromEntries(Object.entries({ ...previous?.stores, ...p.stores })
     .filter(([key, entry]) => storeProblems(key, entry, version).length === 0));
   const manifest = {
-    version, ...(dev ? { build: p.build } : {}),
+    version, ...(builds ? { build: p.build } : {}),
     channel: text(p.channel), severity: SEVERITY_OF[p.level], issuedAt: p.now,
     ...(floor ? { minVersion: floor } : {}),
     ...(minBuild ? { minBuild } : {}),

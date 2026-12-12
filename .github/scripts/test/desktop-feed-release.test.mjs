@@ -116,6 +116,33 @@ test('le plancher et la dernière importante en service sont REPORTÉS, le nivea
   assert.match(deliveryManifest({ ...base, version: '1.51.0', previous: { ...previous, channel: 'beta' }, now: 20 }).problems.join(), /canal « beta »/);
 });
 
+test('beta compte le build comme dev : écrit, jamais en recul, relu depuis le build d\'avant (12/12)', () => {
+  const base = {
+    channel: 'beta', level: 'normal', targets: ['linux-x86_64-appimage'],
+    assets: { 'linux-x86_64-appimage': { url: 'https://github.com/x/y/a.AppImage', sha256: sha(1), size: 3 } }, notes: { fr: 'a', en: 'b' },
+  };
+  const previous = { version: '1.52.0', build: 1548788, channel: 'beta', issuedAt: 10 };
+  // Une re-livraison sous le même numéro : le build est écrit.
+  const { problems, manifest } = deliveryManifest({ ...base, version: '1.52.0', build: 1549100, previous, now: 20 });
+  assert.deepEqual(problems, []);
+  assert.equal(manifest.build, 1549100);
+  // Sans build, ou un build qui recule à version égale : refus.
+  assert.match(deliveryManifest({ ...base, version: '1.52.0', previous, now: 20 }).problems.join(), /canal beta : numéro de build/);
+  assert.match(deliveryManifest({ ...base, version: '1.52.0', build: 1540000, previous, now: 20 }).problems.join(), /recule/);
+  // La relance du même run (même build) passe ; `stable` n'écrit toujours aucun build.
+  assert.deepEqual(deliveryManifest({ ...base, version: '1.52.0', build: 1548788, previous, now: 20 }).problems, []);
+  const stable = deliveryManifest({ ...base, channel: 'stable', version: '1.52.0', build: 1549100, previous: null, now: 20 });
+  assert.equal(stable.manifest.build, undefined);
+  // La règle se joue depuis le build d'avant, et l'app doit nommer la sortie « version+build ».
+  const plan = readBackDevice({ decided: manifest, previous });
+  assert.deepEqual(plan, { current: '1.52.0', currentBuild: 1548788, expected: 'propose' });
+  const ok = { verdict: { prompt: 'propose', release: '1.52.0+1549100' } };
+  const keys = { 'linux-x86_64-appimage': ok };
+  assert.deepEqual(verdictProblems({ decided: manifest, plan, readBacks: keys }), []);
+  const bare = { 'linux-x86_64-appimage': { verdict: { prompt: 'propose', release: '1.52.0' } } };
+  assert.match(verdictProblems({ decided: manifest, plan, readBacks: bare }).join(), /ne prendrait pas 1\.52\.0\+1549100/);
+});
+
 // ── Le script, de bout en bout, avec une clé jetable ──────────────────────────────────────────
 const script = join(ROOT, '.github/scripts/desktop-feed-release.mjs');
 const pem = generateKeyPairSync('ed25519').privateKey.export({ type: 'pkcs8', format: 'pem' });

@@ -12,6 +12,7 @@
 // l'empreinte de `SHA256SUMS` et la taille que la Release annonce. Niveau `normal` seulement
 // (les entrées `level` et `mandatory_below` de CI-PROPOSITION § 1 ne sont pas posées) : le
 // plancher et la dernière importante en service sont REPORTÉS par `deliveryManifest`.
+import { releaseLabel } from './desktop-feed.mjs';
 import { compareVersions, isVersion } from './versions.mjs';
 
 /** Le cran de desktop.yml → le canal compilé dans l'app (TENTACLE_UPDATE_CHANNEL). */
@@ -170,6 +171,10 @@ export function versionBelow(version) {
  */
 export function readBackDevice({ decided, previous }) {
   const before = previous?.version;
+  // Canal qui compte le build (bêta) : une re-livraison sous le même numéro se joue depuis le build d'avant.
+  const rebuilt = before === decided.version && Number.isSafeInteger(decided.build) && Number.isSafeInteger(previous?.build)
+    && previous.build < decided.build;
+  if (rebuilt) return { current: before, currentBuild: previous.build, expected: 'propose' };
   const current = isVersion(before) && compareVersions(before, decided.version) < 0 ? before : versionBelow(decided.version);
   const below = (floor) => isVersion(floor) && current && compareVersions(current, floor) < 0;
   let expected = 'propose';
@@ -186,14 +191,16 @@ export function readBackDevice({ decided, previous }) {
  */
 export function verdictProblems({ decided, plan, readBacks }) {
   const problems = [];
+  // Le nom que l'app donne à cette sortie : la version, et son build là où il compte (« 1.52.0+1549000 »).
+  const wanted = releaseLabel(decided);
   for (const key of Object.keys(decided.assets ?? {})) {
     const verdict = readBacks?.[key]?.verdict;
     if (!verdict) {
       problems.push(`archive « ${key} » : la règle de l'app n'a pas été jouée`);
       continue;
     }
-    if (verdict.prompt !== plan.expected || verdict.release !== decided.version) {
-      problems.push(`archive « ${key} » : un appareil en ${plan.current} ne prendrait pas ${decided.version} — la règle rend « ${verdict.prompt ?? ''} » pour « ${verdict.release ?? ''} », « ${plan.expected} » était attendu`);
+    if (verdict.prompt !== plan.expected || verdict.release !== wanted) {
+      problems.push(`archive « ${key} » : un appareil en ${plan.current} ne prendrait pas ${wanted} — la règle rend « ${verdict.prompt ?? ''} » pour « ${verdict.release ?? ''} », « ${plan.expected} » était attendu`);
     }
   }
   return problems;

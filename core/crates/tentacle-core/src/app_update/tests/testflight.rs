@@ -148,8 +148,9 @@ fn an_app_store_install_never_hears_about_testflight() {
     let verdict = bench.decide();
     assert_eq!((verdict.prompt, verdict.reason), (Prompt::None, "store-not-serving"));
     assert!(!verdict.stable_exit && !verdict.available);
-    // Hors du canal dev, le build d'une boutique n'est jamais lu, TestFlight compris.
-    for channel in ["stable", "beta"] {
+    // Sur `stable`, le build d'une boutique n'est jamais lu, TestFlight compris (aucun paquet macOS
+    // ne compile le flux `beta` : TestFlight vit sur `dev`).
+    for channel in ["stable", ""] {
         let mut feed = feed(999, 999);
         feed.channel = channel.to_owned();
         let mut bench = Bench::new("1.50.0", feed).on(store(TESTFLIGHT));

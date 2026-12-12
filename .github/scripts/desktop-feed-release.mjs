@@ -78,10 +78,12 @@ if (command === 'preflight') {
   }
   // À BLANC, avec une archive fictive : version qui recule, canal qui change, plancher en service
   // illisible arrêtent le run avant le moindre build.
+  // Sans `--previous` : le fichier du dépôt, au commit figé.
+  const served = previousOf(channel, opt.previous || releaseFeedFile(channel));
   const { problems: dry } = deliveryManifest({
-    version, channel, level: 'normal',
-    // Sans `--previous` : le fichier du dépôt, au commit figé.
-    previous: previousOf(channel, opt.previous || releaseFeedFile(channel)), targets: ['linux-x86_64-appimage'],
+    // Un build fictif au-dessus de celui en service (le bêta le compte ; le vrai vient du paquet).
+    version, channel, level: 'normal', build: (served?.build ?? 0) + 1,
+    previous: served, targets: ['linux-x86_64-appimage'],
     assets: { 'linux-x86_64-appimage': { url: 'https://example.invalid/a', sha256: '0'.repeat(64), size: 1 } },
     notes: { fr: '', en: '' }, now: Math.floor(Date.now() / 1000),
   });
@@ -107,8 +109,9 @@ if (command === 'preflight') {
   const plain = (md) => truncateAtBullet(toPlainText(md ?? ''), NOTES_MAX);
   // Toujours celui de `main` (relu par le workflow) : un fichier absent est le premier flux du canal.
   const previous = previousOf(channel, need('previous'));
+  // Le build que le paquet a COMPILÉ (celui que l'app compare) : écrit au flux là où il compte (bêta).
   const { problems, manifest } = deliveryManifest({
-    version, channel, level: 'normal', previous, targets: Object.keys(assets),
+    version, channel, level: 'normal', build: info?.build, previous, targets: Object.keys(assets),
     assets: Object.fromEntries(Object.entries(assets).map(([key, { url, sha256, size }]) => [key, { url, sha256, size }])),
     notes: { fr: plain(section.fr), en: plain(section.en) },
     notesUrl: releasePageUrl(repo, tag), downloadUrl: releasePageUrl(repo, tag),
@@ -121,7 +124,7 @@ if (command === 'preflight') {
   const device = readBackDevice({ decided: manifest, previous });
   const plan = { channel, file: releaseFeedFile(channel), keys: Object.keys(manifest.assets), ...device };
   writeFileSync(join(out, 'plan.json'), `${JSON.stringify(plan)}\n`);
-  const before = previous ? `${previous.version}` : 'aucun';
+  const before = previous ? `${previous.version}${previous.build ? `+${previous.build}` : ''}` : 'aucun';
   console.log(`Flux ${channel} décidé : ${version}, normal (avant : ${before}) — ${plan.keys.join(', ')} ; règle jouée depuis ${device.current} : « ${device.expected} ».`);
 } else if (command === 'review') {
   const decided = readJson(need('decided'));

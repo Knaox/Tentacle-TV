@@ -20,7 +20,7 @@
 //! reste « mac-app-store », quel que soit son reçu.
 
 use super::kinds::InstallChannel;
-use super::release::builds_count;
+use super::release::DEV_CHANNEL;
 use super::store_listing::APP_STORE_ID;
 
 /// Le Mac App Store, tel que le paquet le compile (`TENTACLE_UPDATE_MANAGED_BY`).
@@ -53,7 +53,7 @@ pub fn apple_origin(receipt: Option<&str>) -> AppleOrigin {
 /// Une installation de TEST d'Apple : paquet du Mac App Store, flux `dev` compilé, et pas une
 /// installation de l'App Store.
 fn is_test_install(managed: &str, origin: AppleOrigin, feed_channel: &str) -> bool {
-    managed == MAC_APP_STORE && builds_count(feed_channel) && origin != AppleOrigin::AppStore
+    managed == MAC_APP_STORE && feed_channel == DEV_CHANNEL && origin != AppleOrigin::AppStore
 }
 
 /// La boutique qui met cette installation à jour : `managed` (ce qui est compilé), ou TestFlight.
@@ -68,7 +68,7 @@ pub fn store_of<'a>(managed: &'a str, origin: AppleOrigin, feed_channel: &str) -
 /// Un binaire du canal `dev` arrivé par l'APP STORE : il oublie son flux de développement et
 /// lit la liste publique des boutiques (`store_listing.rs`), comme s'il n'en portait aucun.
 pub fn reads_public_listing(managed: &str, origin: AppleOrigin, feed_channel: &str) -> bool {
-    managed == MAC_APP_STORE && builds_count(feed_channel) && origin == AppleOrigin::AppStore
+    managed == MAC_APP_STORE && feed_channel == DEV_CHANNEL && origin == AppleOrigin::AppStore
 }
 
 /// L'avis offre-t-il le retour à la version stable (« Installer la version App Store ») ?
