@@ -1,8 +1,8 @@
 //! Les MENUS de la barre d'outils : le tri (et le bouton qui inverse son sens), les genres, les
 //! plateformes (`PlatformMenu`).
-use gpui::{ClickEvent, Context, Div, SharedString, div, prelude::*, px};
+use gpui::{ClickEvent, Context, Div, MouseButton, SharedString, div, prelude::*, px};
 use tentacle_client::LibraryBrowseGesture;
-use tentacle_gpui_kit::components::{menu, menu_separator};
+use tentacle_gpui_kit::components::{ThemedInput, focus_on_press, menu, menu_separator};
 
 use super::anchor::{Mark, anchored_menu, check_row};
 use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
@@ -200,7 +200,9 @@ impl BrowseBar {
             .border_1()
             .border_color(p.border_subtle)
             .text_size(px(14.0))
-            .child(tentacle_gpui_kit::components::ThemedInput::new(&self.genre_search));
+            .cursor_text()
+            .on_mouse_down(MouseButton::Left, focus_on_press(&self.genre_search))
+            .child(ThemedInput::new(&self.genre_search));
         if shown.is_empty() {
             list = list.child(
                 div()

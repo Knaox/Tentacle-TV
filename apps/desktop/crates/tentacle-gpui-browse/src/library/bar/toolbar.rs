@@ -3,7 +3,7 @@
 //! les genres. Chaque geste part au moteur (`browse.apply`), qui rend l'état suivant.
 use gpui::{ClickEvent, Context, Div, MouseButton, MouseDownEvent, SharedString, Stateful, div, prelude::*, px};
 use tentacle_client::LibraryBrowseGesture;
-use tentacle_gpui_kit::components::ThemedInput;
+use tentacle_gpui_kit::components::{ThemedInput, focus_on_press};
 use tentacle_gpui_kit::glass::{self, GlassSpec, GlassSurface};
 use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{Icon, bench, i18n, icon};
@@ -86,7 +86,6 @@ impl BrowseBar {
     /// marges n'y menaient pas. Le curseur à l'encre du thème (`ThemedInput`), sinon noir sur sombre.
     fn search_field(&self) -> Div {
         let p = theme::palette();
-        let search = self.search.clone();
         div()
             .flex_1()
             .max_w(px(448.0))
@@ -103,11 +102,7 @@ impl BrowseBar {
             .text_size(px(14.0))
             .text_color(p.text_primary)
             .cursor_text()
-            .on_mouse_down(MouseButton::Left, move |_, window, cx| {
-                search.update(cx, |search, cx| search.focus(window, cx));
-                // Comme le champ lui-même : sans quoi la page (focalisable) reprend le focus.
-                window.prevent_default();
-            })
+            .on_mouse_down(MouseButton::Left, focus_on_press(&self.search))
             .child(icon(Icon::MagnifyingGlass, px(16.0), p.text_tertiary))
             .child(div().flex_1().child(ThemedInput::new(&self.search)))
     }

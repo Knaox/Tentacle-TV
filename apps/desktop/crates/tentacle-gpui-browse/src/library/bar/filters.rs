@@ -6,10 +6,10 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
-    Bounds, ClickEvent, Context, Div, MouseButton, Pixels, SharedString, canvas, div, prelude::*, px, relative,
+    Bounds, ClickEvent, Context, Div, Entity, MouseButton, Pixels, SharedString, canvas, div, prelude::*, px, relative,
 };
 use tentacle_client::LibraryBrowseGesture;
-use tentacle_gpui_kit::components::{ThemedInput, menu};
+use tentacle_gpui_kit::components::{InputState, ThemedInput, focus_on_press, menu};
 use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{Icon, i18n, icon};
 
@@ -94,7 +94,7 @@ impl BrowseBar {
             vec![LibraryBrowseGesture::ClearYears],
             cx,
         );
-        let field = |input| {
+        let field = |input: &Entity<InputState>| {
             div()
                 .flex_1()
                 .h(px(36.0))
@@ -106,6 +106,8 @@ impl BrowseBar {
                 .border_1()
                 .border_color(p.border_subtle)
                 .text_size(px(14.0))
+                .cursor_text()
+                .on_mouse_down(MouseButton::Left, focus_on_press(input))
                 .child(ThemedInput::new(input))
         };
         let panel = menu().w(px(250.0)).child(

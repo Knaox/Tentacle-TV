@@ -12,8 +12,8 @@
 //! Field::new(&secret).suffix(IconButton::new("eye", Icon::Eye).size(ButtonSize::Small))
 //! ```
 use gpui::{
-    AnyElement, App, Entity, Focusable, IntoElement, ParentElement, RenderOnce, Rgba, SharedString, Styled, Window,
-    div, prelude::FluentBuilder, px,
+    AnyElement, App, Entity, Focusable, IntoElement, MouseDownEvent, ParentElement, RenderOnce, Rgba, SharedString,
+    Styled, Window, div, prelude::FluentBuilder, px,
 };
 pub use gpui_base::input::{InputEvent, InputState};
 
@@ -62,6 +62,17 @@ pub(super) fn ink_style(ink: Rgba) -> gpui_base::input::InputEditorStyle {
 pub(super) fn project_ink(state: &Entity<InputState>, ink: Rgba, cx: &mut App) {
     let style = ink_style(ink);
     state.update(cx, |state, _| state.set_editor_style(style));
+}
+
+/// Le geste d'une pilule qui CONTIENT un champ (`ThemedInput`) : tout appui sur elle — l'icône, les
+/// marges — donne le focus au champ, qui n'a que la hauteur d'une ligne (12/12 : « la recherche n'a
+/// pas d'effet au clic »). `prevent_default` : sans lui, un parent focalisable reprend le focus.
+pub fn focus_on_press(state: &Entity<InputState>) -> impl Fn(&MouseDownEvent, &mut Window, &mut App) + 'static {
+    let state = state.clone();
+    move |_, window, cx| {
+        state.update(cx, |state, cx| state.focus(window, cx));
+        window.prevent_default();
+    }
 }
 
 /// L'`Input` de `gpui-base` NU, pour une pilule que la page dessine elle-même (la recherche, sa
