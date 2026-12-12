@@ -1,9 +1,9 @@
 //! La BARRE D'OUTILS d'une bibliothèque — `LibraryToolbarPanel` du web : la recherche, le nombre
 //! de titres, le tri et son sens ; puis le visionnage (Tous / Non vus / En cours), les favoris et
 //! les genres. Chaque geste part au moteur (`browse.apply`), qui rend l'état suivant.
-use gpui::{ClickEvent, Context, Div, MouseDownEvent, SharedString, Stateful, div, prelude::*, px};
-use gpui_base::input::Input;
+use gpui::{ClickEvent, Context, Div, MouseButton, MouseDownEvent, SharedString, Stateful, div, prelude::*, px};
 use tentacle_client::LibraryBrowseGesture;
+use tentacle_gpui_kit::components::ThemedInput;
 use tentacle_gpui_kit::glass::{self, GlassSpec, GlassSurface};
 use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{Icon, bench, i18n, icon};
@@ -81,9 +81,12 @@ impl BrowseBar {
         })
     }
 
-    /// Le champ de recherche (`.field.field-pill`) : en pilule, sa loupe à gauche.
+    /// Le champ de recherche (`.field.field-pill`) : en pilule, sa loupe à gauche. Toute la pilule
+    /// prend le clic : le champ seul n'a que la hauteur d'une ligne (23 sur 40), la loupe et les
+    /// marges n'y menaient pas. Le curseur à l'encre du thème (`ThemedInput`), sinon noir sur sombre.
     fn search_field(&self) -> Div {
         let p = theme::palette();
+        let search = self.search.clone();
         div()
             .flex_1()
             .max_w(px(448.0))
@@ -99,8 +102,14 @@ impl BrowseBar {
             .border_color(p.border_subtle)
             .text_size(px(14.0))
             .text_color(p.text_primary)
+            .cursor_text()
+            .on_mouse_down(MouseButton::Left, move |_, window, cx| {
+                search.update(cx, |search, cx| search.focus(window, cx));
+                // Comme le champ lui-même : sans quoi la page (focalisable) reprend le focus.
+                window.prevent_default();
+            })
             .child(icon(Icon::MagnifyingGlass, px(16.0), p.text_tertiary))
-            .child(div().flex_1().child(Input::new(&self.search)))
+            .child(div().flex_1().child(ThemedInput::new(&self.search)))
     }
 
     /// Le visionnage en pastilles (`SegmentedControl`) : celle qui est posée porte le marqueur.

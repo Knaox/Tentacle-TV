@@ -200,7 +200,7 @@ impl BrowseBar {
             .border_1()
             .border_color(p.border_subtle)
             .text_size(px(14.0))
-            .child(gpui_base::input::Input::new(&self.genre_search));
+            .child(tentacle_gpui_kit::components::ThemedInput::new(&self.genre_search));
         if shown.is_empty() {
             list = list.child(
                 div()

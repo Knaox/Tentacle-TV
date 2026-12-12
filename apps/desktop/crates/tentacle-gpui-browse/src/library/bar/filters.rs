@@ -8,9 +8,8 @@ use std::rc::Rc;
 use gpui::{
     Bounds, ClickEvent, Context, Div, MouseButton, Pixels, SharedString, canvas, div, prelude::*, px, relative,
 };
-use gpui_base::input::Input;
 use tentacle_client::LibraryBrowseGesture;
-use tentacle_gpui_kit::components::menu;
+use tentacle_gpui_kit::components::{ThemedInput, menu};
 use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{Icon, i18n, icon};
 
@@ -107,7 +106,7 @@ impl BrowseBar {
                 .border_1()
                 .border_color(p.border_subtle)
                 .text_size(px(14.0))
-                .child(Input::new(input))
+                .child(ThemedInput::new(input))
         };
         let panel = menu().w(px(250.0)).child(
             div()
