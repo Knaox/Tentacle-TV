@@ -4,18 +4,23 @@
 //! (← pas pour moi, → j'aime, ↑ coup de cœur, ↓ passer, Z / ⌫ / ⌘Z annuler, Espace ou I : le
 //! synopsis). Toute la séance est au moteur (`session.rs`) ; la page ne fait que la montrer.
 //!
-//! Le glissé à la souris, ses tampons et l'envol de la carte jugée : `drag.rs`. Écart : le lien vers
-//! la fiche de l'extension (titre hors bibliothèque) n'est pas posé.
+//! Le glissé à la souris, ses tampons et l'envol de la carte jugée : `drag.rs`. Un clic sur la carte
+//! ouvre sa fiche, ou la page de l'extension pour un titre hors bibliothèque (`open.rs`).
 mod back;
 mod card;
 mod chrome;
 mod drag;
+mod open;
 mod session;
 mod view;
 
+use std::cell::Cell;
 use std::collections::HashMap;
+use std::rc::Rc;
 
-use gpui::{Context, FocusHandle, IntoElement, KeyDownEvent, Render, ScrollHandle, Window, div, prelude::*};
+use gpui::{
+    Bounds, Context, FocusHandle, IntoElement, KeyDownEvent, Pixels, Render, ScrollHandle, Window, div, prelude::*,
+};
 use serde_json::Value;
 use tentacle_client::{SwipeAction, SwipeDeck, SwipeVerdict};
 use tentacle_gpui_kit::{engine, page, theme};
@@ -42,6 +47,8 @@ pub struct RefinePage {
     scroll: ScrollHandle,
     /// Le glissé de la carte du dessus et l'envol de la carte jugée (`drag.rs`).
     gesture: drag::Gesture,
+    /// La place de la carte du dessus dans la fenêtre : un clic ouvre sa page depuis elle (`open.rs`).
+    top_place: Rc<Cell<Option<Bounds<Pixels>>>>,
 }
 
 impl RefinePage {
@@ -61,6 +68,7 @@ impl RefinePage {
             focus,
             scroll: page::scroll(cx),
             gesture: Default::default(),
+            top_place: Rc::default(),
         };
         page.refill(cx);
         page
@@ -106,8 +114,9 @@ impl RefinePage {
         .detach();
     }
 
-    /// Le verso des deux cartes du dessus (elles montent habillées).
+    /// Le verso des deux cartes du dessus (elles montent habillées), et leur page hors bibliothèque.
     fn fetch_versos(&mut self, cx: &mut Context<Self>) {
+        self.want_pages(cx);
         let cards: Vec<Value> = self.deck.queue.iter().take(2).cloned().collect();
         for card in cards {
             let key = key_of(&card);

@@ -25,7 +25,12 @@ pub(super) struct Drag {
     /// Le dernier point et son instant : la vitesse au lâcher.
     last: (Point<Pixels>, Instant),
     velocity: (f64, f64),
+    /// Le plus grand écart atteint : un appui relâché sans avoir glissé est un CLIC (`open.rs`).
+    travel: f64,
 }
+
+/// Au-delà, l'appui a glissé : ce n'est plus un clic.
+const TAP_SLOP: f64 = 6.0;
 
 #[derive(Clone, Copy)]
 pub(super) struct Flight {
@@ -52,6 +57,7 @@ impl RefinePage {
             offset: (0.0, 0.0),
             last: (event.position, now),
             velocity: (0.0, 0.0),
+            travel: 0.0,
         });
         cx.notify();
     }
@@ -68,11 +74,17 @@ impl RefinePage {
         drag.last = (event.position, now);
         let moved = event.position - drag.start;
         drag.offset = (f64::from(f32::from(moved.x)), f64::from(f32::from(moved.y)));
+        drag.travel = drag.travel.max(drag.offset.0.hypot(drag.offset.1));
         cx.notify();
     }
 
-    pub(super) fn drag_end(&mut self, _: &MouseUpEvent, width: f32, cx: &mut Context<Self>) {
+    pub(super) fn drag_end(&mut self, _: &MouseUpEvent, width: f32, window: &mut gpui::Window, cx: &mut Context<Self>) {
         let Some(drag) = self.gesture.drag.take() else { return };
+        if drag.travel <= TAP_SLOP {
+            self.open_top(window, cx);
+            cx.notify();
+            return;
+        }
         let (dx, dy) = drag.offset;
         let (vx, vy) = drag.velocity;
         if let Some(verdict) = SwipeVerdict::from_drag(dx, dy, vx, vy) {
@@ -176,6 +188,6 @@ pub(super) fn listeners(root: gpui::Stateful<Div>, width: f32, cx: &mut Context<
     root.on_mouse_move(cx.listener(|page, event: &MouseMoveEvent, _, cx| page.drag_move(event, cx)))
         .on_mouse_up(
             MouseButton::Left,
-            cx.listener(move |page, event: &MouseUpEvent, _, cx| page.drag_end(event, width, cx)),
+            cx.listener(move |page, event: &MouseUpEvent, window, cx| page.drag_end(event, width, window, cx)),
         )
 }

@@ -34,12 +34,7 @@ impl RefinePage {
                     .child(face(card, verso, depth == 0, self.info_open, w))
                     .children((depth == 0).then(|| super::drag::stamps((dx, dy))).flatten())
                     .children((depth == 0).then(|| self.info_button(cx)))
-                    .when(depth == 0, |top| {
-                        top.on_mouse_down(
-                            gpui::MouseButton::Left,
-                            cx.listener(|page, event: &gpui::MouseDownEvent, _, cx| page.drag_start(event, cx)),
-                        )
-                    }),
+                    .when(depth == 0, |top| self.grab(top, cx)),
             );
         }
         stack.into_any_element()
