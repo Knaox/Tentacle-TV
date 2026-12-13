@@ -112,7 +112,8 @@ fn body(view: &WtSessionView, seat: &Seat, cx: &mut Context<Seat>) -> AnyElement
             .flatten()
             .map(|(name, value)| (*name, value.as_str().map_or_else(|| value.to_string(), str::to_owned)))
             .collect();
-        return centered(i18n::tr_with(label.key, &params), None)
+        // Le moteur rend la clé SANS son espace (`WtLabel`) : on la préfixe, comme `notices.rs`.
+        return centered(i18n::tr_with(&format!("watchTogether:{}", label.key), &params), None)
             .child(primary(
                 "wt-join-here",
                 Icon::DoorOpen,
