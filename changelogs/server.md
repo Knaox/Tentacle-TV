@@ -11,14 +11,18 @@ service. Il ne change que par `webos.yml`, qui reconstruit alors l'image — ses
 notes vont dans `changelogs/server-webos.md`, pas ici.
 
 ## [1.52.0]
-<!-- Ce bloc est aussi le texte de Tentacle Server pour Windows (Microsoft Store, 1 500 caractères par langue). Retours du 11/12. Rien sur les extensions. -->
+<!-- Ce bloc est aussi le texte de Tentacle Server pour Windows (Microsoft Store, 1 500 caractères par langue). Retours du 11/12 et du 12/12. Rien sur les extensions. -->
 ### FR
 - Octave : l'import d'une playlist (Spotify, Apple Music, Deezer, liste collée) fonctionne aussi en « voir en tant que », comme la création d'une playlist : elle est créée au nom du compte regardé
 - Octave : un import refusé le dit, au lieu d'annoncer que le serveur ne répond pas
+- Octave : un titre ajouté à une playlist partagée entre en tête, comme dans une playlist à soi, ou au bout si elle est réglée « Nouveaux titres : en bas » ; ce réglage est désormais offert au propriétaire d'une playlist partagée
+- Watch Together : la photo de chaque membre suit ses changements, dans la salle comme dans les invitations
 
 ### EN
 - Octave: importing a playlist (Spotify, Apple Music, Deezer, pasted list) also works in "View as", like creating a playlist: it is created for the viewed account
 - Octave: a refused import says so, instead of claiming the server is not responding
+- Octave: a track added to a shared playlist goes to the top, as in your own playlists, or to the bottom when it is set to "New tracks: at the bottom"; the owner of a shared playlist can now change this setting
+- Watch Together: each member's picture follows their changes, in the room and in invitations
 
 ## [1.51.0]
 <!-- Ce bloc est aussi le texte de Tentacle Server pour Windows (Microsoft Store, 1 500 caractères par langue). Lot du 10/12 : l'analyse de code soldée et les dépendances à jour, sans faille connue. Rien sur les extensions. -->
