@@ -37,28 +37,28 @@
   },
   "linux": {
     "$comment": "Auto-updater Linux (custom, aucun store). MAINTENU AUTOMATIQUEMENT par .github/workflows/desktop.yml (job « manifest ») à chaque release desktop-v*. `version`==version desktop courante ⇒ aucune MAJ proposée. `assets.<format>.name` = nom exact du fichier sur la Release `<tag>`, `.sha256` = son empreinte (vérifiée avant install).",
-    "version": "1.51.0",
-    "tag": "desktop-v1.51.0",
+    "version": "1.52.0",
+    "tag": "desktop-v1.52.0",
     "notes": {
-      "fr": "• Windows : l'icône de Tentacle TV garde son chapeau de pirate dans la barre des tâches et dans Alt+Tab quand l'app est ouverte\n• Windows : le pointeur de la souris disparaît avec les commandes du lecteur et revient au premier mouvement\n• Windows : l'image dans l'image s'ouvre et se referme en douceur, et sa fenêtre se redimensionne facilement par ses bords et ses coins\n• Octave : un titre qui entre dans votre bibliothèque reste à sa place dans une playlist gardée hors ligne ; sa copie n'est remplacée qu'une fois la nouvelle prête\n• Correctifs de sécurité",
-      "en": "• Windows: Tentacle TV's taskbar and Alt+Tab icon keeps its pirate hat while the app is open\n• Windows: the mouse pointer hides with the player controls and comes back as soon as you move it\n• Windows: picture-in-picture opens and closes smoothly, and its window is easy to resize by its edges and corners\n• Octave: a track that joins your library keeps its place in a playlist kept offline; its copy is replaced only once the new one is ready\n• Security fixes"
+      "fr": "• « Voir en tant que » : la pastille « Quitter », en bas de la fenêtre, vous ramène à votre compte sans vous déconnecter\n• Octave : l'import d'une playlist fonctionne aussi en « voir en tant que » (serveur Tentacle 1.52) ; un import refusé le dit, au lieu d'annoncer que le serveur ne répond pas\n• Octave : un titre ajouté à une playlist partagée entre en tête, comme dans vos propres playlists, ou au bout selon son réglage « Nouveaux titres » (serveur Tentacle 1.52)\n• Watch Together : dans l'Affinité, un clic sur la carte du dessus ouvre la fiche du titre ; de même dans « Affiner »\n• Une photo de profil changée paraît aussitôt, sans redémarrer l'app, et hors ligne aussi ; dans Watch Together, la photo de chaque membre suit ses changements (serveur Tentacle 1.52)\n• Hors ligne : garder une saison ou une série ne reprend plus les épisodes déjà sur l'ordinateur ; la liste des épisodes suit ce que l'ordinateur garde et laisse décochés ceux déjà vus\n• Bibliothèque : le curseur paraît dans la recherche, et les champs des filtres prennent le clic sur toute leur largeur\n• Ouvrir « Plus » ne fait plus disparaître le dernier onglet de la barre\n• Linux : Réglages › Cet appareil › « Recevoir les versions bêta »",
+      "en": "• \"View as\": the \"Leave\" pill at the bottom of the window takes you back to your account without signing out\n• Octave: importing a playlist also works in \"View as\" (Tentacle server 1.52); a refused import says so, instead of claiming the server is not responding\n• Octave: a track added to a shared playlist goes to the top, as in your own playlists, or to the bottom depending on its \"New tracks\" setting (Tentacle server 1.52)\n• Watch Together: in Affinity, clicking the top card opens the title's page; the same goes for \"Refine\"\n• A changed profile picture shows right away, without restarting the app, and offline too; in Watch Together, each member's picture follows their changes (Tentacle server 1.52)\n• Offline: keeping a season or a series no longer fetches episodes already on the computer again; the episode list follows what the computer keeps and leaves those already watched unchecked\n• Library: the cursor shows in the search field, and the filter fields take a click across their whole width\n• Opening \"More\" no longer hides the last tab of the bar\n• Linux: Settings › This device › \"Receive beta versions\""
     },
     "assets": {
       "appimage": {
-        "name": "Tentacle_TV-1.51.0-x86_64.AppImage",
-        "sha256": "053093140887e5c0666bea124cffea00c9fb8b6a76a132b21a918aeeb29fb7f3"
+        "name": "Tentacle_TV-1.52.0-x86_64.AppImage",
+        "sha256": "284ea54848bf8cc5d615f4b060e8344bcedcdabb084b043ce4e0c6eadec03245"
       },
       "deb": {
-        "name": "tentacle-tv_1.51.0_amd64.deb",
-        "sha256": "53936d16e3002f9abaef4333ca65fd0281641e3f7e879b22ce0757ae9e409a00"
+        "name": "tentacle-tv_1.52.0_amd64.deb",
+        "sha256": "c15af02675c0a1ae6b9b597787d91326e3420d356fc2c40105079617262a9598"
       },
       "rpm": {
-        "name": "tentacle-tv_1.51.0_x86_64.rpm",
-        "sha256": "f3494a77daf93849b495f0fe5e63fec4a1a49dfa6cf1fca7066ebf607a48f1db"
+        "name": "tentacle-tv_1.52.0_x86_64.rpm",
+        "sha256": "19f241c8112b0cbc51e06c1a61323aeefe42fc2632a72240d13cd1f30c117c67"
       },
       "pacman": {
-        "name": "tentacle-tv_1.51.0_x64.pkg.tar.zst",
-        "sha256": "bc8398a25a8c16289ca1ce77c9d5c3c6533d6e1d62d2cedc1feb0ad397ee234e"
+        "name": "tentacle-tv_1.52.0_x64.pkg.tar.zst",
+        "sha256": "89f67ea8c97e1883ad7cac9d9fdf4e09878b84cf6c1b712f9a9fe7df0dcb4b20"
       }
     }
   }
