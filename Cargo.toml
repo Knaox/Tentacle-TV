@@ -57,7 +57,7 @@ async-trait = "=0.1.92"
 serde = { version = "=1.0.229", features = ["derive"] }
 # `float_roundtrip` : un flottant relu est EXACTEMENT celui qui a été écrit
 # (note 7,3 → 7.3, jamais 7.300000000000001) — la parité avec JavaScript en dépend.
-serde_json = { version = "=1.0.154", features = ["float_roundtrip"] }
+serde_json = { version = "=1.0.157", features = ["float_roundtrip"] }
 rusqlite = { version = "=0.41.1", default-features = false }
 ts-rs = { version = "=12.0.1", default-features = false, features = ["serde-compat", "no-serde-warnings"] }
 # `String.prototype.normalize` (NFD, NFC…) : la recherche sans accents, les

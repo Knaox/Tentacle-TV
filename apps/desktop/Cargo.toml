@@ -80,7 +80,7 @@ smol = "=2.0.2"
 log = { version = "=0.4.35", features = ["std"] }
 anyhow = "=1.0.104"
 serde = { version = "=1.0.229", features = ["derive"] }
-serde_json = { version = "=1.0.154", features = ["float_roundtrip"] }
+serde_json = { version = "=1.0.157", features = ["float_roundtrip"] }
 
 # Les crates du bureau. Une ZONE ne dépend que de `tentacle-client`, `tentacle-gpui-kit`, `gpui`,
 # `gpui-base` et `serde*` (`apps/desktop/tools/gpui-deps-check.mjs`).
