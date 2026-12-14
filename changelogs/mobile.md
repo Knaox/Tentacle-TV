@@ -5,6 +5,20 @@ Blocs `## [X.Y.Z]` avec sous-sections `### FR` / `### EN`. Lu par
 Google Play (max 500). UN seul bloc sert iOS ET Android. Renommer `[Unreleased]`
 en `[X.Y.Z]` au moment d'envoyer (la version vient de `versions.json` → `mobile`).
 
+## [1.40.1]
+<!-- Bloc nu : Google Play (500 caractères) ET iOS. Correctifs des 11 et 12/12 : photos (profil Famille, membres de Watch Together), playlist partagée, import refusé. Jamais le mot « téléchargement ». -->
+### FR
+- La photo d'un profil Famille suit ses changements, même après un redémarrage
+- Watch Together : la photo de chaque membre suit ses changements (serveur Tentacle 1.52)
+- Octave : un titre ajouté à une playlist partagée entre en tête, comme dans vos propres playlists (serveur Tentacle 1.52)
+- Octave : un import refusé le dit, au lieu d'annoncer que le serveur ne répond pas
+
+### EN
+- A Family profile's picture follows its changes, even after a restart
+- Watch Together: each member's picture follows their changes (Tentacle server 1.52)
+- Octave: a track added to a shared playlist goes to the top, as in your own playlists (Tentacle server 1.52)
+- Octave: a refused import says so, instead of claiming the server is not responding
+
 ## [1.40.0]
 <!-- Bloc nu : Google Play (500 caractères) ET iOS. Vague 4M et lot S1205 : lecture continue, Enrichir, rubrique de suggestions, connexion rapide par QR ; correctif du 10/12 : le titre qui entre dans la bibliothèque reste dans la playlist gardée. Ces fonctions ne paraissent que face à un serveur qui les déclare (1.50). Jamais le mot « téléchargement ». -->
 ### FR
