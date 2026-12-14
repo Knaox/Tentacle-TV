@@ -14,24 +14,52 @@ ailleurs, donc Windows ne reçoit que les correctifs qui ont suivi, là où macO
 et Linux reçoivent l'ensemble.
 
 ## [mac-1.52.0]
-<!-- Bloc Mac : App Store Connect seulement. Retours du 11/12 : « voir en tant que » et l'import de playlist. Rien sur les extensions. -->
+<!-- Bloc Mac : App Store Connect seulement. Retours du 11/12 (« voir en tant que », import de playlist) et du 12/12 (photos, playlist partagée, Affinité, hors ligne, bibliothèque). Rien sur les extensions ; la case bêta est Linux seulement. -->
 ### FR
 - « Voir en tant que » : la pastille « Quitter », en bas de la fenêtre, vous ramène à votre compte sans vous déconnecter
 - Octave : l'import d'une playlist fonctionne aussi en « voir en tant que » (serveur Tentacle 1.52) ; un import refusé le dit, au lieu d'annoncer que le serveur ne répond pas
+- Octave : un titre ajouté à une playlist partagée entre en tête, comme dans vos propres playlists, ou au bout selon son réglage « Nouveaux titres » (serveur Tentacle 1.52)
+- Watch Together : dans l'Affinité, un clic sur la carte du dessus ouvre la fiche du titre ; de même dans « Affiner »
+- Une photo de profil changée paraît aussitôt, sans redémarrer l'app, et hors ligne aussi ; dans Watch Together, la photo de chaque membre suit ses changements (serveur Tentacle 1.52)
+- Hors ligne : garder une saison ou une série ne reprend plus les épisodes déjà sur l'ordinateur ; la liste des épisodes suit ce que l'ordinateur garde et laisse décochés ceux déjà vus
+- Bibliothèque : le curseur paraît dans la recherche, et les champs des filtres prennent le clic sur toute leur largeur
+- Ouvrir « Plus » ne fait plus disparaître le dernier onglet de la barre
+- Watch Together : le panneau dit en toutes lettres que votre groupe est ouvert sur un autre appareil
 
 ### EN
 - "View as": the "Leave" pill at the bottom of the window takes you back to your account without signing out
 - Octave: importing a playlist also works in "View as" (Tentacle server 1.52); a refused import says so, instead of claiming the server is not responding
+- Octave: a track added to a shared playlist goes to the top, as in your own playlists, or to the bottom depending on its "New tracks" setting (Tentacle server 1.52)
+- Watch Together: in Affinity, clicking the top card opens the title's page; the same goes for "Refine"
+- A changed profile picture shows right away, without restarting the app, and offline too; in Watch Together, each member's picture follows their changes (Tentacle server 1.52)
+- Offline: keeping a season or a series no longer fetches episodes already on the computer again; the episode list follows what the computer keeps and leaves those already watched unchecked
+- Library: the cursor shows in the search field, and the filter fields take a click across their whole width
+- Opening "More" no longer hides the last tab of the bar
+- Watch Together: the panel says in plain words that your group is open on another device
 
 ## [1.52.0]
-<!-- Bloc nu : Linux et Microsoft Store (≤ 1 500 caractères par langue). Retours du 11/12. -->
+<!-- Bloc nu : Linux et Microsoft Store (≤ 1 500 caractères par langue). Retours du 11/12 et du 12/12 ; la case bêta est Linux seulement (Windows passe par le Store). -->
 ### FR
 - « Voir en tant que » : la pastille « Quitter », en bas de la fenêtre, vous ramène à votre compte sans vous déconnecter
 - Octave : l'import d'une playlist fonctionne aussi en « voir en tant que » (serveur Tentacle 1.52) ; un import refusé le dit, au lieu d'annoncer que le serveur ne répond pas
+- Octave : un titre ajouté à une playlist partagée entre en tête, comme dans vos propres playlists, ou au bout selon son réglage « Nouveaux titres » (serveur Tentacle 1.52)
+- Watch Together : dans l'Affinité, un clic sur la carte du dessus ouvre la fiche du titre ; de même dans « Affiner »
+- Une photo de profil changée paraît aussitôt, sans redémarrer l'app, et hors ligne aussi ; dans Watch Together, la photo de chaque membre suit ses changements (serveur Tentacle 1.52)
+- Hors ligne : garder une saison ou une série ne reprend plus les épisodes déjà sur l'ordinateur ; la liste des épisodes suit ce que l'ordinateur garde et laisse décochés ceux déjà vus
+- Bibliothèque : le curseur paraît dans la recherche, et les champs des filtres prennent le clic sur toute leur largeur
+- Ouvrir « Plus » ne fait plus disparaître le dernier onglet de la barre
+- Linux : Réglages › Cet appareil › « Recevoir les versions bêta »
 
 ### EN
 - "View as": the "Leave" pill at the bottom of the window takes you back to your account without signing out
 - Octave: importing a playlist also works in "View as" (Tentacle server 1.52); a refused import says so, instead of claiming the server is not responding
+- Octave: a track added to a shared playlist goes to the top, as in your own playlists, or to the bottom depending on its "New tracks" setting (Tentacle server 1.52)
+- Watch Together: in Affinity, clicking the top card opens the title's page; the same goes for "Refine"
+- A changed profile picture shows right away, without restarting the app, and offline too; in Watch Together, each member's picture follows their changes (Tentacle server 1.52)
+- Offline: keeping a season or a series no longer fetches episodes already on the computer again; the episode list follows what the computer keeps and leaves those already watched unchecked
+- Library: the cursor shows in the search field, and the filter fields take a click across their whole width
+- Opening "More" no longer hides the last tab of the bar
+- Linux: Settings › This device › "Receive beta versions"
 
 ## [mac-1.51.0]
 <!-- Bloc Mac : App Store Connect seulement. Les correctifs Windows n'y entrent pas ; rien sur les extensions. -->
