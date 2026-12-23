@@ -2,7 +2,8 @@
 //! la place qu'ils prennent, et les gestes (pause, reprise, retrait). Le moteur tient la file, les
 //! fichiers et les relances (`ui/crates/tentacle-screens-lecture/src/offline/engine.rs`, repris).
 use tentacle_client::{
-    Client, OfflineAnswer, OfflineEngineAnswer, OfflineEngineIntent, OfflineIntent, OfflineListEntry, Refused,
+    Client, MediaImageRequest, OfflineAnswer, OfflineEngineAnswer, OfflineEngineIntent, OfflineIntent,
+    OfflineListEntry, PlaybackAddressAnswer, PlaybackAddressIntent, PlaybackAnswer, PlaybackIntent, Refused,
 };
 
 async fn engine(client: &Client, intent: OfflineEngineIntent) -> Result<OfflineEngineAnswer, Refused> {
@@ -30,6 +31,25 @@ pub async fn kept(client: Client) -> Result<Kept, Refused> {
         _ => None,
     };
     Ok(Kept { entries, used_bytes })
+}
+
+/// L'affiche d'un titre chez le serveur, le temps que la sienne arrive sur le disque.
+pub async fn poster_url(client: Client, item_id: String) -> Option<String> {
+    let intent = PlaybackAddressIntent::MediaImageUrl {
+        item_id,
+        image_type: "Primary".to_owned(),
+        request: Some(MediaImageRequest {
+            width: Some(200.0),
+            ..MediaImageRequest::default()
+        }),
+    };
+    match client.ask(PlaybackIntent::Address(Box::new(intent))).await.ok()? {
+        PlaybackAnswer::Address(answer) => match *answer {
+            PlaybackAddressAnswer::MediaImageUrl(url) => url,
+            _ => None,
+        },
+        _ => None,
+    }
 }
 
 /// Un geste sur un fichier gardé.

@@ -3,7 +3,7 @@
 //! pastille : le mode MANUEL du moteur (`tentacle_offline_manual`). Hors ligne SUBI (serveur
 //! injoignable) : allumée, et désactivée — repasser en ligne n'est pas en notre pouvoir.
 use gpui::{App, Div, div, prelude::*, px};
-use tentacle_gpui_kit::components::Switch;
+use tentacle_gpui_kit::components::{Switch, panel};
 use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{Icon, bench, connectivity, i18n, icon};
 
@@ -25,17 +25,14 @@ pub fn mode_card(cx: &App) -> Div {
     } else {
         "downloads:offlineModeOffHint"
     };
-    div()
+    panel()
         .relative()
         .children(bench::probe("downloads.offline-mode"))
         .flex()
         .items_center()
-        .gap(px(14.0))
-        .px(px(20.0))
-        .py(px(16.0))
-        .rounded(px(20.0))
-        .bg(p.surface_1)
-        .shadow(theme::box_shadow(theme::shadows().shadow_edge))
+        .gap(px(16.0))
+        .px(px(22.0))
+        .py(px(22.0))
         .child(
             div()
                 .size(px(36.0))
@@ -66,9 +63,9 @@ pub fn mode_card(cx: &App) -> Div {
                 )
                 .child(
                     div()
-                        .text_size(px(13.0))
-                        .line_height(px(18.0))
-                        .text_color(p.text_secondary)
+                        .text_size(px(14.0))
+                        .line_height(px(21.0))
+                        .text_color(p.text_tertiary)
                         .child(i18n::tr(hint)),
                 ),
         )

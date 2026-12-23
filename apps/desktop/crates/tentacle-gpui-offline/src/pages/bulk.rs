@@ -117,72 +117,76 @@ impl DownloadsPage {
     }
 }
 
-/// La barre, au-dessus des titres de l'appareil ; `files` : les lignes qu'on peut cocher.
-pub(super) fn bar(page: &DownloadsPage, files: &[i64], cx: &mut Context<DownloadsPage>) -> Div {
-    let Some(selection) = page.selection.as_ref() else {
-        return div().flex().justify_end().child(
-            Button::new("offline.select", i18n::tr("downloads:selectMode"))
-                .variant(ButtonVariant::Ghost)
-                .size(ButtonSize::Small)
-                .icon(Icon::ListChecks)
-                .on_click(cx.listener(|page, _, _, cx| page.set_selecting(true, cx))),
-        );
-    };
+/// « Sélectionner », à droite du titre de la page ; rien en sélection, ni sans titre à cocher.
+pub(super) fn select_button(page: &DownloadsPage, files: &[i64], cx: &mut Context<DownloadsPage>) -> Option<Button> {
+    (page.selection.is_none() && !files.is_empty()).then(|| {
+        Button::new("offline.select", i18n::tr("downloads:selectMode"))
+            .icon(Icon::CheckSquare)
+            .on_click(cx.listener(|page, _, _, cx| page.set_selecting(true, cx)))
+    })
+}
+
+/// La barre des gestes groupés, en sélection ; `files` : les lignes qu'on peut cocher.
+pub(super) fn bar(page: &DownloadsPage, files: &[i64], cx: &mut Context<DownloadsPage>) -> Option<Div> {
+    let selection = page.selection.as_ref()?;
     let p = theme::palette();
     let all = selection_state(selection, &ids(files)) == OfflineSelectionState::Totale;
     let count = selection.len();
     let every: Vec<i64> = files.to_vec();
-    div()
-        .flex()
-        .flex_wrap()
-        .items_center()
-        .gap(px(8.0))
-        .p(px(8.0))
-        .rounded(theme::RADIUS_XL)
-        .bg(p.surface_2)
-        .child(
-            Button::new(
-                "offline.select.all",
-                i18n::tr(if all {
-                    "downloads:selectNone"
-                } else {
-                    "downloads:selectAll"
-                }),
-            )
-            .variant(ButtonVariant::Soft)
-            .size(ButtonSize::Small)
-            .on_click(cx.listener(move |page, _, _, cx| page.toggle_group(&every, cx))),
-        )
-        .child(
-            div()
-                .px(px(6.0))
-                .text_size(px(14.0))
-                .font_weight(theme::WEIGHT_SEMIBOLD)
-                .text_color(p.text_primary)
-                .child(t!("downloads:selectedCount", count = count)),
-        )
-        .child(
-            div()
-                .ml_auto()
-                .flex()
-                .items_center()
-                .gap(px(8.0))
-                .when(count > 0, |actions| actions.child(auto_delete(page, cx)))
-                .child(
-                    Button::new("offline.select.delete", i18n::tr("downloads:bulkDelete"))
-                        .variant(ButtonVariant::Danger)
-                        .size(ButtonSize::Small)
-                        .icon(Icon::Trash)
-                        .disabled(count == 0)
-                        .on_click(cx.listener(|page, _, _, cx| page.delete_selection(cx))),
+    Some(
+        div()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap(px(8.0))
+            .py(px(10.0))
+            .px(px(12.0))
+            .rounded(px(18.0))
+            .bg(p.surface_2)
+            .child(
+                Button::new(
+                    "offline.select.all",
+                    i18n::tr(if all {
+                        "downloads:selectNone"
+                    } else {
+                        "downloads:selectAll"
+                    }),
                 )
-                .child(
-                    Button::new("offline.select.cancel", i18n::tr("downloads:selectCancel"))
-                        .variant(ButtonVariant::Ghost)
-                        .size(ButtonSize::Small)
-                        .on_click(cx.listener(|page, _, _, cx| page.set_selecting(false, cx))),
-                ),
-        )
+                .variant(ButtonVariant::Soft)
+                .size(ButtonSize::Small)
+                .on_click(cx.listener(move |page, _, _, cx| page.toggle_group(&every, cx))),
+            )
+            .child(
+                div()
+                    .px(px(6.0))
+                    .text_size(px(14.0))
+                    .font_weight(theme::WEIGHT_SEMIBOLD)
+                    .text_color(p.text_primary)
+                    .child(t!("downloads:selectedCount", count = count)),
+            )
+            .child(
+                div()
+                    .ml_auto()
+                    .flex()
+                    .items_center()
+                    .gap(px(8.0))
+                    .when(count > 0, |actions| actions.child(auto_delete(page, cx)))
+                    .child(
+                        Button::new("offline.select.delete", i18n::tr("downloads:bulkDelete"))
+                            .variant(ButtonVariant::Danger)
+                            .size(ButtonSize::Small)
+                            .icon(Icon::Trash)
+                            .disabled(count == 0)
+                            .on_click(cx.listener(|page, _, _, cx| page.delete_selection(cx))),
+                    )
+                    .child(
+                        Button::new("offline.select.cancel", i18n::tr("downloads:selectCancel"))
+                            .variant(ButtonVariant::Ghost)
+                            .size(ButtonSize::Small)
+                            .on_click(cx.listener(|page, _, _, cx| page.set_selecting(false, cx))),
+                    ),
+            ),
+    )
 }
 
 /// « Supprimer après visionnage » de la sélection (`AutoDeleteSelect compact`) : la barre n'AFFICHE
@@ -194,12 +198,10 @@ fn auto_delete(page: &DownloadsPage, cx: &mut Context<DownloadsPage>) -> Div {
         .flex()
         .items_center()
         .gap(px(8.0))
-        .h(px(32.0))
-        .px(px(12.0))
-        .rounded(theme::RADIUS_MD)
-        .bg(p.fill_subtle)
-        .border_1()
-        .border_color(p.border_subtle)
+        .h(px(36.0))
+        .px(px(14.0))
+        .rounded(theme::RADIUS_PILL)
+        .bg(p.fill_medium)
         .text_size(px(13.0))
         .text_color(p.text_primary)
         .cursor_pointer()
