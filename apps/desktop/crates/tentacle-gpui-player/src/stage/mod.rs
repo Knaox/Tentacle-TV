@@ -7,14 +7,20 @@
 //! Sans lecture ouverte, la scène ne peint RIEN et ne tient aucun lecteur.
 
 pub(crate) mod actions;
-mod capsules;
+mod attach;
+mod controls;
 pub(crate) mod cursor;
+mod dressing;
 mod end_rating;
 mod episodes;
+mod film;
+#[cfg(feature = "bench")]
+mod frame_cost;
 mod fullscreen_scope;
 mod hdr_steps;
 pub(crate) mod input;
 mod layers;
+pub(crate) mod lights;
 mod outage;
 mod outage_notice;
 mod overlay;
@@ -37,10 +43,11 @@ use std::time::Instant;
 
 use gpui::{App, AppContext, Context, Entity, FocusHandle, Global, Subscription, Window};
 use tentacle_client::Client;
+use tentacle_gpui_kit::bar::{self, BarAction};
 use tentacle_gpui_kit::route::{self, Chrome};
 
 use crate::chrome::ChromeState;
-use crate::contract::PlayerNotice;
+use crate::contract::SeekMode;
 use crate::session::still_watching::StillWatching;
 use crate::session::{Overlay, WatchSession};
 use crate::video::Player;
@@ -86,6 +93,8 @@ pub struct PlayerStage {
     was_paused: bool,
     /// Ce que la page de départ a remis du titre ouvert (titre, ligne, image de l'attente).
     arrived: waiting::Arrived,
+    /// Le titre vu par l'habillage : son nom, ses chapitres, son ruban, sa couleur.
+    film: film::Film,
     /// « Qualité réduite » : la baisse soumise au moteur, et l'avis à l'écran.
     quality: quality_notice::QualityNotice,
     /// La panne de Jellyfin : sa santé dite par le serveur, le portillon des erreurs, le message.
@@ -97,6 +106,9 @@ pub struct PlayerStage {
     /// Watch Together : le port du lecteur vers le moteur de synchronisation du cœur.
     wt: wt_port::WtPort,
     _route: Subscription,
+    /// La discussion du groupe s'ouvre, ou un message attend : le bouton le montre, et elle prend la
+    /// place du panneau ouvert.
+    _chat: Subscription,
 }
 
 struct GlobalStage(Entity<PlayerStage>);
@@ -131,12 +143,19 @@ pub fn stage(cx: &mut App) -> Entity<PlayerStage> {
         fullscreen_scope: fullscreen_scope::FullscreenScope::default(),
         was_paused: true,
         arrived: waiting::Arrived::default(),
+        film: film::Film::default(),
         quality: quality_notice::QualityNotice::default(),
         outage: outage::OutageState::default(),
         problem: problem::ProblemState::default(),
         end_rating: end_rating::EndRating::default(),
         wt: wt_port::WtPort::default(),
         _route: route::observe(cx, PlayerStage::on_route),
+        _chat: bar::observe(cx, |stage: &mut PlayerStage, cx| {
+            if bar::is_open(BarAction::GroupChat, cx) {
+                stage.chrome.panel = None;
+            }
+            cx.notify();
+        }),
     });
     cx.set_global(GlobalStage(stage.clone()));
     stage
@@ -166,9 +185,20 @@ impl PlayerStage {
         let Some(client) = self.client.clone().or(engine) else {
             return;
         };
-        if self.playing.as_ref().is_some_and(|playing| playing.target == target) {
-            // Le titre déjà en lecture — réduit en incrustation, il revient dans la page, clavier compris.
+        if self
+            .playing
+            .as_ref()
+            .is_some_and(|playing| playing.target.same_title(&target))
+        {
+            // Le titre déjà en lecture — réduit en incrustation, il revient dans la page, clavier compris ;
+            // à l'instant demandé, s'il y en a un.
+            let start = target.start.filter(|_| self.in_pip());
             self.return_from_pip(cx);
+            if let (Some(start), Some(playing)) = (start, &self.playing) {
+                playing
+                    .player
+                    .update(cx, |player, _| player.seek(start, SeekMode::Exact));
+            }
             self.fullscreen_scope.enter_in(window);
             window.focus(&self.focus, cx);
             return;
@@ -186,6 +216,7 @@ impl PlayerStage {
         self.close_because("other-title", cx);
         self.fullscreen_scope.enter_in(window);
         self.arrived = waiting::Arrived::of(cx, &target.item_id);
+        self.film = film::Film::default();
         // D-12 : une lecture s'ouvre, l'aperçu d'une carte (souris dessus ou partie) s'arrête.
         crate::preview::player(cx).update(cx, |preview, cx| preview.release_any(cx));
         let player = cx.new(|cx| Player::new(window, cx));
@@ -207,59 +238,6 @@ impl PlayerStage {
         cx.notify();
     }
 
-    /// La séance, la coquille de lecture et leurs écoutes, sur ce lecteur : à l'ouverture, ou
-    /// quand l'épisode suivant s'enchaîne DANS la fenêtre PiP (le même lecteur, la couche prêtée).
-    fn attach(&mut self, target: WatchTarget, client: Client, player: Entity<Player>, cx: &mut Context<Self>) {
-        let item_id = target.item_id.clone();
-        let session = cx.new(|cx| WatchSession::open(client.clone(), player.clone(), item_id, cx));
-        // La version de la fiche : la séance la négocie à la place de la première source (avant sa tâche).
-        session.update(cx, |session, _| session.version = target.version.clone());
-        let still = cx.new(|cx| StillWatching::new(client.clone(), player.clone(), cx));
-        let overlay = cx.new(|cx| Overlay::new(client, player.clone(), session.clone(), cx));
-        let observers = [
-            cx.observe(&player, |stage, player, cx| {
-                // `useControlsAutoHide` : lecture ↔ pause réarme le masquage.
-                let state = player.read(cx).state();
-                let (paused, muted, inert) = (state.paused, state.muted || state.volume <= 0.0, !state.started);
-                let now = Instant::now();
-                if let Some(kind) = stage.chrome.flash_rule.decide(paused, muted, inert, now) {
-                    stage.chrome.flash = Some((kind, now));
-                }
-                if paused != stage.was_paused {
-                    stage.was_paused = paused;
-                    stage.wake(cx);
-                }
-                stage.after_player_step(cx);
-                cx.notify();
-            }),
-            cx.observe(&session, |stage, _, cx| {
-                stage.sync_pip_title(cx);
-                stage.sync_system_media(cx);
-                stage.check_quality_drop(cx);
-                stage.watch_failures(cx);
-                stage.follow_detour(cx);
-                stage.render_wt(cx);
-                cx.notify();
-            }),
-            cx.observe(&overlay, |stage, overlay, cx| stage.on_overlay_changed(&overlay, cx)),
-            cx.observe(&still, |_, _, cx| cx.notify()),
-            cx.subscribe(&overlay, |stage, _, effect, cx| stage.on_overlay_effect(effect, cx)),
-            cx.subscribe(&player, |stage, _, notice: &PlayerNotice, cx| {
-                stage.on_player_notice(notice, cx)
-            }),
-        ];
-        self.playing = Some(Playing {
-            target,
-            player,
-            session,
-            overlay,
-            still,
-            _observers: observers,
-        });
-        self.reset_problem();
-        self.end_rating = end_rating::EndRating::default();
-    }
-
     /// Ferme la lecture : dernière position et arrêt rapportés, lecteur et mémoire rendus.
     pub fn close(&mut self, cx: &mut Context<Self>) {
         self.close_because("api", cx);
@@ -271,6 +249,7 @@ impl PlayerStage {
             crate::video::mpv::trace::line("stage", || serde_json::json!({ "close": reason }));
         }
         self.pip = None;
+        lights::restore();
         // Plus de lecteur : plus de commandes masquées (le chat de Watch Together revient).
         tentacle_gpui_kit::playback::set_player_controls_visible(cx, true);
         if let Some(playing) = self.playing.take() {

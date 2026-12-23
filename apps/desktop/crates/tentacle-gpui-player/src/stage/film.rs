@@ -1,0 +1,97 @@
+//! LE FILM à l'écran, vu par l'habillage : son titre, ses chapitres, son ruban et sa couleur vive. Relu
+//! quand le titre change, jamais à chaque image. Rien ici ne demande quoi que ce soit au serveur.
+
+use std::collections::HashSet;
+use std::rc::Rc;
+
+use gpui::{Context, SharedString};
+use tentacle_client::PlaybackWatchItem;
+use tentacle_gpui_kit::ribbon::{self, RibbonSource};
+use tentacle_gpui_kit::theme;
+
+use super::PlayerStage;
+use crate::chrome::chapters::{self, Chapter};
+use crate::chrome::peek::Peek;
+use crate::chrome::poster::Backdrop;
+use crate::chrome::top::Heading;
+
+#[derive(Default)]
+pub(super) struct Film {
+    watch: Option<Rc<PlaybackWatchItem>>,
+    pub heading: Heading,
+    pub chapters: Vec<Chapter>,
+    pub ribbon: Option<RibbonSource>,
+    /// L'image dont le film tire ses couleurs.
+    picture: Option<String>,
+    /// Celles qui remplissent l'attente et les pannes.
+    pub backdrop: Backdrop,
+    /// Les planches de vignettes déjà lues dans ce ruban.
+    harvested: HashSet<usize>,
+}
+
+impl Film {
+    /// Le nom du chapitre où l'on est à `seconds`.
+    pub fn chapter_at(&self, seconds: f64) -> Option<SharedString> {
+        chapters::at(&self.chapters, seconds).map(|chapter| chapter.label().into())
+    }
+
+    /// L'instant visé par le pointeur, sur un film de `duration` secondes.
+    pub fn peek(&self, fraction: f32, duration: f64) -> Peek {
+        let seconds = f64::from(fraction) * duration;
+        Peek {
+            fraction,
+            seconds,
+            chapter: self.chapter_at(seconds),
+        }
+    }
+}
+
+impl PlayerStage {
+    /// Au rendu : le titre a-t-il changé ? Et le film dit sa couleur à l'app (la coche d'un panneau) :
+    /// la coquille l'oublie à chaque navigation, il se redit donc ici — ce qui ne coûte rien deux fois.
+    pub(super) fn follow_film(&mut self, cx: &mut Context<Self>) {
+        let Some(playing) = &self.playing else { return };
+        let watch = match &playing.session.read(cx).watch {
+            Some(Ok(watch)) => Some(watch.clone()),
+            _ => None,
+        };
+        let item = playing.target.item_id.clone();
+        let same = match (&watch, &self.film.watch) {
+            (Some(now), Some(known)) => Rc::ptr_eq(now, known),
+            (None, None) => self.film.ribbon.is_some(),
+            _ => false,
+        };
+        if !same {
+            // L'image que la page de départ montrait déjà, d'abord : ses couleurs sont connues, et le
+            // ruban ne change pas de couleurs quand la réponse du moteur arrive.
+            let backdrop = Backdrop {
+                near: self.arrived.image.clone(),
+                full: watch.as_ref().and_then(|watch| watch.poster_url.clone()),
+            };
+            let picture = backdrop.near.clone().or_else(|| backdrop.full.clone());
+            self.film = Film {
+                heading: Heading::of(watch.as_deref()),
+                chapters: watch
+                    .as_ref()
+                    .map(|watch| chapters::of(&watch.item))
+                    .unwrap_or_default(),
+                ribbon: Some(RibbonSource::new(&item, picture.as_deref())),
+                picture,
+                backdrop,
+                harvested: HashSet::new(),
+                watch,
+            };
+        }
+        theme::film::show(self.film.picture.as_deref(), cx);
+    }
+
+    /// Une planche de vignettes est décodée : ses couleurs sont entrées dans la bobine du titre, le
+    /// ruban se relit — une fois par planche.
+    pub(super) fn harvested(&mut self, sheet: usize, cx: &mut Context<Self>) {
+        if self.film.harvested.insert(sheet)
+            && let Some(source) = &self.film.ribbon
+        {
+            ribbon::refresh(source, cx);
+        }
+    }
+}

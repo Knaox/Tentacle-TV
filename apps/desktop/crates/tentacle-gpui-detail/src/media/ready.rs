@@ -37,7 +37,7 @@ impl StageArt {
         self.backdrop.settled() && self.poster.settled() && self.logo.settled()
     }
 
-    fn any(&self) -> bool {
+    pub(super) fn any(&self) -> bool {
         self.backdrop.image().is_some() || self.poster.image().is_some()
     }
 }

@@ -62,3 +62,13 @@ fn a_kept_title_is_described_to_jellyfin_as_a_direct_play_of_its_main_version() 
     // L'Original garde toutes ses pistes : aucune piste de Jellyfin connue d'avance.
     assert_eq!(props.audio_stream_index, 0.0);
 }
+
+#[test]
+fn an_asked_instant_beyond_the_film_is_ignored() {
+    use crate::session::group_start::asked_start;
+    assert_eq!(asked_start(Some(90.0), Some(600.0)), Some(90.0));
+    assert_eq!(asked_start(Some(0.0), Some(600.0)), Some(0.0));
+    assert_eq!(asked_start(Some(600.0), Some(600.0)), None);
+    assert_eq!(asked_start(Some(90.0), None), Some(90.0));
+    assert_eq!(asked_start(None, Some(600.0)), None);
+}

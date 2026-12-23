@@ -1,9 +1,11 @@
-//! L'HABILLAGE du lecteur, identique à la référence CEF (`components/player/glass/` : les
-//! commandes à l'ENCRE — le rond de sortie, les deux capsules —, la barre nue sur le voile,
-//! l'écran de chargement, les menus, les témoins). La scène (`stage/`) tient l'état et les
-//! gestes ; ici, seulement ce qui se DESSINE et les règles pures de présentation.
+//! L'HABILLAGE du lecteur, celui de la « Mue » : le retour et le titre en haut, le ruban du film et les
+//! ronds d'encre en bas, un seul style de panneau, les témoins, l'attente, la fin, les pannes. La scène
+//! (`stage/`) tient l'état et les gestes ; ici, seulement ce qui se DESSINE et les règles pures de
+//! présentation. Tout est en graphite (`tokens.rs`) : jamais du violet sur une vidéo.
 
 pub mod buttons;
+pub mod chapters;
+pub mod drawn;
 pub mod episodes;
 pub mod final_card;
 pub mod flash;
@@ -12,6 +14,8 @@ pub mod loading;
 pub mod media_missing;
 pub mod overlay;
 pub mod panel;
+pub mod peek;
+pub mod poster;
 pub mod presence;
 pub mod problem_details;
 pub mod problem_screen;
@@ -19,10 +23,11 @@ pub mod quality;
 pub mod row;
 pub mod scrim;
 pub mod season_strip;
-pub mod settle;
 pub mod spinner;
+pub mod stars;
 pub mod still_watching;
 pub mod timeline;
+pub mod tip;
 pub mod tokens;
 pub mod top;
 pub mod volume;
@@ -35,13 +40,12 @@ use gpui::{Bounds, Pixels, Size};
 
 pub use presence::Presence;
 
-/// Ce que l'habillage montre : l'état du lecteur et de la séance, lu une fois par image.
+/// Ce que l'habillage montre : l'état du lecteur et de la séance, lu une fois par image. Ce qui ne
+/// change qu'avec le titre (son nom, ses chapitres, son ruban) est à part (`stage/film.rs`).
 #[derive(Clone, Debug)]
 pub struct View {
-    /// L'aire du lecteur (la fenêtre sous le bandeau), en points.
+    /// L'aire du lecteur, en points.
     pub size: Size<Pixels>,
-    /// L'en-tête : titre ou logo, ligne d'épisode, « Lecture locale ».
-    pub heading: top::Heading,
     pub paused: bool,
     pub position: f64,
     pub duration: f64,
@@ -50,6 +54,8 @@ pub struct View {
     pub volume: f64,
     pub muted: bool,
     pub fullscreen: bool,
+    /// Lu depuis un fichier gardé sur l'appareil.
+    pub local: bool,
     pub has_previous: bool,
     pub has_next: bool,
     pub has_settings: bool,
@@ -60,15 +66,6 @@ pub struct View {
 }
 
 impl View {
-    /// Le nombre de boutons de la capsule de gauche, de celle de droite.
-    pub fn left_buttons(&self) -> usize {
-        3 + usize::from(self.has_previous) + usize::from(self.has_next)
-    }
-
-    pub fn right_buttons(&self) -> usize {
-        3 + usize::from(self.has_episodes) + usize::from(self.has_settings) + usize::from(self.pip)
-    }
-
     /// La fraction lue (0 à 1) ; pendant un glisser, celle du doigt.
     pub fn progress(&self, scrub: Option<f32>) -> f32 {
         if let Some(scrub) = scrub {
@@ -82,7 +79,7 @@ impl View {
     }
 }
 
-/// Un menu ouvert au-dessus de la capsule de droite.
+/// Un panneau ouvert au-dessus des ronds de droite.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Panel {
     Settings,
@@ -113,12 +110,14 @@ pub struct ChromeState {
     pub skip: Option<(f64, Instant)>,
     /// La vignette de survol : la seconde demandée au moteur, la case qu'il a rendue.
     pub trick_second: Option<i64>,
-    pub trick_frame: Option<timeline::TrickFrame>,
+    pub trick_frame: Option<peek::TrickFrame>,
     /// Les planches du titre lu (sa clé, la première case de chacune), gardées décodées (H-24).
-    pub trick_sheets: Option<(String, Vec<timeline::TrickFrame>)>,
+    pub trick_sheets: Option<(String, Vec<peek::TrickFrame>)>,
     /// Le menu dessiné à l'image d'avant, et celui qui s'efface (depuis quand) : sa sortie.
     pub panel_shown: std::cell::Cell<Option<Panel>>,
     pub panel_leaving: std::cell::Cell<Option<(Panel, Instant)>>,
+    /// Le dernier état du lecteur dessiné : un pas qui ne se voit pas ne redessine rien.
+    pub drawn: drawn::Drawn,
 }
 
 impl ChromeState {
@@ -140,6 +139,7 @@ impl ChromeState {
             trick_sheets: None,
             panel_shown: std::cell::Cell::new(None),
             panel_leaving: std::cell::Cell::new(None),
+            drawn: drawn::Drawn::default(),
         }
     }
 }

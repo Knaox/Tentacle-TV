@@ -85,13 +85,16 @@ fn wear(url: &str, skin: Option<Skin>, under: bool, cx: &mut App) {
     frost::set_picture(ribbon::matter_of(url).filter(|_| under), cx);
 }
 
-/// Une peau déjà connue de la page (une teinte choisie, un spectre survolé).
+/// Une peau déjà connue de la page (une teinte choisie, un spectre survolé). Celle du THÈME n'est pas un film :
+/// c'est le thème à pleine voix, et ses boutons gardent le rose de la maison.
 pub fn show_skin(skin: Skin, cx: &mut App) {
     if !page::speaks() {
         return;
     }
     *cx.default_global::<Claim>() = Claim::default();
-    live::set_film(Some(skin), cx);
+    let theme = skin == live::theme();
+    live::set_own(theme, cx);
+    live::set_film((!theme).then_some(skin), cx);
 }
 
 /// Cette page porte le thème de l'utilisateur à PLEINE voix (Apparence, Famille, À propos), pas la version

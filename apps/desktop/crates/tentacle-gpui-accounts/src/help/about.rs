@@ -169,16 +169,29 @@ fn feature(text: String) -> AnyElement {
 impl Render for AboutPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         comeback::name(t!("about:title"), cx);
+        // Les couleurs de l'utilisateur à pleine voix, comme la maquette.
+        theme::film::own_theme(cx);
         let (page_width, page_height) = (page::width(window), page::height(window));
         let words_width = (page_width - page::PAD_LEFT) * 0.52;
-        // La mascotte tient l'écran : plus haute que la fenêtre, coupée en bas par elle.
+        // La mascotte tient l'écran : plus haute que la fenêtre, coupée en bas et des deux côtés. Dans une
+        // boîte aussi large qu'elle, au milieu de la sienne : à l'étroit, elle se rangerait à droite.
+        let (half, beast_width) = (page_width * 0.46, page_height * 1.4);
         let beast = div()
             .absolute()
             .top_0()
             .bottom_0()
             .right_0()
-            .w(page_width * 0.46)
-            .child(great_mascot());
+            .w(half)
+            .overflow_hidden()
+            .child(
+                div()
+                    .absolute()
+                    .top_0()
+                    .bottom_0()
+                    .left((half - beast_width) / 2.0)
+                    .w(beast_width)
+                    .child(great_mascot()),
+            );
         let first = div().relative().w_full().h(page_height).child(beast).child(
             div()
                 .h_full()
@@ -197,8 +210,8 @@ impl Render for AboutPage {
             .child(first)
             .child(
                 div()
-                    .pl(page::PAD_LEFT)
-                    .pr(page::PAD_RIGHT)
+                    .pl(page::bleed() + page::PAD_LEFT)
+                    .pr(page::bleed_right() + page::PAD_RIGHT)
                     .pb(px(110.0))
                     .child(self.more(room(900.0, window))),
             )

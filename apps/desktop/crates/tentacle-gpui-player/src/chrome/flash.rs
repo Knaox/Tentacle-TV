@@ -1,6 +1,6 @@
-//! Les TÉMOINS éphémères du lecteur, à l'encre : lecture / pause (et son coupé / rétabli) au
-//! centre (`PlaybackBadge` : un disque de 84 px, le glyphe de 40, `playbackFlash` 0,7 s), et la
-//! pilule de saut (`SkipBadge` : « +30s », « −10s », cumulée dans un même sens, 1,5 s).
+//! Les TÉMOINS éphémères du lecteur, à l'encre des ronds : lecture / pause (et son coupé / rétabli) au
+//! centre (un disque de 84, l'icône de 40, 0,7 s), et la pilule de saut (« +30s », « −10s », cumulée
+//! dans un même sens, 1,5 s).
 //!
 //! La règle de QUAND est celle du MOTEUR (`playback::overlay::flash`, `playbackFlashState.ts`) :
 //! rien avant la première lecture, rien pendant un changement de source, et une pause que le
@@ -9,10 +9,10 @@
 use std::time::{Duration, Instant};
 
 use gpui::{Div, IntoElement, ParentElement, Styled, div, px};
-use tentacle_gpui_kit::theme::{self, WEIGHT_EXTRABOLD};
+use tentacle_gpui_kit::theme::{self, WEIGHT_BOLD};
 use tentacle_gpui_kit::{Icon, icon};
 
-use super::tokens::{fg, ink, tabular_nums};
+use super::tokens::{ROUND, fg, ink, tabular_nums};
 
 /// `DURATION_MS` : la vie d'un témoin de lecture.
 pub const FLASH: Duration = Duration::from_millis(700);
@@ -118,7 +118,7 @@ pub fn skip_badge(delta: f64, opacity: f32) -> impl IntoElement {
     let label = div()
         .text_size(px(18.0))
         .line_height(px(28.0))
-        .font_weight(WEIGHT_EXTRABOLD)
+        .font_weight(WEIGHT_BOLD)
         .font_features(tabular_nums())
         .text_color(fg())
         .child(skip_label(delta));
@@ -126,8 +126,8 @@ pub fn skip_badge(delta: f64, opacity: f32) -> impl IntoElement {
         .flex()
         .items_center()
         .gap(px(8.0))
-        .px(px(20.0))
-        .py(px(10.0))
+        .h(ROUND)
+        .px(px(22.0))
         .rounded(theme::RADIUS_PILL)
         .bg(ink())
         .opacity(opacity);

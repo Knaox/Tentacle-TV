@@ -135,6 +135,10 @@ impl Render for SettingsPage {
         };
         let label = i18n::tr(&format!("settingsWeb:sections.{selected}.label"));
         comeback::name(label.clone(), cx);
+        // Là où l'on choisit ses couleurs et ses visages, le thème parle à pleine voix.
+        if matches!(selected.as_str(), "appearance" | "family") {
+            theme::film::own_theme(cx);
+        }
         self.narrow = stacked(window);
         let width = panel_width(window);
         let query = self.typed(cx);

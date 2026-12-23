@@ -20,7 +20,7 @@ use gpui::{
     prelude::*, px,
 };
 use tentacle_client::{Event, OfflineEvent};
-use tentacle_gpui_kit::components::{TitleSize, title};
+use tentacle_gpui_kit::components::{TitleSize, server_silent, title};
 use tentacle_gpui_kit::engine::{self, Loadable, Resource};
 use tentacle_gpui_kit::theme::{self, film};
 use tentacle_gpui_kit::{comeback, connectivity, i18n, page, route, session, t};
@@ -46,7 +46,7 @@ pub struct CatalogPage {
 
 impl CatalogPage {
     pub fn new(cx: &mut Context<Self>) -> Self {
-        page::claim_bleed(cx); // l'image de la scène passe sous la colonne
+        page::claim_dark_scene(cx); // l'image de la scène passe sous la colonne, et reste sombre en clair
         Self {
             catalog: Resource::load(cx, |page| &mut page.catalog, data::load),
             scroll: page::scroll(cx),
@@ -201,6 +201,18 @@ impl Render for CatalogPage {
         let p = theme::palette();
         let offline = connectivity::offline(cx);
         let profile = session::profile_session(cx).is_some();
+        let page = div()
+            .id("offline-catalog")
+            .size_full()
+            .overflow_y_scroll()
+            .track_scroll(&self.scroll);
+        // Une panne SUBIE et rien de gardé : la page n'a que la panne à dire, bord à bord. Hors ligne
+        // choisi, elle dit comment garder un titre.
+        let bare = matches!(self.catalog.state(), Loadable::Ready(catalog) if catalog.complete == 0);
+        if bare && !profile && connectivity::auto_episode(cx).is_some() {
+            let left = page::bleed() + page::PAD_LEFT;
+            return page.child(div().size_full().pl(left).child(server_silent(window, cx)));
+        }
         let mut body = div().flex().flex_col().gap(px(56.0));
         let mut hero = None;
         if profile {
@@ -209,12 +221,21 @@ impl Render for CatalogPage {
         } else if let Loadable::Ready(catalog) = self.catalog.state() {
             let catalog = catalog.clone();
             if catalog.complete == 0 {
+                // Le serveur revenu, les couleurs du large s'en vont avec la panne.
+                if page::speaks() {
+                    film::clear(cx);
+                }
                 body = body.child(empty(offline));
             } else {
                 hero = catalog.hero.as_ref().map(|hero| {
                     film::show(hero.backdrop.as_deref(), cx);
-                    let content = billboard::content(hero, window);
-                    scene::scene(&hero.entry.item_id, hero.backdrop.clone(), content, window, cx)
+                    scene::scene(
+                        &hero.entry.item_id,
+                        hero.backdrop.clone(),
+                        || billboard::content(hero, window),
+                        window,
+                        cx,
+                    )
                 });
                 body = body
                     .children(self.row(i18n::tr("common:resumeWatching"), &catalog.resume, cx))
@@ -229,21 +250,15 @@ impl Render for CatalogPage {
                 .child(title(i18n::tr("downloads:heroLabel"), TitleSize::D1).max_width(px(scene::room(window))))
         });
         let top = if hero.is_some() { px(56.0) } else { page::TOP };
-        div()
-            .id("offline-catalog")
-            .size_full()
-            .overflow_y_scroll()
-            .track_scroll(&self.scroll)
-            .children(hero)
-            .child(scene::framed(
-                div()
-                    .pt(top)
-                    .pb(px(110.0))
-                    .flex()
-                    .flex_col()
-                    .gap(px(40.0))
-                    .children(heading)
-                    .child(body),
-            ))
+        page.children(hero).child(scene::framed(
+            div()
+                .pt(top)
+                .pb(px(110.0))
+                .flex()
+                .flex_col()
+                .gap(px(40.0))
+                .children(heading)
+                .child(body),
+        ))
     }
 }
