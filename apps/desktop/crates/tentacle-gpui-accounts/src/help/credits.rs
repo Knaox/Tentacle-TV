@@ -1,154 +1,242 @@
-//! « Crédits & Licences » (`Credits.tsx`) : l'en-tête (30 / 650, l'intro), les technologies et
-//! les services compatibles (lignes de 2,5 de marge, filets, nom en accent 14 / 600, phrase en
-//! 12 tertiaire, la flèche « ouvrir » de 16), la licence, l'avertissement. Colonne de 672.
+//! Le GÉNÉRIQUE : ce que ce bureau embarque et avec quoi il parle, composé comme au bas d'une affiche —
+//! chaque nom est un lien. Dessous, qui fait quoi, la licence, les composants tiers, l'avertissement.
 //!
-//! Les technologies sont celles QUE CE BUREAU EMBARQUE (GPUI et Rust à la place de React et de
-//! CEF) : une page de licences ne nomme que ce qui est livré. Les lignes communes gardent les mots
-//! de la référence.
-use gpui::{Context, ElementId, IntoElement, ParentElement, Render, SharedString, Styled, Window, div, prelude::*, px};
-use tentacle_gpui_kit::components::back_button;
-use tentacle_gpui_kit::theme::{self, TextScale};
-use tentacle_gpui_kit::{Icon, i18n, icon, route, t};
-
-use super::{column, frame, heading};
-use crate::text::tracked_title;
-
-/// `text-[1.875rem] font-[650] leading-[1.15] tracking-[-0.02em]`.
-const TITLE: TextScale = TextScale {
-    size: px(30.0),
-    line_height: px(34.5),
-    weight: Some(theme::WEIGHT_650),
-    display: true,
-    tracking_em: -0.02,
+//! Une page de licences ne nomme que ce qui est LIVRÉ : les noms de la maquette qui ne le sont pas ici
+//! (Fastify, Prisma… sont au serveur) n'y sont pas.
+use gpui::{
+    AnyElement, Context, IntoElement, ParentElement, Render, ScrollHandle, SharedString, Styled, Window, div,
+    prelude::*, px,
 };
+use tentacle_gpui_kit::components::{TitleSize, Titled as _, title};
+use tentacle_gpui_kit::{Icon, bench, i18n, icon, page, t, theme};
 
-/// Ce que le bureau GPUI embarque : (nom, adresse, clé de sa phrase).
-const TECH_STACK: [(&str, &str, &str); 6] = [
-    ("GPUI", "https://www.gpui.rs", "about:techGpui"),
-    ("Rust", "https://www.rust-lang.org", "about:techRust"),
-    ("mpv", "https://mpv.io", "about:techMpv"),
-    ("FFmpeg", "https://ffmpeg.org", "about:techFFmpeg"),
+use super::{heading, prose, room};
+
+/// Un nom du générique : son adresse, et la phrase qui dit ce qu'il fait ici (aucune : il ne se détaille pas).
+type Name = (&'static str, &'static str, Option<&'static str>);
+
+/// Les métiers, dans l'ordre où ils défilent : la clé de leur nom, et qui les tient.
+const BILLING: [(&str, &[Name]); 7] = [
+    ("interface", &[("GPUI", "https://www.gpui.rs", Some("about:techGpui"))]),
     (
-        "MoltenVK",
-        "https://github.com/KhronosGroup/MoltenVK",
-        "about:techMoltenVK",
+        "player",
+        &[
+            ("mpv", "https://mpv.io", Some("about:techMpv")),
+            ("FFmpeg", "https://ffmpeg.org", Some("about:techFFmpeg")),
+            (
+                "MoltenVK",
+                "https://github.com/KhronosGroup/MoltenVK",
+                Some("about:techMoltenVK"),
+            ),
+        ],
     ),
     (
-        "VoidTV",
-        "https://github.com/hritwikjohri/VoidTV-for-jellyfin",
-        "about:techVoidTV",
+        "language",
+        &[("Rust", "https://www.rust-lang.org", Some("about:techRust"))],
+    ),
+    (
+        "media",
+        &[("Jellyfin", "https://jellyfin.org", Some("about:serviceJellyfin"))],
+    ),
+    ("icons", &[("Phosphor", "https://phosphoricons.com", None)]),
+    (
+        "letters",
+        &[
+            ("Bricolage Grotesque", "https://github.com/ateliertriay/bricolage", None),
+            ("Figtree", "https://github.com/erikdkennedy/figtree", None),
+        ],
+    ),
+    (
+        "thanks",
+        &[(
+            "VoidTV",
+            "https://github.com/hritwikjohri/VoidTV-for-jellyfin",
+            Some("about:techVoidTV"),
+        )],
     ),
 ];
-const SERVICES: [(&str, &str, &str); 1] = [("Jellyfin", "https://jellyfin.org", "about:serviceJellyfin")];
 
-pub struct CreditsPage;
+pub struct CreditsPage {
+    scroll: ScrollHandle,
+}
 
-/// Une ligne : le nom (lien), sa phrase, la flèche « ouvrir » à droite.
-fn link_row(index: usize, (name, url, key): (&'static str, &'static str, &'static str)) -> gpui::Stateful<gpui::Div> {
+impl CreditsPage {
+    pub fn new(cx: &mut Context<Self>) -> Self {
+        Self {
+            scroll: page::scroll(cx),
+        }
+    }
+}
+
+/// Le corps du générique, qui suit la largeur de la page. PUR.
+fn billing_size(width: f32) -> f32 {
+    (width * 0.038).clamp(26.0, 46.0).round()
+}
+
+/// Un nom : l'étroite des affiches, la couleur vive au survol, son site au clic.
+fn name(entry: &'static Name, size: f32) -> AnyElement {
     let p = theme::palette();
-    let group = SharedString::from(format!("credits-{name}"));
+    let (label, url, key) = *entry;
     div()
-        .id(ElementId::Name(group.clone()))
+        .id(SharedString::from(format!("credits-{label}")))
+        .relative()
+        .children(bench::probe(format!("credits.{label}")))
+        .title(key.map(i18n::tr).unwrap_or_default())
+        .cursor_pointer()
+        .whitespace_nowrap()
+        .font_weight(theme::WEIGHT_BOLD)
+        .text_size(px(size))
+        .text_color(p.text_primary)
+        .hover(move |style| style.text_color(p.accent))
+        .child(label)
+        .on_click(move |_, _, cx| cx.open_url(url))
+        .into_any_element()
+}
+
+fn billing(width: gpui::Pixels) -> gpui::Div {
+    let p = theme::palette();
+    let size = billing_size(f32::from(width));
+    let trade = |(key, names): &'static (&'static str, &'static [Name])| {
+        // Un métier et ses noms se suivent sans se quitter d'une ligne à l'autre.
+        div()
+            .flex()
+            .flex_wrap()
+            .justify_center()
+            .items_center()
+            .gap_x(px(size * 0.42))
+            .child(
+                div()
+                    .whitespace_nowrap()
+                    .text_size(px((size * 0.52).round()))
+                    .font_weight(theme::WEIGHT_BOLD)
+                    .text_color(p.text_tertiary)
+                    .child(i18n::tr(&format!("mueSettings:credits.{key}"))),
+            )
+            .children(names.iter().map(|entry| name(entry, size)))
+    };
+    div()
+        .mt(px(44.0))
+        .mx_auto()
+        .w(width)
+        .max_w_full()
+        .flex()
+        .flex_wrap()
+        .justify_center()
+        .gap_x(px(size * 0.7))
+        .font_family(theme::FONT_TITLE)
+        .line_height(px((size * 1.12).round()))
+        .children(BILLING.iter().map(trade))
+}
+
+/// Qui fait quoi : le nom, sa phrase, la flèche « ouvrir ».
+fn duty(index: usize, (label, url, key): (&'static str, &'static str, &'static str)) -> impl IntoElement {
+    let p = theme::palette();
+    let group = SharedString::from(format!("credits-row-{label}"));
+    div()
+        .id(group.clone())
         .group(group.clone())
         .flex()
         .items_center()
         .justify_between()
         .gap(px(16.0))
-        .py(px(10.0))
+        .py(px(12.0))
         .when(index > 0, |row| row.border_t_1().border_color(p.border_subtle))
         .cursor_pointer()
         .child(
             div()
+                .min_w_0()
+                .child(
+                    div()
+                        .text_size(px(15.0))
+                        .line_height(px(22.0))
+                        .font_weight(theme::WEIGHT_SEMIBOLD)
+                        .text_color(p.text_primary)
+                        .group_hover(group, move |style| style.text_color(p.accent))
+                        .child(label),
+                )
                 .child(
                     div()
                         .text_size(px(14.0))
                         .line_height(px(20.0))
-                        .font_weight(theme::WEIGHT_SEMIBOLD)
-                        .text_color(p.accent)
-                        .group_hover(group, |style| style.underline())
-                        .child(name),
-                )
-                .child(
-                    div()
-                        .text_size(px(12.0))
-                        .line_height(px(16.0))
                         .text_color(p.text_tertiary)
                         .child(i18n::tr(key)),
                 ),
         )
-        .child(icon(Icon::ArrowSquareOut, px(16.0), p.text_quaternary))
+        .child(icon(Icon::ArrowSquareOut, px(17.0), p.text_tertiary))
         .on_click(move |_, _, cx| cx.open_url(url))
 }
 
-fn paragraph(text: String) -> gpui::Div {
-    div()
-        .mt(px(12.0))
-        .text_size(px(14.0))
-        .line_height(px(22.75))
-        .text_color(theme::palette().text_tertiary)
-        .child(text)
-}
-
 impl Render for CreditsPage {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         let p = theme::palette();
-        let back = back_button("credits.back", false).on_click(|_, _, cx| {
-            if !route::back(cx) {
-                route::replace("/", cx);
-            }
-        });
-        let header = div()
-            .flex()
-            .items_start()
-            .gap(px(12.0))
-            .child(div().ml(px(-4.0)).flex_none().child(back))
+        let (wide, column) = (room(1000.0, window), room(900.0, window));
+        let duties = BILLING
+            .iter()
+            .flat_map(|(_, names)| names.iter())
+            .filter_map(|(label, url, key)| Some((*label, *url, (*key)?)));
+        let details = div()
+            .mt(px(70.0))
+            .mx_auto()
+            .w(column)
+            .max_w_full()
             .child(
-                div()
-                    .min_w_0()
-                    .pt(px(2.0))
-                    .child(tracked_title(
-                        t!("about:creditsTitle"),
-                        TITLE,
-                        p.text_primary,
-                        px(560.0),
-                        window,
-                    ))
-                    .child(
-                        div()
-                            .mt(px(6.0))
-                            .max_w(px(546.0))
-                            .text_size(px(14.0))
-                            .line_height(px(22.75))
-                            .text_color(p.text_secondary)
-                            .child(t!("about:creditsIntro")),
-                    ),
-            );
-        let list = |rows: &[(&'static str, &'static str, &'static str)]| {
-            div().mt(px(12.0)).children(
-                rows.iter()
-                    .copied()
-                    .enumerate()
-                    .map(|(index, row)| link_row(index, row)),
+                tentacle_gpui_kit::components::panel()
+                    .px(px(22.0))
+                    .py(px(20.0))
+                    .child(crate::settings::panel_title(t!("mueSettings:credits.details"), None))
+                    .children(duties.enumerate().map(|(index, entry)| duty(index, entry))),
             )
-        };
-        let body = column(px(48.0))
-            .child(header)
-            .child(heading(t!("about:technologies"), window))
-            .child(list(&TECH_STACK))
-            .child(heading(t!("about:compatibleServices"), window))
-            .child(list(&SERVICES))
-            .child(heading(t!("about:license"), window))
-            .child(paragraph(t!("about:licenseText")))
-            .child(paragraph(t!("about:licenseTextDesktop")))
-            .child(super::licenses::section(window))
+            .child(heading(t!("about:license"), column))
+            .child(prose(t!("about:licenseText")))
+            .child(prose(t!("about:licenseTextDesktop")).mt(px(12.0)))
+            .child(super::licenses::section(column))
             .child(
                 div()
                     .mt(px(48.0))
                     .text_size(px(12.0))
                     .line_height(px(16.0))
-                    .text_color(p.text_quaternary)
+                    .text_color(p.text_tertiary)
                     .child(t!("about:creditsDisclaimer")),
             );
-        frame("credits-page", body, cx)
+        div()
+            .id("credits-page")
+            .size_full()
+            .overflow_y_scroll()
+            .track_scroll(&self.scroll)
+            .child(
+                div()
+                    .pt(page::TOP)
+                    .pb(px(110.0))
+                    .pl(page::PAD_LEFT)
+                    .pr(page::PAD_RIGHT)
+                    .child(
+                        div().flex().justify_center().child(
+                            title(t!("mueSettings:credits.title"), TitleSize::D1)
+                                .max_width(wide)
+                                .color(p.text_primary),
+                        ),
+                    )
+                    .child(
+                        div()
+                            .mt(px(12.0))
+                            .flex()
+                            .justify_center()
+                            .child(prose(t!("about:creditsIntro")).max_w(px(560.0)).text_center()),
+                    )
+                    .child(billing(wide))
+                    .child(details),
+            )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::billing_size;
+
+    #[test]
+    fn the_billing_follows_the_page_between_two_sizes() {
+        assert_eq!(billing_size(400.0), 26.0);
+        assert_eq!(billing_size(1000.0), 38.0);
+        assert_eq!(billing_size(2400.0), 46.0);
     }
 }

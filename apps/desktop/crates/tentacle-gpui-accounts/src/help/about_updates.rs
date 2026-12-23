@@ -3,12 +3,12 @@
 //! mot pour mot ; une recherche et une préparation se MONTRENT (l'anneau, puis l'avancement) —
 //! l'avis de la coquille prend la suite dès que la copie est prête. Un paquet sans flux (un binaire
 //! de développement) le dit, sans bouton.
-use gpui::{App, Div, Stateful, Window, div, prelude::*, px};
+use gpui::{App, Div, Pixels, div, prelude::*, px};
 use tentacle_client::{AppUpdateAction, AppUpdateButton, AppUpdateIntent, AppUpdatePhase, AppUpdateView};
-use tentacle_gpui_kit::components::spinner;
+use tentacle_gpui_kit::components::{Button, ButtonSize, panel, spinner};
 use tentacle_gpui_kit::{engine, t, theme};
 
-use super::heading;
+use super::{heading, prose};
 
 /// L'app prépare elle-même la version trouvée (téléchargement, contrôle, mise en place).
 fn preparing(view: &AppUpdateView) -> bool {
@@ -62,60 +62,41 @@ fn check(cx: &mut App) {
     .detach();
 }
 
-/// `btn btn-soft` : « Rechercher une mise à jour » ; retenu pendant une recherche ou une préparation.
-fn check_button(view: &AppUpdateView) -> Stateful<Div> {
-    let p = theme::palette();
-    let working = working(view);
+/// « Rechercher une mise à jour » ; retenu pendant une recherche ou une préparation.
+fn check_button(view: &AppUpdateView) -> Button {
     let label = if view.check == "checking" {
         t!("appUpdate:checking")
     } else {
         t!("appUpdate:check")
     };
-    div()
-        .id("about.update.check")
-        .relative()
-        .h(px(40.0))
-        .px(px(18.0))
-        .flex()
-        .items_center()
-        .rounded(theme::RADIUS_PILL)
-        .bg(p.fill_soft)
-        .text_size(px(14.0))
-        .font_weight(theme::WEIGHT_SEMIBOLD)
-        .text_color(p.text_primary)
-        .when(working, |button| button.opacity(0.55))
-        .when(!working, |button| {
-            button.cursor_pointer().hover(move |style| style.bg(p.fill_strong))
-        })
-        .children(tentacle_gpui_kit::bench::probe("about.update.check"))
-        .child(label)
-        .on_click(move |_, _, cx| {
-            if !working {
-                check(cx);
-            }
-        })
+    Button::new("about.update.check", label)
+        .size(ButtonSize::Small)
+        .disabled(working(view))
+        .on_click(|_, _, cx| check(cx))
 }
 
 /// La section : le titre, la ligne d'état (avec l'anneau quand ça travaille), le bouton.
-pub fn section(view: &AppUpdateView, window: &mut Window) -> Div {
+pub fn section(view: &AppUpdateView, width: Pixels) -> Div {
     let p = theme::palette();
     let status = div()
-        .mt(px(12.0))
+        .min_w_0()
+        .flex_1()
         .flex()
         .items_center()
-        .gap(px(8.0))
-        .text_size(px(14.0))
-        .line_height(px(20.0))
-        .text_color(p.text_secondary)
-        .children(working(view).then(|| spinner("about.update.wait", px(14.0), p.text_secondary)))
-        .child(status_words(view));
-    div()
-        .child(heading(t!("appUpdate:aboutUpdates"), window))
-        .child(status)
-        .children(
-            view.enabled
-                .then(|| div().mt(px(16.0)).flex().child(check_button(view))),
-        )
+        .gap(px(10.0))
+        .children(working(view).then(|| spinner("about.update.wait", px(16.0), p.text_secondary)))
+        .child(prose(status_words(view)).min_w_0());
+    div().child(heading(t!("appUpdate:aboutUpdates"), width)).child(
+        panel()
+            .px(px(22.0))
+            .py(px(16.0))
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap(px(14.0))
+            .child(status)
+            .children(view.enabled.then(|| check_button(view))),
+    )
 }
 
 #[cfg(test)]

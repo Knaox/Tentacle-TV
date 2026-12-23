@@ -1,42 +1,33 @@
-//! « À propos » (`About.tsx`) : le logo de 96 et « Tentacle TV » (40 / 700), la version et la
-//! plateforme, la description, les fonctionnalités (puces de 6), le contact, « Crédits &
-//! Licences open-source », le pied. Colonne de 672 centrée (`max-w-2xl px-6 pt-16 pb-16`).
-//!
-//! La version dit aussi le NUMÉRO DE BUILD du paquet quand il en porte un (`kit::package`) : sur le
-//! canal `dev` et sur TestFlight la version ne bouge pas d'un paquet au suivant, lui seul dit lequel
-//! tourne. Et la section « Mises à jour » (`about_updates.rs`), dès que le moteur a répondu.
-use gpui::{Context, IntoElement, ParentElement, Render, Styled, Subscription, Window, div, prelude::*, px};
-use tentacle_client::{AppUpdateAnswer, AppUpdateEvent, AppUpdateIntent, AppUpdateView, Event};
-use tentacle_gpui_kit::components::back_button;
-use tentacle_gpui_kit::theme::{self, TextScale};
-use tentacle_gpui_kit::{engine, route, t};
-
-use super::{APP_VERSION, about_updates, column, frame, heading, soft_link};
-use crate::auth::mascot;
-
-use crate::text::tracked_line;
-
-/// `text-display-3 sm:text-[2.5rem]` : 40, 700, −0,025 em (la fenêtre du bureau est « sm »).
-const TITLE: TextScale = TextScale {
-    size: px(40.0),
-    line_height: px(44.0),
-    weight: Some(theme::WEIGHT_BOLD),
-    display: true,
-    tracking_em: -0.025,
+//! « À propos » : le nom à l'affiche et la mascotte en grand ; ce qu'est l'app, sa version (et son NUMÉRO
+//! DE BUILD quand le paquet en porte un : sur le canal `dev` et sur TestFlight, lui seul dit lequel
+//! tourne), les nouveautés, les crédits. Dessous : les mises à jour (`about_updates.rs`), ce que l'app
+//! sait faire, le contact.
+use gpui::{
+    AnyElement, Context, IntoElement, ParentElement, Pixels, Render, ScrollHandle, SharedString, Styled, Subscription,
+    Window, div, prelude::*, px, relative,
 };
+use tentacle_client::{AppUpdateAnswer, AppUpdateEvent, AppUpdateIntent, AppUpdateView, Event};
+use tentacle_gpui_kit::components::{Button, ButtonVariant, TitleSize, title};
+use tentacle_gpui_kit::{Icon, engine, i18n, icon, page, route, t, theme};
+
+use super::{APP_VERSION, about_updates, heading, prose, room};
+use crate::auth::mascot;
 
 pub struct AboutPage {
     /// Ce que le moteur dit des mises à jour ; `None` : pas encore répondu.
     updates: Option<AppUpdateView>,
     _events: Option<Subscription>,
+    scroll: ScrollHandle,
 }
 
 impl AboutPage {
     pub fn new(cx: &mut Context<Self>) -> Self {
+        let scroll = page::scroll(cx);
         if !engine::is_installed(cx) {
             return Self {
                 updates: None,
                 _events: None,
+                scroll,
             };
         }
         let client = engine::client(cx);
@@ -59,7 +50,91 @@ impl AboutPage {
         Self {
             updates: None,
             _events: Some(events),
+            scroll,
         }
+    }
+
+    /// Le premier écran : le nom, ce qu'est l'app, ses deux portes, sa version.
+    fn words(width: Pixels) -> gpui::Div {
+        let p = theme::palette();
+        div()
+            .child(
+                title(SharedString::from("Tentacle TV"), TitleSize::D0)
+                    .max_width(width)
+                    .lines(2)
+                    .color(p.text_primary),
+            )
+            .child(
+                div()
+                    .mt(px(22.0))
+                    .mb(px(22.0))
+                    .max_w(px(470.0))
+                    .text_size(px(17.0))
+                    .line_height(px(26.0))
+                    .text_color(p.text_secondary)
+                    .child(t!("mueSettings:about.lead")),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .gap(px(10.0))
+                    .child(
+                        Button::new("about.news", t!("mueSettings:about.news"))
+                            .variant(ButtonVariant::Solid)
+                            .icon(Icon::Sparkle)
+                            .on_click(|_, _, cx| route::navigate("/whats-new", cx)),
+                    )
+                    .child(
+                        Button::new("about.credits", t!("mueSettings:about.credits"))
+                            .on_click(|_, _, cx| route::navigate("/credits", cx)),
+                    ),
+            )
+            .child(
+                div()
+                    .mt(px(28.0))
+                    .text_size(px(14.0))
+                    .line_height(px(20.0))
+                    .text_color(p.text_tertiary)
+                    .child(format!("{}, {}", version_words(), t!("mueSettings:about.licence"))),
+            )
+    }
+
+    /// Sous le premier écran : ce que l'écran d'avant disait déjà.
+    fn more(&self, width: Pixels) -> gpui::Div {
+        let features = [
+            "about:featurePlayer",
+            "about:featureResume",
+            "about:featureRequests",
+            "about:featureDesktop",
+            "about:featureAdaptive",
+            "about:featureNotifications",
+        ];
+        let year = super::current_year();
+        div()
+            .w(width)
+            .max_w_full()
+            .children(self.updates.as_ref().map(|view| about_updates::section(view, width)))
+            .child(heading(t!("about:features"), width))
+            .child(prose(t!("about:description")).mb(px(16.0)))
+            .child(
+                div()
+                    .grid()
+                    .grid_cols(2)
+                    .gap_x(px(24.0))
+                    .gap_y(px(10.0))
+                    .children(features.map(|key| feature(i18n::tr(key)))),
+            )
+            .child(heading(t!("about:contact"), width))
+            .child(prose(t!("about:contactText")))
+            .child(
+                div()
+                    .mt(px(40.0))
+                    .text_size(px(12.0))
+                    .line_height(px(16.0))
+                    .text_color(theme::palette().text_tertiary)
+                    .child(t!("about:copyright", version = APP_VERSION, year = year)),
+            )
     }
 }
 
@@ -71,113 +146,69 @@ fn version_words() -> String {
     }
 }
 
-/// Une ligne des fonctionnalités : la puce de 6 et le texte (`text-sm`, 8 d'écart).
-fn feature(text: String) -> gpui::Div {
+/// Une ligne des fonctionnalités : la coche vive et son texte.
+fn feature(text: String) -> AnyElement {
     let p = theme::palette();
     div()
+        .min_w_0()
         .flex()
-        .items_center()
-        .gap(px(8.0))
+        .items_start()
+        .gap(px(10.0))
         .child(
             div()
-                .size(px(6.0))
+                .mt(px(3.0))
                 .flex_none()
-                .rounded(theme::RADIUS_PILL)
-                .bg(p.text_quaternary),
+                .child(icon(Icon::CheckBold, px(15.0), p.accent)),
         )
-        .child(text)
+        .child(prose(text).min_w_0())
+        .into_any_element()
 }
 
 impl Render for AboutPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let p = theme::palette();
-        let year = super::current_year();
-        let back = back_button("about.back", false).on_click(|_, _, cx| {
-            if !route::back(cx) {
-                route::replace("/", cx);
-            }
-        });
-        let header = div()
-            .flex()
-            .items_center()
-            .gap(px(12.0))
-            .child(div().ml(px(-4.0)).flex_none().child(back))
+        let (page_width, page_height) = (page::width(window), page::height(window));
+        let words_width = (page_width - page::PAD_LEFT) * 0.52;
+        // La mascotte, plus haute que la fenêtre et coupée en bas : c'est elle qui tient l'écran.
+        let side = page_height * 1.28;
+        let beast = div()
+            .absolute()
+            .top_0()
+            .bottom_0()
+            .right_0()
+            .w(relative(0.46))
+            .overflow_hidden()
             .child(
                 div()
+                    .absolute()
+                    .top(page_height * 0.07)
+                    .left_0()
+                    .right_0()
                     .flex()
-                    .min_w_0()
-                    .items_center()
-                    .gap(px(20.0))
-                    .child(mascot(px(96.0), cx))
-                    .child(
-                        div()
-                            .child(tracked_line("Tentacle TV", TITLE, p.text_primary, window))
-                            .child(
-                                div()
-                                    .mt(px(4.0))
-                                    .text_size(px(14.0))
-                                    .line_height(px(20.0))
-                                    .text_color(p.text_tertiary)
-                                    .child(format!("{} — Desktop", version_words())),
-                            ),
-                    ),
+                    .justify_center()
+                    .child(mascot(side, cx)),
             );
-        let features = [
-            "about:featurePlayer",
-            "about:featureResume",
-            "about:featureRequests",
-            "about:featureDesktop",
-            "about:featureAdaptive",
-            "about:featureNotifications",
-        ];
-        let body =
-            column(px(64.0))
-                .child(header)
-                .child(
-                    div()
-                        .mt(px(32.0))
-                        .max_w(px(624.0))
-                        .text_size(px(16.0))
-                        .line_height(px(26.0))
-                        .text_color(p.text_secondary)
-                        .child(t!("about:description")),
-                )
-                .children(self.updates.as_ref().map(|view| about_updates::section(view, window)))
-                .child(heading(t!("about:features"), window))
-                .child(
-                    div()
-                        .mt(px(12.0))
-                        .flex()
-                        .flex_col()
-                        .gap(px(8.0))
-                        .text_size(px(14.0))
-                        .line_height(px(20.0))
-                        .text_color(p.text_secondary)
-                        .children(features.iter().map(|key| feature(tentacle_gpui_kit::i18n::tr(key)))),
-                )
-                .child(heading(t!("about:contact"), window))
-                .child(
-                    div()
-                        .mt(px(12.0))
-                        .max_w(px(546.0))
-                        .text_size(px(14.0))
-                        .line_height(px(22.75))
-                        .text_color(p.text_secondary)
-                        .child(t!("about:contactText")),
-                )
-                .child(div().mt(px(40.0)).flex().child(soft_link(
-                    "about.credits",
-                    t!("about:creditsLink"),
-                    |_, _, cx| route::navigate("/credits", cx),
-                )))
-                .child(
-                    div()
-                        .mt(px(32.0))
-                        .text_size(px(12.0))
-                        .line_height(px(16.0))
-                        .text_color(p.text_quaternary)
-                        .child(t!("about:copyright", version = APP_VERSION, year = year)),
-                );
-        frame("about-page", body, cx)
+        let first = div().relative().w_full().h(page_height).child(beast).child(
+            div()
+                .h_full()
+                .w(words_width)
+                .ml(page::PAD_LEFT)
+                .flex()
+                .flex_col()
+                .justify_center()
+                .child(Self::words(words_width)),
+        );
+        div()
+            .id("about-page")
+            .size_full()
+            .overflow_y_scroll()
+            .track_scroll(&self.scroll)
+            .child(first)
+            .child(
+                div()
+                    .pl(page::PAD_LEFT)
+                    .pr(page::PAD_RIGHT)
+                    .pb(px(110.0))
+                    .child(self.more(room(900.0, window))),
+            )
     }
 }
