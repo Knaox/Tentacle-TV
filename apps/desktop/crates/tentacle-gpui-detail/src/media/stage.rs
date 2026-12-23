@@ -4,6 +4,7 @@
 use gpui::{AnyElement, Context, Corners, Div, IntoElement, Window, div, prelude::*, px};
 use tentacle_client::{FicheView, ProblemActionKey, ProblemAvailability, Refused, page_problem_of_refusal};
 use tentacle_gpui_kit::components::page_problem;
+use tentacle_gpui_kit::paint::scene_veil::{self, TextHeight};
 use tentacle_gpui_kit::{bench, route};
 
 use super::arrival::Cascade;
@@ -11,7 +12,6 @@ use super::geometry::{Geometry, PAD_LEFT, PAD_RIGHT, POSTER_ZOOM};
 use super::ready::StageArt;
 use super::{MediaPage, actions, facts, overview, sections, title};
 use crate::paint::art::{self, Fit};
-use crate::paint::veil::{self, TextHeight};
 
 /// Le cadrage d'un décor (les visages sont hauts) et celui d'une affiche.
 const BACKDROP_FOCUS: (f32, f32) = (0.5, 0.3);
@@ -64,7 +64,7 @@ fn picture(view: &FicheView, stage_art: &StageArt, geometry: &Geometry, text: &T
         let wide = || layer().left(px(-geometry.bleed));
         return Some((
             wide().child(art::painted(image.clone(), url, fit, Corners::default())),
-            wide().child(veil::scene(text.clone())),
+            wide().child(scene_veil::scene(text.clone())),
         ));
     }
     let (image, url) = stage_art.poster.image().zip(view.poster_url.clone())?;
@@ -81,7 +81,7 @@ fn picture(view: &FicheView, stage_art: &StageArt, geometry: &Geometry, text: &T
             .bottom(px(-geometry.scene_height * over))
             .child(art::painted(image.clone(), url, fit, Corners::default())),
     );
-    Some((image, layer().w(px(width)).child(veil::poster(text.clone()))))
+    Some((image, layer().w(px(width)).child(scene_veil::poster(text.clone()))))
 }
 
 /// La scène, puis les sections. `flying` : le visuel de la carte cliquée, qui grandit jusqu'à l'image,
@@ -113,7 +113,7 @@ pub fn scene(
                 .flex()
                 .flex_col()
                 .items_start()
-                .child(veil::measure(&page.text_height))
+                .child(scene_veil::measure(&page.text_height))
                 .children(title::original_title(view, &mut lines))
                 .children(title::series_link(view, &mut lines))
                 .children(facts::meta(page, view, &mut lines, cx))

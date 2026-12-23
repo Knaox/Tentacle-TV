@@ -4,15 +4,18 @@
 //! phrase « se construit ». « À voir » : le compte des titres seulement gardés dans Ma liste, quelques
 //! affiches, « Ma liste ». Les adresses des affiches viennent du MOTEUR (`StatsPage.taste_posters`).
 //! Écarts : un titre hors bibliothèque n'ouvre rien (pas la fiche d'une extension de demande) ; la rangée passe à la
-//! ligne au lieu de défiler.
+//! ligne, elle ne défile pas.
 use gpui::{
     App, Div, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString, StatefulInteractiveElement,
-    Styled, div, linear_color_stop, linear_gradient, px,
+    Styled, div, px,
 };
 use serde_json::Value;
 use tentacle_client::StatsPage;
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
 use tentacle_gpui_kit::images::{ImageBox, Placeholder};
 use tentacle_gpui_kit::{Icon, icon, route, t, theme};
+
+use super::super::look::{SECTION_GAP, heading};
 
 mod potential;
 mod signals;
@@ -35,42 +38,6 @@ fn reasons(title: &Value) -> String {
         .join(" · ")
 }
 
-/// Une pilule de `--surface-2` cerclée (`Affiner mes goûts`, `Ma liste`).
-pub(super) fn pill(
-    id: &'static str,
-    lead: Option<Icon>,
-    label: String,
-    tail: Option<Icon>,
-    target: &'static str,
-) -> impl IntoElement {
-    let p = theme::palette();
-    let mut button = div()
-        .id(id)
-        .h(px(36.0))
-        .flex()
-        .flex_none()
-        .items_center()
-        .gap(px(6.0))
-        .px(px(16.0))
-        .rounded(theme::RADIUS_PILL)
-        .bg(p.surface_2)
-        .border_1()
-        .border_color(p.border_strong)
-        .text_size(px(14.0))
-        .font_weight(FontWeight::SEMIBOLD)
-        .text_color(p.text_secondary)
-        .cursor_pointer()
-        .hover(move |style| style.text_color(p.text_primary));
-    if let Some(lead) = lead {
-        button = button.child(icon(lead, px(15.0), p.text_secondary));
-    }
-    button = button.child(label);
-    if let Some(tail) = tail {
-        button = button.child(icon(tail, px(16.0), p.text_secondary));
-    }
-    button.on_click(move |_, _, cx: &mut App| route::navigate(target, cx))
-}
-
 fn poster(index: usize, title: &Value, url: Option<String>) -> gpui::Stateful<Div> {
     let p = theme::palette();
     let name = title["title"].as_str().unwrap_or("").to_owned();
@@ -80,27 +47,25 @@ fn poster(index: usize, title: &Value, url: Option<String>) -> gpui::Stateful<Di
         .map(|id| format!("/media/{id}"));
     let image = match url {
         Some(url) => ImageBox::new(SharedString::from(format!("stats-taste-img-{index}")), Some(url))
-            .display_size(gpui::size(px(132.0), px(198.0)))
+            .display_size(gpui::size(px(150.0), px(225.0)))
             .placeholder(Placeholder::None)
             .into_any_element(),
         None => icon(Icon::FilmSlate, px(28.0), p.text_tertiary).into_any_element(),
     };
     let mut card = div()
         .id(SharedString::from(format!("stats-taste-{index}")))
-        .w(px(132.0))
+        .w(px(150.0))
         .flex_none();
     if target.is_some() {
         card = card.cursor_pointer();
     }
     card.child(
         div()
-            .w(px(132.0))
-            .h(px(198.0))
-            .rounded(theme::RADIUS_XL)
+            .w(px(150.0))
+            .h(px(225.0))
+            .rounded(px(12.0))
             .overflow_hidden()
-            .bg(p.fill_soft)
-            .border_1()
-            .border_color(p.border_subtle)
+            .bg(p.surface_2)
             .flex()
             .items_center()
             .justify_center()
@@ -110,7 +75,7 @@ fn poster(index: usize, title: &Value, url: Option<String>) -> gpui::Stateful<Di
         div()
             .mt(px(8.0))
             .line_clamp(2)
-            .text_size(px(13.0))
+            .text_size(px(14.0))
             .line_height(px(17.0))
             .font_weight(FontWeight::SEMIBOLD)
             .text_color(p.text_primary)
@@ -119,7 +84,7 @@ fn poster(index: usize, title: &Value, url: Option<String>) -> gpui::Stateful<Di
     .child(
         div()
             .mt(px(2.0))
-            .text_size(px(12.0))
+            .text_size(px(13.0))
             .text_color(p.text_tertiary)
             .child(reasons(title)),
     )
@@ -130,102 +95,46 @@ fn poster(index: usize, title: &Value, url: Option<String>) -> gpui::Stateful<Di
     })
 }
 
-/// La section entière : sans carte quand il y a des affiches (titre des rangées de l'accueil), en
-/// carte quand le profil se construit.
+/// La section entière : ses affiches et vos avis ; un profil qui se construit le dit.
 pub fn taste(stats: &StatsPage, raw: &Value) -> Div {
-    let p = theme::palette();
     let taste = &raw["taste"];
-    let loved = taste["loved"].as_array().cloned().unwrap_or_default();
-    let refine = pill(
-        "stats-taste-refine",
-        Some(Icon::SlidersHorizontal),
-        t!("stats:tasteRefine"),
-        None,
-        "/recommendations/refine",
-    );
-    if taste["available"].as_bool() != Some(true) || loved.is_empty() {
-        return super::card()
-            .p(px(24.0))
-            .child(
-                div()
-                    .mb(px(16.0))
-                    .flex()
-                    .flex_wrap()
-                    .items_start()
-                    .justify_between()
-                    .gap(px(16.0))
-                    .child(
-                        div()
-                            .text_size(px(15.0))
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(p.text_primary)
-                            .child(t!("stats:tasteTitle")),
-                    )
-                    .child(refine),
-            )
-            .child(
-                div()
-                    .text_size(px(14.0))
-                    .text_color(p.text_tertiary)
-                    .child(t!("stats:tasteUnavailable")),
-            );
-    }
+    let loved = taste["loved"].as_array().map_or(&[][..], Vec::as_slice);
+    let refine = Button::new("stats-taste-refine", t!("stats:tasteRefine"))
+        .variant(ButtonVariant::Soft)
+        .size(ButtonSize::Small)
+        .icon(Icon::SlidersHorizontal)
+        .on_click(|_, _, cx: &mut App| route::navigate("/recommendations/refine", cx));
+    let ready = taste["available"].as_bool() == Some(true) && !loved.is_empty();
+    let said = if ready {
+        t!("stats:tasteHint")
+    } else {
+        t!("stats:tasteUnavailable")
+    };
     let head = div()
-        .mb(px(12.0))
         .flex()
         .flex_wrap()
-        .items_end()
+        .items_center()
         .justify_between()
-        .gap(px(16.0))
+        .gap(px(14.0))
+        .child(heading(t!("stats:tasteTitle"), Some(said)).max_w(px(760.0)))
+        .child(refine);
+    let section = div().mt(px(SECTION_GAP)).child(head);
+    if !ready {
+        return section;
+    }
+    let posters = loved
+        .iter()
+        .enumerate()
+        .map(|(index, title)| poster(index, title, stats.taste_posters.get(index).cloned().flatten()));
+    section
         .child(
             div()
+                .mt(px(18.0))
                 .flex()
-                .items_start()
-                .gap(px(10.0))
-                .min_w_0()
-                .child(
-                    div()
-                        .mt(px(4.0))
-                        .w(px(3.0))
-                        .h(px(20.0))
-                        .flex_none()
-                        .rounded(theme::RADIUS_PILL)
-                        .bg(linear_gradient(
-                            180.0,
-                            linear_color_stop(p.brand, 0.0),
-                            linear_color_stop(p.brand_accent, 1.0),
-                        )),
-                )
-                .child(
-                    div()
-                        .min_w_0()
-                        .child(
-                            div()
-                                .text_size(px(20.0))
-                                .line_height(px(28.0))
-                                .font_weight(FontWeight::BOLD)
-                                .text_color(p.text_primary)
-                                .child(t!("stats:tasteTitle")),
-                        )
-                        .child(
-                            div()
-                                .mt(px(2.0))
-                                .text_size(px(13.0))
-                                .text_color(p.text_tertiary)
-                                .child(t!("stats:tasteHint")),
-                        ),
-                ),
+                .flex_wrap()
+                .gap_x(px(14.0))
+                .gap_y(px(22.0))
+                .children(posters),
         )
-        .child(refine);
-    let rail = div().flex().flex_wrap().gap(px(16.0)).children(
-        loved
-            .iter()
-            .enumerate()
-            .map(|(index, title)| poster(index, title, stats.taste_posters.get(index).cloned().flatten())),
-    );
-    let mut section = div().child(head).child(rail);
-    if let Some(signals) = signals(taste) {
-        section = section.child(signals);
-    }
-    section
+        .children(signals(taste))
 }

@@ -1,30 +1,46 @@
-//! VOS STATISTIQUES (`/stats`, `Stats.tsx`) : l'en-tête (surtitre, titre, lueur de marque), la vue
-//! d'ensemble (le grand chiffre, la période, la source, les quatre compteurs), puis les genres, les
-//! séries et les films. La page vient du moteur (`community.stats` : chiffres et durées déjà mis en
-//! forme). Serveur seulement. Pas encore : activité, rythme, appareils, origines, personnes,
-//! records, goût, partage (`rapport.md`).
-mod never;
+//! VOS STATISTIQUES (`/stats`) : le total géant, l'année en couleurs, la carte des heures, les genres, VF ou
+//! VO, ce qu'on a le plus regardé, les badges, puis tout le reste — comptes, listes, répartitions, têtes
+//! d'affiche, records, goût. La page vient du moteur (`community.stats`), chiffres et durées déjà écrits ;
+//! ici, l'état de l'écran. Le dessin : `view.rs`.
+mod hero;
+mod look;
 mod sections;
 mod share;
 mod share_link;
 mod share_parts;
+mod view;
+mod words;
+mod year;
 
-use gpui::{
-    App, AppContext, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, Render, ScrollHandle,
-    StatefulInteractiveElement, Styled, Subscription, Window, div, px,
-};
+use std::collections::HashMap;
+use std::sync::Arc;
+
+use gpui::{App, AppContext, Context, Entity, ScrollHandle, Subscription};
 use tentacle_client::{Client, CommunityAnswer, CommunityIntent, Refused, StatsPage};
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, Segmented, skeleton};
-use tentacle_gpui_kit::engine::{Loadable, Resource};
+use tentacle_gpui_kit::engine::{self, Resource};
 use tentacle_gpui_kit::route::{self, Route};
-use tentacle_gpui_kit::{Icon, bench, i18n, page, session, t, theme};
+use tentacle_gpui_kit::{i18n, page, session};
+
+use year::YearChart;
 
 /// Les périodes, dans l'ordre du choix segmenté.
 const PERIODS: [&str; 3] = ["30d", "year", "all"];
+/// La hauteur demandée pour une affiche : la plus grande du podium, sur un écran à deux points par point.
+const POSTER_HEIGHT: f64 = 960.0;
+
+/// La page du moteur et la réponse brute. Partagées : la page se redessine soixante fois par changement de
+/// couleurs, elle ne recopie pas une année à chaque image.
+type Answer = Arc<(StatsPage, serde_json::Value)>;
 
 pub struct StatsScreen {
     period: &'static str,
-    stats: Resource<(StatsPage, serde_json::Value)>,
+    stats: Resource<Answer>,
+    /// La frise de la réponse affichée, et le numéro de cette réponse.
+    year: Option<Entity<YearChart>>,
+    /// Les affiches du podium, en grand, et les vignettes de tous les titres classés, par identifiant.
+    posters: HashMap<String, String>,
+    thumbs: HashMap<String, String>,
+    drawn: Option<String>,
     scroll: ScrollHandle,
     /// « À propos de ces chiffres » déplié.
     about_open: bool,
@@ -84,7 +100,7 @@ fn device_time_zone() -> String {
     format!("Etc/GMT{}{hours}", if hours > 0 { "+" } else { "" })
 }
 
-async fn load(client: Client, period: &'static str) -> Result<(StatsPage, serde_json::Value), Refused> {
+async fn load(client: Client, period: &'static str) -> Result<Answer, Refused> {
     let intent = CommunityIntent::Stats {
         period: period.to_owned(),
         lang: i18n::current_lang().code().to_owned(),
@@ -92,7 +108,7 @@ async fn load(client: Client, period: &'static str) -> Result<(StatsPage, serde_
         refresh: false,
     };
     match client.ask(intent).await? {
-        CommunityAnswer::Stats { page, stats, .. } => Ok((*page, stats)),
+        CommunityAnswer::Stats { page, stats, .. } => Ok(Arc::new((*page, stats))),
         _ => Err(Refused::internal()),
     }
 }
@@ -102,6 +118,10 @@ impl StatsScreen {
         Self {
             period,
             stats: Resource::load(cx, |screen| &mut screen.stats, move |client| load(client, period)),
+            year: None,
+            posters: HashMap::new(),
+            thumbs: HashMap::new(),
+            drawn: None,
             scroll: page::scroll(cx),
             about_open: false,
             share_access: Resource::load(cx, |screen| &mut screen.share_access, share_access),
@@ -127,152 +147,42 @@ impl StatsScreen {
         cx.notify();
     }
 
-    /// « Partager » (`ShareStatsButton`) : rien avant la première séance, ni sans le droit de partage public.
-    fn share_button(&self, cx: &mut Context<Self>) -> Option<Button> {
-        let history = self
-            .stats
-            .get()
-            .is_some_and(|(_, raw)| raw.get("hasHistory").and_then(serde_json::Value::as_bool) == Some(true));
-        if !history || self.share_access.get() != Some(&true) {
-            return None;
-        }
-        Some(
-            Button::new("stats-share", t!("statsShare:button"))
-                .variant(ButtonVariant::Accent)
-                .size(ButtonSize::Small)
-                .icon(Icon::ShareNetwork)
-                .on_click(cx.listener(|screen, _, _, cx| share::open(screen.period, cx))),
-        )
+    /// Relit la page de la période.
+    fn reload(&mut self, cx: &mut Context<Self>) {
+        let period = self.period;
+        self.stats
+            .reload(cx, |screen| &mut screen.stats, move |client| load(client, period));
+        cx.notify();
     }
 
-    /// La période (`ctl-segmented` du kit) : 30 jours, cette année, depuis le début.
-    fn periods(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let mut segmented = Segmented::new("stats-period").selected(self.period);
-        for period in PERIODS {
-            segmented = segmented.option(period, t!(&format!("stats:period_{period}")));
-        }
-        let weak = cx.entity().downgrade();
-        segmented.on_select(move |key, _, cx| {
-            if let Some(period) = PERIODS.into_iter().find(|period| *period == key) {
-                let _ = weak.update(cx, |screen, cx| screen.choose(period, cx));
-            }
-        })
-    }
-}
-
-impl Render for StatsScreen {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let p = theme::palette();
-        let header = div()
-            .relative()
-            .px(px(56.0))
-            .pt(px(40.0))
-            .pb(px(28.0))
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(8.0))
-                    .text_size(px(11.0))
-                    .line_height(px(16.5))
-                    .font_weight(FontWeight::BOLD)
-                    .text_color(p.text_tertiary)
-                    .child(
-                        div()
-                            .w(px(3.0))
-                            .h(px(14.0))
-                            .rounded(theme::RADIUS_PILL)
-                            .bg(gpui::linear_gradient(
-                                180.0,
-                                gpui::linear_color_stop(p.brand_light, 0.0),
-                                gpui::linear_color_stop(p.brand_accent, 1.0),
-                            )),
-                    )
-                    // `tracking-[0.22em]`.
-                    .child(tentacle_gpui_kit::components::spaced(
-                        t!("stats:kicker").to_uppercase(),
-                        0.22,
-                    )),
-            )
-            .child(
-                div()
-                    .mt(px(8.0))
-                    .flex()
-                    .flex_wrap()
-                    .items_end()
-                    .justify_between()
-                    .gap(px(16.0))
-                    .child(
-                        div()
-                            .font_family(theme::FONT_DISPLAY)
-                            // `md:text-display-2` : 48 / 740, interligne 1,02 (48,96).
-                            .text_size(px(48.0))
-                            .line_height(px(48.96))
-                            .font_weight(theme::WEIGHT_740)
-                            .text_color(p.text_primary)
-                            .child(t!("stats:title")),
-                    )
-                    .children(self.share_button(cx)),
-            );
-        let pending = self.stats.is_loading();
-        let body = match self.stats.state().clone() {
-            Loadable::Loading if self.stats.get().is_none() => div()
-                .flex()
-                .flex_col()
-                .gap(px(16.0))
-                .child(skeleton("stats-wait-1", px(1100.0), px(220.0), theme::RADIUS_2XL))
-                .child(skeleton("stats-wait-2", px(1100.0), px(180.0), theme::RADIUS_2XL)),
-            Loadable::Failed(_) => div()
-                .text_size(px(14.0))
-                .text_color(p.status_error_fg)
-                .child(t!("watchTogether:errorGeneric")),
-            _ => match self.stats.get().cloned() {
-                // Jamais rien vu : l'état vide porte son propre titre (pas d'en-tête).
-                Some((_, raw)) if raw.get("hasHistory").and_then(serde_json::Value::as_bool) == Some(false) => {
-                    never::never_watched()
-                }
-                Some((stats, raw)) => {
-                    let show_all = Button::new("stats-show-all", t!("stats:periodEmptyCta"))
-                        .variant(ButtonVariant::Solid)
-                        .cta()
-                        .on_click(cx.listener(|screen, _, _, cx| screen.choose("all", cx)))
-                        .into_any_element();
-                    sections::body(
-                        &stats,
-                        &raw,
-                        self.period,
-                        pending,
-                        self.periods(cx).into_any_element(),
-                        show_all,
-                        sections::about(
-                            &raw,
-                            self.about_open,
-                            cx.listener(|screen, _, _, cx| {
-                                screen.about_open = !screen.about_open;
-                                cx.notify();
-                            }),
-                        ),
-                    )
-                }
-                None => div(),
-            },
+    /// La réponse a changé : sa frise, et les affiches des titres qu'elle classe.
+    fn settle(&mut self, cx: &mut Context<Self>) {
+        let Some(answer) = self.stats.get().cloned() else {
+            return;
         };
-        let never = self
-            .stats
-            .get()
-            .is_some_and(|(_, raw)| raw.get("hasHistory").and_then(serde_json::Value::as_bool) == Some(false));
-        div()
-            .id("stats-page")
-            .size_full()
-            .overflow_y_scroll()
-            .track_scroll(&self.scroll)
-            .children(bench::probe("stats.page"))
-            .child(
-                div()
-                    .pt(theme::TOPNAV_HEIGHT)
-                    .pb(px(80.0))
-                    .children((!never).then_some(header))
-                    .child(div().px(px(56.0)).child(body)),
-            )
+        let (page, raw) = &*answer;
+        let stamp = format!("{}·{}", raw["period"].as_str().unwrap_or_default(), raw["generatedAt"]);
+        if self.drawn.as_ref() == Some(&stamp) {
+            return;
+        }
+        self.drawn = Some(stamp);
+        let every = page.movie_list.iter().chain(&page.top_series).map(|row| row.id.clone());
+        let (every, tall): (Vec<String>, Vec<String>) = (every.collect(), sections::top::ids(page, raw));
+        // La clé des couleurs d'une image ignore sa taille : la frise lit les vignettes de la liste.
+        self.year = YearChart::build(raw, cx);
+        if every.is_empty() {
+            return;
+        }
+        let client = engine::client(cx);
+        cx.spawn(async move |screen, cx| {
+            let thumbs = crate::art::posters(client.clone(), every, crate::art::THUMB).await;
+            let posters = crate::art::posters(client, tall, POSTER_HEIGHT).await;
+            let _ = screen.update(cx, |screen, cx| {
+                screen.thumbs.extend(thumbs);
+                screen.posters.extend(posters);
+                cx.notify();
+            });
+        })
+        .detach();
     }
 }

@@ -2,6 +2,7 @@
 //! fenêtre, comme un grand flou la donnerait, et la teinte posée par-dessus.
 use gpui::Rgba;
 
+use crate::paint::scene_veil::{BOTTOM, EDGE, LEFT};
 use crate::ribbon::{ACROSS, Matter, ROWS};
 use crate::theme::oklch::{contrast, over};
 
@@ -73,19 +74,13 @@ fn ramp(stops: &[(f32, f32)], at: f32) -> f32 {
     last.1
 }
 
-/// Les voiles d'une scène (`.art::after`) : le bord de la page se souvient du thème ; la gauche et le bas
-/// s'enfoncent dans la page.
-const EDGE: [(f32, f32); 3] = [(0.0, 0.72), (0.16, 0.5), (0.34, 0.0)];
-const LEFT: [(f32, f32); 4] = [(0.0, 0.3), (0.17, 0.58), (0.34, 0.46), (0.64, 0.0)];
-const BOTTOM: [(f32, f32); 4] = [(0.02, 1.0), (0.2, 0.8), (0.42, 0.28), (0.64, 0.0)];
-
-/// La scène d'un film en ce point, sur `page` (l'aplat et ses lumières). `y` : dans la scène, qui
+/// La scène d'un film en ce point, fondue dans `ground`, sur `page` (l'aplat et ses lumières). `y` : dans la scène, qui
 /// défile avec la page — passé 1, il n'y a plus que la page.
-pub(super) fn scene(picture: &Picture, page: Rgba, edge: Rgba, x: f32, y: f32) -> Rgba {
+pub(super) fn scene(picture: &Picture, ground: Rgba, page: Rgba, edge: Rgba, x: f32, y: f32) -> Rgba {
     let veil = |color: Rgba, a: f32| Rgba { a, ..color };
     let image = picture.at(x, y.clamp(0.0, 1.0));
-    let seen = over(veil(page, ramp(&BOTTOM, 1.0 - y)), image);
-    let seen = over(veil(page, ramp(&LEFT, x)), seen);
+    let seen = over(veil(ground, ramp(&BOTTOM, 1.0 - y)), image);
+    let seen = over(veil(ground, ramp(&LEFT, x)), seen);
     let seen = over(veil(edge, ramp(&EDGE, x)), seen);
     over(
         veil(seen, picture.share * (1.0 - ((y - 0.96) / 0.12).clamp(0.0, 1.0))),
@@ -170,11 +165,14 @@ mod tests {
     #[test]
     fn the_film_shows_through_at_the_top_and_not_at_the_bottom() {
         let blue = flat([20, 160, 240]);
-        let (high, low) = (scene(&blue, PAGE, PAGE, 0.1, 0.05), scene(&blue, PAGE, PAGE, 0.1, 0.99));
+        let (high, low) = (
+            scene(&blue, PAGE, PAGE, PAGE, 0.1, 0.05),
+            scene(&blue, PAGE, PAGE, PAGE, 0.1, 0.99),
+        );
         assert!(high.b > low.b + 0.1);
         assert!((low.b - PAGE.b).abs() < 0.02);
         // Défilée, la scène n'est plus là.
-        assert_eq!(scene(&blue, PAGE, PAGE, 0.1, 1.2), PAGE);
+        assert_eq!(scene(&blue, PAGE, PAGE, PAGE, 0.1, 1.2), PAGE);
     }
 
     #[test]
@@ -208,7 +206,8 @@ mod tests {
                     ..palette.glass_tint
                 };
                 for rgb in worst {
-                    let points = [0.0, 0.3, 0.6, 1.0].map(|y| scene(&flat(rgb), palette.surface_0, PAGE, 0.5, y));
+                    let points = [0.0, 0.3, 0.6, 1.0]
+                        .map(|y| scene(&flat(rgb), palette.surface_0, palette.surface_0, PAGE, 0.5, y));
                     for ground in plate(tint, palette.text_tertiary, &points, READABLE) {
                         assert!(contrast(palette.text_tertiary, ground) >= 4.5, "{} {rgb:?}", theme.id);
                     }

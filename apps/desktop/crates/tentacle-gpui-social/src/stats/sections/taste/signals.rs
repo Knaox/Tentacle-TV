@@ -4,6 +4,8 @@ use gpui::{Div, FontWeight, ParentElement, Styled, div, px};
 use serde_json::Value;
 use tentacle_gpui_kit::{t, theme};
 
+use super::super::super::words::percent;
+
 const SIGNALS: [&str; 6] = ["ratings", "superlikes", "likes", "dislikes", "likedPeople", "favorites"];
 
 fn chip(count: Option<f64>, label: String, tail: Option<String>) -> Div {
@@ -14,9 +16,7 @@ fn chip(count: Option<f64>, label: String, tail: Option<String>) -> Div {
         .px(px(12.0))
         .py(px(6.0))
         .rounded(theme::RADIUS_PILL)
-        .bg(p.surface_1)
-        .border_1()
-        .border_color(p.border_subtle)
+        .bg(p.fill_subtle)
         .text_size(px(14.0));
     if let Some(count) = count {
         chip = chip.child(
@@ -50,19 +50,15 @@ pub(super) fn signals(taste: &Value) -> Option<Div> {
         .collect();
     let anime = taste["animeShare"].as_f64().unwrap_or(0.0);
     if anime >= 0.05 {
-        chips.push(chip(
-            None,
-            t!("stats:tasteAnime", share = super::super::distributions::percent(anime)),
-            None,
-        ));
+        chips.push(chip(None, t!("stats:tasteAnime", share = percent(anime)), None));
     }
     (!chips.is_empty()).then(|| {
         div()
-            .mt(px(8.0))
+            .mt(px(28.0))
             .child(
                 div()
-                    .mb(px(8.0))
-                    .text_size(px(14.0))
+                    .mb(px(12.0))
+                    .text_size(px(15.0))
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(p.text_secondary)
                     .child(t!("stats:signalsTitle")),

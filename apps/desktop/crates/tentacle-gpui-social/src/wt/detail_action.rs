@@ -1,13 +1,13 @@
 //! « REGARDER ENSEMBLE » de la fiche (`useWtDetailAction.ts`) : l'action nommée
 //! `watch_together::DetailAction { item_id }` que la fiche envoie (le bouton est à `parcourir`, le
 //! GESTE ici). Hôte d'un groupe : « Inviter » ; un groupe du compte sur un autre appareil : cet
-//! appareil s'y ajoute ; sinon le groupe se crée avec CE titre au programme, puis « Votre groupe est
-//! prêt ». Un refus se dit (`alreadyInGroup`, `elsewhereJoinFailed`).
+//! appareil s'y ajoute ; sinon le groupe se crée avec CE titre au programme, et la salle
+//! s'ouvre. Un refus se dit (`alreadyInGroup`, `elsewhereJoinFailed`).
 use gpui::{Action, App};
 use serde::Deserialize;
 use tentacle_client::WatchTogetherIntent;
 
-use super::{SeatHandle, room};
+use super::{SeatHandle, invite_sheet};
 
 #[derive(Clone, PartialEq, Deserialize, schemars::JsonSchema, Action)]
 #[action(namespace = watch_together)]
@@ -25,7 +25,7 @@ fn run(action: &DetailAction, cx: &mut App) {
     };
     let Some(view) = seat.read(cx).view.clone() else { return };
     if view.is_in_group {
-        room::open(seat, room::View::Invite, cx);
+        invite_sheet::open(seat, cx);
         return;
     }
     seat.update(cx, |seat, cx| {

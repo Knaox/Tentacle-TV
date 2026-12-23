@@ -4,7 +4,11 @@
 //! audience, traits de l'appareil) ; « en attente » (le serveur n'a pas encore dit ce qu'il sait
 //! faire) se retente au changement suivant de la session. Fermer, par n'importe quel geste, marque
 //! la version vue (`whatsNewSeen`). L'invitation de la galerie passe APRÈS (`decided`).
+mod page;
 mod parts;
+mod past;
+mod registry;
+mod releases;
 mod scene;
 mod view;
 
@@ -32,6 +36,10 @@ struct WatcherHandle(#[allow(dead_code)] Entity<Watcher>);
 impl Global for WatcherHandle {}
 
 pub fn install(cx: &mut App) {
+    // « Du neuf » : les mêmes nouveautés, relues quand on veut, version après version.
+    route::register(cx, "/whats-new", |_, _, window, cx| {
+        cx.new(|cx| page::NewsPage::new(window, cx)).into()
+    });
     cx.set_global(Gate::default());
     let watcher = cx.new(|cx: &mut Context<Watcher>| Watcher {
         _session: session::observe(cx, |_, cx| {
@@ -126,7 +134,7 @@ pub fn consider(cx: &mut App) {
                     }
                     gate.open = true;
                     modal::open(cx, 980.0, move |window, cx| {
-                        cx.new(|cx| view::WhatsNewView::new(selection, window, cx)).into()
+                        cx.new(|cx| view::WhatsNewView::at_launch(selection, window, cx)).into()
                     });
                 }
             }

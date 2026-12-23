@@ -1,9 +1,7 @@
 //! Les NOMS de « Pistes par bibliothèque » (`languageOptions.ts`, `SettingsLanguages.tsx`) : les
 //! langues proposées et leur clé de texte, les modes de sous-titres, les bibliothèques de vidéos
-//! du compte, et les boutons d'une carte. Extrait de `library_tracks.rs` (300 lignes au plus).
-use gpui::SharedString;
+//! du compte.
 use tentacle_client::{Client, LibraryAnswer, LibraryEntry, LibraryIntent, RemoteDataAnswer, RemoteDataIntent};
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
 use tentacle_gpui_kit::engine::Refused;
 use tentacle_gpui_kit::{i18n, t};
 
@@ -50,21 +48,4 @@ pub(super) async fn read_libraries(client: Client) -> Result<Vec<(String, String
             .collect()),
         _ => Err(Refused::internal()),
     }
-}
-
-pub fn language_name(code: &str) -> String {
-    language(code)
-}
-
-pub fn mode_name(mode: &str) -> String {
-    MODES
-        .iter()
-        .find(|(id, _)| *id == mode)
-        .map(|(_, key)| i18n::tr(&format!("preferences:{key}")))
-        .unwrap_or_default()
-}
-
-/// Les boutons d'une carte.
-pub fn small(id: SharedString, label: String, variant: ButtonVariant) -> Button {
-    Button::new(id, label).variant(variant).size(ButtonSize::Small)
 }

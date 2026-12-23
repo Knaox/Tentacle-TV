@@ -1,59 +1,39 @@
-//! « Pour l'administrateur » du guide (`GuideAdmin.tsx`, `GuideStep.tsx`, `GuideLinks.tsx`) : le
-//! chapeau, puis une étape par panneau — le numéro dans un rond de 32 (`--surface-3`), le titre,
-//! « Facultatif », les paragraphes, l'exemple (bloc à chasse fixe), les liens (pilules ; un lien
-//! externe s'ouvre dans le navigateur, un lien de l'app y navigue, un lien non permis n'existe pas).
-use gpui::{IntoElement, ParentElement, SharedString, Styled, Window, div, prelude::*, px};
+//! « Pour l'administrateur » du guide : le chapeau, puis une étape par panneau — son numéro à l'affiche, le
+//! titre, « Facultatif », les paragraphes, l'exemple (à chasse fixe), les liens (un lien externe s'ouvre
+//! dans le navigateur, un lien non permis à ce compte n'existe pas).
+use gpui::{IntoElement, ParentElement, Pixels, SharedString, Styled, div, px};
 use serde_json::Value;
-use tentacle_gpui_kit::components::panel;
-use tentacle_gpui_kit::{i18n, route, theme};
+use tentacle_gpui_kit::components::{Button, ButtonSize, Tone, panel, tag};
+use tentacle_gpui_kit::{Icon, i18n, route, theme};
 
-use crate::text::tracked_line;
+use super::{heading, prose};
 
 fn tr(key: &str) -> String {
     i18n::tr(&format!("trailerHelp:{key}"))
 }
 
-fn paragraph(text: String) -> gpui::Div {
-    div()
-        .mt(px(8.0))
-        .text_size(px(15.0))
-        .line_height(px(24.375))
-        .text_color(theme::palette().text_secondary)
-        .child(text)
-}
-
-fn link(step: &str, index: usize, link: &Value) -> Option<gpui::Stateful<gpui::Div>> {
-    let p = theme::palette();
+fn link(step: &str, index: usize, link: &Value) -> Option<Button> {
     let target = link.get("target").filter(|target| !target.is_null())?;
     let href = target["href"].as_str()?.to_owned();
     let external = target["external"].as_bool() == Some(true);
     let label = link["labelKey"].as_str().map(tr).unwrap_or_default();
-    Some(
-        div()
-            .id(SharedString::from(format!("guide-link-{step}-{index}")))
-            .h(px(32.0))
-            .px(px(14.0))
-            .flex()
-            .items_center()
-            .rounded(theme::RADIUS_PILL)
-            .bg(p.fill_soft)
-            .text_size(px(13.0))
-            .font_weight(theme::WEIGHT_SEMIBOLD)
-            .text_color(p.text_primary)
-            .cursor_pointer()
-            .hover(move |style| style.bg(p.fill_strong))
-            .child(label)
-            .on_click(move |_, _, cx| {
-                if external {
-                    cx.open_url(&href);
-                } else {
-                    route::navigate(href.clone(), cx);
-                }
-            }),
-    )
+    let button = Button::new(SharedString::from(format!("guide-link-{step}-{index}")), label)
+        .size(ButtonSize::Small)
+        .on_click(move |_, _, cx| {
+            if external {
+                cx.open_url(&href);
+            } else {
+                route::navigate(href.clone(), cx);
+            }
+        });
+    Some(if external {
+        button.icon(Icon::ArrowSquareOut)
+    } else {
+        button
+    })
 }
 
-fn step(step: &Value, number: usize, window: &mut Window) -> gpui::Div {
+fn step(step: &Value, number: usize) -> gpui::Div {
     let p = theme::palette();
     let id = step["id"].as_str().unwrap_or_default().to_owned();
     let paragraphs: Vec<String> = step["paragraphKeys"]
@@ -66,8 +46,8 @@ fn step(step: &Value, number: usize, window: &mut Window) -> gpui::Div {
     let example = step["exampleKey"].as_str().map(|key| {
         div()
             .mt(px(12.0))
-            .rounded(theme::RADIUS_XL)
-            .bg(p.surface_2)
+            .rounded(px(14.0))
+            .bg(p.fill_subtle)
             .px(px(16.0))
             .py(px(12.0))
             .font_family(tentacle_gpui_kit::theme::FONT_MONO)
@@ -86,23 +66,22 @@ fn step(step: &Value, number: usize, window: &mut Window) -> gpui::Div {
                 .collect()
         })
         .unwrap_or_default();
-    let optional = step["optional"].as_bool() == Some(true);
+    let optional = (step["optional"].as_bool() == Some(true)).then(|| tag(tr("optional"), Tone::Neutral));
+    let links = (!links.is_empty()).then(|| div().mt(px(14.0)).flex().flex_wrap().gap(px(8.0)).children(links));
     panel()
         .flex()
-        .gap(px(16.0))
-        .p(px(20.0))
+        .gap(px(20.0))
+        .px(px(22.0))
+        .py(px(20.0))
         .child(
             div()
-                .size(px(32.0))
+                .w(px(26.0))
                 .flex_none()
-                .flex()
-                .items_center()
-                .justify_center()
-                .rounded(theme::RADIUS_PILL)
-                .bg(p.surface_3)
-                .text_size(px(14.0))
-                .font_weight(theme::WEIGHT_SEMIBOLD)
-                .text_color(p.text_primary)
+                .font_family(theme::FONT_TITLE)
+                .font_weight(theme::WEIGHT_EXTRABOLD)
+                .text_size(px(34.0))
+                .line_height(px(30.0))
+                .text_color(p.accent)
                 .child(number.to_string()),
         )
         .child(
@@ -111,50 +90,37 @@ fn step(step: &Value, number: usize, window: &mut Window) -> gpui::Div {
                 .flex_1()
                 .child(
                     div()
-                        .pt(px(2.0))
+                        .mb(px(6.0))
                         .flex()
                         .flex_wrap()
                         .items_center()
-                        .gap_x(px(8.0))
-                        .child(tracked_line(
-                            step["titleKey"].as_str().map(tr).unwrap_or_default(),
-                            theme::HEADING_3,
-                            p.text_primary,
-                            window,
-                        ))
-                        .children(optional.then(|| {
-                            div()
-                                .h(px(22.0))
-                                .px(px(8.0))
-                                .flex()
-                                .items_center()
-                                .rounded(theme::RADIUS_PILL)
-                                .bg(p.fill_soft)
-                                .text_size(px(12.0))
-                                .font_weight(theme::WEIGHT_MEDIUM)
-                                .text_color(p.text_secondary)
-                                .child(tr("optional"))
-                        })),
+                        .gap(px(10.0))
+                        .text_size(px(16.0))
+                        .line_height(px(22.0))
+                        .font_weight(theme::WEIGHT_650)
+                        .text_color(p.text_primary)
+                        .child(step["titleKey"].as_str().map(tr).unwrap_or_default())
+                        .children(optional),
                 )
-                .children(first.map(paragraph))
+                .children(first.map(prose))
                 .children(example)
-                .children(rest.iter().cloned().map(paragraph))
-                .children(
-                    (!links.is_empty()).then(|| div().mt(px(16.0)).flex().flex_wrap().gap(px(8.0)).children(links)),
-                ),
+                .children(rest.iter().cloned().map(|text| prose(text).mt(px(8.0))))
+                .children(links),
         )
 }
 
 /// La partie de l'administrateur.
-pub fn admin(guide: &Value, window: &mut Window) -> impl IntoElement {
-    let p = theme::palette();
+pub fn admin(guide: &Value, width: Pixels) -> impl IntoElement {
     let steps = guide["steps"].as_array().cloned().unwrap_or_default();
-    let mut list = div().mt(px(20.0)).flex().flex_col().gap(px(12.0));
-    for (index, item) in steps.iter().enumerate() {
-        list = list.child(step(item, index + 1, window));
-    }
     div()
-        .child(tracked_line(tr("partAdmin"), theme::HEADING_1, p.text_primary, window))
-        .child(paragraph(tr("adminLead")).max_w(px(609.0)))
-        .child(list)
+        .child(heading(tr("partAdmin"), width))
+        .child(prose(tr("adminLead")))
+        .child(
+            div()
+                .mt(px(20.0))
+                .flex()
+                .flex_col()
+                .gap(px(14.0))
+                .children(steps.iter().enumerate().map(|(index, item)| step(item, index + 1))),
+        )
 }

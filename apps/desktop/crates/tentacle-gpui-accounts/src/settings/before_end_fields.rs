@@ -11,7 +11,7 @@ use tentacle_client::{
 use tentacle_gpui_kit::components::Range;
 use tentacle_gpui_kit::{t, theme};
 
-use super::segmented::{Segment, segmented};
+use super::segmented::{segmented, segments};
 use super::setting_parts::leak_probe;
 
 /// Écrire un seuil : (unité, valeur).
@@ -60,23 +60,14 @@ pub(super) fn target_fields(key: &str, target: &Value, write: WriteTarget) -> gp
     let unit = segmented(
         leak_probe("beforeEnd", &format!("{key}.mode")),
         mode,
-        vec![
-            Segment {
-                id: "percent",
-                label: t!("preferences:beforeEndModePercent").into(),
-            },
-            Segment {
-                id: "seconds",
-                label: t!("preferences:beforeEndModeSeconds").into(),
-            },
-        ],
-        move |id: &'static str| -> super::group::Click {
-            let write = unit_write.clone();
-            Box::new(move |_, _, cx| {
-                if id != mode {
-                    write(id, usual(id), cx);
-                }
-            })
+        segments([
+            ("percent", t!("preferences:beforeEndModePercent")),
+            ("seconds", t!("preferences:beforeEndModeSeconds")),
+        ]),
+        move |id, _, cx| {
+            if id != mode {
+                unit_write(id, usual(id), cx);
+            }
         },
     );
     let range = Range::new(

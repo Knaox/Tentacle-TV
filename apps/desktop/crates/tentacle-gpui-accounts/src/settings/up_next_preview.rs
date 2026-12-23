@@ -58,6 +58,12 @@ impl NextPreview {
         }
     }
 
+    /// Replié : plus rien ne bat.
+    pub(super) fn rest(&mut self) {
+        self.shown = None;
+        self._tick = None;
+    }
+
     /// Les réglages du moment ; un changement repart d'un tour neuf.
     pub(super) fn show(&mut self, shown: NextShown, cx: &mut Context<Self>) {
         if self.shown == Some(shown) {

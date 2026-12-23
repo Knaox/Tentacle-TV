@@ -1,5 +1,5 @@
 //! Accueil et découverte › « Rangées de l'accueil » (`HomeRowsEditor.tsx`) : une ligne par rangée
-//! (`rounded-field bg-surface-2 px-3 py-1.5`) — la poignée, le titre (tertiaire si éteinte), ↑ ↓,
+//! — la poignée, le titre (tertiaire si éteinte), ↑ ↓,
 //! l'interrupteur. Chaque geste s'écrit aussitôt au compte (`accounts/homeRows`, « lire avant
 //! d'écrire » au moteur) ; la réponse fait foi. L'ordre se change aussi au GLISSER-DÉPOSER (toute la
 //! rangée se prend, `components::sortable` du kit) ; les flèches restent le chemin du clavier.
@@ -39,7 +39,7 @@ impl SettingsPage {
         let rows = self.docs.home_rows.get()?.clone();
         let p = theme::palette();
         let count = rows.len();
-        let mut list = div().flex().flex_col().gap(px(6.0));
+        let mut list = div();
         for (index, row) in rows.iter().enumerate() {
             let key = row.key.clone();
             let (up, down, flip, place) = (
@@ -55,26 +55,28 @@ impl SettingsPage {
                 .flex()
                 .items_center()
                 .gap(px(12.0))
-                .rounded(theme::RADIUS_MD)
-                .bg(p.surface_2)
-                // Le liseré d'une cible de glisser, transparent au repos : la boîte garde `px-3 py-1.5`.
+                .rounded(px(12.0))
+                // Le liseré d'une cible de glisser, transparent au repos, pris sur la marge.
                 .border(px(sortable::RING))
                 .border_color(theme::hex_alpha(0, 0.0))
-                .px(px(12.0 - sortable::RING))
-                .py(px(6.0 - sortable::RING))
+                .mx(px(-10.0))
+                .px(px(10.0 - sortable::RING))
+                .py(px(8.0 - sortable::RING))
                 .child(
                     div()
                         .id(SharedString::from(format!("settings-home-row-grip-{key}")))
                         .cursor_grab()
                         .tooltip(tip(i18n::tr("preferences:persoRowsDragHint")))
-                        .child(icon(Icon::DotsSixVertical, px(16.0), p.text_quaternary)),
+                        .child(icon(Icon::DotsSixVertical, px(18.0), p.text_tertiary)),
                 )
                 .child(
                     div()
                         .min_w_0()
                         .flex_1()
                         .truncate()
-                        .text_size(px(14.0))
+                        .text_size(px(15.0))
+                        .line_height(px(22.0))
+                        .font_weight(theme::WEIGHT_SEMIBOLD)
                         .text_color(if enabled { p.text_primary } else { p.text_tertiary })
                         .child(label_of(row)),
                 )
@@ -112,7 +114,12 @@ impl SettingsPage {
             let on_move = move |from: usize, to: usize, _: &mut gpui::Window, cx: &mut gpui::App| {
                 place.update(cx, |page, cx| page.drop_home_row(from, to, cx)).ok();
             };
-            list = list.child(sortable::row(line, item, on_move, cx));
+            list = list.child(
+                div()
+                    .when(index > 0, |row| row.border_t_1().border_color(p.border_subtle))
+                    .py(px(3.0))
+                    .child(sortable::row(line, item, on_move, cx)),
+            );
         }
         Some(list.into_any_element())
     }

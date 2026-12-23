@@ -3,6 +3,7 @@
 //! Session `ensemble` (vague 4). Une vue seulement : toute donnée et toute règle passent par
 //! `tentacle-client` (`ask(Intent) → Answer`).
 
+mod art;
 mod notifications;
 mod stats;
 mod wt;

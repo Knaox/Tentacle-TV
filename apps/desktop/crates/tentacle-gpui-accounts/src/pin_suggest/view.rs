@@ -8,7 +8,7 @@ use std::rc::Rc;
 
 use gpui::{AppContext, Context, IntoElement, ParentElement, Render, Styled, Window, div, px};
 use tentacle_client::{PinStartupChoice, pin_startup_effect};
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, eyebrow, modal};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, TitleSize, eyebrow, modal, title};
 use tentacle_gpui_kit::{Icon, icon, t, theme};
 
 pub struct PinSuggest {
@@ -66,26 +66,24 @@ impl Render for PinSuggest {
                     .flex()
                     .items_center()
                     .justify_center()
-                    .rounded(theme::RADIUS_XL)
+                    .rounded(px(18.0))
                     .bg(p.accent_soft)
                     .child(icon(Icon::Lock, px(26.0), p.accent)),
             )
             .child(eyebrow(t!("family:pinSuggest.eyebrow")).mt(px(16.0)))
             .child(
-                div()
-                    .mt(px(6.0))
-                    .text_size(px(20.0))
-                    .line_height(px(28.0))
-                    .font_weight(theme::WEIGHT_BOLD)
-                    .text_color(p.text_primary)
-                    .text_center()
-                    .child(t!("family:pinSuggest.title")),
+                div().mt(px(8.0)).text_center().child(
+                    title(t!("family:pinSuggest.title"), TitleSize::D2)
+                        .max_width(px(384.0))
+                        .lines(3)
+                        .color(p.text_primary),
+                ),
             )
             .child(
                 div()
                     .mt(px(8.0))
-                    .text_size(px(14.0))
-                    .line_height(px(22.75))
+                    .text_size(px(15.0))
+                    .line_height(px(23.0))
                     .text_color(p.text_secondary)
                     .text_center()
                     .child(t!("family:pinSuggest.body")),
@@ -94,8 +92,8 @@ impl Render for PinSuggest {
             .mt(px(20.0))
             .flex()
             .gap(px(12.0))
-            .rounded(theme::RADIUS_XL)
-            .bg(p.surface_2)
+            .rounded(px(15.0))
+            .bg(p.fill_subtle)
             .p(px(16.0))
             .text_size(px(14.0))
             .line_height(px(22.75))

@@ -1,15 +1,13 @@
-//! Les briques du panneau (`WatchTogetherRows.tsx`) : l'avatar à anneau d'état, la ligne d'un
-//! membre, la ligne d'une invitation reçue.
+//! Les briques des personnes : l'avatar (l'initiale sur la couleur du nom, la photo par-dessus), son anneau
+//! d'état, et la carte d'une invitation reçue.
 use gpui::{
-    Context, Div, FontWeight, InteractiveElement, ParentElement, Rgba, SharedString, StatefulInteractiveElement,
-    Styled, div, prelude::FluentBuilder, px, size as size2,
+    App, ClickEvent, Div, ElementId, FontWeight, ParentElement, Rgba, SharedString, Styled, Window, div,
+    prelude::FluentBuilder, px, size as size2,
 };
-use tentacle_client::{WatchTogetherIntent, WtAvatarFace, WtInvite, WtMemberRow};
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
+use tentacle_client::{WtAvatarFace, WtInvite, WtMemberStatus};
+use tentacle_gpui_kit::components::{Button, ButtonVariant};
 use tentacle_gpui_kit::images::{ImageBox, Placeholder};
-use tentacle_gpui_kit::{i18n, t, theme};
-
-use super::Seat;
+use tentacle_gpui_kit::{t, theme};
 
 /// `#rrggbb` du moteur → couleur ; illisible : l'encre neutre.
 fn hex(color: &str) -> Rgba {
@@ -17,32 +15,42 @@ fn hex(color: &str) -> Rgba {
         .map_or(theme::palette().fill_strong, |value| theme::hex_alpha(value, 1.0))
 }
 
-/// L'anneau de l'état (`STATUS_RING`) — en dur dans la référence : l'avatar vit aussi sur la vidéo.
-fn ring(status: &str) -> Rgba {
+/// L'anneau d'un état — en dur : l'avatar vit aussi sur la vidéo. Rien à dire : pas d'anneau.
+pub fn ring(status: WtMemberStatus) -> Option<Rgba> {
     match status {
-        "watching" => theme::hex_alpha(0x34D399, 1.0),
-        "buffering" => theme::hex_alpha(0xFBBF24, 1.0),
-        "error" => theme::hex_alpha(0xF87171, 1.0),
-        "offline" => theme::hex_alpha(0xFFFFFF, 0.25),
-        _ => theme::hex_alpha(0xFFFFFF, 0.15),
+        WtMemberStatus::Watching => Some(theme::hex(0x34D399)),
+        WtMemberStatus::Buffering => Some(theme::hex(0xFBBF24)),
+        WtMemberStatus::Error => Some(theme::hex(0xF87171)),
+        WtMemberStatus::None | WtMemberStatus::Offline => None,
     }
 }
 
-/// `WtAvatar` : un rond de `size`, l'initiale blanche sur la couleur du nom, l'anneau de 2 points
-/// de l'état ; hors ligne, à 45 %. La photo du compte, si elle vient, couvre l'initiale.
-pub fn avatar(face: &WtAvatarFace, status: &str, size: f32) -> Div {
+/// L'adresse d'une photo, demandée à la taille où elle se montre : le moteur la forme pour un petit rond (64
+/// pixels), floue dans un fauteuil. PUR.
+fn sharp(photo: &str, size: f32) -> String {
+    let wanted = if size > 32.0 { 256 } else { 64 };
+    photo.replacen("maxWidth=64", &format!("maxWidth={wanted}"), 1)
+}
+
+/// Le visage d'une personne : un rond de `size`, l'initiale blanche sur la couleur du nom, la photo du compte
+/// par-dessus si elle vient. L'anneau se pose DEHORS : il ne change pas la place du rond.
+pub fn portrait(face: &WtAvatarFace, size: f32, ring: Option<Rgba>) -> Div {
+    let width = (size * 0.04).clamp(2.0, 3.5);
     div()
-        .size(px(size + 4.0))
+        .relative()
+        .size(px(size))
         .flex_none()
-        .flex()
-        .items_center()
-        .justify_center()
-        .rounded(theme::RADIUS_PILL)
-        .bg(ring(status))
-        .when(status == "offline", |avatar| avatar.opacity(0.45))
+        .children(ring.map(|color| {
+            div()
+                .absolute()
+                .inset(px(-width - 1.5))
+                .rounded(theme::RADIUS_PILL)
+                .border(px(width))
+                .border_color(color)
+        }))
         .child(
             div()
-                .size(px(size))
+                .size_full()
                 .flex()
                 .items_center()
                 .justify_center()
@@ -50,257 +58,80 @@ pub fn avatar(face: &WtAvatarFace, status: &str, size: f32) -> Div {
                 .bg(hex(face.color))
                 .text_size(px(size * 0.42))
                 .font_weight(FontWeight::SEMIBOLD)
-                .text_color(theme::hex_alpha(0xFFFFFF, 1.0))
-                .child(face.initial.clone())
-                // La photo du compte par-dessus l'initiale (qui reste en repli si elle ne vient pas).
-                .when_some(face.photo.clone(), |round, photo| {
-                    round.relative().child(
-                        div().absolute().inset_0().child(
-                            ImageBox::new(SharedString::from(photo.clone()), Some(photo))
-                                .display_size(size2(px(size), px(size)))
-                                .rounded(px(size / 2.0))
-                                .placeholder(Placeholder::None),
-                        ),
-                    )
-                }),
+                .text_color(theme::hex(0xFFFFFF))
+                .child(face.initial.clone()),
         )
-}
-
-pub fn member(row: &WtMemberRow, face: &WtAvatarFace, cx: &mut Context<Seat>) -> Div {
-    let p = theme::palette();
-    let name = if row.is_self {
-        format!("{} ({})", row.member.username, t!("watchTogether:you"))
-    } else {
-        row.member.username.clone()
-    };
-    let status = format!("{:?}", row.status).to_lowercase();
-    let kicked = row.member.user_id.clone();
-    div()
-        .flex()
-        .items_center()
-        .gap(px(12.0))
-        .px(px(16.0))
-        .py(px(10.0))
-        .child(avatar(face, &status, 32.0).mx(px(-2.0)))
-        .child(
-            div()
-                .min_w_0()
-                .flex_1()
-                .child(
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap(px(8.0))
-                        .child(
-                            // Coupé, le nom se lit entier au survol (`title={name}`, H-6).
-                            tentacle_gpui_kit::components::clipped(
-                                gpui::ElementId::Name(format!("wt-member-{}", row.member.user_id).into()),
-                                name,
-                            )
-                            .text_size(px(14.0))
-                            .line_height(px(20.0))
-                            .font_weight(FontWeight::MEDIUM)
-                            .text_color(p.text_primary),
-                        )
-                        .when(row.member.is_host, |line| line.child(host_chip())),
-                )
-                .child(
-                    div()
-                        .text_size(px(12.0))
-                        .line_height(px(16.0))
-                        .text_color(p.text_tertiary)
-                        .child(i18n::tr(&format!("watchTogether:{}", row.label_key))),
+        .when_some(face.photo.as_deref(), |round, photo| {
+            let photo = sharp(photo, size);
+            round.child(
+                div().absolute().inset_0().child(
+                    ImageBox::new(SharedString::from(photo.clone()), Some(photo))
+                        .display_size(size2(px(size), px(size)))
+                        .rounded(px(size / 2.0))
+                        .placeholder(Placeholder::None),
                 ),
-        )
-        .when(row.can_kick && !row.is_self, |line| {
-            line.child(
-                div()
-                    .id(gpui::ElementId::Name(format!("wt-kick-{kicked}").into()))
-                    .h(px(32.0))
-                    .px(px(13.0))
-                    .flex()
-                    .items_center()
-                    .rounded(theme::RADIUS_PILL)
-                    .text_size(px(13.0))
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(p.status_error_fg)
-                    .cursor_pointer()
-                    .hover(|style| style.bg(theme::palette().danger_surface))
-                    .tooltip(tentacle_gpui_kit::components::tip(t!("watchTogether:kick")))
-                    .child(t!("watchTogether:kick"))
-                    .on_click(cx.listener(move |seat, _, _, cx| {
-                        seat.ask(
-                            WatchTogetherIntent::SessionKick {
-                                user_id: kicked.clone(),
-                            },
-                            cx,
-                        );
-                    })),
             )
         })
 }
 
-/// `chip chip-accent h-5 px-1.5 text-[10px] uppercase tracking-wide` : « HÔTE ».
-fn host_chip() -> Div {
-    let p = theme::palette();
-    div()
-        .h(px(20.0))
-        .px(px(6.0))
-        .flex()
-        .flex_none()
-        .items_center()
-        .rounded(theme::RADIUS_PILL)
-        .bg(p.accent_soft)
-        .text_size(px(10.0))
-        .font_weight(FontWeight::SEMIBOLD)
-        .text_color(p.accent)
-        .child(t!("watchTogether:host").to_uppercase())
-}
-
-pub fn invite(invite: &WtInvite, busy: bool, cx: &mut Context<Seat>) -> Div {
-    let p = theme::palette();
-    let said = match &invite.item_name {
+/// « Malo vous invite à regarder Sprite Fright ».
+fn said(invite: &WtInvite) -> String {
+    match &invite.item_name {
         Some(title) => t!(
             "watchTogether:invitedByWithItem",
             name = invite.from_username.clone(),
             title = title.clone()
         ),
         None => t!("watchTogether:invitedBy", name = invite.from_username.clone()),
+    }
+}
+
+/// Une invitation reçue : qui, quoi, « Accepter », « Refuser ». `respond(accepter)` répond.
+pub fn invite<F>(place: &str, invite: &WtInvite, busy: bool, respond: impl Fn(bool) -> F) -> Div
+where
+    F: Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+{
+    let button = |key: &str, label: String, variant| {
+        Button::new(
+            ElementId::Name(format!("{place}-{key}-{}", invite.invite_id).into()),
+            label,
+        )
+        .variant(variant)
+        .disabled(busy)
     };
-    let accept = invite.invite_id.clone();
-    let decline = invite.invite_id.clone();
     div()
-        .px(px(16.0))
-        .py(px(12.0))
+        .flex()
+        .flex_wrap()
+        .items_center()
+        .gap(px(14.0))
+        .child(portrait(&WtAvatarFace::of(&invite.from_username), 46.0, None))
         .child(
             div()
-                .text_size(px(14.0))
-                .line_height(px(20.0))
-                .text_color(p.text_secondary)
-                .child(said),
+                .min_w(px(180.0))
+                .flex_1()
+                .text_size(px(16.0))
+                .line_height(px(22.0))
+                .font_weight(theme::WEIGHT_650)
+                .text_color(theme::palette().text_primary)
+                .child(said(invite)),
         )
         .child(
             div()
-                .mt(px(8.0))
                 .flex()
                 .gap(px(8.0))
-                .child(
-                    Button::new(
-                        gpui::ElementId::Name(format!("wt-accept-{accept}").into()),
-                        t!("watchTogether:accept"),
-                    )
-                    .variant(ButtonVariant::Solid)
-                    .size(ButtonSize::Small)
-                    .disabled(busy)
-                    .on_click(cx.listener(move |seat, _, _, cx| {
-                        let id = accept.clone();
-                        seat.ask(
-                            WatchTogetherIntent::SessionRespond {
-                                invite_id: id,
-                                accept: true,
-                            },
-                            cx,
-                        );
-                        seat.close(cx);
-                    })),
-                )
-                .child(
-                    Button::new(
-                        gpui::ElementId::Name(format!("wt-decline-{decline}").into()),
-                        t!("watchTogether:decline"),
-                    )
-                    .variant(ButtonVariant::Soft)
-                    .size(ButtonSize::Small)
-                    .disabled(busy)
-                    .on_click(cx.listener(move |seat, _, _, cx| {
-                        let id = decline.clone();
-                        seat.ask(
-                            WatchTogetherIntent::SessionRespond {
-                                invite_id: id,
-                                accept: false,
-                            },
-                            cx,
-                        );
-                    })),
-                ),
+                .child(button("accept", t!("watchTogether:accept"), ButtonVariant::Play).on_click(respond(true)))
+                .child(button("decline", t!("watchTogether:decline"), ButtonVariant::Soft).on_click(respond(false))),
         )
 }
 
-/// Un membre dans la modale de salle (`RoomMemberRow.tsx`) : avatar de 36, nom, rôle, ce qu'il
-/// fait ; l'hôte expulse par le rond (`icon-btn h-9 w-9`, survol rouge).
-pub fn room_member<V: HasSeat + 'static>(row: &WtMemberRow, face: &WtAvatarFace, cx: &mut Context<V>) -> Div {
-    let p = theme::palette();
-    let name = if row.is_self {
-        format!("{} ({})", row.member.username, t!("watchTogether:you"))
-    } else {
-        row.member.username.clone()
-    };
-    let status = format!("{:?}", row.status).to_lowercase();
-    let kicked = row.member.user_id.clone();
-    div()
-        .min_h(px(56.0))
-        .flex()
-        .items_center()
-        .gap(px(12.0))
-        .rounded(theme::RADIUS_MD)
-        .px(px(8.0))
-        .py(px(8.0))
-        .child(avatar(face, &status, 36.0).mx(px(-2.0)))
-        .child(
-            div()
-                .min_w_0()
-                .flex_1()
-                .child(
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap(px(8.0))
-                        .text_size(px(14.0))
-                        .font_weight(FontWeight::MEDIUM)
-                        .text_color(p.text_primary)
-                        .child(tentacle_gpui_kit::components::clipped(
-                            gpui::ElementId::Name(format!("wt-room-member-{}", row.member.user_id).into()),
-                            name,
-                        ))
-                        .when(row.member.is_host, |line| line.child(host_chip())),
-                )
-                .child(
-                    div()
-                        .truncate()
-                        .text_size(px(12.0))
-                        .text_color(p.text_tertiary)
-                        .child(i18n::tr(&format!("watchTogether:{}", row.label_key))),
-                ),
-        )
-        .when(row.can_kick && !row.is_self, |line| {
-            let group = format!("wt-room-kick-{kicked}");
-            line.child(
-                div()
-                    .id(gpui::ElementId::Name(group.clone().into()))
-                    .group(group.clone())
-                    .size(px(36.0))
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .rounded(theme::RADIUS_PILL)
-                    .cursor_pointer()
-                    .hover(|style| style.bg(theme::palette().danger_surface))
-                    .tooltip(tentacle_gpui_kit::components::tip(t!("watchTogether:kick")))
-                    .child(
-                        tentacle_gpui_kit::icon(tentacle_gpui_kit::Icon::UserMinus, px(16.0), p.text_secondary)
-                            .group_hover(group, |style| style.text_color(theme::palette().status_error_fg)),
-                    )
-                    .on_click(cx.listener(move |view: &mut V, _, _, cx| {
-                        let user_id = kicked.clone();
-                        view.seat().update(cx, |seat, cx| {
-                            seat.ask(WatchTogetherIntent::SessionKick { user_id }, cx)
-                        });
-                    })),
-            )
-        })
-}
+#[cfg(test)]
+mod tests {
+    use super::sharp;
 
-/// Une vue qui tient la séance (la modale de salle).
-pub trait HasSeat {
-    fn seat(&self) -> gpui::Entity<Seat>;
+    #[test]
+    fn a_seat_asks_for_a_sharp_face_and_a_chip_for_a_small_one() {
+        let url = "http://j/Users/u/Images/Primary?maxWidth=64&quality=90&tag=t";
+        assert_eq!(sharp(url, 28.0), url);
+        assert_eq!(sharp(url, 86.0), url.replace("=64", "=256"));
+    }
 }

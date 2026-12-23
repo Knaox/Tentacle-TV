@@ -5,6 +5,7 @@
 //! theme::scoped(Scope::Frame, colonne)          // le cadre garde le thème, quel que soit le film
 //! theme::scoped(Scope::Video, commandes)        // sur la vidéo : du graphite, jamais du violet
 //! theme::scoped(Scope::Film(peau), carte)       // une carte est le territoire de SON film
+//! theme::scoped(Scope::Dark, scène)             // la page, sombre même en clair : la scène d'un film
 //! ```
 //! La portée tient pendant les TROIS temps de l'enfant (mise en page, placement, peinture), vues en
 //! cache et listes paresseuses comprises. ⚠️ Un `deferred(…)` (un menu) se dessine APRÈS l'arbre,
@@ -21,6 +22,7 @@ use gpui::{
 use super::dress::{self, Dress, Look};
 use super::live;
 use super::skin::Skin;
+use crate::page;
 
 /// Une portée.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -29,13 +31,17 @@ pub enum Scope {
     Frame,
     /// Ce qui se pose sur une vidéo : toujours sombre, toujours neutre.
     Video,
-    /// Le territoire d'un film (sa carte), au dosage choisi par l'utilisateur.
+    /// Le territoire d'un film (sa carte), au dosage choisi par l'utilisateur. Dans une portée sombre, il
+    /// l'est aussi.
     Film(Skin),
+    /// La PAGE, telle qu'en mode sombre, même quand l'app est en clair : la scène d'un film. Elle suit le
+    /// passage des couleurs comme la page.
+    Dark,
 }
 
 /// Les habits des films récemment dessinés : une page de cartes n'en recalcule aucun.
 const KEPT: usize = 48;
-type Kept = Vec<([Option<Skin>; 2], super::FilmMode, Arc<Dress>)>;
+type Kept = Vec<([Option<Skin>; 2], super::FilmMode, bool, Arc<Dress>)>;
 
 thread_local! {
     static FILMS: RefCell<Kept> = const { RefCell::new(Vec::new()) };
@@ -43,17 +49,22 @@ thread_local! {
 
 fn film_dress(film: Skin) -> Arc<Dress> {
     let (theme, mode) = (live::theme(), live::film_mode());
+    let dark = dress::with(|around| around.always_dark);
     let key = [Some(theme), Some(film)];
     FILMS.with_borrow_mut(|kept| {
-        if let Some(at) = kept.iter().position(|(known, how, _)| *known == key && *how == mode) {
+        if let Some(at) = kept
+            .iter()
+            .position(|(known, how, dim, _)| *known == key && *how == mode && *dim == dark)
+        {
             // La plus récente à la fin : c'est la plus ancienne qui part.
             let hit = kept.remove(at);
-            let dress = hit.2.clone();
+            let dress = hit.3.clone();
             kept.push(hit);
             return dress;
         }
-        let dress = Arc::new(Dress::new(Look::page(theme, Some(film), mode)));
-        kept.push((key, mode, dress.clone()));
+        let dress = Dress::new(Look::page(theme, Some(film), mode));
+        let dress = Arc::new(if dark { dress.darkened() } else { dress });
+        kept.push((key, mode, dark, dress.clone()));
         if kept.len() > KEPT {
             kept.remove(0);
         }
@@ -66,6 +77,7 @@ fn dress_of(scope: Scope) -> Arc<Dress> {
         Scope::Frame => dress::worn().frame.clone(),
         Scope::Video => dress::worn().video(),
         Scope::Film(film) => film_dress(film),
+        Scope::Dark => dress::worn().dark(),
     }
 }
 
@@ -81,23 +93,24 @@ pub fn scoped<E: IntoElement>(scope: Scope, child: impl FnOnce() -> E) -> Scoped
 }
 
 /// Une page QUITTÉE, dessinée encore le temps de sa sortie : elle ne dit plus rien de l'app
-/// (`page::speaks`) — ni son film, ni son nom. La coquille l'enveloppe.
-pub fn silent<E: IntoElement>(child: impl FnOnce() -> E) -> Scoped {
-    Scoped::around(Around::Silence, child)
+/// (`page::speaks`) — ni son film, ni son nom —, et garde SA place (`place`, `bleeds` : passait-elle sous
+/// la colonne ?), pas celle de la page qui arrive. La coquille l'enveloppe.
+pub fn silent<E: IntoElement>(place: page::Place, bleeds: bool, child: impl FnOnce() -> E) -> Scoped {
+    Scoped::around(Around::Silence(place, bleeds), child)
 }
 
 /// Ce qui entoure les trois temps d'un enfant.
 #[derive(Clone, Copy)]
 enum Around {
     Colors(Scope),
-    Silence,
+    Silence(page::Place, bool),
 }
 
 impl Around {
     fn run<R>(self, run: impl FnOnce() -> R) -> R {
         match self {
             Self::Colors(scope) => in_scope(scope, run),
-            Self::Silence => crate::page::in_silence(run),
+            Self::Silence(place, bleeds) => page::in_silence(place, bleeds, run),
         }
     }
 }
@@ -174,5 +187,33 @@ impl Element for Scoped {
     ) {
         let child = &mut self.child;
         self.around.run(|| child.paint(window, cx));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::theme::{ThemeMode, palette_of, reads_light};
+
+    const FILM: Skin = Skin::new(208.0, 0.062, 32.0, 0.165, 0.72);
+
+    #[test]
+    fn a_dark_scope_is_the_page_in_the_dark_and_so_is_what_it_holds() {
+        let page = palette_of(ThemeMode::Dark).surface_0;
+        in_scope(Scope::Dark, || {
+            for mode in [ThemeMode::Dark, ThemeMode::Light] {
+                assert_eq!(palette_of(mode).surface_0, page);
+            }
+            // La carte d'un film posée dans la scène.
+            in_scope(Scope::Film(FILM), || {
+                let ground = |mode| palette_of(mode).surface_0;
+                assert_eq!(ground(ThemeMode::Light), ground(ThemeMode::Dark));
+                assert!(!reads_light());
+            });
+        });
+        // Hors de la scène, la même carte suit l'app.
+        in_scope(Scope::Film(FILM), || {
+            assert!(palette_of(ThemeMode::Light).surface_0.g > 0.5);
+        });
     }
 }

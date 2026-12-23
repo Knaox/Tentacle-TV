@@ -20,7 +20,15 @@ const LISTS_KEY: &str = "tentacle_column_lists";
 const PINNED_KEY: &str = "tentacle_pinned_nav";
 const LISTS: [&str; 2] = ["watchlist", "favorites"];
 
+/// De même, dans une fenêtre étroite : d'office elle y est repliée. Jamais renommée.
+const NARROW_KEY: &str = "tentacle_column_thin_narrow";
+/// En dessous de cette largeur, la page a besoin de la place (la maquette).
+const NARROW: f32 = 1080.0;
+
+/// Le choix en grande fenêtre, puis en étroite ; et la fenêtre l'est-elle, à cette image ?
 static THIN: AtomicBool = AtomicBool::new(false);
+static THIN_NARROW: AtomicBool = AtomicBool::new(true);
+static IS_NARROW: AtomicBool = AtomicBool::new(false);
 
 /// Le document où chaque liste jamais CHOISIE est dans la colonne ; `every` : toutes (« Réinitialiser »).
 /// Le reste du document est gardé. PUR, testé.
@@ -59,16 +67,36 @@ pub fn install(cx: &App) {
         device::set(LISTS_KEY, "1", cx);
     }
     THIN.store(device::get(KEY, cx).as_deref() == Some("true"), Ordering::Relaxed);
+    THIN_NARROW.store(
+        device::get(NARROW_KEY, cx).as_deref() != Some("false"),
+        Ordering::Relaxed,
+    );
+}
+
+/// La racine, avant que rien ne lise la place de la page.
+pub(crate) fn fit(window: &gpui::Window) {
+    let narrow = window.viewport_size().width < gpui::px(NARROW);
+    IS_NARROW.store(narrow, Ordering::Relaxed);
+}
+
+/// Le choix qui vaut à cette largeur, et sa clé.
+fn slot() -> (&'static AtomicBool, &'static str) {
+    if IS_NARROW.load(Ordering::Relaxed) {
+        (&THIN_NARROW, NARROW_KEY)
+    } else {
+        (&THIN, KEY)
+    }
 }
 
 pub fn thin() -> bool {
-    THIN.load(Ordering::Relaxed)
+    slot().0.load(Ordering::Relaxed)
 }
 
+/// Replie ou déplie, pour cette largeur-là : le choix fait en petite fenêtre ne vaut pas en grande.
 pub fn toggle_thin(cx: &mut App) {
-    let thin = !thin();
-    THIN.store(thin, Ordering::Relaxed);
-    device::set(KEY, if thin { "true" } else { "false" }, cx);
+    let (choice, key) = slot();
+    let thin = !choice.fetch_xor(true, Ordering::Relaxed);
+    device::set(key, if thin { "true" } else { "false" }, cx);
     cx.refresh_windows();
 }
 

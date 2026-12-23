@@ -1,45 +1,17 @@
-//! Les morceaux communs des lignes fines des réglages : `SubSetting` (titre, phrase, contrôle à
-//! droite), le curseur d'un délai (`SegmentDelaySlider`), et les noms `'static` des contrôles locaux.
+//! Les morceaux communs des réglages fins : la ligne d'un détail (`sub_setting`), le curseur d'un délai,
+//! et les noms `'static` des contrôles locaux.
 use gpui::{AnyElement, ParentElement, Styled, div, prelude::*, px};
 use tentacle_gpui_kit::components::Range;
 use tentacle_gpui_kit::theme;
 
-/// `SubSetting` : le titre (14 / 600), la phrase (13, tertiaire, 62 caractères), le contrôle à droite.
+use super::line::{line, line_hint, line_title};
+
+/// Un détail : le titre, la phrase, le contrôle à droite.
 pub(super) fn sub_setting(title: String, hint: Option<String>, trailing: Option<AnyElement>) -> gpui::Div {
-    let p = theme::palette();
-    div()
-        .flex()
-        .flex_wrap()
-        .items_center()
-        .justify_between()
-        .gap_x(px(20.0))
-        .gap_y(px(8.0))
-        .child(
-            div()
-                .flex_1()
-                .min_w(px(224.0))
-                .child(
-                    div()
-                        .text_size(px(14.0))
-                        .font_weight(theme::WEIGHT_SEMIBOLD)
-                        .text_color(p.text_primary)
-                        .child(title),
-                )
-                .children(hint.map(|hint| {
-                    div()
-                        .mt(px(2.0))
-                        .max_w(px(560.0))
-                        .text_size(px(13.0))
-                        .line_height(px(21.0))
-                        .text_color(p.text_tertiary)
-                        .child(hint)
-                })),
-        )
-        .children(trailing.map(|control| div().flex_none().child(control)))
+    line(title, hint.map(Into::into), trailing)
 }
 
-/// Le curseur d'un délai (`SegmentDelaySlider`, `NextCountdownSlider`) : titre et valeur sur une
-/// ligne, la phrase, la piste (384 au plus).
+/// Le curseur d'un délai : titre et valeur sur une ligne, la phrase, la piste (420 au plus).
 pub(super) fn delay_slider(
     id: &'static str,
     title: String,
@@ -50,6 +22,7 @@ pub(super) fn delay_slider(
 ) -> gpui::Div {
     let p = theme::palette();
     div()
+        .py(px(14.0))
         .when(disabled, |slider| slider.opacity(0.5))
         .child(
             div()
@@ -57,27 +30,24 @@ pub(super) fn delay_slider(
                 .items_baseline()
                 .justify_between()
                 .gap(px(16.0))
-                .text_size(px(14.0))
-                .font_weight(theme::WEIGHT_SEMIBOLD)
-                .child(div().text_color(p.text_primary).child(title))
-                .child(div().text_color(p.text_secondary).child(value)),
+                .child(line_title(title))
+                .child(
+                    div()
+                        .flex_none()
+                        .text_size(px(15.0))
+                        .font_weight(theme::WEIGHT_650)
+                        .text_color(p.accent)
+                        .child(value),
+                ),
         )
-        .child(
-            div()
-                .mt(px(2.0))
-                .max_w(px(560.0))
-                .text_size(px(13.0))
-                .line_height(px(21.0))
-                .text_color(p.text_tertiary)
-                .child(hint),
-        )
+        .child(line_hint(hint))
         .child(
             div()
                 .relative()
                 .children(tentacle_gpui_kit::bench::probe(id))
-                .mt(px(12.0))
+                .mt(px(10.0))
                 .w_full()
-                .max_w(px(384.0))
+                .max_w(px(420.0))
                 .child(range),
         )
 }

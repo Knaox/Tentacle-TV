@@ -1,8 +1,12 @@
-//! Les DEUX HABITS du chat (`chat.css`, variables `--wtc-*`) : sur une page de LECTURE, une encre
-//! sombre en dur, la même dans les deux thèmes (elle flotte sur la vidéo) ; partout ailleurs, les
-//! jetons du thème — en thème clair le chat est clair. Opaque, sans flou, dans les deux cas.
-use gpui::{BoxShadow, Rgba};
-use tentacle_gpui_kit::theme::{self, hex_alpha};
+//! Les HABITS de la discussion : sur une page de LECTURE, du graphite neutre en dur, le même dans les deux
+//! thèmes ; partout ailleurs, les jetons du thème et du film à l'écran. Mes bulles portent le dégradé des
+//! gestes, et elles seules.
+use gpui::{Background, BoxShadow, Rgba, linear_color_stop, linear_gradient, point, px};
+use tentacle_gpui_kit::theme::{self, Action, hex_alpha};
+
+/// Ce que portent MES bulles sur la vidéo : le dégradé de la maquette, du violet à la couleur du film. C'est la
+/// seule couleur de la discussion dans le lecteur ; `false` les rend graphite comme les autres.
+const MY_BUBBLES_KEEP_THE_GRADIENT_ON_VIDEO: bool = true;
 
 #[derive(Clone, Copy)]
 pub(super) struct Skin {
@@ -11,34 +15,40 @@ pub(super) struct Skin {
     pub fg: Rgba,
     pub fg2: Rgba,
     pub fg3: Rgba,
-    pub line: Rgba,
     pub fill: Rgba,
     pub fill_hover: Rgba,
     pub bubble: Rgba,
-    pub bubble_self: Rgba,
     pub accent: Rgba,
-    pub solid: Rgba,
-    pub solid_fg: Rgba,
+    /// Le fond de mes bulles et du bouton d'envoi, et l'encre qui s'y lit.
+    mine: Action,
     pub on_video: bool,
 }
 
 impl Skin {
+    /// À lire HORS de `Scope::Video` : le dégradé y perdrait son violet.
     pub fn new(on_video: bool) -> Self {
+        let mine = theme::action();
         if on_video {
+            let graphite = Action {
+                start: hex_alpha(0x4A4A50, 1.0),
+                end: hex_alpha(0x4A4A50, 1.0),
+                ink: hex_alpha(0xFFFFFF, 1.0),
+            };
             return Self {
-                surface: hex_alpha(0x131315, 1.0),
-                capsule: hex_alpha(0x18181B, 1.0),
+                surface: hex_alpha(0x141416, 0.9),
+                capsule: hex_alpha(0x18181B, 0.94),
                 fg: hex_alpha(0xFFFFFF, 1.0),
-                fg2: hex_alpha(0xFFFFFF, 0.74),
-                fg3: hex_alpha(0xFFFFFF, 0.58),
-                line: hex_alpha(0xFFFFFF, 0.1),
-                fill: hex_alpha(0xFFFFFF, 0.09),
-                fill_hover: hex_alpha(0xFFFFFF, 0.14),
-                bubble: hex_alpha(0xFFFFFF, 0.1),
-                bubble_self: hex_alpha(0xE58CF0, 0.26),
-                accent: hex_alpha(0xE58CF0, 1.0),
-                solid: hex_alpha(0xF4F2EE, 1.0),
-                solid_fg: hex_alpha(0x131315, 1.0),
+                fg2: hex_alpha(0xFFFFFF, 0.84),
+                fg3: hex_alpha(0xFFFFFF, 0.66),
+                fill: hex_alpha(0xFFFFFF, 0.14),
+                fill_hover: hex_alpha(0xFFFFFF, 0.2),
+                bubble: hex_alpha(0xFFFFFF, 0.15),
+                accent: hex_alpha(0xFFFFFF, 0.92),
+                mine: if MY_BUBBLES_KEEP_THE_GRADIENT_ON_VIDEO {
+                    mine
+                } else {
+                    graphite
+                },
                 on_video,
             };
         }
@@ -48,57 +58,56 @@ impl Skin {
             capsule: p.surface_dropdown,
             fg: p.text_primary,
             fg2: p.text_secondary,
-            // 66 % de l'encre du thème (pas `--text-tertiary` : 4,2:1 en clair, sous le seuil à 12 px).
-            fg3: Rgba {
-                a: p.text_primary.a * 0.66,
-                ..p.text_primary
-            },
-            line: p.border_subtle,
-            fill: p.fill_soft,
-            fill_hover: p.fill_medium,
-            bubble: p.fill_soft,
-            bubble_self: Rgba { a: 0.16, ..p.accent },
+            fg3: p.text_tertiary,
+            fill: p.fill_medium,
+            fill_hover: p.fill_strong,
+            bubble: p.fill_medium,
             accent: p.accent,
-            solid: p.cta_primary_bg,
-            solid_fg: p.cta_primary_fg,
+            mine,
             on_video,
         }
     }
 
-    /// `--wtc-shadow` : sur la vidéo, un liseré et une ombre large ; ailleurs, l'ombre des menus.
+    pub fn mine_ink(&self) -> Rgba {
+        self.mine.ink
+    }
+
+    /// Le dégradé (`112deg`), d'un bout à l'autre de la bulle.
+    pub fn mine_fill(&self) -> Background {
+        let (from, to) = self.mine.straight();
+        linear_gradient(112.0, linear_color_stop(from, 0.0), linear_color_stop(to, 1.0))
+    }
+
+    /// L'ombre du panneau.
     pub fn shadow(&self) -> Vec<BoxShadow> {
         if !self.on_video {
             return theme::shadow_dropdown();
         }
-        vec![
-            BoxShadow {
-                color: hex_alpha(0xFFFFFF, 0.08).into(),
-                offset: gpui::point(gpui::px(0.0), gpui::px(0.0)),
-                blur_radius: gpui::px(0.0),
-                spread_radius: gpui::px(1.0),
-                inset: false,
-            },
-            BoxShadow {
-                color: hex_alpha(0x000000, 0.85).into(),
-                offset: gpui::point(gpui::px(0.0), gpui::px(20.0)),
-                blur_radius: gpui::px(50.0),
-                spread_radius: gpui::px(-14.0),
-                inset: false,
-            },
-        ]
+        vec![shade(30.0, 60.0, -20.0, 0.9)]
     }
 
-    /// `--wtc-edge` : le liseré de la bulle.
+    /// Le liseré et l'ombre d'une bulle qui flotte.
     pub fn edge(&self) -> Vec<BoxShadow> {
         if !self.on_video {
             return theme::shadow_dropdown();
         }
-        vec![BoxShadow {
-            color: hex_alpha(0xFFFFFF, 0.08).into(),
-            offset: gpui::point(gpui::px(0.0), gpui::px(0.0)),
-            blur_radius: gpui::px(0.0),
-            spread_radius: gpui::px(1.0),
+        let rim = BoxShadow {
+            color: hex_alpha(0xFFFFFF, 0.1).into(),
+            offset: point(px(0.0), px(0.0)),
+            blur_radius: px(0.0),
+            spread_radius: px(1.0),
             inset: false,
-        }]
+        };
+        vec![rim, shade(12.0, 28.0, -10.0, 0.7)]
+    }
+}
+
+fn shade(y: f32, blur: f32, spread: f32, alpha: f32) -> BoxShadow {
+    BoxShadow {
+        color: hex_alpha(0x000000, alpha).into(),
+        offset: point(px(0.0), px(y)),
+        blur_radius: px(blur),
+        spread_radius: px(spread),
+        inset: false,
     }
 }

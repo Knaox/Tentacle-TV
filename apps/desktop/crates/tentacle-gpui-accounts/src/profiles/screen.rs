@@ -1,7 +1,7 @@
 //! « Qui regarde ? » (`WhoIsWatchingView.tsx`) : l'état de l'écran et ses gestes. Les profils, le
 //! code PIN, l'ouverture d'un profil : au moteur (`ops`). La vue garde ce qui n'est QUE de
 //! l'écran — le pavé ouvert, l'avis, le focus du clavier, le survol.
-use gpui::{Context, FocusHandle, SharedString, Task, Window};
+use gpui::{Context, FocusHandle, ScrollHandle, SharedString, Task, Window};
 use tentacle_client::PinEntry;
 use tentacle_gpui_kit::engine::{self, Resource};
 use tentacle_gpui_kit::{activity, route, session};
@@ -15,13 +15,6 @@ pub(super) struct PinState {
     pub entry: PinEntry,
     pub message: Option<SharedString>,
     pub refusals: usize,
-}
-
-/// Le survol d'une tuile et le nombre de ses bascules (son animation rejoue à chacune).
-#[derive(Clone, Copy, Default)]
-pub(super) struct Hover {
-    pub on: bool,
-    pub flips: usize,
 }
 
 pub struct WhoIsWatching {
@@ -43,8 +36,14 @@ pub struct WhoIsWatching {
     stay: Option<bool>,
     /// Où mener une fois le profil ouvert (la page de la Famille après « Gérer »).
     pub(super) landing: Option<&'static str>,
+    /// Le profil du clavier.
     pub(super) focused: usize,
-    pub(super) hovers: Vec<Hover>,
+    /// Qui est désigné, et le glissement des colonnes (`motion.rs`).
+    pub(super) glide: super::motion::Glide,
+    /// Le défilement de la rangée, quand la famille ne tient pas dans la fenêtre.
+    pub(super) strip: ScrollHandle,
+    /// Un visage du menu du compte : ce profil s'ouvre dès que la liste est là.
+    pub(super) wanted: Option<String>,
     pub(super) focus: FocusHandle,
     pending: Option<Task<()>>,
     /// Le réveil de la fenêtre quand les profils arrivent (`wake.rs`).
@@ -86,7 +85,9 @@ impl WhoIsWatching {
             stay: None,
             landing: None,
             focused: 0,
-            hovers: Vec::new(),
+            glide: Default::default(),
+            strip: ScrollHandle::new(),
+            wanted: None,
             focus,
             pending,
             _wake: crate::wake::wake_when(cx, |view: &Self| !view.listing.is_loading()),
@@ -165,6 +166,8 @@ impl WhoIsWatching {
             return;
         }
         self.notice = None;
+        self.focused = index;
+        self.read_skin(&tile, cx);
         if tile.needs_pin || tile.locked {
             let message = tile.locked.then(|| tile.caption.clone()).flatten();
             self.pin = Some(PinState {

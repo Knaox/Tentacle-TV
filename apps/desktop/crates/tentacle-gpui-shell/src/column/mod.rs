@@ -22,7 +22,7 @@ use crate::nav_focus::NavFocus;
 use crate::nav_menu::{NavMenu, open_menu};
 
 pub(crate) use lists::entries_of;
-pub(crate) use state::restore_lists;
+pub(crate) use state::{fit, restore_lists};
 pub use state::{install, thin, toggle_thin};
 
 /// Les destinations de base que le bureau sait montrer (`core` de l'intention).

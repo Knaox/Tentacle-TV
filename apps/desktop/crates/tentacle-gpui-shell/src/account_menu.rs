@@ -16,7 +16,7 @@ use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{i18n, route, session};
 
 use crate::account_face::header;
-use crate::account_menu_rows::{danger_row, row};
+use crate::account_menu_rows::{Lines, danger_row, row};
 use crate::column::Column;
 use crate::nav_places;
 
@@ -53,7 +53,8 @@ fn sign_out(nav: &WeakEntity<Column>) -> Click {
 }
 
 /// Le menu ouvert ; `None` sans session.
-pub fn account_menu(nav: &WeakEntity<Column>, rows: &MenuFocus, cx: &App) -> Option<GlassSurface> {
+pub fn account_menu(nav: &WeakEntity<Column>, focus: &MenuFocus, window: &Window, cx: &App) -> Option<GlassSurface> {
+    let rows = &Lines::new(focus, window);
     let view = session::view(cx)?;
     let p = theme::palette();
     // La séance d'un PROFIL tait ce que le serveur lui refuse (`profileSessionRefusals`) — sauf
@@ -78,7 +79,7 @@ pub fn account_menu(nav: &WeakEntity<Column>, rows: &MenuFocus, cx: &App) -> Opt
     // fois connecté, que « Qui regarde ? » s'ouvre au lancement ou non (D-18, `comptes` le fournit).
     let others = session::other_faces(cx);
     let can_switch = bar::available(BarAction::SwitchProfile, cx);
-    let faces = (can_switch && !others.is_empty()).then(|| crate::account_faces::row(others, nav, rows));
+    let faces = (can_switch && !others.is_empty()).then(|| crate::account_faces::row(others, nav, focus));
     let switch = (can_switch && faces.is_none()).then(|| {
         let label = tr("profilePicker:switcher.title");
         row(

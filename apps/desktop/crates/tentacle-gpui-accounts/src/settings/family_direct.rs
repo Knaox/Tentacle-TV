@@ -92,6 +92,8 @@ pub struct DirectFamilyPane {
     /// Le dernier refus, en mots.
     pub(super) error: Option<String>,
     pub(super) busy: bool,
+    /// Le profil dont le panneau est ouvert.
+    pub(super) open: Option<String>,
 }
 
 impl DirectFamilyPane {
@@ -101,6 +103,7 @@ impl DirectFamilyPane {
                 view: None,
                 error: None,
                 busy: false,
+                open: None,
             };
             pane.act(DirectFamilyIntent::DirectFamily, cx);
             pane

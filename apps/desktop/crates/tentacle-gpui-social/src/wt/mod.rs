@@ -1,36 +1,36 @@
-//! WATCH TOGETHER — la séance de l'appareil telle que le moteur la dit (`WatchTogetherProvider`),
-//! ouverte à la connexion et suivie par l'évènement `session` ; le bouton de la barre (tenu par la
-//! coquille) ouvre son panneau (`WatchTogetherPanel`). Rien ne se décide ici : la salle, les
-//! membres dans l'ordre, les invitations, « ailleurs », les droits viennent de `SessionView`.
+//! WATCH TOGETHER — la séance de l'appareil telle que le moteur la dit, ouverte à la connexion et suivie par
+//! l'évènement `session`. La ligne de la colonne (tenue par la coquille) mène à la salle (`page/`). Rien ne se
+//! décide ici : la salle, les membres dans l'ordre, les invitations, « ailleurs », les droits viennent de
+//! `SessionView`.
 //!
-//! L'adhésion est PAR APPAREIL (`watchTogether.deviceMembership`) : le moteur ne livre la salle
-//! qu'aux appareils liés, et « ailleurs » aux autres — on affiche ce qu'il dit.
+//! L'adhésion est PAR APPAREIL (`watchTogether.deviceMembership`) : le moteur ne livre la salle qu'aux
+//! appareils liés, et « ailleurs » aux autres — on affiche ce qu'il dit.
 mod affinity;
 mod bubbles;
 mod chat;
 mod detail_action;
+mod hall;
 mod inbox;
+mod invite_sheet;
 mod invite_view;
 mod lobby;
 mod notices;
-mod panel;
+mod page;
 mod playback_overlay;
-mod room;
-mod room_view;
 mod rows;
 
-use gpui::{App, AppContext, Bounds, Context, Entity, Global, IntoElement, Pixels, Render, Subscription, Window};
-use tentacle_client::{ChatView, Event, WatchTogetherAnswer, WatchTogetherEvent, WatchTogetherIntent, WtSessionView};
+use gpui::{App, AppContext, Context, Div, Entity, Global, ParentElement, Styled, Subscription, div, px};
+use tentacle_client::{
+    ChatView, Event, WatchTogetherAnswer, WatchTogetherEvent, WatchTogetherIntent, WtAvatarFace, WtSessionView,
+};
 use tentacle_gpui_kit::bar::{self, BarAction};
 use tentacle_gpui_kit::components::toast;
-use tentacle_gpui_kit::{engine, i18n, layers, route, session};
+use tentacle_gpui_kit::{engine, i18n, layers, route, session, t, theme};
 
 pub struct Seat {
     /// `None` tant que le moteur n'a pas répondu.
     view: Option<WtSessionView>,
     chat: Option<ChatView>,
-    open: bool,
-    anchor: Option<Bounds<Pixels>>,
     /// Un geste en cours (les boutons se figent, « Création… »).
     busy: bool,
     opened: bool,
@@ -56,13 +56,11 @@ pub fn init(cx: &mut App) {
     cx.set_global(SeatHandle(seat.clone()));
     // Proposé seulement quand on peut rejoindre (`WatchTogetherButton.tsx` : ni invité de la Famille,
     // ni `mayJoin` faux — « aucune trace de Watch Together ») ; la barre lit `bar::available`.
-    bar::provide_when(cx, BarAction::WatchTogether, offered, |anchor, _, cx| {
-        toggle(anchor, cx)
+    bar::provide_when(cx, BarAction::WatchTogether, offered, |_, _, cx| {
+        page::open(cx);
     });
-    let notices = seat.clone();
-    layers::register(cx, layers::OVERLAY, move |_, cx| {
-        seat.read(cx).open.then(|| seat.clone().into_any_element())
-    });
+    page::init(cx);
+    let notices = seat;
     // « Ailleurs » et « Lecture de groupe en cours » : en pilule, en bas de l'écran.
     let playing = notices.clone();
     layers::register(cx, layers::OVERLAY, move |window, cx| {
@@ -89,39 +87,45 @@ pub(crate) fn group_playback_shown(cx: &App) -> bool {
         return false;
     };
     let live = room.members.iter().any(|member| member.in_playback) || !room.waiting_for_user_ids.is_empty();
-    room.item_id.is_some() && live && !path.starts_with("/watch/")
+    room.item_id.is_some() && live && !path.starts_with("/watch/") && path != page::PATH
 }
 
-/// Ferme le panneau s'il est ouvert (Échap) — et le sélecteur d'emojis du chat.
+/// Échap : le sélecteur d'emojis du chat, ouvert, se ferme.
 pub(crate) fn close(cx: &mut App) {
     chat::close_picker(cx);
-    if let Some(seat) = cx.try_global::<SeatHandle>().map(|handle| handle.0.clone()) {
-        seat.update(cx, |seat, cx| {
-            if seat.open {
-                tentacle_gpui_kit::comeback::escape_spent();
-                seat.close(cx);
-            }
-        });
-    }
 }
 
-fn toggle(anchor: Option<Bounds<Pixels>>, cx: &mut App) {
-    let Some(seat) = cx.try_global::<SeatHandle>().map(|handle| handle.0.clone()) else {
-        return;
-    };
-    if !seat.read(cx).open && !offered(cx) {
-        return;
-    }
-    seat.update(cx, |seat, cx| {
-        seat.open = !seat.open;
-        bar::set_open(cx, BarAction::WatchTogether, seat.open);
-        seat.anchor = anchor;
-        if seat.open {
-            seat.refresh(cx);
-        }
-        cx.notify();
-    });
-    cx.refresh_windows();
+/// Une page d'avant l'app : on n'y a pas encore choisi qui regarde. Rien du groupe ne s'y montre.
+pub(crate) fn before_the_app(path: &str) -> bool {
+    ["/who-is-watching", "/login", "/register"].iter().any(|page| {
+        path.strip_prefix(page)
+            .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+    })
+}
+
+/// La séance telle que le moteur la dit.
+pub(crate) fn seat_view(cx: &App) -> Option<WtSessionView> {
+    cx.try_global::<SeatHandle>()?.0.read(cx).view.clone()
+}
+
+/// Le visage d'un membre (sa photo comprise) ; quelqu'un qui n'est plus là : son initiale.
+pub(crate) fn face_of(user_id: &str, username: &str, cx: &App) -> WtAvatarFace {
+    cx.try_global::<SeatHandle>()
+        .and_then(|handle| {
+            let view = handle.0.read(cx).view.as_ref()?;
+            let rank = view.member_rows.iter().position(|row| row.member.user_id == user_id)?;
+            view.member_faces.get(rank).cloned()
+        })
+        .unwrap_or_else(|| WtAvatarFace::of(username))
+}
+
+/// Une petite phrase, en retrait.
+pub(crate) fn rows_note(said: String) -> Div {
+    div()
+        .text_size(px(14.0))
+        .line_height(px(21.0))
+        .text_color(theme::palette().text_tertiary)
+        .child(said)
 }
 
 /// Watch Together existe-t-il pour ce compte ici ? (Serveur ou direct : `watchTogether.session`.)
@@ -156,18 +160,13 @@ impl Seat {
         let mut seat = Self {
             view: None,
             chat: None,
-            open: false,
-            anchor: None,
             busy: false,
             opened: false,
             inbox_seen: Default::default(),
             elsewhere_dismissed: None,
             _session: session::observe(cx, |seat: &mut Seat, cx| seat.session_changed(cx)),
-            // Une navigation ferme le panneau (le calque de la référence suit la page).
             _route: route::observe(cx, |seat: &mut Seat, cx| {
-                if seat.open {
-                    seat.close(cx);
-                }
+                page::follow_route(cx);
                 // De retour à l'accueil : une invitation en attente s'y présente.
                 seat.consider_inbox(cx);
             }),
@@ -190,8 +189,6 @@ impl Seat {
         }
         if !available(cx) {
             self.view = None;
-            self.open = false;
-            bar::set_open(cx, BarAction::WatchTogether, false);
             self.opened = false;
             cx.notify();
             return;
@@ -249,13 +246,6 @@ impl Seat {
         self.ask(WatchTogetherIntent::SessionView, cx);
     }
 
-    pub(crate) fn close(&mut self, cx: &mut Context<Self>) {
-        self.open = false;
-        bar::set_open(cx, BarAction::WatchTogether, false);
-        cx.notify();
-        cx.refresh_windows();
-    }
-
     /// Un geste de séance ; la vue revient par la réponse (ou l'évènement `session`). Un refus :
     /// l'avis « Une erreur est survenue » (`errorGeneric`).
     pub(crate) fn ask(&mut self, intent: WatchTogetherIntent, cx: &mut Context<Self>) {
@@ -279,8 +269,8 @@ impl Seat {
                         seat.consider_inbox(cx);
                     }
                     Ok(_) if created => {
-                        seat.close(cx);
-                        room::open(cx.entity(), room::View::Room { fresh: true }, cx);
+                        toast::show(cx, t!("watchTogether:roomReady"));
+                        page::open(cx);
                     }
                     Ok(_) => {}
                     Err(_) => toast::show(cx, i18n::tr(refused)),
@@ -292,8 +282,17 @@ impl Seat {
     }
 }
 
-impl Render for Seat {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        panel::render(self, window, cx)
+#[cfg(test)]
+mod tests {
+    use super::before_the_app;
+
+    #[test]
+    fn nothing_of_the_group_shows_before_a_profile_is_chosen() {
+        for path in ["/who-is-watching", "/login", "/register", "/register/abc"] {
+            assert!(before_the_app(path), "{path}");
+        }
+        for path in ["/", "/octave", "/watch-together", "/registered"] {
+            assert!(!before_the_app(path), "{path}");
+        }
     }
 }

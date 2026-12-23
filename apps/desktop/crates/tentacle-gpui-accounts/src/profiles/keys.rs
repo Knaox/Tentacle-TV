@@ -1,5 +1,5 @@
-//! Le CLAVIER de « Qui regarde ? » : les flèches parcourent les tuiles (`rowKeys.ts`), Entrée
-//! ouvre celle du focus ; sur le pavé, les chiffres se tapent, ⌫ efface, Échap revient (`pinKeys.ts`).
+//! Le CLAVIER de « Qui regarde ? » : les flèches parcourent les profils (la première désigne celui du
+//! moment, sa colonne s'ouvre), Entrée l'ouvre ; sur le pavé, les chiffres se tapent, ⌫ efface, Échap revient (`pinKeys.ts`).
 use gpui::{Context, KeyDownEvent};
 
 use super::screen::WhoIsWatching;
