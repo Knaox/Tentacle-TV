@@ -9,7 +9,8 @@ use tentacle_gpui_kit::paint::frost::Grade;
 use tentacle_gpui_kit::theme::{self, ThemeMode};
 use tentacle_gpui_kit::{connectivity, i18n, route};
 
-use super::row::HEIGHT;
+use super::row::height;
+use super::state::dense;
 use super::{Column, toggle_thin};
 use crate::nav_places::{self, place};
 
@@ -183,7 +184,7 @@ fn mode(thin: bool, cx: &App) -> Option<Div> {
             .focus_visible(|style| style.shadow(tentacle_gpui_kit::focus::ring_shadow()))
             .relative()
             .child(place(id))
-            .h(px(34.0))
+            .h(px(if dense() { 28.0 } else { 34.0 }))
             .flex()
             // Deux moitiés égales, quel que soit le mot.
             .map(|side| {
@@ -237,7 +238,7 @@ fn mode(thin: bool, cx: &App) -> Option<Div> {
             .when(thin, |mode| mode.flex_col())
             .gap(px(3.0))
             .p(px(3.0))
-            .mb(px(10.0))
+            .mb(px(if dense() { 6.0 } else { 10.0 }))
             .rounded(px(13.0))
             .bg(if light {
                 p.fill_soft
@@ -260,8 +261,8 @@ fn search(thin: bool) -> Stateful<Div> {
         .relative()
         .child(place("nav-search"))
         .w_full()
-        .h(px(HEIGHT))
-        .mb(px(8.0))
+        .h(px(height()))
+        .mb(px(if dense() { 4.0 } else { 8.0 }))
         .flex()
         .flex_none()
         .items_center()
