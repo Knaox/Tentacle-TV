@@ -4,7 +4,7 @@ import type { RNStorageAdapter } from "../storage/RNStorageAdapter";
 const mocks = vi.hoisted(() => ({
   nativeCoreDoor: vi.fn(),
   provideCoreDoor: vi.fn(async (door: unknown) => door),
-  startCoreSession: vi.fn(async () => null),
+  configureCoreSession: vi.fn(),
   sessionKeyWritten: vi.fn(),
   setCoreLanguage: vi.fn(),
   onLanguage: vi.fn(),
@@ -17,7 +17,10 @@ vi.mock("@tentacle-tv/shared", () => ({ i18n: { language: "fr", on: mocks.onLang
 vi.mock("@tentacle-tv/api-client", () => ({
   coreHostStorage: (storage: unknown) => storage,
   provideCoreDoor: mocks.provideCoreDoor,
-  startCoreSession: mocks.startCoreSession,
+  configureCoreSession: mocks.configureCoreSession,
+  startCoreSession: () => {
+    throw new Error("le démarrage n'ouvre pas la session du moteur");
+  },
   sessionKeyWritten: mocks.sessionKeyWritten,
   setCoreLanguage: mocks.setCoreLanguage,
 }));
@@ -39,7 +42,7 @@ describe("le démarrage du moteur dans l'app", () => {
     const { bootCore } = await import("./coreBoot");
     expect(() => bootCore(storage())).not.toThrow();
     expect(warn).toHaveBeenCalledWith("[coeur] pas démarré (TypeError)");
-    expect(mocks.startCoreSession).not.toHaveBeenCalled();
+    expect(mocks.configureCoreSession).not.toHaveBeenCalled();
     warn.mockRestore();
   });
 
@@ -49,11 +52,11 @@ describe("le démarrage du moteur dans l'app", () => {
     const { bootCore } = await import("./coreBoot");
     bootCore(app);
     expect(mocks.provideCoreDoor).toHaveBeenCalledWith(null);
-    expect(mocks.startCoreSession).not.toHaveBeenCalled();
+    expect(mocks.configureCoreSession).not.toHaveBeenCalled();
     expect(app.onWrite).not.toHaveBeenCalled();
   });
 
-  it("démarre une fois, relit la session, puis suit ce que l'app écrit et la langue", async () => {
+  it("démarre une fois, SANS ouvrir de session, prêt à suivre celle de l'app et la langue", async () => {
     mocks.nativeCoreDoor.mockReturnValue({});
     const app = storage();
     const { bootCore } = await import("./coreBoot");
@@ -63,7 +66,7 @@ describe("le démarrage du moteur dans l'app", () => {
     expect(mocks.nativeCoreDoor.mock.calls[0]![0].device).toMatchObject({
       platform: "mobile", deviceName: "Tentacle-iOS", clientName: "Tentacle TV - Mobile",
     });
-    expect(mocks.startCoreSession).toHaveBeenCalledWith({ language: "fr" });
+    expect(mocks.configureCoreSession).toHaveBeenCalledWith({ language: "fr" });
     expect(app.onWrite).toHaveBeenCalledWith(mocks.sessionKeyWritten);
     expect(mocks.onLanguage).toHaveBeenCalledWith("languageChanged", mocks.setCoreLanguage);
   });

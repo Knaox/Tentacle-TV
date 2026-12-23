@@ -6,12 +6,16 @@
  * retrouverait pas la session). Rien ne l'attend et rien n'en dépend : aucun écran n'est branché sur
  * lui. Un moteur absent de ce binaire ou qui ne démarre pas laisse l'app telle qu'elle est.
  *
+ * ⚠️ Le moteur démarre SANS SESSION : il ne lit aucune clé et n'envoie aucune requête tant que personne
+ * ne s'en sert. Le premier écran branché appellera `startCoreSession()` (api-client) ; alors seulement
+ * il relit la session, interroge le serveur et suit ce que l'app écrit.
+ *
  * Ce que l'app prête au moteur, rendu par le JavaScript en attendant que le natif s'en charge : son
  * stockage (les clés `tentacle_*`), le coffre de la plateforme, l'identité qu'elle annonce à
  * Jellyfin, et le classement des textes (`Intl.Collator`, dans la porte).
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { coreHostStorage, provideCoreDoor, sessionKeyWritten, setCoreLanguage, startCoreSession } from "@tentacle-tv/api-client";
+import { configureCoreSession, coreHostStorage, provideCoreDoor, sessionKeyWritten, setCoreLanguage } from "@tentacle-tv/api-client";
 import { nativeCoreDoor, nativeVault } from "@tentacle-tv/core-native";
 import { i18n } from "@tentacle-tv/shared";
 import type { RNStorageAdapter } from "../storage/RNStorageAdapter";
@@ -31,8 +35,8 @@ function boot(appStorage: RNStorageAdapter): void {
     if (__DEV__) console.log(`[coeur] ${started ? "démarré" : door ? "en échec" : "absent de ce binaire"}`);
   });
   if (!door) return;
-  // La session laissée par le lancement précédent, puis celle que l'app écrira (connexion, profil).
-  void startCoreSession({ language: i18n.language });
+  // De quoi ouvrir la session du moteur le jour où un écran la demande, au pas de celle de l'app.
+  configureCoreSession({ language: i18n.language });
   appStorage.onWrite(sessionKeyWritten);
   i18n.on("languageChanged", setCoreLanguage);
   // Le banc de la porte : jamais dans l'app livrée, l'adresse se pose à la construction (`coreBench.ts`).

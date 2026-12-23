@@ -2,8 +2,10 @@
 
 <!--
   Sauvegarde automatique, Android 11 et avant. Les préférences partagées sont
-  gardées (sauf le SecureStore, comme chez expo-secure-store) ; les titres
-  hors ligne (`files/offline`) sont ÉCARTÉS : ils se re-transfèrent depuis
+  gardées, sauf les deux coffres : le SecureStore (comme chez expo-secure-store)
+  et celui du moteur Rust (`tentacle_core_vault`, `packages/core-native`). Leur
+  clé vit dans le Keystore et ne voyage pas : restaurés sur un autre appareil,
+  ils seraient illisibles pour toujours. Les titres hors ligne (`files/offline`) sont ÉCARTÉS : ils se re-transfèrent depuis
   le serveur et dépasseraient de toute façon le quota de 25 Mio.
 
   L'écart ne se DÉCLARE pas : dès qu'un `<include>` paraît, seul ce qu'il
@@ -15,4 +17,5 @@
 <full-backup-content>
   <include domain="sharedpref" path="."/>
   <exclude domain="sharedpref" path="SecureStore"/>
+  <exclude domain="sharedpref" path="tentacle_core_vault"/>
 </full-backup-content>

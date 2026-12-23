@@ -9,7 +9,10 @@
  * (`session/changed`).
  *
  * - `startCoreSession` : réglages (adresse du serveur pour le web, langue) puis
- *   première relecture ;
+ *   première relecture. AVANT cet appel, le cœur ne lit rien et ne demande rien
+ *   au réseau, quoi que l'app écrive : une session relue lui fait interroger le
+ *   serveur, et sonder les adresses directes de Jellyfin tant qu'aucune ne
+ *   répond — à n'allumer que si quelqu'un s'en sert ;
  * - `coreHostStorage` : le stockage de l'app tel que le cœur le voit — ses
  *   propres écritures ne provoquent pas de relecture ;
  * - `sessionKeyWritten` / `onUserChange` : l'app a écrit → une relecture,
@@ -43,6 +46,8 @@ export interface CoreSessionSettings {
 let view: SessionView | null = null;
 const listeners = new Set<() => void>();
 
+/** Quelqu'un se sert-il de la session du cœur ? Tant que non, il n'en tient aucune. */
+let started = false;
 let settings: CoreSessionSettings = {};
 let settingsSent = true;
 let running: Promise<SessionView | null> | null = null;
@@ -104,6 +109,7 @@ export function configureCoreSession(next: CoreSessionSettings): void {
 
 /** Au démarrage de l'app, une fois la porte remise : les réglages, puis la session laissée par le lancement précédent. */
 export function startCoreSession(initial: CoreSessionSettings = {}): Promise<SessionView | null> {
+  started = true;
   configureCoreSession(initial);
   return restoreCoreSession();
 }
@@ -111,6 +117,7 @@ export function startCoreSession(initial: CoreSessionSettings = {}): Promise<Ses
 /** La langue de l'interface a changé : le cœur l'apprend, sans relire la session. */
 export function setCoreLanguage(language: string): void {
   settings = { ...settings, language };
+  if (!started) return;
   void whenCoreDoorSettled().then((door) => {
     if (door) void askCore(door, { domain: "session", type: "configure", serverUrl: null, language, requestTimeoutMs: null, offline: null });
   });
@@ -118,7 +125,7 @@ export function setCoreLanguage(language: string): void {
 
 /** L'app a écrit `key` dans son stockage : si c'est une clé de session, et pas une écriture du cœur, il la relit. */
 export function sessionKeyWritten(key: string): void {
-  if (coreWrites > 0 || !CORE_SESSION_KEYS.has(key) || scheduled) return;
+  if (!started || coreWrites > 0 || !CORE_SESSION_KEYS.has(key) || scheduled) return;
   scheduled = setTimeout(() => {
     scheduled = null;
     void restoreCoreSession();
@@ -144,17 +151,19 @@ export function coreHostStorage(storage: HostStorage): HostStorage {
 
 // Le compte a changé côté TypeScript (connexion, déconnexion, profil) : le cœur relit.
 onUserChange(() => {
-  if (coreWrites === 0) void restoreCoreSession();
+  if (started && coreWrites === 0) void restoreCoreSession();
 });
 
-// Ce que le cœur dit de la session : la vue suit, et une session qu'IL ferme est dite à l'app.
+// Ce que le cœur dit de la session : la vue suit. Une session DIRECTE qu'il ferme est dite à l'app — il
+// l'avait ouverte. Celle d'un serveur Tentacle appartient à l'app, qui a ses propres verdicts
+// (`useAuthRefresh`) : deux 401 du cœur ne déconnectent personne.
 // La route vers Jellyfin, elle, est tenue à part (`jellyfinRouteSync.ts`).
 onCoreDoorReady((door) => {
   attachJellyfinRoute(door);
   door.subscribe((event) => {
     if (event.domain !== "session") return;
     if (event.type === "changed") setView(event.session);
-    if (event.type === "expired") notifyUserChange();
+    if (event.type === "expired" && view?.mode === "direct") notifyUserChange();
   });
 });
 
