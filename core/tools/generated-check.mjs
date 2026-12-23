@@ -2,18 +2,22 @@
 // La GARDE des types générés (`packages/core/src/generated/`).
 //
 // ts-rs écrit UN fichier par type, à son NOM : `<Nom>.ts`. Le nom est donc
-// global au cœur, et deux pièges ne se voient pas à la compilation :
+// global au cœur, et trois pièges ne se voient pas à la compilation :
 //
 //   1. deux types de même nom, dans deux domaines : le dernier écrit écrase
 //      l'autre, et un client lit le mauvais ;
 //   2. un type renommé ou retiré : son ancien fichier reste dans le dépôt, et
-//      un client peut continuer de l'importer.
+//      un client peut continuer de l'importer ;
+//   3. un Rust commité sans ses types : le client compile contre une forme que
+//      le moteur ne rend plus (le contenu se compare, pas seulement les noms).
 //
-//   node core/tools/generated-check.mjs      # après `cargo test` (check.sh l'appelle)
+//   node core/tools/generated-check.mjs      # `check.sh` et `quality.yml` l'appellent
+//
+// Il écrit les types d'aujourd'hui dans un dossier à part : le dépôt n'est pas touché.
 //
 // Sort en erreur en nommant les types (et leurs modules) ou les fichiers.
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -75,13 +79,24 @@ try {
 
   // 2. Tout fichier du dépôt que le Rust ne produit plus n'a plus de type.
   const current = new Set(produced);
-  const orphans = typeFiles(generated).filter((file) => !current.has(file));
+  const orphans = (existsSync(generated) ? typeFiles(generated) : []).filter((file) => !current.has(file));
   if (orphans.length > 0) {
     console.error("Fichiers générés que plus aucun type ne produit (git rm, et corriger qui les importe) :");
     for (const file of orphans) console.error(`  packages/core/src/generated/${file}`);
     process.exit(1);
   }
-  console.log(`types générés : ${exported} types exportés, ${produced.length} fichiers, aucun doublon, aucun orphelin.`);
+
+  // 3. Un type nouveau ou changé dont le fichier n'a pas suivi. Les fins de ligne ne
+  //    comptent pas (un checkout de Windows peut les réécrire).
+  const text = (directory, file) => readFileSync(join(directory, file), "utf8").replaceAll("\r\n", "\n");
+  const missing = produced.filter((file) => !existsSync(join(generated, file)));
+  const stale = produced.filter((file) => existsSync(join(generated, file)) && text(generated, file) !== text(fresh, file));
+  if (missing.length + stale.length > 0) {
+    console.error("Types générés en retard sur le Rust (`cargo test -p tentacle-core export_bindings_`, puis les commiter) :");
+    for (const file of missing) console.error(`  packages/core/src/generated/${file} : absent`);
+    for (const file of stale) console.error(`  packages/core/src/generated/${file} : périmé`);
+    process.exitCode = 1;
+  } else console.log(`types générés : ${exported} types exportés, ${produced.length} fichiers, aucun doublon, aucun orphelin, tous à jour.`);
 } finally {
   rmSync(fresh, { recursive: true, force: true });
 }
