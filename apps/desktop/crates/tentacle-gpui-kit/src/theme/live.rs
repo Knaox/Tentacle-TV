@@ -1,6 +1,5 @@
-//! LA PEAU EN COURS et le passage de l'une à l'autre : le thème au repos, le film qui l'éclaire, ce
-//! que l'utilisateur veut qu'il se passe entre eux. `palette()` rend le résultat à toute l'app sans
-//! qu'aucun écran ne le sache.
+//! LA PEAU EN COURS et le passage de l'une à l'autre : le thème au repos, le film qui l'éclaire, ce que
+//! l'utilisateur veut entre eux. `palette()` rend le résultat à toute l'app, aucun écran ne le sait.
 //!
 //! Le passage dure 700 ms, en `ease-out`, par le plus court chemin des teintes, et repart de ce qui
 //! est À L'ÉCRAN quand on l'interrompt. La racine le mène (`drive`) : une image complète seulement

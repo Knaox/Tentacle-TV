@@ -182,3 +182,20 @@ fn what_lies_on_a_video_is_never_violet() {
         }
     }
 }
+
+/// Un dégradé en ligne droite ne traverse jamais le gris, quel que soit le film.
+#[test]
+fn a_straight_gradient_never_goes_through_grey() {
+    use super::oklch::lch;
+    for hue in (0..360).step_by(10) {
+        let film = Skin::new(hue as f32, 0.06, hue as f32, 0.16, 0.8);
+        let (start, end) = Action::blend(Skin::BRAND, Some(film)).straight();
+        let middle = gpui::Rgba {
+            r: (start.r + end.r) / 2.0,
+            g: (start.g + end.g) / 2.0,
+            b: (start.b + end.b) / 2.0,
+            a: 1.0,
+        };
+        assert!(lch(middle).chroma > 0.09, "{hue}° : {:.3}", lch(middle).chroma);
+    }
+}

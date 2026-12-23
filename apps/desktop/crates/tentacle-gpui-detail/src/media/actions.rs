@@ -49,7 +49,7 @@ fn play_pill(
         .h(px(52.0))
         .px(px(26.0))
         .rounded(theme::RADIUS_PILL)
-        .bg(theme::cta_brand_gradient())
+        .child(tentacle_gpui_kit::paint::action_fill::action_fill(theme::RADIUS_PILL))
         .text_color(ink)
         .cursor_pointer()
         .active(|style| {

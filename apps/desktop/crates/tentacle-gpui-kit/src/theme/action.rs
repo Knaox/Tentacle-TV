@@ -80,6 +80,20 @@ impl Action {
         }
     }
 
+    /// Les deux bouts d'un dégradé en LIGNE DROITE (celui de GPUI : deux arrêts, pas de teintes). Du violet
+    /// à l'ambre, la ligne traverse un gris-brun : on s'arrête en chemin, là où elle reste vive. Le
+    /// dégradé entier : `paint::action_fill`.
+    pub fn straight(self) -> (Rgba, Rgba) {
+        const REACH: f32 = 80.0;
+        let (from, to) = (lch(self.start), lch(self.end));
+        let span = turn(from.hue, to.hue).abs();
+        if from.chroma < 0.02 || to.chroma < 0.02 || span <= REACH {
+            (self.start, self.end)
+        } else {
+            (self.start, self.at(REACH / span))
+        }
+    }
+
     /// Un aplat de la couleur vive (« Prendre ses couleurs », et sur une vidéo).
     pub(super) fn solid(skin: Skin, light: bool) -> Self {
         let key = skin.key(light);

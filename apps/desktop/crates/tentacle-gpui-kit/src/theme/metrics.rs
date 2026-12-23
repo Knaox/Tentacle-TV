@@ -88,24 +88,14 @@ impl GradientToken {
 /// Le dégradé de l'action principale : du violet (de la teinte du thème) à la couleur du film à
 /// l'écran ; sans film, violet → rose. Le bouton du kit le peint mieux (`paint::action_fill`).
 pub fn cta_brand_gradient() -> Background {
-    let action = super::action();
-    linear_gradient(
-        112.0,
-        linear_color_stop(action.start, 0.0),
-        linear_color_stop(action.end, 1.0),
-    )
-    .color_space(ColorSpace::Oklab)
+    let (start, end) = super::action().straight();
+    linear_gradient(112.0, linear_color_stop(start, 0.0), linear_color_stop(end, 1.0)).color_space(ColorSpace::Oklab)
 }
 
 /// La jauge de progression : les mêmes deux bouts, de gauche à droite.
 pub fn gauge_gradient() -> Background {
-    let action = super::action();
-    linear_gradient(
-        90.0,
-        linear_color_stop(action.start, 0.0),
-        linear_color_stop(action.end, 1.0),
-    )
-    .color_space(ColorSpace::Oklab)
+    let (start, end) = super::action().straight();
+    linear_gradient(90.0, linear_color_stop(start, 0.0), linear_color_stop(end, 1.0)).color_space(ColorSpace::Oklab)
 }
 
 /// `.nav.on` : l'entrée COURANTE d'une navigation (la colonne, les rubriques des réglages) — le dégradé
