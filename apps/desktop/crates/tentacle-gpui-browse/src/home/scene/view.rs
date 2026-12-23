@@ -51,6 +51,10 @@ impl Render for Scene {
                 decor.show(url, cx);
             }
         });
+        // Loin au-dessus de l'écran : sa place seule, ses couleurs restent.
+        if page::scroll_top(cx) > self.height + px(200.0) {
+            return div().w(full.width).h(full.height).flex_none().into_any_element();
+        }
         self.arm(cx);
         let entry = self.entry(window);
         let scene = cx.entity();

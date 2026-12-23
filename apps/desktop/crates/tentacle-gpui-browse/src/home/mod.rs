@@ -1,6 +1,7 @@
 //! L'ACCUEIL (`/`) : LA SCÈNE (la bannière et « Reprendre » n'en font qu'une, `scene/`), puis les rangées
 //! dans l'ordre du moteur (les derniers ajouts de chaque bibliothèque, Ma liste…). La page entière vient du
 //! moteur (`homePage`) ; chaque rangée lit ses cartes. Le décor de la scène passe SOUS la colonne.
+mod far;
 mod mirror;
 mod row;
 mod scene;
@@ -59,6 +60,8 @@ pub struct HomePage {
     early_rows: Resource<HomeRowsModel>,
     /// Les rangées montées pour la page connue (clé de la rangée, sa vue).
     rows: Vec<(String, Entity<HomeRow>)>,
+    /// Où est chacune dans la page : loin de l'écran, elle ne se dessine pas (`far`).
+    far: far::FarRows,
     scene: Entity<Scene>,
     _scene: Subscription,
     scroll: ScrollHandle,
@@ -88,6 +91,7 @@ impl HomePage {
                 home_rows,
             ),
             rows: Vec::new(),
+            far: Default::default(),
             // La scène sait seule si elle a de quoi se montrer : la page se redessine avec elle.
             _scene: cx.observe(&scene, |_, _, cx| cx.notify()),
             scene,
@@ -203,7 +207,7 @@ impl HomePage {
                 .pt(top)
                 .pb(px(96.0))
                 .children(skeletons)
-                .children(self.rows.iter().map(|(_, row)| row.clone())),
+                .children(self.rows.iter().map(|(key, row)| self.far.row(key, row, window, cx))),
         )
     }
 }

@@ -1,5 +1,5 @@
 //! Le PLATEAU d'actions d'une carte — `CardActionTray.tsx`, `CardTrayParts.tsx`,
-//! `CardTrayPrimaryButton.tsx` : une capsule sombre, dans l'ordre du modèle partagé (rendu par le
+//! `CardTrayPrimaryButton.tsx` : des ronds sur le voile de l'affiche, dans l'ordre du modèle partagé (rendu par le
 //! MOTEUR, `CardOverlay`) — « Lire » discret ou « Demander » en tête, puis Ma liste → favori →
 //! vu, puis les extras (hors ligne, fiche, « Ne plus me proposer »). Rien n'est décidé ici.
 use gpui::{App, ClickEvent, Div, Rgba, SharedString, Stateful, Window, div, prelude::*};
@@ -12,14 +12,12 @@ use super::tray_button::{Look, Tone, tray_button};
 use crate::theme;
 use crate::{Icon, i18n};
 
-/// La taille des boutons : `sm` sur une affiche (28 / 14), `md` dans le coin d'une vignette
-/// (32 / 16), `preview` dans la mini-carte d'aperçu (34 / 17, `previewActions.css`).
+/// La taille des ronds : `Sm` sur une affiche (28 / 14), `Md` dans le coin d'une vignette (32 / 16).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum TraySize {
     Sm,
     #[default]
     Md,
-    Preview,
 }
 
 impl TraySize {
@@ -27,7 +25,6 @@ impl TraySize {
         match self {
             Self::Sm => 28.0,
             Self::Md => 32.0,
-            Self::Preview => 34.0,
         }
     }
 
@@ -35,7 +32,6 @@ impl TraySize {
         match self {
             Self::Sm => 14.0,
             Self::Md => 16.0,
-            Self::Preview => 17.0,
         }
     }
 }
