@@ -5,9 +5,10 @@ import type { DiscoveryPeopleIntent } from "./DiscoveryPeopleIntent";
 import type { DiscoveryPreviewIntent } from "./DiscoveryPreviewIntent";
 import type { DiscoveryRecoIntent } from "./DiscoveryRecoIntent";
 import type { DiscoveryRefineIntent } from "./DiscoveryRefineIntent";
+import type { DiscoveryScreenIntent } from "./DiscoveryScreenIntent";
 import type { DiscoveryTrailersIntent } from "./DiscoveryTrailersIntent";
 
 /**
  * Ce qu'un client demande à ce domaine.
  */
-export type DiscoveryIntent = DiscoveryRecoIntent | DiscoveryAdditionsIntent | DiscoveryPreviewIntent | DiscoveryRefineIntent | DiscoveryTrailersIntent | DiscoveryColdIntent | DiscoveryPeopleIntent;
+export type DiscoveryIntent = DiscoveryRecoIntent | DiscoveryAdditionsIntent | DiscoveryPreviewIntent | DiscoveryRefineIntent | DiscoveryTrailersIntent | DiscoveryColdIntent | DiscoveryPeopleIntent | DiscoveryScreenIntent;

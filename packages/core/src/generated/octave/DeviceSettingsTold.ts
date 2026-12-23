@@ -23,6 +23,10 @@ albumSort: string,
  */
 introSeen: boolean, 
 /**
+ * « Lecture continue » : à la fin d'une file, des titres suggérés s'enchaînent.
+ */
+continuous: boolean, 
+/**
  * La dernière playlist où l'on a ajouté un titre (la cible du « + »), ou rien.
  */
 lastPlaylist: string | null, 

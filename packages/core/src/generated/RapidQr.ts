@@ -12,4 +12,8 @@ size: number,
  * Les lignes, de haut en bas ; chacune a `size` signes, `1` = module noir,
  * `0` = blanc. Autour, une marge blanche de `RAPID_QR_QUIET_ZONE` modules.
  */
-rows: Array<string>, };
+rows: Array<string>, 
+/**
+ * La marge blanche à dessiner autour, en modules (`RAPID_QR_QUIET_ZONE`).
+ */
+quietZone: number, };

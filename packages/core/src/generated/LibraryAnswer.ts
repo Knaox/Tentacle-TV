@@ -12,6 +12,7 @@ import type { HeroAnswer } from "./HeroAnswer";
 import type { HomeAnswer } from "./HomeAnswer";
 import type { LibraryBrowseAnswer } from "./LibraryBrowseAnswer";
 import type { LibraryFicheAnswer } from "./LibraryFicheAnswer";
+import type { LibraryScreenAnswer } from "./LibraryScreenAnswer";
 import type { LiveAnswer } from "./LiveAnswer";
 import type { LiveSessionAnswer } from "./LiveSessionAnswer";
 import type { NavBarAnswer } from "./NavBarAnswer";
@@ -25,4 +26,4 @@ import type { WhatsNewAnswer } from "./WhatsNewAnswer";
 /**
  * Ce que ce domaine répond — une variante par intention, du MÊME `type`.
  */
-export type LibraryAnswer = AccountAnswer | CardsAnswer | CatalogAnswer | CollectionAnswer | DetailAnswer | GroupsAnswer | HealthAnswer | HeroAnswer | HomeAnswer | LiveAnswer | LiveSessionAnswer | CardsAnswerRemote | RemoteDataAnswer | RemoteHomeAnswer | SearchAnswer | PersonalAnswer | SearchQueryAnswer | LibraryFicheAnswer | DeletionAnswer | LibraryBrowseAnswer | WhatsNewAnswer | NavBarAnswer;
+export type LibraryAnswer = AccountAnswer | CardsAnswer | CatalogAnswer | CollectionAnswer | DetailAnswer | GroupsAnswer | HealthAnswer | HeroAnswer | HomeAnswer | LiveAnswer | LiveSessionAnswer | CardsAnswerRemote | RemoteDataAnswer | RemoteHomeAnswer | SearchAnswer | PersonalAnswer | SearchQueryAnswer | LibraryFicheAnswer | DeletionAnswer | LibraryBrowseAnswer | WhatsNewAnswer | NavBarAnswer | LibraryScreenAnswer;

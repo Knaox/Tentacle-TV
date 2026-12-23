@@ -2,6 +2,7 @@
 import type { AccessIntent } from "./AccessIntent";
 import type { AccountActionIntent } from "./AccountActionIntent";
 import type { AccountPrefsIntent } from "./AccountPrefsIntent";
+import type { AccountsScreenIntent } from "./AccountsScreenIntent";
 import type { ApproveCodeIntent } from "./ApproveCodeIntent";
 import type { AvatarsIntent } from "./AvatarsIntent";
 import type { DirectAccountsIntent } from "./DirectAccountsIntent";
@@ -18,4 +19,4 @@ import type { UserRightsIntent } from "./UserRightsIntent";
 /**
  * Ce qu'un client demande à ce domaine.
  */
-export type AccountsIntent = DirectAccountsIntent | AccountPrefsIntent | RailIntent | AvatarsIntent | AccessIntent | UserRightsIntent | SettingsCatalogIntent | SettingScopesIntent | SettingsHereIntent | ApproveCodeIntent | SignupIntent | PlaybackPrefsIntent | AccountActionIntent | HomeRowsIntent | LibraryPrefsIntent;
+export type AccountsIntent = DirectAccountsIntent | AccountPrefsIntent | RailIntent | AvatarsIntent | AccessIntent | UserRightsIntent | SettingsCatalogIntent | SettingScopesIntent | SettingsHereIntent | ApproveCodeIntent | SignupIntent | PlaybackPrefsIntent | AccountActionIntent | HomeRowsIntent | LibraryPrefsIntent | AccountsScreenIntent;

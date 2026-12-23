@@ -3,6 +3,7 @@ import type { AdminFamiliesIntent } from "./AdminFamiliesIntent";
 import type { DirectFamilyIntent } from "./DirectFamilyIntent";
 import type { FamilyClientIntent } from "./FamilyClientIntent";
 import type { FamilyRulesIntent } from "./FamilyRulesIntent";
+import type { FamilyScreenIntent } from "./FamilyScreenIntent";
 import type { FamilyServerIntent } from "./FamilyServerIntent";
 import type { FamilySessionIntent } from "./FamilySessionIntent";
 
@@ -10,4 +11,4 @@ import type { FamilySessionIntent } from "./FamilySessionIntent";
  * Ce qu'un client demande à ce domaine. Chaque groupe est en boîte : une
  * intention lourde ne doit pas grossir toutes les autres (ni la porte).
  */
-export type FamilyIntent = FamilyRulesIntent | FamilySessionIntent | FamilyClientIntent | DirectFamilyIntent | FamilyServerIntent | AdminFamiliesIntent;
+export type FamilyIntent = FamilyRulesIntent | FamilySessionIntent | FamilyClientIntent | DirectFamilyIntent | FamilyServerIntent | AdminFamiliesIntent | FamilyScreenIntent;

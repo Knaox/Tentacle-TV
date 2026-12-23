@@ -6,9 +6,11 @@ import type { PlaybackOpenAnswer } from "./PlaybackOpenAnswer";
 import type { PlaybackOutageAnswer } from "./PlaybackOutageAnswer";
 import type { PlaybackOverlayAnswer } from "./PlaybackOverlayAnswer";
 import type { PlaybackPlanAnswer } from "./PlaybackPlanAnswer";
+import type { PlaybackProblemsAnswer } from "./PlaybackProblemsAnswer";
 import type { PlaybackQualityAnswer } from "./PlaybackQualityAnswer";
 import type { PlaybackRecoveryAnswer } from "./PlaybackRecoveryAnswer";
 import type { PlaybackReportsAnswer } from "./PlaybackReportsAnswer";
+import type { PlaybackScreenAnswer } from "./PlaybackScreenAnswer";
 import type { PlaybackSegmentsAnswer } from "./PlaybackSegmentsAnswer";
 import type { PlaybackSegmentsLoadAnswer } from "./PlaybackSegmentsLoadAnswer";
 import type { PlaybackStillWatchingAnswer } from "./PlaybackStillWatchingAnswer";
@@ -19,4 +21,4 @@ import type { PlaybackWatchAnswer } from "./PlaybackWatchAnswer";
 /**
  * Ce que ce domaine répond — une variante par intention, du MÊME `type`.
  */
-export type PlaybackAnswer = PlaybackPlanAnswer | PlaybackDeviceAnswer | PlaybackSegmentsAnswer | PlaybackQualityAnswer | PlaybackRecoveryAnswer | PlaybackTracksAnswer | PlaybackTrackingAnswer | PlaybackReportsAnswer | PlaybackSegmentsLoadAnswer | PlaybackOutageAnswer | PlaybackStillWatchingAnswer | PlaybackBitrateAnswer | PlaybackOverlayAnswer | PlaybackOpenAnswer | PlaybackAddressAnswer | PlaybackWatchAnswer;
+export type PlaybackAnswer = PlaybackPlanAnswer | PlaybackDeviceAnswer | PlaybackSegmentsAnswer | PlaybackQualityAnswer | PlaybackRecoveryAnswer | PlaybackTracksAnswer | PlaybackTrackingAnswer | PlaybackReportsAnswer | PlaybackSegmentsLoadAnswer | PlaybackOutageAnswer | PlaybackStillWatchingAnswer | PlaybackBitrateAnswer | PlaybackOverlayAnswer | PlaybackOpenAnswer | PlaybackAddressAnswer | PlaybackWatchAnswer | PlaybackProblemsAnswer | PlaybackScreenAnswer;

@@ -18,10 +18,11 @@ import type { ProbeAnswer } from "./ProbeAnswer";
 import type { RapidAnswer } from "./RapidAnswer";
 import type { SessionAnswer } from "./SessionAnswer";
 import type { SetupAnswer } from "./SetupAnswer";
+import type { TextAnswer } from "./TextAnswer";
 import type { TvServerAnswer } from "./TvServerAnswer";
 import type { WatchTogetherAnswer } from "./WatchTogetherAnswer";
 
 /**
  * Ce que le cœur répond à une intention acceptée.
  */
-export type Answer = { "domain": "capabilities" } & CapabilitiesAnswer | { "domain": "session" } & SessionAnswer | { "domain": "library" } & LibraryAnswer | { "domain": "playback" } & PlaybackAnswer | { "domain": "offline" } & OfflineAnswer | { "domain": "accounts" } & AccountsAnswer | { "domain": "family" } & FamilyAnswer | { "domain": "discovery" } & DiscoveryAnswer | { "domain": "watchTogether" } & WatchTogetherAnswer | { "domain": "extensions" } & ExtensionsAnswer | { "domain": "octave" } & OctaveAnswer | { "domain": "probe" } & ProbeAnswer | { "domain": "host" } & HostAnswer | { "domain": "connect" } & ConnectAnswer | { "domain": "tvServer" } & TvServerAnswer | { "domain": "connectivity" } & ConnectivityAnswer | { "domain": "community" } & CommunityAnswer | { "domain": "admin" } & AdminAnswer | { "domain": "setup" } & SetupAnswer | { "domain": "appUpdate" } & AppUpdateAnswer | { "domain": "rapid" } & RapidAnswer;
+export type Answer = { "domain": "capabilities" } & CapabilitiesAnswer | { "domain": "session" } & SessionAnswer | { "domain": "library" } & LibraryAnswer | { "domain": "playback" } & PlaybackAnswer | { "domain": "offline" } & OfflineAnswer | { "domain": "accounts" } & AccountsAnswer | { "domain": "family" } & FamilyAnswer | { "domain": "discovery" } & DiscoveryAnswer | { "domain": "watchTogether" } & WatchTogetherAnswer | { "domain": "extensions" } & ExtensionsAnswer | { "domain": "octave" } & OctaveAnswer | { "domain": "probe" } & ProbeAnswer | { "domain": "host" } & HostAnswer | { "domain": "connect" } & ConnectAnswer | { "domain": "tvServer" } & TvServerAnswer | { "domain": "connectivity" } & ConnectivityAnswer | { "domain": "community" } & CommunityAnswer | { "domain": "admin" } & AdminAnswer | { "domain": "setup" } & SetupAnswer | { "domain": "appUpdate" } & AppUpdateAnswer | { "domain": "rapid" } & RapidAnswer | { "domain": "text" } & TextAnswer;

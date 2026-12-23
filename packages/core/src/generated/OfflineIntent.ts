@@ -6,6 +6,7 @@ import type { OfflineKeepIntent } from "./OfflineKeepIntent";
 import type { OfflineLocalIntent } from "./OfflineLocalIntent";
 import type { OfflineMusicIntent } from "./OfflineMusicIntent";
 import type { OfflineRightsIntent } from "./OfflineRightsIntent";
+import type { OfflineShelfIntent } from "./OfflineShelfIntent";
 import type { OfflineSidecarIntent } from "./OfflineSidecarIntent";
 import type { OfflineStoreIntent } from "./OfflineStoreIntent";
 import type { OfflineSyncIntent } from "./OfflineSyncIntent";
@@ -20,6 +21,6 @@ import type { OfflineTitleIntent } from "./OfflineTitleIntent";
  * l'état de visionnage avec le serveur, et ce que la base locale RANGE à
  * côté des titres (photo de session, réglages), et les À-CÔTÉS d'un fichier
  * que le cœur va chercher lui-même (sous-titres), et la MUSIQUE gardée
- * d'Octave (même moteur). Le `type` suffit, unique dans tout le domaine.
+ * d'Octave (même moteur), et les règles de l'ÉCRAN des titres gardés. Le `type` suffit, unique dans tout le domaine.
  */
-export type OfflineIntent = OfflineDirectIntent | OfflineRightsIntent | OfflineCatalogIntent | OfflineEngineIntent | OfflineLocalIntent | OfflineSyncIntent | OfflineStoreIntent | OfflineSidecarIntent | OfflineKeepIntent | OfflineMusicIntent | OfflineTitleIntent;
+export type OfflineIntent = OfflineDirectIntent | OfflineRightsIntent | OfflineCatalogIntent | OfflineEngineIntent | OfflineLocalIntent | OfflineSyncIntent | OfflineStoreIntent | OfflineSidecarIntent | OfflineKeepIntent | OfflineMusicIntent | OfflineTitleIntent | OfflineShelfIntent;

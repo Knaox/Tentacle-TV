@@ -11,6 +11,7 @@ import type { AdminJellyfinLink } from "./AdminJellyfinLink";
 import type { AdminJellyfinSetup } from "./AdminJellyfinSetup";
 import type { AdminLinkCheck } from "./AdminLinkCheck";
 import type { AdminMetadataAction } from "./AdminMetadataAction";
+import type { AdminScreenIntent } from "./AdminScreenIntent";
 import type { AdminSessionAction } from "./AdminSessionAction";
 import type { AdminSetupCheck } from "./AdminSetupCheck";
 import type { AdminUsersQuery } from "./AdminUsersQuery";
@@ -58,4 +59,4 @@ refresh: boolean, locale: string, tzOffsetMinutes: number, } | { "type": "servic
 /**
  * « Revérifier » : le serveur refait son verdict sur la clé (il le garde cinq minutes).
  */
-refresh: boolean, } | { "type": "invitesPage", locale: string, tzOffsetMinutes: number, } | { "type": "inviteDraft", draft: AdminInviteDraft, locale: string, tzOffsetMinutes: number, } | { "type": "inviteCreate", maxUses: number, expiresInHours: number, locale: string, tzOffsetMinutes: number, } | { "type": "metadataPage", locale: string, } | { "type": "metadataAction", action: AdminMetadataAction, } | { "type": "tmdbKeyHint", key: string, } | { "type": "regionPreview", region: string, } | { "type": "sessionsPage", locale: string, } | { "type": "sessionAction", action: AdminSessionAction, } | { "type": "usersRoster" } | { "type": "usersView", roster: AdminUsersRoster, query: AdminUsersQuery, };
+refresh: boolean, } | { "type": "invitesPage", locale: string, tzOffsetMinutes: number, } | { "type": "inviteDraft", draft: AdminInviteDraft, locale: string, tzOffsetMinutes: number, } | { "type": "inviteCreate", maxUses: number, expiresInHours: number, locale: string, tzOffsetMinutes: number, } | { "type": "metadataPage", locale: string, } | { "type": "metadataAction", action: AdminMetadataAction, } | { "type": "tmdbKeyHint", key: string, } | { "type": "regionPreview", region: string, } | { "type": "sessionsPage", locale: string, } | { "type": "sessionAction", action: AdminSessionAction, } | { "type": "usersRoster" } | { "type": "usersView", roster: AdminUsersRoster, query: AdminUsersQuery, } | AdminScreenIntent;

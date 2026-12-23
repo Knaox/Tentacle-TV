@@ -6,9 +6,11 @@ import type { PlaybackOpenIntent } from "./PlaybackOpenIntent";
 import type { PlaybackOutageIntent } from "./PlaybackOutageIntent";
 import type { PlaybackOverlayIntent } from "./PlaybackOverlayIntent";
 import type { PlaybackPlanIntent } from "./PlaybackPlanIntent";
+import type { PlaybackProblemsIntent } from "./PlaybackProblemsIntent";
 import type { PlaybackQualityIntent } from "./PlaybackQualityIntent";
 import type { PlaybackRecoveryIntent } from "./PlaybackRecoveryIntent";
 import type { PlaybackReportsIntent } from "./PlaybackReportsIntent";
+import type { PlaybackScreenIntent } from "./PlaybackScreenIntent";
 import type { PlaybackSegmentsIntent } from "./PlaybackSegmentsIntent";
 import type { PlaybackSegmentsLoadIntent } from "./PlaybackSegmentsLoadIntent";
 import type { PlaybackStillWatchingIntent } from "./PlaybackStillWatchingIntent";
@@ -20,4 +22,4 @@ import type { PlaybackWatchIntent } from "./PlaybackWatchIntent";
  * Ce qu'un client demande à ce domaine : l'intention de l'un de ses sujets
  * (`intents/`). Le `type` suffit à la reconnaître.
  */
-export type PlaybackIntent = PlaybackPlanIntent | PlaybackDeviceIntent | PlaybackSegmentsIntent | PlaybackQualityIntent | PlaybackRecoveryIntent | PlaybackTracksIntent | PlaybackTrackingIntent | PlaybackReportsIntent | PlaybackSegmentsLoadIntent | PlaybackOutageIntent | PlaybackStillWatchingIntent | PlaybackBitrateIntent | PlaybackOverlayIntent | PlaybackOpenIntent | PlaybackAddressIntent | PlaybackWatchIntent;
+export type PlaybackIntent = PlaybackPlanIntent | PlaybackDeviceIntent | PlaybackSegmentsIntent | PlaybackQualityIntent | PlaybackRecoveryIntent | PlaybackTracksIntent | PlaybackTrackingIntent | PlaybackReportsIntent | PlaybackSegmentsLoadIntent | PlaybackOutageIntent | PlaybackStillWatchingIntent | PlaybackBitrateIntent | PlaybackOverlayIntent | PlaybackOpenIntent | PlaybackAddressIntent | PlaybackWatchIntent | PlaybackProblemsIntent | PlaybackScreenIntent;

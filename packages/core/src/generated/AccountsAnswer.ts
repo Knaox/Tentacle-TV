@@ -2,6 +2,7 @@
 import type { AccessAnswer } from "./AccessAnswer";
 import type { AccountActionAnswer } from "./AccountActionAnswer";
 import type { AccountPrefsAnswer } from "./AccountPrefsAnswer";
+import type { AccountsScreenAnswer } from "./AccountsScreenAnswer";
 import type { ApproveCodeAnswer } from "./ApproveCodeAnswer";
 import type { AvatarsAnswer } from "./AvatarsAnswer";
 import type { DirectAccountsAnswer } from "./DirectAccountsAnswer";
@@ -18,4 +19,4 @@ import type { UserRightsAnswer } from "./UserRightsAnswer";
 /**
  * Ce que ce domaine répond — une variante par intention, du MÊME `type`.
  */
-export type AccountsAnswer = DirectAccountsAnswer | AccountPrefsAnswer | RailAnswer | AvatarsAnswer | AccessAnswer | UserRightsAnswer | SettingsCatalogAnswer | SettingScopesAnswer | SettingsHereAnswer | ApproveCodeAnswer | SignupAnswer | PlaybackPrefsAnswer | AccountActionAnswer | HomeRowsAnswer | LibraryPrefsAnswer;
+export type AccountsAnswer = DirectAccountsAnswer | AccountPrefsAnswer | RailAnswer | AvatarsAnswer | AccessAnswer | UserRightsAnswer | SettingsCatalogAnswer | SettingScopesAnswer | SettingsHereAnswer | ApproveCodeAnswer | SignupAnswer | PlaybackPrefsAnswer | AccountActionAnswer | HomeRowsAnswer | LibraryPrefsAnswer | AccountsScreenAnswer;

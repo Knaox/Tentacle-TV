@@ -21,4 +21,4 @@ offline: boolean | null, } | { "type": "restore" } | { "type": "current" } | { "
 /**
  * Le nom sous lequel la TV se présente (« Apple TV », « Android TV »).
  */
-deviceName: string | null, } | { "type": "pairCancel" } | { "type": "jellyfinRoute" } | { "type": "networkChanged" } | { "type": "jellyfinRouteFailed" } | { "type": "mirrorRead", slot: string, } | { "type": "mirrorWrite", slot: string, body: string, };
+deviceName: string | null, } | { "type": "pairCancel" } | { "type": "jellyfinRoute" } | { "type": "networkChanged" } | { "type": "jellyfinRouteFailed" } | { "type": "mirrorRead", slot: string, } | { "type": "mirrorWrite", slot: string, body: string, } | { "type": "serverAddressLabels", urls: Array<string>, };

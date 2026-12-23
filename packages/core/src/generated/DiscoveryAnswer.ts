@@ -5,9 +5,10 @@ import type { DiscoveryPeopleAnswer } from "./DiscoveryPeopleAnswer";
 import type { DiscoveryPreviewAnswer } from "./DiscoveryPreviewAnswer";
 import type { DiscoveryRecoAnswer } from "./DiscoveryRecoAnswer";
 import type { DiscoveryRefineAnswer } from "./DiscoveryRefineAnswer";
+import type { DiscoveryScreenAnswer } from "./DiscoveryScreenAnswer";
 import type { DiscoveryTrailersAnswer } from "./DiscoveryTrailersAnswer";
 
 /**
  * Ce que ce domaine répond — une variante par intention, du MÊME `type`.
  */
-export type DiscoveryAnswer = DiscoveryRecoAnswer | DiscoveryAdditionsAnswer | DiscoveryPreviewAnswer | DiscoveryRefineAnswer | DiscoveryTrailersAnswer | DiscoveryColdAnswer | DiscoveryPeopleAnswer;
+export type DiscoveryAnswer = DiscoveryRecoAnswer | DiscoveryAdditionsAnswer | DiscoveryPreviewAnswer | DiscoveryRefineAnswer | DiscoveryTrailersAnswer | DiscoveryColdAnswer | DiscoveryPeopleAnswer | DiscoveryScreenAnswer;

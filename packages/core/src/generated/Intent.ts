@@ -18,10 +18,11 @@ import type { ProbeIntent } from "./ProbeIntent";
 import type { RapidIntent } from "./RapidIntent";
 import type { SessionIntent } from "./SessionIntent";
 import type { SetupIntent } from "./SetupIntent";
+import type { TextIntent } from "./TextIntent";
 import type { TvServerIntent } from "./TvServerIntent";
 import type { WatchTogetherIntent } from "./WatchTogetherIntent";
 
 /**
  * Une INTENTION : ce qu'un client demande au cœur.
  */
-export type Intent = { "domain": "capabilities" } & CapabilitiesIntent | { "domain": "session" } & SessionIntent | { "domain": "library" } & LibraryIntent | { "domain": "playback" } & PlaybackIntent | { "domain": "offline" } & OfflineIntent | { "domain": "accounts" } & AccountsIntent | { "domain": "family" } & FamilyIntent | { "domain": "discovery" } & DiscoveryIntent | { "domain": "watchTogether" } & WatchTogetherIntent | { "domain": "extensions" } & ExtensionsIntent | { "domain": "octave" } & OctaveIntent | { "domain": "probe" } & ProbeIntent | { "domain": "host" } & HostIntent | { "domain": "connect" } & ConnectIntent | { "domain": "tvServer" } & TvServerIntent | { "domain": "connectivity" } & ConnectivityIntent | { "domain": "community" } & CommunityIntent | { "domain": "admin" } & AdminIntent | { "domain": "setup" } & SetupIntent | { "domain": "appUpdate" } & AppUpdateIntent | { "domain": "rapid" } & RapidIntent;
+export type Intent = { "domain": "capabilities" } & CapabilitiesIntent | { "domain": "session" } & SessionIntent | { "domain": "library" } & LibraryIntent | { "domain": "playback" } & PlaybackIntent | { "domain": "offline" } & OfflineIntent | { "domain": "accounts" } & AccountsIntent | { "domain": "family" } & FamilyIntent | { "domain": "discovery" } & DiscoveryIntent | { "domain": "watchTogether" } & WatchTogetherIntent | { "domain": "extensions" } & ExtensionsIntent | { "domain": "octave" } & OctaveIntent | { "domain": "probe" } & ProbeIntent | { "domain": "host" } & HostIntent | { "domain": "connect" } & ConnectIntent | { "domain": "tvServer" } & TvServerIntent | { "domain": "connectivity" } & ConnectivityIntent | { "domain": "community" } & CommunityIntent | { "domain": "admin" } & AdminIntent | { "domain": "setup" } & SetupIntent | { "domain": "appUpdate" } & AppUpdateIntent | { "domain": "rapid" } & RapidIntent | { "domain": "text" } & TextIntent;
