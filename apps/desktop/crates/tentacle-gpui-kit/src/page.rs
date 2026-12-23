@@ -10,8 +10,8 @@
 //! transition de page est son entrée » : elle ne rejoue pas ses animations d'entrée.
 pub(crate) use crate::place::in_silence;
 pub use crate::place::{
-    COLUMN_INSET, COLUMN_THIN, COLUMN_WIDTH, Place, bleed, bleeds, bounds, claim_bleed, height, place, reset_bleed,
-    set_place, speaks, width,
+    COLUMN_INSET, COLUMN_THIN, COLUMN_WIDTH, PAD_LEFT, PAD_RIGHT, Place, TOP, bleed, bleed_right, bleeds, bounds,
+    claim_bleed, height, lights, place, reset_bleed, set_place, speaks, width,
 };
 
 use std::cell::{Cell, RefCell};

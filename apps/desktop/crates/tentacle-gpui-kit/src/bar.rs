@@ -39,6 +39,9 @@ pub enum BarAction {
     /// PIN compris (`comptes`) — atteignable une fois connecté, que « Qui regarde ? » s'ouvre au
     /// lancement ou non (D-18 ; `useProfileMenuItems.tsx`).
     SwitchProfile,
+    /// La discussion du groupe Watch Together : son panneau (`ensemble`), ouvert par le bouton du lecteur.
+    /// La colonne ne le montre pas.
+    GroupChat,
 }
 
 type Handler = Rc<dyn Fn(Option<Bounds<Pixels>>, &mut Window, &mut App)>;

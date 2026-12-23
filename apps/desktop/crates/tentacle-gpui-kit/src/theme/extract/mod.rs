@@ -20,6 +20,7 @@ use gpui::{App, RenderImage, Task};
 
 pub use pick::skin_of;
 
+use super::oklch::turn;
 use super::skin::Skin;
 use crate::disk_table::fingerprint;
 use crate::{images, ribbon};
@@ -70,6 +71,31 @@ pub fn set_file(path: std::path::PathBuf) {
 /// La peau d'une image déjà vue ; `None` : pas encore (elle viendra avec l'image).
 pub fn known(url: &str) -> Option<Skin> {
     store::get(key(url))
+}
+
+/// Les dernières peaux DÉCOUVERTES sur cet appareil, la plus récente d'abord, sans deux teintes voisines :
+/// ce qui est relu du disque à cet instant (rien tant que ce n'est pas fini). Ni attente, ni requête.
+/// L'ordre est celui où une image a été vue pour la première fois, pas celui des titres regardés.
+pub fn recent(count: usize) -> Vec<Skin> {
+    /// Une bibliothèque parcourue en laisse des centaines : on ne remonte pas plus loin.
+    const LOOKED_AT: usize = 400;
+    distinct(store::latest(LOOKED_AT), count)
+}
+
+/// Les `count` premières, sans deux teintes voisines. PUR.
+fn distinct(skins: Vec<Skin>, count: usize) -> Vec<Skin> {
+    /// En deçà, l'œil voit la même couleur (degrés).
+    const APART: f32 = 24.0;
+    let mut kept: Vec<Skin> = Vec::with_capacity(count);
+    for skin in skins {
+        if kept.len() == count {
+            break;
+        }
+        if kept.iter().all(|other| turn(other.hue, skin.hue).abs() >= APART) {
+            kept.push(skin);
+        }
+    }
+    kept
 }
 
 /// La peau d'une image, tirée au besoin.
@@ -213,6 +239,16 @@ mod tests {
             identity("https://image.tmdb.org/t/p/original/x.jpg")
         );
         assert!(!identity(small).contains("secret"));
+    }
+
+    #[test]
+    fn recent_colors_are_all_different() {
+        let skin = |hue| Skin { hue, ..Skin::BRAND };
+        let seen = [10.0, 355.0, 30.0, 200.0, 40.0, 190.0].map(skin).to_vec();
+        let hues = |count| distinct(seen.clone(), count).iter().map(|s| s.hue).collect::<Vec<_>>();
+        assert_eq!(hues(9), [10.0, 200.0, 40.0]);
+        assert_eq!(hues(2), [10.0, 200.0]);
+        assert!(hues(0).is_empty());
     }
 
     #[test]

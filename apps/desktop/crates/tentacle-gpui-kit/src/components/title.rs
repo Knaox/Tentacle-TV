@@ -28,6 +28,7 @@ pub fn title(text: impl Into<SharedString>, size: TitleSize) -> Title {
     Title {
         text: theme::title_text(text),
         size,
+        points: None,
         max_width: None,
         lines: 1,
         color: None,
@@ -38,12 +39,20 @@ pub fn title(text: impl Into<SharedString>, size: TitleSize) -> Title {
 pub struct Title {
     text: SharedString,
     size: TitleSize,
+    points: Option<Pixels>,
     max_width: Option<Pixels>,
     lines: usize,
     color: Option<Rgba>,
 }
 
 impl Title {
+    /// Une taille hors de l'échelle (le nom géant d'une personne) : l'interligne, la graisse et le
+    /// rétrécissement restent ceux de l'échelle. À calculer sur la largeur de la FENÊTRE, comme elle.
+    pub fn points(mut self, points: Pixels) -> Self {
+        self.points = Some(points.round());
+        self
+    }
+
     /// La place du titre. Sans elle, il garde sa taille et se coupe à sa boîte.
     pub fn max_width(mut self, width: Pixels) -> Self {
         self.max_width = Some(width);
@@ -145,6 +154,12 @@ impl Ruler<'_> {
 impl RenderOnce for Title {
     fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {
         let scale = theme::title(self.size, window);
+        let leading = f32::from(scale.line_height) / f32::from(scale.size);
+        let scale = self.points.map_or(scale, |size| TextScale {
+            size,
+            line_height: size * leading,
+            ..scale
+        });
         let Some(room) = self.max_width else {
             return body(self.text, scale, self.lines, self.color);
         };
@@ -178,7 +193,6 @@ impl RenderOnce for Title {
             });
             fit
         });
-        let leading = f32::from(scale.line_height) / f32::from(scale.size);
         let scale = TextScale {
             size,
             line_height: size * leading,

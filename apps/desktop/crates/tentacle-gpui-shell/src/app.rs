@@ -75,7 +75,7 @@ pub(crate) fn build_page(window: &mut Window, cx: &mut App) -> Entity<PageHost> 
 impl ShellRoot {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         ambient::set_backdrop(shell_backdrop(route::chrome(cx)), cx);
-        page::set_place(place_for(route::chrome(cx), false, window));
+        page::set_place(place_for(route::chrome(cx), false, false, window));
         let page = build_page(window, cx);
         let nav = cx.new(Column::new);
         // Les menus de la barre s'ancrent aux places de CETTE fenêtre ; ⌘K et Échap la retrouvent.
@@ -163,7 +163,7 @@ impl Render for ShellRoot {
         let column_moves = frost::advance(window, cx);
         let exit_opacity = self.advance_exit(window, cx);
         // La place de la page AVANT que rien ne la lise ; les feux suivent la colonne.
-        let place = place_for(self.chrome, page::own_scroll(cx).is_some(), window);
+        let place = place_for(self.chrome, page::own_scroll(cx).is_some(), page::bleeds(), window);
         page::set_place(place);
         comeback::set_button_shown(crate::comeback::shown(cx));
         self.place_lights(window);
@@ -239,6 +239,8 @@ impl Render for ShellRoot {
             let nav = self.nav.read(cx);
             let back = crate::comeback::button(&|path| nav.label_of(path, cx), cx);
             stage = stage.children(window_grip(cx)).children(back);
+        } else if self.chrome == Chrome::Bare && page::bleeds() {
+            stage = stage.children(window_grip(cx));
         }
         if column_on_top {
             stage = stage.child(column_layer(&self.nav, !column_moves));
@@ -267,21 +269,9 @@ impl Render for ShellRoot {
         let root = if self.chrome == Chrome::Stage {
             root.child(stage)
         } else {
-            // Le fond de la page affichée, sous TOUT (bandeau et barre compris), fixe : la page
-            // défile dessus. Il s'arrête à la gouttière de défilement, comme la référence.
-            let backdrop = ambient::layer(ambient::backdrop(cx), cx).map(|layer| {
-                div()
-                    .absolute()
-                    .top_0()
-                    .left_0()
-                    .bottom_0()
-                    .right(px(if page::own_scroll(cx).is_some() {
-                        0.0
-                    } else {
-                        page::SCROLLBAR_WIDTH
-                    }))
-                    .child(layer)
-            });
+            // Le fond de la page affichée, sous TOUT (bandeau, colonne et barre de défilement compris),
+            // fixe : la page défile dessus.
+            let backdrop = ambient::layer(ambient::backdrop(cx), cx);
             root.bg(ambient::ink())
                 .children(backdrop)
                 // Le bandeau des feux : macOS seulement. Ailleurs, le vrai cadre du système porte le titre ;

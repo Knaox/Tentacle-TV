@@ -10,15 +10,25 @@
 //! ```
 //! D'office la page est posée à droite de la colonne et n'en sait rien. Une page à grande image (la
 //! scène de l'accueil, une fiche) DEMANDE à passer dessous : sa boîte fait alors toute la fenêtre,
-//! `page::bleed()` est ce que son contenu doit laisser à gauche, et `width` reste la largeur utile.
+//! `page::bleed()` est ce que son contenu doit laisser à gauche, `page::bleed_right()` à droite (la barre
+//! de défilement se pose sur l'image), et `width` reste la largeur utile. Une page SANS colonne (« Qui
+//! regarde ? ») qui le demande va, elle aussi, bord à bord : sous les feux, sans bandeau (`page::lights`).
 use std::cell::Cell;
 
-use gpui::{App, Bounds, Pixels, Window, point, px, size};
+use gpui::{App, Bounds, Pixels, Size, Window, point, px, size};
 
 /// La colonne, ouverte et repliée, et sa marge tout autour (`--side`).
 pub const COLUMN_WIDTH: f32 = 216.0;
 pub const COLUMN_THIN: f32 = 64.0;
 pub const COLUMN_INSET: f32 = 10.0;
+
+/// Où commence le contenu d'une page à colonne (`.top`) : sous le bouton de retour, qui finit à 56.
+pub const TOP: Pixels = px(70.0);
+/// Les marges d'une page (`.page`) : à gauche, après la colonne ; à droite.
+pub const PAD_LEFT: Pixels = px(34.0);
+pub const PAD_RIGHT: Pixels = px(40.0);
+/// Les feux de macOS sans colonne : ce qu'ils prennent du coin haut gauche.
+const LIGHTS: (f32, f32) = (78.0, 38.0);
 
 /// Ce qui entoure la page : posé par la coquille avant de la construire et à chaque rendu.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -76,14 +86,34 @@ pub fn bounds(window: &Window) -> Bounds<Pixels> {
     Bounds::new(point(place.left, place.top), size(width(window), height(window)))
 }
 
-/// Ma boîte passe SOUS la colonne (à dire dans le constructeur de la page ; oublié à la navigation).
+/// Ma boîte passe SOUS la colonne, et va jusqu'au bord droit ; sans colonne, jusqu'en haut aussi. À dire
+/// dans le constructeur de la page ; oublié à la navigation.
 pub fn claim_bleed(_: &mut App) {
     BLEEDS.set(true);
+    PLACE.set(Place {
+        top: px(0.0),
+        ..place()
+    });
 }
 
 /// Ce que le CONTENU d'une page qui passe sous la colonne laisse à gauche ; 0 pour les autres.
 pub fn bleed() -> Pixels {
     if BLEEDS.get() { place().left } else { px(0.0) }
+}
+
+/// De même à droite : la barre de défilement, qui se pose alors sur l'image.
+pub fn bleed_right() -> Pixels {
+    if BLEEDS.get() { place().right } else { px(0.0) }
+}
+
+/// Les feux de macOS, dans le coin haut gauche d'une page sans colonne ou du lecteur : la place à leur
+/// laisser. Zéro sous Windows, sous Linux et en plein écran.
+pub fn lights(window: &Window) -> Size<Pixels> {
+    if cfg!(target_os = "macos") && !window.is_fullscreen() {
+        size(px(LIGHTS.0), px(LIGHTS.1))
+    } else {
+        Size::default()
+    }
 }
 
 /// La coquille : la page courante passe-t-elle sous la colonne ?
