@@ -15,16 +15,16 @@ use crate::glass::{self, GlassSpec, GlassSurface};
 use crate::theme::{self, WEIGHT_SEMIBOLD};
 use crate::{Icon, icon};
 
-/// `.ui-menu` : la liste (220 au moins, marge 6, rayon xl, `--surface-dropdown`, `--shadow-dropdown`).
+/// Un menu (`.pop` de la « Mue », en petit) : 220 au moins, marge de 8, coins de 18.
 /// Une surface de VERRE (`glass`) : verre natif allumé, le vrai verre ; sinon la liste d'avant.
 pub fn menu() -> GlassSurface {
     let p = theme::palette();
-    glass::surface("ui-menu", GlassSpec::surface().radius(16.0))
+    glass::surface("ui-menu", GlassSpec::surface().radius(18.0))
         .min_w(px(220.0))
-        .p(px(6.0))
+        .p(px(8.0))
         .flex()
         .flex_col()
-        .rounded(theme::RADIUS_XL)
+        .rounded(px(18.0))
         .bg(p.surface_dropdown)
         .shadow(theme::shadow_dropdown())
         .text_color(p.text_primary)
@@ -32,7 +32,6 @@ pub fn menu() -> GlassSurface {
 
 /// `.ui-menu-label` : un intertitre du menu.
 pub fn menu_label(label: impl Into<SharedString>) -> Div {
-    let label: SharedString = label.into();
     div()
         .pt(px(10.0))
         .px(px(10.0))
@@ -44,7 +43,7 @@ pub fn menu_label(label: impl Into<SharedString>) -> Div {
         })
         .text_size(px(12.0))
         .font_weight(WEIGHT_SEMIBOLD)
-        .child(SharedString::from(label.to_uppercase()))
+        .child(label.into())
 }
 
 /// `.ui-menu-separator`.
@@ -58,7 +57,7 @@ pub fn menu_separator() -> Div {
 
 type Click = Box<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
 
-/// `.ui-menu-item` : une ligne (36 au moins, rayon md, 14) ; `checked` : `aria-checked` (encre
+/// `.opt` : une ligne (38 au moins, coins de 10, 15 / 550) ; `checked` : `aria-checked` (encre
 /// primaire et coche), `danger` : `.ui-menu-item-danger`.
 #[derive(IntoElement)]
 pub struct MenuItem {
@@ -154,7 +153,7 @@ impl RenderOnce for MenuItem {
             (true, true) => (glass::ink::danger_highlight(), gpui::white().into()),
             (true, false) => (p.danger_surface, p.status_error_fg),
             (false, true) => (glass::ink::row_highlight(), p.text_primary),
-            (false, false) => (p.fill_soft, p.text_primary),
+            (false, false) => (p.fill_subtle, p.text_primary),
         };
         let radius = if on_glass {
             px(glass::ink::MENU_ROW_RADIUS)
@@ -176,21 +175,23 @@ impl RenderOnce for MenuItem {
             .relative()
             .children(mark)
             .w_full()
-            .min_h(px(36.0))
+            .min_h(px(38.0))
             .px(px(10.0))
             .py(px(6.0))
             .flex()
             .items_center()
             .gap(px(10.0))
             .rounded(radius)
-            .text_size(px(14.0))
+            .text_size(px(15.0))
+            .line_height(px(20.0))
+            .font_weight(theme::WEIGHT_MEDIUM)
             .text_color(ink)
             .children(
                 self.icon
                     .map(|glyph| icon(glyph, px(18.0), self.icon_ink.unwrap_or(ink))),
             )
             .child(div().flex_1().child(self.label))
-            .children((self.checked == Some(true)).then(|| icon(Icon::CheckBold, px(14.0), p.text_primary)));
+            .children((self.checked == Some(true)).then(|| icon(Icon::CheckBold, px(15.0), p.accent)));
         if self.disabled {
             return row.opacity(0.45);
         }

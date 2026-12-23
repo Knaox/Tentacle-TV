@@ -1,5 +1,4 @@
-//! Le CHAMP À LOUPE d'une page (`ScopedSearchField.tsx`) : le champ en pilule (`.field.field-pill`,
-//! 40 de haut, `--surface-2`), la loupe de 16 à 14 du bord (tertiaire ; primaire dès qu'on tape ou
+//! Le CHAMP À LOUPE d'une page : le champ en pilule (44 de haut, un voile), la loupe de 17 à 16 du bord (tertiaire ; primaire dès qu'on tape ou
 //! que le champ a le focus), le texte, puis — une recherche en cours — le compte des titres trouvés
 //! (« 12 titres », 12 tertiaire) ou l'anneau d'attente, et la CROIX qui vide (bouton à icône petit).
 //! Échap vide le champ ; vide, il rend le focus.
@@ -23,7 +22,7 @@ pub struct SearchField {
     result_count: Option<usize>,
     busy: bool,
     look: Option<FieldLook>,
-    /// Le GRAND champ d'un hub (`h-14 text-base`, loupe de 20) : 56 au lieu de 40.
+    /// Le GRAND champ d'un hub : 58 au lieu de 44.
     large: bool,
     /// ⌘K vient ici plutôt qu'à la recherche globale, sur la page qui l'affiche (`page_search`).
     hotkey: bool,
@@ -41,7 +40,7 @@ impl SearchField {
         }
     }
 
-    /// Le grand champ d'un hub (56 de haut, texte 16, loupe de 20).
+    /// Le grand champ d'un hub (58 de haut, texte 17).
     pub fn large(mut self) -> Self {
         self.large = true;
         self
@@ -91,30 +90,12 @@ impl RenderOnce for SearchField {
         let focused = focus.contains_focused(window, cx);
         let value = self.state.read(cx).value();
         let active = !value.trim().is_empty();
-        // `--surface-2` pour la pilule de recherche ; une autre habit si on en donne un.
         let look = self.look.unwrap_or(FieldLook {
-            fill: p.surface_2,
+            fill: p.fill_subtle,
             ..FieldLook::theme()
         });
         super::field::project_ink(&self.state, look.ink, cx);
-        let mut shadows = vec![theme::ShadowLayer {
-            x: 0.0,
-            y: 0.0,
-            blur: 0.0,
-            spread: if focused { 1.5 } else { 1.0 },
-            color: if focused { look.accent } else { look.edge },
-            inset: true,
-        }];
-        if focused {
-            shadows.push(theme::ShadowLayer {
-                x: 0.0,
-                y: 0.0,
-                blur: 0.0,
-                spread: 3.0,
-                color: gpui::Rgba { a: 0.22, ..look.accent },
-                inset: false,
-            });
-        }
+        let shadows = super::field::outline(look, focused, false);
         let glass = if active || focused {
             p.text_primary
         } else {
@@ -149,16 +130,16 @@ impl RenderOnce for SearchField {
         let escape_state = self.state.clone();
         div()
             .w_full()
-            .h(px(if self.large { 56.0 } else { 40.0 }))
+            .h(px(if self.large { 58.0 } else { 44.0 }))
             .flex()
             .items_center()
             .gap(px(if self.large { 12.0 } else { 8.0 }))
-            .pl(px(if self.large { 16.0 } else { 14.0 }))
+            .pl(px(if self.large { 20.0 } else { 16.0 }))
             .pr(px(4.0))
             .rounded(theme::RADIUS_PILL)
             .bg(look.fill)
-            .shadow(theme::box_shadow(&shadows))
-            .text_size(px(if self.large { 16.0 } else { 14.0 }))
+            .shadow(shadows)
+            .text_size(px(if self.large { 17.0 } else { 15.0 }))
             .text_color(look.ink)
             .on_key_down(move |event: &KeyDownEvent, window, cx| {
                 if event.keystroke.key != "escape" {
@@ -171,10 +152,10 @@ impl RenderOnce for SearchField {
                     clear(&escape_state, window, cx);
                 }
             })
-            .child(icon(Icon::MagnifyingGlass, px(if self.large { 20.0 } else { 16.0 }), glass).flex_none())
+            .child(icon(Icon::MagnifyingGlass, px(if self.large { 21.0 } else { 17.0 }), glass).flex_none())
             .child(super::input_tip::input_slot(
                 &self.state,
-                px(if self.large { 16.0 } else { 14.0 }),
+                px(if self.large { 17.0 } else { 15.0 }),
                 window,
                 cx,
             ))

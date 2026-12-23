@@ -1,6 +1,5 @@
 //! Le SÉLECTEUR commun (`select.field` : « Trier par », la catégorie d'un ticket, l'unité d'une
-//! durée) : l'habit du champ (40 de haut, 0 × 14, rayon md, `--fill-subtle`, liseré
-//! `--border-subtle`), le choix courant et le chevron ; un appui ouvre le MENU ANCRÉ dessous (le
+//! durée) : l'habit du champ (`field.rs` ; en pastille : une puce), le choix courant et le chevron ; un appui ouvre le MENU ANCRÉ dessous (le
 //! menu commun, la coche sur le choix courant), un appui ailleurs le referme.
 //!
 //! ```ignore
@@ -106,26 +105,8 @@ impl RenderOnce for Select {
         let toggle = open_state.clone();
         let id = self.id.clone();
         let trigger_focus = (!self.disabled).then(|| crate::focus::handle(format!("{id}-trigger"), window, cx));
-        // `.field:focus` : le liseré d'accent de 1,5 et le halo à 0,22 — ouvert, ou focalisé.
         let lit = open || trigger_focus.as_ref().is_some_and(|focus| focus.is_focused(window));
-        let mut edge = vec![theme::ShadowLayer {
-            x: 0.0,
-            y: 0.0,
-            blur: 0.0,
-            spread: if lit { 1.5 } else { 1.0 },
-            color: if lit { p.accent } else { p.border_subtle },
-            inset: true,
-        }];
-        if lit {
-            edge.push(theme::ShadowLayer {
-                x: 0.0,
-                y: 0.0,
-                blur: 0.0,
-                spread: 3.0,
-                color: gpui::Rgba { a: 0.22, ..p.accent },
-                inset: false,
-            });
-        }
+        let edge = super::field::outline(super::FieldLook::theme(), lit, false);
         let arrow_open = open_state.clone();
         let pill = self.pill;
         let trigger = div()
@@ -134,16 +115,16 @@ impl RenderOnce for Select {
             .when(pill, |trigger| {
                 trigger.rounded(theme::RADIUS_PILL).font_weight(theme::WEIGHT_SEMIBOLD)
             })
-            .h(px(40.0))
-            .px(px(14.0))
+            .h(px(if pill { 36.0 } else { 50.0 }))
+            .px(px(if pill { 15.0 } else { 16.0 }))
             .flex()
             .items_center()
             .justify_between()
             .gap(px(8.0))
-            .when(!pill, |trigger| trigger.rounded(theme::RADIUS_MD))
-            .bg(p.fill_subtle)
-            .shadow(theme::box_shadow(&edge))
-            .text_size(px(14.0))
+            .when(!pill, |trigger| trigger.rounded(super::field::RADIUS))
+            .bg(if pill { p.fill_subtle } else { p.fill_medium })
+            .shadow(edge)
+            .text_size(px(if pill { 13.5 } else { 16.0 }))
             .text_color(if pill { p.text_secondary } else { p.text_primary })
             .when(self.disabled, |trigger| trigger.opacity(0.5))
             .when_some(trigger_focus.clone(), |trigger, focus| trigger.track_focus(&focus))

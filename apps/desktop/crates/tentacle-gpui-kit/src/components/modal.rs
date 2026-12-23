@@ -89,15 +89,10 @@ pub fn open_with_primary(
     });
 }
 
-/// Ouvre une feuille centrée dans la PAGE, sous la barre du haut (le cadre d'une page d'extension
-/// de la référence : sa feuille ne monte jamais sur la barre) ; son voile couvre toute la fenêtre.
+/// Ouvre une feuille centrée dans la PAGE (le cadre d'une page d'extension) ; son voile couvre toute la
+/// fenêtre.
 pub fn open_in_page(cx: &mut App, max_width: f32, build: impl FnOnce(&mut Window, &mut App) -> AnyView + 'static) {
-    let under_bar = crate::route::chrome(cx) == crate::route::Chrome::Shell;
-    let top = if under_bar {
-        f32::from(theme::BAND_HEIGHT + theme::TOPNAV_HEIGHT)
-    } else {
-        0.0
-    };
+    let top = f32::from(crate::page::place().top);
     push(cx, max_width, false, top, move |window, cx| (build(window, cx), None));
 }
 

@@ -12,19 +12,19 @@
 //! Field::new(&secret).suffix(IconButton::new("eye", Icon::Eye).size(ButtonSize::Small))
 //! ```
 use gpui::{
-    AnyElement, App, Entity, Focusable, IntoElement, MouseDownEvent, ParentElement, RenderOnce, Rgba, SharedString,
-    Styled, Window, div, prelude::FluentBuilder, px,
+    AnyElement, App, BoxShadow, Div, Entity, Focusable, IntoElement, MouseDownEvent, ParentElement, Pixels, RenderOnce,
+    Rgba, SharedString, Styled, Window, div, point, prelude::FluentBuilder, px,
 };
 pub use gpui_base::input::{InputEvent, InputState};
 
-use crate::theme::{self, WEIGHT_MEDIUM};
+use crate::theme::{self, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
 
 /// Les couleurs d'un champ qui ne prend pas celles du thème (le chat de Watch Together).
 #[derive(Clone, Copy, Debug)]
 pub struct FieldLook {
-    /// Le fond (`--fill-subtle` du thème).
+    /// Le fond (`--fill2`).
     pub fill: Rgba,
-    /// Le liseré au repos (`--border-subtle`).
+    /// Le liseré au repos (aucun, d'office).
     pub edge: Rgba,
     /// Le liseré et le halo du focus (`--accent`).
     pub accent: Rgba,
@@ -37,12 +37,43 @@ impl FieldLook {
     pub fn theme() -> Self {
         let p = theme::palette();
         Self {
-            fill: p.fill_subtle,
-            edge: p.border_subtle,
+            fill: p.fill_medium,
+            edge: gpui::transparent_black().into(),
             accent: p.accent,
             ink: p.text_primary,
         }
     }
+}
+
+/// Les coins d'un champ, d'une zone de texte, d'un sélecteur.
+pub(super) const RADIUS: Pixels = px(14.0);
+
+/// Le contour d'un champ : rien au repos, un trait de la couleur vive au focus, un trait d'erreur.
+pub(super) fn outline(look: FieldLook, focused: bool, invalid: bool) -> Vec<BoxShadow> {
+    let (color, width) = if invalid {
+        (theme::palette().status_error, 1.5)
+    } else if focused {
+        (look.accent, 2.0)
+    } else {
+        (look.edge, 1.0)
+    };
+    vec![BoxShadow {
+        color: color.into(),
+        offset: point(px(0.0), px(0.0)),
+        blur_radius: px(0.0),
+        spread_radius: px(width),
+        inset: true,
+    }]
+}
+
+/// Le libellé au-dessus d'un champ (`.fld`).
+pub(super) fn caption(label: SharedString) -> Div {
+    div()
+        .text_size(px(14.0))
+        .line_height(px(20.0))
+        .font_weight(WEIGHT_SEMIBOLD)
+        .text_color(theme::palette().text_primary)
+        .child(label)
 }
 
 /// Les encres de la saisie, projetées au rendu (H-27) : le kit n'installe pas de thème `gpui_base`, dont
@@ -161,61 +192,33 @@ impl Field {
 
 impl RenderOnce for Field {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let p = theme::palette();
         let focused = self.state.read(cx).focus_handle(cx).is_focused(window);
-        // `.field` : 40 de haut, 0 × 14, rayon md, `--fill-subtle`, liseré `--border-subtle` ;
-        // focus : liseré d'accent de 1,5 et halo d'accent à 0,22 ; invalide : liseré d'erreur.
+        // `.fld input` : 50 de haut, 0 × 16, coins de 14, un voile sans liseré ; focus : un trait de
+        // la couleur vive ; invalide : un trait d'erreur.
         let look = self.look.unwrap_or_else(FieldLook::theme);
         project_ink(&self.state, look.ink, cx);
-        let (edge, width) = if self.invalid {
-            (p.status_error, 1.5)
-        } else if focused {
-            (look.accent, 1.5)
-        } else {
-            (look.edge, 1.0)
-        };
-        let ring = |spread: f32, color: gpui::Rgba, inset: bool| theme::ShadowLayer {
-            x: 0.0,
-            y: 0.0,
-            blur: 0.0,
-            spread,
-            color,
-            inset,
-        };
-        let mut shadows = vec![ring(width, edge, true)];
-        if focused && !self.invalid {
-            shadows.push(ring(3.0, gpui::Rgba { a: 0.22, ..look.accent }, false));
-        }
+        let shadows = outline(look, focused, self.invalid);
         div()
             .flex()
             .flex_col()
-            .gap(px(6.0))
-            .children(self.label.map(|label| {
-                div()
-                    .text_size(px(13.0))
-                    .font_weight(WEIGHT_MEDIUM)
-                    .text_color(p.text_secondary)
-                    .child(label)
-            }))
+            .gap(px(7.0))
+            .children(self.label.map(caption))
             .child(
                 div()
                     .w_full()
-                    .h(px(40.0))
-                    .pl(px(14.0))
-                    .pr(px(if self.suffix.is_some() { 4.0 } else { 14.0 } + self.trailing_room))
+                    .h(px(if self.pill { 44.0 } else { 50.0 }))
+                    .pl(px(16.0))
+                    .pr(px(if self.suffix.is_some() { 7.0 } else { 16.0 } + self.trailing_room))
                     .flex()
                     .items_center()
                     .gap(px(8.0))
-                    .rounded(if self.pill {
-                        theme::RADIUS_PILL
-                    } else {
-                        theme::RADIUS_MD
-                    })
+                    .rounded(if self.pill { theme::RADIUS_PILL } else { RADIUS })
                     .bg(look.fill)
-                    .shadow(theme::box_shadow(&shadows))
-                    .text_size(px(14.0))
+                    .shadow(shadows)
+                    .text_size(px(16.0))
+                    .font_weight(WEIGHT_MEDIUM)
                     .text_color(look.ink)
-                    .child(super::input_tip::input_slot(&self.state, px(14.0), window, cx))
+                    .child(super::input_tip::input_slot(&self.state, px(16.0), window, cx))
                     .when_some(self.suffix, |field, suffix| {
                         field.child(div().flex_none().child(suffix))
                     }),

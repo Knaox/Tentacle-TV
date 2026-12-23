@@ -1,7 +1,6 @@
-//! L'INTERRUPTEUR commun (`.ctl-switch` de `theme/controls.css`, `ToggleSwitch.tsx`) : 44 × 24 en
-//! pilule, `--fill-strong` éteint, l'ACCENT allumé (le `::before` qui paraît en fondu,
-//! `--duration-hover`) ; le pouce blanc de 20 (ombre `0 1px 3px` à 0,45) glisse de 2 à 22 en
-//! 200 ms (`--ease-out`). Désactivé : opacité 0,4.
+//! L'INTERRUPTEUR (`.sw` de la « Mue ») : 46 × 28 en pilule, la surface la plus haute éteint, la couleur
+//! VIVE allumé (elle paraît en fondu) ; le pouce blanc de 22 glisse de 3 à 21 en 200 ms
+//! (`--ease-out`). Désactivé : opacité 0,4.
 //!
 //! ```ignore
 //! Switch::new("reco-trending", on).on_change(|on, window, cx| …)
@@ -52,8 +51,11 @@ impl Switch {
     }
 }
 
-const OFF_X: f32 = 2.0;
-const ON_X: f32 = 22.0;
+const WIDTH: f32 = 46.0;
+const HEIGHT: f32 = 28.0;
+const THUMB: f32 = 22.0;
+const OFF_X: f32 = 3.0;
+const ON_X: f32 = WIDTH - THUMB - 3.0;
 const SLIDE: Duration = Duration::from_millis(200);
 /// Un clic dont l'appelant ne rend jamais l'état demandé (refus, attente du serveur) est oublié.
 const ARMED_FOR: Duration = Duration::from_secs(5);
@@ -121,23 +123,24 @@ impl RenderOnce for Switch {
             window.request_animation_frame();
         }
         let (from, to) = if on { (OFF_X, ON_X) } else { (ON_X, OFF_X) };
-        // La bordure transparente de 1 décale le contenu : le pouce se pose à 2 du bord EXTÉRIEUR.
-        let left = from + (to - from) * shown.progress - 1.0;
-        // Le `::before` d'accent (inset -1, sous le pouce) : plein allumé, absent éteint, en fondu.
+        let left = from + (to - from) * shown.progress;
+        // La couleur vive, sous le pouce : pleine allumé, absente éteint, en fondu.
         let accent = if on { shown.tint } else { 1.0 - shown.tint };
-        let habit = super::switch_habit::habit();
+        let p = theme::palette();
         let thumb = div()
             .absolute()
-            .top(px(1.0))
+            .top(px((HEIGHT - THUMB) / 2.0))
             .left(px(left))
-            .size(px(20.0))
+            .size(px(THUMB))
             .rounded(theme::RADIUS_PILL)
-            .bg(gpui::linear_gradient(
-                180.0,
-                gpui::linear_color_stop(habit.knob.0, 0.0),
-                gpui::linear_color_stop(habit.knob.1, 1.0),
-            ))
-            .shadow(habit.knob_shadow);
+            .bg(theme::hex(0xFFFFFF))
+            .shadow(vec![gpui::BoxShadow {
+                color: theme::hex_alpha(0x000000, 0.28).into(),
+                offset: gpui::point(px(0.0), px(1.0)),
+                blur_radius: px(1.5),
+                spread_radius: px(0.0),
+                inset: false,
+            }]);
         let disabled = self.disabled;
         let change = self.on_change;
         let focus = (!disabled).then(|| crate::focus::handle(self.id.clone(), window, cx));
@@ -148,23 +151,17 @@ impl RenderOnce for Switch {
             .id(self.id)
             .relative()
             .flex_none()
-            .w(px(44.0))
-            .h(px(24.0))
+            .w(px(WIDTH))
+            .h(px(HEIGHT))
             .rounded(theme::RADIUS_PILL)
-            .border_1()
-            .border_color(gpui::transparent_black())
-            .bg(habit.track)
-            .shadow(habit.track_shadow)
+            .bg(p.surface_3)
             .when(accent > 0.0, |switch| {
                 switch.child(
                     div()
                         .absolute()
-                        .top(px(-1.0))
-                        .left(px(-1.0))
-                        .w(px(44.0))
-                        .h(px(24.0))
+                        .inset_0()
                         .rounded(theme::RADIUS_PILL)
-                        .bg(habit.on)
+                        .bg(p.accent)
                         .opacity(accent),
                 )
             })

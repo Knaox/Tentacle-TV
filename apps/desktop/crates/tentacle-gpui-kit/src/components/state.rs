@@ -11,7 +11,7 @@ fn centered() -> gpui::Div {
         .flex_col()
         .items_center()
         .justify_center()
-        .gap(px(8.0))
+        .gap(px(12.0))
         .p(px(32.0))
 }
 
@@ -24,17 +24,24 @@ pub fn loading_state() -> impl IntoElement {
     )
 }
 
-/// Rien à montrer : un titre, une phrase (déjà traduits).
+/// Rien à montrer : un titre à l'affiche, une phrase (déjà traduits).
 pub fn empty_state(title: impl Into<SharedString>, hint: impl Into<SharedString>) -> impl IntoElement {
     let p = theme::palette();
     centered()
         .child(
             div()
-                .text_scale(theme::HEADING_2)
+                .text_scale(theme::DISPLAY_3)
+                .text_center()
                 .text_color(p.text_primary)
-                .child(title.into()),
+                .child(theme::title_text(title)),
         )
-        .child(div().text_color(p.text_secondary).child(hint.into()))
+        .child(
+            div()
+                .max_w(px(520.0))
+                .text_center()
+                .text_color(p.text_secondary)
+                .child(hint.into()),
+        )
 }
 
 /// Un refus du moteur : la phrase vient de la clé i18n de l'écran ; le CODE reste discret dessous.
@@ -43,9 +50,10 @@ pub fn error_state(message: impl Into<SharedString>, refused: &Refused) -> impl 
     centered()
         .child(
             div()
-                .text_scale(theme::HEADING_2)
+                .text_scale(theme::HEADING_1)
+                .text_center()
                 .text_color(p.text_primary)
-                .child(message.into()),
+                .child(theme::title_text(message)),
         )
         .child(
             div()

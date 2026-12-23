@@ -1,27 +1,31 @@
-//! Le CADRE des réglages et de l'administration (`packages/ui/src/settings/SettingsShell.tsx`) : un
-//! rail de 240 à gauche (une tête facultative — la recherche des réglages —, puis les rubriques
-//! rangées par groupe sous un intertitre), et le panneau de la rubrique ouverte (son titre, sa
-//! phrase, son contenu). Deux zones s'en servent : `comptes` (Réglages) et `ensemble`
-//! (Administration).
+//! Le CADRE des réglages et de l'administration (`.set` de la « Mue ») : un rail de rubriques à gauche
+//! (230, une tête facultative — la recherche des réglages —, puis les rubriques sous leur intertitre),
+//! et le panneau de la rubrique ouverte : son titre à l'affiche, sa phrase, son contenu.
 //!
-//! Mesures de la référence : `mx-auto flex gap-6 px-8 max-w-6xl` ; rail `w-60` ; intertitre 11 / 600
-//! en capitales, tertiaire, `px-3 mb-2` ; rubrique `px-3 py-2 gap-2.5 rounded-lg text-sm`, 2 entre
-//! deux, 24 entre deux groupes ; active : `bg-fill-soft`, 600, encre primaire, icône à l'accent ;
-//! sinon 500, secondaire, survol `bg-fill-subtle`. Écart : le rail ne colle pas en haut au
-//! défilement (`md:sticky` : GPUI n'a pas de position collante).
+//! ```ignore
+//! SettingsShell {
+//!     id: "settings", sections, active: Some("playback".into()),
+//!     on_select: Rc::new(|id, _, cx| route::replace(format!("/settings/{id}"), cx)),
+//!     header: Some(recherche.into_any_element()),
+//!     title: Some(t!("…").into()), description: Some(t!("…").into()), fluid: false,
+//! }.render(contenu, window)
+//! ```
+//! Page étroite (la fenêtre à sa taille minimale) : le rail passe AU-DESSUS, ses rubriques à la suite,
+//! sans intertitres. ⚠️ Le rail ne colle pas en haut au défilement (GPUI n'a pas de position
+//! collante) : faire défiler le panneau seul, ou les deux.
 use std::rc::Rc;
 
-use gpui::{AnyElement, App, Div, ElementId, FontWeight, SharedString, Window, div, prelude::*, px};
+use gpui::{AnyElement, App, Div, ElementId, SharedString, Stateful, Window, div, prelude::*, px};
 
-use crate::theme::{self, TextScaleExt};
-use crate::{Icon, icon};
+use super::{TitleSize, cap, title};
+use crate::{Icon, icon, page, theme};
 
 /// Une rubrique du rail.
 #[derive(Clone)]
 pub struct ShellSection {
     pub id: SharedString,
     pub label: SharedString,
-    /// L'icône au repos et celle de la rubrique OUVERTE (la référence passe au plein).
+    /// L'icône au repos et celle de la rubrique OUVERTE (pleine).
     pub icon: Option<(Icon, Icon)>,
     /// Les rubriques CONSÉCUTIVES d'un même groupe partagent son intertitre ; sans groupe, pas
     /// d'intertitre.
@@ -31,7 +35,8 @@ pub struct ShellSection {
 type Select = Rc<dyn Fn(&str, &mut Window, &mut App)>;
 
 /// Le cadre : `id` nomme ses éléments ; `header` (la recherche) passe en tête du rail ; `title` et
-/// `description` en tête du panneau ; `fluid` : le panneau n'est pas borné à 1 152.
+/// `description` en tête du panneau ; `fluid` : le cadre s'élargit à 1 280 (l'administration) au lieu
+/// de 1 120.
 pub struct SettingsShell {
     pub id: &'static str,
     pub sections: Vec<ShellSection>,
@@ -43,28 +48,40 @@ pub struct SettingsShell {
     pub fluid: bool,
 }
 
-fn row(shell_id: &'static str, section: &ShellSection, active: bool, on_select: Select) -> impl IntoElement {
+/// La page est trop étroite pour deux colonnes en dessous de cette largeur.
+const STACKED: f32 = 860.0;
+const RAIL: f32 = 230.0;
+const GAP: f32 = 44.0;
+
+/// Une rubrique (`.nav`, 40 de haut). `tight` : à sa largeur, dans une rangée.
+fn row(shell_id: &'static str, section: &ShellSection, active: bool, tight: bool, on_select: Select) -> Stateful<Div> {
     let p = theme::palette();
     let id = section.id.clone();
+    let name: SharedString = format!("{shell_id}-{}", section.id).into();
     div()
-        .id(ElementId::Name(format!("{shell_id}-{}", section.id).into()))
+        .id(ElementId::Name(name.clone()))
+        .tab_index(0)
+        .focus_visible(|style| style.shadow(crate::focus::ring_shadow()))
+        .relative()
+        .children(crate::bench::probe(name.to_string()))
         .flex()
-        .w_full()
+        .flex_none()
+        .when(!tight, |row| row.w_full())
+        .h(px(40.0))
         .items_center()
-        .gap(px(10.0))
-        .rounded(theme::RADIUS_LG)
-        .px(px(12.0))
-        .py(px(8.0))
+        .gap(px(11.0))
+        .rounded(px(11.0))
+        .px(px(10.0))
         .text_size(px(14.0))
         .line_height(px(20.0))
         .cursor_pointer()
-        .map(|item| {
+        .map(|row| {
             if active {
-                item.bg(p.fill_soft)
-                    .font_weight(FontWeight::SEMIBOLD)
+                row.bg(theme::nav_current())
+                    .font_weight(theme::WEIGHT_650)
                     .text_color(p.text_primary)
             } else {
-                item.font_weight(FontWeight::MEDIUM)
+                row.font_weight(theme::WEIGHT_MEDIUM)
                     .text_color(p.text_secondary)
                     .hover(move |style| style.bg(p.fill_subtle).text_color(p.text_primary))
             }
@@ -73,91 +90,99 @@ fn row(shell_id: &'static str, section: &ShellSection, active: bool, on_select: 
             let (glyph, ink) = if active {
                 (open, p.accent)
             } else {
-                (rest, p.text_tertiary)
+                (rest, p.text_secondary)
             };
-            div()
-                .flex()
-                .w(px(18.0))
-                .flex_none()
-                .justify_center()
-                .child(icon(glyph, px(17.0), ink))
+            icon(glyph, px(19.0), ink)
         }))
-        .child(div().truncate().child(section.label.clone()))
+        .child(div().min_w_0().truncate().child(section.label.clone()))
         .on_click(move |_, window, cx| on_select(&id, window, cx))
 }
 
 impl SettingsShell {
-    /// Le rail seul (`nav.lgc-sidebar`), 240 de large.
-    pub fn rail(&mut self) -> Div {
-        let p = theme::palette();
-        let mut rail = div().w(px(240.0)).flex_none().children(
-            self.header
-                .take()
-                .map(|header| div().relative().mb(px(16.0)).child(header)),
-        );
-        let mut index = 0;
-        let mut first = true;
-        while index < self.sections.len() {
-            let group = self.sections[index].group.clone();
-            let end = self.sections[index..]
-                .iter()
-                .position(|section| section.group != group)
-                .map_or(self.sections.len(), |offset| index + offset);
+    fn lines(&self, tight: bool) -> impl Iterator<Item = (Option<SharedString>, Stateful<Div>)> + '_ {
+        let mut last: Option<SharedString> = None;
+        self.sections.iter().map(move |section| {
+            // L'intertitre ne se dit qu'au premier du groupe.
+            let opens = section.group.clone().filter(|group| last.as_ref() != Some(group));
+            last.clone_from(&section.group);
+            let active = self.active.as_ref() == Some(&section.id);
+            (opens, row(self.id, section, active, tight, self.on_select.clone()))
+        })
+    }
+
+    /// Le rail seul. `stacked` : au-dessus du panneau, ses rubriques à la suite.
+    pub fn rail(&mut self, stacked: bool) -> Div {
+        let header = self
+            .header
+            .take()
+            .map(|header| div().relative().mb(px(14.0)).child(header));
+        if stacked {
+            let rows = self.lines(true).map(|(_, row)| row).collect::<Vec<_>>();
+            return div()
+                .w_full()
+                .children(header)
+                .child(div().flex().flex_wrap().gap(px(4.0)).children(rows));
+        }
+        let mut rail = div()
+            .w(px(RAIL))
+            .flex_none()
+            .flex()
+            .flex_col()
+            .gap(px(2.0))
+            .children(header);
+        for (index, (group, row)) in self.lines(false).enumerate() {
             let label = group.map(|name| {
-                div()
-                    .mb(px(8.0))
-                    .px(px(12.0))
-                    .text_size(px(11.0))
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(p.text_tertiary)
-                    .child(name.to_uppercase())
+                cap(name)
+                    .px(px(10.0))
+                    .pt(px(if index == 0 { 0.0 } else { 14.0 }))
+                    .pb(px(5.0))
             });
-            let items = self.sections[index..end].iter().map(|section| {
-                let active = self.active.as_ref() == Some(&section.id);
-                row(self.id, section, active, self.on_select.clone())
-            });
-            rail = rail.child(
-                div()
-                    .when(!first, |block| block.mt(px(24.0)))
-                    .children(label)
-                    .child(div().flex().flex_col().gap(px(2.0)).children(items)),
-            );
-            first = false;
-            index = end;
+            rail = rail.children(label).child(row);
         }
         rail
     }
 
     /// Le cadre entier : le rail, puis le panneau (titre, phrase, contenu).
-    pub fn render(mut self, content: impl IntoElement) -> Div {
+    pub fn render(mut self, content: impl IntoElement, window: &Window) -> Div {
         let p = theme::palette();
-        let head = self.title.clone().map(|title| {
+        let page = page::width(window) - theme::ROW_GUTTER_DESKTOP * 2.0;
+        let stacked = page < px(STACKED);
+        let room = page.min(px(if self.fluid { 1280.0 } else { 1120.0 }));
+        let panel = if stacked { room } else { room - px(RAIL + GAP) };
+        let head = self.title.clone().map(|text| {
             div()
-                .mb(px(20.0))
+                .mb(px(26.0))
                 .child(
-                    div()
-                        .text_scale(theme::HEADING_1)
-                        .text_color(p.text_primary)
-                        .child(title),
+                    title(text, TitleSize::D1)
+                        .max_width(panel)
+                        .lines(2)
+                        .color(p.text_primary),
                 )
                 .children(self.description.clone().map(|description| {
                     div()
-                        .mt(px(4.0))
-                        .text_size(px(14.0))
-                        .line_height(px(20.0))
-                        .text_color(p.text_tertiary)
+                        .mt(px(12.0))
+                        .max_w(px(640.0))
+                        .text_size(px(16.0))
+                        .line_height(px(24.0))
+                        .text_color(p.text_secondary)
                         .child(description)
                 }))
         });
-        let fluid = self.fluid;
         div()
-            .mx_auto()
             .flex()
+            .when(stacked, |frame| frame.flex_col().gap(px(20.0)))
+            .when(!stacked, |frame| frame.gap(px(GAP)))
             .w_full()
-            .gap(px(24.0))
-            .px(px(32.0))
-            .when(!fluid, |frame| frame.max_w(px(1152.0)))
-            .child(self.rail())
-            .child(div().min_w_0().flex_1().pb(px(64.0)).children(head).child(content))
+            .px(theme::ROW_GUTTER_DESKTOP)
+            .child(self.rail(stacked))
+            .child(
+                div()
+                    .w(panel)
+                    .max_w_full()
+                    .min_w_0()
+                    .pb(px(64.0))
+                    .children(head)
+                    .child(content),
+            )
     }
 }

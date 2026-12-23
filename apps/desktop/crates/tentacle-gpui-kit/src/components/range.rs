@@ -1,7 +1,7 @@
-//! Le CURSEUR commun (`.ctl-range` de `theme/controls.css`) : 24 de haut, une piste de 6 en pilule
-//! (`--gauge-track`), remplie du DÉGRADÉ DE JAUGE jusqu'à la valeur, le pouce blanc de 18 (liseré
-//! blanc de 2, ombre `0 1px 3px` à 0,45) — un peu plus grand au survol (`scale(1.15)`). Un appui
-//! pose la valeur, le glisser la suit, au pas donné.
+//! La GLISSIÈRE de la « Mue » : 24 de haut, une piste de 6 en pilule, remplie de la couleur VIVE jusqu'à
+//! la valeur, un pouce blanc de 18 — un peu plus grand au survol. Un appui pose la valeur, le
+//! glisser la suit, au pas donné. `hues()` : une piste de 14 aux couleurs du cercle des teintes, pour
+//! choisir une TEINTE (0 à 359), et un pouce de 24.
 //!
 //! ```ignore
 //! Range::new("reco-adventure", value, 0.0..=1.0).step(0.1).on_change(|value, window, cx| …)
@@ -26,7 +26,9 @@ pub struct Range {
     value: f32,
     bounds: RangeInclusive<f32>,
     step: f32,
+    hues: bool,
     on_change: Option<OnChange>,
+    on_commit: Option<OnChange>,
 }
 
 /// Ce que le curseur garde d'une image à l'autre : sa place, et s'il est tenu.
@@ -43,13 +45,27 @@ impl Range {
             value,
             bounds,
             step: 0.0,
+            hues: false,
             on_change: None,
+            on_commit: None,
         }
     }
 
     /// Le pas (0 : continu).
     pub fn step(mut self, step: f32) -> Self {
         self.step = step.max(0.0);
+        self
+    }
+
+    /// Choisir une TEINTE : la piste porte le cercle des couleurs (bornes : 0 à 359).
+    pub fn hues(mut self) -> Self {
+        self.hues = true;
+        self
+    }
+
+    /// Le pouce RELÂCHÉ (ou une touche) : la valeur à garder. `on_change` suit la main.
+    pub fn on_commit(mut self, on_commit: impl Fn(f32, &mut Window, &mut App) + 'static) -> Self {
+        self.on_commit = Some(Rc::new(on_commit));
         self
     }
 
@@ -91,21 +107,26 @@ impl RenderOnce for Range {
             .absolute()
             .size_full()
         };
+        let (rail, knob) = if self.hues { (14.0, 24.0) } else { (6.0, 18.0) };
         let track = div()
             .absolute()
             .left_0()
             .right_0()
-            .top(px(9.0))
-            .h(px(6.0))
+            .top(px((24.0 - rail) / 2.0))
+            .h(px(rail))
             .rounded(theme::RADIUS_PILL)
-            .bg(p.gauge_track)
-            .child(
-                div()
-                    .h_full()
-                    .w(relative(share))
-                    .rounded(theme::RADIUS_PILL)
-                    .bg(theme::gauge_gradient()),
-            );
+            .map(|track| {
+                if self.hues {
+                    return track.child(super::hue_track::hue_track());
+                }
+                track.bg(p.gauge_track).child(
+                    div()
+                        .h_full()
+                        .w(relative(share))
+                        .rounded(theme::RADIUS_PILL)
+                        .bg(p.accent),
+                )
+            });
         let group = format!("range-{}", self.id);
         let focus = crate::focus::handle(self.id.clone(), window, cx);
         let ring = crate::focus::shows_ring(&focus, window);
@@ -127,20 +148,27 @@ impl RenderOnce for Range {
         }
         let thumb = div()
             .absolute()
-            .top(px(3.0))
+            .top(px((24.0 - knob) / 2.0))
             .left(relative(share))
-            .ml(px(-9.0))
-            .size(px(18.0))
+            .ml(px(-knob / 2.0))
+            .size(px(knob))
             .rounded(theme::RADIUS_PILL)
             .bg(hex(0xFFFFFF))
             .border_2()
             .border_color(if ring { p.border_focus } else { hex(0xFFFFFF) })
             .shadow(shadows)
             // `scale(1.15)` autour du centre : la boîte grandit d'autant de chaque côté.
-            .when(ring, |thumb| thumb.size(px(20.7)).top(px(1.65)).ml(px(-10.35)))
-            .group_hover(group.clone(), |style| style.size(px(20.7)).top(px(1.65)).ml(px(-10.35)));
+            .when(ring, |thumb| {
+                let big = knob * 1.15;
+                thumb.size(px(big)).top(px((24.0 - big) / 2.0)).ml(px(-big / 2.0))
+            })
+            .group_hover(group.clone(), move |style| {
+                let big = knob * 1.15;
+                style.size(px(big)).top(px((24.0 - big) / 2.0)).ml(px(-big / 2.0))
+            });
         let (bounds, step) = (self.bounds.clone(), self.step);
         let key_change = self.on_change.clone();
+        let (key_commit, up_commit, out_commit) = (self.on_commit.clone(), self.on_commit.clone(), self.on_commit);
         let key_step = if step > 0.0 { step } else { (high - low) / 100.0 };
         let value = self.value;
         let (down_change, move_change) = (self.on_change.clone(), self.on_change);
@@ -163,8 +191,8 @@ impl RenderOnce for Range {
                     _ => return,
                 };
                 cx.stop_propagation();
-                if let Some(change) = &key_change {
-                    change(next.clamp(low, high), window, cx);
+                for tell in [&key_change, &key_commit].into_iter().flatten() {
+                    tell(next.clamp(low, high), window, cx);
                 }
             })
             .child(probe)
@@ -188,11 +216,17 @@ impl RenderOnce for Range {
                     change(value_at(event.position.x, frame, &move_bounds, step), window, cx);
                 }
             })
-            .on_mouse_up(MouseButton::Left, move |_, _, cx| {
-                up_held.update(cx, |held, _| held.dragging = false)
+            .on_mouse_up(MouseButton::Left, move |_, window, cx| {
+                let was = up_held.update(cx, |held, _| std::mem::take(&mut held.dragging));
+                if let Some(commit) = up_commit.as_ref().filter(|_| was) {
+                    commit(value, window, cx);
+                }
             })
-            .on_mouse_up_out(MouseButton::Left, move |_, _, cx| {
-                out_held.update(cx, |held, _| held.dragging = false)
+            .on_mouse_up_out(MouseButton::Left, move |_, window, cx| {
+                let was = out_held.update(cx, |held, _| std::mem::take(&mut held.dragging));
+                if let Some(commit) = out_commit.as_ref().filter(|_| was) {
+                    commit(value, window, cx);
+                }
             })
     }
 }

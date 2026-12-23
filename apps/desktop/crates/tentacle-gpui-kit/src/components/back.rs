@@ -1,5 +1,5 @@
-//! Le bouton de RETOUR sans libellé (`BackButton.tsx` : `icon-btn btn-soft`, ou `btn-on-media`
-//! posé sur une image) : un rond de 40, la flèche de 20.
+//! Le bouton de RETOUR d'une page, sans libellé : un rond de 44, la flèche de 20. La coquille a le sien,
+//! toujours au même endroit et qui dit où il mène (`kit::comeback`) : celui-ci s'efface devant lui.
 //!
 //! ```ignore
 //! back_button("fiche-back", true).on_click(|_, _, cx| { if !route::back(cx) { route::replace("/", cx) } })
@@ -12,6 +12,18 @@ use crate::{Icon, bench, icon};
 /// `on_media` : posé sur une image — le voile d'encre et son arête claire, constants entre les
 /// thèmes ; sinon le bouton doux de la page (`--fill-soft`, `--fill-strong` au survol).
 pub fn back_button(id: impl Into<ElementId>, on_media: bool) -> Stateful<Div> {
+    let button = round_back(id, on_media);
+    // La coquille porte le bouton de retour de la page : celui de la page se tait (il ne reste que
+    // pour une page ouverte sans historique, où il mène à l'accueil).
+    if crate::comeback::button_shown() {
+        button.hidden()
+    } else {
+        button
+    }
+}
+
+/// Le même rond pour un retour À L'INTÉRIEUR d'une page (une vue empilée d'extension) : toujours là.
+pub fn round_back(id: impl Into<ElementId>, on_media: bool) -> Stateful<Div> {
     let p = theme::palette();
     let id: ElementId = id.into();
     let mark = bench::probe(id.to_string());
@@ -19,7 +31,7 @@ pub fn back_button(id: impl Into<ElementId>, on_media: bool) -> Stateful<Div> {
         .id(id)
         .relative()
         .children(mark)
-        .size(px(40.0))
+        .size(px(44.0))
         .flex()
         .flex_none()
         .items_center()

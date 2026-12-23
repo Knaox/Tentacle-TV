@@ -87,20 +87,19 @@ impl Render for ConfirmDialog {
             .disabled(self.pending)
             .on_click(move |_, window, cx| on_confirm(&me, window, cx));
         div()
-            .p(px(24.0))
+            .p(px(26.0))
             .child(
                 div()
-                    .font_family(theme::FONT_DISPLAY)
-                    .text_scale(theme::HEADING_3)
+                    .text_scale(theme::HEADING_1)
                     .text_color(p.text_primary)
-                    .child(self.spec.title.clone()),
+                    .child(theme::title_text(self.spec.title.clone())),
             )
             .child(
                 div()
                     .mt(px(8.0))
-                    .text_size(px(14.0))
-                    .line_height(px(22.75))
-                    .text_color(p.text_tertiary)
+                    .text_size(px(15.0))
+                    .line_height(px(22.5))
+                    .text_color(p.text_secondary)
                     .child(self.spec.message.clone()),
             )
             .child(

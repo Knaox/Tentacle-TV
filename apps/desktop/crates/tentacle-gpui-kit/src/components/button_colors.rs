@@ -1,25 +1,38 @@
-//! Les COULEURS des boutons (`.btn`, `.icon-btn` de `buttons.css`) : l'habit de chaque variante, et
-//! le désactivé composé (GPUI n'a pas d'opacité de groupe). Sorti de `button.rs` (300 lignes au plus).
+//! Les COULEURS des boutons : l'habit de chaque variante, et le désactivé composé (GPUI n'a pas
+//! d'opacité de groupe).
 use gpui::Rgba;
 
 use super::button::ButtonVariant;
-use crate::theme;
+use crate::theme::{self, ThemeMode, hex, hex_alpha};
 
 /// Fond et encre d'un habit : (repos, survol, encre).
 pub(super) fn colors(variant: ButtonVariant) -> (Option<Rgba>, Option<Rgba>, Rgba) {
     let p = theme::palette();
-    let ink = Rgba {
-        r: 0.043,
-        g: 0.043,
-        b: 0.047,
-        a: 0.58,
-    };
     match variant {
-        ButtonVariant::Play => (None, None, p.cta_brand_fg),
-        ButtonVariant::Solid => (Some(p.cta_primary_bg), Some(p.cta_primary_bg_hover), p.cta_primary_fg),
-        ButtonVariant::Soft => (Some(p.fill_soft), Some(p.fill_strong), p.text_primary),
-        ButtonVariant::OnMedia => (Some(ink), Some(Rgba { a: 0.74, ..ink }), p.on_media_primary),
-        ButtonVariant::Ghost => (None, Some(p.fill_soft), p.text_secondary),
+        // Le dégradé se peint à part (`action_fill`).
+        ButtonVariant::Play | ButtonVariant::Solid => (None, None, p.cta_brand_fg),
+        ButtonVariant::Soft => (
+            Some(p.cta_secondary_bg),
+            Some(p.cta_secondary_bg_hover),
+            p.cta_secondary_fg,
+        ),
+        ButtonVariant::OnMedia => {
+            // Toujours sombre, à la teinte de la page ; sans flou derrière, plus dense que la maquette.
+            let dark = theme::palette_of(ThemeMode::Dark);
+            let veil = |color: Rgba, a: f32| Some(Rgba { a, ..color });
+            (
+                veil(dark.surface_1, 0.66),
+                veil(dark.surface_3, 0.8),
+                p.on_media_primary,
+            )
+        }
+        ButtonVariant::Ghost => (None, Some(p.fill_subtle), p.text_secondary),
+        ButtonVariant::White => (Some(hex(0xFFFFFF)), Some(hex(0xE4E4E8)), hex(0x131315)),
+        ButtonVariant::Grey => (
+            Some(hex_alpha(0xFFFFFF, 0.2)),
+            Some(hex_alpha(0xFFFFFF, 0.32)),
+            hex(0xFFFFFF),
+        ),
         ButtonVariant::Danger => (Some(p.status_error_bg), Some(p.danger_surface_hover), p.status_error_fg),
         ButtonVariant::Accent => (Some(p.accent_soft), Some(Rgba { a: 0.26, ..p.accent }), p.accent),
     }

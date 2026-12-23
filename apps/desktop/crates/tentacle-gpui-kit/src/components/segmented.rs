@@ -1,7 +1,6 @@
-//! Le SEGMENTÉ commun (`.ctl-segmented` / `.ctl-segment` de `theme/controls.css`) : une pilule
-//! `--surface-2` de 3 de marge ; chaque segment 34 de haut au moins, 12 de côté, 13 demi-gras,
-//! encre secondaire ; survol : encre primaire sur `--fill-soft` ; le choisi : la plaque
-//! `--surface-4` et son ombre (`--shadow-edge`, `0 2px 6px` à 0,3), encre primaire.
+//! Le SEGMENTÉ (`.seg` de la « Mue ») : une pilule voilée de 3 de marge ; chaque segment 34 de haut,
+//! 15 de côté, 13,5 demi-gras, encre secondaire ; le CHOISI s'inverse : l'encre pour fond, la page
+//! pour texte.
 //!
 //! ```ignore
 //! Segmented::new("users-filter")
@@ -16,7 +15,7 @@ use std::rc::Rc;
 
 use gpui::{App, ElementId, IntoElement, RenderOnce, SharedString, Window, div, prelude::*, px};
 
-use crate::theme::{self, ShadowLayer};
+use crate::theme;
 
 type OnSelect = Rc<dyn Fn(&str, &mut Window, &mut App)>;
 
@@ -78,21 +77,6 @@ impl Segmented {
 impl RenderOnce for Segmented {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let p = theme::palette();
-        let mut plate: Vec<ShadowLayer> = theme::shadows().shadow_edge.to_vec();
-        plate.push(ShadowLayer {
-            x: 0.0,
-            y: 2.0,
-            blur: 6.0,
-            spread: 0.0,
-            color: gpui::Rgba {
-                r: 0.0,
-                g: 0.0,
-                b: 0.0,
-                a: 0.3,
-            },
-            inset: false,
-        });
-        let plate = theme::box_shadow(&plate);
         let full_width = self.full_width;
         let mut segments = Vec::new();
         for (index, (key, label, glyph)) in self.options.into_iter().enumerate() {
@@ -108,30 +92,30 @@ impl RenderOnce for Segmented {
                     segment.child(crate::focus::ring(theme::RADIUS_PILL, 2.0))
                 })
                 .min_h(px(34.0))
-                .px(px(12.0))
+                .px(px(15.0))
                 .flex()
                 .items_center()
                 .justify_center()
                 .when(full_width, |segment| segment.flex_1())
                 .rounded(theme::RADIUS_PILL)
-                .text_size(px(13.0))
-                // `leading-tight` : 1,25 × 13.
-                .line_height(px(16.25))
+                .text_size(px(13.5))
+                .line_height(px(17.0))
+                .whitespace_nowrap()
                 .font_weight(theme::WEIGHT_SEMIBOLD)
                 .gap(px(6.0))
                 .children(glyph.map(|glyph| {
-                    let ink = if chosen { p.text_primary } else { p.text_secondary };
+                    let ink = if chosen { p.cta_primary_fg } else { p.text_secondary };
                     crate::icon(glyph, px(16.0), ink)
                 }))
                 .child(label);
             if chosen {
-                segments.push(segment.bg(p.surface_4).shadow(plate.clone()).text_color(p.text_primary));
+                segments.push(segment.bg(p.cta_primary_bg).text_color(p.cta_primary_fg));
                 continue;
             }
             let segment = segment
                 .text_color(p.text_secondary)
                 .cursor_pointer()
-                .hover(move |style| style.bg(p.fill_soft).text_color(p.text_primary));
+                .hover(move |style| style.bg(p.fill_subtle).text_color(p.text_primary));
             segments.push(match self.on_select.clone() {
                 Some(select) => segment.on_click(move |_, window, cx| select(&key, window, cx)),
                 None => segment,
@@ -143,9 +127,8 @@ impl RenderOnce for Segmented {
             .items_center()
             .when(full_width, |row| row.w_full())
             .rounded(theme::RADIUS_PILL)
-            .bg(p.surface_2)
+            .bg(p.fill_subtle)
             .p(px(3.0))
-            // `gap-0.5` : chaque segmenté de la référence l'a.
             .gap(px(2.0))
             .children(segments)
     }

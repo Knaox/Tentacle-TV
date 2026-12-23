@@ -3,11 +3,12 @@
 mod back;
 mod button;
 mod button_colors;
-mod button_glass;
+mod chip;
 mod confirm;
 mod field;
 mod floats;
 pub mod glass_rail;
+mod hue_track;
 mod icon_button;
 mod input_tip;
 mod menu;
@@ -33,14 +34,16 @@ mod state;
 mod surface_scope;
 mod surfaces;
 mod switch;
-mod switch_habit;
 mod text_area;
+mod title;
 pub mod toast;
 mod tooltip;
 pub mod tracked;
 
-pub use back::back_button;
+pub use crate::theme::TitleSize;
+pub use back::{back_button, round_back};
 pub use button::{Button, ButtonSize, ButtonVariant};
+pub use chip::{Chip, Tone, cap, tag};
 pub use confirm::{ConfirmDialog, ConfirmSpec, confirm_dialog};
 pub use field::{Field, FieldLook, InputEvent, InputState, ThemedInput, focus_on_press};
 pub use floats::Floats;
@@ -65,6 +68,7 @@ pub use surface_scope::{SurfaceScope, on_surface, surface_scope};
 pub use surfaces::{check, eyebrow, kbd, menu_check, panel, panel_opaque, scrim, sheet, tile};
 pub use switch::Switch;
 pub use text_area::{TextArea, TextAreaState};
+pub use title::{Title, title};
 pub use tooltip::{Titled, clipped, tip};
 
 /// Pose les calques des composants (modales, avis) et leurs raccourcis.

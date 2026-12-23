@@ -13,7 +13,7 @@ use gpui::{
 
 use super::Floats as _;
 use crate::glass::{self, GlassSpec};
-use crate::theme::{self, WEIGHT_MEDIUM};
+use crate::theme::{self, ThemeMode, WEIGHT_650};
 use crate::{layers, motion};
 
 /// Le temps qu'un avis reste à l'écran.
@@ -101,23 +101,28 @@ fn render(_: &mut Window, cx: &mut App) -> Option<AnyElement> {
         return None;
     }
     let p = theme::palette();
+    let other = theme::palette_of(match theme::mode() {
+        ThemeMode::Dark => ThemeMode::Light,
+        ThemeMode::Light => ThemeMode::Dark,
+    });
     let rows = toasts.shown.iter().map(|toast| {
-        // `.ui-toast` : 11 × 16, rayon xl, `--surface-3`, `--shadow-dropdown`, 14 / 500 — une surface
-        // de VERRE (verre natif allumé : le vrai verre ; sinon l'avis d'avant).
+        // `.toast` : 12 × 20, coins de 24, l'encre pour fond et la page pour texte, 15 / 650 — jamais du
+        // verre : un avis se lit d'un coup d'œil sur n'importe quel film.
         // L'avis flotte sur la page : il arrête le clic et le survol (H-29).
-        let row = glass::surface(("ui-toast", toast.serial), GlassSpec::surface().radius(16.0))
+        let row = glass::surface(("ui-toast", toast.serial), GlassSpec::surface().off())
             .floats()
-            .px(px(16.0))
-            .py(px(11.0))
+            .px(px(20.0))
+            .py(px(12.0))
             .flex()
             .items_center()
             .gap(px(10.0))
-            .rounded(theme::RADIUS_XL)
-            .bg(p.surface_3)
+            .rounded(px(24.0))
+            .bg(p.cta_primary_bg)
             .shadow(theme::shadow_dropdown())
-            .text_color(p.text_primary)
-            .text_size(px(14.0))
-            .font_weight(WEIGHT_MEDIUM)
+            .text_color(p.cta_primary_fg)
+            .text_size(px(15.0))
+            .line_height(px(20.0))
+            .font_weight(WEIGHT_650)
             .child(toast.text.clone())
             .children(toast.action.clone().map(|(label, on_action)| {
                 let serial = toast.serial;
@@ -128,8 +133,9 @@ fn render(_: &mut Window, cx: &mut App) -> Option<AnyElement> {
                     .py(px(4.0))
                     .rounded(theme::RADIUS_MD)
                     .cursor_pointer()
-                    .font_weight(theme::WEIGHT_SEMIBOLD)
-                    .text_color(p.accent)
+                    .font_weight(theme::WEIGHT_BOLD)
+                    // La vive de l'AUTRE schéma : le fond de l'avis est l'encre de celui-ci.
+                    .text_color(other.accent)
                     .hover(|style| style.underline())
                     .child(label)
                     .on_click(move |_, _, cx| {
@@ -137,7 +143,7 @@ fn render(_: &mut Window, cx: &mut App) -> Option<AnyElement> {
                         dismiss(cx, serial);
                     })
             }));
-        motion::rise_in(("toast", toast.serial), row, theme::DURATION_MENU_IN, 8.0)
+        motion::rise_in(("toast", toast.serial), row, theme::DURATION_SLOW, 12.0)
     });
     Some(
         div()

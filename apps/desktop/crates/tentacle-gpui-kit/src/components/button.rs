@@ -1,5 +1,5 @@
-//! Le BOUTON — `apps/web/src/theme/buttons.css` (`.btn`, `.icon-btn`), à la lettre : pilule,
-//! trois tailles, sept habits, survol, appui, désactivé.
+//! Le BOUTON de la « Mue » (`.btn`, `app.css`) : pilule, trois tailles, survol, appui, focus, désactivé.
+//! Le geste principal porte le dégradé de la maison (`paint::action_fill`).
 use gpui::{
     App, ClickEvent, CursorStyle, Div, ElementId, InteractiveElement, IntoElement, ParentElement, RenderOnce, Rgba,
     SharedString, Stateful, StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder, px,
@@ -8,26 +8,33 @@ use gpui::{
 pub(super) use super::button_colors::composed;
 use super::button_colors::{dressed, faded};
 use super::tooltip::Titled;
-use crate::theme::{self, FONT_TEXT, WEIGHT_SEMIBOLD};
+use crate::paint::action_fill::action_fill;
+use crate::theme::{self, FONT_TEXT, WEIGHT_650};
 use crate::{Icon, icon};
 
-/// L'habit (`.btn-play`, `.btn-solid`, `.btn-soft`, `.btn-on-media`, `.btn-ghost`, `.btn-danger`, `.btn-accent`).
+/// L'habit.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ButtonVariant {
-    /// L'action de lecture : le dégradé de marque.
+    /// Le geste principal (`.btn.k`) : du violet à la couleur du film.
     Play,
-    /// L'action principale d'un écran.
+    /// L'action principale d'un écran : le même.
     Solid,
+    /// Le bouton simple (`.btn`) : un voile.
     #[default]
     Soft,
-    /// Sur une image (bannière, affiche).
+    /// Sur une image (`.btn.glass`) : une encre à la teinte de la page.
     OnMedia,
+    /// Sans fond au repos (`.btn.no`).
     Ghost,
+    /// Sur une VIDÉO, le geste principal (`.btn.wht`) : blanc, jamais violet.
+    White,
+    /// Sur une vidéo, les autres (`.btn.gr`).
+    Grey,
     Danger,
     Accent,
 }
 
-/// `.btn-sm` (32), `.btn` (40), `.btn-lg` (52).
+/// `.btn.sm` (36), `.btn` (44), `.btn.big` (52).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ButtonSize {
     Small,
@@ -48,8 +55,8 @@ impl ButtonSize {
     pub(super) fn metrics(self) -> Metrics {
         // (hauteur, côté, écart, corps, icône)
         let (height, padding, gap, font, icon) = match self {
-            Self::Small => (32.0, 13.0, 6.0, 13.0, 16.0),
-            Self::Medium => (40.0, 18.0, 8.0, 14.0, 18.0),
+            Self::Small => (36.0, 14.0, 7.0, 13.5, 17.0),
+            Self::Medium => (44.0, 20.0, 9.0, 15.0, 19.0),
             Self::Large => (52.0, 26.0, 10.0, 16.0, 22.0),
         };
         Metrics {
@@ -74,7 +81,7 @@ pub struct Button {
     size: ButtonSize,
     disabled: bool,
     full_width: bool,
-    /// `h-11 px-7 font-bold` : le grand appel d'un état vide (`StatsStates`).
+    /// Le grand appel d'un état vide : plus large, plus gras.
     cta: bool,
     behind: Option<Rgba>,
     /// La bulle du `title=` de la référence (H-6).
@@ -112,7 +119,7 @@ impl Button {
         self
     }
 
-    /// Le grand appel d'un état vide (`h-11 px-7 font-bold`) : 44 de haut, 28 de côté, gras.
+    /// Le grand appel d'un état vide : 28 de côté, gras.
     pub fn cta(mut self) -> Self {
         self.cta = true;
         self
@@ -172,12 +179,24 @@ pub(super) fn shell(
         .h(px(height))
         .rounded(theme::RADIUS_PILL)
         .font_family(FONT_TEXT)
-        .font_weight(WEIGHT_SEMIBOLD)
+        .font_weight(WEIGHT_650)
         .text_color(ink)
         .whitespace_nowrap();
     base = match (variant, rest) {
-        (ButtonVariant::Play, _) if disabled => base.bg(faded(theme::palette().brand_dark)),
-        (ButtonVariant::Play, _) => base.bg(theme::cta_brand_gradient()),
+        (ButtonVariant::Play | ButtonVariant::Solid, _) if disabled => base.bg(faded(theme::action().start)),
+        // Le dégradé, puis le jour qui l'éclaire au survol, sous le libellé.
+        (ButtonVariant::Play | ButtonVariant::Solid, _) => {
+            let group = SharedString::from("main-action");
+            base.group(group.clone()).child(action_fill(theme::RADIUS_PILL)).child(
+                div()
+                    .absolute()
+                    .inset_0()
+                    .rounded(theme::RADIUS_PILL)
+                    .bg(theme::hex_alpha(0xFFFFFF, 0.1))
+                    .opacity(0.0)
+                    .group_hover(group, |style| style.opacity(1.0)),
+            )
+        }
         (_, Some(color)) => base.bg(color),
         _ => base,
     };
@@ -186,7 +205,7 @@ pub(super) fn shell(
             r: 1.0,
             g: 1.0,
             b: 1.0,
-            a: 0.16,
+            a: 0.13,
         });
     }
     if disabled {
@@ -236,31 +255,20 @@ impl RenderOnce for Button {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let mut m = self.size.metrics();
         if self.cta {
-            m.height = 44.0;
             m.padding = 28.0;
         }
         let behind = self.behind.unwrap_or(theme::palette().surface_0);
-        // Verre allumé, dans une page : l'habit `lg-glass-btn` (`button_glass`) ; désactivé, l'habit d'avant.
-        let glass = (!self.disabled)
-            .then(|| super::button_glass::colors(self.variant))
-            .flatten();
-        let ink = glass.map_or_else(|| dressed(self.variant, self.disabled, behind).2, |glass| glass.2);
+        let ink = dressed(self.variant, self.disabled, behind).2;
         let key = self.id.clone();
-        let mut button = shell(self.id, self.variant, m.height, self.disabled, behind, self.on_click);
-        if let Some((Some(rest), Some(hover), ink)) = glass {
-            button = super::button_glass::dress(self.variant, button)
-                .bg(rest)
-                .text_color(ink)
-                .hover(move |style| style.bg(hover).text_color(ink));
-        }
+        let button = shell(self.id, self.variant, m.height, self.disabled, behind, self.on_click);
         let button = keyboard(button, key, self.disabled, window, cx)
             .gap(px(m.gap))
             .px(px(m.padding))
             .text_size(px(m.font))
             .line_height(px(m.font))
             .when(self.cta, |button| button.font_weight(theme::WEIGHT_BOLD))
-            .children(self.icon.map(|glyph| icon(glyph, px(m.icon), ink)))
-            .child(self.label)
+            .children(self.icon.map(|glyph| icon(glyph, px(m.icon), ink).relative()))
+            .child(div().relative().child(self.label))
             .when_some(self.title, |button, text| button.title(text));
         if self.full_width { button.w_full() } else { button }
     }
