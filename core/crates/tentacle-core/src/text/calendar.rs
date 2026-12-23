@@ -2,8 +2,12 @@
 //! l'algorithme de Howard Hinnant). Public et UNIQUE : le bureau en avait neuf copies, le moteur dix
 //! privées (audit H-10) ; tout nouveau calcul de date passe par ici.
 
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
 /// Un instant lu à l'heure de l'appareil.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
 pub struct CivilTime {
     pub year: i64,
     /// 1 à 12.
