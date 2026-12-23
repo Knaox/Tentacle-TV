@@ -111,8 +111,17 @@ fn texture(strip: &Strip) -> Option<Arc<RenderImage>> {
 }
 
 enum Slot {
-    Reading(#[allow(dead_code)] Task<()>),
+    /// Demandé : ce qu'on montre d'ici là (l'ancien ruban d'un titre qui se relit), et la lecture en route.
+    Reading(Option<Arc<RenderImage>>, #[allow(dead_code)] Task<()>),
     Ready(Option<Arc<RenderImage>>),
+}
+
+impl Slot {
+    fn image(&self) -> Option<Arc<RenderImage>> {
+        match self {
+            Self::Ready(image) | Self::Reading(image, _) => image.clone(),
+        }
+    }
 }
 
 /// Les rubans montrés récemment.
@@ -126,34 +135,39 @@ const KEPT: usize = 160;
 /// Le ruban d'un titre, s'il est prêt ; sinon demandé, et la vue `view` se redessine à son arrivée.
 fn find(source: &RibbonSource, view: gpui::EntityId, cx: &mut App) -> Option<Arc<RenderImage>> {
     if let Some((_, slot)) = cx.default_global::<Shown>().0.iter().find(|(known, _)| known == source) {
-        return match slot {
-            Slot::Ready(image) => image.clone(),
-            Slot::Reading(_) => None,
-        };
+        return slot.image();
     }
-    let wanted = source.clone();
-    let reading = cx.spawn(async move |cx| {
-        let image = cx.update(|cx| read(&wanted, cx)).await;
-        cx.update(|cx| {
-            if let Some((_, slot)) = cx
-                .default_global::<Shown>()
-                .0
-                .iter_mut()
-                .find(|(known, _)| *known == wanted)
-            {
-                *slot = Slot::Ready(image);
-            }
-            cx.notify(view);
-        });
-    });
+    let reading = reading(source, Some(view), cx);
     let shown = &mut cx.default_global::<Shown>().0;
-    shown.push((source.clone(), Slot::Reading(reading)));
+    shown.push((source.clone(), Slot::Reading(None, reading)));
     if shown.len() > KEPT
-        && let (_, Slot::Ready(Some(image))) = shown.remove(0)
+        && let Some(image) = shown.remove(0).1.image()
     {
         cx.drop_image(image, None);
     }
     None
+}
+
+/// Lit un ruban, puis le met à la place de celui qu'on montrait. `view` : qui l'attend (sinon, tous).
+fn reading(source: &RibbonSource, view: Option<gpui::EntityId>, cx: &mut App) -> Task<()> {
+    let wanted = source.clone();
+    cx.spawn(async move |cx| {
+        let image = cx.update(|cx| read(&wanted, cx)).await;
+        cx.update(|cx| {
+            let shown = &mut cx.default_global::<Shown>().0;
+            let before = shown
+                .iter_mut()
+                .find(|(known, _)| *known == wanted)
+                .and_then(|(_, slot)| std::mem::replace(slot, Slot::Ready(image)).image());
+            if let Some(before) = before {
+                cx.drop_image(before, None);
+            }
+            match view {
+                Some(view) => cx.notify(view),
+                None => cx.refresh_windows(),
+            }
+        });
+    })
 }
 
 fn read(source: &RibbonSource, cx: &App) -> Task<Option<Arc<RenderImage>>> {
@@ -171,14 +185,16 @@ fn read(source: &RibbonSource, cx: &App) -> Task<Option<Arc<RenderImage>>> {
     })
 }
 
-/// Un titre a changé de couleurs (une planche moissonnée, une bobine complétée) : son ruban se relit.
+/// Un titre a changé de couleurs (une planche moissonnée, une bobine complétée) : son ruban se relit. Celui
+/// qu'on montrait reste à l'écran jusque-là : rien ne clignote.
 pub fn refresh(source: &RibbonSource, cx: &mut App) {
-    let shown = &mut cx.default_global::<Shown>().0;
-    if let Some(at) = shown.iter().position(|(known, _)| known == source) {
-        if let (_, Slot::Ready(Some(image))) = shown.remove(at) {
-            cx.drop_image(image, None);
-        }
-        cx.refresh_windows();
+    let shown = &cx.default_global::<Shown>().0;
+    let Some(at) = shown.iter().position(|(known, _)| known == source) else {
+        return;
+    };
+    let reading = reading(source, None, cx);
+    if let Some((_, slot)) = cx.default_global::<Shown>().0.get_mut(at) {
+        *slot = Slot::Reading(slot.image(), reading);
     }
 }
 
