@@ -168,12 +168,6 @@ impl Render for StatsScreen {
             .px(px(56.0))
             .pt(px(40.0))
             .pb(px(28.0))
-            // La lueur de marque en haut à gauche (`GLOW`, deux dégradés radiaux : un seul linéaire ici).
-            .bg(gpui::linear_gradient(
-                180.0,
-                gpui::linear_color_stop(theme::hex_alpha(0x7C3AED, 0.10), 0.0),
-                gpui::linear_color_stop(theme::hex_alpha(0x7C3AED, 0.0), 1.0),
-            ))
             .child(
                 div()
                     .flex()

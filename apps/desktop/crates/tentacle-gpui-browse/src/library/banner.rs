@@ -53,6 +53,10 @@ fn page_band(top: f32, bottom: f32, from: f32, to: f32) -> Div {
 fn art(key: &str, image: Option<String>, height: Pixels) -> Div {
     let p = theme::palette_of(theme::ThemeMode::Dark);
     let dark = theme::mode() == theme::ThemeMode::Dark;
+    // Sans image (une liste vide) : les lumières du fond, pas des voiles noirs sur rien.
+    if dark && image.is_none() {
+        return div();
+    }
     // Le voile de lecture en biais (72°) : la droite la plus proche de ses arrêts.
     let (from, until) = if dark { (0.9, 0.7) } else { (0.7, 0.66) };
     let bottom = div().absolute().left_0().right_0().bottom_0().h(relative(0.62));
