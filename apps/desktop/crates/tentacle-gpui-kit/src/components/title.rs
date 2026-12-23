@@ -17,6 +17,7 @@ use gpui::{
     div, prelude::FluentBuilder, px,
 };
 
+use super::title_lines::Words;
 use crate::theme::{self, TextScale, TextScaleExt, TitleSize};
 
 /// Un titre rapetisse de tant à chaque essai, et jamais sous cette part de sa taille.
@@ -71,12 +72,21 @@ impl Title {
     }
 }
 
-/// La taille et la largeur retenues pour un titre : le texte, la taille demandée, la place, les lignes.
+/// Un titre mesuré : le texte, la taille demandée, la place, les lignes.
 type Key = (SharedString, u32, u32, usize);
+
+/// Ce qui tient : le texte, ses lignes coupées (sinon GPUI coupe), la taille, la largeur.
+#[derive(Clone)]
+struct Fit {
+    text: SharedString,
+    cut: bool,
+    size: Pixels,
+    width: Pixels,
+}
 
 thread_local! {
     /// Mesurer un titre coûte quelques dixièmes de milliseconde : une fois suffit.
-    static FITS: RefCell<HashMap<Key, (Pixels, Pixels)>> = RefCell::new(HashMap::new());
+    static FITS: RefCell<HashMap<Key, Fit>> = RefCell::new(HashMap::new());
 }
 
 const KEPT: usize = 128;
@@ -90,9 +100,9 @@ struct Ruler<'a> {
 
 impl Ruler<'_> {
     /// Le dessin de la police suit la taille essayée (`theme::title_family`).
-    fn run(&self, len: usize, size: Pixels) -> TextRun {
-        TextRun {
-            len,
+    fn width(&self, part: &str, size: Pixels) -> f32 {
+        let run = TextRun {
+            len: part.len(),
             font: Font {
                 family: theme::title_family(size).into(),
                 features: Default::default(),
@@ -104,58 +114,61 @@ impl Ruler<'_> {
             background_color: None,
             underline: None,
             strikethrough: None,
+        };
+        let line = self.window.text_system().layout_line(part, size, &[run], None);
+        f32::from(line.width)
+    }
+
+    fn words(&self, size: Pixels) -> Words<'_> {
+        let words = self.text.split(' ').filter(|word| !word.is_empty());
+        Words {
+            words: words.map(|word| (word, self.width(word, size))).collect(),
+            space: self.width(" ", size),
         }
     }
 
-    fn width(&self, part: &str, size: Pixels) -> Pixels {
-        let run = self.run(part.len(), size);
-        self.window.text_system().layout_line(part, size, &[run], None).width
-    }
-
-    fn longest_word(&self, size: Pixels) -> Pixels {
-        let words = self.text.split_whitespace();
-        words.map(|word| self.width(word, size)).fold(px(0.0), Pixels::max)
-    }
-
-    fn lines(&self, size: Pixels, width: Pixels) -> usize {
-        let run = self.run(self.text.len(), size);
-        let shaped = self
-            .window
-            .text_system()
-            .shape_text(self.text.clone(), size, &[run], Some(width), None);
-        shaped.map_or(1, |lines| {
-            lines.iter().map(|line| line.wrap_boundaries().len() + 1).sum()
-        })
-    }
-
-    /// La plus grande taille où le titre tient, et la largeur qui équilibre ses lignes.
-    fn fit(&self, wanted: Pixels, room: Pixels, lines: usize) -> (Pixels, Pixels) {
-        let smallest = wanted * SMALLEST;
+    /// La plus grande taille où le titre tient, et ses lignes équilibrées ; trop long même à la plus petite, il
+    /// finit par « … ».
+    fn fit(&self, wanted: Pixels, room: Pixels, lines: usize) -> Fit {
+        let (smallest, place) = (wanted * SMALLEST, f32::from(room));
+        // Une écriture sans espaces (japonais) se coupe où elle veut : son « mot » est toute la ligne, à GPUI.
+        let spaced = self.text.trim().contains(' ');
         let mut size = wanted;
-        // Une écriture sans espaces (japonais) se coupe où elle veut : son « mot » est toute la ligne.
-        let broken = |size| self.text.contains(' ') && self.longest_word(size) > room;
-        while size > smallest && (self.lines(size, room) > lines || broken(size)) {
+        loop {
+            let words = self.words(size);
+            let count = if spaced {
+                words.rows(place).0.len()
+            } else {
+                (words.longest() / place).ceil() as usize
+            };
+            let broken = spaced && words.longest() > place;
+            if size <= smallest || (count <= lines && !broken) {
+                if !spaced && lines > 1 {
+                    let (text, cut) = (self.text.clone(), false);
+                    return Fit {
+                        text,
+                        cut,
+                        size,
+                        width: room,
+                    };
+                }
+                let within = if count <= lines {
+                    words.balanced(place, count)
+                } else {
+                    place
+                };
+                let (rows, longest) = words.rows(within);
+                // Rien de coupé : la boîte serre ses lignes. Un « … » au bout prend toute la place.
+                let whole = rows.len() <= lines && longest <= place;
+                return Fit {
+                    text: words.text(&rows, lines, place, |part| self.width(part, size)).into(),
+                    cut: true,
+                    size,
+                    width: if whole { px(longest.ceil()).min(room) } else { room },
+                };
+            }
             size = (size * SHRINK).max(smallest);
         }
-        let count = self.lines(size, room);
-        if count < 2 || count > lines {
-            return (size, room);
-        }
-        let mut low = self
-            .longest_word(size)
-            .max(self.width(self.text, size) / count as f32)
-            .min(room);
-        let mut high = room;
-        while high - low > px(4.0) {
-            let middle = (low + high) / 2.0;
-            if self.lines(size, middle) <= count {
-                high = middle;
-            } else {
-                low = middle;
-            }
-        }
-        // L'espace qui finit une ligne y tient aussi : sinon elle passe en tête de la suivante, qui se décale.
-        (size, (high + self.width(" ", size)).ceil().min(room))
     }
 }
 
@@ -169,7 +182,7 @@ impl RenderOnce for Title {
             ..scale
         });
         let Some(room) = self.max_width else {
-            return body(self.text, scale, self.lines, self.color);
+            return body(self.text, scale, self.lines, false, self.color);
         };
         // La mesure vise un pixel de moins : l'arrondi de la mise en page ne coupe pas une ligne pile.
         let key = (
@@ -178,29 +191,30 @@ impl RenderOnce for Title {
             f32::from(room).to_bits(),
             self.lines,
         );
-        let known = FITS.with_borrow(|fits| fits.get(&key).copied());
-        let (size, width) = known.unwrap_or_else(|| {
+        let known = FITS.with_borrow(|fits| fits.get(&key).cloned());
+        let fit = known.unwrap_or_else(|| {
             let ruler = Ruler {
                 text: &self.text,
                 weight: scale.weight.unwrap_or(theme::WEIGHT_EXTRABOLD),
                 window,
             };
-            let (size, width) = ruler.fit(scale.size, room - px(1.0), self.lines);
-            let fit = (size, (width + px(1.0)).min(room));
+            let mut fit = ruler.fit(scale.size, room - px(1.0), self.lines);
+            fit.width = (fit.width + px(1.0)).min(room);
             FITS.with_borrow_mut(|fits| {
                 if fits.len() >= KEPT {
                     fits.clear();
                 }
-                fits.insert(key, fit);
+                fits.insert(key, fit.clone());
             });
             fit
         });
+        let size = fit.size;
         let scale = TextScale {
             size,
             line_height: size * leading,
             ..scale
         };
-        body(self.text, scale, self.lines, self.color).w(width + size * SIDE * 2.0)
+        body(fit.text, scale, self.lines, fit.cut, self.color).w(fit.width + size * SIDE * 2.0)
     }
 }
 
@@ -210,7 +224,8 @@ const SIDE: f32 = 0.05;
 const ABOVE: f32 = 0.16;
 const BELOW: f32 = 0.3;
 
-fn body(text: SharedString, scale: TextScale, lines: usize, color: Option<Rgba>) -> gpui::Div {
+/// `cut` : ses lignes sont déjà coupées, GPUI n'a qu'à les poser.
+fn body(text: SharedString, scale: TextScale, lines: usize, cut: bool, color: Option<Rgba>) -> gpui::Div {
     let size = scale.size;
     let (side, above, below) = (size * SIDE, size * ABOVE, size * BELOW);
     div()
@@ -223,9 +238,10 @@ fn body(text: SharedString, scale: TextScale, lines: usize, color: Option<Rgba>)
         .mb(-below)
         .text_scale(scale)
         .when_some(color, |el, color| el.text_color(color))
-        .when(lines == 1, |el| {
+        .when(cut, |el| el.whitespace_nowrap())
+        .when(!cut && lines == 1, |el| {
             el.whitespace_nowrap().overflow_x_hidden().text_ellipsis()
         })
-        .when(lines > 1, |el| el.line_clamp(lines))
+        .when(!cut && lines > 1, |el| el.line_clamp(lines).text_ellipsis())
         .child(text)
 }

@@ -192,7 +192,11 @@ fn read(source: &RibbonSource, cx: &App) -> Task<Option<Arc<RenderImage>>> {
 /// à l'écran jusque-là : rien ne clignote.
 pub fn refresh(source: &RibbonSource, cx: &mut App) {
     let shown = &cx.default_global::<Shown>().0;
-    let same: Vec<_> = shown.iter().map(|(known, _)| known.clone()).filter(|known| known.item == source.item).collect();
+    let same: Vec<_> = shown
+        .iter()
+        .map(|(known, _)| known.clone())
+        .filter(|known| known.item == source.item)
+        .collect();
     for known in same {
         let reading = reading(&known, None, cx);
         let shown = &mut cx.default_global::<Shown>().0;
