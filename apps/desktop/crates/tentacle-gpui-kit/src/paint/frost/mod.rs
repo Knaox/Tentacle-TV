@@ -231,12 +231,18 @@ impl Plate {
         window: &mut Window,
         cx: &App,
     ) {
-        let cover = opacity * if self.grade == Grade::Deep { 0.98 } else { 0.8 };
+        let light = theme::mode() == ThemeMode::Light;
+        // En clair, une scène sombre qui passe au travers mange le contraste d'un texte sombre.
+        let cover = match (self.grade, light) {
+            (Grade::Deep, _) => 0.98,
+            (_, true) => 0.97,
+            (_, false) => 0.84,
+        };
         let (colors, axis) = self.colors(bounds, window, cx);
-        let curve = field::curve(slim(bounds), theme::mode() == ThemeMode::Light);
+        let curve = field::curve(slim(bounds), light);
         let colors: Vec<Rgba> = colors
             .iter()
-            .map(|color| field::before_glass(*color, cover, curve))
+            .map(|color| field::before_glass(*color, cover * opacity, curve))
             .collect();
         slices::paint(bounds, radius, &colors, axis, window);
     }

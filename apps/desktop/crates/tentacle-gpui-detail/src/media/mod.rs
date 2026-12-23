@@ -43,7 +43,7 @@ mod viewer;
 use gpui::{Context, IntoElement, Render, ScrollHandle, Subscription, Window, div, prelude::*};
 use tentacle_client::FicheView;
 use tentacle_gpui_kit::engine::{Loadable, QueryKey, Resource};
-use tentacle_gpui_kit::{page, paint::ambient, paint::glow::GlowCache, session, theme::film};
+use tentacle_gpui_kit::{page, paint::glow::GlowCache, session, theme::film};
 
 use crate::ask;
 use crate::paint::{art::Art, scrim::ScrimCache};
@@ -62,8 +62,7 @@ pub struct MediaPage {
     pub(crate) open_season: Option<String>,
     view: Resource<FicheView>,
     scroll: ScrollHandle,
-    /// La rangée du générique.
-    pub(crate) cast: strip::Strip,
+    pub(crate) cast: strip::Strip, // la rangée du générique
     scrim: ScrimCache,
     glow: GlowCache,
     arrival: Arrival,
@@ -77,8 +76,7 @@ pub struct MediaPage {
     /// La carte que la page de départ a remise (`arrival::hand_over`), rendue au lecteur par « Lire ».
     pub(crate) handed: Option<tentacle_client::CardModel>,
     pub(crate) seasons: seasons_state::SeasonsState,
-    /// Le synopsis est déplié (« Voir plus »).
-    overview_open: bool,
+    overview_open: bool, // le synopsis est déplié (« Voir plus »)
     /// Les sections sous la scène sont montées : à l'arrivée d'une fiche ouverte depuis le haut,
     /// seulement une fois la page quittée partie (leurs images ne retiennent pas l'écran).
     pub(crate) sections_ready: bool,
@@ -135,7 +133,6 @@ impl MediaPage {
         let wanted = item_id.clone();
         // L'origine de l'ouverture : la carte cliquée a dit d'où part son visuel.
         let flight = flight::Flight::take(cx, &item_id);
-        ambient::set_backdrop(ambient::Backdrop::Ours, cx); // ses lumières, peintes par la coquille
         page::claim_bleed(cx); // son image passe sous la colonne
         // Les textures calculées de la scène (voiles, lueur) quittent l'atlas avec la page.
         cx.on_release(|page, cx| {

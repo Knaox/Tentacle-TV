@@ -194,8 +194,7 @@ impl Render for ViewStack {
                             .left_0()
                             .right_0()
                             .bottom_0()
-                            // Le cadre de la référence est OPAQUE : l'ambiance s'arrête à la barre du haut.
-                            .bg(frame_ink())
+                            // Sans fond : les lumières de la page, peintes par la coquille, passent derrière.
                             .child(scroll)
                             .children(pinned.map(|bar| {
                                 // OCCULTANTE (H-26) : sans elle, un clic sur un onglet accroché traversait la

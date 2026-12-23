@@ -20,11 +20,10 @@ pub fn render(seat: &mut Seat, _: &mut Window, cx: &mut Context<Seat>) -> AnyEle
     let Some(anchor) = seat.anchor else {
         return div().into_any_element();
     };
-    // Au pied de la colonne : il s'ouvre à sa droite et monte, son bas à la hauteur de sa ligne.
+    // Au pied de la colonne : il s'ouvre à droite et monte, son bas à la hauteur de sa ligne.
     let bottom = anchor.bottom();
     let max_height = (bottom - px(GAP)).max(px(160.0));
-    // Une surface de VERRE du kit (CEF : `lg-menu lg-menu-wide`, rayon du verre 22 — `--lg-radius-lg`).
-    // Ce qui défile est DEDANS : la matière de la plaque reste en place.
+    // Une surface de VERRE du kit. Ce qui défile est DEDANS : la matière de la plaque reste en place.
     let mut body_of = div().id("wt-panel-body").min_h_0().overflow_y_scroll();
     if let Some(view) = seat.view.clone() {
         body_of = body_of
