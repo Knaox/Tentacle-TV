@@ -1,11 +1,13 @@
 //! L'habit NATIF de la porte : le cœur sur son propre fil, derrière une
-//! bibliothèque C à trois fonctions (`include/tentacle_core.h`).
+//! petite bibliothèque C (`include/tentacle_core.h`) : les trois fonctions de la
+//! porte, le désabonnement, et le service de la plateforme.
 //!
 //! - `runtime` : le fil du cœur (mono-fil, comme partout) et sa file de
 //!   commandes ; c'est aussi l'entrée d'un hôte écrit en Rust.
+//! - `listeners` : qui reçoit les évènements, qui sert la plateforme.
 //! - `http`, `socket`, `clock` : ce que cet hôte prête au cœur — un vrai
 //!   client HTTP, des sockets sur la même pile, l'horloge du système et tokio.
-//! - `ffi` : les trois fonctions en C (iOS, tvOS, macOS).
+//! - `ffi` : ces fonctions en C (iOS, tvOS, macOS).
 //! - `android` : les mêmes, pour la machine virtuelle d'Android (JNI).
 //! - `host` : l'hôte natif seul, pour un hôte Rust qui porte le cœur sur SON
 //!   fil (le bureau Dioxus, par `tentacle-client`).
@@ -15,6 +17,7 @@ mod datagram;
 mod entropy;
 pub mod ffi;
 mod http;
+mod listeners;
 pub mod runtime;
 mod sealing;
 mod socket;

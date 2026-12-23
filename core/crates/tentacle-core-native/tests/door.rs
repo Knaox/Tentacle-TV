@@ -1,4 +1,4 @@
-//! La porte native, de bout en bout, par ses trois fonctions C : un vrai
+//! La porte native, de bout en bout, par ses fonctions C : un vrai
 //! client HTTP, un faux Jellyfin sur la boucle locale (aucun réseau).
 
 use std::ffi::{CStr, CString, c_char, c_void};
@@ -170,8 +170,11 @@ fn the_three_functions_carry_a_rule_a_call_and_an_event() {
         info["data"],
         json!({ "id": "fake-jellyfin", "version": "10.11.0", "serverName": "Banc", "ready": true })
     );
-    let event: Value =
-        serde_json::from_str(&events.recv_timeout(Duration::from_secs(5)).expect("un évènement")).unwrap();
+    let event = events.recv_timeout(Duration::from_secs(5)).expect("un évènement");
+    // Le domaine ouvre TOUJOURS le message : l'hôte trie ses évènements sur ce début, sans relire
+    // le JSON (`packages/core-native`).
+    assert!(event.starts_with(r#"{"domain":"session","type":""#), "{event}");
+    let event: Value = serde_json::from_str(&event).unwrap();
     assert_eq!(
         event,
         json!({ "domain": "session", "type": "serverIdentified", "baseUrl": base_url, "serverId": "fake-jellyfin", "ready": true })

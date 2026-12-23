@@ -20,7 +20,8 @@ core/crates/tentacle-core/         règles, état, accès aux données — ne sa
   src/storage.rs, src/storage/     la base locale et ses migrations par domaine
   src/<domaine>/                   un dossier par domaine : library, playback, offline, accounts, family,
                                    discovery, watch_together, extensions, octave
-core/crates/tentacle-core-native/  l'habit natif : fil du cœur, HTTP, sockets, trois fonctions C, JNI
+core/crates/tentacle-core-native/  l'habit natif : fil du cœur, HTTP, sockets, la porte en C et en JNI (désabonnement et
+                                   service de la plateforme compris : `include/tentacle_core.h`)
 core/crates/tentacle-core-wasm/    l'habit web : fetch, WebSocket, SQLite en wasm, OPFS
 core/parity/                       les cas communs : la preuve de parité avec le TypeScript
 core/contract/                     les réponses de référence de Jellyfin et du serveur, rejouées hors ligne
