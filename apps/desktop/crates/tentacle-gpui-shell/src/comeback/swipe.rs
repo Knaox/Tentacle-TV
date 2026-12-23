@@ -3,7 +3,7 @@
 use std::cell::Cell;
 use std::time::{Duration, Instant};
 
-use gpui::{App, Axis, Canvas, DispatchPhase, ScrollEvent, TouchPhase, Window, canvas, prelude::*};
+use gpui::{App, Axis, Canvas, DispatchPhase, EntityId, ScrollEvent, TouchPhase, canvas, prelude::*};
 use tentacle_gpui_kit::wheel::{self, AxisLatch};
 
 use super::{go_back, open_way};
@@ -62,7 +62,9 @@ pub(crate) fn swipe_goes_back() -> Canvas<()> {
     canvas(
         |_, _, _| (),
         |_, (), window, _| {
-            window.on_mouse_event(|event: &ScrollEvent, phase, window, cx| {
+            // Lue ICI : pendant un évènement, aucune vue n'est « courante » (GPUI panique).
+            let view = window.current_view();
+            window.on_mouse_event(move |event: &ScrollEvent, phase, window, cx| {
                 if phase != DispatchPhase::Bubble || !event.delta.precise() || !open_way(cx) {
                     return;
                 }
@@ -86,7 +88,7 @@ pub(crate) fn swipe_goes_back() -> Canvas<()> {
                     go_back(cx);
                 }
                 if pull() != before {
-                    follow(window, cx);
+                    follow(view, cx);
                 }
             });
         },
@@ -96,8 +98,7 @@ pub(crate) fn swipe_goes_back() -> Canvas<()> {
 }
 
 /// Le bouton suit la main, puis revient quand elle s'arrête.
-fn follow(window: &mut Window, cx: &mut App) {
-    let view = window.current_view();
+fn follow(view: EntityId, cx: &mut App) {
     cx.notify(view);
     cx.spawn(async move |cx| {
         cx.background_executor().timer(REST).await;

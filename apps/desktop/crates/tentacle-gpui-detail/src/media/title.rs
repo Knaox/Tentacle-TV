@@ -71,7 +71,7 @@ pub fn kicker(view: &FicheView, collection_count: Option<usize>, lines: &mut Lin
 }
 
 /// La largeur de la colonne de texte : ce que la rangée laisse à côté de l'affiche (`max-w-4xl`).
-fn column_width(view: &FicheView, geometry: &Geometry) -> f32 {
+pub(super) fn column_width(view: &FicheView, geometry: &Geometry) -> f32 {
     let poster = if view.poster_wide {
         geometry.episode_width
     } else {

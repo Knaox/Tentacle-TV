@@ -17,7 +17,7 @@ pub use crate::place::{
 use std::cell::{Cell, RefCell};
 use std::time::{Duration, Instant};
 
-use gpui::{App, Global, Pixels, ScrollHandle, point, px};
+use gpui::{App, Global, Pixels, ScrollHandle, Window, point, px};
 
 /// La largeur de la barre de défilement de la page, que la coquille RÉSERVE à droite de toute page
 /// (comme le web : `::-webkit-scrollbar { width: 8px }`) : dans une fenêtre de 1440, une page — et
@@ -28,6 +28,16 @@ struct PageScroll {
     handle: ScrollHandle,
     manual: Cell<Option<Pixels>>,
     own: RefCell<Option<ScrollHandle>>,
+    returning: Cell<Option<Returning>>,
+}
+
+/// Une hauteur à rendre à une page qui n'a pas encore son contenu.
+#[derive(Clone, Copy)]
+struct Returning {
+    to: Pixels,
+    /// Où on l'a mise en attendant : ailleurs, c'est que l'utilisateur a défilé.
+    at: Pixels,
+    since: Instant,
 }
 
 impl Global for PageScroll {}
@@ -37,6 +47,7 @@ pub(crate) fn install(cx: &mut App) {
         handle: ScrollHandle::new(),
         manual: Cell::new(None),
         own: RefCell::new(None),
+        returning: Cell::new(None),
     });
     cx.set_global(TransitionStatus::default());
 }
@@ -49,6 +60,36 @@ pub fn reset_scroll(restored: Pixels, cx: &mut App) {
     scroll.handle.set_offset(point(px(0.0), -restored));
     scroll.manual.set(None);
     scroll.own.replace(None);
+    scroll.returning.set((restored > px(0.0)).then(|| Returning {
+        to: restored,
+        at: restored,
+        since: Instant::now(),
+    }));
+}
+
+/// La racine, à chaque rendu : une page retrouvée descend à sa hauteur dès que son contenu y va (GPUI
+/// borne le défilement à ce qui est déjà là). Laissée tranquille au premier geste, ou après 3 s.
+pub fn settle_scroll(window: &Window, cx: &App) {
+    const PATIENCE: Duration = Duration::from_secs(3);
+    let scroll = cx.global::<PageScroll>();
+    let Some(mut returning) = scroll.returning.get() else {
+        return;
+    };
+    let (top, room) = (-scroll.handle.offset().y, scroll.handle.max_offset().y);
+    // Bornée par GPUI au contenu présent, ou là où on l'avait mise : personne n'y a touché.
+    let untouched = (top - returning.at).abs() < px(1.0) || (top - room).abs() < px(1.0);
+    if !untouched || returning.since.elapsed() > PATIENCE {
+        scroll.returning.set(None);
+        return;
+    }
+    if room >= returning.to {
+        scroll.handle.set_offset(point(px(0.0), -returning.to));
+        scroll.returning.set(None);
+        return;
+    }
+    returning.at = top;
+    scroll.returning.set(Some(returning));
+    window.request_animation_frame();
 }
 
 /// Une page qui défile dans SON cadre (la page d'extension, comme le cadre `tentacle://plugin` de la

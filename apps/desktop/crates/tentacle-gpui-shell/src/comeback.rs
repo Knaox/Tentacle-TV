@@ -76,6 +76,7 @@ fn family_key(path: &str) -> &'static str {
 /// Le bouton (`.back`), à la place de la page.
 pub(crate) fn button(label_of: &dyn Fn(&str) -> Option<SharedString>, cx: &App) -> Option<impl IntoElement + use<>> {
     if !shown(cx) {
+        tentacle_gpui_kit::bench::forget("nav-back");
         return None;
     }
     let p = theme::palette();

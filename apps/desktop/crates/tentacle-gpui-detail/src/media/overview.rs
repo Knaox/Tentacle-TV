@@ -7,8 +7,9 @@ use tentacle_gpui_kit::theme::{self, ThemeMode};
 use tentacle_gpui_kit::{bench, i18n};
 
 use super::MediaPage;
+use super::geometry::Geometry;
 use super::stage::Lines;
-use super::title::secondary;
+use super::title::{column_width, secondary};
 use crate::text::{Face, tracked_lines};
 
 /// `max-w-[60ch]` : soixante « 0 » de Figtree à 16 px (10,253 px l'un — mesuré sur la référence : 615,2).
@@ -18,6 +19,7 @@ const FOLD_THRESHOLD: usize = 180;
 pub fn overview(
     page: &MediaPage,
     view: &FicheView,
+    geometry: &Geometry,
     lines: &mut Lines,
     cx: &mut Context<MediaPage>,
 ) -> Option<AnyElement> {
@@ -27,10 +29,12 @@ pub fn overview(
         return None;
     }
     let open = page.overview_open;
+    // À l'étroit, la colonne de la fiche est plus courte que lui.
+    let width = column_width(view, geometry).min(OVERVIEW_WIDTH);
     let mut block = div()
         .mt(px(20.0))
         .w_full()
-        .max_w(px(OVERVIEW_WIDTH))
+        .max_w(px(width))
         .flex()
         .flex_col()
         .items_start();
@@ -54,7 +58,7 @@ pub fn overview(
         // — GPUI couperait sur des largeurs sans crénage, et au milieu d'un mot.
         let face = Face::text(16.0, 24.0, theme::WEIGHT_NORMAL, 0.0, secondary());
         let lines = if open { usize::MAX } else { 3 };
-        block = block.child(tracked_lines(&overview, face, OVERVIEW_WIDTH, lines));
+        block = block.child(tracked_lines(&overview, face, width, lines));
         if foldable {
             // `mt-1 py-1 text-[13px] font-semibold` : 13 / 19,5.
             block = block.child(

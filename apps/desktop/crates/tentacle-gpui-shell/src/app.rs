@@ -159,6 +159,7 @@ impl Render for ShellRoot {
         // fondu des lumières du fond. Rien des deux ne redemande d'image quand rien ne bouge.
         theme::live::drive(window);
         ambient::advance(window, cx);
+        page::settle_scroll(window, cx);
         let column_moves = frost::advance(window, cx);
         let exit_opacity = self.advance_exit(window, cx);
         // La place de la page AVANT que rien ne la lise ; les feux suivent la colonne.
