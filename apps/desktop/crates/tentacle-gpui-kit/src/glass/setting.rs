@@ -99,11 +99,11 @@ pub fn set_octave_setting(on: bool, cx: &mut App) {
     cx.refresh_windows();
 }
 
-/// Le voile des modales FLOUTÉ (la référence, verre allumé : `NATIVE_SCRIM`, 20 px) — par le flou du
-/// système, plus fort que 20 px. `TENTACLE_MODAL_BLUR=off` garde le voile d'avant, sans flou : les
-/// deux versions à comparer (décision de Damien).
+/// Le voile des modales FLOUTÉ par le système, verre allumé. Éteint d'office (« Mue ») : ce flou n'a pas de
+/// réglage, il est bien plus fort que les 8 points de la maquette et noyait la page dans un gris, surtout
+/// en clair ; sans lui, les couleurs du film restent. `TENTACLE_MODAL_BLUR=on` le rend, pour comparer.
 pub fn modal_blur() -> bool {
-    !std::env::var("TENTACLE_MODAL_BLUR").is_ok_and(|v| v == "off")
+    std::env::var("TENTACLE_MODAL_BLUR").is_ok_and(|v| v == "on")
 }
 
 /// Le verre natif est possible ici (macOS 26, pas coupé au lancement) : l'interrupteur existe.

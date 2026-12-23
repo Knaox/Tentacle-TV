@@ -200,14 +200,17 @@ impl Element for GlassElement {
             self.child.paint(window, cx);
             return;
         };
+        // Une plaque MINCE (la colonne repliée, le bouton de retour) reste la matière calculée : AppKit fait
+        // d'un verre si étroit une autre matière, qui change avec la fenêtre active, et sa couleur nous échappe.
+        if self.under.is_some() && frost::slim(bounds) {
+            own.resolved().paint(bounds, window, cx, |_, _| {});
+            self.child.paint(window, cx);
+            return;
+        }
         let glass = sentinel_id(id);
         let mut spec = self.spec;
         if self.under.is_some() {
-            spec.style = if frost::slim(bounds) {
-                GlassStyle::Regular
-            } else {
-                GlassStyle::Clear
-            };
+            spec.style = GlassStyle::Clear;
         }
         registry::note(glass, spec);
         let style = own.resolved();
