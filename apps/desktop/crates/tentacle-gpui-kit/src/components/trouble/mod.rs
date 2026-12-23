@@ -2,17 +2,19 @@
 //! très grand, et quoi faire ; à droite la mascotte, éteinte quand c'est le serveur. Le même cadre pour
 //! une page qui ne se charge pas (`error_state`), une fiche (`page_problem`), une adresse qui n'existe
 //! pas (`not_found_body`). Seule une PAGE a ce grand écran ; une rangée, un panneau gardent leur phrase.
+mod kept;
+
 use std::cell::Cell;
 
 use gpui::{AnyElement, App, Div, IntoElement, ParentElement, Pixels, SharedString, Styled, Window, canvas, div, px};
-use tentacle_client::{
-    OfflineAnswer, OfflineEngineAnswer, OfflineEngineIntent, OfflineIntent, OfflineStatus, RetryPhase,
-};
+use tentacle_client::RetryPhase;
 
 use super::{Button, ButtonSize, ButtonVariant, TitleSize, great_mascot, spinner, title};
 use crate::icons::Icon;
 use crate::theme::{self, Skin};
-use crate::{connectivity, engine, i18n, page, route, session};
+use crate::{connectivity, i18n, page, route};
+
+pub(super) use kept::Kept;
 
 /// Le large : le bleu-gris de « Serveur injoignable » (`pages-compte.js`, `hors-ligne`).
 pub const SEA: Skin = Skin::new(240.0, 0.035, 220.0, 0.09, 0.84);
@@ -81,8 +83,6 @@ pub(super) fn measured(
     let body = known.map(|room| draw(room, window, cx));
     div().relative().size_full().child(probe).children(body)
 }
-/// Les titres gardés sur cet appareil, lisibles sans serveur.
-const ON_DEVICE: &str = "/on-device";
 
 /// Ce que l'écran dit.
 pub(super) struct Trouble {
@@ -240,54 +240,6 @@ pub fn server_silent(window: &mut Window, cx: &mut App) -> Div {
         };
         scene(trouble, room, window, cx).into_any_element()
     })
-}
-
-/// Combien de titres l'appareil garde ENTIERS, lus une fois quand l'écran paraît.
-pub(super) struct Kept(pub Option<usize>);
-
-impl Kept {
-    pub fn read(cx: &mut gpui::Context<Self>) -> Self {
-        // Le hors ligne appartient au compte de l'appareil : une séance de profil n'en voit rien.
-        let allowed = engine::is_installed(cx)
-            && session::view(cx).is_some()
-            && session::profile_session(cx).is_none()
-            && route::knows(ON_DEVICE, cx);
-        if allowed {
-            let client = engine::client(cx);
-            cx.spawn(async move |kept, cx| {
-                let intent = OfflineIntent::Engine(Box::new(OfflineEngineIntent::List));
-                let Ok(OfflineAnswer::Engine(answer)) = client.ask(intent).await else {
-                    return;
-                };
-                if let OfflineEngineAnswer::List(entries) = *answer {
-                    let whole = entries
-                        .iter()
-                        .filter(|entry| entry.file.status == OfflineStatus::Complete);
-                    let count = whole.count();
-                    let _ = kept.update(cx, |kept, cx| {
-                        kept.0 = Some(count);
-                        cx.notify();
-                    });
-                }
-            })
-            .detach();
-        }
-        Self(None)
-    }
-
-    /// Ce que la page en dit, et le geste qui y mène ; rien s'il n'y a rien.
-    pub fn offer(&self) -> Option<(String, AnyElement)> {
-        let count = self.0.filter(|count| *count > 0)?;
-        let button = Button::new("trouble.see-here", i18n::tr("mue:trouble.seeHere"))
-            .variant(ButtonVariant::Solid)
-            .size(ButtonSize::Large)
-            .icon(Icon::DownloadSimpleFill)
-            .on_click(|_, _, cx| route::navigate(ON_DEVICE, cx));
-        Some((
-            i18n::tr_with("mue:trouble.here", &[("count", count.to_string())]),
-            button.into_any_element(),
-        ))
-    }
 }
 
 #[cfg(test)]
