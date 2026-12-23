@@ -48,13 +48,15 @@ fn the_mode_matches_the_typescript_rules_through_the_door() {
         let (reply, _) = ask_with(&items, intent);
         assert_eq!(reply["status"], "ok", "{} — {reply}", case.name);
         let mut told = reply["data"].clone();
-        // Deux réglages que la façade TypeScript des cas ne portait pas (ils vivaient dans
-        // `crossfadeSetting.ts` et dans la page de la bibliothèque) : prouvés à part, plus bas.
+        // Des réglages que la façade TypeScript des cas ne portait pas (ils vivaient dans
+        // `crossfadeSetting.ts` et dans la page de la bibliothèque) : prouvés à part, plus bas ;
+        // `continuous`, par `octave/door/screen.rs`.
         if let Some(fields) = told.as_object_mut().filter(|_| case.input["type"] == "deviceSettings") {
             fields.remove("crossfadeMs");
             fields.remove("albumSort");
             fields.remove("introSeen");
             fields.remove("lastPlaylist");
+            fields.remove("continuous");
         }
         assert_eq!(told, case.expected, "{}", case.name);
     }

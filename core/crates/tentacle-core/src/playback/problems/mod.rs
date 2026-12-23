@@ -39,7 +39,10 @@ pub use describe::{
     DescribeProblemInput, MAX_PROBLEM_ACTIONS, describe_problem, parse_problem_code, problem_code,
     problem_presentation, problem_severity,
 };
-pub use details::{ProblemTranslate, detail_text, problem_copy_text, problem_details};
+pub use details::{
+    ProblemLine, ProblemLineValue, ProblemTranslate, detail_line, detail_text, problem_copy_lines, problem_copy_text,
+    problem_details,
+};
 pub use diagnose::{
     DiagnosedFailure, PlaybackDiagnosisEnv, PlaybackDiagnosisPlan, PlaybackFailureScene, finish_playback_diagnosis,
     plan_playback_diagnosis,

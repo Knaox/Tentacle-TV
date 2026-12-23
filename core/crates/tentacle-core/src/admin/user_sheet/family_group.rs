@@ -4,7 +4,9 @@
 //! fait que choisir les mots. Le DTO (`AccountFamilyRightsDto`,
 //! `GET /api/admin/family/accounts/:userId`) est lu tel que le serveur le rend.
 
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use ts_rs::TS;
 
 /// Les deux droits de création, dans l'ordre de la rubrique.
 pub const CREATION_RIGHT_KEYS: [&str; 2] = ["createFamily", "createGuests"];
@@ -87,11 +89,16 @@ pub fn restricted_by(dto: &Value) -> Option<String> {
 
 /// Un fragment du résumé : une clé de `familyWeb:accountRights.*`, ses valeurs, et une valeur
 /// elle-même à traduire (`summaryAllowed` / `summaryDenied`, posée sous `value`).
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, rename = "AdminFamilySummaryPart")]
 pub struct FamilySummaryPart {
-    pub key: &'static str,
-    pub values: Vec<(&'static str, String)>,
-    pub value_key: Option<&'static str>,
+    #[serde(deserialize_with = "crate::wire::fixed")]
+    pub key: crate::wire::FixedStr,
+    #[serde(deserialize_with = "crate::wire::fixed")]
+    pub values: Vec<(crate::wire::FixedStr, String)>,
+    #[serde(default, deserialize_with = "crate::wire::fixed")]
+    pub value_key: Option<crate::wire::FixedStr>,
 }
 
 fn verdict(key: &'static str, allowed: bool) -> FamilySummaryPart {

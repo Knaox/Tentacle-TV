@@ -3,10 +3,15 @@
 //! pour un film ou un épisode. Le geste ne change pas (un titre pris en charge mène aux transferts,
 //! `keep_offered`) : seuls le glyphe, son ton et son libellé disent l'état.
 
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
 use super::device_index::DeviceItemState;
 
 /// Ce que montre le bouton.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, rename = "OfflineKeepButtonLook")]
 pub struct KeepButtonLook {
     /// Le glyphe PLEIN (« fait ») : le titre est sur l'appareil, ou en route.
     pub done: bool,
@@ -16,7 +21,8 @@ pub struct KeepButtonLook {
     /// le point immobile au dégradé de jauge.
     pub in_flight: bool,
     /// Le libellé (infobulle, accessibilité), clé i18n.
-    pub label_key: &'static str,
+    #[serde(deserialize_with = "crate::wire::fixed")]
+    pub label_key: crate::wire::FixedStr,
 }
 
 /// Le bouton d'un film ou d'un épisode dans cet état (`None` : rien sur l'appareil).

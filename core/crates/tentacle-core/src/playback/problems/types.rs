@@ -6,10 +6,12 @@
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 
 /// `ProblemContext` : où l'échec arrive — il donne le titre (« La lecture n'a pas pu démarrer »).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(export)]
 pub enum ProblemContext {
     PlaybackStart,
     PlaybackStopped,
@@ -30,8 +32,9 @@ pub enum ProblemContext {
 }
 
 /// `ProblemCause` : UNE cause, en mots de spectateur.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(export)]
 pub enum ProblemCause {
     DeviceOffline,
     ServerUnreachable,
@@ -100,8 +103,9 @@ pub enum ProblemCause {
 }
 
 /// `ProblemActionKey` : un geste offert sous le message.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(export)]
 pub enum ProblemActionKey {
     Retry,
     LowerQuality,
@@ -122,8 +126,9 @@ pub enum ProblemActionKey {
 }
 
 /// `ProblemIcon`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(export)]
 pub enum ProblemIcon {
     WifiOff,
     Server,
@@ -145,8 +150,9 @@ pub enum ProblemIcon {
 }
 
 /// `ProblemSeverity` : `info` (un constat), `warning` (gênant, ça peut repartir), `error` (bloqué).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
+#[ts(export)]
 pub enum ProblemSeverity {
     Info,
     Warning,
@@ -154,8 +160,9 @@ pub enum ProblemSeverity {
 }
 
 /// `ProblemPresentation` : un bandeau qui s'efface seul, une carte dans le lecteur, un écran plein.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
+#[ts(export)]
 pub enum ProblemPresentation {
     Banner,
     Card,
@@ -163,8 +170,9 @@ pub enum ProblemPresentation {
 }
 
 /// Une valeur d'une phrase (`Record<string, string | number>`).
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(untagged)]
+#[ts(export)]
 pub enum ProblemValue {
     Number(f64),
     Text(String),
@@ -175,8 +183,9 @@ pub type ProblemValues = BTreeMap<String, ProblemValue>;
 
 /// `ProblemAvailability` : ce qui est possible ICI — une action n'est offerte que si elle peut
 /// aboutir. Absent : le défaut du TypeScript (réessayer et revenir : oui ; le reste : non).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
+#[ts(export, optional_fields)]
 pub struct ProblemAvailability {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub can_retry: Option<bool>,
@@ -201,23 +210,26 @@ pub struct ProblemAvailability {
 }
 
 /// `ProblemAction` : le geste et son libellé (clé i18n qualifiée, « errors:actionRetry »).
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(export)]
 pub struct ProblemAction {
     pub key: ProblemActionKey,
     pub label_key: String,
 }
 
 /// `ProblemDetail` : une ligne des détails techniques, à traduire par la plateforme.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
 pub struct ProblemDetail {
     pub key: String,
     pub values: ProblemValues,
 }
 
 /// `ProblemModel` : le message — quoi, pourquoi, quoi faire, et les détails repliés.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(export)]
 pub struct ProblemModel {
     pub cause: ProblemCause,
     pub context: ProblemContext,

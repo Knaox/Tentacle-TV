@@ -9,9 +9,7 @@ pub use tentacle_core::accounts::avatars::{
 // « Jumeler » tel qu'il se présente : « Jumeler la TV » (serveur) ou « Connexion rapide » (Jellyfin, F-19).
 pub use tentacle_core::accounts::direct::DirectAccountsIntent;
 pub use tentacle_core::accounts::direct::{AccountRef, DirectAccountsState, DirectLaunch, DirectProfile};
-pub use tentacle_core::accounts::pair_entry::{
-    PairEntry, PairEntryKind, pair_entry, pair_entry_with, quick_connect_outcome_key,
-};
+pub use tentacle_core::accounts::pair_entry::{PairEntry, PairEntryKind, pair_entry_with, quick_connect_outcome_key};
 pub use tentacle_core::accounts::settings_catalog::{SettingsI18nRef, WideSettingEntry, WideSettingsView};
 pub use tentacle_core::accounts::{
     AccountPrefValue, AccountPrefsAnswer, AccountPrefsIntent, DeviceSettingsFacts, DirectAccountsAnswer, SettingScope,

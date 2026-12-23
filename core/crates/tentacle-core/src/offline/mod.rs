@@ -35,6 +35,7 @@ use intents::keep::{OfflineKeepAnswer, OfflineKeepIntent};
 use intents::local::{OfflineLocalAnswer, OfflineLocalIntent};
 use intents::music::{OfflineMusicAnswer, OfflineMusicIntent};
 use intents::rights::{OfflineRightsAnswer, OfflineRightsIntent};
+use intents::shelf::{OfflineShelfAnswer, OfflineShelfIntent};
 use intents::sidecars::{OfflineSidecarAnswer, OfflineSidecarIntent};
 use intents::store::{OfflineStoreAnswer, OfflineStoreIntent};
 use intents::sync::{OfflineSyncAnswer, OfflineSyncIntent};
@@ -48,7 +49,7 @@ use intents::title::{OfflineTitleAnswer, OfflineTitleIntent};
 /// l'état de visionnage avec le serveur, et ce que la base locale RANGE à
 /// côté des titres (photo de session, réglages), et les À-CÔTÉS d'un fichier
 /// que le cœur va chercher lui-même (sous-titres), et la MUSIQUE gardée
-/// d'Octave (même moteur). Le `type` suffit, unique dans tout le domaine.
+/// d'Octave (même moteur), et les règles de l'ÉCRAN des titres gardés. Le `type` suffit, unique dans tout le domaine.
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
 #[serde(untagged)]
 #[ts(export)]
@@ -64,6 +65,7 @@ pub enum OfflineIntent {
     Keep(Box<OfflineKeepIntent>),
     Music(Box<OfflineMusicIntent>),
     Title(Box<OfflineTitleIntent>),
+    Shelf(Box<OfflineShelfIntent>),
 }
 
 /// Ce que ce domaine répond — une variante par intention, du MÊME `type`.
@@ -82,6 +84,7 @@ pub enum OfflineAnswer {
     Keep(Box<OfflineKeepAnswer>),
     Music(Box<OfflineMusicAnswer>),
     Title(Box<OfflineTitleAnswer>),
+    Shelf(Box<OfflineShelfAnswer>),
 }
 
 pub async fn handle(context: &CoreContext, intent: OfflineIntent) -> Result<OfflineAnswer, Refusal> {
@@ -117,6 +120,8 @@ pub async fn handle(context: &CoreContext, intent: OfflineIntent) -> Result<Offl
         }
         // Garder un titre : lu chez Jellyfin, mis en file (session `apercus`).
         OfflineIntent::Title(intent) => OfflineAnswer::Title(Box::new(intents::title::handle(context, *intent).await?)),
+        // Les règles de l'écran des titres gardés (sélection, lignes, boutons, retrait).
+        OfflineIntent::Shelf(intent) => OfflineAnswer::Shelf(Box::new(intents::shelf::handle(*intent))),
     })
 }
 

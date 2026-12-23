@@ -39,6 +39,7 @@ use crate::session::rapid::{RapidAnswer, RapidEvent, RapidIntent};
 use crate::session::tv::{TvServerAnswer, TvServerIntent};
 use crate::session::{SessionAnswer, SessionEvent, SessionIntent};
 use crate::setup::{SetupAnswer, SetupIntent};
+use crate::text::door::{TextAnswer, TextIntent};
 use crate::watch_together::{WatchTogetherAnswer, WatchTogetherEvent, WatchTogetherIntent};
 
 /// Ce que l'hôte dit au démarrage.
@@ -87,6 +88,8 @@ pub enum Intent {
     AppUpdate(AppUpdateIntent),
     /// La connexion rapide vers un serveur Tentacle : détection, code, validation (`session::rapid`).
     Rapid(RapidIntent),
+    /// Les formats partagés : dates écrites, horloges d'un média, calendrier — par lot (`text`).
+    Text(TextIntent),
 }
 
 /// Ce que le cœur répond à une intention acceptée.
@@ -115,6 +118,7 @@ pub enum Answer {
     Setup(SetupAnswer),
     AppUpdate(AppUpdateAnswer),
     Rapid(RapidAnswer),
+    Text(TextAnswer),
 }
 
 /// La RÉPONSE à une intention. Un refus est une réponse comme une autre :

@@ -11,14 +11,16 @@
 //! fournisseur de la fonction ; ils ne décident ni du nom ni de la longueur du code.
 
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 
 use super::approve_code::QUICK_CONNECT_CODE_LENGTH;
 use super::pair_server::PAIR_CODE_LENGTH;
 use crate::session::Provider;
 
 /// Ce que l'entrée fait.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(export)]
 pub enum PairEntryKind {
     /// Le jumelage d'une TV par le serveur Tentacle (`pair_server`).
     PairTv,
@@ -27,8 +29,9 @@ pub enum PairEntryKind {
 }
 
 /// Les mots de l'entrée et de sa page (des clés i18n), et la longueur du code attendu.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(export)]
 pub struct PairEntry {
     pub kind: PairEntryKind,
     /// L'entrée du menu du compte.

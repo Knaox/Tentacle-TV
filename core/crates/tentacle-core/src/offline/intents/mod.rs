@@ -12,6 +12,9 @@ pub mod local_handle;
 pub mod music;
 pub mod music_handle;
 pub mod rights;
+pub mod shelf;
+#[cfg(test)]
+mod shelf_tests;
 pub mod sidecars;
 pub mod store;
 pub mod sync;

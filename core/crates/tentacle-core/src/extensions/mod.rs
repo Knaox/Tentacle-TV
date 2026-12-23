@@ -23,6 +23,9 @@ pub mod notification_target;
 mod notification_target_tests;
 pub mod pages;
 pub mod remote;
+pub mod screen_door;
+#[cfg(test)]
+mod screen_door_tests;
 pub mod search;
 pub mod search_read;
 pub mod season_pick;
@@ -51,6 +54,7 @@ use door_search::{ExtSearchAnswer, ExtSearchIntent};
 use door_titles::{TitlesAnswer, TitlesIntent};
 use pages::{ViewsAnswer, ViewsIntent};
 use remote::{RemoteAnswer, RemoteIntent};
+use screen_door::{ExtScreenAnswer, ExtScreenIntent};
 use views::ViewDocument;
 
 /// Les fonctions de ce domaine : une extension est un plugin du serveur
@@ -72,6 +76,7 @@ pub enum ExtensionsIntent {
     Search(ExtSearchIntent),
     Views(ViewsIntent),
     Remote(RemoteIntent),
+    Screen(ExtScreenIntent),
 }
 
 /// Ce que ce domaine répond — une variante par intention, du MÊME `type`.
@@ -83,6 +88,7 @@ pub enum ExtensionsAnswer {
     Search(ExtSearchAnswer),
     Views(ViewsAnswer),
     Remote(RemoteAnswer),
+    Screen(ExtScreenAnswer),
 }
 
 /// Ce que ce domaine dit de lui-même, sans qu'on le lui demande.
@@ -102,5 +108,6 @@ pub async fn handle(context: &CoreContext, intent: ExtensionsIntent) -> Result<E
         ExtensionsIntent::Search(intent) => ExtensionsAnswer::Search(door_search::handle(intent)),
         ExtensionsIntent::Views(intent) => ExtensionsAnswer::Views(pages::handle(context, intent).await?),
         ExtensionsIntent::Remote(intent) => ExtensionsAnswer::Remote(remote::handle(context, intent).await?),
+        ExtensionsIntent::Screen(intent) => ExtensionsAnswer::Screen(screen_door::handle(intent)),
     })
 }

@@ -4,6 +4,7 @@
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use ts_rs::TS;
 
 use super::catalog::{action_label, cause_entry, context_title, is_playback_context};
 use super::types::{
@@ -51,8 +52,9 @@ fn action_label_key(key: ProblemActionKey, context: ProblemContext) -> String {
 }
 
 /// `DescribeProblemInput`.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(export, optional_fields)]
 pub struct DescribeProblemInput {
     pub cause: ProblemCause,
     pub context: ProblemContext,
