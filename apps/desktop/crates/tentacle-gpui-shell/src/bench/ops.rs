@@ -218,10 +218,12 @@ pub(super) async fn run(request: &Value, cx: &mut AsyncApp) -> Value {
                     at,
                     number(request, "count").map_or(1, |count| count as usize),
                     // `"button": "right"` : le clic droit (le menu d'une carte d'Octave).
-                    if text(request, "button") == Some("right") {
-                        MouseButton::Right
-                    } else {
-                        MouseButton::Left
+                    // `back`, `forward` : ceux de côté d'une souris (le retour).
+                    match text(request, "button") {
+                        Some("right") => MouseButton::Right,
+                        Some("back") => MouseButton::Navigate(gpui::NavigationDirection::Back),
+                        Some("forward") => MouseButton::Navigate(gpui::NavigationDirection::Forward),
+                        _ => MouseButton::Left,
                     },
                 );
                 done()
