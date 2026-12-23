@@ -60,7 +60,7 @@ impl ShellRoot {
             return;
         }
         // La page quittée garde sa place pendant sa sortie (pleine largeur, sous la colonne…).
-        let left_place = place_for(self.chrome, page::own_scroll(cx).is_some(), window);
+        let left_place = place_for(self.chrome, page::own_scroll(cx).is_some(), page::bleeds(), window);
         self.scrolls.insert(self.visit, page::scroll_top(cx));
         let came_back = route::visit_id(cx) < self.visit;
         self.visit = route::visit_id(cx);
@@ -81,8 +81,8 @@ impl ShellRoot {
             theme::film::clear(cx);
         }
         // Sa place, avant qu'elle naisse ; ses rangées ne sont plus celles d'avant.
-        page::set_place(place_for(route::chrome(cx), false, window));
         let left_bled = page::reset_bleed();
+        page::set_place(place_for(route::chrome(cx), false, false, window));
         tentacle_gpui_kit::wheel::forget_tracks();
         let arriving = build_page(window, cx);
         // Une navigation SANS sortie (un rideau couvre déjà l'arrivée) se remplace d'un coup.

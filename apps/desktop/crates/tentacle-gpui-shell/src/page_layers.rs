@@ -14,8 +14,8 @@ fn column_width() -> f32 {
 }
 
 /// Ce qui entoure la page sous cet habillage. `own_scroll` : elle défile dans SON cadre (une page
-/// d'extension) et n'a pas de gouttière.
-pub(crate) fn place_for(chrome: Chrome, own_scroll: bool, window: &Window) -> Place {
+/// d'extension) et n'a pas de gouttière. `bleeds` : elle va bord à bord (`page::claim_bleed`).
+pub(crate) fn place_for(chrome: Chrome, own_scroll: bool, bleeds: bool, window: &Window) -> Place {
     let gutter = px(if own_scroll { 0.0 } else { page::SCROLLBAR_WIDTH });
     match chrome {
         Chrome::Shell => Place {
@@ -23,10 +23,11 @@ pub(crate) fn place_for(chrome: Chrome, own_scroll: bool, window: &Window) -> Pl
             top: px(0.0),
             right: gutter,
         },
-        // Sans colonne, les feux ont leur bandeau — sauf en plein écran, où ils n'y sont plus.
+        // Sans colonne, les feux ont leur bandeau — sauf en plein écran, où ils n'y sont plus, et sur une
+        // page bord à bord, qui leur laisse elle-même leur place (`page::lights`).
         Chrome::Bare => Place {
             left: px(0.0),
-            top: if window.is_fullscreen() {
+            top: if bleeds || window.is_fullscreen() {
                 px(0.0)
             } else {
                 theme::BAND_HEIGHT
@@ -52,7 +53,7 @@ pub(crate) struct PageLayer<'a> {
     pub host: &'a Entity<PageHost>,
     pub cached: bool,
     pub place: Place,
-    /// Elle passe SOUS la colonne (`page::claim_bleed`).
+    /// Elle passe SOUS la colonne et la barre de défilement (`page::claim_bleed`).
     pub bleeds: bool,
     /// La scène du lecteur : du graphite neutre, jamais les couleurs du thème.
     pub video: bool,
@@ -76,7 +77,7 @@ impl PageLayer<'_> {
             .top(self.place.top)
             .left(if self.bleeds { px(0.0) } else { self.place.left })
             .bottom_0()
-            .right(self.place.right)
+            .right(if self.bleeds { px(0.0) } else { self.place.right })
             .children(self.backdrop)
             .child(if self.video {
                 theme::scoped(theme::Scope::Video, page).into_any_element()
@@ -109,7 +110,7 @@ pub(crate) fn column_layer(column: &Entity<Column>, cached: bool) -> Div {
         .child(images::release())
 }
 
-/// La poignée de la fenêtre au-dessus d'une page à colonne (macOS) : le haut de la page se TIRE pour
+/// La poignée de la fenêtre au-dessus d'une page sans bandeau (macOS) : le haut de la page se TIRE pour
 /// déplacer la fenêtre, comme une barre de titre — sans prendre les clics de ce qui passe dessous.
 pub(crate) fn window_grip(_: &App) -> Option<Div> {
     const HEIGHT: f32 = 28.0;
