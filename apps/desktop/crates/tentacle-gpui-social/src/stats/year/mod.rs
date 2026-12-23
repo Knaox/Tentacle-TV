@@ -92,13 +92,13 @@ impl YearChart {
     }
 
     /// La couleur d'un titre ; tant qu'elle n'est pas lue, celle de l'inconnu.
-    fn color(&self, title: usize) -> Rgba {
+    fn color(&self, title: usize, wide: bool) -> Rgba {
         match self.skins.get(&self.frieze.titles[title].id) {
             Some(skin) if theme::mode() == ThemeMode::Light => {
                 oklch(skin.key_light.min(0.74), skin.key_chroma, skin.key_hue, 1.0)
             }
             Some(skin) => oklch(skin.key_light, skin.key_chroma, skin.key_hue, 1.0),
-            None => unknown(),
+            None => unknown(wide),
         }
     }
 
@@ -111,17 +111,19 @@ impl YearChart {
                     column
                         .bands
                         .iter()
-                        .map(|band| (band.from, band.to, self.color(band.title))),
+                        .map(|band| (band.from, band.to, self.color(band.title, wide))),
                 );
                 let known = column.bands.last().map_or(0.0, |band| band.to);
                 if known < 0.999 {
-                    bands.push((known, 1.0, unknown()));
+                    bands.push((known, 1.0, unknown(wide)));
                 }
             } else {
                 bands.push((
                     0.0,
                     1.0,
-                    column.main_title().map_or_else(unknown, |title| self.color(title)),
+                    column
+                        .main_title()
+                        .map_or_else(|| unknown(wide), |title| self.color(title, wide)),
                 ));
             }
         }
@@ -161,10 +163,11 @@ impl YearChart {
     }
 }
 
-/// Du temps dont on ne sait pas le titre : la couleur vive du thème, en veilleuse.
-fn unknown() -> Rgba {
+/// Du temps dont on ne sait pas le titre : la couleur vive du thème, en veilleuse. Un trait d'un jour est si fin
+/// qu'il lui en faut davantage.
+fn unknown(wide: bool) -> Rgba {
     Rgba {
-        a: 0.34,
+        a: if wide { 0.34 } else { 0.62 },
         ..theme::palette().accent
     }
 }

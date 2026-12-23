@@ -13,13 +13,14 @@ pub fn heading(label: String, hint: Option<String>) -> Div {
     div()
         .flex()
         .flex_wrap()
-        .items_baseline()
+        .items_end()
         .gap_x(px(14.0))
         .gap_y(px(4.0))
         .child(title(label, TitleSize::D3))
         .children(hint.map(|hint| {
             div()
                 .min_w_0()
+                .pb(px(1.0))
                 .text_size(px(15.0))
                 .line_height(px(22.0))
                 .text_color(p.text_tertiary)
@@ -55,6 +56,12 @@ pub fn titled_pan(label: String, content: impl IntoElement) -> Div {
 /// Des boîtes de même largeur, `per_row` par rangée ; la dernière rangée garde les largeurs des autres.
 pub fn rows(boxes: Vec<AnyElement>, per_row: u16) -> Div {
     div().grid().grid_cols(per_row.max(1)).gap(px(14.0)).children(boxes)
+}
+
+/// La largeur d'un titre dans un panneau de `rows`.
+pub fn pan_room(room: Pixels, per_row: u16) -> Pixels {
+    let count = f32::from(per_row.max(1));
+    (room - px(14.0 * (count - 1.0))) / count - px(44.0)
 }
 
 /// Une petite phrase.

@@ -9,29 +9,37 @@ use tentacle_gpui_kit::comeback;
 use tentacle_gpui_kit::images::ImageBox;
 use tentacle_gpui_kit::{Icon, bench, icon, route, t, theme};
 
+use super::super::words::duration;
+
 /// Les largeurs relatives (`grid-template-columns: 2fr 1.5fr 1.2fr 1fr 1fr`).
 const SHARES: [f32; 5] = [2.0, 1.5, 1.2, 1.0, 1.0];
 const GAP: f32 = 14.0;
 
-/// Les titres les plus regardés, `(rangée, série)`, du plus au moins de temps.
-fn ranked<'a>(stats: &'a StatsPage, raw: &Value) -> Vec<(&'a StatsTitleRow, bool)> {
+/// Un titre classé : son temps sur la période, et s'il est une série.
+struct Ranked<'a> {
+    row: &'a StatsTitleRow,
+    seconds: f64,
+    series: bool,
+}
+
+/// Les titres les plus regardés, du plus au moins de temps.
+fn ranked<'a>(stats: &'a StatsPage, raw: &Value) -> Vec<Ranked<'a>> {
     let seconds = |list: &str, rank: usize| raw[list][rank]["seconds"].as_f64().unwrap_or(0.0);
     let movies = stats.movie_list.iter().enumerate();
     let series = stats.top_series.iter().enumerate();
-    let mut all: Vec<(f64, &StatsTitleRow, bool)> = movies
-        .map(|(rank, row)| (seconds("movies", rank), row, false))
-        .chain(series.map(|(rank, row)| (seconds("topSeries", rank), row, true)))
+    let one = |row, seconds, series| Ranked { row, seconds, series };
+    let mut all: Vec<Ranked> = movies
+        .map(|(rank, row)| one(row, seconds("movies", rank), false))
+        .chain(series.map(|(rank, row)| one(row, seconds("topSeries", rank), true)))
         .collect();
-    all.sort_by(|a, b| b.0.total_cmp(&a.0));
-    all.into_iter()
-        .take(SHARES.len())
-        .map(|(_, row, series)| (row, series))
-        .collect()
+    all.sort_by(|a, b| b.seconds.total_cmp(&a.seconds));
+    all.truncate(SHARES.len());
+    all
 }
 
 /// Les identifiants du podium.
 pub fn ids(stats: &StatsPage, raw: &Value) -> Vec<String> {
-    ranked(stats, raw).into_iter().map(|(row, _)| row.id.clone()).collect()
+    ranked(stats, raw).iter().map(|one| one.row.id.clone()).collect()
 }
 
 fn named(row: &StatsTitleRow) -> String {
@@ -41,11 +49,12 @@ fn named(row: &StatsTitleRow) -> String {
     }
 }
 
-fn detail(row: &StatsTitleRow, series: bool) -> String {
+fn detail(row: &StatsTitleRow, seconds: f64, series: bool) -> String {
+    let time = duration(seconds);
     if series {
-        format!("{} · {}", row.time, t!("stats:seriesEpisodes", count = row.episodes))
+        format!("{time} · {}", t!("stats:seriesEpisodes", count = row.episodes))
     } else {
-        row.time.clone()
+        time
     }
 }
 
@@ -100,8 +109,9 @@ pub fn podium(
             .flex()
             .items_end()
             .gap(px(GAP))
-            .children(line.map(|(rank, ((row, series), share))| {
+            .children(line.map(|(rank, (one, share))| {
                 let width = px((unit * share).floor());
+                let row = one.row;
                 let group = SharedString::from(format!("stats-top-{rank}"));
                 div()
                     .id(group.clone())
@@ -129,7 +139,7 @@ pub fn podium(
                             .text_size(px(15.0))
                             .line_height(px(22.0))
                             .text_color(p.text_tertiary)
-                            .child(detail(row, series)),
+                            .child(detail(row, one.seconds, one.series)),
                     )
                     .hover(|style| style.opacity(0.92))
                     .on_click(open(&row.id))
@@ -138,8 +148,10 @@ pub fn podium(
 }
 
 /// Une liste entière : la vignette, le nom et l'année, le temps.
-pub fn list(rows: &[StatsTitleRow], series: bool, posters: &HashMap<String, String>) -> Div {
+pub fn list(rows: &[StatsTitleRow], series: bool, raw: &Value, posters: &HashMap<String, String>) -> Div {
     let p = theme::palette();
+    let source = if series { "topSeries" } else { "movies" };
+    let seconds = |rank: usize| raw[source][rank]["seconds"].as_f64().unwrap_or(0.0);
     let kind = if series { "series" } else { "movie" };
     rows.iter().enumerate().fold(div().mx(px(-10.0)), |list, (rank, row)| {
         list.child(
@@ -174,7 +186,7 @@ pub fn list(rows: &[StatsTitleRow], series: bool, posters: &HashMap<String, Stri
                         .flex_none()
                         .text_size(px(14.0))
                         .text_color(p.text_tertiary)
-                        .child(detail(row, series)),
+                        .child(detail(row, seconds(rank), series)),
                 )
                 .on_click(open(&row.id)),
         )

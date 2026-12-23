@@ -15,12 +15,13 @@ const VERSIONS: [&str; 3] = ["original", "local", "otherDubs"];
 const NAMED_FROM: f64 = 0.2;
 
 /// Les genres ; `None` : aucun.
-pub fn genres(stats: &StatsPage) -> Option<Div> {
+pub fn genres(stats: &StatsPage, raw: &Value) -> Option<Div> {
     let most = stats.genres.first()?.share.max(0.001);
-    let lines = stats.genres.iter().map(|genre| Line {
+    let seconds = |rank: usize| raw["genres"][rank]["seconds"].as_f64().unwrap_or(0.0);
+    let lines = stats.genres.iter().enumerate().map(|(rank, genre)| Line {
         label: genre.label.clone(),
         fill: (genre.share / most) as f32,
-        value: format!("{} · {}", genre.time, genre.percent),
+        value: format!("{} · {}", duration(seconds(rank)), genre.percent),
         muted: false,
     });
     Some(

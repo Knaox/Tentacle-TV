@@ -37,6 +37,28 @@ pub fn rank_at(x: f32, count: usize, width: f32) -> Option<usize> {
     Some(((x / step) as usize).min(count - 1))
 }
 
+/// Au-dessus de cette largeur, une colonne se file en traits de `STROKE` points, le filet compris.
+const STROKES_FROM: f32 = 40.0;
+const STROKE: f32 = 4.0;
+const SLIT: f32 = 1.2;
+
+/// Une couleur sous le pointeur s'avive ; les autres reculent à peine.
+fn lift(color: Rgba, hovered: Option<bool>) -> Rgba {
+    match hovered {
+        Some(true) => Rgba {
+            r: color.r + (1.0 - color.r) * 0.22,
+            g: color.g + (1.0 - color.g) * 0.22,
+            b: color.b + (1.0 - color.b) * 0.22,
+            a: (color.a * 1.5).min(1.0),
+        },
+        Some(false) => Rgba {
+            a: color.a * 0.72,
+            ..color
+        },
+        None => color,
+    }
+}
+
 /// Ce que la frise met sur l'estimé : la page, à moitié — la même couleur, en veilleuse.
 const VEIL: f32 = 0.45;
 
@@ -63,21 +85,30 @@ pub fn paint(bars: &[Bar], hovered: Option<usize>, page: Rgba, floor: Rgba, area
             top_right: if to >= 0.999 { radius } else { px(0.0) },
             ..Default::default()
         };
-        let dimmed = hovered.is_some_and(|one| one != rank);
         for (from, to, color) in &bar.bands {
-            // Un point de page entre deux titres d'une même colonne.
-            let edge = if *to < 0.999 && wide >= 12.0 { 1.0 / wide } else { 0.0 };
-            let color = Rgba {
-                a: color.a * if dimmed { 0.45 } else { 1.0 },
-                ..*color
-            };
-            let quad = fill(boxed(*from, (to - edge).max(*from), top, tall), color);
-            window.paint_quad(quad.corner_radii(round(*from, *to)));
+            let color = lift(*color, hovered.map(|one| one == rank));
+            if wide < STROKES_FROM {
+                let quad = fill(boxed(*from, *to, top, tall), color);
+                window.paint_quad(quad.corner_radii(round(*from, *to)));
+                continue;
+            }
+            // Une large colonne se file en traits, comme le ruban d'un film.
+            let count = (((to - from) * wide / STROKE).round() as usize).max(1);
+            let step = (to - from) / count as f32;
+            for rank in 0..count {
+                let left = from + step * rank as f32;
+                let right = left + step * (1.0 - SLIT / STROKE);
+                let quad = fill(boxed(left, right, top, tall), color);
+                window.paint_quad(quad.corner_radii(Corners {
+                    top_left: px(1.5),
+                    top_right: px(1.5),
+                    ..Default::default()
+                }));
+            }
         }
         if bar.estimated > 0.001 {
             let veil = Rgba { a: VEIL, ..page };
-            let quad = fill(boxed(0.0, 1.0, top, tall * bar.estimated), veil);
-            window.paint_quad(quad.corner_radii(round(0.0, 1.0)));
+            window.paint_quad(fill(boxed(0.0, 1.0, top, tall * bar.estimated), veil));
         }
     }
 }

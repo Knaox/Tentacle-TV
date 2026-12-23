@@ -15,11 +15,6 @@ use super::sections::{about, bars, empty, people, persona, records, rhythm, tast
 use super::words::{day, duration};
 use super::{PERIODS, StatsScreen, hero, share};
 
-/// Les marges de la page (`.page` de la maquette).
-const LEFT: f32 = 34.0;
-const RIGHT: f32 = 40.0;
-const TOP: f32 = 70.0;
-
 impl StatsScreen {
     /// « Partager » : rien avant la première séance, ni sans le droit de partage public.
     fn share_button(&self, raw: &Value, cx: &mut Context<Self>) -> Option<AnyElement> {
@@ -117,13 +112,13 @@ impl StatsScreen {
             .flex()
             .flex_col()
             .gap(px(34.0))
-            .children(tastes::genres(stats))
+            .children(tastes::genres(stats, raw))
             .children(tastes::versions(raw));
         body = body.child(columns(hours, side, stacked).mt(px(SECTION_GAP)));
         if let Some(podium) = top::podium(stats, raw, &self.posters, room, cx) {
             body = body.child(section(t!("stats:topTitle"), None, podium));
         }
-        if let Some(badges) = persona::persona(stats, three) {
+        if let Some(badges) = persona::persona(stats, three, room) {
             body = body.child(div().mt(px(SECTION_GAP)).child(badges));
         }
         let lists = [
@@ -134,7 +129,7 @@ impl StatsScreen {
             .into_iter()
             .filter(|(_, rows, _)| !rows.is_empty())
             .map(|(head, rows, series)| {
-                let list = top::list(rows, series, &self.thumbs);
+                let list = top::list(rows, series, raw, &self.thumbs);
                 div()
                     .min_w_0()
                     .flex_1()
@@ -156,7 +151,7 @@ impl StatsScreen {
         if let Some(faces) = people::people(raw) {
             body = body.child(section(t!("stats:peopleTitle"), None, faces));
         }
-        if let Some(cards) = records::records(raw, four) {
+        if let Some(cards) = records::records(raw, four, room) {
             body = body.child(section(t!("stats:recordsTitle"), None, cards));
         }
         body.child(taste::taste(stats, raw))
@@ -205,7 +200,7 @@ fn waiting(room: Pixels) -> Div {
 impl Render for StatsScreen {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.settle(cx);
-        let room = page::width(window) - px(LEFT + RIGHT);
+        let room = page::width(window) - page::PAD_LEFT - page::PAD_RIGHT;
         let answer = self.stats.get().cloned();
         let content = match answer {
             Some((_, raw)) if raw["hasHistory"].as_bool() == Some(false) => {
@@ -226,6 +221,12 @@ impl Render for StatsScreen {
             .overflow_y_scroll()
             .track_scroll(&self.scroll)
             .children(bench::probe("stats.page"))
-            .child(content.pt(px(TOP)).pb(px(110.0)).pl(px(LEFT)).pr(px(RIGHT)))
+            .child(
+                content
+                    .pt(page::TOP)
+                    .pb(px(110.0))
+                    .pl(page::PAD_LEFT)
+                    .pr(page::PAD_RIGHT),
+            )
     }
 }

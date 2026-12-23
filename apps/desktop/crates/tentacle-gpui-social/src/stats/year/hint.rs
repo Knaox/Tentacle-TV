@@ -38,7 +38,7 @@ impl YearChart {
                             .size(px(9.0))
                             .flex_none()
                             .rounded(px(3.0))
-                            .bg(self.color(band.title)),
+                            .bg(self.color(band.title, true)),
                     )
                     .child(div().min_w_0().truncate().child(title.name.clone())),
             );

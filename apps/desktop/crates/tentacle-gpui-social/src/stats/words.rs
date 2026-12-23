@@ -11,8 +11,12 @@ fn locale() -> StatsLocale {
     }
 }
 
-/// « 2 j 4 h », « 3 h 20 », « 45 min ».
+/// « 3 h 20 », « 45 min » ; au-delà d'une journée, des heures rondes (« 67 h ») : la page entière compte en
+/// heures, et des jours ne s'y comparent pas.
 pub fn duration(seconds: f64) -> String {
+    if seconds >= 86_400.0 {
+        return format!("{} h", (seconds / 3600.0).round());
+    }
     stats_watch_time(seconds, locale())
 }
 

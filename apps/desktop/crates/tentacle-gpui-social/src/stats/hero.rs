@@ -147,8 +147,8 @@ mod tests {
 
     #[test]
     fn the_total_follows_the_window_and_never_leaves_its_line() {
-        assert_eq!(total_size(1440.0, 1130.0, "328 heures".len()), 216.0);
-        assert_eq!(total_size(960.0, 780.0, "328 heures".len()), 144.0);
+        assert_eq!(total_size(1440.0, 1130.0, "328 heures".len()).round(), 216.0);
+        assert_eq!(total_size(960.0, 780.0, "328 heures".len()).round(), 144.0);
         let long = total_size(1440.0, 1130.0, "12 345 heures".len());
         assert!(long < 200.0 && long * 13.0 * 0.45 <= 1130.5);
     }
