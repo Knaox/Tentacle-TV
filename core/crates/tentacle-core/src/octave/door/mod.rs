@@ -24,6 +24,7 @@ mod offline_sync_auto;
 mod offline_sync_read;
 mod player;
 mod queue;
+pub mod screen;
 mod sharing;
 
 use serde::{Deserialize, Serialize};
@@ -230,6 +231,10 @@ pub enum OctaveIntent {
     OfflineSyncSignal { playlist_id: String },
     /// L'import d'une playlist d'un autre service : ce qui est collé, le départ, le suivi.
     Import(Box<super::import::door::ImportAsk>),
+    /// Les bornes de la transition douce, son défaut et sa clé de stockage.
+    CrossfadeLimits,
+    /// Des suggestions posées à leur place dans une playlist affichée.
+    PlaceSuggestions(Box<screen::PlaceSuggestionsAsk>),
 }
 
 /// Ce que ce domaine répond — une variante par intention, du MÊME `type`.
@@ -301,6 +306,8 @@ pub enum OctaveAnswer {
     OfflineSyncSignal(bool),
     Import(Box<super::import::door::ImportTold>),
     ArtworkSources(Vec<String>),
+    CrossfadeLimits(screen::CrossfadeLimits),
+    PlaceSuggestions(screen::PlacedSuggestions),
 }
 
 pub async fn handle(context: &CoreContext, intent: OctaveIntent) -> Result<OctaveAnswer, Refusal> {
@@ -391,6 +398,8 @@ pub async fn handle(context: &CoreContext, intent: OctaveIntent) -> Result<Octav
         OctaveIntent::PlaylistSharing => OctaveAnswer::PlaylistSharing(sharing::playlist_sharing(context).await),
         OctaveIntent::OfflineLive(ask) => OctaveAnswer::OfflineLive(Box::new(offline_live::live(context, *ask).await)),
         OctaveIntent::Import(ask) => OctaveAnswer::Import(Box::new(super::import::door::import(context, *ask).await)),
+        OctaveIntent::CrossfadeLimits => OctaveAnswer::CrossfadeLimits(screen::crossfade_limits()),
+        OctaveIntent::PlaceSuggestions(ask) => OctaveAnswer::PlaceSuggestions(screen::place_suggestions(&ask)),
     })
 }
 

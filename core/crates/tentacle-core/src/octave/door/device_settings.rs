@@ -57,6 +57,8 @@ pub struct DeviceSettingsTold {
     pub album_sort: crate::wire::FixedStr,
     /// Le repère de la première visite d'Octave a déjà été montré sur cet appareil.
     pub intro_seen: bool,
+    /// « Lecture continue » : à la fin d'une file, des titres suggérés s'enchaînent.
+    pub continuous: bool,
     /// La dernière playlist où l'on a ajouté un titre (la cible du « + »), ou rien.
     pub last_playlist: Option<String>,
     /// La porte se passe de « Qui regarde ? » proposé d'office.
@@ -118,6 +120,7 @@ pub async fn device_settings(context: &CoreContext, ask: &DeviceSettingsAsk) -> 
         crossfade_ms: stored_crossfade_ms(stored(context, CROSSFADE_STORAGE_KEY).await?.as_deref()),
         album_sort: parse_album_sort(stored(context, LIBRARY_ALBUM_SORT_KEY).await?.as_deref()),
         intro_seen: stored(context, FIRST_VISIT_HINT_KEY).await?.as_deref() == Some("1"),
+        continuous: crate::octave::continuation::run::continuous_on(context).await,
         last_playlist: last_playlist_of(stored(context, LAST_PLAYLIST_KEY).await?.as_deref()).map(str::to_owned),
         launch_skips_picker: octave_launch_skips_picker(ask.in_octave, skip_launch_pin, ask.request_pending),
         launch_asked: octave_launch_asked(ask.asked, ask.in_octave, skip_launch_pin, ask.request_pending),
