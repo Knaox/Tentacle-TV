@@ -75,7 +75,7 @@ pub struct OfflineItemPage {
 
 impl OfflineItemPage {
     fn new(id: String, cx: &mut Context<Self>) -> Self {
-        page::claim_bleed(cx);
+        page::claim_dark_scene(cx);
         let client = tentacle_gpui_kit::engine::client(cx);
         let wanted = id.clone();
         cx.spawn(async move |page, cx| {
@@ -104,7 +104,6 @@ impl OfflineItemPage {
 
 impl Render for OfflineItemPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let p = theme::palette();
         let text = |key: &str| {
             self.item
                 .as_ref()
@@ -142,28 +141,31 @@ impl Render for OfflineItemPage {
             .and_then(Value::as_f64);
         let art = data::art(&self.id, &["backdrop.jpg", "primary.jpg"]);
         film::show(art.as_deref(), cx);
-        let content = heading(name, meta.join(", "), window)
-            .children(text("Overview").map(|overview| {
-                div()
-                    .mt(px(12.0))
-                    .max_w(px(654.0))
-                    .text_size(px(17.0))
-                    .line_height(px(25.5))
-                    .text_color(p.text_secondary)
-                    .child(overview)
-            }))
-            .child(
-                div()
-                    .flex()
-                    .flex_wrap()
-                    .gap(px(10.0))
-                    .mt(px(24.0))
-                    .child(play(&self.id, position.is_some_and(|ticks| ticks > 0.0)))
-                    .children(
-                        self.file_id
-                            .map(|file_id| remove(&self.id, file_id, title_for_removal.clone())),
-                    ),
-            );
+        let content = || {
+            let p = theme::palette();
+            heading(name, meta.join(", "), window)
+                .children(text("Overview").map(|overview| {
+                    div()
+                        .mt(px(12.0))
+                        .max_w(px(654.0))
+                        .text_size(px(17.0))
+                        .line_height(px(25.5))
+                        .text_color(p.text_secondary)
+                        .child(overview)
+                }))
+                .child(
+                    div()
+                        .flex()
+                        .flex_wrap()
+                        .gap(px(10.0))
+                        .mt(px(24.0))
+                        .child(play(&self.id, position.is_some_and(|ticks| ticks > 0.0)))
+                        .children(
+                            self.file_id
+                                .map(|file_id| remove(&self.id, file_id, title_for_removal.clone())),
+                        ),
+                )
+        };
         let scene = scene::scene(&self.id, art, content, window, cx);
         frame("offline-item", &self.scroll, scene, None)
     }
@@ -184,7 +186,7 @@ pub struct OfflineSeriesPage {
 
 impl OfflineSeriesPage {
     fn new(key: String, cx: &mut Context<Self>) -> Self {
-        page::claim_bleed(cx);
+        page::claim_dark_scene(cx);
         let key = percent_decode(&key);
         Self {
             group: Resource::load(cx, |page| &mut page.group, move |client| series_of(client, key)),
@@ -273,7 +275,7 @@ impl Render for OfflineSeriesPage {
         let art = data::art(&group.poster_item_id, &["backdrop.jpg", "primary.jpg"]);
         film::show(art.as_deref(), cx);
         let count = t!("downloads:episodesCount", count = group.episode_count as usize);
-        let content = heading(group.series_name.clone(), count, window);
+        let content = || heading(group.series_name.clone(), count, window);
         let scene = scene::scene(&group.key, art, content, window, cx);
         frame("offline-series", &self.scroll, scene, Some(body)).into_any_element()
     }

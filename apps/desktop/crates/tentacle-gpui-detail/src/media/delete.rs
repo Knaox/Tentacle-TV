@@ -13,7 +13,7 @@ use tentacle_client::{
 };
 use tentacle_gpui_kit::components::{Button, ButtonVariant, MenuItem, dropdown, menu, modal, toast};
 use tentacle_gpui_kit::engine::{self, Resource};
-use tentacle_gpui_kit::theme::{self, TextScaleExt};
+use tentacle_gpui_kit::theme::{self, Scope, TextScaleExt, scoped};
 use tentacle_gpui_kit::{Icon, i18n, icon, route, t};
 
 use super::MediaPage;
@@ -104,17 +104,22 @@ pub fn more(page: &MediaPage, view: &FicheView, cx: &mut Context<MediaPage>) -> 
         cx.notify();
     }));
     let name = view.name.clone();
-    let list = menu().min_w(px(240.0)).child(
-        MenuItem::new("detail.more.delete", i18n::tr("libraryDelete:deleteFromLibrary"))
-            .icon(Icon::Trash)
-            .danger()
-            .on_click(cx.listener(move |page, _, _, cx| {
-                page.deletion.menu = false;
-                cx.notify();
-                let (entry, name) = (entry.clone(), name.clone());
-                modal::open(cx, 520.0, move |_, cx| cx.new(|_| Confirm::new(entry, name)).into());
-            })),
-    );
+    let item = MenuItem::new("detail.more.delete", i18n::tr("libraryDelete:deleteFromLibrary"))
+        .icon(Icon::Trash)
+        .danger()
+        .on_click(cx.listener(move |page, _, _, cx| {
+            page.deletion.menu = false;
+            cx.notify();
+            let (entry, name) = (entry.clone(), name.clone());
+            modal::open(cx, 520.0, move |_, cx| cx.new(|_| Confirm::new(entry, name)).into());
+        }));
+    // Un menu se dessine après l'arbre : sur une scène sombre, il emporte ses couleurs avec lui.
+    let list = move || menu().min_w(px(240.0)).child(item);
+    let list = if theme::reads_light() {
+        list().into_any_element()
+    } else {
+        scoped(Scope::Dark, list).into_any_element()
+    };
     let close = cx.listener(|page: &mut MediaPage, _: &MouseDownEvent, _, cx| {
         page.deletion.menu = false;
         cx.notify();
