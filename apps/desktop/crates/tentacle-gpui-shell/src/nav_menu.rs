@@ -158,7 +158,7 @@ pub fn open_menu(
         }
     };
     let content = match menu {
-        NavMenu::Account => crate::account_menu::account_menu(nav, rows, cx)?,
+        NavMenu::Account => crate::account_menu::account_menu(nav, rows, window, cx)?,
         NavMenu::Connectivity => crate::offline_nav::popover(nav, cx)?,
         NavMenu::Editor => crate::bar_editor::panel(bar_view?, nav, window, cx),
     };

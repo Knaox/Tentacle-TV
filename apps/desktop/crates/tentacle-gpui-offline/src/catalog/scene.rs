@@ -4,12 +4,7 @@ use gpui::{App, Div, Window, div, prelude::*, px, size};
 use tentacle_gpui_kit::images::{ImageBox, Placeholder, image_id};
 use tentacle_gpui_kit::page;
 use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
-
-// Les voiles sont ceux de la fiche, le même fichier : une zone ne dépend pas d'une autre. À monter au kit
-// (demande déposée à `socle-suite`, vague 2 de « Mue »).
-#[path = "../../../tentacle-gpui-detail/src/paint/veil.rs"]
-#[allow(dead_code)]
-mod veil;
+use tentacle_gpui_kit::paint::scene_veil;
 
 /// La hauteur de la scène : neuf dixièmes de la fenêtre.
 pub fn height(window: &Window) -> f32 {
@@ -34,7 +29,7 @@ pub fn scene(id: &str, image: Option<String>, content: Div, window: &Window, cx:
     }
     let tall = height(window);
     let wide = page::width(window) + page::bleed() + page::bleed_right();
-    let text = veil::TextHeight::default();
+    let text = scene_veil::TextHeight::default();
     let picture = image.map(|url| {
         div()
             .absolute()
@@ -46,7 +41,7 @@ pub fn scene(id: &str, image: Option<String>, content: Div, window: &Window, cx:
                     .placeholder(Placeholder::None)
                     .eager(),
             )
-            .child(veil::scene(text.clone()))
+            .child(scene_veil::scene(text.clone()))
     });
     div()
         .relative()
@@ -60,7 +55,7 @@ pub fn scene(id: &str, image: Option<String>, content: Div, window: &Window, cx:
         .pl(page::bleed() + page::PAD_LEFT)
         .pr(page::bleed_right() + page::PAD_RIGHT)
         .children(picture)
-        .child(content.relative().child(veil::measure(&text)))
+        .child(content.relative().child(scene_veil::measure(&text)))
 }
 
 /// Un contenu aux marges d'une page à scène.
