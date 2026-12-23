@@ -184,12 +184,27 @@ impl RenderOnce for Title {
             line_height: size * leading,
             ..scale
         };
-        body(self.text, scale, self.lines, self.color).w(width).max_w_full()
+        body(self.text, scale, self.lines, self.color).w(width + size * SIDE * 2.0)
     }
 }
 
+/// Ce que l'encre dépasse de sa ligne, en parts du corps : l'interligne d'un titre est plus court que ses
+/// lettres. La coupe d'un titre trop long rognerait un « j », une cédille, les points d'un mot arabe.
+const SIDE: f32 = 0.05;
+const ABOVE: f32 = 0.16;
+const BELOW: f32 = 0.3;
+
 fn body(text: SharedString, scale: TextScale, lines: usize, color: Option<Rgba>) -> gpui::Div {
+    let size = scale.size;
+    let (side, above, below) = (size * SIDE, size * ABOVE, size * BELOW);
     div()
+        // De la place pour l'encre, reprise en marge : le titre occupe la même.
+        .px(side)
+        .mx(-side)
+        .pt(above)
+        .mt(-above)
+        .pb(below)
+        .mb(-below)
         .text_scale(scale)
         .when_some(color, |el, color| el.text_color(color))
         .when(lines == 1, |el| {
