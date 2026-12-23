@@ -119,9 +119,7 @@ impl RenderOnce for Ribbon {
         let p = theme::palette();
         let (height, radius, dim, slim) = self.look.shape();
         let on = setting::enabled();
-        let image = on
-            .then(|| find(&self.source, window.current_view(), cx))
-            .flatten();
+        let image = on.then(|| find(&self.source, window.current_view(), cx)).flatten();
         let dim = if image.is_some() { dim } else { 1.0 };
         // Sans ses couleurs, un ruban entier serait une barre PLEINE : un film jamais commencé se dirait vu.
         let seen = self.progress.unwrap_or(if image.is_some() { 1.0 } else { 0.0 });
