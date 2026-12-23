@@ -12,7 +12,7 @@ use super::segmented::{Segment, segmented, segments};
 
 pub const DATA_SAVER_KEY: &str = "tentacle_data_saver";
 pub const PREVIEWS_KEY: &str = "tentacle_trailer_previews";
-/// La carte qui s'ouvre (axe `accueil`) et l'ouverture en rideaux (axe `entrer`) : `false` les coupe.
+/// La carte qui s'ouvre (« 0 » la coupe) et l'ouverture en rideaux (« false » la coupe) : allumées d'office.
 const CARD_OPEN_KEY: &str = "tentacle_card_open";
 const BOOT_INTRO_KEY: &str = "tentacle_boot_intro";
 pub const PREVIEW_DELAY_KEY: &str = "tentacle_trailer_preview_delay";
@@ -102,11 +102,16 @@ impl SettingsPage {
         .into_any_element()
     }
 
-    /// Un interrupteur de l'appareil rangé sous une clé à lui : allumé d'office, `false` le coupe.
-    fn device_switch(id: &'static str, key: &'static str, cx: &mut Context<Self>) -> AnyElement {
-        let on = device::get(key, cx).as_deref() != Some("false");
+    /// Un interrupteur de l'appareil rangé sous une clé à lui : allumé d'office, `(coupé, allumé)` les valeurs gardées.
+    fn device_switch(
+        id: &'static str,
+        key: &'static str,
+        (off, on_value): (&'static str, &'static str),
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let on = device::get(key, cx).as_deref() != Some(off);
         let toggle = cx.listener(move |_, _, _, cx| {
-            device::set(key, if on { "false" } else { "true" }, cx);
+            device::set(key, if on { off } else { on_value }, cx);
             cx.notify();
         });
         toggle_switch(id, on, 0, toggle).into_any_element()
@@ -114,12 +119,12 @@ impl SettingsPage {
 
     /// « Ouvrir la carte » : le résumé et les gestes à côté de l'affiche survolée.
     pub(super) fn card_open(&self, cx: &mut Context<Self>) -> AnyElement {
-        Self::device_switch("settings.cardOpen", CARD_OPEN_KEY, cx)
+        Self::device_switch("settings.cardOpen", CARD_OPEN_KEY, ("0", "1"), cx)
     }
 
     /// « Animation d'ouverture » : les rideaux du lancement.
     pub(super) fn boot_intro(&self, cx: &mut Context<Self>) -> AnyElement {
-        Self::device_switch("settings.bootIntro", BOOT_INTRO_KEY, cx)
+        Self::device_switch("settings.bootIntro", BOOT_INTRO_KEY, ("false", "true"), cx)
     }
 
     /// « Ruban de couleurs » : le kit garde la clé et redessine les fenêtres.
