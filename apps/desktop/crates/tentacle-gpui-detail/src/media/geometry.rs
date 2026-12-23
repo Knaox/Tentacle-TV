@@ -5,9 +5,10 @@ use tentacle_gpui_kit::page;
 /// Les marges du contenu (`page::PAD_LEFT`, `PAD_RIGHT`), en points nus.
 pub const PAD_LEFT: f32 = 34.0;
 pub const PAD_RIGHT: f32 = 40.0;
-/// La scène : neuf dixièmes de la fenêtre, jamais moins.
+/// La scène : neuf dixièmes de la fenêtre, jamais moins que la plus petite fenêtre : l'image y respire et
+/// les gestes restent en vue.
 const SCENE_SHARE: f32 = 0.9;
-const SCENE_FLOOR: f32 = 540.0;
+const SCENE_FLOOR: f32 = 600.0;
 /// L'affiche qui fait la scène : la moitié de la fenêtre, bornée, et agrandie d'un quart.
 const POSTER_SHARE: f32 = 0.5;
 const POSTER_CEILING: f32 = 720.0;

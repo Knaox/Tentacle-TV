@@ -5,7 +5,7 @@
 //! moins : quatre gigaoctets sur mille ne se verraient pas. Les chiffres dessous disent la place exacte.
 use std::collections::HashMap;
 
-use gpui::{AnyElement, Div, SharedString, div, prelude::*, px, relative};
+use gpui::{AnyElement, Div, Rgba, SharedString, div, prelude::*, px, relative};
 use tentacle_client::{OfflineListEntry, OfflineStatus};
 use tentacle_gpui_kit::components::tip;
 use tentacle_gpui_kit::ribbon::{Ribbon, RibbonLook, RibbonSource};
@@ -17,6 +17,9 @@ use super::thumb::{Art, art};
 use crate::format;
 
 const HEIGHT: f32 = 74.0;
+/// Le coin de la bande, et le trait entre deux titres (`border-right` de la maquette).
+const CORNER: f32 = 10.0;
+const SEAM: f32 = 2.0;
 const LEAST_USED: f32 = 0.4;
 /// Au-delà, les plus petits titres se fondent en une seule part (le kit garde 160 rubans).
 const MOST: usize = 90;
@@ -37,7 +40,7 @@ pub fn size_of(entry: &OfflineListEntry) -> i64 {
 
 fn segment(
     entry: &OfflineListEntry,
-    (share, last): (f32, bool),
+    (share, first, seam): (f32, bool, Option<Rgba>),
     remote: &HashMap<String, String>,
     comma: bool,
 ) -> AnyElement {
@@ -67,13 +70,28 @@ fn segment(
         } else {
             0.5
         })
-        .when(!last, |segment| segment.pr(px(3.0)))
         .cursor_pointer()
         .hover(|style| style.opacity(0.8))
         .tooltip(tip(label))
-        .child(Ribbon::new(RibbonSource::new(&file.item_id, picture.as_deref())).look(RibbonLook::Full))
+        .overflow_hidden()
+        .child(strip(
+            Ribbon::new(RibbonSource::new(&file.item_id, picture.as_deref())),
+            first,
+        ))
+        .children(seam.map(|color| div().absolute().top_0().right_0().h_full().w(px(SEAM)).bg(color)))
         .on_click(move |_, _, cx| route::navigate(target.as_str(), cx))
         .into_any_element()
+}
+
+/// Le ruban d'une part, bord à bord avec les autres. La première garde les coins de la bande : son ruban
+/// arrondi déborde à droite, où sa boîte le coupe droit.
+fn strip(ribbon: Ribbon, first: bool) -> Div {
+    let strip = div().absolute().inset_0();
+    if first {
+        strip.right(px(-CORNER)).child(ribbon.look(RibbonLook::Full))
+    } else {
+        strip.child(ribbon.look(RibbonLook::Spectrum))
+    }
 }
 
 /// `remote` : l'affiche, chez le serveur, d'un titre dont le disque n'a pas encore l'image.
@@ -95,7 +113,8 @@ pub fn ribbon(
     let count = shown.len();
     let segments = shown.iter().enumerate().map(|(index, entry)| {
         let last = index + 1 == count && rest <= 0.0;
-        segment(entry, (share(size_of(entry) as f64), last), remote, comma)
+        let seam = (!last).then_some(p.surface_0);
+        segment(entry, (share(size_of(entry) as f64), index == 0, seam), remote, comma)
     });
     let (used_bytes, written) = (used.unwrap_or(0).max(0) as f64, format::bytes(used.or(Some(0)), comma));
     let width = used_share(used_bytes.max(total.min(1.0)), free.map(|free| free as f64));
@@ -107,7 +126,7 @@ pub fn ribbon(
                 .children(bench::probe("offline.disk"))
                 .w_full()
                 .h(px(HEIGHT))
-                .rounded(px(10.0))
+                .rounded(px(CORNER))
                 .overflow_hidden()
                 .bg(p.fill_subtle)
                 .child(
@@ -117,13 +136,7 @@ pub fn ribbon(
                         .flex()
                         .children(segments)
                         .when(rest > 0.0, |band| {
-                            band.child(
-                                div()
-                                    .h_full()
-                                    .w(relative(share(rest)))
-                                    .rounded(px(10.0))
-                                    .bg(p.fill_strong),
-                            )
+                            band.child(div().h_full().w(relative(share(rest))).bg(p.fill_strong))
                         }),
                 ),
         )

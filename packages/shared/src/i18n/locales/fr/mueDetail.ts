@@ -1,6 +1,7 @@
 // « Mue » : les fiches, une personne, les titres gardés sur l'appareil.
 export default {
   resumeAt: "Reprendre à {{time}}",
+  play: "Lire",
   resumeEpisode: "Reprendre l'épisode {{episode}}",
   playEpisode: "Lire l'épisode {{episode}}",
   years: "{{from}} à {{to}}",

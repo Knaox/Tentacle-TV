@@ -31,7 +31,7 @@ pub(super) fn section(title: String, count: Option<usize>, content: Div) -> Div 
                 .items_baseline()
                 .gap(px(10.0))
                 .text_color(p.text_primary)
-                .child(big_title(title, TitleSize::D3))
+                .child(div().flex_none().max_w_full().child(big_title(title, TitleSize::D3)))
                 .children(count.map(|count| {
                     div()
                         .text_size(px(15.0))

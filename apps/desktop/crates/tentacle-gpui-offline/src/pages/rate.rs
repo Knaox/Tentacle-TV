@@ -34,7 +34,8 @@ impl Rates {
         if span < LEAST || now.duration_since(to) > STALE || last <= first {
             return None;
         }
-        Some((last - first) as f64 / span.as_secs_f64())
+        // Sous le kibioctet par seconde, le nombre lu serait zéro.
+        Some((last - first) as f64 / span.as_secs_f64()).filter(|rate| *rate >= 1024.0)
     }
 
     /// Ne garde que les transferts encore là.
@@ -68,9 +69,12 @@ mod tests {
         rates.note(1, 0, start);
         assert_eq!(rates.of(1, start), None);
         for n in 1..=5 {
-            rates.note(1, i64::from(n) * 1000, start + second * n);
+            rates.note(1, i64::from(n) * 2048, start + second * n);
         }
-        assert_eq!(rates.of(1, start + second * 5), Some(1000.0));
+        assert_eq!(rates.of(1, start + second * 5), Some(2048.0));
+        rates.note(2, 0, start);
+        rates.note(2, 900, start + second * 5);
+        assert_eq!(rates.of(2, start + second * 5), None);
         // Plus rien n'arrive : on ne sait plus.
         assert_eq!(rates.of(1, start + second * 20), None);
         // Reparti de zéro : on recommence.

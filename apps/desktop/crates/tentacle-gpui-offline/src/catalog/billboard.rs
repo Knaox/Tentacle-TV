@@ -185,7 +185,7 @@ pub fn content(hero: &Hero, window: &Window) -> Div {
                 .child(
                     Button::new(
                         SharedString::from(format!("offline-hero-play-{}", entry.item_id)),
-                        i18n::tr(if resume { "common:resume" } else { "common:play" }),
+                        i18n::tr(if resume { "common:resume" } else { "mueDetail:play" }),
                     )
                     .variant(ButtonVariant::Play)
                     .size(ButtonSize::Large)

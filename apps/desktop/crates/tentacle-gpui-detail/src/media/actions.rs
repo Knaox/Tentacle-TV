@@ -64,7 +64,7 @@ fn code_numbers(code: &str) -> Option<(u32, u32)> {
 
 /// Ce que dit le bouton d'une série : l'épisode seul quand elle n'a qu'une saison, sinon son code.
 fn series_label(resume: bool, code: Option<&str>, single_season: bool) -> String {
-    let verb = i18n::tr(if resume { "common:resume" } else { "common:play" });
+    let verb = i18n::tr(if resume { "common:resume" } else { "mueDetail:play" });
     match code {
         None => verb,
         Some(code) => match code_numbers(code).filter(|_| single_season) {
@@ -89,7 +89,7 @@ fn play(page: &MediaPage, view: &FicheView) -> Option<Button> {
             let label = match (view.resume.is_some(), &view.user_data.resume_at) {
                 (true, Some(at)) => t!("mueDetail:resumeAt", time = at.clone()),
                 (true, None) => i18n::tr("common:resume"),
-                _ => i18n::tr("common:play"),
+                _ => i18n::tr("mueDetail:play"),
             };
             let button = play_button(
                 label,
@@ -226,6 +226,6 @@ mod tests {
         assert_eq!(series_label(true, Some("S1.E3"), true), "Reprendre l'épisode 3");
         assert_eq!(series_label(false, Some("S1.E4"), true), "Lire l'épisode 4");
         assert!(series_label(true, Some("S2.E3"), false).ends_with("S2.E3"));
-        assert_eq!(series_label(false, None, true), i18n::tr("common:play"));
+        assert_eq!(series_label(false, None, true), i18n::tr("mueDetail:play"));
     }
 }

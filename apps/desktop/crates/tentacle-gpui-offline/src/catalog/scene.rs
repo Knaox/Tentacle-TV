@@ -13,7 +13,7 @@ mod veil;
 
 /// La hauteur de la scène : neuf dixièmes de la fenêtre.
 pub fn height(window: &Window) -> f32 {
-    (f32::from(page::height(window)) * 0.9).max(540.0)
+    (f32::from(page::height(window)) * 0.9).max(600.0)
 }
 
 /// Ce que son texte peut prendre.

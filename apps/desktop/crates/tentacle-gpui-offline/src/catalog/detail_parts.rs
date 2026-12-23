@@ -8,7 +8,7 @@ pub(super) fn play(item_id: &str, resume: bool) -> Button {
     let target = format!("/watch/{item_id}");
     Button::new(
         SharedString::from(format!("offline-play-{item_id}")),
-        i18n::tr(if resume { "common:resume" } else { "common:play" }),
+        i18n::tr(if resume { "common:resume" } else { "mueDetail:play" }),
     )
     .variant(ButtonVariant::Play)
     .size(ButtonSize::Large)
