@@ -15,11 +15,10 @@ mod v150_app;
 mod v150_glass_direct;
 mod v150_offline_list;
 
-use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, Task, Window, canvas, div, px, relative};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, Task, Window, div, px};
 use tentacle_client::{LibraryAnswer, LibraryIntent, WhatsNewAnswer, WhatsNewIntent, WhatsNewSceneMedia};
 use tentacle_gpui_kit::{engine, theme};
 
@@ -49,12 +48,11 @@ fn spec(scene: &str) -> Spec {
     Spec { steps, draw }
 }
 
-/// Ce que l'écran garde pour ses scènes : l'horloge de la scène courante, les images, la largeur
-/// mesurée du cadre et le réveil du pas suivant.
+/// Ce que l'écran garde pour ses scènes : l'horloge de la scène courante, les images et le réveil du pas
+/// suivant.
 pub struct SceneHost {
     clock: SceneClock,
     media: Rc<WhatsNewSceneMedia>,
-    width: Rc<Cell<f32>>,
     wake: Option<((u32, usize), Task<()>)>,
     _media: Option<Task<()>>,
 }
@@ -76,7 +74,6 @@ impl SceneHost {
         Self {
             clock: SceneClock::new(),
             media: Rc::new(WhatsNewSceneMedia::default()),
-            width: Rc::new(Cell::new(600.0)),
             wake: None,
             _media: Some(load),
         }
@@ -88,9 +85,22 @@ impl SceneHost {
         self.wake = None;
     }
 
-    /// Le cadre 16:9 et la scène `scene` à cet instant. Une image par trame pendant une
-    /// transition, puis un réveil au pas suivant ; rien entre deux, rien sous mouvement réduit.
-    pub fn element<V: 'static>(&mut self, scene: &str, window: &mut Window, cx: &mut Context<V>) -> AnyElement {
+    /// La scène `scene` au REPOS, son image finale : rien ne tourne.
+    pub fn still(&self, scene: &str, width: f32) -> AnyElement {
+        let spec = spec(scene);
+        let tick = self.clock.tick(spec.steps, true);
+        self.frame(&spec, tick, true, width)
+    }
+
+    /// La scène `scene` à cet instant, à la largeur `width`. Une image par trame pendant une transition,
+    /// puis un réveil au pas suivant ; rien entre deux, rien sous mouvement réduit.
+    pub fn playing<V: 'static>(
+        &mut self,
+        scene: &str,
+        width: f32,
+        window: &mut Window,
+        cx: &mut Context<V>,
+    ) -> AnyElement {
         let spec = spec(scene);
         let reduced = tentacle_gpui_kit::device::reduced_motion() || cx.reduce_motion();
         let tick = self.clock.tick(spec.steps, reduced);
@@ -109,7 +119,11 @@ impl SceneHost {
                 self.wake = Some(((tick.cycle, tick.step), task));
             }
         }
-        let width = self.width.get().max(1.0);
+        self.frame(&spec, tick, reduced, width)
+    }
+
+    /// Le cadre 16:9 et ce que la scène y dessine.
+    fn frame(&self, spec: &Spec, tick: stage::Tick, reduced: bool, width: f32) -> AnyElement {
         let stage = Stage {
             scale: width / STAGE_W,
             tick,
@@ -118,42 +132,23 @@ impl SceneHost {
             media: &self.media,
             palette: theme::palette(),
         };
-        let cell = self.width.clone();
-        let sensor = canvas(
-            move |bounds, window, _| {
-                let measured = f32::from(bounds.size.width);
-                if (cell.get() - measured).abs() > 0.5 {
-                    cell.set(measured);
-                    window.refresh();
-                }
-            },
-            |_, _, _, _| {},
-        );
-        let p = stage.palette;
+        let height = px(width * STAGE_H / STAGE_W);
         div()
-            .w_full()
-            .pb(relative(STAGE_H / STAGE_W))
             .relative()
-            .child(sensor.absolute().top_0().left_0().size_full())
+            .w(px(width))
+            .h(height)
+            .overflow_hidden()
+            .rounded(px(14.0))
+            .bg(stage.palette.surface_2)
             .child(
                 div()
                     .absolute()
-                    .inset_0()
-                    .overflow_hidden()
-                    .rounded(theme::RADIUS_XL)
-                    .bg(p.surface_2)
-                    .border_1()
-                    .border_color(p.border_subtle)
-                    .child(
-                        div()
-                            .absolute()
-                            .top_0()
-                            .left_0()
-                            .w(px(width))
-                            .h(px(width * STAGE_H / STAGE_W))
-                            .opacity(stage.canvas_opacity())
-                            .children((spec.draw)(&stage)),
-                    ),
+                    .top_0()
+                    .left_0()
+                    .w(px(width))
+                    .h(height)
+                    .opacity(stage.canvas_opacity())
+                    .children((spec.draw)(&stage)),
             )
             .into_any_element()
     }
