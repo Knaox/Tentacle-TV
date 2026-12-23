@@ -154,7 +154,8 @@ impl Ruler<'_> {
                 low = middle;
             }
         }
-        (size, high.ceil())
+        // L'espace qui finit une ligne y tient aussi : sinon elle passe en tête de la suivante, qui se décale.
+        (size, (high + self.width(" ", size)).ceil().min(room))
     }
 }
 
