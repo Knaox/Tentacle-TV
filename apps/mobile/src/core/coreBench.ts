@@ -8,6 +8,10 @@
  *   node apps/mobile/scripts/core-bench-sink.mjs            # reçoit et affiche le relevé
  *   EXPO_PUBLIC_CORE_BENCH=http://127.0.0.1:3951 …          # construire l'app avec
  *
+ * `EXPO_PUBLIC_CORE_BENCH_TLS` (adresses HTTPS de Jellyfin, séparées par des virgules) y ajoute ce
+ * que le moteur en dit : un certificat valable doit passer, un mauvais doit être refusé. Sur
+ * Android, c'est la seule épreuve du vérificateur de rustls et de ses règles R8.
+ *
  * Compte d'essai seulement. Le relevé porte des durées, des tailles et la forme des réponses :
  * jamais un jeton.
  */
@@ -95,6 +99,16 @@ async function repeated(name: string, count: number, work: () => Promise<unknown
   return summarize(name, samples);
 }
 
+/** Ce que le moteur dit d'une adresse HTTPS : l'identité du Jellyfin, ou le code du refus. */
+async function tlsVerdicts(door: CoreDoor): Promise<Record<string, string>> {
+  const verdicts: Record<string, string> = {};
+  for (const baseUrl of (process.env.EXPO_PUBLIC_CORE_BENCH_TLS ?? "").split(",").filter(Boolean)) {
+    const info = await ask(door, { domain: "session", type: "serverInfo", baseUrl });
+    verdicts[baseUrl] = info.ok ? `ok ${info.data.version ?? ""}` : info.code;
+  }
+  return verdicts;
+}
+
 async function measure(): Promise<unknown> {
   const door = (await whenCoreDoorSettled()) ?? readyCoreDoor();
   if (!door) throw new Error("moteur absent ou en échec");
@@ -126,6 +140,7 @@ async function measure(): Promise<unknown> {
     platform: Platform.OS, version: Platform.Version, dev: __DEV__,
     session: current.ok ? current.data && { mode: current.data.mode, userName: current.data.userName, providers: current.data.providers } : current.code,
     services: services.ok ? { vault: services.data.vault, sorted: services.data.sorted, device: services.data.device } : services.code,
+    tls: await tlsVerdicts(door),
     route: route.ok ? { kind: route.data.kind, reason: route.data.reason } : route.code,
     homePage: page.ok ? { state: page.data.state, heroMode: page.data.heroMode, slides: page.data.heroSlides.length, rows: home?.rows, requests: home?.requests } : page.code,
     rows,
