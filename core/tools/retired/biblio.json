@@ -9,7 +9,7 @@
         "CARD_STATUS_ORDER"
       ],
       "replacedBy": "library.cardMarkers",
-      "keptFor": null
+      "keptFor": "clients"
     },
     {
       "module": "packages/api-client/src/utils/mediaFilters.ts",
@@ -23,7 +23,7 @@
         "groupLatestByRuns"
       ],
       "replacedBy": "library.homeResume, library.homeNextUp, library.homeLatest",
-      "keptFor": null
+      "keptFor": "clients"
     },
     {
       "module": "packages/api-client/src/hooks/useNextUpSuccessors.ts",
@@ -31,7 +31,7 @@
         "useNextUpSuccessors"
       ],
       "replacedBy": "library.homeNextUp",
-      "keptFor": null
+      "keptFor": "clients"
     },
     {
       "module": "packages/shared/src/utils/qualityBadges.ts",
@@ -41,7 +41,7 @@
         "defaultMediaStreams"
       ],
       "replacedBy": "library.qualityBadges",
-      "keptFor": null
+      "keptFor": "clients"
     }
   ]
 }

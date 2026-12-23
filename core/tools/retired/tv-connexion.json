@@ -11,7 +11,7 @@
         "LOGOUT_PATH"
       ],
       "replacedBy": "tvServer.pairPassword",
-      "keptFor": "backend"
+      "keptFor": "clients"
     },
     {
       "module": "apps/tv/src/auth/pairingTransport.ts",
@@ -19,7 +19,7 @@
         "pairingTransport"
       ],
       "replacedBy": "tvServer.pairPassword",
-      "keptFor": null
+      "keptFor": "clients"
     }
   ]
 }

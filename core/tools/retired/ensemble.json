@@ -4,13 +4,13 @@
       "module": "packages/shared/src/connectivity/connectivityCase.ts",
       "symbols": ["connectivityCaseOf", "connectivityCopy"],
       "replacedBy": "library.connectivityCase",
-      "keptFor": "web-legacy"
+      "keptFor": "clients"
     },
     {
       "module": "packages/shared/src/connectivity/connectivityCase.ts",
       "symbols": ["connectivityNoticeOf", "nextConnectivityEpisode"],
       "replacedBy": "library.connectivityNotice",
-      "keptFor": "web-legacy"
+      "keptFor": "clients"
     }
   ]
 }
