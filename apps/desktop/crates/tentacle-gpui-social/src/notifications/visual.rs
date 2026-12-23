@@ -2,7 +2,7 @@
 //! paramètres du moteur), son heure relative (`formatAgo` de `NotifRow.tsx`). Le moteur a déjà
 //! tranché (`visual`, `state`, `ago`) : on traduit seulement en icône, en jeton et en mots.
 use gpui::Rgba;
-use tentacle_client::{NotificationParam, NotificationTitle};
+use tentacle_client::{NotificationParam, NotificationRow, NotificationTitle};
 use tentacle_gpui_kit::theme::Palette;
 use tentacle_gpui_kit::{Icon, i18n};
 
@@ -55,3 +55,45 @@ pub fn title_text(title: &NotificationTitle) -> String {
 /// L'heure relative de la ligne (`formatAgo`) ; au-delà d'une semaine, la date courte de la langue — la
 /// règle du kit et du moteur (`tentacle_gpui_kit::when::ago_text`, `text::when`), plus de calendrier ici (H-10).
 pub use tentacle_gpui_kit::when::ago_text;
+
+/// Le titre de la bibliothèque dont parle une ligne : sa cible (`item`), ou l'ajout qu'elle annonce.
+pub fn library_item(row: &NotificationRow) -> Option<&str> {
+    let target = match row.target["kind"].as_str() {
+        Some("item") => row.target["itemId"].as_str(),
+        None if row.r#type == "library_added" => row.ref_id.as_deref(),
+        _ => None,
+    };
+    target.filter(|id| !id.is_empty())
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::{Value, json};
+
+    use super::*;
+
+    fn row(kind: &str, ref_id: Option<&str>, target: Value) -> NotificationRow {
+        let raw = json!({
+            "id": "n", "type": kind, "title": "t", "body": null, "refId": ref_id, "target": target, "read": false,
+            "createdAt": "2026-12-23T10:00:00Z", "visual": { "glyph": "title", "tone": null }, "state": null,
+            "ago": { "unit": "now" }, "displayTitle": { "key": null, "text": "t", "params": {} },
+            "displayBody": null, "route": null,
+        });
+        serde_json::from_value(raw).expect("une ligne lisible")
+    }
+
+    #[test]
+    fn only_a_title_of_the_library_has_a_poster() {
+        let item = row("library_added", None, json!({ "kind": "item", "itemId": "abc" }));
+        assert_eq!(library_item(&item), Some("abc"));
+        // Un serveur d'avant les cibles : l'ajout porte le titre dans sa référence.
+        assert_eq!(
+            library_item(&row("library_added", Some("def"), Value::Null)),
+            Some("def")
+        );
+        // Un ticket, une demande : leur référence n'est pas un titre.
+        assert_eq!(library_item(&row("ticket_reply", Some("7"), Value::Null)), None);
+        let tmdb = row("request_status", Some("9"), json!({ "kind": "title", "tmdbId": 603 }));
+        assert_eq!(library_item(&tmdb), None);
+    }
+}

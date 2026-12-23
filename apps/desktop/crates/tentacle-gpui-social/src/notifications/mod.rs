@@ -1,21 +1,21 @@
-//! La CLOCHE de la barre du haut — pendant de `NotificationBell.tsx` (serveur seulement :
-//! `community.notifications`). La coquille tient le bouton ; on fournit le geste
-//! (`BarAction::Notifications`) et le panneau, posé dans un calque de racine sous son bouton.
+//! LES NOTIFICATIONS (serveur seulement : `community.notifications`) : la ligne de la colonne est à la coquille ;
+//! le geste (`BarAction::Notifications`) et le panneau, à droite de la colonne, sont ici.
 //!
-//! Un seul état pour toute l'app (`Bell`) : la liste du moteur (`notificationsCenter`, deux
-//! périodes), relue à l'ouverture, toutes les 30 s et quand le serveur dit « notifications »
-//! (`home:update`) ; la sélection ; les lignes en train de partir.
+//! Un seul état pour toute l'app (`Bell`) : la liste du moteur, relue à l'ouverture, toutes les 30 s et quand
+//! le serveur dit « notifications » (`home:update`) ; la sélection ; les lignes en train de partir ; les
+//! affiches des titres dont elles parlent.
 mod confirm;
 mod destination;
 mod panel;
 mod parts;
+mod posters;
 mod row;
 mod visual;
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
-use gpui::{App, AppContext, Bounds, Context, Entity, Global, IntoElement, Pixels, Render, Subscription, Task, Window};
+use gpui::{App, AppContext, Context, Entity, Global, IntoElement, Render, Subscription, Task, Window};
 use tentacle_client::{
     Client, CommunityAnswer, CommunityIntent, Event, LibraryEvent, NotificationCenter, NotificationRow, Refused,
 };
@@ -31,13 +31,14 @@ const LIMIT: u32 = 20;
 pub struct Bell {
     center: Resource<NotificationCenter>,
     open: bool,
-    anchor: Option<Bounds<Pixels>>,
     selecting: bool,
     selected: HashSet<String>,
     /// Les lignes qui s'effacent (`animate-fade-out`, 300 ms) avant leur suppression.
     deleting: HashSet<String>,
     /// La confirmation « Tout supprimer » ouverte.
     confirm_all: bool,
+    /// L'affiche de chaque titre de la bibliothèque nommé par une ligne, par identifiant.
+    posters: HashMap<String, String>,
     _poll: Option<Task<()>>,
     _session: Subscription,
     _route: Subscription,
@@ -51,13 +52,16 @@ impl Global for BellHandle {}
 pub fn init(cx: &mut App) {
     let bell = cx.new(Bell::new);
     cx.set_global(BellHandle(bell.clone()));
-    // La pastille de la barre suit la liste, panneau ouvert ou non.
+    // La pastille de la colonne suit la liste, panneau ouvert ou non.
     cx.observe(&bell, |bell, cx| {
         let unread = bell.read(cx).unread();
         publish_badge(unread, cx);
+        if bell.read(cx).open {
+            bell.update(cx, |bell, cx| bell.read_posters(cx));
+        }
     })
     .detach();
-    bar::provide(cx, BarAction::Notifications, |anchor, _, cx| toggle(anchor, cx));
+    bar::provide(cx, BarAction::Notifications, |_, _, cx| toggle(cx));
     layers::register(cx, layers::OVERLAY, move |_, cx| {
         bell.read(cx).open.then(|| bell.clone().into_any_element())
     });
@@ -80,7 +84,7 @@ pub(crate) fn close(cx: &mut App) {
     }
 }
 
-fn toggle(anchor: Option<Bounds<Pixels>>, cx: &mut App) {
+fn toggle(cx: &mut App) {
     // Sans serveur qui la sert, la cloche n'ouvre rien (son entrée est gardée par la barre).
     if !available(cx) {
         return;
@@ -92,10 +96,10 @@ fn toggle(anchor: Option<Bounds<Pixels>>, cx: &mut App) {
         if bell.open {
             bell.close(cx);
         } else {
-            bell.anchor = anchor;
             bell.open = true;
             bar::set_open(cx, BarAction::Notifications, true);
             bell.reload(cx);
+            bell.read_posters(cx);
             cx.notify();
         }
     });
@@ -130,11 +134,11 @@ impl Bell {
         let mut bell = Self {
             center: Resource::idle(),
             open: false,
-            anchor: None,
             selecting: false,
             selected: HashSet::new(),
             deleting: HashSet::new(),
             confirm_all: false,
+            posters: HashMap::new(),
             _poll: None,
             _session: session::observe(cx, |bell: &mut Bell, cx| bell.session_changed(cx)),
             _route: route::observe(cx, |bell: &mut Bell, cx| {

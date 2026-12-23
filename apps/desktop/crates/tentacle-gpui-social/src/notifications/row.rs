@@ -1,57 +1,54 @@
-//! Une NOTIFICATION (`NotifRow.tsx`) : son icône (celle de l'état s'il y en a un), ce qu'elle dit,
-//! la pastille d'état et l'heure ; non lue, un point de marque et un titre appuyé. Toute la ligne
-//! ouvre la destination ; la croix (au survol) la supprime, la ligne s'efface d'abord (`fadeOut`).
+//! UNE NOTIFICATION (`NOTIF` de la maquette) : l'affiche du titre dont elle parle — sinon l'icône de son sujet —,
+//! ce qu'elle dit, son état et l'heure ; non lue, un point de couleur vive. Toute la ligne mène à sa
+//! destination ; la croix, au survol, la supprime (la ligne s'efface d'abord).
 use gpui::{
-    Animation, AnimationExt, AnyElement, Context, Div, FontWeight, InteractiveElement, IntoElement, ParentElement,
-    StatefulInteractiveElement, Styled, div, prelude::FluentBuilder, px,
+    Animation, AnimationExt, AnyElement, Context, Div, ElementId, InteractiveElement, IntoElement, ParentElement,
+    SharedString, StatefulInteractiveElement, Styled, div, prelude::FluentBuilder, px, size,
 };
 use tentacle_client::NotificationRow;
-use tentacle_gpui_kit::{Icon, i18n, icon, t, theme};
+use tentacle_gpui_kit::components::{check, tip};
+use tentacle_gpui_kit::images::ImageBox;
+use tentacle_gpui_kit::{Icon, bench, i18n, icon, t, theme};
 
 use super::Bell;
-use super::visual::{ago_text, glyph_icon, title_text, tone_colors};
+use super::visual::{ago_text, glyph_icon, library_item, title_text, tone_colors};
+
+/// L'affiche d'une ligne (2:3).
+const FACE_W: f32 = 46.0;
+const FACE_H: f32 = 69.0;
 
 pub fn render(bell: &Bell, row: &NotificationRow, cx: &mut Context<Bell>) -> AnyElement {
     let p = theme::palette();
     let selecting = bell.selecting;
     let selected = bell.selected.contains(&row.id);
-    let group: gpui::SharedString = format!("notif-{}", row.id).into();
+    let group: SharedString = format!("notif-{}", row.id).into();
     let opened = row.clone();
     let line = div()
         .id(group.clone())
         .group(group.clone())
         .relative()
+        .children(bench::probe(format!("notif.row.{}", row.id)))
         .flex()
         .items_start()
-        .gap(px(12.0))
-        .rounded(theme::RADIUS_LG)
-        .px(px(12.0))
+        .gap(px(14.0))
+        .rounded(px(14.0))
+        .px(px(8.0))
         .py(px(10.0))
         .cursor_pointer()
-        .when(!row.read, |line| line.bg(p.fill_faint))
+        .when(selecting && selected, |line| line.bg(p.accent_soft))
         .hover(|style| style.bg(theme::palette().fill_subtle))
         .on_click(cx.listener(move |bell, _, _, cx| bell.open_row(&opened, cx)))
-        .when(!row.read && !selecting, |line| {
-            // Le point des non lues : 6 de côté, à 4 du bord, centré en hauteur.
-            line.child(
-                div()
-                    .absolute()
-                    .left(px(4.0))
-                    .top_0()
-                    .bottom_0()
-                    .flex()
-                    .items_center()
-                    .child(div().size(px(6.0)).rounded(theme::RADIUS_PILL).bg(p.accent)),
-            )
-        })
-        .child(if selecting { check(selected) } else { glyph(row) })
+        .child(face(bell, row))
         .child(text(row))
-        .when(!selecting, |line| line.child(trailing(row, &group, cx)));
+        .child(if selecting {
+            div().flex_none().mt(px(4.0)).child(check(selected))
+        } else {
+            trailing(row, &group, cx)
+        });
     if bell.deleting.contains(&row.id) {
-        // `animate-fade-out` : 200 ms (`--duration-sheet-out`), `--ease-out`, 20 points vers la droite.
         return line
             .with_animation(
-                gpui::ElementId::Name(format!("notif-out-{}", row.id).into()),
+                ElementId::Name(format!("notif-out-{}", row.id).into()),
                 Animation::new(theme::DURATION_SHEET_OUT).with_easing(theme::ease_out()),
                 |line, t| line.opacity(1.0 - t).ml(px(20.0 * t)).mr(px(-20.0 * t)),
             )
@@ -60,108 +57,98 @@ pub fn render(bell: &Bell, row: &NotificationRow, cx: &mut Context<Bell>) -> Any
     line.into_any_element()
 }
 
-/// L'icône de la ligne : 36 de côté, rayon 12, au ton de l'état (sinon l'encre tertiaire).
-fn glyph(row: &NotificationRow) -> Div {
+/// L'affiche, ou l'icône du sujet au ton de son état, à la même place.
+fn face(bell: &Bell, row: &NotificationRow) -> Div {
     let p = theme::palette();
-    let (ink, fill) = tone_colors(row.visual.tone.unwrap_or("neutral"), &p);
-    div()
-        .mt(px(2.0))
-        .size(px(36.0))
-        .flex()
+    let boxed = div()
+        .relative()
+        .w(px(FACE_W))
+        .h(px(FACE_H))
         .flex_none()
+        .flex()
         .items_center()
         .justify_center()
-        .rounded(theme::RADIUS_LG)
-        .bg(fill)
-        .child(icon(glyph_icon(row.visual.glyph), px(18.0), ink))
-}
-
-/// La case de la sélection : 20 de côté, rayon 6 ; cochée, l'accent et la coche grasse.
-fn check(selected: bool) -> Div {
-    let p = theme::palette();
-    let case = div()
-        .mt(px(8.0))
-        .size(px(20.0))
-        .flex()
-        .flex_none()
-        .items_center()
-        .justify_center()
-        .rounded(theme::RADIUS_SM)
-        .border_1();
-    if selected {
-        case.border_color(gpui::transparent_black())
-            .bg(p.accent)
-            .child(icon(Icon::CheckBold, px(14.0), p.on_accent))
-    } else {
-        case.border_color(p.border_strong)
+        .rounded(px(7.0))
+        .overflow_hidden();
+    let poster = library_item(row)
+        .and_then(|id| bell.posters.get(id))
+        .filter(|url| !url.is_empty());
+    if let Some(url) = poster {
+        return boxed.bg(p.surface_2).child(
+            ImageBox::new(
+                ElementId::Name(format!("notif-img-{}", row.id).into()),
+                Some(url.clone()),
+            )
+            .display_size(size(px(FACE_W), px(FACE_H)))
+            .rounded(px(7.0)),
+        );
     }
+    let (ink, fill) = tone_colors(row.visual.tone.unwrap_or("neutral"), &p);
+    boxed.bg(fill).child(icon(glyph_icon(row.visual.glyph), px(22.0), ink))
 }
 
 fn text(row: &NotificationRow) -> Div {
     let p = theme::palette();
-    let title = div()
-        .text_size(px(14.0))
-        .line_height(px(20.0))
-        .line_clamp(2)
-        .when(!row.read, |title| {
-            title.font_weight(FontWeight::SEMIBOLD).text_color(p.text_primary)
-        })
-        .when(row.read, |title| title.text_color(p.text_secondary))
-        .child(title_text(&row.display_title));
-    let meta = div()
-        .mt(px(6.0))
-        .flex()
-        .flex_wrap()
-        .items_center()
-        .gap(px(8.0))
-        .when_some(row.state.as_ref(), |meta, state| {
-            let (ink, fill) = tone_colors(state.tone, &p);
-            meta.child(
-                div()
-                    .flex_none()
-                    .rounded(theme::RADIUS_PILL)
-                    .px(px(8.0))
-                    .py(px(2.0))
-                    .text_size(px(11.0))
-                    .line_height(px(16.0))
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(ink)
-                    .bg(fill)
-                    .child(i18n::tr(state.label_key)),
-            )
-        })
-        .child(
-            div()
-                .text_size(px(11.0))
-                .line_height(px(16.0))
-                .text_color(p.text_quaternary)
-                .child(ago_text(&row.ago)),
-        );
+    let small = || {
+        div()
+            .text_size(px(14.0))
+            .line_height(px(20.0))
+            .text_color(p.text_tertiary)
+    };
+    let state = row.state.as_ref().map(|state| {
+        let (ink, fill) = tone_colors(state.tone, &p);
+        div()
+            .flex_none()
+            .rounded(px(6.0))
+            .px(px(7.0))
+            .py(px(1.0))
+            .text_size(px(12.0))
+            .line_height(px(17.0))
+            .font_weight(theme::WEIGHT_650)
+            .text_color(ink)
+            .bg(fill)
+            .child(i18n::tr(state.label_key))
+    });
     div()
         .min_w_0()
         .flex_1()
-        .child(title)
-        .when_some(row.display_body.clone(), |text, body| {
-            text.child(
-                div()
-                    .mt(px(2.0))
-                    .text_size(px(12.0))
-                    .line_height(px(16.0))
-                    .line_clamp(2)
-                    .text_color(p.text_tertiary)
-                    .child(body),
-            )
-        })
-        .child(meta)
+        .child(
+            div()
+                .text_size(px(16.0))
+                .line_height(px(22.0))
+                .line_clamp(3)
+                .font_weight(theme::WEIGHT_650)
+                .text_color(if row.read { p.text_secondary } else { p.text_primary })
+                .child(title_text(&row.display_title)),
+        )
+        .children(
+            row.display_body
+                .clone()
+                .map(|body| small().mt(px(1.0)).line_clamp(2).child(body)),
+        )
+        .child(
+            div()
+                .mt(px(2.0))
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .gap(px(8.0))
+                .children(state)
+                .child(small().child(ago_text(&row.ago))),
+        )
 }
 
-/// La croix (visible au survol de la ligne) et le chevron d'une ligne qui mène quelque part.
-fn trailing(row: &NotificationRow, group: &gpui::SharedString, cx: &mut Context<Bell>) -> Div {
+/// Le point des non lues ; au survol, la croix prend sa place.
+fn trailing(row: &NotificationRow, group: &SharedString, cx: &mut Context<Bell>) -> Div {
     let p = theme::palette();
     let id = row.id.clone();
+    let cross_group: SharedString = format!("notif-x-{}", row.id).into();
     let cross = div()
-        .id(gpui::ElementId::Name(format!("notif-delete-{}", row.id).into()))
-        .group(format!("notif-x-{}", row.id))
+        .id(ElementId::Name(format!("notif-delete-{}", row.id).into()))
+        .group(cross_group.clone())
+        .absolute()
+        .top(px(-3.0))
+        .right(px(-6.0))
         .size(px(28.0))
         .flex()
         .items_center()
@@ -169,24 +156,31 @@ fn trailing(row: &NotificationRow, group: &gpui::SharedString, cx: &mut Context<
         .rounded(theme::RADIUS_PILL)
         .opacity(0.0)
         .group_hover(group.clone(), |style| style.opacity(1.0))
-        .hover(|style| style.bg(theme::palette().fill_soft))
-        .tooltip(tentacle_gpui_kit::components::tip(t!("notifications:delete")))
+        .hover(|style| style.bg(theme::palette().fill_medium))
+        .tooltip(tip(t!("notifications:delete")))
         .on_click(cx.listener(move |bell, _, _, cx| {
             cx.stop_propagation();
             bell.delete_one(id.clone(), cx);
         }))
         .child(
-            icon(Icon::X, px(14.0), p.text_quaternary).group_hover(format!("notif-x-{}", row.id), |style| {
-                style.text_color(theme::palette().status_error_fg)
-            }),
+            icon(Icon::X, px(14.0), p.text_tertiary)
+                .group_hover(cross_group, |style| style.text_color(theme::palette().status_error_fg)),
         );
+    let dot = (!row.read).then(|| {
+        div()
+            .absolute()
+            .top(px(7.0))
+            .right(px(4.0))
+            .size(px(9.0))
+            .rounded(theme::RADIUS_PILL)
+            .bg(p.accent)
+            .group_hover(group.clone(), |style| style.opacity(0.0))
+    });
     div()
-        .flex()
+        .relative()
+        .w(px(18.0))
+        .h(px(24.0))
         .flex_none()
-        .items_center()
-        .self_center()
+        .children(dot)
         .child(cross)
-        .when(super::destination::leads_somewhere(row), |trailing| {
-            trailing.child(icon(Icon::CaretRight, px(16.0), p.text_quaternary))
-        })
 }
