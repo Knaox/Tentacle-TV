@@ -151,6 +151,8 @@ pub(super) async fn run(request: &Value, cx: &mut AsyncApp) -> Value {
             theme::set_mode(mode, cx);
             done()
         }
+        "skin" => super::skin::run(request, cx),
+        "skinTrace" => crate::skin_trace::report(),
         "lang" => {
             i18n::set_lang(i18n::Lang::from_tag(text(request, "lang").unwrap_or("fr")), cx);
             crate::menus::set_menus(cx);

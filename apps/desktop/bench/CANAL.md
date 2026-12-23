@@ -11,7 +11,7 @@ apps/desktop/bench/ask.py 5710 '{"op":"waitCalm"}' '{"op":"shot","path":"/tmp/x/
 
 | `op` | Champs | Fait |
 |---|---|---|
-| `state` | — | `route`, `routes` (motifs posés), `theme`, `lang`, `inFlight`, `imagesLoading`, `transition`, `scrollTop`, `window` (`width`, `height`, `scale`, `fullscreen`, `maximized` : l'état que GPUI tient de la fenêtre), `active`, `modal` (une modale ouverte), `modalShown` (une modale MONTRÉE : une modale d'une page attend, suspendue, sous une scène plein cadre), `navMenu` (`account`, `more` ou `null` : le menu ouvert de la barre du haut), `pagesAlive` (hôtes de page vivants), `images` (le cache : `entries`, `decodedMb`, `cpuMb`, `inUseMb`, `encodedMb`, `loads`, `imgLoads`, `evictions`) |
+| `state` | — | `route`, `routes` (motifs posés), `theme`, `lang`, `inFlight`, `imagesLoading`, `transition`, `scrollTop`, `window` (`width`, `height`, `scale`, `fullscreen`, `maximized` : l'état que GPUI tient de la fenêtre), `active`, `modal` (une modale ouverte), `modalShown` (une modale MONTRÉE : une modale d'une page attend, suspendue, sous une scène plein cadre), `navMenu` (`account`, `more` ou `null` : le menu ouvert de la colonne), `pagesAlive` (hôtes de page vivants), `images` (le cache : `entries`, `decodedMb`, `cpuMb`, `inUseMb`, `encodedMb`, `loads`, `imgLoads`, `evictions`) |
 | `poke` | — | réveille la page courante comme une réponse du moteur (`cx.notify()`), SANS souris ; `state.pageRenders` compte les rendus de l'hôte de page — une vue en cache qui ne suit plus sa page ne bouge pas |
 | `waitCalm` | `ms` (8000) | attend ni demande au moteur, ni image, ni transition, 300 ms de suite ; `timeout` sinon |
 | `go` | `route` | `route::navigate` (une adresse du web : `/library/abc?sort=name`) |
@@ -26,6 +26,8 @@ apps/desktop/bench/ask.py 5710 '{"op":"waitCalm"}' '{"op":"shot","path":"/tmp/x/
 | `find` | `name` (préfixe) | les repères posés : `marks: [{ name, x, y, width, height }]` |
 | `shot` | `path` | PNG du rendu de la fenêtre, **relu du GPU sans écran** (`Window::render_to_image`) — macOS seulement : GPUI 0.3.11 n'a pas cette relecture sous Linux ni sous Windows (`capture_failed`) ; sous Linux, capturer l'écran d'un KWin virtuel (`spectacle`, ci-dessous) |
 | `theme` | `mode` : `light` \| `dark` | bascule en direct |
+| `skin` | `theme` : un thème prêt (`ink`, `lagoon`, `abyss`, `moss`, `gold`, `ember`, `cherry`, `silver`) ou un code (`mue-298-68-330-150-77`), `mode` : `keep` \| `blend` \| `take`, `film` : un code ou `null`, `from` : l'adresse d'une image (`file://` comprise) — tous facultatifs | les couleurs, comme les réglages les posent ; rend `theme`, `mode`, `film`, `moving`, `page`, `key` ; un code faux : `bad_request`, rien ne change |
+| `skinTrace` | — | le coût du dernier `skin` : `done`, `frames`, `wallMs` et `cpuMs` (`median`, `p95`, `max` par image ; le processeur du fil de l'interface) |
 | `lang` | `lang` : `fr` \| `en` | bascule en direct |
 | `quit` | — | ferme l'app |
 
@@ -49,7 +51,7 @@ Codes de refus (liste fermée) : `bad_json`, `bad_request`, `no_window`, `not_fo
 ## Plusieurs bancs à la fois
 
 Une fenêtre de banc est poussée hors de l'écran : seul un COIN en reste visible, sans quoi GPUI ne la
-dessine plus (`shot` blanc). Chaque port a son coin (`background_corner`, `shell/src/lib.rs`) — la
+dessine plus (`shot` blanc). Chaque port a son coin (`background_corner`, `shell/src/main_window.rs`) — la
 dizaine du port est la session, l'unité le lancement (trois au plus par session : `…0`, `…1`, `…2`) —
 et aucun coin n'en contient un autre : deux bancs de sessions différentes ne se masquent jamais. Deux
 lancements au MÊME port se masquent : un port par lancement.
@@ -71,13 +73,13 @@ action, panneau ouvert et focalisé (`{"op":"key","key":"f9"}` puis `{"op":"key"
   -f -o x.png` lancé dans cette session — la vidéo (une sous-surface) y est. Un écran virtuel est en SDR : le
   verdict d'une mire HDR y dit « NON — transmis, mais l'écran est en SDR », ce qui est vrai.
 
-## La barre du haut
+## La colonne et le retour
 
-Chaque onglet et chaque bouton de la barre a son repère (`find` avec `"name":"nav-"`) : `nav-brand`,
-`nav-tab-home`, `nav-tab-recommendations`, `nav-tab-lib-<id>`, `nav-tab-watchlist`, `nav-tab-favorites`,
-`nav-more`, `nav-search`, `nav-octave`, `nav-downloads`, `nav-wt`, `nav-bell`, `nav-avatar`. Ils survivent
-aux navigations (la barre aussi). Menu ouvert, ses lignes ont le leur (`nav-account-…`, `nav-more-…`) ;
-refermé, ils s'en vont.
+Chaque ligne de la colonne a son repère (`find` avec `"name":"nav-"`) : `nav-brand`, `nav-collapse` (replier),
+`nav-search`, `nav-tab-home`, `nav-tab-recommendations`, `nav-tab-lib-<id>`, `nav-tab-watchlist`,
+`nav-tab-favorites`, `nav-customize`, `nav-octave`, `nav-downloads`, `nav-wt`, `nav-bell`, `nav-avatar`. Ils
+survivent aux navigations (la colonne aussi). Le bouton de retour : `nav-back`, absent quand il n'y a nulle part où
+revenir. Menu ouvert, ses lignes ont le leur (`nav-account-…`) ; refermé, ils s'en vont.
 
 ## Limites connues
 
@@ -85,7 +87,7 @@ refermé, ils s'en vont.
   rangées). Filtrer par le préfixe de la page visée, ou lire `state.route` d'abord.
 - Un `click` joué moins d'une seconde après l'arrivée d'une page peut tomber pendant son entrée (rien ne se passe) :
   `waitCalm`, un `pointer` au même endroit, puis `click`.
-- Les lignes d'un menu de la barre n'ont leur repère que menu OUVERT (`state.navMenu`).
+- Les lignes d'un menu de la colonne n'ont leur repère que menu OUVERT (`state.navMenu`).
 
 
 ## Un glisser

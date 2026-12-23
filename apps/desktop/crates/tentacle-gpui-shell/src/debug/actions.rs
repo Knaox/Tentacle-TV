@@ -8,6 +8,7 @@
 //! « Capturer la surface ») ne sont plus posées : une ligne grisée n'apprenait rien.
 use tentacle_gpui_kit::debug::{self, DebugAction, DebugGroup, DebugStatus, Need};
 use tentacle_gpui_kit::glass::setting;
+use tentacle_gpui_kit::theme::{FilmMode, choice, live, themes};
 use tentacle_gpui_kit::{i18n, theme};
 
 /// L'ordre du menu, groupe par groupe (une action inconnue d'ici va à la fin de son groupe).
@@ -18,6 +19,8 @@ const ORDER: &[&str] = &[
     "whats-new",
     // Affichage
     "theme",
+    "skin",
+    "film-colors",
     "lang",
     "liquid-glass",
     "frames",
@@ -114,8 +117,44 @@ pub fn build() -> Vec<DebugAction> {
     ]
 }
 
+/// Les couleurs (« Mue ») : le thème du profil et ce qui se passe avec un film — les vrais réglages,
+/// en attendant et à côté de la page Apparence.
+fn colors() -> [DebugAction; 2] {
+    [
+        DebugAction::button("skin", DebugGroup::Display, "Thème de couleurs", "m")
+            .hint("Les huit thèmes prêts. Le choix est gardé pour ce profil, comme dans les réglages.")
+            .choices(&[
+                ("ink", "Encre"),
+                ("lagoon", "Lagon"),
+                ("abyss", "Abysse"),
+                ("moss", "Mousse"),
+                ("gold", "Or noir"),
+                ("ember", "Braise"),
+                ("cherry", "Cerise"),
+                ("silver", "Argent"),
+            ])
+            .status(|_| DebugStatus::value(choice::current_code()))
+            .run(|id, _, cx| {
+                if let Some(ready) = themes::READY.iter().find(|ready| Some(ready.id) == id) {
+                    choice::choose(ready.skin, cx);
+                }
+                format!("thème {}", choice::current_code())
+            }),
+        DebugAction::button("film-colors", DebugGroup::Display, "Quand un film est à l'écran", "k")
+            .hint("Garder mon thème, mélanger, prendre ses couleurs. Gardé pour ce profil.")
+            .choices(&[("keep", "Garder"), ("blend", "Mélanger"), ("take", "Prendre")])
+            .status(|_| DebugStatus::value(live::film_mode().id()))
+            .run(|id, _, cx| {
+                if let Some(mode) = id.and_then(FilmMode::from_id) {
+                    choice::choose_film_mode(mode, cx);
+                }
+                format!("avec un film : {}", live::film_mode().id())
+            }),
+    ]
+}
+
 pub fn install(cx: &mut gpui::App) {
-    for action in build() {
+    for action in build().into_iter().chain(colors()) {
         debug::add_action(cx, action);
     }
 }
@@ -184,7 +223,11 @@ mod tests {
     fn the_shell_letters_do_not_collide_with_the_reference_ones() {
         // Les lettres du lecteur (posées par sa crate) : h p t g i d o x j.
         let taken = ["h", "p", "t", "g", "i", "d", "o", "x", "j"];
-        let mut keys: Vec<&str> = build().iter().map(|action| action.key).collect();
+        let mut keys: Vec<&str> = build()
+            .iter()
+            .map(|action| action.key)
+            .chain(colors().map(|action| action.key))
+            .collect();
         assert!(keys.iter().all(|key| !taken.contains(key)));
         let count = keys.len();
         keys.sort_unstable();

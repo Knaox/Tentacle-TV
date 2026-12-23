@@ -4,6 +4,7 @@
 mod ops;
 mod pointer;
 mod report;
+mod skin;
 
 use std::io::{BufRead, BufReader, Write};
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
