@@ -48,6 +48,9 @@ mod reco_view_card;
 pub mod reco_visit;
 pub mod reco_why;
 pub mod refine;
+pub mod screen_door;
+#[cfg(test)]
+mod screen_door_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
@@ -108,6 +111,7 @@ use door_trailers::{DiscoveryTrailersAnswer, DiscoveryTrailersIntent};
 pub use features::FEATURES;
 use preview::door::{PreviewAnswer, PreviewIntent};
 use refine::door::{RefineAnswer, RefineIntent};
+use screen_door::{DiscoveryScreenAnswer, DiscoveryScreenIntent};
 
 /// Ce qu'un client demande à ce domaine.
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -121,6 +125,7 @@ pub enum DiscoveryIntent {
     Trailers(DiscoveryTrailersIntent),
     Cold(DiscoveryColdIntent),
     People(DiscoveryPeopleIntent),
+    Screen(DiscoveryScreenIntent),
 }
 
 /// Ce que ce domaine répond — une variante par intention, du MÊME `type`.
@@ -135,6 +140,7 @@ pub enum DiscoveryAnswer {
     Trailers(DiscoveryTrailersAnswer),
     Cold(DiscoveryColdAnswer),
     People(DiscoveryPeopleAnswer),
+    Screen(DiscoveryScreenAnswer),
 }
 
 /// Ce que ce domaine dit de lui-même, sans qu'on le lui demande.
@@ -154,5 +160,6 @@ pub async fn handle(context: &CoreContext, intent: DiscoveryIntent) -> Result<Di
         DiscoveryIntent::Trailers(intent) => DiscoveryAnswer::Trailers(door_trailers::handle(context, intent).await?),
         DiscoveryIntent::Cold(intent) => DiscoveryAnswer::Cold(door_cold::handle(context, intent).await?),
         DiscoveryIntent::People(intent) => DiscoveryAnswer::People(door_people::handle(context, intent).await?),
+        DiscoveryIntent::Screen(intent) => DiscoveryAnswer::Screen(screen_door::handle(intent)),
     })
 }
