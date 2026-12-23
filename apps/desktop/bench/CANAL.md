@@ -28,6 +28,8 @@ apps/desktop/bench/ask.py 5710 '{"op":"waitCalm"}' '{"op":"shot","path":"/tmp/x/
 | `theme` | `mode` : `light` \| `dark` | bascule en direct |
 | `skin` | `theme` : un thème prêt (`ink`, `lagoon`, `abyss`, `moss`, `gold`, `ember`, `cherry`, `silver`) ou un code (`mue-298-68-330-150-77`), `mode` : `keep` \| `blend` \| `take`, `film` : un code ou `null`, `from` : l'adresse d'une image (`file://` comprise) — tous facultatifs | les couleurs, comme les réglages les posent ; rend `theme`, `mode`, `film`, `moving`, `page`, `key` ; un code faux : `bad_request`, rien ne change |
 | `skinTrace` | — | le coût du dernier `skin` : `done`, `frames`, `wallMs` et `cpuMs` (`median`, `p95`, `max` par image ; le processeur du fil de l'interface) |
+| `ribbon` | `item`, `picture`, `sheets` (les adresses des planches de vignettes), `columns`, `rows`, `count` | le ruban de CE titre à la planche `/dev/mue`, et la lecture de son film entier |
+| `ribbonTrace` | — | `done`, `ms`, `read` (y avait-il à lire ?) de la dernière lecture |
 | `lang` | `lang` : `fr` \| `en` | bascule en direct |
 | `quit` | — | ferme l'app |
 

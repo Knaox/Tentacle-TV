@@ -151,6 +151,8 @@ pub(super) async fn run(request: &Value, cx: &mut AsyncApp) -> Value {
             theme::set_mode(mode, cx);
             done()
         }
+        "ribbon" => super::ribbon::run(request, cx),
+        "ribbonTrace" => super::ribbon::report(),
         "skin" => super::skin::run(request, cx),
         "skinTrace" => crate::skin_trace::report(),
         "lang" => {

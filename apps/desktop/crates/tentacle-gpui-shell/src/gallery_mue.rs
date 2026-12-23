@@ -114,7 +114,8 @@ fn titles(room: gpui::Pixels) -> gpui::Div {
 }
 
 fn ribbons() -> gpui::Div {
-    let source = |name: &str| RibbonSource::new(name, None);
+    // Le banc y met un vrai titre (`bench::ribbon`).
+    let source = |name: &str| crate::bench::ribbon::shown().unwrap_or_else(|| RibbonSource::new(name, None));
     div()
         .flex()
         .flex_col()

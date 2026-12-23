@@ -4,6 +4,7 @@
 mod ops;
 mod pointer;
 mod report;
+pub(crate) mod ribbon;
 mod skin;
 
 use std::io::{BufRead, BufReader, Write};
