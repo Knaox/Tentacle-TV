@@ -3,7 +3,7 @@
 use gpui::{AnyElement, Context, Div, SharedString, Window, div, prelude::*, px};
 use tentacle_client::{CastCredit, FicheView};
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
-use tentacle_gpui_kit::theme::{self, FONT_TITLE, WEIGHT_BOLD, WEIGHT_LIGHT};
+use tentacle_gpui_kit::theme::{self, WEIGHT_BOLD, WEIGHT_LIGHT};
 use tentacle_gpui_kit::{Icon, bench, comeback, i18n, route};
 
 use super::cast::{self, person_path};
@@ -100,7 +100,7 @@ fn poster_words(credits: &[Credit], linked: bool, window: &Window) -> Div {
                     .children(bench::probe(id))
                     .max_w_full()
                     .truncate()
-                    .mx(px(size * 0.16))
+                    .mx(px(size * 0.23))
                     .child(theme::title_text(name.clone()))
                     // Hors ligne, la page d'une personne n'existe pas : du texte.
                     .when(linked, |name| {
@@ -119,7 +119,7 @@ fn poster_words(credits: &[Credit], linked: bool, window: &Window) -> Div {
         .flex_wrap()
         .items_end()
         .justify_center()
-        .font_family(FONT_TITLE)
+        .font_family(theme::title_family(px(size)))
         .font_weight(WEIGHT_BOLD)
         .text_size(px(size))
         .line_height(px(line))

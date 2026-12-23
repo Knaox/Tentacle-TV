@@ -10,7 +10,7 @@ use gpui::{Bounds, Context, Div, Pixels, SharedString, Stateful, canvas, div, pr
 use tentacle_client::PersonTitle;
 use tentacle_gpui_kit::components::panel;
 use tentacle_gpui_kit::images::ImageBox;
-use tentacle_gpui_kit::theme::{self, FONT_TITLE, Scope, Skin, WEIGHT_650, WEIGHT_BOLD, scoped};
+use tentacle_gpui_kit::theme::{self, Scope, Skin, WEIGHT_650, WEIGHT_BOLD, scoped};
 use tentacle_gpui_kit::{bench, cards, comeback, i18n, route};
 
 use super::PersonPage;
@@ -27,6 +27,7 @@ fn cell(title: &PersonTitle, repeated: bool, shape: Shape, cx: &mut Context<Pers
     let year = card
         .year
         .map_or_else(|| i18n::tr("mueDetail:noYear"), |year| format!("{year}"));
+    let year_size = px(if card.year.is_some() { shape.year } else { shape.title });
     // La place de l'affiche : d'elle part l'ouverture de la fiche.
     let place: Rc<Cell<Option<Bounds<Pixels>>>> = Rc::default();
     let probe = {
@@ -54,9 +55,9 @@ fn cell(title: &PersonTitle, repeated: bool, shape: Shape, cx: &mut Context<Pers
             div()
                 .h(px(shape.year))
                 .truncate()
-                .font_family(FONT_TITLE)
+                .font_family(theme::title_family(year_size))
                 .font_weight(WEIGHT_BOLD)
-                .text_size(px(if card.year.is_some() { shape.year } else { shape.title }))
+                .text_size(year_size)
                 .line_height(px(shape.year))
                 // La même année que le titre d'avant se répète à mi-voix.
                 .text_color(if repeated { p.text_quaternary } else { p.text_primary })
@@ -100,7 +101,7 @@ fn cell(title: &PersonTitle, repeated: bool, shape: Shape, cx: &mut Context<Pers
                         .min_w_0()
                         .child(
                             div()
-                                .font_family(FONT_TITLE)
+                                .font_family(theme::title_family(px(shape.title)))
                                 .font_weight(WEIGHT_BOLD)
                                 .text_size(px(shape.title))
                                 .line_height(px((shape.title * 1.05).round()))
@@ -184,11 +185,13 @@ pub fn frieze(page: &PersonPage, geometry: &Geometry, cx: &mut Context<PersonPag
         .map(|line| {
             let first = line * shape.columns;
             let last = (first + shape.columns).min(page.titles.len());
-            let cells: Vec<Div> = (first..last)
+            let cells: Vec<Stateful<Div>> = (first..last)
                 .map(|rank| {
                     let title = &page.titles[rank];
                     let repeated = rank > first && page.titles[rank - 1].card.year == title.card.year;
+                    // Le rang dans l'identité : le même titre deux fois ne partage pas son image.
                     dressed(title, page.skins.get(rank).copied().flatten(), repeated, shape, cx)
+                        .id(("person-title", rank))
                 })
                 .collect();
             div()
