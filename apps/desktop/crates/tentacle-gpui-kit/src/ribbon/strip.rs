@@ -19,6 +19,14 @@ pub type Strip = [[u8; 3]; COLUMNS];
 /// Une vignette encore inconnue.
 pub const UNKNOWN: [u8; 3] = [0, 0, 0];
 
+/// En dessous, une vignette est noire.
+const BLACK: f32 = 4.0;
+
+/// La vignette est-elle d'un noir absolu : une case de REMPLISSAGE, au bout de la dernière planche ?
+pub fn is_filler(rgb: [u8; 3]) -> bool {
+    rgb.iter().all(|v| *v <= 2)
+}
+
 /// Un tirage reproductible (le générateur de la maquette).
 struct Dice(u32);
 
@@ -33,13 +41,22 @@ impl Dice {
     }
 }
 
-/// Relève une couleur : assez claire pour se lire dans un trait de six points, un peu plus vive.
+/// Relève une couleur : assez claire pour se lire dans un trait de six points, un peu plus vive. Près du
+/// noir, elle s'éteint vers le gris : relevé tel quel, le bruit d'un fondu au noir sortait en mauve.
 fn lift(rgb: [f32; 3], light: f32, grain: f32) -> [u8; 3] {
     let top = rgb[0].max(rgb[1]).max(rgb[2]).max(1.0);
     let wanted = (top * light + 26.0).clamp(84.0, 236.0);
     let scale = wanted / top;
     let mean = (rgb[0] + rgb[1] + rgb[2]) / 3.0 * scale;
-    rgb.map(|v| (mean + (v * scale - mean) * 1.28 + grain).round().clamp(1.0, 255.0) as u8)
+    let fade = ((top - BLACK) / (24.0 - BLACK)).clamp(0.0, 1.0);
+    let vivid = rgb.map(|v| mean + (v * scale - mean) * 1.28 * fade);
+    // Éteinte, elle garde sa clarté.
+    let kept = if fade < 1.0 {
+        wanted / vivid[0].max(vivid[1]).max(vivid[2])
+    } else {
+        1.0
+    };
+    vivid.map(|v| (v * kept + grain).round().clamp(1.0, 255.0) as u8)
 }
 
 /// La moyenne d'une vignette, pesée par ce qu'elle a de coloré : un visage dans la nuit donne sa
@@ -157,5 +174,8 @@ mod tests {
         assert_ne!(mean([[0, 0, 0]; 9].into_iter()), UNKNOWN);
         let strip = from_reel(&[[12, 8, 4]; 4], None);
         assert!(strip[0][0] >= 80, "{:?}", strip[0]);
+        // Presque noire : du gris, jamais le bruit de la compression.
+        let [r, g, b] = from_reel(&[[2, 2, 3]; 4], None)[0];
+        assert!(b.abs_diff(r) < 3 && b.abs_diff(g) < 3, "{r} {g} {b}");
     }
 }
