@@ -9,7 +9,10 @@ use crate::theme::oklch::{contrast, over};
 /// moins suffit pour le même œil.
 const SATURATION: f32 = 1.5;
 /// Le contraste d'un texte sur la plaque, au pire endroit.
-const READABLE: f32 = crate::theme::oklch::READABLE;
+pub(super) const READABLE: f32 = crate::theme::oklch::READABLE;
+/// Le même, visé SOUS le vrai verre en clair : il rend la couleur demandée à quelques points près, et
+/// toujours un peu plus sombre (mesuré : 4,3 pour 4,6 demandés).
+pub(super) const READABLE_UNDER_GLASS: f32 = 5.1;
 
 /// Une image passée sous les plaques : ses couleurs, et la part qu'on en voit (0 → 1, un fondu).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -109,12 +112,12 @@ fn saturate(color: Rgba) -> Rgba {
 
 /// La plaque en quelques points : la teinte sur ce qui est derrière, avivé. Elle s'épaissit, partout
 /// d'autant, si un texte `ink` ne s'y lisait plus en un seul de ces points.
-pub(super) fn plate(tint: Rgba, ink: Rgba, behind: &[Rgba]) -> Vec<Rgba> {
+pub(super) fn plate(tint: Rgba, ink: Rgba, behind: &[Rgba], readable: f32) -> Vec<Rgba> {
     let lively: Vec<Rgba> = behind.iter().map(|color| saturate(*color)).collect();
     let mut tint = tint;
     loop {
         let plate: Vec<Rgba> = lively.iter().map(|color| over(tint, *color)).collect();
-        if tint.a >= 1.0 || plate.iter().all(|ground| contrast(ink, *ground) >= READABLE) {
+        if tint.a >= 1.0 || plate.iter().all(|ground| contrast(ink, *ground) >= readable) {
             return plate;
         }
         tint.a = (tint.a + 0.04).min(1.0);
@@ -244,7 +247,7 @@ mod tests {
                 };
                 for rgb in worst {
                     let points = [0.0, 0.3, 0.6, 1.0].map(|y| scene(&flat(rgb), palette.surface_0, PAGE, 0.5, y));
-                    for ground in plate(tint, palette.text_tertiary, &points) {
+                    for ground in plate(tint, palette.text_tertiary, &points, READABLE) {
                         assert!(contrast(palette.text_tertiary, ground) >= 4.5, "{} {rgb:?}", theme.id);
                     }
                 }

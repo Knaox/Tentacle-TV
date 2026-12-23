@@ -183,7 +183,7 @@ impl Plate {
     }
 
     /// Les couleurs de la plaque le long de son grand côté.
-    fn colors(&self, bounds: Bounds<Pixels>, window: &Window, cx: &App) -> (Vec<Rgba>, Axis) {
+    fn colors(&self, bounds: Bounds<Pixels>, readable: f32, window: &Window, cx: &App) -> (Vec<Rgba>, Axis) {
         /// Une couleur tous les tant de points, au plus tant de tranches.
         const EVERY: f32 = 40.0;
         const MOST: f32 = 24.0;
@@ -210,12 +210,12 @@ impl Plate {
                 behind(picture.as_ref(), scrolled, x, y, cx)
             })
             .collect();
-        (field::plate(self.tint, self.ink, &points), axis)
+        (field::plate(self.tint, self.ink, &points, readable), axis)
     }
 
     /// Sans verre : la matière entière.
     fn paint(&self, bounds: Bounds<Pixels>, window: &mut Window, cx: &App) {
-        let (colors, axis) = self.colors(bounds, window, cx);
+        let (colors, axis) = self.colors(bounds, field::READABLE, window, cx);
         slices::paint(bounds, self.radius, &colors, axis, window);
     }
 
@@ -238,7 +238,12 @@ impl Plate {
             (_, true) => 0.97,
             (_, false) => 0.84,
         };
-        let (colors, axis) = self.colors(bounds, window, cx);
+        let readable = if light {
+            field::READABLE_UNDER_GLASS
+        } else {
+            field::READABLE
+        };
+        let (colors, axis) = self.colors(bounds, readable, window, cx);
         let curve = field::curve(slim(bounds), light);
         let colors: Vec<Rgba> = colors
             .iter()
