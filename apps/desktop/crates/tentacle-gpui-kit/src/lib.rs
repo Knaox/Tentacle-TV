@@ -32,6 +32,8 @@ pub mod debug;
 pub mod device;
 mod disk_table;
 pub mod engine;
+/// Le premier écran et l'ouverture : quand il est là, ce qui attend l'arrivée.
+pub mod first_screen;
 pub mod focus;
 /// Le Liquid Glass : la surface de verre, primitive unique (session `verre`).
 pub mod glass;
@@ -59,6 +61,8 @@ pub mod rail;
 pub mod ribbon;
 pub mod route;
 pub mod runtime;
+#[cfg(test)]
+mod scene_zoom_tests;
 pub mod session;
 pub mod settings_slot;
 pub mod theme;

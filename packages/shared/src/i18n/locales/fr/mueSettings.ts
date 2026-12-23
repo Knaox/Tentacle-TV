@@ -32,8 +32,8 @@ export default {
     },
     bootIntro: {
       label: "Animation d'ouverture",
-      description: "Les rideaux de couleurs au lancement. Un geste les passe.",
-      keywords: "ouverture, lancement, démarrage, rideau, animation, intro",
+      description: "Le logo s'anime au lancement, puis s'ouvre sur votre premier écran. Un geste abrège.",
+      keywords: "ouverture, lancement, démarrage, poulpe, logo, animation, intro",
     },
     cardOpen: {
       label: "Ouvrir la carte",

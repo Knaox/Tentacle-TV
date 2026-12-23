@@ -142,11 +142,19 @@ impl GlassSpec {
 }
 
 static ENABLED: AtomicBool = AtomicBool::new(false);
+static HELD: AtomicBool = AtomicBool::new(false);
 
 /// Le verre est-il allumé dans cette app (système capable ET réglage allumé) ? Posé par la
 /// coquille ; une bascule redessine les fenêtres (`App::refresh_windows`).
 pub fn enabled() -> bool {
-    ENABLED.load(Ordering::Relaxed)
+    ENABLED.load(Ordering::Relaxed) && !HELD.load(Ordering::Relaxed)
+}
+
+/// L'ouverture montre la page RÉDUITE dans l'écran de la mascotte : un verre natif, posé par-dessus la fenêtre à
+/// l'échelle 1, n'y a pas sa place. Tant qu'il est retenu, chaque surface est son habit ; à appeler avec un
+/// rafraîchissement de la fenêtre quand on le rend.
+pub fn hold(on: bool) {
+    HELD.store(on, Ordering::Relaxed);
 }
 
 /// La coquille dit si le verre est allumé (au démarrage, puis à chaque bascule du réglage).

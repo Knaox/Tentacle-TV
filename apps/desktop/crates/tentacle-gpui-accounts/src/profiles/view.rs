@@ -8,7 +8,7 @@ use gpui::{
 use tentacle_gpui_kit::components::{Button, ButtonVariant, SEA, TitleSize, great_mascot, spinner, title};
 use tentacle_gpui_kit::engine::Loadable;
 use tentacle_gpui_kit::wheel::HorizontalTrack as _;
-use tentacle_gpui_kit::{Icon, page, t, theme};
+use tentacle_gpui_kit::{Icon, first_screen, page, t, theme};
 
 use super::column::{ColumnProps, profile_column};
 use super::model::Listing;
@@ -227,6 +227,9 @@ impl Render for WhoIsWatching {
         if !self.overlay {
             let sea = self.pin.is_none() && !self.listing.is_loading() && self.server_unreachable();
             theme::film::show_skin(if sea { SEA } else { theme::live::theme() }, cx);
+        }
+        if !self.listing.is_loading() {
+            first_screen::report_ready(super::PATH);
         }
         let (kind, body) = if let Some(pin) = &self.pin {
             let digits = DIGITS
