@@ -1,11 +1,5 @@
-//! Le CADRE d'une carte — `CardFrame.tsx` et `.media-tile` (`theme/cards.css`) : la signature du
-//! catalogue, à UN endroit. Au survol la carte grandit de 3 % SUR PLACE (`--card-hover-scale`) et
-//! son élévation passe de `--elev-1` à `--elev-card-hover`, deux ombres en fondu croisé. Aucun
-//! contour.
-//!
-//! GPUI n'a pas de `transform` : l'échelle se rend par la MISE EN PAGE. La place de la carte dans
-//! sa rangée ne bouge pas (une boîte de la taille de repos) ; le cadre, posé dessus en absolu,
-//! grandit autour de son centre, et tout ce qu'il porte est dessiné à l'échelle (`Scale`).
+//! Le CADRE d'une carte (`.g`, « Mue ») : la signature du catalogue, à UN endroit. Au survol la carte SE
+//! LÈVE de 6 points, cerclée de la couleur vive de son film, une ombre dessous. Sa place ne bouge pas.
 use gpui::{AnyElement, Div, Pixels, Size, div, prelude::*, px};
 
 use crate::theme;
@@ -21,9 +15,9 @@ pub fn clip() -> super::clip::CardClip {
 pub struct Scale(pub f32);
 
 impl Scale {
-    /// L'échelle du cadre pour un survol avancé de `hover` (0 au repos, 1 survolé).
-    pub fn of_hover(hover: f32) -> Self {
-        Self(1.0 + (theme::CARD_HOVER_SCALE - 1.0) * hover)
+    /// L'échelle d'une carte survolée : elle se lève, elle ne grandit pas.
+    pub fn of_hover(_: f32) -> Self {
+        Self(1.0)
     }
 
     pub fn px(self, value: f32) -> Pixels {
@@ -42,36 +36,47 @@ pub struct FrameSpec {
     pub opacity: f32,
 }
 
-/// Une ombre des jetons sur son calque, à cette opacité — jamais une ombre animée : les deux
-/// existent, seule leur opacité change (`.media-tile::before`, `::after`).
-fn shadow_layer(shadow: Vec<gpui::BoxShadow>, opacity: f32) -> Option<Div> {
-    (opacity > 0.001).then(|| {
+/// De combien la carte se lève.
+const LIFT: f32 = 6.0;
+/// Le cercle du survol.
+const RING: f32 = 2.5;
+
+/// L'ombre portée et le cercle du survol, à leur avancée : ils existent seulement pendant lui.
+fn halo(hover: f32) -> Option<Div> {
+    let accent = theme::palette().accent;
+    let shadow = |color: gpui::Rgba, y: f32, blur: f32, spread: f32| gpui::BoxShadow {
+        color: color.into(),
+        offset: gpui::point(px(0.0), px(y)),
+        blur_radius: px(blur),
+        spread_radius: px(spread),
+        inset: false,
+    };
+    (hover > 0.001).then(|| {
         div()
             .absolute()
             .inset_0()
             .rounded(theme::RADIUS_LG)
-            .shadow(shadow)
-            .opacity(opacity)
+            .opacity(hover)
+            .shadow(vec![
+                shadow(theme::hex_alpha(0x000000, 0.8), 22.0, 40.0, -18.0),
+                shadow(accent, 0.0, 0.0, RING),
+            ])
     })
 }
 
-/// Le cadre : la boîte de repos (qui tient la place), et dedans le cadre à l'échelle avec ses
-/// deux ombres, puis les calques dans l'ordre de peinture — chacun DÉCOUPÉ par `clip()` s'il touche
-/// un bord (l'image : `clip().image(…)` ; un aplat : `clip().fill()`).
+/// Le cadre : la boîte de repos (qui tient la place), et dedans l'affiche levée, puis les calques dans
+/// l'ordre de peinture — chacun DÉCOUPÉ par `clip()` s'il touche un bord (l'image : `clip().image(…)` ; un
+/// aplat : `clip().fill()`).
 pub fn card_frame(spec: FrameSpec, layers: impl IntoIterator<Item = AnyElement>) -> Div {
-    let scale = Scale::of_hover(spec.hover);
     let (width, height) = (spec.size.width, spec.size.height);
-    let (scaled_w, scaled_h) = (width * scale.0, height * scale.0);
-    let shadows = theme::shadows();
     let visual = div()
         .absolute()
-        .left((width - scaled_w) / 2.0)
-        .top((height - scaled_h) / 2.0)
-        .w(scaled_w)
-        .h(scaled_h)
+        .left_0()
+        .top(px(-LIFT * spec.hover))
+        .w(width)
+        .h(height)
         .opacity(spec.opacity)
-        .children(shadow_layer(theme::box_shadow(shadows.elev_1), 1.0 - spec.hover))
-        .children(shadow_layer(theme::box_shadow(shadows.elev_card_hover), spec.hover))
+        .children(halo(spec.hover))
         .child(
             div()
                 .relative()
@@ -80,7 +85,6 @@ pub fn card_frame(spec: FrameSpec, layers: impl IntoIterator<Item = AnyElement>)
                 .overflow_hidden()
                 .children(layers),
         );
-    // Posée en ABSOLU sur la carte : la légende, peinte avant, reçoit l'ombre du survol — comme
-    // sur le web, où le cadre transformé se peint après le texte qui le suit.
+    // Posée en ABSOLU sur la carte : la légende, peinte avant, reçoit l'ombre du survol.
     div().absolute().top_0().left_0().w(width).h(height).child(visual)
 }

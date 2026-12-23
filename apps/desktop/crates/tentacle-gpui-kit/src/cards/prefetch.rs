@@ -17,7 +17,7 @@ use crate::arrival;
 impl TitleCard {
     /// Au survol : la fiche se prépare si le survol tient ; à sa fin, rien ne part.
     pub(super) fn prefetch_on_hold(&mut self, hovered: bool, cx: &mut Context<Self>) {
-        if !hovered || self.shape != CardShape::Poster {
+        if !hovered || (self.shape == CardShape::Landscape && !self.detail_click) {
             self.prefetch = None;
             return;
         }

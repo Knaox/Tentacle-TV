@@ -1,10 +1,10 @@
 //! Les ÉTOILES de la note au survol — `rating/StarRating.tsx` (ton `onMedia`) : cinq étoiles, dix
 //! demi-crans. Survoler un demi-cran montre la note qu'il poserait ; cliquer la pose, cliquer la
 //! note déjà posée la retire. L'état (cran survolé) vit dans la carte ; ici le dessin seul.
-use gpui::{App, ClickEvent, Div, SharedString, Stateful, Window, div, prelude::*, px};
+use gpui::{App, ClickEvent, Div, Rgba, SharedString, Stateful, Window, div, prelude::*, px};
 
 use super::frame::Scale;
-use super::markers::ON_MEDIA_ACCENT;
+use super::markers::STAR;
 use super::tip;
 use crate::theme;
 use crate::{Icon, i18n, icon};
@@ -19,10 +19,9 @@ pub fn star_fraction(displayed: u8, star: u8) -> f32 {
 }
 
 /// Une moitié d'étoile pleine : la boîte coupe l'étoile à sa moitié (`clip-path: inset(…)`).
-fn half(s: Scale, side: f32, right: bool) -> Div {
-    let star = icon(Icon::StarFill, px(side), ON_MEDIA_ACCENT).absolute().top_0();
+fn half(ink: Rgba, side: f32, right: bool) -> Div {
+    let star = icon(Icon::StarFill, px(side), ink).absolute().top_0();
     let clip = div().absolute().top_0().bottom_0().w(px(side / 2.0)).overflow_hidden();
-    let _ = s;
     if right {
         clip.right_0().child(star.right_0())
     } else {
@@ -41,9 +40,20 @@ pub fn hover_stars(
     on_hover: impl Fn(u8) -> HoverHalf,
     on_pick: impl Fn(u8) -> Pick,
 ) -> Div {
+    let inks = (STAR, theme::hex_alpha(0xFFFFFF, 0.8));
+    stars_in(inks, id, star * s.0, (value, hovered), on_hover, on_pick)
+}
+
+/// Les mêmes, à ces encres (pleine, contour) : dans un volet, celles de son film.
+pub fn stars_in(
+    (ink, outline): (Rgba, Rgba),
+    id: &str,
+    side: f32,
+    (value, hovered): (Option<u8>, Option<u8>),
+    on_hover: impl Fn(u8) -> HoverHalf,
+    on_pick: impl Fn(u8) -> Pick,
+) -> Div {
     let displayed = hovered.or(value).unwrap_or(0);
-    let side = star * s.0;
-    let outline = theme::palette().on_media_secondary;
     let stars = (1..=5u8).map(|index| {
         let fraction = star_fraction(displayed, index);
         let button = |score: u8, right: bool| -> Stateful<Div> {
@@ -74,8 +84,8 @@ pub fn hover_stars(
             .flex_none()
             .size(px(side))
             .child(icon(Icon::Star, px(side), outline).absolute().top_0().left_0())
-            .children((fraction >= 0.5).then(|| half(s, side, false)))
-            .children((fraction >= 1.0).then(|| half(s, side, true)))
+            .children((fraction >= 0.5).then(|| half(ink, side, false)))
+            .children((fraction >= 1.0).then(|| half(ink, side, true)))
             .child(button(index * 2 - 1, false))
             .child(button(index * 2, true))
     });

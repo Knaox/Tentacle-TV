@@ -1,0 +1,110 @@
+//! LAQUELLE EST OUVERTE : une seule carte dans l'app. Une carte dit que le pointeur y entre ou la quitte ;
+//! celle-ci décide.
+//!
+//! Le relais est la raison d'être de ce fichier. L'ouverte se referme À L'INSTANT où sa voisine s'ouvre,
+//! dans le même mouvement : la somme de leurs largeurs ne change pas, le bord droit de la voisine ne bouge
+//! pas, le pointeur reste dessus. Refermée plus tôt, elle ferait glisser la rangée sous lui, et la carte
+//! ouverte ne serait plus celle qu'il visait.
+use gpui::{App, AppContext, Context, Entity, EntityId, Global, Task, WeakEntity};
+
+use super::{DWELL, GRACE, RELAY};
+use crate::cards::TitleCard;
+use crate::cards::preview::gates;
+
+#[derive(Default)]
+pub struct OpenTurn {
+    open: Option<WeakEntity<TitleCard>>,
+    /// Celle que le pointeur vise, et sa minuterie.
+    wanted: Option<WeakEntity<TitleCard>>,
+    opening: Option<Task<()>>,
+    closing: Option<Task<()>>,
+}
+
+struct Handle(Entity<OpenTurn>);
+
+impl Global for Handle {}
+
+pub fn turn(cx: &mut App) -> Entity<OpenTurn> {
+    if let Some(handle) = cx.try_global::<Handle>() {
+        return handle.0.clone();
+    }
+    let entity = cx.new(|_| OpenTurn::default());
+    cx.set_global(Handle(entity.clone()));
+    entity
+}
+
+fn is(slot: &Option<WeakEntity<TitleCard>>, id: EntityId) -> bool {
+    slot.as_ref().is_some_and(|card| card.entity_id() == id)
+}
+
+impl OpenTurn {
+    /// Le pointeur est sur cette carte.
+    pub fn enter(&mut self, card: &Entity<TitleCard>, cx: &mut Context<Self>) {
+        self.closing = None;
+        if is(&self.open, card.entity_id()) {
+            // Revenu sur l'ouverte : la voisine visée en passant ne s'ouvre pas.
+            self.wanted = None;
+            self.opening = None;
+            return;
+        }
+        if is(&self.wanted, card.entity_id()) {
+            return;
+        }
+        let relay = self.open.as_ref().is_some_and(|open| open.upgrade().is_some());
+        self.wanted = Some(card.downgrade());
+        self.wait(if relay { RELAY } else { DWELL }, cx);
+    }
+
+    fn wait(&mut self, delay: std::time::Duration, cx: &mut Context<Self>) {
+        self.opening = Some(cx.spawn(async move |turn, cx| {
+            cx.background_executor().timer(delay).await;
+            let _ = turn.update(cx, |turn, cx| turn.settle(cx));
+        }));
+    }
+
+    /// Le pointeur est resté : elle s'ouvre, l'autre se referme. Pendant un défilement, on attend sa fin.
+    fn settle(&mut self, cx: &mut Context<Self>) {
+        self.opening = None;
+        if gates::gates(cx).read(cx).is_scrolling() {
+            return self.wait(RELAY, cx);
+        }
+        let Some(card) = self.wanted.take() else {
+            return;
+        };
+        let before = self.open.replace(card.clone());
+        if let Some(before) = before {
+            let _ = before.update(cx, |card, cx| card.set_open(false, cx));
+        }
+        if card.update(cx, |card, cx| card.set_open(true, cx)).is_err() {
+            self.open = None;
+        }
+    }
+
+    /// Le pointeur a quitté cette carte.
+    pub fn leave(&mut self, id: EntityId, cx: &mut Context<Self>) {
+        if is(&self.wanted, id) {
+            self.wanted = None;
+            self.opening = None;
+        }
+        if is(&self.open, id) || (self.open.is_some() && self.wanted.is_none()) {
+            self.closing = Some(cx.spawn(async move |turn, cx| {
+                cx.background_executor().timer(GRACE).await;
+                let _ = turn.update(cx, |turn, cx| {
+                    turn.closing = None;
+                    // Une voisine est visée : c'est elle qui refermera, en s'ouvrant.
+                    if turn.wanted.is_none() {
+                        turn.shut(cx);
+                    }
+                });
+            }));
+        }
+    }
+
+    /// Referme l'ouverte tout de suite (Échap, une fenêtre par-dessus, la page qui s'en va).
+    pub fn shut(&mut self, cx: &mut Context<Self>) {
+        self.closing = None;
+        if let Some(open) = self.open.take() {
+            let _ = open.update(cx, |card, cx| card.set_open(false, cx));
+        }
+    }
+}

@@ -3,11 +3,11 @@
 use gpui::{AnyElement, App, ClickEvent, Context, IntoElement, Window, canvas, div, prelude::*};
 use tentacle_client::CardOverlay;
 
-use super::card::{CardShape, TitleCard};
+use super::card::TitleCard;
 use super::frame::Scale;
 use super::shared::rating_identity;
 use super::stars::{HoverHalf, Pick, hover_stars};
-use super::tray::{TrayAction, TraySize, TrayTitle, action_tray};
+use super::tray::{TRAY_GAP, TrayAction, TraySize, TrayTitle, action_tray};
 
 impl TitleCard {
     /// Le groupe du bas du survol : les étoiles (si le moteur offre la note), puis le plateau.
@@ -18,34 +18,20 @@ impl TitleCard {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Vec<AnyElement> {
-        let corner = self.shape == CardShape::Landscape;
+        let corner = self.landscape();
+        let details = corner && !self.detail_click;
         let id = format!("card.{}", self.model.key);
+        let s = if corner {
+            s
+        } else {
+            Scale(s.0 * self.tray_scale(overlay))
+        };
         let mut group = Vec::new();
         if overlay.rate {
             let stars = match rating_identity(&self.model) {
                 Some(identity) => {
                     let value = self.shared.read(cx).rating_of(&identity);
-                    let entity = cx.entity();
-                    let hover = |score: u8| -> HoverHalf {
-                        let entity = entity.clone();
-                        Box::new(move |hovered: &bool, _: &mut Window, cx: &mut App| {
-                            let hovered = *hovered;
-                            entity.update(cx, |card, cx| {
-                                let next = hovered.then_some(score);
-                                // Quitter un cran n'efface que SON survol (le suivant a déjà pris la main).
-                                if hovered || card.star_hover == Some(score) {
-                                    card.star_hover = next;
-                                    cx.notify();
-                                }
-                            });
-                        })
-                    };
-                    let pick = |score: u8| -> Pick {
-                        let entity = entity.clone();
-                        Box::new(move |_: &ClickEvent, _: &mut Window, cx: &mut App| {
-                            entity.update(cx, |card, cx| card.rate(score, cx));
-                        })
-                    };
+                    let (hover, pick) = self.star_acts(cx);
                     hover_stars(&id, s, 16.0, value, self.star_hover, hover, pick)
                         .child(self.control_zone(0))
                         .into_any_element()
@@ -77,7 +63,7 @@ impl TitleCard {
             |action| match action {
                 TrayAction::Play | TrayAction::Toggle(_) | TrayAction::Offline => Some(Self::click(&entity, action)),
                 // « Plus d'infos » d'une vignette ouvre la fiche ; sur une affiche, le clic de la carte le fait.
-                TrayAction::Details if corner => Some(Self::click(&entity, action)),
+                TrayAction::Details if details => Some(Self::click(&entity, action)),
                 _ => None,
             },
             window,
@@ -87,9 +73,42 @@ impl TitleCard {
         group
     }
 
+    /// Le plateau se resserre sur une affiche étroite, sans jamais déborder ; jamais sous 24 points par rond.
+    fn tray_scale(&self, overlay: &CardOverlay) -> f32 {
+        let play = usize::from(overlay.play_in_tray && overlay.play.is_some());
+        let count = (play + overlay.toggles.len() + overlay.extras.len()).max(1) as f32;
+        let wanted = count * TraySize::Sm.button() + (count - 1.0) * TRAY_GAP;
+        ((f32::from(self.width) - 12.0) / wanted).clamp(24.0 / 28.0, 1.0)
+    }
+
+    /// Le survol et le clic d'un cran d'étoile.
+    pub(super) fn star_acts(&self, cx: &Context<Self>) -> (impl Fn(u8) -> HoverHalf, impl Fn(u8) -> Pick) {
+        let (hovering, picking) = (cx.entity(), cx.entity());
+        let hover = move |score: u8| -> HoverHalf {
+            let entity = hovering.clone();
+            Box::new(move |hovered: &bool, _: &mut Window, cx: &mut App| {
+                let hovered = *hovered;
+                entity.update(cx, |card, cx| {
+                    // Quitter un cran n'efface que SON survol (le suivant a déjà pris la main).
+                    if hovered || card.star_hover == Some(score) {
+                        card.star_hover = hovered.then_some(score);
+                        cx.notify();
+                    }
+                });
+            })
+        };
+        let pick = move |score: u8| -> Pick {
+            let entity = picking.clone();
+            Box::new(move |_: &ClickEvent, _: &mut Window, cx: &mut App| {
+                entity.update(cx, |card, cx| card.rate(score, cx));
+            })
+        };
+        (hover, pick)
+    }
+
     /// Relève, au dessin, la zone d'une commande (0 : les étoiles, 1 : le plateau) : le pointeur
     /// qui s'y tient ne lance pas d'aperçu, même entre deux boutons (`pointerSpot`, `engage.rs`).
-    fn control_zone(&self, slot: usize) -> impl IntoElement {
+    pub(super) fn control_zone(&self, slot: usize) -> impl IntoElement {
         let zones = self.controls.clone();
         canvas(
             move |bounds, _, _| {

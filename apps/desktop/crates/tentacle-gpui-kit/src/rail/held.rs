@@ -69,7 +69,7 @@ impl Rail {
         {
             return;
         }
-        let shape = self.shape;
+        let (shape, detail_click) = (self.shape, self.detail_click);
         let mut kept: Vec<Entity<TitleCard>> = Vec::with_capacity(models.len());
         for model in models {
             let existing = self.cards.iter().find(|card| card.read(cx).key() == model.key).cloned();
@@ -78,7 +78,10 @@ impl Rail {
                     card.update(cx, |card, cx| card.set_model(model, cx));
                     card
                 }
-                None => cx.new(|cx| TitleCard::new(model, shape, cx).in_rail()),
+                None => cx.new(|cx| {
+                    let card = TitleCard::new(model, shape, cx).in_rail();
+                    if detail_click { card.detail_click() } else { card }
+                }),
             };
             kept.push(card);
         }

@@ -8,7 +8,7 @@ use gpui::{App, Div, SharedString, Stateful, Window};
 use tentacle_client::{CardTrayExtra, ExternalCardOverlay};
 
 use super::frame::Scale;
-use super::markers::{ON_ACCENT_INK, ON_MEDIA_ACCENT};
+use super::markers::{on_accent_ink, on_media_accent};
 use super::tray::{Click, TraySize, capsule};
 use super::tray_button::{Look, Tone, tray_button};
 use crate::theme;
@@ -56,7 +56,7 @@ pub fn external_tray(
     cx: &mut App,
 ) -> Div {
     let white = theme::palette().on_media_primary;
-    let soft = theme::hex_alpha(0xFFFFFF, 0.1);
+    let soft = theme::hex_alpha(0xFFFFFF, 0.32);
     let plain = |ink| Tone {
         rest: None,
         hover: soft,
@@ -69,10 +69,10 @@ pub fn external_tray(
     if let (Some(label), Some(click)) = (about.request, on(ExternalTrayAction::Request)) {
         // « Demander » (ton `brand`) : l'accent posé sur média.
         let tone = Tone {
-            rest: Some(ON_MEDIA_ACCENT),
-            hover: theme::hex(0xEDA4F5),
-            ink: ON_ACCENT_INK,
-            hover_ink: ON_ACCENT_INK,
+            rest: Some(on_media_accent()),
+            hover: on_media_accent(),
+            ink: on_accent_ink(),
+            hover_ink: on_accent_ink(),
         };
         let look = Look {
             glyph: Icon::PlusBold,
@@ -95,7 +95,7 @@ pub fn external_tray(
             (_, false) => Icon::Heart,
             (_, true) => Icon::HeartFill,
         };
-        let ink = if active { ON_MEDIA_ACCENT } else { white };
+        let ink = if active { on_media_accent() } else { white };
         let part = if action == ExternalTrayAction::Watchlist {
             "watchlist"
         } else {

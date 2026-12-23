@@ -12,8 +12,9 @@
 //! - `port` : la porte de la vidéo ;
 //! - `external` : l'aperçu d'une case d'EXTENSION (un titre TMDB, `subject`) ;
 //! - `controls` : les zones de commande (plateau, étoiles), où l'aperçu ne part jamais.
-mod apply;
+pub(super) mod apply;
 pub mod ask;
+mod card_sound;
 pub mod controls;
 pub mod drive;
 pub mod external;

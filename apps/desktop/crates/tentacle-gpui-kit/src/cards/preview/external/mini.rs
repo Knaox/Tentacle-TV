@@ -150,7 +150,6 @@ impl PreviewSession {
             volume,
             tray,
             stars,
-            logo_url: None,
             name,
             lines,
         }
@@ -165,7 +164,6 @@ impl PreviewSession {
         let to_y = placement.top as f32 - f32::from(anchor.origin.y);
         let width = lerp(f32::from(self.frame.width), placement.width as f32, grow);
         let height = lerp(f32::from(self.frame.height), placement.height as f32, grow);
-        let stage = width * (placement.video_height / placement.width) as f32;
         let m = MiniMetrics::of(width);
         let parts = self.mini_parts(&m, window, cx);
         let fading = self
@@ -183,7 +181,7 @@ impl PreviewSession {
             .then(|| crate::bench::probe(format!("card.{key}.mini.video")))
             .flatten();
         self.watch_window(window, cx);
-        let card = mini_card(&key, width, height, stage, state.phase, parts);
+        let card = mini_card(&key, (width, height), state.phase, parts, true);
         let open = self.content.as_ref().and_then(|content| content.on_open.clone());
         let surface = div()
             .id(SharedString::from(format!("card-mini-{key}")))
@@ -220,7 +218,8 @@ impl PreviewSession {
 
 impl Render for PreviewSession {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        self.viewport = size(crate::rail::page_width(window), window.viewport_size().height);
+        self.window_width = f32::from(window.viewport_size().width);
+        self.page_area = crate::page::bounds(window);
         if let Some(drive) = self.preview.as_mut() {
             drive.window = Some(window.window_handle());
         }

@@ -38,6 +38,7 @@ impl TitleCard {
     pub(crate) fn drop_preview(&mut self, cx: &mut Context<Self>) {
         let busy = self.preview.as_ref().is_some_and(|drive| drive.ticket.is_some())
             || self.hovered
+            || self.is_open()
             || self.mini.target() > 0.0;
         if !busy {
             return;
@@ -45,6 +46,7 @@ impl TitleCard {
         super::trace::line(&self.model.key, || "navigation : aperçu rendu".to_owned());
         self.give_back_video(cx);
         self.mini = Tween::at(0.0);
+        self.open.snap(0.0);
         self.card_hover = false;
         self.mini_hover = false;
         self.set_hovered(false, cx);
@@ -72,7 +74,8 @@ impl TitleCard {
         let open = self
             .preview
             .as_ref()
-            .is_some_and(|drive| drive.visible() || drive.ticket.is_some());
+            .is_some_and(|drive| drive.visible() || drive.ticket.is_some())
+            || self.is_open();
         if !open {
             return;
         }
