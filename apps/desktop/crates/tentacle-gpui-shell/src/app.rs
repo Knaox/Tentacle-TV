@@ -153,7 +153,6 @@ impl Render for ShellRoot {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         tentacle_gpui_kit::launch_clock::mark("première image");
         crate::skin_trace::frame();
-        crate::nav_clock::frame();
         crate::column::fit(window);
         self.follow_route(window, cx);
         if window.focused(cx).is_none() {
