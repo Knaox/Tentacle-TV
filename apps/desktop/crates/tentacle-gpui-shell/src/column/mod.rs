@@ -147,6 +147,14 @@ impl Column {
         .detach();
     }
 
+    /// La liste affichée est-elle celle que l'utilisateur range ?
+    fn customizable(&self, cx: &gpui::App) -> bool {
+        let path = tentacle_gpui_kit::route::current(cx).path;
+        self.bar.get().is_some()
+            && !tentacle_gpui_kit::connectivity::offline(cx)
+            && column::sections(&path, cx).is_none()
+    }
+
     /// Les pages que le retour peut nommer d'après la colonne : son libellé à cette adresse.
     pub(crate) fn label_of(&self, path: &str, cx: &gpui::App) -> Option<gpui::SharedString> {
         let lists = lists::own(self.bar.get(), false, cx);
@@ -171,7 +179,7 @@ impl Render for Column {
         let middle = self.middle(thin, cx);
         let end = end::end(self, thin, short, cx);
         self.focus.rows.start();
-        let menu = open_menu(self.open, &self.me, self.bar.get(), &self.focus.rows, cx);
+        let menu = open_menu(self.open, &self.me, self.bar.get(), &self.focus.rows, window, cx);
         let keys = self.focus.settle(self.open == Some(NavMenu::Account), window, cx);
         let menu = menu.map(|menu| div().when_some(keys, |keyed, keys| keyed.on_key_down(keys)).child(menu));
         let width = if thin { page::COLUMN_THIN } else { page::COLUMN_WIDTH };
@@ -181,19 +189,31 @@ impl Render for Column {
             .child(tentacle_gpui_kit::images::claim(images_owner))
             .children(menu)
             .child(
-                head::slab().w(px(width)).h_full().child(
-                    div()
-                        .size_full()
-                        .flex()
-                        .flex_col()
-                        .gap(px(2.0))
-                        .pt(px(14.0))
-                        .pb(px(10.0))
-                        .px(px(if thin { 9.0 } else { 10.0 }))
-                        .child(head::head(&self.me, thin, window, cx))
-                        .child(middle)
-                        .child(end),
-                ),
+                head::slab()
+                    .w(px(width))
+                    .h_full()
+                    // Clic droit : « Personnaliser », même repliée (son bouton n'y tient pas).
+                    .on_mouse_down(
+                        gpui::MouseButton::Right,
+                        cx.listener(|nav, _, _, cx| {
+                            if nav.customizable(cx) {
+                                nav.toggle(NavMenu::Editor, cx);
+                            }
+                        }),
+                    )
+                    .child(
+                        div()
+                            .size_full()
+                            .flex()
+                            .flex_col()
+                            .gap(px(2.0))
+                            .pt(px(14.0))
+                            .pb(px(10.0))
+                            .px(px(if thin { 9.0 } else { 10.0 }))
+                            .child(head::head(&self.me, thin, window, cx))
+                            .child(middle)
+                            .child(end),
+                    ),
             )
     }
 }

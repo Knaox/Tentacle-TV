@@ -66,7 +66,7 @@ const SCENES = {
   "pour-vous-banniere": { route: "/recommendations", env: ["TENTACLE_REF_RECO_SPOTLIGHT=1"], ms: 8000, step: 120, gesture: (app) => app.ask({ op: "pointer", x: 720, y: 160 }) },
   "menu-compte": { ms: 600, gesture: (app) => app.ask({ op: "click", find: "nav-avatar" }) },
   "menu-compte-fermeture": { ms: 600, prepare: async (app) => { await app.ask({ op: "click", find: "nav-avatar" }); await wait(800); }, gesture: (app) => app.ask({ op: "key", key: "escape" }) },
-  "menu-plus": { ms: 600, gesture: (app) => app.ask({ op: "click", find: "nav-more" }) },
+  "menu-colonne": { ms: 600, gesture: (app) => app.ask({ op: "click", find: "nav-customize" }) },
   notifications: { ms: 600, gesture: (app) => app.ask({ op: "click", find: "nav-bell" }) },
   palette: { ms: 600, gesture: (app) => app.ask({ op: "key", key: "cmd-k" }) },
   "palette-fermeture": { ms: 600, prepare: async (app) => { await app.ask({ op: "key", key: "cmd-k" }); await wait(900); }, gesture: (app) => app.ask({ op: "key", key: "escape" }) },

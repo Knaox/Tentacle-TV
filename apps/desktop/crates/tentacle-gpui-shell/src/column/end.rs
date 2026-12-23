@@ -148,10 +148,12 @@ pub(super) fn end(column: &Column, thin: bool, short: bool, cx: &mut Context<Col
     let p = theme::palette();
     let feet = feet(cx);
     let block = if short && !thin {
-        div()
-            .flex()
-            .gap(px(4.0))
-            .children(feet.into_iter().map(|foot| div().flex_1().child(line(foot, true))))
+        div().flex().gap(px(4.0)).children(feet.into_iter().map(|foot| {
+            let on = foot.on;
+            div()
+                .flex_1()
+                .child(line(foot, true).when(!on, |line| line.bg(p.fill_subtle)))
+        }))
     } else {
         div()
             .flex()
