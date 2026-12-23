@@ -23,7 +23,7 @@ use tentacle_client::{Event, OfflineEvent};
 use tentacle_gpui_kit::components::{TitleSize, title};
 use tentacle_gpui_kit::engine::{self, Loadable, Resource};
 use tentacle_gpui_kit::theme::{self, film};
-use tentacle_gpui_kit::{connectivity, i18n, page, route, session, t};
+use tentacle_gpui_kit::{comeback, connectivity, i18n, page, route, session, t};
 
 use data::Catalog;
 use parts::{empty, grid_of, section};
@@ -84,6 +84,9 @@ impl CatalogPage {
     fn tile(&self, tile: Tile, width: f32, ratio: f32, target: String, cx: &mut Context<Self>) -> AnyElement {
         let hovered = self.hovered.as_ref() == Some(&tile.key);
         let on_hover = self.hover_handler(tile.key.clone(), cx);
+        // L'affiche quittée se reconnaît à l'adresse où elle mène (celle de la série, pas de son image).
+        let left = target.rsplit('/').next().unwrap_or_default();
+        let halo = comeback::halo(left, theme::RADIUS_LG, cx).map(IntoElement::into_any_element);
         tiles::tile(
             tile,
             width,
@@ -91,6 +94,7 @@ impl CatalogPage {
             hovered,
             on_hover,
             Box::new(move |_, _, cx| route::navigate(target.as_str(), cx)),
+            halo,
         )
         .into_any_element()
     }

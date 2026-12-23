@@ -3,13 +3,13 @@
 //! À droite ses gestes.
 use std::time::Instant;
 
-use gpui::{AnyElement, Context, Div, SharedString, Stateful, div, prelude::*, px, size};
+use gpui::{AnyElement, Context, Div, Pixels, SharedString, Stateful, div, prelude::*, px, size};
 use tentacle_client::{OfflineListEntry, OfflineStatus, kept_line};
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, IconButton, check};
 use tentacle_gpui_kit::images::ImageBox;
 use tentacle_gpui_kit::ribbon::{Ribbon, RibbonSource};
 use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
-use tentacle_gpui_kit::{Icon, bench, i18n, route, t};
+use tentacle_gpui_kit::{Icon, bench, comeback, i18n, route, t};
 
 use super::disk::size_of;
 use super::downloads::DownloadsPage;
@@ -103,9 +103,13 @@ pub(super) fn line(id: String, picture: Div, body: Div, gestures: Option<Div>) -
         .children(gestures)
 }
 
+/// Les coins d'une vignette de ligne.
+const THUMB_RADIUS: Pixels = px(7.0);
+
 pub(super) fn picture(id: String, url: Option<String>, (width, height): (f32, f32)) -> Div {
-    let radius = px(7.0);
+    let radius = THUMB_RADIUS;
     div()
+        .relative()
         .flex_none()
         .w(px(width))
         .h(px(height))
@@ -256,7 +260,7 @@ pub fn row(
     let actions = selected.is_none().then(|| gestures(entry, cx));
     let row = line(
         format!("offline.row.{id}"),
-        picture(format!("offline-thumb-{id}"), url, shape),
+        picture(format!("offline-thumb-{id}"), url, shape).children(comeback::halo(&file.item_id, THUMB_RADIUS, cx)),
         body,
         actions,
     );

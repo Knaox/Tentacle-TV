@@ -6,7 +6,7 @@ use tentacle_client::FicheCard;
 use tentacle_gpui_kit::components::{TitleSize, Tone, check, tag, title};
 use tentacle_gpui_kit::images::ImageBox;
 use tentacle_gpui_kit::theme::{self, FONT_TITLE, WEIGHT_650, WEIGHT_BOLD};
-use tentacle_gpui_kit::{bench, i18n, route, t};
+use tentacle_gpui_kit::{bench, comeback, i18n, route, t};
 
 use super::MediaPage;
 use super::facts::duration;
@@ -82,6 +82,7 @@ pub fn row(
     let room = shape.text(geometry);
     let radius = px(13.0);
     let thumb = div()
+        .relative()
         .flex_none()
         .w(px(width))
         .h(px(height))
@@ -94,7 +95,8 @@ pub fn row(
             )
             .display_size(size(px(width), px(height)))
             .rounded(radius),
-        );
+        )
+        .children(comeback::halo(&episode.id, radius, cx));
     let scale = theme::title(TitleSize::D2, window);
     let number = episode.index_number.map(|number| format!("{number}"));
     let number_width = number.as_ref().map_or(0.0, |number| 22.0 * number.len() as f32 + 14.0);

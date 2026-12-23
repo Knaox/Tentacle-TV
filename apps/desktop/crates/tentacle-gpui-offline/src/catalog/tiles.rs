@@ -57,7 +57,8 @@ fn watched_mark() -> Div {
         ))
 }
 
-/// Une tuile de largeur `width`, au rapport `ratio` (hauteur / largeur), survolée ou non.
+/// Une tuile de largeur `width`, au rapport `ratio` (hauteur / largeur), survolée ou non ; `halo` : le
+/// signe de l'affiche d'où l'on revient.
 pub fn tile(
     tile: Tile,
     width: f32,
@@ -65,6 +66,7 @@ pub fn tile(
     hovered: bool,
     on_hover: impl Fn(bool, &mut Window, &mut App) + 'static,
     on_click: Click,
+    halo: Option<AnyElement>,
 ) -> Stateful<Div> {
     let p = theme::palette();
     let height = width * ratio;
@@ -105,7 +107,15 @@ pub fn tile(
         .on_hover(move |hovered, window, cx| on_hover(*hovered, window, cx))
         .on_click(on_click)
         // `card_frame` est posé en ABSOLU : sa boîte de repos tient la place de l'image.
-        .child(div().relative().w(px(width)).h(px(height)).flex_none().child(frame))
+        .child(
+            div()
+                .relative()
+                .w(px(width))
+                .h(px(height))
+                .flex_none()
+                .child(frame)
+                .children(halo),
+        )
         .children(seen)
         .child(
             div()

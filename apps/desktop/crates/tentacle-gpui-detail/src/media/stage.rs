@@ -47,8 +47,8 @@ pub fn failed(geometry: &Geometry, refused: &Refused, window: &mut Window, cx: &
     div().relative().w_full().min_h(px(geometry.scene_height)).child(body)
 }
 
-/// L'image de la scène, et ses voiles à part : ce qui vole jusqu'à elle passe entre les deux ; rien quand le titre n'a ni décor ni affiche (les lumières du fond
-/// la remplacent).
+/// L'image de la scène, et ses voiles à part : ce qui vole jusqu'à elle passe entre les deux. Rien quand le
+/// titre n'a ni décor ni affiche (les lumières du fond la remplacent).
 fn picture(view: &FicheView, stage_art: &StageArt, geometry: &Geometry, text: &TextHeight) -> Option<(Div, Div)> {
     let layer = || {
         div()
@@ -136,7 +136,23 @@ pub fn scene(
         .pl(px(PAD_LEFT))
         .pr(px(PAD_RIGHT))
         .children(image)
-        .children(flying)
+        // Partie d'une carte plus basse que la scène, elle n'en dépasse pas : rien ne la voilerait dessous.
+        .children(flying.map(|picture| {
+            div()
+                .absolute()
+                .inset_0()
+                .left(px(-geometry.bleed))
+                .right(px(-geometry.bleed_right))
+                .overflow_hidden()
+                .child(
+                    div()
+                        .absolute()
+                        .left(px(geometry.bleed))
+                        .top_0()
+                        .size_full()
+                        .child(picture),
+                )
+        }))
         .children(veils)
         .child(column);
     div()
