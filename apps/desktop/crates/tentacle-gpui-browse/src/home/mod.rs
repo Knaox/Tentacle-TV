@@ -20,7 +20,7 @@ use tentacle_gpui_kit::cards::{CardShape, CardSize};
 use tentacle_gpui_kit::engine::{Loadable, QueryKey, Resource};
 use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
 use tentacle_gpui_kit::rail::{self, row_skeleton};
-use tentacle_gpui_kit::theme::{self, TitleSize};
+use tentacle_gpui_kit::theme::{self, Scope, TitleSize, scoped};
 use tentacle_gpui_kit::{components, i18n, page, session};
 
 use crate::ask;
@@ -70,7 +70,8 @@ pub struct HomePage {
 
 impl HomePage {
     pub fn new(cx: &mut Context<Self>) -> Self {
-        page::claim_bleed(cx); // le décor de la scène passe sous la colonne
+        // Le décor de la scène passe sous la colonne, et reste sombre en clair (`scene/view.rs`).
+        page::claim_dark_scene(cx);
         let scene = cx.new(Scene::new);
         Self {
             // L-7 : au lancement, le dernier contenu connu (miroir du moteur) d'un trait, le réseau ensuite.
@@ -179,7 +180,7 @@ impl HomePage {
         let empty = self.scene.read(cx).is_empty();
         let scene = match (empty, loading || self.scene.read(cx).waiting(cx)) {
             (false, _) => Some(self.scene.clone().into_any_element()),
-            (true, true) => Some(scene::skeleton(window).into_any_element()),
+            (true, true) => Some(scoped(Scope::Dark, || scene::skeleton(window)).into_any_element()),
             (true, false) => None,
         };
         // La scène se fond dans l'aplat ; sans elle, la page garde ses lumières.

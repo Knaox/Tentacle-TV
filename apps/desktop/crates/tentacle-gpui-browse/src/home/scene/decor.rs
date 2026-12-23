@@ -5,11 +5,13 @@
 use std::time::{Duration, Instant};
 
 use gpui::{App, Context, Div, Pixels, SharedString, Size, Task, Window, div, prelude::*};
+use tentacle_gpui_kit::cards::Tween;
 use tentacle_gpui_kit::images::{self, ImageBox, Placeholder};
 use tentacle_gpui_kit::motion::billboard::timing::{ENTRY_FADE, ROTATE, TICK, fade};
 use tentacle_gpui_kit::{device, theme};
 
-use super::veils::veils;
+use super::shade::{Inks, Lights, SIDE, Words, needed, shade};
+use super::veils::{edge, veils};
 
 /// Le fondu d'un décor à l'autre : le temps du passage des couleurs.
 const CROSSFADE: Duration = Duration::from_millis(700);
@@ -17,6 +19,9 @@ const CROSSFADE: Duration = Duration::from_millis(700);
 const ZOOM: f32 = 0.06;
 /// Une image qui ne vient pas n'est plus attendue : la scène garde la sienne.
 const PATIENCE: Duration = Duration::from_secs(12);
+
+/// Les images dont on retient la clarté : la bande d'une fenêtre ordinaire, et de quoi revenir.
+const KEPT: usize = 12;
 
 struct Shot {
     url: String,
@@ -50,8 +55,12 @@ impl Shot {
 pub struct Decor {
     /// La taille de la scène : celle où l'image se décode.
     size: Size<Pixels>,
-    /// Où commencent les mots : le voile de lecture s'y cale.
-    words: Pixels,
+    /// Où l'on écrit : le voile et l'ombre s'y calent.
+    words: Words,
+    /// Ce qu'on sait de la clarté des dernières images.
+    lights: Vec<(String, Lights)>,
+    /// L'ombre sous le titre et sous le bloc de lecture : elle va vers ce que l'image demande, avec le fondu.
+    shades: [Tween; 2],
     /// Du dessous au dessus : l'image pleine, et celle qui fond par-dessus.
     shots: Vec<Shot>,
     /// L'image voulue, pas encore décodée.
@@ -63,15 +72,17 @@ impl Decor {
     pub fn new(_: &mut Context<Self>) -> Self {
         Self {
             size: Size::default(),
-            words: Pixels::ZERO,
+            words: Words::default(),
+            lights: Vec::new(),
+            shades: [Tween::at(0.0); 2],
             shots: Vec::new(),
             wanted: None,
             ticker: None,
         }
     }
 
-    /// Montre cette image (rien si c'est déjà la sienne).
-    pub fn show(&mut self, url: &str, cx: &mut Context<Self>) {
+    /// Montre cette image (rien si c'est déjà la sienne) ; `aspect` : sa largeur sur sa hauteur.
+    pub fn show(&mut self, url: &str, aspect: f32, cx: &mut Context<Self>) {
         let current = self
             .wanted
             .as_ref()
@@ -82,11 +93,12 @@ impl Decor {
         }
         // Revenir à l'image encore à l'écran : elle ne s'attend pas.
         self.wanted = Some((url.to_owned(), Instant::now()));
+        self.light(url, aspect, cx);
         self.wake(cx);
         cx.notify();
     }
 
-    pub fn place(&mut self, size: Size<Pixels>, words: Pixels, cx: &mut Context<Self>) {
+    pub fn place(&mut self, size: Size<Pixels>, words: Words, cx: &mut Context<Self>) {
         if (self.size, self.words) != (size, words) {
             (self.size, self.words) = (size, words);
             cx.notify();
@@ -181,12 +193,63 @@ impl Decor {
     }
 }
 
+impl Decor {
+    /// Relit cette image en petit : où elle est claire (`shade`). Une fois ; elle peut n'arriver qu'après elle.
+    fn light(&mut self, url: &str, aspect: f32, cx: &mut Context<Self>) {
+        if self.lights.iter().any(|(known, _)| known == url) {
+            return;
+        }
+        let (url, pixels) = (url.to_owned(), images::pixels(url, SIDE, cx));
+        cx.spawn(async move |decor, cx| {
+            let Some(rgba) = pixels.await else { return };
+            let _ = decor.update(cx, |decor, cx| {
+                decor.lights.push((url, Lights::of(&rgba, aspect)));
+                if decor.lights.len() > KEPT {
+                    decor.lights.remove(0);
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// L'ombre que demande l'image du dessus, sous le titre et sous le bloc de lecture ; tant qu'on ne la
+    /// connaît pas, rien ne bouge.
+    fn darken(&mut self, window: &mut Window) -> Vec<Div> {
+        let p = theme::palette();
+        let Some(shot) = self.shots.last() else {
+            return Vec::new();
+        };
+        if let Some((_, lights)) = self.lights.iter().find(|(url, _)| *url == shot.url) {
+            let inks = Inks {
+                page: p.surface_0,
+                edge: edge(p.surface_0),
+                title: p.text_primary,
+                text: [p.text_secondary, p.accent],
+            };
+            let targets = needed(lights, self.size, self.words, inks);
+            for (shade, target) in self.shades.iter_mut().zip(targets) {
+                shade.go(target, CROSSFADE, theme::ease_out());
+            }
+        }
+        if self.shades.iter().any(Tween::is_running) {
+            window.request_animation_frame();
+        }
+        [self.words.title, self.words.reading]
+            .into_iter()
+            .zip(&self.shades)
+            .filter_map(|(block, a)| shade(block, p.surface_0, a.value(theme::ease_out())))
+            .collect()
+    }
+}
+
 impl Render for Decor {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         div()
             .relative()
             .size_full()
             .children(self.layers(window, cx))
-            .child(veils(self.words).absolute().inset_0().size_full())
+            .children(self.darken(window))
+            .child(veils(self.words.reading.left()).absolute().inset_0().size_full())
     }
 }

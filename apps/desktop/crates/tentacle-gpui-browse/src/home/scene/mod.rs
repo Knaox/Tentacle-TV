@@ -11,6 +11,7 @@ mod decor;
 mod gestures;
 mod layout;
 mod resume;
+mod shade;
 mod skeleton;
 mod strip;
 mod strip_menu;
@@ -57,6 +58,7 @@ pub struct Scene {
     /// Les recommandations écartées ici.
     dismissed: Vec<String>,
     decor: Entity<Decor>,
+    written: words::Measure,
     shared: Entity<CardShared>,
     /// La rotation : sa minuterie, le dernier geste, le pointeur posé sur ce qui se clique.
     turn: Option<Task<()>>,
@@ -89,6 +91,7 @@ impl Scene {
             states: HashMap::new(),
             dismissed: Vec::new(),
             decor: cx.new(Decor::new),
+            written: Default::default(),
             _shared: cx.observe(&shared, |_, _, cx| cx.notify()),
             shared,
             turn: None,

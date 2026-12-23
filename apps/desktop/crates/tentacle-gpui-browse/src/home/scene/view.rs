@@ -1,12 +1,13 @@
 //! LE DESSIN de la scène : le décor d'un bord à l'autre, et, calés au pied, les mots, les boutons, la bande.
 use std::time::Duration;
 
-use gpui::{Context, IntoElement, MouseMoveEvent, Render, Window, canvas, div, prelude::*, px, size};
+use gpui::{Bounds, Context, IntoElement, MouseMoveEvent, Render, Window, canvas, div, point, prelude::*, px, size};
 use tentacle_gpui_kit::motion::billboard::timing::fade;
-use tentacle_gpui_kit::theme::{self, TitleSize, film};
+use tentacle_gpui_kit::theme::{self, Scope, TitleSize, film, scoped};
 use tentacle_gpui_kit::{bench, device, page, rail};
 
 use super::layout::layout;
+use super::shade::Words;
 use super::{Scene, words};
 
 /// L'entrée des mots d'un titre : ils montent de 14 points en paraissant.
@@ -14,6 +15,8 @@ const ENTRY: Duration = Duration::from_millis(460);
 const RISE: f32 = 14.0;
 /// La largeur des mots (`.scene > .in`).
 const WORDS: f32 = 900.0;
+/// Celle de ce qui se LIT : les faits, le résumé.
+const READING: f32 = 560.0;
 
 impl Scene {
     /// L'avancée de l'entrée des mots ; posés d'emblée à la première ouverture.
@@ -34,8 +37,8 @@ impl Render for Scene {
         let Some(title) = self.title().cloned() else {
             return div().into_any_element();
         };
-        let picture = title.backdrop.clone().or_else(|| title.card.poster_url.clone());
-        film::show(picture.as_deref(), cx);
+        let art = title.backdrop.clone().or_else(|| title.card.poster_url.clone());
+        film::show(art.as_deref(), cx);
         let (left, right) = (
             page::bleed() + rail::GUTTER_LEFT,
             page::bleed_right() + rail::GUTTER_RIGHT,
@@ -46,9 +49,25 @@ impl Render for Scene {
         self.height = px(at.height);
         let full = size(page::bleed() + page::width(window) + page::bleed_right(), px(at.height));
         self.decor.update(cx, |decor, cx| {
-            decor.place(full, left, cx);
-            if let Some(url) = &picture {
-                decor.show(url, cx);
+            // Du bas vers le haut, comme ils sont posés : le résumé et les faits, puis le titre.
+            let written = self.written.get();
+            let reading = px(at.buttons_top()) - written.reading.height;
+            let above = reading - px(words::FACTS_GAP) - written.title.height;
+            let words = Words {
+                title: Bounds::new(point(left, above), written.title),
+                reading: Bounds::new(
+                    point(left, reading),
+                    size(px(content.min(READING)), written.reading.height),
+                ),
+            };
+            decor.place(full, words, cx);
+            if let Some(url) = &art {
+                let aspect = if title.backdrop.is_some() {
+                    16.0 / 9.0
+                } else {
+                    2.0 / 3.0
+                };
+                decor.show(url, aspect, cx);
             }
         });
         // Loin au-dessus de l'écran : sa place seule, ses couleurs restent.
@@ -68,30 +87,40 @@ impl Render for Scene {
                 });
             },
         );
-        let words = div()
-            .relative()
-            .top(px(RISE * (1.0 - entry)))
-            .opacity(entry)
-            .max_w(px(WORDS))
-            .child(words::words(&title, &at, px(content.min(WORDS))))
-            .child(self.buttons(&title, window, cx));
-        let column = div()
-            .absolute()
-            .left(left)
-            .right(right)
-            .bottom(px(at.foot))
-            .flex()
-            .flex_col()
-            .child(
-                div()
-                    .id("scene-words")
-                    .on_hover(cx.listener(|scene, hovered: &bool, _, cx| {
-                        scene.pointed = *hovered;
-                        scene.arm(cx);
-                    }))
-                    .child(words),
-            )
-            .children(self.strip(&at, window, cx));
+        // Sombre dans les deux schémas : en clair, l'image garde sa vivacité, et la scène s'arrête net sur la page.
+        let picture = scoped(Scope::Dark, || {
+            let words = div()
+                .relative()
+                .top(px(RISE * (1.0 - entry)))
+                .opacity(entry)
+                .max_w(px(WORDS))
+                .child(words::words(&title, &at, px(content.min(WORDS)), &self.written))
+                .child(self.buttons(&title, window, cx));
+            let column = div()
+                .absolute()
+                .left(left)
+                .right(right)
+                .bottom(px(at.foot))
+                .flex()
+                .flex_col()
+                .child(
+                    div()
+                        .id("scene-words")
+                        .on_hover(cx.listener(|scene, hovered: &bool, _, cx| {
+                            scene.pointed = *hovered;
+                            scene.arm(cx);
+                        }))
+                        .child(words),
+                )
+                .children(self.strip(&at, window, cx));
+            div()
+                .absolute()
+                .inset_0()
+                // Sous une image absente. En sombre, c'est déjà la couleur de la page.
+                .bg(theme::palette().surface_0)
+                .child(div().absolute().inset_0().child(self.decor.clone()))
+                .child(column)
+        });
         div()
             .relative()
             .children(bench::probe("scene"))
@@ -99,9 +128,9 @@ impl Render for Scene {
             .h(full.height)
             .flex_none()
             .overflow_hidden()
-            .child(div().absolute().inset_0().child(self.decor.clone()))
+            .child(picture)
             .child(watcher.absolute().size_0())
-            .child(column)
+            // Hors de la portée sombre : un menu se dessine après l'arbre, aux couleurs de la page.
             .children(self.menu_layer(cx))
             .into_any_element()
     }

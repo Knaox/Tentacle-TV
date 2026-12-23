@@ -19,6 +19,8 @@ pub fn skeleton(window: &Window) -> Div {
     div()
         .w_full()
         .h(px(at.height))
+        // En clair, la scène à venir est sombre : elle l'est déjà, rien ne basculera à son arrivée.
+        .bg(theme::palette().surface_0)
         .flex_none()
         .flex()
         .flex_col()
