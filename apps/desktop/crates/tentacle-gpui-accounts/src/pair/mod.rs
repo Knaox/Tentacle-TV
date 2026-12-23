@@ -9,6 +9,7 @@
 //! la fonction), jamais d'ici. Devant un serveur qui l'offre (`rapid/entry`, F-23), la page est la
 //! « Connexion rapide » du serveur (`rapid`) : n'importe quel appareil, sa confirmation.
 mod admin;
+mod cells;
 mod expiry;
 mod provisioning;
 mod provisioning_view;

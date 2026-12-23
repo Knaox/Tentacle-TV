@@ -1,13 +1,18 @@
-//! Le RENDU du code de provisionnement (`ProvisioningCodeSection.tsx`) : la carte `ui-panel p-6` —
-//! le titre (`text-heading-3`), la pastille « Serveur », l'ÉTAT (« Code actif » / « Code
-//! désactivé ») ; la phrase ; l'avis ambre sans URL publique ; puis la tuile : le code (18 / 700,
-//! espacé), « Copier », « Régénérer le code » ; le compte dédié (identifiant, mot de passe, l'aide) ;
+//! Le RENDU du code de provisionnement (`ProvisioningCodeSection.tsx`) : le panneau —
+//! le titre, la pastille « Serveur », l'ÉTAT (« Code actif » / « Code
+//! désactivé ») ; la phrase ; l'avis ambre sans URL publique ; puis la tuile : le code en
+//! grandes cases, « Copier », « Régénérer le code » ; le compte dédié (identifiant, mot de passe, l'aide) ;
 //! la date d'expiration, « Activer » ou « Désactiver », et le dernier mot.
 use gpui::{Context, Div, IntoElement, ParentElement, Render, Styled, Window, div, prelude::*, px};
-use tentacle_gpui_kit::components::{Button, ButtonVariant, Field};
+use tentacle_gpui_kit::components::{Button, ButtonVariant, Field, TitleSize, title};
 use tentacle_gpui_kit::{Icon, icon, t, theme};
 
+use super::cells::{Mood, cells};
 use super::provisioning::ProvisioningPanel;
+
+/// Les marges du panneau et de sa tuile.
+const PANEL: f32 = 22.0;
+const TILE: f32 = 18.0;
 
 /// `cls.lbl` : 12 / 600, tertiaire, 6 dessous.
 fn label(text: String) -> Div {
@@ -37,7 +42,7 @@ fn locked_in(read_only: bool, content: Div) -> Div {
 }
 
 impl Render for ProvisioningPanel {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let Some(state) = self.state.clone() else {
             return div();
         };
@@ -63,13 +68,7 @@ impl Render for ProvisioningPanel {
             .flex_wrap()
             .items_center()
             .gap(px(8.0))
-            .child(
-                div()
-                    .text_size(px(20.0))
-                    .font_weight(theme::WEIGHT_SEMIBOLD)
-                    .text_color(p.text_primary)
-                    .child(t!("admin:provisioningTitle")),
-            )
+            .child(title(t!("admin:provisioningTitle"), TitleSize::D3))
             .child(crate::settings::scope_badge("server"))
             .child(
                 div()
@@ -106,32 +105,21 @@ impl Render for ProvisioningPanel {
         } else {
             t!("admin:provisioningCopy")
         };
+        // Les douze signes, dans les mêmes grandes cases que le code d'une TV : ils se recopient à la
+        // télécommande, un par un.
+        let inside = super::view::room(window) - px(2.0 * (PANEL + TILE));
+        let code = div().flex().child(cells(
+            &state.code,
+            state.code.chars().count().max(12),
+            Mood::Shown,
+            inside,
+            window.viewport_size().width,
+        ));
         let code_row = div()
             .flex()
             .flex_wrap()
             .items_center()
-            .gap(px(12.0))
-            .child(
-                div()
-                    .h(px(40.0))
-                    .px(px(12.0))
-                    .flex()
-                    .items_center()
-                    .rounded(theme::RADIUS_MD)
-                    .bg(p.surface_3)
-                    .text_size(px(18.0))
-                    .font_weight(theme::WEIGHT_BOLD)
-                    .text_color(p.text_primary)
-                    // `tracking-[0.3em]` : une espace fine entre les signes.
-                    .child(
-                        state
-                            .code
-                            .chars()
-                            .map(String::from)
-                            .collect::<Vec<_>>()
-                            .join("\u{2009}"),
-                    ),
-            )
+            .gap(px(10.0))
             // La copie reste possible en lecture seule (`pointer-events-auto`).
             .child(
                 Button::new("pair.provisioning.copy", copy_label)
@@ -180,16 +168,20 @@ impl Render for ProvisioningPanel {
             .flex()
             .flex_col()
             .gap(px(12.0))
-            .rounded(theme::RADIUS_XL)
-            .bg(p.surface_2)
-            .p(px(16.0))
+            .rounded(px(15.0))
+            .bg(p.fill_subtle)
+            .p(px(TILE))
             .when(read_only, |tile| tile.opacity(0.5))
             .child(
                 div()
                     .child(label(t!("admin:provisioningCodeLabel")))
                     .child(
                         div()
+                            .flex()
+                            .flex_col()
+                            .gap(px(14.0))
                             .when(dormant && !read_only, |row| row.opacity(0.5))
+                            .child(code)
                             .child(code_row),
                     )
                     .children(dormant.then(|| div().mt(px(8.0)).child(note(t!("admin:provisioningDisabledHint"))))),
@@ -217,8 +209,7 @@ impl Render for ProvisioningPanel {
                     .child(expiry),
             ));
         tentacle_gpui_kit::components::panel()
-            .mb(px(32.0))
-            .p(px(24.0))
+            .p(px(PANEL))
             .child(head)
             .child(
                 div()

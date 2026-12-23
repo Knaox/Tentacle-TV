@@ -6,14 +6,13 @@
 use std::time::{Duration, Instant};
 
 use gpui::{
-    Context, EventEmitter, IntoElement, ParentElement, Render, Styled, Subscription, Window, div, prelude::*, px, rgb,
+    Context, Div, EventEmitter, IntoElement, ParentElement, Pixels, Render, Styled, Subscription, Window, div, px, rgb,
 };
 use tentacle_client::{Event, RapidAnswer, RapidCode, RapidEvent, RapidIntent, RapidQr, RapidState};
-use tentacle_gpui_kit::theme::{self, TextScale};
-use tentacle_gpui_kit::{bench, engine, t};
+use tentacle_gpui_kit::components::{Button, ButtonVariant, TitleSize, title};
+use tentacle_gpui_kit::{bench, engine, t, theme};
 
-use crate::auth::{AuthButton, AuthButtonKind, text_button};
-use crate::text::tracked;
+use crate::auth::{AuthButton, AuthFrame, actions, auth_layout, form_width, is_low};
 
 /// Ce que demande la vue à la page de connexion.
 pub enum RapidCodeEvent {
@@ -35,12 +34,13 @@ pub struct RapidCodeView {
 
 impl EventEmitter<RapidCodeEvent> for RapidCodeView {}
 
-const CODE: TextScale = theme::DISPLAY_2;
-/// Le côté d'un module du QR code, en points.
+/// Le côté d'un module du QR code, en points ; dans une fenêtre basse, un cran de moins (six pixels sur
+/// un écran Retina : il se vise encore d'un bras).
 const MODULE: f32 = 4.0;
+const MODULE_LOW: f32 = 3.0;
 
 /// « 482913 » → « 482 913 » ; « K7QF2M9H » → « K7QF-2M9H » : le code tel qu'on le recopie.
-fn spaced(code: &str) -> String {
+pub(super) fn spaced(code: &str) -> String {
     let chars: Vec<char> = code.chars().collect();
     match chars.len() {
         6 => format!(
@@ -59,11 +59,11 @@ fn spaced(code: &str) -> String {
 
 /// Le QR code : une ligne par rangée, les modules noirs consécutifs en UN rectangle ; la marge
 /// blanche (`RAPID_QR_QUIET_ZONE`) autour.
-fn qr(matrix: &RapidQr) -> impl IntoElement {
-    let quiet = tentacle_client::RAPID_QR_QUIET_ZONE as f32 * MODULE;
-    let side = f32::from(matrix.size) * MODULE;
+fn qr(matrix: &RapidQr, module: f32) -> impl IntoElement {
+    let quiet = tentacle_client::RAPID_QR_QUIET_ZONE as f32 * module;
+    let side = f32::from(matrix.size) * module;
     let rows = (0..usize::from(matrix.size)).map(|y| {
-        let mut row = div().h(px(MODULE)).w(px(side)).flex();
+        let mut row = div().h(px(module)).w(px(side)).flex();
         let mut x = 0;
         while x < usize::from(matrix.size) {
             let dark = matrix.dark(x, y);
@@ -71,7 +71,7 @@ fn qr(matrix: &RapidQr) -> impl IntoElement {
             while x < usize::from(matrix.size) && matrix.dark(x, y) == dark {
                 x += 1;
             }
-            let run = div().h_full().w(px((x - start) as f32 * MODULE));
+            let run = div().h_full().w(px((x - start) as f32 * module));
             row = row.child(if dark { run.bg(rgb(0x000000)) } else { run });
         }
         row
@@ -155,76 +155,88 @@ impl RapidCodeView {
     }
 }
 
-impl Render for RapidCodeView {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+/// Une ligne de texte sous le code (`.m`, 15).
+fn note(text: String) -> Div {
+    div()
+        .text_size(px(15.0))
+        .line_height(px(22.0))
+        .text_color(theme::palette().text_secondary)
+        .child(text)
+}
+
+impl RapidCodeView {
+    /// Le code en très grand ; à côté de son QR code, où le taper et le temps qui lui reste.
+    fn code(&self, code: &RapidCode, until: Instant, width: Pixels, low: bool) -> Div {
         let p = theme::palette();
-        let small = |text: String| {
-            div()
-                .text_size(px(14.0))
-                .line_height(px(20.0))
-                .text_color(p.text_secondary)
-                .child(text)
-        };
-        let mut block = div().flex().flex_col().items_center().gap(px(16.0));
-        block = match &self.phase {
-            Phase::Asking => block.child(small(t!("auth:connecting")).text_color(p.text_tertiary)),
-            Phase::Approved => block.child(small(t!("auth:signingIn"))),
-            Phase::Code { code, until } => {
-                let left = until.saturating_duration_since(Instant::now()).as_secs();
-                let time = format!("{}:{:02}", left / 60, left % 60);
-                block
-                    .child(small(t!("quickConnect:showCode")).text_center())
-                    .child(
-                        div()
-                            .relative()
-                            .children(bench::probe("auth.rapid.code"))
-                            .child(tracked(
-                                spaced(&code.code).into(),
-                                CODE,
-                                CODE.size * 0.2,
-                                p.text_primary,
-                                window,
-                            )),
-                    )
-                    .children(
-                        code.server_name
-                            .clone()
-                            .map(|name| small(name).text_color(p.text_tertiary)),
-                    )
+        let left = until.saturating_duration_since(Instant::now()).as_secs();
+        let time = format!("{}:{:02}", left / 60, left % 60);
+        let quiet = |text: String| note(text).text_color(p.text_tertiary);
+        let says = div()
+            .flex_1()
+            .min_w_0()
+            .flex()
+            .flex_col()
+            .gap(px(8.0))
+            .child(note(t!("mue:enter.typeCodeHint")))
+            .children(code.qr.as_ref().filter(|_| !low).map(|_| quiet(t!("mue:enter.scan"))))
+            .children((code.via == tentacle_client::RapidVia::Relay).then(|| quiet(t!("quickConnect:relayNote"))))
+            .children(code.server_name.clone().filter(|_| !low).map(quiet))
+            .child(quiet(t!("quickConnect:expiresIn", time = time)));
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(18.0))
+            .child(
+                div().relative().children(bench::probe("auth.rapid.code")).child(
+                    title(spaced(&code.code), TitleSize::D0)
+                        .max_width(width)
+                        .color(p.accent),
+                ),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_start()
+                    .gap(px(20.0))
                     .children(code.qr.as_ref().map(|matrix| {
                         div()
-                            .flex()
-                            .flex_col()
-                            .items_center()
-                            .gap(px(8.0))
-                            .child(qr(matrix))
-                            .child(
-                                small(t!("quickConnect:showQr"))
-                                    .text_center()
-                                    .text_color(p.text_tertiary),
-                            )
+                            .flex_none()
+                            .child(qr(matrix, if low { MODULE_LOW } else { MODULE }))
                     }))
-                    .when(code.via == tentacle_client::RapidVia::Relay, |block| {
-                        block.child(
-                            small(t!("quickConnect:relayNote"))
-                                .text_center()
-                                .text_color(p.text_tertiary),
-                        )
-                    })
-                    .child(small(t!("quickConnect:expiresIn", time = time)).text_color(p.text_tertiary))
-            }
-            Phase::Said(text) => block.child(small(text.clone()).text_center()).child(
-                AuthButton::new("auth.rapid.new-code", t!("quickConnect:newCode"))
-                    .kind(AuthButtonKind::Secondary)
-                    .on_click(cx.listener(|view, _, _, cx| view.start(cx))),
-            ),
+                    .child(says),
+            )
+    }
+}
+
+impl Render for RapidCodeView {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let width = form_width(window);
+        let low = is_low(window);
+        let body = match &self.phase {
+            Phase::Asking => note(t!("auth:connecting")),
+            Phase::Approved => note(t!("auth:signingIn")),
+            Phase::Code { code, until } => self.code(code, *until, width, low),
+            Phase::Said(text) => note(text.clone()),
         };
-        block.child(text_button(
-            "auth.rapid.use-password",
-            t!("quickConnect:usePassword"),
-            None,
-            cx.listener(|_, _, _, cx| cx.emit(RapidCodeEvent::UsePassword)),
-        ))
+        let again = matches!(self.phase, Phase::Said(_)).then(|| {
+            AuthButton::new("auth.rapid.new-code", t!("quickConnect:newCode"))
+                .on_click(cx.listener(|view, _, _, cx| view.start(cx)))
+        });
+        let back = Button::new("auth.rapid.use-password", t!("mue:enter.backToPassword"))
+            .variant(ButtonVariant::Soft)
+            .on_click(cx.listener(|_, _, _, cx| cx.emit(RapidCodeEvent::UsePassword)));
+        auth_layout(
+            AuthFrame {
+                key: "rapid",
+                title: t!("mue:enter.typeCode").into(),
+                subtitle: None,
+                header: None,
+                body: body.into_any_element(),
+                footer: Some(actions().children(again).child(back).into_any_element()),
+            },
+            window,
+            cx,
+        )
     }
 }
 

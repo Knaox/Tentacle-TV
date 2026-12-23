@@ -1,4 +1,4 @@
-//! L'AFFICHE (`FamilyInvitationPoster.tsx`, 440) : le visage de l'hôte (64, le badge « famille »),
+//! L'AFFICHE (`FamilyInvitationPoster.tsx`, 440) : le visage de l'hôte (88, le badge « famille »),
 //! « X vous invite à rejoindre sa famille », la date de fin ; ce qu'accepter implique (son profil sur
 //! les appareils de X, sans mot de passe sauf code PIN ; quitter à tout moment) ; « Accepter »,
 //! puis « Refuser » et « Plus tard ». Fermer sans répondre vaut « Plus tard » (la remise de 24 h,
@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use gpui::{AppContext, Context, IntoElement, ParentElement, Render, Styled, Window, div, px};
 use serde_json::{Value, json};
 use tentacle_client::{FamilyIntent, FamilyServerIntent};
-use tentacle_gpui_kit::components::{Button, ButtonVariant, modal, toast};
+use tentacle_gpui_kit::components::{Button, ButtonVariant, TitleSize, modal, title, toast};
 use tentacle_gpui_kit::{Icon, engine, icon, t, theme};
 
 pub struct Poster {
@@ -112,23 +112,23 @@ impl Poster {
             .map_or_else(|| "?".to_owned(), |first| first.to_uppercase().collect());
         let round = match crate::profiles::offer::photo_of(&self.owner_id, cx) {
             Some(url) => div()
-                .size(px(64.0))
+                .size(px(88.0))
                 .rounded(theme::RADIUS_PILL)
                 .overflow_hidden()
                 .child(
                     tentacle_gpui_kit::images::ImageBox::new("family-poster-face", Some(url))
-                        .display_size(gpui::size(px(64.0), px(64.0)))
-                        .rounded(px(32.0))
+                        .display_size(gpui::size(px(88.0), px(88.0)))
+                        .rounded(px(44.0))
                         .eager(),
                 ),
             None => div()
-                .size(px(64.0))
+                .size(px(88.0))
                 .flex()
                 .items_center()
                 .justify_center()
                 .rounded(theme::RADIUS_PILL)
                 .bg(p.accent_soft)
-                .text_size(px(26.0))
+                .text_size(px(36.0))
                 .font_weight(theme::WEIGHT_BOLD)
                 .text_color(p.accent)
                 .child(initial),
@@ -176,18 +176,17 @@ impl Render for Poster {
                     .items_center()
                     .child(self.face(cx))
                     .child(
-                        div()
-                            .mt(px(16.0))
-                            .text_size(px(18.0))
-                            .font_weight(theme::WEIGHT_SEMIBOLD)
-                            .text_color(p.text_primary)
-                            .text_center()
-                            .child(t!("family:poster.title", owner = owner.clone())),
+                        div().mt(px(18.0)).text_center().child(
+                            title(t!("family:poster.title", owner = owner.clone()), TitleSize::D2)
+                                .max_width(px(384.0))
+                                .lines(4)
+                                .color(p.text_primary),
+                        ),
                     )
                     .child(
                         div()
-                            .mt(px(4.0))
-                            .text_size(px(12.0))
+                            .mt(px(10.0))
+                            .text_size(px(14.0))
                             .text_color(p.text_tertiary)
                             .child(t!("familyWeb:poster.expires", date = self.expires.clone())),
                     ),
@@ -198,8 +197,8 @@ impl Render for Poster {
                     .flex()
                     .flex_col()
                     .gap(px(12.0))
-                    .rounded(theme::RADIUS_XL)
-                    .bg(p.surface_2)
+                    .rounded(px(15.0))
+                    .bg(p.fill_subtle)
                     .p(px(16.0))
                     .child(point(Icon::Television, t!("family:poster.profile", owner = owner)))
                     .child(point(Icon::DoorOpen, t!("family:poster.leave"))),
@@ -207,7 +206,7 @@ impl Render for Poster {
             .children(self.error.clone().map(|error| {
                 div()
                     .mt(px(16.0))
-                    .rounded(theme::RADIUS_MD)
+                    .rounded(px(14.0))
                     .bg(p.status_error_bg)
                     .px(px(12.0))
                     .py(px(8.0))

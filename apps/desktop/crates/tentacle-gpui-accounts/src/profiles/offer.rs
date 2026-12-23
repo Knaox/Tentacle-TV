@@ -39,6 +39,8 @@ pub struct ProfileOffer {
     /// La photo de chaque profil de la liste (identifiant → adresse), pour les ronds de
     /// Réglages › Famille (`ProfileRow` → `FamilyAvatar`).
     pub photos: Vec<(String, String)>,
+    /// Tous les profils, si l'on peut en changer (les visages du menu du compte).
+    pub tiles: Vec<super::model::Tile>,
     /// La tuile du profil en cours (son rond dans les Réglages d'Octave).
     pub current_tile: Option<super::model::Tile>,
     /// « Gérer les profils » s'offre ici (`manageTarget`).
@@ -97,6 +99,7 @@ fn follow(cx: &mut App) {
     offers.offer = None;
     // Un autre compte (ou personne) : la photo d'avant n'est plus la sienne.
     face::publish(None, false, cx);
+    face::publish_others(&[], cx);
     // La langue du compte, une fois par lancement (`fetchInterfaceLanguage`).
     if key.is_some() {
         crate::auth::account_language::pull_once(cx);
@@ -182,6 +185,7 @@ pub fn refresh(cx: &mut App) {
                 offers.offer = read.clone();
                 let profile_session = read.as_ref().is_some_and(|offer| offer.profile_session);
                 face::publish(read.as_ref().and_then(|offer| offer.face.as_ref()), profile_session, cx);
+                face::publish_others(read.as_ref().map_or(&[], |offer| &offer.tiles), cx);
                 cx.refresh_windows();
                 // L'invitation unique de la galerie (un compte sans photo, une fois par appareil).
                 if let Some(offer) = read.filter(|offer| !offer.profile_session) {
@@ -229,6 +233,11 @@ async fn read(client: tentacle_client::Client, mode: Mode, user: String) -> Opti
             // `personalColorOf` : la famille à montrer, c'est « Qui regarde ? » qui se pose.
             face: current.map(|tile| Face::of(tile, profile_session || setting.picker_required)),
             photos: photos.clone(),
+            tiles: if setting.picker_required && enough {
+                listing.tiles.clone()
+            } else {
+                Vec::new()
+            },
             current_tile: current.cloned(),
             manages: listing.manager.is_some(),
         },
@@ -249,6 +258,7 @@ async fn read(client: tentacle_client::Client, mode: Mode, user: String) -> Opti
             // En direct, les comptes de l'appareil tiennent lieu de famille dès qu'ils sont deux.
             face: current.map(|tile| Face::of(tile, enough)),
             photos: photos.clone(),
+            tiles: if enough { listing.tiles.clone() } else { Vec::new() },
             current_tile: current.cloned(),
             manages: listing.manager.is_some(),
         },

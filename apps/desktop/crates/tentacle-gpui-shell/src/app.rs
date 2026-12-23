@@ -67,7 +67,7 @@ pub(crate) fn build_page(window: &mut Window, cx: &mut App) -> Entity<PageHost> 
     let page: AnyView = match route::build_page(window, cx) {
         Some(page) => page,
         // Une adresse qu'aucune zone ne connaît : la page introuvable de la référence.
-        None => cx.new(|_| crate::not_found::NotFound).into(),
+        None => cx.new(|cx| crate::not_found::NotFound::new(cx)).into(),
     };
     PageHost::new(page, cx)
 }

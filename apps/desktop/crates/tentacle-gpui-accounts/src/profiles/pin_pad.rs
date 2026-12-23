@@ -1,57 +1,63 @@
-//! `ProfilePinPad.tsx` : le pavé du code d'un profil — son rond (96), son nom, l'état, les quatre
-//! points, les touches. Les chiffres se tapent aussi au clavier (la vue les écoute).
-use gpui::{
-    Animation, AnimationExt, App, ClickEvent, CursorStyle, IntoElement, ParentElement, SharedString, Styled, Window,
-    div, prelude::*, px,
-};
+//! LE CODE PIN d'un profil : son portrait sur la moitié gauche ; à droite, aux couleurs du portrait, son
+//! nom, l'état, les quatre points et les touches. Les chiffres se tapent aussi au clavier (la vue les
+//! écoute). La règle des quatre chiffres, les essais et le blocage sont au moteur.
 use std::time::Duration;
+
+use gpui::{
+    Animation, AnimationExt, AnyElement, App, ClickEvent, CursorStyle, Div, IntoElement, ParentElement, SharedString,
+    Styled, Window, div, linear_color_stop, linear_gradient, prelude::*, px,
+};
 use tentacle_client::{PinEntry, PinPhase};
-use tentacle_gpui_kit::theme::{self, TextScale};
+use tentacle_gpui_kit::components::{TitleSize, Titled, title};
+use tentacle_gpui_kit::theme::{self, Scope, TextScale, TextScaleExt};
 use tentacle_gpui_kit::{Icon, bench, icon, t};
 
-use super::avatar::family_avatar;
 use super::model::Tile;
-use crate::text::tracked_title;
+use super::portrait::{Room, portrait, skin_of};
 
 /// `FAMILY_PIN_LENGTH`.
 const PIN_LENGTH: usize = 4;
-/// `h2.text-2xl.font-bold.tracking-tight` : Bricolage 24 / 32, 700, −0,025 em.
-const NAME: TextScale = TextScale {
-    weight: Some(theme::WEIGHT_BOLD),
-    // Un `h2` : la police des titres.
-    display: true,
-    tracking_em: -0.025,
-    ..theme::TEXT_2XL
+/// `.keys` : des ronds de 74, écartés de 12 ; `font: 600 27px var(--disp)`.
+const KEY: f32 = 74.0;
+const DIGIT: TextScale = TextScale {
+    size: px(27.0),
+    line_height: px(32.0),
+    weight: Some(theme::WEIGHT_SEMIBOLD),
+    display: false,
+    tracking_em: 0.0,
 };
 
-type Press = Box<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
+pub type Press = Box<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
 
-/// Une touche : rond de 56, `--surface-2` (survol `--surface-3`), 20 / 600.
-fn key(id: SharedString, content: impl IntoElement, disabled: bool, on_press: Press) -> impl IntoElement {
+/// Une touche. `tip` : ce qu'elle fait, quand elle ne porte qu'un dessin.
+fn key(id: SharedString, content: AnyElement, tip: Option<String>, disabled: bool, on_press: Press) -> AnyElement {
     let p = theme::palette();
     let base = div()
         .id(id.clone())
         .relative()
         .children(bench::probe(id.to_string()))
-        .size(px(56.0))
+        .size(px(KEY))
         .flex()
         .items_center()
         .justify_center()
         .rounded(theme::RADIUS_PILL)
-        .bg(p.surface_2)
+        .bg(p.fill_medium)
         .text_color(p.text_primary)
-        .text_size(px(20.0))
-        .line_height(px(28.0))
-        .font_weight(theme::WEIGHT_SEMIBOLD)
-        .child(content);
+        .text_scale(DIGIT)
+        .child(content)
+        .when_some(tip, |key, tip| key.title(tip));
     if disabled {
-        return base.opacity(0.4).cursor(CursorStyle::OperationNotAllowed);
+        return base
+            .opacity(0.4)
+            .cursor(CursorStyle::OperationNotAllowed)
+            .into_any_element();
     }
-    let pressed = 56.0 * theme::PRESS_SCALE;
+    let pressed = KEY * theme::PRESS_SCALE;
     base.cursor_pointer()
-        .hover(|style| style.bg(p.surface_3))
-        .active(move |style| style.size(px(pressed)).m(px((56.0 - pressed) / 2.0)))
+        .hover(|style| style.bg(p.surface_4))
+        .active(move |style| style.size(px(pressed)).m(px((KEY - pressed) / 2.0)))
         .on_click(on_press)
+        .into_any_element()
 }
 
 /// `@keyframes shake` : l'écart horizontal à l'instant `t` (0 à 1). La courbe du CSS
@@ -87,88 +93,173 @@ pub struct PinPadProps<'a> {
     pub refusals: usize,
 }
 
-/// Le pavé ; `on_digit(chiffre)` et `on_erase` reviennent à la vue.
-pub fn pin_pad(
+/// Les touches, dans l'ordre du pavé ; `on_digit` suit le même.
+pub const DIGITS: [&str; 10] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
+
+/// L'écran entier : le portrait, le pavé.
+pub fn pin_screen(
     props: PinPadProps<'_>,
-    on_digit: impl Fn(&'static str) -> Press,
+    on_digit: Vec<Press>,
     on_erase: Press,
+    on_back: Press,
     window: &mut Window,
-) -> impl IntoElement {
-    let p = theme::palette();
-    let entry = props.entry;
-    let typed = entry.digits.chars().count();
-    let busy = matches!(entry.phase, PinPhase::Checking | PinPhase::Locked);
-    let refused = matches!(entry.phase, PinPhase::Wrong | PinPhase::Locked);
-    let status: SharedString = props.message.unwrap_or_else(|| {
-        if entry.phase == PinPhase::Checking {
+    cx: &mut App,
+) -> Div {
+    let viewport = window.viewport_size();
+    let half = (viewport.width / 2.0).round();
+    let room = Room {
+        // La moitié de la fenêtre, recadrée ; jamais étirée dans une fenêtre très large.
+        picture: half.min(viewport.height * 1.25),
+        height: viewport.height,
+        column: half.min(viewport.height),
+    };
+    let picture = portrait(props.tile, room, "pin", window, cx);
+    let skin = skin_of(props.tile);
+    div()
+        .absolute()
+        .inset_0()
+        .child(
+            div()
+                .absolute()
+                .left_0()
+                .top_0()
+                .bottom_0()
+                .w(half)
+                .overflow_hidden()
+                .child(picture),
+        )
+        .child(
+            div()
+                .absolute()
+                .left(half)
+                .right_0()
+                .top_0()
+                .bottom_0()
+                .child(theme::scoped(Scope::Film(skin), move || {
+                    pad(props, half - px(48.0), on_digit, on_erase, on_back)
+                })),
+        )
+}
+
+/// Ce que l'écran dit : le message du moteur, la vérification, combien de chiffres, ou l'invite.
+fn status(message: Option<SharedString>, phase: PinPhase, typed: usize) -> SharedString {
+    message.unwrap_or_else(|| {
+        if phase == PinPhase::Checking {
             t!("profilePicker:pin.checking").into()
         } else if typed > 0 {
             t!("profilePicker:pin.progress", count = typed).into()
         } else {
             t!("profilePicker:pin.prompt").into()
         }
-    });
-    let dots = div()
-        .mt(px(20.0))
+    })
+}
+
+fn dots(typed: usize, wrong: bool, refusals: usize) -> AnyElement {
+    let p = theme::palette();
+    let row = div()
         .relative()
         .flex()
         .gap(px(16.0))
         .children((0..PIN_LENGTH).map(|index| {
-            // Un point : le cerne (`inset 0 0 0 1.5px var(--fill-strong)`), plein une fois tapé.
-            div()
-                .size(px(14.0))
-                .rounded(theme::RADIUS_PILL)
-                .border(px(1.5))
-                .border_color(p.fill_strong)
-                .when(index < typed, |dot| dot.bg(p.text_primary).border_color(p.text_primary))
+            div().size(px(16.0)).rounded(theme::RADIUS_PILL).border_2().map(|dot| {
+                if index < typed {
+                    dot.bg(p.accent).border_color(p.accent)
+                } else if wrong {
+                    dot.border_color(p.status_error_fg)
+                } else {
+                    dot.border_color(p.text_tertiary)
+                }
+            })
         }));
-    let dots = if entry.phase == PinPhase::Wrong {
-        dots.with_animation(
-            ("pin-shake", props.refusals),
-            // `animate-shake` : 0,42 s.
-            Animation::new(Duration::from_millis(420)),
-            |dots, t| dots.left(px(shake_offset(t, theme::cubic_bezier(0.36, 0.07, 0.19, 0.97)))),
-        )
-        .into_any_element()
-    } else {
-        dots.into_any_element()
-    };
-    let digits = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
-    let mut keys = div().mt(px(28.0)).grid().grid_cols(3).gap(px(12.0));
-    for digit in digits {
-        keys = keys.child(key(format!("pin.key.{digit}").into(), digit, busy, on_digit(digit)));
+    if !wrong || tentacle_gpui_kit::device::reduced_motion() {
+        return row.into_any_element();
     }
-    keys = keys
-        .child(div().size(px(56.0)))
-        .child(key("pin.key.0".into(), "0", busy, on_digit("0")))
+    row.with_animation(
+        ("pin-shake", refusals),
+        // `animate-shake` : 0,42 s.
+        Animation::new(Duration::from_millis(420)),
+        |row, t| row.left(px(shake_offset(t, theme::cubic_bezier(0.36, 0.07, 0.19, 0.97)))),
+    )
+    .into_any_element()
+}
+
+/// La moitié droite. À construire dans la portée des couleurs du portrait.
+fn pad(props: PinPadProps<'_>, width: gpui::Pixels, on_digit: Vec<Press>, on_erase: Press, on_back: Press) -> Div {
+    let p = theme::palette();
+    let entry = props.entry;
+    let typed = entry.digits.chars().count();
+    let busy = matches!(entry.phase, PinPhase::Checking | PinPhase::Locked);
+    let refused = matches!(entry.phase, PinPhase::Wrong | PinPhase::Locked);
+    let glyph = |which: Icon| icon(which, px(26.0), p.text_primary).into_any_element();
+    let mut digits: Vec<AnyElement> = DIGITS
+        .into_iter()
+        .zip(on_digit)
+        .map(|(digit, press)| {
+            let id = SharedString::from(format!("pin.key.{digit}"));
+            key(id, digit.into_any_element(), None, busy, press)
+        })
+        .collect();
+    // Le 0 est au pied, entre les deux gestes.
+    let zero = digits.pop();
+    let keys = div()
+        .grid()
+        .grid_cols(3)
+        .gap(px(12.0))
+        .children(digits)
+        // Revenir reste possible pendant un blocage.
+        .child(key(
+            "profiles.back".into(),
+            glyph(Icon::ArrowLeft),
+            Some(t!("profilePicker:pin.back")),
+            false,
+            on_back,
+        ))
+        .children(zero)
         .child(key(
             "pin.key.erase".into(),
-            icon(Icon::Backspace, px(20.0), p.text_primary),
+            glyph(Icon::Backspace),
+            Some(t!("profilePicker:pin.erase")),
             busy || typed == 0,
             on_erase,
         ));
     div()
+        .size_full()
+        .bg(linear_gradient(
+            215.0,
+            linear_color_stop(p.surface_2, 0.0),
+            linear_color_stop(p.surface_0, 0.7),
+        ))
+        .text_color(p.text_primary)
         .flex()
         .flex_col()
         .items_center()
-        .child(family_avatar(props.tile, px(96.0), "pin"))
-        .child(div().mt(px(20.0)).child(tracked_title(
-            props.tile.name.clone(),
-            NAME,
-            p.text_primary,
-            px(480.0),
-            window,
-        )))
+        .justify_center()
+        .gap(px(26.0))
         .child(
             div()
-                .mt(px(8.0))
-                .min_h(px(20.0))
-                .text_size(px(14.0))
-                .line_height(px(20.0))
-                .text_color(if refused { p.status_error_fg } else { p.text_tertiary })
-                .child(status),
+                .flex()
+                .flex_col()
+                .items_center()
+                .gap(px(8.0))
+                .child(
+                    div().w(width).text_center().child(
+                        title(props.tile.name.clone(), TitleSize::D1)
+                            .max_width(width)
+                            .color(p.text_primary),
+                    ),
+                )
+                .child(
+                    div()
+                        .min_h(px(24.0))
+                        .max_w(px(380.0))
+                        .text_center()
+                        .text_size(px(16.0))
+                        .line_height(px(24.0))
+                        .text_color(if refused { p.status_error_fg } else { p.text_secondary })
+                        .child(status(props.message, entry.phase, typed)),
+                ),
         )
-        .child(dots)
+        .child(dots(typed, refused, props.refusals))
         .child(keys)
 }
 

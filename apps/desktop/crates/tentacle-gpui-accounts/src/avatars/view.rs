@@ -1,85 +1,53 @@
 //! Le RENDU de la galerie. Mesures relevées (1440 × 900, feuille de 880) : en-tête (24 de côté,
-//! 20 en haut, 16 en bas, titre 18 / 600) ; corps défilant de 504 au plus (`min(56vh, 560px)`),
-//! sections à 16, titres 11 en capitales (0,12 em), grille de cases de 96 (4 d'écart) ; pied
+//! 20 en haut, 16 en bas, titre à l'affiche) ; corps défilant de 504 au plus (`min(56vh, 560px)`),
+//! sections à 18, grille de cases de 96 (4 d'écart) ; pied
 //! (récit du personnage, « Pas maintenant » / « Annuler », « Choisir … »).
 use gpui::{Context, Div, IntoElement, ParentElement, Render, SharedString, Styled, Window, div, prelude::*, px};
 use tentacle_client::{AvatarCharacter, AvatarTroupe};
-use tentacle_gpui_kit::components::modal;
+use tentacle_gpui_kit::components::{ButtonSize, ButtonVariant, IconButton, TitleSize, Tone, cap, modal, tag, title};
 use tentacle_gpui_kit::engine::Loadable;
-use tentacle_gpui_kit::theme::{self, TextScale};
-use tentacle_gpui_kit::{Icon, bench, i18n, icon, t};
+use tentacle_gpui_kit::{Icon, i18n, t, theme};
 
 use super::gallery::{Gallery, GalleryMode};
 use super::tile::{Lifted, TileProps, avatar_tile, upload_tile};
 use crate::profiles::stop_color;
-use crate::text::{tracked, tracked_title};
 
 /// La largeur du contenu d'une feuille de 880 (24 de marge) et le pas d'une case.
 const CELL: f32 = 96.0;
 const GAP: f32 = 4.0;
-/// `text-[11px] font-semibold uppercase tracking-[0.12em]`.
-const SECTION: TextScale = TextScale {
-    size: px(11.0),
-    line_height: px(16.5),
-    weight: Some(theme::WEIGHT_SEMIBOLD),
-    display: false,
-    tracking_em: 0.12,
-};
-
-fn section(title: String, columns: u16, cells: Vec<gpui::AnyElement>, window: &mut Window) -> Div {
-    let p = theme::palette();
-    div()
-        .mb(px(16.0))
-        .child(div().mb(px(4.0)).child(tracked(
-            title.to_uppercase().into(),
-            SECTION,
-            px(11.0 * 0.12),
-            p.text_quaternary,
-            window,
-        )))
-        .child(
-            div()
-                .grid()
-                .grid_cols(columns)
-                .gap(px(GAP))
-                .children(cells.into_iter().map(|cell| div().flex().justify_center().child(cell))),
-        )
+fn section(name: String, columns: u16, cells: Vec<gpui::AnyElement>) -> Div {
+    div().mb(px(18.0)).child(div().mb(px(6.0)).child(cap(name))).child(
+        div()
+            .grid()
+            .grid_cols(columns)
+            .gap(px(GAP))
+            .children(cells.into_iter().map(|cell| div().flex().justify_center().child(cell))),
+    )
 }
 
 impl Gallery {
-    fn header(&self, window: &mut Window) -> Div {
+    fn header(&self) -> Div {
         let p = theme::palette();
         let invite = self.mode == GalleryMode::Invite;
-        let title = if invite {
+        let heading = if invite {
             t!("avatars:invite.title")
         } else {
             t!("avatars:title")
         };
         let subtitle = div()
-            .mt(px(4.0))
+            .mt(px(8.0))
             .flex()
             .items_center()
-            .text_size(px(14.0))
-            .line_height(px(20.0))
-            .text_color(p.text_tertiary);
+            .text_size(px(15.0))
+            .line_height(px(22.0))
+            .text_color(p.text_secondary);
         let subtitle = if invite {
             subtitle
                 .child(
-                    // `chip chip-accent mr-2` : « Nouveau ».
                     div()
                         .mr(px(8.0))
-                        .h(px(24.0))
-                        .px(px(8.0))
-                        .flex()
                         .flex_none()
-                        .items_center()
-                        .rounded(theme::RADIUS_SM)
-                        .bg(p.accent_soft)
-                        .text_color(p.accent)
-                        .text_size(px(12.0))
-                        .line_height(px(12.0))
-                        .font_weight(theme::WEIGHT_SEMIBOLD)
-                        .child(t!("avatars:invite.eyebrow")),
+                        .child(tag(t!("avatars:invite.eyebrow"), Tone::Key)),
                 )
                 .child(
                     div()
@@ -104,32 +72,13 @@ impl Gallery {
                 div()
                     .min_w_0()
                     .flex_1()
-                    .child(tracked_title(
-                        title,
-                        theme::HEADING_3,
-                        p.text_primary,
-                        px(700.0),
-                        window,
-                    ))
+                    .child(title(heading, TitleSize::D2).max_width(px(700.0)).color(p.text_primary))
                     .child(subtitle),
             )
             .child(
-                // `icon-btn -mr-2 -mt-1 h-9 w-9` : 36, la croix de 20.
-                div()
-                    .id("avatars.close")
-                    .relative()
-                    .children(bench::probe("avatars.close"))
-                    .mt(px(-4.0))
-                    .mr(px(-8.0))
-                    .size(px(36.0))
-                    .flex()
-                    .flex_none()
-                    .items_center()
-                    .justify_center()
-                    .rounded(theme::RADIUS_PILL)
-                    .cursor_pointer()
-                    .hover(|style| style.bg(p.fill_soft))
-                    .child(icon(Icon::X, px(20.0), p.text_secondary))
+                IconButton::new("avatars.close", Icon::X)
+                    .variant(ButtonVariant::Soft)
+                    .size(ButtonSize::Small)
                     .on_click(|_, _, cx| modal::close(cx)),
             )
     }
@@ -149,7 +98,6 @@ impl Gallery {
             t!("avatars:yourPhoto"),
             columns,
             vec![upload.into_any_element()],
-            window,
         ));
         for collection in troupe.collections {
             let cells = troupe
@@ -159,7 +107,7 @@ impl Gallery {
                 .map(|character| self.tile(character, cx))
                 .collect();
             let title = i18n::tr(&format!("avatars:collections.{collection}"));
-            body = body.child(section(title, columns, cells, window));
+            body = body.child(section(title, columns, cells));
         }
         body
     }
@@ -224,7 +172,7 @@ impl Render for Gallery {
         div()
             .flex()
             .flex_col()
-            .child(self.header(window))
+            .child(self.header())
             .child(
                 div()
                     .relative()
