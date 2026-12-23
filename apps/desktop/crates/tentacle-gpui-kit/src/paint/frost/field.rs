@@ -2,6 +2,7 @@
 //! fenêtre, comme un grand flou la donnerait, et la teinte posée par-dessus.
 use gpui::Rgba;
 
+use crate::paint::scene_veil::{BOTTOM, EDGE, LEFT};
 use crate::ribbon::{ACROSS, Matter, ROWS};
 use crate::theme::oklch::{contrast, over};
 
@@ -72,12 +73,6 @@ fn ramp(stops: &[(f32, f32)], at: f32) -> f32 {
     }
     last.1
 }
-
-/// Les voiles d'une scène (`.art::after`) : le bord de la page se souvient du thème ; la gauche et le bas
-/// s'enfoncent dans la page.
-const EDGE: [(f32, f32); 3] = [(0.0, 0.72), (0.16, 0.5), (0.34, 0.0)];
-const LEFT: [(f32, f32); 4] = [(0.0, 0.3), (0.17, 0.58), (0.34, 0.46), (0.64, 0.0)];
-const BOTTOM: [(f32, f32); 4] = [(0.02, 1.0), (0.2, 0.8), (0.42, 0.28), (0.64, 0.0)];
 
 /// La scène d'un film en ce point, sur `page` (l'aplat et ses lumières). `y` : dans la scène, qui
 /// défile avec la page — passé 1, il n'y a plus que la page.

@@ -1,19 +1,27 @@
 //! LES VOILES D'UNE SCÈNE (`.art::after`, `.art.pos::after` de la maquette) : des dégradés droits à la
 //! couleur VIVANTE de la page, qui fondent l'image dedans. Repeints à chaque image en quelques
 //! rectangles : ils suivent le passage d'une peau à l'autre, sans texture à recalculer.
+//!
+//! ```ignore
+//! let text = scene_veil::TextHeight::default();                       // gardée par la page
+//! scène.child(image).child(scene_veil::scene(text.clone()))           // `poster` : l'affiche fait la scène
+//!      .child(contenu.relative().child(scene_veil::measure(&text)))   // le voile du bas monte avec le texte
+//! ```
+//! Une plaque posée sur la scène (`frost`) lit les mêmes arrêts : les changer ici, c'est les changer là-bas.
 use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{Bounds, Pixels, Rgba, Window, canvas, fill, linear_color_stop, linear_gradient, point, prelude::*, px};
-use tentacle_gpui_kit::theme::{self, FilmMode, live, oklch::oklch};
+
+use crate::theme::{self, live};
 
 /// Un arrêt : sa place (0 → 1), son opacité.
-type Stop = (f32, f32);
+pub(super) type Stop = (f32, f32);
 
 /// Le bord gauche se souvient du thème ; la gauche et le bas s'enfoncent dans la page.
-const EDGE: [Stop; 3] = [(0.0, 0.72), (0.16, 0.5), (0.34, 0.0)];
-const LEFT: [Stop; 4] = [(0.0, 0.3), (0.17, 0.58), (0.34, 0.46), (0.64, 0.0)];
-const BOTTOM: [Stop; 4] = [(0.02, 1.0), (0.2, 0.8), (0.42, 0.28), (0.64, 0.0)];
+pub(super) const EDGE: [Stop; 3] = [(0.0, 0.72), (0.16, 0.5), (0.34, 0.0)];
+pub(super) const LEFT: [Stop; 4] = [(0.0, 0.3), (0.17, 0.58), (0.34, 0.46), (0.64, 0.0)];
+pub(super) const BOTTOM: [Stop; 4] = [(0.02, 1.0), (0.2, 0.8), (0.42, 0.28), (0.64, 0.0)];
 /// L'affiche qui fait la scène : elle sort du noir par la gauche.
 const POSTER_LEFT: [Stop; 3] = [(0.0, 1.0), (0.24, 0.72), (0.66, 0.0)];
 const POSTER_BOTTOM: [Stop; 3] = [(0.03, 1.0), (0.22, 0.7), (0.52, 0.0)];
@@ -62,17 +70,6 @@ pub fn measure(text: &TextHeight) -> impl IntoElement + use<> {
     .size_full()
 }
 
-/// Le bord de la page du côté de la colonne (`--edge`) : le violet du thème, sauf si le film prend tout.
-fn edge(page: Rgba) -> Rgba {
-    match (live::film(), live::film_mode()) {
-        (Some(_), FilmMode::Keep | FilmMode::Blend) => {
-            let theme = live::theme();
-            oklch(0.2, (theme.chroma * 1.25).min(0.1), theme.hue, 1.0)
-        }
-        _ => page,
-    }
-}
-
 /// Peint un dégradé d'une seule couleur, d'opacité variable, tronçon par tronçon.
 fn paint(bounds: Bounds<Pixels>, color: Rgba, stops: &[Stop], way: Way, window: &mut Window) {
     let scale = window.scale_factor();
@@ -104,7 +101,8 @@ fn paint(bounds: Bounds<Pixels>, color: Rgba, stops: &[Stop], way: Way, window: 
 /// Les voiles d'un décor plein cadre.
 pub fn scene(text: TextHeight) -> impl IntoElement {
     let page = theme::palette().surface_0;
-    let edge = edge(page);
+    // Le bord de la page du côté de la colonne (`--edge`) : le violet du thème, sauf si le film prend tout.
+    let edge = live::edge();
     canvas(
         |_, _, _| (),
         move |bounds, (), window, _| {

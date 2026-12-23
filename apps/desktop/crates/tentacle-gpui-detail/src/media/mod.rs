@@ -67,7 +67,7 @@ pub struct MediaPage {
     scroll: ScrollHandle,
     pub(crate) cast: strip::Strip, // la rangée du générique
     /// La hauteur du texte de la scène : son voile en dépend.
-    pub(crate) text_height: crate::paint::veil::TextHeight,
+    pub(crate) text_height: tentacle_gpui_kit::paint::scene_veil::TextHeight,
     /// La distribution entière est dépliée.
     pub(crate) cast_open: bool,
     /// La rangée « Images ».
