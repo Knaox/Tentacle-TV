@@ -19,8 +19,13 @@
 //!
 //! Plusieurs sources à la fois (un PiP et de la musique) : le plus fort des deux l'emporte.
 
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
 /// Ce que l'app tient du système. L'ordre est celui de la force : `Display` contient `System`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, rename = "KeepAwakeHold")]
 pub enum Hold {
     /// Rien : l'écran s'éteint et le système s'endort à leurs délais.
     Nothing,
@@ -31,7 +36,9 @@ pub enum Hold {
 }
 
 /// Ce que fait une source de lecture.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
+#[ts(export, rename = "KeepAwakeActivity")]
 pub enum Activity {
     /// Rien d'ouvert, lecture arrêtée ou en échec.
     Stopped,
@@ -42,7 +49,8 @@ pub enum Activity {
 }
 
 /// Une source de lecture : a-t-elle une image, que fait-elle.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export, rename = "KeepAwakeSource")]
 pub struct Source {
     pub picture: bool,
     pub activity: Activity,

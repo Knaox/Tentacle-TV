@@ -5,6 +5,7 @@
 //! Un champ absent est ABSENT, jamais `null`.
 
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 
 use super::types::ProblemValue;
 use crate::playback::device::PlaybackRefusal;
@@ -15,8 +16,9 @@ use crate::playback::recovery::{
 /// `Reachability` : la sonde des serveurs au moment de l'échec — `backend` (le serveur Tentacle ne
 /// répond pas), `jellyfin` (lui répond, pas Jellyfin derrière), `network` (l'appareil n'a pas de
 /// réseau), `timeout` (rien n'arrive à temps).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
+#[ts(export, rename = "ProblemReachability")]
 pub enum Reachability {
     Ok,
     Backend,
@@ -26,8 +28,9 @@ pub enum Reachability {
 }
 
 /// `RawProblem` : l'échec, son contexte de lecture et ce que les sondes en disent.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
+#[ts(export, optional_fields)]
 pub struct RawProblem {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub status: Option<f64>,
@@ -93,8 +96,9 @@ impl From<PlaybackRawProblem> for RawProblem {
 }
 
 /// La forme du flux (`stream` des faits).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
+#[ts(export, rename = "ProblemStreamForm")]
 pub enum StreamForm {
     Direct,
     Transcode,
@@ -102,8 +106,9 @@ pub enum StreamForm {
 }
 
 /// `ProblemFacts` : ce qu'on sait de l'échec quand il arrive — les lignes de « Détails ».
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
+#[ts(export, optional_fields)]
 pub struct ProblemFacts {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub status: Option<f64>,
@@ -144,8 +149,9 @@ impl From<PlaybackProblemFacts> for ProblemFacts {
 }
 
 /// `StreamProbe` : ce qu'un octet demandé au flux (ou au fichier source) a rapporté.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
+#[ts(export, optional_fields, rename = "ProblemStreamProbe")]
 pub struct StreamProbe {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub status: Option<f64>,
