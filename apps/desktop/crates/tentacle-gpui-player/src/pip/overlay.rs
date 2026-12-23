@@ -7,7 +7,7 @@ use gpui::{
     Div, Hsla, InteractiveElement, IntoElement, ParentElement, Pixels, Stateful, Styled, div, linear_color_stop,
     linear_gradient, px, relative,
 };
-use tentacle_gpui_kit::theme::{self, WEIGHT_650, hex_alpha};
+use tentacle_gpui_kit::theme::{self, hex_alpha};
 use tentacle_gpui_kit::{Icon, bench, icon, motion};
 
 use crate::chrome::buttons::skip_glyph;
@@ -122,7 +122,8 @@ pub fn scrims(level: f32, loading: bool) -> impl IntoElement {
         })
 }
 
-/// Le titre et le temps (`text-xs`, au bas de l'image, `inset-x-3 bottom-2.5`).
+/// Le titre, en lettres étroites, et le temps, au bas de l'image. La police se pose ICI : la fenêtre PiP
+/// (et la carte de X11) n'hérite pas de celle de la fenêtre de l'application.
 pub fn caption(title: &str, position: f64, duration: f64) -> impl IntoElement {
     let time = (duration > 0.0).then(|| {
         div()
@@ -139,16 +140,20 @@ pub fn caption(title: &str, position: f64, duration: f64) -> impl IntoElement {
         .flex()
         .items_end()
         .gap(px(8.0))
-        .text_size(px(12.0))
-        .line_height(px(16.0))
+        .font_family(theme::FONT_TEXT)
+        .text_size(px(12.5))
+        .line_height(px(17.0))
         .child(
             div()
                 .flex_1()
                 .min_w_0()
                 .truncate()
-                .font_weight(WEIGHT_650)
+                .font_family(theme::FONT_TITLE)
+                .font_weight(theme::WEIGHT_BOLD)
+                .text_size(px(19.0))
+                .line_height(px(20.0))
                 .text_color(fg())
-                .child(title.to_owned()),
+                .child(theme::title_text(title.to_owned())),
         )
         .children(time)
 }

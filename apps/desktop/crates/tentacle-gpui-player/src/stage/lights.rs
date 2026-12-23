@@ -72,19 +72,22 @@ mod native {
 
     use gpui::Window;
     use objc2::rc::Retained;
-    use objc2_app_kit::{NSButton, NSWindowButton};
+    use objc2_app_kit::{NSView, NSWindowButton};
 
     use crate::video::surface::WindowAnchor;
 
-    const LIGHTS: [NSWindowButton; 3] = [
-        NSWindowButton::CloseButton,
-        NSWindowButton::MiniaturizeButton,
-        NSWindowButton::ZoomButton,
-    ];
-
     thread_local! {
-        /// Les feux qu'on a pâlis, et à combien. Vide : ils sont entiers.
-        static PALE: RefCell<Option<(Vec<Retained<NSButton>>, f32)>> = const { RefCell::new(None) };
+        /// La barre des feux qu'on a pâlie, et à combien. Vide : elle est entière.
+        static PALE: RefCell<Option<(Retained<NSView>, f32)>> = const { RefCell::new(None) };
+    }
+
+    /// La vue qui porte les trois feux. C'est ELLE qu'on pâlit : toucher aux boutons un par un fait
+    /// refaire leur mise en page à AppKit, qui les rend à leur place d'office (6 points à côté).
+    fn bar(window: &Window) -> Option<Retained<NSView>> {
+        let host = WindowAnchor::of(window)?.view().window()?;
+        let close = host.standardWindowButton(NSWindowButton::CloseButton)?;
+        // SÛRETÉ : fil de l'interface (un rendu de GPUI) ; la vue rendue est retenue.
+        unsafe { close.superview() }
     }
 
     pub(super) fn set(window: &Window, level: f32) {
@@ -95,29 +98,18 @@ mod native {
         }
         PALE.with_borrow_mut(|pale| {
             if pale.is_none() {
-                let Some(host) = WindowAnchor::of(window).and_then(|anchor| anchor.view().window()) else {
-                    return;
-                };
-                let lights = LIGHTS
-                    .iter()
-                    .filter_map(|light| host.standardWindowButton(*light))
-                    .collect();
-                *pale = Some((lights, 1.0));
+                *pale = bar(window).map(|bar| (bar, 1.0));
             }
-            if let Some((lights, shown)) = pale.as_mut().filter(|(_, shown)| *shown != level) {
-                for light in lights.iter() {
-                    light.setAlphaValue(f64::from(level));
-                }
+            if let Some((bar, shown)) = pale.as_mut().filter(|(_, shown)| *shown != level) {
+                bar.setAlphaValue(f64::from(level));
                 *shown = level;
             }
         });
     }
 
     pub(super) fn restore() {
-        if let Some((lights, _)) = PALE.take() {
-            for light in &lights {
-                light.setAlphaValue(1.0);
-            }
+        if let Some((bar, _)) = PALE.take() {
+            bar.setAlphaValue(1.0);
         }
     }
 

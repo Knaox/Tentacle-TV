@@ -6,7 +6,7 @@
 use gpui::{Div, Hsla, ParentElement, Pixels, Size, Styled, div, linear_color_stop, linear_gradient, px};
 use tentacle_gpui_kit::images::{ImageBox, Placeholder};
 use tentacle_gpui_kit::t;
-use tentacle_gpui_kit::theme::{WEIGHT_MEDIUM, WEIGHT_SEMIBOLD, hex};
+use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM, hex};
 
 use crate::chrome::loading::loading_bar;
 use crate::chrome::tokens::{fg_2, shade};
@@ -46,11 +46,12 @@ pub fn pip_loading(poster: Option<String>, title: &str, size: Size<Pixels>, opac
         .child(t!("player:loading"));
     let name = div()
         .truncate()
-        .text_size(px(14.0))
-        .line_height(px(20.0))
-        .font_weight(WEIGHT_SEMIBOLD)
+        .font_family(theme::FONT_TITLE)
+        .text_size(px(19.0))
+        .line_height(px(21.0))
+        .font_weight(theme::WEIGHT_BOLD)
         .text_color(hex(0xFFFFFF))
-        .child(title.to_owned());
+        .child(theme::title_text(title.to_owned()));
     let footer = div()
         .absolute()
         .left(px(12.0))
@@ -58,7 +59,8 @@ pub fn pip_loading(poster: Option<String>, title: &str, size: Size<Pixels>, opac
         .bottom(px(12.0))
         .flex()
         .flex_col()
-        .gap(px(6.0))
+        .gap(px(4.0))
+        .font_family(theme::FONT_TEXT)
         .child(label)
         .children((!title.is_empty()).then_some(name))
         .child(div().mt(px(4.0)).child(loading_bar()));
