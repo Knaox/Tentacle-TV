@@ -254,8 +254,8 @@ mod tests {
             width: 160.0,
             height: 175.0,
         };
-        let (width, height) = part.pixels(9.6);
-        assert_eq!((width, height), (1536, 1680));
+        let (width, height) = part.pixels(9.5);
+        assert_eq!((width, height), (1520, 1663));
         let (width, height) = part.pixels(40.0);
         assert!(width <= 2048 && height <= 2048);
         assert!(part_svg(part, (100, 200)).contains("viewBox=\"40 0 160 175\""));

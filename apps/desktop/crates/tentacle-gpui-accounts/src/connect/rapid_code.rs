@@ -12,7 +12,7 @@ use tentacle_client::{Event, RapidAnswer, RapidCode, RapidEvent, RapidIntent, Ra
 use tentacle_gpui_kit::components::{Button, ButtonVariant, TitleSize, title};
 use tentacle_gpui_kit::{bench, engine, t, theme};
 
-use crate::auth::{AuthButton, AuthFrame, actions, auth_layout, form_width};
+use crate::auth::{AuthButton, AuthFrame, actions, auth_layout, form_width, is_low};
 
 /// Ce que demande la vue à la page de connexion.
 pub enum RapidCodeEvent {
@@ -178,9 +178,9 @@ impl RapidCodeView {
             .flex_col()
             .gap(px(8.0))
             .child(note(t!("mue:enter.typeCodeHint")))
-            .children(code.qr.as_ref().map(|_| quiet(t!("mue:enter.scan"))))
+            .children(code.qr.as_ref().filter(|_| !low).map(|_| quiet(t!("mue:enter.scan"))))
             .children((code.via == tentacle_client::RapidVia::Relay).then(|| quiet(t!("quickConnect:relayNote"))))
-            .children(code.server_name.clone().map(quiet))
+            .children(code.server_name.clone().filter(|_| !low).map(quiet))
             .child(quiet(t!("quickConnect:expiresIn", time = time)));
         div()
             .flex()
@@ -211,7 +211,7 @@ impl RapidCodeView {
 impl Render for RapidCodeView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let width = form_width(window);
-        let low = window.viewport_size().height < px(720.0);
+        let low = is_low(window);
         let body = match &self.phase {
             Phase::Asking => note(t!("auth:connecting")),
             Phase::Approved => note(t!("auth:signingIn")),

@@ -72,7 +72,8 @@ pub fn skin_of(tile: &Tile) -> Skin {
 fn ground(tile: &Tile) -> Div {
     let from_photo = photo_of(tile).and_then(|url| extract::known(&url));
     let [from, to] = if tile.signed_out {
-        let grey = theme::palette().surface_4;
+        // Une image : toujours l'habit sombre, l'initiale est blanche.
+        let grey = theme::palette_of(theme::ThemeMode::Dark).surface_4;
         [grey, grey]
     } else if let Some(skin) = from_photo {
         let shade = |light: f32| oklch::oklch(light, (skin.chroma * 1.9).min(0.14), skin.hue, 1.0);

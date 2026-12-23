@@ -64,7 +64,15 @@ pub fn foot(tile: &Tile, width: Pixels, bottom: f32, opening: bool, window: &Win
     let caption = tile.caption.clone().map(|caption| {
         // Bloqué : un rouge clair, lisible sur le voile dans les deux modes.
         let ink = if tile.locked { theme::hex(0xFFB4AB) } else { white };
-        small().text_color(ink).child(caption)
+        // Dans une colonne étroite, « Bloqué jusqu'à 21:40 » passe à la ligne plutôt que d'être coupé.
+        div()
+            .max_w(width)
+            .text_center()
+            .text_size(px(15.0))
+            .line_height(px(20.0))
+            .font_weight(theme::WEIGHT_MEDIUM)
+            .text_color(ink)
+            .child(caption)
     });
     div()
         .absolute()

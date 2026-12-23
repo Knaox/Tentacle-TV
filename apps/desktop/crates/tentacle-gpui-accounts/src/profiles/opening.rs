@@ -3,10 +3,11 @@
 //! figé ») ; passé 500 ms, « Ouverture de Léa… » (`OPENING_HINT_DELAY_MS`).
 use std::time::Duration;
 
-use gpui::{Context, IntoElement, px};
+use gpui::{Context, IntoElement, Window, px};
 use tentacle_gpui_kit::components::spinner;
-use tentacle_gpui_kit::theme;
+use tentacle_gpui_kit::theme::{self, extract};
 
+use super::model::Tile;
 use super::screen::WhoIsWatching;
 
 /// L'anneau ne paraît jamais pour une ouverture instantanée.
@@ -15,6 +16,33 @@ const RING_DELAY: Duration = Duration::from_millis(150);
 const HINT_DELAY: Duration = Duration::from_millis(500);
 
 impl WhoIsWatching {
+    /// Les couleurs du portrait, si l'on ne les a pas encore : le code PIN et l'arrivée les prennent.
+    pub(super) fn read_skin(&self, tile: &Tile, cx: &mut Context<Self>) {
+        let Some(url) = super::portrait::photo_of(tile) else {
+            return;
+        };
+        let read = extract::of(&url, cx);
+        cx.spawn(async move |view, cx| {
+            if read.await.is_some() {
+                let _ = view.update(cx, |_, cx| cx.notify());
+            }
+        })
+        .detach();
+    }
+
+    /// Le profil demandé d'avance (un visage du menu du compte), la liste arrivée : son code, ou son
+    /// ouverture — comme un clic sur sa colonne.
+    pub(super) fn pick_wanted(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(tiles) = self.listing.get().map(|listing| &listing.tiles) else {
+            return;
+        };
+        let Some(id) = self.wanted.take() else { return };
+        if let Some(index) = tiles.iter().position(|tile| tile.id == id) {
+            // Après ce rendu : choisir change l'écran.
+            cx.defer_in(window, move |view, _, cx| view.pick(index, cx));
+        }
+    }
+
     /// Arme les deux délais de l'ouverture de `id` ; ils ne font rien si elle a déjà abouti.
     pub(super) fn arm_opening_hints(&mut self, id: String, cx: &mut Context<Self>) {
         self.slow_opening = false;

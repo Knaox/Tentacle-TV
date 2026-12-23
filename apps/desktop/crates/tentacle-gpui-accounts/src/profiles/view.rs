@@ -2,11 +2,12 @@
 //! gestes de l'écran (« Gérer les profils », « Annuler »), l'avis, « Ne plus proposer ». Ou le code PIN,
 //! l'attente, le refus, le serveur injoignable.
 use gpui::{
-    Animation, AnimationExt, AnyElement, App, Context, Div, IntoElement, ParentElement, Render, SharedString, Styled,
-    Window, div, prelude::*, px,
+    Animation, AnimationExt, AnyElement, App, Context, Div, IntoElement, ParentElement, Pixels, Render, ScrollEvent,
+    SharedString, Styled, Window, div, prelude::*, px,
 };
 use tentacle_gpui_kit::components::{Button, ButtonVariant, SEA, TitleSize, great_mascot, spinner, title};
 use tentacle_gpui_kit::engine::Loadable;
+use tentacle_gpui_kit::wheel::HorizontalTrack as _;
 use tentacle_gpui_kit::{Icon, page, t, theme};
 
 use super::column::{ColumnProps, profile_column};
@@ -78,10 +79,25 @@ impl WhoIsWatching {
             div()
                 .id("profiles-strip")
                 .size_full()
-                .overflow_x_scroll()
+                .horizontal_track()
                 .track_scroll(&self.strip)
+                // Rien ne défile de haut en bas ici : la molette d'une souris fait avancer la rangée.
+                .on_scroll(cx.listener(|view, event: &ScrollEvent, window, cx| {
+                    let delta = event.delta.pixel_delta(window.line_height());
+                    if delta.y.abs() > delta.x.abs() {
+                        view.slide_strip(delta.y, cx);
+                    }
+                }))
                 .child(div().relative().h_full().w(px(total.max(room))).children(columns)),
         )
+    }
+
+    /// La rangée avance de tant, sans dépasser ses bouts.
+    fn slide_strip(&self, by: Pixels, cx: &mut Context<Self>) {
+        let mut offset = self.strip.offset();
+        offset.x = (offset.x + by).clamp(-self.strip.max_offset().x, px(0.0));
+        self.strip.set_offset(offset);
+        cx.notify();
     }
 
     /// Le profil du clavier reste sous les yeux quand la rangée défile.
@@ -206,6 +222,7 @@ fn entrance(kind: &'static str, body: Div, cx: &App) -> AnyElement {
 
 impl Render for WhoIsWatching {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.pick_wanted(window, cx);
         // L'écran de l'ouverture est une page : ses lumières suivent (le large d'une panne, sinon le thème).
         if !self.overlay {
             let sea = self.pin.is_none() && !self.listing.is_loading() && self.server_unreachable();

@@ -4,7 +4,6 @@
 use gpui::{Context, FocusHandle, ScrollHandle, SharedString, Task, Window};
 use tentacle_client::PinEntry;
 use tentacle_gpui_kit::engine::{self, Resource};
-use tentacle_gpui_kit::theme::extract;
 use tentacle_gpui_kit::{activity, route, session};
 
 use super::entry::Entry;
@@ -43,6 +42,8 @@ pub struct WhoIsWatching {
     pub(super) glide: super::motion::Glide,
     /// Le défilement de la rangée, quand la famille ne tient pas dans la fenêtre.
     pub(super) strip: ScrollHandle,
+    /// Un visage du menu du compte : ce profil s'ouvre dès que la liste est là.
+    pub(super) wanted: Option<String>,
     pub(super) focus: FocusHandle,
     pending: Option<Task<()>>,
     /// Le réveil de la fenêtre quand les profils arrivent (`wake.rs`).
@@ -86,6 +87,7 @@ impl WhoIsWatching {
             focused: 0,
             glide: Default::default(),
             strip: ScrollHandle::new(),
+            wanted: None,
             focus,
             pending,
             _wake: crate::wake::wake_when(cx, |view: &Self| !view.listing.is_loading()),
@@ -266,20 +268,6 @@ impl WhoIsWatching {
                 cx.notify();
             });
         }));
-    }
-
-    /// Les couleurs du portrait, si l'on ne les a pas encore : le code PIN et l'arrivée les prennent.
-    fn read_skin(&self, tile: &Tile, cx: &mut Context<Self>) {
-        let Some(url) = super::portrait::photo_of(tile) else {
-            return;
-        };
-        let read = extract::of(&url, cx);
-        cx.spawn(async move |view, cx| {
-            if read.await.is_some() {
-                let _ = view.update(cx, |_, cx| cx.notify());
-            }
-        })
-        .detach();
     }
 
     pub(super) fn erase(&mut self, cx: &mut Context<Self>) {

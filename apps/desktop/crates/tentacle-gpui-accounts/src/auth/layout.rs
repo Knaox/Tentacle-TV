@@ -48,6 +48,11 @@ pub fn gate_margin(window: &Window) -> Pixels {
     (window.viewport_size().width * 0.09).clamp(px(32.0), px(150.0))
 }
 
+/// Une fenêtre basse (960 × 600, la plus petite).
+pub fn is_low(window: &Window) -> bool {
+    window.viewport_size().height < px(LOW)
+}
+
 /// La largeur du formulaire dans cette fenêtre.
 pub fn form_width(window: &Window) -> Pixels {
     let column = window.viewport_size().width * LEFT_SHARE;
@@ -79,7 +84,7 @@ pub fn gate(key: &'static str, left: Div, window: &Window, cx: &App) -> Div {
 pub fn halves(key: &'static str, left: Div, mascot: GreatMascot, window: &Window, cx: &App) -> Div {
     let viewport = window.viewport_size();
     let column = viewport.width * LEFT_SHARE;
-    let breath = if viewport.height < px(LOW) { BREATH_LOW } else { BREATH };
+    let breath = if is_low(window) { BREATH_LOW } else { BREATH };
     div()
         .size_full()
         .relative()
@@ -120,12 +125,20 @@ pub fn lead(text: impl Into<SharedString>) -> Div {
 /// Le cadre entier, pour la page d'une étape.
 pub fn auth_layout(frame: AuthFrame, window: &mut Window, cx: &mut App) -> impl IntoElement {
     let width = form_width(window);
+    let full = theme::title(TitleSize::D1, window).size;
+    // Une fenêtre basse : un titre un cran plus petit, le formulaire tient sans défiler.
+    let points = if is_low(window) { full * 0.84 } else { full };
     let left = div()
         .flex()
         .flex_col()
         .gap(px(GAP))
         .children(frame.header)
-        .child(title(frame.title, TitleSize::D1).max_width(width).lines(4))
+        .child(
+            title(frame.title, TitleSize::D1)
+                .points(points)
+                .max_width(width)
+                .lines(4),
+        )
         .children(frame.subtitle.map(|subtitle| lead(subtitle).mb(px(10.0))))
         .child(frame.body)
         .children(frame.footer);

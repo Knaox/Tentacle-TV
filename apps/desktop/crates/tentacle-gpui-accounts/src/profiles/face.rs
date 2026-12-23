@@ -4,8 +4,10 @@
 //! (`ProfileMenuHeader`) ; en session personnelle, la photo du compte (`useAvatarUpload`).
 //! Lu dans la tuile EN COURS de « Qui regarde ? » (le moteur y met l'adresse de la photo), avec
 //! les deux TEINTES du rond (`useAccountFaceColor`, REC-26) quand la règle partagée les donne.
+use std::rc::Rc;
+
 use gpui::{App, Rgba};
-use tentacle_gpui_kit::session::{self, ProfileSession};
+use tentacle_gpui_kit::session::{self, ProfileFace, ProfileSession};
 
 use super::model::Tile;
 
@@ -30,6 +32,26 @@ impl Face {
             stops: colored.then_some((tile.stops[0], tile.stops[1])),
         }
     }
+}
+
+/// Les AUTRES profils, pour le menu du compte (`session::other_faces`) : la liste que « Qui regarde ? »
+/// montre déjà, sans celui en cours ni les comptes déconnectés d'ici ; un clic y ouvre le sien.
+pub fn publish_others(tiles: &[Tile], cx: &mut App) {
+    let faces = tiles
+        .iter()
+        .filter(|tile| !tile.current && !tile.signed_out)
+        .map(|tile| {
+            let id = tile.id.clone();
+            ProfileFace {
+                id: tile.id.clone().into(),
+                name: tile.name.clone().into(),
+                photo: tile.photo.clone(),
+                stops: (tile.stops[0], tile.stops[1]),
+                open: Rc::new(move |window, cx| super::switch::open_on(Some(id.clone()), window, cx)),
+            }
+        })
+        .collect();
+    session::set_other_faces(faces, cx);
 }
 
 /// Pose (ou retire) la photo et la séance de profil dans la session du kit — seulement ce qui
