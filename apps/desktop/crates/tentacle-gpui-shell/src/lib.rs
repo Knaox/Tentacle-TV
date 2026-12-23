@@ -24,6 +24,7 @@ mod comeback;
 mod debug;
 mod engine_boot;
 mod exit;
+mod frame_trace;
 mod gallery;
 mod gallery_controls;
 mod gallery_mue;

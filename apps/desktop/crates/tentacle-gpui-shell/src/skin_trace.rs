@@ -7,6 +7,8 @@ use std::time::Instant;
 use serde_json::{Value, json};
 use tentacle_gpui_kit::theme;
 
+use crate::frame_trace::{spread, thread_ms};
+
 #[derive(Default)]
 struct Trace {
     on: bool,
@@ -17,20 +19,6 @@ struct Trace {
 
 thread_local! {
     static TRACE: RefCell<Trace> = RefCell::new(Trace::default());
-}
-
-/// Le temps de processeur de CE fil, en millisecondes.
-#[cfg(unix)]
-fn thread_ms() -> f64 {
-    let mut spec = libc::timespec { tv_sec: 0, tv_nsec: 0 };
-    // SÛRETÉ : `spec` est à nous, valide pour la durée de l'appel.
-    unsafe { libc::clock_gettime(libc::CLOCK_THREAD_CPUTIME_ID, &mut spec) };
-    spec.tv_sec as f64 * 1000.0 + spec.tv_nsec as f64 / 1e6
-}
-
-#[cfg(not(unix))]
-fn thread_ms() -> f64 {
-    0.0
 }
 
 /// Le prochain changement se mesure.
@@ -56,16 +44,6 @@ pub(crate) fn frame() {
         // La dernière image du passage est comptée : elle repeint tout, elle aussi.
         trace.on = theme::live::moving() || trace.wall.is_empty();
     });
-}
-
-fn spread(values: &[f64]) -> Value {
-    let mut sorted = values.to_vec();
-    sorted.sort_by(f64::total_cmp);
-    let at = |share: f64| {
-        let index = ((sorted.len() as f64 - 1.0) * share).round() as usize;
-        sorted.get(index).map(|ms| (ms * 100.0).round() / 100.0)
-    };
-    json!({ "median": at(0.5), "p95": at(0.95), "max": at(1.0) })
 }
 
 pub(crate) fn report() -> Value {

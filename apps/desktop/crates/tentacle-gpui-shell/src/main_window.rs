@@ -73,7 +73,13 @@ pub(crate) fn open(launch: &Launch, cx: &mut App) {
             traffic_light_position: Some(page_layers::lights_at(route::chrome(cx))),
         }),
         app_id: Some("tentacle-tv".into()), // Linux : relie la fenêtre à son `.desktop` (celui de CEF).
-        icon: platform::window_icon(),      // X11 : `_NET_WM_ICON` (les gestionnaires sans `.desktop`).
+        // Banc : la fenêtre en arrière-plan à la cadence de l'écran, comme au premier plan (GPUI la bride à 30).
+        inactive_frame_interval: if launch.full_rate {
+            None
+        } else {
+            WindowOptions::default().inactive_frame_interval
+        },
+        icon: platform::window_icon(), // X11 : `_NET_WM_ICON` (les gestionnaires sans `.desktop`).
         ..Default::default()
     };
     #[cfg(target_os = "macos")]
