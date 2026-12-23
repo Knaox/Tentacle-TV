@@ -7,7 +7,8 @@
 //! scène.child(image).child(scene_veil::scene(text.clone()))           // `poster` : l'affiche fait la scène
 //!      .child(contenu.relative().child(scene_veil::measure(&text)))   // le voile du bas monte avec le texte
 //! ```
-//! Une plaque posée sur la scène (`frost`) lit les mêmes arrêts : les changer ici, c'est les changer là-bas.
+//! Les couleurs sont celles du lieu : dans `theme::Scope::Dark`, la scène reste sombre en clair (la page le dit
+//! alors par `page::claim_dark_scene`). Une plaque posée sur la scène (`frost`) lit les mêmes arrêts : les changer ici, c'est les changer là-bas.
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -102,7 +103,7 @@ fn paint(bounds: Bounds<Pixels>, color: Rgba, stops: &[Stop], way: Way, window: 
 pub fn scene(text: TextHeight) -> impl IntoElement {
     let page = theme::palette().surface_0;
     // Le bord de la page du côté de la colonne (`--edge`) : le violet du thème, sauf si le film prend tout.
-    let edge = live::edge();
+    let edge = live::film().map_or(page, |_| live::edge());
     canvas(
         |_, _, _| (),
         move |bounds, (), window, _| {

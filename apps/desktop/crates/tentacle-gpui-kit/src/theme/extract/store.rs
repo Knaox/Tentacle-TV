@@ -7,7 +7,8 @@ use crate::theme::Skin;
 
 /// Une peau en cinq entiers.
 const SIZE: usize = 10;
-static SKINS: Table<SIZE> = Table::new(b"MUE1", 20_000);
+/// ⚠️ L'en-tête change avec la règle (`pick.rs`) : les peaux d'avant sont oubliées, et relues.
+static SKINS: Table<SIZE> = Table::new(b"MUE2", 20_000);
 
 const SCALES: [f32; 5] = [100.0, 10_000.0, 100.0, 10_000.0, 10_000.0];
 

@@ -133,6 +133,11 @@ pub(crate) fn page_palette() -> Palette {
     *dress::worn().page.palette(mode())
 }
 
+/// L'aplat de la page en mode sombre : le fond d'une scène toujours sombre (`page::claim_dark_scene`).
+pub(crate) fn dark_page_ground() -> gpui::Rgba {
+    dress::worn().page.palette(ThemeMode::Dark).surface_0
+}
+
 /// Le remplissage des gestes principaux, là où l'on dessine.
 pub fn action() -> Action {
     let mode = mode();

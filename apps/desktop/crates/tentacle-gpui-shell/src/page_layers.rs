@@ -66,9 +66,10 @@ impl PageLayer<'_> {
     pub fn build(self) -> Div {
         let left = self.backdrop.is_some();
         let host = || PageHost::element(self.host, self.cached);
+        let (place, bleeds) = (self.place, self.bleeds);
         let page = move || {
             if left {
-                theme::silent(host).into_any_element()
+                theme::silent(place, bleeds, host).into_any_element()
             } else {
                 host()
             }
