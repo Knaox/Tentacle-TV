@@ -113,7 +113,7 @@ pub fn block(page: &MediaPage, tech: Option<&FicheTech>, cx: &mut Context<MediaP
         .id("detail.tech")
         .relative()
         .children(bench::probe("detail.tech"))
-        .ml(px(-12.0))
+        .ml(px(6.0))
         .flex()
         .items_center()
         .gap(px(8.0))
@@ -133,7 +133,6 @@ pub fn block(page: &MediaPage, tech: Option<&FicheTech>, cx: &mut Context<MediaP
         .on_click(cx.listener(|page, _, _, cx| page.toggle_tech(cx)));
     Some(
         div()
-            .mt(px(16.0))
             .flex()
             .flex_col()
             .items_start()

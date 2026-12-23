@@ -126,7 +126,7 @@ impl MediaPage {
                 ("Episode", Some(series_id)) => series_id.clone(),
                 _ => view.id.clone(),
             };
-            let title = i18n::tr("common:similarTitles");
+            let title = i18n::tr("mueDetail:sameWaters");
             self.rows.similar.ask(
                 "detail-similar",
                 title,

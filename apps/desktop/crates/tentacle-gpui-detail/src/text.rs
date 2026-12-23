@@ -12,7 +12,7 @@ use gpui::{
     Bounds, Div, Font, FontWeight, Hsla, Pixels, Rgba, ShapedLine, SharedString, TextRun, Window, WindowTextSystem,
     canvas, div, font, point, prelude::*, px,
 };
-use tentacle_gpui_kit::theme::{self, TextScale};
+use tentacle_gpui_kit::theme;
 
 thread_local! {
     static SHAPER: RefCell<Option<Rc<WindowTextSystem>>> = const { RefCell::new(None) };
@@ -43,23 +43,6 @@ impl Face {
             size,
             line_height,
             tracking,
-            color,
-        }
-    }
-
-    /// Une échelle du thème (`text-display-2`, `text-heading-2`…) : son interlettrage en em compris.
-    pub fn scale(scale: TextScale, color: Rgba) -> Self {
-        let size = f32::from(scale.size);
-        Self {
-            family: if scale.display {
-                theme::FONT_DISPLAY
-            } else {
-                theme::FONT_TEXT
-            },
-            weight: scale.weight.unwrap_or(theme::WEIGHT_NORMAL),
-            size,
-            line_height: f32::from(scale.line_height),
-            tracking: scale.tracking_em * size,
             color,
         }
     }

@@ -11,13 +11,13 @@ use tentacle_client::{
     Client, DeletableEntry, DeletionAnswer, DeletionIntent, DeletionScope, DeletionSummary, FicheView, LibraryAnswer,
     LibraryIntent, Refused,
 };
-use tentacle_gpui_kit::components::{Button, ButtonVariant, MenuItem, dropdown, menu, modal, tip, toast};
+use tentacle_gpui_kit::components::{Button, ButtonVariant, MenuItem, dropdown, menu, modal, toast};
 use tentacle_gpui_kit::engine::{self, Resource};
 use tentacle_gpui_kit::theme::{self, TextScaleExt};
 use tentacle_gpui_kit::{Icon, i18n, icon, route, t};
 
 use super::MediaPage;
-use super::actions::{capsule, capsule_button};
+use super::actions::round;
 
 /// `DELETABLE_TYPES`.
 const DELETABLE: [&str; 4] = ["Movie", "Series", "Season", "Episode"];
@@ -79,21 +79,23 @@ impl MediaPage {
     }
 }
 
-/// La capsule « ⋯ » et son menu ; rien si le compte ne peut pas supprimer ce titre.
+/// Le rond « ⋯ » et son menu ; rien si le compte ne peut pas supprimer ce titre.
 pub fn more(page: &MediaPage, view: &FicheView, cx: &mut Context<MediaPage>) -> Option<Div> {
     if super::state::offline(cx) {
         return None;
     }
     let entry = page.deletion.entry.get().cloned().flatten()?;
     let open = page.deletion.menu;
-    let trigger = capsule().px(px(6.0)).child(
-        capsule_button("detail.more", Icon::DotsThree, open, 40.0)
-            .tooltip(tip(i18n::tr("libraryDelete:moreActions")))
-            .on_click(cx.listener(|page, _, _, cx| {
-                page.deletion.menu = !page.deletion.menu;
-                cx.notify();
-            })),
-    );
+    let trigger = round(
+        "detail.more",
+        Icon::DotsThree,
+        open,
+        i18n::tr("libraryDelete:moreActions"),
+    )
+    .on_click(cx.listener(|page, _, _, cx| {
+        page.deletion.menu = !page.deletion.menu;
+        cx.notify();
+    }));
     let name = view.name.clone();
     let list = menu().min_w(px(240.0)).child(
         MenuItem::new("detail.more.delete", i18n::tr("libraryDelete:deleteFromLibrary"))

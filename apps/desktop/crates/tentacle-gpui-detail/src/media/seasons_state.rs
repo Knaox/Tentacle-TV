@@ -17,6 +17,11 @@ pub struct SeasonsState {
     episodes_for: Option<String>,
     pub episodes: Resource<Vec<FicheCard>>,
     pub strip: super::strip::Strip,
+    /// La bande des rubans, et la saison où elle s'est déjà placée sur l'épisode en cours.
+    pub ribbons: super::strip::Strip,
+    pub centered_for: Option<String>,
+    /// Où commence la liste des épisodes dans la page.
+    pub list_top: super::episode_list::ListTop,
     /// La saison visée au clavier (cerclée), avant d'être ouverte.
     pub cursor: Option<usize>,
     /// Le focus de la bande (Tab y entre).
@@ -38,6 +43,9 @@ impl Default for SeasonsState {
             episodes_for: None,
             episodes: Resource::idle(),
             strip: Default::default(),
+            ribbons: Default::default(),
+            centered_for: None,
+            list_top: Default::default(),
             cursor: None,
             focus: None,
             selection: None,
@@ -64,6 +72,12 @@ impl SeasonsState {
 }
 
 impl MediaPage {
+    /// La saison dont les épisodes sont montrés.
+    pub(crate) fn open_season_card(&self) -> Option<&FicheCard> {
+        let id = self.seasons.open_season_id()?;
+        self.seasons.seasons.get()?.iter().find(|season| season.id == id)
+    }
+
     /// La saison ouverte : celle choisie, celle de l'adresse (`?season=`), celle de l'épisode
     /// ouvert, celle que le moteur désigne (`seasonSelection`), sinon la première.
     pub(crate) fn open_season(&self, view: &FicheView) -> Option<String> {

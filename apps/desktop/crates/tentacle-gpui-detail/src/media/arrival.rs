@@ -128,36 +128,4 @@ impl Cascade {
             })
             .into_any_element()
     }
-
-    /// `fadeIn` / `logoReveal` : la `index`-ième ligne apparaît sans bouger.
-    pub fn fade<E>(&self, id: impl Into<ElementId>, index: usize, element: E) -> gpui::AnyElement
-    where
-        E: IntoElement + Styled + 'static,
-    {
-        if self.skip {
-            return element.into_any_element();
-        }
-        element
-            .with_animation(id, delayed(Self::delay(index), theme::DURATION_BASE), |element, t| {
-                element.opacity(t)
-            })
-            .into_any_element()
-    }
-
-    /// L'affiche : son propre fondu (`duration.slow`, `easeOut`), hors cascade.
-    pub fn poster<E>(&self, id: impl Into<ElementId>, element: E) -> gpui::AnyElement
-    where
-        E: IntoElement + Styled + 'static,
-    {
-        if self.skip {
-            return element.into_any_element();
-        }
-        element
-            .with_animation(
-                id,
-                Animation::new(theme::DURATION_SLOW).with_easing(theme::ease_out()),
-                |element, t| element.opacity(t),
-            )
-            .into_any_element()
-    }
 }

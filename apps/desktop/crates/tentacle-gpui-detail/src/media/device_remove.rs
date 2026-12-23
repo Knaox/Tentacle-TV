@@ -3,13 +3,13 @@
 //! d'une saison dont un épisode est gardé. Le geste vit dans la zone du hors ligne
 //! (`offline::RemoveFromDevice`, action nommée : aucune dépendance entre zones) — confirmation, retrait,
 //! et la fiche suit d'elle-même (`downloads://changed`). L'épisode d'une liste garde sa corbeille (J-6).
-use gpui::{App, Div, Stateful, prelude::*};
+use gpui::{AnyElement, App, prelude::*};
 use tentacle_client::{FicheCard, FicheView, OfflineStatus};
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, tip};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
 use tentacle_gpui_kit::{Icon, i18n, t};
 
 use super::MediaPage;
-use super::actions::capsule_button;
+use super::actions::round;
 
 /// L'action nommée de la zone du hors ligne, APRÈS le clic (la propagation est finie).
 fn dispatch(target_id: &str, scope: &str, title: &str, cx: &mut App) {
@@ -27,31 +27,31 @@ fn subject(view: &FicheView) -> String {
     }
 }
 
-/// La corbeille de la capsule (44, comme sa voisine « sur cet appareil »).
-fn capsule(id: &'static str, target_id: String, scope: &'static str, title: String) -> Stateful<Div> {
-    capsule_button(id, Icon::Trash, false, 44.0)
-        .tooltip(tip(i18n::tr("offline:remove")))
+/// La corbeille ronde, à côté de « sur cet appareil ».
+fn bin(id: &'static str, target_id: String, scope: &'static str, title: String) -> AnyElement {
+    round(id, Icon::Trash, false, i18n::tr("offline:remove"))
         .on_click(move |_, _, cx| dispatch(&target_id, scope, &title, cx))
+        .into_any_element()
 }
 
 /// Un film ou un épisode GARDÉ en entier : sa corbeille ; une série dont l'appareil garde des épisodes : la
 /// sienne. Rien pendant un profil (le hors ligne est au compte de l'appareil).
-fn remove_button(page: &MediaPage, view: &FicheView, cx: &App) -> Option<Stateful<Div>> {
+fn remove_button(page: &MediaPage, view: &FicheView, cx: &App) -> Option<AnyElement> {
     if !page.offline_shown(cx) {
         return None;
     }
     if view.kind == "Series" {
         let kept = page.seasons.device.files.get()?;
         return (!kept.complete.is_empty())
-            .then(|| capsule("detail.series-remove", view.id.clone(), "series", view.name.clone()));
+            .then(|| bin("detail.series-remove", view.id.clone(), "series", view.name.clone()));
     }
     let entry = page.kept.entry.get().cloned().flatten()?;
     (entry.file.status == OfflineStatus::Complete)
-        .then(|| capsule("detail.offline-remove", view.id.clone(), "item", subject(view)))
+        .then(|| bin("detail.offline-remove", view.id.clone(), "item", subject(view)))
 }
 
 /// En ligne : « garder hors ligne », puis la corbeille si quelque chose est sur l'appareil.
-pub fn with_keep(page: &MediaPage, view: &FicheView, cx: &App) -> Vec<Stateful<Div>> {
+pub fn with_keep(page: &MediaPage, view: &FicheView, cx: &App) -> Vec<AnyElement> {
     super::keep::button(page, view)
         .into_iter()
         .chain(remove_button(page, view, cx))
@@ -59,7 +59,7 @@ pub fn with_keep(page: &MediaPage, view: &FicheView, cx: &App) -> Vec<Stateful<D
 }
 
 /// Hors ligne : la pastille verte d'un titre gardé, et sa corbeille.
-pub fn offline_with(page: &MediaPage, view: &FicheView, cx: &App) -> Vec<Stateful<Div>> {
+pub fn offline_with(page: &MediaPage, view: &FicheView, cx: &App) -> Vec<AnyElement> {
     super::keep::offline_button(page, view, cx)
         .into_iter()
         .chain(remove_button(page, view, cx))

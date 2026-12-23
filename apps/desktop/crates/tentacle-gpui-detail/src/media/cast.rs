@@ -1,4 +1,4 @@
-//! CASTING ET ÉQUIPE — `CastRow.tsx` : une rangée de portraits RONDS, l'équipe d'abord (réalisation,
+//! LA DISTRIBUTION ENTIÈRE, dépliée sous le générique (`bill.rs`) : une rangée de portraits RONDS, l'équipe d'abord (réalisation,
 //! création, scénario…), un filet, puis la distribution. Chaque portrait ouvre la filmographie de la
 //! personne (`/person/:id`, avec le métier par lequel on l'atteint).
 use gpui::{Context, Div, SharedString, Stateful, div, prelude::*, px, size};
@@ -8,14 +8,14 @@ use tentacle_gpui_kit::theme::{self, TextScaleExt};
 use tentacle_gpui_kit::wheel::HorizontalTrack;
 use tentacle_gpui_kit::{bench, i18n, route};
 
-use super::seasons::section_header;
+use super::geometry::{PAD_LEFT, PAD_RIGHT};
 use super::{MediaPage, strip};
 
 /// Le portrait : `md:w-28`, rond.
 const PORTRAIT: f32 = 112.0;
 
 /// L'adresse de la page d'une personne (`personPath`) : son métier suit, sauf pour un rôle joué.
-fn person_path(credit: &CastCredit) -> String {
+pub fn person_path(credit: &CastCredit) -> String {
     let role = &credit.link_role;
     let named = !role.is_empty() && role.len() <= 30 && role.chars().all(|c| c.is_ascii_alphabetic());
     if named && role != "Actor" {
@@ -80,7 +80,7 @@ fn card(credit: &CastCredit, crew: bool) -> Stateful<Div> {
                 .size_full()
                 .rounded(theme::RADIUS_PILL)
                 .border_2()
-                .border_color(p.text_primary)
+                .border_color(p.accent)
                 .invisible()
                 .group_hover(group.clone(), |style| style.visible()),
         );
@@ -131,20 +131,17 @@ fn card(credit: &CastCredit, crew: bool) -> Stateful<Div> {
         })
 }
 
-/// La section ; rien sans générique.
-pub fn section(page: &MediaPage, view: &FicheView, cx: &mut Context<MediaPage>) -> Option<Div> {
+/// La rangée des portraits.
+pub fn row(page: &MediaPage, view: &FicheView, cx: &mut Context<MediaPage>) -> Div {
     let p = theme::palette();
     let (crew, actors) = (&view.cast.crew, &view.cast.actors);
-    if crew.is_empty() && actors.is_empty() {
-        return None;
-    }
     let mut row = div()
         .id("detail-cast")
-        .mt(px(12.0))
         .flex()
         .items_start()
         .gap(px(20.0))
-        .px(theme::ROW_GUTTER_DESKTOP)
+        .pl(px(PAD_LEFT))
+        .pr(px(PAD_RIGHT))
         .py(px(8.0))
         .horizontal_track()
         .track_scroll(&page.cast.scroll)
@@ -180,14 +177,7 @@ pub fn section(page: &MediaPage, view: &FicheView, cx: &mut Context<MediaPage>) 
         page,
         cx,
     );
-    Some(
-        div()
-            .w_full()
-            .flex()
-            .flex_col()
-            .child(section_header(i18n::tr("media:castAndCrew")))
-            .child(row),
-    )
+    div().w_full().child(row)
 }
 
 #[cfg(test)]

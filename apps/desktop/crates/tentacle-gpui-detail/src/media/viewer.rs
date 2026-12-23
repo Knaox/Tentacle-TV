@@ -11,10 +11,9 @@ use gpui::{
 use tentacle_client::FicheView;
 use tentacle_gpui_kit::images::ImageBox;
 use tentacle_gpui_kit::theme::{self, ThemeMode};
-use tentacle_gpui_kit::{Icon, i18n, icon, page, t};
+use tentacle_gpui_kit::{Icon, bench, i18n, icon, page, t};
 
 use super::MediaPage;
-use super::stage::on_media;
 
 // La pellicule des vignettes ; déclarée ici, son seul usager (`media/mod.rs` est à sa limite).
 #[path = "viewer_strip.rs"]
@@ -32,9 +31,8 @@ pub struct Viewer {
 }
 
 impl MediaPage {
-    /// Ouvre la visionneuse sur la première image de ce genre (`galleryIndexOf`), sinon la première.
-    pub(crate) fn open_viewer(&mut self, kind: &str, view: &FicheView, window: &mut Window, cx: &mut Context<Self>) {
-        let index = view.gallery.iter().position(|image| image.kind == kind).unwrap_or(0);
+    /// Ouvre la visionneuse sur cette image de la galerie.
+    pub(crate) fn open_viewer_at(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
         let focus = cx.focus_handle();
         window.focus(&focus, cx);
         self.viewer_serial += 1;
@@ -102,9 +100,19 @@ fn kind_label(kind: &str) -> String {
 /// Un rond de la visionneuse (`icon-btn btn-on-media`).
 fn round(id: &'static str, glyph: Icon, diameter: f32, glyph_size: f32) -> gpui::Stateful<Div> {
     let p = theme::palette_of(ThemeMode::Dark);
-    on_media(id, diameter)
-        .w(px(diameter))
+    div()
+        .id(id)
+        .relative()
+        .children(bench::probe(id))
+        .size(px(diameter))
+        .flex()
+        .flex_none()
+        .items_center()
         .justify_center()
+        .rounded(theme::RADIUS_PILL)
+        .bg(theme::hex_alpha(0xFFFFFF, 0.14))
+        .cursor_pointer()
+        .hover(|style| style.bg(theme::hex_alpha(0xFFFFFF, 0.24)))
         .child(icon(glyph, px(glyph_size), p.on_media_primary))
 }
 
