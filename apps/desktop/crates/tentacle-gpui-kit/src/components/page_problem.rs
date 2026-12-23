@@ -49,6 +49,17 @@ pub fn page_problem(
         |_, _| false,
     );
     let is_open = *open.read(cx);
+    let silent = is_silence(&model.reason_key);
+    let kept = silent.then(|| {
+        window.use_keyed_state(
+            ElementId::Name(SharedString::from(format!("{id}.kept"))),
+            cx,
+            |_, cx| Kept::read(cx),
+        )
+    });
+    // Des titres sont ici : c'est le premier geste, les autres passent derrière.
+    let offer = kept.and_then(|kept| kept.read(cx).offer());
+    let leads = offer.is_some();
     let actions = model.actions.iter().enumerate().map(|(index, action)| {
         let key = action.key;
         let on_action = on_action.clone();
@@ -56,7 +67,7 @@ pub fn page_problem(
             ElementId::Name(SharedString::from(format!("{id}.action-{index}"))),
             i18n::tr(&action.label_key),
         )
-        .variant(if index == 0 {
+        .variant(if index == 0 && !leads {
             ButtonVariant::Solid
         } else {
             ButtonVariant::Soft
@@ -135,23 +146,15 @@ pub fn page_problem(
                     }),
             )
     });
-    let silent = is_silence(&model.reason_key);
     if silent {
         theme::film::show_skin(SEA, cx);
     }
     let mut lines = vec![translate(&model.reason_key, &values)];
     lines.extend(model.hint_key.as_ref().map(|key| translate(key, &values)));
     let mut actions: Vec<AnyElement> = actions.map(IntoElement::into_any_element).collect();
-    if silent {
-        let kept = window.use_keyed_state(
-            ElementId::Name(SharedString::from(format!("{id}.kept"))),
-            cx,
-            |_, cx| Kept::read(cx),
-        );
-        if let Some((says, button)) = kept.read(cx).offer() {
-            lines.push(says);
-            actions.push(button);
-        }
+    if let Some((says, button)) = offer {
+        lines.push(says);
+        actions.insert(0, button);
     }
     let trouble = Trouble {
         title: if silent {

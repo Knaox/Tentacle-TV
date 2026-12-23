@@ -16,8 +16,9 @@ const TOP: f32 = 0.07;
 /// Rien du dessin ne dépasse ce trait à gauche : dans une boîte étroite, il se cale dessus et c'est le
 /// bord de la fenêtre qui le coupe, jamais une ligne nette au milieu de la page.
 const LEFTMOST: f32 = 52.0;
-/// Une image plus grande que ça ne se voit pas mieux et pèse (2048 × 2048 : 16 Mo).
-const LONGEST: f32 = 2048.0;
+/// Le grand côté de l'image : au-delà, elle ne se voit pas mieux (des aplats et des courbes), et elle pèse
+/// deux fois, en mémoire et dans la carte. À 1280 : 11 Mo en tout pour la fenêtre de 1440 sur Retina.
+const LONGEST: f32 = 1280.0;
 
 /// Un disque du dessin.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -254,10 +255,10 @@ mod tests {
             width: 160.0,
             height: 175.0,
         };
-        let (width, height) = part.pixels(9.5);
-        assert_eq!((width, height), (1520, 1663));
+        // Un écran ordinaire : au pixel près.
+        assert_eq!(part.pixels(4.8), (768, 840));
         let (width, height) = part.pixels(40.0);
-        assert!(width <= 2048 && height <= 2048);
+        assert!(width <= 1280 && height <= 1280);
         assert!(part_svg(part, (100, 200)).contains("viewBox=\"40 0 160 175\""));
     }
 
