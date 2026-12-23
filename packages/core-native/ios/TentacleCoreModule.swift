@@ -13,21 +13,11 @@ public final class TentacleCoreModule: Module {
 
     Events(TentacleCoreModule.event)
 
-    OnStartObserving {
-      self.subscription = TentacleCore.shared.addListener { [weak self] json in
-        self?.sendEvent(TentacleCoreModule.event, ["json": json])
-      }
-    }
+    OnStartObserving { self.startListening() }
 
-    OnStopObserving {
-      self.subscription?.cancel()
-      self.subscription = nil
-    }
+    OnStopObserving { self.stopListening() }
 
-    OnDestroy {
-      self.subscription?.cancel()
-      self.subscription = nil
-    }
+    OnDestroy { self.stopListening() }
 
     AsyncFunction("start") { (configJson: String) -> Int in
       Int(TentacleCore.shared.start(configJson: configJson))
@@ -36,5 +26,16 @@ public final class TentacleCoreModule: Module {
     AsyncFunction("dispatch") { (intentJson: String, promise: Promise) in
       TentacleCore.shared.dispatch(intentJson) { json in promise.resolve(json) }
     }
+  }
+
+  private func startListening() {
+    subscription = TentacleCore.shared.addListener { [weak self] json in
+      self?.sendEvent(TentacleCoreModule.event, ["json": json])
+    }
+  }
+
+  private func stopListening() {
+    subscription?.cancel()
+    subscription = nil
   }
 }

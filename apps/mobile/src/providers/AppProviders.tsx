@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo } from "react";
-import { AppState, Platform } from "react-native";
+import { AppState } from "react-native";
 import { QueryClient, QueryClientProvider, focusManager, useQueryClient } from "@tanstack/react-query";
 import { whenTentacleNeeded } from "@/octave/launch/tentacleHold";
 
@@ -42,6 +42,7 @@ import {
 } from "@tentacle-tv/api-client";
 import { i18n } from "@tentacle-tv/shared";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { MOBILE_CLIENT_NAME, MOBILE_DEVICE_NAME, MOBILE_VERSION } from "@/core/deviceIdentity";
 import { useAuthRefresh } from "@/auth/useAuthRefresh";
 import type { StorageAdapter, UuidGenerator } from "@tentacle-tv/api-client";
 import { ThemeProvider } from "@/theme";
@@ -102,9 +103,8 @@ export function AppProviders({ storage, uuid, serverUrl, storageReady, children 
   const sessionEpoch = useSessionEpoch();
   const client = useMemo(() => {
     const jellyfinBase = serverUrl ? `${serverUrl}/api/jellyfin` : "";
-    const MOBILE_VERSION: string = require("../../package.json").version ?? "1.0.0";
-    const deviceName = Platform.OS === "android" ? "Tentacle-Android" : "Tentacle-iOS";
-    const c = new JellyfinClient(jellyfinBase, storage, uuid, deviceName, "Tentacle TV - Mobile", MOBILE_VERSION);
+    // L'identité annoncée à Jellyfin : la même que celle du moteur (`core/deviceIdentity.ts`).
+    const c = new JellyfinClient(jellyfinBase, storage, uuid, MOBILE_DEVICE_NAME, MOBILE_CLIENT_NAME, MOBILE_VERSION);
     // Jellyfin 12 nomme pistes et libellés dans la langue de l'interface (Accept-Language).
     c.followLanguage(i18n);
     const token = storage.getItem("tentacle_token");
