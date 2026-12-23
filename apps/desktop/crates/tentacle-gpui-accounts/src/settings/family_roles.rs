@@ -7,13 +7,13 @@
 //! ⚠️ NON ÉPROUVÉ — à éprouver par Damien : aucune écriture n'est permise ici sur sa vraie famille.
 use std::collections::BTreeMap;
 
-use gpui::{AnyElement, Context, IntoElement, ParentElement, SharedString, Styled, div, px};
+use gpui::{AnyElement, Context, IntoElement, SharedString};
 use serde_json::{Value, json};
 use tentacle_client::{FamilyIntent, FamilyServerIntent, ServerFamily, ServerProfileReading};
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, toast};
-use tentacle_gpui_kit::{Icon, engine, icon, t, theme};
+use tentacle_gpui_kit::components::{Button, ButtonSize, Switch, toast};
+use tentacle_gpui_kit::{engine, t};
 
-use super::controls::toggle_switch;
+use super::line::line;
 use super::page::SettingsPage;
 
 fn reading<'a>(found: &'a ServerFamily, profile: &Value) -> Option<&'a ServerProfileReading> {
@@ -31,9 +31,19 @@ fn manages(found: &ServerFamily) -> bool {
     account["personalSession"].as_bool() == Some(true) || account["managing"].as_bool() == Some(true)
 }
 
+/// Une limite est-elle posée sur ce profil ? PUR.
+fn limited(profile: &Value) -> bool {
+    let parental = &profile["parental"];
+    let filled = |key: &str| parental[key].as_array().is_some_and(|list| !list.is_empty());
+    parental["maxParentalRating"].is_number()
+        || filled("blockUnratedItems")
+        || filled("blockedTags")
+        || filled("accessSchedules")
+}
+
 impl SettingsPage {
-    /// « Contrôle parental » sous la ligne d'un invité ou d'un membre mineur.
-    pub(super) fn parental_button(
+    /// « Contrôle parental » d'un invité ou d'un membre mineur, et « Régler ».
+    pub(super) fn parental_line(
         &self,
         found: &ServerFamily,
         profile: &Value,
@@ -49,30 +59,38 @@ impl SettingsPage {
         }
         let user_id = reading.user_id.clone();
         let creator = profile["createdByName"].as_str().unwrap_or_default().to_owned();
+        let said = if limited(profile) {
+            t!("mueSettings:family.parentalOn")
+        } else {
+            t!("mueSettings:family.parentalOff")
+        };
         let page = cx.entity().downgrade();
         let profile = profile.clone();
+        let button = Button::new(
+            SharedString::from(format!("family-parental-{user_id}")),
+            t!("mueSettings:family.set"),
+        )
+        .size(ButtonSize::Small)
+        .on_click(move |_, _, cx| {
+            super::parental::ParentalDialog::open(page.clone(), &profile, creator.clone(), member, cx)
+        });
         Some(
-            Button::new(
-                SharedString::from(format!("family-parental-{user_id}")),
+            line(
                 t!("familyWeb:parental.open"),
+                Some(said.into()),
+                Some(button.into_any_element()),
             )
-            .variant(ButtonVariant::Soft)
-            .size(ButtonSize::Small)
-            .on_click(move |_, _, cx| {
-                super::parental::ParentalDialog::open(page.clone(), &profile, creator.clone(), member, cx)
-            })
             .into_any_element(),
         )
     }
 
-    /// « Parent » sous la ligne d'un membre : la coche (le propriétaire), sinon rien.
-    pub(super) fn role_block(
+    /// « Parent », pour un membre : l'interrupteur du propriétaire, sinon rien.
+    pub(super) fn role_line(
         &self,
         found: &ServerFamily,
         profile: &Value,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
-        let p = theme::palette();
         let reading = reading(found, profile)?;
         if !manages(found) || !reading.role_actions.role {
             return None;
@@ -80,65 +98,34 @@ impl SettingsPage {
         let parent = reading.parent;
         let blocked = reading.role_actions.role_blocked_by_parental;
         let user_id = reading.user_id.clone();
-        let flips = self.right_flips.get(&user_id).copied().unwrap_or(0);
-        let toggle = toggle_switch(
-            format!("settings.family.role.parent.{user_id}"),
+        let toggle = Switch::new(
+            SharedString::from(format!("settings.family.role.parent.{user_id}")),
             parent,
-            flips,
-            Box::new(cx.listener(move |page, _, _, cx| {
-                if !blocked {
-                    page.set_role(user_id.clone(), !parent, cx);
-                }
-            })),
-        );
+        )
+        .disabled(blocked)
+        .on_change({
+            let page = cx.entity().downgrade();
+            move |on, _, cx| {
+                page.update(cx, |page, cx| page.set_role(user_id.clone(), on, cx)).ok();
+            }
+        });
         let hint = if blocked {
             t!("familyWeb:roles.parentBlocked")
         } else {
             t!("familyWeb:roles.parentHint")
         };
         Some(
-            div()
-                .mt(px(8.0))
-                .flex()
-                .items_start()
-                .justify_between()
-                .gap(px(12.0))
-                .rounded(theme::RADIUS_LG)
-                .bg(p.surface_2)
-                .px(px(12.0))
-                .py(px(10.0))
-                .child(
-                    div()
-                        .min_w_0()
-                        .flex_1()
-                        .child(
-                            div()
-                                .flex()
-                                .items_center()
-                                .gap(px(6.0))
-                                .text_size(px(12.0))
-                                .font_weight(theme::WEIGHT_SEMIBOLD)
-                                .text_color(p.text_primary)
-                                .child(icon(Icon::ShieldCheck, px(13.0), p.accent))
-                                .child(t!("familyWeb:roles.parent")),
-                        )
-                        .child(
-                            div()
-                                .mt(px(2.0))
-                                .text_size(px(12.0))
-                                .line_height(px(19.5))
-                                .text_color(p.text_tertiary)
-                                .child(hint),
-                        ),
-                )
-                .child(div().flex_none().opacity(if blocked { 0.5 } else { 1.0 }).child(toggle))
-                .into_any_element(),
+            line(
+                t!("familyWeb:roles.parent"),
+                Some(hint.into()),
+                Some(toggle.into_any_element()),
+            )
+            .into_any_element(),
         )
     }
 
     /// `setMemberRole` (`{ parent }`), puis la famille se relit ; un refus se dit dans un avis.
     fn set_role(&mut self, user_id: String, parent: bool, cx: &mut Context<Self>) {
-        *self.right_flips.entry(user_id.clone()).or_default() += 1;
         let client = engine::client(cx);
         cx.spawn(async move |page, cx| {
             let intent = FamilyServerIntent::ServerCall {
@@ -157,5 +144,22 @@ impl SettingsPage {
             });
         })
         .detach();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::limited;
+
+    #[test]
+    fn a_limit_is_said_only_when_there_is_one() {
+        assert!(!limited(&json!({})));
+        assert!(!limited(
+            &json!({ "parental": { "maxParentalRating": null, "blockedTags": [] } })
+        ));
+        assert!(limited(&json!({ "parental": { "maxParentalRating": 12 } })));
+        assert!(limited(&json!({ "parental": { "accessSchedules": [{}] } })));
     }
 }

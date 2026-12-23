@@ -6,7 +6,7 @@ use gpui::{
     AppContext, Context, Entity, FontWeight, InteractiveElement, IntoElement, ParentElement, Render,
     StatefulInteractiveElement, Styled, WeakEntity, Window, div, px,
 };
-use tentacle_client::{CommunityAnswer, CommunityIntent};
+use tentacle_client::{Client, CommunityAnswer, CommunityIntent};
 use tentacle_gpui_kit::components::{Button, ButtonVariant, Field, InputState, Select, TextArea, TextAreaState, toast};
 use tentacle_gpui_kit::theme::{self, TextScaleExt};
 use tentacle_gpui_kit::{Icon, engine, i18n, icon, t};
@@ -14,7 +14,7 @@ use tentacle_gpui_kit::{Icon, engine, i18n, icon, t};
 use super::TicketsBoard;
 use crate::sheet;
 
-const CATEGORIES: [(&str, &str); 4] = [
+pub(crate) const CATEGORIES: [(&str, &str); 4] = [
     ("general", "tickets:categoryGeneral"),
     ("bug", "tickets:categoryBug"),
     ("feature", "tickets:categoryFeature"),
@@ -44,6 +44,21 @@ pub fn open(board: WeakEntity<TicketsBoard>, window: &mut Window, cx: &mut gpui:
     sheet::open(view.into(), cx);
 }
 
+/// Crée le ticket ; son identifiant, ou `None` s'il n'est pas parti.
+pub(crate) async fn send(client: Client, subject: String, body: String, category: &str) -> Option<String> {
+    let intent = CommunityIntent::TicketCreate {
+        subject,
+        body,
+        category: Some(category.to_owned()),
+        media_item_id: None,
+        media_item_name: None,
+    };
+    match client.ask(intent).await {
+        Ok(CommunityAnswer::TicketCreate(ticket)) => Some(ticket.id.clone()),
+        _ => None,
+    }
+}
+
 impl NewTicket {
     fn create(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let subject = self.subject.read(cx).value().trim().to_owned();
@@ -52,28 +67,21 @@ impl NewTicket {
             return;
         }
         self.pending = true;
-        let intent = CommunityIntent::TicketCreate {
-            subject,
-            body,
-            category: Some(self.category.to_owned()),
-            media_item_id: None,
-            media_item_name: None,
-        };
+        let category = self.category;
         let client = engine::client(cx);
         let board = self.board.clone();
         let window_handle = window.window_handle();
         cx.spawn(async move |dialog, cx| {
-            let answer = client.ask(intent).await;
+            let created = send(client, subject, body, category).await;
             let _ = dialog.update(cx, |dialog, cx| {
                 dialog.pending = false;
-                match answer {
-                    Ok(CommunityAnswer::TicketCreate(ticket)) => {
+                match created {
+                    Some(id) => {
                         sheet::close(cx);
-                        let id = ticket.id.clone();
                         let _ = board.update(cx, |board, cx| board.reload(cx));
                         let _ = window_handle.update(cx, |_, window, cx| super::detail::open(id, false, window, cx));
                     }
-                    _ => toast::show(cx, i18n::tr("watchTogether:errorGeneric")),
+                    None => toast::show(cx, i18n::tr("watchTogether:errorGeneric")),
                 }
                 cx.notify();
             });

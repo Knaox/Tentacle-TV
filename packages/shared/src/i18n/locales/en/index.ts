@@ -55,6 +55,7 @@ import parentalTv from "./parentalTv";
 import familyMobile from "./familyMobile";
 import metadataHint from "./metadataHint";
 import mue from "./mue";
+import mueSettings from "./mueSettings";
 import profilePicker from "./profilePicker";
 import familyRightsSummary from "./familyRightsSummary";
 import familyAdmin from "./familyAdmin";
@@ -103,6 +104,7 @@ export default {
   familyMobile,
   metadataHint,
   mue,
+  mueSettings,
   profilePicker,
   familyRightsSummary,
   familyAdmin,

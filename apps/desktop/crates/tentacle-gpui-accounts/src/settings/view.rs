@@ -1,0 +1,198 @@
+//! Le DESSIN de la page des réglages : le sommaire à gauche, qui reste en place, sa recherche en tête ;
+//! le titre à l'affiche, la phrase de la rubrique, ses panneaux. Page étroite : le sommaire passe
+//! au-dessus et défile avec le reste.
+use std::rc::Rc;
+
+use gpui::{
+    AnyElement, Context, IntoElement, ParentElement, Pixels, Render, SharedString, Styled, Window, div, prelude::*, px,
+};
+use tentacle_client::SettingsHere;
+use tentacle_gpui_kit::components::{
+    SearchField, SettingsShell, ShellSection, TitleSize, error_state, loading_state, title,
+};
+use tentacle_gpui_kit::engine::Loadable;
+use tentacle_gpui_kit::{comeback, i18n, page, route, session, t, theme};
+
+use super::extras;
+use super::page::SettingsPage;
+use super::placement::{Section, place};
+use super::rail::section_icons;
+
+const BOTTOM: Pixels = px(110.0);
+const RAIL: Pixels = px(230.0);
+const GAP: Pixels = px(44.0);
+/// Le cadre entier, au plus.
+const FRAME: Pixels = px(1120.0);
+/// En dessous, le sommaire passe au-dessus.
+const STACKED: Pixels = px(860.0);
+
+/// Le cadre des réglages dans cette fenêtre.
+fn frame_width(window: &Window) -> Pixels {
+    (page::width(window) - page::PAD_LEFT - page::PAD_RIGHT).min(FRAME)
+}
+
+fn stacked(window: &Window) -> bool {
+    page::width(window) - page::PAD_LEFT - page::PAD_RIGHT < STACKED
+}
+
+/// La largeur d'un panneau.
+fn panel_width(window: &Window) -> Pixels {
+    let frame = frame_width(window);
+    if stacked(window) { frame } else { frame - RAIL - GAP }
+}
+
+/// Ce qu'un grand panneau laisse à son titre.
+pub(crate) fn body_width(window: &Window) -> Pixels {
+    panel_width(window) - px(48.0)
+}
+
+impl SettingsPage {
+    /// Le sommaire (`SettingsShell` du kit), la recherche en tête.
+    fn rail(&self, here: &SettingsHere, sections: &[Section], selected: &str) -> SettingsShell {
+        let rows = sections.iter().map(|section| ShellSection {
+            id: section.id.clone().into(),
+            label: i18n::tr(&format!("settingsWeb:sections.{}.label", section.id)).into(),
+            icon: Some(section_icons(&section.id)),
+            group: here
+                .rail_groups
+                .get(&section.id)
+                .map(|group| i18n::tr(&format!("settingsWeb:rail.{group}")).into()),
+        });
+        SettingsShell {
+            id: "settings-rail",
+            sections: rows.collect(),
+            active: Some(selected.to_owned().into()),
+            on_select: Rc::new(|id, _, cx| route::replace(format!("/settings/{id}"), cx)),
+            header: Some(SearchField::new(&self.query).into_any_element()),
+            title: None,
+            description: None,
+            fluid: false,
+        }
+    }
+
+    fn head(text: SharedString, phrase: Option<String>, width: Pixels) -> gpui::Div {
+        let p = theme::palette();
+        div()
+            .mb(px(28.0))
+            .child(
+                title(text, TitleSize::D1)
+                    .max_width(width)
+                    .lines(2)
+                    .color(p.text_primary),
+            )
+            .children(phrase.map(|phrase| {
+                div()
+                    .mt(px(12.0))
+                    .max_w(px(640.0))
+                    .text_size(px(16.0))
+                    .line_height(px(24.0))
+                    .text_color(p.text_secondary)
+                    .child(phrase)
+            }))
+    }
+
+    /// Ce qui se montre quand le catalogue n'est pas là : l'attente, ou le refus.
+    fn waiting(&self) -> AnyElement {
+        let body = match self.here.state() {
+            Loadable::Failed(refused) => error_state(t!("common:error"), refused).into_any_element(),
+            _ => loading_state().into_any_element(),
+        };
+        div().size_full().pt(page::TOP).child(body).into_any_element()
+    }
+
+    /// L'adresse mène-t-elle ailleurs ? Une ancienne rubrique à sa remplaçante, `/settings` à la première.
+    fn elsewhere(&self, here: &SettingsHere, sections: &[Section], cx: &gpui::App) -> Option<String> {
+        let wanted = self.section.as_deref();
+        if let Some(target) = wanted.and_then(|id| here.legacy_paths.get(id)) {
+            return Some(target.split('#').next().unwrap_or(target).to_owned());
+        }
+        if wanted.is_some_and(|id| sections.iter().any(|section| section.id == id)) {
+            return None;
+        }
+        // Sans session, la garde mène à la connexion (un repli croisé figeait la transition).
+        session::view(cx)?;
+        Some(format!("/settings/{}", here.view.first))
+    }
+}
+
+impl Render for SettingsPage {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let Loadable::Ready(here) = self.here.state() else {
+            return self.waiting();
+        };
+        let here = here.clone();
+        let mut sections = place(&here.view, &extras::entries());
+        // Un invité ne règle rien de la famille : pas de rubrique vide.
+        if session::profile_session(cx).is_some_and(|profile| profile.guest) {
+            sections.retain(|section| section.id != "family");
+        }
+        if let Some(target) = self.elsewhere(&here, &sections, cx) {
+            cx.defer(move |cx| route::replace(target, cx));
+            return div().into_any_element();
+        }
+        let Some(selected) = self.section.clone() else {
+            return div().into_any_element();
+        };
+        let label = i18n::tr(&format!("settingsWeb:sections.{selected}.label"));
+        comeback::name(label.clone(), cx);
+        self.narrow = stacked(window);
+        let width = panel_width(window);
+        let query = self.typed(cx);
+        let (head, body) = if query.is_empty() {
+            let intro = i18n::tr(&format!("settingsWeb:sections.{selected}.intro"));
+            (
+                Self::head(label.into(), Some(intro), width),
+                self.panels(&sections, &selected, window, cx),
+            )
+        } else {
+            (
+                Self::head(t!("settingsWeb:search.title", query = query).into(), None, width),
+                self.results(&sections, &query, window, cx),
+            )
+        };
+        let mut shell = self.rail(&here, &sections, &selected);
+        let content = div().w(width).max_w_full().child(head).child(body);
+        let scroll = div()
+            .id("settings-scroll")
+            .size_full()
+            .overflow_y_scroll()
+            .track_scroll(&self.scroll);
+        if self.narrow {
+            return scroll
+                .child(
+                    div()
+                        .pt(page::TOP)
+                        .pb(BOTTOM)
+                        .pl(page::PAD_LEFT)
+                        .pr(page::PAD_RIGHT)
+                        .flex()
+                        .flex_col()
+                        .gap(px(20.0))
+                        .child(shell.rail(true))
+                        .child(content),
+                )
+                .into_any_element();
+        }
+        div()
+            .size_full()
+            .relative()
+            .child(
+                scroll.child(
+                    div()
+                        .pt(page::TOP)
+                        .pb(BOTTOM)
+                        .pl(page::PAD_LEFT + RAIL + GAP)
+                        .child(content),
+                ),
+            )
+            .child(
+                div()
+                    .absolute()
+                    .left(page::PAD_LEFT)
+                    .top(page::TOP)
+                    .w(RAIL)
+                    .child(shell.rail(false)),
+            )
+            .into_any_element()
+    }
+}

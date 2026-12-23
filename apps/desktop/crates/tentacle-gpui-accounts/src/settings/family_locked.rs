@@ -12,22 +12,13 @@ use tentacle_gpui_kit::components::{Button, ButtonVariant};
 use tentacle_gpui_kit::engine::{self, Loadable};
 use tentacle_gpui_kit::{Icon, icon, t, theme};
 
+use super::line::{line_hint, line_title};
 use super::page::SettingsPage;
 use crate::auth::AuthField;
 
-/// Un avis (`Notice`) : une phrase sur `--surface-2`.
+/// Un avis : une phrase.
 fn notice(text: String) -> AnyElement {
-    let p = theme::palette();
-    div()
-        .rounded(theme::RADIUS_XL)
-        .bg(p.surface_2)
-        .px(px(16.0))
-        .py(px(12.0))
-        .text_size(px(14.0))
-        .line_height(px(22.0))
-        .text_color(p.text_secondary)
-        .child(text)
-        .into_any_element()
+    line_hint(text).into_any_element()
 }
 
 impl SettingsPage {
@@ -40,7 +31,8 @@ impl SettingsPage {
             "family.personal_session_required" => Some(notice(t!("familyWeb:notice.personalOnly"))),
             "family.manage_pin_required" => Some(notice(t!("family:errors.manage_pin_required"))),
             "family.manage_locked" => Some(self.manage_unlock(cx)),
-            _ => None,
+            // Tout autre refus (le serveur ne répond pas) : le dire, plutôt qu'une page vide.
+            _ => Some(notice(t!("common:contentErrorTitle"))),
         }
     }
 
@@ -48,28 +40,15 @@ impl SettingsPage {
         let p = theme::palette();
         let error = self.manage_error.clone();
         div()
-            .rounded(theme::RADIUS_XL)
-            .bg(p.surface_2)
-            .p(px(20.0))
             .child(
                 div()
                     .flex()
                     .items_center()
-                    .gap(px(8.0))
-                    .text_size(px(14.0))
-                    .font_weight(theme::WEIGHT_SEMIBOLD)
-                    .text_color(p.text_primary)
-                    .child(icon(Icon::Lock, px(16.0), p.text_tertiary))
-                    .child(t!("familyWeb:manageUnlock.title")),
+                    .gap(px(9.0))
+                    .child(icon(Icon::Lock, px(18.0), p.text_secondary))
+                    .child(line_title(t!("familyWeb:manageUnlock.title"))),
             )
-            .child(
-                div()
-                    .mt(px(4.0))
-                    .text_size(px(14.0))
-                    .line_height(px(22.0))
-                    .text_color(p.text_tertiary)
-                    .child(t!("familyWeb:manageUnlock.body")),
-            )
+            .child(line_hint(t!("familyWeb:manageUnlock.body")).mt(px(4.0)))
             .child(
                 div()
                     .mt(px(16.0))

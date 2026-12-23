@@ -8,8 +8,9 @@ use gpui::{AppContext, Context, Entity, IntoElement, ParentElement, Render, Shar
 use serde_json::{Value, json};
 use tentacle_client::{DirectFamilyIntent, FamilyIntent, FamilyServerIntent};
 use tentacle_gpui_kit::components::{Button, ButtonVariant, InputState, modal, toast};
-use tentacle_gpui_kit::{engine, t, theme};
+use tentacle_gpui_kit::{engine, t};
 
+use super::dialog::{PAD, dialog_error, dialog_text, dialog_title};
 use super::family_direct::FamilyTarget;
 use crate::auth::AuthField;
 
@@ -229,7 +230,6 @@ impl OwnPinDialog {
 
 impl Render for OwnPinDialog {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let p = theme::palette();
         let current = (self.has_pin && self.guest.is_none()).then(|| {
             div().mt(px(20.0)).max_w(px(200.0)).child(
                 AuthField::new(&self.current, "own-pin.current", t!("family:pin.currentLabel"))
@@ -264,26 +264,19 @@ impl Render for OwnPinDialog {
                     .on_click(cx.listener(|dialog, _, _, cx| dialog.save(cx))),
             );
         div()
-            .p(px(24.0))
-            .child(
-                div()
-                    .text_size(px(18.0))
-                    .line_height(px(28.0))
-                    .font_weight(theme::WEIGHT_BOLD)
-                    .text_color(p.text_primary)
-                    .child(match &self.guest {
-                        Some((_, name)) => t!("familyWeb:pin.titleGuest", name = name.clone()),
-                        None => t!("familyWeb:pin.titleSelf"),
-                    }),
-            )
-            .child(
-                div()
-                    .mt(px(8.0))
-                    .text_size(px(14.0))
-                    .line_height(px(22.75))
-                    .text_color(p.text_tertiary)
-                    .child(format!("{} {}", t!("familyWeb:pin.hint"), t!("familyWeb:pin.effect"))),
-            )
+            .p(PAD)
+            .child(dialog_title(
+                match &self.guest {
+                    Some((_, name)) => t!("familyWeb:pin.titleGuest", name = name.clone()),
+                    None => t!("familyWeb:pin.titleSelf"),
+                },
+                480.0,
+            ))
+            .child(dialog_text(format!(
+                "{} {}",
+                t!("familyWeb:pin.hint"),
+                t!("familyWeb:pin.effect")
+            )))
             .children(current)
             .child(
                 div()
@@ -294,13 +287,7 @@ impl Render for OwnPinDialog {
                     .child(AuthField::new(&self.pin, "own-pin.new", t!("familyWeb:pin.label")).mono())
                     .child(AuthField::new(&self.confirm, "own-pin.confirm", t!("familyWeb:pin.confirmLabel")).mono()),
             )
-            .children(self.error.clone().map(|error| {
-                div()
-                    .mt(px(16.0))
-                    .text_size(px(14.0))
-                    .text_color(p.status_error_fg)
-                    .child(error)
-            }))
+            .children(self.error.clone().map(dialog_error))
             .child(buttons)
     }
 }

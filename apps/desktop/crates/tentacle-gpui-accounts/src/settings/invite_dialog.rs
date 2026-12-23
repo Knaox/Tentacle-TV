@@ -13,8 +13,9 @@ use gpui::{
 use serde_json::{Value, json};
 use tentacle_client::{FamilyAnswer, FamilyIntent, FamilyServerAnswer, FamilyServerIntent, candidate_view};
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, InputEvent, InputState, modal, toast};
-use tentacle_gpui_kit::{Icon, engine, i18n, t, theme};
+use tentacle_gpui_kit::{engine, i18n, t, theme};
 
+use super::dialog::{PAD, dialog_error, dialog_text, dialog_title};
 use crate::auth::AuthField;
 
 pub struct InviteDialog {
@@ -167,8 +168,9 @@ impl InviteDialog {
                     .child(
                         div()
                             .truncate()
-                            .text_size(px(14.0))
-                            .font_weight(theme::WEIGHT_MEDIUM)
+                            .text_size(px(15.0))
+                            .line_height(px(22.0))
+                            .font_weight(theme::WEIGHT_SEMIBOLD)
                             .text_color(if view.invitable {
                                 p.text_primary
                             } else {
@@ -178,8 +180,8 @@ impl InviteDialog {
                     )
                     .children(view.note_key.map(|key| {
                         div()
-                            .text_size(px(12.0))
-                            .text_color(p.text_quaternary)
+                            .text_size(px(14.0))
+                            .text_color(p.text_tertiary)
                             .child(i18n::tr(key))
                     })),
             )
@@ -225,29 +227,16 @@ impl Render for InviteDialog {
             }
         };
         div()
-            .p(px(24.0))
+            .p(PAD)
             .flex()
             .flex_col()
             .max_h(px(640.0))
-            .child(
-                div()
-                    .text_size(px(18.0))
-                    .font_weight(theme::WEIGHT_BOLD)
-                    .text_color(p.text_primary)
-                    .child(t!("familyWeb:invite.title")),
-            )
+            .child(dialog_title(t!("familyWeb:invite.title"), 480.0))
+            .child(dialog_text(t!("familyWeb:invite.hint")))
             .child(
                 div()
                     .mt(px(16.0))
-                    .child(AuthField::search(&self.query, "family.invite.search").icon(Icon::MagnifyingGlass)),
-            )
-            .child(
-                div()
-                    .mt(px(8.0))
-                    .text_size(px(12.0))
-                    .line_height(px(19.5))
-                    .text_color(p.text_tertiary)
-                    .child(t!("familyWeb:invite.hint")),
+                    .child(AuthField::search(&self.query, "family.invite.search")),
             )
             .child(
                 div()
@@ -256,17 +245,11 @@ impl Render for InviteDialog {
                     .min_h(px(120.0))
                     .flex_1()
                     .overflow_y_scroll()
-                    .rounded(theme::RADIUS_XL)
-                    .bg(p.surface_2)
+                    .rounded(px(14.0))
+                    .bg(p.fill_subtle)
                     .child(body),
             )
-            .children(self.error.clone().map(|error| {
-                div()
-                    .mt(px(12.0))
-                    .text_size(px(14.0))
-                    .text_color(p.status_error_fg)
-                    .child(error)
-            }))
+            .children(self.error.clone().map(dialog_error))
             .child(
                 div().mt(px(20.0)).flex().justify_end().child(
                     Button::new("family.invite.close", t!("familyWeb:close"))
