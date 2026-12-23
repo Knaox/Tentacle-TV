@@ -74,4 +74,11 @@ export default {
     noPage: "This page does not exist, or no longer does.",
     backHome: "Back to home",
   },
+  scene: {
+    left: "{{time}} left",
+    minutes: "{{count}} min",
+    hours: "{{hours}} h {{minutes}}",
+    episode: "Season {{season}}, episode {{episode}}",
+    special: "Special {{episode}}",
+  },
 } as const;

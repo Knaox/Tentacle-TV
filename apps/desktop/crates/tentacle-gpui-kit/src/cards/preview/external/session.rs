@@ -7,16 +7,17 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{App, Bounds, Context, Pixels, Point, Size, Subscription, Task, size};
-use tentacle_client::{PreviewMissReason, PreviewShape, PreviewViewport, TrailerPreviewOutcome};
+use tentacle_client::{PreviewMissReason, PreviewShape, TrailerPreviewOutcome};
 
+use super::super::apply::placed;
 use super::super::ask;
 use super::super::controls;
 use super::super::drive::{Msg, PreviewDrive};
 use super::super::gates;
 use super::super::host::PreviewHost;
-use super::super::video::rect_of;
 use super::title::TitleRef;
 use super::tray::{MiniAct, MiniButton};
+use crate::cards::open::geometry;
 use crate::cards::{Tween, shared};
 use crate::{engine, i18n, theme};
 
@@ -79,7 +80,9 @@ pub struct PreviewSession {
     pub(super) zones_key: String,
     pub(super) on_control: bool,
     pub(super) placed_anchor: Option<Bounds<Pixels>>,
-    pub(super) viewport: Size<Pixels>,
+    /// La largeur de la fenêtre, et la place de la page.
+    pub(super) window_width: f32,
+    pub(super) page_area: Bounds<Pixels>,
     /// Le pointeur est sur la case ; sur sa mini-carte (l'une OU l'autre : survolée).
     pub(super) card_hover: bool,
     pub(super) mini_hover: bool,
@@ -123,7 +126,8 @@ impl PreviewSession {
             zones_key: key.clone(),
             on_control: false,
             placed_anchor: None,
-            viewport: size(gpui::px(0.0), gpui::px(0.0)),
+            window_width: 0.0,
+            page_area: Bounds::default(),
             card_hover: false,
             mini_hover: false,
             hovered: false,
@@ -213,38 +217,44 @@ impl PreviewHost for PreviewSession {
         .detach();
     }
 
-    /// La place de la mini-carte (à chaque cycle : la case a pu défiler). Le bandeau, lui, vient
-    /// de la case (`MiniContent`) : rien à demander au moteur.
+    /// La place de la bande-annonce (à chaque cycle : la case a pu défiler). Ses faits viennent de la case
+    /// (`MiniContent`) : rien à demander au moteur.
     fn prepare_preview(&mut self, cx: &mut Context<Self>) {
         let Some(anchor) = self.anchor.get() else {
             return;
         };
-        let viewport = self.viewport;
-        let shape = self.shape;
-        let client = engine::client(cx);
-        // La mini-carte reste sous le bouton de retour, en haut de la page, et sous une barre accrochée
-        // de la page qui est au-dessus de la case.
-        let app_top = f32::from(crate::page::place().top + theme::TOPNAV_HEIGHT);
+        let (window, page) = (self.window_width, self.page_area);
+        let (card, tall) = (f32::from(self.frame.width), f32::from(self.frame.height));
+        // Sous le bouton de retour, en haut de la page, et sous une barre accrochée de la page qui est
+        // au-dessus de la case.
+        let app_top = f32::from(page.origin.y + theme::TOPNAV_HEIGHT);
         let bar = self.ceiling.as_ref().and_then(|ceiling| ceiling.get());
         let top = safe_top(app_top, bar, f32::from(anchor.origin.y));
-        cx.spawn(async move |session, cx| {
-            let frame = PreviewViewport {
-                width: f64::from(f32::from(viewport.width)),
-                height: f64::from(f32::from(viewport.height)),
-                safe_top: f64::from(top),
-            };
-            let placement = super::super::video::in_window(ask::place(&client, rect_of(anchor), shape, frame).await);
-            let _ = session.update(cx, |session, cx| {
-                if let Some(drive) = session.preview.as_mut() {
-                    drive.placement = placement;
-                    session.placed_anchor = Some(anchor);
-                    // Le flux a pu arriver AVANT la place (réponse préparée) : la vidéo attendait.
-                    super::super::video::mount_if_due(session, cx);
-                    cx.notify();
-                }
-            });
-        })
-        .detach();
+        let mut free = page;
+        free.origin.y = gpui::px(top);
+        free.size.height = (page.bottom() - free.origin.y).max(gpui::px(0.0));
+        // Une affiche dans une rangée s'ouvre à sa hauteur, ses voisines s'écartent (`rail.rs`) ; ailleurs,
+        // la bande-annonce flotte au-dessus de la grille.
+        let opens = self.rail.is_some() && self.shape == PreviewShape::Poster;
+        let size = if opens {
+            (geometry::open_width(window, tall), tall)
+        } else {
+            geometry::floating_size((window, f32::from(free.size.height)), card)
+        };
+        let mut placement = placed(anchor, free, size, false);
+        if opens {
+            placement.top = f64::from(f32::from(anchor.origin.y));
+            // Son bord gauche ne bouge pas, tant que la page a la place à droite.
+            let last = f64::from(f32::from(page.right())) - placement.width - 12.0;
+            placement.left = f64::from(f32::from(anchor.origin.x)).min(last);
+        }
+        if let Some(drive) = self.preview.as_mut() {
+            drive.placement = Some(placement);
+            self.placed_anchor = Some(anchor);
+            // Le flux a pu arriver AVANT la place (réponse préparée) : la vidéo attendait.
+            super::super::video::mount_if_due(self, cx);
+            cx.notify();
+        }
     }
 
     fn preview_mini(&mut self) -> &mut Tween {

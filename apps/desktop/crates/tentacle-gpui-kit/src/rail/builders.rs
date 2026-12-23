@@ -5,6 +5,12 @@ use super::Rail;
 use crate::cards::CardSize;
 
 impl Rail {
+    /// Des vignettes dont le clic ouvre la fiche (Ma liste, Mes favoris).
+    pub fn detail_click(mut self) -> Self {
+        self.detail_click = true;
+        self
+    }
+
     /// Une phrase après le titre (13, tertiaire) : « Là où vous vous êtes arrêté » (Ma liste).
     pub fn subtitle(mut self, subtitle: impl Into<SharedString>) -> Self {
         self.subtitle = Some(subtitle.into());

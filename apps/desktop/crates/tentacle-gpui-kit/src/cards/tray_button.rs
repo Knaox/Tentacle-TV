@@ -8,9 +8,6 @@ use super::tray::{Click, TraySize};
 use crate::theme;
 use crate::{Icon, icon};
 
-/// `bg-[rgba(19,19,21,0.9)]` : la capsule du plateau, écrite en dur par le web.
-pub(super) const TRAY_INK: Rgba = theme::hex_alpha(0x131315, 0.9);
-
 pub(super) struct Tone {
     pub(super) rest: Option<Rgba>,
     pub(super) hover: Rgba,
@@ -45,7 +42,8 @@ pub(super) fn tray_button(
         window,
         cx,
     );
-    let rest = tone.rest.unwrap_or(Rgba { a: 0.0, ..tone.hover });
+    // Sans fond à lui, un rond de verre (`.gt .btn`).
+    let rest = tone.rest.unwrap_or(theme::hex_alpha(0xFFFFFF, 0.18));
     let ink = crate::motion::mix_rgba(tone.ink, tone.hover_ink, level);
     let glyph_size = s.px(size.glyph());
     let mark = crate::bench::probe(id.clone());

@@ -3,7 +3,7 @@
 //! (`.card-preview-volume`, 2,6 × le rond de large) dépliée au survol du groupe — opacité en
 //! 150 ms, échelle horizontale 0,6 → 1 en 180 ms depuis la droite, `--ease-out`. Pas de 5 ;
 //! zéro coupe le son. GPUI n'a ni `<input type=range>` ni `transform` : la réglette est dessinée
-//! (piste, part remplie et pastille à la couleur `accent-color: #e58cf0`) et son échelle se joue
+//! (piste, part remplie et pastille) et son échelle se joue
 //! par sa largeur, calée à droite.
 use std::cell::Cell;
 use std::rc::Rc;
@@ -13,8 +13,8 @@ use gpui::{App, Bounds, Div, MouseButton, Pixels, SharedString, Stateful, Window
 use super::metrics::MiniMetrics;
 use crate::theme;
 
-/// `accent-color` de la réglette.
-const ACCENT: u32 = 0xE58CF0;
+/// La part remplie de la réglette : blanche, comme tout ce qui se pose sur une vidéo.
+const ACCENT: u32 = 0xFFFFFF;
 
 pub type OnVolume = Rc<dyn Fn(f64, &mut Window, &mut App)>;
 pub type OnHover = Box<dyn Fn(&bool, &mut Window, &mut App)>;

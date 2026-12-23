@@ -23,7 +23,7 @@ use super::absent::{Dismiss, absent_card};
 use crate::titles::store;
 
 /// Le titre d'une rangée : la clé du moteur (espace `reco`), avec son nom ou son titre.
-fn row_title(row: &RecoRowView) -> String {
+pub(crate) fn row_title(row: &RecoRowView) -> String {
     // Une rangée à THÈME se titre par son `why` (`recoRowTitleText`).
     if let Some(heading) = &row.heading {
         return super::reason::phrase_words(heading);
@@ -37,7 +37,7 @@ fn row_title(row: &RecoRowView) -> String {
 
 /// Une affiche de recommandation : l'image, la note, le titre, l'année ; dans la bibliothèque,
 /// le clic ouvre sa fiche.
-fn reco_card(row: &str, card: &RecoCard, width: f32) -> Stateful<Div> {
+pub(crate) fn reco_card(row: &str, card: &RecoCard, width: f32) -> Stateful<Div> {
     let p = theme::palette();
     let name = SharedString::from(format!("reco.{row}.{}", card.key));
     let height = width * 1.5;

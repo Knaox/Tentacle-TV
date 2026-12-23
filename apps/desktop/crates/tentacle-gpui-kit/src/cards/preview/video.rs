@@ -2,8 +2,8 @@
 //! et le bandeau, monter ou rendre la vidéo, la tenir sur sa première image tant que la
 //! mini-carte n'est pas montrée, montrer ou ranger la mini-carte. Rien n'est décidé ici : le pas
 //! dit quoi faire. Ce que l'hôte seul sait (son sujet, sa demande, sa place) passe par `host.rs`.
-use gpui::{App, Bounds, Context, Corners, Pixels, px, size};
-use tentacle_client::{PreviewFailure, PreviewPhase, PreviewRect, PreviewStep, PreviewTiming};
+use gpui::{App, Context, Corners, px, size};
+use tentacle_client::{PreviewFailure, PreviewPhase, PreviewStep, PreviewTiming};
 
 use super::ask;
 use super::drive::{Msg, PreviewDrive};
@@ -11,28 +11,6 @@ use super::host::PreviewHost;
 use super::motion::{ENTER, EXIT};
 use super::port::{self, VideoEvent, VideoRequest};
 use crate::{engine, theme};
-
-/// Un cadre de la fenêtre, tel que le moteur le lit : dans le repère de la PAGE (à droite de la colonne),
-/// pour que la mini-carte ne passe jamais dessous. Ce qu'il rend revient par `in_window`.
-pub(super) fn rect_of(bounds: Bounds<Pixels>) -> PreviewRect {
-    PreviewRect {
-        left: f64::from(f32::from(bounds.origin.x - crate::page::place().left)),
-        top: f64::from(f32::from(bounds.origin.y)),
-        width: f64::from(f32::from(bounds.size.width)),
-        height: f64::from(f32::from(bounds.size.height)),
-    }
-}
-
-/// La place que rend le moteur (repère de la page), en coordonnées de la fenêtre.
-pub(super) fn in_window(
-    placement: Option<tentacle_client::PreviewPlacement>,
-) -> Option<tentacle_client::PreviewPlacement> {
-    let left = f64::from(f32::from(crate::page::place().left));
-    placement.map(|placement| tentacle_client::PreviewPlacement {
-        left: placement.left + left,
-        ..placement
-    })
-}
 
 /// Monte la vidéo du cycle (son flux est connu) au cadre FINAL de la mini-carte : le moteur
 /// donne d'abord le flux de DÉPART pour ce cadre (le niveau lu d'avance par le serveur), puis
@@ -62,12 +40,7 @@ fn mount<H: PreviewHost>(host: &mut H, timing: &PreviewTiming, cx: &mut Context<
         muted,
         volume: super::sound::volume(cx),
         size: size(px(placement.width as f32), px(placement.video_height as f32)),
-        corners: Corners {
-            top_left: theme::RADIUS_LG,
-            top_right: theme::RADIUS_LG,
-            bottom_left: px(0.0),
-            bottom_right: px(0.0),
-        },
+        corners: Corners::all(theme::RADIUS_LG),
     };
     let frame = (placement.width, placement.video_height);
     let client = engine::client(cx);

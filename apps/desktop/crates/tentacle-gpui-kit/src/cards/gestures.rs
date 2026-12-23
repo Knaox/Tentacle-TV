@@ -44,8 +44,8 @@ impl TitleCard {
     /// Le clic de la carte : la fiche pour une affiche, la lecture pour une vignette.
     pub(super) fn open(&mut self, cx: &mut Context<Self>) {
         match self.shape {
-            CardShape::Poster => self.open_details(cx),
-            CardShape::Landscape => self.play(cx),
+            CardShape::Landscape if !self.detail_click => self.play(cx),
+            _ => self.open_details(cx),
         }
     }
 

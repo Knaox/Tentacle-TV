@@ -3,7 +3,7 @@
 //! Toute carte d'un titre de la bibliothèque rend le MÊME modèle, celui du moteur (`CardModel`,
 //! `CardOverlay`) : au repos les marqueurs, au survol le voile, les étoiles et le plateau dans
 //! l'ordre partagé. Deux formats : l'affiche 2:3 (le clic ouvre la fiche) et la vignette 16:9 (le
-//! clic lance la lecture).
+//! clic lance la lecture). Dans une rangée, l'affiche S'OUVRE (`open`).
 //!
 //! ```ignore
 //! use tentacle_gpui_kit::cards::{CardShape, TitleCard};
@@ -12,12 +12,14 @@
 //! div().child(card.clone())
 //! ```
 pub mod ask;
+mod builders;
 mod caption;
 mod card;
 pub mod clip;
 mod context_menu;
 mod engage;
 pub mod external_tray;
+mod face;
 pub mod frame;
 mod gestures;
 pub mod hover;
@@ -25,6 +27,7 @@ mod hover_group;
 pub mod keep_mark;
 pub mod markers;
 mod meta_chips;
+pub mod open;
 pub mod opening;
 mod origin;
 mod overlay_set;

@@ -2,9 +2,8 @@
 //! (`discovery.previewReduce`), le flux d'un titre, son bandeau, la place de la mini-carte.
 use tentacle_client::{
     Client, DiscoveryAnswer, DiscoveryIntent, DiscoveryTrailersAnswer, DiscoveryTrailersIntent, PreviewAnswer,
-    PreviewEvent, PreviewIntent, PreviewPanel, PreviewPlacement, PreviewRect, PreviewShape, PreviewState, PreviewStep,
-    PreviewTiming, PreviewViewport, PreviewWarm, RelayStream, TrailerPreviewMediaType, TrailerPreviewOutcome,
-    TrailerPreviewSettings,
+    PreviewEvent, PreviewIntent, PreviewPanel, PreviewState, PreviewStep, PreviewTiming, PreviewWarm, RelayStream,
+    TrailerPreviewMediaType, TrailerPreviewOutcome, TrailerPreviewSettings,
 };
 
 /// Les réglages d'appareil (allumé, délai) et les temps ; `None` : la porte a refusé.
@@ -123,25 +122,6 @@ pub async fn panel(client: &Client, item_id: String) -> Option<PreviewPanel> {
     let intent = DiscoveryIntent::Trailers(DiscoveryTrailersIntent::PreviewPanel { item_id });
     match client.ask(intent).await.ok()? {
         DiscoveryAnswer::Trailers(DiscoveryTrailersAnswer::PreviewPanel(panel)) => Some(panel),
-        _ => None,
-    }
-}
-
-/// La place de la mini-carte pour une carte à cet endroit de la fenêtre.
-pub async fn place(
-    client: &Client,
-    anchor: PreviewRect,
-    shape: PreviewShape,
-    viewport: PreviewViewport,
-) -> Option<PreviewPlacement> {
-    let intent = DiscoveryIntent::Preview(PreviewIntent::PreviewPlace {
-        anchor,
-        shape,
-        viewport,
-        start: None,
-    });
-    match client.ask(intent).await.ok()? {
-        DiscoveryAnswer::Preview(PreviewAnswer::PreviewPlace(placement)) => placement,
         _ => None,
     }
 }

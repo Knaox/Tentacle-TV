@@ -7,16 +7,18 @@
 //! aussitôt. La réponse du moteur prend la place dès qu'elle est là.
 
 use gpui::{
-    App, Context, Entity, InteractiveElement, IntoElement, ParentElement, SharedString, StatefulInteractiveElement,
-    Styled, div,
+    App, Context, Div, Entity, InteractiveElement, IntoElement, ParentElement, SharedString,
+    StatefulInteractiveElement, Styled, Window, div,
 };
 use tentacle_client::{CardModel, FicheCard};
 use tentacle_gpui_kit::arrival;
 
 use super::PlayerStage;
 use crate::chrome::View;
-use crate::chrome::loading::{Loading, back_pill, loading};
-use crate::session::{Opening, WatchSession};
+use crate::chrome::loading::{Loading, loading};
+use crate::chrome::tokens::{HEAD_INLINE, head_top};
+use crate::chrome::top::back;
+use crate::session::WatchSession;
 
 /// Ce que l'attente sait du titre avant le moteur.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -81,28 +83,40 @@ impl PlayerStage {
         &self,
         view: &View,
         session: &Entity<WatchSession>,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
-        let session = session.read(cx);
-        let watch = session.watch.as_ref().and_then(|watch| watch.as_ref().ok());
-        let before_stream = !matches!(session.opening, Opening::Ready);
+        let title = {
+            let session = session.read(cx);
+            let watch = session.watch.as_ref().and_then(|watch| watch.as_ref().ok());
+            watch.map(|watch| SharedString::from(watch.title.clone()))
+        };
         let known = &self.arrived;
+        let back = self.back_corner(window, cx);
         div()
             .absolute()
             .inset_0()
             .occlude()
-            .child(loading(Loading {
-                size: view.size,
-                poster: watch
-                    .and_then(|watch| watch.poster_url.clone())
-                    .or_else(|| known.image.clone()),
-                title: watch
-                    .map(|watch| SharedString::from(watch.title.clone()))
-                    .or_else(|| known.title.clone()),
-                subtitle: view.heading.subtitle.clone().or_else(|| known.subtitle.clone()),
-                before_stream,
-            }))
-            .child(back_pill().on_click(cx.listener(|stage, _, _, cx| stage.leave(cx))))
+            .child(loading(
+                Loading {
+                    size: view.size,
+                    poster: self.film.backdrop.clone(),
+                    title: title.or_else(|| known.title.clone()),
+                    subtitle: self.film.heading.subtitle.clone().or_else(|| known.subtitle.clone()),
+                    ribbon: self.film.ribbon.clone(),
+                },
+                window,
+            ))
+            .child(back)
+    }
+
+    /// Le retour, posé à sa place : l'attente et les pannes l'ont au même endroit que le lecteur.
+    pub(super) fn back_corner(&self, window: &mut Window, cx: &mut Context<Self>) -> Div {
+        div()
+            .absolute()
+            .left(HEAD_INLINE)
+            .top(head_top(window))
+            .child(back(window, cx).on_click(cx.listener(|stage, _, _, cx| stage.leave(cx))))
     }
 }
 

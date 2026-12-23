@@ -34,9 +34,10 @@ use tentacle_gpui_kit::{components, i18n, page, session, theme};
 
 use crate::frame::page_frame;
 use crate::home::hero::stage::{self, HeroStage, StageSlide};
-pub(crate) use absent::Dismiss;
+pub(crate) use absent::{Dismiss, absent_card};
 pub(crate) use cards::cards_by_ids;
-pub(crate) use rows::reco_row_with;
+pub(crate) use reason::reason_line;
+pub(crate) use rows::{reco_card, row_title};
 use switch::{RecoSection, section_switch};
 
 /// La fraîcheur de la page (les recommandations bougent peu).

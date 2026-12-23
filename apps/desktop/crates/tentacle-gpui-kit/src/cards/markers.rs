@@ -1,7 +1,6 @@
-//! Les MARQUEURS d'une carte au repos — `CardRatingBadge`, `CardStatusMarkers`, `CardProgressBar`
-//! et le compteur « +3 » : la note en bas à gauche, la pastille d'états (Ma liste, favori, vu) en
-//! haut à droite, la progression au bord inférieur. Tout ce qui est POSÉ SUR l'image reste
-//! blanc / noir constant dans les deux schémas : c'est l'image qui commande le contraste.
+//! Les MARQUEURS d'une carte au repos : la note en bas à gauche, les états (Ma liste, favori, vu) en
+//! haut à droite, le compteur « +3 ». Ce qui est POSÉ SUR l'image ne suit pas le schéma clair : c'est
+//! l'image qui commande le contraste.
 use gpui::{Div, Rgba, SharedString, Stateful, div, prelude::*, px};
 use tentacle_client::{CardDeviceState, CardMarkers, CardStatusKind};
 
@@ -9,20 +8,45 @@ use super::frame::Scale;
 use crate::theme::{self, WEIGHT_BOLD};
 use crate::{Icon, i18n, icon};
 
-/// `bg-[rgba(11,11,12,0.72)]` : la pastille sombre posée sur un média (écrite en dur par le web).
-pub const ON_MEDIA_PILL: Rgba = theme::hex_alpha(0x0B0B0C, 0.72);
-/// `text-[#E58CF0]` : l'accent posé sur un média (favori, vu, note perso).
-pub const ON_MEDIA_ACCENT: Rgba = theme::hex(0xE58CF0);
-/// `text-[#27062E]` : l'encre sur l'accent (le compteur « +3 »).
-pub const ON_ACCENT_INK: Rgba = theme::hex(0x27062E);
+/// La pastille sombre posée sur une image (`.mk`).
+pub const ON_MEDIA_PILL: Rgba = theme::hex_alpha(0x0C0B12, 0.8);
+/// L'étoile d'une note publique : l'or, sur toute image et dans les deux schémas.
+pub const STAR: Rgba = theme::hex(0xFFD166);
+
+/// La même, posée sur la page ou dans un volet : en clair, un or assez sombre pour se lire.
+pub fn star_ink() -> Rgba {
+    match theme::mode() {
+        theme::ThemeMode::Dark => STAR,
+        theme::ThemeMode::Light => theme::hex(0x9A6700),
+    }
+}
+
+/// La couleur vive posée sur une image (note du compte, favori, vu) : celle du film dans la portée de sa
+/// carte, neutre sur une vidéo. Toujours celle du sombre : l'image commande le contraste.
+pub fn on_media_accent() -> Rgba {
+    theme::palette_of(theme::ThemeMode::Dark).accent
+}
+
+/// L'encre posée sur cette couleur.
+pub fn on_accent_ink() -> Rgba {
+    theme::palette_of(theme::ThemeMode::Dark).on_accent
+}
 /// `rounded-chip` (6 px).
-const CHIP_RADIUS: f32 = 6.0;
+const CHIP_RADIUS: f32 = 7.0;
 
 /// `formatCommunityRating` : une décimale, arrondi du web (demi vers le haut).
 pub fn format_community_rating(rating: f64) -> String {
     let scaled = (rating * 10.0).abs();
     let rounded = (scaled + 0.5).floor() * rating.signum() / 10.0;
     format!("{rounded:.1}")
+}
+
+/// Un nombre écrit comme la langue l'écrit (« 7,7 »).
+fn local(number: String) -> String {
+    match i18n::current_lang() {
+        i18n::Lang::Fr => number.replace('.', ","),
+        i18n::Lang::En => number,
+    }
 }
 
 /// Où la note se pose sur l'image.
@@ -36,14 +60,14 @@ pub enum RatingPlace {
     TopLeft,
 }
 
-fn rating_segment(s: Scale, score: String, ink: Rgba, divider: bool) -> Div {
+fn rating_segment(s: Scale, score: String, (star, ink): (Rgba, Rgba), divider: bool) -> Div {
     let segment = div()
         .flex()
         .items_center()
         .gap(s.px(3.0))
         .px(s.px(6.0))
         .text_color(ink)
-        .child(icon(Icon::StarFill, s.px(12.0), ink))
+        .child(icon(Icon::StarFill, s.px(11.0), star))
         .child(score);
     if divider {
         // `shadow-[inset_1px_0_0_rgba(255,255,255,0.18)]` : le trait entre les deux notes.
@@ -99,17 +123,29 @@ pub fn rating_badge(
         .line_height(s.px(12.0))
         .font_weight(WEIGHT_BOLD)
         .opacity(opacity)
-        .children(community.map(|score| rating_segment(s, score, theme::palette().on_media_primary, false)))
-        .children(mine.map(|score| rating_segment(s, score, ON_MEDIA_ACCENT, has_community)));
+        .children(community.map(|score| rating_segment(s, local(score), (STAR, theme::hex(0xFFFFFF)), false)))
+        .children(mine.map(|score| rating_segment(s, score, (on_media_accent(), theme::hex(0xFFFFFF)), has_community)));
     Some(match place {
-        RatingPlace::BottomLeft => badge.left(s.px(7.0)).bottom(s.px(7.0)),
-        RatingPlace::AboveProgress => badge.left(s.px(7.0)).bottom(s.px(15.0)),
+        RatingPlace::BottomLeft => badge.left(s.px(8.0)).bottom(s.px(8.0)),
+        RatingPlace::AboveProgress => badge.left(s.px(8.0)).bottom(s.px(22.0)),
         RatingPlace::TopLeft => badge.left(s.px(8.0)).top(s.px(8.0)),
     })
 }
 
-/// La pastille d'états, en haut à droite (`right-[7px] top-[7px]`) : Ma liste, favori, vu, puis
-/// « sur cet appareil » ; rien sans aucun.
+/// Un état en rond (`.mk2`) : « vu » sur la couleur vive, les autres sur la pastille sombre.
+fn status_round(s: Scale, glyph: Icon, ground: Rgba, ink: Rgba) -> Div {
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .justify_center()
+        .size(s.px(24.0))
+        .rounded(theme::RADIUS_PILL)
+        .bg(ground)
+        .child(icon(glyph, s.px(12.0), ink))
+}
+
+/// Les états, en haut à droite : Ma liste, favori, vu, puis « sur cet appareil » ; rien sans aucun.
 pub fn status_markers(
     s: Scale,
     statuses: &[CardStatusKind],
@@ -119,54 +155,23 @@ pub fn status_markers(
     if (statuses.is_empty() && device.is_none()) || opacity <= 0.001 {
         return None;
     }
-    let white = theme::palette().on_media_primary;
-    let glyphs = statuses.iter().map(move |kind| match kind {
-        CardStatusKind::Watchlist => icon(Icon::BookmarkSimpleFill, s.px(12.0), white),
-        CardStatusKind::Favorite => icon(Icon::HeartFill, s.px(12.0), ON_MEDIA_ACCENT),
-        CardStatusKind::Watched => icon(Icon::CheckCircleFill, s.px(12.0), ON_MEDIA_ACCENT),
+    let white = theme::hex(0xFFFFFF);
+    let rounds = statuses.iter().map(move |kind| match kind {
+        CardStatusKind::Watchlist => status_round(s, Icon::BookmarkSimpleFill, ON_MEDIA_PILL, white),
+        CardStatusKind::Favorite => status_round(s, Icon::HeartFill, ON_MEDIA_PILL, on_media_accent()),
+        CardStatusKind::Watched => status_round(s, Icon::CheckBold, on_media_accent(), on_accent_ink()),
     });
     Some(
         div()
             .absolute()
-            .right(s.px(7.0))
-            .top(s.px(7.0))
+            .right(s.px(8.0))
+            .top(s.px(8.0))
             .flex()
             .items_center()
             .gap(s.px(4.0))
-            .h(s.px(24.0))
-            .px(s.px(6.0))
-            .rounded(theme::RADIUS_PILL)
-            .bg(ON_MEDIA_PILL)
             .opacity(opacity)
-            .children(glyphs)
-            .children(device.map(|_| icon(Icon::DownloadSimpleFill, s.px(12.0), white))),
-    )
-}
-
-/// La barre de progression (`CardProgressBar`) : absente sous 1 %.
-pub fn progress_bar(s: Scale, percent: f64) -> Option<Div> {
-    if !percent.is_finite() || percent < 1.0 {
-        return None;
-    }
-    let ratio = (percent.clamp(0.0, 100.0) / 100.0) as f32;
-    Some(
-        div()
-            .absolute()
-            .left(s.px(8.0))
-            .right(s.px(8.0))
-            .bottom(s.px(6.0))
-            .h(s.px(3.0))
-            .rounded(theme::RADIUS_PILL)
-            .overflow_hidden()
-            // `bg-[rgba(255,255,255,0.24)]` : le rail de la progression, écrit en dur par le web.
-            .bg(theme::hex_alpha(0xFFFFFF, 0.24))
-            .child(
-                div()
-                    .h_full()
-                    .w(gpui::relative(ratio))
-                    .rounded(theme::RADIUS_PILL)
-                    .bg(theme::gauge_gradient()),
-            ),
+            .children(rounds)
+            .children(device.map(|_| status_round(s, Icon::DownloadSimpleFill, ON_MEDIA_PILL, white))),
     )
 }
 
@@ -175,15 +180,15 @@ pub fn added_count_badge(s: Scale, count: i64) -> Option<Div> {
     (count > 1).then(|| {
         div()
             .absolute()
-            .left(s.px(7.0))
-            .top(s.px(7.0))
+            .left(s.px(8.0))
+            .top(s.px(8.0))
             .flex()
             .items_center()
             .h(s.px(22.0))
             .px(s.px(6.0))
             .rounded(px(CHIP_RADIUS))
-            .bg(ON_MEDIA_ACCENT)
-            .text_color(ON_ACCENT_INK)
+            .bg(on_media_accent())
+            .text_color(on_accent_ink())
             .text_size(s.px(12.0))
             .line_height(s.px(12.0))
             .font_weight(WEIGHT_BOLD)

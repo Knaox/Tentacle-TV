@@ -18,7 +18,7 @@ use tentacle_gpui_kit::{Icon, motion, t, theme};
 
 use super::PipSnapshot;
 use super::geometry::PipFrame;
-use super::overlay::{self, ButtonLook, Variant};
+use super::overlay::{self, Variant};
 use super::{PipAction, PipSignal};
 
 /// `transition-opacity duration-200` : les commandes paraissent et s'effacent.
@@ -41,8 +41,6 @@ pub struct PipView {
     pub(crate) poster: Option<String>,
     pub(super) frame: PipFrame,
     pub(crate) docked: bool,
-    /// Le verre natif (macOS 26, allumé d'office) : lecture à l'encre, progression blanche.
-    pub(super) plain: bool,
     /// Le pointeur est sur la fenêtre.
     pub(super) hovered: bool,
     /// Linux : les bords que la main peut tirer (ceux d'en face du coin tenu par le compositeur).
@@ -87,7 +85,6 @@ impl PipView {
             title,
             frame: PipFrame::of_platform(),
             docked,
-            plain: cfg!(target_os = "macos"),
             hovered: false,
             #[cfg(target_os = "linux")]
             grips: Default::default(),
@@ -178,14 +175,6 @@ impl Render for PipView {
             } else {
                 t!("player:pip.pause")
             };
-            let play_color = overlay::glyph_color(
-                Variant::Play,
-                ButtonLook {
-                    hover: 0.0,
-                    press: 0.0,
-                    plain: self.plain,
-                },
-            );
             let top_left = div().absolute().left(px(8.0)).top(px(8.0)).child(self.button(
                 "expand",
                 Variant::Chrome,
@@ -243,7 +232,7 @@ impl Render for PipView {
                             "play",
                             Variant::Play,
                             play_tip.into(),
-                            overlay::play_icon(paused, play_color),
+                            overlay::play_icon(paused),
                             PipAction::TogglePlay,
                             window,
                             cx,
@@ -269,7 +258,7 @@ impl Render for PipView {
         let surface = if loading {
             surface
         } else {
-            surface.child(overlay::progress(level, fraction, self.plain))
+            surface.child(overlay::progress(level, fraction))
         };
         let root = div()
             .id("pip.root")

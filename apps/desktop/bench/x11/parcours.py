@@ -137,12 +137,12 @@ def step_settings():
 
 
 def step_detail():
-    """Un vrai clic sur « Plus d'infos » de la bannière de l'accueil ouvre la fiche du titre."""
+    """Un vrai clic sur « Voir la fiche » de la scène de l'accueil ouvre la fiche du titre."""
     if not connected():
         return report("detail", None, "profil non connecté")
     click(mark("nav-tab-home"))
     calm()
-    info = mark("hero.info")
+    info = mark("scene.details")
     if info:
         click(info)
         time.sleep(1)

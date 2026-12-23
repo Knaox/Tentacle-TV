@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Les gestes de l'ACCUEIL (D-51) : survol d'une vignette de « Là où vous en étiez », d'une affiche de « Derniers ajouts »,
-// flèche d'une rangée, survol des ronds de la bannière — rejoués par les REPÈRES (`rail.*`, `card.*`, `hero.*`), en paire
+// flèche d'une rangée, survol des ronds de la bannière — rejoués par les REPÈRES (`rail.*`, `card.*`, `scene.*`), en paire
 // avec l'état de CEF. Session `recette`, vague 4E.
 //
 //   node apps/desktop/recette/gpui/accueil-gestes.mjs --mode serveur|direct --out <dossier jetable> [--theme sombre] [--port 5901]
@@ -67,7 +67,7 @@ try {
     await shot("survol-affiche");
   }
   await home(0);
-  const round = (await app.ask({ op: "find", name: "hero.watchlist" })).marks?.[0];
+  const round = (await app.ask({ op: "find", name: "scene.watchlist" })).marks?.[0];
   if (round) {
     await app.ask({ op: "pointer", x: round.x + round.width / 2, y: round.y + round.height / 2 });
     await sleep(900);

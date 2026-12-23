@@ -5,7 +5,7 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use gpui::{Bounds, Context, Entity, Pixels, Point, Size, Subscription, px, size};
+use gpui::{Bounds, Context, Entity, Pixels, Point, Subscription, px};
 use tentacle_client::{CardModel, CardOverlay, CardStatusKind};
 
 use super::hover::{REVEAL_IN, REVEAL_OUT};
@@ -89,8 +89,14 @@ pub struct TitleCard {
     pub(super) anchor: Rc<Cell<Option<Bounds<Pixels>>>>,
     /// Ce cadre au moment où la mini-carte a été placée.
     pub(super) placed_anchor: Option<Bounds<Pixels>>,
-    /// La fenêtre (la page, sans sa barre de défilement).
-    pub(super) viewport: Size<Pixels>,
+    /// La largeur de la fenêtre, et la place de la page.
+    pub(super) window_width: f32,
+    pub(super) page_area: Bounds<Pixels>,
+    /// L'ouverture dans sa rangée (0 fermée, 1 ouverte), et si elle la demande (`open`).
+    pub(super) open: Tween,
+    pub(super) wants_open: bool,
+    /// Une vignette 16:9 dont le clic ouvre la FICHE, comme une affiche (Ma liste).
+    pub(super) detail_click: bool,
     /// La carte vit dans une rangée, qui écarte ses voisines pour la mini-carte.
     pub(super) in_rail: bool,
     /// L'adresse de la page qui a fait naître la carte : une autre adresse, c'est qu'on la quitte
@@ -152,7 +158,11 @@ impl TitleCard {
             mini: Tween::at(0.0),
             anchor: Rc::new(Cell::new(None)),
             placed_anchor: None,
-            viewport: size(px(0.0), px(0.0)),
+            window_width: 1440.0,
+            page_area: Bounds::default(),
+            open: Tween::at(0.0),
+            wants_open: false,
+            detail_click: false,
             in_rail: false,
             sound_hover: false,
             sound_open: Tween::at(0.0),
@@ -164,24 +174,6 @@ impl TitleCard {
             meta_asked: false,
             context_menu: None,
         }
-    }
-
-    /// La carte est dans une rangée (qui lui fera de la place pour sa mini-carte).
-    pub fn in_rail(mut self) -> Self {
-        self.in_rail = true;
-        self
-    }
-
-    /// Une carte de recommandation (« Pour vous », rangées reco) : le plateau de la variante `reco`
-    /// — « Lire » discret, pas de hors ligne, « Ne plus me proposer » (→ `CardDismissed`).
-    pub fn variant_reco(mut self) -> Self {
-        self.reco = true;
-        self
-    }
-
-    pub fn caption(mut self, caption: CardCaption) -> Self {
-        self.caption = caption;
-        self
     }
 
     /// La clé de la carte dans sa liste (celle du moteur).
@@ -233,6 +225,7 @@ impl TitleCard {
             }
         }
         self.sync_reveal();
+        self.sync_open(cx);
         if hovered && engine::is_installed(cx) {
             self.ask_series_play(cx);
             self.ask_card_meta(cx);
@@ -288,6 +281,7 @@ impl TitleCard {
     pub(super) fn overlay(&self, cx: &Context<Self>) -> Option<CardOverlay> {
         let surface = match self.shape {
             _ if self.reco => OverlaySurface::Reco,
+            _ if self.detail_click => OverlaySurface::Poster,
             CardShape::Poster => OverlaySurface::Poster,
             CardShape::Landscape => OverlaySurface::Landscape,
         };

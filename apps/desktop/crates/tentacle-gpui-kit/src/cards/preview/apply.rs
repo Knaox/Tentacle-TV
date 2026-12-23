@@ -1,15 +1,15 @@
 //! La carte de BIBLIOTHÈQUE comme hôte de l'aperçu (`host.rs`) : son sujet (le titre, épisode
 //! compris), la demande de son flux (ou la réponse gardée), son bandeau et la place de sa
 //! mini-carte. Ce qu'un pas applique est commun à tout hôte (`video.rs`).
-use gpui::Context;
-use tentacle_client::{PreviewShape, PreviewViewport, TrailerPreviewOutcome};
+use gpui::{Bounds, Context, Pixels};
+use tentacle_client::{PreviewPlacement, TrailerPreviewOutcome};
 
 use super::ask;
 use super::drive::{Msg, PreviewDrive};
 use super::host::PreviewHost;
-use super::video::rect_of;
-use crate::cards::{CardShape, TitleCard, Tween};
-use crate::{engine, i18n, theme};
+use crate::cards::open::geometry;
+use crate::cards::{TitleCard, Tween};
+use crate::{engine, i18n};
 
 impl TitleCard {
     /// Le titre dont la carte montre la bande-annonce : le sien, épisode compris (`subject.rs`).
@@ -52,51 +52,63 @@ impl TitleCard {
         .detach();
     }
 
-    /// Le bandeau (une fois par carte) et la place de la mini-carte (à chaque cycle : la carte a
-    /// pu défiler), demandés au moteur.
+    /// La place de la bande-annonce (à chaque cycle : la carte a pu défiler), et ses faits (une fois par
+    /// carte) demandés au moteur — seulement au-dessus d'une grille : dans une rangée, le volet les a dits.
     fn prepare_mini(&mut self, cx: &mut Context<Self>) {
         let item_id = self.model.item.id.clone();
-        let anchor = self.anchor.get();
-        let viewport = self.viewport;
-        let shape = match self.shape {
-            CardShape::Poster => PreviewShape::Poster,
-            CardShape::Landscape => PreviewShape::Landscape,
-        };
+        let in_place = self.plays_in_place(cx);
+        let (width, height) = self.scene_size(cx);
+        let (anchor, page) = (self.anchor.get(), self.page_area);
         let Some(drive) = self.preview.as_mut() else {
             return;
         };
-        let wants_panel = !std::mem::replace(&mut drive.asked_panel, true);
+        if let Some(anchor) = anchor {
+            drive.placement = Some(placed(anchor, page, (width, height), in_place));
+            self.placed_anchor = Some(anchor);
+            // Le flux a pu arriver AVANT la place (réponse préparée) : la vidéo attendait.
+            super::video::mount_if_due(self, cx);
+        }
+        let asked = self
+            .preview
+            .as_mut()
+            .map(|drive| std::mem::replace(&mut drive.asked_panel, true));
+        if in_place || asked != Some(false) {
+            return;
+        }
         let client = engine::client(cx);
         cx.spawn(async move |card, cx| {
-            if let Some(anchor) = anchor {
-                let frame = PreviewViewport {
-                    width: f64::from(f32::from(viewport.width)),
-                    height: f64::from(f32::from(viewport.height)),
-                    // La mini-carte reste sous le bouton de retour, en haut de la page.
-                    safe_top: f64::from(f32::from(crate::page::place().top + theme::TOPNAV_HEIGHT)),
-                };
-                let placement = super::video::in_window(ask::place(&client, rect_of(anchor), shape, frame).await);
-                let _ = card.update(cx, |card, cx| {
-                    if let Some(drive) = card.preview.as_mut() {
-                        drive.placement = placement;
-                        card.placed_anchor = Some(anchor);
-                        // Le flux a pu arriver AVANT la place (réponse préparée) : la vidéo attendait.
-                        super::video::mount_if_due(card, cx);
-                        cx.notify();
-                    }
-                });
-            }
-            if wants_panel {
-                let panel = ask::panel(&client, item_id).await;
-                let _ = card.update(cx, |card, cx| {
-                    if let Some(drive) = card.preview.as_mut() {
-                        drive.panel = panel;
-                        cx.notify();
-                    }
-                });
-            }
+            let panel = ask::panel(&client, item_id).await;
+            let _ = card.update(cx, |card, cx| {
+                if let Some(drive) = card.preview.as_mut() {
+                    drive.panel = panel;
+                    cx.notify();
+                }
+            });
         })
         .detach();
+    }
+}
+
+/// La place de la bande-annonce : sur sa carte, ou posée au-dessus d'une grille. PUR.
+pub(super) fn placed(
+    anchor: Bounds<Pixels>,
+    page: Bounds<Pixels>,
+    (width, height): (f32, f32),
+    in_place: bool,
+) -> PreviewPlacement {
+    let flat = |b: Bounds<Pixels>| [b.origin.x, b.origin.y, b.size.width, b.size.height].map(f32::from);
+    let (left, top) = if in_place {
+        (f32::from(anchor.origin.x), f32::from(anchor.origin.y))
+    } else {
+        geometry::floating_place(flat(anchor), flat(page), (width, height))
+    };
+    PreviewPlacement {
+        left: left.into(),
+        top: top.into(),
+        width: width.into(),
+        height: height.into(),
+        video_height: height.into(),
+        ..PreviewPlacement::default()
     }
 }
 
