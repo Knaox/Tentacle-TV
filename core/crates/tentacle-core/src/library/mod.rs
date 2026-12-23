@@ -26,6 +26,9 @@ pub mod js_uri;
 pub mod live;
 pub mod nav_bar;
 pub mod remote;
+pub mod screen_door;
+#[cfg(test)]
+mod screen_door_tests;
 pub mod search;
 #[cfg(test)]
 pub(crate) mod testing;
@@ -57,6 +60,7 @@ use nav_bar::{NavBarAnswer, NavBarIntent};
 use remote::cards_door::{CardsAnswerRemote, CardsIntentRemote};
 use remote::data_door::{RemoteDataAnswer, RemoteDataIntent};
 use remote::door::{RemoteHomeAnswer, RemoteHomeIntent};
+use screen_door::{LibraryScreenAnswer, LibraryScreenIntent};
 use search::door::{SearchAnswer, SearchIntent};
 use search::query_door::{SearchQueryAnswer, SearchQueryIntent};
 use whats_new::door::{WhatsNewAnswer, WhatsNewIntent};
@@ -88,6 +92,7 @@ pub enum LibraryIntent {
     Browse(BrowseIntent),
     WhatsNew(WhatsNewIntent),
     NavBar(NavBarIntent),
+    Screen(LibraryScreenIntent),
 }
 
 /// Ce que ce domaine répond — une variante par intention, du MÊME `type`.
@@ -117,6 +122,7 @@ pub enum LibraryAnswer {
     Browse(BrowseAnswer),
     WhatsNew(WhatsNewAnswer),
     NavBar(NavBarAnswer),
+    Screen(LibraryScreenAnswer),
 }
 
 /// Ce que ce domaine dit de lui-même, sans qu'on le lui demande — en direct,
@@ -192,5 +198,6 @@ pub async fn handle(context: &CoreContext, intent: LibraryIntent) -> Result<Libr
         LibraryIntent::Browse(intent) => LibraryAnswer::Browse(catalog::browse_door::handle(context, intent)),
         LibraryIntent::WhatsNew(intent) => LibraryAnswer::WhatsNew(whats_new::door::handle(context, intent).await?),
         LibraryIntent::NavBar(intent) => LibraryAnswer::NavBar(nav_bar::handle(context, intent).await?),
+        LibraryIntent::Screen(intent) => LibraryAnswer::Screen(screen_door::handle(intent)),
     })
 }

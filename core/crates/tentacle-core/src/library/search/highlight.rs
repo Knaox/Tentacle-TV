@@ -72,6 +72,15 @@ pub fn highlight_ranges(text: &str, terms: &[String]) -> Vec<(usize, usize)> {
     merged
 }
 
+/// Les mêmes plages en unités UTF-16 — les index d'une chaîne JavaScript (`slice`), pour la porte.
+pub fn highlight_ranges_utf16(text: &str, terms: &[String]) -> Vec<(usize, usize)> {
+    let units = |bytes: usize| text[..bytes].encode_utf16().count();
+    highlight_ranges(text, terms)
+        .into_iter()
+        .map(|(start, end)| (units(start), units(end)))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
