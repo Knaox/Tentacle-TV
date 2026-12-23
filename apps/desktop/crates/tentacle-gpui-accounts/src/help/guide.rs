@@ -16,7 +16,7 @@ use tentacle_client::{
 };
 use tentacle_gpui_kit::components::{TitleSize, Tone, panel, title};
 use tentacle_gpui_kit::engine::{Refused, Resource};
-use tentacle_gpui_kit::{Icon, i18n, icon, page, route, session, t, theme};
+use tentacle_gpui_kit::{Icon, comeback, i18n, icon, page, route, session, t, theme};
 
 use super::guide_checks::{Check, body_of, checks, go, state_of};
 use super::guide_status::{self, few};
@@ -211,6 +211,7 @@ impl GuidePage {
 impl Render for GuidePage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = theme::palette();
+        comeback::name(t!("trailerHelp:title"), cx);
         let width = room(1100.0, window);
         let reading = room(820.0, window);
         let top = self.steps_top.clone();

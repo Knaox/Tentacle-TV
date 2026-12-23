@@ -121,7 +121,11 @@ impl Render for SettingsPage {
             return self.waiting();
         };
         let here = here.clone();
-        let sections = place(&here.view, &extras::entries());
+        let mut sections = place(&here.view, &extras::entries());
+        // Un invité ne règle rien de la famille : pas de rubrique vide.
+        if session::profile_session(cx).is_some_and(|profile| profile.guest) {
+            sections.retain(|section| section.id != "family");
+        }
         if let Some(target) = self.elsewhere(&here, &sections, cx) {
             cx.defer(move |cx| route::replace(target, cx));
             return div().into_any_element();

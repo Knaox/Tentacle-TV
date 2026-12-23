@@ -9,7 +9,7 @@ use gpui::{
 };
 use tentacle_client::{WhatsNewFeature, WhatsNewSelection};
 use tentacle_gpui_kit::components::{TitleSize, modal, panel, title};
-use tentacle_gpui_kit::{bench, page, session, t, theme};
+use tentacle_gpui_kit::{bench, comeback, page, session, t, theme};
 
 use super::releases::{Audience, RELEASES, shown};
 use super::view::{WhatsNewView, tr};
@@ -127,7 +127,7 @@ impl NewsPage {
             .flex_none()
             .p(px(INNER))
             .cursor_pointer()
-            .hover(move |style| style.bg(p.surface_3))
+            .hover(move |style| style.bg(p.surface_2))
             .on_hover(cx.listener(move |view, over: &bool, _, cx| {
                 if *over {
                     view.hovered = Some(index);
@@ -143,12 +143,13 @@ impl NewsPage {
                     .justify_center()
                     .overflow_hidden()
                     .rounded(px(14.0))
-                    .bg(p.surface_2)
+                    .bg(p.fill_subtle)
                     .child(scene),
             )
             .child(
                 div().mt(px(20.0)).mb(px(6.0)).child(
                     title(tr(&feature.title_key), TitleSize::D2)
+                        .points(px(36.0))
                         .max_width(px(room))
                         .lines(2)
                         .color(p.text_primary),
@@ -168,6 +169,7 @@ impl NewsPage {
 
 impl Render for NewsPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        comeback::name(t!("mueSettings:news.title"), cx);
         let p = theme::palette();
         let width = f32::from(page::width(window) - page::PAD_LEFT - page::PAD_RIGHT).min(1240.0);
         let versions = versions(cx);

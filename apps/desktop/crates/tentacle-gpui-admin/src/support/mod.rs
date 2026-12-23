@@ -12,7 +12,7 @@ use tentacle_gpui_kit::components::{
     toast,
 };
 use tentacle_gpui_kit::engine::{self, Resource};
-use tentacle_gpui_kit::{Icon, bench, i18n, page, t, theme};
+use tentacle_gpui_kit::{Icon, bench, comeback, i18n, page, t, theme};
 
 use crate::tickets::{self, compose, detail, live};
 
@@ -142,6 +142,7 @@ impl SupportPage {
 
 impl Render for SupportPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        comeback::name(t!("nav:help"), cx);
         let p = theme::palette();
         let width = (page::width(window) - page::PAD_LEFT - page::PAD_RIGHT).min(px(ROOM));
         let stacked = width < px(STACKED);

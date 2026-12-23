@@ -8,7 +8,7 @@ use gpui::{
     prelude::*, px,
 };
 use tentacle_gpui_kit::components::{TitleSize, Titled as _, title};
-use tentacle_gpui_kit::{Icon, bench, i18n, icon, page, t, theme};
+use tentacle_gpui_kit::{Icon, bench, comeback, i18n, icon, page, t, theme};
 
 use super::{heading, prose, room};
 
@@ -68,9 +68,9 @@ impl CreditsPage {
     }
 }
 
-/// Le corps du générique, qui suit la largeur de la page. PUR.
+/// Le corps du générique, qui suit la largeur de la fenêtre. PUR.
 fn billing_size(width: f32) -> f32 {
-    (width * 0.038).clamp(26.0, 46.0).round()
+    (width * 0.031).clamp(26.0, 46.0).round()
 }
 
 /// Un nom : l'étroite des affiches, la couleur vive au survol, son site au clic.
@@ -93,9 +93,9 @@ fn name(entry: &'static Name, size: f32) -> AnyElement {
         .into_any_element()
 }
 
-fn billing(width: gpui::Pixels) -> gpui::Div {
+fn billing(width: gpui::Pixels, window: &Window) -> gpui::Div {
     let p = theme::palette();
-    let size = billing_size(f32::from(width));
+    let size = billing_size(f32::from(window.viewport_size().width));
     let trade = |(key, names): &'static (&'static str, &'static [Name])| {
         // Un métier et ses noms se suivent sans se quitter d'une ligne à l'autre.
         div()
@@ -167,7 +167,8 @@ fn duty(index: usize, (label, url, key): (&'static str, &'static str, &'static s
 }
 
 impl Render for CreditsPage {
-    fn render(&mut self, window: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        comeback::name(t!("mueSettings:credits.title"), cx);
         let p = theme::palette();
         let (wide, column) = (room(1000.0, window), room(900.0, window));
         let duties = BILLING
@@ -210,7 +211,7 @@ impl Render for CreditsPage {
                     .pl(page::PAD_LEFT)
                     .pr(page::PAD_RIGHT)
                     .child(
-                        div().flex().justify_center().child(
+                        div().flex().justify_center().text_center().child(
                             title(t!("mueSettings:credits.title"), TitleSize::D1)
                                 .max_width(wide)
                                 .color(p.text_primary),
@@ -223,7 +224,7 @@ impl Render for CreditsPage {
                             .justify_center()
                             .child(prose(t!("about:creditsIntro")).max_w(px(560.0)).text_center()),
                     )
-                    .child(billing(wide))
+                    .child(billing(wide, window))
                     .child(details),
             )
     }
@@ -236,7 +237,7 @@ mod tests {
     #[test]
     fn the_billing_follows_the_page_between_two_sizes() {
         assert_eq!(billing_size(400.0), 26.0);
-        assert_eq!(billing_size(1000.0), 38.0);
+        assert_eq!(billing_size(1440.0), 45.0);
         assert_eq!(billing_size(2400.0), 46.0);
     }
 }

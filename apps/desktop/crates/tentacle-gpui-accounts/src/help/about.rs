@@ -4,11 +4,11 @@
 //! sait faire, le contact.
 use gpui::{
     AnyElement, Context, IntoElement, ParentElement, Pixels, Render, ScrollHandle, SharedString, Styled, Subscription,
-    Window, div, prelude::*, px, relative,
+    Window, div, prelude::*, px,
 };
 use tentacle_client::{AppUpdateAnswer, AppUpdateEvent, AppUpdateIntent, AppUpdateView, Event};
 use tentacle_gpui_kit::components::{Button, ButtonVariant, TitleSize, title};
-use tentacle_gpui_kit::{Icon, engine, i18n, icon, page, route, t, theme};
+use tentacle_gpui_kit::{Icon, comeback, engine, i18n, icon, page, route, t, theme};
 
 use super::{APP_VERSION, about_updates, heading, prose, room};
 use crate::auth::mascot;
@@ -22,6 +22,8 @@ pub struct AboutPage {
 
 impl AboutPage {
     pub fn new(cx: &mut Context<Self>) -> Self {
+        // La mascotte va jusqu'au bord de la fenêtre.
+        page::claim_bleed(cx);
         let scroll = page::scroll(cx);
         if !engine::is_installed(cx) {
             return Self {
@@ -58,12 +60,12 @@ impl AboutPage {
     fn words(width: Pixels) -> gpui::Div {
         let p = theme::palette();
         div()
-            .child(
-                title(SharedString::from("Tentacle TV"), TitleSize::D0)
+            // Sur deux lignes, comme une affiche.
+            .children(["Tentacle", "TV"].map(|word| {
+                title(SharedString::from(word), TitleSize::D0)
                     .max_width(width)
-                    .lines(2)
-                    .color(p.text_primary),
-            )
+                    .color(p.text_primary)
+            }))
             .child(
                 div()
                     .mt(px(22.0))
@@ -166,6 +168,7 @@ fn feature(text: String) -> AnyElement {
 
 impl Render for AboutPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        comeback::name(t!("about:title"), cx);
         let (page_width, page_height) = (page::width(window), page::height(window));
         let words_width = (page_width - page::PAD_LEFT) * 0.52;
         // La mascotte, plus haute que la fenêtre et coupée en bas : c'est elle qui tient l'écran.
@@ -175,7 +178,7 @@ impl Render for AboutPage {
             .top_0()
             .bottom_0()
             .right_0()
-            .w(relative(0.46))
+            .w(page_width * 0.46)
             .overflow_hidden()
             .child(
                 div()
@@ -191,7 +194,7 @@ impl Render for AboutPage {
             div()
                 .h_full()
                 .w(words_width)
-                .ml(page::PAD_LEFT)
+                .ml(page::bleed() + page::PAD_LEFT)
                 .flex()
                 .flex_col()
                 .justify_center()

@@ -31,7 +31,8 @@ impl SettingsPage {
             "family.personal_session_required" => Some(notice(t!("familyWeb:notice.personalOnly"))),
             "family.manage_pin_required" => Some(notice(t!("family:errors.manage_pin_required"))),
             "family.manage_locked" => Some(self.manage_unlock(cx)),
-            _ => None,
+            // Tout autre refus (le serveur ne répond pas) : le dire, plutôt qu'une page vide.
+            _ => Some(notice(t!("common:contentErrorTitle"))),
         }
     }
 

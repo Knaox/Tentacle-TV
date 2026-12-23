@@ -125,7 +125,8 @@ impl SettingsPage {
                 row.trailing = settings_slot::render(&format!("{id}.trailing"), window, cx);
             }
         }
-        Some(row)
+        // Sans titre ni contrôle (pas encore lu, ou refusé à cette session), il n'y a rien à montrer.
+        (!row.bare || row.control.is_some()).then_some(row)
     }
 
     /// « Ouvrir » : la rubrique d'un grand panneau trouvé par la recherche.

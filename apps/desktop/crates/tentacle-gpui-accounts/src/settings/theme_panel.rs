@@ -1,12 +1,14 @@
 //! Apparence › « Votre thème » : les huit thèmes prêts, les quatre curseurs qui recolorent l'app SOUS LA
 //! MAIN (montré pendant le geste, gardé au relâché), et le code à partager. Le thème est au profil,
 //! gardé sur l'appareil (`theme::choice`).
+use std::sync::OnceLock;
+
 use gpui::{
     AnyElement, App, ClipboardItem, IntoElement, ParentElement, SharedString, Styled, Window, div, linear_color_stop,
     linear_gradient, prelude::*, px, relative,
 };
 use tentacle_gpui_kit::components::{Button, ButtonSize, Range, TitleSize, title, toast};
-use tentacle_gpui_kit::theme::{self, Skin, ThemeMode, choice, live, themes};
+use tentacle_gpui_kit::theme::{self, Palette, Skin, ThemeMode, choice, live, themes};
 use tentacle_gpui_kit::{Icon, bench, i18n, t};
 
 use super::group::framed;
@@ -29,13 +31,20 @@ fn with_key_hue(skin: Skin, hue: f32) -> Skin {
     }
 }
 
+/// Les couleurs d'un thème prêt, dans ce schéma : elles ne changent jamais, une fois suffit (un curseur
+/// qu'on tire redessine les huit miniatures à chaque image).
+fn colors_of(rank: usize, mode: ThemeMode) -> &'static Palette {
+    static READY: [OnceLock<[Palette; 2]>; themes::READY.len()] = [const { OnceLock::new() }; themes::READY.len()];
+    let both = READY[rank].get_or_init(|| {
+        let skin = themes::READY[rank].skin;
+        [skin.dark(), skin.light()]
+    });
+    &both[usize::from(mode == ThemeMode::Light)]
+}
+
 /// La miniature d'un thème : sa page, un bouton, deux lignes, sa pastille.
-fn mini(skin: Skin) -> gpui::Div {
-    let p = if theme::mode() == ThemeMode::Light {
-        skin.light()
-    } else {
-        skin.dark()
-    };
+fn mini(rank: usize) -> gpui::Div {
+    let p = colors_of(rank, theme::mode());
     let bar = |width: f32, height: f32, color: gpui::Rgba| {
         div()
             .h(px(height))
@@ -71,7 +80,7 @@ fn mini(skin: Skin) -> gpui::Div {
         )
 }
 
-fn ready(found: &'static themes::ReadyTheme, on: bool) -> impl IntoElement {
+fn ready(rank: usize, found: &'static themes::ReadyTheme, on: bool) -> impl IntoElement {
     let p = theme::palette();
     let ring = if on { p.accent } else { theme::hex_alpha(0, 0.0) };
     div()
@@ -87,7 +96,7 @@ fn ready(found: &'static themes::ReadyTheme, on: bool) -> impl IntoElement {
         .p(px(2.5))
         .cursor_pointer()
         .hover(move |style| style.bg(p.fill_subtle))
-        .child(mini(found.skin))
+        .child(mini(rank))
         .child(
             div()
                 .pt(px(7.0))
@@ -265,11 +274,12 @@ pub fn theme_panel(narrow: bool, window: &Window) -> AnyElement {
                 .child(t!("mueSettings:entries.colorTheme.description")),
         )
         .child(
-            div()
-                .grid()
-                .grid_cols(columns)
-                .gap(px(10.0))
-                .children(themes::READY.iter().map(|found| ready(found, chosen == Some(found.id)))),
+            div().grid().grid_cols(columns).gap(px(10.0)).children(
+                themes::READY
+                    .iter()
+                    .enumerate()
+                    .map(|(rank, found)| ready(rank, found, chosen == Some(found.id))),
+            ),
         )
         .child(sliders(skin, if narrow { 2 } else { 4 }))
         .child(foot(skin))
