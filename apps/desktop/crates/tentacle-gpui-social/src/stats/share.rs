@@ -7,9 +7,9 @@
 use gpui::{App, AppContext, Context, IntoElement, Render, Window, div, prelude::*, px};
 use serde_json::Value;
 use tentacle_client::{Client, CommunityAnswer, CommunityIntent, Refused};
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, Segmented, modal, skeleton};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, Segmented, TitleSize, modal, skeleton, title};
 use tentacle_gpui_kit::engine::{self, Resource};
-use tentacle_gpui_kit::theme::{self, TextScaleExt, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
+use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{i18n, t};
 
 use super::PERIODS;
@@ -181,7 +181,7 @@ impl Render for ShareStats {
                     t!("statsShare:create")
                 },
             )
-            .variant(ButtonVariant::Accent)
+            .variant(ButtonVariant::Play)
             .full_width()
             .disabled(self.saving.is_some())
             .on_click(cx.listener(|share, _, _, cx| share.save(share.draft, cx)))
@@ -195,23 +195,23 @@ impl Render for ShareStats {
                     .flex()
                     .items_start()
                     .gap(px(12.0))
-                    .px(px(24.0))
-                    .pt(px(24.0))
+                    .px(px(26.0))
+                    .pt(px(26.0))
                     .child(
                         div()
+                            .min_w_0()
                             .flex_1()
                             .child(
-                                div()
-                                    .text_scale(theme::HEADING_3)
-                                    .text_color(p.text_primary)
-                                    .child(t!("statsShare:title")),
+                                title(t!("statsShare:title"), TitleSize::D2)
+                                    .max_width(px(400.0))
+                                    .lines(2),
                             )
                             .child(
                                 div()
-                                    .mt(px(4.0))
-                                    .text_size(px(13.0))
-                                    .line_height(px(20.0))
-                                    .text_color(p.text_tertiary)
+                                    .mt(px(8.0))
+                                    .text_size(px(15.0))
+                                    .line_height(px(22.0))
+                                    .text_color(p.text_secondary)
                                     .child(t!("statsShare:lead")),
                             ),
                     )
@@ -224,9 +224,9 @@ impl Render for ShareStats {
             )
             .child(
                 div()
-                    .px(px(24.0))
+                    .px(px(26.0))
                     .pt(px(20.0))
-                    .pb(px(24.0))
+                    .pb(px(26.0))
                     .flex()
                     .flex_col()
                     .gap(px(20.0))
