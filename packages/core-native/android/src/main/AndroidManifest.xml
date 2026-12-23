@@ -1,0 +1,11 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!--
+      Le composant Kotlin du vérificateur de certificats (org.rustls) déclare sa PROPRE politique
+      réseau (android:networkSecurityConfig), qui l'emporterait sur le usesCleartextTraffic de
+      l'app et interdirait tout HTTP en clair : un serveur joint en http:// sur le réseau local ne
+      répondrait plus (ni Metro en développement). La politique réseau reste celle de l'app : on
+      retire l'attribut que cette bibliothèque apporte.
+    -->
+    <application tools:remove="android:networkSecurityConfig" />
+</manifest>

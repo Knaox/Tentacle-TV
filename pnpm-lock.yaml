@@ -266,6 +266,12 @@ importers:
       '@tentacle-tv/brand-intro-native':
         specifier: workspace:*
         version: link:../../packages/brand-intro-native
+      '@tentacle-tv/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@tentacle-tv/core-native':
+        specifier: workspace:*
+        version: link:../../packages/core-native
       '@tentacle-tv/offline-core':
         specifier: workspace:*
         version: link:../../packages/offline-core
@@ -749,6 +755,9 @@ importers:
       '@tanstack/react-query':
         specifier: ^5.62.0
         version: 5.90.21(react@19.2.4)
+      '@tentacle-tv/core':
+        specifier: workspace:*
+        version: link:../core
       '@tentacle-tv/shared':
         specifier: workspace:*
         version: link:../shared
@@ -774,6 +783,34 @@ importers:
       '@tentacle-tv/theme':
         specifier: workspace:*
         version: link:../theme
+
+  packages/core:
+    devDependencies:
+      '@types/node':
+        specifier: ^22.20.7
+        version: 22.20.7
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
+      vitest:
+        specifier: ^4.1.12
+        version: 4.1.12(@types/node@22.20.7)(vite@6.4.6(@types/node@22.20.7)(jiti@2.6.1)(lightningcss@1.32.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
+
+  packages/core-native:
+    dependencies:
+      '@tentacle-tv/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      '@types/node':
+        specifier: ^22.20.7
+        version: 22.20.7
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
+      vitest:
+        specifier: ^4.1.12
+        version: 4.1.12(@types/node@22.20.7)(vite@6.4.6(@types/node@22.20.7)(jiti@2.6.1)(lightningcss@1.32.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
 
   packages/offline-core:
     dependencies:
@@ -2770,9 +2807,6 @@ packages:
 
   '@jridgewell/source-map@0.3.11':
     resolution: {integrity: sha512-ZMp1V8ZFcPG5dIWnQLr3NSI1MiCU7UETdS/A0G8V/XWHvJv3ZsFqutJn1Y5RPmAPX6F3BiE397OqveU/9NCuIA==}
-
-  '@jridgewell/sourcemap-codec@1.5.5':
-    resolution: {integrity: sha512-cYQ9310grqxueWbl+WuIUIaiUaDcj7WOq5fVhEljNVgRfOUhY9fy2zTvfoqWsnebh8Sl70VScFbICvJnLKB0Og==}
 
   '@jridgewell/sourcemap-codec@1.6.0':
     resolution: {integrity: sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw==}
@@ -10675,8 +10709,6 @@ snapshots:
       '@jridgewell/gen-mapping': 0.3.13
       '@jridgewell/trace-mapping': 0.3.31
 
-  '@jridgewell/sourcemap-codec@1.5.5': {}
-
   '@jridgewell/sourcemap-codec@1.6.0': {}
 
   '@jridgewell/trace-mapping@0.3.31':
@@ -14572,7 +14604,7 @@ snapshots:
 
   magic-string@0.30.21:
     dependencies:
-      '@jridgewell/sourcemap-codec': 1.5.5
+      '@jridgewell/sourcemap-codec': 1.6.0
 
   makeerror@1.0.12:
     dependencies:
