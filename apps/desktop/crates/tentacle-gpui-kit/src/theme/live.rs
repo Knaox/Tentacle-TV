@@ -9,9 +9,10 @@
 use std::cell::{Cell, RefCell};
 use std::time::{Duration, Instant};
 
-use gpui::{App, Window};
+use gpui::{App, Rgba, Window};
 
 use super::dress::{self, FilmMode, Look, Worn};
+use super::oklch::oklch;
 use super::skin::Skin;
 
 /// Le passage d'une peau à l'autre.
@@ -101,6 +102,16 @@ pub fn film() -> Option<Skin> {
 
 pub fn film_mode() -> FilmMode {
     STATE.with_borrow(|state| state.mode)
+}
+
+/// Le bord gauche d'une scène (`--edge`) : il se souvient de la colonne, sauf si le film prend tout.
+pub(crate) fn edge() -> Rgba {
+    STATE.with_borrow(|state| match (state.film, state.mode) {
+        (Some(_), FilmMode::Keep | FilmMode::Blend) => {
+            oklch(0.2, (state.theme.chroma * 1.25).min(0.1), state.theme.hue, 1.0)
+        }
+        _ => super::page_palette().surface_0,
+    })
 }
 
 /// La peau que la page porte à cette image (en route pendant un passage).

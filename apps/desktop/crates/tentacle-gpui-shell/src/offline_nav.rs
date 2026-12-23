@@ -9,6 +9,7 @@ use tentacle_gpui_kit::column::ColumnEntry;
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, spinner};
 use tentacle_gpui_kit::glass::{self, GlassSpec, GlassSurface};
 use tentacle_gpui_kit::icons::{Icon, icon};
+use tentacle_gpui_kit::paint::frost::Grade;
 use tentacle_gpui_kit::{connectivity, i18n, session, theme};
 
 use crate::column::Column;
@@ -206,8 +207,7 @@ pub fn popover(nav: &WeakEntity<Column>, cx: &App) -> Option<GlassSurface> {
             .flex()
             .flex_col()
             .overflow_hidden()
-            .rounded(px(20.0))
-            .bg(p.surface_dropdown)
+            .plate(px(20.0), Grade::Deep)
             .shadow(theme::shadow_dropdown())
             .text_color(p.text_primary)
             .child(head)

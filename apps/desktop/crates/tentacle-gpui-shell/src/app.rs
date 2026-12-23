@@ -6,6 +6,7 @@ use std::time::Instant;
 
 use gpui::{AnyView, App, Context, Entity, Pixels, Subscription, Window, div, prelude::*, px, relative};
 use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
+use tentacle_gpui_kit::paint::frost;
 use tentacle_gpui_kit::route::{self, Chrome, Route};
 use tentacle_gpui_kit::{comeback, images, page, theme};
 
@@ -158,6 +159,7 @@ impl Render for ShellRoot {
         // fondu des lumières du fond. Rien des deux ne redemande d'image quand rien ne bouge.
         theme::live::drive(window);
         ambient::advance(window, cx);
+        let column_moves = frost::advance(window, cx);
         let exit_opacity = self.advance_exit(window, cx);
         // La place de la page AVANT que rien ne la lise ; les feux suivent la colonne.
         let place = place_for(self.chrome, page::own_scroll(cx).is_some(), window);
@@ -238,7 +240,7 @@ impl Render for ShellRoot {
             stage = stage.children(window_grip(cx)).children(back);
         }
         if column_on_top {
-            stage = stage.child(column_layer(&self.nav, true));
+            stage = stage.child(column_layer(&self.nav, !column_moves));
         }
         let layers = tentacle_gpui_kit::layers::render(window, cx);
         // Le repli d'emoji de Linux (M-6) : tout le texte de la fenêtre en hérite.

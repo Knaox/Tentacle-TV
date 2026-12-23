@@ -12,6 +12,7 @@ use tentacle_gpui_kit::components::{modal, toast};
 use tentacle_gpui_kit::focus::MenuFocus;
 use tentacle_gpui_kit::glass::{self, GlassSpec, GlassSurface};
 use tentacle_gpui_kit::icons::Icon;
+use tentacle_gpui_kit::paint::frost::Grade;
 use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{engine, i18n, route, session};
 
@@ -245,8 +246,7 @@ pub fn account_menu(nav: &WeakEntity<Column>, rows: &MenuFocus, cx: &App) -> Opt
             .flex_col()
             .overflow_hidden()
             .pb(px(8.0))
-            .rounded(px(24.0))
-            .bg(p.surface_dropdown)
+            .plate(px(24.0), Grade::Deep)
             .shadow(theme::shadow_dropdown())
             .text_color(p.text_primary)
             .child(head)

@@ -13,6 +13,8 @@ const STAGE_FLOOR: f32 = 640.0;
 pub struct Geometry {
     /// La largeur de la page.
     pub width: f32,
+    /// Ce que son image prend de plus à gauche : elle passe SOUS la colonne (`page::claim_bleed`).
+    pub bleed: f32,
     /// `min-h-[max(100svh,640px)]` : la fenêtre ENTIÈRE (bandeau compris), comme `100svh` sous CEF.
     pub stage_min_height: f32,
     /// La boîte image : la scène et son débord (sombre) ; la scène seule, coins du bas arrondis (clair).
@@ -55,6 +57,7 @@ impl Geometry {
         };
         Self {
             width,
+            bleed: f32::from(page::bleed()),
             stage_min_height,
             box_height: if light {
                 stage_min_height
@@ -72,6 +75,11 @@ impl Geometry {
             xl,
             md,
         }
+    }
+
+    /// La largeur de l'image et de ses voiles, colonne comprise.
+    pub fn picture_width(&self) -> f32 {
+        self.width + self.bleed
     }
 
     /// La boîte de la LUEUR : la scène plus 410 (`DETAIL_STAGE_GLOW_BOX`).

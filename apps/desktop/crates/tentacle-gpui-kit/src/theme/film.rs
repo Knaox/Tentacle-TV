@@ -13,7 +13,8 @@ use gpui::{App, Global, Task};
 
 use super::skin::Skin;
 use super::{extract, live};
-use crate::page;
+use crate::paint::frost;
+use crate::{page, ribbon};
 
 /// L'image dont la page a pris (ou va prendre) les couleurs.
 #[derive(Default)]
@@ -34,17 +35,20 @@ pub fn show(url: Option<&str>, cx: &mut App) {
     if cx.default_global::<Claim>().url.as_deref() == Some(url) {
         return;
     }
-    let reading = match extract::known(url) {
+    // Une page qui passe sous la colonne : l'image s'y devine (`paint::frost`).
+    let under = page::bleeds();
+    let known = extract::known(url).filter(|_| !under || ribbon::knows_picture(url));
+    let reading = match known {
         Some(skin) => {
-            live::set_film(Some(skin), cx);
+            wear(url, Some(skin), under, cx);
             None
         }
         None => {
-            let skin = extract::of(url, cx);
+            let (skin, url) = (extract::read(url, cx), url.to_owned());
             Some(cx.spawn(async move |cx| {
                 // Lâchée par une autre demande, la tâche s'arrête : seule la dernière image parle.
                 let skin = skin.await;
-                cx.update(|cx| live::set_film(skin, cx));
+                cx.update(|cx| wear(&url, skin, under, cx));
             }))
         }
     };
@@ -52,6 +56,11 @@ pub fn show(url: Option<&str>, cx: &mut App) {
         url: Some(url.to_owned()),
         _reading: reading,
     };
+}
+
+fn wear(url: &str, skin: Option<Skin>, under: bool, cx: &mut App) {
+    live::set_film(skin, cx);
+    frost::set_picture(ribbon::matter_of(url).filter(|_| under), cx);
 }
 
 /// Une peau déjà connue de la page (une teinte choisie, un spectre survolé).
@@ -67,6 +76,7 @@ pub fn show_skin(skin: Skin, cx: &mut App) {
 pub fn clear(cx: &mut App) {
     *cx.default_global::<Claim>() = Claim::default();
     live::set_film(None, cx);
+    frost::set_picture(None, cx);
 }
 
 #[cfg(test)]

@@ -12,6 +12,7 @@ use tentacle_client::{NavBarIntent, NavBarView};
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, eyebrow};
 use tentacle_gpui_kit::glass::{self, GlassSpec, GlassSurface};
 use tentacle_gpui_kit::icons::Icon;
+use tentacle_gpui_kit::paint::frost::Grade;
 use tentacle_gpui_kit::theme::{self, TextScaleExt};
 use tentacle_gpui_kit::{bar, i18n};
 
@@ -95,8 +96,7 @@ pub fn panel(view: &NavBarView, nav: &WeakEntity<Column>, cx: &App) -> GlassSurf
         .flex()
         .flex_col()
         .overflow_hidden()
-        .rounded(px(24.0))
-        .bg(p.surface_dropdown)
+        .plate(px(24.0), Grade::Deep)
         .shadow(theme::shadow_dropdown())
         .text_color(p.text_primary)
         .child(

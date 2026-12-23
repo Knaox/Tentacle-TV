@@ -74,13 +74,23 @@ pub fn known(url: &str) -> Option<Skin> {
 
 /// La peau d'une image, tirée au besoin.
 pub fn of(url: &str, cx: &App) -> Task<Option<Skin>> {
-    if let Some(skin) = known(url) {
-        return Task::ready(Some(skin));
+    match known(url) {
+        Some(skin) => Task::ready(Some(skin)),
+        None => read(url, cx),
     }
-    let (key, pixels) = (key(url), images::pixels(url, SIDE, cx));
+}
+
+/// La peau d'une image ET sa matière (`ribbon`), relues de ses pixels.
+pub(crate) fn read(url: &str, cx: &App) -> Task<Option<Skin>> {
+    let (url, pixels) = (url.to_owned(), images::pixels(url, SIDE, cx));
     cx.background_executor().spawn(async move {
-        let skin = skin_of(pixels.await?.as_chunks::<4>().0)?;
-        store::put(key, skin);
+        let pixels = pixels.await?;
+        let sample = pixels.as_chunks::<4>().0;
+        if !ribbon::knows_picture(&url) {
+            ribbon::learn_picture(&url, sample, SIDE as usize);
+        }
+        let skin = skin_of(sample)?;
+        store::put(key(&url), skin);
         Some(skin)
     })
 }

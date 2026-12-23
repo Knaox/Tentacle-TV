@@ -10,6 +10,7 @@ use gpui::{App, KeyDownEvent, MouseButton, NavigationDirection, SharedString, Wi
 use tentacle_gpui_kit::components::{Titled as _, modal};
 use tentacle_gpui_kit::glass::{self, GlassRole, GlassSpec};
 use tentacle_gpui_kit::icons::{Icon, icon};
+use tentacle_gpui_kit::paint::frost::Grade;
 use tentacle_gpui_kit::route::{self, Chrome};
 use tentacle_gpui_kit::{comeback, i18n, page, theme};
 
@@ -81,17 +82,6 @@ pub(crate) fn button(label_of: &dyn Fn(&str) -> Option<SharedString>, cx: &App) 
     let label = destination(label_of, cx);
     let hint = i18n::tr_with("mue:back.hint", &[("page", label.to_string())]);
     let light = theme::mode() == theme::ThemeMode::Light;
-    let ground = gpui::Rgba {
-        a: if light { 0.9 } else { 0.84 },
-        ..p.glass_tint
-    };
-    let hairline = gpui::BoxShadow {
-        color: theme::hex_alpha(0xFFFFFF, if light { 0.6 } else { 0.14 }).into(),
-        offset: gpui::point(px(0.0), px(0.0)),
-        blur_radius: px(0.0),
-        spread_radius: px(0.5),
-        inset: true,
-    };
     let drop = gpui::BoxShadow {
         color: theme::hex_alpha(0x000000, if light { 0.25 } else { 0.7 }).into(),
         offset: gpui::point(px(0.0), px(10.0)),
@@ -114,11 +104,20 @@ pub(crate) fn button(label_of: &dyn Fn(&str) -> Option<SharedString>, cx: &App) 
             .gap(px(9.0))
             .pl(px(14.0))
             .pr(px(18.0))
-            .rounded(px(21.0))
-            .bg(ground)
-            .shadow(vec![drop, hairline])
+            .plate(px(21.0), Grade::Light)
+            .shadow(vec![drop])
             .cursor_pointer()
-            .hover(move |style| style.bg(p.surface_3))
+            .group("nav-back")
+            // Le jour du survol, SUR la matière.
+            .child(
+                div()
+                    .absolute()
+                    .inset_0()
+                    .rounded(px(21.0))
+                    .bg(p.fill_medium)
+                    .opacity(0.0)
+                    .group_hover("nav-back", |style| style.opacity(1.0)),
+            )
             .text_color(p.text_primary)
             .text_size(px(14.5))
             .line_height(px(20.0))

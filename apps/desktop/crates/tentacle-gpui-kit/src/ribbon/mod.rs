@@ -31,7 +31,7 @@ pub(crate) use reel::harvest;
 pub use strip::{COLUMNS, Strip};
 pub use view::{Ribbon, RibbonLook};
 
-use strip::{ACROSS, Matter, ROWS};
+pub(crate) use strip::{ACROSS, Matter, ROWS};
 
 const MATTER: usize = ROWS * ACROSS * 3;
 /// La matière des images déjà décodées (`extract::learn`) : trois mille titres, 600 Ko.
@@ -79,7 +79,8 @@ pub(crate) fn knows_picture(url: &str) -> bool {
     MATTERS.contains(extract::key(url))
 }
 
-fn matter_of(url: &str) -> Option<Matter> {
+/// La matière d'une image déjà décodée ici : ses couleurs en `ROWS` rangées de `ACROSS` cases.
+pub(crate) fn matter_of(url: &str) -> Option<Matter> {
     let bytes = MATTERS.get(extract::key(url))?;
     bytes.as_chunks::<3>().0.try_into().ok()
 }

@@ -12,6 +12,7 @@ use gpui::{
 };
 
 use crate::glass::{self, GlassSpec, GlassSurface};
+use crate::paint::frost::Grade;
 use crate::theme::{self, WEIGHT_SEMIBOLD};
 use crate::{Icon, icon};
 
@@ -24,8 +25,7 @@ pub fn menu() -> GlassSurface {
         .p(px(8.0))
         .flex()
         .flex_col()
-        .rounded(px(18.0))
-        .bg(p.surface_dropdown)
+        .plate(px(18.0), Grade::Deep)
         .shadow(theme::shadow_dropdown())
         .text_color(p.text_primary)
 }

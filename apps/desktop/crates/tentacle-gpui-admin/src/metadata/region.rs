@@ -8,6 +8,7 @@ use gpui::{
 use tentacle_client::{AdminMetadataPage, admin_filter_countries};
 use tentacle_gpui_kit::components::{Button, ButtonVariant, SearchField, dropdown};
 use tentacle_gpui_kit::glass::{self, GlassSpec};
+use tentacle_gpui_kit::paint::frost::Grade;
 use tentacle_gpui_kit::{Icon, icon, t, theme};
 
 use super::MetadataPage;
@@ -187,8 +188,7 @@ impl MetadataPage {
         let list = glass::surface("region-picker-glass", GlassSpec::surface().radius(16.0))
             .w(px(LIST_WIDTH))
             .overflow_hidden()
-            .rounded(theme::RADIUS_XL)
-            .bg(p.surface_dropdown)
+            .plate(theme::RADIUS_XL, Grade::Deep)
             .shadow(theme::shadow_dropdown())
             .child(
                 div()

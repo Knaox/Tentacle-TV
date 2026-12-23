@@ -10,6 +10,7 @@ use tentacle_client::{NotificationCenter, NotificationPeriod};
 use tentacle_gpui_kit::components::{self, ButtonVariant, skeleton};
 use tentacle_gpui_kit::engine::Loadable;
 use tentacle_gpui_kit::glass::{self, GlassSpec};
+use tentacle_gpui_kit::paint::frost::Grade;
 use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{Icon, bench, icon, page, t};
 
@@ -25,7 +26,6 @@ pub fn render(bell: &mut Bell, _: &mut Window, cx: &mut Context<Bell>) -> AnyEle
     let Some(anchor) = bell.anchor else {
         return div().into_any_element();
     };
-    let p = theme::palette();
     // Au pied de la colonne : il s'ouvre à sa droite et monte, son bas à la hauteur de sa ligne.
     let bottom = anchor.bottom();
     // Le calque borne le panneau à la fenêtre : seule la liste défile.
@@ -37,8 +37,7 @@ pub fn render(bell: &mut Bell, _: &mut Window, cx: &mut Context<Bell>) -> AnyEle
         .flex()
         .flex_col()
         .overflow_hidden()
-        .rounded(px(24.0))
-        .bg(p.surface_dropdown)
+        .plate(px(24.0), Grade::Deep)
         .shadow(theme::shadow_dropdown())
         .children(bench::probe("notif.panel"))
         .child(header(bell, cx))
@@ -234,7 +233,6 @@ fn list(bell: &Bell, center: &NotificationCenter, cx: &mut Context<Bell>) -> Any
                 .px(px(8.0))
                 .pb(px(4.0))
                 .pt(px(12.0))
-                .bg(p.surface_dropdown)
                 .text_size(px(11.0))
                 .line_height(px(16.0))
                 .font_weight(FontWeight::SEMIBOLD)

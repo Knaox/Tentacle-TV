@@ -5,6 +5,7 @@ use tentacle_gpui_kit::bar::{self, BarAction};
 use tentacle_gpui_kit::components::{Titled as _, tip};
 use tentacle_gpui_kit::glass::{self, GlassSpec, GlassSurface};
 use tentacle_gpui_kit::icons::{Icon, icon, logo};
+use tentacle_gpui_kit::paint::frost::Grade;
 use tentacle_gpui_kit::theme::{self, ThemeMode};
 use tentacle_gpui_kit::{connectivity, i18n, route};
 
@@ -15,32 +16,26 @@ use crate::nav_places::{self, place};
 /// Les coins de la colonne.
 const RADIUS: f32 = 22.0;
 
-/// La plaque (`.spine`) : le verre natif quand il est allumé, à la teinte du THÈME ; ailleurs un aplat
-/// presque opaque — sans flou derrière, la page se lirait au travers.
+/// La plaque (`.spine`) : le verre natif quand il est allumé, à la teinte du THÈME ; ailleurs la même
+/// matière, calculée (`paint::frost`) — le violet reste, le film passe au travers.
 pub(super) fn slab() -> GlassSurface {
     let p = theme::palette();
     let light = theme::mode() == ThemeMode::Light;
     let ground = |a: f32| Rgba { a, ..p.glass_tint };
-    let line = |color: u32, a: f32, y: f32, blur: f32, spread: f32, inset: bool| BoxShadow {
-        color: theme::hex_alpha(color, a).into(),
-        offset: point(px(0.0), px(y)),
-        blur_radius: px(blur / 2.0),
-        spread_radius: px(spread),
-        inset,
+    let drop = BoxShadow {
+        color: theme::hex_alpha(0x000000, if light { 0.22 } else { 0.6 }).into(),
+        offset: point(px(0.0), px(18.0)),
+        blur_radius: px(25.0),
+        spread_radius: px(-18.0),
+        inset: false,
     };
-    let shadows = vec![
-        line(0x000000, if light { 0.22 } else { 0.6 }, 18.0, 50.0, -18.0, false),
-        line(0xFFFFFF, if light { 0.55 } else { 0.12 }, 0.0, 0.0, 0.5, true),
-        line(0xFFFFFF, if light { 0.8 } else { 0.3 }, 0.5, 0.0, 0.0, true),
-    ];
     let glass_ground = ground(if light { 0.58 } else { 0.42 });
     glass::surface("nav-column", GlassSpec::bar().radius(RADIUS).tint(glass_ground))
         .relative()
         // Elle arrête le pointeur : cliquer entre deux lignes n'atteint pas la page dessous.
         .occlude()
-        .rounded(px(RADIUS))
-        .bg(ground(if light { 0.9 } else { 0.88 }))
-        .shadow(shadows)
+        .plate(px(RADIUS), Grade::Light)
+        .shadow(vec![drop])
         .text_color(p.text_primary)
 }
 

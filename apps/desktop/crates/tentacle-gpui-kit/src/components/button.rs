@@ -9,6 +9,7 @@ pub(super) use super::button_colors::composed;
 use super::button_colors::{dressed, faded};
 use super::tooltip::Titled;
 use crate::paint::action_fill::action_fill;
+use crate::paint::frost::{self, Grade};
 use crate::theme::{self, FONT_TEXT, WEIGHT_650};
 use crate::{Icon, icon};
 
@@ -166,6 +167,7 @@ pub(super) fn shell(
     on_click: Option<Click>,
 ) -> Stateful<Div> {
     let (rest, hover, ink) = dressed(variant, disabled, behind);
+    let frosted = variant == ButtonVariant::OnMedia && !disabled && frost::over_picture();
     // Banc : un bouton se retrouve par son identifiant.
     let mark = crate::bench::probe(id.to_string());
     let mut base = div()
@@ -197,6 +199,8 @@ pub(super) fn shell(
                     .group_hover(group, |style| style.opacity(1.0)),
             )
         }
+        // Sur la scène d'un film : la couleur de ce qui est derrière, sous la teinte (`paint::frost`).
+        (ButtonVariant::OnMedia, _) if frosted => base.child(frost::plate(theme::RADIUS_PILL, Grade::Image)),
         (_, Some(color)) => base.bg(color),
         _ => base,
     };
@@ -207,6 +211,17 @@ pub(super) fn shell(
             b: 1.0,
             a: 0.13,
         });
+    }
+    if frosted {
+        base = base.group("on-media").child(
+            div()
+                .absolute()
+                .inset_0()
+                .rounded(theme::RADIUS_PILL)
+                .bg(theme::hex_alpha(0xFFFFFF, 0.12))
+                .opacity(0.0)
+                .group_hover("on-media", |style| style.opacity(1.0)),
+        );
     }
     if disabled {
         return base.cursor(CursorStyle::OperationNotAllowed);

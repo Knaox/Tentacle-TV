@@ -17,6 +17,7 @@ use gpui::{
 use super::habit::{self, Marker, MarkerCell, OwnHabit};
 use super::sentinel::{self, Mark};
 use super::{GlassSpec, registry};
+use crate::paint::frost::{self, Grade};
 
 /// `glass::surface(id, spec)` à la place de `div()` : mêmes styles, mêmes enfants, mêmes gestes.
 pub fn surface(id: impl Into<ElementId>, spec: GlassSpec) -> GlassSurface {
@@ -62,6 +63,16 @@ impl GlassSurface {
     pub fn habit_child(mut self, child: impl IntoElement) -> Self {
         self.habit.push(child.into_any_element());
         self
+    }
+}
+
+impl GlassSurface {
+    /// Ses coins, et sa matière quand le vrai verre n'est pas là (`paint::frost`) : la teinte du lieu sur
+    /// les couleurs de ce qui est derrière. À la place de `.rounded(…).bg(…)`.
+    pub fn plate(self, radius: Pixels, grade: Grade) -> Self {
+        self.habit_child(frost::plate(radius, grade))
+            .habit_child(frost::rim(radius))
+            .rounded(radius)
     }
 }
 

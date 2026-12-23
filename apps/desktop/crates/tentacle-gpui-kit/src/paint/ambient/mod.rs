@@ -18,6 +18,7 @@ use gpui::{
 };
 
 use crate::images::render_image_from_bgra;
+use crate::theme::oklch::over;
 use crate::theme::{self, live};
 
 pub use field::{Light, Lights, color_at};
@@ -71,6 +72,29 @@ pub fn backdrop(cx: &App) -> Backdrop {
 /// L'APLAT de la page à cette image : ce que la coquille peint sous tout.
 pub fn ink() -> Rgba {
     theme::palette().surface_0
+}
+
+/// L'aplat de la PAGE, quelle que soit la portée où l'on dessine.
+pub(crate) fn ink_of_page() -> Rgba {
+    theme::page_palette().surface_0
+}
+
+/// La couleur du fond de la page en (`x`, `y`), parts de la fenêtre : l'aplat et les lumières qu'on y
+/// voit à cette image. Celle de la PAGE, quelle que soit la portée où l'on dessine.
+pub(crate) fn color_behind(x: f32, y: f32, cx: &App) -> Rgba {
+    let ground = ink_of_page();
+    let Some(state) = cx
+        .try_global::<State>()
+        .filter(|state| state.backdrop == Backdrop::Ours)
+    else {
+        return ground;
+    };
+    state.shown.iter().fold(ground, |below, one| {
+        let (rgb, a) = color_at(one.lights, x, y);
+        let [r, g, b] = rgb.map(|v| v / 255.0);
+        let a = a * one.opacity;
+        over(Rgba { r, g, b, a }, below)
+    })
 }
 
 fn wanted() -> Lights {

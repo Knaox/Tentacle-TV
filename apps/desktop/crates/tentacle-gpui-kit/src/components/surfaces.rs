@@ -4,6 +4,7 @@ use gpui::{
 };
 
 use crate::glass::{self, GlassSpec, GlassSurface};
+use crate::paint::frost::Grade;
 use crate::theme::{self, WEIGHT_SEMIBOLD};
 use crate::{Icon, icon};
 
@@ -46,8 +47,7 @@ pub fn scrim() -> GlassSurface {
 pub fn sheet() -> GlassSurface {
     let p = theme::palette();
     glass::surface("ui-sheet", GlassSpec::surface().radius(26.0))
-        .rounded(px(26.0))
-        .bg(p.surface_modal)
+        .plate(px(26.0), Grade::Deep)
         .shadow(theme::shadow_modal())
         .text_color(p.text_primary)
 }

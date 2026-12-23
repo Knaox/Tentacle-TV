@@ -136,6 +136,7 @@ impl MediaPage {
         // L'origine de l'ouverture : la carte cliquée a dit d'où part son visuel.
         let flight = flight::Flight::take(cx, &item_id);
         ambient::set_backdrop(ambient::Backdrop::Ours, cx); // ses lumières, peintes par la coquille
+        page::claim_bleed(cx); // son image passe sous la colonne
         // Les textures calculées de la scène (voiles, lueur) quittent l'atlas avec la page.
         cx.on_release(|page, cx| {
             page.scrim.release(cx);
@@ -238,7 +239,7 @@ impl Render for MediaPage {
                 self.ensure_kept(&view, cx);
                 self.ensure_deletion(&view, cx);
                 // Les couleurs de son film, sans attendre son image ; le nom que le retour dira d'elle.
-                film::show(view.halo_url.as_deref(), cx);
+                film::show(view.halo_url.as_deref().or(view.poster_url.as_deref()), cx);
                 tentacle_gpui_kit::comeback::name(view.name.clone(), cx);
                 let art = StageArt::fetch(&view, window, cx);
                 let holding = self.arrival.holding(art.settled(), window);
@@ -257,11 +258,10 @@ impl Render for MediaPage {
                     let scrim =
                         veils::scrim_image(&mut self.scrim, &geometry, art.backdrop.image().is_none(), window, cx);
                     // La lueur de raccord : sombre seulement (en clair, la scène s'arrête net).
-                    let glow = art
-                        .halo
-                        .image()
-                        .filter(|_| !geometry.light)
-                        .and_then(|halo| self.glow.get(halo, geometry.width, geometry.glow_height(), window, cx));
+                    let glow = art.halo.image().filter(|_| !geometry.light).and_then(|halo| {
+                        self.glow
+                            .get(halo, geometry.picture_width(), geometry.glow_height(), window, cx)
+                    });
                     let cascade = self.arrival.cascade();
                     // Le vol de l'affiche : il part quand la fiche se montre, et s'oublie une fois retiré.
                     let target = poster::target(&view, &geometry);
@@ -296,8 +296,8 @@ impl Render for MediaPage {
                     .size_full()
                     .overflow_y_scroll()
                     .track_scroll(&self.scroll)
-                    .child(body),
+                    .child(div().pl(page::bleed()).child(body)),
             )
-            .children(overlay)
+            .child(div().absolute().inset_0().left(page::bleed()).children(overlay))
     }
 }

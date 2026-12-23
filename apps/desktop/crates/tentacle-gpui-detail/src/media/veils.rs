@@ -122,10 +122,10 @@ pub fn scrim_image(
     cx: &mut App,
 ) -> Option<Arc<RenderImage>> {
     let key = ScrimKey {
-        width: geometry.width.round() as u32,
+        width: geometry.picture_width().round() as u32,
         height: geometry.box_height.round() as u32,
         tag: u32::from(geometry.light) | (u32::from(fallback) << 1),
     };
-    let (width, height, light) = (geometry.width, geometry.box_height, geometry.light);
+    let (width, height, light) = (geometry.picture_width(), geometry.box_height, geometry.light);
     cache.get(key, || stage_layers(width, height, light, fallback), window, cx)
 }

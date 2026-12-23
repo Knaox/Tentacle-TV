@@ -8,6 +8,7 @@ use gpui::{
 use tentacle_client::{WatchTogetherIntent, WtSessionView};
 use tentacle_gpui_kit::components::{self, Button, ButtonSize, ButtonVariant};
 use tentacle_gpui_kit::glass::{self, GlassSpec};
+use tentacle_gpui_kit::paint::frost::Grade;
 use tentacle_gpui_kit::{Icon, bench, i18n, icon, page, t, theme};
 
 use super::{Seat, rows};
@@ -19,25 +20,28 @@ pub fn render(seat: &mut Seat, _: &mut Window, cx: &mut Context<Seat>) -> AnyEle
     let Some(anchor) = seat.anchor else {
         return div().into_any_element();
     };
-    let p = theme::palette();
     // Au pied de la colonne : il s'ouvre à sa droite et monte, son bas à la hauteur de sa ligne.
     let bottom = anchor.bottom();
     let max_height = (bottom - px(GAP)).max(px(160.0));
     // Une surface de VERRE du kit (CEF : `lg-menu lg-menu-wide`, rayon du verre 22 — `--lg-radius-lg`).
-    let mut content = glass::surface("wt-panel", GlassSpec::surface().radius(24.0))
-        .w(px(WIDTH))
-        .max_h(max_height)
-        .overflow_y_scroll()
-        .rounded(px(24.0))
-        .bg(p.surface_dropdown)
-        .shadow(theme::shadow_dropdown())
-        .children(bench::probe("wt.panel"));
+    // Ce qui défile est DEDANS : la matière de la plaque reste en place.
+    let mut body_of = div().id("wt-panel-body").min_h_0().overflow_y_scroll();
     if let Some(view) = seat.view.clone() {
-        content = content
+        body_of = body_of
             .child(header(&view))
             .children(invites(&view, seat.busy, cx))
             .child(body(&view, seat, cx));
     }
+    let content = glass::surface("wt-panel", GlassSpec::surface().radius(24.0))
+        .w(px(WIDTH))
+        .max_h(max_height)
+        .flex()
+        .flex_col()
+        .overflow_hidden()
+        .plate(px(24.0), Grade::Deep)
+        .shadow(theme::shadow_dropdown())
+        .children(bench::probe("wt.panel"))
+        .child(body_of);
     components::floating(
         "wt-panel-layer",
         Anchor::BottomLeft,

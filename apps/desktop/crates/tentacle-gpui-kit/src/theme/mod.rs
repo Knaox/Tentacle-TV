@@ -123,6 +123,11 @@ pub fn palette() -> Palette {
     dress::with(|dress| *dress.palette(mode))
 }
 
+/// Celles de la PAGE, d'où qu'on les demande : ce qui est derrière une plaque (`paint::frost`).
+pub(crate) fn page_palette() -> Palette {
+    *dress::worn().page.palette(mode())
+}
+
 /// Le remplissage des gestes principaux, là où l'on dessine.
 pub fn action() -> Action {
     let mode = mode();
