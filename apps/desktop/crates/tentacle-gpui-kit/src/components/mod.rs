@@ -8,6 +8,7 @@ mod confirm;
 mod field;
 mod floats;
 pub mod glass_rail;
+mod great_mascot;
 mod hue_track;
 mod icon_button;
 mod input_tip;
@@ -39,6 +40,7 @@ mod title;
 pub mod toast;
 mod tooltip;
 pub mod tracked;
+mod trouble;
 
 pub use crate::theme::TitleSize;
 pub use back::{back_button, round_back};
@@ -47,6 +49,7 @@ pub use chip::{Chip, Tone, cap, tag};
 pub use confirm::{ConfirmDialog, ConfirmSpec, confirm_dialog};
 pub use field::{Field, FieldLook, InputEvent, InputState, ThemedInput, focus_on_press};
 pub use floats::Floats;
+pub use great_mascot::{GreatMascot, great_mascot};
 pub use icon_button::IconButton;
 pub use menu::{MenuItem, dropdown, dropdown_right, floating, menu, menu_label, menu_separator};
 pub use not_found::not_found_body;
@@ -63,13 +66,14 @@ pub use skeleton::skeleton;
 pub use sortable::Sortable;
 pub use spaced::{Spaced, spaced};
 pub use spinner::spinner;
-pub use state::{empty_state, error_state, loading_state};
+pub use state::{ErrorState, empty_state, error_state, loading_state};
 pub use surface_scope::{SurfaceScope, on_surface, surface_scope};
 pub use surfaces::{check, eyebrow, kbd, menu_check, panel, panel_opaque, scrim, sheet, tile};
 pub use switch::Switch;
 pub use text_area::{TextArea, TextAreaState};
 pub use title::{Title, title};
 pub use tooltip::{Titled, clipped, tip};
+pub use trouble::{SEA, retry_note, server_silent};
 
 /// Pose les calques des composants (modales, avis) et leurs raccourcis.
 pub(crate) fn install(cx: &mut gpui::App) {

@@ -12,7 +12,7 @@ use tentacle_core::library::health::connectivity::{
 };
 use tentacle_gpui_kit::components::{Floats as _, NoticeCard, NoticeCountdown, NoticeSeverity};
 use tentacle_gpui_kit::icons::Icon;
-use tentacle_gpui_kit::{connectivity, i18n, layers, route, session, theme};
+use tentacle_gpui_kit::{connectivity, i18n, layers, page, route, session, theme};
 
 const TICK: Duration = Duration::from_millis(250);
 
@@ -159,12 +159,12 @@ impl Render for OfflineNotice {
                     .ok();
             });
         let card = lines.into_iter().fold(card, NoticeCard::line);
-        // `fixed inset-x-0 top-20 flex justify-center px-4`, carte `w-[min(28rem,100%)]`,
-        // entrée `fade-slide-down` (−10 px, `--duration-base`, `--ease-out`).
+        // Une carte de 448 au plus ; elle descend de 10 points en paraissant.
         div()
             .absolute()
-            .top(px(80.0))
-            .left_0()
+            .top(page::TOP)
+            // Au milieu de la PAGE, pas de la fenêtre : la colonne n'y est pour rien.
+            .left(page::place().left)
             .right_0()
             .flex()
             .justify_center()
@@ -191,6 +191,9 @@ pub fn install(cx: &mut App) {
     });
     layers::register(cx, layers::TOAST, move |_, cx| {
         let shown = notice.read(cx).shown.is_some();
-        (shown && !route::current(cx).path.starts_with("/watch/")).then(|| notice.clone().into_any_element())
+        // Ni sur le lecteur, ni sur « Qui regarde ? » : là, l'écran entier dit déjà que le serveur se tait.
+        let path = route::current(cx).path;
+        let said_elsewhere = path.starts_with("/watch/") || path == "/who-is-watching";
+        (shown && !said_elsewhere).then(|| notice.clone().into_any_element())
     });
 }

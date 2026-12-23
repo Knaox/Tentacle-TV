@@ -1,18 +1,16 @@
-//! Une PAGE qui n'a pas pu s'afficher (`PageProblem.tsx`, `ProblemPanel.tsx` ton « page »,
-//! `ProblemDetails.tsx`) : la mascotte, puis le message centré à largeur de lecture — QUOI, POURQUOI,
-//! une aide, une à trois actions (la principale d'abord), les détails repliés avec « Copier ».
-//! Jamais une page blanche ni un code brut : le message vient de la règle commune du moteur
-//! (`page_problem_of_refusal` : le refus de la porte → la cause → les mots).
-//!
-//! Écart (celui de `not_found.rs`) : la mascotte de la référence PLEURE ; ici le poulpe de la marque.
-use gpui::{App, ClipboardItem, Div, ElementId, SharedString, Window, div, prelude::*, px};
+//! Une PAGE qui n'a pas pu s'afficher, avec ses gestes à elle (une fiche) : le grand incident
+//! (`trouble`) — QUOI, POURQUOI, une aide, une à trois actions (la principale d'abord), les détails
+//! repliés avec « Copier ». Jamais une page blanche ni un code brut : le message vient de la règle
+//! commune du moteur (`page_problem_of_refusal` : le refus de la porte → la cause → les mots).
+use gpui::{AnyElement, App, ClipboardItem, Div, ElementId, SharedString, Window, div, prelude::*, px};
 use tentacle_client::{ProblemActionKey, ProblemModel, ProblemValue, detail_text, js_number_string, problem_copy_text};
 
-use crate::components::{Button, ButtonVariant};
-use crate::icons::{Icon, icon, mascot};
-use crate::{bench, i18n, theme};
+use super::trouble::{Kept, Room, SEA, Trouble, is_silence, measured, scene};
+use crate::components::{Button, ButtonSize, ButtonVariant};
+use crate::icons::{Icon, icon};
+use crate::{bench, i18n, page, theme};
 
-fn translate(key: &str, values: &[(String, String)]) -> String {
+pub(super) fn translate(key: &str, values: &[(String, String)]) -> String {
     let values: Vec<(&str, String)> = values
         .iter()
         .map(|(name, value)| (name.as_str(), value.clone()))
@@ -20,7 +18,7 @@ fn translate(key: &str, values: &[(String, String)]) -> String {
     i18n::tr_with(key, &values)
 }
 
-fn values_of(model: &ProblemModel) -> Vec<(String, String)> {
+pub(super) fn values_of(model: &ProblemModel) -> Vec<(String, String)> {
     model
         .values
         .iter()
@@ -34,7 +32,7 @@ fn values_of(model: &ProblemModel) -> Vec<(String, String)> {
         .collect()
 }
 
-/// Le message plein (`fullScreen`) : il remplit son parent, sur le fond de la page. `on_action` reçoit
+/// L'incident, de toute la page. `on_action` reçoit
 /// la clé du geste (`back`, `retry`, `signIn`…).
 pub fn page_problem(
     id: &'static str,
@@ -63,6 +61,7 @@ pub fn page_problem(
         } else {
             ButtonVariant::Soft
         })
+        .size(ButtonSize::Large)
         .on_click(move |_, window, cx| on_action(key, window, cx))
     });
     let toggle = {
@@ -136,74 +135,52 @@ pub fn page_problem(
                     }),
             )
     });
-    div()
-        .size_full()
-        .flex()
-        .flex_col()
-        .items_center()
-        .justify_center()
-        .gap(px(20.0))
-        .px(px(24.0))
-        .py(px(64.0))
-        .bg(p.surface_0)
-        .child(mascot(px(96.0), cx))
-        .child(
+    let silent = is_silence(&model.reason_key);
+    if silent {
+        theme::film::show_skin(SEA, cx);
+    }
+    let mut lines = vec![translate(&model.reason_key, &values)];
+    lines.extend(model.hint_key.as_ref().map(|key| translate(key, &values)));
+    let mut actions: Vec<AnyElement> = actions.map(IntoElement::into_any_element).collect();
+    if silent {
+        let kept = window.use_keyed_state(
+            ElementId::Name(SharedString::from(format!("{id}.kept"))),
+            cx,
+            |_, cx| Kept::read(cx),
+        );
+        if let Some((says, button)) = kept.read(cx).offer() {
+            lines.push(says);
+            actions.push(button);
+        }
+    }
+    let trouble = Trouble {
+        title: if silent {
+            i18n::tr("mue:trouble.seaSilent").into()
+        } else {
+            translate(&model.title_key, &[]).into()
+        },
+        lines,
+        actions,
+        below: Some(
             div()
                 .w_full()
-                .max_w(px(576.0))
                 .flex()
                 .flex_col()
-                .items_center()
-                .gap(px(16.0))
-                .text_center()
-                .child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .items_center()
-                        .gap(px(8.0))
-                        .child(
-                            div()
-                                .font_family(theme::FONT_DISPLAY)
-                                .text_size(px(24.0))
-                                .line_height(px(32.0))
-                                .font_weight(theme::WEIGHT_BOLD)
-                                .text_color(p.text_primary)
-                                .child(translate(&model.title_key, &[])),
-                        )
-                        .child(
-                            div()
-                                .text_size(px(16.0))
-                                .line_height(px(26.0))
-                                .font_weight(theme::WEIGHT_MEDIUM)
-                                .text_color(p.text_primary)
-                                .child(translate(&model.reason_key, &values)),
-                        )
-                        .children(model.hint_key.as_ref().map(|key| {
-                            div()
-                                .text_size(px(14.0))
-                                .line_height(px(22.75))
-                                .text_color(p.text_secondary)
-                                .child(translate(key, &values))
-                        })),
-                )
-                .child(
-                    div()
-                        .mt(px(4.0))
-                        .flex()
-                        .flex_wrap()
-                        .justify_center()
-                        .gap(px(8.0))
-                        .children(actions),
-                )
-                .child(
-                    div()
-                        .w_full()
-                        .flex()
-                        .flex_col()
-                        .items_center()
-                        .child(toggle)
-                        .children(details),
-                ),
-        )
+                .items_start()
+                .child(toggle)
+                .children(details)
+                .into_any_element(),
+        ),
+        dimmed: silent,
+    };
+    // La page passe ou non sous la colonne : le texte commence après elle, à la marge des pages.
+    measured("page-problem-room", window, cx, move |room, _, _| {
+        let left = page::PAD_LEFT;
+        let room = Room {
+            left: room.left + left,
+            width: room.width - left,
+            ..room
+        };
+        scene(trouble, room).into_any_element()
+    })
 }
