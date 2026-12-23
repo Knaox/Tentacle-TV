@@ -8,6 +8,7 @@ export default {
   reelTitleEpisode: "The episode in colors",
   reelHint: "Hover to see the scene, click to go there.",
   seasonHint: "Your episodes end to end. What you have watched is lit.",
+  markAllWatched: "Mark all as watched",
   episodeLeft: "{{count}} min left",
   billFilm: "a film by",
   billSeries: "a series by",

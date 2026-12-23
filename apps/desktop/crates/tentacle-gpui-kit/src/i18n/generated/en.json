@@ -3336,6 +3336,7 @@
 "mueDetail:images":"Images",
 "mueDetail:like":"Like",
 "mueDetail:liked":"You like them",
+"mueDetail:markAllWatched":"Mark all as watched",
 "mueDetail:noYear":"No date",
 "mueDetail:playEpisode":"Play episode {{episode}}",
 "mueDetail:reelHint":"Hover to see the scene, click to go there.",

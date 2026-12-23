@@ -8,6 +8,7 @@ export default {
   reelTitleEpisode: "L'épisode en couleurs",
   reelHint: "Survolez pour voir la scène, cliquez pour y aller.",
   seasonHint: "Vos épisodes bout à bout. Ce qui est vu est allumé.",
+  markAllWatched: "Tout marquer vu",
   episodeLeft: "Encore {{count}} min",
   billFilm: "un film de",
   billSeries: "une série de",
