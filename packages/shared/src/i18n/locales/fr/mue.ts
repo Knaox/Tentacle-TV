@@ -33,4 +33,12 @@ export default {
     blend: "Mélanger",
     take: "Prendre ses couleurs",
   },
+  scene: {
+    // La ligne de faits et les vignettes de la scène de l'accueil.
+    left: "Encore {{time}}",
+    minutes: "{{count}} min",
+    hours: "{{hours}} h {{minutes}}",
+    episode: "Saison {{season}}, épisode {{episode}}",
+    special: "Hors-série {{episode}}",
+  },
 } as const;
