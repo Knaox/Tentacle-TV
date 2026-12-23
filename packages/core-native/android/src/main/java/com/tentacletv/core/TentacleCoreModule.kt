@@ -11,7 +11,11 @@ import expo.modules.kotlin.modules.ModuleDefinition
  * s'ajoute au moteur. Le jumeau de `TentacleCoreModule.swift`.
  */
 class TentacleCoreModule : Module() {
-  /** L'écoute de CE module : un rechargement du JavaScript le recrée, et rend la sienne. */
+  /**
+   * L'écoute de CE module, qui rend aussi le stockage au moteur : un rechargement du JavaScript le
+   * recrée, et rend la sienne.
+   */
+  private val forward = CoreCallback { json -> sendEvent(EVENT, mapOf("json" to json)) }
   private var subscription: AutoCloseable? = null
 
   override fun definition() = ModuleDefinition {
@@ -21,12 +25,16 @@ class TentacleCoreModule : Module() {
 
     OnStartObserving {
       subscription?.close()
-      subscription = TentacleCore.addListener { json -> sendEvent(EVENT, mapOf("json" to json)) }
+      TentacleCore.host.attach(forward)
+      subscription = TentacleCore.addListener(forward)
     }
 
     OnStopObserving { stopListening() }
 
     OnDestroy { stopListening() }
+
+    // L'identité que l'app annonce à Jellyfin : le natif la rend au moteur, JavaScript endormi ou non.
+    Function("setDevice") { deviceJson: String -> TentacleCore.host.setDevice(deviceJson) }
 
     AsyncFunction("start") { configJson: String ->
       TentacleCore.start(appContext.reactContext ?: throw Exceptions.ReactContextLost(), configJson)
@@ -38,6 +46,7 @@ class TentacleCoreModule : Module() {
   }
 
   private fun stopListening() {
+    TentacleCore.host.detach(forward)
     subscription?.close()
     subscription = null
   }

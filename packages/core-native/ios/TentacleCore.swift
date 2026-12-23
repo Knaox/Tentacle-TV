@@ -7,16 +7,16 @@ import Foundation
 /// Elle ne porte aucune règle : des messages JSON dans les deux sens, passés tels quels. Le
 /// jumeau Android est `com.tentacletv.core.TentacleCore`.
 ///
-/// Le moteur vit pour le PROCESSUS : il est abonné une seule fois, et ses évènements sont
-/// remis à chaque écoute en cours. Un rechargement du JavaScript rend la sienne et en
-/// reprend une — rien ne s'empile.
+/// Le moteur vit pour le PROCESSUS ; une écoute, non : un rechargement du JavaScript rend la
+/// sienne et en reprend une, rien ne s'empile. Ses demandes à la plateforme sont servies ici, en
+/// natif (`TentacleHost`) : une écoute ne les voit jamais.
 public final class TentacleCore {
   public static let shared = TentacleCore()
 
+  /// Ce qui rend au moteur les services de la plateforme.
+  let host = TentacleHost { TentacleCoreBridge.dispatch($0) { _ in } }
   private let lock = NSLock()
-  private var listeners: [Int: (String) -> Void] = [:]
-  private var nextListener = 0
-  private var subscribed = false
+  private var hostService: TentacleCoreHandle?
 
   private init() {}
 
@@ -24,9 +24,16 @@ public final class TentacleCore {
   /// reste) ; sinon le code de l'échec (`tentacle_core.h`). Bloque le temps d'ouvrir la base :
   /// jamais sur le fil principal.
   public func start(configJson: String) -> Int32 {
-    let code = TentacleCoreBridge.start(TentacleCore.completed(configJson))
-    if code == 0 { subscribeOnce() }
-    return code
+    // Avant le démarrage : aucune demande du moteur ne reste sans réponse.
+    serveHostOnce()
+    return TentacleCoreBridge.start(TentacleCore.completed(configJson))
+  }
+
+  private func serveHostOnce() {
+    lock.lock()
+    defer { lock.unlock() }
+    guard hostService == nil else { return }
+    hostService = TentacleCoreBridge.serveHost { [host] json in host.receive(json) }
   }
 
   /// Envoie une intention. `reply` reçoit la réponse une fois, sur le fil du moteur — un refus
@@ -36,39 +43,18 @@ public final class TentacleCore {
   }
 
   /// Écoute les évènements du moteur, sur son fil : `listener` rend la main vite. L'écoute dure
-  /// tant que la valeur rendue est gardée, ou jusqu'à `cancel()`.
-  ///
-  /// ⚠️ Les évènements du domaine `host` portent des jetons : ils ne se journalisent jamais.
+  /// tant que la valeur rendue est gardée, ou jusqu'à `cancel()`. Peut précéder `start`.
   public func addListener(_ listener: @escaping (String) -> Void) -> TentacleCoreSubscription {
-    lock.lock()
-    defer { lock.unlock() }
-    nextListener += 1
-    let id = nextListener
-    listeners[id] = listener
-    return TentacleCoreSubscription { [weak self] in self?.removeListener(id) }
+    TentacleCoreSubscription(TentacleCoreBridge.subscribe(listener))
   }
 
-  private func removeListener(_ id: Int) {
-    lock.lock()
-    defer { lock.unlock() }
-    listeners[id] = nil
-  }
-
-  private func subscribeOnce() {
-    lock.lock()
-    let first = !subscribed
-    subscribed = true
-    lock.unlock()
-    guard first else { return }
-    TentacleCoreBridge.subscribe { [weak self] json in self?.emit(json) }
-  }
-
-  private func emit(_ json: String) {
-    lock.lock()
-    // Copie, dans l'ordre d'arrivée : une écoute peut se rendre pendant qu'on la prévient.
-    let current = listeners.sorted { $0.key < $1.key }.map(\.value)
-    lock.unlock()
-    for listener in current { listener(json) }
+  /// Écoute un seul domaine du moteur (`offline`, `octave`, `session`…).
+  public func addListener(domain: String, _ listener: @escaping (String) -> Void) -> TentacleCoreSubscription {
+    // Le domaine ouvre toujours le message (tenu par un essai du moteur, `tests/door.rs`).
+    let opening = "{\"domain\":\"\(domain)\","
+    return addListener { json in
+      if json.hasPrefix(opening) { listener(json) }
+    }
   }
 
   /// La configuration de l'appelant, complétée du chemin de la base s'il n'est pas dit.
@@ -100,20 +86,17 @@ public final class TentacleCore {
 
 /// Une écoute du moteur : elle se rend par `cancel()`, ou quand plus personne ne la garde.
 public final class TentacleCoreSubscription {
-  private let lock = NSLock()
-  private var onCancel: (() -> Void)?
+  private let handle: TentacleCoreHandle
 
-  init(onCancel: @escaping () -> Void) {
-    self.onCancel = onCancel
+  init(_ handle: TentacleCoreHandle) {
+    self.handle = handle
   }
 
   deinit { cancel() }
 
+  /// Au retour, l'écoute n'est pas en cours d'appel et ne le sera plus. Depuis l'écoute elle-même :
+  /// l'appel en cours est le dernier. Ne pas l'appeler en tenant un verrou que l'écoute attend.
   public func cancel() {
-    lock.lock()
-    let action = onCancel
-    onCancel = nil
-    lock.unlock()
-    action?()
+    handle.close()
   }
 }

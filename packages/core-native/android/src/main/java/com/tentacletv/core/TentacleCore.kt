@@ -2,7 +2,6 @@ package com.tentacletv.core
 
 import android.content.Context
 import java.io.File
-import java.util.concurrent.CopyOnWriteArrayList
 import org.json.JSONObject
 
 /**
@@ -13,9 +12,9 @@ import org.json.JSONObject
  * Elle ne porte aucune règle : des messages JSON dans les deux sens, passés tels quels. Le jumeau
  * d'iOS est `TentacleCore` (`ios/TentacleCore.swift`).
  *
- * Le moteur vit pour le PROCESSUS : il est abonné une seule fois, et ses évènements sont remis à
- * chaque écoute en cours. Un rechargement du JavaScript rend la sienne et en reprend une — rien
- * ne s'empile.
+ * Le moteur vit pour le PROCESSUS ; une écoute, non : un rechargement du JavaScript rend la sienne et
+ * en reprend une, rien ne s'empile. Ses demandes à la plateforme sont servies ici, en natif
+ * ([TentacleHost]) : une écoute ne les voit jamais.
  */
 object TentacleCore {
   /** La bibliothèque n'est pas dans ce paquet (ou pas pour cette ABI) : pas de moteur ici. */
@@ -23,8 +22,9 @@ object TentacleCore {
 
   private const val NOT_STARTED = """{"status":"refused","code":"not_started"}"""
 
-  private val listeners = CopyOnWriteArrayList<CoreCallback>()
-  private var subscribed = false
+  /** Ce qui rend au moteur les services de la plateforme. */
+  internal val host = TentacleHost { intentJson -> dispatch(intentJson) {} }
+  private var hostServed = false
 
   /**
    * Démarre le moteur. 0 : démarré, ou déjà là (la configuration du premier démarrage reste) ;
@@ -34,16 +34,17 @@ object TentacleCore {
   @Synchronized
   fun start(context: Context, configJson: String): Int {
     val application = context.applicationContext
-    val code = try {
+    host.context = application
+    return try {
+      // Avant le démarrage : aucune demande du moteur ne reste sans réponse.
+      if (!hostServed) {
+        TentacleCoreBridge.serveHost(host::receive)
+        hostServed = true
+      }
       TentacleCoreBridge.start(application, completed(application, configJson))
     } catch (_: LinkageError) {
-      return LIBRARY_MISSING
+      LIBRARY_MISSING
     }
-    if (code == 0 && !subscribed) {
-      subscribed = true
-      TentacleCoreBridge.subscribe(::emit)
-    }
-    return code
   }
 
   /**
@@ -60,22 +61,23 @@ object TentacleCore {
 
   /**
    * Écoute les évènements du moteur, sur son fil : `listener` rend la main vite. L'écoute dure
-   * jusqu'à `close()`.
-   *
-   * ⚠️ Les évènements du domaine `host` portent des jetons : ils ne se journalisent jamais.
+   * jusqu'à `close()` : au retour, elle n'est pas en cours d'appel et ne le sera plus ; depuis elle-même,
+   * l'appel en cours est le dernier. Ne pas appeler `close()` en tenant un verrou qu'elle attend. Peut
+   * précéder [start].
    */
-  fun addListener(listener: CoreCallback): AutoCloseable {
-    // Une enveloppe par écoute : la même fonction écoutée deux fois se rend une fois à la fois.
-    val entry = CoreCallback { json -> listener.onMessage(json) }
-    listeners.add(entry)
-    return AutoCloseable { listeners.remove(entry) }
+  fun addListener(listener: CoreCallback): AutoCloseable = try {
+    // Un écouteur qui échoue n'arrête rien ; son message ne se journalise pas (il peut porter un jeton).
+    val id = TentacleCoreBridge.subscribe { json -> runCatching { listener.onMessage(json) } }
+    AutoCloseable { TentacleCoreBridge.unsubscribe(id) }
+  } catch (_: LinkageError) {
+    AutoCloseable {}
   }
 
-  private fun emit(json: String) {
-    for (listener in listeners) {
-      // Une écoute qui échoue n'en prive aucune autre ; son message ne se journalise pas (jetons).
-      runCatching { listener.onMessage(json) }
-    }
+  /** Écoute un seul domaine du moteur (`offline`, `octave`, `session`…). */
+  fun addListener(domain: String, listener: CoreCallback): AutoCloseable {
+    // Le domaine ouvre toujours le message (tenu par un essai du moteur, `tests/door.rs`).
+    val opening = "{\"domain\":\"$domain\","
+    return addListener { json -> if (json.startsWith(opening)) listener.onMessage(json) }
   }
 
   /** La configuration de l'appelant, complétée du chemin de la base s'il n'est pas dit. */

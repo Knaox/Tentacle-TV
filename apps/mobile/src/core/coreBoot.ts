@@ -6,9 +6,9 @@
  * retrouverait pas la session). Rien ne l'attend et rien n'en dépend : aucun écran n'est branché sur
  * lui. Un moteur absent de ce binaire ou qui ne démarre pas laisse l'app telle qu'elle est.
  *
- * Ce que l'app prête au moteur, rendu par le JavaScript en attendant que le natif s'en charge : son
- * stockage (les clés `tentacle_*`), le coffre de la plateforme, l'identité qu'elle annonce à
- * Jellyfin, et le classement des textes (`Intl.Collator`, dans la porte).
+ * Ce que l'app prête au moteur : son stockage (les clés `tentacle_*`), que le JavaScript rend encore,
+ * et l'identité qu'elle annonce à Jellyfin, donnée une fois. Le coffre et le classement des textes sont
+ * servis en natif (`TentacleHost`, core-native) : le moteur les obtient même JavaScript endormi.
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { coreHostStorage, provideCoreDoor, sessionKeyWritten, setCoreLanguage, startCoreSession } from "@tentacle-tv/api-client";

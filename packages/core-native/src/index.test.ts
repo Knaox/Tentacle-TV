@@ -13,6 +13,7 @@ function fakeCore() {
     listeners,
     start: vi.fn(async (_configJson: string) => 0),
     dispatch: vi.fn(async (_intentJson: string) => '{"status":"refused","code":"no_session"}'),
+    setDevice: vi.fn((_deviceJson: string) => {}),
     addListener: vi.fn((_event: string, listener: Listener) => {
       listeners.add(listener);
       return { remove: () => listeners.delete(listener) };
@@ -56,7 +57,7 @@ describe("la porte native", () => {
     expect(seen).toEqual([{ domain: "session", type: "expired" }]);
   });
 
-  it("une demande faite à la plateforme est servie par la porte, jamais montrée à l'app", async () => {
+  it("une demande de stockage est servie par la porte, jamais montrée à l'app", async () => {
     core = fakeCore();
     const { nativeCoreDoor } = await import("./index");
     const door = nativeCoreDoor({
@@ -74,6 +75,15 @@ describe("la porte native", () => {
       domain: "host", type: "response", id: 7, result: { kind: "value", value: "moi" },
     });
     expect(seen).toEqual([]);
+  });
+
+  it("l'identité de l'app est donnée au natif avant le démarrage", async () => {
+    core = fakeCore();
+    const device = { platform: "mobile", deviceName: "Essai", clientName: "Essai", appVersion: "1.40.1" } as const;
+    const { nativeCoreDoor } = await import("./index");
+    await nativeCoreDoor({ storage: memoryHostStorage(), device: async () => device })!.start();
+    expect(core.setDevice.mock.calls.map(([json]) => JSON.parse(json))).toEqual([device]);
+    expect(core.setDevice.mock.invocationCallOrder[0]!).toBeLessThan(core.start.mock.invocationCallOrder[0]!);
   });
 
   it("un code d'échec du moteur est un échec dit, sans écoute", async () => {
