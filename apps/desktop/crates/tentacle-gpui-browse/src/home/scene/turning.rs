@@ -2,7 +2,7 @@
 use std::time::Instant;
 
 use gpui::Context;
-use tentacle_gpui_kit::cards::preview::gates;
+use tentacle_gpui_kit::cards::open::turn::watched_since;
 use tentacle_gpui_kit::components::modal;
 use tentacle_gpui_kit::device;
 use tentacle_gpui_kit::motion::billboard::timing::ROTATE;
@@ -17,7 +17,7 @@ impl Scene {
             return false;
         }
         // Sous une fenêtre posée sur la page, ou pendant qu'on regarde une carte, rien ne change dans le dos.
-        if modal::is_open(cx) || gates::gates(cx).read(cx).any_wanting() {
+        if modal::is_open(cx) || watched_since(Instant::now(), cx) {
             return false;
         }
         let placement = tentacle_client::BillboardPlacement {
@@ -39,12 +39,16 @@ impl Scene {
         if self.turn.is_some() || !self.turns(cx) {
             return;
         }
+        let start = Instant::now();
         self.turn = Some(cx.spawn(async move |scene, cx| {
             cx.background_executor().timer(ROTATE).await;
             let _ = scene.update(cx, |scene, cx| {
                 scene.turn = None;
                 if scene.turns(cx) {
-                    scene.step(1, cx);
+                    // Une carte regardée entre-temps : un temps entier de plus, sans changer de titre.
+                    if !watched_since(start, cx) {
+                        scene.step(1, cx);
+                    }
                     scene.arm(cx);
                 }
             });

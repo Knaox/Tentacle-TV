@@ -40,6 +40,8 @@ pub struct PreviewGates {
     /// Les cartes dont le moteur est sollicité : une mini-carte qui s'efface parce qu'une AUTRE
     /// prend la place ne ferme pas la porte.
     wanting: HashSet<EntityId>,
+    /// Quand la dernière a cessé de l'être.
+    released: Option<Instant>,
     _keys: Option<Subscription>,
 }
 
@@ -61,6 +63,7 @@ pub fn gates(cx: &mut App) -> Entity<PreviewGates> {
         scroll_last: None,
         settle: None,
         wanting: HashSet::new(),
+        released: None,
         _keys: None,
     });
     // Une touche autre qu'Échap est un geste (au clavier, la carte suivante peut montrer son aperçu).
@@ -94,16 +97,17 @@ impl PreviewGates {
         self.wanting.iter().any(|other| *other != card)
     }
 
-    /// Une carte retient-elle l'attention (ouverte, ou son aperçu demandé) ?
-    pub fn any_wanting(&self) -> bool {
-        !self.wanting.is_empty()
+    /// Une carte sollicite-t-elle le moteur, ou l'a-t-elle fait depuis `start` ? Un défilement la relâche
+    /// un instant sous le pointeur : qui attend le calme ne doit pas tomber dans ce trou.
+    pub fn wanted_since(&self, start: Instant) -> bool {
+        !self.wanting.is_empty() || self.released.is_some_and(|at| at >= start)
     }
 
     pub fn set_wanting(&mut self, card: EntityId, wants: bool) {
         if wants {
             self.wanting.insert(card);
-        } else {
-            self.wanting.remove(&card);
+        } else if self.wanting.remove(&card) {
+            self.released = Some(Instant::now());
         }
     }
 

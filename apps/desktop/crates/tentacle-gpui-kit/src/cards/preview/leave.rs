@@ -18,8 +18,13 @@ use crate::route;
 
 /// Les gardes d'un pilote : la navigation (gardée), la carte relâchée (posée une fois).
 pub(super) fn guards(cx: &mut Context<TitleCard>) -> Subscription {
-    cx.on_release(|card: &mut TitleCard, cx: &mut App| card.give_back_video(cx))
-        .detach();
+    let id = cx.entity_id();
+    cx.on_release(move |card: &mut TitleCard, cx: &mut App| {
+        card.give_back_video(cx);
+        // Disparue sous le pointeur, elle ne retient plus l'attention de personne.
+        super::gates::gates(cx).update(cx, |gates, _| gates.set_wanting(id, false));
+    })
+    .detach();
     route::observe(cx, |card, cx| card.drop_preview(cx))
 }
 

@@ -13,8 +13,12 @@ use crate::route;
 
 /// Les gardes d'un pilote : la navigation (gardée), la session relâchée (posée une fois).
 pub(super) fn guards(cx: &mut Context<PreviewSession>) -> Subscription {
-    cx.on_release(|session: &mut PreviewSession, cx: &mut App| session.give_back_video(cx))
-        .detach();
+    let id = cx.entity_id();
+    cx.on_release(move |session: &mut PreviewSession, cx: &mut App| {
+        session.give_back_video(cx);
+        gates::gates(cx).update(cx, |gates, _| gates.set_wanting(id, false));
+    })
+    .detach();
     route::observe(cx, |session, cx| session.drop_preview(cx))
 }
 

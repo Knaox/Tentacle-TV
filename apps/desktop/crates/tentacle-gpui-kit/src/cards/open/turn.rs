@@ -5,6 +5,8 @@
 //! dans le même mouvement : la somme de leurs largeurs ne change pas, le bord droit de la voisine ne bouge
 //! pas, le pointeur reste dessus. Refermée plus tôt, elle ferait glisser la rangée sous lui, et la carte
 //! ouverte ne serait plus celle qu'il visait.
+use std::time::Instant;
+
 use gpui::{App, AppContext, Context, Entity, EntityId, Global, Task, WeakEntity};
 
 use super::{DWELL, GRACE, RELAY};
@@ -18,6 +20,8 @@ pub struct OpenTurn {
     wanted: Option<WeakEntity<TitleCard>>,
     opening: Option<Task<()>>,
     closing: Option<Task<()>>,
+    /// Quand la dernière s'est refermée.
+    shut_at: Option<Instant>,
 }
 
 struct Handle(Entity<OpenTurn>);
@@ -31,6 +35,18 @@ pub fn turn(cx: &mut App) -> Entity<OpenTurn> {
     let entity = cx.new(|_| OpenTurn::default());
     cx.set_global(Handle(entity.clone()));
     entity
+}
+
+/// Une carte retient-elle l'attention, ou l'a-t-elle retenue depuis `start` ? Ouverte, elle compte même
+/// quand elle ne demande rien au moteur : pointeur sur ses boutons, aperçus coupés, défilement en cours.
+pub fn watched_since(start: Instant, cx: &mut App) -> bool {
+    let (turn, gates) = (turn(cx), gates::gates(cx));
+    let turn = turn.read(cx);
+    // Une navigation la referme sans passer par ici : c'est la carte qui dit si elle est ouverte.
+    let open = turn.open.as_ref().and_then(WeakEntity::upgrade);
+    open.is_some_and(|card| card.read(cx).is_open())
+        || turn.shut_at.is_some_and(|at| at >= start)
+        || gates.read(cx).wanted_since(start)
 }
 
 fn is(slot: &Option<WeakEntity<TitleCard>>, id: EntityId) -> bool {
@@ -104,6 +120,7 @@ impl OpenTurn {
     pub fn shut(&mut self, cx: &mut Context<Self>) {
         self.closing = None;
         if let Some(open) = self.open.take() {
+            self.shut_at = Some(Instant::now());
             let _ = open.update(cx, |card, cx| card.set_open(false, cx));
         }
     }
