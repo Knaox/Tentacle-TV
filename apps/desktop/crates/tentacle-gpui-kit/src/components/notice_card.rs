@@ -15,6 +15,7 @@ use gpui::{
 
 use super::Floats as _;
 use super::notice_look::{countdown_line, look};
+use crate::paint::frost::Grade;
 use crate::theme;
 use crate::{Icon, i18n, icon};
 
@@ -264,17 +265,19 @@ impl RenderOnce for NoticeCard {
             crate::glass::GlassSpec::surface().radius(16.0),
         );
         // Un avis flotte sur la page ou la vidéo : il arrête le clic et le survol (H-29).
-        crate::glass::surface(self.id, if app { spec } else { spec.off() })
-            .floats()
+        let card = crate::glass::surface(self.id, if app { spec } else { spec.off() });
+        // Sur la page, la matière des plaques ; sur la vidéo, l'aplat de graphite.
+        let card = if app {
+            card.plate(px(16.0), Grade::Deep)
+        } else {
+            card.rounded(px(16.0)).border_1().border_color(look.border).bg(look.bg)
+        };
+        card.floats()
             .relative()
             .flex()
             .items_stretch()
             .gap(px(12.0))
             .overflow_hidden()
-            .rounded(theme::RADIUS_XL)
-            .border_1()
-            .border_color(look.border)
-            .bg(look.bg)
             .text_color(look.ink)
             .py(px(12.0))
             .pl(px(12.0))

@@ -3,7 +3,7 @@
 use gpui::Rgba;
 
 use super::button::ButtonVariant;
-use crate::theme::{self, ThemeMode, hex, hex_alpha};
+use crate::theme::{self, hex, hex_alpha};
 
 /// Fond et encre d'un habit : (repos, survol, encre).
 pub(super) fn colors(variant: ButtonVariant) -> (Option<Rgba>, Option<Rgba>, Rgba) {
@@ -17,14 +17,14 @@ pub(super) fn colors(variant: ButtonVariant) -> (Option<Rgba>, Option<Rgba>, Rgb
             p.cta_secondary_fg,
         ),
         ButtonVariant::OnMedia => {
-            // Toujours sombre, à la teinte de la page ; sans flou derrière, plus dense que la maquette.
-            let dark = theme::palette_of(ThemeMode::Dark);
+            // À la teinte de la page ; sans flou derrière, plus dense que la maquette. En clair, un verre
+            // pâle à encre sombre ; sur une vidéo, la palette est toujours sombre.
             let veil = |color: Rgba, a: f32| Some(Rgba { a, ..color });
-            (
-                veil(dark.surface_1, 0.66),
-                veil(dark.surface_3, 0.8),
-                p.on_media_primary,
-            )
+            if theme::reads_light() {
+                (veil(p.glass_tint, 0.78), veil(p.glass_tint, 0.92), p.text_primary)
+            } else {
+                (veil(p.surface_1, 0.66), veil(p.surface_3, 0.8), p.on_media_primary)
+            }
         }
         ButtonVariant::Ghost => (None, Some(p.fill_subtle), p.text_secondary),
         ButtonVariant::White => (Some(hex(0xFFFFFF)), Some(hex(0xE4E4E8)), hex(0x131315)),

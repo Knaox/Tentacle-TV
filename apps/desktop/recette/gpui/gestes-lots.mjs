@@ -9,7 +9,7 @@ const serie = (ids) => `/media/${ids.serie}`;
 export const GESTURES = {
   barre: [
     { ref: "coquille/barre-du-haut", state: "menu-compte", go: "/", steps: [{ find: "nav-avatar" }] },
-    { ref: "coquille/barre-du-haut", state: "menu-plus", go: "/", steps: [{ find: "nav-more" }] },
+    // « menu-plus » n'a plus d'équivalent : la colonne montre tout (« Mue », 23/12).
     { ref: "coquille/barre-du-haut", state: "notifications", go: "/", steps: [{ find: "nav-bell" }] },
     { ref: "coquille/barre-du-haut", state: "watch-together", go: "/", steps: [{ find: "nav-wt" }] },
     { ref: "coquille/barre-du-haut", state: "palette", go: "/", steps: [{ key: "cmd-k" }] },

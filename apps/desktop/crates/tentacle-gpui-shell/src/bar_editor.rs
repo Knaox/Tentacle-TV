@@ -20,6 +20,9 @@ use crate::bar_editor_rows::{page_row, pinned_row, shelf_row};
 use crate::column::Column;
 use crate::column::entries_of;
 
+/// Ce que le panneau montre autour de sa liste, et sa marge dans la fenêtre.
+const CHROME: f32 = 176.0;
+
 /// Une destination, telle que l'éditeur la montre.
 pub(crate) struct Entry {
     pub(crate) key: String,
@@ -62,7 +65,7 @@ fn pages(in_bar: bool, cx: &App) -> Vec<Stateful<Div>> {
 }
 
 /// Le panneau ouvert.
-pub fn panel(view: &NavBarView, nav: &WeakEntity<Column>, cx: &App) -> GlassSurface {
+pub fn panel(view: &NavBarView, nav: &WeakEntity<Column>, window: &gpui::Window, cx: &App) -> GlassSurface {
     let p = theme::palette();
     let all = entries(view);
     let pinned: Vec<String> = view.bar.clone();
@@ -89,6 +92,8 @@ pub fn panel(view: &NavBarView, nav: &WeakEntity<Column>, cx: &App) -> GlassSurf
     } else {
         div().flex().flex_col().gap(px(6.0)).children(rows)
     };
+    // L'en-tête, le pied et 12 de part et d'autre : à la taille minimale de la fenêtre, tout tient.
+    let body = (window.viewport_size().height - px(CHROME)).clamp(px(200.0), px(520.0));
     let (reset_nav, done_nav) = (nav.clone(), nav.clone());
     // Verre allumé : le verre des menus larges (`lg-menu lg-menu-wide`, rayon 22) ; coupé, l'habit.
     glass::surface("nav-editor-glass", GlassSpec::surface().radius(24.0))
@@ -124,7 +129,7 @@ pub fn panel(view: &NavBarView, nav: &WeakEntity<Column>, cx: &App) -> GlassSurf
         .child(
             div()
                 .id("nav-editor-body")
-                .max_h(px(520.0))
+                .max_h(body)
                 .overflow_y_scroll()
                 .px(px(16.0))
                 .py(px(12.0))

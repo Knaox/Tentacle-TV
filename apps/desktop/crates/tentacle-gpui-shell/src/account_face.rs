@@ -2,14 +2,19 @@
 //! Famille quand il en a une (`useAccountFaceColor` : dégradé à 135°, initiale blanche, halo de sa
 //! teinte sombre — REC-26), sinon `NEUTRAL_FACE` — `--surface-4`, l'initiale à l'encre primaire.
 //! La photo du compte, s'il en a une, reste devant. Celui du pied de la colonne (34) et celui de
-//! l'en-tête du menu (52) partent du même rond.
+//! l'en-tête du menu (56), ceux des autres profils (44) partent du même rond.
 use gpui::{App, BoxShadow, Div, Pixels, Rgba, div, linear_color_stop, linear_gradient, point, prelude::*, px};
+use tentacle_gpui_kit::components::{TitleSize, title};
 use tentacle_gpui_kit::icons::{Icon, icon};
 use tentacle_gpui_kit::images::{ImageBox, Placeholder, image_id};
 use tentacle_gpui_kit::session;
-use tentacle_gpui_kit::theme::{self, TextScaleExt, hex, hex_alpha};
+use tentacle_gpui_kit::theme::{self, hex, hex_alpha};
 
+use crate::account_menu::WIDTH;
 use crate::nav_places::place;
+
+/// La place du nom à côté du rond (un nom long rapetisse, puis se coupe).
+const NAME: f32 = WIDTH - 24.0 * 2.0 - 56.0 - 14.0;
 
 /// L'initiale du compte (`getUserInfo` : la première lettre, en capitale ; « ? » sans nom).
 fn initial(name: &str) -> String {
@@ -21,6 +26,8 @@ fn initial(name: &str) -> String {
 /// L'habit du rond : la photo (hors ligne : celle gardée sur la machine) et les deux teintes du
 /// profil, posées par `comptes` (`session::account_face_stops`).
 pub struct Look {
+    /// À qui est ce rond : la dernière bonne image gardée est la sienne.
+    pub owner: String,
     pub photo: Option<String>,
     pub stops: Option<(Rgba, Rgba)>,
 }
@@ -28,6 +35,7 @@ pub struct Look {
 impl Look {
     pub fn of(cx: &App) -> Self {
         Self {
+            owner: "account".to_owned(),
             photo: crate::avatar_offline::photo(cx),
             stops: session::account_face_stops(cx),
         }
@@ -37,14 +45,15 @@ impl Look {
 /// Le rond du compte, son initiale au centre — ou la PHOTO du compte, au rayon du rond.
 pub fn face(name: &str, size: Pixels, look: Look) -> Div {
     let p = theme::palette();
+    let kept = format!("{}-photo-{}", look.owner, f32::from(size));
     let picture = look.photo.map(|url| {
         div().absolute().inset_0().child(
-            ImageBox::new(image_id(format!("account-photo-{}", f32::from(size))), Some(url))
+            ImageBox::new(image_id(kept.clone()), Some(url))
                 .display_size(gpui::size(size, size))
                 .rounded(theme::RADIUS_PILL)
                 .placeholder(Placeholder::None)
                 // Jamais évincée, la dernière bonne image gardée pendant un changement (I-6).
-                .pinned(format!("account-photo-{}", f32::from(size))),
+                .pinned(kept),
         )
     });
     let round = div()
@@ -79,7 +88,7 @@ pub fn face(name: &str, size: Pixels, look: Look) -> Div {
     round.child(initial(name)).children(picture)
 }
 
-/// L'en-tête (`AccountHeader`, `ProfileMenuHeader`) : le rond de 52 (au survol, le voile et
+/// L'en-tête (`AccountHeader`, `ProfileMenuHeader`) : le rond de 56 (au survol, le voile et
 /// l'appareil photo, quand la photo peut changer), le nom, et la ligne dessous (« Changer la photo de
 /// profil » ; en séance d'un profil, « Profil invité » / « Profil de la famille »).
 pub fn header(name: &str, look: Look, caption: String, change_photo: Option<crate::account_menu::Click>) -> Div {
@@ -95,9 +104,9 @@ pub fn header(name: &str, look: Look, caption: String, change_photo: Option<crat
         .opacity(0.0)
         .group_hover("nav-account-photo", |style| style.opacity(1.0))
         .child(icon(Icon::Camera, px(16.0), hex(0xFFFFFF)));
-    let photo = face(name, px(52.0), look)
+    let photo = face(name, px(56.0), look)
         .font_family(theme::FONT_DISPLAY)
-        .text_size(px(19.0))
+        .text_size(px(20.0))
         .id("nav-account-photo")
         .group("nav-account-photo")
         .relative()
@@ -116,26 +125,25 @@ pub fn header(name: &str, look: Look, caption: String, change_photo: Option<crat
     div()
         .flex()
         .items_center()
-        .gap(px(12.0))
-        .px(px(18.0))
-        .pt(px(16.0))
-        .pb(px(10.0))
+        .gap(px(14.0))
+        .px(px(24.0))
+        .pt(px(22.0))
+        .pb(px(14.0))
         .child(photo)
         .child(
             div()
                 .flex_1()
                 .min_w_0()
                 .child(
-                    div()
-                        .truncate()
-                        .text_scale(theme::HEADING_1)
-                        .text_color(p.text_primary)
-                        .child(shown.to_owned()),
+                    title(shown.to_owned(), TitleSize::D3)
+                        .max_width(px(NAME))
+                        .color(p.text_primary),
                 )
                 .child(
                     div()
-                        .text_size(px(13.0))
-                        .line_height(px(18.0))
+                        .mt(px(3.0))
+                        .text_size(px(14.0))
+                        .line_height(px(19.0))
                         .text_color(p.text_tertiary)
                         .child(caption),
                 ),

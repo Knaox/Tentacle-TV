@@ -3292,6 +3292,8 @@
 "metadataHint:rescanStarted":"Scan started — artwork should arrive within a few minutes. This page will update by itself.",
 "metadataHint:rescanning":"Starting the scan…",
 "metadataHint:title":"Artwork and details on their way",
+"mue:account.openProfile":"Open {{name}}’s profile",
+"mue:account.switch":"Switch",
 "mue:back.hint":"Back to “{{page}}”",
 "mue:column.add":"Add to the sidebar",
 "mue:column.administrator":"Administrator",

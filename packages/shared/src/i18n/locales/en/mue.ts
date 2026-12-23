@@ -14,6 +14,10 @@ export default {
     remove: "Remove from the sidebar",
     administrator: "Administrator",
   },
+  account: {
+    switch: "Switch",
+    openProfile: "Open {{name}}’s profile",
+  },
   back: {
     hint: "Back to “{{page}}”",
   },
