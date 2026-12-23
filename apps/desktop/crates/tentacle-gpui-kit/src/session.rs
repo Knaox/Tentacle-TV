@@ -9,7 +9,9 @@
 //!
 //! Les CAPACITÉS du serveur décident de ce qui s'affiche (`session::features(cx)`), jamais un
 //! numéro de version.
-use gpui::{App, Context, Global, Subscription};
+use std::rc::Rc;
+
+use gpui::{App, Context, Global, SharedString, Subscription, Window};
 use tentacle_client::{FeaturesView, SessionView};
 
 /// Où en est la session.
@@ -29,6 +31,23 @@ struct SessionState {
     photo: Option<String>,
     /// Les deux couleurs du rond du compte (`useAccountFaceColor`), posées par `comptes`.
     face_stops: Option<(gpui::Rgba, gpui::Rgba)>,
+    /// Les AUTRES visages de la maison, pour le menu du compte.
+    others: Vec<ProfileFace>,
+}
+
+/// Le geste d'un visage.
+pub type OpenProfile = Rc<dyn Fn(&mut Window, &mut App)>;
+
+/// Un autre profil de la maison, tel que le menu du compte le montre : un clic l'ouvre (son code
+/// demandé s'il en a un).
+#[derive(Clone)]
+pub struct ProfileFace {
+    pub id: SharedString,
+    pub name: SharedString,
+    pub photo: Option<String>,
+    /// Les deux teintes de son rond, sans photo.
+    pub stops: (gpui::Rgba, gpui::Rgba),
+    pub open: OpenProfile,
 }
 
 /// La séance d'un PROFIL de la Famille (posée par `comptes` quand un profil est ouvert sur cet
@@ -50,6 +69,7 @@ pub(crate) fn install(cx: &mut App) {
         profile: None,
         photo: None,
         face_stops: None,
+        others: Vec::new(),
     });
 }
 
@@ -99,6 +119,16 @@ pub fn set_account_face_stops(stops: Option<(gpui::Rgba, gpui::Rgba)>, cx: &mut 
     if cx.global::<SessionState>().face_stops != stops {
         cx.global_mut::<SessionState>().face_stops = stops;
     }
+}
+
+/// Les autres profils de la maison ; vide : pas de famille, ou pas encore lue.
+pub fn other_faces(cx: &App) -> Vec<ProfileFace> {
+    cx.global::<SessionState>().others.clone()
+}
+
+/// Qui tient « Qui regarde ? » les pose, avec ce qu'il a DÉJÀ lu : aucune requête pour un menu.
+pub fn set_other_faces(faces: Vec<ProfileFace>, cx: &mut App) {
+    cx.global_mut::<SessionState>().others = faces;
 }
 
 /// `comptes` pose la photo du compte (à la séance, et après un changement de photo).

@@ -48,9 +48,9 @@ if (only.has("verre")) {
   for (const theme of ["dark", "light"]) {
     for (const glass of ["on", "off"]) {
       await run([`TENTACLE_THEME=${theme}`, "TENTACLE_LANG=fr", ...(glass === "off" ? ["TENTACLE_LIQUID_GLASS=off"] : [])], async (app) => {
-        await app.ask({ op: "click", find: "nav-more" });
+        await app.ask({ op: "click", find: "nav-customize" });
         await wait(900);
-        captureWindow(app.pid, join(OUT, `plus-${theme}-verre-${glass}.png`));
+        captureWindow(app.pid, join(OUT, `colonne-${theme}-verre-${glass}.png`));
         await app.ask({ op: "key", key: "escape" });
         await wait(500);
         await app.ask({ op: "click", find: "nav-avatar" });

@@ -1,25 +1,27 @@
 //! Le MENU DU COMPTE (`UserAvatarMenu.tsx`, `userMenu/`), ouvert à droite du pied de la colonne : l'identité
 //! (« Changer la photo de profil », puis « Changer de profil » quand `comptes` le propose), « Mon
-//! compte », « Cet appareil », « Aide », « À propos », « Déconnexion ». 300 de large, coins de 24.
+//! compte », « Cet appareil », « Aide », « Nouveautés », « À propos », « Déconnexion ». 380 de large, coins
+//! de 24. Les autres profils de la maison y ont leur visage (`session::other_faces`) : un clic l'ouvre.
 //!
 //! Une entrée ne paraît que si sa page existe (`route::knows`) : une zone pas encore livrée n'a pas
 //! d'entrée qui mène à « Page introuvable ». « Passer hors ligne » attend son fournisseur
 //! (`bar::provide(BarAction::GoOffline, …)`) : sans le mode hors ligne de la coquille, il enfermerait.
 use gpui::{App, ClickEvent, WeakEntity, Window, prelude::*, px};
-use tentacle_client::{DirectFamilyAnswer, DirectFamilyIntent, FamilyAnswer, FamilyIntent, SessionIntent, SessionMode};
 use tentacle_gpui_kit::bar::{self, BarAction};
-use tentacle_gpui_kit::components::{modal, toast};
 use tentacle_gpui_kit::focus::MenuFocus;
 use tentacle_gpui_kit::glass::{self, GlassSpec, GlassSurface};
 use tentacle_gpui_kit::icons::Icon;
 use tentacle_gpui_kit::paint::frost::Grade;
 use tentacle_gpui_kit::theme;
-use tentacle_gpui_kit::{engine, i18n, route, session};
+use tentacle_gpui_kit::{i18n, route, session};
 
 use crate::account_face::header;
-use crate::account_menu_rows::{danger_row, group, row};
+use crate::account_menu_rows::{danger_row, row};
 use crate::column::Column;
 use crate::nav_places;
+
+/// La largeur du menu (`.pop`).
+pub(crate) const WIDTH: f32 = 380.0;
 
 pub type Click = Box<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
 
@@ -41,45 +43,12 @@ fn run(nav: &WeakEntity<Column>, action: BarAction) -> Click {
     })
 }
 
-/// « Déconnexion » : d'abord « Se déconnecter ? » (H-14, `account_sign_out`), puis la session du
-/// moteur se ferme — et, si la case est cochée, le serveur est oublié — et l'app revient à la
-/// connexion que le moteur désigne (H-13).
+/// « Déconnexion » : la confirmation (`account_sign_out`).
 fn sign_out(nav: &WeakEntity<Column>) -> Click {
     let nav = nav.clone();
     Box::new(move |_, _, cx| {
         nav.update(cx, |nav, cx| nav.close_menu(cx)).ok();
-        let Some(view) = session::view(cx) else {
-            return;
-        };
-        // La case « oublier ce serveur » : devant un serveur Tentacle, hors séance de profil.
-        let offer_forget = view.mode == SessionMode::Server && session::profile_session(cx).is_none();
-        let name = view.user_name.clone();
-        let on_sign_out: crate::account_sign_out::OnSignOut = std::rc::Rc::new(move |forget, cx| {
-            let client = engine::client(cx);
-            let name = name.clone();
-            cx.spawn(async move |cx| {
-                // En direct, le compte d'une famille : la déconnexion ne la dissout pas, et c'est DIT
-                // (F-24). Le moteur répond de la famille ; avec un serveur, il refuse et rien n'est dit.
-                let family = FamilyIntent::Direct(Box::new(DirectFamilyIntent::DirectFamily));
-                let kept = matches!(
-                    client.ask(family).await,
-                    Ok(FamilyAnswer::Direct(DirectFamilyAnswer::DirectFamily(view))) if view.role.is_some()
-                );
-                let _ = client.ask(SessionIntent::Logout).await;
-                if forget {
-                    let _ = client.ask(SessionIntent::ChangeServer).await;
-                }
-                cx.update(|cx| {
-                    modal::close(cx);
-                    if kept {
-                        toast::show(cx, i18n::tr_with("familyDirect:signedOutKept", &[("name", name)]));
-                    }
-                    route::navigate("/login", cx);
-                });
-            })
-            .detach();
-        });
-        crate::account_sign_out::open(cx, &view.server_url, &view.user_name, offer_forget, on_sign_out);
+        crate::account_sign_out::ask(cx);
     })
 }
 
@@ -107,7 +76,10 @@ pub fn account_menu(nav: &WeakEntity<Column>, rows: &MenuFocus, cx: &App) -> Opt
 
     // Le bloc d'identité : qui l'on est, et « Changer de profil » juste dessous — atteignable une
     // fois connecté, que « Qui regarde ? » s'ouvre au lancement ou non (D-18, `comptes` le fournit).
-    let switch = bar::available(BarAction::SwitchProfile, cx).then(|| {
+    let others = session::other_faces(cx);
+    let can_switch = bar::available(BarAction::SwitchProfile, cx);
+    let faces = (can_switch && !others.is_empty()).then(|| crate::account_faces::row(others, nav, rows));
+    let switch = (can_switch && faces.is_none()).then(|| {
         let label = tr("profilePicker:switcher.title");
         row(
             "nav-account-switch-profile",
@@ -202,6 +174,15 @@ pub fn account_menu(nav: &WeakEntity<Column>, rows: &MenuFocus, cx: &App) -> Opt
             rows,
         ));
     }
+    if known("/whats-new") {
+        support.push(row(
+            "nav-account-news",
+            Icon::Sparkle,
+            tr("appUpdate:whatsNew"),
+            go(nav, "/whats-new"),
+            rows,
+        ));
+    }
     if known("/about") {
         support.push(row(
             "nav-account-about",
@@ -241,18 +222,19 @@ pub fn account_menu(nav: &WeakEntity<Column>, rows: &MenuFocus, cx: &App) -> Opt
     // Une surface de VERRE du kit.
     Some(
         glass::surface("nav.account-menu", GlassSpec::surface().radius(24.0))
-            .w(px(300.0))
+            .w(px(WIDTH))
             .flex()
             .flex_col()
             .overflow_hidden()
-            .pb(px(8.0))
+            .pb(px(16.0))
             .plate(px(24.0), Grade::Deep)
             .shadow(theme::shadow_dropdown())
             .text_color(p.text_primary)
             .child(head)
+            .children(faces)
             .children(switch)
-            .children(group(account))
-            .children(group(device))
-            .children(group(support)),
+            .children(account)
+            .children(device)
+            .children(support),
     )
 }

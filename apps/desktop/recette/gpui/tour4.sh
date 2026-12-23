@@ -7,5 +7,5 @@ cd "$(dirname "$0")/../../../.."
 echo "== aperçu, repères (serveur)"; node apps/desktop/recette/gpui/preview.mjs --marks 6 --mode serveur
 echo "== instantané"; node apps/desktop/recette/gpui/instant.mjs --repeat 5 --scenes fiche,bibliotheque --keep 1 --head "$head"
 echo "== animations sombre"; node apps/desktop/recette/gpui/anim.mjs --variant sombre-sans-verre --head "$head"
-echo "== animations clair"; node apps/desktop/recette/gpui/anim.mjs --variant clair-sans-verre --head "$head" --scenes survol-affiche,banniere-suivante,menu-compte,menu-plus,palette,pour-vous-banniere
+echo "== animations clair"; node apps/desktop/recette/gpui/anim.mjs --variant clair-sans-verre --head "$head" --scenes survol-affiche,banniere-suivante,menu-compte,menu-colonne,palette,pour-vous-banniere
 echo "== fin"

@@ -3,11 +3,11 @@ use gpui::{Animation, AnimationExt, AnyElement, AnyView, FocusHandle, ParentElem
 
 use super::{Primary, SIDE_GLASS_RADIUS, veil};
 use crate::glass::GlassSpec;
+use crate::paint::frost::Grade;
 use crate::{motion, theme};
 
-/// La feuille latérale (`Sheet.tsx`, `side="right"`). Verre allumé : le verre des feuilles
-/// (`.lg-sheet[data-side]`, rayon 28 à gauche seulement) — le verre natif arrondit ses quatre coins,
-/// la feuille déborde donc de son rayon hors de la fenêtre, à droite (ses coins collés au bord).
+/// La feuille latérale (`Sheet.tsx`, `side="right"`), de la matière des plaques : arrondie des quatre
+/// coins, elle déborde de son rayon hors de la fenêtre, à droite — ses coins sont collés au bord.
 pub(super) fn side_sheet(
     view: AnyView,
     width: f32,
@@ -16,11 +16,7 @@ pub(super) fn side_sheet(
     primary: Option<Primary>,
 ) -> AnyElement {
     let p = theme::palette();
-    let bleed = if crate::glass::enabled() {
-        SIDE_GLASS_RADIUS
-    } else {
-        0.0
-    };
+    let bleed = SIDE_GLASS_RADIUS;
     let panel = crate::glass::surface(("side-sheet", serial), GlassSpec::surface().radius(SIDE_GLASS_RADIUS))
         .occlude()
         .absolute()
@@ -30,9 +26,7 @@ pub(super) fn side_sheet(
         .w(px(width + bleed))
         .pr(px(bleed))
         .max_w_full()
-        .bg(p.surface_sheet)
-        .rounded_tl(theme::RADIUS_3XL)
-        .rounded_bl(theme::RADIUS_3XL)
+        .plate(px(SIDE_GLASS_RADIUS), Grade::Deep)
         .shadow(theme::shadow_sheet())
         .text_color(p.text_primary)
         .overflow_hidden()

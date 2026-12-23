@@ -1,13 +1,13 @@
 //! Le MILIEU de la colonne : la navigation, les bibliothèques et les extensions dans l'ordre de
 //! l'utilisateur, puis « Autres » — ce qu'il en a retiré reste à deux clics. Il défile seul : à la
 //! taille minimale de la fenêtre, tout reste atteignable.
-use gpui::{App, Context, Div, SharedString, Stateful, div, prelude::*, px};
+use gpui::{App, Bounds, Context, Div, SharedString, Stateful, canvas, div, fill, point, prelude::*, px, size};
 use serde_json::json;
 use tentacle_client::NavBarView;
 use tentacle_gpui_kit::column::{self, ColumnEntry, ColumnSection};
 use tentacle_gpui_kit::components::IconButton;
 use tentacle_gpui_kit::icons::Icon;
-use tentacle_gpui_kit::{bar, connectivity, i18n, route};
+use tentacle_gpui_kit::{bar, connectivity, i18n, route, theme};
 
 use super::Column;
 use super::row::{caption, row};
@@ -124,11 +124,10 @@ fn warming(line: Stateful<Div>, entry: &ColumnEntry) -> Stateful<Div> {
 }
 
 impl Column {
-    pub(super) fn middle(&self, thin: bool, cx: &mut Context<Self>) -> Stateful<Div> {
+    pub(super) fn middle(&self, thin: bool, cx: &mut Context<Self>) -> Div {
         let path = route::current(cx).path;
         let offline = connectivity::offline(cx);
         let zone = column::sections(&path, cx);
-        let ours = zone.is_none();
         let lists = zone.map_or_else(
             || own(self.bar.get(), offline, cx),
             |sections| Lists {
@@ -152,13 +151,14 @@ impl Column {
                 .on_click(move |_, _, cx| route::navigate(target.as_str(), cx));
             let line = match entry.on_menu.clone() {
                 Some(menu) => line.on_mouse_down(gpui::MouseButton::Right, move |event, window, cx| {
+                    cx.stop_propagation();
                     menu(event.position, window, cx);
                 }),
                 None => line,
             };
             warming(line, entry)
         };
-        let customizable = ours && !offline && self.bar.get().is_some();
+        let customizable = self.customizable(cx);
         // « Personnaliser » vit au bout de l'intertitre des bibliothèques ; toutes retirées, à « Autres ».
         let libraries = i18n::tr("nav:libraries");
         let holder = lists
@@ -168,8 +168,7 @@ impl Column {
         let button = customizable && !thin;
         let mut out = div()
             .id("column-middle")
-            .flex_1()
-            .min_h_0()
+            .size_full()
             .flex()
             .flex_col()
             .gap(px(2.0))
@@ -201,7 +200,33 @@ impl Column {
                 out = out.children(lists.others.iter().map(line));
             }
         }
-        out
+        div().relative().flex_1().min_h_0().child(out).child(self.edges())
+    }
+
+    /// Un filet en haut ou en bas de la liste quand il en reste au-delà : sans lui, à la taille minimale de la
+    /// fenêtre, rien ne dit qu'elle défile. Lu à la PEINTURE : la liste vient d'être posée.
+    fn edges(&self) -> gpui::Canvas<()> {
+        let (scroll, line) = (self.scroll.clone(), theme::palette().border_subtle);
+        canvas(
+            |_, _, _| (),
+            move |bounds, (), window, _| {
+                let (top, most) = (-scroll.offset().y, scroll.max_offset().y);
+                let mut rule = |y| {
+                    let rule = Bounds::new(point(bounds.left(), y), size(bounds.size.width, px(1.0)));
+                    window.paint_quad(fill(rule, line));
+                };
+                if top > px(1.0) {
+                    rule(bounds.top());
+                }
+                if most - top > px(1.0) {
+                    rule(bounds.bottom() - px(1.0));
+                }
+            },
+        )
+        .absolute()
+        .top_0()
+        .left_0()
+        .size_full()
     }
 
     /// Le bouton « Personnaliser la colonne ».

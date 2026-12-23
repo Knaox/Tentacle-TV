@@ -52,6 +52,8 @@ pub struct SettingsShell {
 const STACKED: f32 = 860.0;
 const RAIL: f32 = 230.0;
 const GAP: f32 = 44.0;
+/// La tête du rail, page étroite.
+const TIGHT_HEADER: f32 = 200.0;
 
 /// Une rubrique (`.nav`, 40 de haut). `tight` : à sa largeur, dans une rangée.
 fn row(shell_id: &'static str, section: &ShellSection, active: bool, tight: bool, on_select: Select) -> Stateful<Div> {
@@ -112,17 +114,28 @@ impl SettingsShell {
 
     /// Le rail seul. `stacked` : au-dessus du panneau, ses rubriques à la suite.
     pub fn rail(&mut self, stacked: bool) -> Div {
-        let header = self
-            .header
-            .take()
-            .map(|header| div().relative().mb(px(14.0)).child(header));
+        let header = self.header.take();
         if stacked {
+            // La tête (« Un réglage ») est la première de la rangée, pas une ligne à elle.
+            let header = header.map(|header| {
+                div()
+                    .relative()
+                    .flex_none()
+                    .w(px(TIGHT_HEADER))
+                    .mr(px(4.0))
+                    .child(header)
+            });
             let rows = self.lines(true).map(|(_, row)| row).collect::<Vec<_>>();
             return div()
                 .w_full()
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .gap(px(4.0))
                 .children(header)
-                .child(div().flex().flex_wrap().gap(px(4.0)).children(rows));
+                .children(rows);
         }
+        let header = header.map(|header| div().relative().mb(px(14.0)).child(header));
         let mut rail = div()
             .w(px(RAIL))
             .flex_none()

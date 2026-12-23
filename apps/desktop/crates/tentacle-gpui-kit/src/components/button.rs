@@ -213,12 +213,17 @@ pub(super) fn shell(
         });
     }
     if frosted {
+        let lit = if theme::reads_light() {
+            theme::palette().fill_medium
+        } else {
+            theme::hex_alpha(0xFFFFFF, 0.12)
+        };
         base = base.group("on-media").child(
             div()
                 .absolute()
                 .inset_0()
                 .rounded(theme::RADIUS_PILL)
-                .bg(theme::hex_alpha(0xFFFFFF, 0.12))
+                .bg(lit)
                 .opacity(0.0)
                 .group_hover("on-media", |style| style.opacity(1.0)),
         );
