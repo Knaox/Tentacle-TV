@@ -115,6 +115,14 @@ impl<const N: usize> Table<N> {
         self.with(|rows| rows.map.get(&key).copied())
     }
 
+    /// Les `count` dernières fiches arrivées, la plus récente d'abord ; ce qui est relu à cet instant.
+    pub(crate) fn latest(&self, count: usize) -> Vec<[u8; N]> {
+        self.with(|rows| {
+            let keys = rows.order.iter().rev().take(count);
+            keys.filter_map(|key| rows.map.get(key).copied()).collect()
+        })
+    }
+
     pub(crate) fn contains(&self, key: u64) -> bool {
         self.with(|rows| rows.map.contains_key(&key))
     }
@@ -206,6 +214,8 @@ mod tests {
             std::thread::yield_now();
         }
         assert_eq!((SECOND.get(1), SECOND.get(2)), (Some([9, 9, 9]), Some([8, 8, 8])));
+        assert_eq!(SECOND.latest(5), [[8, 8, 8], [9, 9, 9]]);
+        assert_eq!(SECOND.latest(1), [[8, 8, 8]]);
         let _ = fs::remove_file(&path);
     }
 }

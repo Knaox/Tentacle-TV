@@ -36,9 +36,13 @@ pub(super) fn look(surface: NoticeSurface) -> Look {
             track: p.surface_2,
             info_chip: (p.fill_soft, p.text_primary),
         },
-        // `bg-[rgba(12,10,20,0.92)]`, `border-white/15`, `text-white/60`…
+        // Sur la vidéo : du graphite neutre, jamais du violet. La palette de la vidéo se prend ICI : l'avis
+        // peut venir d'un calque de racine, hors de la scène du lecteur.
         NoticeSurface::Player => Look {
-            bg: hex_alpha(0x0C0A14, 0.92),
+            bg: Rgba {
+                a: 0.9,
+                ..theme::in_scope(theme::Scope::Video, theme::palette).surface_1
+            },
             border: hex_alpha(0xFFFFFF, 0.15),
             ink: hex(0xFFFFFF),
             meta: hex_alpha(0xFFFFFF, 0.6),

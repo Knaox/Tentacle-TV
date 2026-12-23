@@ -19,7 +19,7 @@ use crate::Icon;
 /// Une ligne de la colonne.
 #[derive(Clone)]
 pub struct ColumnEntry {
-    /// Son identifiant (banc : `find column-<key>`).
+    /// Son identifiant (banc : `find` avec cette clé seule).
     pub key: SharedString,
     pub label: SharedString,
     pub icon: Icon,

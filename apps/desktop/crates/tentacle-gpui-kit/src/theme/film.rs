@@ -16,10 +16,10 @@ use super::{extract, live};
 use crate::paint::frost;
 use crate::{page, ribbon};
 
-/// L'image dont la page a pris (ou va prendre) les couleurs.
+/// Les images dont la page a pris (ou va prendre) les couleurs, dans l'ordre.
 #[derive(Default)]
 struct Claim {
-    url: Option<String>,
+    urls: Vec<String>,
     /// La lecture en route : lâchée, elle s'arrête.
     _reading: Option<Task<()>>,
 }
@@ -29,31 +29,44 @@ impl Global for Claim {}
 /// La page affichée montre ce film (l'adresse de son décor, de son affiche, d'une pochette) ;
 /// `None` : pas encore d'image, rien ne change.
 pub fn show(url: Option<&str>, cx: &mut App) {
-    let Some(url) = url.filter(|_| page::speaks()) else {
+    show_any(&[url], cx);
+}
+
+/// De même, avec des images de repli : la première qui donne une couleur l'emporte. Le décor, puis
+/// l'affiche : `film::show_any(&[view.backdrop.as_deref(), view.poster.as_deref()], cx)`.
+pub fn show_any(urls: &[Option<&str>], cx: &mut App) {
+    let urls: Vec<&str> = urls.iter().flatten().copied().collect();
+    let Some(first) = urls.first().filter(|_| page::speaks()) else {
         return;
     };
-    if cx.default_global::<Claim>().url.as_deref() == Some(url) {
+    if cx.default_global::<Claim>().urls == urls {
         return;
     }
     // Une page qui passe sous la colonne : l'image s'y devine (`paint::frost`).
     let under = page::bleeds();
-    let known = extract::known(url).filter(|_| !under || ribbon::knows_picture(url));
+    let known = extract::known(first).filter(|_| !under || ribbon::knows_picture(first));
+    let urls: Vec<String> = urls.into_iter().map(str::to_owned).collect();
     let reading = match known {
         Some(skin) => {
-            wear(url, Some(skin), under, cx);
+            wear(&urls[0], Some(skin), under, cx);
             None
         }
         None => {
-            let (skin, url) = (extract::read(url, cx), url.to_owned());
+            let urls = urls.clone();
+            // Lâchée par une autre demande, la tâche s'arrête : seule la dernière parle.
             Some(cx.spawn(async move |cx| {
-                // Lâchée par une autre demande, la tâche s'arrête : seule la dernière image parle.
-                let skin = skin.await;
-                cx.update(|cx| wear(&url, skin, under, cx));
+                for url in &urls {
+                    if let Some(skin) = cx.update(|cx| extract::read(url, cx)).await {
+                        cx.update(|cx| wear(url, Some(skin), under, cx));
+                        return;
+                    }
+                }
+                cx.update(|cx| wear(&urls[0], None, under, cx));
             }))
         }
     };
     *cx.default_global::<Claim>() = Claim {
-        url: Some(url.to_owned()),
+        urls,
         _reading: reading,
     };
 }
