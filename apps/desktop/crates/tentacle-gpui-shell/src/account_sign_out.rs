@@ -7,9 +7,59 @@
 use std::rc::Rc;
 
 use gpui::{App, Context, IntoElement, Render, SharedString, Window, div, prelude::*, px};
-use tentacle_gpui_kit::components::{Button, ButtonVariant, modal};
+use tentacle_client::{DirectFamilyAnswer, DirectFamilyIntent, FamilyAnswer, FamilyIntent, SessionIntent, SessionMode};
+use tentacle_gpui_kit::bar::{self, BarAction};
+use tentacle_gpui_kit::components::{Button, ButtonVariant, modal, toast};
 use tentacle_gpui_kit::theme::{self, TextScaleExt};
-use tentacle_gpui_kit::{Icon, i18n, icon};
+use tentacle_gpui_kit::{Icon, engine, i18n, icon, route, session};
+
+/// Le geste appartient à la coquille ; le menu du compte et les réglages l'appellent (`BarAction::SignOut`).
+/// Rien à proposer sans session.
+pub(crate) fn install(cx: &mut App) {
+    bar::provide_when(
+        cx,
+        BarAction::SignOut,
+        |cx| session::view(cx).is_some(),
+        |_, _, cx| ask(cx),
+    );
+}
+
+/// D'abord « Se déconnecter ? » (H-14), puis la session du moteur se ferme — et, si la case est cochée, le
+/// serveur est oublié — et l'app revient à la connexion que le moteur désigne (H-13).
+pub(crate) fn ask(cx: &mut App) {
+    let Some(view) = session::view(cx) else {
+        return;
+    };
+    // La case « oublier ce serveur » : devant un serveur Tentacle, hors séance de profil.
+    let offer_forget = view.mode == SessionMode::Server && session::profile_session(cx).is_none();
+    let name = view.user_name.clone();
+    let on_sign_out: OnSignOut = std::rc::Rc::new(move |forget, cx| {
+        let client = engine::client(cx);
+        let name = name.clone();
+        cx.spawn(async move |cx| {
+            // En direct, le compte d'une famille : la déconnexion ne la dissout pas, et c'est DIT
+            // (F-24). Le moteur répond de la famille ; avec un serveur, il refuse et rien n'est dit.
+            let family = FamilyIntent::Direct(Box::new(DirectFamilyIntent::DirectFamily));
+            let kept = matches!(
+                client.ask(family).await,
+                Ok(FamilyAnswer::Direct(DirectFamilyAnswer::DirectFamily(view))) if view.role.is_some()
+            );
+            let _ = client.ask(SessionIntent::Logout).await;
+            if forget {
+                let _ = client.ask(SessionIntent::ChangeServer).await;
+            }
+            cx.update(|cx| {
+                modal::close(cx);
+                if kept {
+                    toast::show(cx, i18n::tr_with("familyDirect:signedOutKept", &[("name", name)]));
+                }
+                route::navigate("/login", cx);
+            });
+        })
+        .detach();
+    });
+    open(cx, &view.server_url, &view.user_name, offer_forget, on_sign_out);
+}
 
 /// Le geste choisi : `true` = oublier aussi le serveur.
 pub type OnSignOut = Rc<dyn Fn(bool, &mut App)>;

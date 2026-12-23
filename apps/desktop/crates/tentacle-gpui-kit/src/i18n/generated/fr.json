@@ -3292,6 +3292,8 @@
 "metadataHint:rescanStarted":"Analyse lancée — les images arrivent d'ici quelques minutes. La fiche se mettra à jour toute seule.",
 "metadataHint:rescanning":"Lancement de l'analyse…",
 "metadataHint:title":"Images et informations à venir",
+"mue:account.openProfile":"Ouvrir le profil de {{name}}",
+"mue:account.switch":"Changer",
 "mue:back.hint":"Revenir à « {{page}} »",
 "mue:column.add":"Ajouter à la colonne",
 "mue:column.administrator":"Administrateur",

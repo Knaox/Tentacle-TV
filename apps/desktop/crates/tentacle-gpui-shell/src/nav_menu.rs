@@ -133,6 +133,8 @@ pub fn search(window: &mut Window, cx: &mut App) {
 
 /// L'écart entre la colonne et ce qu'elle ouvre.
 const GAP: f32 = 14.0;
+/// Le bas du menu du compte, contre le bas de la fenêtre (`.pop`).
+const BOTTOM: f32 = 12.0;
 
 /// Le menu ouvert, à DROITE de sa ligne et dans la fenêtre : depuis le pied, il monte (son bas à la
 /// hauteur de la ligne) ; depuis le reste, il descend (son haut à la hauteur de la ligne).
@@ -141,10 +143,12 @@ pub fn open_menu(
     nav: &WeakEntity<Column>,
     bar_view: Option<&NavBarView>,
     rows: &tentacle_gpui_kit::focus::MenuFocus,
+    window: &Window,
     cx: &App,
 ) -> Option<AnyElement> {
     let menu = open?;
-    let trigger = nav_places::of(menu.trigger())?;
+    // « Personnaliser », par le clic droit : colonne repliée, ou sans bibliothèque, son bouton n'y est pas.
+    let trigger = nav_places::of(menu.trigger()).or_else(|| nav_places::of("nav-collapse"))?;
     let me = nav.clone();
     let close = move |event: &MouseDownEvent, _: &mut Window, cx: &mut App| {
         // Un appui sur le bouton qui l'a ouvert : c'est son clic qui le referme.
@@ -156,11 +160,14 @@ pub fn open_menu(
     let content = match menu {
         NavMenu::Account => crate::account_menu::account_menu(nav, rows, cx)?,
         NavMenu::Connectivity => crate::offline_nav::popover(nav, cx)?,
-        NavMenu::Editor => crate::bar_editor::panel(bar_view?, nav, cx),
+        NavMenu::Editor => crate::bar_editor::panel(bar_view?, nav, window, cx),
     };
     let left = page::place().left + px(GAP - page::COLUMN_INSET + 6.0);
     let (corner, at) = if menu == NavMenu::Account {
-        (Anchor::BottomLeft, point(left, trigger.bottom()))
+        (
+            Anchor::BottomLeft,
+            point(left, window.viewport_size().height - px(BOTTOM)),
+        )
     } else {
         (Anchor::TopLeft, point(left, trigger.top()))
     };
