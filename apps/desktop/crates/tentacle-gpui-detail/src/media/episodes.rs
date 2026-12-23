@@ -5,7 +5,7 @@ use gpui::{Context, Div, SharedString, Stateful, Window, div, prelude::*, px, si
 use tentacle_client::FicheCard;
 use tentacle_gpui_kit::components::{TitleSize, Tone, check, tag, title};
 use tentacle_gpui_kit::images::ImageBox;
-use tentacle_gpui_kit::theme::{self, FONT_TITLE, WEIGHT_650, WEIGHT_BOLD};
+use tentacle_gpui_kit::theme::{self, WEIGHT_650, WEIGHT_BOLD};
 use tentacle_gpui_kit::{bench, comeback, i18n, route, t};
 
 use super::MediaPage;
@@ -107,7 +107,8 @@ pub fn row(
         .children(number.map(|number| {
             div()
                 .flex_none()
-                .font_family(FONT_TITLE)
+                // Le même dessin que le titre à côté.
+                .font_family(theme::title_family(scale.size))
                 .font_weight(WEIGHT_BOLD)
                 .text_size(scale.size * 0.88)
                 .line_height(scale.line_height)

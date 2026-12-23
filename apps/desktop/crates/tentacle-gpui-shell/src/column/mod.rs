@@ -176,6 +176,7 @@ impl Render for Column {
         tentacle_gpui_kit::images::enter_owner(images_owner, cx);
         let thin = thin();
         let short = window.viewport_size().height < px(SHORT);
+        state::set_dense(thin && short);
         let middle = self.middle(thin, cx);
         let end = end::end(self, thin, short, cx);
         self.focus.rows.start();

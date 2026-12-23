@@ -37,13 +37,6 @@ export default {
     blend: "Blend",
     take: "Take its colors",
   },
-  scene: {
-    left: "{{time}} left",
-    minutes: "{{count}} min",
-    hours: "{{hours}} h {{minutes}}",
-    episode: "Season {{season}}, episode {{episode}}",
-    special: "Special {{episode}}",
-  },
   enter: {
     morning: "Hello.",
     evening: "Good evening.",
@@ -80,5 +73,12 @@ export default {
     lostAtSea: "Lost at sea.",
     noPage: "This page does not exist, or no longer does.",
     backHome: "Back to home",
+  },
+  scene: {
+    left: "{{time}} left",
+    minutes: "{{count}} min",
+    hours: "{{hours}} h {{minutes}}",
+    episode: "Season {{season}}, episode {{episode}}",
+    special: "Special {{episode}}",
   },
 } as const;

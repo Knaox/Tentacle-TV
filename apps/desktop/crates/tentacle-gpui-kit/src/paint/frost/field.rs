@@ -82,10 +82,13 @@ pub(super) fn scene(picture: &Picture, ground: Rgba, page: Rgba, edge: Rgba, x: 
     let seen = over(veil(ground, ramp(&BOTTOM, 1.0 - y)), image);
     let seen = over(veil(ground, ramp(&LEFT, x)), seen);
     let seen = over(veil(edge, ramp(&EDGE, x)), seen);
-    over(
-        veil(seen, picture.share * (1.0 - ((y - 0.96) / 0.12).clamp(0.0, 1.0))),
-        page,
-    )
+    // Fondue dans la page, elle s'y éteint ; une scène sombre sur une page claire s'arrête net à son pied.
+    let left = if ground == page {
+        1.0 - ((y - 0.96) / 0.12).clamp(0.0, 1.0)
+    } else {
+        f32::from(y < 1.0)
+    };
+    over(veil(seen, picture.share * left), page)
 }
 
 /// `from` à `share` du chemin vers `to`.
@@ -173,6 +176,20 @@ mod tests {
         assert!((low.b - PAGE.b).abs() < 0.02);
         // Défilée, la scène n'est plus là.
         assert_eq!(scene(&blue, PAGE, PAGE, PAGE, 0.1, 1.2), PAGE);
+    }
+
+    #[test]
+    fn a_dark_scene_on_a_light_page_ends_at_its_foot() {
+        let light = Rgba {
+            r: 0.9,
+            g: 0.9,
+            b: 0.92,
+            a: 1.0,
+        };
+        let blue = flat([20, 160, 240]);
+        let foot = scene(&blue, PAGE, light, PAGE, 0.1, 0.995);
+        assert!(foot.g < 0.1, "sombre jusqu'au bout : {foot:?}");
+        assert_eq!(scene(&blue, PAGE, light, PAGE, 0.1, 1.0), light);
     }
 
     #[test]

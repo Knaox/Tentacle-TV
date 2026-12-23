@@ -92,6 +92,17 @@ pub fn thin() -> bool {
     slot().0.load(Ordering::Relaxed)
 }
 
+static DENSE: AtomicBool = AtomicBool::new(false);
+
+/// Repliée dans une fenêtre basse, tout est empilé : les lignes se resserrent. Dit par la colonne à son rendu.
+pub(super) fn set_dense(dense: bool) {
+    DENSE.store(dense, Ordering::Relaxed);
+}
+
+pub(super) fn dense() -> bool {
+    DENSE.load(Ordering::Relaxed)
+}
+
 /// Replie ou déplie, pour cette largeur-là : le choix fait en petite fenêtre ne vaut pas en grande.
 pub fn toggle_thin(cx: &mut App) {
     let (choice, key) = slot();
