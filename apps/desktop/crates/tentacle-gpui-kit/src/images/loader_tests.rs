@@ -24,7 +24,7 @@ fn une_image_flouee_est_agrandie_a_la_taille_demandee() {
         .expect("png");
     let size = |cap: &str| {
         let (_, cap) = split_decode_cap(cap);
-        let image = decode(&png, cap).expect("décodage");
+        let image = decode("", &png, cap).expect("décodage");
         let size = image.size(0);
         (size.width.0, size.height.0)
     };
@@ -46,7 +46,7 @@ fn une_case_de_planche_est_decoupee_au_decodage() {
         .expect("png");
     let (_, cap) = split_decode_cap("u#gpui-decode=16x12,tile=4:2:3:1");
     assert_eq!(cap.and_then(|cap| cap.tile), Some([4, 2, 3, 1]));
-    let image = decode(&png, cap).expect("décodage");
+    let image = decode("", &png, cap).expect("décodage");
     let size = image.size(0);
     assert_eq!((size.width.0, size.height.0), (8, 6), "la case seule, jamais agrandie");
     // BGRA : la case (3, 1) — rouge 150, vert 100.

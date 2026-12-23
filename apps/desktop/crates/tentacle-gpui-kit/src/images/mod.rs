@@ -44,6 +44,7 @@ pub use boxed::{ImageBox, Placeholder};
 pub use image_box::image_id;
 pub use pipeline::{ImagePipeline, ImageStats, ImageStatus};
 pub use pixels::pixels;
+pub(crate) use pixels::{pixels_aside, sheet_aside};
 pub use raw::render_image_from_bgra;
 pub use scope::image_scope;
 

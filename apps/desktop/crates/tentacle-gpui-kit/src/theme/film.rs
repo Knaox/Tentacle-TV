@@ -1,0 +1,91 @@
+//! LE FILM À L'ÉCRAN : ce qu'une page appelle pour prendre ses couleurs — la peau, les textes, les
+//! boutons, les lumières du fond, d'un seul geste.
+//!
+//! ```ignore
+//! film::show(view.backdrop_url.as_deref(), cx);   // à chaque rendu : ne coûte rien deux fois
+//! film::clear(cx);                                // plus de film (la coquille : à chaque navigation)
+//! ```
+//! La peau d'une image déjà vue se pose tout de suite, AVANT même que l'image soit là ; sinon elle
+//! arrive avec elle, et la page garde ce qu'elle porte en attendant. La coquille retire le film à
+//! chaque navigation, juste avant de construire la page : d'une fiche à l'autre, rien ne repasse
+//! par le thème si la nouvelle dit son film en naissant.
+use gpui::{App, Global, Task};
+
+use super::skin::Skin;
+use super::{extract, live};
+use crate::page;
+
+/// L'image dont la page a pris (ou va prendre) les couleurs.
+#[derive(Default)]
+struct Claim {
+    url: Option<String>,
+    /// La lecture en route : lâchée, elle s'arrête.
+    _reading: Option<Task<()>>,
+}
+
+impl Global for Claim {}
+
+/// La page affichée montre ce film (l'adresse de son décor, de son affiche, d'une pochette) ;
+/// `None` : pas encore d'image, rien ne change.
+pub fn show(url: Option<&str>, cx: &mut App) {
+    let Some(url) = url.filter(|_| page::speaks()) else {
+        return;
+    };
+    if cx.default_global::<Claim>().url.as_deref() == Some(url) {
+        return;
+    }
+    let reading = match extract::known(url) {
+        Some(skin) => {
+            live::set_film(Some(skin), cx);
+            None
+        }
+        None => {
+            let skin = extract::of(url, cx);
+            Some(cx.spawn(async move |cx| {
+                // Lâchée par une autre demande, la tâche s'arrête : seule la dernière image parle.
+                let skin = skin.await;
+                cx.update(|cx| live::set_film(skin, cx));
+            }))
+        }
+    };
+    *cx.default_global::<Claim>() = Claim {
+        url: Some(url.to_owned()),
+        _reading: reading,
+    };
+}
+
+/// Une peau déjà connue de la page (une teinte choisie, un spectre survolé).
+pub fn show_skin(skin: Skin, cx: &mut App) {
+    if !page::speaks() {
+        return;
+    }
+    *cx.default_global::<Claim>() = Claim::default();
+    live::set_film(Some(skin), cx);
+}
+
+/// Plus de film à l'écran : l'app revient à son thème.
+pub fn clear(cx: &mut App) {
+    *cx.default_global::<Claim>() = Claim::default();
+    live::set_film(None, cx);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const FILM: Skin = Skin::new(208.0, 0.062, 32.0, 0.165, 0.72);
+
+    #[gpui::test]
+    fn a_page_without_an_image_yet_changes_nothing(cx: &mut gpui::TestAppContext) {
+        cx.update(|cx| {
+            show_skin(FILM, cx);
+            show(None, cx);
+            assert_eq!(live::film(), Some(FILM));
+            clear(cx);
+            assert_eq!(live::film(), None);
+            // Une page qui s'en va ne rend pas ses couleurs à celle qui arrive.
+            page::in_silence(|| show_skin(FILM, cx));
+            assert_eq!(live::film(), None);
+        });
+    }
+}

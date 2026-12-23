@@ -21,6 +21,49 @@ pub fn pixels(uri: &str, side: u32, cx: &App) -> Task<Option<Vec<u8>>> {
     })
 }
 
+/// `pixels` pour un LOT (`theme::extract::stream`) : après ce qui est à l'écran, et sans prendre dans
+/// le cache la place des images qu'on regarde.
+pub(crate) fn pixels_aside(uri: &str, side: u32, cx: &App) -> Task<Option<Vec<u8>>> {
+    let loader = super::pipeline(cx).read(cx).loader.clone();
+    let url = super::loader::split_decode_cap(uri).0.to_owned();
+    cx.background_executor().spawn(async move {
+        let bytes = loader.bytes_aside(url).await.ok()?;
+        smol::unblock(move || squeeze(&bytes, side)).await
+    })
+}
+
+/// Lit une PLANCHE de vignettes pour le ruban de son titre, sans la montrer ni la garder. Rend vrai
+/// si elle s'est lue.
+pub(crate) fn sheet_aside(uri: &str, cx: &App) -> Task<bool> {
+    let loader = super::pipeline(cx).read(cx).loader.clone();
+    let url = uri.to_owned();
+    cx.background_executor().spawn(async move {
+        let Ok(bytes) = loader.bytes_aside(url.clone()).await else {
+            return false;
+        };
+        smol::unblock(move || match image::load_from_memory(&bytes) {
+            Ok(sheet) => {
+                crate::ribbon::harvest(&url, &sheet.into_rgba8(), None);
+                true
+            }
+            Err(_) => false,
+        })
+        .await
+    })
+}
+
+impl super::loader::Loader {
+    /// Les octets d'une image qu'on ne montre pas : le cache s'il les a, sinon le réseau, après
+    /// l'écran — et ils ne restent pas.
+    pub(super) async fn bytes_aside(&self, url: String) -> anyhow::Result<std::sync::Arc<[u8]>> {
+        if super::local::path(&url).is_some() || self.encoded.lock().unwrap().get(&url).is_some() {
+            return self.bytes_for(url, true).await;
+        }
+        let _slot = self.slots.acquire(true).await;
+        Ok(self.fetch(url).await?.into())
+    }
+}
+
 /// Décode puis étire l'image à `side` × `side` (le `drawImage(img, 0, 0, 24, 24)` du canevas).
 fn squeeze(bytes: &[u8], side: u32) -> Option<Vec<u8>> {
     let side = side.max(1);

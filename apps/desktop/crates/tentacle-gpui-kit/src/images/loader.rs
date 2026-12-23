@@ -54,8 +54,8 @@ const ACCEPT: &str = "image/webp,image/png,image/jpeg,image/*;q=0.8,*/*;q=0.5";
 pub struct Loader {
     client: Option<reqwest::Client>,
     /// Les connexions, l'écran avant l'approche.
-    slots: Slots,
-    encoded: Mutex<EncodedCache>,
+    pub(super) slots: Slots,
+    pub(super) encoded: Mutex<EncodedCache>,
 }
 
 impl Loader {
@@ -84,10 +84,16 @@ impl Loader {
     /// qu'à l'APPROCHE de l'écran — elle passe après celles qu'on voit (`NEAR_CONNECTIONS`).
     pub async fn load(self: Arc<Self>, uri: String, near: bool) -> Result<Arc<RenderImage>> {
         // Déjà décodée à cette taille : relue du disque, ni réseau ni décodage (`spill.rs`, I-7).
+        let (url, cap) = split_decode_cap(&uri);
+        // Une image ENTIÈRE dit la peau de son film au passage (`theme::extract`) ; un flou, une
+        // case de planche, non.
+        let whole = cap.is_none_or(|cap| cap.blur == 0 && cap.saturate == 0 && cap.tile.is_none());
         if let Some(image) = super::spill::read(&uri).await {
+            if whole {
+                crate::theme::extract::learn(url, &image);
+            }
             return Ok(image);
         }
-        let (url, cap) = split_decode_cap(&uri);
         let mut span = super::trace::Span::start(url);
         let bytes = self.bytes_for(url.to_string(), near).await?;
         super::trace::fetched(&mut span, bytes.len());
@@ -98,10 +104,14 @@ impl Loader {
         let _near = if near { Some(NEAR_DECODES.acquire().await) } else { None };
         let _decoding = DECODES.acquire().await;
         super::trace::decoding(&mut span);
-        let decoded = smol::unblock(move || decode(&bytes, cap)).await;
+        let address = url.to_owned();
+        let decoded = smol::unblock(move || decode(&address, &bytes, cap)).await;
         super::trace::done(span);
         if let Ok(image) = &decoded {
             super::spill::write(&uri, image);
+            if whole {
+                crate::theme::extract::learn(url, image);
+            }
         }
         decoded.map_err(|err| {
             // Des octets qui ne se décodent pas ne restent pas : le prochain essai les retélécharge.
@@ -115,7 +125,7 @@ impl Loader {
         self.bytes_for(url, false).await
     }
 
-    async fn bytes_for(&self, url: String, near: bool) -> Result<Arc<[u8]>> {
+    pub(super) async fn bytes_for(&self, url: String, near: bool) -> Result<Arc<[u8]>> {
         if let Some(path) = super::local::path(&url) {
             let bytes = smol::unblock(move || std::fs::read(path))
                 .await
@@ -133,7 +143,7 @@ impl Loader {
     }
 
     /// Les octets de l'image, lus sur l'environnement tokio du moteur (reqwest y vit).
-    async fn fetch(&self, url: String) -> Result<Vec<u8>> {
+    pub(super) async fn fetch(&self, url: String) -> Result<Vec<u8>> {
         let client = self.client.clone().ok_or_else(|| anyhow!("client HTTP indisponible"))?;
         let handle = crate::runtime::handle().ok_or_else(|| anyhow!("environnement tokio absent"))?;
         // Sa source lue dans le chemin, jamais l'adresse (hôte, identifiants, jeton) : `diagnose.rs`.
@@ -225,12 +235,14 @@ pub fn split_decode_cap(uri: &str) -> (&str, Option<DecodeCap>) {
 /// RECADRÉE au centre à ses proportions (les pixels hors boîte ne sont pas
 /// gardés, et les coins arrondis tombent juste) ; `contain` : réduite pour y
 /// tenir entière.
-fn decode(bytes: &[u8], cap: Option<DecodeCap>) -> Result<Arc<RenderImage>> {
+fn decode(url: &str, bytes: &[u8], cap: Option<DecodeCap>) -> Result<Arc<RenderImage>> {
     let mut image = if diagnose::sniff(bytes) == "SVG" {
         super::svg::rasterize(bytes, cap)?
     } else {
         image::load_from_memory(bytes).context("décodage")?.into_rgba8()
     };
+    // Une planche de vignettes donne ses couleurs au ruban de son titre, au passage.
+    crate::ribbon::harvest(url, &image, cap.and_then(|cap| cap.tile));
     if let Some(tile) = cap.and_then(|cap| cap.tile) {
         image = tile_of(image, tile);
     }
