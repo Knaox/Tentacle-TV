@@ -22,6 +22,11 @@ construire qu'une : `-PreactNativeArchitectures=arm64-v8a`.
 `nativeCoreDoor(services)` rend la porte typée de `@tentacle-tv/core`, ou `null` si le binaire ne porte pas
 le moteur. L'app mobile la remet à `api-client` dans `apps/mobile/src/core/coreBoot.ts`.
 
+Dans l'app mobile, le moteur démarre **sans session** : il ne lit aucune clé et n'envoie aucune requête tant que
+personne n'appelle `startCoreSession()` (`api-client`). Le stockage de l'app lui est prêté en lecture seule
+(`apps/mobile/src/core/coreStorage.ts`) : brancher un domaine, c'est y ouvrir ses clés. Un service de stockage rendu en
+natif doit tenir la même règle.
+
 ## Depuis un autre module natif
 
 La porte est `TentacleCore`, une par processus — la même que celle du JavaScript. Elle ne demande ni React

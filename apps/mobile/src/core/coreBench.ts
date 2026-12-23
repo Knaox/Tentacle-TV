@@ -16,7 +16,7 @@
  * jamais un jeton.
  */
 import { Platform } from "react-native";
-import { getCoreSession, readyCoreDoor, whenCoreDoorSettled } from "@tentacle-tv/api-client";
+import { getCoreSession, readyCoreDoor, startCoreSession, whenCoreDoorSettled } from "@tentacle-tv/api-client";
 import { ask, type CoreDoor, type Intent } from "@tentacle-tv/core";
 import { nativeCoreHabit } from "@tentacle-tv/core-native";
 
@@ -112,6 +112,8 @@ async function tlsVerdicts(door: CoreDoor): Promise<Record<string, string>> {
 async function measure(): Promise<unknown> {
   const door = (await whenCoreDoorSettled()) ?? readyCoreDoor();
   if (!door) throw new Error("moteur absent ou en échec");
+  // L'app livrée laisse le moteur sans session (`coreBoot.ts`) : c'est le banc qui l'ouvre.
+  void startCoreSession();
   // Le lancement de l'app finit d'abord : on mesure la porte, pas la bousculade du démarrage.
   for (let waited = 0; !getCoreSession() && waited < 20_000; waited += 250) await sleep(250);
   await sleep(6_000);

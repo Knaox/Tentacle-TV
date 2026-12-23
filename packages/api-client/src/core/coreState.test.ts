@@ -3,7 +3,7 @@ import { createCoreDoor, memoryHostStorage, type CoreHabit } from "@tentacle-tv/
 import { notifyUserChange } from "../hooks/useUserId";
 import { provideCoreDoor } from "./coreDoorStore";
 import { getCoreFeatures } from "./coreFeatures";
-import { coreHostStorage, getCoreSession, restoreCoreSession, sessionKeyWritten, startCoreSession } from "./coreSession";
+import { coreHostStorage, getCoreSession, restoreCoreSession, sessionKeyWritten, setCoreLanguage, startCoreSession } from "./coreSession";
 
 /**
  * La session et les fonctions du cœur, suivies par l'app : le cœur relit la
@@ -59,6 +59,15 @@ beforeEach(async () => {
 });
 
 describe("la session du cœur, au pas de celle de l'app", () => {
+  // En premier : l'état du module dure tout le fichier, et le cas d'après démarre la session.
+  it("tant que personne ne s'en sert, rien de ce que l'app écrit ne fait relire le cœur", async () => {
+    sessionKeyWritten("tentacle_token");
+    notifyUserChange();
+    setCoreLanguage("en");
+    await flush();
+    expect(types(core)).toEqual([]);
+  });
+
   it("au démarrage : les réglages (adresse du serveur, langue) AVANT la relecture", async () => {
     expect(await startCoreSession({ serverUrl: "https://serveur.test", language: "fr" })).toEqual(SESSION);
     expect(core.intents.filter((intent) => intent.type !== "jellyfinRoute")).toEqual([
@@ -102,7 +111,7 @@ describe("la session du cœur, au pas de celle de l'app", () => {
     expect(getCoreSession()).toBeNull();
   });
 
-  it("la vue suit `session/changed` ; une session que le cœur ferme est dite à l'app", async () => {
+  it("la vue suit `session/changed` ; une session DIRECTE que le cœur ferme est dite à l'app", async () => {
     core.emit({ domain: "session", type: "changed", session: { ...SESSION, mode: "direct", providers: ["jellyfin"] } });
     expect(getCoreSession()?.mode).toBe("direct");
     const told = vi.fn();
@@ -111,6 +120,16 @@ describe("la session du cœur, au pas de celle de l'app", () => {
     core.emit({ domain: "session", type: "expired" });
     off();
     expect(told).toHaveBeenCalledOnce();
+  });
+
+  it("une session de serveur que le cœur croit morte ne déconnecte personne : c'est celle de l'app", async () => {
+    core.emit({ domain: "session", type: "changed", session: SESSION });
+    const told = vi.fn();
+    const { onUserChange } = await import("../hooks/useUserId");
+    const off = onUserChange(told);
+    core.emit({ domain: "session", type: "expired" });
+    off();
+    expect(told).not.toHaveBeenCalled();
   });
 });
 
