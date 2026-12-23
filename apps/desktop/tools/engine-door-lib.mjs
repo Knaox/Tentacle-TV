@@ -59,8 +59,8 @@ function closingBrace(text, open) {
   return -1;
 }
 
-/** Les éléments d'une liste `{ a, b::{C, d}, self as e }`, à plat, préfixés de leur chemin. */
-export function flattenUse(prefix, body) {
+/** Les éléments d'une liste `{ a, b::{C, d}, self as e }`, à plat : leur chemin, et le nom qu'ils prennent ici. */
+export function flattenUseNamed(prefix, body) {
   const items = [];
   let depth = 0;
   let current = "";
@@ -81,13 +81,19 @@ export function flattenUse(prefix, body) {
     if (open >= 0) {
       const inner = part.slice(open + 1, part.lastIndexOf("}"));
       const path = part.slice(0, open).replace(/::\s*$/, "").trim();
-      items.push(...flattenUse(path ? `${prefix}::${path}` : prefix, inner));
+      items.push(...flattenUseNamed(path ? `${prefix}::${path}` : prefix, inner));
       continue;
     }
-    const name = part.split(/\s+as\s+/)[0].trim();
-    items.push(name === "self" ? `${prefix}::self` : `${prefix}::${name}`);
+    const [name, alias] = part.split(/\s+as\s+/).map((word) => word.trim());
+    const path = `${prefix}::${name}`;
+    items.push({ path, local: alias ?? (name === "self" ? prefix.split("::").pop() : name.split("::").pop()) });
   }
   return items;
+}
+
+/** Les mêmes, leurs chemins seulement. */
+export function flattenUse(prefix, body) {
+  return flattenUseNamed(prefix, body).map((item) => item.path);
 }
 
 /**
@@ -168,6 +174,36 @@ const NETWORK = [
 export function networkUses(text) {
   const production = productionText(text);
   return NETWORK.filter(([, pattern]) => pattern.test(production)).map(([name]) => name);
+}
+
+/** Sous quel nom un fichier tient chaque chemin de `root` qu'il importe (`{ X, y as z }`, `X as y`). */
+export function importsUnder(text, root) {
+  const production = productionText(text);
+  const found = [];
+  for (const match of production.matchAll(new RegExp(`\\b${root}((?:::[A-Za-z_][A-Za-z0-9_]*)*)(?:::(\\{)|\\s+as\\s+(\\w+)|(?=\\s*;))`, "g"))) {
+    const base = match[1].slice(2);
+    if (match[2]) {
+      const open = match.index + match[0].length - 1;
+      const close = closingBrace(production, open);
+      if (close > 0) {
+        for (const item of flattenUseNamed(base, production.slice(open + 1, close))) {
+          found.push({ path: item.path.replace(/^::/, ""), local: item.local });
+        }
+      }
+    } else if (base) found.push({ path: base, local: match[3] ?? base.split("::").pop() });
+  }
+  return found;
+}
+
+/** Les règles d'un module tenu sous le nom `local` qu'un fichier emploie (`rules::family_place` → `family_place`). */
+export function membersOf(text, local) {
+  const production = productionText(text);
+  const found = new Set();
+  for (const match of production.matchAll(new RegExp(`(?<!::|\\w)${local}::(?:(\\w+)|(\\{[^}]*\\}))`, "g"))) {
+    const names = match[1] ? [match[1]] : flattenUse("", match[2].slice(1, -1)).map((path) => path.replace(/^::/, ""));
+    for (const name of names) if (name !== "self" && kindOf(name) !== "type") found.add(name);
+  }
+  return [...found].sort();
 }
 
 /** Ce qui est NOUVEAU (dans l'arbre, pas dans la liste) et ce qui est PÉRIMÉ (l'inverse). */

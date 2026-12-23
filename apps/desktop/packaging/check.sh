@@ -7,9 +7,10 @@
 #   apps/desktop/packaging/check.sh --core     le moteur, la façade et la mise à jour seulement (espace racine)
 #   apps/desktop/packaging/check.sh --desktop  le bureau seulement (espace `apps/desktop/`)
 #
-# Bureau : fmt, zones (`gpui-deps-check.mjs`), thème (`gen-theme.py --check`), clippy avec et sans
-# `bench`, le binaire seul, les essais. Moteur : fmt, clippy, essais du moteur, de son habit natif,
-# de la façade (`tentacle-client`) et de la mise à jour ; aucune trace d'extension.
+# Bureau : fmt, zones (`gpui-deps-check.mjs`), porte du moteur (`engine-door-check.mjs`), thème
+# (`gen-theme.py --check`), clippy avec et sans `bench`, le binaire seul, les essais. Moteur : fmt,
+# clippy, essais du moteur, de son habit natif, de la façade (`tentacle-client`) et de la mise à
+# jour ; aucune trace d'extension ; la même porte.
 # Le dossier de compilation vit hors du dépôt (`core/tools/env.sh`, ou CARGO_TARGET_DIR).
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
@@ -28,10 +29,19 @@ desktop_target="$CARGO_TARGET_DIR"
 engine_target="$CARGO_TARGET_DIR/engine"
 heavy() { if [[ -x core/tools/heavy.sh && -z "${CI:-}" ]]; then core/tools/heavy.sh "$@"; else "$@"; fi; }
 step() { printf '\n== %s\n' "$1"; }
+# LA PORTE (vague 5.0) : le mobile n'aura que les intentions JSON. Ce que le bureau obtient du moteur
+# autrement est une liste fermée, chaque ligne avec son intention ou sa raison — jouée aux deux
+# portées : un chemin de côté naît dans le bureau, une intention disparaît dans le moteur.
+door_guard() {
+  step "porte du moteur"
+  node --test --test-reporter=dot apps/desktop/tools/engine-door-check.test.mjs apps/desktop/tools/engine-door-justify.test.mjs
+  node apps/desktop/tools/engine-door-check.mjs
+}
 
 if [[ "$scope" == all || "$scope" == --core ]]; then
   export CARGO_TARGET_DIR="$engine_target"
   step "moteur : traces d'extension"; node apps/desktop/tools/extension-traces-check.mjs
+  door_guard
   step "moteur : format"
   cargo fmt -p tentacle-core -p tentacle-core-native -p tentacle-core-wasm -p tentacle-client -p tentacle-updater --check
   step "moteur : clippy"
@@ -50,6 +60,7 @@ if [[ "$scope" == all || "$scope" == --desktop ]]; then
   cd apps/desktop
   step "bureau : format"; cargo fmt --all --check
   step "bureau : zones"; node tools/gpui-deps-check.mjs
+  if [[ "$scope" == --desktop ]]; then (cd "$root" && door_guard); fi
   step "bureau : thème"; python3 tools/gen-theme.py --check
   # Toute clé de texte demandée existe en français et en anglais (M-22 : une clé absente s'affiche brute).
   step "bureau : textes"; node tools/i18n-keys-check.mjs
