@@ -148,8 +148,8 @@ fn key_of(coloured: &[Lch], ground: f32) -> (f32, f32) {
         if share < NOISE {
             continue;
         }
-        let place = (share / 0.1).min(1.0).powf(0.3);
-        let away = 1.0 + 0.75 * ((gap(mean, ground) - 20.0) / 80.0).clamp(0.0, 1.0);
+        let place = (share / 0.1).min(1.0).powf(0.15);
+        let away = 1.0 + 1.5 * ((gap(mean, ground) - 40.0) / 80.0).clamp(0.0, 1.0);
         let score = chroma * place * away;
         if score > best.0 {
             best = (score, (mean, chroma));
