@@ -8,8 +8,10 @@ use tentacle_gpui_kit::theme;
 
 use crate::nav_places::place;
 
-/// La hauteur d'une ligne.
-pub(super) const HEIGHT: f32 = 35.0;
+/// La hauteur d'une ligne ; resserrée (`state::dense`), pour que les bibliothèques tiennent.
+pub(super) fn height() -> f32 {
+    if super::state::dense() { 30.0 } else { 35.0 }
+}
 
 /// Une ligne, à compléter (`on_click`, un compte au bout).
 pub(super) fn row(id: SharedString, glyph: Icon, label: SharedString, on: bool, thin: bool) -> Stateful<Div> {
@@ -23,7 +25,7 @@ pub(super) fn row(id: SharedString, glyph: Icon, label: SharedString, on: bool, 
         .relative()
         .child(place(id))
         .w_full()
-        .h(px(HEIGHT))
+        .h(px(height()))
         .flex()
         .flex_none()
         .items_center()
@@ -64,7 +66,7 @@ pub(super) fn caption(label: Option<SharedString>, thin: bool) -> Option<Div> {
             div()
                 .flex_none()
                 .h(px(1.0))
-                .my(px(9.0))
+                .my(px(if super::state::dense() { 4.0 } else { 9.0 }))
                 .mx(px(8.0))
                 .bg(theme::palette().border_subtle),
         );
