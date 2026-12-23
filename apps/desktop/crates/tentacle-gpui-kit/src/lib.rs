@@ -19,6 +19,8 @@ pub mod bar;
 pub mod bench;
 /// Les cartes d'un titre (session `parcourir`).
 pub mod cards;
+pub mod column;
+pub mod comeback;
 /// Tab complète une barre de recherche (la suite grisée) : la règle, et pourquoi la barre écoute `FocusNext`.
 pub mod completion;
 pub mod components;
@@ -28,6 +30,7 @@ pub mod connectivity;
 pub mod debug;
 /// Les réglages de l'appareil (clés `tentacle_*` du stockage de l'app).
 pub mod device;
+mod disk_table;
 pub mod engine;
 pub mod focus;
 /// Le Liquid Glass : la surface de verre, primitive unique (session `verre`).
@@ -47,11 +50,13 @@ pub mod outlet;
 pub mod package;
 pub mod page;
 pub mod paint;
+mod place;
 pub mod playback;
 /// Le pointeur qui QUITTE une fenêtre : GPUI apprend qu'il est loin dehors (survol rendu, 06/12).
 pub mod pointer_leave;
 /// Le rail d'une rangée (session `parcourir`).
 pub mod rail;
+pub mod ribbon;
 pub mod route;
 pub mod runtime;
 pub mod session;

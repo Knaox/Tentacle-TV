@@ -1,0 +1,224 @@
+//! Le MILIEU de la colonne : la navigation, les bibliothèques et les extensions dans l'ordre de
+//! l'utilisateur, puis « Autres » — ce qu'il en a retiré reste à deux clics. Il défile seul : à la
+//! taille minimale de la fenêtre, tout reste atteignable.
+use gpui::{App, Context, Div, SharedString, Stateful, div, prelude::*, px};
+use serde_json::json;
+use tentacle_client::NavBarView;
+use tentacle_gpui_kit::column::{self, ColumnEntry, ColumnSection};
+use tentacle_gpui_kit::components::IconButton;
+use tentacle_gpui_kit::icons::Icon;
+use tentacle_gpui_kit::{bar, connectivity, i18n, route};
+
+use super::Column;
+use super::row::{caption, row};
+use crate::nav_menu::NavMenu;
+use crate::nav_rules::{filled_icon, library_icon};
+
+/// Ce que la colonne montre, et ce qu'elle range sous « Autres ».
+pub(super) struct Lists {
+    pub sections: Vec<ColumnSection>,
+    pub others: Vec<ColumnEntry>,
+}
+
+/// Toutes les destinations que le moteur connaît, dans SON ordre (l'éditeur s'en sert aussi).
+pub(crate) fn entries_of(view: &NavBarView) -> Vec<(String, ColumnEntry)> {
+    let named = |key: &str, label: String, glyph: Icon, address: String| {
+        let entry = ColumnEntry::new(format!("nav-tab-{key}"), label, glyph, address);
+        (key.to_owned(), entry.filled(filled_icon(glyph)))
+    };
+    let fixed = [
+        ("home", "nav:home", Icon::House, "/"),
+        ("recommendations", "nav:forYou", Icon::Sparkle, "/recommendations"),
+        ("watchlist", "common:myList", Icon::BookmarkSimple, "/watchlist"),
+        ("favorites", "nav:myFavorites", Icon::Heart, "/favorites"),
+    ];
+    fixed
+        .into_iter()
+        .map(|(key, label, glyph, address)| named(key, i18n::tr(label), glyph, address.to_owned()))
+        .chain(view.libraries.iter().map(|library| {
+            named(
+                &library.key,
+                library.name.clone(),
+                library_icon(library.collection_type.as_deref()),
+                format!("/library/{}", library.id),
+            )
+        }))
+        .collect()
+}
+
+/// La liste de la coquille. PUR hors des pages des extensions.
+pub(super) fn own(view: Option<&NavBarView>, offline: bool, cx: &App) -> Lists {
+    if offline {
+        let entries = crate::offline_nav::entries(cx);
+        return Lists {
+            sections: vec![ColumnSection::new(entries)],
+            others: Vec::new(),
+        };
+    }
+    let Some(view) = view else {
+        let home = ColumnEntry::new("nav-tab-home", i18n::tr("nav:home"), Icon::House, "/");
+        return Lists {
+            sections: vec![ColumnSection::new(vec![home.filled(Icon::HouseFill)])],
+            others: Vec::new(),
+        };
+    };
+    let all = entries_of(view);
+    let shown = |library: bool| -> Vec<ColumnEntry> {
+        let keys = view.bar.iter().filter(|key| key.starts_with("lib-") == library);
+        keys.filter_map(|key| all.iter().find(|(known, _)| known == key))
+            .map(|(_, entry)| entry.clone())
+            .collect()
+    };
+    let hidden = all.iter().filter(|(key, _)| !view.bar.contains(key));
+    let mut others: Vec<ColumnEntry> = hidden.map(|(_, entry)| entry.clone()).collect();
+    let pages = |in_bar: bool| {
+        bar::pages(cx)
+            .into_iter()
+            .filter(move |page| page.in_bar == in_bar)
+            .map(|page| ColumnEntry::new(format!("nav-tab-page-{}", page.key), page.label, page.icon, page.path))
+    };
+    others.extend(pages(false));
+    let titled = |key: &str, entries: Vec<ColumnEntry>| ColumnSection::titled(i18n::tr(key), entries);
+    let mut sections = vec![
+        ColumnSection::new(shown(false)),
+        titled("nav:libraries", shown(true)),
+        titled("nav:extensions", pages(true).collect()),
+    ];
+    sections.retain(|section| !section.entries.is_empty());
+    Lists { sections, others }
+}
+
+/// L'entrée allumée : celle de la page ; sur une fiche ou une personne, la dernière section d'où l'on
+/// vient — on sait toujours où l'on est. PUR sur ses entrées.
+fn current(addresses: &[&str], cx: &App) -> Option<String> {
+    let here = route::current(cx).path;
+    let lit = |path: &str| {
+        addresses
+            .iter()
+            .find(|address| **address == path)
+            .map(|found| (*found).to_owned())
+    };
+    if let Some(found) = lit(&here) {
+        return Some(found);
+    }
+    let within = ["/media/", "/person/", "/octave/"]
+        .iter()
+        .any(|prefix| here.starts_with(prefix));
+    within
+        .then(|| route::trail(cx).find_map(|visited| lit(&visited.path)))
+        .flatten()
+}
+
+/// Une page d'extension se PRÉCHARGE au survol (l'action nommée de la zone qui la fournit).
+fn warming(line: Stateful<Div>, entry: &ColumnEntry) -> Stateful<Div> {
+    if !entry.key.starts_with("nav-tab-page-") {
+        return line;
+    }
+    let nav = entry.address.clone();
+    line.on_hover(move |hovered, _, cx| {
+        let data = json!({ "nav": nav });
+        if let (true, Ok(action)) = (*hovered, cx.build_action("extensions::Warm", Some(data))) {
+            cx.dispatch_action(action.as_ref());
+        }
+    })
+}
+
+impl Column {
+    pub(super) fn middle(&self, thin: bool, cx: &mut Context<Self>) -> Stateful<Div> {
+        let path = route::current(cx).path;
+        let offline = connectivity::offline(cx);
+        let zone = column::sections(&path, cx);
+        let ours = zone.is_none();
+        let lists = zone.map_or_else(
+            || own(self.bar.get(), offline, cx),
+            |sections| Lists {
+                sections,
+                others: Vec::new(),
+            },
+        );
+        let shown = lists
+            .sections
+            .iter()
+            .flat_map(|section| &section.entries)
+            .chain(&lists.others);
+        let addresses: Vec<&str> = shown.map(|entry| entry.address.as_str()).collect();
+        let lit = current(&addresses, cx);
+        let on = |entry: &ColumnEntry| lit.as_deref() == Some(entry.address.as_str());
+        let line = |entry: &ColumnEntry| {
+            let is_on = on(entry);
+            let glyph = entry.filled.filter(|_| is_on).unwrap_or(entry.icon);
+            let target = entry.address.clone();
+            let line = row(entry.key.clone(), glyph, entry.label.clone(), is_on, thin)
+                .on_click(move |_, _, cx| route::navigate(target.as_str(), cx));
+            let line = match entry.on_menu.clone() {
+                Some(menu) => line.on_mouse_down(gpui::MouseButton::Right, move |event, window, cx| {
+                    menu(event.position, window, cx);
+                }),
+                None => line,
+            };
+            warming(line, entry)
+        };
+        let customizable = ours && !offline && self.bar.get().is_some();
+        // « Personnaliser » vit au bout de l'intertitre des bibliothèques ; toutes retirées, à « Autres ».
+        let libraries = i18n::tr("nav:libraries");
+        let holder = lists
+            .sections
+            .iter()
+            .position(|section| section.title.as_deref() == Some(libraries.as_str()));
+        let button = customizable && !thin;
+        let mut out = div()
+            .id("column-middle")
+            .flex_1()
+            .min_h_0()
+            .flex()
+            .flex_col()
+            .gap(px(2.0))
+            .overflow_y_scroll()
+            .track_scroll(&self.scroll);
+        for (index, section) in lists.sections.iter().enumerate() {
+            let title = caption(section.title.clone(), thin)
+                .map(|title| title.when(button && holder == Some(index), |title| title.child(self.customize(cx))));
+            out = out.children(title).children(section.entries.iter().map(line));
+        }
+        if !lists.others.is_empty() {
+            // La page courante est rangée là : « Autres » reste ouvert, elle s'y voit.
+            let unfolded = self.others || lists.others.iter().any(on);
+            let glyph = if unfolded { Icon::CaretDown } else { Icon::CaretRight };
+            let others = row(
+                "nav-more".into(),
+                glyph,
+                SharedString::from(i18n::tr("mue:column.others")),
+                false,
+                thin,
+            )
+            .when(button && holder.is_none(), |line| line.child(self.customize(cx)))
+            .on_click(cx.listener(|nav, _, _, cx| {
+                nav.others = !nav.others;
+                cx.notify();
+            }));
+            out = out.child(others);
+            if unfolded {
+                out = out.children(lists.others.iter().map(line));
+            }
+        }
+        out
+    }
+
+    /// Le bouton « Personnaliser la colonne ».
+    fn customize(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let me = cx.weak_entity();
+        div()
+            .relative()
+            .my(px(-9.0))
+            .mr(px(-8.0))
+            .child(crate::nav_places::place("nav-customize"))
+            .child(
+                IconButton::new("nav-customize-button", Icon::SlidersHorizontal)
+                    .size(tentacle_gpui_kit::components::ButtonSize::Small)
+                    .title(i18n::tr("mue:column.customize"))
+                    .on_click(move |_, _, cx| {
+                        me.update(cx, |nav, cx| nav.toggle(NavMenu::Editor, cx)).ok();
+                    }),
+            )
+    }
+}

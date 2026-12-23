@@ -15,11 +15,12 @@ use std::time::{Duration, Instant};
 use gpui::{Context, Window, px};
 use tentacle_gpui_kit::paint::ambient;
 use tentacle_gpui_kit::route::{self, Chrome};
-use tentacle_gpui_kit::{activity, images, page};
+use tentacle_gpui_kit::{activity, images, page, theme};
 
 use crate::app::{Leaving, ShellRoot, build_page, shell_backdrop};
 use crate::nav_clock;
 use crate::page_host::PageHost;
+use crate::page_layers::place_for;
 use crate::transition::{Exit, PAGE_HOLD_DATA, PAGE_HOLD_IMAGES, SettleState};
 
 /// Rien ne retient une page quittée au-delà (`HOLD_GUARD_MS` du web) : ni une page qui ne dit jamais
@@ -45,7 +46,7 @@ impl ShellRoot {
         let next = route::current(cx);
         let previous = std::mem::replace(&mut self.route, next.clone());
         self.generation = route::generation(cx);
-        // Une navigation referme le menu ouvert de la barre.
+        // Une navigation referme le menu ouvert de la colonne.
         self.nav.update(cx, |nav, cx| {
             nav.close_menu(cx);
             cx.notify();
@@ -58,10 +59,13 @@ impl ShellRoot {
             PageHost::wake(&self.page, cx);
             return;
         }
-        // La page quittée défilait dans SON cadre (pleine largeur) : elle le garde pendant sa sortie.
-        let left_full_width = page::own_scroll(cx).is_some();
+        // La page quittée garde sa place pendant sa sortie (pleine largeur, sous la colonne…).
+        let left_place = place_for(self.chrome, page::own_scroll(cx).is_some(), window);
         self.scrolls.insert(self.visit, page::scroll_top(cx));
+        let came_back = route::visit_id(cx) < self.visit;
         self.visit = route::visit_id(cx);
+        // Où l'on revient, une page retrouve ce qu'elle avait gardé et sait d'où l'on vient.
+        tentacle_gpui_kit::comeback::navigated(previous.clone(), came_back, cx);
         let restored = self.scrolls.get(&self.visit).copied().unwrap_or(px(0.0));
         page::reset_scroll(restored, cx);
         // Ce que la page d'arrivée demandera en premier chargement, et ce qu'elle dira de son
@@ -71,6 +75,15 @@ impl ShellRoot {
         // Son fond : celui de son habillage ; une page nue peut demander le sien en naissant.
         let left_backdrop = ambient::backdrop(cx);
         ambient::set_backdrop(shell_backdrop(route::chrome(cx)), cx);
+        // Plus de film, jusqu'à ce que la page qui naît dise le sien. Le lecteur garde celui d'où l'on
+        // vient : c'est le film qu'il joue.
+        if route::chrome(cx) != Chrome::Stage {
+            theme::film::clear(cx);
+        }
+        // Sa place, avant qu'elle naisse ; ses rangées ne sont plus celles d'avant.
+        page::set_place(place_for(route::chrome(cx), false, window));
+        let left_bled = page::reset_bleed();
+        tentacle_gpui_kit::wheel::forget_tracks();
         let arriving = build_page(window, cx);
         // Une navigation SANS sortie (un rideau couvre déjà l'arrivée) se remplace d'un coup.
         let swap = route::take_no_exit(cx) || swaps(&previous.path, &next.path);
@@ -81,7 +94,7 @@ impl ShellRoot {
         nav_clock::born(route::navigated_at(cx), swap && !holding);
         self.page_born_in_draw = true;
         let left = std::mem::replace(&mut self.page, arriving);
-        let was_shell = self.chrome == Chrome::Shell;
+        let (was_shell, was_stage) = (self.chrome == Chrome::Shell, self.chrome == Chrome::Stage);
         self.chrome = route::chrome(cx);
         match self.leaving.as_mut() {
             // La page quittée tient encore l'écran (l'arrivée d'avant ne s'est jamais montrée) :
@@ -102,7 +115,9 @@ impl ShellRoot {
                 self.leaving = Some(Leaving {
                     page: left,
                     was_shell,
-                    full_width: left_full_width,
+                    was_stage,
+                    place: left_place,
+                    bled: left_bled,
                     backdrop: left_backdrop,
                     exit: Exit::Holding(SettleState::new(Instant::now())),
                     since: Instant::now(),

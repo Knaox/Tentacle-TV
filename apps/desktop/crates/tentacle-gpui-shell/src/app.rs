@@ -1,27 +1,29 @@
-//! La RACINE de la fenêtre : le bandeau des feux, la page de la route, la barre du haut qui flotte
-//! dessus, et la transition entre deux pages (`transition`). Disposition de la coquille CEF sur
-//! macOS : un bandeau de 38 points, puis la PAGE sur toute la place qui reste.
+//! La RACINE de la fenêtre : la colonne à gauche, la page de la route à sa droite, le bouton de retour en
+//! haut de la page, et la transition entre deux pages (`transition`). Une page sans colonne (la
+//! connexion, « Qui regarde ? ») a la fenêtre entière, sous le bandeau des feux.
 use std::collections::HashMap;
 use std::time::Instant;
 
-use gpui::{
-    AnyView, App, Context, Div, Entity, Pixels, StyleRefinement, Subscription, Window, div, prelude::*, px, relative,
-};
+use gpui::{AnyView, App, Context, Entity, Pixels, Subscription, Window, div, prelude::*, px, relative};
 use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
 use tentacle_gpui_kit::route::{self, Chrome, Route};
-use tentacle_gpui_kit::{images, page, theme};
+use tentacle_gpui_kit::{comeback, images, page, theme};
 
+use crate::column::Column;
 use crate::page_host::PageHost;
-use crate::top_nav::TopNav;
+use crate::page_layers::{PageLayer, column_layer, lights_at, place_for, window_grip};
 use crate::transition::Exit;
 
 /// La page quittée, tenue à l'écran puis effacée par-dessus l'arrivée (`navigate.rs`).
 pub(crate) struct Leaving {
     pub page: Entity<PageHost>,
-    /// Elle était une page de la coquille (sous la barre du haut).
+    /// Elle était une page de la coquille (à droite de la colonne).
     pub was_shell: bool,
-    /// Elle défilait dans son cadre (`page::own_scroll`) : aucune gouttière, pendant sa sortie aussi.
-    pub full_width: bool,
+    /// Elle était la scène du lecteur.
+    pub was_stage: bool,
+    /// Sa place dans la fenêtre, et si elle passait sous la colonne : elle les garde pendant sa sortie.
+    pub place: page::Place,
+    pub bled: bool,
     /// Le fond qu'elle avait derrière elle (sa plaque le reprend pendant le fondu).
     pub backdrop: Backdrop,
     pub exit: Exit,
@@ -36,13 +38,15 @@ pub struct ShellRoot {
     pub(crate) route: Route,
     pub(crate) chrome: Chrome,
     pub(crate) page: Entity<PageHost>,
-    pub(crate) nav: Entity<TopNav>,
+    pub(crate) nav: Entity<Column>,
     pub(crate) leaving: Option<Leaving>,
     /// Le défilement laissé à chaque visite de l'historique (rendu au retour).
     pub(crate) scrolls: HashMap<u64, Pixels>,
     /// La page d'arrivée est née PENDANT ce rendu : sa première image se fait SANS cache (voir
     /// `render`).
     pub(crate) page_born_in_draw: bool,
+    /// Où sont posés les feux de macOS.
+    lights: gpui::Point<Pixels>,
     /// Le focus de la racine, pris quand rien d'autre ne l'a : sans lui, une touche (« / ») n'atteint
     /// que la racine de la fenêtre, jamais celle de la coquille.
     focus: gpui::FocusHandle,
@@ -70,8 +74,9 @@ pub(crate) fn build_page(window: &mut Window, cx: &mut App) -> Entity<PageHost> 
 impl ShellRoot {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         ambient::set_backdrop(shell_backdrop(route::chrome(cx)), cx);
+        page::set_place(place_for(route::chrome(cx), false, window));
         let page = build_page(window, cx);
-        let nav = cx.new(TopNav::new);
+        let nav = cx.new(Column::new);
         // Les menus de la barre s'ancrent aux places de CETTE fenêtre ; ⌘K et Échap la retrouvent.
         crate::nav_places::set_main(window);
         crate::nav_menu::set_handle(nav.downgrade(), window.window_handle(), cx);
@@ -85,6 +90,7 @@ impl ShellRoot {
             leaving: None,
             scrolls: HashMap::new(),
             page_born_in_draw: false,
+            lights: lights_at(route::chrome(cx)),
             focus: cx.focus_handle(),
             // Une navigation réveille la racine ; la page change au rendu (il lui faut la fenêtre).
             _route: route::observe(cx, |_, cx| cx.notify()),
@@ -94,8 +100,8 @@ impl ShellRoot {
     }
 }
 
-/// Le fond d'une page d'après son habillage : le fond d'ambiance sous la barre de la coquille,
-/// l'encre seule pour une page nue (qui peut demander le sien en naissant : la fiche, Octave).
+/// Le fond d'une page d'après son habillage : les lumières derrière une page à colonne, l'aplat seul
+/// pour une page nue (qui peut demander les siennes en naissant : Octave).
 pub(crate) fn shell_backdrop(chrome: Chrome) -> Backdrop {
     if chrome == Chrome::Shell {
         Backdrop::Ours
@@ -104,51 +110,17 @@ pub(crate) fn shell_backdrop(chrome: Chrome) -> Backdrop {
     }
 }
 
-/// Une page dans son calque (voir `PageHost` : cache de vue, cache des images) ; `backdrop` : le
-/// fond de la plaque d'une page quittée, posé SOUS elle.
-fn page_layer(host: &Entity<PageHost>, cached: bool, gutter: bool, backdrop: Option<Div>) -> Div {
-    // La gouttière de la barre de défilement reste à droite (`scrollbar.rs`) — pas sur la scène du
-    // lecteur : la vidéo va jusqu'au bord de la fenêtre (besoin de `lecteur`, 17/11).
-    div()
-        .absolute()
-        .top_0()
-        .left_0()
-        .bottom_0()
-        .right(px(if gutter { page::SCROLLBAR_WIDTH } else { 0.0 }))
-        .children(backdrop)
-        .child(PageHost::element(host, cached))
-        // Ses images à elle : rien de ce qui suit ne lui est compté (I-6).
-        .child(images::release())
-}
-
-/// La barre du haut dans sa zone de 68 (`fixed inset-x-0 h-[68px]`), en vue mise en cache — sauf
-/// quand elle s'efface avec la page quittée. `gutter` : elle s'arrête à la gouttière de défilement
-/// (sinon, page qui défile dans son cadre, elle va jusqu'au bord comme dans la référence).
-fn nav_layer(nav: &Entity<TopNav>, cached: bool, gutter: bool) -> Div {
-    let view: AnyView = nav.clone().into();
-    let view = if cached {
-        view.cached(StyleRefinement::default().size_full()).into_any_element()
-    } else {
-        view.into_any_element()
-    };
-    div()
-        .absolute()
-        .top_0()
-        .left_0()
-        .right(px(if gutter { page::SCROLLBAR_WIDTH } else { 0.0 }))
-        .h(theme::TOPNAV_HEIGHT)
-        .child(view)
-        .child(images::release())
-}
-
-/// Le bandeau : sur le fond de la racine (l'encre, le fond d'ambiance), « Tentacle TV » au centre (12/500 tertiaire), et la poignée de la fenêtre.
+/// Le bandeau des feux au-dessus d'une page SANS colonne : « Tentacle TV » au centre (12/500 tertiaire),
+/// et la poignée de la fenêtre.
 fn band() -> impl IntoElement {
     let p = theme::palette();
     div()
         .id("host-band")
+        .absolute()
+        .top_0()
+        .left_0()
+        .right_0()
         .h(theme::BAND_HEIGHT)
-        .w_full()
-        .flex_none()
         .flex()
         .items_center()
         .justify_center()
@@ -160,9 +132,21 @@ fn band() -> impl IntoElement {
         .on_mouse_down(gpui::MouseButton::Left, |_, window, _| window.start_window_move())
 }
 
+impl ShellRoot {
+    /// Les feux de macOS suivent la colonne (ouverte, repliée, absente).
+    fn place_lights(&mut self, window: &Window) {
+        let wanted = lights_at(self.chrome);
+        if self.lights != wanted {
+            self.lights = wanted;
+            window.set_traffic_light_position(wanted);
+        }
+    }
+}
+
 impl Render for ShellRoot {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         tentacle_gpui_kit::launch_clock::mark("première image");
+        crate::skin_trace::frame();
         self.follow_route(window, cx);
         if window.focused(cx).is_none() {
             window.focus(&self.focus, cx);
@@ -170,11 +154,16 @@ impl Render for ShellRoot {
         // Une image dessinée commence ici : le cache des images évince ce qui ne sert plus AVANT
         // que les pages ne redemandent les leurs.
         images::begin_frame(window, cx);
+        // Les couleurs changent (un film paraît, un thème se choisit) : la racine mène le passage, et le
+        // fondu des lumières du fond. Rien des deux ne redemande d'image quand rien ne bouge.
+        theme::live::drive(window);
+        ambient::advance(window, cx);
         let exit_opacity = self.advance_exit(window, cx);
-        // L'assise de la barre suit le défilement de la page : la barre est en cache, on ne la
-        // réveille que si la valeur change.
-        let scroll_top = page::scroll_top(cx);
-        self.nav.update(cx, |nav, cx| nav.set_scroll_top(scroll_top, cx));
+        // La place de la page AVANT que rien ne la lise ; les feux suivent la colonne.
+        let place = place_for(self.chrome, page::own_scroll(cx).is_some(), window);
+        page::set_place(place);
+        comeback::set_button_shown(crate::comeback::shown(cx));
+        self.place_lights(window);
 
         let p = theme::palette();
         let shell_route = self.chrome == Chrome::Shell;
@@ -196,45 +185,60 @@ impl Render for ShellRoot {
         if !page_cached {
             window.request_animation_frame();
         }
-        // Une page qui défile dans SON cadre (page d'extension, `page::own_scroll`) : ni gouttière, ni
-        // barre de défilement de la coquille — elle pose la sienne en surimpression sur son cadre.
-        let gutter = self.chrome != Chrome::Stage && page::own_scroll(cx).is_none();
-        let mut stage = div()
-            .relative()
-            .flex_1()
-            .min_h_0()
-            .child(page_layer(&self.page, page_cached, gutter, None));
-        let nav_on_top = shell_route && leaving.is_none_or(|(l, _)| l.was_shell);
-        if shell_route && !nav_on_top {
-            stage = stage.child(nav_layer(&self.nav, true, gutter));
+        let page = PageLayer {
+            host: &self.page,
+            cached: page_cached,
+            place,
+            bleeds: page::bleeds(),
+            video: self.chrome == Chrome::Stage,
+            backdrop: None,
+        };
+        let mut stage = div().absolute().inset_0().child(page.build());
+        let column_on_top = shell_route && leaving.is_none_or(|(l, _)| l.was_shell);
+        if shell_route && !column_on_top {
+            stage = stage.child(column_layer(&self.nav, true));
         }
         if let Some((leaving, opacity)) = leaving {
-            // Sa plaque : l'encre et SON fond d'ambiance, calé sur celui de la racine (qui part du
-            // haut de la fenêtre, sous le bandeau des feux).
-            let backdrop = ambient::layer(leaving.backdrop, cx).map(|layer| {
+            // Sa plaque : l'aplat et SES lumières, calées sur celles de la racine (toute la fenêtre).
+            let viewport = window.viewport_size();
+            let backdrop =
                 div()
                     .absolute()
-                    .top(-theme::BAND_HEIGHT)
-                    .left_0()
-                    .right_0()
-                    .bottom_0()
-                    .child(layer)
-            });
-            let mut layer = page_layer(&leaving.page, !fading, !leaving.full_width, backdrop)
-                .bg(ambient::ink())
-                .opacity(opacity)
-                .occlude();
+                    .inset_0()
+                    .overflow_hidden()
+                    .children(ambient::layer(leaving.backdrop, cx).map(|layer| {
+                        div()
+                            .absolute()
+                            .top(-leaving.place.top)
+                            .left(if leaving.bled { px(0.0) } else { -leaving.place.left })
+                            .w(viewport.width)
+                            .h(viewport.height)
+                            .child(layer)
+                    }));
+            let page = PageLayer {
+                host: &leaving.page,
+                cached: !fading,
+                place: leaving.place,
+                bleeds: leaving.bled,
+                video: leaving.was_stage,
+                backdrop: Some(backdrop),
+            };
+            stage = stage.child(page.build().bg(ambient::ink()).opacity(opacity).occlude());
             if leaving.was_shell && !shell_route {
-                layer = layer.child(nav_layer(&self.nav, !fading, !leaving.full_width));
+                stage = stage.child(column_layer(&self.nav, !fading).opacity(opacity));
             }
-            stage = stage.child(layer);
-        }
-        if nav_on_top {
-            stage = stage.child(nav_layer(&self.nav, true, gutter));
         }
         // La gouttière de la barre de défilement (8 points), comme le web — pas sur la scène du lecteur.
         if self.chrome != Chrome::Stage {
             stage = stage.child(crate::scrollbar::page_scrollbar(window, cx));
+        }
+        if shell_route {
+            let nav = self.nav.read(cx);
+            let back = crate::comeback::button(&|path| nav.label_of(path, cx), cx);
+            stage = stage.children(window_grip(cx)).children(back);
+        }
+        if column_on_top {
+            stage = stage.child(column_layer(&self.nav, true));
         }
         let layers = tentacle_gpui_kit::layers::render(window, cx);
         // Le repli d'emoji de Linux (M-6) : tout le texte de la fenêtre en hérite.
@@ -247,8 +251,8 @@ impl Render for ShellRoot {
             .child(tentacle_gpui_kit::pointer_leave::leave_watch())
             .track_focus(&self.focus)
             .on_key_down(crate::nav_menu::slash_opens_search)
-            .flex()
-            .flex_col()
+            .on_key_down(crate::comeback::escape_goes_back)
+            .on_any_mouse_down(crate::comeback::mouse_goes_back)
             .text_color(p.text_primary)
             .font_family(theme::FONT_TEXT)
             .text_size(px(16.0))
@@ -279,12 +283,15 @@ impl Render for ShellRoot {
                 .children(backdrop)
                 // Le bandeau des feux : macOS seulement. Ailleurs, le vrai cadre du système porte le titre ;
                 // un bandeau de 0 de haut y laissait déborder « Tentacle TV » au-dessus de la page.
-                .children(cfg!(target_os = "macos").then(band))
+                .children((place.top > px(0.0)).then(band))
                 .child(stage)
         };
         // « La page arrive » : la barre fine, si l'arrivée se fait attendre (serveur lent).
         let root = root.children(crate::route_progress::bar(self.held_since(), window));
-        // Les calques de racine (le lecteur hors des routes, les recouvrements), par-dessus tout.
+        // Les calques de racine (le lecteur hors des routes, les recouvrements), par-dessus tout ; puis
+        // l'ouverture, le temps qu'elle se joue. Le glissé de retour écoute en dernier : il passe avant.
         root.children(layers.into_iter().map(|layer| div().absolute().inset_0().child(layer)))
+            .children(crate::opening::layer(window, cx))
+            .child(crate::comeback::swipe_goes_back())
     }
 }

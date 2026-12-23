@@ -1,34 +1,29 @@
-//! Le MENU DU COMPTE de la barre du haut (`UserAvatarMenu.tsx`, `userMenu/`) : le rond du compte,
-//! puis — 260 de large, ancré sous lui à 8, bord droit aligné — l'identité (« Changer la photo de
-//! profil », puis « Changer de profil » quand `comptes` le propose), « Mon compte », « Cet
-//! appareil », et le pied : « Aide », « À propos », « Déconnexion ».
-//!
-//! Mesures de la référence (`controles-etat-menu-compte.md`) : en-tête de 68 (rond de 44 à 16 du
-//! bord), lignes de 40 (14 / 20, 16 de marge, icône de 18 à 12), groupes séparés d'un filet avec 6
-//! de marge, pied de 43,5 (liens 13 / 19,5).
+//! Le MENU DU COMPTE (`UserAvatarMenu.tsx`, `userMenu/`), ouvert à droite du pied de la colonne : l'identité
+//! (« Changer la photo de profil », puis « Changer de profil » quand `comptes` le propose), « Mon
+//! compte », « Cet appareil », « Aide », « À propos », « Déconnexion ». 300 de large, coins de 24.
 //!
 //! Une entrée ne paraît que si sa page existe (`route::knows`) : une zone pas encore livrée n'a pas
 //! d'entrée qui mène à « Page introuvable ». « Passer hors ligne » attend son fournisseur
 //! (`bar::provide(BarAction::GoOffline, …)`) : sans le mode hors ligne de la coquille, il enfermerait.
-use gpui::{App, ClickEvent, WeakEntity, Window, div, prelude::*, px};
+use gpui::{App, ClickEvent, WeakEntity, Window, prelude::*, px};
 use tentacle_client::{DirectFamilyAnswer, DirectFamilyIntent, FamilyAnswer, FamilyIntent, SessionIntent, SessionMode};
 use tentacle_gpui_kit::bar::{self, BarAction};
 use tentacle_gpui_kit::components::{modal, toast};
 use tentacle_gpui_kit::focus::MenuFocus;
 use tentacle_gpui_kit::glass::{self, GlassSpec, GlassSurface};
-use tentacle_gpui_kit::icons::{Icon, icon};
+use tentacle_gpui_kit::icons::Icon;
 use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{engine, i18n, route, session};
 
 use crate::account_face::header;
-use crate::account_menu_rows::{footer_link, group, row};
-use crate::nav_places::{self, place};
-use crate::top_nav::TopNav;
+use crate::account_menu_rows::{danger_row, group, row};
+use crate::column::Column;
+use crate::nav_places;
 
 pub type Click = Box<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
 
 /// Ferme le menu puis va à l'adresse.
-fn go(nav: &WeakEntity<TopNav>, address: &'static str) -> Click {
+fn go(nav: &WeakEntity<Column>, address: &'static str) -> Click {
     let nav = nav.clone();
     Box::new(move |_, _, cx| {
         nav.update(cx, |nav, cx| nav.close_menu(cx)).ok();
@@ -37,7 +32,7 @@ fn go(nav: &WeakEntity<TopNav>, address: &'static str) -> Click {
 }
 
 /// Ferme le menu puis joue un geste fourni par une zone, ancré au rond du compte.
-fn run(nav: &WeakEntity<TopNav>, action: BarAction) -> Click {
+fn run(nav: &WeakEntity<Column>, action: BarAction) -> Click {
     let nav = nav.clone();
     Box::new(move |_, window, cx| {
         nav.update(cx, |nav, cx| nav.close_menu(cx)).ok();
@@ -48,7 +43,7 @@ fn run(nav: &WeakEntity<TopNav>, action: BarAction) -> Click {
 /// « Déconnexion » : d'abord « Se déconnecter ? » (H-14, `account_sign_out`), puis la session du
 /// moteur se ferme — et, si la case est cochée, le serveur est oublié — et l'app revient à la
 /// connexion que le moteur désigne (H-13).
-fn sign_out(nav: &WeakEntity<TopNav>) -> Click {
+fn sign_out(nav: &WeakEntity<Column>) -> Click {
     let nav = nav.clone();
     Box::new(move |_, _, cx| {
         nav.update(cx, |nav, cx| nav.close_menu(cx)).ok();
@@ -88,7 +83,7 @@ fn sign_out(nav: &WeakEntity<TopNav>) -> Click {
 }
 
 /// Le menu ouvert ; `None` sans session.
-pub fn account_menu(nav: &WeakEntity<TopNav>, rows: &MenuFocus, cx: &App) -> Option<GlassSurface> {
+pub fn account_menu(nav: &WeakEntity<Column>, rows: &MenuFocus, cx: &App) -> Option<GlassSurface> {
     let view = session::view(cx)?;
     let p = theme::palette();
     // La séance d'un PROFIL tait ce que le serveur lui refuse (`profileSessionRefusals`) — sauf
@@ -198,16 +193,18 @@ pub fn account_menu(nav: &WeakEntity<TopNav>, rows: &MenuFocus, cx: &App) -> Opt
     }
     let mut support = Vec::new();
     if online && known("/support") && here("community.tickets") && !refused("help") {
-        support.push(footer_link(
+        support.push(row(
             "nav-account-help",
+            Icon::Lifebuoy,
             tr("nav:help"),
             go(nav, "/support"),
             rows,
         ));
     }
     if known("/about") {
-        support.push(footer_link(
+        support.push(row(
             "nav-account-about",
+            Icon::Info,
             tr("nav:about"),
             go(nav, "/about"),
             rows,
@@ -232,60 +229,30 @@ pub fn account_menu(nav: &WeakEntity<TopNav>, rows: &MenuFocus, cx: &App) -> Opt
             Some(run(nav, BarAction::ChangePhoto)),
         ),
     };
-    let identity = div()
-        .border_b_1()
-        .border_color(p.border_subtle)
-        .when(switch.is_some(), |block| block.pb(px(6.0)))
-        .child(head)
-        .children(switch);
+    support.push(danger_row(
+        "nav-account-logout",
+        Icon::SignOut,
+        tr("nav:logout"),
+        sign_out(nav),
+        rows,
+    ));
 
-    // `FooterDanger` : « Déconnexion », à droite du pied.
-    let logout = div()
-        .id("nav-account-logout")
-        .when_some(rows.take(), |logout, focus| logout.track_focus(&focus))
-        .focus_visible(move |style| style.bg(p.status_error_bg))
-        .relative()
-        .child(place("nav-account-logout"))
-        .ml_auto()
-        .flex()
-        .flex_none()
-        .items_center()
-        .gap(px(6.0))
-        .px(px(8.0))
-        .py(px(6.0))
-        .rounded(theme::RADIUS_MD)
-        .text_size(px(13.0))
-        .line_height(px(19.5))
-        .font_weight(theme::WEIGHT_MEDIUM)
-        .text_color(p.status_error_fg)
-        .cursor_pointer()
-        .hover(move |style| style.bg(p.status_error_bg))
-        .child(icon(Icon::SignOut, px(16.0), p.status_error_fg))
-        .child(tr("nav:logout"))
-        .on_click(sign_out(nav));
-    let footer = div()
-        .flex()
-        .items_center()
-        .gap(px(4.0))
-        .px(px(8.0))
-        .py(px(6.0))
-        .child(div().flex().min_w_0().items_center().gap(px(2.0)).children(support))
-        .child(logout);
-
-    // Une surface de VERRE du kit (CEF : `.lg-menu`, rayon du verre 16).
+    // Une surface de VERRE du kit.
     Some(
-        glass::surface("nav.account-menu", GlassSpec::surface().radius(16.0))
-            .w(px(260.0))
+        glass::surface("nav.account-menu", GlassSpec::surface().radius(24.0))
+            .w(px(300.0))
             .flex()
             .flex_col()
             .overflow_hidden()
-            .rounded(theme::RADIUS_XL)
+            .pb(px(8.0))
+            .rounded(px(24.0))
             .bg(p.surface_dropdown)
             .shadow(theme::shadow_dropdown())
             .text_color(p.text_primary)
-            .child(identity)
+            .child(head)
+            .children(switch)
             .children(group(account))
             .children(group(device))
-            .child(footer),
+            .children(group(support)),
     )
 }

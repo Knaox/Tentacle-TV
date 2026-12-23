@@ -1,16 +1,17 @@
-//! Les LIGNES de « Personnaliser la barre » (`NavBarEditorRow.tsx`) : dans la barre, la POIGNÉE
-//! seule démarre le glisser (un clic sur ↑, ↓ ou le retrait ne déplace rien par accident) ; hors de
-//! la barre, un seul geste — l'épingler (elle rejoint le bout).
+//! Les LIGNES de « Personnaliser la colonne » (`NavBarEditorRow.tsx`) : dans la colonne, la POIGNÉE
+//! seule démarre le glisser (un clic sur ↑, ↓ ou le retrait ne déplace rien par accident) ; hors
+//! d'elle, un seul geste — l'ajouter (elle rejoint le bout).
 use gpui::{
     AnimationExt, Context, Div, IntoElement, Render, SharedString, Stateful, WeakEntity, Window, div, prelude::*, px,
 };
+use tentacle_gpui_kit::bar::BarPage;
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
 use tentacle_gpui_kit::icons::{Icon, icon};
 use tentacle_gpui_kit::{i18n, t, theme};
 
 use crate::bar_editor::Entry;
-use crate::more_rules::{moved, nudge};
-use crate::top_nav::TopNav;
+use crate::column::Column;
+use crate::nav_rules::{moved, nudge};
 
 /// La destination qu'on glisse (sa clé, son libellé, son icône), et ce qui suit le pointeur.
 #[derive(Clone)]
@@ -59,7 +60,7 @@ impl Render for Ghost {
     }
 }
 
-type Act = std::rc::Rc<dyn Fn(&mut TopNav, &mut Context<TopNav>)>;
+type Act = std::rc::Rc<dyn Fn(&mut Column, &mut Context<Column>)>;
 
 /// `icon-btn btn-sm` (32) ; `danger` : le survol rouge du retrait.
 fn small_icon(
@@ -68,7 +69,7 @@ fn small_icon(
     label: String,
     enabled: bool,
     danger: bool,
-    nav: &WeakEntity<TopNav>,
+    nav: &WeakEntity<Column>,
     act: Act,
 ) -> Stateful<Div> {
     let p = theme::palette();
@@ -112,7 +113,7 @@ fn kind_tag(kind: Option<&'static str>) -> Option<Div> {
     })
 }
 
-pub(crate) fn pinned_row(entry: &Entry, pinned: &[String], nav: &WeakEntity<TopNav>) -> Stateful<Div> {
+pub(crate) fn pinned_row(entry: &Entry, pinned: &[String], nav: &WeakEntity<Column>) -> Stateful<Div> {
     let p = theme::palette();
     let at = pinned.iter().position(|key| *key == entry.key).unwrap_or(0);
     let key = entry.key.clone();
@@ -192,7 +193,7 @@ pub(crate) fn pinned_row(entry: &Entry, pinned: &[String], nav: &WeakEntity<TopN
         .child(small_icon(
             format!("nav-editor-unpin-{key}").into(),
             Icon::PushPinSlash,
-            i18n::tr("nav:unpinFromBar"),
+            i18n::tr("mue:column.remove"),
             true,
             true,
             nav,
@@ -200,7 +201,7 @@ pub(crate) fn pinned_row(entry: &Entry, pinned: &[String], nav: &WeakEntity<TopN
         ))
 }
 
-pub(crate) fn shelf_row(entry: &Entry, nav: &WeakEntity<TopNav>) -> Stateful<Div> {
+pub(crate) fn shelf_row(entry: &Entry, nav: &WeakEntity<Column>) -> Stateful<Div> {
     let p = theme::palette();
     let (nav, key) = (nav.clone(), entry.key.clone());
     div()
@@ -233,4 +234,54 @@ pub(crate) fn shelf_row(entry: &Entry, nav: &WeakEntity<TopNav>) -> Stateful<Div
                     nav.update(cx, |nav, cx| nav.pin(key.clone(), true, cx)).ok();
                 }),
         )
+}
+
+/// Une page d'extension : son épingle est l'action nommée de la zone qui la fournit (aucune dépendance
+/// vers elle). Son rang est celui de son extension : ni poignée, ni flèches.
+pub(crate) fn page_row(page: &BarPage) -> Stateful<Div> {
+    let p = theme::palette();
+    let (key, pinned) = (page.key.to_string(), page.in_bar);
+    let act = move |_: &gpui::ClickEvent, _: &mut Window, cx: &mut gpui::App| {
+        let data = serde_json::json!({ "key": key, "pin": !pinned });
+        if let Ok(action) = cx.build_action("extensions::PinPage", Some(data)) {
+            // Envoyée APRÈS le clic : dans un `on_click`, la propagation repartirait.
+            cx.defer(move |cx| cx.dispatch_action(action.as_ref()));
+        }
+    };
+    let button = if pinned {
+        Button::new(
+            SharedString::from(format!("nav-editor-page-unpin-{}", page.key)),
+            i18n::tr("nav:unpin"),
+        )
+        .icon(Icon::PushPinSlash)
+        .variant(ButtonVariant::Ghost)
+    } else {
+        Button::new(
+            SharedString::from(format!("nav-editor-page-pin-{}", page.key)),
+            i18n::tr("nav:pin"),
+        )
+        .icon(Icon::PushPin)
+    };
+    div()
+        .id(SharedString::from(format!("nav-editor-page-{}", page.key)))
+        .h(px(44.0))
+        .flex()
+        .items_center()
+        .gap(px(8.0))
+        .pl(px(12.0))
+        .pr(px(6.0))
+        .rounded(theme::RADIUS_LG)
+        .when(pinned, |row| row.bg(p.surface_2))
+        .child(icon(page.icon, px(16.0), p.text_secondary))
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .truncate()
+                .text_size(px(14.0))
+                .text_color(p.text_primary)
+                .child(page.label.clone()),
+        )
+        .children(kind_tag(Some("nav:kindExtension")))
+        .child(button.size(ButtonSize::Small).on_click(act))
 }

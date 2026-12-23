@@ -1,15 +1,13 @@
 //! Le ROND DU COMPTE (`UserAvatarMenu.tsx`, `AccountHeader.tsx`) : la COULEUR du profil de la
 //! Famille quand il en a une (`useAccountFaceColor` : dégradé à 135°, initiale blanche, halo de sa
 //! teinte sombre — REC-26), sinon `NEUTRAL_FACE` — `--surface-4`, l'initiale à l'encre primaire.
-//! La photo du compte, s'il en a une, reste devant. Le bouton de la barre (46) et celui de
-//! l'en-tête du menu (44) partent du même rond.
-use gpui::{
-    App, BoxShadow, Div, Pixels, Rgba, Stateful, div, linear_color_stop, linear_gradient, point, prelude::*, px,
-};
+//! La photo du compte, s'il en a une, reste devant. Celui du pied de la colonne (34) et celui de
+//! l'en-tête du menu (52) partent du même rond.
+use gpui::{App, BoxShadow, Div, Pixels, Rgba, div, linear_color_stop, linear_gradient, point, prelude::*, px};
 use tentacle_gpui_kit::icons::{Icon, icon};
 use tentacle_gpui_kit::images::{ImageBox, Placeholder, image_id};
 use tentacle_gpui_kit::session;
-use tentacle_gpui_kit::theme::{self, hex, hex_alpha};
+use tentacle_gpui_kit::theme::{self, TextScaleExt, hex, hex_alpha};
 
 use crate::nav_places::place;
 
@@ -81,19 +79,7 @@ pub fn face(name: &str, size: Pixels, look: Look) -> Div {
     round.child(initial(name)).children(picture)
 }
 
-/// Le bouton du compte dans la barre : 46, l'initiale en Bricolage 15 / 700.
-pub fn avatar_button(name: &str, look: Look) -> Stateful<Div> {
-    face(name, px(46.0), look)
-        .font_family(theme::FONT_DISPLAY)
-        .text_size(px(15.0))
-        .id("nav-avatar")
-        .relative()
-        .occlude()
-        .cursor_pointer()
-        .child(place("nav-avatar"))
-}
-
-/// L'en-tête (`AccountHeader`, `ProfileMenuHeader`) : le rond de 44 (au survol, le voile et
+/// L'en-tête (`AccountHeader`, `ProfileMenuHeader`) : le rond de 52 (au survol, le voile et
 /// l'appareil photo, quand la photo peut changer), le nom, et la ligne dessous (« Changer la photo de
 /// profil » ; en séance d'un profil, « Profil invité » / « Profil de la famille »).
 pub fn header(name: &str, look: Look, caption: String, change_photo: Option<crate::account_menu::Click>) -> Div {
@@ -109,8 +95,9 @@ pub fn header(name: &str, look: Look, caption: String, change_photo: Option<crat
         .opacity(0.0)
         .group_hover("nav-account-photo", |style| style.opacity(1.0))
         .child(icon(Icon::Camera, px(16.0), hex(0xFFFFFF)));
-    let photo = face(name, px(44.0), look)
-        .text_size(px(16.0))
+    let photo = face(name, px(52.0), look)
+        .font_family(theme::FONT_DISPLAY)
+        .text_size(px(19.0))
         .id("nav-account-photo")
         .group("nav-account-photo")
         .relative()
@@ -130,8 +117,9 @@ pub fn header(name: &str, look: Look, caption: String, change_photo: Option<crat
         .flex()
         .items_center()
         .gap(px(12.0))
-        .px(px(16.0))
-        .py(px(12.0))
+        .px(px(18.0))
+        .pt(px(16.0))
+        .pb(px(10.0))
         .child(photo)
         .child(
             div()
@@ -140,17 +128,15 @@ pub fn header(name: &str, look: Look, caption: String, change_photo: Option<crat
                 .child(
                     div()
                         .truncate()
-                        .text_size(px(14.0))
-                        .line_height(px(20.0))
-                        .font_weight(theme::WEIGHT_SEMIBOLD)
+                        .text_scale(theme::HEADING_1)
                         .text_color(p.text_primary)
                         .child(shown.to_owned()),
                 )
                 .child(
                     div()
-                        .text_size(px(12.0))
-                        .line_height(px(16.0))
-                        .text_color(p.text_quaternary)
+                        .text_size(px(13.0))
+                        .line_height(px(18.0))
+                        .text_color(p.text_tertiary)
                         .child(caption),
                 ),
         )

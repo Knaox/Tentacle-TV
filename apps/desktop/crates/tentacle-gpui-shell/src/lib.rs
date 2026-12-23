@@ -1,5 +1,5 @@
-//! La COQUILLE du bureau GPUI : elle démarre le moteur, ouvre la fenêtre (bandeau des feux, barre
-//! du haut, hôte de page, transitions) et suit les routes que les zones ont posées dans le kit.
+//! La COQUILLE du bureau GPUI : elle démarre le moteur, ouvre la fenêtre (la colonne, le retour, l'hôte
+//! de page, les transitions) et suit les routes que les zones ont posées dans le kit.
 //!
 //! Une zone ne dépend JAMAIS de cette crate : ce qu'une page emploie de la coquille (le défilement
 //! de page) lui arrive par le kit ou par ce que la coquille range autour d'elle.
@@ -18,46 +18,44 @@ mod background_windows;
 mod bar_editor;
 mod bar_editor_rows;
 mod bench;
+mod column;
+mod comeback;
 mod debug;
 mod engine_boot;
 mod exit;
 mod gallery;
 mod gallery_controls;
+mod gallery_mue;
 mod glass;
 mod host;
 pub mod journal;
 pub mod launch;
 mod live_watch;
-mod marker;
+mod main_window;
 pub mod menus;
 mod migration_screen;
-mod more_actions;
-mod more_pages;
-mod more_panel;
-mod more_rules;
 mod nav_clock;
 mod nav_focus;
 mod nav_menu;
-mod nav_overflow;
 mod nav_places;
-mod nav_tabs;
+mod nav_rules;
 mod navigate;
 mod not_found;
-mod octave_switch;
 mod offline_mode;
 mod offline_nav;
 mod offline_notice;
 mod offline_resync;
+mod opening;
 mod page_host;
-mod parts;
+mod page_layers;
 pub mod platform;
 mod profile_import;
 mod queue_ring;
 mod route_progress;
 mod scrollbar;
 mod secure;
+mod skin_trace;
 mod store;
-mod top_nav;
 mod transition;
 mod update;
 mod update_ui;
@@ -66,10 +64,7 @@ mod witness;
 #[cfg(target_os = "linux")]
 mod x11_scale;
 
-use gpui::{
-    App, AppContext, Bounds, TitlebarOptions, WindowBackgroundAppearance, WindowBounds, WindowKind, WindowOptions,
-    point, px, size,
-};
+use gpui::{App, AppContext as _};
 use tentacle_gpui_kit::{i18n, route, theme};
 
 pub use launch::Launch;
@@ -106,13 +101,19 @@ pub fn start_with(launch: &Launch, cx: &mut App, before_window: impl FnOnce(&mut
     // La veille en direct dès la séance ouverte : l'accueil suit ce qui change ailleurs (« Reprendre »).
     live_watch::install(cx);
     tentacle_gpui_kit::images::set_disk_cache(launch.data_dir.join("cache").join("images"));
+    theme::extract::set_file(launch.data_dir.join("cache").join("film-skins.bin"));
+    tentacle_gpui_kit::ribbon::set_dir(&launch.data_dir.join("cache"));
+    tentacle_gpui_kit::ribbon::setting::install(cx);
     offline_resync::install(cx);
     apply_device_theme(cx);
+    theme::choice::install(cx);
+    column::install(cx);
     platform::follow_reduce_motion(cx);
     apply_bench_appearance(cx);
 
     witness::register(cx);
     gallery::register(cx);
+    gallery_mue::register(cx);
     // Tant qu'aucune zone n'a posé l'accueil, le témoin en tient lieu.
     if !route::knows("/", cx) {
         route::register(cx, "/", |_, _, _, cx| {
@@ -138,10 +139,12 @@ pub fn start_with(launch: &Launch, cx: &mut App, before_window: impl FnOnce(&mut
     if debug::wanted() {
         debug::install(cx);
     }
+    // L'ouverture : jamais sur un banc.
+    opening::begin(!launch.background);
     glass::prepare_frame_source();
     before_window(cx);
     tentacle_gpui_kit::launch_clock::mark("avant la fenêtre");
-    open_main_window(launch, cx);
+    main_window::open(launch, cx);
     tentacle_gpui_kit::launch_clock::mark("fenêtre ouverte");
     if let Some(port) = launch.bench_port {
         tentacle_gpui_kit::bench::enable();
@@ -203,107 +206,9 @@ fn apply_bench_appearance(cx: &mut App) {
     }
 }
 
-/// Le coin d'un banc en arrière-plan : ce qui reste à l'écran de sa fenêtre (largeur, hauteur, en
-/// points), d'après son port — une plage par session, plusieurs lancements par plage. Les coins
-/// forment une « antichaîne » (quand l'un s'élargit, il s'abaisse) : chacun garde un bout visible
-/// quel que soit l'ordre des fenêtres. PUR, testé.
-fn background_corner(port: Option<u16>) -> (f32, f32) {
-    const STEP: f32 = 3.0;
-    const SLOTS: u16 = 30;
-    // La session (dizaine du port) puis le lancement (unité, trois au plus par session).
-    let slot = port.map_or(0, |port| ((port / 10) % 10) * 3 + (port % 10).min(2));
-    (8.0 + STEP * f32::from(slot), 8.0 + STEP * f32::from(SLOTS - 1 - slot))
-}
-
-/// La fenêtre de l'app : 1440 × 900 (celle du banc CEF), bande de titre transparente, feux de la
-/// coquille CEF (groupe en 16, 13 dans le bandeau de 38).
-fn open_main_window(launch: &Launch, cx: &mut App) {
-    let window_size = size(px(launch.window_size.0), px(launch.window_size.1));
-    // Arrière-plan : GPUI ne dessine plus une fenêtre ENTIÈREMENT recouverte — un panneau poussé
-    // hors de l'écran, dont seul un coin reste visible pour macOS. Plusieurs bancs tournent à la
-    // fois (un par session) : au même coin, celui du dessus RECOUVRAIT les autres, qui ne
-    // dessinaient plus (`shot` blanc, relevé de `fiche`). Chaque port a donc SON coin — l'un plus
-    // large et moins haut, l'autre plus étroit et plus haut : aucun ne contient l'autre.
-    // Windows : la fenêtre de banc naît cachée et se gare elle-même (`background_windows`) — les
-    // bornes « en coin » y seraient remplacées par le milieu de l'écran, au premier plan.
-    let corner = launch.background && !launch.behind && !cfg!(windows);
-    let bounds = match cx.primary_display().filter(|_| corner) {
-        Some(display) => {
-            let screen = display.bounds();
-            let (across, down) = background_corner(launch.bench_port);
-            Bounds::new(
-                point(
-                    screen.origin.x + screen.size.width - px(across),
-                    screen.origin.y + screen.size.height - px(down),
-                ),
-                window_size,
-            )
-        }
-        None => Bounds::centered(None, window_size, cx),
-    };
-    let options = WindowOptions {
-        window_bounds: Some(WindowBounds::Windowed(bounds)),
-        // Windows : un `PopUp` y est `WS_EX_TOPMOST` — la fenêtre normale, cachée jusqu'à être garée.
-        show: !(cfg!(windows) && launch.background),
-        kind: if launch.background && !cfg!(windows) {
-            WindowKind::PopUp
-        } else {
-            WindowKind::Normal
-        },
-        focus: !launch.background,
-        window_min_size: Some(size(px(960.0), px(600.0))),
-        // La couche de GPUI n'est pas opaque : la vidéo vit dans une vue SOUS elle et ne paraît que
-        // là où rien n'est peint (`Chrome::Stage`). Le lecteur remet la NSWindow opaque lui-même
-        // (sinon macOS recalcule l'ombre de la fenêtre à chaque image) : ne jamais rappeler
-        // `set_background_appearance` ensuite.
-        window_background: WindowBackgroundAppearance::Transparent,
-        titlebar: Some(TitlebarOptions {
-            title: Some("Tentacle TV".into()),
-            // macOS : la barre de titre se fond dans la page, feux tricolores posés dessus.
-            // Windows et Linux : la barre de titre DU SYSTÈME, comme la coquille CEF (fenêtre SDL
-            // décorée) — GPUI n'y dessine aucun bouton réduire / agrandir / fermer à notre place.
-            appears_transparent: cfg!(target_os = "macos"),
-            traffic_light_position: Some(point(px(16.0), px(13.0))),
-        }),
-        app_id: Some("tentacle-tv".into()), // Linux : relie la fenêtre à son `.desktop` (celui de CEF).
-        icon: platform::window_icon(),      // X11 : `_NET_WM_ICON` (les gestionnaires sans `.desktop`).
-        ..Default::default()
-    };
-    #[cfg(target_os = "macos")]
-    let behind = launch.behind;
-    #[cfg(windows)]
-    let park = launch.background.then_some(launch.bench_port);
-    let opened = cx.open_window(options, move |window, cx| {
-        // Banc du verre : à l'écran, derrière toutes les autres fenêtres.
-        #[cfg(target_os = "macos")]
-        if behind && let Some(view) = glass::native::view_of(window) {
-            glass::native::send_behind(&view);
-        }
-        // Le verre natif (macOS 26) : l'hôte de cette fenêtre, et la porte du kit selon le réglage.
-        glass::install(window, cx);
-        exit::guard_main_window(window, cx);
-        let root = cx.new(|cx| app::ShellRoot::new(window, cx));
-        cx.new(|cx| gpui_base::Root::new(root, window, cx))
-    });
-    // Windows : posée APRÈS sa construction, et hors de toute mise à jour de la fenêtre — sinon son
-    // `WM_SIZE` se perd (taille aberrante, aucun dessin : mesuré le 18/11).
-    #[cfg(windows)]
-    if let (Some(port), Ok(handle)) = (park, &opened) {
-        let size = (f32::from(window_size.width), f32::from(window_size.height));
-        let hwnd = handle
-            .update(cx, |_, window, _| background_windows::hwnd_of(window))
-            .ok()
-            .flatten();
-        background_windows::park(hwnd, port, size);
-    }
-    if let Err(error) = opened {
-        log::error!("[coquille] fenêtre impossible : {error:#}");
-    }
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{background_corner, theme_mode_of};
+    use super::theme_mode_of;
     use tentacle_gpui_kit::theme::ThemeMode;
 
     #[test]
@@ -314,20 +219,5 @@ mod tests {
         assert_eq!(theme_mode_of(Some("auto"), false), ThemeMode::Light);
         assert_eq!(theme_mode_of(Some("auto"), true), ThemeMode::Dark);
         assert_eq!(theme_mode_of(Some("abîmé"), false), ThemeMode::Dark);
-    }
-
-    #[test]
-    fn two_benches_never_hide_each_other() {
-        let ports = [5710, 5711, 5712, 5720, 5730, 5731, 5740, 5750, 5780, 5799];
-        for a in ports {
-            for b in ports {
-                let ((wa, ha), (wb, hb)) = (background_corner(Some(a)), background_corner(Some(b)));
-                if (wa, ha) != (wb, hb) {
-                    // Aucun coin ne contient l'autre : chacun garde un bout à lui.
-                    assert!(!(wa >= wb && ha >= hb), "{a} couvrirait {b}");
-                }
-            }
-        }
-        assert_eq!(background_corner(None), background_corner(Some(5700)));
     }
 }

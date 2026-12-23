@@ -1,5 +1,5 @@
 //! La BARRE DE DÉFILEMENT de la page — celle du web (`index.css` : `::-webkit-scrollbar` de 8 de
-//! large, piste `--surface-0`, pouce `--surface-4` en pilule, `--fill-strong` au survol). La
+//! large, sans piste (les lumières du fond passent dessous), pouce `--surface-4` en pilule, `--fill-strong` au survol). La
 //! référence lui RÉSERVE ses 8 points : une page fait 1432 de large dans une fenêtre de 1440, et la
 //! barre du haut s'arrête au même bord. La coquille pose donc cette gouttière pour TOUTES les pages
 //! (sauf la scène du lecteur) ; une page ne s'en occupe pas.
@@ -39,11 +39,10 @@ pub(crate) fn page_scrollbar(window: &mut Window, cx: &App) -> Div {
     let max = f32::from(handle.max_offset().y);
     let track = div()
         .absolute()
-        .top_0()
+        .top(page::place().top)
         .right_0()
         .bottom_0()
-        .w(px(page::SCROLLBAR_WIDTH))
-        .bg(p.surface_0);
+        .w(px(page::SCROLLBAR_WIDTH));
     if max <= 0.5 || view <= 0.0 {
         return track;
     }
@@ -79,7 +78,7 @@ pub(crate) fn overlay_opacity(since: Duration) -> f32 {
 }
 
 /// Le pouce en surimpression sur le cadre d'une page qui défile en lui-même (sa poignée `handle`,
-/// en coordonnées de la fenêtre — la scène commence sous le bandeau des feux).
+/// en coordonnées de la fenêtre, comme la scène).
 fn overlay(handle: &ScrollHandle, window: &mut Window) -> Div {
     let layer = div().absolute().top_0().right_0().bottom_0().w(px(0.0));
     let bounds = handle.bounds();
@@ -99,7 +98,7 @@ fn overlay(handle: &ScrollHandle, window: &mut Window) -> Div {
     // Tant qu'il est à l'écran, une image de plus : il s'efface seul, sans autre réveil.
     window.request_animation_frame();
     let (at, length) = thumb(view - 2.0 * OVERLAY_INSET, max, top);
-    let frame_top = f32::from(bounds.origin.y) - f32::from(theme::BAND_HEIGHT);
+    let frame_top = f32::from(bounds.origin.y);
     let p = theme::palette();
     layer.child(
         div()

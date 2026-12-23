@@ -2,8 +2,7 @@
 //! haut de la page, quand une navigation ATTEND plus qu'un instant (serveur lent, première visite).
 //! Le pendant de la tenue de la page quittée : rien ne clignote, et le clic se sait entendu.
 //!
-//! Elle ne paraît que si la page quittée attend encore après 300 ms ; elle se pose SOUS le bandeau
-//! des feux (2 points, le dégradé de jauge), apparaît en `--duration-hover` / `--ease-out`, court
+//! Elle ne paraît que si la page quittée attend encore après 300 ms ; elle se pose en haut de la page (2 points, le dégradé de jauge), apparaît en `--duration-hover` / `--ease-out`, court
 //! sans fin connue (90 % de la largeur en 4 s, `cubic-bezier(0.1, 0.7, 0.2, 1)`) et disparaît d'un
 //! coup quand la page se montre. Rien n'est dessiné tant qu'elle n'a pas paru.
 use std::time::{Duration, Instant};
@@ -38,7 +37,7 @@ pub fn bar(held_since: Option<Instant>, window: &Window) -> Option<Div> {
     Some(
         div()
             .absolute()
-            .top(theme::BAND_HEIGHT)
+            .top(tentacle_gpui_kit::page::place().top)
             .left_0()
             .right_0()
             .h(px(2.0))
