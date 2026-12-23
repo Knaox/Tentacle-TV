@@ -122,7 +122,7 @@ impl OctavePage {
             // Seulement quand la SÉANCE change (autre compte, autre serveur, reconnexion) : la séance du kit change
             // aussi pour sa photo, ses fonctions, la séance de profil — oublier alors toutes les adresses de
             // pochettes les faisait clignoter, plusieurs fois au lancement (D-48).
-            session::observe(cx, |page, cx| {
+            session::observe_faces(cx, |page, cx| {
                 let now = session::view(cx);
                 if now == page.session {
                     // La photo du compte au pied du rail, la séance de profil : un nouveau rendu suffit.

@@ -1,11 +1,13 @@
 //! Une donnée demandée au moteur, dans une vue : en attente, prête, ou refusée.
 use std::future::Future;
+use std::rc::Rc;
 use std::time::Duration;
 
-use gpui::{Context, Task};
+use gpui::{App, Context, Task};
 use tentacle_client::{Client, Refused};
 
 use super::cache::{self, QueryKey};
+use super::flight;
 
 /// L'état d'une donnée : les TROIS états que tout écran rend (plus « vide », lu dans la valeur).
 #[derive(Clone, Debug)]
@@ -21,7 +23,12 @@ pub enum Loadable<T> {
 pub struct Resource<T> {
     state: Loadable<T>,
     _task: Option<Task<()>>,
+    /// Où chaque valeur que cette donnée prend se range (`remembered`).
+    remember: Option<Remember<T>>,
 }
+
+/// La clé, et ce qui range une valeur sous elle (posé par `remembered`, qui sait la cloner).
+type Remember<T> = (QueryKey, Rc<dyn Fn(&T)>);
 
 impl<T: 'static> Resource<T> {
     /// Rien n'est demandé (une demande qui dépend d'un geste).
@@ -29,6 +36,7 @@ impl<T: 'static> Resource<T> {
         Self {
             state: Loadable::Loading,
             _task: None,
+            remember: None,
         }
     }
 
@@ -37,6 +45,7 @@ impl<T: 'static> Resource<T> {
         Self {
             state: Loadable::Ready(value),
             _task: None,
+            remember: None,
         }
     }
 
@@ -50,9 +59,11 @@ impl<T: 'static> Resource<T> {
     where
         Fut: Future<Output = Result<T, Refused>> + 'static,
     {
+        let client = super::client(cx);
         Self {
             state: Loadable::Loading,
-            _task: Some(spawn(cx, field, ask, None, true)),
+            _task: Some(spawn(cx, field, ask(client), true)),
+            remember: None,
         }
     }
 
@@ -66,7 +77,8 @@ impl<T: 'static> Resource<T> {
         Fut: Future<Output = Result<T, Refused>> + 'static,
     {
         let first = !matches!(self.state, Loadable::Ready(_));
-        self._task = Some(spawn(cx, field, ask, None, first));
+        let client = super::client(cx);
+        self._task = Some(spawn(cx, field, ask(client), first));
     }
 
     pub fn state(&self) -> &Loadable<T> {
@@ -91,8 +103,28 @@ impl<T: 'static> Resource<T> {
         }
     }
 
+    /// Ce qui se savait déjà (gardé d'un lancement à l'autre), montré en attendant la réponse en vol : elle le
+    /// remplacera. Rien si elle est arrivée.
+    pub fn show(&mut self, known: T) {
+        if !matches!(self.state, Loadable::Ready(_)) {
+            self.state = Loadable::Ready(known);
+        }
+    }
+
     /// Pose une valeur à la main (une réponse optimiste, un geste déjà appliqué).
     pub fn set(&mut self, value: T) {
+        if let Some((key, _)) = &self.remember {
+            // Une relecture encore en vol date d'avant ce geste : elle le déferait.
+            flight::forget(|known| known == key);
+            self._task = None;
+        }
+        self.take(value);
+    }
+
+    fn take(&mut self, value: T) {
+        if let Some((_, remember)) = &self.remember {
+            remember(&value);
+        }
         self.state = Loadable::Ready(value);
     }
 }
@@ -111,22 +143,69 @@ impl<T: Clone + 'static> Resource<T> {
     where
         Fut: Future<Output = Result<T, Refused>> + 'static,
     {
-        let known = cache::read::<T>(cx, &key);
+        let known = cache::read::<T>(&key);
         if let Some((value, age)) = &known
             && *age <= fresh
         {
             return Self::ready(value.clone());
         }
-        let store: Store<T> = Box::new(move |cx, value| cache::write(cx, &key, value.clone()));
         // Une réponse plus ancienne se MONTRE : son rafraîchissement ne retient pas l'arrivée.
+        Self::shown_then_asked(cx, key, known.map(|(value, _)| value), field, ask, |_, _| {})
+    }
+
+    /// Ce qui se sait déjà se montre ; la demande (celle déjà en vol, s'il y en a une) le remplace.
+    fn shown_then_asked<V: 'static, Fut>(
+        cx: &mut Context<V>,
+        key: QueryKey,
+        known: Option<T>,
+        field: fn(&mut V) -> &mut Resource<T>,
+        ask: impl FnOnce(Client) -> Fut + 'static,
+        also: impl FnOnce(&mut App, &T) + 'static,
+    ) -> Self
+    where
+        Fut: Future<Output = Result<T, Refused>> + 'static,
+    {
+        let kept = key.clone();
+        let store = move |cx: &mut App, value: &T| {
+            cache::write(&kept, value.clone());
+            also(cx, value);
+        };
+        let answer = flight::join(cx, &key, store, ask);
         let first = known.is_none();
-        let state = known.map_or(Loadable::Loading, |(value, _)| Loadable::Ready(value));
         Self {
-            state,
-            _task: Some(spawn(cx, field, ask, Some(store), first)),
+            state: known.map_or(Loadable::Loading, Loadable::Ready),
+            _task: Some(spawn(cx, field, answer, first)),
+            remember: None,
         }
     }
+
+    /// Une donnée que l'écran RÈGLE (un document du compte, un droit) : à chaque visite, elle se montre
+    /// d'abord telle qu'on l'a laissée — réponse du moteur ou valeur posée par un geste (`set`) —, puis
+    /// se redemande derrière. Lue ou posée il y a moins de `JUST_NOW`, elle ne se redemande pas : la page
+    /// se remonte sur une autre rubrique, ou son geste n'a pas encore fini de s'écrire.
+    pub fn remembered<V: 'static, Fut>(
+        cx: &mut Context<V>,
+        key: QueryKey,
+        field: fn(&mut V) -> &mut Resource<T>,
+        ask: impl FnOnce(Client) -> Fut + 'static,
+    ) -> Self
+    where
+        Fut: Future<Output = Result<T, Refused>> + 'static,
+    {
+        Self::cached(cx, key.clone(), JUST_NOW, field, ask).remembering(key)
+    }
+
+    /// Chaque valeur que cette donnée prendra ensuite (`reload`, `set`) entre aussi au cache, sous `key` :
+    /// la page remontée retrouve ce qu'elle montrait. À ne poser que si `reload` redemande la MÊME chose.
+    pub fn remembering(mut self, key: QueryKey) -> Self {
+        let kept = key.clone();
+        self.remember = Some((key, Rc::new(move |value: &T| cache::write(&kept, value.clone()))));
+        self
+    }
 }
+
+/// `remembered` : une valeur plus jeune que ceci ne se redemande pas.
+const JUST_NOW: Duration = Duration::from_secs(3);
 
 impl<T: Clone + 'static> Resource<T> {
     /// Comme `cached`, avec le MIROIR DU LANCEMENT (L-7) : à la première visite de l'app, quand le cache
@@ -145,7 +224,7 @@ impl<T: Clone + 'static> Resource<T> {
     where
         Fut: Future<Output = Result<T, Refused>> + 'static,
     {
-        let known = cache::read::<T>(cx, &key);
+        let known = cache::read::<T>(&key);
         if let Some((value, age)) = &known
             && *age <= fresh
         {
@@ -156,33 +235,18 @@ impl<T: Clone + 'static> Resource<T> {
             None => super::mirror::read(cx, &mirror),
         };
         let (slot, encode) = (mirror.slot, mirror.encode);
-        let store: Store<T> = Box::new(move |cx, value| {
-            cache::write(cx, &key, value.clone());
+        Self::shown_then_asked(cx, key, shown, field, ask, move |cx, value| {
             super::mirror::write(cx, &slot, encode, value);
-        });
-        let first = shown.is_none();
-        let state = shown.map_or(Loadable::Loading, Loadable::Ready);
-        Self {
-            state,
-            _task: Some(spawn(cx, field, ask, Some(store), first)),
-        }
+        })
     }
 }
 
-/// Ce qui range une réponse dans le cache (posé par `cached`, qui sait la cloner).
-type Store<T> = Box<dyn Fn(&mut gpui::App, &T)>;
-
-fn spawn<V: 'static, T: 'static, Fut>(
+fn spawn<V: 'static, T: 'static>(
     cx: &mut Context<V>,
     field: fn(&mut V) -> &mut Resource<T>,
-    ask: impl FnOnce(Client) -> Fut + 'static,
-    store: Option<Store<T>>,
+    answer: impl Future<Output = Result<T, Refused>> + 'static,
     first: bool,
-) -> Task<()>
-where
-    Fut: Future<Output = Result<T, Refused>> + 'static,
-{
-    let client = super::client(cx);
+) -> Task<()> {
     // Un premier chargement retient l'arrivée de sa page (`activity::page_first_loads`) ; un
     // rafraîchissement d'une valeur déjà montrée, non.
     let busy = if first {
@@ -191,15 +255,12 @@ where
         (None, Some(crate::activity::track()))
     };
     cx.spawn(async move |view, cx| {
-        let answer = ask(client).await;
+        let answer = answer.await;
         drop(busy);
         let _ = view.update(cx, |view, cx| {
-            if let (Some(store), Ok(value)) = (&store, &answer) {
-                store(cx, value);
-            }
             let slot = field(view);
             match answer {
-                Ok(value) => slot.state = Loadable::Ready(value),
+                Ok(value) => slot.take(value),
                 // Un rafraîchissement refusé garde la valeur affichée.
                 Err(refused) if !matches!(slot.state, Loadable::Ready(_)) => slot.state = Loadable::Failed(refused),
                 Err(_) => {}

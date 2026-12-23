@@ -5,9 +5,7 @@
 //! À employer là où le geste suivant est PROBABLE et la demande légère : la fiche d'une carte
 //! SURVOLÉE depuis un instant, la page d'un onglet survolé. Jamais une rafale (une page entière de
 //! cartes) : un survol tenu, une demande. Une demande déjà en vol ou une réponse encore fraîche :
-//! rien ne part.
-use std::cell::RefCell;
-use std::collections::HashSet;
+//! rien ne part. La page ouverte avant la réponse attend CETTE demande (`flight.rs`), elle n'en refait pas une.
 use std::future::Future;
 use std::time::Duration;
 
@@ -15,11 +13,7 @@ use gpui::App;
 use tentacle_client::{Client, Refused};
 
 use super::cache::{self, QueryKey};
-
-thread_local! {
-    /// Les demandes d'avance en vol (une seule par clé).
-    static FLYING: RefCell<HashSet<QueryKey>> = RefCell::new(HashSet::new());
-}
+use super::flight;
 
 /// Demande d'avance ce que la page suivante demandera sous `key` (au type `T` que sa `Resource`
 /// relira). Une réponse plus jeune que `fresh` est déjà là : rien ne part. Un refus ne laisse rien.
@@ -31,21 +25,58 @@ pub fn prefetch<T: Clone + 'static, Fut>(
 ) where
     Fut: Future<Output = Result<T, Refused>> + 'static,
 {
-    if !super::is_installed(cx)
-        || cache::read::<T>(cx, &key).is_some_and(|(_, age)| age <= fresh)
-        || !FLYING.with_borrow_mut(|flying| flying.insert(key.clone()))
-    {
+    prefetch_then(cx, key, fresh, ask, |_: &T, _| {});
+}
+
+/// `prefetch`, puis `then` avec la réponse, ou tout de suite avec celle qui était déjà là : ses images à
+/// préparer. Rien, si la demande est déjà en vol.
+pub fn prefetch_then<T: Clone + 'static, Fut>(
+    cx: &mut App,
+    key: QueryKey,
+    fresh: Duration,
+    ask: impl FnOnce(Client) -> Fut + 'static,
+    then: impl FnOnce(&T, &mut App) + 'static,
+) where
+    Fut: Future<Output = Result<T, Refused>> + 'static,
+{
+    if !super::is_installed(cx) || flight::flying::<T>(&key) {
         return;
     }
-    let client = super::client(cx);
+    if let Some((value, _)) = cache::read::<T>(&key).filter(|(_, age)| *age <= fresh) {
+        return then(&value, cx);
+    }
+    let kept = key.clone();
+    let asked = flight::join(cx, &key, move |_, value: &T| cache::write(&kept, value.clone()), ask);
     cx.spawn(async move |cx| {
-        let answer = ask(client).await;
-        cx.update(|cx| {
-            if let Ok(value) = answer {
-                cache::write(cx, &key, value);
-            }
-        });
-        FLYING.with_borrow_mut(|flying| flying.remove(&key));
+        if let Ok(value) = asked.await {
+            cx.update(|cx| then(&value, cx));
+        }
     })
     .detach();
+}
+
+/// La même demande que celle préparée sous cette clé — en vol, elle est rejointe ; arrivée, sa réponse sert
+/// une fois si elle est plus jeune que `fresh` ; sinon elle part. Pour une vue qui compose elle-même ce
+/// qu'elle garde (une grille et ses pages) : la réponse ne reste pas au cache.
+pub fn shared<T: Clone + 'static, Fut>(
+    cx: &mut App,
+    key: QueryKey,
+    fresh: Duration,
+    ask: impl FnOnce(Client) -> Fut + 'static,
+) -> impl Future<Output = Result<T, Refused>> + 'static
+where
+    Fut: Future<Output = Result<T, Refused>> + 'static,
+{
+    let ready = cache::read::<T>(&key).filter(|(_, age)| *age <= fresh);
+    let asked = match ready {
+        Some((value, _)) => Err(value),
+        None => Ok(flight::join(cx, &key, |_, _: &T| {}, ask)),
+    };
+    cache::take(&key);
+    async move {
+        match asked {
+            Ok(flight) => flight.await,
+            Err(value) => Ok(value),
+        }
+    }
 }
