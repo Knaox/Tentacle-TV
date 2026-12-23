@@ -47,9 +47,9 @@ pub fn failed(geometry: &Geometry, refused: &Refused, window: &mut Window, cx: &
     div().relative().w_full().min_h(px(geometry.scene_height)).child(body)
 }
 
-/// L'image de la scène et ses voiles ; rien quand le titre n'a ni décor ni affiche (les lumières du fond
+/// L'image de la scène, et ses voiles à part : ce qui vole jusqu'à elle passe entre les deux ; rien quand le titre n'a ni décor ni affiche (les lumières du fond
 /// la remplacent).
-fn picture(view: &FicheView, stage_art: &StageArt, geometry: &Geometry, text: &TextHeight) -> Option<Div> {
+fn picture(view: &FicheView, stage_art: &StageArt, geometry: &Geometry, text: &TextHeight) -> Option<(Div, Div)> {
     let layer = || {
         div()
             .absolute()
@@ -61,32 +61,27 @@ fn picture(view: &FicheView, stage_art: &StageArt, geometry: &Geometry, text: &T
     if let Some((image, url)) = stage_art.backdrop.image().zip(view.backdrop_url.clone()) {
         let (focus_x, focus_y) = BACKDROP_FOCUS;
         let fit = Fit::Cover { focus_x, focus_y };
-        return Some(
-            layer()
-                .left(px(-geometry.bleed))
-                .child(art::painted(image.clone(), url, fit, Corners::default()))
-                .child(veil::scene(text.clone())),
-        );
+        let wide = || layer().left(px(-geometry.bleed));
+        return Some((
+            wide().child(art::painted(image.clone(), url, fit, Corners::default())),
+            wide().child(veil::scene(text.clone())),
+        ));
     }
     let (image, url) = stage_art.poster.image().zip(view.poster_url.clone())?;
     let (focus_x, focus_y) = POSTER_FOCUS;
     let fit = Fit::Cover { focus_x, focus_y };
     let (width, over) = (geometry.poster_width(), (POSTER_ZOOM - 1.0) / 2.0);
-    Some(
-        layer()
-            .w(px(width))
-            // L'affiche déborde de sa boîte d'un huitième de chaque côté : ses marges n'y sont plus.
-            .child(
-                div()
-                    .absolute()
-                    .left(px(-width * over))
-                    .right(px(-width * over))
-                    .top(px(-geometry.scene_height * over))
-                    .bottom(px(-geometry.scene_height * over))
-                    .child(art::painted(image.clone(), url, fit, Corners::default())),
-            )
-            .child(veil::poster(text.clone())),
-    )
+    let image = layer().w(px(width)).child(
+        // L'affiche déborde de sa boîte d'un huitième de chaque côté : ses marges n'y sont plus.
+        div()
+            .absolute()
+            .left(px(-width * over))
+            .right(px(-width * over))
+            .top(px(-geometry.scene_height * over))
+            .bottom(px(-geometry.scene_height * over))
+            .child(art::painted(image.clone(), url, fit, Corners::default())),
+    );
+    Some((image, layer().w(px(width)).child(veil::poster(text.clone()))))
 }
 
 /// La scène, puis les sections. `flying` : le visuel de la carte cliquée, qui grandit jusqu'à l'image,
@@ -127,6 +122,7 @@ pub fn scene(
                 .children(super::versions::picker(page, view, cx))
                 .children(super::trailer_hint::line(page, view, cx)),
         );
+    let (image, veils) = picture(view, stage_art, geometry, &page.text_height).unzip();
     let stage = div()
         .relative()
         .w_full()
@@ -139,8 +135,9 @@ pub fn scene(
         .pb(px(34.0))
         .pl(px(PAD_LEFT))
         .pr(px(PAD_RIGHT))
-        .children(picture(view, stage_art, geometry, &page.text_height))
+        .children(image)
         .children(flying)
+        .children(veils)
         .child(column);
     div()
         .relative()
