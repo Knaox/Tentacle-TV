@@ -55,6 +55,15 @@ Son nom Kotlin est cherché par la bibliothèque (`core/crates/tentacle-core-nat
 `tentacle-core/core.db`, sous « Application Support » (iOS), `filesDir` (Android), « Caches » (tvOS, qui n'a
 pas de stockage durable).
 
+## Le coffre et la sauvegarde d'Android
+
+`TentacleVault` range ses valeurs chiffrées dans les préférences `tentacle_core_vault`. La clé vit dans le Keystore et ne
+voyage pas : l'app qui embarque ce module DOIT écarter ce fichier de la sauvegarde du système (voir
+`apps/mobile/android/app/src/main/res/xml/offline_*_rules.xml`), sinon un téléphone restauré y lirait de l'illisible.
+Sur iOS, les éléments du trousseau sont `…ThisDeviceOnly` : rien à faire. Le trousseau survit en revanche à la
+désinstallation, et la purge d'une installation neuve (`apps/mobile/src/storage/freshInstall.ts`) ne connaît pas encore
+ce coffre ; rien n'y est rangé tant que le mobile n'a pas de connexion directe.
+
 ## Le vérificateur de certificats d'Android
 
 `org.rustls:rustls-platform-verifier` n'est publié que dans une archive Maven du dépôt GitHub de rustls. L'app
