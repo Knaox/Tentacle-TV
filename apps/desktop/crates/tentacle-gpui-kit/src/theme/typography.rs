@@ -19,8 +19,25 @@ pub const FONT_TEXT: &str = "Figtree";
 /// La famille des TITRES (`--font-display`).
 pub const FONT_DISPLAY: &str = "Bricolage Grotesque";
 /// La famille des TITRES de la « Mue » : la Bricolage en largeur 75, la condensée des affiches de
-/// cinéma (graisses 700 et 800 ; 300 pour les mentions d'un générique, `WEIGHT_LIGHT`). Le NOM de l'app et les chiffres d'un pavé restent en `FONT_DISPLAY`.
+/// cinéma (graisses 700 et 800 ; 300 pour les mentions d'un générique, `WEIGHT_LIGHT`), dessinée pour les
+/// GRANDS corps. Le NOM de l'app et les chiffres d'un pavé restent en `FONT_DISPLAY`.
+///
+/// Un navigateur règle l'axe optique de la police sur la taille du texte ; GPUI ne sait pas : un même
+/// titre sortait 15 % trop étroit à 27 points. D'où deux autres dessins, et `title_family` qui choisit.
 pub const FONT_TITLE: &str = "Bricolage Condensed";
+const FONT_TITLE_MID: &str = "Bricolage Condensed Mid";
+const FONT_TITLE_TEXT: &str = "Bricolage Condensed Text";
+
+/// La famille d'un titre à cette taille. `.text_scale(…)` et `components::title` la prennent d'eux-mêmes ; à
+/// employer pour un texte composé à la main.
+pub fn title_family(size: Pixels) -> &'static str {
+    match f32::from(size) {
+        size if size < 38.0 => FONT_TITLE_TEXT,
+        size if size < 70.0 => FONT_TITLE_MID,
+        _ => FONT_TITLE,
+    }
+}
+
 /// Ancien nom du socle : la famille par défaut de l'application.
 pub const FONT_FAMILY: &str = FONT_TEXT;
 /// La famille à chasse fixe (`font-mono` de Tailwind : `ui-monospace, SFMono-Regular, Menlo, Monaco,
@@ -132,7 +149,7 @@ pub trait TextScaleExt: Styled + Sized {
             this = this.font_weight(weight);
         }
         if scale.display {
-            this = this.font_family(FONT_TITLE);
+            this = this.font_family(title_family(scale.size));
             this.text_style().font_fallbacks = super::title_fallbacks();
         }
         this
