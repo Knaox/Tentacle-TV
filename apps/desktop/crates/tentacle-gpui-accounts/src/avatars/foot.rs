@@ -1,8 +1,8 @@
 //! Le PIED de la galerie : le récit du personnage désigné (nom, collection, histoire), puis les
-//! boutons « Pas maintenant » / « Annuler » et « Choisir … » (`sheet_button`).
-use gpui::{Context, Div, ImageSource, ParentElement, Styled, div, img, prelude::*, px};
-use tentacle_gpui_kit::components::modal;
-use tentacle_gpui_kit::{bench, i18n, t, theme};
+//! boutons « Pas maintenant » / « Annuler » et « Choisir … » (ceux du kit).
+use gpui::{Context, Div, ImageSource, ParentElement, Styled, div, img, px};
+use tentacle_gpui_kit::components::{Button, ButtonVariant, TitleSize, modal, title};
+use tentacle_gpui_kit::{i18n, t, theme};
 
 use super::assets::thumb;
 use super::gallery::{Gallery, GalleryMode};
@@ -13,22 +13,20 @@ impl Gallery {
         let p = theme::palette();
         let shown = self.preview.clone().or_else(|| self.chosen.clone());
         let portrait = div()
-            .size(px(64.0))
+            .size(px(72.0))
             .flex_none()
             .flex()
             .items_center()
             .justify_center()
             .overflow_hidden()
-            .rounded(theme::RADIUS_PILL)
+            .rounded(px(18.0))
             .text_size(px(24.0))
             .line_height(px(32.0))
             .font_weight(theme::WEIGHT_BOLD)
             .text_color(p.text_primary);
-        let (portrait, title, line) = match shown {
+        let (portrait, name, line) = match shown {
             Some(id) => (
-                portrait.children(
-                    thumb(&id).map(|image| img(ImageSource::Image(image)).size_full().rounded(theme::RADIUS_PILL)),
-                ),
+                portrait.children(thumb(&id).map(|image| img(ImageSource::Image(image)).size_full().rounded(px(18.0)))),
                 i18n::tr(&format!("avatars:characters.{id}.name")),
                 i18n::tr(&format!("avatars:characters.{id}.story")),
             ),
@@ -57,15 +55,7 @@ impl Gallery {
                 div()
                     .min_w_0()
                     .flex_1()
-                    .child(
-                        div()
-                            .truncate()
-                            .text_size(px(16.0))
-                            .line_height(px(24.0))
-                            .font_weight(theme::WEIGHT_SEMIBOLD)
-                            .text_color(p.text_primary)
-                            .child(title),
-                    )
+                    .child(title(name, TitleSize::D3).max_width(px(360.0)).color(p.text_primary))
                     .child(
                         div()
                             .mt(px(2.0))
@@ -111,57 +101,18 @@ impl Gallery {
                     .flex()
                     .flex_none()
                     .justify_end()
-                    .gap(px(8.0))
-                    .child(sheet_button("avatars.dismiss", dismiss, false, false).on_click(|_, _, cx| modal::close(cx)))
-                    .child({
-                        let disabled = self.chosen.is_none() || self.busy;
-                        let button = sheet_button("avatars.choose", choose, true, disabled).min_w(px(144.0));
-                        if disabled {
-                            button
-                        } else {
-                            button.on_click(cx.listener(|view, _, _, cx| view.apply(cx)))
-                        }
-                    }),
+                    .gap(px(10.0))
+                    .child(
+                        Button::new("avatars.dismiss", dismiss)
+                            .variant(ButtonVariant::Soft)
+                            .on_click(|_, _, cx| modal::close(cx)),
+                    )
+                    .child(
+                        Button::new("avatars.choose", choose)
+                            .variant(ButtonVariant::Solid)
+                            .disabled(self.chosen.is_none() || self.busy)
+                            .on_click(cx.listener(|view, _, _, cx| view.apply(cx))),
+                    ),
             )
     }
-}
-
-/// Un bouton du pied (`.btn` de 40) : `btn-soft`, ou `btn-solid` (`solid`).
-fn sheet_button(id: &'static str, label: String, solid: bool, disabled: bool) -> gpui::Stateful<Div> {
-    let p = theme::palette();
-    let (rest, hover, ink) = if solid {
-        (p.cta_primary_bg, p.cta_primary_bg_hover, p.cta_primary_fg)
-    } else {
-        (p.fill_soft, p.fill_strong, p.text_primary)
-    };
-    let base = div()
-        .id(id)
-        .relative()
-        .children(bench::probe(id))
-        .h(px(40.0))
-        .px(px(18.0))
-        .flex()
-        .flex_none()
-        .items_center()
-        .justify_center()
-        .rounded(theme::RADIUS_PILL)
-        .text_size(px(14.0))
-        .line_height(px(14.0))
-        .font_weight(theme::WEIGHT_SEMIBOLD)
-        .whitespace_nowrap()
-        .child(label);
-    if disabled {
-        // `opacity: 0.45` du groupe : le fond à 45 %, le libellé composé sur la feuille.
-        return base
-            .bg(gpui::Rgba {
-                a: rest.a * 0.45,
-                ..rest
-            })
-            .text_color(crate::paint::blend(ink, p.surface_modal, 0.45))
-            .cursor(gpui::CursorStyle::OperationNotAllowed);
-    }
-    base.bg(rest)
-        .text_color(ink)
-        .cursor_pointer()
-        .hover(move |style| style.bg(hover))
 }
