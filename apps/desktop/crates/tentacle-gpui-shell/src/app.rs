@@ -139,7 +139,11 @@ impl ShellRoot {
         let wanted = lights_at(self.chrome);
         if self.lights != wanted {
             self.lights = wanted;
+            // GPUI n'a cette fonction que sous macOS : ailleurs, les boutons sont ceux du système.
+            #[cfg(target_os = "macos")]
             window.set_traffic_light_position(wanted);
+            #[cfg(not(target_os = "macos"))]
+            let _ = window;
         }
     }
 }
@@ -257,7 +261,6 @@ impl Render for ShellRoot {
             .track_focus(&self.focus)
             .on_key_down(crate::nav_menu::slash_opens_search)
             .on_key_down(crate::comeback::escape_goes_back)
-            .on_any_mouse_down(crate::comeback::mouse_goes_back)
             .text_color(p.text_primary)
             .font_family(theme::FONT_TEXT)
             .text_size(px(16.0))
@@ -286,5 +289,6 @@ impl Render for ShellRoot {
         root.children(layers.into_iter().map(|layer| div().absolute().inset_0().child(layer)))
             .children(crate::opening::layer(window, cx))
             .child(crate::comeback::swipe_goes_back())
+            .child(crate::comeback::mouse_goes_back())
     }
 }

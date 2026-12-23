@@ -11,7 +11,7 @@ apps/desktop/bench/ask.py 5710 '{"op":"waitCalm"}' '{"op":"shot","path":"/tmp/x/
 
 | `op` | Champs | Fait |
 |---|---|---|
-| `state` | — | `route`, `routes` (motifs posés), `theme`, `lang`, `inFlight`, `imagesLoading`, `transition`, `scrollTop`, `window` (`width`, `height`, `scale`, `fullscreen`, `maximized` : l'état que GPUI tient de la fenêtre), `active`, `modal` (une modale ouverte), `modalShown` (une modale MONTRÉE : une modale d'une page attend, suspendue, sous une scène plein cadre), `navMenu` (`account`, `more` ou `null` : le menu ouvert de la colonne), `pagesAlive` (hôtes de page vivants), `images` (le cache : `entries`, `decodedMb`, `cpuMb`, `inUseMb`, `encodedMb`, `loads`, `imgLoads`, `evictions`) |
+| `state` | — | `route`, `routes` (motifs posés), `theme`, `lang`, `inFlight`, `imagesLoading`, `transition`, `scrollTop`, `window` (`width`, `height`, `scale`, `fullscreen`, `maximized` : l'état que GPUI tient de la fenêtre), `active`, `modal` (une modale ouverte), `modalShown` (une modale MONTRÉE : une modale d'une page attend, suspendue, sous une scène plein cadre), `navMenu` (`account`, `editor`, `connectivity` ou `null` : le menu ouvert de la colonne), `pagesAlive` (hôtes de page vivants), `images` (le cache : `entries`, `decodedMb`, `cpuMb`, `inUseMb`, `encodedMb`, `loads`, `imgLoads`, `evictions`) |
 | `poke` | — | réveille la page courante comme une réponse du moteur (`cx.notify()`), SANS souris ; `state.pageRenders` compte les rendus de l'hôte de page — une vue en cache qui ne suit plus sa page ne bouge pas |
 | `waitCalm` | `ms` (8000) | attend ni demande au moteur, ni image, ni transition, 300 ms de suite ; `timeout` sinon |
 | `go` | `route` | `route::navigate` (une adresse du web : `/library/abc?sort=name`) |
@@ -19,7 +19,7 @@ apps/desktop/bench/ask.py 5710 '{"op":"waitCalm"}' '{"op":"shot","path":"/tmp/x/
 | `pointer` | `x`, `y` ou `find` ; `pressed` | déplace le pointeur (survol) ; `"pressed": true` : bouton gauche tenu (un glisser) |
 | `leave` | — | le pointeur SORT de la fenêtre (vers une autre fenêtre, vers le PiP), sans dernier mouvement : un `MouseExited` à la dernière place vue, comme quand la main part vite. `state.pointer` dit ensuite où GPUI croit le pointeur |
 | `down` / `up` | `x`, `y` ou `find` | appui / relâché du bouton gauche, seuls (le début et la fin d'un GLISSER) |
-| `click` | `x`, `y` ou `find` ; `count` (1) ; `button` (`right`) | clic gauche (2 = double clic), ou droit |
+| `click` | `x`, `y` ou `find` ; `count` (1) ; `button` (`right`, `back`, `forward`) | clic gauche (2 = double clic), droit, ou l'un des boutons de côté de la souris (le retour) |
 | `wheel` | `x`, `y` ou `find` ; `dx`, `dy` ; `notch` ; `phase` | molette en points (`dy` négatif : vers le bas). Par défaut un déplacement PRÉCIS (pavé tactile ; `"phase": "started"` \| `"ended"` borne un geste, deux crans à plus de 28 ms font deux gestes) ; `"notch": true` : un cran de SOURIS (en lignes, sans verrou d'axe). Maj + molette = un `dx` (la plateforme la rend horizontale) |
 | `key` | `key` | `cmd-k`, `shift-tab`, `enter`, `escape`, `a`… (une touche nommée n'insère aucun caractère) |
 | `type` | `text` | frappe caractère par caractère dans le champ qui a le focus |

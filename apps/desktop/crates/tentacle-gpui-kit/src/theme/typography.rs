@@ -19,7 +19,7 @@ pub const FONT_TEXT: &str = "Figtree";
 /// La famille des TITRES (`--font-display`).
 pub const FONT_DISPLAY: &str = "Bricolage Grotesque";
 /// La famille des TITRES de la « Mue » : la Bricolage en largeur 75, la condensée des affiches de
-/// cinéma (graisses 700 et 800). Le NOM de l'app et les chiffres d'un pavé restent en `FONT_DISPLAY`.
+/// cinéma (graisses 700 et 800 ; 300 pour les mentions d'un générique, `WEIGHT_LIGHT`). Le NOM de l'app et les chiffres d'un pavé restent en `FONT_DISPLAY`.
 pub const FONT_TITLE: &str = "Bricolage Condensed";
 /// Ancien nom du socle : la famille par défaut de l'application.
 pub const FONT_FAMILY: &str = FONT_TEXT;
@@ -35,6 +35,8 @@ pub const FONT_MONO: &str = if cfg!(target_os = "macos") {
 };
 
 // Graisses Tailwind (`font-*`) et celles des titres du preset.
+/// Dans `FONT_TITLE` seulement.
+pub const WEIGHT_LIGHT: FontWeight = FontWeight(300.0);
 pub const WEIGHT_NORMAL: FontWeight = FontWeight(400.0);
 pub const WEIGHT_MEDIUM: FontWeight = FontWeight(500.0);
 pub const WEIGHT_SEMIBOLD: FontWeight = FontWeight(600.0);

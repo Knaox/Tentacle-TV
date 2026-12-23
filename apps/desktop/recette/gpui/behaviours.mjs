@@ -82,11 +82,12 @@ if (only.has("d15")) {
   await withApp(plainSession, [], async (app) => {
     facts.d15 = { tabs: (await names(app, "nav-")).map((m) => m.name) };
     shot(app, "d15-barre");
-    const more = (await names(app, "nav-more"))[0];
-    if (more) {
-      await app.ask({ op: "click", find: "nav-more" });
+    // La barre du haut et son menu « Plus » ont laissé la place à la colonne : on ouvre sa personnalisation.
+    const customize = (await names(app, "nav-customize"))[0];
+    if (customize) {
+      await app.ask({ op: "click", find: "nav-customize" });
       await wait(700);
-      shot(app, "d15-plus");
+      shot(app, "d15-personnaliser");
       await app.ask({ op: "key", key: "escape" });
       await wait(400);
     }

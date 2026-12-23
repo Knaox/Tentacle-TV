@@ -9,15 +9,25 @@ from fontTools.varLib import instancer
 
 src_dir, out_dir = sys.argv[1], sys.argv[2]
 JOBS = [
-    ("figtree/files/figtree-latin-wght-normal.woff2", "Figtree", [400, 500, 600, 650, 700, 800]),
-    ("bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2", "Bricolage Grotesque", [500, 600, 650, 700, 740, 780, 800]),
+    ("figtree/files/figtree-latin-wght-normal.woff2", "Figtree", [400, 500, 600, 650, 700, 800], {}),
+    ("bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2", "Bricolage Grotesque", [500, 600, 650, 700, 740, 780, 800], {}),
+    # Les titres de la « Mue » : largeur 75, dessin des grands corps ; 300 pour les mentions d'un générique.
+    ("bricolage-grotesque/files/bricolage-grotesque-latin-standard-normal.woff2", "Bricolage Condensed", [300, 700, 800], {"wdth": 75, "opsz": 96}),
 ]
+only = sys.argv[3:]  # facultatif : les seuls fichiers à refaire (« BricolageCondensed-W300 »)
 os.makedirs(out_dir, exist_ok=True)
-for rel, family, weights in JOBS:
+for rel, family, weights, axes in JOBS:
     for w in weights:
+        if only and f"{family.replace(' ', '')}-W{w}" not in only:
+            continue
         f = TTFont(os.path.join(src_dir, rel))
         f.flavor = None
-        inst = instancer.instantiateVariableFont(f, {"wght": w})
+        inst = instancer.instantiateVariableFont(f, {"wght": w, **axes})
+        if axes:
+            # Nommée d'après sa largeur, pas d'après la table de la police variable.
+            if "STAT" in inst:
+                del inst["STAT"]
+            inst["OS/2"].usWidthClass = 3
         style = f"W{w}"
         ps = family.replace(" ", "") + "-" + style
         name = inst["name"]

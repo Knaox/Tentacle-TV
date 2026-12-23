@@ -1,4 +1,4 @@
-//! Les LIGNES du menu du compte et leurs groupes.
+//! Les LIGNES du menu du compte, d'un seul tenant.
 use gpui::{Div, Stateful, div, prelude::*, px};
 use tentacle_gpui_kit::focus::MenuFocus;
 use tentacle_gpui_kit::glass;
@@ -8,7 +8,7 @@ use tentacle_gpui_kit::theme;
 use crate::account_menu::Click;
 use crate::nav_places::place;
 
-/// Une ligne du menu (`.nav` de la maquette) : 38 de haut, l'icône de 19 et le libellé, à 8 du bord.
+/// Une ligne du menu (`.nav` de la maquette) : 42 de haut, l'icône de 19 et le libellé, à 16 du bord.
 /// `danger` : l'encre du refus (« Déconnexion »).
 pub(crate) fn row(id: &'static str, glyph: Icon, label: String, on_click: Click, rows: &MenuFocus) -> Stateful<Div> {
     line(id, glyph, label, false, rows).on_click(on_click)
@@ -43,10 +43,10 @@ fn line(id: &'static str, glyph: Icon, label: String, danger: bool, rows: &MenuF
         .focus_visible(move |style| style.bg(hover).text_color(hover_ink))
         .relative()
         .child(place(id))
-        .h(px(38.0))
-        .mx(px(8.0))
-        .px(px(10.0))
-        .rounded(px(10.0))
+        .h(px(42.0))
+        .mx(px(16.0))
+        .px(px(8.0))
+        .rounded(px(11.0))
         .flex()
         .flex_none()
         .items_center()
@@ -59,24 +59,4 @@ fn line(id: &'static str, glyph: Icon, label: String, danger: bool, rows: &MenuF
         .hover(move |style| style.bg(hover).text_color(hover_ink))
         .child(icon(glyph, px(19.0), if danger { ink } else { p.text_secondary }))
         .child(label)
-}
-
-/// Un groupe de lignes, un filet au-dessus.
-pub(crate) fn group(rows: Vec<Stateful<Div>>) -> Option<Div> {
-    (!rows.is_empty()).then(|| {
-        div()
-            .mt(px(6.0))
-            .pt(px(6.0))
-            .child(
-                div()
-                    .absolute()
-                    .top_0()
-                    .left(px(18.0))
-                    .right(px(18.0))
-                    .h(px(1.0))
-                    .bg(theme::palette().border_subtle),
-            )
-            .relative()
-            .children(rows)
-    })
 }

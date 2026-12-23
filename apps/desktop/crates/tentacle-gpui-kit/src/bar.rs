@@ -42,6 +42,9 @@ pub enum BarAction {
     /// La discussion du groupe Watch Together : son panneau (`ensemble`), ouvert par le bouton du lecteur.
     /// La colonne ne le montre pas.
     GroupChat,
+    /// « Se déconnecter » : la fenêtre de confirmation (la coquille le tient, le menu du compte et les
+    /// réglages l'appellent).
+    SignOut,
 }
 
 type Handler = Rc<dyn Fn(Option<Bounds<Pixels>>, &mut Window, &mut App)>;

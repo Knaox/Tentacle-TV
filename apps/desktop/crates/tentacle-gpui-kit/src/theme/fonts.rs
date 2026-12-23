@@ -13,7 +13,7 @@ use std::borrow::Cow;
 
 use gpui::App;
 
-/// ~480 Ko, embarqués dans l'exécutable comme le web les embarque dans son paquet.
+/// ~620 Ko, embarqués dans l'exécutable comme le web les embarque dans son paquet.
 const FONTS: &[&[u8]] = &[
     include_bytes!("../../assets/fonts/Figtree-W400.ttf"),
     include_bytes!("../../assets/fonts/Figtree-W500.ttf"),
@@ -29,6 +29,7 @@ const FONTS: &[&[u8]] = &[
     include_bytes!("../../assets/fonts/BricolageGrotesque-W780.ttf"),
     include_bytes!("../../assets/fonts/BricolageGrotesque-W800.ttf"),
     // Les titres de la « Mue » : la même police, largeur 75 (sans table `STAT`).
+    include_bytes!("../../assets/fonts/BricolageCondensed-W300.ttf"),
     include_bytes!("../../assets/fonts/BricolageCondensed-W700.ttf"),
     include_bytes!("../../assets/fonts/BricolageCondensed-W800.ttf"),
 ];

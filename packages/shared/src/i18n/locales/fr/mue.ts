@@ -14,6 +14,10 @@ export default {
     remove: "Retirer de la colonne",
     administrator: "Administrateur",
   },
+  account: {
+    switch: "Changer",
+    openProfile: "Ouvrir le profil de {{name}}",
+  },
   back: {
     hint: "Revenir à « {{page}} »",
   },

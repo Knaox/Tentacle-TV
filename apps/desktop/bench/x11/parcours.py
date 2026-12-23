@@ -100,11 +100,11 @@ def step_input():
 
 
 def step_menus():
-    """Les menus de la barre (popups dans la fenêtre) s'ouvrent au clic et se ferment à Échap."""
+    """Les menus de la colonne (dans la fenêtre) s'ouvrent au clic et se ferment à Échap."""
     if not connected():
         return report("menus", None, "profil non connecté")
     seen = []
-    for name, expected in (("nav-more", "more"), ("nav-avatar", "account")):
+    for name, expected in (("nav-customize", "editor"), ("nav-avatar", "account")):
         m = mark(name)
         if not m:
             seen.append(f"{name} absent")
