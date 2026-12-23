@@ -73,6 +73,10 @@ mod rights_tests;
 pub mod roles;
 pub mod routes;
 pub mod rules;
+pub mod screen_answers;
+pub mod screen_door;
+#[cfg(test)]
+mod screen_door_tests;
 pub mod server;
 #[cfg(test)]
 mod server_tests;
@@ -98,6 +102,7 @@ pub use direct::{DirectFamilyAnswer, DirectFamilyIntent};
 pub use features::{FAMILY_GUESTS, FAMILY_PROFILES, FEATURES};
 pub use handle::REFUSAL_ROUTE_INVALID;
 pub use intents::{FamilyEvent, FamilyRulesAnswer, FamilyRulesIntent};
+pub use screen_door::{FamilyScreenAnswer, FamilyScreenIntent};
 pub use server::{FamilyServerAnswer, FamilyServerIntent, ServerFamily};
 pub use session_door::{
     FamilySessionAnswer, FamilySessionIntent, MobileLaunchReading, PickerLaunchReading, ProfileSessionReading,
@@ -122,6 +127,8 @@ pub enum FamilyIntent {
     Server(Box<FamilyServerIntent>),
     /// Les familles composées par l'administration (`adminFamilies`, `adminCreateFamily`…).
     AdminFamilies(Box<AdminFamiliesIntent>),
+    /// Les règles des écrans : contrôle parental, ouverture de « Qui regarde ? », code PIN conseillé.
+    Screen(Box<FamilyScreenIntent>),
 }
 
 /// Ce que ce domaine répond — une variante par intention, du MÊME `type`.
@@ -135,6 +142,7 @@ pub enum FamilyAnswer {
     Direct(DirectFamilyAnswer),
     Server(FamilyServerAnswer),
     AdminFamilies(AdminFamiliesAnswer),
+    Screen(FamilyScreenAnswer),
 }
 
 pub async fn handle(context: &CoreContext, intent: FamilyIntent) -> Result<FamilyAnswer, Refusal> {
@@ -155,5 +163,6 @@ pub async fn handle(context: &CoreContext, intent: FamilyIntent) -> Result<Famil
         FamilyIntent::AdminFamilies(intent) => Ok(FamilyAnswer::AdminFamilies(
             admin_families_door::handle_admin_families(context, *intent).await?,
         )),
+        FamilyIntent::Screen(intent) => Ok(FamilyAnswer::Screen(screen_door::handle(*intent))),
     }
 }
