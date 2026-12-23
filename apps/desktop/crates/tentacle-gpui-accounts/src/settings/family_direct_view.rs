@@ -1,25 +1,18 @@
 //! Le RENDU de la Famille en direct (`family_direct`) : la phrase d'ouverture, « Créer ma famille »
-//! ou « Rejoindre », puis les profils aux lignes de la carte du serveur (`family_card::row`), leurs
-//! gestes dessous (code PIN, Parent, droit de créer des invités, retirer), le pied (« Ajouter un
-//! membre », « Créer un invité ») et la sortie (quitter, dissoudre). Les boutons du kit, comme
-//! `FamilySection.tsx` : l'action principale pleine et neutre, les secondaires douces.
-use gpui::{Context, Div, IntoElement, ParentElement, Render, SharedString, Styled, Window, div, px};
+//! ou « Rejoindre » ; puis les profils en grandes images, comme avec un serveur (`family_card`), « Ajouter
+//! un membre », « Créer un invité », le panneau du profil touché, et la sortie (quitter, dissoudre).
+use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, Render, SharedString, Styled, Window, div, px};
 use tentacle_client::{
     AccountsIntent, DirectAccountsIntent, DirectFamilyGuestsBlock, DirectFamilyIntent, DirectFamilySource,
-    FamilyProfileKind,
+    DirectFamilyView, FamilyProfileKind,
 };
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
 use tentacle_gpui_kit::{Icon, engine, session, t, theme};
 
+use super::family_card::{facts, is_viewer, portraits};
 use super::family_direct::{DirectFamilyPane, FamilyTarget};
-
-pub(super) fn caption(text: String) -> Div {
-    div()
-        .text_size(px(12.0))
-        .line_height(px(16.0))
-        .text_color(theme::palette().text_tertiary)
-        .child(text)
-}
+use super::group::{framed, panel_title};
+use super::line::{line_hint, line_with, lines};
 
 fn block_key(block: DirectFamilyGuestsBlock) -> &'static str {
     match block {
@@ -60,15 +53,105 @@ impl DirectFamilyPane {
                 .disabled(self.busy)
                 .on_click(move |_, _, cx| super::guest_dialog::GuestDialog::open(FamilyTarget::Direct(me.clone()), cx))
         });
-        let p = theme::palette();
         div()
-            .px(px(16.0))
-            .py(px(12.0))
-            .border_t_1()
-            .border_color(p.border_subtle)
-            .child(div().flex().flex_wrap().gap(px(8.0)).children(add).children(guest))
-            .children(can_add.then(|| caption(t!("familyDirect:addMemberCaption")).mt(px(8.0))))
-            .children(block.map(|block| caption(tentacle_gpui_kit::i18n::tr(block_key(block))).mt(px(8.0))))
+            .mt(px(20.0))
+            .mb(px(22.0))
+            .child(div().flex().flex_wrap().gap(px(10.0)).children(add).children(guest))
+            .children(can_add.then(|| line_hint(t!("familyDirect:addMemberCaption")).mt(px(10.0))))
+            .children(block.map(|block| line_hint(tentacle_gpui_kit::i18n::tr(block_key(block))).mt(px(6.0))))
+    }
+
+    /// « Créer ma famille », « Rejoindre la famille de … » : quand il n'y en a pas encore.
+    fn openings(&self, view: &DirectFamilyView, cx: &mut Context<Self>) -> Option<Div> {
+        let me = cx.entity().downgrade();
+        let mut rows: Vec<AnyElement> = Vec::new();
+        if view.can_found {
+            let me = me.clone();
+            let button = Button::new("family-direct-found", t!("familyDirect:foundTitle"))
+                .variant(ButtonVariant::Solid)
+                .icon(Icon::UsersThree)
+                .disabled(self.busy)
+                .on_click(move |_, _, cx| {
+                    me.update(cx, |pane, cx| pane.act(DirectFamilyIntent::DirectFamilyFound, cx))
+                        .ok();
+                });
+            rows.push(
+                line_with(
+                    line_hint(t!("familyDirect:foundCaption")),
+                    Some(button.into_any_element()),
+                )
+                .into_any_element(),
+            );
+        }
+        for (index, offer) in view.joinable.iter().enumerate() {
+            let (me, owner) = (me.clone(), offer.owner.clone());
+            let button = Button::new(
+                SharedString::from(format!("family-direct-join-{index}")),
+                t!("familyDirect:join", name = offer.owner_name),
+            )
+            .disabled(self.busy)
+            .on_click(move |_, _, cx| {
+                let intent = DirectFamilyIntent::DirectFamilyJoin { owner: owner.clone() };
+                me.update(cx, |pane, cx| pane.act(intent, cx)).ok();
+            });
+            rows.push(
+                line_with(
+                    line_hint(t!("familyDirect:joinCaption")),
+                    Some(button.into_any_element()),
+                )
+                .into_any_element(),
+            );
+        }
+        (!rows.is_empty()).then(|| framed("family.open").py(px(10.0)).child(lines(rows)))
+    }
+
+    /// Les grandes images, et le panneau du profil touché.
+    fn profiles(&self, view: &DirectFamilyView, cx: &mut Context<Self>) -> Div {
+        let me = cx.entity().downgrade();
+        let viewer = session::view(cx).map(|view| view.user_id).unwrap_or_default();
+        let profiles: Vec<serde_json::Value> = view
+            .profiles
+            .iter()
+            .map(|tile| serde_json::to_value(tile).unwrap_or_default())
+            .collect();
+        let wanted = self.open.as_deref();
+        let at = profiles
+            .iter()
+            .position(|profile| wanted.is_some_and(|id| is_viewer(profile, id)))
+            .or_else(|| view.profiles.iter().position(|tile| !tile.gestures.is_empty()));
+        let grid = portraits(
+            &profiles,
+            &viewer,
+            at.and_then(|at| profiles[at]["userId"].as_str()),
+            move |id, _, cx| {
+                me.update(cx, |pane, cx| {
+                    pane.open = Some(id);
+                    cx.notify();
+                })
+                .ok();
+            },
+            cx,
+        );
+        let panel = at.map(|at| {
+            let rows = self.gestures(&view.profiles[at], cx);
+            let body = if rows.is_empty() {
+                line_hint(t!("mueSettings:family.nothing")).py(px(14.0))
+            } else {
+                lines(rows)
+            };
+            framed("family.profile")
+                .pb(px(10.0))
+                .child(panel_title(
+                    t!("mueSettings:family.profileOf", name = view.profiles[at].name),
+                    None,
+                ))
+                .child(line_hint(facts(&profiles[at])).mb(px(4.0)))
+                .child(body)
+        });
+        div()
+            .child(grid)
+            .child(self.footer(view.can_add_member, view.guests_block, cx))
+            .children(panel)
     }
 }
 
@@ -78,86 +161,37 @@ impl Render for DirectFamilyPane {
         let error = self
             .error
             .clone()
-            .map(|text| div().text_size(px(13.0)).text_color(p.status_error_fg).child(text));
+            .map(|text| line_hint(text).mb(px(14.0)).text_color(p.status_error_fg));
         let Some(view) = self.view.clone() else {
-            let waiting = error.is_none().then(|| caption(t!("familyTv:loading")));
-            return div().px(px(16.0)).py(px(12.0)).children(error).children(waiting);
+            let waiting = error.is_none().then(|| line_hint(t!("familyTv:loading")));
+            return div().children(error).children(waiting);
         };
-        let me = cx.entity().downgrade();
-        let viewer = session::view(cx).map(|view| view.user_id).unwrap_or_default();
-        let mut head = div()
-            .px(px(16.0))
-            .py(px(12.0))
-            .flex()
-            .flex_col()
-            .gap(px(8.0))
-            .child(caption(t!("familyDirect:intro")));
-        if view.can_found {
-            let me = me.clone();
-            head = head
-                .child(
-                    div().flex().child(
-                        Button::new("family-direct-found", t!("familyDirect:foundTitle"))
-                            .variant(ButtonVariant::Solid)
-                            .icon(Icon::UsersThree)
-                            .disabled(self.busy)
-                            .on_click(move |_, _, cx| {
-                                me.update(cx, |pane, cx| pane.act(DirectFamilyIntent::DirectFamilyFound, cx))
-                                    .ok();
-                            }),
-                    ),
-                )
-                .child(caption(t!("familyDirect:foundCaption")));
-        }
-        for (index, offer) in view.joinable.iter().enumerate() {
-            let (me, owner) = (me.clone(), offer.owner.clone());
-            head = head
-                .child(
-                    div().flex().child(
-                        Button::new(
-                            SharedString::from(format!("family-direct-join-{index}")),
-                            t!("familyDirect:join", name = offer.owner_name),
-                        )
-                        .disabled(self.busy)
-                        .on_click(move |_, _, cx| {
-                            let intent = DirectFamilyIntent::DirectFamilyJoin { owner: owner.clone() };
-                            me.update(cx, |pane, cx| pane.act(intent, cx)).ok();
-                        }),
-                    ),
-                )
-                .child(caption(t!("familyDirect:joinCaption")));
-        }
         let source = match view.source {
             Some(DirectFamilySource::Snapshot) => Some(t!("familyDirect:sourceSnapshot")),
             Some(DirectFamilySource::Cache) => Some(t!("familyDirect:sourceCache")),
             _ => None,
         };
-        let head = head.children(source.map(caption)).children(error);
-        if view.role.is_none() {
-            return div().child(head);
-        }
-        let count = view.profiles.len();
-        let rows = view.profiles.iter().enumerate().map(|(index, tile)| {
-            let profile = serde_json::to_value(tile).unwrap_or_default();
-            let right = self.gestures(tile, cx);
-            super::family_card::row(&profile, &viewer, index + 1 == count, right, cx)
+        let head = div()
+            .mb(px(18.0))
+            .child(line_hint(t!("familyDirect:intro")))
+            .children(source.map(line_hint));
+        let body = view.role.is_some().then(|| self.profiles(&view, cx));
+        let foot = view.role.is_some().then(|| {
+            div()
+                .mb(px(18.0))
+                .flex()
+                .flex_col()
+                .gap(px(6.0))
+                .child(line_hint(t!("familyDirect:security")))
+                // F-24 : ce que la déconnexion fait de la famille — rien — est dit ici.
+                .child(line_hint(t!("familyDirect:signOutKeeps")))
         });
-        let rows: Vec<Div> = rows.collect();
         div()
             .child(head)
-            .child(div().border_t_1().border_color(p.border_subtle).children(rows))
-            .child(self.footer(view.can_add_member, view.guests_block, cx))
-            .child(
-                div()
-                    .px(px(16.0))
-                    .pb(px(12.0))
-                    .flex()
-                    .flex_col()
-                    .gap(px(8.0))
-                    .child(caption(t!("familyDirect:security")))
-                    // F-24 : ce que la déconnexion fait de la famille — rien — est dit ici.
-                    .child(caption(t!("familyDirect:signOutKeeps"))),
-            )
+            .children(error)
+            .children(self.openings(&view, cx))
+            .children(body)
+            .children(foot)
     }
 }
 

@@ -1,8 +1,8 @@
 //! La confirmation « Tout supprimer » (`ConfirmDeleteModal.tsx`) : la modale du kit, 400 de large,
 //! le titre, la phrase, « Annuler » et « Confirmer » (danger). Ouverte depuis le panneau : un clic
 //! dedans ne le referme pas (`data-floating-keep`).
-use gpui::{AppContext, Context, FontWeight, IntoElement, ParentElement, Render, Styled, WeakEntity, Window, div, px};
-use tentacle_gpui_kit::components::{Button, ButtonVariant, modal};
+use gpui::{AppContext, Context, IntoElement, ParentElement, Render, Styled, WeakEntity, Window, div, px};
+use tentacle_gpui_kit::components::{Button, ButtonVariant, TitleSize, modal, title};
 use tentacle_gpui_kit::{t, theme};
 
 use super::Bell;
@@ -32,25 +32,17 @@ fn settle(bell: &WeakEntity<Bell>, confirmed: bool, cx: &mut gpui::App) {
 
 impl Render for ConfirmDeleteAll {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        let p = theme::palette();
         let cancel = self.bell.clone();
         let confirm = self.bell.clone();
         div()
-            .p(px(24.0))
+            .p(px(26.0))
+            .child(title(t!("notifications:deleteAll"), TitleSize::D2).max_width(px(348.0)))
             .child(
                 div()
-                    .text_size(px(16.0))
-                    .line_height(px(24.0))
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(p.text_primary)
-                    .child(t!("notifications:deleteAll")),
-            )
-            .child(
-                div()
-                    .mt(px(8.0))
-                    .text_size(px(14.0))
-                    .line_height(px(20.0))
-                    .text_color(p.text_tertiary)
+                    .mt(px(10.0))
+                    .text_size(px(15.0))
+                    .line_height(px(22.0))
+                    .text_color(theme::palette().text_secondary)
                     .child(t!("notifications:confirmDeleteAll")),
             )
             .child(

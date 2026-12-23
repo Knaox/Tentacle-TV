@@ -11,8 +11,10 @@ use tentacle_gpui_kit::images::ImageBox;
 use tentacle_gpui_kit::wheel::HorizontalTrack;
 use tentacle_gpui_kit::{Icon, bench, i18n, icon, route, t, theme};
 
+use super::geometry::{PAD_LEFT, PAD_RIGHT};
+use super::section::header;
 use super::strip::{self, Strip};
-use super::{MediaPage, extras_online, section_header};
+use super::{MediaPage, extras_online};
 use crate::ask;
 
 /// `w-44 sm:w-52` : la vignette d'un extra sur le bureau.
@@ -213,7 +215,8 @@ pub fn section(page: &MediaPage, view: &FicheView, cx: &mut Context<MediaPage>) 
         .id("detail-extras")
         .flex()
         .gap(px(12.0))
-        .px(theme::ROW_GUTTER_DESKTOP)
+        .pl(px(PAD_LEFT))
+        .pr(px(PAD_RIGHT))
         .pb(px(8.0))
         .horizontal_track()
         .track_scroll(&page.rows.extras.strip.scroll)
@@ -231,7 +234,7 @@ pub fn section(page: &MediaPage, view: &FicheView, cx: &mut Context<MediaPage>) 
             .w_full()
             .flex()
             .flex_col()
-            .child(section_header(i18n::tr("common:extras")))
-            .child(div().mt(px(12.0)).child(track)),
+            .child(header(i18n::tr("common:extras"), None))
+            .child(track),
     )
 }

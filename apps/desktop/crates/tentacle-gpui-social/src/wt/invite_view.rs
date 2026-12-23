@@ -1,6 +1,5 @@
-//! INVITER une ou plusieurs personnes (`InviteView.tsx`) : en ligne d'abord ; la sélection en
-//! pastilles au-dessus de la liste ; déjà invité : grisé ; une fois envoyées, retour à la salle.
-//! La liste et son ordre viennent du moteur (`inviteCandidates`).
+//! INVITER une ou plusieurs personnes : en ligne d'abord ; la sélection en pastilles au-dessus de la liste ;
+//! déjà invité : grisé. La liste et son ordre viennent du moteur (`inviteCandidates`).
 use gpui::{
     Context, Div, FontWeight, InteractiveElement, ParentElement, StatefulInteractiveElement, Styled, div,
     prelude::FluentBuilder, px,
@@ -8,71 +7,41 @@ use gpui::{
 use tentacle_client::{
     InvitableUser, WatchTogetherAnswer, WatchTogetherIntent, WtAvatarFace, WtInviteCandidate as InviteCandidate,
 };
-use tentacle_gpui_kit::components::{Button, ButtonVariant, Field, eyebrow, skeleton, tip, toast};
+use tentacle_gpui_kit::components::{Button, ButtonVariant, Field, TitleSize, cap, modal, skeleton, tip, title, toast};
 use tentacle_gpui_kit::engine::{self, Loadable};
-use tentacle_gpui_kit::theme::{self, TextScaleExt};
+use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{Icon, i18n, icon, t};
 
-use super::room::{RoomModal, View};
+use super::invite_sheet::InviteSheet;
 use super::rows;
 
-pub fn render(modal: &RoomModal, cx: &mut Context<RoomModal>) -> Div {
+pub fn render(sheet: &InviteSheet, cx: &mut Context<InviteSheet>) -> Div {
     let p = theme::palette();
     let header = div()
-        .flex()
-        .items_start()
-        .gap(px(8.0))
-        .px(px(16.0))
-        .pb(px(12.0))
-        .pt(px(20.0))
+        .px(px(26.0))
+        .pt(px(26.0))
+        .pb(px(16.0))
+        .child(title(t!("watchTogether:inviteTitle"), TitleSize::D2).max_width(px(460.0)))
         .child(
             div()
-                .id("wt-invite-back")
-                .size(px(36.0))
-                .flex_none()
-                .flex()
-                .items_center()
-                .justify_center()
-                .rounded(theme::RADIUS_PILL)
-                .cursor_pointer()
-                .hover(|style| style.bg(theme::palette().fill_subtle))
-                .tooltip(tip(t!("watchTogether:back")))
-                .child(icon(Icon::ArrowLeft, px(20.0), p.text_secondary))
-                .on_click(cx.listener(|modal, _, window, cx| modal.show(View::Room { fresh: false }, window, cx))),
-        )
-        .child(
-            div()
-                .min_w_0()
-                .flex_1()
-                .pt(px(4.0))
-                .child(
-                    div()
-                        .text_scale(theme::HEADING_3)
-                        .font_family(theme::FONT_DISPLAY)
-                        .text_color(p.text_primary)
-                        .child(t!("watchTogether:inviteTitle")),
-                )
-                .child(
-                    div()
-                        .mt(px(2.0))
-                        .text_size(px(13.0))
-                        .line_height(px(21.0))
-                        .text_color(p.text_tertiary)
-                        .child(i18n::tr(modal.invite_hint(cx))),
-                ),
+                .mt(px(8.0))
+                .text_size(px(15.0))
+                .line_height(px(22.0))
+                .text_color(p.text_secondary)
+                .child(i18n::tr(sheet.hint(cx))),
         );
     let mut chips = div().flex().flex_wrap().gap(px(6.0));
-    for user in &modal.selected {
-        chips = chips.child(chip(modal, user, cx));
+    for user in &sheet.selected {
+        chips = chips.child(chip(sheet, user, cx));
     }
     let search = div()
-        .px(px(24.0))
+        .px(px(26.0))
         .pb(px(12.0))
         .flex()
         .flex_col()
         .gap(px(12.0))
-        .child(Field::new(&modal.query))
-        .when(!modal.selected.is_empty(), |search| search.child(chips));
+        .child(Field::new(&sheet.query))
+        .when(!sheet.selected.is_empty(), |search| search.child(chips));
     let list = div()
         .id("wt-invite-list")
         .min_h(px(128.0))
@@ -83,16 +52,14 @@ pub fn render(modal: &RoomModal, cx: &mut Context<RoomModal>) -> Div {
         .flex()
         .flex_col()
         .gap(px(12.0))
-        .child(list(modal, cx));
-    let count = modal.selected.len();
+        .child(list(sheet, cx));
+    let count = sheet.selected.len();
     let footer = div()
         .flex()
         .items_center()
         .justify_between()
         .gap(px(8.0))
-        .border_t_1()
-        .border_color(p.border_subtle)
-        .px(px(24.0))
+        .px(px(26.0))
         .py(px(16.0))
         .child(
             div()
@@ -113,14 +80,14 @@ pub fn render(modal: &RoomModal, cx: &mut Context<RoomModal>) -> Div {
                     t!("watchTogether:sendInvites")
                 },
             )
-            .variant(ButtonVariant::Solid)
-            .icon(if modal.sending {
+            .variant(ButtonVariant::Play)
+            .icon(if sheet.sending {
                 Icon::CircleNotchBold
             } else {
                 Icon::PaperPlaneTilt
             })
             .disabled(count == 0)
-            .on_click(cx.listener(|modal, _, _, cx| send(modal, cx))),
+            .on_click(cx.listener(|sheet, _, _, cx| send(sheet, cx))),
         );
     div()
         .flex()
@@ -132,10 +99,10 @@ pub fn render(modal: &RoomModal, cx: &mut Context<RoomModal>) -> Div {
         .child(footer)
 }
 
-fn list(modal: &RoomModal, cx: &mut Context<RoomModal>) -> Div {
+fn list(sheet: &InviteSheet, cx: &mut Context<InviteSheet>) -> Div {
     let p = theme::palette();
-    match modal.candidates.state() {
-        Loadable::Loading => (0..3usize).fold(div().px(px(8.0)).flex().flex_col().gap(px(8.0)), |list, index| {
+    match sheet.candidates.state() {
+        Loadable::Loading => (0..3usize).fold(div().px(px(10.0)).flex().flex_col().gap(px(8.0)), |list, index| {
             list.child(skeleton(
                 ("wt-invite-wait", index),
                 px(400.0),
@@ -150,8 +117,8 @@ fn list(modal: &RoomModal, cx: &mut Context<RoomModal>) -> Div {
                 .flex()
                 .flex_col()
                 .gap(px(12.0))
-                .children(section(modal, t!("watchTogether:online"), &online, cx))
-                .children(section(modal, t!("watchTogether:offline"), &offline, cx))
+                .children(section(sheet, t!("watchTogether:online"), &online, cx))
+                .children(section(sheet, t!("watchTogether:offline"), &offline, cx))
         }
         _ => div()
             .py(px(32.0))
@@ -162,13 +129,18 @@ fn list(modal: &RoomModal, cx: &mut Context<RoomModal>) -> Div {
     }
 }
 
-fn section(modal: &RoomModal, label: String, users: &[&InviteCandidate], cx: &mut Context<RoomModal>) -> Option<Div> {
+fn section(
+    sheet: &InviteSheet,
+    label: String,
+    users: &[&InviteCandidate],
+    cx: &mut Context<InviteSheet>,
+) -> Option<Div> {
     if users.is_empty() {
         return None;
     }
-    let mut block = div().child(eyebrow(label).mb(px(4.0)).px(px(8.0)));
+    let mut block = div().child(cap(label).mb(px(4.0)).px(px(10.0)));
     for candidate in users {
-        let selected = modal.selected.iter().any(|user| user.id == candidate.user.id);
+        let selected = sheet.selected.iter().any(|user| user.id == candidate.user.id);
         block = block.child(user_row(candidate, selected, cx));
     }
     Some(block)
@@ -176,7 +148,7 @@ fn section(modal: &RoomModal, label: String, users: &[&InviteCandidate], cx: &mu
 
 /// Une personne (`min-h-14 rounded-field px-2 py-2`) : avatar à l'anneau en ligne / hors ligne,
 /// nom, état, la case ; choisie : `--accent-soft`.
-fn user_row(candidate: &InviteCandidate, selected: bool, cx: &mut Context<RoomModal>) -> impl gpui::IntoElement {
+fn user_row(candidate: &InviteCandidate, selected: bool, cx: &mut Context<InviteSheet>) -> impl gpui::IntoElement {
     let p = theme::palette();
     let user = candidate.user.clone();
     let invited = candidate.invited;
@@ -188,15 +160,15 @@ fn user_row(candidate: &InviteCandidate, selected: bool, cx: &mut Context<RoomMo
     } else {
         t!("watchTogether:offline")
     };
-    let status = if user.is_online { "watching" } else { "offline" };
+    let online = user.is_online.then(|| theme::hex(0x34D399));
     div()
         .id(gpui::ElementId::Name(format!("wt-invite-{}", user.id).into()))
         .min_h(px(56.0))
         .flex()
         .items_center()
         .gap(px(12.0))
-        .rounded(theme::RADIUS_MD)
-        .px(px(8.0))
+        .rounded(px(14.0))
+        .px(px(10.0))
         .py(px(8.0))
         .relative()
         .children(tentacle_gpui_kit::bench::probe(format!("wt.invite.{}", user.id)))
@@ -205,7 +177,7 @@ fn user_row(candidate: &InviteCandidate, selected: bool, cx: &mut Context<RoomMo
             row.cursor_pointer()
                 .hover(|style| style.bg(theme::palette().fill_subtle))
         })
-        .child(rows::avatar(&face, status, 36.0).when(invited, |avatar| avatar.opacity(0.5)))
+        .child(rows::portrait(&face, 38.0, online).when(invited || !user.is_online, |face| face.opacity(0.5)))
         .child(
             div()
                 .min_w_0()
@@ -224,15 +196,15 @@ fn user_row(candidate: &InviteCandidate, selected: bool, cx: &mut Context<RoomMo
             row.child(div().mr(px(4.0)).child(tentacle_gpui_kit::components::check(selected)))
         })
         .when(!invited, |row| {
-            row.on_click(cx.listener(move |modal, _, _, cx| toggle(modal, &user, cx)))
+            row.on_click(cx.listener(move |sheet, _, _, cx| toggle(sheet, &user, cx)))
         })
 }
 
 /// Une pastille de la sélection (`btn btn-sm btn-accent`) : avatar de 24, nom, croix.
-fn chip(modal: &RoomModal, user: &InvitableUser, cx: &mut Context<RoomModal>) -> impl gpui::IntoElement {
+fn chip(sheet: &InviteSheet, user: &InvitableUser, cx: &mut Context<InviteSheet>) -> impl gpui::IntoElement {
     let p = theme::palette();
     // Le visage de la liste (photo comprise) ; l'initiale si la recherche l'a sortie de la liste.
-    let face = modal
+    let face = sheet
         .candidates
         .get()
         .and_then(|list| list.iter().find(|candidate| candidate.user.id == user.id))
@@ -253,40 +225,40 @@ fn chip(modal: &RoomModal, user: &InvitableUser, cx: &mut Context<RoomModal>) ->
         .font_weight(FontWeight::MEDIUM)
         .text_color(p.text_primary)
         .tooltip(tip(t!("watchTogether:removeSelection", name = user.name.clone())))
-        .child(rows::avatar(&face, "none", 24.0))
+        .child(rows::portrait(&face, 24.0, None))
         .child(user.name.clone())
         .child(icon(Icon::X, px(14.0), p.text_tertiary))
-        .on_click(cx.listener(move |modal, _, _, cx| toggle(modal, &removed, cx)))
+        .on_click(cx.listener(move |sheet, _, _, cx| toggle(sheet, &removed, cx)))
 }
 
-fn toggle(modal: &mut RoomModal, user: &InvitableUser, cx: &mut Context<RoomModal>) {
-    match modal.selected.iter().position(|chosen| chosen.id == user.id) {
+fn toggle(sheet: &mut InviteSheet, user: &InvitableUser, cx: &mut Context<InviteSheet>) {
+    match sheet.selected.iter().position(|chosen| chosen.id == user.id) {
         Some(index) => {
-            modal.selected.remove(index);
+            sheet.selected.remove(index);
         }
-        None => modal.selected.push(user.clone()),
+        None => sheet.selected.push(user.clone()),
     }
     cx.notify();
 }
 
 /// Les invitations partent ; l'avis « N invitations envoyées », puis la salle.
-fn send(modal: &mut RoomModal, cx: &mut Context<RoomModal>) {
-    if modal.selected.is_empty() || modal.sending {
+fn send(sheet: &mut InviteSheet, cx: &mut Context<InviteSheet>) {
+    if sheet.selected.is_empty() || sheet.sending {
         return;
     }
-    modal.sending = true;
-    let users = modal.selected.clone();
+    sheet.sending = true;
+    let users = sheet.selected.clone();
     let client = engine::client(cx);
-    cx.spawn(async move |modal, cx| {
+    cx.spawn(async move |sheet, cx| {
         let answer = client.ask(WatchTogetherIntent::SessionInvite { users }).await;
-        let _ = modal.update(cx, |modal, cx| {
-            modal.sending = false;
+        let _ = sheet.update(cx, |sheet, cx| {
+            sheet.sending = false;
             match answer {
                 Ok(WatchTogetherAnswer::SessionInvite(count)) => {
                     toast::show(cx, t!("watchTogether:invitesSent", count = count));
-                    modal.selected.clear();
-                    modal.view = View::Room { fresh: false };
-                    modal.seat.update(cx, |seat, cx| seat.refresh(cx));
+                    sheet.selected.clear();
+                    sheet.seat.update(cx, |seat, cx| seat.refresh(cx));
+                    modal::close(cx);
                 }
                 _ => toast::show(cx, i18n::tr("watchTogether:errorGeneric")),
             }

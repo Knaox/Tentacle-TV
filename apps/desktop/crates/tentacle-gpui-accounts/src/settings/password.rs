@@ -136,3 +136,21 @@ impl Render for PasswordForm {
 pub fn password_form(window: &mut Window, cx: &mut gpui::App) -> gpui::Entity<PasswordForm> {
     cx.new(|cx| PasswordForm::new(window, cx))
 }
+
+impl super::page::SettingsPage {
+    /// « Changer » à droite de la ligne ; ouvert, les champs dessous.
+    pub(super) fn password_row(&self, cx: &mut Context<Self>) -> (Option<gpui::AnyElement>, Option<gpui::AnyElement>) {
+        const FOLD: &str = "password";
+        let open = self.open_folds.contains(FOLD);
+        let label = if open {
+            t!("mueSettings:security.hide")
+        } else {
+            t!("mueSettings:security.change")
+        };
+        let button = Button::new("settings.password", label)
+            .size(ButtonSize::Small)
+            .on_click(self.fold_click(FOLD.to_owned(), cx));
+        let fields = open.then(|| div().pb(px(14.0)).child(self.password.clone()).into_any_element());
+        (Some(button.into_any_element()), fields)
+    }
+}

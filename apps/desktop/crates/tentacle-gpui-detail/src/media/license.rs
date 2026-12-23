@@ -4,6 +4,7 @@
 //!
 //! Écarts : ni le badge de la licence (une image d'un site tiers), ni l'icône « Scales » (absente du
 //! kit) devant le titre.
+use crate::media::section::framed;
 use gpui::{Div, SharedString, div, prelude::*, px};
 use tentacle_client::{FicheView, LicenseCreator};
 use tentacle_gpui_kit::components::{eyebrow, panel_opaque as panel};
@@ -143,5 +144,5 @@ pub fn section(view: &FicheView) -> Option<Div> {
                 .text_color(p.text_quaternary)
                 .child(attribution.copyright_notice.clone()),
         );
-    Some(div().w_full().mt(px(24.0)).px(theme::ROW_GUTTER_DESKTOP).child(body))
+    Some(framed(body))
 }

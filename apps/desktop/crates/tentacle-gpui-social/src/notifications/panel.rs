@@ -1,36 +1,31 @@
-//! Le PANNEAU des notifications (`NotificationPanel.tsx` dans le `FloatingLayer` de la cloche) :
-//! 384 de large, `rounded-tile`, `--surface-dropdown`, `shadow-menu` ; un en-tête qui ne défile
-//! pas (titre, non lues, « Tout marquer comme lu », sélection, tout supprimer), puis les lignes par
-//! jour — « Aujourd'hui », « Plus tôt » — ou l'état vide.
+//! LE PANNEAU (`.pop`) : à droite de la colonne, son bas à celui de la fenêtre ; un en-tête qui ne défile pas
+//! (le titre, « Tout marquer lu », la sélection, tout supprimer), puis les lignes par jour. Vide, il le dit ;
+//! sans réponse du serveur, il le dit aussi, et propose de réessayer.
 use gpui::{
-    Anchor, AnyElement, Context, Div, FontWeight, InteractiveElement, IntoElement, ParentElement,
-    StatefulInteractiveElement, Styled, Window, div, point, prelude::FluentBuilder, px,
+    Anchor, AnyElement, Context, Div, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement,
+    Styled, Window, div, point, prelude::FluentBuilder, px,
 };
 use tentacle_client::{NotificationCenter, NotificationPeriod};
-use tentacle_gpui_kit::components::{self, ButtonVariant, skeleton};
+use tentacle_gpui_kit::components::{self, ButtonVariant, TitleSize, cap, skeleton};
 use tentacle_gpui_kit::engine::Loadable;
 use tentacle_gpui_kit::glass::{self, GlassSpec};
 use tentacle_gpui_kit::paint::frost::Grade;
 use tentacle_gpui_kit::theme;
-use tentacle_gpui_kit::{Icon, bench, icon, page, t};
+use tentacle_gpui_kit::{Icon, bench, page, t};
 
-use super::parts::{empty, tool};
+use super::parts::{empty, failed, tool};
 use super::{Bell, row};
 
-/// `w-[24rem]`.
-const WIDTH: f32 = 384.0;
-/// L'écart entre la colonne et le panneau.
-const GAP: f32 = 8.0;
+const WIDTH: f32 = 380.0;
+/// L'écart entre la colonne et le panneau, et sous lui.
+const GAP: f32 = 10.0;
+const BELOW: f32 = 12.0;
 
-pub fn render(bell: &mut Bell, _: &mut Window, cx: &mut Context<Bell>) -> AnyElement {
-    let Some(anchor) = bell.anchor else {
-        return div().into_any_element();
-    };
-    // Au pied de la colonne : il s'ouvre à sa droite et monte, son bas à la hauteur de sa ligne.
-    let bottom = anchor.bottom();
-    // Le calque borne le panneau à la fenêtre : seule la liste défile.
-    let max_height = (bottom - px(GAP)).max(px(160.0));
-    // Une surface de VERRE du kit (CEF : `lg-menu lg-menu-wide`, rayon du verre 22 — `--lg-radius-lg`).
+pub fn render(bell: &mut Bell, window: &mut Window, cx: &mut Context<Bell>) -> AnyElement {
+    let tall = window.viewport_size().height;
+    let bottom = tall - px(BELOW);
+    // Le panneau tient dans la fenêtre (84 % au plus) : seule la liste défile.
+    let max_height = (tall * 0.84).min(bottom - px(GAP));
     let content = glass::surface("notif.panel", GlassSpec::surface().radius(24.0))
         .w(px(WIDTH))
         .max_h(max_height)
@@ -66,37 +61,21 @@ fn header(bell: &Bell, cx: &mut Context<Bell>) -> Div {
     } else {
         t!("notifications:title")
     };
-    let titles = div()
-        .min_w_0()
-        .flex_1()
-        .child(
-            div()
-                .font_family(theme::FONT_DISPLAY)
-                .text_size(px(14.0))
-                .line_height(px(20.0))
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(p.text_primary)
-                .child(title),
-        )
-        .when(!bell.selecting && unread > 0, |titles| {
-            titles.child(
-                div()
-                    .text_size(px(12.0))
-                    .line_height(px(16.0))
-                    .text_color(p.text_tertiary)
-                    .child(t!("notifications:unreadCount", count = unread)),
-            )
-        });
     let row = div()
         .flex()
         .flex_none()
         .items_center()
-        .gap(px(8.0))
-        .px(px(16.0))
-        .py(px(12.0))
-        .border_b_1()
-        .border_color(p.border_subtle)
-        .child(titles);
+        .gap(px(4.0))
+        .pl(px(24.0))
+        .pr(px(16.0))
+        .pt(px(18.0))
+        .pb(px(8.0))
+        .child(
+            div()
+                .min_w_0()
+                .flex_1()
+                .child(components::title(title, TitleSize::D3).max_width(px(190.0))),
+        );
     if bell.selecting {
         let ids: Vec<String> = bell
             .center
@@ -181,71 +160,71 @@ fn header(bell: &Bell, cx: &mut Context<Bell>) -> Div {
     })
 }
 
-/// « Tout marquer comme lu » : `btn btn-sm btn-ghost text-accent`, l'icône des deux coches.
+/// « Tout marquer lu » : un mot, sans fond.
 fn mark_all(cx: &mut Context<Bell>) -> impl IntoElement {
-    let p = theme::palette();
     div()
         .id("notif-mark-all")
-        .h(px(32.0))
-        .px(px(13.0))
-        .flex()
+        .children(bench::probe("notif-mark-all"))
+        .px(px(8.0))
+        .py(px(5.0))
         .flex_none()
-        .items_center()
-        .gap(px(6.0))
         .rounded(theme::RADIUS_PILL)
-        .text_size(px(13.0))
-        .font_weight(FontWeight::SEMIBOLD)
-        .text_color(p.accent)
+        .text_size(px(14.5))
+        .line_height(px(20.0))
+        .text_color(theme::palette().text_tertiary)
         .cursor_pointer()
-        .hover(|style| style.bg(theme::palette().cta_ghost_bg_hover))
-        .child(icon(Icon::Checks, px(16.0), p.accent))
+        .hover(|style| style.text_color(theme::palette().text_primary))
         .child(t!("notifications:markAllRead"))
         .on_click(cx.listener(|bell, _, _, cx| bell.mark_all_read(cx)))
 }
 
 fn body(bell: &Bell, cx: &mut Context<Bell>) -> AnyElement {
     match bell.center.state() {
-        Loadable::Loading => div()
-            .p(px(16.0))
-            .child(skeleton("notif-wait", px(352.0), px(56.0), theme::RADIUS_LG))
+        Loadable::Ready(center) if center.empty => empty().into_any_element(),
+        Loadable::Failed(_) if bell.center.get().is_none() => div()
+            .child(failed())
+            .child(
+                div().pb(px(28.0)).flex().justify_center().child(
+                    components::Button::new("notif-retry", t!("common:retry"))
+                        .on_click(cx.listener(|bell, _, _, cx| bell.reload(cx))),
+                ),
+            )
             .into_any_element(),
-        Loadable::Ready(center) if !center.empty => list(bell, center, cx),
-        _ => empty().into_any_element(),
+        _ => match bell.center.get() {
+            Some(center) => list(bell, center, cx),
+            None => div()
+                .px(px(24.0))
+                .pt(px(8.0))
+                .pb(px(24.0))
+                .flex()
+                .flex_col()
+                .gap(px(20.0))
+                .children((0..3usize).map(|rank| skeleton(("notif-wait", rank), px(332.0), px(69.0), px(10.0))))
+                .into_any_element(),
+        },
     }
 }
 
 fn list(bell: &Bell, center: &NotificationCenter, cx: &mut Context<Bell>) -> AnyElement {
-    let p = theme::palette();
     let mut scroll = div()
         .id("notif-list")
         .min_h_0()
         .flex_1()
         .overflow_y_scroll()
-        .px(px(8.0))
-        .pb(px(8.0));
+        .px(px(16.0))
+        .pb(px(16.0));
     for group in &center.groups {
         let label = match group.period {
             NotificationPeriod::Today => t!("notifications:groupToday"),
             _ => t!("notifications:groupEarlier"),
         };
-        scroll = scroll.child(
-            div()
-                .px(px(8.0))
-                .pb(px(4.0))
-                .pt(px(12.0))
-                .text_size(px(11.0))
-                .line_height(px(16.0))
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(p.text_quaternary)
-                .child(label.to_uppercase()),
-        );
-        let rows = group
-            .rows
-            .iter()
-            .fold(div().flex().flex_col().gap(px(2.0)), |rows, line| {
-                rows.child(row::render(bell, line, cx))
-            });
-        scroll = scroll.child(rows);
+        // Un seul jour : son nom n'apprend rien.
+        if center.groups.len() > 1 {
+            scroll = scroll.child(cap(label).px(px(8.0)).pt(px(10.0)).pb(px(2.0)));
+        }
+        for line in &group.rows {
+            scroll = scroll.child(row::render(bell, line, cx));
+        }
     }
     scroll.into_any_element()
 }

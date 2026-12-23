@@ -7,7 +7,7 @@ use gpui::{Context, Div, ParentElement, SharedString, Styled, div, prelude::*, p
 use tentacle_client::{
     AccountsAnswer, AccountsIntent, AdminPairedDevice, ApproveCodeAnswer, ApproveCodeIntent, Client,
 };
-use tentacle_gpui_kit::components::{Button, ButtonVariant, ConfirmSpec, confirm_dialog, modal};
+use tentacle_gpui_kit::components::{Button, ButtonVariant, ConfirmSpec, TitleSize, confirm_dialog, modal, title};
 use tentacle_gpui_kit::engine::{self, Loadable, Refused};
 use tentacle_gpui_kit::{Icon, icon, t, theme};
 
@@ -80,8 +80,8 @@ impl PairPage {
             .items_center()
             .justify_between()
             .gap(px(12.0))
-            .rounded(theme::RADIUS_XL)
-            .bg(p.surface_2)
+            .rounded(px(15.0))
+            .bg(p.fill_subtle)
             .p(px(16.0))
             .child(
                 div()
@@ -137,13 +137,7 @@ impl PairPage {
                     .flex()
                     .items_center()
                     .gap(px(10.0))
-                    .child(
-                        div()
-                            .text_size(px(18.0))
-                            .font_weight(theme::WEIGHT_SEMIBOLD)
-                            .text_color(p.text_primary)
-                            .child(t!("admin:pairedDevices")),
-                    )
+                    .child(title(t!("admin:pairedDevices"), TitleSize::D3))
                     .child(
                         div()
                             .min_w(px(24.0))
@@ -185,8 +179,7 @@ impl PairPage {
         });
         Some(
             tentacle_gpui_kit::components::panel()
-                .mb(px(32.0))
-                .p(px(24.0))
+                .p(px(22.0))
                 .child(head)
                 .children(body),
         )

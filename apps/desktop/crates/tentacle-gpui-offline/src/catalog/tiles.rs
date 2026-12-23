@@ -5,6 +5,7 @@
 use gpui::{AnyElement, App, ClickEvent, Div, SharedString, Stateful, Window, div, prelude::*, px, size};
 use tentacle_gpui_kit::cards::frame::{self, FrameSpec, card_frame};
 use tentacle_gpui_kit::images::{ImageBox, Placeholder, image_id};
+use tentacle_gpui_kit::ribbon::{Ribbon, RibbonLook, RibbonSource};
 use tentacle_gpui_kit::theme;
 
 type Click = Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>;
@@ -12,6 +13,7 @@ type Click = Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>;
 /// Une tuile : son image (ou son titre en repli), sa légende, son survol.
 pub struct Tile {
     pub key: SharedString,
+    pub item_id: String,
     pub image: Option<String>,
     pub title: String,
     pub subtitle: Option<String>,
@@ -35,26 +37,6 @@ fn fallback(title: &str) -> Div {
         .child(title.to_owned())
 }
 
-/// La barre de progression commune (bas de l'image, `--accent`).
-fn progress_bar(ratio: f32) -> Div {
-    let p = theme::palette();
-    div()
-        .absolute()
-        .left(px(10.0))
-        .right(px(10.0))
-        .bottom(px(10.0))
-        .h(px(4.0))
-        .rounded(theme::RADIUS_PILL)
-        .bg(p.fill_strong)
-        .child(
-            div()
-                .h_full()
-                .w(gpui::relative(ratio))
-                .rounded(theme::RADIUS_PILL)
-                .bg(p.accent),
-        )
-}
-
 /// La coche « vu » en haut à droite (`CardStatusMarkers`).
 fn watched_mark() -> Div {
     let p = theme::palette();
@@ -75,7 +57,8 @@ fn watched_mark() -> Div {
         ))
 }
 
-/// Une tuile de largeur `width`, au rapport `ratio` (hauteur / largeur), survolée ou non.
+/// Une tuile de largeur `width`, au rapport `ratio` (hauteur / largeur), survolée ou non ; `halo` : le
+/// signe de l'affiche d'où l'on revient.
 pub fn tile(
     tile: Tile,
     width: f32,
@@ -83,9 +66,16 @@ pub fn tile(
     hovered: bool,
     on_hover: impl Fn(bool, &mut Window, &mut App) + 'static,
     on_click: Click,
+    halo: Option<AnyElement>,
 ) -> Stateful<Div> {
     let p = theme::palette();
     let height = width * ratio;
+    // La part vue, dans les couleurs du titre.
+    let seen = (tile.progress).map(|part| {
+        Ribbon::new(RibbonSource::new(&tile.item_id, tile.image.as_deref()))
+            .look(RibbonLook::Thin)
+            .progress(part)
+    });
     let image: AnyElement = match tile.image {
         Some(url) => ImageBox::new(image_id(format!("offline-art-{}", tile.key)), Some(url))
             .display_size(size(px(width), px(height)))
@@ -95,9 +85,6 @@ pub fn tile(
         None => fallback(&tile.title).into_any_element(),
     };
     let mut layers = vec![image];
-    if let Some(ratio) = tile.progress {
-        layers.push(progress_bar(ratio).into_any_element());
-    }
     if tile.watched {
         layers.push(watched_mark().into_any_element());
     }
@@ -120,7 +107,16 @@ pub fn tile(
         .on_hover(move |hovered, window, cx| on_hover(*hovered, window, cx))
         .on_click(on_click)
         // `card_frame` est posé en ABSOLU : sa boîte de repos tient la place de l'image.
-        .child(div().relative().w(px(width)).h(px(height)).flex_none().child(frame))
+        .child(
+            div()
+                .relative()
+                .w(px(width))
+                .h(px(height))
+                .flex_none()
+                .child(frame)
+                .children(halo),
+        )
+        .children(seen)
         .child(
             div()
                 .flex()

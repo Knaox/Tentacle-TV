@@ -1,28 +1,43 @@
-//! LA LIGNE D'ÉPISODE — `EpisodeRow.tsx` : le numéro en chiffres à chasse fixe, la vignette 16:9 et
-//! sa jauge, le titre et ses états en MOTS (la coche « vu », « Épisode actuel »), le résumé sur deux
-//! lignes, la durée, la date, la qualité, « Sur cet appareil ». La ligne entière lit ; au survol,
-//! « Retirer de l'appareil » et la bascule « vu » (`episode_actions`).
-use gpui::{Context, Div, SharedString, Stateful, div, prelude::*, px, size};
+//! UNE LIGNE D'ÉPISODE (`.ep`) : la grande vignette, le numéro à la couleur vive, le titre en D2, le
+//! résumé, puis la durée, la date, ce qu'il reste, « Sur cet appareil ». La ligne entière lit ; à droite,
+//! ses gestes (`episode_actions`).
+use gpui::{Context, Div, SharedString, Stateful, Window, div, prelude::*, px, size};
 use tentacle_client::FicheCard;
+use tentacle_gpui_kit::components::{TitleSize, Tone, check, tag, title};
 use tentacle_gpui_kit::images::ImageBox;
-use tentacle_gpui_kit::theme::{self, ThemeMode};
-use tentacle_gpui_kit::{Icon, bench, i18n, icon, route, t};
+use tentacle_gpui_kit::theme::{self, FONT_TITLE, WEIGHT_650, WEIGHT_BOLD};
+use tentacle_gpui_kit::{bench, comeback, i18n, route, t};
 
 use super::MediaPage;
-use crate::text::{Face, tracked, tracked_lines};
+use super::facts::duration;
+use super::geometry::Geometry;
+use crate::text::{Face, tracked_lines};
 
-/// La vignette : `sm:w-44`, 16:9, `rounded-card`.
-pub const THUMB: (f32, f32) = (176.0, 99.0);
-/// `max-w-[68ch]` à 13 px (mesuré sur la référence : 566,5).
-const OVERVIEW_WIDTH: f32 = 566.5;
+/// Les cotes d'une ligne : elles ont toutes la même hauteur (`episode_list`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Shape {
+    pub thumb: (f32, f32),
+    pub row: f32,
+}
 
-/// `.card-caption` : le tertiaire, le secondaire en clair.
-fn caption() -> gpui::Rgba {
-    let p = theme::palette();
-    if theme::mode() == ThemeMode::Light {
-        p.text_secondary
-    } else {
-        p.text_tertiary
+const PAD: f32 = 14.0;
+const GAP: f32 = 26.0;
+/// La place des gestes, à droite.
+const GESTURES: f32 = 162.0;
+
+impl Shape {
+    pub fn of(geometry: &Geometry) -> Self {
+        let width = if geometry.narrow() { 220.0 } else { 300.0 };
+        let height = (width * 9.0 / 16.0_f32).round();
+        Self {
+            thumb: (width, height),
+            row: height + 2.0 * PAD,
+        }
+    }
+
+    /// Ce qui reste au texte.
+    fn text(&self, geometry: &Geometry) -> f32 {
+        (geometry.content() - self.thumb.0 - 2.0 * GAP - GESTURES).max(120.0)
     }
 }
 
@@ -40,209 +55,134 @@ fn short_date(iso: &str) -> Option<String> {
     })
 }
 
-/// Une puce de qualité posée sur la PAGE : le remplissage neutre du thème (`[&_.lg-meta]:!bg-fill-soft`).
-fn page_chip(label: &str) -> Div {
-    let p = theme::palette();
-    let face = Face::text(10.0, 10.0, theme::WEIGHT_SEMIBOLD, 0.8, p.text_secondary);
-    div()
-        .flex()
-        .flex_none()
-        .items_center()
-        .h(px(18.0))
-        .px(px(6.0))
-        .rounded(theme::RADIUS_SM)
-        .bg(p.fill_soft)
-        .child(tracked(&label.to_uppercase(), face))
+/// Les minutes qui restent d'un épisode entamé.
+fn left(episode: &FicheCard) -> Option<u32> {
+    let minutes = episode.runtime_minutes.filter(|minutes| *minutes > 0.0)?;
+    (!episode.watched && episode.progress_percent >= 1.0).then(|| {
+        (minutes * (1.0 - episode.progress_percent.min(100.0) / 100.0))
+            .ceil()
+            .max(1.0) as u32
+    })
 }
 
 /// Une ligne ; `selected` : en mode sélection, la case (cochée ou non) — le clic coche au lieu de lire ;
-/// `kept` : le fichier gardé sur l'appareil, s'il y en a un (la pastille, « Retirer de l'appareil ») ;
-/// `in_flight` : l'épisode est en route vers l'appareil (sa pastille « Téléchargement », K-3).
+/// `kept` : le fichier gardé sur l'appareil ; `in_flight` : l'épisode est en route vers lui (K-3).
 pub fn row(
+    page: &MediaPage,
     episode: &FicheCard,
-    current: bool,
-    selected: Option<bool>,
+    (current, selected): (bool, Option<bool>),
     (kept, in_flight): (Option<i64>, bool),
-    cx: &mut Context<MediaPage>,
+    geometry: &Geometry,
+    (window, cx): (&Window, &mut Context<MediaPage>),
 ) -> Stateful<Div> {
     let p = theme::palette();
     let id = SharedString::from(format!("detail.episode.{}", episode.id));
-    let group = SharedString::from(format!("episode-{}", episode.id));
-    let played = episode.watched;
-    // La part vue, sur la vignette — jamais sous 1 %, jamais sur un épisode vu.
-    let ratio =
-        (!played && episode.progress_percent >= 1.0).then(|| (episode.progress_percent.min(100.0) / 100.0) as f32);
-    let number = episode
-        .index_number
-        .map_or_else(|| "·".to_owned(), |number| format!("{number}"));
+    let shape = Shape::of(geometry);
+    let (width, height) = shape.thumb;
+    let room = shape.text(geometry);
+    let radius = px(13.0);
     let thumb = div()
         .relative()
         .flex_none()
-        .w(px(THUMB.0))
-        .h(px(THUMB.1))
-        .rounded(theme::RADIUS_LG)
+        .w(px(width))
+        .h(px(height))
+        .rounded(radius)
         .bg(p.surface_2)
         .child(
             ImageBox::new(
                 SharedString::from(format!("episode-thumb-{}", episode.id)),
                 episode.image_url.clone(),
             )
-            .display_size(size(px(THUMB.0), px(THUMB.1)))
-            .rounded(theme::RADIUS_LG),
+            .display_size(size(px(width), px(height)))
+            .rounded(radius),
         )
-        .children(ratio.map(|ratio| {
-            // `.gauge` : 4 de haut, sur son voile (`rgba(11, 11, 12, 0.62)`), au dégradé de jauge.
-            div()
-                .absolute()
-                .left(px(8.0))
-                .right(px(8.0))
-                .bottom(px(8.0))
-                .h(px(4.0))
-                .rounded(px(2.0))
-                .bg(theme::hex_alpha(0x0B0B0C, 0.62))
-                .child(
-                    div()
-                        .h_full()
-                        .w(gpui::relative(ratio))
-                        .rounded(px(2.0))
-                        .bg(theme::gauge_gradient()),
-                )
-        }));
-    let title_line = div()
+        .children(comeback::halo(&episode.id, radius, cx));
+    let scale = theme::title(TitleSize::D2, window);
+    let number = episode.index_number.map(|number| format!("{number}"));
+    let number_width = number.as_ref().map_or(0.0, |number| 22.0 * number.len() as f32 + 14.0);
+    let heading = div()
         .flex()
-        .flex_wrap()
-        .items_center()
-        .gap_x(px(10.0))
-        .gap_y(px(4.0))
+        .items_end()
+        .gap(px(14.0))
+        .children(number.map(|number| {
+            div()
+                .flex_none()
+                .font_family(FONT_TITLE)
+                .font_weight(WEIGHT_BOLD)
+                .text_size(scale.size * 0.88)
+                .line_height(scale.line_height)
+                .text_color(p.accent)
+                .child(number)
+        }))
         .child(
             div()
                 .min_w_0()
-                // `text-[15px] leading-snug`.
-                .text_size(px(15.0))
-                .line_height(px(20.625))
-                .font_weight(if current {
-                    theme::WEIGHT_BOLD
-                } else {
-                    theme::WEIGHT_SEMIBOLD
-                })
                 .text_color(p.text_primary)
-                .child(episode.name.clone()),
-        )
-        .when(played, |line| {
-            line.child(icon(Icon::CheckCircleFill, px(16.0), p.accent))
-        })
-        .when(current, |line| {
-            // `.chip.chip-accent`.
-            line.child(
-                div()
-                    .flex()
-                    .flex_none()
-                    .items_center()
-                    .h(px(24.0))
-                    .px(px(8.0))
-                    .rounded(theme::RADIUS_SM)
-                    .bg(p.accent_soft)
-                    .text_size(px(12.0))
-                    .line_height(px(12.0))
-                    .font_weight(theme::WEIGHT_SEMIBOLD)
-                    .text_color(p.accent)
-                    .child(i18n::tr("common:currentEpisode")),
-            )
-        })
-        .when(kept.is_some(), |line| line.child(super::episode_actions::device_chip()))
-        .when(kept.is_none() && in_flight, |line| {
-            line.child(super::episode_actions::in_flight_chip())
-        });
-    let runtime = episode
-        .runtime_minutes
-        .filter(|minutes| *minutes > 0.0)
-        .map(|minutes| t!("common:minutesShort", count = minutes));
+                .child(title(episode.name.clone(), TitleSize::D2).max_width(px((room - number_width).max(80.0)))),
+        );
+    let overview = (episode.overview.clone().filter(|text| !text.is_empty())).map(|overview| {
+        let face = Face::text(15.0, 22.5, theme::WEIGHT_NORMAL, 0.0, p.text_secondary);
+        tracked_lines(&overview, face, room.min(577.0), 2).mt(px(6.0))
+    });
     let date = episode.premiere_date.as_deref().and_then(short_date);
+    let remaining = left(episode).map(|minutes| {
+        div()
+            .font_weight(WEIGHT_650)
+            .text_color(p.accent)
+            .child(t!("mueDetail:episodeLeft", count = minutes))
+    });
+    let state = if kept.is_some() {
+        Some(tag(i18n::tr("cards:status.onDevice"), Tone::Success))
+    } else {
+        in_flight.then(|| tag(i18n::tr("downloads:statusDownloading"), Tone::Neutral))
+    };
     let meta = div()
-        .mt(px(6.0))
+        .mt(px(10.0))
+        .h(px(22.0))
+        .overflow_hidden()
         .flex()
         .flex_wrap()
         .items_center()
-        .gap_x(px(8.0))
-        .gap_y(px(4.0))
-        .text_size(px(12.0))
-        .line_height(px(16.0))
-        .text_color(caption())
-        .children(runtime)
+        .gap_x(px(14.0))
+        .text_size(px(15.0))
+        .line_height(px(22.0))
+        .text_color(p.text_tertiary)
+        .children(episode.runtime_minutes.filter(|minutes| *minutes > 0.0).map(duration))
         .children(date)
-        .children(episode.chips.iter().map(|chip| page_chip(&chip.text)))
-        .children(episode.languages.as_ref().map(|languages| page_chip(&languages.text)));
-    let info = div()
-        .flex_1()
-        .min_w_0()
-        .py(px(2.0))
-        .child(title_line)
-        .children(
-            episode
-                .overview
-                .clone()
-                .filter(|text| !text.is_empty())
-                .map(|overview| {
-                    // `mt-1 line-clamp-2 max-w-[68ch] text-[13px] leading-relaxed`, coupé aux mots comme le web.
-                    let face = Face::text(13.0, 21.125, theme::WEIGHT_NORMAL, 0.0, caption());
-                    tracked_lines(&overview, face, OVERVIEW_WIDTH, 2).mt(px(4.0))
-                }),
-        )
-        .child(meta);
-    // Au survol : « Retirer de l'appareil » (gardé seulement) puis la bascule « vu » (`episode_actions`).
-    let actions = super::episode_actions::hover_actions(episode, group.clone(), kept, cx);
+        .children(current.then(|| tag(i18n::tr("common:currentEpisode"), Tone::Key)))
+        .children(state)
+        .children(remaining)
+        .children(episode.chips.iter().map(|chip| tag(chip.text.clone(), Tone::Neutral)))
+        .children((episode.languages.as_ref()).map(|languages| tag(languages.text.clone(), Tone::Neutral)));
+    let gestures = (selected.is_none()).then(|| super::episode_actions::gestures(page, episode, (kept, in_flight), cx));
     let target = format!("/watch/{}", episode.id);
     div()
         .id(id.clone())
-        .group(group)
         .relative()
         .children(bench::probe(id))
+        .h(px(shape.row))
+        .w_full()
+        .p(px(PAD))
         .flex()
         .items_center()
-        .gap(px(16.0))
-        // `rounded-tile p-2.5`.
-        .rounded(px(16.0))
-        .p(px(10.0))
+        .gap(px(GAP))
+        .rounded(px(20.0))
         .cursor_pointer()
-        .map(|row| {
-            // Cochée en sélection : la teinte d'accent et son filet (`bg-accent-soft`, anneau 1,5).
-            if selected == Some(true) {
-                row.bg(p.accent_soft).border_1().border_color(p.accent)
-            } else if current {
-                row.bg(p.surface_2)
-            } else {
-                row.hover(|style| style.bg(p.surface_2))
-            }
+        .map(|row| match (selected, current) {
+            (Some(true), _) => row.bg(p.accent_soft),
+            (_, true) => row.bg(p.fill_faint).hover(|style| style.bg(p.fill_subtle)),
+            _ => row.hover(|style| style.bg(p.fill_subtle)),
         })
-        .child(
-            div()
-                .flex()
-                .flex_none()
-                .justify_center()
-                .w(px(24.0))
-                .child(match selected {
-                    Some(on) => tentacle_gpui_kit::components::check(on).into_any_element(),
-                    None => div()
-                        .font_family(theme::FONT_DISPLAY)
-                        .text_size(px(15.0))
-                        .line_height(px(15.0))
-                        .font_weight(theme::WEIGHT_SEMIBOLD)
-                        .text_color(p.text_tertiary)
-                        .child(number)
-                        .into_any_element(),
-                }),
-        )
+        .children(selected.map(check))
         .child(thumb)
-        .child(info)
-        // Hors ligne aussi : le moteur tient « vu » sur l'appareil et le rejoue au retour (J-5).
-        .children(selected.is_none().then_some(actions))
+        .child(div().flex_1().min_w_0().child(heading).children(overview).child(meta))
+        .children(gestures)
         .map(|row| match selected {
-            // En sélection, le clic coche (`onToggleSelect`).
+            // En sélection, le clic coche.
             Some(_) => {
                 let id = episode.id.clone();
                 row.on_click(cx.listener(move |page, _, _, cx| page.toggle_selected(&id, cx)))
             }
-            // La ligne entière lit (`lecteur/CONTRAT.md` § 2).
             None => row.on_click(move |_, _, cx| route::navigate(target.as_str(), cx)),
         })
 }
@@ -252,7 +192,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn la_date_d_un_episode() {
+    fn the_date_of_an_episode() {
         // La langue du banc est le français.
         assert_eq!(
             short_date("2009-03-08T00:00:00.0000000Z").as_deref(),

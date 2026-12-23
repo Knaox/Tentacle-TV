@@ -123,4 +123,8 @@ export default {
   updatePercent: "{{progress}}%",
   updateProgressLabel: "Download progress",
   updateRetry: "Try again",
+
+  // The desktop panel when the server did not answer.
+  failedTitle: "Notifications unavailable",
+  failedHint: "The server did not answer. Try again in a moment.",
 } as const;

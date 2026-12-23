@@ -4,15 +4,15 @@
 //! l'hôte, une collection, un compte sans droit de créer : rien. La décision se lit dans la séance du
 //! moteur (`WtSessionView`) ; le GESTE est à la zone de Watch Together (`ensemble`), par son action
 //! nommée `watch_together::DetailAction { item_id }` — sans elle, le panneau Watch Together de la barre.
-use gpui::{Context, Div, Stateful, Subscription, prelude::*};
+use gpui::{Context, Subscription};
 use serde_json::json;
 use tentacle_client::{Client, Event, FicheView, Refused, WatchTogetherAnswer, WatchTogetherIntent, WtSessionView};
 use tentacle_gpui_kit::bar::{self, BarAction};
-use tentacle_gpui_kit::components::tip;
+use tentacle_gpui_kit::components::Button;
 use tentacle_gpui_kit::engine::{self, Resource};
 use tentacle_gpui_kit::{Icon, i18n};
 
-use super::actions::capsule_button;
+use super::actions::wide;
 use super::{MediaPage, state};
 
 pub struct TogetherState {
@@ -55,8 +55,8 @@ impl MediaPage {
     }
 }
 
-/// Le bouton de la capsule, s'il a un sens (`useWtDetailAction` rend `null` sinon).
-pub fn button(page: &MediaPage, view: &FicheView) -> Option<Stateful<Div>> {
+/// Le bouton, s'il a un sens (`useWtDetailAction` rend `null` sinon).
+pub fn button(page: &MediaPage, view: &FicheView) -> Option<Button> {
     let session = page.together.view.get().cloned().flatten()?;
     if view.kind == "BoxSet" || !session.may_create || (session.is_in_group && !session.is_host) {
         return None;
@@ -70,17 +70,15 @@ pub fn button(page: &MediaPage, view: &FicheView) -> Option<Stateful<Div>> {
     });
     let item_id = view.id.clone();
     Some(
-        capsule_button("detail.together", Icon::UsersThree, session.is_in_group, 40.0)
-            .tooltip(tip(label))
-            .on_click(move |_, window, cx| {
-                cx.stop_propagation();
-                match cx.build_action("watch_together::DetailAction", Some(json!({ "item_id": item_id }))) {
-                    // Envoyée APRÈS le clic : sinon la propagation repart (piège relevé par `accueil`).
-                    Ok(action) => cx.defer(move |cx| cx.dispatch_action(action.as_ref())),
-                    Err(_) => {
-                        bar::run(BarAction::WatchTogether, None, window, cx);
-                    }
+        wide("detail.together", Icon::UsersThree, label).on_click(move |_, window, cx| {
+            cx.stop_propagation();
+            match cx.build_action("watch_together::DetailAction", Some(json!({ "item_id": item_id }))) {
+                // Envoyée APRÈS le clic : sinon la propagation repart (piège relevé par `accueil`).
+                Ok(action) => cx.defer(move |cx| cx.dispatch_action(action.as_ref())),
+                Err(_) => {
+                    bar::run(BarAction::WatchTogether, None, window, cx);
                 }
-            }),
+            }
+        }),
     )
 }

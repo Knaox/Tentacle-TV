@@ -225,4 +225,23 @@ export default {
   // Réactions et GIF au-delà du débit : retenus, ils partent au rythme du serveur (06/12).
   chatHeld: "{{count}} envoi en attente, il part dans un instant",
   chatHeld_other: "{{count}} envois en attente, ils partent dans un instant",
+
+  // La salle et ses fauteuils (bureau, page « Watch Together »).
+  hallTitle: "Regardez ensemble",
+  hallHint: "Tout ce que vous lancez se lit chez chacun, au même instant. La salle s'éclaire aux couleurs du film.",
+  hallElsewhereHint: "Rejoignez-le d'ici : cet appareil s'ajoute au groupe, l'autre y reste.",
+  hallNoProgram: "Rien au programme",
+  hallStart: "Lancer pour tous",
+  hallRejoin: "Rejoindre la lecture",
+  hallChange: "Changer de film",
+  hallChoose: "Choisir un film",
+  hallLeave: "Quitter",
+  seatReady: "En place",
+  seatArriving: "Arrive…",
+  seatLoading: "Charge…",
+  seatCantPlay: "Lecture impossible",
+  seatInvited: "Invitation envoyée",
+  seatFree: "Une place libre",
+  chatInGroup: "{{count}} dans le groupe",
+  chatInGroup_other: "{{count}} dans le groupe",
 } as const;

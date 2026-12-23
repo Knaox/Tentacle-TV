@@ -1,18 +1,37 @@
-//! Les deux AVIS en pilule du bas de l'écran (`ElsewhereNotice.tsx`, `GroupPlaybackPill.tsx`), qui
-//! ne se croisent jamais : « Groupe en cours sur un autre appareil — Rejoindre ici » (cet appareil
-//! HORS de la salle du compte ; masquable pour ce groupe) et « Lecture de groupe en cours —
-//! Rejoindre » (cet appareil DANS la salle, une lecture réellement en cours, hors de sa page de
-//! lecture). Jamais sur un lecteur. L'habit : `.ui-toast` en pilule (`--surface-3`, ombre de menu,
-//! 14 / 500). Écart : l'entrée et la sortie (montée de 16, fondu) ne sont pas jouées.
+//! Les deux AVIS en capsule du bas de l'écran, qui ne se croisent jamais : « Groupe en cours sur un autre
+//! appareil — Rejoindre ici » (masquable pour ce groupe) et « Lecture de groupe en cours — Rejoindre » (une
+//! lecture réellement en cours, hors de sa page de lecture). Jamais sur un lecteur, ni dans la salle.
 use gpui::{AnyElement, App, Context, IntoElement, ParentElement, Styled, Window, div, prelude::*, px};
 use tentacle_client::{WatchTogetherIntent, WtSessionView};
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, IconButton};
-use tentacle_gpui_kit::{Icon, i18n, icon, route, t, theme};
+use tentacle_gpui_kit::glass::{self, GlassSpec, GlassSurface};
+use tentacle_gpui_kit::paint::frost::Grade;
+use tentacle_gpui_kit::{Icon, icon, route, t, theme};
 
 use super::Seat;
+use super::page::label_text;
+
+/// La capsule d'un avis du bas : la matière des plaques, son texte, ses gestes à droite.
+pub(super) fn capsule(id: &'static str) -> GlassSurface {
+    glass::surface(id, GlassSpec::surface().radius(26.0))
+        .occlude()
+        .relative()
+        .max_w(px(640.0))
+        .min_h(px(52.0))
+        .flex()
+        .items_center()
+        .gap(px(12.0))
+        .pl(px(20.0))
+        .pr(px(8.0))
+        .py(px(8.0))
+        .plate(px(26.0), Grade::Deep)
+        .shadow(theme::shadow_dropdown())
+        .text_color(theme::palette().text_primary)
+        .text_size(px(15.0))
+        .font_weight(theme::WEIGHT_SEMIBOLD)
+}
 
 fn pill(children: Vec<AnyElement>) -> AnyElement {
-    let p = theme::palette();
     div()
         .absolute()
         .bottom(px(20.0))
@@ -20,24 +39,7 @@ fn pill(children: Vec<AnyElement>) -> AnyElement {
         .right_0()
         .flex()
         .justify_center()
-        .child(
-            div()
-                .occlude()
-                .max_w(px(640.0))
-                .flex()
-                .items_center()
-                .gap(px(10.0))
-                .pl(px(16.0))
-                .pr(px(8.0))
-                .py(px(8.0))
-                .rounded(theme::RADIUS_PILL)
-                .bg(p.surface_3)
-                .shadow(theme::shadow_dropdown())
-                .text_color(p.text_primary)
-                .text_size(px(14.0))
-                .font_weight(theme::WEIGHT_MEDIUM)
-                .children(children),
-        )
+        .child(capsule("wt-notice").children(children))
         .into_any_element()
 }
 
@@ -47,24 +49,13 @@ fn elsewhere(view: &WtSessionView, seat: &Seat, cx: &mut Context<Seat>) -> Optio
         return None;
     }
     let label = view.elsewhere_label.as_ref()?;
-    let params: Vec<(&str, String)> = label
-        .params
-        .iter()
-        .flatten()
-        .map(|(name, value)| (*name, value.as_str().map_or_else(|| value.to_string(), str::to_owned)))
-        .collect();
     let p = theme::palette();
     let group = place.group_id.clone();
     Some(pill(vec![
         icon(Icon::UsersThree, px(18.0), p.accent).into_any_element(),
-        div()
-            .min_w_0()
-            .truncate()
-            // Le moteur rend la clé SANS son espace (`WtLabel`, comme le crochet du web) : on la préfixe.
-            .child(i18n::tr_with(&format!("watchTogether:{}", label.key), &params))
-            .into_any_element(),
+        div().min_w_0().truncate().child(label_text(label)).into_any_element(),
         Button::new("wt-elsewhere-join", t!("watchTogether:elsewhereJoinHere"))
-            .variant(ButtonVariant::Solid)
+            .variant(ButtonVariant::Play)
             .size(ButtonSize::Small)
             .disabled(seat.busy)
             .on_click(cx.listener(|seat, _, _, cx| seat.ask(WatchTogetherIntent::SessionJoinHere, cx)))
@@ -112,7 +103,8 @@ impl Seat {
     /// L'avis du moment, ou rien (jamais sur un lecteur).
     pub(super) fn notice(&mut self, _: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
         let path = route::current(cx).path;
-        if path.starts_with("/watch/") {
+        // Ni sur un lecteur, ni dans la salle : elle dit déjà tout ça.
+        if path.starts_with("/watch/") || super::page::shown(cx) || super::before_the_app(&path) {
             return None;
         }
         let view = self.view.clone()?;

@@ -128,4 +128,8 @@ export default {
   updatePercent: "{{progress}} %",
   updateProgressLabel: "Avancement du téléchargement",
   updateRetry: "Réessayer",
+
+  // Le panneau du bureau quand le serveur n'a pas répondu.
+  failedTitle: "Notifications indisponibles",
+  failedHint: "Le serveur n'a pas répondu. Réessayez dans un instant.",
 } as const;

@@ -77,13 +77,25 @@ pub(super) fn layers(view: &ChatView, skin: &Skin, chat: &Chat, window: &mut Win
             .then(|| (f32::from(chat.place.size.width), f32::from(chat.place.size.height))),
         controls: skin.on_video && playback::player_controls_visible(),
     };
+    // Dans la salle, le fil est sous les yeux : seuls les GIF et les emojis volent, au-dessus des fauteuils.
+    let hall = super::super::page::shown(cx);
+    let spot = if hall {
+        ChatSpot {
+            right: 74.0,
+            bottom: spot.window_h * 0.5,
+            panel: None,
+            ..spot
+        }
+    } else {
+        spot
+    };
     let ink = Ink {
         capsule: skin.capsule,
         fg: skin.fg,
         accent: skin.accent,
         edge: skin.edge(),
     };
-    bubbles::layer(spot, ink, window, cx).into_iter().collect()
+    bubbles::layer(spot, ink, hall, window, cx).into_iter().collect()
 }
 
 /// La démonstration du menu de débogage (`wt/bubbles/demo.rs`) : le chat posé sur une séance factice

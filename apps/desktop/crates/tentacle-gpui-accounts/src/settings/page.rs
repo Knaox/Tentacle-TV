@@ -1,32 +1,16 @@
-//! La PAGE des réglages : ce que le moteur dit exister ici (`accounts/settingsHere`), la rubrique
-//! de l'adresse, la recherche. 1440 × 900 : colonne de 1152 au plus (32 de marge), rail de 240 FIXE
-//! (le `sticky` du web), 24 d'écart, contenu de 824 ; titre `text-[1.875rem] font-[650] leading-[1.15]`.
+//! La PAGE des réglages, son état : ce que le moteur dit exister ici (`accounts/settingsHere`), la
+//! rubrique de l'adresse, la recherche, les replis ouverts. Le dessin : `view.rs` ; les lignes : `rows.rs`.
 use std::collections::BTreeMap;
 
-use gpui::{
-    Context, Entity, IntoElement, ParentElement, Render, ScrollHandle, Styled, Subscription, Window, div, prelude::*,
-    px,
-};
+use gpui::{AppContext, Context, Entity, ScrollHandle, Subscription, Window};
 use tentacle_client::{SettingsHere, WideSettingsSearchHit};
-use tentacle_gpui_kit::components::{InputEvent, InputState, loading_state};
-use tentacle_gpui_kit::engine::{Loadable, QueryKey, Resource};
-use tentacle_gpui_kit::theme::{self, TextScale};
-use tentacle_gpui_kit::{Icon, comeback, i18n, icon, page, route, session, t};
+use tentacle_gpui_kit::components::{InputEvent, InputState};
+use tentacle_gpui_kit::engine::{QueryKey, Resource};
+use tentacle_gpui_kit::{i18n, page, route, session, t};
 
 use super::catalog::{facts, facts_key, here};
-use super::rail::{RailSection, rail};
-use crate::auth::AuthField;
-use crate::text::tracked_title;
 
 const FRESH: std::time::Duration = std::time::Duration::from_secs(30);
-const RAIL_WIDTH: f32 = 240.0;
-const TITLE: TextScale = TextScale {
-    size: px(30.0),
-    line_height: px(34.5),
-    weight: Some(theme::WEIGHT_650),
-    display: true,
-    tracking_em: -0.02,
-};
 
 pub(super) fn text_of(ns: &str, key: &str) -> String {
     i18n::tr(&format!("{ns}:{key}"))
@@ -38,7 +22,7 @@ fn account_of(cx: &gpui::App) -> Option<String> {
 }
 
 pub struct SettingsPage {
-    section: Option<String>,
+    pub(super) section: Option<String>,
     account: Option<String>,
     pub(super) here: Resource<SettingsHere>,
     pub(super) query: Entity<InputState>,
@@ -51,15 +35,18 @@ pub struct SettingsPage {
     pub(super) password: Entity<super::password::PasswordForm>,
     /// Le réveil de la fenêtre quand le catalogue arrive (`wake.rs`).
     _wake: gpui::Task<()>,
-    scroll: ScrollHandle,
+    pub(super) scroll: ScrollHandle,
     _subscriptions: [Subscription; 3],
     /// « Je comprends… » cochée avant « Dissoudre la famille ».
     pub(super) dissolve_understood: bool,
     /// Les replis « Avancé » ouverts (par groupe).
     pub(super) open_folds: std::collections::BTreeSet<String>,
-    pub(super) custom_mode: super::up_next::CustomMode,
-    /// Les bascules du droit de chaque profil de la Famille (son glissement rejoue).
-    pub(super) right_flips: BTreeMap<String, usize>,
+    /// La page n'a pas la place du sommaire à côté (relu à chaque rendu).
+    pub(super) narrow: bool,
+    /// Le titre à l'essai de « Quand un film est à l'écran ».
+    pub(super) tried: Option<String>,
+    /// Le profil de la famille dont le panneau est ouvert.
+    pub(super) family_open: Option<String>,
     /// Les bascules de chaque interrupteur (son glissement rejoue).
     pub(super) flips: BTreeMap<&'static str, usize>,
     /// Le numéro de la dernière retouche des réglages de lecture (seule la dernière s'écrit).
@@ -86,7 +73,7 @@ impl SettingsPage {
             crate::profiles::offer::current(cx).as_ref(),
             tentacle_gpui_kit::glass::setting::setting_on(cx),
         );
-        let query = cx.new(|cx| InputState::new(window, cx).placeholder(t!("settingsWeb:search.placeholder")));
+        let query = cx.new(|cx| InputState::new(window, cx).placeholder(t!("mueSettings:search")));
         let subscriptions = [
             cx.subscribe(&query, |page, _, event: &InputEvent, cx| {
                 if matches!(event, InputEvent::Change) {
@@ -125,9 +112,10 @@ impl SettingsPage {
             manage_pin: crate::auth::Secret::new(window, cx),
             manage_error: None,
             manage_busy: false,
-            right_flips: BTreeMap::new(),
             open_folds: Default::default(),
-            custom_mode: Default::default(),
+            narrow: false,
+            tried: None,
+            family_open: None,
             dissolve_understood: false,
             _wake: crate::wake::wake_when(cx, |page: &Self| !page.here.is_loading()),
             scroll: page::scroll(cx),
@@ -137,166 +125,5 @@ impl SettingsPage {
 
     pub(super) fn typed(&self, cx: &Context<Self>) -> String {
         self.query.read(cx).value().trim().to_owned()
-    }
-}
-
-impl Render for SettingsPage {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let p = theme::palette();
-        let here = match self.here.state() {
-            Loadable::Ready(here) => here.clone(),
-            Loadable::Loading => {
-                return div()
-                    .size_full()
-                    .pt(theme::TOPNAV_HEIGHT)
-                    .child(loading_state())
-                    .into_any_element();
-            }
-            Loadable::Failed(refused) => {
-                let refused = refused.clone();
-                return div()
-                    .size_full()
-                    .pt(theme::TOPNAV_HEIGHT)
-                    .child(tentacle_gpui_kit::components::error_state(t!("common:error"), &refused))
-                    .into_any_element();
-            }
-        };
-        self.follow_custom_mode();
-        // Une ancienne adresse mène à sa remplaçante ; `/settings` à la première rubrique.
-        let wanted = self.section.clone();
-        if let Some(target) = wanted.as_ref().and_then(|id| here.legacy_paths.get(id)) {
-            let path = target.split('#').next().unwrap_or(target).to_owned();
-            cx.defer(move |cx| route::replace(path, cx));
-            return div().into_any_element();
-        }
-        let known = wanted.filter(|id| here.view.sections.iter().any(|section| &section.id == id));
-        let Some(selected) = known else {
-            // Sans session, la garde mène à la connexion (un repli croisé figeait la transition).
-            if session::view(cx).is_some() {
-                let first = format!("/settings/{}", here.view.first);
-                cx.defer(move |cx| route::replace(first, cx));
-            }
-            return div().into_any_element();
-        };
-        let query = self.typed(cx);
-        let searching = !query.is_empty();
-        let sections: Vec<RailSection> = here
-            .view
-            .sections
-            .iter()
-            .map(|section| RailSection {
-                id: section.id.clone(),
-                label: i18n::tr(&format!("settingsWeb:sections.{}.label", section.id)).into(),
-                group: here
-                    .rail_groups
-                    .get(&section.id)
-                    .map(|group| i18n::tr(&format!("settingsWeb:rail.{group}")))
-                    .unwrap_or_default()
-                    .into(),
-            })
-            .collect();
-        let (title, description) = if searching {
-            (t!("settingsWeb:search.title", query = query), None)
-        } else {
-            (
-                i18n::tr(&format!("settingsWeb:sections.{selected}.label")),
-                Some(i18n::tr(&format!("settingsWeb:sections.{selected}.intro"))),
-            )
-        };
-        let width = page::width(window);
-        let frame = width.min(px(1152.0));
-        let left = (width - frame) / 2.0 + px(32.0);
-        let top = theme::TOPNAV_HEIGHT + px(24.0);
-        let content_width = frame - px(64.0) - px(RAIL_WIDTH) - px(24.0);
-        let body = if searching {
-            self.results(&here, &query, window, cx)
-        } else {
-            self.groups(&here, &selected, window, cx)
-        };
-        let search_field = AuthField::search(&self.query, "settings-search");
-        let rail_column = div()
-            .absolute()
-            .left(left)
-            .top(top)
-            .w(px(RAIL_WIDTH))
-            // Verre allumé : la plaque de `useGlassSidebar` derrière la recherche ET les rubriques.
-            .child(tentacle_gpui_kit::components::glass_rail::plate(
-                div().child(div().mb(px(16.0)).child(search_field)).child(rail(
-                    &sections,
-                    Some(selected.as_str()),
-                    |id| Box::new(move |_, _, cx| route::replace(format!("/settings/{id}"), cx)),
-                    window,
-                )),
-            ));
-        let back = div()
-            .id("settings.back")
-            .relative()
-            .children(tentacle_gpui_kit::bench::probe("settings.back"))
-            .size(px(40.0))
-            .flex()
-            .items_center()
-            .justify_center()
-            .rounded(theme::RADIUS_PILL)
-            .bg(p.fill_soft)
-            .cursor_pointer()
-            .hover(|style| style.bg(p.fill_strong))
-            .child(icon(Icon::ArrowLeft, px(20.0), p.text_primary))
-            .when(comeback::button_shown() && self.typed(cx).is_empty(), |back| {
-                back.hidden()
-            })
-            .on_click(cx.listener(move |page, _, window, cx| {
-                // Une recherche en cours : Retour la referme (le reste est au bouton de la coquille).
-                if !page.typed(cx).is_empty() {
-                    page.query.update(cx, |state, cx| state.set_value("", window, cx));
-                } else if !route::back(cx) {
-                    route::replace("/", cx);
-                }
-            }));
-        let header = div()
-            .mb(px(28.0))
-            .flex()
-            .items_start()
-            .gap(px(12.0))
-            .child(div().ml(px(-4.0)).flex_none().child(back))
-            .child(
-                div()
-                    .min_w_0()
-                    .pt(px(2.0))
-                    .child(tracked_title(
-                        title,
-                        TITLE,
-                        p.text_primary,
-                        content_width - px(60.0),
-                        window,
-                    ))
-                    .children(description.map(|description| {
-                        div()
-                            .mt(px(6.0))
-                            .max_w(px(538.0))
-                            .text_size(px(14.0))
-                            .line_height(px(22.75))
-                            .text_color(p.text_secondary)
-                            .child(description)
-                    })),
-            );
-        div()
-            .size_full()
-            .relative()
-            .child(
-                div()
-                    .id("settings-scroll")
-                    .size_full()
-                    .overflow_y_scroll()
-                    .track_scroll(&self.scroll)
-                    .child(
-                        div()
-                            .pt(top)
-                            .pb(px(64.0))
-                            .pl(left + px(RAIL_WIDTH) + px(24.0))
-                            .child(div().w(content_width).child(header).child(body)),
-                    ),
-            )
-            .child(rail_column)
-            .into_any_element()
     }
 }

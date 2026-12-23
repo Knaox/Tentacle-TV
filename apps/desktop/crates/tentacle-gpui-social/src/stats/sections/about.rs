@@ -5,7 +5,7 @@ use gpui::{AnyElement, ClickEvent, FontWeight, ParentElement, Styled, Window, di
 use serde_json::Value;
 use tentacle_gpui_kit::{Icon, icon, t, theme};
 
-use super::super::sections::short_day;
+use super::super::words::short_day;
 
 /// Les lignes, dans l'ordre de la référence.
 fn lines(raw: &Value) -> Vec<String> {
@@ -52,20 +52,19 @@ pub fn about(
 ) -> AnyElement {
     let p = theme::palette();
     div()
-        .rounded(theme::RADIUS_2XL)
-        .bg(p.fill_faint)
-        .border_1()
-        .border_color(p.border_subtle)
+        .mt(px(56.0))
+        .rounded(px(18.0))
+        .bg(p.surface_1)
         .child(
             div()
                 .id("stats-about")
-                .px(px(16.0))
-                .py(px(12.0))
+                .px(px(22.0))
+                .py(px(16.0))
                 .flex()
                 .items_center()
                 .gap(px(8.0))
                 .cursor_pointer()
-                .text_size(px(14.0))
+                .text_size(px(15.0))
                 .font_weight(FontWeight::SEMIBOLD)
                 .text_color(p.text_secondary)
                 .hover(|style| style.text_color(p.text_primary))
@@ -81,13 +80,14 @@ pub fn about(
         .when(open, |section| {
             section.child(
                 div()
-                    .px(px(16.0))
-                    .pb(px(16.0))
+                    .px(px(22.0))
+                    .pb(px(20.0))
                     .flex()
                     .flex_col()
                     .gap(px(6.0))
-                    .text_size(px(13.0))
-                    .line_height(px(21.0))
+                    .max_w(px(760.0))
+                    .text_size(px(14.0))
+                    .line_height(px(22.0))
                     .text_color(p.text_tertiary)
                     .children(lines(raw).into_iter().map(|line| div().child(line))),
             )

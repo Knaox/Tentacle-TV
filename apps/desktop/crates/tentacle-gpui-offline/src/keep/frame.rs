@@ -1,8 +1,10 @@
 //! Le CADRE de la feuille (`ModalHeader.tsx`, `DownloadDialogParts.tsx`) : l'en-tête, le refus
 //! d'espace, le pied (taille, espace libre, « Annuler », l'envoi).
 use gpui::{App, ClickEvent, Div, SharedString, Window, div, prelude::*, px};
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, IconButton, tip};
-use tentacle_gpui_kit::theme::{self, TextScaleExt};
+use tentacle_gpui_kit::components::{
+    Button, ButtonSize, ButtonVariant, IconButton, TitleSize, tip, title as big_title,
+};
+use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{Icon, i18n, icon};
 
 /// `ModalHeader` : le titre (`text-heading-3`, police d'affichage), le sujet dessous, la croix.
@@ -26,7 +28,8 @@ pub fn header(
             div()
                 .flex_1()
                 .min_w_0()
-                .child(div().truncate().text_scale(theme::HEADING_3).child(title))
+                .text_color(p.text_primary)
+                .child(big_title(title, TitleSize::D3).max_width(px(400.0)))
                 .child(
                     div()
                         .mt(px(4.0))

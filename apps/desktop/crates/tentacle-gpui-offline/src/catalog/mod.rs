@@ -8,24 +8,25 @@
 //! ÉCARTS (non faits ici) : la recherche et les puces de
 //! bibliothèque (`OfflineLibrarySection`), la musique gardée (`OfflineMusicEntry`, zone `octave`).
 mod billboard;
-mod data;
+pub(crate) mod data;
 pub mod detail;
 mod detail_parts;
 mod parts;
+mod scene;
 mod tiles;
 
 use gpui::{
-    AnyElement, App, AppContext, Context, Div, Entity, IntoElement, Render, SharedString, Subscription, Window, div,
+    AnyElement, App, AppContext, Context, Div, IntoElement, Render, SharedString, Subscription, Window, div,
     prelude::*, px,
 };
 use tentacle_client::{Event, OfflineEvent};
+use tentacle_gpui_kit::components::{TitleSize, title};
 use tentacle_gpui_kit::engine::{self, Loadable, Resource};
-use tentacle_gpui_kit::motion::billboard::{HeroStage, frame_size as stage_frame, section as stage_section};
-use tentacle_gpui_kit::{connectivity, i18n, page, route, session, t, theme};
+use tentacle_gpui_kit::theme::{self, film};
+use tentacle_gpui_kit::{comeback, connectivity, i18n, page, route, session, t};
 
 use data::Catalog;
 use parts::{empty, grid_of, section};
-use tentacle_gpui_kit::theme::TextScaleExt;
 use tiles::Tile;
 
 pub const ROUTE: &str = "/on-device";
@@ -37,24 +38,17 @@ pub fn init(cx: &mut App) {
 
 pub struct CatalogPage {
     catalog: Resource<Catalog>,
-    /// Le décor de la bannière (celui de l'accueil en ligne) et le titre qu'il montre.
-    stage: Entity<HeroStage>,
-    staged: Option<String>,
     scroll: gpui::ScrollHandle,
     hovered: Option<SharedString>,
     _events: Subscription,
     _connectivity: Subscription,
-    _stage: Subscription,
 }
 
 impl CatalogPage {
     pub fn new(cx: &mut Context<Self>) -> Self {
-        let stage = cx.new(HeroStage::new);
+        page::claim_bleed(cx); // l'image de la scène passe sous la colonne
         Self {
             catalog: Resource::load(cx, |page| &mut page.catalog, data::load),
-            _stage: cx.observe(&stage, |_, _, cx| cx.notify()),
-            stage,
-            staged: None,
             scroll: page::scroll(cx),
             hovered: None,
             _events: engine::on_event(cx, |page, event, cx| {
@@ -65,17 +59,6 @@ impl CatalogPage {
             // En ligne, le Retour paraît ; hors ligne, il part.
             _connectivity: connectivity::observe(cx, |_, cx| cx.notify()),
         }
-    }
-
-    /// La bannière dans le décor du kit (`motion::billboard`) ; un autre titre y passe en fondu enchaîné.
-    fn hero(&mut self, hero: &billboard::Hero, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        if self.staged.as_deref() != Some(hero.entry.item_id.as_str()) {
-            self.staged = Some(hero.entry.item_id.clone());
-            let slide = billboard::slide(hero);
-            self.stage.update(cx, |stage, cx| stage.show(slide, cx));
-        }
-        let frame = stage_frame(window);
-        stage_section(self.stage.read(cx), frame, vec![billboard::content(hero)], window).into_any_element()
     }
 
     fn hover_handler(
@@ -101,6 +84,9 @@ impl CatalogPage {
     fn tile(&self, tile: Tile, width: f32, ratio: f32, target: String, cx: &mut Context<Self>) -> AnyElement {
         let hovered = self.hovered.as_ref() == Some(&tile.key);
         let on_hover = self.hover_handler(tile.key.clone(), cx);
+        // L'affiche quittée se reconnaît à l'adresse où elle mène (celle de la série, pas de son image).
+        let left = target.rsplit('/').next().unwrap_or_default();
+        let halo = comeback::halo(left, theme::RADIUS_LG, cx).map(IntoElement::into_any_element);
         tiles::tile(
             tile,
             width,
@@ -108,6 +94,7 @@ impl CatalogPage {
             hovered,
             on_hover,
             Box::new(move |_, _, cx| route::navigate(target.as_str(), cx)),
+            halo,
         )
         .into_any_element()
     }
@@ -145,6 +132,7 @@ impl CatalogPage {
                 });
                 let tile = Tile {
                     key: format!("offline-row-{}", entry.item_id).into(),
+                    item_id: entry.item_id.clone(),
                     image: data::still(entry),
                     title: heading,
                     subtitle,
@@ -154,7 +142,11 @@ impl CatalogPage {
                 self.tile(tile, 304.0, 9.0 / 16.0, format!("/watch/{}", entry.item_id), cx)
             })
             .collect();
-        Some(section(title, None, div().flex().gap(px(12.0)).children(cards)))
+        Some(section(
+            title,
+            None,
+            div().flex().flex_wrap().gap(px(14.0)).children(cards),
+        ))
     }
 
     fn grid(&self, catalog: &Catalog, cx: &mut Context<Self>) -> Vec<Div> {
@@ -167,6 +159,7 @@ impl CatalogPage {
                 .map(|movie| {
                     let tile = Tile {
                         key: format!("offline-movie-{}", movie.item_id).into(),
+                        item_id: movie.item_id.clone(),
                         image: data::poster(&movie.item_id),
                         title: movie.title.clone().unwrap_or_default(),
                         subtitle: None,
@@ -186,6 +179,7 @@ impl CatalogPage {
                 .map(|group| {
                     let tile = Tile {
                         key: format!("offline-series-{}", group.key).into(),
+                        item_id: group.poster_item_id.clone(),
                         image: data::series_poster(&group.poster_item_id),
                         title: group.series_name.clone(),
                         subtitle: Some(t!("downloads:episodesCount", count = group.episode_count as usize)),
@@ -207,19 +201,8 @@ impl Render for CatalogPage {
         let p = theme::palette();
         let offline = connectivity::offline(cx);
         let profile = session::profile_session(cx).is_some();
-        let mut body = div().flex().flex_col().gap(px(40.0));
+        let mut body = div().flex().flex_col().gap(px(56.0));
         let mut hero = None;
-        let heading = div()
-            .flex()
-            .items_center()
-            .gap(px(14.0))
-            .when(!offline, |row| row.child(crate::pages::parts::back_button()))
-            .child(
-                div()
-                    .text_scale(theme::DISPLAY_3)
-                    .text_color(p.text_primary)
-                    .child(i18n::tr("downloads:heroLabel")),
-            );
         if profile {
             // `ProfileOfflineScreen` : rien n'est gardé pour un profil.
             body = body.child(parts::profile_empty());
@@ -228,38 +211,39 @@ impl Render for CatalogPage {
             if catalog.complete == 0 {
                 body = body.child(empty(offline));
             } else {
-                // L'allure de l'accueil (I-9) : la bannière en tête, puis les rangées.
-                hero = catalog.hero.as_ref().map(|hero| self.hero(hero, window, cx));
+                hero = catalog.hero.as_ref().map(|hero| {
+                    film::show(hero.backdrop.as_deref(), cx);
+                    let content = billboard::content(hero, window);
+                    scene::scene(&hero.entry.item_id, hero.backdrop.clone(), content, window, cx)
+                });
                 body = body
                     .children(self.row(i18n::tr("common:resumeWatching"), &catalog.resume, cx))
                     .children(self.row(i18n::tr("common:nextEpisode"), &catalog.next_up, cx))
                     .children(self.grid(&catalog, cx));
             }
         }
-        let with_hero = hero.is_some();
-        // Le titre (et son Retour, en ligne) : seul sans bannière ; au-dessus d'elle en ligne
-        // (`/on-device` du menu du compte) ; hors ligne, le surtitre de la bannière le dit.
-        let titled = !profile && (!with_hero || !offline);
+        // Sans scène, la page dit son nom ; avec elle, son surtitre le dit.
+        let heading = (hero.is_none() && !profile).then(|| {
+            div()
+                .text_color(p.text_primary)
+                .child(title(i18n::tr("downloads:heroLabel"), TitleSize::D1).max_width(px(scene::room(window))))
+        });
+        let top = if hero.is_some() { px(56.0) } else { page::TOP };
         div()
             .id("offline-catalog")
             .size_full()
             .overflow_y_scroll()
             .track_scroll(&self.scroll)
-            .child(
+            .children(hero)
+            .child(scene::framed(
                 div()
-                    .w_full()
-                    .pt(theme::TOPNAV_HEIGHT + if with_hero && !titled { px(0.0) } else { px(40.0) })
-                    .pb(px(96.0))
-                    .when(titled, |page| {
-                        page.child(
-                            div()
-                                .px(theme::ROW_GUTTER_DESKTOP)
-                                .pb(px(if with_hero { 24.0 } else { 40.0 }))
-                                .child(heading),
-                        )
-                    })
-                    .children(hero)
-                    .child(div().px(theme::ROW_GUTTER_DESKTOP).child(body)),
-            )
+                    .pt(top)
+                    .pb(px(110.0))
+                    .flex()
+                    .flex_col()
+                    .gap(px(40.0))
+                    .children(heading)
+                    .child(body),
+            ))
     }
 }

@@ -28,10 +28,8 @@ pub fn panel(share: &ShareStats, token: &str, cx: &mut Context<ShareStats>) -> D
         .py(px(6.0))
         .pl(px(12.0))
         .pr(px(6.0))
-        .rounded(theme::RADIUS_LG)
-        .border_1()
-        .border_color(p.border_subtle)
-        .bg(p.fill_subtle)
+        .rounded(px(14.0))
+        .bg(p.fill_soft)
         .child(
             div()
                 .min_w_0()

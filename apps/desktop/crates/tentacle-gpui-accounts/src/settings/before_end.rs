@@ -7,14 +7,15 @@
 //! (`resolve_before_end`) ; cet écran n'écrit que le document (`next.beforeEnd*`).
 use std::rc::Rc;
 
-use gpui::{AnyElement, App, Context, IntoElement, ParentElement, SharedString, Styled, div, prelude::*, px};
+use gpui::{AnyElement, App, Context, IntoElement, ParentElement, SharedString, Styled, div, px};
 use serde_json::{Value, json};
 use tentacle_client::BEFORE_END_MAX_RULES;
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, Chip};
 use tentacle_gpui_kit::{t, theme};
 
 use super::before_end_fields::{WriteTarget, replace_rule, target_fields};
 use super::controls::toggle_switch;
+use super::line::line_title;
 use super::page::SettingsPage;
 use super::setting_parts::{leak_probe, sub_setting};
 
@@ -68,43 +69,25 @@ impl SettingsPage {
             let on = chosen.contains(id);
             let (write, rules, rule, chosen, id) =
                 (write.clone(), rules.to_vec(), rule.clone(), chosen.clone(), id.clone());
-            div()
-                .id(SharedString::from(format!("settings.beforeEnd.rule{index}.{id}")))
-                .h(px(32.0))
-                .px(px(14.0))
-                .flex()
-                .items_center()
-                .rounded(theme::RADIUS_PILL)
-                .text_size(px(13.0))
-                .font_weight(theme::WEIGHT_SEMIBOLD)
-                .cursor_pointer()
-                .map(|chip| {
-                    if on {
-                        chip.bg(p.accent_soft)
-                            .text_color(p.accent)
-                            .border_1()
-                            .border_color(p.accent)
-                    } else {
-                        chip.bg(p.fill_soft)
-                            .text_color(p.text_secondary)
-                            .hover(move |style| style.bg(p.fill_medium).text_color(p.text_primary))
-                    }
-                })
-                .child(name.clone())
-                .on_click(move |_, _, cx| {
-                    let next: Vec<String> = if chosen.contains(&id) {
-                        chosen.iter().filter(|other| **other != id).cloned().collect()
-                    } else {
-                        chosen.iter().cloned().chain([id.clone()]).collect()
-                    };
-                    // Une règle sans cible ne s'applique à rien : on ne laisse pas vider.
-                    if next.is_empty() {
-                        return;
-                    }
-                    let mut changed = rule.clone();
-                    changed["libraryIds"] = json!(next);
-                    write(replace_rule(&rules, index, changed), cx);
-                })
+            Chip::new(
+                SharedString::from(format!("settings.beforeEnd.rule{index}.{id}")),
+                name.clone(),
+            )
+            .on(on)
+            .on_click(move |_, _, cx| {
+                let next: Vec<String> = if chosen.contains(&id) {
+                    chosen.iter().filter(|other| **other != id).cloned().collect()
+                } else {
+                    chosen.iter().cloned().chain([id.clone()]).collect()
+                };
+                // Une règle sans cible ne s'applique à rien : on ne laisse pas vider.
+                if next.is_empty() {
+                    return;
+                }
+                let mut changed = rule.clone();
+                changed["libraryIds"] = json!(next);
+                write(replace_rule(&rules, index, changed), cx);
+            })
         });
         let target_write: WriteTarget = {
             let (write, rules, rule) = (write.clone(), rules.to_vec(), rule.clone());
@@ -116,8 +99,8 @@ impl SettingsPage {
             })
         };
         div()
-            .rounded(theme::RADIUS_MD)
-            .bg(p.surface_3)
+            .rounded(px(14.0))
+            .bg(p.fill_subtle)
             .p(px(16.0))
             .child(
                 div()
@@ -125,13 +108,7 @@ impl SettingsPage {
                     .items_center()
                     .justify_between()
                     .gap(px(16.0))
-                    .child(
-                        div()
-                            .text_size(px(14.0))
-                            .font_weight(theme::WEIGHT_SEMIBOLD)
-                            .text_color(p.text_primary)
-                            .child(t!("preferences:beforeEndRuleTitle", index = index + 1)),
-                    )
+                    .child(line_title(t!("preferences:beforeEndRuleTitle", index = index + 1)))
                     .child(remove),
             )
             .child(div().mt(px(12.0)).flex().flex_wrap().gap(px(8.0)).children(chips))
@@ -157,7 +134,6 @@ impl SettingsPage {
         if !enabled {
             return head.into_any_element();
         }
-        let p = theme::palette();
         let libraries = self.docs.libraries.get().cloned().unwrap_or_default();
         let rules: Vec<Value> = next["beforeEndRules"].as_array().cloned().unwrap_or_default();
         let default_write = self.before_end_writer("beforeEndDefault", cx);
@@ -182,23 +158,15 @@ impl SettingsPage {
             .map(|index| self.before_end_rule(index, &rules, &libraries, cx))
             .collect();
         div()
-            .flex()
-            .flex_col()
-            .gap(px(20.0))
             .child(head)
             .child(
                 div()
+                    .pb(px(14.0))
                     .flex()
                     .flex_col()
-                    .gap(px(20.0))
-                    .rounded(theme::RADIUS_XL)
-                    .bg(p.surface_2)
-                    .p(px(16.0))
+                    .gap(px(14.0))
                     .child(
                         div()
-                            .flex()
-                            .flex_col()
-                            .gap(px(12.0))
                             .child(sub_setting(
                                 t!("preferences:beforeEndDefaultTitle"),
                                 Some(t!("preferences:beforeEndDefaultHint")),

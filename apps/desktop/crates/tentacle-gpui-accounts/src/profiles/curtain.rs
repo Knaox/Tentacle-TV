@@ -1,12 +1,10 @@
-//! Le RIDEAU d'ARRIVÉE dans un profil (`ProfileCurtain.tsx`, `ProfileArrival.tsx`) : l'écran se
-//! couvre au nom du profil choisi (son rond de 112 et son nom au centre), l'app du profil se pose
-//! DESSOUS (l'accueil demande ses rangées), puis le rideau se lève. Rien de l'ancien profil ne se
-//! voit entre les deux, et aucune attente ne se montre : c'est la réponse de la référence au
-//! « chargement » d'un profil (D-8).
+//! Le RIDEAU d'ARRIVÉE dans un profil : son portrait à toute la fenêtre et son nom — la colonne choisie
+//! s'est ouverte, il la prolonge. L'app du profil se pose DESSOUS (l'accueil demande ses rangées), puis
+//! le rideau se lève. Rien de l'ancien profil ne se voit entre les deux, et aucune attente ne se montre
+//! (D-8).
 //!
-//! Durées de la référence : chute `fadeIn 200ms` + `animate-scale-in` (0,96 → 1, `--duration-menu-in`)
-//! du rond et du nom ; tenu au moins 450 ms (`HOLD_AFTER_RELOAD_MS` : la page se pose dessous), puis
-//! jusqu'au calme du réseau, 650 ms au plus (`IDLE_TIMEOUT_MS`) ; levée en `opacity 260ms ease-out`.
+//! Durées : chute 200 ms ; tenu au moins 450 ms (la page se pose dessous), puis jusqu'au calme du réseau,
+//! 650 ms au plus ; levée en 260 ms.
 use std::time::Duration;
 
 use gpui::{
@@ -15,9 +13,11 @@ use gpui::{
 };
 use tentacle_gpui_kit::{activity, layers, page, theme};
 
-use super::avatar::family_avatar;
+use super::column::foot;
 use super::model::Tile;
-use crate::text::tracked_line;
+use super::portrait::{Room, foot_veil, portrait};
+use super::strips;
+use super::view::NAME_BOTTOM;
 
 pub(super) const FALL: Duration = Duration::from_millis(200);
 const HOLD: Duration = Duration::from_millis(450);
@@ -112,43 +112,31 @@ fn render(window: &mut Window, cx: &mut App) -> Option<AnyElement> {
     let curtain = cx.try_global::<Curtain>()?;
     let (tile, phase) = curtain.shown.clone()?;
     let serial = curtain.serial;
-    let p = theme::palette();
-    let ease = theme::ease_out();
-    let content = div()
-        .flex()
-        .flex_col()
-        .items_center()
-        .child(family_avatar(&tile, px(112.0), "curtain"))
-        .child(div().mt(px(20.0)).child(tracked_line(
-            tile.name.clone(),
-            theme::HEADING_1,
-            p.text_primary,
-            window,
-        )));
-    let content = content
-        .relative()
-        .with_animation(
-            SharedString::from(format!("curtain-content-{serial}")),
-            Animation::new(theme::DURATION_MENU_IN).with_easing(ease.clone()),
-            // `scaleIn` : GPUI ne met pas un élément à l'échelle — l'arrivée se joue en fondu et
-            // en remontée de 2 points (l'écart d'une échelle de 0,96 sur ce bloc).
-            |content, t| content.opacity(t).top(px(2.0 * (1.0 - t))),
-        )
-        .into_any_element();
+    let viewport = window.viewport_size();
+    let (width, height) = (f32::from(viewport.width), f32::from(viewport.height));
+    // La même image qu'à l'écran d'avant : la colonne ouverte à toute la fenêtre.
+    let room = Room {
+        picture: px(strips::picture_width(1, width, height)),
+        height: viewport.height,
+        column: px(width.min(height)),
+    };
     let screen = div()
         .id("profile-curtain")
         .occlude()
         .absolute()
-        // Sous le bandeau des feux, jamais par-dessus (`ProfileCurtain.tsx` : `top: var(--hote-bandeau)`).
-        .left_0()
-        .right_0()
-        .bottom_0()
-        .top_0()
-        .bg(p.surface_0)
-        .flex()
-        .items_center()
-        .justify_center()
-        .child(content);
+        .inset_0()
+        .overflow_hidden()
+        .bg(theme::palette().surface_0)
+        .child(portrait(&tile, room, "curtain", window, cx))
+        .child(foot_veil())
+        .child(foot(
+            &quiet(tile),
+            viewport.width - px(80.0),
+            NAME_BOTTOM,
+            false,
+            window,
+        ));
+    let ease = theme::ease_out();
     Some(match phase {
         Phase::Falling => screen
             .with_animation(
@@ -165,4 +153,12 @@ fn render(window: &mut Window, cx: &mut App) -> Option<AnyElement> {
             )
             .into_any_element(),
     })
+}
+
+/// Le profil qui arrive : son nom seul, plus rien à savoir avant de l'ouvrir.
+fn quiet(mut tile: Tile) -> Tile {
+    tile.needs_pin = false;
+    tile.locked = false;
+    tile.caption = None;
+    tile
 }

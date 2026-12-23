@@ -81,10 +81,11 @@ pub fn line(page: &MediaPage, view: &FicheView, cx: &mut Context<MediaPage>) -> 
         })
         .detach();
     }
-    let p = theme::palette_of(theme::ThemeMode::Dark);
+    let p = theme::palette();
     let row = || {
         div()
             .relative()
+            .mt(px(14.0))
             .children(bench::probe("detail.trailer-hint"))
             .flex()
             .items_center()
@@ -92,7 +93,7 @@ pub fn line(page: &MediaPage, view: &FicheView, cx: &mut Context<MediaPage>) -> 
             .text_size(px(13.0))
             .line_height(px(18.0))
             .font_weight(WEIGHT_MEDIUM)
-            .text_color(p.on_media_secondary)
+            .text_color(p.text_secondary)
     };
     if hint.confirming.as_deref() == Some(view.id.as_str()) {
         return Some(
@@ -103,7 +104,7 @@ pub fn line(page: &MediaPage, view: &FicheView, cx: &mut Context<MediaPage>) -> 
                     .flex()
                     .items_center()
                     .font_weight(WEIGHT_SEMIBOLD)
-                    .text_color(p.on_media_primary)
+                    .text_color(p.text_primary)
                     .underline()
                     .cursor_pointer()
                     .on_click(cx.listener(|page, _, _, cx| page.hide_hint(false, cx)))
@@ -124,9 +125,9 @@ pub fn line(page: &MediaPage, view: &FicheView, cx: &mut Context<MediaPage>) -> 
                     .items_center()
                     .gap(px(8.0))
                     .cursor_pointer()
-                    .hover(move |style| style.text_color(p.on_media_primary))
+                    .hover(move |style| style.text_color(p.text_primary))
                     .on_click(|_, _, cx| route::navigate("/help/trailers", cx))
-                    .child(icon(Icon::Question, px(15.0), p.on_media_secondary))
+                    .child(icon(Icon::Question, px(15.0), p.text_secondary))
                     .child(div().underline().child(i18n::tr("trailerHelp:hintLink"))),
             )
             .child(
@@ -139,17 +140,10 @@ pub fn line(page: &MediaPage, view: &FicheView, cx: &mut Context<MediaPage>) -> 
                     .rounded(theme::RADIUS_PILL)
                     .opacity(0.75)
                     .cursor_pointer()
-                    .hover(|style| {
-                        style.opacity(1.0).bg(gpui::Rgba {
-                            r: 1.0,
-                            g: 1.0,
-                            b: 1.0,
-                            a: 0.1,
-                        })
-                    })
+                    .hover(|style| style.opacity(1.0).bg(p.fill_soft))
                     .tooltip(tentacle_gpui_kit::components::tip(i18n::tr("trailerHelp:hintHide")))
                     .on_click(cx.listener(|page, _, _, cx| page.hide_hint(true, cx)))
-                    .child(icon(Icon::X, px(14.0), p.on_media_secondary)),
+                    .child(icon(Icon::X, px(14.0), p.text_secondary)),
             ),
     )
 }

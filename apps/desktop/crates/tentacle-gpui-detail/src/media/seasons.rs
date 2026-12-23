@@ -1,8 +1,7 @@
-//! SAISONS ET ÉPISODES — `EpisodeList.tsx`, `episodes/SeasonTabs.tsx`, `theme/seasonTabs.css` : la
-//! bande des saisons (une pastille par saison : la saison affichée PLEINE et neutre, celle qu'on
-//! regarde marquée d'un point, une saison vue de la coche, chacune son nombre d'épisodes), puis la
-//! liste des épisodes de la saison ouverte. Sur une série comme sur un épisode (sa série).
-use gpui::{Context, Div, SharedString, Stateful, div, prelude::*, px};
+//! LA SAISON : son nom, ses épisodes en rubans bout à bout, le choix d'une autre saison (une pastille
+//! chacune : celle qu'on regarde marquée d'un point, une saison vue de la coche, son nombre d'épisodes),
+//! ses gestes, puis ses épisodes en grandes lignes. Sur une série comme sur un épisode (sa série).
+use gpui::{AnyElement, Context, Div, SharedString, Stateful, Window, div, prelude::*, px};
 use tentacle_client::{FicheCard, FicheView};
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
 use tentacle_gpui_kit::theme;
@@ -10,9 +9,10 @@ use tentacle_gpui_kit::wheel::HorizontalTrack;
 use tentacle_gpui_kit::{Icon, bench, i18n, icon, t};
 
 use super::MediaPage;
+use super::geometry::{Geometry, PAD_LEFT, PAD_RIGHT};
 use super::seasons_state::series_of;
-use super::{episode_list, strip};
-use crate::text::{Face, tracked};
+use super::section::{framed, header};
+use super::{episode_list, season_ribbons, strip};
 
 /// Une pastille de saison (`.season-tab`).
 fn season_tab(
@@ -36,11 +36,11 @@ fn season_tab(
         .flex_none()
         .items_center()
         .gap(px(8.0))
-        .h(px(40.0))
-        .px(px(16.0))
+        .h(px(36.0))
+        .px(px(15.0))
         .rounded(theme::RADIUS_PILL)
-        .text_size(px(14.0))
-        .line_height(px(14.0))
+        .text_size(px(13.5))
+        .line_height(px(18.0))
         .font_weight(if selected {
             theme::WEIGHT_SEMIBOLD
         } else {
@@ -53,19 +53,10 @@ fn season_tab(
             if selected {
                 tab.bg(p.cta_primary_bg)
             } else {
-                // `--glass-tint-strong`, son liseré (`--season-tab-border` : `--border-subtle` en clair
-                // seulement), et le voile de survol (`--fill-medium`).
-                tab.bg(p.glass_tint_strong)
-                    .when(theme::mode() == theme::ThemeMode::Light, |tab| {
-                        tab.border_1().border_color(theme::hex_alpha(0x131315, 0.09))
-                    })
-                    .hover(|style| style.bg(p.fill_medium))
+                tab.bg(p.fill_subtle).hover(|style| style.bg(p.fill_medium))
             }
         })
-        .active(|style| {
-            let pressed = 40.0 * theme::PRESS_SCALE;
-            style.h(px(pressed)).my(px((40.0 - pressed) / 2.0))
-        })
+        .active(|style| style.opacity(0.85))
         // Visée au clavier : l'anneau de focus (`--border-focus`), la pastille ne bouge pas.
         .when(aimed, |tab| tab.border_2().border_color(p.border_focus))
         .when(marked, |tab| {
@@ -80,26 +71,7 @@ fn season_tab(
         })
         .when(watched, |tab| tab.child(icon(Icon::CheckCircleFill, px(15.0), quiet)))
         .child(season.name.clone())
-        .children(count.filter(|count| *count > 0).map(|count| {
-            // `.season-tab-count`.
-            div()
-                .min_w(px(24.0))
-                .px(px(6.0))
-                .py(px(3.0))
-                .flex()
-                .justify_center()
-                .rounded(theme::RADIUS_PILL)
-                .bg(if selected {
-                    theme::hex_alpha(0x7F7F7F, 0.22)
-                } else {
-                    p.fill_soft
-                })
-                .text_size(px(12.0))
-                .line_height(px(12.0))
-                .font_weight(theme::WEIGHT_SEMIBOLD)
-                .text_color(quiet)
-                .child(count.to_string())
-        }))
+        .children((count.filter(|count| *count > 0)).map(|count| div().text_color(quiet).child(count.to_string())))
         .on_click(cx.listener(move |page, _, _, cx| page.pick_season(season_id.clone(), cx)))
 }
 
@@ -146,48 +118,41 @@ fn keep_season(
     )
 }
 
-/// L'en-tête d'une section de la fiche (`RowHeader` : `text-heading-2`, à la gouttière des rangées).
-pub fn section_header(title: String) -> Div {
-    let p = theme::palette();
-    div()
-        .px(theme::ROW_GUTTER_DESKTOP)
-        .mb(px(4.0))
-        .flex()
-        .items_center()
-        .gap(px(10.0))
-        // `text-heading-2` : 20, 650, −0,015 em.
-        .child(tracked(&title, Face::scale(theme::HEADING_2, p.text_primary)))
+/// La saison marquée : celle de l'épisode ouvert, sinon celle de l'épisode à reprendre.
+fn marked_season(page: &MediaPage, view: &FicheView, seasons: &[FicheCard]) -> Option<String> {
+    if view.kind == "Episode" {
+        return view.season_id.clone();
+    }
+    page.actions.series.get()?.as_ref()?;
+    seasons
+        .iter()
+        .find(|season| season.selected)
+        .map(|season| season.id.clone())
 }
 
-/// La section entière ; rien tant que la série n'a pas dit ses saisons.
-pub fn section(page: &MediaPage, view: &FicheView, cx: &mut Context<MediaPage>) -> Option<gpui::Stateful<Div>> {
-    series_of(view)?;
-    let seasons = page.seasons.seasons.get()?;
-    if seasons.is_empty() {
+/// Le choix de la saison ; rien quand il n'y en a qu'une.
+fn tabs(
+    page: &MediaPage,
+    view: &FicheView,
+    (seasons, open): (&[FicheCard], Option<&str>),
+    cx: &mut Context<MediaPage>,
+) -> Option<AnyElement> {
+    if seasons.len() < 2 {
         return None;
     }
-    let open = page.open_season(view);
-    // La saison marquée : celle de l'épisode ouvert, sinon celle de l'épisode à reprendre.
-    let marked = if view.kind == "Episode" {
-        view.season_id.clone()
-    } else {
-        page.actions
-            .series
-            .get()
-            .and_then(|play| play.as_ref())
-            .and_then(|_| seasons.iter().find(|season| season.selected))
-            .map(|season| season.id.clone())
-    };
-    let tabs = div()
+    let marked = marked_season(page, view, seasons);
+    let row = div()
         .id("detail-seasons")
         .flex()
         .gap(px(8.0))
-        .py(px(8.0))
+        .py(px(4.0))
+        .pl(px(PAD_LEFT))
+        .pr(px(PAD_RIGHT))
         .horizontal_track()
         .track_scroll(&page.seasons.strip.scroll)
         .children(seasons.iter().enumerate().map(|(ix, season)| {
             let flags = (
-                open.as_deref() == Some(season.id.as_str()),
+                open == Some(season.id.as_str()),
                 marked.as_deref() == Some(season.id.as_str()),
                 page.seasons.cursor == Some(ix),
             );
@@ -195,75 +160,64 @@ pub fn section(page: &MediaPage, view: &FicheView, cx: &mut Context<MediaPage>) 
         }));
     // Le clavier (`season_keys.rs`) : Tab entre sur la bande, ← → visent, Entrée ouvre.
     let ids: Vec<String> = seasons.iter().map(|season| season.id.clone()).collect();
-    let open_ix = open.as_ref().and_then(|id| ids.iter().position(|season| season == id));
-    let tabs = match &page.seasons.focus {
-        Some(focus) => tabs
+    let open_ix = open.and_then(|id| ids.iter().position(|season| season == id));
+    let row = match &page.seasons.focus {
+        Some(focus) => row
             .track_focus(focus)
             .on_key_down(cx.listener(move |page, event, _, cx| page.season_key(event, &ids, open_ix, cx))),
-        None => tabs,
+        None => row,
     };
-    let tabs = strip::wire(
-        "detail.seasons",
-        strip::track(tabs, MediaPage::SEASONS_STRIP, cx),
-        MediaPage::SEASONS_STRIP,
-        page,
-        cx,
-    );
-    let open_card = open
-        .as_ref()
-        .and_then(|id| seasons.iter().find(|season| &season.id == id));
-    let season_watched = open_card.is_some_and(|season| season.watched);
+    Some(strip::wire("detail.seasons", row, MediaPage::SEASONS_STRIP, page, cx))
+}
+
+/// Les gestes sur toute la saison ouverte.
+fn toolbar(page: &MediaPage, view: &FicheView, open: Option<&FicheCard>, cx: &mut Context<MediaPage>) -> Div {
     let online = !super::state::offline(cx);
-    // « Saison vue » (`btn btn-soft btn-sm`) : toute la saison ouverte d'un geste.
-    let mark_season = open.clone().map(|season_id| {
+    let mark = open.map(|season| {
+        let (season_id, watched) = (season.id.clone(), season.watched);
         Button::new(
             "detail.season-watched",
-            i18n::tr(if season_watched {
+            i18n::tr(if watched {
                 "common:markSeasonUnwatched"
             } else {
-                "common:markSeasonWatched"
+                "mueDetail:markAllWatched"
             }),
         )
         .variant(ButtonVariant::Soft)
         .size(ButtonSize::Small)
-        .icon(if season_watched {
-            Icon::CheckCircleFill
-        } else {
-            Icon::CheckCircle
-        })
-        .on_click(cx.listener(move |page, _, _, cx| page.set_played(season_id.clone(), !season_watched, cx)))
+        .icon(Icon::Checks)
+        .on_click(cx.listener(move |page, _, _, cx| page.set_played(season_id.clone(), !watched, cx)))
     });
-    let toolbar = div()
-        .mb(px(12.0))
+    div()
         .flex()
         .flex_wrap()
         .items_center()
-        .justify_between()
-        .gap_x(px(16.0))
-        .gap_y(px(12.0))
-        .child(div().flex_1().min_w_0().my(px(-8.0)).child(tabs))
-        .child(
-            div()
-                .flex()
-                .flex_wrap()
-                .items_center()
-                .gap(px(8.0))
-                // Hors ligne : « Saison vue », la sélection et « Retirer » restent (J-5, J-6, M-14) ; « garder la
-                // saison » se tait — il demande au serveur.
-                .children(mark_season)
-                .children(super::selection::select_button(page, cx))
-                .children(keep_season(page, view, open_card, cx).filter(|_| online))
-                .children(super::device_remove::season(page, view, open_card, cx)),
-        );
-    let current_episode = if view.kind == "Episode" {
-        Some(view.id.clone())
-    } else {
-        page.actions
-            .series
-            .get()
-            .and_then(|play| play.as_ref())
-            .map(|play| play.episode_id.clone())
-    };
+        .gap(px(10.0))
+        .children(mark)
+        // Hors ligne, « garder la saison » se tait : il demande au serveur (J-5, J-6, M-14).
+        .children(keep_season(page, view, open, cx).filter(|_| online))
+        .children(super::selection::select_button(page, cx))
+        .children(super::device_remove::season(page, view, open, cx))
+}
+
+/// La section entière ; rien tant que la série n'a pas dit ses saisons.
+pub fn section(
+    page: &MediaPage,
+    view: &FicheView,
+    geometry: &Geometry,
+    window: &Window,
+    cx: &mut Context<MediaPage>,
+) -> Option<Stateful<Div>> {
+    series_of(view)?;
+    let seasons = page.seasons.seasons.get().filter(|seasons| !seasons.is_empty())?;
+    let open = page.open_season(view);
+    let card = open
+        .as_ref()
+        .and_then(|id| seasons.iter().find(|season| &season.id == id));
+    let current = (view.kind == "Episode").then(|| view.id.clone());
+    let name = card.map_or_else(|| i18n::tr("common:seasonsEpisodes"), |season| season.name.clone());
+    let tabs = tabs(page, view, (seasons, open.as_deref()), cx);
+    let toolbar = toolbar(page, view, card, cx);
     Some(
         div()
             .id("detail-seasons-section")
@@ -271,30 +225,16 @@ pub fn section(page: &MediaPage, view: &FicheView, cx: &mut Context<MediaPage>) 
             .w_full()
             .flex()
             .flex_col()
-            .child(section_header(i18n::tr("common:seasonsEpisodes")))
-            .child(
-                div()
-                    .w_full()
-                    .max_w(px(1392.0))
-                    .px(theme::ROW_GUTTER_DESKTOP)
-                    .py(px(12.0))
-                    .child(toolbar)
-                    .child(episode_list::list(page, current_episode.as_deref(), cx)),
-            ),
+            .child(header(name, Some(i18n::tr("mueDetail:seasonHint"))))
+            .children(tabs.map(|tabs| div().w_full().mb(px(18.0)).child(tabs)))
+            .children(season_ribbons::band(page, geometry, cx))
+            .child(framed(toolbar).mt(px(22.0)).mb(px(10.0)))
+            .child(framed(episode_list::list(
+                page,
+                current.as_deref(),
+                geometry,
+                window,
+                cx,
+            ))),
     )
-}
-
-/// « 3 épisodes » — le nom accessible d'une pastille (à l'infobulle du kit, quand elle sera branchée).
-#[allow(dead_code)]
-fn tab_label(season: &FicheCard, marked: bool, watched: bool) -> String {
-    let mut parts = vec![season.name.clone()];
-    if let Some(count) = season.episode_count.filter(|count| *count > 0.0) {
-        parts.push(t!("common:seasonTabEpisodes", count = count));
-    }
-    if marked {
-        parts.push(i18n::tr("common:seasonTabCurrent"));
-    } else if watched {
-        parts.push(i18n::tr("common:seasonTabWatched"));
-    }
-    parts.join(", ")
 }

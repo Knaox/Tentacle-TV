@@ -1,25 +1,18 @@
-//! `AuthButton.tsx` : le bouton des écrans d'avant connexion — `.btn .btn-lg` (52 de haut) en
-//! pleine largeur, `btn-solid` (principal) ou `btn-soft` (secondaire), son anneau d'attente.
-//! `AuthTextButton` : le lien discret (`.btn .btn-ghost .btn-sm`).
-//!
-//! Le bouton du kit n'a ni pleine largeur ni attente : demandé (`besoins/socle.md`) ; d'ici là,
-//! les mêmes règles de `buttons.css`, ici.
-use std::time::Duration;
-
+//! Les gestes des écrans d'entrée : le bouton du kit (52 de haut, à la largeur de son libellé), son
+//! ATTENTE (désactivé, l'anneau à côté), et le lien dans une phrase.
 use gpui::{
-    Animation, AnimationExt, App, ClickEvent, CursorStyle, ElementId, IntoElement, ParentElement, RenderOnce, Rgba,
-    SharedString, Styled, Transformation, Window, div, percentage, prelude::*, px,
+    App, ClickEvent, IntoElement, ParentElement, RenderOnce, SharedString, Styled, Window, div, prelude::*, px,
 };
-use tentacle_gpui_kit::theme;
-use tentacle_gpui_kit::{Icon, bench, icon};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, spinner};
+use tentacle_gpui_kit::{Icon, bench, theme};
 
 type Click = Box<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum AuthButtonKind {
-    /// `btn-solid` : l'action principale.
+    /// L'action principale : le dégradé.
     Primary,
-    /// `btn-soft` : l'action secondaire.
+    /// L'action secondaire.
     Secondary,
 }
 
@@ -27,6 +20,7 @@ pub enum AuthButtonKind {
 pub struct AuthButton {
     id: SharedString,
     label: SharedString,
+    icon: Option<Icon>,
     loading_label: Option<SharedString>,
     kind: AuthButtonKind,
     loading: bool,
@@ -39,6 +33,7 @@ impl AuthButton {
         Self {
             id: id.into(),
             label: label.into(),
+            icon: None,
             loading_label: None,
             kind: AuthButtonKind::Primary,
             loading: false,
@@ -49,6 +44,11 @@ impl AuthButton {
 
     pub fn kind(mut self, kind: AuthButtonKind) -> Self {
         self.kind = kind;
+        self
+    }
+
+    pub fn icon(mut self, icon: Icon) -> Self {
+        self.icon = Some(icon);
         self
     }
 
@@ -70,105 +70,74 @@ impl AuthButton {
     }
 }
 
-/// `animate-spin` : un tour par seconde, linéaire. L'anneau : `h-4 w-4 border-2 border-current
-/// border-t-transparent opacity-80`.
-fn spinner(id: ElementId, color: Rgba) -> impl IntoElement {
-    icon(Icon::SpinnerRing, px(16.0), color).opacity(0.8).with_animation(
-        id,
-        Animation::new(Duration::from_secs(1)).repeat(),
-        |ring, turn| ring.with_transformation(Transformation::rotate(percentage(turn))),
-    )
-}
-
 impl RenderOnce for AuthButton {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let p = theme::palette();
-        let (rest, hover, ink) = match self.kind {
-            AuthButtonKind::Primary => (p.cta_primary_bg, p.cta_primary_bg_hover, p.cta_primary_fg),
-            AuthButtonKind::Secondary => (p.fill_soft, p.fill_strong, p.text_primary),
-        };
         let label = match (self.loading, self.loading_label) {
             (true, Some(waiting)) => waiting,
             _ => self.label,
         };
-        let base = div()
-            .id(ElementId::Name(self.id.clone()))
-            .relative()
-            .children(bench::probe(self.id.to_string()))
-            .w_full()
-            .h(px(52.0))
-            .px(px(26.0))
+        let turning = self.loading.then(|| {
+            spinner(
+                SharedString::from(format!("{}-spin", self.id)),
+                px(18.0),
+                theme::palette().accent,
+            )
+        });
+        let button = Button::new(self.id, label)
+            .variant(match self.kind {
+                AuthButtonKind::Primary => ButtonVariant::Solid,
+                AuthButtonKind::Secondary => ButtonVariant::Soft,
+            })
+            .size(ButtonSize::Large)
+            .disabled(self.disabled || self.loading)
+            .when_some(self.icon, Button::icon)
+            .when_some(self.on_click, |button, handler| {
+                button.on_click(move |event, window, cx| handler(event, window, cx))
+            });
+        div()
             .flex()
             .flex_none()
             .items_center()
-            .justify_center()
-            .gap(px(10.0))
-            .rounded(theme::RADIUS_PILL)
-            .bg(rest)
-            .text_color(ink)
-            .text_size(px(16.0))
-            .line_height(px(16.0))
-            .font_weight(theme::WEIGHT_SEMIBOLD)
-            .whitespace_nowrap()
-            .when(self.loading, |button| {
-                button.child(spinner(ElementId::Name(format!("{}-spin", self.id).into()), ink))
-            })
-            .child(label);
-        if self.disabled || self.loading {
-            // `opacity: 0.45` du CSS vaut pour le GROUPE : le fond à 45 %, le libellé composé à
-            // 45 % sur la carte (GPUI l'appliquerait au libellé PAR-DESSUS le fond déjà pâli).
-            return base
-                .bg(Rgba {
-                    a: rest.a * 0.45,
-                    ..rest
-                })
-                .text_color(crate::paint::blend(ink, crate::paint::card_backdrop(), 0.45))
-                .cursor(CursorStyle::OperationNotAllowed);
-        }
-        // L'appui : GPUI n'a pas d'échelle d'élément — la hauteur suit `--press-scale`.
-        let pressed = 52.0 * theme::PRESS_SCALE;
-        let base = base
-            .cursor_pointer()
-            .hover(move |style| style.bg(hover))
-            .active(move |style| style.h(px(pressed)).my(px((52.0 - pressed) / 2.0)));
-        match self.on_click {
-            Some(handler) => base.on_click(handler),
-            None => base,
-        }
+            .gap(px(12.0))
+            .child(button)
+            .children(turning)
     }
 }
 
-/// `AuthTextButton` : `.btn .btn-ghost .btn-sm` — 32 de haut, 13 de marge, texte de 13 ; rien au
-/// repos, un voile et l'encre primaire au survol.
-pub fn text_button(
+/// La ligne des boutons d'un formulaire (`.flex.wrap`, 8 de plus au-dessus).
+pub fn actions() -> gpui::Div {
+    div().mt(px(8.0)).flex().flex_wrap().items_center().gap(px(10.0))
+}
+
+/// Un lien dans une phrase (`a.key`) : la couleur vive, souligné au survol.
+pub fn link(
     id: &'static str,
     label: impl Into<SharedString>,
-    leading: Option<Icon>,
     on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
 ) -> impl IntoElement {
-    let p = theme::palette();
     div()
         .id(id)
         .relative()
         .children(bench::probe(id))
-        .group(id)
-        .h(px(32.0))
-        .px(px(13.0))
-        .flex()
         .flex_none()
-        .items_center()
-        .justify_center()
-        .gap(px(6.0))
-        .rounded(theme::RADIUS_PILL)
-        .text_size(px(13.0))
-        .line_height(px(13.0))
-        .font_weight(theme::WEIGHT_SEMIBOLD)
-        .text_color(p.text_secondary)
-        .whitespace_nowrap()
+        .font_weight(theme::WEIGHT_650)
+        .text_color(theme::palette().accent)
         .cursor_pointer()
-        .hover(|style| style.bg(p.fill_soft).text_color(p.text_primary))
-        .active(|style| style.opacity(0.94))
-        .children(leading.map(|glyph| icon(glyph, px(16.0), p.text_secondary)))
+        .hover(|style| style.underline())
         .child(label.into())
         .on_click(on_click)
+}
+
+/// Une phrase discrète et son lien (« Vous avez une clé d'invitation ? Créer un compte »).
+pub fn aside(text: impl Into<SharedString>, link: impl IntoElement) -> gpui::Div {
+    div()
+        .flex()
+        .flex_wrap()
+        .items_center()
+        .gap_x(px(5.0))
+        .text_size(px(15.0))
+        .line_height(px(22.0))
+        .text_color(theme::palette().text_tertiary)
+        .child(text.into())
+        .child(link)
 }

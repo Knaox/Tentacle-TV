@@ -1,26 +1,19 @@
-//! LE SALON EN DIRECT (SyncPlay, bureau relié à Jellyfin sans serveur Tentacle) — CEF n'a pas de
-//! mode direct : le dessin est celui de l'interface Dioxus (`tentacle-screens-ensemble/wt/lobby.rs`),
-//! conçu d'après la boîte des invitations. Les groupes en cours du Jellyfin (nom, état,
-//! participants), « Rejoindre », « Créer un groupe » ; le modèle, son ordre et les droits viennent
-//! du moteur (`SyncplayLobby`). Rejoint ou créé : la salle s'ouvre.
-use gpui::{App, AppContext, Context, Entity, IntoElement, ParentElement, Render, Styled, Window, div, prelude::*, px};
-use tentacle_client::{Client, Refused, WatchTogetherAnswer, WatchTogetherIntent, WtAccess, WtLobby};
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, eyebrow, modal, skeleton};
+//! LE SALON EN DIRECT (SyncPlay, bureau relié à Jellyfin sans serveur Tentacle), sous la salle éteinte : les
+//! groupes en cours du Jellyfin (nom, état, participants), « Rejoindre », « Créer un groupe ». Le modèle, son
+//! ordre et les droits viennent du moteur (`SyncplayLobby`). Rejoint ou créé : la salle s'allume d'elle-même.
+use gpui::{AnyElement, Context, Div, Entity, IntoElement, ParentElement, Render, Styled, Window, div, prelude::*, px};
+use tentacle_client::{Client, Refused, WatchTogetherAnswer, WatchTogetherIntent, WtAccess, WtLobby, WtLobbyGroup};
+use tentacle_gpui_kit::components::{Button, ButtonVariant, TitleSize, Tone, skeleton, tag, title};
 use tentacle_gpui_kit::engine::{self, Resource};
-use tentacle_gpui_kit::theme::{self, TextScaleExt, WEIGHT_SEMIBOLD};
-use tentacle_gpui_kit::{i18n, t};
+use tentacle_gpui_kit::{Icon, i18n, t, theme};
 
-use super::{Seat, room};
+use super::{Seat, rows_note};
 
 pub struct Lobby {
     seat: Entity<Seat>,
     lobby: Resource<WtLobby>,
-    busy: Option<String>,
-    failure: Option<String>,
-}
-
-pub fn open(seat: Entity<Seat>, cx: &mut App) {
-    modal::open(cx, 480.0, move |_, cx| cx.new(|cx| Lobby::new(seat, cx)).into());
+    busy: bool,
+    failure: Option<&'static str>,
 }
 
 async fn read(client: Client) -> Result<WtLobby, Refused> {
@@ -31,33 +24,29 @@ async fn read(client: Client) -> Result<WtLobby, Refused> {
 }
 
 impl Lobby {
-    fn new(seat: Entity<Seat>, cx: &mut Context<Self>) -> Self {
+    pub fn new(seat: Entity<Seat>, cx: &mut Context<Self>) -> Self {
         Self {
             seat,
             lobby: Resource::load(cx, |lobby| &mut lobby.lobby, read),
-            busy: None,
+            busy: false,
             failure: None,
         }
     }
 
-    /// Rejoindre ou créer : la salle s'ouvre ; un refus se dit dans le salon.
-    fn run(&mut self, key: String, intent: WatchTogetherIntent, failed: &'static str, cx: &mut Context<Self>) {
-        self.busy = Some(key);
+    /// Rejoindre ou créer ; un refus se dit ici, et la liste est relue.
+    fn run(&mut self, intent: WatchTogetherIntent, failed: &'static str, cx: &mut Context<Self>) {
+        self.busy = true;
         self.failure = None;
         cx.notify();
         let client = engine::client(cx);
         cx.spawn(async move |lobby, cx| {
             let answer = client.ask(intent).await;
             let _ = lobby.update(cx, |lobby, cx| {
-                lobby.busy = None;
+                lobby.busy = false;
                 match answer {
-                    Ok(_) => {
-                        let seat = lobby.seat.clone();
-                        modal::close(cx);
-                        room::open(seat, room::View::Room { fresh: false }, cx);
-                    }
+                    Ok(_) => lobby.seat.update(cx, |seat, cx| seat.refresh(cx)),
                     Err(_) => {
-                        lobby.failure = Some(i18n::tr(failed));
+                        lobby.failure = Some(failed);
                         lobby.lobby.reload(cx, |lobby| &mut lobby.lobby, read);
                     }
                 }
@@ -67,212 +56,119 @@ impl Lobby {
         .detach();
     }
 
-    fn groups(&self, model: &WtLobby, cx: &mut Context<Self>) -> gpui::Div {
+    fn group(&self, rank: usize, group: &WtLobbyGroup, cx: &mut Context<Self>) -> Div {
         let p = theme::palette();
-        let mut list = div()
-            .flex()
-            .flex_col()
-            .gap(px(8.0))
-            .child(eyebrow(t!("watchTogether:direct.groupsHeading")));
-        if model.groups.is_empty() {
-            list = list.child(
-                div()
-                    .py(px(16.0))
-                    .text_center()
-                    .text_size(px(14.0))
-                    .text_color(p.text_tertiary)
-                    .child(t!("watchTogether:direct.noGroups")),
-            );
-        }
-        for group in &model.groups {
-            let name = if group.name.is_empty() {
-                t!("watchTogether:direct.unnamedGroup")
-            } else {
-                group.name.clone()
-            };
-            let detail = format!(
-                "{} · {}",
-                i18n::tr(&format!("watchTogether:{}", group.phase_label_key)),
-                t!("watchTogether:direct.participants", count = group.participants.len())
-            );
-            let id = group.group_id.clone();
-            let trailing = if group.mine {
-                Some(
-                    div()
-                        .px(px(10.0))
-                        .py(px(2.0))
-                        .rounded(theme::RADIUS_PILL)
-                        .bg(p.accent_soft)
-                        .text_size(px(12.0))
-                        .text_color(p.accent)
-                        .child(t!("watchTogether:direct.joined"))
-                        .into_any_element(),
-                )
-            } else {
-                group.joinable.then(|| {
-                    Button::new(
-                        ("wt-lobby-join", list_index(&model.groups, &id)),
-                        t!("watchTogether:direct.join"),
-                    )
-                    .variant(ButtonVariant::Soft)
-                    .size(ButtonSize::Small)
-                    .disabled(self.busy.is_some())
+        let name = if group.name.is_empty() {
+            t!("watchTogether:direct.unnamedGroup")
+        } else {
+            group.name.clone()
+        };
+        let detail = format!(
+            "{} · {}",
+            i18n::tr(&format!("watchTogether:{}", group.phase_label_key)),
+            t!("watchTogether:direct.participants", count = group.participants.len())
+        );
+        let trailing: Option<AnyElement> = if group.mine {
+            Some(tag(t!("watchTogether:direct.joined"), Tone::Key).into_any_element())
+        } else {
+            group.joinable.then(|| {
+                let id = group.group_id.clone();
+                let join = Button::new(("wt-lobby-join", rank), t!("watchTogether:direct.join"));
+                join.variant(ButtonVariant::Soft)
+                    .disabled(self.busy)
                     .on_click(cx.listener(move |lobby, _, _, cx| {
                         let intent = WatchTogetherIntent::SyncplayJoin { group_id: id.clone() };
-                        lobby.run(id.clone(), intent, "watchTogether:direct.joinFailed", cx);
+                        lobby.run(intent, "watchTogether:direct.joinFailed", cx);
                     }))
                     .into_any_element()
-                })
-            };
-            list = list.child(
+            })
+        };
+        div()
+            .flex()
+            .items_center()
+            .gap(px(14.0))
+            .rounded(px(18.0))
+            .bg(p.surface_1)
+            .px(px(22.0))
+            .py(px(16.0))
+            .child(
                 div()
-                    .flex()
-                    .items_center()
-                    .gap(px(12.0))
-                    .p(px(12.0))
-                    .rounded(theme::RADIUS_LG)
-                    .bg(p.surface_2)
+                    .min_w_0()
+                    .flex_1()
                     .child(
                         div()
-                            .min_w_0()
-                            .flex_1()
-                            .child(
-                                div()
-                                    .truncate()
-                                    .text_size(px(14.0))
-                                    .font_weight(WEIGHT_SEMIBOLD)
-                                    .text_color(p.text_primary)
-                                    .child(name),
-                            )
-                            .child(
-                                div()
-                                    .truncate()
-                                    .text_size(px(12.0))
-                                    .text_color(p.text_tertiary)
-                                    .child(detail),
-                            ),
+                            .truncate()
+                            .text_size(px(16.0))
+                            .font_weight(theme::WEIGHT_650)
+                            .text_color(p.text_primary)
+                            .child(name),
                     )
-                    .children(trailing),
-            );
-        }
-        if model.access == WtAccess::JoinOnly {
-            list = list.child(
-                div()
-                    .text_size(px(12.0))
-                    .text_color(p.text_tertiary)
-                    .child(t!("watchTogether:direct.joinOnlyHint")),
-            );
-        }
-        list
+                    .child(rows_note(detail)),
+            )
+            .children(trailing)
     }
-}
 
-fn list_index(groups: &[tentacle_client::WtLobbyGroup], id: &str) -> usize {
-    groups.iter().position(|group| group.group_id == id).unwrap_or_default()
+    fn create(&self, cx: &mut Context<Self>) -> Button {
+        let seat = self.seat.read(cx);
+        let name = seat
+            .view
+            .as_ref()
+            .and_then(|view| view.self_name.clone())
+            .unwrap_or_default();
+        Button::new("wt-lobby-create", t!("watchTogether:direct.create"))
+            .variant(ButtonVariant::Play)
+            .icon(Icon::PlusBold)
+            .disabled(self.busy)
+            .on_click(cx.listener(move |lobby, _, _, cx| {
+                let intent = WatchTogetherIntent::SessionCreate {
+                    item_id: None,
+                    group_name: t!("watchTogether:direct.defaultGroupName", name = name.clone()),
+                };
+                lobby.run(intent, "watchTogether:direct.createFailed", cx);
+            }))
+    }
 }
 
 impl Render for Lobby {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = theme::palette();
         let model = self.lobby.get().cloned();
-        let body = match &model {
-            Some(model) => self.groups(model, cx).into_any_element(),
-            None if self.lobby.refusal().is_some() => div()
-                .text_size(px(13.0))
-                .text_color(p.status_error_fg)
-                .child(t!("watchTogether:direct.loadFailed"))
-                .into_any_element(),
-            None => skeleton("wt-lobby-skeleton", px(432.0), px(56.0), theme::RADIUS_LG).into_any_element(),
+        let failed = |said: String| div().text_size(px(15.0)).text_color(p.status_error_fg).child(said);
+        let list = div().mt(px(16.0)).flex().flex_col().gap(px(10.0));
+        let list = match &model {
+            Some(model) if model.groups.is_empty() => list.child(rows_note(t!("watchTogether:direct.noGroups"))),
+            Some(model) => {
+                let groups = model.groups.iter().enumerate();
+                list.children(
+                    groups
+                        .map(|(rank, group)| self.group(rank, group, cx))
+                        .collect::<Vec<_>>(),
+                )
+            }
+            None if self.lobby.refusal().is_some() => list.child(failed(t!("watchTogether:direct.loadFailed"))),
+            None => list.child(skeleton("wt-lobby-wait", px(420.0), px(72.0), px(18.0))),
         };
-        let self_name = self
-            .seat
-            .read(cx)
-            .view
+        let create = model
             .as_ref()
-            .and_then(|view| view.self_name.clone())
-            .unwrap_or_default();
-        let create = model.as_ref().filter(|model| model.may_create).map(|_| {
-            Button::new("wt-lobby-create", t!("watchTogether:direct.create"))
-                .variant(ButtonVariant::Solid)
-                .size(ButtonSize::Small)
-                .disabled(self.busy.is_some())
-                .on_click(cx.listener(move |lobby, _, _, cx| {
-                    let intent = WatchTogetherIntent::SessionCreate {
-                        item_id: None,
-                        group_name: t!("watchTogether:direct.defaultGroupName", name = self_name.clone()),
-                    };
-                    lobby.run("create".to_owned(), intent, "watchTogether:direct.createFailed", cx);
-                }))
-        });
+            .is_some_and(|model| model.may_create)
+            .then(|| self.create(cx));
+        let join_only = model.as_ref().is_some_and(|model| model.access == WtAccess::JoinOnly);
         div()
-            .flex()
-            .flex_col()
-            .max_h(px(620.0))
-            .child(
-                div()
-                    .px(px(24.0))
-                    .pt(px(20.0))
-                    .pb(px(12.0))
-                    .child(
-                        div()
-                            .text_scale(theme::HEADING_3)
-                            .text_color(p.text_primary)
-                            .child(t!("watchTogether:direct.title")),
-                    )
-                    .child(
-                        div()
-                            .mt(px(2.0))
-                            .text_size(px(13.0))
-                            .line_height(px(20.0))
-                            .text_color(p.text_tertiary)
-                            .child(t!("watchTogether:direct.lobbyHint")),
-                    ),
-            )
-            .child(
-                div()
-                    .id("wt-lobby-body")
-                    .flex_1()
-                    .min_h_0()
-                    .overflow_y_scroll()
-                    .border_t_1()
-                    .border_color(p.border_subtle)
-                    .px(px(24.0))
-                    .py(px(12.0))
-                    .flex()
-                    .flex_col()
-                    .gap(px(8.0))
-                    .child(body)
-                    .children(self.failure.clone().map(|text| {
-                        div()
-                            .text_center()
-                            .text_size(px(12.0))
-                            .text_color(p.status_error_fg)
-                            .child(text)
-                    }))
-                    .child(
-                        div()
-                            .text_size(px(12.0))
-                            .line_height(px(19.0))
-                            .text_color(p.text_quaternary)
-                            .child(t!("watchTogether:direct.noChatHint")),
-                    ),
-            )
+            .mt(px(44.0))
             .child(
                 div()
                     .flex()
-                    .justify_end()
-                    .gap(px(8.0))
-                    .border_t_1()
-                    .border_color(p.border_subtle)
-                    .px(px(24.0))
-                    .py(px(12.0))
-                    .child(
-                        Button::new("wt-lobby-later", t!("watchTogether:later"))
-                            .variant(ButtonVariant::Ghost)
-                            .size(ButtonSize::Small)
-                            .on_click(|_, _, cx: &mut App| modal::close(cx)),
-                    )
+                    .items_center()
+                    .justify_between()
+                    .gap(px(14.0))
+                    .child(title(t!("watchTogether:direct.groupsHeading"), TitleSize::D3))
                     .children(create),
             )
+            .child(list)
+            .children(self.failure.map(|key| failed(i18n::tr(key)).mt(px(12.0))))
+            .when(join_only, |lobby| {
+                lobby.child(rows_note(t!("watchTogether:direct.joinOnlyHint")).mt(px(12.0)))
+            })
+            .child(rows_note(t!("watchTogether:direct.noChatHint")).mt(px(12.0)))
     }
 }

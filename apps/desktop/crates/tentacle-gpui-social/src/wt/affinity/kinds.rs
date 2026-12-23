@@ -4,8 +4,8 @@
 //! tous) et le retour à la pile. Les refus se disent ici, sous la liste.
 use gpui::{Context, Div, div, prelude::*, px};
 use tentacle_client::{WtAffinityIntent, WtAffinityKind, WtAffinityModalView, WtAffinityView};
-use tentacle_gpui_kit::components::{Button, ButtonSize};
-use tentacle_gpui_kit::theme::{self, TextScaleExt, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
+use tentacle_gpui_kit::components::{Button, ButtonSize, TitleSize, title};
+use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM};
 use tentacle_gpui_kit::{Icon, bench, icon, t};
 
 use super::chrome::accent_round;
@@ -69,11 +69,11 @@ fn row(view: &WtAffinityView, kind: WtAffinityKind, cx: &mut Context<Affinity>) 
         .gap(px(16.0))
         .px(px(16.0))
         .py(px(14.0))
-        .rounded(theme::RADIUS_LG)
-        .bg(p.surface_2)
+        .rounded(px(18.0))
+        .bg(p.fill_subtle)
         .when(enabled, |row| {
             row.cursor_pointer()
-                .hover(move |style| style.bg(p.surface_3))
+                .hover(move |style| style.bg(p.fill_medium))
                 .on_click(cx.listener(move |affinity, _, _, cx| affinity.ask(WtAffinityIntent::Start { kind }, cx)))
         })
         .when(!enabled, |row| row.opacity(0.5))
@@ -84,12 +84,12 @@ fn row(view: &WtAffinityView, kind: WtAffinityKind, cx: &mut Context<Affinity>) 
                 .flex_1()
                 .child(
                     div()
-                        .text_size(px(15.0))
-                        .font_weight(WEIGHT_SEMIBOLD)
+                        .text_size(px(16.0))
+                        .font_weight(theme::WEIGHT_650)
                         .text_color(p.text_primary)
                         .child(said::kind_label(kind)),
                 )
-                .child(div().text_size(px(12.0)).text_color(p.text_tertiary).child(detail)),
+                .child(div().text_size(px(14.0)).text_color(p.text_tertiary).child(detail)),
         )
         .when(current || resumable, |row| {
             row.child(
@@ -114,7 +114,7 @@ fn row(view: &WtAffinityView, kind: WtAffinityKind, cx: &mut Context<Affinity>) 
 pub fn render(view: &WtAffinityView, cx: &mut Context<Affinity>) -> Div {
     let p = theme::palette();
     let switching = view.state.is_some();
-    let lead = if switching {
+    let lead = switching.then(|| {
         round_button("affinity-back", Icon::ArrowLeft)
             .ml(px(-8.0))
             .on_click(cx.listener(|affinity, _, _, cx| {
@@ -126,9 +126,7 @@ pub fn render(view: &WtAffinityView, cx: &mut Context<Affinity>) -> Div {
                 )
             }))
             .into_any_element()
-    } else {
-        accent_round(Icon::HandHeart, 44.0, 20.0).into_any_element()
-    };
+    });
     // En cours de séance, on revient à la pile (Échap quitte) ; sans séance, fermer ne quitte rien.
     let close = (!switching).then(|| {
         round_button("affinity-close", Icon::X)
@@ -140,30 +138,32 @@ pub fn render(view: &WtAffinityView, cx: &mut Context<Affinity>) -> Div {
         .flex()
         .items_start()
         .gap(px(12.0))
-        .px(px(24.0))
-        .pt(px(24.0))
+        .px(px(26.0))
+        .pt(px(26.0))
         .pb(px(16.0))
-        .child(lead)
+        .children(lead)
         .child(
             div()
                 .min_w_0()
                 .flex_1()
                 .child(
-                    div()
-                        .text_scale(theme::HEADING_3)
-                        .text_color(p.text_primary)
-                        .child(if switching {
+                    title(
+                        if switching {
                             t!("watchTogether:affinityChooseKind")
                         } else {
                             t!("watchTogether:affinityFind")
-                        }),
+                        },
+                        TitleSize::D2,
+                    )
+                    .max_width(px(360.0))
+                    .lines(2),
                 )
                 .child(
                     div()
-                        .mt(px(2.0))
-                        .text_size(px(13.0))
-                        .line_height(px(20.0))
-                        .text_color(p.text_tertiary)
+                        .mt(px(8.0))
+                        .text_size(px(15.0))
+                        .line_height(px(22.0))
+                        .text_color(p.text_secondary)
                         .child(if switching {
                             t!("watchTogether:affinitySwitchWarning")
                         } else {
@@ -203,15 +203,15 @@ pub fn render(view: &WtAffinityView, cx: &mut Context<Affinity>) -> Div {
     };
     let small = |said: String| {
         div()
-            .text_size(px(12.0))
+            .text_size(px(13.0))
             .line_height(px(19.0))
             .text_color(p.text_tertiary)
             .child(said)
     };
     div().flex().flex_col().min_h_0().child(header).child(
         div()
-            .px(px(24.0))
-            .pb(px(24.0))
+            .px(px(26.0))
+            .pb(px(26.0))
             .child(list)
             .children(view.kinds.problem.as_ref().map(|problem| {
                 div()

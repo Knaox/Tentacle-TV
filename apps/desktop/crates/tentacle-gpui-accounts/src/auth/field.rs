@@ -1,7 +1,7 @@
-//! `AuthField.tsx` : le champ des écrans d'avant connexion — libellé TOUJOURS visible, 48 de haut,
-//! pictogramme à gauche, aide et erreur dessous. L'habit est `.field` (`theme/overlays.css`) :
-//! rayon 10, fond `--fill-subtle`, liseré intérieur de 1 ; au focus, l'anneau d'accent
-//! (`inset 0 0 0 1.5px var(--accent), 0 0 0 3px rgba(accent, .22)`) ; refusé : 1,5 de `--status-error`.
+//! Le champ des écrans d'entrée et des fenêtres du compte (`.fld`) : libellé TOUJOURS visible (14 / 600),
+//! 50 de haut, coins de 14, un voile sans liseré ; au focus, un trait de la couleur vive ; refusé, un
+//! trait d'erreur. Ce que le `Field` du kit n'a pas : l'aide et l'erreur dessous, un pictogramme, un
+//! geste en face du libellé, la chasse fixe d'une clé, un repère de banc.
 use gpui::{
     AnyElement, App, Entity, Focusable, IntoElement, ParentElement, RenderOnce, Rgba, SharedString, Styled, Window,
     div, prelude::*, px,
@@ -26,6 +26,8 @@ pub struct AuthField {
     /// Le champ nu de 40 (une recherche) : ni libellé, ni aide.
     compact: bool,
     trailing: Option<AnyElement>,
+    /// En face du libellé (« Mot de passe oublié ? »).
+    aside: Option<AnyElement>,
 }
 
 impl AuthField {
@@ -49,6 +51,7 @@ impl AuthField {
             mono: false,
             compact: false,
             trailing: None,
+            aside: None,
         }
     }
 
@@ -86,19 +89,25 @@ impl AuthField {
         self.trailing = Some(trailing.into_any_element());
         self
     }
+
+    /// Un geste en face du libellé, à droite.
+    pub fn aside(mut self, aside: impl IntoElement) -> Self {
+        self.aside = Some(aside.into_any_element());
+        self
+    }
 }
 
-/// Un liseré : un cadre de `width` points, débordant de `outset` autour du champ (GPUI peint une
-/// ombre SOUS l'élément ; sous un fond translucide, elle se verrait au travers — d'où le cadre).
-fn outline(outset: f32, width: f32, color: Rgba) -> gpui::Div {
+/// `.fld input` : `border-radius: 14px`.
+const RADIUS: gpui::Pixels = px(14.0);
+
+/// Le trait d'un champ : un cadre (GPUI peint une ombre SOUS l'élément ; sous un fond translucide, elle
+/// se verrait au travers).
+fn outline(color: Rgba) -> gpui::Div {
     div()
         .absolute()
-        .top(px(-outset))
-        .left(px(-outset))
-        .right(px(-outset))
-        .bottom(px(-outset))
-        .rounded(theme::RADIUS_MD + px(outset))
-        .border(px(width))
+        .inset_0()
+        .rounded(RADIUS)
+        .border_2()
         .border_color(color)
 }
 
@@ -120,24 +129,18 @@ impl RenderOnce for AuthField {
         self.state.update(cx, |state, _| state.set_editor_style(editor_style()));
         let focused = self.state.read(cx).focus_handle(cx).is_focused(window);
         let invalid = self.invalid || self.error.is_some();
-        // `.field[aria-invalid]` est écrit APRÈS `.field:focus` : refusé, le liseré d'erreur
-        // l'emporte même au focus.
-        let rings = if invalid {
-            vec![outline(0.0, 1.5, p.status_error)]
-        } else if focused {
-            vec![
-                outline(3.0, 3.0, Rgba { a: 0.22, ..p.accent }),
-                outline(0.0, 1.5, p.accent),
-            ]
+        // Refusé, le trait d'erreur l'emporte même au focus.
+        let edge = if invalid {
+            Some(outline(p.status_error))
         } else {
-            vec![outline(0.0, 1.0, p.border_subtle)]
+            focused.then(|| outline(p.accent))
         };
         let state = self.state.clone();
         let input = div()
             .id(SharedString::from(format!("auth-field-{}", self.probe)))
             .relative()
             .children(bench::probe(format!("auth.field.{}", self.probe)))
-            .h(px(if self.compact { 40.0 } else { 48.0 }))
+            .h(px(if self.compact { 40.0 } else { 50.0 }))
             .w_full()
             .flex()
             .items_center()
@@ -147,22 +150,23 @@ impl RenderOnce for AuthField {
                 _ => 16.0,
             }))
             .pr(px(if self.trailing.is_some() { 48.0 } else { 16.0 }))
-            .rounded(theme::RADIUS_MD)
-            .bg(p.fill_subtle)
-            .children(rings)
-            .text_size(px(14.0))
-            .line_height(px(20.0))
+            .rounded(RADIUS)
+            .bg(p.fill_medium)
+            .children(edge)
+            .text_size(px(if self.compact { 14.0 } else { 16.0 }))
+            .line_height(px(22.0))
+            .font_weight(theme::WEIGHT_MEDIUM)
             .text_color(p.text_primary)
             .cursor_text()
             .when(self.mono, |field| field.font_family(MONO))
             // Cliquer dans la marge du champ (le pictogramme) y pose le focus, comme un `input`.
             .on_click(move |_, window, cx| state.update(cx, |state, cx| state.focus(window, cx)))
             .children(self.icon.map(|glyph| {
-                // 18 dans un champ de 48 (encre quaternaire), 16 dans une recherche de 40 (tertiaire).
+                // 18 dans un champ de 50 (encre quaternaire), 16 dans une recherche de 40 (tertiaire).
                 let (side, top, ink) = if self.compact {
                     (16.0, 12.0, p.text_tertiary)
                 } else {
-                    (18.0, 15.0, p.text_quaternary)
+                    (18.0, 16.0, p.text_tertiary)
                 };
                 div()
                     .absolute()
@@ -186,12 +190,17 @@ impl RenderOnce for AuthField {
             .flex_col()
             .children((!self.compact).then(|| {
                 div()
-                    .mb(px(6.0))
-                    .text_size(px(13.0))
-                    .line_height(px(19.5))
+                    .mb(px(7.0))
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap(px(12.0))
+                    .text_size(px(14.0))
+                    .line_height(px(20.0))
                     .font_weight(theme::WEIGHT_SEMIBOLD)
-                    .text_color(p.text_secondary)
+                    .text_color(p.text_primary)
                     .child(self.label)
+                    .children(self.aside)
             }))
             .child(input)
             .children(self.error.map(|error| {
@@ -213,7 +222,7 @@ impl RenderOnce for AuthField {
             .children(self.hint.map(|hint| {
                 div()
                     .mt(px(6.0))
-                    .text_size(px(12.0))
+                    .text_size(px(13.0))
                     .line_height(px(19.5))
                     .text_color(p.text_tertiary)
                     .child(hint)

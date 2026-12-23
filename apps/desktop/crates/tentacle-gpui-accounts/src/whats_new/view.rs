@@ -1,17 +1,19 @@
-//! L'écran des NOUVEAUTÉS (`WhatsNewScreen.tsx`) : une grande modale (980 au plus, 760 de haut au
-//! plus) — en-tête (« Nouveautés », « Version x » ou « Depuis la version x »), la colonne des
-//! nouveautés (240), le panneau (la scène, la pastille de sorte, « n / N », le titre, le texte,
-//! « Voir dans l'app »), le pied (Précédent, les points ou la jauge, Suivant / Terminé). ← → Début Fin.
-//! La SCÈNE (J-4) : un faux morceau de l'app aux vraies affiches, joué en boucle (`scene`).
+//! L'écran des NOUVEAUTÉS : une grande feuille (980 au plus, 760 de haut au plus) — son titre à
+//! l'affiche, « Version x » ou « Depuis la version x », la colonne des nouveautés (240), le panneau (la
+//! scène jouée en boucle, la sorte, « n / N », le titre, le texte, « Voir dans l'app »), le pied
+//! (Précédent, les points ou la jauge, Suivant / Terminé). ← → Début Fin. Montré une fois au lancement
+//! (`mod.rs`), et rouvert depuis « Du neuf » (`page.rs`).
 use gpui::{
     Context, FocusHandle, Focusable, IntoElement, KeyDownEvent, ParentElement, Render, SharedString, Styled, Window,
     div, prelude::*, px,
 };
 use tentacle_client::{WhatsNewFeature, WhatsNewSelection};
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, modal};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, TitleSize, modal, title};
 use tentacle_gpui_kit::{bench, route, t, theme};
 
-use crate::text::tracked_title;
+/// La largeur d'une scène au plus, et de la colonne des nouveautés.
+const SCENE: f32 = 600.0;
+const LIST: f32 = 240.0;
 
 pub struct WhatsNewView {
     pub(super) selection: WhatsNewSelection,
@@ -25,15 +27,20 @@ pub(super) fn tr(key: &str) -> String {
 }
 
 impl WhatsNewView {
-    pub fn new(selection: WhatsNewSelection, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    /// Au lancement : fermée par n'importe quel geste (croix, Échap, voile, Terminé, lien), la version est vue.
+    pub fn at_launch(selection: WhatsNewSelection, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        cx.on_release(|_, cx| super::closed(cx)).detach();
+        Self::new(selection, 0, window, cx)
+    }
+
+    /// `index` : la nouveauté montrée d'abord.
+    pub fn new(selection: WhatsNewSelection, index: usize, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let focus = cx.focus_handle();
         focus.focus(window, cx);
-        // Fermée par n'importe quel geste (croix, Échap, voile, Terminé, lien) : la version est vue.
-        cx.on_release(|_, cx| super::closed(cx)).detach();
         let scenes = super::scene::SceneHost::new(window, cx, |view: &mut Self| &mut view.scenes);
         Self {
             selection,
-            index: 0,
+            index,
             focus,
             scenes,
         }
@@ -88,7 +95,7 @@ impl WhatsNewView {
         }
         div()
             .id("whatsNew.list")
-            .w(px(240.0))
+            .w(px(LIST))
             .flex_none()
             .h_full()
             .overflow_y_scroll()
@@ -102,11 +109,15 @@ impl WhatsNewView {
         let p = theme::palette();
         let feature = self.feature().clone();
         let count = self.selection.features.len();
-        let scene = div()
-            .mx_auto()
-            .w_full()
-            .max_w(px(600.0))
-            .child(self.scenes.element(feature.scene, window, cx));
+        // La feuille (980 au plus, moins ses marges), la colonne et ses propres marges.
+        let sheet = (f32::from(window.viewport_size().width) - 48.0).min(980.0);
+        let width = (sheet - LIST - 48.0).clamp(240.0, SCENE);
+        let scene =
+            div()
+                .mx_auto()
+                .w_full()
+                .max_w(px(SCENE))
+                .child(self.scenes.playing(feature.scene, width, window, cx));
         let route = feature.route.map(str::to_owned);
         div()
             .id("whatsNew.stage")
@@ -142,19 +153,20 @@ impl WhatsNewView {
                             .child(t!("whatsNew:progress", index = self.index + 1, total = count)),
                     ),
             )
-            .child(div().mt(px(8.0)).child(tracked_title(
-                tr(&feature.title_key),
-                theme::HEADING_2,
-                p.text_primary,
-                px(600.0),
-                window,
-            )))
+            .child(
+                div().mt(px(10.0)).child(
+                    title(tr(&feature.title_key), TitleSize::D2)
+                        .max_width(px(width))
+                        .lines(2)
+                        .color(p.text_primary),
+                ),
+            )
             .child(
                 div()
                     .mt(px(8.0))
                     .max_w(px(620.0))
-                    .text_size(px(14.0))
-                    .line_height(px(22.75))
+                    .text_size(px(15.0))
+                    .line_height(px(23.0))
                     .text_color(p.text_secondary)
                     .child(tr(&feature.body_key)),
             )
@@ -207,7 +219,7 @@ impl Render for WhatsNewView {
             .h(height)
             .flex()
             .flex_col()
-            .child(self.header(window))
+            .child(self.header())
             .child(
                 div()
                     .min_h_0()

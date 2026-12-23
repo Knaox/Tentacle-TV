@@ -1,18 +1,20 @@
-//! La connexion PAR LE SERVEUR TENTACLE (`pages/Login.tsx`, `session/loginServer`) : nom, mot de
-//! passe (masqué, l'œil pour le voir), « Mot de passe oublié ? » ; sous la carte, « Créer un
-//! compte », le serveur visé et « Changer de serveur ».
+//! « Bonsoir. » — la connexion PAR LE SERVEUR TENTACLE (`session/loginServer`) : nom, mot de passe
+//! (masqué, l'œil pour le voir, « oublié ? » en face de son libellé), « Connexion rapide » si le serveur
+//! l'offre ; dessous, « Créer un compte », le serveur visé et « Changer de serveur ».
 use gpui::{
-    Context, Entity, EventEmitter, IntoElement, ParentElement, Render, SharedString, Styled, Subscription, Task,
-    Window, div, prelude::*, px,
+    App, ClickEvent, Context, Entity, EventEmitter, IntoElement, ParentElement, Render, SharedString, Styled,
+    Subscription, Task, Window, div, prelude::*, px,
 };
 use tentacle_client::{Client, RapidAnswer, RapidIntent, SessionAnswer, SessionIntent};
-use tentacle_gpui_kit::components::{InputEvent, InputState};
+use tentacle_gpui_kit::components::{InputEvent, InputState, tip};
 use tentacle_gpui_kit::engine::{self, Refused, Resource};
-use tentacle_gpui_kit::{Icon, activity, bench, icon, route, session, t, theme};
+use tentacle_gpui_kit::{Icon, activity, icon, route, session, t, theme};
 
 use super::Step;
 use super::refusal::login_refusal_text;
-use crate::auth::{AlertTone, AuthButton, AuthField, AuthFrame, Secret, auth_alert, auth_layout, text_button};
+use crate::auth::{
+    AlertTone, AuthButton, AuthButtonKind, AuthField, AuthFrame, Secret, actions, aside, auth_alert, auth_layout, link,
+};
 
 pub struct ServerLogin {
     server_url: Option<String>,
@@ -83,12 +85,18 @@ impl ServerLogin {
         }
     }
 
-    fn use_rapid(&mut self, cx: &mut Context<Self>) {
+    fn use_rapid(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let view = cx.new(|cx| super::rapid_code::RapidCodeView::new(self.server_url.clone(), cx));
-        let back = cx.subscribe(&view, |login, _, _: &super::rapid_code::RapidCodeEvent, cx| {
-            login.rapid = None;
-            cx.notify();
-        });
+        let back = cx.subscribe_in(
+            &view,
+            window,
+            |login, _, _: &super::rapid_code::RapidCodeEvent, window, cx| {
+                login.rapid = None;
+                // Le formulaire revient : on y tape tout de suite.
+                login.username.update(cx, |state, cx| state.focus(window, cx));
+                cx.notify();
+            },
+        );
         self.rapid = Some((view, back));
         cx.notify();
     }
@@ -154,140 +162,115 @@ impl ServerLogin {
     }
 
     fn footer(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let p = theme::palette();
         // L'adresse EXACTE (hôte et chemin, H-16) : la règle du moteur.
         let host = self.server_url.as_deref().map(tentacle_client::server_address_label);
         div()
             .flex()
             .flex_col()
-            .items_center()
-            .gap(px(8.0))
+            .gap(px(6.0))
+            .child(aside(
+                t!("auth:haveInviteKey"),
+                link("auth.create-account", t!("auth:createAccount"), |_, _, cx| {
+                    route::navigate("/register", cx)
+                }),
+            ))
+            .child(server_line(host, cx.listener(|view, _, _, cx| view.change_server(cx))))
+    }
+}
+
+/// Le serveur visé et « Changer de serveur », sous le formulaire. L'adresse coupée se lit entière au
+/// survol (`title={host}`, H-6).
+pub(super) fn server_line<F>(host: Option<String>, on_change: F) -> impl IntoElement + use<F>
+where
+    F: Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+{
+    let p = theme::palette();
+    div()
+        .flex()
+        .flex_wrap()
+        .items_center()
+        .gap_x(px(8.0))
+        .text_size(px(14.0))
+        .line_height(px(22.0))
+        .text_color(p.text_tertiary)
+        .children(host.map(|host| {
+            div()
+                .id("auth.server-host")
+                .tooltip(tip(host.clone()))
+                .flex()
+                .items_center()
+                .gap(px(7.0))
+                .min_w_0()
+                .child(icon(Icon::HardDrives, px(16.0), p.text_tertiary))
+                .child(div().max_w(px(256.0)).truncate().child(host))
+        }))
+        .child(link("auth.change-server", t!("auth:changeServer"), on_change))
+}
+
+impl ServerLogin {
+    fn form(&self, cx: &mut Context<Self>) -> gpui::Div {
+        let (username, password) = self.values(cx);
+        let invalid = self.error.as_ref().is_some_and(|(_, credentials)| *credentials);
+        let eye = self
+            .password
+            .eye("auth.toggle-password", |view: &mut Self| &mut view.password, cx);
+        let forgot = link(
+            "auth.forgot",
+            t!("mue:enter.lostPassword"),
+            cx.listener(|view, _, _, cx| cx.emit(Step::Forgot(view.server_url.clone()))),
+        );
+        let rapid = self.rapid_offered.get().copied().unwrap_or(false).then(|| {
+            AuthButton::new("auth.rapid.use", t!("mue:enter.quickConnect"))
+                .kind(AuthButtonKind::Secondary)
+                .icon(Icon::DeviceMobile)
+                .on_click(cx.listener(|view, _, window, cx| view.use_rapid(window, cx)))
+        });
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(16.0))
+            .child(AuthField::new(&self.username, "username", t!("auth:username")))
             .child(
-                div()
-                    .flex()
-                    .text_size(px(14.0))
-                    .line_height(px(20.0))
-                    .text_color(p.text_tertiary)
-                    // L'espace du texte courant, comme dans le paragraphe du web.
-                    .child(format!("{} ", t!("auth:haveInviteKey")))
-                    .child(
-                        div()
-                            .id("auth.create-account")
-                            .relative()
-                            .children(bench::probe("auth.create-account"))
-                            .font_weight(theme::WEIGHT_SEMIBOLD)
-                            .text_color(p.accent)
-                            .cursor_pointer()
-                            .hover(|style| style.underline())
-                            .child(t!("auth:createAccount"))
-                            .on_click(|_, _, cx| route::navigate("/register", cx)),
-                    ),
+                AuthField::new(&self.password.state, "password", t!("auth:password"))
+                    .invalid(invalid)
+                    .aside(forgot)
+                    .trailing(eye),
             )
+            .children(self.error.clone().map(|(error, _)| auth_alert(AlertTone::Error, error)))
             .child(
-                div()
-                    .flex()
-                    .flex_wrap()
-                    .items_center()
-                    .justify_center()
-                    .gap_x(px(8.0))
-                    .text_size(px(13.0))
-                    .line_height(px(19.5))
-                    .text_color(p.text_tertiary)
-                    .children(host.map(|host| {
-                        div()
-                            .id("auth.server-host")
-                            // Coupée à 256, l'adresse se lit ENTIÈRE au survol (`title={host}`, H-6).
-                            .tooltip(tentacle_gpui_kit::components::tip(host.clone()))
-                            .flex()
-                            .items_center()
-                            .gap(px(6.0))
-                            .min_w_0()
-                            .child(icon(Icon::HardDrives, px(14.0), p.text_tertiary))
-                            .child(
-                                div()
-                                    .max_w(px(256.0))
-                                    .truncate()
-                                    .font_weight(theme::WEIGHT_MEDIUM)
-                                    .text_color(p.text_secondary)
-                                    .child(host),
-                            )
-                    }))
-                    .child(text_button(
-                        "auth.change-server",
-                        t!("auth:changeServer"),
-                        None,
-                        cx.listener(|view, _, _, cx| view.change_server(cx)),
-                    )),
+                actions()
+                    .child(
+                        AuthButton::new("auth.submit", t!("auth:signIn"))
+                            .loading(self.busy, t!("auth:signingIn"))
+                            .disabled(username.is_empty() || password.is_empty())
+                            .on_click(cx.listener(|view, _, window, cx| view.submit(window, cx))),
+                    )
+                    .children(rapid),
             )
     }
 }
 
 impl Render for ServerLogin {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let (username, password) = self.values(cx);
-        let invalid = self.error.as_ref().is_some_and(|(_, credentials)| *credentials);
-        let eye = self
-            .password
-            .eye("auth.toggle-password", |view: &mut Self| &mut view.password, cx);
-        let form = div()
-            .flex()
-            .flex_col()
-            .gap(px(16.0))
-            .child(AuthField::new(&self.username, "username", t!("auth:username")).icon(Icon::User))
-            .child(
-                div()
-                    .child(
-                        AuthField::new(&self.password.state, "password", t!("auth:password"))
-                            .icon(Icon::Lock)
-                            .invalid(invalid)
-                            .trailing(eye),
-                    )
-                    .child(
-                        // `-mr-2` : le lien déborde de 8 à droite du champ.
-                        div().mt(px(4.0)).mr(px(-8.0)).flex().justify_end().child(text_button(
-                            "auth.forgot",
-                            t!("auth:forgotPassword"),
-                            None,
-                            cx.listener(|view, _, _, cx| cx.emit(Step::Forgot(view.server_url.clone()))),
-                        )),
-                    ),
-            )
-            .children(self.error.clone().map(|(error, _)| auth_alert(AlertTone::Error, error)))
-            .child(
-                AuthButton::new("auth.submit", t!("auth:signIn"))
-                    .loading(self.busy, t!("auth:signingIn"))
-                    .disabled(username.is_empty() || password.is_empty())
-                    .on_click(cx.listener(|view, _, window, cx| view.submit(window, cx))),
-            )
-            .children(self.rapid_offered.get().copied().unwrap_or(false).then(|| {
-                div().flex().justify_center().child(text_button(
-                    "auth.rapid.use",
-                    t!("quickConnect:use"),
-                    None,
-                    cx.listener(|view, _, _, cx| view.use_rapid(cx)),
-                ))
-            }));
-        let body = match &self.rapid {
-            Some((rapid, _)) => rapid.clone().into_any_element(),
-            None => form.into_any_element(),
-        };
+        // Le code du nouvel appareil a son écran à lui, au même cadre.
+        if let Some((rapid, _)) = &self.rapid {
+            return rapid.clone().into_any_element();
+        }
+        let body = self.form(cx).into_any_element();
         let footer = self.footer(cx);
         auth_layout(
             AuthFrame {
                 key: "server",
-                title: t!("auth:signInTitle").into(),
-                subtitle: Some(t!("auth:signInSubtitle").into()),
-                // `mb-5` sous l'avis de session expirée.
-                header: super::expired::is_expired(cx).then(|| {
-                    auth_alert(AlertTone::Info, t!("auth:sessionExpired"))
-                        .mb(px(20.0))
-                        .into_any_element()
-                }),
+                title: super::greeting(),
+                subtitle: Some(t!("mue:enter.lead").into()),
+                header: super::expired::is_expired(cx)
+                    .then(|| auth_alert(AlertTone::Info, t!("auth:sessionExpired")).into_any_element()),
                 body,
                 footer: Some(footer.into_any_element()),
             },
             window,
             cx,
         )
+        .into_any_element()
     }
 }

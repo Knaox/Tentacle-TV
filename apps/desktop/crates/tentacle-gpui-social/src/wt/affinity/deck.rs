@@ -4,8 +4,8 @@
 //! (pas pour moi · annuler · j'aime) et l'aide ; le squelette, l'erreur, « Vous avez tout vu ».
 use gpui::{AnyElement, Context, Div, Window, canvas, div, prelude::*, px};
 use tentacle_client::{WtAffinityIntent, WtAffinityModalView, WtAffinityView};
-use tentacle_gpui_kit::components::{Button, ButtonSize, skeleton};
-use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
+use tentacle_gpui_kit::components::{self, Button, ButtonSize, TitleSize, skeleton};
+use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{Icon, bench, i18n, icon, t};
 
 use super::Affinity;
@@ -85,15 +85,12 @@ fn centered_state(glyph: Div, title: String, body: Option<String>, action: AnyEl
         .child(
             div()
                 .mt(px(16.0))
-                .text_size(px(16.0))
-                .font_weight(WEIGHT_SEMIBOLD)
-                .text_color(p.text_primary)
-                .child(title),
+                .child(components::title(title, TitleSize::D2).max_width(px(380.0)).lines(2)),
         )
         .children(body.map(|body| {
             div()
                 .mt(px(6.0))
-                .text_size(px(14.0))
+                .text_size(px(15.0))
                 .line_height(px(22.0))
                 .text_color(p.text_secondary)
                 .child(body)
@@ -178,7 +175,7 @@ pub fn render(view: &WtAffinityView, affinity: &Affinity, window: &mut Window, c
                         div()
                             .max_w(px(384.0))
                             .text_center()
-                            .text_size(px(12.0))
+                            .text_size(px(13.0))
                             .line_height(px(19.0))
                             .text_color(p.text_tertiary)
                             .child(t!("watchTogether:affinityHint")),

@@ -3,8 +3,8 @@
 //! annuler · j'aime) ; le rond d'icône à teinte douce des vues de l'affinité.
 use gpui::{Context, Div, div, prelude::*, px};
 use tentacle_client::{SwipeVerdict, WtAffinityIntent, WtAffinityModalView, WtAffinityView};
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
-use tentacle_gpui_kit::theme::{self, TextScaleExt, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, TitleSize, title};
+use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{Icon, bench, icon, t};
 
 use super::{Affinity, said};
@@ -32,11 +32,11 @@ pub fn header(view: &WtAffinityView, cx: &mut Context<Affinity>) -> Div {
     let p = theme::palette();
     let Some(state) = &view.state else { return div() };
     let line = div()
-        .mt(px(2.0))
+        .mt(px(6.0))
         .flex()
         .flex_wrap()
         .items_center()
-        .text_size(px(13.0))
+        .text_size(px(15.0))
         .text_color(p.text_tertiary)
         .child(format!(
             "{} · {} · ",
@@ -76,12 +76,12 @@ pub fn header(view: &WtAffinityView, cx: &mut Context<Affinity>) -> Div {
             .pl(px(4.0))
             .pr(px(12.0))
             .rounded(theme::RADIUS_PILL)
-            .bg(p.surface_2)
+            .bg(p.fill_subtle)
             .when(!joined, |chip| chip.opacity(0.6))
-            .child(rows::avatar(&member.face, "", 20.0))
+            .child(rows::portrait(&member.face, 20.0, None))
             .child(
                 div()
-                    .text_size(px(12.0))
+                    .text_size(px(13.0))
                     .font_weight(WEIGHT_MEDIUM)
                     .text_color(p.text_primary)
                     .child(if member.is_self {
@@ -92,7 +92,7 @@ pub fn header(view: &WtAffinityView, cx: &mut Context<Affinity>) -> Div {
             )
             .child(
                 div()
-                    .text_size(px(12.0))
+                    .text_size(px(13.0))
                     .text_color(p.text_tertiary)
                     .child(match member.judged {
                         Some(count) => t!("watchTogether:affinityJudged", count = count as i64),
@@ -101,25 +101,19 @@ pub fn header(view: &WtAffinityView, cx: &mut Context<Affinity>) -> Div {
             )
     });
     div()
-        .px(px(20.0))
-        .pt(px(20.0))
+        .px(px(26.0))
+        .pt(px(24.0))
         .pb(px(8.0))
         .child(
             div()
                 .flex()
                 .items_start()
                 .gap(px(12.0))
-                .child(accent_round(Icon::HandHeart, 40.0, 20.0))
                 .child(
                     div()
                         .min_w_0()
                         .flex_1()
-                        .child(
-                            div()
-                                .text_scale(theme::HEADING_3)
-                                .text_color(p.text_primary)
-                                .child(t!("watchTogether:affinityTitle")),
-                        )
+                        .child(title(t!("watchTogether:affinityTitle"), TitleSize::D2).max_width(px(320.0)))
                         .child(line),
                 )
                 .child(quit),
@@ -157,15 +151,13 @@ fn control(
                 .items_center()
                 .justify_center()
                 .rounded(theme::RADIUS_PILL)
-                .border_1()
-                .border_color(p.border_subtle)
-                .bg(p.surface_2)
-                .hover(move |style| style.bg(p.surface_3))
+                .bg(p.fill_medium)
+                .hover(move |style| style.bg(p.fill_strong))
                 .child(icon(glyph, px(if large { 26.0 } else { 20.0 }), ink)),
         )
         .child(
             div()
-                .text_size(px(11.5))
+                .text_size(px(12.5))
                 .font_weight(WEIGHT_MEDIUM)
                 .text_color(p.text_tertiary)
                 .child(label),
