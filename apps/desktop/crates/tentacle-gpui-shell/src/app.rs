@@ -290,9 +290,8 @@ impl Render for ShellRoot {
         };
         // « La page arrive » : la barre fine, si l'arrivée se fait attendre (serveur lent).
         let root = root.children(crate::route_progress::bar(self.held_since(), window));
-        // Les calques de racine (le lecteur hors des routes, les recouvrements), par-dessus tout ; puis
-        // l'ouverture, le temps qu'elle se joue (sa nuit, elle, est SOUS tout le reste). Le glissé de
-        // retour écoute en dernier : il passe avant.
+        // Les calques de racine (lecteur hors des routes, recouvrements), puis l'ouverture (sa nuit est SOUS
+        // tout le reste). Le glissé de retour écoute en dernier : il passe avant.
         root.children(layers.into_iter().map(|layer| div().absolute().inset_0().child(layer)))
             .children(opening)
             .child(crate::comeback::swipe_goes_back())
