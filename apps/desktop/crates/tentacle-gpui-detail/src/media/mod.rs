@@ -58,6 +58,9 @@ use geometry::Geometry;
 pub const SEASON_PARAM: &str = "season";
 /// La fraîcheur de la fiche (`useMediaItem` : `staleTime` de 30 s).
 pub(crate) const FRESH: std::time::Duration = std::time::Duration::from_secs(30);
+/// Celle de ce qui ne bouge guère (similaires, saga, extras, bandes-annonces) : une fiche rouverte ne les
+/// redemande pas.
+pub(crate) const STEADY: std::time::Duration = std::time::Duration::from_secs(300);
 
 pub struct MediaPage {
     item_id: String,

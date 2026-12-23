@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use gpui::{AppContext, Context, Entity, ScrollHandle, Subscription, Window};
 use tentacle_client::{SettingsHere, WideSettingsSearchHit};
 use tentacle_gpui_kit::components::{InputEvent, InputState};
-use tentacle_gpui_kit::engine::{QueryKey, Resource};
+use tentacle_gpui_kit::engine::{self, QueryKey, Resource};
 use tentacle_gpui_kit::{i18n, page, route, session, t};
 
 use super::catalog::{facts, facts_key, here};
@@ -57,6 +57,20 @@ pub struct SettingsPage {
     pub(super) manage_busy: bool,
 }
 
+fn here_key(facts: &tentacle_client::DeviceSettingsFacts) -> QueryKey {
+    QueryKey::new("settings.here", &facts_key(facts))
+}
+
+/// Les réglages qu'on vise (le menu du compte) : leur catalogue, et ce que montre leur première rubrique.
+pub(super) fn prepare(cx: &mut gpui::App) {
+    let facts = facts(
+        crate::profiles::offer::current(cx).as_ref(),
+        tentacle_gpui_kit::glass::setting::setting_on(cx),
+    );
+    engine::prefetch(cx, here_key(&facts), FRESH, move |client| here(client, facts));
+    super::docs::prepare(cx);
+}
+
 impl SettingsPage {
     pub fn new(section: Option<String>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         // « Changer la photo » (menu du compte) : `/settings/security#photo` ouvre la galerie ;
@@ -92,20 +106,27 @@ impl SettingsPage {
             // « Changer de profil », « Qui regarde ? » à l'ouverture : ce que l'offre dit change.
             crate::profiles::offer::observe(cx, |page, cx| page.refresh_here(cx)),
         ];
+        let docs = super::docs::Docs::load(section.as_deref(), cx);
+        // Les pistes par bibliothèque n'attendent que chez elles.
+        let tracks = if section.as_deref() == Some("languages") {
+            cx.new(super::library_tracks::LibraryTracks::new)
+        } else {
+            tentacle_gpui_kit::activity::aside(|| cx.new(super::library_tracks::LibraryTracks::new))
+        };
         Self {
             section,
             account: account_of(cx),
             here: Resource::cached(
                 cx,
-                QueryKey::new("settings.here", &facts_key(&facts)),
+                here_key(&facts),
                 FRESH,
                 |page| &mut page.here,
                 move |client| here(client, facts),
             ),
             query,
             hits: Resource::idle(),
-            docs: super::docs::Docs::load(cx),
-            tracks: cx.new(super::library_tracks::LibraryTracks::new),
+            docs,
+            tracks,
             password: super::password::password_form(window, cx),
             flips: BTreeMap::new(),
             playback_writes: 0,

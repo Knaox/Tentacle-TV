@@ -11,7 +11,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
-    Context, IntoElement, Render, ScrollHandle, Subscription, Task, Window, canvas, div, point, prelude::*, px,
+    App, Context, IntoElement, Render, ScrollHandle, Subscription, Task, Window, canvas, div, point, prelude::*, px,
 };
 use tentacle_client::{PersonTitle, PersonView};
 use tentacle_gpui_kit::components::{error_state, skeleton};
@@ -26,6 +26,16 @@ use crate::media::section;
 
 /// La fraîcheur de la page (`usePersonPage` : 5 min).
 const FRESH: std::time::Duration = std::time::Duration::from_secs(300);
+
+fn view_key(id: &str) -> QueryKey {
+    QueryKey::new("detail.person", &id.to_owned())
+}
+
+/// La personne qu'on vise (sa carte de la distribution) : sa page, demandée d'avance.
+pub(crate) fn prepare(id: &str, cx: &mut App) {
+    let wanted = id.to_owned();
+    engine::prefetch(cx, view_key(id), FRESH, move |client| ask::person_view(client, wanted));
+}
 
 pub struct PersonPage {
     person_id: String,
@@ -55,7 +65,7 @@ impl PersonPage {
         Self {
             view: Resource::cached(
                 cx,
-                QueryKey::new("detail.person", &person_id),
+                view_key(&person_id),
                 FRESH,
                 |page| &mut page.view,
                 move |client| ask::person_view(client, wanted),
@@ -126,8 +136,9 @@ impl PersonPage {
         }
         self.liked_for = Some(name.to_owned());
         let wanted = name.to_owned();
-        self.liked = Resource::load(
+        self.liked = Resource::remembered(
             cx,
+            QueryKey::new("person.liked", &wanted),
             |page| &mut page.liked,
             move |client| ask::person_liked(client, wanted),
         );

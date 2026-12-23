@@ -159,7 +159,7 @@ const ROW_IMAGES: CardImageSizes = CardImageSizes {
 };
 
 /// Une rangée de TITRES de la fiche, en cartes du kit.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Hash)]
 pub enum Related {
     /// « Titres similaires ».
     Similar { item_id: String },
