@@ -144,6 +144,9 @@ pub async fn handle(context: &CoreContext, intent: SessionIntent) -> Result<Sess
             };
             Ok(SessionAnswer::MirrorWrite(kept))
         }
+        SessionIntent::ServerAddressLabels { urls } => Ok(SessionAnswer::ServerAddressLabels(
+            urls.iter().map(|url| server_address_label(url)).collect(),
+        )),
         SessionIntent::Current => Ok(SessionAnswer::Current(
             context.session.current().map(|session| session.view()),
         )),
