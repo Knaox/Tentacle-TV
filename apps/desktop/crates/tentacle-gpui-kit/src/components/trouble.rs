@@ -2,6 +2,8 @@
 //! très grand, et quoi faire ; à droite la mascotte, éteinte quand c'est le serveur. Le même cadre pour
 //! une page qui ne se charge pas (`error_state`), une fiche (`page_problem`), une adresse qui n'existe
 //! pas (`not_found_body`). Seule une PAGE a ce grand écran ; une rangée, un panneau gardent leur phrase.
+use std::cell::Cell;
+
 use gpui::{AnyElement, App, Div, IntoElement, ParentElement, Pixels, SharedString, Styled, Window, canvas, div, px};
 use tentacle_client::{
     OfflineAnswer, OfflineEngineAnswer, OfflineEngineIntent, OfflineIntent, OfflineStatus, RetryPhase,
@@ -94,8 +96,31 @@ pub(super) struct Trouble {
     pub dimmed: bool,
 }
 
+thread_local! {
+    /// La navigation où une panne se dit déjà sur toute la page.
+    static TOLD: Cell<Option<u64>> = const { Cell::new(None) };
+}
+
+/// La page affichée dit-elle déjà, en très grand, que le serveur se tait ? Le message de passage hors ligne
+/// ne le répète pas par-dessus.
+pub fn silence_told(cx: &App) -> bool {
+    TOLD.get() == Some(route::generation(cx))
+}
+
+/// Le corps d'un titre : `clamp(66px, 9.4vw, 156px)` à côté de la colonne, celui d'un film sinon.
+fn title_points(share: f32, window: &Window) -> Pixels {
+    if share == BESIDE {
+        (window.viewport_size().width * 0.094).clamp(px(66.0), px(156.0))
+    } else {
+        theme::title(TitleSize::D0, window).size
+    }
+}
+
 /// L'écran, dans cette place.
-pub(super) fn scene(trouble: Trouble, room: Room) -> Div {
+pub(super) fn scene(trouble: Trouble, room: Room, window: &Window, cx: &App) -> Div {
+    if trouble.dimmed && page::speaks() {
+        TOLD.set(Some(route::generation(cx)));
+    }
     let p = theme::palette();
     let Room { width, height, gap, .. } = room;
     let left = width * room.share;
@@ -107,7 +132,12 @@ pub(super) fn scene(trouble: Trouble, room: Room) -> Div {
         .flex_col()
         .justify_center()
         .gap(px(20.0))
-        .child(title(trouble.title, TitleSize::D0).max_width(left - px(24.0)).lines(3))
+        .child(
+            title(trouble.title, TitleSize::D0)
+                .points(title_points(room.share, window))
+                .max_width(left - px(24.0))
+                .lines(3),
+        )
         .child(
             div()
                 .max_w(px(480.0))
@@ -193,7 +223,7 @@ pub(super) fn retry_button(id: &'static str, cx: &App) -> AnyElement {
 /// « Le large ne répond plus. » pour une page qui n'a RIEN d'autre à montrer pendant une panne (le
 /// catalogue de l'appareil, vide) : les mêmes mots et le même « Réessayer » qu'une page en échec.
 pub fn server_silent(window: &mut Window, cx: &mut App) -> Div {
-    measured("server-silent-room", window, cx, |room, _, cx| {
+    measured("server-silent-room", window, cx, |room, window, cx| {
         theme::film::show_skin(SEA, cx);
         let mut actions = vec![retry_button("trouble.retry", cx)];
         actions.extend(retry_note(connectivity::retry_phase(cx)).map(IntoElement::into_any_element));
@@ -208,7 +238,7 @@ pub fn server_silent(window: &mut Window, cx: &mut App) -> Div {
             below: None,
             dimmed: true,
         };
-        scene(trouble, room).into_any_element()
+        scene(trouble, room, window, cx).into_any_element()
     })
 }
 

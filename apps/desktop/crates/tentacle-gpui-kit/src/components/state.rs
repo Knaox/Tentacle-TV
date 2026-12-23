@@ -110,7 +110,7 @@ impl ErrorState {
             below: Some(code_line(self.code).into_any_element()),
             dimmed: silent,
         };
-        scene(trouble, room).into_any_element()
+        scene(trouble, room, window, cx).into_any_element()
     }
 
     fn part(self, cx: &App) -> AnyElement {

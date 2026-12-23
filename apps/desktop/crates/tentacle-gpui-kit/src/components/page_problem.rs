@@ -174,13 +174,13 @@ pub fn page_problem(
         dimmed: silent,
     };
     // La page passe ou non sous la colonne : le texte commence après elle, à la marge des pages.
-    measured("page-problem-room", window, cx, move |room, _, _| {
+    measured("page-problem-room", window, cx, move |room, window, cx| {
         let left = page::PAD_LEFT;
         let room = Room {
             left: room.left + left,
             width: room.width - left,
             ..room
         };
-        scene(trouble, room).into_any_element()
+        scene(trouble, room, window, cx).into_any_element()
     })
 }

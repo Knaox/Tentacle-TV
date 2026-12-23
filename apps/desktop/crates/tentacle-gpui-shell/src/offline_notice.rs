@@ -10,7 +10,7 @@ use tentacle_client::{ConnectivityCase, OfflineReason, SessionMode};
 use tentacle_core::library::health::connectivity::{
     CONNECTIVITY_OFFLINE_MODE_KEY, connectivity_copy_here, connectivity_notice_of,
 };
-use tentacle_gpui_kit::components::{Floats as _, NoticeCard, NoticeCountdown, NoticeSeverity};
+use tentacle_gpui_kit::components::{Floats as _, NoticeCard, NoticeCountdown, NoticeSeverity, silence_told};
 use tentacle_gpui_kit::icons::Icon;
 use tentacle_gpui_kit::{connectivity, i18n, layers, page, route, session, theme};
 
@@ -191,9 +191,9 @@ pub fn install(cx: &mut App) {
     });
     layers::register(cx, layers::TOAST, move |_, cx| {
         let shown = notice.read(cx).shown.is_some();
-        // Ni sur le lecteur, ni sur « Qui regarde ? » : là, l'écran entier dit déjà que le serveur se tait.
+        // Ni sur le lecteur, ni là où l'écran entier dit déjà que le serveur se tait.
         let path = route::current(cx).path;
-        let said_elsewhere = path.starts_with("/watch/") || path == "/who-is-watching";
+        let said_elsewhere = path.starts_with("/watch/") || path == "/who-is-watching" || silence_told(cx);
         (shown && !said_elsewhere).then(|| notice.clone().into_any_element())
     });
 }

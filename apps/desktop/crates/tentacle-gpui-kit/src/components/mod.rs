@@ -73,7 +73,7 @@ pub use switch::Switch;
 pub use text_area::{TextArea, TextAreaState};
 pub use title::{Title, title};
 pub use tooltip::{Titled, clipped, tip};
-pub use trouble::{SEA, retry_note, server_silent};
+pub use trouble::{SEA, retry_note, server_silent, silence_told};
 
 /// Pose les calques des composants (modales, avis) et leurs raccourcis.
 pub(crate) fn install(cx: &mut gpui::App) {

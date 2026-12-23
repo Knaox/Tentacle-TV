@@ -61,5 +61,5 @@ pub fn not_found_body(window: &mut Window, cx: &mut App) -> Stateful<Div> {
         .overflow_hidden()
         // Rien ne défile ici : la barre de la page d'avant ne reste pas au bord.
         .track_scroll(&page::scroll(cx))
-        .child(scene(trouble, room))
+        .child(scene(trouble, room, window, cx))
 }
