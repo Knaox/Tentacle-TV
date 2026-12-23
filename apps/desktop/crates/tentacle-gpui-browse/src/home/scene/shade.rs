@@ -20,8 +20,12 @@ const NOTCH: f32 = 0.04;
 const MOST: f32 = 0.9;
 /// Le fondu de ses bords (l'écart type du flou de GPUI), et ce qu'elle déborde pour être encore pleine sous
 /// le premier mot et le dernier.
-const BLUR: f32 = 36.0;
-const SPREAD: f32 = 54.0;
+const BLUR: f32 = 72.0;
+const SPREAD: f32 = 84.0;
+/// La part d'une tache au bord de son bloc : une gaussienne d'écart type `BLUR`, à `SPREAD` de son bord, dans
+/// chaque sens (une ligne seule est plus mince que son flou). Et celle qui arrive au bout du bloc voisin.
+const HELD: f32 = 0.78;
+const SHARED: f32 = 0.33;
 
 /// Le plus clair de chaque case d'une image, et sa forme (largeur sur hauteur).
 pub struct Lights {
@@ -120,10 +124,14 @@ pub fn needed(lights: &Lights, scene: Size<Pixels>, words: Words, inks: Inks) ->
         }
         a
     };
-    [
-        missing(brightest(words.title), &[inks.title], GIANT),
-        missing(brightest(words.reading), &inks.text, READABLE),
-    ]
+    let (title, reading) = (brightest(words.title), brightest(words.reading));
+    // Chacune déborde sous l'autre : ce que l'une donne déjà, l'autre ne le redemande pas.
+    let lent = |ground: Rgba, a: f32| over(veil(inks.page, a * SHARED), ground);
+    // Ce qui se peint : la tache est plus faible au bord d'un mot qu'en son milieu.
+    let painted = |a: f32| (a / HELD).min(MOST);
+    let alone = painted(missing(reading, &inks.text, READABLE));
+    let above = painted(missing(lent(title, alone), &[inks.title], GIANT));
+    [above, painted(missing(lent(reading, above), &inks.text, READABLE))]
 }
 
 /// Une tache, sous des mots.
@@ -184,7 +192,7 @@ mod tests {
     fn a_dark_picture_gets_no_shade_and_snow_gets_enough() {
         assert_eq!(need(&picture([14, 40, 52], None)), [0.0, 0.0]);
         let snow = need(&picture([250, 250, 252], None));
-        assert!(snow.iter().all(|a| *a > 0.0 && *a < MOST), "{snow:?}");
+        assert!(snow.iter().all(|a| *a > 0.0 && *a <= MOST), "{snow:?}");
     }
 
     #[test]
