@@ -150,11 +150,8 @@ impl PlayerStage {
         }
         let Some(playing) = &self.playing else { return };
         let session = playing.session.read(cx);
-        let claim = session
-            .watch
-            .as_ref()
-            .and_then(|watch| watch.as_ref().ok())
-            .map(|watch| watch.resume_seconds.unwrap_or(0.0));
+        let known = matches!(session.watch, Some(Ok(_)));
+        let claim = known.then(|| session.first_seconds().unwrap_or(0.0));
         let view = self.wt.view.as_ref();
         let props = WtEngineProps {
             room: view.and_then(|view| view.room.clone()),

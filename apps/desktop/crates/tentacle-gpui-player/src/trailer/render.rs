@@ -1,30 +1,28 @@
-//! L'ARBRE du lecteur de bande-annonce, calqué sur celui du lecteur (`stage/render.rs`) : le bandeau
-//! de la fenêtre hors plein écran, la place de la vidéo, la surface cliquable, l'attente, puis
-//! l'habillage — voiles, rond de sortie et en-tête, barre de progression, les deux capsules.
-//! L'habillage du lecteur est le même en thème clair et sombre, avec ou sans verre (l'encre sur
-//! l'image) : celui-ci aussi.
+//! L'ARBRE du lecteur de bande-annonce, calqué sur celui du lecteur (`stage/render.rs`) : la place de la vidéo,
+//! la surface cliquable, l'attente, puis l'habillage. La barre y est l'ordinaire, fine et blanche : une
+//! bande-annonce n'est pas le film, le ruban de ses couleurs y mentirait.
 
 use std::time::Instant;
 
 use gpui::{
     AnyElement, Context, InteractiveElement, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, ParentElement,
-    Pixels, Render, Size, StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder, px, size,
+    Pixels, Render, Size, StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder, px,
 };
-use tentacle_gpui_kit::theme::{self, hex};
+use tentacle_gpui_kit::theme::hex;
 use tentacle_gpui_kit::{bench, motion};
 
-use super::controls::{Controls, LEFT_BUTTONS, RIGHT_BUTTONS};
+use super::controls::Controls;
 use super::stage::{Shown, TrailerStage};
 use crate::chrome::flash::{FLASH, SKIP_BADGE, playback_badge, skip_badge};
-use crate::chrome::row::{capsule_width, row, time};
-use crate::chrome::scrim::{Hole, scrim};
-use crate::chrome::settle::settle;
+use crate::chrome::peek::Peek;
+use crate::chrome::row::{row, time};
+use crate::chrome::scrim;
 use crate::chrome::spinner::spinner;
 use crate::chrome::timeline::{Timeline, timeline};
-use crate::chrome::tokens::{CAPS_HEIGHT, EDGE, INLINE, NUDE_SHIFT, ORB, SCRIM_BOTTOM, SCRIM_TOP, SETTLE};
-use crate::chrome::top::{Heading, heading, lead, orb};
-use crate::chrome::volume;
+use crate::chrome::tokens::{EDGE, HEAD_INLINE, INLINE, LIFT, RISE, ease_lift, head_top};
+use crate::chrome::top::{Heading, back, heading, lead};
 use crate::stage::input::bar_fraction;
+use crate::stage::lights;
 use crate::video::video_slot;
 
 /// Le noir sous la vidéo tant qu'elle n'a pas d'image (jamais l'image d'avant, jamais la page).
@@ -43,17 +41,18 @@ impl TrailerStage {
     fn top(&self, level: f32, shift: Pixels, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         lead()
             .absolute()
-            .top(EDGE + shift)
-            .left(INLINE)
-            .right(INLINE)
+            .top(head_top(window) + shift)
+            .left(HEAD_INLINE)
+            .right(HEAD_INLINE)
             .opacity(level)
             .child(
-                orb(window, cx)
+                back(window, cx)
                     .occlude()
                     .children(bench::probe("trailer.close"))
                     .on_click(cx.listener(|this, _, window, cx| this.leave(window, cx))),
             )
-            .child(div().flex_1().min_w_0().child(heading(&self.heading(), window, cx)))
+            .child(heading(&self.heading(), window, cx))
+            .child(div().flex_1())
             .child(self.top_chips(cx).occlude())
     }
 
@@ -87,10 +86,10 @@ impl TrailerStage {
         };
         let presence = self.chrome.presence;
         let level = |order: u32| presence.level(now, order);
-        let shift = |order: u32| px(NUDE_SHIFT * (1.0 - level(order)));
+        let rise = |order: u32| px(RISE * (1.0 - level(order)));
         let scrub = self.chrome.scrub.map(|(fraction, _)| fraction);
         let lifted = self.chrome.hover.is_some() || scrub.is_some();
-        let lift = motion::transition("trailer-lift", lifted, SETTLE, settle(), window, cx);
+        let lift = motion::transition("trailer-lift", lifted, LIFT, ease_lift(), window, cx);
         let hover = self.chrome.hover.or(scrub);
         let progress = match scrub {
             Some(fraction) => fraction.clamp(0.0, 1.0),
@@ -102,8 +101,14 @@ impl TrailerStage {
             progress,
             buffered,
             lift,
-            hover: hover.map(|fraction| (fraction, f64::from(fraction) * duration)),
+            hover: hover.map(|fraction| Peek {
+                fraction,
+                seconds: f64::from(fraction) * duration,
+                chapter: None,
+            }),
             frame: None,
+            ribbon: None,
+            notches: Vec::new(),
         })
         .id("trailer-timeline")
         .occlude()
@@ -126,48 +131,34 @@ impl TrailerStage {
             }),
         );
         let shown_position = scrub.map_or(position, |fraction| f64::from(fraction) * duration);
-        // Les formes d'encre percent le voile, comme dans le lecteur : le rond, les deux capsules.
-        let (edge, inline, width) = (f32::from(EDGE), f32::from(INLINE), f32::from(area.width));
-        let orb_hole = Hole {
-            x: inline,
-            y: edge,
-            width: f32::from(ORB),
-            height: f32::from(ORB),
-            radius: f32::from(ORB) / 2.0,
-        };
-        let caps_y = f32::from(SCRIM_BOTTOM) - edge - f32::from(CAPS_HEIGHT);
-        let slot = if self.volume_open() { volume::SLOT } else { 0.0 };
-        let right = capsule_width(RIGHT_BUTTONS, slot);
-        let caps = |x: f32, width: f32| Hole {
-            x,
-            y: caps_y,
-            width,
-            height: f32::from(CAPS_HEIGHT),
-            radius: f32::from(CAPS_HEIGHT) / 2.0,
-        };
-        let holes = [
-            caps(inline, capsule_width(LEFT_BUTTONS, 0.0)),
-            caps(width - inline - right, right),
-        ];
         div()
             .absolute()
             .inset_0()
-            .child(scrim(area.width, SCRIM_TOP, true, level(0), &[orb_hole]).top_0())
-            .child(scrim(area.width, SCRIM_BOTTOM, false, level(0), &holes).bottom_0())
-            .child(self.top(level(2), shift(2), window, cx))
+            .child(scrim::top(area.height, level(0)))
+            .child(scrim::bottom(area.height, level(0)))
+            .child(self.top(level(2), rise(2), window, cx))
             .child(
                 div()
                     .absolute()
                     .left(INLINE)
                     .right(INLINE)
                     .bottom(EDGE)
-                    .child(div().relative().top(shift(1)).opacity(level(1)).child(bar))
+                    .child(div().relative().top(rise(1)).opacity(level(1)).child(bar))
                     .child(
                         row()
-                            .child(self.left_capsule(view, level(0), window, cx).relative().top(shift(0)))
-                            .child(time(shown_position, duration, level(0)))
-                            .child(div().flex_1())
-                            .child(self.right_capsule(view, level(1), window, cx).relative().top(shift(1))),
+                            .child(
+                                self.left_group(view, window, cx)
+                                    .relative()
+                                    .top(rise(0))
+                                    .opacity(level(0)),
+                            )
+                            .child(time(shown_position, duration, None, level(0)))
+                            .child(
+                                self.right_group(view, window, cx)
+                                    .relative()
+                                    .top(rise(1))
+                                    .opacity(level(1)),
+                            ),
                     ),
             )
             .into_any_element()
@@ -213,10 +204,7 @@ impl TrailerStage {
 impl Render for TrailerStage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let now = Instant::now();
-        let fullscreen = window.is_fullscreen();
-        let viewport = window.viewport_size();
-        let band_height = if fullscreen { px(0.0) } else { theme::BAND_HEIGHT };
-        let area = size(viewport.width, viewport.height - band_height);
+        let area = window.viewport_size();
         let started = self.player.read(cx).state().started;
         let playing = self.shown == Shown::Playing;
         if !self.chrome.presence.settled(now) {
@@ -237,8 +225,7 @@ impl Render for TrailerStage {
         }
         let mut content = div()
             .relative()
-            .flex_1()
-            .min_h_0()
+            .size_full()
             .children(bench::probe("trailer.stage"))
             // La vidéo ne paraît que là où rien n'est peint : du noir tant qu'elle n'a pas d'image.
             .when(!(playing && started), |content| content.bg(hex(STAGE_INK)))
@@ -255,6 +242,16 @@ impl Render for TrailerStage {
                     }),
             );
         content = content.children(self.witness_layers(started, now, window, cx));
+        // Les feux s'effacent avec les commandes, jamais avant la première image ni sur un échec.
+        let dressed = playing && started;
+        lights::show(
+            window,
+            if dressed {
+                self.chrome.presence.level(now, 0)
+            } else {
+                1.0
+            },
+        );
         if playing && started {
             if self.chrome.presence.mounted(now) {
                 content = content.child(self.chrome_layer(area, now, window, cx));
@@ -265,10 +262,10 @@ impl Render for TrailerStage {
             }
             content = content.child(self.top(1.0, px(0.0), window, cx));
         }
+        content = content.children(lights::grip(window));
         div()
             .size_full()
-            .flex()
-            .flex_col()
+            .relative()
             .track_focus(&self.focus)
             .on_mouse_down(
                 MouseButton::Left,
@@ -276,7 +273,6 @@ impl Render for TrailerStage {
             )
             .on_key_down(cx.listener(Self::on_key))
             .child(super::gestures::pointer_watch(cx.entity().downgrade()))
-            .when(!fullscreen, |root| root.child(crate::stage::render::band()))
             .child(content)
     }
 }

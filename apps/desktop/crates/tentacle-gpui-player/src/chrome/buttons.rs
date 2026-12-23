@@ -1,53 +1,57 @@
-//! Les BOUTONS des capsules (`.lgp-btn`, `playerGlassButtons.css`) : un rond de 40 px, le glyphe
-//! blanc ; au survol un voile clair (0,14) ; lecture / pause porte le sien d'emblée (0,16, 0,26
-//! au survol) — jamais un disque blanc ; un bouton dont le menu est ouvert garde le voile.
-//! À l'appui, le rond se resserre (`.pl-btn:active` : `scale(var(--press-scale))` en
-//! `--duration-press`, `--ease-out`) : GPUI n'a pas d'échelle d'élément, la boîte rétrécit autour de
-//! son centre (`motion::press_round`), le glyphe garde sa taille.
+//! Les BOUTONS du lecteur : des ronds d'encre de 52 (`.btn.r.big.inkb`), une icône de 20, blanche.
+//! L'encre s'éclaircit au survol ; un bouton dont le panneau est ouvert garde cet éclat et son icône
+//! prend la couleur vive du film. À l'appui, le rond se resserre (GPUI n'a pas d'échelle d'élément :
+//! la boîte rétrécit autour de son centre, l'icône garde sa taille).
+//!
+//! Et les PILULES posées sur la vidéo : la blanche (le geste principal), la grise.
 
 use std::sync::Arc;
 
 use gpui::{
     App, Div, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels, Rgba, SharedString, Stateful,
-    StatefulInteractiveElement, Styled, Window, div, px,
+    StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder, px,
 };
-use tentacle_gpui_kit::theme::{self, WEIGHT_EXTRABOLD};
-use tentacle_gpui_kit::{Icon, bench, components, icon, motion};
+use tentacle_gpui_kit::theme::{self, WEIGHT_650, WEIGHT_BOLD, WEIGHT_EXTRABOLD, hex_alpha};
+use tentacle_gpui_kit::{Icon, bench, icon, motion};
 
-use super::tokens::{CAPS_BUTTON, LG_HOVER, fg, veil_hover, veil_main, veil_main_hover};
+use super::tip::tip;
+use super::tokens::{HOVER, ROUND, fg, ink, ink_hover, on_white, vivid, white_hover};
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Tone {
+    #[default]
     Plain,
-    /// Lecture / pause : le voile clair d'emblée.
-    Main,
-    /// `aria-expanded="true"` : le menu de ce bouton est ouvert.
+    /// Son panneau est ouvert.
     Open,
 }
 
-/// Un bouton de capsule de `size` points ; `tip` : le texte de l'attribut `title` de la référence.
-pub fn ink_button(
+impl Tone {
+    pub fn open(open: bool) -> Self {
+        if open { Self::Open } else { Self::Plain }
+    }
+
+    fn ink(self) -> Rgba {
+        match self {
+            Self::Plain => fg(),
+            Self::Open => vivid(),
+        }
+    }
+}
+
+/// Un rond de `size`, sur son `fill` au repos ; le geste se pose sur ce qu'il rend.
+pub fn round_of(
     window: &mut Window,
     cx: &mut App,
     id: &'static str,
     size: Pixels,
+    fill: (Rgba, Rgba),
     glyph: impl IntoElement,
-    tip: Option<SharedString>,
-    tone: Tone,
+    title: Option<SharedString>,
 ) -> Stateful<Div> {
-    let (rest, hover) = match tone {
-        Tone::Plain => (None, veil_hover()),
-        Tone::Main => (Some(veil_main()), veil_main_hover()),
-        Tone::Open => (Some(veil_main()), veil_main()),
-    };
-    // `background-color var(--lg-duration-hover) ease` : le fond glisse du repos au survol.
-    let key = ElementId::NamedChild(Arc::new(id.into()), "ink-hover".into());
-    let (level, track) = motion::hover(key, (LG_HOVER, LG_HOVER), theme::ease_css(), window, cx);
-    let clear = Rgba { a: 0.0, ..hover };
-    let bg = motion::mix_rgba(rest.unwrap_or(clear), hover, level);
-    let press_key = ElementId::NamedChild(Arc::new(id.into()), "ink-press".into());
-    let (pressing, press) = motion::press(press_key, window, cx);
-    let mut button = div()
+    let key = |scope: &'static str| ElementId::NamedChild(Arc::new(id.into()), scope.into());
+    let (level, track) = motion::hover(key("round-hover"), (HOVER, HOVER), theme::ease_css(), window, cx);
+    let (pressing, press) = motion::press(key("round-press"), window, cx);
+    let button = div()
         .id(id)
         .relative()
         .flex_none()
@@ -57,35 +61,40 @@ pub fn ink_button(
         .justify_center()
         .rounded(theme::RADIUS_PILL)
         .cursor_pointer()
-        .bg(bg)
+        .bg(motion::mix_rgba(fill.0, fill.1, level))
         .on_hover(track)
         .child(glyph)
-        .children(bench::probe(format!("player.{id}")));
-    if let Some(tip) = tip {
-        button = button.tooltip(components::tip(tip));
-    }
+        .children(bench::probe(format!("player.{id}")))
+        .when_some(title, |button, title| button.tooltip(tip(title)));
     motion::press_round(button, f32::from(size), pressing, press)
 }
 
-/// Un bouton d'une capsule (40 px).
-pub fn caps_button(
+/// Un rond d'encre du lecteur.
+pub fn round(
     window: &mut Window,
     cx: &mut App,
     id: &'static str,
     glyph: impl IntoElement,
-    tip: Option<SharedString>,
+    title: Option<SharedString>,
     tone: Tone,
 ) -> Stateful<Div> {
-    ink_button(window, cx, id, CAPS_BUTTON, glyph, tip, tone)
+    let rest = if tone == Tone::Open { ink_hover() } else { ink() };
+    round_of(window, cx, id, ROUND, (rest, ink_hover()), glyph, title)
 }
 
-/// Un glyphe de 20 px (`h-5 w-5`), blanc.
-pub fn glyph(which: Icon) -> impl IntoElement {
-    icon(which, px(20.0), fg())
+/// Le bouton du son : sans encre à lui — la pilule qui le porte a la sienne —, un voile au survol.
+pub fn sound_button(volume: f64, muted: bool, title: SharedString, window: &mut Window, cx: &mut App) -> Stateful<Div> {
+    let speaker = glyph(super::row::volume_icon(volume, muted), Tone::Plain);
+    let veil = (hex_alpha(0xFFFFFF, 0.0), super::tokens::veil());
+    round_of(window, cx, "mute", ROUND, veil, speaker, Some(title))
 }
 
-/// Reculer / avancer (`skipGlyphs.tsx`) : la flèche en arc, de 24 px, et le nombre de secondes
-/// au centre (8,6 px, graisse 800, ligne de base à 16,2 / 24).
+/// L'icône d'un rond (20).
+pub fn glyph(which: Icon, tone: Tone) -> impl IntoElement {
+    icon(which, px(20.0), tone.ink())
+}
+
+/// Reculer, avancer : la flèche en arc (24) et le nombre de secondes en son centre.
 pub fn skip_glyph(arc: Icon, seconds: u32) -> impl IntoElement {
     div().relative().size(px(24.0)).child(icon(arc, px(24.0), fg())).child(
         div()
@@ -103,32 +112,62 @@ pub fn skip_glyph(arc: Icon, seconds: u32) -> impl IntoElement {
     )
 }
 
-/// `.lgp-dot` : le point ivoire en haut à droite d'un bouton (7 px, à 7 px des bords).
+/// Un point sur un rond : des sous-titres sont affichés, un message attend.
 pub fn dot() -> impl IntoElement {
     div()
         .absolute()
-        .top(px(7.0))
-        .right(px(7.0))
+        .top(px(13.0))
+        .right(px(12.0))
         .size(px(7.0))
         .rounded(theme::RADIUS_PILL)
-        // `background-color: #f4f2ee`.
-        .bg(theme::hex(0xF4F2EE))
+        .bg(vivid())
 }
 
-/// `.lgp-badge` : la pastille du taux de lecture sur le bouton de vitesse (ivoire, 9 / 700).
-pub fn rate_badge(rate: f64) -> impl IntoElement {
+/// Une petite marque au bord d'un rond (« 1.5x », « 3 »).
+pub fn badge(label: impl Into<SharedString>) -> impl IntoElement {
     div()
         .absolute()
         .top(px(1.0))
-        .right(px(-1.0))
-        .px(px(4.0))
+        .right(px(-3.0))
+        .min_w(px(17.0))
+        .px(px(5.0))
+        .flex()
+        .justify_center()
         .rounded(theme::RADIUS_PILL)
-        // `background-color: #f4f2ee; color: #131315`.
-        .bg(theme::hex(0xF4F2EE))
-        .text_color(theme::hex(0x131315))
-        .text_size(px(9.0))
-        .line_height(px(14.0))
-        .font_weight(tentacle_gpui_kit::theme::WEIGHT_BOLD)
+        .bg(fg())
+        .text_color(on_white())
+        .text_size(px(10.0))
+        .line_height(px(16.0))
+        .font_weight(WEIGHT_BOLD)
         .font_features(super::tokens::tabular_nums())
-        .child(super::quality::format_rate(rate))
+        .child(label.into())
+}
+
+/// Une pilule posée sur la vidéo (`.btn`, 44 de haut, 15 / 650) : `primary`, blanche ; sinon grise.
+pub fn pill(button: Stateful<Div>, label: impl IntoElement, primary: bool) -> Stateful<Div> {
+    let (fill, hover, text) = if primary {
+        (fg(), white_hover(), on_white())
+    } else {
+        (hex_alpha(0xFFFFFF, 0.2), hex_alpha(0xFFFFFF, 0.32), fg())
+    };
+    button
+        .relative()
+        .flex_none()
+        .h(px(44.0))
+        .px(px(20.0))
+        .flex()
+        .items_center()
+        .justify_center()
+        .gap(px(9.0))
+        .overflow_hidden()
+        .rounded(theme::RADIUS_PILL)
+        .cursor_pointer()
+        .bg(fill)
+        .hover(move |style| style.bg(hover))
+        .text_color(text)
+        .text_size(px(15.0))
+        .line_height(px(20.0))
+        .font_weight(WEIGHT_650)
+        .whitespace_nowrap()
+        .child(label)
 }

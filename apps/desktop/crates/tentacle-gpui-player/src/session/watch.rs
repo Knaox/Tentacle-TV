@@ -46,6 +46,8 @@ pub struct WatchSession {
     pub source: Option<SourceQuality>,
     /// Une autre VERSION du titre que la première (« Autre version » d'un échec) ; `None` : la sienne.
     pub version: Option<String>,
+    /// L'instant demandé par l'adresse (`?start=`), s'il est dans le film : la première ouverture en part.
+    pub start: Option<f64>,
     pub(super) mailbox: Rc<RefCell<Mailbox>>,
     /// Chaque (re)négociation porte un numéro : le résultat d'une négociation dépassée s'écarte.
     pub(super) negotiation: u64,
@@ -92,15 +94,17 @@ impl WatchSession {
                 });
                 return;
             }
-            // En séance sur ce titre : la position de la SALLE, en pause si elle attend ; sinon la reprise.
+            // En séance sur ce titre : la position de la SALLE, en pause si elle attend ; sinon l'instant
+            // demandé ; sinon la reprise.
             let group = group_start(&task_client, &item_id).await;
-            let start = group.map(|group| group.seconds).unwrap_or_else(|| {
-                loaded
-                    .as_ref()
-                    .ok()
-                    .and_then(|watch| watch.resume_seconds)
-                    .unwrap_or(0.0)
-            });
+            let known = loaded.as_ref().ok();
+            let runtime = known.and_then(|watch| watch.runtime_seconds);
+            let asked = this.update(cx, |session, _| session.keep_start(runtime));
+            let start = group
+                .map(|group| group.seconds)
+                .or(asked.ok().flatten())
+                .or(known.and_then(|watch| watch.resume_seconds))
+                .unwrap_or(0.0);
             let item = loaded.as_ref().ok().map(|watch| watch.item.clone());
             let opened = this.update(cx, |session, cx| {
                 if let Ok(watch) = &loaded {
@@ -139,6 +143,7 @@ impl WatchSession {
             stream: None,
             source: None,
             version: None,
+            start: None,
             mailbox: Rc::new(RefCell::new(Mailbox::default())),
             negotiation: 0,
             closed: false,

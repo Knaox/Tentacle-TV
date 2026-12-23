@@ -42,7 +42,7 @@ pub enum Grade {
 impl Grade {
     /// La teinte, et le plus discret des textes qu'on y pose.
     fn inks(self) -> (Rgba, Rgba) {
-        let (p, light) = (theme::palette(), theme::mode() == ThemeMode::Light);
+        let (p, light) = (theme::palette(), theme::reads_light());
         let tint = |color: Rgba, a: f32| Rgba { a, ..color };
         match self {
             Self::Light => (tint(p.glass_tint, if light { 0.58 } else { 0.52 }), p.text_tertiary),
@@ -130,7 +130,13 @@ fn behind(picture: Option<&Picture>, scrolled: f32, x: f32, y: f32, cx: &App) ->
             // La scène couvre les lumières du fond : elle s'enfonce dans l'aplat seul.
             let (ground, share) = (ambient::ink_of_page(), picture.share);
             let page = field::toward(page, ground, share);
-            field::scene(picture, page, live::edge(), x, y + scrolled)
+            // Une scène sombre même en clair s'enfonce dans le sombre : aucun voile blanc sous la plaque.
+            let veil = if page::dark_scene() {
+                theme::dark_page_ground()
+            } else {
+                page
+            };
+            field::scene(picture, veil, page, live::edge(), x, y + scrolled)
         }
         None => page,
     }

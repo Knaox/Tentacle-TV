@@ -5,8 +5,11 @@
 //! et un fond olive : quand il domine une image qui a aussi une teinte froide ou rouge, c'est
 //! elle qui fait le fond, et lui la couleur vive.
 //!
-//! La couleur VIVE est celle qui saute aux yeux : les teintes de l'image concourent, chacune par
-//! l'intensité de ses pixels les plus vifs, un peu par sa place, un peu par son écart au fond.
+//! La couleur VIVE est celle qui TRANCHE. Sur un fond froid ou vert, elle est loin de lui : la plus vive des
+//! petites zones (une lanterne, un champignon), de préférence chaude. Aucune ne s'y voit ? C'est souvent
+//! que la lumière la mange : sous un éclairage turquoise, un manteau rouge n'a presque plus de rouge dans
+//! ses pixels, et l'œil le voit rouge. On cherche alors ce qui s'écarte le plus du reste de l'image, à
+//! clarté égale. Sur un fond chaud, sa propre teinte, portée au vif, tranche déjà par sa clarté.
 use crate::theme::Skin;
 use crate::theme::oklch::{Lch, decode_table, lch_of_bytes, turn};
 
@@ -19,8 +22,20 @@ const DULL_GROUND: std::ops::Range<f32> = 58.0..128.0;
 /// Celles, froides, qui prennent alors sa place, et la part du fond qu'elles doivent peser.
 const COOL: std::ops::Range<f32> = 135.0..335.0;
 const RIVAL: f32 = 0.2;
-/// En dessous de cette part de l'image, une couleur est du bruit.
-const NOISE: f32 = 0.004;
+/// Une petite zone très vive compte ; en dessous de cette part, c'est du bruit pour la couleur vive.
+const SPARK: f32 = 0.0015;
+/// Les fonds chauds : leur propre teinte fait une belle couleur vive.
+const WARM_GROUND: std::ops::Range<f32> = 15.0..105.0;
+/// Les bruns qui cèdent le fond à une verdure (ou un ciel) presque aussi présente, et la part qu'il lui faut.
+const BROWN: std::ops::Range<f32> = 15.0..58.0;
+const GREENERY: std::ops::Range<f32> = 105.0..335.0;
+const RIVAL_OF_BROWN: f32 = 0.6;
+/// Une couleur vive est à cette distance au moins d'un fond froid (degrés).
+const APART: f32 = 58.0;
+/// Rien ne tranche dans l'image : un corail, qui va à tous les fonds froids.
+const CORAL: f32 = 35.0;
+/// L'intensité d'une couleur vive qu'on a devinée, pas lue.
+const GUESSED: f32 = 0.15;
 /// La demi-largeur d'une famille de teintes.
 const FAMILY: f32 = 22.0;
 /// Sous cette intensité, un pixel n'a pas de couleur.
@@ -120,42 +135,108 @@ fn ground_of(coloured: &[Lch]) -> Option<f32> {
         wheel[bin_of(pixel.hue)] += ambient_weight(pixel);
     }
     let wheel = smooth(&wheel);
-    let first = peak(&wheel, |_| true)?;
-    let hue = center(first);
-    if DULL_GROUND.contains(&hue)
-        && let Some(rival) = peak(&wheel, |other| gap(other, hue) >= FAR && COOL.contains(&other))
-        && wheel[rival] >= wheel[first] * RIVAL
+    let mut first = peak(&wheel, |_| true)?;
+    // Cède la place à une teinte lointaine de `to` qui pèse au moins `share` de la première.
+    let yields = |first: usize, to: &std::ops::Range<f32>, share: f32| {
+        let hue = center(first);
+        peak(&wheel, |other| gap(other, hue) >= FAR && to.contains(&other))
+            .filter(|rival| wheel[*rival] >= wheel[first] * share)
+    };
+    if BROWN.contains(&center(first))
+        && let Some(rival) = yields(first, &GREENERY, RIVAL_OF_BROWN)
     {
-        return Some(center(rival));
+        first = rival;
     }
-    Some(hue)
+    if DULL_GROUND.contains(&center(first))
+        && let Some(rival) = yields(first, &COOL, RIVAL)
+    {
+        first = rival;
+    }
+    Some(center(first))
 }
 
-/// La couleur vive : le concours des familles. Rend sa teinte et son intensité.
-fn key_of(coloured: &[Lch], ground: f32) -> (f32, f32) {
+/// Les familles de teintes vives, de la plus forte à la plus faible : `(teinte, intensité, part)`.
+fn vivid_families(coloured: &[Lch]) -> Vec<(f32, f32, f32)> {
     let mut wheel: Wheel = [0.0; BINS];
     for pixel in coloured {
         wheel[bin_of(pixel.hue)] += vivid_weight(pixel);
     }
     let wheel = smooth(&wheel);
-    let mut taken: Vec<f32> = Vec::new();
-    let mut best = (0.0, (ground, 0.0));
-    // Les pics, du plus fort au plus faible, chacun dans sa famille.
+    let (mut taken, mut found): (Vec<f32>, Vec<(f32, f32, f32)>) = (Vec::new(), Vec::new());
     while let Some(bin) = peak(&wheel, |hue| taken.iter().all(|other| gap(hue, *other) >= FAMILY * 1.5)) {
         let hue = center(bin);
         taken.push(hue);
-        let (mean, chroma, share) = family(coloured, hue, vivid_weight, vividness);
-        if share < NOISE {
-            continue;
-        }
-        let place = (share / 0.1).min(1.0).powf(0.15);
-        let away = 1.0 + 1.5 * ((gap(mean, ground) - 40.0) / 80.0).clamp(0.0, 1.0);
-        let score = chroma * place * away;
-        if score > best.0 {
-            best = (score, (mean, chroma));
-        }
+        found.push(family(coloured, hue, vivid_weight, vividness));
     }
-    best.1
+    found
+}
+
+/// La couleur vive : sa teinte et son intensité.
+fn key_of(pixels: &[Lch], coloured: &[Lch], ground: f32) -> (f32, f32) {
+    let families = vivid_families(coloured);
+    let warm = WARM_GROUND.contains(&ground);
+    let score = |(hue, chroma, share): &(f32, f32, f32)| {
+        let away = gap(*hue, ground);
+        let fit = match warm {
+            true if away < 28.0 => 1.35,
+            true if away < 60.0 => 0.7,
+            true => 1.0,
+            false if away < APART => return 0.0,
+            false => {
+                let hot = *hue < 112.0 || *hue >= 330.0;
+                (if hot { 1.25 } else { 1.0 }) * (1.0 + 0.7 * (away - 60.0) / 120.0)
+            }
+        };
+        chroma * (share / 0.1).min(1.0).powf(0.15) * fit
+    };
+    let best = families
+        .iter()
+        .filter(|(_, chroma, share)| *share >= SPARK && *chroma >= 0.05)
+        .map(|family| (score(family), family))
+        .filter(|(score, _)| *score > 0.0)
+        .max_by(|a, b| a.0.total_cmp(&b.0));
+    if let Some((_, (hue, chroma, _))) = best {
+        return (*hue, *chroma);
+    }
+    if warm {
+        let own = families.iter().max_by(|a, b| a.1.total_cmp(&b.1));
+        return own.map_or((ground, 0.0), |(hue, chroma, _)| (*hue, *chroma));
+    }
+    match standing_out(pixels) {
+        Some(hue) if gap(hue, ground) >= 60.0 && (hue < 112.0 || hue >= 330.0) => (hue, GUESSED),
+        _ => (CORAL, GUESSED),
+    }
+}
+
+/// La teinte de ce qui s'écarte le plus du reste de l'image, à clarté égale : la couleur que l'œil rend à un
+/// objet sous une lumière colorée. `None` : tout y a la même.
+fn standing_out(pixels: &[Lch]) -> Option<f32> {
+    const BANDS: usize = 11;
+    let flat = |p: &Lch| {
+        let (sin, cos) = p.hue.to_radians().sin_cos();
+        (p.chroma * cos, p.chroma * sin)
+    };
+    let band = |p: &Lch| ((p.light * 10.0) as usize).min(BANDS - 1);
+    let mut means = [(0.0f32, 0.0f32, 0.0f32); BANDS];
+    for pixel in pixels {
+        let ((a, b), mean) = (flat(pixel), &mut means[band(pixel)]);
+        *mean = (mean.0 + a, mean.1 + b, mean.2 + 1.0);
+    }
+    let mut apart: Vec<(f32, f32, f32)> = pixels
+        .iter()
+        .filter(|p| p.light >= 0.25)
+        .map(|p| {
+            let ((a, b), mean) = (flat(p), means[band(p)]);
+            let (x, y) = (a - mean.0 / mean.2, b - mean.1 / mean.2);
+            (x.hypot(y), x, y)
+        })
+        .collect();
+    apart.sort_by(|a, b| b.0.total_cmp(&a.0));
+    apart.truncate((apart.len() / 50).max(1));
+    let (force, x, y) = apart.iter().fold((0.0, 0.0, 0.0), |sum, one| {
+        (sum.0 + one.0, sum.1 + one.1, sum.2 + one.2)
+    });
+    (force / apart.len().max(1) as f32 > 0.02).then(|| f32::atan2(y, x).to_degrees().rem_euclid(360.0))
 }
 
 fn bin_of(hue: f32) -> usize {
@@ -180,7 +261,7 @@ pub fn skin_of(rgba: &[[u8; 4]]) -> Option<Skin> {
         return Some(Skin::GRAPHITE);
     };
     let (hue, ground_chroma, _) = family(&coloured, ground, ambient_weight, |p| p.chroma);
-    let (key_hue, key_chroma) = key_of(&coloured, hue);
+    let (key_hue, key_chroma) = key_of(&pixels, &coloured, hue);
     let skin = Skin {
         hue,
         // Une image presque grise garde un fond presque gris, même si son titre est rouge.
@@ -193,37 +274,5 @@ pub fn skin_of(rgba: &[[u8; 4]]) -> Option<Skin> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn scene(parts: &[([u8; 3], usize)]) -> Vec<[u8; 4]> {
-        let whole = |([r, g, b], count): &([u8; 3], usize)| vec![[*r, *g, *b, 255]; *count];
-        parts.iter().flat_map(whole).collect()
-    }
-
-    #[test]
-    fn a_blue_scene_with_a_red_coat_gives_both() {
-        let skin = skin_of(&scene(&[([20, 70, 90], 900), ([200, 60, 50], 100)])).expect("une peau");
-        assert!(gap(skin.hue, 220.0) < 20.0, "fond {}", skin.hue);
-        assert!(gap(skin.key_hue, 27.0) < 15.0, "vive {}", skin.key_hue);
-    }
-
-    #[test]
-    fn a_yellow_poster_with_a_blue_corner_takes_blue_for_its_ground() {
-        let skin = skin_of(&scene(&[([240, 215, 40], 600), ([20, 70, 140], 300)])).expect("une peau");
-        assert!(gap(skin.hue, 255.0) < 25.0, "fond {}", skin.hue);
-        assert!(gap(skin.key_hue, 100.0) < 20.0, "vive {}", skin.key_hue);
-    }
-
-    #[test]
-    fn a_few_stray_pixels_are_not_a_color() {
-        let skin = skin_of(&scene(&[([30, 90, 70], 2000), ([190, 70, 120], 2)])).expect("une peau");
-        assert!(gap(skin.key_hue, skin.hue) < 30.0, "{skin:?}");
-    }
-
-    #[test]
-    fn a_grey_picture_stays_neutral_and_an_empty_one_has_none() {
-        assert_eq!(skin_of(&scene(&[([90, 90, 90], 64)])), Some(Skin::GRAPHITE));
-        assert!(skin_of(&[]).is_none() && skin_of(&[[200, 0, 0, 0]; 8]).is_none());
-    }
-}
+#[path = "pick_tests.rs"]
+mod tests;

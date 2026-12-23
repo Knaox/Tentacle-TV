@@ -74,18 +74,21 @@ fn ramp(stops: &[(f32, f32)], at: f32) -> f32 {
     last.1
 }
 
-/// La scène d'un film en ce point, sur `page` (l'aplat et ses lumières). `y` : dans la scène, qui
+/// La scène d'un film en ce point, fondue dans `ground`, sur `page` (l'aplat et ses lumières). `y` : dans la scène, qui
 /// défile avec la page — passé 1, il n'y a plus que la page.
-pub(super) fn scene(picture: &Picture, page: Rgba, edge: Rgba, x: f32, y: f32) -> Rgba {
+pub(super) fn scene(picture: &Picture, ground: Rgba, page: Rgba, edge: Rgba, x: f32, y: f32) -> Rgba {
     let veil = |color: Rgba, a: f32| Rgba { a, ..color };
     let image = picture.at(x, y.clamp(0.0, 1.0));
-    let seen = over(veil(page, ramp(&BOTTOM, 1.0 - y)), image);
-    let seen = over(veil(page, ramp(&LEFT, x)), seen);
+    let seen = over(veil(ground, ramp(&BOTTOM, 1.0 - y)), image);
+    let seen = over(veil(ground, ramp(&LEFT, x)), seen);
     let seen = over(veil(edge, ramp(&EDGE, x)), seen);
-    over(
-        veil(seen, picture.share * (1.0 - ((y - 0.96) / 0.12).clamp(0.0, 1.0))),
-        page,
-    )
+    // Fondue dans la page, elle s'y éteint ; une scène sombre sur une page claire s'arrête net à son pied.
+    let left = if ground == page {
+        1.0 - ((y - 0.96) / 0.12).clamp(0.0, 1.0)
+    } else {
+        f32::from(y < 1.0)
+    };
+    over(veil(seen, picture.share * left), page)
 }
 
 /// `from` à `share` du chemin vers `to`.
@@ -165,11 +168,28 @@ mod tests {
     #[test]
     fn the_film_shows_through_at_the_top_and_not_at_the_bottom() {
         let blue = flat([20, 160, 240]);
-        let (high, low) = (scene(&blue, PAGE, PAGE, 0.1, 0.05), scene(&blue, PAGE, PAGE, 0.1, 0.99));
+        let (high, low) = (
+            scene(&blue, PAGE, PAGE, PAGE, 0.1, 0.05),
+            scene(&blue, PAGE, PAGE, PAGE, 0.1, 0.99),
+        );
         assert!(high.b > low.b + 0.1);
         assert!((low.b - PAGE.b).abs() < 0.02);
         // Défilée, la scène n'est plus là.
-        assert_eq!(scene(&blue, PAGE, PAGE, 0.1, 1.2), PAGE);
+        assert_eq!(scene(&blue, PAGE, PAGE, PAGE, 0.1, 1.2), PAGE);
+    }
+
+    #[test]
+    fn a_dark_scene_on_a_light_page_ends_at_its_foot() {
+        let light = Rgba {
+            r: 0.9,
+            g: 0.9,
+            b: 0.92,
+            a: 1.0,
+        };
+        let blue = flat([20, 160, 240]);
+        let foot = scene(&blue, PAGE, light, PAGE, 0.1, 0.995);
+        assert!(foot.g < 0.1, "sombre jusqu'au bout : {foot:?}");
+        assert_eq!(scene(&blue, PAGE, light, PAGE, 0.1, 1.0), light);
     }
 
     #[test]
@@ -203,7 +223,8 @@ mod tests {
                     ..palette.glass_tint
                 };
                 for rgb in worst {
-                    let points = [0.0, 0.3, 0.6, 1.0].map(|y| scene(&flat(rgb), palette.surface_0, PAGE, 0.5, y));
+                    let points = [0.0, 0.3, 0.6, 1.0]
+                        .map(|y| scene(&flat(rgb), palette.surface_0, palette.surface_0, PAGE, 0.5, y));
                     for ground in plate(tint, palette.text_tertiary, &points, READABLE) {
                         assert!(contrast(palette.text_tertiary, ground) >= 4.5, "{} {rgb:?}", theme.id);
                     }

@@ -94,9 +94,19 @@ pub fn show_skin(skin: Skin, cx: &mut App) {
     live::set_film(Some(skin), cx);
 }
 
+/// Cette page porte le thème de l'utilisateur à PLEINE voix (Apparence, Famille, À propos), pas la version
+/// discrète des pages sans film. À dire comme `show`, au constructeur ou au rendu ; oublié à la navigation ;
+/// un film l'emporte.
+pub fn own_theme(cx: &mut App) {
+    if page::speaks() {
+        live::set_own(true, cx);
+    }
+}
+
 /// Plus de film à l'écran : l'app revient à son thème.
 pub fn clear(cx: &mut App) {
     *cx.default_global::<Claim>() = Claim::default();
+    live::set_own(false, cx);
     live::set_film(None, cx);
     frost::set_picture(None, cx);
 }
@@ -116,7 +126,7 @@ mod tests {
             clear(cx);
             assert_eq!(live::film(), None);
             // Une page qui s'en va ne rend pas ses couleurs à celle qui arrive.
-            page::in_silence(|| show_skin(FILM, cx));
+            page::in_silence(page::Place::default(), false, || show_skin(FILM, cx));
             assert_eq!(live::film(), None);
         });
     }

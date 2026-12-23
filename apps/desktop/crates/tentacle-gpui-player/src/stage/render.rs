@@ -1,26 +1,17 @@
-//! L'ARBRE de la scène : le bandeau de la fenêtre, la place de la vidéo, la surface cliquable,
-//! l'écran de chargement jusqu'à la première image, puis l'habillage (voiles, rond de sortie et
-//! titre, barre, les deux capsules).
+//! L'ARBRE de la scène : la place de la vidéo, bord à bord, la surface cliquable, l'écran de chargement
+//! jusqu'à la première image, puis l'habillage (`dressing.rs`).
 
 use std::time::Instant;
 
 use gpui::{
     Context, DispatchPhase, Entity, InteractiveElement, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent,
     MouseUpEvent, ParentElement, Pixels, Render, ScrollEvent, Size, StatefulInteractiveElement, Styled, WeakEntity,
-    Window, canvas, div, prelude::FluentBuilder, px, size,
+    Window, canvas, div,
 };
 use tentacle_core::playback::recovery::PlaybackOrigin;
-use tentacle_gpui_kit::bench;
-use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM};
 
-use super::input::bar_fraction;
-use super::{PlayerStage, cursor};
-use crate::chrome::row::{capsule_width, row, time};
-use crate::chrome::scrim::{Hole, scrim};
-use crate::chrome::timeline::{Timeline, timeline};
-use crate::chrome::tokens::{CAPS_HEIGHT, EDGE, INLINE, NUDE_SHIFT, SCRIM_BOTTOM, SCRIM_TOP};
-use crate::chrome::top::{Heading, heading, lead, local_mark, orb, orb_hole};
-use crate::chrome::{View, volume};
+use super::{PlayerStage, cursor, lights};
+use crate::chrome::View;
 use crate::session::WatchSession;
 use crate::video::{Player, video_slot};
 
@@ -50,7 +41,7 @@ impl PlayerStage {
             });
         Some(View {
             size: area,
-            heading: Heading::of(watch.map(|watch| &**watch), self.origin(cx) == PlaybackOrigin::Device),
+            local: self.origin(cx) == PlaybackOrigin::Device,
             paused: state.paused,
             position,
             duration,
@@ -68,125 +59,6 @@ impl PlayerStage {
             rate: state.rate,
         })
     }
-
-    /// L'habillage : voiles, haut, barre et rangée — chaque forme à son rang d'apparition.
-    fn chrome_layer(&self, view: &View, now: Instant, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let presence = self.chrome.presence;
-        let level = |order: u32| presence.level(now, order);
-        let shift = |order: u32| px(NUDE_SHIFT * (1.0 - level(order)));
-        let scrub = self.chrome.scrub.map(|(fraction, _)| fraction);
-        let lift = self.lift_level(self.chrome.hover.is_some() || scrub.is_some(), window, cx);
-        let hover = self.chrome.hover.or(scrub);
-        let hover = hover.map(|fraction| (fraction, f64::from(fraction) * view.duration));
-        let bar = timeline(Timeline {
-            width: view.size.width - INLINE * 2.0,
-            progress: view.progress(scrub),
-            buffered: view.buffered,
-            lift,
-            hover,
-            frame: self.chrome.trick_frame.clone().filter(|_| hover.is_some()),
-        })
-        .id("player-timeline")
-        .occlude()
-        .children(bench::probe("player.timeline"))
-        .on_hover(cx.listener(|stage, hovered: &bool, _, cx| {
-            if !*hovered {
-                stage.chrome.hover = None;
-                cx.notify();
-            }
-        }))
-        .on_mouse_move(cx.listener(|stage, event: &MouseMoveEvent, window, cx| {
-            stage.chrome.hover = Some(bar_fraction(event.position.x, window.viewport_size().width));
-            stage.ask_trickplay(cx);
-            cx.notify();
-        }))
-        .on_mouse_down(
-            MouseButton::Left,
-            cx.listener(|stage, event: &MouseDownEvent, window, cx| {
-                let fraction = bar_fraction(event.position.x, window.viewport_size().width);
-                stage.begin_scrub(fraction, cx);
-                cx.stop_propagation();
-            }),
-        );
-        let position = scrub.map_or(view.position, |fraction| f64::from(fraction) * view.duration);
-        // Les formes d'encre percent le voile (`scrimHoles`) : le rond, les deux capsules.
-        let (edge, inline, width) = (f32::from(EDGE), f32::from(INLINE), f32::from(view.size.width));
-        let caps_y = f32::from(SCRIM_BOTTOM) - edge - f32::from(CAPS_HEIGHT);
-        let volume_open = self.chrome.volume_open || self.chrome.volume_drag;
-        let right = capsule_width(view.right_buttons(), if volume_open { volume::SLOT } else { 0.0 });
-        let caps = |x: f32, width: f32| Hole {
-            x,
-            y: caps_y,
-            width,
-            height: f32::from(CAPS_HEIGHT),
-            radius: f32::from(CAPS_HEIGHT) / 2.0,
-        };
-        let caps_holes = [
-            caps(inline, capsule_width(view.left_buttons(), 0.0)),
-            caps(width - inline - right, right),
-        ];
-        div()
-            .absolute()
-            .inset_0()
-            .child(scrim(view.size.width, SCRIM_TOP, true, level(0), &[orb_hole()]).top_0())
-            .child(scrim(view.size.width, SCRIM_BOTTOM, false, level(0), &caps_holes).bottom_0())
-            .child(
-                lead()
-                    .absolute()
-                    .top(EDGE + shift(2))
-                    .left(INLINE)
-                    .right(INLINE)
-                    .opacity(level(2))
-                    .child(
-                        orb(window, cx)
-                            .occlude()
-                            .on_click(cx.listener(|stage, _, _, cx| stage.leave(cx))),
-                    )
-                    .child(heading(&view.heading, window, cx))
-                    .child(div().flex_1())
-                    .children(local_mark(&view.heading)),
-            )
-            .child(
-                div()
-                    .absolute()
-                    .left(INLINE)
-                    .right(INLINE)
-                    .bottom(EDGE)
-                    .child(div().relative().top(shift(1)).opacity(level(1)).child(bar))
-                    .child(
-                        row()
-                            .child(self.left_capsule(view, level(0), window, cx).relative().top(shift(0)))
-                            .child(time(position, view.duration, level(0)))
-                            .child(div().flex_1())
-                            .child(self.right_capsule(view, level(1), window, cx).relative().top(shift(1))),
-                    ),
-            )
-            .children(self.panel_layers(view, window, cx))
-    }
-}
-
-/// Le bandeau de la fenêtre (`.bandeau-hote`) : la référence le garde au-dessus du lecteur, hors
-/// plein écran — `--surface-0`, « Tentacle TV » au centre (12 / 500, tertiaire), poignée de la fenêtre.
-pub(crate) fn band() -> impl IntoElement {
-    let p = theme::palette();
-    div()
-        .id("player-band")
-        .h(theme::BAND_HEIGHT)
-        .w_full()
-        .flex_none()
-        // Hors macOS le bandeau est nul (le cadre du système porte le titre) : son texte ne
-        // déborde pas sur la vidéo.
-        .overflow_hidden()
-        .flex()
-        .items_center()
-        .justify_center()
-        .bg(p.surface_0)
-        .text_size(px(12.0))
-        .line_height(px(16.0))
-        .font_weight(WEIGHT_MEDIUM)
-        .text_color(p.text_tertiary)
-        .child("Tentacle TV")
-        .on_mouse_down(MouseButton::Left, |_, window, _| window.start_window_move())
 }
 
 /// Le pointeur de TOUTE la fenêtre : un geste réveille les commandes et un glisser se suit même
@@ -234,15 +106,17 @@ impl Render for PlayerStage {
         };
         let now = Instant::now();
         let fullscreen = window.is_fullscreen();
-        let viewport = window.viewport_size();
-        let band_height = if fullscreen { px(0.0) } else { theme::BAND_HEIGHT };
-        let area = size(viewport.width, viewport.height - band_height);
+        // Bord à bord : la vidéo prend toute la fenêtre, les feux de macOS se posent dessus.
+        let area = window.viewport_size();
         let (player, session): (Entity<Player>, Entity<WatchSession>) =
             (playing.player.clone(), playing.session.clone());
         let Some(view) = self.view(area, fullscreen, cx) else {
             return div();
         };
         let started = player.read(cx).state().started;
+        #[cfg(feature = "bench")]
+        super::frame_cost::note(self.chrome.presence.mounted(now));
+        self.follow_film(cx);
         self.keep_trick_sheets(window, cx);
         if !self.chrome.presence.settled(now) {
             window.request_animation_frame();
@@ -255,8 +129,7 @@ impl Render for PlayerStage {
         }
         let mut content = div()
             .relative()
-            .flex_1()
-            .min_h_0()
+            .size_full()
             .child(div().absolute().inset_0().child(video_slot(player)))
             .child(
                 div()
@@ -266,27 +139,35 @@ impl Render for PlayerStage {
                     .on_click(cx.listener(Self::on_surface_click)),
             );
         content = content.children(self.witness_layers(started, now, window, cx));
-        if let Some(problem) = self.problem_layer(&view, &session, cx) {
+        // Les feux s'effacent avec les commandes ; l'attente et une panne les montrent toujours.
+        let mut lit = 1.0;
+        if let Some(problem) = self.problem_layer(&view, &session, window, cx) {
             // L'échec remplace l'attente : son écran, ses gestes (ou l'attente de son diagnostic).
             content = content.child(problem);
         } else if !started {
             // L'attente : opaque tant que la première image n'est pas là. Ensuite la scène ne
             // peint plus de fond : la vidéo paraît dessous.
-            content = content.child(self.loading_layer(&view, &session, cx));
-        } else if self.chrome.presence.mounted(now) {
-            content = content.child(self.chrome_layer(&view, now, window, cx));
+            content = content.child(self.loading_layer(&view, &session, window, cx));
+        } else {
+            lit = self.chrome.presence.level(now, 0);
+            if self.chrome.presence.mounted(now) {
+                content = content.child(self.chrome_layer(&view, now, window, cx));
+            }
         }
+        lights::show(window, lit);
         content = content.children(self.overlay_layers(started, now, window, cx));
         content = content.children(self.quality_notice_layer(window, cx));
         content = content.children(self.outage_notice_layer(window, cx));
+        // La poignée de la fenêtre par-dessus tout : l'affiche de fin et les pannes se déplacent aussi.
+        content = content.children(lights::grip(window));
+        #[cfg(feature = "bench")]
+        let content = content.child(lights::probe());
         div()
             .size_full()
-            .flex()
-            .flex_col()
+            .relative()
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::on_key))
             .child(pointer_watch(cx.entity().downgrade()))
-            .when(!fullscreen, |root| root.child(band()))
             .child(content)
     }
 }

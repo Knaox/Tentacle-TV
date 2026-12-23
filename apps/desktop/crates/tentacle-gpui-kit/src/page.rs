@@ -8,11 +8,11 @@
 //!
 //! `page::entrances_blocked(cx)` : une page qui en REMPLACE une autre arrive POSÉE — « la
 //! transition de page est son entrée » : elle ne rejoue pas ses animations d'entrée.
-pub(crate) use crate::place::in_silence;
 pub use crate::place::{
     COLUMN_INSET, COLUMN_THIN, COLUMN_WIDTH, PAD_LEFT, PAD_RIGHT, Place, TOP, bleed, bleed_right, bleeds, bounds,
-    claim_bleed, height, lights, place, reset_bleed, set_place, speaks, width,
+    claim_bleed, claim_dark_scene, height, lights, place, reset_bleed, set_place, speaks, width,
 };
+pub(crate) use crate::place::{dark_scene, in_silence};
 
 use std::cell::{Cell, RefCell};
 use std::time::{Duration, Instant};

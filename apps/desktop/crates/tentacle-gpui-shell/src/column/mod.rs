@@ -22,7 +22,7 @@ use crate::nav_focus::NavFocus;
 use crate::nav_menu::{NavMenu, open_menu};
 
 pub(crate) use lists::entries_of;
-pub(crate) use state::restore_lists;
+pub(crate) use state::{fit, restore_lists};
 pub use state::{install, thin, toggle_thin};
 
 /// Les destinations de base que le bureau sait montrer (`core` de l'intention).
@@ -176,6 +176,7 @@ impl Render for Column {
         tentacle_gpui_kit::images::enter_owner(images_owner, cx);
         let thin = thin();
         let short = window.viewport_size().height < px(SHORT);
+        state::set_dense(thin && short);
         let middle = self.middle(thin, cx);
         let end = end::end(self, thin, short, cx);
         self.focus.rows.start();

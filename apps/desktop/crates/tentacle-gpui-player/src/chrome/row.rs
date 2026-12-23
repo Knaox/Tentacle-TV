@@ -1,55 +1,55 @@
-//! La RANGÉE des commandes (`GlassControlsRow`) : la capsule de gauche (épisode précédent,
-//! reculer, lecture / pause, avancer, épisode suivant), le temps en texte nu, puis la capsule de
-//! droite (volume, vitesse, épisodes, paramètres, incrustation, plein écran) — à l'encre.
+//! La RANGÉE des commandes (`.play .ft .flex`) : les ronds de gauche, le temps et le nom du chapitre,
+//! puis les ronds de droite. Et le texte de chaque infobulle.
 
 use gpui::{Div, IntoElement, ParentElement, SharedString, Styled, div, px};
-use tentacle_gpui_kit::theme;
-use tentacle_gpui_kit::{Icon, t};
+use tentacle_gpui_kit::theme::WEIGHT_650;
+use tentacle_gpui_kit::{Icon, bench, t};
 
 use super::format::format_duration;
-use super::tokens::{CAPS_BUTTON, CAPS_GAP, CAPS_HEIGHT, CAPS_PAD, ROW_GAP, fg, ink, tabular_nums};
-use super::top::lift_shadow;
+use super::tokens::{ROUND_GAP, ROW_GAP, fg, fg_3, tabular_nums};
 
-/// `.lgp-caps` (variante `ink`) : la capsule, 50 px de haut, 5 px de côté, 2 px entre les boutons.
-pub fn capsule(opacity: f32) -> Div {
+/// Un groupe de ronds.
+pub fn group() -> Div {
+    div().flex_none().flex().items_center().gap(ROUND_GAP)
+}
+
+/// La rangée, sous la barre.
+pub fn row() -> Div {
+    div().w_full().mt(ROW_GAP).flex().items_center().gap(ROUND_GAP)
+}
+
+/// « 3:19 / 12:14 », puis le chapitre où l'on est : c'est lui qui se coupe quand la place manque.
+pub fn time(position: f64, duration: f64, chapter: Option<SharedString>, opacity: f32) -> impl IntoElement {
     div()
-        .flex_none()
-        .h(CAPS_HEIGHT)
+        .min_w_0()
+        .flex_1()
+        .ml(px(10.0))
         .flex()
         .items_center()
-        .gap(CAPS_GAP)
-        .px(CAPS_PAD)
-        .rounded(theme::RADIUS_PILL)
-        .bg(ink())
-        .shadow(lift_shadow())
+        .gap(px(8.0))
+        .text_size(px(15.0))
+        .line_height(px(22.0))
+        .whitespace_nowrap()
         .opacity(opacity)
-}
-
-/// La largeur d'une capsule de `buttons` boutons (40 px, 2 px entre eux, 5 px de côté), plus ce
-/// qu'elle porte d'autre (le curseur du volume déplié).
-pub fn capsule_width(buttons: usize, extra: f32) -> f32 {
-    let buttons = buttons as f32;
-    f32::from(CAPS_PAD) * 2.0
-        + buttons * f32::from(CAPS_BUTTON)
-        + (buttons - 1.0).max(0.0) * f32::from(CAPS_GAP)
-        + extra
-}
-
-/// `.lgp-row` : la rangée, à 10 px sous la barre.
-pub fn row() -> Div {
-    div().w_full().mt(ROW_GAP).flex().items_center().gap(ROW_GAP)
-}
-
-/// `.lgp-time--row` : « 0:06 / 1:00 », 13 px, blanc.
-pub fn time(position: f64, duration: f64, opacity: f32) -> impl IntoElement {
-    div()
-        .flex_none()
-        .text_size(px(13.0))
-        .line_height(px(19.5))
-        .text_color(fg())
-        .font_features(tabular_nums())
-        .opacity(opacity)
-        .child(format!("{} / {}", format_duration(position), format_duration(duration)))
+        .child(
+            div()
+                .relative()
+                .flex_none()
+                .font_weight(WEIGHT_650)
+                .font_features(tabular_nums())
+                .text_color(fg())
+                .child(format!("{} / {}", format_duration(position), format_duration(duration)))
+                .children(bench::probe("player.time")),
+        )
+        .children(chapter.map(|name| {
+            div()
+                .relative()
+                .min_w_0()
+                .truncate()
+                .text_color(fg_3())
+                .child(name)
+                .children(bench::probe("player.chapter"))
+        }))
 }
 
 /// Le glyphe du volume : coupé, puis une, deux ou trois ondes (≤ 33, ≤ 66, au-delà).
@@ -66,7 +66,7 @@ pub fn volume_icon(volume: f64, muted: bool) -> Icon {
     }
 }
 
-/// Les infobulles de la rangée : le texte exact des attributs `title` de la référence.
+/// Les infobulles de la rangée.
 pub struct Tips;
 
 impl Tips {
@@ -91,8 +91,11 @@ impl Tips {
     pub fn episodes() -> SharedString {
         t!("player:episodes").into()
     }
-    pub fn settings() -> SharedString {
-        t!("player:settings").into()
+    pub fn tracks() -> SharedString {
+        t!("player:chrome.tracksTitle").into()
+    }
+    pub fn chat() -> SharedString {
+        t!("watchTogether:chatTitle").into()
     }
     pub fn reduce() -> SharedString {
         format!("{} (I)", t!("player:pip.reduce")).into()
@@ -110,13 +113,6 @@ impl Tips {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn the_capsules_measure_what_the_reference_measures() {
-        // `lecteur/film` : 134 × 50 à gauche (3 boutons), 218 × 50 à droite (5 boutons).
-        assert_eq!(capsule_width(3, 0.0), 134.0);
-        assert_eq!(capsule_width(5, 0.0), 218.0);
-    }
 
     #[test]
     fn the_volume_glyph_has_four_states() {
