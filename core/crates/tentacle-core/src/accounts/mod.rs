@@ -46,6 +46,9 @@ pub(crate) mod prefs_lock;
 #[cfg(test)]
 mod prefs_tests;
 pub mod rail;
+pub mod screen_door;
+#[cfg(test)]
+mod screen_door_tests;
 pub mod settings_abilities;
 pub mod settings_catalog;
 pub mod settings_here;
@@ -113,6 +116,8 @@ pub enum AccountsIntent {
     HomeRows(home_rows::HomeRowsIntent),
     /// Les langues par bibliothèque (`libraryPrefs`, `libraryPrefSet`, `libraryPrefReset`).
     LibraryPrefs(library_prefs::LibraryPrefsIntent),
+    /// Les règles des écrans (`pairEntry`, `quickConnectOutcome`, `dataSaver`).
+    Screen(screen_door::AccountsScreenIntent),
 }
 
 /// Les réglages ici : la plateforme dit ce qu'elle seule sait.
@@ -181,6 +186,7 @@ pub enum AccountsAnswer {
     Action(account_actions::AccountActionAnswer),
     HomeRows(home_rows::HomeRowsAnswer),
     LibraryPrefs(library_prefs::LibraryPrefsAnswer),
+    Screen(screen_door::AccountsScreenAnswer),
 }
 
 /// La portée réelle de chaque réglage demandé.
@@ -253,5 +259,6 @@ pub async fn handle(context: &CoreContext, intent: AccountsIntent) -> Result<Acc
         AccountsIntent::Playback(intent) => Ok(AccountsAnswer::Playback(
             playback_prefs::handle_playback_prefs(context, intent).await?,
         )),
+        AccountsIntent::Screen(intent) => Ok(AccountsAnswer::Screen(screen_door::handle(context, intent).await?)),
     }
 }
