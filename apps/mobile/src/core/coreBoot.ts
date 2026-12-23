@@ -35,6 +35,9 @@ function boot(appStorage: RNStorageAdapter): void {
   void startCoreSession({ language: i18n.language });
   appStorage.onWrite(sessionKeyWritten);
   i18n.on("languageChanged", setCoreLanguage);
+  // Le banc de la porte : jamais dans l'app livrée, l'adresse se pose à la construction (`coreBench.ts`).
+  const benchSink = process.env.EXPO_PUBLIC_CORE_BENCH;
+  if (benchSink) void import("./coreBench").then(({ runCoreBench }) => runCoreBench(benchSink));
 }
 
 /** Démarre le moteur une fois par chargement du JavaScript ; rend la main aussitôt, ne lève jamais. */
