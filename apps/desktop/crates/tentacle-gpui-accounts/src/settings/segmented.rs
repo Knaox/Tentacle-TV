@@ -1,59 +1,45 @@
-//! Le CHOIX SEGMENTÉ (`SegmentedChoice.tsx`, `.ctl-segmented` / `.ctl-segment`) : une pilule
-//! d'encre `--surface-2` (3 de marge, 2 d'écart), des segments de 34 de haut au moins (13 / 600,
-//! 12 de marge), le retenu sur `--surface-4` en encre primaire ; au survol, un voile `--fill-soft`.
-use gpui::{App, ClickEvent, ElementId, ParentElement, SharedString, Styled, Window, div, prelude::*, px};
-use tentacle_gpui_kit::{bench, theme};
-
-type Click = Box<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
+//! Le CHOIX SEGMENTÉ des réglages : celui du kit (`.seg` de la maquette), ses clés `'static`.
+use gpui::{App, ParentElement, SharedString, Styled, Window, div};
+use tentacle_gpui_kit::bench;
+use tentacle_gpui_kit::components::Segmented;
 
 pub struct Segment {
     pub id: &'static str,
     pub label: SharedString,
 }
 
+/// `(clé, libellé)` en segments.
+pub fn segments<const N: usize>(choices: [(&'static str, String); N]) -> Vec<Segment> {
+    choices
+        .into_iter()
+        .map(|(id, label)| Segment {
+            id,
+            label: label.into(),
+        })
+        .collect()
+}
+
 pub fn segmented(
     group: &'static str,
     value: &str,
     segments: Vec<Segment>,
-    on_change: impl Fn(&'static str) -> Click,
+    on_pick: impl Fn(&'static str, &mut Window, &mut App) + 'static,
 ) -> gpui::Div {
-    let p = theme::palette();
-    // `inline-grid w-fit grid-cols-[repeat(n,minmax(0,auto))]` : chaque segment à SA largeur, la
-    // pilule à celle de ses segments (jamais étirée par son parent : enveloppée dans un flex).
-    let mut pill = div()
-        .flex_none()
-        .flex()
-        .items_center()
-        .gap(px(2.0))
-        .p(px(3.0))
-        .rounded(theme::RADIUS_PILL)
-        .bg(p.surface_2);
+    let keys: Vec<&'static str> = segments.iter().map(|segment| segment.id).collect();
+    let mut choice = Segmented::new(group).selected(value.to_owned());
     for segment in segments {
-        let on = segment.id == value;
-        let id = ElementId::Name(format!("{group}-{}", segment.id).into());
-        pill = pill.child(
-            div()
-                .id(id)
-                .relative()
-                .children(bench::probe(format!("settings.segment.{group}.{}", segment.id)))
-                .min_h(px(34.0))
-                .px(px(12.0))
-                .flex()
-                .items_center()
-                .justify_center()
-                .rounded(theme::RADIUS_PILL)
-                .text_size(px(13.0))
-                .font_weight(theme::WEIGHT_SEMIBOLD)
-                .text_color(if on { p.text_primary } else { p.text_secondary })
-                .when(on, |segment| segment.bg(p.surface_4))
-                .when(!on, |segment| {
-                    segment
-                        .cursor_pointer()
-                        .hover(move |style| style.bg(p.fill_soft).text_color(p.text_primary))
-                })
-                .child(segment.label)
-                .on_click(on_change(segment.id)),
-        );
+        choice = choice.option(segment.id, segment.label);
     }
-    div().flex().child(pill)
+    let choice = choice.on_select(move |key, window, cx| {
+        if let Some(key) = keys.iter().find(|known| **known == key) {
+            on_pick(key, window, cx);
+        }
+    });
+    // La pilule garde sa largeur : jamais étirée par son parent.
+    div().flex().child(
+        div()
+            .relative()
+            .children(bench::probe(format!("settings.segment.{group}")))
+            .child(choice),
+    )
 }

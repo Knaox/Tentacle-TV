@@ -31,6 +31,8 @@ pub struct Docs {
     _direct_family_watch: Option<gpui::Subscription>,
     /// Les bibliothèques du compte (sans la musique) : les cibles des règles « avant la fin ».
     pub libraries: Resource<Vec<(String, String)>>,
+    /// De vraies affiches de la bibliothèque (`showcase`).
+    pub showcase: Resource<Vec<tentacle_client::WhatsNewScenePoster>>,
     /// L'aperçu « À suivre » de « D'un épisode à l'autre » (REC-45) : il part avec la page.
     pub next_preview: gpui::Entity<super::up_next_preview::NextPreview>,
 }
@@ -72,6 +74,7 @@ impl Docs {
                 .map(|pane| cx.observe(pane, |_, _, cx| cx.notify())),
             direct_family,
             libraries: Resource::load(cx, |page| &mut page.docs.libraries, super::track_names::read_libraries),
+            showcase: Resource::load(cx, |page| &mut page.docs.showcase, super::showcase::read_showcase),
             next_preview: cx.new(|_| super::up_next_preview::NextPreview::new()),
         }
     }

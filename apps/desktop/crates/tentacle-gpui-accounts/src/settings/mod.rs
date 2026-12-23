@@ -1,6 +1,6 @@
-//! Les RÉGLAGES (`/settings/*`, `SettingsLayout.tsx`) : le rail des rubriques, la recherche, le
-//! titre de la rubrique, ses groupes et ses réglages — tout se lit dans le catalogue du MOTEUR
-//! (`accounts/settingsHere` : ce qui existe ICI, les portées, les anciennes adresses).
+//! Les RÉGLAGES (`/settings/*`) : le sommaire et sa recherche, le titre de la rubrique, ses panneaux.
+//! Ce qui existe ICI, les portées et les anciennes adresses se lisent dans le catalogue du MOTEUR
+//! (`accounts/settingsHere`) ; `placement.rs` dit où chaque réglage se pose.
 mod appearance;
 mod before_end;
 mod before_end_fields;
@@ -9,7 +9,9 @@ mod check_box;
 mod controls;
 mod device_actions;
 mod device_rows;
+mod dialog;
 mod docs;
+mod extras;
 mod family_card;
 pub(crate) mod family_direct;
 mod family_direct_gestures;
@@ -20,6 +22,7 @@ mod family_rights;
 mod family_roles;
 mod family_rows;
 mod family_view;
+mod film_panel;
 mod group;
 mod guest_dialog;
 mod hero_rows;
@@ -28,8 +31,8 @@ mod home_rows_editor;
 mod invite_dialog;
 mod language;
 mod libraries_dialog;
-mod library_card;
 mod library_tracks;
+mod line;
 mod linked_rows;
 mod octave_appearance;
 mod octave_startup;
@@ -39,26 +42,30 @@ mod page;
 mod parental;
 mod passages;
 mod password;
-mod playback_mini;
+mod placement;
+mod playback_preview;
 mod playback_rows;
 mod rail;
 mod reco_rows;
+mod results;
 mod rows;
 mod security_rows;
 mod segmented;
-mod select;
 mod setting_parts;
+mod showcase;
 mod still_watching;
+mod theme_panel;
 mod track_names;
 mod up_next;
 mod up_next_preview;
-mod update_rows;
+mod view;
 
 use gpui::AppContext;
 use tentacle_gpui_kit::route;
 
+pub(crate) use device_rows::previews_on;
 pub(crate) use family_card::{read_family, short_date};
-pub(crate) use group::scope_badge;
+pub(crate) use group::{panel_title, scope_badge};
 pub(crate) use language::provide as provide_language;
 pub(crate) use own_pin::refusal_text;
 
@@ -68,6 +75,8 @@ pub(crate) fn open_own_pin_at_startup(closed: fn(&mut gpui::App), cx: &mut gpui:
 }
 pub use page::SettingsPage;
 pub(crate) use security_rows::{AfterRevoke, device_row, local_date};
+pub(crate) use showcase::read_showcase;
+pub(crate) use view::body_width;
 
 pub fn register(cx: &mut gpui::App) {
     route::register(cx, "/settings", |_, _, window, cx| {

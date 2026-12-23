@@ -6,12 +6,13 @@ use std::collections::BTreeMap;
 
 use gpui::{AnyElement, Context, IntoElement, ParentElement, SharedString, Styled, WeakEntity, div, prelude::*, px};
 use serde_json::{Value, json};
-use tentacle_client::{FamilyIntent, FamilyServerIntent};
+use tentacle_client::{FamilyIntent, FamilyServerIntent, ServerProfileReading};
 use tentacle_gpui_kit::components::{
     Button, ButtonSize, ButtonVariant, ConfirmDialog, ConfirmSpec, confirm_dialog, modal, toast,
 };
 use tentacle_gpui_kit::{Icon, engine, icon, t, theme};
 
+use super::line::line;
 use super::page::SettingsPage;
 
 /// Une route de la Famille, puis la famille relue ; un refus se dit dans un avis.
@@ -55,112 +56,117 @@ fn spec(title: String, message: String, confirm: String) -> ConfirmSpec {
 }
 
 impl SettingsPage {
-    /// « Code PIN » d'un invité (`onGuestPin`) : poser, changer ou retirer son code, sans l'actuel.
-    pub(super) fn guest_pin_button(&self, profile: &Value, cx: &mut Context<Self>) -> Option<AnyElement> {
+    /// Ce que le moteur permet sur ce profil.
+    fn reading_of(&self, user_id: &str) -> Option<&ServerProfileReading> {
         let found = self.docs.family.get()?.as_ref()?;
+        let mut readings = found.reading.profiles.iter();
+        readings.find(|reading| reading.user_id.eq_ignore_ascii_case(user_id))
+    }
+
+    /// « Code PIN » d'un invité (`onGuestPin`) : poser, changer ou retirer son code, sans l'actuel.
+    pub(super) fn guest_pin_line(&self, profile: &Value, cx: &mut Context<Self>) -> Option<AnyElement> {
         let user_id = profile["userId"].as_str()?.to_owned();
-        let reading = found
-            .reading
-            .profiles
-            .iter()
-            .find(|reading| reading.user_id.eq_ignore_ascii_case(&user_id))?;
-        let allowed = profile["kind"].as_str() == Some("guest") && reading.actions.pin;
-        // Un membre mineur : ses bibliothèques, mêmes droits que son contrôle parental.
-        let minor = reading.role_actions.member_parental;
-        let personal = found.overview["account"]["personalSession"].as_bool() == Some(true);
-        if !allowed && !(minor && personal) {
+        if profile["kind"].as_str() != Some("guest") || !self.reading_of(&user_id)?.actions.pin {
             return None;
         }
         let name = profile["name"].as_str().unwrap_or_default().to_owned();
         let has_pin = profile["hasPin"].as_bool() == Some(true);
         let page = cx.entity().downgrade();
-        let (pin_page, pin_user, pin_name) = (page.clone(), user_id.clone(), name.clone());
-        let button = allowed.then(|| {
-            Button::new(
-                SharedString::from(format!("family-pin-{user_id}")),
-                t!("familyWeb:owned.setPin"),
-            )
-            .variant(ButtonVariant::Soft)
+        let (said, label) = if has_pin {
+            (t!("familyWeb:myPin.on"), t!("familyWeb:myPin.change"))
+        } else {
+            (t!("familyWeb:myPin.off"), t!("familyWeb:myPin.set"))
+        };
+        let button = Button::new(SharedString::from(format!("family-pin-{user_id}")), label)
             .size(ButtonSize::Small)
             .on_click(move |_, _, cx| {
                 super::own_pin::OwnPinDialog::open_guest(
-                    super::family_direct::FamilyTarget::Server(pin_page.clone()),
+                    super::family_direct::FamilyTarget::Server(page.clone()),
                     has_pin,
-                    pin_user.clone(),
-                    pin_name.clone(),
+                    user_id.clone(),
+                    name.clone(),
                     cx,
                 )
-            })
-        });
-        // « Bibliothèques » (`onLibraries`) : en session personnelle, mêmes droits que son code.
-        let libraries = personal.then(|| {
-            Button::new(
-                SharedString::from(format!("family-libraries-{user_id}")),
-                t!("familyWeb:libraries.open"),
-            )
-            .variant(ButtonVariant::Soft)
-            .size(ButtonSize::Small)
-            .on_click(move |_, _, cx| {
-                super::libraries_dialog::LibrariesDialog::open(page.clone(), user_id.clone(), name.clone(), cx)
-            })
-        });
-        Some(
-            div()
-                .flex()
-                .gap(px(8.0))
-                .children(button)
-                .children(libraries)
-                .into_any_element(),
-        )
+            });
+        let row = line(
+            t!("familyWeb:owned.setPin"),
+            Some(said.into()),
+            Some(button.into_any_element()),
+        );
+        Some(row.into_any_element())
     }
 
-    /// « Retirer » (un membre) ou « Supprimer » (un invité) sous la ligne d'un profil.
-    pub(super) fn remove_button(&self, profile: &Value, cx: &mut Context<Self>) -> Option<AnyElement> {
+    /// « Bibliothèques » d'un invité ou d'un membre mineur (`onLibraries`) : en session personnelle, avec
+    /// les droits de son code ou de son contrôle parental.
+    pub(super) fn libraries_line(&self, profile: &Value, cx: &mut Context<Self>) -> Option<AnyElement> {
         let found = self.docs.family.get()?.as_ref()?;
         let user_id = profile["userId"].as_str()?.to_owned();
-        let allowed = found
-            .reading
-            .profiles
-            .iter()
-            .find(|reading| reading.user_id.eq_ignore_ascii_case(&user_id))
-            .is_some_and(|reading| reading.actions.remove);
-        if !allowed {
+        let reading = self.reading_of(&user_id)?;
+        let guest = profile["kind"].as_str() == Some("guest") && reading.actions.pin;
+        let personal = found.overview["account"]["personalSession"].as_bool() == Some(true);
+        if !personal || !(guest || reading.role_actions.member_parental) {
+            return None;
+        }
+        let name = profile["name"].as_str().unwrap_or_default().to_owned();
+        let page = cx.entity().downgrade();
+        let hint = t!("mueSettings:family.librariesHint", name = name);
+        let button = Button::new(
+            SharedString::from(format!("family-libraries-{user_id}")),
+            t!("mueSettings:family.choose"),
+        )
+        .size(ButtonSize::Small)
+        .on_click(move |_, _, cx| {
+            super::libraries_dialog::LibrariesDialog::open(page.clone(), user_id.clone(), name.clone(), cx)
+        });
+        let row = line(
+            t!("familyWeb:libraries.open"),
+            Some(hint.into()),
+            Some(button.into_any_element()),
+        );
+        Some(row.into_any_element())
+    }
+
+    /// « Retirer » (un membre) ou « Supprimer » (un invité), confirmé.
+    pub(super) fn remove_line(&self, profile: &Value, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let user_id = profile["userId"].as_str()?.to_owned();
+        if !self.reading_of(&user_id)?.actions.remove {
             return None;
         }
         let guest = profile["kind"].as_str() == Some("guest");
         let name = profile["name"].as_str().unwrap_or_default().to_owned();
         let page = cx.entity().downgrade();
-        let label = if guest {
-            t!("familyWeb:owned.delete")
+        let (title, body, action, label, line_label, route) = if guest {
+            (
+                t!("familyWeb:confirm.deleteGuestTitle", name = name),
+                t!("familyWeb:confirm.deleteGuestBody"),
+                t!("familyWeb:confirm.deleteGuestAction"),
+                t!("familyWeb:owned.delete"),
+                t!("familyDirect:removeGuest"),
+                "deleteGuest",
+            )
         } else {
-            t!("familyWeb:owned.remove")
+            (
+                t!("familyWeb:confirm.removeTitle", name = name),
+                t!("familyWeb:confirm.removeBody"),
+                t!("familyWeb:confirm.removeAction"),
+                t!("familyWeb:owned.remove"),
+                t!("familyDirect:removeMember"),
+                "removeMember",
+            )
         };
+        let hint = body.clone();
         let button = Button::new(SharedString::from(format!("family-remove-{user_id}")), label)
             .variant(ButtonVariant::Danger)
             .size(ButtonSize::Small)
             .on_click(move |_, _, cx| {
-                let (title, body, action, route) = if guest {
-                    (
-                        t!("familyWeb:confirm.deleteGuestTitle", name = name),
-                        t!("familyWeb:confirm.deleteGuestBody"),
-                        t!("familyWeb:confirm.deleteGuestAction"),
-                        "deleteGuest",
-                    )
-                } else {
-                    (
-                        t!("familyWeb:confirm.removeTitle", name = name),
-                        t!("familyWeb:confirm.removeBody"),
-                        t!("familyWeb:confirm.removeAction"),
-                        "removeMember",
-                    )
-                };
                 let (page, user_id) = (page.clone(), user_id.clone());
-                confirm_dialog(cx, spec(title, body, action), move |dialog, _, cx| {
+                let words = spec(title.clone(), body.clone(), action.clone());
+                confirm_dialog(cx, words, move |dialog, _, cx| {
                     let params = BTreeMap::from([("userId".to_owned(), user_id.clone())]);
                     call(page.clone(), dialog, route, params, None, cx);
                 });
             });
-        Some(div().mt(px(8.0)).flex().child(button).into_any_element())
+        Some(line(line_label, Some(hint.into()), Some(button.into_any_element())).into_any_element())
     }
 
     /// La ligne « Quitter la famille » (un membre) ou « Dissoudre » (le propriétaire, case cochée).

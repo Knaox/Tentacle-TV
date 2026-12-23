@@ -4,14 +4,17 @@
 //! délai (`TrailerPreviewSetting.tsx`, `tentacle_trailer_previews` « 1 »/« 0 »,
 //! `tentacle_trailer_preview_delay` en millisecondes).
 use gpui::{AnyElement, Context, IntoElement, SharedString};
-use tentacle_gpui_kit::{Icon, device, i18n, t};
+use tentacle_gpui_kit::{device, i18n, t};
 
-use super::controls::{ChoiceTile, choice_tiles, toggle_switch};
+use super::controls::toggle_switch;
 use super::page::SettingsPage;
-use super::segmented::{Segment, segmented};
+use super::segmented::{Segment, segmented, segments};
 
 pub const DATA_SAVER_KEY: &str = "tentacle_data_saver";
 pub const PREVIEWS_KEY: &str = "tentacle_trailer_previews";
+/// La carte qui s'ouvre (axe `accueil`) et l'ouverture en rideaux (axe `entrer`) : `false` les coupe.
+const CARD_OPEN_KEY: &str = "tentacle_card_open";
+const BOOT_INTRO_KEY: &str = "tentacle_boot_intro";
 pub const PREVIEW_DELAY_KEY: &str = "tentacle_trailer_preview_delay";
 /// `TRAILER_PREVIEW_DELAYS` (shared `previewDelay.ts`), 800 par défaut.
 const DELAYS: [&str; 4] = ["500", "800", "1200", "2000"];
@@ -23,49 +26,24 @@ pub fn previews_on(cx: &gpui::App) -> bool {
 }
 
 impl SettingsPage {
-    /// « Économie de données » : trois tuiles.
-    pub(super) fn data_saver(&self, cx: &mut Context<Self>) -> AnyElement {
-        let value = match device::get(DATA_SAVER_KEY, cx).as_deref() {
-            Some("on") => "on",
-            Some("off") => "off",
-            _ => "auto",
+    /// « Économie de données » : ce que fait le choix en cours, et les trois choix.
+    pub(super) fn data_saver(&self, cx: &mut Context<Self>) -> (String, AnyElement) {
+        let (value, said) = match device::get(DATA_SAVER_KEY, cx).as_deref() {
+            Some("on") => ("on", t!("downloads:saverModeOnHint")),
+            Some("off") => ("off", t!("downloads:saverModeOffHint")),
+            _ => ("auto", t!("downloads:saverModeAutoHint")),
         };
-        let tile = |id: &'static str, icon: Icon, label: String, hint: String| ChoiceTile {
-            id,
-            label: label.into(),
-            hint: Some(hint.into()),
-            icon: Some(icon),
-            preview: None,
-        };
-        let tiles = vec![
-            tile(
-                "auto",
-                Icon::Gauge,
-                t!("downloads:saverModeAuto"),
-                t!("downloads:saverModeAutoHint"),
-            ),
-            tile(
-                "on",
-                Icon::WifiSlash,
-                t!("downloads:saverModeOn"),
-                t!("downloads:saverModeOnHint"),
-            ),
-            tile(
-                "off",
-                Icon::WifiHigh,
-                t!("downloads:saverModeOff"),
-                t!("downloads:saverModeOffHint"),
-            ),
+        let words = [
+            ("auto", t!("downloads:saverModeAuto")),
+            ("on", t!("downloads:saverModeOn")),
+            ("off", t!("downloads:saverModeOff")),
         ];
         let page = cx.entity().downgrade();
-        choice_tiles("dataSaver", value, tiles, move |id| {
-            let page = page.clone();
-            Box::new(move |_, _, cx| {
-                device::set(DATA_SAVER_KEY, id, cx);
-                page.update(cx, |_, cx| cx.notify()).ok();
-            })
-        })
-        .into_any_element()
+        let choice = segmented("dataSaver", value, segments(words), move |id, _, cx| {
+            device::set(DATA_SAVER_KEY, id, cx);
+            page.update(cx, |_, cx| cx.notify()).ok();
+        });
+        (said, choice.into_any_element())
     }
 
     /// « Aperçus de bande-annonce au survol » : l'interrupteur.
@@ -117,12 +95,38 @@ impl SettingsPage {
             })
             .collect();
         let page = cx.entity().downgrade();
-        segmented("trailerPreviewDelay", &current, segments, move |id| {
-            let page = page.clone();
-            Box::new(move |_, _, cx| {
-                device::set(PREVIEW_DELAY_KEY, id, cx);
-                page.update(cx, |_, cx| cx.notify()).ok();
-            })
+        segmented("trailerPreviewDelay", &current, segments, move |id, _, cx| {
+            device::set(PREVIEW_DELAY_KEY, id, cx);
+            page.update(cx, |_, cx| cx.notify()).ok();
+        })
+        .into_any_element()
+    }
+
+    /// Un interrupteur de l'appareil rangé sous une clé à lui : allumé d'office, `false` le coupe.
+    fn device_switch(id: &'static str, key: &'static str, cx: &mut Context<Self>) -> AnyElement {
+        let on = device::get(key, cx).as_deref() != Some("false");
+        let toggle = cx.listener(move |_, _, _, cx| {
+            device::set(key, if on { "false" } else { "true" }, cx);
+            cx.notify();
+        });
+        toggle_switch(id, on, 0, toggle).into_any_element()
+    }
+
+    /// « Ouvrir la carte » : le résumé et les gestes à côté de l'affiche survolée.
+    pub(super) fn card_open(&self, cx: &mut Context<Self>) -> AnyElement {
+        Self::device_switch("settings.cardOpen", CARD_OPEN_KEY, cx)
+    }
+
+    /// « Animation d'ouverture » : les rideaux du lancement.
+    pub(super) fn boot_intro(&self, cx: &mut Context<Self>) -> AnyElement {
+        Self::device_switch("settings.bootIntro", BOOT_INTRO_KEY, cx)
+    }
+
+    /// « Ruban de couleurs » : le kit garde la clé et redessine les fenêtres.
+    pub(super) fn color_ribbon(&self) -> AnyElement {
+        let on = tentacle_gpui_kit::ribbon::setting::enabled();
+        toggle_switch("settings.colorRibbon", on, 0, move |_, _, cx| {
+            tentacle_gpui_kit::ribbon::setting::set_enabled(!on, cx);
         })
         .into_any_element()
     }

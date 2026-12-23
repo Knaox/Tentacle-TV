@@ -10,8 +10,9 @@ use tentacle_gpui_kit::glass::setting as glass;
 use tentacle_gpui_kit::{Icon, bench, device, icon, route, t, theme};
 
 use super::controls::toggle_switch;
+use super::line::{line, lines};
 use super::page::SettingsPage;
-use super::segmented::{Segment, segmented};
+use super::segmented::{segmented, segments};
 
 /// `OCTAVE_THEME_KEY` d'Octave (`shell/appearance.rs`).
 const THEME_KEY: &str = "tentacle_octave_theme";
@@ -40,73 +41,51 @@ fn octave_glass_on(cx: &App) -> bool {
 }
 
 impl SettingsPage {
-    pub(super) fn octave_appearance(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let p = theme::palette();
-        let segments = THEMES
-            .iter()
-            .map(|(id, label)| Segment {
-                id,
-                label: t!(label).into(),
-            })
-            .collect();
+    /// Le thème d'Octave, à droite de sa ligne.
+    pub(super) fn octave_theme(&self, cx: &mut Context<Self>) -> AnyElement {
         let page = cx.entity().downgrade();
-        let themes = segmented("octaveTheme", chosen_theme(cx), segments, move |id| {
-            let page = page.clone();
-            Box::new(move |_, _, cx| {
-                device::set(THEME_KEY, id, cx);
-                page.update(cx, |_, cx| cx.notify()).ok();
-            })
-        });
+        let words = THEMES.map(|(id, label)| (id, t!(label)));
+        segmented("octaveTheme", chosen_theme(cx), segments(words), move |id, _, cx| {
+            device::set(THEME_KEY, id, cx);
+            page.update(cx, |_, cx| cx.notify()).ok();
+        })
+        .into_any_element()
+    }
+
+    /// Dessous : son verre (là où il existe), puis la page de ses réglages.
+    pub(super) fn octave_appearance(&self, cx: &mut Context<Self>) -> AnyElement {
+        let p = theme::palette();
         let glass_row = glass::capable().then(|| {
             let on = octave_glass_on(cx);
-            let flips = self.flips.get("octaveGlass").copied().unwrap_or(0);
-            div()
-                .flex()
-                .items_center()
-                .justify_between()
-                .gap(px(12.0))
-                .text_size(px(14.0))
-                .text_color(p.text_primary)
-                .child(t!("octaveShell:appearance.glass"))
-                .child(toggle_switch(
-                    "settings.octaveGlass",
-                    on,
-                    flips,
-                    Box::new(cx.listener(move |page, _, _, cx| {
-                        *page.flips.entry("octaveGlass").or_default() += 1;
-                        glass::set_octave_setting(!on, cx);
-                        cx.notify();
-                    })),
-                ))
+            let toggle = toggle_switch(
+                "settings.octaveGlass",
+                on,
+                0,
+                cx.listener(move |_, _, _, cx| {
+                    glass::set_octave_setting(!on, cx);
+                    cx.notify();
+                }),
+            );
+            line(
+                t!("octaveShell:appearance.glass"),
+                None,
+                Some(toggle.into_any_element()),
+            )
+            .into_any_element()
         });
         // « Ouvrir les réglages d'Octave » : une ligne entière, son chevron à droite.
+        let chevron = icon(Icon::CaretRight, px(16.0), p.text_tertiary).into_any_element();
         let open = div()
             .id("settings.octave.open")
             .relative()
             .children(bench::probe("settings.octave.open"))
-            .flex()
-            .items_center()
-            .justify_between()
-            .mt(px(4.0))
-            .pt(px(14.0))
+            .cursor_pointer()
+            .child(line(t!("octaveShell:settings.open"), None, Some(chevron)))
+            .on_click(|_, _, cx| route::navigate("/octave/settings", cx))
+            .into_any_element();
+        lines(glass_row.into_iter().chain([open]))
             .border_t_1()
             .border_color(p.border_subtle)
-            .cursor_pointer()
-            .text_size(px(14.0))
-            .text_color(p.text_primary)
-            .child(t!("octaveShell:settings.open"))
-            .child(icon(Icon::CaretRight, px(16.0), p.text_tertiary))
-            .on_click(|_, _, cx| route::navigate("/octave/settings", cx));
-        Some(
-            div()
-                .flex()
-                .flex_col()
-                .gap(px(14.0))
-                // `inline-grid w-fit` : le segmenté à sa largeur, jamais étiré.
-                .child(div().flex().child(themes))
-                .children(glass_row)
-                .child(open)
-                .into_any_element(),
-        )
+            .into_any_element()
     }
 }

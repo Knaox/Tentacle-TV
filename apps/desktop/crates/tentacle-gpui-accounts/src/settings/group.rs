@@ -1,43 +1,32 @@
-//! Un GROUPE de réglages et ses lignes (`WideGroup.tsx`, `SettingItem.tsx`, `ScopeBadge.tsx`) : le
-//! titre du groupe (18 / 600) et la pastille de sa portée quand toutes ses lignes la partagent ;
-//! le panneau (`.ui-panel` : rayon 20, `--surface-1`, `--shadow-edge`) ; chaque ligne : libellé
-//! (15 / 600), portée si elle diffère, la phrase qui dit ce qu'il fait (13), son contrôle.
+//! Un PANNEAU de réglages (`.pan`) : son titre et la portée commune de ses lignes, puis chaque ligne —
+//! libellé, portée si elle diffère, la phrase qui dit ce qu'elle fait, son contrôle — et le repli
+//! « Avancé ».
 use gpui::{AnyElement, IntoElement, ParentElement, SharedString, Styled, Window, div, prelude::*, px};
-use tentacle_gpui_kit::components::Titled as _;
+use tentacle_gpui_kit::components::{Titled as _, cap, panel};
 use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{Icon, bench, i18n, icon, t};
 
-use crate::text::tracked_title;
+use super::line::{line_hint, line_title, line_with};
 
-/// La pastille de portée : « Compte » (à la teinte franche), « Cet appareil », « Octave seulement ».
+/// La portée d'un réglage : « Compte », « Cet appareil », « Octave seulement ». Discrète : un signe et un
+/// mot ; au survol, ce que cela veut dire.
 pub fn scope_badge(scope: &str) -> gpui::Stateful<gpui::Div> {
-    let p = theme::palette();
-    let (bg, ink) = if scope == "account" {
-        (p.accent_soft, p.accent)
-    } else {
-        (p.fill_soft, p.text_secondary)
-    };
+    let ink = theme::palette().text_tertiary;
     let glyph = match scope {
         "account" => Icon::CloudBold,
         "octave" => Icon::MusicNoteBold,
         _ => Icon::MonitorBold,
     };
-    // `.chip` : 24 de haut, 8 de marge, rayon 6, 12 / 600, 5 d'écart ; au survol, ce que la portée
-    // veut dire (`title={t(`scope.${scope}A11y`)}`, H-6).
     div()
         .id(SharedString::from(format!("scope-{scope}")))
         .title(i18n::tr(&format!("settingsMobile:scope.{scope}A11y")))
-        .h(px(24.0))
-        .px(px(8.0))
         .flex()
         .flex_none()
         .items_center()
         .gap(px(5.0))
-        .rounded(theme::RADIUS_SM)
-        .bg(bg)
         .text_color(ink)
         .text_size(px(12.0))
-        .line_height(px(12.0))
+        .line_height(px(18.0))
         .font_weight(theme::WEIGHT_SEMIBOLD)
         .whitespace_nowrap()
         .child(icon(glyph, px(13.0), ink))
@@ -45,83 +34,53 @@ pub fn scope_badge(scope: &str) -> gpui::Stateful<gpui::Div> {
 }
 
 /// Une ligne de réglage.
+#[derive(Default)]
 pub struct SettingRow {
     pub id: String,
     pub label: SharedString,
     pub description: SharedString,
-    /// Sa portée, quand elle diffère de celle du groupe.
+    /// Sa portée, quand elle diffère de celle du panneau.
     pub scope: Option<String>,
-    /// À droite du libellé (un interrupteur).
+    /// Où il se règle d'habitude (dans les résultats d'une recherche).
+    pub place: Option<SharedString>,
+    /// À droite du libellé (un interrupteur, un choix).
     pub trailing: Option<AnyElement>,
-    /// Sous la phrase (des tuiles de choix).
+    /// Sous la ligne (une liste, un encart).
     pub control: Option<AnyElement>,
+    /// Le contrôle dit déjà tout : ni libellé, ni phrase.
+    pub bare: bool,
 }
 
-fn row(setting: SettingRow, first: bool) -> impl IntoElement {
-    let p = theme::palette();
+fn row(setting: SettingRow, ruled: bool) -> impl IntoElement {
+    let edge = theme::palette().border_subtle;
+    let head = (!setting.bare).then(|| {
+        let hint = (!setting.description.is_empty()).then(|| line_hint(setting.description.clone()));
+        let text = div()
+            .children(setting.place.map(cap))
+            .child(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .items_center()
+                    .gap_x(px(10.0))
+                    .child(line_title(setting.label))
+                    .children(setting.scope.as_deref().map(scope_badge)),
+            )
+            .children(hint);
+        line_with(text, setting.trailing)
+    });
     div()
         .relative()
         .children(bench::probe(format!("settings.item.{}", setting.id)))
-        .px(px(20.0))
-        .py(px(16.0))
-        .when(!first, |row| row.border_t_1().border_color(p.border_subtle))
-        .child(
-            div()
-                .flex()
-                .flex_wrap()
-                .items_center()
-                .justify_between()
-                .gap_x(px(20.0))
-                .gap_y(px(10.0))
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w(px(256.0))
-                        .child(
-                            div()
-                                .flex()
-                                .flex_wrap()
-                                .items_center()
-                                .gap_x(px(8.0))
-                                .gap_y(px(4.0))
-                                .child(
-                                    div()
-                                        .text_size(px(15.0))
-                                        .line_height(px(20.625))
-                                        .font_weight(theme::WEIGHT_SEMIBOLD)
-                                        .text_color(p.text_primary)
-                                        .child(setting.label),
-                                )
-                                .children(setting.scope.as_deref().map(scope_badge)),
-                        )
-                        .when(!setting.description.is_empty(), |text| {
-                            text.child(
-                                div()
-                                    .mt(px(4.0))
-                                    // `max-w-[62ch]` à 13 px.
-                                    .max_w(px(516.5))
-                                    .text_size(px(13.0))
-                                    .line_height(px(21.125))
-                                    .text_color(p.text_secondary)
-                                    .child(setting.description.clone()),
-                            )
-                        }),
-                )
-                .children(setting.trailing.map(|trailing| div().flex_none().child(trailing))),
-        )
-        // Sans phrase (`OctaveAppearanceFields` : `mb-2` sous le libellé), le contrôle vient à 8.
-        .children(setting.control.map(|control| {
-            div()
-                .mt(px(if setting.description.is_empty() { 8.0 } else { 14.0 }))
-                .child(control)
-        }))
+        .when(ruled, |row| row.border_t_1().border_color(edge))
+        .children(head)
+        .children(setting.control)
 }
 
 /// Un geste au clic.
 pub type Click = Box<dyn Fn(&gpui::ClickEvent, &mut Window, &mut gpui::App)>;
 
-/// Le repli « Avancé » d'un groupe (`AdvancedFold.tsx`) : fermé, il nomme ses réglages ; ouvert,
-/// ses lignes suivent. Ligne de 52 au moins (20 / 12 de marge), chevron de 14 qui tourne d'un quart.
+/// Le repli « Avancé » : fermé, il nomme ses réglages ; ouvert, ses lignes suivent.
 pub struct Fold {
     pub open: bool,
     pub summary: SharedString,
@@ -129,25 +88,29 @@ pub struct Fold {
     pub on_toggle: Click,
 }
 
-fn fold_row(id: &str, fold: &mut Fold, first: bool) -> impl IntoElement {
+/// La ligne qui ouvre un repli : son chevron, « Avancé », ce qu'il range.
+pub(super) fn fold_head(
+    id: impl Into<SharedString>,
+    open: bool,
+    summary: SharedString,
+    on_toggle: Click,
+) -> AnyElement {
     let p = theme::palette();
-    let on_toggle = std::mem::replace(&mut fold.on_toggle, Box::new(|_, _, _| {}));
+    let id = id.into();
     div()
-        .id(SharedString::from(format!("settings-fold-{id}")))
+        .id(id.clone())
         .relative()
-        .children(bench::probe(format!("settings.fold.{id}")))
-        .min_h(px(52.0))
-        .px(px(20.0))
+        .children(bench::probe(id.to_string()))
         .py(px(12.0))
         .flex()
         .items_center()
         .gap(px(12.0))
-        .when(!first, |row| row.border_t_1().border_color(p.border_subtle))
         .cursor_pointer()
-        .hover(move |style| style.bg(p.fill_faint))
+        .text_color(p.text_secondary)
+        .hover(move |style| style.text_color(p.text_primary))
         .child(icon(
-            if fold.open { Icon::CaretDown } else { Icon::CaretRight },
-            px(14.0),
+            if open { Icon::CaretDown } else { Icon::CaretRight },
+            px(15.0),
             p.text_tertiary,
         ))
         .child(
@@ -156,82 +119,81 @@ fn fold_row(id: &str, fold: &mut Fold, first: bool) -> impl IntoElement {
                 .flex_1()
                 .child(
                     div()
-                        .text_size(px(14.0))
+                        .text_size(px(15.0))
+                        .line_height(px(22.0))
                         .font_weight(theme::WEIGHT_SEMIBOLD)
-                        .text_color(p.text_primary)
                         .child(t!("settingsWeb:advanced.title")),
                 )
-                .children((!fold.open).then(|| {
-                    div()
-                        .truncate()
-                        .text_size(px(13.0))
-                        .line_height(px(21.125))
-                        .text_color(p.text_tertiary)
-                        .child(fold.summary.clone())
-                })),
+                .children((!open).then(|| line_hint(summary).max_w_full().truncate())),
         )
         .on_click(on_toggle)
+        .into_any_element()
 }
 
-/// Le groupe : son titre, la portée commune, le panneau de ses lignes (et son repli « Avancé »).
+/// Le titre d'un panneau (16 / 650), sa portée à droite.
+pub(crate) fn panel_title(title: impl Into<SharedString>, scope: Option<&str>) -> gpui::Div {
+    div()
+        .mb(px(6.0))
+        .flex()
+        .items_center()
+        .justify_between()
+        .gap(px(12.0))
+        .child(
+            div()
+                .min_w_0()
+                .text_size(px(16.0))
+                .line_height(px(22.0))
+                .font_weight(theme::WEIGHT_650)
+                .text_color(theme::palette().text_primary)
+                .child(title.into()),
+        )
+        .children(scope.map(scope_badge))
+}
+
+/// Un panneau vide : la surface, sa marge, l'écart d'avec le précédent.
+pub(super) fn framed(id: &str) -> gpui::Div {
+    panel()
+        .relative()
+        .children(bench::probe(format!("settings.group.{id}")))
+        .mb(px(14.0))
+        .px(px(22.0))
+        .py(px(20.0))
+}
+
+/// Le panneau : son titre (vide : aucun), ce qui l'ouvre (`lead` : un aperçu), ses lignes, son repli.
 pub fn group(
     id: &str,
     title: SharedString,
     scope: Option<&str>,
+    lead: Option<AnyElement>,
     rows: Vec<SettingRow>,
     fold: Option<Fold>,
-    window: &mut Window,
 ) -> impl IntoElement {
-    let p = theme::palette();
+    let edge = theme::palette().border_subtle;
     let has_rows = !rows.is_empty();
-    div()
-        .relative()
-        .children(bench::probe(format!("settings.group.{id}")))
-        .mb(px(36.0))
-        // Sans titre (les résultats d'une recherche) : le panneau seul.
-        .children((!title.is_empty()).then(|| {
+    let led = lead.is_some();
+    let head = (!title.is_empty()).then(|| panel_title(title, scope));
+    let mut body: Vec<AnyElement> = rows
+        .into_iter()
+        .enumerate()
+        .map(|(index, setting)| row(setting, index > 0 || led).into_any_element())
+        .collect();
+    if let Some(fold) = fold {
+        let opener = fold_head(format!("settings.fold.{id}"), fold.open, fold.summary, fold.on_toggle);
+        body.push(
             div()
-                .mb(px(12.0))
-                .px(px(4.0))
-                .flex()
-                .flex_wrap()
-                .items_center()
-                .gap_x(px(10.0))
-                .gap_y(px(4.0))
-                .child(tracked_title(
-                    title,
-                    theme::HEADING_3,
-                    p.text_primary,
-                    px(600.0),
-                    window,
-                ))
-                .children(scope.map(scope_badge))
-        }))
-        .child(
-            div()
-                .rounded(theme::RADIUS_2XL)
-                .bg(p.surface_1)
-                .shadow(crate::paint::css_shadow(theme::shadows().shadow_edge))
-                .overflow_hidden()
-                .children(
-                    rows.into_iter()
-                        .enumerate()
-                        .map(|(index, setting)| row(setting, index == 0).into_any_element()),
-                )
-                .children(
-                    fold.map(|mut fold| {
-                        let first = !has_rows;
-                        let head = fold_row(id, &mut fold, first).into_any_element();
-                        let open = fold.open;
-                        std::iter::once(head).chain(
-                            fold.rows
-                                .into_iter()
-                                .filter(move |_| open)
-                                .map(|setting| row(setting, false).into_any_element()),
-                        )
-                    })
+                .when(has_rows, |head| head.border_t_1().border_color(edge))
+                .child(opener)
+                .into_any_element(),
+        );
+        if fold.open {
+            body.extend(
+                fold.rows
                     .into_iter()
-                    .flatten(),
-                ),
-        )
+                    .map(|setting| row(setting, true).into_any_element()),
+            );
+        }
+    }
+    // La dernière ligne garde sa marge : le panneau rend la sienne.
+    framed(id).pb(px(10.0)).children(head).children(lead).children(body)
 }

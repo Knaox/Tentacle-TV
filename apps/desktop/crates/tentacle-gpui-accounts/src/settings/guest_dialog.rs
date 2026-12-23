@@ -12,6 +12,7 @@ use tentacle_client::{DirectFamilyIntent, FamilyIntent, FamilyServerIntent, prof
 use tentacle_gpui_kit::components::{Button, ButtonVariant, InputState, modal, toast};
 use tentacle_gpui_kit::{Icon, engine, i18n, icon, t, theme};
 
+use super::dialog::{PAD, dialog_error, dialog_text, dialog_title};
 use super::family_direct::FamilyTarget;
 use crate::auth::AuthField;
 use crate::profiles::stop_color;
@@ -117,7 +118,7 @@ impl GuestDialog {
 }
 
 impl Render for GuestDialog {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = theme::palette();
         let name = self.cleaned(cx);
         let initial = name
@@ -138,21 +139,9 @@ impl Render for GuestDialog {
                 }))
         });
         div()
-            .p(px(24.0))
-            .child(crate::text::tracked_line(
-                t!("familyWeb:guest.title"),
-                theme::HEADING_3,
-                p.text_primary,
-                window,
-            ))
-            .child(
-                div()
-                    .mt(px(8.0))
-                    .text_size(px(14.0))
-                    .line_height(px(22.75))
-                    .text_color(p.text_tertiary)
-                    .child(t!("familyWeb:guest.explain")),
-            )
+            .p(PAD)
+            .child(dialog_title(t!("familyWeb:guest.title"), 480.0))
+            .child(dialog_text(t!("familyWeb:guest.explain")))
             .child(
                 div()
                     .mt(px(20.0))
@@ -179,20 +168,15 @@ impl Render for GuestDialog {
                     .child(
                         div()
                             .mb(px(8.0))
-                            .text_size(px(12.0))
+                            .text_size(px(14.0))
+                            .line_height(px(20.0))
                             .font_weight(theme::WEIGHT_SEMIBOLD)
-                            .text_color(p.text_secondary)
+                            .text_color(p.text_primary)
                             .child(t!("familyWeb:guest.colorLabel")),
                     )
                     .child(div().flex().flex_wrap().gap(px(10.0)).children(swatches)),
             )
-            .children(self.error.clone().map(|error| {
-                div()
-                    .mt(px(16.0))
-                    .text_size(px(14.0))
-                    .text_color(p.status_error_fg)
-                    .child(error)
-            }))
+            .children(self.error.clone().map(dialog_error))
             .child(
                 div()
                     .mt(px(24.0))

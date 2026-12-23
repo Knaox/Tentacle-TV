@@ -1,16 +1,18 @@
 //! Lecture › « Demander si vous regardez encore » (`StillWatchingSetting.tsx`) : réglage du COMPTE
 //! (document `still-watching` du moteur) — l'interrupteur, puis, la question allumée, un encart
-//! `--surface-2` avec « Demander après » (1 h, 1 h 30, 2 h, 3 h) et « Temps pour répondre » (10 s,
+//! avec « Demander après » (1 h, 1 h 30, 2 h, 3 h) et « Temps pour répondre » (10 s,
 //! 30 s, 1 minute). La ligne n'existe que si le serveur le sait faire (le catalogue la retire).
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
+use gpui::{AnyElement, Context, IntoElement, ParentElement};
 use serde_json::Value;
 use tentacle_client::{AccountPrefsAnswer, AccountPrefsIntent, AccountsAnswer, AccountsIntent, Client};
 use tentacle_gpui_kit::engine::{self, Refused};
-use tentacle_gpui_kit::{t, theme};
+use tentacle_gpui_kit::t;
 
 use super::controls::toggle_switch;
+use super::line::{inset, lines};
 use super::page::SettingsPage;
 use super::segmented::{Segment, segmented};
+use super::setting_parts::sub_setting;
 
 const DOCUMENT: &str = "still-watching";
 const AFTER: [(&str, u64); 4] = [
@@ -54,26 +56,6 @@ fn countdown_label(ms: u64) -> String {
     }
 }
 
-/// Une sous-ligne de l'encart (`SubSetting`) : son titre (14 / 600) et le choix segmenté.
-fn sub(title: String, control: impl IntoElement) -> gpui::Div {
-    let p = theme::palette();
-    div()
-        .flex()
-        .flex_wrap()
-        .items_center()
-        .justify_between()
-        .gap_x(px(20.0))
-        .gap_y(px(8.0))
-        .child(
-            div()
-                .text_size(px(14.0))
-                .font_weight(theme::WEIGHT_SEMIBOLD)
-                .text_color(p.text_primary)
-                .child(title),
-        )
-        .child(div().flex_none().child(control))
-}
-
 impl SettingsPage {
     /// L'interrupteur (à droite du libellé) ; `None` tant que le document n'est pas lu.
     pub(super) fn still_watching_toggle(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
@@ -102,13 +84,10 @@ impl SettingsPage {
         let page = cx.entity().downgrade();
         let choose = move |field: &'static str| {
             let page = page.clone();
-            move |id: &'static str| -> super::group::Click {
-                let page = page.clone();
-                Box::new(move |_, _, cx| {
-                    let ms = id.parse::<u64>().unwrap_or(0);
-                    page.update(cx, |page, cx| page.write_still_watching(field, Value::from(ms), cx))
-                        .ok();
-                })
+            move |id: &'static str, _: &mut gpui::Window, cx: &mut gpui::App| {
+                let ms = id.parse::<u64>().unwrap_or(0);
+                page.update(cx, |page, cx| page.write_still_watching(field, Value::from(ms), cx))
+                    .ok();
             }
         };
         let after_segments = AFTER
@@ -125,34 +104,37 @@ impl SettingsPage {
                 label: countdown_label(*ms).into(),
             })
             .collect();
-        Some(
-            div()
-                .flex()
-                .flex_col()
-                .gap(px(16.0))
-                .rounded(theme::RADIUS_XL)
-                .bg(theme::palette().surface_2)
-                .p(px(16.0))
-                .child(sub(
-                    t!("preferences:stillWatchingAfter"),
+        let rows = [
+            sub_setting(
+                t!("preferences:stillWatchingAfter"),
+                None,
+                Some(
                     segmented(
                         "stillWatchingAfter",
                         &after.to_string(),
                         after_segments,
                         choose("afterMs"),
-                    ),
-                ))
-                .child(sub(
-                    t!("preferences:stillWatchingCountdown"),
+                    )
+                    .into_any_element(),
+                ),
+            )
+            .into_any_element(),
+            sub_setting(
+                t!("preferences:stillWatchingCountdown"),
+                None,
+                Some(
                     segmented(
                         "stillWatchingCountdown",
                         &countdown.to_string(),
                         countdown_segments,
                         choose("countdownMs"),
-                    ),
-                ))
-                .into_any_element(),
-        )
+                    )
+                    .into_any_element(),
+                ),
+            )
+            .into_any_element(),
+        ];
+        Some(inset().child(lines(rows)).into_any_element())
     }
 
     /// Pose `field` tout de suite, puis l'écrit au moteur (lire avant d'écrire) ; sa réponse fait foi.

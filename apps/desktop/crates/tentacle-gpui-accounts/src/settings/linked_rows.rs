@@ -9,6 +9,7 @@ use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
 use tentacle_gpui_kit::engine::{self, Refused};
 use tentacle_gpui_kit::{t, theme};
 
+use super::line::{line_title, line_with, lines};
 use super::page::SettingsPage;
 
 pub async fn read_linked(client: Client) -> Result<LinkedAccounts, Refused> {
@@ -22,36 +23,18 @@ async fn ask(client: Client, intent: AccountActionIntent) -> Result<LinkedAccoun
     }
 }
 
-/// Une sous-ligne : titre (14 / 600), phrase (13 tertiaire), bouton à droite.
-fn sub(title: String, body: gpui::Div, button: Button) -> gpui::Div {
-    let p = theme::palette();
-    div()
-        .flex()
-        .flex_wrap()
-        .items_start()
-        .justify_between()
-        .gap_x(px(20.0))
-        .gap_y(px(8.0))
-        .child(
-            div()
-                .min_w(px(224.0))
-                .flex_1()
-                .child(
-                    div()
-                        .text_size(px(14.0))
-                        .font_weight(theme::WEIGHT_SEMIBOLD)
-                        .text_color(p.text_primary)
-                        .child(title),
-                )
-                .child(
-                    body.mt(px(2.0))
-                        .max_w(px(516.5))
-                        .text_size(px(13.0))
-                        .line_height(px(21.125))
-                        .text_color(p.text_tertiary),
-                ),
-        )
-        .child(div().flex_none().child(button))
+/// Une ligne : le titre, ce qu'elle dit, son bouton.
+fn sub(title: String, body: gpui::Div, button: Button) -> AnyElement {
+    line_with(
+        div().child(line_title(title)).child(
+            body.max_w(px(560.0))
+                .text_size(px(14.0))
+                .line_height(px(20.0))
+                .text_color(theme::palette().text_tertiary),
+        ),
+        Some(button.into_any_element()),
+    )
+    .into_any_element()
 }
 
 impl SettingsPage {
@@ -101,17 +84,11 @@ impl SettingsPage {
             .size(ButtonSize::Small)
             .on_click(cx.listener(|page, _, _, cx| page.linked_gesture(AccountActionIntent::ResyncRatings, cx)));
         Some(
-            div()
-                .flex()
-                .flex_col()
-                .gap(px(16.0))
-                .child(sub(t!("preferences:persoTmdbTitle"), tmdb_text, tmdb_button))
-                .child(div().pt(px(16.0)).border_t_1().border_color(p.border_subtle).child(sub(
-                    t!("preferences:persoSyncTitle"),
-                    sync_text,
-                    sync_button,
-                )))
-                .into_any_element(),
+            lines([
+                sub(t!("preferences:persoTmdbTitle"), tmdb_text, tmdb_button),
+                sub(t!("preferences:persoSyncTitle"), sync_text, sync_button),
+            ])
+            .into_any_element(),
         )
     }
 

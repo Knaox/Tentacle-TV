@@ -1,12 +1,12 @@
-//! Compte et sécurité › « Appareils jumelés » (`MyDevicesSection.tsx`, intégré) : un encart
-//! `--surface-2`, une ligne par appareil (la TV de 17, son nom, « Dernière activité : … »), ou
-//! « Aucun appareil jumelé. ». La révocation attend la boîte de confirmation du kit. À droite,
-//! « Jumeler un appareil » mène à `/pair-device` (`SettingsSecurity.tsx`, `SETTING_BUTTON`).
+//! Compte et sécurité › « Appareils jumelés » : saisir un code, puis une ligne par appareil (son signe,
+//! son nom, « Dernière activité : … »), ou « Aucun appareil jumelé. ». La révocation attend la boîte de
+//! confirmation du kit.
 use gpui::{AnyElement, IntoElement, ParentElement, Styled, div, prelude::*, px};
 use tentacle_client::PairedDevice;
 use tentacle_gpui_kit::engine::Loadable;
 use tentacle_gpui_kit::{Icon, icon, route, t, theme};
 
+use super::line::{line, line_hint, line_title};
 use super::page::SettingsPage;
 
 /// `toLocaleDateString()` : la date de l'appareil (« 16/11/2026 », « 11/16/2026 »), à son heure et dans la
@@ -19,36 +19,38 @@ pub(crate) fn local_date(ms: i64) -> String {
 /// Ce qui se relit une fois l'appareil révoqué (la liste de la page qui le montrait).
 pub(crate) type AfterRevoke = std::rc::Rc<dyn Fn(&mut gpui::App)>;
 
-/// Une ligne d'appareil (`SettingsRow` : la TV de 17, le nom, « Dernière activité », « Révoquer »).
+/// Le signe d'un appareil : la télé, sauf si son nom dit autre chose.
+fn device_glyph(name: &str) -> Icon {
+    let name = name.to_lowercase();
+    let says = |words: &[&str]| words.iter().any(|word| name.contains(word));
+    if says(&["iphone", "ipad", "téléphone", "phone", "mobile", "tablet"]) {
+        Icon::DeviceMobile
+    } else if says(&["mac", "windows", "linux", "bureau", "desktop", "pc"]) {
+        Icon::Monitor
+    } else {
+        Icon::Television
+    }
+}
+
+/// Une ligne d'appareil : son signe, son nom, « Dernière activité », « Révoquer ».
 pub(crate) fn device_row(device: &PairedDevice, first: bool, after: AfterRevoke) -> gpui::Div {
     let p = theme::palette();
+    let seen = device
+        .last_seen_ms
+        .map(|ms| line_hint(t!("pairing:lastActive", date = local_date(ms))));
     div()
+        .py(px(14.0))
         .flex()
         .items_center()
-        .gap(px(12.0))
-        .px(px(16.0))
-        .py(px(14.0))
+        .gap(px(16.0))
         .when(!first, |row| row.border_t_1().border_color(p.border_subtle))
-        .child(icon(Icon::Television, px(17.0), p.text_tertiary))
+        .child(icon(device_glyph(&device.name), px(20.0), p.text_secondary))
         .child(
             div()
                 .min_w_0()
                 .flex_1()
-                .child(
-                    div()
-                        .truncate()
-                        .text_size(px(14.0))
-                        .font_weight(theme::WEIGHT_MEDIUM)
-                        .text_color(p.text_primary)
-                        .child(device.name.clone()),
-                )
-                .children(device.last_seen_ms.map(|ms| {
-                    div()
-                        .mt(px(2.0))
-                        .text_size(px(12.0))
-                        .text_color(p.text_tertiary)
-                        .child(t!("pairing:lastActive", date = local_date(ms)))
-                })),
+                .child(line_title(device.name.clone()).truncate())
+                .children(seen),
         )
         .child(revoke(device, after))
 }
@@ -63,7 +65,7 @@ fn revoke(device: &PairedDevice, after: AfterRevoke) -> impl IntoElement {
         gpui::SharedString::from(format!("device-revoke-{id}")),
         t!("pairing:revoke"),
     )
-    .variant(ButtonVariant::Danger)
+    .variant(ButtonVariant::Ghost)
     .size(ButtonSize::Small)
     .on_click(move |_, _, cx| {
         let (id, after) = (id.clone(), after.clone());
@@ -92,13 +94,10 @@ fn revoke(device: &PairedDevice, after: AfterRevoke) -> impl IntoElement {
 }
 
 impl SettingsPage {
-    /// « Jumeler un appareil » (`<Link to="/pair-device" className={SETTING_BUTTON}>`).
-    /// « Connexion rapide » quand le serveur l'offre : le moteur nomme l'entrée (H-8).
-    pub(super) fn pair_device_button(&self, cx: &gpui::App) -> AnyElement {
-        use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
-        let label = t!(tentacle_gpui_kit::i18n::pair_entry_key("pairing:pairDevice", cx));
-        Button::new("settings.pairDevice", label)
-            .variant(ButtonVariant::Soft)
+    /// « Saisir un code » : la page du jumelage (« Connexion rapide » quand le serveur l'offre).
+    fn pair_device_button(&self) -> AnyElement {
+        use tentacle_gpui_kit::components::{Button, ButtonSize};
+        Button::new("settings.pairDevice", t!("mueSettings:security.code"))
             .size(ButtonSize::Small)
             .on_click(|_, _, cx| route::navigate(crate::pair::PATH, cx))
             .into_any_element()
@@ -117,35 +116,30 @@ impl SettingsPage {
             page.update(cx, |page, cx| page.reload_devices(cx)).ok();
         });
         let p = theme::palette();
-        let note = |text: String, ink| {
-            div()
-                .px(px(16.0))
-                .py(px(14.0))
-                .text_size(px(13.0))
-                .text_color(ink)
-                .child(text)
-        };
+        // « Un appareil neuf affiche un code » : la saisie, toujours en tête.
+        let code = line(
+            t!(tentacle_gpui_kit::i18n::pair_entry_key("pairing:pairDevice", cx)),
+            Some(t!("mueSettings:security.codeHint").into()),
+            Some(self.pair_device_button()),
+        );
+        let note = |text: String, ink| line_hint(text).py(px(14.0)).text_color(ink);
         let body = match self.docs.devices.state() {
-            Loadable::Loading => return None,
-            Loadable::Failed(_) => note(t!("pairing:devicesLoadError"), p.status_error_fg).into_any_element(),
+            Loadable::Loading => div(),
+            Loadable::Failed(_) => div().child(note(t!("pairing:devicesLoadError"), p.status_error_fg)),
             Loadable::Ready(devices) if devices.is_empty() => {
-                note(t!("pairing:noPairedDevices"), p.text_tertiary).into_any_element()
+                div().child(note(t!("pairing:noPairedDevices"), p.text_tertiary))
             }
-            Loadable::Ready(devices) => div()
-                .children(
-                    devices
-                        .iter()
-                        .enumerate()
-                        .map(|(index, device)| device_row(device, index == 0, after.clone())),
-                )
-                .into_any_element(),
+            Loadable::Ready(devices) => div().children(
+                devices
+                    .iter()
+                    .enumerate()
+                    .map(|(index, device)| device_row(device, index == 0, after.clone())),
+            ),
         };
         Some(
             div()
-                .overflow_hidden()
-                .rounded(theme::RADIUS_XL)
-                .bg(p.surface_2)
-                .child(body)
+                .child(code)
+                .child(body.border_t_1().border_color(p.border_subtle))
                 .into_any_element(),
         )
     }
