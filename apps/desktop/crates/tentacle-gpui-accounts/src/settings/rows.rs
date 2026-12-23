@@ -1,6 +1,7 @@
 //! Les LIGNES d'une rubrique : les mots du catalogue, la portée de chaque réglage, son contrôle.
 use gpui::{AnyElement, Context, IntoElement, ParentElement, SharedString, Styled, Window, div, px};
 use tentacle_client::WideSettingEntry;
+use tentacle_gpui_kit::bar::{self, BarAction};
 use tentacle_gpui_kit::components::{Button, ButtonSize};
 use tentacle_gpui_kit::{route, settings_slot, t};
 
@@ -109,8 +110,9 @@ impl SettingsPage {
             "changeServer" => row.trailing = Some(self.change_server_button()),
             "clearCache" => row.trailing = Some(self.clear_cache_button(cx)),
             "deleteAccount" => row.trailing = Some(self.delete_account_button(cx)),
-            // Le geste est à la coquille : pas de ligne tant qu'elle ne l'offre pas.
-            "signOut" => return None,
+            // Le geste et sa fenêtre sont à la coquille : pas de ligne quand elle ne l'offre pas.
+            "signOut" if !bar::available(BarAction::SignOut, cx) => return None,
+            "signOut" => row.trailing = Some(self.sign_out_button()),
             // Les mises à jour du bureau : leur fente est vide là où le choix n'est pas offert.
             "appUpdateQuiet" | "appUpdateBeta" => {
                 row.trailing = Some(settings_slot::render(&format!("{id}.trailing"), window, cx)?);
