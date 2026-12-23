@@ -24,6 +24,7 @@ mod rating;
 mod ready;
 mod reel;
 mod reel_data;
+mod reel_parts;
 mod reveal;
 mod rows;
 mod season_keys;
@@ -65,6 +66,8 @@ pub struct MediaPage {
     view: Resource<FicheView>,
     scroll: ScrollHandle,
     pub(crate) cast: strip::Strip, // la rangée du générique
+    /// La hauteur du texte de la scène : son voile en dépend.
+    pub(crate) text_height: crate::paint::veil::TextHeight,
     /// La distribution entière est dépliée.
     pub(crate) cast_open: bool,
     /// La rangée « Images ».
@@ -100,6 +103,7 @@ pub struct MediaPage {
     _session: Subscription,
     _capabilities: Subscription,
     _arriving: Subscription,
+    _escape: Subscription,
 }
 
 impl MediaPage {
@@ -118,6 +122,7 @@ impl MediaPage {
             ),
             scroll: page::scroll(cx),
             cast: Default::default(),
+            text_height: Default::default(),
             cast_open: comeback::kept("cast", cx).unwrap_or_default(),
             images: Default::default(),
             reel: None,
@@ -140,6 +145,7 @@ impl MediaPage {
             _session: session::observe(cx, |page, cx| page.reload(cx)),
             _capabilities: state::follow(cx),
             _arriving: state::refresh_on_notify(cx),
+            _escape: cx.observe_keystrokes(|page, event, _, cx| page.escape(&event.keystroke.key, cx)),
             item_id,
             open_season,
         }
@@ -195,7 +201,18 @@ impl MediaPage {
         };
         match &self.reel {
             Some(reel) => reel.update(cx, |reel, cx| reel.update(subject, cx)),
-            None => self.reel = Some(cx.new(|_| reel::ReelView::new(subject))),
+            None => self.reel = Some(cx.new(|cx| reel::ReelView::new(subject, cx))),
+        }
+    }
+
+    /// Échap referme d'abord ce qui est ouvert sur la page — le menu, la sélection —, sans la quitter.
+    fn escape(&mut self, key: &str, cx: &mut Context<Self>) {
+        if key != "escape" || !page::speaks() {
+            return;
+        }
+        if self.deletion.close_menu() || self.seasons.selection.take().is_some() {
+            comeback::escape_spent();
+            cx.notify();
         }
     }
 
@@ -221,6 +238,9 @@ impl Render for MediaPage {
         self.reveals.begin(window);
         if self.tech.turning() {
             window.request_animation_frame();
+        }
+        if let Some(flight) = &self.flight {
+            flight.warm(window, cx);
         }
         let body = match self.view.state() {
             Loadable::Loading => stage::placeholder(&geometry).into_any_element(),
@@ -249,7 +269,7 @@ impl Render for MediaPage {
                     .size_full()
                     .overflow_y_scroll()
                     .track_scroll(&self.scroll)
-                    .child(div().pl(page::bleed()).child(body)),
+                    .child(div().pl(page::bleed()).pr(page::bleed_right()).child(body)),
             )
             .child(div().absolute().inset_0().left(page::bleed()).children(overlay))
     }

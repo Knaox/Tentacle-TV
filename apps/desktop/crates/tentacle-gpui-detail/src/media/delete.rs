@@ -61,6 +61,13 @@ impl Default for DeleteState {
     }
 }
 
+impl DeleteState {
+    /// Ferme le menu ; vrai s'il était ouvert.
+    pub fn close_menu(&mut self) -> bool {
+        std::mem::take(&mut self.menu)
+    }
+}
+
 impl MediaPage {
     pub(crate) fn ensure_deletion(&mut self, view: &FicheView, cx: &mut Context<Self>) {
         if !DELETABLE.contains(&view.kind.as_str())

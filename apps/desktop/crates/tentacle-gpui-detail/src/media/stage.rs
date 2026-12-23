@@ -11,7 +11,7 @@ use super::geometry::{Geometry, PAD_LEFT, PAD_RIGHT, POSTER_ZOOM};
 use super::ready::StageArt;
 use super::{MediaPage, actions, facts, overview, sections, title};
 use crate::paint::art::{self, Fit};
-use crate::paint::veil;
+use crate::paint::veil::{self, TextHeight};
 
 /// Le cadrage d'un décor (les visages sont hauts) et celui d'une affiche.
 const BACKDROP_FOCUS: (f32, f32) = (0.5, 0.3);
@@ -49,8 +49,15 @@ pub fn failed(geometry: &Geometry, refused: &Refused, window: &mut Window, cx: &
 
 /// L'image de la scène et ses voiles ; rien quand le titre n'a ni décor ni affiche (les lumières du fond
 /// la remplacent).
-fn picture(view: &FicheView, stage_art: &StageArt, geometry: &Geometry) -> Option<Div> {
-    let layer = || div().absolute().top_0().right_0().h_full().overflow_hidden();
+fn picture(view: &FicheView, stage_art: &StageArt, geometry: &Geometry, text: &TextHeight) -> Option<Div> {
+    let layer = || {
+        div()
+            .absolute()
+            .top_0()
+            .right(px(-geometry.bleed_right))
+            .h_full()
+            .overflow_hidden()
+    };
     if let Some((image, url)) = stage_art.backdrop.image().zip(view.backdrop_url.clone()) {
         let (focus_x, focus_y) = BACKDROP_FOCUS;
         let fit = Fit::Cover { focus_x, focus_y };
@@ -58,7 +65,7 @@ fn picture(view: &FicheView, stage_art: &StageArt, geometry: &Geometry) -> Optio
             layer()
                 .left(px(-geometry.bleed))
                 .child(art::painted(image.clone(), url, fit, Corners::default()))
-                .child(veil::scene()),
+                .child(veil::scene(text.clone())),
         );
     }
     let (image, url) = stage_art.poster.image().zip(view.poster_url.clone())?;
@@ -78,16 +85,17 @@ fn picture(view: &FicheView, stage_art: &StageArt, geometry: &Geometry) -> Optio
                     .bottom(px(-geometry.scene_height * over))
                     .child(art::painted(image.clone(), url, fit, Corners::default())),
             )
-            .child(veil::poster()),
+            .child(veil::poster(text.clone())),
     )
 }
 
-/// La scène, puis les sections.
+/// La scène, puis les sections. `flying` : le visuel de la carte cliquée, qui grandit jusqu'à l'image,
+/// SOUS le texte.
 pub fn scene(
     page: &MediaPage,
     view: &FicheView,
     (stage_art, geometry): (&StageArt, &Geometry),
-    cascade: Cascade,
+    (cascade, flying): (Cascade, Option<AnyElement>),
     window: &mut Window,
     cx: &mut Context<MediaPage>,
 ) -> Div {
@@ -101,14 +109,24 @@ pub fn scene(
         .flex_col()
         .items_start()
         .children(title::kicker(view, page.rows.collection.count(), &mut lines))
-        .child(title::title(view, &stage_art.logo, room, &mut lines))
-        .children(title::original_title(view, &mut lines))
-        .children(title::series_link(view, &mut lines))
-        .children(facts::meta(page, view, &mut lines, cx))
-        .children(overview::overview(page, view, geometry, &mut lines, cx))
-        .children(actions::actions(page, view, &mut lines, cx))
-        .children(super::versions::picker(page, view, cx))
-        .children(super::trailer_hint::line(page, view, cx));
+        .child(title::title(view, (&stage_art.logo, room), window, &mut lines))
+        .child(
+            // Ce qui se LIT, sous le titre : le voile du bas monte jusque-là.
+            div()
+                .relative()
+                .w_full()
+                .flex()
+                .flex_col()
+                .items_start()
+                .child(veil::measure(&page.text_height))
+                .children(title::original_title(view, &mut lines))
+                .children(title::series_link(view, &mut lines))
+                .children(facts::meta(page, view, &mut lines, cx))
+                .children(overview::overview(page, view, geometry, &mut lines, cx))
+                .children(actions::actions(page, view, &mut lines, cx))
+                .children(super::versions::picker(page, view, cx))
+                .children(super::trailer_hint::line(page, view, cx)),
+        );
     let stage = div()
         .relative()
         .w_full()
@@ -121,7 +139,8 @@ pub fn scene(
         .pb(px(34.0))
         .pl(px(PAD_LEFT))
         .pr(px(PAD_RIGHT))
-        .children(picture(view, stage_art, geometry))
+        .children(picture(view, stage_art, geometry, &page.text_height))
+        .children(flying)
         .child(column);
     div()
         .relative()

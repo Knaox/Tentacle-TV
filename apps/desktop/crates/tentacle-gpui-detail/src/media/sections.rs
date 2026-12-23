@@ -44,14 +44,20 @@ pub fn sections(
         .gap(px(GAP))
         .children(page.rows.collection.shown(cx))
         .children(reel(page, view).map(|section| reveals.wrap("reel", section)))
-        .children(seasons::section(page, view, geometry, cx).map(|section| reveals.wrap("seasons", section)))
+        .children(seasons::section(page, view, geometry, window, cx).map(|section| reveals.wrap("seasons", section)))
         .children(bill::section(page, view, window, cx).map(|section| reveals.wrap("cast", section)))
         .children(gallery::section(page, view, geometry, cx).map(|section| reveals.wrap("images", section)))
         .children((extras::section(page, view, cx).filter(|_| online)).map(|section| reveals.wrap("extras", section)))
         .children(panels::section(page, view, geometry, cx).map(|section| reveals.wrap("facts", section)))
         // La saga d'un film (collection TMDB) : juste avant « Fait partie de » et les similaires.
         .children(rows::saga::section(page, window, cx).filter(|_| online))
-        .children(page.rows.included_in.shown(cx))
-        .children(page.rows.similar.shown(cx))
+        // Les rangées du kit portent leur propre pied : groupées, l'écart des sections ne s'y ajoute pas.
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .children(page.rows.included_in.shown(cx))
+                .children(page.rows.similar.shown(cx)),
+        )
         .children(license::section(view))
 }

@@ -58,6 +58,13 @@ impl Flight {
         })
     }
 
+    /// Demande le visuel dès l'arrivée, pendant que la fiche se prépare : il est décodé au décollage.
+    pub fn warm(&self, window: &mut Window, cx: &mut App) {
+        if !self.over {
+            Art::fetch(self.origin.image_url.as_deref(), window, cx);
+        }
+    }
+
     /// Le vol est fini : la fiche peut l'oublier.
     pub fn over(&self) -> bool {
         self.over
@@ -76,15 +83,15 @@ impl Flight {
         if self.over {
             return None;
         }
-        // Le visuel de la carte ; pas décodé sous cette adresse (la carte le décode à SA taille), l'affiche
-        // de la fiche, déjà là : le même visuel.
+        // Le visuel de la carte ; à défaut l'affiche de la fiche, déjà là : le même visuel.
         let image = Art::fetch(self.origin.image_url.as_deref(), window, cx);
         let picked = match (image.image().cloned(), self.origin.image_url.clone()) {
             (Some(picture), Some(url)) => Some((picture, url)),
             _ => poster,
         };
         let Some((picture, url)) = picked else {
-            self.over = true;
+            // Pas encore décodé : on l'attend tant que la page quittée tient, pas au-delà.
+            self.over = revealed || image.settled();
             return None;
         };
         let place = page::place();

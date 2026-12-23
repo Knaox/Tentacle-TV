@@ -2,7 +2,7 @@
 use gpui::Window;
 use tentacle_gpui_kit::page;
 
-/// La marge du contenu : après la colonne, et au bord droit.
+/// Les marges du contenu (`page::PAD_LEFT`, `PAD_RIGHT`), en points nus.
 pub const PAD_LEFT: f32 = 34.0;
 pub const PAD_RIGHT: f32 = 40.0;
 /// La scène : neuf dixièmes de la fenêtre, jamais moins.
@@ -19,6 +19,8 @@ pub struct Geometry {
     pub width: f32,
     /// Ce que l'image prend de plus à gauche : elle passe SOUS la colonne.
     pub bleed: f32,
+    /// De même à droite : jusqu'au bord, sous la barre de défilement.
+    pub bleed_right: f32,
     /// La hauteur de la fenêtre, et celle de la scène.
     pub window_height: f32,
     pub scene_height: f32,
@@ -30,6 +32,7 @@ impl Geometry {
         Self {
             width: f32::from(page::width(window)),
             bleed: f32::from(page::bleed()),
+            bleed_right: f32::from(page::bleed_right()),
             window_height,
             scene_height: (window_height * SCENE_SHARE).max(SCENE_FLOOR),
         }
@@ -42,7 +45,7 @@ impl Geometry {
 
     /// La largeur de l'affiche quand elle fait la scène.
     pub fn poster_width(&self) -> f32 {
-        ((self.width + self.bleed) * POSTER_SHARE).min(POSTER_CEILING)
+        ((self.width + self.bleed + self.bleed_right) * POSTER_SHARE).min(POSTER_CEILING)
     }
 
     /// Une fenêtre étroite : les lignes d'épisode se serrent.

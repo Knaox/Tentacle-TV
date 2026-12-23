@@ -72,7 +72,7 @@ pub fn hero(
     person: &PersonView,
     elsewhere: bool,
     geometry: &Geometry,
-    _: &Window,
+    window: &Window,
     cx: &mut Context<PersonPage>,
 ) -> Div {
     let p = theme::palette();
@@ -119,9 +119,13 @@ pub fn hero(
         .w_full()
         .when(beside, |hero| hero.flex().items_end().justify_between().gap(px(GAP)))
         .child(
-            div()
-                .text_color(p.text_primary)
-                .child(title(person.name.clone(), TitleSize::D0).max_width(px(room))),
+            div().text_color(p.text_primary).child(
+                // Un nom de deux mots tient en une ligne ; plus long, il en prend deux plutôt que de fondre.
+                title(person.name.clone(), TitleSize::D0)
+                    .points(px((f32::from(window.viewport_size().width) * 0.154).clamp(80.0, 280.0)))
+                    .max_width(px(room))
+                    .lines(if person.name.chars().count() > 22 { 2 } else { 1 }),
+            ),
         )
         .child(aside)
 }

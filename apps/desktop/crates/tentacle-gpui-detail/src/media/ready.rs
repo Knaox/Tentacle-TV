@@ -1,6 +1,6 @@
 //! LA FICHE, SON TITRE CONNU : ce qu'elle demande, ses couleurs, l'arrivée (rien ne se montre avant l'image
 //! de la scène), le vol de l'affiche, puis la scène.
-use gpui::{AnyElement, App, Bounds, Context, IntoElement, ParentElement, Window, point, px, size};
+use gpui::{AnyElement, App, Bounds, Context, IntoElement, Window, point, px, size};
 use tentacle_client::FicheView;
 use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
 use tentacle_gpui_kit::{comeback, page, theme::film};
@@ -56,7 +56,7 @@ impl MediaPage {
         self.ensure_kept(view, cx);
         self.ensure_deletion(view, cx);
         // Les couleurs de son film, sans attendre son image ; le nom que le retour dira d'elle.
-        film::show(view.halo_url.as_deref().or(view.poster_url.as_deref()), cx);
+        film::show_any(&[view.halo_url.as_deref(), view.poster_url.as_deref()], cx);
         comeback::name(view.name.clone(), cx);
         let art = StageArt::fetch(view, window, cx);
         if page::speaks() && art.settled() {
@@ -80,13 +80,16 @@ impl MediaPage {
         // Le visuel de la carte grandit jusqu'à la boîte de l'image, et s'y fond.
         let poster_scene = art.backdrop.image().is_none();
         let left = if poster_scene {
-            geometry.width - geometry.poster_width()
+            geometry.width + geometry.bleed_right - geometry.poster_width()
         } else {
             -geometry.bleed
         };
         let target = Bounds::new(
             point(px(left), px(0.0)),
-            size(px(geometry.width - left), px(geometry.scene_height)),
+            size(
+                px(geometry.width + geometry.bleed_right - left),
+                px(geometry.scene_height),
+            ),
         );
         let flying = self.flight.as_mut().and_then(|flight| {
             let picture = art.poster.image().cloned().zip(view.poster_url.clone());
@@ -96,8 +99,6 @@ impl MediaPage {
             self.flight = None;
         }
         let cascade = self.arrival.cascade();
-        stage::scene(self, view, (&art, geometry), cascade, window, cx)
-            .children(flying)
-            .into_any_element()
+        stage::scene(self, view, (&art, geometry), (cascade, flying), window, cx).into_any_element()
     }
 }

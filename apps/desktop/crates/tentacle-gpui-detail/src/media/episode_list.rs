@@ -7,7 +7,7 @@ use std::cell::Cell;
 use std::ops::Range;
 use std::rc::Rc;
 
-use gpui::{Context, Div, canvas, div, prelude::*, px};
+use gpui::{Context, Div, Window, canvas, div, prelude::*, px};
 use tentacle_gpui_kit::components::skeleton;
 use tentacle_gpui_kit::engine::Loadable;
 use tentacle_gpui_kit::{i18n, theme};
@@ -37,7 +37,13 @@ fn note(text: String) -> Div {
         .child(text)
 }
 
-pub fn list(page: &MediaPage, current: Option<&str>, geometry: &Geometry, cx: &mut Context<MediaPage>) -> Div {
+pub fn list(
+    page: &MediaPage,
+    current: Option<&str>,
+    geometry: &Geometry,
+    window: &Window,
+    cx: &mut Context<MediaPage>,
+) -> Div {
     let shape = Shape::of(geometry);
     let (width, height) = shape.thumb;
     let episodes = match page.seasons.episodes.state() {
@@ -110,7 +116,7 @@ pub fn list(page: &MediaPage, current: Option<&str>, geometry: &Geometry, cx: &m
             (current == Some(episode.id.as_str()), selected),
             device,
             geometry,
-            cx,
+            (window, cx),
         )
     });
     let rows: Vec<_> = rows.collect();

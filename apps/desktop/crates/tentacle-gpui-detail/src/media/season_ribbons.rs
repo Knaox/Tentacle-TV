@@ -184,10 +184,12 @@ pub fn band(page: &MediaPage, geometry: &Geometry, cx: &mut Context<MediaPage>) 
     let room = geometry.content();
     let widths = widths(&episode_minutes(episodes), room);
     let (starts, length) = places(&widths);
+    // La page défilée au-delà : la bande garde sa place, sans construire ses rubans.
+    let passed = (page.seasons.list_top.get()).is_some_and(|top| top + f32::from(page.scroll.offset().y) < -MARGIN);
     let scrolled = -f32::from(page.seasons.ribbons.scroll.offset().x);
     let (from, to) = (scrolled - PAD_LEFT - MARGIN, scrolled + geometry.width + MARGIN);
     let shown = (episodes.iter().zip(starts.into_iter().zip(widths)))
-        .filter(|(_, (left, width))| left + width >= from && *left <= to)
+        .filter(|(_, (left, width))| !passed && left + width >= from && *left <= to)
         .map(|(episode, place)| ribbon(episode, place));
     let track = div()
         .id("detail-ribbons")

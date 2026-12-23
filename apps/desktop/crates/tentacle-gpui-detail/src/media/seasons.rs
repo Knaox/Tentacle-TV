@@ -1,7 +1,7 @@
 //! LA SAISON : son nom, ses épisodes en rubans bout à bout, le choix d'une autre saison (une pastille
 //! chacune : celle qu'on regarde marquée d'un point, une saison vue de la coche, son nombre d'épisodes),
 //! ses gestes, puis ses épisodes en grandes lignes. Sur une série comme sur un épisode (sa série).
-use gpui::{AnyElement, Context, Div, SharedString, Stateful, div, prelude::*, px};
+use gpui::{AnyElement, Context, Div, SharedString, Stateful, Window, div, prelude::*, px};
 use tentacle_client::{FicheCard, FicheView};
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
 use tentacle_gpui_kit::theme;
@@ -180,7 +180,7 @@ fn toolbar(page: &MediaPage, view: &FicheView, open: Option<&FicheCard>, cx: &mu
             i18n::tr(if watched {
                 "common:markSeasonUnwatched"
             } else {
-                "common:markSeasonWatched"
+                "mueDetail:markAllWatched"
             }),
         )
         .variant(ButtonVariant::Soft)
@@ -205,6 +205,7 @@ pub fn section(
     page: &MediaPage,
     view: &FicheView,
     geometry: &Geometry,
+    window: &Window,
     cx: &mut Context<MediaPage>,
 ) -> Option<Stateful<Div>> {
     series_of(view)?;
@@ -228,6 +229,12 @@ pub fn section(
             .children(tabs.map(|tabs| div().w_full().mb(px(18.0)).child(tabs)))
             .children(season_ribbons::band(page, geometry, cx))
             .child(framed(toolbar).mt(px(22.0)).mb(px(10.0)))
-            .child(framed(episode_list::list(page, current.as_deref(), geometry, cx))),
+            .child(framed(episode_list::list(
+                page,
+                current.as_deref(),
+                geometry,
+                window,
+                cx,
+            ))),
     )
 }

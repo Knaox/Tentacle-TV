@@ -3,20 +3,20 @@
 //! les extensions connaissent d'autre d'elle (`external`).
 mod external;
 mod hero;
+mod portrait;
+mod shape;
 mod titles;
 
 use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
-    Context, IntoElement, Render, ScrollHandle, SharedString, Subscription, Task, Window, canvas, div, point,
-    prelude::*, px, size,
+    Context, IntoElement, Render, ScrollHandle, Subscription, Task, Window, canvas, div, point, prelude::*, px,
 };
 use tentacle_client::{PersonTitle, PersonView};
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, error_state, skeleton};
+use tentacle_gpui_kit::components::{error_state, skeleton};
 use tentacle_gpui_kit::engine::{self, Loadable, QueryKey, Resource};
-use tentacle_gpui_kit::images::ImageBox;
-use tentacle_gpui_kit::theme::{self, Skin, extract, film};
+use tentacle_gpui_kit::theme::{Skin, extract, film};
 use tentacle_gpui_kit::{comeback, i18n, page, session};
 
 use crate::ask;
@@ -89,7 +89,7 @@ impl PersonPage {
         if self.titles.len() == person.titles.len() && !self.titles.is_empty() {
             return;
         }
-        self.titles = titles::in_time(&person.titles);
+        self.titles = shape::in_time(&person.titles);
         let urls: Vec<Option<String>> = self.titles.iter().map(|title| title.card.image_url.clone()).collect();
         self.skins = (urls.iter()).map(|url| extract::known(url.as_deref()?)).collect();
         let (ranks, wanted): (Vec<usize>, Vec<String>) = (urls.into_iter().enumerate())
@@ -166,76 +166,6 @@ impl PersonPage {
     }
 }
 
-/// Le portrait, et la biographie repliée sur ce que le moteur dit (`folded`).
-fn portrait(page: &PersonPage, person: &PersonView, cx: &mut Context<PersonPage>) -> Option<gpui::Div> {
-    let p = theme::palette();
-    let profile = &person.profile;
-    if profile.biography.is_empty() && person.image_url.is_none() {
-        return None;
-    }
-    let open = page.biography_open;
-    let shown = if open {
-        profile.biography.len()
-    } else {
-        (profile.folded as usize).max(1)
-    };
-    let paragraphs = profile.biography.iter().take(shown).enumerate().map(|(index, text)| {
-        let last = !open && profile.foldable && index + 1 == shown;
-        div()
-            .when(last, |paragraph| paragraph.line_clamp(5).text_ellipsis())
-            .child(text.clone())
-    });
-    let (width, height, radius) = (200.0, 300.0, px(14.0));
-    let picture = person.image_url.clone().map(|url| {
-        div()
-            .flex_none()
-            .w(px(width))
-            .h(px(height))
-            .rounded(radius)
-            .bg(p.surface_2)
-            .child(
-                ImageBox::new(SharedString::from(format!("person-portrait-{}", person.id)), Some(url))
-                    .display_size(size(px(width), px(height)))
-                    .rounded(radius),
-            )
-    });
-    let story = (!profile.biography.is_empty()).then(|| {
-        div()
-            .flex_1()
-            .min_w_0()
-            .max_w(px(680.0))
-            .flex()
-            .flex_col()
-            .items_start()
-            .gap(px(12.0))
-            .text_size(px(16.0))
-            .line_height(px(25.5))
-            .text_color(p.text_secondary)
-            .children(paragraphs)
-            .when(profile.foldable, |story| {
-                story.child(
-                    Button::new(
-                        "person.biography-toggle",
-                        i18n::tr(if open { "common:showLess" } else { "common:showMore" }),
-                    )
-                    .variant(ButtonVariant::Soft)
-                    .size(ButtonSize::Small)
-                    .on_click(cx.listener(|page, _, _, cx| page.toggle_biography(cx))),
-                )
-            })
-    });
-    Some(section::section(
-        i18n::tr("media:personBiography"),
-        None,
-        div()
-            .flex()
-            .items_start()
-            .gap(px(28.0))
-            .children(picture)
-            .children(story),
-    ))
-}
-
 impl PersonPage {
     /// La page, la personne connue.
     fn ready(
@@ -250,7 +180,7 @@ impl PersonPage {
         comeback::name(person.name.clone(), cx);
         // La page prend les couleurs de son film le mieux noté, à défaut de son premier.
         let first = self.titles.iter().find_map(|title| title.card.image_url.clone());
-        film::show(person.backdrop_url.as_deref().or(first.as_deref()), cx);
+        film::show_any(&[person.backdrop_url.as_deref(), first.as_deref()], cx);
         let elsewhere = external::section(person, self.role.as_deref(), 178.0, window, cx);
         let (place, scrolled) = (self.elsewhere_top.clone(), f32::from(self.scroll.offset().y));
         let probe = canvas(
@@ -270,7 +200,7 @@ impl PersonPage {
                 cx,
             )))
             .child(section::framed(titles::frieze(self, geometry, cx)).mt(px(56.0)))
-            .children(portrait(self, person, cx).map(|story| story.mt(px(24.0))))
+            .children(portrait::portrait(self, person, cx).map(|story| story.mt(px(24.0))))
             .children(elsewhere.map(|section| {
                 div()
                     .relative()
@@ -321,6 +251,6 @@ impl Render for PersonPage {
             .size_full()
             .overflow_y_scroll()
             .track_scroll(&self.scroll)
-            .child(div().w_full().pt(px(70.0)).pb(px(110.0)).child(body))
+            .child(div().w_full().pt(page::TOP).pb(px(110.0)).child(body))
     }
 }

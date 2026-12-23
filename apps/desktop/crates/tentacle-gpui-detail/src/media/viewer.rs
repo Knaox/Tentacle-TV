@@ -125,7 +125,7 @@ pub fn overlay(page: &MediaPage, view: &FicheView, window: &Window, cx: &mut Con
     let window_size = gpui::size(page::width(window), page::height(window));
     // L'image tient dans ce qui reste (`px-20`, l'en-tête, la pellicule).
     let room_w = f32::from(window_size.width) - 160.0;
-    let room_h = f32::from(window_size.height) - 76.0 - if count > 1 { 92.0 } else { 20.0 };
+    let room_h = f32::from(window_size.height) - 112.0 - if count > 1 { 92.0 } else { 20.0 };
     let (w, h) = if room_w / room_h > current.aspect as f32 {
         (room_h * current.aspect as f32, room_h)
     } else {
@@ -142,15 +142,18 @@ pub fn overlay(page: &MediaPage, view: &FicheView, window: &Window, cx: &mut Con
     };
     let header = div()
         .flex()
-        .items_center()
+        .items_start()
         .gap(px(16.0))
-        .px(px(32.0))
-        .pt(px(24.0))
+        .pl(page::PAD_LEFT)
+        .pr(px(24.0))
+        .pt(px(16.0))
         .pb(px(8.0))
         .child(
+            // Sous le bouton de retour, qui flotte dans ce coin.
             div()
                 .flex_1()
                 .min_w_0()
+                .mt(px(48.0))
                 .child(
                     div()
                         .truncate()

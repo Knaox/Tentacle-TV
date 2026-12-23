@@ -1,6 +1,6 @@
 //! LE BLOC TITRE : le titre géant du film (D0), qui rapetisse avant de se couper ; au-dessus, la sorte
 //! du titre quand ce n'est ni un film ni une série ; dessous, le titre original et la série d'un épisode.
-use gpui::{AnyElement, Corners, div, prelude::*, px};
+use gpui::{AnyElement, Corners, Window, div, prelude::*, px};
 use tentacle_client::FicheView;
 use tentacle_gpui_kit::components::{TitleSize, tip, title as big_title};
 use tentacle_gpui_kit::theme::{self, WEIGHT_650, WEIGHT_SEMIBOLD};
@@ -40,7 +40,7 @@ pub const LOGO: bool = false;
 const LOGO_BOX: (f32, f32) = (576.0, 176.0);
 
 /// Le titre géant ; son logo si `LOGO`.
-pub fn title(view: &FicheView, logo: &Art, room: f32, lines: &mut Lines) -> AnyElement {
+pub fn title(view: &FicheView, (logo, room): (&Art, f32), window: &Window, lines: &mut Lines) -> AnyElement {
     if let Some(((image, aspect), url)) = (logo.image().zip(logo.aspect())).zip(view.logo_url.clone()) {
         let width = room.min(LOGO_BOX.0);
         let drawn = art::painted(image.clone(), url, Fit::ContainLeft, Corners::default());
@@ -51,11 +51,17 @@ pub fn title(view: &FicheView, logo: &Art, room: f32, lines: &mut Lines) -> AnyE
             .child(drawn);
         return lines.rise("detail-logo", logo);
     }
-    let name = div().text_color(theme::palette().text_primary).child(
-        big_title(view.name.clone(), TitleSize::D0)
-            .max_width(px(room))
-            .lines(if view.name.chars().count() > 34 { 3 } else { 2 }),
-    );
+    let letters = view.name.chars().count();
+    let name = big_title(view.name.clone(), TitleSize::D0)
+        .max_width(px(room))
+        .lines(if letters > 34 { 3 } else { 2 });
+    // Au-delà de seize lettres, un titre part plus petit (`clamp(54px, 8vw, 132px)`).
+    let name = if letters > 16 {
+        name.points(window.viewport_size().width.max(px(675.0)).min(px(1650.0)) * 0.08)
+    } else {
+        name
+    };
+    let name = div().text_color(theme::palette().text_primary).child(name);
     lines.rise("detail-name", name)
 }
 

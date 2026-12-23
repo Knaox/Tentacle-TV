@@ -1,7 +1,7 @@
 //! UNE LIGNE D'ÉPISODE (`.ep`) : la grande vignette, le numéro à la couleur vive, le titre en D2, le
 //! résumé, puis la durée, la date, ce qu'il reste, « Sur cet appareil ». La ligne entière lit ; à droite,
 //! ses gestes (`episode_actions`).
-use gpui::{Context, Div, SharedString, Stateful, div, prelude::*, px, size};
+use gpui::{Context, Div, SharedString, Stateful, Window, div, prelude::*, px, size};
 use tentacle_client::FicheCard;
 use tentacle_gpui_kit::components::{TitleSize, Tone, check, tag, title};
 use tentacle_gpui_kit::images::ImageBox;
@@ -73,7 +73,7 @@ pub fn row(
     (current, selected): (bool, Option<bool>),
     (kept, in_flight): (Option<i64>, bool),
     geometry: &Geometry,
-    cx: &mut Context<MediaPage>,
+    (window, cx): (&Window, &mut Context<MediaPage>),
 ) -> Stateful<Div> {
     let p = theme::palette();
     let id = SharedString::from(format!("detail.episode.{}", episode.id));
@@ -95,19 +95,20 @@ pub fn row(
             .display_size(size(px(width), px(height)))
             .rounded(radius),
         );
+    let scale = theme::title(TitleSize::D2, window);
     let number = episode.index_number.map(|number| format!("{number}"));
     let number_width = number.as_ref().map_or(0.0, |number| 22.0 * number.len() as f32 + 14.0);
     let heading = div()
         .flex()
-        .items_baseline()
+        .items_end()
         .gap(px(14.0))
         .children(number.map(|number| {
             div()
                 .flex_none()
                 .font_family(FONT_TITLE)
                 .font_weight(WEIGHT_BOLD)
-                .text_size(px(44.0))
-                .line_height(px(44.0))
+                .text_size(scale.size * 0.88)
+                .line_height(scale.line_height)
                 .text_color(p.accent)
                 .child(number)
         }))
