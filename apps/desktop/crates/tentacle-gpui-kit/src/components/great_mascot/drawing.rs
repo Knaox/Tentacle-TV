@@ -256,7 +256,7 @@ mod tests {
             height: 175.0,
         };
         // Un écran ordinaire : au pixel près.
-        assert_eq!(part.pixels(4.8), (768, 840));
+        assert_eq!(part.pixels(4.0), (640, 700));
         let (width, height) = part.pixels(40.0);
         assert!(width <= 1280 && height <= 1280);
         assert!(part_svg(part, (100, 200)).contains("viewBox=\"40 0 160 175\""));
