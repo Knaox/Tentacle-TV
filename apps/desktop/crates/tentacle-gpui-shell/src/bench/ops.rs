@@ -126,6 +126,13 @@ pub(super) async fn run(request: &Value, cx: &mut AsyncApp) -> Value {
             crate::nav_clock::input();
             json!({ "ok": route::back(cx) })
         }
+        "resize" => match (number(request, "width"), number(request, "height")) {
+            (Some(width), Some(height)) => {
+                window.resize(gpui::size(gpui::px(width as f32), gpui::px(height as f32)));
+                done()
+            }
+            _ => refused("bad_request"),
+        },
         "poke" => {
             crate::page_host::poke(cx);
             done()

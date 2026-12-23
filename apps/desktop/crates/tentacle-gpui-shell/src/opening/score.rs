@@ -4,6 +4,8 @@ use super::track::{Circle, Fill, Loop, Move, Rect, Stop, Track};
 
 /// Le pas des tableaux (ms).
 pub(super) const STEP: f32 = 16.62983;
+/// Avant, il n'y a que l'encre et la lueur qui monte.
+pub(super) const BODY_AT: f32 = 60.0;
 /// Il s'arrête ici, juste avant l'appui, tant que le premier écran n'est pas prêt.
 pub(super) const HOLD_AT: f32 = 1160.0;
 /// L'appui sur lecture (le « ta » du mobile).

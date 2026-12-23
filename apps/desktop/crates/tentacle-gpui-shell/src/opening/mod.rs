@@ -119,10 +119,13 @@ fn set_off(window: &mut Window, cx: &mut App) -> State {
     // Le verre natif se pose PAR-DESSUS la fenêtre, à l'échelle 1 : il attend l'arrivée, son habit le remplace.
     glass::hold(true);
     first_screen::opening_starts();
-    let keys = cx.intercept_keystrokes(|_, _, cx| {
+    let keys = cx.intercept_keystrokes(|event, _, cx| {
         hurry(cx);
-        // La touche qui la presse n'écrit rien dans l'app.
-        cx.stop_propagation();
+        // La touche qui la presse n'écrit rien dans l'app ; un raccourci (quitter, plein écran) garde son effet.
+        let held = event.keystroke.modifiers;
+        if !(held.platform || held.control || event.keystroke.key == "f11") {
+            cx.stop_propagation();
+        }
     });
     State::Playing(Box::new(Play {
         clock: Clock::new(Instant::now(), SLOWED.get()),

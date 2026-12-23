@@ -82,7 +82,11 @@ fn pin_bundled_vulkan() {
 }
 
 /// « Réduire les animations » (Réglages Système › Accessibilité › Affichage) — macOS seulement.
+/// `TENTACLE_REDUCE_MOTION=1` l'impose, pour un banc.
 pub fn reduce_motion() -> bool {
+    if std::env::var("TENTACLE_REDUCE_MOTION").is_ok_and(|asked| asked == "1") {
+        return true;
+    }
     #[cfg(target_os = "macos")]
     {
         use objc2::runtime::AnyObject;

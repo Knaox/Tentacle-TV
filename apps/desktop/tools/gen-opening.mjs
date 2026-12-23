@@ -100,6 +100,8 @@ use super::track::{Circle, Fill, Loop, Move, Rect, Stop, Track};
 
 /// Le pas des tableaux (ms).
 pub(super) const STEP: f32 = ${num(samples.step)};
+/// Avant, il n'y a que l'encre et la lueur qui monte.
+pub(super) const BODY_AT: f32 = ${num(T.body.at)};
 /// Il s'arrête ici, juste avant l'appui, tant que le premier écran n'est pas prêt.
 pub(super) const HOLD_AT: f32 = ${num(intro.INTRO_HOLD_AT)};
 /// L'appui sur lecture (le « ta » du mobile).
