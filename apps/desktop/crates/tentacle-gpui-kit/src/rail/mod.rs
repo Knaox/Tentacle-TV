@@ -2,7 +2,8 @@
 //!
 //! `MediaRow` du web : un titre (et « Tout voir »), puis une piste de cartes qui défile à
 //! l'horizontale. La largeur des cartes est CALÉE : un nombre entier remplit la rangée. Les
-//! flèches n'existent que du côté où la piste continue, et seulement pendant le survol.
+//! flèches n'existent que du côté où la piste continue, et seulement pendant le survol. Une affiche survolée
+//! S'OUVRE dans la rangée (`cards::open`) : ses voisines s'écartent, la piste glisse pour la montrer entière.
 //!
 //! ```ignore
 //! let rail = cx.new(|cx| Rail::new("resume", t!("common:resumeWatching"), CardShape::Landscape, cx));
@@ -12,6 +13,7 @@
 pub mod arrows;
 mod builders;
 pub mod entrance;
+pub mod follow;
 mod held;
 mod parts;
 pub mod scroll;
@@ -22,17 +24,34 @@ use gpui::{
     Context, Entity, IntoElement, Pixels, Render, ScrollHandle, SharedString, Window, div, point, prelude::*, px,
 };
 
+use crate::cards::open::open_index;
 use crate::cards::sizes::{self, CardSize, ROW_GAP};
 use crate::cards::{CardShape, TitleCard, Tween};
 use crate::theme;
 use crate::wheel::HorizontalTrack;
+use follow::Follower;
 use scroll::{Glide, ScrollSide, resting_range, scroll_edges, scroll_step};
 
-pub use parts::{row_header, row_header_animated, row_skeleton};
+pub use parts::{ROW_FOOT, TRACK_FOOT, TRACK_TOP, row_header, row_header_animated, row_skeleton};
 
 /// La largeur de la PAGE (`page::width` : la fenêtre moins la colonne et la barre de défilement).
 pub fn page_width(window: &Window) -> Pixels {
     crate::page::width(window)
+}
+
+/// Les gouttières d'une page de la « Mue » : ses mots commencent à 34 de la colonne, finissent à 40 du bord.
+pub const GUTTER_LEFT: Pixels = crate::page::PAD_LEFT;
+pub const GUTTER_RIGHT: Pixels = crate::page::PAD_RIGHT;
+/// Leur moyenne : la largeur des cartes se cale sur ce qui reste entre les deux.
+const GUTTER: f32 = 37.0;
+
+/// La largeur d'une carte de rangée dans cette page : un nombre entier la remplit.
+pub fn card_width(shape: CardShape, size: CardSize, window: &Window) -> f32 {
+    let (widths, vw) = match shape {
+        CardShape::Poster => (sizes::poster_widths(size), sizes::POSTER_VW),
+        CardShape::Landscape => (sizes::episode_widths(size), sizes::EPISODE_VW),
+    };
+    sizes::fitted_width(widths, vw, f32::from(page_width(window)), GUTTER)
 }
 
 pub struct Rail {
@@ -42,6 +61,8 @@ pub struct Rail {
     /// La phrase qui suit le titre (`Rail::subtitle`).
     subtitle: Option<SharedString>,
     shape: CardShape,
+    /// Les vignettes ouvrent la fiche (`TitleCard::detail_click`).
+    detail_click: bool,
     size: CardSize,
     cards: Vec<Entity<TitleCard>>,
     scroll: ScrollHandle,
@@ -49,6 +70,8 @@ pub struct Rail {
     /// Le fondu des flèches (`.hover-reveal`, 200 ms).
     arrows: Tween,
     glide: Option<Glide>,
+    /// La piste glisse pour montrer entière la carte qui s'ouvre.
+    follow: Follower,
     /// L'entrée de la rangée (`rowEntrance`), et le cadre de sa piste à la dernière image.
     entrance: entrance::Entrance,
     track_bounds: entrance::TrackBounds,
@@ -69,12 +92,14 @@ impl Rail {
             see_all: None,
             subtitle: None,
             shape,
+            detail_click: false,
             size: CardSize::default(),
             cards: Vec::new(),
             scroll: ScrollHandle::new(),
             hovered: false,
             arrows: Tween::at(0.0),
             glide: None,
+            follow: Follower::default(),
             entrance: entrance::Entrance::new(),
             track_bounds: Default::default(),
             hold: Default::default(),
@@ -94,20 +119,6 @@ impl Rail {
         self.cards.is_empty()
     }
 
-    /// La largeur d'une carte dans une fenêtre de cette largeur.
-    fn card_width(&self, viewport: Pixels) -> Pixels {
-        let (widths, vw) = match self.shape {
-            CardShape::Poster => (sizes::poster_widths(self.size), sizes::POSTER_VW),
-            CardShape::Landscape => (sizes::episode_widths(self.size), sizes::EPISODE_VW),
-        };
-        px(sizes::fitted_width(
-            widths,
-            vw,
-            f32::from(viewport),
-            f32::from(theme::ROW_GUTTER_DESKTOP),
-        ))
-    }
-
     fn set_hovered(&mut self, hovered: bool, cx: &mut Context<Self>) {
         if self.hovered != hovered {
             self.hovered = hovered;
@@ -119,11 +130,10 @@ impl Rail {
         }
     }
 
-    /// Les cartes de la piste, écartées pour la mini-carte d'aperçu de l'une d'elles
-    /// (`previewRoom` du web) : celles d'avant reculent, celles d'après avancent, la carte ne
-    /// bouge pas.
+    /// Les cartes de la piste. Une affiche ouverte prend sa place d'elle-même ; « Ouvrir la carte » coupé, elles
+    /// s'écartent pour l'aperçu qui flotte sur l'une d'elles : celles d'avant reculent, celles d'après avancent.
     fn spaced_cards(&self, cx: &Context<Self>) -> Vec<gpui::AnyElement> {
-        let rooms: Vec<(f32, f32)> = self.cards.iter().map(|card| card.read(cx).room()).collect();
+        let rooms: Vec<(f32, f32)> = self.cards.iter().map(|card| card.read(cx).room(cx)).collect();
         let before: f32 = rooms.iter().map(|(left, _)| left).sum();
         self.cards
             .iter()
@@ -155,6 +165,7 @@ impl Rail {
         let track = f32::from(self.scroll.bounds().size.width);
         let from = self.glide.map_or(offset, |glide| glide.to);
         let to = scroll_step(from, range, track, stride, side);
+        self.follow.stop();
         self.glide = Some(Glide {
             from: offset,
             to,
@@ -167,7 +178,7 @@ impl Rail {
 impl Render for Rail {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let viewport = page_width(window);
-        let width = self.card_width(viewport);
+        let width = px(card_width(self.shape, self.size, window));
         for card in &self.cards {
             card.update(cx, |card, cx| card.set_width(width, cx));
         }
@@ -181,18 +192,27 @@ impl Render for Rail {
                 window.request_animation_frame();
             }
         }
+        let stride = f32::from(width) + ROW_GAP;
+        let opened = open_index(&self.cards, cx);
+        let opened = opened.map(|index| (index, f32::from(self.cards[index].read(cx).open_width())));
+        if self.follow.step(&self.scroll, opened, stride, window) {
+            self.glide = None;
+        }
         let fade = self.arrows.value(theme::ease_out());
         if self.arrows.is_running() {
             window.request_animation_frame();
         }
         let offset = -f32::from(self.scroll.offset().x);
         let range = f32::from(self.scroll.max_offset().x);
-        let grown: f32 = self.cards.iter().map(|card| card.read(cx).room().1).sum();
+        let grown = |card: &Entity<TitleCard>| {
+            let card = card.read(cx);
+            card.room(cx).1 + if card.is_open() { f32::from(card.opened()) } else { 0.0 }
+        };
+        let grown: f32 = self.cards.iter().map(grown).sum();
         let (more_left, more_right) = scroll_edges(offset, resting_range(range, grown));
-        let stride = f32::from(width) + ROW_GAP;
         // L'entrée : retenue tant qu'on ne peut pas la voir, jouée une fois (`motion::entrance`).
         if !self.entrance.settled() {
-            let reach = f32::from(viewport) - f32::from(theme::ROW_GUTTER_DESKTOP);
+            let reach = f32::from(viewport - GUTTER_LEFT);
             let visible = ((reach / stride).ceil().max(1.0) as usize).min(self.cards.len());
             let content = std::iter::once(self.id.to_string())
                 .chain(
@@ -231,9 +251,10 @@ impl Render for Rail {
             .id(SharedString::from(format!("rail-track-{}", self.id)))
             .flex()
             .gap(px(ROW_GAP))
-            .pt(px(32.0))
-            .pb(px(24.0))
-            .px(theme::ROW_GUTTER_DESKTOP)
+            .pt(px(TRACK_TOP))
+            .pb(px(TRACK_FOOT))
+            .pl(GUTTER_LEFT)
+            .pr(GUTTER_RIGHT)
             // Seul le geste HORIZONTAL fait défiler la piste : la molette verticale reste à la page.
             .horizontal_track()
             .track_scroll(&self.scroll)
@@ -254,7 +275,7 @@ impl Render for Rail {
             .relative()
             .children(crate::bench::probe(format!("rail.{}", self.id)))
             .w_full()
-            .mb(px(40.0))
+            .mb(px(ROW_FOOT))
             .child(header)
             .child(
                 div()

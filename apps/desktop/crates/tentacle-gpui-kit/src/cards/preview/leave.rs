@@ -18,8 +18,13 @@ use crate::route;
 
 /// Les gardes d'un pilote : la navigation (gardée), la carte relâchée (posée une fois).
 pub(super) fn guards(cx: &mut Context<TitleCard>) -> Subscription {
-    cx.on_release(|card: &mut TitleCard, cx: &mut App| card.give_back_video(cx))
-        .detach();
+    let id = cx.entity_id();
+    cx.on_release(move |card: &mut TitleCard, cx: &mut App| {
+        card.give_back_video(cx);
+        // Disparue sous le pointeur, elle ne retient plus l'attention de personne.
+        super::gates::gates(cx).update(cx, |gates, _| gates.set_wanting(id, false));
+    })
+    .detach();
     route::observe(cx, |card, cx| card.drop_preview(cx))
 }
 
@@ -38,6 +43,7 @@ impl TitleCard {
     pub(crate) fn drop_preview(&mut self, cx: &mut Context<Self>) {
         let busy = self.preview.as_ref().is_some_and(|drive| drive.ticket.is_some())
             || self.hovered
+            || self.is_open()
             || self.mini.target() > 0.0;
         if !busy {
             return;
@@ -45,6 +51,7 @@ impl TitleCard {
         super::trace::line(&self.model.key, || "navigation : aperçu rendu".to_owned());
         self.give_back_video(cx);
         self.mini = Tween::at(0.0);
+        self.open.snap(0.0);
         self.card_hover = false;
         self.mini_hover = false;
         self.set_hovered(false, cx);
@@ -72,7 +79,8 @@ impl TitleCard {
         let open = self
             .preview
             .as_ref()
-            .is_some_and(|drive| drive.visible() || drive.ticket.is_some());
+            .is_some_and(|drive| drive.visible() || drive.ticket.is_some())
+            || self.is_open();
         if !open {
             return;
         }

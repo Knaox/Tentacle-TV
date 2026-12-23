@@ -9,13 +9,12 @@ use gpui::{App, Div, Rgba, SharedString, Window, div, prelude::*, px};
 
 use super::super::metrics::MiniMetrics;
 use super::super::panel::{Round, button};
-use crate::cards::markers::ON_MEDIA_ACCENT;
 use crate::{Icon, i18n, theme};
 
 /// Le ton d'un rond du plateau.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MiniTone {
-    /// L'action principale d'une demande : le dégradé de marque, le glyphe blanc.
+    /// L'action principale d'une demande : sur une vidéo, le disque blanc — jamais de violet.
     Brand,
     /// L'action principale d'une lecture : le disque blanc, l'encre `#0b0b0d`.
     Light,
@@ -43,16 +42,10 @@ fn white(alpha: f32) -> Rgba {
 
 fn look(m: &MiniMetrics, button: &MiniButton) -> Round {
     let (side, rest, hover, face, ink) = match (button.tone, button.active) {
-        (MiniTone::Brand, _) => (
-            m.primary,
-            white(0.0),
-            white(0.0),
-            Some(theme::cta_brand_gradient()),
-            white(1.0),
-        ),
+        (MiniTone::Brand, _) => (m.primary, white(1.0), white(0.86), None, theme::hex(0x0B0B0D)),
         (MiniTone::Light, _) => (m.primary, white(1.0), white(0.86), None, theme::hex(0x0B0B0D)),
-        (MiniTone::Quiet, true) => (m.button, white(0.22), white(0.22), None, ON_MEDIA_ACCENT),
-        (MiniTone::Quiet, false) => (m.button, white(0.13), white(0.2), None, white(0.95)),
+        (MiniTone::Quiet, true) => (m.button, white(0.32), white(0.36), None, white(1.0)),
+        (MiniTone::Quiet, false) => (m.button, white(0.2), white(0.32), None, white(1.0)),
     };
     Round {
         side,
@@ -91,8 +84,8 @@ pub(super) fn tray(
             SharedString::from(format!("{id}.mini.details")),
             Round {
                 side: m.button,
-                rest: white(0.13),
-                hover: white(0.2),
+                rest: white(0.2),
+                hover: white(0.32),
                 face: None,
                 glyph: Icon::Info,
                 glyph_size: m.icon,

@@ -60,8 +60,9 @@ const SCENES = {
   "rangee-fleche": { ms: 1200, prepare: async (app) => { const c = await centerCharade(app); await app.ask({ op: "pointer", ...center(c) }); await wait(800); return c; },
     // La flèche droite de la rangée : au bord droit, à la hauteur des affiches (pas de repère au canal).
     gesture: (app, card) => app.ask({ op: "click", x: 1399, y: Math.round(card.y + card.height / 2) }) },
-  "banniere-suivante": { ms: 1800, prepare: async (app) => (await app.ask({ op: "find", name: "hero.frame" })).marks?.[0],
-    gesture: async (app, frame) => { const p = { x: Math.round(frame.x + frame.width - 65), y: Math.round(frame.y + frame.height / 2) }; await app.ask({ op: "pointer", ...p }); return app.ask({ op: "click", ...p }); } },
+  // La scène : la deuxième vignette de sa bande change le décor, le titre et les couleurs.
+  "scene-suivante": { ms: 1800, prepare: async (app) => (await app.ask({ op: "find", name: "scene.thumb." })).marks?.sort((a, b) => a.x - b.x)[1],
+    gesture: async (app, thumb) => { await app.ask({ op: "pointer", ...center(thumb) }); return app.ask({ op: "click", ...center(thumb) }); } },
   "banniere-repos": { ms: 8000, step: 120, gesture: (app) => app.ask({ op: "pointer", x: 720, y: 160 }) },
   "pour-vous-banniere": { route: "/recommendations", env: ["TENTACLE_REF_RECO_SPOTLIGHT=1"], ms: 8000, step: 120, gesture: (app) => app.ask({ op: "pointer", x: 720, y: 160 }) },
   "menu-compte": { ms: 600, gesture: (app) => app.ask({ op: "click", find: "nav-avatar" }) },

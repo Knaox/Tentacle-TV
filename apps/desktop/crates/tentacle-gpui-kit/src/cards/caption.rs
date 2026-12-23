@@ -71,3 +71,13 @@ pub(super) fn grid_caption(card: &tentacle_client::CardModel) -> Vec<String> {
         .chain(std::iter::once(kind))
         .collect()
 }
+
+/// La légende d'une vignette 16:9 : « S01E03 · Titre » d'un épisode, sinon l'année et la durée.
+pub(super) fn landscape_caption(card: &tentacle_client::CardModel) -> Option<String> {
+    if card.latest_caption.is_some() || card.item.r#type == "Episode" {
+        return row_caption(card).filter(|text| !text.is_empty());
+    }
+    let year = card.item.production_year.map(|year| year.to_string());
+    let parts: Vec<String> = year.into_iter().chain(card.runtime_label.clone()).collect();
+    (!parts.is_empty()).then(|| parts.join(" · "))
+}

@@ -33,8 +33,8 @@ pub struct CardWidths {
 pub const POSTER_VW: f32 = 14.0;
 /// Celle d'une vignette 16:9 (`EPISODE_VW`).
 pub const EPISODE_VW: f32 = 24.0;
-/// L'écart entre deux cartes d'une rangée (`gap-3`).
-pub const ROW_GAP: f32 = 12.0;
+/// L'écart entre deux cartes d'une rangée.
+pub const ROW_GAP: f32 = 14.0;
 
 pub fn poster_widths(size: CardSize) -> CardWidths {
     match size {
@@ -89,11 +89,11 @@ mod tests {
 
     #[test]
     fn the_reference_window_gives_the_reference_widths() {
-        // Fenêtre de 1432 points (la référence CEF) : six affiches de 210, quatre vignettes de 321.
-        let poster = fitted_width(poster_widths(CardSize::Medium), POSTER_VW, 1432.0, 56.0);
-        assert!((poster - 210.0).abs() < 1e-3);
-        let episode = fitted_width(episode_widths(CardSize::Medium), EPISODE_VW, 1432.0, 56.0);
-        assert!((episode - 321.0).abs() < 1e-3);
+        // La maquette à 1440, colonne ouverte : six affiches de 178 dans 1206 points de page.
+        let poster = fitted_width(poster_widths(CardSize::Medium), POSTER_VW, 1206.0, 37.0);
+        assert!((poster - 177.0).abs() < 0.1, "{poster}");
+        let episode = fitted_width(episode_widths(CardSize::Medium), EPISODE_VW, 1206.0, 37.0);
+        assert!((episode - 272.5).abs() < 0.1, "{episode}");
     }
 
     #[test]

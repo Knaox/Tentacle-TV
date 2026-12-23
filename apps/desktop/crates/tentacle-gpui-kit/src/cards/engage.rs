@@ -61,6 +61,7 @@ impl TitleCard {
 
     /// Recalcule ce que voit le moteur, et ne lui dit que ce qui change.
     pub(super) fn sync_engine(&mut self, cx: &mut Context<Self>) {
+        self.sync_open(cx);
         let Some(drive) = self.preview.as_ref() else {
             return;
         };

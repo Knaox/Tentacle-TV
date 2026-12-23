@@ -5,7 +5,7 @@ use gpui::{Div, Rgba, div, prelude::*, px};
 use tentacle_client::{PreviewFacts, PreviewLine, PreviewProgress};
 
 use super::metrics::MiniMetrics;
-use crate::cards::markers::ON_MEDIA_ACCENT;
+use crate::cards::markers::STAR;
 use crate::theme::{self, WEIGHT_650, WEIGHT_BOLD, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
 use crate::{Icon, i18n, icon};
 
@@ -71,7 +71,7 @@ fn facts_line(m: &MiniMetrics, facts: &PreviewFacts) -> Option<Div> {
                 .items_center()
                 .gap(px(m.text * 0.28))
                 .font_weight(WEIGHT_SEMIBOLD)
-                .child(icon(Icon::StarFill, px(m.text * 0.92), white(0.92)))
+                .child(icon(Icon::StarFill, px(m.text * 0.92), STAR))
                 .child(score.clone()),
         );
     }
@@ -86,7 +86,7 @@ fn facts_line(m: &MiniMetrics, facts: &PreviewFacts) -> Option<Div> {
             div()
                 .text_size(px(m.text * 0.8))
                 .font_weight(WEIGHT_650)
-                .text_color(if badge.accent { ON_MEDIA_ACCENT } else { white(0.6) })
+                .text_color(white(if badge.accent { 0.95 } else { 0.7 }))
                 .child(badge.short)
         });
         parts.push(div().flex().items_center().gap(px(m.text * 0.8 * 0.6)).children(badges));
@@ -129,7 +129,7 @@ fn progress_line(m: &MiniMetrics, progress: &PreviewProgress) -> Div {
                         .h_full()
                         .w(gpui::relative(ratio))
                         .rounded(theme::RADIUS_PILL)
-                        .bg(theme::gauge_gradient()),
+                        .bg(white(0.9)),
                 ),
         )
         .child(div().flex_none().text_color(white(0.6)).child(time))
@@ -163,7 +163,7 @@ fn vote_text(vote: f64) -> String {
 }
 
 /// Les faits d'un titre HORS bibliothèque — `PreviewPanel.tsx` de l'extension : « année • Film/Série •
-/// ★ note publique », l'étoile à la teinte claire de la marque (`.vgp-star`). `kind` : `None` pour
+/// ★ note publique », l'étoile en or. `kind` : `None` pour
 /// l'année seule (`ExternalResultCard` du cœur : `meta` = l'année).
 pub(super) fn title_facts(m: &MiniMetrics, year: Option<&str>, kind: Option<bool>, vote: Option<f64>) -> Div {
     let mut parts: Vec<Div> = year.map(|year| div().child(year.to_owned())).into_iter().collect();
@@ -171,13 +171,12 @@ pub(super) fn title_facts(m: &MiniMetrics, year: Option<&str>, kind: Option<bool
         parts.push(div().child(i18n::tr(if series { "common:series" } else { "common:movie" })));
     }
     if let Some(vote) = vote.filter(|vote| *vote > 0.0) {
-        let star = theme::palette_of(theme::ThemeMode::Dark).brand_light;
         parts.push(
             div()
                 .flex()
                 .items_center()
                 .gap(px(m.text * 0.28))
-                .child(icon(Icon::StarFill, px(m.text * 0.95), star))
+                .child(icon(Icon::StarFill, px(m.text * 0.95), STAR))
                 .child(vote_text(vote)),
         );
     }

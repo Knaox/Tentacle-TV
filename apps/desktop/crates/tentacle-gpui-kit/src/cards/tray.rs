@@ -1,25 +1,23 @@
 //! Le PLATEAU d'actions d'une carte — `CardActionTray.tsx`, `CardTrayParts.tsx`,
-//! `CardTrayPrimaryButton.tsx` : une capsule sombre, dans l'ordre du modèle partagé (rendu par le
+//! `CardTrayPrimaryButton.tsx` : des ronds sur le voile de l'affiche, dans l'ordre du modèle partagé (rendu par le
 //! MOTEUR, `CardOverlay`) — « Lire » discret ou « Demander » en tête, puis Ma liste → favori →
 //! vu, puis les extras (hors ligne, fiche, « Ne plus me proposer »). Rien n'est décidé ici.
-use gpui::{App, ClickEvent, Div, Rgba, SharedString, Stateful, Window, div, prelude::*, px};
+use gpui::{App, ClickEvent, Div, Rgba, SharedString, Stateful, Window, div, prelude::*};
 use tentacle_client::{CardOpen, CardOverlay, CardStatusKind, CardTrayExtra, DeviceItemState, keep_button_look};
 
 use super::frame::Scale;
 use super::keep_mark::{ON_MEDIA_SUCCESS, in_flight_dot, keep_glyph};
-use super::markers::{ON_ACCENT_INK, ON_MEDIA_ACCENT};
-use super::tray_button::{Look, TRAY_INK, Tone, tray_button};
+use super::markers::{on_accent_ink, on_media_accent};
+use super::tray_button::{Look, Tone, tray_button};
 use crate::theme;
 use crate::{Icon, i18n};
 
-/// La taille des boutons : `sm` sur une affiche (28 / 14), `md` dans le coin d'une vignette
-/// (32 / 16), `preview` dans la mini-carte d'aperçu (34 / 17, `previewActions.css`).
+/// La taille des ronds : `Sm` sur une affiche (28 / 14), `Md` dans le coin d'une vignette (32 / 16).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum TraySize {
     Sm,
     #[default]
     Md,
-    Preview,
 }
 
 impl TraySize {
@@ -27,7 +25,6 @@ impl TraySize {
         match self {
             Self::Sm => 28.0,
             Self::Md => 32.0,
-            Self::Preview => 34.0,
         }
     }
 
@@ -35,7 +32,6 @@ impl TraySize {
         match self {
             Self::Sm => 14.0,
             Self::Md => 16.0,
-            Self::Preview => 17.0,
         }
     }
 }
@@ -65,7 +61,7 @@ pub fn slot(kind: CardStatusKind) -> usize {
 }
 
 /// La clé (espace `cards`) du libellé d'un interrupteur (`card_toggle_label_key` du moteur).
-pub(super) fn toggle_label_key(kind: CardStatusKind, active: bool) -> &'static str {
+pub fn toggle_label_key(kind: CardStatusKind, active: bool) -> &'static str {
     match (kind, active) {
         (CardStatusKind::Watchlist, false) => "cards:addToWatchlist",
         (CardStatusKind::Watchlist, true) => "cards:removeFromWatchlist",
@@ -77,7 +73,7 @@ pub(super) fn toggle_label_key(kind: CardStatusKind, active: bool) -> &'static s
 }
 
 /// Le glyphe d'une bascule (`ToggleGlyph`) : plein quand elle est allumée.
-pub(super) fn toggle_glyph(kind: CardStatusKind, active: bool) -> Icon {
+pub fn toggle_glyph(kind: CardStatusKind, active: bool) -> Icon {
     match (kind, active) {
         (CardStatusKind::Watchlist, false) => Icon::BookmarkSimple,
         (CardStatusKind::Watchlist, true) => Icon::BookmarkSimpleFill,
@@ -122,7 +118,7 @@ pub fn action_tray(
     // appareil — voir les téléchargements »), pas celui de la feuille d'actions : la règle du moteur.
     let keep = keep_button_look(device, episode);
     let white = theme::palette().on_media_primary;
-    let soft = theme::hex_alpha(0xFFFFFF, 0.1);
+    let soft = theme::hex_alpha(0xFFFFFF, 0.32);
     let plain = |ink: Rgba| Tone {
         rest: None,
         hover: soft,
@@ -132,14 +128,8 @@ pub fn action_tray(
     let mut buttons: Vec<Stateful<Div>> = Vec::new();
     let name = |part: &str| SharedString::from(format!("{id}.{part}"));
     if let (true, Some(play), Some(click)) = (overlay.play_in_tray, overlay.play.as_ref(), on(TrayAction::Play)) {
-        // « Lire » discret (ton `quiet`) : un disque blanc, l'encre de la capsule.
         let label = format!("{} — {title}", i18n::tr(&format!("cards:{}", play.label_key)));
-        let tone = Tone {
-            rest: Some(white),
-            hover: theme::hex(0xFFFFFF),
-            ink: theme::hex(0x131315),
-            hover_ink: theme::hex(0x131315),
-        };
+        let tone = plain(white);
         buttons.push(tray_button(
             name("play"),
             (s, size),
@@ -157,10 +147,10 @@ pub fn action_tray(
         // « Demander » (ton `brand`) : l'accent posé sur média.
         let label = format!("{} — {title}", i18n::tr("requests:requestMissing"));
         let tone = Tone {
-            rest: Some(ON_MEDIA_ACCENT),
-            hover: theme::hex(0xEDA4F5),
-            ink: ON_ACCENT_INK,
-            hover_ink: ON_ACCENT_INK,
+            rest: Some(on_media_accent()),
+            hover: on_media_accent(),
+            ink: on_accent_ink(),
+            hover_ink: on_accent_ink(),
         };
         buttons.push(tray_button(
             name("request"),
@@ -181,7 +171,7 @@ pub fn action_tray(
         };
         let active = states[slot(kind)];
         let glyph = toggle_glyph(kind, active);
-        let ink = if active { ON_MEDIA_ACCENT } else { white };
+        let ink = if active { on_media_accent() } else { white };
         let label = i18n::tr(toggle_label_key(kind, active));
         buttons.push(tray_button(
             name(kind.as_str()),
@@ -243,33 +233,16 @@ pub fn action_tray(
     capsule(s, buttons)
 }
 
-/// La capsule du plateau : ses boutons sur l'encre, l'ombre du web.
+/// L'écart de deux ronds d'un plateau.
+pub const TRAY_GAP: f32 = 5.0;
+
+/// Le plateau : ses ronds côte à côte, à même le voile de l'affiche (`.gt`).
 pub(super) fn capsule(s: Scale, buttons: Vec<Stateful<Div>>) -> Div {
     div()
         .flex()
         .flex_none()
         .items_center()
-        .p(s.px(3.0))
-        .gap(s.px(2.0))
-        .rounded(theme::RADIUS_PILL)
-        .bg(TRAY_INK)
-        // `shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_6px_16px_rgba(0,0,0,0.45)]`.
-        .shadow(vec![
-            gpui::BoxShadow {
-                color: theme::hex_alpha(0xFFFFFF, 0.1).into(),
-                offset: gpui::point(px(0.0), px(1.0)),
-                blur_radius: px(0.0),
-                spread_radius: px(0.0),
-                inset: true,
-            },
-            gpui::BoxShadow {
-                color: theme::hex_alpha(0x000000, 0.45).into(),
-                offset: gpui::point(px(0.0), px(6.0)),
-                blur_radius: px(16.0),
-                spread_radius: px(0.0),
-                inset: false,
-            },
-        ])
+        .gap(s.px(TRAY_GAP))
         .children(buttons)
 }
 
@@ -285,10 +258,10 @@ pub fn request_tray(
     cx: &mut App,
 ) -> Div {
     let tone = Tone {
-        rest: Some(ON_MEDIA_ACCENT),
-        hover: theme::hex(0xEDA4F5),
-        ink: ON_ACCENT_INK,
-        hover_ink: ON_ACCENT_INK,
+        rest: Some(on_media_accent()),
+        hover: on_media_accent(),
+        ink: on_accent_ink(),
+        hover_ink: on_accent_ink(),
     };
     let look = Look {
         glyph: Icon::PlusBold,

@@ -8,118 +8,85 @@ use super::scroll::ScrollSide;
 use crate::cards::CardShape;
 use crate::cards::sizes::{self, CardSize, ROW_GAP};
 use crate::components::skeleton;
-use crate::theme::{self, TextScaleExt, WEIGHT_SEMIBOLD};
+use crate::theme::{self, TextScaleExt, TitleSize, WEIGHT_SEMIBOLD};
 use crate::{Icon, i18n, icon, route};
 
-/// Le survol de « Tout voir » : `background-color` et `color` en 160 ms, `ease` (relevé de la
-/// référence) ; `None` (un appelant sans fenêtre) : le survol sans transition.
-type SeeAllHover = Option<(f32, crate::motion::HoverTrack)>;
-
-/// « Tout voir » (`a.btn.btn-sm.btn-ghost`) : un lien discret, son chevron à droite.
-fn see_all_link(id: &str, path: String, hover: SeeAllHover) -> Stateful<Div> {
+/// « Tout voir » : des mots, à droite, qui prennent la couleur vive sous le pointeur.
+fn see_all_link(id: &str, path: String) -> Stateful<Div> {
     let p = theme::palette();
     let name = SharedString::from(format!("rail.{id}.seeAll"));
-    let link = div()
+    div()
         .id(name.clone())
-        .group("see-all")
         .relative()
         .children(crate::bench::probe(name))
         .ml_auto()
-        .flex()
         .flex_none()
-        .items_center()
-        .gap(px(6.0))
-        .h(px(32.0))
-        .px(px(13.0))
-        .rounded(theme::RADIUS_PILL)
-        .text_size(px(13.0))
-        .line_height(px(13.0))
+        .text_size(px(14.0))
+        .line_height(px(22.0))
         .font_weight(WEIGHT_SEMIBOLD)
+        .text_color(p.text_secondary)
+        .hover(|style| style.text_color(p.accent))
         .cursor_pointer()
         .on_click(move |_, _, cx| route::navigate(path.as_str(), cx))
-        .child(i18n::tr("common:seeAll"));
-    match hover {
-        Some((level, track)) => {
-            let clear = gpui::Rgba { a: 0.0, ..p.fill_soft };
-            let ink = crate::motion::mix_rgba(p.text_secondary, p.text_primary, level);
-            link.bg(crate::motion::mix_rgba(clear, p.fill_soft, level))
-                .text_color(ink)
-                .on_hover(move |hovered, window, cx| track(hovered, window, cx))
-                .child(icon(Icon::CaretRightBold, px(12.0), ink))
-        }
-        None => link
-            .text_color(p.text_secondary)
-            .hover(|style| style.bg(p.fill_soft).text_color(p.text_primary))
-            .child(
-                icon(Icon::CaretRightBold, px(12.0), p.text_secondary)
-                    .group_hover("see-all", |style| style.text_color(p.text_primary)),
-            ),
-    }
+        .child(i18n::tr("common:seeAll"))
 }
 
-/// L'en-tête d'une rangée : son titre (`text-heading-2`), et « Tout voir » poussé à droite.
+/// L'en-tête d'une rangée : son titre (D3), et « Tout voir » poussé à droite.
 pub fn row_header(id: &str, title: SharedString, see_all: Option<String>) -> Div {
-    header(id, title, None, see_all.map(|path| (path, None)))
+    header(id, title, None, see_all)
+        .pl(theme::ROW_GUTTER_DESKTOP)
+        .pr(theme::ROW_GUTTER_DESKTOP)
 }
 
-/// `row_header`, son « Tout voir » en transition au survol (le rail).
+/// Le même, aux gouttières d'un rail, avec la phrase qui suit son titre (`Rail::subtitle`).
 pub fn row_header_animated(
     id: &str,
     title: SharedString,
     subtitle: Option<SharedString>,
     see_all: Option<String>,
-    window: &mut Window,
-    cx: &mut App,
+    _: &mut Window,
+    _: &mut App,
 ) -> Div {
-    let see_all = see_all.map(|path| {
-        let hover = crate::motion::hover(
-            SharedString::from(format!("rail.{id}.seeAll.hover")),
-            (theme::DURATION_HOVER, theme::DURATION_HOVER),
-            theme::ease_css(),
-            window,
-            cx,
-        );
-        (path, Some(hover))
-    });
     header(id, title, subtitle, see_all)
+        .pl(super::GUTTER_LEFT)
+        .pr(super::GUTTER_RIGHT)
 }
 
-/// `subtitle` : la phrase qui suit le titre (`text-[13px] text-content-tertiary`, `gap-3` — le « Là où vous
-/// vous êtes arrêté » de l'étagère « Reprendre » de Ma liste).
-fn header(
-    id: &str,
-    title: SharedString,
-    subtitle: Option<SharedString>,
-    see_all: Option<(String, SeeAllHover)>,
-) -> Div {
+/// L'écart entre l'en-tête et la piste (le reste des 18 points est à la piste : `TRACK_TOP`).
+const HEADER_GAP: f32 = 8.0;
+/// Au-dessus et au-dessous des cartes : la place de l'anneau d'une affiche levée, que la piste couperait.
+pub const TRACK_TOP: f32 = 10.0;
+pub const TRACK_FOOT: f32 = 12.0;
+/// Sous une rangée : 56 points jusqu'au titre de la suivante.
+pub const ROW_FOOT: f32 = 56.0 - TRACK_FOOT;
+
+fn header(id: &str, title: SharedString, subtitle: Option<SharedString>, see_all: Option<String>) -> Div {
     let p = theme::palette();
     div()
         .flex()
-        .items_center()
-        .gap(px(10.0))
-        // Sa hauteur est celle de son contenu : 24 (le titre seul), 32 avec « Tout voir ».
-        .mb(px(4.0))
-        .px(theme::ROW_GUTTER_DESKTOP)
+        .items_end()
+        .gap(px(14.0))
+        .mb(px(HEADER_GAP))
         .child(
             div()
-                .text_scale(theme::HEADING_2)
+                .min_w_0()
+                .text_scale(theme::title_at(TitleSize::D3, px(0.0)))
                 .text_color(p.text_primary)
                 .truncate()
-                .child(title),
+                .child(theme::title_text(title)),
         )
         .children(subtitle.map(|subtitle| {
             div()
-                .ml(px(2.0))
                 .flex_none()
-                .text_size(px(13.0))
+                .text_size(px(14.0))
+                .line_height(px(22.0))
                 .text_color(p.text_tertiary)
                 .child(subtitle)
         }))
-        .children(see_all.map(|(path, hover)| see_all_link(id, path, hover)))
+        .children(see_all.map(|path| see_all_link(id, path)))
 }
 
-/// Une flèche de rangée : sa bande dégradée sur le bord (`w-16`, du haut à 48 px du bas), et son
-/// disque de 40 (`bg-surface-4`, `shadow-elev-2`). `fade` : l'avancée de son fondu.
+/// Une flèche de rangée : sa bande dégradée dans la gouttière, et son disque de 34. `fade` : l'avancée de son fondu.
 /// Les deux premiers arrêts du fondu d'un bord de rangée (`--row-fade-*`) : au bord, puis à 45 %.
 pub fn fade_stops(glass: bool) -> (f32, f32) {
     if glass { (0.38, 0.14) } else { (0.92, 0.55) }
@@ -188,7 +155,7 @@ pub fn row_arrow(
         .flex()
         .items_center()
         .justify_center()
-        .size(px(40.0))
+        .size(px(34.0))
         .rounded(theme::RADIUS_PILL)
         .bg(crate::motion::mix_rgba(p.surface_4, p.surface_3, level))
         .shadow(theme::elev_2())
@@ -198,12 +165,13 @@ pub fn row_arrow(
             cx.stop_propagation();
             on_click(event, window, cx);
         })
-        .child(icon(glyph, px(20.0), p.text_primary));
+        .child(icon(glyph, px(17.0), p.text_primary));
     let band = div()
         .absolute()
         .top_0()
         .bottom(px(48.0))
-        .w(px(64.0))
+        // Dans la gouttière : la flèche ne mord pas sur la carte ouverte.
+        .w(super::GUTTER_RIGHT)
         .flex()
         .items_center()
         .justify_center()
@@ -216,34 +184,33 @@ pub fn row_arrow(
 
 /// Le squelette d'une rangée en attente, à la FORME de la rangée : son titre, puis ses cartes.
 pub fn row_skeleton(id: &str, shape: CardShape, size: CardSize, viewport: f32) -> Div {
-    let gutter = f32::from(theme::ROW_GUTTER_DESKTOP);
     let (widths, vw, ratio) = match shape {
         CardShape::Poster => (sizes::poster_widths(size), sizes::POSTER_VW, 1.5),
         CardShape::Landscape => (sizes::episode_widths(size), sizes::EPISODE_VW, 9.0 / 16.0),
     };
-    let width = sizes::fitted_width(widths, vw, viewport, gutter);
-    let count = ((viewport - gutter) / (width + ROW_GAP)).ceil().max(1.0) as usize;
+    let width = sizes::fitted_width(widths, vw, viewport, super::GUTTER);
+    let count = ((viewport - super::GUTTER) / (width + ROW_GAP)).ceil().max(1.0) as usize;
     let name = |part: &str, index: usize| SharedString::from(format!("rail-skeleton-{id}-{part}-{index}"));
     div()
         .w_full()
-        .mb(px(40.0))
+        .mb(px(ROW_FOOT))
         .overflow_hidden()
         .child(
             div()
                 .flex()
                 .items_center()
-                .h(px(24.0))
-                .mb(px(4.0))
-                .px(theme::ROW_GUTTER_DESKTOP)
+                .h(px(28.0))
+                .mb(px(HEADER_GAP))
+                .pl(super::GUTTER_LEFT)
                 .child(skeleton(name("title", 0), px(220.0), px(20.0), theme::RADIUS_SM)),
         )
         .child(
             div()
                 .flex()
                 .gap(px(ROW_GAP))
-                .pt(px(32.0))
-                .pb(px(24.0))
-                .px(theme::ROW_GUTTER_DESKTOP)
+                .pt(px(TRACK_TOP))
+                .pb(px(TRACK_FOOT))
+                .pl(super::GUTTER_LEFT)
                 .children((0..count).map(|index| {
                     div()
                         .flex_none()
@@ -255,7 +222,7 @@ pub fn row_skeleton(id: &str, shape: CardShape, size: CardSize, viewport: f32) -
                             px(width * ratio),
                             theme::RADIUS_LG,
                         ))
-                        .child(div().h(px(48.0)))
+                        .child(div().h(px(50.0)))
                 })),
         )
 }

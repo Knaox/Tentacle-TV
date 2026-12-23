@@ -6,11 +6,10 @@ use tentacle_client::{
     CardModel, Client, Event, HomeRowKind, HomeRowModel, HomeRowShape, HomeRowSource, LibraryEvent, RecoPageView,
     Refused,
 };
-use tentacle_gpui_kit::cards::sizes;
 use tentacle_gpui_kit::cards::{CardShape, CardSize};
 use tentacle_gpui_kit::engine::{self, Loadable, QueryKey, Resource};
+use tentacle_gpui_kit::i18n;
 use tentacle_gpui_kit::rail::{self, Rail, row_skeleton};
-use tentacle_gpui_kit::{i18n, theme};
 
 use crate::ask;
 
@@ -22,7 +21,7 @@ mod reco_shelf;
 const FRESH: std::time::Duration = std::time::Duration::from_secs(30);
 
 /// La clé de cache des cartes d'une rangée (sa clé dans la mise en page).
-fn cache_key(row: &str) -> QueryKey {
+pub(super) fn cache_key(row: &str) -> QueryKey {
     QueryKey::new("home.row", &row.to_owned())
 }
 
@@ -46,7 +45,16 @@ fn title_of(row: &HomeRowModel) -> String {
     }
 }
 
+/// Les vignettes de ces rangées ouvrent la fiche ; celles de « Prochains épisodes » lisent.
+fn opens_details(row: &HomeRowModel) -> bool {
+    matches!(row.source, HomeRowSource::Watchlist | HomeRowSource::Favorites)
+}
+
 fn shape_of(row: &HomeRowModel) -> CardShape {
+    // Ma liste et Mes favoris se montrent en vignettes : une étagère à soi, pas un rayon.
+    if opens_details(row) {
+        return CardShape::Landscape;
+    }
     match row.shape {
         HomeRowShape::Landscape | HomeRowShape::Episode => CardShape::Landscape,
         HomeRowShape::Poster => CardShape::Poster,
@@ -83,7 +91,11 @@ impl HomeRow {
         let kind = kind_of(model.source);
         let shape = shape_of(&model);
         let (key, title, see_all) = (model.key.clone(), title_of(&model), model.see_all.clone());
-        let rail = cx.new(|cx| Rail::new(key, title, shape, cx).see_all(see_all).size(size));
+        let details = opens_details(&model);
+        let rail = cx.new(|cx| {
+            let rail = Rail::new(key, title, shape, cx).see_all(see_all).size(size);
+            if details { rail.detail_click() } else { rail }
+        });
         let library = Self::library_of(&model);
         // L-7 : au lancement, les cartes du dernier contenu connu d'un trait (miroir du moteur).
         let cards = Resource::mirrored(
@@ -164,13 +176,6 @@ impl Render for HomeRow {
         // Une rangée reco : celle de la page « Pour vous » qui porte son nom ; absente ou vide,
         // elle se tait.
         if let Some(name) = &self.model.reco_row {
-            let page_width = f32::from(rail::page_width(window));
-            let width = sizes::fitted_width(
-                sizes::poster_widths(self.size),
-                sizes::POSTER_VW,
-                page_width,
-                f32::from(theme::ROW_GUTTER_DESKTOP),
-            );
             let found = self
                 .reco
                 .get()
@@ -178,7 +183,7 @@ impl Render for HomeRow {
                 .filter(|row| !row.items.is_empty())
                 .cloned();
             return match found {
-                Some(row) => self.reco_shelf(&row, width, window, cx),
+                Some(row) => self.reco_shelf(&row, window, cx),
                 None => div().into_any_element(),
             };
         }
