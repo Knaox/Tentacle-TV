@@ -1,12 +1,11 @@
 //! « À voir » (`PotentialTile.tsx`) : les titres seulement gardés dans Ma liste, ni vus ni aimés —
 //! un POTENTIEL, pas un avis ; le compte, quelques affiches (`StatsPage.potential_posters`), « Ma liste ».
-use gpui::{Div, FontWeight, ParentElement, SharedString, Styled, div, px};
+use gpui::{App, Div, FontWeight, ParentElement, SharedString, Styled, div, px};
 use serde_json::Value;
 use tentacle_client::StatsPage;
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
 use tentacle_gpui_kit::images::{ImageBox, Placeholder};
-use tentacle_gpui_kit::{Icon, icon, t, theme};
-
-use super::pill;
+use tentacle_gpui_kit::{Icon, icon, route, t, theme};
 
 /// « À voir » ; `None` : rien de gardé.
 pub fn potential(stats: &StatsPage, raw: &Value) -> Option<Div> {
@@ -27,7 +26,7 @@ pub fn potential(stats: &StatsPage, raw: &Value) -> Option<Div> {
                 .overflow_hidden()
                 .bg(p.fill_soft)
                 .border_2()
-                .border_color(p.surface_0)
+                .border_color(p.surface_1)
                 .child(
                     ImageBox::new(
                         SharedString::from(format!("stats-potential-{index}")),
@@ -42,7 +41,7 @@ pub fn potential(stats: &StatsPage, raw: &Value) -> Option<Div> {
         .min_w_0()
         .child(
             div()
-                .text_size(px(15.0))
+                .text_size(px(16.0))
                 .font_weight(FontWeight::SEMIBOLD)
                 .text_color(p.text_primary)
                 .child(t!("stats:potentialTitle")),
@@ -50,14 +49,14 @@ pub fn potential(stats: &StatsPage, raw: &Value) -> Option<Div> {
         .child(
             div()
                 .mt(px(2.0))
-                .text_size(px(13.0))
+                .text_size(px(14.5))
                 .text_color(p.text_secondary)
                 .child(t!("stats:potentialBody", count = count)),
         )
         .child(
             div()
                 .mt(px(2.0))
-                .text_size(px(12.0))
+                .text_size(px(13.0))
                 .text_color(p.text_tertiary)
                 .child(t!("stats:potentialNote")),
         );
@@ -70,25 +69,21 @@ pub fn potential(stats: &StatsPage, raw: &Value) -> Option<Div> {
         .rounded(theme::RADIUS_XL)
         .bg(p.fill_soft)
         .child(icon(Icon::BookmarkSimple, px(17.0), p.text_secondary));
-    let cta = pill(
-        "stats-potential-cta",
-        None,
-        t!("stats:potentialCta"),
-        Some(Icon::CaretRight),
-        "/watchlist",
-    );
+    let cta = Button::new("stats-potential-cta", t!("stats:potentialCta"))
+        .variant(ButtonVariant::Soft)
+        .size(ButtonSize::Small)
+        .on_click(|_, _, cx: &mut App| route::navigate("/watchlist", cx));
     Some(
         div()
             .flex()
             .items_center()
             .justify_between()
             .gap(px(16.0))
-            .rounded(theme::RADIUS_2XL)
-            .bg(p.fill_faint)
-            .border_1()
-            .border_color(p.border_subtle)
-            .px(px(20.0))
-            .py(px(16.0))
+            .mt(px(28.0))
+            .rounded(px(18.0))
+            .bg(p.surface_1)
+            .px(px(22.0))
+            .py(px(18.0))
             .child(
                 div()
                     .flex()

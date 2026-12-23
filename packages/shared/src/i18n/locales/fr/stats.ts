@@ -272,4 +272,17 @@ export default {
   dateDay: "{{day}} {{month}}",
   dateDayYear: "{{day}} {{month}} {{year}}",
   dateMonth: "{{month}} {{year}}",
+
+  // La frise en couleurs (bureau) : une colonne par pas, ses couleurs les titres datés par le serveur.
+  friezeTitle: "Votre temps en couleurs",
+  friezeTitle_year: "Votre année en couleurs",
+  friezeHint_day: "Un trait par jour. Sa hauteur, le temps passé ; ses couleurs, les titres vus ce jour-là pour la dernière fois.",
+  friezeHint_month: "Une colonne par mois. Sa hauteur, le temps passé ; ses couleurs, les titres vus ce mois-là pour la dernière fois.",
+  friezeHint_year: "Une colonne par année. Sa hauteur, le temps passé ; ses couleurs, les titres vus cette année-là pour la dernière fois.",
+  friezeUnknown: "Autres titres",
+  friezeSeen: "Vus ici pour la dernière fois",
+  friezeMore_one: "et {{count}} autre titre",
+  friezeMore_other: "et {{count}} autres titres",
+  friezeRecord: "Journée record : {{duration}}, le {{date}}.",
+  topTitle: "Ce que vous avez le plus regardé",
 } as const;

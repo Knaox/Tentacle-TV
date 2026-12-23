@@ -1,7 +1,7 @@
 //! Les VISAGES (`PeopleSection`, `PeopleRail.tsx`) : les acteurs, puis les réalisateurs les plus
 //! retrouvés — portrait rond (TMDB `w185`, l'initiale sans portrait), nom sur deux lignes, nombre de
 //! titres puis temps passé. Un clic lance la recherche de son nom (`/search?q=…`).
-//! Écart : la rangée ne défile pas à l'horizontale (elle passe à la ligne).
+//! La rangée passe à la ligne, elle ne défile pas.
 use gpui::{
     App, Div, FontWeight, InteractiveElement, ParentElement, SharedString, StatefulInteractiveElement, Styled, div, px,
 };
@@ -9,7 +9,7 @@ use serde_json::Value;
 use tentacle_gpui_kit::images::{ImageBox, Placeholder};
 use tentacle_gpui_kit::{route, t, theme};
 
-use super::records::duration;
+use super::super::words::duration;
 
 const TMDB_PROFILE: &str = "https://image.tmdb.org/t/p/w185";
 
@@ -30,15 +30,15 @@ fn face(person: &Value, index: usize, role: &str) -> gpui::Stateful<Div> {
                 SharedString::from(format!("stats-person-{role}-{index}")),
                 Some(format!("{TMDB_PROFILE}{path}")),
             )
-            .display_size(gpui::size(px(80.0), px(80.0)))
-            .rounded(px(40.0))
+            .display_size(gpui::size(px(104.0), px(104.0)))
+            .rounded(px(52.0))
             .placeholder(Placeholder::None)
         });
     let initial = name.chars().next().map(String::from).unwrap_or_default();
     let query = name.clone();
     div()
         .id(SharedString::from(format!("stats-person-{role}-{index}")))
-        .w(px(100.0))
+        .w(px(124.0))
         .flex_none()
         .flex()
         .flex_col()
@@ -46,16 +46,14 @@ fn face(person: &Value, index: usize, role: &str) -> gpui::Stateful<Div> {
         .cursor_pointer()
         .child(
             div()
-                .size(px(80.0))
+                .size(px(104.0))
                 .rounded(theme::RADIUS_PILL)
                 .overflow_hidden()
-                .bg(p.fill_soft)
-                .border_1()
-                .border_color(p.border_subtle)
+                .bg(p.surface_2)
                 .flex()
                 .items_center()
                 .justify_center()
-                .text_size(px(24.0))
+                .text_size(px(30.0))
                 .font_weight(FontWeight::SEMIBOLD)
                 .text_color(p.text_quaternary)
                 .when_portrait(portrait, initial),
@@ -65,8 +63,8 @@ fn face(person: &Value, index: usize, role: &str) -> gpui::Stateful<Div> {
                 .mt(px(8.0))
                 .text_center()
                 .line_clamp(2)
-                .text_size(px(12.0))
-                .line_height(px(16.5))
+                .text_size(px(14.0))
+                .line_height(px(18.0))
                 .font_weight(FontWeight::SEMIBOLD)
                 .text_color(p.text_primary)
                 .child(name),
@@ -77,7 +75,7 @@ fn face(person: &Value, index: usize, role: &str) -> gpui::Stateful<Div> {
                 .w_full()
                 .truncate()
                 .text_center()
-                .text_size(px(11.0))
+                .text_size(px(12.5))
                 .text_color(p.text_tertiary)
                 .child(caption),
         )
@@ -124,14 +122,14 @@ pub fn people(raw: &Value) -> Option<Div> {
         div()
             .child(
                 div()
-                    .mb(px(8.0))
-                    .text_size(px(14.0))
+                    .mb(px(12.0))
+                    .text_size(px(15.0))
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(p.text_secondary)
                     .child(title),
             )
             .child(
-                div().flex().flex_wrap().gap(px(16.0)).children(
+                div().flex().flex_wrap().gap_x(px(14.0)).gap_y(px(22.0)).children(
                     people
                         .iter()
                         .enumerate()
@@ -139,7 +137,7 @@ pub fn people(raw: &Value) -> Option<Div> {
                 ),
             )
     };
-    let mut column = div().flex().flex_col().gap(px(20.0));
+    let mut column = div().flex().flex_col().gap(px(28.0));
     if !actors.is_empty() {
         column = column.child(rail(t!("stats:actorsTitle"), &actors, "actor"));
     }

@@ -1,31 +1,24 @@
-//! « Quand regardez-vous ? » (`RhythmHeatmap.tsx`) : la grille jour × heure du temps MESURÉ, en quatre
-//! niveaux d'une seule teinte (la marque) séparés par 2 de fond, la phrase qui dit l'essentiel (le
-//! jour et l'heure dominants, le moment de la journée), l'échelle « Moins … Plus » et la note. La
-//! lecture de la grille et les niveaux sont au MOTEUR (`analyze_rhythm`, `heat_level`).
-//! Écarts : ni l'infobulle d'une case, ni le tableau replié (`RhythmTable`).
-use gpui::{Div, FontWeight, ParentElement, Styled, div, px};
+//! LA CARTE DES HEURES (`.heat`) : le jour et l'heure dominants en titre, la grille jour × heure du temps
+//! MESURÉ en cinq pas d'une seule couleur, l'infobulle de chaque case. La lecture et les pas sont au moteur.
+use gpui::{Div, ParentElement, Rgba, Styled, div, prelude::*, px};
 use serde_json::Value;
 use tentacle_client::{analyze_rhythm, heat_level};
-use tentacle_gpui_kit::t;
-use tentacle_gpui_kit::theme;
+use tentacle_gpui_kit::components::{TitleSize, tip, title};
+use tentacle_gpui_kit::{t, theme};
+
+use super::super::look::small;
+use super::super::words::duration;
 
 const HOURS: usize = 24;
-/// `LEVEL_ALPHA` : la marque, du plus discret au plein.
-const LEVEL_ALPHA: [f32; 5] = [0.0, 0.24, 0.46, 0.7, 1.0];
+/// La couleur vive, de la veilleuse au plein.
+const LEVELS: [f32; 5] = [0.06, 0.28, 0.5, 0.75, 1.0];
+const DAY_WIDTH: f32 = 44.0;
 
-fn heat(level: usize) -> gpui::Rgba {
-    let p = theme::palette();
-    if level == 0 {
-        return p.fill_soft;
+fn heat(level: usize) -> Rgba {
+    Rgba {
+        a: LEVELS[level.min(4)],
+        ..theme::palette().accent
     }
-    gpui::Rgba {
-        a: LEVEL_ALPHA[level.min(4)],
-        ..p.accent
-    }
-}
-
-fn cell(level: usize) -> Div {
-    div().flex_1().h(px(18.0)).rounded(px(3.0)).bg(heat(level))
 }
 
 /// La grille ; `None` : pas de rythme lu (serveur d'avant).
@@ -43,15 +36,8 @@ pub fn rhythm(raw: &Value) -> Option<Div> {
     if insight.total_seconds <= 0.0 {
         return Some(
             div()
-                .rounded(theme::RADIUS_XL)
-                .bg(p.fill_faint)
-                .px(px(16.0))
-                .py(px(24.0))
-                .flex()
-                .justify_center()
-                .text_size(px(14.0))
-                .text_color(p.text_tertiary)
-                .child(t!("stats:rhythmEmpty")),
+                .child(title(t!("stats:rhythmTitle"), TitleSize::D3))
+                .child(small(t!("stats:rhythmEmpty")).mt(px(8.0)).max_w(px(460.0))),
         );
     }
     let max = grid.iter().copied().fold(0.0_f64, f64::max);
@@ -61,81 +47,82 @@ pub fn rhythm(raw: &Value) -> Option<Div> {
             weekday = t!(&format!("stats:weekday_{day}")),
             hour = hour
         ),
-        _ => String::new(),
+        _ => t!("stats:rhythmTitle"),
     };
     let daypart = insight
         .top_daypart
         .map(|part| t!("stats:rhythmDaypart", daypart = t!(&format!("stats:daypart_{part}"))));
-    let mut rows = div().mt(px(16.0)).flex().flex_col().gap(px(2.0));
+    let mut rows = div().mt(px(16.0)).flex().flex_col().gap(px(3.0));
     for day in 0..7 {
-        let mut row = div().flex().items_center().gap(px(2.0)).child(
+        let mut row = div().flex().items_center().gap(px(3.0)).child(
             div()
-                .w(px(40.0))
+                .w(px(DAY_WIDTH))
                 .flex_none()
-                .pr(px(4.0))
-                .text_size(px(11.0))
-                .font_weight(FontWeight::MEDIUM)
+                .text_size(px(12.5))
                 .text_color(p.text_tertiary)
                 .child(t!(&format!("stats:weekdayShort_{day}"))),
         );
         for hour in 0..HOURS {
-            row = row.child(cell(heat_level(grid[day * HOURS + hour], max) as usize));
+            let seconds = grid[day * HOURS + hour];
+            let slot = t!(
+                "stats:rhythmSlot",
+                weekday = t!(&format!("stats:weekday_{day}")),
+                from = hour,
+                to = (hour + 1) % HOURS
+            );
+            let time = if seconds > 0.0 {
+                duration(seconds)
+            } else {
+                t!("stats:noViewing")
+            };
+            row = row.child(
+                div()
+                    .id(("stats-heat", day * HOURS + hour))
+                    .flex_1()
+                    .h(px(23.0))
+                    .rounded(px(4.0))
+                    .bg(heat(heat_level(seconds, max) as usize))
+                    .tooltip(tip(format!("{slot} : {time}"))),
+            );
         }
         rows = rows.child(row);
     }
-    let mut axis = div().flex().gap(px(2.0)).child(div().w(px(40.0)).flex_none());
+    let mut axis = div().flex().gap(px(3.0)).child(div().w(px(DAY_WIDTH)).flex_none());
     for hour in 0..HOURS {
-        axis = axis.child(
-            div()
-                .flex_1()
-                .flex()
-                .justify_center()
-                .text_size(px(10.0))
-                .text_color(p.text_tertiary)
-                .child(if hour % 3 == 0 { hour.to_string() } else { String::new() }),
-        );
+        let mark = (hour % 6 == 0).then(|| div().absolute().whitespace_nowrap().child(format!("{hour} h")));
+        axis = axis.child(div().relative().h(px(18.0)).flex_1().children(mark));
     }
     let legend = div()
         .flex()
         .items_center()
-        .gap(px(6.0))
-        .text_size(px(11.0))
-        .text_color(p.text_tertiary)
-        .child(t!("stats:rhythmLess"))
+        .gap(px(5.0))
+        .child(div().mr(px(3.0)).child(t!("stats:rhythmLess")))
         .children((0..5).map(|level| div().size(px(12.0)).rounded(px(3.0)).bg(heat(level))))
-        .child(t!("stats:rhythmMore"));
+        .child(div().ml(px(3.0)).child(t!("stats:rhythmMore")));
     Some(
         div()
-            .child(
-                div()
-                    .text_size(px(16.0))
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(p.text_primary)
-                    .child(headline),
-            )
+            .child(title(headline, TitleSize::D3))
             .children(daypart.map(|line| {
                 div()
-                    .mt(px(2.0))
-                    .text_size(px(14.0))
+                    .mt(px(6.0))
+                    .text_size(px(15.0))
                     .text_color(p.text_tertiary)
                     .child(line)
             }))
-            .child(rows.child(axis))
+            .child(rows.child(axis.text_size(px(12.5)).text_color(p.text_tertiary)))
             .child(
                 div()
-                    .mt(px(12.0))
+                    .mt(px(10.0))
                     .flex()
                     .flex_wrap()
-                    .items_center()
                     .justify_between()
-                    .gap(px(12.0))
+                    .gap_x(px(18.0))
+                    .gap_y(px(4.0))
+                    .text_size(px(12.5))
+                    .line_height(px(18.0))
+                    .text_color(p.text_tertiary)
                     .child(legend)
-                    .child(
-                        div()
-                            .text_size(px(11.0))
-                            .text_color(p.text_tertiary)
-                            .child(t!("stats:rhythmNote")),
-                    ),
+                    .child(t!("stats:rhythmNote")),
             ),
     )
 }

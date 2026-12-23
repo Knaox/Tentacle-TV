@@ -272,4 +272,17 @@ export default {
   dateDay: "{{month}} {{day}}",
   dateDayYear: "{{month}} {{day}}, {{year}}",
   dateMonth: "{{month}} {{year}}",
+
+  // The colour frieze (desktop): one column per step, coloured by the titles the server can date.
+  friezeTitle: "Your time in colour",
+  friezeTitle_year: "Your year in colour",
+  friezeHint_day: "One line per day. Height is time spent; colours are the titles you last watched that day.",
+  friezeHint_month: "One column per month. Height is time spent; colours are the titles you last watched that month.",
+  friezeHint_year: "One column per year. Height is time spent; colours are the titles you last watched that year.",
+  friezeUnknown: "Other titles",
+  friezeSeen: "Last watched here",
+  friezeMore_one: "and {{count}} other title",
+  friezeMore_other: "and {{count}} other titles",
+  friezeRecord: "Biggest day: {{duration}}, on {{date}}.",
+  topTitle: "What you watched most",
 } as const;
