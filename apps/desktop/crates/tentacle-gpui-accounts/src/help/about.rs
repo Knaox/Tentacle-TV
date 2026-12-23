@@ -7,11 +7,10 @@ use gpui::{
     Window, div, prelude::*, px,
 };
 use tentacle_client::{AppUpdateAnswer, AppUpdateEvent, AppUpdateIntent, AppUpdateView, Event};
-use tentacle_gpui_kit::components::{Button, ButtonVariant, TitleSize, title};
+use tentacle_gpui_kit::components::{Button, ButtonVariant, TitleSize, great_mascot, title};
 use tentacle_gpui_kit::{Icon, comeback, engine, i18n, icon, page, route, t, theme};
 
 use super::{APP_VERSION, about_updates, heading, prose, room};
-use crate::auth::mascot;
 
 pub struct AboutPage {
     /// Ce que le moteur dit des mises à jour ; `None` : pas encore répondu.
@@ -172,25 +171,14 @@ impl Render for AboutPage {
         comeback::name(t!("about:title"), cx);
         let (page_width, page_height) = (page::width(window), page::height(window));
         let words_width = (page_width - page::PAD_LEFT) * 0.52;
-        // La mascotte, plus haute que la fenêtre et coupée en bas : c'est elle qui tient l'écran.
-        let side = page_height * 1.28;
+        // La mascotte tient l'écran : plus haute que la fenêtre, coupée en bas par elle.
         let beast = div()
             .absolute()
             .top_0()
             .bottom_0()
             .right_0()
             .w(page_width * 0.46)
-            .overflow_hidden()
-            .child(
-                div()
-                    .absolute()
-                    .top(page_height * 0.07)
-                    .left_0()
-                    .right_0()
-                    .flex()
-                    .justify_center()
-                    .child(mascot(side, cx)),
-            );
+            .child(great_mascot());
         let first = div().relative().w_full().h(page_height).child(beast).child(
             div()
                 .h_full()
