@@ -43,8 +43,8 @@ pub(super) fn head(me: &WeakEntity<Column>, thin: bool, window: &Window, cx: &Ap
         .flex()
         .flex_col()
         .flex_none()
-        .child(lights(thin, window))
-        .child(brand(thin))
+        .children(lights(thin, window))
+        .child(brand(thin, window))
         .children(mode(thin, cx));
     // Hors ligne, rien à chercher sur le serveur : la puce à la place.
     if offline {
@@ -54,16 +54,20 @@ pub(super) fn head(me: &WeakEntity<Column>, thin: bool, window: &Window, cx: &Ap
     }
 }
 
-/// La rangée des feux : leur place, tenue à la poignée de la fenêtre ; le repli au bout.
-fn lights(thin: bool, window: &Window) -> Div {
+/// Les feux de macOS sont-ils dans la colonne ? Ailleurs, et en plein écran, leur rangée n'existe pas.
+fn has_lights(window: &Window) -> bool {
+    cfg!(target_os = "macos") && !window.is_fullscreen()
+}
+
+/// Le bouton qui replie et déplie la colonne.
+fn collapse(thin: bool) -> Stateful<Div> {
     let p = theme::palette();
-    let mac = cfg!(target_os = "macos") && !window.is_fullscreen();
     let label = i18n::tr(if thin {
         "mue:column.expand"
     } else {
         "mue:column.collapse"
     });
-    let toggle = div()
+    div()
         // Deux états, deux identités : l'infobulle du premier s'en va avec lui.
         .id(if thin { "nav-expand" } else { "nav-collapse" })
         .tab_index(0)
@@ -81,32 +85,36 @@ fn lights(thin: bool, window: &Window) -> Div {
         .child(icon(Icon::Rows, px(18.0), p.text_tertiary))
         .title(label)
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-        .on_click(|_, _, cx| toggle_thin(cx));
+        .on_click(|_, _, cx| toggle_thin(cx))
+}
+
+/// La rangée des feux : leur place, tenue à la poignée de la fenêtre ; le repli au bout. Sans feux, le
+/// repli va au bout de la marque (`brand`).
+fn lights(thin: bool, window: &Window) -> Option<Div> {
+    let mac = has_lights(window);
     let grip = div().on_mouse_down(MouseButton::Left, |_, window, _| window.start_window_move());
     if thin {
         // Les feux tiennent tout juste dans la largeur repliée : le repli passe dessous.
-        return div()
-            .flex()
-            .flex_col()
-            .items_center()
-            .gap(px(4.0))
-            .pb(px(6.0))
-            .when(mac, |rows| rows.child(grip.w_full().h(px(20.0))))
-            .child(toggle);
+        let rows = div().flex().flex_col().items_center().gap(px(4.0)).pb(px(6.0));
+        return Some(
+            rows.when(mac, |rows| rows.child(grip.w_full().h(px(20.0))))
+                .child(collapse(thin)),
+        );
     }
-    div()
-        .flex()
-        .items_center()
-        .justify_between()
-        .h(px(26.0))
-        .mb(px(6.0))
-        .when(!mac, |row| row.justify_end())
-        .when(mac, |row| row.child(grip.flex_1().h_full()))
-        .child(toggle)
+    mac.then(|| {
+        div()
+            .flex()
+            .items_center()
+            .justify_between()
+            .h(px(26.0))
+            .mb(px(6.0))
+            .child(grip.flex_1().h_full())
+            .child(collapse(thin))
+    })
 }
 
 /// La marque (`.mark`) : la mascotte de 32 et le nom, en Bricolage large.
-fn brand(thin: bool) -> Stateful<Div> {
+fn brand(thin: bool, window: &Window) -> Div {
     let p = theme::palette();
     let brand = div()
         .id("nav-brand")
@@ -117,15 +125,16 @@ fn brand(thin: bool) -> Stateful<Div> {
         .items_center()
         .gap(px(9.0))
         .h(px(32.0))
-        .mb(px(10.0))
         .cursor_pointer()
         .hover(|style| style.opacity(0.85))
         .child(logo(px(32.0)))
         .on_click(|_, _, cx| route::navigate("/", cx));
     if thin {
-        return brand.justify_center().tooltip(tip(i18n::tr("nav:brandHome")));
+        return div()
+            .mb(px(10.0))
+            .child(brand.justify_center().tooltip(tip(i18n::tr("nav:brandHome"))));
     }
-    brand.px(px(8.0)).child(
+    let brand = brand.px(px(8.0)).child(
         div()
             .flex()
             .font_family(theme::FONT_DISPLAY)
@@ -139,7 +148,14 @@ fn brand(thin: bool) -> Stateful<Div> {
                     .text_color(p.text_tertiary)
                     .child("\u{a0}TV"),
             ),
-    )
+    );
+    div()
+        .flex()
+        .items_center()
+        .justify_between()
+        .mb(px(10.0))
+        .child(brand)
+        .when(!has_lights(window), |row| row.child(collapse(thin)))
 }
 
 /// La bascule (`.mode`) : seulement si la musique est là (`octave` la propose) — rien de musical dans
@@ -151,6 +167,14 @@ fn mode(thin: bool, cx: &App) -> Option<Div> {
     let p = theme::palette();
     let in_octave = route::current(cx).path.starts_with("/octave");
     let light = theme::mode() == ThemeMode::Light;
+    // La moitié choisie prend le jour par le haut (`inset 0 .5px 0`).
+    let rim = BoxShadow {
+        color: theme::hex_alpha(0xFFFFFF, 0.25).into(),
+        offset: point(px(0.0), px(0.5)),
+        blur_radius: px(0.0),
+        spread_radius: px(0.0),
+        inset: true,
+    };
     let side = |id: &'static str, glyph: Icon, label: String, hint: &str, on: bool| {
         let ink = if on { p.text_primary } else { p.text_secondary };
         div()
@@ -177,7 +201,7 @@ fn mode(thin: bool, cx: &App) -> Option<Div> {
             .text_size(px(13.0))
             .font_weight(theme::WEIGHT_SEMIBOLD)
             .text_color(ink)
-            .when(on, |side| side.bg(p.fill_medium))
+            .when(on, |side| side.bg(p.fill_medium).shadow(vec![rim.clone()]))
             .when(!on, |side| side.hover(move |style| style.text_color(p.text_primary)))
             .child(icon(glyph, px(17.0), ink))
             .when(!thin, |side| side.child(label))

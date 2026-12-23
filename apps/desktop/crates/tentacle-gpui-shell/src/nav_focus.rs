@@ -5,8 +5,8 @@
 use gpui::{App, FocusHandle, KeyDownEvent, Window};
 use tentacle_gpui_kit::focus::{MenuFocus, menu_keys};
 
-/// Assez de place pour le menu le plus long (identité, compte, appareil, pied).
-const ROWS: usize = 16;
+/// Assez de place pour le menu le plus long (visages, compte, appareil, pied).
+const ROWS: usize = 24;
 
 pub struct NavFocus {
     /// Les focus des lignes du menu ouvert (réservoir).
