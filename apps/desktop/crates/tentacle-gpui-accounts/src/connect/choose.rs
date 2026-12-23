@@ -3,24 +3,23 @@
 //! Jellyfin que l'appareil connaît et ceux du réseau local (`connect/discover`), s'il y en a ; en tête,
 //! les serveurs Tentacle trouvés sur le réseau (`rapid/discover`), qui mènent droit à leur connexion.
 //!
-//! La référence CEF n'a pas de connexion directe : mêmes mesures, mêmes gestes. Là où le moteur
-//! a la connexion directe (compilée, H-11), le sous-titre, le libellé et l'aide disent « Jellyfin
-//! ou Tentacle » (décision de Damien, 13/11) ; sans elle, le serveur Tentacle seul — « Connectez-vous
-//! à votre serveur Tentacle » — et aucun Jellyfin proposé (le moteur n'en rend aucun).
+//! Là où le moteur a la connexion directe (compilée, H-11), le libellé et l'aide disent « Jellyfin ou
+//! Tentacle » (décision de Damien, 13/11) ; sans elle, le serveur Tentacle seul, et aucun Jellyfin
+//! proposé (le moteur n'en rend aucun).
 use gpui::{
-    Context, Entity, EventEmitter, IntoElement, ParentElement, Render, SharedString, Styled, Subscription, Task,
+    Context, Div, Entity, EventEmitter, IntoElement, ParentElement, Render, SharedString, Styled, Subscription, Task,
     Window, div, prelude::*, px,
 };
 use tentacle_client::{
     AddressKind, Client, ConnectAnswer, ConnectIntent, Identified, OfferedServer, RapidAnswer, RapidIntent, RapidServer,
 };
-use tentacle_gpui_kit::components::{InputEvent, InputState};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, InputEvent, InputState, panel};
 use tentacle_gpui_kit::engine::{self, Refused, Resource};
-use tentacle_gpui_kit::{Icon, activity, bench, t, theme};
+use tentacle_gpui_kit::{Icon, activity, bench, icon, t, theme};
 
 use super::Step;
 use super::refusal::{address_failure_text, login_refusal_text};
-use crate::auth::{AlertTone, AuthButton, AuthField, AuthFrame, auth_alert, auth_layout};
+use crate::auth::{AlertTone, AuthButton, AuthField, AuthFrame, actions, auth_alert, auth_layout};
 
 pub struct ChooseServer {
     address: Entity<InputState>,
@@ -115,124 +114,178 @@ impl ChooseServer {
         }
     }
 
-    /// Les serveurs proposés (cinq au plus) : `btn btn-soft w-full justify-between`.
-    fn offered_list(&self, cx: &mut Context<Self>) -> Option<impl IntoElement + use<>> {
+    /// Les serveurs proposés (cinq au plus) : un panneau à lignes (`.pan`, `.ln`) — d'où il vient, son
+    /// nom et sa version, « Choisir ».
+    fn offered_list(&self, cx: &mut Context<Self>) -> Option<Div> {
         let jellyfins = self.offered.get().cloned().unwrap_or_default();
         let tentacles = self.tentacles.get().cloned().unwrap_or_default();
         // Un serveur Tentacle trouvé sur le réseau d'abord : son adresse est déjà vérifiée.
-        let rows: Vec<(bool, String, String)> = tentacles
+        let rows: Vec<Offer> = tentacles
             .into_iter()
-            .map(|server| (true, server.address.clone(), server.name.unwrap_or(server.address)))
-            .chain(jellyfins.into_iter().map(|server| {
-                let name = server.name.unwrap_or_else(|| server.address.clone());
-                (false, server.address, name)
-            }))
+            .map(Offer::tentacle)
+            .chain(jellyfins.into_iter().map(Offer::jellyfin))
+            .take(5)
             .collect();
         if rows.is_empty() {
             return None;
         }
-        let p = theme::palette();
         let busy = self.busy;
-        Some(
+        let lines = rows.into_iter().enumerate().map(|(index, offer)| {
+            let Offer {
+                tentacle,
+                address,
+                origin,
+                detail,
+            } = offer;
+            offer_line(index, origin, detail).child(
+                Button::new(("auth.offered", index), t!("mue:enter.choose"))
+                    .size(ButtonSize::Small)
+                    .variant(ButtonVariant::Soft)
+                    .disabled(busy)
+                    .on_click(cx.listener(move |view, _, _, cx| {
+                        if tentacle {
+                            cx.emit(Step::Server(Some(address.clone())));
+                        } else {
+                            view.submit(Some(address.clone()), cx);
+                        }
+                    })),
+            )
+        });
+        Some(panel().px(px(18.0)).py(px(6.0)).children(lines))
+    }
+}
+
+/// Un serveur proposé, prêt à écrire.
+struct Offer {
+    tentacle: bool,
+    address: String,
+    origin: String,
+    detail: String,
+}
+
+/// « Salon, Tentacle 1.52.0 » : le nom (sinon l'adresse), puis le serveur et sa version s'il la dit.
+fn detail(name: Option<String>, address: &str, kind: &str, version: Option<String>) -> String {
+    let name = name.unwrap_or_else(|| tentacle_client::server_address_label(address));
+    match version {
+        Some(version) => format!("{name}, {kind} {version}"),
+        None => format!("{name}, {kind}"),
+    }
+}
+
+impl Offer {
+    fn tentacle(server: RapidServer) -> Self {
+        Self {
+            tentacle: true,
+            origin: t!("mue:enter.found"),
+            detail: detail(server.name, &server.address, "Tentacle", server.version),
+            address: server.address,
+        }
+    }
+
+    fn jellyfin(server: OfferedServer) -> Self {
+        let origin = if server.on_network {
+            "mue:enter.found"
+        } else {
+            "mue:enter.known"
+        };
+        Self {
+            tentacle: false,
+            origin: t!(origin),
+            detail: detail(server.name, &server.address, "Jellyfin", server.version),
+            address: server.address,
+        }
+    }
+}
+
+fn offer_line(index: usize, origin: String, detail: String) -> Div {
+    let p = theme::palette();
+    div()
+        .relative()
+        .children(bench::probe(format!("auth.offered-line.{index}")))
+        .py(px(12.0))
+        .when(index > 0, |line| line.border_t_1().border_color(p.border_subtle))
+        .flex()
+        .items_center()
+        .gap(px(14.0))
+        .child(icon(Icon::HardDrives, px(20.0), p.text_primary))
+        .child(
             div()
-                .mt(px(24.0))
-                .flex()
-                .flex_col()
-                .gap(px(8.0))
-                .children(
-                    rows.into_iter()
-                        .take(5)
-                        .enumerate()
-                        .map(|(index, (tentacle, address, name))| {
-                            let label = if tentacle {
-                                t!("quickConnect:foundOnNetwork")
-                            } else {
-                                t!("pairing:directChoiceJellyfin")
-                            };
-                            div()
-                                .id(("auth-offered", index))
-                                .relative()
-                                .children(bench::probe(format!("auth.offered.{index}")))
-                                .h(px(40.0))
-                                .px(px(18.0))
-                                .flex()
-                                .items_center()
-                                .justify_between()
-                                .gap(px(8.0))
-                                .rounded(theme::RADIUS_PILL)
-                                .bg(p.fill_soft)
-                                .text_size(px(14.0))
-                                .line_height(px(14.0))
-                                .font_weight(theme::WEIGHT_SEMIBOLD)
-                                .when(busy, |row| row.opacity(0.45))
-                                .when(!busy, |row| row.cursor_pointer().hover(|style| style.bg(p.fill_strong)))
-                                .child(div().flex_none().text_color(p.text_tertiary).child(label))
-                                .child(
-                                    div()
-                                        .min_w_0()
-                                        .truncate()
-                                        .font_weight(theme::WEIGHT_MEDIUM)
-                                        .text_color(p.text_primary)
-                                        .child(name),
-                                )
-                                .on_click(cx.listener(move |view, _, _, cx| {
-                                    if tentacle {
-                                        cx.emit(Step::Server(Some(address.clone())));
-                                    } else {
-                                        view.submit(Some(address.clone()), cx);
-                                    }
-                                }))
-                        }),
+                .flex_1()
+                .min_w_0()
+                .child(
+                    div()
+                        .text_size(px(15.0))
+                        .line_height(px(21.0))
+                        .font_weight(theme::WEIGHT_SEMIBOLD)
+                        .child(origin),
+                )
+                .child(
+                    div()
+                        .truncate()
+                        .text_size(px(14.0))
+                        .line_height(px(20.0))
+                        .text_color(p.text_tertiary)
+                        .child(detail),
                 ),
         )
-    }
 }
 
 impl Render for ChooseServer {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let empty = self.typed(cx).trim().is_empty();
         // Les mots du champ : le serveur Tentacle seul, sauf là où le direct existe (H-11).
-        let (label, hint, subtitle) = if super::direct_offered(cx) {
-            (
-                "auth:serverAddressAny",
-                "auth:serverUrlHintAny",
-                "auth:enterServerUrlAny",
-            )
+        let (label, hint) = if super::direct_offered(cx) {
+            ("auth:serverAddressAny", "auth:serverUrlHintAny")
         } else {
-            (
-                "auth:serverAddress",
-                "auth:serverUrlHint",
-                "auth:enterServerUrlTentacle",
-            )
+            ("auth:serverAddress", "auth:serverUrlHint")
         };
+        // `AuthFrame` écarte ses enfants de 16 : le champ, le refus, les serveurs, le bouton.
         let form = div()
             .flex()
             .flex_col()
             .gap(px(16.0))
-            .child(
-                AuthField::new(&self.address, "server-url", t!(label))
-                    .icon(Icon::Globe)
-                    .hint(t!(hint)),
-            )
+            .child(AuthField::new(&self.address, "server-url", t!(label)).hint(t!(hint)))
             .children(self.error.clone().map(|error| auth_alert(AlertTone::Error, error)))
+            .children(self.offered_list(cx))
             .child(
-                AuthButton::new("auth.submit", t!("auth:connectServer"))
-                    .loading(self.busy, t!("auth:connecting"))
-                    .disabled(empty)
-                    .on_click(cx.listener(|view, _, _, cx| view.submit(None, cx))),
+                actions().child(
+                    AuthButton::new("auth.submit", t!("auth:connectServer"))
+                        .loading(self.busy, t!("auth:connecting"))
+                        .disabled(empty)
+                        .on_click(cx.listener(|view, _, _, cx| view.submit(None, cx))),
+                ),
             );
-        let body = div().child(form).children(self.offered_list(cx));
         auth_layout(
             AuthFrame {
                 key: "choose",
-                title: t!("auth:welcomeToTentacle").into(),
-                subtitle: Some(t!(subtitle).into()),
+                title: t!("mue:enter.where").into(),
+                subtitle: Some(t!("mue:enter.onlyOnce").into()),
                 header: None,
-                body: body.into_any_element(),
+                body: form.into_any_element(),
                 footer: None,
             },
             window,
             cx,
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::detail;
+
+    #[test]
+    fn a_found_server_says_its_name_and_its_version() {
+        let named = detail(
+            Some("Salon".to_owned()),
+            "http://192.168.1.20",
+            "Tentacle",
+            Some("1.52.0".to_owned()),
+        );
+        assert_eq!(named, "Salon, Tentacle 1.52.0");
+        assert_eq!(
+            detail(None, "http://192.168.1.20:8096", "Jellyfin", None),
+            "192.168.1.20:8096, Jellyfin"
+        );
     }
 }

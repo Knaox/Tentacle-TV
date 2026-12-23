@@ -1,208 +1,133 @@
-//! `AuthLayout.tsx` : le cadre commun des écrans d'avant connexion (choix du serveur, connexion,
-//! inscription, mot de passe oublié). Deux colonnes à partir de 1024 de large : la marque à
-//! gauche, la carte à droite ; une seule en dessous, le logo au-dessus de la carte.
-//!
-//! Mesures relevées (1440 × 900) : barre de la langue (16 de haut de marge, 24 de côté), `main`
-//! borné à 1152 (48 de marge, 64 d'écart, 16 en haut, 40 en bas), carte de 416 (rayon 24, 32 de
-//! marge, `--glass-tint-strong`, `--elev-3`). La page fait la hauteur de la FENÊTRE sous le
-//! bandeau (`min-h-dvh`) : elle défile donc de la hauteur du bandeau, comme la référence (la barre
-//! de défilement est à la coquille).
+//! LA PORTÉE (`.gate` de la maquette) : le cadre commun des écrans d'entrée — le serveur, la connexion,
+//! le code, l'inscription, l'oubli. À gauche le titre, sa phrase et le formulaire, au milieu de la
+//! hauteur ; à droite la mascotte, plus haute que la fenêtre. Le formulaire défile s'il dépasse
+//! (960 × 600, un message d'erreur, cinq serveurs trouvés) ; la mascotte, elle, ne bouge pas.
 use gpui::{
-    Animation, AnimationExt, AnyElement, App, Div, IntoElement, ParentElement, SharedString, Styled, Window, div,
-    prelude::*, px,
+    Animation, AnimationExt, AnyElement, App, Div, IntoElement, ParentElement, Pixels, SharedString, Styled, Window,
+    div, prelude::*, px,
 };
-use tentacle_gpui_kit::theme::{self, TextScale};
-use tentacle_gpui_kit::{page, t};
+use tentacle_gpui_kit::components::{GreatMascot, TitleSize, great_mascot, title};
+use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
+use tentacle_gpui_kit::{page, theme};
 
 use super::language::language_toggle;
-use super::mascot::mascot;
-use crate::text::{tracked, tracked_line, tracked_title};
 
-/// Sous cette largeur (`lg` de Tailwind), une seule colonne.
-const TWO_COLUMNS_FROM: f32 = 1024.0;
-const CARD_WIDTH: f32 = 416.0;
-const CARD_PADDING: f32 = 32.0;
-
-/// `.ui-eyebrow` : 12, 600, 0,06 em, interligne 1,2, majuscules.
-const EYEBROW: TextScale = TextScale {
-    weight: Some(theme::WEIGHT_SEMIBOLD),
-    ..theme::TEXT_XS
-};
+/// `grid-template-columns: 1fr 1.05fr`.
+const LEFT_SHARE: f32 = 1.0 / 2.05;
+/// `.gate form` : `max-width: 620px`, marge comprise ; `padding: 48px 0`.
+const FORM: f32 = 620.0;
+const BREATH: f32 = 48.0;
+/// Une fenêtre basse : moins d'air autour, pour que tout tienne sans défiler.
+const LOW: f32 = 720.0;
+const BREATH_LOW: f32 = 24.0;
+/// `gap: 16px`.
+pub const GAP: f32 = 16.0;
 
 pub struct AuthFrame {
-    /// L'entrée (`fadeSlideUp`) rejoue quand cette clé change — une page neuve du web.
+    /// L'entrée rejoue quand cette clé change.
     pub key: &'static str,
     pub title: SharedString,
     pub subtitle: Option<SharedString>,
-    /// Au-dessus du titre, dans la carte (l'avis de session expirée).
+    /// Au-dessus du titre (l'avis de session expirée).
     pub header: Option<AnyElement>,
     pub body: AnyElement,
-    /// Sous la carte : les liens secondaires.
+    /// Sous le formulaire : les liens secondaires.
     pub footer: Option<AnyElement>,
 }
 
-/// `animate-fade-slide-up` : 12 points de montée et le fondu, `--duration-slow`, `--ease-out`.
-fn entrance(key: &'static str, part: &'static str, block: Div, cx: &App) -> AnyElement {
+/// À dire dans le constructeur d'une page d'entrée : elle prend toute la fenêtre, sur les lumières du
+/// thème — à pleine voix (`sk: MARQUE`), quand une page ordinaire le porte à demi.
+pub fn enter_gate(cx: &mut App) {
+    page::claim_bleed(cx);
+    ambient::set_backdrop(Backdrop::Ours, cx);
+    theme::film::show_skin(theme::live::theme(), cx);
+}
+
+/// La marge de gauche (`clamp(32px, 9vw, 150px)`).
+pub fn gate_margin(window: &Window) -> Pixels {
+    (window.viewport_size().width * 0.09).clamp(px(32.0), px(150.0))
+}
+
+/// La largeur du formulaire dans cette fenêtre.
+pub fn form_width(window: &Window) -> Pixels {
+    let column = window.viewport_size().width * LEFT_SHARE;
+    column.min(px(FORM)) - gate_margin(window)
+}
+
+/// `in .42s` : 10 points de montée et le fondu.
+fn entrance(key: &'static str, block: Div, cx: &App) -> AnyElement {
     if page::entrances_blocked(cx) {
         return block.into_any_element();
     }
     block
         .relative()
         .with_animation(
-            SharedString::from(format!("auth-enter-{key}-{part}")),
+            SharedString::from(format!("auth-enter-{key}")),
             Animation::new(theme::DURATION_SLOW).with_easing(theme::ease_out()),
-            |block, t| block.opacity(t).top(px(12.0 * (1.0 - t))),
+            |block, t| block.opacity(t).top(px(10.0 * (1.0 - t))),
         )
         .into_any_element()
 }
 
-/// La colonne de la marque : la mascotte (136), « Tentacle TV », l'accroche.
-fn brand(window: &mut Window, cx: &mut App) -> Div {
-    let p = theme::palette();
+/// Les deux moitiés, et la langue en haut à droite : avant la connexion.
+pub fn gate(key: &'static str, left: Div, window: &Window, cx: &App) -> Div {
+    halves(key, left, great_mascot(), window, cx)
+        .child(div().absolute().top(px(18.0)).right(px(20.0)).child(language_toggle()))
+}
+
+/// Ce qui se lit à gauche, la mascotte à droite. `left` prend la largeur du formulaire (`form_width`).
+pub fn halves(key: &'static str, left: Div, mascot: GreatMascot, window: &Window, cx: &App) -> Div {
+    let viewport = window.viewport_size();
+    let column = viewport.width * LEFT_SHARE;
+    let breath = if viewport.height < px(LOW) { BREATH_LOW } else { BREATH };
     div()
-        .h_full()
-        .flex()
-        .flex_col()
-        .justify_center()
-        .child(mascot(px(136.0), cx))
-        .child(div().mt(px(32.0)).child(tracked_line(
-            t!("auth:tentacle"),
-            theme::DISPLAY_2,
-            p.text_primary,
-            window,
-        )))
+        .size_full()
+        .relative()
+        .overflow_hidden()
+        .child(div().absolute().top_0().bottom_0().left(column).right_0().child(mascot))
         .child(
             div()
-                .mt(px(16.0))
-                // `max-w-[34ch]` à 18 px.
-                .max_w(px(392.2))
-                .text_size(px(18.0))
-                .line_height(px(29.25))
-                .text_color(p.text_secondary)
-                .child(t!("auth:brandTagline")),
+                .id("auth-scroll")
+                .absolute()
+                .top_0()
+                .left_0()
+                .bottom_0()
+                .w(column)
+                .overflow_y_scroll()
+                .track_scroll(&page::scroll(cx))
+                .child(
+                    div()
+                        .min_h_full()
+                        .flex()
+                        .flex_col()
+                        .justify_center()
+                        .pl(gate_margin(window))
+                        .py(px(breath))
+                        .child(entrance(key, left.w(form_width(window)), cx)),
+                ),
         )
 }
 
-fn card(
-    frame_title: SharedString,
-    subtitle: Option<SharedString>,
-    header: Option<AnyElement>,
-    body: AnyElement,
-    window: &mut Window,
-) -> Div {
-    let p = theme::palette();
+/// La phrase sous le titre (`.m`, 17).
+pub fn lead(text: impl Into<SharedString>) -> Div {
     div()
-        .rounded(theme::RADIUS_3XL)
-        .bg(p.glass_tint_strong)
-        .shadow(crate::paint::css_shadow(theme::shadows().elev_3))
-        .p(px(CARD_PADDING))
-        .children(header)
-        .child(tracked_title(
-            frame_title,
-            theme::HEADING_1,
-            p.text_primary,
-            px(CARD_WIDTH - 2.0 * CARD_PADDING),
-            window,
-        ))
-        .children(subtitle.map(|subtitle| {
-            div()
-                .mt(px(6.0))
-                .text_size(px(14.0))
-                .line_height(px(22.75))
-                .text_color(p.text_tertiary)
-                .child(subtitle)
-        }))
-        .child(div().mt(px(24.0)).child(body))
+        .text_size(px(17.0))
+        .line_height(px(25.0))
+        .text_color(theme::palette().text_secondary)
+        .child(text.into())
 }
 
 /// Le cadre entier, pour la page d'une étape.
 pub fn auth_layout(frame: AuthFrame, window: &mut Window, cx: &mut App) -> impl IntoElement {
-    let p = theme::palette();
-    let viewport = window.viewport_size();
-    // La largeur de la PAGE : la fenêtre moins la gouttière de la barre de défilement.
-    let wide = viewport.width - px(page::SCROLLBAR_WIDTH) >= px(TWO_COLUMNS_FROM);
-    let side = px(if wide { 48.0 } else { 24.0 });
-    let key = frame.key;
-    let mut column = div().w_full().max_w(px(CARD_WIDTH)).flex().flex_col();
-    if !wide {
-        // Une seule colonne : le logo et la marque au-dessus de la carte.
-        column = column.child(
-            div()
-                .mb(px(24.0))
-                .flex()
-                .flex_col()
-                .items_center()
-                .child(mascot(px(theme::tokens::LOGO_SIZE_LG), cx))
-                .child(div().mt(px(12.0)).child(tracked(
-                    t!("auth:tentacle").to_uppercase().into(),
-                    TextScale {
-                        line_height: px(14.4),
-                        ..EYEBROW
-                    },
-                    px(0.72),
-                    p.text_tertiary,
-                    window,
-                ))),
-        );
-    }
-    column = column.child(card(frame.title, frame.subtitle, frame.header, frame.body, window));
-    if let Some(footer) = frame.footer {
-        column = column.child(div().mt(px(20.0)).child(footer));
-    }
-    let mut main = div()
-        .w_full()
-        .max_w(px(1152.0))
-        .mx_auto()
-        .flex_1()
+    let width = form_width(window);
+    let left = div()
         .flex()
-        .gap(px(64.0))
-        .px(side)
-        .pt(px(16.0))
-        .pb(px(40.0));
-    main = if wide {
-        main.justify_between()
-            .child(
-                div()
-                    .flex_1()
-                    .max_w(px(448.0))
-                    .child(entrance(key, "brand", brand(window, cx), cx)),
-            )
-    } else {
-        main.justify_center()
-    };
-    let main = main.child(
-        div()
-            .w_full()
-            .max_w(px(CARD_WIDTH))
-            .flex()
-            .flex_col()
-            .justify_center()
-            .child(entrance(key, "card", column, cx)),
-    );
-    // La page est plus haute que sa fenêtre (du bandeau) : elle défile, et la coquille dessine la
-    // barre de défilement dans la gouttière de 8 qu'elle réserve à droite de toute page.
-    let scroll = page::scroll(cx);
-    div()
-        .id("auth-scroll")
-        .size_full()
-        .overflow_y_scroll()
-        .track_scroll(&scroll)
-        .bg(p.surface_0)
-        .child(
-            div()
-                .w_full()
-                .min_h(viewport.height)
-                .flex()
-                .flex_col()
-                .child(
-                    div()
-                        .flex()
-                        .flex_none()
-                        .justify_end()
-                        .px(px(24.0))
-                        .pt(px(16.0))
-                        .child(language_toggle(window)),
-                )
-                .child(main),
-        )
+        .flex_col()
+        .gap(px(GAP))
+        .children(frame.header)
+        .child(title(frame.title, TitleSize::D1).max_width(width).lines(4))
+        .children(frame.subtitle.map(|subtitle| lead(subtitle).mb(px(10.0))))
+        .child(frame.body)
+        .children(frame.footer);
+    gate(frame.key, left, window, cx)
 }

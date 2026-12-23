@@ -3,7 +3,7 @@
 //! passe, les comptes que le serveur montre en puces (`connect/publicUsers`). Après la connexion,
 //! l'appareil retient le compte (`accounts/directRemember`) : « Qui regarde ? » le connaîtra.
 //!
-//! La référence CEF n'a pas cet écran : c'est celui de la connexion, au même habillage.
+//! Le même cadre que la connexion à un serveur Tentacle.
 use gpui::{
     Context, Entity, EventEmitter, IntoElement, Render, SharedString, Styled, Subscription, Task, Window, div,
     prelude::*, px,
@@ -206,9 +206,11 @@ impl Render for DirectLogin {
         if quick && self.code_task.is_none() && self.phase == QcPhase::Asking {
             self.ask_code(cx);
         }
-        let body = if quick {
-            self.quick_connect_block(window, cx).into_any_element()
-        } else if self.quick_connect.is_loading() && !self.with_password {
+        if quick {
+            let frame = self.quick_connect_screen(window, cx);
+            return auth_layout(frame, window, cx);
+        }
+        let body = if self.quick_connect.is_loading() && !self.with_password {
             // Tant qu'on ne sait pas : rien ne clignote entre le code et le formulaire.
             div().h(px(180.0)).into_any_element()
         } else {
@@ -222,7 +224,7 @@ impl Render for DirectLogin {
         auth_layout(
             AuthFrame {
                 key: "direct",
-                title: t!("pairing:directSignInTitle").into(),
+                title: super::greeting(),
                 subtitle: Some(t!("auth:directSignInSubtitle").into()),
                 header: None,
                 body,

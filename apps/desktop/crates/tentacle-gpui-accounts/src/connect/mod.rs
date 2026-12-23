@@ -18,7 +18,7 @@ mod server_login;
 
 use gpui::{Context, Entity, IntoElement, Render, Subscription, Task, Window, div, prelude::*};
 use tentacle_client::{Client, ConnectAnswer, ConnectIntent, EntryStart};
-use tentacle_gpui_kit::{activity, engine, theme};
+use tentacle_gpui_kit::{activity, engine, t};
 
 pub use register::RegisterPage;
 
@@ -26,6 +26,8 @@ use choose::ChooseServer;
 use direct::DirectLogin;
 use forgot::ForgotPassword;
 use server_login::ServerLogin;
+
+use crate::auth::gate;
 
 /// L'adresse EXACTE du Jellyfin où se connecter avec un autre compte (C-33) : posée par « Qui
 /// regarde ? » (un compte sans jeton) ou « Ajouter un membre », lue une fois par la connexion.
@@ -47,6 +49,31 @@ pub fn sign_in_on(server_url: String, cx: &mut gpui::App) {
 /// croisée laissait la transition en suspens.
 pub fn prepare_sign_in_on(server_url: String, cx: &mut gpui::App) {
     cx.default_global::<PendingDirect>().0 = Some(server_url);
+}
+
+/// « Bonjour. » ou « Bonsoir. », à l'heure de l'appareil. La nuit, on dit bonsoir jusqu'à 5 heures.
+pub(super) fn greeting() -> gpui::SharedString {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |since| since.as_secs() as i64);
+    let hour = hour_at(now, tentacle_gpui_kit::device::tz_offset_minutes());
+    t!(if is_evening(hour) {
+        "mue:enter.evening"
+    } else {
+        "mue:enter.morning"
+    })
+    .into()
+}
+
+/// L'heure (0 à 23) à cet instant, dans ce fuseau. PUR.
+fn hour_at(seconds: i64, offset_minutes: i32) -> i64 {
+    (seconds + i64::from(offset_minutes) * 60)
+        .div_euclid(3600)
+        .rem_euclid(24)
+}
+
+fn is_evening(hour: i64) -> bool {
+    !(5..18).contains(&hour)
 }
 
 /// Où en est la connexion (ce qu'une étape demande à la page).
@@ -110,6 +137,7 @@ async fn first_step(client: Client) -> (Option<Step>, bool) {
 
 impl LoginPage {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+        crate::auth::enter_gate(cx);
         if !engine::is_installed(cx) {
             let mut page = Self {
                 stage: Stage::Resolving,
@@ -193,13 +221,27 @@ impl LoginPage {
 }
 
 impl Render for LoginPage {
-    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         match &self.stage {
-            Stage::Resolving => div().size_full().bg(theme::palette().surface_0).into_any_element(),
+            // Le moteur répond d'un trait : la mascotte est déjà là, rien ne clignote.
+            Stage::Resolving => gate("resolving", div(), window, cx).into_any_element(),
             Stage::Choose(view) => view.clone().into_any_element(),
             Stage::Server(view) => view.clone().into_any_element(),
             Stage::Direct(view) => view.clone().into_any_element(),
             Stage::Forgot(view) => view.clone().into_any_element(),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{hour_at, is_evening};
+
+    #[test]
+    fn the_greeting_follows_the_hour_of_the_device() {
+        // 23/12/2026, 16 h 30 UTC : 17 h 30 à Paris, 1 h 30 à Tokyo.
+        let instant = 1_798_043_400;
+        assert_eq!((hour_at(instant, 60), hour_at(instant, 540)), (17, 1));
+        assert!(!is_evening(17) && is_evening(18) && is_evening(1) && !is_evening(5));
     }
 }

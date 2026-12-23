@@ -1,5 +1,5 @@
-//! `AuthAlert.tsx` : un message d'état dans la carte — icône + texte, jamais la couleur seule.
-//! `rounded-tile px-3.5 py-3 text-[13px] leading-relaxed`, l'icône de 17 décalée d'un point.
+//! Un message d'état dans un formulaire — icône + texte, jamais la couleur seule.
+//! Coins de 14, l'icône de 17 décalée d'un point.
 use gpui::{AnyElement, IntoElement, ParentElement, Styled, div, px};
 use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{Icon, bench, icon};
@@ -30,14 +30,13 @@ pub fn auth_alert(tone: AlertTone, body: impl IntoElement) -> gpui::Div {
         .flex()
         .items_start()
         .gap(px(10.0))
-        .rounded(theme::RADIUS_XL)
+        .rounded(px(14.0))
         .px(px(14.0))
         .py(px(12.0))
         .bg(bg)
         .text_color(ink)
-        .text_size(px(13.0))
-        // `leading-relaxed` : 1,625.
-        .line_height(px(21.125))
+        .text_size(px(14.0))
+        .line_height(px(21.0))
         .child(div().mt(px(1.0)).child(icon(glyph, px(17.0), ink)))
         .child(div().flex_1().min_w_0().child(body))
 }
