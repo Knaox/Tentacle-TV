@@ -185,8 +185,9 @@ impl Column {
         self.ask_bar(move |core| NavBarIntent::NavBarOrder { core, pinned }, cx);
     }
 
-    /// Rend la barre d'origine.
+    /// Rend la barre d'origine, Ma liste et Mes favoris compris.
     pub fn reset(&mut self, cx: &mut gpui::Context<Self>) {
+        crate::column::restore_lists(cx);
         self.ask_bar(|core| NavBarIntent::NavBarReset { core }, cx);
     }
 }
