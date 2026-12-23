@@ -18,6 +18,7 @@ use super::habit::{self, Marker, MarkerCell, OwnHabit};
 use super::sentinel::{self, Mark};
 use super::{GlassSpec, GlassStyle, registry};
 use crate::paint::frost::{self, Grade, Plate};
+use crate::theme::{self, ThemeMode};
 
 /// `glass::surface(id, spec)` à la place de `div()` : mêmes styles, mêmes enfants, mêmes gestes.
 pub fn surface(id: impl Into<ElementId>, spec: GlassSpec) -> GlassSurface {
@@ -200,9 +201,11 @@ impl Element for GlassElement {
             self.child.paint(window, cx);
             return;
         };
-        // Une plaque MINCE (la colonne repliée, le bouton de retour) reste la matière calculée : AppKit fait
-        // d'un verre si étroit une autre matière, qui change avec la fenêtre active, et sa couleur nous échappe.
-        if self.under.is_some() && frost::slim(bounds) {
+        // Là où le vrai verre trahit la couleur d'une plaque, la matière calculée reste : une plaque MINCE (la
+        // colonne repliée, le bouton de retour), dont AppKit fait une autre matière ; et, en clair, une fenêtre
+        // qui n'est plus active (il la grise et tache ses coins). Même couleur : le passage ne se voit pas.
+        let faded = theme::mode() == ThemeMode::Light && !window.is_window_active();
+        if self.under.is_some() && (faded || frost::slim(bounds)) {
             own.resolved().paint(bounds, window, cx, |_, _| {});
             self.child.paint(window, cx);
             return;
