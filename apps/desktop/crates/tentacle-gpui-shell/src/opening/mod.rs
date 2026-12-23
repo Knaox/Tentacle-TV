@@ -46,6 +46,10 @@ use stage::Moment;
 pub(crate) const SETTING: &str = "tentacle_boot_intro";
 /// Mouvement réduit : l'encre se fond dans l'app.
 const FADE: Duration = Duration::from_millis(240);
+/// Le verre natif revient ce temps après l'arrivée. À la dernière image de la plongée, les précédentes sont encore en
+/// route vers l'écran : un verre né à cet instant se posait UNE image avant la page découpée pour lui — la colonne
+/// floutée sous elle-même, 8 ms (relevé image par image, `winrec`). Page au repos, tout change ensemble.
+const GLASS_BACK: Duration = Duration::from_millis(80);
 
 struct Play {
     clock: Clock,
@@ -159,14 +163,20 @@ fn hurry(cx: &mut App) {
     cx.refresh_windows();
 }
 
-/// Arrivée : l'app est à l'échelle 1, le verre revient, les images de l'ouverture sont rendues.
+/// Arrivée : l'app est à l'échelle 1, les images de l'ouverture sont rendues, le verre revient.
 fn land(play: Play, window: &mut Window, cx: &mut App) {
     launch_clock::mark("ouverture : arrivée");
     play.frames.log();
     play.lights.drop_from(window);
-    glass::hold(false);
-    // Les vues gardées en cache ont été peintes sans verre.
-    window.refresh();
+    cx.spawn(async move |cx| {
+        cx.background_executor().timer(GLASS_BACK).await;
+        cx.update(|cx| {
+            glass::hold(false);
+            // Les vues gardées en cache ont été peintes sans lui.
+            cx.refresh_windows();
+        });
+    })
+    .detach();
     first_screen::opening_lands(cx);
 }
 

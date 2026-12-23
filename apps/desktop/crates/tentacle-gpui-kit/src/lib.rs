@@ -61,6 +61,8 @@ pub mod rail;
 pub mod ribbon;
 pub mod route;
 pub mod runtime;
+#[cfg(test)]
+mod scene_zoom_tests;
 pub mod session;
 pub mod settings_slot;
 pub mod theme;
