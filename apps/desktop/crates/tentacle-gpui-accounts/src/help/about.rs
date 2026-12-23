@@ -60,12 +60,13 @@ impl AboutPage {
     fn words(width: Pixels) -> gpui::Div {
         let p = theme::palette();
         div()
-            // Sur deux lignes, comme une affiche.
-            .children(["Tentacle", "TV"].map(|word| {
+            // Sur deux lignes, comme une affiche. En colonne : dans un bloc, les marges que chaque titre
+            // reprend pour son encre se confondraient.
+            .child(div().flex().flex_col().children(["Tentacle", "TV"].map(|word| {
                 title(SharedString::from(word), TitleSize::D0)
                     .max_width(width)
                     .color(p.text_primary)
-            }))
+            })))
             .child(
                 div()
                     .mt(px(22.0))

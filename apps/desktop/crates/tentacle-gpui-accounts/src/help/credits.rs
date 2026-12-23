@@ -107,8 +107,8 @@ fn billing(width: gpui::Pixels, window: &Window) -> gpui::Div {
             .child(
                 div()
                     .whitespace_nowrap()
-                    .text_size(px((size * 0.52).round()))
-                    .font_weight(theme::WEIGHT_BOLD)
+                    .text_size(px((size * 0.62).round()))
+                    .font_weight(theme::WEIGHT_LIGHT)
                     .text_color(p.text_tertiary)
                     .child(i18n::tr(&format!("mueSettings:credits.{key}"))),
             )

@@ -103,19 +103,20 @@ impl NewsPage {
         version: &'static str,
         features: &[WhatsNewFeature],
         index: usize,
-        (width, scene): (f32, f32),
+        (width, height): (f32, f32),
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let p = theme::palette();
         let feature = &features[index];
         let room = width - INNER * 2.0;
-        // Une carte large ne montre pas une scène plus haute que sa voisine : la même, au milieu de sa bande.
-        let scene_width = scene.min(room);
+        // La scène remplit sa case ; dans une carte large, le haut et le bas en débordent, à parts égales.
+        let full = room * 9.0 / 16.0;
+        let height = height.min(full);
         let scene = if self.hovered == Some(index) {
-            self.scenes.playing(feature.scene, scene_width, window, cx)
+            self.scenes.playing(feature.scene, room, window, cx)
         } else {
-            self.scenes.still(feature.scene, scene_width)
+            self.scenes.still(feature.scene, room)
         };
         let all = features.to_vec();
         panel()
@@ -139,12 +140,12 @@ impl NewsPage {
             }))
             .child(
                 div()
-                    .flex()
-                    .justify_center()
+                    .relative()
+                    .w(px(room))
+                    .h(px(height))
                     .overflow_hidden()
                     .rounded(px(14.0))
-                    .bg(p.fill_subtle)
-                    .child(scene),
+                    .child(div().absolute().left_0().top(px((height - full) / 2.0)).child(scene)),
             )
             .child(
                 div().mt(px(20.0)).mb(px(6.0)).child(
@@ -184,7 +185,13 @@ impl Render for NewsPage {
                     (_, true) => wide,
                     _ => narrow,
                 };
-                cards.push(self.card(version, features, index, (width, narrow - INNER * 2.0), window, cx));
+                // Les deux scènes d'une rangée ont la même hauteur, celle de la plus étroite.
+                let height = if alone {
+                    (width - INNER * 2.0) * 0.36
+                } else {
+                    (narrow - INNER * 2.0) * 9.0 / 16.0
+                };
+                cards.push(self.card(version, features, index, (width, height), window, cx));
             }
         }
         let past: Vec<AnyElement> = versions
