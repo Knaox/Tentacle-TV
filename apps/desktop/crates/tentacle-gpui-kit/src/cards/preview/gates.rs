@@ -94,6 +94,11 @@ impl PreviewGates {
         self.wanting.iter().any(|other| *other != card)
     }
 
+    /// Une carte retient-elle l'attention (ouverte, ou son aperçu demandé) ?
+    pub fn any_wanting(&self) -> bool {
+        !self.wanting.is_empty()
+    }
+
     pub fn set_wanting(&mut self, card: EntityId, wants: bool) {
         if wants {
             self.wanting.insert(card);

@@ -168,15 +168,20 @@ pub fn row(
         } else {
             // Une vignette étroite : « Lire » perd ses mots, pas sa place.
             first = SHORT;
-            let white = theme::hex(0xFFFFFF);
+            // Le dégradé du film dans un volet, le blanc sur une vidéo.
+            let (ground, hover, ink) = match dress {
+                Dress::Flap => (None, None, theme::palette().cta_brand_fg),
+                Dress::Video => (Some(0xFFFFFF), Some(0xE4E4E8), theme::hex(0x131315)),
+            };
+            let fill = |color: Option<u32>| color.map_or(theme::hex_alpha(0xFFFFFF, 0.0), theme::hex);
             let look = Round {
                 side: SHORT,
-                rest: white,
-                hover: theme::hex(0xE4E4E8),
-                face: None,
+                rest: fill(ground),
+                hover: fill(hover),
+                face: (dress == Dress::Flap).then(theme::cta_brand_gradient),
                 glyph: Icon::PlayFill,
                 glyph_size: 16.0,
-                ink: theme::hex(0x131315),
+                ink,
                 label,
             };
             row = row.child(button(name("play"), look, click, window, cx));

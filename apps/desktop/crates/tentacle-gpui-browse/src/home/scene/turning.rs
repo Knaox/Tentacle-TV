@@ -2,6 +2,7 @@
 use std::time::Instant;
 
 use gpui::Context;
+use tentacle_gpui_kit::cards::preview::gates;
 use tentacle_gpui_kit::components::modal;
 use tentacle_gpui_kit::device;
 use tentacle_gpui_kit::motion::billboard::timing::ROTATE;
@@ -11,12 +12,12 @@ use super::Scene;
 impl Scene {
     /// Peut-elle tourner ? Plusieurs titres, la scène à l'écran, quelqu'un devant, aucune économie, rien
     /// de choisi à la main, et le pointeur ailleurs que sur ce qui se clique.
-    fn turns(&self, cx: &Context<Self>) -> bool {
+    fn turns(&self, cx: &mut Context<Self>) -> bool {
         if self.titles.turning.len() < 2 || self.chosen || self.pointed || self.strip_hovered || self.menu.is_some() {
             return false;
         }
-        // Sous une fenêtre posée sur la page, rien ne change dans le dos.
-        if modal::is_open(cx) {
+        // Sous une fenêtre posée sur la page, ou pendant qu'on regarde une carte, rien ne change dans le dos.
+        if modal::is_open(cx) || gates::gates(cx).read(cx).any_wanting() {
             return false;
         }
         let placement = tentacle_client::BillboardPlacement {

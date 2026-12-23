@@ -23,6 +23,8 @@ pub struct SceneTitle {
     pub languages: Option<String>,
     /// Le grand décor ; `None` : pas encore su, ou aucune image.
     pub backdrop: Option<String>,
+    /// Le logo du titre (`words::LOGO`).
+    pub logo: Option<String>,
     pub play: HeroPlay,
     /// La fiche que « Voir la fiche » ouvre (la série d'un épisode).
     pub detail_id: String,
@@ -45,6 +47,7 @@ impl SceneTitle {
             quality: text.quality.iter().map(|chip| chip.text.clone()).collect(),
             languages: text.languages.as_ref().map(|pill| pill.text.clone()),
             backdrop: slide.image_url.clone(),
+            logo: slide.logo_url.clone(),
             play: text.play.clone(),
             detail_id: text.detail_id.clone(),
             reco_key: slide.reco_key.clone(),
@@ -74,6 +77,7 @@ impl SceneTitle {
             quality: badges.map(|badge| badge.short.to_string()).collect(),
             languages: None,
             backdrop: wide.or_else(|| card.banner_url.clone()),
+            logo: card.logo_url.clone(),
             play: HeroPlay::Watch(item.id.clone()),
             detail_id: series.unwrap_or_else(|| item.id.clone()),
             reco_key: None,

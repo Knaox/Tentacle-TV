@@ -1,12 +1,18 @@
 //! LES MOTS de la scène : le titre géant, la ligne de faits, le résumé.
-use gpui::{Div, Pixels, div, prelude::*, px};
+use gpui::{AnyElement, Div, ObjectFit, Pixels, SharedString, div, prelude::*, px};
 use tentacle_gpui_kit::cards::markers::star_ink;
 use tentacle_gpui_kit::components::{Tone, tag, title};
+use tentacle_gpui_kit::images::{ImageBox, Placeholder};
 use tentacle_gpui_kit::theme::{self, TitleSize, WEIGHT_650, WEIGHT_MEDIUM};
 use tentacle_gpui_kit::{Icon, bench, icon, t};
 
 use super::layout::{LINE, Layout};
 use super::title::SceneTitle;
+
+/// Le LOGO du film à la place de son titre écrit, quand il en a un. Coupé : la maquette écrit le titre, en
+/// géant. Le seul endroit à changer pour le remettre dans la scène.
+const LOGO: bool = false;
+const LOGO_SIZE: (f32, f32) = (440.0, 128.0);
 
 /// Le résumé tient en 52 caractères de large.
 const OVERVIEW: f32 = 548.0;
@@ -64,6 +70,27 @@ fn facts(title: &SceneTitle) -> Div {
         .children(title.languages.clone().map(|languages| tag(languages, Tone::Neutral)))
 }
 
+/// Le titre géant ; ou le logo du film (`LOGO`).
+fn headline(scene: &SceneTitle, at: &Layout, width: Pixels) -> AnyElement {
+    if let Some(url) = scene.logo.clone().filter(|_| LOGO) {
+        let logo = ImageBox::new(SharedString::from(format!("scene-logo-{}", scene.id)), Some(url))
+            .placeholder(Placeholder::None)
+            .object_fit(ObjectFit::Contain)
+            .object_left()
+            .eager();
+        return div()
+            .w(px(LOGO_SIZE.0))
+            .h(px(LOGO_SIZE.1))
+            .child(logo)
+            .into_any_element();
+    }
+    title(scene.name.clone(), TitleSize::D0)
+        .max_width(width)
+        .lines(at.title_lines)
+        .color(theme::palette().text_primary)
+        .into_any_element()
+}
+
 /// Le titre, ses faits, son résumé, dans `width`.
 pub fn words(scene: &SceneTitle, at: &Layout, width: Pixels) -> Div {
     let overview = scene
@@ -76,12 +103,7 @@ pub fn words(scene: &SceneTitle, at: &Layout, width: Pixels) -> Div {
     div()
         .relative()
         .children(bench::probe("scene.words"))
-        .child(
-            title(scene.name.clone(), TitleSize::D0)
-                .max_width(width)
-                .lines(at.title_lines)
-                .color(theme::palette().text_primary),
-        )
+        .child(headline(scene, at, width))
         .child(facts(scene))
         .children(overview.map(|text| {
             div()
