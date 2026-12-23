@@ -13,7 +13,7 @@ use std::borrow::Cow;
 
 use gpui::App;
 
-/// ~620 Ko, embarqués dans l'exécutable comme le web les embarque dans son paquet.
+/// ~860 Ko, embarqués dans l'exécutable comme le web les embarque dans son paquet.
 const FONTS: &[&[u8]] = &[
     include_bytes!("../../assets/fonts/Figtree-W400.ttf"),
     include_bytes!("../../assets/fonts/Figtree-W500.ttf"),
@@ -32,6 +32,11 @@ const FONTS: &[&[u8]] = &[
     include_bytes!("../../assets/fonts/BricolageCondensed-W300.ttf"),
     include_bytes!("../../assets/fonts/BricolageCondensed-W700.ttf"),
     include_bytes!("../../assets/fonts/BricolageCondensed-W800.ttf"),
+    include_bytes!("../../assets/fonts/BricolageCondensedMid-W300.ttf"),
+    include_bytes!("../../assets/fonts/BricolageCondensedMid-W700.ttf"),
+    include_bytes!("../../assets/fonts/BricolageCondensedMid-W800.ttf"),
+    include_bytes!("../../assets/fonts/BricolageCondensedText-W300.ttf"),
+    include_bytes!("../../assets/fonts/BricolageCondensedText-W700.ttf"),
 ];
 
 /// Enregistre les polices embarquées (avant toute fenêtre).

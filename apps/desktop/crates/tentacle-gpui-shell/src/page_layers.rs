@@ -43,7 +43,8 @@ pub(crate) fn place_for(chrome: Chrome, own_scroll: bool, bleeds: bool, window: 
 pub(crate) fn lights_at(chrome: Chrome) -> Point<Pixels> {
     match (chrome, column::thin()) {
         (Chrome::Shell, false) => point(px(26.0), px(24.0)),
-        (Chrome::Shell, true) => point(px(15.0), px(22.0)),
+        // macOS 26 : trois ronds de 14, tous les 23 — 60 dans une colonne de 64.
+        (Chrome::Shell, true) => point(px(12.0), px(22.0)),
         _ => point(px(16.0), px(13.0)),
     }
 }
