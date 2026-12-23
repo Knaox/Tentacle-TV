@@ -25,7 +25,9 @@ actions!(
         ToggleFullscreen,
         CloseWindow,
         OpenSearch,
-        DismissMenu
+        DismissMenu,
+        GoBack,
+        GoForward
     ]
 );
 
@@ -54,6 +56,23 @@ const fn extra_fullscreen_keys() -> &'static [&'static str] {
 /// Windows : rien de plus, inchangés.
 const fn extra_quit_keys() -> &'static [&'static str] {
     if cfg!(target_os = "linux") { &["ctrl-q"] } else { &[] }
+}
+
+/// Revenir, avancer : ⌘[ et ⌘] sur un Mac ; Alt + ← et → ailleurs, la touche des navigateurs.
+const fn back_keys() -> &'static [&'static str] {
+    if cfg!(target_os = "macos") {
+        &["cmd-["]
+    } else {
+        &["alt-left"]
+    }
+}
+
+const fn forward_keys() -> &'static [&'static str] {
+    if cfg!(target_os = "macos") {
+        &["cmd-]"]
+    } else {
+        &["alt-right"]
+    }
 }
 
 fn named(key: &str) -> String {
@@ -119,6 +138,18 @@ pub(crate) fn install(cx: &mut App) {
             cx.propagate();
         }
     });
+    cx.on_action(|_: &GoBack, cx| {
+        if !crate::comeback::go_back(cx) {
+            cx.propagate();
+        }
+    });
+    cx.on_action(|_: &GoForward, cx| {
+        if !crate::comeback::go_forward(cx) {
+            cx.propagate();
+        }
+    });
+    cx.bind_keys(back_keys().iter().map(|key| KeyBinding::new(key, GoBack, None)));
+    cx.bind_keys(forward_keys().iter().map(|key| KeyBinding::new(key, GoForward, None)));
     cx.bind_keys([
         // ⌘K sur un Mac, Ctrl+K ailleurs (`cmd-k` y serait Win+K, « Caster » de Windows).
         KeyBinding::new(tentacle_gpui_kit::keys::SEARCH_BINDING, OpenSearch, None),
@@ -142,7 +173,14 @@ pub(crate) fn install(cx: &mut App) {
 
 #[cfg(test)]
 mod tests {
-    use super::{extra_fullscreen_keys, extra_quit_keys};
+    use super::{back_keys, extra_fullscreen_keys, extra_quit_keys, forward_keys};
+
+    #[test]
+    fn the_way_back_and_forth_are_keys_gpui_can_read() {
+        for key in back_keys().iter().chain(forward_keys()) {
+            assert!(gpui::Keystroke::parse(key).is_ok(), "{key}");
+        }
+    }
 
     #[test]
     fn ctrl_q_quits_on_linux_and_nowhere_else() {

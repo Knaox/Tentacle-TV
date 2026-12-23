@@ -15,9 +15,11 @@
 //!
 //! `.horizontal_track()` est la SEULE façon de faire défiler de côté : un essai refuse tout
 //! défilement horizontal écrit à la main ailleurs dans `apps/desktop/crates`.
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
-use gpui::{Axis, Div, Global, ScrollEvent, Stateful, TouchPhase, prelude::*};
+use gpui::{Axis, Div, ElementId, Global, Pixels, ScrollEvent, Stateful, TouchPhase, canvas, prelude::*};
 
 /// Deux crans à moins de ça : le même geste (`SCROLL_EVENT_SEPARATION` de GPUI).
 const SAME_GESTURE: Duration = Duration::from_millis(28);
@@ -103,9 +105,38 @@ pub trait HorizontalTrack {
     fn horizontal_track(self) -> Self;
 }
 
+thread_local! {
+    /// Les bandes (haut, bas) où une piste défile de côté : un geste horizontal y est à elle.
+    static BANDS: RefCell<HashMap<ElementId, (Pixels, Pixels)>> = RefCell::new(HashMap::new());
+}
+
+/// Une piste occupe-t-elle cette hauteur de la fenêtre ? (Le glissé à deux doigts de la coquille, qui
+/// revient en arrière, lui laisse alors le geste.)
+pub fn over_track(at: gpui::Point<Pixels>) -> bool {
+    BANDS.with_borrow(|bands| bands.values().any(|(top, bottom)| (*top..*bottom).contains(&at.y)))
+}
+
+/// La page change : ses pistes s'en vont avec elle.
+pub fn forget_tracks() {
+    BANDS.with_borrow_mut(HashMap::clear);
+}
+
 impl HorizontalTrack for Stateful<Div> {
-    fn horizontal_track(self) -> Self {
-        self.overflow_x_scroll()
+    fn horizontal_track(mut self) -> Self {
+        // Sa bande, relevée à chaque placement (elle suit le défilement de la page).
+        let id = self.interactivity().element_id.clone();
+        let probe = id.map(|id| {
+            canvas(
+                move |bounds, _, _| {
+                    BANDS.with_borrow_mut(|bands| bands.insert(id, (bounds.top(), bounds.bottom())));
+                },
+                |_, _, _, _| {},
+            )
+            .absolute()
+            .inset_0()
+        });
+        self.children(probe)
+            .overflow_x_scroll()
             .restrict_scroll_to_axis()
             // Appelé APRÈS le défilement de la piste, AVANT celui de la page (ordre de GPUI).
             .on_scroll(|event: &ScrollEvent, window, cx| {

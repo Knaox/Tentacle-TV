@@ -45,10 +45,10 @@ pub use place::{keep_in_place, navigate_without_exit, replace_without_exit, stay
 /// Ce que la coquille pose autour d'une page.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Chrome {
-    /// Sous la barre du haut (`AppLayout` du web).
+    /// À droite de la COLONNE : toute page de l'app, fiches et personnes comprises.
     #[default]
     Shell,
-    /// Seule dans la fenêtre : connexion, « Qui regarde ? », fiche.
+    /// Seule dans la fenêtre : la connexion, « Qui regarde ? », Octave tant qu'il a sa propre barre.
     Bare,
     /// La SCÈNE du lecteur : la coquille ne peint RIEN (ni fond, ni bandeau, ni barre) — la vidéo
     /// vit SOUS la fenêtre et ne paraît que là où rien n'est peint.
@@ -105,7 +105,7 @@ pub fn install(cx: &mut App) {
     });
 }
 
-/// Enregistre la page d'un motif (le chemin du web), sous la barre du haut. Un motif déjà posé
+/// Enregistre la page d'un motif (le chemin du web), à droite de la colonne. Un motif déjà posé
 /// est remplacé.
 pub fn register(
     cx: &mut App,
@@ -221,6 +221,24 @@ pub fn forward(cx: &mut App) -> bool {
 pub fn visit_id(cx: &App) -> u64 {
     let router = cx.global::<Router>();
     router.history[router.index].id
+}
+
+/// Les visites encore dans l'historique (ce que `comeback` garde pour elles).
+pub fn visits(cx: &App) -> Vec<u64> {
+    cx.global::<Router>().history.iter().map(|visit| visit.id).collect()
+}
+
+/// Où mène le retour : l'adresse d'avant, et sa visite.
+pub fn previous(cx: &App) -> Option<(Route, u64)> {
+    let router = cx.global::<Router>();
+    let visit = router.history.get(router.index.checked_sub(1)?)?;
+    Some((visit.route.clone(), visit.id))
+}
+
+/// Les adresses de l'historique, de la courante à la plus ancienne (la section d'où l'on vient).
+pub fn trail(cx: &App) -> impl Iterator<Item = &Route> {
+    let router = cx.global::<Router>();
+    router.history[..=router.index].iter().rev().map(|visit| &visit.route)
 }
 
 fn matched(cx: &App) -> Option<(Params, Chrome, PageFactory)> {

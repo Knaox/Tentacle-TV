@@ -94,6 +94,7 @@ impl PreviewSession {
         let session = cx.entity().downgrade();
         let escape = App::intercept_keystrokes(cx, move |event, _, cx| {
             if event.keystroke.key == "escape" {
+                crate::comeback::escape_spent();
                 let _ = session.update(cx, |session, cx| session.dismiss_preview(true, cx));
             }
         });

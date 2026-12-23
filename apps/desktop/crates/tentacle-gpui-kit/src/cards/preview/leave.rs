@@ -101,6 +101,7 @@ impl TitleCard {
         let card = cx.entity().downgrade();
         let escape = App::intercept_keystrokes(cx, move |event, _, cx| {
             if event.keystroke.key == "escape" {
+                crate::comeback::escape_spent();
                 let _ = card.update(cx, |card, cx| card.dismiss_preview(true, cx));
             }
         });

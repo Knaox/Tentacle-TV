@@ -72,10 +72,10 @@ impl TitleCard {
                 let frame = PreviewViewport {
                     width: f64::from(f32::from(viewport.width)),
                     height: f64::from(f32::from(viewport.height)),
-                    // La mini-carte reste sous la bande de titre et la barre du haut.
-                    safe_top: f64::from(f32::from(theme::BAND_HEIGHT + theme::TOPNAV_HEIGHT)),
+                    // La mini-carte reste sous le bouton de retour, en haut de la page.
+                    safe_top: f64::from(f32::from(crate::page::place().top + theme::TOPNAV_HEIGHT)),
                 };
-                let placement = ask::place(&client, rect_of(anchor), shape, frame).await;
+                let placement = super::video::in_window(ask::place(&client, rect_of(anchor), shape, frame).await);
                 let _ = card.update(cx, |card, cx| {
                     if let Some(drive) = card.preview.as_mut() {
                         drive.placement = placement;

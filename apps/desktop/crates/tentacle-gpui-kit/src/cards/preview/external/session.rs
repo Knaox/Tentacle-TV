@@ -222,9 +222,9 @@ impl PreviewHost for PreviewSession {
         let viewport = self.viewport;
         let shape = self.shape;
         let client = engine::client(cx);
-        // La mini-carte reste sous la bande de titre et la barre du haut, et sous une barre accrochée
+        // La mini-carte reste sous le bouton de retour, en haut de la page, et sous une barre accrochée
         // de la page qui est au-dessus de la case.
-        let app_top = f32::from(theme::BAND_HEIGHT + theme::TOPNAV_HEIGHT);
+        let app_top = f32::from(crate::page::place().top + theme::TOPNAV_HEIGHT);
         let bar = self.ceiling.as_ref().and_then(|ceiling| ceiling.get());
         let top = safe_top(app_top, bar, f32::from(anchor.origin.y));
         cx.spawn(async move |session, cx| {
@@ -233,7 +233,7 @@ impl PreviewHost for PreviewSession {
                 height: f64::from(f32::from(viewport.height)),
                 safe_top: f64::from(top),
             };
-            let placement = ask::place(&client, rect_of(anchor), shape, frame).await;
+            let placement = super::super::video::in_window(ask::place(&client, rect_of(anchor), shape, frame).await);
             let _ = session.update(cx, |session, cx| {
                 if let Some(drive) = session.preview.as_mut() {
                     drive.placement = placement;

@@ -12,14 +12,26 @@ use super::motion::{ENTER, EXIT};
 use super::port::{self, VideoEvent, VideoRequest};
 use crate::{engine, theme};
 
-/// Un cadre de la fenêtre, tel que le moteur le lit.
+/// Un cadre de la fenêtre, tel que le moteur le lit : dans le repère de la PAGE (à droite de la colonne),
+/// pour que la mini-carte ne passe jamais dessous. Ce qu'il rend revient par `in_window`.
 pub(super) fn rect_of(bounds: Bounds<Pixels>) -> PreviewRect {
     PreviewRect {
-        left: f64::from(f32::from(bounds.origin.x)),
+        left: f64::from(f32::from(bounds.origin.x - crate::page::place().left)),
         top: f64::from(f32::from(bounds.origin.y)),
         width: f64::from(f32::from(bounds.size.width)),
         height: f64::from(f32::from(bounds.size.height)),
     }
+}
+
+/// La place que rend le moteur (repère de la page), en coordonnées de la fenêtre.
+pub(super) fn in_window(
+    placement: Option<tentacle_client::PreviewPlacement>,
+) -> Option<tentacle_client::PreviewPlacement> {
+    let left = f64::from(f32::from(crate::page::place().left));
+    placement.map(|placement| tentacle_client::PreviewPlacement {
+        left: placement.left + left,
+        ..placement
+    })
 }
 
 /// Monte la vidéo du cycle (son flux est connu) au cadre FINAL de la mini-carte : le moteur
