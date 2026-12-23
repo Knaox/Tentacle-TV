@@ -1,0 +1,44 @@
+name: Portée du contrôle Rust
+description: >-
+  Ce qu'un changement demande au contrôle du Rust, d'après les chemins changés depuis la base du
+  run (`.github/scripts/lib/rust-scope.mjs`, la règle du crochet `pre-push`). Demande un checkout
+  complet (`fetch-depth: 0`) et Node.
+
+outputs:
+  arg:
+    description: "L'argument d'apps/desktop/packaging/check.sh : vide, --desktop ou all."
+    value: ${{ steps.scope.outputs.arg }}
+  engine:
+    description: "« true » quand le moteur, sa chaîne ou les types générés ont bougé : ce que le mobile embarque."
+    value: ${{ steps.scope.outputs.engine }}
+
+runs:
+  using: composite
+  steps:
+    - id: scope
+      shell: bash
+      env:
+        EVENT_NAME: ${{ github.event_name }}
+        PR_BASE: ${{ github.event.pull_request.base.sha }}
+        PUSH_BEFORE: ${{ github.event.before }}
+      run: |
+        set -euo pipefail
+        case "$EVENT_NAME" in
+          pull_request) CAND="$PR_BASE" ;;
+          push)         CAND="$PUSH_BEFORE" ;;
+          *)            CAND="" ;;
+        esac
+        if [ -n "$CAND" ] && git rev-parse --verify --quiet "${CAND}^{commit}" >/dev/null; then
+          PATHS="$(git diff --name-only "$CAND" HEAD)"
+        else
+          PATHS="core/"  # base introuvable : tout
+        fi
+        ARG=$(printf '%s\n' "$PATHS" | node --input-type=module -e "
+          import { checkArgument, rustScope } from './.github/scripts/lib/rust-scope.mjs';
+          let s = ''; process.stdin.on('data', (d) => (s += d)).on('end', () =>
+            console.log(checkArgument(rustScope(s.split('\n').filter(Boolean))) ?? ''));")
+        ENGINE=false
+        # Un type généré retouché à la main, sans le Rust : c'est aussi au contrôle des types de le voir.
+        if [ "$ARG" = all ] || grep -q '^packages/core/src/generated/' <<< "$PATHS"; then ENGINE=true; fi
+        { echo "arg=$ARG"; echo "engine=$ENGINE"; } >> "$GITHUB_OUTPUT"
+        echo "Contrôle Rust : ${ARG:-rien à contrôler} · moteur touché : $ENGINE"

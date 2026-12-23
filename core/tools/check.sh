@@ -33,7 +33,7 @@ cargo test --locked
 # moteur doit rendre les MÊMES réponses dans les deux modes — toute sa suite se rejoue donc ainsi.
 cargo test -p tentacle-core --features serde_json/preserve_order --locked
 node core/tools/gen-capabilities.mjs --check
-core/tools/parity.sh
+sh core/tools/parity.sh
 # Une règle branchée sur le cœur n'a plus de copie TypeScript chez les clients.
 node core/tools/retired-ts-check.mjs
 # Les types TypeScript générés par les tests doivent être ceux du dépôt : rien
