@@ -32,6 +32,14 @@ fn under_white(light: f32, chroma: f32, hue: f32) -> Rgba {
     }
 }
 
+/// Le chemin d'une teinte à l'autre : le plus court. À peu près opposées (du violet au vert olive), les deux se
+/// valent : celui qui passe par le rose, la couleur de la maison, plutôt que par le bleu. PUR.
+fn way(from: f32, to: f32) -> f32 {
+    const OPPOSITE: f32 = 160.0;
+    let short = turn(from, to);
+    if short < -OPPOSITE { short + 360.0 } else { short }
+}
+
 impl Action {
     /// Le départ : TOUJOURS la teinte du thème (le violet de la marque pour « Encre »).
     fn start_of(theme: Skin) -> Rgba {
@@ -70,7 +78,7 @@ impl Action {
             (false, true) => (from.hue, from.hue),
             _ => (from.hue, to.hue),
         };
-        let hue = first + turn(first, last) * t;
+        let hue = first + way(first, last) * t;
         let color = oklch(line(from.light, to.light), line(from.chroma, to.chroma), hue, 1.0);
         // En route, une teinte plus lumineuse que les deux bouts ne perd pas son libellé.
         if contrast(self.ink, color) >= READABLE || self.ink != WHITE {
@@ -86,7 +94,7 @@ impl Action {
     pub fn straight(self) -> (Rgba, Rgba) {
         const REACH: f32 = 80.0;
         let (from, to) = (lch(self.start), lch(self.end));
-        let span = turn(from.hue, to.hue).abs();
+        let span = way(from.hue, to.hue).abs();
         if from.chroma < 0.02 || to.chroma < 0.02 || span <= REACH {
             (self.start, self.end)
         } else {
@@ -126,6 +134,18 @@ impl Action {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// « Reprendre » sur Sprite Fright : du violet au vert olive, il allait du bleu au vert.
+    #[test]
+    fn violet_to_olive_goes_through_pink_and_violet_to_teal_through_blue() {
+        let to = |hue: f32| Action {
+            start: crate::theme::hex(0x7c3aed),
+            end: oklch(0.5, 0.12, hue, 1.0),
+            ink: WHITE,
+        };
+        assert!(turn(lch(to(114.0).at(0.4)).hue, 10.0).abs() < 25.0);
+        assert!(turn(lch(to(195.0).at(0.5)).hue, 245.0).abs() < 15.0);
+    }
 
     #[test]
     fn violet_to_orange_goes_through_pink_not_brown() {

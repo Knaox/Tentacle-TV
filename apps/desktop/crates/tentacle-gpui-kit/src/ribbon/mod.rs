@@ -187,16 +187,22 @@ fn read(source: &RibbonSource, cx: &App) -> Task<Option<Arc<RenderImage>>> {
     })
 }
 
-/// Un titre a changé de couleurs (une planche moissonnée, une bobine complétée) : son ruban se relit. Celui
-/// qu'on montrait reste à l'écran jusque-là : rien ne clignote.
+/// Un titre a changé de couleurs (une planche moissonnée, une bobine complétée) : ses rubans se relisent, sous
+/// CHAQUE image qui le montre (la bande de l'accueil et la fiche n'ont pas la même). Celui qu'on montrait reste
+/// à l'écran jusque-là : rien ne clignote.
 pub fn refresh(source: &RibbonSource, cx: &mut App) {
     let shown = &cx.default_global::<Shown>().0;
-    let Some(at) = shown.iter().position(|(known, _)| known == source) else {
-        return;
-    };
-    let reading = reading(source, None, cx);
-    if let Some((_, slot)) = cx.default_global::<Shown>().0.get_mut(at) {
-        *slot = Slot::Reading(slot.image(), reading);
+    let same: Vec<_> = shown
+        .iter()
+        .map(|(known, _)| known.clone())
+        .filter(|known| known.item == source.item)
+        .collect();
+    for known in same {
+        let reading = reading(&known, None, cx);
+        let shown = &mut cx.default_global::<Shown>().0;
+        if let Some((_, slot)) = shown.iter_mut().find(|(other, _)| *other == known) {
+            *slot = Slot::Reading(slot.image(), reading);
+        }
     }
 }
 

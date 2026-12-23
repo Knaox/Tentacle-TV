@@ -27,6 +27,9 @@ use crate::page;
 /// Une portée.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Scope {
+    /// La PAGE, d'où qu'on la demande : un menu flottant se CONSTRUIT dans la portée de son bouton (la colonne),
+    /// alors qu'il se pose sur la page.
+    Page,
     /// Le cadre de l'app : la colonne.
     Frame,
     /// Ce qui se pose sur une vidéo : toujours sombre, toujours neutre.
@@ -74,6 +77,7 @@ fn film_dress(film: Skin) -> Arc<Dress> {
 
 fn dress_of(scope: Scope) -> Arc<Dress> {
     match scope {
+        Scope::Page => dress::worn().page.clone(),
         Scope::Frame => dress::worn().frame.clone(),
         Scope::Video => dress::worn().video(),
         Scope::Film(film) => film_dress(film),
@@ -196,6 +200,16 @@ mod tests {
     use crate::theme::{ThemeMode, palette_of, reads_light};
 
     const FILM: Skin = Skin::new(208.0, 0.062, 32.0, 0.165, 0.72);
+
+    /// Le menu du compte : bâti par la colonne, posé sur la page.
+    #[test]
+    fn a_menu_built_in_the_frame_can_still_ask_for_the_page() {
+        let page = palette_of(ThemeMode::Dark).surface_0;
+        in_scope(Scope::Film(FILM), || {
+            assert_ne!(palette_of(ThemeMode::Dark).surface_0, page);
+            in_scope(Scope::Page, || assert_eq!(palette_of(ThemeMode::Dark).surface_0, page));
+        });
+    }
 
     #[test]
     fn a_dark_scope_is_the_page_in_the_dark_and_so_is_what_it_holds() {

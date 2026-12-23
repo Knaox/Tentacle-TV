@@ -110,6 +110,10 @@ impl RenderOnce for ImageBox {
                             state.size = measured;
                             cx.notify();
                         });
+                        // Prévenue pendant un dessin, une vue se sait sale mais GPUI ne programme aucune image : après
+                        // un saut de défilement en un seul évènement, l'image n'était jamais demandée.
+                        let view = window.current_view();
+                        window.on_next_frame(move |_, cx| cx.notify(view));
                     }
                 },
                 |_, _, _, _| {},

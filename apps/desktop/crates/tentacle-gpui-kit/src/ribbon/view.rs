@@ -68,7 +68,7 @@ impl Ribbon {
         self
     }
 
-    /// La part vue, de 0 à 1. Sans elle, le ruban est entier.
+    /// La part vue, de 0 à 1. Sans elle, le ruban est entier ; sans ses couleurs (réglage coupé), il est vide.
     pub fn progress(mut self, progress: f32) -> Self {
         self.progress = Some(progress.clamp(0.0, 1.0));
         self
@@ -118,11 +118,13 @@ impl RenderOnce for Ribbon {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let p = theme::palette();
         let (height, radius, dim, slim) = self.look.shape();
-        let image = setting::enabled()
-            .then(|| find(&self.source, window.current_view(), cx))
-            .flatten();
+        let on = setting::enabled();
+        let image = on.then(|| find(&self.source, window.current_view(), cx)).flatten();
         let dim = if image.is_some() { dim } else { 1.0 };
-        let seen = self.progress.unwrap_or(1.0);
+        // Sans ses couleurs, un ruban entier serait une barre PLEINE : un film jamais commencé se dirait vu.
+        let seen = self.progress.unwrap_or(if image.is_some() { 1.0 } else { 0.0 });
+        // La barre ordinaire d'un titre jamais commencé ne se montre pas, sauf là où l'on y clique (fiche, lecteur).
+        let bare = !on && self.progress.is_none() && slim;
         let played = Band {
             image,
             plain: p.accent,
@@ -175,7 +177,7 @@ impl RenderOnce for Ribbon {
                 Some(height) => el.h(px(height)).flex_none(),
                 None => el.h_full(),
             })
-            .when(seen < 1.0, |el| {
+            .when(seen < 1.0 && !bare, |el| {
                 el.child(div().absolute().inset_0().opacity(dim).child(resting.size_full()))
             })
             .child(front.absolute().inset_0().size_full())
