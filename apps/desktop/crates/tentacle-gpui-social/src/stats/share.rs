@@ -136,7 +136,7 @@ impl ShareStats {
 }
 
 impl Render for ShareStats {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = theme::palette();
         let link = self.link();
         let shown = self
@@ -187,9 +187,11 @@ impl Render for ShareStats {
             .on_click(cx.listener(|share, _, _, cx| share.save(share.draft, cx)))
             .into_any_element()
         };
+        // Une fenêtre basse : la feuille y tient, son contenu défile.
         div()
-            .flex()
-            .flex_col()
+            .id("stats-share-sheet")
+            .max_h(window.viewport_size().height * 0.92)
+            .overflow_y_scroll()
             .child(
                 div()
                     .flex()

@@ -95,6 +95,14 @@ pub(crate) fn close(cx: &mut App) {
     chat::close_picker(cx);
 }
 
+/// Une page d'avant l'app : on n'y a pas encore choisi qui regarde. Rien du groupe ne s'y montre.
+pub(crate) fn before_the_app(path: &str) -> bool {
+    ["/who-is-watching", "/login", "/register"].iter().any(|page| {
+        path.strip_prefix(page)
+            .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+    })
+}
+
 /// La séance telle que le moteur la dit.
 pub(crate) fn seat_view(cx: &App) -> Option<WtSessionView> {
     cx.try_global::<SeatHandle>()?.0.read(cx).view.clone()
@@ -271,5 +279,20 @@ impl Seat {
             });
         })
         .detach();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::before_the_app;
+
+    #[test]
+    fn nothing_of_the_group_shows_before_a_profile_is_chosen() {
+        for path in ["/who-is-watching", "/login", "/register", "/register/abc"] {
+            assert!(before_the_app(path), "{path}");
+        }
+        for path in ["/", "/octave", "/watch-together", "/registered"] {
+            assert!(!before_the_app(path), "{path}");
+        }
     }
 }

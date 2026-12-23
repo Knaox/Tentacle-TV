@@ -8,7 +8,7 @@ use std::time::Duration;
 use gpui::{AnyElement, App, Context, Entity, IntoElement, Render, Window, div, prelude::*, px};
 use tentacle_client::WtAffinityIntent;
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, IconButton, tip};
-use tentacle_gpui_kit::{Icon, bench, icon, motion, t, theme};
+use tentacle_gpui_kit::{Icon, bench, icon, motion, route, t, theme};
 
 use super::{Affinity, said};
 
@@ -26,6 +26,9 @@ impl Pill {
 /// Le calque de la pilule : rien sans invitation à montrer.
 pub fn layer(affinity: &Entity<Affinity>, pill: &Entity<Pill>, cx: &App) -> Option<AnyElement> {
     affinity.read(cx).view()?.pill.as_ref()?;
+    if crate::wt::before_the_app(&route::current(cx).path) {
+        return None;
+    }
     Some(pill.clone().into_any_element())
 }
 

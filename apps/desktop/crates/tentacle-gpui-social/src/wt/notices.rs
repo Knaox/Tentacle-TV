@@ -104,7 +104,7 @@ impl Seat {
     pub(super) fn notice(&mut self, _: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
         let path = route::current(cx).path;
         // Ni sur un lecteur, ni dans la salle : elle dit déjà tout ça.
-        if path.starts_with("/watch/") || super::page::shown(cx) {
+        if path.starts_with("/watch/") || super::page::shown(cx) || super::before_the_app(&path) {
             return None;
         }
         let view = self.view.clone()?;

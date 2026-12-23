@@ -96,7 +96,8 @@ pub fn init(cx: &mut App) {
     cx.set_global(ChatHandle(chat.clone()));
     demo::install(cx);
     layers::register(cx, layers::OVERLAY, move |_, cx| {
-        player_button::in_group(cx).then(|| chat.clone().into_any_element())
+        let shown = player_button::in_group(cx) && !super::before_the_app(&route::current(cx).path);
+        shown.then(|| chat.clone().into_any_element())
     });
     player_button::provide(cx);
 }
