@@ -88,6 +88,19 @@ fn a_whole_year_of_days_is_marked_by_its_months() {
 }
 
 #[test]
+fn two_years_of_months_are_marked_by_quarters_and_one_by_every_month() {
+    let months = |from: i64, count: i64| -> Vec<Value> {
+        let key = |at: i64| format!("{:04}-{:02}", 2024 + at / 12, at % 12 + 1);
+        (from..from + count).map(|at| bucket(&key(at), 60.0, 0.0)).collect()
+    };
+    let marks = |frieze: &Frieze| (0..frieze.columns.len()).filter(|rank| frieze.labelled(*rank)).count();
+    let two = Frieze::of(&answer("month", json!(months(3, 21)), json!([])), 0).unwrap();
+    assert_eq!(marks(&two), 7);
+    let one = Frieze::of(&answer("month", json!(months(0, 12)), json!([])), 0).unwrap();
+    assert_eq!(marks(&one), 12);
+}
+
+#[test]
 fn an_empty_year_has_no_peak_and_no_timeline_no_frieze() {
     let raw = answer("month", json!([bucket("2026-01", 0.0, 0.0)]), json!([]));
     assert_eq!(Frieze::of(&raw, 0).unwrap().peak(), None);

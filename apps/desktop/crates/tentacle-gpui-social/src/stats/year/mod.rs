@@ -157,6 +157,9 @@ impl YearChart {
             // Une année de jours se lit par ses mois.
             Unit::Day if self.frieze.columns.len() > 62 => month(),
             Unit::Day => format!("{} {}", day.unwrap_or_default().trim_start_matches('0'), month()),
+            Unit::Month if self.frieze.columns.len() > 13 && column.key.ends_with("-01") => {
+                year.unwrap_or_default().to_owned()
+            }
             Unit::Month => month(),
             Unit::Year => year.unwrap_or_default().to_owned(),
         }

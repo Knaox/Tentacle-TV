@@ -50,6 +50,12 @@ struct Handle(Entity<Affinity>);
 
 impl Global for Handle {}
 
+/// Redessine `view` quand l'affinité change (elle s'ouvre, quelqu'un arrive, on n'est plus seul).
+pub(crate) fn observe<V: 'static>(cx: &mut Context<V>) -> Option<Subscription> {
+    let affinity = handle(cx)?;
+    Some(cx.observe(&affinity, |_, _, cx| cx.notify()))
+}
+
 pub fn init(cx: &mut App) {
     let affinity = cx.new(Affinity::new);
     cx.set_global(Handle(affinity.clone()));

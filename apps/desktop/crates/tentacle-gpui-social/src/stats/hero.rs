@@ -65,7 +65,7 @@ pub fn hero(
         )
         .child(
             div()
-                .mt(px(26.0))
+                .mt(px(16.0))
                 .flex()
                 .flex_wrap()
                 .items_center()

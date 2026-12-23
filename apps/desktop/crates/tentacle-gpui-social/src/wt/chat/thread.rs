@@ -26,13 +26,12 @@ impl Chat {
             self.seen_rows = view.rows.len();
             self.scroll.scroll_to_bottom();
         }
-        let mut list = div()
+        let list = div()
             .id("wt-chat-list")
             .flex_1()
             .min_h_0()
             .overflow_y_scroll()
-            .track_scroll(&self.scroll)
-            .pb(px(4.0));
+            .track_scroll(&self.scroll);
         if view.rows.is_empty() {
             return list.child(
                 div()
@@ -51,12 +50,15 @@ impl Chat {
                     .child(t!("watchTogether:chatEmpty")),
             );
         }
+        // Les lignes dans UNE boîte : GPUI mesure ce qui défile du haut du premier enfant, et la marge de la
+        // première ligne manquerait au bas du fil.
+        let mut lines = div().flex().flex_col().pb(px(4.0));
         for line in &view.rows {
             if view.first_unread_id.as_deref() == Some(line.message.id.as_str()) {
-                list = list.child(row::unread_mark(t!("watchTogether:chatNewDivider"), skin));
+                lines = lines.child(row::unread_mark(t!("watchTogether:chatNewDivider"), skin));
             }
             if line.is_admin {
-                list = list.child(super::admin_note::admin_note(&line.message, skin));
+                lines = lines.child(super::admin_note::admin_note(&line.message, skin));
                 continue;
             }
             let face = face_of(&line.message.user_id, &line.message.username, cx);
@@ -68,13 +70,13 @@ impl Chat {
                 last: line.last,
                 emoji_only: line.emoji_only,
             };
-            list = list.child(row::line(&said, face, room, skin).with_animation(
+            lines = lines.child(row::line(&said, face, room, skin).with_animation(
                 gpui::ElementId::Name(format!("wt-row-{}", line.message.id).into()),
                 Animation::new(theme::DURATION_MENU_IN).with_easing(theme::ease_out()),
                 |line, t| line.opacity(t).top(px(8.0 * (1.0 - t))),
             ));
         }
-        list
+        list.child(lines)
     }
 
     /// Sous le fil : le débit refusé, ce qui attend de partir, qui écrit. Sa place est toujours tenue.

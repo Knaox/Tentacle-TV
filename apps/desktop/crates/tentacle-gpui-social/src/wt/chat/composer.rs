@@ -1,24 +1,62 @@
-//! Le bas du panneau (`ChatComposer`, `chatComposer.css`) : les réactions d'un clic
-//! (`WT_QUICK_REACTIONS`, données par le moteur), puis le champ en pilule et l'envoi.
+//! LA SAISIE : le brouillon et son envoi ; les réactions d'un clic (données par le moteur), puis le champ en
+//! pilule et l'envoi, dans le dégradé dès qu'il y a de quoi partir.
 //! Puis « Plus d'emojis » (`picker.rs`) et, à 40 caractères de la limite (500), le compte des
 //! caractères restants dans le champ (`wtc-count`, accentué à zéro).
 use gpui::{
-    Context, Div, InteractiveElement, ParentElement, StatefulInteractiveElement, Styled, div, prelude::FluentBuilder,
-    px,
+    AppContext, Context, Div, Entity, InteractiveElement, ParentElement, StatefulInteractiveElement, Styled, Window,
+    div, prelude::FluentBuilder, px,
 };
 use tentacle_client::{ChatView, WatchTogetherIntent};
-use tentacle_gpui_kit::components::{Field, FieldLook, InputState};
+use tentacle_gpui_kit::components::{Field, FieldLook, InputEvent, InputState};
 use tentacle_gpui_kit::{Icon, icon, t, theme};
 
-use super::{Chat, Skin};
+use super::{Chat, Skin, hold};
 use tentacle_gpui_kit::components::Titled as _;
 
 impl Chat {
+    /// Le brouillon, gardé d'une page à l'autre.
+    pub(super) fn draft(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Entity<InputState> {
+        if let Some(draft) = &self.draft {
+            return draft.clone();
+        }
+        let draft = cx.new(|cx| InputState::new(window, cx).placeholder(t!("watchTogether:chatPlaceholder")));
+        cx.subscribe_in(
+            &draft,
+            window,
+            |chat, state, event: &InputEvent, window, cx| match event {
+                InputEvent::Change => {
+                    hold::typed();
+                    if !state.read(cx).value().trim().is_empty() {
+                        chat.tell(WatchTogetherIntent::ChatTyping, cx);
+                    }
+                    cx.notify();
+                }
+                InputEvent::PressEnter { .. } => chat.submit(window, cx),
+                _ => {}
+            },
+        )
+        .detach();
+        self.draft = Some(draft.clone());
+        draft
+    }
+
+    fn submit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(draft) = self.draft.clone() else {
+            return;
+        };
+        let text = draft.read(cx).value().trim().to_owned();
+        if text.is_empty() {
+            return;
+        }
+        draft.update(cx, |state, cx| state.set_value("", window, cx));
+        self.send(WatchTogetherIntent::ChatSend { text }, cx);
+    }
+
     pub(super) fn composer(
         &self,
         view: &ChatView,
         skin: &Skin,
-        draft: &gpui::Entity<InputState>,
+        draft: &Entity<InputState>,
         cx: &mut Context<Self>,
     ) -> Div {
         let mut reactions = div().flex_none().flex().items_center().gap(px(2.0)).py(px(6.0));

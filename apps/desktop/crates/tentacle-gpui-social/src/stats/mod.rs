@@ -13,6 +13,7 @@ mod words;
 mod year;
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use gpui::{App, AppContext, Context, Entity, ScrollHandle, Subscription};
 use tentacle_client::{Client, CommunityAnswer, CommunityIntent, Refused, StatsPage};
@@ -27,9 +28,13 @@ const PERIODS: [&str; 3] = ["30d", "year", "all"];
 /// La hauteur demandée pour une affiche : la plus grande du podium, sur un écran à deux points par point.
 const POSTER_HEIGHT: f64 = 960.0;
 
+/// La page du moteur et la réponse brute. Partagées : la page se redessine soixante fois par changement de
+/// couleurs, elle ne recopie pas une année à chaque image.
+type Answer = Arc<(StatsPage, serde_json::Value)>;
+
 pub struct StatsScreen {
     period: &'static str,
-    stats: Resource<(StatsPage, serde_json::Value)>,
+    stats: Resource<Answer>,
     /// La frise de la réponse affichée, et le numéro de cette réponse.
     year: Option<Entity<YearChart>>,
     /// Les affiches du podium, en grand, et les vignettes de tous les titres classés, par identifiant.
@@ -95,7 +100,7 @@ fn device_time_zone() -> String {
     format!("Etc/GMT{}{hours}", if hours > 0 { "+" } else { "" })
 }
 
-async fn load(client: Client, period: &'static str) -> Result<(StatsPage, serde_json::Value), Refused> {
+async fn load(client: Client, period: &'static str) -> Result<Answer, Refused> {
     let intent = CommunityIntent::Stats {
         period: period.to_owned(),
         lang: i18n::current_lang().code().to_owned(),
@@ -103,7 +108,7 @@ async fn load(client: Client, period: &'static str) -> Result<(StatsPage, serde_
         refresh: false,
     };
     match client.ask(intent).await? {
-        CommunityAnswer::Stats { page, stats, .. } => Ok((*page, stats)),
+        CommunityAnswer::Stats { page, stats, .. } => Ok(Arc::new((*page, stats))),
         _ => Err(Refused::internal()),
     }
 }
@@ -152,7 +157,10 @@ impl StatsScreen {
 
     /// La réponse a changé : sa frise, et les affiches des titres qu'elle classe.
     fn settle(&mut self, cx: &mut Context<Self>) {
-        let Some((page, raw)) = self.stats.get() else { return };
+        let Some(answer) = self.stats.get().cloned() else {
+            return;
+        };
+        let (page, raw) = &*answer;
         let stamp = format!("{}·{}", raw["period"].as_str().unwrap_or_default(), raw["generatedAt"]);
         if self.drawn.as_ref() == Some(&stamp) {
             return;

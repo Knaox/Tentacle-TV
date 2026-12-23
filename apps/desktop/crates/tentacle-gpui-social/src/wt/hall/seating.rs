@@ -6,7 +6,7 @@
 
 /// La largeur d'un fauteuil de devant, et la moindre avant d'ouvrir une autre rangée.
 pub const SEAT: f32 = 132.0;
-const SEAT_MIN: f32 = 108.0;
+const SEAT_MIN: f32 = 100.0;
 pub const GAP: f32 = 12.0;
 /// Une rangée derrière une autre rapetisse de tant ; jamais sous cette part.
 const DEPTH: f32 = 0.86;
@@ -54,8 +54,9 @@ mod tests {
     fn two_or_five_people_sit_in_one_row_of_full_seats() {
         assert_eq!(shape(2, 1072.0), [(2, 132.0)]);
         assert_eq!(shape(5, 1072.0), [(5, 132.0)]);
-        // La même salle à 960 de large.
+        // La même salle à 960 de large, colonne repliée puis dépliée.
         assert_eq!(shape(5, 744.0), [(5, 132.0)]);
+        assert_eq!(shape(5, 584.0), [(5, 107.0)]);
         assert!(rows(0, 1000.0).is_empty());
     }
 

@@ -202,11 +202,11 @@ impl Render for StatsScreen {
         self.settle(cx);
         let room = page::width(window) - page::PAD_LEFT - page::PAD_RIGHT;
         let answer = self.stats.get().cloned();
-        let content = match answer {
+        let content = match answer.as_deref() {
             Some((_, raw)) if raw["hasHistory"].as_bool() == Some(false) => {
                 empty::never_watched(room, if look::stacked(room) { 1 } else { 3 })
             }
-            Some((stats, raw)) => self.body(&stats, &raw, room, window, cx),
+            Some((stats, raw)) => self.body(stats, raw, room, window, cx),
             None if matches!(self.stats.state(), Loadable::Failed(_)) => {
                 let retry = Button::new("stats-retry", t!("stats:retry"))
                     .variant(ButtonVariant::Soft)

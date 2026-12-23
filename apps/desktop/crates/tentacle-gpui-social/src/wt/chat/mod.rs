@@ -30,8 +30,8 @@ use gpui::{
     ScrollHandle, Styled, Subscription, Window, div, px,
 };
 use tentacle_client::{ChatView, Event, WatchTogetherAnswer, WatchTogetherEvent, WatchTogetherIntent};
-use tentacle_gpui_kit::components::{InputEvent, InputState};
-use tentacle_gpui_kit::{comeback, engine, layers, playback, route, t, theme};
+use tentacle_gpui_kit::components::InputState;
+use tentacle_gpui_kit::{comeback, engine, layers, playback, route, theme};
 
 use skin::Skin;
 use tentacle_gpui_kit::components::Floats as _;
@@ -205,43 +205,6 @@ impl Chat {
             }
         })
         .detach();
-    }
-
-    fn draft(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Entity<InputState> {
-        if let Some(draft) = &self.draft {
-            return draft.clone();
-        }
-        let draft = cx.new(|cx| InputState::new(window, cx).placeholder(t!("watchTogether:chatPlaceholder")));
-        cx.subscribe_in(
-            &draft,
-            window,
-            |chat, state, event: &InputEvent, window, cx| match event {
-                InputEvent::Change => {
-                    hold::typed();
-                    if !state.read(cx).value().trim().is_empty() {
-                        chat.tell(WatchTogetherIntent::ChatTyping, cx);
-                    }
-                    cx.notify();
-                }
-                InputEvent::PressEnter { .. } => chat.submit(window, cx),
-                _ => {}
-            },
-        )
-        .detach();
-        self.draft = Some(draft.clone());
-        draft
-    }
-
-    fn submit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(draft) = self.draft.clone() else {
-            return;
-        };
-        let text = draft.read(cx).value().trim().to_owned();
-        if text.is_empty() {
-            return;
-        }
-        draft.update(cx, |state, cx| state.set_value("", window, cx));
-        self.send(WatchTogetherIntent::ChatSend { text }, cx);
     }
 }
 

@@ -173,11 +173,14 @@ pub fn plan(seats: usize, room: f32, tall: f32) -> Plan {
         + PAD
         - 6.0;
     let widest = (inner * 0.76).min(SCREEN_MAX);
-    let screen = ((tall - below) * SCREEN_RATIO)
-        .clamp(widest * 0.72, widest)
-        .max(280.0)
-        .min(inner)
-        .round();
+    // Il cède jusqu'à un quart de sa taille ; si ça ne suffit pas, la page défile de toute façon : il la garde.
+    let fitted = (tall - below) * SCREEN_RATIO;
+    let screen = if fitted < widest * 0.75 {
+        widest
+    } else {
+        fitted.min(widest)
+    };
+    let screen = screen.max(280.0).min(inner).round();
     Plan {
         screen,
         height: (screen / SCREEN_RATIO).round() + below,
@@ -245,6 +248,6 @@ mod tests {
         let fitted = plan(5, 1132.0, 540.0);
         assert!(fitted.screen < 800.0 && fitted.height <= 541.0, "{fitted:?}");
         // Une fenêtre basse : il garde sa taille, la page défile.
-        assert_eq!(plan(5, 812.0, 100.0).screen, (744.0_f32 * 0.76 * 0.72).round());
+        assert_eq!(plan(5, 812.0, 100.0).screen, (744.0_f32 * 0.76).round());
     }
 }

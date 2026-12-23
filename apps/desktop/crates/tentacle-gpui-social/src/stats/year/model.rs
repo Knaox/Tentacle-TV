@@ -182,8 +182,16 @@ impl Frieze {
     /// place ; des jours : le premier de chaque mois s'il y en a plus de deux, sinon un sur cinq.
     pub fn labelled(&self, rank: usize) -> bool {
         let count = self.columns.len();
-        if self.unit != Unit::Day {
-            return count <= 13 || (count - 1 - rank).is_multiple_of(count.div_ceil(12));
+        match self.unit {
+            Unit::Year => return count <= 13 || (count - 1 - rank).is_multiple_of(count.div_ceil(12)),
+            // Sur plus d'un an : un mois sur trois, dont janvier, qui porte son année.
+            Unit::Month if count > 13 => {
+                return ["-01", "-04", "-07", "-10"]
+                    .iter()
+                    .any(|end| self.columns[rank].key.ends_with(end));
+            }
+            Unit::Month => return true,
+            Unit::Day => {}
         }
         if count > 62 {
             return self.columns[rank].key.ends_with("-01");

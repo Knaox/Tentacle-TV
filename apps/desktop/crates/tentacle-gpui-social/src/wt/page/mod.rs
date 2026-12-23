@@ -15,7 +15,7 @@ use tentacle_gpui_kit::route::{self, Route};
 use tentacle_gpui_kit::{page, session};
 
 use super::lobby::Lobby;
-use super::{Seat, SeatHandle, chat, feature};
+use super::{Seat, SeatHandle, affinity, chat, feature};
 pub(in crate::wt) use closed::label_text;
 use program::Program;
 
@@ -31,6 +31,7 @@ pub struct HallPage {
     lobby: Option<Entity<Lobby>>,
     scroll: ScrollHandle,
     _seat: Subscription,
+    _affinity: Option<Subscription>,
 }
 
 pub fn init(cx: &mut App) {
@@ -68,6 +69,7 @@ impl HallPage {
                 page.follow(cx);
                 cx.notify();
             }),
+            _affinity: affinity::observe(cx),
             seat,
             program: Resource::idle(),
             program_id: None,
