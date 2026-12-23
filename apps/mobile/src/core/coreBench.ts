@@ -74,14 +74,20 @@ async function roundTrips(name: string, intent: Intent, count: number): Promise<
   return { ...summarize(name, total), chars, parseMedianMs: summarize(name, parse).medianMs, wallMeanMs };
 }
 
+/**
+ * Les rangées de l'accueil. Un type précis, pas `Intent` : mêler dans un même tableau des littéraux et un
+ * étalement de l'union ENTIÈRE (plus de 900 intentions) dépasse TypeScript (TS2590).
+ */
+type HomeRowIntent = Extract<Intent, { domain: "library"; type: "homeResume" | "homeNextUp" | "homeWatched" | "homeLatest" }>;
+
 /** L'accueil ENTIER : la page, puis toutes ses rangées de bibliothèque de front, comme un écran le ferait. */
 async function wholeHome(door: CoreDoor): Promise<{ rows: string[]; requests: number }> {
   const page = await ask(door, { domain: "library", type: "homePage" });
   if (!page.ok) throw new Error(`library/homePage : ${page.code}`);
   const latest = page.data.rows.flatMap((row) => (row.library ? [row.library] : []));
-  const intents: Intent[] = [
+  const intents: HomeRowIntent[] = [
     { domain: "library", type: "homeResume" }, { domain: "library", type: "homeNextUp" }, { domain: "library", type: "homeWatched" },
-    ...latest.map((library): Intent => ({ domain: "library", type: "homeLatest", parentId: library.id, collectionType: library.collectionType })),
+    ...latest.map((library): HomeRowIntent => ({ domain: "library", type: "homeLatest", parentId: library.id, collectionType: library.collectionType })),
   ];
   const answers = await Promise.all(intents.map((intent) => ask(door, intent)));
   const refused = answers.find((answer) => !answer.ok);
