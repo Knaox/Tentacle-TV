@@ -1,7 +1,6 @@
 //! La case d'extension ENVELOPPÉE de son aperçu — ce que le volet d'une vue pose autour de la case
 //! dont l'élément porte `subject` : la session (gardée tant que la case est dessinée), l'écoute du
-//! pointeur sur toute la case (survol, mouvements, molette), la case cachée sous la mini-carte
-//! montrée (`data-vgp-concealed` de l'extension sous CEF), et, posée sur l'image, la vue de la session (son
+//! pointeur sur toute la case (survol, mouvements, molette), et, posée sur l'image, la vue de la session (son
 //! ancre, son image fixe, sa mini-carte).
 use gpui::{
     AnyElement, App, ElementId, HoverListenerMode, IntoElement, MouseMoveEvent, Pixels, RenderOnce, ScrollEvent, Size,
@@ -90,7 +89,7 @@ impl RenderOnce for PreviewCard {
             PreviewSession::new(key, title, shape, rail, cx)
         });
         let frame = self.frame;
-        let (concealed, bounds, (left, right)) = session.update(cx, |session, _| {
+        let (bounds, (left, right)) = session.update(cx, |session, _| {
             session.frame = frame;
             session.content = Some(self.content);
             if let Some(zones_key) = self.zones_key.filter(|wanted| *wanted != session.zones_key) {
@@ -101,7 +100,7 @@ impl RenderOnce for PreviewCard {
             // Le plateau relève ses zones à la peinture qui suit : un plateau plus dessiné n'en a plus.
             session.controls.set([None; 2]);
             session.ceiling = self.ceiling;
-            (session.concealed(), session.card_bounds.clone(), session.room())
+            (session.card_bounds.clone(), session.room())
         });
         // La place de la case entière, relevée à chaque peinture.
         let probe = canvas(
@@ -140,8 +139,7 @@ impl RenderOnce for PreviewCard {
                 on_wheel.update(cx, |session, cx| session.wheel_turned(position, cx));
             })
             .child(probe)
-            // Cachée sous la mini-carte opaque (sa légende comprise), rendue à sa sortie.
-            .child(div().opacity(if concealed { 0.0 } else { 1.0 }).child(self.card))
+            .child(self.card)
             .child(
                 div()
                     .absolute()

@@ -24,7 +24,7 @@ pub fn skeleton(window: &Window) -> Div {
         .flex_col()
         .justify_end()
         .pl(page::bleed() + rail::GUTTER_LEFT)
-        .pr(rail::GUTTER_RIGHT)
+        .pr(page::bleed_right() + rail::GUTTER_RIGHT)
         .pb(px(at.foot))
         .child(bar(0, 420.0, line * 0.8, theme::RADIUS_LG))
         .child(div().mt(px(20.0)).child(bar(1, 300.0, 18.0, theme::RADIUS_SM)))

@@ -24,11 +24,6 @@ fn lerp(from: f32, to: f32, t: f32) -> f32 {
 }
 
 impl PreviewSession {
-    /// La case est cachée sous la mini-carte opaque (sa légende comprise), rendue à sa sortie.
-    pub(super) fn concealed(&self) -> bool {
-        self.mini_state().is_some_and(|state| state.concealed)
-    }
-
     /// La transition de la mini-carte ; `None` : elle n'existe pas (ni montrée, ni en sortie).
     pub(super) fn mini_state(&self) -> Option<MiniState> {
         self.preview.as_ref()?.placement.as_ref()?;
@@ -39,10 +34,7 @@ impl PreviewSession {
             return None;
         }
         let phase = MiniPhase::of(progress, entering, theme::ease_out());
-        Some(MiniState {
-            phase,
-            concealed: entering && phase.fade >= 1.0,
-        })
+        Some(MiniState { phase })
     }
 
     /// L'image fixe et sa taille de décodage (la scène vidéo à sa place).

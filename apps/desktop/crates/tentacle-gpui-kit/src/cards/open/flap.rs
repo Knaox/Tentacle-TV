@@ -3,7 +3,7 @@
 use gpui::{AnyElement, Div, Rgba, Window, div, prelude::*, px};
 use tentacle_client::CardModel;
 
-use crate::cards::markers::{STAR, format_community_rating};
+use crate::cards::markers::{format_community_rating, star_ink};
 use crate::components::{Tone, tag, title};
 use crate::ribbon::{Ribbon, RibbonSource};
 use crate::theme::{self, ThemeMode, TitleSize};
@@ -137,7 +137,7 @@ pub fn flap(card: &CardModel, (width, height): (f32, f32), parts: FlapParts, win
                         .flex_none()
                         .items_center()
                         .gap(px(4.0))
-                        .child(icon(Icon::StarFill, px(12.0), STAR))
+                        .child(icon(Icon::StarFill, px(12.0), star_ink()))
                         .child(note)
                 })),
         )

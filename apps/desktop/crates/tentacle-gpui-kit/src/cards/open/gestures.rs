@@ -89,13 +89,22 @@ fn rounds(overlay: &CardOverlay, about: &About<'_>) -> Vec<Gesture> {
 /// Le côté d'un rond, pour que la rangée tienne dans `room` à côté d'un premier bouton. PUR.
 fn side(room: f32, first: f32, count: usize) -> f32 {
     let count = count.max(1) as f32;
-    ((room - first - GAP * count) / count).clamp(28.0, 36.0).floor()
+    ((room - first - GAP * count) / count).clamp(SMALLEST, 36.0).floor()
 }
 
 const GAP: f32 = 6.0;
 /// La largeur à compter pour « Lire » ou « Reprendre » en petit.
 const FIRST: f32 = 84.0;
 const FIRST_RESUME: f32 = 120.0;
+/// « Lire » sans ses mots.
+const SHORT: f32 = 34.0;
+/// Le plus petit rond facile à viser.
+const SMALLEST: f32 = 28.0;
+
+/// `count` ronds tiennent-ils à côté d'un premier bouton, dans `room` ? PUR.
+fn fits(room: f32, first: f32, count: usize) -> bool {
+    first + count as f32 * (SMALLEST + GAP) <= room
+}
 
 fn look(dress: Dress, gesture: &Gesture, side: f32) -> Round {
     let p = theme::palette();
@@ -133,29 +142,45 @@ pub fn row(
 ) -> Div {
     let name = |part: &str| SharedString::from(format!("{id}.{part}"));
     let mut row = div().flex().flex_none().items_center().gap(px(GAP));
+    let offered: Vec<(Gesture, Click)> = rounds(overlay, &about)
+        .into_iter()
+        .filter_map(|gesture| on(gesture.action).map(|click| (gesture, click)))
+        .collect();
     let mut first = 0.0;
     // Une carte ouverte lit toujours : le clic, lui, ouvre la fiche.
     if let (Some(play), Some(click)) = (overlay.play.as_ref(), on(TrayAction::Play)) {
+        let words = i18n::tr(&format!("cards:{}", play.label_key));
+        let label = format!("{words} — {}", about.name);
         first = if play.label_key == "resume" {
             FIRST_RESUME
         } else {
             FIRST
         };
-        let button = Button::new(name("play"), i18n::tr(&format!("cards:{}", play.label_key)))
-            .variant(if dress == Dress::Flap {
-                ButtonVariant::Play
-            } else {
-                ButtonVariant::White
-            })
-            .size(ButtonSize::Small)
-            .icon(Icon::PlayFill)
-            .title(format!(
-                "{} — {}",
-                i18n::tr(&format!("cards:{}", play.label_key)),
-                about.name
-            ))
-            .on_click(stopping(click));
-        row = row.child(button);
+        if fits(room, first, offered.len()) {
+            let variant = match dress {
+                Dress::Flap => ButtonVariant::Play,
+                Dress::Video => ButtonVariant::White,
+            };
+            let button = Button::new(name("play"), words)
+                .variant(variant)
+                .size(ButtonSize::Small);
+            row = row.child(button.icon(Icon::PlayFill).title(label).on_click(stopping(click)));
+        } else {
+            // Une vignette étroite : « Lire » perd ses mots, pas sa place.
+            first = SHORT;
+            let white = theme::hex(0xFFFFFF);
+            let look = Round {
+                side: SHORT,
+                rest: white,
+                hover: theme::hex(0xE4E4E8),
+                face: None,
+                glyph: Icon::PlayFill,
+                glyph_size: 16.0,
+                ink: theme::hex(0x131315),
+                label,
+            };
+            row = row.child(button(name("play"), look, click, window, cx));
+        }
     }
     if let (true, Some(click)) = (overlay.request, on(TrayAction::Request)) {
         first += FIRST;
@@ -171,10 +196,6 @@ pub fn row(
                 .on_click(stopping(click)),
         );
     }
-    let offered: Vec<(Gesture, Click)> = rounds(overlay, &about)
-        .into_iter()
-        .filter_map(|gesture| on(gesture.action).map(|click| (gesture, click)))
-        .collect();
     let side = side(room, first, offered.len());
     let rounds: Vec<AnyElement> = offered
         .into_iter()
@@ -202,6 +223,13 @@ fn stopping(click: Click) -> impl Fn(&gpui::ClickEvent, &mut Window, &mut App) +
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_narrow_card_drops_the_words_of_play_before_a_gesture() {
+        // Une vignette de 272 : « Reprendre » et cinq ronds n'y tiennent pas, « ▶ » et cinq ronds si.
+        assert!(!fits(252.0, FIRST_RESUME, 5));
+        assert!(fits(252.0, SHORT, 5) && side(252.0, SHORT, 5) >= 28.0);
+    }
 
     #[test]
     fn the_rounds_shrink_before_they_overflow_and_stay_easy_to_hit() {

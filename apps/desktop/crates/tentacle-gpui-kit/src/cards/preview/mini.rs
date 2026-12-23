@@ -22,6 +22,18 @@ const GROUND: u32 = 0x0E0E10;
 const VEIL: u32 = 0x0A0A0C;
 /// En deçà de cette largeur (une vignette), pas de titre : il est sous la carte.
 const COMPACT: f32 = 340.0;
+/// Les marges des mots et des gestes.
+const PAD: f32 = 14.0;
+const PAD_COMPACT: f32 = 10.0;
+
+/// La place des gestes, dans une carte large de `width` ; `stars` : les étoiles sont à leur droite. PUR.
+pub fn gestures_room(width: f32, stars: bool) -> f32 {
+    match (width < COMPACT, stars) {
+        (true, _) => width - PAD_COMPACT * 2.0,
+        (false, true) => width - PAD * 2.0 - 104.0,
+        (false, false) => width - PAD * 2.0,
+    }
+}
 
 pub type Click = Box<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
 
@@ -112,7 +124,7 @@ fn face(key: &str, (width, height): (f32, f32), phase: MiniPhase, parts: MiniPar
     };
     let veil = |alpha: f32, at: f32| linear_color_stop(theme::hex_alpha(VEIL, alpha), at);
     let foot = (height * 0.62).min(if compact { 90.0 } else { 150.0 });
-    let pad = if compact { 10.0 } else { 14.0 };
+    let pad = if compact { PAD_COMPACT } else { PAD };
     let words = (!compact).then(|| {
         div()
             .flex()

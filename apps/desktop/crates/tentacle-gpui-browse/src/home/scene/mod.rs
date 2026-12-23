@@ -40,7 +40,9 @@ const KEPT: &str = "scene";
 
 pub struct Scene {
     slides: Vec<HeroSlide>,
-    /// Le bandeau est réglé sur « Reprendre » : il suit la bande.
+    /// La page a répondu : on sait ce que dit le bandeau.
+    known: bool,
+    /// Le bandeau montre les reprises (son réglage, ou faute de recommandations) : il suit la bande.
     follows: bool,
     /// Les reprises ; `None` : la rangée est masquée dans la mise en page.
     resume: Option<(Entity<Resume>, Subscription)>,
@@ -77,6 +79,7 @@ impl Scene {
         let chosen = comeback::kept::<String>(KEPT, cx);
         Self {
             slides: Vec::new(),
+            known: false,
             follows: true,
             resume: None,
             titles: SceneTitles::default(),
@@ -105,7 +108,9 @@ impl Scene {
         if self.slides != model.hero_slides {
             self.slides = model.hero_slides.clone();
         }
-        self.follows = model.hero_mode == "resume";
+        self.known = true;
+        let from_reco = model.hero_slides.iter().any(|slide| slide.reco_key.is_some());
+        self.follows = model.hero_mode == "resume" || (model.reco_hero_kind.is_some() && !from_reco);
         self.show_resume(model.rows.iter().any(super::is_resume), cx);
     }
 
@@ -122,6 +127,8 @@ impl Scene {
 
     /// Le compte a changé : plus rien d'avant ne vaut.
     pub fn forget(&mut self, cx: &mut Context<Self>) {
+        self.known = false;
+        self.titles = SceneTitles::default();
         self.slides.clear();
         self.states.clear();
         self.dismissed.clear();
@@ -132,6 +139,10 @@ impl Scene {
 
     /// Les titres du moment, et celui qu'on montre : le choisi, sinon le premier.
     fn sync(&mut self, cx: &mut Context<Self>) {
+        // La scène s'ouvre une fois, sur le titre que le bandeau dit — jamais sur un autre d'abord.
+        if !self.known {
+            return;
+        }
         let slides: Vec<HeroSlide> = self
             .slides
             .iter()
@@ -156,7 +167,6 @@ impl Scene {
         self.titles = titles;
         let shown = self.shown.as_ref().filter(|id| self.titles.find(id).is_some());
         if shown.is_none() {
-            // Les reprises arrivent encore : la scène ne s'ouvre pas sur un titre pour en changer aussitôt.
             let first = self.titles.first().map(|title| title.id.clone());
             if first != self.shown {
                 self.shown = first;
@@ -175,11 +185,8 @@ impl Scene {
 
     /// Les premières données ne sont pas encore là : ni titre, ni « rien à montrer ».
     pub fn waiting(&self, cx: &gpui::App) -> bool {
-        self.titles.is_empty()
-            && self
-                .resume
-                .as_ref()
-                .is_some_and(|(resume, _)| resume.read(cx).loading())
+        let reading = |resume: &Entity<Resume>| resume.read(cx).loading();
+        !self.known || (self.titles.is_empty() && self.resume.as_ref().is_some_and(|(resume, _)| reading(resume)))
     }
 
     /// Rien à mettre en scène : la page commence par ses rangées.

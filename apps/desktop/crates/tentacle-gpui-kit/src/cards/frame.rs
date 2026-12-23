@@ -32,7 +32,6 @@ pub struct FrameSpec {
     pub size: Size<Pixels>,
     /// L'avancée du survol, déjà passée par sa courbe (0 → 1).
     pub hover: f32,
-    /// L'opacité du cadre : 0 quand la mini-carte d'aperçu a pris sa place (`concealed`).
     pub opacity: f32,
 }
 

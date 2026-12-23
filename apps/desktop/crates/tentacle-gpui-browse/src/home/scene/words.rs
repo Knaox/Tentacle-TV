@@ -1,5 +1,6 @@
 //! LES MOTS de la scène : le titre géant, la ligne de faits, le résumé.
 use gpui::{Div, Pixels, div, prelude::*, px};
+use tentacle_gpui_kit::cards::markers::star_ink;
 use tentacle_gpui_kit::components::{Tone, tag, title};
 use tentacle_gpui_kit::theme::{self, TitleSize, WEIGHT_650, WEIGHT_MEDIUM};
 use tentacle_gpui_kit::{Icon, bench, icon, t};
@@ -56,7 +57,7 @@ fn facts(title: &SceneTitle) -> Div {
             .flex()
             .items_center()
             .gap(px(5.0))
-            .child(icon(Icon::StarFill, px(13.0), theme::hex(0xFFD166)))
+            .child(icon(Icon::StarFill, px(13.0), star_ink()))
             .child(rating(note))
     }));
     line.children(title.official_rating.clone().map(|rating| tag(rating, Tone::Neutral)))

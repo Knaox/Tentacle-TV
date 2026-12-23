@@ -5,7 +5,7 @@ use tentacle_client::PreviewPlacement;
 
 use super::lines::info_line;
 use super::metrics::MiniMetrics;
-use super::mini::{MiniParts, mini_card};
+use super::mini::{self, MiniParts, mini_card};
 use super::motion::{MiniPhase, VIDEO_FADE};
 use super::port;
 use crate::cards::open::geometry;
@@ -20,8 +20,6 @@ use crate::theme;
 #[derive(Clone, Copy, Debug)]
 pub struct MiniState {
     pub phase: MiniPhase,
-    /// La carte s'efface dessous (une fois la mini-carte opaque).
-    pub concealed: bool,
 }
 
 fn lerp(from: f32, to: f32, t: f32) -> f32 {
@@ -40,10 +38,7 @@ impl TitleCard {
             return None;
         }
         let phase = MiniPhase::of(progress, entering, theme::ease_out());
-        Some(MiniState {
-            phase,
-            concealed: entering && phase.fade >= 1.0,
-        })
+        Some(MiniState { phase })
     }
 
     /// La bande-annonce se joue-t-elle DANS la carte ? Dans une rangée : une affiche qui s'ouvre, une vignette.
@@ -117,7 +112,7 @@ impl TitleCard {
             Some(overlay) => row(
                 (&format!("{id}.mini"), Dress::Video),
                 (overlay, about),
-                width - if overlay.rate { 140.0 } else { 40.0 },
+                mini::gestures_room(width, overlay.rate),
                 |action| match action {
                     TrayAction::Request | TrayAction::Dismiss => None,
                     _ => Some(click(action)),

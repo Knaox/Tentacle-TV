@@ -36,12 +36,15 @@ impl Render for Scene {
         };
         let picture = title.backdrop.clone().or_else(|| title.card.poster_url.clone());
         film::show(picture.as_deref(), cx);
-        let (left, right) = (page::bleed() + rail::GUTTER_LEFT, rail::GUTTER_RIGHT);
-        let content = f32::from(page::width(window) - rail::GUTTER_LEFT - right);
+        let (left, right) = (
+            page::bleed() + rail::GUTTER_LEFT,
+            page::bleed_right() + rail::GUTTER_RIGHT,
+        );
+        let content = f32::from(page::width(window) - rail::GUTTER_LEFT - rail::GUTTER_RIGHT);
         let line = f32::from(theme::title(TitleSize::D0, window).line_height);
         let at = layout(content, f32::from(page::height(window)), line, self.titles.strip.len());
         self.height = px(at.height);
-        let full = size(page::width(window) + page::bleed(), px(at.height));
+        let full = size(page::bleed() + page::width(window) + page::bleed_right(), px(at.height));
         self.decor.update(cx, |decor, cx| {
             decor.place(full, left, cx);
             if let Some(url) = &picture {

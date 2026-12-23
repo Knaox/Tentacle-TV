@@ -19,7 +19,7 @@ use tentacle_gpui_kit::cards::{CardShape, CardSize};
 use tentacle_gpui_kit::engine::{Loadable, QueryKey, Resource};
 use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
 use tentacle_gpui_kit::rail::{self, row_skeleton};
-use tentacle_gpui_kit::theme::{self, TextScaleExt};
+use tentacle_gpui_kit::theme::{self, TitleSize};
 use tentacle_gpui_kit::{components, i18n, page, session};
 
 use crate::ask;
@@ -28,7 +28,7 @@ use row::HomeRow;
 use scene::Scene;
 
 /// Le haut d'une page sans scène (`.top`).
-const TOP: gpui::Pixels = px(70.0);
+const TOP: gpui::Pixels = page::TOP;
 /// La fraîcheur de la page (le `staleTime` du web pour l'accueil).
 const FRESH: std::time::Duration = std::time::Duration::from_secs(30);
 
@@ -133,30 +133,39 @@ impl HomePage {
     }
 }
 
-/// Un état de page entière, centré (`min-h-[60vh]`) : un titre, une phrase.
+/// Un état de page entière, au milieu : un titre, une phrase.
 fn notice(title: String, hint: String, window: &Window) -> gpui::Div {
     let p = theme::palette();
+    let width = page::width(window) - rail::GUTTER_LEFT - rail::GUTTER_RIGHT;
+    middle(window)
+        .child(
+            components::title(title, TitleSize::D2)
+                .max_width(width)
+                .lines(2)
+                .color(p.text_primary),
+        )
+        .child(
+            div()
+                .mt(px(14.0))
+                .max_w(px(480.0))
+                .text_center()
+                .text_size(px(16.0))
+                .line_height(px(25.0))
+                .text_color(p.text_secondary)
+                .child(hint),
+        )
+}
+
+/// Le milieu d'une page qui n'a rien d'autre à montrer.
+fn middle(window: &Window) -> gpui::Div {
     div()
         .flex()
         .flex_col()
         .items_center()
         .justify_center()
-        .gap(px(12.0))
-        .min_h(page::height(window) * 0.6)
-        .px(px(24.0))
-        .child(
-            div()
-                .text_scale(theme::HEADING_3)
-                .text_color(p.text_primary)
-                .child(title),
-        )
-        .child(
-            div()
-                .max_w(px(448.0))
-                .text_scale(theme::TEXT_SM)
-                .text_color(p.text_tertiary)
-                .child(hint),
-        )
+        .min_h(page::height(window) - TOP * 2.0)
+        .pl(rail::GUTTER_LEFT)
+        .pr(rail::GUTTER_RIGHT)
 }
 
 impl HomePage {
@@ -190,6 +199,7 @@ impl HomePage {
                 .flex()
                 .flex_col()
                 .pl(page::bleed())
+                .pr(page::bleed_right())
                 .pt(top)
                 .pb(px(96.0))
                 .children(skeletons)
@@ -201,10 +211,18 @@ impl HomePage {
 impl Render for HomePage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.sync_rows(cx);
-        let placed = |state: gpui::AnyElement| div().pl(page::bleed()).pt(TOP).child(state).into_any_element();
+        let placed = |state: gpui::AnyElement| {
+            div()
+                .pl(page::bleed())
+                .pr(page::bleed_right())
+                .pt(TOP)
+                .child(state)
+                .into_any_element()
+        };
         let body = match self.page.state() {
             Loadable::Failed(refused) => {
-                placed(components::error_state(i18n::tr("common:contentErrorTitle"), refused).into_any_element())
+                let problem = components::error_state(i18n::tr("common:contentErrorTitle"), refused);
+                placed(middle(window).child(problem).into_any_element())
             }
             Loadable::Ready(HomePageModel {
                 state: HomePageState::Unavailable,

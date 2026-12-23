@@ -40,8 +40,8 @@ pub fn page_width(window: &Window) -> Pixels {
 }
 
 /// Les gouttières d'une page de la « Mue » : ses mots commencent à 34 de la colonne, finissent à 40 du bord.
-pub const GUTTER_LEFT: Pixels = px(34.0);
-pub const GUTTER_RIGHT: Pixels = px(40.0);
+pub const GUTTER_LEFT: Pixels = crate::page::PAD_LEFT;
+pub const GUTTER_RIGHT: Pixels = crate::page::PAD_RIGHT;
 /// Leur moyenne : la largeur des cartes se cale sur ce qui reste entre les deux.
 const GUTTER: f32 = 37.0;
 

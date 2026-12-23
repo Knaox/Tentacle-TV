@@ -10,6 +10,7 @@ use gpui::{AnyElement, App, IntoElement, Subscription, Task, Window};
 use tentacle_gpui_kit::cards::preview::port::{
     self, PreviewPort, VideoEvent, VideoListener, VideoRequest, VideoTicket,
 };
+use tentacle_gpui_kit::cards::preview::trace;
 use tentacle_gpui_player::preview::{self, PreviewEvent, PreviewLoaded, PreviewRequest, PreviewTicket, StreamHeader};
 
 type Listener = Rc<dyn Fn(VideoEvent, &mut App)>;
@@ -201,6 +202,11 @@ fn watch(tickets: Rc<RefCell<Tickets>>, slot: Rc<RefCell<Option<Task<()>>>>, cx:
                     _ => (ticket, stats.painted, stats.received, stats.painted, 0),
                 };
                 let (_, base, received, painted, mut mute) = entry;
+                // Au banc : les images rendues, reçues, peintes à ce pas (une image reçue sans être peinte est perdue).
+                trace::line("video", || {
+                    let (new, shown) = (stats.received - received, stats.painted - painted);
+                    format!("rendues {} reçues {new} peintes {shown}", stats.rendered)
+                });
                 let drawn_once = showing && stats.painted > base;
                 mute = if drawn_once && stats.received > received && stats.painted == painted {
                     mute + 1

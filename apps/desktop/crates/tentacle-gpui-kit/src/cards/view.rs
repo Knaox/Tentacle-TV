@@ -34,7 +34,7 @@ impl TitleCard {
     }
 
     /// Une affiche de grille, ou une vignette : l'image, ses marqueurs, son plateau au survol.
-    fn plain_face(&self, rest: Size<Pixels>, concealed: bool, window: &mut Window, cx: &mut Context<Self>) -> Div {
+    fn plain_face(&self, rest: Size<Pixels>, window: &mut Window, cx: &mut Context<Self>) -> Div {
         let lift = self.lift.value(theme::ease_out());
         let reveal = self.reveal.value(theme::ease_out());
         if self.lift.is_running() || self.reveal.is_running() {
@@ -46,12 +46,11 @@ impl TitleCard {
         layers.extend(self.hover_layers(reveal, window, cx));
         // Une vignette ne se lève pas : son image grandit dans son cadre (`.wide`).
         let hover = if self.landscape() { 0.0 } else { lift };
-        let opacity = if concealed { 0.0 } else { 1.0 };
         card_frame(
             FrameSpec {
                 size: rest,
                 hover,
-                opacity,
+                opacity: 1.0,
             },
             layers,
         )
@@ -174,7 +173,7 @@ impl TitleCard {
         } else {
             rest
         };
-        // La bande-annonce : dans la carte, ou au-dessus de la grille (la carte s'efface alors dessous).
+        // La bande-annonce : dans la carte, ou au-dessus de la grille (la carte reste dessous).
         let in_place = self.plays_in_place(cx);
         let mini = self.mini_state();
         let cover = mini
@@ -189,14 +188,11 @@ impl TitleCard {
         self.watch_hidden(cx);
         self.relocate_pointer(window, cx);
         let still = self.still_layer(window, cx);
-        let over = mini.filter(|_| !in_place);
-        let concealed = over.is_some_and(|state| state.concealed);
-        let caption_opacity = over.map_or(1.0, |state| 1.0 - state.phase.fade);
         let context_menu = self.context_menu_layer(cx);
         let face = if opens {
             self.open_face(rest, window, cx)
         } else {
-            self.plain_face(rest, concealed, window, cx)
+            self.plain_face(rest, window, cx)
         };
         // Le cadre dit sa place dans la fenêtre : la bande-annonce s'y ancre, et un titre peint à l'écran
         // se fait préparer par le serveur (`preview::warm`).
@@ -242,7 +238,6 @@ impl TitleCard {
             .child(
                 div()
                     .w(rest.width)
-                    .opacity(caption_opacity)
                     .children(self.under_ribbon())
                     .child(self.caption_words()),
             )
