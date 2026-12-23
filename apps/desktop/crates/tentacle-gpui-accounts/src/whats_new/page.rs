@@ -170,8 +170,9 @@ impl NewsPage {
 
 impl Render for NewsPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        tentacle_gpui_kit::theme::film::own_theme(cx);
         comeback::name(t!("mueSettings:news.title"), cx);
+        // Les couleurs de l'utilisateur à pleine voix, comme la maquette.
+        theme::film::own_theme(cx);
         let p = theme::palette();
         let width = f32::from(page::width(window) - page::PAD_LEFT - page::PAD_RIGHT).min(1240.0);
         let versions = versions(cx);

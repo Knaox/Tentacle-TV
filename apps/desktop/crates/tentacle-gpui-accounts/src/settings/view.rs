@@ -135,9 +135,9 @@ impl Render for SettingsPage {
         };
         let label = i18n::tr(&format!("settingsWeb:sections.{selected}.label"));
         comeback::name(label.clone(), cx);
-        // Là où l'on choisit ses couleurs, et là où la famille a les siennes : le thème à pleine voix.
-        if matches!(selected.as_ref(), "appearance" | "family") {
-            tentacle_gpui_kit::theme::film::own_theme(cx);
+        // Là où l'on choisit ses couleurs et ses visages, le thème parle à pleine voix.
+        if matches!(selected.as_str(), "appearance" | "family") {
+            theme::film::own_theme(cx);
         }
         self.narrow = stacked(window);
         let width = panel_width(window);
