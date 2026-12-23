@@ -8,6 +8,7 @@ export * from "./exports/collections"; // Ma liste, favoris, « vu », gestes en
 export * from "./exports/cards"; // Marqueurs et survol des cartes média
 export * from "./exports/playback"; // Lecture, segments, overlay, débit
 export * from "./exports/app"; // Session, configuration, stockage, mode, réseau
+export * from "./exports/core"; // La porte du moteur Rust et ce qui se lira par elle (aucun écran branché)
 export * from "./exports/preferences"; // Langues par bibliothèque et par contenu
 export * from "./exports/support"; // Tickets de support
 export * from "./exports/notifications"; // Notifications et push
