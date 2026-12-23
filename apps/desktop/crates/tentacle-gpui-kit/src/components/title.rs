@@ -158,8 +158,9 @@ impl Ruler<'_> {
                     place
                 };
                 let (rows, longest) = words.rows(within);
-                // Rien de coupé : la boîte serre ses lignes. Un « … » au bout prend toute la place.
-                let whole = rows.len() <= lines && longest <= place;
+                // Plusieurs lignes : la boîte les serre. Une seule, ou un « … » au bout : toute la place, où l'appelant
+                // l'aligne comme il veut.
+                let whole = (2..=lines).contains(&rows.len()) && longest <= place;
                 return Fit {
                     text: words.text(&rows, lines, place, |part| self.width(part, size)).into(),
                     cut: true,
