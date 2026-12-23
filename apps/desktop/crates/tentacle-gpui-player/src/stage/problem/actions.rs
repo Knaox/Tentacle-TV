@@ -10,26 +10,25 @@ use tentacle_gpui_kit::route;
 use super::super::PlayerStage;
 
 impl PlayerStage {
-    /// Où reprendre : la position de l'arrêt si la lecture avait démarré, sinon la reprise de la fiche.
+    /// Où reprendre : la position de l'arrêt si la lecture avait démarré, sinon l'instant demandé, ou la
+    /// reprise de la fiche.
     fn restart_at(&self, cx: &Context<Self>) -> f64 {
         let Some(playing) = &self.playing else { return 0.0 };
         if self.problem.started {
             return playing.player.read(cx).state().position_seconds.unwrap_or(0.0);
         }
-        let session = playing.session.read(cx);
-        session
-            .watch
-            .as_ref()
-            .and_then(|watch| watch.as_ref().ok())
-            .and_then(|watch| watch.resume_seconds)
-            .unwrap_or(0.0)
+        playing.session.read(cx).first_seconds().unwrap_or(0.0)
     }
 
     /// Le titre rouvert de zéro : la fiche relue, puis la lecture (`invalidateQueries(["item"])`).
     pub(in crate::stage) fn reopen_title(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(target) = self.playing.as_ref().map(|playing| playing.target.clone()) else {
+        let Some(mut target) = self.playing.as_ref().map(|playing| playing.target.clone()) else {
             return;
         };
+        // Déjà lu : on revient où l'on en était (la progression rangée), pas à l'instant de l'adresse.
+        if self.problem.started {
+            target.start = None;
+        }
         self.close_because("problem-retry", cx);
         self.open(target, window, cx);
     }

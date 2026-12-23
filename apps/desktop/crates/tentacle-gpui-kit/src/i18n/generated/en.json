@@ -5130,6 +5130,8 @@
 "player:cast.playingOn":"Playing on {{device}}",
 "player:cast.playingOnTv":"Playing on the TV",
 "player:cast.stop":"Stop casting",
+"player:chrome.chapter":"Chapter {{number}}",
+"player:chrome.episodeLine":"Season {{season}}, episode {{episode}}",
 "player:chrome.tracksTitle":"Audio, subtitles and quality",
 "player:close":"Close",
 "player:details":"Details",

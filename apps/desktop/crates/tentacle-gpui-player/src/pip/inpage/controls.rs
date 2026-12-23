@@ -21,11 +21,7 @@ pub(super) fn controls(
     level: f32,
     title: &SharedString,
 ) -> impl IntoElement {
-    let look = ButtonLook {
-        hover: 0.0,
-        press: 0.0,
-        plain: false,
-    };
+    let look = ButtonLook::default();
     let act =
         |id: &'static str, variant: Variant, glyph: AnyElement, run: fn(&mut Player, &mut gpui::Context<Player>)| {
             let player = player.downgrade();
@@ -45,7 +41,7 @@ pub(super) fn controls(
         .child(act(
             "play",
             Variant::Play,
-            overlay::play_icon(paused, overlay::glyph_color(Variant::Play, look)).into_any_element(),
+            overlay::play_icon(paused).into_any_element(),
             |p, _| if p.state().paused { p.play() } else { p.pause() },
         ))
         .child(act(
@@ -87,7 +83,7 @@ pub(super) fn controls(
                 .child(center),
         )
         .child(overlay::caption(title.as_ref(), position, duration))
-        .child(overlay::progress(level, fraction, false))
+        .child(overlay::progress(level, fraction))
 }
 
 /// Un saut relatif, borné au film.

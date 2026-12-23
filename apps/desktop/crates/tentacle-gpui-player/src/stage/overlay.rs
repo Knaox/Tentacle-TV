@@ -6,17 +6,20 @@ use std::time::Instant;
 
 use gpui::{
     AnimationExt, Context, InteractiveElement, IntoElement, ParentElement, SharedString, StatefulInteractiveElement,
-    Styled, div,
+    Styled, Window, div,
 };
 use tentacle_client::{PlaybackOverlayEffect, PlaybackOverlayGesture, PlayerOverlay, SkipLabelKey};
 use tentacle_gpui_kit::i18n::tr_with;
-use tentacle_gpui_kit::{route, t, theme};
+use tentacle_gpui_kit::{Icon, route, t, theme};
 
 use super::PlayerStage;
+use crate::chrome::buttons::{Tone, glyph, round};
 use crate::chrome::final_card::{FinalCard, final_card};
 use tentacle_gpui_kit::playback::{UpNextCard, up_next_card};
 
-use crate::chrome::overlay::{card_slot, countdown_elapsed, pill, pill_slot};
+use crate::chrome::overlay::{countdown_elapsed, float_slot, pill};
+use crate::chrome::tip::tip;
+use crate::chrome::tokens::{HEAD_INLINE, head_top};
 use crate::contract::SeekMode;
 
 /// La clé i18n d'un libellé de saut (`skipIntro`), et sa forme à décompte (`skipIntroIn`).
@@ -82,11 +85,12 @@ impl PlayerStage {
         &self,
         lift: f32,
         now: Instant,
-        viewport: gpui::Size<gpui::Pixels>,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Option<(gpui::AnyElement, bool)> {
         let playing = self.playing.as_ref()?;
         let (view, seen) = playing.overlay.read(cx).view.clone()?;
+        let beside = self.side_width(cx);
         // Entre deux pas du moteur le décompte continue de couler.
         let drift = now.saturating_duration_since(seen).as_secs_f64();
         let running = |seconds: Option<f64>| seconds.map(|seconds| (seconds - drift).max(0.0));
@@ -94,6 +98,14 @@ impl PlayerStage {
         let mut rating = matches!(view.overlay, PlayerOverlay::NextCard { is_final: true, .. })
             .then(|| self.end_rating_row(cx))
             .flatten();
+        let cross = matches!(view.overlay, PlayerOverlay::NextCard { is_final: true, .. }).then(|| {
+            let close = glyph(Icon::XBold, Tone::Plain);
+            let words = Some(t!("player:backToDetails").into());
+            round(window, cx, "player-final-cross", close, words, Tone::Plain)
+                .absolute()
+                .right(HEAD_INLINE)
+                .top(head_top(window))
+        });
         let skip = cx.listener(|stage, _, _, cx| stage.overlay_gesture(PlaybackOverlayGesture::SkipNow, cx));
         let play = cx.listener(|stage, _, _, cx| stage.overlay_gesture(PlaybackOverlayGesture::PlayNow, cx));
         let dismiss = || cx.listener(|stage, _, _, cx| stage.overlay_gesture(PlaybackOverlayGesture::Dismiss, cx));
@@ -109,7 +121,7 @@ impl PlayerStage {
                 let elapsed = left.and_then(|left| countdown_elapsed(left, view.countdown_totals.skip_ms));
                 let close = dismissible.then(|| div().id("player-skip-dismiss").on_click(dismiss()));
                 let action = div().id("player-skip").on_click(skip);
-                let element = pill_slot(lift).child(rising(
+                let element = float_slot(lift, beside).child(rising(
                     "player-pill-in",
                     pill(skip_label(label_key, left), elapsed, action, close),
                     PILL_IN,
@@ -119,7 +131,7 @@ impl PlayerStage {
             PlayerOverlay::NextButton { dismissible } => {
                 let close = dismissible.then(|| div().id("player-skip-dismiss").on_click(dismiss()));
                 let action = div().id("player-skip").on_click(play);
-                let element = pill_slot(lift).child(rising(
+                let element = float_slot(lift, beside).child(rising(
                     "player-next-pill-in",
                     pill(t!("player:goToNextEpisode"), None, action, close),
                     PILL_IN,
@@ -144,7 +156,7 @@ impl PlayerStage {
                     None => t!("player:playNow").into(),
                 };
                 let elapsed = left.and_then(|left| countdown_elapsed(left, view.countdown_totals.next_ms));
-                if is_final {
+                if let Some(cross) = cross.filter(|_| is_final) {
                     // L'affiche PLEINE de fin (`NextEpisodeFullscreen`) : tout le lecteur.
                     let (label, title) = FinalCard::split_title(&next.title);
                     let card = FinalCard {
@@ -159,9 +171,9 @@ impl PlayerStage {
                     let element = final_card(
                         card,
                         div().id("player-final-play").on_click(play),
-                        div().id("player-final-cross").on_click(dismiss()),
+                        cross.on_click(dismiss()),
                         div().id("player-final-back").on_click(dismiss()),
-                        viewport,
+                        window,
                     );
                     return Some((element.into_any_element(), left.is_some()));
                 }
@@ -174,18 +186,20 @@ impl PlayerStage {
                 let card = up_next_card(
                     card,
                     div().id("player-upnext-play").on_click(play),
-                    div().id("player-upnext-dismiss").on_click(dismiss()),
+                    div()
+                        .id("player-upnext-dismiss")
+                        .tooltip(tip(t!("player:dismiss")))
+                        .on_click(dismiss()),
                 );
-                let element = card_slot(lift).child(rising("player-upnext-in", card, theme::DURATION_BASE));
+                let element = float_slot(lift, beside).child(rising("player-upnext-in", card, theme::DURATION_BASE));
                 Some((element.into_any_element(), left.is_some()))
             }
         }
     }
 }
 
-/// `Rising` (`SkipSegmentButton.tsx`) : la pilule entre en montant de 8 points, en fondu, 200 ms
-/// ease-out ; la carte « À suivre » de même en `duration.base` (`UpNextCard.tsx`). Une surface qui
-/// reparaît rejoue son entrée (l'état de l'animation ne survit pas à une image sans elle).
+/// La pilule entre en montant de 8 points, en fondu, 200 ms ; la carte « À suivre » de même. Une surface
+/// qui reparaît rejoue son entrée (l'état de l'animation ne survit pas à une image sans elle).
 const PILL_IN: std::time::Duration = std::time::Duration::from_millis(200);
 
 fn rising(id: &'static str, element: gpui::Div, duration: std::time::Duration) -> impl IntoElement {

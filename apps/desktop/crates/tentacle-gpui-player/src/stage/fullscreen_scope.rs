@@ -98,7 +98,9 @@ impl PlayerStage {
     /// rapportée) et la fenêtre est rendue comme le lecteur l'a trouvée ; réduite en incrustation,
     /// elle survit à la navigation.
     pub(super) fn on_route(&mut self, cx: &mut Context<Self>) {
-        if route::current(cx).path.starts_with("/watch/") {
+        let path = route::current(cx).path;
+        super::lights::follow_route(&path);
+        if path.starts_with("/watch/") {
             return;
         }
         if self.in_pip() {

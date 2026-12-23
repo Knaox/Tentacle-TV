@@ -11,16 +11,13 @@ use tentacle_client::{
     FicheAnswer, FicheIntent, LibraryAnswer, LibraryIntent, PersonalAnswer, PersonalIdentity, PersonalIntent,
     PlaybackOverlayGesture, PlayerOverlay, RatingMediaType,
 };
-use tentacle_gpui_kit::cards::frame::Scale;
-use tentacle_gpui_kit::cards::stars::{HoverHalf, Pick, hover_stars};
+use tentacle_gpui_kit::cards::stars::{HoverHalf, Pick};
 use tentacle_gpui_kit::{connectivity, i18n, session, t};
 
 use super::PlayerStage;
 use crate::chrome::final_card::RatingRow;
+use crate::chrome::stars::stars;
 use crate::session::Overlay;
-
-/// `StarRating size="md"` : des étoiles de 24 points.
-const STAR: f32 = 24.0;
 
 #[derive(Default)]
 pub(super) struct EndRating {
@@ -75,6 +72,23 @@ impl PlayerStage {
             return;
         }
         let offline = connectivity::offline(cx);
+        // Bancs : la rangée sans serveur qui note (elle n'écrit nulle part tant qu'on n'y touche pas).
+        #[cfg(feature = "bench")]
+        if std::env::var("TENTACLE_BENCH_END_RATING").is_ok() {
+            self.end_rating = EndRating {
+                asked_for: Some(watch.item_id.clone()),
+                identity: Some(PersonalIdentity {
+                    media_type: RatingMediaType::Episode,
+                    tmdb_id: 1.0,
+                    season_number: Some(1.0),
+                    episode_number: Some(1.0),
+                }),
+                value: Some(7),
+                hovered: None,
+                episode_code: Some("S01E02".into()),
+            };
+            return;
+        }
         if session.local.is_some() || offline || !personal_rating_here(cx) || !watch.is_episode {
             return;
         }
@@ -161,15 +175,7 @@ impl PlayerStage {
         };
         Some(RatingRow {
             label: label.into(),
-            stars: hover_stars(
-                "player-end-rating",
-                Scale(1.0),
-                STAR,
-                rating.value,
-                rating.hovered,
-                on_hover,
-                on_pick,
-            ),
+            stars: stars(rating.value, rating.hovered, on_hover, on_pick),
             value: rating
                 .value
                 .map(|score| i18n::tr_with("reco:ratingValue", &[("score", score.to_string())]).into()),

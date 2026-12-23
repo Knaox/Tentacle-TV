@@ -11,9 +11,10 @@ use tentacle_client::PlaybackEpisodesPanel;
 use tentacle_gpui_kit::{motion, route, t, theme};
 
 use super::PlayerStage;
-use crate::chrome::episodes::{episode_row, frame, list, note, season_tab};
-use crate::chrome::panel::{close_button, head};
+use crate::chrome::episodes::{WIDTH, episode_row, list, note, season_chip};
+use crate::chrome::panel::{heading, panel};
 use crate::chrome::season_strip::{arrows, reveal, strip};
+use crate::chrome::tokens::PANEL_PAD;
 use crate::chrome::{Panel, View};
 use crate::session::engine::watch_episodes;
 
@@ -75,13 +76,11 @@ impl PlayerStage {
     }
 
     pub(super) fn episodes_panel(&self, view: &View, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let close = close_button("episodes-close").on_click(cx.listener(|stage, _, _, cx| {
-            stage.chrome.panel = None;
-            cx.notify();
-        }));
-        // `!pl-4` : l'en-tête de ce panneau commence à 16 px.
-        let mut panel =
-            frame(view.size.height).child(head(t!("player:panels.episodesTitle"), close).pl(gpui::px(16.0)));
+        let title = heading(t!("player:panels.episodesTitle"))
+            .px(PANEL_PAD)
+            .pt(PANEL_PAD)
+            .pb(gpui::px(12.0));
+        let mut panel = panel("player-episodes", WIDTH, view.size.height).child(title);
         let mut rows = list("player-episodes-list", &self.episodes.list);
         self.place(window);
         match &self.episodes.loaded {
@@ -91,7 +90,7 @@ impl PlayerStage {
                     for season in &loaded.seasons {
                         let id = season.id.clone();
                         band = band.child(
-                            season_tab(season, window, cx)
+                            season_chip(season, window, cx)
                                 .on_click(cx.listener(move |stage, _, _, cx| stage.choose_season(id.clone(), cx))),
                         );
                     }
@@ -132,8 +131,8 @@ impl PlayerStage {
     }
 
     /// Ouvre ou ferme le panneau des épisodes ; l'ouvrir le (re)demande pour la saison en lecture.
-    pub(super) fn toggle_episodes(&mut self, cx: &mut Context<Self>) {
-        self.toggle_panel(Panel::Episodes, cx);
+    pub(super) fn toggle_episodes(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.toggle_panel(Panel::Episodes, window, cx);
         if self.chrome.panel == Some(Panel::Episodes) {
             self.episodes.season = None;
             self.episodes.fresh = false;

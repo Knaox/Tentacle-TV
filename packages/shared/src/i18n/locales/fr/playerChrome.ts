@@ -22,5 +22,9 @@ export default {
   // L'habillage du lecteur (refonte de nov. 2026).
   chrome: {
     tracksTitle: "Audio, sous-titres et qualité",
+    // Le lecteur de la « Mue » : la ligne sous le titre d'un épisode, et un chapitre que personne
+    // n'a nommé (à côté du temps, et dans la bulle du ruban).
+    episodeLine: "Saison {{season}}, épisode {{episode}}",
+    chapter: "Chapitre {{number}}",
   },
 } as const;
