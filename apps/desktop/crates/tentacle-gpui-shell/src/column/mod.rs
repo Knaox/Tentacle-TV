@@ -9,6 +9,7 @@
 //! liste (`kit::column` : Octave). Ce qu'elle OUVRE : `nav_menu.rs`.
 mod end;
 mod head;
+mod last;
 mod lists;
 mod row;
 mod state;
@@ -21,6 +22,7 @@ use tentacle_gpui_kit::{bar, column, page, session};
 use crate::nav_focus::NavFocus;
 use crate::nav_menu::{NavMenu, open_menu};
 
+pub(crate) use last::forget as forget_last;
 pub(crate) use lists::entries_of;
 pub(crate) use state::{fit, restore_lists};
 pub use state::{install, thin, toggle_thin};
@@ -57,7 +59,7 @@ impl Column {
         let mut watching = vec![
             // La photo du compte, un profil ouvert ; une pastille, un panneau ouvert ; en ligne, hors
             // ligne ; la liste d'une zone ; la page affichée : la colonne, en cache, se redessine.
-            session::observe(cx, |_, cx| cx.notify()),
+            session::observe_faces(cx, |_, cx| cx.notify()),
             bar::observe(cx, |_, cx| cx.notify()),
             crate::offline_nav::watch(cx),
             column::observe(cx, |_, cx| cx.notify()),
@@ -74,7 +76,12 @@ impl Column {
                     nav.bar.reload(cx, |nav| &mut nav.bar, nav_bar);
                 }
             }));
-            Resource::load(cx, |nav: &mut Self| &mut nav.bar, nav_bar)
+            // Celle du dernier lancement d'abord : les bibliothèques sont là dès la première image.
+            let mut bar = Resource::load(cx, |nav: &mut Self| &mut nav.bar, nav_bar);
+            if let Some(known) = last::read(cx) {
+                bar.show(known);
+            }
+            bar
         } else {
             Resource::idle()
         };
@@ -174,6 +181,9 @@ impl Render for Column {
         // son dernier rendu les a demandées — jamais comptées à la page (I-6).
         let images_owner = cx.entity_id().as_u64();
         tentacle_gpui_kit::images::enter_owner(images_owner, cx);
+        if let Some(bar) = self.bar.get() {
+            last::write(bar, cx);
+        }
         let thin = thin();
         let short = window.viewport_size().height < px(SHORT);
         state::set_dense(thin && short);
