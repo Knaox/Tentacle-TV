@@ -53,6 +53,10 @@ export const PROFILE_STORAGE_KEYS: readonly string[] = [
   "tentacle_jellyfin_token",
   "tentacle_jellyfin_url",
   "tentacle_credentials",
+  // La marque d'une session DIRECTE (Jellyfin sans serveur Tentacle), écrite par le moteur avec le
+  // jeton et le compte (`session/store.rs`) : elle part AVEC eux. Restée seule, elle ferait relire
+  // au moteur le jeton d'un jumelage suivant comme celui d'une session directe.
+  "tentacle_direct_session",
   // L'identité Jellyfin que le serveur a dérivée pour CE jumelage (ou cette session de profil).
   "tentacle_device_id_jf",
   // Le cache persisté des requêtes : les hubs de l'accueil du compte.
