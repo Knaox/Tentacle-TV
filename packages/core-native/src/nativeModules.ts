@@ -7,6 +7,8 @@ import { requireOptionalNativeModule } from "expo";
 export interface TentacleCoreNative {
   start(configJson: string): Promise<number>;
   dispatch(intentJson: string): Promise<string>;
+  /** L'identité de l'app (JSON de `DeviceInfo`), que le natif rend ensuite au moteur. */
+  setDevice(deviceJson: string): void;
   addListener(event: "TentacleCoreEvent", listener: (event: { json: string }) => void): { remove(): void };
 }
 

@@ -10,9 +10,9 @@
  * ne s'en sert. Le premier écran branché appellera `startCoreSession()` (api-client) ; alors seulement
  * il relit la session, interroge le serveur et suit ce que l'app écrit.
  *
- * Ce que l'app prête au moteur, rendu par le JavaScript en attendant que le natif s'en charge : son
- * stockage (les clés `tentacle_*`), le coffre de la plateforme, l'identité qu'elle annonce à
- * Jellyfin, et le classement des textes (`Intl.Collator`, dans la porte).
+ * Ce que l'app prête au moteur : son stockage (les clés `tentacle_*`), que le JavaScript rend encore,
+ * en lecture seule (`coreStorage.ts`), et l'identité qu'elle annonce à Jellyfin, donnée une fois. Le coffre et le classement des textes sont
+ * servis en natif (`TentacleHost`, core-native) : le moteur les obtient même JavaScript endormi.
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { configureCoreSession, coreHostStorage, provideCoreDoor, sessionKeyWritten, setCoreLanguage } from "@tentacle-tv/api-client";

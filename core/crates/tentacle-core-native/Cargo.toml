@@ -1,6 +1,6 @@
 [package]
 name = "tentacle-core-native"
-description = "L'habit NATIF de la porte du cœur : une bibliothèque C à trois fonctions (React Native, bureau)."
+description = "L'habit NATIF de la porte du cœur : une petite bibliothèque C (React Native) et son hôte (bureau)."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -27,6 +27,8 @@ rustls = { workspace = true }
 ring = { workspace = true }
 tokio-tungstenite = { workspace = true }
 futures-util = { workspace = true }
+# Les évènements en JSON, écrits une fois pour tous les écouteurs (`runtime.rs`).
+serde_json = { workspace = true }
 
 [target.'cfg(target_os = "android")'.dependencies]
 jni = { workspace = true }
@@ -34,7 +36,6 @@ jni = { workspace = true }
 rustls-platform-verifier = { workspace = true }
 
 [dev-dependencies]
-serde_json = { workspace = true }
 # Le faux serveur de sockets du test de la porte ; le serveur d'une ligne du
 # test des redirections (`io-util`).
 tokio = { workspace = true, features = ["net", "io-util"] }

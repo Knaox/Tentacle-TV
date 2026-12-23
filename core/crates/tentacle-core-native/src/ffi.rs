@@ -1,4 +1,5 @@
-//! Les trois fonctions de la porte, en C (`include/tentacle_core.h`).
+//! La porte en C (`include/tentacle_core.h`) : ses trois fonctions, le
+//! désabonnement, et le service de la plateforme.
 //!
 //! Rien ne traverse en panique : une entrée illisible est un refus, un fil du
 //! cœur absent aussi. Les rappels reçoivent un JSON terminé par un zéro, qui
@@ -7,7 +8,8 @@
 use std::ffi::{CStr, CString, c_char, c_void};
 use std::panic::catch_unwind;
 
-use crate::runtime;
+use crate::listeners::{Key, Role};
+use crate::runtime::{self, LISTENERS};
 
 /// Le rappel d'un hôte en C : `(context, message, length)`.
 pub type Callback = unsafe extern "C" fn(context: *mut c_void, message: *const c_char, length: usize);
@@ -23,6 +25,11 @@ struct Target {
 unsafe impl Send for Target {}
 
 impl Target {
+    /// Un écouteur C se nomme par ce qu'il a donné : son rappel et son contexte.
+    fn key(&self) -> Key {
+        Key(self.callback as usize, self.context as usize)
+    }
+
     fn call(&self, json: &str) {
         // Un JSON ne porte jamais d'octet nul ; s'il en portait un, rien n'est remis.
         if let Ok(message) = CString::new(json) {
@@ -81,16 +88,39 @@ pub unsafe extern "C" fn tentacle_core_dispatch(intent_json: *const c_char, on_r
     let _ = catch_unwind(move || runtime::dispatch(&intent, move |json| target.call(json)));
 }
 
-/// Abonne `on_event` aux évènements du cœur.
+/// Abonne `on_event` aux évènements du cœur ; la même paire n'est abonnée qu'une fois.
 ///
 /// # Safety
-/// `on_event` est appelable avec `context` depuis le fil du cœur, tant que le
-/// processus vit.
+/// `on_event` est appelable avec `context` depuis le fil du cœur, jusqu'au
+/// retour de `tentacle_core_unsubscribe`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn tentacle_core_subscribe(on_event: Callback, context: *mut c_void) {
-    let target = Target {
-        callback: on_event,
-        context,
-    };
-    let _ = catch_unwind(move || runtime::subscribe(move |json| target.call(json)));
+    listen(Role::Events, on_event, context);
+}
+
+/// Ôte ce que cette paire a mis en place (abonnement, service, ou les deux).
+/// Au retour, `callback` n'est plus appelé avec ce contexte.
+///
+/// # Safety
+/// L'appelant ne tient aucun verrou que `callback` attend.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn tentacle_core_unsubscribe(callback: Callback, context: *mut c_void) {
+    let key = Target { callback, context }.key();
+    let _ = catch_unwind(|| LISTENERS.remove_key(key));
+}
+
+/// Confie les demandes du cœur à la plateforme (`host/request`) à `on_request`, à lui seul.
+///
+/// # Safety
+/// Celle de `tentacle_core_subscribe`. L'appelant ne tient aucun verrou que le
+/// service remplacé attend.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn tentacle_core_serve_host(on_request: Callback, context: *mut c_void) {
+    listen(Role::HostRequests, on_request, context);
+}
+
+fn listen(role: Role, callback: Callback, context: *mut c_void) {
+    let target = Target { callback, context };
+    let key = target.key();
+    let _ = catch_unwind(move || LISTENERS.add(role, Some(key), Box::new(move |json| target.call(json))));
 }

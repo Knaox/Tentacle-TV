@@ -8,11 +8,11 @@ fun interface CoreCallback {
 }
 
 /**
- * Les trois fonctions de la PORTE du moteur Rust, telles que la bibliothèque native les expose
+ * Les fonctions de la PORTE du moteur Rust, telles que la bibliothèque native les expose
  * (`core/crates/tentacle-core-native/src/android.rs`). Le jumeau de `TentacleCoreBridge.h`.
  *
- * ⚠️ Pas la porte des autres modules : celle-là est [TentacleCore], qui n'abonne le moteur
- * qu'une fois, sait désabonner et survit à une bibliothèque absente.
+ * ⚠️ Pas la porte des autres modules : celle-là est [TentacleCore], qui survit à une
+ * bibliothèque absente.
  *
  * ⚠️ Le nom de cette classe, son paquet et ceux de ses méthodes sont cherchés par la machine
  * virtuelle (`Java_com_tentacletv_core_TentacleCoreBridge_*`) : ils ne se renomment qu'avec le Rust.
@@ -28,6 +28,19 @@ internal object TentacleCoreBridge {
   /** `callback` reçoit la réponse, une fois — toujours, même en cas de refus. */
   @JvmStatic external fun dispatch(intentJson: String, callback: CoreCallback)
 
-  /** `listener` reçoit chaque évènement, tant que le processus vit. */
-  @JvmStatic external fun subscribe(listener: CoreCallback)
+  /** `listener` reçoit chaque évènement, jusqu'à [unsubscribe] du numéro rendu. */
+  @JvmStatic external fun subscribe(listener: CoreCallback): Long
+
+  /**
+   * `service` reçoit SEUL les demandes du moteur à la plateforme (`host/request`), et répond à
+   * chacune par l'intention `host/response`. Un service à la fois : le nouveau remplace l'ancien.
+   */
+  @JvmStatic external fun serveHost(service: CoreCallback): Long
+
+  /**
+   * Au retour, l'écouteur ou le service de ce numéro n'est pas en cours d'appel et ne sera plus
+   * appelé ; depuis lui-même, l'appel en cours est le dernier. Ne pas l'appeler en tenant un verrou
+   * qu'il attend. Un numéro déjà rendu est sans effet.
+   */
+  @JvmStatic external fun unsubscribe(listenerId: Long)
 }

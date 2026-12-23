@@ -38,6 +38,7 @@ Native ni JavaScript.
 | Démarrer | `TentacleCore.shared.start(configJson:) -> Int32` | `TentacleCore.start(context, configJson): Int` |
 | Demander | `TentacleCore.shared.dispatch(_:reply:)` | `TentacleCore.dispatch(intentJson, reply)` |
 | Écouter | `TentacleCore.shared.addListener(_:) -> TentacleCoreSubscription` | `TentacleCore.addListener(listener): AutoCloseable` |
+| Écouter un domaine | `TentacleCore.shared.addListener(domain: "offline") { … }` | `TentacleCore.addListener("offline") { … }` |
 | Se taire | `subscription.cancel()` (ou ne plus la garder) | `subscription.close()` |
 | Le coffre | `TentacleVault.get/set/remove` | `TentacleVault.get/set/remove(context, …)` |
 
@@ -46,11 +47,24 @@ Native ni JavaScript.
   jamais sur le fil principal. Codes : 1 configuration, 2 base, 3 fil du moteur (`tentacle_core.h`), et
   4 sur Android, bibliothèque absente du paquet.
 - Réponses et évènements arrivent sur **le fil du moteur** : rendre la main vite, ne rien y attendre du moteur.
-- Le moteur n'est abonné qu'une fois ; `TentacleCore` répartit. Un rechargement du JavaScript rend son
-  écoute et en reprend une : rien ne s'empile.
-- ⚠️ Le domaine `host` (les demandes du moteur à la plateforme) porte des jetons : ces messages ne se
-  journalisent jamais. **Une seule partie doit y répondre** : aujourd'hui le JavaScript
-  (`packages/core/src/hostServices.ts`).
+- Se taire est une **barrière** : au retour, l'écoute n'est pas en cours d'appel et ne le sera plus. Ne pas
+  le faire en tenant un verrou qu'elle attend. Un rechargement du JavaScript rend son écoute et en
+  reprend une : rien ne s'empile.
+- L'identité n'est connue qu'une fois donnée par l'app (`setDevice`, avant `start`) : un module qui
+  démarrerait le moteur sans le JavaScript n'en a pas encore.
+
+## Les demandes du moteur à la plateforme
+
+Le moteur demande à l'app ce qu'il ne sait pas faire (`host/request`, délai de dix secondes). Une seule
+partie répond à chacune, et c'est `TentacleHost` (Swift, Kotlin) qui le décide ; aucune écoute ne les voit.
+
+| Demande | Qui répond |
+|---|---|
+| Coffre (`vault*`), tri de texte (`collate`) | le natif |
+| Identité (`deviceInfo`) | le natif, d'après ce que l'app a donné |
+| Stockage (`storage*`, les clés `tentacle_*`) | le JavaScript (`packages/core/src/hostServices.ts`), relayé par `TentacleHost`. JavaScript absent : refus immédiat |
+
+⚠️ Ces messages portent des jetons : ils ne se journalisent jamais.
 
 `TentacleCoreBridge` (Objective-C et Kotlin) n'est que la liaison C et JNI : on ne l'appelle pas d'ailleurs.
 Son nom Kotlin est cherché par la bibliothèque (`core/crates/tentacle-core-native/src/android.rs`).

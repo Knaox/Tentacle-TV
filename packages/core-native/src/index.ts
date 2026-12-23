@@ -8,12 +8,24 @@
 import { createCoreDoor, type CoreDoor, type CoreHabit, type HostServices } from "@tentacle-tv/core";
 import { coreModule } from "./nativeModules";
 
-/** L'habit natif ; `null` si ce binaire ne porte pas le moteur. */
-export function nativeCoreHabit(): CoreHabit | null {
+/**
+ * L'habit natif ; `null` si ce binaire ne porte pas le moteur.
+ *
+ * Les demandes du moteur à la plateforme sont servies en NATIF (`TentacleHost`, Swift et Kotlin) :
+ * coffre, tri de texte, identité. De `services`, il ne prend que l'identité, donnée une fois AVANT le
+ * démarrage ; seul le stockage revient encore jusqu'à la porte.
+ */
+export function nativeCoreHabit(services?: HostServices): CoreHabit | null {
   const native = coreModule();
   if (!native) return null;
   return {
-    start: (configJson) => native.start(configJson),
+    start: async (configJson) => {
+      if (services) {
+        const { device } = services;
+        native.setDevice(JSON.stringify(typeof device === "function" ? await device() : device));
+      }
+      return native.start(configJson);
+    },
     dispatch: (intentJson) => native.dispatch(intentJson),
     subscribe: (listener) => {
       native.addListener("TentacleCoreEvent", ({ json }) => listener(json));
@@ -31,7 +43,7 @@ let door: CoreDoor | null | undefined;
  */
 export function nativeCoreDoor(services?: HostServices): CoreDoor | null {
   if (door === undefined) {
-    const habit = nativeCoreHabit();
+    const habit = nativeCoreHabit(services);
     door = habit ? createCoreDoor(habit, services) : null;
   }
   return door;
