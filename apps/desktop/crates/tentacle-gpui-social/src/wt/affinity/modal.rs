@@ -115,7 +115,7 @@ pub fn notice(view: &WtAffinityView) -> AnyElement {
         .as_ref()
         .and_then(|id| view.members.iter().find(|member| &member.user_id == id));
     let lead = match member {
-        Some(member) => rows::avatar(&member.face, "", 20.0).into_any_element(),
+        Some(member) => rows::portrait(&member.face, 20.0, None).into_any_element(),
         None => div()
             .size(px(24.0))
             .flex()

@@ -27,7 +27,7 @@ use tentacle_client::{
 use tentacle_gpui_kit::components::toast;
 use tentacle_gpui_kit::{engine, layers, route};
 
-pub(crate) use entry::{panel_entry, room_entry};
+pub(crate) use entry::hall_entry;
 
 pub struct Affinity {
     view: Option<WtAffinityView>,
@@ -125,7 +125,7 @@ impl Affinity {
                 }
                 affinity.set_view((**view).clone(), cx);
             }
-            Event::WatchTogether(WatchTogetherEvent::AffinityDeckOpened) => super::room::close_if_open(cx),
+            Event::WatchTogether(WatchTogetherEvent::AffinityDeckOpened) => super::invite_sheet::close_if_open(cx),
             _ => {}
         }));
         self.ask(WtAffinityIntent::View, cx);

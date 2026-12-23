@@ -11,10 +11,10 @@ use gpui::{
     Animation, AnimationExt, AnyElement, App, BoxShadow, Div, FontWeight, InteractiveElement, IntoElement,
     ParentElement, Rgba, SharedString, Styled, Window, div, img, prelude::FluentBuilder, px, size,
 };
-use tentacle_client::WtAvatarFace;
 use tentacle_gpui_kit::images::{AnimatedStatus, animated};
 use tentacle_gpui_kit::{Icon, device, icon, t, theme};
 
+use super::super::{face_of, rows::portrait};
 use super::place::Anchor;
 use super::rules::{self, Body, Bubble};
 
@@ -127,7 +127,7 @@ fn row(bubble: &Bubble, ink: &Ink, reduced: bool, window: &mut Window, cx: &mut 
         .items_start()
         .gap(px(8.0))
         .children(tentacle_gpui_kit::bench::probe(format!("wt-bubble.{}", bubble.id)))
-        .child(avatar(bubble))
+        .child(avatar(bubble, cx))
         .child(
             // Opaque : posée sur la vidéo, un flou se paierait à chaque image.
             div()
@@ -136,8 +136,8 @@ fn row(bubble: &Bubble, ink: &Ink, reduced: bool, window: &mut Window, cx: &mut 
                 .pt(px(6.0))
                 .px(px(12.0))
                 .pb(px(7.0))
-                .rounded(px(18.0))
-                .rounded_tl(px(6.0))
+                .rounded(px(16.0))
+                .rounded_tl(px(5.0))
                 .bg(ink.capsule)
                 .shadow(ink.edge.clone())
                 .child(
@@ -154,16 +154,16 @@ fn row(bubble: &Bubble, ink: &Ink, reduced: bool, window: &mut Window, cx: &mut 
 
 fn text_line(text: String, ink: &Ink) -> Div {
     div()
-        .text_size(px(14.0))
-        .line_height(px(18.9))
+        .text_size(px(15.0))
+        .line_height(px(21.0))
         .text_color(ink.fg)
         .child(text)
 }
 
-/// L'avatar (24) : l'initiale sur la couleur du nom ; l'administration, son insigne.
-fn avatar(bubble: &Bubble) -> Div {
+/// L'avatar : la photo du membre ou son initiale ; l'administration, son insigne.
+fn avatar(bubble: &Bubble, cx: &App) -> Div {
     let round = div()
-        .size(px(24.0))
+        .size(px(28.0))
         .flex_none()
         .flex()
         .items_center()
@@ -176,14 +176,7 @@ fn avatar(bubble: &Bubble) -> Div {
             theme::hex_alpha(0xFFFFFF, 1.0),
         ));
     }
-    let face = WtAvatarFace::of(&bubble.username);
-    let color = u32::from_str_radix(face.color.trim_start_matches('#'), 16).unwrap_or(0x7C3AED);
-    round
-        .bg(theme::hex_alpha(color, 1.0))
-        .text_size(px(10.0))
-        .font_weight(FontWeight::SEMIBOLD)
-        .text_color(theme::hex_alpha(0xFFFFFF, 1.0))
-        .child(face.initial)
+    portrait(&face_of(&bubble.user_id, &bubble.username, cx), 28.0, None)
 }
 
 /// L'emoji en grand ; au-delà d'un, son « ×n » — l'ensemble pulse (1,3 → 1) à chaque réaction de plus.

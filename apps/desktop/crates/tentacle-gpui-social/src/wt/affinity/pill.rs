@@ -50,28 +50,13 @@ impl Render for Pill {
         let above_playback = crate::wt::group_playback_shown(cx);
         let affinity = self.affinity.clone();
         let dismiss = self.affinity.clone();
-        let body = div()
-            .occlude()
-            .relative()
+        let body = crate::wt::notices::capsule("affinity-pill-plate")
             .children(bench::probe("affinity.pill"))
-            .max_w(px(640.0))
-            .flex()
-            .items_center()
-            .gap(px(10.0))
-            .pl(px(16.0))
-            .pr(px(8.0))
-            .py(px(8.0))
-            .rounded(theme::RADIUS_PILL)
-            .bg(p.surface_3)
-            .shadow(theme::shadow_dropdown())
-            .text_color(p.text_primary)
-            .text_size(px(14.0))
-            .font_weight(theme::WEIGHT_MEDIUM)
             .child(icon(Icon::HandHeartFill, px(16.0), p.accent))
             .child(div().min_w_0().truncate().child(text))
             .child(
                 Button::new("affinity-pill-join", t!("watchTogether:affinityJoin"))
-                    .variant(ButtonVariant::Solid)
+                    .variant(ButtonVariant::Play)
                     .size(ButtonSize::Small)
                     .on_click(move |_, _, cx: &mut App| {
                         affinity.update(cx, |affinity, cx| {

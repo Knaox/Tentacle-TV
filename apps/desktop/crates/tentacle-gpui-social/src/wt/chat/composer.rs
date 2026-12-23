@@ -21,16 +21,7 @@ impl Chat {
         draft: &gpui::Entity<InputState>,
         cx: &mut Context<Self>,
     ) -> Div {
-        let mut reactions = div()
-            .flex_none()
-            .flex()
-            .items_center()
-            .justify_center()
-            .gap(px(2.0))
-            .py(px(6.0))
-            .px(px(8.0))
-            .border_t_1()
-            .border_color(skin.line);
+        let mut reactions = div().flex_none().flex().items_center().gap(px(2.0)).py(px(6.0));
         for (index, emoji) in view.quick_reactions.iter().enumerate() {
             let emoji = (*emoji).to_owned();
             let fill = skin.fill_hover;
@@ -53,9 +44,7 @@ impl Chat {
                     })),
             );
         }
-        reactions = reactions
-            .child(div().w(px(1.0)).h(px(20.0)).mx(px(4.0)).bg(skin.line))
-            .child(self.picker_button(skin, cx));
+        reactions = reactions.child(div().flex_1()).child(self.picker_button(skin, cx));
         let typed = !draft.read(cx).value().trim().is_empty();
         // `WT_CHAT_MAX_LENGTH` (500) ; le compte paraît à 40 de la limite (`COUNT_FROM`).
         let remaining = 500_i64 - draft.read(cx).value().chars().count() as i64;
@@ -74,28 +63,32 @@ impl Chat {
         let send = div()
             .id("wt-chat-send")
             .title(t!("watchTogether:chatSend"))
-            .size(px(40.0))
+            .children(tentacle_gpui_kit::bench::probe("wt-chat-send"))
+            .size(px(44.0))
             .flex_none()
             .flex()
             .items_center()
             .justify_center()
             .rounded(theme::RADIUS_PILL)
-            .bg(if typed { skin.solid } else { skin.fill })
+            .map(|send| {
+                if typed {
+                    send.bg(skin.mine_fill())
+                } else {
+                    send.bg(skin.fill)
+                }
+            })
             .when(typed, |send| send.cursor_pointer())
             .child(icon(
                 Icon::PaperPlaneRightFill,
                 px(18.0),
-                if typed { skin.solid_fg } else { skin.fg3 },
+                if typed { skin.mine_ink() } else { skin.fg3 },
             ))
             .on_click(cx.listener(|chat, _, window, cx| chat.submit(window, cx)));
         div().flex_none().flex().flex_col().child(reactions).child(
             div()
                 .flex()
                 .items_center()
-                .gap(px(8.0))
-                .p(px(8.0))
-                .border_t_1()
-                .border_color(skin.line)
+                .gap(px(10.0))
                 .child(
                     div()
                         .relative()

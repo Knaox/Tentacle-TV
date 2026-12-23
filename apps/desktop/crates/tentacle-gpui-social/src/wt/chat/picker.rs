@@ -151,7 +151,7 @@ impl Chat {
                     })),
             );
         let body = if self.picker_gifs {
-            let width = f32::from(self.place.size.width);
+            let width = self.room;
             vec![self.gif_tab(skin, width, window, cx)]
         } else {
             vec![
@@ -174,13 +174,13 @@ impl Chat {
                 .left_0()
                 .right_0()
                 .bottom_0()
-                .h(px(248.0))
+                .h(px(256.0))
                 .flex()
                 .flex_col()
                 .occlude()
-                .bg(skin.surface)
-                .border_t_1()
-                .border_color(skin.line)
+                .rounded(px(16.0))
+                .bg(gpui::Rgba { a: 1.0, ..skin.surface })
+                .shadow(skin.edge())
                 .child(head)
                 .children(body),
         )
