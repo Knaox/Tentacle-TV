@@ -9,7 +9,7 @@ use tentacle_client::PlayerOverlay;
 use tentacle_gpui_kit::t;
 
 use super::PlayerStage;
-use crate::chrome::overlay::pill_slot;
+use crate::chrome::overlay::float_slot;
 use crate::chrome::still_watching::{button, card};
 use crate::session::still_watching::StillWatchingShown;
 
@@ -48,19 +48,19 @@ impl PlayerStage {
                 // Le décompte coule : la barre et la phrase se redessinent.
                 window.request_animation_frame();
                 vec![
-                    button("continue", t!("player:stillWatching.continue").into(), true, window, cx).on_click(
+                    button("continue", t!("player:stillWatching.continue").into(), true).on_click(
                         cx.listener(|stage, _, _, cx| stage.with_still(cx, |still, cx| still.keep_watching(cx))),
                     ),
-                    button("pause", t!("player:stillWatching.pause").into(), false, window, cx)
+                    button("pause", t!("player:stillWatching.pause").into(), false)
                         .on_click(cx.listener(|stage, _, _, cx| stage.with_still(cx, |still, cx| still.pause_now(cx)))),
                 ]
             }
             StillWatchingShown::Paused => vec![
-                button("resume", t!("player:stillWatching.resume").into(), true, window, cx)
+                button("resume", t!("player:stillWatching.resume").into(), true)
                     .on_click(cx.listener(|stage, _, _, cx| stage.with_still(cx, |still, cx| still.resume(cx)))),
             ],
         };
-        Some(pill_slot(lift).child(card(shown, buttons)).into_any_element())
+        Some(float_slot(lift).child(card(shown, buttons)).into_any_element())
     }
 
     fn with_still(

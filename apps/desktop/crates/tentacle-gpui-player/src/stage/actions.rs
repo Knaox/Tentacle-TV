@@ -4,6 +4,7 @@
 use std::time::{Duration, Instant};
 
 use gpui::{Context, Window};
+use tentacle_gpui_kit::bar::{self, BarAction};
 use tentacle_gpui_kit::route;
 
 use super::PlayerStage;
@@ -47,7 +48,7 @@ impl PlayerStage {
         }
         // Un geste dans le chat de Watch Together compte comme un geste sur l'image, et sa saisie
         // focalisée ou son sélecteur ouvert retiennent les commandes (`playback::controls_hide_wait`).
-        if let Some(wait) = tentacle_gpui_kit::playback::controls_hide_wait(self.last_activity, HIDE_AFTER) {
+        if let Some(wait) = tentacle_gpui_kit::playback::controls_hide_wait(self.last_activity, hide_after()) {
             return Some(wait);
         }
         let now = Instant::now();
@@ -168,11 +169,12 @@ impl PlayerStage {
         }
     }
 
-    /// Ouvre ou ferme un menu ; un seul à la fois.
-    pub(crate) fn toggle_panel(&mut self, panel: Panel, cx: &mut Context<Self>) {
+    /// Ouvre ou ferme un panneau ; un seul à la fois, la discussion du groupe comprise.
+    pub(crate) fn toggle_panel(&mut self, panel: Panel, window: &mut Window, cx: &mut Context<Self>) {
         self.chrome.panel = if self.chrome.panel == Some(panel) {
             None
         } else {
+            close_chat(window, cx);
             Some(panel)
         };
         cx.notify();
@@ -228,6 +230,19 @@ impl PlayerStage {
         });
         cx.notify();
     }
+}
+
+/// Le délai avant que les commandes s'effacent. Banc : `TENTACLE_BENCH_HIDE_MS` le raccourcit (cent
+/// allers-retours se mesurent en deux minutes).
+fn hide_after() -> Duration {
+    let bench = crate::hooks::bench_var("TENTACLE_BENCH_HIDE_MS");
+    let bench = bench.and_then(|value| value.to_str().and_then(|text| text.parse().ok()));
+    bench.map_or(HIDE_AFTER, Duration::from_millis)
+}
+
+/// Ferme la discussion du groupe si elle est ouverte ; rend vrai si elle l'était.
+pub(super) fn close_chat(window: &mut Window, cx: &mut gpui::App) -> bool {
+    bar::is_open(BarAction::GroupChat, cx) && bar::run(BarAction::GroupChat, None, window, cx)
 }
 
 /// La cible d'un saut relatif. Un saut encore EN VOL sert de départ (la position publiée date d'avant

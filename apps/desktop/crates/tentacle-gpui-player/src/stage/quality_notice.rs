@@ -12,6 +12,7 @@ use tentacle_gpui_kit::components::{NoticeCard, NoticeCountdown, NoticeSeverity,
 use tentacle_gpui_kit::{Icon, i18n, t};
 
 use super::PlayerStage;
+use crate::chrome::tokens::{ROUND, head_top};
 use crate::session::auto_quality::drop_notice;
 
 /// L'avis à l'écran.
@@ -137,7 +138,7 @@ impl PlayerStage {
         Some(
             div()
                 .absolute()
-                .top(px(80.0))
+                .top(head_top(window) + ROUND + px(18.0))
                 .left_0()
                 .right_0()
                 .px(px(16.0))

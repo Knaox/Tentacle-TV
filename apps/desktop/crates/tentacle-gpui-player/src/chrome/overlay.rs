@@ -1,109 +1,99 @@
-//! Ce que la COQUILLE DE LECTURE montre (`PlaybackOverlay.tsx`) : la pilule d'un passage
-//! (`overlayPill.tsx` — « Passer l'intro dans 3 s », sa jauge de décompte, la croix) et la PLACE de
-//! la carte de l'épisode suivant (son dessin est au kit, `playback::up_next_card`, que Réglages ›
-//! Lecture montre aussi en aperçu).
+//! Ce que la COQUILLE DE LECTURE pose sur la vidéo : la pilule d'un passage (« Passer l'intro dans
+//! 3 s », sa jauge de décompte, la croix) et la PLACE de la carte de l'épisode suivant (son dessin est
+//! au kit, `playback::up_next_card`, que Réglages › Lecture montre aussi en aperçu).
 //!
-//! Sous la référence au verre allumé la pilule est en verre NATIF ; ici son habit sans verre :
-//! l'ivoire (#F4F2EE) et l'encre (#131315) de la même feuille, en dur dans les deux thèmes (posée
-//! sur la vidéo).
+//! Blanche, parce que c'est le geste qu'on attend à cet instant ; au-dessus du pied quand les
+//! commandes sont là, au bord sinon.
 
 use gpui::{
-    Div, InteractiveElement, ParentElement, SharedString, Stateful, StatefulInteractiveElement, Styled, div, px,
+    Div, InteractiveElement, IntoElement, ParentElement, SharedString, Stateful, StatefulInteractiveElement, Styled,
+    div, px,
 };
-use tentacle_gpui_kit::playback::{INK, IVORY, countdown_fill};
-use tentacle_gpui_kit::theme::{self, ShadowLayer, WEIGHT_BOLD, hex, hex_alpha};
-use tentacle_gpui_kit::{Icon, bench, components, icon, t};
+use tentacle_gpui_kit::playback::countdown_fill;
+use tentacle_gpui_kit::theme::{self, WEIGHT_650, hex_alpha};
+use tentacle_gpui_kit::{Icon, bench, icon, t};
 
-use super::tokens::{INLINE, tabular_nums};
+use super::tip::tip;
+use super::tokens::{FLOAT_BOTTOM, INLINE, fg, on_white, tabular_nums, white_hover};
 
-/// La pilule : `bottom: 40px`, remontée de 64 px quand les commandes sont là.
-pub const PILL_BOTTOM: f32 = 40.0;
-pub const PILL_LIFT: f32 = 64.0;
-/// La carte : `sm:bottom-6 sm:right-6`, remontée de 80 px quand les commandes sont là.
-pub const CARD_BOTTOM: f32 = 24.0;
-pub const CARD_LIFT: f32 = 80.0;
-
-/// La pilule d'un passage ou de la suite : l'action (`min-h-11 px-6 text-sm font-bold`), sa jauge,
-/// puis — si elle se masque — un filet et la croix (44 px). Les gestes se posent sur ce qu'elle rend.
+/// La pilule : l'action et son icône, sa jauge, puis — si elle se masque — un filet et la croix. Les
+/// gestes se posent sur ce qu'elle rend.
 pub fn pill(
     label: impl Into<SharedString>,
     elapsed: Option<f32>,
     action: Stateful<Div>,
     close: Option<Stateful<Div>>,
 ) -> Div {
+    let glyph = |which: Icon, size: f32| icon(which, px(size), on_white()).relative();
     let action = action
         .relative()
-        .min_h(px(44.0))
-        .px(px(24.0))
+        .h(px(44.0))
+        .pl(px(20.0))
+        .pr(px(if close.is_some() { 16.0 } else { 20.0 }))
         .flex()
         .items_center()
+        .gap(px(9.0))
         .cursor_pointer()
         .rounded_l(theme::RADIUS_PILL)
-        .hover(|style| style.bg(hex_alpha(0x000000, 0.07)))
+        .hover(|style| style.bg(white_hover()))
         .children(countdown_fill(elapsed))
         .child(
             div()
                 .relative()
-                .text_size(px(14.0))
+                .text_size(px(15.0))
                 .line_height(px(20.0))
-                .font_weight(WEIGHT_BOLD)
+                .font_weight(WEIGHT_650)
                 .font_features(tabular_nums())
-                .text_color(hex(INK))
+                .text_color(on_white())
                 .child(label.into()),
         )
+        .child(glyph(Icon::SkipForwardFill, 18.0))
         .children(bench::probe("player.skip"));
-    let mut pill = div()
+    let action = if close.is_some() {
+        action
+    } else {
+        action.rounded(theme::RADIUS_PILL)
+    };
+    div()
         .flex()
         .items_stretch()
         .overflow_hidden()
         .rounded(theme::RADIUS_PILL)
-        .bg(hex(IVORY))
-        // `ring-1 ring-black/15`.
-        .shadow(theme::box_shadow(&[ShadowLayer {
-            x: 0.0,
-            y: 0.0,
-            blur: 0.0,
-            spread: 1.0,
-            color: hex_alpha(0x000000, 0.15),
-            inset: false,
-        }]))
+        .bg(fg())
         .occlude()
-        .child(action);
-    if let Some(close) = close {
-        pill = pill
-            // `my-3 w-px bg-black/10`.
-            .child(div().flex_none().w(px(1.0)).my(px(12.0)).bg(hex_alpha(0x000000, 0.1)))
-            .child(
-                close
-                    .relative()
-                    .flex_none()
-                    .size(px(44.0))
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .cursor_pointer()
-                    .child(icon(Icon::X, px(16.0), hex_alpha(0x000000, 0.55)))
-                    .children(bench::probe("player.skip-dismiss"))
-                    .tooltip(components::tip(t!("player:dismiss"))),
-            );
-    }
-    pill
+        .child(action)
+        .children(close.is_some().then(|| {
+            div()
+                .flex_none()
+                .w(px(1.0))
+                .my(px(12.0))
+                .bg(hex_alpha(0x000000, 0.14))
+                .into_any_element()
+        }))
+        .children(close.map(|close| {
+            close
+                .relative()
+                .flex_none()
+                .size(px(44.0))
+                .flex()
+                .items_center()
+                .justify_center()
+                .cursor_pointer()
+                .rounded_r(theme::RADIUS_PILL)
+                .hover(|style| style.bg(white_hover()))
+                .child(icon(Icon::X, px(16.0), hex_alpha(0x000000, 0.62)))
+                .children(bench::probe("player.skip-dismiss"))
+                .tooltip(tip(t!("player:dismiss")))
+        }))
 }
 
-/// La place de la pilule : à droite, au pied ; remontée au-dessus des commandes quand elles sont là.
-pub fn pill_slot(lift: f32) -> Div {
+/// Ce qui flotte à droite : au-dessus du pied (`lift` 1), au bord quand les commandes sont parties (0).
+pub fn float_slot(lift: f32) -> Div {
+    let edge = f32::from(INLINE);
     div()
         .absolute()
         .right(INLINE)
-        .bottom(px(PILL_BOTTOM + PILL_LIFT * lift))
-}
-
-/// La place de la carte : en bas à droite ; remontée au-dessus des commandes quand elles sont là.
-pub fn card_slot(lift: f32) -> Div {
-    div()
-        .absolute()
-        .right(px(24.0))
-        .bottom(px(CARD_BOTTOM + CARD_LIFT * lift))
+        .bottom(px(edge + (FLOAT_BOTTOM - edge) * lift))
 }
 
 /// Le temps écoulé d'un décompte, de 0 à 1 : il reste `seconds` sur `total_ms`.

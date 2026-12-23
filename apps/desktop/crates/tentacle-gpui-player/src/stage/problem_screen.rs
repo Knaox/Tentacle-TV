@@ -106,6 +106,7 @@ impl PlayerStage {
         &mut self,
         view: &View,
         session: &Entity<WatchSession>,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
         if self.problem.media_missing {
@@ -115,24 +116,24 @@ impl PlayerStage {
             let back = div()
                 .id("player-media-missing-back")
                 .on_click(cx.listener(|stage, _, _, cx| stage.leave(cx)));
-            return Some(media_missing(retry, back).into_any_element());
+            return Some(media_missing(self.film.picture.clone(), retry, back, window).into_any_element());
         }
         if self.outage.silenced || self.outage.view.is_some_and(|view| view.suppress_errors) {
             return None;
         }
         if let Some(model) = self.problem_model(cx) {
-            return Some(self.problem_screen_layer(model, view, session, cx));
+            return Some(self.problem_screen_layer(model, session, window, cx));
         }
         self.problem
             .diagnosing
-            .then(|| self.loading_layer(view, session, cx).into_any_element())
+            .then(|| self.loading_layer(view, session, window, cx).into_any_element())
     }
 
     fn problem_screen_layer(
         &mut self,
         model: ProblemModel,
-        view: &View,
         session: &Entity<WatchSession>,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let values = model_values(&model);
@@ -152,9 +153,7 @@ impl PlayerStage {
         let copied = self.problem.copied.is_some_and(|at| at.elapsed() < COPIED);
         let open = self.problem.details_open;
         let screen = ProblemScreen {
-            poster: watch
-                .and_then(|watch| watch.poster_url.clone())
-                .or_else(|| self.arrived.image.clone()),
+            poster: self.film.picture.clone(),
             title: watch
                 .map(|watch| SharedString::from(watch.title.clone()))
                 .or_else(|| self.arrived.title.clone()),
@@ -187,10 +186,7 @@ impl PlayerStage {
             .collect();
         let copy_model = model.clone();
         let gestures = ProblemGestures {
-            back: div()
-                .id("player-problem-back")
-                .on_click(cx.listener(|stage, _, _, cx| stage.leave(cx))),
-            back_label: i18n::tr("player:back").into(),
+            back: self.back_corner(window, cx),
             actions,
             toggle: div()
                 .id("player-problem-toggle")
@@ -211,6 +207,6 @@ impl PlayerStage {
                     .detach();
                 })),
         };
-        problem_screen(screen, gestures, view.size).into_any_element()
+        problem_screen(screen, gestures, window).into_any_element()
     }
 }

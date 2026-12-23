@@ -1,280 +1,180 @@
-//! Le panneau « ÉPISODES » (`EpisodeSelectorPanel.tsx`, `.pl-panel--episodes`) : 416 px, haut
-//! d'au plus 65 % de la fenêtre ; l'en-tête, les saisons en onglets (`.season-tab`, ton sombre),
-//! puis les épisodes de la saison montrée — vignette 16:9, code, titre, durée ; celui qu'on
-//! regarde est marqué.
+//! Le panneau « ÉPISODES » : le style des autres, 416 de large. L'intertitre, les saisons en puces, puis
+//! les épisodes de la saison montrée — la vignette et sa reprise en RUBAN, le numéro, le titre, la
+//! durée ; celui qu'on regarde porte la couleur vive du film.
 
 use std::sync::Arc;
 
 use gpui::{
     App, Div, ElementId, InteractiveElement, ParentElement, Pixels, Rgba, SharedString, Stateful,
-    StatefulInteractiveElement, Styled, Window, div, px, relative, size,
+    StatefulInteractiveElement, Styled, Window, div, px, size,
 };
 use tentacle_client::{PlaybackEpisodesRow, PlaybackEpisodesSeason};
-use tentacle_gpui_kit::glass::GlassSurface;
 use tentacle_gpui_kit::images::{ImageBox, Placeholder, image_id};
-use tentacle_gpui_kit::theme::{self, WEIGHT_BOLD, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD, hex, hex_alpha};
+use tentacle_gpui_kit::ribbon::{Ribbon, RibbonLook, RibbonSource};
+use tentacle_gpui_kit::theme::{self, WEIGHT_650, WEIGHT_SEMIBOLD, hex, hex_alpha};
 use tentacle_gpui_kit::{Icon, bench, icon, motion};
 
-use super::panel::panel_bottom;
-use super::season_strip::{selected_layer, tab_layer};
-use super::tokens::INLINE;
+use super::tokens::{HOVER, PANEL_PAD, WEIGHT_550, fg, fg_2, fg_3, ink, on_white, tabular_nums, veil, vivid};
 
-/// `.pl-panel--episodes` : `width: 26rem`.
 pub const WIDTH: Pixels = px(416.0);
+const THUMB: (f32, f32) = (120.0, 67.5);
+const THUMB_RADIUS: Pixels = px(9.0);
 
-/// Le cadre du panneau : `.ui-menu` sans marge intérieure (`!p-0`), `max-height: 65vh`.
-pub fn frame(window_height: Pixels) -> GlassSurface {
-    // Sur la vidéo, un verre SOMBRE quel que soit le thème (la référence : `.pl-panel`).
-    super::panel::dark_menu()
-        .p(px(0.0))
-        .absolute()
-        .right(INLINE)
-        .bottom(panel_bottom())
-        .w(WIDTH)
-        .max_h(window_height * 0.65)
-        .overflow_hidden()
-        .occlude()
-}
-
-/// Un onglet de saison (`.season-tab`, `[data-tone="dark"]`) : 34 px, 13 px ; choisi : ivoire
-/// (#F4F2EE) et encre (#131315), 600 ; sinon l'encre à 0,86 et le texte secondaire, 500. Le point
-/// dit la saison de l'épisode en lecture.
-/// Les teintes du panneau : verre allumé, celles de `playerGlassPanels.css` (pastilles au noir, la
-/// saison affichée à l'accent de marque, encre blanche) ; sinon `[data-tone="dark"]` de
-/// `seasonTabs.css` et les remplissages du thème sombre.
-struct Tones {
-    tab: Rgba,
-    tab_hover: Rgba,
-    tab_on: Rgba,
-    tab_on_fg: Rgba,
-    row_hover: Rgba,
-    row_current: Rgba,
-}
-
-fn tones() -> Tones {
-    let p = super::panel::menu_palette();
-    if super::panel::glass_on() {
-        Tones {
-            tab: hex_alpha(0x000000, 0.22),
-            tab_hover: hex_alpha(0x000000, 0.3),
-            tab_on: theme::palette().brand_dark,
-            tab_on_fg: hex(0xFFFFFF),
-            row_hover: hex_alpha(0x000000, 0.16),
-            row_current: hex_alpha(0x000000, 0.22),
-        }
-    } else {
-        Tones {
-            tab: hex_alpha(0x131315, 0.86),
-            tab_hover: p.fill_medium,
-            tab_on: hex(0xF4F2EE),
-            tab_on_fg: hex(0x131315),
-            row_hover: p.fill_subtle,
-            row_current: p.fill_soft,
-        }
-    }
-}
-
-/// Un onglet de saison. Survol : le voile (`::after`) en fondu de 160 ms (`ease`) ; la saison
-/// choisie : sa couche (`::before`) et son encre en fondu, le voile retiré.
-pub fn season_tab(season: &PlaybackEpisodesSeason, window: &mut Window, cx: &mut App) -> Stateful<Div> {
-    let (p, t) = (super::panel::menu_palette(), tones());
+/// Une saison (`.chip`) : un voile ; affichée, elle s'inverse. Le point dit celle de l'épisode en cours.
+pub fn season_chip(season: &PlaybackEpisodesSeason, window: &mut Window, cx: &mut App) -> Stateful<Div> {
     let id = ElementId::Name(format!("player-season-{}", season.id).into());
     let key = |scope: &'static str| ElementId::NamedChild(Arc::new(id.clone()), scope.into());
-    let (hover, track) = motion::hover(
-        key("hover"),
-        (theme::DURATION_HOVER, theme::DURATION_HOVER),
-        theme::ease_css(),
-        window,
-        cx,
-    );
-    let on = motion::transition(
-        key("on"),
-        season.selected,
-        theme::DURATION_HOVER,
-        theme::ease_css(),
-        window,
-        cx,
-    );
-    let mut tab = div()
+    let (hover, track) = motion::hover(key("hover"), (HOVER, HOVER), theme::ease_css(), window, cx);
+    let on = motion::transition(key("on"), season.selected, HOVER, theme::ease_css(), window, cx);
+    let rest = motion::mix_rgba(veil(), hex_alpha(0xFFFFFF, 0.2), hover);
+    let dot = if season.selected { on_white() } else { vivid() };
+    div()
         .id(id)
         .relative()
         .flex_none()
-        .min_h(px(34.0))
+        .h(px(34.0))
         .px(px(14.0))
         .flex()
         .items_center()
         .gap(px(8.0))
         .rounded(theme::RADIUS_PILL)
         .cursor_pointer()
-        .text_size(px(13.0))
-        .line_height(px(13.0))
-        .children(bench::probe(format!("season.{}", season.name)))
-        .bg(t.tab)
+        .text_size(px(13.5))
+        .line_height(px(18.0))
+        .font_weight(WEIGHT_SEMIBOLD)
+        .bg(motion::mix_rgba(rest, fg(), on))
+        .text_color(motion::mix_rgba(fg_2(), on_white(), on))
         .on_hover(track)
-        .child(tab_layer(t.tab_hover, hover * (1.0 - on)))
-        .child(selected_layer(super::panel::glass_on(), t.tab_on, on))
-        .text_color(motion::mix_rgba(p.text_secondary, t.tab_on_fg, on))
-        .font_weight(if season.selected {
-            WEIGHT_SEMIBOLD
-        } else {
-            WEIGHT_MEDIUM
-        });
-    if season.playing {
-        // `.season-tab-dot` : 7 px ; l'encre sur l'onglet choisi, l'accent sinon.
-        let dot = if season.selected { t.tab_on_fg } else { p.accent };
-        tab = tab.child(div().flex_none().size(px(7.0)).rounded(theme::RADIUS_PILL).bg(dot));
-    }
-    tab.child(SharedString::from(season.name.clone()))
+        .children(bench::probe(format!("season.{}", season.name)))
+        .children(
+            season
+                .playing
+                .then(|| div().flex_none().size(px(7.0)).rounded(theme::RADIUS_PILL).bg(dot)),
+        )
+        .child(SharedString::from(season.name.clone()))
 }
 
-/// La liste des épisodes : un filet au-dessus (`border-t border-line-subtle`), 6 px de marge ;
-/// suivie par `handle` (l'épisode en cours s'y centre à l'ouverture).
+/// La liste des épisodes, suivie par `handle` (l'épisode en cours s'y centre à l'ouverture).
 pub fn list(id: &'static str, handle: &gpui::ScrollHandle) -> Stateful<Div> {
+    let side = PANEL_PAD - px(8.0);
     div()
         .id(id)
         .min_h_0()
         .flex_1()
         .flex()
         .flex_col()
-        .p(px(6.0))
-        .border_t_1()
-        .border_color(super::panel::separator())
+        .px(side)
+        .pb(side)
         .overflow_y_scroll()
         .track_scroll(handle)
 }
 
-/// Un message au centre de la liste (aucun épisode, chargement).
+/// Un message à la place de la liste (aucun épisode, chargement).
 pub fn note(text: impl Into<SharedString>) -> Div {
     div()
-        .px(px(12.0))
-        .py(px(32.0))
-        .flex()
-        .justify_center()
-        .text_size(px(14.0))
-        .line_height(px(20.0))
-        .text_color(super::panel::menu_palette().text_quaternary)
+        .px(px(8.0))
+        .py(px(28.0))
+        .text_size(px(15.0))
+        .line_height(px(22.0))
+        .text_color(fg_3())
         .child(text.into())
 }
 
-/// Une ligne d'épisode : vignette 112 × 63 (rayon 6, la jauge de reprise au pied), code (11 / 700,
-/// capitales — à l'accent pour l'épisode en lecture), titre (14 / 500), durée (12 px).
-pub fn episode_row(episode: &PlaybackEpisodesRow, window: &mut Window, cx: &mut App) -> Stateful<Div> {
-    let p = super::panel::menu_palette();
-    let thumb = size(px(112.0), px(63.0));
+/// La vignette : son image, la marque « déjà vu », la reprise en ruban au pied.
+fn picture(episode: &PlaybackEpisodesRow) -> Div {
+    let shape = size(px(THUMB.0), px(THUMB.1));
     let mut picture = div()
         .relative()
         .flex_none()
-        .w(thumb.width)
-        .h(thumb.height)
-        .rounded(px(6.0))
-        .bg(p.surface_2);
+        .w(shape.width)
+        .h(shape.height)
+        .rounded(THUMB_RADIUS)
+        .bg(hex(0x232326));
     if episode.image_url.is_some() {
         picture = picture.child(
             ImageBox::new(
                 image_id(format!("player-episode-{}", episode.item_id)),
                 episode.image_url.clone(),
             )
-            .display_size(thumb)
+            .display_size(shape)
             .placeholder(Placeholder::None)
-            .rounded(px(6.0)),
+            .rounded(THUMB_RADIUS),
         );
     }
     if let Some(percent) = episode.progress_percent.filter(|percent| *percent > 0.0) {
-        // `inset-x-2 bottom-1.5 h-[3px] bg-[rgba(255,255,255,0.24)]`, la part vue au dégradé de jauge.
+        let source = RibbonSource::new(&episode.item_id, episode.image_url.as_deref());
         picture = picture.child(
-            div()
-                .absolute()
-                .left(px(8.0))
-                .right(px(8.0))
-                .bottom(px(6.0))
-                .h(px(3.0))
-                .rounded(theme::RADIUS_PILL)
-                .overflow_hidden()
-                .bg(hex_alpha(0xFFFFFF, 0.24))
-                .child(
-                    div()
-                        .h_full()
-                        .w(relative((percent as f32 / 100.0).clamp(0.0, 1.0)))
-                        .rounded(theme::RADIUS_PILL)
-                        .bg(theme::gauge_gradient()),
-                ),
+            div().absolute().left(px(7.0)).right(px(7.0)).bottom(px(7.0)).child(
+                Ribbon::new(source)
+                    .look(RibbonLook::Thin)
+                    .progress(percent as f32 / 100.0),
+            ),
         );
     }
     if episode.watched {
-        // « Déjà vu » : `right-1 top-1 h-6 px-1.5 rounded-full bg-[rgba(11,11,12,0.72)]`, la coche
-        // de 12 px en `#E58CF0` (le marqueur des cartes, couleurs en dur sur l'image).
         picture = picture.child(
             div()
                 .absolute()
-                .top(px(4.0))
-                .right(px(4.0))
-                .h(px(24.0))
-                .px(px(6.0))
+                .top(px(5.0))
+                .right(px(5.0))
+                .size(px(22.0))
                 .flex()
                 .items_center()
+                .justify_center()
                 .rounded(theme::RADIUS_PILL)
-                .bg(hex_alpha(0x0B0B0C, 0.72))
-                .child(icon(Icon::CheckCircleFill, px(12.0), hex(0xE58CF0))),
+                .bg(ink())
+                .child(icon(Icon::CheckBold, px(12.0), fg())),
         );
     }
-    let mut text = div().min_w_0().flex_1().flex().flex_col().child(
-        div()
-            .truncate()
-            .text_size(px(11.0))
-            .line_height(px(16.5))
-            .font_weight(WEIGHT_BOLD)
-            .text_color(if episode.playing { p.accent } else { p.text_tertiary })
-            .child(SharedString::from(episode.code.to_uppercase())),
-    );
-    text = text.child(
-        div()
-            .truncate()
-            .text_size(px(14.0))
-            .line_height(px(20.0))
-            .font_weight(WEIGHT_MEDIUM)
-            .text_color(p.text_primary)
-            .child(SharedString::from(episode.title.clone())),
-    );
-    if let Some(runtime) = &episode.runtime {
-        text = text.child(
-            div()
-                .mt(px(2.0))
-                .text_size(px(12.0))
-                .line_height(px(16.0))
-                .text_color(p.text_tertiary)
-                .child(SharedString::from(runtime.clone())),
+    picture
+}
+
+/// Une ligne d'épisode.
+pub fn episode_row(episode: &PlaybackEpisodesRow, window: &mut Window, cx: &mut App) -> Stateful<Div> {
+    let id = ElementId::Name(format!("player-episode-{}", episode.item_id).into());
+    let key = ElementId::NamedChild(Arc::new(id.clone()), "hover".into());
+    let (level, track) = motion::hover(key, (HOVER, HOVER), theme::ease_css(), window, cx);
+    // Celui qu'on regarde garde son voile ; les autres le prennent sous le pointeur.
+    let shown = if episode.playing { 1.0 } else { level };
+    let line = |size: f32, height: f32| div().truncate().text_size(px(size)).line_height(px(height));
+    let words = div()
+        .min_w_0()
+        .flex_1()
+        .flex()
+        .flex_col()
+        .child(
+            line(13.0, 18.0)
+                .font_weight(WEIGHT_650)
+                .font_features(tabular_nums())
+                .text_color(if episode.playing { vivid() } else { fg_3() })
+                .child(SharedString::from(episode.code.clone())),
+        )
+        .child(
+            line(15.0, 21.0)
+                .font_weight(WEIGHT_550)
+                .text_color(fg())
+                .child(SharedString::from(episode.title.clone())),
+        )
+        .children(
+            episode
+                .runtime
+                .clone()
+                .map(|runtime| line(13.0, 18.0).text_color(fg_3()).child(SharedString::from(runtime))),
         );
-    }
-    let row_id = ElementId::Name(format!("player-episode-{}", episode.item_id).into());
-    let row = div()
-        .id(row_id.clone())
+    div()
+        .id(id)
         .relative()
         .flex_none()
         .w_full()
         .p(px(8.0))
         .flex()
         .items_center()
-        .gap(px(12.0))
-        .rounded(theme::RADIUS_MD)
+        .gap(px(13.0))
+        .rounded(px(14.0))
         .cursor_pointer()
-        .children(bench::probe(format!("episode.{}", episode.code)))
-        .child(picture)
-        .child(text);
-    // `transition-colors duration-hover` : le fond au survol en 160 ms (courbe de Tailwind) ; celui
-    // qu'on regarde garde le sien (`bg-fill-soft`).
-    let t = tones();
-    if episode.playing {
-        return row.bg(t.row_current);
-    }
-    let key = ElementId::NamedChild(Arc::new(row_id), "hover".into());
-    let tailwind = theme::cubic_bezier(0.4, 0.0, 0.2, 1.0);
-    let (level, track) = motion::hover(
-        key,
-        (theme::DURATION_HOVER, theme::DURATION_HOVER),
-        tailwind,
-        window,
-        cx,
-    );
-    row.bg(motion::mix_rgba(Rgba { a: 0.0, ..t.row_hover }, t.row_hover, level))
+        .bg(motion::mix_rgba(Rgba { a: 0.0, ..veil() }, veil(), shown))
         .on_hover(track)
+        .children(bench::probe(format!("episode.{}", episode.code)))
+        .child(picture(episode))
+        .child(words)
 }

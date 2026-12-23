@@ -17,16 +17,16 @@
 //! la mémoire du processus hors mpv. Sous Linux à l'échelle 2, une planche en 16:9 pesait 59 Mio
 //! (décodée plus grande que sa source : `trickplay.rs`, `decode_factor`).
 use gpui::{Context, Window};
-use tentacle_gpui_kit::images;
+use tentacle_gpui_kit::{images, ribbon};
 
 use super::PlayerStage;
 use super::trickplay::shown;
-use crate::chrome::timeline::sheet_layout;
+use crate::chrome::peek::sheet_layout;
 use crate::session::engine::trickplay_frame;
 use crate::video::mpv::trace;
 
 /// Les pixels des planches gardées, au plus : TROIS planches de 100 cases à leur taille de décodage
-/// (2 560 × 1 440 : 14,7 Mio chacune) — l'instant visé et 16 min de part et d'autre, à une vignette
+/// (2 400 × 1 350 : 12,4 Mio chacune) — l'instant visé et 16 min de part et d'autre, à une vignette
 /// toutes les 10 s.
 const BUDGET: usize = 48 * 1024 * 1024;
 
@@ -50,6 +50,13 @@ impl PlayerStage {
             return;
         }
         if self.chrome.trick_sheets.as_ref().is_none_or(|(kept, _)| *kept != key) {
+            // La grille, dite AVANT qu'une planche se décode : chacune donne alors ses couleurs au ruban.
+            let grid = ribbon::Grid {
+                columns: info.tile_width as u32,
+                rows: info.tile_height as u32,
+                count: info.thumbnail_count.max(0.0) as u32,
+            };
+            ribbon::expect(&watch.item_id, grid);
             // Une seule demande par titre : la clé est posée avant les réponses.
             self.chrome.trick_sheets = Some((key.clone(), Vec::new()));
             let count = (info.thumbnail_count / per_sheet).ceil().max(0.0) as usize;
@@ -112,7 +119,11 @@ impl PlayerStage {
             if kept + expected > BUDGET {
                 break;
             }
-            kept += images::keep(&frame.url, display, true, window, cx).unwrap_or(expected);
+            let decoded = images::keep(&frame.url, display, true, window, cx);
+            if decoded.is_some() {
+                self.harvested(sheet, cx);
+            }
+            kept += decoded.unwrap_or(expected);
         }
     }
 }

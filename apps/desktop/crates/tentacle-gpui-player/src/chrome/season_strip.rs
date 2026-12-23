@@ -1,14 +1,14 @@
-//! La BANDE DES SAISONS du panneau « Épisodes » (`SeasonTabs.tsx`) et ce qui l'amène où il faut
-//! (H-25) : la saison affichée ramenée au centre si elle sort de la partie nette de la bande
-//! (`reveal`, fondus de 64 px exclus), l'épisode en cours centré dans la liste à l'ouverture
-//! (`scrollIntoView({ block: "center" })`), et les flèches de bord au survol (`EdgeArrows`,
-//! `look="glyph"` : le chevron blanc seul), du côté qui déborde, d'un pas de 85 % de la bande.
+//! La BANDE DES SAISONS du panneau « Épisodes » et ce qui l'amène où il faut (H-25) : la saison
+//! affichée ramenée au centre si elle sort de la bande (`reveal`), l'épisode en cours centré dans la
+//! liste à l'ouverture, et les flèches de bord au survol, du côté qui déborde, d'un pas de 85 %.
 use gpui::{
-    AnyElement, App, Bounds, Div, InteractiveElement, IntoElement, ParentElement, Pixels, Point, Rgba, ScrollHandle,
+    AnyElement, App, Bounds, Div, InteractiveElement, IntoElement, ParentElement, Pixels, Point, ScrollHandle,
     Stateful, StatefulInteractiveElement, Styled, Window, div, point, px,
 };
 use tentacle_gpui_kit::wheel::HorizontalTrack;
 use tentacle_gpui_kit::{Icon, bench, icon, motion, theme};
+
+use super::tokens::PANEL_PAD;
 
 /// La largeur d'un fondu de bord : une pastille qui s'y trouve n'est pas « visible » (`EDGE`).
 const EDGE: f32 = 64.0;
@@ -17,38 +17,13 @@ const STEP: f32 = 0.85;
 /// Une bande déborde au-delà de ceci (`EDGE_EPSILON`).
 const EPSILON: f32 = 4.0;
 
-/// Une couche d'onglet (`::before`, `::after`) : sous le libellé, à son opacité.
-pub fn tab_layer(color: Rgba, opacity: f32) -> Div {
-    div()
-        .absolute()
-        .inset_0()
-        .rounded(theme::RADIUS_PILL)
-        .bg(color)
-        .opacity(opacity)
-}
-
-/// La couche de la saison affichée : verre allumé, le DÉGRADÉ de marque rose-violet (H-25, choix
-/// de Damien : CEF y met l'accent uni) ; sinon la pastille ivoire du ton sombre (`seasonTabs.css`).
-pub fn selected_layer(glass: bool, ivory: Rgba, opacity: f32) -> Div {
-    if glass {
-        div()
-            .absolute()
-            .inset_0()
-            .rounded(theme::RADIUS_PILL)
-            .bg(theme::cta_brand_gradient())
-            .opacity(opacity)
-    } else {
-        tab_layer(ivory, opacity)
-    }
-}
-
-/// La bande (`px-2 pb-2`, 8 px entre deux onglets) : elle défile de côté, suivie par `handle`.
+/// La bande (8 px entre deux puces) : elle défile de côté, suivie par `handle`.
 pub fn strip(id: &'static str, handle: &ScrollHandle) -> Stateful<Div> {
     div()
         .id(id)
         .flex_none()
-        .px(px(8.0))
-        .pb(px(8.0))
+        .px(PANEL_PAD)
+        .pb(px(12.0))
         .flex()
         .gap(px(8.0))
         .horizontal_track()
@@ -160,7 +135,7 @@ fn arrow(handle: &ScrollHandle, left: bool, level: f32, window: &mut Window, cx:
     let side = div()
         .absolute()
         .top_0()
-        .bottom(px(8.0))
+        .bottom(px(12.0))
         .flex()
         .items_center()
         .opacity(level)

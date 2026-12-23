@@ -8,7 +8,7 @@ use gpui::{
     ClickEvent, Context, ElementId, InteractiveElement, IntoElement, MouseButton, SharedString,
     StatefulInteractiveElement, Window,
 };
-use tentacle_gpui_kit::{components, motion};
+use tentacle_gpui_kit::motion;
 
 use super::PipAction;
 use super::overlay::{self, ButtonLook, Variant};
@@ -30,15 +30,11 @@ impl PipView {
         let key = |scope: &'static str| ElementId::NamedChild(Arc::new(id.into()), scope.into());
         let (hover, hover_track) = motion::hover(key("pip-hover"), (HOVER, HOVER), tailwind(), window, cx);
         let (press, press_track) = motion::press(key("pip-press"), window, cx);
-        let look = ButtonLook {
-            hover,
-            press,
-            plain: self.plain,
-        };
+        let look = ButtonLook { hover, press };
         let motion::PressTrack { down, up } = press_track;
         let up_out = up.clone();
         overlay::button(id, variant, look, glyph)
-            .tooltip(components::tip(tip))
+            .tooltip(crate::chrome::tip::tip(tip))
             .on_hover(hover_track)
             .on_mouse_down(MouseButton::Left, move |event, window, cx| {
                 // L'appui reste au bouton : la surface dessous ne fait pas glisser la fenêtre.

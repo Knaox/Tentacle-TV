@@ -19,8 +19,8 @@ use super::PlayerStage;
 use crate::chrome::final_card::RatingRow;
 use crate::session::Overlay;
 
-/// `StarRating size="md"` : des étoiles de 24 points.
-const STAR: f32 = 24.0;
+/// Des étoiles de 26 points.
+const STAR: f32 = 26.0;
 
 #[derive(Default)]
 pub(super) struct EndRating {

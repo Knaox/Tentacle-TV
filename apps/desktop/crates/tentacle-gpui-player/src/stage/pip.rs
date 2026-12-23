@@ -79,6 +79,7 @@ impl PlayerStage {
             since: std::time::Instant::now(),
         });
         self.chrome.panel = None;
+        super::lights::restore();
         #[cfg(windows)]
         watch_main_bounds(window, cx);
         if !route::back(cx) {
@@ -149,7 +150,7 @@ impl PlayerStage {
             return self.close_because("pip-chain-end", cx);
         };
         self.playing = Some(playing);
-        self.play_in_pip(super::WatchTarget { item_id, version: None }, cx);
+        self.play_in_pip(super::WatchTarget::title(item_id), cx);
     }
 
     /// Une autre lecture DANS la fenêtre PiP (épisode enchaîné, « Lire » ailleurs dans l'app) : la
@@ -160,6 +161,9 @@ impl PlayerStage {
         playing.session.update(cx, |session, cx| session.release(cx));
         let player = playing.player.clone();
         drop(playing);
+        // Ce que la page de départ avait remis était d'un autre titre.
+        self.arrived = super::waiting::Arrived::of(cx, &target.item_id);
+        self.film = super::film::Film::default();
         self.attach(target, client, player, cx);
         cx.notify();
     }

@@ -75,7 +75,8 @@ impl PlayerStage {
                 }
             }
             KeyIntent::Escape => {
-                if self.chrome.panel.take().is_some() {
+                // Un panneau d'abord : le nôtre, puis la discussion du groupe.
+                if self.chrome.panel.take().is_some() || super::actions::close_chat(window, cx) {
                     cx.notify();
                 } else if window.is_fullscreen() {
                     self.toggle_fullscreen(window, cx);
@@ -145,8 +146,8 @@ mod tests {
 
     #[test]
     fn the_bar_spans_the_window_between_its_margins() {
-        assert_eq!(bar_fraction(px(24.0), px(1440.0)), 0.0);
-        assert_eq!(bar_fraction(px(1416.0), px(1440.0)), 1.0);
+        assert_eq!(bar_fraction(px(34.0), px(1440.0)), 0.0);
+        assert_eq!(bar_fraction(px(1406.0), px(1440.0)), 1.0);
         assert!((bar_fraction(px(720.0), px(1440.0)) - 0.5).abs() < 1e-4);
         assert_eq!(bar_fraction(px(0.0), px(1440.0)), 0.0);
     }

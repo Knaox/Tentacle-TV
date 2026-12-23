@@ -9,9 +9,8 @@ use tentacle_gpui_kit::motion;
 
 use super::PlayerStage;
 use crate::chrome::flash::{FLASH, SKIP_BADGE, playback_badge, skip_badge};
-use crate::chrome::settle::settle;
 use crate::chrome::spinner::spinner;
-use crate::chrome::tokens::SETTLE;
+use crate::chrome::tokens::{LIFT, ease_lift};
 
 impl PlayerStage {
     fn buffering(&self, cx: &Context<Self>) -> bool {
@@ -20,10 +19,10 @@ impl PlayerStage {
             .is_some_and(|playing| playing.player.read(cx).state().buffering)
     }
 
-    /// Le niveau du rail survolé (0 → 1, sur le ressort « posé », 275 ms) ; la cible suit le
-    /// pointeur. La transition du kit demande ses images tant qu'elle bouge.
+    /// Le niveau du ruban survolé (0 → 1, en 220 ms) ; la cible suit le pointeur. La transition du kit
+    /// demande ses images tant qu'elle bouge.
     pub(super) fn lift_level(&self, lifted: bool, window: &mut Window, cx: &mut App) -> f32 {
-        motion::transition("player-lift", lifted, SETTLE, settle(), window, cx)
+        motion::transition("player-lift", lifted, LIFT, ease_lift(), window, cx)
     }
 
     /// Le témoin central et la pilule de saut : au-dessus de l'image, sous l'habillage.
@@ -84,7 +83,7 @@ impl PlayerStage {
         let overlay = if still.is_some() && !self.final_card_shown(cx) {
             None
         } else {
-            self.overlay_layer(lift, now, window.viewport_size(), cx)
+            self.overlay_layer(lift, now, window, cx)
         };
         if overlay.as_ref().is_some_and(|(_, counting)| *counting) {
             window.request_animation_frame();

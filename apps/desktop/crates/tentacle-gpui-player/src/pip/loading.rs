@@ -6,16 +6,17 @@
 use gpui::{Div, Hsla, ParentElement, Pixels, Size, Styled, div, linear_color_stop, linear_gradient, px};
 use tentacle_gpui_kit::images::{ImageBox, Placeholder};
 use tentacle_gpui_kit::t;
-use tentacle_gpui_kit::theme::{WEIGHT_MEDIUM, WEIGHT_SEMIBOLD, hex, hex_alpha};
+use tentacle_gpui_kit::theme::{WEIGHT_MEDIUM, WEIGHT_SEMIBOLD, hex};
 
 use crate::chrome::loading::loading_bar;
+use crate::chrome::tokens::{fg_2, shade};
 
 /// `PIP_LOADING_EXIT_MS`.
 pub const EXIT_MS: u64 = 320;
 
 /// La vue, à l'opacité donnée (1 pendant le chargement, puis le fondu de sortie).
 pub fn pip_loading(poster: Option<String>, title: &str, size: Size<Pixels>, opacity: f32) -> Div {
-    let black = |a: f32| -> Hsla { hex_alpha(0x000000, a).into() };
+    let black = |a: f32| -> Hsla { shade(a).into() };
     let mut view = div()
         .absolute()
         .inset_0()
@@ -38,11 +39,11 @@ pub fn pip_loading(poster: Option<String>, title: &str, size: Size<Pixels>, opac
         linear_color_stop(black(0.25), 1.0),
     ));
     let label = div()
-        .text_size(px(11.0))
+        .text_size(px(12.0))
         .line_height(px(16.0))
         .font_weight(WEIGHT_MEDIUM)
-        .text_color(hex_alpha(0xFFFFFF, 0.7))
-        .child(t!("player:loading").to_uppercase());
+        .text_color(fg_2())
+        .child(t!("player:loading"));
     let name = div()
         .truncate()
         .text_size(px(14.0))

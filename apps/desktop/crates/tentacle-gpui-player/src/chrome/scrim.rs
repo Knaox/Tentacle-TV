@@ -1,141 +1,117 @@
-//! Les VOILES de l'habillage (`GlassScrim`, `playerGlassScrim.css`) : un dégradé noir en haut
-//! (160 px) et en bas (260 px), à quatre arrêts — 0,78 au bord, 0,72 à 42 %, 0,3 à 72 %, 0 au
-//! bout —, PERCÉ sous les formes d'encre (le rond, les capsules) comme le masque SVG de la
-//! référence : l'encre se pose sur la vidéo, jamais sur le voile.
+//! Les VOILES de l'habillage (`.play .shade`) : un dégradé de graphite en bas (0,88 au bord) et en
+//! haut (0,6), rien au milieu — le film reste ce qu'on regarde. Les ronds se posent dessus.
 //!
-//! GPUI ne sait ni effacer ni plus de deux arrêts : le voile est peint en TRANCHES qui évitent les
-//! formes ; les coins d'une forme arrondie sont peints par la bordure épaisse d'un cadre rogné au
-//! rectangle de la forme (son bord intérieur est l'arrondi de la forme).
+//! La maquette compte leurs hauteurs en parts de la scène (36 %, 22 %) ; une petite fenêtre leur
+//! garde un PLANCHER, sinon les textes sortiraient du voile. Et le titre, en haut, porte sa propre
+//! ombre douce (`halo`) : sur un film blanc le voile seul ne suffirait pas à son sous-titre, et
+//! l'assombrir pour tout le monde ferait une dalle en travers de l'image (`contrast` le prouve).
 
-use gpui::{
-    Background, Div, ParentElement, Pixels, Rgba, Styled, div, linear_color_stop, linear_gradient,
-    prelude::FluentBuilder, px,
-};
+use gpui::{Background, BoxShadow, Div, Pixels, Rgba, Styled, div, linear_color_stop, linear_gradient, point, px};
 
-use super::tokens::{SCRIM_STOPS, black};
+use super::tokens::shade;
 
-/// Une forme d'encre posée sur le voile, dans le repère du voile (points).
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Hole {
-    pub x: f32,
-    pub y: f32,
-    pub width: f32,
-    pub height: f32,
-    pub radius: f32,
-}
+/// L'opacité au bord, la part de la hauteur de scène, le plancher (points).
+const BOTTOM: (f32, f32, f32) = (0.88, 0.36, 306.0);
+const TOP: (f32, f32, f32) = (0.6, 0.22, 200.0);
+/// L'ombre douce derrière le titre : son opacité, son flou (écart-type), ce dont elle déborde — assez
+/// pour qu'elle soit encore pleine au bord du texte.
+const HALO: (f32, f32, f32) = (0.5, 26.0, 34.0);
 
 /// Un dégradé vertical : `top` en haut, `bottom` en bas.
 pub fn vertical(top: Rgba, bottom: Rgba) -> Background {
     linear_gradient(180.0, linear_color_stop(top, 0.0), linear_color_stop(bottom, 1.0))
 }
 
-/// L'opacité du voile à la fraction `f` de sa hauteur, comptée depuis son bord sombre.
-pub fn alpha_at(f: f32) -> f32 {
-    let f = f.clamp(0.0, 1.0);
-    for pair in SCRIM_STOPS.windows(2) {
-        let ((start, near), (end, far)) = (pair[0], pair[1]);
-        if f <= end {
-            return near + (far - near) * ((f - start) / (end - start));
-        }
-    }
-    0.0
+fn height((_, share, floor): (f32, f32, f32), area: Pixels) -> Pixels {
+    (area * share).max(px(floor)).min(area)
 }
 
-/// Les coupes horizontales du voile (en points depuis son HAUT) : ses arrêts et les bords des formes.
-fn cuts(height: f32, from_top: bool, holes: &[Hole]) -> Vec<f32> {
-    let mut cuts: Vec<f32> = SCRIM_STOPS
-        .iter()
-        .map(|(stop, _)| {
-            if from_top {
-                stop * height
-            } else {
-                height - stop * height
-            }
-        })
-        .collect();
-    for hole in holes {
-        cuts.push(hole.y.clamp(0.0, height));
-        cuts.push((hole.y + hole.height).clamp(0.0, height));
-    }
-    cuts.sort_by(f32::total_cmp);
-    cuts.dedup_by(|a, b| (*a - *b).abs() < 0.01);
-    cuts
-}
-
-/// Le voile d'un bord, de `height` points sur `width` ; `from_top` : le bord sombre est en haut.
-pub fn scrim(width: Pixels, height: Pixels, from_top: bool, opacity: f32, holes: &[Hole]) -> Div {
-    let (width, height) = (f32::from(width), f32::from(height));
-    let alpha = |y: f32| alpha_at(if from_top { y / height } else { 1.0 - y / height });
-    let mut layer = div().absolute().left_0().right_0().h(px(height)).opacity(opacity);
-    for pair in cuts(height, from_top, holes).windows(2) {
-        let (top, bottom) = (pair[0], pair[1]);
-        let fill = vertical(black(alpha(top)), black(alpha(bottom)));
-        let slice = |x: f32, w: f32| div().absolute().top(px(top)).left(px(x)).w(px(w)).h(px(bottom - top));
-        let mut inside: Vec<&Hole> = holes
-            .iter()
-            .filter(|hole| hole.y < bottom - 0.01 && hole.y + hole.height > top + 0.01)
-            .collect();
-        inside.sort_by(|a, b| a.x.total_cmp(&b.x));
-        let mut x = 0.0;
-        for hole in inside {
-            layer = layer
-                .when(hole.x > x, |layer| layer.child(slice(x, hole.x - x).bg(fill)))
-                .child(slice(hole.x, hole.width).overflow_hidden().child(corners(
-                    hole,
-                    top,
-                    alpha((top + bottom) / 2.0),
-                )));
-            x = hole.x + hole.width;
-        }
-        layer = layer.when(width > x, |layer| layer.child(slice(x, width - x).bg(fill)));
-    }
-    layer
-}
-
-/// Les coins d'une forme : un cadre à bordure épaisse dont le vide intérieur EST la forme ; rogné
-/// par la tranche, il n'en reste que ce qui dépasse de l'arrondi.
-fn corners(hole: &Hole, slice_top: f32, alpha: f32) -> Div {
-    let thick = hole.radius.max(1.0);
+/// Le voile du bas, dans une scène haute de `area`.
+pub fn bottom(area: Pixels, opacity: f32) -> Div {
     div()
         .absolute()
-        .left(px(-thick))
-        .top(px(hole.y - thick - slice_top))
-        .w(px(hole.width + thick * 2.0))
-        .h(px(hole.height + thick * 2.0))
-        .rounded(px(hole.radius + thick))
-        .border(px(thick))
-        .border_color(black(alpha))
+        .left_0()
+        .right_0()
+        .bottom_0()
+        .h(height(BOTTOM, area))
+        .opacity(opacity)
+        .bg(vertical(shade(0.0), shade(BOTTOM.0)))
+}
+
+/// Le voile du haut.
+pub fn top(area: Pixels, opacity: f32) -> Div {
+    div()
+        .absolute()
+        .left_0()
+        .right_0()
+        .top_0()
+        .h(height(TOP, area))
+        .opacity(opacity)
+        .bg(vertical(shade(TOP.0), shade(0.0)))
+}
+
+/// L'ombre douce d'un texte posé sur l'image (GPUI n'a pas d'ombre de texte) : à mettre sur sa boîte.
+pub fn halo() -> Vec<BoxShadow> {
+    vec![BoxShadow {
+        color: shade(HALO.0).into(),
+        offset: point(px(0.0), px(0.0)),
+        blur_radius: px(HALO.1),
+        spread_radius: px(HALO.2),
+        inset: false,
+    }]
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::chrome::tokens::{EDGE, HEAD_TOP, ROUND, fg, fg_2, fg_3};
+    use tentacle_gpui_kit::theme::oklch::{contrast, over};
 
-    #[test]
-    fn the_scrim_follows_its_four_stops() {
-        assert!((alpha_at(0.0) - 0.78).abs() < 1e-6);
-        assert!((alpha_at(0.42) - 0.72).abs() < 1e-6);
-        assert!((alpha_at(0.72) - 0.3).abs() < 1e-6);
-        assert!(alpha_at(1.0).abs() < 1e-6);
-        assert!((alpha_at(0.21) - 0.75).abs() < 1e-6);
+    const WHITE: Rgba = Rgba {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    };
+
+    /// L'image `film` sous le voile d'un bord, à `at` points de ce bord, dans une scène haute de `area`.
+    fn under(edge: (f32, f32, f32), film: Rgba, at: f32, area: f32) -> Rgba {
+        let tall = f32::from(height(edge, px(area)));
+        over(shade(edge.0 * (1.0 - at / tall).max(0.0)), film)
+    }
+
+    fn reads(text: Rgba, ground: Rgba) -> f32 {
+        contrast(over(text, ground), ground)
     }
 
     #[test]
-    fn the_cuts_hold_the_stops_and_the_edges_of_each_shape() {
-        let hole = Hole {
-            x: 24.0,
-            y: 190.0,
-            width: 134.0,
-            height: 50.0,
-            radius: 25.0,
-        };
-        let cuts = cuts(260.0, false, &[hole, Hole { x: 1198.0, ..hole }]);
-        let expected = [0.0, 72.8, 150.8, 190.0, 240.0, 260.0];
-        assert_eq!(cuts.len(), expected.len());
-        assert!(
-            cuts.iter()
-                .zip(expected)
-                .all(|(cut, expected)| (cut - expected).abs() < 0.01)
-        );
+    fn the_time_and_the_chapter_read_on_a_white_film() {
+        // Le milieu des ronds : la ligne du temps.
+        let line = f32::from(EDGE + ROUND / 2.0);
+        for area in [562.0, 600.0, 900.0, 1080.0, 1440.0] {
+            let ground = under(BOTTOM, WHITE, line + 10.0, area);
+            assert!(reads(fg(), ground) >= 4.5, "{area}");
+            assert!(reads(fg_3(), ground) >= 4.5, "{area} : {}", reads(fg_3(), ground));
+        }
+    }
+
+    #[test]
+    fn the_title_and_its_line_read_on_a_white_film() {
+        // La ligne sous le titre finit à la hauteur du rond, plus bas encore sous les feux de macOS.
+        for top in [HEAD_TOP, px(38.0)] {
+            let line = f32::from(top + ROUND);
+            for area in [600.0, 900.0, 1440.0] {
+                // Au bord du texte, l'ombre a encore neuf dixièmes de sa force.
+                let ground = over(shade(HALO.0 * 0.9), under(TOP, WHITE, line, area));
+                assert!(reads(fg_2(), ground) >= 4.5, "{area} : {}", reads(fg_2(), ground));
+            }
+        }
+    }
+
+    #[test]
+    fn a_small_window_keeps_its_veils() {
+        assert_eq!(height(BOTTOM, px(600.0)), px(306.0));
+        assert_eq!(height(BOTTOM, px(1000.0)), px(360.0));
+        assert_eq!(height(TOP, px(100.0)), px(100.0));
     }
 }

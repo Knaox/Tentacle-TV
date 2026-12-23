@@ -4945,6 +4945,8 @@
 "player:cast.playingOn":"Lecture sur {{device}}",
 "player:cast.playingOnTv":"Lecture sur la TV",
 "player:cast.stop":"Arrêter la diffusion",
+"player:chrome.chapter":"Chapitre {{number}}",
+"player:chrome.episodeLine":"Saison {{season}}, épisode {{episode}}",
 "player:chrome.tracksTitle":"Audio, sous-titres et qualité",
 "player:close":"Fermer",
 "player:details":"Détails",
