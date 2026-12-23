@@ -4,6 +4,7 @@
 //! administrateur). Les trois passent par la confirmation du kit ; le moteur fait le geste.
 use gpui::{AnyElement, Context, IntoElement};
 use tentacle_client::{AccountActionAnswer, AccountActionIntent, AccountsAnswer, AccountsIntent, SessionIntent};
+use tentacle_gpui_kit::bar::{self, BarAction};
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, ConfirmSpec, confirm_dialog, modal, toast};
 use tentacle_gpui_kit::{engine, route, session, t};
 
@@ -21,6 +22,17 @@ fn spec(title: String, message: String, confirm: String, cancel: String) -> Conf
 }
 
 impl SettingsPage {
+    /// « Se déconnecter » : la fenêtre de confirmation est celle du menu du compte.
+    pub(super) fn sign_out_button(&self) -> AnyElement {
+        Button::new("settings.signOut", t!("profile:signOut"))
+            .variant(ButtonVariant::Soft)
+            .size(ButtonSize::Small)
+            .on_click(|_, window, cx| {
+                bar::run(BarAction::SignOut, None, window, cx);
+            })
+            .into_any_element()
+    }
+
     /// « Changer de serveur » : le moteur dit au revoir au serveur et l'oublie, puis la connexion.
     pub(super) fn change_server_button(&self) -> AnyElement {
         Button::new("settings.changeServer", t!("profile:changeServer"))

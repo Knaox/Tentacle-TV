@@ -8,7 +8,7 @@
 //! l'emplacement est AFFICHÉ, en lecture seule, avec sa note (`locationFixedBySystem`).
 use std::path::PathBuf;
 
-use gpui::{AnyElement, App, AppContext, Context, Entity, Global, PathPromptOptions, div, prelude::*, px};
+use gpui::{AnyElement, App, AppContext, Context, Entity, Global, PathPromptOptions, div, prelude::*, px, relative};
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, Switch, toast};
 use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{engine, i18n};
@@ -48,6 +48,22 @@ pub fn controls(cx: &mut App) -> Entity<DownloadsControls> {
 /// Le choix du dossier est-il offert ? Jamais sur macOS (bac à sable), comme CEF.
 const fn can_pick_folder() -> bool {
     !cfg!(target_os = "macos")
+}
+
+/// Une phrase (14, tertiaire), comme celles des lignes de réglages.
+fn said(text: String) -> gpui::Div {
+    div()
+        .text_size(px(14.0))
+        .line_height(px(20.0))
+        .text_color(theme::palette().text_tertiary)
+        .child(text)
+}
+
+/// La part du disque que prennent les titres gardés, de ce qu'ils pourraient prendre ; un rien se voit
+/// quand même. `None` : on ne sait pas, ou rien n'est gardé. PUR.
+fn used_share(used: Option<i64>, free: Option<i64>) -> Option<f32> {
+    let (used, free) = (used?.max(0) as f64, free?.max(0) as f64);
+    (used > 0.0).then(|| ((used / (used + free)) as f32).max(0.01))
 }
 
 impl DownloadsControls {
@@ -108,7 +124,7 @@ impl DownloadsControls {
         .detach();
     }
 
-    /// `downloadsLocation` : le chemin (police à chasse fixe, sur `--surface-2`), puis sa note.
+    /// `downloadsLocation` : le chemin (police à chasse fixe, sur un voile), puis sa note.
     pub fn location(&self) -> AnyElement {
         let p = theme::palette();
         let path = self
@@ -126,23 +142,17 @@ impl DownloadsControls {
             .gap(px(8.0))
             .child(
                 div()
-                    .px(px(14.0))
-                    .py(px(10.0))
-                    .rounded(theme::RADIUS_MD)
-                    .bg(p.surface_2)
+                    .px(px(16.0))
+                    .py(px(12.0))
+                    .rounded(px(14.0))
+                    .bg(p.fill_subtle)
                     .font_family(theme::FONT_MONO)
-                    .text_size(px(12.0))
-                    .line_height(px(16.0))
+                    .text_size(px(13.0))
+                    .line_height(px(18.0))
                     .text_color(p.text_secondary)
                     .child(path),
             )
-            .child(
-                div()
-                    .text_size(px(12.0))
-                    .line_height(px(16.0))
-                    .text_color(p.text_tertiary)
-                    .child(i18n::tr(note)),
-            )
+            .child(said(i18n::tr(note)))
             .into_any_element()
     }
 
@@ -158,22 +168,31 @@ impl DownloadsControls {
         })
     }
 
-    /// `downloadsSpace` : occupé par les titres gardés, libre sur le disque des médias.
+    /// `downloadsSpace` : la part que prennent les titres gardés, face à ce qui reste sur le disque.
     pub fn space(&self) -> AnyElement {
         let p = theme::palette();
         let comma = i18n::current_lang().code() == "fr";
-        let line = |key: &str, value: Option<i64>| {
-            div().child(i18n::tr_with(key, &[("size", crate::format::bytes(value, comma))]))
-        };
+        let words =
+            |key: &str, value: Option<i64>| said(i18n::tr_with(key, &[("size", crate::format::bytes(value, comma))]));
+        let share = used_share(self.used, self.free);
         div()
-            .flex()
-            .flex_col()
-            .gap(px(4.0))
-            .text_size(px(13.0))
-            .line_height(px(18.0))
-            .text_color(p.text_secondary)
-            .child(line("downloads:spaceUsed", self.used))
-            .child(line("downloads:freeSpace", self.free))
+            .child(
+                div()
+                    .h(px(26.0))
+                    .rounded(px(8.0))
+                    .overflow_hidden()
+                    .bg(p.fill_medium)
+                    .children(share.map(|share| div().h_full().w(relative(share)).rounded(px(8.0)).bg(p.accent))),
+            )
+            .child(
+                div()
+                    .mt(px(10.0))
+                    .flex()
+                    .justify_between()
+                    .gap(px(12.0))
+                    .child(words("mueSettings:downloads.used", self.used))
+                    .child(words("mueSettings:downloads.free", self.free)),
+            )
             .into_any_element()
     }
 
@@ -185,5 +204,19 @@ impl DownloadsControls {
                 window.refresh();
             })
             .into_any_element()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::used_share;
+
+    #[test]
+    fn the_bar_says_nothing_it_does_not_know() {
+        assert_eq!(used_share(Some(25), Some(75)), Some(0.25));
+        assert_eq!(used_share(Some(1), Some(1_000_000)), Some(0.01));
+        assert_eq!(used_share(Some(0), Some(75)), None);
+        assert_eq!(used_share(None, Some(75)), None);
+        assert_eq!(used_share(Some(25), None), None);
     }
 }

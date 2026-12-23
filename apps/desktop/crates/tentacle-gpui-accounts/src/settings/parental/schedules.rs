@@ -25,7 +25,7 @@ fn picker(label: String, select: Select) -> Div {
         .child(
             div()
                 .mb(px(6.0))
-                .text_size(px(12.0))
+                .text_size(px(14.0))
                 .font_weight(theme::WEIGHT_SEMIBOLD)
                 .text_color(theme::palette().text_tertiary)
                 .child(label),
@@ -85,7 +85,7 @@ impl ParentalDialog {
         } else if list.is_empty() {
             div()
                 .mt(px(8.0))
-                .text_size(px(12.0))
+                .text_size(px(14.0))
                 .text_color(p.text_tertiary)
                 .child(t!("userRights:parental.scheduleEmpty"))
         } else {
@@ -176,7 +176,7 @@ impl ParentalDialog {
         .children((!valid).then(|| {
             div()
                 .mt(px(6.0))
-                .text_size(px(12.0))
+                .text_size(px(14.0))
                 .text_color(p.status_error_fg)
                 .child(t!("userRights:parental.scheduleInvalid"))
         }))

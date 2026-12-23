@@ -7,11 +7,11 @@
 //! Écart : pas de « Textes des licences » (les textes complets lisibles hors ligne).
 use std::sync::OnceLock;
 
-use gpui::{Div, ParentElement, Styled, Window, div, prelude::*, px};
+use gpui::{Div, ParentElement, Pixels, Styled, div, prelude::*, px};
+use tentacle_gpui_kit::components::panel;
 use tentacle_gpui_kit::{t, theme};
 
-use super::APP_VERSION;
-use crate::text::tracked_line;
+use super::{APP_VERSION, heading, prose};
 
 const DATA: &str = include_str!("licenses.tsv");
 const SOURCE_URL: &str = "https://github.com/Knaox/Tentacle-TV";
@@ -90,56 +90,41 @@ fn row(index: usize, component: &'static Component) -> Div {
                         .line_height(px(20.0))
                         .font_weight(theme::WEIGHT_MEDIUM)
                         .child(div().text_color(p.text_secondary).child(component.name))
-                        .child(div().text_color(p.text_quaternary).child(component.version)),
+                        .child(div().text_color(p.text_tertiary).child(component.version)),
                 )
                 .child(div().flex_none().child(small(component.license, p.text_tertiary))),
         );
     if !component.note.is_empty() {
-        row = row.child(small(component.note, p.text_quaternary));
+        row = row.child(small(component.note, p.text_tertiary));
     }
     row.child(small(component.source, p.text_tertiary))
 }
 
 /// La section, posée sous « Licence » de la page des crédits.
-pub fn section(window: &mut Window) -> Div {
+pub fn section(width: Pixels) -> Div {
     let p = theme::palette();
     let source = format!("{SOURCE_URL}/tree/desktop-v{APP_VERSION}");
     let target = source.clone();
-    let paragraph = |text: String| {
-        div()
-            .text_size(px(14.0))
-            .line_height(px(22.75))
-            .text_color(p.text_tertiary)
-            .child(text)
-    };
     div()
-        .child(div().mt(px(40.0)).child(tracked_line(
-            t!("about:licensesTitle"),
-            theme::HEADING_2,
-            p.text_primary,
-            window,
-        )))
-        .child(paragraph(t!("about:tentacleLicense", version = APP_VERSION)).mt(px(12.0)))
-        .child(paragraph(t!("about:sourceCode")).mt(px(8.0)))
+        .child(heading(t!("about:licensesTitle"), width))
+        .child(prose(t!("about:tentacleLicense", version = APP_VERSION)))
+        .child(prose(t!("about:sourceCode")).mt(px(8.0)))
         .child(
             div()
                 .id("licenses-source")
-                .text_size(px(14.0))
+                .text_size(px(15.0))
+                .line_height(px(23.0))
                 .text_color(p.accent)
                 .cursor_pointer()
                 .hover(|style| style.underline())
                 .child(source)
                 .on_click(move |_, _, cx| cx.open_url(&target)),
         )
-        .child(div().mt(px(32.0)).child(tracked_line(
-            t!("about:thirdPartyTitle"),
-            theme::HEADING_3,
-            p.text_primary,
-            window,
-        )))
+        .child(heading(t!("about:thirdPartyTitle"), width))
         .child(
-            div()
-                .mt(px(12.0))
+            panel()
+                .px(px(22.0))
+                .py(px(10.0))
                 .children(here().iter().enumerate().map(|(index, c)| row(index, c))),
         )
 }

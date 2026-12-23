@@ -9,9 +9,10 @@ use tentacle_client::{
     Client, HomeLayout, HomeLayoutInput, LibraryAnswer, LibraryIntent, RemoteHomeAnswer, RemoteHomeIntent,
 };
 use tentacle_gpui_kit::engine::Refused;
-use tentacle_gpui_kit::{Icon, engine, session, t, theme};
+use tentacle_gpui_kit::{Icon, engine, session, t};
 
 use super::controls::{ChoiceTile, choice_tiles};
+use super::line::line_hint;
 use super::page::SettingsPage;
 
 /// `HERO_MODES`, dans l'ordre affiché, avec leur signe (`ICONS`) et leurs mots (`HERO_MODE_COPY`).
@@ -53,34 +54,18 @@ impl SettingsPage {
             .map(|(mode, glyph, words)| ChoiceTile {
                 id: mode,
                 label: t!(&format!("homeSettings:{words}")).into(),
-                hint: Some(t!(&format!("homeSettings:{words}Hint")).into()),
-                icon: Some(*glyph),
-                preview: None,
+                hint: t!(&format!("homeSettings:{words}Hint")).into(),
+                icon: *glyph,
             })
             .collect();
         let page = cx.entity().downgrade();
         let reco = matches!(current.as_str(), "reco" | "recoMovies" | "recoSeries");
-        let p = theme::palette();
-        Some(
-            div()
-                .flex()
-                .flex_col()
-                .gap(px(12.0))
-                .child(choice_tiles("heroSource", &current, tiles, move |mode| {
-                    let page = page.clone();
-                    Box::new(move |_, _, cx| {
-                        page.update(cx, |page, cx| page.write_layout("heroMode", Value::from(mode), cx))
-                            .ok();
-                    })
-                }))
-                .children(reco.then(|| {
-                    div()
-                        .text_size(px(13.0))
-                        .text_color(p.text_tertiary)
-                        .child(t!("homeSettings:heroFallbackNote"))
-                }))
-                .into_any_element(),
-        )
+        let choice = choice_tiles("heroSource", &current, tiles, self.narrow, move |mode, _, cx| {
+            page.update(cx, |page, cx| page.write_layout("heroMode", Value::from(mode), cx))
+                .ok();
+        });
+        let note = reco.then(|| line_hint(t!("homeSettings:heroFallbackNote")).pb(px(10.0)));
+        Some(div().pt(px(8.0)).child(choice).children(note).into_any_element())
     }
 
     /// Pose `key` tout de suite, puis l'écrit au compte ; la réponse du moteur fait foi. La mise en

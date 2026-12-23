@@ -2,10 +2,10 @@
 //! (`mine`, `/support`) et l'administration (`all`, `/admin/tickets`) rendent le même tableau ;
 //! seule l'administration sélectionne et supprime. Tout vient du moteur (`community.ticketBoard`).
 mod board;
-mod compose;
-mod detail;
+pub(crate) mod compose;
+pub(crate) mod detail;
 mod drag;
-mod live;
+pub(crate) mod live;
 mod selection;
 
 pub use selection::init;
@@ -50,7 +50,7 @@ pub fn board(all: bool, window: &mut Window, cx: &mut App) -> AnyView {
     cx.new(|cx| TicketsBoard::new(all, window, cx)).into()
 }
 
-async fn load(client: Client, all: bool, search: String) -> Result<TicketBoard, Refused> {
+pub(crate) async fn load(client: Client, all: bool, search: String) -> Result<TicketBoard, Refused> {
     match client.ask(CommunityIntent::TicketBoard { all, search }).await? {
         CommunityAnswer::TicketBoard(board) => Ok(*board),
         _ => Err(Refused::internal()),

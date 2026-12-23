@@ -42,7 +42,7 @@ impl ParentalDialog {
         let posted = if tags.is_empty() {
             div()
                 .mt(px(8.0))
-                .text_size(px(12.0))
+                .text_size(px(14.0))
                 .text_color(p.text_tertiary)
                 .child(t!("userRights:parental.tagEmpty"))
         } else {

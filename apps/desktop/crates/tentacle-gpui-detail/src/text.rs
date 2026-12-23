@@ -6,15 +6,22 @@
 //! La mise en forme demande le système de texte de la FENÊTRE : la page le pose au début de son
 //! rendu (`begin`), les éléments le lisent — sans le faire descendre dans chaque signature.
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::rc::Rc;
 
 use gpui::{
     Bounds, Div, Font, FontWeight, Hsla, Pixels, Rgba, ShapedLine, SharedString, TextRun, Window, WindowTextSystem,
     canvas, div, font, point, prelude::*, px,
 };
-use tentacle_gpui_kit::theme::{self, TextScale};
+use tentacle_gpui_kit::theme;
+
+/// Un texte coupé : lui, son corps, sa graisse et son interlettrage, la place, les lignes au plus.
+type Cut = (String, [u32; 4], usize);
+/// Les coupes gardées : les résumés d'une saison qui défile ne se recoupent pas à chaque image.
+const CUTS: usize = 256;
 
 thread_local! {
+    static KNOWN: RefCell<HashMap<Cut, Rc<Vec<String>>>> = RefCell::default();
     static SHAPER: RefCell<Option<Rc<WindowTextSystem>>> = const { RefCell::new(None) };
 }
 
@@ -43,23 +50,6 @@ impl Face {
             size,
             line_height,
             tracking,
-            color,
-        }
-    }
-
-    /// Une échelle du thème (`text-display-2`, `text-heading-2`…) : son interlettrage en em compris.
-    pub fn scale(scale: TextScale, color: Rgba) -> Self {
-        let size = f32::from(scale.size);
-        Self {
-            family: if scale.display {
-                theme::FONT_DISPLAY
-            } else {
-                theme::FONT_TEXT
-            },
-            weight: scale.weight.unwrap_or(theme::WEIGHT_NORMAL),
-            size,
-            line_height: f32::from(scale.line_height),
-            tracking: scale.tracking_em * size,
             color,
         }
     }
@@ -194,11 +184,28 @@ fn wrap(text: &str, face: Face, max_width: f32, max_lines: usize) -> Vec<String>
     lines
 }
 
+/// `wrap`, une fois par texte et par place.
+fn cut(text: &str, face: Face, max_width: f32, max_lines: usize) -> Rc<Vec<String>> {
+    let shape = [face.size, face.weight.0, face.tracking, max_width].map(f32::to_bits);
+    let key = (text.to_owned(), shape, max_lines);
+    if let Some(lines) = KNOWN.with_borrow(|known| known.get(&key).cloned()) {
+        return lines;
+    }
+    let lines = Rc::new(wrap(text, face, max_width, max_lines));
+    KNOWN.with_borrow_mut(|known| {
+        if known.len() >= CUTS {
+            known.clear();
+        }
+        known.insert(key, lines.clone());
+    });
+    lines
+}
+
 /// Un texte sur plusieurs lignes à l'interlettrage du CSS : coupé aux mots, `max_lines` au plus.
 pub fn tracked_lines(text: &str, face: Face, max_width: f32, max_lines: usize) -> Div {
     div().flex().flex_col().items_start().children(
-        wrap(text, face, max_width, max_lines)
-            .into_iter()
-            .map(|line| tracked(&line, face)),
+        cut(text, face, max_width, max_lines)
+            .iter()
+            .map(|line| tracked(line, face)),
     )
 }

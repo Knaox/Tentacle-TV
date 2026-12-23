@@ -12,14 +12,11 @@ use super::words::clock;
 pub(super) fn admin_note(message: &WtChatMessage, skin: &Skin) -> Div {
     div()
         .mt(px(12.0))
-        .mx(px(4.0))
         .pt(px(8.0))
-        .px(px(12.0))
+        .px(px(14.0))
         .pb(px(9.0))
         .rounded(px(14.0))
-        .bg(skin.bubble)
-        .border_1()
-        .border_color(skin.line)
+        .bg(skin.fill)
         .text_color(skin.fg)
         .child(
             div()
@@ -27,24 +24,24 @@ pub(super) fn admin_note(message: &WtChatMessage, skin: &Skin) -> Div {
                 .flex()
                 .items_center()
                 .gap(px(5.0))
-                .text_size(px(11.0))
+                .text_size(px(12.5))
                 .font_weight(FontWeight(650.0))
                 .text_color(skin.accent)
                 .child(icon(Icon::ShieldCheck, px(13.0), skin.accent))
-                .child(t!("watchTogether:chatAdmin").to_uppercase())
+                .child(t!("watchTogether:chatAdmin"))
                 .child(div().ml_auto().child(clock(message.at))),
         )
         .children(message.header.clone().map(|header| {
             div()
-                .text_size(px(14.0))
-                .line_height(px(18.9))
+                .text_size(px(15.0))
+                .line_height(px(22.0))
                 .font_weight(FontWeight(650.0))
                 .child(header)
         }))
         .child(
             div()
-                .text_size(px(14.0))
-                .line_height(px(19.3))
+                .text_size(px(15.0))
+                .line_height(px(22.0))
                 .child(message.text.clone()),
         )
 }

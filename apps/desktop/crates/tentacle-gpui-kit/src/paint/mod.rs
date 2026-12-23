@@ -5,4 +5,5 @@ pub mod action_fill;
 pub mod ambient;
 pub mod frost;
 pub mod glow;
+pub mod scene_veil;
 pub(crate) mod slices;

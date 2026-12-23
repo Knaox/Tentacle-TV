@@ -15,7 +15,8 @@ pub(super) fn labelled(label: String, hint: String) -> Div {
     div()
         .child(
             div()
-                .text_size(px(14.0))
+                .text_size(px(15.0))
+                .line_height(px(22.0))
                 .font_weight(theme::WEIGHT_SEMIBOLD)
                 .text_color(p.text_primary)
                 .child(label),
@@ -23,8 +24,8 @@ pub(super) fn labelled(label: String, hint: String) -> Div {
         .child(
             div()
                 .mt(px(2.0))
-                .text_size(px(12.0))
-                .line_height(px(18.0))
+                .text_size(px(14.0))
+                .line_height(px(20.0))
                 .text_color(p.text_tertiary)
                 .child(hint),
         )

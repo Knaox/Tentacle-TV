@@ -1,4 +1,4 @@
-//! « Créer un compte » (`pages/Register.tsx`, route `/register`) : clé d'invitation (préremplie
+//! « Rejoindre la bande » (route `/register`) : clé d'invitation (préremplie
 //! par `?invite=`), nom, mot de passe et sa confirmation ; l'inscription part par le moteur
 //! (`signup/register`), un refus se dit par son code. Réussie : retour à la connexion.
 use gpui::{
@@ -8,10 +8,12 @@ use gpui::{
 use tentacle_client::{AccountsIntent, SignupIntent};
 use tentacle_gpui_kit::components::{InputEvent, InputState};
 use tentacle_gpui_kit::engine;
-use tentacle_gpui_kit::{Icon, activity, bench, route, t, theme};
+use tentacle_gpui_kit::{activity, route, t};
 
 use super::refusal::register_refusal_text;
-use crate::auth::{AlertTone, AuthButton, AuthField, AuthFrame, Secret, auth_alert, auth_layout};
+use crate::auth::{
+    AlertTone, AuthButton, AuthField, AuthFrame, Secret, actions, aside, auth_alert, auth_layout, enter_gate, link,
+};
 
 pub struct RegisterPage {
     invite: Entity<InputState>,
@@ -36,6 +38,7 @@ fn on_input(view: &mut RegisterPage, event: &InputEvent, cx: &mut Context<Regist
 
 impl RegisterPage {
     pub fn new(invite_key: Option<String>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        enter_gate(cx);
         let given = invite_key.unwrap_or_default();
         let prefilled = !given.is_empty();
         let invite = cx.new(|cx| {
@@ -45,8 +48,9 @@ impl RegisterPage {
         });
         let username = cx.new(|cx| InputState::new(window, cx).placeholder(t!("auth:usernamePlaceholder")));
         let (password, confirm) = (
-            Secret::with_placeholder(t!("auth:passwordPlaceholder"), window, cx),
-            Secret::with_placeholder(t!("auth:confirmPasswordPlaceholder"), window, cx),
+            // Deux champs côte à côte : leur libellé dit tout, un texte indicatif y serait coupé.
+            Secret::new(window, cx),
+            Secret::new(window, cx),
         );
         // La clé déjà donnée : on commence par le nom.
         let first = if prefilled { &username } else { &invite };
@@ -119,7 +123,6 @@ impl RegisterPage {
 
 impl Render for RegisterPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let p = theme::palette();
         let [invite, username, password, confirm] = self.values(cx);
         let mismatch = !confirm.is_empty() && password != confirm;
         let show_mismatch = mismatch && (self.confirm_touched || confirm.chars().count() >= password.chars().count());
@@ -130,60 +133,56 @@ impl Render for RegisterPage {
         let confirm_eye = self
             .confirm
             .eye("auth.toggle-confirm", |view: &mut Self| &mut view.confirm, cx);
+        let half = || div().flex_1().min_w_0();
         let form = div()
             .flex()
             .flex_col()
             .gap(px(16.0))
             .child(
                 AuthField::new(&self.invite, "reg-invite", t!("auth:inviteKey"))
-                    .icon(Icon::Key)
                     .mono()
                     .hint(t!("auth:inviteKeyHint")),
             )
-            .child(AuthField::new(&self.username, "reg-username", t!("auth:username")).icon(Icon::User))
+            .child(AuthField::new(&self.username, "reg-username", t!("auth:username")))
             .child(
-                AuthField::new(&self.password.state, "reg-password", t!("auth:password"))
-                    .icon(Icon::Lock)
-                    .trailing(password_eye),
-            )
-            .child(
-                AuthField::new(&self.confirm.state, "reg-confirm", t!("auth:confirmPassword"))
-                    .icon(Icon::Lock)
-                    .error(show_mismatch.then(|| t!("auth:passwordMismatch").into()))
-                    .trailing(confirm_eye),
+                div()
+                    .flex()
+                    .items_start()
+                    .gap(px(14.0))
+                    .child(
+                        half().child(
+                            AuthField::new(&self.password.state, "reg-password", t!("auth:password"))
+                                .trailing(password_eye),
+                        ),
+                    )
+                    .child(
+                        half().child(
+                            AuthField::new(&self.confirm.state, "reg-confirm", t!("mue:enter.again"))
+                                .error(show_mismatch.then(|| t!("auth:passwordMismatch").into()))
+                                .trailing(confirm_eye),
+                        ),
+                    ),
             )
             .children(self.error.clone().map(|error| auth_alert(AlertTone::Error, error)))
             .child(
-                AuthButton::new("auth.submit", t!("auth:createAccount"))
-                    .loading(self.busy, t!("auth:creatingAccount"))
-                    .disabled(incomplete || mismatch)
-                    .on_click(cx.listener(|view, _, _, cx| view.submit(cx))),
+                actions().child(
+                    AuthButton::new("auth.submit", t!("mue:enter.createMine"))
+                        .loading(self.busy, t!("auth:creatingAccount"))
+                        .disabled(incomplete || mismatch)
+                        .on_click(cx.listener(|view, _, _, cx| view.submit(cx))),
+                ),
             );
-        let footer = div()
-            .flex()
-            .justify_center()
-            .text_size(px(14.0))
-            .line_height(px(20.0))
-            .text_color(p.text_tertiary)
-            // L'espace du texte courant, comme dans le paragraphe du web.
-            .child(format!("{} ", t!("auth:alreadyHaveAccount")))
-            .child(
-                div()
-                    .id("auth.sign-in")
-                    .relative()
-                    .children(bench::probe("auth.sign-in"))
-                    .font_weight(theme::WEIGHT_SEMIBOLD)
-                    .text_color(p.accent)
-                    .cursor_pointer()
-                    .hover(|style| style.underline())
-                    .child(t!("auth:signIn"))
-                    .on_click(|_, _, cx| route::navigate("/login", cx)),
-            );
+        let footer = aside(
+            t!("auth:alreadyHaveAccount"),
+            link("auth.sign-in", t!("auth:signIn"), |_, _, cx| {
+                route::navigate("/login", cx)
+            }),
+        );
         auth_layout(
             AuthFrame {
                 key: "register",
-                title: t!("auth:joinTentacle").into(),
-                subtitle: Some(t!("auth:invitationOnly").into()),
+                title: t!("mue:enter.join").into(),
+                subtitle: Some(t!("mue:enter.invitedOnly").into()),
                 header: None,
                 body: form.into_any_element(),
                 footer: Some(footer.into_any_element()),

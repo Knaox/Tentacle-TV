@@ -12,13 +12,6 @@ pub(super) fn resolved_at_click(row: &NotificationRow) -> bool {
     matches!(kind, Some("title" | "extension")) || (row.route.is_none() && row.r#type == "request_status")
 }
 
-/// La ligne mène-t-elle quelque part (le chevron) ? Une route déjà connue, ou une cible `title` : elle
-/// mène toujours (le titre dans la bibliothèque, sinon son repli) — `notificationHasDestination`. Une
-/// page d'extension dépend de l'extension installée : le moteur ne le sait qu'au clic, pas de chevron.
-pub(super) fn leads_somewhere(row: &NotificationRow) -> bool {
-    row.route.is_some() || row.target.get("kind").and_then(|kind| kind.as_str()) == Some("title")
-}
-
 pub(super) fn open(row: &NotificationRow, cx: &mut App) {
     let client = engine::client(cx);
     let intent = ExtensionsIntent::Remote(RemoteIntent::NotificationDestination {

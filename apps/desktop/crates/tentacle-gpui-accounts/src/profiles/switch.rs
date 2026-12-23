@@ -42,6 +42,11 @@ pub fn install(cx: &mut App) {
 
 /// Ouvre l'écran (rien s'il l'est déjà).
 pub fn open(window: &mut Window, cx: &mut App) {
+    open_on(None, window, cx);
+}
+
+/// Le même, sur un profil déjà désigné : son code, ou son ouverture.
+pub(super) fn open_on(wanted: Option<String>, window: &mut Window, cx: &mut App) {
     if cx
         .try_global::<SwitchScreen>()
         .is_some_and(|screen| screen.open.is_some())
@@ -49,7 +54,11 @@ pub fn open(window: &mut Window, cx: &mut App) {
         return;
     }
     let mode = super::mode_of(cx);
-    let view = cx.new(|cx| WhoIsWatching::switching(mode, window, cx));
+    let view = cx.new(|cx| {
+        let mut screen = WhoIsWatching::switching(mode, window, cx);
+        screen.wanted = wanted;
+        screen
+    });
     let screen = cx.default_global::<SwitchScreen>();
     screen.serial += 1;
     screen.open = Some((view, Phase::Opening));
@@ -94,8 +103,8 @@ fn render(_: &mut Window, cx: &mut App) -> Option<AnyElement> {
     let screen = cx.try_global::<SwitchScreen>()?;
     let (view, phase) = screen.open.clone()?;
     let serial = screen.serial;
-    // SOUS le bandeau des feux (`top: var(--hote-bandeau)` de `WhoIsWatchingHost.tsx`) : posé sur
-    // toute la fenêtre, « Annuler » tombait sous les boutons de macOS (D-28).
+    // Toute la fenêtre, feux de macOS compris : les portraits vont bord à bord. Les gestes, eux, se
+    // posent à côté des feux (`view.rs`, D-28).
     let body = div()
         .id("profile-switch-screen")
         .occlude()

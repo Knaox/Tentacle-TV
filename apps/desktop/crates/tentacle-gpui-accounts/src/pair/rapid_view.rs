@@ -1,18 +1,21 @@
-//! Le dessin de la « Connexion rapide » (`rapid`) : la saisie du code dans un panneau, ce que le
+//! Le dessin de la « Connexion rapide » (`rapid`) : le code en grandes cases, ce que le
 //! dernier geste a donné, la CONFIRMATION (l'appareil, sa sorte, d'où il vient, ce qu'il reçoit,
 //! les mises en garde), puis « Appareils connectés ».
 use gpui::{Context, Div, FontWeight, IntoElement, ParentElement, Render, Styled, Window, div, prelude::*, px};
 use tentacle_client::{RapidRequest, RapidSession};
-use tentacle_gpui_kit::components::{Button, ButtonVariant, Field, panel};
+use tentacle_gpui_kit::components::{
+    Button, ButtonSize, ButtonVariant, ThemedInput, TitleSize, focus_on_press, panel, title,
+};
 use tentacle_gpui_kit::engine::Loadable;
-use tentacle_gpui_kit::{Icon, icon, t, theme};
+use tentacle_gpui_kit::{Icon, bench, icon, t, theme};
 
+use super::cells::{Mood, cells};
 use super::rapid::{RapidPanel, Step};
 
 fn line(text: String, color: gpui::Rgba) -> Div {
     div()
-        .text_size(px(14.0))
-        .line_height(px(22.0))
+        .text_size(px(15.0))
+        .line_height(px(23.0))
         .text_color(color)
         .child(text)
 }
@@ -26,26 +29,44 @@ fn day(iso: &str) -> String {
 }
 
 impl RapidPanel {
-    fn typing(&self, said: Option<&(bool, String)>, busy: bool) -> Div {
+    /// Le code en grandes cases. Le champ est là, par-dessus et invisible : il reçoit le clic, la frappe et
+    /// le collage ; les cases montrent ce qu'il tient.
+    fn typing(&self, said: Option<&(bool, String)>, busy: bool, window: &Window, cx: &mut Context<Self>) -> Div {
         let p = theme::palette();
         let wrong = said.is_some_and(|(good, _)| !good);
+        let code = tidy(&self.input.read(cx).value());
+        let mood = if busy {
+            Mood::Busy
+        } else if wrong {
+            Mood::Wrong
+        } else {
+            Mood::Typing
+        };
+        let boxes = cells(
+            &code,
+            length_of(&code),
+            mood,
+            super::view::room(window),
+            window.viewport_size().width,
+        );
+        let entry = div()
+            .relative()
+            .children(bench::probe("rapid-code"))
+            .child(boxes)
+            .child(
+                div()
+                    .absolute()
+                    .inset_0()
+                    .opacity(0.0)
+                    .cursor_text()
+                    .on_mouse_down(gpui::MouseButton::Left, focus_on_press(&self.input))
+                    .child(ThemedInput::new(&self.input)),
+            );
         div()
             .flex()
             .flex_col()
-            .gap(px(12.0))
-            .child(
-                div()
-                    .text_size(px(14.0))
-                    .font_weight(FontWeight::MEDIUM)
-                    .text_color(p.text_secondary)
-                    .child(t!("quickConnect:codeLabel")),
-            )
-            .child(
-                div()
-                    .max_w(px(320.0))
-                    .when(busy, |field| field.opacity(0.5))
-                    .child(Field::new(&self.input).invalid(wrong)),
-            )
+            .gap(px(26.0))
+            .child(div().flex().child(entry))
             .children(said.map(|(good, text)| {
                 let (glyph, ink) = if *good {
                     (Icon::CheckCircle, p.status_success_fg)
@@ -56,9 +77,24 @@ impl RapidPanel {
                     .flex()
                     .items_center()
                     .gap(px(8.0))
-                    .child(icon(glyph, px(16.0), ink))
+                    .child(icon(glyph, px(20.0), ink))
                     .child(line(text.clone(), ink))
             }))
+            .child(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .items_center()
+                    .gap(px(14.0))
+                    .child(
+                        Button::new("rapid-check", t!("quickConnect:checkCode"))
+                            .variant(ButtonVariant::Solid)
+                            .size(ButtonSize::Large)
+                            .disabled(busy || code.is_empty())
+                            .on_click(cx.listener(|panel, _, _, cx| panel.lookup(cx))),
+                    )
+                    .child(super::view::beside(t!("quickConnect:approveExpireNote"))),
+            )
         // Pas de « visez le QR code » ici (H-17) : ce QR s'affiche sur l'AUTRE appareil et ne se vise
         // qu'avec un téléphone ; sur l'ordinateur, la page ne parle que de ce qu'on y fait — taper le code.
     }
@@ -74,23 +110,22 @@ impl RapidPanel {
             .flex_col()
             .gap(px(16.0))
             .child(
-                div()
-                    .text_size(px(18.0))
-                    .font_weight(FontWeight::BOLD)
-                    .text_color(p.text_primary)
-                    .child(t!("quickConnect:confirmTitle")),
+                title(t!("quickConnect:confirmTitle"), TitleSize::D2)
+                    .max_width(px(640.0))
+                    .lines(2),
             )
             .child(
                 div()
-                    .p(px(16.0))
-                    .rounded(theme::RADIUS_LG)
-                    .bg(p.surface_2)
+                    .p(px(18.0))
+                    .rounded(px(15.0))
+                    .bg(p.fill_subtle)
                     .flex()
                     .flex_col()
                     .gap(px(6.0))
                     .child(
                         div()
-                            .text_size(px(16.0))
+                            .text_size(px(17.0))
+                            .line_height(px(24.0))
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(p.text_primary)
                             .child(request.device_name.clone()),
@@ -178,47 +213,59 @@ impl RapidPanel {
                 })),
         };
         div()
-            .mt(px(40.0))
-            .child(
-                div()
-                    .mb(px(12.0))
-                    .text_size(px(12.0))
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(p.text_tertiary)
-                    .child(t!("quickConnect:sessionsTitle").to_uppercase()),
-            )
-            .child(panel().px(px(20.0)).py(px(8.0)).child(body))
+            .mt(px(48.0))
+            .child(title(t!("quickConnect:sessionsTitle"), TitleSize::D3))
+            .child(panel().mt(px(14.0)).px(px(22.0)).py(px(10.0)).child(body))
     }
 }
 
 impl Render for RapidPanel {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = theme::palette();
         let main = match self.step.clone() {
-            Step::Typing { said } => self.typing(said.as_ref(), false),
-            Step::Looking => self.typing(None, true),
-            Step::Confirm(request) => self.confirm(&request, false, cx),
-            Step::Answering(request) => self.confirm(&request, true, cx),
+            Step::Typing { said } => self.typing(said.as_ref(), false, window, cx),
+            Step::Looking => self.typing(None, true, window, cx),
+            Step::Confirm(request) => panel().p(px(24.0)).child(self.confirm(&request, false, cx)),
+            Step::Answering(request) => panel().p(px(24.0)).child(self.confirm(&request, true, cx)),
         };
         div()
-            .child(
-                panel()
-                    .p(px(24.0))
-                    .flex()
-                    .flex_col()
-                    .gap(px(16.0))
-                    .when(!self.entry.account, |card| {
-                        card.child(line(t!("quickConnect:accountUnavailable"), p.text_tertiary))
-                    })
-                    .child(main),
-            )
+            .when(!self.entry.account, |page| {
+                page.child(line(t!("quickConnect:accountUnavailable"), p.text_tertiary).mb(px(18.0)))
+            })
+            .child(main)
             .child(self.sessions_section(cx))
+    }
+}
+
+/// Le code sans ses espaces ni ses tirets, en capitales, huit signes au plus. PUR.
+fn tidy(typed: &str) -> String {
+    typed
+        .chars()
+        .filter(|sign| !sign.is_whitespace() && *sign != '-')
+        .flat_map(char::to_uppercase)
+        .take(8)
+        .collect()
+}
+
+/// Six chiffres (le serveur), ou huit signes dès qu'une lettre ou un septième signe paraît (le relais).
+fn length_of(code: &str) -> usize {
+    if code.chars().count() > 6 || code.chars().any(|sign| !sign.is_ascii_digit()) {
+        8
+    } else {
+        6
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::day;
+    use super::{day, length_of, tidy};
+
+    #[test]
+    fn the_boxes_follow_the_kind_of_code() {
+        assert_eq!((tidy("482 913"), length_of("482913")), ("482913".to_owned(), 6));
+        assert_eq!((tidy("k7qf-2m9h"), length_of("K7")), ("K7QF2M9H".to_owned(), 8));
+        assert_eq!((length_of(""), length_of("4829137")), (6, 8));
+    }
 
     #[test]
     fn a_connection_date_reads_day_first() {

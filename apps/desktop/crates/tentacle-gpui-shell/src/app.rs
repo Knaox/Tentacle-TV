@@ -67,13 +67,14 @@ pub(crate) fn build_page(window: &mut Window, cx: &mut App) -> Entity<PageHost> 
     let page: AnyView = match route::build_page(window, cx) {
         Some(page) => page,
         // Une adresse qu'aucune zone ne connaît : la page introuvable de la référence.
-        None => cx.new(|_| crate::not_found::NotFound).into(),
+        None => cx.new(|cx| crate::not_found::NotFound::new(cx)).into(),
     };
     PageHost::new(page, cx)
 }
 
 impl ShellRoot {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+        crate::column::fit(window);
         ambient::set_backdrop(shell_backdrop(route::chrome(cx)), cx);
         page::set_place(place_for(route::chrome(cx), false, false, window));
         let page = build_page(window, cx);
@@ -152,6 +153,7 @@ impl Render for ShellRoot {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         tentacle_gpui_kit::launch_clock::mark("première image");
         crate::skin_trace::frame();
+        crate::column::fit(window);
         self.follow_route(window, cx);
         if window.focused(cx).is_none() {
             window.focus(&self.focus, cx);

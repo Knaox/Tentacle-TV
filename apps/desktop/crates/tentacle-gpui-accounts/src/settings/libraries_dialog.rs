@@ -15,6 +15,8 @@ use tentacle_client::{FamilyAnswer, FamilyIntent, FamilyServerAnswer, FamilyServ
 use tentacle_gpui_kit::components::{Button, ButtonVariant, modal, toast};
 use tentacle_gpui_kit::{engine, t, theme};
 
+use super::dialog::{PAD, dialog_text, dialog_title};
+
 /// `None` : toutes ; une liste : celles-là seulement.
 type Draft = Option<Vec<String>>;
 
@@ -150,11 +152,7 @@ impl Render for LibrariesDialog {
             Some(Ok(list)) => {
                 let all = self.draft.is_none();
                 let ids: Vec<String> = list.iter().map(|(id, _)| id.clone()).collect();
-                let mut rows = div()
-                    .ml(px(28.0))
-                    .pl(px(12.0))
-                    .border_l_1()
-                    .border_color(p.border_subtle);
+                let mut rows = div().pt(px(4.0));
                 for (id, label) in list {
                     let on = self.draft.as_ref().is_none_or(|draft| draft.contains(id));
                     let key = id.clone();
@@ -167,7 +165,8 @@ impl Render for LibrariesDialog {
                             .px(px(8.0))
                             .py(px(6.0))
                             .rounded(theme::RADIUS_MD)
-                            .text_size(px(14.0))
+                            .text_size(px(15.0))
+                            .line_height(px(22.0))
                             .text_color(p.text_primary)
                             .when(all, |row| row.opacity(0.6))
                             .when(!all, |row| row.cursor_pointer().hover(|s| s.bg(p.fill_subtle)))
@@ -211,7 +210,7 @@ impl Render for LibrariesDialog {
                                     )
                                     .child(
                                         div()
-                                            .text_size(px(12.0))
+                                            .text_size(px(14.0))
                                             .text_color(p.text_tertiary)
                                             .child(t!("familyWeb:libraries.allHint")),
                                     ),
@@ -229,7 +228,7 @@ impl Render for LibrariesDialog {
                     .children(empty.then(|| {
                         div()
                             .pt(px(8.0))
-                            .text_size(px(12.0))
+                            .text_size(px(14.0))
                             .text_color(p.status_error_fg)
                             .child(t!("familyWeb:libraries.atLeastOne"))
                     }))
@@ -244,32 +243,20 @@ impl Render for LibrariesDialog {
             .max_h(px(640.0))
             .child(
                 div()
-                    .p(px(24.0))
+                    .p(PAD)
                     .pb(px(16.0))
-                    .border_b_1()
-                    .border_color(p.border_subtle)
-                    .child(
-                        div()
-                            .text_size(px(18.0))
-                            .font_weight(theme::WEIGHT_BOLD)
-                            .text_color(p.text_primary)
-                            .child(t!("familyWeb:libraries.title", name = name.clone())),
-                    )
-                    .child(
-                        div()
-                            .mt(px(4.0))
-                            .text_size(px(14.0))
-                            .line_height(px(22.75))
-                            .text_color(p.text_tertiary)
-                            .child(t!("familyWeb:libraries.intro", name = name)),
-                    ),
+                    .child(dialog_title(
+                        t!("familyWeb:libraries.title", name = name.clone()),
+                        480.0,
+                    ))
+                    .child(dialog_text(t!("familyWeb:libraries.intro", name = name))),
             )
             .child(
                 div()
                     .id("family.libraries.body")
                     .flex_1()
                     .overflow_y_scroll()
-                    .p(px(24.0))
+                    .px(px(18.0))
                     .child(body),
             )
             .child(
@@ -277,9 +264,8 @@ impl Render for LibrariesDialog {
                     .flex()
                     .justify_end()
                     .gap(px(8.0))
-                    .p(px(16.0))
-                    .border_t_1()
-                    .border_color(p.border_subtle)
+                    .p(PAD)
+                    .pt(px(16.0))
                     .child(
                         Button::new("family.libraries.cancel", t!("familyWeb:parental.cancel"))
                             .variant(ButtonVariant::Soft)

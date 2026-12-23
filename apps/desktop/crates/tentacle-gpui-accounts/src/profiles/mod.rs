@@ -6,7 +6,9 @@
 //! `/who-is-watching` (seule dans la fenêtre), `?from=launch` à l'ouverture de l'app.
 mod avatar;
 mod clock;
+mod column;
 mod curtain;
+mod dev;
 mod entry;
 mod exits;
 mod face;
@@ -21,11 +23,13 @@ pub mod offer;
 mod opening;
 mod ops;
 mod pin_pad;
+mod portrait;
 mod quick;
 mod screen;
 mod stay;
+mod strips;
 mod switch;
-mod tile;
+
 mod unreachable;
 mod view;
 
@@ -122,6 +126,7 @@ pub fn register(cx: &mut App) {
     foreground::install(cx);
     fallback::install(cx);
     switch::install(cx);
+    dev::register(cx);
     route::register_with(cx, PATH, Chrome::Bare, |route, _, window, cx| {
         let entry = match route.query_value("from") {
             Some("launch") => entry::Entry::Mirror,
@@ -131,6 +136,7 @@ pub fn register(cx: &mut App) {
             _ => entry::Entry::Switch,
         };
         let mode = mode_of(cx);
+        crate::auth::enter_gate(cx);
         cx.new(|cx| WhoIsWatching::new(mode, entry, window, cx)).into()
     });
 }

@@ -2,7 +2,7 @@
 //! DÉPLACENT librement sur tout l'écran, depuis la bulle ou l'en-tête du panneau (un clic sur la
 //! bulle après un vrai glisser ne l'ouvre pas) ; le panneau, ancré en bas à droite, se
 //! REDIMENSIONNE par la poignée de son coin supérieur gauche — tirer vers le haut et la gauche
-//! l'agrandit —, borné à 300-560 × 380-760 et jamais plus grand que la fenêtre.
+//! l'agrandit —, borné à 300-560 × 300-760 et jamais plus grand que la fenêtre.
 //! Clic ou glisser : la règle du moteur (`WtChatPress`) — rien ne bouge sous le seuil, et c'est au
 //! RELÂCHER que la bulle s'ouvre (K-12 : l'appui posait la surface de capture, qui cachait la bulle
 //! à son propre clic, et un tremblement d'un point la déplaçait).
@@ -18,7 +18,7 @@ use super::Chat;
 
 const MIN_W: f32 = 300.0;
 const MAX_W: f32 = 560.0;
-const MIN_H: f32 = 380.0;
+const MIN_H: f32 = 300.0;
 const MAX_H: f32 = 760.0;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -57,7 +57,7 @@ impl Default for Placement {
 
 fn clamp_size(wanted: Size<Pixels>, window: Size<Pixels>) -> Size<Pixels> {
     let max_w = px(MAX_W).min(window.width - px(40.0)).max(px(MIN_W));
-    let max_h = px(MAX_H).min(window.height - px(120.0)).max(px(MIN_H));
+    let max_h = px(MAX_H).min(window.height - px(240.0)).max(px(MIN_H));
     size(
         wanted.width.max(px(MIN_W)).min(max_w),
         wanted.height.max(px(MIN_H)).min(max_h),

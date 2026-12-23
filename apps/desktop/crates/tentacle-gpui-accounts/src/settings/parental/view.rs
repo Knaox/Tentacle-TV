@@ -4,9 +4,10 @@
 use gpui::{Context, IntoElement, ParentElement, Render, Styled, Window, div, prelude::*, px};
 use tentacle_client::parental_model;
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, modal};
-use tentacle_gpui_kit::{Icon, i18n, icon, t, theme};
+use tentacle_gpui_kit::{i18n, t, theme};
 
 use super::ParentalDialog;
+use crate::settings::dialog::{PAD, dialog_text, dialog_title};
 
 impl ParentalDialog {
     /// La note du plafond, nommée (deux noms au plus), sinon son score.
@@ -69,61 +70,29 @@ impl Render for ParentalDialog {
         let p = theme::palette();
         let name = self.name.clone();
         let header = div()
-            .flex()
-            .items_start()
-            .gap(px(12.0))
-            .p(px(24.0))
+            .p(PAD)
             .pb(px(16.0))
-            .border_b_1()
-            .border_color(p.border_subtle)
-            .child(
-                div()
-                    .size(px(40.0))
-                    .flex_none()
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .rounded(theme::RADIUS_XL)
-                    .bg(p.accent_soft)
-                    .child(icon(Icon::ShieldCheck, px(20.0), p.accent)),
-            )
-            .child(
-                div()
-                    .min_w_0()
-                    .child(
-                        div()
-                            .text_size(px(18.0))
-                            .font_weight(theme::WEIGHT_BOLD)
-                            .text_color(p.text_primary)
-                            .child(t!("familyWeb:parental.title", name = name.clone())),
-                    )
-                    .child(
-                        div()
-                            .mt(px(4.0))
-                            .text_size(px(14.0))
-                            .line_height(px(22.75))
-                            .text_color(p.text_tertiary)
-                            .child(t!("familyWeb:parental.intro", name = name.clone())),
-                    ),
-            );
+            .child(dialog_title(t!("familyWeb:parental.title", name = name.clone()), 520.0))
+            .child(dialog_text(t!("familyWeb:parental.intro", name = name.clone())));
         let failed = matches!(self.options, Some(None));
         let body = div()
             .id("parental-body")
             .flex_1()
             .min_h_0()
             .overflow_y_scroll()
-            .p(px(24.0))
+            .px(PAD)
+            .pb(px(16.0))
             .flex()
             .flex_col()
             .gap(px(24.0))
             .child(
                 div()
-                    .rounded(theme::RADIUS_MD)
-                    .bg(p.surface_2)
-                    .px(px(12.0))
-                    .py(px(10.0))
-                    .text_size(px(12.0))
-                    .line_height(px(19.5))
+                    .rounded(px(14.0))
+                    .bg(p.fill_subtle)
+                    .px(px(16.0))
+                    .py(px(12.0))
+                    .text_size(px(14.0))
+                    .line_height(px(20.0))
                     .text_color(p.text_secondary)
                     .child(self.ceiling_text()),
             )
@@ -140,7 +109,8 @@ impl Render for ParentalDialog {
         let removable = self.member && parental_model::has_guest_parental(&self.initial);
         let unchanged = self.draft == self.initial;
         let footer = div()
-            .p(px(16.0))
+            .p(PAD)
+            .pt(px(16.0))
             .border_t_1()
             .border_color(p.border_subtle)
             .flex()
@@ -151,8 +121,8 @@ impl Render for ParentalDialog {
                     .flex()
                     .flex_wrap()
                     .gap(px(4.0))
-                    .text_size(px(12.0))
-                    .line_height(px(19.5))
+                    .text_size(px(14.0))
+                    .line_height(px(20.0))
                     .child(
                         div()
                             .font_weight(theme::WEIGHT_SEMIBOLD)

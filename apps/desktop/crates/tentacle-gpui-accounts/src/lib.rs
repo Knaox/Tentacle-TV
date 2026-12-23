@@ -8,12 +8,10 @@ mod connect;
 mod family_invite;
 mod guard;
 mod help;
-mod paint;
 mod pair;
 mod pin_suggest;
 mod profiles;
 mod settings;
-mod text;
 mod wake;
 mod whats_new;
 

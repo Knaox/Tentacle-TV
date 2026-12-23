@@ -1,5 +1,6 @@
 //! Les morceaux de mise en page du catalogue de l'appareil : sections, grille, page vide.
 use gpui::{AnyElement, Div, div, prelude::*, px};
+use tentacle_gpui_kit::components::{TitleSize, title as big_title};
 use tentacle_gpui_kit::theme::TextScaleExt;
 use tentacle_gpui_kit::{i18n, theme};
 
@@ -29,15 +30,12 @@ pub(super) fn section(title: String, count: Option<usize>, content: Div) -> Div 
                 .flex()
                 .items_baseline()
                 .gap(px(10.0))
-                .child(
-                    div()
-                        .text_scale(theme::HEADING_2)
-                        .text_color(p.text_primary)
-                        .child(title),
-                )
+                .text_color(p.text_primary)
+                .child(div().flex_none().max_w_full().child(big_title(title, TitleSize::D3)))
                 .children(count.map(|count| {
                     div()
-                        .text_size(px(13.0))
+                        .text_size(px(15.0))
+                        .line_height(px(22.5))
                         .text_color(p.text_tertiary)
                         .child(count.to_string())
                 })),

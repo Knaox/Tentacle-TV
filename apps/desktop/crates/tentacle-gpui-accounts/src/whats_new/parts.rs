@@ -1,34 +1,24 @@
 //! Les morceaux de l'écran des nouveautés : la pastille de sorte (`KindBadge.tsx`), l'en-tête
 //! (`ModalHeader`) et le pied (`WhatsNewFooter.tsx` : Précédent, points ou jauge, Suivant / Terminé).
-use gpui::{Context, ParentElement, SharedString, Styled, Window, div, prelude::*, px, relative};
+use gpui::{Context, ParentElement, SharedString, Styled, div, prelude::*, px, relative};
 use tentacle_client::WhatsNewKind;
-use tentacle_gpui_kit::components::{Button, ButtonVariant, modal};
-use tentacle_gpui_kit::{Icon, bench, icon, t, theme};
+use tentacle_gpui_kit::components::{
+    Button, ButtonSize, ButtonVariant, IconButton, TitleSize, Tone, modal, tag, title,
+};
+use tentacle_gpui_kit::{Icon, t, theme};
 
 use super::view::{WhatsNewView, tr};
-use crate::text::tracked_title;
 
 /// Au-delà, la jauge remplace les points (`MAX_PROGRESS_DOTS`).
 const MAX_DOTS: usize = 12;
 
 pub(super) fn kind_badge(kind: WhatsNewKind) -> gpui::Div {
-    let p = theme::palette();
-    let (label, bg, ink) = match kind {
-        WhatsNewKind::New => ("kindNew", p.accent_soft, p.accent),
-        WhatsNewKind::Improved => ("kindImproved", p.fill_soft, p.text_primary),
-        WhatsNewKind::Fixed => ("kindFixed", p.fill_soft, p.text_secondary),
+    let (label, tone) = match kind {
+        WhatsNewKind::New => ("kindNew", Tone::Key),
+        WhatsNewKind::Improved => ("kindImproved", Tone::Neutral),
+        WhatsNewKind::Fixed => ("kindFixed", Tone::Neutral),
     };
-    div()
-        .h(px(22.0))
-        .px(px(8.0))
-        .flex()
-        .items_center()
-        .rounded(theme::RADIUS_SM)
-        .bg(bg)
-        .text_color(ink)
-        .text_size(px(11.0))
-        .font_weight(theme::WEIGHT_SEMIBOLD)
-        .child(tr(label).to_uppercase())
+    tag(tr(label), tone)
 }
 
 pub(super) fn kind_dot(kind: WhatsNewKind) -> gpui::Div {
@@ -36,7 +26,7 @@ pub(super) fn kind_dot(kind: WhatsNewKind) -> gpui::Div {
     let color = match kind {
         WhatsNewKind::New => p.accent,
         WhatsNewKind::Improved => p.text_secondary,
-        WhatsNewKind::Fixed => p.text_quaternary,
+        WhatsNewKind::Fixed => p.text_tertiary,
     };
     div()
         .mt(px(6.0))
@@ -47,7 +37,7 @@ pub(super) fn kind_dot(kind: WhatsNewKind) -> gpui::Div {
 }
 
 impl WhatsNewView {
-    pub(super) fn header(&self, window: &mut Window) -> gpui::Div {
+    pub(super) fn header(&self) -> gpui::Div {
         let p = theme::palette();
         let subtitle = match (&self.selection.from, self.selection.to) {
             (Some(from), _) if self.selection.spans_releases => Some(t!("whatsNew:subtitleSince", version = from)),
@@ -68,13 +58,11 @@ impl WhatsNewView {
                 div()
                     .min_w_0()
                     .flex_1()
-                    .child(tracked_title(
-                        tr("title"),
-                        theme::HEADING_3,
-                        p.text_primary,
-                        px(700.0),
-                        window,
-                    ))
+                    .child(
+                        title(t!("mueSettings:news.title"), TitleSize::D2)
+                            .max_width(px(700.0))
+                            .color(p.text_primary),
+                    )
                     .children(subtitle.map(|line| {
                         div()
                             .mt(px(4.0))
@@ -84,21 +72,8 @@ impl WhatsNewView {
                     })),
             )
             .child(
-                div()
-                    .id("whatsNew.close")
-                    .relative()
-                    .children(bench::probe("whatsNew.close"))
-                    .mt(px(-4.0))
-                    .mr(px(-8.0))
-                    .size(px(36.0))
-                    .flex()
-                    .flex_none()
-                    .items_center()
-                    .justify_center()
-                    .rounded(theme::RADIUS_PILL)
-                    .cursor_pointer()
-                    .hover(|style| style.bg(p.fill_soft))
-                    .child(icon(Icon::X, px(20.0), p.text_secondary))
+                IconButton::new("whatsNew.close", Icon::X)
+                    .size(ButtonSize::Small)
                     .on_click(|_, _, cx| modal::close(cx)),
             )
     }

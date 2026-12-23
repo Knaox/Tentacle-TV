@@ -31,6 +31,8 @@ mod stage;
 
 /// Le rayon du verre d'une feuille (`--lg-radius-xl`).
 pub(super) const SIDE_GLASS_RADIUS: f32 = 28.0;
+/// Ce qu'une feuille laisse au moins au-dessus et au-dessous d'elle.
+const MARGIN: f32 = 16.0;
 use crate::{layers, motion, theme};
 
 actions!(modal, [CloseModal]);
@@ -196,13 +198,13 @@ fn render(window: &mut Window, cx: &mut App) -> Option<AnyElement> {
     // Une modale est une SURFACE : ses boutons n'y prennent pas l'habit de verre de la page.
     match stack.as_slice() {
         [] => None,
-        [only] => Some(super::surface_scope::surface_scope(layer(only)).into_any_element()),
+        [only] => Some(super::surface_scope::surface_scope(layer(only, window)).into_any_element()),
         many => Some(
             super::surface_scope::surface_scope(
-                div()
-                    .size_full()
-                    .relative()
-                    .children(many.iter().map(|open| div().absolute().inset_0().child(layer(open)))),
+                div().size_full().relative().children(
+                    many.iter()
+                        .map(|open| div().absolute().inset_0().child(layer(open, window))),
+                ),
             )
             .into_any_element(),
         ),
@@ -210,7 +212,7 @@ fn render(window: &mut Window, cx: &mut App) -> Option<AnyElement> {
 }
 
 /// Une modale de la pile : son voile et sa feuille (centrée ou latérale).
-fn layer(open: &Open) -> AnyElement {
+fn layer(open: &Open, window: &Window) -> AnyElement {
     let (view, max_width, serial, focus) = (open.view.clone(), open.max_width, open.serial, open.focus.clone());
     if open.side {
         return side::side_sheet(view, max_width, serial, focus, open.primary.clone());
@@ -222,7 +224,14 @@ fn layer(open: &Open) -> AnyElement {
         .w_full()
         .max_w(px(max_width))
         .overflow_hidden()
-        .child(view);
+        // Plus haute que la fenêtre (960 × 600), elle défile : ni son titre ni ses boutons ne sortent.
+        .child(
+            div()
+                .id(("modal-body", serial))
+                .max_h((window.viewport_size().height - px(open.top + MARGIN * 2.0)).max(px(0.0)))
+                .overflow_y_scroll()
+                .child(view),
+        );
     let leaf = motion::rise_in(("modal-in", serial), leaf, theme::DURATION_SHEET_IN, 16.0);
     // Le voile : `.ui-scrim` du kit (sa couleur ; un flou dessous, sur demande : `glass::setting::modal_blur`),
     // en plaque absolue — mêmes pixels que l'ancien fond, verre coupé.

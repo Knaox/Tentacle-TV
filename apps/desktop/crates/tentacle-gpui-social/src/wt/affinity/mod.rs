@@ -27,7 +27,7 @@ use tentacle_client::{
 use tentacle_gpui_kit::components::toast;
 use tentacle_gpui_kit::{engine, layers, route};
 
-pub(crate) use entry::{panel_entry, room_entry};
+pub(crate) use entry::hall_entry;
 
 pub struct Affinity {
     view: Option<WtAffinityView>,
@@ -50,6 +50,12 @@ struct Handle(Entity<Affinity>);
 
 impl Global for Handle {}
 
+/// Redessine `view` quand l'affinité change (elle s'ouvre, quelqu'un arrive, on n'est plus seul).
+pub(crate) fn observe<V: 'static>(cx: &mut Context<V>) -> Option<Subscription> {
+    let affinity = handle(cx)?;
+    Some(cx.observe(&affinity, |_, _, cx| cx.notify()))
+}
+
 pub fn init(cx: &mut App) {
     let affinity = cx.new(Affinity::new);
     cx.set_global(Handle(affinity.clone()));
@@ -70,7 +76,14 @@ pub(crate) fn attach_global(cx: &mut App) {
     }
 }
 
-/// Ouvre l'affinité depuis une entrée (panneau, salle) : la pile s'il y a une séance, sinon le choix.
+/// Quelqu'un arrive ou s'en va : la vue se redemande (le moteur ne la redit que pour ses propres gestes).
+pub(crate) fn refresh(cx: &mut App) {
+    if let Some(affinity) = handle(cx) {
+        affinity.update(cx, |affinity, cx| affinity.ask(WtAffinityIntent::View, cx));
+    }
+}
+
+/// Ouvre l'affinité depuis une entrée (la salle) : la pile s'il y a une séance, sinon le choix.
 pub(crate) fn open(cx: &mut App) {
     if let Some(affinity) = handle(cx) {
         affinity.update(cx, |affinity, cx| {
@@ -125,7 +138,7 @@ impl Affinity {
                 }
                 affinity.set_view((**view).clone(), cx);
             }
-            Event::WatchTogether(WatchTogetherEvent::AffinityDeckOpened) => super::room::close_if_open(cx),
+            Event::WatchTogether(WatchTogetherEvent::AffinityDeckOpened) => super::invite_sheet::close_if_open(cx),
             _ => {}
         }));
         self.ask(WtAffinityIntent::View, cx);

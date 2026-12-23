@@ -7,9 +7,9 @@ use std::time::Instant;
 
 use gpui::{Context, Div, SharedString, div, prelude::*, px, size};
 use tentacle_client::{WtAffinityAnswering, WtAffinityIntent, WtAffinityMatch, WtAffinityView};
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, TitleSize, title};
 use tentacle_gpui_kit::images::ImageBox;
-use tentacle_gpui_kit::theme::{self, WEIGHT_BOLD};
+use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{Icon, bench, i18n, icon, t};
 
 use super::Affinity;
@@ -122,7 +122,7 @@ pub fn render(
         Some(
             div()
                 .when(index > 0, |slot| slot.ml(px(-8.0)))
-                .child(rows::avatar(&member.face, "", 30.0)),
+                .child(rows::portrait(&member.face, 30.0, None)),
         )
     });
     let answering = view.answering;
@@ -143,19 +143,14 @@ pub fn render(
         .child(poster(proposal, view.proposal_poster.clone(), at))
         .child(
             div()
-                .mt(px(32.0))
-                .font_family(theme::FONT_DISPLAY)
-                .text_size(px(30.0))
-                .line_height(px(36.0))
-                .font_weight(WEIGHT_BOLD)
-                .text_color(p.text_primary)
-                .child(t!("watchTogether:affinityMatchTitle")),
+                .mt(px(34.0))
+                .child(title(t!("watchTogether:affinityMatchTitle"), TitleSize::D1).max_width(px(440.0))),
         )
         .child(
             div()
                 .mt(px(8.0))
                 .max_w(px(384.0))
-                .text_size(px(15.0))
+                .text_size(px(16.0))
                 .line_height(px(24.0))
                 .text_color(p.text_primary)
                 .child(subtitle),
@@ -163,7 +158,7 @@ pub fn render(
         .child(
             div()
                 .mt(px(4.0))
-                .text_size(px(12.0))
+                .text_size(px(13.0))
                 .text_color(p.text_tertiary)
                 .child(meta),
         )
@@ -204,7 +199,7 @@ pub fn render(
             div()
                 .mt(px(12.0))
                 .max_w(px(320.0))
-                .text_size(px(12.0))
+                .text_size(px(13.0))
                 .line_height(px(19.0))
                 .text_color(p.text_tertiary)
                 .child(t!("watchTogether:affinityFirstAnswer", count = participants as i64)),

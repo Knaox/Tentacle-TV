@@ -1,14 +1,12 @@
-//! Réglages › Apparence (`SettingsAppearance.tsx`) : le THÈME — Clair, Sombre, Automatique (suit
-//! le système) —, en direct. Chaque tuile porte sa miniature (`ThemeMini` : la page, un panneau,
-//! deux lignes, une pastille d'accent, aux encres FIXES de chaque schéma).
-//!
+//! Réglages › Apparence › « Clair ou sombre » : Sombre, Clair, Automatique (suit le système), en direct.
 //! Le choix se garde sur l'appareil (`tentacle_theme_mode` : `light`, `dark`, `auto` — la clé de la
-//! référence, par `kit::device`) ; la coquille le relit au lancement.
-use gpui::{AnyElement, App, Global, IntoElement, ParentElement, Rgba, Styled, Window, WindowAppearance, div, px};
+//! référence, par `kit::device`) ; la coquille le relit au lancement. Il est à part du thème de
+//! couleurs, qui est au profil (`theme_panel`).
+use gpui::{AnyElement, App, Global, IntoElement, Window, WindowAppearance};
 use tentacle_gpui_kit::theme::{self, ThemeMode};
-use tentacle_gpui_kit::{Icon, device, t};
+use tentacle_gpui_kit::{device, t};
 
-use super::controls::ChoiceTile;
+use super::segmented::{segmented, segments};
 
 /// Le choix de l'utilisateur (`ThemeMode` du web : `light`, `dark`, `auto`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -75,107 +73,19 @@ pub fn choose(choice: ThemeChoice, window: &Window, cx: &mut App) {
     theme::set_mode(mode_of(choice, window.appearance()), cx);
 }
 
-/// Les encres d'une miniature : page, panneau, texte, trait doux, accent — celles du schéma lui-même
-/// (le clair du bureau s'écarte du web, D-47 : jamais une copie en dur).
-fn inks(mode: ThemeMode) -> [Rgba; 5] {
-    let p = theme::palette_of(mode);
-    [p.surface_0, p.surface_1, p.text_primary, p.fill_strong, p.accent]
-}
-
-/// Une moitié de miniature.
-fn half(mode: ThemeMode) -> gpui::Div {
-    let [page, panel, text, soft, accent] = inks(mode);
-    div()
-        .relative()
-        .h_full()
-        .flex_1()
-        .min_w_0()
-        .overflow_hidden()
-        .bg(page)
-        .child(
-            div()
-                .absolute()
-                .left(px(10.0))
-                .right(px(10.0))
-                .top(px(10.0))
-                .bottom_0()
-                .rounded_t(theme::RADIUS_SM)
-                .bg(panel),
-        )
-        .child(
-            div()
-                .absolute()
-                .left(px(20.0))
-                .top(px(20.0))
-                .h(px(4.0))
-                .w(px(32.0))
-                .rounded(theme::RADIUS_PILL)
-                .bg(text),
-        )
-        .child(
-            div()
-                .absolute()
-                .left(px(20.0))
-                .top(px(32.0))
-                .h(px(4.0))
-                .w(px(56.0))
-                .rounded(theme::RADIUS_PILL)
-                .bg(soft),
-        )
-        .child(
-            div()
-                .absolute()
-                .right(px(20.0))
-                .top(px(18.0))
-                .h(px(8.0))
-                .w(px(16.0))
-                .rounded(theme::RADIUS_PILL)
-                .bg(accent),
-        )
-}
-
-/// `ThemeMini` : `mt-2 flex h-14 overflow-hidden rounded-lg shadow-edge`.
-fn mini(choice: ThemeChoice) -> AnyElement {
-    let frame = div()
-        .mt(px(8.0))
-        .h(px(56.0))
-        .flex()
-        .overflow_hidden()
-        .rounded(theme::RADIUS_LG)
-        .shadow(crate::paint::css_shadow(theme::shadows().shadow_edge));
-    match choice {
-        ThemeChoice::Light => frame.child(half(ThemeMode::Light)),
-        ThemeChoice::Dark => frame.child(half(ThemeMode::Dark)),
-        ThemeChoice::Auto => frame.child(half(ThemeMode::Light)).child(half(ThemeMode::Dark)),
-    }
+/// Le choix, à droite de sa ligne.
+pub fn mode_choice(cx: &App) -> AnyElement {
+    segmented(
+        "theme",
+        chosen(cx).id(),
+        segments([
+            ("dark", t!("preferences:themeDark")),
+            ("light", t!("preferences:themeLight")),
+            ("auto", t!("preferences:themeAuto")),
+        ]),
+        |id, window, cx| choose(ThemeChoice::from_id(id), window, cx),
+    )
     .into_any_element()
-}
-
-/// Les trois tuiles du thème.
-pub fn theme_tiles() -> Vec<ChoiceTile> {
-    vec![
-        ChoiceTile {
-            id: "light",
-            label: t!("preferences:themeLight").into(),
-            hint: None,
-            icon: Some(Icon::Sun),
-            preview: Some(mini(ThemeChoice::Light)),
-        },
-        ChoiceTile {
-            id: "dark",
-            label: t!("preferences:themeDark").into(),
-            hint: None,
-            icon: Some(Icon::Moon),
-            preview: Some(mini(ThemeChoice::Dark)),
-        },
-        ChoiceTile {
-            id: "auto",
-            label: t!("preferences:themeAuto").into(),
-            hint: Some(t!("preferences:themeAutoHint").into()),
-            icon: Some(Icon::Monitor),
-            preview: Some(mini(ThemeChoice::Auto)),
-        },
-    ]
 }
 
 #[cfg(test)]

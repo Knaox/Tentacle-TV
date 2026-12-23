@@ -1,31 +1,37 @@
-//! LA FICHE d'un titre (`/media/:itemId`) — `apps/web/src/pages/MediaDetail.tsx` : la scène (décor, affiche, titre
-//! ou logo, faits, synopsis, actions) puis les sections. Tout vient du moteur (`library.ficheView`), les gestes aussi.
+//! LA FICHE d'un titre (`/media/:itemId`) : la scène (l'image du film, son titre géant, les faits, le
+//! résumé, les gestes) puis ses sections. Tout vient du moteur (`library.ficheView`), les gestes aussi.
 mod actions;
 mod arrival;
+mod bill;
 mod cast;
 mod delete;
 mod device;
 mod device_remove;
 mod episode_actions;
-mod episode_list;
+pub(crate) mod episode_list;
 mod episodes;
 mod extras;
 mod extras_online;
-mod facts;
+pub(crate) mod facts;
 mod flight;
-mod geometry;
+mod gallery;
+pub(crate) mod geometry;
 mod gestures;
-mod informations;
 mod keep;
 mod overview;
-mod play_ring;
-mod poster;
+mod panels;
 mod rating;
+mod ready;
+mod reel;
+mod reel_data;
+mod reel_parts;
 mod reveal;
 mod rows;
 mod season_keys;
+mod season_ribbons;
 mod seasons;
 mod seasons_state;
+pub(crate) mod section;
 mod sections;
 mod selection;
 mod stage;
@@ -36,20 +42,17 @@ mod tech;
 mod title;
 mod together;
 mod trailer_hint;
-mod veils;
 mod versions;
 mod viewer;
 
-use gpui::{Context, IntoElement, Render, ScrollHandle, Subscription, Window, div, prelude::*};
+use gpui::{Context, Entity, IntoElement, Render, ScrollHandle, Subscription, Window, div, point, prelude::*, px};
 use tentacle_client::FicheView;
 use tentacle_gpui_kit::engine::{Loadable, QueryKey, Resource};
-use tentacle_gpui_kit::{page, paint::glow::GlowCache, session, theme::film};
+use tentacle_gpui_kit::{comeback, page, session};
 
 use crate::ask;
-use crate::paint::{art::Art, scrim::ScrimCache};
 use arrival::Arrival;
 use geometry::Geometry;
-pub(crate) use seasons::section_header;
 
 /// Le paramètre d'adresse qui ouvre une série sur une saison (`DETAIL_SEASON_PARAM`).
 pub const SEASON_PARAM: &str = "season";
@@ -63,12 +66,18 @@ pub struct MediaPage {
     view: Resource<FicheView>,
     scroll: ScrollHandle,
     pub(crate) cast: strip::Strip, // la rangée du générique
-    scrim: ScrimCache,
-    glow: GlowCache,
+    /// La hauteur du texte de la scène : son voile en dépend.
+    pub(crate) text_height: tentacle_gpui_kit::paint::scene_veil::TextHeight,
+    /// La distribution entière est dépliée.
+    pub(crate) cast_open: bool,
+    /// La rangée « Images ».
+    pub(crate) images: strip::Strip,
+    /// Le film en couleurs.
+    pub(crate) reel: Option<Entity<reel::ReelView>>,
     arrival: Arrival,
     /// La porte d'arrivée (`usePageArrivalGate`) : la page quittée tient tant que la fiche n'est pas prête.
     pub(crate) gate: page::ArrivalClaim,
-    /// Le visuel de la carte cliquée, en vol vers l'affiche.
+    /// Le visuel de la carte cliquée, en vol vers la scène.
     flight: Option<flight::Flight>,
     pub(crate) rows: rows::RowsState,
     pub(crate) actions: gestures::ActionsState,
@@ -94,38 +103,7 @@ pub struct MediaPage {
     _session: Subscription,
     _capabilities: Subscription,
     _arriving: Subscription,
-}
-
-/// Les trois images de la scène, demandées à chaque rendu (elles restent « en service »).
-pub(crate) struct StageArt {
-    pub backdrop: Art,
-    /// Le décor réduit, source de la lueur de raccord.
-    pub halo: Art,
-    pub poster: Art,
-    pub logo: Art,
-}
-
-impl StageArt {
-    fn fetch(view: &FicheView, window: &mut Window, cx: &mut gpui::App) -> Self {
-        Self {
-            backdrop: Art::fetch(view.backdrop_url.as_deref(), window, cx),
-            halo: Art::fetch(view.halo_url.as_deref(), window, cx),
-            poster: Art::fetch(view.poster_url.as_deref(), window, cx),
-            // Le logo du TITRE seulement (`detailLogoUrl` : `item.ImageTags.Logo`) : un épisode ou une
-            // saison gardent leur nom en texte — le moteur leur prête celui de leur série, pour les cartes.
-            logo: Art::fetch(
-                view.logo_url
-                    .as_deref()
-                    .filter(|url| url.contains(&format!("/Items/{}/", view.id))),
-                window,
-                cx,
-            ),
-        }
-    }
-
-    fn settled(&self) -> bool {
-        self.backdrop.settled() && self.poster.settled() && self.logo.settled()
-    }
+    _escape: Subscription,
 }
 
 impl MediaPage {
@@ -134,12 +112,6 @@ impl MediaPage {
         // L'origine de l'ouverture : la carte cliquée a dit d'où part son visuel.
         let flight = flight::Flight::take(cx, &item_id);
         page::claim_bleed(cx); // son image passe sous la colonne
-        // Les textures calculées de la scène (voiles, lueur) quittent l'atlas avec la page.
-        cx.on_release(|page, cx| {
-            page.scrim.release(cx);
-            page.glow.release(cx);
-        })
-        .detach();
         Self {
             view: Resource::cached(
                 cx,
@@ -150,8 +122,10 @@ impl MediaPage {
             ),
             scroll: page::scroll(cx),
             cast: Default::default(),
-            scrim: ScrimCache::default(),
-            glow: GlowCache::default(),
+            text_height: Default::default(),
+            cast_open: comeback::kept("cast", cx).unwrap_or_default(),
+            images: Default::default(),
+            reel: None,
             arrival: Arrival::new(flight.is_some(), cx),
             gate: page::claim_arrival(cx),
             handed: tentacle_gpui_kit::arrival::received(cx, &item_id),
@@ -171,6 +145,7 @@ impl MediaPage {
             _session: session::observe(cx, |page, cx| page.reload(cx)),
             _capabilities: state::follow(cx),
             _arriving: state::refresh_on_notify(cx),
+            _escape: cx.observe_keystrokes(|page, event, _, cx| page.escape(&event.keystroke.key, cx)),
             item_id,
             open_season,
         }
@@ -186,12 +161,10 @@ impl MediaPage {
             .reload(cx, |page| &mut page.view, move |client| ask::fiche_view(client, wanted));
     }
 
-    /// Amène la première section (le contenu d'une collection) en haut de la page, sous une marge
-    /// de 32 (`scroll-mt-8`).
+    /// Amène la première section (le contenu d'une collection) en haut de la page.
     pub(crate) fn scroll_to_sections(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let geometry = Geometry::of(window);
-        let top = geometry.stage_min_height + if geometry.light { 20.0 } else { 0.0 } + 24.0 - 32.0;
-        self.scroll.set_offset(gpui::point(gpui::px(0.0), gpui::px(-top)));
+        let top = Geometry::of(window).scene_height + section::GAP - 70.0;
+        self.scroll.set_offset(point(px(0.0), px(-top)));
         cx.notify();
     }
 
@@ -204,6 +177,45 @@ impl MediaPage {
         write: |page| &mut page.cast,
     };
 
+    pub(crate) const RIBBONS_STRIP: strip::Field = strip::Field {
+        read: |page| &page.seasons.ribbons,
+        write: |page| &mut page.seasons.ribbons,
+    };
+    pub(crate) const IMAGES_STRIP: strip::Field = strip::Field {
+        read: |page| &page.images,
+        write: |page| &mut page.images,
+    };
+
+    /// Le ruban d'un film ou d'un épisode, tenu au fait de sa version et de son avancement.
+    fn ensure_reel(&mut self, view: &FicheView, cx: &mut Context<Self>) {
+        if !matches!(view.kind.as_str(), "Movie" | "Episode" | "Video") {
+            return;
+        }
+        let subject = reel::Subject {
+            item_id: view.id.clone(),
+            version: self.actions.version.clone(),
+            picture: view.backdrop_url.clone().or(view.poster_url.clone()),
+            still: view.backdrop_url.clone().or(view.poster_url.clone()),
+            seconds: view.runtime_minutes.unwrap_or(0.0) * 60.0,
+            progress: view.resume.map(|resume| resume.progress as f32),
+        };
+        match &self.reel {
+            Some(reel) => reel.update(cx, |reel, cx| reel.update(subject, cx)),
+            None => self.reel = Some(cx.new(|cx| reel::ReelView::new(subject, cx))),
+        }
+    }
+
+    /// Échap referme d'abord ce qui est ouvert sur la page — le menu, la sélection —, sans la quitter.
+    fn escape(&mut self, key: &str, cx: &mut Context<Self>) {
+        if key != "escape" || !page::speaks() {
+            return;
+        }
+        if self.deletion.close_menu() || self.seasons.selection.take().is_some() {
+            comeback::escape_spent();
+            cx.notify();
+        }
+    }
+
     pub(crate) fn toggle_overview(&mut self, cx: &mut Context<Self>) {
         self.overview_open = !self.overview_open;
         cx.notify();
@@ -214,69 +226,33 @@ impl Render for MediaPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         crate::text::begin(window);
         let geometry = Geometry::of(window);
-        self.seasons.strip.tick(window);
-        self.cast.tick(window);
-        self.rows.extras.strip.tick(window);
+        for strip in [
+            &mut self.seasons.strip,
+            &mut self.seasons.ribbons,
+            &mut self.cast,
+            &mut self.images,
+            &mut self.rows.extras.strip,
+        ] {
+            strip.tick(window);
+        }
         self.reveals.begin(window);
         if self.tech.turning() {
             window.request_animation_frame();
         }
+        if let Some(flight) = &self.flight {
+            flight.warm(window, cx);
+        }
         let body = match self.view.state() {
-            Loadable::Loading => stage::placeholder(&geometry, None).into_any_element(),
+            Loadable::Loading => stage::placeholder(&geometry).into_any_element(),
             Loadable::Failed(refused) => {
                 let refused = refused.clone();
-                // L'échec se montre tout de suite (`isError && !item`).
+                // L'échec se montre tout de suite.
                 self.report_arrival(false, false, cx);
                 stage::failed(&geometry, &refused, window, cx).into_any_element()
             }
             Loadable::Ready(view) => {
                 let view = view.clone();
-                self.ensure_actions(&view, cx);
-                self.ensure_together(cx);
-                self.ensure_kept(&view, cx);
-                self.ensure_deletion(&view, cx);
-                // Les couleurs de son film, sans attendre son image ; le nom que le retour dira d'elle.
-                film::show(view.halo_url.as_deref().or(view.poster_url.as_deref()), cx);
-                tentacle_gpui_kit::comeback::name(view.name.clone(), cx);
-                let art = StageArt::fetch(&view, window, cx);
-                let holding = self.arrival.holding(art.settled(), window);
-                // La porte d'arrivée (`arrival.rs`) ; les sections viennent une fois la fiche montrée.
-                let revealed = self.report_arrival(holding, art.backdrop.image().is_some(), cx);
-                let arrived = revealed || self.scroll.offset().y < gpui::px(-1.0);
-                if !holding && arrived {
-                    self.sections_ready = true;
-                    self.ensure_seasons(&view, cx);
-                    self.ensure_rows(&view, cx);
-                }
-                // L'ARRIVÉE : rien ne se montre avant que le décor, l'affiche et le logo soient décodés.
-                if holding {
-                    stage::placeholder(&geometry, Some(&view)).into_any_element()
-                } else {
-                    let scrim =
-                        veils::scrim_image(&mut self.scrim, &geometry, art.backdrop.image().is_none(), window, cx);
-                    // La lueur de raccord : sombre seulement (en clair, la scène s'arrête net).
-                    let glow = art.halo.image().filter(|_| !geometry.light).and_then(|halo| {
-                        self.glow
-                            .get(halo, geometry.picture_width(), geometry.glow_height(), window, cx)
-                    });
-                    let cascade = self.arrival.cascade();
-                    // Le vol de l'affiche : il part quand la fiche se montre, et s'oublie une fois retiré.
-                    let target = poster::target(&view, &geometry);
-                    let flying = match (&mut self.flight, target) {
-                        (Some(flight), Some(target)) => {
-                            let poster = art.poster.image().cloned().zip(view.poster_url.clone());
-                            flight.element(target, poster, revealed, window, cx)
-                        }
-                        _ => None,
-                    };
-                    if self.flight.as_ref().is_some_and(|flight| flight.over()) || target.is_none() {
-                        self.flight = None;
-                    }
-                    let shown = (cascade, self.flight.as_ref().is_some_and(|f| f.conceals_poster()));
-                    stage::scene(self, &view, (&art, &geometry), (scrim, glow), shown, window, cx)
-                        .children(flying)
-                        .into_any_element()
-                }
+                self.ready(&view, &geometry, window, cx)
             }
         };
         // « Voir les images » se pose par-dessus la page, hors de son défilement ; sinon la barre de la sélection.
@@ -293,7 +269,7 @@ impl Render for MediaPage {
                     .size_full()
                     .overflow_y_scroll()
                     .track_scroll(&self.scroll)
-                    .child(div().pl(page::bleed()).child(body)),
+                    .child(div().pl(page::bleed()).pr(page::bleed_right()).child(body)),
             )
             .child(div().absolute().inset_0().left(page::bleed()).children(overlay))
     }

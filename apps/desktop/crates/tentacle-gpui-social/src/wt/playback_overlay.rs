@@ -1,42 +1,34 @@
-//! L'INCRUSTATION de la lecture de groupe (`GroupPlaybackOverlay.tsx`), posée sur le lecteur quand il
-//! joue le titre de la salle : les avatars des membres en haut à droite (anneau d'état ; ils suivent
-//! les commandes du lecteur), et la PUCE d'attente au centre en haut — « En attente de X… », « X met
-//! en mémoire tampon… », « Synchronisation… » — toujours affichée : c'est elle qui dit pourquoi
-//! l'image est figée. Les mots viennent du moteur (`SessionView.waiting`). Couleurs en dur, comme la
-//! référence : posée sur la vidéo, encre des capsules du lecteur, texte blanc, quel que soit le thème.
-//! Écart : l'entrée de la puce (descente de 12, fondu de 220 ms) n'est pas jouée.
+//! L'INCRUSTATION de la lecture de groupe, posée sur le lecteur quand il joue le titre de la salle : les avatars
+//! des membres en haut à droite (anneau d'état ; ils suivent les commandes du lecteur), et la PUCE d'attente au
+//! centre en haut — « En attente de X… », « Synchronisation… » — toujours affichée : c'est elle qui dit pourquoi
+//! l'image est figée. Les mots viennent du moteur. Du graphite et du blanc, quel que soit le thème.
 use std::time::Duration;
 
 use gpui::{
     Animation, AnimationExt, AnyElement, App, Entity, IntoElement, ParentElement, Rgba, Styled, Transformation, Window,
     div, percentage, px,
 };
-use tentacle_client::WtSessionView;
-use tentacle_gpui_kit::{Icon, bench, i18n, icon, playback, route, theme};
+use tentacle_client::{WtMemberStatus, WtSessionView};
+use tentacle_gpui_kit::{Icon, bench, icon, page, playback, route, theme};
 
+use super::page::label_text;
 use super::{Seat, rows};
 
-/// `rgba(24, 24, 27, 0.74)` : l'encre des capsules du lecteur.
+/// L'encre des capsules du lecteur.
 fn ink() -> Rgba {
-    theme::hex_alpha(0x18181B, 0.74)
+    theme::hex_alpha(0x18181B, 0.78)
 }
 
 /// La puce d'attente (`absolute left-1/2 top-20`, `rounded-pill px-4 py-2`, anneau de 14, texte de 14).
-fn chip(view: &WtSessionView) -> Option<AnyElement> {
+fn chip(view: &WtSessionView, window: &Window) -> Option<AnyElement> {
     let label = view.waiting.as_ref()?;
-    let params: Vec<(&str, String)> = label
-        .params
-        .iter()
-        .flatten()
-        .map(|(name, value)| (*name, value.as_str().map_or_else(|| value.to_string(), str::to_owned)))
-        .collect();
     let white = theme::hex_alpha(0xFFFFFF, 1.0);
     let ring = icon(Icon::CircleNotch, px(14.0), white).with_animation(
         "wt-wait-ring",
         Animation::new(Duration::from_secs(1)).repeat(),
         |ring, turn| ring.with_transformation(Transformation::rotate(percentage(turn))),
     );
-    let said = i18n::tr_with(&format!("watchTogether:{}", label.key), &params);
+    let said = label_text(label);
     let capsule = div()
         .relative()
         .flex()
@@ -55,7 +47,7 @@ fn chip(view: &WtSessionView) -> Option<AnyElement> {
     Some(
         div()
             .absolute()
-            .top(px(80.0))
+            .top(page::lights(window).height.max(px(24.0)) + px(52.0 + 24.0))
             .left_0()
             .right_0()
             .flex()
@@ -65,36 +57,39 @@ fn chip(view: &WtSessionView) -> Option<AnyElement> {
     )
 }
 
-/// Les avatars des membres (`absolute right-6 top-5 h-11 gap-1.5 px-2`, avatars de 28).
-fn members(view: &WtSessionView) -> AnyElement {
+/// Les avatars des membres, centrés sur la rangée du haut du lecteur (52 de haut, à 24 du bord ; sous les feux
+/// de macOS en fenêtre), à 28 du bord droit.
+fn members(view: &WtSessionView, window: &Window) -> AnyElement {
+    let top = page::lights(window).height.max(px(24.0));
     let mut capsule = div()
         .absolute()
-        .top(px(20.0))
-        .right(px(24.0))
+        .top(top + px(4.0))
+        .right(px(28.0))
         .h(px(44.0))
         .flex()
         .items_center()
-        .gap(px(6.0))
+        .gap(px(8.0))
         .px(px(8.0))
         .rounded(theme::RADIUS_PILL)
         .bg(ink());
     for (row, face) in view.member_rows.iter().zip(view.member_faces.iter()) {
-        let status = format!("{:?}", row.status).to_lowercase();
-        capsule = capsule.child(rows::avatar(face, &status, 28.0));
+        let away = row.status == WtMemberStatus::Offline;
+        capsule =
+            capsule.child(rows::portrait(face, 28.0, rows::ring(row.status)).opacity(if away { 0.45 } else { 1.0 }));
     }
     capsule.into_any_element()
 }
 
 /// Le calque : seulement sur le lecteur qui joue le titre de la salle. Sans geste : la souris passe au travers.
-pub(super) fn layer(seat: &Entity<Seat>, _: &mut Window, cx: &mut App) -> Option<AnyElement> {
+pub(super) fn layer(seat: &Entity<Seat>, window: &mut Window, cx: &mut App) -> Option<AnyElement> {
     let path = route::current(cx).path;
     let item = path.strip_prefix("/watch/")?;
     let view = seat.read(cx).view.clone()?;
     if view.room.as_ref()?.item_id.as_deref() != Some(item) {
         return None;
     }
-    let avatars = playback::player_controls_visible().then(|| members(&view));
-    let chip = chip(&view);
+    let avatars = playback::player_controls_visible().then(|| members(&view, window));
+    let chip = chip(&view, window);
     if avatars.is_none() && chip.is_none() {
         return None;
     }

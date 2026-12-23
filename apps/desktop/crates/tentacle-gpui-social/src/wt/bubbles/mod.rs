@@ -129,14 +129,22 @@ impl Bubbles {
     }
 }
 
-/// La pile, posée d'après la place du chat (appelé par le calque du chat, à chaque rendu).
-pub(in crate::wt) fn layer(spot: ChatSpot, ink: Ink, window: &mut Window, cx: &mut App) -> Option<AnyElement> {
+/// La pile, posée d'après la place du chat (appelé par le calque du chat, à chaque rendu). `quiet` : le fil est
+/// à l'écran, les messages écrits n'y volent pas en double.
+pub(in crate::wt) fn layer(
+    spot: ChatSpot,
+    ink: Ink,
+    quiet: bool,
+    window: &mut Window,
+    cx: &mut App,
+) -> Option<AnyElement> {
     let bubbles = handle(cx)?;
     let stack = bubbles.read(cx);
     if stack.stack.bubbles().is_empty() {
         return None;
     }
-    let shown: Vec<rules::Bubble> = stack.stack.bubbles().to_vec();
+    let flies = |bubble: &&rules::Bubble| !quiet || !matches!(bubble.body, rules::Body::Text { .. });
+    let shown: Vec<rules::Bubble> = stack.stack.bubbles().iter().filter(flies).cloned().collect();
     let now = stack.now();
     Some(view::stack(&shown, place::anchor(spot), ink, now, window, cx))
 }
