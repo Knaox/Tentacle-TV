@@ -65,7 +65,7 @@ fn a_kept_title_is_described_to_jellyfin_as_a_direct_play_of_its_main_version() 
 
 #[test]
 fn an_asked_instant_beyond_the_film_is_ignored() {
-    use crate::session::watch::asked_start;
+    use crate::session::group_start::asked_start;
     assert_eq!(asked_start(Some(90.0), Some(600.0)), Some(90.0));
     assert_eq!(asked_start(Some(0.0), Some(600.0)), Some(0.0));
     assert_eq!(asked_start(Some(600.0), Some(600.0)), None);

@@ -1,7 +1,7 @@
 //! Les VOILES de l'habillage (`.play .shade`) : un dégradé de graphite en bas (0,88 au bord) et en
-//! haut (0,6), rien au milieu — le film reste ce qu'on regarde. Les ronds se posent dessus.
+//! haut (0,66), rien au milieu — le film reste ce qu'on regarde. Les ronds se posent dessus.
 //!
-//! La maquette compte leurs hauteurs en parts de la scène (36 %, 22 %) ; une petite fenêtre leur
+//! La maquette compte leurs hauteurs en parts de la scène (36 %, 26 %) ; une petite fenêtre leur
 //! garde un PLANCHER, sinon les textes sortiraient du voile. Et le titre, en haut, porte sa propre
 //! ombre douce (`halo`) : sur un film blanc le voile seul ne suffirait pas à son sous-titre, et
 //! l'assombrir pour tout le monde ferait une dalle en travers de l'image (`contrast` le prouve).
@@ -12,10 +12,10 @@ use super::tokens::shade;
 
 /// L'opacité au bord, la part de la hauteur de scène, le plancher (points).
 const BOTTOM: (f32, f32, f32) = (0.88, 0.36, 306.0);
-const TOP: (f32, f32, f32) = (0.6, 0.22, 200.0);
+const TOP: (f32, f32, f32) = (0.66, 0.26, 236.0);
 /// L'ombre douce derrière le titre : son opacité, son flou (écart-type), ce dont elle déborde — assez
 /// pour qu'elle soit encore pleine au bord du texte.
-const HALO: (f32, f32, f32) = (0.5, 26.0, 34.0);
+const HALO: (f32, f32, f32) = (0.42, 34.0, 44.0);
 
 /// Un dégradé vertical : `top` en haut, `bottom` en bas.
 pub fn vertical(top: Rgba, bottom: Rgba) -> Background {

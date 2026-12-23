@@ -26,3 +26,8 @@ pub(super) async fn group_start(client: &Client, item_id: &str) -> Option<GroupS
         paused: facts.join_paused,
     })
 }
+
+/// L'instant demandé, s'il est DANS le film ; au-delà, la reprise ordinaire. PUR.
+pub(super) fn asked_start(asked: Option<f64>, runtime: Option<f64>) -> Option<f64> {
+    asked.filter(|start| runtime.is_none_or(|runtime| *start < runtime))
+}

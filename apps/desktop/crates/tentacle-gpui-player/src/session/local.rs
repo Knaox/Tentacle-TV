@@ -188,7 +188,7 @@ impl WatchSession {
         step("local");
         let watch = Rc::new(local_watch(item_id, &source, served));
         let mut load = load_local(&watch, &source);
-        if let Some(start) = super::watch::asked_start(self.start.take(), watch.runtime_seconds) {
+        if let Some(start) = super::group_start::asked_start(self.start.take(), watch.runtime_seconds) {
             load.start_seconds = start;
         }
         // Le suivi de Jellyfin se décrit avant la première image (M-12) : elle portera le début.

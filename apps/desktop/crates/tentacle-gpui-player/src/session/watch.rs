@@ -16,7 +16,7 @@ use crate::video::Player;
 
 use super::auto_quality::{AutoCap, auto_cap, drop_of, prime, source_quality};
 use super::engine::{Failure, OpenRequest, open, quality_ladder, report, tracking_props, watch_item};
-use super::group_start::group_start;
+use super::group_start::{asked_start, group_start};
 use super::native_tracks::{image_subtitle, open_tracks};
 use super::opening::{Opening, load_request, step};
 use super::reports::{Mailbox, post_stop};
@@ -60,11 +60,6 @@ pub struct WatchSession {
     /// La cible n'a pas de flux (une série, un conteneur) : où le lecteur doit aller (`detour.rs`, M-5).
     pub detour: Option<super::detour::Detour>,
     _subscriptions: [Subscription; 3],
-}
-
-/// L'instant demandé, s'il est DANS le film ; au-delà, la reprise ordinaire. PUR.
-pub(super) fn asked_start(asked: Option<f64>, runtime: Option<f64>) -> Option<f64> {
-    asked.filter(|start| runtime.is_none_or(|runtime| *start < runtime))
 }
 
 impl WatchSession {

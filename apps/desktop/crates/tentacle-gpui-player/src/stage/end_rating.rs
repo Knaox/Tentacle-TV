@@ -75,6 +75,23 @@ impl PlayerStage {
             return;
         }
         let offline = connectivity::offline(cx);
+        // Bancs : la rangée sans serveur qui note (elle n'écrit nulle part tant qu'on n'y touche pas).
+        #[cfg(feature = "bench")]
+        if std::env::var("TENTACLE_BENCH_END_RATING").is_ok() {
+            self.end_rating = EndRating {
+                asked_for: Some(watch.item_id.clone()),
+                identity: Some(PersonalIdentity {
+                    media_type: RatingMediaType::Episode,
+                    tmdb_id: 1.0,
+                    season_number: Some(1.0),
+                    episode_number: Some(1.0),
+                }),
+                value: Some(7),
+                hovered: None,
+                episode_code: Some("S01E02".into()),
+            };
+            return;
+        }
         if session.local.is_some() || offline || !personal_rating_here(cx) || !watch.is_episode {
             return;
         }
