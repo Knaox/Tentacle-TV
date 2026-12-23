@@ -67,11 +67,8 @@ impl DirectLogin {
                 .text_color(p.text_secondary)
                 .child(text)
         };
-        let steps = [
-            "auth:quickConnectStep1",
-            "auth:quickConnectStep2",
-            "auth:quickConnectStep3",
-        ];
+        // La troisième (« Saisissez ce code ») est le titre de l'écran.
+        let steps = ["auth:quickConnectStep1", "auth:quickConnectStep2"];
         let body = match &self.phase {
             QcPhase::Asking => note(t!("auth:connecting")),
             QcPhase::Code(code) => div()
