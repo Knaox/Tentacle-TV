@@ -155,7 +155,7 @@ pub fn rim(radius: Pixels) -> Div {
     div().absolute().inset_0().rounded(radius).shadow(shadows)
 }
 
-/// Un verre mince (`field::slim`) se prend « normal », les autres « clair ».
+/// Trop mince pour le vrai verre (`field::slim`).
 pub(crate) fn slim(bounds: Bounds<Pixels>) -> bool {
     field::slim(f32::from(bounds.size.width), f32::from(bounds.size.height))
 }
@@ -242,10 +242,9 @@ impl Plate {
             field::READABLE
         };
         let (colors, axis) = self.colors(bounds, readable, window, cx);
-        let curve = field::curve(slim(bounds), light);
         let colors: Vec<Rgba> = colors
             .iter()
-            .map(|color| field::before_glass(*color, cover * opacity, curve))
+            .map(|color| field::before_glass(*color, cover * opacity))
             .collect();
         slices::paint(bounds, radius, &colors, axis, window);
     }

@@ -9,6 +9,8 @@
 //! arrive avec elle, et la page garde ce qu'elle porte en attendant. La coquille retire le film à
 //! chaque navigation, juste avant de construire la page : d'une fiche à l'autre, rien ne repasse
 //! par le thème si la nouvelle dit son film en naissant.
+use std::time::Duration;
+
 use gpui::{App, Global, Task};
 
 use super::skin::Skin;
@@ -25,6 +27,9 @@ struct Claim {
 }
 
 impl Global for Claim {}
+
+/// Les reprises d'une image qui n'est pas venue, et l'attente après chacune.
+const RETRIES: [Duration; 3] = [Duration::from_millis(900), Duration::from_secs(3), Duration::ZERO];
 
 /// La page affichée montre ce film (l'adresse de son décor, de son affiche, d'une pochette) ;
 /// `None` : pas encore d'image, rien ne change.
@@ -55,13 +60,17 @@ pub fn show_any(urls: &[Option<&str>], cx: &mut App) {
             let urls = urls.clone();
             // Lâchée par une autre demande, la tâche s'arrête : seule la dernière parle.
             Some(cx.spawn(async move |cx| {
-                for url in &urls {
-                    if let Some(skin) = cx.update(|cx| extract::read(url, cx)).await {
-                        cx.update(|cx| wear(url, Some(skin), under, cx));
-                        return;
+                for wait in RETRIES {
+                    for url in &urls {
+                        if let Some(skin) = cx.update(|cx| extract::read(url, cx)).await {
+                            cx.update(|cx| wear(url, Some(skin), under, cx));
+                            return;
+                        }
                     }
+                    cx.update(|cx| wear(&urls[0], None, under, cx));
+                    // Une image qui n'est pas venue (réseau lent, adresse pas encore prête) : on y revient.
+                    cx.background_executor().timer(wait).await;
                 }
-                cx.update(|cx| wear(&urls[0], None, under, cx));
             }))
         }
     };

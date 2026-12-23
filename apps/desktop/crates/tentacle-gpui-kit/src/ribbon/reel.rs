@@ -21,7 +21,7 @@ pub struct Grid {
     pub count: u32,
 }
 
-const HEADER: &[u8; 4] = b"RBN1";
+const HEADER: &[u8; 4] = b"RBN2";
 /// Les bobines gardées en mémoire, et sur le disque (une dizaine de Ko au plus chacune).
 const IN_MEMORY: usize = 48;
 const ON_DISK: usize = 1500;
@@ -102,11 +102,16 @@ pub(crate) fn harvest(url: &str, sheet: &image::RgbaImage, tile: Option<[u32; 4]
         if reel.len() < length {
             reel.resize(length, UNKNOWN);
         }
-        for (slot, color) in reel[first..].iter_mut().zip(colors(sheet, grid)) {
-            *slot = color;
+        let colors = colors(sheet, grid);
+        for (slot, color) in reel[first..].iter_mut().zip(&colors) {
+            *slot = *color;
         }
         if grid.count > 0 {
             reel.truncate(grid.count as usize);
+        } else if reel.len() == first + per_sheet {
+            // La dernière planche finit par des cases vides : elles ne sont pas du film.
+            let used = colors.iter().rposition(|color| !strip::is_filler(*color));
+            reel.truncate(first + used.map_or(0, |last| last + 1));
         }
         true
     });
@@ -134,9 +139,16 @@ fn colors(sheet: &image::RgbaImage, grid: Grid) -> Vec<[u8; 3]> {
 }
 
 /// La bobine d'un titre, si on en a une part. Lit le disque la première fois : hors de l'interface.
+/// Jamais plus longue que le film, quand on sait combien il a de vignettes (`expect`).
 pub(super) fn read(item: &str) -> Option<Vec<[u8; 3]>> {
+    let count = grid_of(item).map_or(0, |grid| grid.count as usize);
     let mut found = None;
     with(key(item), |reel| {
+        if count > 0 && reel.len() > count {
+            reel.truncate(count);
+            found = Some(reel.clone());
+            return true;
+        }
         found = (!reel.is_empty()).then(|| reel.clone());
         false
     });
@@ -216,5 +228,28 @@ mod tests {
             reel.len() == 5 && reel.iter().all(|frame| *frame != UNKNOWN),
             "{reel:?}"
         );
+    }
+
+    /// Une carte découpe la planche avant que quiconque ait dit combien le film a de vignettes.
+    #[test]
+    fn the_empty_cells_of_the_last_sheet_are_not_the_film() {
+        let sheet = |black: u32| {
+            RgbaImage::from_fn(160, 40, move |x, _| {
+                Rgba(if x / 40 >= black {
+                    [0, 0, 0, 255]
+                } else {
+                    [120, 60, 20, 255]
+                })
+            })
+        };
+        let url = |item: &str| format!("http://h/Videos/{item}/Trickplay/40/0.jpg");
+        harvest(&url("essai-fin"), &sheet(3), Some([4, 1, 0, 0]));
+        assert_eq!(read("essai-fin").map(|reel| reel.len()), Some(3));
+        // Dit après coup, le compte l'emporte, même si la planche est déjà lue.
+        harvest(&url("essai-compte"), &sheet(4), Some([4, 1, 0, 0]));
+        assert_eq!(read("essai-compte").map(|reel| reel.len()), Some(4));
+        let (columns, rows, count) = (4, 1, 2);
+        expect("essai-compte", Grid { columns, rows, count });
+        assert_eq!(read("essai-compte").map(|reel| reel.len()), Some(2));
     }
 }

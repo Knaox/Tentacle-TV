@@ -224,7 +224,7 @@ fn layer(open: &Open) -> AnyElement {
         .overflow_hidden()
         .child(view);
     let leaf = motion::rise_in(("modal-in", serial), leaf, theme::DURATION_SHEET_IN, 16.0);
-    // Le voile : `.ui-scrim` du kit (sa couleur ; verre allumé, le FLOU de `NATIVE_SCRIM` dessous),
+    // Le voile : `.ui-scrim` du kit (sa couleur ; un flou dessous, sur demande : `glass::setting::modal_blur`),
     // en plaque absolue — mêmes pixels que l'ancien fond, verre coupé.
     let veil = veil(("modal-scrim", serial), &focus, open.primary.clone())
         .flex()
