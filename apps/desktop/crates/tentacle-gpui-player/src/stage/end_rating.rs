@@ -11,16 +11,13 @@ use tentacle_client::{
     FicheAnswer, FicheIntent, LibraryAnswer, LibraryIntent, PersonalAnswer, PersonalIdentity, PersonalIntent,
     PlaybackOverlayGesture, PlayerOverlay, RatingMediaType,
 };
-use tentacle_gpui_kit::cards::frame::Scale;
-use tentacle_gpui_kit::cards::stars::{HoverHalf, Pick, hover_stars};
+use tentacle_gpui_kit::cards::stars::{HoverHalf, Pick};
 use tentacle_gpui_kit::{connectivity, i18n, session, t};
 
 use super::PlayerStage;
 use crate::chrome::final_card::RatingRow;
+use crate::chrome::stars::stars;
 use crate::session::Overlay;
-
-/// Des étoiles de 26 points.
-const STAR: f32 = 26.0;
 
 #[derive(Default)]
 pub(super) struct EndRating {
@@ -178,15 +175,7 @@ impl PlayerStage {
         };
         Some(RatingRow {
             label: label.into(),
-            stars: hover_stars(
-                "player-end-rating",
-                Scale(1.0),
-                STAR,
-                rating.value,
-                rating.hovered,
-                on_hover,
-                on_pick,
-            ),
+            stars: stars(rating.value, rating.hovered, on_hover, on_pick),
             value: rating
                 .value
                 .map(|score| i18n::tr_with("reco:ratingValue", &[("score", score.to_string())]).into()),
