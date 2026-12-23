@@ -12,7 +12,7 @@ use super::segmented::{Segment, segmented, segments};
 
 pub const DATA_SAVER_KEY: &str = "tentacle_data_saver";
 pub const PREVIEWS_KEY: &str = "tentacle_trailer_previews";
-/// La carte qui s'ouvre (« 0 » la coupe) et l'ouverture en rideaux (« false » la coupe) : allumées d'office.
+/// La carte qui s'ouvre (« 0 » la coupe) et l'ouverture du lancement (« false » la coupe) : allumées d'office.
 const CARD_OPEN_KEY: &str = "tentacle_card_open";
 const BOOT_INTRO_KEY: &str = "tentacle_boot_intro";
 pub const PREVIEW_DELAY_KEY: &str = "tentacle_trailer_preview_delay";
@@ -122,7 +122,7 @@ impl SettingsPage {
         Self::device_switch("settings.cardOpen", CARD_OPEN_KEY, ("0", "1"), cx)
     }
 
-    /// « Animation d'ouverture » : les rideaux du lancement.
+    /// « Animation d'ouverture » : le logo qui s'ouvre sur le premier écran.
     pub(super) fn boot_intro(&self, cx: &mut Context<Self>) -> AnyElement {
         Self::device_switch("settings.bootIntro", BOOT_INTRO_KEY, ("false", "true"), cx)
     }

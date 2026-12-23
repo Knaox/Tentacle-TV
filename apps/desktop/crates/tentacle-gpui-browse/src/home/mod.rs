@@ -21,7 +21,7 @@ use tentacle_gpui_kit::engine::{Loadable, QueryKey, Resource};
 use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
 use tentacle_gpui_kit::rail::{self, row_skeleton};
 use tentacle_gpui_kit::theme::{self, TitleSize};
-use tentacle_gpui_kit::{components, i18n, page, session};
+use tentacle_gpui_kit::{components, first_screen, i18n, page, session};
 
 use crate::ask;
 use crate::frame::page_frame;
@@ -177,6 +177,9 @@ impl HomePage {
     fn body(&self, window: &Window, cx: &mut Context<Self>) -> gpui::Div {
         let loading = self.page.is_loading();
         let empty = self.scene.read(cx).is_empty();
+        if !empty || !(loading || self.scene.read(cx).waiting(cx)) {
+            first_screen::report_ready("/");
+        }
         let scene = match (empty, loading || self.scene.read(cx).waiting(cx)) {
             (false, _) => Some(self.scene.clone().into_any_element()),
             (true, true) => Some(scene::skeleton(window).into_any_element()),
@@ -216,6 +219,8 @@ impl Render for HomePage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.sync_rows(cx);
         let placed = |state: gpui::AnyElement| {
+            // La page dit ce qu'il en est : l'ouverture peut y entrer.
+            first_screen::report_ready("/");
             div()
                 .pl(page::bleed())
                 .pr(page::bleed_right())
