@@ -127,6 +127,7 @@ jobs:
       ios: ${{ steps.plan.outputs.ios }}
       play_track: ${{ steps.plan.outputs.play_track }}
       tag: ${{ steps.plan.outputs.tag }}
+      abis: ${{ steps.abis.outputs.list }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -243,6 +244,16 @@ jobs:
             echo "play_track=$TRACK"; echo "tag=mobile-v$VERSION"
           } >> "$GITHUB_OUTPUT"
 
+      # Les ABI que l'app empaquette, lues là où Gradle les lit : l'AAB sert un paquet
+      # par ABI, et le module `packages/core-native` refuse d'en construire un sans moteur.
+      - name: ABI de l'app (gradle.properties)
+        id: abis
+        run: |
+          set -euo pipefail
+          LIST=$(sed -n 's/^reactNativeArchitectures=//p' apps/mobile/android/gradle.properties)
+          [ -n "$LIST" ] || { echo "::error::reactNativeArchitectures introuvable dans gradle.properties"; exit 1; }
+          echo "list=$(jq -cn --arg l "$LIST" '$l | split(",")')" >> "$GITHUB_OUTPUT"
+
       # LA GARDE DE LICENCE iOS. Les binaires MPVKit du fork Streamyfin sont
       # GPL : jamais vers TestFlight ni l'App Store. Seule la Release LGPL de
       # mpvkit.yml passe (lib/podspec-license.mjs). Le cran build reste libre.
@@ -267,19 +278,76 @@ jobs:
             --changelog changelogs/mobile.md --version "${{ steps.plan.outputs.version }}" \
             --check play --check asc:ios
 
-  # ── Android : l'AAB seulement. La publication est un job à part (voir « play »),
-  #    pour que la sérialisation avec la TV dure des secondes et non l'heure du build.
-  android:
+  # ── Le moteur Rust d'Android, une ABI par job : l'optimisation finale n'occupe qu'un
+  #    cœur, une dizaine de minutes chacune. À la suite, elles doublaient la livraison.
+  android-core:
     needs: prepare
     if: needs.prepare.outputs.android == 'build'
-    name: Android mobile (AAB)
+    name: Moteur Rust Android (${{ matrix.abi }})
+    strategy:
+      matrix:
+        abi: ${{ fromJSON(needs.prepare.outputs.abis) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
-    permissions:
-      contents: read
+    timeout-minutes: 45
     env:
       # Un VOISIN du dépôt, jamais `…/../…` : `actions/cache` refuse un chemin avec `..`.
       CARGO_TARGET_DIR: ${{ github.workspace }}-rust-target
+      ABI: ${{ matrix.abi }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+
+      - uses: ./.github/actions/android-ndk
+
+      # La correspondance ABI → cible Rust vit dans android-env.sh ; une ABI inconnue y échoue.
+      - name: Cible Rust de l'ABI
+        id: target
+        run: |
+          set -euo pipefail
+          . core/tools/android-env.sh
+          android_target "$ABI"
+          echo "triple=$android_triple" >> "$GITHUB_OUTPUT"
+
+      - uses: ./.github/actions/rust-toolchain
+        with:
+          targets: ${{ steps.target.outputs.triple }}
+
+      - name: Cache de cargo
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ${{ env.CARGO_TARGET_DIR }}
+          key: mobile-rust-android-${{ matrix.abi }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
+          restore-keys: mobile-rust-android-${{ matrix.abi }}-
+
+      # Le script finit par le contrôle des pages de 16 Ko.
+      - name: Construire libtentacle_core.so
+        run: sh core/tools/build-android.sh "$ABI"
+
+      - name: Transmettre la bibliothèque
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: core-android-${{ matrix.abi }}
+          path: packages/core-native/android/src/main/jniLibs
+          retention-days: 1
+          if-no-files-found: error
+
+  # ── Android : l'AAB seulement. La publication est un job à part (voir « play »),
+  #    pour que la sérialisation avec la TV dure des secondes et non l'heure du build.
+  android:
+    needs: [prepare, android-core]
+    if: needs.prepare.outputs.android == 'build'
+    name: Android mobile (AAB)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -328,46 +396,14 @@ jobs:
       # de l'app qui est paqueté. Le moteur Rust se construit avec le même.
       - uses: ./.github/actions/android-ndk
 
-      # Les ABI que l'app empaquette, lues là où Gradle les lit : l'AAB sert un
-      # paquet par ABI, et celui d'une ABI sans moteur ne démarrerait pas le cœur.
-      - name: ABI de l'app (gradle.properties)
-        id: abis
-        run: |
-          set -euo pipefail
-          LIST=$(sed -n 's/^reactNativeArchitectures=//p' apps/mobile/android/gradle.properties)
-          [ -n "$LIST" ] || { echo "::error::reactNativeArchitectures introuvable dans gradle.properties"; exit 1; }
-          # La correspondance ABI → cible Rust vit dans android-env.sh, une ABI inconnue y échoue.
-          . core/tools/android-env.sh
-          TRIPLES=""
-          for ABI in ${LIST//,/ }; do
-            android_target "$ABI"
-            TRIPLES="$TRIPLES $android_triple"
-          done
-          echo "list=${LIST//,/ }" >> "$GITHUB_OUTPUT"
-          echo "triples=${TRIPLES# }" >> "$GITHUB_OUTPUT"
-
-      - uses: ./.github/actions/rust-toolchain
+      # AVANT Gradle : le module `packages/core-native` lie ces bibliothèques, jamais
+      # commitées, et s'arrête s'il en manque une.
+      - name: Récupérer le moteur Rust (une bibliothèque par ABI)
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          targets: ${{ steps.abis.outputs.triples }}
-
-      - name: Cache de cargo
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: |
-            ~/.cargo/registry/index
-            ~/.cargo/registry/cache
-            ${{ env.CARGO_TARGET_DIR }}
-          key: mobile-rust-android-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
-          restore-keys: mobile-rust-android-
-
-      # AVANT Gradle : le module `packages/core-native` lie ces bibliothèques, qui
-      # ne sont jamais commitées. Le script finit par le contrôle des pages de 16 Ko.
-      - name: Moteur Rust (libtentacle_core.so par ABI)
-        env:
-          ABIS: ${{ steps.abis.outputs.list }}
-        run: |
-          # shellcheck disable=SC2086
-          sh core/tools/build-android.sh $ABIS
+          pattern: core-android-*
+          path: packages/core-native/android/src/main/jniLibs
+          merge-multiple: true
 
       - name: Decode upload keystore
         id: keystore
