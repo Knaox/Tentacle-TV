@@ -223,7 +223,7 @@ def generate(prefix, css):
         "use crate::theme::{GradientToken, ShadowLayer};",
         "",
         "/// Les couleurs d'un schéma.",
-        "#[derive(Debug)]",
+        "#[derive(Clone, Copy, Debug)]",
         "pub struct Palette {",
     ]
     out += [f"    pub {ident(n)}: Rgba," for n, _, _ in colors] + ["}", ""]

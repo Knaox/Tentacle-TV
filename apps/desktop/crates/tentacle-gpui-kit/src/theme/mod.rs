@@ -1,5 +1,7 @@
 //! Le THÈME du bureau : les jetons de la référence (`apps/web/src/theme/tokens.css`), SOMBRE et
-//! CLAIR, GÉNÉRÉS (`apps/desktop/tools/gen-theme.py`) — jamais une valeur recopiée à la main.
+//! CLAIR, GÉNÉRÉS (`apps/desktop/tools/gen-theme.py`), REPEINTS par la PEAU en cours (« Mue ») : cinq
+//! nombres pour toute la palette (`skin.rs`, `repaint.rs`), au thème de l'utilisateur ou au film à
+//! l'écran (`live.rs`).
 //!
 //! ```ignore
 //! use tentacle_gpui_kit::theme::{self, TextScaleExt};
@@ -17,20 +19,40 @@ mod generated {
     #[rustfmt::skip]
     pub mod tokens;
 }
+mod action;
+pub mod choice;
+mod dress;
 pub mod emoji;
+pub mod extract;
+pub mod film;
 mod fonts;
+pub mod live;
 mod metrics;
 mod motion;
+pub mod oklch;
+mod repaint;
+mod scope;
+pub mod skin;
+pub mod themes;
+mod titles;
 mod typography;
+
+#[cfg(test)]
+mod contrast_tests;
 
 use std::sync::atomic::{AtomicU8, Ordering};
 
 use gpui::{App, Rgba};
 
+pub use action::Action;
+pub use dress::FilmMode;
 pub use fonts::install;
 pub use generated::tokens::{Gradients, Palette, Shadows};
 pub use metrics::*;
 pub use motion::*;
+pub use scope::{Scope, Scoped, in_scope, scoped, silent};
+pub use skin::Skin;
+pub use titles::*;
 pub use typography::*;
 
 /// Les jetons bruts (nombres) tels que le CSS les donne : `tokens::DURATION_CARD_MS`…
@@ -86,29 +108,25 @@ pub fn set_mode(mode: ThemeMode, cx: &mut App) {
     cx.refresh_windows();
 }
 
-/// Les couleurs d'un schéma donné (une surface qui ne suit pas l'app : le lecteur, toujours sombre).
-pub fn palette_of(mode: ThemeMode) -> &'static Palette {
-    match mode {
-        ThemeMode::Dark => &generated::tokens::DARK,
-        ThemeMode::Light => &generated::tokens::LIGHT,
-    }
+/// Les couleurs d'un schéma donné, dans la peau en cours (une surface posée sur une image : toujours
+/// sombre). Sur une VIDÉO : `scoped(Scope::Video, …)`, du graphite neutre.
+#[inline]
+pub fn palette_of(mode: ThemeMode) -> Palette {
+    dress::with(|dress| *dress.palette(mode))
 }
 
-/// Sous le verre, en sombre, la page prend l'ENCRE de la maquette (`paneShell.css` :
-/// `:root[data-liquid-glass="native"]:not([data-theme="light"]) { --surface-0: #07050c }`) — celle
-/// sur laquelle le fond d'ambiance se pose (`paint::ambient`).
-const DARK_GLASS: Palette = Palette {
-    surface_0: hex(0x07050c),
-    ..generated::tokens::DARK
-};
+/// Les couleurs du schéma courant, là où l'on dessine (`scope.rs`). Une VALEUR : à relire à chaque
+/// rendu, jamais à garder d'une image à l'autre.
+#[inline]
+pub fn palette() -> Palette {
+    let mode = mode();
+    dress::with(|dress| *dress.palette(mode))
+}
 
-/// Les couleurs du schéma courant.
-pub fn palette() -> &'static Palette {
-    if mode() == ThemeMode::Dark && crate::glass::enabled() {
-        &DARK_GLASS
-    } else {
-        palette_of(mode())
-    }
+/// Le remplissage des gestes principaux, là où l'on dessine.
+pub fn action() -> Action {
+    let mode = mode();
+    dress::with(|dress| dress.action(mode))
 }
 
 /// Les ombres du schéma courant (couches CSS ; `theme::box_shadow(…)` pour GPUI).
@@ -166,10 +184,9 @@ mod tests {
     }
 
     #[test]
-    fn the_light_scheme_is_a_warm_paper_and_the_dark_one_an_ink() {
+    fn the_text_turns_with_the_ground() {
         let (dark, light) = (palette_of(ThemeMode::Dark), palette_of(ThemeMode::Light));
-        assert!(dark.surface_0.r < 0.1 && light.surface_0.r > 0.9);
-        // Le texte s'inverse avec le fond.
+        assert!(dark.surface_0.r < 0.15 && light.surface_0.r > 0.85);
         assert!(dark.text_primary.r > 0.9 && light.text_primary.r < 0.2);
     }
 }

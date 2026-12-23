@@ -1,8 +1,8 @@
 //! Mesures et ombres TYPÉES pour GPUI, tirées des jetons générés (`generated/tokens.rs`).
-use gpui::{Background, BoxShadow, Pixels, linear_color_stop, linear_gradient, point, px};
+use gpui::{Background, BoxShadow, ColorSpace, Pixels, linear_color_stop, linear_gradient, point, px};
 
 use super::generated::tokens;
-use super::{GradientToken, ShadowLayer, gradients, shadows};
+use super::{GradientToken, ShadowLayer, shadows};
 
 pub const RADIUS_XS: Pixels = px(tokens::RADIUS_XS);
 pub const RADIUS_SM: Pixels = px(tokens::RADIUS_SM);
@@ -13,11 +13,14 @@ pub const RADIUS_2XL: Pixels = px(tokens::RADIUS_2XL);
 pub const RADIUS_3XL: Pixels = px(tokens::RADIUS_3XL);
 pub const RADIUS_PILL: Pixels = px(9999.0);
 
-/// La zone de la barre du haut (`--topnav-height`) ; une page commence son contenu dessous.
-pub const TOPNAV_HEIGHT: Pixels = px(tokens::TOPNAV_HEIGHT);
-pub const ROW_GUTTER_DESKTOP: Pixels = px(tokens::ROW_GUTTER_DESKTOP);
-/// Le bandeau des feux (`titleBarHeight()` de la coquille CEF) : 38 points sur macOS ; 0 sous Windows
-/// et Linux, où la fenêtre a le VRAI cadre du système et où la page ne dessine aucune bande.
+/// Ce qu'une page laisse en haut avant son contenu : le bouton de retour y flotte (`.top` de la
+/// maquette : 70 en tout, avec les 24 que les pages ajoutent). Le nom date de la barre du haut.
+pub const TOPNAV_HEIGHT: Pixels = px(46.0);
+/// La marge des pages, de chaque côté (36 : 34 de la maquette à gauche, 40 à droite).
+pub const ROW_GUTTER_DESKTOP: Pixels = px(36.0);
+/// Le bandeau des feux de macOS au-dessus d'une page SANS colonne, et du lecteur : 38 points ; 0 sous
+/// Windows et Linux, où la fenêtre a le VRAI cadre du système. La place d'une page, elle, se lit
+/// par `page::place()`.
 pub const BAND_HEIGHT: Pixels = px(if cfg!(target_os = "macos") { 38.0 } else { 0.0 });
 
 pub const PRESS_SCALE: f32 = tokens::PRESS_SCALE;
@@ -82,12 +85,43 @@ impl GradientToken {
     }
 }
 
-/// `--cta-brand-gradient` : le dégradé de l'action principale.
+/// Le dégradé de l'action principale : du violet (de la teinte du thème) à la couleur du film à
+/// l'écran ; sans film, violet → rose. Le bouton du kit le peint mieux (`paint::action_fill`).
 pub fn cta_brand_gradient() -> Background {
-    gradients().cta_brand_gradient.to_gpui()
+    let action = super::action();
+    linear_gradient(
+        112.0,
+        linear_color_stop(action.start, 0.0),
+        linear_color_stop(action.end, 1.0),
+    )
+    .color_space(ColorSpace::Oklab)
 }
 
-/// `--gauge-gradient` : la jauge de progression.
+/// La jauge de progression : les mêmes deux bouts, de gauche à droite.
 pub fn gauge_gradient() -> Background {
-    gradients().gauge_gradient.to_gpui()
+    let action = super::action();
+    linear_gradient(
+        90.0,
+        linear_color_stop(action.start, 0.0),
+        linear_color_stop(action.end, 1.0),
+    )
+    .color_space(ColorSpace::Oklab)
+}
+
+/// `.nav.on` : l'entrée COURANTE d'une navigation (la colonne, les rubriques des réglages) — le dégradé
+/// de la maison, en transparence ; il ne va jamais jusqu'au film.
+pub fn nav_current() -> Background {
+    let action = super::in_scope(super::Scope::Frame, super::action);
+    linear_gradient(
+        100.0,
+        linear_color_stop(
+            gpui::Rgba {
+                a: 0.46,
+                ..action.start
+            },
+            0.0,
+        ),
+        linear_color_stop(gpui::Rgba { a: 0.3, ..action.end }, 1.0),
+    )
+    .color_space(ColorSpace::Oklab)
 }

@@ -1,56 +1,60 @@
-//! LE FOND D'AMBIANCE des pages — `GlassAmbient.tsx`, `.lg-ambient` (`theme/glass/pane.css`,
-//! jetons `--lg-ambient-*` de `paneTokens.css`, encre de `paneShell.css`) : cinq grandes taches de
-//! nos couleurs, violet → rose, à peine posées sur l'encre de la page (0,18 au plus). FIXES : elles
-//! tiennent à la fenêtre (en % de sa boîte), la page défile dessus.
+//! LES LUMIÈRES DU FOND — `body::before` de la maquette « Mue » : deux grandes taches douces, celle du
+//! film en haut à droite, celle du thème en bas à gauche, posées sur l'aplat de la page.
 //!
-//! GPUI n'a pas de dégradé radial : le fond est CALCULÉ une fois par habit (schéma, verre, teintes)
-//! en une texture OPAQUE — l'encre comprise — puis étirée par la carte graphique. Rien ne se
-//! repeint par image : un seul rectangle texturé (« Coût GPU » de la référence : une couche, peinte
-//! une fois, jamais animée, aucun flou). Les taches étant placées en %, la même texture sert à
-//! toute taille de fenêtre.
+//! GPUI n'a pas de dégradé radial : elles sont CALCULÉES une fois par jeu de couleurs, HORS du fil de
+//! l'interface, en une petite texture à fond transparent que la carte graphique étire. L'aplat dessous
+//! suit la palette image par image ; les lumières, elles, se FONDENT de l'ancien jeu au nouveau : rien
+//! ne clignote et rien ne se recalcule en route. Au repos : un rectangle texturé, aucune image de plus.
 //!
-//! Verre COUPÉ : la référence n'a rien. Damien (F-1, 24/11) en veut une variante « évidemment pas
-//! avec le même rendu » : les mêmes taches, à `PLAIN_SHARE` de leur opacité, sur l'encre ordinaire.
+//! La COQUILLE les peint, sous le bandeau et la colonne compris ; une page ne peint pas de fond.
 mod field;
-mod tint;
 
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
-use gpui::{App, Bounds, Canvas, Corners, Global, Pixels, RenderImage, Rgba, Styled, Window, canvas};
+use gpui::{
+    AnyElement, App, Bounds, Corners, Global, IntoElement, ParentElement, Pixels, RenderImage, Rgba, Styled, Task,
+    Window, canvas, div,
+};
 
 use crate::images::render_image_from_bgra;
+use crate::theme::{self, live};
 
-pub use field::{Look, color_at};
-pub use tint::tints_from_pixels;
+pub use field::{Light, Lights, color_at};
 
-/// Ce que la page affichée a derrière elle. La COQUILLE le peint (sous le bandeau des feux et la
-/// barre du haut compris) : une page ne peint pas de fond.
+/// Ce que la page affichée a derrière elle.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Backdrop {
-    /// L'encre seule (connexion, « Qui regarde ? »).
+    /// L'aplat seul (connexion, « Qui regarde ? »).
     #[default]
     Plain,
-    /// Le fond d'ambiance à nos couleurs (toute page de la coquille).
+    /// Les lumières du fond : celles du thème, et du film à l'écran (`theme::film`).
     Ours,
-    /// Le fond d'ambiance teinté par une image (la fiche, Octave) : ses deux teintes.
-    Tinted([[u8; 3]; 2]),
 }
 
-/// Les fonds déjà calculés (schéma × verre × teintes) : quelques-uns au plus, le plus ancien part.
+/// Le fondu d'un jeu de lumières à l'autre : celui des couleurs (`live::PASSAGE`).
+const FADE: Duration = live::PASSAGE;
+
+/// Un jeu de lumières à l'écran : sa texture, et ce qu'on en voit.
+struct Shown {
+    lights: Lights,
+    image: Arc<RenderImage>,
+    opacity: f32,
+}
+
 #[derive(Default)]
 struct State {
     backdrop: Backdrop,
-    cache: Vec<(Look, Arc<RenderImage>)>,
-    /// La dernière image lue pour ses teintes (son adresse en mémoire) et ce qu'elle a donné.
-    tinted: Option<(usize, Backdrop)>,
+    /// Du plus ancien au plus récent ; un seul au repos.
+    shown: Vec<Shown>,
+    /// La texture en cours de calcul.
+    coming: Option<(Lights, Task<Option<Arc<RenderImage>>>)>,
+    last: Option<Instant>,
 }
 
 impl Global for State {}
 
-const KEPT: usize = 6;
-
-/// La coquille le pose à chaque navigation (AVANT de construire la page) ; une page nue qui a son
-/// fond (la fiche, Octave) le redit en naissant, puis quand son image change.
+/// La coquille le pose à chaque navigation (AVANT de construire la page).
 pub fn set_backdrop(backdrop: Backdrop, cx: &mut App) {
     let state = cx.default_global::<State>();
     if state.backdrop != backdrop {
@@ -59,75 +63,134 @@ pub fn set_backdrop(backdrop: Backdrop, cx: &mut App) {
     }
 }
 
-/// Le fond d'une page d'après SON image (le décor d'une fiche, une pochette) : teinté par ses deux
-/// teintes, ou à nos couleurs si elle n'en a pas. Lue une fois par image (la dernière est retenue).
-pub fn tinted_by(image: &Arc<RenderImage>, cx: &mut App) -> Backdrop {
-    let key = Arc::as_ptr(image) as usize;
-    let state = cx.default_global::<State>();
-    if let Some((known, backdrop)) = state.tinted
-        && known == key
-    {
-        return backdrop;
-    }
-    let backdrop = tint::tints_of(image).map_or(Backdrop::Ours, Backdrop::Tinted);
-    state.tinted = Some((key, backdrop));
-    backdrop
-}
-
-/// Une page NUE qui a son fond d'ambiance (la fiche) : à nos couleurs en naissant (`None`), puis aux
-/// teintes de son image dès qu'elle est décodée. Sans image, un fond déjà teinté reste.
-pub fn tint_page(image: Option<&Arc<RenderImage>>, cx: &mut App) {
-    match image {
-        Some(image) => {
-            let tinted = tinted_by(image, cx);
-            set_backdrop(tinted, cx);
-        }
-        None if backdrop(cx) == Backdrop::Plain => set_backdrop(Backdrop::Ours, cx),
-        None => {}
-    }
-}
-
 /// Le fond de la page affichée.
 pub fn backdrop(cx: &App) -> Backdrop {
     cx.try_global::<State>().map(|state| state.backdrop).unwrap_or_default()
 }
 
-/// L'ENCRE de la page à cet instant (schéma, verre) : ce que la coquille peint sous tout.
+/// L'APLAT de la page à cette image : ce que la coquille peint sous tout.
 pub fn ink() -> Rgba {
-    Look::current(None).ink()
+    theme::palette().surface_0
 }
 
-fn texture(look: Look, cx: &mut App) -> Option<Arc<RenderImage>> {
-    let cache = &mut cx.default_global::<State>().cache;
-    if let Some((_, image)) = cache.iter().find(|(known, _)| *known == look) {
-        return Some(image.clone());
-    }
-    let image = render_image_from_bgra(field::COLUMNS, field::ROWS, field::rasterize(look))?;
-    cache.push((look, image.clone()));
-    let dropped = (cache.len() > KEPT).then(|| cache.remove(0).1);
-    if let Some(old) = dropped {
-        cx.drop_image(old, None);
-    }
-    Some(image)
+fn wanted() -> Lights {
+    Lights::of(live::theme(), live::film(), live::film_mode(), theme::mode())
 }
 
-/// Le calque d'un fond, à poser en `absolute` sous le contenu (il remplit sa boîte) ; rien pour
-/// l'encre seule. La coquille s'en sert ; une page n'a pas à l'appeler.
-pub fn layer(backdrop: Backdrop, cx: &mut App) -> Option<Canvas<()>> {
-    let tints = match backdrop {
-        Backdrop::Plain => return None,
-        Backdrop::Ours => None,
-        Backdrop::Tinted(tints) => Some(tints),
-    };
-    let image = texture(Look::current(tints), cx)?;
-    Some(
-        canvas(
-            |_, _, _| (),
-            move |bounds: Bounds<Pixels>, (), window: &mut Window, _: &mut App| {
-                let _ = window.paint_image(bounds, bounds, Corners::default(), image, 0, false);
-            },
+fn compute(lights: Lights, cx: &App) -> Task<Option<Arc<RenderImage>>> {
+    cx.background_executor()
+        .spawn(async move { render_image_from_bgra(field::COLUMNS, field::ROWS, field::rasterize(lights)) })
+}
+
+/// Avance les lumières jusqu'à cette image : demande la texture qui manque, fond l'ancienne dans la
+/// nouvelle, redemande une image tant que ça bouge. À appeler UNE fois par rendu de la racine.
+pub fn advance(window: &mut Window, cx: &mut App) {
+    if backdrop(cx) == Backdrop::Plain {
+        return;
+    }
+    let wanted = wanted();
+    let now = Instant::now();
+    let on_screen = cx.default_global::<State>();
+    let ready = on_screen.shown.iter().any(|shown| shown.lights == wanted);
+    let computing = on_screen.coming.as_ref().is_some_and(|(lights, _)| *lights == wanted);
+    if !ready && !computing {
+        let task = compute(wanted, cx);
+        cx.default_global::<State>().coming = Some((wanted, task));
+    }
+    let state = cx.default_global::<State>();
+    if let Some((lights, task)) = &state.coming
+        && task.is_ready()
+    {
+        let lights = *lights;
+        if let Some((_, task)) = state.coming.take()
+            // Finie : `block_on` rend la main aussitôt.
+            && let Some(image) = smol::block_on(task)
+        {
+            state.shown.push(Shown {
+                lights,
+                image,
+                opacity: 0.0,
+            });
+        }
+    }
+    let step = state.last.map_or(0.0, |last| {
+        // Une fenêtre qui dormait ne saute pas la fin du fondu : un pas vaut 50 ms au plus.
+        (now - last).min(Duration::from_millis(50)).as_secs_f32() / FADE.as_secs_f32()
+    });
+    let step = if crate::device::reduced_motion() { 1.0 } else { step };
+    let arrived = fade(&mut state.shown, wanted, step);
+    let moving = !arrived || state.coming.is_some();
+    state.last = moving.then_some(now);
+    let gone: Vec<Arc<RenderImage>> = drain_hidden(&mut state.shown, wanted);
+    for image in gone {
+        cx.drop_image(image, Some(window));
+    }
+    if moving {
+        window.request_animation_frame();
+    }
+}
+
+/// Un pas du fondu : le jeu voulu monte, les autres descendent d'autant. Rend vrai quand c'est fini
+/// (ou quand le jeu voulu n'est pas encore là : les anciens restent, entiers).
+fn fade(shown: &mut [Shown], wanted: Lights, step: f32) -> bool {
+    if !shown.iter().any(|one| one.lights == wanted) {
+        return true;
+    }
+    let mut arrived = true;
+    for one in shown {
+        let goal = if one.lights == wanted { 1.0 } else { 0.0 };
+        let left = goal - one.opacity;
+        one.opacity = if left.abs() <= step {
+            goal
+        } else {
+            one.opacity + step * left.signum()
+        };
+        arrived &= one.opacity == goal;
+    }
+    arrived
+}
+
+/// Retire les jeux éteints.
+fn drain_hidden(shown: &mut Vec<Shown>, wanted: Lights) -> Vec<Arc<RenderImage>> {
+    let mut gone = Vec::new();
+    let there = shown.iter().any(|one| one.lights == wanted);
+    shown.retain(|one| {
+        let keep = !there || one.lights == wanted || one.opacity > 0.0;
+        if !keep {
+            gone.push(one.image.clone());
+        }
+        keep
+    });
+    gone
+}
+
+/// Le calque des lumières, à poser en `absolute` sous le contenu (il remplit sa boîte) ; rien pour
+/// l'aplat seul. La coquille s'en sert ; une page n'a pas à l'appeler.
+pub fn layer(backdrop: Backdrop, cx: &App) -> Option<AnyElement> {
+    if backdrop == Backdrop::Plain {
+        return None;
+    }
+    let shown = &cx.try_global::<State>()?.shown;
+    let layers = shown.iter().filter(|one| one.opacity > 0.0).map(|one| {
+        let image = one.image.clone();
+        div().absolute().inset_0().opacity(one.opacity).child(
+            canvas(
+                |_, _, _| (),
+                move |bounds: Bounds<Pixels>, (), window: &mut Window, _: &mut App| {
+                    // Un texel de marge hors de l'écran : la carte graphique lisse, et le bord prendrait
+                    // les couleurs de la voisine d'atlas.
+                    let margin = gpui::Edges {
+                        top: bounds.size.height / field::ROWS as f32,
+                        bottom: bounds.size.height / field::ROWS as f32,
+                        left: bounds.size.width / field::COLUMNS as f32,
+                        right: bounds.size.width / field::COLUMNS as f32,
+                    };
+                    let spread = bounds.extend(margin);
+                    let _ = window.paint_image(bounds, spread, Corners::default(), image, 0, false);
+                },
+            )
+            .size_full(),
         )
-        .absolute()
-        .size_full(),
-    )
+    });
+    Some(div().absolute().inset_0().children(layers).into_any_element())
 }

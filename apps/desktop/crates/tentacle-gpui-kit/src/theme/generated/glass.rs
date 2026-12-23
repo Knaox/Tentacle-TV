@@ -8,7 +8,7 @@ use gpui::Rgba;
 use crate::theme::{GradientToken, ShadowLayer};
 
 /// Les couleurs d'un schéma.
-#[derive(Debug)]
+#[derive(Clone, Copy, Debug)]
 pub struct Palette {
     pub lg_label_on_prominent: Rgba,
     pub lg_glyph_on_dark: Rgba,

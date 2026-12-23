@@ -2,7 +2,7 @@
 //! `components/ui/glass/lgMenu.css` de la référence, sous `:root[data-liquid-glass="native"]`.
 //! Le ton est celui du thème (sombre : glyphes clairs) ; sous une SURFACE, la coquille remplace les
 //! encres des glyphes par celles du ton MESURÉ (`data-lg-tone`, `shell/src/glass/tone.rs`).
-use gpui::{Background, BoxShadow, Rgba, linear_color_stop, linear_gradient, point, px};
+use gpui::{Background, BoxShadow, Rgba, point, px};
 
 use crate::theme::{self, ThemeMode};
 
@@ -116,7 +116,11 @@ fn default_tint(dark: bool) -> Rgba {
         return tint;
     }
     match (dark, self::dark()) {
-        (true, true) => rgba(10, 10, 14, 0.30),
+        // `--glass` : la même encre, plus légère.
+        (true, true) => Rgba {
+            a: 0.42,
+            ..theme::palette_of(ThemeMode::Dark).glass_tint
+        },
         // Un verre SOMBRE dans une fenêtre CLAIRE (ton mesuré sur une bannière sombre) : le verre d'Apple
         // tire aussi la page claire autour et s'éclaircit (rapport panneau / bannière 1,5 à 0,30). La
         // référence y reste PLUS SOMBRE que son dessous (0,77, « Plus » sur la bannière) : 0,50 (0,68).
@@ -142,7 +146,11 @@ pub fn surface_material(dark: bool) -> (bool, Rgba) {
         "TENTACLE_SURFACE_TINT_LIGHT"
     })
     .unwrap_or(if dark {
-        rgba(28, 28, 32, 0.78)
+        // `--glass2` de la « Mue » : l'encre du verre porte la teinte de la peau en cours.
+        Rgba {
+            a: 0.78,
+            ..theme::palette_of(ThemeMode::Dark).glass_tint_strong
+        }
     } else {
         light_from_theme(
             theme::palette_of(ThemeMode::Light).surface_dropdown,
@@ -201,14 +209,9 @@ fn env_tint(name: &str) -> Option<Rgba> {
     }
 }
 
-/// `--lg-pane-selected` : l'élément COURANT d'une barre de verre (l'onglet de la page), rose → violet.
+/// L'élément COURANT d'une barre de navigation : `theme::nav_current`, verre ou non.
 pub fn selected_fill() -> Background {
-    let (pink, violet) = if dark() {
-        (rgba(236, 72, 153, 0.18), rgba(124, 58, 237, 0.1))
-    } else {
-        (rgba(219, 39, 119, 0.12), rgba(124, 58, 237, 0.07))
-    };
-    linear_gradient(140.0, linear_color_stop(pink, 0.0), linear_color_stop(violet, 1.0))
+    theme::nav_current()
 }
 
 /// `--lg-pane-selected-shadow` : son reflet d'un demi-point en haut.
@@ -242,8 +245,8 @@ pub fn frost_glyph_secondary() -> Rgba {
     }
 }
 
-/// `--lgm-radius` d'un menu en liste : rayon du panneau (16) moins la marge de rangée (5).
-pub const MENU_ROW_RADIUS: f32 = 11.0;
+/// Le rayon d'une ligne de menu : celui du panneau (18) moins sa marge (8).
+pub const MENU_ROW_RADIUS: f32 = 10.0;
 
 #[cfg(test)]
 mod tests {
@@ -258,7 +261,7 @@ mod tests {
         assert_eq!(tint.a, 0.76);
         let (clear, tint) = surface_material(true);
         assert!(!clear);
-        assert_eq!(tint, rgba(28, 28, 32, 0.78));
+        assert_eq!(tint.a, 0.78);
         // La barre, elle, garde sa matière (`Clear` teinté de blanc en clair).
         assert!(material(false).0);
     }
