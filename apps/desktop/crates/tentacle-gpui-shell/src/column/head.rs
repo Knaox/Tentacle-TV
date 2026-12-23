@@ -1,6 +1,6 @@
 //! Le HAUT de la colonne : la place des feux de macOS et le repli, la marque, la bascule Vidéo / Octave,
 //! la recherche. Et la plaque qui porte le tout.
-use gpui::{App, BoxShadow, Div, MouseButton, Rgba, Stateful, WeakEntity, Window, div, point, prelude::*, px};
+use gpui::{App, BoxShadow, Div, MouseButton, Stateful, WeakEntity, Window, div, point, prelude::*, px};
 use tentacle_gpui_kit::bar::{self, BarAction};
 use tentacle_gpui_kit::components::{Titled as _, tip};
 use tentacle_gpui_kit::glass::{self, GlassSpec, GlassSurface};
@@ -21,7 +21,6 @@ const RADIUS: f32 = 22.0;
 pub(super) fn slab() -> GlassSurface {
     let p = theme::palette();
     let light = theme::mode() == ThemeMode::Light;
-    let ground = |a: f32| Rgba { a, ..p.glass_tint };
     let drop = BoxShadow {
         color: theme::hex_alpha(0x000000, if light { 0.22 } else { 0.6 }).into(),
         offset: point(px(0.0), px(18.0)),
@@ -29,8 +28,7 @@ pub(super) fn slab() -> GlassSurface {
         spread_radius: px(-18.0),
         inset: false,
     };
-    let glass_ground = ground(if light { 0.58 } else { 0.42 });
-    glass::surface("nav-column", GlassSpec::bar().radius(RADIUS).tint(glass_ground))
+    glass::surface("nav-column", GlassSpec::bar().radius(RADIUS))
         .relative()
         // Elle arrête le pointeur : cliquer entre deux lignes n'atteint pas la page dessous.
         .occlude()
@@ -66,7 +64,8 @@ fn lights(thin: bool, window: &Window) -> Div {
         "mue:column.collapse"
     });
     let toggle = div()
-        .id("nav-collapse")
+        // Deux états, deux identités : l'infobulle du premier s'en va avec lui.
+        .id(if thin { "nav-expand" } else { "nav-collapse" })
         .tab_index(0)
         .focus_visible(|style| style.shadow(tentacle_gpui_kit::focus::ring_shadow()))
         .relative()
@@ -160,10 +159,16 @@ fn mode(thin: bool, cx: &App) -> Option<Div> {
             .focus_visible(|style| style.shadow(tentacle_gpui_kit::focus::ring_shadow()))
             .relative()
             .child(place(id))
-            .flex_1()
             .h(px(34.0))
             .flex()
-            .flex_none()
+            // Deux moitiés égales, quel que soit le mot.
+            .map(|side| {
+                if thin {
+                    side.flex_none()
+                } else {
+                    side.flex_1().min_w_0().w_0()
+                }
+            })
             .items_center()
             .justify_center()
             .gap(px(7.0))

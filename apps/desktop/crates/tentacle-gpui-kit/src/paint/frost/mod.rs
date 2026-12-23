@@ -10,6 +10,9 @@
 //! ```ignore
 //! glass::surface("menu", spec).plate(px(24.0), Grade::Deep)      // à la place de `.rounded().bg()`
 //! ```
+//! Avec le vrai verre (macOS 26), la même matière se peint DESSOUS, et le verre fait le reste : les
+//! arêtes, le jour, la réfraction.
+//!
 //! ⚠️ Un enfant d'HABIT : le vrai verre, quand il est là, prend sa place. ⚠️ La boîte ne peint pas de fond
 //! à elle, et ne défile pas (la matière défilerait avec elle) : ce qui défile va dans un enfant.
 mod field;
@@ -154,41 +157,97 @@ pub fn rim(radius: Pixels) -> Div {
     div().absolute().inset_0().rounded(radius).shadow(shadows)
 }
 
-/// La matière : elle remplit sa boîte, à ce rayon (`GlassSurface::plate` la pose en habit).
+/// Un verre mince (`field::slim`) se prend « normal », les autres « clair ».
+pub(crate) fn slim(bounds: Bounds<Pixels>) -> bool {
+    field::slim(f32::from(bounds.size.width), f32::from(bounds.size.height))
+}
+
+/// Une plaque : ses coins, et ses deux encres lues là où elle se construit (la colonne garde le thème).
+#[derive(Clone, Copy, Debug)]
+pub struct Plate {
+    radius: Pixels,
+    grade: Grade,
+    tint: Rgba,
+    ink: Rgba,
+}
+
+impl Plate {
+    pub fn new(radius: Pixels, grade: Grade) -> Self {
+        let (tint, ink) = grade.inks();
+        Self {
+            radius,
+            grade,
+            tint,
+            ink,
+        }
+    }
+
+    /// Les couleurs de la plaque le long de son grand côté.
+    fn colors(&self, bounds: Bounds<Pixels>, window: &Window, cx: &App) -> (Vec<Rgba>, Axis) {
+        /// Une couleur tous les tant de points, au plus tant de tranches.
+        const EVERY: f32 = 40.0;
+        const MOST: f32 = 24.0;
+        let (picture, scrolled) = STATE.with_borrow(|state| (state.shown(), state.scrolled));
+        let whole = window.viewport_size();
+        let (width, height) = (f32::from(bounds.size.width), f32::from(bounds.size.height));
+        let axis = if width > height {
+            Axis::Horizontal
+        } else {
+            Axis::Vertical
+        };
+        let steps = (width.max(height) / EVERY).ceil().clamp(1.0, MOST) as usize;
+        let points: Vec<Rgba> = (0..=steps)
+            .map(|step| {
+                let share = step as f32 / steps as f32;
+                let (dx, dy) = if axis == Axis::Horizontal {
+                    (share, 0.5)
+                } else {
+                    (0.5, share)
+                };
+                let x = f32::from(bounds.left()) + width * dx;
+                let y = f32::from(bounds.top()) + height * dy;
+                let (x, y) = (x / f32::from(whole.width), y / f32::from(whole.height));
+                behind(picture.as_ref(), scrolled, x, y, cx)
+            })
+            .collect();
+        (field::plate(self.tint, self.ink, &points), axis)
+    }
+
+    /// Sans verre : la matière entière.
+    fn paint(&self, bounds: Bounds<Pixels>, window: &mut Window, cx: &App) {
+        let (colors, axis) = self.colors(bounds, window, cx);
+        slices::paint(bounds, self.radius, &colors, axis, window);
+    }
+
+    /// SOUS le vrai verre, dans la page : ce que le verre prend pour son dessous. Il l'éclaircit ; on
+    /// l'assombrit d'autant, et la plaque a la même couleur avec et sans lui, fenêtre active ou non. (La
+    /// teinte propre du verre, elle, vire au gris dès que la fenêtre n'est plus active.) Un peu de la vraie
+    /// page passe au travers.
+    pub(crate) fn paint_under(
+        &self,
+        bounds: Bounds<Pixels>,
+        radius: Pixels,
+        opacity: f32,
+        window: &mut Window,
+        cx: &App,
+    ) {
+        let cover = opacity * if self.grade == Grade::Deep { 0.98 } else { 0.8 };
+        let (colors, axis) = self.colors(bounds, window, cx);
+        let curve = field::curve(slim(bounds), theme::mode() == ThemeMode::Light);
+        let colors: Vec<Rgba> = colors
+            .iter()
+            .map(|color| field::before_glass(*color, cover, curve))
+            .collect();
+        slices::paint(bounds, radius, &colors, axis, window);
+    }
+}
+
+/// La matière en élément : elle remplit sa boîte, à ce rayon (`GlassSurface::plate` la pose en habit).
 pub fn plate(radius: Pixels, grade: Grade) -> Canvas<()> {
-    // Lues ICI : dans la portée de la plaque (la colonne garde le thème).
-    let (tint, ink) = grade.inks();
+    let plate = Plate::new(radius, grade);
     canvas(
         |_, _, _| (),
-        move |bounds: Bounds<Pixels>, (), window, cx| {
-            /// Une couleur tous les tant de points, au plus tant de tranches.
-            const EVERY: f32 = 40.0;
-            const MOST: f32 = 24.0;
-            let (picture, scrolled) = STATE.with_borrow(|state| (state.shown(), state.scrolled));
-            let whole = window.viewport_size();
-            let (width, height) = (f32::from(bounds.size.width), f32::from(bounds.size.height));
-            let axis = if width > height {
-                Axis::Horizontal
-            } else {
-                Axis::Vertical
-            };
-            let steps = (width.max(height) / EVERY).ceil().clamp(1.0, MOST) as usize;
-            let points: Vec<Rgba> = (0..=steps)
-                .map(|step| {
-                    let share = step as f32 / steps as f32;
-                    let (dx, dy) = if axis == Axis::Horizontal {
-                        (share, 0.5)
-                    } else {
-                        (0.5, share)
-                    };
-                    let x = f32::from(bounds.left()) + width * dx;
-                    let y = f32::from(bounds.top()) + height * dy;
-                    let (x, y) = (x / f32::from(whole.width), y / f32::from(whole.height));
-                    behind(picture.as_ref(), scrolled, x, y, cx)
-                })
-                .collect();
-            slices::paint(bounds, radius, &field::plate(tint, ink, &points), axis, window);
-        },
+        move |bounds: Bounds<Pixels>, (), window, cx| plate.paint(bounds, window, cx),
     )
     .absolute()
     .top(px(0.0))

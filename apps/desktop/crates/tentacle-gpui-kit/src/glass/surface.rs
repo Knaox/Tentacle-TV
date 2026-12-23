@@ -16,8 +16,8 @@ use gpui::{
 
 use super::habit::{self, Marker, MarkerCell, OwnHabit};
 use super::sentinel::{self, Mark};
-use super::{GlassSpec, registry};
-use crate::paint::frost::{self, Grade};
+use super::{GlassSpec, GlassStyle, registry};
+use crate::paint::frost::{self, Grade, Plate};
 
 /// `glass::surface(id, spec)` à la place de `div()` : mêmes styles, mêmes enfants, mêmes gestes.
 pub fn surface(id: impl Into<ElementId>, spec: GlassSpec) -> GlassSurface {
@@ -30,6 +30,7 @@ pub fn surface(id: impl Into<ElementId>, spec: GlassSpec) -> GlassSurface {
         div,
         habit: Vec::new(),
         content: Vec::new(),
+        under: None,
     }
 }
 
@@ -41,6 +42,8 @@ pub struct GlassSurface {
     div: Div,
     habit: Vec<AnyElement>,
     content: Vec<AnyElement>,
+    /// La matière peinte SOUS le vrai verre.
+    under: Option<Plate>,
 }
 
 impl GlassSurface {
@@ -69,7 +72,11 @@ impl GlassSurface {
 impl GlassSurface {
     /// Ses coins, et sa matière quand le vrai verre n'est pas là (`paint::frost`) : la teinte du lieu sur
     /// les couleurs de ce qui est derrière. À la place de `.rounded(…).bg(…)`.
-    pub fn plate(self, radius: Pixels, grade: Grade) -> Self {
+    pub fn plate(mut self, radius: Pixels, grade: Grade) -> Self {
+        self.under = Some(Plate::new(radius, grade));
+        // Le verre lui-même reste incolore : sa couleur est dessous.
+        self.spec = self.spec.tint(gpui::rgba(0x0000_0001));
+        self.spec.plated = true;
         self.habit_child(frost::plate(radius, grade))
             .habit_child(frost::rim(radius))
             .rounded(radius)
@@ -116,6 +123,7 @@ impl IntoElement for GlassSurface {
             spec: self.spec,
             glass,
             child,
+            under: self.under,
         }
     }
 }
@@ -125,6 +133,7 @@ pub struct GlassElement {
     spec: GlassSpec,
     glass: Option<(OwnHabit, MarkerCell)>,
     child: AnyElement,
+    under: Option<Plate>,
 }
 
 impl IntoElement for GlassElement {
@@ -192,7 +201,15 @@ impl Element for GlassElement {
             return;
         };
         let glass = sentinel_id(id);
-        registry::note(glass, self.spec);
+        let mut spec = self.spec;
+        if self.under.is_some() {
+            spec.style = if frost::slim(bounds) {
+                GlassStyle::Regular
+            } else {
+                GlassStyle::Clear
+            };
+        }
+        registry::note(glass, spec);
         let style = own.resolved();
         let radius = match self.spec.radius {
             Some(radius) => gpui::px(radius)
@@ -206,6 +223,9 @@ impl Element for GlassElement {
             radius,
             opacity: own.opacity,
         }));
+        if let Some(under) = self.under {
+            under.paint_under(bounds, radius, own.opacity, window, cx);
+        }
         sentinel::paint(window, Mark::Start, glass, bounds, radius, own.opacity);
         style.paint(bounds, window, cx, |_, _| {});
         // La `div` peint ses enfants d'habit, la sentinelle `Habit`, puis le contenu.

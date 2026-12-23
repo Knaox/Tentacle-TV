@@ -121,6 +121,53 @@ pub(super) fn plate(tint: Rgba, ink: Rgba, behind: &[Rgba]) -> Vec<Rgba> {
     }
 }
 
+/// Ce qu'un verre d'AppKit fait de son dessous, mesuré sur des aplats (macOS 26.6) : `dessous × gain +
+/// lift`. Un verre MINCE (son petit côté sous 76 points : un bouton, la colonne repliée) n'est pas le même
+/// que les autres : « clair », il blanchit tout dès que la fenêtre est active — il se prend « normal ».
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Curve {
+    lift: f32,
+    gain: f32,
+}
+
+/// Le verre « clair », au-delà. Les mêmes chiffres dans les deux schémas.
+const WIDE: Curve = Curve {
+    lift: 0.075,
+    gain: 1.03,
+};
+/// Le verre « normal », mince : entre la fenêtre active (0,33) et l'autre (0,48).
+const SLIM_DARK: Curve = Curve { lift: 0.07, gain: 0.4 };
+const SLIM_LIGHT: Curve = Curve {
+    lift: 0.56,
+    gain: 0.353,
+};
+
+/// Le petit côté sous lequel AppKit traite un verre en objet mince (mesuré : 64 l'est, 80 non).
+const SLIM: f32 = 76.0;
+
+pub(super) fn slim(width: f32, height: f32) -> bool {
+    width.min(height) < SLIM
+}
+
+pub(super) fn curve(slim: bool, light: bool) -> Curve {
+    match (slim, light) {
+        (false, _) => WIDE,
+        (true, false) => SLIM_DARK,
+        (true, true) => SLIM_LIGHT,
+    }
+}
+
+/// Ce qu'il faut peindre sous le verre pour y VOIR `color`. PUR, testé.
+pub(super) fn before_glass(color: Rgba, a: f32, curve: Curve) -> Rgba {
+    let back = |v: f32| ((v - curve.lift) / curve.gain).clamp(0.0, 1.0);
+    Rgba {
+        r: back(color.r),
+        g: back(color.g),
+        b: back(color.b),
+        a,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -157,6 +204,32 @@ mod tests {
         assert_eq!(Picture::mix(None, picture, 1.0), picture);
         assert_eq!(Picture::mix(None, picture, 0.25).map(|half| half.share), Some(0.25));
         assert_eq!(Picture::mix(None, None, 0.5), None);
+    }
+
+    #[test]
+    fn the_glass_gives_back_the_color_one_asked_for() {
+        for (curve, seen) in [
+            (WIDE, [0.1, 0.3, 0.9]),
+            (SLIM_DARK, [0.1, 0.2, 0.4]),
+            (SLIM_LIGHT, [0.6, 0.8, 0.9]),
+        ] {
+            for v in seen {
+                let under = before_glass(
+                    Rgba {
+                        r: v,
+                        g: v,
+                        b: v,
+                        a: 1.0,
+                    },
+                    1.0,
+                    curve,
+                );
+                assert!((under.r * curve.gain + curve.lift - v).abs() < 1e-5);
+            }
+        }
+        // Plus sombre que ce que le verre sait rendre : le noir.
+        assert_eq!(before_glass(Rgba { r: 0.02, ..PAGE }, 1.0, WIDE).r, 0.0);
+        assert!(slim(300.0, 42.0) && slim(64.0, 880.0) && !slim(216.0, 880.0));
     }
 
     /// Une scène toute blanche, rouge, jaune… : le plus discret des textes se lit partout.

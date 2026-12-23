@@ -6,6 +6,7 @@ use gpui::{AnyElement, App, Context, Div, KeyDownEvent, Render, SharedString, Wi
 use tentacle_gpui_kit::completion;
 use tentacle_gpui_kit::components::{ThemedInput, kbd};
 use tentacle_gpui_kit::glass::{self, GlassSpec};
+use tentacle_gpui_kit::paint::frost::Grade;
 use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{Icon, bench, i18n, icon};
 
@@ -223,7 +224,7 @@ impl Render for Palette {
         let max_height = (viewport.height * 0.78).min(px(720.0));
         // `lg-sheet lg-palette` : la feuille est une surface de VERRE (le verre du système, rayon 28,
         // quand il est allumé ; sinon l'habit ci-dessous, rayon 20, au pixel près).
-        let sheet = glass::surface("palette", GlassSpec::surface().radius(28.0))
+        let sheet = glass::surface("palette", GlassSpec::surface().radius(26.0))
             .children(bench::probe("palette"))
             .track_focus(&self.focus)
             .key_context(completion::CONTEXT)
@@ -237,8 +238,7 @@ impl Render for Palette {
             .max_w(px(760.0))
             .max_h(max_height)
             .overflow_hidden()
-            .rounded(px(20.0))
-            .bg(p.surface_modal)
+            .plate(px(26.0), Grade::Deep)
             .shadow(vec![
                 gpui::BoxShadow {
                     color: theme::hex_alpha(0x000000, 0.9).into(),

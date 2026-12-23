@@ -70,6 +70,9 @@ pub struct GlassSpec {
     /// Un panneau GIVRÉ posé sur une image (`.lg-content-frosted` : les outils d'une bibliothèque) :
     /// le ton du THÈME, jamais mesuré, et ses encres faibles relevées à `--lg-frost-glyph-secondary`.
     pub frosted: bool,
+    /// Sa matière est peinte SOUS lui (`GlassSurface::plate`) : son style est celui qu'il dit, son ton
+    /// celui du thème — ni mesuré, ni corrigé.
+    pub plated: bool,
 }
 
 impl GlassSpec {
@@ -83,6 +86,7 @@ impl GlassSpec {
             blur: false,
             off: false,
             frosted: false,
+            plated: false,
         }
     }
 

@@ -124,10 +124,10 @@ impl Tones {
     }
 
     /// Les encres du contenu d'une surface (`lgLegibility.css`) : celles des DEUX thèmes → celles
-    /// de son ton. La barre et le flou n'en ont pas.
+    /// de son ton. La barre et le flou n'en ont pas ; une plaque garde les siennes, prouvées lisibles.
     pub(crate) fn inks(&self, id: u32) -> Option<InkMap> {
         let spec = spec_of(id);
-        if spec.is_some_and(|spec| spec.role != GlassRole::Surface || spec.blur) {
+        if spec.is_some_and(|spec| spec.role != GlassRole::Surface || spec.blur || spec.plated) {
             return None;
         }
         if spec.is_some_and(|spec| spec.frosted) {

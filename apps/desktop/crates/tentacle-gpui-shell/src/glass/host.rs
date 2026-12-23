@@ -242,7 +242,9 @@ impl WindowGlass {
                 glass.size,
             ),
             radius: f64::from(region.radius) / scale,
-            clear: theme_clear || spec.is_some_and(|spec| spec.style == GlassStyle::Clear),
+            clear: spec.map_or(theme_clear, |spec| {
+                spec.style == GlassStyle::Clear || (theme_clear && !spec.plated)
+            }),
             dark,
             opacity: f64::from(region.opacity),
             tint: Some(spec.and_then(|spec| spec.tint).unwrap_or(theme_tint))
