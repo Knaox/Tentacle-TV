@@ -160,6 +160,9 @@ stacks/*/media/
 # (`core/tools/env.sh`). Les copies RETOUCHÉES de crates publiées sont SUIVIES malgré `vendor/`.
 !/apps/desktop/vendor/
 !/apps/desktop/vendor/*/vendor/
-# Les types TypeScript que `cargo test` du moteur écrit (ts-rs, `.cargo/config.toml`) : ils
-# entreront avec `packages/core` (vague 4.5) ; d'ici là, jamais commités.
-/packages/core/src/generated/
+# Les types TypeScript que `cargo test` du moteur écrit (ts-rs, `.cargo/config.toml`,
+# `packages/core/src/generated/`) sont SUIVIS : les clients les lisent sans chaîne Rust.
+# Le moteur construit pour le mobile, lui, ne se commite jamais (`core/tools/build-apple.sh`,
+# `core/tools/build-android.sh`).
+/packages/core-native/ios/TentacleCore.xcframework/
+/packages/core-native/android/src/main/jniLibs/

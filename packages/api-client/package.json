@@ -15,6 +15,7 @@
     "lint": "eslint src/"
   },
   "dependencies": {
+    "@tentacle-tv/core": "workspace:*",
     "@tentacle-tv/shared": "workspace:*",
     "@tanstack/react-query": "^5.62.0"
   },

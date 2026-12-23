@@ -67,6 +67,18 @@ target 'TentacleTV' do
       :ccache_enabled => ccache_enabled?(podfile_properties),
     )
 
+    # Xcode 27 refuse tout plancher iOS sous 15.0 (une ERREUR, plus un avertissement) : trois
+    # pods de ressources (RNSVG, AsyncStorage, SDWebImage) en déclarent un plus bas. Ils sont
+    # remontés au plancher de l'app ; les cibles déjà au-dessus ne bougent pas.
+    minimum_target = Gem::Version.new(podfile_properties['ios.deploymentTarget'] || '15.1')
+    installer.pods_project.targets.each do |target|
+      target.build_configurations.each do |build_configuration|
+        current = build_configuration.build_settings['IPHONEOS_DEPLOYMENT_TARGET']
+        next if current.nil? || Gem::Version.new(current) >= minimum_target
+        build_configuration.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = minimum_target.to_s
+      end
+    end
+
     # Xcode 26.4 : clang rejette le chemin consteval de fmt 11 vendored par RN (expo/expo#44229).
     # On force le fallback constexpr en patchant le header — corrigé en amont dans RN 0.83.
     fmt_base = File.join(__dir__, 'Pods', 'fmt', 'include', 'fmt', 'base.h')

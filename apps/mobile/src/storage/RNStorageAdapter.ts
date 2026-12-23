@@ -138,6 +138,12 @@ export class RNStorageAdapter implements StorageAdapter {
    *  d'identité à chaque lancement. Ici, le disque GAGNE toujours à
    *  l'hydratation ; seul un provisoire sans valeur disque est conservé. */
   private pendingWrites = new Map<string, string | null>();
+  /** Prévenus à chaque écriture ou effacement : le moteur suit ainsi la session que l'app écrit (`core/coreBoot.ts`). */
+  private writeListeners = new Set<(key: string) => void>();
+
+  onWrite(listener: (key: string) => void): void {
+    this.writeListeners.add(listener);
+  }
 
   async hydrate(): Promise<void> {
     // Ce que le DISQUE contient réellement — collecté avant toute réconciliation.
@@ -219,6 +225,7 @@ export class RNStorageAdapter implements StorageAdapter {
 
   setItem(key: string, value: string): void {
     this.cache.set(key, value);
+    for (const listener of this.writeListeners) listener(key);
     if (!this.hydrated) {
       this.pendingWrites.set(key, value);
       return;
@@ -228,6 +235,7 @@ export class RNStorageAdapter implements StorageAdapter {
 
   removeItem(key: string): void {
     this.cache.delete(key);
+    for (const listener of this.writeListeners) listener(key);
     if (!this.hydrated) {
       this.pendingWrites.set(key, null);
       return;
