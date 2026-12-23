@@ -22,5 +22,9 @@ export default {
   // The player chrome (Nov. 2026 redesign).
   chrome: {
     tracksTitle: "Audio, subtitles and quality",
+    // The "Mue" player: the line under an episode's title, and a chapter nobody named (next to the
+    // time, and in the ribbon's bubble).
+    episodeLine: "Season {{season}}, episode {{episode}}",
+    chapter: "Chapter {{number}}",
   },
 } as const;

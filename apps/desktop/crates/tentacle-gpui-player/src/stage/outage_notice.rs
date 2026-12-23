@@ -14,6 +14,7 @@ use tentacle_gpui_kit::{Icon, i18n};
 
 use super::PlayerStage;
 use super::outage::{playback_phase, playback_state};
+use crate::chrome::tokens::{ROUND, head_top};
 
 struct Shown {
     model: OutageNoticeModel,
@@ -131,7 +132,7 @@ impl PlayerStage {
         Some(
             div()
                 .absolute()
-                .top(px(80.0))
+                .top(head_top(window) + ROUND + px(18.0))
                 .left_0()
                 .right_0()
                 .px(px(16.0))

@@ -1,99 +1,57 @@
-//! L'ENCART « Vous regardez encore ? » (`StillWatchingPrompt.tsx`, habit `legacy`) : une carte
-//! sombre presque opaque (#131315, 340 px, rayon 20, `p-5`), l'icône dans son puits (sablier ou
-//! pause), le titre (Bricolage 16 / 600) et sa phrase (14 px, blanc 0,75) ; pendant la question,
-//! la barre du décompte (4 px, dégradé de jauge) qui se vide ; les boutons en pilule, 44 px —
-//! « Continuer » ivoire, « Mettre en pause » blanc 0,12 ; après la pause, « Reprendre ».
-//! Il entre en fondu et montée de 8 px (200 ms). Il se pose à la place de la pilule de passage.
-//!
-//! Sous la référence au verre allumé l'encart est un verre (`lgp-card`) : pas porté — comme la
-//! pilule et la carte « À suivre », l'habit sans verre.
+//! L'ENCART « Vous regardez encore ? » : la surface d'un panneau du lecteur, posée à la place de la
+//! pilule de passage. Le titre en lettres étroites, sa phrase ; pendant la question, le décompte en
+//! filet blanc qui se vide ; « Continuer » en blanc, « Mettre en pause » en gris ; après la pause,
+//! « Reprendre ». Il entre en fondu et montée de 8 points.
 
 use gpui::{
-    App, Div, Hsla, InteractiveElement, IntoElement, MouseButton, ParentElement, Rgba, SharedString, Stateful,
-    StatefulInteractiveElement, Styled, Window, div, linear_color_stop, linear_gradient, px, relative,
+    Div, InteractiveElement, IntoElement, MouseButton, ParentElement, SharedString, Stateful,
+    StatefulInteractiveElement, Styled, div, px, relative,
 };
-use tentacle_gpui_kit::theme::{self, WEIGHT_BOLD, WEIGHT_SEMIBOLD, hex, hex_alpha};
+use tentacle_gpui_kit::components::{TitleSize, title};
+use tentacle_gpui_kit::theme::{self, hex_alpha};
 use tentacle_gpui_kit::{Icon, bench, icon, motion, t};
 
-use super::tokens::progress_fill;
+use super::buttons::pill;
+use super::panel::surface;
+use super::tokens::{PANEL_WIDTH, fg, fg_2, tabular_nums};
 use crate::session::still_watching::StillWatchingShown;
-
-/// L'encre de la carte (`bg-[#131315]`).
-const INK: u32 = 0x131315;
-const IVORY: u32 = 0xF4F2EE;
 
 /// Secondes affichées : arrondies au-dessus, jamais « 0 seconde » tant que la question est posée.
 pub fn countdown_seconds(remaining_ms: f64) -> f64 {
     (remaining_ms / 1000.0).ceil().max(1.0)
 }
 
-/// Un bouton de l'encart : la pilule, son voile de survol (150 ms) ; le geste se pose sur ce
-/// qu'il rend (il arrête la propagation : un clic ne vaut pas « présence » par-dessous).
-pub fn button(
-    id: &'static str,
-    label: SharedString,
-    primary: bool,
-    window: &mut Window,
-    cx: &mut App,
-) -> Stateful<Div> {
-    let (bg, ink, veil) = if primary {
-        (hex(IVORY), hex(INK), hex_alpha(0x000000, 0.07))
-    } else {
-        (hex_alpha(0xFFFFFF, 0.12), hex(0xFFFFFF), hex_alpha(0xFFFFFF, 0.1))
-    };
-    let fade = std::time::Duration::from_millis(150);
-    let (level, track) = motion::hover((id, 0usize), (fade, fade), theme::ease_css(), window, cx);
-    div()
-        .id(id)
-        .relative()
+/// Un bouton de l'encart ; le geste se pose sur ce qu'il rend (il arrête la propagation : un clic ne
+/// vaut pas « présence » par-dessous).
+pub fn button(id: &'static str, label: SharedString, primary: bool) -> Stateful<Div> {
+    pill(div().id(id), label, primary)
         .flex_1()
-        .min_h(px(44.0))
-        .px(px(16.0))
-        .flex()
-        .items_center()
-        .justify_center()
-        .overflow_hidden()
-        .rounded(theme::RADIUS_PILL)
-        .cursor_pointer()
-        .bg(bg)
-        .text_color(ink)
-        .text_size(px(14.0))
-        .line_height(px(20.0))
-        .font_weight(if primary { WEIGHT_BOLD } else { WEIGHT_SEMIBOLD })
-        .on_hover(track)
+        .px(px(14.0))
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-        .child(div().absolute().inset_0().bg(veil).opacity(level))
-        .child(div().relative().child(label))
         .children(bench::probe(format!("player.still.{id}")))
 }
 
-/// La barre du décompte : la part qui reste, en dégradé de jauge.
+/// Le décompte : la part qui reste.
 fn countdown_bar(fraction: f32) -> Div {
-    let (from, to) = progress_fill();
     div()
         .mt(px(16.0))
         .h(px(4.0))
         .w_full()
         .overflow_hidden()
         .rounded(theme::RADIUS_PILL)
-        .bg(hex_alpha(0xFFFFFF, 0.14))
+        .bg(hex_alpha(0xFFFFFF, 0.18))
         .child(
             div()
                 .h_full()
                 .w(relative(fraction.clamp(0.0, 1.0)))
                 .rounded(theme::RADIUS_PILL)
-                .bg(linear_gradient(
-                    90.0,
-                    linear_color_stop(from, 0.0),
-                    linear_color_stop(to, 1.0),
-                )),
+                .bg(fg()),
         )
 }
 
 /// La carte ; `buttons` : ceux de la phase (« Continuer », « Mettre en pause » ; ou « Reprendre »).
 pub fn card(shown: StillWatchingShown, buttons: Vec<Stateful<Div>>) -> impl IntoElement {
-    let asking = matches!(shown, StillWatchingShown::Asking { .. });
-    let (title, body, glyph) = match shown {
+    let (heading, body, glyph) = match shown {
         StillWatchingShown::Asking { remaining_ms, .. } => (
             t!("player:stillWatching.title"),
             t!(
@@ -108,86 +66,51 @@ pub fn card(shown: StillWatchingShown, buttons: Vec<Stateful<Div>>) -> impl Into
             Icon::Pause,
         ),
     };
-    let shadow: Hsla = hex_alpha(0x000000, 0.5).into();
-    let ring: Rgba = hex_alpha(0x000000, 0.2);
-    let mut card = div()
-        .id("player-still-watching")
-        .w(px(340.0))
-        .overflow_hidden()
-        .rounded(px(20.0))
-        .bg(hex(INK))
-        .border_1()
-        .border_color(ring)
-        .shadow(vec![gpui::BoxShadow {
-            color: shadow,
-            offset: gpui::point(px(0.0), px(12.0)),
-            blur_radius: px(40.0),
-            spread_radius: px(0.0),
-            inset: false,
-        }])
+    let words = div()
+        .min_w_0()
+        .flex_1()
+        .child(title(heading, TitleSize::D3).max_width(px(262.0)).lines(2))
+        .child(
+            div()
+                .mt(px(6.0))
+                .text_size(px(15.0))
+                .line_height(px(22.0))
+                .font_features(tabular_nums())
+                .text_color(fg_2())
+                .child(body),
+        );
+    let bar = match shown {
+        StillWatchingShown::Asking {
+            remaining_ms,
+            countdown_ms,
+        } => Some(countdown_bar(if countdown_ms > 0.0 {
+            (remaining_ms / countdown_ms) as f32
+        } else {
+            0.0
+        })),
+        StillWatchingShown::Paused => None,
+    };
+    let card = surface("player-still-watching")
+        .w(PANEL_WIDTH)
         .p(px(20.0))
-        .text_color(hex(0xFFFFFF))
         // Un clic sur l'encart ne traverse pas : ni pause par-dessous, ni « présence ».
+        .occlude()
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
         .on_click(|_, _, cx| cx.stop_propagation())
         .child(
             div()
                 .flex()
                 .items_start()
-                .gap(px(12.0))
-                .child(
-                    div()
-                        .flex_none()
-                        .size(px(40.0))
-                        .flex()
-                        .items_center()
-                        .justify_center()
-                        .rounded(theme::RADIUS_PILL)
-                        .bg(hex_alpha(0xFFFFFF, 0.1))
-                        .child(icon(glyph, px(18.0), hex(0xFFFFFF))),
-                )
-                .child(
-                    div()
-                        .min_w_0()
-                        .flex_1()
-                        .child(
-                            div()
-                                .font_family(theme::FONT_DISPLAY)
-                                .text_size(px(16.0))
-                                .line_height(px(22.0))
-                                .font_weight(WEIGHT_SEMIBOLD)
-                                .child(title),
-                        )
-                        .child(
-                            div()
-                                .mt(px(4.0))
-                                .text_size(px(14.0))
-                                .line_height(px(22.75))
-                                .text_color(hex_alpha(0xFFFFFF, 0.75))
-                                .child(body),
-                        ),
-                ),
-        );
-    if let StillWatchingShown::Asking {
-        remaining_ms,
-        countdown_ms,
-    } = shown
-    {
-        let fraction = if countdown_ms > 0.0 {
-            (remaining_ms / countdown_ms) as f32
-        } else {
-            0.0
-        };
-        card = card.child(countdown_bar(fraction));
-    }
-    let row = div()
-        .flex()
-        .gap(px(8.0))
-        .mt(px(if asking { 16.0 } else { 20.0 }))
-        .children(buttons);
+                .gap(px(14.0))
+                .child(div().flex_none().pt(px(3.0)).child(icon(glyph, px(24.0), fg())))
+                .child(words),
+        )
+        .children(bar)
+        .child(div().flex().gap(px(8.0)).mt(px(18.0)).children(buttons))
+        .children(bench::probe("player.still"));
     motion::rise_in(
         "player-still-watching-in",
-        card.child(row).children(bench::probe("player.still")),
+        div().child(card),
         std::time::Duration::from_millis(200),
         8.0,
     )

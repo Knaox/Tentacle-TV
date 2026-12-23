@@ -1,19 +1,21 @@
-//! Ce qui se pose SUR la vidéo du PiP (`PipOverlay.tsx`) : deux dégradés noirs, les boutons à
-//! l'encre, le titre et le temps — et la progression, un trait au bas de l'image, seul élément
-//! visible au repos. Seule l'opacité s'anime (200 ms) ; un bouton s'éclaire au survol (160 ms) et
-//! se resserre à la pression (97 %, 120 ms). Le dessin seulement : la vue (`view.rs`) branche les
-//! gestes sur les éléments que rendent ces fonctions.
+//! Ce qui se pose SUR la vidéo du PiP : deux voiles, les ronds à l'encre du lecteur, le titre et le temps — et
+//! la progression, un trait BLANC au bas de l'image, seul élément visible au repos. Seule l'opacité s'anime
+//! (200 ms) ; un bouton s'éclaire au survol (160 ms) et se resserre à la pression (97 %, 120 ms). Le dessin
+//! seulement : la vue (`view.rs`) branche les gestes sur les éléments que rendent ces fonctions.
 
 use gpui::{
-    Div, Hsla, InteractiveElement, IntoElement, ParentElement, Pixels, Rgba, Stateful, Styled, div, linear_color_stop,
+    Div, Hsla, InteractiveElement, IntoElement, ParentElement, Pixels, Stateful, Styled, div, linear_color_stop,
     linear_gradient, px, relative,
 };
-use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM, hex, hex_alpha};
-use tentacle_gpui_kit::{Icon, bench, icon};
+use tentacle_gpui_kit::theme::{self, hex_alpha};
+use tentacle_gpui_kit::{Icon, bench, icon, motion};
 
 use crate::chrome::buttons::skip_glyph;
 use crate::chrome::format::format_duration;
-use crate::chrome::tokens::{progress_fill, tabular_nums};
+use crate::chrome::tokens::{fg, fg_2, ink, ink_hover, shade, tabular_nums};
+
+/// Le titre du film, dans l'image comme pendant l'attente.
+pub(super) const TITLE: Pixels = px(17.0);
 
 /// Les trois tailles de bouton de la référence : `h-8` (coins), `h-10` (sauts), `h-12` (lecture).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -33,32 +35,11 @@ impl Variant {
     }
 }
 
-/// Ce que montre un bouton : son état de survol et de pression (0 → 1), et le verre natif
-/// (`plain` : la lecture garde l'encre, pas le disque ivoire).
-#[derive(Clone, Copy, Debug)]
+/// Ce que montre un bouton : son état de survol et de pression (0 → 1).
+#[derive(Clone, Copy, Debug, Default)]
 pub struct ButtonLook {
     pub hover: f32,
     pub press: f32,
-    pub plain: bool,
-}
-
-fn mix(a: Rgba, b: Rgba, t: f32) -> Rgba {
-    let t = t.clamp(0.0, 1.0);
-    Rgba {
-        r: a.r + (b.r - a.r) * t,
-        g: a.g + (b.g - a.g) * t,
-        b: a.b + (b.b - a.b) * t,
-        a: a.a + (b.a - a.a) * t,
-    }
-}
-
-/// `bg-[rgba(24,24,27,0.74)] hover:bg-[#18181B]` ; lecture : `bg-[#F4F2EE] hover:bg-white`.
-fn colors(variant: Variant, look: ButtonLook) -> (Rgba, Rgba) {
-    if variant == Variant::Play && !look.plain {
-        (mix(hex(0xF4F2EE), hex(0xFFFFFF), look.hover), hex(0x131315))
-    } else {
-        (mix(hex_alpha(0x18181B, 0.74), hex(0x18181B), look.hover), hex(0xFFFFFF))
-    }
 }
 
 /// Un bouton rond : la place garde sa taille, le disque s'y resserre à la pression (GPUI n'a pas
@@ -66,7 +47,6 @@ fn colors(variant: Variant, look: ButtonLook) -> (Rgba, Rgba) {
 pub fn button(id: &'static str, variant: Variant, look: ButtonLook, glyph: impl IntoElement) -> Stateful<Div> {
     let size = variant.size();
     let disc = size * (1.0 - 0.03 * look.press.clamp(0.0, 1.0));
-    let (bg, _) = colors(variant, look);
     div()
         .id(id)
         .flex_none()
@@ -82,25 +62,20 @@ pub fn button(id: &'static str, variant: Variant, look: ButtonLook, glyph: impl 
                 .items_center()
                 .justify_center()
                 .rounded(theme::RADIUS_PILL)
-                .bg(bg)
+                .bg(motion::mix_rgba(ink(), ink_hover(), look.hover.clamp(0.0, 1.0)))
                 .child(glyph),
         )
         .children(bench::probe(format!("pip.{id}")))
 }
 
-/// La couleur du glyphe d'un bouton (le noir de l'ivoire, sinon le blanc).
-pub fn glyph_color(variant: Variant, look: ButtonLook) -> Rgba {
-    colors(variant, look).1
-}
-
 /// Un picto des coins (`h-4 w-4`).
 pub fn corner_icon(which: Icon) -> impl IntoElement {
-    icon(which, px(16.0), hex(0xFFFFFF))
+    icon(which, px(16.0), fg())
 }
 
 /// Lire / pause (`size={24}`), plein comme tout le transport.
-pub fn play_icon(paused: bool, color: Rgba) -> impl IntoElement {
-    icon(if paused { Icon::PlayFill } else { Icon::PauseFill }, px(24.0), color)
+pub fn play_icon(paused: bool) -> impl IntoElement {
+    icon(if paused { Icon::PlayFill } else { Icon::PauseFill }, px(22.0), fg())
 }
 
 /// Reculer de 10, avancer de 30 : la flèche circulaire et son nombre.
@@ -115,7 +90,7 @@ pub fn skip_icon(back: bool) -> impl IntoElement {
 /// Les deux dégradés : `h-16 from-black/60` en haut, `h-20 from-black/75` en bas (pas pendant
 /// un chargement).
 pub fn scrims(level: f32, loading: bool) -> impl IntoElement {
-    let black = |a: f32| -> Hsla { hex_alpha(0x000000, a).into() };
+    let black = |a: f32| -> Hsla { shade(a).into() };
     div()
         .absolute()
         .inset_0()
@@ -150,12 +125,13 @@ pub fn scrims(level: f32, loading: bool) -> impl IntoElement {
         })
 }
 
-/// Le titre et le temps (`text-xs`, au bas de l'image, `inset-x-3 bottom-2.5`).
+/// Le titre, en lettres étroites, et le temps, au bas de l'image. La police se pose ICI : la fenêtre PiP
+/// (et la carte de X11) n'hérite pas de celle de la fenêtre de l'application.
 pub fn caption(title: &str, position: f64, duration: f64) -> impl IntoElement {
     let time = (duration > 0.0).then(|| {
         div()
             .flex_none()
-            .text_color(hex_alpha(0xFFFFFF, 0.75))
+            .text_color(fg_2())
             .font_features(tabular_nums())
             .child(format!("{} / {}", format_duration(position), format_duration(duration)))
     });
@@ -167,52 +143,42 @@ pub fn caption(title: &str, position: f64, duration: f64) -> impl IntoElement {
         .flex()
         .items_end()
         .gap(px(8.0))
-        .text_size(px(12.0))
-        .line_height(px(16.0))
+        .font_family(theme::FONT_TEXT)
+        .text_size(px(12.5))
+        .line_height(px(17.0))
         .child(
             div()
                 .flex_1()
                 .min_w_0()
                 .truncate()
-                .font_weight(WEIGHT_MEDIUM)
-                .text_color(hex_alpha(0xFFFFFF, 0.9))
-                .child(title.to_owned()),
+                .font_family(theme::title_family(TITLE))
+                .font_weight(theme::WEIGHT_BOLD)
+                .text_size(TITLE)
+                .line_height(px(20.0))
+                .text_color(fg())
+                .child(theme::title_text(title.to_owned())),
         )
         .children(time)
 }
 
-/// La progression au bas de l'image (3 px) : le rail s'efface avec le reste, le remplissage
-/// reste — blanc à 90 % au verre natif, sinon le dégradé de jauge.
-pub fn progress(level: f32, fraction: f32, plain: bool) -> impl IntoElement {
-    let rail = if plain {
-        hex_alpha(0xFFFFFF, 0.3)
-    } else {
-        hex_alpha(0x000000, 0.5)
-    };
-    let fill = div()
-        .absolute()
-        .top_0()
-        .bottom_0()
-        .left_0()
-        .w(relative(fraction.clamp(0.0, 1.0)));
-    let fill = if plain {
-        fill.bg(hex_alpha(0xFFFFFF, 0.9))
-    } else {
-        let (from, to) = progress_fill();
-        fill.bg(linear_gradient(
-            90.0,
-            linear_color_stop(from, 0.0),
-            linear_color_stop(to, 1.0),
-        ))
-    };
+/// La progression au bas de l'image (3 points) : le rail s'efface avec le reste, la part lue reste.
+pub fn progress(level: f32, fraction: f32) -> impl IntoElement {
     div()
         .absolute()
         .left_0()
         .right_0()
         .bottom_0()
         .h(px(3.0))
-        .child(div().absolute().inset_0().bg(rail).opacity(level))
-        .child(fill)
+        .child(div().absolute().inset_0().bg(hex_alpha(0xFFFFFF, 0.3)).opacity(level))
+        .child(
+            div()
+                .absolute()
+                .top_0()
+                .bottom_0()
+                .left_0()
+                .w(relative(fraction.clamp(0.0, 1.0)))
+                .bg(hex_alpha(0xFFFFFF, 0.92)),
+        )
 }
 
 /// Un rang de boutons espacés (`gap-1.5` en haut à droite, `gap-4` au centre).

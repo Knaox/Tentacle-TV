@@ -1,10 +1,9 @@
-//! Les COMMANDES du lecteur de bande-annonce, faites des pièces de l'habillage du lecteur
-//! (`chrome/` : boutons d'encre, capsules, curseur du volume, rond de sortie, en-tête) — rien n'est
-//! redessiné ici, seulement composé : à gauche reculer de 10 s, lecture / pause, avancer de 10 s ;
-//! à droite le son (son curseur se déplie au survol, ou un instant après un pas au clavier) et le
-//! plein écran. Rien de ce qui n'a pas de sens pour une bande-annonce : ni pistes, ni qualité, ni
-//! vitesse, ni épisodes, ni incrustation. En haut, à droite de l'en-tête : le choix des vidéos du
-//! titre quand il y en a plusieurs, et « Ouvrir sur YouTube ».
+//! Les COMMANDES du lecteur de bande-annonce, faites des pièces de l'habillage du lecteur (`chrome/` : ronds
+//! d'encre, curseur du volume, retour, en-tête) — rien n'est redessiné ici, seulement composé : à gauche
+//! lecture / pause, reculer de 10 s, avancer de 10 s ; à droite le son (son curseur se déplie au survol, ou un
+//! instant après un pas au clavier) et le plein écran. Rien de ce qui n'a pas de sens pour une bande-annonce :
+//! ni pistes, ni qualité, ni vitesse, ni épisodes, ni incrustation. En haut, à droite de l'en-tête : le choix
+//! des vidéos du titre quand il y en a plusieurs, et « Ouvrir sur YouTube ».
 
 use std::time::Instant;
 
@@ -12,20 +11,15 @@ use gpui::{
     Context, Div, InteractiveElement, IntoElement, MouseButton, MouseDownEvent, ParentElement, SharedString,
     StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder, px,
 };
-use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
-use tentacle_gpui_kit::{Icon, bench, icon, t};
+use tentacle_gpui_kit::theme::WEIGHT_SEMIBOLD;
+use tentacle_gpui_kit::{Icon, bench, icon, motion, t};
 
 use super::gestures::VOLUME_NUDGE;
 use super::stage::TrailerStage;
-use crate::chrome::buttons::{Tone, caps_button, glyph, skip_glyph};
-use crate::chrome::row::{Tips, capsule, volume_icon};
-use crate::chrome::tokens::{fg, fg_2, ink, ink_solid, veil_main};
-use crate::chrome::top::lift_shadow;
-use crate::chrome::volume::{slider, volume_at};
-
-/// Le nombre de boutons de chaque capsule (les trous du voile s'y règlent).
-pub(crate) const LEFT_BUTTONS: usize = 3;
-pub(crate) const RIGHT_BUTTONS: usize = 2;
+use crate::chrome::buttons::{Tone, glyph, pill, round, skip_glyph, sound_button};
+use crate::chrome::row::{Tips, group};
+use crate::chrome::tokens::{LIFT, ease_lift, fg, fg_2, ink, ink_hover, on_white};
+use crate::chrome::volume::{self, slider, volume_at};
 
 /// Ce que les commandes montrent de la vidéo, lu une fois par image.
 #[derive(Clone, Copy, Debug)]
@@ -36,52 +30,39 @@ pub(crate) struct Controls {
     pub fullscreen: bool,
 }
 
-/// Une pastille d'encre du haut (choix d'une vidéo, lien externe) : 30 px, 12 / 500, l'encre des
-/// capsules, plus pleine au survol ; la vidéo qui joue porte le voile clair du bouton ouvert.
+/// Une pastille d'encre du haut (choix d'une vidéo, lien externe) : 36 points ; la vidéo qui joue
+/// s'inverse, comme une puce choisie.
 pub(crate) fn ink_chip(id: impl Into<gpui::ElementId>, label: SharedString, current: bool) -> gpui::Stateful<Div> {
     div()
         .id(id)
         .flex_none()
         .flex()
         .items_center()
-        .gap(px(6.0))
-        .h(px(30.0))
+        .gap(px(7.0))
+        .h(px(36.0))
         .max_w(px(260.0))
-        .px(px(12.0))
+        .px(px(15.0))
         .rounded_full()
-        .bg(if current { veil_main() } else { ink() })
-        .when(!current, |chip| chip.hover(|style| style.bg(ink_solid())))
-        .shadow(lift_shadow())
+        .bg(if current { fg() } else { ink() })
+        .when(!current, |chip| chip.hover(|style| style.bg(ink_hover())))
         .cursor_pointer()
-        .text_size(px(12.0))
-        .line_height(px(16.0))
-        .font_weight(if current { WEIGHT_SEMIBOLD } else { WEIGHT_MEDIUM })
-        .text_color(if current { fg() } else { fg_2() })
+        .text_size(px(13.5))
+        .line_height(px(18.0))
+        .font_weight(WEIGHT_SEMIBOLD)
+        .text_color(if current { on_white() } else { fg_2() })
         .child(div().min_w_0().truncate().child(label))
 }
 
-/// Une action de l'écran « indisponible » : 44 px, l'encre des capsules, 14 / 600.
-pub(crate) fn ink_action(id: &'static str, glyph_icon: Icon, label: SharedString) -> gpui::Stateful<Div> {
-    div()
-        .id(id)
-        .min_h(px(44.0))
+/// Une action de l'écran « indisponible » : la pilule du lecteur, son icône et son mot.
+fn action(id: &'static str, glyph_icon: Icon, label: SharedString, primary: bool) -> gpui::Stateful<Div> {
+    let color = if primary { on_white() } else { fg() };
+    let content = div()
         .flex()
         .items_center()
-        .gap(px(8.0))
-        .pl(px(16.0))
-        .pr(px(20.0))
-        .rounded(theme::RADIUS_PILL)
-        .bg(ink())
-        .hover(|style| style.bg(ink_solid()))
-        .shadow(lift_shadow())
-        .cursor_pointer()
-        .text_size(px(14.0))
-        .line_height(px(20.0))
-        .font_weight(WEIGHT_SEMIBOLD)
-        .text_color(fg())
-        .child(icon(glyph_icon, px(18.0), fg()))
-        .child(label)
-        .children(bench::probe(format!("trailer.{id}")))
+        .gap(px(9.0))
+        .child(icon(glyph_icon, px(18.0), color))
+        .child(label);
+    pill(div().id(id), content, primary).children(bench::probe(format!("trailer.{id}")))
 }
 
 impl TrailerStage {
@@ -116,44 +97,40 @@ impl TrailerStage {
         chips
     }
 
-    pub(crate) fn left_capsule(
-        &self,
-        view: Controls,
-        opacity: f32,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Div {
+    pub(crate) fn left_group(&self, view: Controls, window: &mut Window, cx: &mut Context<Self>) -> Div {
         let (play, tip) = if view.paused {
             (Icon::PlayFill, t!("player:play"))
         } else {
             (Icon::PauseFill, t!("player:pause"))
         };
-        let skip = super::keys::SKIP_SECONDS;
-        capsule(opacity)
+        let (skip, plain) = (super::keys::SKIP_SECONDS, Tone::Plain);
+        let arc = |which: Icon| skip_glyph(which, skip as u32);
+        let forward = t!("player:seekForwardBy", seconds = skip as u32).into();
+        group()
             .occlude()
             .child(
-                caps_button(
+                round(window, cx, "play", glyph(play, plain), Some(tip.into()), plain)
+                    .on_click(cx.listener(|this, _, _, cx| this.toggle_pause(cx))),
+            )
+            .child(
+                round(
                     window,
                     cx,
                     "seek-back",
-                    skip_glyph(Icon::SeekBackGlyph, skip as u32),
+                    arc(Icon::SeekBackGlyph),
                     Some(Tips::seek_back()),
-                    Tone::Plain,
+                    plain,
                 )
                 .on_click(cx.listener(move |this, _, _, cx| this.skip_by(-skip, cx))),
             )
             .child(
-                caps_button(window, cx, "play", glyph(play), Some(tip.into()), Tone::Main)
-                    .on_click(cx.listener(|this, _, _, cx| this.toggle_pause(cx))),
-            )
-            .child(
-                caps_button(
+                round(
                     window,
                     cx,
                     "seek-forward",
-                    skip_glyph(Icon::SeekForwardGlyph, skip as u32),
-                    Some(t!("player:seekForwardBy", seconds = skip as u32).into()),
-                    Tone::Plain,
+                    arc(Icon::SeekForwardGlyph),
+                    Some(forward),
+                    plain,
                 )
                 .on_click(cx.listener(move |this, _, _, cx| this.skip_by(skip, cx))),
             )
@@ -167,60 +144,42 @@ impl TrailerStage {
         self.chrome.volume_open || self.chrome.volume_drag || nudged
     }
 
-    pub(crate) fn right_capsule(
-        &self,
-        view: Controls,
-        opacity: f32,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Div {
-        let muted = view.muted || view.volume <= 0.0;
-        let fullscreen = if view.fullscreen {
+    pub(crate) fn right_group(&self, view: Controls, window: &mut Window, cx: &mut Context<Self>) -> Div {
+        let corners = if view.fullscreen {
             Icon::CornersIn
         } else {
             Icon::CornersOut
         };
-        let shown = if muted { 0.0 } else { view.volume };
-        let volume = div()
+        let level = motion::transition("trailer-volume-open", self.volume_open(), LIFT, ease_lift(), window, cx);
+        let slider = (level > 0.01).then(|| {
+            let shown = if view.muted { 0.0 } else { view.volume };
+            slider(shown, self.chrome.volume_bounds.clone())
+                .id("trailer-volume-slider")
+                .on_mouse_down(
+                    MouseButton::Left,
+                    cx.listener(|this, event: &MouseDownEvent, _, cx| {
+                        this.chrome.volume_drag = true;
+                        let volume = volume_at(event.position.x, this.chrome.volume_bounds.get());
+                        this.set_volume(volume, cx);
+                        cx.stop_propagation();
+                    }),
+                )
+        });
+        let tip = format!("{} (M)", Tips::mute(view.muted || view.volume <= 0.0));
+        let button = sound_button(view.volume, view.muted, tip.into(), window, cx)
+            .on_click(cx.listener(|this, _, _, cx| this.toggle_mute(cx)));
+        let sound = volume::group(level, slider, button)
             .id("trailer-volume")
-            .flex()
-            .items_center()
             .on_hover(cx.listener(|this, hovered: &bool, _, cx| {
                 this.chrome.volume_open = *hovered;
                 cx.notify();
-            }))
-            .when(self.volume_open(), |group| {
-                group.child(
-                    slider(shown, self.chrome.volume_bounds.clone())
-                        .id("trailer-volume-slider")
-                        .on_mouse_down(
-                            MouseButton::Left,
-                            cx.listener(|this, event: &MouseDownEvent, _, cx| {
-                                this.chrome.volume_drag = true;
-                                let volume = volume_at(event.position.x, this.chrome.volume_bounds.get());
-                                this.set_volume(volume, cx);
-                                cx.stop_propagation();
-                            }),
-                        ),
-                )
-            })
-            .child(
-                caps_button(
-                    window,
-                    cx,
-                    "mute",
-                    glyph(volume_icon(view.volume, view.muted)),
-                    Some(format!("{} (M)", Tips::mute(muted)).into()),
-                    Tone::Plain,
-                )
-                .on_click(cx.listener(|this, _, _, cx| this.toggle_mute(cx))),
-            );
-        capsule(opacity).occlude().child(volume).child(
-            caps_button(
+            }));
+        group().occlude().child(sound).child(
+            round(
                 window,
                 cx,
                 "fullscreen",
-                glyph(fullscreen),
+                glyph(corners, Tone::Plain),
                 Some(Tips::fullscreen(view.fullscreen)),
                 Tone::Plain,
             )
@@ -241,9 +200,9 @@ impl TrailerStage {
             .flex()
             .flex_wrap()
             .justify_center()
-            .gap(px(12.0))
+            .gap(px(8.0))
             .child(
-                ink_action("retry", Icon::ArrowClockwiseBold, t!("common:retry").into()).on_click(cx.listener(
+                action("retry", Icon::ArrowClockwiseBold, t!("common:retry").into(), true).on_click(cx.listener(
                     |this, _, window, cx| {
                         let index = this.index;
                         this.play(index, window, cx);
@@ -252,8 +211,13 @@ impl TrailerStage {
             );
         if let Some(url) = link {
             actions = actions.child(
-                ink_action("external", Icon::ArrowSquareOut, t!("common:openOnYoutube").into())
-                    .on_click(move |_, _, cx| cx.open_url(&url)),
+                action(
+                    "external",
+                    Icon::ArrowSquareOut,
+                    t!("common:openOnYoutube").into(),
+                    false,
+                )
+                .on_click(move |_, _, cx| cx.open_url(&url)),
             );
         }
         div()
@@ -271,8 +235,8 @@ impl TrailerStage {
                     .mt(px(16.0))
                     .max_w(px(520.0))
                     .text_center()
-                    .text_size(px(16.0))
-                    .line_height(px(24.0))
+                    .text_size(px(17.0))
+                    .line_height(px(25.0))
                     .text_color(fg())
                     .child(message),
             )

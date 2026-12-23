@@ -72,8 +72,11 @@ impl TrailerStage {
         crate::stage::sound::prepare_next_frame(&player, window, cx);
         let observers = [cx.observe(&player, |this: &mut Self, player, cx| this.on_player(&player, cx))];
         // La page quittée (fermeture, autre adresse) : le cœur de mpv et la surface sont rendus.
-        cx.on_release(|this: &mut Self, cx: &mut App| this.player.update(cx, |player, cx| player.stop(cx)))
-            .detach();
+        cx.on_release(|this: &mut Self, cx: &mut App| {
+            crate::stage::lights::restore();
+            this.player.update(cx, |player, cx| player.stop(cx));
+        })
+        .detach();
         let focus = cx.focus_handle();
         window.focus(&focus, cx);
         let mut stage = Self {
@@ -252,6 +255,9 @@ impl TrailerStage {
             self.was_paused = paused;
             self.wake(cx);
         }
-        cx.notify();
+        let dressed = self.chrome.presence.mounted(now);
+        if self.chrome.drawn.changed_by(player.read(cx).state(), dressed) {
+            cx.notify();
+        }
     }
 }
