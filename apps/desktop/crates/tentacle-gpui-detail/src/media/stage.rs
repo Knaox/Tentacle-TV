@@ -5,6 +5,7 @@ use gpui::{AnyElement, Context, Corners, Div, IntoElement, Window, div, prelude:
 use tentacle_client::{FicheView, ProblemActionKey, ProblemAvailability, Refused, page_problem_of_refusal};
 use tentacle_gpui_kit::components::page_problem;
 use tentacle_gpui_kit::paint::scene_veil::{self, TextHeight};
+use tentacle_gpui_kit::theme::{self, Scope, scoped};
 use tentacle_gpui_kit::{bench, route};
 
 use super::arrival::Cascade;
@@ -94,6 +95,32 @@ pub fn scene(
     window: &mut Window,
     cx: &mut Context<MediaPage>,
 ) -> Div {
+    let arts = (stage_art, geometry);
+    // Sombre dans les deux schémas dès qu'une image l'habite : en clair, elle garde sa vivacité, et la scène
+    // s'arrête net sur la page. Sans image, la scène est la page elle-même.
+    let stage = if stage_art.any() {
+        scoped(Scope::Dark, || stage(page, view, arts, (cascade, flying), window, cx)).into_any_element()
+    } else {
+        stage(page, view, arts, (cascade, flying), window, cx).into_any_element()
+    };
+    div()
+        .relative()
+        .w_full()
+        .child(stage)
+        .when(page.sections_ready, |scene| {
+            scene.child(sections::sections(page, view, geometry, window, cx))
+        })
+}
+
+/// La scène elle-même, aux couleurs du lieu où on la construit.
+fn stage(
+    page: &MediaPage,
+    view: &FicheView,
+    (stage_art, geometry): (&StageArt, &Geometry),
+    (cascade, flying): (Cascade, Option<AnyElement>),
+    window: &mut Window,
+    cx: &mut Context<MediaPage>,
+) -> Div {
     let mut lines = Lines { cascade, next: 0 };
     let wide = stage_art.backdrop.image().is_some();
     let room = geometry.content().min(if wide { 1000.0 } else { 900.0 });
@@ -123,7 +150,17 @@ pub fn scene(
                 .children(super::trailer_hint::line(page, view, cx)),
         );
     let (image, veils) = picture(view, stage_art, geometry, &page.text_height).unzip();
-    let stage = div()
+    // Sous une affiche, qui ne couvre que la droite. En sombre, c'est déjà la couleur de la page.
+    let ground = image.is_some().then(|| {
+        div()
+            .absolute()
+            .top_0()
+            .left(px(-geometry.bleed))
+            .right(px(-geometry.bleed_right))
+            .h_full()
+            .bg(theme::palette().surface_0)
+    });
+    div()
         .relative()
         .w_full()
         .min_h(px(geometry.scene_height))
@@ -135,6 +172,7 @@ pub fn scene(
         .pb(px(34.0))
         .pl(px(PAD_LEFT))
         .pr(px(PAD_RIGHT))
+        .children(ground)
         .children(image)
         // Partie d'une carte plus basse que la scène, elle n'en dépasse pas : rien ne la voilerait dessous.
         .children(flying.map(|picture| {
@@ -154,14 +192,7 @@ pub fn scene(
                 )
         }))
         .children(veils)
-        .child(column);
-    div()
-        .relative()
-        .w_full()
-        .child(stage)
-        .when(page.sections_ready, |scene| {
-            scene.child(sections::sections(page, view, geometry, window, cx))
-        })
+        .child(column)
 }
 
 /// Le rang d'une ligne dans la cascade : chaque ligne posée prend le suivant.

@@ -46,7 +46,7 @@ pub struct CatalogPage {
 
 impl CatalogPage {
     pub fn new(cx: &mut Context<Self>) -> Self {
-        page::claim_bleed(cx); // l'image de la scène passe sous la colonne
+        page::claim_dark_scene(cx); // l'image de la scène passe sous la colonne, et reste sombre en clair
         Self {
             catalog: Resource::load(cx, |page| &mut page.catalog, data::load),
             scroll: page::scroll(cx),
@@ -229,8 +229,13 @@ impl Render for CatalogPage {
             } else {
                 hero = catalog.hero.as_ref().map(|hero| {
                     film::show(hero.backdrop.as_deref(), cx);
-                    let content = billboard::content(hero, window);
-                    scene::scene(&hero.entry.item_id, hero.backdrop.clone(), content, window, cx)
+                    scene::scene(
+                        &hero.entry.item_id,
+                        hero.backdrop.clone(),
+                        || billboard::content(hero, window),
+                        window,
+                        cx,
+                    )
                 });
                 body = body
                     .children(self.row(i18n::tr("common:resumeWatching"), &catalog.resume, cx))
