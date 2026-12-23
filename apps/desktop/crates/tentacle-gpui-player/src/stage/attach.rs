@@ -44,8 +44,12 @@ impl PlayerStage {
                     stage.was_paused = paused;
                     stage.wake(cx);
                 }
+                let dressed = stage.chrome.presence.mounted(now);
+                let seen = stage.chrome.drawn.changed_by(player.read(cx).state(), dressed);
                 stage.after_player_step(cx);
-                cx.notify();
+                if seen {
+                    cx.notify();
+                }
             }),
             cx.observe(&session, |stage, _, cx| {
                 stage.sync_pip_title(cx);

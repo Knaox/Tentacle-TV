@@ -255,6 +255,9 @@ impl TrailerStage {
             self.was_paused = paused;
             self.wake(cx);
         }
-        cx.notify();
+        let dressed = self.chrome.presence.mounted(now);
+        if self.chrome.drawn.changed_by(player.read(cx).state(), dressed) {
+            cx.notify();
+        }
     }
 }

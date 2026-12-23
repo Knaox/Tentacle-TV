@@ -5,6 +5,7 @@
 
 pub mod buttons;
 pub mod chapters;
+pub mod drawn;
 pub mod episodes;
 pub mod final_card;
 pub mod flash;
@@ -115,6 +116,8 @@ pub struct ChromeState {
     /// Le menu dessiné à l'image d'avant, et celui qui s'efface (depuis quand) : sa sortie.
     pub panel_shown: std::cell::Cell<Option<Panel>>,
     pub panel_leaving: std::cell::Cell<Option<(Panel, Instant)>>,
+    /// Le dernier état du lecteur dessiné : un pas qui ne se voit pas ne redessine rien.
+    pub drawn: drawn::Drawn,
 }
 
 impl ChromeState {
@@ -136,6 +139,7 @@ impl ChromeState {
             trick_sheets: None,
             panel_shown: std::cell::Cell::new(None),
             panel_leaving: std::cell::Cell::new(None),
+            drawn: drawn::Drawn::default(),
         }
     }
 }
