@@ -1,7 +1,7 @@
 //! La colonne en MODE HORS LIGNE — `ConnectivityChip.tsx` et `OfflineNavLinks.tsx` de la référence : la
 //! puce « Hors ligne » à la place de la recherche (son menu : la cause, « Réessayer », « Rester hors
 //! ligne », ou « Repasser en ligne »), et les deux pages du hors ligne à la place de celles de la
-//! bibliothèque (« Sur cet appareil », « Gérer les téléchargements ») — aucun pour une session de
+//! bibliothèque (« Sur cet appareil », « Téléchargements ») — aucun pour une session de
 //! PROFIL, qui n'a rien de gardé à elle.
 use gpui::{App, Context, Div, Stateful, Subscription, WeakEntity, div, prelude::*, px};
 use tentacle_client::RetryPhase;
@@ -26,8 +26,8 @@ pub fn entries(cx: &App) -> Vec<ColumnEntry> {
         return Vec::new();
     }
     vec![
-        // « Sur cet appareil » (I-9 : le nom de la page et du menu du compte), pas « Téléchargements »,
-        // trop proche de la ligne voisine « Gérer les téléchargements ».
+        // « Sur cet appareil » (I-9 : le nom de la page et du menu du compte), puis « Téléchargements », le nom
+        // de cette page au pied de la colonne : « Gérer les téléchargements » n'y tenait pas.
         ColumnEntry::new(
             "nav-tab-on-device",
             i18n::tr("nav:onDevice"),
@@ -36,7 +36,7 @@ pub fn entries(cx: &App) -> Vec<ColumnEntry> {
         ),
         ColumnEntry::new(
             "nav-tab-downloads",
-            i18n::tr("downloads:offlineManage"),
+            i18n::tr("nav:downloads"),
             Icon::DownloadSimple,
             "/downloads",
         )
