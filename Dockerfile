@@ -69,6 +69,10 @@ COPY packages/tv-core/package.json packages/tv-core/package.json
 # pas son lien vers `@tentacle-tv/shared`, et tsc meurt sur chacun de ses
 # imports une fois les sources arrivées par le COPY global.
 COPY packages/offline-core/package.json packages/offline-core/package.json
+# core : la face JavaScript du moteur Rust, dont dépend api-client (donc le web et
+# le client téléviseur). Même piège encore. Le module natif du mobile
+# (`packages/core-native`) n'entre dans aucun client de cette image : pas ici.
+COPY packages/core/package.json packages/core/package.json
 COPY patches/ patches/
 # AUCUN script d'installation, puis les seuls qui servent, nommés : le moteur
 # de Prisma (téléchargé par @prisma/engines, exigé par `prisma generate`).

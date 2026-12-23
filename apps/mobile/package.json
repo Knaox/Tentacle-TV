@@ -27,6 +27,8 @@
     "@tanstack/react-query": "^5.62.0",
     "@tentacle-tv/api-client": "workspace:*",
     "@tentacle-tv/brand-intro-native": "workspace:*",
+    "@tentacle-tv/core": "workspace:*",
+    "@tentacle-tv/core-native": "workspace:*",
     "@tentacle-tv/offline-core": "workspace:*",
     "@tentacle-tv/shared": "workspace:*",
     "@tentacle-tv/theme": "workspace:*",
