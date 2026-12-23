@@ -123,6 +123,11 @@ pub fn palette() -> Palette {
     dress::with(|dress| *dress.palette(mode))
 }
 
+/// Écrit-on ici en sombre sur clair ? Le schéma, sauf sur une vidéo, sombre dans les deux.
+pub fn reads_light() -> bool {
+    palette().surface_0.g > 0.5
+}
+
 /// Celles de la PAGE, d'où qu'on les demande : ce qui est derrière une plaque (`paint::frost`).
 pub(crate) fn page_palette() -> Palette {
     *dress::worn().page.palette(mode())

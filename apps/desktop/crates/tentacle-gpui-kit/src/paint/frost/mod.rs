@@ -35,7 +35,7 @@ pub enum Grade {
     Light,
     /// Un menu, un panneau, une feuille : on y LIT.
     Deep,
-    /// Un bouton posé sur l'image du film : sombre dans les deux schémas.
+    /// Un bouton posé sur l'image du film.
     Image,
 }
 
@@ -50,10 +50,8 @@ impl Grade {
                 tint(p.glass_tint_strong, if light { 0.88 } else { 0.82 }),
                 p.text_tertiary,
             ),
-            Self::Image => {
-                let dark = theme::palette_of(ThemeMode::Dark);
-                (tint(dark.surface_1, 0.52), dark.text_secondary)
-            }
+            Self::Image if theme::reads_light() => (tint(p.glass_tint, 0.58), p.text_secondary),
+            Self::Image => (tint(p.surface_1, 0.52), p.text_secondary),
         }
     }
 }

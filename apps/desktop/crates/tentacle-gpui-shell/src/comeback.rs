@@ -6,7 +6,10 @@
 //! sélection passent avant (`comeback::escape_spent`).
 mod swipe;
 
-use gpui::{App, KeyDownEvent, MouseButton, NavigationDirection, SharedString, Window, div, prelude::*, px};
+use gpui::{
+    App, Canvas, DispatchPhase, KeyDownEvent, MouseButton, NavigationDirection, SharedString, Window, canvas, div,
+    prelude::*, px,
+};
 use tentacle_gpui_kit::components::{Titled as _, modal};
 use tentacle_gpui_kit::glass::{self, GlassRole, GlassSpec};
 use tentacle_gpui_kit::icons::{Icon, icon};
@@ -149,17 +152,32 @@ pub(crate) fn escape_goes_back(event: &KeyDownEvent, window: &mut Window, cx: &m
     });
 }
 
-/// Le bouton « précédent » (et « suivant ») de la souris.
-pub(crate) fn mouse_goes_back(event: &gpui::MouseDownEvent, _: &mut Window, cx: &mut App) {
-    match event.button {
-        MouseButton::Navigate(NavigationDirection::Back) => {
-            go_back(cx);
-        }
-        MouseButton::Navigate(NavigationDirection::Forward) => {
-            go_forward(cx);
-        }
-        _ => {}
-    }
+/// Le bouton « précédent » (et « suivant ») de la souris. Écouté par la FENÊTRE, pas par un élément : la
+/// colonne, un menu, une carte arrêtent le pointeur (`occlude`), et la racine n'y serait plus survolée.
+/// À poser en DERNIER enfant de la racine, avec le glissé.
+pub(crate) fn mouse_goes_back() -> Canvas<()> {
+    canvas(
+        |_, _, _| (),
+        |_, (), window, _| {
+            window.on_mouse_event(|event: &gpui::MouseDownEvent, phase, _, cx| {
+                let MouseButton::Navigate(way) = event.button else {
+                    return;
+                };
+                if phase != DispatchPhase::Bubble {
+                    return;
+                }
+                let went = match way {
+                    NavigationDirection::Back => go_back(cx),
+                    NavigationDirection::Forward => go_forward(cx),
+                };
+                if went {
+                    cx.stop_propagation();
+                }
+            });
+        },
+    )
+    .absolute()
+    .size_0()
 }
 
 #[cfg(test)]

@@ -7,6 +7,7 @@
 //! Session `socle` (vague 4).
 
 mod account_face;
+mod account_faces;
 mod account_menu;
 mod account_menu_rows;
 mod account_sign_out;
@@ -108,6 +109,7 @@ pub fn start_with(launch: &Launch, cx: &mut App, before_window: impl FnOnce(&mut
     apply_device_theme(cx);
     theme::choice::install(cx);
     column::install(cx);
+    account_sign_out::install(cx);
     platform::follow_reduce_motion(cx);
     apply_bench_appearance(cx);
 
