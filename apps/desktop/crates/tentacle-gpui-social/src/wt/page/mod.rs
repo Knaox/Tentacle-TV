@@ -25,6 +25,8 @@ pub struct HallPage {
     seat: Entity<Seat>,
     program: Resource<Program>,
     program_id: Option<String>,
+    /// Combien ils sont : à chaque changement, l'affinité dit si elle s'offre.
+    people: usize,
     /// La discussion, posée dans la page.
     talk: Option<Entity<chat::inline::Talk>>,
     /// En direct (SyncPlay) : les groupes en cours du Jellyfin.
@@ -73,6 +75,7 @@ impl HallPage {
             seat,
             program: Resource::idle(),
             program_id: None,
+            people: 0,
             talk: None,
             lobby: None,
             scroll: page::scroll(cx),
@@ -93,6 +96,11 @@ impl HallPage {
                 Some(id) => Resource::load(cx, |page| &mut page.program, move |client| program::load(client, id)),
                 None => Resource::idle(),
             };
+        }
+        let people = view.room.as_ref().map_or(0, |room| room.members.len());
+        if people != self.people {
+            self.people = people;
+            affinity::refresh(cx);
         }
         let direct = feature(cx, "watchTogether.syncplay");
         if view.room.is_some() && !direct {

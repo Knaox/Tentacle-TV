@@ -76,7 +76,14 @@ pub(crate) fn attach_global(cx: &mut App) {
     }
 }
 
-/// Ouvre l'affinité depuis une entrée (panneau, salle) : la pile s'il y a une séance, sinon le choix.
+/// Quelqu'un arrive ou s'en va : la vue se redemande (le moteur ne la redit que pour ses propres gestes).
+pub(crate) fn refresh(cx: &mut App) {
+    if let Some(affinity) = handle(cx) {
+        affinity.update(cx, |affinity, cx| affinity.ask(WtAffinityIntent::View, cx));
+    }
+}
+
+/// Ouvre l'affinité depuis une entrée (la salle) : la pile s'il y a une séance, sinon le choix.
 pub(crate) fn open(cx: &mut App) {
     if let Some(affinity) = handle(cx) {
         affinity.update(cx, |affinity, cx| {
