@@ -12,19 +12,54 @@
 //! Mesuré au banc (Films, en direct à 60 ms d'aller-retour) : deux places pour l'approche, même
 //! quand plus rien d'autre n'attendait, faisaient passer douze affiches sous le pli en six
 //! allers-retours, quatre connexions sur six inoccupées.
+//!
+//! L'écran bouge pendant qu'une image attend (24/12) : son BILLET (`Ticket`) dit à chaque image dessinée si on
+//! la voit. Arrivée à l'écran, elle passe devant ; partie loin, son attente est abandonnée — un grand
+//! défilement ne laisse pas une file d'affiches que plus personne ne regarde.
 use std::future::Future;
 use std::pin::Pin;
-use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll, Waker};
 
+/// Ce que la boîte dit de son image pendant qu'elle attend.
+#[derive(Debug, Default)]
+pub(super) struct Ticket {
+    /// À l'écran (et pas seulement à l'approche).
+    visible: AtomicBool,
+    /// Sa place est prise : la demande est partie, elle ira au bout.
+    started: AtomicBool,
+}
+
+impl Ticket {
+    pub(super) fn new(visible: bool) -> Arc<Self> {
+        Arc::new(Self {
+            visible: AtomicBool::new(visible),
+            started: AtomicBool::new(false),
+        })
+    }
+
+    /// À l'écran ou non, à cette image ; vrai si une attente change de rang.
+    pub(super) fn see(&self, visible: bool) -> bool {
+        self.visible.swap(visible, Ordering::Relaxed) != visible && !self.started()
+    }
+
+    pub(super) fn visible(&self) -> bool {
+        self.visible.load(Ordering::Relaxed)
+    }
+
+    pub(super) fn started(&self) -> bool {
+        self.started.load(Ordering::Relaxed)
+    }
+}
+
 pub(super) struct Slots {
-    total: usize,
-    near_cap: usize,
     state: Mutex<State>,
 }
 
 struct State {
-    free: usize,
+    total: usize,
+    near_cap: usize,
     visible_busy: usize,
     near_busy: usize,
     /// Images à l'écran qui attendent une place : tant qu'il y en a, l'approche n'en prend pas.
@@ -33,14 +68,14 @@ struct State {
 }
 
 impl State {
-    fn may_take(&self, visible: bool, slots: &Slots) -> bool {
-        if self.free == 0 {
+    fn may_take(&self, visible: bool) -> bool {
+        if self.visible_busy + self.near_busy >= self.total {
             return false;
         }
         let near_cap = if self.visible_busy == 0 {
-            slots.total.saturating_sub(1).max(1)
+            self.total.saturating_sub(1).max(1)
         } else {
-            slots.near_cap
+            self.near_cap
         };
         visible || (self.visible_waiting == 0 && self.near_busy < near_cap)
     }
@@ -49,10 +84,9 @@ impl State {
 impl Slots {
     pub(super) fn new(total: usize, near_cap: usize) -> Self {
         Self {
-            total,
-            near_cap,
             state: Mutex::new(State {
-                free: total,
+                total,
+                near_cap,
                 visible_busy: 0,
                 near_busy: 0,
                 visible_waiting: 0,
@@ -61,68 +95,78 @@ impl Slots {
         }
     }
 
-    /// Une place : `near` pour une image seulement à l'approche de l'écran.
-    pub(super) fn acquire(&self, near: bool) -> Acquire<'_> {
+    /// Combien de places : le serveur vient de dire s'il répond en HTTP/2 — ses réponses se partagent alors
+    /// UNE connexion, et la borne des connexions de HTTP/1.1 n'a plus d'objet (six à la fois, une page de
+    /// vingt affiches faisait quatre allers-retours). L'écran d'abord, comme avant.
+    pub(super) fn set_places(&self, total: usize, near_cap: usize) {
+        let mut state = self.state.lock().unwrap();
+        if state.total != total {
+            (state.total, state.near_cap) = (total, near_cap);
+            drop(state);
+            self.nudge();
+        }
+    }
+
+    /// Une attente a changé de rang, ou s'en est allée : chacune revérifie sa règle.
+    pub(super) fn nudge(&self) {
+        let wakers = std::mem::take(&mut self.state.lock().unwrap().wakers);
+        for waker in wakers {
+            waker.wake();
+        }
+    }
+
+    /// Une place pour l'image de ce billet.
+    pub(super) fn acquire(&self, ticket: &Arc<Ticket>) -> Acquire<'_> {
         Acquire {
             slots: self,
-            visible: !near,
+            ticket: ticket.clone(),
             waiting: false,
-            taken: false,
         }
     }
 
     fn release(&self, visible: bool) {
-        let wakers = {
+        {
             let mut state = self.state.lock().unwrap();
-            state.free += 1;
             if visible {
                 state.visible_busy -= 1;
             } else {
                 state.near_busy -= 1;
             }
-            std::mem::take(&mut state.wakers)
-        };
-        // Tous réveillés : chacun revérifie sa règle (une image à l'écran qui attend passe d'abord).
-        for waker in wakers {
-            waker.wake();
         }
+        // Tous réveillés : une image à l'écran qui attend passe d'abord.
+        self.nudge();
     }
 }
 
 pub(super) struct Acquire<'a> {
     slots: &'a Slots,
-    visible: bool,
-    /// Compté dans `visible_waiting` (image à l'écran seulement).
+    ticket: Arc<Ticket>,
+    /// Comptée dans `visible_waiting` (image à l'écran seulement).
     waiting: bool,
-    taken: bool,
 }
 
 impl<'a> Future for Acquire<'a> {
     type Output = Slot<'a>;
 
     fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Slot<'a>> {
-        let slots = self.slots;
+        let (slots, visible) = (self.slots, self.ticket.visible());
         let mut state = slots.state.lock().unwrap();
         if self.waiting {
             // Sa propre attente ne la retient pas.
             state.visible_waiting -= 1;
             self.waiting = false;
         }
-        if state.may_take(self.visible, slots) {
-            state.free -= 1;
-            if self.visible {
+        if state.may_take(visible) {
+            if visible {
                 state.visible_busy += 1;
             } else {
                 state.near_busy += 1;
             }
             drop(state);
-            self.taken = true;
-            return Poll::Ready(Slot {
-                slots,
-                visible: self.visible,
-            });
+            self.ticket.started.store(true, Ordering::Relaxed);
+            return Poll::Ready(Slot { slots, visible });
         }
-        if self.visible {
+        if visible {
             state.visible_waiting += 1;
             self.waiting = true;
         }
@@ -134,15 +178,9 @@ impl<'a> Future for Acquire<'a> {
 impl Drop for Acquire<'_> {
     fn drop(&mut self) {
         // Abandonnée en attendant (l'image n'est plus voulue) : elle ne retient plus l'approche.
-        if self.waiting && !self.taken {
-            let wakers = {
-                let mut state = self.slots.state.lock().unwrap();
-                state.visible_waiting -= 1;
-                std::mem::take(&mut state.wakers)
-            };
-            for waker in wakers {
-                waker.wake();
-            }
+        if self.waiting {
+            self.slots.state.lock().unwrap().visible_waiting -= 1;
+            self.slots.nudge();
         }
     }
 }

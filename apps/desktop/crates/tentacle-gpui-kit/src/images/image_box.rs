@@ -99,12 +99,17 @@ impl RenderOnce for ImageBox {
         let probe = {
             let state = state.clone();
             let known = state.read(cx).size;
+            // Son image est-elle demandée par CE rendu ? Sinon, à l'écran, l'arrivée de la page l'attend.
+            let unasked = self.url.is_some() && !failed && !(near && uri.is_some());
             canvas(
                 move |bounds, window, cx| {
                     let mask = window.content_mask().bounds;
                     let now_near = eager || approaching(bounds, mask, window.viewport_size(), near);
                     let measured = Some(bounds.size.map(|v| v.round()));
                     if now_near != near || measured != known {
+                        if unasked && super::approach::shown(bounds, mask) {
+                            super::pipeline(cx).update(cx, |pipeline, _| pipeline.will_ask());
+                        }
                         state.update(cx, |state, cx| {
                             state.near = now_near;
                             state.size = measured;

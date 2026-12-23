@@ -14,23 +14,12 @@ use gpui::RenderImage;
 use image::Frame;
 use image::imageops::FilterType;
 use smallvec::SmallVec;
-use smol::lock::Semaphore;
 
+pub use super::cap::{DECODE_FRAGMENT, DecodeCap, split_decode_cap};
 use super::diagnose;
 use super::encoded::EncodedCache;
-use super::slots::Slots;
-
-/// Les décodages menés en même temps (voir `ImageLoader::load`) : 2, ou `TENTACLE_IMAGE_DECODES`
-/// (banc de mesure).
-static DECODES: std::sync::LazyLock<Semaphore> = std::sync::LazyLock::new(|| {
-    let limit = std::env::var("TENTACLE_IMAGE_DECODES")
-        .ok()
-        .and_then(|value| value.parse().ok());
-    Semaphore::new(limit.unwrap_or(2).max(1))
-});
-
-/// Marqueur de la taille de décodage, en fragment d'adresse (jamais envoyé).
-pub const DECODE_FRAGMENT: &str = "#gpui-decode=";
+use super::gates::Gates;
+use super::slots::{Slots, Ticket};
 
 /// Connexions simultanées vers le serveur (Chromium : 6 par hôte).
 const MAX_CONNECTIONS: usize = 6;
@@ -39,8 +28,9 @@ const MAX_CONNECTIONS: usize = 6;
 /// premier venu premier servi, les faisait attendre derrière les affiches de bas de page et du
 /// bout des rangées (72 à 86 à l'accueil) ; plus rien à l'écran, l'approche a toutes les places.
 const NEAR_CONNECTIONS: usize = 2;
-/// Les décodages d'images à l'approche (un sur les deux places de `DECODES`).
-static NEAR_DECODES: Semaphore = Semaphore::new(1);
+/// En HTTP/2, des demandes sur une seule connexion : une page d'affiches part d'un coup.
+const MAX_STREAMS: usize = 24;
+const NEAR_STREAMS: usize = 6;
 
 /// Ce que le bureau annonce (le nom du client, comme la coquille CEF).
 const USER_AGENT: &str = "Tentacle TV - Desktop";
@@ -56,6 +46,8 @@ pub struct Loader {
     /// Les connexions, l'écran avant l'approche.
     pub(super) slots: Slots,
     pub(super) encoded: Mutex<EncodedCache>,
+    /// Une seule demande à la fois par adresse.
+    pub(super) gates: Gates,
 }
 
 impl Loader {
@@ -70,19 +62,26 @@ impl Loader {
         let client = reqwest::Client::builder()
             .pool_max_idle_per_host(MAX_CONNECTIONS)
             .timeout(std::time::Duration::from_secs(30))
-            .user_agent(USER_AGENT)
-            .build()
-            .ok();
+            .user_agent(USER_AGENT);
+        // Banc : HTTP/2 sans TLS (un mandataire local), que rien ne négocie autrement.
+        let bench = |name: &str| std::env::var_os(name).is_some();
+        let client = if bench("TENTACLE_BENCH_PORT") && bench("TENTACLE_BENCH_H2C") {
+            client.http2_prior_knowledge()
+        } else {
+            client
+        };
+        let client = client.build().ok();
         Self {
             client,
             slots: Slots::new(MAX_CONNECTIONS, NEAR_CONNECTIONS),
             encoded: Mutex::new(EncodedCache::new(encoded_budget)),
+            gates: Gates::default(),
         }
     }
 
-    /// Octets encodés de l'image (cache, sinon réseau) puis décodage. `near` : l'image n'est
-    /// qu'à l'APPROCHE de l'écran — elle passe après celles qu'on voit (`NEAR_CONNECTIONS`).
-    pub async fn load(self: Arc<Self>, uri: String, near: bool) -> Result<Arc<RenderImage>> {
+    /// Octets encodés de l'image (cache, sinon réseau) puis décodage. Son billet dit si elle est à l'écran
+    /// ou seulement à l'APPROCHE — elle passe alors après celles qu'on voit (`NEAR_CONNECTIONS`).
+    pub(super) async fn load(self: Arc<Self>, uri: String, ticket: Arc<Ticket>) -> Result<Arc<RenderImage>> {
         // Déjà décodée à cette taille : relue du disque, ni réseau ni décodage (`spill.rs`, I-7).
         let (url, cap) = split_decode_cap(&uri);
         // Une image ENTIÈRE dit la peau de son film au passage (`theme::extract`) ; un flou, une
@@ -95,14 +94,10 @@ impl Loader {
             return Ok(image);
         }
         let mut span = super::trace::Span::start(url);
-        let bytes = self.bytes_for(url.to_string(), near).await?;
+        let bytes = self.bytes_for(url.to_string(), &ticket).await?;
         super::trace::fetched(&mut span, bytes.len());
         let kept = bytes.clone();
-        // Un décodage tient l'image ENTIÈRE (une affiche de fond 4K : ~33 Mo, plus ses copies de
-        // conversion, de réduction et de flou) : sans borne, l'accueil en lançait des dizaines à la
-        // fois — pics de +2 Go de mémoire privée mesurés sous Windows (18/11). Deux à la fois.
-        let _near = if near { Some(NEAR_DECODES.acquire().await) } else { None };
-        let _decoding = DECODES.acquire().await;
+        let _decoding = super::decodes::place(&bytes, !ticket.visible()).await;
         super::trace::decoding(&mut span);
         let address = url.to_owned();
         let decoded = smol::unblock(move || decode(&address, &bytes, cap)).await;
@@ -122,21 +117,26 @@ impl Loader {
 
     /// Les octets ENCODÉS d'une adresse (sans marqueur) : le cache, sinon le réseau.
     pub(super) async fn bytes(&self, url: String) -> Result<Arc<[u8]>> {
-        self.bytes_for(url, false).await
+        self.bytes_for(url, &Ticket::new(true)).await
     }
 
-    pub(super) async fn bytes_for(&self, url: String, near: bool) -> Result<Arc<[u8]>> {
+    pub(super) async fn bytes_for(&self, url: String, ticket: &Arc<Ticket>) -> Result<Arc<[u8]>> {
         if let Some(path) = super::local::path(&url) {
             let bytes = smol::unblock(move || std::fs::read(path))
                 .await
                 .context("fichier local")?;
             return Ok(bytes.into());
         }
-        let cached = self.encoded.lock().unwrap().get(&url);
-        if let Some(bytes) = cached {
+        let cached = || self.encoded.lock().unwrap().get(&url);
+        if let Some(bytes) = cached() {
             return Ok(bytes);
         }
-        let _slot = self.slots.acquire(near).await;
+        let gate = self.gates.of(&url);
+        let _alone = gate.lock().await;
+        if let Some(bytes) = cached() {
+            return Ok(bytes);
+        }
+        let _slot = self.slots.acquire(ticket).await;
         let bytes: Arc<[u8]> = self.fetch(url.clone()).await?.into();
         self.encoded.lock().unwrap().insert(url, bytes.clone());
         Ok(bytes)
@@ -150,18 +150,28 @@ impl Loader {
         let label = diagnose::source(&url);
         let task = handle.spawn(async move {
             let response = client.get(&url).header("Accept", ACCEPT).send().await?;
+            let shared = response.version() == reqwest::Version::HTTP_2;
             let response = response.error_for_status()?;
             let content_type = response
                 .headers()
                 .get(reqwest::header::CONTENT_TYPE)
                 .and_then(|value| value.to_str().ok())
                 .map(str::to_owned);
-            Ok::<_, reqwest::Error>((response.bytes().await?.to_vec(), content_type))
+            Ok::<_, reqwest::Error>((response.bytes().await?.to_vec(), content_type, shared))
         });
-        match task.await {
-            Ok(Ok((bytes, _))) if diagnose::decodable(&bytes) => Ok(bytes),
+        let answer = task.await;
+        if let Ok(Ok((_, _, shared))) = &answer {
+            let (total, near) = if *shared {
+                (MAX_STREAMS, NEAR_STREAMS)
+            } else {
+                (MAX_CONNECTIONS, NEAR_CONNECTIONS)
+            };
+            self.slots.set_places(total, near);
+        }
+        match answer {
+            Ok(Ok((bytes, ..))) if diagnose::decodable(&bytes) => Ok(bytes),
             // Une page d'erreur, un SVG, un corps vide… : refusé ICI, jamais gardé comme une image.
-            Ok(Ok((bytes, content_type))) => Err(diagnose::unsupported(&label, content_type.as_deref(), &bytes)),
+            Ok(Ok((bytes, content_type, _))) => Err(diagnose::unsupported(&label, content_type.as_deref(), &bytes)),
             Ok(Err(err)) => Err(anyhow!(
                 "{label} : {}",
                 err.status()
@@ -174,60 +184,6 @@ impl Loader {
     pub fn encoded_bytes(&self) -> usize {
         self.encoded.lock().unwrap().total
     }
-}
-
-/// Ce que le marqueur de décodage demande.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct DecodeCap {
-    pub width: u32,
-    pub height: u32,
-    /// `object-fit: contain` : l'image entière tient dans la boîte ; sinon
-    /// `cover` : elle la couvre, recadrée au centre à ses proportions.
-    pub contain: bool,
-    /// Un FLOU gaussien (écart type, en pixels décodés) : l'image est posée sur un fond
-    /// transparent élargi de trois rayons de chaque côté, puis floutée — alpha compris : ses bords
-    /// deviennent une lueur (`filter: blur()` de la référence, que GPUI n'a pas).
-    pub blur: u32,
-    /// Une SATURATION en pour cent (`saturate()` × 100 ; 0 : aucune), après le flou.
-    pub saturate: u32,
-    /// Une seule CASE d'une planche (colonnes, rangées, colonne, rangée), découpée AVANT tout le
-    /// reste : seule elle est gardée (`ImageBox::tile`, I-7).
-    pub tile: Option<[u32; 4]>,
-}
-
-/// L'adresse sans son marqueur, et la taille de décodage qu'il porte
-/// (`#gpui-decode=LxH` ou `#gpui-decode=LxH,contain`).
-pub fn split_decode_cap(uri: &str) -> (&str, Option<DecodeCap>) {
-    let Some(at) = uri.find(DECODE_FRAGMENT) else {
-        return (uri, None);
-    };
-    let mut parts = uri[at + DECODE_FRAGMENT.len()..].split(',');
-    let dims = parts.next().unwrap_or("");
-    let (mut contain, mut blur, mut saturate, mut tile) = (false, 0, 0, None);
-    for part in parts {
-        if let Some(cell) = part.strip_prefix("tile=") {
-            let numbers: Vec<u32> = cell.split(':').filter_map(|n| n.parse().ok()).collect();
-            tile = <[u32; 4]>::try_from(numbers).ok();
-        } else if let Some(radius) = part.strip_prefix("blur=") {
-            blur = radius.parse().unwrap_or(0);
-        } else if let Some(amount) = part.strip_prefix("sat=") {
-            saturate = amount.parse().unwrap_or(0);
-        } else {
-            contain |= part == "contain";
-        }
-    }
-    let cap = dims.split_once('x').and_then(|(w, h)| {
-        let (width, height) = (w.parse().ok()?, h.parse().ok()?);
-        (width > 0 && height > 0).then_some(DecodeCap {
-            width,
-            height,
-            contain,
-            blur,
-            saturate,
-            tile,
-        })
-    });
-    (&uri[..at], cap)
 }
 
 /// Décode en BGRA (le format des textures de GPUI), au plus à la taille de la

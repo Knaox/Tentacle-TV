@@ -27,6 +27,9 @@ pub(super) const UNUSED_MAX_AGE: Duration = Duration::from_secs(30);
 /// d'essais et son délai de réessai (`RETRY_DELAYS`).
 pub(super) const FAILED_FORGET_AFTER: Duration = Duration::from_secs(5);
 
+/// Passée depuis ce temps sans être redemandée, une image qui attend n'est plus voulue.
+const PASSED_BY: Duration = Duration::from_millis(250);
+
 impl ImagePipeline {
     /// Début d'une image dessinée : évince ce qui ne sert plus (au-delà du
     /// budget, ou depuis trop longtemps), puis ouvre un nouveau tour.
@@ -60,6 +63,7 @@ impl ImagePipeline {
         for key in failed {
             self.entries.remove(&key);
         }
+        self.give_up_waiting(now);
         // (clé, rang de chargement, octets, trop vieille)
         let mut unused: Vec<(u64, u64, usize, bool)> = self
             .entries
@@ -95,6 +99,25 @@ impl ImagePipeline {
         }
         if freed > 0 {
             release_freed_memory();
+        }
+    }
+
+    /// Une image qui attend encore son tour et que plus personne ne montre (un grand défilement l'a passée) est
+    /// abandonnée : revenue à l'écran, elle se redemande. Partie, elle va au bout — ses octets se gardent.
+    fn give_up_waiting(&mut self, now: Instant) {
+        let gone: Vec<u64> = (self.entries.iter())
+            .filter(|(key, entry)| {
+                matches!(entry.slot, Slot::Loading)
+                    // Celle d'une page quittée est retenue pour un retour, mais ne vaut pas une connexion.
+                    && !entry.uses.is_empty()
+                    && !entry.ticket.started()
+                    && !self.keeps(**key, entry)
+                    && now.duration_since(entry.used_at) >= PASSED_BY
+            })
+            .map(|(key, _)| *key)
+            .collect();
+        for key in gone {
+            self.entries.remove(&key);
         }
     }
 

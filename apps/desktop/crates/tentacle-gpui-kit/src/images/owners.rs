@@ -42,6 +42,19 @@ impl ImagePipeline {
         }
     }
 
+    /// On quitte la page de cet hôte : celles de ses images qui attendent encore passent après celles de la
+    /// page qui arrive.
+    pub fn step_back(&mut self, owner: u64) {
+        let theirs = self
+            .entries
+            .values()
+            .filter(|entry| matches!(entry.slot, Slot::Loading) && entry.uses.iter().all(|(who, _)| *who == owner));
+        // Tous les billets changent, sans s'arrêter au premier.
+        if theirs.filter(|entry| entry.ticket.see(false)).count() > 0 {
+            self.loader.slots.nudge();
+        }
+    }
+
     /// L'image sert-elle encore ? Oui si un hôte vivant l'a demandée à son
     /// dernier rendu (ou, hors page, pendant la dernière image dessinée).
     pub(super) fn in_service(&self, entry: &Entry) -> bool {
@@ -67,6 +80,18 @@ impl ImagePipeline {
         let result = self.fetch(uri, window, cx);
         self.offscreen = false;
         result
+    }
+
+    /// Une boîte à l'écran vient de se mesurer : son image, pas encore demandée, le sera à l'image suivante.
+    pub(super) fn will_ask(&mut self) {
+        self.about_to_ask = Some((self.owner, self.tour));
+    }
+
+    /// La dernière image dessinée a-t-elle laissé à cet hôte une image à l'écran encore À DEMANDER ? Vrai,
+    /// son arrivée n'est pas posée, même si rien ne charge ; faux et rien ne charge : tout ce qu'elle montre
+    /// est peint. (À lire en tête d'image, le tour déjà ouvert.)
+    pub fn about_to_ask(&self, owner: u64) -> bool {
+        self.about_to_ask == Some((owner, self.tour.saturating_sub(1)))
     }
 
     /// Les images À L'ÉCRAN de cet hôte, demandées à son dernier rendu, qui chargent encore
