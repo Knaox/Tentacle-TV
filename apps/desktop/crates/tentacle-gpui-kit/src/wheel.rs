@@ -19,7 +19,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
-use gpui::{Axis, Div, ElementId, Global, Pixels, ScrollEvent, Stateful, TouchPhase, canvas, prelude::*};
+use gpui::{Axis, Div, ElementId, Global, Pixels, ScrollEvent, Stateful, TouchPhase, canvas, prelude::*, px};
 
 /// Deux crans à moins de ça : le même geste (`SCROLL_EVENT_SEPARATION` de GPUI).
 const SAME_GESTURE: Duration = Duration::from_millis(28);
@@ -132,8 +132,13 @@ impl HorizontalTrack for Stateful<Div> {
                 },
                 |_, _, _, _| {},
             )
+            // Un point de large : GPUI compte cet enfant, PUIS ajoute les marges de la piste — large comme
+            // elle, il rendait défilable, dans le vide, une rangée qui tient à l'écran.
             .absolute()
-            .inset_0()
+            .top_0()
+            .bottom_0()
+            .left_0()
+            .w(px(1.0))
         });
         self.children(probe)
             .overflow_x_scroll()
