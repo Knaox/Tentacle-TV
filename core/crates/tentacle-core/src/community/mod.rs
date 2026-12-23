@@ -10,6 +10,9 @@ pub mod notification_route;
 pub mod notification_text;
 pub mod notification_view;
 pub mod notifications;
+pub mod screen_door;
+#[cfg(test)]
+mod screen_door_tests;
 pub mod share;
 pub mod share_gate;
 pub mod share_view;
@@ -153,6 +156,9 @@ pub enum CommunityIntent {
         #[serde(default)]
         refresh: bool,
     },
+    /// Les règles de la page des statistiques (`statsTexts`, `statsRhythm`, `statsHeat`, `statsAxis`).
+    #[serde(untagged)]
+    Screen(screen_door::CommunityScreenIntent),
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -189,6 +195,8 @@ pub enum CommunityAnswer {
         /// La page prête à afficher, dans la langue demandée.
         page: Box<stats_view::page::StatsPage>,
     },
+    #[serde(untagged)]
+    Screen(screen_door::CommunityScreenAnswer),
 }
 
 pub use door::handle;
