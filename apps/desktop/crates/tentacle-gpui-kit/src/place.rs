@@ -44,6 +44,7 @@ pub struct Place {
 thread_local! {
     static PLACE: Cell<Place> = const { Cell::new(Place { left: px(0.0), top: px(0.0), right: px(8.0) }) };
     static BLEEDS: Cell<bool> = const { Cell::new(false) };
+    static DARK: Cell<bool> = const { Cell::new(false) };
     static SILENT: Cell<bool> = const { Cell::new(false) };
 }
 
@@ -53,10 +54,13 @@ pub fn speaks() -> bool {
     !SILENT.get()
 }
 
-pub(crate) fn in_silence<R>(run: impl FnOnce() -> R) -> R {
-    let before = SILENT.replace(true);
+/// Dessine une page quittée : muette, et à SA place.
+pub(crate) fn in_silence<R>(place: Place, bleeds: bool, run: impl FnOnce() -> R) -> R {
+    let before = (SILENT.replace(true), PLACE.replace(place), BLEEDS.replace(bleeds));
     let result = run();
-    SILENT.set(before);
+    SILENT.set(before.0);
+    PLACE.set(before.1);
+    BLEEDS.set(before.2);
     result
 }
 
@@ -96,6 +100,17 @@ pub fn claim_bleed(_: &mut App) {
     });
 }
 
+/// De même, et ma scène reste SOMBRE en clair (`theme::Scope::Dark`) : la colonne et le retour, qui
+/// calculent ce qui est derrière eux, le savent alors. Dit `claim_bleed`.
+pub fn claim_dark_scene(cx: &mut App) {
+    claim_bleed(cx);
+    DARK.set(true);
+}
+
+pub(crate) fn dark_scene() -> bool {
+    DARK.get()
+}
+
 /// Ce que le CONTENU d'une page qui passe sous la colonne laisse à gauche ; 0 pour les autres.
 pub fn bleed() -> Pixels {
     if BLEEDS.get() { place().left } else { px(0.0) }
@@ -123,5 +138,29 @@ pub fn bleeds() -> bool {
 
 /// La coquille : une page va naître, elle redira ce qu'elle veut. Rend ce que voulait la précédente.
 pub fn reset_bleed() -> bool {
+    DARK.set(false);
     BLEEDS.replace(false)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_page_that_leaves_keeps_its_own_place() {
+        let column = Place {
+            left: px(226.0),
+            top: px(0.0),
+            right: px(8.0),
+        };
+        // Une fiche passait sous la colonne ; la bibliothèque qui arrive n'y passe pas.
+        set_place(column);
+        BLEEDS.set(false);
+        in_silence(column, true, || {
+            assert!(!speaks());
+            assert_eq!((bleed(), bleed_right()), (px(226.0), px(8.0)));
+        });
+        assert!(speaks());
+        assert_eq!(bleed(), px(0.0));
+    }
 }

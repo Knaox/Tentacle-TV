@@ -85,6 +85,8 @@ pub struct Dress {
     pub look: Look,
     /// Sombre, claire.
     palettes: [Palette; 2],
+    /// Sombre dans les deux schémas : ce qui se dessine dedans l'est aussi (`Scope::Dark`, `Scope::Video`).
+    pub always_dark: bool,
 }
 
 impl Dress {
@@ -93,18 +95,28 @@ impl Dress {
         for (palette, action) in palettes.iter_mut().zip(look.action) {
             palette.cta_brand_fg = action.ink;
         }
-        Self { look, palettes }
+        Self {
+            look,
+            palettes,
+            always_dark: false,
+        }
     }
 
     /// Sur une vidéo : sombre dans les deux schémas.
     fn on_video(film: Option<Skin>) -> Self {
-        let Look { skin, action } = Look::video(film);
-        let mut dress = Self::new(Look {
-            skin,
-            action: [action[0]; 2],
-        });
-        dress.palettes[1] = dress.palettes[0];
-        dress
+        Self::new(Look::video(film)).darkened()
+    }
+
+    /// Le même habit, sombre dans les deux schémas.
+    pub fn darkened(&self) -> Self {
+        Self {
+            look: Look {
+                skin: self.look.skin,
+                action: [self.look.action[0]; 2],
+            },
+            palettes: [self.palettes[0]; 2],
+            always_dark: true,
+        }
     }
 
     #[inline]
@@ -124,6 +136,7 @@ pub(super) struct Worn {
     pub frame: Arc<Dress>,
     film: Option<Skin>,
     video: OnceLock<Arc<Dress>>,
+    dark: OnceLock<Arc<Dress>>,
 }
 
 impl Worn {
@@ -133,11 +146,17 @@ impl Worn {
             frame: Arc::new(Dress::new(frame)),
             film,
             video: OnceLock::new(),
+            dark: OnceLock::new(),
         }
     }
 
     pub fn video(&self) -> Arc<Dress> {
         self.video.get_or_init(|| Arc::new(Dress::on_video(self.film))).clone()
+    }
+
+    /// La page, sombre même en clair : la scène d'un film.
+    pub fn dark(&self) -> Arc<Dress> {
+        self.dark.get_or_init(|| Arc::new(self.page.darkened())).clone()
     }
 }
 
