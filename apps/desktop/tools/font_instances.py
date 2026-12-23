@@ -13,6 +13,9 @@ JOBS = [
     ("bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2", "Bricolage Grotesque", [500, 600, 650, 700, 740, 780, 800], {}),
     # Les titres de la « Mue » : largeur 75, dessin des grands corps ; 300 pour les mentions d'un générique.
     ("bricolage-grotesque/files/bricolage-grotesque-latin-standard-normal.woff2", "Bricolage Condensed", [300, 700, 800], {"wdth": 75, "opsz": 96}),
+    # Le navigateur règle l'axe optique sur la taille du texte, GPUI non : un dessin par famille de tailles.
+    ("bricolage-grotesque/files/bricolage-grotesque-latin-standard-normal.woff2", "Bricolage Condensed Mid", [300, 700, 800], {"wdth": 75, "opsz": 48}),
+    ("bricolage-grotesque/files/bricolage-grotesque-latin-standard-normal.woff2", "Bricolage Condensed Text", [300, 700], {"wdth": 75, "opsz": 27}),
 ]
 only = sys.argv[3:]  # facultatif : les seuls fichiers à refaire (« BricolageCondensed-W300 »)
 os.makedirs(out_dir, exist_ok=True)

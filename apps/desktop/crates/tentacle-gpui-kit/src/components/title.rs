@@ -84,15 +84,22 @@ const KEPT: usize = 128;
 /// Mesure un texte dans la police des titres.
 struct Ruler<'a> {
     text: &'a SharedString,
-    font: Font,
+    weight: gpui::FontWeight,
     window: &'a Window,
 }
 
 impl Ruler<'_> {
-    fn run(&self, len: usize) -> TextRun {
+    /// Le dessin de la police suit la taille essayée (`theme::title_family`).
+    fn run(&self, len: usize, size: Pixels) -> TextRun {
         TextRun {
             len,
-            font: self.font.clone(),
+            font: Font {
+                family: theme::title_family(size).into(),
+                features: Default::default(),
+                fallbacks: theme::title_fallbacks(),
+                weight: self.weight,
+                style: FontStyle::Normal,
+            },
             color: gpui::black(),
             background_color: None,
             underline: None,
@@ -101,7 +108,7 @@ impl Ruler<'_> {
     }
 
     fn width(&self, part: &str, size: Pixels) -> Pixels {
-        let run = self.run(part.len());
+        let run = self.run(part.len(), size);
         self.window.text_system().layout_line(part, size, &[run], None).width
     }
 
@@ -111,7 +118,7 @@ impl Ruler<'_> {
     }
 
     fn lines(&self, size: Pixels, width: Pixels) -> usize {
-        let run = self.run(self.text.len());
+        let run = self.run(self.text.len(), size);
         let shaped = self
             .window
             .text_system()
@@ -174,13 +181,7 @@ impl RenderOnce for Title {
         let (size, width) = known.unwrap_or_else(|| {
             let ruler = Ruler {
                 text: &self.text,
-                font: Font {
-                    family: theme::FONT_TITLE.into(),
-                    features: Default::default(),
-                    fallbacks: theme::title_fallbacks(),
-                    weight: scale.weight.unwrap_or(theme::WEIGHT_EXTRABOLD),
-                    style: FontStyle::Normal,
-                },
+                weight: scale.weight.unwrap_or(theme::WEIGHT_EXTRABOLD),
                 window,
             };
             let (size, width) = ruler.fit(scale.size, room - px(1.0), self.lines);
