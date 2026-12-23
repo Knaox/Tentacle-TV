@@ -94,7 +94,7 @@ pub fn show_skin(skin: Skin, cx: &mut App) {
     *cx.default_global::<Claim>() = Claim::default();
     let theme = skin == live::theme();
     live::set_own(theme, cx);
-    live::set_film(Some(skin).filter(|_| !theme), cx);
+    live::set_film((!theme).then_some(skin), cx);
 }
 
 /// Cette page porte le thème de l'utilisateur à PLEINE voix (Apparence, Famille, À propos), pas la version
