@@ -1,6 +1,6 @@
 //! L'APPARITION des sections de la fiche — `Reveal` de `DetailSections.tsx` : une section paraît en
 //! fondu d'opacité (220 ms, `duration.card`, `easeOut`) quand elle entre dans l'écran, une fois
-//! (`viewport: { once: true, margin: "-50px" }`). Une fiche dont une section s'est déjà révélée
+//! (une seule). Une fiche dont une section s'est déjà révélée
 //! pendant la séance ne rejoue rien (retour du lecteur, d'une personne) — 200 fiches retenues.
 //!
 //! GPUI ne dit pas quand un élément entre dans l'écran : chaque section relève sa place à la
@@ -13,8 +13,8 @@ use std::time::Instant;
 use gpui::{AnyElement, Bounds, IntoElement, Pixels, Window, canvas, div, prelude::*};
 use tentacle_gpui_kit::theme;
 
-/// `margin: "-50px"` : la section doit être entrée de 50 points.
-const MARGIN: f32 = 50.0;
+/// Une section paraît dès qu'elle entre : le titre de la première se lit au pied de la scène.
+const MARGIN: f32 = 4.0;
 /// `REVEALED_MAX`.
 const REVEALED_MAX: usize = 200;
 

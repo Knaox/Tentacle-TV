@@ -1,121 +1,220 @@
-//! « DANS LA BIBLIOTHÈQUE » — la grille des titres d'une personne (`PosterGrid` :
-//! `repeat(auto-fill, minmax(140px, 1fr))`, `gap-x-4 gap-y-6`). L'affiche ouvre la fiche.
+//! LA FRISE d'une personne : ses titres de la bibliothèque dans l'ordre des années, le long d'un trait. Un
+//! point à la couleur de chaque film, son affiche, ce qu'elle y a fait, « Vu ».
 //!
-//! La carte est ici une affiche et sa légende ; elle prendra la carte du kit (`kit::cards`, session
-//! `parcourir` : marqueurs, survol, plateau) dès qu'elle sera rendue — une seule fonction à changer.
-use gpui::{Div, SharedString, Stateful, Window, div, prelude::*, px, size};
-use tentacle_client::{FicheCard, PersonView};
-use tentacle_gpui_kit::components::panel_opaque as panel;
+//! Peu de titres : trois de front, comme une frise. Beaucoup : elle se serre et passe à la ligne, et seules
+//! les lignes proches de l'écran existent.
+use std::cell::Cell;
+use std::rc::Rc;
+
+use gpui::{Bounds, Context, Div, Pixels, SharedString, Stateful, canvas, div, prelude::*, px, size};
+use tentacle_client::PersonTitle;
+use tentacle_gpui_kit::components::panel;
 use tentacle_gpui_kit::images::ImageBox;
-use tentacle_gpui_kit::theme::{self, TextScaleExt, ThemeMode};
-use tentacle_gpui_kit::{bench, i18n, page, route};
+use tentacle_gpui_kit::theme::{self, FONT_TITLE, Scope, Skin, WEIGHT_650, WEIGHT_BOLD, scoped};
+use tentacle_gpui_kit::{bench, cards, comeback, i18n, route};
 
-use crate::media::section_header;
+use super::PersonPage;
+use super::shape::{BELOW, BETWEEN, DOT, GAP, Shape};
+use crate::media::episode_list::window_of;
+use crate::media::geometry::Geometry;
 
-const MIN_COLUMN: f32 = 140.0;
-const GAP_X: f32 = 16.0;
-
-/// « Film · 1927 » : la sorte du titre et son année.
-fn caption(card: &FicheCard) -> String {
-    let kind = match card.kind.as_str() {
-        "Movie" => Some(i18n::tr("media:kindMovie")),
-        "Series" => Some(i18n::tr("media:kindSeries")),
-        "Episode" => Some(i18n::tr("media:kindEpisode")),
-        _ => None,
-    };
-    let year = card.year.map(|year| format!("{year}"));
-    [kind, year].into_iter().flatten().collect::<Vec<_>>().join(" · ")
-}
-
-/// Une affiche et sa légende (`PosterCard`, à la largeur de sa colonne).
-pub fn poster_card(card: &FicheCard, width: f32) -> Stateful<Div> {
+fn cell(title: &PersonTitle, repeated: bool, shape: Shape, cx: &mut Context<PersonPage>) -> Stateful<Div> {
     let p = theme::palette();
+    let card = &title.card;
     let id = SharedString::from(format!("detail.title.{}", card.id));
-    let height = width * 1.5;
-    let address = format!("/media/{}", card.id);
-    let quiet = if theme::mode() == ThemeMode::Light {
-        p.text_secondary
-    } else {
-        p.text_tertiary
+    let (width, height) = shape.poster();
+    let radius = px(10.0);
+    let year = card
+        .year
+        .map_or_else(|| i18n::tr("mueDetail:noYear"), |year| format!("{year}"));
+    // La place de l'affiche : d'elle part l'ouverture de la fiche.
+    let place: Rc<Cell<Option<Bounds<Pixels>>>> = Rc::default();
+    let probe = {
+        let place = place.clone();
+        canvas(move |bounds, _, _| place.set(Some(bounds)), |_, _, _, _| {})
+            .absolute()
+            .inset_0()
+            .size_full()
     };
+    let role = (title.role.as_ref())
+        .filter(|role| *role != "Other")
+        .map(|role| i18n::tr(&format!("media:role{role}")))
+        .or_else(|| (card.kind == "Series").then(|| i18n::tr("media:kindSeries")));
+    let (item_id, image_url) = (card.id.clone(), card.image_url.clone());
     div()
         .id(id.clone())
-        .relative()
         .children(bench::probe(id))
-        .w(px(width))
+        .relative()
+        .w(px(shape.cell))
+        .h(px(shape.row() - BETWEEN))
         .flex_none()
-        .flex()
-        .flex_col()
         .cursor_pointer()
+        .hover(|style| style.opacity(0.9))
         .child(
             div()
-                .w(px(width))
-                .h(px(height))
-                .rounded(theme::RADIUS_LG)
-                .bg(p.surface_2)
+                .h(px(shape.year))
+                .truncate()
+                .font_family(FONT_TITLE)
+                .font_weight(WEIGHT_BOLD)
+                .text_size(px(if card.year.is_some() { shape.year } else { shape.title }))
+                .line_height(px(shape.year))
+                // La même année que le titre d'avant se répète à mi-voix.
+                .text_color(if repeated { p.text_quaternary } else { p.text_primary })
+                .child(year),
+        )
+        .child(
+            div()
+                .mt(px(7.0))
+                .mb(px(BELOW))
+                .size(px(DOT))
+                .rounded_full()
+                .bg(p.accent),
+        )
+        .child(
+            div()
+                .flex()
+                .items_start()
+                .gap(px(18.0))
                 .child(
-                    ImageBox::new(
-                        SharedString::from(format!("title-poster-{}", card.id)),
-                        card.image_url.clone(),
-                    )
-                    .display_size(size(px(width), px(height)))
-                    .rounded(theme::RADIUS_LG),
+                    div()
+                        .relative()
+                        .flex_none()
+                        .w(px(width))
+                        .h(px(height))
+                        .rounded(radius)
+                        .bg(p.surface_2)
+                        .child(probe)
+                        .child(
+                            ImageBox::new(
+                                SharedString::from(format!("title-poster-{}", card.id)),
+                                card.image_url.clone(),
+                            )
+                            .display_size(size(px(width), px(height)))
+                            .rounded(radius),
+                        )
+                        .children(comeback::halo(&card.id, radius, cx)),
+                )
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .child(
+                            div()
+                                .font_family(FONT_TITLE)
+                                .font_weight(WEIGHT_BOLD)
+                                .text_size(px(shape.title))
+                                .line_height(px((shape.title * 1.05).round()))
+                                .text_color(p.text_primary)
+                                .line_clamp(4)
+                                .text_ellipsis()
+                                .child(theme::title_text(card.name.clone())),
+                        )
+                        .children(role.map(|role| {
+                            div()
+                                .mt(px(6.0))
+                                .text_size(px(15.0))
+                                .line_height(px(22.5))
+                                .text_color(p.text_tertiary)
+                                .child(role)
+                        }))
+                        .children(card.watched.then(|| {
+                            div()
+                                .mt(px(8.0))
+                                .text_size(px(15.0))
+                                .line_height(px(22.5))
+                                .font_weight(WEIGHT_650)
+                                .text_color(p.accent)
+                                .child(i18n::tr("mueDetail:watched"))
+                        })),
                 ),
         )
-        .child(
-            // `mt-2.5 truncate px-0.5 text-sm font-semibold`.
-            div()
-                .mt(px(10.0))
-                .px(px(2.0))
-                .text_scale(theme::TEXT_SM)
-                .font_weight(theme::WEIGHT_SEMIBOLD)
-                .text_color(p.text_primary)
-                .truncate()
-                .child(card.name.clone()),
-        )
-        .child(
-            div()
-                .px(px(2.0))
-                .text_scale(theme::TEXT_XS)
-                .text_color(quiet)
-                .child(caption(card)),
-        )
-        .on_click(move |_, _, cx| route::navigate(address.as_str(), cx))
+        .on_click(move |_, _, cx| {
+            if let Some(bounds) = place.get() {
+                cards::set_detail_origin(cx, item_id.clone(), bounds, image_url.clone());
+            }
+            route::navigate(format!("/media/{item_id}").as_str(), cx);
+        })
 }
 
-/// La largeur d'une carte de la grille : `auto-fill, minmax(140px, 1fr)` — autant de colonnes de 140
-/// au moins que la largeur en prend (les titres hors bibliothèque, dessous, prennent la même).
-pub fn card_width(window: &Window) -> f32 {
-    let gutter = f32::from(theme::ROW_GUTTER_DESKTOP);
-    let available = f32::from(page::width(window)) - 2.0 * gutter;
-    let columns = (((available + GAP_X) / (MIN_COLUMN + GAP_X)).floor() as usize).max(1);
-    (available - GAP_X * (columns as f32 - 1.0)) / columns as f32
+/// Une case aux couleurs de SON film, dès qu'on les connaît.
+fn dressed(title: &PersonTitle, skin: Option<Skin>, repeated: bool, shape: Shape, cx: &mut Context<PersonPage>) -> Div {
+    let slot = div().flex_none();
+    match skin {
+        Some(skin) => slot.child(scoped(Scope::Film(skin), || cell(title, repeated, shape, cx))),
+        None => slot.child(cell(title, repeated, shape, cx)),
+    }
 }
 
-/// La section ; une bibliothèque sans aucun de ses titres le dit dans un panneau.
-pub fn section(person: &PersonView, window: &Window) -> Div {
+/// La frise ; une bibliothèque sans aucun de ses titres le dit dans un panneau.
+pub fn frieze(page: &PersonPage, geometry: &Geometry, cx: &mut Context<PersonPage>) -> Div {
     let p = theme::palette();
-    let width = card_width(window);
-    let body = if person.titles.is_empty() {
-        panel()
-            .max_w(px(666.5))
-            .px(px(20.0))
-            .py(px(16.0))
-            .text_scale(theme::TEXT_SM)
+    if page.titles.is_empty() {
+        return panel()
+            .max_w(px(666.0))
+            .px(px(22.0))
+            .py(px(18.0))
+            .text_size(px(15.0))
             .text_color(p.text_secondary)
-            .child(i18n::tr("media:personLibraryEmpty"))
-    } else {
-        div()
-            .flex()
-            .flex_wrap()
-            .gap_x(px(GAP_X))
-            .gap_y(px(24.0))
-            .children(person.titles.iter().map(|title| poster_card(&title.card, width)))
+            .child(i18n::tr("media:personLibraryEmpty"));
+    }
+    let shape = Shape::of(page.titles.len(), geometry.content());
+    let (row, count) = (shape.row(), page.titles.len().div_ceil(shape.columns));
+    let scrolled = f32::from(page.scroll.offset().y);
+    let shown = match page.list_top.get() {
+        Some(top) => window_of(count, row, top + scrolled, geometry.window_height),
+        None => 0..count.min(3),
     };
+    let probe = {
+        let (place, view) = (page.list_top.clone(), cx.weak_entity());
+        canvas(
+            move |bounds, _, cx| {
+                let at = f32::from(bounds.top()) - scrolled;
+                if place.get().is_none_or(|known| (known - at).abs() > 1.0) {
+                    place.set(Some(at));
+                    view.update(cx, |_, cx| cx.notify()).ok();
+                }
+            },
+            |_, _, _, _| {},
+        )
+        .absolute()
+        .inset_0()
+        .size_full()
+    };
+    let rows: Vec<Div> = (shown.clone())
+        .map(|line| {
+            let first = line * shape.columns;
+            let last = (first + shape.columns).min(page.titles.len());
+            let cells: Vec<Div> = (first..last)
+                .map(|rank| {
+                    let title = &page.titles[rank];
+                    let repeated = rank > first && page.titles[rank - 1].card.year == title.card.year;
+                    dressed(title, page.skins.get(rank).copied().flatten(), repeated, shape, cx)
+                })
+                .collect();
+            div()
+                .relative()
+                .h(px(row))
+                .flex()
+                .items_start()
+                .gap(px(GAP))
+                .child(
+                    div()
+                        .absolute()
+                        .left_0()
+                        .right_0()
+                        .top(px(shape.line_top()))
+                        .h(px(3.0))
+                        .rounded(px(2.0))
+                        .bg(p.fill_medium),
+                )
+                .children(cells)
+        })
+        .collect();
     div()
+        .relative()
         .w_full()
-        .flex()
-        .flex_col()
-        .child(section_header(i18n::tr("media:personInLibraryTitle")))
-        .child(div().mt(px(16.0)).px(theme::ROW_GUTTER_DESKTOP).child(body))
+        .child(probe)
+        .child(div().h(px(row * shown.start as f32)))
+        .children(rows)
+        .child(div().h(px(row * (count - shown.end) as f32)))
 }

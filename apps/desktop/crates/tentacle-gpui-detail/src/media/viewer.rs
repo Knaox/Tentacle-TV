@@ -11,10 +11,9 @@ use gpui::{
 use tentacle_client::FicheView;
 use tentacle_gpui_kit::images::ImageBox;
 use tentacle_gpui_kit::theme::{self, ThemeMode};
-use tentacle_gpui_kit::{Icon, i18n, icon, page, t};
+use tentacle_gpui_kit::{Icon, bench, i18n, icon, page, t};
 
 use super::MediaPage;
-use super::stage::on_media;
 
 // La pellicule des vignettes ; déclarée ici, son seul usager (`media/mod.rs` est à sa limite).
 #[path = "viewer_strip.rs"]
@@ -32,9 +31,8 @@ pub struct Viewer {
 }
 
 impl MediaPage {
-    /// Ouvre la visionneuse sur la première image de ce genre (`galleryIndexOf`), sinon la première.
-    pub(crate) fn open_viewer(&mut self, kind: &str, view: &FicheView, window: &mut Window, cx: &mut Context<Self>) {
-        let index = view.gallery.iter().position(|image| image.kind == kind).unwrap_or(0);
+    /// Ouvre la visionneuse sur cette image de la galerie.
+    pub(crate) fn open_viewer_at(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
         let focus = cx.focus_handle();
         window.focus(&focus, cx);
         self.viewer_serial += 1;
@@ -102,9 +100,19 @@ fn kind_label(kind: &str) -> String {
 /// Un rond de la visionneuse (`icon-btn btn-on-media`).
 fn round(id: &'static str, glyph: Icon, diameter: f32, glyph_size: f32) -> gpui::Stateful<Div> {
     let p = theme::palette_of(ThemeMode::Dark);
-    on_media(id, diameter)
-        .w(px(diameter))
+    div()
+        .id(id)
+        .relative()
+        .children(bench::probe(id))
+        .size(px(diameter))
+        .flex()
+        .flex_none()
+        .items_center()
         .justify_center()
+        .rounded(theme::RADIUS_PILL)
+        .bg(theme::hex_alpha(0xFFFFFF, 0.14))
+        .cursor_pointer()
+        .hover(|style| style.bg(theme::hex_alpha(0xFFFFFF, 0.24)))
         .child(icon(glyph, px(glyph_size), p.on_media_primary))
 }
 
@@ -117,7 +125,7 @@ pub fn overlay(page: &MediaPage, view: &FicheView, window: &Window, cx: &mut Con
     let window_size = gpui::size(page::width(window), page::height(window));
     // L'image tient dans ce qui reste (`px-20`, l'en-tête, la pellicule).
     let room_w = f32::from(window_size.width) - 160.0;
-    let room_h = f32::from(window_size.height) - 76.0 - if count > 1 { 92.0 } else { 20.0 };
+    let room_h = f32::from(window_size.height) - 112.0 - if count > 1 { 92.0 } else { 20.0 };
     let (w, h) = if room_w / room_h > current.aspect as f32 {
         (room_h * current.aspect as f32, room_h)
     } else {
@@ -134,15 +142,18 @@ pub fn overlay(page: &MediaPage, view: &FicheView, window: &Window, cx: &mut Con
     };
     let header = div()
         .flex()
-        .items_center()
+        .items_start()
         .gap(px(16.0))
-        .px(px(32.0))
-        .pt(px(24.0))
+        .pl(page::PAD_LEFT)
+        .pr(px(24.0))
+        .pt(px(16.0))
         .pb(px(8.0))
         .child(
+            // Sous le bouton de retour, qui flotte dans ce coin.
             div()
                 .flex_1()
                 .min_w_0()
+                .mt(px(48.0))
                 .child(
                     div()
                         .truncate()

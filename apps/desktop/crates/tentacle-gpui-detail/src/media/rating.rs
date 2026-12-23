@@ -1,24 +1,18 @@
-//! VOTRE NOTE — `DetailRating.tsx` (`tone="media"`), `StarRating.tsx` : cinq étoiles, dix niveaux
-//! (demi-étoiles), une note de 1 à 10. Le survol prévisualise, le clic valide, la même valeur
-//! recliquée retire. Chaque étoile porte DEUX zones (moitié gauche, moitié droite).
+//! VOTRE NOTE : cinq étoiles, dix niveaux (demi-étoiles), une note de 1 à 10. Le survol prévisualise, le
+//! clic valide, la même valeur recliquée retire. Chaque étoile porte DEUX zones, une par moitié.
 use gpui::{Context, Div, SharedString, div, prelude::*, px};
 use tentacle_client::FicheView;
 use tentacle_gpui_kit::components::tip;
-use tentacle_gpui_kit::theme::{self, TextScaleExt, ThemeMode};
-use tentacle_gpui_kit::{Icon, bench, i18n, icon, t};
+use tentacle_gpui_kit::theme::{self, WEIGHT_650};
+use tentacle_gpui_kit::{Icon, bench, icon, t};
 
-use super::MediaPage;
-use super::actions::capsule;
-use super::facts::ON_MEDIA_ACCENT;
-use super::state;
-use super::title::secondary;
+use super::{MediaPage, state};
 
-/// `SIZE_CLASS.md` : `h-6 w-6`.
-const STAR: f32 = 24.0;
+const STAR: f32 = 34.0;
 
 /// Une moitié de l'étoile PLEINE : l'étoile entière, vue par une fenêtre d'une demi-largeur.
 fn filled_half(right: bool) -> Div {
-    let glyph = icon(Icon::StarFill, px(STAR), ON_MEDIA_ACCENT)
+    let glyph = icon(Icon::StarFill, px(STAR), theme::palette().accent)
         .absolute()
         .top_0()
         .left(px(if right { -STAR / 2.0 } else { 0.0 }));
@@ -61,48 +55,40 @@ fn star(index: u8, displayed: u8, cx: &mut Context<MediaPage>) -> Div {
         .relative()
         .flex_none()
         .size(px(STAR))
-        .child(icon(Icon::Star, px(STAR), secondary()).absolute().top_0().left_0())
+        .child(
+            icon(Icon::StarFill, px(STAR), theme::palette().surface_3)
+                .absolute()
+                .top_0()
+                .left_0(),
+        )
         .when(halves >= 1, |d| d.child(filled_half(false)))
         .when(halves == 2, |d| d.child(filled_half(true)))
         .child(zone(index * 2 - 1, false, cx))
         .child(zone(index * 2, true, cx))
 }
 
-/// La capsule « Votre note » ; rien quand le titre n'est pas notable ou que la fonction manque.
+/// Les étoiles et la note ; rien quand le titre n'est pas notable ou que la fonction manque.
 pub fn rating(page: &MediaPage, view: &FicheView, cx: &mut Context<MediaPage>) -> Option<Div> {
     if state::offline(cx) || !state::capability(cx, "library.personalRating") {
         return None;
     }
     page.identity(view)?;
-    let p = theme::palette_of(ThemeMode::Dark);
-    let score = page
-        .actions
-        .score
-        .get()
-        .copied()
-        .flatten()
-        .map(|score| score.round().clamp(0.0, 10.0) as u8);
+    let score = (page.actions.score.get().copied().flatten()).map(|score| score.round().clamp(0.0, 10.0) as u8);
     let displayed = page.actions.hover_score.or(score).unwrap_or(0);
-    let stars = div()
-        .flex()
-        .items_center()
-        .children((1..=5u8).map(|index| star(index, displayed, cx)));
+    let stars = (1..=5u8).map(|index| star(index, displayed, cx)).collect::<Vec<_>>();
     Some(
-        capsule()
-            .gap(px(12.0))
-            .px(px(20.0))
-            .child(
-                div()
-                    .text_scale(theme::TEXT_SM)
-                    .text_color(secondary())
-                    .child(i18n::tr("reco:yourRating")),
-            )
-            .child(stars)
+        div()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap_x(px(14.0))
+            .gap_y(px(6.0))
+            .child(div().ml(px(-2.0)).flex().gap(px(3.0)).children(stars))
             .children(score.map(|score| {
                 div()
-                    .text_scale(theme::TEXT_SM)
-                    .font_weight(theme::WEIGHT_SEMIBOLD)
-                    .text_color(p.on_media_primary)
+                    .text_size(px(15.0))
+                    .font_weight(WEIGHT_650)
+                    .text_color(theme::palette().text_primary)
                     .child(t!("reco:ratingValue", score = score))
             })),
     )

@@ -6,12 +6,14 @@
 use gpui::{App, AppContext, Context, Div, IntoElement, Render, SharedString, Window, div, prelude::*, px};
 use serde_json::Value;
 use tentacle_client::{Client, OfflineSeriesGroup, Refused};
+use tentacle_gpui_kit::components::{TitleSize, title};
 use tentacle_gpui_kit::engine::{Loadable, Resource};
-use tentacle_gpui_kit::{i18n, page, route, theme};
+use tentacle_gpui_kit::theme::{self, film};
+use tentacle_gpui_kit::{i18n, page, route, t};
 
 use super::data;
-use super::detail_parts::{backdrop, play, remove};
-use tentacle_gpui_kit::theme::TextScaleExt;
+use super::detail_parts::{play, remove};
+use super::scene;
 
 pub fn init(cx: &mut App) {
     route::register(cx, "/offline/item/:itemId", |_, params, _, cx| {
@@ -33,27 +35,33 @@ fn snapshot(item_id: &str) -> Option<Value> {
     serde_json::from_slice(&std::fs::read(path).ok()?).ok()
 }
 
-fn frame(id: &'static str, scroll: &gpui::ScrollHandle, hero: Div, body: Div) -> impl IntoElement {
-    let p = theme::palette();
+/// Une page de l'appareil : sa scène, puis la suite.
+fn frame(id: &'static str, scroll: &gpui::ScrollHandle, scene: Div, rest: Option<Div>) -> impl IntoElement {
     div()
         .id(id)
         .size_full()
         .overflow_y_scroll()
         .track_scroll(scroll)
-        .bg(p.surface_0)
+        .child(scene)
+        .children(rest.map(|rest| scene::framed(rest.pt(px(36.0)).pb(px(110.0)))))
+}
+
+/// Le titre géant et la ligne de faits.
+fn heading(name: String, facts: String, window: &Window) -> Div {
+    let p = theme::palette();
+    div()
+        .flex()
+        .flex_col()
+        .items_start()
+        .text_color(p.text_primary)
+        .child(title(name, TitleSize::D0).max_width(px(scene::room(window))).lines(3))
         .child(
-            div().relative().w_full().child(hero).child(
-                div()
-                    .relative()
-                    .px(theme::ROW_GUTTER_DESKTOP)
-                    .pt(theme::TOPNAV_HEIGHT + px(220.0))
-                    .pb(px(96.0))
-                    .flex()
-                    .flex_col()
-                    .gap(px(20.0))
-                    .child(crate::pages::parts::back_button())
-                    .child(body),
-            ),
+            div()
+                .mt(px(20.0))
+                .text_size(px(15.0))
+                .line_height(px(22.5))
+                .text_color(p.text_secondary)
+                .child(facts),
         )
 }
 
@@ -67,6 +75,7 @@ pub struct OfflineItemPage {
 
 impl OfflineItemPage {
     fn new(id: String, cx: &mut Context<Self>) -> Self {
+        page::claim_bleed(cx);
         let client = tentacle_gpui_kit::engine::client(cx);
         let wanted = id.clone();
         cx.spawn(async move |page, cx| {
@@ -94,7 +103,7 @@ impl OfflineItemPage {
 }
 
 impl Render for OfflineItemPage {
-    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = theme::palette();
         let text = |key: &str| {
             self.item
@@ -109,8 +118,8 @@ impl Render for OfflineItemPage {
                 .and_then(|item| item.get(key))
                 .and_then(Value::as_f64)
         };
-        let title = text("Name").unwrap_or_default();
-        let title_for_removal = title.clone();
+        let name = text("Name").unwrap_or_default();
+        let title_for_removal = name.clone();
         let mut meta = Vec::new();
         if let Some(series) = text("SeriesName") {
             meta.push(series);
@@ -131,44 +140,32 @@ impl Render for OfflineItemPage {
             .as_ref()
             .and_then(|item| item.pointer("/UserData/PlaybackPositionTicks"))
             .and_then(Value::as_f64);
-        let body = div()
-            .max_w(px(720.0))
-            .flex()
-            .flex_col()
-            .gap(px(14.0))
-            .child(
+        let art = data::art(&self.id, &["backdrop.jpg", "primary.jpg"]);
+        film::show(art.as_deref(), cx);
+        let content = heading(name, meta.join(", "), window)
+            .children(text("Overview").map(|overview| {
                 div()
-                    .text_scale(theme::DISPLAY_2)
-                    .text_color(p.text_primary)
-                    .child(title),
-            )
-            .child(
-                div()
-                    .text_size(px(14.0))
+                    .mt(px(12.0))
+                    .max_w(px(654.0))
+                    .text_size(px(17.0))
+                    .line_height(px(25.5))
                     .text_color(p.text_secondary)
-                    .child(meta.join(" · ")),
-            )
+                    .child(overview)
+            }))
             .child(
                 div()
                     .flex()
-                    .gap(px(12.0))
-                    .mt(px(8.0))
+                    .flex_wrap()
+                    .gap(px(10.0))
+                    .mt(px(24.0))
                     .child(play(&self.id, position.is_some_and(|ticks| ticks > 0.0)))
                     .children(
                         self.file_id
                             .map(|file_id| remove(&self.id, file_id, title_for_removal.clone())),
                     ),
-            )
-            .children(text("Overview").map(|overview| {
-                div()
-                    .mt(px(8.0))
-                    .text_size(px(15.0))
-                    .line_height(px(24.0))
-                    .text_color(p.text_secondary)
-                    .child(overview)
-            }));
-        let art = data::art(&self.id, &["backdrop.jpg", "primary.jpg"]);
-        frame("offline-item", &self.scroll, backdrop(&self.id, art), body)
+            );
+        let scene = scene::scene(&self.id, art, content, window, cx);
+        frame("offline-item", &self.scroll, scene, None)
     }
 }
 
@@ -187,6 +184,7 @@ pub struct OfflineSeriesPage {
 
 impl OfflineSeriesPage {
     fn new(key: String, cx: &mut Context<Self>) -> Self {
+        page::claim_bleed(cx);
         let key = percent_decode(&key);
         Self {
             group: Resource::load(cx, |page| &mut page.group, move |client| series_of(client, key)),
@@ -216,17 +214,12 @@ fn percent_decode(text: &str) -> String {
 }
 
 impl Render for OfflineSeriesPage {
-    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = theme::palette();
         let Loadable::Ready(Some(group)) = self.group.state() else {
-            return frame("offline-series", &self.scroll, div(), div()).into_any_element();
+            return frame("offline-series", &self.scroll, div(), None).into_any_element();
         };
-        let mut body = div().max_w(px(820.0)).flex().flex_col().gap(px(18.0)).child(
-            div()
-                .text_scale(theme::DISPLAY_2)
-                .text_color(p.text_primary)
-                .child(group.series_name.clone()),
-        );
+        let mut body = div().max_w(px(880.0)).flex().flex_col();
         for season in &group.seasons {
             let label = season.season_number.map_or_else(
                 || i18n::tr("requests:seasonSpecials"),
@@ -234,10 +227,10 @@ impl Render for OfflineSeriesPage {
             );
             body = body.child(
                 div()
-                    .mt(px(12.0))
-                    .text_scale(theme::HEADING_3)
+                    .mt(px(20.0))
+                    .mb(px(12.0))
                     .text_color(p.text_primary)
-                    .child(label),
+                    .child(title(label, TitleSize::D3)),
             );
             for episode in &season.episodes {
                 let target = format!("/watch/{}", episode.item_id);
@@ -278,6 +271,10 @@ impl Render for OfflineSeriesPage {
             }
         }
         let art = data::art(&group.poster_item_id, &["backdrop.jpg", "primary.jpg"]);
-        frame("offline-series", &self.scroll, backdrop(&group.key, art), body).into_any_element()
+        film::show(art.as_deref(), cx);
+        let count = t!("downloads:episodesCount", count = group.episode_count as usize);
+        let content = heading(group.series_name.clone(), count, window);
+        let scene = scene::scene(&group.key, art, content, window, cx);
+        frame("offline-series", &self.scroll, scene, Some(body)).into_any_element()
     }
 }

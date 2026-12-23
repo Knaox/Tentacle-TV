@@ -5,20 +5,18 @@
 //! flèche pleine et l'anneau d'avancement ; gardé : la flèche pleine en vert. Dans ces deux cas le
 //! clic mène aux transferts (`/downloads`). Sur une série : « Télécharger la série » (ses saisons à cocher),
 //! « en cours » dès qu'un de ses épisodes l'est — l'anneau reste à vide, jamais « gardée » en vert.
-use gpui::{App, Bounds, Context, Div, Pixels, Stateful, Subscription, Window, canvas, point, prelude::*, px};
+use gpui::{AnyElement, App, Bounds, Context, Pixels, Subscription, Window, canvas, div, point, prelude::*, px};
 use tentacle_client::{
     Client, DeviceItemState, Event, FicheView, OfflineAnswer, OfflineEngineAnswer, OfflineEngineIntent, OfflineEvent,
     OfflineIntent, OfflineListEntry, OfflineStatus, Refused,
 };
-use tentacle_gpui_kit::components::tip;
 use tentacle_gpui_kit::engine::{self, Resource};
 use tentacle_gpui_kit::session;
-use tentacle_gpui_kit::theme::{self, ThemeMode};
+use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{Icon, i18n, route};
 
 use super::MediaPage;
-use super::actions::inked_capsule_button;
-use super::title::secondary;
+use super::actions::round;
 
 /// `STROKE` de l'anneau, et sa marge dans le bouton (`inset-[2px]`).
 const RING_STROKE: f32 = 2.5;
@@ -199,12 +197,13 @@ fn data(view: &FicheView) -> serde_json::Value {
     })
 }
 
-/// L'anneau d'avancement (`QueueRing`) : la piste, puis l'arc au dégradé de la jauge depuis midi.
+/// L'anneau d'avancement (`QueueRing`) : la piste, puis l'arc à la couleur vive depuis midi.
 fn ring(ratio: f32) -> impl IntoElement {
+    let p = theme::palette();
+    let (track_ink, ink) = (p.fill_strong, p.accent);
     canvas(
         |_, _, _| (),
         move |bounds: Bounds<Pixels>, _, window: &mut Window, _: &mut App| {
-            let p = theme::palette_of(ThemeMode::Dark);
             let center = bounds.center();
             let radius = f32::from(bounds.size.width.min(bounds.size.height)) / 2.0 - RING_STROKE / 2.0;
             let arc = |turn: f32| {
@@ -220,13 +219,13 @@ fn ring(ratio: f32) -> impl IntoElement {
             let mut track = gpui::PathBuilder::stroke(px(RING_STROKE));
             track.add_polygon(&arc(1.0), true);
             if let Ok(path) = track.build() {
-                window.paint_path(path, p.gauge_track);
+                window.paint_path(path, track_ink);
             }
             if ratio > 0.0 {
                 let mut paint = gpui::PathBuilder::stroke(px(RING_STROKE));
                 paint.add_polygon(&arc(ratio.min(1.0)), false);
                 if let Ok(path) = paint.build() {
-                    window.paint_path(path, theme::gauge_gradient());
+                    window.paint_path(path, ink);
                 }
             }
         },
@@ -237,14 +236,14 @@ fn ring(ratio: f32) -> impl IntoElement {
 
 /// Hors ligne (I-9) : la pastille d'un film ou d'un épisode GARDÉ en entier seulement (son clic mène aux
 /// transferts) — garder une série, une saison ou un titre absent exige le serveur.
-pub fn offline_button(page: &MediaPage, view: &FicheView, cx: &App) -> Option<Stateful<Div>> {
+pub fn offline_button(page: &MediaPage, view: &FicheView, cx: &App) -> Option<AnyElement> {
     let entry = page.kept.entry.get().cloned().flatten()?;
     let complete = view.kind != "Series" && entry.file.status == OfflineStatus::Complete;
     button(page, view).filter(|_| complete && page.offline_shown(cx))
 }
 
-/// Le bouton de la capsule (44, `icon-btn`), s'il a un sens pour ce titre.
-pub fn button(page: &MediaPage, view: &FicheView) -> Option<Stateful<Div>> {
+/// Le bouton rond, s'il a un sens pour ce titre.
+pub fn button(page: &MediaPage, view: &FicheView) -> Option<AnyElement> {
     let series = view.kind == "Series";
     if !keeps_single(view) && !series {
         return None;
@@ -277,22 +276,18 @@ pub fn button(page: &MediaPage, view: &FicheView) -> Option<Stateful<Div>> {
         })
         .unwrap_or(0.0);
     let data = data(view);
-    // Gardé : `--media-badge-success-fg`, le vert du sombre — sur l'image comme en clair.
-    let ink = if complete {
-        theme::palette_of(ThemeMode::Dark).status_success_fg
-    } else {
-        secondary()
-    };
+    let button = round("detail.offline", glyph, complete, label).on_click(move |_, _, cx| {
+        if complete || active {
+            route::navigate("/downloads", cx);
+        } else if let Ok(action) = cx.build_action("offline::KeepOffline", Some(data.clone())) {
+            cx.defer(move |cx| cx.dispatch_action(action.as_ref()));
+        }
+    });
     Some(
-        inked_capsule_button("detail.offline", glyph, ink, !complete, 44.0)
-            .tooltip(tip(label))
+        div()
+            .relative()
+            .child(button)
             .when(active, |button| button.child(ring(ratio)))
-            .on_click(move |_, _, cx| {
-                if complete || active {
-                    route::navigate("/downloads", cx);
-                } else if let Ok(action) = cx.build_action("offline::KeepOffline", Some(data.clone())) {
-                    cx.defer(move |cx| cx.dispatch_action(action.as_ref()));
-                }
-            }),
+            .into_any_element(),
     )
 }

@@ -3,10 +3,13 @@
 //! barre du haut.
 mod bulk;
 pub(crate) mod confirm;
+mod disk;
 pub mod downloads;
 mod mode;
 pub(crate) mod parts;
+mod rate;
 mod row;
+mod series_row;
 mod thumb;
 
 use gpui::{App, AppContext};

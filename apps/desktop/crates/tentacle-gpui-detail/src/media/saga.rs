@@ -10,10 +10,11 @@ use tentacle_client::{CardModel, ExternalSearchItem, FicheSagaView, FicheView, S
 use tentacle_gpui_kit::cards::sizes::{self, CardSize};
 use tentacle_gpui_kit::cards::{CardCaption, CardShape, TitleCard};
 use tentacle_gpui_kit::engine::Resource;
-use tentacle_gpui_kit::theme::{self, TextScaleExt, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
+use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::wheel::HorizontalTrack;
 use tentacle_gpui_kit::{i18n, rail, t, view_slot};
 
+use super::super::section::header;
 use crate::ask;
 use crate::media::MediaPage;
 
@@ -175,46 +176,18 @@ pub fn section(page: &MediaPage, window: &mut Window, cx: &mut App) -> Option<Di
         columns.insert(at, column(card, width, (absent.position, absent.cue)));
     }
     Some(
-        div()
-            .w_full()
-            // `RowHeader` : le titre (`text-heading-2`), puis le résumé sur la même ligne (`text-sm`,
-            // `gap-2.5 mb-1`).
-            .child(
-                div()
-                    .px(theme::ROW_GUTTER_DESKTOP)
-                    .mb(px(4.0))
-                    .flex()
-                    .items_center()
-                    .gap(px(10.0))
-                    .child(
-                        div()
-                            .flex_none()
-                            .text_scale(theme::HEADING_2)
-                            .text_color(p.text_primary)
-                            .child(title),
-                    )
-                    .child(
-                        div()
-                            .min_w_0()
-                            .truncate()
-                            .text_size(px(14.0))
-                            .line_height(px(20.0))
-                            .text_color(p.text_tertiary)
-                            .child(summary.join(" · ")),
-                    ),
-            )
-            .child(
-                // Les marges de `MediaRow` (`gap-3 pt-8 pb-6`) : la carte qui grandit au survol, son
-                // ombre et l'anneau du film ouvert passent, que la piste rognerait à son bord.
-                div()
-                    .id("detail-saga")
-                    .flex()
-                    .gap(px(12.0))
-                    .px(theme::ROW_GUTTER_DESKTOP)
-                    .pt(px(32.0))
-                    .pb(px(24.0))
-                    .horizontal_track()
-                    .children(columns),
-            ),
+        div().w_full().child(header(title, Some(summary.join(", ")))).child(
+            // Les marges de `MediaRow` (`gap-3 pt-8 pb-6`) : la carte qui grandit au survol, son
+            // ombre et l'anneau du film ouvert passent, que la piste rognerait à son bord.
+            div()
+                .id("detail-saga")
+                .flex()
+                .gap(px(12.0))
+                .px(theme::ROW_GUTTER_DESKTOP)
+                .pt(px(32.0))
+                .pb(px(24.0))
+                .horizontal_track()
+                .children(columns),
+        ),
     )
 }
