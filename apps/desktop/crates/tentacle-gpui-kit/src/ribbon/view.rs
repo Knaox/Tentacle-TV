@@ -23,6 +23,8 @@ pub enum RibbonLook {
     Full,
     /// Le lecteur : 16 points, 34 sous le pointeur (`hovered`).
     Player { hovered: bool },
+    /// Le lecteur, à la hauteur de SA BOÎTE : il l'anime lui-même de 16 à 34.
+    PlayerBox,
     /// Une part du spectre d'une bibliothèque : toute la hauteur de sa boîte, coins droits.
     Spectrum,
 }
@@ -36,6 +38,7 @@ impl RibbonLook {
             Self::Thick => (Some(14.0), 3.0, 0.32, true),
             Self::Full => (Some(74.0), 10.0, 0.35, false),
             Self::Player { hovered } => (Some(if hovered { 34.0 } else { 16.0 }), 3.0, 0.42, false),
+            Self::PlayerBox => (None, 3.0, 0.42, false),
             Self::Spectrum => (None, 0.0, 1.0, false),
         }
     }

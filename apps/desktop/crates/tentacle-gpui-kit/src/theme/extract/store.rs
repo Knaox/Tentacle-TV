@@ -36,6 +36,11 @@ pub(super) fn get(key: u64) -> Option<Skin> {
     SKINS.get(key).map(unpack)
 }
 
+/// Les dernières peaux arrivées, la plus récente d'abord.
+pub(super) fn latest(count: usize) -> Vec<Skin> {
+    SKINS.latest(count).into_iter().map(unpack).collect()
+}
+
 /// Retient une peau. Écrit sur le disque : jamais sur le fil de l'interface.
 pub(super) fn put(key: u64, skin: Skin) {
     SKINS.put(key, pack(skin));
