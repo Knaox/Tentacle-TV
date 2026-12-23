@@ -8,14 +8,17 @@
 use gpui::{Context, Div, ParentElement, Styled, Subscription, Task, Window, div, px};
 use tentacle_client::{
     Client, OfflineAnswer, OfflineEngineAnswer, OfflineEngineIntent, OfflineIntent, OfflineKeepRight,
-    OfflinePickerUnreachableInput, OfflineRightsAnswer, OfflineRightsIntent, OfflineStatus, SessionIntent,
+    OfflinePickerUnreachableInput, OfflineRightsAnswer, OfflineRightsIntent, OfflineStatus, RetryPhase, SessionIntent,
 };
-use tentacle_gpui_kit::components::{Button, ButtonVariant};
-use tentacle_gpui_kit::{Icon, connectivity, engine, route, t, theme};
+use tentacle_gpui_kit::components::{
+    Button, ButtonSize, ButtonVariant, SEA, TitleSize, great_mascot, retry_note, title,
+};
+use tentacle_gpui_kit::theme::{self, Scope};
+use tentacle_gpui_kit::{Icon, connectivity, engine, route, t};
 
 use super::ops::Mode;
 use super::screen::WhoIsWatching;
-use crate::text::tracked_line;
+use crate::auth::{form_width, halves, lead};
 
 /// Ce que l'écran sait du serveur injoignable.
 #[derive(Default)]
@@ -151,71 +154,68 @@ impl WhoIsWatching {
         .detach();
     }
 
-    /// L'écran (`ErrorScreen`) : le titre, la phrase, « Réessayer », puis les sorties (`mt-6 gap-3`).
+    /// L'écran : la grande mascotte éteinte, ce qui se passe, « Réessayer » et les sorties, chacune avec
+    /// ce qu'elle entraîne. Aux couleurs du large, en calque sur l'app comme à l'ouverture.
     pub(super) fn unreachable_screen(&self, window: &mut Window, cx: &mut Context<Self>) -> Div {
-        let p = theme::palette();
         let exit = |button: Button, hint: String| {
-            div().flex().flex_col().items_center().child(button).child(
+            div().flex().items_center().gap(px(14.0)).child(button).child(
                 div()
-                    .mt(px(6.0))
-                    .text_size(px(12.0))
-                    .line_height(px(16.0))
-                    .text_color(p.text_tertiary)
+                    .flex_1()
+                    .min_w_0()
+                    .text_size(px(14.0))
+                    .line_height(px(20.0))
+                    .text_color(theme::palette().text_tertiary)
                     .child(hint),
             )
         };
-        let go_offline = (self.unreachable.go_offline == Some(true)).then(|| {
-            exit(
-                Button::new("profiles.go-offline", t!("profilePicker:unreachable.goOffline"))
-                    .variant(ButtonVariant::Solid)
-                    .icon(Icon::CloudSlash)
-                    .on_click(cx.listener(|view, _, _, cx| view.go_offline(cx))),
-                t!("profilePicker:unreachable.goOfflineHint"),
-            )
-        });
-        let sign_out = exit(
-            Button::new("profiles.sign-out", t!("profilePicker:unreachable.signOut"))
-                .variant(ButtonVariant::Soft)
-                .icon(Icon::SignOut)
-                .on_click(cx.listener(|view, _, _, cx| view.sign_out(cx))),
-            t!("profilePicker:unreachable.signOutHint"),
-        );
-        div()
-            .flex()
-            .flex_col()
-            .items_center()
-            .child(tracked_line(
-                t!("profilePicker:whoIsWatching"),
-                super::view::TITLE_SMALL,
-                p.text_primary,
-                window,
-            ))
-            .child(
-                div()
-                    .mt(px(12.0))
-                    .max_w(px(448.0))
-                    .text_center()
-                    .text_size(px(14.0))
-                    .line_height(px(20.0))
-                    .text_color(p.text_tertiary)
-                    .child(t!("profilePicker:refusal.offline")),
-            )
-            .child(
-                div().mt(px(24.0)).child(
-                    Button::new("profiles.retry", t!("profilePicker:retry"))
+        let phase = connectivity::retry_phase(cx);
+        let width = form_width(window);
+        div().absolute().inset_0().child(theme::scoped(Scope::Film(SEA), || {
+            let go_offline = (self.unreachable.go_offline == Some(true)).then(|| {
+                exit(
+                    Button::new("profiles.go-offline", t!("profilePicker:unreachable.goOffline"))
                         .variant(ButtonVariant::Soft)
-                        .on_click(cx.listener(|view, _, _, cx| view.retry(cx))),
-                ),
-            )
-            .child(
-                div()
-                    .mt(px(24.0))
-                    .flex()
-                    .flex_col()
-                    .items_center()
-                    .gap(px(12.0))
-                    .children(go_offline)
-                    .child(sign_out),
-            )
+                        .icon(Icon::CloudSlash)
+                        .on_click(cx.listener(|view, _, _, cx| view.go_offline(cx))),
+                    t!("profilePicker:unreachable.goOfflineHint"),
+                )
+            });
+            let sign_out = exit(
+                Button::new("profiles.sign-out", t!("profilePicker:unreachable.signOut"))
+                    .variant(ButtonVariant::Soft)
+                    .icon(Icon::SignOut)
+                    .on_click(cx.listener(|view, _, _, cx| view.sign_out(cx))),
+                t!("profilePicker:unreachable.signOutHint"),
+            );
+            let retry = Button::new("profiles.retry", t!("mue:trouble.retry"))
+                .variant(ButtonVariant::Solid)
+                .size(ButtonSize::Large)
+                .icon(Icon::ArrowClockwiseBold)
+                .disabled(phase == Some(RetryPhase::Checking))
+                .on_click(cx.listener(|view, _, _, cx| view.retry(cx)));
+            let left = div()
+                .flex()
+                .flex_col()
+                .gap(px(16.0))
+                .text_color(theme::palette().text_primary)
+                .child(
+                    title(t!("mue:trouble.seaSilent"), TitleSize::D1)
+                        .max_width(width)
+                        .lines(3),
+                )
+                .child(lead(t!("profilePicker:refusal.offline")))
+                .child(
+                    div()
+                        .my(px(8.0))
+                        .flex()
+                        .items_center()
+                        .gap(px(14.0))
+                        .child(retry)
+                        .children(retry_note(phase)),
+                )
+                .children(go_offline)
+                .child(sign_out);
+            halves("profiles-unreachable", left, great_mascot().dimmed(true), window, cx).bg(theme::palette().surface_0)
+        }))
     }
 }

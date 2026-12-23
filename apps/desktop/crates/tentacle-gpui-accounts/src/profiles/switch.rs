@@ -94,8 +94,8 @@ fn render(_: &mut Window, cx: &mut App) -> Option<AnyElement> {
     let screen = cx.try_global::<SwitchScreen>()?;
     let (view, phase) = screen.open.clone()?;
     let serial = screen.serial;
-    // SOUS le bandeau des feux (`top: var(--hote-bandeau)` de `WhoIsWatchingHost.tsx`) : posé sur
-    // toute la fenêtre, « Annuler » tombait sous les boutons de macOS (D-28).
+    // Toute la fenêtre, feux de macOS compris : les portraits vont bord à bord. Les gestes, eux, se
+    // posent à côté des feux (`view.rs`, D-28).
     let body = div()
         .id("profile-switch-screen")
         .occlude()

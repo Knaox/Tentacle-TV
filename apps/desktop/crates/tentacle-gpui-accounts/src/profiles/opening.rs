@@ -3,8 +3,9 @@
 //! figé ») ; passé 500 ms, « Ouverture de Léa… » (`OPENING_HINT_DELAY_MS`).
 use std::time::Duration;
 
-use gpui::{Animation, AnimationExt, Context, Div, IntoElement, ParentElement, SharedString, Styled, div, px};
-use tentacle_gpui_kit::{Icon, icon, theme};
+use gpui::{Context, IntoElement, px};
+use tentacle_gpui_kit::components::spinner;
+use tentacle_gpui_kit::theme;
 
 use super::screen::WhoIsWatching;
 
@@ -12,8 +13,6 @@ use super::screen::WhoIsWatching;
 const RING_DELAY: Duration = Duration::from_millis(150);
 /// « Ouverture de Léa… » : seulement si le serveur tarde.
 const HINT_DELAY: Duration = Duration::from_millis(500);
-/// Un tour de l'anneau.
-const TURN: Duration = Duration::from_millis(900);
 
 impl WhoIsWatching {
     /// Arme les deux délais de l'ouverture de `id` ; ils ne font rien si elle a déjà abouti.
@@ -41,25 +40,8 @@ impl WhoIsWatching {
     }
 }
 
-/// L'anneau de chargement, dans une pastille posée sur le rond du profil (la place du cadenas) :
-/// un arc qui tourne — une transformation seule, rien qui se repeigne (`CLAUDE.md`, « Coût GPU »).
-pub(super) fn ring_badge(id: SharedString) -> Div {
-    let p = theme::palette();
-    let arc = icon(Icon::CircleNotchBold, px(16.0), p.text_primary).with_animation(
-        id,
-        Animation::new(TURN).repeat(),
-        |arc, turn| {
-            arc.with_transformation(gpui::Transformation::rotate(gpui::radians(
-                turn * std::f32::consts::TAU,
-            )))
-        },
-    );
-    div()
-        .flex()
-        .items_center()
-        .justify_center()
-        .rounded(theme::RADIUS_PILL)
-        .bg(p.surface_3)
-        .shadow(crate::paint::css_shadow(theme::shadows().shadow_edge))
-        .child(arc.into_any_element())
+/// L'anneau de chargement sous le nom du profil choisi, à la place de son cadenas : un arc qui tourne —
+/// une transformation seule, rien qui se repeigne.
+pub(super) fn opening_ring() -> impl IntoElement {
+    spinner("profile-opening", px(18.0), theme::hex(0xFFFFFF))
 }
