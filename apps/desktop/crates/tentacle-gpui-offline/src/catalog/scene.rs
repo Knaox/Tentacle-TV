@@ -5,6 +5,7 @@ use tentacle_gpui_kit::images::{ImageBox, Placeholder, image_id};
 use tentacle_gpui_kit::page;
 use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
 use tentacle_gpui_kit::paint::scene_veil;
+use tentacle_gpui_kit::theme::{self, Scope, scoped};
 
 /// La hauteur de la scène : neuf dixièmes de la fenêtre.
 pub fn height(window: &Window) -> f32 {
@@ -16,8 +17,10 @@ pub fn room(window: &Window) -> f32 {
     f32::from(page::width(window) - page::PAD_LEFT - page::PAD_RIGHT).min(1000.0)
 }
 
-/// La scène, `content` posé à son pied. La page a dit `page::claim_bleed`.
-pub fn scene(id: &str, image: Option<String>, content: Div, window: &Window, cx: &mut App) -> Div {
+/// La scène, `content` posé à son pied. La page a dit `page::claim_dark_scene` : avec une image, la
+/// scène est sombre dans les deux schémas et s'arrête net sur la page (`content` se construit DEDANS) ; sans
+/// image, elle est la page elle-même.
+pub fn scene(id: &str, image: Option<String>, content: impl FnOnce() -> Div, window: &Window, cx: &mut App) -> Div {
     if page::speaks() {
         // L'image couvre les lumières du fond ; sans elle, ce sont elles qui éclairent la page.
         let backdrop = if image.is_some() {
@@ -27,6 +30,18 @@ pub fn scene(id: &str, image: Option<String>, content: Div, window: &Window, cx:
         };
         ambient::set_backdrop(backdrop, cx);
     }
+    if image.is_some() {
+        div()
+            .relative()
+            .w_full()
+            .child(scoped(Scope::Dark, || stage(id, image, content(), window)))
+    } else {
+        stage(id, None, content(), window)
+    }
+}
+
+/// La scène elle-même, aux couleurs du lieu où on la construit.
+fn stage(id: &str, image: Option<String>, content: Div, window: &Window) -> Div {
     let tall = height(window);
     let wide = page::width(window) + page::bleed() + page::bleed_right();
     let text = scene_veil::TextHeight::default();
@@ -35,6 +50,8 @@ pub fn scene(id: &str, image: Option<String>, content: Div, window: &Window, cx:
             .absolute()
             .inset_0()
             .overflow_hidden()
+            // Sous une image absente. En sombre, c'est déjà la couleur de la page.
+            .bg(theme::palette().surface_0)
             .child(
                 ImageBox::new(image_id(format!("offline-scene-{id}")), Some(url))
                     .display_size(size(wide, px(tall)))

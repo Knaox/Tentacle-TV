@@ -37,7 +37,7 @@ mod view;
 use gpui::{App, AppContext};
 use tentacle_client::{OpeningQuestion, SessionMode};
 use tentacle_gpui_kit::route::{self, Chrome};
-use tentacle_gpui_kit::{engine, session};
+use tentacle_gpui_kit::{engine, first_screen, session};
 
 pub use model::stop_color;
 pub use ops::Mode;
@@ -72,9 +72,9 @@ pub(crate) fn return_address() -> String {
 }
 
 /// « Qui regarde ? » peut encore s'imposer (l'attente bornée de l'ouverture) : les fenêtres du
-/// démarrage attendent.
+/// démarrage attendent ; et tant que l'ouverture se joue.
 pub fn opening_pending() -> bool {
-    launch::pending()
+    launch::pending() || first_screen::opening_plays()
 }
 
 /// « Qui regarde ? » À L'OUVERTURE d'une session — relue du lancement précédent, ou ouverte ici
@@ -128,6 +128,9 @@ pub fn register(cx: &mut App) {
     fallback::install(cx);
     switch::install(cx);
     dev::register(cx);
+    // L'ouverture attend que l'on sache si la question se pose ; les fenêtres du démarrage, qu'elle soit arrivée.
+    first_screen::doubt_while(launch::pending);
+    first_screen::on_landed(offer::reconsider);
     route::register_with(cx, PATH, Chrome::Bare, |route, _, window, cx| {
         let entry = match route.query_value("from") {
             Some("launch") => entry::Entry::Mirror,

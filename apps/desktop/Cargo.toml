@@ -127,5 +127,6 @@ codegen-units = 16
 # découpe en couches — la page, puis le vrai `NSGlassEffectView`, puis son contenu ; la plateforme Linux
 # de GPUI, retouchée pour X11 (la taille minimale à l'échelle de l'écran). Tout : `vendor/README.md`.
 [patch.crates-io]
+gpui-pre = { path = "vendor/gpui-pre" }
 gpui-pre-apple = { path = "vendor/gpui-pre-apple" }
 gpui-pre-linux = { path = "vendor/gpui-pre-linux" }

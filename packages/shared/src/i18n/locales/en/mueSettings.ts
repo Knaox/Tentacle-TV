@@ -32,8 +32,8 @@ export default {
     },
     bootIntro: {
       label: "Opening animation",
-      description: "The curtains of color at launch. Any gesture skips them.",
-      keywords: "opening, launch, startup, curtain, animation, intro",
+      description: "The logo comes to life at launch, then opens onto your first screen. Any gesture cuts it short.",
+      keywords: "opening, launch, startup, octopus, logo, animation, intro",
     },
     cardOpen: {
       label: "Open the card",

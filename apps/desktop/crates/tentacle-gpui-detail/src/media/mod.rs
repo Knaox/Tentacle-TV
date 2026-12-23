@@ -114,7 +114,7 @@ impl MediaPage {
         let wanted = item_id.clone();
         // L'origine de l'ouverture : la carte cliquée a dit d'où part son visuel.
         let flight = flight::Flight::take(cx, &item_id);
-        page::claim_bleed(cx); // son image passe sous la colonne
+        page::claim_dark_scene(cx); // son image passe sous la colonne, et reste sombre en clair (`stage`)
         Self {
             view: Resource::cached(
                 cx,

@@ -22,6 +22,9 @@ impl Render for Tip {
         let p = theme::palette();
         // `.ui-tip` : 6 × 9, rayon md, `--surface-4`, `--elev-2`, 12 / 500, interligne 1,3.
         let long = self.0.chars().count() > WRAP_AFTER;
+        if self.0.is_empty() {
+            return div();
+        }
         div()
             .when(long, |tip| tip.w(px(MAX_WIDTH)))
             .px(px(9.0))

@@ -37,6 +37,7 @@ mod surfaces;
 mod switch;
 mod text_area;
 mod title;
+mod title_lines;
 pub mod toast;
 mod tooltip;
 pub mod tracked;

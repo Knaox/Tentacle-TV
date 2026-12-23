@@ -1,4 +1,4 @@
-# L'ouverture du démarrage (Apple TV, Android TV, mobile, iPad)
+# L'ouverture du démarrage (Apple TV, Android TV, mobile, iPad, bureau)
 
 > Le logo s'assemble pendant que l'app charge, appuie sur lecture (« ta »),
 > son écran s'allume (« dum ») — et cet écran EST l'accueil, déjà prêt —, puis
@@ -282,6 +282,33 @@ L'audio de l'émulateur ne suit pas le temps réel : n'y juger que l'image.
 - **La racine attend la décision** (quelques millisecondes) avant de se dire
   prête : la navigation n'est jamais montée hors de l'écran du poulpe.
 
+## Bureau (2026-12-23)
+
+- **La même ouverture**, dans `apps/desktop/crates/tentacle-gpui-shell/src/opening/` : macOS, Windows et Linux, à chaque
+  lancement, une fois par processus. Jamais avec le mouvement réduit (l'encre se fond dans l'app, 240 ms), ni réglage
+  « Animation d'ouverture » coupé (`tentacle_boot_intro`, la clé du mobile), ni dans Octave, ni au retour d'une mise à
+  jour. Un clic ou une touche presse le pas : le reste passe en 0,3 s, sans saut.
+- **La chorégraphie n'est pas portée, elle est lue** : `apps/desktop/tools/gen-opening.mjs` échantillonne ce dossier-ci
+  (`sampleIntro`, `sampleIntroHold`), prend le dessin de `brand/` et écrit `opening/score.rs`. À rejouer après tout
+  changement de `packages/shared/src/brandIntro/` ou du logo ; `--check` refuse un fichier périmé. Seul ce qui dépend de
+  la fenêtre est calculé en Rust (`opening/camera.rs`), tenu par des cas de parité écrits par le même script.
+- **L'app dans l'écran** : GPUI n'a pas de transformation d'arbre. Son cœur, retouché (`apps/desktop/vendor/gpui-pre`,
+  `Window::set_scene_zoom`), multiplie les primitives de la scène à leur entrée : bornes, découpes, rayons, sommets. Les
+  textures restent celles de l'échelle 1. Aucun rendu ni nuanceur n'est touché : le même code sert les trois systèmes. Les
+  menus et les avis sont dans l'écran aussi ; le verre natif, posé par-dessus la fenêtre, attend l'arrivée
+  (`glass::hold`).
+- **Le poulpe est vectoriel** (des triangles, une fois ; une transformation par image) : ni raster, ni plaque de relais.
+- **Un écart voulu** : l'app remplit sa fenêtre allumée bord à bord. Sur le mobile une bande de 8 % à la couleur du fond
+  l'entoure, invisible ; ici une image va jusqu'au bord de la page, la bande se lisait comme un second cadre. Les coins
+  de la fenêtre allumée se redressent pendant la plongée.
+- **Le premier écran** (`opening/arrival.rs`, le jumeau de `mobileBootArrival`) : la session relue, « Qui regarde ? » ne
+  pouvant plus s'imposer, le serveur ayant répondu ou non, et la page montrée d'un bloc (`first_screen::report_ready` du
+  kit : l'accueil, « Qui regarde ? »). Un serveur muet : le poulpe attend sur son bouton, puis entre dans l'app hors
+  ligne. Le code PIN conseillé, l'invitation, les nouveautés et la photo attendent l'arrivée, comme sur le mobile.
+- **Pas de son** pour l'instant ; l'horloge dit l'heure exacte de l'appui 200 ms d'avance (`Clock::press_at`).
+- **Bancs** : `TENTACLE_OPENING=1` (à sa vitesse), `=8` (huit fois plus lente), `=@1160,1600` (figée ; une touche mène au
+  suivant, puis la joue). Le bilan des images est au journal (`[ouverture]`, niveau `info`).
+
 ## Vérifier
 
 - Banc UI : scènes `ouverture/*` (l'horloge figée à chaque étape, l'accueil du
@@ -310,8 +337,8 @@ et plongée, ≈ 2 s après que l'accueil est prêt.
 
 - Android TV : la fluidité de la plongée mesurée sur la Shield (le mode de
   mesure `debug.tentacle.perf`), et sur un appareil Lite.
-- Le web, le bureau : le même pur et la même partition (plan :
-  `docs/OUVERTURE-SON-PLAN.md` du dossier principal).
+- Le web : le même pur et la même partition (plan :
+  `docs/OUVERTURE-SON-PLAN.md` du dossier principal). Le bureau : le son, à trancher.
 - Mobile : essais iPhone et iPad (portrait, paysage, encoche), Android (coins
   arrondis de la découpe en nouvelle architecture, avance de la sortie),
   ressenti du poulpe à l'écran de téléphone (étirement des bras) — non vus à

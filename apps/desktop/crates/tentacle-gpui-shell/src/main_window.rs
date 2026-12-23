@@ -23,10 +23,9 @@ fn background_corner(port: Option<u16>) -> (f32, f32) {
 }
 
 /// Banc : `TENTACLE_BENCH_RATE=full` — la fenêtre d'arrière-plan à la cadence de l'écran, comme celle de
-/// l'utilisateur au premier plan. D'office GPUI bride une fenêtre inactive à 30 images par seconde.
-fn bench_rate() -> Option<Option<std::time::Duration>> {
-    let full = cfg!(feature = "bench") && std::env::var("TENTACLE_BENCH_RATE").as_deref() == Ok("full");
-    full.then_some(None)
+/// l'utilisateur au premier plan.
+fn bench_full_rate() -> bool {
+    cfg!(feature = "bench") && std::env::var("TENTACLE_BENCH_RATE").as_deref() == Ok("full")
 }
 
 /// La fenêtre de l'app : 1440 × 900 (celle du banc CEF), bande de titre transparente, feux de macOS dans
@@ -65,6 +64,11 @@ pub(crate) fn open(launch: &Launch, cx: &mut App) {
             WindowKind::Normal
         },
         focus: !launch.background,
+        // Une fenêtre qui n'est pas active ne se dessine qu'à 30 images par seconde ; un banc qui filme l'ouverture, qui
+        // ne l'est jamais, garde la cadence de l'écran.
+        inactive_frame_interval: WindowOptions::default()
+            .inactive_frame_interval
+            .filter(|_| !crate::opening::on_a_bench() && !bench_full_rate()),
         window_min_size: Some(size(px(960.0), px(600.0))),
         // La couche de GPUI n'est pas opaque : la vidéo vit dans une vue SOUS elle et ne paraît que
         // là où rien n'est peint (`Chrome::Stage`). Le lecteur remet la NSWindow opaque lui-même
@@ -79,7 +83,6 @@ pub(crate) fn open(launch: &Launch, cx: &mut App) {
             appears_transparent: cfg!(target_os = "macos"),
             traffic_light_position: Some(page_layers::lights_at(route::chrome(cx))),
         }),
-        inactive_frame_interval: bench_rate().unwrap_or(WindowOptions::default().inactive_frame_interval),
         app_id: Some("tentacle-tv".into()), // Linux : relie la fenêtre à son `.desktop` (celui de CEF).
         icon: platform::window_icon(),      // X11 : `_NET_WM_ICON` (les gestionnaires sans `.desktop`).
         ..Default::default()
