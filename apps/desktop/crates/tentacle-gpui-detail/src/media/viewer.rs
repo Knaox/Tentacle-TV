@@ -11,7 +11,7 @@ use gpui::{
 use tentacle_client::FicheView;
 use tentacle_gpui_kit::images::ImageBox;
 use tentacle_gpui_kit::theme::{self, ThemeMode};
-use tentacle_gpui_kit::{Icon, i18n, icon, t};
+use tentacle_gpui_kit::{Icon, i18n, icon, page, t};
 
 use super::MediaPage;
 use super::stage::on_media;
@@ -114,7 +114,7 @@ pub fn overlay(page: &MediaPage, view: &FicheView, window: &Window, cx: &mut Con
     let count = view.gallery.len();
     let current = view.gallery.get(viewer.index.min(count.checked_sub(1)?))?;
     let p = theme::palette_of(ThemeMode::Dark);
-    let window_size = window.viewport_size();
+    let window_size = gpui::size(page::width(window), page::height(window));
     // L'image tient dans ce qui reste (`px-20`, l'en-tête, la pellicule).
     let room_w = f32::from(window_size.width) - 160.0;
     let room_h = f32::from(window_size.height) - 76.0 - if count > 1 { 92.0 } else { 20.0 };
@@ -249,44 +249,38 @@ pub fn overlay(page: &MediaPage, view: &FicheView, window: &Window, cx: &mut Con
     let (serial, closing) = (viewer.serial, viewer.closing);
     Some(
         // `fixed inset-0` : la visionneuse couvre aussi la bande de titre, au-dessus de la page.
-        div()
-            .absolute()
-            .top(-theme::BAND_HEIGHT)
-            .left_0()
-            .w_full()
-            .h(window_size.height)
-            .child(
-                div()
-                    .id(("detail-viewer", serial))
-                    .track_focus(&viewer.focus)
-                    .occlude()
-                    .size_full()
-                    .flex()
-                    .flex_col()
-                    // `background: rgba(11, 11, 12, 0.96)` (le style en ligne de la référence).
-                    .bg(theme::hex_alpha(0x0B0B0C, 0.96))
-                    .text_color(p.on_media_primary)
-                    .on_key_down(cx.listener(move |page, event: &KeyDownEvent, _, cx| {
-                        match event.keystroke.key.as_str() {
-                            "escape" => page.close_viewer(cx),
-                            "left" => page.step_viewer(-1, (count, true), cx),
-                            "right" => page.step_viewer(1, (count, true), cx),
-                            _ => return,
-                        }
-                        cx.stop_propagation();
-                    }))
-                    .child(header)
-                    .child(stage)
-                    .children(strip)
-                    .with_animation(
-                        SharedString::from(format!("detail-viewer-{serial}-{closing}")),
-                        if closing {
-                            Animation::new(EXIT)
-                        } else {
-                            Animation::new(theme::DURATION_BASE).with_easing(theme::ease_out())
-                        },
-                        move |viewer, t| viewer.opacity(if closing { 1.0 - t } else { t }),
-                    ),
-            ),
+        div().absolute().top_0().left_0().w_full().h(window_size.height).child(
+            div()
+                .id(("detail-viewer", serial))
+                .track_focus(&viewer.focus)
+                .occlude()
+                .size_full()
+                .flex()
+                .flex_col()
+                // `background: rgba(11, 11, 12, 0.96)` (le style en ligne de la référence).
+                .bg(theme::hex_alpha(0x0B0B0C, 0.96))
+                .text_color(p.on_media_primary)
+                .on_key_down(cx.listener(move |page, event: &KeyDownEvent, _, cx| {
+                    match event.keystroke.key.as_str() {
+                        "escape" => page.close_viewer(cx),
+                        "left" => page.step_viewer(-1, (count, true), cx),
+                        "right" => page.step_viewer(1, (count, true), cx),
+                        _ => return,
+                    }
+                    cx.stop_propagation();
+                }))
+                .child(header)
+                .child(stage)
+                .children(strip)
+                .with_animation(
+                    SharedString::from(format!("detail-viewer-{serial}-{closing}")),
+                    if closing {
+                        Animation::new(EXIT)
+                    } else {
+                        Animation::new(theme::DURATION_BASE).with_easing(theme::ease_out())
+                    },
+                    move |viewer, t| viewer.opacity(if closing { 1.0 - t } else { t }),
+                ),
+        ),
     )
 }

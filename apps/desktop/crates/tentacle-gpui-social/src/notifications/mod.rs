@@ -73,6 +73,7 @@ pub(crate) fn close(cx: &mut App) {
     if let Some(bell) = cx.try_global::<BellHandle>().map(|handle| handle.0.clone()) {
         bell.update(cx, |bell, cx| {
             if bell.open {
+                tentacle_gpui_kit::comeback::escape_spent();
                 bell.close(cx);
             }
         });

@@ -183,6 +183,8 @@ impl Render for PersonPage {
             Loadable::Ready(person) => {
                 let person = person.clone();
                 self.ensure_liked(&person.name, cx);
+                // Le nom que le bouton de retour dira d'elle.
+                tentacle_gpui_kit::comeback::name(person.name.clone(), cx);
                 let veil = decor::veil_image(&mut self.veil, window, cx);
                 div()
                     .child(hero::hero(self, &person, veil, window, cx))

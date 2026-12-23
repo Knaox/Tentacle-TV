@@ -5,7 +5,7 @@
 use gpui::{AnyElement, Context, Div, IntoElement, Render, Window, div, prelude::*, px};
 use tentacle_client::{ViewDocument, ViewNode};
 use tentacle_gpui_kit::cards::markers::ON_MEDIA_PILL;
-use tentacle_gpui_kit::components::{Button, ButtonVariant, IconButton, back_button, modal, skeleton};
+use tentacle_gpui_kit::components::{Button, ButtonVariant, IconButton, modal, round_back, skeleton};
 use tentacle_gpui_kit::theme::{self, FONT_DISPLAY, TextScaleExt, WEIGHT_EXTRABOLD};
 use tentacle_gpui_kit::{Icon, bench, icon, t};
 
@@ -101,7 +101,7 @@ impl Pane {
         }
         let mut row = div().w_full().flex().items_start().gap(px(12.0));
         if self.kind == PaneKind::Stacked {
-            row = row.child(back_button("ext-back", false).on_click(cx.listener(|pane, _, _, cx| pane.close(cx))));
+            row = row.child(round_back("ext-back", false).on_click(cx.listener(|pane, _, _, cx| pane.close(cx))));
         }
         row = row.child(words);
         if !doc.toolbar.is_empty() {
@@ -153,7 +153,7 @@ impl Pane {
                     .absolute()
                     .top(px(16.0))
                     .left(px(16.0))
-                    .child(back_button("ext-back", true).on_click(cx.listener(|pane, _, _, cx| pane.close(cx))))
+                    .child(round_back("ext-back", true).on_click(cx.listener(|pane, _, _, cx| pane.close(cx))))
                     .into_any_element(),
             );
         }

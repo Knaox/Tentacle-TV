@@ -213,7 +213,7 @@ pub(super) fn ready_pill(cx: &mut Context<RecoPage>) -> Div {
 /// L'écran entier (la pilule est posée par la page, par-dessus son défilement).
 pub(super) fn screen(page: &RecoPage, view: &RecoPageView, window: &Window, cx: &mut Context<RecoPage>) -> AnyElement {
     let page_width = f32::from(rail::page_width(window)) - 2.0 * f32::from(theme::ROW_GUTTER_DESKTOP);
-    let count = columns(f32::from(window.viewport_size().width));
+    let count = columns(f32::from(tentacle_gpui_kit::page::width(window)));
     let width = (page_width - GAP_X * (count as f32 - 1.0)) / count as f32;
     let progress = page.cold.progress(view.signal_count);
     let grid: AnyElement =

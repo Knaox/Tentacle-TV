@@ -63,7 +63,7 @@ pub fn render(bell: &Bell, row: &NotificationRow, cx: &mut Context<Bell>) -> Any
 /// L'icône de la ligne : 36 de côté, rayon 12, au ton de l'état (sinon l'encre tertiaire).
 fn glyph(row: &NotificationRow) -> Div {
     let p = theme::palette();
-    let (ink, fill) = tone_colors(row.visual.tone.unwrap_or("neutral"), p);
+    let (ink, fill) = tone_colors(row.visual.tone.unwrap_or("neutral"), &p);
     div()
         .mt(px(2.0))
         .size(px(36.0))
@@ -115,7 +115,7 @@ fn text(row: &NotificationRow) -> Div {
         .items_center()
         .gap(px(8.0))
         .when_some(row.state.as_ref(), |meta, state| {
-            let (ink, fill) = tone_colors(state.tone, p);
+            let (ink, fill) = tone_colors(state.tone, &p);
             meta.child(
                 div()
                     .flex_none()

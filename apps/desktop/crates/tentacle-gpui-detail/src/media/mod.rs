@@ -43,7 +43,7 @@ mod viewer;
 use gpui::{Context, IntoElement, Render, ScrollHandle, Subscription, Window, div, prelude::*};
 use tentacle_client::FicheView;
 use tentacle_gpui_kit::engine::{Loadable, QueryKey, Resource};
-use tentacle_gpui_kit::{page, paint::ambient, paint::glow::GlowCache, session};
+use tentacle_gpui_kit::{page, paint::ambient, paint::glow::GlowCache, session, theme::film};
 
 use crate::ask;
 use crate::paint::{art::Art, scrim::ScrimCache};
@@ -135,7 +135,7 @@ impl MediaPage {
         let wanted = item_id.clone();
         // L'origine de l'ouverture : la carte cliquée a dit d'où part son visuel.
         let flight = flight::Flight::take(cx, &item_id);
-        ambient::tint_page(None, cx); // son fond d'ambiance (`GlassAmbient`), peint par la coquille
+        ambient::set_backdrop(ambient::Backdrop::Ours, cx); // ses lumières, peintes par la coquille
         // Les textures calculées de la scène (voiles, lueur) quittent l'atlas avec la page.
         cx.on_release(|page, cx| {
             page.scrim.release(cx);
@@ -237,6 +237,9 @@ impl Render for MediaPage {
                 self.ensure_together(cx);
                 self.ensure_kept(&view, cx);
                 self.ensure_deletion(&view, cx);
+                // Les couleurs de son film, sans attendre son image ; le nom que le retour dira d'elle.
+                film::show(view.halo_url.as_deref(), cx);
+                tentacle_gpui_kit::comeback::name(view.name.clone(), cx);
                 let art = StageArt::fetch(&view, window, cx);
                 let holding = self.arrival.holding(art.settled(), window);
                 // La porte d'arrivée (`arrival.rs`) ; les sections viennent une fois la fiche montrée.
@@ -259,7 +262,6 @@ impl Render for MediaPage {
                         .image()
                         .filter(|_| !geometry.light)
                         .and_then(|halo| self.glow.get(halo, geometry.width, geometry.glow_height(), window, cx));
-                    ambient::tint_page(art.halo.image(), cx);
                     let cascade = self.arrival.cascade();
                     // Le vol de l'affiche : il part quand la fiche se montre, et s'oublie une fois retiré.
                     let target = poster::target(&view, &geometry);

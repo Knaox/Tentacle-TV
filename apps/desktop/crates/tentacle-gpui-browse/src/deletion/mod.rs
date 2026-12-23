@@ -157,6 +157,7 @@ pub(crate) trait DeletionOps: DeletionHost {
         // Échap quitte, sauf quand une modale (la confirmation) l'attend ; la touche s'écoute en amont.
         let escape = App::intercept_keystrokes(cx, move |event, _, cx| {
             if event.keystroke.key == "escape" && !modal::is_open(cx) {
+                tentacle_gpui_kit::comeback::escape_spent();
                 let _ = page.update(cx, |page, cx| page.exit_deletion(cx));
             }
         });

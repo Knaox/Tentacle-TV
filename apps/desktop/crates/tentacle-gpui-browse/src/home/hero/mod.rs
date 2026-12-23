@@ -287,7 +287,7 @@ impl Render for HeroBanner {
         )
         .absolute()
         .size_0();
-        let content = self.content(f32::from(window.viewport_size().width), window, cx);
+        let content = self.content(f32::from(tentacle_gpui_kit::page::width(window)), window, cx);
         let stage = self.stage.clone();
         stage::section(stage.read(cx), frame, content, window)
             .child(watcher)

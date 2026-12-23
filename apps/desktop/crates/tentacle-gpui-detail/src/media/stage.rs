@@ -104,6 +104,8 @@ fn corners(geometry: &Geometry, open: Option<OpenImages>) -> Div {
         .line_height(px(14.0))
         .child(icon(Icon::ArrowLeft, px(18.0), p.on_media_primary))
         .child(i18n::tr("common:back"))
+        // La coquille porte le retour (« ← Films ») : celui de la fiche ne reste que sans historique.
+        .when(tentacle_gpui_kit::comeback::button_shown(), |back| back.hidden())
         // Il revient d'où l'on vient ; ouverte par un lien (rien derrière), la fiche mène à l'accueil.
         .on_click(|_, _, cx| {
             if !route::back(cx) {
@@ -113,6 +115,7 @@ fn corners(geometry: &Geometry, open: Option<OpenImages>) -> Div {
     let view_images = open.map(|open| {
         on_media("detail.images", 40.0)
             .w(px(40.0))
+            .ml_auto() // toujours à droite, le Retour de la fiche fût-il tu
             .tooltip(tip(i18n::tr("media:detailViewImages")))
             .child(icon(Icon::CornersOut, px(20.0), p.on_media_primary))
             .on_click(move |event, window, cx| open(event, window, cx))
@@ -124,7 +127,6 @@ fn corners(geometry: &Geometry, open: Option<OpenImages>) -> Div {
         .right_0()
         .flex()
         .items_center()
-        .justify_between()
         .px(px(geometry.corner_inset))
         .pt(px(geometry.corner_inset))
         .child(back)

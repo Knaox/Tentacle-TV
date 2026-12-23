@@ -11,7 +11,7 @@ use tentacle_client::{SettingsHere, WideSettingsSearchHit};
 use tentacle_gpui_kit::components::{InputEvent, InputState, loading_state};
 use tentacle_gpui_kit::engine::{Loadable, QueryKey, Resource};
 use tentacle_gpui_kit::theme::{self, TextScale};
-use tentacle_gpui_kit::{Icon, i18n, icon, page, route, session, t};
+use tentacle_gpui_kit::{Icon, comeback, i18n, icon, page, route, session, t};
 
 use super::catalog::{facts, facts_key, here};
 use super::rail::{RailSection, rail};
@@ -20,7 +20,6 @@ use crate::text::tracked_title;
 
 const FRESH: std::time::Duration = std::time::Duration::from_secs(30);
 const RAIL_WIDTH: f32 = 240.0;
-const SCROLLBAR: f32 = page::SCROLLBAR_WIDTH; // la gouttière (à la coquille) : la page = la fenêtre moins 8
 const TITLE: TextScale = TextScale {
     size: px(30.0),
     line_height: px(34.5),
@@ -204,9 +203,9 @@ impl Render for SettingsPage {
                 Some(i18n::tr(&format!("settingsWeb:sections.{selected}.intro"))),
             )
         };
-        let viewport = window.viewport_size();
-        let frame = (viewport.width - px(SCROLLBAR)).min(px(1152.0));
-        let left = (viewport.width - px(SCROLLBAR) - frame) / 2.0 + px(32.0);
+        let width = page::width(window);
+        let frame = width.min(px(1152.0));
+        let left = (width - frame) / 2.0 + px(32.0);
         let top = theme::TOPNAV_HEIGHT + px(24.0);
         let content_width = frame - px(64.0) - px(RAIL_WIDTH) - px(24.0);
         let body = if searching {
@@ -229,7 +228,6 @@ impl Render for SettingsPage {
                     window,
                 )),
             ));
-        // `BackButton` : `.icon-btn.btn-soft` (40, `--fill-soft`, flèche de 20).
         let back = div()
             .id("settings.back")
             .relative()
@@ -243,8 +241,11 @@ impl Render for SettingsPage {
             .cursor_pointer()
             .hover(|style| style.bg(p.fill_strong))
             .child(icon(Icon::ArrowLeft, px(20.0), p.text_primary))
+            .when(comeback::button_shown() && self.typed(cx).is_empty(), |back| {
+                back.hidden()
+            })
             .on_click(cx.listener(move |page, _, window, cx| {
-                // Une recherche en cours : Retour la referme.
+                // Une recherche en cours : Retour la referme (le reste est au bouton de la coquille).
                 if !page.typed(cx).is_empty() {
                     page.query.update(cx, |state, cx| state.set_value("", window, cx));
                 } else if !route::back(cx) {
@@ -271,7 +272,6 @@ impl Render for SettingsPage {
                     .children(description.map(|description| {
                         div()
                             .mt(px(6.0))
-                            // `max-w-[60ch]` à 14 px.
                             .max_w(px(538.0))
                             .text_size(px(14.0))
                             .line_height(px(22.75))

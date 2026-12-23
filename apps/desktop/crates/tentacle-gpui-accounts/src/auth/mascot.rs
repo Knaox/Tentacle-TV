@@ -73,7 +73,7 @@ pub fn mascot(size: Pixels, cx: &mut App) -> Img {
         ThemeMode::Light => &mut mascots.light,
     };
     if slot.is_none() {
-        let svg = source().map(|source| themed_svg(&source, theme::palette_of(mode)));
+        let svg = source().map(|source| themed_svg(&source, &theme::palette_of(mode)));
         *slot = svg.map(|svg| Arc::new(Image::from_bytes(ImageFormat::Svg, svg.into_bytes())));
     }
     match slot.clone() {
@@ -93,8 +93,8 @@ mod tests {
     #[test]
     fn the_gradients_take_the_tokens_of_the_scheme() {
         let source = source().expect("le logo du kit");
-        let dark = themed_svg(&source, theme::palette_of(ThemeMode::Dark));
-        let light = themed_svg(&source, theme::palette_of(ThemeMode::Light));
+        let dark = themed_svg(&source, &theme::palette_of(ThemeMode::Dark));
+        let light = themed_svg(&source, &theme::palette_of(ThemeMode::Light));
         let tube = hex(theme::palette_of(ThemeMode::Dark).octopus_tube);
         assert!(dark.contains(&format!("<stop offset=\"0\" stop-color=\"{tube}\"")));
         // Le dessin ne change pas : seules des couleurs bougent.

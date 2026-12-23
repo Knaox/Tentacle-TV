@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use gpui::{AnyElement, App, Bounds, Corners, Pixels, RenderImage, Window, div, prelude::*, px};
 use tentacle_gpui_kit::cards::{self, DetailOrigin};
-use tentacle_gpui_kit::theme;
+use tentacle_gpui_kit::{page, theme};
 
 use crate::paint::art::{self, Art, Fit};
 
@@ -103,10 +103,11 @@ impl Flight {
             self.landed.get_or_insert_with(|| Instant::now() - LIFT);
             return None;
         };
-        // Le repère de la page commence sous le bandeau des feux.
+        // Le repère de la page commence à droite de la colonne.
+        let place = page::place();
         let from = [
-            f32::from(self.origin.bounds.origin.x),
-            f32::from(self.origin.bounds.origin.y) - f32::from(theme::BAND_HEIGHT),
+            f32::from(self.origin.bounds.origin.x - place.left),
+            f32::from(self.origin.bounds.origin.y - place.top),
             f32::from(self.origin.bounds.size.width),
             f32::from(self.origin.bounds.size.height),
         ];

@@ -11,34 +11,33 @@ use tentacle_gpui_kit::components::{self, ButtonVariant, skeleton};
 use tentacle_gpui_kit::engine::Loadable;
 use tentacle_gpui_kit::glass::{self, GlassSpec};
 use tentacle_gpui_kit::theme;
-use tentacle_gpui_kit::{Icon, bench, icon, t};
+use tentacle_gpui_kit::{Icon, bench, icon, page, t};
 
 use super::parts::{empty, tool};
 use super::{Bell, row};
 
 /// `w-[24rem]`.
 const WIDTH: f32 = 384.0;
-/// L'écart sous le bouton (`FloatingLayer`, `gap` par défaut).
+/// L'écart entre la colonne et le panneau.
 const GAP: f32 = 8.0;
-/// Le bord droit du panneau dépasse celui du bouton de 7,75 points (relevé de la référence).
-const OVERHANG: f32 = 7.75;
 
-pub fn render(bell: &mut Bell, window: &mut Window, cx: &mut Context<Bell>) -> AnyElement {
+pub fn render(bell: &mut Bell, _: &mut Window, cx: &mut Context<Bell>) -> AnyElement {
     let Some(anchor) = bell.anchor else {
         return div().into_any_element();
     };
     let p = theme::palette();
-    let top = anchor.bottom() + px(GAP);
+    // Au pied de la colonne : il s'ouvre à sa droite et monte, son bas à la hauteur de sa ligne.
+    let bottom = anchor.bottom();
     // Le calque borne le panneau à la fenêtre : seule la liste défile.
-    let max_height = (window.viewport_size().height - top - px(GAP)).max(px(160.0));
+    let max_height = (bottom - px(GAP)).max(px(160.0));
     // Une surface de VERRE du kit (CEF : `lg-menu lg-menu-wide`, rayon du verre 22 — `--lg-radius-lg`).
-    let content = glass::surface("notif.panel", GlassSpec::surface().radius(22.0))
+    let content = glass::surface("notif.panel", GlassSpec::surface().radius(24.0))
         .w(px(WIDTH))
         .max_h(max_height)
         .flex()
         .flex_col()
         .overflow_hidden()
-        .rounded(theme::RADIUS_XL)
+        .rounded(px(24.0))
         .bg(p.surface_dropdown)
         .shadow(theme::shadow_dropdown())
         .children(bench::probe("notif.panel"))
@@ -46,8 +45,8 @@ pub fn render(bell: &mut Bell, window: &mut Window, cx: &mut Context<Bell>) -> A
         .child(body(bell, cx));
     components::floating(
         "notif-panel",
-        Anchor::TopRight,
-        point(anchor.right() + px(OVERHANG), top),
+        Anchor::BottomLeft,
+        point(page::place().left + px(GAP), bottom),
         content,
         cx.listener(|bell, _, _, cx| {
             // La confirmation « Tout supprimer » est posée par-dessus : un clic dedans ne ferme rien.

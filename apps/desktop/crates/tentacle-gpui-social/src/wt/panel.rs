@@ -8,29 +8,27 @@ use gpui::{
 use tentacle_client::{WatchTogetherIntent, WtSessionView};
 use tentacle_gpui_kit::components::{self, Button, ButtonSize, ButtonVariant};
 use tentacle_gpui_kit::glass::{self, GlassSpec};
-use tentacle_gpui_kit::{Icon, bench, i18n, icon, t, theme};
+use tentacle_gpui_kit::{Icon, bench, i18n, icon, page, t, theme};
 
 use super::{Seat, rows};
 
 const WIDTH: f32 = 384.0;
 const GAP: f32 = 8.0;
-/// Le bord droit du panneau dépasse celui du bouton de 7,75 points (relevé de la référence, la
-/// cloche comme Watch Together : `FloatingLayer` aligne sur la capsule du groupe).
-const OVERHANG: f32 = 7.75;
 
-pub fn render(seat: &mut Seat, window: &mut Window, cx: &mut Context<Seat>) -> AnyElement {
+pub fn render(seat: &mut Seat, _: &mut Window, cx: &mut Context<Seat>) -> AnyElement {
     let Some(anchor) = seat.anchor else {
         return div().into_any_element();
     };
     let p = theme::palette();
-    let top = anchor.bottom() + px(GAP);
-    let max_height = (window.viewport_size().height - top - px(GAP)).max(px(160.0));
+    // Au pied de la colonne : il s'ouvre à sa droite et monte, son bas à la hauteur de sa ligne.
+    let bottom = anchor.bottom();
+    let max_height = (bottom - px(GAP)).max(px(160.0));
     // Une surface de VERRE du kit (CEF : `lg-menu lg-menu-wide`, rayon du verre 22 — `--lg-radius-lg`).
-    let mut content = glass::surface("wt-panel", GlassSpec::surface().radius(22.0))
+    let mut content = glass::surface("wt-panel", GlassSpec::surface().radius(24.0))
         .w(px(WIDTH))
         .max_h(max_height)
         .overflow_y_scroll()
-        .rounded(theme::RADIUS_XL)
+        .rounded(px(24.0))
         .bg(p.surface_dropdown)
         .shadow(theme::shadow_dropdown())
         .children(bench::probe("wt.panel"));
@@ -42,8 +40,8 @@ pub fn render(seat: &mut Seat, window: &mut Window, cx: &mut Context<Seat>) -> A
     }
     components::floating(
         "wt-panel-layer",
-        Anchor::TopRight,
-        point(anchor.right() + px(OVERHANG), top),
+        Anchor::BottomLeft,
+        point(page::place().left + px(GAP), bottom),
         content,
         cx.listener(|seat, _, _, cx| {
             if !components::modal::is_open(cx) {

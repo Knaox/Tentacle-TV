@@ -230,7 +230,7 @@ impl Render for ViewStack {
                 // 145 → 860 dans 900) ; ailleurs, dans la fenêtre (64 de marge).
                 let height = window.viewport_size().height;
                 let room = if route::chrome(cx) == route::Chrome::Shell {
-                    height - theme::BAND_HEIGHT - theme::TOPNAV_HEIGHT - px(80.0)
+                    height - theme::TOPNAV_HEIGHT - px(80.0)
                 } else {
                     height - px(64.0)
                 };

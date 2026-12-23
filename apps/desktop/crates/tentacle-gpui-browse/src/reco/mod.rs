@@ -189,7 +189,7 @@ impl RecoPage {
             .clone();
         self.stage_item(&item, cx);
         let frame = stage::frame_size(window);
-        let viewport_width = f32::from(window.viewport_size().width);
+        let viewport_width = f32::from(tentacle_gpui_kit::page::width(window));
         let page = cx.entity().downgrade();
         let dismiss_key = item.key.clone();
         let on_dismiss = move |cx: &mut gpui::App| {
@@ -292,7 +292,7 @@ impl Render for RecoPage {
             // La toute première visite : la forme de la page (`RecoPageSkeleton`).
             Loadable::Loading => states::page_skeleton(window),
             Loadable::Failed(refused) => div()
-                .min_h((window.viewport_size().height - theme::BAND_HEIGHT) * 0.6)
+                .min_h(tentacle_gpui_kit::page::height(window) * 0.6)
                 .child(components::error_state(i18n::tr("common:contentErrorTitle"), refused))
                 .into_any_element(),
             Loadable::Ready(served) => {

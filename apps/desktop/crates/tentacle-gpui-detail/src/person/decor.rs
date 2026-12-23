@@ -19,7 +19,7 @@ pub fn decor_height(window: &Window) -> f32 {
 /// 38 %, 30 % à 75 %, 55 % en haut) et une assise à gauche (70 % → rien à 60 %), à la couleur de
 /// la page — refait quand la fenêtre ou le thème changent.
 pub fn veil_image(cache: &mut ScrimCache, window: &mut Window, cx: &mut App) -> Option<Arc<RenderImage>> {
-    let width = f32::from(window.viewport_size().width) - tentacle_gpui_kit::page::SCROLLBAR_WIDTH;
+    let width = f32::from(tentacle_gpui_kit::page::width(window));
     let height = decor_height(window);
     let page = theme::palette().surface_0;
     let ink = move |alpha: f32| [page.r, page.g, page.b, alpha];
@@ -82,6 +82,8 @@ pub fn back_button() -> Stateful<Div> {
         .hover(|style| style.bg(p.fill_strong))
         .child(icon(Icon::ArrowLeft, px(18.0), p.text_primary))
         .child(i18n::tr("common:back"))
+        // La coquille porte le retour : celui-ci ne reste que sans historique.
+        .when(tentacle_gpui_kit::comeback::button_shown(), |back| back.hidden())
         .on_click(|_, _, cx| {
             if !route::back(cx) {
                 route::replace("/", cx);

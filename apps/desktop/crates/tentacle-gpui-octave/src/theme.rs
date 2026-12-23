@@ -19,7 +19,7 @@ use tentacle_gpui_kit::theme::{self, Palette, ThemeMode};
 #[derive(Clone, Copy)]
 pub struct OcPalette {
     /// La palette de Tentacle dessous (texte, remplissages, bordures…).
-    pub base: &'static Palette,
+    pub base: Palette,
     /// `--oc-ink` : la page.
     pub ink: Rgba,
     /// `--oc-ink-raised` : un panneau posé sur l'encre (la file, un îlot).
@@ -53,19 +53,17 @@ impl OcPalette {
         Self {
             base,
             ink: base.surface_0,
-            ink_raised: if light {
-                theme::hex(0xFBFAF8)
-            } else {
-                theme::hex(0x131315)
-            },
+            ink_raised: if light { base.surface_dropdown } else { base.surface_1 },
             ink_menu: base.surface_dropdown,
             hover: base.fill_subtle,
             selected: base.fill_soft,
             line: base.border_subtle,
             accent: base.accent,
             accent_soft: base.accent_soft,
-            // `rgba(19, 19, 21, .72)` en dur dans `octaveTokens.css` (`--oc-dock-bg`).
-            dock_bg: theme::hex_alpha(0x131315, dock_alpha),
+            dock_bg: Rgba {
+                a: dock_alpha,
+                ..base.surface_1
+            },
             dock_highlight: theme::hex_alpha(0xFFFFFF, 0.08),
         }
     }

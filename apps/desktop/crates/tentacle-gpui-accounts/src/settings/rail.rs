@@ -70,13 +70,7 @@ pub fn rail(
                     .when(!first, |label| label.mt(px(24.0)))
                     .mb(px(8.0))
                     .px(px(12.0))
-                    .child(tracked(
-                        section.group.to_uppercase().into(),
-                        GROUP_LABEL,
-                        px(0.55),
-                        ink.label,
-                        window,
-                    )),
+                    .child(tracked(section.group.clone(), GROUP_LABEL, px(0.55), ink.label, window)),
             );
             last_group = Some(section.group.clone());
             first = false;

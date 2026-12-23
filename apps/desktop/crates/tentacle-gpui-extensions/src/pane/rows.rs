@@ -40,14 +40,15 @@ impl RowPlaces {
     pub fn far_height(&self, key: &str, window: &Window) -> Option<f32> {
         let placed = *self.0.borrow().get(key)?;
         let view = window.viewport_size();
-        (placed.window_width == f32::from(view.width) && is_far(placed.top, placed.height, f32::from(view.height)))
-            .then_some(placed.height)
+        (placed.window_width == f32::from(tentacle_gpui_kit::page::width(window))
+            && is_far(placed.top, placed.height, f32::from(view.height)))
+        .then_some(placed.height)
     }
 
     /// La sonde à poser dans la ligne (ou sa cale), positionnée en absolu sur toute sa boîte.
     pub fn probe(&self, key: String, window: &Window) -> AnyElement {
         let places = self.0.clone();
-        let window_width = f32::from(window.viewport_size().width);
+        let window_width = f32::from(tentacle_gpui_kit::page::width(window));
         canvas(
             move |bounds, _, _| {
                 let placed = Placed {

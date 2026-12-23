@@ -32,6 +32,6 @@ impl Render for Ghost {
 /// La largeur d'une carte : la page (fenêtre moins le rail, ses marges, celles de l'écran) en
 /// quatre colonnes de 12 d'écart, moins leur marge intérieure.
 pub fn card_width(window: &Window, inset: Pixels) -> Pixels {
-    let page = window.viewport_size().width - inset;
+    let page = tentacle_gpui_kit::page::width(window) - inset;
     ((page - px(36.0)) / 4.0 - px(24.0)).max(px(160.0))
 }

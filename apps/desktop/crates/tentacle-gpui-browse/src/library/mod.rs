@@ -187,7 +187,7 @@ impl Render for LibraryPage {
             cx,
         );
         let width = f32::from(rail::page_width(window)) - 2.0 * GRID_GUTTER;
-        let columns = grid::columns(width, f32::from(window.viewport_size().width));
+        let columns = grid::columns(width, f32::from(tentacle_gpui_kit::page::width(window)));
         let card_width = grid::card_width(width, columns);
         let stride = grid::row_stride(card_width);
         for card in &self.cards {

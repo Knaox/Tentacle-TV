@@ -20,7 +20,9 @@ pub fn init(cx: &mut App) {
         if event.keystroke.key == "escape" {
             notifications::close(cx);
             wt::close(cx);
-            wt::affinity_escape(cx);
+            if wt::affinity_escape(cx) {
+                tentacle_gpui_kit::comeback::escape_spent();
+            }
         }
     })
     .detach();

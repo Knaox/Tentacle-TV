@@ -98,6 +98,7 @@ pub(crate) fn close(cx: &mut App) {
     if let Some(seat) = cx.try_global::<SeatHandle>().map(|handle| handle.0.clone()) {
         seat.update(cx, |seat, cx| {
             if seat.open {
+                tentacle_gpui_kit::comeback::escape_spent();
                 seat.close(cx);
             }
         });

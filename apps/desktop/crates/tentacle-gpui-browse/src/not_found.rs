@@ -44,7 +44,7 @@ pub fn not_found_body(window: &Window, cx: &mut gpui::App) -> AnyElement {
         .child(
             div()
                 .relative()
-                .min_h(window.viewport_size().height - theme::BAND_HEIGHT)
+                .min_h(tentacle_gpui_kit::page::height(window))
                 .flex()
                 .flex_col()
                 .items_center()

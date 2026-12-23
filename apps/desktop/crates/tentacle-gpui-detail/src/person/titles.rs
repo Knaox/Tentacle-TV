@@ -87,7 +87,7 @@ pub fn poster_card(card: &FicheCard, width: f32) -> Stateful<Div> {
 /// au moins que la largeur en prend (les titres hors bibliothèque, dessous, prennent la même).
 pub fn card_width(window: &Window) -> f32 {
     let gutter = f32::from(theme::ROW_GUTTER_DESKTOP);
-    let available = f32::from(window.viewport_size().width) - page::SCROLLBAR_WIDTH - 2.0 * gutter;
+    let available = f32::from(page::width(window)) - 2.0 * gutter;
     let columns = (((available + GAP_X) / (MIN_COLUMN + GAP_X)).floor() as usize).max(1);
     (available - GAP_X * (columns as f32 - 1.0)) / columns as f32
 }

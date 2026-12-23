@@ -131,7 +131,7 @@ impl Render for MetadataPage {
                 let trailers = data.trailers.as_ref().map(|view| self.trailers_card(view, cx));
                 // `grid items-start gap-6 xl:grid-cols-2` : deux colonnes dès 1 280 de large, et la
                 // carte des bandes-annonces sous la plus haute des deux premières.
-                if window.viewport_size().width >= px(1280.0) {
+                if tentacle_gpui_kit::page::width(window) >= px(1060.0) {
                     div()
                         .flex()
                         .flex_col()

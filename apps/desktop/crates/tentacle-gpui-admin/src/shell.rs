@@ -68,7 +68,7 @@ pub fn rail(sections: &[AdminSection], active: &str, window: &mut Window) -> Div
             block = block.child(
                 // `text-[11px] font-semibold uppercase tracking-wider` : 0,05 em, soit 0,55.
                 div().mb(px(8.0)).px(px(12.0)).child(tracked(
-                    i18n::tr(&format!("admin:{group}")).to_uppercase().into(),
+                    i18n::tr(&format!("admin:{group}")).into(),
                     GROUP_LABEL,
                     px(0.55),
                     ink.label,

@@ -101,7 +101,7 @@ pub fn full_screen(view: &RecoPageView, window: &Window) -> Option<AnyElement> {
     let p = theme::palette();
     let frame = || {
         div()
-            .min_h((window.viewport_size().height - theme::BAND_HEIGHT) * 0.6)
+            .min_h(tentacle_gpui_kit::page::height(window) * 0.6)
             .flex()
             .flex_col()
             .justify_center()

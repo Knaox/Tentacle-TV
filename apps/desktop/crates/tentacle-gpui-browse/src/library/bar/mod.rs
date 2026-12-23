@@ -124,8 +124,8 @@ impl BrowseBar {
         // Échap ferme le panneau ouvert d'une pastille : il n'a pas le focus, la touche s'écoute en amont.
         let bar = cx.entity().downgrade();
         subscriptions.push(App::intercept_keystrokes(cx, move |event, _, cx| {
-            if event.keystroke.key == "escape" {
-                let _ = bar.update(cx, |bar, cx| bar.open_menu.take().inspect(|_| cx.notify()));
+            if event.keystroke.key == "escape" && bar.update(cx, Self::dismiss_menu).unwrap_or(false) {
+                tentacle_gpui_kit::comeback::escape_spent();
             }
         }));
         Self {

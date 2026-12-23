@@ -81,7 +81,7 @@ pub fn head(title: impl Into<SharedString>, close: Stateful<Div>) -> Div {
 /// La palette du CONTENU des menus du lecteur. Sous le verre allumé, le panneau est un verre SOMBRE
 /// à encre claire, en thème clair comme en sombre (`clair-verre/etat-panneau-parametres.png`) ;
 /// sans verre, celle du thème. La seule porte (`panel.rs`, `episodes.rs`).
-pub fn menu_palette() -> &'static theme::Palette {
+pub fn menu_palette() -> theme::Palette {
     if glass_on() {
         theme::palette_of(theme::ThemeMode::Dark)
     } else {

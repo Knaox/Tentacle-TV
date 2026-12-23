@@ -87,7 +87,7 @@ pub fn hero(
     cx: &mut Context<PersonPage>,
 ) -> Div {
     let p = theme::palette();
-    let viewport = window.viewport_size();
+    let viewport = gpui::size(tentacle_gpui_kit::page::width(window), window.viewport_size().height);
     let decor = Art::fetch(person.backdrop_url.as_deref(), window, cx);
     let decor_image = decor.image().zip(person.backdrop_url.clone()).map(|(image, url)| {
         // `object-cover opacity-60`.

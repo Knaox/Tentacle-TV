@@ -20,7 +20,7 @@ pub fn card_width(window: &Window, tmdb: bool) -> f32 {
     let chrome = if tmdb { 384.0 } else { 480.0 };
     (((height - chrome) * 2.0 / 3.0)
         .min(352.0)
-        .min(f32::from(viewport.width) * 0.86))
+        .min(f32::from(tentacle_gpui_kit::page::width(window)) * 0.86))
     .max(208.0)
 }
 

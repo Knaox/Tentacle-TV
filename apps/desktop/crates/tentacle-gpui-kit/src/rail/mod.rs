@@ -30,14 +30,9 @@ use scroll::{Glide, ScrollSide, resting_range, scroll_edges, scroll_step};
 
 pub use parts::{row_header, row_header_animated, row_skeleton};
 
-/// La barre de défilement de la page (`::-webkit-scrollbar { width: 8px }`) : la référence la
-/// RÉSERVE à droite — sa page fait la fenêtre moins ces 8 points, et c'est sur cette largeur que
-/// les cartes se calent (six affiches de 210 dans une fenêtre de 1440).
-pub const PAGE_SCROLLBAR: Pixels = px(8.0);
-
-/// La largeur de la PAGE dans cette fenêtre (la fenêtre moins sa barre de défilement).
+/// La largeur de la PAGE (`page::width` : la fenêtre moins la colonne et la barre de défilement).
 pub fn page_width(window: &Window) -> Pixels {
-    window.viewport_size().width - PAGE_SCROLLBAR
+    crate::page::width(window)
 }
 
 pub struct Rail {

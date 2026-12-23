@@ -58,6 +58,11 @@ impl BrowseBar {
         })
     }
 
+    /// Referme le panneau ouvert ; y en avait-il un ?
+    pub(super) fn dismiss_menu(&mut self, cx: &mut Context<Self>) -> bool {
+        self.open_menu.take().inspect(|_| cx.notify()).is_some()
+    }
+
     pub(super) fn close_menu(
         cx: &mut Context<Self>,
     ) -> impl Fn(&MouseDownEvent, &mut gpui::Window, &mut gpui::App) + 'static {

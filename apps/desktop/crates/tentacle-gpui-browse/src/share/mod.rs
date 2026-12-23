@@ -141,7 +141,7 @@ impl SharePage {
 impl Render for SharePage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = theme::palette();
-        let width = f32::from(window.viewport_size().width) - 2.0 * GUTTER;
+        let width = f32::from(tentacle_gpui_kit::page::width(window)) - 2.0 * GUTTER;
         let (body, bar) = match self.view.state() {
             Loadable::Loading => (states::skeleton(width).into_any_element(), None),
             Loadable::Failed(refused) => {

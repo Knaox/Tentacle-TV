@@ -143,7 +143,7 @@ fn render(window: &mut Window, cx: &mut App) -> Option<AnyElement> {
         .left_0()
         .right_0()
         .bottom_0()
-        .top(theme::BAND_HEIGHT)
+        .top_0()
         .bg(p.surface_0)
         .flex()
         .items_center()

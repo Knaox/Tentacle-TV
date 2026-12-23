@@ -116,7 +116,7 @@ pub struct Stage<'a> {
     pub steps: &'static [u32],
     pub reduced: bool,
     pub media: &'a WhatsNewSceneMedia,
-    pub palette: &'static Palette,
+    pub palette: Palette,
 }
 
 impl Stage<'_> {
@@ -167,7 +167,7 @@ impl Stage<'_> {
     }
 
     /// La même scène, dessinée dans une autre palette (le thème clair ET le sombre côte à côte).
-    pub fn with_palette(&self, palette: &'static Palette) -> Stage<'_> {
+    pub fn with_palette(&self, palette: Palette) -> Stage<'_> {
         Stage {
             scale: self.scale,
             tick: self.tick,

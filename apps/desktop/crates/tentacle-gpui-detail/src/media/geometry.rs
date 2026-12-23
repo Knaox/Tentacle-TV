@@ -39,8 +39,8 @@ pub struct Geometry {
 impl Geometry {
     pub fn of(window: &Window) -> Self {
         let viewport = window.viewport_size();
-        // La page s'arrête à la gouttière de la barre de défilement (8 points, comme la référence).
-        let width = f32::from(viewport.width) - page::SCROLLBAR_WIDTH;
+        // La place de la page : à droite de la colonne, moins la gouttière de défilement.
+        let width = f32::from(page::width(window));
         let stage_min_height = f32::from(viewport.height).max(STAGE_FLOOR);
         let light = theme::mode() == ThemeMode::Light;
         let (sm, md, xl) = (width >= 640.0, width >= 768.0, width >= 1280.0);

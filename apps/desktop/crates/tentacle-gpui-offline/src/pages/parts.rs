@@ -217,6 +217,8 @@ pub fn back_button() -> impl IntoElement {
         .cursor_pointer()
         .hover(move |style| style.bg(p.fill_strong))
         .child(icon(Icon::ArrowLeft, px(20.0), p.text_primary))
+        // La coquille porte le retour : celui-ci ne reste que sans historique.
+        .when(tentacle_gpui_kit::comeback::button_shown(), |back| back.hidden())
         .on_click(|_, _, cx| {
             if !route::back(cx) {
                 route::replace("/", cx);

@@ -18,13 +18,13 @@ pub fn init(cx: &mut gpui::App) {
     // D-7 : les cartes préparent la fiche au survol tenu (`prefetch_on_hold` du kit) — elle se déclare.
     tentacle_gpui_kit::arrival::set_detail_prefetch(cx, prefetch);
     // La fiche est une page PLEINE du web (hors `AppLayout` : ni barre du haut, son propre Retour).
-    route::register_with(cx, "/media/:itemId", Chrome::Bare, |route, params, window, cx| {
+    route::register_with(cx, "/media/:itemId", Chrome::Shell, |route, params, window, cx| {
         let item_id = params.get("itemId").cloned().unwrap_or_default();
         let season = route.query_value(media::SEASON_PARAM).map(str::to_owned);
         cx.new(|cx| media::MediaPage::new(item_id, season, window, cx)).into()
     });
     // La page d'une personne : pleine fenêtre elle aussi, son propre Retour.
-    route::register_with(cx, "/person/:personId", Chrome::Bare, |route, params, _, cx| {
+    route::register_with(cx, "/person/:personId", Chrome::Shell, |route, params, _, cx| {
         let person_id = params.get("personId").cloned().unwrap_or_default();
         let role = route.query_value("role").map(str::to_owned);
         cx.new(|cx| person::PersonPage::new(person_id, role, cx)).into()

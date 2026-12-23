@@ -158,7 +158,7 @@ impl Render for BrowsePage {
             }
         });
         let width = f32::from(rail::page_width(window)) - 96.0;
-        let columns = grid::columns(width, f32::from(window.viewport_size().width));
+        let columns = grid::columns(width, f32::from(tentacle_gpui_kit::page::width(window)));
         let card_width = grid::card_width(width, columns);
         let body = match self.found.state() {
             Loadable::Loading => div()
