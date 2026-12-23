@@ -9,8 +9,8 @@
 //! (`tools/font_instances.py`). Sous-ensemble latin seul (comme le web pour
 //! un texte français) ; un autre script retombe sur la police du système.
 //!
-//! Écart connu : GPUI n'a pas d'interlettrage — les `letter-spacing` négatifs
-//! des titres (−0,01 à −0,035 em) ne sont pas rendus.
+//! Les titres de la « Mue » : `titles.rs`. GPUI n'a pas d'interlettrage — la maquette n'en
+//! emploie pas ; ceux du web (`tracking_em`) ne sont pas rendus.
 
 use gpui::{FontWeight, Pixels, Rems, Styled, px};
 
@@ -18,6 +18,9 @@ use gpui::{FontWeight, Pixels, Rems, Styled, px};
 pub const FONT_TEXT: &str = "Figtree";
 /// La famille des TITRES (`--font-display`).
 pub const FONT_DISPLAY: &str = "Bricolage Grotesque";
+/// La famille des TITRES de la « Mue » : la Bricolage en largeur 75, la condensée des affiches de
+/// cinéma (graisses 700 et 800). Le NOM de l'app et les chiffres d'un pavé restent en `FONT_DISPLAY`.
+pub const FONT_TITLE: &str = "Bricolage Condensed";
 /// Ancien nom du socle : la famille par défaut de l'application.
 pub const FONT_FAMILY: &str = FONT_TEXT;
 /// La famille à chasse fixe (`font-mono` de Tailwind : `ui-monospace, SFMono-Regular, Menlo, Monaco,
@@ -63,6 +66,15 @@ const fn plain(size: f32, line_height: f32) -> TextScale {
     }
 }
 
+/// `.h4` : le titre d'un panneau, d'une carte — la police du texte, grasse.
+pub const H4: TextScale = TextScale {
+    size: px(16.0),
+    line_height: px(21.6),
+    weight: Some(WEIGHT_650),
+    display: false,
+    tracking_em: 0.0,
+};
+
 /// Les titres du preset : interligne RELATIF au corps.
 const fn display(size: f32, leading: f32, weight: f32, tracking_em: f32) -> TextScale {
     TextScale {
@@ -87,13 +99,14 @@ pub const TEXT_5XL: TextScale = plain(48.0, 48.0);
 pub const TEXT_6XL: TextScale = plain(60.0, 60.0);
 pub const TEXT_7XL: TextScale = plain(72.0, 72.0);
 
-// ── Le preset du thème (`packages/theme/src/tailwind/preset.ts`) ──────────
-pub const DISPLAY_1: TextScale = display(72.0, 0.98, 780.0, -0.035);
-pub const DISPLAY_2: TextScale = display(48.0, 1.02, 740.0, -0.03);
-pub const DISPLAY_3: TextScale = display(32.0, 1.1, 700.0, -0.025);
-pub const HEADING_1: TextScale = display(24.0, 1.15, 650.0, -0.02);
-pub const HEADING_2: TextScale = display(20.0, 1.2, 650.0, -0.015);
-pub const HEADING_3: TextScale = display(18.0, 1.3, 600.0, -0.01);
+// ── Le preset du thème (`packages/theme/src/tailwind/preset.ts`), en étroit : une condensée se lit
+// un cran plus grande à largeur égale. `HEADING_3` est un titre de PANNEAU : le `.h4` de la maquette.
+pub const DISPLAY_1: TextScale = display(84.0, 0.88, 800.0, -0.035);
+pub const DISPLAY_2: TextScale = display(54.0, 0.96, 800.0, -0.03);
+pub const DISPLAY_3: TextScale = display(38.0, 1.0, 800.0, -0.025);
+pub const HEADING_1: TextScale = display(27.0, 1.05, 700.0, -0.02);
+pub const HEADING_2: TextScale = display(23.0, 1.1, 700.0, -0.015);
+pub const HEADING_3: TextScale = H4;
 
 // ── Tailles nommées du thème (`typography.ts` : body, caption…) ───────────
 pub const SIZE_BODY: Pixels = px(15.0);
@@ -117,7 +130,8 @@ pub trait TextScaleExt: Styled + Sized {
             this = this.font_weight(weight);
         }
         if scale.display {
-            this = this.font_family(FONT_DISPLAY);
+            this = this.font_family(FONT_TITLE);
+            this.text_style().font_fallbacks = super::title_fallbacks();
         }
         this
     }

@@ -28,6 +28,9 @@ const FONTS: &[&[u8]] = &[
     include_bytes!("../../assets/fonts/BricolageGrotesque-W740.ttf"),
     include_bytes!("../../assets/fonts/BricolageGrotesque-W780.ttf"),
     include_bytes!("../../assets/fonts/BricolageGrotesque-W800.ttf"),
+    // Les titres de la « Mue » : la même police, largeur 75 (sans table `STAT`).
+    include_bytes!("../../assets/fonts/BricolageCondensed-W700.ttf"),
+    include_bytes!("../../assets/fonts/BricolageCondensed-W800.ttf"),
 ];
 
 /// Enregistre les polices embarquées (avant toute fenêtre).
@@ -174,11 +177,9 @@ mod tests {
         for font in FONTS {
             let patched = for_direct_write(font);
             assert_eq!(patched.len(), font.len());
-            assert!(
-                tags(font).contains(b"STAT"),
-                "l'instance porte la STAT de la police variable"
-            );
-            assert!(!tags(&patched).contains(b"STAT") && tags(&patched).contains(b"STAS"));
+            // Les étroites n'en ont pas : rien à taire.
+            let had_stat = tags(font).contains(b"STAT");
+            assert!(!tags(&patched).contains(b"STAT") && tags(&patched).contains(b"STAS") == had_stat);
             let mut sorted = tags(&patched);
             sorted.sort();
             assert_eq!(sorted, tags(&patched), "le répertoire reste trié");
