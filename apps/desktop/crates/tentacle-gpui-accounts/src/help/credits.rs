@@ -168,6 +168,7 @@ fn duty(index: usize, (label, url, key): (&'static str, &'static str, &'static s
 
 impl Render for CreditsPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        tentacle_gpui_kit::theme::film::own_theme(cx);
         comeback::name(t!("mueSettings:credits.title"), cx);
         let p = theme::palette();
         let (wide, column) = (room(1000.0, window), room(900.0, window));

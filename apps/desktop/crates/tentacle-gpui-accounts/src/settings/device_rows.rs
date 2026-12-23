@@ -12,8 +12,7 @@ use super::segmented::{Segment, segmented, segments};
 
 pub const DATA_SAVER_KEY: &str = "tentacle_data_saver";
 pub const PREVIEWS_KEY: &str = "tentacle_trailer_previews";
-/// La carte qui s'ouvre (« 0 » la coupe) et l'ouverture en rideaux (« false » la coupe) : allumées d'office.
-const CARD_OPEN_KEY: &str = "tentacle_card_open";
+/// L'ouverture en rideaux (« false » la coupe) : allumée d'office.
 const BOOT_INTRO_KEY: &str = "tentacle_boot_intro";
 pub const PREVIEW_DELAY_KEY: &str = "tentacle_trailer_preview_delay";
 /// `TRAILER_PREVIEW_DELAYS` (shared `previewDelay.ts`), 800 par défaut.
@@ -117,9 +116,14 @@ impl SettingsPage {
         toggle_switch(id, on, 0, toggle).into_any_element()
     }
 
-    /// « Ouvrir la carte » : le résumé et les gestes à côté de l'affiche survolée.
+    /// « Ouvrir la carte » : le résumé et les gestes à côté de l'affiche survolée. Le kit garde la clé et
+    /// redessine les fenêtres : le choix vaut tout de suite.
     pub(super) fn card_open(&self, cx: &mut Context<Self>) -> AnyElement {
-        Self::device_switch("settings.cardOpen", CARD_OPEN_KEY, ("0", "1"), cx)
+        let on = tentacle_gpui_kit::cards::open::setting::enabled(cx);
+        toggle_switch("settings.cardOpen", on, 0, move |_, _, cx| {
+            tentacle_gpui_kit::cards::open::setting::set(!on, cx);
+        })
+        .into_any_element()
     }
 
     /// « Animation d'ouverture » : les rideaux du lancement.

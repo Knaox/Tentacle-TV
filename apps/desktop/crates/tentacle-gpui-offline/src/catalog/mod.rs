@@ -20,7 +20,7 @@ use gpui::{
     prelude::*, px,
 };
 use tentacle_client::{Event, OfflineEvent};
-use tentacle_gpui_kit::components::{TitleSize, title};
+use tentacle_gpui_kit::components::{TitleSize, server_silent, title};
 use tentacle_gpui_kit::engine::{self, Loadable, Resource};
 use tentacle_gpui_kit::theme::{self, film};
 use tentacle_gpui_kit::{comeback, connectivity, i18n, page, route, session, t};
@@ -203,6 +203,15 @@ impl Render for CatalogPage {
         let profile = session::profile_session(cx).is_some();
         let mut body = div().flex().flex_col().gap(px(56.0));
         let mut hero = None;
+        // Une panne SUBIE, et rien de gardé : le grand « Le large ne répond plus. », bord à bord.
+        let nothing_kept = matches!(self.catalog.state(), Loadable::Ready(catalog) if catalog.complete == 0);
+        if nothing_kept && !profile && connectivity::auto_episode(cx).is_some() {
+            return div()
+                .id("offline-silent")
+                .size_full()
+                .child(server_silent(window, cx))
+                .into_any_element();
+        }
         if profile {
             // `ProfileOfflineScreen` : rien n'est gardé pour un profil.
             body = body.child(parts::profile_empty());
@@ -245,5 +254,6 @@ impl Render for CatalogPage {
                     .children(heading)
                     .child(body),
             ))
+            .into_any_element()
     }
 }

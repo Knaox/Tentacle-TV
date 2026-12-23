@@ -168,6 +168,7 @@ fn feature(text: String) -> AnyElement {
 
 impl Render for AboutPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        tentacle_gpui_kit::theme::film::own_theme(cx);
         comeback::name(t!("about:title"), cx);
         let (page_width, page_height) = (page::width(window), page::height(window));
         let words_width = (page_width - page::PAD_LEFT) * 0.52;
