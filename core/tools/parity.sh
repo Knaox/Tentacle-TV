@@ -9,6 +9,12 @@
 set -eu
 cd "$(dirname "$0")/../.."
 
+# Une garde qui ne lit rien ne garde rien : sans essai trouvé, c'est un échec, pas un succès.
+if [ -z "$(git ls-files '*.parity.test.ts')" ]; then
+  echo "parité : aucun *.parity.test.ts suivi par git." >&2
+  exit 1
+fi
+
 # Un paquet par ligne : « dossier-du-paquet fichier fichier… ».
 git ls-files '*.parity.test.ts' | awk -F/ '
   { package = $1 "/" $2; file = $0; sub("^" package "/", "", file); files[package] = files[package] " " file }
