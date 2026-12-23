@@ -117,8 +117,10 @@ async function measure(): Promise<unknown> {
     await roundTrips("probe/platform (services de l'hôte)", { domain: "probe", type: "platform", key: "tentacle_core_bench", value: "1" }, 30),
   ];
   if (page.ok) {
-    rows.push(await roundTrips("library/homePage", { domain: "library", type: "homePage" }, 40));
-    rows.push(await repeated("accueil entier (page puis rangées de front)", 25, () => wholeHome(door)));
+    // Sous la limite du serveur (1 000 requêtes d'API par minute, `rateLimitPolicy.ts`) : un accueil
+    // entier en coûte une quinzaine, et un refus 429 fausserait tout. Un passage par minute.
+    rows.push(await roundTrips("library/homePage", { domain: "library", type: "homePage" }, 30));
+    rows.push(await repeated("accueil entier (page puis rangées de front)", 20, () => wholeHome(door)));
   }
   return {
     platform: Platform.OS, version: Platform.Version, dev: __DEV__,
