@@ -266,6 +266,12 @@ importers:
       '@tentacle-tv/brand-intro-native':
         specifier: workspace:*
         version: link:../../packages/brand-intro-native
+      '@tentacle-tv/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@tentacle-tv/core-native':
+        specifier: workspace:*
+        version: link:../../packages/core-native
       '@tentacle-tv/offline-core':
         specifier: workspace:*
         version: link:../../packages/offline-core
@@ -779,6 +785,22 @@ importers:
         version: link:../theme
 
   packages/core:
+    devDependencies:
+      '@types/node':
+        specifier: ^22.20.7
+        version: 22.20.7
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
+      vitest:
+        specifier: ^4.1.12
+        version: 4.1.12(@types/node@22.20.7)(vite@6.4.6(@types/node@22.20.7)(jiti@2.6.1)(lightningcss@1.32.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
+
+  packages/core-native:
+    dependencies:
+      '@tentacle-tv/core':
+        specifier: workspace:*
+        version: link:../core
     devDependencies:
       '@types/node':
         specifier: ^22.20.7
