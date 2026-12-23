@@ -21,7 +21,7 @@ thread_local! {
 
 /// Le temps de processeur de CE fil, en millisecondes.
 #[cfg(unix)]
-fn thread_ms() -> f64 {
+pub(crate) fn thread_ms() -> f64 {
     let mut spec = libc::timespec { tv_sec: 0, tv_nsec: 0 };
     // SÛRETÉ : `spec` est à nous, valide pour la durée de l'appel.
     unsafe { libc::clock_gettime(libc::CLOCK_THREAD_CPUTIME_ID, &mut spec) };
@@ -29,7 +29,7 @@ fn thread_ms() -> f64 {
 }
 
 #[cfg(not(unix))]
-fn thread_ms() -> f64 {
+pub(crate) fn thread_ms() -> f64 {
     0.0
 }
 

@@ -12,6 +12,7 @@ apps/desktop/bench/ask.py 5710 '{"op":"waitCalm"}' '{"op":"shot","path":"/tmp/x/
 | `op` | Champs | Fait |
 |---|---|---|
 | `state` | — | `route`, `routes` (motifs posés), `theme`, `lang`, `inFlight`, `imagesLoading`, `transition`, `scrollTop`, `window` (`width`, `height`, `scale`, `fullscreen`, `maximized` : l'état que GPUI tient de la fenêtre), `active`, `modal` (une modale ouverte), `modalShown` (une modale MONTRÉE : une modale d'une page attend, suspendue, sous une scène plein cadre), `navMenu` (`account`, `editor`, `connectivity` ou `null` : le menu ouvert de la colonne), `pagesAlive` (hôtes de page vivants), `images` (le cache : `entries`, `decodedMb`, `cpuMb`, `inUseMb`, `encodedMb`, `loads`, `imgLoads`, `evictions`) |
+| `navTimes` | — | la dernière navigation, en ms depuis l'appui : `born` (la page naît), `data`, `reveal` (la page quittée commence à partir : l'arrivée se VOIT), `gone`, `heldFrames`, `content` et `mainImage` (ce que la page dit d'elle), `frameCpuMs` (le processeur du fil de l'interface, image par image, depuis la naissance) |
 | `poke` | — | réveille la page courante comme une réponse du moteur (`cx.notify()`), SANS souris ; `state.pageRenders` compte les rendus de l'hôte de page — une vue en cache qui ne suit plus sa page ne bouge pas |
 | `waitCalm` | `ms` (8000) | attend ni demande au moteur, ni image, ni transition, 300 ms de suite ; `timeout` sinon |
 | `go` | `route` | `route::navigate` (une adresse du web : `/library/abc?sort=name`) |
@@ -48,6 +49,10 @@ Codes de refus (liste fermée) : `bad_json`, `bad_request`, `no_window`, `not_fo
   `--user-data=`, `TENTACLE_VAULT=memory`, `TENTACLE_BACKGROUND=1` ou `--background`, `TENTACLE_ROUTE` (adresse
   d'ouverture), `TENTACLE_THEME`, `TENTACLE_LANG`, `TENTACLE_WINDOW=<largeur>x<hauteur>` (la taille de la
   fenêtre en points, 960 × 600 au moins ; défaut 1440 × 900).
+- **`TENTACLE_BENCH_RATE=full`** (binaire `bench`) : la fenêtre d'arrière-plan à la cadence de l'écran. D'office GPUI
+  bride une fenêtre inactive à 30 images par seconde : une attente comptée en images y dure quatre fois trop. Sans
+  elle, une vingtaine de `pointer` juste avant le geste lève aussi la bride.
+- **`TENTACLE_BENCH_H2C=1`** : les images en HTTP/2 sans TLS, vers un mandataire local — ce que fait un serveur derrière HTTPS.
 - Une panique de l'app SORT (code 101) : jamais de dialogue de plantage au premier plan.
 
 ## Plusieurs bancs à la fois

@@ -22,6 +22,13 @@ fn background_corner(port: Option<u16>) -> (f32, f32) {
     (8.0 + STEP * f32::from(slot), 8.0 + STEP * f32::from(SLOTS - 1 - slot))
 }
 
+/// Banc : `TENTACLE_BENCH_RATE=full` — la fenêtre d'arrière-plan à la cadence de l'écran, comme celle de
+/// l'utilisateur au premier plan. D'office GPUI bride une fenêtre inactive à 30 images par seconde.
+fn bench_rate() -> Option<Option<std::time::Duration>> {
+    let full = cfg!(feature = "bench") && std::env::var("TENTACLE_BENCH_RATE").as_deref() == Ok("full");
+    full.then_some(None)
+}
+
 /// La fenêtre de l'app : 1440 × 900 (celle du banc CEF), bande de titre transparente, feux de macOS dans
 /// la colonne (`page_layers::lights_at`).
 pub(crate) fn open(launch: &Launch, cx: &mut App) {
@@ -72,6 +79,7 @@ pub(crate) fn open(launch: &Launch, cx: &mut App) {
             appears_transparent: cfg!(target_os = "macos"),
             traffic_light_position: Some(page_layers::lights_at(route::chrome(cx))),
         }),
+        inactive_frame_interval: bench_rate().unwrap_or(WindowOptions::default().inactive_frame_interval),
         app_id: Some("tentacle-tv".into()), // Linux : relie la fenêtre à son `.desktop` (celui de CEF).
         icon: platform::window_icon(),      // X11 : `_NET_WM_ICON` (les gestionnaires sans `.desktop`).
         ..Default::default()
