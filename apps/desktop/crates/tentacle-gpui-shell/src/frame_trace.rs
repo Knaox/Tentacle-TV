@@ -9,6 +9,8 @@ use serde_json::{Value, json};
 #[cfg(target_os = "macos")]
 use gpui_apple::metal_renderer::gpu_probe;
 
+use crate::skin_trace::thread_ms;
+
 #[derive(Default)]
 struct Trace {
     on: bool,
@@ -21,20 +23,6 @@ struct Trace {
 
 thread_local! {
     static TRACE: RefCell<Trace> = RefCell::new(Trace::default());
-}
-
-/// Le temps de processeur de CE fil, en millisecondes.
-#[cfg(unix)]
-pub(crate) fn thread_ms() -> f64 {
-    let mut spec = libc::timespec { tv_sec: 0, tv_nsec: 0 };
-    // SÛRETÉ : `spec` est à nous, valide pour la durée de l'appel.
-    unsafe { libc::clock_gettime(libc::CLOCK_THREAD_CPUTIME_ID, &mut spec) };
-    spec.tv_sec as f64 * 1000.0 + spec.tv_nsec as f64 / 1e6
-}
-
-#[cfg(not(unix))]
-pub(crate) fn thread_ms() -> f64 {
-    0.0
 }
 
 /// Les instructions exécutées par le processus depuis son lancement (0 : le système ne le dit pas).

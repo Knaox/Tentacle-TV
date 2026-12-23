@@ -5,6 +5,19 @@ Chaque dossier est la copie EXACTE d'une crate de crates.io, prise par `[patch.c
 GPUI recopie la crate neuve et REJOUE les retouches (elles tiennent dans des fichiers à elles autant
 que possible, et dans quelques lignes marquées `TENTACLE:` ailleurs).
 
+## `gpui-pre` 0.3.11 (le cœur de GPUI : scène, fenêtre, éléments)
+
+Copie : `~/.cargo/registry/src/*/gpui-pre-0.3.11/` (sans `.cargo-ok`, `examples/`, `benches/` ni `tests/`, et sans leurs
+entrées `[[example]]` et `[[test]]` de `Cargo.toml`), licence Apache-2.0 (`LICENSE-APACHE`, conservée). Prise le
+23/12/2026 (chantier « Mue », l'ouverture du bureau).
+
+| N° | Retouche | Où |
+|---|---|---|
+| 1 | **La scène à l'échelle** — `Window::set_scene_zoom(Option<SceneZoom<Pixels>>)` : ce qui se peint ENSUITE est montré à un facteur unique, déplacé et rogné (l'app dans l'écran de la mascotte, `tentacle-gpui-shell/src/opening/`). GPUI n'a pas de transformation d'arbre ; ici les PRIMITIVES sont multipliées à leur entrée dans la scène (bornes, découpes, rayons, traits, sommets, pivots des sprites tournés), les textures gardent leur taille. Ni la mise en page, ni la souris n'en savent rien ; aucun rendu (Metal, wgpu, DirectX), aucun nuanceur n'est touché : le même code sert les trois systèmes. L'opération gardée pour les vues en cache est l'ORIGINALE : rejouée sous un autre zoom, ou sans, elle est juste. `hidden` : peinte (ses images montent), pas montrée. Sans zoom (toujours, hors de l'ouverture) : un test par primitive. | `src/scene/zoom.rs` (neuf) ; `src/scene.rs` : `mod zoom;`, le champ `zoom`, `clear`, `push_layer`, `insert_primitive` (lignes `TENTACLE`) ; `src/window.rs` : `set_scene_zoom` |
+
+**Rejouer la retouche sur une copie neuve** : recopier `src/scene/zoom.rs`, puis les lignes `TENTACLE` de `scene.rs` et de
+`window.rs` (`diff` contre la crate publiée : une cinquantaine de lignes).
+
 ## `gpui-pre-linux` 0.3.11 (plateforme Linux de GPUI : Wayland et X11)
 
 Copie : `~/.cargo/registry/src/*/gpui-pre-linux-0.3.11/` (sans `.cargo-ok`), licence Apache-2.0

@@ -34,6 +34,7 @@ apps/desktop/bench/ask.py 5710 '{"op":"waitCalm"}' '{"op":"shot","path":"/tmp/x/
 | `ribbon` | `item`, `picture`, `sheets` (les adresses des planches de vignettes), `columns`, `rows`, `count` | le ruban de CE titre à la planche `/dev/mue`, et la lecture de son film entier |
 | `ribbonTrace` | — | `done`, `ms`, `read` (y avait-il à lire ?) de la dernière lecture |
 | `lang` | `lang` : `fr` \| `en` | bascule en direct |
+| `resize` | `width`, `height` | la fenêtre change de taille, en points |
 | `quit` | — | ferme l'app |
 
 Codes de refus (liste fermée) : `bad_json`, `bad_request`, `no_window`, `not_found`, `no_capture`, `capture_failed`,
@@ -50,7 +51,9 @@ Codes de refus (liste fermée) : `bad_json`, `bad_request`, `no_window`, `not_fo
 - **Autres variables de banc** : `TENTACLE_BENCH_SESSION` (session posée avant le moteur), `TENTACLE_DATA_DIR` ou
   `--user-data=`, `TENTACLE_VAULT=memory`, `TENTACLE_BACKGROUND=1` ou `--background`, `TENTACLE_ROUTE` (adresse
   d'ouverture), `TENTACLE_THEME`, `TENTACLE_LANG`, `TENTACLE_WINDOW=<largeur>x<hauteur>` (la taille de la
-  fenêtre en points, 960 × 600 au moins ; défaut 1440 × 900).
+  fenêtre en points, 960 × 600 au moins ; défaut 1440 × 900), `TENTACLE_OPENING` (l'ouverture du lancement, tue sur un
+  banc : `1`, à sa vitesse ; `8`, huit fois plus lente ; `@1160,1600`, figée, une touche mène au suivant puis la joue),
+  `TENTACLE_REDUCE_MOTION=1` (mouvement réduit).
 - **La cadence** : GPUI bride une fenêtre inactive à 30 images par seconde. `TENTACLE_BENCH_FULL_RATE=1` lève la bride : la
   fenêtre de banc, toujours en arrière-plan, dessine à la cadence de l'écran (120 Hz), comme au premier plan. ⚠️ Son
   processeur reste celui d'une app en arrière-plan sur un Mac au calme (2 GHz au lieu de 3,4 à 4).

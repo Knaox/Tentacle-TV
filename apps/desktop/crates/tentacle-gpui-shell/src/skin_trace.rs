@@ -7,7 +7,7 @@ use std::time::Instant;
 use serde_json::{Value, json};
 use tentacle_gpui_kit::theme;
 
-use crate::frame_trace::{spread, thread_ms};
+use crate::frame_trace::spread;
 
 #[derive(Default)]
 struct Trace {
@@ -19,6 +19,20 @@ struct Trace {
 
 thread_local! {
     static TRACE: RefCell<Trace> = RefCell::new(Trace::default());
+}
+
+/// Le temps de processeur de CE fil, en millisecondes.
+#[cfg(unix)]
+pub(crate) fn thread_ms() -> f64 {
+    let mut spec = libc::timespec { tv_sec: 0, tv_nsec: 0 };
+    // SÛRETÉ : `spec` est à nous, valide pour la durée de l'appel.
+    unsafe { libc::clock_gettime(libc::CLOCK_THREAD_CPUTIME_ID, &mut spec) };
+    spec.tv_sec as f64 * 1000.0 + spec.tv_nsec as f64 / 1e6
+}
+
+#[cfg(not(unix))]
+pub(crate) fn thread_ms() -> f64 {
+    0.0
 }
 
 /// Le prochain changement se mesure.

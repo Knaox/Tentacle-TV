@@ -132,6 +132,13 @@ pub(super) fn act(op: &str, request: &Value, window: &mut Window, cx: &mut App) 
             crate::nav_clock::input();
             json!({ "ok": route::back(cx) })
         }
+        "resize" => match (number(request, "width"), number(request, "height")) {
+            (Some(width), Some(height)) => {
+                window.resize(gpui::size(gpui::px(width), gpui::px(height)));
+                done()
+            }
+            _ => refused("bad_request"),
+        },
         "poke" => {
             crate::page_host::poke(cx);
             done()

@@ -253,6 +253,9 @@ impl Render for ShellRoot {
             stage = stage.child(column_layer(&self.nav, !column_moves));
         }
         let layers = tentacle_gpui_kit::layers::render(window, cx);
+        let (night, opening) = crate::opening::frame(window, cx)
+            .map(|frame| (frame.under, frame.over))
+            .unzip();
         // Le repli d'emoji de Linux (M-6) : tout le texte de la fenêtre en hérite.
         let root = theme::emoji::with_fallback(div())
             .size_full()
@@ -273,12 +276,13 @@ impl Render for ShellRoot {
         // La scène du lecteur : RIEN n'est peint derrière (la vidéo est SOUS la fenêtre). Partout
         // ailleurs la racine pose le fond de la page et le bandeau des feux.
         let root = if self.chrome == Chrome::Stage {
-            root.child(stage)
+            root.children(night).child(stage)
         } else {
             // Le fond de la page affichée, sous TOUT (bandeau, colonne et barre de défilement compris),
             // fixe : la page défile dessus.
             let backdrop = ambient::layer(ambient::backdrop(cx), cx);
             root.bg(ambient::ink())
+                .children(night)
                 .children(backdrop)
                 // Le bandeau des feux : macOS seulement. Ailleurs, le vrai cadre du système porte le titre ;
                 // un bandeau de 0 de haut y laissait déborder « Tentacle TV » au-dessus de la page.
@@ -287,10 +291,10 @@ impl Render for ShellRoot {
         };
         // « La page arrive » : la barre fine, si l'arrivée se fait attendre (serveur lent).
         let root = root.children(crate::route_progress::bar(self.held_since(), window));
-        // Les calques de racine (le lecteur hors des routes, les recouvrements), par-dessus tout ; puis
-        // l'ouverture, le temps qu'elle se joue. Le glissé de retour écoute en dernier : il passe avant.
+        // Les calques de racine (lecteur hors des routes, recouvrements), puis l'ouverture (sa nuit est SOUS
+        // tout le reste). Le glissé de retour écoute en dernier : il passe avant.
         root.children(layers.into_iter().map(|layer| div().absolute().inset_0().child(layer)))
-            .children(crate::opening::layer(window, cx))
+            .children(opening)
             .child(crate::comeback::swipe_goes_back())
             .child(crate::comeback::mouse_goes_back())
     }
