@@ -4,15 +4,20 @@
 
 use std::cmp::Ordering;
 
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
 use crate::offline::engine::listing::OfflineListEntry;
 use crate::offline::rules::js_collate::js_locale_compare;
 
 /// Le libellé d'une ligne : la clé i18n et ce qu'elle porte.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export, rename = "OfflineKeptLine")]
 pub struct KeptLine {
     /// `downloads:episodeLine` (« S2 · É5 — titre »), `downloads:episodeLineSeries` (la série
     /// devant, hors de sa section), ou `None` : le titre seul (un film, un épisode sans numéros).
-    pub key: Option<&'static str>,
+    #[serde(default, deserialize_with = "crate::wire::fixed")]
+    pub key: Option<crate::wire::FixedStr>,
     pub series: String,
     pub season: i64,
     pub episode: i64,
