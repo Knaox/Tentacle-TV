@@ -8,6 +8,7 @@ use tentacle_gpui_kit::images::{ImageBox, Placeholder};
 use tentacle_gpui_kit::t;
 use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM, hex};
 
+use super::overlay::TITLE;
 use crate::chrome::loading::loading_bar;
 use crate::chrome::tokens::{fg_2, shade};
 
@@ -46,8 +47,8 @@ pub fn pip_loading(poster: Option<String>, title: &str, size: Size<Pixels>, opac
         .child(t!("player:loading"));
     let name = div()
         .truncate()
-        .font_family(theme::FONT_TITLE)
-        .text_size(px(19.0))
+        .font_family(theme::title_family(TITLE))
+        .text_size(TITLE)
         .line_height(px(21.0))
         .font_weight(theme::WEIGHT_BOLD)
         .text_color(hex(0xFFFFFF))

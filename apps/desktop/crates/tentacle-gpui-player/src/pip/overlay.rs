@@ -14,6 +14,9 @@ use crate::chrome::buttons::skip_glyph;
 use crate::chrome::format::format_duration;
 use crate::chrome::tokens::{fg, fg_2, ink, ink_hover, shade, tabular_nums};
 
+/// Le titre du film, dans l'image comme pendant l'attente.
+pub(super) const TITLE: Pixels = px(17.0);
+
 /// Les trois tailles de bouton de la référence : `h-8` (coins), `h-10` (sauts), `h-12` (lecture).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Variant {
@@ -148,9 +151,9 @@ pub fn caption(title: &str, position: f64, duration: f64) -> impl IntoElement {
                 .flex_1()
                 .min_w_0()
                 .truncate()
-                .font_family(theme::FONT_TITLE)
+                .font_family(theme::title_family(TITLE))
                 .font_weight(theme::WEIGHT_BOLD)
-                .text_size(px(19.0))
+                .text_size(TITLE)
                 .line_height(px(20.0))
                 .text_color(fg())
                 .child(theme::title_text(title.to_owned())),

@@ -21,9 +21,8 @@ use super::tokens::{HEAD_GAP, ROUND, fg, fg_2, ink};
 /// tous les titres : coupé, le temps que Damien tranche. `true` le rend, rien d'autre à toucher.
 const TITLE_LOGO: bool = false;
 const LOGO_BOX: (f32, f32) = (240.0, 44.0);
-/// Le titre : la hauteur de lettres des 32 pixels de la maquette (notre étroite est dessinée pour les
-/// grandes tailles, plus fine à celle-ci), et jamais plus large que ceci.
-const TITLE_POINTS: f32 = 36.0;
+/// Le titre : les 32 pixels de la maquette, et jamais plus large que ceci.
+const TITLE_POINTS: f32 = 32.0;
 const TITLE_WIDTH: f32 = 900.0;
 
 /// Ce que l'en-tête dit du titre en lecture.
@@ -124,7 +123,7 @@ fn width_of(text: &SharedString, points: Pixels, window: &Window) -> Pixels {
     let run = TextRun {
         len: text.len(),
         font: Font {
-            family: theme::FONT_TITLE.into(),
+            family: theme::title_family(points).into(),
             features: Default::default(),
             fallbacks: theme::title_fallbacks(),
             weight: theme::WEIGHT_BOLD,

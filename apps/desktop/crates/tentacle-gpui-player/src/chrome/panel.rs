@@ -29,8 +29,9 @@ const LEAST: Pixels = px(160.0);
 
 /// La surface : elle flotte sur la vidéo. L'encart « Vous regardez encore ? » la prend aussi.
 pub fn surface(id: &'static str) -> GlassSurface {
-    // Dans le verre, le graphite à demi : le film s'y devine, l'encre blanche s'y lit.
-    let tint = Rgba { a: 0.5, ..ink_deep() };
+    // Dans le verre, le graphite un peu plus qu'à demi : le film s'y devine, l'encre blanche s'y lit — même
+    // sur un film blanc, fenêtre au second plan (AppKit y éclaircit son verre).
+    let tint = Rgba { a: 0.58, ..ink_deep() };
     glass::surface(
         id,
         GlassSpec::surface().radius(f32::from(PANEL_RADIUS)).dark().tint(tint),
