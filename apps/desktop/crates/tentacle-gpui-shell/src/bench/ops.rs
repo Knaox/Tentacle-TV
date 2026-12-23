@@ -128,7 +128,7 @@ pub(super) async fn run(request: &Value, cx: &mut AsyncApp) -> Value {
         }
         "resize" => match (number(request, "width"), number(request, "height")) {
             (Some(width), Some(height)) => {
-                window.resize(gpui::size(gpui::px(width as f32), gpui::px(height as f32)));
+                window.resize(gpui::size(gpui::px(width), gpui::px(height)));
                 done()
             }
             _ => refused("bad_request"),
