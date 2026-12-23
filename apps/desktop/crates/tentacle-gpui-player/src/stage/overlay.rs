@@ -90,10 +90,7 @@ impl PlayerStage {
     ) -> Option<(gpui::AnyElement, bool)> {
         let playing = self.playing.as_ref()?;
         let (view, seen) = playing.overlay.read(cx).view.clone()?;
-        // Un panneau prend le coin de la pilule et de la carte ; l'affiche PLEINE de fin, elle, reste.
-        if self.side_open(cx) && !matches!(view.overlay, PlayerOverlay::NextCard { is_final: true, .. }) {
-            return None;
-        }
+        let beside = self.side_width(cx);
         // Entre deux pas du moteur le décompte continue de couler.
         let drift = now.saturating_duration_since(seen).as_secs_f64();
         let running = |seconds: Option<f64>| seconds.map(|seconds| (seconds - drift).max(0.0));
@@ -124,7 +121,7 @@ impl PlayerStage {
                 let elapsed = left.and_then(|left| countdown_elapsed(left, view.countdown_totals.skip_ms));
                 let close = dismissible.then(|| div().id("player-skip-dismiss").on_click(dismiss()));
                 let action = div().id("player-skip").on_click(skip);
-                let element = float_slot(lift).child(rising(
+                let element = float_slot(lift, beside).child(rising(
                     "player-pill-in",
                     pill(skip_label(label_key, left), elapsed, action, close),
                     PILL_IN,
@@ -134,7 +131,7 @@ impl PlayerStage {
             PlayerOverlay::NextButton { dismissible } => {
                 let close = dismissible.then(|| div().id("player-skip-dismiss").on_click(dismiss()));
                 let action = div().id("player-skip").on_click(play);
-                let element = float_slot(lift).child(rising(
+                let element = float_slot(lift, beside).child(rising(
                     "player-next-pill-in",
                     pill(t!("player:goToNextEpisode"), None, action, close),
                     PILL_IN,
@@ -194,7 +191,7 @@ impl PlayerStage {
                         .tooltip(tip(t!("player:dismiss")))
                         .on_click(dismiss()),
                 );
-                let element = float_slot(lift).child(rising("player-upnext-in", card, theme::DURATION_BASE));
+                let element = float_slot(lift, beside).child(rising("player-upnext-in", card, theme::DURATION_BASE));
                 Some((element.into_any_element(), left.is_some()))
             }
         }

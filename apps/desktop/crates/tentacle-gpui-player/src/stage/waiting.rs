@@ -100,7 +100,7 @@ impl PlayerStage {
             .child(loading(
                 Loading {
                     size: view.size,
-                    poster: self.film.picture.clone(),
+                    poster: self.film.backdrop.clone(),
                     title: title.or_else(|| known.title.clone()),
                     subtitle: self.film.heading.subtitle.clone().or_else(|| known.subtitle.clone()),
                     ribbon: self.film.ribbon.clone(),

@@ -116,7 +116,7 @@ impl PlayerStage {
             let back = div()
                 .id("player-media-missing-back")
                 .on_click(cx.listener(|stage, _, _, cx| stage.leave(cx)));
-            return Some(media_missing(self.film.picture.clone(), retry, back, window).into_any_element());
+            return Some(media_missing(self.film.backdrop.clone(), retry, back, window).into_any_element());
         }
         if self.outage.silenced || self.outage.view.is_some_and(|view| view.suppress_errors) {
             return None;
@@ -153,7 +153,7 @@ impl PlayerStage {
         let copied = self.problem.copied.is_some_and(|at| at.elapsed() < COPIED);
         let open = self.problem.details_open;
         let screen = ProblemScreen {
-            poster: self.film.picture.clone(),
+            poster: self.film.backdrop.clone(),
             title: watch
                 .map(|watch| SharedString::from(watch.title.clone()))
                 .or_else(|| self.arrived.title.clone()),

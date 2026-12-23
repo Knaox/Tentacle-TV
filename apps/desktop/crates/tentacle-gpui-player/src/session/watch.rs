@@ -16,7 +16,7 @@ use crate::video::Player;
 
 use super::auto_quality::{AutoCap, auto_cap, drop_of, prime, source_quality};
 use super::engine::{Failure, OpenRequest, open, quality_ladder, report, tracking_props, watch_item};
-use super::group_start::{asked_start, group_start};
+use super::group_start::group_start;
 use super::native_tracks::{image_subtitle, open_tracks};
 use super::opening::{Opening, load_request, step};
 use super::reports::{Mailbox, post_stop};
@@ -46,7 +46,7 @@ pub struct WatchSession {
     pub source: Option<SourceQuality>,
     /// Une autre VERSION du titre que la première (« Autre version » d'un échec) ; `None` : la sienne.
     pub version: Option<String>,
-    /// L'instant demandé par l'adresse (`?start=`), pour la PREMIÈRE ouverture seulement.
+    /// L'instant demandé par l'adresse (`?start=`), s'il est dans le film : la première ouverture en part.
     pub start: Option<f64>,
     pub(super) mailbox: Rc<RefCell<Mailbox>>,
     /// Chaque (re)négociation porte un numéro : le résultat d'une négociation dépassée s'écarte.
@@ -99,7 +99,7 @@ impl WatchSession {
             let group = group_start(&task_client, &item_id).await;
             let known = loaded.as_ref().ok();
             let runtime = known.and_then(|watch| watch.runtime_seconds);
-            let asked = this.update(cx, |session, _| asked_start(session.start.take(), runtime));
+            let asked = this.update(cx, |session, _| session.keep_start(runtime));
             let start = group
                 .map(|group| group.seconds)
                 .or(asked.ok().flatten())

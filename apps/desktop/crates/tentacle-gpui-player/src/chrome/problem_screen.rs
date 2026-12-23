@@ -14,7 +14,7 @@ use tentacle_gpui_kit::theme::{self, hex, hex_alpha};
 use tentacle_gpui_kit::{Icon, icon, motion};
 
 use super::buttons::pill;
-use super::poster::{line, poster};
+use super::poster::{Backdrop, line, poster};
 use super::problem_details::details;
 use super::tokens::{INLINE, ROUND, WEIGHT_550, fg, fg_2, fg_3, head_top};
 
@@ -34,7 +34,7 @@ pub struct ProblemText {
 
 /// L'écran : le titre de la lecture, son image, le message, l'état des détails.
 pub struct ProblemScreen {
-    pub poster: Option<String>,
+    pub poster: Backdrop,
     pub title: Option<SharedString>,
     pub subtitle: Option<SharedString>,
     pub text: ProblemText,

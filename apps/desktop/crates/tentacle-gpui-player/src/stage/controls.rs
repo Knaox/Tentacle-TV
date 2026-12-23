@@ -70,15 +70,17 @@ impl PlayerStage {
             })
     }
 
-    /// Un rond qui ouvre un panneau : allumé tant qu'il est ouvert.
+    /// Un rond qui ouvre un panneau : allumé tant qu'il est ouvert, et muet alors — l'infobulle couvrirait
+    /// le panneau.
     fn opener(&self, panel: Panel, window: &mut Window, cx: &mut Context<Self>) -> Stateful<Div> {
-        let tone = Tone::open(self.chrome.panel == Some(panel));
+        let open = self.chrome.panel == Some(panel);
+        let tone = Tone::open(open);
         let (id, which, tip) = match panel {
             Panel::Episodes => ("episodes", Icon::Queue, Tips::episodes()),
             Panel::Settings => ("settings", Icon::Subtitles, Tips::tracks()),
             Panel::Speed => ("speed", Icon::Gauge, Tips::speed()),
         };
-        round(window, cx, id, glyph(which, tone), Some(tip), tone)
+        round(window, cx, id, glyph(which, tone), (!open).then_some(tip), tone)
     }
 
     pub(super) fn right_group(&self, view: &View, window: &mut Window, cx: &mut Context<Self>) -> Div {
@@ -149,7 +151,7 @@ impl PlayerStage {
         } else {
             Icon::ChatCircleText
         };
-        round(window, cx, "chat", glyph(icon, tone), Some(Tips::chat()), tone)
+        round(window, cx, "chat", glyph(icon, tone), (!open).then(Tips::chat), tone)
             .when(unread > 0, |button| {
                 button.child(badge(if unread > 9 {
                     "9+".to_owned()

@@ -12,6 +12,7 @@ use tentacle_gpui_kit::theme;
 use super::PlayerStage;
 use crate::chrome::chapters::{self, Chapter};
 use crate::chrome::peek::Peek;
+use crate::chrome::poster::Backdrop;
 use crate::chrome::top::Heading;
 
 #[derive(Default)]
@@ -20,8 +21,10 @@ pub(super) struct Film {
     pub heading: Heading,
     pub chapters: Vec<Chapter>,
     pub ribbon: Option<RibbonSource>,
-    /// L'image dont le film tire ses couleurs, et qui remplit l'attente.
-    pub picture: Option<String>,
+    /// L'image dont le film tire ses couleurs.
+    picture: Option<String>,
+    /// Celles qui remplissent l'attente et les pannes.
+    pub backdrop: Backdrop,
     /// Les planches de vignettes déjà lues dans ce ruban.
     harvested: HashSet<usize>,
 }
@@ -61,11 +64,11 @@ impl PlayerStage {
         if !same {
             // L'image que la page de départ montrait déjà, d'abord : ses couleurs sont connues, et le
             // ruban ne change pas de couleurs quand la réponse du moteur arrive.
-            let picture = self
-                .arrived
-                .image
-                .clone()
-                .or_else(|| watch.as_ref().and_then(|watch| watch.poster_url.clone()));
+            let backdrop = Backdrop {
+                near: self.arrived.image.clone(),
+                full: watch.as_ref().and_then(|watch| watch.poster_url.clone()),
+            };
+            let picture = backdrop.near.clone().or_else(|| backdrop.full.clone());
             self.film = Film {
                 heading: Heading::of(watch.as_deref()),
                 chapters: watch
@@ -74,6 +77,7 @@ impl PlayerStage {
                     .unwrap_or_default(),
                 ribbon: Some(RibbonSource::new(&item, picture.as_deref())),
                 picture,
+                backdrop,
                 harvested: HashSet::new(),
                 watch,
             };

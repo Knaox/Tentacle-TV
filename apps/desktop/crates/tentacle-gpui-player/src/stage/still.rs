@@ -60,7 +60,11 @@ impl PlayerStage {
                     .on_click(cx.listener(|stage, _, _, cx| stage.with_still(cx, |still, cx| still.resume(cx)))),
             ],
         };
-        Some(float_slot(lift).child(card(shown, buttons)).into_any_element())
+        Some(
+            float_slot(lift, self.side_width(cx))
+                .child(card(shown, buttons))
+                .into_any_element(),
+        )
     }
 
     fn with_still(

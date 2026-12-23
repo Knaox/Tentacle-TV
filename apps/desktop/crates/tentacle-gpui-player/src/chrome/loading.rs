@@ -13,7 +13,7 @@ use tentacle_gpui_kit::device;
 use tentacle_gpui_kit::ribbon::RibbonSource;
 use tentacle_gpui_kit::theme::{self, hex_alpha};
 
-use super::poster::{big_title, line, poster, words};
+use super::poster::{Backdrop, big_title, line, poster, words};
 use super::timeline::waiting;
 use super::tokens::{EDGE, INLINE, ROUND, ROW_GAP, panel_bottom};
 
@@ -23,7 +23,7 @@ const SLOW_PASS: Duration = Duration::from_millis(5000);
 
 pub struct Loading {
     pub size: Size<Pixels>,
-    pub poster: Option<String>,
+    pub poster: Backdrop,
     pub title: Option<SharedString>,
     pub subtitle: Option<SharedString>,
     pub ribbon: Option<RibbonSource>,

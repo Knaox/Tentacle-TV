@@ -4,6 +4,8 @@
 //! précédent · I : incrustation (et, réduit, retour au lecteur : `pip/keys.rs`) · Échap : ferme un
 //! menu, sinon quitte le plein écran, sinon quitte la lecture.
 
+use std::time::Instant;
+
 use gpui::{ClickEvent, Context, KeyDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Window};
 
 use super::PlayerStage;
@@ -75,8 +77,11 @@ impl PlayerStage {
                 }
             }
             KeyIntent::Escape => {
-                // Un panneau d'abord : le nôtre, puis la discussion du groupe.
-                if self.chrome.panel.take().is_some() || super::actions::close_chat(window, cx) {
+                // Un panneau d'abord, le nôtre puis la discussion du groupe — s'il est À L'ÉCRAN : parti avec
+                // les commandes, il ne retient pas la touche.
+                let seen = self.chrome.presence.mounted(Instant::now());
+                let ours = self.chrome.panel.take().is_some();
+                if seen && (ours || super::actions::close_chat(window, cx)) {
                     cx.notify();
                 } else if window.is_fullscreen() {
                     self.toggle_fullscreen(window, cx);

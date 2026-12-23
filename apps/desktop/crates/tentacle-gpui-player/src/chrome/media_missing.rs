@@ -7,16 +7,11 @@ use tentacle_gpui_kit::components::TitleSize;
 use tentacle_gpui_kit::{bench, t};
 
 use super::buttons::pill;
-use super::poster::{big_title, poster, words};
+use super::poster::{Backdrop, big_title, poster, words};
 use super::tokens::{INLINE, fg_2};
 
 /// L'écran ; les gestes se posent sur `retry` et `back`.
-pub fn media_missing(
-    image: Option<String>,
-    retry: Stateful<Div>,
-    back: Stateful<Div>,
-    window: &Window,
-) -> impl IntoElement {
+pub fn media_missing(image: Backdrop, retry: Stateful<Div>, back: Stateful<Div>, window: &Window) -> impl IntoElement {
     let retry =
         pill(retry, SharedString::from(t!("player:retry")), true).children(bench::probe("player.media-missing-retry"));
     let back =

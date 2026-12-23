@@ -6,15 +6,15 @@
 //! commandes sont là, au bord sinon.
 
 use gpui::{
-    Div, InteractiveElement, IntoElement, ParentElement, SharedString, Stateful, StatefulInteractiveElement, Styled,
-    div, px,
+    Div, InteractiveElement, IntoElement, ParentElement, Pixels, SharedString, Stateful, StatefulInteractiveElement,
+    Styled, div, px,
 };
 use tentacle_gpui_kit::playback::countdown_fill;
 use tentacle_gpui_kit::theme::{self, WEIGHT_650, hex_alpha};
 use tentacle_gpui_kit::{Icon, bench, icon, t};
 
 use super::tip::tip;
-use super::tokens::{FLOAT_BOTTOM, INLINE, fg, on_white, tabular_nums, white_hover};
+use super::tokens::{FLOAT_BOTTOM, HEAD_INLINE, INLINE, fg, on_white, tabular_nums, white_hover};
 
 /// La pilule : l'action et son icône, sa jauge, puis — si elle se masque — un filet et la croix. Les
 /// gestes se posent sur ce qu'elle rend.
@@ -87,13 +87,25 @@ pub fn pill(
         }))
 }
 
+/// L'écart entre un panneau et ce qui se pose à côté.
+const BESIDE: Pixels = px(14.0);
+
 /// Ce qui flotte à droite : au-dessus du pied (`lift` 1), au bord quand les commandes sont parties (0).
-pub fn float_slot(lift: f32) -> Div {
+/// Un panneau ouvert tient ce coin : on se pose À CÔTÉ de lui (`beside`, sa largeur), jamais dessous — un
+/// décompte court peut-être. Le panneau s'efface avec les commandes, et le coin se rend avec lui.
+pub fn float_slot(lift: f32, beside: Option<Pixels>) -> Div {
     let edge = f32::from(INLINE);
     div()
         .absolute()
-        .right(INLINE)
+        .right(px(float_right(lift, beside)))
         .bottom(px(edge + (FLOAT_BOTTOM - edge) * lift))
+}
+
+/// La distance au bord droit : du bord de l'habillage à l'autre côté du panneau, à mesure que `lift` monte.
+fn float_right(lift: f32, beside: Option<Pixels>) -> f32 {
+    let edge = f32::from(INLINE);
+    let aside = beside.map_or(edge, |panel| f32::from(HEAD_INLINE + panel + BESIDE));
+    edge + (aside - edge) * lift
 }
 
 /// Le temps écoulé d'un décompte, de 0 à 1 : il reste `seconds` sur `total_ms`.
@@ -104,6 +116,16 @@ pub fn countdown_elapsed(seconds: f64, total_ms: f64) -> Option<f32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn what_floats_stands_beside_an_open_panel() {
+        let panel = Some(px(340.0));
+        // Le panneau est à l'écran : à côté de lui, sans le toucher.
+        assert!(float_right(1.0, panel) > f32::from(HEAD_INLINE) + 340.0);
+        // Parti avec les commandes, resté ouvert pour leur retour : le coin est libre.
+        assert_eq!(float_right(0.0, panel), f32::from(INLINE));
+        assert_eq!(float_right(1.0, None), f32::from(INLINE));
+    }
 
     #[test]
     fn a_countdown_fills_from_the_left() {

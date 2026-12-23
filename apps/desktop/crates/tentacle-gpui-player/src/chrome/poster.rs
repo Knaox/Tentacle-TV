@@ -15,21 +15,40 @@ const GROUND: u32 = 0x0B0B0C;
 /// Ce qu'un titre prend au plus de la largeur.
 const TITLE_SHARE: f32 = 0.72;
 
+/// Le fond d'une affiche.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Backdrop {
+    /// L'image que la page de départ montrait : petite, mais déjà là.
+    pub near: Option<String>,
+    /// Celle du titre, à la taille de l'écran : elle couvre la première dès qu'elle est décodée.
+    pub full: Option<String>,
+}
+
+impl From<Option<String>> for Backdrop {
+    fn from(full: Option<String>) -> Self {
+        Self { near: None, full }
+    }
+}
+
 /// L'image et ses voiles : `dim` sur tout, puis de plus en plus sombre vers le bas.
-pub fn poster(id: impl Into<ElementId>, image: Option<String>, size: Size<Pixels>, dim: f32) -> Div {
-    let picture = image.map(|url| {
-        div().absolute().inset_0().child(
-            ImageBox::new(id, Some(url))
-                .display_size(size)
-                .placeholder(Placeholder::None)
-                .eager(),
-        )
-    });
+pub fn poster(id: impl Into<ElementId>, image: impl Into<Backdrop>, size: Size<Pixels>, dim: f32) -> Div {
+    let Backdrop { near, full } = image.into();
+    let layer = |id: ElementId, url: String| {
+        let image = ImageBox::new(id, Some(url)).display_size(size);
+        div()
+            .absolute()
+            .inset_0()
+            .child(image.placeholder(Placeholder::None).eager())
+    };
+    let near = near.filter(|near| Some(near) != full.as_ref());
+    let near = near.map(|url| layer("player-poster-near".into(), url));
+    let picture = full.map(|url| layer(id.into(), url));
     div()
         .absolute()
         .inset_0()
         .overflow_hidden()
         .bg(hex(GROUND))
+        .children(near)
         .children(picture)
         .child(div().absolute().inset_0().bg(shade(dim)))
         .child(

@@ -107,9 +107,15 @@ impl PlayerStage {
         }
     }
 
-    /// Un panneau est-il ouvert à droite ? Ce qui flotte au-dessus du pied s'efface alors.
-    pub(super) fn side_open(&self, cx: &App) -> bool {
-        self.chrome.panel.is_some() || bar::is_open(BarAction::GroupChat, cx)
+    /// La largeur du panneau ouvert à droite, le nôtre ou la discussion du groupe : ce qui flotte au-dessus
+    /// du pied se pose à côté.
+    pub(super) fn side_width(&self, cx: &App) -> Option<Pixels> {
+        match self.chrome.panel {
+            Some(Panel::Settings) => Some(PANEL_WIDTH),
+            Some(Panel::Speed) => Some(SPEED_WIDTH),
+            Some(Panel::Episodes) => Some(crate::chrome::episodes::WIDTH),
+            None => bar::is_open(BarAction::GroupChat, cx).then_some(PANEL_WIDTH),
+        }
     }
 
     /// Les pistes, les sous-titres et la qualité : un panneau, trois sections.
