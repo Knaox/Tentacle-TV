@@ -17,7 +17,7 @@ pub(crate) fn local_date(ms: i64) -> String {
 }
 
 /// Ce qui se relit une fois l'appareil révoqué (la liste de la page qui le montrait).
-pub(crate) type AfterRevoke = std::rc::Rc<dyn Fn(&mut gpui::App)>;
+type AfterRevoke = std::rc::Rc<dyn Fn(&mut gpui::App)>;
 
 /// Le signe d'un appareil : la télé, sauf si son nom dit autre chose.
 fn device_glyph(name: &str) -> Icon {
@@ -33,7 +33,7 @@ fn device_glyph(name: &str) -> Icon {
 }
 
 /// Une ligne d'appareil : son signe, son nom, « Dernière activité », « Révoquer ».
-pub(crate) fn device_row(device: &PairedDevice, first: bool, after: AfterRevoke) -> gpui::Div {
+fn device_row(device: &PairedDevice, first: bool, after: AfterRevoke) -> gpui::Div {
     let p = theme::palette();
     let seen = device
         .last_seen_ms

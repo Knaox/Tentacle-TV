@@ -1,4 +1,4 @@
-//! « JUMELER VOTRE TV » (`pages/PairDevice.tsx`) — `/pair-device`, REC-12. Avec un serveur : le
+//! « CONNEXION RAPIDE » (`pages/PairDevice.tsx`) — `/pair-device`, REC-12. Avec un serveur : le
 //! code de quatre caractères de la TV, confirmé sur ce serveur sinon au relais public (le moteur :
 //! `accounts/pairTv`), « Le code expire après 5 minutes… », puis MES appareils jumelés (révocables).
 //! Sans serveur (`account.pairTv` rendu par Jellyfin) : le code Quick Connect de six chiffres que
@@ -11,16 +11,20 @@
 mod admin;
 mod cells;
 mod expiry;
+mod mine;
+mod mine_view;
+mod outcome;
 mod provisioning;
 mod provisioning_view;
 mod rapid;
 mod rapid_view;
+mod steps;
 mod view;
 
 use gpui::{App, AppContext, Context, Entity, FocusHandle, KeyDownEvent};
 use tentacle_client::{
     AccountActionAnswer, AccountActionIntent, AccountsAnswer, AccountsIntent, AdminPairedDevice, ApproveCodeAnswer,
-    ApproveCodeIntent, ApproveOutcome, Client, PairEntry, PairTvOutcome, PairedDevice, SessionMode,
+    ApproveCodeIntent, ApproveOutcome, Client, PairTvOutcome, PairedDevice, SessionMode,
 };
 use tentacle_gpui_kit::engine::{Refused, Resource};
 use tentacle_gpui_kit::{engine, route, session, t};
@@ -56,6 +60,10 @@ pub struct PairPage {
     pub(crate) rapid: Option<Entity<rapid::RapidPanel>>,
     /// La connexion rapide existe sur ce serveur mais l'administration l'a coupée : dit au-dessus du code.
     pub(crate) rapid_off: bool,
+    /// Le serveur n'a pas encore dit s'il l'offre : ni l'un ni l'autre code ne se montre.
+    pub(crate) asking: bool,
+    /// Les outils d'administration sont dépliés.
+    pub(crate) admin_open: bool,
 }
 
 async fn read_address(client: Client) -> Result<Option<String>, Refused> {
@@ -81,7 +89,7 @@ pub(crate) async fn read_devices(client: Client) -> Result<Vec<PairedDevice>, Re
 /// Le refus d'un code, en mots (`PairDevice.tsx` › `handleSubmit`, `pair_tv.rs` du bureau Dioxus).
 fn said_server(outcome: PairTvOutcome) -> Status {
     match outcome {
-        PairTvOutcome::Paired => Status::Success(t!("pairing:tvPairedSuccess")),
+        PairTvOutcome::Paired => Status::Success(t!("mue:connect.tvDone")),
         PairTvOutcome::BadCode | PairTvOutcome::InvalidCode => Status::Error(t!("pairing:codeInvalid")),
         PairTvOutcome::Refused { code, max_sessions } => Status::Error(t!(
             &format!("accountAccess:refusals.{code}"),
@@ -100,22 +108,6 @@ fn said_direct(outcome: ApproveOutcome) -> Status {
     }
 }
 
-/// Comment « Jumeler » se présente pour cette session : « Jumeler la TV » avec un serveur,
-/// « Connexion rapide » quand c'est Jellyfin qui rend la fonction (`account.pairTv`).
-pub fn entry(cx: &App) -> Option<PairEntry> {
-    let features = session::features(cx)?;
-    let provider_of = |key: &str| {
-        features
-            .features
-            .iter()
-            .find(|feature| feature.key == key && feature.available)
-            .map(|feature| feature.provider)
-    };
-    // Sans `account.pairTv`, aucune entrée ; la connexion rapide d'un serveur la renomme (F-23).
-    let pair_tv = provider_of("account.pairTv")?;
-    tentacle_client::pair_entry_with(pair_tv, provider_of("account.quickConnect").flatten())
-}
-
 impl PairPage {
     pub fn new(window: &mut gpui::Window, cx: &mut Context<Self>) -> Self {
         let direct = session::view(cx).is_some_and(|view| view.mode == SessionMode::Direct);
@@ -128,9 +120,15 @@ impl PairPage {
                 let entry = rapid::read_entry(client).await;
                 let _ = page.update_in(cx, |page, window, cx| {
                     match entry {
-                        Ok(entry) => page.rapid = Some(cx.new(|cx| rapid::RapidPanel::new(entry, window, cx))),
+                        Ok(entry) => {
+                            let rapid = cx.new(|cx| rapid::RapidPanel::new(entry, window, cx));
+                            // Les trois temps et mes appareils se lisent dans ce qu'il fait.
+                            cx.observe(&rapid, |_, _, cx| cx.notify()).detach();
+                            page.rapid = Some(rapid);
+                        }
                         Err(off) => page.rapid_off = off,
                     }
+                    page.asking = false;
                     cx.notify();
                 });
             })
@@ -139,6 +137,8 @@ impl PairPage {
         Self {
             rapid: None,
             rapid_off: false,
+            asking: !direct,
+            admin_open: false,
             admin,
             all_devices: if admin {
                 Resource::load(cx, |page| &mut page.all_devices, admin::read_all_devices)
@@ -156,7 +156,7 @@ impl PairPage {
             } else {
                 Resource::load(cx, |page| &mut page.address, read_address)
             },
-            devices: if direct || admin {
+            devices: if direct {
                 Resource::idle()
             } else {
                 Resource::load(cx, |page| &mut page.devices, read_devices)

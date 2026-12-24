@@ -1,12 +1,17 @@
-//! Le RENDU de « Jumeler votre TV » (`32-jumeler`) : le titre et sa phrase, le code en grandes cases
-//! (`cells`), « Jumeler » et la durée du code ; dessous, les appareils jumelés. Avec un serveur qui
-//! l'offre, la « Connexion rapide » prend la place du code (`rapid_view`), au même habit.
+//! La page « CONNEXION RAPIDE » (`32-jumeler`) : son nom, les trois temps (`steps`), le code en grandes cases, la
+//! confirmation ou le résultat ; dessous, mes appareils (`mine_view`), puis, à part, les outils d'administration.
+//!
+//! Avec un serveur qui l'offre, le code est à la « Connexion rapide » (`rapid_view`) ; en direct, à celle de Jellyfin ;
+//! sur un serveur d'avant, il ne connecte qu'une TV, et la page le dit.
 use gpui::{Context, Div, IntoElement, ParentElement, Pixels, Render, Styled, Window, div, prelude::*, px};
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, TitleSize, panel, title};
 use tentacle_gpui_kit::engine::Loadable;
 use tentacle_gpui_kit::{Icon, icon, page, t, theme};
 
 use super::cells::{Mood, cells};
+use super::outcome::{Verdict, done, refused};
+use super::rapid::Step;
+use super::steps::{At, Way, steps};
 use super::{PairPage, Status};
 
 /// `.narrow { max-width: 1180px }`, marges comprises.
@@ -29,44 +34,65 @@ pub(super) fn beside(text: String) -> Div {
 }
 
 impl PairPage {
-    fn code_entry(&self, expire: String, window: &Window, cx: &mut Context<Self>) -> Div {
-        let p = theme::palette();
-        if let Status::Success(said) = &self.status {
-            return div()
-                .flex()
-                .items_center()
-                .gap(px(16.0))
-                .child(icon(Icon::CheckCircleFill, px(44.0), p.status_success_fg))
-                .child(
-                    title(said.clone(), TitleSize::D2)
-                        .max_width(room(window) - px(60.0))
-                        .lines(2),
-                );
+    fn way(&self) -> Way {
+        if self.direct {
+            Way::Direct
+        } else if self.rapid.is_some() {
+            Way::Rapid
+        } else {
+            Way::Tv
         }
-        let mood = match self.status {
-            Status::Error(_) => Mood::Wrong,
-            Status::Pairing => Mood::Busy,
-            _ => Mood::Typing,
+    }
+
+    fn at(&self, cx: &gpui::App) -> At {
+        let Some(rapid) = &self.rapid else {
+            return if matches!(self.status, Status::Success(_)) {
+                At::Done
+            } else {
+                At::Code
+            };
         };
-        let error = match &self.status {
-            Status::Error(said) => Some(
-                div()
-                    .text_size(px(16.0))
-                    .line_height(px(24.0))
-                    .text_color(p.status_error_fg)
-                    .child(said.clone()),
-            ),
-            _ => None,
+        match &rapid.read(cx).step {
+            Step::Typing { .. } | Step::Looking => At::Code,
+            Step::Confirm(_) | Step::Answering(_) => At::Confirm,
+            Step::Done { .. } => At::Done,
+        }
+    }
+
+    /// Le code qu'on tape dans la page même : Jellyfin en direct, ou la TV d'un serveur d'avant.
+    fn code_entry(&self, window: &Window, cx: &mut Context<Self>) -> Div {
+        let (submit, again, expire) = if self.direct {
+            ("pairing:quick.submit", "mue:connect.again", "pairing:quick.expireNote")
+        } else {
+            ("mue:connect.submitTv", "mue:connect.againTv", "pairing:codeExpireNote")
         };
-        let button = if matches!(self.status, Status::Error(_)) {
+        let restart = |variant| {
+            Button::new("pair.retry", t!(again))
+                .variant(variant)
+                .on_click(cx.listener(|page, _, _, cx| page.reset(cx)))
+        };
+        if let Status::Success(said) = &self.status {
+            let after = if self.direct {
+                String::new()
+            } else {
+                t!("mue:connect.doneHint")
+            };
+            let action = restart(ButtonVariant::Soft).into_any_element();
+            return done(Verdict::Connected, said.clone(), after, room(window), action);
+        }
+        let (mood, error) = match &self.status {
+            Status::Error(said) => (Mood::Wrong, Some(said.clone())),
+            Status::Pairing => (Mood::Busy, None),
+            _ => (Mood::Typing, None),
+        };
+        let label = if self.status == Status::Pairing {
+            t!("quickConnect:approving")
+        } else {
+            t!(submit)
+        };
+        let button = if error.is_some() {
             Button::new("pair.retry", t!("common:retry")).on_click(cx.listener(|page, _, _, cx| page.reset(cx)))
         } else {
-            let label = match (self.status == Status::Pairing, super::entry(cx)) {
-                (true, Some(entry)) => t!(entry.busy_key),
-                (false, Some(entry)) => t!(entry.submit_key),
-                (true, None) => t!("pairing:pairing"),
-                (false, None) => t!("pairing:pairTV"),
-            };
             Button::new("pair.submit", label)
                 .disabled(self.code.len() != self.length() || self.status != Status::Idle)
                 .on_click(cx.listener(|page, _, _, cx| page.submit(cx)))
@@ -74,7 +100,7 @@ impl PairPage {
         div()
             .flex()
             .flex_col()
-            .gap(px(26.0))
+            .gap(px(22.0))
             .child(cells(
                 &self.code,
                 self.length(),
@@ -82,7 +108,7 @@ impl PairPage {
                 room(window),
                 window.viewport_size().width,
             ))
-            .children(error)
+            .children(error.map(refused))
             .child(
                 div()
                     .flex()
@@ -90,51 +116,83 @@ impl PairPage {
                     .items_center()
                     .gap(px(14.0))
                     .child(button.variant(ButtonVariant::Solid).size(ButtonSize::Large))
-                    .child(beside(expire)),
+                    .child(beside(t!(expire))),
             )
     }
 
-    /// « Appareils jumelés » : MES appareils (`MyDevicesSection`), révocables.
-    fn devices_section(&self, cx: &mut Context<Self>) -> Option<Div> {
+    /// Ce qui prend le code, ou pourquoi rien ne le prend.
+    fn main(&self, window: &Window, cx: &mut Context<Self>) -> Div {
+        if let Some(rapid) = self.rapid.clone() {
+            return div().child(rapid);
+        }
+        // Rien à taper tant qu'on ne sait pas comment ce serveur connecte, ni à quelle adresse.
+        let waiting = !self.direct && (self.asking || matches!(self.address.state(), Loadable::Loading));
+        if waiting {
+            return div().h(px(260.0));
+        }
         let p = theme::palette();
-        // « Révoquer » confirmé (la boîte des réglages), puis la liste se relit.
-        let page = cx.entity().downgrade();
-        let after: crate::settings::AfterRevoke = std::rc::Rc::new(move |cx: &mut gpui::App| {
-            page.update(cx, |page, cx| page.reload_devices(cx)).ok();
-        });
-        let body: Div = match self.devices.state() {
-            Loadable::Ready(devices) if devices.is_empty() => div()
-                .px(px(16.0))
-                .py(px(14.0))
-                .text_size(px(14.0))
-                .text_color(p.text_tertiary)
-                .child(t!("pairing:noPairedDevices")),
-            Loadable::Ready(devices) => div().children(
-                devices
-                    .iter()
-                    .enumerate()
-                    .map(|(index, device)| crate::settings::device_row(device, index == 0, after.clone())),
-            ),
-            Loadable::Failed(_) => div()
-                .px(px(16.0))
-                .py(px(14.0))
-                .text_size(px(14.0))
-                .text_color(p.status_error_fg)
-                .child(t!("pairing:devicesLoadError")),
-            _ => return None,
+        let quiet = |text: String| {
+            div()
+                .text_size(px(16.0))
+                .line_height(px(24.0))
+                .text_color(p.text_secondary)
+                .child(text)
         };
+        if !self.direct && matches!(self.address.state(), Loadable::Ready(None)) {
+            return panel().p(px(22.0)).child(quiet(t!("pairing:pairingUnavailable")));
+        }
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(20.0))
+            .when(self.rapid_off, |main| {
+                main.child(quiet(t!("quickConnect:refusals.rapid_disabled")))
+            })
+            .child(self.code_entry(window, cx))
+    }
+
+    /// Pour qui administre le serveur : les appareils de tous et le code de préparation, repliés.
+    fn administration(&self, cx: &mut Context<Self>) -> Option<Div> {
+        if !self.admin {
+            return None;
+        }
+        let p = theme::palette();
+        let open = self.admin_open;
+        let head = div()
+            .id("pair.admin")
+            .relative()
+            .children(tentacle_gpui_kit::bench::probe("pair.admin"))
+            .flex()
+            .items_center()
+            .gap(px(10.0))
+            .py(px(8.0))
+            .cursor_pointer()
+            .text_size(px(15.0))
+            .font_weight(theme::WEIGHT_MEDIUM)
+            .text_color(p.text_tertiary)
+            .hover(move |style| style.text_color(p.text_primary))
+            .child(icon(Icon::ShieldCheck, px(18.0), p.text_tertiary))
+            .child(t!("mue:connect.administration"))
+            .child(icon(
+                if open { Icon::CaretUp } else { Icon::CaretDown },
+                px(16.0),
+                p.text_tertiary,
+            ))
+            .on_click(cx.listener(|page, _, _, cx| {
+                page.admin_open = !page.admin_open;
+                cx.notify();
+            }));
         Some(
             div()
-                .mt(px(48.0))
-                .child(title(t!("pairing:pairedDevices"), TitleSize::D3))
-                .child(
-                    panel()
-                        .mt(px(14.0))
-                        .px(px(6.0))
-                        .overflow_hidden()
-                        .text_color(p.text_secondary)
-                        .child(body),
-                ),
+                .flex()
+                .flex_col()
+                .gap(px(14.0))
+                .child(div().flex().child(head))
+                .when(open, |tools| {
+                    tools
+                        .children(self.admin_devices(cx))
+                        .children(self.provisioning.clone())
+                }),
         )
     }
 }
@@ -142,78 +200,13 @@ impl PairPage {
 impl Render for PairPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = theme::palette();
-        // Les mots de l'entrée viennent du moteur : « Jumeler votre TV », ou en direct la
-        // « Connexion rapide » de Jellyfin, qui connecte n'importe quel appareil (F-19).
-        let entry = super::entry(cx);
-        let rapid = self.rapid.clone();
-        let heading = if rapid.is_some() {
-            t!("quickConnect:title")
+        // Le même nom que l'entrée qui y mène (`i18n::pair_entry_key`) ; il change avec ce que le serveur sait faire.
+        let name = if self.rapid.is_some() || self.direct {
+            "quickConnect:title"
         } else {
-            t!(entry.map_or("pairing:pairYourTV", |entry| entry.title_key))
+            tentacle_gpui_kit::i18n::pair_entry_key("mue:account.connectTv", cx)
         };
-        let lead = entry
-            .and_then(|entry| entry.lead_key)
-            .filter(|_| rapid.is_none())
-            .map(|key| t!(key));
-        let subtitle = if rapid.is_some() {
-            t!("quickConnect:approveIntro")
-        } else {
-            t!(entry.map_or("pairing:enterTVCode", |entry| entry.hint_key))
-        };
-        let expire = t!(entry.map_or("pairing:codeExpireNote", |entry| entry.expire_key));
         let width = room(window);
-        let header = div()
-            .mb(px(40.0))
-            .flex()
-            .flex_col()
-            .gap(px(12.0))
-            .text_size(px(16.0))
-            .line_height(px(24.0))
-            .text_color(p.text_secondary)
-            .child(title(heading, TitleSize::D1).max_width(width).color(p.text_primary))
-            .children(lead.map(|lead| div().max_w(px(760.0)).text_color(p.text_primary).child(lead)))
-            .child(div().max_w(px(760.0)).child(subtitle));
-        // Avec un serveur : rien à jumeler tant que l'adresse n'est pas sue, ni sans adresse joignable.
-        let locked = !self.direct && matches!(self.address.state(), Loadable::Ready(None));
-        let waiting = !self.direct && matches!(self.address.state(), Loadable::Loading);
-        let main = if let Some(rapid) = rapid {
-            div().child(rapid)
-        } else if locked {
-            panel()
-                .p(px(22.0))
-                .text_size(px(16.0))
-                .line_height(px(24.0))
-                .text_color(p.text_secondary)
-                .child(t!("pairing:pairingUnavailable"))
-        } else if waiting {
-            div().h(px(240.0))
-        } else {
-            div()
-                .children(self.rapid_off.then(|| {
-                    div()
-                        .mb(px(18.0))
-                        .text_size(px(15.0))
-                        .line_height(px(22.0))
-                        .text_color(p.text_tertiary)
-                        .child(t!("quickConnect:refusals.rapid_disabled"))
-                }))
-                .child(self.code_entry(expire, window, cx))
-        };
-        // Un ADMINISTRATEUR : tous les appareils et le code de provisionnement ; les autres : MES
-        // appareils.
-        let devices = if self.admin {
-            Some(
-                div()
-                    .mt(px(48.0))
-                    .flex()
-                    .flex_col()
-                    .gap(px(14.0))
-                    .children(self.admin_devices(cx))
-                    .children(self.provisioning.clone()),
-            )
-        } else {
-            self.devices_section(cx)
-        };
         div()
             .id("pair-page")
             .size_full()
@@ -228,9 +221,14 @@ impl Render for PairPage {
                     .pr(page::PAD_RIGHT)
                     .pt(page::TOP)
                     .pb(px(110.0))
-                    .child(header)
-                    .child(main)
-                    .children(devices),
+                    .flex()
+                    .flex_col()
+                    .gap(px(28.0))
+                    .child(title(t!(name), TitleSize::D1).max_width(width).color(p.text_primary))
+                    .when(!self.asking, |page| page.child(steps(self.way(), self.at(cx))))
+                    .child(self.main(window, cx))
+                    .children(self.my_devices(cx).map(|mine| mine.mt(px(20.0))))
+                    .children(self.administration(cx)),
             )
     }
 }
