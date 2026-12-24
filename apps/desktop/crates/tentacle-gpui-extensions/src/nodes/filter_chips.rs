@@ -4,7 +4,7 @@
 use gpui::{Context, Div, div, prelude::*, px};
 use tentacle_client::ViewFilterSection;
 use tentacle_gpui_kit::bench;
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, Chip, dropdown, menu};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, Chip, dropdown, menu, scroll_rows};
 use tentacle_gpui_kit::t;
 use tentacle_gpui_kit::theme::{self, WEIGHT_650};
 
@@ -15,6 +15,8 @@ use crate::pane::Pane;
 use crate::pane::forms::FieldSink;
 
 const PANEL: f32 = 340.0;
+/// Les champs défilent au-delà ; le titre et le pied restent en place.
+const FIELDS: f32 = 384.0;
 
 impl Pane {
     pub(super) fn filter_chips(
@@ -124,7 +126,7 @@ impl Pane {
                         .text_color(p.text_primary)
                         .child(name),
                 )
-                .child(set)
+                .child(scroll_rows("fields", FIELDS, [set]))
                 .children(foot)
         });
         let body = menu().children(content);

@@ -1,7 +1,7 @@
 //! Les MENUS du tiroir des filtres : les genres, les plateformes (`PlatformMenu`).
-use gpui::{ClickEvent, Context, Div, SharedString, div, prelude::*, px};
+use gpui::{AnyElement, ClickEvent, Context, Div, SharedString, div, prelude::*, px};
 use tentacle_client::LibraryBrowseGesture;
-use tentacle_gpui_kit::components::{Field, menu};
+use tentacle_gpui_kit::components::{Field, menu, scroll_rows};
 
 use super::anchor::{anchored_menu, check_row};
 use tentacle_gpui_kit::i18n;
@@ -35,12 +35,7 @@ impl BrowseBar {
             clear,
             cx,
         );
-        let mut list = div()
-            .flex()
-            .flex_col()
-            .max_h(px(304.0))
-            .id("library.genres.list")
-            .overflow_y_scroll();
+        let mut list: Vec<AnyElement> = Vec::new();
         // La recherche d'abord : ne restent que les genres qui contiennent la saisie, accents et casse
         // repliés (« ecole » trouve « École » : `normalizeSearch`).
         let fold = tentacle_client::search_text::normalize_search;
@@ -51,32 +46,39 @@ impl BrowseBar {
             .collect();
         let search = div().mb(px(6.0)).child(Field::new(&self.genre_search).compact());
         if shown.is_empty() {
-            list = list.child(
+            list.push(
                 div()
                     .px(px(10.0))
                     .py(px(12.0))
                     .text_center()
                     .text_size(px(15.0))
                     .text_color(theme::palette().text_tertiary)
-                    .child(i18n::tr("common:noResults")),
+                    .child(i18n::tr("common:noResults"))
+                    .into_any_element(),
             );
         }
         for genre in shown {
             let id = genre.id.clone();
-            list = list.child(check_row(
-                SharedString::from(format!("library.genre.{id}")),
-                genre.name.clone(),
-                picked.contains(&id),
-                cx.listener(move |bar, _: &ClickEvent, _, cx| {
-                    bar.apply(vec![LibraryBrowseGesture::ToggleGenre { id: id.clone() }], cx);
-                }),
-            ));
+            list.push(
+                check_row(
+                    SharedString::from(format!("library.genre.{id}")),
+                    genre.name.clone(),
+                    picked.contains(&id),
+                    cx.listener(move |bar, _: &ClickEvent, _, cx| {
+                        bar.apply(vec![LibraryBrowseGesture::ToggleGenre { id: id.clone() }], cx);
+                    }),
+                )
+                .into_any_element(),
+            );
         }
         anchored_menu(
             "library.genres.menu",
             self.open_menu == Some(OpenMenu::Genres),
             trigger,
-            menu().w(px(280.0)).child(search).child(list),
+            menu()
+                .w(px(280.0))
+                .child(search)
+                .child(scroll_rows("library.genres.list", 304.0, list)),
             Self::close_menu(cx),
             self.anchor(OpenMenu::Genres),
             false,
@@ -108,29 +110,26 @@ impl BrowseBar {
             clear,
             cx,
         );
-        // La plaque ne défile pas : ses lignes, si.
-        let mut list = div()
-            .flex()
-            .flex_col()
-            .max_h(px(320.0))
-            .id("library.platforms.list")
-            .overflow_y_scroll();
+        let mut list: Vec<AnyElement> = Vec::new();
         for platform in &self.platforms {
             let id = platform.id;
-            list = list.child(check_row(
-                SharedString::from(format!("library.platform.{id}")),
-                platform.name.clone(),
-                picked.contains(&id),
-                cx.listener(move |bar, _: &ClickEvent, _, cx| {
-                    bar.apply(vec![LibraryBrowseGesture::TogglePlatform { id }], cx);
-                }),
-            ));
+            list.push(
+                check_row(
+                    SharedString::from(format!("library.platform.{id}")),
+                    platform.name.clone(),
+                    picked.contains(&id),
+                    cx.listener(move |bar, _: &ClickEvent, _, cx| {
+                        bar.apply(vec![LibraryBrowseGesture::TogglePlatform { id }], cx);
+                    }),
+                )
+                .into_any_element(),
+            );
         }
         anchored_menu(
             "library.platforms.menu",
             self.open_menu == Some(OpenMenu::Platforms),
             trigger,
-            menu().w(px(240.0)).child(list),
+            menu().w(px(240.0)).children(list),
             Self::close_menu(cx),
             self.anchor(OpenMenu::Platforms),
             false,

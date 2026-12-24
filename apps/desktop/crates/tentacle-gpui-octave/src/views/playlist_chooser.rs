@@ -8,7 +8,7 @@
 use gpui::{
     App, AppContext, Context, Entity, IntoElement, Render, SharedString, Subscription, Window, div, prelude::*, px,
 };
-use tentacle_gpui_kit::components::{Field, InputEvent, InputState, dialog, modal};
+use tentacle_gpui_kit::components::{Field, InputEvent, InputState, dialog, modal, scroll_rows};
 use tentacle_gpui_kit::icons::{Icon, icon};
 use tentacle_gpui_kit::t;
 use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
@@ -159,11 +159,10 @@ impl Render for PlaylistChooser {
                     .child(div().min_w_0().flex_1().child(Field::new(&self.name)))
                     .child(create),
             )
-            .child(
-                div()
-                    .id("octave-chooser-list")
-                    .max_h(px(360.0))
-                    .overflow_y_scroll()
+            .child(scroll_rows(
+                "octave-chooser-list",
+                360.0,
+                [div()
                     .when(empty, |list| {
                         list.child(
                             div()
@@ -174,7 +173,7 @@ impl Render for PlaylistChooser {
                                 .child(t!("music:playlist.none")),
                         )
                     })
-                    .children(rows),
-            )
+                    .children(rows)],
+            ))
     }
 }
