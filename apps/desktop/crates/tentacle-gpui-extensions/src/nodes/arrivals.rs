@@ -8,6 +8,7 @@ use tentacle_client::{ViewGridItem, ViewListItem};
 use tentacle_gpui_kit::bench;
 use tentacle_gpui_kit::cards::clip::CardClip;
 use tentacle_gpui_kit::cards::outside::title_of;
+use tentacle_gpui_kit::cards::{self, Seat};
 use tentacle_gpui_kit::components::{ButtonSize, TitleSize, check, title};
 use tentacle_gpui_kit::theme::{self, Scope, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
 
