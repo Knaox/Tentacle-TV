@@ -1,19 +1,14 @@
-//! LES MOTS de la scène : le titre géant, la ligne de faits, le résumé.
-use gpui::{AnyElement, Bounds, Div, ObjectFit, Pixels, SharedString, Window, div, point, prelude::*, px, size};
+//! LES MOTS de la scène : le logo du film ou son titre géant, la ligne de faits, le résumé.
+use gpui::{App, Bounds, Div, Empty, IntoElement, Pixels, SharedString, Window, div, point, prelude::*, px, size};
 use tentacle_gpui_kit::cards::markers::star_ink;
 use tentacle_gpui_kit::components::{Tone, tag, title};
-use tentacle_gpui_kit::images::{ImageBox, Placeholder};
 use tentacle_gpui_kit::theme::{self, TitleSize, WEIGHT_650, WEIGHT_MEDIUM};
+use tentacle_gpui_kit::title_logo::{FilmTitle, film_title};
 use tentacle_gpui_kit::{Icon, bench, icon, t};
 
 use super::glow::glow;
 use super::layout::{LINE, Layout};
 use super::title::SceneTitle;
-
-/// Le LOGO du film à la place de son titre écrit, quand il en a un. Coupé : la maquette écrit le titre, en
-/// géant. Le seul endroit à changer pour le remettre dans la scène.
-const LOGO: bool = false;
-const LOGO_SIZE: (f32, f32) = (440.0, 128.0);
 
 /// La hauteur de la ligne de faits.
 const FACTS: f32 = 24.0;
@@ -74,25 +69,17 @@ fn facts(title: &SceneTitle) -> Div {
         .children(title.languages.clone().map(|languages| tag(languages, Tone::Neutral)))
 }
 
-/// Le titre géant ; ou le logo du film (`LOGO`).
-fn headline(scene: &SceneTitle, at: &Layout, width: Pixels) -> AnyElement {
-    if let Some(url) = scene.logo.clone().filter(|_| LOGO) {
-        let logo = ImageBox::new(SharedString::from(format!("scene-logo-{}", scene.id)), Some(url))
-            .placeholder(Placeholder::None)
-            .object_fit(ObjectFit::Contain)
-            .object_left()
-            .eager();
-        return div()
-            .w(px(LOGO_SIZE.0))
-            .h(px(LOGO_SIZE.1))
-            .child(logo)
-            .into_any_element();
-    }
-    title(scene.name.clone(), TitleSize::D0)
-        .max_width(width)
+/// Le logo du film, ou de la série d'une reprise ; sans lui, son nom, géant. Pas plus haut que les lignes que la scène
+/// a comptées.
+fn headline(scene: &SceneTitle, at: &Layout, width: Pixels, written: impl IntoElement) -> FilmTitle {
+    film_title("scene", scene.name.clone(), scene.logo.as_deref(), written)
         .lines(at.title_lines)
-        .color(theme::palette().text_primary)
-        .into_any_element()
+        .room(width)
+}
+
+/// Prépare le logo d'un titre voisin : quand la scène passe à lui, il est déjà là.
+pub fn warm(scene: &SceneTitle, at: &Layout, width: Pixels, window: &Window, cx: &mut App) {
+    headline(scene, at, width, Empty).warm(window, cx);
 }
 
 /// Les lignes qui se lisent : les faits, et le résumé (trois au plus).
@@ -135,6 +122,10 @@ pub fn lines(scene: &SceneTitle, at: &Layout, left: Pixels, window: &Window) -> 
 /// Le titre, ses faits, son résumé, dans `width` ; `lines` et `glows` : ses lignes, et leur lueur.
 pub fn words(scene: &SceneTitle, at: &Layout, width: Pixels, lines: &[Bounds<Pixels>], glows: &[f32]) -> Div {
     let p = theme::palette();
+    let name = title(scene.name.clone(), TitleSize::D0)
+        .max_width(width)
+        .lines(at.title_lines)
+        .color(p.text_primary);
     let glow = |index: usize| glow(p.surface_0, glows.get(index).copied().unwrap_or(0.0));
     let behind = lines.iter().enumerate().skip(1).filter_map(|(index, line)| {
         let place = div().absolute().left_0().top(px(LINE * (index - 1) as f32));
@@ -160,7 +151,7 @@ pub fn words(scene: &SceneTitle, at: &Layout, width: Pixels, lines: &[Bounds<Pix
     div()
         .relative()
         .children(bench::probe("scene.words"))
-        .child(headline(scene, at, width))
+        .child(headline(scene, at, width, name))
         .child(
             div().mt(px(16.0)).flex().child(
                 div()
