@@ -168,3 +168,29 @@ fn an_invalid_layout_is_never_written() {
     }
     assert_eq!(drawer.borrow()["CustomPrefs"].get("tentacle.home-layout"), None);
 }
+
+#[test]
+fn in_direct_mode_the_order_set_in_the_settings_is_the_one_of_the_home() {
+    let (host, _) = direct_host();
+    let accounts = |mut intent: Value| {
+        intent["domain"] = json!("accounts");
+        host.ask(intent)
+    };
+    // Les réglages offrent toutes les rangées, « Ma liste » comprise ; pas les bibliothèques seules.
+    let shown = accounts(json!({ "type": "homeRowsEditor" }));
+    let mut rows = shown["data"].as_array().cloned().expect("des rangées");
+    assert_eq!(rows.len(), 7, "{shown}");
+    // « Ma liste » monte entre les deux bibliothèques.
+    let at = rows.iter().position(|row| row["key"] == "watchlist").expect("Ma liste");
+    let mine = rows.remove(at);
+    let series = rows.iter().position(|row| row["key"] == "library:series");
+    rows.insert(series.expect("Séries"), mine);
+    let visible: Vec<Value> = (rows.iter())
+        .map(|row| json!({ "key": row["key"], "enabled": row["enabled"] }))
+        .collect();
+    let wanted = Value::Array(visible.clone());
+    accounts(json!({ "type": "homeRowsSave", "visible": visible }));
+    let home = ask(&host, json!({ "type": "homeLayout" }));
+    assert_eq!(keys(&home["data"]["rows"]), keys(&wanted), "{home}");
+    assert_eq!(home["data"]["layout"]["stored"], true);
+}

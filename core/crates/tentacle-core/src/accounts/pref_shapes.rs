@@ -18,7 +18,9 @@ use serde_json::{Value, json};
 use super::prefs::{ACCOUNT_PREF_DOCUMENTS, Keeper, PrefDocument, keeper, read_pref_document, write_pref_document};
 use crate::context::CoreContext;
 use crate::door::Refusal;
+use crate::library::home::prefs::{HomeLayoutInput, layout_from_document};
 use crate::playback::still_watching::{StillWatchingSettingsResponse, normalize_still_watching_settings};
+use crate::session::SessionMode;
 
 /// Le corps d'une écriture n'a pas la forme que la route du serveur exige.
 pub const REFUSAL_PREF_INVALID: &str = "accounts_pref_invalid";
@@ -129,9 +131,39 @@ pub const PLAYBACK: PrefShape = PrefShape {
     direct_write: playback_write,
 };
 
+// ── La mise en page de l'accueil (`GET|PUT /api/preferences/home-layout`) ──
+
+/// `{ stored, layout, catalog }`, comme la route : sans elle, les réglages n'avaient en direct que les bibliothèques
+/// (ni « Ma liste » ni « Prochains épisodes »), et l'ordre qu'on y donnait s'écrivait seul, illisible pour l'accueil.
+fn home_layout_read(stored: Option<&Value>) -> Value {
+    let layout = layout_from_document(stored.cloned(), SessionMode::Direct);
+    json!({
+        "stored": layout.stored,
+        "layout": {
+            "heroMode": layout.hero_mode,
+            "heroFixedItemId": layout.hero_fixed_item_id,
+            "rows": layout.rows,
+            "cardDensity": layout.card_density,
+        },
+        "catalog": layout.catalog,
+    })
+}
+
+/// La mise en page entière, et elle seule (`layoutSchema`).
+fn home_layout_write(body: &Value) -> Option<Value> {
+    let layout: HomeLayoutInput = serde_json::from_value(body.clone()).ok()?;
+    serde_json::to_value(layout).ok()
+}
+
+pub const HOME_LAYOUT: PrefShape = PrefShape {
+    document: ACCOUNT_PREF_DOCUMENTS[1],
+    direct_read: home_layout_read,
+    direct_write: home_layout_write,
+};
+
 /// La forme d'un document connu d'office, s'il en a une ici.
 pub fn account_pref_shape(name: &str) -> Option<&'static PrefShape> {
-    [&STILL_WATCHING, &LANGUAGE, &PLAYBACK]
+    [&STILL_WATCHING, &LANGUAGE, &PLAYBACK, &HOME_LAYOUT]
         .into_iter()
         .find(|shape| shape.document.name == name)
 }
