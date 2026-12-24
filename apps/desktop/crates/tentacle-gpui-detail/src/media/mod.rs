@@ -24,6 +24,7 @@ mod rating;
 mod ready;
 mod reel;
 mod reel_data;
+mod reel_motion;
 mod reel_parts;
 mod reveal;
 mod rows;
