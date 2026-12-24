@@ -11,14 +11,16 @@ use gpui::{
 
 use super::scroll_thumb::scroll_thumb;
 
-/// Au plus haut : au-delà, l'œil se perd, et le menu couvre toute la page.
+/// Un menu, au plus haut : au-delà, l'œil se perd, et le menu couvre toute la page.
 const TALLEST: f32 = 520.0;
+/// La marge d'un menu.
+pub(super) const PAD: f32 = 8.0;
 /// Ce qui reste autour : l'air des deux bords de la fenêtre, et les marges du menu.
 const AROUND: f32 = 16.0 + 16.0;
 
 /// La hauteur au plus des lignes dans une fenêtre de `window` points. PUR.
 fn room(window: f32) -> f32 {
-    (window - AROUND).clamp(0.0, TALLEST)
+    (window - AROUND).max(0.0)
 }
 
 /// Le défilement à donner pour que `(haut, bas)` tienne dans `view`, à `offset` maintenant (négatif vers le bas). PUR.
@@ -54,13 +56,18 @@ pub fn scroll_rows(
         id: id.into(),
         tallest,
         rows: rows.into_iter().map(IntoElement::into_any_element).collect(),
+        slack: 0.0,
         thumb: -6.0,
     }
 }
 
-/// Le contenu d'un `menu()`.
+/// Le contenu d'un `menu()`, étendu à ses marges : le pouce y tient, le sien ou celui d'une liste qu'il porte.
 pub(crate) fn of_menu(rows: Vec<AnyElement>) -> ScrollRows {
-    scroll_rows("menu-rows", TALLEST, rows)
+    ScrollRows {
+        slack: PAD,
+        thumb: 2.0,
+        ..scroll_rows("menu-rows", TALLEST, rows)
+    }
 }
 
 #[derive(IntoElement)]
@@ -68,6 +75,8 @@ pub struct ScrollRows {
     id: SharedString,
     tallest: f32,
     rows: Vec<AnyElement>,
+    /// De combien ce qui défile déborde de chaque côté, sans décaler les lignes.
+    slack: f32,
     /// Où est le pouce, depuis le bord droit : d'office dans la marge du menu, où il ne passe sur aucune ligne.
     thumb: f32,
 }
@@ -93,7 +102,8 @@ impl RenderOnce for ScrollRows {
         let tallest = room(f32::from(window.viewport_size().height)).min(self.tallest);
         div()
             .relative()
-            .w_full()
+            .when(self.slack == 0.0, |rows| rows.w_full())
+            .mx(px(-self.slack))
             .min_h_0()
             .flex()
             .flex_col()
@@ -101,12 +111,12 @@ impl RenderOnce for ScrollRows {
                 div()
                     .id(self.id)
                     .w_full()
+                    .px(px(self.slack))
                     .max_h(px(tallest))
-                    .flex()
-                    .flex_col()
                     .overflow_y_scroll()
                     .track_scroll(&scroll)
-                    .children(self.rows),
+                    // Dans un bloc à elles : bornées par la fenêtre, les lignes défilent, elles ne se tassent pas.
+                    .child(div().w_full().flex().flex_col().children(self.rows)),
             )
             .children(scroll_thumb(&scroll).map(|thumb| thumb.right(px(self.thumb)).w(px(4.0))))
     }
@@ -141,9 +151,8 @@ mod tests {
 
     #[test]
     fn a_menu_never_goes_past_the_window() {
-        assert_eq!(room(600.0), TALLEST);
         assert_eq!(room(500.0), 468.0);
-        assert_eq!(room(1400.0), TALLEST);
+        assert_eq!(room(1400.0), 1368.0);
         assert_eq!(room(10.0), 0.0);
     }
 

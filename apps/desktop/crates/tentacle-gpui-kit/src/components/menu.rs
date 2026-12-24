@@ -1,16 +1,16 @@
-//! Le MENU (`.ui-menu`, `.ui-menu-item`, `.ui-menu-label`, `.ui-menu-separator`) et son ancrage
-//! sous un déclencheur (`Dropdown.tsx`).
+//! Le MENU (`.ui-menu`, `.ui-menu-item`, `.ui-menu-label`, `.ui-menu-separator`). Son ancrage sous un
+//! déclencheur : `menu_anchor.rs`.
 //!
 //! ```ignore
 //! dropdown("tri", self.sort_open, trigger, menu().child(MenuItem::new("nom", t!("…")).checked(true).on_click(…)),
 //!     cx.listener(|this, _, _, cx| { this.sort_open = false; cx.notify(); }))
 //! ```
 use gpui::{
-    Anchor, App, ClickEvent, Div, ElementId, InteractiveElement, IntoElement, MouseDownEvent, ParentElement, Pixels,
-    Point, RenderOnce, SharedString, StatefulInteractiveElement, Styled, Window, anchored, deferred, div,
-    prelude::FluentBuilder, px,
+    App, ClickEvent, Div, ElementId, InteractiveElement, IntoElement, ParentElement, RenderOnce, SharedString,
+    StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder, px,
 };
 
+use super::scroll_rows;
 use crate::glass::{self, GlassSpec, GlassSurface};
 use crate::paint::frost::Grade;
 use crate::theme::{self, WEIGHT_SEMIBOLD};
@@ -23,7 +23,7 @@ pub fn menu() -> GlassSurface {
     let p = theme::palette();
     glass::surface("ui-menu", GlassSpec::surface().radius(18.0))
         .min_w(px(220.0))
-        .p(px(8.0))
+        .p(px(scroll_rows::PAD))
         .flex()
         .flex_col()
         .plate(px(18.0), Grade::Deep)
@@ -188,7 +188,7 @@ impl RenderOnce for MenuItem {
         // « Le choix du clavier se voit comme le survol » (`.ui-menu-item:focus-visible`).
         let aimed = (focus.as_ref())
             .filter(|focus| focus.is_focused(window))
-            .map(|focus| super::scroll_rows::follow(focus));
+            .map(|focus| scroll_rows::follow(focus));
         let keyed = focus
             .as_ref()
             .is_some_and(|focus| crate::focus::shows_ring(focus, window));
@@ -241,94 +241,4 @@ impl RenderOnce for MenuItem {
             None => row,
         }
     }
-}
-
-/// Un menu ANCRÉ sous son déclencheur, à 8 points, calé à GAUCHE (`FloatingLayer side="bottom"`) :
-/// monté seulement quand il est ouvert, par-dessus tout (`deferred`), gardé dans la fenêtre ; un
-/// appui AILLEURS le referme (`on_close`).
-pub fn dropdown(
-    id: impl Into<ElementId>,
-    open: bool,
-    trigger: impl IntoElement,
-    content: impl IntoElement,
-    on_close: impl Fn(&MouseDownEvent, &mut Window, &mut App) + 'static,
-) -> Div {
-    anchored_below(id.into(), open, trigger, content, on_close, false)
-}
-
-/// Comme `dropdown`, calé à DROITE de son déclencheur (`align="right"` : le tri).
-pub fn dropdown_right(
-    id: impl Into<ElementId>,
-    open: bool,
-    trigger: impl IntoElement,
-    content: impl IntoElement,
-    on_close: impl Fn(&MouseDownEvent, &mut Window, &mut App) + 'static,
-) -> Div {
-    anchored_below(id.into(), open, trigger, content, on_close, true)
-}
-
-/// Le menu se pose sous le déclencheur : une rangée de hauteur nulle le suit dans le flux, et le
-/// menu s'ancre à son coin (gauche ou droit). `anchored()` seul se posait au coin du CONTENEUR — par-
-/// dessus le déclencheur (vu au banc par `parcourir`, 16/11).
-fn anchored_below(
-    id: ElementId,
-    open: bool,
-    trigger: impl IntoElement,
-    content: impl IntoElement,
-    on_close: impl Fn(&MouseDownEvent, &mut Window, &mut App) + 'static,
-    right: bool,
-) -> Div {
-    let holder = div().relative().flex().flex_col().child(trigger);
-    if !open {
-        return holder;
-    }
-    let list = div()
-        .id(id.clone())
-        .occlude()
-        .mt(px(8.0))
-        .on_mouse_down_out(on_close)
-        .child(super::surface_scope::surface_scope(content));
-    let list = super::opening::Opening::new(id, list, right, false);
-    let anchor = deferred(
-        anchored()
-            .anchor(if right { Anchor::TopRight } else { Anchor::TopLeft })
-            .snap_to_window_with_margin(px(8.0))
-            .child(list),
-    )
-    .with_priority(1);
-    let corner = div()
-        .absolute()
-        .top_0()
-        .map(|corner| if right { corner.right_0() } else { corner.left_0() });
-    holder.child(div().relative().w_full().h(px(0.0)).child(corner.child(anchor)))
-}
-
-/// Un panneau FLOTTANT posé à une place de la fenêtre : son coin `corner` vient en `position`
-/// (coordonnées de la fenêtre), par-dessus tout, gardé dans la fenêtre ; un appui AILLEURS le
-/// referme (`on_close`). Pour ce qui s'ancre à un bouton dont on connaît la place (la barre du
-/// haut) — sous un déclencheur de la page, `dropdown` suffit.
-pub fn floating(
-    id: impl Into<ElementId>,
-    corner: Anchor,
-    position: Point<Pixels>,
-    content: impl IntoElement,
-    on_close: impl Fn(&MouseDownEvent, &mut Window, &mut App) + 'static,
-) -> impl IntoElement {
-    let id: ElementId = id.into();
-    let panel = div()
-        .id(id.clone())
-        .occlude()
-        .on_mouse_down_out(on_close)
-        .child(super::surface_scope::surface_scope(content));
-    let right = matches!(corner, Anchor::TopRight | Anchor::BottomRight);
-    let bottom = matches!(corner, Anchor::BottomLeft | Anchor::BottomRight);
-    let panel = super::opening::Opening::new(id, panel, right, bottom);
-    deferred(
-        anchored()
-            .position(position)
-            .anchor(corner)
-            .snap_to_window_with_margin(px(8.0))
-            .child(panel),
-    )
-    .with_priority(1)
 }
