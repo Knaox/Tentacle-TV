@@ -12,6 +12,7 @@ pub mod launch;
 mod paths;
 mod player;
 mod prepare;
+pub use prepare::before_window;
 mod shell;
 mod theme;
 mod views;
