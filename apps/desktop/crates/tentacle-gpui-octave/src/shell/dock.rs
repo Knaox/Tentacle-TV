@@ -1,5 +1,5 @@
-//! LA BARRE DE LECTURE (`.dock`) : une plaque du verre de la colonne qui flotte au bas de la page, à ses
-//! couleurs. Le titre en cours à gauche, le transport, la vague du titre et ses heures, puis la file et le
+//! LA BARRE DE LECTURE (`.dock`) : une plaque de verre qui flotte au bas de la page, à ses couleurs, dense comme un menu —
+//! on y LIT un titre et des heures, et des pochettes passent dessous. Le titre en cours à gauche, le transport, la vague du titre et ses heures, puis la file et le
 //! volume. Une vue À ELLE : seule elle se redessine pendant la lecture, une fois par seconde.
 use gpui::{Context, Entity, IntoElement, Render, Subscription, Window, div, prelude::*, px};
 use tentacle_gpui_kit::glass::{self, GlassSpec};
@@ -253,7 +253,7 @@ impl Render for Dock {
             .occlude()
             .size_full()
             .children(bench::probe("octave-dock"))
-            .plate(oc::RADIUS_DOCK, Grade::Light)
+            .plate(oc::RADIUS_DOCK, Grade::Deep)
             .shadow(oc::shadow_float())
             .text_color(oc::palette().base.text_primary)
             .child(
