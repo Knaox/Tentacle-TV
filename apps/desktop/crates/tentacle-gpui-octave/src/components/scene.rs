@@ -3,7 +3,7 @@
 //! fenêtre (la colonne flotte dessus), et passe à la page par son rivage (`paint::shore`).
 use gpui::{
     AnyElement, App, Bounds, Div, IntoElement, Pixels, Window, canvas, div, linear_color_stop, linear_gradient,
-    prelude::*, px,
+    prelude::*, px, relative,
 };
 use tentacle_gpui_kit::page;
 use tentacle_gpui_kit::paint::shore;
@@ -14,14 +14,13 @@ const FOOT: Pixels = px(38.0);
 
 /// La scène ; `content` se construit dans SES couleurs. À poser en premier, à la largeur de la page.
 pub fn scene<E: IntoElement>(window: &Window, content: impl FnOnce() -> E) -> Div {
-    // Le passage à la page claire, sous elle : lui aussi d'un bord à l'autre de la fenêtre.
-    let shore = shore::below(window).map(|shore| div().ml(-page::bleed()).mr(-page::bleed_right()).child(shore));
     div()
         .relative()
         .w_full()
         .flex_none()
         .child(scene_sized(px(0.0), content))
-        .children(shore)
+        // Le passage à la page claire, sous elle : lui aussi d'un bord à l'autre de la fenêtre.
+        .children(shore::across(window))
 }
 
 /// Une scène haute d'au moins `height` (l'écoute : toute la fenêtre).
@@ -42,11 +41,14 @@ pub fn scene_sized<E: IntoElement>(height: Pixels, content: impl FnOnce() -> E) 
         return frame.child(inside(content().into_any_element()));
     }
     // Une scène de toute la page a son aplat sous elle, avec la mer (`shell::sea_view`).
-    frame.children((!whole).then(ground)).child(scoped(Scope::Dark, || {
-        inside(content().into_any_element())
-            .pb(FOOT)
-            .text_color(theme::palette().text_primary)
-    }))
+    frame
+        .children((!whole).then(ground))
+        .children((!whole).then(foot))
+        .child(scoped(Scope::Dark, || {
+            inside(content().into_any_element())
+                .pb(FOOT)
+                .text_color(theme::palette().text_primary)
+        }))
 }
 
 /// Construit un morceau de la scène (ses gestes, sa ligne de détails) AVANT elle, à ses couleurs.
@@ -74,6 +76,27 @@ pub fn ground() -> impl IntoElement {
                 linear_color_stop(lit(0.95), 0.0),
                 linear_color_stop(lit(0.0), 0.6),
             )))
+    })
+}
+
+/// Le pied de la scène revient à l'aplat : son passage à la page claire (`paint::shore`) part de là, sans trait.
+fn foot() -> impl IntoElement {
+    scoped(Scope::Dark, || {
+        let flat = |a: f32| gpui::Rgba {
+            a,
+            ..theme::palette().surface_0
+        };
+        div()
+            .absolute()
+            .left(-page::bleed())
+            .right(-page::bleed_right())
+            .bottom_0()
+            .h(relative(0.6))
+            .bg(linear_gradient(
+                0.0,
+                linear_color_stop(flat(1.0), 0.04),
+                linear_color_stop(flat(0.0), 1.0),
+            ))
     })
 }
 

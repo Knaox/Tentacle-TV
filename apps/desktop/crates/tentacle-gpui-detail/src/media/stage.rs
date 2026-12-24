@@ -131,7 +131,7 @@ pub fn scene(
         .relative()
         .w_full()
         .child(stage)
-        .children(dark.then(|| shore::below(window)).flatten())
+        .children(dark.then(|| shore::across(window)).flatten())
         .when(page.sections_ready, |scene| {
             scene.child(sections::sections(page, view, geometry, window, cx))
         })
