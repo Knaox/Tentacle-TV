@@ -1,7 +1,7 @@
 //! L'ACCUEIL (`/`) : LA SCÈNE (la bannière et « Reprendre » n'en font qu'une, `scene/`), puis les rangées
 //! dans l'ordre du moteur (les derniers ajouts de chaque bibliothèque, Ma liste…). La page entière vient du
 //! moteur (`homePage`) ; chaque rangée lit ses cartes. Le décor de la scène passe SOUS la colonne.
-pub(crate) mod far;
+mod far;
 mod mirror;
 mod row;
 pub(crate) mod scene;
