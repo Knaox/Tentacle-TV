@@ -27,7 +27,7 @@ pub fn once_known<T: 'static, Fut, Ask>(
     cx: &App,
     held: bool,
     ask: Ask,
-) -> impl FnOnce(Client) -> Answered<T> + use<T, Fut, Ask>
+) -> impl FnOnce(Client) -> Answered<T> + 'static + use<T, Fut, Ask>
 where
     Ask: FnOnce(Client) -> Fut + 'static,
     Fut: Future<Output = Result<T, Refused>> + 'static,
