@@ -2,18 +2,18 @@
 //! `EpisodeCard` (vignette 16:9, le clic lance la lecture) du web, en UNE entité : au repos ses
 //! marqueurs, au survol le survol unique des cartes (voile, étoiles, plateau). Le modèle vient du
 //! MOTEUR (`CardModel`, `CardOverlay`) ; les gestes y repartent et se voient tout de suite.
+mod hovered;
+
 use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{Bounds, Context, Entity, Pixels, Point, Subscription, px};
 use tentacle_client::{CardModel, CardOverlay, CardStatusKind};
 
-use super::hover::{REVEAL_IN, REVEAL_OUT};
 use super::preview::drive::PreviewDrive;
 use super::shared::{self, CardShared, OverlaySurface, rating_identity};
 use super::tray::slot;
 use super::tween::Tween;
-use crate::{engine, theme};
 
 /// Le format d'une carte.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -221,63 +221,6 @@ impl TitleCard {
             self.forget_place();
             cx.notify();
         }
-    }
-
-    pub(super) fn set_hovered(&mut self, hovered: bool, cx: &mut Context<Self>) {
-        if self.hovered == hovered {
-            return;
-        }
-        self.hovered = hovered;
-        super::preview::trace::line(&self.model.key, || format!("survol {hovered}"));
-        let target = if hovered { 1.0 } else { 0.0 };
-        self.lift.go(target, theme::DURATION_CARD, theme::ease_out());
-        if !hovered {
-            self.star_hover = None;
-            self.pointer = None;
-            // `gateAfterClose` : la garde ne tombe qu'à une VRAIE sortie de la carte.
-            if !self.pointer_inside {
-                self.dismissed = false;
-            }
-        }
-        self.sync_reveal();
-        self.sync_open(cx);
-        if hovered && engine::is_installed(cx) {
-            self.ask_series_play(cx);
-            self.ask_card_meta(cx);
-        }
-        self.prefetch_on_hold(hovered && engine::is_installed(cx), cx);
-        if engine::is_installed(cx) {
-            // Une carte sans aperçu (collection, musique) ne monte aucun pilote ; la page qu'on
-            // quitte n'en ouvre plus.
-            let leaving = crate::route::current(cx).path != self.born_path;
-            let enabled = self
-                .shared
-                .read(cx)
-                .preview_settings()
-                .is_none_or(|settings| settings.enabled);
-            let has_preview = super::preview::subject::of_card(&self.model).is_some() && !leaving && enabled;
-            if self.preview.is_none() && hovered && has_preview {
-                self.preview = Some(PreviewDrive::new(cx));
-            }
-            // Le lecteur d'aperçu se préchauffe dès le survol, AVANT l'intention : son cœur est
-            // prêt quand le flux arrive (la référence charge hls.js d'avance, D-5).
-            if hovered
-                && has_preview
-                && let Some(port) = super::preview::port::port(cx)
-            {
-                port.warm(cx);
-            }
-            // Ce que voit le moteur : le survol, moins ce qui l'interdit (`engage.rs`).
-            self.sync_engine(cx);
-        }
-        cx.notify();
-    }
-
-    /// Le survol de la carte (voile, étoiles, plateau) cède à la mini-carte quand elle se montre.
-    pub(super) fn sync_reveal(&mut self) {
-        let shown = self.hovered && !self.preview.as_ref().is_some_and(PreviewDrive::visible);
-        let (target, duration) = if shown { (1.0, REVEAL_IN) } else { (0.0, REVEAL_OUT) };
-        self.reveal.go(target, duration, theme::ease_out());
     }
 
     pub(super) fn is_watched(&self) -> bool {

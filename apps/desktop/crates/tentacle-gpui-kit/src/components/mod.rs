@@ -3,6 +3,7 @@
 mod back;
 mod button;
 mod button_colors;
+mod button_size;
 mod chip;
 mod confirm;
 mod field;

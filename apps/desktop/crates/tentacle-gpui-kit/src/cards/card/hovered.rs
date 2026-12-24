@@ -1,0 +1,66 @@
+//! Le SURVOL d'une carte : ce qu'il lance (aperçu, demandes au moteur) et ce qu'il montre.
+use gpui::Context;
+
+use super::TitleCard;
+use crate::cards::hover::{REVEAL_IN, REVEAL_OUT};
+use crate::cards::preview::drive::PreviewDrive;
+use crate::{engine, theme};
+
+impl TitleCard {
+    pub(in crate::cards) fn set_hovered(&mut self, hovered: bool, cx: &mut Context<Self>) {
+        if self.hovered == hovered {
+            return;
+        }
+        self.hovered = hovered;
+        crate::cards::preview::trace::line(&self.model.key, || format!("survol {hovered}"));
+        let target = if hovered { 1.0 } else { 0.0 };
+        self.lift.go(target, theme::DURATION_CARD, theme::ease_out());
+        if !hovered {
+            self.star_hover = None;
+            self.pointer = None;
+            // `gateAfterClose` : la garde ne tombe qu'à une VRAIE sortie de la carte.
+            if !self.pointer_inside {
+                self.dismissed = false;
+            }
+        }
+        self.sync_reveal();
+        self.sync_open(cx);
+        if hovered && engine::is_installed(cx) {
+            self.ask_series_play(cx);
+            self.ask_card_meta(cx);
+        }
+        self.prefetch_on_hold(hovered && engine::is_installed(cx), cx);
+        if engine::is_installed(cx) {
+            // Une carte sans aperçu (collection, musique) ne monte aucun pilote ; la page qu'on
+            // quitte n'en ouvre plus.
+            let leaving = crate::route::current(cx).path != self.born_path;
+            let enabled = self
+                .shared
+                .read(cx)
+                .preview_settings()
+                .is_none_or(|settings| settings.enabled);
+            let has_preview = crate::cards::preview::subject::of_card(&self.model).is_some() && !leaving && enabled;
+            if self.preview.is_none() && hovered && has_preview {
+                self.preview = Some(PreviewDrive::new(cx));
+            }
+            // Le lecteur d'aperçu se préchauffe dès le survol, AVANT l'intention : son cœur est
+            // prêt quand le flux arrive (la référence charge hls.js d'avance, D-5).
+            if hovered
+                && has_preview
+                && let Some(port) = crate::cards::preview::port::port(cx)
+            {
+                port.warm(cx);
+            }
+            // Ce que voit le moteur : le survol, moins ce qui l'interdit (`engage.rs`).
+            self.sync_engine(cx);
+        }
+        cx.notify();
+    }
+
+    /// Le survol de la carte (voile, étoiles, plateau) cède à la mini-carte quand elle se montre.
+    pub(in crate::cards) fn sync_reveal(&mut self) {
+        let shown = self.hovered && !self.preview.as_ref().is_some_and(PreviewDrive::visible);
+        let (target, duration) = if shown { (1.0, REVEAL_IN) } else { (0.0, REVEAL_OUT) };
+        self.reveal.go(target, duration, theme::ease_out());
+    }
+}

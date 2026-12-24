@@ -10,6 +10,7 @@ mod group;
 mod messaging;
 pub(crate) mod pills;
 mod preview;
+mod recipient;
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 

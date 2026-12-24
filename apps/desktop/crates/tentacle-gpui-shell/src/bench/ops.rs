@@ -78,22 +78,6 @@ fn press(window: &mut Window, cx: &mut App, stroke: Keystroke) {
     }
 }
 
-#[cfg(feature = "bench")]
-fn shot(window: &Window, path: &str) -> Value {
-    match window.render_to_image() {
-        Ok(image) => match image.save(path) {
-            Ok(()) => json!({ "ok": true, "path": path, "width": image.width(), "height": image.height() }),
-            Err(_) => refused("capture_failed"),
-        },
-        Err(_) => refused("capture_failed"),
-    }
-}
-
-#[cfg(not(feature = "bench"))]
-fn shot(_: &Window, _: &str) -> Value {
-    refused("no_capture")
-}
-
 pub(super) async fn run(request: &Value, cx: &mut AsyncApp) -> Value {
     let Some(op) = text(request, "op") else {
         return refused("bad_request");
@@ -288,7 +272,7 @@ pub(super) fn act(op: &str, request: &Value, window: &mut Window, cx: &mut App) 
             json!({ "ok": true, "marks": marks })
         }
         "shot" => match text(request, "path") {
-            Some(path) => shot(window, path),
+            Some(path) => super::shot::shot(window, path),
             None => refused("bad_request"),
         },
         "quit" => {
