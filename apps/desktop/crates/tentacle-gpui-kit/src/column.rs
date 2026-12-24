@@ -33,6 +33,7 @@ pub struct ColumnEntry {
 }
 
 type OnMenu = dyn Fn(gpui::Point<gpui::Pixels>, &mut Window, &mut App);
+type Run = dyn Fn(&mut Window, &mut App);
 type Dress = dyn Fn(gpui::Stateful<gpui::Div>) -> gpui::Stateful<gpui::Div>;
 
 impl ColumnEntry {
@@ -76,7 +77,7 @@ pub struct SectionAction {
     pub key: SharedString,
     pub title: SharedString,
     pub icon: Icon,
-    pub run: Rc<dyn Fn(&mut Window, &mut App)>,
+    pub run: Rc<Run>,
 }
 
 /// Un groupe de lignes, sous son intertitre.
