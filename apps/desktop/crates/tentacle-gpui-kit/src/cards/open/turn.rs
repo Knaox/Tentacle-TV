@@ -117,7 +117,8 @@ impl OpenTurn {
             let _ = before.update(cx, |card, cx| card.set_open(false, cx));
         }
         // Sa ligne se compte avec elle et celle qui se referme : sa place se choisit avant qu'aucune ne bouge.
-        let _ = card.update(cx, |card, cx| card.choose_columns(cx));
+        let lines = &self.lines;
+        let _ = card.update(cx, |card, cx| card.choose_columns(lines, cx));
         self.lines.add(&card, cx);
         if card.update(cx, |card, cx| card.set_open(true, cx)).is_err() {
             self.open = None;

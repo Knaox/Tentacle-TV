@@ -152,23 +152,33 @@ impl TitleCard {
     }
 
     /// Elle va s'ouvrir : où, d'après la colonne où on la voit.
-    pub(super) fn choose_columns(&mut self, cx: &App) {
+    /// `lines` : `turn` les prête, il est en train de changer.
+    pub(super) fn choose_columns(&mut self, lines: &Lines, cx: &App) {
         let Some(seat) = self.seat else { return };
         // Encore à demi ouverte : elle se rouvre là où elle était.
         if self.first.is_some() && self.open.value(theme::ease_out()) > 0.0 {
             return;
         }
-        let shown = (seat.column as f32 + self.aside(cx).columns).round().max(0.0) as usize;
+        let shown = (seat.column as f32 + self.beside(Some(lines), cx).columns)
+            .round()
+            .max(0.0) as usize;
         let span = seat.span(f32::from(self.width));
         self.first = Some(first_column(seat.column, shown, span, seat.columns));
     }
 
     /// Où elle est par rapport à sa place : poussée par une voisine, ou reculée pour s'ouvrir.
     pub(in crate::cards) fn aside(&self, cx: &App) -> Aside {
+        if self.seat.is_none() {
+            return Aside::default();
+        }
+        self.beside(turn::lines(cx), cx)
+    }
+
+    fn beside(&self, lines: Option<&Lines>, cx: &App) -> Aside {
         let Some(seat) = self.seat else {
             return Aside::default();
         };
-        let mut aside = turn::lines(cx).map_or(Aside::default(), |lines| lines.push(self.me, seat, cx));
+        let mut aside = lines.map_or(Aside::default(), |lines| lines.push(self.me, seat, cx));
         if let Some((first, share)) = self.unrolled() {
             let opened = (seat.column, first, seat.span(f32::from(self.width)));
             aside.add(step_aside(seat.column, opened, seat.columns), share);
