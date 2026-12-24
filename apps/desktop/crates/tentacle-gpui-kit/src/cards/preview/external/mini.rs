@@ -237,6 +237,7 @@ impl Render for PreviewSession {
         let probe = canvas(
             move |bounds, window, cx| {
                 anchor.set(Some(bounds));
+                crate::carry::bound(bounds, super::super::warm::region(window.viewport_size()), window);
                 super::super::warm::seen(&subject, bounds, window.viewport_size(), cx);
             },
             |_, _, _, _| {},

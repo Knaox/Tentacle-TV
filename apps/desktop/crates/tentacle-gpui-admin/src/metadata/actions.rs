@@ -161,7 +161,7 @@ impl MetadataPage {
                 toast::show(cx, t!("adminMetadata:keyRemovedToast"));
                 page.reload(cx);
             } else {
-                toast::show(cx, t!("adminMetadata:removeFailed"));
+                toast::failed(cx, t!("adminMetadata:removeFailed"));
             }
         });
     }

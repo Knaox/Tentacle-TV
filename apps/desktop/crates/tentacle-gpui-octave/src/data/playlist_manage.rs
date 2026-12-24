@@ -69,7 +69,7 @@ pub fn save_details(
                 done(true, cx);
             }
             Err(_) => {
-                components::toast::show(cx, t!("music:refusal.failed"));
+                components::toast::failed(cx, t!("music:refusal.failed"));
                 done(false, cx);
             }
         });
@@ -94,7 +94,7 @@ pub fn delete(id: String, name: String, done: impl FnOnce(bool, &mut App) + 'sta
                 done(true, cx);
             }
             Err(_) => {
-                components::toast::show(cx, t!("music:refusal.failed"));
+                components::toast::failed(cx, t!("music:refusal.failed"));
                 done(false, cx);
             }
         });
@@ -119,7 +119,7 @@ pub fn duplicate(id: String, name: String, cx: &mut App) {
                 super::playlist_add::notify_changed(cx);
                 components::toast::show(cx, t!("music:playlistManage.duplicated", name = copy));
             }
-            Err(_) => components::toast::show(cx, t!("music:refusal.failed")),
+            Err(_) => components::toast::failed(cx, t!("music:refusal.failed")),
         });
     })
     .detach();
@@ -136,7 +136,7 @@ pub fn set_new_tracks(id: String, place: &'static str, cx: &mut App) {
         let told = music::music(&client, call).await;
         cx.update(|cx| match told {
             Ok(_) => invalidate(cx, &id),
-            Err(_) => components::toast::show(cx, t!("music:refusal.failed")),
+            Err(_) => components::toast::failed(cx, t!("music:refusal.failed")),
         });
     })
     .detach();

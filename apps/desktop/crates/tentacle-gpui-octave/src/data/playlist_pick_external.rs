@@ -74,7 +74,7 @@ fn send_external(
         let told = super::door::ask(&client, call).await.unwrap_or_default();
         cx.update(|cx| {
             if !super::enrich::accepted_by(&told) {
-                components::toast::show(cx, t!("music:common.error"));
+                components::toast::failed(cx, t!("music:common.error"));
                 return;
             }
             if let Some(accepted) = accepted.clone() {

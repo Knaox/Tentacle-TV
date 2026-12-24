@@ -43,6 +43,19 @@ pub(super) fn approaching(bounds: Bounds<Pixels>, mask: Bounds<Pixels>, window: 
     bounds.intersects(&root)
 }
 
+/// Dans une vue portée (`crate::carry`), la boîte se remet en place avant d'approcher, ou de s'éloigner assez pour
+/// relâcher son image. `near` : ce qu'`approaching` vient de dire.
+pub(super) fn bound_carry(bounds: Bounds<Pixels>, near: bool, window: &mut gpui::Window) {
+    let view = window.viewport_size();
+    let (across, along) = if near {
+        (RELEASE_MARGIN, RELEASE_MARGIN)
+    } else {
+        (px(0.0), NEAR_MARGIN)
+    };
+    let root = Bounds::from_corners(point(-across, -along), point(view.width + across, view.height + along));
+    crate::carry::bound(bounds, root, window);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

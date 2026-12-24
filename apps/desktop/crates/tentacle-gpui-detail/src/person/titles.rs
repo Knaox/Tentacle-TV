@@ -15,7 +15,7 @@ use tentacle_gpui_kit::{bench, cards, comeback, i18n, route};
 
 use super::PersonPage;
 use super::shape::{BELOW, BETWEEN, DOT, GAP, Shape};
-use crate::media::episode_list::window_of;
+use crate::media::episode_list::{bound_course, window_of};
 use crate::media::geometry::Geometry;
 
 fn cell(title: &PersonTitle, repeated: bool, shape: Shape, cx: &mut Context<PersonPage>) -> Stateful<Div> {
@@ -168,7 +168,8 @@ pub fn frieze(page: &PersonPage, geometry: &Geometry, cx: &mut Context<PersonPag
     let probe = {
         let (place, view) = (page.list_top.clone(), cx.weak_entity());
         canvas(
-            move |bounds, _, cx| {
+            move |bounds, window, cx| {
+                bound_course(row, window);
                 let at = f32::from(bounds.top()) - scrolled;
                 if place.get().is_none_or(|known| (known - at).abs() > 1.0) {
                     place.set(Some(at));

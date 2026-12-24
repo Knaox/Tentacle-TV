@@ -2,6 +2,7 @@
 //! variable d'environnement `TENTACLE_BENCH_PORT` seulement, sur `127.0.0.1`. Une requête JSON par
 //! ligne, une réponse JSON par ligne. Contrat : `apps/desktop/bench/CANAL.md`.
 mod ops;
+mod play;
 mod pointer;
 mod report;
 pub(crate) mod ribbon;

@@ -11,9 +11,11 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
-    App, Context, IntoElement, Render, ScrollHandle, Subscription, Task, Window, canvas, div, point, prelude::*, px,
+    AnyElement, App, Context, IntoElement, Render, ScrollHandle, Subscription, Task, Window, canvas, div, point,
+    prelude::*, px,
 };
 use tentacle_client::{PersonTitle, PersonView};
+use tentacle_gpui_kit::carry::pane::Pane;
 use tentacle_gpui_kit::components::{error_state, skeleton};
 use tentacle_gpui_kit::engine::{self, Loadable, QueryKey, Resource};
 use tentacle_gpui_kit::theme::{Skin, extract, film};
@@ -48,6 +50,7 @@ pub struct PersonPage {
     like_pending: bool,
     biography_open: bool,
     scroll: ScrollHandle,
+    pane: Pane,
     /// Ses titres dans l'ordre des années, et la couleur de chacun (`extract::stream`, la tâche gardée).
     titles: Vec<PersonTitle>,
     skins: Vec<Option<Skin>>,
@@ -56,7 +59,6 @@ pub struct PersonPage {
     list_top: ListTop,
     elsewhere_top: Rc<Cell<Option<f32>>>,
     _session: Subscription,
-    _arriving: Subscription,
 }
 
 impl PersonPage {
@@ -76,6 +78,7 @@ impl PersonPage {
             like_pending: false,
             biography_open: false,
             scroll: page::scroll(cx),
+            pane: Pane::new("person-scroll", &page::scroll(cx), Self::content, cx),
             titles: Vec::new(),
             skins: Vec::new(),
             _reading: None,
@@ -89,7 +92,6 @@ impl PersonPage {
                     move |client| ask::person_view(client, wanted),
                 );
             }),
-            _arriving: crate::media::state::refresh_on_notify(cx),
             person_id,
             role,
         }
@@ -244,7 +246,14 @@ fn waiting() -> gpui::Div {
 }
 
 impl Render for PersonPage {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        self.pane.element()
+    }
+}
+
+impl PersonPage {
+    /// Ce qui défile, porté d'un bloc (`carry::pane`).
+    fn content(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         crate::text::begin(window);
         let geometry = Geometry::of(window);
         let body = match self.view.state() {
@@ -259,10 +268,10 @@ impl Render for PersonPage {
             }
         };
         div()
-            .id("person-scroll")
-            .size_full()
-            .overflow_y_scroll()
-            .track_scroll(&self.scroll)
-            .child(div().w_full().pt(page::TOP).pb(px(110.0)).child(body))
+            .w_full()
+            .pt(page::TOP)
+            .pb(px(110.0))
+            .child(body)
+            .into_any_element()
     }
 }

@@ -15,6 +15,7 @@ use tentacle_gpui_kit::{i18n, theme};
 const ORDER: &[&str] = &[
     // Application
     "update",
+    "notices",
     "capture",
     "whats-new",
     // Affichage
@@ -154,7 +155,8 @@ fn colors() -> [DebugAction; 2] {
 }
 
 pub fn install(cx: &mut gpui::App) {
-    for action in build().into_iter().chain(colors()) {
+    let notices = super::notices::action(cx);
+    for action in build().into_iter().chain(colors()).chain([notices]) {
         debug::add_action(cx, action);
     }
 }

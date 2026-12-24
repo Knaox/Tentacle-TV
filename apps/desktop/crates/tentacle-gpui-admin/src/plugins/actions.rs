@@ -75,7 +75,7 @@ impl PluginsPage {
                         }
                         toast::show(cx, said);
                     }
-                    Err(_) => toast::show(cx, t!("adminPlugins:failedRefresh")),
+                    Err(_) => toast::failed(cx, t!("adminPlugins:failedRefresh")),
                 }
                 page.reload(cx);
                 cx.notify();
@@ -142,7 +142,7 @@ impl PluginsPage {
         let label = Some(self.proper(plugin));
         self.act(key, label, AdminCallMethod::Put, path, None, cx, |answer, cx| {
             if answer.is_none() {
-                toast::show(cx, t!("adminPlugins:failedToggle"));
+                toast::failed(cx, t!("adminPlugins:failedToggle"));
             }
         });
     }
@@ -199,7 +199,7 @@ impl PluginsPage {
         let path = format!("/api/plugins/sources/{}/toggle", text(source, "id"));
         self.act(key, None, AdminCallMethod::Put, path, None, cx, |answer, cx| {
             if answer.is_none() {
-                toast::show(cx, t!("adminPlugins:failedToggleSource"));
+                toast::failed(cx, t!("adminPlugins:failedToggleSource"));
             }
         });
     }

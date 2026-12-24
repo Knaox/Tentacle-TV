@@ -2,6 +2,8 @@
 //! le champ de recherche de la liste, l'ordre que la règle du moteur rend, la barre, « Aucun titre ne
 //! correspond » (`NoMatch`) et ce qui permet le glisser (l'ordre personnalisé, ni recherche ni filtre).
 
+use std::rc::Rc;
+
 use gpui::{AnyElement, App, AppContext, Context, Entity, SharedString, Subscription, Window, div, prelude::*, px};
 use gpui_base::input::{InputEvent, InputState};
 use serde_json::Value;
@@ -10,7 +12,7 @@ use tentacle_gpui_kit::t;
 use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
 
 use super::list_toolbar::{Toolbar, toolbar};
-use crate::data::list_view;
+use crate::data::list_view::{self, Rows};
 
 /// Le champ « Chercher dans la liste » d'une vue, et sa frappe qui part vers la liste.
 pub struct ListSearch {
@@ -45,7 +47,8 @@ pub enum Arranged {
     /// Le tri du compte avant la première rangée : jamais une liste qui se réordonne sous les yeux.
     Waiting,
     Ready {
-        /// Les rangs naturels montrés, dans l'ordre.
+        /// La réponse de la règle (la même tant que rien n'a changé) et les rangs naturels qu'elle montre, dans l'ordre.
+        told: Rc<Value>,
         order: Vec<usize>,
         bar: AnyElement,
         /// L'ordre personnalisé, sans recherche ni filtre : on peut glisser.
@@ -56,7 +59,7 @@ pub enum Arranged {
 /// Ce que montre la liste `key` de ces rangées (`list_view::row`).
 pub fn arrange(
     key: &str,
-    rows: &[Value],
+    rows: &Rows,
     shared: bool,
     search: &ListSearch,
     window: &mut Window,
@@ -87,7 +90,12 @@ pub fn arrange(
         window,
         cx,
     );
-    Arranged::Ready { order, bar, can_drag }
+    Arranged::Ready {
+        told,
+        order,
+        bar,
+        can_drag,
+    }
 }
 
 /// « Aucun titre ne correspond. » et « Tout afficher » (la recherche et le filtre retirés).

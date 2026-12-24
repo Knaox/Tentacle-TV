@@ -14,15 +14,15 @@ mod prepare;
 
 use std::time::Duration;
 
-use gpui::{Context, Entity, IntoElement, Render, ScrollHandle, Subscription, Window, div, prelude::*, px};
+use gpui::{AnyElement, Context, Entity, IntoElement, Render, Subscription, Window, div, prelude::*, px};
 use tentacle_client::{CardModel, LibraryBrowseState, LibraryEntry, LibraryFacet};
 use tentacle_gpui_kit::cards::TitleCard;
+use tentacle_gpui_kit::carry::pane::Pane;
 use tentacle_gpui_kit::engine::{Loadable, Resource};
-use tentacle_gpui_kit::{comeback, components, i18n, page, rail, session, theme};
+use tentacle_gpui_kit::{carry, comeback, components, i18n, page, rail, session, theme};
 
 use crate::ask;
 use crate::deletion::DeletionOps;
-use crate::frame::page_frame;
 use banner::{BannerText, banner_height, catalog_banner};
 use bar::{BarOptions, BrowseBar, BrowseBarChanged};
 pub(crate) use prepare::prepare;
@@ -63,7 +63,7 @@ pub struct LibraryPage {
     loading_more: bool,
     /// Chaque changement d'état en ouvre une nouvelle : une réponse d'avant ne vaut plus.
     generation: u64,
-    scroll: ScrollHandle,
+    pane: Pane,
     /// Supprimer des titres : le mode sélection (`deletion`).
     deletion: crate::deletion::Deletion,
     /// Ce que les extensions trouvent hors bibliothèque pour la recherche en cours (`LibraryExternalResults`).
@@ -138,7 +138,7 @@ impl LibraryPage {
             total: 0,
             loading_more: false,
             generation: 0,
-            scroll: page::scroll(cx),
+            pane: Pane::vertical("library-scroll", &page::scroll(cx), Self::content, cx),
             glow: Default::default(),
             deletion,
             external: cx.new(crate::search::external::ExternalResults::new),
@@ -188,12 +188,23 @@ impl LibraryPage {
 }
 
 impl Render for LibraryPage {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let selection_bar = self.deletion.active.then(|| crate::deletion::selection_bar(self, cx));
+        div()
+            .relative()
+            .size_full()
+            .child(self.pane.element())
+            .children(selection_bar)
+    }
+}
+
+impl LibraryPage {
+    /// Ce qui défile, porté d'un bloc (`carry::pane`).
+    fn content(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         // Une bibliothèque absente de la liste n'a pas de page (`Library.tsx`) : la musique, les
         // listes de lecture et les collections n'y sont jamais (D-15), une supprimée non plus.
         if self.libraries.get().is_some() && self.library().is_none() {
-            let body = crate::not_found::not_found_body(window, cx);
-            return page_frame("library-scroll", &self.scroll, body);
+            return crate::not_found::not_found_body(window, cx);
         }
         let name = self.library().map(|entry| entry.view.name.clone()).unwrap_or_default();
         // L'invite du champ suit le nom de la bibliothèque et la langue ; la barre reçoit ce qu'elle
@@ -256,7 +267,10 @@ impl Render for LibraryPage {
                 crate::deletion::selectable_grid(self, &self.cards, columns, (card_width, stride), visible, cx)
                     .into_any_element()
             }
-            Loadable::Ready(()) => grid::poster_grid(&self.cards, columns, stride, visible).into_any_element(),
+            Loadable::Ready(()) => {
+                let placed = grid::placed_rows(rows, scrolled - grid_top, view, stride);
+                grid::poster_grid(&self.cards, columns, stride, placed).into_any_element()
+            }
         };
         let text = BannerText {
             kicker: i18n::tr("common:librariesTitle"),
@@ -282,7 +296,9 @@ impl Render for LibraryPage {
                 .update(cx, |external, _| external.show(kind, Some(12), card_width));
             div().px(px(GRID_GUTTER)).pb(px(40.0)).child(self.external.clone())
         });
-        let content = div()
+        div()
+            // Sous les cases, les rangées se montent d'après le défilement.
+            .children(selecting.then(carry::pin))
             .pb(px(if selecting { 112.0 } else { 80.0 }))
             .child(catalog_banner(&self.id, featured, text, glow, window))
             .child(
@@ -292,8 +308,7 @@ impl Render for LibraryPage {
                     .child(div().px(px(GRID_GUTTER)).mb(px(24.0)).child(self.bar.clone()))
                     .child(div().px(px(GRID_GUTTER)).child(body))
                     .children(beyond),
-            );
-        let selection_bar = selecting.then(|| crate::deletion::selection_bar(self, cx));
-        page_frame("library-scroll", &self.scroll, content.into_any_element()).children(selection_bar)
+            )
+            .into_any_element()
     }
 }

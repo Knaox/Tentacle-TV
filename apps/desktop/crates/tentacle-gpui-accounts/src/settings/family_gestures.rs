@@ -37,7 +37,7 @@ fn call(
         cx.update(|cx| {
             modal::close(cx);
             if let Err(refused) = done {
-                toast::show(cx, super::own_pin::refusal_text(&refused.code));
+                toast::failed(cx, super::own_pin::refusal_text(&refused.code));
             }
             page.update(cx, |page, cx| page.reload_family(cx)).ok();
         });

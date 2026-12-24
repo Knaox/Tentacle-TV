@@ -60,13 +60,10 @@ pub fn init(cx: &mut App) {
         page::open(cx);
     });
     page::init(cx);
-    let notices = seat;
-    // « Ailleurs » et « Lecture de groupe en cours » : en pilule, en bas de l'écran.
-    let playing = notices.clone();
-    layers::register(cx, layers::OVERLAY, move |window, cx| {
-        notices::layer(notices.clone(), window, cx)
-    });
-    // Sur le lecteur du titre de la salle : les avatars du groupe et la puce d'attente.
+    // « Ailleurs », « Lecture de groupe en cours », l'attente sur le film.
+    notices::install(seat.clone(), cx);
+    let playing = seat;
+    // Sur le lecteur du titre de la salle : les avatars du groupe.
     layers::register(cx, layers::OVERLAY, move |window, cx| {
         playback_overlay::layer(&playing, window, cx)
     });
@@ -75,19 +72,6 @@ pub fn init(cx: &mut App) {
 /// Échap sur la modale de l'affinité : la quitter ; rend vrai si elle était ouverte.
 pub(crate) fn affinity_escape(cx: &mut App) -> bool {
     affinity::escape(cx)
-}
-
-/// La pilule « Lecture de groupe en cours » est-elle là (l'affinité se pose au-dessus) ?
-pub(crate) fn group_playback_shown(cx: &App) -> bool {
-    let Some(seat) = cx.try_global::<SeatHandle>().map(|handle| handle.0.clone()) else {
-        return false;
-    };
-    let path = route::current(cx).path;
-    let Some(room) = seat.read(cx).view.as_ref().and_then(|view| view.room.as_ref()) else {
-        return false;
-    };
-    let live = room.members.iter().any(|member| member.in_playback) || !room.waiting_for_user_ids.is_empty();
-    room.item_id.is_some() && live && !path.starts_with("/watch/") && path != page::PATH
 }
 
 /// Échap : le sélecteur d'emojis du chat, ouvert, se ferme.
@@ -275,7 +259,7 @@ impl Seat {
                         page::open(cx);
                     }
                     Ok(_) => {}
-                    Err(_) => toast::show(cx, i18n::tr(refused)),
+                    Err(_) => toast::failed(cx, i18n::tr(refused)),
                 }
                 cx.notify();
             });

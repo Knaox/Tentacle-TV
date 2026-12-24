@@ -112,7 +112,7 @@ impl BandwidthCard {
                         toast::show(cx, t!("admin:bandwidthSaved"));
                     }
                     Err(refused) if refused.code == "bandwidth_invalid" => card.invalid = true,
-                    _ => toast::show(cx, t!("admin:saveFailed")),
+                    _ => toast::failed(cx, t!("admin:saveFailed")),
                 }
                 cx.notify();
             });

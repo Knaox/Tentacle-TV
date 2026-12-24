@@ -252,7 +252,7 @@ impl Pane {
                 self.stale = false;
                 self.set_doc(Rc::new(doc), asked, cx);
             }
-            Err(refused) => toast::show(cx, ask::refusal_text(&refused.code)),
+            Err(refused) => toast::failed(cx, ask::refusal_text(&refused.code)),
         }
         cx.notify();
     }

@@ -1,11 +1,14 @@
 //! Le FONDU de survol d'Octave (`transition-colors duration-150` des rangées, du rail, des tuiles) :
 //! GPUI change une couleur d'un coup ; ici, l'élément dit son survol (`on_hover`), la page se
 //! redessine image par image le temps du fondu (et rien au repos), la couleur se mêle au prorata.
-//! Un seul suivi pour l'app (`HoverTrack`), réveillé par son propre signal.
+//! Un seul suivi pour l'app (`HoverTrack`). Un survol ne réveille que la vue où son élément se dessine : une rangée
+//! (`carry::cell`), le rail — pas la page.
 
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::time::Duration;
 
-use gpui::{App, AppContext, Context, Entity, Global, Rgba, SharedString, Subscription, Window};
+use gpui::{App, AppContext, Context, Entity, EntityId, Global, Rgba, SharedString, Subscription, Window};
 
 use super::hover::HoverTrack;
 
@@ -15,6 +18,8 @@ pub const SPAN: Duration = Duration::from_millis(150);
 struct Fades {
     track: HoverTrack,
     tick: Entity<FadeTick>,
+    /// La vue où chaque élément s'est dessiné en dernier.
+    homes: RefCell<HashMap<SharedString, EntityId>>,
 }
 
 /// Ce que la page observe : un survol a changé.
@@ -28,6 +33,7 @@ fn fades(cx: &mut App) -> &mut Fades {
         cx.set_global(Fades {
             track: HoverTrack::default(),
             tick,
+            homes: RefCell::default(),
         });
     }
     cx.global_mut::<Fades>()
@@ -47,9 +53,17 @@ pub fn poke(cx: &mut App) {
 /// Le pointeur entre dans `key` ou en sort.
 pub fn hovered(key: &SharedString, on: bool, cx: &mut App) {
     let fades = fades(cx);
-    if fades.track.set(key, on) {
-        let tick = fades.tick.clone();
-        cx.notify(tick.entity_id());
+    let mut moving: Vec<SharedString> = fades.track.moving().cloned().collect();
+    if !fades.track.set(key, on) {
+        return;
+    }
+    moving.extend(fades.track.moving().cloned());
+    let known = fades.homes.get_mut();
+    let mut homes: Vec<EntityId> = moving.iter().filter_map(|key| known.get(key).copied()).collect();
+    homes.sort_unstable();
+    homes.dedup();
+    for home in homes {
+        cx.notify(home);
     }
 }
 
@@ -58,6 +72,11 @@ pub fn amount(key: &SharedString, window: &mut Window, cx: &App) -> f32 {
     let Some(fades) = cx.try_global::<Fades>() else {
         return 0.0;
     };
+    let home = window.current_view();
+    let known = fades.homes.borrow().get(key) == Some(&home);
+    if !known {
+        fades.homes.borrow_mut().insert(key.clone(), home);
+    }
     let raw = fades.track.amount(key, SPAN, window);
     (tentacle_gpui_kit::theme::ease_css())(raw)
 }

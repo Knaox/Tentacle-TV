@@ -68,6 +68,18 @@ pub fn layout(content: f32, height: f32, line: f32, thumbs: usize) -> Layout {
     }
 }
 
+impl Layout {
+    /// Le haut de la rangée de boutons, dans la scène : les mots finissent là.
+    pub fn buttons_top(&self) -> f32 {
+        let strip = if self.visible == 0 {
+            0.0
+        } else {
+            self.strip_top + self.thumb * 9.0 / 16.0 + THUMB_FOOT
+        };
+        self.height - self.foot - strip - 52.0 - 22.0
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
