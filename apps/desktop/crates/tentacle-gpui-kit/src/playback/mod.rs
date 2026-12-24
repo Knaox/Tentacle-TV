@@ -10,6 +10,7 @@ use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 mod controls_hold;
+pub mod evening;
 mod farewell;
 pub mod system_media;
 mod up_next;
