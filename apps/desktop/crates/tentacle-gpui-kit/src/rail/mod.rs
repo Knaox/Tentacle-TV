@@ -126,7 +126,7 @@ impl Rail {
             let target = if hovered { 1.0 } else { 0.0 };
             self.arrows
                 .go(target, crate::cards::hover::REVEAL_IN, theme::ease_out());
-            self.hold(hovered, cx);
+            self.hand(hovered, cx);
             cx.notify();
         }
     }
@@ -255,6 +255,7 @@ impl Render for Rail {
                     .id(SharedString::from(format!("rail-{}", self.id)))
                     .relative()
                     .child(track_probe)
+                    .children(self.hand_watch(cx))
                     .on_hover(cx.listener(|rail, hovered: &bool, _, cx| rail.set_hovered(*hovered, cx)))
                     .child(track)
                     .children(left)

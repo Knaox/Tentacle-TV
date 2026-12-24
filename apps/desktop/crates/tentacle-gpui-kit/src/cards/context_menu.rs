@@ -54,7 +54,8 @@ impl TitleCard {
         }
     }
 
-    pub(super) fn context_menu_open(&self) -> bool {
+    /// Le menu déborde de la carte et de sa rangée : tant qu'il est ouvert, la main y est encore chez elle.
+    pub fn context_menu_open(&self) -> bool {
         self.context_menu.is_some()
     }
 
