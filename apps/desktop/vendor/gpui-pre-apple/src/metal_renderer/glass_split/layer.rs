@@ -59,7 +59,6 @@ pub(super) fn render(renderer: &mut MetalRenderer, layer: &CAMetalLayer, scene: 
             layer: layer.retain(),
             drawable,
             command_buffer,
-            finished: false,
         }),
         Err(error) => {
             log::error!("verre natif : couche « dessus » non rendue : {error:#}");

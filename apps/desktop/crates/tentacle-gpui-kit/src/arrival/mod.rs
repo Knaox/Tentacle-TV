@@ -25,8 +25,10 @@
 //! let known: Option<CardModel> = arrival::received(cx, &id);  // de quoi se montrer tout de suite
 //! ```
 mod source;
+mod strip;
 
 pub use source::{next_frame, source, take_source};
+pub use strip::{Strip, set_strip_flies, show_strip, strip, strip_flies, take_strip};
 
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
@@ -37,7 +39,6 @@ use std::time::{Duration, Instant};
 
 use gpui::{App, Bounds, Global, Pixels, RenderImage, Rgba};
 
-use crate::ribbon::RibbonSource;
 use crate::{page, theme};
 
 /// Au-delà, l'origine est périmée (`MAX_AGE_MS` du web).
@@ -98,40 +99,52 @@ pub struct Picture {
     pub film: bool,
 }
 
-/// Le ruban d'un titre, là où il est peint : celui de la fiche devient celui du lecteur.
-#[derive(Clone)]
-pub struct Strip {
-    pub source: RibbonSource,
-    pub bounds: Bounds<Pixels>,
-    /// La part vue, de 0 à 1.
-    pub progress: f32,
-}
-
 thread_local! {
-    static STRIP: RefCell<Option<Strip>> = const { RefCell::new(None) };
-    static STRIP_FLIES: Cell<bool> = const { Cell::new(false) };
-    /// Celle de la page affichée.
-    static PICTURE: RefCell<Option<Picture>> = const { RefCell::new(None) };
+    /// Le défilement de la page (`scrolled`).
+    static SCROLLED: Cell<Pixels> = const { Cell::new(Pixels::ZERO) };
+    /// Celle de la page affichée, avec le défilement où elle a été dite.
+    static PICTURE: RefCell<Option<(Picture, Pixels)>> = const { RefCell::new(None) };
     /// Celle d'où le film s'est ouvert.
     static LEFT: RefCell<Option<Picture>> = const { RefCell::new(None) };
     static SAILING: Cell<bool> = const { Cell::new(false) };
 }
 
+/// La racine, à chaque rendu : le défilement de la page. Une page qui défile se REJOUE décalée (`carry`), sans redire où
+/// sont ses images : leur place se corrige de ce qui a défilé depuis.
+pub fn scrolled(top: Pixels) {
+    SCROLLED.set(top);
+}
+
+/// Une place dite au défilement `told`, telle qu'elle est maintenant.
+fn moved(bounds: Bounds<Pixels>, told: Pixels) -> Bounds<Pixels> {
+    let by = gpui::point(Pixels::ZERO, told - SCROLLED.get());
+    Bounds::new(bounds.origin + by, bounds.size)
+}
+
+fn picture_now((picture, told): (Picture, Pixels)) -> Picture {
+    Picture {
+        bounds: moved(picture.bounds, told),
+        whole: moved(picture.whole, told),
+        scene: moved(picture.scene, told),
+        ..picture
+    }
+}
+
 /// La page affichée peint sa grande image ici (à chaque peinture ; une page quittée ne parle plus).
 pub fn show_picture(picture: Picture) {
     if page::speaks() {
-        PICTURE.set(Some(picture));
+        PICTURE.set(Some((picture, SCROLLED.get())));
     }
 }
 
 /// La grande image de la page affichée.
 pub fn picture() -> Option<Picture> {
-    PICTURE.with_borrow(Clone::clone)
+    PICTURE.with_borrow(Clone::clone).map(picture_now)
 }
 
 /// La coquille, à chaque navigation : celle de la page quittée ; la page qui naît dira la sienne.
 pub fn take_picture() -> Option<Picture> {
-    PICTURE.take()
+    PICTURE.take().map(picture_now)
 }
 
 #[derive(Default)]
@@ -152,31 +165,6 @@ pub fn depart(cx: &mut App, origin: Origin) {
 pub fn take_origin(cx: &mut App, item_id: &str) -> Option<Origin> {
     let origin = cx.default_global::<ArrivalStore>().origin.take()?;
     (origin.item_id == item_id && origin.at.elapsed() <= ORIGIN_MAX_AGE).then_some(origin)
-}
-
-/// La page affichée peint le ruban de son titre ici.
-pub fn show_strip(strip: Strip) {
-    if page::speaks() {
-        STRIP.set(Some(strip));
-    }
-}
-
-pub fn strip() -> Option<Strip> {
-    STRIP.with_borrow(Clone::clone)
-}
-
-/// La coquille, à chaque navigation : le ruban de la page quittée.
-pub fn take_strip() -> Option<Strip> {
-    STRIP.take()
-}
-
-/// La coquille mène le ruban de la page au lecteur : le lecteur tait le sien jusqu'à l'arrivée.
-pub fn set_strip_flies(flies: bool) {
-    STRIP_FLIES.set(flies);
-}
-
-pub fn strip_flies() -> bool {
-    STRIP_FLIES.get()
 }
 
 /// La coquille, avant d'ouvrir le film : l'image d'où il s'ouvre, s'il s'ouvre d'une image.

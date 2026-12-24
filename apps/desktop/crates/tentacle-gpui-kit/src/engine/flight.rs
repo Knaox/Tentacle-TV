@@ -16,10 +16,10 @@ use std::task::{Context, Poll, Waker};
 use gpui::{App, Task};
 use tentacle_client::{Client, Refused};
 
-use super::cache::QueryKey;
+use super::cache::{QueryKey, Standing};
 
-/// La réponse, et si elle VAUT encore (rien ne l'a rendue fausse pendant qu'elle volait).
-pub(super) type Answer<T> = (Result<T, Refused>, bool);
+/// La réponse, et ce qu'elle vaut à son arrivée.
+pub(super) type Answer<T> = (Result<T, Refused>, Standing);
 
 struct Landing<T> {
     answer: RefCell<Option<Answer<T>>>,
@@ -64,6 +64,14 @@ pub(super) fn join<T: Clone + 'static, Fut>(
 where
     Fut: Future<Output = Result<T, Refused>> + 'static,
 {
+    let client = super::client(cx);
+    fly(cx, key, move || ask(client))
+}
+
+fn fly<T: Clone + 'static, Fut>(cx: &mut App, key: &QueryKey, ask: impl FnOnce() -> Fut + 'static) -> Flight<T>
+where
+    Fut: Future<Output = Result<T, Refused>> + 'static,
+{
     if let Some(landing) = landing_of::<T>(key) {
         return Flight { landing };
     }
@@ -77,10 +85,9 @@ where
         flying.retain(|_, known| known.strong_count() > 0);
         flying.insert(key.clone(), Rc::downgrade(&shared));
     });
-    let client = super::client(cx);
-    let (mine, key) = (Rc::downgrade(&landing), key.clone());
+    let (mine, key, asked) = (Rc::downgrade(&landing), key.clone(), super::cache::asking());
     let task = cx.spawn(async move |_| {
-        let answer = ask(client).await;
+        let answer = ask().await;
         let Some(landing) = mine.upgrade() else { return };
         let shared: Rc<dyn Any> = landing.clone();
         let current = FLYING.with_borrow_mut(|flying| {
@@ -90,10 +97,14 @@ where
             }
             ours
         });
-        if let (true, Ok(value)) = (current, &answer) {
+        let standing = match asked.standing() {
+            Standing::Good if !current => Standing::Outdated,
+            standing => standing,
+        };
+        if let (Standing::Good, Ok(value)) = (standing, &answer) {
             super::cache::write(&key, value.clone());
         }
-        *landing.answer.borrow_mut() = Some((answer, current));
+        *landing.answer.borrow_mut() = Some((answer, standing));
         for waker in landing.waiting.take() {
             waker.wake();
         }
@@ -116,3 +127,7 @@ impl<T: Clone> Future for Flight<T> {
         Poll::Pending
     }
 }
+
+#[cfg(test)]
+#[path = "flight_tests.rs"]
+mod tests;

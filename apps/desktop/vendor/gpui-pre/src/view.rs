@@ -592,8 +592,6 @@ fn prepaint_view(
 
                 // Opacity is compared by bits so that a NaN opacity still matches itself
                 // and the view keeps using its cache.
-                // TENTACLE (retouche n° 5) : figée, une vue se rejoue tant que sa boîte n'a pas changé.
-                let frozen = window.views_frozen;
                 // TENTACLE (retouche n° 2) : ses plages parlent-elles de l'image d'avant ?
                 let element_state = element_state
                     .filter(|state: &ViewElementState| state.carry.fresh(window));
@@ -612,6 +610,8 @@ fn prepaint_view(
                         render,
                     );
                 }
+                // TENTACLE (retouche n° 5) : figée, une vue se rejoue tant que sa boîte n'a pas changé.
+                let frozen = window.views_frozen;
                 if let Some(mut element_state) = element_state
                     && element_state.cache_key.bounds == bounds
                     && (frozen

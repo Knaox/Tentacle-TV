@@ -17,6 +17,8 @@ struct Place {
     bounds: Bounds<Pixels>,
     radius: Pixels,
     frame: u64,
+    /// Le défilement de la page quand elle a été dite.
+    scrolled: Pixels,
 }
 
 thread_local! {
@@ -50,6 +52,7 @@ fn note(item: String, bounds: Bounds<Pixels>, radius: Pixels) {
             bounds,
             radius,
             frame,
+            scrolled: super::SCROLLED.get(),
         });
     });
 }
@@ -63,7 +66,10 @@ pub fn take_source(item: &str, window: &Window) -> Option<Origin> {
         let at = place.bounds.center();
         f32::from(at.x - from.x).hypot(f32::from(at.y - from.y))
     };
-    let places = PLACES.take();
+    let mut places = PLACES.take();
+    for place in &mut places {
+        place.bounds = super::moved(place.bounds, place.scrolled);
+    }
     let seen = places.iter().filter(|place| {
         let shown = place.bounds.intersect(&whole).size;
         place.item == item && shown.width > px(24.0) && shown.height > px(24.0)
@@ -95,6 +101,13 @@ mod tests {
             );
             assert!(take_source("a", window).is_none(), "une page quittée ne dit plus rien");
         });
+        // La page a défilé sans se redessiner : la tuile est plus haut.
+        next_frame();
+        note("a".into(), tile(30.0, 400.0), px(8.0));
+        super::super::scrolled(px(150.0));
+        let at = cx.update(|window, _| take_source("a", window).map(|origin| origin.bounds));
+        super::super::scrolled(px(0.0));
+        assert_eq!(at, Some(tile(30.0, 250.0)));
         next_frame();
         note("b".into(), tile(10.0, 9000.0), px(12.0));
         cx.update(|window, _| assert!(take_source("b", window).is_none(), "hors de l'écran"));

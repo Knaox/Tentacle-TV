@@ -4,7 +4,7 @@ use gpui::{
     point, prelude::*, px,
 };
 use tentacle_gpui_kit::arrival::{self, Picture};
-use tentacle_gpui_kit::motion::plane::{Shown, glass_near, plane};
+use tentacle_gpui_kit::motion::plane::{Shown, plane};
 use tentacle_gpui_kit::motion::stack::{Stack, stack};
 use tentacle_gpui_kit::paint::ambient;
 use tentacle_gpui_kit::ribbon::{Ribbon, RibbonLook};
@@ -102,14 +102,16 @@ impl Voyage {
     pub(crate) fn layers(&self, pages: Pages, window: &Window) -> Stack {
         let whole = window_frame(window);
         let clip = self.clip(whole);
-        let shown = |layer: &Layer, frozen: bool, far: f32| Shown {
+        let shown = |layer: &Layer, frozen: bool, glass: f32| Shown {
             zoom: self.zoom(layer, clip, whole),
             opacity: layer.fade.value(),
             frozen,
-            glass: glass_near(far),
+            glass,
         };
-        let t = self.t();
-        let (leaving, arriving) = (shown(&self.leaving, true, t), shown(&self.arriving, false, 1.0 - t));
+        let (leaving, arriving) = (
+            shown(&self.leaving, true, self.glass_left),
+            shown(&self.arriving, false, 0.0),
+        );
         // (rang de ce qu'on voit, rang à la souris, le calque)
         let mut layers = vec![
             (
@@ -226,9 +228,9 @@ impl Voyage {
 
     /// La colonne : elle s'écarte quand le film s'ouvre, elle revient quand il se replie. `None` : elle ne bouge pas.
     pub(crate) fn column(&self, aside: Pixels, window: &Window) -> Option<Shown> {
-        let away = match (self.leaving.role, self.arriving.role) {
-            (_, Role::Film) => self.t(),
-            (Role::Film, _) => 1.0 - self.t(),
+        let (away, glass) = match (self.leaving.role, self.arriving.role) {
+            (_, Role::Film) => (self.t(), self.glass_left),
+            (Role::Film, _) => (1.0 - self.t(), 0.0),
             _ => return None,
         };
         Some(Shown {
@@ -240,7 +242,7 @@ impl Voyage {
             }),
             opacity: 1.0,
             frozen: false,
-            glass: glass_near(away),
+            glass,
         })
     }
 }

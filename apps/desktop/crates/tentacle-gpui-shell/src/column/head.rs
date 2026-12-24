@@ -276,6 +276,7 @@ fn search(thin: bool) -> Stateful<Div> {
         .cursor_pointer()
         .hover(move |style| style.bg(p.fill_medium).text_color(p.text_primary))
         .on_click(|_, window, cx| crate::nav_menu::search(window, cx));
+    let line = route::aimed(line, "/search");
     let glyph = icon(Icon::MagnifyingGlass, px(19.0), p.text_secondary);
     if thin {
         return line.justify_center().child(glyph).tooltip(tip(label));

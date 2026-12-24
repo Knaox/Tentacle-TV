@@ -18,6 +18,13 @@ fn voyage(from: Role, to: Role) -> Voyage {
     Voyage::new(leaving, arriving, None, px(12.0)).along("/a", "/b")
 }
 
+impl Voyage {
+    fn step(&mut self, dt: f32) {
+        self.glide(dt);
+        self.fade(dt);
+    }
+}
+
 fn run(voyage: &mut Voyage, seconds: f32) {
     for _ in 0..(seconds * 120.0).round() as usize {
         voyage.step(1.0 / 120.0);

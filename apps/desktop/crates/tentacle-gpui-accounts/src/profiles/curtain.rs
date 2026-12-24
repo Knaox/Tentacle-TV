@@ -83,6 +83,7 @@ pub fn fall(tile: Tile, open: bool, cx: &mut App) -> Duration {
         curtain.shown = Some((tile, phase));
         curtain.serial
     };
+    homecoming::cover(true);
     cx.refresh_windows();
     cx.spawn(async move |cx| {
         cx.background_executor().timer(falls + HOLD).await;
@@ -130,6 +131,7 @@ fn set_phase(cx: &mut gpui::AsyncApp, serial: usize, phase: Option<Phase>) -> bo
             }
             None => curtain.shown = None,
         }
+        homecoming::cover(false);
         cx.refresh_windows();
         true
     })

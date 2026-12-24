@@ -7,12 +7,12 @@
 //! - `Homecoming::portrait` : le cadre du portrait, de la fenêtre au rond ; `Homecoming::app` : comment l'app se montre.
 //!
 //! Un geste n'attend rien : l'app est cliquable dès la première image.
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::time::Instant;
 
 use gpui::{Bounds, Pixels, SceneZoom, Size, Window, point, px, size};
 
-use super::plane::{Shown, glass_near};
+use super::plane::Shown;
 use super::spring::{Clock, GRAND, Sprung};
 use crate::device;
 
@@ -34,7 +34,18 @@ pub struct Homecoming {
 }
 
 thread_local! {
+    static COVERED: Cell<bool> = const { Cell::new(false) };
     static NOW: RefCell<Option<Homecoming>> = const { RefCell::new(None) };
+}
+
+/// Le portrait ouvert couvre toute l'app, qui se pose dessous : ses verres natifs attendent qu'il se range — un verre vivant
+/// ferait passer le portrait dans une couche à lui, le temps qu'il bouge.
+pub fn cover(on: bool) {
+    COVERED.set(on);
+}
+
+pub fn covered() -> bool {
+    COVERED.get()
 }
 
 /// Le portrait part. Mouvement réduit : rien (`false`), le rideau se fond.
@@ -134,7 +145,7 @@ impl Homecoming {
             }),
             opacity: smooth(0.0, 0.3, self.along.value),
             frozen: false,
-            glass: glass_near(left),
+            glass: 0.0,
         }
     }
 
@@ -150,7 +161,7 @@ impl Homecoming {
             }),
             opacity: 1.0,
             frozen: false,
-            glass: glass_near(left),
+            glass: 0.0,
         }
     }
 }

@@ -7,7 +7,7 @@
 //! du ton) et le rendu l'applique aux GLYPHES (texte, icônes) du contenu de la surface — jamais aux
 //! fonds. Les encres du thème ne diffèrent souvent que par leur alpha (1 ; 0,74 ; 0,55 ; 0,5) : on
 //! compare teinte, saturation et luminosité à l'identique, l'alpha à l'opacité de la surface près.
-use gpui::{Bounds, Hsla, ScaledPixels};
+use gpui::Hsla;
 
 use super::LiveGlass;
 
@@ -41,17 +41,6 @@ impl InkMap {
     }
 }
 
-/// Le verre (dans `live`) dont cette primitive est le CONTENU, au niveau `level`.
-pub(crate) fn owner(live: &[LiveGlass], level: u8, order: u32, bounds: &Bounds<ScaledPixels>) -> Option<usize> {
-    live.iter()
-        .enumerate()
-        .filter(|(_, g)| {
-            g.level == level && order > g.region.habit && order < g.region.end && bounds.intersects(&g.region.bounds)
-        })
-        .max_by_key(|(_, g)| g.region.start)
-        .map(|(index, _)| index)
-}
-
 /// Les encres de ce contenu, par verre (`inks[i]` pour `live[i]`).
 pub(crate) struct Inks<'a> {
     pub live: &'a [LiveGlass],
@@ -59,15 +48,14 @@ pub(crate) struct Inks<'a> {
 }
 
 impl Inks<'_> {
-    /// Recolore un glyphe du niveau `level` s'il est le contenu d'un verre qui a une table.
-    pub(crate) fn recolor(&self, level: u8, order: u32, bounds: &Bounds<ScaledPixels>, color: &mut Hsla) {
-        let Some(index) = owner(self.live, level, order, bounds) else {
+    /// Recolore un glyphe du contenu de `live[index]`, si ce verre a une table.
+    pub(crate) fn recolor(&self, index: usize, color: &mut Hsla) {
+        let (Some(Some(map)), Some(glass)) = (self.maps.get(index), self.live.get(index)) else {
             return;
         };
-        let Some(Some(map)) = self.maps.get(index) else {
-            return;
-        };
-        if let Some(mapped) = map.map(*color, self.live[index].region.opacity) {
+        // Un verre qui paraît : son contenu est déjà fondu (`join`), pas son élément.
+        let opacity = if glass.region.joining { 1.0 } else { glass.region.opacity };
+        if let Some(mapped) = map.map(*color, opacity) {
             *color = mapped;
         }
     }

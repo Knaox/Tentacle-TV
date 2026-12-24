@@ -2,21 +2,22 @@
 //! haut de la page, et la transition entre deux pages (`transition`). Une page sans colonne (la
 //! connexion, « Qui regarde ? ») a la fenêtre entière, sous le bandeau des feux.
 use std::collections::HashMap;
-use std::time::Instant;
 
 use gpui::{AnyView, App, Context, Entity, Pixels, Subscription, Window, div, prelude::*, px, relative};
+use tentacle_gpui_kit::glass::Appearing;
 use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
 use tentacle_gpui_kit::paint::frost;
 use tentacle_gpui_kit::route::{self, Chrome, Route};
-use tentacle_gpui_kit::{comeback, images, page, theme};
+use tentacle_gpui_kit::{arrival, comeback, images, page, theme};
 
 use crate::column::Column;
 use crate::page_host::PageHost;
 use crate::page_layers::{lights_at, place_for};
+use crate::settle::Arriving;
 use crate::transition::Exit;
 use crate::voyage::{Log, Origins, Voyage};
 
-/// La page quittée, tenue à l'écran puis effacée par-dessus l'arrivée (`navigate.rs`).
+/// La page quittée, qui s'efface par-dessus l'arrivée (`navigate.rs`).
 pub(crate) struct Leaving {
     pub page: Entity<PageHost>,
     /// Elle était une page de la coquille (à droite de la colonne).
@@ -29,8 +30,6 @@ pub(crate) struct Leaving {
     /// Le fond qu'elle avait derrière elle (sa plaque le reprend pendant le fondu).
     pub backdrop: Backdrop,
     pub exit: Exit,
-    /// Depuis quand elle attend l'arrivée.
-    pub since: Instant,
 }
 
 pub struct ShellRoot {
@@ -45,12 +44,16 @@ pub struct ShellRoot {
     /// Le voyage d'une page à l'autre, et d'où est partie chaque page de titre de l'historique.
     pub(crate) voyage: Option<Voyage>,
     pub(crate) origins: Origins,
+    /// Les verres natifs de la page et de la colonne : ils paraissent une fois posées.
+    pub(crate) page_glass: Appearing,
+    pub(crate) column_glass: Appearing,
     /// Le bilan du profil qui rentre.
     pub(crate) home_log: Option<Log>,
+    /// La page d'arrivée, déjà montrée, tant qu'elle se remplit (`settle.rs`).
+    pub(crate) arriving: Option<Arriving>,
     /// Le défilement laissé à chaque visite de l'historique (rendu au retour).
     pub(crate) scrolls: HashMap<u64, Pixels>,
-    /// La page d'arrivée est née PENDANT ce rendu : sa première image se fait SANS cache (voir
-    /// `render`).
+    /// La page d'arrivée est née PENDANT ce rendu : sa première image se fait SANS cache (`render`).
     pub(crate) page_born_in_draw: bool,
     /// Où sont posés les feux de macOS.
     lights: gpui::Point<Pixels>,
@@ -98,7 +101,10 @@ impl ShellRoot {
             leaving: None,
             voyage: None,
             origins: Origins::default(),
+            page_glass: Appearing::default(),
+            column_glass: Appearing::default(),
             home_log: None,
+            arriving: None,
             scrolls: HashMap::new(),
             page_born_in_draw: false,
             lights: lights_at(route::chrome(cx)),
@@ -163,7 +169,8 @@ impl Render for ShellRoot {
         tentacle_gpui_kit::launch_clock::mark("première image");
         crate::skin_trace::frame();
         crate::frame_trace::frame();
-        tentacle_gpui_kit::arrival::next_frame();
+        arrival::next_frame();
+        arrival::scrolled(page::scroll_top(cx));
         crate::column::fit(window);
         self.follow_route(window, cx);
         if window.focused(cx).is_none() {
@@ -177,6 +184,7 @@ impl Render for ShellRoot {
         theme::live::drive(window);
         ambient::advance(window, cx);
         page::settle_scroll(window, cx);
+        arrival::scrolled(page::scroll_top(cx));
         let column_moves = frost::advance(window, cx);
         let exit_opacity = self.advance_exit(window, cx);
         // La place de la page AVANT que rien ne la lise ; les feux suivent la colonne.
@@ -226,7 +234,7 @@ impl Render for ShellRoot {
                 .child(stage)
         };
         // « La page arrive » : la barre fine, si l'arrivée se fait attendre (serveur lent).
-        let root = root.children(crate::route_progress::bar(self.held_since(), window));
+        let root = root.children(crate::route_progress::bar(self.waiting_since(), window));
         // Les calques de racine (lecteur hors des routes, recouvrements), puis l'ouverture (sa nuit est SOUS
         // tout le reste). Le glissé de retour écoute en dernier : il passe avant.
         root.children(layers.into_iter().map(|layer| div().absolute().inset_0().child(layer)))

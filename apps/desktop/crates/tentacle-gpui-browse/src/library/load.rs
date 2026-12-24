@@ -80,7 +80,7 @@ impl LibraryPage {
         if self.cards.is_empty() {
             self.first = Loadable::Loading;
         }
-        // La page n'a encore rien : la page quittée tient jusqu'à ses titres (`INSTANTANE.md`).
+        // La page n'a encore rien : elle n'est complète qu'avec ses titres.
         let first = self.cards.is_empty().then(tentacle_gpui_kit::activity::first_load);
         let client = engine::client(cx);
         // À son état d'office, la première page a pu se préparer (le pointeur sur sa ligne).

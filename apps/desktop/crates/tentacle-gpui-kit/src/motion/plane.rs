@@ -1,14 +1,14 @@
 //! UN PLAN : une page (ou tout un sous-arbre) montrée ailleurs qu'elle n'est — plus petite, déplacée, rognée, fondue —
 //! SANS être remise en page ni redessinée. Sa vue reste en cache ; seules ses primitives sont multipliées à leur entrée
-//! dans la scène (`vendor/gpui-pre`, retouches n° 1 à 3). C'est ce qui rend un grand mouvement gratuit.
+//! dans la scène (`vendor/gpui-pre`, retouches n° 1, 4 et 5). C'est ce qui rend un grand mouvement gratuit.
 //!
 //! ```ignore
 //! plane(Shown { zoom: Some(zoom), opacity: 0.6, frozen: true, glass: 0.0 }, PageHost::element(&host, true))
 //! ```
 //! - La souris n'en sait rien : l'enfant prend les clics là où il est POSÉ. Une page qui arrive se clique donc déjà à sa
 //!   place finale pendant qu'elle grandit.
-//! - Un verre natif suit mal un plan : loin de sa place, ses surfaces y portent leur habit, qui se fond dans le verre à
-//!   mesure que la page se pose (`glass`, et `glass_near`).
+//! - Un verre natif ne suit pas un plan : ses surfaces y portent leur habit (`glass: 0.0`), et le verre se fond par-dessus
+//!   une fois la page posée (`glass::Appearing`).
 //! - ⚠️ Un `deferred(…)` (un menu) se peint après l'arbre, donc hors du plan. Deux plans ne s'emboîtent pas.
 use gpui::{
     AnyElement, App, Bounds, Element, ElementId, GlobalElementId, InspectorElementId, IntoElement, LayoutId, Pixels,
@@ -38,15 +38,6 @@ impl Shown {
         frozen: false,
         glass: 1.0,
     };
-}
-
-/// La part du trajet, à chacun de ses bouts, où un verre se fond avec son habit : la page n'y bouge presque plus.
-const GLASS_NEAR: f32 = 0.18;
-
-/// Ce qu'on voit des verres d'une page à cette part de SA place (0 : elle y est).
-pub fn glass_near(far: f32) -> f32 {
-    let near = (1.0 - far.abs() / GLASS_NEAR).clamp(0.0, 1.0);
-    near * near * (3.0 - 2.0 * near)
 }
 
 /// L'homothétie qui montre le rectangle `from` à la place du rectangle `to` : le même milieu, au facteur `factor`.
