@@ -193,6 +193,29 @@ dans le clone (sinon la synchronisation suivante l'efface) — les icônes de `a
   baissé). Le paquet livré est une application fenêtrée (`windows_subsystem`, sans console). Rien n'a encore tourné sur
   un PC : gestes dans `A-TESTER-MISE-A-JOUR.md` et `A-TESTER-WINDOWS.md`.
 
+## Repères de vitesse (« Mue », 24/12/2026)
+
+Ce qui fait qu'une page n'attend pas, et comment ne pas le défaire.
+
+- **Quand une page se montre** (`shell/src/settle.rs`) : à l'image où ses premiers chargements ont répondu et où aucune de
+  ses images à l'écran ne charge ni ne reste à demander (`images::about_to_ask`). Aucune image d'attente « au cas où ».
+  Une demande que la page ne montre pas tout de suite se fait sous `activity::aside` : elle ne la retient pas.
+- **Garder** : `Resource::cached` (une réponse, fraîche un temps), `Resource::remembered` (ce que l'écran règle : montré tel
+  qu'on l'a laissé, relu derrière), `.remembering(clé)` (une relecture par `reload` se garde aussi). `Resource::load` ne
+  garde rien : la page le redemande à chaque visite ET l'attend. À réserver à ce qui ne se revoit pas.
+- **Une demande en vol se partage** (`engine/flight.rs`) : même clé, même demande. Une réponse demandée avant un changement
+  de compte n'entre jamais au cache.
+- **Préparer** : une zone dit comment se prépare sa page (`route::on_prepare`, sous les MÊMES clés que la page), une ligne
+  qui y mène se pose par `route::aimed` (60 ms de pointeur, ou l'appui). Si la page visée attend encore, chercher la demande
+  oubliée : une seule de 36 octets suffit à la retenir.
+- **Les images** (`images/slots.rs`) : l'écran d'abord, l'approche ensuite, ce qu'on a dépassé abandonné ; six connexions en
+  HTTP/1.1, vingt-quatre demandes en HTTP/2. Une adresse ne se télécharge qu'une fois (`gates.rs`).
+- **Le lancement** : AppKit et la fenêtre en font l'essentiel ; la deuxième image n'arrive qu'environ 100 ms après la
+  première (macOS dit la fenêtre visible, puis lance sa source d'images). Ce qui doit se voir au lancement est donc prêt
+  AVANT la fenêtre : miroir de l'accueil, colonne (`column/last.rs`), bascule d'Octave, images (`images/first_screen.rs`).
+- **Mesurer** : l'horloge ment sur une machine chargée. Compter les images tenues (`navTimes.heldFrames`), les demandes, et
+  rejouer avec 80 puis 300 ms de latence : c'est là qu'une demande en série se voit.
+
 ## Ce qui n'est PAS fait (29/11/2026)
 
 - **Linux : la vidéo sous Wayland en DÉVELOPPEMENT seulement** (02/12/2026, Bazzite, KDE Plasma Wayland, NVIDIA) — une
