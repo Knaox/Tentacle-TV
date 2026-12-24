@@ -124,7 +124,6 @@ pub(super) fn update_block(report: &ServerReport, commands: Option<&ServerUpdate
 pub(super) fn footer(report: &ServerReport) -> Div {
     let p = theme::palette();
     div()
-        .mt(px(16.0))
         .text_size(px(13.0))
         .line_height(px(19.0))
         .text_color(p.text_quaternary)

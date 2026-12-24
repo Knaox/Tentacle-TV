@@ -237,7 +237,13 @@ impl Render for OverviewPage {
                     })
                 });
                 let playing = watching.is_some_and(|now| now.playing > 0);
-                let verdict = headline::verdict(attention.settled, attention.blocking.len(), overview.services_failed);
+                // Des chiffres arrivés sans l'état du serveur : on ne dit pas que tout va bien.
+                let unread = self.activity.get().is_some_and(|activity| activity.health.is_none());
+                let verdict = headline::verdict(
+                    attention.settled,
+                    attention.blocking.len(),
+                    overview.services_failed || unread,
+                );
                 let activity = self.activity.get().cloned();
                 body = body
                     .children(panel::blocking(attention, self, cx))

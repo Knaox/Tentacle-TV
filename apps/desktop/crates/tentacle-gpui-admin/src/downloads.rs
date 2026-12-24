@@ -172,6 +172,7 @@ impl Render for DownloadsPage {
         };
         let list = match self.users.state().clone() {
             Loadable::Loading => pan::hint(t!("common:loading")).py(px(14.0)),
+            Loadable::Ready(Value::Array(users)) if users.is_empty() => pan::hint(t!("admin:noUsers")).py(px(14.0)),
             Loadable::Ready(Value::Array(users)) => {
                 pan::lines(users.iter().map(|user| self.account(user, cx).into_any_element()))
             }

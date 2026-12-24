@@ -124,7 +124,7 @@ impl RemotePage {
     }
 
     fn cancel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.filled = false;
+        self.filled = None;
         self.failure = false;
         if let Some(data) = self.data.get().cloned() {
             self.fill(&data, window, cx);

@@ -37,8 +37,8 @@ pub struct ServicesPage {
     setup: Entity<setup::SetupSection>,
     url: Entity<InputState>,
     key: Entity<InputState>,
-    /// L'adresse a reçu celle du serveur.
-    filled: bool,
+    /// La connexion du serveur que montrent les champs ; une autre, relue depuis, la remplace.
+    filled: Option<(String, Option<bool>)>,
     busy: Option<&'static str>,
     /// Ce que le dernier test ou le dernier enregistrement a dit (texte, refus).
     said: Option<(String, bool)>,
@@ -120,7 +120,7 @@ impl ServicesPage {
             setup,
             url,
             key,
-            filled: false,
+            filled: None,
             busy: None,
             said: None,
         }
@@ -128,7 +128,6 @@ impl ServicesPage {
 
     fn recheck(&mut self, cx: &mut Context<Self>) {
         self.checking = true;
-        self.filled = false;
         self.page.reload(cx, |page| &mut page.page, |client| load(client, true));
         self.compat
             .reload(cx, |page| &mut page.compat, |client| load_compat(client, true));
@@ -148,15 +147,16 @@ impl Render for ServicesPage {
             let on = page.segment_plugins;
             self.setup.update(cx, |setup, cx| setup.set_segment_plugins(on, cx));
         }
-        if let (
-            false,
-            Loadable::Ready(AdminServicesPage {
-                jellyfin: Some(jellyfin),
-                ..
-            }),
-        ) = (self.filled, &state)
+        if let Loadable::Ready(AdminServicesPage {
+            jellyfin: Some(jellyfin),
+            ..
+        }) = &state
+            && self
+                .filled
+                .as_ref()
+                .is_none_or(|(url, key)| *url != jellyfin.url || *key != jellyfin.api_key_configured)
         {
-            self.filled = true;
+            self.filled = Some((jellyfin.url.clone(), jellyfin.api_key_configured));
             let url = jellyfin.url.clone();
             self.url.update(cx, |state, cx| state.set_value(url, window, cx));
             // Une clé déjà enregistrée : le champ vide la GARDE, et le dit (`jellyfinKeyKeep`).

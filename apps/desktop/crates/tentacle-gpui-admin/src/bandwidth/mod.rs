@@ -152,7 +152,7 @@ impl Render for BandwidthCard {
         let p = theme::palette();
         let mut body = div();
         if self.failed {
-            body = body.child(kit::notice(Tone::Error, None, t!("admin:bandwidthLoadError")));
+            body = body.child(kit::notice(Tone::Error, None, t!("admin:bandwidthLoadError")).mt(px(12.0)));
         } else if let Some(saved) = self.saved.clone() {
             let (external, internal) = self.drafts(cx);
             let unchanged = external == saved.external && internal == saved.internal && self.ips == saved.internal_ips;

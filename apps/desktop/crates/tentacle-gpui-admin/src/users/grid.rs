@@ -204,7 +204,7 @@ pub fn error(status: u16, cx: &mut Context<UsersPage>) -> Div {
         .size(ButtonSize::Small)
         .variant(ButtonVariant::Soft)
         .on_click(cx.listener(|page, _, _, cx| {
-            page.ranked = false;
+            page.ranked = None;
             page.roster = tentacle_gpui_kit::engine::Resource::load(cx, |page| &mut page.roster, super::roster);
             cx.notify();
         }));

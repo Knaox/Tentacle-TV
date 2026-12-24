@@ -254,6 +254,23 @@ impl Render for TicketsBoard {
             });
             columns = columns.child(board::column(self, tickets, status, label, cx).max_h(tallest));
         }
+        // Le cycle de vie, dit une fois, sous le tableau.
+        let cycle = format!(
+            "{} : {}. {} : {}.",
+            t!("tickets:statusResolved"),
+            lower_first(&t!("tickets:resolvedAutoClose")),
+            t!("tickets:statusClosed"),
+            lower_first(&t!("tickets:closedAutoHide")),
+        );
         body.child(columns)
+            .child(pan::hint(cycle).text_size(px(13.0)).mt(px(16.0)))
     }
+}
+
+fn lower_first(text: &str) -> String {
+    let mut chars = text.chars();
+    chars
+        .next()
+        .map(|first| first.to_lowercase().chain(chars).collect())
+        .unwrap_or_default()
 }

@@ -24,15 +24,6 @@ fn dot(status: &str) -> Rgba {
     }
 }
 
-/// Le rappel du cycle de vie sous l'en-tête.
-fn hint(status: &str) -> Option<String> {
-    match status {
-        "resolved" => Some(t!("tickets:resolvedAutoClose")),
-        "closed" => Some(t!("tickets:closedAutoHide")),
-        _ => None,
-    }
-}
-
 pub fn column(
     board: &TicketsBoard,
     tickets: Option<&[TicketCard]>,
@@ -126,18 +117,7 @@ pub fn column(
     } else {
         column
     };
-    column
-        .child(header)
-        .children(hint(status).map(|hint| {
-            div()
-                .mt(px(-8.0))
-                .mb(px(12.0))
-                .text_size(px(13.0))
-                .line_height(px(19.0))
-                .text_color(p.text_tertiary)
-                .child(hint)
-        }))
-        .child(cards)
+    column.child(header).child(cards)
 }
 
 fn status_index(status: &str) -> usize {
@@ -225,13 +205,14 @@ pub(super) fn card_face(card: &TicketCard, all: bool, selecting: bool, selected:
         .into_iter()
         .flatten()
         .collect::<Vec<_>>()
-        .join(", ");
+        .join(" · ");
     face.child(head)
         .child(
             div()
                 .mt(px(10.0))
                 .mb(px(2.0))
                 .line_clamp(3)
+                .text_ellipsis()
                 .text_size(px(16.0))
                 .line_height(px(22.0))
                 .font_weight(theme::WEIGHT_650)

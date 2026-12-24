@@ -27,8 +27,8 @@ pub struct UsersPage {
     search: Entity<InputState>,
     filter: AdminUserFilter,
     sort: AdminUserSort,
-    /// La première mise en rang est partie (à l'arrivée de la relève).
-    ranked: bool,
+    /// La relève déjà rangée : une autre, relue derrière, se range à son tour.
+    ranked: Option<String>,
     _search: Subscription,
 }
 
@@ -56,6 +56,11 @@ async fn rank(client: Client, roster: AdminUsersRoster, query: AdminUsersQuery) 
     }
 }
 
+/// De quoi reconnaître une relève.
+fn stamp(roster: &AdminUsersRoster) -> String {
+    serde_json::to_string(roster).unwrap_or_default()
+}
+
 impl UsersPage {
     fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let search = cx.new(|cx| InputState::new(window, cx).placeholder(t!("admin:searchUsers")));
@@ -70,7 +75,7 @@ impl UsersPage {
             search,
             filter: AdminUserFilter::default(),
             sort: AdminUserSort::default(),
-            ranked: false,
+            ranked: None,
             _search,
         }
     }
@@ -78,7 +83,7 @@ impl UsersPage {
     /// La liste rangée d'après la relève, la recherche, le filtre et le tri.
     pub(crate) fn rerank(&mut self, cx: &mut Context<Self>) {
         let Some(read) = self.roster.get().cloned() else { return };
-        self.ranked = true;
+        self.ranked = Some(stamp(&read));
         let query = AdminUsersQuery {
             query: self.search.read(cx).value().to_string(),
             filter: self.filter,
@@ -116,24 +121,25 @@ fn sentence(summary: Option<&AdminUsersSummary>, devices_failed: bool) -> String
 
 impl Render for UsersPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        // La relève arrivée, la liste se range une première fois.
-        if self.roster.get().is_some() && !self.ranked {
+        // Une relève arrivée se range.
+        let read = self.roster.get().map(stamp);
+        if read.is_some() && read != self.ranked {
             self.rerank(cx);
         }
         let devices_failed = self.roster.get().is_some_and(|roster| roster.devices.is_none());
         let summary = self.view.get().and_then(|view| view.summary.as_ref());
+        let failed = self
+            .roster
+            .get()
+            .and_then(|roster| roster.users.is_none().then_some(roster.error_status.unwrap_or(0)));
         let header = Header::new(t!("admin:usersTitle"))
-            .description(sentence(summary, devices_failed))
+            .description(sentence(summary.filter(|_| failed.is_none()), devices_failed))
             .action(
                 Button::new("users-invite", t!("mueAdmin:users.invite"))
                     .variant(ButtonVariant::Solid)
                     .icon(Icon::UserPlus)
                     .on_click(|_, _, cx: &mut App| route::replace("/admin/invites", cx)),
             );
-        let failed = self
-            .roster
-            .get()
-            .and_then(|roster| roster.users.is_none().then_some(roster.error_status.unwrap_or(0)));
         let body = match failed {
             Some(status) => grid::error(status, cx),
             None => div()

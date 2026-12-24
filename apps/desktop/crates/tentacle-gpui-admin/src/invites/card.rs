@@ -198,7 +198,7 @@ pub fn hero(row: &AdminInviteRow, width: Pixels, page: &InvitesPage, cx: &mut Co
             div()
                 .flex()
                 .flex_wrap()
-                .gap_x(px(8.0))
+                .gap_x(px(5.0))
                 .text_size(px(15.0))
                 .line_height(px(22.0))
                 .text_color(p.text_secondary)
