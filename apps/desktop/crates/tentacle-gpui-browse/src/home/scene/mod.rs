@@ -9,6 +9,7 @@
 mod buttons;
 mod decor;
 mod gestures;
+mod glow;
 mod layout;
 mod resume;
 mod skeleton;
@@ -25,6 +26,7 @@ use std::time::Instant;
 
 use gpui::{Context, Entity, Pixels, ScrollHandle, Subscription, Task, prelude::*};
 use tentacle_client::{HeroSlide, HomePageModel};
+use tentacle_gpui_kit::cards::Tween;
 use tentacle_gpui_kit::cards::shared::{CardShared, shared};
 use tentacle_gpui_kit::cards::tray::slot;
 use tentacle_gpui_kit::{comeback, page};
@@ -57,6 +59,8 @@ pub struct Scene {
     /// Les recommandations écartées ici.
     dismissed: Vec<String>,
     decor: Entity<Decor>,
+    /// La lueur derrière chaque ligne : les faits, puis le résumé (`glow`).
+    glows: [Tween; words::LINES],
     shared: Entity<CardShared>,
     /// La rotation : sa minuterie, le dernier geste, le pointeur posé sur ce qui se clique.
     turn: Option<Task<()>>,
@@ -89,6 +93,7 @@ impl Scene {
             states: HashMap::new(),
             dismissed: Vec::new(),
             decor: cx.new(Decor::new),
+            glows: [Tween::at(0.0); words::LINES],
             _shared: cx.observe(&shared, |_, _, cx| cx.notify()),
             shared,
             turn: None,
@@ -206,6 +211,7 @@ impl Scene {
         }
         self.shown = Some(id.to_owned());
         self.since = Some(Instant::now());
+        self.glows = [Tween::at(0.0); words::LINES];
         self.rating = false;
         self.star = None;
         cx.notify();
