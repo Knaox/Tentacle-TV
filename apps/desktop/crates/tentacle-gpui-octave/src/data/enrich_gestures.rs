@@ -3,6 +3,7 @@
 //! (`player/runtime.rs` › `enrichChanged`). Rien n'est décidé ici : le serveur rend l'état, le moteur place.
 
 use std::collections::HashMap;
+use std::rc::Rc;
 
 use gpui::{App, Global};
 use tentacle_client::EnrichState;
@@ -15,13 +16,14 @@ use super::models::Track;
 /// L'état d'Enrichir des playlists vues dans la séance.
 #[derive(Default)]
 pub struct EnrichStates {
-    pub by_playlist: HashMap<String, EnrichState>,
+    pub by_playlist: HashMap<String, Rc<EnrichState>>,
 }
 
 impl Global for EnrichStates {}
 
-/// L'état connu de cette playlist (rien : pas encore lu, ou serveur sans `music.enrich`).
-pub fn state(playlist: &str, cx: &App) -> Option<EnrichState> {
+/// L'état connu de cette playlist (rien : pas encore lu, ou serveur sans `music.enrich`) ; le même tant qu'aucune
+/// réponse ne le remplace.
+pub fn state(playlist: &str, cx: &App) -> Option<Rc<EnrichState>> {
     cx.try_global::<EnrichStates>()?.by_playlist.get(playlist).cloned()
 }
 
@@ -42,7 +44,9 @@ fn run(
         let told = enrich::call(&client, &playlist, op, enabled, suggestion.as_deref()).await;
         cx.update(|cx| match told {
             Ok(state) => {
-                cx.default_global::<EnrichStates>().by_playlist.insert(playlist, state);
+                cx.default_global::<EnrichStates>()
+                    .by_playlist
+                    .insert(playlist, state.into());
                 if let Some(said) = done {
                     toast::show(cx, said);
                 }
