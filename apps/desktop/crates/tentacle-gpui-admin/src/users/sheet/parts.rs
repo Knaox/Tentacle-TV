@@ -38,6 +38,7 @@ impl UserSheet {
     pub(super) fn header(&self, _: &mut Context<Self>) -> Div {
         let p = theme::palette();
         let user = &self.row.user;
+        let badged = user.is_administrator || user.is_disabled || self.row.is_self;
         let mut badges = div().mt(px(6.0)).flex().flex_wrap().gap(px(6.0));
         if user.is_administrator {
             badges = badges.child(kit::pill(Tone::Brand, t!("admin:userAdmin"), true));
@@ -51,7 +52,7 @@ impl UserSheet {
         div()
             .flex_none()
             .flex()
-            .items_start()
+            .items_center()
             .gap(px(16.0))
             .border_b_1()
             .border_color(p.border_subtle)
@@ -64,7 +65,6 @@ impl UserSheet {
                 div()
                     .min_w_0()
                     .flex_1()
-                    .pt(px(4.0))
                     .child(
                         div().child(
                             title(user.name.clone(), TitleSize::D3)
@@ -73,7 +73,7 @@ impl UserSheet {
                                 .color(p.text_primary),
                         ),
                     )
-                    .child(badges),
+                    .children(badged.then_some(badges)),
             )
             .child(
                 div()
@@ -210,7 +210,7 @@ pub(crate) fn confirm_impersonation(user_id: String, name: String, cx: &mut App)
     modal::open(cx, 400.0, move |_, cx| {
         cx.new(|_| crate::confirm::Confirm {
             title: t!("admin:impersonateConfirmTitle", name = name.clone()),
-            body: t!("admin:impersonateConfirm"),
+            body: t!("mueAdmin:users.seeAsConfirm"),
             confirm: t!("admin:impersonate"),
             on_confirm: Box::new(move |cx: &mut App| {
                 let client = engine::client(cx);

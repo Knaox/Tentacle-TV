@@ -3409,6 +3409,7 @@
 "mueAdmin:users.paired_one":"{{count}} paired device.",
 "mueAdmin:users.paired_other":"{{count}} paired devices.",
 "mueAdmin:users.seeAs":"View as",
+"mueAdmin:users.seeAsConfirm":"You will see the app exactly as this account does: its libraries, its progress, its lists. The session lasts 8 hours at most, without admin rights; \"Leave\", in the notice at the top right, takes you back to your account.",
 "mueAdmin:users.you":"you",
 "mueDetail:allRoles":"All their roles",
 "mueDetail:billCast":"with",

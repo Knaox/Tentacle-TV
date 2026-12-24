@@ -36,6 +36,7 @@ export default {
   users: {
     invite: "Invite",
     seeAs: "View as",
+    seeAsConfirm: "You will see the app exactly as this account does: its libraries, its progress, its lists. The session lasts 8 hours at most, without admin rights; \"Leave\", in the notice at the top right, takes you back to your account.",
     open: "Open {{name}}'s sheet",
     administrator: "Administrator",
     member: "Member",

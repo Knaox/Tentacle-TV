@@ -36,6 +36,7 @@ export default {
   users: {
     invite: "Inviter",
     seeAs: "Voir en tant que",
+    seeAsConfirm: "Vous verrez l'application exactement comme ce compte : ses bibliothèques, sa progression, ses listes. La session dure 8 h au plus, sans droits d'administration ; « Quitter », dans l'avis en haut à droite, vous ramène à votre compte.",
     open: "Ouvrir la fiche de {{name}}",
     administrator: "Administrateur",
     member: "Membre",

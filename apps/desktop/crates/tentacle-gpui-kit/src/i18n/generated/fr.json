@@ -3409,6 +3409,7 @@
 "mueAdmin:users.paired_one":"{{count}} appareil jumelé.",
 "mueAdmin:users.paired_other":"{{count}} appareils jumelés.",
 "mueAdmin:users.seeAs":"Voir en tant que",
+"mueAdmin:users.seeAsConfirm":"Vous verrez l'application exactement comme ce compte : ses bibliothèques, sa progression, ses listes. La session dure 8 h au plus, sans droits d'administration ; « Quitter », dans l'avis en haut à droite, vous ramène à votre compte.",
 "mueAdmin:users.you":"vous",
 "mueDetail:allRoles":"Tous ses rôles",
 "mueDetail:billCast":"avec",

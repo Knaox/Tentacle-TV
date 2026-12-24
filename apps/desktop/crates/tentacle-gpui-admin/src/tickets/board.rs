@@ -139,6 +139,8 @@ fn ticket_card(board: &TicketsBoard, card: &TicketCard, cx: &mut Context<Tickets
     let id = ticket.id.clone();
     let face = card_face(card, board.all, selecting, selected)
         .id(gpui::ElementId::Name(format!("ticket-{}", ticket.id).into()))
+        .relative()
+        .children(tentacle_gpui_kit::bench::probe(format!("ticket-{}", ticket.id)))
         .when(board.dragging.as_deref() == Some(ticket.id.as_str()), |face| {
             face.opacity(0.5)
         })
@@ -188,8 +190,13 @@ pub(super) fn card_face(card: &TicketCard, all: bool, selecting: bool, selected:
         .items_center()
         .gap(px(10.0))
         .when(all, |head| {
-            head.child(crate::kit::face(&author, 28.0))
-                .child(pan::hint(author.clone()).min_w_0().truncate())
+            // En sélection, la case prend la place du visage : le nom garde la sienne.
+            let mark = if selecting {
+                div().w(px(28.0)).flex_none().child(check(selected))
+            } else {
+                crate::kit::face(&author, 28.0)
+            };
+            head.child(mark).child(pan::hint(author.clone()).min_w_0().truncate())
         })
         .child(
             div()
@@ -199,7 +206,7 @@ pub(super) fn card_face(card: &TicketCard, all: bool, selecting: bool, selected:
                 .items_center()
                 .gap(px(8.0))
                 .child(tag(i18n::tr(card.category_label_key), Tone::Neutral))
-                .when(selecting, |right| right.child(check(selected))),
+                .when(selecting && !all, |right| right.child(check(selected))),
         );
     let when = [messages, Some(ago_text(&card.updated_ago))]
         .into_iter()
