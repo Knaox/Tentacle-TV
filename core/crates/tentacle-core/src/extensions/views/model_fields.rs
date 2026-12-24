@@ -100,6 +100,30 @@ pub struct ViewsMeta {
     pub pages: Vec<ViewPageRef>,
     pub image_hosts: Vec<String>,
     pub generation: Option<String>,
+    /// Ses emplacements hors de ses pages, un par lieu (additif, 24/12) ; aucun : absent du fil.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<ViewSlot>>")]
+    pub slots: Vec<ViewSlot>,
+}
+
+/// Un lieu de l'app où une extension peut poser une vue hors de ses pages.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export, rename = "ExtViewSlotPlace")]
+pub enum ViewSlotPlace {
+    /// L'accueil, avec ses rangées.
+    Home,
+    /// La fiche d'un titre (`title`, `item`).
+    Title,
+    /// Sous les résultats d'une recherche (`q`).
+    Search,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export, rename = "ExtViewSlot")]
+pub struct ViewSlot {
+    pub place: ViewSlotPlace,
+    pub view: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -107,4 +131,8 @@ pub struct ViewsMeta {
 pub struct ViewPageRef {
     pub nav: String,
     pub view: String,
+    /// La route du compteur de sa ligne de navigation (additif, 24/12).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub badge: Option<String>,
 }
