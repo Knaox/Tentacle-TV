@@ -27,12 +27,15 @@ pub struct Resource<T> {
     remember: Option<Remember<T>>,
 }
 
+/// Écrit une réponse au miroir du lancement.
+type ToMirror<T> = Rc<dyn Fn(&mut App, &T)>;
+
 /// Où se range chaque valeur d'une donnée (posé par qui sait la cloner).
 struct Remember<T> {
     key: QueryKey,
     keep: Rc<dyn Fn(&T)>,
     /// Une réponse du moteur se garde aussi au miroir du lancement (`mirrored`).
-    mirror: Option<Rc<dyn Fn(&mut App, &T)>>,
+    mirror: Option<ToMirror<T>>,
 }
 
 impl<T: 'static> Resource<T> {
