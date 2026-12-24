@@ -90,7 +90,7 @@ impl Pane {
                             .flex()
                             .items_end()
                             .gap(px(14.0))
-                            .child(title(day_title(date), TitleSize::D2).max_width(px(520.0)))
+                            .child(title(day_title(date), TitleSize::D2))
                             .child(
                                 div()
                                     .pb(px(4.0))

@@ -158,7 +158,7 @@ impl Pane {
             );
         }
         if let Some(state) = &item.band {
-            frame = frame.child(band(state, clip));
+            frame = frame.child(band(state, clip, arriving.is_none()));
         }
         if has_tray && motion.mounted() {
             frame = frame.child(self.tray(&scope, item, lift, clip, motion, cx));

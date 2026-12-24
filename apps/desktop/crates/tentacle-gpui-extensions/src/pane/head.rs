@@ -77,20 +77,12 @@ impl Pane {
         };
         let room = self.content_width(doc, window) * if doc.width.is_some() { 1.0 } else { 0.62 };
         let busy = self.is_busy() || self.stale;
-        let name = div()
-            .flex()
-            .items_center()
-            .gap(px(14.0))
-            .child(
-                title(doc.title.clone(), size)
-                    .max_width(if in_sheet { px(720.0) } else { room })
-                    .lines(2)
-                    .color(p.text_primary),
-            )
-            .when(busy, |name| {
-                name.child(spinner("ext-busy", 18.0, p.text_tertiary))
-                    .children(bench::probe("ext.busy"))
-            });
+        let name = div().flex().items_center().gap(px(14.0)).child(
+            title(doc.title.clone(), size)
+                .max_width(if in_sheet { px(720.0) } else { room })
+                .lines(2)
+                .color(p.text_primary),
+        );
         let mut words = div().min_w_0().flex_1().flex().flex_col().gap(px(14.0)).child(name);
         if let Some(subtitle) = doc.subtitle.as_ref().filter(|_| !on_scene) {
             words = words.child(
@@ -103,7 +95,12 @@ impl Pane {
             );
         }
         let mut tools = div().flex_none().max_w_full().flex().items_center().gap(px(10.0));
-        let mut tooled = false;
+        let mut tooled = busy;
+        if busy {
+            tools = tools
+                .child(spinner("ext-busy", 18.0, p.text_tertiary))
+                .children(bench::probe("ext.busy"));
+        }
         if let Some(at) = lead.and_then(|lead| lead.search)
             && let Some(search) = self.head_search(&doc.body[at], &format!("n.{at}"), cx)
         {
