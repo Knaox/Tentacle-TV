@@ -23,6 +23,8 @@ const LOGO: (f32, f32) = (46.0, 44.0);
 /// Le titre : les 32 pixels de la maquette, et jamais plus large que ceci.
 const TITLE_POINTS: f32 = 32.0;
 const TITLE_WIDTH: f32 = 900.0;
+/// La hauteur de sa ligne.
+const TITLE_LINE: f32 = 33.6;
 
 /// Ce que l'en-tête dit du titre en lecture.
 #[derive(Clone, Debug, Default)]
@@ -152,7 +154,8 @@ pub fn heading(heading: &Heading, window: &Window) -> impl IntoElement {
         .items_start()
         .gap(px(1.0))
         .rounded(px(26.0))
-        .child(name);
+        // La ligne d'un titre écrit, quoi qu'on y pose : un logo plus haut monte, ce qui suit ne bouge pas.
+        .child(div().h(px(TITLE_LINE)).flex().items_end().child(name));
     if !heading.title.is_empty() {
         column = column.shadow(halo());
     }
