@@ -14,24 +14,24 @@ use crate::host::testing::{TestHost, json_response, path_and_query};
 
 /// L'avance de l'horloge du serveur sur celle de l'appareil (ms).
 const SERVER_AHEAD_MS: f64 = 24.0;
-pub(super) const ITEM: &str = "00000000000000000000000000000808";
-pub(super) const PLAYLIST_ITEM: &str = "00000000000000000000000000000809";
+pub(in crate::watch_together) const ITEM: &str = "00000000000000000000000000000808";
+pub(in crate::watch_together) const PLAYLIST_ITEM: &str = "00000000000000000000000000000809";
 
-pub(super) struct Bench {
-    pub(super) host: TestHost,
+pub(in crate::watch_together) struct Bench {
+    pub(in crate::watch_together) host: TestHost,
     events: Rc<RefCell<Vec<(u64, Value)>>>,
     /// Les appels reçus par le faux Jellyfin : (chemin, corps).
-    pub(super) calls: Rc<RefCell<Vec<(String, Value)>>>,
+    pub(in crate::watch_together) calls: Rc<RefCell<Vec<(String, Value)>>>,
     /// Jellyfin ne compte plus l'appareil dans le groupe : 403, jusqu'à ce qu'il y revienne.
-    pub(super) outside: Rc<Cell<bool>>,
+    pub(in crate::watch_together) outside: Rc<Cell<bool>>,
     /// La socket ne répond plus rien, pas même aux signes de vie.
-    pub(super) deaf: Rc<Cell<bool>>,
+    pub(in crate::watch_together) deaf: Rc<Cell<bool>>,
     /// Ce que Jellyfin redit de lui-même à qui (re)demande l'entrée : le groupe, puis sa file.
-    pub(super) answers_join: Rc<RefCell<Vec<Value>>>,
+    pub(in crate::watch_together) answers_join: Rc<RefCell<Vec<Value>>>,
 }
 
 impl Bench {
-    pub(super) fn new(host: TestHost) -> Self {
+    pub(in crate::watch_together) fn new(host: TestHost) -> Self {
         let deaf = Rc::new(Cell::new(false));
         let mute = deaf.clone();
         host.sockets.serve(move |text| {
@@ -89,7 +89,7 @@ impl Bench {
         }
     }
 
-    pub(super) fn ask(&self, kind: &str, fields: Value) -> Value {
+    pub(in crate::watch_together) fn ask(&self, kind: &str, fields: Value) -> Value {
         let mut intent = fields.as_object().cloned().unwrap_or_default();
         intent.insert("domain".to_owned(), json!("watchTogether"));
         intent.insert("type".to_owned(), json!(kind));
@@ -111,7 +111,7 @@ impl Bench {
         self.host.settle();
     }
 
-    pub(super) fn update(&self, kind: &str, data: Value) {
+    pub(in crate::watch_together) fn update(&self, kind: &str, data: Value) {
         self.tells(
             "SyncPlayGroupUpdate",
             json!({ "GroupId": "g1", "Type": kind, "Data": data }),
@@ -125,7 +125,7 @@ impl Bench {
     }
 
     /// Dès lors, Jellyfin répond à une entrée par le groupe et sa file (ce titre, à cette place).
-    pub(super) fn says_the_group_again(&self, item: &str, ticks: i64) {
+    pub(in crate::watch_together) fn says_the_group_again(&self, item: &str, ticks: i64) {
         let update = |kind: &str, data: Value| json!({ "GroupId": "g1", "Type": kind, "Data": data });
         *self.answers_join.borrow_mut() = vec![
             update(
@@ -142,16 +142,16 @@ impl Bench {
         ];
     }
 
-    pub(super) fn drain(&self) -> Vec<(u64, Value)> {
+    pub(in crate::watch_together) fn drain(&self) -> Vec<(u64, Value)> {
         std::mem::take(&mut *self.events.borrow_mut())
     }
 
-    pub(super) fn paths(&self) -> Vec<String> {
+    pub(in crate::watch_together) fn paths(&self) -> Vec<String> {
         self.calls.borrow().iter().map(|(path, _)| path.clone()).collect()
     }
 
     /// Un groupe créé, où un titre vient d'être lancé à 5 s : l'appareil est dedans, la socket ouverte.
-    pub(super) fn in_a_group() -> Self {
+    pub(in crate::watch_together) fn in_a_group() -> Self {
         let bench = Self::new(TestHost::with_direct_session());
         let reply = bench.ask("syncplayCreate", json!({ "groupName": "Salon" }));
         assert_eq!(reply["status"], "ok", "{reply}");
@@ -167,7 +167,7 @@ impl Bench {
     }
 }
 
-pub(super) fn rooms(events: &[(u64, Value)]) -> Vec<Value> {
+pub(in crate::watch_together) fn rooms(events: &[(u64, Value)]) -> Vec<Value> {
     events
         .iter()
         .filter(|(_, event)| event["type"] == "room")
