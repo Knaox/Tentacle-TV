@@ -1,14 +1,16 @@
 /**
  * `pnpm bench:reco etalon <étiquette> [--part reglage|a-part|titres|titres-a-part|prive]
- *    [--prive <dossier>] [--shard 1/4] [--warm] [--grande] [--bibliotheque-seule] [--offline]`
+ *    [--prive <dossier>] [--shard 1/4] [--warm] [--grande] [--bibliotheque-seule] [--savoir 0.5] [--offline]`
  * `pnpm bench:reco bilan <étiquette> [<étiquette de référence>]`
  *
  * Un passage par part (`--shard i/n`) : plusieurs processus se partagent les profils ;
  * chacun écrit ses résultats, `bilan` les réunit et les compare.
  */
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { Persona } from "../../src/services/reco/bench/benchPersona";
+import { allKnowledge, setKnowledgeForTests } from "../../src/services/reco/knowledge/titleKnowledge";
 import { loadLibrary } from "./harness";
 import { ensureLibraryHolds, mediumLibrary } from "./composeLibrary";
 import { loadEtalon, personaOf, runPairs, runProfile, writeReport } from "./etalonRun";
@@ -25,6 +27,12 @@ const option = (args: string[], name: string): string | undefined => {
   return at >= 0 ? args[at + 1] : undefined;
 };
 
+/** Le savoir figé réduit à une part de ses titres, tirée une fois pour toutes sur leur clé. */
+function limitKnowledge(share: number): void {
+  const keep = (key: string) => createHash("sha1").update(`savoir:${key}`).digest()[0] < share * 256;
+  setKnowledgeForTests(new Map([...allKnowledge()].filter(([key]) => keep(key))));
+}
+
 export async function etalonCommand(args: string[], ctx: { root: string; library: string; personas: Persona[]; now: number }): Promise<void> {
   const label = args[0] ?? "base";
   const part = option(args, "--part") ?? "reglage";
@@ -33,6 +41,9 @@ export async function etalonCommand(args: string[], ctx: { root: string; library
   const warm = args.includes("--warm");
   const dir = join(ctx.root, "etalon", label);
   const full = loadLibrary(ctx.library);
+  // Un serveur réel a aussi des titres que le savoir figé ne décrit pas : `--savoir 0.5` en cache la moitié.
+  const kept = option(args, "--savoir");
+  if (kept !== undefined) limitKnowledge(Number(kept));
   const base = args.includes("--grande") ? full : mediumLibrary(full);
   const idsPrivate = option(args, "--prive");
   if (part.startsWith("titres")) {

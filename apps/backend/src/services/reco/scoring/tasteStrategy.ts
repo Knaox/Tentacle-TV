@@ -217,7 +217,8 @@ export class TasteScoringStrategy implements ScoringStrategy {
       w.themeAversion * themeAversion -
       w.qualityBar * Math.max(belowBar, animeGap) -
       w.register * misfit +
-      w.lovedPeople * loved;
+      w.lovedPeople * loved +
+      (candidate.jellyfinItemId ? w.inLibrary : 0);
 
     const { anchors } = this.opts.index;
     return {

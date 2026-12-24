@@ -35,6 +35,8 @@ export interface TasteWeights {
   themeAversion: number;
   /** Hors du registre du compte — trop creux, trop austère, d'un autre public (soustrait). */
   register: number;
+  /** Déjà dans la bibliothèque : à goût égal, ce qu'on peut lancer ce soir passe devant. */
+  inLibrary: number;
   /** Ancres retenues par candidat : ses plus proches voisins aimés. */
   neighbors: number;
   /** Étendue de la proximité : à 1, le dixième le plus proche du panier est déjà presque à fond et
@@ -64,6 +66,7 @@ export const DEFAULT_TASTE_WEIGHTS: Readonly<TasteWeights> = {
   lovedPeople: 0.2,
   themeAversion: 0.5,
   register: 0.4,
+  inLibrary: 0.08,
   neighbors: 5,
   relevanceSpan: 2.5,
   sharpness: 1.5,
