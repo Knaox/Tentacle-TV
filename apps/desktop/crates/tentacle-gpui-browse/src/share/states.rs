@@ -28,7 +28,7 @@ pub fn skeleton(width: f32) -> Div {
                 ),
         );
     let poster = grid::card_width(width, 5);
-    let posters = (0..5).map(|index| {
+    let posters = (0..5usize).map(|index| {
         components::skeleton(
             ("share-wait-poster", index),
             px(poster),
