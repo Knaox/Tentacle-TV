@@ -5,8 +5,8 @@
 //!
 //! Écart : la correction du moteur (« Essayer … », `SearchSuggestions`) n'est pas proposée.
 use gpui::{AnyElement, Context, Div, div, prelude::*, px};
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
-use tentacle_gpui_kit::theme::{self, TextScaleExt};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, TitleSize, title};
+use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{Icon, bench, i18n, icon, route};
 
 use super::LibraryPage;
@@ -69,7 +69,7 @@ impl LibraryPage {
                 .into_any_element();
         }
         let filtered = self.narrowed();
-        let (which, title, hint) = if filtered {
+        let (which, heading, hint) = if filtered {
             (Icon::FunnelX, "library:emptyFilteredTitle", "library:emptyFilteredHint")
         } else {
             (Icon::FilmSlate, "library:emptyTitle", "library:emptyHint")
@@ -89,12 +89,13 @@ impl LibraryPage {
                     .max_w(px(448.0))
                     .flex()
                     .flex_col()
-                    .gap(px(6.0))
+                    .items_center()
+                    .gap(px(10.0))
                     .child(
-                        div()
-                            .text_scale(theme::HEADING_2)
-                            .text_color(p.text_primary)
-                            .child(i18n::tr(title)),
+                        title(i18n::tr(heading), TitleSize::D2)
+                            .max_width(px(448.0))
+                            .lines(2)
+                            .color(p.text_primary),
                     )
                     .child(
                         div()
