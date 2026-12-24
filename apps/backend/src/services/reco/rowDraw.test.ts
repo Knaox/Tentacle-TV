@@ -45,10 +45,15 @@ describe("tirage quotidien des rangées personnelles", () => {
     expect(topHits).toBeGreaterThan(tailHits);
   });
 
-  it("un titre lassé sort de la fenêtre au profit des suivants", () => {
+  it("un titre lassé cède sa place aux autres titres DIGNES, jamais au fond du classement", () => {
     const fatigue = new Map(Array.from({ length: 20 }, (_, i) => [`movie:${i + 1}`, 0.05] as const));
     const picked = dailyShortlist(ranked(), 20, "forYou", draw("2026-11-01", fatigue));
     expect(picked.filter((e) => e.candidate.tmdbId <= 20)).toHaveLength(0);
+    // Quatre fois la rangée, pas plus : au 80e rang on préfère revoir un bon conseil.
+    expect(picked.every((e) => e.candidate.tmdbId <= 80)).toBe(true);
+    const worn = new Map(Array.from({ length: 200 }, (_, i) => [`movie:${i + 1}`, 0.05] as const));
+    const again = dailyShortlist(ranked(), 20, "forYou", draw("2026-11-01", worn));
+    expect(again.every((e) => e.candidate.tmdbId <= 60)).toBe(true);
   });
 
   it("la rangée change d'un jour à l'autre, et reste servie dans l'ordre de la correspondance", () => {
