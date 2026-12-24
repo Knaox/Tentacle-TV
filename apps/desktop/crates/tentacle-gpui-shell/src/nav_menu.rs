@@ -1,13 +1,14 @@
 //! Ce que la colonne OUVRE : le menu du compte, l'éditeur, le menu de la puce « Hors ligne », à droite de
 //! leur ligne ; et les gestes sans vue — ⌘K (la recherche), Échap (referme le menu ouvert).
 use gpui::{
-    Anchor, AnyElement, AnyWindowHandle, App, Global, IntoElement, MouseDownEvent, WeakEntity, Window, point, px,
+    Anchor, AnyElement, AnyWindowHandle, App, Entity, Global, IntoElement, MouseDownEvent, WeakEntity, Window, point,
+    px,
 };
-use tentacle_client::NavBarView;
 use tentacle_gpui_kit::bar::{self, BarAction};
 use tentacle_gpui_kit::components::floating;
 use tentacle_gpui_kit::{page, route, theme};
 
+use crate::bar_editor::Editor;
 use crate::column::Column;
 use crate::nav_places;
 
@@ -82,7 +83,7 @@ pub fn dismiss(cx: &mut App) -> bool {
     let Some(nav) = cx.try_global::<NavHandle>().map(|handle| handle.nav.clone()) else {
         return false;
     };
-    nav.update(cx, |nav, cx| nav.close_menu(cx)).unwrap_or(false)
+    nav.update(cx, |nav, cx| nav.dismiss(cx)).unwrap_or(false)
 }
 
 /// ⌘K : la recherche de la page si elle la réclame, sinon la recherche globale, par la zone qui la
@@ -141,7 +142,7 @@ const BOTTOM: f32 = 12.0;
 pub fn open_menu(
     open: Option<NavMenu>,
     nav: &WeakEntity<Column>,
-    bar_view: Option<&NavBarView>,
+    editor: &Entity<Editor>,
     rows: &tentacle_gpui_kit::focus::MenuFocus,
     window: &Window,
     cx: &App,
@@ -160,19 +161,17 @@ pub fn open_menu(
     // Posé sur la page, il prend SES couleurs, pas celles de la colonne qui le construit.
     let content = theme::in_scope(theme::Scope::Page, || {
         Some(match menu {
-            NavMenu::Account => crate::account_menu::account_menu(nav, rows, window, cx)?,
-            NavMenu::Connectivity => crate::offline_nav::popover(nav, cx)?,
-            NavMenu::Editor => crate::bar_editor::panel(bar_view?, nav, window, cx),
+            NavMenu::Account => crate::account_menu::account_menu(nav, rows, window, cx)?.into_any_element(),
+            NavMenu::Connectivity => crate::offline_nav::popover(nav, cx)?.into_any_element(),
+            NavMenu::Editor => editor.clone().into_any_element(),
         })
     })?;
     let left = page::place().left + px(GAP - page::COLUMN_INSET + 6.0);
-    let (corner, at) = if menu == NavMenu::Account {
-        (
-            Anchor::BottomLeft,
-            point(left, window.viewport_size().height - px(BOTTOM)),
-        )
-    } else {
-        (Anchor::TopLeft, point(left, trigger.top()))
+    let bottom = window.viewport_size().height - px(BOTTOM);
+    let (corner, at) = match menu {
+        NavMenu::Account => (Anchor::BottomLeft, point(left, bottom)),
+        NavMenu::Connectivity => (Anchor::TopLeft, point(left, trigger.top())),
+        NavMenu::Editor => (Anchor::TopLeft, point(left, editor.read(cx).top(trigger.top(), bottom))),
     };
     Some(floating(menu.panel(), corner, at, content, close).into_any_element())
 }

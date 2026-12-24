@@ -1,5 +1,5 @@
 //! Les règles PURES de la navigation : l'icône d'une destination, et l'ordre que l'éditeur en donne
-//! (`navLayout.ts` : `nudge`, le glisser).
+//! (`navLayout.ts` : `nudge`).
 use tentacle_gpui_kit::icons::Icon;
 
 /// `libraryIcon` : l'icône d'une bibliothèque d'après son type Jellyfin.
@@ -46,18 +46,9 @@ pub fn nudge(pinned: &[String], key: &str, delta: isize) -> Vec<String> {
     next
 }
 
-/// Glisser : la destination prend la place de celle qu'on survole.
-pub fn moved(pinned: &[String], key: &str, onto: &str) -> Vec<String> {
-    let mut next: Vec<String> = pinned.iter().filter(|known| *known != key).cloned().collect();
-    let at = next.iter().position(|known| known == onto).unwrap_or(next.len());
-    let after = pinned.iter().position(|known| known == key) < pinned.iter().position(|known| known == onto);
-    next.insert(if after { at + 1 } else { at }.min(next.len()), key.to_owned());
-    next
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{filled_icon, library_icon, moved, nudge};
+    use super::{filled_icon, library_icon, nudge};
     use tentacle_gpui_kit::icons::Icon;
 
     #[test]
@@ -73,11 +64,9 @@ mod tests {
     }
 
     #[test]
-    fn monter_descendre_glisser() {
+    fn an_arrow_moves_an_entry_by_one_and_stops_at_the_ends() {
         let bar = keys(&["home", "lib-a", "lib-b"]);
         assert_eq!(nudge(&bar, "lib-a", -1), keys(&["lib-a", "home", "lib-b"]));
         assert_eq!(nudge(&bar, "home", -1), bar, "la première ne monte pas");
-        assert_eq!(moved(&bar, "home", "lib-b"), keys(&["lib-a", "lib-b", "home"]));
-        assert_eq!(moved(&bar, "lib-b", "home"), keys(&["lib-b", "home", "lib-a"]));
     }
 }
