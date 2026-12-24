@@ -16,7 +16,7 @@ use super::link;
 use super::native_tracks::{image_subtitle, open_tracks};
 use super::opening::{Opening, lighten_resume, load_request, step, stream_bitrate};
 use super::watch::WatchSession;
-use crate::chrome::soften::give_back;
+use crate::chrome::still::give_back;
 use crate::video::RESERVE_OPTION;
 
 /// Le plus long qu'on attende la dernière image : au-delà, on rouvre sans elle.

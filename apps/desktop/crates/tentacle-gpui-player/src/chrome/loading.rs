@@ -19,7 +19,7 @@ use tentacle_gpui_kit::{bench, device};
 
 use super::poster::{big_title, line, words};
 use super::scrim;
-use super::still::{Still, standing, stills};
+use super::still::{Still, stills};
 use super::timeline::{Painting, waiting};
 use super::tokens::{EDGE, INLINE, ROUND, ROW_GAP, fg_2, panel_bottom, shade};
 
@@ -33,28 +33,20 @@ pub struct Scene {
     pub under: Option<(Arc<RenderImage>, Bounds<Pixels>)>,
     pub alpha: f32,
     pub layers: Vec<Still>,
-    /// Un film sans décor : son affiche, entière, devant elle-même floutée.
-    pub poster: Option<Arc<RenderImage>>,
     pub frame: Bounds<Pixels>,
     pub scale: f32,
     /// Les couleurs du film, sous l'image et sans elle.
     pub ground: Rgba,
+    /// L'attente couvre encore tout (`stills`).
+    pub backed: bool,
 }
 
 impl Scene {
-    fn draw(self, size: Size<Pixels>) -> Div {
-        // Floutée, elle sert de fond : un peu éteinte, l'affiche se détache.
-        let dim = self
-            .poster
-            .is_some()
-            .then(|| div().absolute().inset_0().bg(hex_alpha(0x060607, 0.42)));
-        let film = stills(self.layers, self.frame, self.scale, self.ground)
-            .children(dim)
-            .children(self.poster.map(|poster| standing(poster, size, 1.0)))
-            .opacity(self.alpha);
+    fn draw(self) -> Div {
+        let film = stills(self.layers, self.frame, self.scale, self.ground, self.backed).opacity(self.alpha);
         let under = self
             .under
-            .map(|(image, frame)| stills(vec![Still { image, alpha: 1.0 }], frame, 1.0, shade(1.0)));
+            .map(|(image, frame)| stills(vec![Still { image, alpha: 1.0 }], frame, 1.0, shade(1.0), true));
         div().absolute().inset_0().children(under).child(film)
     }
 }
@@ -126,7 +118,7 @@ pub fn loading(view: Loading, window: &Window) -> Div {
         .absolute()
         .inset_0()
         .overflow_hidden()
-        .children(view.scene.map(|scene| scene.draw(size)))
+        .children(view.scene.map(|scene| scene.draw()))
         // Le même voile que sous les commandes, seulement avec les mots : l'image reste en pleine lumière.
         .when(view.shade > 0.0, |layer| {
             layer

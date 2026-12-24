@@ -68,10 +68,10 @@ impl TrailerStage {
                     under: None,
                     alpha: 1.0,
                     layers: layers.collect(),
-                    poster: None,
                     frame,
                     scale: drift(look.age),
                     ground: ground(),
+                    backed: look.covers(),
                 }),
                 // Son titre est en haut, avec la sortie, dès la première image.
                 title: None,

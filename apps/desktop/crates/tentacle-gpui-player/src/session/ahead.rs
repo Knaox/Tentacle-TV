@@ -15,7 +15,7 @@ use futures_util::FutureExt;
 use futures_util::future::Shared;
 use gpui::{App, AsyncApp, Task};
 use tentacle_client::{Client, NativeOpenTracks, PlaybackOpening, PlaybackProfileRequest, PlaybackWatchItem};
-use tentacle_gpui_kit::{engine, route};
+use tentacle_gpui_kit::{engine, images, route};
 
 use super::auto_quality::{AutoCap, cap_for, prime};
 use super::detour::is_playable;
@@ -113,6 +113,10 @@ async fn ask(client: &Client, target: &WatchTarget, cx: &AsyncApp) -> Option<Rc<
     let watch = Rc::new(watch_item(client, &target.item_id).await.ok()?);
     if !is_playable(&watch) {
         return None;
+    }
+    // L'image de son attente, avec : d'un épisode au suivant, aucune page ne l'a encore montrée.
+    if let Some(url) = watch.poster_url.clone() {
+        cx.update(|cx| images::fetch_ahead(url, cx));
     }
     let start = asked_start(target.start, watch.runtime_seconds)
         .or(watch.resume_seconds)

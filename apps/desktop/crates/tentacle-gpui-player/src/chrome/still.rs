@@ -1,16 +1,17 @@
 //! L'IMAGE FIXE du film, en pleine lumière, tant que sa vidéo n'est pas là : elle avance très lentement, puis se
-//! range dans le cadre exact de la vidéo pendant qu'elle se fond sur elle — ni noir, ni saut.
+//! range dans le cadre exact de la vidéo pendant qu'elle se fond sur elle — ni noir, ni saut. Un film sans décor montre
+//! son affiche, plein cadre, comme sa fiche.
 //!
 //! Peinte d'un seul geste (`paint_image`) à chaque image : ni mise en page, ni décodage.
 
 use std::sync::Arc;
 
 use gpui::{
-    App, Bounds, Corners, Div, IntoElement, Pixels, Point, RenderImage, Rgba, Size, Styled, Window, canvas, div,
-    linear_color_stop, linear_gradient, point, prelude::*, px, size,
+    App, Bounds, Div, Pixels, RenderImage, Rgba, Size, Styled, Window, canvas, div, linear_color_stop, linear_gradient,
+    point, prelude::*, px, size,
 };
 use tentacle_gpui_kit::motion;
-use tentacle_gpui_kit::theme::{self, hex_alpha};
+use tentacle_gpui_kit::theme;
 
 use super::tokens::{shade, vivid};
 
@@ -70,15 +71,11 @@ fn placed(image: &RenderImage, cover: Bounds<Pixels>, scale: f32) -> Bounds<Pixe
     Bounds::centered_at(cover.center(), pixels.map(|side| px(side * fit)))
 }
 
-/// Une image en hauteur est une AFFICHE : ce film n'a pas de décor.
-pub fn is_poster(image: &RenderImage) -> bool {
-    let pixels = image.size(0);
-    pixels.height.0 > pixels.width.0
-}
-
 /// Les couches, du fond vers le devant, dans `frame` (la fenêtre, ou le cadre de la vidéo quand elle arrive).
 /// `ground` : les couleurs du film, sous l'image et tant qu'elle n'est pas là.
-pub fn stills(layers: Vec<Still>, frame: Bounds<Pixels>, scale: f32, ground: Rgba) -> Div {
+/// `backed` : rien de la vidéo ne doit paraître autour. Pendant le fondu, non : ce noir se mêlerait à elle, et la lumière
+/// baisserait au milieu.
+pub fn stills(layers: Vec<Still>, frame: Bounds<Pixels>, scale: f32, ground: Rgba, backed: bool) -> Div {
     let covered = layers.iter().any(|layer| layer.alpha >= 1.0);
     let light = linear_gradient(
         150.0,
@@ -88,7 +85,8 @@ pub fn stills(layers: Vec<Still>, frame: Bounds<Pixels>, scale: f32, ground: Rgb
     let layers = layers.into_iter().map(|layer| {
         let paint = move |bounds: Bounds<Pixels>, (), window: &mut Window, _: &mut App| {
             let whole = placed(&layer.image, bounds, scale);
-            let _ = window.paint_image(bounds, whole, Corners::default(), layer.image, 0, false);
+            // À sa place exacte, sans l'arrondi au point de l'image : elle avance très lentement, un arrondi se verrait.
+            let _ = window.paint_image_through(bounds, whole, layer.image, 0);
         };
         div()
             .absolute()
@@ -97,7 +95,8 @@ pub fn stills(layers: Vec<Still>, frame: Bounds<Pixels>, scale: f32, ground: Rgb
             .child(canvas(|_, _, _| (), paint).absolute().size_full())
     });
     // Ce qui dépasse du cadre de la vidéo : le noir de ses bandes, comme elle.
-    div().absolute().inset_0().bg(shade(1.0)).child(
+    let place = div().absolute().inset_0().when(backed, |place| place.bg(shade(1.0)));
+    place.child(
         div()
             .absolute()
             .left(frame.origin.x)
@@ -110,38 +109,12 @@ pub fn stills(layers: Vec<Still>, frame: Bounds<Pixels>, scale: f32, ground: Rgb
     )
 }
 
-/// L'affiche d'un film sans décor : entière, à droite, sur elle-même floutée.
-pub fn standing(image: Arc<RenderImage>, area: Size<Pixels>, scale: f32) -> impl IntoElement {
-    let pixels = image.size(0).map(|side| (side.0 as f32).max(1.0));
-    let height = f32::from(area.height) * 0.66;
-    let side = size(px(height * pixels.width / pixels.height), px(height));
-    let center: Point<Pixels> = point(area.width * 0.74, area.height * 0.44);
-    let place = Bounds::centered_at(center, side);
-    div()
-        .absolute()
-        .left(place.origin.x)
-        .top(place.origin.y)
-        .w(side.width)
-        .h(side.height)
-        .rounded(px(20.0))
-        .shadow(vec![gpui::BoxShadow {
-            color: hex_alpha(0x000000, 0.55).into(),
-            offset: point(px(0.0), px(24.0)),
-            blur_radius: px(48.0),
-            spread_radius: px(-8.0),
-            inset: false,
-        }])
-        .child(
-            canvas(
-                |_, _, _| (),
-                move |bounds: Bounds<Pixels>, (), window: &mut Window, _: &mut App| {
-                    let whole = placed(&image, bounds, scale);
-                    let _ = window.paint_image(bounds, whole, Corners::all(px(20.0)), image, 0, false);
-                },
-            )
-            .absolute()
-            .size_full(),
-        )
+/// Une image faite par le lecteur (la dernière d'une vidéo) ne vit dans aucun cache : sa texture se rend quand elle ne
+/// sert plus.
+pub fn give_back(image: Option<Arc<RenderImage>>, cx: &mut App) {
+    if let Some(image) = image {
+        cx.defer(move |cx| cx.drop_image(image, None));
+    }
 }
 
 #[cfg(test)]

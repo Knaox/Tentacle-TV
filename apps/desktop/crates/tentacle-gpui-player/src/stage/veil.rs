@@ -13,8 +13,7 @@ use super::wait::{Look, Step, smooth};
 use crate::chrome::View;
 use crate::chrome::buttons::pill;
 use crate::chrome::loading::{Loading, Scene, loading};
-use crate::chrome::soften::{give_back, soften};
-use crate::chrome::still::{Still, between, drift, ground, is_poster, stills, video_frame};
+use crate::chrome::still::{Still, between, drift, give_back, ground, stills, video_frame};
 use crate::chrome::timeline::Painting;
 use crate::chrome::tokens::shade;
 use crate::contract::PlayerPhase;
@@ -82,39 +81,21 @@ impl PlayerStage {
         });
         // Sur la dernière image de l'épisode quitté, celle du suivant se fond ; ailleurs, l'image est là d'emblée.
         let alpha = if under.is_some() { sharpened } else { 1.0 };
-        let stands = full
-            .as_ref()
-            .or(first.as_ref())
-            .filter(|image| is_poster(image))
-            .cloned();
-        if let Some(poster) = stands {
-            if self.passage.soft.is_none() {
-                self.passage.soft = soften(&poster, area);
-            }
-            let soft = self.passage.soft.clone();
-            return Scene {
-                under,
-                alpha,
-                layers: soft.into_iter().map(|image| Still { image, alpha: 1.0 }).collect(),
-                poster: Some(poster),
-                frame,
-                scale: drift(look.age),
-                ground: ground(),
-            };
-        }
+        // Fondue, elle ne sert plus : l'opacité se compte couche par couche, elle se reverrait au travers à la fin.
+        let under = under.filter(|_| alpha < 1.0);
+        // De même la petite image sous la grande ; et sur l'épisode quitté, une seule couche se fond.
+        let first = first.filter(|_| sharpened < 1.0);
         let mut layers: Vec<Still> = first.into_iter().map(|image| Still { image, alpha: 1.0 }).collect();
-        layers.extend(full.map(|image| Still {
-            image,
-            alpha: sharpened,
-        }));
+        let grown = if layers.is_empty() { 1.0 } else { sharpened };
+        layers.extend(full.map(|image| Still { image, alpha: grown }));
         Scene {
             under,
             alpha,
             layers,
-            poster: None,
             frame,
             scale: drift(look.age),
             ground: ground(),
+            backed: look.covers(),
         }
     }
 
@@ -165,7 +146,7 @@ impl PlayerStage {
         let image = self.held_picture(cx)?;
         let pixels = image.size(0);
         let frame = video_frame(area, pixels.width.0 as f32 / (pixels.height.0 as f32).max(1.0));
-        Some(stills(vec![Still { image, alpha: 1.0 }], frame, 1.0, shade(1.0)).opacity(look.still))
+        Some(stills(vec![Still { image, alpha: 1.0 }], frame, 1.0, shade(1.0), look.covers()).opacity(look.still))
     }
 
     pub(super) fn held_picture(&self, cx: &Context<Self>) -> Option<std::sync::Arc<gpui::RenderImage>> {

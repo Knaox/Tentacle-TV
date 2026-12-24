@@ -15,7 +15,7 @@ use super::PlayerStage;
 use super::landing::Landing;
 use super::wait::{Look, Step, Wait};
 use crate::chrome::poster::Here;
-use crate::chrome::soften::give_back;
+use crate::chrome::still::give_back;
 
 /// Le plus long qu'une sortie attende l'image du film.
 const PATIENCE: Duration = Duration::from_millis(120);
@@ -32,26 +32,18 @@ pub(super) struct Passage {
     pub(super) landing: Option<Landing>,
     /// L'épisode quitté : sa dernière image, où l'image du suivant vient se fondre.
     pub(super) parting: Option<std::sync::Arc<gpui::RenderImage>>,
-    /// L'affiche adoucie, derrière elle-même.
-    pub(super) soft: Option<std::sync::Arc<gpui::RenderImage>>,
     /// La lecture de l'épisode suivant est déjà en préparation.
     pub(super) next_prepared: bool,
-    /// La place de la vidéo dans la fenêtre, et l'échelle de l'écran.
+    /// La place de la vidéo dans la fenêtre.
     area: Size<Pixels>,
-    scale: f32,
     /// L'image du film est demandée : on sort dès qu'elle est là.
     going: bool,
 }
 
 impl Passage {
-    /// Ce que l'attente a peint d'elle-même ne sert plus.
+    /// L'image de l'épisode quitté ne sert plus.
     fn give_back(&mut self, cx: &mut App) {
         give_back(self.parting.take(), cx);
-        give_back(self.soft.take(), cx);
-    }
-
-    pub(super) fn canvas(&self) -> (Size<Pixels>, f32) {
-        (self.area, self.scale)
     }
 }
 
@@ -73,7 +65,7 @@ impl PlayerStage {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Option<Look> {
-        (self.passage.area, self.passage.scale) = (area, window.scale_factor());
+        self.passage.area = area;
         let sailing = page::transition_in_progress(cx);
         if !started || sailing {
             self.tell_ready(area, window, cx);

@@ -13,15 +13,13 @@ use super::PlayerStage;
 use super::passage::STILL;
 
 /// Le plus long qu'on attende la dernière image. L'épisode quitté joue encore pendant ce temps : rien ne se fige.
-const PATIENCE: Duration = Duration::from_millis(320);
+const PATIENCE: Duration = Duration::from_millis(700);
 
 /// L'épisode qu'on enchaîne.
 pub(super) struct Coming {
     pub item_id: String,
     pub title: Option<SharedString>,
     pub subtitle: Option<SharedString>,
-    /// Son image, petite : celle de la carte « À suivre ».
-    pub image: Option<String>,
     /// La dernière image de l'épisode quitté.
     pub parting: Option<Arc<RenderImage>>,
 }
@@ -33,11 +31,6 @@ impl PlayerStage {
         let watch = self.playing.as_ref().and_then(|playing| {
             let session = playing.session.read(cx);
             session.watch.as_ref()?.as_ref().ok().cloned()
-        });
-        let near = watch.as_ref().and_then(|watch| {
-            let sides = [&watch.next_episode, &watch.previous_episode];
-            let there = sides.into_iter().flatten().find(|side| side.item_id == item_id)?;
-            there.image_url.clone()
         });
         // Dans une soirée, le titre qui vient n'est pas de cette série ; sinon, son nom ne change pas, et la ligne
         // de l'épisode viendra avec lui.
@@ -51,11 +44,9 @@ impl PlayerStage {
             Some(title) => Some(title.series.unwrap_or(title.name)),
             None => watch.map(|watch| watch.title.clone()),
         };
-        self.warm_coming(near.as_deref(), cx);
         let mut coming = Coming {
             title: title.map(SharedString::from),
             subtitle: None,
-            image: near,
             parting: None,
             item_id,
         };
@@ -90,7 +81,6 @@ impl PlayerStage {
         let Some(coming) = coming else { return };
         self.arrived.title = self.arrived.title.take().or(coming.title);
         self.arrived.subtitle = self.arrived.subtitle.take().or(coming.subtitle);
-        self.arrived.image = self.arrived.image.take().or(coming.image);
         self.passage.parting = coming.parting;
     }
 
@@ -113,15 +103,6 @@ impl PlayerStage {
         });
         if let Some(next) = next {
             route::prepare(&format!("/watch/{}", next.item_id), cx);
-            self.warm_coming(next.image_url.as_deref(), cx);
-        }
-    }
-
-    /// Son image se décode pendant que celui-ci joue encore.
-    fn warm_coming(&self, image: Option<&str>, cx: &mut Context<Self>) {
-        let (area, scale) = self.passage.canvas();
-        if let Some(url) = image.filter(|_| scale > 0.0) {
-            images::warm_at(url, area, scale, cx);
         }
     }
 }
