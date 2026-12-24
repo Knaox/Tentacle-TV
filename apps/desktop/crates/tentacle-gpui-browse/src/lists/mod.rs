@@ -18,14 +18,14 @@ mod tiles;
 use std::collections::HashSet;
 use std::time::Duration;
 
-use gpui::{Context, Entity, IntoElement, Render, ScrollHandle, Subscription, Window, div, prelude::*, px};
+use gpui::{AnyElement, Context, Entity, IntoElement, Render, Subscription, Window, div, prelude::*, px};
 use tentacle_client::{Event, LibraryEvent, UserList, UserListPage};
 use tentacle_gpui_kit::cards::{CardShape, TitleCard};
+use tentacle_gpui_kit::carry::pane::Pane;
 use tentacle_gpui_kit::engine::{self, Loadable, Resource};
 use tentacle_gpui_kit::rail::Rail;
 use tentacle_gpui_kit::{components, i18n, page, rail, route, session, theme};
 
-use crate::frame::page_frame;
 use crate::library::banner::{BannerText, collection_banner, collection_banner_height};
 use crate::library::bar::{BarOptions, BrowseBar, BrowseBarChanged};
 use crate::library::grid;
@@ -60,7 +60,7 @@ pub struct ListPage {
     resume_models: Vec<tentacle_client::CardModel>,
     /// La barre de la bibliothèque (recherche, tri, filtres) : elle fait avancer `query.state`.
     bar: Entity<BrowseBar>,
-    scroll: ScrollHandle,
+    pane: Pane,
     _bar: Subscription,
     _session: Subscription,
     _events: Subscription,
@@ -119,7 +119,7 @@ impl ListPage {
                 page.set_query(|query| query.state = state, cx);
             }),
             bar,
-            scroll: page::scroll(cx),
+            pane: Pane::vertical("list-scroll", &page::scroll(cx), Self::content, cx),
             // La session ou les fonctions du serveur changent : on relit (« Partager » compris).
             _session: session::observe(cx, |page, cx| {
                 page.reload(cx);
@@ -178,7 +178,19 @@ impl ListPage {
 }
 
 impl Render for ListPage {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let selection_bar = self.selecting.then(|| self.selection_bar(cx));
+        div()
+            .relative()
+            .size_full()
+            .child(self.pane.element())
+            .children(selection_bar)
+    }
+}
+
+impl ListPage {
+    /// Ce qui défile, porté d'un bloc (`carry::pane`).
+    fn content(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         self.sync_cards(cx);
         let (title, kicker) = match self.list {
             UserList::Watchlist => (i18n::tr("common:myList"), i18n::tr("watchlist:kicker")),
@@ -198,7 +210,7 @@ impl Render for ListPage {
         let grid_top = f32::from(collection_banner_height(window)) - 56.0 + 24.0;
         let rows = grid::row_count(self.cards.len(), columns);
         // Les rangées posées : celles que l'écran montre (une liste se monte entière sous les cases).
-        let visible = grid::visible_rows(
+        let visible = grid::placed_rows(
             rows,
             f32::from(page::scroll_top(cx)) - grid_top,
             f32::from(window.viewport_size().height),
@@ -268,7 +280,7 @@ impl Render for ListPage {
             }
         };
         let text = BannerText { kicker, title, facts };
-        let content = div()
+        div()
             .pb(px(80.0))
             .child(collection_banner(key_of(self.list), featured, text, window))
             .child(
@@ -284,8 +296,7 @@ impl Render for ListPage {
                             .then(|| div().mb(px(8.0)).child(self.resume.clone())),
                     )
                     .child(body),
-            );
-        let selection_bar = self.selecting.then(|| self.selection_bar(cx));
-        page_frame("list-scroll", &self.scroll, content.into_any_element()).children(selection_bar)
+            )
+            .into_any_element()
     }
 }

@@ -41,6 +41,12 @@ impl HoverTrack {
         false
     }
 
+    /// Les cartes que l'animation concerne : celle où est le pointeur, celle qu'il quitte.
+    pub fn moving(&self) -> impl Iterator<Item = &SharedString> {
+        let entered = self.entered.iter().map(|(key, _)| key);
+        entered.chain(self.left.iter().map(|(key, _, _)| key))
+    }
+
     /// L'avancée (0 à 1, non adoucie) de la carte `key` sur une durée donnée ; redemande une image
     /// tant qu'une animation court.
     pub fn amount(&self, key: &SharedString, span: Duration, window: &mut Window) -> f32 {

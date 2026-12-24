@@ -15,8 +15,9 @@ mod year;
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use gpui::{App, AppContext, Context, Entity, ScrollHandle, Subscription};
+use gpui::{App, AppContext, Context, Entity, Subscription};
 use tentacle_client::{Client, CommunityAnswer, CommunityIntent, Refused, StatsPage};
+use tentacle_gpui_kit::carry::pane::Pane;
 use tentacle_gpui_kit::engine::{self, QueryKey, Resource};
 use tentacle_gpui_kit::route::{self, Route};
 use tentacle_gpui_kit::{i18n, page, session};
@@ -41,7 +42,7 @@ pub struct StatsScreen {
     posters: HashMap<String, String>,
     thumbs: HashMap<String, String>,
     drawn: Option<String>,
-    scroll: ScrollHandle,
+    pane: Pane,
     /// « À propos de ces chiffres » déplié.
     about_open: bool,
     /// Le droit « Partage public » du compte (`usePublicSharingAllowed`) : « Partager » s'offre.
@@ -145,7 +146,7 @@ impl StatsScreen {
             posters: HashMap::new(),
             thumbs: HashMap::new(),
             drawn: None,
-            scroll: page::scroll(cx),
+            pane: Pane::new("stats-page", &page::scroll(cx), Self::content, cx),
             about_open: false,
             share_access: Resource::remembered(
                 cx,

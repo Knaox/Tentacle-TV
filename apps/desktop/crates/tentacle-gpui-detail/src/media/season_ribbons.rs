@@ -204,6 +204,8 @@ pub fn band(page: &MediaPage, geometry: &Geometry, cx: &mut Context<MediaPage>) 
                 .flex_none()
                 .w(px(length))
                 .h(px(RIBBON + 8.0 + 28.0))
+                // Portée par la page, la bande se reconstruit avant de revenir à l'écran, et quand elle en sort.
+                .child(tentacle_gpui_kit::carry::watch(MARGIN))
                 .children(shown),
         );
     Some(strip::wire("detail.ribbons", track, MediaPage::RIBBONS_STRIP, page, cx))

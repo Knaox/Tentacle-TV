@@ -68,6 +68,10 @@ use std::{
 use uuid::Uuid;
 
 pub(crate) mod a11y;
+// TENTACLE (retouche n° 2) : une vue qui n'a fait que bouger se rejoue, décalée.
+pub(crate) mod carry;
+// TENTACLE (retouche n° 3) : une image agrandie en une passe.
+mod smooth_image;
 mod prompts;
 
 pub use a11y::A11ySubtreeBuilder;
@@ -841,6 +845,10 @@ pub struct Hitbox {
     pub content_mask: ContentMask<Pixels>,
     /// Flags that specify hitbox behavior.
     pub behavior: HitboxBehavior,
+    /// TENTACLE (retouche n° 2) : ses découpes, vue portée par vue portée ; vide hors d'elles.
+    pub(crate) levels: carry::Levels,
+    /// TENTACLE (retouche n° 2) : un élément se peint autrement quand le pointeur y est.
+    pub(crate) lights: bool,
 }
 
 impl Hitbox {
@@ -1039,7 +1047,7 @@ pub(crate) struct Frame {
     pub(crate) focus: Option<FocusId>,
     pub(crate) window_active: bool,
     pub(crate) element_states: FxHashMap<(GlobalElementId, TypeId), ElementStateBox>,
-    accessed_element_states: Vec<(GlobalElementId, TypeId)>,
+    pub(crate) accessed_element_states: Vec<(GlobalElementId, TypeId)>,
     pub(crate) mouse_listeners: Vec<Option<AnyMouseListener>>,
     pub(crate) dispatch_tree: DispatchTree,
     pub(crate) scene: Scene,
@@ -1060,27 +1068,104 @@ pub(crate) struct Frame {
     pub(crate) tab_stops: TabStopMap,
 }
 
-#[derive(Clone, Default)]
+#[derive(Clone, Default, PartialEq)]
 pub(crate) struct PrepaintStateIndex {
-    hitboxes_index: usize,
-    tooltips_index: usize,
-    deferred_draws_index: usize,
+    pub(crate) hitboxes_index: usize,
+    pub(crate) tooltips_index: usize,
+    pub(crate) deferred_draws_index: usize,
     dispatch_tree_index: usize,
-    accessed_element_states_index: usize,
-    line_layout_index: LineLayoutIndex,
+    pub(crate) accessed_element_states_index: usize,
+    pub(crate) line_layout_index: LineLayoutIndex,
 }
 
-#[derive(Clone, Default)]
+// TENTACLE (retouche n° 2) : une plage rejouée plus loin garde sa longueur ; ses repères se décalent d'autant.
+impl PrepaintStateIndex {
+    pub(crate) fn moved(&self, from: &Self, to: &Self) -> Self {
+        let shift = |at: usize, from: usize, to: usize| to + at.saturating_sub(from);
+        Self {
+            hitboxes_index: shift(self.hitboxes_index, from.hitboxes_index, to.hitboxes_index),
+            tooltips_index: shift(self.tooltips_index, from.tooltips_index, to.tooltips_index),
+            deferred_draws_index: shift(
+                self.deferred_draws_index,
+                from.deferred_draws_index,
+                to.deferred_draws_index,
+            ),
+            dispatch_tree_index: shift(
+                self.dispatch_tree_index,
+                from.dispatch_tree_index,
+                to.dispatch_tree_index,
+            ),
+            accessed_element_states_index: shift(
+                self.accessed_element_states_index,
+                from.accessed_element_states_index,
+                to.accessed_element_states_index,
+            ),
+            line_layout_index: self
+                .line_layout_index
+                .moved(&from.line_layout_index, &to.line_layout_index),
+        }
+    }
+
+    /// Est-ce `end`, la fin d'une plage commencée en `from`, rejouée d'un bloc à partir de `to` ?
+    pub(crate) fn follows(&self, end: &Self, from: &Self, to: &Self) -> bool {
+        *self == end.moved(from, to)
+    }
+}
+
+impl PaintIndex {
+    pub(crate) fn moved(&self, from: &Self, to: &Self) -> Self {
+        let shift = |at: usize, from: usize, to: usize| to + at.saturating_sub(from);
+        Self {
+            scene_index: shift(self.scene_index, from.scene_index, to.scene_index),
+            #[cfg(any(test, feature = "test-support"))]
+            debug_bounds_index: shift(
+                self.debug_bounds_index,
+                from.debug_bounds_index,
+                to.debug_bounds_index,
+            ),
+            mouse_listeners_index: shift(
+                self.mouse_listeners_index,
+                from.mouse_listeners_index,
+                to.mouse_listeners_index,
+            ),
+            input_handlers_index: shift(
+                self.input_handlers_index,
+                from.input_handlers_index,
+                to.input_handlers_index,
+            ),
+            cursor_styles_index: shift(
+                self.cursor_styles_index,
+                from.cursor_styles_index,
+                to.cursor_styles_index,
+            ),
+            accessed_element_states_index: shift(
+                self.accessed_element_states_index,
+                from.accessed_element_states_index,
+                to.accessed_element_states_index,
+            ),
+            tab_handle_index: shift(self.tab_handle_index, from.tab_handle_index, to.tab_handle_index),
+            line_layout_index: self
+                .line_layout_index
+                .moved(&from.line_layout_index, &to.line_layout_index),
+        }
+    }
+
+    pub(crate) fn follows(&self, end: &Self, from: &Self, to: &Self) -> bool {
+        *self == end.moved(from, to)
+    }
+}
+
+#[derive(Clone, Default, PartialEq)]
 pub(crate) struct PaintIndex {
     scene_index: usize,
     #[cfg(any(test, feature = "test-support"))]
     debug_bounds_index: usize,
     mouse_listeners_index: usize,
-    input_handlers_index: usize,
+    pub(crate) input_handlers_index: usize,
     cursor_styles_index: usize,
-    accessed_element_states_index: usize,
+    pub(crate) accessed_element_states_index: usize,
     tab_handle_index: usize,
-    line_layout_index: LineLayoutIndex,
+    pub(crate) line_layout_index: LineLayoutIndex,
 }
 
 impl Frame {
@@ -1241,6 +1326,8 @@ pub struct Window {
     pub(crate) element_offset_stack: Vec<Point<Pixels>>,
     pub(crate) element_opacity: f32,
     pub(crate) content_mask_stack: Vec<ContentMask<Pixels>>,
+    /// TENTACLE (retouche n° 2) : les vues portées.
+    pub(crate) carry: carry::Carry,
     pub(crate) requested_autoscroll: Option<Bounds<Pixels>>,
     /// The [`TextInputConfiguration`] most recently forwarded to the platform
     /// window, so that only actual changes are forwarded (reconfiguring a live
@@ -2367,6 +2454,7 @@ impl Window {
             rendered_entity_stack: Vec::new(),
             element_offset_stack: Vec::new(),
             content_mask_stack: Vec::new(),
+            carry: carry::Carry::default(), // TENTACLE (retouche n° 2)
             element_opacity: 1.0,
             requested_autoscroll: None,
             last_text_input_configuration: None,
@@ -3550,9 +3638,9 @@ impl Window {
     }
 
     #[inline]
-    fn snapped_content_mask(&self) -> ContentMask<ScaledPixels> {
+    pub(crate) fn snapped_content_mask(&self) -> ContentMask<ScaledPixels> {
         ContentMask {
-            bounds: self.cover_bounds(self.content_mask().bounds),
+            bounds: self.cover_bounds(self.recorded_mask().bounds), // TENTACLE (retouche n° 2)
         }
     }
 
@@ -3663,6 +3751,7 @@ impl Window {
             self.refresh();
         }
         self.invalidate_entities();
+        self.carry.begin_frame(self.refreshing); // TENTACLE (retouche n° 2)
         cx.entities.clear_accessed();
         debug_assert!(self.rendered_entity_stack.is_empty());
         self.invalidator.set_dirty(false);
@@ -3821,7 +3910,12 @@ impl Window {
 
     fn invalidate_entities(&mut self) {
         let mut views = self.invalidator.take_views();
+        self.carry.told.clone_from(&views); // TENTACLE (retouche n° 2)
         for entity in views.drain() {
+            self.mark_view_dirty(entity);
+        }
+        // TENTACLE (retouche n° 2) : le pointeur y touche autre chose ; elles n'ont rien de neuf à dire.
+        for entity in std::mem::take(&mut self.carry.relit) {
             self.mark_view_dirty(entity);
         }
         self.invalidator.replace_views(views);
@@ -3965,6 +4059,7 @@ impl Window {
         }
 
         self.mouse_hit_test = self.next_frame.hit_test(self.mouse_position);
+        self.note_pointer(); // TENTACLE (retouche n° 2)
 
         // Now actually paint the elements.
         #[cfg(feature = "profiler")]
@@ -4286,6 +4381,11 @@ impl Window {
     }
 
     pub(crate) fn reuse_paint(&mut self, range: Range<PaintIndex>) {
+        self.reuse_paint_moved(range, Point::default());
+    }
+
+    // TENTACLE (retouche n° 2) : le `reuse_paint` d'origine, déplacé de `by`.
+    pub(crate) fn reuse_paint_moved(&mut self, range: Range<PaintIndex>, by: Point<Pixels>) {
         // Cached elements still exist in the frame even when their paint methods don't run.
         #[cfg(any(test, feature = "test-support"))]
         for (selector, bounds) in &self.rendered_frame.debug_bounds_records
@@ -4325,9 +4425,13 @@ impl Window {
 
         self.text_system
             .reuse_layouts(range.start.line_layout_index..range.end.line_layout_index);
-        self.next_frame.scene.replay(
+        // Un nombre entier de pixels : `layout_bounds` arrondit tout décalage.
+        let scale = self.scale_factor();
+        let by = by.map(|step| ScaledPixels((step.0 * scale).round()));
+        self.next_frame.scene.replay_moved(
             range.start.scene_index..range.end.scene_index,
             &self.rendered_frame.scene,
+            by,
         );
     }
 
@@ -4394,10 +4498,18 @@ impl Window {
     ) -> R {
         self.invalidator.debug_assert_paint_or_prepaint();
         if let Some(mask) = mask {
+            // TENTACLE (retouche n° 2) : la même, depuis la vue portée la plus proche.
+            let level = self.carry.levels.last().copied();
+            if let (Some(kept), Some(level)) = (self.carry.levels.last_mut(), level) {
+                *kept = level.intersect(&mask);
+            }
             let mask = mask.intersect(&self.content_mask());
             self.content_mask_stack.push(mask);
             let result = f(self);
             self.content_mask_stack.pop();
+            if let (Some(kept), Some(level)) = (self.carry.levels.last_mut(), level) {
+                *kept = level;
+            }
             result
         } else {
             f(self)
@@ -4769,7 +4881,7 @@ impl Window {
     pub fn paint_layer<R>(&mut self, bounds: Bounds<Pixels>, f: impl FnOnce(&mut Self) -> R) -> R {
         self.invalidator.debug_assert_paint();
 
-        let content_mask = self.content_mask();
+        let content_mask = self.recorded_mask(); // TENTACLE (retouche n° 2)
         let clipped_bounds = bounds.intersect(&content_mask.bounds);
         if !clipped_bounds.is_empty() {
             self.next_frame
@@ -4992,7 +5104,7 @@ impl Window {
         self.invalidator.debug_assert_paint();
 
         let scale_factor = self.scale_factor();
-        let content_mask = self.content_mask();
+        let content_mask = self.recorded_mask(); // TENTACLE (retouche n° 2)
         let opacity = self.element_opacity();
         path.content_mask = content_mask;
         let color: Background = color.into();
@@ -5539,6 +5651,8 @@ impl Window {
             bounds,
             content_mask,
             behavior,
+            levels: self.carry.levels.clone(), // TENTACLE (retouche n° 2)
+            lights: false,
         };
         self.next_frame.hitboxes.push(hitbox.clone());
         hitbox

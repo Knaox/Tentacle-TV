@@ -87,6 +87,10 @@ pub fn track_probe(track: TrackBounds, rail: gpui::EntityId, held: bool) -> gpui
     gpui::canvas(
         move |bounds, window, _| {
             track.set(Some(bounds));
+            if held {
+                // Elle guette le moment où on la voit : à relire à chaque image.
+                window.never_carry();
+            }
             if held && on_screen(bounds, window) {
                 window.on_next_frame(move |_, cx| cx.notify(rail));
             }
