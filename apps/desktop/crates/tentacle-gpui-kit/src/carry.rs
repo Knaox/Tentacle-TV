@@ -156,6 +156,14 @@ pub fn watch(margin: f32) -> impl IntoElement {
     gpui::canvas(probe, |_, _, _, _| {}).absolute().inset_0()
 }
 
+/// À poser au relevé d'un bas de page qui fait venir la suite à moins de `margin` sous l'écran : sa vue portée se
+/// reconstruit quand il y entre.
+pub fn watch_below(bounds: Bounds<Pixels>, margin: f32, window: &mut Window) {
+    let height = window.viewport_size().height;
+    let near = Bounds::from_corners(point(px(-FAR), px(-FAR)), point(px(FAR), height + px(margin)));
+    bound(bounds, near, window);
+}
+
 const FAR: f32 = 1.0e6;
 
 /// Le déplacement permis, par axe, sans que `bounds` ne change de côté de `region`. PUR.

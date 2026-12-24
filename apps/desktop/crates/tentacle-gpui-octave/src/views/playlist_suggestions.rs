@@ -9,6 +9,7 @@ use std::rc::Rc;
 use gpui::{AnyElement, App, Bounds, Context, Pixels, SharedString, Subscription, WeakEntity, Window, canvas, div};
 use gpui::{prelude::*, px};
 use serde_json::Value;
+use tentacle_gpui_kit::carry::watch_below;
 use tentacle_gpui_kit::{engine, t};
 
 use super::playlist::PlaylistView;
@@ -103,6 +104,9 @@ impl PageSuggestions {
         canvas(
             move |bounds: Bounds<Pixels>, window: &mut Window, cx: &mut App| {
                 let screen = f32::from(window.viewport_size().height);
+                if !near.get() {
+                    watch_below(bounds, screen * AHEAD_SCREENS, window);
+                }
                 if near.get() || !about_to_be_seen(f32::from(bounds.origin.y), screen) {
                     return;
                 }
