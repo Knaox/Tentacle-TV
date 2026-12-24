@@ -15,18 +15,21 @@
 //!
 //! ⚠️ Un enfant d'HABIT : le vrai verre, quand il est là, prend sa place. ⚠️ La boîte ne peint pas de fond
 //! à elle, et ne défile pas (la matière défilerait avec elle) : ce qui défile va dans un enfant.
+mod ease;
 mod field;
+mod rim;
 
 use std::cell::{Cell, RefCell};
 use std::time::Instant;
 
-use gpui::{App, Axis, Bounds, BoxShadow, Canvas, Div, Pixels, Rgba, Window, canvas, div, point, prelude::*, px};
+use gpui::{App, Axis, Bounds, Canvas, Pixels, Rgba, Window, canvas, point, prelude::*, px};
 
 use super::{ambient, slices};
 use crate::ribbon::Matter;
 use crate::theme::{self, ThemeMode, live};
 use crate::{device, page};
 use field::Picture;
+pub use rim::rim;
 
 /// L'épaisseur de la teinte (`--glass`, `--glass2`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -164,20 +167,6 @@ pub(crate) fn over_picture() -> bool {
     STATE.with_borrow(|state| state.to.is_some())
 }
 
-/// Le filet de lumière d'une plaque (`inset 0 .5px 0`, `inset 0 0 0 .5px`) : il prend le jour par le
-/// haut. PAR-DESSUS la matière.
-pub fn rim(radius: Pixels) -> Div {
-    let line = |a: f32, y: f32, spread: f32| BoxShadow {
-        color: theme::hex_alpha(0xFFFFFF, a).into(),
-        offset: point(px(0.0), px(y)),
-        blur_radius: px(0.0),
-        spread_radius: px(spread),
-        inset: true,
-    };
-    let shadows = vec![line(0.12, 0.0, 0.5), line(0.34, 0.5, 0.0)];
-    div().absolute().inset_0().rounded(radius).shadow(shadows)
-}
-
 /// Trop mince pour le vrai verre (`field::slim`).
 pub(crate) fn slim(bounds: Bounds<Pixels>) -> bool {
     field::slim(f32::from(bounds.size.width), f32::from(bounds.size.height))
@@ -190,6 +179,8 @@ pub struct Plate {
     grade: Grade,
     tint: Rgba,
     ink: Rgba,
+    /// La colonne : elle change de teinte, elle ne saute pas (`ease`).
+    eases: bool,
 }
 
 impl Plate {
@@ -200,6 +191,7 @@ impl Plate {
             grade,
             tint,
             ink,
+            eases: false,
         }
     }
 
@@ -238,6 +230,7 @@ impl Plate {
     fn paint(&self, bounds: Bounds<Pixels>, window: &mut Window, cx: &App) {
         follows_its_place(bounds, window);
         let (colors, axis) = self.colors(bounds, field::READABLE, window, cx);
+        let colors = self.eased(colors, false, window);
         slices::paint(bounds, self.radius, &colors, axis, window);
     }
 
@@ -267,7 +260,8 @@ impl Plate {
             field::READABLE
         };
         let (colors, axis) = self.colors(bounds, readable, window, cx);
-        let colors: Vec<Rgba> = colors
+        let colors: Vec<Rgba> = self
+            .eased(colors, true, window)
             .iter()
             .map(|color| field::before_glass(*color, cover * opacity))
             .collect();
@@ -287,8 +281,7 @@ fn follows_its_place(bounds: Bounds<Pixels>, window: &mut Window) {
 }
 
 /// La matière en élément : elle remplit sa boîte, à ce rayon (`GlassSurface::plate` la pose en habit).
-pub fn plate(radius: Pixels, grade: Grade) -> Canvas<()> {
-    let plate = Plate::new(radius, grade);
+pub fn plate(plate: Plate) -> Canvas<()> {
     canvas(
         |_, _, _| (),
         move |bounds: Bounds<Pixels>, (), window, cx| plate.paint(bounds, window, cx),
