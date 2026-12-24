@@ -188,7 +188,7 @@ impl RenderOnce for MenuItem {
         // « Le choix du clavier se voit comme le survol » (`.ui-menu-item:focus-visible`).
         let aimed = (focus.as_ref())
             .filter(|focus| focus.is_focused(window))
-            .map(|focus| super::scroll_rows::follow(focus));
+            .map(super::scroll_rows::follow);
         let keyed = focus
             .as_ref()
             .is_some_and(|focus| crate::focus::shows_ring(focus, window));

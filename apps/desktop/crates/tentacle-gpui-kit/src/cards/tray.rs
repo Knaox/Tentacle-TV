@@ -262,7 +262,7 @@ mod tests {
         assert_eq!(tray_scale(178.0, 4), 1.0);
         // Cinq ronds sur l'affiche d'une petite fenêtre.
         let tight = tray_scale(150.0, 5);
-        assert!(tight < 1.0 && tight >= 24.0 / 28.0);
+        assert!((24.0 / 28.0..1.0).contains(&tight));
         assert_eq!(tray_scale(80.0, 9), 24.0 / 28.0);
     }
 }
