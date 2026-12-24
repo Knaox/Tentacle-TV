@@ -115,7 +115,7 @@ impl Pane {
                             .child(paragraphs(text, 4.0, None)),
                     );
                 }
-                body = body.children(self.nodes(&step.children, &scope, window, cx));
+                body = body.children(self.nodes(&step.children, &scope, 0, window, cx));
                 row = row.child(body);
             }
             card = card.child(row);

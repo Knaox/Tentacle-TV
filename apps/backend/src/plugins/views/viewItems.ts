@@ -6,16 +6,45 @@
 
 import type { ViewMore } from "./viewContract";
 import type {
-  ViewBand, ViewCalendarEvent, ViewEmpty, ViewGridItem, ViewListItem, ViewNode, ViewSelect, ViewSlide,
+  ViewBand, ViewCalendarEvent, ViewEmpty, ViewGridItem, ViewJourney, ViewListItem, ViewNode, ViewSelect, ViewSlide,
+  ViewStepState,
 } from "./viewContractNodes";
 import { readAction, readActions, readCallActions } from "./viewActions";
 import { LINE_KINDS, readFieldsAll } from "./viewFields";
 import { readImage, readLogos, type ViewReadContext } from "./viewMedia";
 import { readViewPath } from "./viewPath";
 import {
-  isRecord, readBadges, readIcon, readId, readLine, readLines, readNumber, readParagraphs, readProgress,
-  readStringMap, readTitleKey, readTone,
+  isRecord, readBadges, readEnum, readIcon, readId, readLine, readLines, readList, readNumber, readParagraphs,
+  readProgress, readShare, readStringMap, readTitleKey, readTone,
 } from "./viewText";
+
+export const STEP_STATES: readonly ViewStepState[] = ["done", "current", "todo", "error"];
+
+/** Un parcours : deux à six étapes, chacune un mot et son état ; en dessous de deux, rien. */
+export function readJourney(value: unknown): ViewJourney | null {
+  if (!isRecord(value)) return null;
+  const steps = readList(value.steps, 6, (raw) => {
+    if (!isRecord(raw)) return null;
+    const label = readLine(raw.label, 30);
+    const state = readEnum(raw.state, STEP_STATES);
+    return label && state ? { label, state } : null;
+  });
+  return steps.length >= 2 ? { steps, hint: readLine(value.hint, 80) } : null;
+}
+
+/** Les champs additifs : ABSENTS du fil tant qu'ils ne sont pas posés (un client d'avant lit la même chose qu'avant). */
+const reveal = (value: unknown) => {
+  const share = readShare(value);
+  return share === null ? {} : { reveal: share };
+};
+export const journey = (value: unknown) => {
+  const read = readJourney(value);
+  return read ? { journey: read } : {};
+};
+export const logo = (value: unknown, context: ViewReadContext) => {
+  const image = readImage(value, context);
+  return image ? { logo: image } : {};
+};
 
 export function readEmpty(value: unknown, context: ViewReadContext): ViewEmpty | null {
   if (!isRecord(value)) return null;
@@ -75,6 +104,8 @@ export function readListItem(
     actions: readActions(value.actions, 6, context),
     controls: readControls(value.controls, context),
     detail: readDetail(value.detail),
+    ...reveal(value.reveal),
+    ...journey(value.journey),
   };
 }
 
@@ -109,6 +140,7 @@ export function readGridItem(value: unknown, context: ViewReadContext): ViewGrid
     open: readAction(value.open, context),
     primary: readAction(value.primary, context),
     actions: readActions(value.actions, 6, context),
+    ...reveal(value.reveal),
   };
 }
 
@@ -121,6 +153,7 @@ export function readCalendarEvent(value: unknown, context: ViewReadContext): Vie
   const title = readLine(value.title, 120);
   const date = typeof value.date === "string" && DATE.test(value.date) ? value.date : null;
   if (!id || !title || !date) return null;
+  const backdrop = readImage(value.backdrop, context);
   return {
     id,
     date,
@@ -133,6 +166,7 @@ export function readCalendarEvent(value: unknown, context: ViewReadContext): Vie
     logos: readLogos(value.logos, context),
     subject: readTitleKey(value.subject),
     open: readAction(value.open, context),
+    ...(backdrop ? { backdrop } : {}),
   };
 }
 
@@ -153,6 +187,7 @@ export function readSlide(value: unknown, context: ViewReadContext): ViewSlide |
     subject: readTitleKey(value.subject),
     open: readAction(value.open, context),
     actions: readActions(value.actions, 3, context),
+    ...logo(value.logo, context),
   };
 }
 

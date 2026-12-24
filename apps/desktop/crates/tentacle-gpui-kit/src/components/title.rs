@@ -98,6 +98,11 @@ struct Ruler<'a> {
     window: &'a Window,
 }
 
+/// Une lettre d'une écriture sans espaces entre les mots : thaï, puis tout le bloc chinois, japonais, coréen.
+fn breaks_anywhere(letter: char) -> bool {
+    matches!(letter, '\u{0E00}'..='\u{0E7F}' | '\u{2E80}'..='\u{FFEF}' | '\u{20000}'..='\u{3FFFF}')
+}
+
 impl Ruler<'_> {
     /// Le dessin de la police suit la taille essayée (`theme::title_family`).
     fn width(&self, part: &str, size: Pixels) -> f32 {
@@ -131,8 +136,9 @@ impl Ruler<'_> {
     /// finit par « … ».
     fn fit(&self, wanted: Pixels, room: Pixels, lines: usize) -> Fit {
         let (smallest, place) = (wanted * SMALLEST, f32::from(room));
-        // Une écriture sans espaces (japonais) se coupe où elle veut : son « mot » est toute la ligne, à GPUI.
-        let spaced = self.text.trim().contains(' ');
+        // Une écriture sans espaces (japonais, thaï) se coupe où elle veut : son « mot » est toute la ligne, à GPUI.
+        // Un seul mot latin (« Metropolis ») ne se coupe pas : il rapetisse.
+        let spaced = self.text.trim().contains(' ') || !self.text.chars().any(breaks_anywhere);
         let mut size = wanted;
         loop {
             let words = self.words(size);

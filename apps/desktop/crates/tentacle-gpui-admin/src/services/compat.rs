@@ -4,17 +4,15 @@
 //! Sur la page Jellyfin, le tableau des fonctionnalités (`features.rs`) ; sur la vue d'ensemble, le
 //! lien vers lui (« Détail par fonctionnalité »). « Revérifier » relit le référentiel et GitHub.
 //! Pas encore : les notes de version (lien).
-use gpui::{
-    AnyElement, App, Div, FontWeight, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement,
-    Styled, div, prelude::FluentBuilder, px,
-};
+use gpui::{AnyElement, App, Div, IntoElement, ParentElement, Styled, div, prelude::FluentBuilder, px};
 use tentacle_client::{AdminCompatText, AdminCompatView};
-use tentacle_gpui_kit::components::{Button, ButtonVariant};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
 use tentacle_gpui_kit::{Icon, route};
 use tentacle_gpui_kit::{i18n, t, theme};
 
 use super::compat_column::{column, probes_line, published_line};
 use crate::kit::{self, Tone};
+use crate::pan;
 
 /// Une phrase du moteur : sa clé (`adminJellyfin:`) et ses valeurs ; une valeur `@clé` se traduit
 /// avant d'être citée.
@@ -58,6 +56,7 @@ pub(crate) fn recheck_button(
         }),
     )
     .icon(Icon::ArrowsClockwise)
+    .size(ButtonSize::Small)
     .variant(ButtonVariant::Soft)
     .disabled(busy)
     .on_click(on_click)
@@ -81,7 +80,8 @@ fn footer(view: &AdminCompatView, details: bool) -> Div {
         .child(
             div()
                 .min_w_0()
-                .text_size(px(12.0))
+                .text_size(px(13.0))
+                .line_height(px(19.0))
                 .text_color(if view.footer_remote_error {
                     p.status_warning_fg
                 } else {
@@ -90,23 +90,10 @@ fn footer(view: &AdminCompatView, details: bool) -> Div {
                 .child(say(&view.footer)),
         )
         .when(details, |row| {
-            // `btn btn-ghost btn-sm` : le libellé et son chevron.
             row.child(
-                div()
-                    .id("compat-details")
-                    .h(px(32.0))
-                    .px(px(12.0))
-                    .flex()
-                    .items_center()
-                    .gap(px(4.0))
-                    .rounded(theme::RADIUS_PILL)
-                    .text_size(px(13.0))
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(p.text_secondary)
-                    .cursor_pointer()
-                    .hover(|style| style.bg(theme::palette().fill_subtle))
-                    .child(t!("adminJellyfin:compatDetails"))
-                    .child(tentacle_gpui_kit::icon(Icon::CaretRight, px(14.0), p.text_tertiary))
+                Button::new("compat-details", t!("adminJellyfin:compatDetails"))
+                    .size(ButtonSize::Small)
+                    .variant(ButtonVariant::Ghost)
                     .on_click(|_, _, cx: &mut App| route::navigate("/admin/services", cx)),
             )
         })
@@ -145,9 +132,7 @@ pub(crate) fn render(view: &AdminCompatView, table: Option<Div>, recheck: AnyEle
     );
     let details = table.is_none();
     let body = div()
-        .px(px(20.0))
-        .pb(px(20.0))
-        .pt(px(16.0))
+        .pt(px(14.0))
         .flex()
         .flex_col()
         .gap(px(16.0))
@@ -160,13 +145,7 @@ pub(crate) fn render(view: &AdminCompatView, table: Option<Div>, recheck: AnyEle
         )
         .children(table)
         .child(footer(view, details));
-    kit::section_with(
-        Some(t!("adminJellyfin:compatTitle")),
-        Some(t!("adminJellyfin:compatDescription")),
-        false,
-        Some(recheck),
-    )
-    .child(body)
+    panel(Some(recheck)).child(body)
 }
 
 /// La section quand le rapport manque : en cours (deux colonnes en attente), ou refusé (« Impossible
@@ -175,51 +154,30 @@ pub(crate) fn render_waiting(
     failed: bool,
     retry: impl Fn(&gpui::ClickEvent, &mut gpui::Window, &mut App) + 'static,
 ) -> Div {
-    let p = theme::palette();
     let body = if failed {
-        div()
-            .flex()
-            .flex_wrap()
+        kit::notice(Tone::Error, None, t!("adminJellyfin:loadError"))
             .items_center()
-            .gap(px(12.0))
-            .rounded(theme::RADIUS_XL)
-            .bg(p.status_error_bg)
-            .px(px(16.0))
-            .py(px(12.0))
-            .child(
-                div()
-                    .min_w_0()
-                    .flex_1()
-                    .text_size(px(14.0))
-                    .text_color(p.status_error_fg)
-                    .child(t!("adminJellyfin:loadError")),
-            )
             .child(
                 Button::new("compat-retry", t!("adminJellyfin:retry"))
+                    .size(ButtonSize::Small)
                     .variant(ButtonVariant::Soft)
                     .on_click(retry),
             )
     } else {
+        let wait = |id: &'static str| tentacle_gpui_kit::components::skeleton(id, px(360.0), px(144.0), px(14.0));
         div()
+            .overflow_hidden()
             .flex()
             .gap(px(12.0))
-            .child(tentacle_gpui_kit::components::skeleton(
-                "compat-wait-1",
-                px(420.0),
-                px(144.0),
-                theme::RADIUS_XL,
-            ))
-            .child(tentacle_gpui_kit::components::skeleton(
-                "compat-wait-2",
-                px(420.0),
-                px(144.0),
-                theme::RADIUS_XL,
-            ))
+            .child(wait("compat-wait-1"))
+            .child(wait("compat-wait-2"))
     };
-    kit::section(
-        Some(t!("adminJellyfin:compatTitle")),
-        Some(t!("adminJellyfin:compatDescription")),
-        false,
-    )
-    .child(div().px(px(20.0)).pb(px(20.0)).pt(px(16.0)).child(body))
+    panel(None).child(body.mt(px(14.0)))
+}
+
+/// Le panneau de la compatibilité : son titre, sa phrase, son geste.
+fn panel(action: Option<AnyElement>) -> Div {
+    pan::pan()
+        .child(pan::pan_title(t!("adminJellyfin:compatTitle"), action))
+        .child(pan::hint(t!("adminJellyfin:compatDescription")).max_w(px(640.0)))
 }

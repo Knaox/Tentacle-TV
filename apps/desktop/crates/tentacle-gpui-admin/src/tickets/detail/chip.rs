@@ -27,7 +27,7 @@ pub(super) fn status_chip(status: &str, label: &str) -> Div {
 pub(super) fn message_card(message: &tentacle_client::TicketMessage) -> Div {
     let p = theme::palette();
     div()
-        .rounded(theme::RADIUS_XL)
+        .rounded(px(16.0))
         .p(px(16.0))
         .bg(if message.is_admin { p.surface_3 } else { p.surface_2 })
         .child(
@@ -66,7 +66,7 @@ pub(super) fn message_card(message: &tentacle_client::TicketMessage) -> Div {
         .child(
             div()
                 .text_size(px(14.0))
-                .line_height(px(22.75))
+                .line_height(px(20.0))
                 .text_color(p.text_primary)
                 .child(message.body.clone()),
         )

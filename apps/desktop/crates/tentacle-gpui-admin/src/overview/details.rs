@@ -37,12 +37,12 @@ pub fn text_details(text: String) -> Div {
     let p = theme::palette();
     div()
         .max_w(px(768.0))
-        .rounded(theme::RADIUS_MD)
-        .bg(p.surface_2)
+        .rounded(px(14.0))
+        .bg(p.fill_subtle)
         .px(px(12.0))
         .py(px(8.0))
-        .text_size(px(12.0))
-        .line_height(px(19.5))
+        .text_size(px(13.0))
+        .line_height(px(19.0))
         .text_color(p.text_secondary)
         .child(text)
 }
@@ -64,8 +64,8 @@ pub fn link_details(check: Option<&LinkCheckVerdict>, variant: Option<&str>) -> 
     for note in &check.notes {
         block = block.child(
             div()
-                .text_size(px(12.0))
-                .line_height(px(19.5))
+                .text_size(px(13.0))
+                .line_height(px(19.0))
                 .text_color(p.text_tertiary)
                 .child(t!(&format!("serverLinks:note_{note}"))),
         );
@@ -110,8 +110,8 @@ fn endpoint_line(endpoint: &LinkEndpointVerdict, hide: Option<&str>) -> Div {
                 .flex()
                 .items_start()
                 .gap(px(6.0))
-                .text_size(px(12.0))
-                .line_height(px(19.5))
+                .text_size(px(13.0))
+                .line_height(px(19.0))
                 .text_color(color)
                 .child(icon(glyph, px(14.0), color).mt(px(2.0)))
                 .child(line),
@@ -119,8 +119,8 @@ fn endpoint_line(endpoint: &LinkEndpointVerdict, hide: Option<&str>) -> Div {
     }
     div()
         .min_w_0()
-        .rounded(theme::RADIUS_MD)
-        .bg(p.surface_2)
+        .rounded(px(14.0))
+        .bg(p.fill_subtle)
         .px(px(12.0))
         .py(px(8.0))
         .child(head)

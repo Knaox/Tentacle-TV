@@ -8,8 +8,8 @@ use super::model::{ViewAction, ViewBadge, ViewImage, ViewLogo, ViewProgress, Vie
 use super::model_fields::{ViewEmpty, ViewField, ViewMore, ViewSelect};
 use super::model_nodes::{
     ViewActionsStyle, ViewAlign, ViewCalendarEvent, ViewCalendarMode, ViewColumn, ViewFact, ViewFilterSection,
-    ViewGridItem, ViewGridLayout, ViewListItem, ViewRow, ViewSectionLook, ViewSlide, ViewStat, ViewStep, ViewTab,
-    ViewTabsStyle, ViewTextStyle, ViewThumb,
+    ViewFiltersLook, ViewGridItem, ViewGridLayout, ViewJourney, ViewListItem, ViewListLook, ViewRow, ViewSectionLook,
+    ViewSlide, ViewStat, ViewStep, ViewTab, ViewTabsStyle, ViewTextStyle, ViewThumb,
 };
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -64,6 +64,13 @@ pub enum ViewNode {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
         icon: Option<String>,
+        /// Le LOGO du titre, à la place du titre écrit ; son parcours en ruban (additifs, 24/12).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        logo: Option<ViewImage>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        journey: Option<ViewJourney>,
     },
     Tabs {
         param: String,
@@ -84,6 +91,10 @@ pub enum ViewNode {
         select: Option<ViewSelect>,
         #[serde(default)]
         thumb: ViewThumb,
+        /// L'habit de la liste (additif, 24/12).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        look: Option<ViewListLook>,
     },
     Grid {
         layout: ViewGridLayout,
@@ -130,6 +141,10 @@ pub enum ViewNode {
         /// Sa place dans la rangée d'outils (le début par défaut).
         #[serde(default)]
         align: ViewAlign,
+        /// L'habit de filtres titrés (additif, 24/12).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        look: Option<ViewFiltersLook>,
     },
     Table {
         columns: Vec<ViewColumn>,

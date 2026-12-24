@@ -14,9 +14,9 @@ use tentacle_client::{
     Client, DiscoveryAnswer, DiscoveryIntent, DiscoveryRecoAnswer, DiscoveryRecoIntent, RecoFilters, RecoPlatform,
     Refused,
 };
-use tentacle_gpui_kit::components::menu;
+use tentacle_gpui_kit::components::{Chip, cap, menu};
 use tentacle_gpui_kit::engine::{self, Resource};
-use tentacle_gpui_kit::theme::{self, WEIGHT_BOLD, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
+use tentacle_gpui_kit::theme::{self, Scope, WEIGHT_BOLD, WEIGHT_MEDIUM, scoped};
 use tentacle_gpui_kit::{Icon, bench, i18n, icon};
 
 use crate::library::bar::anchor::anchored_menu;
@@ -133,61 +133,46 @@ impl Render for RecoFiltersMenu {
         let Some(filters) = self.filters.get().cloned() else {
             return div().into_any_element();
         };
-        let p = theme::palette();
-        let count = filters.active_count as i64;
-        let (rest, ink) = if count > 0 {
-            (p.accent_soft, p.accent)
-        } else {
-            (p.fill_soft, p.text_primary)
-        };
-        let trigger = div()
-            .id("reco.filters")
-            .children(bench::probe("reco.filters"))
-            .flex()
-            .items_center()
-            .gap(px(8.0))
-            .h(px(40.0))
-            .px(px(16.0))
-            .rounded(theme::RADIUS_PILL)
-            .bg(rest)
-            .hover(move |style| style.bg(p.fill_strong))
-            .text_size(px(14.0))
-            .font_weight(WEIGHT_SEMIBOLD)
-            .text_color(ink)
-            .cursor_pointer()
+        let trigger = Chip::new("reco.filters", i18n::tr("reco:filtersButton"))
+            .icon(Icon::SlidersHorizontal)
+            .count(filters.active_count.max(0.0) as usize)
+            .on(filters.active_count > 0.0)
             .on_click(cx.listener(|menu, _, _, cx| {
                 menu.open = !menu.open;
                 cx.notify();
-            }))
-            .child(icon(Icon::SlidersHorizontal, px(15.0), ink))
-            .child(i18n::tr("reco:filtersButton"))
-            .children((count > 0).then(|| {
-                div()
-                    .px(px(6.0))
-                    .rounded_full()
-                    .bg(p.accent)
-                    .text_size(px(11.0))
-                    .line_height(px(16.0))
-                    .font_weight(WEIGHT_BOLD)
-                    .text_color(p.on_accent)
-                    .child(count.to_string())
             }));
+        // Posé sur la page, pas sur la scène sombre : le panneau prend les couleurs de la page.
+        let panel = scoped(Scope::Page, || self.panel(&filters, cx));
+        let on_close = cx.listener(|menu, _, _, cx| {
+            menu.open = false;
+            cx.notify();
+        });
+        anchored_menu(
+            "reco.filters.menu",
+            self.open,
+            trigger,
+            panel,
+            on_close,
+            self.frame.clone(),
+            true,
+        )
+        .into_any_element()
+    }
+}
+
+impl RecoFiltersMenu {
+    fn panel(&self, filters: &RecoFilters, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let p = theme::palette();
+        let count = filters.active_count as i64;
         let platforms: Vec<_> = filters
             .platforms
             .iter()
             .map(|platform| self.platform(platform, cx).into_any_element())
             .collect();
-        let panel = menu()
+        menu()
             .w(px(430.0))
             .p(px(16.0))
-            .child(
-                div()
-                    .mb(px(12.0))
-                    .text_size(px(12.0))
-                    .font_weight(WEIGHT_SEMIBOLD)
-                    .text_color(p.text_quaternary)
-                    .child(i18n::tr("reco:filtersPlatformsLabel").to_uppercase()),
-            )
+            .child(cap(i18n::tr("reco:filtersPlatformsLabel")).mb(px(12.0)))
             .child(div().grid().grid_cols(2).gap(px(6.0)).children(platforms))
             .child(
                 div()
@@ -203,25 +188,6 @@ impl Render for RecoFiltersMenu {
                             .on_click(cx.listener(|menu, _, _, cx| menu.pick(None, cx)))
                     })
                     .child(i18n::tr("reco:providersAll")),
-            );
-        let on_close = cx.listener(|menu, _, _, cx| {
-            menu.open = false;
-            cx.notify();
-        });
-        div()
-            .px(theme::ROW_GUTTER_DESKTOP)
-            .mb(px(24.0))
-            .flex()
-            .justify_end()
-            .child(anchored_menu(
-                "reco.filters.menu",
-                self.open,
-                trigger,
-                panel,
-                on_close,
-                self.frame.clone(),
-                true,
-            ))
-            .into_any_element()
+            )
     }
 }

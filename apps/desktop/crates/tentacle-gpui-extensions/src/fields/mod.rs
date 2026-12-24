@@ -33,6 +33,8 @@ pub enum FieldLayout {
     /// Une section du panneau des filtres : le champ sous le titre de sa section (un champ seul ne
     /// redit pas son libellé).
     Panel,
+    /// La recherche en TÊTE de page, à droite de son nom : toute la largeur de sa boîte ; ⌘K y mène.
+    Head,
     /// Le contrôle d'une ligne ou d'une cellule : le champ seul, compact.
     Inline,
 }

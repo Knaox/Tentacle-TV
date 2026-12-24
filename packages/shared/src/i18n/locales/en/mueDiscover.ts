@@ -1,0 +1,20 @@
+// "Mue": For you, Refine and search.
+export default {
+  searchField: "Search",
+  foundIn: "{{titles}}, found in {{ms}} ms",
+  emptyHint: "A title, an actress, a genre. Typos are fine.",
+  timeTitle: "How much time do you have?",
+  timeHint: "Only the titles that fit in your evening stay lit.",
+  timeEnd: "Ends at {{time}}",
+  timeCount_one: "{{count}} possible title",
+  timeCount_other: "{{count}} possible titles",
+  timeNone: "Nothing that short",
+  timeLeft: "{{time}} left",
+  timeSlider: "Time available",
+  timeAll: "All movies",
+  hours: "{{hours}} h {{minutes}}",
+  minutes: "{{count}} min",
+  because: "{{match}}, {{reason}}",
+  dislikes_one: "{{count}} not for me",
+  dislikes_other: "{{count}} not for me",
+};

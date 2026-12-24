@@ -46,12 +46,15 @@ impl RecoPage {
                 return;
             };
             let _ = page.update(cx, |page, cx| {
+                // Leur durée nourrit « Combien de temps avez-vous ? », sans rien redemander.
+                page.time.update(cx, |time, cx| time.suggest(&models, cx));
                 for model in models {
                     let id = model.item.id.clone();
                     let card = cx.new(|cx| {
                         TitleCard::new(model, CardShape::Poster, cx)
                             .caption(CardCaption::Row)
                             .variant_reco()
+                            .in_rail()
                     });
                     if let Some(key) = keys.get(&id).cloned() {
                         cx.subscribe(&card, move |page: &mut RecoPage, _, _: &CardDismissed, cx| {

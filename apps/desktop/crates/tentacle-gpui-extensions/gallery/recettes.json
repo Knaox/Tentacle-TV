@@ -1,0 +1,5989 @@
+[
+ {
+  "contract": 1,
+  "title": "Recettes",
+  "subtitle": "Ce qui se cuisine à la maison.",
+  "state": {},
+  "refreshMs": null,
+  "toolbar": [],
+  "body": [
+   {
+    "kind": "filters",
+    "live": true,
+    "resultCount": null,
+    "align": "start",
+    "sections": [
+     {
+      "title": null,
+      "summary": null,
+      "collapsed": false,
+      "fields": [
+       {
+        "key": "q",
+        "kind": "search",
+        "label": "Chercher une recette",
+        "hint": null,
+        "placeholder": "Un plat, un ingrédient…",
+        "required": false,
+        "value": null,
+        "secretSet": false,
+        "options": [],
+        "min": null,
+        "max": null,
+        "step": null,
+        "debounceMs": 200,
+        "change": null
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "tabs",
+    "param": "tab",
+    "style": "tabs",
+    "selected": "jour",
+    "sticky": true,
+    "align": "start",
+    "tabs": [
+     {
+      "value": "jour",
+      "label": "Au menu",
+      "badge": null,
+      "icon": "compass"
+     },
+     {
+      "value": "four",
+      "label": "Au four",
+      "badge": {
+       "label": "4",
+       "tone": "info",
+       "icon": null
+      },
+      "icon": "clock"
+     },
+     {
+      "value": "semaine",
+      "label": "La semaine",
+      "badge": null,
+      "icon": "calendar"
+     }
+    ]
+   },
+   {
+    "kind": "carousel",
+    "slides": [
+     {
+      "id": "s8",
+      "eyebrow": "La recette du jour",
+      "title": "Gaufres de Liège",
+      "subtitle": "Dessert · 50 min · ★ 8.4",
+      "text": "Une pâte levée, des perles de sucre, un fer bien chaud : elles se mangent debout, dans la cuisine, sans attendre que la table soit mise.",
+      "backdrop": {
+       "url": "gallery://fond-9.jpg",
+       "auth": false,
+       "alt": "Gaufres de Liège"
+      },
+      "poster": null,
+      "badges": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Gaufres de Liège",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "actions": [
+       {
+        "id": "cook",
+        "label": "Cuisiner",
+        "icon": "play",
+        "tone": "primary",
+        "confirm": null,
+        "disabled": false,
+        "do": {
+         "kind": "refresh"
+        }
+       },
+       {
+        "id": "more",
+        "label": "La recette",
+        "icon": null,
+        "tone": "secondary",
+        "confirm": null,
+        "disabled": false,
+        "do": {
+         "kind": "refresh"
+        }
+       }
+      ]
+     },
+     {
+      "id": "s3",
+      "eyebrow": "La recette du jour",
+      "title": "Tarte aux mirabelles",
+      "subtitle": "Dessert · 50 min · ★ 8.4",
+      "text": "Les dernières mirabelles de l'année.",
+      "backdrop": {
+       "url": "gallery://fond-4.jpg",
+       "auth": false,
+       "alt": "Tarte aux mirabelles"
+      },
+      "poster": null,
+      "badges": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Tarte aux mirabelles",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "actions": [
+       {
+        "id": "cook",
+        "label": "Cuisiner",
+        "icon": "play",
+        "tone": "primary",
+        "confirm": null,
+        "disabled": false,
+        "do": {
+         "kind": "refresh"
+        }
+       },
+       {
+        "id": "more",
+        "label": "La recette",
+        "icon": null,
+        "tone": "secondary",
+        "confirm": null,
+        "disabled": false,
+        "do": {
+         "kind": "refresh"
+        }
+       }
+      ]
+     },
+     {
+      "id": "s5",
+      "eyebrow": "La recette du jour",
+      "title": "Ramen au miso",
+      "subtitle": "Dessert · 50 min · ★ 8.4",
+      "text": "Un bouillon qui a mijoté toute la nuit.",
+      "backdrop": {
+       "url": "gallery://fond-6.jpg",
+       "auth": false,
+       "alt": "Ramen au miso"
+      },
+      "poster": null,
+      "badges": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Ramen au miso",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "actions": [
+       {
+        "id": "cook",
+        "label": "Cuisiner",
+        "icon": "play",
+        "tone": "primary",
+        "confirm": null,
+        "disabled": false,
+        "do": {
+         "kind": "refresh"
+        }
+       },
+       {
+        "id": "more",
+        "label": "La recette",
+        "icon": null,
+        "tone": "secondary",
+        "confirm": null,
+        "disabled": false,
+        "do": {
+         "kind": "refresh"
+        }
+       }
+      ]
+     },
+     {
+      "id": "s10",
+      "eyebrow": "La recette du jour",
+      "title": "Risotto au safran",
+      "subtitle": "Dessert · 50 min · ★ 8.4",
+      "text": null,
+      "backdrop": {
+       "url": "gallery://fond-11.jpg",
+       "auth": false,
+       "alt": "Risotto au safran"
+      },
+      "poster": null,
+      "badges": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Risotto au safran",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "actions": [
+       {
+        "id": "cook",
+        "label": "Cuisiner",
+        "icon": "play",
+        "tone": "primary",
+        "confirm": null,
+        "disabled": false,
+        "do": {
+         "kind": "refresh"
+        }
+       },
+       {
+        "id": "more",
+        "label": "La recette",
+        "icon": null,
+        "tone": "secondary",
+        "confirm": null,
+        "disabled": false,
+        "do": {
+         "kind": "refresh"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "section",
+    "title": "De saison",
+    "subtitle": "Ce que le marché donne en ce moment.",
+    "collapsed": null,
+    "actions": [],
+    "children": [
+     {
+      "kind": "grid",
+      "layout": "poster",
+      "row": true,
+      "total": null,
+      "items": [
+       {
+        "id": "g0",
+        "title": "Pain au levain",
+        "subtitle": "Léa · 45 min",
+        "image": {
+         "url": "gallery://affiche-1.jpg",
+         "auth": false,
+         "alt": "Pain au levain"
+        },
+        "backdrop": null,
+        "badges": [],
+        "band": null,
+        "lines": [],
+        "logos": [],
+        "progress": null,
+        "rating": 8.0,
+        "subject": null,
+        "open": {
+         "id": "open",
+         "label": "Pain au levain",
+         "icon": null,
+         "tone": "secondary",
+         "confirm": null,
+         "disabled": false,
+         "do": {
+          "kind": "refresh"
+         }
+        },
+        "primary": null,
+        "actions": []
+       },
+       {
+        "id": "g1",
+        "title": "Brioche du dimanche",
+        "subtitle": "Léa · 45 min",
+        "image": {
+         "url": "gallery://affiche-2.jpg",
+         "auth": false,
+         "alt": "Brioche du dimanche"
+        },
+        "backdrop": null,
+        "badges": [],
+        "band": null,
+        "lines": [],
+        "logos": [],
+        "progress": null,
+        "rating": 8.0,
+        "subject": null,
+        "open": {
+         "id": "open",
+         "label": "Brioche du dimanche",
+         "icon": null,
+         "tone": "secondary",
+         "confirm": null,
+         "disabled": false,
+         "do": {
+          "kind": "refresh"
+         }
+        },
+        "primary": null,
+        "actions": []
+       },
+       {
+        "id": "g2",
+        "title": "Soupe à l'oignon",
+        "subtitle": "Léa · 45 min",
+        "image": {
+         "url": "gallery://affiche-3.jpg",
+         "auth": false,
+         "alt": "Soupe à l'oignon"
+        },
+        "backdrop": null,
+        "badges": [],
+        "band": null,
+        "lines": [],
+        "logos": [],
+        "progress": null,
+        "rating": 8.0,
+        "subject": null,
+        "open": {
+         "id": "open",
+         "label": "Soupe à l'oignon",
+         "icon": null,
+         "tone": "secondary",
+         "confirm": null,
+         "disabled": false,
+         "do": {
+          "kind": "refresh"
+         }
+        },
+        "primary": null,
+        "actions": []
+       },
+       {
+        "id": "g3",
+        "title": "Tarte aux mirabelles",
+        "subtitle": "Léa · 45 min",
+        "image": {
+         "url": "gallery://affiche-4.jpg",
+         "auth": false,
+         "alt": "Tarte aux mirabelles"
+        },
+        "backdrop": null,
+        "badges": [],
+        "band": null,
+        "lines": [],
+        "logos": [],
+        "progress": null,
+        "rating": 8.0,
+        "subject": null,
+        "open": {
+         "id": "open",
+         "label": "Tarte aux mirabelles",
+         "icon": null,
+         "tone": "secondary",
+         "confirm": null,
+         "disabled": false,
+         "do": {
+          "kind": "refresh"
+         }
+        },
+        "primary": null,
+        "actions": []
+       },
+       {
+        "id": "g4",
+        "title": "Curry de lentilles",
+        "subtitle": "Léa · 45 min",
+        "image": {
+         "url": "gallery://affiche-5.jpg",
+         "auth": false,
+         "alt": "Curry de lentilles"
+        },
+        "backdrop": null,
+        "badges": [],
+        "band": null,
+        "lines": [],
+        "logos": [],
+        "progress": null,
+        "rating": 8.0,
+        "subject": null,
+        "open": {
+         "id": "open",
+         "label": "Curry de lentilles",
+         "icon": null,
+         "tone": "secondary",
+         "confirm": null,
+         "disabled": false,
+         "do": {
+          "kind": "refresh"
+         }
+        },
+        "primary": null,
+        "actions": []
+       },
+       {
+        "id": "g5",
+        "title": "Ramen au miso",
+        "subtitle": "Léa · 45 min",
+        "image": {
+         "url": "gallery://affiche-6.jpg",
+         "auth": false,
+         "alt": "Ramen au miso"
+        },
+        "backdrop": null,
+        "badges": [],
+        "band": null,
+        "lines": [],
+        "logos": [],
+        "progress": null,
+        "rating": 8.0,
+        "subject": null,
+        "open": {
+         "id": "open",
+         "label": "Ramen au miso",
+         "icon": null,
+         "tone": "secondary",
+         "confirm": null,
+         "disabled": false,
+         "do": {
+          "kind": "refresh"
+         }
+        },
+        "primary": null,
+        "actions": []
+       },
+       {
+        "id": "g6",
+        "title": "Gratin dauphinois",
+        "subtitle": "Léa · 45 min",
+        "image": {
+         "url": "gallery://affiche-7.jpg",
+         "auth": false,
+         "alt": "Gratin dauphinois"
+        },
+        "backdrop": null,
+        "badges": [],
+        "band": null,
+        "lines": [],
+        "logos": [],
+        "progress": null,
+        "rating": 8.0,
+        "subject": null,
+        "open": {
+         "id": "open",
+         "label": "Gratin dauphinois",
+         "icon": null,
+         "tone": "secondary",
+         "confirm": null,
+         "disabled": false,
+         "do": {
+          "kind": "refresh"
+         }
+        },
+        "primary": null,
+        "actions": []
+       },
+       {
+        "id": "g7",
+        "title": "Tajine d'agneau aux abricots et aux amandes grillées",
+        "subtitle": "Léa · 45 min",
+        "image": {
+         "url": "gallery://affiche-8.jpg",
+         "auth": false,
+         "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+        },
+        "backdrop": null,
+        "badges": [],
+        "band": null,
+        "lines": [],
+        "logos": [],
+        "progress": null,
+        "rating": 8.0,
+        "subject": null,
+        "open": {
+         "id": "open",
+         "label": "Tajine d'agneau aux abricots et aux amandes grillées",
+         "icon": null,
+         "tone": "secondary",
+         "confirm": null,
+         "disabled": false,
+         "do": {
+          "kind": "refresh"
+         }
+        },
+        "primary": null,
+        "actions": []
+       },
+       {
+        "id": "g8",
+        "title": "Gaufres de Liège",
+        "subtitle": "Léa · 45 min",
+        "image": {
+         "url": "gallery://affiche-9.jpg",
+         "auth": false,
+         "alt": "Gaufres de Liège"
+        },
+        "backdrop": null,
+        "badges": [],
+        "band": null,
+        "lines": [],
+        "logos": [],
+        "progress": null,
+        "rating": 8.0,
+        "subject": null,
+        "open": {
+         "id": "open",
+         "label": "Gaufres de Liège",
+         "icon": null,
+         "tone": "secondary",
+         "confirm": null,
+         "disabled": false,
+         "do": {
+          "kind": "refresh"
+         }
+        },
+        "primary": null,
+        "actions": []
+       },
+       {
+        "id": "g9",
+        "title": "Salade de betteraves",
+        "subtitle": "Léa · 45 min",
+        "image": {
+         "url": "gallery://affiche-10.jpg",
+         "auth": false,
+         "alt": "Salade de betteraves"
+        },
+        "backdrop": null,
+        "badges": [],
+        "band": null,
+        "lines": [],
+        "logos": [],
+        "progress": null,
+        "rating": 8.0,
+        "subject": null,
+        "open": {
+         "id": "open",
+         "label": "Salade de betteraves",
+         "icon": null,
+         "tone": "secondary",
+         "confirm": null,
+         "disabled": false,
+         "do": {
+          "kind": "refresh"
+         }
+        },
+        "primary": null,
+        "actions": []
+       },
+       {
+        "id": "g10",
+        "title": "Risotto au safran",
+        "subtitle": "Léa · 45 min",
+        "image": {
+         "url": "gallery://affiche-11.jpg",
+         "auth": false,
+         "alt": "Risotto au safran"
+        },
+        "backdrop": null,
+        "badges": [],
+        "band": null,
+        "lines": [],
+        "logos": [],
+        "progress": null,
+        "rating": 8.0,
+        "subject": null,
+        "open": {
+         "id": "open",
+         "label": "Risotto au safran",
+         "icon": null,
+         "tone": "secondary",
+         "confirm": null,
+         "disabled": false,
+         "do": {
+          "kind": "refresh"
+         }
+        },
+        "primary": null,
+        "actions": []
+       },
+       {
+        "id": "g11",
+        "title": "Bouillon de poule",
+        "subtitle": "Léa · 45 min",
+        "image": {
+         "url": "gallery://affiche-12.jpg",
+         "auth": false,
+         "alt": "Bouillon de poule"
+        },
+        "backdrop": null,
+        "badges": [],
+        "band": null,
+        "lines": [],
+        "logos": [],
+        "progress": null,
+        "rating": 8.0,
+        "subject": null,
+        "open": {
+         "id": "open",
+         "label": "Bouillon de poule",
+         "icon": null,
+         "tone": "secondary",
+         "confirm": null,
+         "disabled": false,
+         "do": {
+          "kind": "refresh"
+         }
+        },
+        "primary": null,
+        "actions": []
+       }
+      ],
+      "empty": null,
+      "more": null,
+      "select": null,
+      "seeAll": null
+     }
+    ],
+    "icon": null
+   },
+   {
+    "kind": "section",
+    "title": "Par temps",
+    "subtitle": null,
+    "collapsed": null,
+    "actions": [],
+    "children": [
+     {
+      "kind": "filters",
+      "look": "chips",
+      "live": false,
+      "resultCount": 148,
+      "align": "start",
+      "sections": [
+       {
+        "title": "Temps",
+        "summary": "Moins de 30 min",
+        "collapsed": true,
+        "fields": [
+         {
+          "key": "temps",
+          "kind": "select",
+          "label": "Temps",
+          "hint": null,
+          "placeholder": null,
+          "required": false,
+          "value": "court",
+          "secretSet": false,
+          "options": [
+           {
+            "value": "",
+            "label": "Peu importe",
+            "hint": null,
+            "image": null,
+            "disabled": false
+           },
+           {
+            "value": "court",
+            "label": "Moins de 30 min",
+            "hint": null,
+            "image": null,
+            "disabled": false
+           },
+           {
+            "value": "long",
+            "label": "Un dimanche",
+            "hint": null,
+            "image": null,
+            "disabled": false
+           }
+          ],
+          "min": null,
+          "max": null,
+          "step": null,
+          "debounceMs": null,
+          "change": null
+         }
+        ]
+       },
+       {
+        "title": "Plat",
+        "summary": null,
+        "collapsed": true,
+        "fields": [
+         {
+          "key": "plat",
+          "kind": "select",
+          "label": "Plat",
+          "hint": null,
+          "placeholder": null,
+          "required": false,
+          "value": "",
+          "secretSet": false,
+          "options": [
+           {
+            "value": "",
+            "label": "Tous",
+            "hint": null,
+            "image": null,
+            "disabled": false
+           },
+           {
+            "value": "entree",
+            "label": "Entrée",
+            "hint": null,
+            "image": null,
+            "disabled": false
+           },
+           {
+            "value": "dessert",
+            "label": "Dessert",
+            "hint": null,
+            "image": null,
+            "disabled": false
+           }
+          ],
+          "min": null,
+          "max": null,
+          "step": null,
+          "debounceMs": null,
+          "change": null
+         }
+        ]
+       },
+       {
+        "title": "Saison",
+        "summary": null,
+        "collapsed": true,
+        "fields": [
+         {
+          "key": "saison",
+          "kind": "select",
+          "label": "Saison",
+          "hint": null,
+          "placeholder": null,
+          "required": false,
+          "value": "",
+          "secretSet": false,
+          "options": [
+           {
+            "value": "",
+            "label": "Toutes",
+            "hint": null,
+            "image": null,
+            "disabled": false
+           },
+           {
+            "value": "hiver",
+            "label": "Hiver",
+            "hint": null,
+            "image": null,
+            "disabled": false
+           }
+          ],
+          "min": null,
+          "max": null,
+          "step": null,
+          "debounceMs": null,
+          "change": null
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "kind": "grid",
+      "layout": "poster",
+      "row": false,
+      "total": null,
+      "items": [
+       {
+        "id": "g0",
+        "title": "Pain au levain",
+        "subtitle": "Léa · 45 min",
+        "image": {
+         "url": "gallery://affiche-1.jpg",
+         "auth": false,
+         "alt": "Pain au levain"
+        },
+        "backdrop": null,
+        "badges": [],
+        "band": null,
+        "lines": [],
+        "logos": [],
+        "progress": null,
+        "rating": null,
+        "subject": null,
+        "open": {
+         "id": "open",
+         "label": "Pain au levain",
+         "icon": null,
+         "tone": "secondary",
+         "confirm": null,
+         "disabled": false,
+         "do": {
+          "kind": "refresh"
+         }
+        },
+        "primary": null,
+        "actions": []
+       },
+       {
+        "id": "g1",
+        "title": "Brioche du dimanche",
+        "subtitle": "Léa · 45 min",
+        "image": {
+         "url": "gallery://affiche-2.jpg",
+         "auth": false,
+         "alt": "Brioche du dimanche"
+        },
+        "backdrop": null,
+        "badges": [],
+        "band": null,
+        "lines": [],
+        "logos": [],
+        "progress": null,
+        "rating": null,
+        "subject": null,
+        "open": {
+         "id": "open",
+         "label": "Brioche du dimanche",
+         "icon": null,
+         "tone": "secondary",
+         "confirm": null,
+         "disabled": false,
+         "do": {
+          "kind": "refresh"
+         }
+        },
+        "primary": null,
+        "actions": []
+       },
+       {
+        "id": "g2",
+        "title": "Soupe à l'oignon",
+        "subtitle": "Léa · 45 min",
+        "image": {
+         "url": "gallery://affiche-3.jpg",
+         "auth": false,
+         "alt": "Soupe à l'oignon"
+        },
+        "backdrop": null,
+        "badges": [],
+        "band": null,
+        "lines": [],
+        "logos": [],
+        "progress": null,
+        "rating": null,
+        "subject": null,
+        "open": {
+         "id": "open",
+         "label": "Soupe à l'oignon",
+         "icon": null,
+         "tone": "secondary",
+         "confirm": null,
+         "disabled": false,
+         "do": {
+          "kind": "refresh"
+         }
+        },
+        "primary": null,
+        "actions": []
+       },
+       {
+        "id": "g3",
+        "title": "Tarte aux mirabelles",
+        "subtitle": "Léa · 45 min",
+        "image": {
+         "url": "gallery://affiche-4.jpg",
+         "auth": false,
+         "alt": "Tarte aux mirabelles"
+        },
+        "backdrop": null,
+        "badges": [],
+        "band": null,
+        "lines": [],
+        "logos": [],
+        "progress": null,
+        "rating": null,
+        "subject": null,
+        "open": {
+         "id": "open",
+         "label": "Tarte aux mirabelles",
+         "icon": null,
+         "tone": "secondary",
+         "confirm": null,
+         "disabled": false,
+         "do": {
+          "kind": "refresh"
+         }
+        },
+        "primary": null,
+        "actions": []
+       },
+       {
+        "id": "g4",
+        "title": "Curry de lentilles",
+        "subtitle": "Léa · 45 min",
+        "image": {
+         "url": "gallery://affiche-5.jpg",
+         "auth": false,
+         "alt": "Curry de lentilles"
+        },
+        "backdrop": null,
+        "badges": [],
+        "band": null,
+        "lines": [],
+        "logos": [],
+        "progress": null,
+        "rating": null,
+        "subject": null,
+        "open": {
+         "id": "open",
+         "label": "Curry de lentilles",
+         "icon": null,
+         "tone": "secondary",
+         "confirm": null,
+         "disabled": false,
+         "do": {
+          "kind": "refresh"
+         }
+        },
+        "primary": null,
+        "actions": []
+       },
+       {
+        "id": "g5",
+        "title": "Ramen au miso",
+        "subtitle": "Léa · 45 min",
+        "image": {
+         "url": "gallery://affiche-6.jpg",
+         "auth": false,
+         "alt": "Ramen au miso"
+        },
+        "backdrop": null,
+        "badges": [],
+        "band": null,
+        "lines": [],
+        "logos": [],
+        "progress": null,
+        "rating": null,
+        "subject": null,
+        "open": {
+         "id": "open",
+         "label": "Ramen au miso",
+         "icon": null,
+         "tone": "secondary",
+         "confirm": null,
+         "disabled": false,
+         "do": {
+          "kind": "refresh"
+         }
+        },
+        "primary": null,
+        "actions": []
+       },
+       {
+        "id": "g6",
+        "title": "Gratin dauphinois",
+        "subtitle": "Léa · 45 min",
+        "image": {
+         "url": "gallery://affiche-7.jpg",
+         "auth": false,
+         "alt": "Gratin dauphinois"
+        },
+        "backdrop": null,
+        "badges": [],
+        "band": null,
+        "lines": [],
+        "logos": [],
+        "progress": null,
+        "rating": null,
+        "subject": null,
+        "open": {
+         "id": "open",
+         "label": "Gratin dauphinois",
+         "icon": null,
+         "tone": "secondary",
+         "confirm": null,
+         "disabled": false,
+         "do": {
+          "kind": "refresh"
+         }
+        },
+        "primary": null,
+        "actions": []
+       },
+       {
+        "id": "g7",
+        "title": "Tajine d'agneau aux abricots et aux amandes grillées",
+        "subtitle": "Léa · 45 min",
+        "image": {
+         "url": "gallery://affiche-8.jpg",
+         "auth": false,
+         "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+        },
+        "backdrop": null,
+        "badges": [],
+        "band": null,
+        "lines": [],
+        "logos": [],
+        "progress": null,
+        "rating": null,
+        "subject": null,
+        "open": {
+         "id": "open",
+         "label": "Tajine d'agneau aux abricots et aux amandes grillées",
+         "icon": null,
+         "tone": "secondary",
+         "confirm": null,
+         "disabled": false,
+         "do": {
+          "kind": "refresh"
+         }
+        },
+        "primary": null,
+        "actions": []
+       },
+       {
+        "id": "g8",
+        "title": "Gaufres de Liège",
+        "subtitle": "Léa · 45 min",
+        "image": {
+         "url": "gallery://affiche-9.jpg",
+         "auth": false,
+         "alt": "Gaufres de Liège"
+        },
+        "backdrop": null,
+        "badges": [],
+        "band": null,
+        "lines": [],
+        "logos": [],
+        "progress": null,
+        "rating": null,
+        "subject": null,
+        "open": {
+         "id": "open",
+         "label": "Gaufres de Liège",
+         "icon": null,
+         "tone": "secondary",
+         "confirm": null,
+         "disabled": false,
+         "do": {
+          "kind": "refresh"
+         }
+        },
+        "primary": null,
+        "actions": []
+       },
+       {
+        "id": "g9",
+        "title": "Salade de betteraves",
+        "subtitle": "Léa · 45 min",
+        "image": {
+         "url": "gallery://affiche-10.jpg",
+         "auth": false,
+         "alt": "Salade de betteraves"
+        },
+        "backdrop": null,
+        "badges": [],
+        "band": null,
+        "lines": [],
+        "logos": [],
+        "progress": null,
+        "rating": null,
+        "subject": null,
+        "open": {
+         "id": "open",
+         "label": "Salade de betteraves",
+         "icon": null,
+         "tone": "secondary",
+         "confirm": null,
+         "disabled": false,
+         "do": {
+          "kind": "refresh"
+         }
+        },
+        "primary": null,
+        "actions": []
+       },
+       {
+        "id": "g10",
+        "title": "Risotto au safran",
+        "subtitle": "Léa · 45 min",
+        "image": {
+         "url": "gallery://affiche-11.jpg",
+         "auth": false,
+         "alt": "Risotto au safran"
+        },
+        "backdrop": null,
+        "badges": [],
+        "band": null,
+        "lines": [],
+        "logos": [],
+        "progress": null,
+        "rating": null,
+        "subject": null,
+        "open": {
+         "id": "open",
+         "label": "Risotto au safran",
+         "icon": null,
+         "tone": "secondary",
+         "confirm": null,
+         "disabled": false,
+         "do": {
+          "kind": "refresh"
+         }
+        },
+        "primary": null,
+        "actions": []
+       },
+       {
+        "id": "g11",
+        "title": "Bouillon de poule",
+        "subtitle": "Léa · 45 min",
+        "image": {
+         "url": "gallery://affiche-12.jpg",
+         "auth": false,
+         "alt": "Bouillon de poule"
+        },
+        "backdrop": null,
+        "badges": [],
+        "band": null,
+        "lines": [],
+        "logos": [],
+        "progress": null,
+        "rating": null,
+        "subject": null,
+        "open": {
+         "id": "open",
+         "label": "Bouillon de poule",
+         "icon": null,
+         "tone": "secondary",
+         "confirm": null,
+         "disabled": false,
+         "do": {
+          "kind": "refresh"
+         }
+        },
+        "primary": null,
+        "actions": []
+       }
+      ],
+      "empty": null,
+      "more": null,
+      "select": null,
+      "seeAll": null
+     }
+    ],
+    "icon": null
+   }
+  ],
+  "width": null,
+  "open": null
+ },
+ {
+  "contract": 1,
+  "title": "Au four",
+  "subtitle": null,
+  "state": {},
+  "refreshMs": null,
+  "toolbar": [],
+  "body": [
+   {
+    "kind": "tabs",
+    "param": "tab",
+    "style": "tabs",
+    "selected": "four",
+    "sticky": true,
+    "align": "start",
+    "tabs": [
+     {
+      "value": "jour",
+      "label": "Au menu",
+      "badge": null,
+      "icon": "compass"
+     },
+     {
+      "value": "four",
+      "label": "Au four",
+      "badge": {
+       "label": "4",
+       "tone": "info",
+       "icon": null
+      },
+      "icon": "clock"
+     },
+     {
+      "value": "semaine",
+      "label": "La semaine",
+      "badge": null,
+      "icon": "calendar"
+     }
+    ]
+   },
+   {
+    "kind": "section",
+    "title": "En ce moment",
+    "subtitle": "4",
+    "collapsed": null,
+    "actions": [],
+    "children": [
+     {
+      "kind": "list",
+      "total": null,
+      "thumb": "poster",
+      "look": "wall",
+      "items": [
+       {
+        "id": "r0",
+        "title": "Pain au levain",
+        "subtitle": "4 personnes · 1 h 20",
+        "text": null,
+        "image": {
+         "url": "gallery://affiche-1.jpg",
+         "auth": false,
+         "alt": "Pain au levain"
+        },
+        "icon": null,
+        "badges": [
+         {
+          "label": "Au four",
+          "tone": "info",
+          "icon": null
+         }
+        ],
+        "meta": [
+         "Lancé par Léa"
+        ],
+        "logos": [],
+        "progress": {
+         "value": 0.72,
+         "label": "180 °C",
+         "tone": "info",
+         "etaSec": 1512.0000000000002,
+         "at": 1798080000000
+        },
+        "subject": null,
+        "open": {
+         "id": "open",
+         "label": "Pain au levain",
+         "icon": null,
+         "tone": "secondary",
+         "confirm": null,
+         "disabled": false,
+         "do": {
+          "kind": "refresh"
+         }
+        },
+        "primary": null,
+        "actions": [
+         {
+          "id": "stop",
+          "label": "Arrêter la cuisson",
+          "icon": "trash",
+          "tone": "danger",
+          "confirm": null,
+          "disabled": false,
+          "do": {
+           "kind": "refresh"
+          }
+         },
+         {
+          "id": "edit",
+          "label": "Changer l'heure",
+          "icon": "edit",
+          "tone": "secondary",
+          "confirm": null,
+          "disabled": false,
+          "do": {
+           "kind": "refresh"
+          }
+         }
+        ],
+        "controls": [],
+        "detail": [],
+        "reveal": 0.72,
+        "journey": {
+         "steps": [
+          {
+           "label": "Prêt",
+           "state": "done"
+          },
+          {
+           "label": "Pétri",
+           "state": "done"
+          },
+          {
+           "label": "Au four",
+           "state": "current"
+          },
+          {
+           "label": "À table",
+           "state": "todo"
+          }
+         ],
+         "hint": "Prêt vers 18 h 10"
+        }
+       },
+       {
+        "id": "r3",
+        "title": "Tarte aux mirabelles",
+        "subtitle": "4 personnes · 1 h 20",
+        "text": null,
+        "image": {
+         "url": "gallery://affiche-4.jpg",
+         "auth": false,
+         "alt": "Tarte aux mirabelles"
+        },
+        "icon": null,
+        "badges": [
+         {
+          "label": "Au four",
+          "tone": "info",
+          "icon": null
+         }
+        ],
+        "meta": [
+         "Lancé par Léa"
+        ],
+        "logos": [],
+        "progress": {
+         "value": 0.34,
+         "label": "180 °C",
+         "tone": "info",
+         "etaSec": 3563.9999999999995,
+         "at": 1798080000000
+        },
+        "subject": null,
+        "open": {
+         "id": "open",
+         "label": "Tarte aux mirabelles",
+         "icon": null,
+         "tone": "secondary",
+         "confirm": null,
+         "disabled": false,
+         "do": {
+          "kind": "refresh"
+         }
+        },
+        "primary": null,
+        "actions": [
+         {
+          "id": "stop",
+          "label": "Arrêter la cuisson",
+          "icon": "trash",
+          "tone": "danger",
+          "confirm": null,
+          "disabled": false,
+          "do": {
+           "kind": "refresh"
+          }
+         },
+         {
+          "id": "edit",
+          "label": "Changer l'heure",
+          "icon": "edit",
+          "tone": "secondary",
+          "confirm": null,
+          "disabled": false,
+          "do": {
+           "kind": "refresh"
+          }
+         }
+        ],
+        "controls": [],
+        "detail": [],
+        "reveal": 0.34,
+        "journey": {
+         "steps": [
+          {
+           "label": "Prêt",
+           "state": "done"
+          },
+          {
+           "label": "Pétri",
+           "state": "done"
+          },
+          {
+           "label": "Au four",
+           "state": "current"
+          },
+          {
+           "label": "À table",
+           "state": "todo"
+          }
+         ],
+         "hint": "Prêt vers 19 h"
+        }
+       },
+       {
+        "id": "r6",
+        "title": "Gratin dauphinois",
+        "subtitle": "4 personnes · 1 h 20",
+        "text": "Attend que le four se libère",
+        "image": {
+         "url": "gallery://affiche-7.jpg",
+         "auth": false,
+         "alt": "Gratin dauphinois"
+        },
+        "icon": null,
+        "badges": [
+         {
+          "label": "Attend le four",
+          "tone": "brand",
+          "icon": "clock"
+         }
+        ],
+        "meta": [
+         "Lancé par Léa"
+        ],
+        "logos": [],
+        "progress": null,
+        "subject": null,
+        "open": {
+         "id": "open",
+         "label": "Gratin dauphinois",
+         "icon": null,
+         "tone": "secondary",
+         "confirm": null,
+         "disabled": false,
+         "do": {
+          "kind": "refresh"
+         }
+        },
+        "primary": null,
+        "actions": [
+         {
+          "id": "stop",
+          "label": "Arrêter la cuisson",
+          "icon": "trash",
+          "tone": "danger",
+          "confirm": null,
+          "disabled": false,
+          "do": {
+           "kind": "refresh"
+          }
+         },
+         {
+          "id": "edit",
+          "label": "Changer l'heure",
+          "icon": "edit",
+          "tone": "secondary",
+          "confirm": null,
+          "disabled": false,
+          "do": {
+           "kind": "refresh"
+          }
+         }
+        ],
+        "controls": [],
+        "detail": [],
+        "reveal": 0,
+        "journey": {
+         "steps": [
+          {
+           "label": "Prêt",
+           "state": "current"
+          },
+          {
+           "label": "Pétri",
+           "state": "todo"
+          },
+          {
+           "label": "Au four",
+           "state": "todo"
+          },
+          {
+           "label": "À table",
+           "state": "todo"
+          }
+         ],
+         "hint": null
+        }
+       },
+       {
+        "id": "r7",
+        "title": "Tajine d'agneau aux abricots et aux amandes grillées",
+        "subtitle": "4 personnes · 1 h 20",
+        "text": null,
+        "image": {
+         "url": "gallery://affiche-8.jpg",
+         "auth": false,
+         "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+        },
+        "icon": null,
+        "badges": [
+         {
+          "label": "Attend le four",
+          "tone": "brand",
+          "icon": "clock"
+         }
+        ],
+        "meta": [
+         "Lancé par Léa"
+        ],
+        "logos": [],
+        "progress": null,
+        "subject": null,
+        "open": {
+         "id": "open",
+         "label": "Tajine d'agneau aux abricots et aux amandes grillées",
+         "icon": null,
+         "tone": "secondary",
+         "confirm": null,
+         "disabled": false,
+         "do": {
+          "kind": "refresh"
+         }
+        },
+        "primary": null,
+        "actions": [
+         {
+          "id": "stop",
+          "label": "Arrêter la cuisson",
+          "icon": "trash",
+          "tone": "danger",
+          "confirm": null,
+          "disabled": false,
+          "do": {
+           "kind": "refresh"
+          }
+         },
+         {
+          "id": "edit",
+          "label": "Changer l'heure",
+          "icon": "edit",
+          "tone": "secondary",
+          "confirm": null,
+          "disabled": false,
+          "do": {
+           "kind": "refresh"
+          }
+         }
+        ],
+        "controls": [],
+        "detail": [],
+        "reveal": 0,
+        "journey": {
+         "steps": [
+          {
+           "label": "Prêt",
+           "state": "done"
+          },
+          {
+           "label": "Pétri",
+           "state": "current"
+          },
+          {
+           "label": "Au four",
+           "state": "todo"
+          },
+          {
+           "label": "À table",
+           "state": "todo"
+          }
+         ],
+         "hint": null
+        }
+       }
+      ],
+      "empty": null,
+      "more": null,
+      "select": {
+       "actions": [
+        {
+         "id": "stopAll",
+         "label": "Tout arrêter ({count})",
+         "icon": null,
+         "tone": "danger",
+         "confirm": null,
+         "disabled": false,
+         "do": {
+          "kind": "refresh"
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "icon": null
+   }
+  ],
+  "width": null,
+  "open": null
+ },
+ {
+  "contract": 1,
+  "title": "La semaine",
+  "subtitle": null,
+  "state": {},
+  "refreshMs": null,
+  "toolbar": [],
+  "body": [
+   {
+    "kind": "tabs",
+    "param": "tab",
+    "style": "tabs",
+    "selected": "semaine",
+    "sticky": true,
+    "align": "start",
+    "tabs": [
+     {
+      "value": "jour",
+      "label": "Au menu",
+      "badge": null,
+      "icon": "compass"
+     },
+     {
+      "value": "four",
+      "label": "Au four",
+      "badge": {
+       "label": "4",
+       "tone": "info",
+       "icon": null
+      },
+      "icon": "clock"
+     },
+     {
+      "value": "semaine",
+      "label": "La semaine",
+      "badge": null,
+      "icon": "calendar"
+     }
+    ]
+   },
+   {
+    "kind": "calendar",
+    "mode": "week",
+    "param": "d",
+    "value": "2026-12-24",
+    "title": "21 – 27 décembre",
+    "prev": "2026-12-17",
+    "next": "2026-12-31",
+    "today": "2026-12-24",
+    "events": [
+     {
+      "id": "e21-63",
+      "date": "2026-12-21",
+      "time": "12:30",
+      "title": "Tarte aux mirabelles",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-4.jpg",
+       "auth": false,
+       "alt": "Tarte aux mirabelles"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Tarte aux mirabelles",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-4.jpg",
+       "auth": false,
+       "alt": "Tarte aux mirabelles"
+      }
+     },
+     {
+      "id": "e21-64",
+      "date": "2026-12-21",
+      "time": "14:30",
+      "title": "Curry de lentilles",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-5.jpg",
+       "auth": false,
+       "alt": "Curry de lentilles"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Curry de lentilles",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-5.jpg",
+       "auth": false,
+       "alt": "Curry de lentilles"
+      }
+     },
+     {
+      "id": "e21-65",
+      "date": "2026-12-21",
+      "time": "16:30",
+      "title": "Ramen au miso",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-6.jpg",
+       "auth": false,
+       "alt": "Ramen au miso"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Ramen au miso",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-6.jpg",
+       "auth": false,
+       "alt": "Ramen au miso"
+      }
+     },
+     {
+      "id": "e22-66",
+      "date": "2026-12-22",
+      "time": "12:30",
+      "title": "Gratin dauphinois",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-7.jpg",
+       "auth": false,
+       "alt": "Gratin dauphinois"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Gratin dauphinois",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-7.jpg",
+       "auth": false,
+       "alt": "Gratin dauphinois"
+      }
+     },
+     {
+      "id": "e22-67",
+      "date": "2026-12-22",
+      "time": "14:30",
+      "title": "Tajine d'agneau aux abricots et aux amandes grillées",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-8.jpg",
+       "auth": false,
+       "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Tajine d'agneau aux abricots et aux amandes grillées",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-8.jpg",
+       "auth": false,
+       "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+      }
+     },
+     {
+      "id": "e23-69",
+      "date": "2026-12-23",
+      "time": "12:30",
+      "title": "Salade de betteraves",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-10.jpg",
+       "auth": false,
+       "alt": "Salade de betteraves"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Salade de betteraves",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-10.jpg",
+       "auth": false,
+       "alt": "Salade de betteraves"
+      }
+     },
+     {
+      "id": "e24-3",
+      "date": "2026-12-24",
+      "time": "11:30",
+      "title": "Tarte aux mirabelles",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-4.jpg",
+       "auth": false,
+       "alt": "Tarte aux mirabelles"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Tarte aux mirabelles",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-4.jpg",
+       "auth": false,
+       "alt": "Tarte aux mirabelles"
+      }
+     },
+     {
+      "id": "e24-4",
+      "date": "2026-12-24",
+      "time": "12:00",
+      "title": "Curry de lentilles",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-5.jpg",
+       "auth": false,
+       "alt": "Curry de lentilles"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Curry de lentilles",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-5.jpg",
+       "auth": false,
+       "alt": "Curry de lentilles"
+      }
+     },
+     {
+      "id": "e24-5",
+      "date": "2026-12-24",
+      "time": "12:30",
+      "title": "Ramen au miso",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-6.jpg",
+       "auth": false,
+       "alt": "Ramen au miso"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Ramen au miso",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-6.jpg",
+       "auth": false,
+       "alt": "Ramen au miso"
+      }
+     },
+     {
+      "id": "e24-6",
+      "date": "2026-12-24",
+      "time": "13:00",
+      "title": "Gratin dauphinois",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-7.jpg",
+       "auth": false,
+       "alt": "Gratin dauphinois"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Gratin dauphinois",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-7.jpg",
+       "auth": false,
+       "alt": "Gratin dauphinois"
+      }
+     },
+     {
+      "id": "e24-7",
+      "date": "2026-12-24",
+      "time": "13:30",
+      "title": "Tajine d'agneau aux abricots et aux amandes grillées",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-8.jpg",
+       "auth": false,
+       "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Tajine d'agneau aux abricots et aux amandes grillées",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-8.jpg",
+       "auth": false,
+       "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+      }
+     },
+     {
+      "id": "e24-8",
+      "date": "2026-12-24",
+      "time": "14:00",
+      "title": "Gaufres de Liège",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-9.jpg",
+       "auth": false,
+       "alt": "Gaufres de Liège"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Gaufres de Liège",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-9.jpg",
+       "auth": false,
+       "alt": "Gaufres de Liège"
+      }
+     },
+     {
+      "id": "e24-9",
+      "date": "2026-12-24",
+      "time": "14:30",
+      "title": "Salade de betteraves",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-10.jpg",
+       "auth": false,
+       "alt": "Salade de betteraves"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Salade de betteraves",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-10.jpg",
+       "auth": false,
+       "alt": "Salade de betteraves"
+      }
+     },
+     {
+      "id": "e24-10",
+      "date": "2026-12-24",
+      "time": "15:00",
+      "title": "Risotto au safran",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-11.jpg",
+       "auth": false,
+       "alt": "Risotto au safran"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Risotto au safran",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-11.jpg",
+       "auth": false,
+       "alt": "Risotto au safran"
+      }
+     },
+     {
+      "id": "e24-11",
+      "date": "2026-12-24",
+      "time": "15:30",
+      "title": "Bouillon de poule",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-12.jpg",
+       "auth": false,
+       "alt": "Bouillon de poule"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Bouillon de poule",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-12.jpg",
+       "auth": false,
+       "alt": "Bouillon de poule"
+      }
+     },
+     {
+      "id": "e24-12",
+      "date": "2026-12-24",
+      "time": "16:00",
+      "title": "Pain au levain",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-1.jpg",
+       "auth": false,
+       "alt": "Pain au levain"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Pain au levain",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-1.jpg",
+       "auth": false,
+       "alt": "Pain au levain"
+      }
+     },
+     {
+      "id": "e24-13",
+      "date": "2026-12-24",
+      "time": "16:30",
+      "title": "Brioche du dimanche",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-2.jpg",
+       "auth": false,
+       "alt": "Brioche du dimanche"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Brioche du dimanche",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-2.jpg",
+       "auth": false,
+       "alt": "Brioche du dimanche"
+      }
+     },
+     {
+      "id": "e24-14",
+      "date": "2026-12-24",
+      "time": "17:00",
+      "title": "Soupe à l'oignon",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-3.jpg",
+       "auth": false,
+       "alt": "Soupe à l'oignon"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Soupe à l'oignon",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-3.jpg",
+       "auth": false,
+       "alt": "Soupe à l'oignon"
+      }
+     },
+     {
+      "id": "e24-15",
+      "date": "2026-12-24",
+      "time": "17:30",
+      "title": "Tarte aux mirabelles",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-4.jpg",
+       "auth": false,
+       "alt": "Tarte aux mirabelles"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Tarte aux mirabelles",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-4.jpg",
+       "auth": false,
+       "alt": "Tarte aux mirabelles"
+      }
+     },
+     {
+      "id": "e24-16",
+      "date": "2026-12-24",
+      "time": "18:00",
+      "title": "Curry de lentilles",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-5.jpg",
+       "auth": false,
+       "alt": "Curry de lentilles"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Curry de lentilles",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-5.jpg",
+       "auth": false,
+       "alt": "Curry de lentilles"
+      }
+     },
+     {
+      "id": "e24-17",
+      "date": "2026-12-24",
+      "time": "18:30",
+      "title": "Ramen au miso",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-6.jpg",
+       "auth": false,
+       "alt": "Ramen au miso"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Ramen au miso",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-6.jpg",
+       "auth": false,
+       "alt": "Ramen au miso"
+      }
+     },
+     {
+      "id": "e24-18",
+      "date": "2026-12-24",
+      "time": "19:00",
+      "title": "Gratin dauphinois",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-7.jpg",
+       "auth": false,
+       "alt": "Gratin dauphinois"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Gratin dauphinois",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-7.jpg",
+       "auth": false,
+       "alt": "Gratin dauphinois"
+      }
+     },
+     {
+      "id": "e24-19",
+      "date": "2026-12-24",
+      "time": "19:30",
+      "title": "Tajine d'agneau aux abricots et aux amandes grillées",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-8.jpg",
+       "auth": false,
+       "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Tajine d'agneau aux abricots et aux amandes grillées",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-8.jpg",
+       "auth": false,
+       "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+      }
+     },
+     {
+      "id": "e25-75",
+      "date": "2026-12-25",
+      "time": "12:30",
+      "title": "Tarte aux mirabelles",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-4.jpg",
+       "auth": false,
+       "alt": "Tarte aux mirabelles"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Tarte aux mirabelles",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-4.jpg",
+       "auth": false,
+       "alt": "Tarte aux mirabelles"
+      }
+     },
+     {
+      "id": "e25-76",
+      "date": "2026-12-25",
+      "time": "14:30",
+      "title": "Curry de lentilles",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-5.jpg",
+       "auth": false,
+       "alt": "Curry de lentilles"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Curry de lentilles",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-5.jpg",
+       "auth": false,
+       "alt": "Curry de lentilles"
+      }
+     },
+     {
+      "id": "e25-77",
+      "date": "2026-12-25",
+      "time": "16:30",
+      "title": "Ramen au miso",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-6.jpg",
+       "auth": false,
+       "alt": "Ramen au miso"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Ramen au miso",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-6.jpg",
+       "auth": false,
+       "alt": "Ramen au miso"
+      }
+     },
+     {
+      "id": "e26-78",
+      "date": "2026-12-26",
+      "time": "12:30",
+      "title": "Gratin dauphinois",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-7.jpg",
+       "auth": false,
+       "alt": "Gratin dauphinois"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Gratin dauphinois",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-7.jpg",
+       "auth": false,
+       "alt": "Gratin dauphinois"
+      }
+     },
+     {
+      "id": "e26-79",
+      "date": "2026-12-26",
+      "time": "14:30",
+      "title": "Tajine d'agneau aux abricots et aux amandes grillées",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-8.jpg",
+       "auth": false,
+       "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Tajine d'agneau aux abricots et aux amandes grillées",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-8.jpg",
+       "auth": false,
+       "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+      }
+     },
+     {
+      "id": "e27-81",
+      "date": "2026-12-27",
+      "time": "12:30",
+      "title": "Salade de betteraves",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-10.jpg",
+       "auth": false,
+       "alt": "Salade de betteraves"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Salade de betteraves",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-10.jpg",
+       "auth": false,
+       "alt": "Salade de betteraves"
+      }
+     }
+    ]
+   }
+  ],
+  "width": null,
+  "open": null
+ },
+ {
+  "contract": 1,
+  "title": "Le mois",
+  "subtitle": null,
+  "state": {},
+  "refreshMs": null,
+  "toolbar": [],
+  "body": [
+   {
+    "kind": "tabs",
+    "param": "tab",
+    "style": "tabs",
+    "selected": "semaine",
+    "sticky": true,
+    "align": "start",
+    "tabs": [
+     {
+      "value": "jour",
+      "label": "Au menu",
+      "badge": null,
+      "icon": "compass"
+     },
+     {
+      "value": "four",
+      "label": "Au four",
+      "badge": {
+       "label": "4",
+       "tone": "info",
+       "icon": null
+      },
+      "icon": "clock"
+     },
+     {
+      "value": "semaine",
+      "label": "La semaine",
+      "badge": null,
+      "icon": "calendar"
+     }
+    ]
+   },
+   {
+    "kind": "calendar",
+    "mode": "month",
+    "param": "d",
+    "value": "2026-12-24",
+    "title": "Décembre 2026",
+    "prev": "2026-12-17",
+    "next": "2026-12-31",
+    "today": "2026-12-24",
+    "events": [
+     {
+      "id": "e1-3",
+      "date": "2026-12-01",
+      "time": "12:30",
+      "title": "Tarte aux mirabelles",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-4.jpg",
+       "auth": false,
+       "alt": "Tarte aux mirabelles"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Tarte aux mirabelles",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-4.jpg",
+       "auth": false,
+       "alt": "Tarte aux mirabelles"
+      }
+     },
+     {
+      "id": "e1-4",
+      "date": "2026-12-01",
+      "time": "14:30",
+      "title": "Curry de lentilles",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-5.jpg",
+       "auth": false,
+       "alt": "Curry de lentilles"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Curry de lentilles",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-5.jpg",
+       "auth": false,
+       "alt": "Curry de lentilles"
+      }
+     },
+     {
+      "id": "e1-5",
+      "date": "2026-12-01",
+      "time": "16:30",
+      "title": "Ramen au miso",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-6.jpg",
+       "auth": false,
+       "alt": "Ramen au miso"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Ramen au miso",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-6.jpg",
+       "auth": false,
+       "alt": "Ramen au miso"
+      }
+     },
+     {
+      "id": "e2-6",
+      "date": "2026-12-02",
+      "time": "12:30",
+      "title": "Gratin dauphinois",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-7.jpg",
+       "auth": false,
+       "alt": "Gratin dauphinois"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Gratin dauphinois",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-7.jpg",
+       "auth": false,
+       "alt": "Gratin dauphinois"
+      }
+     },
+     {
+      "id": "e2-7",
+      "date": "2026-12-02",
+      "time": "14:30",
+      "title": "Tajine d'agneau aux abricots et aux amandes grillées",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-8.jpg",
+       "auth": false,
+       "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Tajine d'agneau aux abricots et aux amandes grillées",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-8.jpg",
+       "auth": false,
+       "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+      }
+     },
+     {
+      "id": "e3-9",
+      "date": "2026-12-03",
+      "time": "12:30",
+      "title": "Salade de betteraves",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-10.jpg",
+       "auth": false,
+       "alt": "Salade de betteraves"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Salade de betteraves",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-10.jpg",
+       "auth": false,
+       "alt": "Salade de betteraves"
+      }
+     },
+     {
+      "id": "e5-15",
+      "date": "2026-12-05",
+      "time": "12:30",
+      "title": "Tarte aux mirabelles",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-4.jpg",
+       "auth": false,
+       "alt": "Tarte aux mirabelles"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Tarte aux mirabelles",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-4.jpg",
+       "auth": false,
+       "alt": "Tarte aux mirabelles"
+      }
+     },
+     {
+      "id": "e5-16",
+      "date": "2026-12-05",
+      "time": "14:30",
+      "title": "Curry de lentilles",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-5.jpg",
+       "auth": false,
+       "alt": "Curry de lentilles"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Curry de lentilles",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-5.jpg",
+       "auth": false,
+       "alt": "Curry de lentilles"
+      }
+     },
+     {
+      "id": "e5-17",
+      "date": "2026-12-05",
+      "time": "16:30",
+      "title": "Ramen au miso",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-6.jpg",
+       "auth": false,
+       "alt": "Ramen au miso"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Ramen au miso",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-6.jpg",
+       "auth": false,
+       "alt": "Ramen au miso"
+      }
+     },
+     {
+      "id": "e6-18",
+      "date": "2026-12-06",
+      "time": "12:30",
+      "title": "Gratin dauphinois",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-7.jpg",
+       "auth": false,
+       "alt": "Gratin dauphinois"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Gratin dauphinois",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-7.jpg",
+       "auth": false,
+       "alt": "Gratin dauphinois"
+      }
+     },
+     {
+      "id": "e6-19",
+      "date": "2026-12-06",
+      "time": "14:30",
+      "title": "Tajine d'agneau aux abricots et aux amandes grillées",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-8.jpg",
+       "auth": false,
+       "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Tajine d'agneau aux abricots et aux amandes grillées",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-8.jpg",
+       "auth": false,
+       "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+      }
+     },
+     {
+      "id": "e7-21",
+      "date": "2026-12-07",
+      "time": "12:30",
+      "title": "Salade de betteraves",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-10.jpg",
+       "auth": false,
+       "alt": "Salade de betteraves"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Salade de betteraves",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-10.jpg",
+       "auth": false,
+       "alt": "Salade de betteraves"
+      }
+     },
+     {
+      "id": "e9-27",
+      "date": "2026-12-09",
+      "time": "12:30",
+      "title": "Tarte aux mirabelles",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-4.jpg",
+       "auth": false,
+       "alt": "Tarte aux mirabelles"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Tarte aux mirabelles",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-4.jpg",
+       "auth": false,
+       "alt": "Tarte aux mirabelles"
+      }
+     },
+     {
+      "id": "e9-28",
+      "date": "2026-12-09",
+      "time": "14:30",
+      "title": "Curry de lentilles",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-5.jpg",
+       "auth": false,
+       "alt": "Curry de lentilles"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Curry de lentilles",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-5.jpg",
+       "auth": false,
+       "alt": "Curry de lentilles"
+      }
+     },
+     {
+      "id": "e9-29",
+      "date": "2026-12-09",
+      "time": "16:30",
+      "title": "Ramen au miso",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-6.jpg",
+       "auth": false,
+       "alt": "Ramen au miso"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Ramen au miso",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-6.jpg",
+       "auth": false,
+       "alt": "Ramen au miso"
+      }
+     },
+     {
+      "id": "e10-30",
+      "date": "2026-12-10",
+      "time": "12:30",
+      "title": "Gratin dauphinois",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-7.jpg",
+       "auth": false,
+       "alt": "Gratin dauphinois"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Gratin dauphinois",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-7.jpg",
+       "auth": false,
+       "alt": "Gratin dauphinois"
+      }
+     },
+     {
+      "id": "e10-31",
+      "date": "2026-12-10",
+      "time": "14:30",
+      "title": "Tajine d'agneau aux abricots et aux amandes grillées",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-8.jpg",
+       "auth": false,
+       "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Tajine d'agneau aux abricots et aux amandes grillées",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-8.jpg",
+       "auth": false,
+       "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+      }
+     },
+     {
+      "id": "e11-33",
+      "date": "2026-12-11",
+      "time": "12:30",
+      "title": "Salade de betteraves",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-10.jpg",
+       "auth": false,
+       "alt": "Salade de betteraves"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Salade de betteraves",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-10.jpg",
+       "auth": false,
+       "alt": "Salade de betteraves"
+      }
+     },
+     {
+      "id": "e13-39",
+      "date": "2026-12-13",
+      "time": "12:30",
+      "title": "Tarte aux mirabelles",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-4.jpg",
+       "auth": false,
+       "alt": "Tarte aux mirabelles"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Tarte aux mirabelles",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-4.jpg",
+       "auth": false,
+       "alt": "Tarte aux mirabelles"
+      }
+     },
+     {
+      "id": "e13-40",
+      "date": "2026-12-13",
+      "time": "14:30",
+      "title": "Curry de lentilles",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-5.jpg",
+       "auth": false,
+       "alt": "Curry de lentilles"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Curry de lentilles",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-5.jpg",
+       "auth": false,
+       "alt": "Curry de lentilles"
+      }
+     },
+     {
+      "id": "e13-41",
+      "date": "2026-12-13",
+      "time": "16:30",
+      "title": "Ramen au miso",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-6.jpg",
+       "auth": false,
+       "alt": "Ramen au miso"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Ramen au miso",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-6.jpg",
+       "auth": false,
+       "alt": "Ramen au miso"
+      }
+     },
+     {
+      "id": "e14-42",
+      "date": "2026-12-14",
+      "time": "12:30",
+      "title": "Gratin dauphinois",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-7.jpg",
+       "auth": false,
+       "alt": "Gratin dauphinois"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Gratin dauphinois",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-7.jpg",
+       "auth": false,
+       "alt": "Gratin dauphinois"
+      }
+     },
+     {
+      "id": "e14-43",
+      "date": "2026-12-14",
+      "time": "14:30",
+      "title": "Tajine d'agneau aux abricots et aux amandes grillées",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-8.jpg",
+       "auth": false,
+       "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Tajine d'agneau aux abricots et aux amandes grillées",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-8.jpg",
+       "auth": false,
+       "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+      }
+     },
+     {
+      "id": "e15-45",
+      "date": "2026-12-15",
+      "time": "12:30",
+      "title": "Salade de betteraves",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-10.jpg",
+       "auth": false,
+       "alt": "Salade de betteraves"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Salade de betteraves",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-10.jpg",
+       "auth": false,
+       "alt": "Salade de betteraves"
+      }
+     },
+     {
+      "id": "e17-51",
+      "date": "2026-12-17",
+      "time": "12:30",
+      "title": "Tarte aux mirabelles",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-4.jpg",
+       "auth": false,
+       "alt": "Tarte aux mirabelles"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Tarte aux mirabelles",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-4.jpg",
+       "auth": false,
+       "alt": "Tarte aux mirabelles"
+      }
+     },
+     {
+      "id": "e17-52",
+      "date": "2026-12-17",
+      "time": "14:30",
+      "title": "Curry de lentilles",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-5.jpg",
+       "auth": false,
+       "alt": "Curry de lentilles"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Curry de lentilles",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-5.jpg",
+       "auth": false,
+       "alt": "Curry de lentilles"
+      }
+     },
+     {
+      "id": "e17-53",
+      "date": "2026-12-17",
+      "time": "16:30",
+      "title": "Ramen au miso",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-6.jpg",
+       "auth": false,
+       "alt": "Ramen au miso"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Ramen au miso",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-6.jpg",
+       "auth": false,
+       "alt": "Ramen au miso"
+      }
+     },
+     {
+      "id": "e18-54",
+      "date": "2026-12-18",
+      "time": "12:30",
+      "title": "Gratin dauphinois",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-7.jpg",
+       "auth": false,
+       "alt": "Gratin dauphinois"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Gratin dauphinois",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-7.jpg",
+       "auth": false,
+       "alt": "Gratin dauphinois"
+      }
+     },
+     {
+      "id": "e18-55",
+      "date": "2026-12-18",
+      "time": "14:30",
+      "title": "Tajine d'agneau aux abricots et aux amandes grillées",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-8.jpg",
+       "auth": false,
+       "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Tajine d'agneau aux abricots et aux amandes grillées",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-8.jpg",
+       "auth": false,
+       "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+      }
+     },
+     {
+      "id": "e19-57",
+      "date": "2026-12-19",
+      "time": "12:30",
+      "title": "Salade de betteraves",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-10.jpg",
+       "auth": false,
+       "alt": "Salade de betteraves"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Salade de betteraves",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-10.jpg",
+       "auth": false,
+       "alt": "Salade de betteraves"
+      }
+     },
+     {
+      "id": "e21-63",
+      "date": "2026-12-21",
+      "time": "12:30",
+      "title": "Tarte aux mirabelles",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-4.jpg",
+       "auth": false,
+       "alt": "Tarte aux mirabelles"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Tarte aux mirabelles",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-4.jpg",
+       "auth": false,
+       "alt": "Tarte aux mirabelles"
+      }
+     },
+     {
+      "id": "e21-64",
+      "date": "2026-12-21",
+      "time": "14:30",
+      "title": "Curry de lentilles",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-5.jpg",
+       "auth": false,
+       "alt": "Curry de lentilles"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Curry de lentilles",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-5.jpg",
+       "auth": false,
+       "alt": "Curry de lentilles"
+      }
+     },
+     {
+      "id": "e21-65",
+      "date": "2026-12-21",
+      "time": "16:30",
+      "title": "Ramen au miso",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-6.jpg",
+       "auth": false,
+       "alt": "Ramen au miso"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Ramen au miso",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-6.jpg",
+       "auth": false,
+       "alt": "Ramen au miso"
+      }
+     },
+     {
+      "id": "e22-66",
+      "date": "2026-12-22",
+      "time": "12:30",
+      "title": "Gratin dauphinois",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-7.jpg",
+       "auth": false,
+       "alt": "Gratin dauphinois"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Gratin dauphinois",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-7.jpg",
+       "auth": false,
+       "alt": "Gratin dauphinois"
+      }
+     },
+     {
+      "id": "e22-67",
+      "date": "2026-12-22",
+      "time": "14:30",
+      "title": "Tajine d'agneau aux abricots et aux amandes grillées",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-8.jpg",
+       "auth": false,
+       "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Tajine d'agneau aux abricots et aux amandes grillées",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-8.jpg",
+       "auth": false,
+       "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+      }
+     },
+     {
+      "id": "e23-69",
+      "date": "2026-12-23",
+      "time": "12:30",
+      "title": "Salade de betteraves",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-10.jpg",
+       "auth": false,
+       "alt": "Salade de betteraves"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Salade de betteraves",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-10.jpg",
+       "auth": false,
+       "alt": "Salade de betteraves"
+      }
+     },
+     {
+      "id": "e24-3",
+      "date": "2026-12-24",
+      "time": "11:30",
+      "title": "Tarte aux mirabelles",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-4.jpg",
+       "auth": false,
+       "alt": "Tarte aux mirabelles"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Tarte aux mirabelles",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-4.jpg",
+       "auth": false,
+       "alt": "Tarte aux mirabelles"
+      }
+     },
+     {
+      "id": "e24-4",
+      "date": "2026-12-24",
+      "time": "12:00",
+      "title": "Curry de lentilles",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-5.jpg",
+       "auth": false,
+       "alt": "Curry de lentilles"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Curry de lentilles",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-5.jpg",
+       "auth": false,
+       "alt": "Curry de lentilles"
+      }
+     },
+     {
+      "id": "e24-5",
+      "date": "2026-12-24",
+      "time": "12:30",
+      "title": "Ramen au miso",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-6.jpg",
+       "auth": false,
+       "alt": "Ramen au miso"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Ramen au miso",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-6.jpg",
+       "auth": false,
+       "alt": "Ramen au miso"
+      }
+     },
+     {
+      "id": "e24-6",
+      "date": "2026-12-24",
+      "time": "13:00",
+      "title": "Gratin dauphinois",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-7.jpg",
+       "auth": false,
+       "alt": "Gratin dauphinois"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Gratin dauphinois",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-7.jpg",
+       "auth": false,
+       "alt": "Gratin dauphinois"
+      }
+     },
+     {
+      "id": "e24-7",
+      "date": "2026-12-24",
+      "time": "13:30",
+      "title": "Tajine d'agneau aux abricots et aux amandes grillées",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-8.jpg",
+       "auth": false,
+       "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Tajine d'agneau aux abricots et aux amandes grillées",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-8.jpg",
+       "auth": false,
+       "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+      }
+     },
+     {
+      "id": "e24-8",
+      "date": "2026-12-24",
+      "time": "14:00",
+      "title": "Gaufres de Liège",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-9.jpg",
+       "auth": false,
+       "alt": "Gaufres de Liège"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Gaufres de Liège",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-9.jpg",
+       "auth": false,
+       "alt": "Gaufres de Liège"
+      }
+     },
+     {
+      "id": "e24-9",
+      "date": "2026-12-24",
+      "time": "14:30",
+      "title": "Salade de betteraves",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-10.jpg",
+       "auth": false,
+       "alt": "Salade de betteraves"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Salade de betteraves",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-10.jpg",
+       "auth": false,
+       "alt": "Salade de betteraves"
+      }
+     },
+     {
+      "id": "e24-10",
+      "date": "2026-12-24",
+      "time": "15:00",
+      "title": "Risotto au safran",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-11.jpg",
+       "auth": false,
+       "alt": "Risotto au safran"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Risotto au safran",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-11.jpg",
+       "auth": false,
+       "alt": "Risotto au safran"
+      }
+     },
+     {
+      "id": "e24-11",
+      "date": "2026-12-24",
+      "time": "15:30",
+      "title": "Bouillon de poule",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-12.jpg",
+       "auth": false,
+       "alt": "Bouillon de poule"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Bouillon de poule",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-12.jpg",
+       "auth": false,
+       "alt": "Bouillon de poule"
+      }
+     },
+     {
+      "id": "e24-12",
+      "date": "2026-12-24",
+      "time": "16:00",
+      "title": "Pain au levain",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-1.jpg",
+       "auth": false,
+       "alt": "Pain au levain"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Pain au levain",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-1.jpg",
+       "auth": false,
+       "alt": "Pain au levain"
+      }
+     },
+     {
+      "id": "e24-13",
+      "date": "2026-12-24",
+      "time": "16:30",
+      "title": "Brioche du dimanche",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-2.jpg",
+       "auth": false,
+       "alt": "Brioche du dimanche"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Brioche du dimanche",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-2.jpg",
+       "auth": false,
+       "alt": "Brioche du dimanche"
+      }
+     },
+     {
+      "id": "e24-14",
+      "date": "2026-12-24",
+      "time": "17:00",
+      "title": "Soupe à l'oignon",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-3.jpg",
+       "auth": false,
+       "alt": "Soupe à l'oignon"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Soupe à l'oignon",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-3.jpg",
+       "auth": false,
+       "alt": "Soupe à l'oignon"
+      }
+     },
+     {
+      "id": "e24-15",
+      "date": "2026-12-24",
+      "time": "17:30",
+      "title": "Tarte aux mirabelles",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-4.jpg",
+       "auth": false,
+       "alt": "Tarte aux mirabelles"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Tarte aux mirabelles",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-4.jpg",
+       "auth": false,
+       "alt": "Tarte aux mirabelles"
+      }
+     },
+     {
+      "id": "e24-16",
+      "date": "2026-12-24",
+      "time": "18:00",
+      "title": "Curry de lentilles",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-5.jpg",
+       "auth": false,
+       "alt": "Curry de lentilles"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Curry de lentilles",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-5.jpg",
+       "auth": false,
+       "alt": "Curry de lentilles"
+      }
+     },
+     {
+      "id": "e24-17",
+      "date": "2026-12-24",
+      "time": "18:30",
+      "title": "Ramen au miso",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-6.jpg",
+       "auth": false,
+       "alt": "Ramen au miso"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Ramen au miso",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-6.jpg",
+       "auth": false,
+       "alt": "Ramen au miso"
+      }
+     },
+     {
+      "id": "e24-18",
+      "date": "2026-12-24",
+      "time": "19:00",
+      "title": "Gratin dauphinois",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-7.jpg",
+       "auth": false,
+       "alt": "Gratin dauphinois"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Gratin dauphinois",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-7.jpg",
+       "auth": false,
+       "alt": "Gratin dauphinois"
+      }
+     },
+     {
+      "id": "e24-19",
+      "date": "2026-12-24",
+      "time": "19:30",
+      "title": "Tajine d'agneau aux abricots et aux amandes grillées",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-8.jpg",
+       "auth": false,
+       "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Tajine d'agneau aux abricots et aux amandes grillées",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-8.jpg",
+       "auth": false,
+       "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+      }
+     },
+     {
+      "id": "e25-75",
+      "date": "2026-12-25",
+      "time": "12:30",
+      "title": "Tarte aux mirabelles",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-4.jpg",
+       "auth": false,
+       "alt": "Tarte aux mirabelles"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Tarte aux mirabelles",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-4.jpg",
+       "auth": false,
+       "alt": "Tarte aux mirabelles"
+      }
+     },
+     {
+      "id": "e25-76",
+      "date": "2026-12-25",
+      "time": "14:30",
+      "title": "Curry de lentilles",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-5.jpg",
+       "auth": false,
+       "alt": "Curry de lentilles"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Curry de lentilles",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-5.jpg",
+       "auth": false,
+       "alt": "Curry de lentilles"
+      }
+     },
+     {
+      "id": "e25-77",
+      "date": "2026-12-25",
+      "time": "16:30",
+      "title": "Ramen au miso",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-6.jpg",
+       "auth": false,
+       "alt": "Ramen au miso"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Ramen au miso",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-6.jpg",
+       "auth": false,
+       "alt": "Ramen au miso"
+      }
+     },
+     {
+      "id": "e26-78",
+      "date": "2026-12-26",
+      "time": "12:30",
+      "title": "Gratin dauphinois",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-7.jpg",
+       "auth": false,
+       "alt": "Gratin dauphinois"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Gratin dauphinois",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-7.jpg",
+       "auth": false,
+       "alt": "Gratin dauphinois"
+      }
+     },
+     {
+      "id": "e26-79",
+      "date": "2026-12-26",
+      "time": "14:30",
+      "title": "Tajine d'agneau aux abricots et aux amandes grillées",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-8.jpg",
+       "auth": false,
+       "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Tajine d'agneau aux abricots et aux amandes grillées",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-8.jpg",
+       "auth": false,
+       "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+      }
+     },
+     {
+      "id": "e27-81",
+      "date": "2026-12-27",
+      "time": "12:30",
+      "title": "Salade de betteraves",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-10.jpg",
+       "auth": false,
+       "alt": "Salade de betteraves"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Salade de betteraves",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-10.jpg",
+       "auth": false,
+       "alt": "Salade de betteraves"
+      }
+     },
+     {
+      "id": "e29-87",
+      "date": "2026-12-29",
+      "time": "12:30",
+      "title": "Tarte aux mirabelles",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-4.jpg",
+       "auth": false,
+       "alt": "Tarte aux mirabelles"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Tarte aux mirabelles",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-4.jpg",
+       "auth": false,
+       "alt": "Tarte aux mirabelles"
+      }
+     },
+     {
+      "id": "e29-88",
+      "date": "2026-12-29",
+      "time": "14:30",
+      "title": "Curry de lentilles",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-5.jpg",
+       "auth": false,
+       "alt": "Curry de lentilles"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Curry de lentilles",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-5.jpg",
+       "auth": false,
+       "alt": "Curry de lentilles"
+      }
+     },
+     {
+      "id": "e29-89",
+      "date": "2026-12-29",
+      "time": "16:30",
+      "title": "Ramen au miso",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-6.jpg",
+       "auth": false,
+       "alt": "Ramen au miso"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Ramen au miso",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-6.jpg",
+       "auth": false,
+       "alt": "Ramen au miso"
+      }
+     },
+     {
+      "id": "e30-90",
+      "date": "2026-12-30",
+      "time": "12:30",
+      "title": "Gratin dauphinois",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-7.jpg",
+       "auth": false,
+       "alt": "Gratin dauphinois"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Gratin dauphinois",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-7.jpg",
+       "auth": false,
+       "alt": "Gratin dauphinois"
+      }
+     },
+     {
+      "id": "e30-91",
+      "date": "2026-12-30",
+      "time": "14:30",
+      "title": "Tajine d'agneau aux abricots et aux amandes grillées",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-8.jpg",
+       "auth": false,
+       "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Tajine d'agneau aux abricots et aux amandes grillées",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-8.jpg",
+       "auth": false,
+       "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+      }
+     },
+     {
+      "id": "e31-93",
+      "date": "2026-12-31",
+      "time": "12:30",
+      "title": "Salade de betteraves",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-10.jpg",
+       "auth": false,
+       "alt": "Salade de betteraves"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Salade de betteraves",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-10.jpg",
+       "auth": false,
+       "alt": "Salade de betteraves"
+      }
+     }
+    ]
+   }
+  ],
+  "width": null,
+  "open": null
+ },
+ {
+  "contract": 1,
+  "title": "Le fil",
+  "subtitle": null,
+  "state": {},
+  "refreshMs": null,
+  "toolbar": [],
+  "body": [
+   {
+    "kind": "calendar",
+    "mode": "agenda",
+    "param": "d",
+    "value": "2026-12-24",
+    "title": "La suite",
+    "prev": "2026-12-17",
+    "next": "2026-12-31",
+    "today": "2026-12-24",
+    "events": [
+     {
+      "id": "e22-66",
+      "date": "2026-12-22",
+      "time": "12:30",
+      "title": "Gratin dauphinois",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-7.jpg",
+       "auth": false,
+       "alt": "Gratin dauphinois"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Gratin dauphinois",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-7.jpg",
+       "auth": false,
+       "alt": "Gratin dauphinois"
+      }
+     },
+     {
+      "id": "e22-67",
+      "date": "2026-12-22",
+      "time": "14:30",
+      "title": "Tajine d'agneau aux abricots et aux amandes grillées",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-8.jpg",
+       "auth": false,
+       "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Tajine d'agneau aux abricots et aux amandes grillées",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-8.jpg",
+       "auth": false,
+       "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+      }
+     },
+     {
+      "id": "e23-69",
+      "date": "2026-12-23",
+      "time": "12:30",
+      "title": "Salade de betteraves",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-10.jpg",
+       "auth": false,
+       "alt": "Salade de betteraves"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Salade de betteraves",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-10.jpg",
+       "auth": false,
+       "alt": "Salade de betteraves"
+      }
+     },
+     {
+      "id": "e24-3",
+      "date": "2026-12-24",
+      "time": "11:30",
+      "title": "Tarte aux mirabelles",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-4.jpg",
+       "auth": false,
+       "alt": "Tarte aux mirabelles"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Tarte aux mirabelles",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-4.jpg",
+       "auth": false,
+       "alt": "Tarte aux mirabelles"
+      }
+     },
+     {
+      "id": "e24-4",
+      "date": "2026-12-24",
+      "time": "12:00",
+      "title": "Curry de lentilles",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-5.jpg",
+       "auth": false,
+       "alt": "Curry de lentilles"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Curry de lentilles",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-5.jpg",
+       "auth": false,
+       "alt": "Curry de lentilles"
+      }
+     },
+     {
+      "id": "e24-5",
+      "date": "2026-12-24",
+      "time": "12:30",
+      "title": "Ramen au miso",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-6.jpg",
+       "auth": false,
+       "alt": "Ramen au miso"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Ramen au miso",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-6.jpg",
+       "auth": false,
+       "alt": "Ramen au miso"
+      }
+     },
+     {
+      "id": "e24-6",
+      "date": "2026-12-24",
+      "time": "13:00",
+      "title": "Gratin dauphinois",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-7.jpg",
+       "auth": false,
+       "alt": "Gratin dauphinois"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Gratin dauphinois",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-7.jpg",
+       "auth": false,
+       "alt": "Gratin dauphinois"
+      }
+     },
+     {
+      "id": "e24-7",
+      "date": "2026-12-24",
+      "time": "13:30",
+      "title": "Tajine d'agneau aux abricots et aux amandes grillées",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-8.jpg",
+       "auth": false,
+       "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Tajine d'agneau aux abricots et aux amandes grillées",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-8.jpg",
+       "auth": false,
+       "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+      }
+     },
+     {
+      "id": "e24-8",
+      "date": "2026-12-24",
+      "time": "14:00",
+      "title": "Gaufres de Liège",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-9.jpg",
+       "auth": false,
+       "alt": "Gaufres de Liège"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Gaufres de Liège",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-9.jpg",
+       "auth": false,
+       "alt": "Gaufres de Liège"
+      }
+     },
+     {
+      "id": "e24-9",
+      "date": "2026-12-24",
+      "time": "14:30",
+      "title": "Salade de betteraves",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-10.jpg",
+       "auth": false,
+       "alt": "Salade de betteraves"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Salade de betteraves",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-10.jpg",
+       "auth": false,
+       "alt": "Salade de betteraves"
+      }
+     },
+     {
+      "id": "e24-10",
+      "date": "2026-12-24",
+      "time": "15:00",
+      "title": "Risotto au safran",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-11.jpg",
+       "auth": false,
+       "alt": "Risotto au safran"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Risotto au safran",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-11.jpg",
+       "auth": false,
+       "alt": "Risotto au safran"
+      }
+     },
+     {
+      "id": "e24-11",
+      "date": "2026-12-24",
+      "time": "15:30",
+      "title": "Bouillon de poule",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-12.jpg",
+       "auth": false,
+       "alt": "Bouillon de poule"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Bouillon de poule",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-12.jpg",
+       "auth": false,
+       "alt": "Bouillon de poule"
+      }
+     },
+     {
+      "id": "e24-12",
+      "date": "2026-12-24",
+      "time": "16:00",
+      "title": "Pain au levain",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-1.jpg",
+       "auth": false,
+       "alt": "Pain au levain"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Pain au levain",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-1.jpg",
+       "auth": false,
+       "alt": "Pain au levain"
+      }
+     },
+     {
+      "id": "e24-13",
+      "date": "2026-12-24",
+      "time": "16:30",
+      "title": "Brioche du dimanche",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-2.jpg",
+       "auth": false,
+       "alt": "Brioche du dimanche"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Brioche du dimanche",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-2.jpg",
+       "auth": false,
+       "alt": "Brioche du dimanche"
+      }
+     },
+     {
+      "id": "e24-14",
+      "date": "2026-12-24",
+      "time": "17:00",
+      "title": "Soupe à l'oignon",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-3.jpg",
+       "auth": false,
+       "alt": "Soupe à l'oignon"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Soupe à l'oignon",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-3.jpg",
+       "auth": false,
+       "alt": "Soupe à l'oignon"
+      }
+     },
+     {
+      "id": "e24-15",
+      "date": "2026-12-24",
+      "time": "17:30",
+      "title": "Tarte aux mirabelles",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-4.jpg",
+       "auth": false,
+       "alt": "Tarte aux mirabelles"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Tarte aux mirabelles",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-4.jpg",
+       "auth": false,
+       "alt": "Tarte aux mirabelles"
+      }
+     },
+     {
+      "id": "e24-16",
+      "date": "2026-12-24",
+      "time": "18:00",
+      "title": "Curry de lentilles",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-5.jpg",
+       "auth": false,
+       "alt": "Curry de lentilles"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Curry de lentilles",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-5.jpg",
+       "auth": false,
+       "alt": "Curry de lentilles"
+      }
+     },
+     {
+      "id": "e24-17",
+      "date": "2026-12-24",
+      "time": "18:30",
+      "title": "Ramen au miso",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-6.jpg",
+       "auth": false,
+       "alt": "Ramen au miso"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Ramen au miso",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-6.jpg",
+       "auth": false,
+       "alt": "Ramen au miso"
+      }
+     },
+     {
+      "id": "e24-18",
+      "date": "2026-12-24",
+      "time": "19:00",
+      "title": "Gratin dauphinois",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-7.jpg",
+       "auth": false,
+       "alt": "Gratin dauphinois"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Gratin dauphinois",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-7.jpg",
+       "auth": false,
+       "alt": "Gratin dauphinois"
+      }
+     },
+     {
+      "id": "e24-19",
+      "date": "2026-12-24",
+      "time": "19:30",
+      "title": "Tajine d'agneau aux abricots et aux amandes grillées",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-8.jpg",
+       "auth": false,
+       "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Tajine d'agneau aux abricots et aux amandes grillées",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-8.jpg",
+       "auth": false,
+       "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+      }
+     },
+     {
+      "id": "e25-75",
+      "date": "2026-12-25",
+      "time": "12:30",
+      "title": "Tarte aux mirabelles",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-4.jpg",
+       "auth": false,
+       "alt": "Tarte aux mirabelles"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Tarte aux mirabelles",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-4.jpg",
+       "auth": false,
+       "alt": "Tarte aux mirabelles"
+      }
+     },
+     {
+      "id": "e25-76",
+      "date": "2026-12-25",
+      "time": "14:30",
+      "title": "Curry de lentilles",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-5.jpg",
+       "auth": false,
+       "alt": "Curry de lentilles"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Curry de lentilles",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-5.jpg",
+       "auth": false,
+       "alt": "Curry de lentilles"
+      }
+     },
+     {
+      "id": "e25-77",
+      "date": "2026-12-25",
+      "time": "16:30",
+      "title": "Ramen au miso",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-6.jpg",
+       "auth": false,
+       "alt": "Ramen au miso"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Ramen au miso",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-6.jpg",
+       "auth": false,
+       "alt": "Ramen au miso"
+      }
+     },
+     {
+      "id": "e26-78",
+      "date": "2026-12-26",
+      "time": "12:30",
+      "title": "Gratin dauphinois",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-7.jpg",
+       "auth": false,
+       "alt": "Gratin dauphinois"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Gratin dauphinois",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-7.jpg",
+       "auth": false,
+       "alt": "Gratin dauphinois"
+      }
+     },
+     {
+      "id": "e26-79",
+      "date": "2026-12-26",
+      "time": "14:30",
+      "title": "Tajine d'agneau aux abricots et aux amandes grillées",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-8.jpg",
+       "auth": false,
+       "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Tajine d'agneau aux abricots et aux amandes grillées",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-8.jpg",
+       "auth": false,
+       "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+      }
+     },
+     {
+      "id": "e27-81",
+      "date": "2026-12-27",
+      "time": "12:30",
+      "title": "Salade de betteraves",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-10.jpg",
+       "auth": false,
+       "alt": "Salade de betteraves"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Salade de betteraves",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-10.jpg",
+       "auth": false,
+       "alt": "Salade de betteraves"
+      }
+     },
+     {
+      "id": "e29-87",
+      "date": "2026-12-29",
+      "time": "12:30",
+      "title": "Tarte aux mirabelles",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-4.jpg",
+       "auth": false,
+       "alt": "Tarte aux mirabelles"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Tarte aux mirabelles",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-4.jpg",
+       "auth": false,
+       "alt": "Tarte aux mirabelles"
+      }
+     },
+     {
+      "id": "e29-88",
+      "date": "2026-12-29",
+      "time": "14:30",
+      "title": "Curry de lentilles",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-5.jpg",
+       "auth": false,
+       "alt": "Curry de lentilles"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Curry de lentilles",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-5.jpg",
+       "auth": false,
+       "alt": "Curry de lentilles"
+      }
+     },
+     {
+      "id": "e29-89",
+      "date": "2026-12-29",
+      "time": "16:30",
+      "title": "Ramen au miso",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-6.jpg",
+       "auth": false,
+       "alt": "Ramen au miso"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Ramen au miso",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-6.jpg",
+       "auth": false,
+       "alt": "Ramen au miso"
+      }
+     },
+     {
+      "id": "e30-90",
+      "date": "2026-12-30",
+      "time": "12:30",
+      "title": "Gratin dauphinois",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-7.jpg",
+       "auth": false,
+       "alt": "Gratin dauphinois"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Gratin dauphinois",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-7.jpg",
+       "auth": false,
+       "alt": "Gratin dauphinois"
+      }
+     },
+     {
+      "id": "e30-91",
+      "date": "2026-12-30",
+      "time": "14:30",
+      "title": "Tajine d'agneau aux abricots et aux amandes grillées",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-8.jpg",
+       "auth": false,
+       "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Tajine d'agneau aux abricots et aux amandes grillées",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-8.jpg",
+       "auth": false,
+       "alt": "Tajine d'agneau aux abricots et aux amandes grillées"
+      }
+     },
+     {
+      "id": "e31-93",
+      "date": "2026-12-31",
+      "time": "12:30",
+      "title": "Salade de betteraves",
+      "subtitle": "Dîner",
+      "image": {
+       "url": "gallery://affiche-10.jpg",
+       "auth": false,
+       "alt": "Salade de betteraves"
+      },
+      "tone": "neutral",
+      "badges": [],
+      "logos": [],
+      "subject": null,
+      "open": {
+       "id": "open",
+       "label": "Salade de betteraves",
+       "icon": null,
+       "tone": "secondary",
+       "confirm": null,
+       "disabled": false,
+       "do": {
+        "kind": "refresh"
+       }
+      },
+      "backdrop": {
+       "url": "gallery://fond-10.jpg",
+       "auth": false,
+       "alt": "Salade de betteraves"
+      }
+     }
+    ]
+   }
+  ],
+  "width": null,
+  "open": null
+ },
+ {
+  "contract": 1,
+  "title": "Pain au levain",
+  "subtitle": null,
+  "state": {},
+  "refreshMs": null,
+  "toolbar": [],
+  "body": [
+   {
+    "kind": "header",
+    "eyebrow": null,
+    "title": "Pain au levain",
+    "subtitle": "Léa",
+    "image": {
+     "url": "gallery://affiche-1.jpg",
+     "auth": false,
+     "alt": "Pain au levain"
+    },
+    "backdrop": {
+     "url": "gallery://fond-1.jpg",
+     "auth": false,
+     "alt": "Pain au levain"
+    },
+    "meta": [
+     "800 g",
+     "2 h 40"
+    ],
+    "text": "Une nuit au frais, une heure dehors, et une croûte qui chante en refroidissant.",
+    "badges": [
+     {
+      "label": "Au four",
+      "tone": "info",
+      "icon": null
+     }
+    ],
+    "logos": [],
+    "subject": null,
+    "open": null,
+    "actions": [
+     {
+      "id": "cook",
+      "label": "Cuisiner",
+      "icon": "play",
+      "tone": "primary",
+      "confirm": null,
+      "disabled": false,
+      "do": {
+       "kind": "refresh"
+      }
+     },
+     {
+      "id": "plan",
+      "label": "Prévoir",
+      "icon": "calendar",
+      "tone": "secondary",
+      "confirm": null,
+      "disabled": false,
+      "do": {
+       "kind": "refresh"
+      }
+     }
+    ],
+    "journey": {
+     "steps": [
+      {
+       "label": "Prêt",
+       "state": "done"
+      },
+      {
+       "label": "Pétri",
+       "state": "done"
+      },
+      {
+       "label": "Au four",
+       "state": "current"
+      },
+      {
+       "label": "À table",
+       "state": "todo"
+      }
+     ],
+     "hint": "Prêt vers 18 h 10"
+    }
+   },
+   {
+    "kind": "facts",
+    "rows": [
+     {
+      "label": "Farine",
+      "value": "T80, 500 g",
+      "tone": "neutral"
+     },
+     {
+      "label": "Eau",
+      "value": "350 g",
+      "tone": "neutral"
+     }
+    ]
+   },
+   {
+    "kind": "stats",
+    "items": [
+     {
+      "label": "Déjà cuisiné",
+      "value": "14",
+      "hint": "fois cette année",
+      "tone": "neutral"
+     },
+     {
+      "label": "Réussi",
+      "value": "92 %",
+      "hint": null,
+      "tone": "success"
+     }
+    ]
+   }
+  ],
+  "width": null,
+  "open": null
+ },
+ {
+  "contract": 1,
+  "title": "Rien au four",
+  "subtitle": null,
+  "state": {},
+  "refreshMs": null,
+  "toolbar": [],
+  "body": [
+   {
+    "kind": "tabs",
+    "param": "tab",
+    "style": "tabs",
+    "selected": "four",
+    "sticky": true,
+    "align": "start",
+    "tabs": [
+     {
+      "value": "jour",
+      "label": "Au menu",
+      "badge": null,
+      "icon": "compass"
+     },
+     {
+      "value": "four",
+      "label": "Au four",
+      "badge": {
+       "label": "4",
+       "tone": "info",
+       "icon": null
+      },
+      "icon": "clock"
+     },
+     {
+      "value": "semaine",
+      "label": "La semaine",
+      "badge": null,
+      "icon": "calendar"
+     }
+    ]
+   },
+   {
+    "kind": "empty",
+    "empty": {
+     "icon": "clock",
+     "title": "Le four est froid",
+     "text": "Lancez une recette : elle paraîtra ici.",
+     "action": {
+      "id": "go",
+      "label": "Choisir une recette",
+      "icon": null,
+      "tone": "primary",
+      "confirm": null,
+      "disabled": false,
+      "do": {
+       "kind": "refresh"
+      }
+     }
+    }
+   }
+  ],
+  "width": null,
+  "open": null
+ }
+]

@@ -4,7 +4,7 @@
 //! [portée] … [Semaine · Liste · Mois][Filtres avancés]). Ceux qui disent `align: "end"` sont poussés
 //! au bout de la ligne. Un outil seul garde sa pose (la grande recherche d'un hub).
 use gpui::{AnyElement, Context, Window, div, prelude::*, px};
-use tentacle_client::{ViewAlign, ViewFieldKind, ViewNode, ViewTabsStyle};
+use tentacle_client::{ViewAlign, ViewFieldKind, ViewFiltersLook, ViewNode, ViewTabsStyle};
 
 use crate::pane::Pane;
 
@@ -16,6 +16,11 @@ fn is_tool(node: &ViewNode) -> bool {
             sticky: false,
             ..
         } => true,
+        // Des puces, une par section : elles ont leur rangée.
+        ViewNode::Filters {
+            look: Some(ViewFiltersLook::Chips),
+            ..
+        } => false,
         // Le bouton du panneau des filtres.
         ViewNode::Filters {
             live: false, sections, ..

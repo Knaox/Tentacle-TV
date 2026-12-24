@@ -1,10 +1,10 @@
 //! LE BLOC TITRE : le logo du film, ou son titre géant (D0), qui rapetisse avant de se couper ; au-dessus, le
 //! logo de la série d'un épisode, ou la sorte du titre ; dessous, le titre original et la série d'un épisode.
-use gpui::{AnyElement, App, Window, div, prelude::*, px};
+use gpui::{AnyElement, App, Empty, Window, div, prelude::*, px};
 use tentacle_client::FicheView;
 use tentacle_gpui_kit::components::{TitleSize, tip, title as big_title};
 use tentacle_gpui_kit::theme::{self, Scope, WEIGHT_650, WEIGHT_SEMIBOLD, in_scope};
-use tentacle_gpui_kit::title_logo::{self, FilmTitle, film_title};
+use tentacle_gpui_kit::title_logo::{FilmTitle, film_title};
 use tentacle_gpui_kit::{Icon, i18n, icon, route, t};
 
 use super::geometry::Geometry;
@@ -79,8 +79,11 @@ pub(crate) fn warm(view: &FicheView, window: &Window, cx: &mut App) {
     let room = room(&Geometry::of(window));
     // Une image fait la scène : elle est sombre (`stage`), le logo se compose pour elle.
     let dark = view.backdrop_url.is_some() || view.poster_url.is_some();
-    let points = theme::title(TitleSize::D0, window).size;
-    let mut ask = || title_logo::warm(own_logo(view), points, px(room), window, cx);
+    let mut ask = || {
+        film_title("detail", view.name.clone(), own_logo(view), Empty)
+            .room(px(room))
+            .warm(window, cx)
+    };
     if dark { in_scope(Scope::Dark, ask) } else { ask() }
 }
 

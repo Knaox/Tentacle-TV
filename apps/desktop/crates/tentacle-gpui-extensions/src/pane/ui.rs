@@ -10,7 +10,7 @@ use tentacle_client::{ViewFilterSection, ViewGridItem, ViewListItem, ViewMore};
 use crate::fields::FieldSet;
 
 /// Les pages suivantes d'une collection, lues par l'app après la première.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct MoreState {
     pub list: Vec<ViewListItem>,
     pub grid: Vec<ViewGridItem>,
@@ -81,6 +81,23 @@ pub struct Ui {
     pub sticky_bottom: std::rc::Rc<std::cell::Cell<Option<f32>>>,
     /// Le jour d'aujourd'hui jusqu'où la page a déjà défilé (M-15) : une fois par jour, jamais à chaque relecture.
     pub today_seen: std::rc::Rc<std::cell::RefCell<Option<String>>>,
+    /// La hauteur de la scène montrée à cette image ; 0 : la page n'en a pas.
+    pub scene_height: gpui::Pixels,
+    /// Le décor de la scène, gardé d'une image à l'autre (son fondu).
+    pub decor: Option<Entity<crate::nodes::Decor>>,
+    pub scene_strip: gpui::ScrollHandle,
+    /// L'image que la page met en avant à cette image, et si elle l'éclaire (`pane/film.rs`).
+    pub film: Option<String>,
+    pub lit: bool,
+    pub skins_missing: bool,
+    pub skins_armed: bool,
+    pub skins_tries: u8,
+    /// Le jour déplié d'un mois (« AAAA-MM-JJ »).
+    pub open_day: Option<String>,
+    /// La période montrée par chaque calendrier, et le sens du dernier passage de l'une à l'autre.
+    pub periods: HashMap<String, (String, f32)>,
+    /// La couleur de chaque affiche qui arrive, et la hauteur d'où elle monte (`nodes/reveal.rs`).
+    pub rises: HashMap<String, crate::nodes::Rise>,
     /// Les places relevées des lignes des longues listes (leur fenêtrage, `pane/rows.rs`).
     pub rows: super::rows::RowPlaces,
 }

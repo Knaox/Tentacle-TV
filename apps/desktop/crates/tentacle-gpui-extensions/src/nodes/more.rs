@@ -59,6 +59,7 @@ impl Pane {
                     }
                     Err(_) => state.failed = true,
                 }
+                pane.keep_more(cx);
                 cx.notify();
             });
         })

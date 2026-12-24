@@ -24,8 +24,8 @@ pub(super) fn labelled(label: String, hint: String) -> Div {
         .child(
             div()
                 .mt(px(2.0))
-                .text_size(px(12.0))
-                .line_height(px(19.5))
+                .text_size(px(13.0))
+                .line_height(px(19.0))
                 .text_color(p.text_tertiary)
                 .child(hint),
         )
@@ -36,8 +36,8 @@ pub(super) fn right_error(text: Option<String>) -> Option<Div> {
     text.map(|said| {
         div()
             .mt(px(6.0))
-            .text_size(px(12.0))
-            .line_height(px(16.0))
+            .text_size(px(13.0))
+            .line_height(px(19.0))
             .text_color(theme::palette().status_error_fg)
             .child(said)
     })
@@ -204,8 +204,8 @@ pub(super) fn choice_row(
                 )
                 .child(
                     div()
-                        .text_size(px(12.0))
-                        .line_height(px(19.5))
+                        .text_size(px(13.0))
+                        .line_height(px(19.0))
                         .text_color(p.text_tertiary)
                         .child(detail),
                 ),
@@ -220,8 +220,8 @@ pub(super) fn note(glyph: Icon, text: String, warning: bool) -> Div {
         .flex()
         .items_start()
         .gap(px(8.0))
-        .text_size(px(12.0))
-        .line_height(px(19.5))
+        .text_size(px(13.0))
+        .line_height(px(19.0))
         .text_color(ink)
         .child(div().mt(px(2.5)).flex_none().child(icon(glyph, px(14.0), ink)))
         .child(div().min_w_0().flex_1().child(text))
@@ -230,8 +230,8 @@ pub(super) fn note(glyph: Icon, text: String, warning: bool) -> Div {
 /// Une phrase discrète du corps d'une rubrique.
 pub(super) fn quiet(text: String) -> Div {
     div()
-        .text_size(px(12.0))
-        .line_height(px(19.5))
+        .text_size(px(13.0))
+        .line_height(px(19.0))
         .text_color(theme::palette().text_tertiary)
         .child(text)
 }
