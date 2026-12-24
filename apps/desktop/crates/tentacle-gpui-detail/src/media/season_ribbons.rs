@@ -122,7 +122,8 @@ fn ribbon(episode: &FicheCard, (left, width): (f32, f32)) -> AnyElement {
         Some(number) => format!("{number}. {}", episode.name),
         None => episode.name.clone(),
     };
-    let label = if width >= NAMED {
+    let named = width >= NAMED;
+    let label = if named {
         name.clone()
     } else {
         number.unwrap_or_else(|| "·".to_owned())
@@ -154,16 +155,21 @@ fn ribbon(episode: &FicheCard, (left, width): (f32, f32)) -> AnyElement {
         .child(
             div()
                 .mt(px(8.0))
-                .pr(px(if width >= NAMED { 12.0 } else { 0.0 }))
+                .pr(px(12.0))
                 .flex()
                 .gap(px(8.0))
                 .text_size(px(13.5))
                 .line_height(px(20.0))
                 .child(
+                    // Son nom pousse la durée au bout du ruban ; un numéro seul la garde près de lui, loin du suivant.
                     div()
-                        .flex_1()
-                        .min_w_0()
-                        .truncate()
+                        .map(|label| {
+                            if named {
+                                label.flex_1().min_w_0().truncate()
+                            } else {
+                                label.flex_none()
+                            }
+                        })
                         .font_weight(WEIGHT_BOLD)
                         .text_color(p.text_primary)
                         .child(label),
