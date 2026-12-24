@@ -16,8 +16,12 @@ mod head;
 mod last;
 mod lists;
 mod own;
+mod parts;
 mod row;
 mod state;
+
+use std::cell::Cell;
+use std::rc::Rc;
 
 use gpui::{Context, IntoElement, Render, Subscription, WeakEntity, Window, div, prelude::*, px};
 use tentacle_client::{LibraryAnswer, LibraryIntent, NavBarAnswer, NavBarIntent, NavBarView};
@@ -53,6 +57,8 @@ pub struct Column {
     /// Le clavier du menu du compte (entrée du focus, ↑ ↓, retour au rond).
     focus: NavFocus,
     scroll: gpui::ScrollHandle,
+    /// Ce que sa tête et son pied prennent de la fenêtre (`lists.rs` le relève).
+    around: Rc<Cell<f32>>,
     /// L'entrée allumée que la liste a déjà amenée à l'écran (`lists.rs`).
     revealed: Option<String>,
     /// Ce que porte la plaque, en vue à part (`body.rs`).
@@ -108,6 +114,7 @@ impl Column {
             me: cx.weak_entity(),
             focus: NavFocus::new(cx),
             scroll: gpui::ScrollHandle::new(),
+            around: Rc::new(Cell::new(386.0)),
             revealed: None,
             body: body::Body::of(&cx.entity(), cx),
             _watching: watching,

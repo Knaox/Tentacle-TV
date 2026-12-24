@@ -1,34 +1,49 @@
-//! UNE SECTION LONGUE SE REPLIE : trente bibliothèques ne font pas une barre de navigation. Au-delà d'une dizaine, la
-//! colonne en montre les premières — l'ordre est celui de l'utilisateur — et la page ouverte, où qu'elle soit ; une
-//! ligne dit combien il en reste, et les déplie. L'appareil retient ce qu'on a déplié.
+//! UNE SECTION LONGUE SE REPLIE : trente bibliothèques ne font pas une barre de navigation. La colonne en montre ce qui
+//! TIENT dans la fenêtre, tout le reste compté — ses places, les extensions, les intertitres — : l'ordre est celui de
+//! l'utilisateur, et la page ouverte, où qu'elle soit, en est toujours ; une ligne dit combien il en reste, et les
+//! déplie. L'appareil retient ce qu'on a déplié. Les extensions restent à l'écran quoi qu'il arrive (`lists.rs`).
 use gpui::App;
 use serde_json::{Value, json};
 use tentacle_gpui_kit::device;
 
-/// Repliée, ce qu'elle montre au moins ; et ce qu'il faut de plus pour que la replier vaille un clic.
-const FIRST: usize = 6;
-const WORTH: usize = 4;
-/// Ce que la colonne porte d'autre (la marque, la recherche, les places, une extension, le pied), et une ligne.
-const AROUND: f32 = 640.0;
-const LINE: f32 = 37.0;
-
-/// Combien en montrer dans une fenêtre haute de `window` : une grande fenêtre a la place. PUR.
-pub(super) fn first(window: f32) -> usize {
-    (((window - AROUND) / LINE).max(0.0) as usize).max(FIRST)
-}
+/// Repliées, ce qu'elle en montre au moins ; et ce qu'il faut de plus pour que les replier vaille un clic.
+const LEAST: usize = 4;
+const WORTH: usize = 2;
+/// Les extensions d'une colonne trop pleine : elles tiennent leur place, elles ne la prennent pas toute.
+const PAGES: usize = 5;
 
 /// Les sections dépliées (`libraries`, `extensions`). Jamais renommée, les noms non plus.
 const KEY: &str = "tentacle_column_unfolded";
 
-/// Les rangs montrés sur `count`, `first` d'office, celui de la page ouverte compris ; `None` : la section n'est pas longue. PUR.
-pub(super) fn seen(count: usize, first: usize, lit: Option<usize>, unfolded: bool) -> Option<Vec<usize>> {
-    if count < first + WORTH {
+/// Combien en montrer d'office sur `count`, quand `lines` lignes tiennent ; `None` : toutes. PUR.
+pub(super) fn first(count: usize, lines: usize) -> Option<usize> {
+    if count <= lines {
         return None;
     }
-    if unfolded {
-        return Some((0..count).collect());
+    // La ligne qui dit le reste prend la sienne.
+    let first = lines.saturating_sub(1).max(LEAST);
+    (count >= first + WORTH).then_some(first)
+}
+
+/// Ce qui se montre d'office des bibliothèques et des extensions, quand `lines` lignes tiennent pour elles. PUR.
+pub(super) fn shares(libraries: usize, pages: usize, lines: usize) -> (Option<usize>, Option<usize>) {
+    if libraries + pages <= lines {
+        return (None, None);
     }
-    Some((0..count).filter(|at| *at < first || Some(*at) == lit).collect())
+    let kept = first(pages, PAGES);
+    let taken = kept.map_or(pages, |kept| kept + 1);
+    (first(libraries, lines.saturating_sub(taken)), kept)
+}
+
+/// Les rangs montrés sur `count`, `first` au plus, celui de la page ouverte compris (`None` : tous). PUR.
+pub(super) fn seen(count: usize, first: Option<usize>, lit: Option<usize>, unfolded: bool) -> Vec<usize> {
+    let Some(first) = first.filter(|_| !unfolded) else {
+        return (0..count).collect();
+    };
+    // Hors d'elles, la page ouverte prend la place de la dernière : rien ne pousse.
+    let far = lit.filter(|lit| *lit >= first);
+    let first = first - usize::from(far.is_some());
+    (0..first).chain(far).collect()
 }
 
 fn read(raw: Option<&str>) -> Vec<String> {
@@ -58,12 +73,28 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_long_section_shows_its_first_ones_and_the_open_one() {
-        assert_eq!(seen(9, 6, None, false), None, "trois de plus : elle se montre entière");
-        assert_eq!(seen(30, 6, Some(2), false), Some((0..6).collect()));
-        assert_eq!(seen(30, 6, Some(21), false), Some(vec![0, 1, 2, 3, 4, 5, 21]));
-        assert_eq!(seen(30, 6, Some(21), true).map(|seen| seen.len()), Some(30));
-        assert_eq!((first(600.0), first(900.0), first(1300.0)), (6, 7, 17));
+    fn a_long_section_shows_what_fits_and_the_open_one() {
+        assert_eq!(
+            (first(6, 6), first(7, 6)),
+            (None, Some(5)),
+            "la ligne du reste a la sienne"
+        );
+        // Une fenêtre basse : quatre au moins, et on ne replie pas pour une seule.
+        assert_eq!((first(5, 1), first(6, 1), first(30, 0)), (None, Some(4), Some(4)));
+        assert_eq!(seen(30, Some(6), Some(2), false), (0..6).collect::<Vec<_>>());
+        assert_eq!(seen(30, Some(6), Some(21), false), vec![0, 1, 2, 3, 4, 21]);
+        assert_eq!(seen(30, Some(6), Some(21), true).len(), 30);
+        assert_eq!(seen(3, None, None, false).len(), 3);
+    }
+
+    #[test]
+    fn the_extensions_keep_their_lines_and_the_libraries_take_the_rest() {
+        // 1440 × 900, vingt bibliothèques et Vigie : sept lignes.
+        assert_eq!(shares(20, 1, 7), (Some(5), None));
+        assert_eq!(shares(6, 1, 7), (None, None));
+        // Une foule d'extensions se replie d'abord.
+        assert_eq!(shares(20, 12, 14), (Some(8), Some(4)));
+        assert_eq!(shares(20, 0, 7), (Some(6), None));
     }
 
     #[test]
