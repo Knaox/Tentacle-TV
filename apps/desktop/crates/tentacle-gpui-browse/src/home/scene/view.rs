@@ -111,6 +111,9 @@ impl Render for Scene {
         );
         // Sombre dans les deux schémas : en clair, l'image garde sa vivacité, et la scène s'arrête net sur la page.
         let picture = scoped(Scope::Dark, || {
+            for near in self.titles.beside(&title.id) {
+                words::warm(near, &at, px(content.min(WORDS)), window, cx);
+            }
             let lines = words::lines(&title, &at, left, window);
             let glows = self.glows(&lines, full, window, cx);
             let words = div()
