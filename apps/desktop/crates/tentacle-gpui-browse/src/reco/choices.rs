@@ -7,7 +7,7 @@ use std::rc::Rc;
 use gpui::{Bounds, Context, Div, Pixels, SharedString, canvas, div, prelude::*, px, size};
 use tentacle_client::RecoSpotlightItem;
 use tentacle_gpui_kit::components::tip;
-use tentacle_gpui_kit::images::{self, ImageBox, Placeholder};
+use tentacle_gpui_kit::images::{ImageBox, Placeholder};
 use tentacle_gpui_kit::theme::{self, WEIGHT_650};
 use tentacle_gpui_kit::{bench, t};
 
@@ -95,12 +95,13 @@ pub(super) fn strip(
                 .when(!chosen, |thumb| thumb.opacity(0.78).hover(|style| style.opacity(1.0)))
                 // Visée, son grand décor vient déjà : il sortira de sa vignette à l'image du clic.
                 .on_hover({
-                    let decor = item.backdrop_url.clone();
-                    move |hovered, _, cx| {
-                        if let Some(url) = decor.clone().filter(|_| *hovered) {
-                            images::fetch_ahead(url, cx);
+                    let url = item.backdrop_url.clone();
+                    cx.listener(move |page, hovered: &bool, window, cx| {
+                        if let Some(url) = url.as_deref().filter(|_| *hovered) {
+                            let scale = window.scale_factor();
+                            page.decor.update(cx, |decor, cx| decor.expect(url, scale, cx));
                         }
-                    }
+                    })
                 })
                 .on_click(cx.listener(move |page, _, _, cx| page.pick(key.clone(), cx)))
                 // Sans décor chez Jellyfin, l'affiche posée dessous paraît.

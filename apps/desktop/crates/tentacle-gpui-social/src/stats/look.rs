@@ -1,11 +1,8 @@
 //! L'HABIT commun des sections (`.sec`, `.pan`, `.bar` de la maquette) : le titre étroit et sa phrase, le
 //! panneau, les barres.
-use gpui::{
-    AnyElement, Div, IntoElement, ParentElement, Pixels, SharedString, Styled, div, prelude::FluentBuilder, px,
-    relative,
-};
+use gpui::{AnyElement, Div, IntoElement, ParentElement, Pixels, Styled, div, prelude::FluentBuilder, px, relative};
 use tentacle_gpui_kit::components::{TitleSize, title};
-use tentacle_gpui_kit::motion::grow::{Way, growing};
+use tentacle_gpui_kit::motion::grow;
 use tentacle_gpui_kit::theme;
 
 /// L'écart au-dessus d'une section.
@@ -86,7 +83,7 @@ pub struct Line {
 }
 
 /// Des barres d'une seule couleur, ancrées à gauche, leur bout arrondi.
-pub fn bars(lines: Vec<Line>, label_width: f32) -> Div {
+pub fn bars(lines: Vec<Line>, label_width: f32) -> impl IntoElement + use<> {
     let p = theme::palette();
     // Deux panneaux peuvent avoir une ligne du même nom.
     let whole = lines
@@ -94,8 +91,9 @@ pub fn bars(lines: Vec<Line>, label_width: f32) -> Div {
         .map(|line| line.label.as_str())
         .collect::<Vec<_>>()
         .join("|");
+    let lengths = lines.iter().map(|line| line.fill.clamp(0.0, 1.0)).collect();
     let lines = lines.into_iter().enumerate();
-    lines.fold(div().flex().flex_col(), |list, (rank, line)| {
+    let list = lines.fold(div().flex().flex_col(), |list, (rank, line)| {
         let fill = line.fill.clamp(0.0, 1.0);
         let bar = div()
             .h(px(14.0))
@@ -103,7 +101,6 @@ pub fn bars(lines: Vec<Line>, label_width: f32) -> Div {
             .min_w(px(2.0))
             .rounded_r(px(5.0))
             .map(|bar| bar.bg(if line.muted { p.fill_strong } else { p.accent }));
-        let id = SharedString::from(format!("stats.bar.{whole}.{}", line.label));
         list.child(
             div()
                 .min_h(px(34.0))
@@ -121,7 +118,7 @@ pub fn bars(lines: Vec<Line>, label_width: f32) -> Div {
                         .text_color(if line.muted { p.text_tertiary } else { p.text_primary })
                         .child(line.label),
                 )
-                .child(div().min_w_0().flex_1().child(growing(id, fill, Way::Right, rank, bar)))
+                .child(div().min_w_0().flex_1().child(grow::bar(&whole, rank, bar)))
                 .child(
                     div()
                         .flex_none()
@@ -132,7 +129,8 @@ pub fn bars(lines: Vec<Line>, label_width: f32) -> Div {
                         .child(line.value),
                 ),
         )
-    })
+    });
+    grow::growing(whole, lengths, list)
 }
 
 /// La largeur de contenu au-dessous de laquelle deux colonnes se rangent l'une sous l'autre.

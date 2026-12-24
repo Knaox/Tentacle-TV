@@ -117,6 +117,11 @@ impl Decor {
         cx.notify();
     }
 
+    /// Cette image sera peut-être choisie : elle se décode, à la taille de la scène.
+    pub fn expect(&self, url: &str, scale: f32, cx: &mut Context<Self>) {
+        images::warm_at(url, self.size, scale, cx);
+    }
+
     /// De même, et elle sort de cette vignette (sa place dans la fenêtre) : elle grandit jusqu'à être la scène.
     pub fn show_from(&mut self, url: &str, aspect: f32, from: Option<Bounds<Pixels>>, cx: &mut Context<Self>) {
         if self.wanted.as_ref().is_none_or(|(wanted, _)| wanted != url) {
