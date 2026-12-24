@@ -57,13 +57,27 @@ impl Grade {
 }
 
 /// L'image sous les plaques : d'où l'on part, où l'on va.
-#[derive(Default)]
 struct State {
     from: Option<Picture>,
     to: Option<Picture>,
     since: Option<Instant>,
     /// La hauteur de page passée au-dessus de la fenêtre, en parts de sa hauteur.
     scrolled: f32,
+    /// Combien de scènes tiennent dans la fenêtre (`page::scene_height`).
+    scenes: f32,
+}
+
+impl Default for State {
+    fn default() -> Self {
+        let (from, to, since) = (None, None, None);
+        Self {
+            from,
+            to,
+            since,
+            scrolled: 0.0,
+            scenes: 1.0,
+        }
+    }
 }
 
 impl State {
@@ -102,14 +116,16 @@ pub fn advance(window: &mut Window, cx: &mut App) -> bool {
     /// Un cran de défilement : 1/90 de la fenêtre, une dizaine de points.
     const NOTCHES: f32 = 90.0;
     let height = f32::from(window.viewport_size().height).max(1.0);
-    let scrolled = (f32::from(page::scroll_top(cx)) / height).clamp(0.0, 1.2);
+    let scenes = page::scenes_in(height);
+    let scrolled = (f32::from(page::scroll_top(cx)) / height).clamp(0.0, 1.2 / scenes.min(1.0));
     let scrolled = (scrolled * NOTCHES).round() / NOTCHES;
     let (moving, slid) = STATE.with_borrow_mut(|state| {
         if state.since.is_some_and(|since| since.elapsed() >= live::PASSAGE) {
             state.since = None;
         }
-        let slid = state.scrolled != scrolled && (state.to.is_some() || state.since.is_some());
-        state.scrolled = scrolled;
+        let slid =
+            (state.scrolled, state.scenes) != (scrolled, scenes) && (state.to.is_some() || state.since.is_some());
+        (state.scrolled, state.scenes) = (scrolled, scenes);
         (state.since.is_some(), slid)
     });
     // Les couleurs changent en même temps : leur passage redessine déjà tout (`live::drive`).
@@ -122,8 +138,9 @@ pub fn advance(window: &mut Window, cx: &mut App) -> bool {
     slid
 }
 
-/// La couleur derrière une plaque au point (`x`, `y`) de la fenêtre, en parts.
-fn behind(picture: Option<&Picture>, scrolled: f32, x: f32, y: f32, cx: &App) -> Rgba {
+/// La couleur derrière une plaque au point (`x`, `y`) de la fenêtre, en parts. `place` : ce qui a défilé, et les
+/// scènes dans une fenêtre.
+fn behind(picture: Option<&Picture>, (scrolled, scenes): (f32, f32), x: f32, y: f32, cx: &App) -> Rgba {
     let page = ambient::color_behind(x, y, cx);
     match picture {
         Some(picture) => {
@@ -136,7 +153,7 @@ fn behind(picture: Option<&Picture>, scrolled: f32, x: f32, y: f32, cx: &App) ->
             } else {
                 page
             };
-            field::scene(picture, veil, page, live::edge(), x, y + scrolled)
+            field::scene(picture, veil, page, live::edge(), x, (y + scrolled) * scenes)
         }
         None => page,
     }
@@ -191,7 +208,7 @@ impl Plate {
         /// Une couleur tous les tant de points, au plus tant de tranches.
         const EVERY: f32 = 40.0;
         const MOST: f32 = 24.0;
-        let (picture, scrolled) = STATE.with_borrow(|state| (state.shown(), state.scrolled));
+        let (picture, place) = STATE.with_borrow(|state| (state.shown(), (state.scrolled, state.scenes)));
         let whole = window.viewport_size();
         let (width, height) = (f32::from(bounds.size.width), f32::from(bounds.size.height));
         let axis = if width > height {
@@ -211,7 +228,7 @@ impl Plate {
                 let x = f32::from(bounds.left()) + width * dx;
                 let y = f32::from(bounds.top()) + height * dy;
                 let (x, y) = (x / f32::from(whole.width), y / f32::from(whole.height));
-                behind(picture.as_ref(), scrolled, x, y, cx)
+                behind(picture.as_ref(), place, x, y, cx)
             })
             .collect();
         (field::plate(self.tint, self.ink, &points, readable), axis)
