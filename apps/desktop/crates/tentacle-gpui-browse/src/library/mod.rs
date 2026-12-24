@@ -83,6 +83,8 @@ pub struct LibraryPage {
     /// Ce que les extensions trouvent hors bibliothèque pour la recherche en cours (`LibraryExternalResults`).
     external: Entity<crate::search::external::ExternalResults>,
     _bar: Subscription,
+    /// Échap referme d'abord « Au hasard ».
+    _keys: Subscription,
     _spectrum: Subscription,
     _session: Subscription,
 }
@@ -129,6 +131,7 @@ impl LibraryPage {
                 page.change_state(changed.0.clone(), cx);
             }),
             bar,
+            _keys: Self::escape_closes_pick(cx),
             first: Loadable::Loading,
             cards: Vec::new(),
             shelf: Default::default(),

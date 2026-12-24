@@ -130,6 +130,11 @@ pub fn escape_spent() {
     ESCAPE.set(true);
 }
 
+/// Un autre panneau s'est déjà fermé à cette frappe.
+pub fn escape_is_spent() -> bool {
+    ESCAPE.get()
+}
+
 /// La coquille, une fois la frappe passée partout.
 pub fn take_escape_spent() -> bool {
     ESCAPE.replace(false)
