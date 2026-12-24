@@ -156,8 +156,6 @@ impl Render for PlayerStage {
         }
         lights::show(window, lit);
         content = content.children(self.overlay_layers(started, now, window, cx));
-        content = content.children(self.quality_notice_layer(window, cx));
-        content = content.children(self.outage_notice_layer(window, cx));
         // La poignée de la fenêtre par-dessus tout : l'affiche de fin et les pannes se déplacent aussi.
         content = content.children(lights::grip(window));
         #[cfg(feature = "bench")]

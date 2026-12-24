@@ -53,7 +53,7 @@ fn run(
                 cx.refresh_windows();
             }
             // La lecture seule échoue en silence (la page reste telle quelle) ; un geste le dit.
-            Err(_) if op != "get" => toast::show(cx, t!("music:suggestions.enrich.failed")),
+            Err(_) if op != "get" => toast::failed(cx, t!("music:suggestions.enrich.failed")),
             Err(_) => {}
         });
     })
@@ -94,7 +94,7 @@ pub fn add(track: &Track, playlist: &str, suggestion: &str, cx: &mut App) {
         .into_iter()
         .find(|known| known.jellyfin_id == playlist)
     else {
-        toast::show(cx, t!("music:suggestions.enrich.failed"));
+        toast::failed(cx, t!("music:suggestions.enrich.failed"));
         return;
     };
     let (id, suggestion) = (playlist.to_owned(), suggestion.to_owned());

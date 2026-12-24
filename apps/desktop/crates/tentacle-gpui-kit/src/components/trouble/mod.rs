@@ -2,6 +2,7 @@
 //! très grand, et quoi faire ; à droite la mascotte, éteinte quand c'est le serveur. Le même cadre pour
 //! une page qui ne se charge pas (`error_state`), une fiche (`page_problem`), une adresse qui n'existe
 //! pas (`not_found_body`). Seule une PAGE a ce grand écran ; une rangée, un panneau gardent leur phrase.
+mod great;
 mod kept;
 
 use std::cell::Cell;
@@ -14,6 +15,7 @@ use crate::icons::Icon;
 use crate::theme::{self, Skin};
 use crate::{connectivity, i18n, page, route};
 
+pub use great::{GreatScene, great_scene};
 pub(super) use kept::Kept;
 
 /// Le large : le bleu-gris de « Serveur injoignable » (`pages-compte.js`, `hors-ligne`).

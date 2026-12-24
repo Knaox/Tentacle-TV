@@ -20,6 +20,7 @@ mod diagnostic;
 mod head;
 mod memory;
 mod meter;
+mod notices;
 mod panel;
 mod probes;
 mod report;
