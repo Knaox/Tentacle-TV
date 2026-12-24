@@ -74,7 +74,7 @@ impl Pane {
         if title.is_some() || subtitle.is_some() {
             card = card.child(head);
         }
-        card.children(self.nodes(children, &format!("{key}.c"), window, cx))
+        card.children(self.nodes(children, &format!("{key}.c"), 0, window, cx))
     }
 
     pub(super) fn settings_section(
@@ -120,7 +120,7 @@ impl Pane {
                         first = false;
                     }
                 }
-                other => rest.extend(self.nodes(std::slice::from_ref(other), &format!("{key}.{index}"), window, cx)),
+                other => rest.extend(self.nodes(std::slice::from_ref(other), &format!("{key}.{index}"), 0, window, cx)),
             }
         }
         group = group.child(panel);

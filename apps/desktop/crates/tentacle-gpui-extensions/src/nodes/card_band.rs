@@ -43,8 +43,9 @@ pub(super) fn media_tone(tone: ViewTone) -> Rgba {
     }
 }
 
-/// Le bandeau de `band`, au pied d'un cadre découpé par `clip`.
-pub(super) fn band(band: &ViewBand, clip: CardClip) -> Div {
+/// Le bandeau de `band`, au pied d'un cadre découpé par `clip` ; `line` : son filet d'avancement, que l'affiche qui
+/// reprend ses couleurs dit déjà.
+pub(super) fn band(band: &ViewBand, clip: CardClip, line: bool) -> Div {
     let label = media_tone(band.tone);
     let share = filled_share(band.value);
     clip.bottom(px(BAND_HEIGHT))
@@ -58,25 +59,18 @@ pub(super) fn band(band: &ViewBand, clip: CardClip) -> Div {
         .line_height(px(11.0))
         .font_weight(WEIGHT_BOLD)
         // Le filet : la piste à 30 %, puis la part faite.
-        .child(
-            div()
-                .absolute()
-                .top_0()
-                .left_0()
-                .right_0()
-                .h(px(2.0))
-                .bg(label)
-                .opacity(0.3),
-        )
-        .child(
-            div()
-                .absolute()
-                .top_0()
-                .left_0()
-                .w(relative(share))
-                .h(px(2.0))
-                .bg(label),
-        )
+        .when(line, |band| {
+            let track = div().absolute().top_0().left_0().h(px(2.0)).bg(label);
+            band.child(track.right_0().opacity(0.3)).child(
+                div()
+                    .absolute()
+                    .top_0()
+                    .left_0()
+                    .w(relative(share))
+                    .h(px(2.0))
+                    .bg(label),
+            )
+        })
         // L'icône du bandeau (« ⏱ Demandé »), à la couleur de son libellé.
         .children(
             band.icon

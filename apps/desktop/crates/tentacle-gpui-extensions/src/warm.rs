@@ -34,7 +34,7 @@ pub struct Warm {
 
 pub(crate) fn init(cx: &mut App) {
     cx.on_action(|action: &Warm, cx| {
-        if let Some(address) = registry::address_of(&action.nav, cx) {
+        if let Some((address, _)) = registry::address_of(&action.nav, cx) {
             warm(address, cx);
         }
     });

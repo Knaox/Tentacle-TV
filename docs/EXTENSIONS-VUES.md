@@ -32,6 +32,36 @@ une app qui sait dessiner les vues ne le charge plus.
   10 s tant qu'une vue de l'extension est à l'écran ; la valeur change → toutes ses vues ouvertes se relisent.
 - `/api/plugins/active` rend ce bloc, lu et filtré, sous `views` (avec la capacité seulement).
 
+### Hors de ses pages : les emplacements et le compteur (additif, 24/12/2026)
+
+Une extension DÉCLARE les lieux de l'app où elle a quelque chose à dire ; l'app demande la vue et la pose là. Il faut un
+serveur qui lit ces champs (après la 1.52) : un serveur d'avant les retire du bloc `views`, une app ou une extension
+d'avant les ignorent — rien ne change pour eux.
+
+```json
+"views": {
+  "contract": 1,
+  "pages": [{ "nav": "/recettes", "view": "/views/hub", "badge": "/views/badge" }],
+  "slots": [
+    { "place": "home", "view": "/views/slot/home" },
+    { "place": "title", "view": "/views/slot/title" },
+    { "place": "search", "view": "/views/slot/search" }
+  ]
+}
+```
+
+| `place` | Où | Ce que la vue reçoit en plus |
+|---|---|---|
+| `home` | sur l'accueil, avec ses rangées | — |
+| `title` | sur la fiche d'un titre | `title` (« movie:603 », « tv:1399 »), `item` (son identifiant Jellyfin) |
+| `search` | sous les résultats d'une recherche | `q` |
+
+- Un emplacement par lieu (le premier gagne). La vue est un document ordinaire ; l'app n'en montre ni le `title`, ni
+  le `subtitle`, ni la `toolbar` : ce sont ses sections qui portent les titres.
+- **Rien à dire ? Répondez 404** (ou un corps vide) : l'emplacement ne prend aucune place, ni squelette ni erreur.
+- `badge` d'une page : une route bon marché, relue chaque minute, qui rend `{ "badge": { "label": "3" } }` ou
+  `{ "badge": null }` — le compteur au bout de sa ligne dans la navigation.
+
 ## 2. Une vue
 
 `GET /api/plugins/<id><view>?<état…>&lang=fr&client=web&tz=Europe%2FParis&screen=wide&contract=1&origin=…`,
@@ -95,6 +125,29 @@ l'utilisateur (un `call` abouti, un geste d'app sur un titre, « Actualiser ») 
 | `divider` | — |
 
 Six niveaux d'imbrication, 1 500 nœuds en tout (éléments des collections compris).
+
+### Les outils ajoutés le 24/12/2026 — tous FACULTATIFS
+
+Aucun n'est obligatoire et aucun ne remplace un champ d'avant : posés, une app récente s'en sert ; absents ou lus par une
+app d'avant, la vue est exactement celle d'hier. Un exemple entier, qui ne parle pas de films : la galerie
+(`apps/desktop/crates/tentacle-gpui-extensions/gallery/recettes.json`).
+
+| Champ | Sur | Ce que l'app en fait |
+|---|---|---|
+| `reveal` (0 à 1) | une ligne (`list`), une case (`grid`) | l'image **reprend ses couleurs** : grise à 0, entière à 1, un trait vif à la frontière. Avec un `progress` qui avance (`etaSec`, `at`), la couleur monte seule |
+| `look: "wall"` | `list` | la liste devient un **mur d'images** ; tout ce que la ligne sait faire reste (action, menu, sélection, détail). `"rows"` force les lignes. Absent : un mur si des affiches avancent |
+| `journey` | une ligne, un `header` | un **parcours** en ruban d'étapes : `{ "steps": [{ "label": "En route", "state": "current" }, …], "hint": "Arrive vers 21 h 40" }` (2 à 6 étapes ; états `done` `current` `todo` `error`) |
+| `logo` (image) | un `header`, une diapositive | le **logo** du titre à la place du titre écrit, réglé à sa surface et toujours lisible ; s'il manque ou tarde, le titre s'écrit |
+| `backdrop` (image) | un évènement de `calendar` | l'image 16:9 qu'une colonne de semaine montre |
+| `look: "chips"` | `filters` à sections titrées | une **puce par section**, son résumé dedans, qui s'ouvre sur ses champs ; « Effacer » les retire toutes |
+
+```json
+{ "kind": "list", "thumb": "poster", "look": "wall", "items": [
+  { "id": "7", "title": "Pain au levain", "image": "/photos/7.jpg", "reveal": 0.4,
+    "progress": { "value": 0.4, "etaSec": 5400, "at": 1798080000000 },
+    "journey": { "steps": [{ "label": "Pétri", "state": "done" }, { "label": "Lève", "state": "current" },
+                           { "label": "Cuit", "state": "todo" }], "hint": "Prêt vers 18 h" } } ] }
+```
 
 - **Ligne** (`list`) : `id`, `title`, `subtitle`, `text` (une phrase en paragraphes, 600 : où en est la demande), `image`, `icon`, `badges` (4), `meta` (6), `logos` (6),
   `progress`, `subject`, `open`, `primary` (l'action en tête), `actions` (6, le menu « ⋯ »), `controls` (4 champs
@@ -187,7 +240,7 @@ les apps dessineront.
 |---|---|---|
 | Mobile | `apps/mobile/src/extensionViews/` — l'écran `/plugin/<id>` ET l'onglet Extensions | la WebView d'avant, inchangée |
 | Web et bureau (Dioxus) | `ui/crates/tentacle-screens-extensions/` (`ExtensionScreen`, `ExtensionNavPage`) | rien : ni iframe ni webview |
-| Bureau (GPUI) | `apps/desktop/crates/tentacle-gpui-extensions/` — la route de chaque page, la prise `extension.page` du kit (la page montée dans un cadre hôte), les feuilles sur la modale du kit | rien : ni webview ni bundle |
+| Bureau (GPUI) | `apps/desktop/crates/tentacle-gpui-extensions/` — la route de chaque page, la prise `extension.page` du kit (la page montée dans un cadre hôte), les feuilles sur la modale du kit, l'emplacement `extension.slot` (`kit::view_slot`) | rien : ni webview ni bundle |
 | TV | aucune page d'extension (les contrats `titles` suffisent) | — |
 
 Le MOTEUR (`core/crates/tentacle-core/src/extensions/pages/`) fait tout le reste pour chacune : il dit les pages
@@ -196,6 +249,19 @@ l'appareil), surveille une vue (`viewWatch` → `viewUpdated`), envoie un geste 
 (`viewMore`), résout un titre (`viewTitle`) et pose les marques du compte (`viewMark`, `viewScore`, `viewRate`), rend
 affichables les images servies par l'extension (`viewImages` : adresse absolue et jeton du compte, pour un hôte qui ne
 joint ni cookie ni en-tête à une image). Une app ne fabrique jamais une adresse d'extension.
+
+### Ce que le bureau fait d'une page, sans qu'on le lui demande (« Mue », 24/12/2026)
+
+- **Elle est une page de l'app** : son nom en géant, le même bouton de retour (une vue empilée par `as: "page"` est une
+  vraie adresse), sa hauteur, son onglet, ses filtres et ses pages déjà lues rendus quand on y revient.
+- **Une scène** quand la vue s'ouvre sur un `carousel`, ou sur un `header` à `backdrop` sans `eyebrow` (après la barre
+  d'onglets accrochée, si elle en a une) : l'image d'un bord à l'autre, le titre géant, les autres diapositives en
+  vignettes. Ailleurs, le même nœud est une bannière.
+- **Les couleurs** : la page prend celles de l'image mise en avant (la scène, ce qui arrive en premier, la prochaine
+  sortie d'un calendrier) ; une carte, celles de son image.
+- **Le calendrier** : `month` est un mur d'affiches (un jour chargé s'ouvre sous sa semaine), `week` des colonnes,
+  `agenda` un fil des jours. L'app situe le mois sur `value` : écrivez « AAAA-MM » ou « AAAA-MM-JJ ».
+- La recherche posée juste avant la barre d'onglets accrochée monte à droite du nom de la page ; ⌘K y mène.
 
 Le bureau montre les pages qu'une extension déclare pour `desktop` OU pour `web` (il est l'héritier du client web dans
 sa coquille), et la page d'administration de chaque extension.

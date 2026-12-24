@@ -5,10 +5,10 @@
  * Pendant Rust : `extensions/views/block.rs`.
  */
 
-import type { ViewNode, ViewCalendarMode, ViewColumn, ViewFilterSection, ViewRow, ViewStepState, ViewCell } from "./viewContractNodes";
+import type { ViewNode, ViewCalendarMode, ViewColumn, ViewFilterSection, ViewRow, ViewCell } from "./viewContractNodes";
 import { readAction, readActions } from "./viewActions";
 import { FILTER_KINDS, LINE_KINDS, readField, readFieldsAll } from "./viewFields";
-import { readCalendarEvent, readEmpty, readItems, readSlide, readTotal } from "./viewItems";
+import { readCalendarEvent, readEmpty, readItems, readSlide, readTotal, STEP_STATES } from "./viewItems";
 import type { ViewReadContext } from "./viewMedia";
 import {
   isRecord, readAlign, readBadge, readEnum, readId, readKey, readLine, readList, readParagraphs, readTone,
@@ -18,7 +18,6 @@ type Json = Record<string, unknown>;
 type ReadChildren = (raw: unknown) => ViewNode[];
 
 const MODES: readonly ViewCalendarMode[] = ["month", "week", "agenda"];
-const STEP_STATES: readonly ViewStepState[] = ["done", "current", "todo", "error"];
 const PERIOD = /^[0-9A-Za-z_:-]{1,20}$/;
 const period = (value: unknown): string | null => (typeof value === "string" && PERIOD.test(value) ? value : null);
 
@@ -61,7 +60,11 @@ export function readFilters(v: Json, context: ViewReadContext): ViewNode | null 
     return { title: readLine(raw.title, 60), summary: readLine(raw.summary, 80), collapsed: raw.collapsed === true, fields };
   });
   if (sections.length === 0) return null;
-  return { kind: "filters", sections, resultCount: readTotal(v.resultCount), live: v.live !== false, align: readAlign(v.align) };
+  return {
+    kind: "filters", sections, resultCount: readTotal(v.resultCount), live: v.live !== false, align: readAlign(v.align),
+    // Additif (24/12) : absent du fil tant qu'il n'est pas posé.
+    ...(v.look === "panel" || v.look === "chips" ? { look: v.look } : {}),
+  };
 }
 
 function readColumn(value: unknown): ViewColumn | null {

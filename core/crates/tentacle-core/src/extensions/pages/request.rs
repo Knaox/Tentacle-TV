@@ -182,6 +182,17 @@ pub async fn read_view(
     Ok(view)
 }
 
+/// Lit une route de l'extension telle quelle (le compteur d'une ligne de navigation), sous la même borne qu'une vue.
+pub async fn read_route(context: &CoreContext, plugin_id: &str, path: &str, lang: &str) -> Result<Value, Refusal> {
+    let params = BTreeMap::from([("lang".to_owned(), lang.to_owned())]);
+    let url = view_request_url(plugin_id, path, &params).ok_or(Refusal("view_out_of_bounds"))?;
+    let response = send(context, plugin_id, HttpMethod::Get, &url, None).await?;
+    if !response.is_success() {
+        return Err(refusal_of(&response));
+    }
+    response.json().ok_or(Refusal("view_invalid"))
+}
+
 /// Le corps d'un geste : son corps fixe, puis les valeurs saisies (clés sûres), puis les éléments choisis.
 fn call_body(
     body: &BTreeMap<String, ViewValue>,
