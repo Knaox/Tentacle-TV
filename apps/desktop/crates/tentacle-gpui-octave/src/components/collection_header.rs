@@ -31,8 +31,9 @@ pub struct Header {
     pub color_from: Option<String>,
     /// Une description (playlist) : deux lignes au plus.
     pub description: Option<String>,
-    /// Les gestes après « Aléatoire » (« Garder »…).
-    pub extra: Option<AnyElement>,
+    /// Les gestes après « Aléatoire » (« Garder »…), un par un : trop étroit, c'est le dernier qui passe dessous,
+    /// pas tout le groupe.
+    pub extra: Vec<AnyElement>,
 }
 
 pub fn collection_header(
@@ -214,7 +215,7 @@ fn art(header: &Header, custom: Option<AnyElement>, side: Pixels, cx: &mut App) 
 /// « Tout lire », « Aléatoire », les gestes de la page ; `aside` : ce qui se lit au bout (un artiste).
 fn gestures(
     can_play: bool,
-    extra: Option<AnyElement>,
+    extra: Vec<AnyElement>,
     aside: Option<AnyElement>,
     on_play: impl Fn(&mut App) + 'static,
     on_shuffle: impl Fn(&mut App) + 'static,

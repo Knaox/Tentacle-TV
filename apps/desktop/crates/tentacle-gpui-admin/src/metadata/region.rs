@@ -6,9 +6,7 @@ use gpui::{
     prelude::FluentBuilder, px,
 };
 use tentacle_client::{AdminMetadataPage, admin_filter_countries};
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, SearchField, dropdown};
-use tentacle_gpui_kit::glass::{self, GlassSpec};
-use tentacle_gpui_kit::paint::frost::Grade;
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, SearchField, dropdown, menu};
 use tentacle_gpui_kit::{Icon, icon, t, theme};
 
 use super::MetadataPage;
@@ -96,24 +94,21 @@ impl MetadataPage {
         let open = self.picker_open;
         let trigger = div()
             .id("region-picker")
-            .h(px(40.0))
-            .px(px(14.0))
+            .h(px(50.0))
+            .px(px(16.0))
             .flex()
             .items_center()
             .gap(px(12.0))
-            .rounded(theme::RADIUS_MD)
-            .bg(p.fill_subtle)
-            .border_1()
-            .border_color(p.border_subtle)
+            .rounded(px(14.0))
+            .bg(p.fill_medium)
             .cursor_pointer()
-            .hover(|style| style.bg(theme::palette().fill_soft))
             .child(super::flags::flag(draft))
             .child(
                 div()
                     .min_w_0()
                     .flex_1()
                     .truncate()
-                    .text_size(px(14.0))
+                    .text_size(px(16.0))
                     .text_color(p.text_primary)
                     .child(name.unwrap_or_else(|| draft.to_owned())),
             )
@@ -153,14 +148,14 @@ impl MetadataPage {
                     .flex()
                     .items_center()
                     .gap(px(12.0))
-                    .px(px(12.0))
-                    .py(px(8.0))
-                    .text_size(px(14.0))
+                    .min_h(px(38.0))
+                    .px(px(10.0))
+                    .rounded(theme::RADIUS_MD)
+                    .text_size(px(15.0))
+                    .font_weight(FontWeight::MEDIUM)
                     .cursor_pointer()
-                    .hover(|style| style.bg(theme::palette().fill_soft))
-                    .when(selected, |row| {
-                        row.font_weight(FontWeight::MEDIUM).text_color(p.text_primary)
-                    })
+                    .hover(|style| style.bg(theme::palette().fill_subtle))
+                    .when(selected, |row| row.text_color(p.text_primary))
                     .when(!selected, |row| row.text_color(p.text_secondary))
                     .child(super::flags::flag(&code))
                     .child(div().min_w_0().flex_1().truncate().child(option.name.clone()))
@@ -186,19 +181,9 @@ impl MetadataPage {
                     })),
             );
         }
-        // Verre allumé : le verre des menus (`lg-menu lg-menu-list`, rayon 16) ; coupé, l'habit.
-        let list = glass::surface("region-picker-glass", GlassSpec::surface().radius(16.0))
+        let list = menu()
             .w(px(LIST_WIDTH))
-            .overflow_hidden()
-            .plate(theme::RADIUS_XL, Grade::Deep)
-            .shadow(theme::shadow_dropdown())
-            .child(
-                div()
-                    .p(px(8.0))
-                    .border_b_1()
-                    .border_color(p.border_subtle)
-                    .child(SearchField::new(&self.query)),
-            )
+            .child(div().pb(px(6.0)).child(SearchField::new(&self.query)))
             .child(rows)
             .when(filtered.is_empty(), |list| {
                 list.child(
@@ -215,11 +200,10 @@ impl MetadataPage {
             .when(data.covered, |list| {
                 list.child(
                     div()
-                        .border_t_1()
-                        .border_color(p.border_subtle)
-                        .px(px(12.0))
-                        .py(px(8.0))
-                        .text_size(px(12.0))
+                        .px(px(10.0))
+                        .pt(px(8.0))
+                        .pb(px(4.0))
+                        .text_size(px(13.0))
                         .text_color(p.text_tertiary)
                         .child(t!("adminMetadata:regionCoveredOnly")),
                 )

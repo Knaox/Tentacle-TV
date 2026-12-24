@@ -96,7 +96,7 @@ impl Render for PlaylistsView {
                 } else {
                     (t!("musicOffline:view.empty"), t!("musicOffline:view.emptyHint"))
                 };
-                empty(Some(Icon::Playlist), title, Some(hint), actions).into_any_element()
+                empty(title, Some(hint), actions).into_any_element()
             }
             Loadable::Ready(list) => {
                 let items: Vec<CardItem> = list.iter().cloned().map(CardItem::Playlist).collect();

@@ -12,7 +12,7 @@ use gpui::{
 };
 use serde_json::{Value, json};
 use tentacle_client::{FamilyAnswer, FamilyIntent, FamilyServerAnswer, FamilyServerIntent};
-use tentacle_gpui_kit::components::{Button, ButtonVariant, modal, toast};
+use tentacle_gpui_kit::components::{Button, ButtonVariant, CheckRow, modal, toast};
 use tentacle_gpui_kit::{engine, t, theme};
 
 use super::dialog::{PAD, dialog_text, dialog_title};
@@ -157,21 +157,8 @@ impl Render for LibrariesDialog {
                     let on = self.draft.as_ref().is_none_or(|draft| draft.contains(id));
                     let key = id.clone();
                     rows = rows.child(
-                        div()
-                            .id(SharedString::from(format!("family.libraries.{id}")))
-                            .flex()
-                            .items_center()
-                            .gap(px(12.0))
-                            .px(px(8.0))
-                            .py(px(6.0))
-                            .rounded(theme::RADIUS_MD)
-                            .text_size(px(15.0))
-                            .line_height(px(22.0))
-                            .text_color(p.text_primary)
-                            .when(all, |row| row.opacity(0.6))
-                            .when(!all, |row| row.cursor_pointer().hover(|s| s.bg(p.fill_subtle)))
-                            .child(super::check_box::check(on, !all))
-                            .child(label.clone())
+                        CheckRow::new(SharedString::from(format!("family.libraries.{id}")), label.clone(), on)
+                            .disabled(all)
                             .on_click(cx.listener(move |dialog, _, _, cx| {
                                 if let Some(draft) = &mut dialog.draft {
                                     match draft.iter().position(|entry| *entry == key) {
@@ -187,34 +174,11 @@ impl Render for LibrariesDialog {
                 }
                 let empty = self.draft.as_ref().is_some_and(Vec::is_empty);
                 div()
+                    // Les cases s'alignent sur les mots de la fenêtre, pas sur la marge de leur survol.
+                    .mx(px(-10.0))
                     .child(
-                        div()
-                            .id("family.libraries.all")
-                            .flex()
-                            .items_start()
-                            .gap(px(12.0))
-                            .px(px(8.0))
-                            .py(px(8.0))
-                            .rounded(theme::RADIUS_MD)
-                            .cursor_pointer()
-                            .hover(|s| s.bg(p.fill_subtle))
-                            .child(div().mt(px(2.0)).child(super::check_box::check(all, true)))
-                            .child(
-                                div()
-                                    .child(
-                                        div()
-                                            .text_size(px(14.0))
-                                            .font_weight(theme::WEIGHT_SEMIBOLD)
-                                            .text_color(p.text_primary)
-                                            .child(t!("familyWeb:libraries.all")),
-                                    )
-                                    .child(
-                                        div()
-                                            .text_size(px(14.0))
-                                            .text_color(p.text_tertiary)
-                                            .child(t!("familyWeb:libraries.allHint")),
-                                    ),
-                            )
+                        CheckRow::new("family.libraries.all", t!("familyWeb:libraries.all"), all)
+                            .hint(t!("familyWeb:libraries.allHint"))
                             .on_click(cx.listener(move |dialog, _, _, cx| {
                                 dialog.draft = if dialog.draft.is_none() {
                                     Some(ids.clone())
@@ -228,6 +192,7 @@ impl Render for LibrariesDialog {
                     .children(empty.then(|| {
                         div()
                             .pt(px(8.0))
+                            .px(px(10.0))
                             .text_size(px(14.0))
                             .text_color(p.status_error_fg)
                             .child(t!("familyWeb:libraries.atLeastOne"))

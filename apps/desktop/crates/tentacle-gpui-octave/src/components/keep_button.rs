@@ -124,7 +124,7 @@ pub fn keep_button(subject: KeepSubject, cx: &mut App) -> Option<AnyElement> {
             let tip = format!(
                 "{} · {}",
                 t!("musicOffline:progress", done = done, total = total),
-                t!("musicOffline:progressOpen")
+                t!("mueOctave:seeDownloads")
             );
             let fraction = summary["fraction"].as_f64().unwrap_or(0.0) as f32;
             Some(
@@ -138,11 +138,7 @@ pub fn keep_button(subject: KeepSubject, cx: &mut App) -> Option<AnyElement> {
         phase => {
             let failed = phase == "failed";
             let ink = if failed { p.status_error_fg } else { p.status_success_fg };
-            let tip = label(if failed {
-                "musicOffline:failed"
-            } else {
-                "musicOffline:kept"
-            });
+            let tip = label(if failed { "musicOffline:failed" } else { "mue:kept.copy" });
             let button = round(id)
                 .tooltip(components::tip(tip))
                 .child(icon(Icon::DownloadSimpleFill, px(20.0), ink))
@@ -150,9 +146,11 @@ pub fn keep_button(subject: KeepSubject, cx: &mut App) -> Option<AnyElement> {
                     let key = whole_key.clone();
                     move |_, _, cx| super::keep_menu::toggle(&key, cx)
                 });
-            let menu = super::keep_menu::is_open(&whole_key, cx)
-                .then(|| super::keep_menu::menu(&subject, &told, collection(), failed && keepable));
-            Some(div().relative().child(button).children(menu).into_any_element())
+            Some(if super::keep_menu::is_open(&whole_key, cx) {
+                super::keep_menu::menu(&subject, &told, collection(), failed && keepable, button)
+            } else {
+                button.into_any_element()
+            })
         }
     }
 }

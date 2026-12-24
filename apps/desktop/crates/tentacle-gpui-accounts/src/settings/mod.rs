@@ -5,7 +5,6 @@ mod appearance;
 mod before_end;
 mod before_end_fields;
 mod catalog;
-mod check_box;
 mod controls;
 mod device_actions;
 mod device_rows;

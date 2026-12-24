@@ -107,7 +107,7 @@ impl Render for LikedView {
             let rows: Rows = all.iter().map(|track| list_view::row(track, None)).collect();
             self.rows = (all.clone(), rows.into());
         }
-        let (tracks, bar, waiting) = match arrange(KEY, &self.rows.1, false, search, window, cx) {
+        let (tracks, bar, waiting) = match arrange(KEY, &self.rows.1, false, search, None, cx) {
             Arranged::Natural => (all.clone(), None, false),
             Arranged::Waiting => (Rc::default(), None, !all.is_empty()),
             Arranged::Ready { order, bar, .. } => (
@@ -150,7 +150,6 @@ impl Render for LikedView {
                     .into_any_element()
             }
             Loadable::Ready(list) if list.is_empty() => crate::components::empty::empty(
-                Some(tentacle_gpui_kit::icons::Icon::Heart),
                 t!("music:views.likedEmptyTitle"),
                 Some(t!("music:liked.empty")),
                 vec![crate::components::empty::EmptyAction::find_music()],

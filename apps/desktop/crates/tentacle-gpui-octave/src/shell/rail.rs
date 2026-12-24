@@ -76,7 +76,7 @@ pub fn publish(playlists: &[Playlist], cx: &mut App) {
         })
         .collect();
     if kept {
-        let label = t!("music:nav.offline");
+        let label = t!("mueOctave:downloaded");
         entries.push(ColumnEntry::new(
             "octave-nav-device",
             label,

@@ -191,16 +191,7 @@ impl Render for AlbumView {
                 .then(|| crate::components::shelf_heart::shelf_heart("albums", album.jellyfin_id.as_deref(), cx))
                 .flatten();
             let add_all = crate::components::add_all::add_all_button(&format!("octave-album-{}", self.id), &tracks);
-            (heart.is_some() || keep.is_some() || add_all.is_some()).then(|| {
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(10.0))
-                    .children(heart)
-                    .children(keep)
-                    .children(add_all)
-                    .into_any_element()
-            })
+            [heart, keep, add_all].into_iter().flatten().collect()
         });
         let header = collection_header(
             Header {

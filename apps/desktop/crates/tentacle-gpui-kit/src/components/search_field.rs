@@ -24,6 +24,8 @@ pub struct SearchField {
     look: Option<FieldLook>,
     /// Le GRAND champ d'un hub : 58 au lieu de 44.
     large: bool,
+    /// Dans une rangée de puces : 36, comme elles.
+    small: bool,
     /// ⌘K vient ici plutôt qu'à la recherche globale, sur la page qui l'affiche (`page_search`).
     hotkey: bool,
 }
@@ -36,6 +38,7 @@ impl SearchField {
             busy: false,
             look: None,
             large: false,
+            small: false,
             hotkey: false,
         }
     }
@@ -43,6 +46,12 @@ impl SearchField {
     /// Le grand champ d'un hub (58 de haut, texte 17).
     pub fn large(mut self) -> Self {
         self.large = true;
+        self
+    }
+
+    /// Le champ d'une rangée de puces (36 de haut, texte 14).
+    pub fn small(mut self) -> Self {
+        self.small = true;
         self
     }
 
@@ -105,7 +114,7 @@ impl RenderOnce for SearchField {
             let status = div()
                 .flex()
                 .flex_none()
-                .h(px(32.0))
+                .h(px(28.0))
                 .items_center()
                 .px(px(4.0))
                 .text_size(px(12.0))
@@ -128,18 +137,23 @@ impl RenderOnce for SearchField {
                 .on_click(move |_, window, cx| clear(&clear_state, window, cx))
         });
         let escape_state = self.state.clone();
+        let (height, gap, inset, size, glyph) = match (self.large, self.small) {
+            (true, _) => (58.0, 12.0, 20.0, 17.0, 21.0),
+            (_, true) => (36.0, 8.0, 14.0, 14.0, 16.0),
+            _ => (44.0, 8.0, 16.0, 15.0, 17.0),
+        };
         div()
             .w_full()
-            .h(px(if self.large { 58.0 } else { 44.0 }))
+            .h(px(height))
             .flex()
             .items_center()
-            .gap(px(if self.large { 12.0 } else { 8.0 }))
-            .pl(px(if self.large { 20.0 } else { 16.0 }))
+            .gap(px(gap))
+            .pl(px(inset))
             .pr(px(4.0))
             .rounded(theme::RADIUS_PILL)
             .bg(look.fill)
             .shadow(shadows)
-            .text_size(px(if self.large { 17.0 } else { 15.0 }))
+            .text_size(px(size))
             .text_color(look.ink)
             .on_key_down(move |event: &KeyDownEvent, window, cx| {
                 if event.keystroke.key != "escape" {
@@ -152,13 +166,8 @@ impl RenderOnce for SearchField {
                     clear(&escape_state, window, cx);
                 }
             })
-            .child(icon(Icon::MagnifyingGlass, px(if self.large { 21.0 } else { 17.0 }), glass).flex_none())
-            .child(super::input_tip::input_slot(
-                &self.state,
-                px(if self.large { 17.0 } else { 15.0 }),
-                window,
-                cx,
-            ))
+            .child(icon(Icon::MagnifyingGlass, px(glyph), glass).flex_none())
+            .child(super::input_tip::input_slot(&self.state, px(size), window, cx))
             .children(status)
             .children(clear_button)
             // VIDE, un champ qui réclame ⌘K le dit (`<kbd>` de la recherche d'un hub : bordé, 11, quaternaire).

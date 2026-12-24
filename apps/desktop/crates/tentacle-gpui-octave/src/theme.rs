@@ -16,7 +16,6 @@ pub struct OcPalette {
     pub ink_menu: Rgba,
     pub hover: Rgba,
     pub selected: Rgba,
-    pub line: Rgba,
     pub accent: Rgba,
     pub accent_soft: Rgba,
 }
@@ -29,7 +28,6 @@ pub fn palette() -> OcPalette {
         ink_menu: base.surface_dropdown,
         hover: base.fill_subtle,
         selected: base.fill_soft,
-        line: base.border_subtle,
         accent: base.accent,
         accent_soft: base.accent_soft,
     }

@@ -104,7 +104,7 @@ pub fn format_badge(format: &AudioFormat, only_icon: bool, accent: Rgba) -> Opti
     Some(
         chip.gap(px(6.0))
             .px_2()
-            .text_size(px(11.0))
+            .text_size(px(12.0))
             .font_weight(theme::WEIGHT_SEMIBOLD)
             .text_color(p.text_secondary)
             .tooltip(components::tip(full))
@@ -139,7 +139,7 @@ pub fn full_badge(format: &AudioFormat) -> Option<AnyElement> {
             .rounded(theme::RADIUS_SM)
             .bg(p.fill_soft)
             .px_2()
-            .text_size(px(11.0))
+            .text_size(px(12.0))
             .font_weight(theme::WEIGHT_SEMIBOLD)
             .text_color(p.text_secondary)
             .children(quality.map(|quality| div().text_color(oc.accent).child(quality)))

@@ -8,7 +8,7 @@ use gpui::{Context, IntoElement, Render, SharedString, Window, div, prelude::*};
 use tentacle_gpui_kit::engine::{Loadable, QueryKey, Refused, Resource};
 use tentacle_gpui_kit::{components, engine, t};
 
-use crate::components::collection_header::{Header, collection_header};
+use crate::components::collection_header::{Header, art_side, collection_header};
 use crate::components::count_and_duration;
 use crate::components::list_arrange::{Arranged, ListSearch, arrange, no_match};
 use crate::components::scene::{after, on_stage, plain};
@@ -112,7 +112,12 @@ impl Render for PlaylistView {
         // AFFICHÉ, le compte et la durée de la tête, la liste entière.
         let search = self.search.get_or_insert_with(|| ListSearch::new(&context, window, cx));
         let whole = self.memo.whole(&detail);
-        let arranged = arrange(&context, &whole.rows, detail.playlist.shared(), search, window, cx);
+        // « Enrichir » agit sur la LISTE : il vit avec ses outils, pas parmi les gestes de la tête. Sans outils (un
+        // serveur qui ne range pas les listes, une playlist vide), il a sa ligne.
+        let enrich = crate::components::enrich_toggle::enrich_toggle(&self.id, cx);
+        let ranged = crate::data::list_view::capable(cx) && !whole.tracks.is_empty();
+        let (tools, alone) = if ranged { (enrich, None) } else { (None, enrich) };
+        let arranged = arrange(&context, &whole.rows, detail.playlist.shared(), search, tools, cx);
         let (told, bar, can_drag) = match arranged {
             Arranged::Natural => (None, None, true),
             Arranged::Waiting => {
@@ -149,6 +154,9 @@ impl Render for PlaylistView {
                 cx,
             )
         });
+        // Les six gestes de la tête tiennent sur une rangée : à l'étroit, « Partager » devient un rond.
+        let room = crate::components::scene::content_width(window, cx) - f32::from(art_side(true, window));
+        let compact = room < 610.0;
         let extra = on_stage(|| {
             // Hors ligne, rien ne s'écrit (`modeScope`) : ni cœur, ni import, ni menu de la playlist.
             let writes = crate::data::scope::current(cx).writes;
@@ -162,28 +170,19 @@ impl Render for PlaylistView {
                 })
                 .flatten();
             let share = writes
-                .then(|| crate::components::collection_float::share_button(&detail.playlist, cx))
+                .then(|| crate::components::collection_float::share_button(&detail.playlist, compact, cx))
                 .flatten();
-            // Un album : à la fin de CETTE playlist (`ImportIntoButton`).
-            let import = writes
-                .then(|| super::import_entry::into_button(&detail.playlist))
-                .flatten();
-            let add_all = crate::components::add_all::add_all_button(&format!("octave-playlist-{}", self.id), total);
-            let menu = writes
-                .then(|| crate::components::collection_menu::playlist_menu(&detail.playlist, cx))
-                .flatten();
-            div()
-                .flex()
-                .items_center()
-                .gap(gpui::px(10.0))
-                .children(share)
-                .children(heart)
-                .children(crate::components::enrich_toggle::enrich_toggle(&self.id, cx))
-                .children(keep)
-                .children(import)
-                .children(add_all)
-                .children(menu)
-                .into_any_element()
+            // Rares, ces deux gestes se lisent en toutes lettres dans « … », plutôt qu'en deux ronds de plus.
+            let more = crate::components::add_all::add_all_line(total)
+                .into_iter()
+                .chain(
+                    writes
+                        .then(|| super::import_entry::into_line(&detail.playlist))
+                        .flatten(),
+                )
+                .collect();
+            let menu = crate::components::collection_menu::playlist_menu(&detail.playlist, writes, more, cx);
+            [share, heart, keep, menu].into_iter().flatten().collect()
         });
         let header = collection_header(
             Header {
@@ -212,7 +211,7 @@ impl Render for PlaylistView {
                 mosaic: detail.playlist.cover_urls(),
                 color_from: whole.tracks.iter().find_map(|track| track.artwork_url.clone()),
                 description: detail.playlist.description.clone(),
-                extra: Some(extra),
+                extra,
             },
             move |cx| actions::play_list(&play, 0, Some(play_context.clone()), cx),
             move |cx| actions::play_shuffled(&shuffle, shuffle_context.clone(), cx),
@@ -222,7 +221,6 @@ impl Render for PlaylistView {
         let body = if total.is_empty() {
             // Rien encore : chercher de la musique, ou y importer un album (`ImportIntoButton variant="pill"`).
             crate::components::empty::empty(
-                Some(tentacle_gpui_kit::icons::Icon::Playlist),
                 t!("music:playlist.empty"),
                 detail.playlist.editable.then(|| t!("music:views.playlistEmptyHint")),
                 [crate::components::empty::EmptyAction::find_music()]
@@ -266,7 +264,12 @@ impl Render for PlaylistView {
         div()
             .pb_10()
             .child(header)
-            .child(after().children(bar.filter(|_| !total.is_empty())).child(body))
+            .child(
+                after()
+                    .children(alone.map(|tools| div().pb(gpui::px(18.0)).flex().child(tools)))
+                    .children(bar.filter(|_| !total.is_empty()))
+                    .child(body),
+            )
             .into_any_element()
     }
 }

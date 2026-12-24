@@ -4,7 +4,7 @@
 //! choisie, le fond de survol et la coche. « Vos imports » (les sorties d'une extension) n'est pas porté.
 
 use gpui::{AnyElement, Context, SharedString, div, prelude::*, px};
-use tentacle_gpui_kit::components::{Button, ButtonVariant, SearchField, modal};
+use tentacle_gpui_kit::components::{Button, ButtonVariant, SearchField, cap, modal};
 use tentacle_gpui_kit::icons::{Icon, icon};
 use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{engine, t};
@@ -157,14 +157,7 @@ impl ImportPlaylist {
                 .flex_col()
                 .gap_1()
                 .when(!searching && !rows.is_empty(), |list| {
-                    list.child(
-                        div()
-                            .px_2()
-                            .pb_1()
-                            .text_xs()
-                            .text_color(p.text_tertiary)
-                            .child(t!("musicImport:albumRecent").to_uppercase()),
-                    )
+                    list.child(cap(t!("musicImport:albumRecent")).px_2().pb_1())
                 })
                 .children(rows)
                 .when(none, |list| {

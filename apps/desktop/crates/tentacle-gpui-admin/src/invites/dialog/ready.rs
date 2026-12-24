@@ -6,58 +6,25 @@ impl NewInvite {
     pub(super) fn ready(&mut self, invite: &AdminInviteCreated, cx: &mut Context<Self>) -> Div {
         let p = theme::palette();
         let url = invite.url.clone();
+        let copy = cx.listener(move |dialog, _: &gpui::ClickEvent, _, cx| {
+            cx.write_to_clipboard(ClipboardItem::new_string(url.clone()));
+            dialog.copied = true;
+            cx.notify();
+        });
         div()
-            .child(header(t!("adminInvites:readyTitle"), t!("adminInvites:readySubtitle")))
+            .p(dialog::PAD)
+            .child(dialog::head(
+                t!("adminInvites:readyTitle"),
+                Some(t!("adminInvites:readySubtitle").into()),
+                WIDTH,
+            ))
             .child(
                 div()
-                    .px(px(24.0))
-                    .pb(px(24.0))
-                    .pt(px(20.0))
+                    .mt(px(20.0))
                     .flex()
                     .flex_col()
                     .gap(px(16.0))
-                    .child(
-                        div().child(label(t!("adminInvites:linkLabel"))).child(
-                            div()
-                                .flex()
-                                .items_center()
-                                .gap(px(8.0))
-                                .child(
-                                    div()
-                                        .min_w_0()
-                                        .flex_1()
-                                        .rounded(theme::RADIUS_MD)
-                                        .bg(p.fill_subtle)
-                                        .border_1()
-                                        .border_color(p.border_subtle)
-                                        .px(px(12.0))
-                                        .py(px(10.0))
-                                        .font_family(tentacle_gpui_kit::theme::FONT_MONO)
-                                        .text_size(px(14.0))
-                                        .text_color(p.text_primary)
-                                        .child(invite.url.clone()),
-                                )
-                                .child(
-                                    Button::new(
-                                        "invite-ready-copy",
-                                        if self.copied {
-                                            t!("adminInvites:copied")
-                                        } else {
-                                            t!("adminInvites:copyLink")
-                                        },
-                                    )
-                                    .variant(ButtonVariant::Solid)
-                                    .icon(if self.copied { Icon::Check } else { Icon::Copy })
-                                    .on_click(cx.listener(
-                                        move |dialog, _, _, cx| {
-                                            cx.write_to_clipboard(ClipboardItem::new_string(url.clone()));
-                                            dialog.copied = true;
-                                            cx.notify();
-                                        },
-                                    )),
-                                ),
-                        ),
-                    )
+                    .child(link_field("invite-ready", invite.url.clone(), self.copied, copy))
                     .children(invite.deadline.clone().map(|date| {
                         div().text_size(px(14.0)).text_color(p.text_tertiary).child(t!(
                             "adminInvites:summary",
@@ -84,7 +51,7 @@ impl NewInvite {
                         )
                     })
                     .child(
-                        div().flex().justify_end().child(
+                        dialog::foot().mt_0().child(
                             Button::new("invite-done", t!("adminInvites:done"))
                                 .variant(ButtonVariant::Soft)
                                 .on_click(|_, _, cx| modal::close(cx)),

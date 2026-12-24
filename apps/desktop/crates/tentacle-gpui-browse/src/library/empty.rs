@@ -4,108 +4,47 @@
 //! la clé (« Réinitialiser ») ; réellement VIDE mène aux bibliothèques.
 //!
 //! Écart : la correction du moteur (« Essayer … », `SearchSuggestions`) n'est pas proposée.
-use gpui::{AnyElement, Context, Div, div, prelude::*, px};
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, TitleSize, title};
-use tentacle_gpui_kit::theme;
-use tentacle_gpui_kit::{Icon, bench, i18n, icon, route};
+use gpui::{AnyElement, Context, prelude::*};
+use tentacle_gpui_kit::components::{Button, ButtonVariant, empty_part};
+use tentacle_gpui_kit::{Icon, bench, i18n, route};
 
 use super::LibraryPage;
-
-/// `EmptyFrame` : la pastille d'icône à l'encre de carte (64, icône 28), puis le reste, centré.
-fn frame(which: Icon) -> Div {
-    let p = theme::palette();
-    div()
-        .flex()
-        .flex_col()
-        .items_center()
-        .gap(px(20.0))
-        .py(px(80.0))
-        .text_center()
-        .children(bench::probe("library.empty"))
-        .child(
-            div()
-                .size(px(64.0))
-                .flex()
-                .items_center()
-                .justify_center()
-                .rounded_full()
-                .bg(p.surface_2)
-                .shadow(theme::box_shadow(theme::shadows().shadow_edge))
-                .child(icon(which, px(28.0), p.text_tertiary)),
-        )
-}
 
 impl LibraryPage {
     /// L'état vide de la grille ; `name` : la bibliothèque (« Films »).
     pub(super) fn empty(&self, name: &str, cx: &mut Context<Self>) -> AnyElement {
-        let p = theme::palette();
         let query = self.state.search.trim().to_owned();
-        if !query.is_empty() {
+        let said = if !query.is_empty() {
             let everywhere = query.clone();
-            return frame(Icon::MagnifyingGlassMinus)
-                .child(
-                    div()
-                        .max_w(px(448.0))
-                        .text_size(px(16.0))
-                        .line_height(px(24.0))
-                        .text_color(p.text_secondary)
-                        .child(i18n::tr_with(
-                            "common:noResultsFor",
-                            &[("query", query), ("name", name.to_owned())],
-                        )),
-                )
-                .child(
-                    Button::new("library.empty.everywhere", i18n::tr("common:searchEverywhere"))
-                        .icon(Icon::MagnifyingGlass)
-                        .variant(ButtonVariant::Solid)
-                        .on_click(move |_, window, cx| crate::search::palette::open_with(&everywhere, window, cx)),
-                )
-                .child(
-                    Button::new("library.empty.reset", i18n::tr("common:resetSearchAndFilters"))
-                        .variant(ButtonVariant::Ghost)
-                        .size(ButtonSize::Small)
-                        .on_click(cx.listener(|page, _, window, cx| page.reset_all(window, cx))),
-                )
-                .into_any_element();
-        }
-        let filtered = self.narrowed();
-        let (which, heading, hint) = if filtered {
-            (Icon::FunnelX, "library:emptyFilteredTitle", "library:emptyFilteredHint")
-        } else {
-            (Icon::FilmSlate, "library:emptyTitle", "library:emptyHint")
-        };
-        let action = if filtered {
-            Button::new("library.empty.reset", i18n::tr("common:resetFilters"))
+            let search = Button::new("library.empty.everywhere", i18n::tr("common:searchEverywhere"))
+                .icon(Icon::MagnifyingGlass)
                 .variant(ButtonVariant::Solid)
-                .on_click(cx.listener(|page, _, window, cx| page.reset_all(window, cx)))
-        } else {
-            Button::new("library.empty.browse", i18n::tr("common:browseLibraries"))
+                .on_click(move |_, window, cx| crate::search::palette::open_with(&everywhere, window, cx));
+            let reset = Button::new("library.empty.reset", i18n::tr("common:resetSearchAndFilters"))
+                .on_click(cx.listener(|page, _, window, cx| page.reset_all(window, cx)));
+            let words = i18n::tr_with("common:noResultsFor", &[("query", query), ("name", name.to_owned())]);
+            empty_part(words, None, [search.into_any_element(), reset.into_any_element()])
+        } else if self.narrowed() {
+            let reset = Button::new("library.empty.reset", i18n::tr("common:resetFilters"))
                 .variant(ButtonVariant::Solid)
-                .on_click(|_, _, cx| route::navigate("/", cx))
-        };
-        frame(which)
-            .child(
-                div()
-                    .max_w(px(448.0))
-                    .flex()
-                    .flex_col()
-                    .items_center()
-                    .gap(px(10.0))
-                    .child(
-                        title(i18n::tr(heading), TitleSize::D2)
-                            .max_width(px(448.0))
-                            .lines(2)
-                            .color(p.text_primary),
-                    )
-                    .child(
-                        div()
-                            .text_size(px(14.0))
-                            .line_height(px(20.0))
-                            .text_color(p.text_tertiary)
-                            .child(i18n::tr(hint)),
-                    ),
+                .on_click(cx.listener(|page, _, window, cx| page.reset_all(window, cx)));
+            empty_part(
+                i18n::tr("library:emptyFilteredTitle"),
+                Some(i18n::tr("library:emptyFilteredHint").into()),
+                [reset.into_any_element()],
             )
-            .child(action)
+        } else {
+            let browse = Button::new("library.empty.browse", i18n::tr("common:browseLibraries"))
+                .variant(ButtonVariant::Solid)
+                .on_click(|_, _, cx| route::navigate("/", cx));
+            empty_part(
+                i18n::tr("library:emptyTitle"),
+                Some(i18n::tr("library:emptyHint").into()),
+                [browse.into_any_element()],
+            )
+        };
+        said.relative()
+            .children(bench::probe("library.empty"))
             .into_any_element()
     }
 

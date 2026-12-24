@@ -8,9 +8,9 @@ use gpui::{AnyElement, Context, IntoElement, ParentElement, SharedString, Styled
 use serde_json::{Value, json};
 use tentacle_client::{FamilyIntent, FamilyServerIntent, ServerProfileReading};
 use tentacle_gpui_kit::components::{
-    Button, ButtonSize, ButtonVariant, ConfirmDialog, ConfirmSpec, confirm_dialog, modal, toast,
+    Button, ButtonSize, ButtonVariant, ConfirmDialog, ConfirmSpec, check, confirm_dialog, modal, toast,
 };
-use tentacle_gpui_kit::{Icon, engine, icon, t, theme};
+use tentacle_gpui_kit::{engine, t, theme};
 
 use super::line::line;
 use super::page::SettingsPage;
@@ -199,32 +199,15 @@ impl SettingsPage {
         }
         let p = theme::palette();
         let checked = self.dissolve_understood;
-        let check = div()
+        let understood = div()
             .id("family-dissolve-check")
             .flex()
             .items_center()
-            .gap(px(10.0))
+            .gap(px(12.0))
             .cursor_pointer()
-            .text_size(px(13.0))
+            .text_size(px(15.0))
             .text_color(p.text_secondary)
-            .child(
-                div()
-                    .size(px(18.0))
-                    .flex_none()
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .rounded(theme::RADIUS_SM)
-                    .map(|square| {
-                        if checked {
-                            square
-                                .bg(p.status_error_fg)
-                                .child(icon(Icon::CheckBold, px(12.0), p.surface_1))
-                        } else {
-                            square.border(px(1.5)).border_color(p.fill_strong)
-                        }
-                    }),
-            )
+            .child(check(checked))
             .child(t!("familyWeb:confirm.dissolveCheck"))
             .on_click(cx.listener(|page, _, _, cx| {
                 page.dissolve_understood = !page.dissolve_understood;
@@ -252,7 +235,7 @@ impl SettingsPage {
                 .flex_col()
                 .items_start()
                 .gap(px(12.0))
-                .child(check)
+                .child(understood)
                 .child(button)
                 .into_any_element(),
         )

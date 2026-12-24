@@ -98,7 +98,7 @@ impl Render for ExternalPlaylistView {
                 mosaic: Vec::new(),
                 color_from: None,
                 description: None,
-                extra: None,
+                extra: Vec::new(),
             },
             move |cx| actions::play_list(&play, 0, Some(play_context.clone()), cx),
             move |cx| actions::play_shuffled(&shuffle, shuffle_context.clone(), cx),

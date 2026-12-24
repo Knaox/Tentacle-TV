@@ -4,9 +4,9 @@
 //! (`run.rs`) : le dialogue le lit et se redessine avec elle.
 use gpui::{Context, Div, Entity, IntoElement, Render, SharedString, Subscription, Window, div, prelude::*, px};
 use tentacle_client::DeletableEntry;
-use tentacle_gpui_kit::components::{Button, ButtonVariant};
-use tentacle_gpui_kit::theme::{self, TextScaleExt, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
-use tentacle_gpui_kit::{Icon, i18n, icon, t};
+use tentacle_gpui_kit::components::{Button, ButtonVariant, dialog};
+use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM};
+use tentacle_gpui_kit::{i18n, t};
 
 use super::run::RunView;
 use super::{DeletionHost, DeletionRun};
@@ -67,6 +67,9 @@ pub(super) fn title_list(items: &[(String, Option<String>)]) -> Div {
         })
 }
 
+/// La fenêtre (`run.rs` l'ouvre).
+pub(super) const WIDTH: f32 = 520.0;
+
 pub struct DeleteDialog<V: DeletionHost> {
     pub(super) page: Entity<V>,
     _page: Subscription,
@@ -83,7 +86,6 @@ impl<V: DeletionHost> DeleteDialog<V> {
     }
 
     fn confirm(&self, entries: &[DeletableEntry], cx: &mut Context<Self>) -> Div {
-        let p = theme::palette();
         let count = entries.len();
         let title = match entries {
             [single] => t!("libraryDelete:confirmTitleOne", name = single.name.clone()),
@@ -98,52 +100,17 @@ impl<V: DeletionHost> DeleteDialog<V> {
             .collect();
         let ids: Vec<String> = entries.iter().map(|entry| entry.id.clone()).collect();
         div()
-            .child(
-                div()
-                    .text_scale(theme::HEADING_2)
-                    .text_color(p.text_primary)
-                    .child(title),
-            )
+            .child(dialog::title(title, WIDTH))
             .when(count > 1, |body| body.child(title_list(&names).mt(px(12.0))))
-            .child(
-                div()
-                    .mt(px(16.0))
-                    .flex()
-                    .gap(px(12.0))
-                    .rounded(theme::RADIUS_XL)
-                    .bg(p.danger_surface)
-                    .p(px(14.0))
-                    .child(
-                        div()
-                            .mt(px(2.0))
-                            .child(icon(Icon::Warning, px(20.0), p.status_error_fg)),
-                    )
-                    .child(
-                        div()
-                            .flex_1()
-                            .text_size(px(14.0))
-                            .line_height(px(22.75))
-                            .text_color(p.text_primary)
-                            .child(
-                                div()
-                                    .font_weight(WEIGHT_SEMIBOLD)
-                                    .child(i18n::tr("libraryDelete:diskWarning")),
-                            )
-                            .when(takes_children, |text| {
-                                text.child(
-                                    div()
-                                        .mt(px(4.0))
-                                        .text_color(p.text_secondary)
-                                        .child(i18n::tr("libraryDelete:seriesNote")),
-                                )
-                            }),
-                    ),
-            )
+            .child(dialog::warning(
+                i18n::tr("libraryDelete:diskWarning"),
+                takes_children.then(|| i18n::tr("libraryDelete:seriesNote").into()),
+            ))
             .child(
                 buttons()
                     .child(
                         Button::new("library.delete.cancel", i18n::tr("libraryDelete:cancel"))
-                            .variant(ButtonVariant::Ghost)
+                            .variant(ButtonVariant::Soft)
                             .on_click(
                                 cx.listener(|dialog, _, _, cx| dialog.act(cx, |page, cx| page.close_confirmation(cx))),
                             ),
@@ -168,12 +135,7 @@ impl<V: DeletionHost> DeleteDialog<V> {
             processed as f32 / total as f32
         };
         div()
-            .child(
-                div()
-                    .text_scale(theme::HEADING_2)
-                    .text_color(p.text_primary)
-                    .child(i18n::tr("libraryDelete:progressTitle")),
-            )
+            .child(dialog::title(i18n::tr("libraryDelete:progressTitle"), WIDTH))
             .child(
                 div()
                     .mt(px(20.0))
@@ -213,7 +175,7 @@ impl<V: DeletionHost> DeleteDialog<V> {
                             "libraryDelete:stop"
                         }),
                     )
-                    .variant(ButtonVariant::Ghost)
+                    .variant(ButtonVariant::Soft)
                     .disabled(stopping)
                     .on_click(cx.listener(|dialog, _, _, cx| dialog.act(cx, |page, cx| page.stop_deletion(cx)))),
                 ),
@@ -222,7 +184,7 @@ impl<V: DeletionHost> DeleteDialog<V> {
 }
 
 pub(super) fn buttons() -> Div {
-    div().mt(px(24.0)).flex().justify_end().gap(px(8.0))
+    dialog::foot()
 }
 
 impl<V: DeletionHost> Render for DeleteDialog<V> {
@@ -242,7 +204,7 @@ impl<V: DeletionHost> Render for DeleteDialog<V> {
         };
         div()
             .id(SharedString::from("library.delete.dialog"))
-            .p(px(24.0))
+            .p(dialog::PAD)
             .child(body)
     }
 }

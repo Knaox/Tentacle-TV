@@ -3,7 +3,6 @@
 //! pochette, en sombre comme en clair : toute la page est une scène.
 use gpui::{AnyElement, Context, Entity, IntoElement, Render, SharedString, Subscription, Window, div, prelude::*, px};
 use tentacle_gpui_kit::components::{TitleSize, title};
-use tentacle_gpui_kit::icons::Icon;
 use tentacle_gpui_kit::{comeback, page, t, theme};
 
 use super::listening_parts::{credits, next_line};
@@ -113,7 +112,7 @@ impl ListeningView {
             .child(heart(track, cx).size_10())
             .children(crate::components::quick_add::quick_add(&menu, track, cx).map(|button| button.size_10()))
             .child(crate::components::track_menu::track_menu(
-                &menu, track, true, 1.0, None, cx,
+                &menu, track, true, 1.0, None, None, cx,
             ))
             .child(
                 div()
@@ -250,7 +249,6 @@ impl Render for ListeningView {
             return div()
                 .pt(px(160.0))
                 .child(empty::empty(
-                    Some(Icon::MusicNotes),
                     t!("music:player.nothing"),
                     None,
                     vec![empty::EmptyAction::find_music()],

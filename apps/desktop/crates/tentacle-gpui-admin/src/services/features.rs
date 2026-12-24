@@ -61,7 +61,7 @@ fn probe_cell(row: &AdminCompatRow) -> Div {
                 cell.child(
                     div()
                         .mt(px(2.0))
-                        .text_size(px(11.0))
+                        .text_size(px(12.0))
                         .text_color(p.text_tertiary)
                         .child(row.probe_missing.join(", ")),
                 )

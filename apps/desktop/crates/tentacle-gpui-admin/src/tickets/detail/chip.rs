@@ -36,7 +36,7 @@ pub(super) fn message_card(message: &tentacle_client::TicketMessage) -> Div {
                 .flex()
                 .items_center()
                 .gap(px(8.0))
-                .text_size(px(12.0))
+                .text_size(px(13.0))
                 .child(
                     div()
                         .font_weight(FontWeight::SEMIBOLD)
@@ -52,7 +52,7 @@ pub(super) fn message_card(message: &tentacle_client::TicketMessage) -> Div {
                             .items_center()
                             .rounded(theme::RADIUS_PILL)
                             .bg(p.accent_soft)
-                            .text_size(px(10.0))
+                            .text_size(px(11.0))
                             .text_color(p.accent)
                             .child(t!("tickets:adminBadge")),
                     )
@@ -60,13 +60,13 @@ pub(super) fn message_card(message: &tentacle_client::TicketMessage) -> Div {
                 .child(
                     div()
                         .text_color(p.text_tertiary)
-                        .child(message.created_at.replace('T', " ").get(..16).unwrap_or("").to_owned()),
+                        .child(crate::text::format_moment(&message.created_at)),
                 ),
         )
         .child(
             div()
-                .text_size(px(14.0))
-                .line_height(px(20.0))
+                .text_size(px(15.0))
+                .line_height(px(22.0))
                 .text_color(p.text_primary)
                 .child(message.body.clone()),
         )

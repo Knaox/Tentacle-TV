@@ -1,7 +1,7 @@
 //! Les MENUS du tiroir des filtres : les genres, les plateformes (`PlatformMenu`).
-use gpui::{ClickEvent, Context, Div, MouseButton, SharedString, div, prelude::*, px};
+use gpui::{ClickEvent, Context, Div, SharedString, div, prelude::*, px};
 use tentacle_client::LibraryBrowseGesture;
-use tentacle_gpui_kit::components::{ThemedInput, focus_on_press, menu};
+use tentacle_gpui_kit::components::{Field, menu};
 
 use super::anchor::{anchored_menu, check_row};
 use tentacle_gpui_kit::i18n;
@@ -38,7 +38,7 @@ impl BrowseBar {
         let mut list = div()
             .flex()
             .flex_col()
-            .max_h(px(288.0))
+            .max_h(px(304.0))
             .id("library.genres.list")
             .overflow_y_scroll();
         // La recherche d'abord : ne restent que les genres qui contiennent la saisie, accents et casse
@@ -49,29 +49,15 @@ impl BrowseBar {
             .iter()
             .filter(|genre| wanted.is_empty() || fold(&genre.name).contains(&wanted))
             .collect();
-        let p = theme::palette();
-        let search = div()
-            .mb(px(6.0))
-            .h(px(36.0))
-            .px(px(12.0))
-            .flex()
-            .items_center()
-            .rounded(theme::RADIUS_MD)
-            .bg(p.surface_2)
-            .border_1()
-            .border_color(p.border_subtle)
-            .text_size(px(14.0))
-            .cursor_text()
-            .on_mouse_down(MouseButton::Left, focus_on_press(&self.genre_search))
-            .child(ThemedInput::new(&self.genre_search));
+        let search = div().mb(px(6.0)).child(Field::new(&self.genre_search).compact());
         if shown.is_empty() {
             list = list.child(
                 div()
                     .px(px(10.0))
                     .py(px(12.0))
                     .text_center()
-                    .text_size(px(14.0))
-                    .text_color(p.text_tertiary)
+                    .text_size(px(15.0))
+                    .text_color(theme::palette().text_tertiary)
                     .child(i18n::tr("common:noResults")),
             );
         }
@@ -122,9 +108,11 @@ impl BrowseBar {
             clear,
             cx,
         );
-        let mut list = menu()
-            .w(px(240.0))
-            .max_h(px(300.0))
+        // La plaque ne défile pas : ses lignes, si.
+        let mut list = div()
+            .flex()
+            .flex_col()
+            .max_h(px(320.0))
             .id("library.platforms.list")
             .overflow_y_scroll();
         for platform in &self.platforms {
@@ -142,7 +130,7 @@ impl BrowseBar {
             "library.platforms.menu",
             self.open_menu == Some(OpenMenu::Platforms),
             trigger,
-            list,
+            menu().w(px(240.0)).child(list),
             Self::close_menu(cx),
             self.anchor(OpenMenu::Platforms),
             false,

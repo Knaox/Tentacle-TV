@@ -46,7 +46,7 @@ pub fn chips(track: &Track, format: Option<&AudioFormat>, from_device: bool) -> 
         )
         .children(format.and_then(super::format_badge::full_badge))
         .children(from_device.then(|| {
-            let label = t!("musicOffline:player.fromDevice");
+            let label = t!("mue:kept.copy");
             chip(Icon::DownloadSimpleFill, label, p.status_success_fg)
         }))
 }

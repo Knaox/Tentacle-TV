@@ -19,8 +19,7 @@ pub(crate) fn provide(cx: &mut App) {
     settings_slot::provide(cx, "octave.profiles", |_, cx| body(cx));
 }
 
-/// Une ligne-bouton (`rowClass` : 52 de haut au moins, filet du haut, `px-5`, 14 / 500, survol
-/// `--fill-subtle`), l'icône de 18 et le chevron de 16.
+/// Une ligne-bouton (52 de haut au moins, filet du haut, 15 / 600), l'icône de 18 et le chevron de 16.
 fn row(
     id: &'static str,
     glyph: Icon,
@@ -37,12 +36,11 @@ fn row(
         .gap(px(12.0))
         .border_t_1()
         .border_color(p.border_subtle)
-        .px(px(20.0))
-        .text_size(px(14.0))
-        .font_weight(theme::WEIGHT_MEDIUM)
+        .text_size(px(15.0))
+        .font_weight(theme::WEIGHT_SEMIBOLD)
         .text_color(p.text_primary)
         .cursor_pointer()
-        .hover(move |style| style.bg(p.fill_subtle))
+        .hover(move |style| style.text_color(p.accent))
         .child(icon(glyph, px(18.0), p.text_primary))
         .child(div().flex_1().child(label))
         .child(icon(Icon::CaretRight, px(16.0), p.text_tertiary))
@@ -60,8 +58,7 @@ fn body(cx: &mut App) -> Option<AnyElement> {
         .flex()
         .items_center()
         .gap(px(12.0))
-        .px(px(20.0))
-        .py(px(16.0))
+        .py(px(14.0))
         .child(super::avatar::family_avatar(&tile, px(40.0), "octave-settings"))
         .child(
             div()
@@ -69,8 +66,8 @@ fn body(cx: &mut App) -> Option<AnyElement> {
                 .child(
                     div()
                         .truncate()
-                        .text_size(px(14.0))
-                        .line_height(px(20.0))
+                        .text_size(px(15.0))
+                        .line_height(px(22.0))
                         .font_weight(theme::WEIGHT_SEMIBOLD)
                         .text_color(p.text_primary)
                         .child(tile.name.clone()),
@@ -78,8 +75,8 @@ fn body(cx: &mut App) -> Option<AnyElement> {
                 .child(
                     div()
                         .truncate()
-                        .text_size(px(12.0))
-                        .line_height(px(16.0))
+                        .text_size(px(14.0))
+                        .line_height(px(20.0))
                         .text_color(p.text_tertiary)
                         .child(t!("octaveShell:profile.current")),
                 ),

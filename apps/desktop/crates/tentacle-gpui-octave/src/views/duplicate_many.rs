@@ -3,10 +3,9 @@
 //! Les ajouter quand même ? ». Sur la modale du kit (420), comme `ConfirmDialog` : titre, message, boutons
 //! calés à droite.
 
-use gpui::{App, AppContext, Context, IntoElement, Render, Window, div, prelude::*, px};
-use tentacle_gpui_kit::components::{Button, ButtonVariant, modal};
+use gpui::{App, AppContext, Context, IntoElement, Render, Window, div, prelude::*};
+use tentacle_gpui_kit::components::{Button, ButtonVariant, dialog, modal};
 use tentacle_gpui_kit::t;
-use tentacle_gpui_kit::theme::{self, TextScaleExt};
 
 use crate::data::models::Playlist;
 use crate::data::playlist_pick;
@@ -33,7 +32,6 @@ pub fn ask(items: Vec<String>, fresh: Vec<String>, playlist: Playlist, position:
 
 impl Render for DuplicateMany {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        let p = theme::palette();
         let (total, duplicates) = (self.items.len(), self.items.len() - self.fresh.len());
         let name = self.playlist.name.clone();
         let message = if self.fresh.is_empty() {
@@ -70,32 +68,9 @@ impl Render for DuplicateMany {
                 })
         });
         div()
-            .p(px(24.0))
-            .child(
-                div()
-                    .font_family(theme::FONT_DISPLAY)
-                    .text_scale(theme::HEADING_3)
-                    .text_color(p.text_primary)
-                    .child(t!("music:playlist.duplicateTitle")),
-            )
-            .child(
-                div()
-                    .mt(px(8.0))
-                    .text_size(px(14.0))
-                    .line_height(px(22.75))
-                    .text_color(p.text_tertiary)
-                    .child(message),
-            )
-            .child(
-                div()
-                    .mt(px(24.0))
-                    .flex()
-                    .flex_wrap()
-                    .justify_end()
-                    .gap(px(8.0))
-                    .child(cancel)
-                    .child(everything)
-                    .children(skip),
-            )
+            .p(dialog::PAD)
+            .child(dialog::title(t!("music:playlist.duplicateTitle"), 540.0))
+            .child(dialog::text(message))
+            .child(dialog::foot().child(cancel).child(everything).children(skip))
     }
 }

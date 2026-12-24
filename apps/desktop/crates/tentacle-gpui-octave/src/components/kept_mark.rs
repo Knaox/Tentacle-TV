@@ -15,7 +15,7 @@ pub fn kept_mark(id: &str, track_key: &str, cx: &App) -> Option<AnyElement> {
     let (glyph, tip) = match stage.as_str() {
         "complete" => (
             icon(Icon::DownloadSimpleFill, px(14.0), p.status_success_fg).into_any_element(),
-            t!("musicOffline:onDevice"),
+            t!("mue:kept.copy"),
         ),
         "failed" => (
             icon(Icon::WarningCircle, px(14.0), p.status_error_fg).into_any_element(),

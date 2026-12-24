@@ -6,4 +6,6 @@ export default {
   artist: "Artiste",
   moreFrom: "D’autres de {{artist}}",
   share: "Partager",
+  seeDownloads: "Voir les téléchargements",
+  downloaded: "Musique téléchargée",
 };

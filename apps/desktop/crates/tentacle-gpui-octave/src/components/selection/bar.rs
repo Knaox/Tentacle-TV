@@ -4,9 +4,8 @@
 //! aimer / ne plus aimer, retirer d'ici (à la couleur de danger). Un geste fait, la sélection se referme.
 
 use gpui::{AnyElement, App, SharedString, div, prelude::*, px};
-use tentacle_gpui_kit::icons::{Icon, icon};
-use tentacle_gpui_kit::theme::{WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
-use tentacle_gpui_kit::{bench, components, t};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, IconButton, float_bar};
+use tentacle_gpui_kit::{Icon, t};
 
 use super::{Store, chosen_tracks};
 use crate::player::actions;
@@ -54,38 +53,22 @@ fn run(id: &str, cx: &mut App) {
     super::clear(cx);
 }
 
-/// Un geste de la barre ; `show_label` faux : l'icône seule (le mot en bulle), comme « × ».
+/// Un geste de la barre.
 fn action(
     id: SharedString,
     glyph: Icon,
     label: String,
     danger: bool,
-    show_label: bool,
     on_click: impl Fn(&mut App) + 'static,
 ) -> AnyElement {
-    let oc = oc::palette();
-    let p = oc.base;
-    let tone = if danger { p.status_error_fg } else { p.text_primary };
-    div()
-        .id(id.clone())
-        .relative()
-        .flex()
-        .min_h(px(44.0))
-        .flex_none()
-        .items_center()
-        .gap_2()
-        .rounded_full()
-        .px_3()
-        .text_sm()
-        .font_weight(WEIGHT_MEDIUM)
-        .text_color(tone)
-        .cursor_pointer()
-        .hover(move |style| style.bg(oc.hover))
-        .tooltip(components::tip(label.clone()))
-        .children(bench::probe(id))
-        .when(!show_label, |button| button.w(px(44.0)).justify_center().px_0())
-        .child(icon(glyph, px(16.0), tone))
-        .when(show_label, |button| button.child(label))
+    Button::new(id, label)
+        .variant(if danger {
+            ButtonVariant::Danger
+        } else {
+            ButtonVariant::Ghost
+        })
+        .size(ButtonSize::Small)
+        .icon(glyph)
         .on_click(move |_, _, cx| {
             cx.stop_propagation();
             on_click(cx);
@@ -99,46 +82,15 @@ pub fn bar(cx: &App) -> Option<AnyElement> {
     let list = store.list.as_ref().filter(|_| store.selecting)?;
     let count = super::keys(&store.state).len();
     let total = list.tracks.len();
-    let oc = oc::palette();
-    let p = oc.base;
-    let mut row: Vec<AnyElement> = vec![
-        action(
-            SharedString::from("octave-selection-clear"),
-            Icon::X,
-            t!("music:selection.clear"),
-            false,
-            false,
-            super::clear,
-        ),
-        div()
-            .flex_none()
-            .px_2()
-            .text_sm()
-            .font_weight(WEIGHT_SEMIBOLD)
-            .text_color(p.text_primary)
-            .child(t!("music:selection.count", count = count))
-            .into_any_element(),
-    ];
+    let mut row: Vec<AnyElement> = Vec::new();
     if count < total {
         row.push(action(
             SharedString::from("octave-selection-all"),
             Icon::Checks,
             t!("music:selection.selectAll"),
             false,
-            true,
             super::select_all,
         ));
-    }
-    row.push(div().mx_1().h_6().w(px(1.0)).flex_none().bg(oc.line).into_any_element());
-    if count == 0 {
-        row.push(
-            div()
-                .px_2()
-                .text_sm()
-                .text_color(p.text_tertiary)
-                .child(t!("music:selection.none"))
-                .into_any_element(),
-        );
     }
     for entry in &store.actions {
         let id = entry.id.clone();
@@ -147,33 +99,35 @@ pub fn bar(cx: &App) -> Option<AnyElement> {
             glyph(&id),
             t!(&format!("music:{}", entry.label)),
             entry.destructive,
-            true,
             move |cx| run(&id, cx),
         ));
     }
+    let said = if count == 0 {
+        t!("music:selection.none")
+    } else {
+        t!("music:selection.count", count = count)
+    };
+    let close = IconButton::new("octave-selection-clear", Icon::X)
+        .size(ButtonSize::Small)
+        .title(t!("music:selection.clear"))
+        .on_click(|_, _, cx| {
+            cx.stop_propagation();
+            super::clear(cx);
+        });
+    let bar = float_bar::bar("octave-selection-bar")
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .gap(px(8.0))
+                .ml(px(-10.0))
+                .child(close)
+                .child(float_bar::count(said)),
+        )
+        .child(float_bar::gestures().children(row));
     Some(
-        div()
-            .id("octave-selection-bar")
-            .occlude()
-            .absolute()
+        float_bar::at_foot(oc::DOCK_HEIGHT + oc::DOCK_BOTTOM * 2.0, bar)
             .left(tentacle_gpui_kit::page::bleed())
-            .right(px(8.0))
-            .bottom(oc::DOCK_HEIGHT + oc::DOCK_BOTTOM * 2.0)
-            .flex()
-            .justify_center()
-            .px_2()
-            .child(
-                div()
-                    .flex()
-                    .max_w_full()
-                    .items_center()
-                    .gap(px(2.0))
-                    .rounded_full()
-                    .p_1()
-                    .bg(oc.ink_menu)
-                    .shadow(oc::shadow_menu())
-                    .children(row),
-            )
             .into_any_element(),
     )
 }

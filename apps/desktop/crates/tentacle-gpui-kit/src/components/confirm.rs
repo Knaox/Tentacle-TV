@@ -1,6 +1,5 @@
 //! Le dialogue de CONFIRMATION (`components/ui/ConfirmDialog.tsx`), sur la modale du kit : le titre
-//! (`font-display text-heading-3`), le message (14 / 1,625, tertiaire), puis, calés à droite à 8
-//! d'écart : « Annuler » (`btn-soft`) et l'action (`btn-solid`, ou `btn-danger` pour un geste qui
+//! à l'étroite des affiches, le message, puis, calés à droite (`dialog.rs`) : « Annuler » (`btn-soft`) et l'action (`btn-solid`, ou `btn-danger` pour un geste qui
 //! détruit). Pendant l'action (`set_pending`), les deux boutons sont désactivés. Échap et le voile
 //! annulent (la modale) ; ENTRÉE confirme (`modal::open_with_primary`, I-21).
 //!
@@ -13,10 +12,11 @@
 //! ```
 use std::rc::Rc;
 
-use gpui::{App, Context, IntoElement, Render, SharedString, WeakEntity, Window, div, prelude::*, px};
+use gpui::{App, Context, IntoElement, Render, SharedString, WeakEntity, Window, div, prelude::*};
 
-use super::{Button, ButtonVariant, modal};
-use crate::theme::{self, TextScaleExt};
+use super::{Button, ButtonVariant, dialog, modal};
+
+const WIDTH: f32 = 420.0;
 
 /// Ce que dit le dialogue.
 pub struct ConfirmSpec {
@@ -53,7 +53,7 @@ pub fn confirm_dialog(
 ) {
     let on_confirm: OnConfirm = Rc::new(on_confirm);
     // Entrée confirme, comme un clic sur l'action — jamais pendant qu'elle est en cours (I-21).
-    modal::open_with_primary(cx, 420.0, move |_, cx| {
+    modal::open_with_primary(cx, WIDTH, move |_, cx| {
         let dialog = cx.new(|_| ConfirmDialog {
             spec,
             pending: false,
@@ -71,7 +71,6 @@ pub fn confirm_dialog(
 
 impl Render for ConfirmDialog {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let p = theme::palette();
         let me = cx.weak_entity();
         let on_confirm = self.on_confirm.clone();
         let cancel = Button::new("confirm-cancel", self.spec.cancel.clone())
@@ -87,29 +86,9 @@ impl Render for ConfirmDialog {
             .disabled(self.pending)
             .on_click(move |_, window, cx| on_confirm(&me, window, cx));
         div()
-            .p(px(26.0))
-            .child(
-                div()
-                    .text_scale(theme::HEADING_1)
-                    .text_color(p.text_primary)
-                    .child(theme::title_text(self.spec.title.clone())),
-            )
-            .child(
-                div()
-                    .mt(px(8.0))
-                    .text_size(px(15.0))
-                    .line_height(px(22.5))
-                    .text_color(p.text_secondary)
-                    .child(self.spec.message.clone()),
-            )
-            .child(
-                div()
-                    .mt(px(24.0))
-                    .flex()
-                    .justify_end()
-                    .gap(px(8.0))
-                    .child(cancel)
-                    .child(confirm),
-            )
+            .p(dialog::PAD)
+            .child(dialog::title(self.spec.title.clone(), WIDTH))
+            .child(dialog::text(self.spec.message.clone()))
+            .child(dialog::foot().child(cancel).child(confirm))
     }
 }

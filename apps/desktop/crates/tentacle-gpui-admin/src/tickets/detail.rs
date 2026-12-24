@@ -6,10 +6,12 @@ use gpui::{
     StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder, px,
 };
 use tentacle_client::{Client, CommunityAnswer, CommunityIntent, Refused, TicketView};
-use tentacle_gpui_kit::components::{Button, ButtonVariant, Segmented, TextArea, TextAreaState, toast};
+use tentacle_gpui_kit::components::{
+    Button, ButtonSize, ButtonVariant, IconButton, Segmented, TextArea, TextAreaState, toast,
+};
 use tentacle_gpui_kit::engine::{Loadable, Resource};
 use tentacle_gpui_kit::theme::{self, TextScaleExt};
-use tentacle_gpui_kit::{Icon, engine, i18n, icon, t};
+use tentacle_gpui_kit::{Icon, engine, i18n, t};
 
 use crate::sheet;
 
@@ -119,17 +121,9 @@ impl TicketDetail {
 impl Render for TicketDetail {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = theme::palette();
-        let close = div()
-            .id("ticket-sheet-close")
-            .size(px(32.0))
-            .flex()
-            .items_center()
-            .justify_center()
-            .rounded(theme::RADIUS_PILL)
-            .cursor_pointer()
-            .hover(|style| style.bg(theme::palette().fill_subtle))
-            .child(icon(Icon::X, px(16.0), p.text_secondary))
-            .on_click(|_, _, cx: &mut App| sheet::close(cx));
+        let close = IconButton::new("ticket-sheet-close", Icon::X)
+            .size(ButtonSize::Small)
+            .on_click(|_, _, cx| sheet::close(cx));
         let ticket = match self.ticket.state() {
             Loadable::Ready(view) => Some(view.clone()),
             _ => None,
@@ -138,12 +132,12 @@ impl Render for TicketDetail {
         if let Some(view) = &ticket {
             let ticket = &view.ticket;
             let mut meta = format!(
-                "{} — {}",
+                "{} · {}",
                 i18n::tr(view.category_label_key),
-                ticket.created_at.get(..10).unwrap_or("")
+                crate::text::format_day(&ticket.created_at)
             );
             if self.all {
-                meta.push_str(&format!(" — {}", t!("tickets:by", username = ticket.username.clone())));
+                meta.push_str(&format!(" · {}", t!("tickets:by", username = ticket.username.clone())));
             }
             head = head
                 .child(
@@ -163,7 +157,7 @@ impl Render for TicketDetail {
                 .child(
                     div()
                         .mt(px(4.0))
-                        .text_size(px(12.0))
+                        .text_size(px(13.0))
                         .text_color(p.text_tertiary)
                         .child(meta),
                 )

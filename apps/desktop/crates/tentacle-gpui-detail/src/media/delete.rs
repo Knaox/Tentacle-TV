@@ -4,21 +4,21 @@
 //! du disque (et ce qu'une série ou une saison emporte), « Annuler » / « Supprimer ». Supprimé : un
 //! avis, et la fiche se quitte (l'historique, sinon l'accueil). Les droits, le relevé et la
 //! suppression sont au moteur (`library.deletion`).
-use gpui::{
-    AppContext, Context, Div, IntoElement, MouseDownEvent, Render, SharedString, Stateful, Window, div, prelude::*, px,
-};
+use gpui::{AppContext, Context, Div, IntoElement, MouseDownEvent, Render, Window, div, prelude::*, px};
 use tentacle_client::{
     Client, DeletableEntry, DeletionAnswer, DeletionIntent, DeletionScope, DeletionSummary, FicheView, LibraryAnswer,
     LibraryIntent, Refused,
 };
-use tentacle_gpui_kit::components::{Button, ButtonVariant, MenuItem, dropdown, menu, modal, toast};
+use tentacle_gpui_kit::components::{Button, ButtonVariant, MenuItem, dialog, dropdown, menu, modal, toast};
 use tentacle_gpui_kit::engine::{self, QueryKey, Resource};
-use tentacle_gpui_kit::theme::{self, Scope, TextScaleExt, scoped};
-use tentacle_gpui_kit::{Icon, i18n, icon, route, t};
+use tentacle_gpui_kit::theme::{self, Scope, scoped};
+use tentacle_gpui_kit::{Icon, i18n, route, t};
 
 use super::MediaPage;
 use super::actions::round;
 
+/// La fenêtre de confirmation.
+const WIDTH: f32 = 520.0;
 /// `DELETABLE_TYPES`.
 const DELETABLE: [&str; 4] = ["Movie", "Series", "Season", "Episode"];
 
@@ -112,7 +112,7 @@ pub fn more(page: &MediaPage, view: &FicheView, cx: &mut Context<MediaPage>) -> 
             page.deletion.menu = false;
             cx.notify();
             let (entry, name) = (entry.clone(), name.clone());
-            modal::open(cx, 520.0, move |_, cx| cx.new(|_| Confirm::new(entry, name)).into());
+            modal::open(cx, WIDTH, move |_, cx| cx.new(|_| Confirm::new(entry, name)).into());
         }));
     // Un menu se dessine après l'arbre : sur une scène sombre, il emporte ses couleurs avec lui.
     let list = move || menu().min_w(px(240.0)).child(item);
@@ -184,57 +184,16 @@ impl Confirm {
 
 impl Render for Confirm {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let p = theme::palette();
         let takes_children = matches!(self.entry.r#type.as_str(), "Series" | "Season");
-        let warning = div()
-            .mt(px(16.0))
-            .flex()
-            .gap(px(12.0))
-            .rounded(theme::RADIUS_XL)
-            .bg(p.danger_surface)
-            .p(px(14.0))
-            .child(
-                div()
-                    .mt(px(2.0))
-                    .child(icon(Icon::WarningCircle, px(20.0), p.status_error_fg)),
-            )
-            .child(
-                div()
-                    .flex_1()
-                    .text_size(px(14.0))
-                    .line_height(px(22.75))
-                    .text_color(p.text_primary)
-                    .child(
-                        div()
-                            .font_weight(theme::WEIGHT_SEMIBOLD)
-                            .child(i18n::tr("libraryDelete:diskWarning")),
-                    )
-                    .when(takes_children, |text| {
-                        text.child(
-                            div()
-                                .mt(px(4.0))
-                                .text_color(p.text_secondary)
-                                .child(i18n::tr("libraryDelete:seriesNote")),
-                        )
-                    })
-                    .when(self.failed, |text| {
-                        text.child(
-                            div()
-                                .mt(px(4.0))
-                                .text_color(p.status_error_fg)
-                                .child(t!("libraryDelete:failed", count = 1)),
-                        )
-                    }),
-            );
-        let buttons: Stateful<Div> = div()
-            .id("detail.delete.buttons")
-            .mt(px(24.0))
-            .flex()
-            .justify_end()
-            .gap(px(8.0))
+        let more = takes_children
+            .then(|| i18n::tr("libraryDelete:seriesNote").into())
+            .into_iter()
+            .chain(self.failed.then(|| t!("libraryDelete:failed", count = 1).into()));
+        let warning = dialog::warning(i18n::tr("libraryDelete:diskWarning"), more);
+        let buttons = dialog::foot()
             .child(
                 Button::new("detail.delete.cancel", i18n::tr("libraryDelete:cancel"))
-                    .variant(ButtonVariant::Ghost)
+                    .variant(ButtonVariant::Soft)
                     .on_click(|_, _, cx| modal::close(cx)),
             )
             .child(
@@ -243,17 +202,10 @@ impl Render for Confirm {
                     .disabled(self.running)
                     .on_click(cx.listener(|confirm, _, _, cx| confirm.run(cx))),
             );
+        let title = t!("libraryDelete:confirmTitleOne", name = self.name.clone());
         div()
-            .p(px(24.0))
-            .child(
-                div()
-                    .text_scale(theme::HEADING_2)
-                    .text_color(p.text_primary)
-                    .child(SharedString::from(t!(
-                        "libraryDelete:confirmTitleOne",
-                        name = self.name.clone()
-                    ))),
-            )
+            .p(dialog::PAD)
+            .child(dialog::title(title, WIDTH))
             .child(warning)
             .child(buttons)
     }

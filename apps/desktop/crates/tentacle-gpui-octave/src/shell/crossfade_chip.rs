@@ -79,19 +79,18 @@ pub fn crossfade_chip(labelled: bool, cx: &mut App) -> AnyElement {
     if !open {
         return button.into_any_element();
     }
+    // La matière des menus : le réglage s'y pose comme une liste.
     let bubble = div()
         .id("octave-crossfade-bubble")
         .occlude()
         .mb(px(12.0))
-        .p_4()
-        .rounded(tentacle_gpui_kit::theme::RADIUS_XL)
-        .bg(night.ink_menu)
-        .shadow(oc::shadow_menu())
         .on_mouse_down_out(|_, _, cx| {
             cx.default_global::<Chip>().open = false;
             crate::components::fade::poke(cx);
         })
-        .child(super::crossfade_dial::dial(cx));
+        .child(components::surface_scope(
+            components::menu().p(px(18.0)).child(super::crossfade_dial::dial(cx)),
+        ));
     let bubble = tentacle_gpui_kit::motion::fade_in(
         SharedString::from("octave-crossfade-bubble"),
         bubble,

@@ -21,6 +21,10 @@ export default {
     switch: "Changer",
     openProfile: "Ouvrir le profil de {{name}}",
   },
+  kept: {
+    copy: "Téléchargé",
+    some: "Des épisodes téléchargés",
+  },
   back: {
     hint: "Revenir à « {{page}} »",
   },

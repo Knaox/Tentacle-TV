@@ -39,7 +39,7 @@ pub fn enrich_toggle(playlist: &str, cx: &App) -> Option<AnyElement> {
         .child(icon(Icon::SparkleFill, px(16.0), oc.accent))
         .child(
             div()
-                .text_sm()
+                .text_size(px(13.5))
                 .font_weight(WEIGHT_SEMIBOLD)
                 .text_color(p.text_primary)
                 .child(t!("music:suggestions.enrich.label")),

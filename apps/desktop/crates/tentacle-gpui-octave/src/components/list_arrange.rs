@@ -4,12 +4,11 @@
 
 use std::rc::Rc;
 
-use gpui::{AnyElement, App, AppContext, Context, Entity, SharedString, Subscription, Window, div, prelude::*, px};
+use gpui::{AnyElement, App, AppContext, Context, Entity, IntoElement, SharedString, Subscription, Window};
 use gpui_base::input::{InputEvent, InputState};
 use serde_json::Value;
-use tentacle_gpui_kit::icons::{Icon, icon};
+use tentacle_gpui_kit::components::{Button, empty_part};
 use tentacle_gpui_kit::t;
-use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
 
 use super::list_toolbar::{Toolbar, toolbar};
 use crate::data::list_view::{self, Rows};
@@ -57,12 +56,13 @@ pub enum Arranged {
 }
 
 /// Ce que montre la liste `key` de ces rangées (`list_view::row`).
+/// `tools` : ce que la page ajoute à la barre, avant le tri.
 pub fn arrange(
     key: &str,
     rows: &Rows,
     shared: bool,
     search: &ListSearch,
-    window: &mut Window,
+    tools: Option<AnyElement>,
     cx: &mut App,
 ) -> Arranged {
     if !list_view::capable(cx) {
@@ -86,8 +86,8 @@ pub fn arrange(
             prefs: &prefs,
             shown: order.len(),
             total: rows.len(),
+            tools,
         },
-        window,
         cx,
     );
     Arranged::Ready {
@@ -100,45 +100,19 @@ pub fn arrange(
 
 /// « Aucun titre ne correspond. » et « Tout afficher » (la recherche et le filtre retirés).
 pub fn no_match(key: &str, search: &ListSearch) -> AnyElement {
-    let p = theme::palette();
     let (list, input) = (key.to_owned(), search.input.clone());
-    div()
-        .flex()
-        .flex_col()
-        .items_center()
-        .gap_2()
-        .py_12()
-        .child(icon(Icon::MagnifyingGlass, px(28.0), p.text_tertiary))
-        .child(
-            div()
-                .text_base()
-                .font_weight(WEIGHT_SEMIBOLD)
-                .text_color(p.text_primary)
-                .child(t!("music:listOrder.noMatch")),
-        )
-        .child(
-            div()
-                .text_sm()
-                .text_color(p.text_tertiary)
-                .child(t!("music:listOrder.noMatchHint")),
-        )
-        .child(
-            div()
-                .id(SharedString::from(format!("octave-list-reset-{key}")))
-                .mt_2()
-                .px_4()
-                .py_2()
-                .rounded_full()
-                .cursor_pointer()
-                .bg(p.fill_subtle)
-                .text_sm()
-                .font_weight(WEIGHT_SEMIBOLD)
-                .text_color(p.text_primary)
-                .child(t!("music:listOrder.reset"))
-                .on_click(move |_, window, cx| {
-                    input.update(cx, |state, cx| state.set_value("", window, cx));
-                    list_view::reset(&list, cx);
-                }),
-        )
-        .into_any_element()
+    let reset = Button::new(
+        SharedString::from(format!("octave-list-reset-{key}")),
+        t!("music:listOrder.reset"),
+    )
+    .on_click(move |_, window, cx| {
+        input.update(cx, |state, cx| state.set_value("", window, cx));
+        list_view::reset(&list, cx);
+    });
+    empty_part(
+        t!("music:listOrder.noMatch"),
+        Some(t!("music:listOrder.noMatchHint").into()),
+        [reset.into_any_element()],
+    )
+    .into_any_element()
 }

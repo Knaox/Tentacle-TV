@@ -45,6 +45,7 @@ mod settings;
 mod settings_autosync;
 mod settings_continuous;
 pub mod settings_crossfade;
+mod settings_line;
 mod settings_shared;
 pub mod share_playlist;
 

@@ -4,10 +4,11 @@
 //! d'une file (fonction `octave.continuous` ← capacité `music.suggestions`). Ce qui décide vit dans le moteur
 //! (`core/…/octave/continuation/`) : cette vue ne dit que le réglage.
 
-use gpui::{AnyElement, App, div, prelude::*, px};
+use gpui::{AnyElement, App, IntoElement};
 use tentacle_gpui_kit::components::Switch;
-use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM};
 use tentacle_gpui_kit::{device, session, t};
+
+use super::settings_line::line;
 
 /// La clé de l'appareil — elle traverse (web, mobile, moteur) : jamais renommée.
 const KEY: &str = "tentacle_octave_continuous";
@@ -31,8 +32,12 @@ pub fn on(cx: &App) -> bool {
 /// La section « Lecture continue » des Réglages (réglage de l'appareil), ou rien sans la fonction.
 pub fn section(cx: &mut App) -> Option<gpui::Div> {
     let fields = fields(cx)?;
-    let title = t!("music:suggestions.continuous.label");
-    Some(super::settings::scoped_section(title, String::new(), "device", fields))
+    Some(super::settings_line::section(
+        t!("music:suggestions.continuous.label"),
+        String::new(),
+        "device",
+        fields,
+    ))
 }
 
 /// La dalle, ou rien si le serveur ne sert pas la suite d'une file.
@@ -40,47 +45,24 @@ fn fields(cx: &mut App) -> Option<AnyElement> {
     if !offered(cx) {
         return None;
     }
-    let p = theme::palette();
+    let switch = Switch::new("octave-continuous-switch", on(cx)).on_change(|on, window, cx| {
+        device::set(KEY, if on { "1" } else { "0" }, cx);
+        // Le moteur l'apprend tout de suite : coupée, les suggestions encore à lire quittent la file.
+        let client = tentacle_gpui_kit::engine::client(cx);
+        cx.spawn(async move |_| {
+            let set = serde_json::json!({ "setting": "continuous", "value": on });
+            let ask = serde_json::json!({ "type": "deviceSettings", "set": set });
+            let _ = crate::data::door::ask(&client, ask).await;
+        })
+        .detach();
+        window.refresh();
+    });
     Some(
-        div()
-            .flex()
-            .items_start()
-            .justify_between()
-            .gap_4()
-            .p_5()
-            .child(
-                div()
-                    .min_w_0()
-                    .child(
-                        div()
-                            .text_sm()
-                            .font_weight(WEIGHT_MEDIUM)
-                            .text_color(p.text_primary)
-                            .child(t!("music:suggestions.continuous.label")),
-                    )
-                    .child(
-                        div()
-                            .mt_1()
-                            .text_xs()
-                            .line_height(px(19.5))
-                            .text_color(p.text_tertiary)
-                            .child(t!("music:suggestions.continuous.hint")),
-                    ),
-            )
-            .child(
-                Switch::new("octave-continuous-switch", on(cx)).on_change(|on, window, cx| {
-                    device::set(KEY, if on { "1" } else { "0" }, cx);
-                    // Le moteur l'apprend tout de suite : coupée, les suggestions encore à lire quittent la file.
-                    let client = tentacle_gpui_kit::engine::client(cx);
-                    cx.spawn(async move |_| {
-                        let set = serde_json::json!({ "setting": "continuous", "value": on });
-                        let ask = serde_json::json!({ "type": "deviceSettings", "set": set });
-                        let _ = crate::data::door::ask(&client, ask).await;
-                    })
-                    .detach();
-                    window.refresh();
-                }),
-            )
-            .into_any_element(),
+        line(
+            t!("music:suggestions.continuous.label"),
+            t!("music:suggestions.continuous.hint"),
+            switch,
+        )
+        .into_any_element(),
     )
 }

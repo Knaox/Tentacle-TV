@@ -8,9 +8,9 @@ use std::time::Duration;
 use gpui::{App, AppContext, ClipboardItem, Context, IntoElement, Render, Window, div, prelude::*, px};
 use serde_json::Value;
 use tentacle_client::MusicCall;
-use tentacle_gpui_kit::components::{Button, ButtonVariant, modal};
-use tentacle_gpui_kit::icons::{Icon, icon};
-use tentacle_gpui_kit::theme::{self, FONT_DISPLAY, WEIGHT_650};
+use tentacle_gpui_kit::components::{Button, ButtonVariant, dialog, link_field, modal};
+use tentacle_gpui_kit::icons::Icon;
+use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{engine, t};
 
 use crate::data::models::Playlist;
@@ -106,7 +106,6 @@ impl SharePlaylist {
 impl Render for SharePlaylist {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = theme::palette();
-        let oc = crate::theme::palette();
         let link = self.link.clone();
         let url = link
             .as_ref()
@@ -115,72 +114,20 @@ impl Render for SharePlaylist {
             .to_owned();
         let local = link.as_ref().is_some_and(|link| link["reach"] == "local");
         let copied = self.copied > 0;
-        let heading = div()
-            .flex()
-            .items_center()
-            .gap_3()
-            .child(
-                div()
-                    .flex()
-                    .size_10()
-                    .flex_none()
-                    .items_center()
-                    .justify_center()
-                    .rounded_full()
-                    .bg(oc.accent_soft)
-                    .child(icon(Icon::Link, px(20.0), oc.accent)),
-            )
-            .child(
-                div()
-                    .font_family(FONT_DISPLAY)
-                    .font_weight(WEIGHT_650)
-                    .text_size(px(18.0))
-                    .text_color(p.text_primary)
-                    .child(t!("musicShare:title", name = self.playlist.name.clone())),
-            );
         let field = link.as_ref().map(|_| {
-            let copy = Button::new(
-                "octave-share-copy",
-                if copied {
-                    t!("musicShare:copied")
-                } else {
-                    t!("musicShare:copy")
-                },
-            )
-            .variant(ButtonVariant::Solid)
-            .icon(if copied { Icon::Check } else { Icon::Copy })
-            .on_click(cx.listener(|view, _, _, cx| view.copy(cx)));
+            let copy = cx.listener(|view, _: &gpui::ClickEvent, _, cx| view.copy(cx));
             div()
                 .mt(px(20.0))
-                .child(
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap_2()
-                        .rounded_full()
-                        .bg(p.fill_subtle)
-                        .p(px(6.0))
-                        .pl_4()
-                        .child(
-                            div()
-                                .flex_1()
-                                .min_w_0()
-                                .truncate()
-                                .text_size(px(13.0))
-                                .text_color(p.text_primary)
-                                .child(url),
-                        )
-                        .child(copy),
-                )
+                .child(link_field("octave-share", url, copied, copy))
                 .when(local, |block| {
                     block.child(
                         div()
                             .mt_3()
-                            .rounded_lg()
+                            .rounded(px(14.0))
                             .bg(p.status_warning_bg)
-                            .px_3()
-                            .py_2()
-                            .text_size(px(13.0))
+                            .px_4()
+                            .py_3()
+                            .text_size(px(14.0))
                             .text_color(p.status_warning_fg)
                             .child(t!("musicShare:localOnly")),
                     )
@@ -224,16 +171,12 @@ impl Render for SharePlaylist {
             .variant(ButtonVariant::Soft)
             .on_click(|_, _, cx| modal::close(cx));
         div()
-            .p(px(24.0))
-            .child(heading)
-            .child(
-                div()
-                    .mt_3()
-                    .text_sm()
-                    .line_height(px(22.0))
-                    .text_color(p.text_secondary)
-                    .child(t!("musicShare:intro")),
-            )
+            .p(dialog::PAD)
+            .child(dialog::title(
+                t!("musicShare:title", name = self.playlist.name.clone()),
+                500.0,
+            ))
+            .child(dialog::text(t!("musicShare:intro")))
             .children(field)
             .when(self.failed, |body| {
                 body.child(

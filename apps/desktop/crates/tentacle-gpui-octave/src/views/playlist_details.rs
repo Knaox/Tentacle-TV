@@ -6,10 +6,10 @@
 
 use gpui::{App, AppContext, Context, Entity, IntoElement, Render, Subscription, Window, div, prelude::*, px};
 use tentacle_gpui_kit::components::{
-    Button, ButtonVariant, Field, InputEvent, InputState, TextArea, TextAreaState, modal,
+    Button, ButtonVariant, Field, InputEvent, InputState, TextArea, TextAreaState, dialog, modal,
 };
 use tentacle_gpui_kit::t;
-use tentacle_gpui_kit::theme::{self, FONT_DISPLAY, WEIGHT_650, WEIGHT_SEMIBOLD};
+use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
 
 use crate::data::models::Playlist;
 use crate::data::playlist_manage::{self, DESCRIPTION_MAX, NAME_MAX, details_change};
@@ -139,16 +139,8 @@ impl Render for PlaylistDetails {
             .disabled(self.saving)
             .on_click(|_, _, cx| modal::close(cx));
         div()
-            .p(px(24.0))
-            .child(
-                div()
-                    .font_family(FONT_DISPLAY)
-                    .font_weight(WEIGHT_650)
-                    .text_size(px(18.0))
-                    .line_height(px(28.0))
-                    .text_color(p.text_primary)
-                    .child(t!("music:playlistManage.detailsTitle")),
-            )
+            .p(dialog::PAD)
+            .child(dialog::title(t!("music:playlistManage.detailsTitle"), 460.0))
             .child(label(t!("music:playlistManage.nameLabel")).mt(px(20.0)))
             .child(div().mt(px(6.0)).child(Field::new(&self.name).invalid(empty)))
             .when(empty, |form| {
@@ -176,14 +168,6 @@ impl Render for PlaylistDetails {
                 )
                 .child(div().mt(px(6.0)).child(TextArea::new(&self.description)))
             })
-            .child(
-                div()
-                    .mt(px(24.0))
-                    .flex()
-                    .justify_end()
-                    .gap(px(8.0))
-                    .child(cancel)
-                    .child(save),
-            )
+            .child(dialog::foot().child(cancel).child(save))
     }
 }

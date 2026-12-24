@@ -148,6 +148,8 @@ pub struct Field {
     label: Option<SharedString>,
     invalid: bool,
     pill: bool,
+    /// Dans un menu, à côté d'un bouton : 40 de haut, texte de 15.
+    compact: bool,
     look: Option<FieldLook>,
     suffix: Option<AnyElement>,
     /// Une marge droite réservée en plus (`data-counting` → `padding-right` : le compte des caractères
@@ -162,6 +164,7 @@ impl Field {
             label: None,
             invalid: false,
             pill: false,
+            compact: false,
             look: None,
             suffix: None,
             trailing_room: 0.0,
@@ -171,6 +174,12 @@ impl Field {
     /// En pilule (`.field-pill` : `--radius-pill`).
     pub fn pill(mut self) -> Self {
         self.pill = true;
+        self
+    }
+
+    /// Le petit champ d'un menu.
+    pub fn compact(mut self) -> Self {
+        self.compact = true;
         self
     }
 
@@ -212,6 +221,16 @@ impl RenderOnce for Field {
         let look = self.look.unwrap_or_else(FieldLook::theme);
         project_ink(&self.state, look.ink, cx);
         let shadows = outline(look, focused, self.invalid);
+        let (height, inset, size) = match (self.compact, self.pill) {
+            (true, _) => (40.0, 12.0, 15.0),
+            (_, true) => (44.0, 16.0, 16.0),
+            _ => (50.0, 16.0, 16.0),
+        };
+        let radius = match (self.compact, self.pill) {
+            (_, true) => theme::RADIUS_PILL,
+            (true, _) => px(12.0),
+            _ => RADIUS,
+        };
         div()
             .flex()
             .flex_col()
@@ -220,19 +239,19 @@ impl RenderOnce for Field {
             .child(
                 div()
                     .w_full()
-                    .h(px(if self.pill { 44.0 } else { 50.0 }))
-                    .pl(px(16.0))
-                    .pr(px(if self.suffix.is_some() { 7.0 } else { 16.0 } + self.trailing_room))
+                    .h(px(height))
+                    .pl(px(inset))
+                    .pr(px(if self.suffix.is_some() { 7.0 } else { inset } + self.trailing_room))
                     .flex()
                     .items_center()
                     .gap(px(8.0))
-                    .rounded(if self.pill { theme::RADIUS_PILL } else { RADIUS })
+                    .rounded(radius)
                     .bg(look.fill)
                     .shadow(shadows)
-                    .text_size(px(16.0))
+                    .text_size(px(size))
                     .font_weight(WEIGHT_MEDIUM)
                     .text_color(look.ink)
-                    .child(super::input_tip::input_slot(&self.state, px(16.0), window, cx))
+                    .child(super::input_tip::input_slot(&self.state, px(size), window, cx))
                     .when_some(self.suffix, |field, suffix| {
                         field.child(div().flex_none().child(suffix))
                     }),

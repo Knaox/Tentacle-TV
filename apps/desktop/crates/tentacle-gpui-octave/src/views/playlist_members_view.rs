@@ -5,10 +5,10 @@
 
 use gpui::{AnyElement, Context, IntoElement, Render, SharedString, Window, div, prelude::*, px};
 use serde_json::Value;
-use tentacle_gpui_kit::components::{Button, ButtonVariant, modal};
-use tentacle_gpui_kit::icons::{Icon, icon};
+use tentacle_gpui_kit::components::{Button, ButtonVariant, dialog, modal};
+use tentacle_gpui_kit::icons::Icon;
 use tentacle_gpui_kit::t;
-use tentacle_gpui_kit::theme::{self, FONT_DISPLAY, WEIGHT_650};
+use tentacle_gpui_kit::theme;
 
 use super::playlist_members::{PlaylistMembers, confirm_leave};
 use super::playlist_members_rows::{eyebrow, person, right_select, round};
@@ -16,7 +16,6 @@ use super::playlist_members_rows::{eyebrow, person, right_select, round};
 impl Render for PlaylistMembers {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = theme::palette();
-        let oc = crate::theme::palette();
         let owner = self.owner();
         let name = self.playlist.name.clone();
         let sharing = self.sharing.clone().unwrap_or(Value::Null);
@@ -174,43 +173,12 @@ impl Render for PlaylistMembers {
             t!("musicPlaylistMembers:peopleTitle", name = name)
         };
         div()
-            .p(px(24.0))
+            .p(dialog::PAD)
             .flex()
             .flex_col()
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_3()
-                    .child(
-                        div()
-                            .flex()
-                            .size_10()
-                            .flex_none()
-                            .items_center()
-                            .justify_center()
-                            .rounded_full()
-                            .bg(oc.accent_soft)
-                            .child(icon(Icon::Users, px(20.0), oc.accent)),
-                    )
-                    .child(
-                        div()
-                            .font_family(FONT_DISPLAY)
-                            .font_weight(WEIGHT_650)
-                            .text_size(px(18.0))
-                            .text_color(p.text_primary)
-                            .child(title),
-                    ),
-            )
-            .when(owner, |dialog| {
-                dialog.child(
-                    div()
-                        .mt_3()
-                        .text_sm()
-                        .line_height(px(22.0))
-                        .text_color(p.text_secondary)
-                        .child(t!("musicPlaylistMembers:intro")),
-                )
+            .child(dialog::title(title, 520.0))
+            .when(owner, |sheet| {
+                sheet.child(dialog::text(t!("musicPlaylistMembers:intro")))
             })
             .child(
                 div()

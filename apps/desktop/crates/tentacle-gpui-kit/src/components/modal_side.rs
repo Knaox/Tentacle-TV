@@ -43,12 +43,7 @@ pub(super) fn side_sheet(
         move |panel, t| panel.right(px(-width * (1.0 - t) - bleed)),
     );
     let shade = veil(("side-sheet-scrim", serial), &focus, primary)
-        .bg(gpui::Rgba {
-            r: 0.0,
-            g: 0.0,
-            b: 0.0,
-            a: 0.55,
-        })
+        .bg(p.surface_overlay)
         .child(panel);
     motion::fade_in(("side-sheet-veil", serial), shade, theme::DURATION_SHEET_OUT).into_any_element()
 }

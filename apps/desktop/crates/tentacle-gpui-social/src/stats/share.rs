@@ -7,7 +7,7 @@
 use gpui::{App, AppContext, Context, IntoElement, Render, Window, div, prelude::*, px};
 use serde_json::Value;
 use tentacle_client::{Client, CommunityAnswer, CommunityIntent, Refused};
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, Segmented, TitleSize, modal, skeleton, title};
+use tentacle_gpui_kit::components::{Button, ButtonVariant, Segmented, dialog, modal, skeleton};
 use tentacle_gpui_kit::engine::{self, Resource};
 use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{i18n, t};
@@ -26,8 +26,11 @@ pub struct ShareStats {
     pub(super) copied: bool,
 }
 
+/// La fenêtre.
+const WIDTH: f32 = 560.0;
+
 pub fn open(period: &'static str, cx: &mut App) {
-    modal::open(cx, 560.0, move |_, cx| cx.new(|cx| ShareStats::new(period, cx)).into());
+    modal::open(cx, WIDTH, move |_, cx| cx.new(|cx| ShareStats::new(period, cx)).into());
 }
 
 async fn mine(client: Client) -> Result<Value, Refused> {
@@ -192,38 +195,11 @@ impl Render for ShareStats {
             .id("stats-share-sheet")
             .max_h(window.viewport_size().height * 0.92)
             .overflow_y_scroll()
-            .child(
-                div()
-                    .flex()
-                    .items_start()
-                    .gap(px(12.0))
-                    .px(px(26.0))
-                    .pt(px(26.0))
-                    .child(
-                        div()
-                            .min_w_0()
-                            .flex_1()
-                            .child(
-                                title(t!("statsShare:title"), TitleSize::D2)
-                                    .max_width(px(400.0))
-                                    .lines(2),
-                            )
-                            .child(
-                                div()
-                                    .mt(px(8.0))
-                                    .text_size(px(15.0))
-                                    .line_height(px(22.0))
-                                    .text_color(p.text_secondary)
-                                    .child(t!("statsShare:lead")),
-                            ),
-                    )
-                    .child(
-                        Button::new("stats-share-close", t!("common:close"))
-                            .variant(ButtonVariant::Ghost)
-                            .size(ButtonSize::Small)
-                            .on_click(|_, _, cx: &mut App| modal::close(cx)),
-                    ),
-            )
+            .child(div().px(dialog::PAD).pt(dialog::PAD).child(dialog::head(
+                t!("statsShare:title"),
+                Some(t!("statsShare:lead").into()),
+                WIDTH,
+            )))
             .child(
                 div()
                     .px(px(26.0))

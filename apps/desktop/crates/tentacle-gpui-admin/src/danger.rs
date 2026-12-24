@@ -7,9 +7,8 @@ use gpui::{
     px,
 };
 use tentacle_client::{AdminIntent, SessionIntent};
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, Field, InputState, modal};
-use tentacle_gpui_kit::theme::TextScaleExt as _;
-use tentacle_gpui_kit::{Icon, engine, icon, route, t, theme};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, Field, InputState, dialog, modal};
+use tentacle_gpui_kit::{Icon, engine, route, t, theme};
 
 use crate::pan;
 
@@ -43,6 +42,9 @@ pub fn section() -> gpui::Div {
         ))
 }
 
+/// La fenêtre.
+const WIDTH: f32 = 480.0;
+
 struct ResetDialog {
     typed: Entity<InputState>,
     pending: bool,
@@ -50,7 +52,7 @@ struct ResetDialog {
 }
 
 fn open(cx: &mut App) {
-    modal::open(cx, 480.0, |window, cx| {
+    modal::open(cx, WIDTH, |window, cx| {
         cx.new(|cx| ResetDialog {
             typed: cx.new(|cx| InputState::new(window, cx)),
             pending: false,
@@ -98,42 +100,9 @@ impl Render for ResetDialog {
         let typed = self.typed.read(cx).value().trim().to_lowercase();
         let confirmed = !typed.is_empty() && typed == word.to_lowercase();
         div()
-            .p(px(24.0))
-            .child(
-                div()
-                    .flex()
-                    .items_start()
-                    .gap(px(12.0))
-                    .child(
-                        div()
-                            .size(px(40.0))
-                            .flex()
-                            .flex_none()
-                            .items_center()
-                            .justify_center()
-                            .rounded(theme::RADIUS_LG)
-                            .bg(p.status_error_bg)
-                            .child(icon(Icon::Warning, px(20.0), p.status_error_fg)),
-                    )
-                    .child(
-                        div()
-                            .min_w_0()
-                            .child(
-                                div()
-                                    .text_scale(theme::title_at(theme::TitleSize::D3, px(1440.0)))
-                                    .text_color(p.text_primary)
-                                    .child(t!("adminServices:resetConfirmTitle")),
-                            )
-                            .child(
-                                div()
-                                    .mt(px(8.0))
-                                    .text_size(px(14.0))
-                                    .line_height(px(20.0))
-                                    .text_color(p.text_tertiary)
-                                    .child(t!("adminServices:resetConfirmBody")),
-                            ),
-                    ),
-            )
+            .p(dialog::PAD)
+            .child(dialog::title(t!("adminServices:resetConfirmTitle"), WIDTH))
+            .child(dialog::warning(t!("adminServices:resetConfirmBody"), None))
             .child(
                 div()
                     .mt(px(20.0))

@@ -84,7 +84,7 @@ fn notes(text: &str) -> Div {
         .children(blocks.iter().map(|block| {
             match block {
                 Block::Heading(title) => spans(title)
-                    .text_size(px(11.0))
+                    .text_size(px(12.0))
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(p.text_tertiary),
                 Block::Item { depth, spans: body } => div()

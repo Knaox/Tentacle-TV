@@ -56,21 +56,7 @@ fn header(
         .text_size(px(13.0))
         .font_weight(WEIGHT_SEMIBOLD)
         .text_color(oc::palette().base.text_tertiary)
-        .child(
-            div()
-                .w_6()
-                .flex_none()
-                .flex()
-                .justify_center()
-                .children(start.map(start_button)),
-        )
-        .child(
-            div()
-                .w(px(28.0))
-                .ml(px(-12.0))
-                .flex_none()
-                .child(cell(t!("music:track.number"))),
-        )
+        .child(div().w(px(28.0)).flex_none().child(cell(t!("music:track.number"))))
         .child(div().flex_1().min_w_0().child(cell(t!("music:track.title"))))
         .children(
             columns
@@ -87,9 +73,21 @@ fn header(
                 .flex_none()
                 .w(px(32.0 + 46.0 + 32.0 + 8.0 + if grip { 24.0 } else { 0.0 }))
                 .pr(px(36.0))
+                .relative()
                 .flex()
                 .justify_end()
-                .child(cell(t!("music:track.duration"))),
+                .child(cell(t!("music:track.duration")))
+                // Au-dessus des « … » des rangées, dans leur colonne.
+                .children(start.map(|start| {
+                    div()
+                        .absolute()
+                        .right_0()
+                        .top(px(-5.0))
+                        .w(px(32.0))
+                        .flex()
+                        .justify_center()
+                        .child(start_button(start))
+                })),
         )
 }
 
@@ -200,8 +198,7 @@ pub fn track_list(
     if let Some(shown) = &shown {
         rows.push(spacer(tracks.len() - shown.end).into_any_element());
     }
-    // La liste déborde de la marge de la page : ses numéros s'alignent sur les titres, le fond de ses rangées et leur
-    // case de sélection vivent autour.
+    // Le voile d'une rangée déborde d'autant à gauche qu'à droite ; ses numéros s'alignent sur la page.
     div().ml(px(-OUTSET)).mr(px(-12.0)).flex().flex_col().children(rows)
 }
 

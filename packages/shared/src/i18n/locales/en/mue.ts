@@ -21,6 +21,10 @@ export default {
     switch: "Switch",
     openProfile: "Open {{name}}’s profile",
   },
+  kept: {
+    copy: "Downloaded",
+    some: "Some episodes downloaded",
+  },
   back: {
     hint: "Back to “{{page}}”",
   },

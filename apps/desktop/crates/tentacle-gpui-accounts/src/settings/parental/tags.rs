@@ -1,10 +1,10 @@
 //! Les étiquettes bloquées (`TagListField.tsx`) : les puces posées (une croix chacune), sinon « Aucune
 //! étiquette » ; le champ et « Ajouter » (Entrée aussi). Les étiquettes connues de la bibliothèque se
 //! proposent sous le champ, filtrées par la saisie (la `datalist` du web : ici des puces à cliquer).
-use gpui::{Context, Div, ParentElement, SharedString, Styled, div, prelude::*, px};
+use gpui::{Context, Div, ParentElement, SharedString, Styled, div, px};
 use tentacle_client::parental_model;
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, Field};
-use tentacle_gpui_kit::{Icon, icon, t, theme};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, Chip, Field};
+use tentacle_gpui_kit::{Icon, t, theme};
 
 use super::ParentalDialog;
 use super::fields::labelled;
@@ -12,27 +12,9 @@ use super::fields::labelled;
 /// Six suggestions au plus sous le champ (le web en offre trente dans une liste native).
 const SUGGESTIONS: usize = 6;
 
-fn chip(id: String, text: String, trailing: Icon) -> gpui::Stateful<Div> {
-    let p = theme::palette();
-    div()
-        .id(SharedString::from(id))
-        .flex()
-        .items_center()
-        .gap(px(4.0))
-        .max_w(px(220.0))
-        .pl(px(10.0))
-        .pr(px(6.0))
-        .py(px(3.0))
-        .rounded(theme::RADIUS_PILL)
-        .bg(p.fill_subtle)
-        .border_1()
-        .border_color(p.border_subtle)
-        .text_size(px(13.0))
-        .text_color(p.text_primary)
-        .cursor_pointer()
-        .hover(move |s| s.bg(p.fill_soft))
-        .child(div().min_w_0().truncate().child(text))
-        .child(icon(trailing, px(14.0), p.text_tertiary))
+/// Une étiquette, sa croix (ou son « + » quand elle se propose).
+fn chip(id: String, text: String, trailing: Icon) -> Chip {
+    Chip::new(SharedString::from(id), text).trailing(trailing)
 }
 
 impl ParentalDialog {

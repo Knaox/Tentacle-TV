@@ -13,6 +13,7 @@ use gpui::{
 use tentacle_client::DatabaseMigrationView;
 use tentacle_gpui_kit::i18n::{tr, tr_with};
 use tentacle_gpui_kit::icons::mascot;
+use tentacle_gpui_kit::theme::TextScaleExt as _;
 use tentacle_gpui_kit::{connectivity, layers, theme};
 
 /// Au-dessus de tout, comme `z-[1000]` de la référence (avis de mise à jour compris).
@@ -149,14 +150,11 @@ impl Render for MigrationScreen {
     }
 }
 
-/// Le titre (`h2` : Bricolage, 24 / 700, serré).
+/// Le titre (à l'étroite des affiches).
 fn heading(text: String) -> AnyElement {
     div()
         .mt(px(32.0))
-        .font_family(theme::FONT_DISPLAY)
-        .text_size(px(24.0))
-        .line_height(px(32.0))
-        .font_weight(theme::WEIGHT_BOLD)
+        .text_scale(theme::DISPLAY_3)
         .text_color(theme::palette().text_primary)
         .child(text)
         .into_any_element()

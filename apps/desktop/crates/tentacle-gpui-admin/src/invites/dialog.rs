@@ -5,26 +5,28 @@
 //! le moteur AVANT l'envoi — son erreur se dit sous le champ dès qu'il a du contenu.
 use gpui::{
     App, AppContext, ClipboardItem, Context, Div, FontWeight, InteractiveElement, IntoElement, ParentElement, Render,
-    StatefulInteractiveElement, Styled, WeakEntity, Window, div, prelude::FluentBuilder, px,
+    SharedString, StatefulInteractiveElement, Styled, WeakEntity, Window, div, prelude::FluentBuilder, px,
 };
 use tentacle_client::{
     AdminAnswer, AdminIntent, AdminInviteCreated, AdminInviteDraft, AdminInviteDraftResult, Client, Refused,
 };
-use tentacle_gpui_kit::components::{Button, ButtonVariant, InputEvent, InputState, modal};
+use tentacle_gpui_kit::components::{Button, ButtonVariant, Chip, InputEvent, InputState, dialog, link_field, modal};
 use tentacle_gpui_kit::engine::Resource;
-use tentacle_gpui_kit::theme::{self, TextScaleExt};
-use tentacle_gpui_kit::{Icon, i18n, route, t};
+use tentacle_gpui_kit::theme;
+use tentacle_gpui_kit::{i18n, route, t};
 
 use super::InvitesPage;
 use crate::kit::{self, Tone};
 
+/// La fenêtre.
+const WIDTH: f32 = 500.0;
 const USES: [u32; 3] = [1, 5, 10];
 const DAYS: [u32; 4] = [1, 3, 7, 30];
 
 mod custom;
 mod parts;
 mod ready;
-use parts::{chip, header, label};
+use parts::{chip, label};
 
 pub struct NewInvite {
     page: WeakEntity<InvitesPage>,
@@ -42,7 +44,7 @@ pub struct NewInvite {
 }
 
 pub fn open(page: WeakEntity<InvitesPage>, cx: &mut App) {
-    modal::open(cx, 500.0, move |window, cx| {
+    modal::open(cx, WIDTH, move |window, cx| {
         cx.new(|cx| NewInvite::new(page, window, cx)).into()
     });
 }
@@ -222,15 +224,15 @@ impl Render for NewInvite {
             .get()
             .and_then(|result| Some((result.max_uses?, result.deadline.clone()?)));
         div()
-            .child(header(
+            .p(dialog::PAD)
+            .child(dialog::head(
                 t!("adminInvites:dialogTitle"),
-                t!("adminInvites:dialogSubtitle"),
+                Some(t!("adminInvites:dialogSubtitle").into()),
+                WIDTH,
             ))
             .child(
                 div()
-                    .px(px(24.0))
-                    .pb(px(24.0))
-                    .pt(px(20.0))
+                    .mt(px(22.0))
                     .flex()
                     .flex_col()
                     .gap(px(20.0))
@@ -250,9 +252,9 @@ impl Render for NewInvite {
                         div()
                             .rounded(px(14.0))
                             .bg(p.fill_subtle)
-                            .px(px(12.0))
-                            .py(px(10.0))
-                            .text_size(px(14.0))
+                            .px(px(16.0))
+                            .py(px(12.0))
+                            .text_size(px(15.0))
                             .text_color(p.text_secondary)
                             .child(t!("adminInvites:summary", people = plural("people", uses), date = date))
                     }))
@@ -265,10 +267,8 @@ impl Render for NewInvite {
                         )
                     })
                     .child(
-                        div()
-                            .flex()
-                            .justify_end()
-                            .gap(px(8.0))
+                        dialog::foot()
+                            .mt_0()
                             .child(
                                 Button::new("invite-cancel", t!("common:cancel"))
                                     .variant(ButtonVariant::Soft)
