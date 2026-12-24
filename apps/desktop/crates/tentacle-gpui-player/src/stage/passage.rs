@@ -108,6 +108,11 @@ impl PlayerStage {
         look
     }
 
+    /// La scène, en points.
+    pub(super) fn area(&self) -> Size<Pixels> {
+        self.passage.area
+    }
+
     /// Le voyage peint-il encore l'image de l'attente ?
     pub(super) fn carried(&self, cx: &App) -> bool {
         let shown = self.passage.gate.is_none_or(|gate| gate.revealed(cx));

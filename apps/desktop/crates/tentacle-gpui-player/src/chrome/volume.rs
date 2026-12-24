@@ -1,5 +1,5 @@
 //! Le VOLUME : le rond du son, qui s'étire en pilule vers la GAUCHE au survol et montre son curseur —
-//! le bouton, lui, reste sous le pointeur. Un rail de 4, plein jusqu'au volume, une poignée de 14.
+//! le bouton, lui, reste sous le pointeur. Le même trait que la barre de lecture, et sa poignée.
 //! Replié, le curseur n'existe pas : rien n'est peint.
 
 use std::cell::Cell;
@@ -79,7 +79,7 @@ pub fn slider(volume: f64, bounds: Rc<Cell<Bounds<Pixels>>>) -> Div {
                 .absolute()
                 .size_full(),
         )
-        .child(bar(1.0, 0.28))
+        .child(bar(1.0, 0.26))
         .child(bar(volume, 1.0))
         .child(
             div()
@@ -88,7 +88,15 @@ pub fn slider(volume: f64, bounds: Rc<Cell<Bounds<Pixels>>>) -> Div {
                 .top(px((HEIGHT - THUMB) / 2.0))
                 .size(px(THUMB))
                 .rounded(theme::RADIUS_PILL)
-                .bg(fg()),
+                .bg(fg())
+                .shadow(theme::box_shadow(&[theme::ShadowLayer {
+                    x: 0.0,
+                    y: 1.0,
+                    blur: 6.0,
+                    spread: 0.0,
+                    color: hex_alpha(0x000000, 0.45),
+                    inset: false,
+                }])),
         )
 }
 

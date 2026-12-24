@@ -12,6 +12,9 @@ use crate::chrome::flash::{SKIP_BADGE, accumulate};
 use crate::chrome::tokens::HIDE_AFTER;
 use crate::contract::SeekMode;
 
+/// Un panneau ouvert laisse tant de fois plus de temps avant que tout s'efface.
+const READING: u32 = 3;
+
 impl PlayerStage {
     /// Un geste : les commandes paraissent, et s'effaceront 3 s après le DERNIER geste, en lecture
     /// (`useControlsAutoHide`). Un seul minuteur court à la fois.
@@ -47,7 +50,9 @@ impl PlayerStage {
         }
         // Un geste dans le chat de Watch Together compte comme un geste sur l'image, et sa saisie
         // focalisée ou son sélecteur ouvert retiennent les commandes (`playback::controls_hide_wait`).
-        if let Some(wait) = tentacle_gpui_kit::playback::controls_hide_wait(self.last_activity, hide_after()) {
+        // Un panneau ouvert se lit — un résumé, une liste de pistes — sans bouger la souris.
+        let after = hide_after() * if self.chrome.panel.is_some() { READING } else { 1 };
+        if let Some(wait) = tentacle_gpui_kit::playback::controls_hide_wait(self.last_activity, after) {
             return Some(wait);
         }
         let now = Instant::now();

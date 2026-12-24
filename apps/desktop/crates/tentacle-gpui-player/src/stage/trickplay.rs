@@ -21,6 +21,12 @@ pub(super) fn note_window_scale(scale: f32) {
     WINDOW_SCALE.store(scale.to_bits(), Ordering::Relaxed);
 }
 
+/// L'échelle de la fenêtre du lecteur ; 1 tant qu'elle n'a rien dessiné.
+pub(super) fn window_scale() -> f32 {
+    let scale = f32::from_bits(WINDOW_SCALE.load(Ordering::Relaxed));
+    if scale > 0.0 { scale } else { 1.0 }
+}
+
 /// La part de la taille AFFICHÉE à laquelle une planche se décode. Le cache des images décode à la
 /// taille affichée × l'échelle de la fenêtre : à l'échelle 2 (Retina ; un écran 4K sous Linux ou
 /// Windows), une planche de 10 × 10 cases de 240 points ferait 4 800 × 2 700 pixels — 52 Mio, et

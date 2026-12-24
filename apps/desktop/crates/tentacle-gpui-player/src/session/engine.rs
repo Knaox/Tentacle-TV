@@ -3,13 +3,16 @@
 //! le suivi rapporté à Jellyfin. Rien n'est décidé ici : on demande, on passe.
 
 use tentacle_client::{
-    Client, PlaybackAddressAnswer, PlaybackAddressIntent, PlaybackAnswer, PlaybackEpisodesPanel, PlaybackIntent,
-    PlaybackOpenAnswer, PlaybackOpenFailure, PlaybackOpenInput, PlaybackOpenIntent, PlaybackOpenOutcome,
-    PlaybackOpening, PlaybackOverlayAnswer, PlaybackOverlayFacts, PlaybackOverlayGesture, PlaybackOverlayIntent,
-    PlaybackOverlayView, PlaybackProfileRequest, PlaybackQualityAnswer, PlaybackQualityIntent, PlaybackReportsAnswer,
-    PlaybackReportsIntent, PlaybackTrickplayFrame, PlaybackWatchAnswer, PlaybackWatchIntent, PlaybackWatchItem,
-    QualityMediaSource, QualityPreset, TrackingPlaybackProps, TrickplaySelection,
+    Client, MediaImageRequest, PlaybackAddressAnswer, PlaybackAddressIntent, PlaybackAnswer, PlaybackEpisodesPanel,
+    PlaybackIntent, PlaybackOpenAnswer, PlaybackOpenFailure, PlaybackOpenInput, PlaybackOpenIntent,
+    PlaybackOpenOutcome, PlaybackOpening, PlaybackOverlayAnswer, PlaybackOverlayFacts, PlaybackOverlayGesture,
+    PlaybackOverlayIntent, PlaybackOverlayView, PlaybackProfileRequest, PlaybackQualityAnswer, PlaybackQualityIntent,
+    PlaybackReportsAnswer, PlaybackReportsIntent, PlaybackTracksAnswer, PlaybackTracksIntent, PlaybackTrickplayFrame,
+    PlaybackWatchAnswer, PlaybackWatchIntent, PlaybackWatchItem, QualityMediaSource, QualityPreset,
+    TrackingPlaybackProps, TrickplaySelection,
 };
+use tentacle_core::playback::tracks::TrackWords;
+use tentacle_gpui_kit::t;
 
 /// Un refus du moteur ou de Jellyfin, par son code (liste fermée).
 pub type Failure = String;
@@ -55,6 +58,45 @@ pub async fn watch_episodes(
             PlaybackWatchAnswer::WatchItem(_) => Err("unexpected_answer".to_owned()),
         },
         _ => Err("unexpected_answer".to_owned()),
+    }
+}
+
+/// L'image d'un épisode, en grand : celle du panneau fait 240 de large. Hors ligne, celle que l'appareil garde.
+pub async fn episode_picture(client: &Client, item_id: &str) -> Option<String> {
+    let intent = PlaybackIntent::Address(Box::new(PlaybackAddressIntent::MediaImageUrl {
+        item_id: item_id.to_owned(),
+        image_type: "Primary".to_owned(),
+        request: Some(MediaImageRequest {
+            width: Some(640.0),
+            quality: Some(85.0),
+            ..MediaImageRequest::default()
+        }),
+    }));
+    match ask(client, intent).await.ok()? {
+        PlaybackAnswer::Address(answer) => match *answer {
+            PlaybackAddressAnswer::MediaImageUrl(url) => url,
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// Une piste en deux temps : sa langue, puis ce qui la précise (« Dolby Digital+ · 5.1 »).
+pub async fn describe_track(client: &Client, label: &str) -> Option<(String, Option<String>)> {
+    let intent = PlaybackIntent::Tracks(Box::new(PlaybackTracksIntent::DescribeTrack {
+        label: label.to_owned(),
+        words: TrackWords {
+            default: t!("player:panels.trackDefault"),
+            forced: t!("player:panels.trackForced"),
+            external: t!("player:panels.trackExternal"),
+        },
+    }));
+    match ask(client, intent).await.ok()? {
+        PlaybackAnswer::Tracks(answer) => match *answer {
+            PlaybackTracksAnswer::DescribeTrack(words) => Some((words.title, words.detail)),
+            _ => None,
+        },
+        _ => None,
     }
 }
 

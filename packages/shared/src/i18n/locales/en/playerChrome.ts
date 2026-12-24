@@ -26,6 +26,29 @@ export default {
     // time, and in the bar's preview).
     episodeLine: "Season {{season}}, episode {{episode}}",
     chapter: "Chapter {{number}}",
+    // The episode shelf: what is left of a started episode.
+    episodes: {
+      left_one: "{{count}} min left",
+      left_other: "{{count}} min left",
+    },
+    // The tracks and quality menu: what you pick, and what it changes, in plain words.
+    choices: {
+      off: "None",
+      nowConverted: "Your server is converting the picture",
+      nowConvertedDetail: "It is lighter than the original file.",
+      original: "Original",
+      originalDetail: "The file as is, the best picture",
+      lighter: "Lighter",
+      lighterDetail: "Converted by your server, for a slow connection. Starting takes a little longer.",
+      auto: "Picked for you",
+      perHour: "{{size}} GB per hour",
+      perHourSmall: "{{size}} MB per hour",
+      quality1080pHigh: "Very sharp",
+      quality1080p: "Sharp",
+      quality720p: "Sharp on a small screen",
+      quality540p: "Slightly blurry",
+      quality360p: "Blurry, but plays anywhere",
+    },
     // Waiting for playback: what is going on, in plain words (after three seconds).
     wait: {
       asking: "Your server is looking for the film",

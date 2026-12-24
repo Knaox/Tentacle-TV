@@ -21,10 +21,6 @@ impl PlayerStage {
     /// Le témoin central et la pilule de saut : au-dessus de l'image, sous l'habillage.
     pub(super) fn witness_layers(&mut self, started: bool, now: Instant, window: &mut Window) -> Vec<AnyElement> {
         let mut layers = Vec::new();
-        // Un menu qui s'efface (120 ms) : une image de plus (survols et rail : le kit).
-        if self.chrome.panel_leaving.get().is_some() {
-            window.request_animation_frame();
-        }
         if let Some((kind, born)) = self.chrome.flash {
             let age = now.saturating_duration_since(born);
             if age < FLASH && started {

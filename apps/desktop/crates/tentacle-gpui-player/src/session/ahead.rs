@@ -90,6 +90,15 @@ fn prepare(target: WatchTarget, cx: &mut App) {
     .detach();
 }
 
+/// Le titre visé, si sa préparation est en route ou faite : qui veut en lire un mot n'en redemande rien.
+pub(crate) fn underway(item_id: &str) -> Option<impl Future<Output = Option<Rc<PlaybackWatchItem>>> + use<>> {
+    let work = AHEAD.with_borrow(|ahead| {
+        let ahead = ahead.as_ref()?;
+        (ahead.target.item_id == item_id).then(|| ahead.work.clone())
+    })?;
+    Some(async move { work.await.map(|work| work.watch.clone()) })
+}
+
 /// Prend ce qui a été préparé pour cette lecture ; rien si l'on visait autre chose, ou il y a trop longtemps.
 pub(super) fn claim(item_id: &str, version: Option<&str>, start: Option<f64>) -> Option<Work> {
     AHEAD.take().and_then(|ahead| {

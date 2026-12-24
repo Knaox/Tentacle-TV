@@ -1,7 +1,6 @@
-//! Les PANNEAUX du lecteur (`.side`, `.opt`) — pistes, sous-titres, qualité, vitesse, épisodes : UN
-//! style. À droite, au-dessus du pied, 340 de large, coins de 22, 18 de marge ; des intertitres
-//! simples, des lignes de 38 dont la coche est à droite, à la couleur vive du film. Ni en-tête ni
-//! croix : le bouton qui l'a ouvert, Échap ou l'image le ferment.
+//! Les PANNEAUX du lecteur (`.side`, `.opt`) — la vitesse, le menu des pistes et de la qualité (`choice.rs`) : UNE
+//! matière. À droite, au-dessus du pied, coins de 22 ; des lignes de 38 dont la coche est à droite, blanche. Ni
+//! en-tête ni croix : le bouton qui l'a ouvert, Échap ou l'image le ferment.
 //!
 //! Verre allumé (`glass::enabled()`), le panneau est un vrai verre SOMBRE quel que soit le thème,
 //! teinté de graphite — sans teinte à lui il prendrait celle de la page, donc du violet. Sinon, une
@@ -19,8 +18,7 @@ use tentacle_gpui_kit::theme::{self, ShadowLayer, WEIGHT_650, hex_alpha};
 use tentacle_gpui_kit::{Icon, bench, icon, motion};
 
 use super::tokens::{
-    HEAD_INLINE, HOVER, PANEL_PAD, PANEL_RADIUS, WEIGHT_550, fg, fg_2, fg_3, ink_deep, panel_bottom, tabular_nums,
-    veil, vivid,
+    HEAD_INLINE, HOVER, PANEL_PAD, PANEL_RADIUS, WEIGHT_550, fg, fg_2, fg_3, ink_deep, panel_bottom, tabular_nums, veil,
 };
 
 /// Ce que la maquette laisse au-dessus et au-dessous d'un panneau (`max-height: calc(100% - 240px)`).
@@ -50,12 +48,16 @@ pub fn surface(id: &'static str) -> GlassSurface {
     .text_color(fg())
 }
 
-/// Un panneau de `width`, posé à sa place dans une scène haute de `area`.
-pub fn panel(id: &'static str, width: Pixels, area: Pixels) -> GlassSurface {
+/// Il monte d'autant en paraissant.
+const RISE: f32 = 14.0;
+
+/// Un panneau de `width`, à sa place dans une scène haute de `area`, à `level` de son entrée (1 : posé).
+pub fn panel(id: &'static str, width: Pixels, area: Pixels, level: f32) -> GlassSurface {
     surface(id)
         .absolute()
         .right(HEAD_INLINE)
-        .bottom(panel_bottom())
+        .bottom(panel_bottom() - px(RISE * (1.0 - level)))
+        .opacity(level)
         .w(width)
         .max_h((area - AROUND).max(LEAST))
         .flex()
@@ -154,7 +156,7 @@ pub fn option(
             div()
                 .flex_none()
                 .w(px(18.0))
-                .children(active.then(|| icon(Icon::CheckBold, px(18.0), vivid()))),
+                .children(active.then(|| icon(Icon::CheckBold, px(18.0), fg()))),
         )
 }
 

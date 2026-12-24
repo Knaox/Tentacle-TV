@@ -1,9 +1,6 @@
 //! La SCÈNE du lecteur : UNE entité pour toute l'app, rendue par la route `/watch/:itemId`. « Lire »
-//! d'une carte ou d'une fiche y navigue ; elle demande la séance au
-//! moteur (`session::WatchSession`), tient le lecteur (`video::Player`) et rend : l'écran de
-//! chargement de la référence jusqu'à la première image, la place de la vidéo, puis l'habillage
-//! (`chrome/` : ce qui se dessine ; `actions`, `input` : les gestes ; `render` : l'arbre).
-//!
+//! d'une carte ou d'une fiche y navigue ; elle demande la séance au moteur (`session::WatchSession`), tient le lecteur
+//! (`video::Player`) et rend : l'attente jusqu'à la première image, la vidéo, puis l'habillage (`chrome/`).
 //! Sans lecture ouverte, la scène ne peint RIEN et ne tient aucun lecteur.
 
 pub(crate) mod actions;
@@ -14,6 +11,10 @@ pub(crate) mod cursor;
 mod dressing;
 mod end_rating;
 mod episodes;
+mod episodes_band;
+mod episodes_moves;
+mod episodes_turn;
+mod episodes_view;
 mod film;
 #[cfg(feature = "bench")]
 mod frame_cost;
@@ -27,13 +28,15 @@ mod notices;
 mod outage;
 mod outage_notice;
 mod overlay;
-mod panels;
+pub(crate) mod panels;
 mod passage;
 mod pip;
 mod problem;
 mod problem_screen;
 mod quality_notice;
 pub(crate) mod render;
+mod settings;
+mod settings_read;
 pub(crate) mod sound;
 pub(crate) mod stall;
 mod still;
@@ -78,8 +81,10 @@ pub struct PlayerStage {
     focus: FocusHandle,
     /// L'état de l'habillage (présence, menu ouvert, survol et glisser de la barre).
     chrome: ChromeState,
-    /// Le panneau « Épisodes » (saison choisie, réponse du moteur).
+    /// Le rayon des épisodes (saison choisie, réponses du moteur, défilement).
     episodes: episodes::EpisodesState,
+    /// Le menu des pistes et de la qualité (l'onglet ouvert, les noms des pistes).
+    settings: settings::Settings,
     /// Le dernier geste (pointeur, touche) : les commandes s'effacent 3 s après, en lecture.
     last_activity: Instant,
     /// Un minuteur de masquage court déjà (un seul à la fois).
@@ -100,7 +105,6 @@ pub struct PlayerStage {
     was_paused: bool,
     /// Ce que la page de départ a remis du titre ouvert (titre, ligne, image de l'attente).
     arrived: waiting::Arrived,
-    /// L'entrée depuis la page, la sortie vers elle.
     passage: passage::Passage,
     /// La lecture commencée qui attend des données, ou qui se rouvre.
     stall: stall::Stall,
@@ -114,15 +118,14 @@ pub struct PlayerStage {
     notice_tick: Option<gpui::Task<()>>,
     /// La panne de Jellyfin : sa santé dite par le serveur, le portillon des erreurs, le message.
     outage: outage::OutageState,
-    /// L'échec de la lecture : diagnostiqué par cause, son écran et ses gestes.
+    /// L'échec de la lecture, diagnostiqué par cause.
     problem: problem::ProblemState,
     /// La note de l'épisode vu, sur l'affiche de fin.
     end_rating: end_rating::EndRating,
     /// Watch Together : le port du lecteur vers le moteur de synchronisation du cœur.
     wt: wt_port::WtPort,
     _route: Subscription,
-    /// La discussion du groupe s'ouvre, ou un message attend : le bouton le montre, et elle prend la
-    /// place du panneau ouvert.
+    /// La discussion du groupe s'ouvre (elle prend la place du panneau ouvert), ou un message attend.
     _chat: Subscription,
 }
 
@@ -148,6 +151,7 @@ pub fn stage(cx: &mut App) -> Entity<PlayerStage> {
         focus: cx.focus_handle(),
         chrome: ChromeState::new(Instant::now()),
         episodes: episodes::EpisodesState::default(),
+        settings: settings::Settings::default(),
         last_activity: Instant::now(),
         hide_armed: false,
         cursor_hide_pending: false,
