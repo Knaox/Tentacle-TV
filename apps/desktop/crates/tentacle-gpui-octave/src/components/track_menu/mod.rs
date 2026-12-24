@@ -3,7 +3,10 @@
 //! ensuite », « Ajouter à la file d'attente », puis « Voir l'album », « Voir l'artiste ». Un seul menu
 //! ouvert à la fois (état global : la rangée qui le porte peut naître et mourir).
 
-use gpui::{AnyElement, App, AppContext, Context, Entity, Global, SharedString, Subscription, div, prelude::*, px};
+use gpui::{
+    AnyElement, App, AppContext, Context, Entity, Global, MouseDownEvent, SharedString, Subscription, Window, div,
+    prelude::*, px,
+};
 use tentacle_gpui_kit::components::{MenuItem, Titled as _, dropdown_right, menu, menu_separator};
 use tentacle_gpui_kit::icons::{Icon, icon};
 use tentacle_gpui_kit::{route, t};
@@ -77,6 +80,15 @@ fn set_picking(picking: Picking, cx: &mut App) {
     cx.default_global::<OpenMenu>().1 = picking;
     let tick = tick(cx);
     cx.notify(tick.entity_id());
+}
+
+/// Le clic droit sur une rangée ouvre son menu « … », comme sur une carte.
+pub fn on_right_click(group: &SharedString) -> impl Fn(&MouseDownEvent, &mut Window, &mut App) + 'static {
+    let key = SharedString::from(format!("{group}-menu"));
+    move |_, _, cx| {
+        cx.stop_propagation();
+        set_open(Some(key.clone()), cx);
+    }
 }
 
 /// Ouvre le menu « … » de ce groupe directement sur « Ajouter à une playlist » (le « + » sans cible connue).
