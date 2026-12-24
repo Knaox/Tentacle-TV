@@ -22,6 +22,7 @@ use tentacle_gpui_kit::engine;
 
 use super::PlayerStage;
 use super::outage_notice::OutageNoticeState;
+use crate::contract::{PlayerError, PlayerErrorCode};
 
 /// L'heure du moteur (millisecondes depuis l'époque Unix).
 pub(super) fn now_ms() -> f64 {
@@ -62,6 +63,8 @@ pub(super) struct OutageState {
     /// La vue change d'elle-même (panne longue, fin de la reprise) ; le portillon a une minuterie.
     _next_change: Option<Task<()>>,
     _wake: Option<Task<()>>,
+    /// Où un flux coupé a déjà été rouvert (`reopen_if_cut`).
+    cut_at: Option<f64>,
     /// Le lecteur attendait-il des données au pas d'avant ?
     was_stalled: bool,
     /// L'origine pour laquelle la vue a été calculée (un fichier de l'appareil se sait un instant
@@ -97,6 +100,7 @@ impl PlayerStage {
         self.outage.gate = OutageGate::new();
         self.outage.silenced = false;
         self.outage.was_stalled = false;
+        self.outage.cut_at = None;
         self.refresh_outage(cx);
     }
 
@@ -241,6 +245,23 @@ impl PlayerStage {
             cache_end_s: cache.as_ref().and_then(|c| c.get("cache-end")).and_then(|v| v.as_f64()),
             duration_s: player.state().duration_seconds,
         })
+    }
+
+    /// Le flux s'est arrêté loin de la fin (`video/ending.rs`) alors que le serveur répond : la connexion seule s'est
+    /// perdue. Il se rouvre au même endroit, une fois par endroit — un fichier vraiment tronqué finit par le dire.
+    pub(super) fn reopen_if_cut(&mut self, error: PlayerError, cx: &mut Context<Self>) -> bool {
+        let cut = error.code == PlayerErrorCode::Network && error.engine_code.is_none();
+        if !cut || self.gate_state(cx) != PlaybackJellyfinHealthState::Up {
+            return false;
+        }
+        let Some(playing) = &self.playing else { return false };
+        let at = playing.player.read(cx).state().position_seconds.unwrap_or(0.0);
+        if self.outage.cut_at.is_some_and(|last| (at - last).abs() < 10.0) {
+            return false;
+        }
+        self.outage.cut_at = Some(at);
+        self.reopen_after_outage(cx);
+        true
     }
 
     /// Le flux rouvert à la même position (mêmes pistes, nouvelle session).
