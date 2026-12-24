@@ -17,7 +17,7 @@ use tentacle_gpui_kit::images::ImageBox;
 use tentacle_gpui_kit::rail::row_header;
 use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::wheel::HorizontalTrack;
-use tentacle_gpui_kit::{bench, i18n, route};
+use tentacle_gpui_kit::{arrival, bench, i18n, route};
 
 use super::absent::{Dismiss, absent_card};
 use crate::titles::store;
@@ -78,7 +78,8 @@ pub(crate) fn reco_card(row: &str, card: &RecoCard, width: f32) -> Stateful<Div>
                     &markers,
                     RatingPlace::BottomLeft,
                     1.0,
-                )),
+                ))
+                .children((card.jellyfin_item_id.as_ref()).map(|id| arrival::source(id, theme::RADIUS_LG))),
         )
         .child(
             div()

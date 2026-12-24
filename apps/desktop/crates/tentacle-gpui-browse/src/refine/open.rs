@@ -58,7 +58,7 @@ impl RefinePage {
         let (place, poster) = (self.top_place.get(), text(card, "posterUrl"));
         if let Some(item_id) = text(card, "jellyfinItemId") {
             if let Some(bounds) = place {
-                cards::set_detail_origin(cx, item_id.clone(), bounds, poster);
+                cards::set_detail_origin(cx, item_id.clone(), bounds);
             }
             route::navigate(format!("/media/{item_id}").as_str(), cx);
             return;

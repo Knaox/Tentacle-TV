@@ -48,6 +48,12 @@ fn picture(id: &str, url: Option<String>, initials: Option<String>, width: f32, 
     }
 }
 
+/// Le titre qu'une adresse ouvre.
+fn title_of(path: &str) -> Option<&str> {
+    let id = path.strip_prefix("/media/")?;
+    Some(id.split_once('?').map_or(id, |(id, _)| id))
+}
+
 /// Le meilleur résultat : un titre, ou une personne.
 pub fn top_hero(
     line: &OmniboxLine,
@@ -58,6 +64,7 @@ pub fn top_hero(
 ) -> AnyElement {
     let p = theme::palette();
     let path = line.path.clone().unwrap_or_else(|| "/search".to_owned());
+    let source_path = path.clone();
     if person {
         let open = path.clone();
         return panel()
@@ -160,7 +167,13 @@ pub fn top_hero(
                 .items_end()
                 .gap(px(24.0))
                 .p(px(32.0))
-                .child(picture(&line.title, line.image_url.clone(), None, 120.0, 180.0, 12.0))
+                .child(
+                    picture(&line.title, line.image_url.clone(), None, 120.0, 180.0, 12.0)
+                        .relative()
+                        // La fiche, ou le film, s'ouvre de cette affiche.
+                        .children(title_of(&source_path).map(|id| arrival::source(id, px(12.0))))
+                        .children((line.play_id.as_deref()).map(|id| arrival::source(id, px(12.0)))),
+                )
                 .child(
                     div()
                         .min_w_0()

@@ -5,7 +5,7 @@
 use std::sync::Arc;
 
 use gpui::{App, Bounds, Corners, IntoElement, Pixels, RenderImage, Size, Styled, Window, canvas, point, px, size};
-use tentacle_gpui_kit::images;
+use tentacle_gpui_kit::{arrival, images, theme};
 
 /// Où en est une image de la scène.
 #[derive(Clone)]
@@ -106,6 +106,30 @@ pub fn painted(image: Arc<RenderImage>, url: String, fit: Fit, radii: Corners<Pi
                 pipeline.update(cx, |pipeline, _| pipeline.mark_painted(&url));
             }
         },
+    )
+    .absolute()
+    .size_full()
+}
+
+/// Dit à la coquille où cette image est peinte : la carte cliquée grandit jusqu'à elle, et la page s'y replie
+/// (`kit::arrival::Picture`). À poser dans la boîte où elle se VOIT ; `zoom` : ce dont elle en déborde.
+pub fn told(image: Arc<RenderImage>, (focus_x, focus_y): (f32, f32), zoom: f32) -> impl IntoElement {
+    let ground = theme::palette().surface_0;
+    canvas(
+        move |bounds, window, _| {
+            let over = Bounds::centered_at(bounds.center(), bounds.size.map(|side| side * zoom));
+            let pixels = image.size(0).map(|side| side.0 as f32);
+            let across = size(window.viewport_size().width, bounds.size.height);
+            arrival::show_picture(arrival::Picture {
+                whole: cover_bounds(over, pixels, focus_x, focus_y),
+                scene: Bounds::new(point(px(0.0), bounds.origin.y), across),
+                bounds,
+                image,
+                ground,
+                film: false,
+            });
+        },
+        |_, (), _, _| {},
     )
     .absolute()
     .size_full()

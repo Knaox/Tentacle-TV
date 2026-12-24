@@ -8,12 +8,13 @@ use gpui::{AnyView, App, Context, Entity, Pixels, Subscription, Window, div, pre
 use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
 use tentacle_gpui_kit::paint::frost;
 use tentacle_gpui_kit::route::{self, Chrome, Route};
-use tentacle_gpui_kit::{comeback, images, page, theme};
+use tentacle_gpui_kit::{comeback, images, motion, page, theme};
 
 use crate::column::Column;
 use crate::page_host::PageHost;
-use crate::page_layers::{PageLayer, column_layer, lights_at, place_for, window_grip};
+use crate::page_layers::{lights_at, place_for};
 use crate::transition::Exit;
+use crate::voyage::{Origins, Voyage};
 
 /// La page quittée, tenue à l'écran puis effacée par-dessus l'arrivée (`navigate.rs`).
 pub(crate) struct Leaving {
@@ -41,6 +42,9 @@ pub struct ShellRoot {
     pub(crate) page: Entity<PageHost>,
     pub(crate) nav: Entity<Column>,
     pub(crate) leaving: Option<Leaving>,
+    /// Le voyage d'une page à l'autre, et d'où est partie chaque page de titre de l'historique.
+    pub(crate) voyage: Option<Voyage>,
+    pub(crate) origins: Origins,
     /// Le défilement laissé à chaque visite de l'historique (rendu au retour).
     pub(crate) scrolls: HashMap<u64, Pixels>,
     /// La page d'arrivée est née PENDANT ce rendu : sa première image se fait SANS cache (voir
@@ -57,7 +61,7 @@ pub struct ShellRoot {
 
 /// Banc seulement (`TENTACLE_BENCH_CACHE_AT_BIRTH`) : rejoue le défaut d'avant — la page mise en
 /// cache dès l'image de sa naissance — pour le PROUVER (`poke`, `state.pageRenders`).
-fn cache_at_birth() -> bool {
+pub(crate) fn cache_at_birth() -> bool {
     cfg!(feature = "bench") && std::env::var_os("TENTACLE_BENCH_CACHE_AT_BIRTH").is_some()
 }
 
@@ -90,6 +94,8 @@ impl ShellRoot {
             page,
             nav,
             leaving: None,
+            voyage: None,
+            origins: Origins::default(),
             scrolls: HashMap::new(),
             page_born_in_draw: false,
             lights: lights_at(route::chrome(cx)),
@@ -154,6 +160,7 @@ impl Render for ShellRoot {
         tentacle_gpui_kit::launch_clock::mark("première image");
         crate::skin_trace::frame();
         crate::frame_trace::frame();
+        tentacle_gpui_kit::arrival::next_frame();
         crate::column::fit(window);
         self.follow_route(window, cx);
         if window.focused(cx).is_none() {
@@ -176,82 +183,12 @@ impl Render for ShellRoot {
         self.place_lights(window);
 
         let p = theme::palette();
-        let shell_route = self.chrome == Chrome::Shell;
-        // Dessous : la page d'arrivée. Par-dessus : la page quittée, sur sa plaque d'encre (sans
-        // elle, l'arrivée se lirait à travers pendant le fondu). La barre : dessus entre deux pages
-        // de la coquille ; AVEC la page quittée vers une page nue ; SOUS la page nue qui s'efface.
-        let leaving = self.leaving.as_ref().zip(exit_opacity);
-        let fading = leaving.is_some_and(|(l, _)| matches!(l.exit, Exit::Fading(_)));
-        // Une page née PENDANT ce rendu (`follow_route`) se dessine une image SANS cache. GPUI ne
-        // retient, pour une vue en cache, que les entités consultées pour la PREMIÈRE fois de l'image
-        // pendant son rendu (`detect_accessed_entities` : une différence) — or une entité créée est
-        // déjà « consultée » (`EntityMap::insert`). Mise en cache dans l'image de sa naissance, la
-        // page et tout ce qu'elle a créé manquaient à l'ensemble de son hôte : dès l'image suivante
-        // la fenêtre ne les suivait plus, et leur `cx.notify()` (la réponse du moteur) ne
-        // redessinait RIEN — « Chargement… » pour toujours, la fiche vide en venant de l'accueil
-        // (besoin n° 18 de `comptes`, F-R1). L'image d'après, son premier rendu en cache les voit
-        // toutes.
-        let page_cached = !std::mem::take(&mut self.page_born_in_draw) || cache_at_birth();
-        if !page_cached {
-            window.request_animation_frame();
-        }
-        let page = PageLayer {
-            host: &self.page,
-            cached: page_cached,
-            place,
-            bleeds: page::bleeds(),
-            video: self.chrome == Chrome::Stage,
-            backdrop: None,
-        };
-        let mut stage = div().absolute().inset_0().child(page.build());
-        let column_on_top = shell_route && leaving.is_none_or(|(l, _)| l.was_shell);
-        if shell_route && !column_on_top {
-            stage = stage.child(column_layer(&self.nav, true));
-        }
-        if let Some((leaving, opacity)) = leaving {
-            // Sa plaque : l'aplat et SES lumières, calées sur celles de la racine (toute la fenêtre).
-            let viewport = window.viewport_size();
-            let backdrop =
-                div()
-                    .absolute()
-                    .inset_0()
-                    .overflow_hidden()
-                    .children(ambient::layer(leaving.backdrop, cx).map(|layer| {
-                        div()
-                            .absolute()
-                            .top(-leaving.place.top)
-                            .left(if leaving.bled { px(0.0) } else { -leaving.place.left })
-                            .w(viewport.width)
-                            .h(viewport.height)
-                            .child(layer)
-                    }));
-            let page = PageLayer {
-                host: &leaving.page,
-                cached: !fading,
-                place: leaving.place,
-                bleeds: leaving.bled,
-                video: leaving.was_stage,
-                backdrop: Some(backdrop),
-            };
-            stage = stage.child(page.build().bg(ambient::ink()).opacity(opacity).occlude());
-            if leaving.was_shell && !shell_route {
-                stage = stage.child(column_layer(&self.nav, !fading).opacity(opacity));
-            }
-        }
-        // La gouttière de la barre de défilement (8 points), comme le web — pas sur la scène du lecteur.
-        if self.chrome != Chrome::Stage {
-            stage = stage.child(crate::scrollbar::page_scrollbar(window, cx));
-        }
-        if shell_route {
-            let nav = self.nav.read(cx);
-            let back = crate::comeback::button(&|path| nav.label_of(path, cx), cx);
-            stage = stage.children(window_grip(cx)).children(back);
-        } else if self.chrome == Chrome::Bare && page::bleeds() {
-            stage = stage.children(window_grip(cx));
-        }
-        if column_on_top {
-            stage = stage.child(column_layer(&self.nav, !column_moves));
-        }
+        motion::homecoming::advance(
+            crate::nav_places::of("nav-face"),
+            place.left + px(page::COLUMN_INSET),
+            window,
+        );
+        let stage = self.stage(place, exit_opacity, column_moves, window, cx);
         let layers = tentacle_gpui_kit::layers::render(window, cx);
         let (night, opening) = crate::opening::frame(window, cx)
             .map(|frame| (frame.under, frame.over))
@@ -275,7 +212,7 @@ impl Render for ShellRoot {
             .line_height(relative(1.5));
         // La scène du lecteur : RIEN n'est peint derrière (la vidéo est SOUS la fenêtre). Partout
         // ailleurs la racine pose le fond de la page et le bandeau des feux.
-        let root = if self.chrome == Chrome::Stage {
+        let root = if self.chrome == Chrome::Stage && self.voyage.is_none() {
             root.children(night).child(stage)
         } else {
             // Le fond de la page affichée, sous TOUT (bandeau, colonne et barre de défilement compris),

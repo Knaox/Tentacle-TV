@@ -22,20 +22,22 @@ impl TitleCard {
 
     /// Lire CE titre : la carte remise au lecteur (titre et décor sur son écran de chargement).
     pub(super) fn play(&self, cx: &mut Context<Self>) {
+        self.depart(self.model.item.id.clone(), cx);
         crate::arrival::hand_over(cx, &self.model.item.id, self.model.clone());
         route::navigate(self.play_path().as_str(), cx);
     }
 
-    /// Ouvre la fiche : le rectangle du visuel et son image sont posés AVANT la navigation — la
-    /// fiche s'ouvre depuis cette place (`captureDetailOrigin`).
+    /// Dit d'où part le titre `id` : la carte telle qu'on la voit, et sa place au repos.
+    fn depart(&self, id: String, cx: &mut Context<Self>) {
+        let Some(bounds) = self.anchor.get() else { return };
+        let origin = crate::arrival::Origin::of(id, bounds).resting(gpui::Bounds::new(bounds.origin, self.rest_size()));
+        crate::arrival::depart(cx, origin);
+    }
+
+    /// Ouvre la fiche : la place de la carte est posée AVANT la navigation — la fiche s'ouvre depuis elle, et s'y
+    /// repliera (`arrival::Origin`).
     pub(super) fn open_details(&mut self, cx: &mut Context<Self>) {
-        if let Some(bounds) = self.anchor.get() {
-            let image = match self.shape {
-                CardShape::Poster => self.model.poster_url.clone(),
-                CardShape::Landscape => self.model.banner_url.clone(),
-            };
-            super::origin::set_detail_origin(cx, self.model.item.id.clone(), bounds, image);
-        }
+        self.depart(self.model.item.id.clone(), cx);
         // La carte remise à la fiche (titre, affiche, décor tout de suite), qui la rend au lecteur.
         crate::arrival::hand_over(cx, &self.model.item.id, self.model.clone());
         route::navigate(self.detail_path().as_str(), cx);
@@ -56,7 +58,10 @@ impl TitleCard {
             // pas encore su, sa fiche.
             TrayAction::Play if self.model.item.r#type == "Series" => {
                 match self.series_play.as_ref().and_then(|play| play.episode_id.clone()) {
-                    Some(episode) => route::navigate(format!("/watch/{episode}").as_str(), cx),
+                    Some(episode) => {
+                        self.depart(episode.clone(), cx);
+                        route::navigate(format!("/watch/{episode}").as_str(), cx);
+                    }
                     None => self.open_details(cx),
                 }
             }

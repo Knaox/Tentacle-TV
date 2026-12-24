@@ -185,6 +185,8 @@ pub(super) fn end(column: &Column, thin: bool, short: bool, cx: &mut Context<Col
         .hover(move |style| style.bg(p.fill_subtle))
         .child(
             face(&name, px(34.0), Look::of(cx))
+                // Là où le portrait du profil choisi vient se ranger.
+                .child(place("nav-face"))
                 .font_family(theme::FONT_DISPLAY)
                 .text_size(px(14.0)),
         )

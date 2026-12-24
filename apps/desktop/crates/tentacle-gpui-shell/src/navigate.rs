@@ -9,7 +9,7 @@
 //! - **la même page** (même section : une rubrique des réglages, un filtre) : remplacée d'un coup,
 //!   sans sortie ; une page GARDÉE (`route::keep_in_place`, la recherche qui suit la frappe) n'est
 //!   même pas reconstruite : elle est réveillée et relit l'adresse ;
-//! - **le lecteur** n'entre jamais dans la transition : on y va et on en sort d'un coup.
+//! - **le lecteur** n'entre pas dans cette transition : on y va et on en sort par un voyage (`voyage`), ou d'un coup.
 use std::time::{Duration, Instant};
 
 use gpui::{Context, Window, px};
@@ -62,6 +62,7 @@ impl ShellRoot {
         // La page quittée garde sa place pendant sa sortie (pleine largeur, sous la colonne…).
         let left_place = place_for(self.chrome, page::own_scroll(cx).is_some(), page::bleeds(), window);
         self.scrolls.insert(self.visit, page::scroll_top(cx));
+        let left_visit = self.visit;
         let came_back = route::visit_id(cx) < self.visit;
         self.visit = route::visit_id(cx);
         // Où l'on revient, une page retrouve ce qu'elle avait gardé et sait d'où l'on vient.
@@ -84,9 +85,15 @@ impl ShellRoot {
         let left_bled = page::reset_bleed();
         page::set_place(place_for(route::chrome(cx), false, false, window));
         tentacle_gpui_kit::wheel::forget_tracks();
+        // La carte devient la page, la page se replie dans sa carte (`voyage`).
+        self.sail(&previous.path, &next.path, left_visit, window, cx);
         let arriving = build_page(window, cx);
         // Une navigation SANS sortie (un rideau couvre déjà l'arrivée) se remplace d'un coup.
-        let swap = route::take_no_exit(cx) || swaps(&previous.path, &next.path);
+        let no_exit = route::take_no_exit(cx);
+        if no_exit {
+            self.voyage = None;
+        }
+        let swap = self.voyage.is_none() && (no_exit || swaps(&previous.path, &next.path));
         let holding = self
             .leaving
             .as_ref()
@@ -104,7 +111,7 @@ impl ShellRoot {
             // `HOLD_GUARD_MS` posé quand la page quitte, jamais relancé). Relancé à chaque
             // navigation, deux remplacements qui se renvoyaient la balle tenaient la page quittée
             // — et la transition — pour toujours (besoin de `comptes`, 23/11).
-            Some(leaving) if matches!(leaving.exit, Exit::Holding(_)) => {
+            Some(leaving) if self.voyage.is_none() && matches!(leaving.exit, Exit::Holding(_)) => {
                 leaving.exit = Exit::Holding(SettleState::new(Instant::now()));
             }
             _ if swap => {
@@ -141,6 +148,10 @@ impl ShellRoot {
             }
             let claim = page::claimed_arrival(cx);
             let ready = now - leaving.since >= HOLD_GUARD || claim.map_or(settle.settled, |claim| claim.ready);
+            // Le voyage n'attend pas ce verdict pour bouger : il montre la page dans son cadre dès qu'il tombe.
+            if self.voyage.is_some() {
+                return self.advance_voyage(ready, window, cx).then_some(1.0);
+            }
             if ready {
                 nav_clock::reveal();
                 // L'arrivée se montre POSÉE : ses fondus d'image sont menés à terme, ses entrées
@@ -175,6 +186,9 @@ impl ShellRoot {
 
     /// Depuis quand la page quittée attend l'arrivée (`None` : rien n'attend).
     pub(crate) fn held_since(&self) -> Option<Instant> {
+        if self.voyage.as_ref().is_some_and(|voyage| voyage.ready()) {
+            return None;
+        }
         self.leaving
             .as_ref()
             .filter(|leaving| matches!(leaving.exit, Exit::Holding(_)))

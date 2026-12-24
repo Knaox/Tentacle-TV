@@ -13,7 +13,6 @@ mod episodes;
 mod extras;
 mod extras_online;
 pub(crate) mod facts;
-mod flight;
 mod gallery;
 pub(crate) mod geometry;
 mod gestures;
@@ -77,8 +76,6 @@ pub struct MediaPage {
     arrival: Arrival,
     /// La porte d'arrivée (`usePageArrivalGate`) : la page quittée tient tant que la fiche n'est pas prête.
     pub(crate) gate: page::ArrivalClaim,
-    /// Le visuel de la carte cliquée, en vol vers la scène.
-    flight: Option<flight::Flight>,
     pub(crate) rows: rows::RowsState,
     pub(crate) actions: gestures::ActionsState,
     pub(crate) together: together::TogetherState,
@@ -109,8 +106,6 @@ pub struct MediaPage {
 impl MediaPage {
     pub fn new(item_id: String, open_season: Option<String>, _: &mut Window, cx: &mut Context<Self>) -> Self {
         let wanted = item_id.clone();
-        // L'origine de l'ouverture : la carte cliquée a dit d'où part son visuel.
-        let flight = flight::Flight::take(cx, &item_id);
         page::claim_dark_scene(cx); // son image passe sous la colonne, et reste sombre en clair (`stage`)
         Self {
             view: Resource::cached(
@@ -126,10 +121,9 @@ impl MediaPage {
             cast_open: comeback::kept("cast", cx).unwrap_or_default(),
             images: Default::default(),
             reel: None,
-            arrival: Arrival::new(flight.is_some(), cx),
+            arrival: Arrival::new(cx),
             gate: page::claim_arrival(cx),
             handed: tentacle_gpui_kit::arrival::received(cx, &item_id),
-            flight,
             rows: rows::RowsState::default(),
             actions: gestures::ActionsState::default(),
             together: Default::default(),
@@ -238,9 +232,6 @@ impl Render for MediaPage {
         self.reveals.begin(window);
         if self.tech.turning() {
             window.request_animation_frame();
-        }
-        if let Some(flight) = &self.flight {
-            flight.warm(window, cx);
         }
         let body = match self.view.state() {
             Loadable::Loading => stage::placeholder(&geometry).into_any_element(),
