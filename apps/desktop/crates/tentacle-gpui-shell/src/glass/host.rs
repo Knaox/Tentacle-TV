@@ -5,12 +5,13 @@
 //! règle de la référence) ; puis le budget (`gpuBudget.ts`) — au plus 8, les surfaces d'abord, puis
 //! les barres, puis les contrôles, à rang égal le plus grand. Un verre qui en survole un autre (un
 //! menu sur un panneau, un panneau qui passe sous la barre) reste du verre : il est posé au niveau
-//! du dessus. Pose : chaque verre dans sa vue de découpe, au-dessus de la page ; la couche
-//! « dessus » de chaque niveau au-dessus des verres de ce niveau.
+//! du dessus. Pose : chaque verre dans sa vue de découpe, au-dessus de la page ; puis, à chaque niveau, le contenu de
+//! chaque verre et ce qui passe par-dessus. Ce qui part s'attarde un instant (`leaving`).
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::collections::hash_map::Entry;
 use std::rc::Rc;
+use std::time::Instant;
 
 use gpui::{Bounds, ScaledPixels};
 use gpui_apple::metal_renderer::glass_split::{
@@ -24,7 +25,10 @@ use tentacle_gpui_kit::glass::ink::{material, surface_material};
 use tentacle_gpui_kit::glass::note_frame;
 use tentacle_gpui_kit::glass::{GlassRole, GlassStyle, spec_of};
 
-use super::native::{Look, Overlay, Region, stack_above};
+use super::leaving::Leaving;
+use super::native::{Look, Overlay, Region};
+use super::shape::shaped;
+use super::stack::{Content, Stack};
 use super::tone::Tones;
 
 /// Le budget de la référence (`LENS_BUDGET`).
@@ -34,11 +38,9 @@ const BUDGET: usize = 8;
 struct WindowGlass {
     view: Retained<NSView>,
     regions: HashMap<u32, Region>,
-    overlays: Vec<Overlay>,
-    /// L'empilement posé : (verre, niveau) dans l'ordre, et le nombre de couches « dessus ».
-    stack: (Vec<(u32, u8)>, usize),
-    /// Les images où la matière des verres est encore REDITE après un rangement (I-8, `reassert`).
-    reassert: u8,
+    contents: Vec<Content>,
+    leaving: Leaving,
+    stack: Stack,
 }
 
 #[derive(Default)]
@@ -69,9 +71,9 @@ pub(crate) fn register(view: Retained<NSView>) {
     shared.0.borrow_mut().windows.push(WindowGlass {
         view,
         regions: HashMap::new(),
-        overlays: Vec::new(),
-        stack: (Vec::new(), 0),
-        reassert: 0,
+        contents: Vec::new(),
+        leaving: Leaving::default(),
+        stack: Stack::default(),
     });
 }
 
@@ -91,8 +93,7 @@ fn area(bounds: &Bounds<ScaledPixels>) -> f32 {
 impl GlassHost for SharedHost {
     fn select(&mut self, page: &CAMetalLayer, regions: &[GlassRegion], live: &mut Vec<u32>) {
         note_frame();
-        let host = self.0.borrow();
-        if !host.windows.iter().any(|w| is_page_of(&w.view, page)) {
+        if !self.hosts(page) {
             return;
         }
         // Un FLOU (voile de modale) n'est pas un verre : ce qui est posé dans son contenu (la
@@ -118,13 +119,25 @@ impl GlassHost for SharedHost {
         live.extend(candidates.iter().take(BUDGET).map(|(_, _, region)| region.id));
     }
 
-    fn place(&mut self, page: &CAMetalLayer, live: &[LiveGlass], overlays: &[OverlayLayer]) {
+    fn place(&mut self, page: &CAMetalLayer, live: &[LiveGlass], overlays: &[OverlayLayer]) -> bool {
         let mut host = self.0.borrow_mut();
         let Host { windows, tones } = &mut *host;
         let Some(window) = windows.iter_mut().find(|w| is_page_of(&w.view, page)) else {
-            return;
+            return false;
         };
         window.place(page.contentsScale(), live, overlays, tones);
+        !window.leaving.is_empty()
+    }
+
+    fn sweep(&mut self) -> bool {
+        let now = Instant::now();
+        let windows = &mut self.0.borrow_mut().windows;
+        windows.iter_mut().for_each(|window| window.leaving.sweep(now));
+        windows.iter().any(|window| !window.leaving.is_empty())
+    }
+
+    fn hosts(&self, page: &CAMetalLayer) -> bool {
+        self.0.borrow().windows.iter().any(|w| is_page_of(&w.view, page))
     }
 
     fn measure(&mut self, live: &[LiveGlass]) -> Vec<u32> {
@@ -145,29 +158,32 @@ impl WindowGlass {
         let Some(content) = (unsafe { self.view.superview() }) else {
             return;
         };
+        let now = Instant::now();
+        self.leaving.sweep(now);
         // Les couches « dessus » : une vue hôte chacune, à la place de son contenu.
-        self.overlays.truncate(overlays.len());
-        for (index, wanted) in overlays.iter().enumerate() {
-            if self
-                .overlays
-                .get(index)
-                .is_none_or(|overlay| !overlay.holds(&wanted.layer))
-            {
-                let Some(overlay) = Overlay::new(&wanted.layer) else {
-                    continue;
-                };
-                if index < self.overlays.len() {
-                    self.overlays[index] = overlay;
-                } else {
-                    self.overlays.push(overlay);
+        let mut before = std::mem::take(&mut self.contents);
+        for wanted in overlays {
+            let known = before.iter().position(|content| content.overlay.holds(&wanted.layer));
+            let overlay = match known {
+                Some(at) => before.swap_remove(at).overlay,
+                None => {
+                    let Some(overlay) = Overlay::new(&wanted.layer) else {
+                        continue;
+                    };
+                    self.stack.stale();
+                    overlay
                 }
-                self.stack.0.clear();
-            }
+            };
+            overlay.fit((!wanted.frame.is_empty()).then(|| self.rect(&wanted.frame, scale, &content)));
+            self.contents.push(Content {
+                overlay,
+                level: wanted.level,
+                free: wanted.free,
+            });
         }
-        for (overlay, wanted) in self.overlays.iter().zip(overlays) {
-            let frame = (!wanted.frame.is_empty()).then(|| self.rect(&wanted.frame, scale, &content));
-            overlay.fit(frame);
-        }
+        before
+            .into_iter()
+            .for_each(|content| self.leaving.content(content.overlay, now));
         // Les verres : ceux qui partent sont retirés, les nouveaux créés, tous posés.
         self.regions
             .retain(|id, _| live.iter().any(|glass| glass.region.id == *id));
@@ -185,22 +201,15 @@ impl WindowGlass {
                     continue;
                 };
                 slot.insert(region);
-                self.stack.0.clear();
+                self.stack.stale();
             }
             let look = self.look(&glass.region, scale, tones.dark(glass.region.id), &content);
             if let Some(region) = self.regions.get_mut(&glass.region.id) {
                 region.apply(look);
             }
         }
-        self.restack(&content, live);
-        // Après un rangement, la matière est redite à cette image et aux deux suivantes : AppKit peut
-        // reconstruire un verre déplacé un tour de boucle plus tard (`Region::reassert`).
-        if self.reassert > 0 {
-            self.reassert -= 1;
-            for region in self.regions.values() {
-                region.reassert();
-            }
-        }
+        self.stack
+            .settle(&content, &self.view, live, &self.regions, &self.contents);
         for (id, region) in self.regions.iter().filter(|_| super::native::probing()) {
             if let Some(seen) = region.probe() {
                 log::info!("[liquid-glass] sonde {id:06x} : {seen}");
@@ -250,51 +259,5 @@ impl WindowGlass {
             tint: Some(spec.and_then(|spec| spec.tint).unwrap_or(theme_tint))
                 .map(|c| [f64::from(c.r), f64::from(c.g), f64::from(c.b), f64::from(c.a)]),
         }
-    }
-
-    /// Range les vues (page < verres du niveau 1 < couche 1 < verres du niveau 2 < …) quand
-    /// l'empilement change ; sinon rien (aucun remue-ménage d'AppKit à chaque image).
-    fn restack(&mut self, content: &NSView, live: &[LiveGlass]) {
-        let wanted: Vec<(u32, u8)> = live.iter().map(|g| (g.region.id, g.level)).collect();
-        if self.stack == (wanted.clone(), self.overlays.len()) {
-            return;
-        }
-        let top = live.iter().map(|g| g.level).max().unwrap_or(0);
-        let mut anchor: Retained<NSView> = self.view.clone();
-        for level in 1..=top {
-            for glass in live.iter().filter(|g| g.level == level) {
-                if let Some(region) = self.regions.get(&glass.region.id) {
-                    stack_above(content, &region.clip, &anchor);
-                    anchor = region.clip.clone();
-                }
-            }
-            if let Some(overlay) = self.overlays.get(usize::from(level) - 1) {
-                stack_above(content, &overlay.view, &anchor);
-                anchor = overlay.view.clone();
-            }
-        }
-        log::info!(
-            "[liquid-glass] {} verre(s) posé(s), {} couche(s) « dessus »",
-            wanted.len(),
-            self.overlays.len()
-        );
-        self.stack = (wanted, self.overlays.len());
-        self.reassert = 3;
-    }
-}
-
-/// La forme du verre : sa boîte, sauf quand sa découpe est plus PETITE dans les deux sens — la boîte
-/// d'une ouverture (`components/opening.rs` : le menu grandit depuis son coin d'ancrage, rogné) ; le
-/// verre prend alors la forme de la boîte, coins arrondis, comme le verre MIS À L'ÉCHELLE de la
-/// référence (`floatingMotion.ts`). Rognée d'un seul côté (défilement, bord de la fenêtre) : la
-/// boîte, coupée net. PUR, testé.
-pub(super) fn shaped(bounds: &Bounds<ScaledPixels>, clip: &Bounds<ScaledPixels>) -> Bounds<ScaledPixels> {
-    let inside = bounds.intersect(clip);
-    let narrower = inside.size.width.0 < bounds.size.width.0 - 0.5;
-    let shorter = inside.size.height.0 < bounds.size.height.0 - 0.5;
-    if narrower && shorter && !inside.is_empty() {
-        inside
-    } else {
-        *bounds
     }
 }

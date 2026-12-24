@@ -117,13 +117,6 @@ impl PlayerStage {
         cx.notify();
     }
 
-    /// Sortir : revenir d'où l'on vient (la route quittée ferme la lecture) ; sans passé, l'accueil.
-    pub(crate) fn leave(&mut self, cx: &mut Context<Self>) {
-        if !route::back(cx) {
-            route::replace("/", cx);
-        }
-    }
-
     /// La sourdine, gardée sur l'appareil pour les lectures suivantes (`sound.rs`).
     pub(crate) fn toggle_mute(&mut self, cx: &mut Context<Self>) {
         let Some(playing) = &self.playing else { return };

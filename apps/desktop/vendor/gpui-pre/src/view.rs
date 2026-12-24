@@ -610,13 +610,16 @@ fn prepaint_view(
                         render,
                     );
                 }
+                // TENTACLE (retouche n° 5) : figée, une vue se rejoue tant que sa boîte n'a pas changé.
+                let frozen = window.views_frozen;
                 if let Some(mut element_state) = element_state
                     && element_state.cache_key.bounds == bounds
-                    && element_state.cache_key.content_mask == content_mask
-                    && element_state.cache_key.text_style == text_style
-                    && element_state.cache_key.opacity.to_bits() == opacity.to_bits()
-                    && !window.dirty_views.contains(&entity_id)
-                    && !window.refreshing
+                    && (frozen
+                        || (element_state.cache_key.content_mask == content_mask
+                            && element_state.cache_key.text_style == text_style
+                            && element_state.cache_key.opacity.to_bits() == opacity.to_bits()
+                            && !window.dirty_views.contains(&entity_id)
+                            && !window.refreshing))
                 {
                     let prepaint_start = window.prepaint_index();
                     let reused = element_state.prepaint_range.clone(); // TENTACLE (retouche n° 2)

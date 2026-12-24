@@ -5,7 +5,6 @@
 
 mod ask;
 mod deletion;
-mod departure;
 mod frame;
 mod home;
 mod library;

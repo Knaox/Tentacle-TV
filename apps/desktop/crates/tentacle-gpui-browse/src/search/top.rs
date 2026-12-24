@@ -8,12 +8,11 @@ use tentacle_gpui_kit::cards::card_title;
 use tentacle_gpui_kit::components::{Chip, panel};
 use tentacle_gpui_kit::images::ImageBox;
 use tentacle_gpui_kit::theme::{self, WEIGHT_650, WEIGHT_SEMIBOLD};
-use tentacle_gpui_kit::{Icon, bench, icon, page, route};
+use tentacle_gpui_kit::{Icon, arrival, bench, icon, page, route};
 
 use super::hero::hero;
 use super::load::{PersonHit, SearchFound};
 use super::palette::rows::said;
-use crate::departure::Departure;
 use crate::titles::seasons::SeasonTarget;
 
 /// Les titres en lignes, à côté du premier : la colonne ne dépasse pas son panneau.
@@ -125,8 +124,6 @@ fn title_row(index: usize, card: &CardModel) -> AnyElement {
         .collect();
     let address = format!("/media/{}", item.id);
     let name = SharedString::from(format!("search.row.{}", item.id));
-    let place = Departure::new(&item.id, card.poster_url.clone());
-    let from = place.clone();
     div()
         .id(name.clone())
         .relative()
@@ -138,14 +135,11 @@ fn title_row(index: usize, card: &CardModel) -> AnyElement {
         .when(index > 0, |row| row.border_t_1().border_color(p.border_subtle))
         .cursor_pointer()
         .group("search-row")
-        .on_click(move |_, _, cx| {
-            from.leave(cx);
-            route::navigate(address.as_str(), cx)
-        })
+        .on_click(move |_, _, cx| route::navigate(address.as_str(), cx))
         .child(
             picture(item.id.clone(), card.poster_url.clone(), None, (42.0, 63.0), 6.0)
                 .relative()
-                .child(place.probe()),
+                .child(arrival::source(&item.id, px(6.0))),
         )
         .child(
             div()

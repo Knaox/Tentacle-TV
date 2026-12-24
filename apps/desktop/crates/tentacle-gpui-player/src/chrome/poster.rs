@@ -2,7 +2,11 @@
 //! la fin, une panne se composent de la même façon, au même endroit que le pied des commandes. Opaque :
 //! rien de la vidéo ne paraît dessous.
 
-use gpui::{Div, ElementId, ParentElement, Pixels, SharedString, Size, Styled, Window, div, px, relative};
+use gpui::{
+    App, Bounds, Corners, Div, ElementId, IntoElement, ParentElement, Pixels, SharedString, Size, Styled, Window,
+    canvas, div, prelude::FluentBuilder, px, relative, size,
+};
+use tentacle_gpui_kit::arrival::Picture;
 use tentacle_gpui_kit::components::{TitleSize, title};
 use tentacle_gpui_kit::images::{ImageBox, Placeholder};
 use tentacle_gpui_kit::theme::hex;
@@ -15,9 +19,30 @@ const GROUND: u32 = 0x0B0B0C;
 /// Ce qu'un titre prend au plus de la largeur.
 const TITLE_SHARE: f32 = 0.72;
 
+/// L'image d'où le film s'est ouvert, déjà décodée : la même, au même endroit, dès la première image.
+#[derive(Clone, Default)]
+pub struct Here(pub Option<Picture>);
+
+impl std::fmt::Debug for Here {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Here({})", self.0.is_some())
+    }
+}
+
+impl PartialEq for Here {
+    fn eq(&self, other: &Self) -> bool {
+        let id = |here: &Self| here.0.as_ref().map(|picture| picture.image.id);
+        id(self) == id(other)
+    }
+}
+
 /// Le fond d'une affiche.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Backdrop {
+    /// L'image d'où le film s'ouvre.
+    pub here: Here,
+    /// Le voyage la peint encore lui-même : ici, l'ombre et les mots seulement.
+    pub carried: bool,
     /// L'image que la page de départ montrait : petite, mais déjà là.
     pub near: Option<String>,
     /// Celle du titre, à la taille de l'écran : elle couvre la première dès qu'elle est décodée.
@@ -26,15 +51,28 @@ pub struct Backdrop {
 
 impl From<Option<String>> for Backdrop {
     fn from(full: Option<String>) -> Self {
-        Self { near: None, full }
+        Self {
+            full,
+            ..Self::default()
+        }
     }
 }
 
 /// L'image et ses voiles : `dim` sur tout, puis de plus en plus sombre vers le bas.
-pub fn poster(id: impl Into<ElementId>, image: impl Into<Backdrop>, size: Size<Pixels>, dim: f32) -> Div {
-    let Backdrop { near, full } = image.into();
+pub fn poster(id: impl Into<ElementId>, image: impl Into<Backdrop>, area: Size<Pixels>, dim: f32) -> Div {
+    dusk(id, image, area, dim, 1.0)
+}
+
+/// La même, à la tombée du jour : `night`, de 0 (l'image en pleine lumière) à 1 (tous ses voiles).
+pub fn dusk(id: impl Into<ElementId>, image: impl Into<Backdrop>, area: Size<Pixels>, dim: f32, night: f32) -> Div {
+    let Backdrop {
+        here,
+        carried,
+        near,
+        full,
+    } = image.into();
     let layer = |id: ElementId, url: String| {
-        let image = ImageBox::new(id, Some(url)).display_size(size);
+        let image = ImageBox::new(id, Some(url)).display_size(area);
         div()
             .absolute()
             .inset_0()
@@ -47,10 +85,14 @@ pub fn poster(id: impl Into<ElementId>, image: impl Into<Backdrop>, size: Size<P
         .absolute()
         .inset_0()
         .overflow_hidden()
-        .bg(hex(GROUND))
-        .children(near)
-        .children(picture)
-        .child(div().absolute().inset_0().bg(shade(dim)))
+        .when(!carried, |poster| {
+            poster
+                .bg(hex(GROUND))
+                .children(here.0.map(opened_from))
+                .children(near)
+                .children(picture)
+        })
+        .child(div().absolute().inset_0().bg(shade(dim * night)))
         .child(
             div()
                 .absolute()
@@ -58,7 +100,7 @@ pub fn poster(id: impl Into<ElementId>, image: impl Into<Backdrop>, size: Size<P
                 .right_0()
                 .bottom_0()
                 .h(relative(0.72))
-                .bg(vertical(shade(0.0), shade(0.92))),
+                .bg(vertical(shade(0.0), shade(0.92 * night))),
         )
         .child(
             div()
@@ -67,8 +109,21 @@ pub fn poster(id: impl Into<ElementId>, image: impl Into<Backdrop>, size: Size<P
                 .right_0()
                 .top_0()
                 .h(relative(0.24))
-                .bg(vertical(shade(0.5), shade(0.0))),
+                .bg(vertical(shade(0.5 * night), shade(0.0))),
         )
+}
+
+fn opened_from(picture: Picture) -> impl IntoElement {
+    let paint = move |bounds: Bounds<Pixels>, (), window: &mut Window, _: &mut App| {
+        let pixels = picture.image.size(0).map(|side| side.0 as f32);
+        let scale = (f32::from(bounds.size.width) / pixels.width).max(f32::from(bounds.size.height) / pixels.height);
+        let whole = Bounds::centered_at(
+            bounds.center(),
+            size(px(pixels.width * scale), px(pixels.height * scale)),
+        );
+        let _ = window.paint_image(bounds, whole, Corners::default(), picture.image, 0, false);
+    };
+    canvas(|_, _, _| (), paint).absolute().size_full()
 }
 
 /// La colonne des mots, au pied, à `bottom` du bord.

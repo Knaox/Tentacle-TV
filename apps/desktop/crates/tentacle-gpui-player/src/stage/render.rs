@@ -139,19 +139,24 @@ impl Render for PlayerStage {
                     .on_click(cx.listener(Self::on_surface_click)),
             );
         content = content.children(self.witness_layers(started, now, window, cx));
+        let veil = self.veil(started, area, window, cx);
         // Les feux s'effacent avec les commandes ; l'attente et une panne les montrent toujours.
         let mut lit = 1.0;
         if let Some(problem) = self.problem_layer(&view, &session, window, cx) {
             // L'échec remplace l'attente : son écran, ses gestes (ou l'attente de son diagnostic).
             content = content.child(problem);
-        } else if !started {
+        } else if veil == Some(1.0) {
             // L'attente : opaque tant que la première image n'est pas là. Ensuite la scène ne
             // peint plus de fond : la vidéo paraît dessous.
-            content = content.child(self.loading_layer(&view, &session, window, cx));
+            content = content.child(self.loading_layer(&view, &session, window, cx).occlude());
         } else {
             lit = self.chrome.presence.level(now, 0);
             if self.chrome.presence.mounted(now) {
                 content = content.child(self.chrome_layer(&view, now, window, cx));
+            }
+            // Elle se fond sur le film, sans retenir un geste : les commandes sont déjà là, dessous.
+            if let Some(opacity) = veil {
+                content = content.child(self.loading_layer(&view, &session, window, cx).opacity(opacity));
             }
         }
         lights::show(window, lit);

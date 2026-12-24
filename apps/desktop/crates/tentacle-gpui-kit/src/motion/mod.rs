@@ -8,14 +8,24 @@
 //! - `entrance` : l'entrée des rangées (`rowEntrance.ts`) — titre, cartes en cascade, lots ;
 //! - `transition` : la transition d'un ÉTAT tenue par élément (survol, appui), interruptible ;
 //! - `smooth_scroll` : le défilement doux de Chromium (flèches d'une rangée, carrousels) ;
-//! - `billboard` : le décor d'une bannière (accueil, « Pour vous », accueil hors ligne).
+//! - `billboard` : le décor d'une bannière (accueil, « Pour vous », accueil hors ligne) ;
+//! - `spring` : les ressorts, en jetons nommés — tout ce que la main touche ;
+//! - `homecoming` : le portrait d'un profil se range en avatar, l'app monte autour ;
+//! - `stack` : des calques qui se voient dans un ordre et se cliquent dans un autre ;
+//! - `plane` : une page entière montrée à une autre échelle, à une autre place, fondue, sans être redessinée.
 //!
-//! ⚠️ GPUI n'a PAS de transformation d'élément (`transform: scale / translate` du CSS n'existe que
-//! pour un `svg()`) : une échelle se rend par la MISE EN PAGE (taille et marges animées), une
-//! translation par une marge ou une position. Voir `components::button` (l'appui) et le guide.
+//! GPUI n'a pas de `transform` d'élément, mais notre copie (`vendor/gpui-pre`) sait multiplier les PRIMITIVES d'un
+//! sous-arbre : une vraie échelle, une vraie translation, une vraie opacité, textures nettes, vues en cache rejouées
+//! telles quelles. C'est `plane`, et c'est la voie d'un grand mouvement : une page qui grandit, qui se replie, qui se
+//! fond. Pour un PETIT élément dans une page (un bouton qui s'enfonce, une carte qui se lève), la mise en page suffit :
+//! taille et marges animées (`components::button`), une position relative pour une montée.
 pub mod billboard;
 pub mod entrance;
+pub mod homecoming;
+pub mod plane;
 pub mod smooth_scroll;
+pub mod spring;
+pub mod stack;
 pub mod transition;
 
 use std::time::Duration;

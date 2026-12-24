@@ -64,7 +64,9 @@ impl PageHost {
     /// apprend qu'elle se montre (`page::ArrivalClaim::revealed`).
     pub fn wake(host: &Entity<Self>, cx: &mut App) {
         let page = host.read(cx).page.entity_id();
-        cx.notify(page);
+        // La racine réveille PENDANT son rendu : GPUI y marque la page, mais ne prévient pas qui l'observe — son contenu,
+        // porté à part (`carry::pane`), se rejouait tel quel, sans l'image qu'un voyage venait de lui rendre.
+        cx.defer(move |cx| cx.notify(page));
     }
 
     /// L'élément de l'hôte, qui remplit son parent. `cached` : faux pendant
@@ -101,5 +103,65 @@ impl Render for PageHost {
         // Pas `gpui::image_cache` : il ne couvre pas la mise en place (les
         // listes y mettent leurs éléments en page) — voir `images/scope.rs`.
         content.child(images::image_scope(div().size_full().child(self.page.clone())))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::rc::Rc;
+
+    use gpui::TestAppContext;
+
+    use super::*;
+
+    struct Page;
+
+    impl Render for Page {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            div()
+        }
+    }
+
+    /// La racine : elle montre la page, et la réveille en se dessinant, comme à la fin d'un voyage.
+    struct Root {
+        page: Entity<Page>,
+        host: Entity<PageHost>,
+        wakes: Rc<Cell<bool>>,
+    }
+
+    impl Render for Root {
+        fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            if self.wakes.take() {
+                PageHost::wake(&self.host, cx);
+            }
+            div().child(self.page.clone())
+        }
+    }
+
+    #[gpui::test]
+    fn a_page_woken_while_drawing_tells_who_watches_it(cx: &mut TestAppContext) {
+        let (wakes, told) = (Rc::new(Cell::new(false)), Rc::new(Cell::new(0)));
+        let (asked, count) = (wakes.clone(), told.clone());
+        let (root, cx) = cx.add_window_view(move |_, cx| {
+            let page = cx.new(|_| Page);
+            cx.observe(&page, move |_, _, _| count.set(count.get() + 1)).detach();
+            let host = PageHost::new(page.clone().into(), cx);
+            Root {
+                page,
+                host,
+                wakes: asked,
+            }
+        });
+        cx.run_until_parked();
+        let before = told.get();
+        wakes.set(true);
+        root.update(cx, |_, cx| cx.notify());
+        cx.run_until_parked();
+        assert!(!wakes.get(), "la racine s'est redessinée");
+        assert_eq!(
+            told.get(),
+            before + 1,
+            "son contenu, porté à part, se redessine lui aussi"
+        );
     }
 }

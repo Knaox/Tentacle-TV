@@ -26,6 +26,7 @@ mod outage;
 mod outage_notice;
 mod overlay;
 mod panels;
+mod passage;
 mod pip;
 mod problem;
 mod problem_screen;
@@ -94,6 +95,8 @@ pub struct PlayerStage {
     was_paused: bool,
     /// Ce que la page de départ a remis du titre ouvert (titre, ligne, image de l'attente).
     arrived: waiting::Arrived,
+    /// L'entrée depuis la page, la sortie vers elle.
+    passage: passage::Passage,
     /// Le titre vu par l'habillage : son nom, ses chapitres, son ruban, sa couleur.
     film: film::Film,
     /// « Qualité réduite » : la baisse soumise au moteur, et l'avis à l'écran.
@@ -146,6 +149,7 @@ pub fn stage(cx: &mut App) -> Entity<PlayerStage> {
         fullscreen_scope: fullscreen_scope::FullscreenScope::default(),
         was_paused: true,
         arrived: waiting::Arrived::default(),
+        passage: passage::Passage::default(),
         film: film::Film::default(),
         quality: quality_notice::QualityNotice::default(),
         notice_tick: None,
@@ -222,6 +226,7 @@ impl PlayerStage {
         self.fullscreen_scope.enter_in(window);
         self.arrived = waiting::Arrived::of(cx, &target.item_id);
         self.film = film::Film::default();
+        self.enter_passage(cx);
         // D-12 : une lecture s'ouvre, l'aperçu d'une carte (souris dessus ou partie) s'arrête.
         crate::preview::player(cx).update(cx, |preview, cx| preview.release_any(cx));
         let player = cx.new(|cx| Player::new(window, cx));

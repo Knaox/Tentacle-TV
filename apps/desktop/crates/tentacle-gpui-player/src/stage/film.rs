@@ -65,6 +65,8 @@ impl PlayerStage {
             // L'image que la page de départ montrait déjà, d'abord : ses couleurs sont connues, et le
             // ruban ne change pas de couleurs quand la réponse du moteur arrive.
             let backdrop = Backdrop {
+                here: self.arrived.here.clone(),
+                carried: false,
                 near: self.arrived.image.clone(),
                 full: watch.as_ref().and_then(|watch| watch.poster_url.clone()),
             };

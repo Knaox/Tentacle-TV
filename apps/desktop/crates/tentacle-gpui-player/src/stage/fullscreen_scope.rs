@@ -108,6 +108,10 @@ impl PlayerStage {
             return;
         }
         if self.is_open() {
+            // La page qui prend sa place n'est à l'écran que dans quelques images : la vidéo attend dessous.
+            if let Some(playing) = &self.playing {
+                playing.player.update(cx, |player, _| player.part_under_the_page());
+            }
             self.close_because("route", cx);
         }
         let Some(window) = self.fullscreen_scope.leave().filter(|_| GIVES_BACK) else {

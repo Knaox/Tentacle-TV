@@ -157,6 +157,7 @@ impl ListPage {
             })
             .child(
                 div()
+                    .relative()
                     .flex_none()
                     .w(px(64.0))
                     .h(px(96.0))
@@ -166,7 +167,8 @@ impl ListPage {
                     .child(
                         ImageBox::new(image_id(format!("watchlist-row-{id}")), card.poster_url.clone())
                             .placeholder(Placeholder::None),
-                    ),
+                    )
+                    .children(tentacle_gpui_kit::comeback::halo(&id, theme::RADIUS_MD, cx)),
             )
             .child(
                 div()

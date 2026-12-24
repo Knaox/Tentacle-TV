@@ -37,15 +37,29 @@ pub(super) fn color(mark: Mark, id: u32, opacity: f32) -> Hsla {
 }
 
 /// Peint une sentinelle à la boîte du verre. Le fond est OPAQUE (un quad à fond transparent serait
-/// découpé en bandes par GPUI) ; le rendu la retire avant de dessiner, elle ne se voit jamais.
-pub(super) fn paint(window: &mut Window, mark: Mark, id: u32, bounds: Bounds<Pixels>, radius: Pixels, opacity: f32) {
+/// découpé en bandes par GPUI) ; le rendu la retire avant de dessiner, elle ne se voit jamais. `appearing` : le verre
+/// paraît, son habit reste dessous (la marque en POINTILLÉS, comme `SceneMarks`).
+pub(super) fn paint(
+    window: &mut Window,
+    mark: Mark,
+    id: u32,
+    bounds: Bounds<Pixels>,
+    radius: Pixels,
+    opacity: f32,
+    appearing: bool,
+) {
+    let style = if appearing {
+        BorderStyle::Dashed
+    } else {
+        BorderStyle::Solid
+    };
     window.paint_quad(quad(
         bounds,
         Corners::all(radius),
         black(),
         Edges::default(),
         color(mark, id, opacity),
-        BorderStyle::Solid,
+        style,
     ));
 }
 

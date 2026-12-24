@@ -9,6 +9,12 @@
 //! libre — les cadres partaient seuls. Chaque image (page, couches) est donc PRISE et RENDUE avant
 //! le moindre cadre, puis tout est présenté après la pose : entre la pose et la présentation, plus
 //! aucun appel ne touche la transaction.
+//!
+//! ⚠️ Cela ne SUFFIT pas (« Mue », 24/12) : le Mac occupé, une image arrive encore une trame ou deux après son cadre — une
+//! fois sur deux au retour d'une fiche. Rejoué hors de l'app (une page, une couche, un cadre qui saute) : ni attendre la
+//! carte, ni couper la synchronisation, ni vider la file n'y changent rien. Rien ne doit donc DÉPENDRE de cet accord : une
+//! couche qui montre quelque chose ne change plus de cadre (`slots`), un verre paraît en fondu (`join`), et ce qui part
+//! s'attarde (la coquille).
 use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
 use objc2_metal::{MTLCommandBuffer, MTLDrawable};

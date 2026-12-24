@@ -33,7 +33,7 @@ pub(super) fn slab() -> GlassSurface {
         .relative()
         // Elle arrête le pointeur : cliquer entre deux lignes n'atteint pas la page dessous.
         .occlude()
-        .plate(px(RADIUS), Grade::Light)
+        .easing_plate(px(RADIUS), Grade::Light)
         .shadow(vec![drop])
         .text_color(p.text_primary)
 }

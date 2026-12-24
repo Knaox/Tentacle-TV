@@ -57,6 +57,9 @@ Codes de refus (liste fermée) : `bad_json`, `bad_request`, `no_window`, `not_fo
   fenêtre en points, 960 × 600 au moins ; défaut 1440 × 900), `TENTACLE_OPENING` (l'ouverture du lancement, tue sur un
   banc : `1`, à sa vitesse ; `8`, huit fois plus lente ; `@1160,1600`, figée, une touche mène au suivant puis la joue),
   `TENTACLE_REDUCE_MOTION=1` (mouvement réduit).
+- **La cadence** : GPUI bride une fenêtre inactive à 30 images par seconde. `TENTACLE_BENCH_FULL_RATE=1` lève la bride : la
+  fenêtre de banc, toujours en arrière-plan, dessine à la cadence de l'écran (120 Hz), comme au premier plan. ⚠️ Son
+  processeur reste celui d'une app en arrière-plan sur un Mac au calme (2 GHz au lieu de 3,4 à 4).
 - **`TENTACLE_BENCH_RATE=full`** (binaire `bench`) : la fenêtre d'arrière-plan à la cadence de l'écran (120 Hz), comme au
   premier plan. D'office GPUI bride une fenêtre inactive à 30 images par seconde : une attente comptée en images y dure
   quatre fois trop. ⚠️ Son processeur reste celui d'une app en arrière-plan sur un Mac au calme (2 GHz au lieu de 3,4 à 4).
