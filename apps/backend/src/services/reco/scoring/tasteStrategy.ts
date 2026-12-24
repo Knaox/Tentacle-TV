@@ -58,6 +58,14 @@ interface Raw {
   contributors: Array<{ key: string; contribution: number }>;
 }
 
+/** Ce que vaut chaque composante « à fond » sur le panier d'un compte (cf. calibrate). */
+export interface TasteScales {
+  positive: number;
+  negative: number;
+  profile: number;
+  seed: number;
+}
+
 const STRATEGY_FAMILY = "taste-anchors-";
 /** À changer quand le classement change : les pools d'avant se refont au démarrage (cf. fanout). */
 const STRATEGY_ID = `${STRATEGY_FAMILY}v5`;
@@ -70,7 +78,7 @@ export function isOutdatedStrategy(strategyId: string | undefined): boolean {
 export class TasteScoringStrategy implements ScoringStrategy {
   readonly id = STRATEGY_ID;
   private readonly weights: TasteWeights;
-  private scales = { positive: 0, negative: 0, profile: 0, seed: 0 };
+  private scales: TasteScales = { positive: 0, negative: 0, profile: 0, seed: 0 };
   private readonly norms = new WeakMap<Record<string, number>, number>();
   private readonly raws = new WeakMap<object, Raw>();
   private aversion: UniverseAversion | undefined;
@@ -111,6 +119,15 @@ export class TasteScoringStrategy implements ScoringStrategy {
       profile: quantile(prof, 0.9),
       seed: quantile(seed, 0.9),
     };
+  }
+
+  /** L'étalonnage de ce panier : le pool le garde, pour noter plus tard un titre isolé sur la même échelle. */
+  exportScales(): TasteScales {
+    return { ...this.scales };
+  }
+
+  restoreScales(scales: TasteScales): void {
+    this.scales = { ...scales };
   }
 
   private profileNorm(facets: Record<string, number>): number {

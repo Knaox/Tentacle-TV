@@ -1,6 +1,6 @@
 //! Les RONDS de la rangée, branchés sur les gestes de la scène. À gauche : lecture / pause, reculer,
 //! avancer, puis l'épisode d'avant et celui d'après. À droite : la discussion du groupe, les épisodes,
-//! les pistes, la vitesse, le son (son curseur s'ouvre à GAUCHE du bouton, au survol), l'incrustation,
+//! les pistes, la qualité, la vitesse, le son (son curseur s'ouvre à GAUCHE du bouton, au survol), l'incrustation,
 //! le plein écran.
 
 use gpui::{
@@ -11,7 +11,7 @@ use tentacle_gpui_kit::bar::{self, BarAction};
 use tentacle_gpui_kit::{Icon, motion, t};
 
 use super::PlayerStage;
-use crate::chrome::buttons::{Tone, badge, dot, glyph, round, skip_glyph, sound_button};
+use crate::chrome::buttons::{Tone, badge, dot, glyph, round, skip_glyph, sound_button, word};
 use crate::chrome::quality::{format_rate, is_normal_rate};
 use crate::chrome::row::{Tips, group};
 use crate::chrome::tokens::{LIFT, ease_lift};
@@ -73,14 +73,26 @@ impl PlayerStage {
     /// Un rond qui ouvre un panneau : allumé tant qu'il est ouvert, et muet alors — l'infobulle couvrirait
     /// le panneau.
     fn opener(&self, panel: Panel, window: &mut Window, cx: &mut Context<Self>) -> Stateful<Div> {
-        let open = self.chrome.panel == Some(panel);
+        let open = self.chrome.panel == Some(panel) && !(panel == Panel::Settings && self.shows_quality());
         let tone = Tone::open(open);
         let (id, which, tip) = match panel {
             Panel::Episodes => ("episodes", Icon::Queue, Tips::episodes()),
-            Panel::Settings => ("settings", Icon::Subtitles, Tips::tracks()),
+            Panel::Settings => ("tracks", Icon::Subtitles, Tips::tracks()),
             Panel::Speed => ("speed", Icon::Gauge, Tips::speed()),
         };
         round(window, cx, id, glyph(which, tone), (!open).then_some(tip), tone)
+    }
+
+    /// La qualité a son rond, qui dit celle qu'on regarde : il ouvre le menu à son onglet.
+    fn quality_button(&self, view: &View, window: &mut Window, cx: &mut Context<Self>) -> Stateful<Div> {
+        let open = self.shows_quality();
+        let tone = Tone::open(open);
+        let face = match view.definition.clone() {
+            Some(definition) => word(definition, tone).into_any_element(),
+            None => glyph(Icon::SlidersHorizontal, tone).into_any_element(),
+        };
+        round(window, cx, "quality", face, (!open).then(Tips::quality), tone)
+            .on_click(cx.listener(|stage, _, window, cx| stage.toggle_settings(true, window, cx)))
     }
 
     pub(super) fn right_group(&self, view: &View, window: &mut Window, cx: &mut Context<Self>) -> Div {
@@ -101,7 +113,7 @@ impl PlayerStage {
                         .on_click(cx.listener(|stage, _, window, cx| stage.toggle_episodes(window, cx))),
                 )
             })
-            .when(view.has_settings, |row| {
+            .when(view.has_tracks, |row| {
                 row.child(
                     self.opener(Panel::Settings, window, cx)
                         // Des sous-titres sont affichés.
@@ -109,12 +121,10 @@ impl PlayerStage {
                             view.subtitles_on && self.chrome.panel != Some(Panel::Settings),
                             |button| button.child(dot()),
                         )
-                        .on_click(cx.listener(|stage, _, window, cx| {
-                            stage.toggle_panel(Panel::Settings, window, cx);
-                            stage.read_settings(cx);
-                        })),
+                        .on_click(cx.listener(|stage, _, window, cx| stage.toggle_settings(false, window, cx))),
                 )
             })
+            .when(view.has_quality, |row| row.child(self.quality_button(view, window, cx)))
             .child(
                 self.opener(Panel::Speed, window, cx)
                     // La vitesse se lit sur le bouton, hors vitesse normale.

@@ -3,14 +3,19 @@
 
 use std::rc::Rc;
 
-use gpui::{Context, SharedString};
-use tentacle_client::{PlaybackWatchItem, PlaybackWatchTrack, QualityDrop, QualityPreset, SourceQuality};
+use gpui::{App, Context, SharedString};
+use tentacle_client::{
+    PlaybackWatchItem, PlaybackWatchTrack, QualityDrop, QualityPreset, SourceQuality, SourceResolution,
+};
+use tentacle_core::playback::quality::source_resolution_from_width;
 use tentacle_gpui_kit::i18n;
 
 use super::PlayerStage;
-use crate::session::WatchSession;
+use crate::chrome::quality::{preset_label, resolution_label};
+use crate::contract::PlayerState;
 use crate::session::auto_quality::drop_text;
 use crate::session::engine::describe_track;
+use crate::session::{LocalTracks, WatchSession};
 
 /// Les onglets du menu.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -34,11 +39,37 @@ pub(super) struct Choices {
     pub source_bps: Option<f64>,
     pub converted: bool,
     pub drop: Option<QualityDrop>,
+    /// Un titre gardé — sa version allégée, ou non : sa qualité se dit, elle ne se choisit pas.
+    pub kept: Option<bool>,
+    pub definition: Option<SourceResolution>,
+}
+
+/// La définition d'une image de cette largeur.
+fn resolution_of(width: Option<u32>) -> Option<SourceResolution> {
+    source_resolution_from_width(width.map(f64::from))
+}
+
+/// Ce que dit le rond de la qualité : le palier servi, sinon la définition du fichier.
+pub(super) fn definition_of(session: &WatchSession, state: &PlayerState) -> Option<SharedString> {
+    if session.local.is_none()
+        && let Some(served) = session.shown_bitrate()
+    {
+        let preset = session.ladder.iter().find(|preset| preset.bitrate == Some(served))?;
+        return Some(preset_label(preset.key).into());
+    }
+    let source = session.source.filter(|_| session.local.is_none());
+    let resolution = source
+        .and_then(|source| source.resolution)
+        .or_else(|| resolution_of(state.video.as_ref().map(|video| video.width)));
+    resolution.map(|resolution| resolution_label(resolution).into())
 }
 
 impl Choices {
-    pub fn of(session: &WatchSession) -> Self {
+    pub fn of(session: &WatchSession, cx: &App) -> Self {
         let watch = session.watch.as_ref().and_then(|watch| watch.as_ref().ok()).cloned();
+        if let Some(tracks) = session.local_tracks(cx) {
+            return Self::kept(watch, tracks);
+        }
         let source_bps = watch.as_ref().and_then(|watch| {
             let sources = watch.item.get("MediaSources")?.as_array()?;
             let ours = |source: &&serde_json::Value| {
@@ -57,7 +88,34 @@ impl Choices {
             source_bps: source_bps.filter(|bps| *bps > 0.0),
             converted: session.transcoded(),
             drop: session.drop,
+            kept: None,
+            definition: None,
             watch,
+        }
+    }
+
+    /// Un titre gardé : les pistes de son fichier, et ce que l'appareil a gardé.
+    fn kept(watch: Option<Rc<PlaybackWatchItem>>, tracks: LocalTracks) -> Self {
+        let watch = watch.map(|watch| {
+            Rc::new(PlaybackWatchItem {
+                audio_tracks: tracks.audio,
+                subtitle_tracks: tracks.subtitles,
+                ..(*watch).clone()
+            })
+        });
+        Self {
+            watch,
+            audio: tracks.audio_on,
+            subtitle: tracks.subtitle_on,
+            ladder: Vec::new(),
+            current: None,
+            auto: false,
+            source: None,
+            source_bps: None,
+            converted: false,
+            drop: None,
+            kept: Some(tracks.light),
+            definition: resolution_of(tracks.width),
         }
     }
 
@@ -69,7 +127,7 @@ impl Choices {
         [
             (Choice::Audio, tracks(|watch| &watch.audio_tracks)),
             (Choice::Subtitles, tracks(|watch| &watch.subtitle_tracks)),
-            (Choice::Quality, !self.ladder.is_empty()),
+            (Choice::Quality, self.kept.is_some() || !self.ladder.is_empty()),
         ]
         .into_iter()
         .filter_map(|(tab, there)| there.then_some(tab))

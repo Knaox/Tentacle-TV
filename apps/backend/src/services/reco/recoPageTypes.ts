@@ -241,6 +241,34 @@ export interface RecoPage {
   featured?: RecoFeatured;
 }
 
+/** Titres notés au plus par requête (`POST /api/reco/titles`) : au-delà, le client découpe. */
+export const RECO_TITLES_MAX = 500;
+
+/** Une référence de titre : l'identifiant Jellyfin, ou la clé TMDB (« movie:603 », « tv:1399 »). */
+export interface RecoTitlesRequest {
+  titles: string[];
+}
+
+/** La note d'UN titre demandé. */
+export interface RecoTitleMatch {
+  /** La référence, telle que demandée. */
+  title: string;
+  /** Correspondance 0..100, même échelle que la page ; null : le moteur ne connaît pas encore ce titre. */
+  match: number | null;
+  /** Pourquoi, comme sur une carte de la page ; absent : rien qui se dise. */
+  why?: RecoWhy[];
+}
+
+/**
+ * La réponse de `POST /api/reco/titles` (capacité `reco.titles`) : une liste DONNÉE (Ma liste) notée
+ * pour ce compte. Un titre que le compte n'a pas le droit de voir en est absent. `state` autre que
+ * « warming » ou « ready » : aucune note. Rien n'entre dans la mémoire de ce que la page a montré.
+ */
+export interface RecoTitles {
+  state: RecoState;
+  titles: RecoTitleMatch[];
+}
+
 /**
  * Paramètre de requête par lequel un client annonce qu'il sait titrer une
  * rangée par son `why` (`?themes=1`). Sans lui, le serveur ne sert que les

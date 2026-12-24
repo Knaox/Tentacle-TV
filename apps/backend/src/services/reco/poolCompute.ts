@@ -155,6 +155,7 @@ export async function computePool(input: PoolComputeInput, deps: PoolComputeDeps
     includeVigie,
     animeShare,
     aversion,
+    ...(strategy instanceof TasteScoringStrategy ? { scales: strategy.exportScales() } : {}),
     lovedPeople: taste.lovedPeople,
     preliminary: quick,
     people: likedPeople,

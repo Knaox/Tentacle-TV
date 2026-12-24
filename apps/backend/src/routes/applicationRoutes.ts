@@ -75,6 +75,7 @@ import { libraryDeletionRoutes } from "./libraryDeletion";
 import { libraryVisibilityRoutes } from "./libraryVisibility";
 import { sagaRoutes } from "./sagas";
 import { recoPageRoutes } from "./recoPage";
+import { recoTitlesRoutes } from "./recoTitles";
 import { recoRowRoutes } from "./recoRows";
 import { externalAccountRoutes } from "./externalAccounts";
 import { musicRoutes } from "../music/routes/musicRoutes";
@@ -145,6 +146,7 @@ export async function registerApplicationRoutes(app: FastifyInstance): Promise<v
   await app.register(recoRowRoutes, { prefix: "/api/reco" });
   await app.register(recoPeopleRoutes, { prefix: "/api/reco" });
   await app.register(recoPageRoutes, { prefix: "/api/reco" });
+  await app.register(recoTitlesRoutes, { prefix: "/api/reco" });
   await app.register(searchRoutes, { prefix: "/api/search" });
   // Supprimer des titres par le jeton du compte : Jellyfin juge chacun (capacité `library.delete`).
   await app.register(libraryDeletionRoutes, { prefix: "/api/library" });

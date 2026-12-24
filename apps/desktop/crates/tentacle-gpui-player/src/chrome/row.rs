@@ -92,7 +92,10 @@ impl Tips {
         t!("player:episodes").into()
     }
     pub fn tracks() -> SharedString {
-        t!("player:chrome.tracksTitle").into()
+        t!("player:panels.tracksTitle").into()
+    }
+    pub fn quality() -> SharedString {
+        t!("player:panels.quality").into()
     }
     pub fn chat() -> SharedString {
         t!("watchTogether:chatTitle").into()
