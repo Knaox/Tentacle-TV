@@ -6,7 +6,7 @@ use gpui::{
     Size, StatefulInteractiveElement, Styled, Window, div, point, px,
 };
 use tentacle_core::playback::problems::ProblemActionKey;
-use tentacle_gpui_kit::{bench, images, t};
+use tentacle_gpui_kit::{bench, images, motion, t};
 
 use super::PlayerStage;
 use super::wait::{Look, Step, smooth};
@@ -77,6 +77,12 @@ impl PlayerStage {
             let span = if over { SHARPEN } else { APPEAR };
             smooth(now.saturating_duration_since(since).as_secs_f32() / span)
         });
+        let coloured = if self.film.bare() {
+            let since = *self.passage.wait.sharp.get_or_insert(now);
+            smooth(now.saturating_duration_since(since).as_secs_f32() / SHARPEN)
+        } else {
+            0.0
+        };
         let frame = self.framed(area, look, cx);
         let under = self.passage.parting.clone().map(|image| {
             let pixels = image.size(0);
@@ -102,7 +108,7 @@ impl PlayerStage {
             scale: drift(look.age),
             // Son image arrive : la nuit de la page d'où l'on vient. Ses couleurs ne se savent qu'avec elle — on montrerait
             // celles du film d'avant (un aplat vert, brun, 24/12). Elles sont pour un titre qui n'a aucune image.
-            ground: if self.film.bare() { ground() } else { shade(1.0) },
+            ground: motion::mix_rgba(shade(1.0), ground(), coloured),
             backed: look.covers(),
         }
     }
