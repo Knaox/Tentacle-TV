@@ -13,7 +13,7 @@ use gpui::{
     AnyElement, App, Bounds, Corners, Pixels, RenderImage, Styled, Window, canvas, div, point, prelude::*, px, size,
 };
 use tentacle_gpui_kit::paint::glow::{CELL, GlowCache};
-use tentacle_gpui_kit::{images, page, theme};
+use tentacle_gpui_kit::{carry, images, page, theme};
 
 /// Ce que la lueur ajoute sous la bannière (`h-[calc(48vh+350px)]`).
 const BELOW: f32 = 350.0;
@@ -30,8 +30,19 @@ pub(super) fn layer(
 ) -> Option<AnyElement> {
     let height = banner_height + BELOW;
     let dark = theme::mode() == theme::ThemeMode::Dark;
-    if !dark || f32::from(page::scroll_top(cx)) > height + VIEWPORT_MARGIN {
+    if !dark {
         return None;
+    }
+    // Loin de l'écran, sa boîte seule : elle guette son retour.
+    let place = div()
+        .absolute()
+        .top_0()
+        .left_0()
+        .right_0()
+        .h(px(height))
+        .child(carry::watch(VIEWPORT_MARGIN));
+    if f32::from(page::scroll_top(cx)) > height + VIEWPORT_MARGIN {
+        return Some(place.into_any_element());
     }
     let pipeline = images::pipeline(cx);
     let source = match pipeline.update(cx, |pipeline, cx| pipeline.fetch(halo_url?, window, cx)) {
@@ -39,16 +50,7 @@ pub(super) fn layer(
         _ => return None,
     };
     let image = cache.get(&source, width, height, window, cx)?;
-    Some(
-        div()
-            .absolute()
-            .top_0()
-            .left_0()
-            .right_0()
-            .h(px(height))
-            .child(stretched(image))
-            .into_any_element(),
-    )
+    Some(place.child(stretched(image)).into_any_element())
 }
 
 /// La texture basse définition étirée sur sa boîte : un texel pour `CELL` points, la marge du flou

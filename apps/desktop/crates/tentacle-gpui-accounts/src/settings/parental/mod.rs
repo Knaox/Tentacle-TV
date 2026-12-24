@@ -186,7 +186,7 @@ impl ParentalDialog {
                         modal::close(cx);
                         dialog.page.update(cx, |page, cx| page.reload_family(cx)).ok();
                     }
-                    Err(refused) => toast::show(cx, super::own_pin::refusal_text(&refused.code)),
+                    Err(refused) => toast::failed(cx, super::own_pin::refusal_text(&refused.code)),
                 }
                 cx.notify();
             });

@@ -92,7 +92,7 @@ pub fn toggle(track: &Track, cx: &mut App) {
         cx.update(|cx| {
             if refused {
                 cx.default_global::<Overrides>().0.insert(key, !next);
-                tentacle_gpui_kit::components::toast::show(cx, tentacle_gpui_kit::t!("music:common.error"));
+                tentacle_gpui_kit::components::toast::failed(cx, tentacle_gpui_kit::t!("music:common.error"));
             } else if pending {
                 tentacle_gpui_kit::components::toast::show(cx, tentacle_gpui_kit::t!("music:track.likedPending"));
             }

@@ -48,7 +48,9 @@ impl SlotHandle {
 pub fn video_slot(player: Entity<Player>) -> impl IntoElement {
     let painter = player.clone();
     canvas(
-        move |bounds, _window, cx| {
+        move |bounds, window, cx| {
+            // Un calque du système à cette place : jamais dans une vue rejouée ailleurs.
+            window.never_carry();
             // Hors de tout rendu d'entité (phase `prepaint`) : le lecteur peut être tenu.
             player.update(cx, |player, _| player.place(bounds.into()));
             #[cfg(target_os = "linux")]

@@ -1,6 +1,6 @@
 //! L'ÉCRAN des mises à jour — une VUE : le moteur (`app_update/`) dit quoi afficher (rien, proposer,
-//! insister, bloquer) et ce que fait le bouton ; le pilote (`update/`) exécute. Une couche de racine,
-//! au-dessus des pages et du lecteur :
+//! insister, bloquer) et ce que fait le bouton ; le pilote (`update/`) exécute. Tout paraît parmi les avis
+//! (`kit::notice`, `poster.rs`), sauf l'OBLIGATOIRE : une scène plein cadre, au-dessus de tout (`mandatory.rs`) :
 //!
 //! - « Mise à jour annulée » passe avant un avis ; l'écran plein d'une OBLIGATOIRE passe avant tout ;
 //! - l'avis d'une normale ne paraît qu'une fois par version (le moteur le retient : `Shown`) ;
@@ -15,25 +15,24 @@
 //!
 //! Le menu de débogage y montre un état factice (`demo`).
 //!
-//! Repris du bureau Rust d'avant (`screens-ensemble/app_update/`), dans la peau de la surcouche de
-//! l'app CEF de référence. Rien ne paraît sans flux compilé (`enabled` faux).
+//! Rien ne paraît sans flux compilé (`enabled` faux).
 pub mod demo;
 mod installed;
 mod mandatory;
-mod notice;
+mod poster;
 mod server_notice;
 pub(crate) mod settle;
-mod skin;
 mod switches;
 mod words;
 
 use std::time::Duration;
 
-use gpui::{AnyElement, App, AppContext as _, Context, FocusHandle, IntoElement, Render, Subscription, Window, div};
+use gpui::{App, AppContext as _, Context, Entity, FocusHandle, IntoElement, Render, Subscription, Window, div};
 use tentacle_client::{
     AppUpdateAction, AppUpdateAnswer, AppUpdateButton, AppUpdateEvent, AppUpdateIntent, AppUpdatePhase,
     AppUpdatePrompt, AppUpdateView, Event,
 };
+use tentacle_gpui_kit::notice::{self, Notice};
 use tentacle_gpui_kit::{engine, layers, route};
 
 /// Ce qu'on laisse VOIR de l'installation avant que l'app ne se relance : la copie est déjà
@@ -69,9 +68,12 @@ pub fn install(cx: &mut App) {
     cx.set_global(demo::Handle(layer.downgrade()));
     // Au-dessus de tout, menu de débogage compris : la surcouche de la coquille de CEF couvre la
     // page entière (un écran bloquant rend tout inerte, ce menu aussi).
+    let (scene, source) = (layer.clone(), layer.clone());
     layers::register(cx, layers::TOAST + 80, move |_, _| {
-        Some(layer.clone().into_any_element())
+        Some(scene.clone().into_any_element())
     });
+    notice::source(cx, move |_, _, cx| said(&source, cx).into_iter().collect());
+    cx.observe(&layer, |_, cx| notice::changed(cx)).detach();
     // L'avis « serveur Tentacle à mettre à jour » (H-23), dans la même peau.
     server_notice::install(cx);
     // Les interrupteurs de Réglages › Cet appareil (« Ne plus m'informer », « versions bêta »).
@@ -129,13 +131,45 @@ impl UpdateLayer {
         cx.notify();
     }
 
-    /// « Mise à jour installée », s'il y a lieu ; jamais par-dessus une lecture.
-    fn installed_notice(&self, busy: bool) -> AnyElement {
-        if self.installed && !busy {
-            notice::installed(crate::host::APP_VERSION, crate::update::build_number())
-        } else {
-            div().into_any_element()
+    /// L'état à montrer : le factice du menu de débogage, sinon celui du moteur — l'installation en cours comprise.
+    fn state(&self) -> Option<AppUpdateView> {
+        let demo = self.demo.is_some();
+        let mut view = (self.demo.clone().or_else(|| self.view.clone())).filter(|view| view.enabled)?;
+        if self.applying && !demo {
+            // L'installation demandée, copie prête : l'avis la dit, sans échappatoire.
+            (view.installing, view.phase, view.can_postpone) = (true, AppUpdatePhase::Applying, false);
         }
+        Some(view)
+    }
+}
+
+/// Une lecture en cours (le lecteur, une musique d'Octave) : un avis attend qu'elle finisse.
+fn playing(cx: &App) -> (bool, bool) {
+    (
+        route::current(cx).address().starts_with("/watch"),
+        tentacle_gpui_kit::playback::music_playing(),
+    )
+}
+
+/// L'avis du moment, s'il y a lieu ; jamais par-dessus une lecture, sauf l'installation qu'on a demandée.
+fn said(layer: &Entity<UpdateLayer>, cx: &App) -> Option<Notice> {
+    let (watching, listening) = playing(cx);
+    let busy = watching || listening;
+    let layer = layer.read(cx);
+    let installed = || {
+        (layer.installed && !busy).then(|| poster::installed(crate::host::APP_VERSION, crate::update::build_number()))
+    };
+    let Some(view) = layer.state() else { return installed() };
+    if view.prompt == AppUpdatePrompt::Block {
+        return None;
+    }
+    if !view.rolled_back.is_empty() {
+        return (!busy).then(|| poster::rolled_back(&view.rolled_back));
+    }
+    match view.prompt {
+        AppUpdatePrompt::None => installed(),
+        _ if busy && !view.installing => None,
+        _ => Some(poster::update(view)),
     }
 }
 
@@ -204,12 +238,7 @@ pub(super) fn press(cx: &mut App) {
 impl Render for UpdateLayer {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let demo = self.demo.is_some();
-        // Une lecture en cours (le lecteur, une musique d'Octave) : un avis attend qu'elle finisse.
-        let (watching, listening) = (
-            route::current(cx).address().starts_with("/watch"),
-            tentacle_gpui_kit::playback::music_playing(),
-        );
-        let busy = watching || listening;
+        let (watching, listening) = playing(cx);
         // Chaque signal ne part qu'à son changement : le moteur tient sa règle (`waiting-playback`).
         let (told_watching, told_listening) = self.told_playing;
         if watching != told_watching {
@@ -221,56 +250,36 @@ impl Render for UpdateLayer {
         self.told_playing = (watching, listening);
         // Une lecture qui (re)commence : sous l'écran obligatoire, elle se refermera.
         let started = (watching && !told_watching) || (listening && !told_listening);
-        let Some(mut view) = self
-            .demo
-            .clone()
-            .or_else(|| self.view.clone())
-            .filter(|view| view.enabled)
-        else {
-            return self.installed_notice(busy);
-        };
-        if self.applying && !demo {
-            // L'installation demandée, copie prête : l'avis la dit, sans échappatoire.
-            (view.installing, view.phase, view.can_postpone) = (true, AppUpdatePhase::Applying, false);
-        }
+        let view = self.state();
+        let blocking = view.as_ref().is_some_and(|view| view.prompt == AppUpdatePrompt::Block);
         // Hors de l'écran bloquant, le focus qu'il tenait est rendu (la racine le reprend).
-        if view.prompt != AppUpdatePrompt::Block && self.focus.is_focused(window) {
+        if !blocking && self.focus.is_focused(window) {
             window.blur(cx);
         }
-        if !view.rolled_back.is_empty() && view.prompt != AppUpdatePrompt::Block {
-            return if busy {
-                div().into_any_element()
-            } else {
-                notice::rolled_back(&view.rolled_back)
-            };
-        }
-        match view.prompt {
-            AppUpdatePrompt::Block => {
-                // 05/12 : la lecture en cours se ferme proprement, le PiP aussi, la séance se quitte —
-                // seul l'écran obligatoire reste (une fois par version, et à toute lecture relancée).
-                if !demo && (self.settled.as_deref() != Some(view.version.as_str()) || started) {
-                    self.settled = Some(view.version.clone());
-                    settle::on_block(engine::client(cx), cx);
-                }
-                // Le focus entre dans le panneau et n'en sort plus.
-                if !self.focus.is_focused(window) {
-                    window.focus(&self.focus, cx);
-                }
-                mandatory::mandatory(&view, &self.focus)
+        let Some(view) = view else {
+            return div().into_any_element();
+        };
+        if blocking {
+            // 05/12 : la lecture en cours se ferme proprement, le PiP aussi, la séance se quitte —
+            // seul l'écran obligatoire reste (une fois par version, et à toute lecture relancée).
+            if !demo && (self.settled.as_deref() != Some(view.version.as_str()) || started) {
+                self.settled = Some(view.version.clone());
+                settle::on_block(engine::client(cx), cx);
             }
-            AppUpdatePrompt::Propose | AppUpdatePrompt::Insist if busy && !view.installing => div().into_any_element(),
-            AppUpdatePrompt::Propose | AppUpdatePrompt::Insist => {
-                if !demo
-                    && view.prompt == AppUpdatePrompt::Propose
-                    && self.shown.as_deref() != Some(view.version.as_str())
-                {
-                    self.shown = Some(view.version.clone());
-                    // Pas `act` : on est DANS le rendu de la couche, et ce n'est pas une démonstration.
-                    tell(AppUpdateAction::Shown, cx);
-                }
-                notice::update_notice(&view)
+            // Le focus entre dans la scène et n'en sort plus.
+            if !self.focus.is_focused(window) {
+                window.focus(&self.focus, cx);
             }
-            AppUpdatePrompt::None => self.installed_notice(busy),
+            return mandatory::mandatory(&view, &self.focus, window, cx);
         }
+        // L'avis d'une normale vient de paraître : le moteur le retient (une fois par version).
+        let proposed = view.prompt == AppUpdatePrompt::Propose && view.rolled_back.is_empty();
+        let shown = proposed && (view.installing || !(watching || listening));
+        if !demo && shown && self.shown.as_deref() != Some(view.version.as_str()) {
+            self.shown = Some(view.version.clone());
+            // Pas `act` : on est DANS le rendu de la couche, et ce n'est pas une démonstration.
+            tell(AppUpdateAction::Shown, cx);
+        }
+        div().into_any_element()
     }
 }

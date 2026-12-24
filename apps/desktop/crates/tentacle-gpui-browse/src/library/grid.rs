@@ -1,8 +1,9 @@
 //! La GRILLE d'une bibliothèque — `LibraryGrid`, `gridMetrics.ts` du web : des affiches en
 //! colonnes égales, FENÊTRÉE (seules les rangées proches de l'écran existent), qui demande la
 //! page suivante en approchant de sa fin.
-use gpui::{AnyElement, Div, Entity, div, prelude::*, px};
+use gpui::{AnyElement, App, Div, Entity, div, prelude::*, px};
 use tentacle_gpui_kit::cards::TitleCard;
+use tentacle_gpui_kit::near::{Reach, near};
 
 /// L'écart entre deux affiches, et entre deux rangées (`GAP`).
 pub const GAP: f32 = 16.0;
@@ -14,6 +15,9 @@ const MIN_CARD_WIDE: f32 = 180.0;
 const WIDE_FROM: f32 = 768.0;
 /// Les rangées gardées hors de l'écran, de chaque côté (un écran).
 const OVERSCAN_SCREENS: f32 = 1.0;
+/// Celles qui ont leur place dans une grille portée par sa page (`near`) : assez pour que la page se défile longtemps
+/// sans se reconstruire. Une place vide ne coûte rien.
+const PLACED_SCREENS: f32 = 3.0;
 
 /// Le nombre de colonnes d'une grille de `width` dans une fenêtre de `window_width`.
 pub fn columns(width: f32, window_width: f32) -> usize {
@@ -42,35 +46,50 @@ pub fn row_count(cards: usize, columns: usize) -> usize {
 /// Les rangées à monter : celles de l'écran et un écran de marge de chaque côté. `top` : le haut
 /// de l'écran dans le repère de la grille (négatif tant que la grille est plus bas).
 pub fn visible_rows(rows: usize, top: f32, view: f32, stride: f32) -> std::ops::Range<usize> {
+    rows_within(OVERSCAN_SCREENS, rows, top, view, stride)
+}
+
+/// Les rangées à poser dans `poster_grid`, qui ne construit que celles qui approchent.
+pub fn placed_rows(rows: usize, top: f32, view: f32, stride: f32) -> std::ops::Range<usize> {
+    rows_within(PLACED_SCREENS, rows, top, view, stride)
+}
+
+fn rows_within(screens: f32, rows: usize, top: f32, view: f32, stride: f32) -> std::ops::Range<usize> {
     if rows == 0 || stride <= 0.0 {
         return 0..0;
     }
-    let margin = view * OVERSCAN_SCREENS;
+    let margin = view * screens;
     let first = ((top - margin) / stride).floor().max(0.0) as usize;
     let last = ((top + view + margin) / stride).ceil().max(0.0) as usize;
     first.min(rows)..last.min(rows)
 }
 
-/// La grille : sa hauteur est celle de TOUTES ses rangées ; seules celles de `rows` sont posées.
+/// La grille : sa hauteur est celle de TOUTES ses rangées ; seules celles de `rows` sont posées, et seules
+/// celles qui approchent de l'écran se construisent.
 pub fn poster_grid(cards: &[Entity<TitleCard>], columns: usize, stride: f32, rows: std::ops::Range<usize>) -> Div {
     let total = row_count(cards.len(), columns);
     let lines = rows.map(|row| {
         let start = row * columns;
         let end = (start + columns).min(cards.len());
-        let line: Vec<AnyElement> = cards[start..end]
-            .iter()
-            .map(|card| card.clone().into_any_element())
-            .collect();
+        let line = cards[start..end].to_vec();
+        let line = near(px(stride - GAP), move |reach, _, cx| Some(poster_line(line, reach, cx)));
         div()
             .absolute()
             .left_0()
             .right_0()
             .top(px(row as f32 * stride))
-            .flex()
-            .gap(px(GAP))
-            .children(line)
+            .child(line)
     });
     div().relative().w_full().h(px(total as f32 * stride)).children(lines)
+}
+
+/// Une rangée d'affiches. Loin de l'écran, chacune ne tient que sa place et son image.
+fn poster_line(cards: Vec<Entity<TitleCard>>, reach: Reach, cx: &App) -> AnyElement {
+    let line = cards.into_iter().map(|card| {
+        let place = (reach == Reach::Held).then(|| card.read(cx).away(cx)).flatten();
+        place.unwrap_or_else(|| TitleCard::element(&card, cx))
+    });
+    div().w_full().flex().gap(px(GAP)).children(line).into_any_element()
 }
 
 #[cfg(test)]
