@@ -20,7 +20,7 @@ use crate::parts::track;
 pub(super) const GAP: f32 = 14.0;
 
 /// De quoi voir venir les cases d'une rangée, de chaque côté de la fenêtre.
-const AHEAD: f32 = 600.0;
+const AHEAD: f32 = 420.0;
 
 /// Les cases d'une rangée qui se dessinent : `step` d'une case à la suivante, `scrolled` déjà passés. PUR, testé.
 #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
@@ -208,8 +208,8 @@ mod tests {
 
     #[test]
     fn a_rail_draws_its_window_and_what_comes() {
-        assert_eq!(shown(0.0, 1140.0, 196.0, 20), 0..9);
-        assert_eq!(shown(1960.0, 1140.0, 196.0, 20), 6..19);
+        assert_eq!(shown(0.0, 1140.0, 196.0, 20), 0..8);
+        assert_eq!(shown(1960.0, 1140.0, 196.0, 20), 7..18);
         assert_eq!(shown(0.0, 1140.0, 196.0, 4), 0..4);
     }
 }

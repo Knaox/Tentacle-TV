@@ -67,7 +67,7 @@ impl CardShape {
 /// La hauteur d'une affiche et de sa légende, sans la dessiner : la cale d'une case hors de la fenêtre. Rien pour une
 /// case dont la légende n'a pas une hauteur sue d'avance (des logos, une progression, un rond). PUR.
 #[allow(clippy::cast_precision_loss)]
-pub(super) fn card_height(item: &ViewGridItem, shape: CardShape, frame: f32) -> Option<f32> {
+pub fn card_height(item: &ViewGridItem, shape: CardShape, frame: f32) -> Option<f32> {
     let known = matches!(shape, CardShape::Poster | CardShape::Landscape);
     if !known || !item.logos.is_empty() || item.progress.is_some() {
         return None;
