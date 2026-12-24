@@ -7,7 +7,7 @@ use tentacle_client::LibraryBrowseGesture;
 use tentacle_gpui_kit::components::{Chip, Segmented};
 use tentacle_gpui_kit::motion;
 use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
-use tentacle_gpui_kit::{Icon, bench, i18n, t};
+use tentacle_gpui_kit::{Icon, bench, comeback, i18n, t};
 
 use super::{BrowseBar, OpenMenu};
 use crate::library::sort::COLOR;
@@ -207,6 +207,7 @@ impl BrowseBar {
             .on(self.drawer_open)
             .on_click(cx.listener(|bar, _: &ClickEvent, _, cx| {
                 bar.drawer_open = !bar.drawer_open;
+                comeback::keep(super::DRAWER, bar.drawer_open, cx);
                 bar.open_menu = None;
                 cx.notify();
             }));

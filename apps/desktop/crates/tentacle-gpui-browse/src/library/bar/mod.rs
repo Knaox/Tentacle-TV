@@ -21,10 +21,13 @@ use gpui::{
 };
 use gpui_base::input::{InputEvent, InputState};
 use tentacle_client::{LibraryBrowseGesture, LibraryBrowseState, LibraryFacet, PlatformOption};
-use tentacle_gpui_kit::{engine, i18n};
+use tentacle_gpui_kit::{comeback, engine, i18n};
 
 use super::sort::{LIBRARY_SORTS, SortChoice};
 use crate::ask;
+
+/// Où l'état du tiroir se garde pour le retour (`comeback`).
+const DRAWER: &str = "bar.drawer";
 
 /// Le menu ouvert de la barre.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -143,7 +146,8 @@ impl BrowseBar {
             invite: String::new(),
             debounce: None,
             open_menu: None,
-            drawer_open: false,
+            // Au retour d'une fiche, le tiroir est comme on l'a laissé : la grille n'a pas bougé.
+            drawer_open: comeback::kept(DRAWER, cx).unwrap_or(false),
             searching: false,
             genres: Vec::new(),
             platforms: Vec::new(),
