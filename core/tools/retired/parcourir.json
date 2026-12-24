@@ -7,7 +7,7 @@
         "cardActionEntries"
       ],
       "replacedBy": "library.cardOverlay",
-      "keptFor": "web-legacy"
+      "keptFor": "clients"
     },
     {
       "module": "packages/shared/src/utils/externalCardOverlay.ts",
@@ -16,7 +16,7 @@
         "externalCardActionEntries"
       ],
       "replacedBy": "library.externalCardOverlay",
-      "keptFor": "web-legacy"
+      "keptFor": "clients"
     },
     {
       "module": "packages/api-client/src/hooks/useLibraryCatalog.ts",
@@ -26,7 +26,7 @@
         "catalogItemTypes"
       ],
       "replacedBy": "library.libraryPage, library.libraryCounts",
-      "keptFor": null
+      "keptFor": "clients"
     },
     {
       "module": "packages/api-client/src/libraryDelete/deletableIndex.ts",
@@ -35,7 +35,7 @@
         "fetchDeletableEntries"
       ],
       "replacedBy": "library.deletionIndex",
-      "keptFor": null
+      "keptFor": "clients"
     },
     {
       "module": "packages/shared/src/libraryDelete/deletionSelection.ts",
@@ -49,7 +49,7 @@
         "EMPTY_DELETION_SELECTION"
       ],
       "replacedBy": "library.deletionSelect, library.deletionPreview, library.deletionRun",
-      "keptFor": "web-legacy"
+      "keptFor": "clients"
     },
     {
       "module": "packages/tv-core/src/groups/libraryGroups.ts",
@@ -58,7 +58,7 @@
         "libraryGroupsFromCounts"
       ],
       "replacedBy": "library.libraryGroupRows",
-      "keptFor": null
+      "keptFor": "clients"
     },
     {
       "module": "packages/tv-core/src/groups/listGroups.ts",
@@ -66,7 +66,7 @@
         "LETTER_GROUP_COUNT"
       ],
       "replacedBy": "library.groupItems",
-      "keptFor": null
+      "keptFor": "clients"
     },
     {
       "module": "packages/shared/src/hero/heroPick.ts",
@@ -74,7 +74,7 @@
         "pickHeroMedia"
       ],
       "replacedBy": "library.heroPick, library.homePage",
-      "keptFor": "web-legacy"
+      "keptFor": "clients"
     },
     {
       "module": "packages/api-client/src/utils/collectionFilter.ts",
@@ -82,7 +82,7 @@
         "filterCollection"
       ],
       "replacedBy": "library.collectionFilter, library.collectionGenres (l'intention porte le nom de l'ancienne fonction : seul filterCollection est surveillé)",
-      "keptFor": "web-legacy"
+      "keptFor": "clients"
     },
     {
       "module": "packages/api-client/src/utils/favoritesOverview.ts",
@@ -93,7 +93,7 @@
         "favoriteWatchState"
       ],
       "replacedBy": "library.favoritesOverview, library.favoritesTiles",
-      "keptFor": "web-legacy"
+      "keptFor": "clients"
     },
     {
       "module": "packages/api-client/src/hooks/libraryLanguages.ts",
@@ -102,7 +102,7 @@
         "libraryLanguagesPath"
       ],
       "replacedBy": "library.libraryLanguages",
-      "keptFor": "backend"
+      "keptFor": "clients"
     },
     {
       "module": "packages/api-client/src/utils/watchlistProgress.ts",
@@ -114,7 +114,7 @@
         "watchRemaining"
       ],
       "replacedBy": "library.watchlistOverview (resumeQueue aussi, non surveillé : Octave a sa propre fonction de ce nom)",
-      "keptFor": "web-legacy"
+      "keptFor": "clients"
     }
   ]
 }

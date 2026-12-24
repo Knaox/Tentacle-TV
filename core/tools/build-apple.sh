@@ -37,5 +37,6 @@ for platform in ${*:-ios ios-sim tvos tvos-sim macos}; do
 done
 
 rm -rf "$framework"
-# shellcheck disable=SC2086 — la liste se découpe volontairement en arguments.
+# La liste se découpe volontairement en arguments.
+# shellcheck disable=SC2086
 xcodebuild -create-xcframework $libraries -output "$framework" | tail -1

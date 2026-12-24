@@ -36,6 +36,7 @@
     "react": ">=18"
   },
   "devDependencies": {
+    "@tentacle-tv/core": "workspace:*",
     "@types/node": "^22.20.7",
     "@types/react": "^18.3.0",
     "typescript": "^5.7.0",

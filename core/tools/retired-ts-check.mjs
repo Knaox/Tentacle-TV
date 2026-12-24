@@ -9,12 +9,17 @@
 //                  "replacedBy": "playback.planStream",
 //                  "keptFor": null } ] }
 //
+// - `keptFor: "clients"` : RIEN n'est encore retiré, des clients tournent sur la règle TypeScript. La
+//   règle du cœur existe, la bascule reste à faire ; la garde tient alors le registre au vrai : le
+//   module existe et porte encore ces `symbols`. C'est l'état de TOUT le registre depuis la vague 5.0
+//   (le registre venait du clone, où le mobile et la TV étaient déjà branchés) ;
 // - `keptFor: null` : le module est SUPPRIMÉ (il ne doit plus exister) ;
 // - `keptFor: "backend"` : le serveur s'en sert encore (il n'est pas sur le cœur) ; le fichier reste,
 //   mais aucun client ne doit plus le nommer ;
 // - `keptFor: "web-legacy"` : seul l'ANCIEN web (`apps/web`, gelé pendant la refonte Dioxus) le nomme
 //   encore ; le fichier reste jusqu'à la bascule, aucun autre client ne doit plus le nommer.
-// Dans les deux cas, aucun des `symbols` ne doit paraître dans le code des clients (commentaires,
+// Un `module` peut viser une PARTIE de fichier (`….ts#partie`) : le fichier reste, ses `symbols` partent.
+// Hors `"clients"`, aucun des `symbols` ne doit paraître dans le code des clients (commentaires,
 // tests de parité et types générés exceptés).
 import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
 import { join, relative, resolve, dirname } from "node:path";
@@ -36,7 +41,9 @@ const CLIENT_ROOTS = [
   "packages/shared/src",
 ];
 const SOURCE = /\.(ts|tsx|js|jsx|mjs)$/;
-const KEPT_FOR = ["backend", "web-legacy"];
+const KEPT_FOR = ["clients", "backend", "web-legacy"];
+/** Un symbole en mot entier (`planStream` ne se trouve pas dans `planStreamed`). */
+const symbolPattern = (symbol) => new RegExp(`(^|[^A-Za-z0-9_$])${escapeRegExp(symbol)}([^A-Za-z0-9_$]|$)`);
 /** Un nom pris LITTÉRALEMENT dans une expression régulière : tous ses métacaractères échappés. */
 const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // L'ancien client web, GELÉ pendant la refonte Dioxus : il garde ses règles TypeScript jusqu'à la
@@ -74,17 +81,31 @@ for (const name of readdirSync(declarations).filter((n) => n.endsWith(".json")).
 const files = CLIENT_ROOTS.flatMap((dir) => listFiles(join(root, dir)));
 const texts = new Map(files.map((path) => [path, withoutComments(readFileSync(path, "utf8"))]));
 const problems = [];
+let pending = 0;
 
 for (const rule of rules) {
   const modulePath = join(root, rule.module);
+  if (rule.keptFor === "clients") {
+    pending += 1;
+    const file = join(root, rule.module.split("#")[0]);
+    if (!existsSync(file)) {
+      problems.push(`${rule.from} : ${rule.module} est dit gardé pour les clients mais n'existe plus (keptFor: null ?)`);
+      continue;
+    }
+    const text = readFileSync(file, "utf8");
+    for (const symbol of rule.symbols ?? []) {
+      if (!symbolPattern(symbol).test(text)) problems.push(`${rule.from} : « ${symbol} » n'est plus dans ${rule.module}`);
+    }
+    continue;
+  }
   if (rule.keptFor == null && existsSync(modulePath)) {
     problems.push(`${rule.from} : ${rule.module} est déclaré retiré mais existe encore`);
   }
   if (rule.keptFor != null && !KEPT_FOR.includes(rule.keptFor)) {
-    problems.push(`${rule.from} : keptFor vaut null, "backend" ou "web-legacy", pas ${JSON.stringify(rule.keptFor)}`);
+    problems.push(`${rule.from} : keptFor vaut null, "clients", "backend" ou "web-legacy", pas ${JSON.stringify(rule.keptFor)}`);
   }
   for (const symbol of rule.symbols ?? []) {
-    const pattern = new RegExp(`(^|[^A-Za-z0-9_$])${escapeRegExp(symbol)}([^A-Za-z0-9_$]|$)`);
+    const pattern = symbolPattern(symbol);
     for (const [path, text] of texts) {
       if (path === modulePath) continue;
       // Gardé pour le serveur ou l'ancien web : le paquet qui le porte peut encore le réexporter.
@@ -97,8 +118,10 @@ for (const rule of rules) {
 }
 
 if (problems.length > 0) {
-  console.error("retraits du TypeScript : des copies restent chez les clients.");
+  console.error("retraits du TypeScript : le registre et le code ne disent pas la même chose.");
   for (const line of problems) console.error(`  - ${line}`);
   process.exit(1);
 }
-console.log(`retraits du TypeScript : ${rules.length} règle(s) retirée(s), aucune copie chez les clients.`);
+console.log(
+  `retraits du TypeScript : ${rules.length - pending} règle(s) retirée(s), aucune copie chez les clients ; ${pending} encore en service.`,
+);

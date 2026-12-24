@@ -4,13 +4,13 @@
       "module": "packages/shared/src/help/dismissibleHints.ts",
       "symbols": ["normalizeDismissedHints", "normalizeHintMarks", "normalizeKnownHints"],
       "replacedBy": "accounts.hints",
-      "keptFor": "backend"
+      "keptFor": "clients"
     },
     {
       "module": "packages/shared/src/serverConnection.ts",
       "symbols": ["verifyServer"],
       "replacedBy": "connect.identify (mobile, TV)",
-      "keptFor": "web-legacy"
+      "keptFor": "clients"
     },
     {
       "module": "apps/mobile/src/directConnection/directFlag.ts",
@@ -22,7 +22,7 @@
       "module": "packages/shared/src/settingsCatalog/settingsCatalogRules.ts",
       "symbols": ["visibleSettingsSections", "settingsSectionTarget", "settingsSectionSummary", "resolveSettingsSection"],
       "replacedBy": "accounts.settingsView",
-      "keptFor": "web-legacy"
+      "keptFor": "clients"
     }
   ]
 }
