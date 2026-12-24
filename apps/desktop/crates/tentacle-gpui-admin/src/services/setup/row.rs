@@ -16,7 +16,7 @@ use super::model::{
     Check, confirm_copy, fixes, language_choice, level_label, progress, settled, split_libraries, state_label,
     state_tone,
 };
-use crate::kit::{self, Tone};
+use crate::kit;
 use crate::pan;
 use crate::sessions::pills::{PillTone, action_pill};
 

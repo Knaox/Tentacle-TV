@@ -137,12 +137,11 @@ fn playback_details(card: &AdminSessionCard) -> Div {
     if let Some(line) = &card.source_line {
         list = list.child(row(t!("sessions:source"), div().child(line.clone())));
     }
-    let list = if what.len() > 1 {
+    if what.len() > 1 {
         list.child(row(t!("mueAdmin:sessions.how"), div().child(what.join(" · "))))
     } else {
         list
-    };
-    list
+    }
 }
 
 /// L'application, sa version (en chiffres) et l'appareil (`SessionAppLabel`).
