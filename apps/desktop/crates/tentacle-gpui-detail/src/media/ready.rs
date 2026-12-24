@@ -66,6 +66,10 @@ impl MediaPage {
         let holding = self.arrival.holding(art.settled(), window);
         // La porte d'arrivée (`arrival.rs`) ; les sections viennent une fois la fiche montrée.
         let revealed = self.report_arrival(holding, art.any(), cx);
+        // Ce que montrent les sections se demande dès le titre connu, pendant que son image se charge : montées,
+        // elles n'attendent plus un aller-retour de plus. Leurs images, elles, ne partent qu'avec elles.
+        self.ensure_seasons(view, cx);
+        self.ensure_rows(view, cx);
         // Rien ne se montre avant que l'image de la scène soit décodée.
         if holding {
             return stage::placeholder(geometry).into_any_element();
@@ -73,9 +77,7 @@ impl MediaPage {
         if revealed || self.scroll.offset().y < px(-1.0) {
             self.sections_ready = true;
             self.ensure_reel(view, cx);
-            self.ensure_seasons(view, cx);
             self.center_ribbons(geometry);
-            self.ensure_rows(view, cx);
         }
         let cascade = self.arrival.cascade();
         stage::scene(self, view, (&art, geometry), cascade, window, cx).into_any_element()

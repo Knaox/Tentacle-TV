@@ -2,7 +2,7 @@
 //! épisodes — et les gestes « vu » (un épisode, une saison entière), dits au moteur puis relus.
 use gpui::{Context, FocusHandle};
 use tentacle_client::{FicheCard, FicheRow, FicheView, UserDataToggle};
-use tentacle_gpui_kit::engine::{self, Resource};
+use tentacle_gpui_kit::engine::{self, QueryKey, Resource};
 
 use super::MediaPage;
 use crate::ask;
@@ -120,8 +120,9 @@ impl MediaPage {
         if self.seasons.asked_for.as_deref() != Some(series_id.as_str()) {
             self.seasons.asked_for = Some(series_id.clone());
             let wanted = series_id.clone();
-            self.seasons.seasons = Resource::load(
+            self.seasons.seasons = Resource::remembered(
                 cx,
+                QueryKey::new("detail.seasons", &wanted),
                 |page| &mut page.seasons.seasons,
                 move |client| ask::fiche_row(client, FicheRow::Seasons { series_id: wanted }),
             );
@@ -134,6 +135,7 @@ impl MediaPage {
     }
 
     fn load_episodes(&mut self, series_id: String, season_id: String, keep: bool, cx: &mut Context<Self>) {
+        let key = QueryKey::new("detail.episodes", &(&series_id, &season_id));
         let row = FicheRow::Episodes { series_id, season_id };
         if keep {
             self.seasons.episodes.reload(
@@ -142,8 +144,9 @@ impl MediaPage {
                 move |client| ask::fiche_row(client, row),
             );
         } else {
-            self.seasons.episodes = Resource::load(
+            self.seasons.episodes = Resource::remembered(
                 cx,
+                key,
                 |page| &mut page.seasons.episodes,
                 move |client| ask::fiche_row(client, row),
             );

@@ -9,7 +9,7 @@ use gpui::{AnyElement, App, Context, Div, Entity, Window, div, prelude::*, px};
 use tentacle_client::{CardModel, ExternalSearchItem, FicheSagaView, FicheView, SagaCue};
 use tentacle_gpui_kit::cards::sizes::{self, CardSize};
 use tentacle_gpui_kit::cards::{CardCaption, CardShape, TitleCard};
-use tentacle_gpui_kit::engine::Resource;
+use tentacle_gpui_kit::engine::{QueryKey, Resource};
 use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::wheel::HorizontalTrack;
 use tentacle_gpui_kit::{i18n, rail, t, view_slot};
@@ -60,8 +60,10 @@ impl MediaPage {
         self.rows.saga.asked_for = Some(view.id.clone());
         self.rows.saga.cards = None;
         let current = view.id.clone();
-        self.rows.saga.found = Resource::load(
+        self.rows.saga.found = Resource::cached(
             cx,
+            QueryKey::new("detail.saga", &current),
+            crate::media::STEADY,
             |page| &mut page.rows.saga.found,
             move |client| ask::fiche_saga(client, collection_id, current),
         );

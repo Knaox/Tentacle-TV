@@ -1,7 +1,8 @@
 //! Une LIGNE de la colonne (`.nav`) : 35 de haut, l'icône, le libellé, ce qui se lit au bout. La
 //! courante porte le dégradé de la maison en transparence, son icône pleine et vive. Repliée : l'icône
 //! seule, et le libellé en bulle.
-use gpui::{Div, SharedString, Stateful, div, prelude::*, px};
+use gpui::{AnyView, App, Div, SharedString, Stateful, Window, div, prelude::*, px};
+use tentacle_gpui_kit::bar::{self, BarAction};
 use tentacle_gpui_kit::components::tip;
 use tentacle_gpui_kit::icons::{Icon, icon};
 use tentacle_gpui_kit::theme;
@@ -48,7 +49,7 @@ pub(super) fn row(id: SharedString, glyph: Icon, label: SharedString, on: bool, 
         .map(|row| {
             if thin {
                 row.justify_center()
-                    .tooltip(tip(label))
+                    .tooltip(hint(label))
                     .child(icon(glyph, px(19.0), ink))
             } else {
                 row.px(px(10.0))
@@ -56,6 +57,14 @@ pub(super) fn row(id: SharedString, glyph: Icon, label: SharedString, on: bool, 
                     .child(div().flex_1().min_w_0().truncate().child(label))
             }
         })
+}
+
+/// La bulle d'une ligne repliée : son nom, sauf si ce qu'elle ouvre est déjà là (elle se poserait dessus).
+pub(super) fn hint(label: SharedString) -> impl Fn(&mut Window, &mut App) -> AnyView + 'static {
+    move |window, cx| {
+        let open = crate::nav_menu::open_name(cx).is_some() || bar::is_open(BarAction::Notifications, cx);
+        tip(if open { SharedString::default() } else { label.clone() })(window, cx)
+    }
 }
 
 /// L'intertitre d'un groupe (`.cap`) ; replié : un filet.

@@ -210,8 +210,8 @@ impl Render for AboutPage {
             .child(first)
             .child(
                 div()
-                    .pl(page::PAD_LEFT)
-                    .pr(page::PAD_RIGHT)
+                    .pl(page::bleed() + page::PAD_LEFT)
+                    .pr(page::bleed_right() + page::PAD_RIGHT)
                     .pb(px(110.0))
                     .child(self.more(room(900.0, window))),
             )

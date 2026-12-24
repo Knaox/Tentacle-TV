@@ -56,6 +56,7 @@ mod queue_ring;
 mod route_progress;
 mod scrollbar;
 mod secure;
+mod settle;
 mod skin_trace;
 mod stage;
 mod store;

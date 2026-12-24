@@ -12,6 +12,7 @@
 //! - Le dossier est posé par la coquille (`set_dir`, sous le dossier de données) ; sans lui (essais),
 //!   rien n'est écrit.
 use std::fs;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, OnceLock};
@@ -47,6 +48,21 @@ fn path_of(uri: &str) -> Option<PathBuf> {
     DIR.get().map(|dir| dir.join(format!("{:016x}.px", key_of(uri))))
 }
 
+/// Le dossier posé.
+pub(super) fn dir() -> Option<&'static Path> {
+    DIR.get().map(PathBuf::as_path)
+}
+
+/// L'image de cette adresse est-elle sur le disque ?
+pub(super) fn holds(uri: &str) -> bool {
+    path_of(uri).is_some_and(|path| path.is_file())
+}
+
+/// L'image de cette clé dans ce dossier (le lancement, avant que le dossier ne soit posé).
+pub(super) fn read_key(dir: &Path, key: u64) -> Option<Arc<RenderImage>> {
+    read_file(&dir.join(format!("{key:016x}.px")))
+}
+
 /// L'image de cette adresse, si elle est sur le disque (lecture HORS du fil de l'interface).
 pub(super) async fn read(uri: &str) -> Option<Arc<RenderImage>> {
     let path = path_of(uri)?;
@@ -54,8 +70,7 @@ pub(super) async fn read(uri: &str) -> Option<Arc<RenderImage>> {
 }
 
 fn read_file(path: &Path) -> Option<Arc<RenderImage>> {
-    let bytes = fs::read(path).ok()?;
-    let image = parse(bytes);
+    let image = open_pixels(path)?;
     match &image {
         // Lue : elle est « récente » pour le tri.
         Some(_) => {
@@ -74,17 +89,27 @@ fn read_file(path: &Path) -> Option<Arc<RenderImage>> {
     })
 }
 
-/// Le fichier → les pixels (BGRA, tels qu'écrits) ; `None` s'il est tronqué ou incohérent.
-pub(super) fn parse(mut bytes: Vec<u8>) -> Option<image::RgbaImage> {
-    let head: [u8; HEADER] = bytes.get(..HEADER)?.try_into().ok()?;
+/// Le fichier ouvert et lu ; `None` : il n'y en a pas. `Some(None)` : il est illisible.
+fn open_pixels(path: &Path) -> Option<Option<image::RgbaImage>> {
+    let file = fs::File::open(path).ok()?;
+    let length = file.metadata().ok()?.len();
+    Some(parse(file, length))
+}
+
+/// Le fichier → les pixels (BGRA, tels qu'écrits) ; `None` s'il est tronqué ou incohérent. L'en-tête se lit
+/// à part : les pixels vont droit dans leur tampon, sans copie (un fond d'écran entier en fait 20 Mo).
+pub(super) fn parse(mut file: impl Read, total: u64) -> Option<image::RgbaImage> {
+    let mut head = [0_u8; HEADER];
+    file.read_exact(&mut head).ok()?;
     let width = u32::from_le_bytes(head[..4].try_into().ok()?);
     let height = u32::from_le_bytes(head[4..].try_into().ok()?);
     let length = (width as usize).checked_mul(height as usize)?.checked_mul(4)?;
-    if width == 0 || height == 0 || bytes.len() != HEADER + length {
+    if width == 0 || height == 0 || total != (HEADER + length) as u64 {
         return None;
     }
-    bytes.drain(..HEADER);
-    image::RgbaImage::from_raw(width, height, bytes)
+    let mut pixels = Vec::with_capacity(length);
+    file.take(length as u64).read_to_end(&mut pixels).ok()?;
+    image::RgbaImage::from_raw(width, height, pixels)
 }
 
 /// Les octets d'un fichier pour ces pixels.

@@ -43,8 +43,9 @@ pub(crate) fn start() {
     });
 }
 
-/// Une image de la racine commence. Inerte hors d'une mesure.
+/// Une image de la racine commence. Inerte hors d'une mesure (celle-ci, ou une navigation).
 pub(crate) fn frame() {
+    crate::nav_clock::frame();
     TRACE.with_borrow_mut(|trace| {
         if !trace.on {
             return;

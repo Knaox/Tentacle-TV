@@ -22,6 +22,12 @@ fn background_corner(port: Option<u16>) -> (f32, f32) {
     (8.0 + STEP * f32::from(slot), 8.0 + STEP * f32::from(SLOTS - 1 - slot))
 }
 
+/// Banc : `TENTACLE_BENCH_RATE=full` — la fenêtre d'arrière-plan à la cadence de l'écran, comme celle de
+/// l'utilisateur au premier plan.
+fn bench_full_rate() -> bool {
+    cfg!(feature = "bench") && std::env::var("TENTACLE_BENCH_RATE").as_deref() == Ok("full")
+}
+
 /// La fenêtre de l'app : 1440 × 900 (celle du banc CEF), bande de titre transparente, feux de macOS dans
 /// la colonne (`page_layers::lights_at`).
 pub(crate) fn open(launch: &Launch, cx: &mut App) {
@@ -62,7 +68,7 @@ pub(crate) fn open(launch: &Launch, cx: &mut App) {
         // l'ouverture ou mesure la fluidité, qui ne l'est jamais, garde la cadence de l'écran.
         inactive_frame_interval: WindowOptions::default()
             .inactive_frame_interval
-            .filter(|_| !crate::opening::on_a_bench() && !launch.full_rate),
+            .filter(|_| !crate::opening::on_a_bench() && !launch.full_rate && !bench_full_rate()),
         window_min_size: Some(size(px(960.0), px(600.0))),
         // La couche de GPUI n'est pas opaque : la vidéo vit dans une vue SOUS elle et ne paraît que
         // là où rien n'est peint (`Chrome::Stage`). Le lecteur remet la NSWindow opaque lui-même

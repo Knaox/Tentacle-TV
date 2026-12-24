@@ -6,7 +6,7 @@ use gpui::{
 use tentacle_client::NavBarView;
 use tentacle_gpui_kit::bar::{self, BarAction};
 use tentacle_gpui_kit::components::floating;
-use tentacle_gpui_kit::{page, route};
+use tentacle_gpui_kit::{page, route, theme};
 
 use crate::column::Column;
 use crate::nav_places;
@@ -157,11 +157,14 @@ pub fn open_menu(
             me.update(cx, |nav, cx| nav.close_menu(cx)).ok();
         }
     };
-    let content = match menu {
-        NavMenu::Account => crate::account_menu::account_menu(nav, rows, window, cx)?,
-        NavMenu::Connectivity => crate::offline_nav::popover(nav, cx)?,
-        NavMenu::Editor => crate::bar_editor::panel(bar_view?, nav, window, cx),
-    };
+    // Posé sur la page, il prend SES couleurs, pas celles de la colonne qui le construit.
+    let content = theme::in_scope(theme::Scope::Page, || {
+        Some(match menu {
+            NavMenu::Account => crate::account_menu::account_menu(nav, rows, window, cx)?,
+            NavMenu::Connectivity => crate::offline_nav::popover(nav, cx)?,
+            NavMenu::Editor => crate::bar_editor::panel(bar_view?, nav, window, cx),
+        })
+    })?;
     let left = page::place().left + px(GAP - page::COLUMN_INSET + 6.0);
     let (corner, at) = if menu == NavMenu::Account {
         (

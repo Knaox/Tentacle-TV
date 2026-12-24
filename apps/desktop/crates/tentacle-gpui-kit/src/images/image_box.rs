@@ -99,17 +99,26 @@ impl RenderOnce for ImageBox {
         let probe = {
             let state = state.clone();
             let known = state.read(cx).size;
+            // Son image est-elle demandée par CE rendu ? Sinon, à l'écran, l'arrivée de la page l'attend.
+            let unasked = self.url.is_some() && !failed && !(near && uri.is_some());
             canvas(
                 move |bounds, window, cx| {
                     let mask = window.content_mask().bounds;
                     let now_near = eager || approaching(bounds, mask, window.viewport_size(), near);
                     let measured = Some(bounds.size.map(|v| v.round()));
                     if now_near != near || measured != known {
+                        if unasked && super::approach::shown(bounds, mask) {
+                            super::pipeline(cx).update(cx, |pipeline, _| pipeline.will_ask());
+                        }
                         state.update(cx, |state, cx| {
                             state.near = now_near;
                             state.size = measured;
                             cx.notify();
                         });
+                        // Prévenue pendant un dessin, une vue se sait sale mais GPUI ne programme aucune image : après
+                        // un saut de défilement en un seul évènement, l'image n'était jamais demandée.
+                        let view = window.current_view();
+                        window.on_next_frame(move |_, cx| cx.notify(view));
                     }
                 },
                 |_, _, _, _| {},

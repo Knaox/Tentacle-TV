@@ -68,6 +68,8 @@ fn family_key(path: &str) -> &'static str {
         "stats" => "nav:stats",
         "support" => "nav:help",
         "about" => "nav:about",
+        "watch-together" => "watchTogether:title",
+        "pair-device" => "quickConnect:title",
         "credits" => "nav:credits",
         "downloads" => "nav:downloads",
         "on-device" => "nav:onDevice",

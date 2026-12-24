@@ -51,7 +51,7 @@ pub fn photo(cx: &App) -> Option<String> {
 /// Garde la copie à jour : à chaque changement de séance (en ligne), la photo est relue et écrite.
 pub fn install(data_dir: PathBuf, cx: &mut App) {
     let _ = ROOT.set(data_dir.join("avatars"));
-    session::observe_app(cx, |cx| {
+    session::observe_faces_app(cx, |cx| {
         let (Some(url), Some(view)) = (session::account_photo(cx), session::view(cx)) else {
             return;
         };

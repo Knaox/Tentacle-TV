@@ -2,12 +2,11 @@
 //! (et leur compte), puis le compte. Fenêtre basse : les trois sur une rangée, sans leur libellé.
 use gpui::{App, Context, Div, SharedString, Stateful, Window, div, prelude::*, px};
 use tentacle_gpui_kit::bar::{self, BarAction};
-use tentacle_gpui_kit::components::tip;
 use tentacle_gpui_kit::icons::Icon;
 use tentacle_gpui_kit::{connectivity, i18n, route, session, theme};
 
 use super::Column;
-use super::row::row;
+use super::row::{hint, row};
 use crate::account_face::{Look, face};
 use crate::nav_menu::NavMenu;
 use crate::nav_places::{self, place};
@@ -178,7 +177,7 @@ pub(super) fn end(column: &Column, thin: bool, short: bool, cx: &mut Context<Col
         .flex()
         .items_center()
         .gap(px(10.0))
-        .when(thin, |me| me.justify_center().tooltip(tip(name.clone())))
+        .when(thin, |me| me.justify_center().tooltip(hint(name.clone().into())))
         .rounded(px(14.0))
         .cursor_pointer()
         .when(open, |me| me.bg(p.fill_subtle))

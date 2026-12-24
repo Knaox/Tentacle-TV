@@ -8,6 +8,7 @@ pub mod address;
 mod controls;
 mod groups;
 mod panel;
+mod prepare;
 mod query;
 mod rows;
 mod selection;
@@ -20,7 +21,7 @@ use std::time::Duration;
 use gpui::{Context, Entity, IntoElement, Render, ScrollHandle, Subscription, Window, div, prelude::*, px};
 use tentacle_client::{Event, LibraryEvent, UserList, UserListPage};
 use tentacle_gpui_kit::cards::{CardShape, TitleCard};
-use tentacle_gpui_kit::engine::{self, Loadable, QueryKey, Resource};
+use tentacle_gpui_kit::engine::{self, Loadable, Resource};
 use tentacle_gpui_kit::rail::Rail;
 use tentacle_gpui_kit::{components, i18n, page, rail, route, session, theme};
 
@@ -28,7 +29,8 @@ use crate::frame::page_frame;
 use crate::library::banner::{BannerText, collection_banner, collection_banner_height};
 use crate::library::bar::{BarOptions, BrowseBar, BrowseBarChanged};
 use crate::library::grid;
-use query::{ListQuery, group_key, list_view_stored, load, store_list_view};
+pub(crate) use prepare::prepare;
+use query::{ListQuery, list_view_stored, load, store_list_view};
 
 /// La fraîcheur de la liste.
 const FRESH: Duration = Duration::from_secs(30);
@@ -82,14 +84,7 @@ impl ListPage {
         let bar = cx.new(|cx| BrowseBar::new(options, window, cx));
         panel::install_slots(&bar, list, cx);
         panel::ask_share_access(cx);
-        // L'étape et le regroupement de l'adresse (Mes favoris, sinon le dernier de l'appareil).
-        let (stage, group) = address::wanted(list, arrived, cx);
-        let arrival = ListQuery {
-            stage,
-            group,
-            ..ListQuery::default()
-        };
-        let group = group_key(arrival.group);
+        let (arrival, key) = prepare::arrival_of(list, arrived, cx);
         Self {
             list,
             query: arrival.clone(),
@@ -102,7 +97,7 @@ impl ListPage {
             // Seule la demande d'arrivée (sans filtre) passe par le cache.
             found: Resource::cached(
                 cx,
-                QueryKey::new("list.page", &(key_of(list), group, stage)),
+                key,
                 FRESH,
                 |page: &mut Self| &mut page.found,
                 move |client| load(client, list, arrival.clone()),

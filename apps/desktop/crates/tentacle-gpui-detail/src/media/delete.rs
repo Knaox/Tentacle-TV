@@ -12,7 +12,7 @@ use tentacle_client::{
     LibraryIntent, Refused,
 };
 use tentacle_gpui_kit::components::{Button, ButtonVariant, MenuItem, dropdown, menu, modal, toast};
-use tentacle_gpui_kit::engine::{self, Resource};
+use tentacle_gpui_kit::engine::{self, QueryKey, Resource};
 use tentacle_gpui_kit::theme::{self, Scope, TextScaleExt, scoped};
 use tentacle_gpui_kit::{Icon, i18n, icon, route, t};
 
@@ -78,8 +78,9 @@ impl MediaPage {
         }
         self.deletion.asked_for = Some(view.id.clone());
         let wanted = view.id.clone();
-        self.deletion.entry = Resource::load(
+        self.deletion.entry = Resource::remembered(
             cx,
+            QueryKey::new("detail.deletable", &wanted),
             |page| &mut page.deletion.entry,
             move |client| deletable(client, wanted),
         );

@@ -136,6 +136,7 @@ pub fn watch_late(mode: Mode, cx: &mut App) {
     cx.spawn(async move |cx| {
         let fresh = ops::listing(client, mode).await.map(Listing::at_launch);
         cx.update(|cx| {
+            super::refusal::heard(fresh.as_ref().err(), cx);
             let elapsed = i64::try_from(since.elapsed().as_millis()).unwrap_or(i64::MAX);
             let settled = with(|opening| opening.late_since != Some(since));
             let asks = fresh.as_ref().is_ok_and(|fresh| fresh.wanted_at_launch);

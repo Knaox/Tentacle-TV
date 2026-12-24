@@ -44,6 +44,8 @@ fn main() {
 
     let options = Launch::from_env();
     tentacle_gpui_kit::launch_clock::mark("profil résolu");
+    // Les images du premier écran se lisent pendant que l'app s'installe.
+    tentacle_gpui_kit::images::read_ahead(options.data_dir.join("cache").join("images"));
     // Le lecteur : ses variables de banc (`TENTACLE_LIBMPV`, `TENTACLE_MUTE`, `TENTACLE_VIDEO_TRACE`) ne
     // se lisent que dans un banc — jamais dans un lancement ordinaire ; en arrière-plan, aucune de
     // ses fenêtres (le PiP) ne passe devant.

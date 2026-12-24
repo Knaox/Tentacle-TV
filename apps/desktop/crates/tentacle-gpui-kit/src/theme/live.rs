@@ -64,6 +64,8 @@ struct State {
     own: bool,
     shown: Pair,
     passage: Option<Passage>,
+    /// Les couleurs suivent la main (`show_theme`) : rien d'autre ne doit partir en fondu derrière elles.
+    by_hand: bool,
 }
 
 impl State {
@@ -89,6 +91,7 @@ thread_local! {
             own: false,
             shown: Pair { page: Look::video(None), frame: Look::video(None) },
             passage: None,
+            by_hand: false,
         };
         state.shown = state.target();
         state
@@ -131,6 +134,11 @@ pub fn moving() -> bool {
     STATE.with_borrow(|state| state.passage.is_some())
 }
 
+/// Les couleurs suivent-elles un curseur qu'on tire ? Les lumières du fond aussi, alors, sans fondu.
+pub(crate) fn by_hand() -> bool {
+    STATE.with_borrow(|state| state.by_hand)
+}
+
 /// L'utilisateur change de thème.
 pub fn set_theme(theme: Skin, cx: &mut App) {
     change(cx, |state| state.theme = theme);
@@ -164,13 +172,21 @@ pub fn start(theme: Skin, mode: FilmMode) {
 
 /// Un thème montré TOUT DE SUITE (un curseur qu'on tire) : pas de passage à courir après la main.
 pub fn show_theme(theme: Skin, cx: &mut App) {
-    STATE.with_borrow_mut(|state| {
+    let changed = STATE.with_borrow_mut(|state| {
+        // La main a bougé de côté : la même valeur ne redessine rien.
+        if state.theme == theme && state.passage.is_none() {
+            return false;
+        }
         state.theme = theme;
         state.passage = None;
+        state.by_hand = true;
         state.shown = state.target();
         wear(state);
+        true
     });
-    cx.refresh_windows();
+    if changed {
+        cx.refresh_windows();
+    }
 }
 
 fn change(cx: &mut App, edit: impl FnOnce(&mut State)) {
@@ -187,6 +203,7 @@ fn change(cx: &mut App, edit: impl FnOnce(&mut State)) {
         if going == to {
             return false;
         }
+        state.by_hand = false;
         state.passage = Some(Passage {
             from: state.shown,
             to,
