@@ -77,6 +77,8 @@ impl PlayerStage {
             let asked = matches!(playing.session.read(cx).opening, Opening::Pending);
             state.started && (state.buffering || state.seeking || asked)
         });
+        // Le flux est perdu et la panne le tait : on attend que le serveur revienne.
+        let hungry = hungry || self.outage.silenced;
         self.stall.reopening = reopening;
         if self.stall.step(reopening || hungry, now) {
             window.request_animation_frame();
