@@ -13,6 +13,8 @@ use crate::paths;
 
 const HEIGHT: Pixels = px(216.0);
 const COVER: f32 = 122.0;
+/// Ce que l'éventail prend à droite : les mots s'arrêtent avant lui.
+const FAN: f32 = 200.0;
 
 pub fn mix_card(mix: &Mix, width: Pixels, window: &mut Window, cx: &mut App) -> AnyElement {
     let covers = mix.covers(3);
@@ -80,8 +82,8 @@ fn card(mix: &Mix, covers: &[String], width: Pixels, window: &mut Window, cx: &m
                 .child(
                     div()
                         .mt(px(8.0))
-                        .max_w((width - px(40.0)) * 0.6)
-                        .truncate()
+                        .max_w((width - px(FAN + 40.0)).max(px(96.0)))
+                        .line_clamp(2)
                         .text_size(px(13.5))
                         .line_height(px(19.0))
                         .text_color(p.text_secondary)

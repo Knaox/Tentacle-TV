@@ -52,11 +52,7 @@ pub(super) fn meta(album: &Album, full: bool, best: Option<&AudioFormat>) -> Any
         };
         // La virgule reste avec le nom : rien ne commence une ligne par elle.
         let comma = i + 1 < last || year.is_some();
-        div()
-            .flex()
-            .mr(px(5.0))
-            .child(link)
-            .when(comma, |name| name.child(","))
+        div().flex().mr(px(5.0)).child(link).when(comma, |name| name.child(","))
     });
     let count = album.track_count.map_or(album.tracks.len(), |count| count as usize);
     let duration = album
@@ -65,7 +61,11 @@ pub(super) fn meta(album: &Album, full: bool, best: Option<&AudioFormat>) -> Any
     let mut rest = year.clone().unwrap_or_default();
     if full {
         let told = count_and_duration(count, duration);
-        rest = if rest.is_empty() { told } else { format!("{rest}. {told}") };
+        rest = if rest.is_empty() {
+            told
+        } else {
+            format!("{rest}. {told}")
+        };
     }
     div()
         .flex()

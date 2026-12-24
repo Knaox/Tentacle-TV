@@ -40,6 +40,9 @@ pub struct OctavePlayer {
     _keys: Subscription,
 }
 
+/// L'écart entre l'heure dite et l'heure attendue à partir duquel c'est un saut, pas une dérive.
+const DRIFT_MS: f64 = 600.0;
+
 struct PlayerGlobal(Entity<OctavePlayer>);
 
 impl Global for PlayerGlobal {}
@@ -136,48 +139,12 @@ impl OctavePlayer {
                 }
             }),
         };
-        player.attach(cx);
+        if let Some(port) = player.port.clone() {
+            super::attach::attach(&port, cx);
+        }
         // Les touches média et « À l'écoute » du système (M-9).
         super::system_media::follow(cx);
         player
-    }
-
-    /// L'attache au moteur Tentacle : sources absolues, transition douce, état de départ, la file.
-    fn attach(&mut self, cx: &mut Context<Self>) {
-        let Some(port) = self.port.clone() else { return };
-        let (volume, muted) = port.initial();
-        let absolute = port.absolute_sources();
-        let client = engine::client(cx);
-        cx.spawn(async move |this, cx| {
-            let _ = door::engine_news(&client, json!({ "type": "attach", "absoluteSources": absolute })).await;
-            if absolute {
-                // Le bureau joint des hôtes tiers et lit un flux direct : il exécute lui-même les requêtes
-                // qu'une extension lui délègue (`octave/client_fetch`).
-                let enable =
-                    json!({ "type": "extension", "call": "clientFetch", "enabled": true, "directStreams": true });
-                let _ = door::ask(&client, enable).await;
-            }
-            if let Ok(settings) = door::ask(&client, json!({ "type": "deviceSettings" })).await
-                && let Some(ms) = settings.get("crossfadeMs").and_then(Value::as_f64)
-            {
-                let _ = door::player(&client, json!({ "do": "setCrossfade", "ms": ms })).await;
-            }
-            let idle = json!({ "type": "state", "state": { "status": "idle", "trackKey": null, "positionMs": 0,
-                "volume": volume, "muted": muted } });
-            if let Ok(told) = door::engine_news(&client, idle).await {
-                let _ = this.update(cx, |player, cx| player.apply(&told, cx));
-            }
-            // La répétition et l'aléatoire retenus par l'appareil, sur la file vide (M-17 : l'app quittée les perdait).
-            let _ = door::ask(&client, json!({ "type": "playModesRestore" })).await;
-            if let Ok(live) = door::live_queue(&client).await {
-                let _ = this.update(cx, |player, cx| {
-                    player.queue = QueueShown::read(&live);
-                    player.queue_epoch += 1;
-                    cx.notify();
-                });
-            }
-        })
-        .detach();
     }
 
     fn on_engine_event(&mut self, event: &tentacle_client::Event, cx: &mut Context<Self>) {
@@ -202,9 +169,9 @@ impl OctavePlayer {
             }
             Some("playerChanged") => {
                 if let Some(snapshot) = event.get("snapshot") {
-                    self.snapshot = Snapshot::read(snapshot);
-                    self.tell_shell(cx);
-                    cx.notify();
+                    if self.take(Snapshot::read(snapshot), cx) {
+                        cx.notify();
+                    }
                 }
             }
             Some("queueChanged") => self.reload_queue(cx),
@@ -234,17 +201,36 @@ impl OctavePlayer {
         .detach();
     }
 
-    /// La réponse d'un geste ou d'une nouvelle : l'instantané et la position, tout de suite.
+    /// La réponse d'un geste ou d'une nouvelle : l'instantané et la position, tout de suite. Le moteur audio redit
+    /// l'heure trois ou quatre fois par seconde : ce que l'écran sait déjà ne réveille personne.
     pub fn apply(&mut self, told: &Value, cx: &mut Context<Self>) {
+        let mut news = false;
         if let Some(snapshot) = told.get("snapshot") {
-            self.snapshot = Snapshot::read(snapshot);
-            self.tell_shell(cx);
+            news |= self.take(Snapshot::read(snapshot), cx);
         }
+        // La session du système pas encore prête : chaque nouvelle la redemande.
+        news |= self.snapshot.current.is_some() && !super::system_media::claimed();
         if let Some(position) = told.get("position") {
-            self.position = Position::read(position);
+            let expected = self.position_ms();
+            let before = std::mem::replace(&mut self.position, Position::read(position));
             self.position_at = Instant::now();
+            let now = self.position;
+            news |= (now.duration_ms, now.running) != (before.duration_ms, before.running)
+                || (self.position_ms() - expected).abs() > DRIFT_MS;
         }
-        cx.notify();
+        if news {
+            cx.notify();
+        }
+    }
+
+    /// Un instantané ; vrai s'il dit autre chose que le précédent.
+    fn take(&mut self, snapshot: Snapshot, cx: &mut Context<Self>) -> bool {
+        if snapshot == self.snapshot {
+            return false;
+        }
+        self.snapshot = snapshot;
+        self.tell_shell(cx);
+        true
     }
 
     /// Le niveau RMS du son qui joue (dBFS), si le moteur audio le mesure — pour la houle (`energy.rs`).

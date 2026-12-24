@@ -53,7 +53,7 @@ pub fn on_stage<R>(build: impl FnOnce() -> R) -> R {
 pub fn ground() -> impl IntoElement {
     scoped(Scope::Dark, || {
         let p = theme::palette();
-        let lit = |a: f32| gpui::Rgba { a, ..p.surface_3 };
+        let lit = |a: f32| gpui::Rgba { a, ..p.surface_2 };
         div()
             .absolute()
             .top_0()

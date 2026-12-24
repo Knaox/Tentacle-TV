@@ -42,7 +42,13 @@ pub struct Removable {
 }
 
 /// L'en-tête, discret ; `start` : la liste qu'ouvre « Sélectionner » (hors sélection, plus d'un titre).
-fn header(shape: RowShape, grip: bool, start: Option<super::selection::ListRef>, window: &Window, cx: &App) -> Stateful<Div> {
+fn header(
+    shape: RowShape,
+    grip: bool,
+    start: Option<super::selection::ListRef>,
+    window: &Window,
+    cx: &App,
+) -> Stateful<Div> {
     let columns = columns(shape, window, cx);
     let cell = |text: String| div().truncate().child(text);
     frame(div().id("octave-list-header"))

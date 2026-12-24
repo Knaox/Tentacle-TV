@@ -32,12 +32,21 @@ pub struct Showcase {
 
 impl Showcase {
     fn mixes(&self) -> Vec<Mix> {
-        let heard: Vec<Track> = self.home.get().map(|home| home.recently_played.clone()).unwrap_or_default();
+        let heard: Vec<Track> = self
+            .home
+            .get()
+            .map(|home| home.recently_played.clone())
+            .unwrap_or_default();
         let named = [Some("Les Phares"), None, Some("Orchestre de la Presqu'île")];
         let mix = |(rank, artist): (usize, Option<&str>)| Mix {
             id: format!("vitrine-{rank}"),
             artist: artist.map(str::to_owned),
-            artist_names: heard.iter().skip(rank).map(|track| track.artist_line()).take(3).collect(),
+            artist_names: heard
+                .iter()
+                .skip(rank)
+                .map(|track| track.artist_line())
+                .take(3)
+                .collect(),
             tracks: heard.iter().skip(rank * 2 + 3).chain(&heard).cloned().collect(),
         };
         named.into_iter().enumerate().map(mix).collect()
@@ -48,7 +57,11 @@ impl Render for Showcase {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let room = f32::from(page::width(window) - page::PAD_LEFT - page::PAD_RIGHT);
         let (third, quarter) = (px((room - 28.0) / 3.0), px((room - 42.0) / 4.0));
-        let mixes: Vec<_> = self.mixes().iter().map(|mix| mix_card(mix, third, window, cx)).collect();
+        let mixes: Vec<_> = self
+            .mixes()
+            .iter()
+            .map(|mix| mix_card(mix, third, window, cx))
+            .collect();
         let moods: Vec<_> = MOODS
             .iter()
             .map(|(id, name, color, shade)| Mood {
