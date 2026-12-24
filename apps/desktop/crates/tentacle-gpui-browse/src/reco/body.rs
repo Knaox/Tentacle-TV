@@ -34,7 +34,12 @@ impl RecoPage {
     pub(super) fn body(&mut self, view: &RecoPageView, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         if let Some(screen) = states::full_screen(view, window) {
             no_scene(cx);
-            return framed(None).child(screen).into_any_element();
+            // Sans recommandations, le temps qu'on a propose encore : il ne vit que de la bibliothèque.
+            return framed(None)
+                .pb(px(80.0))
+                .child(screen)
+                .child(div().pt(px(56.0)).child(carry_whole(self.time.clone().into())))
+                .into_any_element();
         }
         let scene = self.scene(view, window, cx);
         // La scène se fond dans l'aplat ; sans elle, la page garde ses lumières.

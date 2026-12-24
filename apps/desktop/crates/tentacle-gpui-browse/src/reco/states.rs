@@ -84,13 +84,7 @@ pub fn full_screen(view: &RecoPageView, window: &Window) -> Option<AnyElement> {
         return None;
     }
     let p = theme::palette();
-    let frame = || {
-        div()
-            .min_h(page::height(window) * 0.6)
-            .flex()
-            .flex_col()
-            .child(compact_header(window))
-    };
+    let frame = || div().flex().flex_col().child(compact_header(window));
     // Le constat, sous le titre, aux gouttières de la page.
     let said = || div().mt(px(26.0)).pl(page::PAD_LEFT).pr(page::PAD_RIGHT);
     if !view.tmdb_configured {

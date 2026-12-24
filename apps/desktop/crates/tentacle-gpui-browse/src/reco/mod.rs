@@ -217,7 +217,13 @@ impl RecoPage {
                 body::no_scene(cx);
                 let problem = components::error_state(i18n::tr("common:contentErrorTitle"), refused);
                 body::framed(None)
-                    .child(div().min_h(page::height(window) * 0.6).child(problem))
+                    .child(
+                        div()
+                            .min_h(page::height(window) * 0.6)
+                            .pl(page::PAD_LEFT)
+                            .pr(page::PAD_RIGHT)
+                            .child(problem),
+                    )
                     .into_any_element()
             }
             Loadable::Ready(served) => {
