@@ -8,12 +8,12 @@ use tentacle_gpui_kit::paint::frost::{self, Grade};
 use tentacle_gpui_kit::theme::{self, ThemeMode};
 
 /// Ce que la page garde de net à travers le voile : une forme, plus un texte.
-const GHOST: f32 = 0.07;
+const GHOST: f32 = 0.09;
 
 /// `(la nuit par-dessus, à gauche comme à droite)`.
 fn night() -> gpui::Rgba {
     match theme::mode() {
-        ThemeMode::Dark => theme::hex_alpha(0x000000, 0.30),
+        ThemeMode::Dark => theme::hex_alpha(0x000000, 0.52),
         ThemeMode::Light => theme::hex_alpha(0x000000, 0.16),
     }
 }

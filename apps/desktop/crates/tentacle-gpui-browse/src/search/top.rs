@@ -8,7 +8,7 @@ use tentacle_gpui_kit::cards::card_title;
 use tentacle_gpui_kit::components::{Chip, panel};
 use tentacle_gpui_kit::images::ImageBox;
 use tentacle_gpui_kit::theme::{self, TextScaleExt, TitleSize, WEIGHT_650, WEIGHT_SEMIBOLD};
-use tentacle_gpui_kit::{bench, page, route};
+use tentacle_gpui_kit::{Icon, bench, icon, page, route};
 
 use super::hero::hero;
 use super::load::{PersonHit, SearchFound};
@@ -48,6 +48,12 @@ pub(super) fn picture(
             .font_weight(WEIGHT_SEMIBOLD)
             .text_color(p.text_secondary)
             .child(initials),
+        // Un titre sans affiche : une claquette, pas un trou.
+        (None, None) => frame.flex().items_center().justify_center().child(icon(
+            Icon::FilmSlate,
+            px((w * 0.3).clamp(16.0, 44.0)),
+            p.text_quaternary,
+        )),
         (url, _) => frame.child(
             ImageBox::new(SharedString::from(format!("search-top-{id}")), url)
                 .display_size(size(px(w), px(h)))

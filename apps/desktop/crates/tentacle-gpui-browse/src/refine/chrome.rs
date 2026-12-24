@@ -42,7 +42,10 @@ fn judge(
 /// Les cinq gestes : annuler, pas pour moi, coup de cœur, j'aime, passer.
 pub(super) fn controls(top: bool, undo: bool, cx: &Context<RefinePage>) -> Div {
     let small = |id: &'static str, glyph: Icon, label: &str, on: bool| {
-        IconButton::new(id, glyph).disabled(!on).title(i18n::tr(label))
+        IconButton::new(id, glyph)
+            .variant(ButtonVariant::Soft)
+            .disabled(!on)
+            .title(i18n::tr(label))
     };
     let large = |id: &'static str, glyph: Icon, label: &str, variant: ButtonVariant| {
         Button::new(id, i18n::tr(label))

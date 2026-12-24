@@ -3,7 +3,7 @@
 use gpui::{Context, Div, SharedString, div, prelude::*, px, size};
 use tentacle_client::RecoSpotlightItem;
 use tentacle_gpui_kit::components::tip;
-use tentacle_gpui_kit::images::ImageBox;
+use tentacle_gpui_kit::images::{ImageBox, Placeholder};
 use tentacle_gpui_kit::theme::{self, WEIGHT_650};
 use tentacle_gpui_kit::{bench, t};
 
@@ -14,7 +14,7 @@ const GAP: f32 = 10.0;
 const WIDEST: f32 = 148.0;
 const NARROWEST: f32 = 88.0;
 /// La place des trois boutons, et l'air avant les vignettes.
-const BUTTONS: f32 = 350.0;
+const BUTTONS: f32 = 372.0;
 
 /// `(combien de vignettes, leur largeur)` dans une page de cette largeur utile. PUR.
 fn fit(content: f32, count: usize) -> (usize, f32) {
@@ -26,6 +26,13 @@ fn fit(content: f32, count: usize) -> (usize, f32) {
     }
     let width = (room - GAP * (count - 1) as f32) / count as f32;
     (count, width.min(WIDEST).floor())
+}
+
+/// L'affiche du même titre, quand sa vignette est un décor de Jellyfin (qu'il n'a peut-être pas).
+fn poster_of(item: &RecoSpotlightItem) -> Option<String> {
+    let url = item.thumb_url.as_ref()?;
+    url.contains("/Images/Backdrop")
+        .then(|| url.replace("/Images/Backdrop", "/Images/Primary"))
 }
 
 pub(super) fn strip(
@@ -72,11 +79,20 @@ pub(super) fn strip(
                 .tooltip(tip(item.title.clone()))
                 .when(!chosen, |thumb| thumb.opacity(0.78).hover(|style| style.opacity(1.0)))
                 .on_click(cx.listener(move |page, _, _, cx| page.pick(key.clone(), cx)))
+                // Sans décor chez Jellyfin, l'affiche posée dessous paraît.
+                .children(poster_of(item).map(|url| {
+                    div().absolute().inset_0().child(
+                        ImageBox::new(SharedString::from(format!("spotlight-poster-{}", item.key)), Some(url))
+                            .display_size(size(px(width), px(height)))
+                            .rounded(px(9.0)),
+                    )
+                }))
                 .child(
                     ImageBox::new(
                         SharedString::from(format!("spotlight-thumb-{}", item.key)),
                         item.thumb_url.clone(),
                     )
+                    .placeholder(Placeholder::None)
                     .display_size(size(px(width), px(height)))
                     .rounded(px(9.0)),
                 )

@@ -70,13 +70,15 @@ impl SearchPage {
     pub fn new(query: Option<String>, tab: Option<&str>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let query = query.unwrap_or_default().trim().to_owned();
         let typed = query.clone();
-        let input = cx.new(|cx| {
-            InputState::new(window, cx)
-                .placeholder(i18n::tr("mueDiscover:searchField"))
-                .default_value(typed)
-        });
+        let input = cx.new(|cx| InputState::new(window, cx).placeholder(i18n::tr("mueDiscover:searchField")));
         // Le champ a le focus dès l'arrivée : ⌘K puis la frappe, sans clic.
-        input.update(cx, |state, cx| state.focus(window, cx));
+        input.update(cx, |state, cx| {
+            // Le curseur au bout de la saisie venue de l'adresse.
+            if !typed.is_empty() {
+                state.set_value(typed, window, cx);
+            }
+            state.focus(window, cx)
+        });
         let subscriptions = [
             cx.subscribe(&input, |page, _, event: &InputEvent, cx| match event {
                 InputEvent::Change => page.typed(cx),

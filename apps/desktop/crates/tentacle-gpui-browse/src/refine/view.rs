@@ -50,11 +50,7 @@ impl RefinePage {
         let height = width * 1.5;
         let count = SHOWN + usize::from(lift > 0.0);
         let cards: Vec<_> = self.visible().take(count).cloned().collect();
-        let mut stack = div()
-            .relative()
-            .flex_none()
-            .w(px(width))
-            .h(px(height + STEP.0 * (SHOWN - 1) as f32));
+        let mut stack = div().relative().flex_none().w(px(width)).h(px(height));
         for (depth, card) in cards.iter().enumerate().rev() {
             if depth == 0 {
                 let top = div()
@@ -201,6 +197,8 @@ impl RefinePage {
                 .child(i18n::tr("swipe:saveFailed"))
         });
         let gestures = (!self.failed && (!empty || undo)).then(|| controls(!empty, undo, cx));
+        // Une petite fenêtre garde ses gestes à l'écran.
+        let air = if page::height(window) < px(720.0) { 18.0 } else { 34.0 };
         let root = div().id(SharedString::from("refine-body"));
         super::drag::listeners(root, card_width(window), cx)
             .relative()
@@ -213,10 +211,10 @@ impl RefinePage {
             .flex()
             .flex_col()
             .child(self.head())
-            .child(div().mt(px(34.0)).child(main))
+            .child(div().mt(px(air)).child(main))
             .child(
                 div()
-                    .mt(px(if self.deck.loaded { 20.0 } else { 34.0 }))
+                    .mt(px(air))
                     .flex()
                     .flex_col()
                     .items_center()

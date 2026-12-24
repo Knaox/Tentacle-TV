@@ -82,6 +82,20 @@ impl RecoPage {
             .collect()
     }
 
+    /// L'image de la scène, et sa forme : le décor ; son affiche, quand la bibliothèque n'a pas de décor de lui.
+    fn art(&self, item: &RecoSpotlightItem) -> Option<(String, f32)> {
+        let card = self.card.as_ref().and_then(|(_, card)| card.as_ref());
+        let card = card.filter(|card| item.jellyfin_item_id.as_ref() == Some(&card.item.id));
+        let bare = card.is_some_and(|card| card.item.backdrop_image_tags.as_ref().is_none_or(Vec::is_empty));
+        let decor = item.backdrop_url.clone();
+        match decor.filter(|url| !(bare && url.contains("/Images/Backdrop"))) {
+            Some(url) => Some((url, 16.0 / 9.0)),
+            None => card
+                .and_then(|card| card.poster_url.clone())
+                .map(|url| (url, 2.0 / 3.0)),
+        }
+    }
+
     /// Met ce titre à la une.
     pub(super) fn pick(&mut self, key: String, cx: &mut Context<Self>) {
         if self.staged.as_ref() == Some(&key) {
@@ -145,7 +159,13 @@ impl RecoPage {
             .or_else(|| choices.first())?
             .clone();
         self.stage_item(&item, cx);
-        film::show(item.backdrop_url.as_deref(), cx);
+        let art = self.art(&item);
+        match &art {
+            Some((url, _)) => film::show(Some(url), cx),
+            // Ni décor ni affiche : ni l'image ni les couleurs du titre d'avant.
+            None if page::speaks() => film::clear(cx),
+            None => {}
+        }
         let (left, right) = (page::bleed() + page::PAD_LEFT, page::bleed_right() + page::PAD_RIGHT);
         let content = f32::from(page::width(window) - page::PAD_LEFT - page::PAD_RIGHT);
         let line = f32::from(theme::title(TitleSize::D0, window).line_height);
@@ -154,8 +174,8 @@ impl RecoPage {
         page::scene_height(full.height, cx);
         self.decor.update(cx, |decor, cx| {
             decor.place(full, left, cx);
-            match &item.backdrop_url {
-                Some(url) => decor.show(url, 16.0 / 9.0, cx),
+            match &art {
+                Some((url, aspect)) => decor.show(url, *aspect, cx),
                 None => decor.show_nothing(cx),
             }
         });
