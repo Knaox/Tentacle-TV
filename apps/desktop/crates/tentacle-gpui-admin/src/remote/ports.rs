@@ -7,7 +7,7 @@ use gpui::{Div, FontWeight, ParentElement, Styled, div, prelude::FluentBuilder, 
 use serde_json::Value;
 use tentacle_client::{PortPlanInput, PortRule, is_private_ipv4, plan_ports};
 use tentacle_gpui_kit::t;
-use tentacle_gpui_kit::theme::{self, TextScaleExt};
+use tentacle_gpui_kit::theme;
 
 /// L'adresse IPv4 du serveur sur le réseau de la maison, tirée de l'adresse locale réglée (`lanAddressOf`).
 pub(super) fn lan_address_of(local_url: &str) -> Option<String> {

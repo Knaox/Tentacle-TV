@@ -8,7 +8,7 @@ use gpui::{
 };
 use tentacle_client::{Client, CommunityAnswer, CommunityIntent};
 use tentacle_gpui_kit::components::{Button, ButtonVariant, Field, InputState, Select, TextArea, TextAreaState, toast};
-use tentacle_gpui_kit::theme::{self, TextScaleExt};
+use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{Icon, engine, i18n, icon, t};
 
 use super::TicketsBoard;

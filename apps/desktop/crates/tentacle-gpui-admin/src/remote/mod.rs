@@ -16,7 +16,7 @@ use serde_json::Value;
 use tentacle_client::{AdminAnswer, AdminCallMethod, AdminIntent, Client, Refused};
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, InputEvent, InputState, skeleton};
 use tentacle_gpui_kit::engine::{Loadable, QueryKey, Resource};
-use tentacle_gpui_kit::{bench, t, theme};
+use tentacle_gpui_kit::{bench, t};
 
 use crate::kit::{self, Header, Tone};
 

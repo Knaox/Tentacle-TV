@@ -1,6 +1,6 @@
 //! Les briques de formulaire des pages : la pastille « Tout le serveur », l'étiquette d'un champ,
 //! le surtitre, la section à en-tête riche (`AdminSection` avec `scope` et `badges`).
-use gpui::{Div, FontWeight, InteractiveElement, ParentElement, SharedString, Styled, div, prelude::FluentBuilder, px};
+use gpui::{Div, FontWeight, InteractiveElement, ParentElement, SharedString, Styled, div, px};
 use tentacle_gpui_kit::components;
 use tentacle_gpui_kit::components::Titled as _;
 use tentacle_gpui_kit::theme;

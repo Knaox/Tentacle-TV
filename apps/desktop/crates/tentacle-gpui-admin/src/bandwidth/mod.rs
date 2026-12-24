@@ -4,11 +4,11 @@
 //! croix, champ d'ajout vérifié par le moteur) ; « Enregistrer » envoie TOUT, puis repart de la
 //! réponse du serveur. Lecture, validation et écriture : le moteur (`admin.bandwidth*`).
 use gpui::{
-    AnyView, App, AppContext, Context, Div, Entity, IntoElement, ParentElement, Render, Styled, Window, div,
+    AnyView, App, AppContext, Context, Entity, IntoElement, ParentElement, Render, Styled, Window, div,
     prelude::FluentBuilder, px,
 };
 use tentacle_client::{AdminAnswer, AdminBandwidth, AdminCapDraft, AdminIntent};
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, Field, InputState, toast};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, InputState, toast};
 use tentacle_gpui_kit::{engine, t, theme};
 
 use crate::kit::{self, Tone};

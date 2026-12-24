@@ -90,7 +90,6 @@ impl PluginsPage {
         width: Pixels,
         cx: &mut Context<Self>,
     ) -> Div {
-        let p = theme::palette();
         let plugin_id = text(plugin, "pluginId").to_owned();
         let enabled = flag(plugin, "enabled");
         let entry = data.market.iter().find(|entry| text(entry, "pluginId") == plugin_id);

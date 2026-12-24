@@ -6,7 +6,7 @@
 use gpui::{Div, FontWeight, ParentElement, Styled, div, prelude::FluentBuilder, px};
 use serde_json::Value;
 use tentacle_gpui_kit::t;
-use tentacle_gpui_kit::theme::{self, TextScaleExt};
+use tentacle_gpui_kit::theme;
 
 use crate::kit::{self, Tone};
 

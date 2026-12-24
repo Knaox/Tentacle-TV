@@ -16,6 +16,7 @@ use tentacle_gpui_kit::{Icon, icon, t, theme};
 use super::recommended_footer::line;
 use super::recommended_model::{Recommended, Status, recommended_now, status};
 use crate::kit::{self, Tone};
+use crate::pan;
 use crate::plugins::market_name;
 use crate::remote::call;
 
@@ -182,14 +183,12 @@ impl Render for RecommendedSection {
             _ => div()
                 .flex()
                 .flex_col()
-                .gap(px(12.0))
                 .children(self.recommended.iter().map(|rec| self.card(rec, lists.as_ref(), cx))),
         };
-        kit::section(
-            Some(t!("adminRecommended:title")),
-            Some(t!("adminRecommended:description")),
-            false,
-        )
-        .child(div().px(px(20.0)).pb(px(20.0)).pt(px(16.0)).child(body))
+        pan::pan()
+            .pb(px(10.0))
+            .child(pan::pan_title(t!("adminRecommended:title"), None))
+            .child(pan::hint(t!("adminRecommended:description")).max_w(px(640.0)))
+            .child(body)
     }
 }

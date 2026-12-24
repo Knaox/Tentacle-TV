@@ -64,10 +64,9 @@ fn link(id: (&'static str, usize), main: bool, glyph: Icon, label: String) -> Bu
 
 impl SetupSection {
     pub(super) fn row(&self, index: usize, check: &Check, cx: &mut Context<Self>) -> Div {
-        let p = theme::palette();
         let french = self.french();
         let tone = state_tone(check);
-        let (_, ink, _) = kit::tone_colors(if tone == Tone::Neutral { Tone::Neutral } else { tone });
+        let (_, ink, _) = kit::tone_colors(tone);
         let report = self.report();
         let dashboard = report
             .and_then(|report| report.dashboard_url.clone())

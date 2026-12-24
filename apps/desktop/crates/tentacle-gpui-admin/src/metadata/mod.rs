@@ -13,11 +13,11 @@ mod region;
 mod tmdb;
 mod trailers;
 
-use gpui::{AnyView, App, AppContext, Context, Entity, IntoElement, ParentElement, Render, Styled, Window, div, px};
+use gpui::{AnyView, App, AppContext, Context, Entity, IntoElement, ParentElement, Render, Window, div, px};
 use tentacle_client::{AdminAnswer, AdminIntent, AdminMetadataNotice, AdminMetadataPage, Client, Refused};
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, InputEvent, InputState, skeleton};
 use tentacle_gpui_kit::engine::{Loadable, QueryKey, Resource};
-use tentacle_gpui_kit::{bench, i18n, t, theme};
+use tentacle_gpui_kit::{bench, i18n, t};
 
 use crate::kit::{self, Header, Tone};
 

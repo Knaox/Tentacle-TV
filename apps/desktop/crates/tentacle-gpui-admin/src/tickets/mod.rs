@@ -20,7 +20,7 @@ use gpui::{
 use tentacle_client::{Client, CommunityAnswer, CommunityIntent, Refused, TicketBoard};
 use tentacle_gpui_kit::components::{Button, ButtonVariant, InputEvent, InputState, SearchField};
 use tentacle_gpui_kit::engine::{Loadable, QueryKey, Resource};
-use tentacle_gpui_kit::theme::{self, TextScaleExt};
+use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{bench, page, t};
 
 use crate::pan;

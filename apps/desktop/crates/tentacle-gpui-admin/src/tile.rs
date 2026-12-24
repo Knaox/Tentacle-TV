@@ -10,7 +10,6 @@ use crate::pan;
 pub enum TileTone {
     Default,
     Warning,
-    Error,
 }
 
 fn ink(tone: TileTone) -> Rgba {
@@ -18,7 +17,6 @@ fn ink(tone: TileTone) -> Rgba {
     match tone {
         TileTone::Default => p.text_primary,
         TileTone::Warning => p.status_warning_fg,
-        TileTone::Error => p.status_error_fg,
     }
 }
 

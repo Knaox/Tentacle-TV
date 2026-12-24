@@ -13,9 +13,7 @@ mod setup;
 
 pub(crate) use compat_load::{load_compat, recheck_compat};
 
-use gpui::{
-    AnyView, App, AppContext, Context, Div, Entity, IntoElement, ParentElement, Render, Styled, Window, div, px,
-};
+use gpui::{AnyView, App, AppContext, Context, Div, Entity, IntoElement, ParentElement, Render, Window, div};
 use tentacle_client::{
     AdminAnswer, AdminCompatView, AdminIntent, AdminServiceTile, AdminServicesPage, Client, Refused,
 };
