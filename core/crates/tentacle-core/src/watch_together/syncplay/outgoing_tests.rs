@@ -125,12 +125,13 @@ fn the_rest_of_the_session_maps_to_syncplay_calls() {
         reason: "manual".into(),
         start_position_ticks: Some(420.0),
     };
+    let calls = adapter.translate(&launch, T);
+    // « Attendez-moi » d'abord : sans personne à attendre, Jellyfin lançait la lecture tout de suite.
+    assert_eq!(paths(&calls), ["/SyncPlay/SetIgnoreWait", "/SyncPlay/SetNewQueue"]);
+    assert_eq!(calls[0].body, json!({ "IgnoreWait": false }));
     assert_eq!(
-        body(adapter.translate(&launch, T)),
-        (
-            "/SyncPlay/SetNewQueue",
-            json!({ "PlayingQueue": ["b"], "PlayingItemPosition": 0, "StartPositionTicks": 420 })
-        )
+        calls[1].body,
+        json!({ "PlayingQueue": ["b"], "PlayingItemPosition": 0, "StartPositionTicks": 420 })
     );
     let leaving = WtClientMessage::Presence {
         in_playback: false,

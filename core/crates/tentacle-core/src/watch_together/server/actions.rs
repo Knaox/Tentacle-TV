@@ -137,6 +137,7 @@ pub async fn join_playback(context: &CoreContext) -> Result<(), Refusal> {
     {
         context.with_state(|server: &mut WtServer| server.apply(WtAction::RoomState { state: frozen }));
     }
+    super::super::direct::launch::led_to(context, &item_id);
     let follow = WtFollow {
         item_id,
         first_launch: true,

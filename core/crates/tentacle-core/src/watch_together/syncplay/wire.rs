@@ -121,6 +121,8 @@ pub enum GroupUpdate {
         /// La position à l'ENVOI de la mise à jour (aucune heure ne l'accompagne).
         start_position_ticks: f64,
         is_playing: bool,
+        /// Un titre LANCÉ (`NewPlaylist`) ; faux : la file d'avant, redite ou corrigée.
+        new_playlist: bool,
     },
     /// Cet appareil n'est plus dans un groupe (quitté, dissous, accès refusé).
     Gone,
@@ -166,6 +168,7 @@ impl GroupUpdate {
                     playlist_item_id: text(playing.and_then(|item| item.get("PlaylistItemId"))),
                     start_position_ticks: queue.get("StartPositionTicks").and_then(Value::as_f64).unwrap_or(0.0),
                     is_playing: queue.get("IsPlaying").and_then(Value::as_bool).unwrap_or(false),
+                    new_playlist: queue.get("Reason").and_then(Value::as_str) == Some("NewPlaylist"),
                 }
             }
             "GroupLeft" | "NotInGroup" | "GroupDoesNotExist" | "LibraryAccessDenied" => Self::Gone,
@@ -271,7 +274,8 @@ mod tests {
                 item_id: Some("b".into()),
                 playlist_item_id: Some("pb".into()),
                 start_position_ticks: 420.0,
-                is_playing: true
+                is_playing: true,
+                new_playlist: true
             })
         );
         assert_eq!(

@@ -24,6 +24,7 @@ pub(super) fn joined() -> SyncPlayAdapter {
         playlist_item_id: Some("pl-1".into()),
         start_position_ticks: 6_000_000_000.0,
         is_playing: false,
+        new_playlist: true,
     };
     adapter.on_group_update(&queue, T);
     adapter
