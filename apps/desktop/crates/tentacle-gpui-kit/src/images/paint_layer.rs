@@ -93,4 +93,47 @@ impl Layer {
         .absolute()
         .size_full()
     }
+
+    /// L'image agrandie à son zoom EXACT, vue à travers sa boîte (`Window::paint_image_through`) : une passe, là où
+    /// `paint` n'avance que d'un texel à la fois. Coins droits, `cover`.
+    pub fn paint_through(&self, record: Option<Entity<NearState>>) -> impl IntoElement + use<> {
+        let (fetch_uri, uri, zoom) = (self.uri.clone(), self.uri.clone(), self.zoom);
+        canvas(
+            move |bounds, window, cx| {
+                let on_screen = shown(bounds, window.content_mask().bounds);
+                let pipeline = super::pipeline(cx);
+                let image = pipeline.update(cx, |pipeline, cx| {
+                    pipeline.fetch_in_view(fetch_uri, on_screen, window, cx)
+                });
+                image.and_then(Result::ok)
+            },
+            move |bounds, image, window, cx| {
+                let Some(image) = image else {
+                    return;
+                };
+                let pixels = image.size(0).map(|v| v.0 as f32);
+                if let Some(state) = &record {
+                    let texels = Some((pixels.width, pixels.height));
+                    if state.read(cx).texels != texels {
+                        state.update(cx, |state, _| state.texels = texels);
+                    }
+                }
+                let base = cover_bounds(bounds, pixels);
+                let grown = size(base.size.width * zoom, base.size.height * zoom);
+                let placed = Bounds::new(
+                    point(
+                        base.origin.x - (grown.width - base.size.width) / 2.0,
+                        base.origin.y - (grown.height - base.size.height) / 2.0,
+                    ),
+                    grown,
+                );
+                if window.paint_image_through(bounds, placed, image, 0).is_ok() {
+                    let pipeline = super::pipeline(cx);
+                    pipeline.update(cx, |pipeline, _| pipeline.mark_painted(&uri));
+                }
+            },
+        )
+        .absolute()
+        .size_full()
+    }
 }

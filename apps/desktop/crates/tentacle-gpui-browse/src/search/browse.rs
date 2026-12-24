@@ -5,10 +5,11 @@
 //!
 //! Une personne : sa photo (sinon ses initiales) et ses rôles (`personMeta`). Écart : pas de
 //! filmographie hors bibliothèque (D-45 : aucune sans extension de demande).
-use gpui::{Context, Entity, IntoElement, Render, ScrollHandle, Window, div, prelude::*, px, size};
+use gpui::{AnyElement, Context, Entity, IntoElement, Render, Window, div, prelude::*, px, size};
 use serde_json::Value;
 use tentacle_client::{BrowseTarget, CardModel, Client, MediaItem, Refused, SearchQueryAnswer, SearchQueryIntent};
 use tentacle_gpui_kit::cards::{CardCaption, CardShape, TitleCard};
+use tentacle_gpui_kit::carry::pane::Pane;
 use tentacle_gpui_kit::components::{self, back_button, eyebrow};
 use tentacle_gpui_kit::engine::{Loadable, QueryKey, Resource};
 use tentacle_gpui_kit::images::ImageBox;
@@ -17,7 +18,6 @@ use tentacle_gpui_kit::{bench, i18n, page, rail, route};
 
 use super::load::{ask, cards_of};
 use super::results::cards_grid;
-use crate::frame::page_frame;
 use crate::library::grid;
 
 /// Ce que le parcours montre : son titre, son nombre, ses cartes.
@@ -89,7 +89,7 @@ pub struct BrowsePage {
     shown: Option<Browsed>,
     /// La filmographie HORS bibliothèque d'une personne (sous la sienne, `ExternalSections`).
     external: Entity<super::external::ExternalResults>,
-    scroll: ScrollHandle,
+    pane: Pane,
 }
 
 impl BrowsePage {
@@ -109,13 +109,20 @@ impl BrowsePage {
             cards: Vec::new(),
             shown: None,
             external: cx.new(super::external::ExternalResults::new),
-            scroll: page::scroll(cx),
+            pane: Pane::vertical("search-browse-scroll", &page::scroll(cx), Self::content, cx),
         }
     }
 }
 
 impl Render for BrowsePage {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        self.pane.element()
+    }
+}
+
+impl BrowsePage {
+    /// Ce qui défile, porté d'un bloc (`carry::pane`).
+    fn content(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let p = theme::palette();
         if self.found.get() != self.shown.as_ref() {
             self.shown = self.found.get().cloned();
@@ -251,6 +258,6 @@ impl Render for BrowsePage {
                     .update(cx, |external, _| external.show(None, None, card_width));
                 div().mt(px(8.0)).child(self.external.clone())
             }));
-        page_frame("search-browse-scroll", &self.scroll, content.into_any_element())
+        content.into_any_element()
     }
 }

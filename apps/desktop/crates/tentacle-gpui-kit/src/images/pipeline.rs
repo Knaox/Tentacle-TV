@@ -97,6 +97,8 @@ pub struct ImagePipeline {
     /// La demande en cours vient d'une boîte HORS de l'écran (à l'approche seulement).
     pub(super) offscreen: bool,
     pub(super) evictions: u64,
+    /// Les images demandées depuis chaque `begin_demands` : ce qu'une vue portée tiendra en service.
+    pub(super) demands: Vec<Vec<u64>>,
     /// Les images ÉPINGLÉES (la photo du compte, I-6) : jamais évincées (`pins.rs`).
     pub(super) pins: super::pins::Pins,
     /// (hôte, tour) où une boîte À L'ÉCRAN a su qu'elle demanderait son image, sans l'avoir encore fait.
@@ -121,6 +123,7 @@ impl ImagePipeline {
             via_img: false,
             offscreen: false,
             evictions: 0,
+            demands: Vec::new(),
             pins: Default::default(),
             about_to_ask: None,
             first_screen: Vec::new(),
@@ -192,6 +195,7 @@ impl ImagePipeline {
         cx: &mut App,
     ) -> Option<Result<Arc<RenderImage>, ImageCacheError>> {
         let key = key_of(&uri);
+        self.note_demand(key);
         if let Some(wait) = self.retry_wait(key) {
             if wait.is_zero() {
                 self.start(key, uri, window, cx);
@@ -251,6 +255,26 @@ impl ImagePipeline {
                     _ => None,
                 }
             }
+        }
+    }
+
+    /// Une boîte qui ne se dessine plus (une carte loin dans sa rangée) TIENT son image : en service comme si elle
+    /// la demandait, sans jamais la charger.
+    pub(super) fn hold(&mut self, key: u64) {
+        self.note_demand(key);
+        let (tour, owner) = (self.tour, self.owner);
+        if let Some(entry) = self.entries.get_mut(&key) {
+            match entry.uses.iter_mut().find(|(who, _)| *who == owner) {
+                Some(use_) => use_.1 = tour,
+                None => entry.uses.push((owner, tour)),
+            }
+            entry.used_at = Instant::now();
+        }
+    }
+
+    fn note_demand(&mut self, key: u64) {
+        if let Some(open) = self.demands.last_mut() {
+            open.push(key);
         }
     }
 

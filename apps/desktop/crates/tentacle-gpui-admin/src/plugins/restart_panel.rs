@@ -118,7 +118,7 @@ impl PluginsPage {
                         let boot_id = info.get("bootId").and_then(Value::as_str).map(str::to_owned);
                         page.begin_restart(boot_id, None, cx);
                     }
-                    Err(_) => toast::show(cx, t!("adminPlugins:failedRestart")),
+                    Err(_) => toast::failed(cx, t!("adminPlugins:failedRestart")),
                 }
                 cx.notify();
             });

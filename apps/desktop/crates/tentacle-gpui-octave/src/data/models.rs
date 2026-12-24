@@ -3,6 +3,9 @@
 //! l'écran les LIT, il n'en tire aucune règle. Champs absents : leur défaut
 //! (une extension ou un serveur d'avant ne les envoie pas).
 
+use std::ops::Deref;
+use std::rc::Rc;
+
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -30,10 +33,23 @@ pub struct AudioFormat {
     pub lossless: bool,
 }
 
-/// Un titre (`MusicTrack`). `raw` : le titre tel que le moteur l'a rendu — il
+/// Un titre (`MusicTrack`), partagé : un rendu en passe la liste à la tête, aux boutons, à chaque rangée, et copier
+/// quinze cents titres avec leur JSON coûtait 15 ms par image.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Track(Rc<TrackData>);
+
+impl Deref for Track {
+    type Target = TrackData;
+
+    fn deref(&self) -> &TrackData {
+        &self.0
+    }
+}
+
+/// Ce que dit un titre. `raw` : le titre tel que le moteur l'a rendu — il
 /// repart tel quel au lecteur (`playList`), l'écran n'en reconstruit rien.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct Track {
+pub struct TrackData {
     pub key: String,
     pub jellyfin_id: Option<String>,
     pub title: String,
@@ -73,7 +89,7 @@ struct TrackFields {
 impl Track {
     pub fn from_value(raw: &Value) -> Option<Self> {
         let fields: TrackFields = serde_json::from_value(raw.clone()).ok()?;
-        Some(Self {
+        Some(Self(Rc::new(TrackData {
             key: fields.key,
             jellyfin_id: fields.jellyfin_id,
             title: fields.title,
@@ -89,7 +105,13 @@ impl Track {
             unavailable: fields.unavailable.is_some(),
             explicit: fields.explicit,
             raw: raw.clone(),
-        })
+        })))
+    }
+
+    /// Le même titre, marqué « suggéré » (sa pastille ; jamais gardé hors ligne).
+    pub fn suggested(mut self) -> Self {
+        Rc::make_mut(&mut self.0).raw["suggested"] = Value::Bool(true);
+        self
     }
 
     pub fn list(values: Option<&Value>) -> Vec<Self> {

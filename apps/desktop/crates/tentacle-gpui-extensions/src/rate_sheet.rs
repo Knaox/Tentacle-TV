@@ -72,7 +72,7 @@ impl RateSheet {
                         modal::close(cx);
                         let _ = pane.update(cx, |pane, cx| pane.refresh(cx));
                     }
-                    Err(_) => toast::show(cx, t!("extensionViews:callFailed")),
+                    Err(_) => toast::failed(cx, t!("extensionViews:callFailed")),
                 }
                 cx.notify();
             });
