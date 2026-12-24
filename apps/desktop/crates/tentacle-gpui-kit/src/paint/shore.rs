@@ -4,9 +4,10 @@
 //!
 //! ```ignore
 //! div().child(scène).children(shore::below(window)).child(la_suite)      // rien en sombre, ni sans scène sombre
+//! div().child(scène).children(shore::across(window)).child(la_suite)     // la page commence après la colonne
 //! ```
 //! La colonne, qui calcule ce qui est derrière elle (`frost`), voit le même passage : aucune ligne à faire pour elle.
-use gpui::{Axis, Bounds, Canvas, Pixels, Rgba, Styled, Window, canvas, point, px};
+use gpui::{Axis, Bounds, Canvas, Div, ParentElement, Pixels, Rgba, Styled, Window, canvas, div, point, px};
 
 use super::slices;
 use crate::page;
@@ -35,7 +36,7 @@ fn ease(t: f32) -> f32 {
 fn between(night: Rgba, day: Rgba, hue: f32, t: f32) -> Rgba {
     let (from, to) = (lch(night), lch(day));
     let line = |a: f32, b: f32, t: f32| a + (b - a) * t;
-    let bloom = (from.chroma * 1.3).clamp(MIST, BLOOM) * 4.0 * t * (1.0 - t);
+    let bloom = (from.chroma * 2.0).clamp(MIST, BLOOM) * 4.0 * t * (1.0 - t);
     let light = line(from.light, to.light, ease(t));
     let color = oklch(light, line(from.chroma, to.chroma, t) + bloom, hue, 1.0);
     Rgba {
@@ -80,6 +81,13 @@ pub fn below(window: &Window) -> Option<Canvas<()>> {
         .h(px(height))
         .mb(px(-TAIL)),
     )
+}
+
+/// Le même, dans une page dont le contenu commence déjà après la colonne (une fiche, Octave) : il en ressort des deux
+/// côtés, comme l'image de sa scène.
+pub fn across(window: &Window) -> Option<Div> {
+    let shore = below(window)?;
+    Some(div().ml(-page::bleed()).mr(-page::bleed_right()).child(shore))
 }
 
 #[cfg(test)]
