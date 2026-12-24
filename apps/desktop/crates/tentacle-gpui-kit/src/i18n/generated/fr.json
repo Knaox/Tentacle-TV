@@ -3309,6 +3309,8 @@
 "mue:column.expand":"Déplier la colonne",
 "mue:column.inColumn":"Dans la colonne",
 "mue:column.inOthers":"Sous « Autres »",
+"mue:column.less":"Voir moins",
+"mue:column.more":"{{count}} de plus",
 "mue:column.notKept":"Ce changement n’a pas pu être gardé. La colonne est revenue comme avant.",
 "mue:column.others":"Autres",
 "mue:column.othersEmpty":"Rien ici : tout est dans la colonne.",

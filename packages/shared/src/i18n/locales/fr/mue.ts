@@ -5,6 +5,8 @@ export default {
     collapse: "Replier la colonne",
     expand: "Déplier la colonne",
     others: "Autres",
+    more: "{{count}} de plus",
+    less: "Voir moins",
     customize: "Personnaliser la colonne",
     customizeHint: "Glissez une ligne pour la ranger où vous voulez. Ce que vous retirez reste rangé sous « Autres ».",
     inColumn: "Dans la colonne",

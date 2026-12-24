@@ -5,6 +5,8 @@ export default {
     collapse: "Collapse the sidebar",
     expand: "Expand the sidebar",
     others: "Others",
+    more: "{{count}} more",
+    less: "Show less",
     customize: "Customize the sidebar",
     customizeHint: "Drag a row to put it where you want. Whatever you remove stays under “Others”.",
     inColumn: "In the sidebar",

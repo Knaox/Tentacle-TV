@@ -2,6 +2,7 @@
 //! dans l'ordre du moteur (les derniers ajouts de chaque bibliothèque, Ma liste…). La page entière vient du
 //! moteur (`homePage`) ; chaque rangée lit ses cartes. Le décor de la scène passe SOUS la colonne.
 mod far;
+mod few;
 mod mirror;
 mod row;
 pub(crate) mod scene;
@@ -61,6 +62,8 @@ pub struct HomePage {
     rows: Vec<(String, Entity<HomeRow>)>,
     /// Où est chacune dans la page : loin de l'écran, elle ne se dessine pas (`far`).
     far: far::FarRows,
+    /// Combien de rangées sont montées (`few`) : les suivantes, à l'approche.
+    few: few::Few,
     scene: Entity<Scene>,
     _scene: Subscription,
     scroll: ScrollHandle,
@@ -92,6 +95,7 @@ impl HomePage {
             ),
             rows: Vec::new(),
             far: Default::default(),
+            few: few::Few::new(cx),
             // La scène sait seule si elle a de quoi se montrer : la page se redessine avec elle.
             _scene: cx.observe(&scene, |_, _, cx| cx.notify()),
             scene,
@@ -123,7 +127,8 @@ impl HomePage {
             (None, Some(early)) => (&early.rows, &early.card_density),
             (None, None) => return,
         };
-        let rows: Vec<HomeRowModel> = rows.iter().filter(|row| !is_resume(row)).cloned().collect();
+        let rows = rows.iter().filter(|row| !is_resume(row));
+        let rows: Vec<HomeRowModel> = self.few.take(rows).cloned().collect();
         if rows.len() == self.rows.len() && rows.iter().zip(&self.rows).all(|(row, (key, _))| &row.key == key) {
             return;
         }
@@ -201,7 +206,8 @@ impl HomePage {
                 .pb(px(96.0))
                 .children(skeletons)
                 .children(self.rows.iter().map(|(key, row)| self.far.row(key, row, window, cx)))
-                .children(extensions(window, cx).filter(|_| !waiting)),
+                .children(self.few.more(cx))
+                .children(extensions(window, cx).filter(|_| !waiting && self.few.whole())),
         )
     }
 }
