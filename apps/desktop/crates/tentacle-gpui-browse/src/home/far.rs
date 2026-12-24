@@ -17,7 +17,7 @@ const MARGIN: Pixels = px(700.0);
 type Place = Rc<Cell<Option<(Pixels, Pixels)>>>;
 
 #[derive(Default)]
-pub(super) struct FarRows(RefCell<HashMap<String, Place>>);
+pub(crate) struct FarRows(RefCell<HashMap<String, Place>>);
 
 /// `top`, `height` : la place de la rangée dans la page ; `scrolled` : ce qu'on a défilé. PUR.
 fn far(top: Pixels, height: Pixels, scrolled: Pixels, screen: Pixels) -> bool {
@@ -26,8 +26,14 @@ fn far(top: Pixels, height: Pixels, scrolled: Pixels, screen: Pixels) -> bool {
 }
 
 impl FarRows {
-    /// La rangée, ou sa place. Jamais mesurée, elle se dessine.
+    /// La rangée, ou sa place.
     pub fn row(&self, key: &str, row: &Entity<HomeRow>, window: &Window, cx: &App) -> AnyElement {
+        self.waits(key, window, cx)
+            .unwrap_or_else(|| self.shown(key, row.clone()))
+    }
+
+    /// Loin de l'écran : sa place, vide. Jamais mesurée, elle se dessine (`None`).
+    pub fn waits(&self, key: &str, window: &Window, cx: &App) -> Option<AnyElement> {
         let place = self.0.borrow_mut().entry(key.to_owned()).or_default().clone();
         let scrolled = page::scroll_top(cx);
         if let Some((top, height)) = place.get()
@@ -35,17 +41,21 @@ impl FarRows {
             && far(top, height, scrolled, page::height(window))
         {
             // Sa place se relève aussi vide : ce qui est au-dessus a pu grandir.
-            return div()
-                .relative()
-                .h(height)
-                .child(probe(place, Some(height)))
-                .into_any_element();
+            return Some(
+                div()
+                    .relative()
+                    .h(height)
+                    .child(probe(place, Some(height)))
+                    .into_any_element(),
+            );
         }
-        div()
-            .relative()
-            .child(row.clone())
-            .child(probe(place, None))
-            .into_any_element()
+        None
+    }
+
+    /// La rangée dessinée, et sa place relevée.
+    pub fn shown(&self, key: &str, row: impl IntoElement) -> AnyElement {
+        let place = self.0.borrow_mut().entry(key.to_owned()).or_default().clone();
+        div().relative().child(row).child(probe(place, None)).into_any_element()
     }
 }
 

@@ -23,7 +23,7 @@ pub(super) fn left(width: f32, words: f32) -> [(f32, f32); 4] {
 }
 
 /// Le bord d'une scène : la teinte de la colonne, sauf si le film prend tout.
-pub(super) fn edge(page: Rgba) -> Rgba {
+pub(crate) fn edge(page: Rgba) -> Rgba {
     match (live::film(), live::film_mode()) {
         (Some(_), FilmMode::Keep | FilmMode::Blend) => {
             let theme = live::theme();

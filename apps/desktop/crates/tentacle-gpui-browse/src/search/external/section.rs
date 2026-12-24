@@ -4,7 +4,7 @@
 //! carte : la vraie prend sa place sans rien pousser.
 use gpui::{AnyElement, Context, SharedString, Window, div, prelude::*, px};
 use tentacle_client::{ExternalSearchItem, ExternalSearchResult};
-use tentacle_gpui_kit::theme::{self, TextScaleExt};
+use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{Icon, bench, components, i18n, icon, route};
 
 use super::{ExternalResults, key_of};
@@ -30,10 +30,12 @@ impl ExternalResults {
                 .items_center()
                 .gap(px(4.0))
                 .cursor_pointer()
-                .text_scale(theme::TEXT_SM)
-                .font_weight(theme::WEIGHT_MEDIUM)
+                .flex_none()
+                .text_size(px(14.0))
+                .line_height(px(22.0))
+                .font_weight(theme::WEIGHT_SEMIBOLD)
                 .text_color(p.text_secondary)
-                .hover(|style| style.text_color(theme::palette().text_primary))
+                .hover(|style| style.text_color(theme::palette().accent))
                 .on_click(move |_, _, cx| route::navigate(href.as_str(), cx))
                 .child(i18n::tr_with(
                     "search:externalSeeAll",
@@ -42,8 +44,7 @@ impl ExternalResults {
                 .child(icon(Icon::CaretRightBold, px(14.0), p.text_secondary))
         });
         let head = div()
-            .mb(px(12.0))
-            .min_h(px(32.0))
+            .mb(px(18.0))
             .flex()
             .items_center()
             .justify_between()
@@ -51,18 +52,15 @@ impl ExternalResults {
             .child(
                 div()
                     .flex()
-                    .items_baseline()
+                    .min_w_0()
+                    .items_end()
+                    .gap(px(14.0))
+                    .child(crate::search::top::heading(result.provider.label.clone()))
                     .child(
                         div()
-                            .text_scale(theme::HEADING_2)
-                            .text_color(p.text_primary)
-                            .child(result.provider.label.clone()),
-                    )
-                    .child(
-                        div()
-                            .ml(px(8.0))
+                            .flex_none()
                             .text_size(px(14.0))
-                            .font_weight(theme::WEIGHT_MEDIUM)
+                            .line_height(px(22.0))
                             .text_color(p.text_tertiary)
                             .child(i18n::tr_with(
                                 "search:externalBy",
@@ -100,7 +98,7 @@ impl ExternalResults {
         }
         cells.extend((0..waiting).map(|index| waiting_cell(&name, items.len() + index, self.width)));
         div()
-            .mt(px(40.0))
+            .mt(px(48.0))
             .children(bench::probe(name))
             .child(head)
             .child(grid_of(cells))

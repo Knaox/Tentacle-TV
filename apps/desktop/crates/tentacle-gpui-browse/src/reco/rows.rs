@@ -1,20 +1,19 @@
-//! Les RANGÉES de « Pour vous » — `RecoRow.tsx` : le titre de la rangée (la clé du moteur), puis
-//! ses affiches sur une piste qui défile.
+//! LES RANGÉES de « Pour vous » : le titre de la rangée (la clé du moteur), puis ses affiches sur une piste
+//! aux flèches de l'accueil. Un titre de la bibliothèque est la carte du kit : elle s'ouvre en 16:9 dans sa
+//! rangée, ses voisines s'écartent.
 //!
-//! Sous chaque carte, la correspondance et la raison (`RecoReasonText`). Un titre HORS bibliothèque
-//! est la carte des titres absents (`absent.rs` : « À la demande », le survol des cartes de
-//! l'extension) — le moteur ne les rend que si une extension de demande est active (D-45). Reste à
-//! porter : les flèches de rangée.
+//! Sous chaque carte, la correspondance et la raison. Un titre HORS bibliothèque est la carte des titres
+//! absents (`absent.rs`) — le moteur ne les rend que si une extension de demande est active.
 use std::collections::HashMap;
 
-use gpui::{AnyElement, App, Div, Entity, SharedString, Stateful, Window, div, prelude::*, px, size};
+use gpui::{AnyElement, App, Div, Entity, ScrollHandle, SharedString, Stateful, Window, div, prelude::*, px, size};
 use tentacle_client::{RecoCard, RecoRowView};
 use tentacle_gpui_kit::cards::TitleCard;
 use tentacle_gpui_kit::cards::frame::Scale;
 use tentacle_gpui_kit::cards::markers::{RatingPlace, rating_badge};
 use tentacle_gpui_kit::cards::sizes::ROW_GAP;
 use tentacle_gpui_kit::images::ImageBox;
-use tentacle_gpui_kit::rail::row_header;
+use tentacle_gpui_kit::rail::{self, follow::Follower};
 use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::wheel::HorizontalTrack;
 use tentacle_gpui_kit::{bench, i18n, route};
@@ -117,64 +116,79 @@ fn want_absent(row: &RecoRowView, cx: &mut App) {
     store::want(keys.map(|card| card.key.clone()), cx);
 }
 
-/// Une rangée de « Pour vous » : un titre de la bibliothèque est la CARTE DU KIT (survol, plateau,
-/// étoiles, aperçu de la bande-annonce — `RecoCard` sur un titre du serveur) ; les autres, l'affiche
-/// simple. Un titre écarté (« Ne plus me proposer ») sort tout de suite, avant que la page se relise.
-pub(crate) fn reco_row_with(
+/// Le défilement d'une rangée, et la piste qui glisse pour montrer entière la carte qui s'ouvre.
+#[derive(Default)]
+pub(super) struct Track {
+    scroll: ScrollHandle,
+    follow: Follower,
+}
+
+/// Les pistes de la page, par clé de rangée.
+pub(super) type Tracks = HashMap<String, Track>;
+
+/// Une rangée de « Pour vous ». Un titre écarté (« Ne plus me proposer ») sort tout de suite, avant que la
+/// page se relise ; tant que la carte du kit n'est pas là, l'affiche simple tient sa place.
+pub(super) fn reco_row(
     row: &RecoRowView,
     width: f32,
+    track: &mut Track,
     (known, dismissed, dismiss): (&HashMap<String, Entity<TitleCard>>, &[String], &Dismiss),
     window: &mut Window,
     cx: &mut App,
 ) -> Div {
     want_absent(row, cx);
-    let cards = row
-        .items
-        .iter()
-        .filter(|card| !dismissed.contains(&card.key))
-        .map(
-            |card| match card.jellyfin_item_id.as_ref().and_then(|id| known.get(id)) {
-                // Hors bibliothèque : la carte des titres absents, avec « Ne plus me proposer ».
-                None if card.jellyfin_item_id.is_none() => {
-                    let tile = absent_card(&row.key, card, width, Some(dismiss), window, cx);
-                    div()
-                        .flex_none()
-                        .w(px(width))
-                        .child(tile)
-                        .children(super::reason::reason_line(card).map(|line| line.px(px(2.0))))
-                        .into_any_element()
+    let mut opened = None;
+    let mut cards: Vec<AnyElement> = Vec::new();
+    for card in row.items.iter().filter(|card| !dismissed.contains(&card.key)) {
+        let reason = super::reason::reason_line(card).map(|line| div().w(px(width)).child(line));
+        let entity = card.jellyfin_item_id.as_ref().and_then(|id| known.get(id));
+        let cell = match (entity, card.jellyfin_item_id.is_some()) {
+            (Some(entity), _) => {
+                let (open, wide) = entity.update(cx, |title, cx| {
+                    title.set_width(px(width), cx);
+                    (title.is_open(), f32::from(title.open_width()))
+                });
+                if open {
+                    opened = Some((cards.len(), wide));
                 }
-                Some(entity) => {
-                    entity.update(cx, |title, cx| title.set_width(px(width), cx));
-                    // La carte du kit, puis la raison sous sa légende (`RecoReasonText`).
-                    div()
-                        .flex_none()
-                        .w(px(width))
-                        .child(entity.clone())
-                        .children(super::reason::reason_line(card).map(|line| line.px(px(2.0))))
-                        .into_any_element()
-                }
-                None => reco_card(&row.key, card, width).into_any_element(),
-            },
-        )
-        .collect();
-    row_frame(row, cards)
-}
-
-fn row_frame(row: &RecoRowView, cards: Vec<AnyElement>) -> Div {
+                entity.clone().into_any_element()
+            }
+            (None, true) => reco_card(&row.key, card, width).into_any_element(),
+            (None, false) => {
+                let tile = absent_card(&row.key, card, width, Some(dismiss), window, cx);
+                div().w(px(width)).child(tile).into_any_element()
+            }
+        };
+        cards.push(div().flex_none().child(cell).children(reason).into_any_element());
+    }
+    track.follow.step(&track.scroll, opened, width + ROW_GAP, window);
+    let piste = div()
+        .id(SharedString::from(format!("reco-track-{}", row.key)))
+        .flex()
+        .gap(px(ROW_GAP))
+        .pt(px(rail::TRACK_TOP))
+        .pb(px(rail::TRACK_FOOT))
+        .pl(rail::GUTTER_LEFT)
+        .pr(rail::GUTTER_RIGHT)
+        .horizontal_track()
+        .track_scroll(&track.scroll)
+        .children(cards);
     div()
         .w_full()
-        .mb(px(40.0))
-        .child(row_header(&row.key, SharedString::from(row_title(row)), None))
-        .child(
-            div()
-                .id(SharedString::from(format!("reco-track-{}", row.key)))
-                .flex()
-                .gap(px(ROW_GAP))
-                .pt(px(32.0))
-                .pb(px(24.0))
-                .px(theme::ROW_GUTTER_DESKTOP)
-                .horizontal_track()
-                .children(cards),
-        )
+        .mb(px(rail::ROW_FOOT))
+        .child(rail::row_header_animated(
+            &row.key,
+            SharedString::from(row_title(row)),
+            None,
+            None,
+            window,
+            cx,
+        ))
+        .child(rail::arrows::with_arrows(
+            format!("reco-arrows-{}", row.key),
+            &track.scroll,
+            piste,
+            window,
+            cx,
+        ))
 }

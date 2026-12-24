@@ -13,13 +13,13 @@ use tentacle_client::{
     ActorBubble, ActorsPanel as PanelView, DiscoveryAnswer, DiscoveryIntent, DiscoveryPeopleAnswer,
     DiscoveryPeopleIntent, DiscoveryRecoIntent, Refused,
 };
-use tentacle_gpui_kit::components::{InputEvent, InputState, SearchField, tip};
+use tentacle_gpui_kit::components::{InputEvent, InputState, SearchField, cap, tip};
 use tentacle_gpui_kit::engine::{self, Resource};
 use tentacle_gpui_kit::images::ImageBox;
 use tentacle_gpui_kit::rail::row_header;
-use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
+use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM};
 use tentacle_gpui_kit::wheel::HorizontalTrack;
-use tentacle_gpui_kit::{Icon, bench, i18n, icon};
+use tentacle_gpui_kit::{Icon, bench, i18n, icon, page};
 
 const DEBOUNCE: Duration = Duration::from_millis(300);
 const BUBBLE: f32 = 96.0;
@@ -107,7 +107,7 @@ impl ActorsPanel {
             .rounded(theme::RADIUS_PILL)
             .overflow_hidden()
             .bg(p.fill_soft)
-            .when(liked, |portrait| portrait.border_2().border_color(p.brand))
+            .when(liked, |portrait| portrait.border_2().border_color(p.accent))
             .when(!liked, |portrait| portrait.border_1().border_color(p.border_subtle))
             .child(match &person.profile_url {
                 Some(url) => ImageBox::new(("reco-actor", id as usize), Some(url.clone()))
@@ -210,10 +210,15 @@ impl Render for ActorsPanel {
         let empty = view.is_some() && shown.is_empty();
         div()
             .mb(px(40.0))
-            .child(row_header("reco-actors", i18n::tr("reco:actorsTitle").into(), None))
+            .child(
+                row_header("reco-actors", i18n::tr("reco:actorsTitle").into(), None)
+                    .pl(page::PAD_LEFT)
+                    .pr(page::PAD_RIGHT),
+            )
             .child(
                 div()
-                    .px(theme::ROW_GUTTER_DESKTOP)
+                    .pl(page::PAD_LEFT)
+                    .pr(page::PAD_RIGHT)
                     .child(
                         div()
                             .mb(px(16.0))
@@ -227,20 +232,13 @@ impl Render for ActorsPanel {
                         body.child(div().mt(px(20.0)).child(strip("reco-actors-liked", liked)))
                     })
                     .child(
-                        div()
-                            .mt(px(20.0))
-                            .mb(px(12.0))
-                            .text_size(px(12.0))
-                            .font_weight(WEIGHT_SEMIBOLD)
-                            .text_color(p.text_quaternary)
-                            .child(
-                                i18n::tr(if searching {
-                                    "reco:actorsResults"
-                                } else {
-                                    "reco:actorsSuggested"
-                                })
-                                .to_uppercase(),
-                            ),
+                        cap(i18n::tr(if searching {
+                            "reco:actorsResults"
+                        } else {
+                            "reco:actorsSuggested"
+                        }))
+                        .mt(px(22.0))
+                        .mb(px(12.0)),
                     )
                     .when(!shown.is_empty(), |body| body.child(strip("reco-actors-shown", shown)))
                     .when(empty, |body| {

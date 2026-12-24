@@ -1,15 +1,12 @@
 //! L'ACCUEIL (`/`) : LA SCÈNE (la bannière et « Reprendre » n'en font qu'une, `scene/`), puis les rangées
 //! dans l'ordre du moteur (les derniers ajouts de chaque bibliothèque, Ma liste…). La page entière vient du
 //! moteur (`homePage`) ; chaque rangée lit ses cartes. Le décor de la scène passe SOUS la colonne.
-mod far;
+pub(crate) mod far;
 mod mirror;
 mod row;
-mod scene;
+pub(crate) mod scene;
 
-/// Le décor partagé avec « Pour vous » : il vit dans le kit (`motion::billboard`).
-pub(crate) mod hero {
-    pub use tentacle_gpui_kit::motion::billboard as stage;
-}
+pub(crate) use row::cache_key as row_key;
 
 use gpui::{Context, Entity, IntoElement, Render, ScrollHandle, Subscription, Window, div, prelude::*, px};
 use tentacle_client::{

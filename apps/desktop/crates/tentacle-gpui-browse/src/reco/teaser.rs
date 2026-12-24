@@ -5,24 +5,25 @@
 use gpui::{Div, div, prelude::*, px};
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
 use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
-use tentacle_gpui_kit::{Icon, bench, i18n, icon, route};
+use tentacle_gpui_kit::{Icon, bench, i18n, icon, page, route};
 
 use super::switch::RECO_REFINE_PATH;
 
 pub fn refine_teaser() -> Div {
     let p = theme::palette();
-    div().px(theme::ROW_GUTTER_DESKTOP).mb(px(40.0)).child(
+    div().pl(page::PAD_LEFT).pr(page::PAD_RIGHT).mb(px(56.0)).child(
         div()
             .id("reco.teaser")
             .relative()
             .children(bench::probe("reco.teaser"))
             .flex()
             .items_center()
-            .gap(px(16.0))
-            .p(px(20.0))
-            .rounded(theme::RADIUS_LG)
-            .bg(p.surface_2)
-            .hover(move |style| style.bg(p.surface_3))
+            .gap(px(18.0))
+            .px(px(22.0))
+            .py(px(20.0))
+            .rounded(px(18.0))
+            .bg(p.surface_1)
+            .hover(move |style| style.bg(p.surface_2))
             .cursor_pointer()
             .on_click(|_, _, cx| route::replace(RECO_REFINE_PATH, cx))
             .child(
@@ -32,7 +33,7 @@ pub fn refine_teaser() -> Div {
                     .flex()
                     .items_center()
                     .justify_center()
-                    .rounded(theme::RADIUS_MD)
+                    .rounded(px(14.0))
                     .bg(p.accent_soft)
                     .child(icon(Icon::Slideshow, px(22.0), p.accent)),
             )

@@ -1,0 +1,150 @@
+//! CE QUI TIENT DANS LA SOIRÉE : d'une carte à un titre et son temps — un film entier, ce qui RESTE d'un
+//! film ou d'un épisode commencé, l'épisode suivant d'une série. Toutes les règles sont PURES.
+use tentacle_client::CardModel;
+use tentacle_gpui_kit::cards::card_title;
+use tentacle_gpui_kit::t;
+
+const TICKS_PER_MINUTE: i64 = 60 * 10_000_000;
+
+/// D'où vient un titre, du plus attendu au moins : quand la place manque, les derniers cèdent.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Source {
+    /// Commencé : il reste à le finir.
+    Resume,
+    /// L'épisode suivant.
+    NextUp,
+    /// Une recommandation de la page.
+    Reco,
+    /// Ma liste.
+    Watchlist,
+    /// Le reste de la bibliothèque, quand le reste ne suffit pas.
+    Library,
+}
+
+/// Un titre proposé, et le temps qu'il prend.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Pick {
+    pub id: String,
+    pub name: String,
+    pub poster: Option<String>,
+    pub minutes: i64,
+    /// Ce temps est ce qui RESTE d'un titre commencé.
+    pub started: bool,
+    pub source: Source,
+}
+
+/// Le titre d'une carte et son temps ; `None` : une série entière, un titre déjà vu, une durée inconnue.
+pub fn pick_of(card: &CardModel, source: Source) -> Option<Pick> {
+    let item = &card.item;
+    if !matches!(item.r#type.as_str(), "Movie" | "Episode") {
+        return None;
+    }
+    let seen = item.user_data.as_ref();
+    let total = item.run_time_ticks.filter(|ticks| *ticks > 0)?;
+    let at = seen
+        .and_then(|data| data.playback_position_ticks)
+        .filter(|at| *at > 0 && *at < total);
+    if at.is_none() && seen.is_some_and(|data| data.played) {
+        return None;
+    }
+    let minutes = ((total - at.unwrap_or(0) + TICKS_PER_MINUTE / 2) / TICKS_PER_MINUTE).max(1);
+    let name = match (item.r#type.as_str(), item.parent_index_number, item.index_number) {
+        ("Episode", Some(season), Some(episode)) => format!(
+            "{}, {}",
+            card_title(card),
+            t!("mue:scene.episode", season = season, episode = episode)
+        ),
+        _ => card_title(card),
+    };
+    Some(Pick {
+        id: item.id.clone(),
+        name,
+        poster: card.poster_url.clone(),
+        minutes,
+        started: at.is_some(),
+        source,
+    })
+}
+
+/// Les titres à montrer : un seul par identifiant (le plus attendu l'emporte), `most` au plus, du plus court au
+/// plus long.
+pub fn arranged(mut picks: Vec<Pick>, most: usize) -> Vec<Pick> {
+    picks.sort_by_key(|pick| pick.source);
+    let mut kept: Vec<Pick> = Vec::with_capacity(most.min(picks.len()));
+    for pick in picks {
+        if kept.len() < most && !kept.iter().any(|known| known.id == pick.id) {
+            kept.push(pick);
+        }
+    }
+    kept.sort_by(|a, b| (a.minutes, a.source, &a.name).cmp(&(b.minutes, b.source, &b.name)));
+    kept
+}
+
+/// Combien tiennent dans ce temps.
+pub fn fitting(picks: &[Pick], minutes: i64) -> usize {
+    picks.iter().filter(|pick| pick.minutes <= minutes).count()
+}
+
+/// Le plus long temps que la glissière propose : le plus long titre, entre une et cinq heures, à cinq minutes
+/// près.
+pub fn longest(picks: &[Pick]) -> f32 {
+    let top = picks.iter().map(|pick| pick.minutes).max().unwrap_or(0).clamp(60, 300);
+    ((top + 4) / 5 * 5) as f32
+}
+
+/// L'heure où un titre de `minutes` finit, l'horloge de l'appareil étant à `now` minutes depuis minuit.
+pub fn ends(now: i64, minutes: i64) -> (i64, i64) {
+    let at = (now + minutes).rem_euclid(24 * 60);
+    (at / 60, at % 60)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn pick(id: &str, minutes: i64, source: Source) -> Pick {
+        Pick {
+            id: id.into(),
+            name: id.into(),
+            poster: None,
+            minutes,
+            started: false,
+            source,
+        }
+    }
+
+    #[test]
+    fn what_was_started_wins_over_the_same_title_elsewhere_and_the_shortest_comes_first() {
+        let picks = arranged(
+            vec![
+                pick("a", 120, Source::Library),
+                pick("b", 90, Source::Reco),
+                pick("a", 12, Source::Resume),
+                pick("c", 24, Source::NextUp),
+            ],
+            10,
+        );
+        let ids: Vec<_> = picks.iter().map(|pick| (pick.id.as_str(), pick.minutes)).collect();
+        assert_eq!(ids, [("a", 12), ("c", 24), ("b", 90)]);
+        assert_eq!(fitting(&picks, 24), 2);
+        assert_eq!(fitting(&picks, 11), 0);
+    }
+
+    #[test]
+    fn a_crowded_page_keeps_the_most_expected_ones() {
+        let mut picks: Vec<Pick> = (0..50).map(|n| pick(&format!("l{n}"), 90, Source::Library)).collect();
+        picks.push(pick("reprise", 200, Source::Resume));
+        let kept = arranged(picks, 8);
+        assert_eq!(kept.len(), 8);
+        assert!(kept.iter().any(|pick| pick.id == "reprise"));
+    }
+
+    #[test]
+    fn the_slider_covers_the_longest_title_and_the_clock_passes_midnight() {
+        assert_eq!(longest(&[pick("a", 153, Source::Reco)]), 155.0);
+        assert_eq!(longest(&[pick("a", 9, Source::Reco)]), 60.0);
+        assert_eq!(longest(&[pick("a", 700, Source::Reco)]), 300.0);
+        assert_eq!(ends(17 * 60 + 10, 100), (18, 50));
+        assert_eq!(ends(23 * 60 + 30, 45), (0, 15));
+    }
+}

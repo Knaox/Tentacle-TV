@@ -7,7 +7,7 @@ use gpui::{Context, Div, div, prelude::*, px};
 use tentacle_client::RecoPageView;
 use tentacle_client::reco_visit::{ServedPageVerdict, has_new_reco_content, served_page_verdict};
 use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
-use tentacle_gpui_kit::{Icon, bench, i18n, icon};
+use tentacle_gpui_kit::{Icon, bench, i18n, icon, page};
 
 use super::RecoPage;
 
@@ -67,9 +67,9 @@ impl RecoPage {
         Some(
             div()
                 .absolute()
-                .left_0()
-                .right_0()
-                .top(theme::TOPNAV_HEIGHT)
+                .left(page::bleed())
+                .right(page::bleed_right())
+                .top(px(14.0))
                 .flex()
                 .justify_center()
                 .child(
@@ -90,11 +90,11 @@ impl RecoPage {
                         .font_weight(WEIGHT_SEMIBOLD)
                         .text_color(p.text_primary)
                         .cursor_pointer()
-                        .on_click(cx.listener(|page, _, _, cx| {
-                            if let Some(pending) = page.visit.pending.take() {
-                                page.visit.shown = Some(pending);
+                        .on_click(cx.listener(|reco, _, _, cx| {
+                            if let Some(pending) = reco.visit.pending.take() {
+                                reco.visit.shown = Some(pending);
                             }
-                            page.scroll.set_offset(gpui::point(px(0.0), px(0.0)));
+                            reco.scroll.set_offset(gpui::point(px(0.0), px(0.0)));
                             cx.notify();
                         }))
                         .child(icon(Icon::ArrowsClockwise, px(15.0), p.accent))

@@ -6,11 +6,12 @@
 //! Grille, « aimé », notes, accusé et reconstruction du profil : au moteur (`door_cold`).
 use std::collections::HashMap;
 
-use gpui::{Context, Div, Stateful, prelude::*};
+use gpui::{Context, Div, prelude::*};
 use tentacle_client::{
     COLD_START_TARGET, ColdStartCard, ColdStartTitle, DiscoveryAnswer, DiscoveryColdAnswer, DiscoveryColdIntent,
     DiscoveryIntent, RecoPageView,
 };
+use tentacle_gpui_kit::components::Button;
 use tentacle_gpui_kit::engine::{self, Resource};
 
 use super::RecoPage;
@@ -196,7 +197,7 @@ pub(super) fn held(
 }
 
 /// « Choisir des titres » du bandeau : rouvre la grille.
-pub(super) fn reopen(button: Stateful<Div>, cx: &mut Context<RecoPage>) -> Stateful<Div> {
+pub(super) fn reopen(button: Button, cx: &mut Context<RecoPage>) -> Button {
     button.on_click(cx.listener(|page, _, _, cx| page.open_cold(cx)))
 }
 

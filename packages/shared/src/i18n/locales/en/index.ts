@@ -57,6 +57,7 @@ import metadataHint from "./metadataHint";
 import mue from "./mue";
 import mueSettings from "./mueSettings";
 import mueDetail from "./mueDetail";
+import mueDiscover from "./mueDiscover";
 import profilePicker from "./profilePicker";
 import familyRightsSummary from "./familyRightsSummary";
 import familyAdmin from "./familyAdmin";
@@ -107,6 +108,7 @@ export default {
   mue,
   mueSettings,
   mueDetail,
+  mueDiscover,
   profilePicker,
   familyRightsSummary,
   familyAdmin,
