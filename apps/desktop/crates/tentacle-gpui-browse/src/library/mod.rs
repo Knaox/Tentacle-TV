@@ -230,7 +230,7 @@ impl LibraryPage {
     }
 
     /// Les nombres, sur deux lignes : « 22 titres, 17 non vus », « 2 en cours, 1 favori · 20 h 18 en tout ».
-    fn facts(&self, cx: &gpui::App) -> Vec<String> {
+    fn facts(&self) -> Vec<String> {
         let count = |key: &str, count: i64| i18n::tr_with(key, &[("count", count.to_string())]);
         let Some([total, unwatched, resuming, favorites]) = self.counts.get().copied().flatten() else {
             let known = matches!(self.first, Loadable::Ready(())) && !self.narrowed();
@@ -241,10 +241,13 @@ impl LibraryPage {
             Some(count("library:titles", i64::from(total))),
             some("library:statUnwatched", unwatched),
         ];
+        // « 20 h 18 en tout ».
+        let time = self.shelf.ticks.filter(|_| !self.narrowed()).and_then(length);
+        let whole = time.map(|time| i18n::tr_with("mue:library.whole", &[("time", time)]));
         let second = [
             some("library:statInProgress", resuming),
             some("library:statFavorites", favorites),
-            self.whole_length(cx),
+            whole,
         ];
         let line = |parts: &[Option<String>]| parts.iter().flatten().cloned().collect::<Vec<_>>().join(", ");
         [line(&first), line(&second)]
@@ -253,18 +256,16 @@ impl LibraryPage {
             .collect()
     }
 
-    /// La durée de la bibliothèque, une fois tous ses films lus (« 20 h 18 en tout »).
-    fn whole_length(&self, cx: &gpui::App) -> Option<String> {
+    /// La durée de tous ses films, une fois la bibliothèque lue en entier (`arrange` la retient).
+    fn whole_ticks(&self, cx: &gpui::App) -> Option<i64> {
         if self.next.is_some() || self.narrowed() || self.cards.is_empty() {
             return None;
         }
-        let ticks: Option<i64> = (self.cards.iter())
+        (self.cards.iter())
             .map(|card| {
                 let item = &card.read(cx).model().item;
                 (item.r#type == "Movie").then(|| item.run_time_ticks.unwrap_or(0))
             })
-            .sum();
-        let time = length(ticks?)?;
-        Some(i18n::tr_with("mue:library.whole", &[("time", time)]))
+            .sum()
     }
 }

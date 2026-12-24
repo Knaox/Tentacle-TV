@@ -5,7 +5,7 @@
 //! personnel (ni note, ni signet, ni « vu ») : le partage ne transmet que les titres.
 use gpui::{Context, Div, SharedString, div, prelude::*, px};
 use tentacle_client::SharedListItemView;
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
+use tentacle_gpui_kit::components::Chip;
 use tentacle_gpui_kit::images::{ImageBox, Placeholder};
 use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{Icon, i18n, icon, route, session, t};
@@ -202,8 +202,8 @@ pub fn section(page: &SharePage, items: &[SharedListItemView], width: f32, cx: &
     div()
         .when(!selectable.is_empty(), |section| {
             section.child(
-                div().mb(px(16.0)).flex().justify_end().child(
-                    Button::new(
+                div().mb(px(14.0)).flex().child(
+                    Chip::new(
                         "share-select-all",
                         if all_selected {
                             t!("share:deselectAll")
@@ -211,8 +211,7 @@ pub fn section(page: &SharePage, items: &[SharedListItemView], width: f32, cx: &
                             t!("share:selectAll")
                         },
                     )
-                    .variant(ButtonVariant::Soft)
-                    .size(ButtonSize::Medium)
+                    .icon(Icon::CheckSquare)
                     .on_click(cx.listener(move |page, _, _, cx| page.toggle_all(selectable.clone(), cx))),
                 ),
             )
