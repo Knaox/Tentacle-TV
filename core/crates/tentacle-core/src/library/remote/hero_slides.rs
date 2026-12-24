@@ -14,7 +14,7 @@ use super::hero_text::{HeroText, hero_text};
 use crate::context::CoreContext;
 use crate::jellyfin::JellyfinClient;
 use crate::jellyfin::models::MediaItem;
-use crate::library::cards::image_url::{ImageBox, halo_image_url, image_url_boxed};
+use crate::library::cards::image_url::{ImageBox, halo_image_url, image_url_boxed, title_logo_url};
 use crate::library::detail::images::resolve_logo_image;
 use crate::library::home::hero::hero_image_for;
 
@@ -54,16 +54,7 @@ pub async fn hero_slides(context: &CoreContext, remote: &Remote, items: &[MediaI
             HeroSlide {
                 image_url,
                 halo_url,
-                logo_url: resolve_logo_image(item).map(|logo| {
-                    image_url_boxed(
-                        jellyfin,
-                        &logo.id,
-                        "Logo",
-                        ImageBox::width(500),
-                        Some(90),
-                        Some(&logo.tag),
-                    )
-                }),
+                logo_url: resolve_logo_image(item).map(|logo| title_logo_url(jellyfin, &logo)),
                 text: hero_text(item),
                 item: item.clone(),
                 card,

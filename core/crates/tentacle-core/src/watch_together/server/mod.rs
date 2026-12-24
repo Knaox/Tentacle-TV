@@ -9,6 +9,8 @@
 pub mod actions;
 pub mod door;
 pub mod inbound;
+#[cfg(test)]
+mod program_tests;
 pub mod rest;
 pub mod runtime;
 pub mod state;

@@ -207,6 +207,10 @@ export const SERVER_CAPABILITIES = {
    *  invitation acceptée. Sans elle, le lecteur s'ouvre comme avant (la salle se gèle à son
    *  ouverture). Accepter, « Rejoindre ici » et les messages tirés des états n'en dépendent pas. */
   "watchTogether.arrival": "1.31.1",
+  /** Le TITRE QUI ATTEND dans une salle (`wt:program`) : choisi par quelqu'un qui y est seul, le serveur le
+   *  garde, le dit à qui rejoint — selon ses droits — et le nomme dans les invitations, sans rien lancer.
+   *  Sans elle, rien n'est envoyé : l'autre ne voit que le titre choisi à la création du groupe. */
+  "watchTogether.program": "1.60.0",
   /** « Qui regarde ? » sur le MOBILE (téléphone, tablette) : la plateforme `mobile` des routes
    *  `/api/family/picker/*` (`FAMILY_PICKER_PLATFORMS`) — profils de la famille, session de
    *  profil de l'appareil, PIN vérifié par le serveur, comme le bureau. Sans elle, le mobile

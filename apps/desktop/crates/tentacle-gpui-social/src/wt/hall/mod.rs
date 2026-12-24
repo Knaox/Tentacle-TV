@@ -1,17 +1,16 @@
 //! LA SALLE (`.hall`) : un écran éclairé par le film, sa lumière sur les murs, les fauteuils devant. Noire en
 //! sombre comme en clair : c'est une salle de cinéma. Ses couleurs sont celles de la peau en cours (le film
 //! au programme, ou le thème), aux clartés de la maquette.
+mod screen;
 pub mod seat;
 pub mod seating;
 
-use gpui::{
-    AnyElement, BoxShadow, Div, ObjectFit, ParentElement, Pixels, Rgba, Styled, div, linear_color_stop,
-    linear_gradient, point, prelude::FluentBuilder, px, size,
-};
+use gpui::{AnyElement, Div, ParentElement, Pixels, Rgba, Styled, div, prelude::FluentBuilder, px};
 use tentacle_gpui_kit::bench;
-use tentacle_gpui_kit::images::{ImageBox, Placeholder};
 use tentacle_gpui_kit::theme::{self, live, oklch::oklch};
 
+use screen::screen;
+pub use screen::{Idea, Screen};
 use seating::GAP;
 
 /// La marge de la salle autour de son écran.
@@ -55,100 +54,6 @@ impl Inks {
             light: oklch(skin.key_light, skin.key_chroma * 0.6, skin.key_hue, 0.4),
             dark_screen: tone(0.17, skin.chroma * 0.6),
         }
-    }
-}
-
-/// Ce que l'écran montre.
-pub enum Screen {
-    /// Un décor : il le remplit.
-    Backdrop(String),
-    /// Seulement une affiche : entière au milieu, son flou sur le reste.
-    Poster(String),
-    /// Éteint, avec ce qu'il y a à dire.
-    Off(String),
-    /// La salle attend du monde : l'écran luit aux couleurs du thème, sans rien montrer.
-    Waiting,
-}
-
-fn screen(what: Screen, width: f32, inks: &Inks) -> Div {
-    let height = (width / SCREEN_RATIO).round();
-    let full = size(px(width), px(height));
-    let boxed = div()
-        .relative()
-        .w(px(width))
-        .h(px(height))
-        .flex_none()
-        .rounded(px(6.0))
-        .overflow_hidden();
-    let lit = |boxed: Div| {
-        boxed.shadow(vec![BoxShadow {
-            color: inks.light.into(),
-            offset: point(px(0.0), px(0.0)),
-            blur_radius: px(130.0),
-            spread_radius: px(24.0),
-            inset: false,
-        }])
-    };
-    match what {
-        Screen::Backdrop(url) => lit(boxed.bg(inks.dark_screen)).child(
-            ImageBox::new("wt-screen", Some(url))
-                .display_size(full)
-                .rounded(px(6.0))
-                .placeholder(Placeholder::None),
-        ),
-        Screen::Poster(url) => lit(boxed.bg(inks.dark_screen))
-            .child(
-                div().absolute().inset_0().opacity(0.5).child(
-                    ImageBox::new("wt-screen-blur", Some(url.clone()))
-                        .display_size(full)
-                        .rounded(px(6.0))
-                        .blur(px(34.0))
-                        // Un flou pâlit sur ses bords : ils restent hors de l'écran.
-                        .zoom(1.7)
-                        .placeholder(Placeholder::None),
-                ),
-            )
-            .child(
-                div().absolute().inset_0().child(
-                    ImageBox::new("wt-screen", Some(url))
-                        .display_size(full)
-                        .object_fit(ObjectFit::Contain)
-                        .placeholder(Placeholder::None),
-                ),
-            ),
-        Screen::Waiting => {
-            let (from, to) = theme::action().straight();
-            let glow = |color: Rgba, alpha: f32| linear_color_stop(Rgba { a: alpha, ..color }, 0.0);
-            let far = |color: Rgba, alpha: f32| linear_color_stop(Rgba { a: alpha, ..color }, 1.0);
-            let boxed = boxed.bg(inks.dark_screen).shadow(vec![BoxShadow {
-                color: Rgba { a: 0.3, ..from }.into(),
-                offset: point(px(0.0), px(0.0)),
-                blur_radius: px(130.0),
-                spread_radius: px(10.0),
-                inset: false,
-            }]);
-            boxed.child(
-                div()
-                    .size_full()
-                    .rounded(px(6.0))
-                    .bg(linear_gradient(112.0, glow(from, 0.5), far(to, 0.32))),
-            )
-        }
-        Screen::Off(said) => boxed
-            .bg(inks.dark_screen)
-            .flex()
-            .items_center()
-            .justify_center()
-            .px(px(40.0))
-            .child(
-                div()
-                    .max_w(px(420.0))
-                    .text_center()
-                    .text_size(px(16.0))
-                    .line_height(px(24.0))
-                    .text_color(inks.ink2)
-                    .child(said),
-            ),
     }
 }
 

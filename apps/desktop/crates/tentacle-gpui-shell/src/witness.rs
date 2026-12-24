@@ -10,13 +10,14 @@ use tentacle_gpui_kit::components::{empty_state, error_state, skeleton};
 use tentacle_gpui_kit::engine::{Loadable, QueryKey, Refused, Resource};
 use tentacle_gpui_kit::images::ImageBox;
 use tentacle_gpui_kit::theme::{self, TextScaleExt};
+use tentacle_gpui_kit::title_logo;
 use tentacle_gpui_kit::{bench, i18n, page, route, session};
 
 /// Les tailles d'image de la page des bibliothèques du web (`PAGE_IMAGES`).
 const IMAGES: CardImageSizes = CardImageSizes {
     poster_height: 450,
     banner_height: 1080,
-    logo_height: 120,
+    logo_height: title_logo::FILE_HEIGHT,
     quality: None,
 };
 const POSTER_WIDTH: f32 = 180.0;

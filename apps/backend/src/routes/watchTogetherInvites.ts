@@ -18,6 +18,7 @@ import {
 import { getJellyfinUsers, getUserBasic } from "../services/watchTogether/usersCache";
 import { withoutFamilyGuests } from "../services/family/familyGuestMarkers";
 import { sendChatHistory } from "../services/watchTogether/chat";
+import { sendProgram } from "../services/watchTogether/program";
 import { refreshHostSettings } from "../services/watchTogether/hostSettings";
 import { WT_MAX_INVITES_PER_REQUEST } from "../services/watchTogether/protocol";
 import { seesRoomItem } from "../services/watchTogether/itemRights";
@@ -78,7 +79,8 @@ export const watchTogetherInviteRoutes: FastifyPluginAsync = async (app) => {
       return reply.status(403).send({ code: WT_ACCESS_DENIED, message: "Watch Together : invitation non autorisée" });
     }
     const allUsers = jellyfinUsers ? await withoutFamilyGuests(jellyfinUsers, (u) => u.id).catch(() => null) : null;
-    const contextItemId = room.itemId ?? room.contextItemId;
+    // Le titre qui attend dans la salle passe avant celui d'une lecture finie.
+    const contextItemId = room.program ?? room.itemId ?? room.contextItemId;
 
     const invited: string[] = [];
     for (const targetId of new Set(userIds)) {
@@ -170,6 +172,7 @@ export const watchTogetherInviteRoutes: FastifyPluginAsync = async (app) => {
     bumpEpoch(room);
     broadcastRoom(room, "join", user.userId);
     sendChatHistory(user.userId, room);
+    void sendProgram(user.userId, room);
     notifyInviteResult(invite, user.username, true);
     request.log.info({ groupId: room.groupId, user: user.username }, "[wt] invitation acceptée");
     return roomToDto(room);

@@ -169,6 +169,14 @@ pub enum WtServerMessage {
         username: String,
         typing: bool,
     },
+    /// Le titre qui attend dans la salle, selon les droits de CE compte ; `waits` sans titre : il n'y a pas accès.
+    #[serde(rename = "wt:program", rename_all = "camelCase")]
+    Program {
+        #[serde(default)]
+        item_id: Option<String>,
+        #[serde(default)]
+        waits: bool,
+    },
     #[serde(rename = "wt:chatHistory", rename_all = "camelCase")]
     ChatHistory {
         group_id: String,

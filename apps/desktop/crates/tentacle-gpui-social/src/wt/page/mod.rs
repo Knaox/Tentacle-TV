@@ -3,20 +3,25 @@
 //! titre au programme, la discussion. Sans groupe : la même salle, éteinte, et de quoi l'ouvrir.
 //!
 //! Rien ne se décide ici : la salle, l'ordre, les droits viennent du moteur (`WtSessionView`).
+mod about;
 mod closed;
+mod guests;
+mod ideas;
 mod program;
 mod view;
 mod who;
 
 use gpui::{App, AppContext, Context, Entity, ScrollHandle, Subscription};
+use tentacle_client::WtInviteCandidate;
 use tentacle_gpui_kit::bar::{self, BarAction};
 use tentacle_gpui_kit::engine::Resource;
 use tentacle_gpui_kit::route::{self, Route};
 use tentacle_gpui_kit::{page, session};
 
 use super::lobby::Lobby;
-use super::{Seat, SeatHandle, affinity, chat, feature};
+use super::{Seat, SeatHandle, affinity, chat, choice, feature};
 pub(in crate::wt) use closed::label_text;
+use ideas::{Idea, Turn};
 use program::Program;
 
 pub const PATH: &str = "/watch-together";
@@ -25,6 +30,13 @@ pub struct HallPage {
     seat: Entity<Seat>,
     program: Resource<Program>,
     program_id: Option<String>,
+    /// Les titres qu'on pourrait prendre, et celui qui est à l'écran (`ideas.rs`).
+    ideas: Resource<Vec<Idea>>,
+    ideas_asked: bool,
+    turn: Turn,
+    /// Ceux qu'on pourrait inviter d'un clic, tant qu'on est seul (`guests.rs`).
+    guests: Resource<Vec<WtInviteCandidate>>,
+    guests_asked: bool,
     /// Combien ils sont : à chaque changement, l'affinité dit si elle s'offre.
     people: usize,
     /// La discussion, posée dans la page.
@@ -75,6 +87,11 @@ impl HallPage {
             seat,
             program: Resource::idle(),
             program_id: None,
+            ideas: Resource::idle(),
+            ideas_asked: false,
+            turn: Turn::default(),
+            guests: Resource::idle(),
+            guests_asked: false,
             people: 0,
             talk: None,
             lobby: None,
@@ -89,7 +106,7 @@ impl HallPage {
         let Some(view) = self.seat.read(cx).view.clone() else {
             return;
         };
-        let wanted = view.room.as_ref().and_then(|room| room.item_id.clone());
+        let wanted = choice::shown(&view);
         if wanted != self.program_id {
             self.program_id = wanted.clone();
             self.program = match wanted {
@@ -97,6 +114,14 @@ impl HallPage {
                 None => Resource::idle(),
             };
         }
+        // Rien à l'écran encore : de quoi choisir, et qui inviter.
+        let waiting = self.program_id.is_none() && view.elsewhere.is_none();
+        if waiting && !self.ideas_asked {
+            self.ideas_asked = true;
+            self.ideas = Resource::load(cx, |page| &mut page.ideas, ideas::load);
+        }
+        self.relay_ideas(waiting, cx);
+        self.follow_guests(&view, cx);
         let people = view.room.as_ref().map_or(0, |room| room.members.len());
         if people != self.people {
             self.people = people;

@@ -1,12 +1,9 @@
 //! Les HABITS de la discussion : sur une page de LECTURE, du graphite neutre en dur, le même dans les deux
 //! thèmes ; partout ailleurs, les jetons du thème et du film à l'écran. Mes bulles portent le dégradé des
-//! gestes, et elles seules.
+//! gestes, et elles seules ; sur la vidéo, un graphite plus clair que celui des autres (24/12, Damien : « jamais
+//! de violet » sur un film).
 use gpui::{Background, BoxShadow, Rgba, linear_color_stop, linear_gradient, point, px};
 use tentacle_gpui_kit::theme::{self, Action, hex_alpha};
-
-/// Ce que portent MES bulles sur la vidéo : le dégradé de la maquette, du violet à la couleur du film. C'est la
-/// seule couleur de la discussion dans le lecteur ; `false` les rend graphite comme les autres.
-const MY_BUBBLES_KEEP_THE_GRADIENT_ON_VIDEO: bool = true;
 
 #[derive(Clone, Copy)]
 pub(super) struct Skin {
@@ -25,30 +22,27 @@ pub(super) struct Skin {
 }
 
 impl Skin {
-    /// À lire HORS de `Scope::Video` : le dégradé y perdrait son violet.
     pub fn new(on_video: bool) -> Self {
-        let mine = theme::action();
         if on_video {
-            let graphite = Action {
-                start: hex_alpha(0x4A4A50, 1.0),
-                end: hex_alpha(0x4A4A50, 1.0),
+            // Le même graphite, plus clair : mes mots se trouvent d'un coup d'œil sans éclairer la pièce.
+            let mine = Action {
+                start: hex_alpha(0x6B6B73, 1.0),
+                end: hex_alpha(0x5A5A62, 1.0),
                 ink: hex_alpha(0xFFFFFF, 1.0),
             };
             return Self {
-                surface: hex_alpha(0x141416, 0.9),
+                // L'encre des panneaux du lecteur (`tokens::ink_deep`), un rien plus claire au film : les bulles
+                // portent déjà leur propre fond.
+                surface: hex_alpha(0x141416, 0.86),
                 capsule: hex_alpha(0x18181B, 0.94),
                 fg: hex_alpha(0xFFFFFF, 1.0),
                 fg2: hex_alpha(0xFFFFFF, 0.84),
                 fg3: hex_alpha(0xFFFFFF, 0.66),
                 fill: hex_alpha(0xFFFFFF, 0.14),
                 fill_hover: hex_alpha(0xFFFFFF, 0.2),
-                bubble: hex_alpha(0xFFFFFF, 0.15),
+                bubble: hex_alpha(0x3A3A40, 0.92),
                 accent: hex_alpha(0xFFFFFF, 0.92),
-                mine: if MY_BUBBLES_KEEP_THE_GRADIENT_ON_VIDEO {
-                    mine
-                } else {
-                    graphite
-                },
+                mine,
                 on_video,
             };
         }
@@ -63,7 +57,7 @@ impl Skin {
             fill_hover: p.fill_strong,
             bubble: p.fill_medium,
             accent: p.accent,
-            mine,
+            mine: theme::action(),
             on_video,
         }
     }

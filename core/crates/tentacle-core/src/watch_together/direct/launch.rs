@@ -92,7 +92,7 @@ pub(super) fn relaunch(context: &CoreContext, item_id: String) {
 
 /// La durée du titre et la reprise du compte (ticks), lues chez Jellyfin. Trop lent à répondre : sans
 /// elles — un départ n'attend pas.
-async fn duration_and_resume(context: &CoreContext, item_id: &str) -> (Option<f64>, f64) {
+pub async fn duration_and_resume(context: &CoreContext, item_id: &str) -> (Option<f64>, f64) {
     let user_id = context.session.user_id().unwrap_or_default();
     let path = format!("/Users/{user_id}/Items/{item_id}");
     let read = async { context.jellyfin().ok()?.get::<Value>(&path, &[]).await.ok() };

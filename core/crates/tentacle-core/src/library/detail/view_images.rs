@@ -12,7 +12,7 @@ use super::images::{PosterImageMode, resolve_banner_image, resolve_logo_image, r
 use super::view_meta::{FicheChip, FicheLanguages, FicheMeta, fiche_meta};
 use super::watch_state::{WatchStatus, format_episode_code_padded, get_progress_percent, get_watch_status};
 use crate::jellyfin::models::MediaItem;
-use crate::library::cards::image_url::halo_image_url;
+use crate::library::cards::image_url::{halo_image_url, title_logo_url};
 use crate::library::remote::fetch::Remote;
 
 const QUALITY: &str = "90";
@@ -81,15 +81,8 @@ pub fn poster_url(remote: &Remote, item: &Value) -> Option<String> {
 
 /// Le logo du titre (ou de sa série).
 pub fn logo_url(remote: &Remote, item: &Value) -> Option<String> {
-    let resolved = resolve_logo_image(&media(item)?)?;
-    Some(image(
-        remote,
-        &resolved.id,
-        "Logo",
-        // 320 : la hauteur que demande la fiche du web (`detailLogoUrl`) — le logo s'y montre à 176 points.
-        ("maxHeight", "320"),
-        Some(&resolved.tag),
-    ))
+    let logo = resolve_logo_image(&media(item)?)?;
+    Some(title_logo_url(&remote.jellyfin, &logo))
 }
 
 /// La photo d'une personne ; sans étiquette, pas de photo (Jellyfin n'en a pas).

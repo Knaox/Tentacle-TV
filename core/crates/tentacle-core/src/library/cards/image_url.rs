@@ -11,6 +11,7 @@ use ts_rs::TS;
 
 use crate::jellyfin::JellyfinClient;
 use crate::library::detail::images::{ResolvedCardImage, ResolvedLogoImage};
+use crate::net::build_url;
 
 /// Les tailles que l'écran demande (hauteurs en pixels réels).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -94,6 +95,28 @@ pub fn logo_image_url(
         quality,
         Some(&logo.tag),
     )
+}
+
+/// LE LOGO D'UN TITRE a UNE adresse, partout où il tient lieu de titre : la carte, la bannière, la fiche, le lecteur.
+/// Une autre taille ou une autre qualité serait un autre fichier, à redemander d'un écran au suivant — et plus petit,
+/// la vue le refuserait : à 120 de haut, le logo d'une carte ne valait pas un titre géant, et le nom s'écrivait sur
+/// toute fiche qui répondait après l'avoir montré (24/12, connexion directe).
+pub const LOGO_HEIGHT: u32 = 320;
+pub const LOGO_QUALITY: u32 = 90;
+
+pub fn title_logo_url(jellyfin: &JellyfinClient, logo: &ResolvedLogoImage) -> String {
+    logo_image_url(jellyfin, logo, LOGO_HEIGHT, Some(LOGO_QUALITY))
+}
+
+/// La même, pour qui n'a que l'adresse de la session (le lecteur).
+pub fn title_logo_address(base_url: &str, logo: &ResolvedLogoImage) -> String {
+    let (height, quality) = (LOGO_HEIGHT.to_string(), LOGO_QUALITY.to_string());
+    let query = [
+        ("maxHeight", height.as_str()),
+        ("quality", &quality),
+        ("tag", &logo.tag),
+    ];
+    build_url(base_url, &format!("/Items/{}/Images/Logo", logo.id), &query)
 }
 
 /// La largeur de la source du HALO d'une bannière (`HALO_SOURCE_WIDTH` de `HeroAmbilight.tsx`) :

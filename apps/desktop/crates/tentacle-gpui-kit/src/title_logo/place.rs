@@ -74,6 +74,24 @@ mod tests {
         fit(shape, ROOM, 2.0).expect("montré")
     }
 
+    /// La règle qui écrivait le nom à la place des logos (24/12) : le fichier d'une carte, à 120 de haut, ne vaut pas
+    /// un titre géant ; à la hauteur commune, si — du logo le plus trapu au plus étiré.
+    #[test]
+    fn a_logo_asked_at_the_common_height_is_sharp_enough_for_a_giant_title() {
+        let shown = |aspect: f32, height: f32| {
+            let shape = Shape {
+                width: height * aspect,
+                height,
+                density: 0.45,
+            };
+            fit(shape, ROOM, 2.0).is_some()
+        };
+        for aspect in [1.0, 1.6, 2.6, 4.0, 8.0] {
+            assert!(shown(aspect, super::super::FILE_HEIGHT as f32), "{aspect}");
+        }
+        assert!(!shown(1.6, 120.0) && !shown(2.6, 120.0));
+    }
+
     #[test]
     fn a_wide_logo_and_a_square_one_weigh_the_same_as_the_giant_title() {
         let area = |s: Size<Pixels>| f32::from(s.width) * f32::from(s.height);

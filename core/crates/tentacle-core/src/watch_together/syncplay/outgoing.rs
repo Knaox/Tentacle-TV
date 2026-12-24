@@ -22,6 +22,11 @@ pub const SET_NEW_QUEUE: &str = "/SyncPlay/SetNewQueue";
 /// Au-delà, une commande reçue n'est plus tenue pour l'écho d'une demande (ms).
 const OWN_REQUEST_ECHO_MS: f64 = 3_000.0;
 
+/// Le groupe n'a plus de titre : qui le rejoint n'y est mené à rien.
+pub fn empty_queue() -> SyncPlayCall {
+    SyncPlayCall::new("/SyncPlay/Stop", json!({}))
+}
+
 /// « Ne m'attendez pas » (aucun lecteur ouvert ici), ou « attendez-moi ».
 fn ignore_wait(ignore: bool) -> SyncPlayCall {
     SyncPlayCall::new("/SyncPlay/SetIgnoreWait", json!({ "IgnoreWait": ignore }))

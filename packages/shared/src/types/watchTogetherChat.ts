@@ -31,6 +31,8 @@ export const WT_CHAT_RATES = {
   gif: { capacity: 6, perSecond: 1 },
   /** « Est en train d'écrire » : au plus un par seconde en régime (le client en envoie un toutes les 2 s). */
   typing: { capacity: 3, perSecond: 1 },
+  /** Le titre qui attend dans la salle : changer d'avis autant qu'on veut, sans noyer les autres. */
+  program: { capacity: 6, perSecond: 1 },
 } as const satisfies Record<string, WtRatePolicy>;
 
 export type WtChatRateKind = keyof typeof WT_CHAT_RATES;

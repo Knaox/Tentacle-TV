@@ -101,6 +101,10 @@ export interface Room {
   hostSettings: PlaybackSettings | null;
   /** Média « contexte » (fiche média au moment du create) — affichage/invites. */
   contextItemId: string | null;
+  /** Le titre qui attend dans la salle, pas encore lancé (`program.ts`) ; null : rien n'attend. */
+  program: string | null;
+  /** Monte à chaque choix : un verdict de droits en retard ne parle pas pour un titre d'avant. */
+  programSerial: number;
   /** Média en cours de lecture synchronisée (null = rien lancé). */
   itemId: string | null;
   paused: boolean;

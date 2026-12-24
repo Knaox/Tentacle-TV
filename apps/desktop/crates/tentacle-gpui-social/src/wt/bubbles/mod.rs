@@ -16,7 +16,7 @@
 //! reste dans la fenêtre de l'app, rien dans la vignette (trop petite pour la lire).
 //!
 //! Les bulles ne prennent ni la saisie ni le pointeur : de simples dessins, sans écouteur ni `floats`.
-mod demo;
+pub(in crate::wt) mod demo;
 mod feed;
 mod place;
 mod rules;

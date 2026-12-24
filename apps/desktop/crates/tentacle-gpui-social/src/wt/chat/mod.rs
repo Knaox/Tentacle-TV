@@ -10,19 +10,24 @@ mod admin_note;
 mod composer;
 mod demo;
 mod emoji_data;
+mod entries;
 pub(in crate::wt) mod floating;
+mod follow;
 mod gif_tab;
 mod hold;
 pub(in crate::wt) mod inline;
+mod moments;
 mod panel;
 mod picker;
 mod placement;
 mod player_button;
+mod quiet;
 mod row;
 mod skin;
 mod thread;
 mod words;
 
+use std::collections::BTreeSet;
 use std::time::Duration;
 
 use gpui::{
@@ -31,7 +36,7 @@ use gpui::{
 };
 use tentacle_client::{ChatView, Event, WatchTogetherAnswer, WatchTogetherEvent, WatchTogetherIntent};
 use tentacle_gpui_kit::components::InputState;
-use tentacle_gpui_kit::{comeback, engine, layers, playback, route, theme};
+use tentacle_gpui_kit::{comeback, engine, layers, playback, route, session, theme};
 
 use skin::Skin;
 use tentacle_gpui_kit::components::Floats as _;
@@ -40,8 +45,8 @@ use tentacle_gpui_kit::components::Floats as _;
 const BOTTOM: f32 = 128.0;
 const RIGHT: f32 = 28.0;
 /// La taille du panneau.
-const PANEL_W: f32 = 340.0;
-const PANEL_H: f32 = 420.0;
+const PANEL_W: f32 = 348.0;
+const PANEL_H: f32 = 460.0;
 /// « Doucement » reste affiché 1,8 s (`REFUSED_HINT_MS`).
 const REFUSED_HINT: Duration = Duration::from_millis(1800);
 
@@ -51,8 +56,15 @@ pub struct Chat {
     refused: bool,
     refused_serial: usize,
     scroll: ScrollHandle,
-    /// Combien de lignes le fil montrait : une de plus, il descend au dernier message.
-    seen_rows: usize,
+    /// Le fil suit la conversation, ou reste où on le relit (`follow.rs`).
+    follow: follow::Follow,
+    /// Les GIF et les réactions, à leur place entre les messages (`moments.rs`).
+    moments: moments::Moments,
+    /// Ce que le fil a déjà montré depuis qu'il est ouvert, et ce qui y est monté sous les yeux.
+    known: BTreeSet<String>,
+    risen: BTreeSet<String>,
+    /// Le GIF sous le pointeur : il joue.
+    gif_under: Option<u64>,
     /// Sa place : déplacée, redimensionnée (`placement.rs`).
     place: placement::Placement,
     /// La largeur du fil là où il est posé (le sélecteur de GIF s'y range).
@@ -80,7 +92,11 @@ pub fn init(cx: &mut App) {
         refused: false,
         refused_serial: 0,
         scroll: ScrollHandle::new(),
-        seen_rows: 0,
+        follow: follow::Follow::default(),
+        moments: moments::Moments::default(),
+        known: BTreeSet::new(),
+        risen: BTreeSet::new(),
+        gif_under: None,
         place: placement::Placement::default(),
         room: PANEL_W,
         picker_open: false,
@@ -146,6 +162,10 @@ pub(super) fn attach(cx: &mut App) {
 impl Chat {
     /// La vue du moteur : le bouton du lecteur en tient ses non-lus et son état.
     fn take(&mut self, view: Option<ChatView>, cx: &mut Context<Self>) {
+        if let Some(view) = &view {
+            let self_id = session::view(cx).map(|session| session.user_id);
+            self.moments.take(view, self_id.as_deref(), thread::now_ms());
+        }
         self.view = view;
         self.tell_bar(cx);
         cx.notify();
@@ -165,7 +185,7 @@ impl Chat {
         if let Some(view) = self.view.as_mut() {
             view.open = open;
         }
-        self.seen_rows = 0;
+        self.thread_opens();
         // Le sélecteur se ferme avec le panneau.
         if !open {
             self.picker_open = false;
@@ -242,9 +262,9 @@ impl Render for Chat {
             self.room = f32::from(self.place.size.width) - 36.0;
             let draft = self.draft(window, cx);
             let picker = self.picker(&skin, window, cx);
-            self.panel(&view, &skin, &draft, picker, cx).into_any_element()
+            self.panel(&view, &skin, &draft, picker, window, cx).into_any_element()
         } else {
-            floating::bubble(view.unread, &skin, cx).into_any_element()
+            floating::bubble(&view, &skin, cx).into_any_element()
         };
         div()
             .absolute()

@@ -5,6 +5,7 @@
 
 use super::super::messages::WtServerMessage;
 use super::super::model::WtInvite;
+use super::super::program::relaunched;
 use super::super::room_state::{WtAction, WtFollow, WtToastEffect, is_stale_room_state, state_effects};
 use super::state::WtServer;
 
@@ -36,10 +37,25 @@ pub fn receive(server: &mut WtServer, message: WtServerMessage, self_id: &str) -
                 return out;
             }
             let effects = state_effects(prev.as_ref(), &state, &cause, origin_user_id.as_deref(), self_id);
+            // Le titre d'avant rouvert par un autre quand plus personne ne le regardait : à suivre aussi.
+            let relaunched = relaunched(prev.as_ref(), &state, self_id).map(|item_id| WtFollow {
+                item_id: item_id.to_owned(),
+                first_launch: false,
+            });
             server.apply(WtAction::RoomState { state: *state });
+            if cause == "setItem" || relaunched.is_some() {
+                // Un titre est lancé : plus rien n'attend dans la salle.
+                server.put_on(None);
+            }
             out.changed = true;
             out.toasts = effects.toasts;
-            out.follow = effects.follow;
+            out.follow = effects.follow.or(relaunched);
+        }
+        WtServerMessage::Program { item_id, waits } if server.room().is_some() => {
+            let hidden = waits && item_id.is_none();
+            server.put_on(item_id);
+            server.program_hidden = hidden;
+            out.changed = true;
         }
         WtServerMessage::Invite { invite } => {
             // « Interdit » : aucune invitation ne s'affiche.

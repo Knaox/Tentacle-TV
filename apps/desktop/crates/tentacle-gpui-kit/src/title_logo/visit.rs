@@ -1,12 +1,14 @@
-//! LA DÉCISION d'une visite : la place est tenue, puis c'est le logo ou le nom, et l'on n'y revient pas.
+//! LA DÉCISION d'une visite : la place est tenue, puis c'est le logo ou le nom, et l'on n'y revient pas sous les yeux.
 use std::time::{Duration, Instant};
 
 use gpui::{Context, Subscription, Task};
 
 use super::store::{self, Status};
 
-/// Ce qu'on attend un logo, à compter du premier rendu de son titre.
-const PATIENCE: Duration = Duration::from_millis(300);
+/// Ce qu'on attend un logo, à compter du premier rendu de son titre. Un Jellyfin lointain, derrière un mandataire,
+/// met un aller-retour et la première réduction du fichier : 300 ms n'y suffisaient jamais, et tout film ouvert pour
+/// la première fois en connexion directe gardait son nom écrit (24/12). Une fois venu, le logo est en cache.
+const PATIENCE: Duration = Duration::from_millis(700);
 
 /// Ce qui a été décidé pour cette visite.
 #[derive(Clone, Copy, PartialEq)]
@@ -31,12 +33,17 @@ impl Visit {
         Self {
             choice: Choice::Waiting,
             since: None,
-            _store: cx.observe(&store, |visit, _, cx| {
-                if visit.choice != Choice::Written {
-                    cx.notify();
-                }
-            }),
+            // Même écrit : un logo en retard guette alors le moment de se poser.
+            _store: cx.observe(&store, |_, _, cx| cx.notify()),
             _patience: None,
+        }
+    }
+
+    /// Personne ne voit le titre écrit, et son logo est là : il prend sa place, sans entrée.
+    pub(super) fn settle_unseen(&mut self, cx: &mut Context<Self>) {
+        if self.choice == Choice::Written {
+            self.choice = Choice::Logo(None);
+            cx.notify();
         }
     }
 
@@ -89,7 +96,7 @@ mod tests {
     }
 
     #[gpui::test]
-    fn a_written_title_stays_written_until_the_next_visit(cx: &mut gpui::TestAppContext) {
+    fn a_written_title_stays_written_until_nobody_looks(cx: &mut gpui::TestAppContext) {
         let late = visit(cx);
         cx.update(|cx| {
             late.update(cx, |visit, cx| {
@@ -107,7 +114,10 @@ mod tests {
                     pixels: (3.0, 1.0),
                     reach: 0.0,
                 };
-                assert!(visit.decide(&Status::Ready(logo), cx) == Choice::Written);
+                assert!(visit.decide(&Status::Ready(logo.clone()), cx) == Choice::Written);
+                // Le titre est sorti de l'écran : il se pose, sans entrée.
+                visit.settle_unseen(cx);
+                assert!(visit.decide(&Status::Ready(logo), cx) == Choice::Logo(None));
             });
         });
     }

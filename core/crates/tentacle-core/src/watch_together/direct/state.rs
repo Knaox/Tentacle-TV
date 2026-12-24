@@ -30,7 +30,7 @@ pub struct WtDirect {
     pub(super) watched: Option<String>,
     /// Le titre où la salle a mené l'appareil : l'ouvrir n'est pas le relancer pour tous (`launch`).
     pub(super) led_to: Option<String>,
-    /// Le titre choisi en créant le groupe (« Regarder ensemble » d'une fiche), pas encore lancé.
+    /// Le titre qui attend dans la salle, pas encore lancé (`program`).
     pub(super) program: Option<String>,
     /// Le dernier retour dans le groupe demandé après un refus (heure de l'appareil, ms).
     pub(super) restored_at: f64,
@@ -79,9 +79,9 @@ pub fn program(context: &CoreContext) -> Option<String> {
     context.read_state(|direct: &WtDirect| direct.program.clone().filter(|_| direct.running))
 }
 
-/// Met un titre au programme du groupe que l'appareil vient de créer.
-pub fn set_program(context: &CoreContext, item_id: String) {
-    context.with_state(|direct: &mut WtDirect| direct.program = Some(item_id));
+/// Le lecteur de l'appareil est-il ouvert sur un titre ?
+pub fn watches(context: &CoreContext) -> bool {
+    context.read_state(|direct: &WtDirect| direct.watched.is_some())
 }
 
 /// Le nom du groupe de l'appareil ; rien hors d'un groupe.

@@ -75,6 +75,11 @@ impl MediaAddressing {
         }
     }
 
+    /// L'adresse de la session, sans rien d'autre.
+    pub fn base_url(&self) -> &str {
+        &self.access.base_url
+    }
+
     /// L'adresse d'un chemin de Jellyfin pour une balise de média.
     pub fn resolve(&self, path_and_query: &str) -> String {
         let url = format!("{}{path_and_query}", self.access.base_url);

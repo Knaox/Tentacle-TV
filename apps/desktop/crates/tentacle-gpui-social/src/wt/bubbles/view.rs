@@ -1,5 +1,4 @@
-//! Le DESSIN des bulles (la capsule des aperçus du web, `wtc-capsule wtc-toast`) : l'avatar, le nom en
-//! accent, puis le texte (deux lignes), l'emoji en grand avec son « ×n » qui pulse, ou le GIF qui joue.
+//! Le DESSIN des bulles : une capsule, le visage dedans, le nom, puis le texte (deux lignes), l'emoji en grand avec son « ×n » qui pulse, ou le GIF qui joue.
 //!
 //! Le mouvement (GPUI n'a ni `transform` ni échelle) : un texte ou un emoji entre du bord droit en
 //! glissant et en fondant (240 ms) ; un GIF monte en REBONDISSANT et sa vignette passe de 60 % à sa
@@ -23,6 +22,7 @@ const GAP: f32 = 6.0;
 /// Le GIF : 96 de haut, sa largeur d'après ses proportions, 160 au plus (`h-24 max-w-[160px]`).
 const GIF_H: f32 = 96.0;
 const GIF_MAX_W: f32 = 160.0;
+const FACE: f32 = 32.0;
 const ENTER: Duration = Duration::from_millis(240);
 const ENTER_GIF: Duration = Duration::from_millis(420);
 const LEAVE: Duration = Duration::from_millis(220);
@@ -33,7 +33,7 @@ const PULSE: Duration = Duration::from_millis(260);
 pub struct Ink {
     pub capsule: Rgba,
     pub fg: Rgba,
-    pub accent: Rgba,
+    pub fg2: Rgba,
     pub edge: Vec<BoxShadow>,
 }
 
@@ -122,34 +122,33 @@ fn row(bubble: &Bubble, ink: &Ink, reduced: bool, window: &mut Window, cx: &mut 
         Body::Emoji { emoji } => emoji_glyph(emoji.clone(), bubble, reduced),
         Body::Gif { url, w, h } => gif_glyph(bubble, url, (*w, *h), reduced, window, cx),
     };
+    let said = div()
+        .min_w_0()
+        .child(
+            div()
+                .truncate()
+                .text_size(px(12.0))
+                .line_height(px(16.0))
+                .font_weight(FontWeight(650.0))
+                .text_color(ink.fg2)
+                .child(name),
+        )
+        .child(body);
+    // Opaque : posée sur la vidéo, un flou se paierait à chaque image.
     div()
         .flex()
         .items_start()
-        .gap(px(8.0))
+        .gap(px(10.0))
+        .max_w(px(340.0))
+        .py(px(8.0))
+        .pl(px(9.0))
+        .pr(px(16.0))
+        .rounded(px(22.0))
+        .bg(ink.capsule)
+        .shadow(ink.edge.clone())
         .children(tentacle_gpui_kit::bench::probe(format!("wt-bubble.{}", bubble.id)))
         .child(avatar(bubble, cx))
-        .child(
-            // Opaque : posée sur la vidéo, un flou se paierait à chaque image.
-            div()
-                .max_w(px(300.0))
-                .min_w_0()
-                .pt(px(6.0))
-                .px(px(12.0))
-                .pb(px(7.0))
-                .rounded(px(16.0))
-                .rounded_tl(px(5.0))
-                .bg(ink.capsule)
-                .shadow(ink.edge.clone())
-                .child(
-                    div()
-                        .truncate()
-                        .text_size(px(12.0))
-                        .font_weight(FontWeight(650.0))
-                        .text_color(ink.accent)
-                        .child(name),
-                )
-                .child(body),
-        )
+        .child(said)
 }
 
 fn text_line(text: String, ink: &Ink) -> Div {
@@ -163,7 +162,7 @@ fn text_line(text: String, ink: &Ink) -> Div {
 /// L'avatar : la photo du membre ou son initiale ; l'administration, son insigne.
 fn avatar(bubble: &Bubble, cx: &App) -> Div {
     let round = div()
-        .size(px(28.0))
+        .size(px(FACE))
         .flex_none()
         .flex()
         .items_center()
@@ -176,7 +175,7 @@ fn avatar(bubble: &Bubble, cx: &App) -> Div {
             theme::hex_alpha(0xFFFFFF, 1.0),
         ));
     }
-    portrait(&face_of(&bubble.user_id, &bubble.username, cx), 28.0, None)
+    portrait(&face_of(&bubble.user_id, &bubble.username, cx), FACE, None)
 }
 
 /// L'emoji en grand ; au-delà d'un, son « ×n » — l'ensemble pulse (1,3 → 1) à chaque réaction de plus.

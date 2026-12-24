@@ -42,6 +42,8 @@ pub use watch::{room_changed, start as watch, stop};
 /// Une invitation envoyée vaut ce temps-là, puis se retire d'elle-même.
 const INVITE_TTL_MS: f64 = 10.0 * 60_000.0;
 
+/// Un arrivant a ce temps-là pour lire quel titre attend (`direct::program`).
+const GREETING_MS: f64 = 12_000.0;
 /// L'appareil n'est dans aucun groupe : personne à qui inviter.
 pub const REFUSAL_NO_GROUP: &str = "wt_no_group";
 /// Cette invitation n'est plus là (retirée, ou le groupe est parti).
@@ -58,6 +60,8 @@ pub struct DirectInvites {
     declined: BTreeSet<String>,
     /// Celles envoyées, sans réponse encore, avec leur fin (heure de l'appareil, ms).
     sent: Vec<(PendingInvite, f64)>,
+    /// Ceux qui viennent d'entrer pendant qu'un titre attend : le porteur le leur dit (nom, fin).
+    greeted: Vec<(String, f64)>,
 }
 
 /// La veille des invitations tourne : une séance en direct est ouverte.
@@ -102,13 +106,20 @@ fn prune(context: &CoreContext, now_ms: f64) -> bool {
         invites.sent.retain(|(pending, until)| {
             in_room && *until > now_ms && !members.contains(&pending.username.to_lowercase())
         });
+        invites.greeted.retain(|(_, until)| in_room && *until > now_ms);
         invites.sent.len() != before
     })
 }
 
 /// Met le porteur d'accord avec ce qui reste à inviter : le groupe porteur renommé, ou défait.
 async fn sync_courier(context: &CoreContext) -> Result<(), Refusal> {
-    let invitees: Vec<String> = pending(context).into_iter().map(|pending| pending.username).collect();
+    let item_id = state::program(context);
+    let mut invitees: Vec<String> = pending(context).into_iter().map(|pending| pending.username).collect();
+    if item_id.is_some() {
+        let greeted =
+            |invites: &DirectInvites| invites.greeted.iter().map(|(name, _)| name.clone()).collect::<Vec<_>>();
+        invitees.extend(context.read_state(greeted));
+    }
     let Some(room) = state::room(context).filter(|_| !invitees.is_empty()) else {
         courier::rest(context).await;
         return Ok(());
@@ -117,6 +128,7 @@ async fn sync_courier(context: &CoreContext) -> Result<(), Refusal> {
         invitees,
         group_name: state::group_name(context).unwrap_or_default(),
         group_id: room.group_id,
+        item_id,
     };
     courier::carry(context, &carried.write()).await
 }
@@ -151,6 +163,18 @@ pub async fn invite(context: &CoreContext, users: Vec<InvitableUser>) -> Result<
     Ok(count)
 }
 
+/// Quelqu'un entre dans le groupe : si un titre y attend, le porteur le lui dit un court moment.
+pub(super) fn greet(context: &CoreContext, username: &str) {
+    if state::program(context).is_none() {
+        return;
+    }
+    let until = context.now_ms() as f64 + GREETING_MS;
+    context.with_state(|invites: &mut DirectInvites| {
+        invites.greeted.retain(|(name, _)| name != username);
+        invites.greeted.push((username.to_owned(), until));
+    });
+}
+
 /// Répond à une invitation reçue : accepter = rejoindre le groupe visé ; refuser = l'oublier ici.
 pub async fn respond(context: &CoreContext, invite_id: &str, accept: bool) -> Result<(), Refusal> {
     let invite = context.with_state(|invites: &mut DirectInvites| {
@@ -166,7 +190,7 @@ pub async fn respond(context: &CoreContext, invite_id: &str, accept: bool) -> Re
     });
     let invite = invite.ok_or(Refusal(REFUSAL_INVITE_GONE))?;
     if accept {
-        session::join(context, &invite.group_id).await?;
+        session::join_for(context, &invite.group_id, invite.item_id).await?;
     }
     Ok(())
 }

@@ -45,6 +45,8 @@ export function createRoom(user: UserBasic, contextItemId: string | null, device
     hostUserId: user.userId,
     hostSettings: null,
     contextItemId,
+    program: contextItemId,
+    programSerial: 0,
     itemId: null,
     paused: true,
     positionTicks: 0,

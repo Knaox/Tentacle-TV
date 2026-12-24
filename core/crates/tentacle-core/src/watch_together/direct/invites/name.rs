@@ -16,6 +16,10 @@
 //!   client de Jellyfin : la phrase se comprend) ;
 //! - l'identifiant de ce groupe.
 //!
+//! - le titre qui ATTEND dans ce groupe, s'il y en a un (24/12), entre les deux :
+//!   `… | Groupe de Chloé | titre:<titre> | tentacle:1:<groupe>`. Une app d'avant le lit comme la fin du nom
+//!   du groupe, qu'elle ne montre nulle part : elle reste invitée.
+//!
 //! Aucune HEURE n'y est écrite (deux appareils n'ont pas la même) : une
 //! invitation vaut tant que son groupe porteur existe ET que l'inviteur est
 //! encore dans le groupe visé (`inbox`) — c'est l'inviteur qui la retire.
@@ -24,6 +28,7 @@
 
 /// Le marqueur de la forme, et sa version (une forme nouvelle prendra `2`).
 const MARK: &str = "tentacle:1:";
+const TITLE: &str = "titre:";
 const HEAD: &str = "Invitation → ";
 const PART: &str = " | ";
 const NAMES: &str = ", ";
@@ -37,7 +42,12 @@ pub struct Invitation {
     pub group_name: String,
     /// Son identifiant (32 chiffres hexadécimaux, sans tiret).
     pub group_id: String,
+    /// Le titre qui attend dans ce groupe.
+    pub item_id: Option<String>,
 }
+
+/// La longueur d'un identifiant de Jellyfin, sans tiret.
+const ID_LEN: usize = 32;
 
 /// L'identifiant d'un groupe, réduit à ses chiffres (Jellyfin l'écrit avec ou sans tirets).
 pub fn bare_id(id: &str) -> String {
@@ -56,10 +66,12 @@ impl Invitation {
     /// Le nom à donner au groupe porteur.
     pub fn write(&self) -> String {
         let invitees: Vec<String> = self.invitees.iter().map(|name| plain(name)).collect();
+        let title = self.item_id.as_deref().map(bare_id).filter(|id| id.len() == ID_LEN);
         format!(
-            "{HEAD}{}{PART}{}{PART}{MARK}{}",
+            "{HEAD}{}{PART}{}{}{PART}{MARK}{}",
             invitees.join(NAMES),
             plain(&self.group_name),
+            title.map(|id| format!("{PART}{TITLE}{id}")).unwrap_or_default(),
             bare_id(&self.group_id)
         )
     }
@@ -69,7 +81,12 @@ impl Invitation {
     pub fn parse(name: &str) -> Option<Self> {
         let (rest, tail) = name.rsplit_once(PART)?;
         let group_id = tail.strip_prefix(MARK)?;
-        let (head, group_name) = rest.split_once(PART)?;
+        let (head, group) = rest.split_once(PART)?;
+        let titled = group
+            .rsplit_once(PART)
+            .and_then(|(group, title)| Some((group, title.strip_prefix(TITLE)?)))
+            .filter(|(_, id)| id.len() == ID_LEN && bare_id(id) == *id);
+        let (group_name, item_id) = titled.map_or((group, None), |(group, id)| (group, Some(id.to_owned())));
         let invitees: Vec<String> = head
             .strip_prefix(HEAD)?
             .split(NAMES)
@@ -77,13 +94,14 @@ impl Invitation {
             .filter(|name| !name.is_empty())
             .collect();
         // L'identifiant tel qu'écrit : 32 chiffres hexadécimaux, rien d'autre (une forme plus récente s'écarte).
-        if invitees.is_empty() || group_id.len() != 32 || bare_id(group_id) != group_id {
+        if invitees.is_empty() || group_id.len() != ID_LEN || bare_id(group_id) != group_id {
             return None;
         }
         Some(Self {
             invitees,
             group_name: group_name.trim().to_owned(),
             group_id: group_id.to_owned(),
+            item_id,
         })
     }
 
@@ -105,6 +123,32 @@ mod tests {
             invitees: invitees.iter().map(|name| (*name).to_owned()).collect(),
             group_name: "Groupe de Chloé".to_owned(),
             group_id: GROUP.to_owned(),
+            item_id: None,
+        }
+    }
+
+    #[test]
+    fn the_waiting_title_travels_and_an_app_of_before_still_reads_the_invitation() {
+        const FILM: &str = "00000000000000000000000000000808";
+        let titled = Invitation {
+            item_id: Some(FILM.to_owned()),
+            ..invitation(&["Alice"])
+        };
+        let written = titled.write();
+        assert_eq!(
+            written,
+            format!("Invitation → Alice | Groupe de Chloé | titre:{FILM} | tentacle:1:{GROUP}")
+        );
+        assert_eq!(Invitation::parse(&written), Some(titled));
+        // La lecture d'avant : l'identifiant en queue, les invités en tête.
+        let (rest, tail) = written.rsplit_once(PART).unwrap();
+        assert_eq!(tail.strip_prefix(MARK), Some(GROUP));
+        assert_eq!(rest.split_once(PART).unwrap().0, "Invitation → Alice");
+        // Un groupe qui s'appelle vraiment ainsi, ou un titre illisible : pas de titre.
+        for name in ["titre:court", "titre:"] {
+            let read =
+                Invitation::parse(&format!("Invitation → Alice | Groupe | {name} | tentacle:1:{GROUP}")).unwrap();
+            assert_eq!(read.item_id, None, "{name}");
         }
     }
 

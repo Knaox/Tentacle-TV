@@ -12,7 +12,7 @@ use crate::host::testing::{TEST_USER_ID, TestHost, json_response, path_and_query
 use crate::watch_together::messages::WtServerMessage;
 use crate::watch_together::presentation::WtAccess;
 
-fn room(epoch: f64, item: Option<&str>, members: &[&str]) -> Value {
+pub(super) fn room(epoch: f64, item: Option<&str>, members: &[&str]) -> Value {
     let members: Vec<Value> = members
         .iter()
         .map(|id| json!({ "userId": id, "username": format!("nom-{id}") }))
@@ -27,7 +27,7 @@ fn state(epoch: f64, item: Option<&str>, members: &[&str], cause: &str, origin: 
     )
 }
 
-fn allowed() -> WtServer {
+pub(super) fn allowed() -> WtServer {
     WtServer {
         running: true,
         access: Some(WtAccess::Full),
@@ -112,7 +112,7 @@ fn a_dissolved_room_empties_and_says_why() {
 }
 
 /// Un faux serveur Tentacle : le REST de Watch Together et une socket qui accepte le jeton.
-fn bench() -> (TestHost, Rc<RefCell<Vec<Value>>>) {
+pub(super) fn bench() -> (TestHost, Rc<RefCell<Vec<Value>>>) {
     let host = TestHost::with_server_session();
     host.sockets.serve(|text| {
         let message: Value = serde_json::from_str(text).unwrap_or(Value::Null);
@@ -145,7 +145,7 @@ fn bench() -> (TestHost, Rc<RefCell<Vec<Value>>>) {
     (host, events)
 }
 
-fn ask(host: &TestHost, kind: &str, fields: Value) -> Value {
+pub(super) fn ask(host: &TestHost, kind: &str, fields: Value) -> Value {
     let mut intent = fields.as_object().cloned().unwrap_or_default();
     intent.insert("domain".to_owned(), json!("watchTogether"));
     intent.insert("type".to_owned(), json!(kind));

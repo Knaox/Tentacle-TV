@@ -153,6 +153,9 @@ pub fn on_message(context: &CoreContext, socket: &Rc<dyn Socket>, text: &str) {
             done
         }),
         Some("SyncPlayGroupUpdate") => GroupUpdate::parse(data).and_then(|update| {
+            if let GroupUpdate::UserJoined { username } = &update {
+                super::invites::greet(context, username);
+            }
             witness::group_says(context, data, &update);
             read(&|adapter, now| adapter.on_group_update(&update, now))
         }),
@@ -182,7 +185,8 @@ pub fn on_message(context: &CoreContext, socket: &Rc<dyn Socket>, text: &str) {
 fn say_room(context: &CoreContext, room: Option<super::super::model::WtRoomState>, cause: &str, own: bool) {
     let self_id = context.session.user_id().unwrap_or_default();
     let previous = context.with_state(|direct: &mut WtDirect| std::mem::replace(&mut direct.said, room.clone()));
-    if room.as_ref().is_some_and(|room| room.item_id.is_some()) {
+    // Un titre est lancé : plus rien n'attend dans la salle.
+    if cause == "setItem" && room.as_ref().is_some_and(|room| room.item_id.is_some()) {
         context.with_state(|direct: &mut WtDirect| direct.program = None);
     }
     let effects = room

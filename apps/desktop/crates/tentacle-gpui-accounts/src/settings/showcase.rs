@@ -6,6 +6,7 @@ use tentacle_client::{
     WhatsNewAnswer, WhatsNewIntent, WhatsNewScenePoster,
 };
 use tentacle_gpui_kit::engine::Refused;
+use tentacle_gpui_kit::title_logo;
 
 /// Ce que l'écran montre au plus.
 const MOST: usize = 8;
@@ -14,7 +15,7 @@ const MOST: usize = 8;
 const IMAGES: CardImageSizes = CardImageSizes {
     poster_height: 450,
     banner_height: 400,
-    logo_height: 120,
+    logo_height: title_logo::FILE_HEIGHT,
     quality: Some(85),
 };
 
