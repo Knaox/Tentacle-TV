@@ -1,14 +1,12 @@
 //! LES MOTS de la scène : le titre géant, la ligne de faits, le résumé.
-use std::cell::Cell;
-use std::rc::Rc;
-
-use gpui::{AnyElement, App, Bounds, Div, ObjectFit, Pixels, SharedString, Size, Window, canvas, div, prelude::*, px};
+use gpui::{AnyElement, Bounds, Div, ObjectFit, Pixels, SharedString, Window, div, point, prelude::*, px, size};
 use tentacle_gpui_kit::cards::markers::star_ink;
 use tentacle_gpui_kit::components::{Tone, tag, title};
 use tentacle_gpui_kit::images::{ImageBox, Placeholder};
 use tentacle_gpui_kit::theme::{self, TitleSize, WEIGHT_650, WEIGHT_MEDIUM};
 use tentacle_gpui_kit::{Icon, bench, icon, t};
 
+use super::glow::glow;
 use super::layout::{LINE, Layout};
 use super::title::SceneTitle;
 
@@ -17,10 +15,12 @@ use super::title::SceneTitle;
 const LOGO: bool = false;
 const LOGO_SIZE: (f32, f32) = (440.0, 128.0);
 
-/// Du titre à la ligne de faits.
-pub const FACTS_GAP: f32 = 16.0;
+/// La hauteur de la ligne de faits.
+const FACTS: f32 = 24.0;
 /// Le résumé tient en 52 caractères de large.
 const OVERVIEW: f32 = 548.0;
+const OVERVIEW_SIZE: f32 = 16.5;
+const OVERVIEW_GAP: f32 = 12.0;
 
 /// Une note à une décimale, écrite comme la langue l'écrit (« 7,6 »).
 fn rating(note: f64) -> String {
@@ -35,7 +35,7 @@ fn rating(note: f64) -> String {
 fn facts(title: &SceneTitle) -> Div {
     let p = theme::palette();
     let mut line = div()
-        .h(px(24.0))
+        .h(px(FACTS))
         .flex()
         .items_center()
         .gap(px(14.0))
@@ -95,60 +95,80 @@ fn headline(scene: &SceneTitle, at: &Layout, width: Pixels) -> AnyElement {
         .into_any_element()
 }
 
-/// La place que prennent le titre, et les faits avec le résumé, relevée à la mise en place : l'ombre s'y cale.
-#[derive(Clone, Copy, Default)]
-pub struct Written {
-    pub title: Size<Pixels>,
-    pub reading: Size<Pixels>,
+/// Les lignes qui se lisent : les faits, et le résumé (trois au plus).
+pub const LINES: usize = 4;
+/// À peu près la largeur des faits.
+const FACTS_WIDTH: f32 = 360.0;
+
+fn overview(scene: &SceneTitle, at: &Layout) -> Option<String> {
+    let text = scene.card.item.overview.as_deref()?.trim();
+    (!text.is_empty() && at.overview_lines > 0).then(|| text.to_owned())
 }
 
-pub type Measure = Rc<Cell<Written>>;
-
-/// Relève la taille du bloc où il est posé (`relative()`).
-fn measure(measure: &Measure, keep: fn(&mut Written, Size<Pixels>)) -> impl IntoElement + use<> {
-    let measure = measure.clone();
-    let read = move |bounds: Bounds<Pixels>, _: &mut Window, _: &mut App| {
-        let mut written = measure.get();
-        keep(&mut written, bounds.size);
-        measure.set(written);
-    };
-    canvas(read, |_, (), _, _| {}).absolute().inset_0().size_full()
-}
-
-/// Le titre, ses faits, son résumé, dans `width`.
-pub fn words(scene: &SceneTitle, at: &Layout, width: Pixels, written: &Measure) -> Div {
-    let overview = scene
-        .card
-        .item
-        .overview
-        .clone()
-        .map(|text| text.trim().to_owned())
-        .filter(|text| !text.is_empty() && at.overview_lines > 0);
-    let overview = overview.map(|text| {
-        div()
-            .mt(px(12.0))
-            .max_w(px(OVERVIEW))
-            .text_size(px(16.5))
-            .line_height(px(LINE))
-            .text_color(theme::palette().text_secondary)
-            .line_clamp(at.overview_lines)
-            .text_ellipsis()
-            .child(text)
+/// Où sont ces lignes dans la scène, de haut en bas ; `left` : où commencent les mots.
+pub fn lines(scene: &SceneTitle, at: &Layout, left: Pixels, window: &Window) -> Vec<Bounds<Pixels>> {
+    let long = overview(scene, at).map_or(0.0, |text| {
+        let mut style = window.text_style();
+        style.font_family = theme::FONT_TEXT.into();
+        let run = style.to_run(text.len());
+        // D'un seul tenant : une ligne de texte ne porte pas de retour.
+        let text = SharedString::from(text.replace('\n', " "));
+        f32::from(
+            window
+                .text_system()
+                .shape_line(text, px(OVERVIEW_SIZE), &[run], None)
+                .width,
+        )
     });
-    let title = div()
-        .relative()
-        .child(headline(scene, at, width))
-        .child(measure(written, |written, size| written.title = size));
-    let reading = div()
-        .relative()
-        .mt(px(FACTS_GAP))
-        .child(facts(scene))
-        .children(overview)
-        .child(measure(written, |written, size| written.reading = size));
+    let count = ((long / OVERVIEW).ceil() as usize).min(at.overview_lines);
+    let gap = if count == 0 { 0.0 } else { OVERVIEW_GAP };
+    let top = at.buttons_top() - count as f32 * LINE - gap;
+    let line = |y: f32, width: f32, height: f32| Bounds::new(point(left, px(y)), size(px(width), px(height)));
+    let facts = line(top - FACTS, FACTS_WIDTH, FACTS);
+    let rest = (0..count).map(|index| {
+        let width = (long - OVERVIEW * index as f32).clamp(80.0, OVERVIEW);
+        line(top + gap + LINE * index as f32, width, LINE)
+    });
+    std::iter::once(facts).chain(rest).collect()
+}
+
+/// Le titre, ses faits, son résumé, dans `width` ; `lines` et `glows` : ses lignes, et leur lueur.
+pub fn words(scene: &SceneTitle, at: &Layout, width: Pixels, lines: &[Bounds<Pixels>], glows: &[f32]) -> Div {
+    let p = theme::palette();
+    let glow = |index: usize| glow(p.surface_0, glows.get(index).copied().unwrap_or(0.0));
+    let behind = lines.iter().enumerate().skip(1).filter_map(|(index, line)| {
+        let place = div().absolute().left_0().top(px(LINE * (index - 1) as f32));
+        Some(place.w(line.size.width).h(px(LINE)).child(glow(index)?))
+    });
+    let overview = overview(scene, at).map(|text| {
+        div()
+            .relative()
+            .mt(px(OVERVIEW_GAP))
+            .max_w(px(OVERVIEW))
+            .children(behind)
+            .child(
+                div()
+                    .relative()
+                    .text_size(px(OVERVIEW_SIZE))
+                    .line_height(px(LINE))
+                    .text_color(p.text_secondary)
+                    .line_clamp(at.overview_lines)
+                    .text_ellipsis()
+                    .child(text),
+            )
+    });
     div()
         .relative()
         .children(bench::probe("scene.words"))
-        // Sa largeur est celle de ses mots, pas celle de la colonne.
-        .child(div().flex().child(title))
-        .child(reading)
+        .child(headline(scene, at, width))
+        .child(
+            div().mt(px(16.0)).flex().child(
+                div()
+                    .relative()
+                    .min_w_0()
+                    .children(glow(0))
+                    .child(facts(scene).relative()),
+            ),
+        )
+        .children(overview)
 }

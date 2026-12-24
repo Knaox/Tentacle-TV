@@ -1,13 +1,17 @@
 //! LE DESSIN de la scène : le décor d'un bord à l'autre, et, calés au pied, les mots, les boutons, la bande.
 use std::time::Duration;
 
-use gpui::{Bounds, Context, IntoElement, MouseMoveEvent, Render, Window, canvas, div, point, prelude::*, px, size};
+use gpui::{
+    Bounds, Context, IntoElement, MouseMoveEvent, Pixels, Render, Size, Window, canvas, div, prelude::*, px, size,
+};
+use tentacle_gpui_kit::cards::Tween;
 use tentacle_gpui_kit::motion::billboard::timing::fade;
 use tentacle_gpui_kit::theme::{self, Scope, TitleSize, film, scoped};
 use tentacle_gpui_kit::{bench, device, page, rail};
 
+use super::glow::{Inks, needed};
 use super::layout::layout;
-use super::shade::Words;
+use super::veils::edge;
 use super::{Scene, words};
 
 /// L'entrée des mots d'un titre : ils montent de 14 points en paraissant.
@@ -15,10 +19,33 @@ const ENTRY: Duration = Duration::from_millis(460);
 const RISE: f32 = 14.0;
 /// La largeur des mots (`.scene > .in`).
 const WORDS: f32 = 900.0;
-/// Celle de ce qui se LIT : les faits, le résumé.
-const READING: f32 = 560.0;
 
 impl Scene {
+    /// L'opacité de la lueur derrière chaque ligne ; rien sur presque toutes les images.
+    fn glows(
+        &mut self,
+        lines: &[Bounds<Pixels>],
+        scene: Size<Pixels>,
+        window: &mut Window,
+        cx: &Context<Self>,
+    ) -> [f32; words::LINES] {
+        let p = theme::palette();
+        if let Some(lights) = self.decor.read(cx).lights() {
+            let inks = Inks {
+                page: p.surface_0,
+                edge: edge(p.surface_0),
+                text: p.text_secondary,
+            };
+            for (glow, line) in self.glows.iter_mut().zip(lines) {
+                glow.go(needed(lights, scene, *line, inks), ENTRY, theme::ease_out());
+            }
+        }
+        if self.glows.iter().any(Tween::is_running) {
+            window.request_animation_frame();
+        }
+        std::array::from_fn(|index| self.glows[index].value(theme::ease_out()))
+    }
+
     /// L'avancée de l'entrée des mots ; posés d'emblée à la première ouverture.
     fn entry(&self, window: &mut Window) -> f32 {
         let Some(since) = self.since.filter(|_| !device::reduced_motion()) else {
@@ -38,7 +65,12 @@ impl Render for Scene {
             return div().into_any_element();
         };
         let art = title.backdrop.clone().or_else(|| title.card.poster_url.clone());
-        film::show(art.as_deref(), cx);
+        match &art {
+            Some(url) => film::show(Some(url), cx),
+            // Ni décor ni affiche : ni l'image ni les couleurs du titre d'avant.
+            None if page::speaks() => film::clear(cx),
+            None => {}
+        }
         let (left, right) = (
             page::bleed() + rail::GUTTER_LEFT,
             page::bleed_right() + rail::GUTTER_RIGHT,
@@ -49,25 +81,15 @@ impl Render for Scene {
         self.height = px(at.height);
         let full = size(page::bleed() + page::width(window) + page::bleed_right(), px(at.height));
         self.decor.update(cx, |decor, cx| {
-            // Du bas vers le haut, comme ils sont posés : le résumé et les faits, puis le titre.
-            let written = self.written.get();
-            let reading = px(at.buttons_top()) - written.reading.height;
-            let above = reading - px(words::FACTS_GAP) - written.title.height;
-            let words = Words {
-                title: Bounds::new(point(left, above), written.title),
-                reading: Bounds::new(
-                    point(left, reading),
-                    size(px(content.min(READING)), written.reading.height),
-                ),
+            decor.place(full, left, cx);
+            let aspect = if title.backdrop.is_some() {
+                16.0 / 9.0
+            } else {
+                2.0 / 3.0
             };
-            decor.place(full, words, cx);
-            if let Some(url) = &art {
-                let aspect = if title.backdrop.is_some() {
-                    16.0 / 9.0
-                } else {
-                    2.0 / 3.0
-                };
-                decor.show(url, aspect, cx);
+            match &art {
+                Some(url) => decor.show(url, aspect, cx),
+                None => decor.show_nothing(cx),
             }
         });
         // Loin au-dessus de l'écran : sa place seule, ses couleurs restent.
@@ -89,12 +111,14 @@ impl Render for Scene {
         );
         // Sombre dans les deux schémas : en clair, l'image garde sa vivacité, et la scène s'arrête net sur la page.
         let picture = scoped(Scope::Dark, || {
+            let lines = words::lines(&title, &at, left, window);
+            let glows = self.glows(&lines, full, window, cx);
             let words = div()
                 .relative()
                 .top(px(RISE * (1.0 - entry)))
                 .opacity(entry)
                 .max_w(px(WORDS))
-                .child(words::words(&title, &at, px(content.min(WORDS)), &self.written))
+                .child(words::words(&title, &at, px(content.min(WORDS)), &lines, &glows))
                 .child(self.buttons(&title, window, cx));
             let column = div()
                 .absolute()
