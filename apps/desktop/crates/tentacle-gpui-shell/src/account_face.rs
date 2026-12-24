@@ -88,12 +88,11 @@ pub fn face(name: &str, size: Pixels, look: Look) -> Div {
     round.child(initial(name)).children(picture)
 }
 
-/// L'en-tête (`AccountHeader`, `ProfileMenuHeader`) : le rond de 56 (au survol, le voile et
-/// l'appareil photo, quand la photo peut changer), le nom, et la ligne dessous (« Changer la photo de
-/// profil » ; en séance d'un profil, « Profil invité » / « Profil de la famille »).
-pub fn header(name: &str, look: Look, caption: String, change_photo: Option<crate::account_menu::Click>) -> Div {
+/// L'en-tête : le visage de 56 — un clic le change, un crayon le dit au survol —, le nom, et le rang de
+/// qui est là (administrateur, profil invité, profil de la famille), quand il y en a un.
+pub fn header(name: &str, look: Look, rank: Option<String>, change_photo: Option<crate::account_menu::Click>) -> Div {
     let p = theme::palette();
-    let veil = div()
+    let pencil = div()
         .absolute()
         .inset_0()
         .flex()
@@ -103,7 +102,7 @@ pub fn header(name: &str, look: Look, caption: String, change_photo: Option<crat
         .bg(hex_alpha(0, 0.55))
         .opacity(0.0)
         .group_hover("nav-account-photo", |style| style.opacity(1.0))
-        .child(icon(Icon::Camera, px(16.0), hex(0xFFFFFF)));
+        .child(icon(Icon::PencilSimple, px(20.0), hex(0xFFFFFF)));
     let photo = face(name, px(56.0), look)
         .font_family(theme::FONT_DISPLAY)
         .text_size(px(20.0))
@@ -111,24 +110,30 @@ pub fn header(name: &str, look: Look, caption: String, change_photo: Option<crat
         .group("nav-account-photo")
         .relative()
         .child(place("nav-account-photo"))
-        // La bulle du bouton (`title` d'`AccountHeader`, H-6) : ce que le clic fait.
         .when_some(change_photo, |photo, change| {
             photo
                 .cursor_pointer()
-                .child(veil)
+                .child(pencil)
                 .tooltip(tentacle_gpui_kit::components::tip(tentacle_gpui_kit::i18n::tr(
                     "profile:changePhoto",
                 )))
                 .on_click(change)
         });
     let shown = if name.is_empty() { "—" } else { name };
+    let rank = rank.map(|rank| {
+        div()
+            .mt(px(2.0))
+            .text_size(px(14.0))
+            .line_height(px(19.0))
+            .text_color(p.text_tertiary)
+            .child(rank)
+    });
     div()
         .flex()
         .items_center()
         .gap(px(14.0))
         .px(px(24.0))
-        .pt(px(22.0))
-        .pb(px(14.0))
+        .pt(px(20.0))
         .child(photo)
         .child(
             div()
@@ -139,14 +144,7 @@ pub fn header(name: &str, look: Look, caption: String, change_photo: Option<crat
                         .max_width(px(NAME))
                         .color(p.text_primary),
                 )
-                .child(
-                    div()
-                        .mt(px(3.0))
-                        .text_size(px(14.0))
-                        .line_height(px(19.0))
-                        .text_color(p.text_tertiary)
-                        .child(caption),
-                ),
+                .children(rank),
         )
 }
 

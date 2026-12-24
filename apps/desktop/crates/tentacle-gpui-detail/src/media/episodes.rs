@@ -133,7 +133,7 @@ pub fn row(
             .child(t!("mueDetail:episodeLeft", count = minutes))
     });
     let state = if kept.is_some() {
-        Some(tag(i18n::tr("cards:status.onDevice"), Tone::Success))
+        Some(tag(i18n::tr("mue:kept.copy"), Tone::Success))
     } else {
         in_flight.then(|| tag(i18n::tr("downloads:statusDownloading"), Tone::Neutral))
     };

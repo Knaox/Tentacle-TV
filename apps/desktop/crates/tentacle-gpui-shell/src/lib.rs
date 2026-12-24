@@ -9,6 +9,7 @@
 mod account_face;
 mod account_faces;
 mod account_menu;
+mod account_menu_entries;
 mod account_menu_rows;
 mod account_sign_out;
 mod admin_message;
