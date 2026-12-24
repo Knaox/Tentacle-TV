@@ -134,16 +134,6 @@ pub fn moving() -> bool {
     STATE.with_borrow(|state| state.passage.is_some())
 }
 
-/// Vers quelle peau la page est en route, et où elle en est (parts du temps du passage) ; `None` : au repos.
-pub(crate) fn heading() -> Option<(Skin, f32)> {
-    STATE.with_borrow(|state| {
-        let passage = state.passage?;
-        let gone = passage.start.map_or(Duration::ZERO, |start| start.elapsed());
-        let t = gone.as_secs_f32() / passage.length.as_secs_f32().max(0.001);
-        Some((passage.to.page.skin, t.min(1.0)))
-    })
-}
-
 /// Les couleurs suivent-elles un curseur qu'on tire ? Les lumières du fond aussi, alors, sans fondu.
 pub(crate) fn by_hand() -> bool {
     STATE.with_borrow(|state| state.by_hand)

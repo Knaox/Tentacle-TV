@@ -26,8 +26,10 @@ impl Thumbs {
     }
 
     /// Un clic l'a choisie : son décor sortira d'elle.
-    pub fn choose(&mut self, id: &str) {
-        self.chosen = Some(id.to_owned());
+    ///
+    /// Éteint (Damien, 24/12 : « un peu too much » à chaque clic) : le décor passe en simple fondu.
+    pub fn choose(&mut self, _id: &str) {
+        self.chosen = None;
     }
 
     /// D'où sort le décor de `id`, une fois : `None` si rien ne vient de le choisir.

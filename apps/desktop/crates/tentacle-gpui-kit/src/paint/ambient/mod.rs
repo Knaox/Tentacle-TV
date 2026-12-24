@@ -6,11 +6,8 @@
 //! suit la palette image par image ; les lumières, elles, se FONDENT de l'ancien jeu au nouveau : rien
 //! ne clignote et rien ne se recalcule en route. Au repos : un rectangle texturé, aucune image de plus.
 //!
-//! Un changement de couleurs se répand depuis l'endroit touché : `wave.rs`.
-//!
 //! La COQUILLE les peint, sous le bandeau et la colonne compris ; une page ne peint pas de fond.
 mod field;
-mod wave;
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -26,7 +23,6 @@ use crate::theme::{self, live};
 
 use field::{FINE, ROUGH};
 pub use field::{Light, Lights, color_at};
-pub use wave::{front, touched};
 
 /// Ce que la page affichée a derrière elle.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -120,7 +116,6 @@ fn compute(lights: Lights, cx: &App) -> Task<Option<Arc<RenderImage>>> {
 /// Avance les lumières jusqu'à cette image : demande la texture qui manque, fond l'ancienne dans la
 /// nouvelle, redemande une image tant que ça bouge. À appeler UNE fois par rendu de la racine.
 pub fn advance(window: &mut Window, cx: &mut App) {
-    wave::advance(window, cx);
     if backdrop(cx) == Backdrop::Plain {
         return;
     }
@@ -276,7 +271,6 @@ pub fn layer(backdrop: Backdrop, cx: &App) -> Option<AnyElement> {
         div()
             .absolute()
             .inset_0()
-            .children(wave::ground())
             .child(layers)
             .into_any_element(),
     )
