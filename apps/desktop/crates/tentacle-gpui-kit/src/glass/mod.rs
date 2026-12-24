@@ -27,7 +27,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use gpui::Rgba;
 
-pub use appear::{Appearing, leaves};
+pub use appear::{APPEARS, Appearing, leaves};
 pub use registry::{note_frame, spec_of};
 pub use sentinel::{SENTINEL_END, SENTINEL_HABIT, SENTINEL_HUE, SENTINEL_ID_SCALE, SENTINEL_START};
 pub use surface::{GlassSurface, surface};
@@ -76,6 +76,9 @@ pub struct GlassSpec {
     /// Sa matière est peinte SOUS lui (`GlassSurface::plate`) : son style est celui qu'il dit, son ton
     /// celui du thème — ni mesuré, ni corrigé.
     pub plated: bool,
+    /// La couleur de cette matière, telle qu'elle vient d'être peinte : la page ne la peint plus dès que la
+    /// surface est partie, la coquille la garde sous le verre le temps qu'ils s'éteignent ensemble.
+    pub backing: Option<Rgba>,
 }
 
 impl GlassSpec {
@@ -90,6 +93,7 @@ impl GlassSpec {
             off: false,
             frosted: false,
             plated: false,
+            backing: None,
         }
     }
 

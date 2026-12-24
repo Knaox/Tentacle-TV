@@ -9,14 +9,15 @@
 use gpui::Window;
 use objc2::rc::Retained;
 use objc2::runtime::{AnyClass, AnyObject};
-use objc2::{ClassType, MainThreadOnly, Message, define_class, msg_send};
+use objc2::{ClassType, MainThreadOnly, define_class, msg_send};
 use objc2_app_kit::{NSResponder, NSView, NSWindowOrderingMode};
 use objc2_core_foundation::{CGPoint, CGRect, CGSize};
 use objc2_foundation::{NSObject, NSPoint, NSString};
-use objc2_quartz_core::CAMetalLayer;
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
+mod overlay;
 mod probe;
+pub use overlay::Overlay;
 use probe::bench_reassert;
 pub use probe::{probing, send_behind};
 
@@ -119,6 +120,8 @@ pub struct Region {
     inner: Option<Retained<NSView>>,
     glass: Option<Retained<NSView>>,
     look: Option<Look>,
+    /// Sa matière, pendant qu'il s'en va.
+    plate: Option<Retained<NSView>>,
 }
 
 impl Drop for Region {
@@ -128,6 +131,41 @@ impl Drop for Region {
 }
 
 impl Region {
+    /// Il s'en va : sa matière, que la page ne peint plus, se pose sous lui, et tout s'éteindra d'un seul
+    /// tenant (`fade`). `NSBox` : la seule vue du système qui peint une couleur aux coins ronds.
+    pub fn part(&mut self, backing: Option<[f64; 4]>) {
+        let (Some(look), Some(color)) = (self.look, backing) else {
+            return;
+        };
+        let Some(plate) = alloc_view(c"NSBox") else { return };
+        // SAFETY : propriétés publiques de NSBox : dessinée par nous (`NSBoxCustom`, 4), sans titre ni trait.
+        unsafe {
+            let _: () = msg_send![&*plate, setBoxType: 4usize];
+            let _: () = msg_send![&*plate, setTitlePosition: 0usize];
+            let _: () = msg_send![&*plate, setBorderWidth: 0.0f64];
+            let _: () = msg_send![&*plate, setCornerRadius: look.radius];
+            let _: () = msg_send![&*plate, setFillColor: tint_color(Some(color))];
+        }
+        plate.setFrame(look.glass);
+        self.clip
+            .addSubview_positioned_relativeTo(&plate, NSWindowOrderingMode::Below, Some(&self.container));
+        self.plate = Some(plate);
+    }
+
+    /// Ce qui en reste, de 1 à 0.
+    pub fn fade(&self, seen: f64) {
+        let opacity = self.look.map_or(1.0, |look| look.opacity);
+        self.container.setAlphaValue(opacity * seen);
+        if let Some(plate) = &self.plate {
+            plate.setAlphaValue(opacity * seen);
+        }
+    }
+
+    /// Ce qu'on en voyait à la dernière image.
+    pub fn opacity(&self) -> f64 {
+        self.look.map_or(0.0, |look| look.opacity)
+    }
+
     pub fn new(blur: bool) -> Option<Self> {
         let clip = pass_through()?;
         clip.setWantsLayer(true);
@@ -143,6 +181,7 @@ impl Region {
                 inner: None,
                 glass: None,
                 look: None,
+                plate: None,
             });
         }
         let container = alloc_view(c"NSGlassEffectContainerView")?;
@@ -160,6 +199,7 @@ impl Region {
             inner: Some(inner),
             glass: Some(glass),
             look: None,
+            plate: None,
         })
     }
 
@@ -252,45 +292,6 @@ unsafe fn set_appearance(view: &NSView, dark: bool) {
         unsafe {
             let appearance: *mut AnyObject = msg_send![cls, appearanceNamed: &*name];
             let _: () = msg_send![view, setAppearance: appearance];
-        }
-    }
-}
-
-/// La vue qui porte une couche Metal « dessus » (le contenu des verres d'un niveau).
-pub struct Overlay {
-    pub view: Retained<NSView>,
-    layer: Retained<CAMetalLayer>,
-}
-
-impl Drop for Overlay {
-    fn drop(&mut self) {
-        self.view.removeFromSuperview();
-    }
-}
-
-impl Overlay {
-    pub fn new(layer: &CAMetalLayer) -> Option<Self> {
-        let view = pass_through()?;
-        let layer = layer.retain();
-        // Vue HÔTE d'une couche : la couche d'abord, puis `wantsLayer`.
-        view.setLayer(Some(&layer));
-        view.setWantsLayer(true);
-        Some(Self { view, layer })
-    }
-
-    pub fn holds(&self, layer: &CAMetalLayer) -> bool {
-        core::ptr::eq(&*self.layer, layer)
-    }
-
-    /// Pose la vue à la place de son contenu ; `None` : rien à montrer, elle se cache.
-    pub fn fit(&self, frame: Option<CGRect>) {
-        if self.view.isHidden() != frame.is_none() {
-            self.view.setHidden(frame.is_none());
-        }
-        if let Some(frame) = frame
-            && self.view.frame() != frame
-        {
-            self.view.setFrame(frame);
         }
     }
 }

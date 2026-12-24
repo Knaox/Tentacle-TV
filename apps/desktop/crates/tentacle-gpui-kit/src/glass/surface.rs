@@ -245,7 +245,8 @@ impl Element for GlassElement {
             appearing,
         }));
         if let Some(under) = self.under {
-            under.paint_under(bounds, radius, own.opacity, window, cx);
+            spec.backing = under.paint_under(bounds, radius, own.opacity, window, cx);
+            registry::note(glass, spec);
         }
         sentinel::paint(window, Mark::Start, glass, bounds, radius, opacity, appearing);
         style.paint(bounds, window, cx, |_, _| {});

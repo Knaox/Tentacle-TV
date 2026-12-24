@@ -12,6 +12,9 @@ use super::{sync, with_host};
 /// Trois trames à 120 Hz : la page a eu le temps d'arriver.
 pub const LINGER: Duration = Duration::from_millis(26);
 
+/// Entre deux passages : une trame à 120 Hz, ce qui part en fondu le fait sans marche.
+const TICK: Duration = Duration::from_millis(8);
+
 thread_local! {
     static ARMED: Cell<bool> = const { Cell::new(false) };
 }
@@ -21,7 +24,7 @@ pub(super) fn sweep_later() {
     if ARMED.replace(true) {
         return;
     }
-    let when = DispatchTime::NOW.time(LINGER.as_nanos() as i64);
+    let when = DispatchTime::NOW.time(TICK.as_nanos() as i64);
     if DispatchQueue::main().after(when, sweep).is_err() {
         ARMED.set(false);
     }

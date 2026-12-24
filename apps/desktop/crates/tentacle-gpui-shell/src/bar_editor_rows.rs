@@ -6,6 +6,7 @@ use gpui::{
 };
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, tip};
 use tentacle_gpui_kit::icons::{Icon, icon};
+use tentacle_gpui_kit::motion::mix_rgba;
 use tentacle_gpui_kit::{bench, i18n, t, theme};
 
 use crate::bar_editor::{Editor, Entry};
@@ -105,6 +106,15 @@ fn pin(entry: &Entry, nav: &WeakEntity<Column>) -> Button {
         })
 }
 
+/// L'ombre des menus, à la mesure de ce que la ligne est soulevée.
+fn shadow(lift: f32) -> Vec<gpui::BoxShadow> {
+    let mut shadow = theme::shadow_dropdown();
+    for layer in &mut shadow {
+        layer.color.a *= lift;
+    }
+    shadow
+}
+
 /// Une ligne, à sa hauteur de l'image. `column` : l'ordre où elle est, si elle y est.
 pub(crate) fn row(
     entry: &Entry,
@@ -176,11 +186,13 @@ pub(crate) fn row(
         .items_center()
         .gap(px(4.0))
         .rounded(theme::RADIUS_LG)
-        .map(|row| match (inside, lift > 0.0) {
-            // Tenue, elle passe au-dessus des autres : opaque, et son ombre avec elle.
-            (true, true) => row.bg(p.surface_3).shadow(theme::shadow_dropdown()),
-            (true, false) => row.bg(p.surface_2),
-            _ => row.hover(move |style| style.bg(p.fill_subtle)),
+        .map(|row| {
+            if !inside {
+                return row.hover(move |style| style.bg(p.fill_subtle));
+            }
+            // Tenue, elle passe au-dessus des autres ; sa teinte et son ombre montent et redescendent avec elle.
+            let row = row.bg(mix_rgba(p.surface_2, p.surface_3, lift));
+            row.when(lift > 0.0, |row| row.shadow(shadow(lift)))
         })
         .when(held, |row| row.occlude())
         .child(body)
