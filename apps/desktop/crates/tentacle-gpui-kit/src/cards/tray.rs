@@ -246,28 +246,23 @@ pub(super) fn capsule(s: Scale, buttons: Vec<Stateful<Div>>) -> Div {
         .children(buttons)
 }
 
-/// Le plateau d'un titre HORS bibliothèque (`ExternalHoverOverlay`) : « Demander » seul, au ton de
-/// marque, dans les mots de l'extension (`label`).
-pub fn request_tray(
-    id: &str,
-    s: Scale,
-    size: TraySize,
-    label: String,
-    click: Click,
-    window: &mut Window,
-    cx: &mut App,
-) -> Div {
-    let tone = Tone {
-        rest: Some(on_media_accent()),
-        hover: on_media_accent(),
-        ink: on_accent_ink(),
-        hover_ink: on_accent_ink(),
-    };
-    let look = Look {
-        glyph: Icon::PlusBold,
-        tone,
-        label,
-    };
-    let id = SharedString::from(format!("{id}.request"));
-    capsule(s, vec![tray_button(id, (s, size), look, click, window, cx)])
+/// Le plateau se resserre sur une affiche étroite, sans jamais déborder ; jamais sous 24 points par rond. PUR.
+pub(super) fn tray_scale(width: f32, count: usize) -> f32 {
+    let count = count.max(1) as f32;
+    let wanted = count * TraySize::Sm.button() + (count - 1.0) * TRAY_GAP;
+    ((width - 12.0) / wanted).clamp(24.0 / 28.0, 1.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_narrow_poster_tightens_its_tray() {
+        assert_eq!(tray_scale(178.0, 4), 1.0);
+        // Cinq ronds sur l'affiche d'une petite fenêtre.
+        let tight = tray_scale(150.0, 5);
+        assert!(tight < 1.0 && tight >= 24.0 / 28.0);
+        assert_eq!(tray_scale(80.0, 9), 24.0 / 28.0);
+    }
 }

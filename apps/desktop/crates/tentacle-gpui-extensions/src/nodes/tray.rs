@@ -13,7 +13,6 @@ use gpui::{AnyElement, BoxShadow, Context, Div, Rgba, div, point, prelude::*, px
 use tentacle_client::{ViewAction, ViewActionTone, ViewDo, ViewGridItem, ViewTitleAct};
 use tentacle_gpui_kit::cards::clip::CardClip;
 use tentacle_gpui_kit::cards::hover::hover_veil;
-use tentacle_gpui_kit::cards::preview::controls;
 use tentacle_gpui_kit::components::tip;
 use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{Icon, icon};
@@ -56,12 +55,19 @@ fn pressed_look(action: &ViewAction, glyph: Icon) -> Option<(Icon, Tone)> {
             ..
         }
     );
-    let full = match glyph {
+    Some((
+        pressed_glyph(glyph),
+        Tone::On(if liked { p.brand_accent } else { p.on_media_primary }),
+    ))
+}
+
+/// Le glyphe PLEIN d'une bascule allumée.
+pub(super) fn pressed_glyph(glyph: Icon) -> Icon {
+    match glyph {
         Icon::BookmarkSimple => Icon::BookmarkSimpleFill,
         Icon::Heart => Icon::HeartFill,
         other => other,
-    };
-    Some((full, Tone::On(if liked { p.brand_accent } else { p.on_media_primary })))
+    }
 }
 
 /// Le geste « noter » d'une case : le titre visé.
@@ -261,34 +267,15 @@ impl Pane {
         if let Some(title) = rate_title(item) {
             let title = title.to_owned();
             let stars = self.card_stars(scope, &title, cx);
-            group = group.child(
-                div()
-                    .flex()
-                    .justify_center()
-                    .child(zoned(stars, scope, controls::STARS)),
-            );
+            group = group.child(div().flex().justify_center().child(stars));
         }
         if let Some(capsule) = self.capsule(scope, item, live, cx) {
-            group = group.child(
-                div()
-                    .flex()
-                    .justify_center()
-                    .child(zoned(capsule, scope, controls::TRAY)),
-            );
+            group = group.child(div().flex().justify_center().child(capsule));
         }
         clip.above(px(band))
             .child(hover_veil(clip, band > 0.0).opacity(motion.veil()))
             .child(group)
     }
-}
-
-/// Une commande du plateau et sa zone, relevée au dessin : le pointeur qui s'y tient ne lance pas
-/// l'aperçu de la case (H-3, la règle de toutes les cartes : `controls` du kit).
-fn zoned(control: impl IntoElement, scope: &str, slot: usize) -> Div {
-    div()
-        .relative()
-        .child(control)
-        .child(controls::control_zone(scope, slot))
 }
 
 #[cfg(test)]

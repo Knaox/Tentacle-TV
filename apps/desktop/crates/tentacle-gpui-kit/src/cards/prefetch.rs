@@ -17,7 +17,7 @@ use crate::arrival;
 impl TitleCard {
     /// Son clic ouvre-t-il la fiche (une affiche), ou lance-t-il la lecture (une vignette) ?
     fn opens_details(&self) -> bool {
-        self.shape != CardShape::Landscape || self.detail_click
+        self.outside.is_none() && (self.shape != CardShape::Landscape || self.detail_click)
     }
 
     /// À l'appui : le clic ouvrira la fiche, elle part tout de suite.

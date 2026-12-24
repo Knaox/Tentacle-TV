@@ -49,6 +49,16 @@ pub fn watched_since(start: Instant, cx: &mut App) -> bool {
         || gates.read(cx).wanted_since(start)
 }
 
+/// La carte ouverte de l'app, s'il y en a une : sa clé, et la largeur qu'elle a ouverte. Une piste qui dessine des
+/// cartes sans les tenir (un emplacement) s'en sert pour la montrer entière.
+pub fn opened(cx: &App) -> Option<(String, f32)> {
+    let turn = cx.try_global::<Handle>()?.0.read(cx);
+    let card = turn.open.as_ref()?.upgrade()?;
+    let card = card.read(cx);
+    card.is_open()
+        .then(|| (card.key().to_owned(), f32::from(card.open_width())))
+}
+
 fn is(slot: &Option<WeakEntity<TitleCard>>, id: EntityId) -> bool {
     slot.as_ref().is_some_and(|card| card.entity_id() == id)
 }

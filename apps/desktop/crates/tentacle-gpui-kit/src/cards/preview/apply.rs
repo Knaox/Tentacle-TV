@@ -1,6 +1,5 @@
-//! La carte de BIBLIOTHÈQUE comme hôte de l'aperçu (`host.rs`) : son sujet (le titre, épisode
-//! compris), la demande de son flux (ou la réponse gardée), son bandeau et la place de sa
-//! mini-carte. Ce qu'un pas applique est commun à tout hôte (`video.rs`).
+//! La carte comme hôte de l'aperçu (`host.rs`) : son sujet (un titre Jellyfin, épisode compris, ou une clé TMDB), la
+//! demande de son flux (ou la réponse gardée), la place où il se joue. Ce qu'un pas applique : `video.rs`.
 use gpui::{Bounds, Context, Pixels};
 use tentacle_client::{PreviewPlacement, TrailerPreviewOutcome};
 
@@ -14,7 +13,7 @@ use crate::{engine, i18n};
 impl TitleCard {
     /// Le titre dont la carte montre la bande-annonce : le sien, épisode compris (`subject.rs`).
     fn preview_item_id(&self) -> String {
-        super::subject::of_card(&self.model).unwrap_or_default()
+        self.aims_at().unwrap_or_default()
     }
 
     /// Le flux demandé au moteur — ou la réponse gardée tant qu'elle vaut —, rendu au pilote.
@@ -31,15 +30,18 @@ impl TitleCard {
         let client = engine::client(cx);
         let lang = i18n::current_lang().code().to_owned();
         let shared = self.shared.downgrade();
+        let outside = self.outside_title();
         cx.spawn(async move |_, cx| {
-            let outcome =
-                ask::stream(&client, item_id.clone(), &lang, retries)
-                    .await
-                    .unwrap_or(TrailerPreviewOutcome::Missing {
-                        reason: tentacle_client::PreviewMissReason::NoTrailer,
-                        retry_in_ms: None,
-                        ttl_ms: 0.0,
-                    });
+            // Hors bibliothèque, le serveur cherche par la clé TMDB du titre.
+            let found = match outside {
+                Some(title) => ask::title_stream(&client, title.tmdb_id, title.media_type, &lang, retries).await,
+                None => ask::stream(&client, item_id.clone(), &lang, retries).await,
+            };
+            let outcome = found.unwrap_or(TrailerPreviewOutcome::Missing {
+                reason: tentacle_client::PreviewMissReason::NoTrailer,
+                retry_in_ms: None,
+                ttl_ms: 0.0,
+            });
             let ttl = match &outcome {
                 TrailerPreviewOutcome::Found { ttl_ms, .. } | TrailerPreviewOutcome::Missing { ttl_ms, .. } => *ttl_ms,
             };
@@ -52,63 +54,46 @@ impl TitleCard {
         .detach();
     }
 
-    /// La place de la bande-annonce (à chaque cycle : la carte a pu défiler), et ses faits (une fois par
-    /// carte) demandés au moteur — seulement au-dessus d'une grille : dans une rangée, le volet les a dits.
+    /// La place de la bande-annonce (à chaque cycle : la carte a pu défiler).
     fn prepare_mini(&mut self, cx: &mut Context<Self>) {
-        let item_id = self.model.item.id.clone();
         let in_place = self.plays_in_place(cx);
         let (width, height) = self.scene_size(cx);
-        let (anchor, page) = (self.anchor.get(), self.page_area);
-        let Some(drive) = self.preview.as_mut() else {
-            return;
-        };
-        if let Some(anchor) = anchor {
-            drive.placement = Some(placed(anchor, page, (width, height), in_place));
+        if let Some(anchor) = self.anchor.get() {
+            let placement = self.placed(anchor, (width, height), in_place);
+            let Some(drive) = self.preview.as_mut() else {
+                return;
+            };
+            drive.placement = Some(placement);
             self.placed_anchor = Some(anchor);
             // Le flux a pu arriver AVANT la place (réponse préparée) : la vidéo attendait.
             super::video::mount_if_due(self, cx);
         }
-        let asked = self
-            .preview
-            .as_mut()
-            .map(|drive| std::mem::replace(&mut drive.asked_panel, true));
-        if in_place || asked != Some(false) {
-            return;
-        }
-        let client = engine::client(cx);
-        cx.spawn(async move |card, cx| {
-            let panel = ask::panel(&client, item_id).await;
-            let _ = card.update(cx, |card, cx| {
-                if let Some(drive) = card.preview.as_mut() {
-                    drive.panel = panel;
-                    cx.notify();
-                }
-            });
-        })
-        .detach();
     }
-}
 
-/// La place de la bande-annonce : sur sa carte, ou posée au-dessus d'une grille. PUR.
-pub(super) fn placed(
-    anchor: Bounds<Pixels>,
-    page: Bounds<Pixels>,
-    (width, height): (f32, f32),
-    in_place: bool,
-) -> PreviewPlacement {
-    let flat = |b: Bounds<Pixels>| [b.origin.x, b.origin.y, b.size.width, b.size.height].map(f32::from);
-    let (left, top) = if in_place {
-        (f32::from(anchor.origin.x), f32::from(anchor.origin.y))
-    } else {
-        geometry::floating_place(flat(anchor), flat(page), (width, height))
-    };
-    PreviewPlacement {
-        left: left.into(),
-        top: top.into(),
-        width: width.into(),
-        height: height.into(),
-        video_height: height.into(),
-        ..PreviewPlacement::default()
+    /// La place de la bande-annonce : sur sa carte, ou posée au-dessus de sa grille.
+    fn placed(&self, anchor: Bounds<Pixels>, (width, height): (f32, f32), in_place: bool) -> PreviewPlacement {
+        let flat = |b: Bounds<Pixels>| [b.origin.x, b.origin.y, b.size.width, b.size.height].map(f32::from);
+        let (left, top) = if in_place {
+            (f32::from(anchor.origin.x), f32::from(anchor.origin.y))
+        } else {
+            // Une barre accrochée borne la page ; au-dessous de la carte, elle ne compte pas.
+            let bar = self.ceiling.as_ref().and_then(|bar| bar.get());
+            let bar = bar.filter(|bottom| *bottom < f32::from(anchor.bottom()));
+            geometry::floating_place(
+                flat(anchor),
+                flat(self.page_area),
+                (width, height),
+                (self.grid_gap, bar),
+            )
+        };
+        PreviewPlacement {
+            left: left.into(),
+            top: top.into(),
+            width: width.into(),
+            height: height.into(),
+            video_height: height.into(),
+            ..PreviewPlacement::default()
+        }
     }
 }
 

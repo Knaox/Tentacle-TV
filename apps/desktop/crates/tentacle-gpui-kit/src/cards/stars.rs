@@ -5,7 +5,7 @@ use gpui::{App, ClickEvent, Div, Rgba, SharedString, Stateful, Window, div, prel
 
 use super::frame::Scale;
 use super::markers::STAR;
-use super::tip;
+use crate::components::tip;
 use crate::theme;
 use crate::{Icon, i18n, icon};
 
@@ -71,7 +71,7 @@ pub fn stars_in(
                 .bottom_0()
                 .w(px(side / 2.0))
                 .cursor_pointer()
-                .tooltip(tip::text(label))
+                .tooltip(tip(label))
                 .on_hover(on_hover(score))
                 .on_click(move |event, window, cx| {
                     cx.stop_propagation();

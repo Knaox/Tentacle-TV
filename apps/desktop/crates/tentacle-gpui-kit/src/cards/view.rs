@@ -6,14 +6,12 @@ use gpui::{
     prelude::*, px, size,
 };
 
-use super::caption::{card_title, grid_caption, landscape_caption, row_caption, search_caption};
-use super::card::{CardCaption, TitleCard};
+use super::card::TitleCard;
 use super::frame::{FrameSpec, card_frame};
 use super::open::flap;
 use super::tray::{Click, TrayAction};
-use crate::components::{self, TitleSize};
 use crate::ribbon::{Ribbon, RibbonLook};
-use crate::theme::{self, Scope, WEIGHT_650, WEIGHT_SEMIBOLD, extract};
+use crate::theme::{self, Scope, extract};
 use crate::{bench, comeback};
 
 impl TitleCard {
@@ -35,16 +33,24 @@ impl TitleCard {
     }
 
     /// Une affiche de grille, ou une vignette : l'image, ses marqueurs, son plateau au survol.
-    fn plain_face(&self, rest: Size<Pixels>, window: &mut Window, cx: &mut Context<Self>) -> Div {
+    fn plain_face(&mut self, rest: Size<Pixels>, window: &mut Window, cx: &mut Context<Self>) -> Div {
         let lift = self.lift.value(theme::ease_out());
         let reveal = self.reveal.value(theme::ease_out());
         if self.lift.is_running() || self.reveal.is_running() {
             window.request_animation_frame();
         }
-        let mut layers = self.picture(rest, Self::picture_corners(0.0), lift);
+        let mut layers = self.picture(rest, Self::picture_corners(0.0), lift, window, cx);
+        layers.extend(self.dressed(rest, window, cx));
         // Au survol les marqueurs cèdent la place : une information à la fois sur la carte visée.
         layers.extend(self.marks(1.0 - reveal));
-        layers.extend(self.hover_layers(reveal, window, cx));
+        // Une vignette : la vidéo remplit son image, sous son plateau qui ne bouge pas.
+        if self.landscape() {
+            layers.extend(self.video_layer(window, cx));
+        }
+        layers.extend(self.hover_layers(reveal, true, window, cx));
+        if self.landscape() {
+            layers.extend(self.sound_layer(f32::from(rest.width), cx));
+        }
         // Une vignette ne se lève pas : son image grandit dans son cadre (`.wide`).
         let hover = if self.landscape() { 0.0 } else { lift };
         card_frame(
@@ -58,7 +64,7 @@ impl TitleCard {
     }
 
     /// Une affiche qui s'ouvre : elle ne bouge pas, son volet se découvre à sa droite.
-    fn open_face(&self, rest: Size<Pixels>, window: &mut Window, cx: &mut Context<Self>) -> Div {
+    fn open_face(&mut self, rest: Size<Pixels>, window: &mut Window, cx: &mut Context<Self>) -> Div {
         let open = self.open.value(theme::ease_out());
         if self.open.is_running() {
             window.request_animation_frame();
@@ -70,7 +76,8 @@ impl TitleCard {
             .left_0()
             .w(rest.width)
             .h(rest.height)
-            .children(self.picture(rest, Self::picture_corners(open), 0.0))
+            .children(self.picture(rest, Self::picture_corners(open), 0.0, window, cx))
+            .children(self.dressed(rest, window, cx))
             .children(self.marks(1.0));
         let face = div()
             .absolute()
@@ -80,11 +87,18 @@ impl TitleCard {
             .h(whole.height)
             .rounded(theme::RADIUS_LG)
             .when(open > 0.0, |face| face.bg(flap::ground()));
+        // L'image devient la vidéo ; elle remplit la carte, et le volet reste écrit dessus, au même endroit.
+        let playing = self.playing(cx);
+        let video = self.video_layer(window, cx);
+        let veil = video
+            .is_some()
+            .then(|| flap::veil(f32::from(rest.width), whole, playing));
+        let sound = self.sound_layer(f32::from(rest.width), cx);
         // Le volet n'existe que pour la carte ouverte (ou qui se referme).
         let flap = (open > 0.001).then(|| {
             let width = f32::from(self.open_width() - rest.width);
             let parts = self.flap_parts(width, window, cx);
-            let flap = flap::flap(&self.model, (width, f32::from(rest.height)), parts, window);
+            let flap = flap::flap(&self.model, (width, f32::from(rest.height)), parts, playing, window);
             div()
                 .absolute()
                 .top_0()
@@ -95,58 +109,11 @@ impl TitleCard {
                 .opacity(flap::reveal(open))
                 .child(flap)
         });
-        face.children(flap).child(image)
-    }
-
-    /// La légende, sous l'image.
-    fn caption_words(&self) -> Div {
-        let p = theme::palette();
-        let (title, words): (_, Vec<String>) = if self.landscape() {
-            (
-                card_title(&self.model),
-                landscape_caption(&self.model).into_iter().collect(),
-            )
-        } else {
-            let words = match self.caption {
-                CardCaption::Row => row_caption(&self.model).into_iter().collect(),
-                CardCaption::Grid | CardCaption::Grand => grid_caption(&self.model),
-                CardCaption::Search => vec![search_caption(&self.model)],
-            };
-            (card_title(&self.model), words)
-        };
-        let (points, weight) = if self.landscape() {
-            (15.0, WEIGHT_650)
-        } else {
-            (14.0, WEIGHT_SEMIBOLD)
-        };
-        let grand = !self.landscape() && self.caption == CardCaption::Grand;
-        let name = if grand {
-            // `clamp(26px, 2.7vw, 40px)`.
-            let points = (self.window_width * 0.027).clamp(26.0, 40.0);
-            let name = components::title(title, TitleSize::D2)
-                .points(px(points))
-                .max_width(self.width)
-                .lines(2);
-            div().pt(px(6.0)).pb(px(4.0)).text_color(p.text_primary).child(name)
-        } else {
-            div()
-                .text_size(px(points))
-                .line_height(px(20.0))
-                .font_weight(weight)
-                .text_color(p.text_primary)
-                .truncate()
-                .child(title)
-        };
-        div().w(self.width).child(name).children((!words.is_empty()).then(|| {
-            div()
-                .flex()
-                .items_center()
-                .gap(px(8.0))
-                .text_size(px(13.0))
-                .line_height(px(20.0))
-                .text_color(p.text_tertiary)
-                .children(words.into_iter().map(|text| div().truncate().child(text)))
-        }))
+        face.child(image)
+            .children(video)
+            .children(veil)
+            .children(flap)
+            .children(sound)
     }
 
     /// Le ruban d'une vignette, sous son image : la part vue, ou le film entier.
@@ -181,21 +148,19 @@ impl TitleCard {
         } else {
             rest
         };
-        // La bande-annonce : dans la carte, ou au-dessus de la grille (la carte reste dessous).
-        let in_place = self.plays_in_place(cx);
-        let mini = self.mini_state();
-        let cover = mini
-            .filter(|_| in_place)
-            .and_then(|state| self.cover_layer(state, whole, window, cx));
-        let floating = mini
-            .filter(|_| !in_place)
-            .and_then(|state| self.mini_layer(state, rest, window, cx));
+        // La bande-annonce passe sous les gestes de la carte ; au-dessus d'une grille, elle couvre des colonnes
+        // entières et porte les mêmes gestes, à la même place.
+        let floating = (!self.plays_in_place(cx) && self.playing(cx) > 0.001).then(|| {
+            let reveal = self.reveal.value(theme::ease_out());
+            let controls = self.hover_layers(reveal, false, window, cx);
+            self.floating_layer(rest, controls, window, cx)
+        });
+        let floating = floating.flatten();
         if floating.is_none() {
             self.mini_gone(window, cx);
         }
         self.watch_hidden(cx);
         self.relocate_pointer(window, cx);
-        let still = self.still_layer(window, cx);
         let context_menu = self.context_menu_layer(cx);
         let face = if opens {
             self.open_face(rest, window, cx)
@@ -205,7 +170,7 @@ impl TitleCard {
         // Le cadre dit sa place dans la fenêtre : la bande-annonce s'y ancre, et un titre peint à l'écran
         // se fait préparer par le serveur (`preview::warm`).
         let anchor = self.anchor.clone();
-        let subject = super::preview::subject::of_card(&self.model);
+        let subject = self.aims_at();
         let probe = gpui::canvas(
             move |bounds, window, cx| {
                 anchor.set(Some(bounds));
@@ -225,23 +190,16 @@ impl TitleCard {
             let place = div().absolute().top_0().left_0().w(rest.width).h(rest.height);
             place.child(halo).into_any_element()
         });
-        let layers: Vec<AnyElement> = [
-            Some(probe.into_any_element()),
-            Some(face.into_any_element()),
-            cover,
-            halo,
-        ]
-        .into_iter()
-        .flatten()
-        .chain([still, floating, context_menu].into_iter().flatten())
-        .collect();
+        let layers = [Some(probe.into_any_element()), Some(face.into_any_element()), halo];
+        let layers = layers.into_iter().chain([floating, context_menu]).flatten();
+        let layers: Vec<AnyElement> = layers.collect();
         self.listen(div().id(SharedString::from(format!("card-{key}"))), cx)
             .relative()
             .children(bench::probe(format!("card.{key}")))
             .child(self.laid_probe())
             .w(whole.width)
             .flex_none()
-            .cursor_pointer()
+            .when(self.leads_somewhere(), |card| card.cursor_pointer())
             // La place de l'image (posée en absolu par-dessus), puis l'écart de la légende — en
             // REMBOURRAGE : une marge du premier enfant fusionnerait avec celle d'un parent bloc.
             .pt(rest.height + px(10.0))
@@ -249,7 +207,7 @@ impl TitleCard {
                 div()
                     .w(rest.width)
                     .children(self.under_ribbon())
-                    .child(self.caption_words()),
+                    .child(self.caption_words(window, cx)),
             )
             .children(layers)
     }

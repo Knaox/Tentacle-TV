@@ -7,8 +7,8 @@ use std::time::{Duration, Instant};
 
 use gpui::{AnyWindowHandle, AsyncApp, Context, Subscription, Task, WeakEntity};
 use tentacle_client::{
-    Client, PreviewEvent, PreviewPanel, PreviewPhase, PreviewPlacement, PreviewState, PreviewStep, PreviewTiming,
-    RelayHeader, RelayStream, TrailerPreviewOutcome,
+    Client, PreviewEvent, PreviewPhase, PreviewPlacement, PreviewState, PreviewStep, PreviewTiming, RelayHeader,
+    RelayStream, TrailerPreviewOutcome,
 };
 
 use super::ask;
@@ -33,8 +33,6 @@ pub enum Msg {
     /// Une échéance de la machine (le numéro de la minuterie qui l'a armée).
     Tick(u64),
     Video(VideoEvent),
-    /// L'image fixe de la mini-carte est décodée (`StillReady`).
-    Still,
 }
 
 /// Ce que l'aperçu d'une carte retient d'un pas à l'autre.
@@ -45,7 +43,6 @@ pub struct PreviewDrive {
     /// Le dernier pas de la machine (monté, montré, en lecture).
     pub step: Option<PreviewStep>,
     pub placement: Option<PreviewPlacement>,
-    pub panel: Option<PreviewPanel>,
     pub ticket: Option<VideoTicket>,
     /// L'instant de la première image de la vidéo montée (son fondu part de là).
     pub video_since: Option<Instant>,
@@ -56,11 +53,8 @@ pub struct PreviewDrive {
     pub(super) loaded: Option<f64>,
     /// Sa vidéo a été rendue pendant ce cycle : ce qui se préparait encore ne s'ouvre pas.
     pub(super) given_back: bool,
-    pub(super) asked_panel: bool,
     /// La vidéo est tenue en pause, prête mais pas encore montrée.
     pub(super) held: bool,
-    /// Le cycle pour lequel l'image fixe a été dite décodée (une fois par cycle).
-    pub(super) still_sent: Option<f64>,
     /// Les temps du dernier pas (le montage différé de la vidéo s'en sert).
     pub(super) timing: Option<PreviewTiming>,
     pub(super) timer: u64,
@@ -96,7 +90,6 @@ impl PreviewDrive {
             state: PreviewState::default(),
             step: None,
             placement: None,
-            panel: None,
             ticket: None,
             video_since: None,
             // Le réglage de l'appareil (`sound.rs`) ; un banc est toujours muet.
@@ -105,10 +98,8 @@ impl PreviewDrive {
             fetched: None,
             loaded: None,
             given_back: false,
-            asked_panel: false,
             timing: None,
             held: false,
-            still_sent: None,
             timer: 0,
             window: None,
             _guards: guards,
@@ -162,7 +153,6 @@ fn event_of(drive: &mut PreviewDrive, msg: Msg, at: f64) -> Option<PreviewEvent>
         Msg::Tick(timer) if timer == drive.timer => PreviewEvent::Tick { at },
         Msg::Tick(_) => return None,
         Msg::Video(VideoEvent::Loaded) => PreviewEvent::VideoFragment { at },
-        Msg::Still => PreviewEvent::StillReady { at },
         Msg::Video(VideoEvent::FirstFrame) => {
             drive.video_since = Some(Instant::now());
             PreviewEvent::VideoReady { at }

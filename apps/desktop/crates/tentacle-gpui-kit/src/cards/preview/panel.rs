@@ -2,8 +2,8 @@
 //! en transition, clic qui n'est pas celui de la carte.
 use gpui::{App, Rgba, SharedString, Stateful, Window, div, prelude::*, px};
 
-use crate::cards::tip;
 use crate::cards::tray::Click;
+use crate::components::tip;
 use crate::theme;
 use crate::{Icon, icon};
 
@@ -62,7 +62,7 @@ pub fn button(
         .when_some(face, |button, face| button.bg(face))
         .on_hover(move |hovered, window, cx| track(hovered, window, cx))
         .cursor_pointer()
-        .tooltip(tip::text(label))
+        .tooltip(tip(label))
         .on_click(move |event, window, cx| {
             cx.stop_propagation();
             on_click(event, window, cx);

@@ -1,15 +1,12 @@
-//! UN VOLET ABSENT de la saga d'une fiche (`SagaColumn` › `ExternalResultCard`) — la page est à la
-//! fiche, le dessin est ici : fourni par l'emplacement `SAGA_ABSENT_SLOT` du kit (`view_slot`), sans
-//! que l'une dépende de l'autre. La carte des titres hors bibliothèque, variante affiche : son
-//! état et son offre lus à l'extension (`store`), « Demander » si elle déclare `titles`, le clic
-//! vers la page du titre chez elle.
-use gpui::{App, SharedString};
+//! UN VOLET ABSENT de la saga d'une fiche — la page est à la fiche, le dessin est ici : fourni par l'emplacement
+//! `SAGA_ABSENT_SLOT` du kit (`view_slot`), sans que l'une dépende de l'autre. C'est la carte des titres hors
+//! bibliothèque (`card.rs`) : elle s'ouvre dans la rangée de la saga comme celles de la bibliothèque.
+use gpui::{App, IntoElement, SharedString};
 use tentacle_client::{ExternalCardVariant, ExternalSearchItem, title_key, title_media_type};
 use tentacle_gpui_kit::view_slot;
 
-use super::card::{ExternalCard, external_card};
-use super::preview::{PreviewArgs, with_preview};
-use super::{request, store};
+use super::card::{AbsentTitle, absent_card};
+use super::store;
 
 /// L'emplacement : ce que la saga d'une fiche demande (`tentacle-gpui-detail`).
 pub const SAGA_ABSENT_SLOT: &str = "sagaAbsentCard";
@@ -25,46 +22,23 @@ pub fn install(cx: &mut App) {
         if let Some(key) = &key {
             store::want([key.clone()], cx);
         }
-        let state = key.as_deref().and_then(|key| store::state(key, cx)).cloned();
-        let offer = state.as_ref().and_then(|state| state.request.clone());
-        let click = key
-            .as_deref()
-            .zip(offer.clone())
-            .map(|(key, offer)| request::store_click(key, offer));
-        let id = SharedString::from(format!("detail-saga.absent.{}", item.id));
-        let card = ExternalCard {
-            id: id.clone(),
-            title: &item.title,
-            subtitle: item.subtitle.as_deref(),
-            image_url: item.image_url.as_deref(),
-            href: Some(&item.href),
-            badge: state
-                .as_ref()
-                .and_then(|state| state.badge.as_ref())
-                .or(item.badge.as_ref()),
-            request: offer.as_ref().zip(click),
-            key: key.as_deref(),
-            variant: ExternalCardVariant::Poster,
-            rating: None,
-            dismiss: None,
-            width: *width,
-        };
-        let card = external_card(card, window, cx);
-        // L'aperçu de la bande-annonce, par l'identité TMDB du volet.
-        let Some(key) = key else {
-            return Some(card);
-        };
-        let args = PreviewArgs {
-            id: &id,
-            key: &key,
+        let title = AbsentTitle {
+            // La même clé que celle que la saga cherche parmi les cartes ouvertes (`cards::open::turn::opened`).
+            id: SharedString::from(format!("detail-saga.absent.{}", item.id)),
             name: &item.title,
-            still: item.image_url.clone(),
-            year: item.year.map(|year| format!("{year:.0}")),
-            width: *width,
-            href: item.href.clone(),
-            offer,
+            series: false,
+            year: item.year,
+            subtitle: item.subtitle.as_deref(),
+            poster: item.image_url.as_deref(),
+            vote: None,
+            key: key.as_deref(),
+            href: Some(&item.href),
+            badge: item.badge.as_ref(),
+            variant: ExternalCardVariant::Poster,
             dismiss: None,
+            width: *width,
+            in_rail: true,
         };
-        Some(with_preview(card, args, cx))
+        Some(absent_card(title, window, cx).into_any_element())
     });
 }

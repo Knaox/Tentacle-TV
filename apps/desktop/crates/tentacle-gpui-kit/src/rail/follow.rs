@@ -3,7 +3,7 @@
 //! (`geometry::reveal`).
 use std::time::Instant;
 
-use gpui::{ScrollHandle, Window, point, px};
+use gpui::{Pixels, ScrollHandle, Window, point, px};
 
 use super::{GUTTER_LEFT, GUTTER_RIGHT};
 use crate::cards::open::OPENING;
@@ -24,10 +24,32 @@ pub struct Follower {
 }
 
 impl Follower {
+    /// La même, dans une piste dont les marges ne sont pas celles d'une rangée de l'accueil.
+    pub fn step_between(
+        &mut self,
+        (lead, trail): (Pixels, Pixels),
+        (scroll, opened): (&ScrollHandle, Option<(usize, f32)>),
+        stride: f32,
+        window: &mut Window,
+    ) -> bool {
+        self.advance((f32::from(lead), f32::from(trail)), scroll, opened, stride, window)
+    }
+
     /// À chaque rendu de la rangée. `opened` : le rang de la carte ouverte et sa largeur ouverte ; `stride` :
     /// d'une carte à la suivante. Rend vrai quand la piste se met à suivre (tout autre glissement s'arrête).
     pub fn step(
         &mut self,
+        scroll: &ScrollHandle,
+        opened: Option<(usize, f32)>,
+        stride: f32,
+        window: &mut Window,
+    ) -> bool {
+        self.step_between((GUTTER_LEFT, GUTTER_RIGHT), (scroll, opened), stride, window)
+    }
+
+    fn advance(
+        &mut self,
+        (lead, trail): (f32, f32),
         scroll: &ScrollHandle,
         opened: Option<(usize, f32)>,
         stride: f32,
@@ -44,8 +66,8 @@ impl Follower {
                 let track = Track {
                     width: f32::from(bounds.size.width),
                     offset: from,
-                    lead: f32::from(GUTTER_LEFT),
-                    trail: f32::from(GUTTER_RIGHT),
+                    lead,
+                    trail,
                     stride,
                 };
                 let to = reveal(track, index, open, (pointer > 0.0).then_some(pointer));

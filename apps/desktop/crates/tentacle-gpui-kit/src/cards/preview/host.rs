@@ -1,8 +1,6 @@
-//! L'HÔTE d'un aperçu — ce qui porte la machine : la carte de bibliothèque (`TitleCard`) ou la
-//! session d'une case d'extension (`external`). Le pilote (`drive.rs`) et ce qu'un pas applique
-//! (`video.rs`) ne connaissent que ce contrat : UNE machine, UNE mini-carte, UN lecteur pour
-//! toutes les cartes de l'app. Seuls changent le sujet (un titre Jellyfin, une clé TMDB), la
-//! demande de son flux et ce que la mini-carte porte.
+//! L'HÔTE d'un aperçu — ce qui porte la machine : la carte (`TitleCard`), que son titre soit dans la bibliothèque
+//! ou non. Le pilote (`drive.rs`) et ce qu'un pas applique (`video.rs`) ne connaissent que ce contrat : UNE machine,
+//! UN lecteur. Seuls changent le sujet (un titre Jellyfin, une clé TMDB) et la demande de son flux (`apply.rs`).
 use gpui::Context;
 
 use super::drive::PreviewDrive;

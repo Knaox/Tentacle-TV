@@ -21,6 +21,18 @@ impl TitleCard {
         self
     }
 
+    /// L'écart entre deux colonnes de sa grille (`ROW_GAP` d'office) : sa bande-annonce couvre des colonnes entières.
+    pub fn grid_gap(mut self, gap: f32) -> Self {
+        self.grid_gap = gap;
+        self
+    }
+
+    /// Une barre accrochée au-dessus de sa grille : son bas, relevé par la page (points de la fenêtre).
+    pub fn under(mut self, bar: Option<std::rc::Rc<std::cell::Cell<Option<f32>>>>) -> Self {
+        self.ceiling = bar;
+        self
+    }
+
     pub fn caption(mut self, caption: CardCaption) -> Self {
         self.caption = caption;
         self

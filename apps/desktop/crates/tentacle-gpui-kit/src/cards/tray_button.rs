@@ -3,8 +3,8 @@
 use gpui::{App, Div, Rgba, SharedString, Stateful, Window, div, prelude::*};
 
 use super::frame::Scale;
-use super::tip;
 use super::tray::{Click, TraySize};
+use crate::components::tip;
 use crate::theme;
 use crate::{Icon, icon};
 
@@ -60,7 +60,7 @@ pub(super) fn tray_button(
         .cursor_pointer()
         .bg(crate::motion::mix_rgba(rest, tone.hover, level))
         .on_hover(move |hovered, window, cx| track(hovered, window, cx))
-        .tooltip(tip::text(label))
+        .tooltip(tip(label))
         .on_click(move |event, window, cx| {
             // Le clic d'un bouton n'est pas celui de la carte.
             cx.stop_propagation();

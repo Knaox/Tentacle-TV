@@ -120,6 +120,11 @@ pub struct TitleCard {
     pub(super) laid: super::away::Laid,
     /// Le menu du clic droit, ouvert (`context_menu.rs`).
     pub(super) context_menu: Option<super::context_menu::ContextMenu>,
+    /// Un titre hors bibliothèque : ce que son hôte en dit, et la main qui reçoit ses gestes (`outside`).
+    pub(super) outside: Option<super::outside::Outside>,
+    /// Dans une grille : l'écart entre deux colonnes, et le bas d'une barre accrochée de la page.
+    pub(super) grid_gap: f32,
+    pub(super) ceiling: Option<Rc<Cell<Option<f32>>>>,
 }
 
 fn states_of(model: &CardModel) -> [bool; 3] {
@@ -178,6 +183,9 @@ impl TitleCard {
             meta_asked: false,
             laid: Default::default(),
             context_menu: None,
+            outside: None,
+            grid_gap: super::sizes::ROW_GAP,
+            ceiling: None,
         }
     }
 
@@ -237,6 +245,9 @@ impl TitleCard {
 
     /// Le survol que le moteur donne à cette carte ; `None` tant qu'il n'a pas répondu.
     pub(super) fn overlay(&self, cx: &Context<Self>) -> Option<CardOverlay> {
+        if self.outside.is_some() {
+            return None;
+        }
         let surface = match self.shape {
             _ if self.reco => OverlaySurface::Reco,
             _ if self.detail_click => OverlaySurface::Poster,

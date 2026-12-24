@@ -7,7 +7,7 @@ use super::card::TitleCard;
 use super::frame::Scale;
 use super::shared::rating_identity;
 use super::stars::{HoverHalf, Pick, hover_stars};
-use super::tray::{TRAY_GAP, TrayAction, TraySize, TrayTitle, action_tray};
+use super::tray::{TrayAction, TraySize, TrayTitle, action_tray, tray_scale};
 
 impl TitleCard {
     /// Le groupe du bas du survol : les étoiles (si le moteur offre la note), puis le plateau.
@@ -73,12 +73,13 @@ impl TitleCard {
         group
     }
 
-    /// Le plateau se resserre sur une affiche étroite, sans jamais déborder ; jamais sous 24 points par rond.
+    /// Le plateau se resserre sur une affiche étroite (`tray_scale`).
     fn tray_scale(&self, overlay: &CardOverlay) -> f32 {
         let play = usize::from(overlay.play_in_tray && overlay.play.is_some());
-        let count = (play + overlay.toggles.len() + overlay.extras.len()).max(1) as f32;
-        let wanted = count * TraySize::Sm.button() + (count - 1.0) * TRAY_GAP;
-        ((f32::from(self.width) - 12.0) / wanted).clamp(24.0 / 28.0, 1.0)
+        tray_scale(
+            f32::from(self.width),
+            play + overlay.toggles.len() + overlay.extras.len(),
+        )
     }
 
     /// Le survol et le clic d'un cran d'étoile.

@@ -1,12 +1,10 @@
 //! UNE RANGÉE « POUR VOUS » SUR L'ACCUEIL — `HomeRecoRow` : les mêmes cartes que la page « Pour vous »
-//! (`RecoCard`) : un titre de la bibliothèque est la CARTE DU KIT, variante `reco` (elle s'ouvre comme les autres : volet,
-//! étoiles, « Ne plus me proposer »), un titre absent la carte des titres absents ; tant que la carte
-//! du kit n'est pas là, l'affiche simple tient sa place. Un titre écarté sort tout de suite, le
-//! moteur le dit au serveur et la page se relit.
+//! (`reco::cells`), présentes ou absentes de la bibliothèque : elles s'ouvrent, jouent leur bande-annonce, offrent
+//! « Ne plus me proposer ». Un titre écarté sort tout de suite, le moteur le dit au serveur et la page se relit.
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use gpui::{AnyElement, Context, Entity, IntoElement, ScrollHandle, SharedString, Window, div, prelude::*, px};
+use gpui::{AnyElement, Context, Entity, ScrollHandle, SharedString, Window, div, prelude::*, px};
 use tentacle_client::{DiscoveryIntent, DiscoveryRecoIntent, RecoFeedbackAction, RecoRowView};
 use tentacle_gpui_kit::cards::sizes::ROW_GAP;
 use tentacle_gpui_kit::cards::{CardCaption, CardDismissed, CardShape, TitleCard};
@@ -37,35 +35,8 @@ impl HomeRow {
         });
         let width = rail::card_width(CardShape::Poster, self.size, window);
         let stride = width + ROW_GAP;
-        let mut opened = None;
-        let mut cards: Vec<AnyElement> = Vec::new();
-        for card in row
-            .items
-            .iter()
-            .filter(|card| !self.shelf.dismissed.contains(&card.key))
-        {
-            let reason = crate::reco::reason_line(card).map(|line| div().w(px(width)).child(line));
-            let entity = card.jellyfin_item_id.as_ref().and_then(|id| self.shelf.known.get(id));
-            let cell = match (entity, card.jellyfin_item_id.is_some()) {
-                (Some(entity), _) => {
-                    let (open, wide) = entity.update(cx, |title, cx| {
-                        title.set_width(px(width), cx);
-                        (title.is_open(), f32::from(title.open_width()))
-                    });
-                    if open {
-                        opened = Some((cards.len(), wide));
-                    }
-                    entity.clone().into_any_element()
-                }
-                // Sa carte arrive : l'affiche seule tient la place.
-                (None, true) => crate::reco::reco_card(&row.key, card, width).into_any_element(),
-                (None, false) => {
-                    let tile = crate::reco::absent_card(&row.key, card, width, Some(&dismiss), window, cx);
-                    div().w(px(width)).child(tile).into_any_element()
-                }
-            };
-            cards.push(div().flex_none().child(cell).children(reason).into_any_element());
-        }
+        let (known, dismissed) = (&self.shelf.known, self.shelf.dismissed.as_slice());
+        let (cards, opened) = crate::reco::cells(row, width, known, dismissed, &dismiss, window, cx);
         self.shelf.follow.step(&self.shelf.scroll, opened, stride, window);
         let track = div()
             .id(SharedString::from(format!("reco-track-{}", row.key)))

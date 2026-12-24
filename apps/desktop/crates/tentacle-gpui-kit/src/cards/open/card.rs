@@ -2,7 +2,7 @@
 use gpui::{Context, Entity, Pixels, Window, div, prelude::*, px};
 
 use super::flap::{FlapParts, PAD};
-use super::gestures::{About, Dress, row};
+use super::gestures::{About, row};
 use super::{OPENING, geometry, setting, turn};
 use crate::cards::shared::{self, OverlaySurface, rating_identity};
 use crate::cards::stars::stars_in;
@@ -24,7 +24,7 @@ impl TitleCard {
             return;
         }
         let leaving = crate::route::current(cx).path != self.born_path;
-        let covered = crate::components::modal::is_open(cx) || self.context_menu_open();
+        let covered = crate::components::modal::is_open(cx);
         let present = crate::front::present(cx);
         let wants = present && self.hovered && self.opens(cx) && !leaving && !covered && !self.dismissed;
         if wants == self.wants_open {
@@ -62,6 +62,9 @@ impl TitleCard {
 
     /// Ce que son volet porte : son titre, ses étoiles, ses puces, ses gestes, dans `width` points.
     pub(crate) fn flap_parts(&self, width: f32, window: &mut Window, cx: &mut Context<Self>) -> FlapParts {
+        if let Some(parts) = self.outside_flap(width, window, cx) {
+            return parts;
+        }
         let identity = rating_identity(&self.model);
         let rateable = identity.is_some() && shared::feature_available(cx, "library.personalRating");
         let surface = if self.reco {
@@ -86,7 +89,7 @@ impl TitleCard {
                 TrayAction::Request | TrayAction::Details => None,
                 _ => Some(Self::click(&entity, action)),
             };
-            row((&id, Dress::Flap), (overlay, about), width - PAD * 2.0, on, window, cx)
+            row(&id, (overlay, about), width - PAD * 2.0, on, window, cx)
         });
         let stars = overlay.as_ref().filter(|overlay| overlay.rate).map(|_| {
             let p = theme::palette();
@@ -109,6 +112,7 @@ impl TitleCard {
             .map(|pill| pill.text.clone());
         FlapParts {
             name,
+            facts: None,
             stars,
             chips: quality.chain(languages).collect(),
             gestures: div().relative().children(gestures).child(self.control_zone(1)),

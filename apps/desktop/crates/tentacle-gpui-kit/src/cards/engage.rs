@@ -84,16 +84,12 @@ impl TitleCard {
                 .is_none_or(|settings| settings.enabled);
         // Une fenêtre posée sur la page (palette, feuille, menu) : la carte n'est plus sous le
         // pointeur — la référence la quitte (Chromium rejoue le survol), l'aperçu s'arrête.
-        let covered = crate::components::modal::is_open(cx) || self.context_menu_open();
-        let wanted = present
-            && self.hovered
-            && enabled
-            && !leaving
-            && !covered
-            && !self.dismissed
-            && !self.on_control
-            && !self.off_image;
-        let engaged = gates::engaged(wanted, drive.visible(), self.engaged, quiet, moving);
+        let covered = crate::components::modal::is_open(cx);
+        let wanted = present && self.hovered && enabled && !leaving && !covered && !self.dismissed;
+        // Un bouton, les étoiles, la légende, le menu : rien ne COMMENCE sous eux ; une bande-annonce qui joue y
+        // continue, on vient justement cliquer. Seule la sortie de la carte l'arrête.
+        let elsewhere = self.on_control || self.off_image || self.context_menu_open();
+        let engaged = gates::engaged(wanted, drive.visible(), self.engaged, quiet, moving || elsewhere);
         if engaged == self.engaged {
             return;
         }
