@@ -2,11 +2,12 @@
 //! cliqué s'allume DANS L'IMAGE du clic (avant la réponse), sa vue vient du cache si elle y est.
 //! Survoler un onglet un instant PRÉCHARGE sa vue : le clic qui suit n'attend rien.
 //!
-//! Trois habits : `tabs` — la barre soulignée d'une page (le hub) ; `segmented` et `pills` — `choice.rs`.
+//! Trois habits : `tabs` — les grands onglets d'une page, dans la police des titres ; accrochés au défilement, ils se
+//! serrent en un segmenté sur leur plaque — ; `segmented` et `pills` — `choice.rs`.
 use std::collections::BTreeMap;
 use std::time::Duration;
 
-use gpui::{Context, Div, canvas, div, linear_color_stop, linear_gradient, prelude::*, px};
+use gpui::{Context, Div, Pixels, Stateful, canvas, div, prelude::*, px};
 use tentacle_client::{ViewFieldKind, ViewNode, ViewTab, ViewTabsStyle};
 use tentacle_gpui_kit::theme::{self, WEIGHT_BOLD, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{bench, icon};
@@ -18,6 +19,8 @@ use crate::warm;
 
 /// Le survol tenu avant de précharger (un balayage de la barre ne demande rien).
 const WARM_AFTER: Duration = Duration::from_millis(90);
+/// Le corps d'un onglet de page.
+const TAB: Pixels = px(25.0);
 
 impl Pane {
     /// L'adresse de la vue dans l'état où cette clé vaudrait `value`.
@@ -66,94 +69,106 @@ impl Pane {
             ViewTabsStyle::Pills => return self.pills_bar(key, param, tabs, current.as_deref(), cx),
             ViewTabsStyle::Tabs => {}
         }
-        let p = theme::palette();
-        // La barre de la référence (`HubHeader.tsx`) : des onglets de 48, `gap-1`, le filet du bas.
         let mut bar = div()
             .w_full()
             .flex()
-            .items_end()
-            .gap(px(4.0))
-            .border_b_1()
-            .border_color(p.border_subtle);
+            .flex_wrap()
+            .items_center()
+            .gap_x(px(26.0))
+            .gap_y(px(6.0));
         for (index, tab) in tabs.iter().enumerate() {
             let on = current.as_deref() == Some(tab.value.as_str());
-            let (click_param, click_value) = (param.to_owned(), tab.value.clone());
-            let (hover_param, hover_value) = (param.to_owned(), tab.value.clone());
-            // `px-4 gap-2 text-sm font-semibold` ; l'icône de 18, à la couleur de marque si l'onglet est le courant.
-            let glyph = tab
-                .icon
-                .as_deref()
-                .and_then(look::glyph)
-                .map(|glyph| icon(glyph, px(18.0), if on { p.brand_light } else { p.text_tertiary }));
-            // La pastille : `h-5 min-w-[20px] rounded-full bg-brand-soft px-1.5 text-[11px] font-bold text-brand-light`.
-            let badge = tab.badge.as_ref().map(|badge| {
-                if let Some(dot) = super::choice::tab_mark(badge) {
-                    return dot;
-                }
-                div()
-                    .h(px(20.0))
-                    .min_w(px(20.0))
-                    .px(px(6.0))
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .rounded(theme::RADIUS_PILL)
-                    .bg(p.brand_soft)
-                    .text_color(p.brand_light)
-                    .text_size(px(11.0))
-                    .font_weight(WEIGHT_BOLD)
-                    .child(badge.label.clone())
-            });
-            let mut item = div()
-                .id(look::id(key, &format!("tab-{index}")))
-                .relative()
-                .min_h(px(48.0))
-                .px(px(16.0))
-                .flex()
-                .items_center()
-                .gap(px(8.0))
-                .text_size(px(14.0))
-                .font_weight(WEIGHT_SEMIBOLD)
-                .cursor_pointer()
-                .children(bench::probe(format!("ext.tab.{}", tab.value)))
-                .children(glyph)
-                .child(tab.label.clone())
-                .children(badge)
-                .on_hover(cx.listener(move |pane, hovered: &bool, _, cx| {
-                    pane.warm_tab(&hover_param, &hover_value, *hovered, cx);
-                }))
-                .on_click(cx.listener(move |pane, _, _, cx| {
-                    let mut set = BTreeMap::from([(click_param.clone(), click_value.clone())]);
-                    // Changer d'onglet QUITTE la recherche de la page (H-28, `goTo` de la référence : la
-                    // requête se vide et l'onglet se montre, au lieu des résultats d'avant).
-                    for key in pane.page_search_keys() {
-                        set.insert(key, String::new());
-                    }
-                    pane.restate(set, cx);
-                }));
-            item = if on {
-                // L'onglet courant : l'encre franche et le trait dégradé de la marque (`inset-x-2 h-[3px]`).
-                item.text_color(p.text_primary).child(
-                    div()
-                        .absolute()
-                        .left(px(8.0))
-                        .right(px(8.0))
-                        .bottom(px(-1.0))
-                        .h(px(3.0))
-                        .rounded(theme::RADIUS_PILL)
-                        .bg(linear_gradient(
-                            90.0,
-                            linear_color_stop(p.brand, 0.0),
-                            linear_color_stop(p.brand_accent, 1.0),
-                        )),
-                )
-            } else {
-                item.text_color(p.text_tertiary)
-                    .hover(move |style| style.text_color(p.text_primary))
-            };
-            bar = bar.child(item);
+            bar = bar.child(self.page_tab(key, index, param, tab, on, cx));
         }
         bar
+    }
+
+    /// Un onglet de page : son nom en condensée, son compte à côté, un trait vif sous le courant.
+    fn page_tab(
+        &mut self,
+        key: &str,
+        index: usize,
+        param: &str,
+        tab: &ViewTab,
+        on: bool,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
+        let p = theme::palette();
+        let ink = if on { p.text_primary } else { p.text_tertiary };
+        let glyph = tab
+            .icon
+            .as_deref()
+            .and_then(look::glyph)
+            .map(|glyph| icon(glyph, px(19.0), if on { p.accent } else { p.text_tertiary }));
+        let badge = tab.badge.as_ref().map(|badge| {
+            super::choice::tab_mark(badge).unwrap_or_else(|| {
+                div()
+                    .font_family(theme::FONT_TEXT)
+                    .text_size(px(13.0))
+                    .font_weight(WEIGHT_BOLD)
+                    .text_color(if on { p.accent } else { p.text_tertiary })
+                    .child(badge.label.clone())
+            })
+        });
+        self.tab_item(key, index, param, tab, cx)
+            .relative()
+            .h(px(46.0))
+            .flex()
+            .items_center()
+            .gap(px(8.0))
+            .font_family(theme::title_family(TAB))
+            .text_size(TAB)
+            .font_weight(WEIGHT_BOLD)
+            .text_color(ink)
+            .when(!on, |item| item.hover(move |style| style.text_color(p.text_primary)))
+            .children(glyph)
+            .child(theme::title_text(tab.label.clone()))
+            .children(badge)
+            .when(on, |item| {
+                item.child(
+                    div()
+                        .absolute()
+                        .left_0()
+                        .right_0()
+                        .bottom_0()
+                        .h(px(3.0))
+                        .rounded(theme::RADIUS_PILL)
+                        .bg(theme::cta_brand_gradient()),
+                )
+            })
+    }
+
+    /// Les gestes d'un onglet de page : changer la clé, quitter la recherche, remonter ; préparer sa vue au survol.
+    fn tab_item(
+        &mut self,
+        key: &str,
+        index: usize,
+        param: &str,
+        tab: &ViewTab,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
+        let (click_param, click_value) = (param.to_owned(), tab.value.clone());
+        let (hover_param, hover_value) = (param.to_owned(), tab.value.clone());
+        div()
+            .id(look::id(key, &format!("tab-{index}")))
+            .flex_none()
+            .cursor_pointer()
+            .whitespace_nowrap()
+            .children(bench::probe(format!("ext.tab.{}", tab.value)))
+            .on_hover(cx.listener(move |pane, hovered: &bool, _, cx| {
+                pane.warm_tab(&hover_param, &hover_value, *hovered, cx);
+            }))
+            .on_click(cx.listener(move |pane, _, _, cx| {
+                let mut set = BTreeMap::from([(click_param.clone(), click_value.clone())]);
+                // Changer d'onglet QUITTE la recherche de la page (H-28 : la requête se vide et l'onglet se
+                // montre, au lieu des résultats d'avant).
+                for key in pane.page_search_keys() {
+                    set.insert(key, String::new());
+                }
+                pane.restate(set, cx);
+                // Un autre onglet est une autre page : elle se lit depuis le haut.
+                let _ = pane.stack.update(cx, |stack, cx| stack.to_top(cx));
+            }))
     }
 
     /// La sonde d'une barre accrochée : sa place dans le CONTENU défilé (sa distance au bord haut de
@@ -198,21 +213,40 @@ impl Pane {
         }
         let (key, node) = self.ui.sticky.clone()?;
         let ViewNode::Tabs {
-            param,
-            style,
-            selected,
-            tabs,
-            ..
+            param, selected, tabs, ..
         } = &node
         else {
             return None;
         };
-        // Le filet est porté par la bande, d'un bord à l'autre de la fenêtre (`border-b` de la bande
-        // accrochée de la référence) : pas un second sous les onglets.
-        Some(
-            self.tabs_node(&key, param, *style, selected.as_deref(), tabs, cx)
-                .border_b_0(),
-        )
+        let current = match &self.wanted {
+            Some(wanted) if self.touched.iter().any(|touched| touched == param) => wanted.get(param).cloned(),
+            _ => selected.clone(),
+        };
+        let p = theme::palette();
+        let mut bar = div().flex().items_center().gap(px(2.0));
+        for (index, tab) in tabs.iter().enumerate() {
+            let on = current.as_deref() == Some(tab.value.as_str());
+            let (ground, ink) = if on {
+                (Some(p.cta_primary_bg), p.cta_primary_fg)
+            } else {
+                (None, p.text_secondary)
+            };
+            let item = self
+                .tab_item(&format!("{key}-pinned"), index, param, tab, cx)
+                .h(px(40.0))
+                .px(px(17.0))
+                .flex()
+                .items_center()
+                .rounded(theme::RADIUS_PILL)
+                .text_size(px(14.0))
+                .font_weight(WEIGHT_SEMIBOLD)
+                .text_color(ink)
+                .when_some(ground, |item, ground| item.bg(ground))
+                .when(!on, |item| item.hover(move |style| style.text_color(p.text_primary)))
+                .child(tab.label.clone());
+            bar = bar.child(item);
+        }
+        Some(bar)
     }
 }
 

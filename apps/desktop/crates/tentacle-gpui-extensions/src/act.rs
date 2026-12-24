@@ -167,6 +167,7 @@ impl Pane {
             return;
         }
         let then = result.after.unwrap_or(after);
+        crate::slots::refresh_badges(cx);
         // Un geste abouti a pu tout changer : la sélection ne vaut plus ; les champs reprennent la
         // vue, sauf après un essai (« Tester », `after: none`) qui ne change rien.
         self.ui.leave_selection();
@@ -201,7 +202,7 @@ impl Pane {
                     route::replace("/", cx);
                 }
             }
-            PaneKind::Page => self.refresh(cx),
+            PaneKind::Page | PaneKind::Slot => self.refresh(cx),
         }
     }
 
@@ -217,7 +218,7 @@ impl Pane {
             PaneKind::Stacked => {
                 let _ = self.stack.update(cx, |stack, cx| stack.pop(cx));
             }
-            PaneKind::Page => {}
+            PaneKind::Page | PaneKind::Slot => {}
         }
     }
 }
