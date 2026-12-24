@@ -12,6 +12,7 @@ mod end;
 mod head;
 mod last;
 mod lists;
+mod pill;
 mod row;
 mod state;
 
@@ -25,7 +26,7 @@ use crate::nav_menu::{NavMenu, open_menu};
 
 pub(crate) use last::forget as forget_last;
 pub(crate) use lists::entries_of;
-pub(crate) use state::{fit, restore_lists};
+pub(crate) use state::{advance, fit, restore_lists, seen_width};
 pub use state::{install, thin, toggle_thin};
 
 /// Les destinations de base que le bureau sait montrer (`core` de l'intention).
@@ -202,8 +203,9 @@ impl Render for Column {
             .children(menu)
             .child(
                 head::slab()
-                    .w(px(width))
+                    .w(px(seen_width()))
                     .h_full()
+                    .overflow_hidden()
                     // Clic droit : « Personnaliser », même repliée (son bouton n'y tient pas).
                     .on_mouse_down(
                         gpui::MouseButton::Right,
@@ -213,7 +215,8 @@ impl Render for Column {
                             }
                         }),
                     )
-                    .child(body::Body::element(&self.body)),
+                    // Son contenu a déjà sa largeur : la plaque le découvre, ou le recouvre.
+                    .child(div().w(px(width)).h_full().child(body::Body::element(&self.body))),
             )
     }
 }

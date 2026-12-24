@@ -10,6 +10,7 @@ use tentacle_gpui_kit::icons::Icon;
 use tentacle_gpui_kit::{bar, connectivity, i18n, route, theme};
 
 use super::Column;
+use super::pill::Lit;
 use super::row::{caption, row};
 use crate::nav_menu::NavMenu;
 use crate::nav_rules::{filled_icon, library_icon};
@@ -184,7 +185,7 @@ impl Column {
         let line = |entry: &ColumnEntry| {
             let is_on = on(entry);
             let glyph = entry.filled.filter(|_| is_on).unwrap_or(entry.icon);
-            let line = row(entry.key.clone(), glyph, entry.label.clone(), is_on, thin);
+            let line = row(entry.key.clone(), glyph, entry.label.clone(), Lit::flowing(is_on), thin);
             // Le compteur d'une extension au bout de sa ligne ; la ligne part à l'appui (`route::leads`).
             let line = line.children(counts.get(&entry.address).map(|count| tally(count.clone(), thin)));
             let line = route::leads(line, entry.address.clone());
@@ -231,7 +232,7 @@ impl Column {
                 "nav-more".into(),
                 glyph,
                 SharedString::from(i18n::tr("mue:column.others")),
-                false,
+                Lit::Off,
                 thin,
             )
             .when(button && holder.is_none(), |line| line.child(self.customize(cx)))

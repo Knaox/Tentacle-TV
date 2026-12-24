@@ -6,6 +6,7 @@ use tentacle_gpui_kit::icons::Icon;
 use tentacle_gpui_kit::{connectivity, i18n, route, session, theme};
 
 use super::Column;
+use super::pill::Lit;
 use super::row::{hint, row};
 use crate::account_face::{Look, face};
 use crate::nav_menu::NavMenu;
@@ -111,7 +112,7 @@ fn count(value: usize) -> Div {
 
 /// Une ligne du pied. `tight` : sans libellé (repliée, ou fenêtre basse), le compte en coin.
 fn line(foot: Foot, tight: bool) -> Stateful<Div> {
-    let line = row(foot.id.into(), foot.glyph, foot.label, foot.on, tight);
+    let line = row(foot.id.into(), foot.glyph, foot.label, Lit::still(foot.on), tight);
     let line = match foot.act {
         Act::Go(address) => route::leads(line, address),
         Act::Open(act) => line.on_click(move |_, window, cx| act(window, cx)),
