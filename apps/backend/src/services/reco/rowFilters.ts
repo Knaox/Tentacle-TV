@@ -33,13 +33,12 @@ const FILL_FOREIGN_MAX = 0.5;
  *  évité, hors de son registre ou de son cinéma) ni de ce qui ne lui ressemble pas. */
 export function worthFilling(e: PoolEntry): boolean {
   const b = e.breakdown;
-  return (
-    (b.qualityGap ?? 0) < FILL_QUALITY_GAP_MAX &&
-    (b.aversion ?? 0) < 0.5 &&
-    (b.misfit ?? 0) < FILL_MISFIT_MAX &&
-    (b.foreign ?? 0) < FILL_FOREIGN_MAX &&
-    (b.relevance ?? 1) >= FILL_MIN_RELEVANCE
-  );
+  return (b.qualityGap ?? 0) < FILL_QUALITY_GAP_MAX && (b.aversion ?? 0) < 0.5 && inAccountRegister(e) && (b.relevance ?? 1) >= FILL_MIN_RELEVANCE;
+}
+
+/** Le titre est-il du registre et du cinéma du compte ? Un vieux pool ne le dit pas : oui. */
+export function inAccountRegister(e: PoolEntry): boolean {
+  return (e.breakdown.misfit ?? 0) < FILL_MISFIT_MAX && (e.breakdown.foreign ?? 0) < FILL_FOREIGN_MAX;
 }
 
 /** Proximité aux goûts exigée d'un parent de graine (réglée au banc, cf. passe 5). */
@@ -49,6 +48,8 @@ export const KIN_CITED = 2;
 /** Parenté à la graine qui se passe d'être parmi les deux premiers : un compte qui a trois
  *  titres proches n'en garde pas moins le troisième — la rangée le met en tête de la raison. */
 export const KIN_STRONG_SIMILARITY = 0.5;
+/** Hors du registre du compte au-delà : la énième suite d'une saga n'est pas ce qu'on conseille à qui a aimé son modèle. */
+const KIN_MISFIT_MAX = 0.3;
 /** Parenté minimale au titre de la graine (cf. knowledge/kinship, sans son poids) — mesurée au
  *  banc : un parent cité est au-dessus de 0,6, une même promesse entre 0,3 et 0,6, un
  *  voisin de genre seul sous 0,2. */
@@ -84,7 +85,7 @@ export function isRealKin(e: PoolEntry, seed: { key: string; universes?: string[
   const cited = (e.breakdown.topAnchors ?? []).filter((a) => a.liked !== false && a.title.trim());
   const rank = cited.findIndex((a) => a.key === seed.key);
   if (rank < 0 || (cited[rank].similarity ?? 1) < (rank < KIN_CITED ? KIN_MIN_SIMILARITY : KIN_STRONG_SIMILARITY)) return false;
-  if ((e.breakdown.relevance ?? 0) < KIN_MIN_RELEVANCE || !worthFilling(e)) return false;
+  if ((e.breakdown.relevance ?? 0) < KIN_MIN_RELEVANCE || (e.breakdown.misfit ?? 0) >= KIN_MISFIT_MAX || !worthFilling(e)) return false;
   const keys = e.candidate.facets.map((f) => f.key);
   // Ni mots-clés ni savoir : la parenté ne tient qu'aux genres, elle ne se prouve pas.
   if (!keys.some((k) => k.startsWith("kw:")) && !knowledgeOf(e.candidate.key)) return false;

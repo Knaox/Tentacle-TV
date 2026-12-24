@@ -1,6 +1,7 @@
 import type { PoolPayload } from "./generationJob";
 import type { PageSnapshot, SnapshotRow } from "./pageSnapshot";
 import type { RecoRowItem } from "./rowItem";
+import { inAccountRegister } from "./rowFilters";
 import { utcDayStamp } from "./seedRotation";
 import type { RecoState } from "./serveContext";
 
@@ -79,7 +80,10 @@ export function gateGlobalRow<T extends { key: string; match?: number }>(rowKey:
   const withMatch = (list: T[]): T[] =>
     pool.entries.some((e) => e.match !== undefined) ? list.map((i) => ({ ...i, match: byKey.get(i.key)?.match ?? GLOBAL_TAIL_MATCH })) : list;
   if (!anchored) return rankByPool(items, new Map(pool.entries.map((e) => [e.candidate.key, e.breakdown.total])));
-  const kept = items.filter((i) => (byKey.get(i.key)?.breakdown.relevance ?? 0) >= GLOBAL_RELEVANCE_FLOOR && !averse(i.key));
+  const kept = items.filter((i) => {
+    const entry = byKey.get(i.key);
+    return !!entry && (entry.breakdown.relevance ?? 0) >= GLOBAL_RELEVANCE_FLOOR && !averse(i.key) && inAccountRegister(entry);
+  });
   // « Les mieux notés » garde l'ordre des notes (c'est son titre), mais seulement
   // ce qui ressemble au compte : sinon un spécial TV ou une série d'ados y passaient.
   if (rowKey === "bestOfLibrary") return withMatch(kept);

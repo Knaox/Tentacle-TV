@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { foreignness, languageLoyalty } from "./languageLoyalty";
+import { foreignness, languageLoyalty, shunsAnimation } from "./languageLoyalty";
 
 const titles = (...languages: string[]) => languages.map((language) => ({ language, weight: 1 }));
 
@@ -21,5 +21,12 @@ describe("la fidélité à un cinéma", () => {
     expect(foreignness(loyalty, ["genre:18", "lang:ko"])).toBe(0);
     expect(foreignness(loyalty, ["genre:18"])).toBe(0);
     expect(foreignness(null, ["lang:en"])).toBe(0);
+  });
+
+  it("reconnaît qui ne regarde jamais d'animation, à condition d'en savoir assez", () => {
+    const loved = (animated: number, live: number) => [...Array<boolean>(animated).fill(true), ...Array<boolean>(live).fill(false)].map((a) => ({ animated: a, weight: 1 }));
+    expect(shunsAnimation(loved(0, 10))).toBe(true);
+    expect(shunsAnimation(loved(1, 9))).toBe(false);
+    expect(shunsAnimation(loved(0, 5))).toBe(false);
   });
 });

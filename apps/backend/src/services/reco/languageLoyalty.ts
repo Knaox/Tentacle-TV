@@ -45,3 +45,18 @@ export function foreignness(loyalty: LanguageLoyalty | null | undefined, facetKe
   const language = languageOf(facetKeys);
   return language && language !== loyalty.language ? loyalty.strength : 0;
 }
+
+/** Titres aimés exigés pour dire qu'un compte ne regarde pas d'animation. */
+const ANIMATION_MIN_TITLES = 8;
+const ANIMATION_MAX_SHARE = 0.03;
+/** Une série animée pour adultes n'est pas d'une autre langue, seulement d'une autre forme :
+ *  elle garde sa chance dans « Pour vous », elle ne remplit pas une rangée. */
+export const ANIMATION_FOREIGNNESS = 0.5;
+
+/** Pur : le compte ne regarde-t-il jamais d'animation ? Assez de titres aimés, et (presque) aucun n'en est. */
+export function shunsAnimation(loved: ReadonlyArray<{ animated: boolean; weight: number }>): boolean {
+  const known = loved.filter((l) => l.weight > 0);
+  if (known.length < ANIMATION_MIN_TITLES) return false;
+  const total = known.reduce((s, l) => s + l.weight, 0);
+  return known.reduce((s, l) => s + (l.animated ? l.weight : 0), 0) / total <= ANIMATION_MAX_SHARE;
+}

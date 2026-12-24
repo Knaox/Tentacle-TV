@@ -14,7 +14,8 @@ import type { AccountCalibration } from "../calibration";
 import { REGISTER_MIN_LOVED, registerCount, smoothedRating } from "../lovedTaste";
 import type { LovedPerson } from "../lovedTaste";
 import { themeAversionOf } from "../themeAversion";
-import { foreignness } from "../languageLoyalty";
+import { ANIMATION_FOREIGNNESS, foreignness } from "../languageLoyalty";
+import { contentWorldOf } from "../universes";
 import type { LanguageLoyalty } from "../languageLoyalty";
 import { registerGap } from "../knowledge/register";
 import type { AccountRegister } from "../knowledge/register";
@@ -43,6 +44,8 @@ export interface TasteStrategyOptions {
   register?: AccountRegister | null;
   /** Le cinéma auquel il est fidèle (cf. languageLoyalty) ; null = aucun. */
   loyalty?: LanguageLoyalty | null;
+  /** Il ne regarde jamais d'animation (cf. shunsAnimation). */
+  shunsAnimation?: boolean;
   weights?: Partial<TasteWeights>;
 }
 
@@ -209,7 +212,8 @@ export class TasteScoringStrategy implements ScoringStrategy {
     const loved = lovedCount >= REGISTER_MIN_LOVED ? Math.min(1, lovedCount / LOVED_FULL) : 0;
     // Hors de son registre : trop creux, trop austère ou d'un autre public que ce qu'il aime.
     const misfit = this.opts.register ? registerGap(this.opts.register, profileOf(candidate.key, keys, candidate.voteAverage)) : 0;
-    const foreign = foreignness(this.opts.loyalty, keys);
+    const animated = this.opts.shunsAnimation === true && contentWorldOf(keys) !== "live";
+    const foreign = Math.max(foreignness(this.opts.loyalty, keys), animated ? ANIMATION_FOREIGNNESS : 0);
     const total =
       w.relevance * relevance +
       w.seed * seed +

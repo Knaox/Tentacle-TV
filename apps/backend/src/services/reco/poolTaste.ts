@@ -20,7 +20,7 @@ import { animeFloorOf, lovedAuthorsOf, lovedPeopleOf, qualityBarOf } from "./lov
 import { isAnimated } from "./rowFilters";
 import type { LovedPerson } from "./lovedTaste";
 import { accountRegister } from "./knowledge/register";
-import { languageLoyalty, languageOf } from "./languageLoyalty";
+import { languageLoyalty, languageOf, shunsAnimation } from "./languageLoyalty";
 import { profileOf } from "./knowledge/tasteVector";
 
 /**
@@ -132,6 +132,7 @@ export async function preparePoolTaste(
     animeFloor: animeFloorOf(anchors, metaOf, (a) => (facetsOf(a as StoredAnchor) ?? []).some((f) => f.key === "universe:anime")),
     lovedPeople: new Map(lovedPeople.map((p) => [p.key, p])),
     loyalty: languageLoyalty(anchors.map((a) => ({ language: languageOf((facetsOf(a) ?? []).map((f) => f.key)), weight: a.weight }))),
+    shunsAnimation: shunsAnimation(anchors.map((a) => ({ animated: isAnimated((facetsOf(a) ?? []).map((f) => f.key)), weight: a.weight }))),
     register: accountRegister(
       anchors
         .filter((a) => a.weight > 0)
