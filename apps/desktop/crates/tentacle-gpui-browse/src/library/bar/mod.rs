@@ -79,7 +79,8 @@ pub struct BrowseBar {
     genres: Vec<LibraryFacet>,
     /// Les plateformes du menu (`PLATFORMS`), servies avec chaque page de cartes.
     platforms: Vec<PlatformOption>,
-    total: i64,
+    /// `None` : pas encore de réponse, rien ne se dit.
+    total: Option<i64>,
     /// Un filtre est posé (`hasActiveFilters` du moteur) : le nombre dit « résultats », la rangée
     /// des filtres posés paraît.
     narrowed: bool,
@@ -146,7 +147,7 @@ impl BrowseBar {
             searching: false,
             genres: Vec::new(),
             platforms: Vec::new(),
-            total: 0,
+            total: None,
             narrowed: false,
             genre_search,
             year_from,
@@ -209,7 +210,7 @@ impl BrowseBar {
     }
 
     /// Le nombre de titres, dit à côté du tri.
-    pub fn set_total(&mut self, total: i64, cx: &mut Context<Self>) {
+    pub fn set_total(&mut self, total: Option<i64>, cx: &mut Context<Self>) {
         if self.total != total {
             self.total = total;
             cx.notify();

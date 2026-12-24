@@ -32,7 +32,8 @@ impl LibraryPage {
     /// le droit connu (sans lui, rien).
     fn feed_bar(&mut self, name: &str, window: &mut Window, cx: &mut Context<Self>) {
         let invite = i18n::tr_with("common:searchInLibrary", &[("name", name.to_owned())]);
-        let (genres, total) = (self.genres.get().cloned().unwrap_or_default(), self.total);
+        let genres = self.genres.get().cloned().unwrap_or_default();
+        let total = matches!(self.first, Loadable::Ready(())).then_some(self.total);
         self.bar.update(cx, |bar, cx| {
             bar.set_invite(invite, window, cx);
             bar.set_genres(genres, cx);

@@ -13,6 +13,7 @@ mod load;
 mod memory;
 mod pick;
 mod prepare;
+mod rest;
 mod series;
 pub(crate) mod sort;
 mod spectrum;
@@ -176,7 +177,7 @@ impl LibraryPage {
         let same_answer = sort::wire(&self.state) == sort::wire(&self.shown_state);
         if same_answer && matches!(self.first, Loadable::Ready(())) {
             self.shown_state = self.state.clone();
-            self.settle(cx);
+            self.settle(&[], cx);
             cx.notify();
             return;
         }

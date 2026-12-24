@@ -15,6 +15,9 @@ pub(super) struct KeptGrid {
     pub cards: Vec<CardModel>,
     pub next: Option<i64>,
     pub total: i64,
+    /// L'ordre de l'écran (la couleur range ici) : au retour d'une fiche, l'affiche quittée est où on l'a laissée,
+    /// même si des couleurs sont arrivées entre-temps.
+    pub order: Vec<String>,
     /// Ce que propose le menu « Plateformes » de la barre.
     pub platforms: Vec<PlatformOption>,
 }

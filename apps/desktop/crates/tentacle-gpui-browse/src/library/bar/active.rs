@@ -121,7 +121,7 @@ impl BrowseBar {
         if !narrowed && !searched {
             return None;
         }
-        let count = i18n::tr_with("common:resultCount", &[("count", self.total.to_string())]);
+        let count = (self.total).map(|total| i18n::tr_with("common:resultCount", &[("count", total.to_string())]));
         Some(
             div()
                 .mt(px(14.0))
@@ -135,7 +135,7 @@ impl BrowseBar {
                         .text_size(px(14.0))
                         .line_height(px(20.0))
                         .text_color(theme::palette().text_secondary)
-                        .child(count),
+                        .children(count),
                 )
                 .children(pills)
                 .children(narrowed.then(|| {
