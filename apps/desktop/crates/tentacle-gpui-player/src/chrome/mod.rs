@@ -23,6 +23,7 @@ pub mod quality;
 pub mod row;
 pub mod scrim;
 pub mod season_strip;
+pub mod soften;
 pub mod spinner;
 pub mod stars;
 pub mod still;

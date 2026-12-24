@@ -47,7 +47,17 @@ pub fn open_options(bitrate_bps: Option<f64>, is_hls: bool) -> Vec<(String, Stri
     options
 }
 
+/// Ce qui se charge avant que le film parte, ou reparte après une panne sèche (secondes).
+pub const RESERVE_OPTION: &str = "cache-pause-wait";
+
 impl super::Player {
+    /// Voir `RESERVE_OPTION`.
+    pub(crate) fn set_dry_reserve(&self, seconds: f64) {
+        if let Some(core) = &self.inner.core {
+            core.set(RESERVE_OPTION, &seconds.to_string());
+        }
+    }
+
     /// De combien le démuxeur recule avant un saut exact (`seek_landing`).
     pub(crate) fn set_seek_backoff(&self, seconds: f64) {
         use tentacle_core::playback::engines::seek_landing::BACKOFF_OPTION;

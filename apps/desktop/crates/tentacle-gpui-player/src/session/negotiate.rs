@@ -10,11 +10,14 @@ use tentacle_client::PlaybackReportsIntent;
 use tentacle_gpui_kit::images;
 
 use super::ahead::Groundwork;
-use super::auto_quality::{auto_cap, drop_of};
+use super::auto_quality::{cap_for, drop_of};
 use super::engine::{OpenRequest, open, quality_ladder, report, tracking_props};
+use super::link;
 use super::native_tracks::{image_subtitle, open_tracks};
-use super::opening::{Opening, lighten_resume, load_request, step};
+use super::opening::{Opening, lighten_resume, load_request, step, stream_bitrate};
 use super::watch::WatchSession;
+use crate::chrome::soften::give_back;
+use crate::video::RESERVE_OPTION;
 
 /// Le plus long qu'on attende la dernière image : au-delà, on rouvre sans elle.
 const STILL_WAIT: Duration = Duration::from_millis(160);
@@ -54,16 +57,16 @@ impl WatchSession {
         self.negotiation += 1;
         let negotiation = self.negotiation;
         self.opening = Opening::Pending;
+        let known = link::known(cx);
         cx.notify();
         cx.spawn(async move |this, cx| {
             if renegotiation {
                 report(&client, PlaybackReportsIntent::ReportStop).await;
             }
-            // « Auto » : le plafond d'après le débit mesuré pour CE titre, pris à l'ouverture —
-            // jamais recalculé en lecture continue.
+            // « Auto » : le plafond d'après le débit CONNU de ce lien, sans l'attendre (`link`, `aside`).
             let cap = match &ahead {
                 Some(work) => work.cap,
-                None if auto => auto_cap(&client, &watch.item_id, &watch.item).await,
+                None if auto => cap_for(&client, known, &watch.item).await,
                 None => None,
             };
             step("cap");
@@ -125,8 +128,19 @@ impl WatchSession {
                 let mut load = load_request(&watch, &opening, start, tracks.as_ref());
                 load.start_paused = std::mem::take(&mut session.join_paused);
                 session.backoff_after = lighten_resume(&mut load, session.in_group);
+                let reserve = if session.in_group {
+                    link::FULL_RESERVE
+                } else {
+                    link::start_reserve(known, stream_bitrate(&opening))
+                };
+                load.engine_options
+                    .push((RESERVE_OPTION.to_owned(), reserve.to_string()));
+                session.moved = false;
+                session.landed_at = None;
+                session.reserve = reserve;
+                session.passed = true;
                 session.prepared = !direct;
-                session.held = held;
+                give_back(std::mem::replace(&mut session.held, held), cx);
                 session.player.update(cx, |player, cx| player.load(load, cx));
                 if direct {
                     session.settle_tracks(watch.clone(), audio_index, subtitle, cx);
@@ -145,6 +159,7 @@ impl WatchSession {
                     session.opening = Opening::Ready;
                     session.ladder = presets;
                     session.drop = drop;
+                    session.follow_dry(cx);
                     cx.notify();
                 }
             });

@@ -1,7 +1,7 @@
-//! LA QUALITÉ « AUTO » vue par l'écran : la mesure du débit (amorcée au
-//! montage, refaite pour chaque titre), le plafond que le moteur en tire pour
-//! CE fichier, et POURQUOI la qualité baisse. Tout vient du moteur ; l'écran
-//! pose le palier sur l'ouverture et dit la raison.
+//! LA QUALITÉ « AUTO » vue par l'écran : le plafond que le moteur tire du débit
+//! du lien (`link.rs`) pour CE fichier, la mesure de ce débit (`aside.rs`), et
+//! POURQUOI la qualité baisse. Tout vient du moteur ; l'écran pose le palier
+//! sur l'ouverture et dit la raison.
 
 use serde_json::Value;
 use tentacle_client::{
@@ -24,9 +24,8 @@ fn source_of(item: &Value) -> Option<QualityMediaSource> {
     serde_json::from_value(source.clone()).ok()
 }
 
-/// Le débit du lien est déjà connu : la mesure refaite pour un titre neuf ne retient plus la lecture que ce temps
-/// (sinon 2,5 s, à chaque film) ; passé ce délai, l'ancienne vaut.
-const KNOWN_WAIT_MS: f64 = 600.0;
+/// Le plus long qu'une mesure dure : elle ne retient personne.
+const MEASURE_MS: f64 = 12_000.0;
 
 async fn bitrate(client: &Client, intent: PlaybackBitrateIntent) -> Option<PlaybackBitrateAnswer> {
     match client.ask(PlaybackIntent::Bitrate(Box::new(intent))).await.ok()? {
@@ -60,20 +59,27 @@ pub async fn prime(client: &Client) {
     let _ = bitrate(client, PlaybackBitrateIntent::PrimeBitrate).await;
 }
 
-/// Le plafond « Auto » de ce titre ; `None` : aucun (pas de mesure, ou le réseau porte le fichier).
-pub async fn auto_cap(client: &Client, item_id: &str, item: &Value) -> Option<AutoCap> {
-    let known = matches!(
-        bitrate(client, PlaybackBitrateIntent::CachedBitrate).await,
-        Some(PlaybackBitrateAnswer::CachedBitrate(measure)) if measure.bitrate.is_some()
-    );
+/// Mesure le débit pour ce titre, et attend le résultat : jamais sur le chemin d'une ouverture.
+pub async fn measure(client: &Client, item_id: &str) -> Option<f64> {
     let intent = PlaybackBitrateIntent::ItemBitrate {
         item_id: item_id.to_owned(),
-        max_wait_ms: known.then_some(KNOWN_WAIT_MS),
+        max_wait_ms: Some(MEASURE_MS),
     };
-    let measured_bps = match bitrate(client, intent).await? {
-        PlaybackBitrateAnswer::ItemBitrate(measure) => measure.bitrate,
+    if let Some(PlaybackBitrateAnswer::ItemBitrate(measure)) = bitrate(client, intent).await
+        && measure.bitrate.is_some()
+    {
+        return measure.bitrate;
+    }
+    // Le premier titre d'un lancement n'attend pas la mesure en vol : on la rejoint.
+    match bitrate(client, PlaybackBitrateIntent::MeasureBitrate).await? {
+        PlaybackBitrateAnswer::MeasureBitrate(measure) => measure.bitrate,
         _ => None,
-    };
+    }
+}
+
+/// Le plafond « Auto » de ce titre sur un lien de ce débit ; `None` : aucun (lien inconnu, ou qui porte le fichier).
+pub async fn cap_for(client: &Client, measured_bps: Option<f64>, item: &Value) -> Option<AutoCap> {
+    measured_bps?;
     let intent = PlaybackQualityIntent::QualityCap {
         source: source_of(item).map(Box::new),
         measured_bps,

@@ -82,7 +82,7 @@ pub(super) fn lighten_resume(load: &mut LoadRequest, in_group: bool) -> Option<f
 /// Le débit TOTAL du flux ouvert, en bit/s : celui de la source en lecture directe ; un
 /// transcodage ne dépasse ni son palier ni la source (une image copiée garde le débit de la
 /// source). `None` : Jellyfin ne l'a pas dit.
-fn stream_bitrate(opening: &PlaybackOpening) -> Option<f64> {
+pub(super) fn stream_bitrate(opening: &PlaybackOpening) -> Option<f64> {
     let positive = |bps: f64| bps.is_finite() && bps > 0.0;
     // ⚠️ `Bitrate` : la casse de `MediaSource` dans l'API de Jellyfin.
     let source = opening

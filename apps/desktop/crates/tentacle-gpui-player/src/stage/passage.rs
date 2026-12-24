@@ -12,11 +12,13 @@ use tentacle_gpui_kit::arrival::{self, Picture};
 use tentacle_gpui_kit::{device, images, page, route};
 
 use super::PlayerStage;
+use super::landing::Landing;
 use super::wait::{Look, Step, Wait};
 use crate::chrome::poster::Here;
+use crate::chrome::soften::give_back;
 
 /// Le plus long qu'une sortie attende l'image du film.
-pub(super) const PATIENCE: Duration = Duration::from_millis(120);
+const PATIENCE: Duration = Duration::from_millis(120);
 /// La largeur, en pixels, de l'image qui se replie.
 pub(super) const STILL: usize = 1920;
 
@@ -26,19 +28,37 @@ pub(super) struct Passage {
     /// L'attente était à l'écran à l'image d'avant, et son déroulé.
     veiled: bool,
     pub(super) wait: Wait,
+    /// Le ruban de l'attente, devenu la barre du film qui vient d'arriver.
+    pub(super) landing: Option<Landing>,
     /// L'épisode quitté : sa dernière image, où l'image du suivant vient se fondre.
     pub(super) parting: Option<std::sync::Arc<gpui::RenderImage>>,
+    /// L'affiche adoucie, derrière elle-même.
+    pub(super) soft: Option<std::sync::Arc<gpui::RenderImage>>,
     /// La lecture de l'épisode suivant est déjà en préparation.
     pub(super) next_prepared: bool,
-    /// La place de la vidéo dans la fenêtre.
+    /// La place de la vidéo dans la fenêtre, et l'échelle de l'écran.
     area: Size<Pixels>,
+    scale: f32,
     /// L'image du film est demandée : on sort dès qu'elle est là.
     going: bool,
+}
+
+impl Passage {
+    /// Ce que l'attente a peint d'elle-même ne sert plus.
+    fn give_back(&mut self, cx: &mut App) {
+        give_back(self.parting.take(), cx);
+        give_back(self.soft.take(), cx);
+    }
+
+    pub(super) fn canvas(&self) -> (Size<Pixels>, f32) {
+        (self.area, self.scale)
+    }
 }
 
 impl PlayerStage {
     /// La page du film naît : elle dira elle-même quand elle peut se montrer.
     pub(super) fn enter_passage(&mut self, cx: &mut Context<Self>) {
+        self.passage.give_back(cx);
         self.passage = Passage {
             gate: Some(page::claim_arrival(cx)),
             ..Passage::default()
@@ -53,7 +73,7 @@ impl PlayerStage {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Option<Look> {
-        self.passage.area = area;
+        (self.passage.area, self.passage.scale) = (area, window.scale_factor());
         let sailing = page::transition_in_progress(cx);
         if !started || sailing {
             self.tell_ready(area, window, cx);
@@ -76,12 +96,18 @@ impl PlayerStage {
         if look.is_none() {
             self.passage.veiled = false;
             self.passage.wait = Wait::default();
-            self.passage.parting = None;
+            self.passage.give_back(cx);
             // L'image d'où l'on venait est rendue : elle ne sert plus.
             self.arrived.here = Here::default();
             self.film.backdrop.here = Here::default();
             self.let_go_of_the_still(cx);
             return None;
+        }
+        match look.and_then(|look| Some((look.painted, look.lands?))) {
+            Some((painted, seen)) => {
+                (self.passage.landing).get_or_insert_with(|| Landing::from(painted, seen));
+            }
+            None => self.passage.landing = None,
         }
         // L'image avance, le ruban se peint : une attente vit. Elle seule redemande des images.
         window.request_animation_frame();
@@ -101,8 +127,10 @@ impl PlayerStage {
             let url = url.as_deref();
             url.is_some_and(|url| images::decoded(url, area, false, window, cx).is_some())
         };
-        let ready =
-            self.film.backdrop.here.0.is_some() || there(&self.film.backdrop.near) || there(&self.film.backdrop.full);
+        let backdrop = &self.film.backdrop;
+        // Un titre sans aucune image : ses couleurs sont là tout de suite, rien ne sert d'attendre.
+        let bare = backdrop.near.is_none() && backdrop.full.is_none();
+        let ready = backdrop.here.0.is_some() || bare || there(&backdrop.near) || there(&backdrop.full);
         gate.report(page::Arrival { ready, instant: false }, cx);
     }
 

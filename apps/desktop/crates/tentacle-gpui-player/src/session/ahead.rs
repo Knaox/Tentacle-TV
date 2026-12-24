@@ -1,9 +1,9 @@
-//! D'AVANCE : ce qu'une lecture demande au serveur avant d'ouvrir son flux — le titre, le débit du lien, la
-//! réponse de lecture — part dès que le pointeur se POSE sur « Lire » (`route::aimed`), au plus tard à l'appui.
+//! D'AVANCE : ce qu'une lecture demande au serveur avant d'ouvrir son flux — le titre, la réponse de lecture, les
+//! pistes — part dès que le pointeur se POSE sur « Lire » (`route::aimed`), au plus tard à l'appui.
 //! Le clic trouve la réponse là, ou en route : ces allers-retours ne s'attendent plus.
 //!
-//! Ce que cela coûte à qui ne lit pas : trois à quatre demandes légères et, la première fois pour un titre, la
-//! mesure du débit que la lecture aurait faite (3 Mo). JAMAIS un rapport de lecture, ni un transcodage : Jellyfin
+//! Ce que cela coûte à qui ne lit pas : trois à quatre demandes légères ; une fois par lien (`link.rs`), tant qu'on
+//! n'en sait rien, la mesure de son débit (3 Mo). JAMAIS un rapport de lecture, ni un transcodage : Jellyfin
 //! n'en lance un qu'à la première demande du flux, qui reste au clic. Quelques kilo-octets sont gardés, pour un
 //! seul titre, et ne servent qu'une fois.
 
@@ -17,7 +17,7 @@ use gpui::{App, AsyncApp, Task};
 use tentacle_client::{Client, NativeOpenTracks, PlaybackOpening, PlaybackProfileRequest, PlaybackWatchItem};
 use tentacle_gpui_kit::{engine, route};
 
-use super::auto_quality::{AutoCap, auto_cap, prime};
+use super::auto_quality::{AutoCap, cap_for, prime};
 use super::detour::is_playable;
 use super::engine::{OpenRequest, open, watch_item};
 use super::group_start::asked_start;
@@ -76,11 +76,18 @@ fn prepare(target: WatchTarget, cx: &mut App) {
     let client = engine::client(cx);
     let wanted = target.clone();
     let work = cx.spawn(async move |cx| ask(&client, &wanted, cx).await).shared();
-    AHEAD.set(Some(Ahead {
-        target,
-        born: Instant::now(),
-        work,
-    }));
+    let born = Instant::now();
+    AHEAD.set(Some(Ahead { target, born, work }));
+    // Pas lue : elle se rend d'elle-même.
+    cx.spawn(async move |cx| {
+        cx.background_executor().timer(KEEP).await;
+        AHEAD.with_borrow_mut(|ahead| {
+            if ahead.as_ref().is_some_and(|ahead| ahead.born == born) {
+                *ahead = None;
+            }
+        });
+    })
+    .detach();
 }
 
 /// Prend ce qui a été préparé pour cette lecture ; rien si l'on visait autre chose, ou il y a trop longtemps.
@@ -99,7 +106,10 @@ async fn ask(client: &Client, target: &WatchTarget, cx: &AsyncApp) -> Option<Rc<
     if super::local::local_source(client, &target.item_id, cx).await.is_some() {
         return None;
     }
-    prime(client).await;
+    let known = cx.update(|cx| super::link::known(cx));
+    if known.is_none() {
+        prime(client).await;
+    }
     let watch = Rc::new(watch_item(client, &target.item_id).await.ok()?);
     if !is_playable(&watch) {
         return None;
@@ -109,7 +119,7 @@ async fn ask(client: &Client, target: &WatchTarget, cx: &AsyncApp) -> Option<Rc<
         .unwrap_or(0.0);
     let audio = watch.default_audio_index;
     let subtitle = watch.default_subtitle_index.filter(|index| *index >= 0.0);
-    let cap = auto_cap(client, &watch.item_id, &watch.item).await;
+    let cap = cap_for(client, known, &watch.item).await;
     let request = OpenRequest {
         item_id: watch.item_id.clone(),
         media_source_id: target.version.clone().or_else(|| watch.media_source_id.clone()),

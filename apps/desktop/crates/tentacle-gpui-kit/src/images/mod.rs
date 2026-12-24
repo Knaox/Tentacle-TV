@@ -182,21 +182,6 @@ pub fn picture(
         .and_then(Result::ok)
 }
 
-/// `picture`, floutée au décodage : le fond d'une affiche posée devant elle-même.
-pub fn soft_picture(
-    url: &str,
-    display: gpui::Size<gpui::Pixels>,
-    blur: gpui::Pixels,
-    window: &mut Window,
-    cx: &mut App,
-) -> Option<std::sync::Arc<gpui::RenderImage>> {
-    let uri = fit::cache_uri(url, display, window.scale_factor(), false, Some(blur), None);
-    let pipeline = pipeline(cx);
-    pipeline
-        .update(cx, |pipeline, cx| pipeline.fetch_in_view(uri, true, window, cx))
-        .and_then(Result::ok)
-}
-
 /// À la place d'une boîte qui ne se dessine plus : son image reste en service si elle l'était, sans être
 /// demandée, et se relâche à la même distance de l'écran (`approach.rs`). À poser au coin de la boîte. `tile` : la
 /// case d'une planche (`ImageBox::tile`). `cover`, comme une carte.

@@ -92,7 +92,9 @@ pub(crate) struct Look {
     /// Le voile sous les mots : il reste quand ils s'en vont, celui des commandes prend sa place sans que la
     /// lumière bouge.
     pub shade: f32,
+    /// Le ruban de l'attente ; le film arrivé, il devient la barre (`landing.rs`), d'où il en était.
     pub band: f32,
+    pub lands: Option<f32>,
     pub painted: f32,
     pub breath: f32,
     pub tells: bool,
@@ -108,6 +110,7 @@ impl Look {
         words: 1.0,
         shade: 1.0,
         band: 1.0,
+        lands: None,
         painted: 0.0,
         breath: 0.5,
         tells: false,
@@ -155,7 +158,7 @@ impl Wait {
         if gone >= span {
             return None;
         }
-        if self.landed || age >= quiet {
+        if (self.landed || age >= quiet) && step != Step::Shown {
             self.painted.target = step.share();
             if calm {
                 self.painted.land();
@@ -174,7 +177,8 @@ impl Wait {
             framed: smooth(gone / (span * 0.7)),
             words,
             shade,
-            band: band * still,
+            band: if step == Step::Shown { 0.0 } else { band },
+            lands: (step == Step::Shown && band > 0.01).then_some(band),
             painted: self.painted.value.clamp(0.0, 1.0),
             breath: if calm { 0.5 } else { 0.5 - 0.5 * phase.cos() },
             tells: step != Step::Shown && waited >= TELL,
@@ -235,6 +239,24 @@ mod tests {
         let (mut wait, start) = (Wait::default(), Instant::now());
         wait.hold(true);
         assert_eq!(wait.look(start, Step::Known, false, false).unwrap().band, 1.0);
+    }
+
+    #[test]
+    fn the_ribbon_is_handed_over_as_it_was_and_only_if_it_was_there() {
+        let (mut wait, start) = (Wait::default(), Instant::now());
+        let mut before = 0.0;
+        for ms in (0..2_000).step_by(16) {
+            before = wait.look(at(start, ms), Step::Open, false, false).unwrap().painted;
+        }
+        let look = wait.look(at(start, 2_000), Step::Shown, false, false).unwrap();
+        assert_eq!((look.lands, look.band), (Some(1.0), 0.0));
+        assert_eq!(look.painted, before);
+        let mut quick = Wait::default();
+        quick.look(start, Step::Open, false, false);
+        assert_eq!(
+            quick.look(at(start, 200), Step::Shown, false, false).unwrap().lands,
+            None
+        );
     }
 
     #[test]

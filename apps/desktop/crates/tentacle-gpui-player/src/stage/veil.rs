@@ -13,6 +13,7 @@ use super::wait::{Look, Step, smooth};
 use crate::chrome::View;
 use crate::chrome::buttons::pill;
 use crate::chrome::loading::{Loading, Scene, loading};
+use crate::chrome::soften::{give_back, soften};
 use crate::chrome::still::{Still, between, drift, is_poster, stills, video_frame};
 use crate::chrome::timeline::Painting;
 use crate::chrome::tokens::{shade, vivid};
@@ -21,12 +22,13 @@ use crate::session::WatchSession;
 
 /// La grande image couvre la petite en ce temps (secondes).
 const SHARPEN: f32 = 0.32;
-/// L'affiche floutée, derrière elle-même.
-const SOFT: Pixels = px(38.0);
 
 /// Les couleurs du film, sombres : sous son image, et seules quand il n'en a pas.
 fn ground() -> Rgba {
-    motion::mix_rgba(shade(1.0), vivid(), 0.34)
+    let vivid = vivid();
+    // Sans couleur connue, un graphite, pas un gris clair.
+    let coloured = tentacle_gpui_kit::theme::oklch::lch(vivid).chroma > 0.02;
+    motion::mix_rgba(shade(1.0), vivid, if coloured { 0.34 } else { 0.13 })
 }
 
 impl PlayerStage {
@@ -94,8 +96,10 @@ impl PlayerStage {
             .filter(|image| is_poster(image))
             .cloned();
         if let Some(poster) = stands {
-            let url = backdrop.full.as_deref().or(backdrop.near.as_deref());
-            let soft = url.and_then(|url| images::soft_picture(url, area, SOFT, window, cx));
+            if self.passage.soft.is_none() {
+                self.passage.soft = soften(&poster, area);
+            }
+            let soft = self.passage.soft.clone();
             return Scene {
                 under,
                 alpha,
@@ -179,7 +183,9 @@ impl PlayerStage {
     /// La vidéo a repris : l'image tenue est rendue.
     pub(super) fn let_go_of_the_still(&self, cx: &mut Context<Self>) {
         if let Some(playing) = &self.playing {
-            playing.session.update(cx, |session, _| session.held = None);
+            playing
+                .session
+                .update(cx, |session, cx| give_back(session.held.take(), cx));
         }
     }
 

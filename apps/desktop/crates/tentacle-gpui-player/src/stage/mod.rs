@@ -20,6 +20,7 @@ mod frame_cost;
 mod fullscreen_scope;
 mod hdr_steps;
 pub(crate) mod input;
+mod landing;
 mod layers;
 pub(crate) mod lights;
 mod notices;
@@ -273,6 +274,7 @@ impl PlayerStage {
             crate::video::mpv::trace::line("stage", || serde_json::json!({ "close": reason }));
         }
         self.pip = None;
+        self.let_go_of_the_still(cx);
         lights::restore();
         // Plus de lecteur : plus de commandes masquées (le chat de Watch Together revient).
         tentacle_gpui_kit::playback::set_player_controls_visible(cx, true);
@@ -286,18 +288,5 @@ impl PlayerStage {
             self.reset_quality_notice();
             cx.notify();
         }
-    }
-
-    pub fn is_open(&self) -> bool {
-        self.playing.is_some()
-    }
-
-    /// Le lecteur et la séance en cours (l'habillage, Watch Together, le panneau de débogage).
-    pub fn player(&self) -> Option<&Entity<Player>> {
-        self.playing.as_ref().map(|playing| &playing.player)
-    }
-
-    pub fn session(&self) -> Option<&Entity<WatchSession>> {
-        self.playing.as_ref().map(|playing| &playing.session)
     }
 }

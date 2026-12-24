@@ -92,7 +92,8 @@ impl PlayerStage {
         }
         let mut layers = Vec::new();
         let alone = light.0 * (1.0 - self.chrome.presence.level(now, 0));
-        if alone > 0.0 {
+        // Le ruban de l'attente est encore là : il porte la lueur lui-même.
+        if alone > 0.0 && self.passage.landing.is_none() {
             let width = view.size.width - INLINE * 2.0;
             let bar = timeline(Timeline {
                 width,

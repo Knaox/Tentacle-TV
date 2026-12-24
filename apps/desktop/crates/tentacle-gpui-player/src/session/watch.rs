@@ -52,6 +52,14 @@ pub struct WatchSession {
     pub(super) in_group: bool,
     /// Le recul des sauts à remettre à la première image (`opening::lighten_resume`).
     pub(super) backoff_after: Option<f64>,
+    /// Le film avance : jusque-là, sa réserve de départ (`link::start_reserve`) ; ensuite, la pleine.
+    pub(super) moved: bool,
+    /// L'instant du film à sa première image, ou à l'arrivée d'un saut.
+    pub(super) landed_at: Option<f64>,
+    pub(super) reserve: f64,
+    /// Un flux a été passé au lecteur ; la mesure du débit faite à côté de lui.
+    pub(super) passed: bool,
+    pub(super) aside: super::aside::Aside,
     /// La dernière image montrée, tenue à l'écran pendant que le même titre se rouvre.
     pub held: Option<std::sync::Arc<gpui::RenderImage>>,
     pub(super) mailbox: Rc<RefCell<Mailbox>>,
@@ -96,9 +104,13 @@ impl WatchSession {
             let loaded = match &ahead {
                 Some(work) => Ok(work.watch.clone()),
                 None => {
-                    // La mesure du débit s'amorce tout de suite : sur un réseau local elle aboutit avant
-                    // la première décision de flux.
-                    prime(&task_client).await;
+                    // Rien de connu sur ce lien : la mesure s'amorce, sans que rien ne l'attende.
+                    if this
+                        .update(cx, |_, cx| super::link::known(cx).is_none())
+                        .unwrap_or(false)
+                    {
+                        prime(&task_client).await;
+                    }
                     watch_item(&task_client, &item_id).await.map(Rc::new)
                 }
             };
@@ -134,9 +146,10 @@ impl WatchSession {
                 let known = loaded.is_ok();
                 session.join_paused = group.is_some_and(|group| group.paused);
                 session.in_group = group.is_some();
-                session.watch = Some(loaded);
+                session.watch = Some(loaded.map(super::evening::placed));
                 cx.notify();
                 if known {
+                    session.measure_aside(cx);
                     session.reopen_with(start, ahead, cx);
                 }
             });
@@ -168,6 +181,11 @@ impl WatchSession {
             prepared: false,
             in_group: false,
             backoff_after: None,
+            moved: false,
+            landed_at: None,
+            reserve: super::link::FULL_RESERVE,
+            passed: false,
+            aside: super::aside::Aside::default(),
             held: None,
             mailbox: Rc::new(RefCell::new(Mailbox::default())),
             negotiation: 0,

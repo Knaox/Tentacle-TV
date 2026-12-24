@@ -144,7 +144,9 @@ impl Render for PlayerStage {
         self.follow_stall(veil.is_some() && held, now, window, cx);
         // Les feux s'effacent avec les commandes ; l'attente et une panne les montrent toujours.
         let mut lit = 1.0;
-        if let Some(problem) = self.problem_layer(&view, &session, window, cx) {
+        let problem = self.problem_layer(&view, &session, window, cx);
+        let broken = problem.is_some();
+        if let Some(problem) = problem {
             // L'échec remplace l'attente : son écran, ses gestes (ou l'attente de son diagnostic).
             content = content.child(problem);
         } else if let Some(look) = veil.filter(|look| look.covers() && !held) {
@@ -166,6 +168,10 @@ impl Render for PlayerStage {
                 let still = look.still;
                 content = content.child(self.loading_layer(&view, &session, look, window, cx).opacity(still));
             }
+        }
+        // Le ruban, lui, ne se fond pas avec l'image : il devient la barre du film.
+        if !held && !broken {
+            content = content.children(self.landing_ribbon(&view, now, window, cx));
         }
         lights::show(window, lit);
         content = content.children(self.overlay_layers(started, now, window, cx));

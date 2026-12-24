@@ -149,6 +149,8 @@ impl WatchSession {
     /// L'état du lecteur a changé : la position rapportée quand elle est due ; lecture locale, la
     /// progression rangée aussi toutes les 10 s par le moteur hors ligne (la file durable).
     pub(super) fn watched(&mut self, player: Entity<Player>, cx: &mut Context<Self>) {
+        self.follow_motion(&player, cx);
+        self.follow_dry(cx);
         if self.local.is_some() {
             let state = player.read(cx).state();
             let at = (state.position_seconds, state.duration_seconds);
