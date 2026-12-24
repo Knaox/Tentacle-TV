@@ -7,7 +7,7 @@
 //! a la MÊME carte (`outside`) : seuls ses gestes changent.
 //!
 //! ```ignore
-//! use tentacle_gpui_kit::cards::{CardShape, TitleCard};
+//! use tentacle_gpui_kit::cards::{CardShape, TitleCard, Watcher};
 //! let card = cx.new(|cx| TitleCard::new(model, CardShape::Poster, cx));
 //! card.update(cx, |card, cx| card.set_width(px(210.0), cx));
 //! div().child(card.clone())

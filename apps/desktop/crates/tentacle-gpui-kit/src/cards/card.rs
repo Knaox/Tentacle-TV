@@ -46,6 +46,9 @@ pub struct CardDismissed {
 
 impl gpui::EventEmitter<CardDismissed> for TitleCard {}
 
+/// Prévenu de l'affiche visée : son image ; `None` : la souris l'a quittée.
+pub type Watcher = Rc<dyn Fn(Option<String>, &mut gpui::App)>;
+
 pub struct TitleCard {
     pub(super) model: CardModel,
     pub(super) shape: CardShape,
@@ -100,6 +103,8 @@ pub struct TitleCard {
     /// Sa place dans sa grille, et la première colonne de la carte ouverte (`open::line`).
     pub(super) seat: Option<super::open::line::Seat>,
     pub(super) first: Option<usize>,
+    /// Qui veut savoir qu'on la vise (une page prend sa couleur).
+    pub(super) watcher: Option<Watcher>,
     pub(super) me: gpui::EntityId,
     /// Une vignette 16:9 dont le clic ouvre la FICHE, comme une affiche (Ma liste).
     pub(super) detail_click: bool,
@@ -181,6 +186,7 @@ impl TitleCard {
             wants_open: false,
             seat: None,
             first: None,
+            watcher: None,
             me: cx.entity_id(),
             detail_click: false,
             in_rail: false,
