@@ -12,6 +12,7 @@ use tentacle_gpui_kit::theme::{self, TextScaleExt};
 use tentacle_gpui_kit::{Icon, icon, t};
 
 use super::SessionsPage;
+pub use super::recipient::Recipient;
 
 const TEXT_MAX: usize = 1_000;
 const HEADER_MAX: usize = 100;
@@ -21,27 +22,6 @@ const DURATIONS: [(Option<u32>, &str); 4] = [
     (Some(30_000), "sessions:duration30"),
     (Some(60_000), "sessions:duration60"),
 ];
-
-/// À qui l'on écrit.
-#[derive(Clone)]
-pub enum Recipient {
-    /// Une session : son identifiant, le nom du compte, « Application · Appareil ».
-    Session { id: String, name: String, where_: String },
-    /// Une salle : son identifiant, ses membres, et si le message entre dans son chat.
-    Group {
-        id: String,
-        names: Vec<String>,
-        to_chat: bool,
-    },
-}
-
-impl Recipient {
-    pub fn id(&self) -> &str {
-        match self {
-            Self::Session { id, .. } | Self::Group { id, .. } => id,
-        }
-    }
-}
 
 pub struct Composer {
     page: WeakEntity<SessionsPage>,

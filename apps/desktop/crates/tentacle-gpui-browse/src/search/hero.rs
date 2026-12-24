@@ -25,7 +25,7 @@ fn facts_of(line: &OmniboxLine, card: Option<&CardModel>) -> String {
     let genre = item.genres.as_ref().and_then(|genres| genres.first().cloned());
     let parts: Vec<String> = [
         item.production_year.map(|year| year.to_string()),
-        card.runtime_label.clone(),
+        tentacle_gpui_kit::cards::runtime(card),
         genre,
     ]
     .into_iter()

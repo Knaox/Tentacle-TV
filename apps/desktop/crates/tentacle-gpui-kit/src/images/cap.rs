@@ -15,7 +15,7 @@ pub struct DecodeCap {
     /// transparent élargi de trois rayons de chaque côté, puis floutée — alpha compris : ses bords
     /// deviennent une lueur (`filter: blur()` de la référence, que GPUI n'a pas).
     pub blur: u32,
-    /// Une SATURATION en pour cent (`saturate()` × 100 ; 0 : aucune), après le flou.
+    /// Une SATURATION en pour cent (`saturate()` × 100 ; 100 : l'image telle quelle, 0 : en gris), après le flou.
     pub saturate: u32,
     /// Une seule CASE d'une planche (colonnes, rangées, colonne, rangée), découpée AVANT tout le
     /// reste : seule elle est gardée (`ImageBox::tile`, I-7).
@@ -30,7 +30,7 @@ pub fn split_decode_cap(uri: &str) -> (&str, Option<DecodeCap>) {
     };
     let mut parts = uri[at + DECODE_FRAGMENT.len()..].split(',');
     let dims = parts.next().unwrap_or("");
-    let (mut contain, mut blur, mut saturate, mut tile) = (false, 0, 0, None);
+    let (mut contain, mut blur, mut saturate, mut tile) = (false, 0, 100, None);
     for part in parts {
         if let Some(cell) = part.strip_prefix("tile=") {
             let numbers: Vec<u32> = cell.split(':').filter_map(|n| n.parse().ok()).collect();
@@ -38,7 +38,7 @@ pub fn split_decode_cap(uri: &str) -> (&str, Option<DecodeCap>) {
         } else if let Some(radius) = part.strip_prefix("blur=") {
             blur = radius.parse().unwrap_or(0);
         } else if let Some(amount) = part.strip_prefix("sat=") {
-            saturate = amount.parse().unwrap_or(0);
+            saturate = amount.parse().unwrap_or(100);
         } else {
             contain |= part == "contain";
         }

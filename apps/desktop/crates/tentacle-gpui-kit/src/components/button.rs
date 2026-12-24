@@ -7,6 +7,7 @@ use gpui::{
 
 pub(super) use super::button_colors::composed;
 use super::button_colors::{dressed, faded};
+pub use super::button_size::ButtonSize;
 use super::tooltip::Titled;
 use crate::paint::action_fill::action_fill;
 use crate::paint::frost::{self, Grade};
@@ -33,41 +34,6 @@ pub enum ButtonVariant {
     Grey,
     Danger,
     Accent,
-}
-
-/// `.btn.sm` (36), `.btn` (44), `.btn.big` (52).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum ButtonSize {
-    Small,
-    #[default]
-    Medium,
-    Large,
-}
-
-pub(super) struct Metrics {
-    pub(super) height: f32,
-    padding: f32,
-    gap: f32,
-    font: f32,
-    pub(super) icon: f32,
-}
-
-impl ButtonSize {
-    pub(super) fn metrics(self) -> Metrics {
-        // (hauteur, côté, écart, corps, icône)
-        let (height, padding, gap, font, icon) = match self {
-            Self::Small => (36.0, 14.0, 7.0, 13.5, 17.0),
-            Self::Medium => (44.0, 20.0, 9.0, 15.0, 19.0),
-            Self::Large => (52.0, 26.0, 10.0, 16.0, 22.0),
-        };
-        Metrics {
-            height,
-            padding,
-            gap,
-            font,
-            icon,
-        }
-    }
 }
 
 pub(super) type Click = Box<dyn Fn(&ClickEvent, &mut Window, &mut App)>;

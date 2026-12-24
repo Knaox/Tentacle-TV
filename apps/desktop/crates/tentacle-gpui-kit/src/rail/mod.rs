@@ -17,6 +17,7 @@ pub mod follow;
 mod held;
 mod parts;
 pub mod scroll;
+mod spacing;
 
 use std::time::Instant;
 
@@ -26,7 +27,7 @@ use gpui::{
 
 use crate::cards::open::open_index;
 use crate::cards::sizes::{self, CardSize, ROW_GAP};
-use crate::cards::{CardShape, TitleCard, Tween, away};
+use crate::cards::{CardShape, TitleCard, Tween};
 use crate::theme;
 use crate::wheel::HorizontalTrack;
 use follow::Follower;
@@ -128,47 +129,6 @@ impl Rail {
             self.hold(hovered, cx);
             cx.notify();
         }
-    }
-
-    /// Les cartes de la piste. Une affiche ouverte prend sa place d'elle-même ; « Ouvrir la carte » coupé, elles
-    /// s'écartent pour l'aperçu qui flotte sur l'une d'elles : celles d'avant reculent, celles d'après avancent.
-    /// Hors champ, une carte laisse sa place (`cards::away`) ; `view` : la largeur de la page.
-    fn spaced_cards(&self, view: f32, cx: &Context<Self>) -> Vec<gpui::AnyElement> {
-        let rooms: Vec<(f32, f32)> = self.cards.iter().map(|card| card.read(cx).room(cx)).collect();
-        let before: f32 = rooms.iter().map(|(left, _)| left).sum();
-        let start = f32::from(GUTTER_LEFT + self.scroll.offset().x) - before;
-        let widths = self.cards.iter().zip(&rooms).map(|(card, (left, right))| {
-            let card = card.read(cx);
-            (*left, f32::from(card.rest_width() + card.opened()), *right)
-        });
-        let places = away::along(start, ROW_GAP, widths);
-        // L'entrée de la rangée se joue sur de vraies cartes.
-        let settled = self.entrance.settled();
-        self.cards
-            .iter()
-            .zip(rooms)
-            .enumerate()
-            .map(|(index, (card, (left, right)))| {
-                // Tout recule de la place prise à gauche ; la carte la reprend à sa gauche.
-                let lead = if index == 0 { -before } else { 0.0 };
-                let spare = settled && away::out_of_sight(places[index], view);
-                if let Some(place) = spare.then(|| card.read(cx).away(cx)).flatten() {
-                    return place;
-                }
-                let element = if lead == 0.0 && left == 0.0 && right == 0.0 {
-                    TitleCard::element(card, cx)
-                } else {
-                    div()
-                        .flex()
-                        .flex_none()
-                        .ml(px(lead + left))
-                        .mr(px(right))
-                        .child(card.clone())
-                        .into_any_element()
-                };
-                entrance::card(self.entrance, &self.id, index, element)
-            })
-            .collect()
     }
 
     /// Un pas de flèche, en douceur.

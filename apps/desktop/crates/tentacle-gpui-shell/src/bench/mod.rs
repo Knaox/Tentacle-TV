@@ -6,6 +6,7 @@ mod play;
 mod pointer;
 mod report;
 pub(crate) mod ribbon;
+mod shot;
 mod skin;
 
 use std::io::{BufRead, BufReader, Write};

@@ -84,13 +84,36 @@ pub(super) fn landscape_caption(card: &tentacle_client::CardModel) -> Option<Str
         return row_caption(card).filter(|text| !text.is_empty());
     }
     let year = card.item.production_year.map(|year| year.to_string());
-    let parts: Vec<String> = year.into_iter().chain(card.runtime_label.clone()).collect();
+    let parts: Vec<String> = year.into_iter().chain(runtime(card)).collect();
     (!parts.is_empty()).then(|| parts.join(" · "))
+}
+
+/// La durée d'une carte, écrite comme partout ailleurs : le moteur la donne serrée (« 1h 42min »). PUR.
+pub fn runtime(card: &tentacle_client::CardModel) -> Option<String> {
+    card.runtime_label.as_deref().map(spaced)
+}
+
+/// « 1h 42min » → « 1 h 42 », « 3min » → « 3 min » ; toute autre écriture reste. PUR.
+pub fn spaced(label: &str) -> String {
+    let whole = label.strip_suffix("min").unwrap_or(label);
+    match whole.split_once("h ") {
+        Some((hours, minutes)) if !hours.ends_with(' ') => format!("{hours} h {minutes}"),
+        None if whole.len() < label.len() && !whole.ends_with(' ') => format!("{whole} min"),
+        _ => label.to_owned(),
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::length;
+    use super::{length, spaced};
+
+    #[test]
+    fn the_length_of_the_engine_gets_its_spaces() {
+        assert_eq!(spaced("1h 42min"), "1 h 42");
+        assert_eq!(spaced("3min"), "3 min");
+        assert_eq!(spaced("2 h 08"), "2 h 08");
+        assert_eq!(spaced("15 min"), "15 min");
+    }
 
     #[test]
     fn a_length_is_written_short() {

@@ -67,7 +67,7 @@ impl Words {
             .and_then(|media| media.genres.as_ref())
             .map(|genres| genres.iter().take(2).cloned().collect::<Vec<_>>().join(", "))
             .filter(|genres| !genres.is_empty());
-        let runtime = card.and_then(|card| card.runtime_label.clone());
+        let runtime = card.and_then(tentacle_gpui_kit::cards::runtime);
         let matched = item
             .match_percent
             .map(|percent| i18n::tr_with("reco:spotlightMatch", &[("match", format!("{}", percent as i64))]));

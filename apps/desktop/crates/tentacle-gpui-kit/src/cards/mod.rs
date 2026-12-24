@@ -45,7 +45,7 @@ mod tray_button;
 pub mod tween;
 mod view;
 
-pub use caption::card_title;
+pub use caption::{card_title, runtime, spaced};
 pub use card::{CardCaption, CardDismissed, CardShape, TitleCard};
 pub use origin::set_detail_origin;
 pub use prefetch::keep_offline;
