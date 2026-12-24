@@ -66,7 +66,8 @@ impl Render for Scene {
         };
         let art = title.backdrop.clone().or_else(|| title.card.poster_url.clone());
         match &art {
-            Some(url) => film::show(Some(url), cx),
+            // Un décor presque sans couleur prend celle de son affiche.
+            Some(url) => film::show_any(&[Some(url), title.card.poster_url.as_deref()], cx),
             // Ni décor ni affiche : ni l'image ni les couleurs du titre d'avant.
             None if page::speaks() => film::clear(cx),
             None => {}
