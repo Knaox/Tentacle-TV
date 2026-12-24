@@ -9,7 +9,7 @@ use super::RefinePage;
 /// L'affiche du dessus : 330 au plus, 40 % de la hauteur dans une petite fenêtre.
 pub(super) fn card_width(window: &Window) -> f32 {
     let height = f32::from(page::height(window));
-    (height * 0.4).min(330.0).max(200.0).round()
+    (height * 0.4).clamp(200.0, 330.0).round()
 }
 
 /// « 34 j'aime · 6 coups de cœur · 11 pas pour moi ».
