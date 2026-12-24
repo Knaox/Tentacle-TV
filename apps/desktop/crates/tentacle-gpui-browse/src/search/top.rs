@@ -7,7 +7,7 @@ use tentacle_client::{CardModel, OmniboxLine};
 use tentacle_gpui_kit::cards::card_title;
 use tentacle_gpui_kit::components::{Chip, panel};
 use tentacle_gpui_kit::images::ImageBox;
-use tentacle_gpui_kit::theme::{self, TextScaleExt, TitleSize, WEIGHT_650, WEIGHT_SEMIBOLD};
+use tentacle_gpui_kit::theme::{self, WEIGHT_650, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{Icon, bench, icon, page, route};
 
 use super::hero::hero;
@@ -283,16 +283,6 @@ pub fn pictures(found: &SearchFound) -> [Option<&str>; 2] {
         found.top_backdrop.as_deref().filter(|_| !found.top_is_person),
         poster.and_then(|line| line.image_url.as_deref()),
     ]
-}
-
-/// Le titre d'une section : D3, son nombre, « Tout voir » à droite.
-pub fn heading(text: String) -> Div {
-    div()
-        .min_w_0()
-        .truncate()
-        .text_scale(theme::title_at(TitleSize::D3, px(0.0)))
-        .text_color(theme::palette().text_primary)
-        .child(theme::title_text(text))
 }
 
 /// La largeur utile de la page.

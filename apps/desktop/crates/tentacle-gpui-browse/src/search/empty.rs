@@ -10,8 +10,8 @@ use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{Icon, bench, engine, i18n};
 
 use super::SearchPage;
+use super::header::heading;
 use super::load::ask;
-use super::top::heading;
 
 /// Les recherches récentes de l'appareil (`recentSearchList`).
 pub async fn recents(client: Client) -> Result<Vec<String>, Refused> {

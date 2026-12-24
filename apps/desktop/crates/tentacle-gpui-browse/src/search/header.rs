@@ -2,11 +2,10 @@
 //! titre d'une section et son « Tout voir ».
 use gpui::{App, Div, SharedString, div, prelude::*, px};
 use tentacle_gpui_kit::components::Chip;
-use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
+use tentacle_gpui_kit::theme::{self, TextScaleExt, TitleSize, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{bench, i18n, t};
 
 use super::load::SearchFound;
-use super::top::heading;
 
 /// Les onglets (`SEARCH_TABS`), dans leur ordre.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -90,6 +89,16 @@ pub fn tabs(
 
 /// Le geste « Tout voir » d'une section, s'il y en a un.
 pub type SeeAll = Option<Box<dyn Fn(&mut App)>>;
+
+/// Le titre d'une section, seul (D3).
+pub fn heading(text: String) -> Div {
+    div()
+        .min_w_0()
+        .truncate()
+        .text_scale(theme::title_at(TitleSize::D3, px(0.0)))
+        .text_color(theme::palette().text_primary)
+        .child(theme::title_text(text))
+}
 
 /// Le titre d'une section, son nombre, et « Tout voir » poussé à droite.
 pub fn section_head(name: &str, title: String, count: Option<i64>, on_see_all: SeeAll) -> Div {

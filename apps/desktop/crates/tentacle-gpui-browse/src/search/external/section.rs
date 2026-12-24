@@ -55,7 +55,7 @@ impl ExternalResults {
                     .min_w_0()
                     .items_end()
                     .gap(px(14.0))
-                    .child(crate::search::top::heading(result.provider.label.clone()))
+                    .child(crate::search::header::heading(result.provider.label.clone()))
                     .child(
                         div()
                             .flex_none()

@@ -9,8 +9,8 @@ use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{Icon, bench, i18n};
 
 use super::SearchPage;
+use super::header::heading;
 use super::load::SearchFound;
-use super::top::heading;
 
 impl SearchPage {
     pub(super) fn no_results(&self, found: &SearchFound, poster: f32, cx: &mut Context<Self>) -> AnyElement {
