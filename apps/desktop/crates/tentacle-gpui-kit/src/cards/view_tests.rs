@@ -62,10 +62,15 @@ fn image_is_on_top(shape: CardShape, in_rail: bool, cx: &mut TestAppContext) {
     let middle = gpui::point(px(LEFT + WIDTH / 2.0), px(TOP + height / 2.0));
     cx.simulate_mouse_move(middle, None, Modifiers::default());
     cx.run_until_parked();
-    // Sous le pointeur elle peut se lever de quelques points, jamais descendre vers sa légende.
+    // Dans une rangée elle peut se lever de quelques points, jamais descendre vers sa légende ; dans une page qu'on
+    // parcourt (`still`), elle ne bouge pas du tout.
     let hovered = told(cx);
-    let near = |(x, y): &(f32, f32)| (x - LEFT).abs() < 8.0 && (y - TOP).abs() < 12.0;
-    assert!(!hovered.is_empty() && hovered.iter().all(near), "{shape:?} survolée : {hovered:?}");
+    let (dx, dy) = if in_rail { (8.0, 12.0) } else { (0.5, 0.5) };
+    let near = |(x, y): &(f32, f32)| (x - LEFT).abs() < dx && (y - TOP).abs() < dy;
+    assert!(
+        !hovered.is_empty() && hovered.iter().all(near),
+        "{shape:?} survolée : {hovered:?}"
+    );
 }
 
 #[gpui::test]
@@ -79,6 +84,11 @@ fn a_poster_shows_its_picture_above_its_caption_in_a_row(cx: &mut TestAppContext
 }
 
 #[gpui::test]
-fn a_poster_shows_its_picture_above_its_caption_outside_a_row(cx: &mut TestAppContext) {
+fn a_wide_card_does_not_move_under_the_pointer_outside_a_row(cx: &mut TestAppContext) {
+    image_is_on_top(CardShape::Landscape, false, cx);
+}
+
+#[gpui::test]
+fn a_poster_does_not_move_under_the_pointer_outside_a_row(cx: &mut TestAppContext) {
     image_is_on_top(CardShape::Poster, false, cx);
 }

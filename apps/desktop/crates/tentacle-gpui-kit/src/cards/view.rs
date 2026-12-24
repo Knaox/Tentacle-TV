@@ -40,7 +40,9 @@ impl TitleCard {
         if self.lift.is_running() || self.reveal.is_running() {
             window.request_animation_frame();
         }
-        let mut layers = self.picture(rest, Self::picture_corners(0.0), lift, window, cx);
+        let still = self.still();
+        let zoom = if still { 0.0 } else { lift };
+        let mut layers = self.picture(rest, Self::picture_corners(0.0), zoom, window, cx);
         layers.extend(self.lit());
         layers.extend(self.dressed(rest, window, cx));
         // Au survol les marqueurs cèdent la place : une information à la fois sur la carte visée.
@@ -53,12 +55,14 @@ impl TitleCard {
         if self.landscape() {
             layers.extend(self.sound_layer(f32::from(rest.width), cx));
         }
-        // Une vignette ne se lève pas : son image grandit dans son cadre (`.wide`).
-        let hover = if self.landscape() { 0.0 } else { lift };
+        // Une vignette ne se lève pas : son image grandit dans son cadre (`.wide`). Une carte tranquille ne fait ni
+        // l'un ni l'autre : son liseré seulement.
+        let hover = if self.landscape() && !still { 0.0 } else { lift };
         card_frame(
             FrameSpec {
                 size: rest,
                 hover,
+                rises: !still,
                 opacity: 1.0,
             },
             layers,
@@ -168,7 +172,8 @@ impl TitleCard {
         // Le cadre dit sa place dans la fenêtre : la bande-annonce s'y ancre, et un titre peint à l'écran
         // se fait préparer par le serveur (`preview::warm`).
         let anchor = self.anchor.clone();
-        let subject = self.aims_at();
+        // Une carte tranquille ne fait préparer que le titre qu'on vise : on en voit cent sans en regarder une.
+        let subject = self.aims_at().filter(|_| !self.still() || self.hovered);
         let probe = gpui::canvas(
             move |bounds, window, cx| {
                 anchor.set(Some(bounds));
@@ -232,13 +237,17 @@ impl TitleCard {
             // Le survol tient malgré une touche (la référence ne le retire jamais au clavier).
             .hover_listener_mode(gpui::HoverListenerMode::InputModalityIndependent)
             .on_hover(cx.listener(|card, hovered: &bool, window, cx| {
-                card.hover_changed(false, *hovered, window, cx);
+                if !*hovered || !card.sleeps(cx) {
+                    card.hover_changed(false, *hovered, window, cx);
+                }
                 if !hovered {
                     card.lean(None, window, cx);
                 }
             }))
             .on_mouse_move(cx.listener(|card, event: &gpui::MouseMoveEvent, window, cx| {
-                if super::pointer::hover_returns(event, card.card_hover || card.mini_hover, window, cx) {
+                if super::pointer::hover_returns(event, card.card_hover || card.mini_hover, window, cx)
+                    || card.wakes(cx)
+                {
                     card.hover_changed(false, true, window, cx);
                 }
                 card.pointer_moved(event.position, cx);

@@ -110,6 +110,9 @@ pub struct TitleCard {
     pub(super) detail_click: bool,
     /// La carte vit dans une rangée, qui écarte ses voisines pour la mini-carte.
     pub(super) in_rail: bool,
+    /// Hors d'une rangée, elle s'ouvre d'elle-même quand même ; et sa bande-annonce a été demandée (`still`).
+    pub(super) unrolls: bool,
+    pub(super) asked: bool,
     /// L'adresse de la page qui a fait naître la carte : une autre adresse, c'est qu'on la quitte
     /// (`useRouteHeld` : aucun aperçu ne s'ouvre sous le curseur pendant la sortie).
     pub(super) born_path: String,
@@ -190,6 +193,8 @@ impl TitleCard {
             me: cx.entity_id(),
             detail_click: false,
             in_rail: false,
+            unrolls: false,
+            asked: false,
             sound_hover: false,
             sound_open: Tween::at(0.0),
             awake: Tween::at(1.0),

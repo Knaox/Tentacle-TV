@@ -64,6 +64,9 @@ impl TitleCard {
         {
             self.locate_pointer(position, cx);
         }
+        if gates.read(cx).is_scrolling() {
+            self.calm_down(cx);
+        }
         self.sync_engine(cx);
     }
 
@@ -76,7 +79,8 @@ impl TitleCard {
         let gates = gates::gates(cx);
         let (quiet, moving, present) = {
             let gates = gates.read(cx);
-            (gates.is_quiet(), gates.is_moving(), gates.is_present())
+            let moving = gates.is_moving() || !gates.hand_moved();
+            (gates.is_quiet(), moving, gates.is_present())
         };
         let leaving = crate::route::current(cx).path != self.born_path;
         // En économie d'énergie (M-8), aucun aperçu ne se lance au survol : un cœur de mpv de plus.
@@ -89,11 +93,14 @@ impl TitleCard {
         // Une fenêtre posée sur la page (palette, feuille, menu) : la carte n'est plus sous le
         // pointeur — la référence la quitte (Chromium rejoue le survol), l'aperçu s'arrête.
         let covered = crate::components::modal::is_open(cx);
-        let wanted = present && self.hovered && enabled && !leaving && !covered && !self.dismissed;
+        // Une carte tranquille ne lance rien d'elle-même ; demandée, elle joue quels que soient les réglages du survol.
+        let allowed = self.asked || (enabled && !self.still());
+        let wanted = present && self.hovered && allowed && !leaving && !covered && !self.dismissed;
         // Un bouton, les étoiles, la légende, le menu : rien ne COMMENCE sous eux ; une bande-annonce qui joue y
         // continue, on vient justement cliquer. Seule la sortie de la carte l'arrête.
         let elsewhere = self.on_control || self.off_image || self.context_menu_open();
-        let engaged = gates::engaged(wanted, drive.visible(), self.engaged, quiet, moving || elsewhere);
+        let open = drive.visible() || self.asked;
+        let engaged = gates::engaged(wanted, open, self.engaged, quiet, moving || elsewhere);
         if engaged == self.engaged {
             return;
         }

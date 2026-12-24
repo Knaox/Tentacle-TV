@@ -32,6 +32,8 @@ export default {
   /** Le nom de la mini-carte, pour les lecteurs d'écran. */
   previewLabel: "Aperçu de la bande-annonce de {{title}}",
   previewLabelUntitled: "Aperçu de la bande-annonce",
+  /** Demandée d'une carte (bureau), et le serveur n'en a pas. */
+  none: "Pas de bande-annonce",
   mute: "Couper le son",
   unmute: "Activer le son",
   volume: "Volume des aperçus",

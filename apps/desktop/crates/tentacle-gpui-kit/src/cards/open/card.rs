@@ -16,9 +16,16 @@ impl TitleCard {
         self.seat().is_some_and(|seat| seat.holds())
     }
 
-    /// Peut-elle s'ouvrir ? Une affiche, dans une rangée ou une grille, le réglage allumé.
+    /// Peut-elle s'ouvrir ? Une affiche, dans une rangée ou une grille : d'elle-même quand le réglage est allumé,
+    /// à la demande dans une page qu'on parcourt (`still`).
     pub(crate) fn opens(&self, cx: &gpui::App) -> bool {
-        (self.in_rail || self.in_grid()) && self.shape == CardShape::Poster && setting::enabled(cx)
+        let here = (self.in_rail || self.in_grid()) && self.shape == CardShape::Poster;
+        let wanted = if self.still() {
+            self.asked || self.is_open() || self.open.is_running()
+        } else {
+            setting::enabled(cx)
+        };
+        here && wanted
     }
 
     /// Le pointeur est entré ou sorti, ou quelque chose l'interdit maintenant (Échap, une fenêtre, un
@@ -31,7 +38,9 @@ impl TitleCard {
         let leaving = crate::route::current(cx).path != self.born_path;
         let covered = crate::components::modal::is_open(cx);
         let present = crate::front::present(cx);
-        let wants = present && self.hovered && self.opens(cx) && !leaving && !covered && !self.dismissed;
+        // La page a glissé sous une main immobile : elle ne vise personne, même si elle allait s'ouvrir.
+        let aims = self.is_open() || self.asked || crate::cards::preview::gates::gates(cx).read(cx).hand_moved();
+        let wants = present && aims && self.hovered && self.opens(cx) && !leaving && !covered && !self.dismissed;
         if wants == self.wants_open {
             return;
         }
@@ -62,12 +71,17 @@ impl TitleCard {
             OPENING
         };
         self.open.go(target, length, theme::ease_out());
+        if !open {
+            self.forget_trailer();
+        }
         cx.notify();
     }
 
     /// Ce que son volet porte : son titre, ses étoiles, ses puces, ses gestes, dans `width` points.
     pub(crate) fn flap_parts(&self, width: f32, window: &mut Window, cx: &mut Context<Self>) -> FlapParts {
-        if let Some(parts) = self.outside_flap(width, window, cx) {
+        let missing = self.trailer_missing(cx);
+        if let Some(mut parts) = self.outside_flap(width, window, cx) {
+            parts.chips.splice(0..0, missing);
             return parts;
         }
         let identity = rating_identity(&self.model);
@@ -91,7 +105,7 @@ impl TitleCard {
         let gestures = overlay.as_ref().map(|overlay| {
             let on = |action| match action {
                 // Le clic de la carte ouvre déjà la fiche ; la place va aux autres.
-                TrayAction::Request | TrayAction::Details => None,
+                TrayAction::Request | TrayAction::Details | TrayAction::Trailer => None,
                 _ => Some(Self::click(&entity, action)),
             };
             row(
@@ -126,7 +140,7 @@ impl TitleCard {
             name,
             facts: None,
             stars,
-            chips: quality.chain(languages).collect(),
+            chips: missing.into_iter().chain(quality).chain(languages).collect(),
             gestures: div()
                 .relative()
                 .flex_none()

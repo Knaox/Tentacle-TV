@@ -123,6 +123,12 @@ fn same_title(row: &RatingEntry, identity: &PersonalIdentity) -> bool {
 }
 
 impl CardShared {
+    /// Le serveur a déjà dit que ce titre n'a pas de bande-annonce.
+    pub fn has_no_trailer(&self, subject: &str) -> bool {
+        self.kept_preview_answer(subject, super::preview::drive::now_ms())
+            .is_some_and(|answer| matches!(answer, TrailerPreviewOutcome::Missing { retry_in_ms: None, .. }))
+    }
+
     fn load(&mut self, cx: &mut Context<Self>) {
         if !engine::is_installed(cx) {
             return;

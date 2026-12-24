@@ -61,8 +61,9 @@ impl TitleCard {
     }
 
     /// Un geste du plateau.
-    pub(super) fn act(&mut self, action: TrayAction, _: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn act(&mut self, action: TrayAction, window: &mut Window, cx: &mut Context<Self>) {
         match action {
+            TrayAction::Trailer => self.ask_trailer(window, cx),
             // Une série : l'épisode entamé ou le premier non vu (`PosterTile`) ; vue en entier, ou
             // pas encore su, sa fiche.
             TrayAction::Play if self.model.item.r#type == "Series" => {

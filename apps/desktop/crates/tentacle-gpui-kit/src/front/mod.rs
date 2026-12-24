@@ -14,10 +14,11 @@ pub mod rules;
 use std::time::Instant;
 
 use gpui::{
-    App, AppContext, Context, DispatchPhase, Entity, Global, IntoElement, MouseMoveEvent, Styled, Subscription, Window,
-    WindowId, canvas,
+    App, AppContext, Context, DispatchPhase, Entity, Global, IntoElement, MouseMoveEvent, ScrollEvent, Styled,
+    Subscription, Window, WindowId, canvas,
 };
 
+use crate::cards::preview::gates;
 use rules::{Course, Presence, Spot};
 
 pub struct Front {
@@ -127,9 +128,16 @@ pub fn pointer_watch() -> impl IntoElement {
                 }
                 let flat = |x: gpui::Pixels, y: gpui::Pixels| (f32::from(x), f32::from(y));
                 let (at, view) = (event.position, window.viewport_size());
+                gates::gates(cx).update(cx, |gates, cx| gates.hand(at, cx));
                 front(cx).update(cx, |front, cx| {
                     front.moved(flat(at.x, at.y), flat(view.width, view.height), cx);
                 });
+            });
+            // La page défile, où que soit la souris : rien ne s'ouvre ni ne s'allume sous elle.
+            window.on_mouse_event(|event: &ScrollEvent, phase, _, cx| {
+                if phase == DispatchPhase::Capture {
+                    gates::gates(cx).update(cx, |gates, cx| gates.wheel(event.position, cx));
+                }
             });
         },
     )

@@ -41,6 +41,7 @@ mod series;
 pub mod shared;
 pub mod sizes;
 pub mod stars;
+mod still;
 pub mod tip;
 pub mod tray;
 mod tray_button;

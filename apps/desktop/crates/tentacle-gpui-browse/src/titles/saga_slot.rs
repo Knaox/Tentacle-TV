@@ -38,6 +38,7 @@ pub fn install(cx: &mut App) {
             dismiss: None,
             width: *width,
             in_rail: true,
+            unrolls: false,
         };
         Some(absent_card(title, window, cx).into_any_element())
     });

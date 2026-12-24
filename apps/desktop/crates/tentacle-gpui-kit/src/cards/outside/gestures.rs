@@ -11,7 +11,7 @@ use crate::cards::open::flap::{FlapParts, PAD};
 use crate::cards::open::gestures::{Lead, RoundAct, lay};
 use crate::cards::preview::controls;
 use crate::cards::stars::{hover_stars, stars_in};
-use crate::cards::tray::{Click, TraySize, capsule, tray_scale};
+use crate::cards::tray::{Click, TrayAction, TraySize, capsule, trailer_button, tray_scale};
 use crate::cards::tray_button::{Look, Tone, tray_button};
 use crate::cards::{TitleCard, card_title};
 use crate::theme;
@@ -116,7 +116,8 @@ impl TitleCard {
         let face = self.outside.as_ref()?.face.clone();
         let id = format!("card.{}", self.model.key);
         let more = self.outside_layer(|dress| &dress.more, size(px(28.0), px(28.0)), window, cx);
-        let count = face.gestures.len() + usize::from(more.is_some());
+        let trailer = self.offers_trailer(cx);
+        let count = face.gestures.len() + usize::from(more.is_some()) + usize::from(trailer);
         if count == 0 && face.stars.is_none() {
             return Some(Vec::new());
         }
@@ -149,9 +150,14 @@ impl TitleCard {
             let button = tray_button(name, (s, TraySize::Sm), look, click(&me, gesture), window, cx);
             button.children(gesture.busy.then(|| in_flight_dot(s)))
         });
-        let buttons: Vec<_> = buttons.collect();
+        let mut buttons: Vec<_> = buttons.collect();
+        if trailer {
+            let click = Self::click(&cx.entity(), TrayAction::Trailer);
+            let id = self.named(".trailer");
+            buttons.push(trailer_button(id, (s, TraySize::Sm), click, window, cx));
+        }
         let mut group = Vec::new();
-        if let Some(value) = face.stars {
+        if let Some(value) = face.stars.filter(|_| !self.still()) {
             let (hover, pick) = self.star_acts(cx);
             let stars = hover_stars(&id, s, 16.0, value, self.star_hover, hover, pick);
             let stars = stars.relative().child(self.control_zone(controls::STARS));

@@ -122,6 +122,10 @@ impl PreviewHost for TitleCard {
         &mut self.mini
     }
 
+    fn preview_asked(&self) -> bool {
+        self.asked()
+    }
+
     fn preview_stepped(&mut self) {
         self.sync_reveal();
     }
