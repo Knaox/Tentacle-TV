@@ -14,6 +14,7 @@ use super::super::WatchTogetherEvent;
 use super::super::clock_sync::ClockSync;
 use super::super::engine::{EngineOutput, Env, PlayerPort, Precision, Step};
 use super::super::engine::{EngineProps, SyncEngine};
+use super::super::journal;
 use super::super::messages::WtServerMessage;
 use super::super::{direct, server};
 use super::snapshot::{PlayerCommand, PlayerSnapshot, SnapshotPlayer};
@@ -202,13 +203,15 @@ pub fn render(context: &CoreContext, props: EngineProps) -> Option<SeatView> {
 pub fn rerender(context: &CoreContext) -> Option<SeatView> {
     let props = context.read_state(|drive: &WtDrive| drive.seat.as_ref().map(|seat| seat.props.clone()))?;
     let props = server::runtime::effective_props(context, direct::state::effective_props(context, props));
-    step(context, None, |engine, step| {
+    let view = step(context, None, |engine, step| {
         engine.render(props, step);
         SeatView {
             active: engine.active(),
             on_group_item: engine.on_group_item(),
         }
-    })
+    });
+    journal::seat(context, view);
+    view
 }
 
 /// Un état de salle venu du canal en direct : l'écho des demandes du moteur d'abord, la séance ensuite.

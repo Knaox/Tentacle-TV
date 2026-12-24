@@ -3,12 +3,35 @@
 //! hors de sa page de lecture), et sur le film l'attente qui dit pourquoi l'image est figée. Les deux premiers ne se
 //! croisent jamais ; ni sur un lecteur, ni dans la salle, qui dit déjà tout ça.
 use gpui::{App, Entity};
-use tentacle_client::{WatchTogetherIntent, WtSessionView};
+use tentacle_client::{WatchTogetherIntent, WtSessionView, WtToastEffect};
+use tentacle_gpui_kit::components::toast;
 use tentacle_gpui_kit::notice::{self, Notice, Stage, Weight};
-use tentacle_gpui_kit::{Icon, route, t};
+use tentacle_gpui_kit::{Icon, i18n, route, t};
 
 use super::Seat;
 use super::page::label_text;
+
+/// Un avis passager du moteur (« X a rejoint »), ou un échec — dit comme tel. Ses clés sont celles de l'espace
+/// `watchTogether` (`invitedBy`…).
+pub(super) fn say(said: &WtToastEffect, cx: &mut App) {
+    let params: Vec<(&str, String)> = said
+        .params
+        .iter()
+        .flatten()
+        .map(|(name, value)| (*name, value.clone()))
+        .collect();
+    let key = if said.key.contains(':') {
+        said.key.to_string()
+    } else {
+        format!("watchTogether:{}", said.key)
+    };
+    let words = i18n::tr_with(&key, &params);
+    if said.kind == "error" {
+        toast::failed(cx, words);
+    } else {
+        toast::show(cx, words);
+    }
+}
 
 fn elsewhere(view: &WtSessionView, seat: &Entity<Seat>, cx: &App) -> Option<Notice> {
     let place = view.elsewhere.as_ref()?;

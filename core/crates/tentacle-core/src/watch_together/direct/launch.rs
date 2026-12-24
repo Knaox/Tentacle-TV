@@ -10,16 +10,20 @@
 use serde_json::Value;
 
 use super::super::constants::TICKS_PER_SECOND;
+use super::super::journal;
 use super::super::position::position_ticks_at;
 use super::super::room_state::WtToastEffect;
 use super::super::server::runtime::say;
+use super::super::syncplay::SyncPlayCall;
 use super::state::{WtDirect, is_current};
-use super::{outbox, state};
+use super::{channel, outbox, state, witness};
 use crate::context::CoreContext;
 use crate::host::sync::{Either, race};
 
 /// Le temps laissé à Jellyfin pour répondre par la file du groupe, une fois l'appel pris.
 const ANSWER_MS: u64 = 3_000;
+/// Deux sockets neuves pour un titre resté sans réponse ne se suivent pas de plus près (ms).
+const REOPEN_GAP_MS: f64 = 30_000.0;
 /// Le temps laissé à la lecture de la durée du titre relancé.
 const READ_MS: u64 = 1_500;
 /// Un groupe arrivé là de la fin du titre a fini de le regarder (son heure court même sans lecteur).
@@ -103,7 +107,7 @@ async fn duration_and_resume(context: &CoreContext, item_id: &str) -> (Option<f6
 }
 
 /// L'appel est parti : si aucune file n'arrive, Jellyfin a refusé le titre au groupe — on le dit.
-pub(super) fn check_answer(context: &CoreContext) {
+pub(super) fn check_answer(context: &CoreContext, call: SyncPlayCall) {
     let generation = context.read_state(|direct: &WtDirect| direct.generation);
     let task = context.clone();
     context.tasks.spawn(async move {
@@ -115,10 +119,44 @@ pub(super) fn check_answer(context: &CoreContext) {
             // Une socket fermée n'a rien pu dire : ce n'est pas un refus.
             direct.socket.is_some() && direct.adapter.as_mut().is_some_and(|adapter| adapter.queue_refused())
         });
-        if refused {
+        if !refused {
+            return;
+        }
+        if witness::alive(&task).await {
+            journal::alert(format_args!(
+                "file : refusée au groupe par Jellyfin (un membre sans accès au titre)"
+            ));
             say(&task, vec![refusal_notice(&task)], None, None);
+            return;
+        }
+        relaunch_by_a_new_socket(&task, call).await;
+    });
+}
+
+/// La socket ne répond plus : le titre est peut-être parti pour les autres, personne ici ne le saura. Une
+/// socket neuve, le retour dans le groupe, et le titre relancé — une fois ; la suivante est dite.
+async fn relaunch_by_a_new_socket(context: &CoreContext, call: SyncPlayCall) {
+    let now = context.now_ms() as f64;
+    let again = context.read_state(|direct: &WtDirect| now - direct.reopened_at < REOPEN_GAP_MS);
+    if again {
+        journal::alert(format_args!("file : toujours sans réponse, abandon"));
+        witness::tell(context, "channelSilent");
+        return;
+    }
+    journal::alert(format_args!(
+        "file : la socket ne répond plus, une neuve est ouverte et le titre relancé"
+    ));
+    channel::reopen(context);
+    if channel::opened(context).await.is_err() {
+        witness::tell(context, "channelSilent");
+        return;
+    }
+    context.with_state(|direct: &mut WtDirect| {
+        if let Some(adapter) = direct.adapter.as_mut() {
+            adapter.expect_queue();
         }
     });
+    outbox::carry(context, vec![call]);
 }
 
 /// À deux, c'est l'autre ; à plusieurs, Jellyfin ne dit pas qui.

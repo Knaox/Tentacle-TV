@@ -40,6 +40,11 @@ pub fn known_access(context: &CoreContext) -> Option<WtAccess> {
     context.read_state(|known: &KnownAccess| known.0)
 }
 
+/// Un autre compte : son accès n'est pas celui du précédent.
+pub(super) fn forget_access(context: &CoreContext) {
+    context.with_state(|known: &mut KnownAccess| known.0 = None);
+}
+
 /// Le salon n'existe qu'en session DIRECTE : avec un serveur Tentacle, c'est son canal qui tient la séance.
 fn direct_only(context: &CoreContext) -> Result<(), Refusal> {
     match context.session.mode() {

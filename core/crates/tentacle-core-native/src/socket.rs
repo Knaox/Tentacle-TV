@@ -59,11 +59,10 @@ impl ReqwestSockets {
             .get_or_init(|| {
                 // Un fournisseur déjà posé (le client HTTP) est gardé.
                 let _ = crate::tls_provider::ring_provider().install_default();
-                reqwest::Client::builder()
+                let builder = reqwest::Client::builder()
                     .http1_only()
-                    .connect_timeout(Duration::from_secs(10))
-                    .build()
-                    .ok()
+                    .connect_timeout(Duration::from_secs(10));
+                crate::tls_provider::bench_authority(builder).build().ok()
             })
             .as_ref()
             .ok_or(SocketError::Other)

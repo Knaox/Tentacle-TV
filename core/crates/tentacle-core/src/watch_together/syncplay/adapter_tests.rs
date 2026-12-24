@@ -241,3 +241,16 @@ fn a_state_update_that_changes_nothing_in_the_room_is_not_rebroadcast() {
             .is_some()
     );
 }
+
+#[test]
+fn my_account_leaving_from_another_device_does_not_take_me_out() {
+    let mut adapter = joined();
+    let left = |username: &str| GroupUpdate::UserLeft {
+        username: username.into(),
+    };
+    adapter.on_group_update(&left("Alice"), T);
+    adapter.on_group_update(&left("Bob"), T);
+    let room = adapter.room().unwrap_or_else(|| panic!("hors du groupe"));
+    let names: Vec<&str> = room.members.iter().map(|member| member.username.as_str()).collect();
+    assert_eq!(names, ["Alice"]);
+}

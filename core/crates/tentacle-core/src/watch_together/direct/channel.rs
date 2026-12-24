@@ -1,7 +1,5 @@
-//! Le CANAL en direct : la socket de Jellyfin, tenue le temps d'une séance.
-//! La tenue est celle de la bibliothèque (`library::live::runtime`) : un
-//! `KeepAlive` toutes les 30 s, réponse à `ForceKeepAlive`, rouverte après
-//! 1 s, 2 s… 30 s au plus, refermée après 95 s de silence.
+//! Le CANAL en direct : la socket de Jellyfin, le temps d'une séance — l'ouvrir, la remplacer, la
+//! fermer, et ce que ses messages font à la salle. Sa tenue : `line`.
 
 use std::rc::Rc;
 
@@ -12,18 +10,13 @@ use super::super::clock_sync::ClockSync;
 use super::super::drive::seat;
 use super::super::messages::WtServerMessage;
 use super::super::syncplay::{GroupUpdate, RoomChange, SendCommand, SyncPlayAdapter};
-use super::outbox;
-use super::state::{WtDirect, is_current};
+use super::state::WtDirect;
+use super::{line, outbox, witness};
 use crate::context::CoreContext;
 use crate::door::{Event, Refusal};
-use crate::host::sync::{Either, race};
-use crate::host::{Socket, SocketEvent, SocketMessage};
+use crate::host::{Socket, SocketMessage};
 
-const INITIAL_BACKOFF_MS: u64 = 1_000;
-const MAX_BACKOFF_MS: u64 = 30_000;
-const KEEP_ALIVE_MS: u64 = 30_000;
-const SILENCE_MAX_MS: u64 = 95_000;
-const KEEP_ALIVE: &str = r#"{"MessageType":"KeepAlive"}"#;
+pub(super) const KEEP_ALIVE: &str = r#"{"MessageType":"KeepAlive"}"#;
 /// Le temps laissé à la socket pour s'ouvrir avant un geste de séance.
 const OPEN_TIMEOUT_MS: u64 = 5_000;
 const OPEN_POLL_MS: u64 = 20;
@@ -56,14 +49,45 @@ pub fn start(context: &CoreContext) -> Result<(), Refusal> {
         direct.said = None;
         (direct.watched, direct.led_to, direct.program) = (None, None, None);
         direct.restored_at = f64::NEG_INFINITY;
+        direct.entering = None;
+        direct.reopened_at = f64::NEG_INFINITY;
         Some(direct.generation)
     });
     if let Some(generation) = generation {
-        let task = context.clone();
-        context.tasks.spawn(async move { watch(task, generation).await });
-        outbox::start_clock(context, generation);
+        launch_watch(context, generation);
     }
     Ok(())
+}
+
+fn launch_watch(context: &CoreContext, generation: u64) {
+    let task = context.clone();
+    context.tasks.spawn(async move { line::watch(task, generation).await });
+    outbox::start_clock(context, generation);
+}
+
+/// Remplace la socket, tout de suite : elle est ouverte mais ne dit plus rien. Le groupe est gardé — la
+/// nouvelle y revient à l'ouverture.
+pub(super) fn reopen(context: &CoreContext) {
+    let now = context.now_ms() as f64;
+    let (generation, socket, sampling) = context.with_state(|direct: &mut WtDirect| {
+        direct.generation += 1;
+        direct.reopened_at = now;
+        (direct.generation, direct.socket.take(), direct.sampling.take())
+    });
+    if let Some(sampling) = sampling {
+        sampling.cancel();
+    }
+    if let Some(socket) = socket {
+        socket.close(1000);
+    }
+    let _ = seat::channel_status(context, false);
+    launch_watch(context, generation);
+}
+
+/// Demande un signe de vie à Jellyfin (il répond à chaque `KeepAlive`) ; faux sans socket.
+pub(super) fn ping(context: &CoreContext) -> bool {
+    let socket = context.read_state(|direct: &WtDirect| direct.socket.clone());
+    socket.is_some_and(|socket| socket.send(SocketMessage::Text(KEEP_ALIVE.to_owned())).is_ok())
 }
 
 /// Arrête le canal : la socket se ferme, l'horloge n'est plus relevée, la salle est oubliée.
@@ -71,6 +95,7 @@ pub fn stop(context: &CoreContext) {
     let (socket, sampling, had_room) = context.with_state(|direct: &mut WtDirect| {
         direct.generation += 1;
         direct.running = false;
+        direct.entering = None;
         direct.calls.clear();
         let had_room = direct.adapter.take().is_some_and(|adapter| adapter.room().is_some());
         (direct.socket.take(), direct.sampling.take(), had_room)
@@ -81,6 +106,7 @@ pub fn stop(context: &CoreContext) {
     if let Some(socket) = socket {
         socket.close(1000);
     }
+    let _ = seat::channel_status(context, false);
     if had_room {
         say_room(context, None, "left", true);
     }
@@ -98,69 +124,6 @@ pub async fn opened(context: &CoreContext) -> Result<(), Refusal> {
         waited += OPEN_POLL_MS;
     }
     Ok(())
-}
-
-/// La boucle de la socket : ouvrir, servir, rouvrir — tant que le canal est celui-ci.
-async fn watch(context: CoreContext, generation: u64) {
-    let mut backoff = INITIAL_BACKOFF_MS;
-    while is_current(&context, generation) {
-        let Some(request) = context.jellyfin().ok().and_then(|jellyfin| jellyfin.socket_request()) else {
-            break;
-        };
-        if let Ok(socket) = context.host.sockets.connect(request).await {
-            if !is_current(&context, generation) {
-                socket.close(1000);
-                break;
-            }
-            backoff = INITIAL_BACKOFF_MS;
-            context.with_state(|direct: &mut WtDirect| direct.socket = Some(socket.clone()));
-            // Une REouverture : Jellyfin a sorti l'appareil du groupe à la chute de sa socket, sans
-            // rien pouvoir lui en dire. Il y revient (hors d'un groupe : rien à porter), PUIS le
-            // moteur redit où en est son lecteur.
-            outbox::carry(&context, outbox::restore(&context));
-            seat::channel_status(&context, true);
-            serve(&context, generation, &socket).await;
-            context.with_state(|direct: &mut WtDirect| direct.socket = None);
-            seat::channel_status(&context, false);
-        }
-        if !is_current(&context, generation) {
-            break;
-        }
-        context.timers.wait(backoff).await;
-        backoff = (backoff * 2).min(MAX_BACKOFF_MS);
-    }
-}
-
-/// Sert une socket ouverte jusqu'à sa fin (ou 95 s de silence).
-async fn serve(context: &CoreContext, generation: u64, socket: &Rc<dyn Socket>) {
-    let clock = &context.host.clock;
-    let mut last_message = clock.monotonic_ms();
-    let mut next_keep_alive = last_message + KEEP_ALIVE_MS;
-    loop {
-        let wait = next_keep_alive.saturating_sub(clock.monotonic_ms());
-        match race(socket.receive(), context.timers.wait(wait)).await {
-            Either::First(SocketEvent::Closed(_)) => return,
-            Either::First(SocketEvent::Message(message)) => {
-                last_message = clock.monotonic_ms();
-                if !is_current(context, generation) {
-                    socket.close(1000);
-                    return;
-                }
-                if let Some(text) = message.as_text() {
-                    on_message(context, socket, text);
-                }
-            }
-            Either::Second(()) => {
-                let now = clock.monotonic_ms();
-                if !is_current(context, generation) || now.saturating_sub(last_message) > SILENCE_MAX_MS {
-                    socket.close(1000);
-                    return;
-                }
-                let _ = socket.send(SocketMessage::Text(KEEP_ALIVE.to_owned()));
-                next_keep_alive = now + KEEP_ALIVE_MS;
-            }
-        }
-    }
 }
 
 /// Un message de la socket : seuls ceux de SyncPlay intéressent ce canal.
@@ -184,12 +147,15 @@ pub fn on_message(context: &CoreContext, socket: &Rc<dyn Socket>, text: &str) {
             let _ = socket.send(SocketMessage::Text(KEEP_ALIVE.to_owned()));
             None
         }
-        Some("SyncPlayCommand") => {
-            SendCommand::parse(data).and_then(|command| read(&|adapter, now| adapter.on_command(&command, now)))
-        }
-        Some("SyncPlayGroupUpdate") => {
-            GroupUpdate::parse(data).and_then(|update| read(&|adapter, now| adapter.on_group_update(&update, now)))
-        }
+        Some("SyncPlayCommand") => SendCommand::parse(data).and_then(|command| {
+            let done = read(&|adapter, now| adapter.on_command(&command, now));
+            witness::order_received(&command, done.as_ref().is_some_and(|(change, _)| change.is_some()));
+            done
+        }),
+        Some("SyncPlayGroupUpdate") => GroupUpdate::parse(data).and_then(|update| {
+            witness::group_says(context, data, &update);
+            read(&|adapter, now| adapter.on_group_update(&update, now))
+        }),
         // Jellyfin ne remet un message qu'à UNE socket de l'appareil (la plus récemment active) : ce
         // qui n'est pas à SyncPlay (ajouts, santé du serveur) est à la bibliothèque, qui tient l'autre.
         Some(kind) if !kind.starts_with("SyncPlay") => {

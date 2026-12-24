@@ -48,6 +48,11 @@ impl FakePlatform {
         self.storage.borrow_mut().insert(key.to_owned(), value.to_owned());
     }
 
+    /// Retire une clé du stockage de l'app (la session d'un mode quitté).
+    pub fn remove_item(&self, key: &str) {
+        self.storage.borrow_mut().remove(key);
+    }
+
     /// Ce que le stockage de l'app tient sous `key`.
     pub fn item(&self, key: &str) -> Option<String> {
         self.storage.borrow().get(key).cloned()

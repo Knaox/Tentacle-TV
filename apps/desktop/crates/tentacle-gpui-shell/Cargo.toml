@@ -51,7 +51,7 @@ rusqlite = { workspace = true }
 
 [features]
 # Le banc : `shot` relit le rendu SANS écran (`Window::render_to_image`).
-bench = ["gpui/test-support"]
+bench = ["gpui/test-support", "tentacle-client/bench"]
 
 [lints]
 workspace = true

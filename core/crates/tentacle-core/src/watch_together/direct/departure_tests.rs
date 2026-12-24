@@ -103,6 +103,7 @@ fn opening_the_title_of_the_group_by_oneself_launches_it_again_for_all_but_joini
     assert!(!since(&bench, before).contains(&"/SyncPlay/SetNewQueue".to_owned()));
     closes(&bench);
     // « Rejoindre » : pas davantage.
+    bench.says_the_group_again(ITEM, 50_000_000);
     bench.ask("sessionJoinPlayback", json!({}));
     let before = bench.paths().len();
     opens(&bench, ITEM, Value::Null);

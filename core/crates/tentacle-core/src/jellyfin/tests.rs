@@ -174,6 +174,30 @@ fn a_refusal_of_the_tentacle_server_is_shown_to_the_watchers() {
 }
 
 #[test]
+fn a_jellyfin_under_a_path_keeps_it_for_its_socket_as_for_its_requests() {
+    // « Custom location » /jellyfin d'un Nginx Proxy Manager, dont la racine est le serveur Tentacle (24/12).
+    for typed in ["https://chez-moi.test/jellyfin", "https://chez-moi.test/jellyfin/"] {
+        let host = TestHost::new();
+        let (sample, _) = client(&host, JellyfinRoute::Direct, Some(TOKEN));
+        let access = JellyfinAccess {
+            base_url: typed.to_owned(),
+            ..sample.access().clone()
+        };
+        let jellyfin = JellyfinClient::new(&host.context(), access, AuthWatch::default());
+        let request = jellyfin.socket_request().expect("une socket en direct");
+        assert_eq!(request.url, "wss://chez-moi.test/jellyfin/socket");
+        assert_eq!(request.headers[0].0, "Authorization");
+        let none: [(&str, &str); 0] = [];
+        for path in ["/SyncPlay/List", "/GetUtcTime"] {
+            assert_eq!(
+                jellyfin.url(path, &none),
+                format!("https://chez-moi.test/jellyfin{path}")
+            );
+        }
+    }
+}
+
+#[test]
 fn the_account_socket_carries_its_token_in_a_header_wherever_the_host_can() {
     let host = TestHost::new();
     let (jellyfin, _) = client(&host, JellyfinRoute::Direct, Some(TOKEN));
