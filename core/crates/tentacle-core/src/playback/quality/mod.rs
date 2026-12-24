@@ -44,7 +44,7 @@ pub use ladder::{
 };
 pub use media_quality::{
     ORIGINAL_PRESET, QualityKey, QualityPreset, SourceQuality, SourceResolution, extract_source_quality,
-    format_bitrate_mbps, quality_presets,
+    format_bitrate_mbps, quality_presets, source_resolution_from_width,
 };
 pub use source::{
     QualityMediaItem, QualityMediaSource, QualityMediaStream, QualityTranscodeReasons, QualityVideoRange,

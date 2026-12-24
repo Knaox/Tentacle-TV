@@ -12,11 +12,12 @@ use tentacle_gpui_kit::motion::spring::{Clock, Spring, Sprung};
 use tentacle_gpui_kit::{Icon, device, i18n, t};
 
 use super::PlayerStage;
+use super::settings_kept::{kept_label, kept_rows};
 use super::settings_read::{Choice, Choices};
-use crate::chrome::View;
 use crate::chrome::choice::{Tab, WIDTH, Words, body, choice, group, state, tab, tabs};
 use crate::chrome::panel::panel;
 use crate::chrome::quality::{hourly, preset_label, promise, source_marks};
+use crate::chrome::{Panel, View};
 use crate::session::WatchSession;
 
 /// L'onglet choisi glisse jusqu'à sa place.
@@ -46,6 +47,28 @@ impl PlayerStage {
         }
     }
 
+    /// Le menu est-il ouvert sur la qualité ?
+    pub(super) fn shows_quality(&self) -> bool {
+        self.chrome.panel == Some(Panel::Settings) && self.settings.tab == Choice::Quality
+    }
+
+    /// Deux ronds, un seul menu : chacun l'ouvre à son onglet, y passe s'il est déjà ouvert, et le referme s'il y est.
+    pub(super) fn toggle_settings(&mut self, quality: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let open = self.chrome.panel == Some(Panel::Settings);
+        if !open || self.shows_quality() == quality {
+            self.toggle_panel(Panel::Settings, window, cx);
+        }
+        if self.chrome.panel == Some(Panel::Settings) {
+            if quality {
+                self.settings.tab = Choice::Quality;
+            } else if self.settings.tab == Choice::Quality {
+                self.settings.tab = Choice::default();
+            }
+            self.read_settings(cx);
+        }
+        cx.notify();
+    }
+
     /// Le nom d'une piste et ce qui le précise ; sans nom : « Piste N ».
     fn track_words(&self, track: &PlaybackWatchTrack) -> (SharedString, Option<SharedString>) {
         let told = track.label.as_ref().and_then(|label| self.settings.tracks.get(label));
@@ -68,7 +91,7 @@ impl PlayerStage {
         let Some(playing) = &self.playing else {
             return frame.into_any_element();
         };
-        let choices = Choices::of(playing.session.read(cx));
+        let choices = Choices::of(playing.session.read(cx), cx);
         let all = choices.tabs();
         let Some(open) = all
             .iter()
@@ -145,9 +168,12 @@ impl PlayerStage {
             Choice::Quality => Tab {
                 id: "quality",
                 label: t!("player:panels.quality").into(),
-                value: choices
-                    .preset()
-                    .map_or_else(none, |preset| preset_label(preset.key).into()),
+                value: match choices.kept {
+                    Some(kept) => kept_label(kept).into(),
+                    None => choices
+                        .preset()
+                        .map_or_else(none, |preset| preset_label(preset.key).into()),
+                },
             },
         }
     }
@@ -207,6 +233,9 @@ impl PlayerStage {
 
     /// Ce qu'il faut savoir du flux, s'il y a lieu ; le fichier d'origine ; puis ce que le serveur sait en faire de plus léger.
     fn quality_rows(&self, choices: &Choices, window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        if let Some(kept) = choices.kept {
+            return kept_rows(kept, choices.definition, window, cx);
+        }
         let mut rows: Vec<AnyElement> = self
             .quality_now(choices)
             .map(IntoElement::into_any_element)

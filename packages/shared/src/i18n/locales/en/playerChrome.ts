@@ -43,6 +43,11 @@ export default {
       auto: "Picked for you",
       perHour: "{{size}} GB per hour",
       perHourSmall: "{{size}} MB per hour",
+      // A title kept on the device: nothing to choose, and we say so.
+      kept: "Kept on this device",
+      keptDetail: "You are watching the file kept here, without going through your server: its quality does not change.",
+      keptLight: "Lighter",
+      keptLightDetail: "The lighter version you chose to keep",
       quality1080pHigh: "Very sharp",
       quality1080p: "Sharp",
       quality720p: "Sharp on a small screen",

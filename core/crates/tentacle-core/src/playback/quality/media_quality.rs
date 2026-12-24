@@ -146,7 +146,8 @@ const EMPTY_SOURCE_QUALITY: SourceQuality = SourceQuality {
     is_dolby_atmos: false,
 };
 
-fn source_resolution_from_width(width: Option<f64>) -> Option<SourceResolution> {
+/// La définition d'une image de cette largeur ; `None` : inconnue.
+pub fn source_resolution_from_width(width: Option<f64>) -> Option<SourceResolution> {
     let width = truthy(width)?;
     Some(if width >= 3840.0 {
         SourceResolution::Uhd

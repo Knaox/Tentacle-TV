@@ -10,8 +10,10 @@ use gpui::{
 };
 use tentacle_core::playback::recovery::PlaybackOrigin;
 
+use super::settings_read::definition_of;
 use super::{PlayerStage, cursor, lights};
 use crate::chrome::View;
+use crate::contract::SubtitleChoice;
 use crate::session::WatchSession;
 use crate::video::{Player, video_slot};
 
@@ -51,10 +53,17 @@ impl PlayerStage {
             fullscreen,
             has_previous: watch.is_some_and(|watch| watch.previous_episode.is_some()),
             has_next: watch.is_some_and(|watch| watch.next_episode.is_some()),
-            has_settings: !session.ladder.is_empty()
-                || watch.is_some_and(|watch| !watch.audio_tracks.is_empty() || !watch.subtitle_tracks.is_empty()),
+            has_tracks: match session.local {
+                Some(ref source) => !state.audio_tracks.is_empty() || !source.subtitle_files.is_empty(),
+                None => watch.is_some_and(|watch| !watch.audio_tracks.is_empty() || !watch.subtitle_tracks.is_empty()),
+            },
+            has_quality: session.local.is_some() || !session.ladder.is_empty(),
+            definition: definition_of(session, state),
             has_episodes: watch.is_some_and(|watch| watch.series_id.is_some()),
-            subtitles_on: session.subtitle.is_some(),
+            subtitles_on: match session.local {
+                Some(_) => state.current_subtitle != SubtitleChoice::Off,
+                None => session.subtitle.is_some(),
+            },
             pip: player.supports_pip(),
             rate: state.rate,
         })

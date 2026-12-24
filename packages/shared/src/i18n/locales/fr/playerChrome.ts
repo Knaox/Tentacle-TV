@@ -43,6 +43,11 @@ export default {
       auto: "Choisie pour vous",
       perHour: "{{size}} Go par heure",
       perHourSmall: "{{size}} Mo par heure",
+      // Un titre gardé sur l'appareil : rien n'y est à choisir, et on le dit.
+      kept: "Gardé sur cet appareil",
+      keptDetail: "Vous regardez le fichier gardé ici, sans passer par votre serveur : sa qualité ne change pas.",
+      keptLight: "Allégée",
+      keptLightDetail: "La version plus légère que vous avez choisi de garder",
       quality1080pHigh: "Très nette",
       quality1080p: "Nette",
       quality720p: "Nette sur un petit écran",
