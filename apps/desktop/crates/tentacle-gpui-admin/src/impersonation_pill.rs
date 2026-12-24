@@ -94,57 +94,60 @@ fn faded(color: Rgba, alpha: f32) -> Rgba {
 impl Render for Pill {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let Some(state) = self.state.clone() else { return div() };
-        let p = theme::palette();
         let label = if self.leaving {
             t!("common:impersonationLeaving")
         } else {
             t!("common:impersonationLeave")
         };
-        // `bg-black/75`, `border-[rgba(var(--brand-rgb),0.4)]`, halo `0 8px 32px rgba(var(--brand-rgb),0.35)`.
-        let glow = BoxShadow {
-            color: faded(p.brand, 0.35).into(),
-            offset: point(px(0.0), px(8.0)),
-            blur_radius: px(16.0),
-            spread_radius: px(0.0),
-            inset: false,
-        };
-        let dot = div().flex_none().size(px(8.0)).rounded_full().bg(gpui::linear_gradient(
-            135.0,
-            gpui::linear_color_stop(p.brand, 0.0),
-            gpui::linear_color_stop(p.brand_accent, 1.0),
-        ));
-        let body = div()
-            .occlude()
-            .children(bench::probe("impersonation.pill"))
-            .max_w(px(640.0))
-            .flex()
-            .items_center()
-            .gap(px(12.0))
-            .pl(px(16.0))
-            .pr(px(8.0))
-            .py(px(8.0))
-            .rounded(theme::RADIUS_PILL)
-            .bg(gpui::rgba(0x000000bf))
-            .border_1()
-            .border_color(faded(p.brand, 0.4))
-            .shadow(vec![glow])
-            .child(dot)
-            .child(
-                div()
-                    .min_w_0()
-                    .truncate()
-                    .text_size(px(14.0))
-                    .font_weight(theme::WEIGHT_MEDIUM)
-                    .text_color(p.text_secondary)
-                    .child(t!("common:impersonationActive", name = state.target_name)),
-            )
-            .child(
-                Button::new("impersonation-leave", label)
-                    .variant(ButtonVariant::Solid)
-                    .size(ButtonSize::Small)
-                    .disabled(self.leaving)
-                    .on_click(cx.listener(|pill, _, _, cx| pill.leave(cx))),
-            );
+        // Une encre sombre dans les deux thèmes : elle flotte sur n'importe quelle page, affiches comprises.
+        let body = theme::scoped(theme::Scope::Dark, || {
+            let p = theme::palette();
+            // `border-[rgba(var(--brand-rgb),0.4)]`, halo `0 8px 32px rgba(var(--brand-rgb),0.35)`.
+            let glow = BoxShadow {
+                color: faded(p.brand, 0.35).into(),
+                offset: point(px(0.0), px(8.0)),
+                blur_radius: px(16.0),
+                spread_radius: px(0.0),
+                inset: false,
+            };
+            let dot = div().flex_none().size(px(8.0)).rounded_full().bg(gpui::linear_gradient(
+                135.0,
+                gpui::linear_color_stop(p.brand, 0.0),
+                gpui::linear_color_stop(p.accent, 1.0),
+            ));
+            div()
+                .occlude()
+                .children(bench::probe("impersonation.pill"))
+                .max_w(px(640.0))
+                .flex()
+                .items_center()
+                .gap(px(12.0))
+                .pl(px(16.0))
+                .pr(px(8.0))
+                .py(px(8.0))
+                .rounded(theme::RADIUS_PILL)
+                .bg(faded(p.surface_1, 0.94))
+                .border_1()
+                .border_color(faded(p.brand, 0.4))
+                .shadow(vec![glow])
+                .child(dot)
+                .child(
+                    div()
+                        .min_w_0()
+                        .truncate()
+                        .text_size(px(14.0))
+                        .font_weight(theme::WEIGHT_MEDIUM)
+                        .text_color(p.text_secondary)
+                        .child(t!("common:impersonationActive", name = state.target_name)),
+                )
+                .child(
+                    Button::new("impersonation-leave", label)
+                        .variant(ButtonVariant::Solid)
+                        .size(ButtonSize::Small)
+                        .disabled(self.leaving)
+                        .on_click(cx.listener(|pill, _, _, cx| pill.leave(cx))),
+                )
+        });
         div()
             .absolute()
             .bottom(px(20.0))
@@ -155,7 +158,7 @@ impl Render for Pill {
             .justify_center()
             .child(motion::rise_in(
                 "impersonation-pill",
-                body,
+                div().max_w_full().child(body),
                 Duration::from_millis(220),
                 20.0,
             ))

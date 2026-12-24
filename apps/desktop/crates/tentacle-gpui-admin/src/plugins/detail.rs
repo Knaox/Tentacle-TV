@@ -235,7 +235,7 @@ impl Render for PluginDetail {
                             .flex_1()
                             .child(
                                 div()
-                                    .text_scale(theme::title(theme::TitleSize::D3))
+                                    .text_scale(theme::title_at(theme::TitleSize::D3, px(1440.0)))
                                     .text_color(p.text_primary)
                                     .child(name.clone()),
                             )

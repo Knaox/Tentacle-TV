@@ -194,7 +194,7 @@ impl Render for AddSource {
                     .gap(px(12.0))
                     .child(
                         div()
-                            .text_scale(theme::title(theme::TitleSize::D3))
+                            .text_scale(theme::title_at(theme::TitleSize::D3, px(1440.0)))
                             .text_color(p.text_primary)
                             .child(t!("adminPlugins:addSourceTitle")),
                     )

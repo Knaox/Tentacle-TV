@@ -55,11 +55,11 @@ impl Pane {
                 .text_color(look::tone_text(tone, p.text_secondary)),
             // Le grand titre d'une page (`text-3xl font-extrabold tracking-tight` : « Tout le catalogue »).
             ViewTextStyle::Title => div()
-                .text_scale(theme::title(theme::TitleSize::D2))
+                .text_scale(theme::title_at(theme::TitleSize::D2, px(1080.0)))
                 .text_color(look::tone_text(tone, p.text_primary)),
             // L'intertitre d'une page : la taille d'un titre de section.
             ViewTextStyle::Heading => div()
-                .text_scale(theme::title(theme::TitleSize::D3))
+                .text_scale(theme::title_at(theme::TitleSize::D3, px(1440.0)))
                 .text_color(look::tone_text(tone, p.text_primary)),
         };
         let lines = clamp.map(usize::from).filter(|lines| *lines > 0);
@@ -160,7 +160,7 @@ impl Pane {
                                 .line_height(px(20.0))
                                 .font_weight(WEIGHT_SEMIBOLD)
                         } else {
-                            line.text_scale(theme::title(theme::TitleSize::D3))
+                            line.text_scale(theme::title_at(theme::TitleSize::D3, px(1440.0)))
                         }
                     })
                     .text_color(p.text_primary)

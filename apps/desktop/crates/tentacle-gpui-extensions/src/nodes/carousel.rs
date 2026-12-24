@@ -75,7 +75,7 @@ impl Pane {
             div()
                 .mt(px(4.0))
                 .max_w(px(672.0))
-                .text_scale(theme::title(theme::TitleSize::D2))
+                .text_scale(theme::title_at(theme::TitleSize::D2, px(1080.0)))
                 .text_size(px(60.0))
                 .line_height(px(60.0))
                 .text_color(p.on_media_primary)
