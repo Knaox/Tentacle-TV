@@ -2,7 +2,7 @@
 //! fond, son titre dessous — ni noir, ni page vide. Et sa lecture se prépare dès que la carte « À suivre » paraît.
 
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use gpui::{Context, FutureExt, RenderImage, SharedString};
 use tentacle_client::PlayerOverlay;
@@ -20,6 +20,8 @@ pub(super) struct Coming {
     pub item_id: String,
     pub title: Option<SharedString>,
     pub subtitle: Option<SharedString>,
+    /// Ce qu'on voyait du voile des commandes.
+    pub shaded: f32,
     /// La dernière image de l'épisode quitté.
     pub parting: Option<Arc<RenderImage>>,
 }
@@ -47,6 +49,7 @@ impl PlayerStage {
         let mut coming = Coming {
             title: title.map(SharedString::from),
             subtitle: None,
+            shaded: 0.0,
             parting: None,
             item_id,
         };
@@ -70,7 +73,8 @@ impl PlayerStage {
         .detach();
     }
 
-    fn go_to_coming(&mut self, coming: Coming, cx: &mut Context<Self>) {
+    fn go_to_coming(&mut self, mut coming: Coming, cx: &mut Context<Self>) {
+        coming.shaded = self.chrome.presence.level(Instant::now(), 0);
         let address = format!("/watch/{}", coming.item_id);
         self.coming = Some(coming);
         route::replace(address, cx);
@@ -81,6 +85,7 @@ impl PlayerStage {
         let Some(coming) = coming else { return };
         self.arrived.title = self.arrived.title.take().or(coming.title);
         self.arrived.subtitle = self.arrived.subtitle.take().or(coming.subtitle);
+        self.passage.wait.shaded = coming.shaded;
         self.passage.parting = coming.parting;
     }
 

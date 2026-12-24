@@ -63,6 +63,8 @@ pub(crate) struct Wait {
     /// Le ruban de la fiche est venu se poser ici : il ne disparaît pas pour revenir.
     landed: bool,
     leaving: Option<Instant>,
+    /// Le voile des commandes, si elles étaient là quand l'épisode a changé : la lumière ne saute pas.
+    pub shaded: f32,
     /// La grande image du film est décodée depuis cet instant.
     pub sharp: Option<Instant>,
 }
@@ -75,6 +77,7 @@ impl Default for Wait {
             painted: Sprung::at(0.0),
             landed: false,
             leaving: None,
+            shaded: 0.0,
             sharp: None,
         }
     }
@@ -166,17 +169,17 @@ impl Wait {
                 self.painted.step(BRUSH, dt);
             }
         }
-        let shade = smooth((before - quiet) / WORDS_IN);
-        let words = shade * (1.0 - smooth(gone / WORDS_OUT));
+        let risen = smooth((before - quiet) / WORDS_IN);
+        let words = risen * (1.0 - smooth(gone / WORDS_OUT));
         let still = 1.0 - smooth(gone / span);
-        let band = if self.landed { 1.0 } else { shade };
+        let band = if self.landed { 1.0 } else { risen };
         let phase = (age / BREATH).fract() * std::f32::consts::TAU;
         Some(Look {
             age: if calm { 0.0 } else { age },
             still,
             framed: smooth(gone / (span * 0.7)),
             words,
-            shade,
+            shade: risen.max(self.shaded),
             band: if step == Step::Shown { 0.0 } else { band },
             lands: (step == Step::Shown && band > 0.01).then_some(band),
             painted: self.painted.value.clamp(0.0, 1.0),
@@ -257,6 +260,16 @@ mod tests {
             quick.look(at(start, 200), Step::Shown, false, false).unwrap().lands,
             None
         );
+    }
+
+    #[test]
+    fn from_one_episode_to_the_next_the_light_does_not_jump() {
+        let (mut wait, start) = (Wait::default(), Instant::now());
+        wait.shaded = 1.0;
+        for ms in [0, 200, 500, 2_000] {
+            let look = wait.look(at(start, ms), Step::Agreed, false, false).unwrap();
+            assert_eq!(look.shade, 1.0, "{ms}");
+        }
     }
 
     #[test]
