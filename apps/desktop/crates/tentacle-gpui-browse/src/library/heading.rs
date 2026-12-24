@@ -15,6 +15,9 @@ pub fn content() -> Div {
     div().pt(page::TOP).pl(page::PAD_LEFT).pr(page::PAD_RIGHT)
 }
 
+/// La largeur d'une lettre de la condensée, au plus, en parts du corps.
+const LETTER: f32 = 0.5;
+
 /// Le corps du nom d'une bibliothèque (`clamp(60px, 9vw, 150px)`).
 fn points(window: &Window) -> f32 {
     (f32::from(window.viewport_size().width) * 0.09).clamp(60.0, 150.0)
@@ -40,21 +43,24 @@ fn lines(facts: Vec<String>) -> Div {
 pub fn library_heading(name: String, facts: Vec<String>, action: Option<AnyElement>, window: &Window) -> Div {
     // Les nombres restent à côté du nom ; un nom interminable rapetisse, puis passe à la ligne.
     let room = content_width(window) * 0.62;
-    // Sur une ligne, le titre a la largeur de ses lettres ; sur deux, toute la sienne.
-    let rows = if name.chars().count() > 18 { 2 } else { 1 };
+    // Un titre à qui l'on dit sa place la prend toute : un nom court n'a que ses lettres.
+    let corps = points(window);
+    let short = name.chars().count() as f32 * corps * LETTER < room;
+    let heading = title(name, TitleSize::D0)
+        .points(px(corps))
+        .color(theme::palette().text_primary);
+    let heading = if short {
+        heading.lines(1)
+    } else {
+        heading.max_width(px(room)).lines(2)
+    };
     let words = div()
         .min_w_0()
         .flex_1()
         .flex()
         .items_end()
         .gap_x(px(22.0))
-        .child(
-            title(name, TitleSize::D0)
-                .points(px(points(window)))
-                .max_width(px(room))
-                .lines(rows)
-                .color(theme::palette().text_primary),
-        )
+        .child(div().flex_none().child(heading))
         .child(lines(facts));
     div()
         .min_h(px(height(window)))
