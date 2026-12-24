@@ -1,0 +1,84 @@
+//! OÙ LA CARTE POSE SON IMAGE, dans une vraie fenêtre GPUI (plateforme d'essai) : en haut, la légende dessous, pour les
+//! deux formats, au repos comme sous le pointeur. Le 24/12, l'image des vignettes 16:9 se dessinait SOUS leur légende.
+use gpui::{AppContext, Context, Entity, IntoElement, Modifiers, Render, TestAppContext, Window, div, prelude::*, px};
+
+use super::outside::OutsideTitle;
+use super::{CardShape, TitleCard};
+use crate::init;
+
+const WIDTH: f32 = 220.0;
+const LEFT: f32 = 40.0;
+const TOP: f32 = 60.0;
+
+struct Shelf {
+    card: Entity<TitleCard>,
+}
+
+impl Render for Shelf {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let row = div().absolute().left(px(LEFT)).top(px(TOP)).flex();
+        div().size_full().child(row.child(self.card.clone()))
+    }
+}
+
+/// Les aplats de la taille de l'image, à leur place : une carte sans image tient son affiche d'un fond uni.
+fn pictures(window: &Window, height: f32) -> Vec<(f32, f32)> {
+    let scale = window.scale_factor();
+    let near = |side: f32, wanted: f32| (side / scale - wanted).abs() < 1.0;
+    let quads = window.painted_quads();
+    let grounds = quads.iter().filter(|quad| {
+        let size = quad.bounds.size;
+        near(size.width.0, WIDTH) && near(size.height.0, height)
+    });
+    grounds
+        .map(|quad| (quad.bounds.origin.x.0 / scale, quad.bounds.origin.y.0 / scale))
+        .collect()
+}
+
+fn image_is_on_top(shape: CardShape, in_rail: bool, cx: &mut TestAppContext) {
+    let height = match shape {
+        CardShape::Poster => WIDTH * 1.5,
+        CardShape::Landscape => WIDTH * 9.0 / 16.0,
+    };
+    cx.update(init);
+    let (_, cx) = cx.add_window_view(move |_, cx| {
+        let title = OutsideTitle {
+            key: "movie:1".into(),
+            name: "Un film".into(),
+            ..OutsideTitle::default()
+        };
+        let card = cx.new(|cx| {
+            let card = TitleCard::new(title.model(), shape, cx);
+            if in_rail { card.in_rail() } else { card }
+        });
+        card.update(cx, |card, cx| card.set_width(px(WIDTH), cx));
+        Shelf { card }
+    });
+    let told = |cx: &mut gpui::VisualTestContext| cx.update(|window, _| pictures(window, height));
+    let rest = told(cx);
+    assert!(!rest.is_empty(), "{shape:?} : aucune image dessinée");
+    let on_top = |(x, y): &(f32, f32)| (x - LEFT).abs() < 1.0 && (y - TOP).abs() < 1.0;
+    assert!(rest.iter().all(on_top), "{shape:?} au repos : {rest:?}");
+    let middle = gpui::point(px(LEFT + WIDTH / 2.0), px(TOP + height / 2.0));
+    cx.simulate_mouse_move(middle, None, Modifiers::default());
+    cx.run_until_parked();
+    // Sous le pointeur elle peut se lever de quelques points, jamais descendre vers sa légende.
+    let hovered = told(cx);
+    let near = |(x, y): &(f32, f32)| (x - LEFT).abs() < 8.0 && (y - TOP).abs() < 12.0;
+    assert!(!hovered.is_empty() && hovered.iter().all(near), "{shape:?} survolée : {hovered:?}");
+}
+
+#[gpui::test]
+fn a_wide_card_shows_its_picture_above_its_caption(cx: &mut TestAppContext) {
+    image_is_on_top(CardShape::Landscape, true, cx);
+}
+
+#[gpui::test]
+fn a_poster_shows_its_picture_above_its_caption_in_a_row(cx: &mut TestAppContext) {
+    image_is_on_top(CardShape::Poster, true, cx);
+}
+
+#[gpui::test]
+fn a_poster_shows_its_picture_above_its_caption_outside_a_row(cx: &mut TestAppContext) {
+    image_is_on_top(CardShape::Poster, false, cx);
+}

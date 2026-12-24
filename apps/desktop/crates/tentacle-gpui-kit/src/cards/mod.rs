@@ -46,6 +46,8 @@ pub mod tray;
 mod tray_button;
 pub mod tween;
 mod view;
+#[cfg(test)]
+mod view_tests;
 
 pub use caption::{card_title, runtime, spaced};
 pub use card::{CardCaption, CardDismissed, CardShape, TitleCard, Watcher};

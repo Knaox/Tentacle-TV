@@ -162,7 +162,8 @@ impl TitleCard {
             self.open_face(rest, window, cx)
         } else {
             let face = self.plain_face(rest, window, cx);
-            div().child(lean::card(&key, face))
+            // En absolu, comme l'image qu'il porte : dans le flux, il se poserait SOUS la légende.
+            div().absolute().top_0().left_0().child(lean::card(&key, face))
         };
         // Le cadre dit sa place dans la fenêtre : la bande-annonce s'y ancre, et un titre peint à l'écran
         // se fait préparer par le serveur (`preview::warm`).
