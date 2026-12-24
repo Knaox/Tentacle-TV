@@ -76,7 +76,8 @@ impl Pane {
             .map(|item| {
                 let scope = format!("{key}/{}", item.id);
                 // Loin de l'écran, une affiche n'est qu'une cale de sa hauteur.
-                let content = match places.far_height(&scope, window) {
+                let far = places.far_height(&scope, window);
+                let content = match far {
                     Some(height) => div().w(px(card)).h(px(height)).into_any_element(),
                     None => self.arrival(key, item, card, window, cx),
                 };
@@ -85,7 +86,7 @@ impl Pane {
                     .flex_none()
                     .w(px(card))
                     .child(content)
-                    .child(places.probe(scope, window))
+                    .child(places.probe(scope, far.is_some(), window))
                     .into_any_element()
             })
             .collect();

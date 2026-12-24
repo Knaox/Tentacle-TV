@@ -21,6 +21,9 @@ use crate::warm;
 const WARM_AFTER: Duration = Duration::from_millis(90);
 /// Le corps d'un onglet de page.
 const TAB: Pixels = px(25.0);
+/// La hauteur de la barre, et le bas de la barre accrochée.
+const BAR: f32 = 46.0;
+const PINNED_BOTTOM: f32 = crate::stack::PINNED_TOP + 48.0;
 
 impl Pane {
     /// L'adresse de la vue dans l'état où cette clé vaudrait `value`.
@@ -112,7 +115,7 @@ impl Pane {
         });
         self.tab_item(key, index, param, tab, cx)
             .relative()
-            .h(px(46.0))
+            .h(px(BAR))
             .flex()
             .items_center()
             .gap(px(8.0))
@@ -207,7 +210,11 @@ impl Pane {
     /// La barre accrochée, dessinée par la pile au bord haut de sa fenêtre de défilement (la même, sur
     /// le fond de la page), si le défilement `scroll_top` l'y a menée.
     pub(crate) fn pinned_tabs(&mut self, scroll_top: f32, cx: &mut Context<Self>) -> Option<Div> {
-        self.ui.sticky_pinned = sticky_pinned(scroll_top, self.ui.sticky_offset.get());
+        let at = self.ui.sticky_offset.get();
+        self.ui.sticky_pinned = sticky_pinned(scroll_top, at);
+        // La page portée ne relève plus sa barre en défilant : son bas se redit ici.
+        let bottom = at.map(|at| if self.ui.sticky_pinned { PINNED_BOTTOM } else { at - scroll_top + BAR });
+        self.ui.sticky_bottom.set(bottom);
         if !self.ui.sticky_pinned {
             return None;
         }

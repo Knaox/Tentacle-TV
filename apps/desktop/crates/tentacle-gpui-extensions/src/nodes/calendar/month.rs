@@ -49,14 +49,15 @@ impl Pane {
         for week in weeks {
             let scope = format!("{key}/week-{}", week[0].date);
             // Une semaine loin de l'écran n'est qu'une cale de sa hauteur.
-            let row = match places.far_height(&scope, window) {
+            let far = places.far_height(&scope, window);
+            let row = match far {
                 Some(height) => div().w_full().h(px(height)),
                 None => div().w_full().flex().gap(px(GAP)).children(week.iter().map(|day| {
                     let events = by_date.get(day.date.as_str()).copied().unwrap_or_default();
                     self.month_cell(key, day, events, today, (cell, height), cx)
                 })),
             };
-            board = board.child(row.relative().child(places.probe(scope, window)));
+            board = board.child(row.relative().child(places.probe(scope, far.is_some(), window)));
             let shown = open
                 .as_deref()
                 .filter(|open| week.iter().any(|day| day.date == *open))

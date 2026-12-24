@@ -9,6 +9,7 @@
 //! - `Sheet` : dans la modale du kit — elle défile dans la hauteur de la fenêtre ; la marge est
 //!   celle du volet (un en-tête à fond d'image touche les bords de la feuille).
 use gpui::{Context, Entity, IntoElement, Render, ScrollHandle, WeakEntity, Window, div, point, prelude::*, px};
+use tentacle_gpui_kit::carry::carry_whole;
 use tentacle_gpui_kit::components::{self, modal};
 use tentacle_gpui_kit::glass::{self, GlassSpec};
 use tentacle_gpui_kit::paint::frost::Grade;
@@ -20,7 +21,7 @@ use crate::pane::{Pane, PaneKind};
 /// Au-delà, la plus ancienne page empilée cède (le moteur surveille huit vues au plus).
 const MAX_STACKED: usize = 3;
 /// La barre d'onglets accrochée : à la hauteur du bouton de retour.
-const PINNED_TOP: f32 = 14.0;
+pub(crate) const PINNED_TOP: f32 = 14.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StackKind {
@@ -218,7 +219,8 @@ impl Render for ViewStack {
                     .size_full()
                     .overflow_y_scroll()
                     .track_scroll(&self.scroll)
-                    .child(div().w_full().children(top));
+                    // Portée d'un bloc : défiler la rejoue, sans la reconstruire.
+                    .children(top.map(|top| carry_whole(top.into())));
                 div()
                     .size_full()
                     .relative()

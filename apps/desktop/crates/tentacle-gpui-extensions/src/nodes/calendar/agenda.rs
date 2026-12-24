@@ -31,7 +31,8 @@ impl Pane {
         for (date, events) in days {
             let scope = format!("{key}/line-{date}");
             // Un jour loin de l'écran n'est qu'une cale de sa hauteur.
-            let line = match places.far_height(&scope, window) {
+            let far = places.far_height(&scope, window);
+            let line = match far {
                 Some(height) => div().w_full().h(px(height)).into_any_element(),
                 None => {
                     let film = events
@@ -52,7 +53,7 @@ impl Pane {
                     .relative()
                     .w_full()
                     .child(line)
-                    .child(places.probe(scope, window))
+                    .child(places.probe(scope, far.is_some(), window))
                     .when(today == Some(*date), |line| line.child(self.today_probe(date, cx))),
             );
         }
