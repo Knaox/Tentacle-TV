@@ -94,6 +94,8 @@ fn head(version: &str, said: String, body: String, cx: &mut App) -> Div {
         .child(
             div()
                 .mt(px(12.0))
+                // La mascotte descend jusqu'ici : un titre long passe à la ligne avant elle.
+                .pr(px(116.0))
                 .font_family(theme::FONT_DISPLAY)
                 .text_size(px(18.0))
                 .line_height(px(23.0))
