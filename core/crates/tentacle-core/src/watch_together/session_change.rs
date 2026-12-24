@@ -7,9 +7,12 @@
 //! salle — vide — du serveur quitté. Lancer un film n'était dit à personne, « Rejoindre » ouvrait le
 //! film sans le synchroniser.
 
+use super::affinity;
+use super::chat::runtime as chat;
 use super::direct::{channel, invites, state};
+use super::drive::seat;
 use super::server::runtime;
-use super::{direct, journal, lobby};
+use super::{journal, lobby};
 use crate::context::CoreContext;
 use crate::session::SessionMode;
 
@@ -25,6 +28,11 @@ pub(crate) fn session_changed(context: &CoreContext) {
     if open {
         runtime::forget(context);
     }
+    // Le fil et l'affinité d'une salle ne se lisent pas sous un autre compte.
+    chat::on_room(context, None);
+    affinity::on_room(context, None);
+    // Un lecteur ouvert n'est plus dans aucune séance.
+    let _ = seat::rerender(context);
     if open || in_direct {
         journal::note(format_args!(
             "session changée : la séance d'avant est fermée (en direct : {in_direct})"
@@ -35,7 +43,7 @@ pub(crate) fn session_changed(context: &CoreContext) {
     }
     match context.session.mode() {
         Some(SessionMode::Direct) => {
-            direct::invites::watch(context);
+            invites::watch(context);
             runtime::say(context, Vec::new(), None, None);
         }
         Some(SessionMode::Server) => {
