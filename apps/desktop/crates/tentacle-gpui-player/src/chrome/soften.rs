@@ -20,7 +20,7 @@ fn reduced(bytes: &[u8], (width, height): (usize, usize), out: (usize, usize)) -
         (height as f32 - out.1 as f32 * scale) / 2.0,
     );
     let mut cells = vec![0.0; out.0 * out.1 * 3];
-    for (at, cell) in cells.chunks_exact_mut(3).enumerate() {
+    for (at, cell) in cells.as_chunks_mut::<3>().0.iter_mut().enumerate() {
         let (x, y) = ((at % out.0) as f32, (at / out.0) as f32);
         for tap in 0..TAPS * TAPS {
             let share = |n: usize| (n as f32 + 0.5) / TAPS as f32;
@@ -64,7 +64,9 @@ fn softened(bytes: &[u8], size: (usize, usize), aspect: f32) -> Option<(u32, u32
         cells = smoothed(&cells, (out.0, out.1), (1, out.0));
     }
     let pixels = cells
-        .chunks_exact(3)
+        .as_chunks::<3>()
+        .0
+        .iter()
         .flat_map(|cell| [cell[0] as u8, cell[1] as u8, cell[2] as u8, 255])
         .collect();
     Some((out.0 as u32, out.1 as u32, pixels))
@@ -100,14 +102,16 @@ mod tests {
         let near = |a: u8, b: u8| a.abs_diff(b) <= 1;
         assert!(
             pixels
-                .chunks_exact(4)
+                .as_chunks::<4>()
+                .0
+                .iter()
                 .all(|p| near(p[0], 30) && near(p[1], 60) && near(p[2], 90))
         );
         let split: Vec<u8> = (0..450)
             .flat_map(|_| (0..300).flat_map(|x| [if x < 150 { 0 } else { 200 }, 0, 0, 255]))
             .collect();
         let (.., pixels) = softened(&split, (300, 450), 1.6).unwrap();
-        let row: Vec<u8> = pixels[..64 * 4].chunks_exact(4).map(|p| p[0]).collect();
+        let row: Vec<u8> = pixels[..64 * 4].as_chunks::<4>().0.iter().map(|p| p[0]).collect();
         assert!(row.windows(2).all(|two| two[0] <= two[1]));
         assert!(row.windows(2).all(|two| two[1] - two[0] < 30), "aucune arête : {row:?}");
     }

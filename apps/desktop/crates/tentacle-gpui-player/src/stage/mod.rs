@@ -234,6 +234,10 @@ impl PlayerStage {
             });
             return;
         }
+        // Sa dernière image n'est peinte que dans quelques images : la vidéo attend dessous (`video/parting`).
+        if let Some(playing) = &self.playing {
+            playing.player.update(cx, |player, _| player.part_under_the_page());
+        }
         self.close_because("other-title", cx);
         self.fullscreen_scope.enter_in(window);
         let coming = self.coming.take().filter(|coming| coming.item_id == target.item_id);
