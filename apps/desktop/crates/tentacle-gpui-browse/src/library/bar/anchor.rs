@@ -4,7 +4,7 @@
 //! (Le `dropdown` du kit s'ancrait SUR son déclencheur : `besoins/socle.md`.)
 //!
 //! Et `CheckRow` : la ligne cochable des menus — une case pour ce qui se cumule (genres,
-//! plateformes), une coche d'accent à gauche pour un choix unique (le tri).
+//! plateformes), une coche d'accent à gauche pour un choix unique.
 use std::cell::Cell;
 use std::rc::Rc;
 

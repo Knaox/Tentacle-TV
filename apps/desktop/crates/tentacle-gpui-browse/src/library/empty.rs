@@ -5,22 +5,11 @@
 //!
 //! Écart : la correction du moteur (« Essayer … », `SearchSuggestions`) n'est pas proposée.
 use gpui::{AnyElement, Context, Div, div, prelude::*, px};
-use tentacle_client::LibraryBrowseState;
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
 use tentacle_gpui_kit::theme::{self, TextScaleExt};
 use tentacle_gpui_kit::{Icon, bench, i18n, icon, route};
 
 use super::LibraryPage;
-
-/// Une recherche ou des filtres posés (le tri n'en est pas un).
-fn filtered(state: &LibraryBrowseState) -> bool {
-    let bare = LibraryBrowseState {
-        sort_by: state.sort_by.clone(),
-        sort_order: state.sort_order.clone(),
-        ..LibraryBrowseState::default()
-    };
-    *state != bare
-}
 
 /// `EmptyFrame` : la pastille d'icône à l'encre de carte (64, icône 28), puis le reste, centré.
 fn frame(which: Icon) -> Div {
@@ -79,7 +68,7 @@ impl LibraryPage {
                 )
                 .into_any_element();
         }
-        let filtered = filtered(&self.state);
+        let filtered = self.narrowed();
         let (which, title, hint) = if filtered {
             (Icon::FunnelX, "library:emptyFilteredTitle", "library:emptyFilteredHint")
         } else {

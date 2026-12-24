@@ -12,6 +12,7 @@
 //! une couleur est la même que celle de la carte. Pour un lot, demander de PETITES images.
 mod pick;
 mod store;
+mod tone;
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -19,6 +20,7 @@ use std::time::{Duration, Instant};
 use gpui::{App, RenderImage, Task};
 
 pub use pick::skin_of;
+pub use tone::{TINTS, Tone};
 
 use super::oklch::turn;
 use super::skin::Skin;
@@ -65,7 +67,47 @@ pub(crate) fn key(url: &str) -> u64 {
 
 /// Le fichier des peaux (la coquille, une fois, au lancement).
 pub fn set_file(path: std::path::PathBuf) {
+    tone::set_file(path.with_file_name("poster-tones.bin"));
     store::set_file(path);
+}
+
+/// Le ton d'une affiche déjà vue : bon au rendu, il ne lit que la mémoire.
+pub fn tone_of(url: &str) -> Option<Tone> {
+    tone::get(key(url))
+}
+
+/// Les affiches d'un lot dont le ton manque se lisent, quatre à la fois, derrière l'écran ; `on_some` : combien
+/// viennent d'arriver. Une image illisible compte aussi : le lot finit toujours. Tâche lâchée, tout s'arrête.
+/// Demander de PETITES images.
+pub fn tones(urls: Vec<String>, cx: &mut App, mut on_some: impl FnMut(usize, &mut App) + 'static) -> Task<()> {
+    const TOGETHER: usize = 4;
+    let missing: Vec<String> = urls.into_iter().filter(|url| !tone::contains(key(url))).collect();
+    cx.spawn(async move |cx| {
+        let (mut told, mut read) = (Instant::now(), 0);
+        for lot in missing.chunks(TOGETHER) {
+            let reading: Vec<_> = (lot.iter())
+                .map(|url| {
+                    let (key, pixels) = (key(url), cx.update(|cx| images::pixels_aside(url, SIDE, cx)));
+                    cx.background_executor().spawn(async move {
+                        if let Some(pixels) = pixels.await {
+                            tone::learn(key, pixels.as_chunks::<4>().0, SIDE as usize);
+                        }
+                    })
+                })
+                .collect();
+            for one in reading {
+                one.await;
+                read += 1;
+            }
+            if told.elapsed() >= REPORT {
+                told = Instant::now();
+                cx.update(|cx| on_some(std::mem::take(&mut read), cx));
+            }
+        }
+        if read > 0 {
+            cx.update(|cx| on_some(read, cx));
+        }
+    })
 }
 
 /// La peau d'une image déjà vue ; `None` : pas encore (elle viendra avec l'image).
@@ -179,7 +221,9 @@ pub(crate) fn learn(url: &str, image: &Arc<RenderImage>) {
     }
     let key = key(url);
     let (skin_known, ribbon_known) = (store::get(key).is_some(), ribbon::knows_picture(url));
-    if skin_known && ribbon_known {
+    // Le ton ne range que des affiches ; un décor n'en a pas l'usage.
+    let tone_known = width > height || tone::contains(key);
+    if skin_known && ribbon_known && tone_known {
         return;
     }
     let sample = image
@@ -189,6 +233,9 @@ pub(crate) fn learn(url: &str, image: &Arc<RenderImage>) {
     // La même vignette sert à la peau du film et au ruban de repli du titre.
     if !ribbon_known {
         ribbon::learn_picture(url, &sample, SIDE as usize);
+    }
+    if !tone_known {
+        tone::learn(key, &sample, SIDE as usize);
     }
     if !skin_known && let Some(skin) = skin_of(&sample) {
         store::put(key, skin);

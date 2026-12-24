@@ -4,14 +4,15 @@
 use gpui::{AnyElement, Div, Entity, div, prelude::*, px};
 use tentacle_gpui_kit::cards::TitleCard;
 
-/// L'écart entre deux affiches, et entre deux rangées (`GAP`).
-pub const GAP: f32 = 16.0;
-/// La légende sous l'affiche : 10 d'écart, deux lignes (20 + 2 + 16).
-const CAPTION: f32 = 48.0;
-/// La plus petite affiche (`minmax(180px, 1fr)` dès 768 de large, 150 en dessous).
-const MIN_CARD: f32 = 150.0;
-const MIN_CARD_WIDE: f32 = 180.0;
-const WIDE_FROM: f32 = 768.0;
+/// L'écart entre deux affiches (`.grid` : `gap: 22px 14px`), et entre deux rangées.
+pub const GAP: f32 = 14.0;
+pub const ROW_GAP: f32 = 22.0;
+/// La légende sous l'affiche : 10 d'écart, deux lignes de 20.
+const CAPTION: f32 = 50.0;
+/// La plus petite affiche (`minmax(150px, 1fr)`) ; un peu moins dans une page étroite.
+const MIN_CARD: f32 = 128.0;
+const MIN_CARD_WIDE: f32 = 150.0;
+const WIDE_FROM: f32 = 640.0;
 /// Les rangées gardées hors de l'écran, de chaque côté (un écran).
 const OVERSCAN_SCREENS: f32 = 1.0;
 
@@ -32,7 +33,7 @@ pub fn card_width(width: f32, columns: usize) -> f32 {
 
 /// La hauteur d'une rangée, son écart compris.
 pub fn row_stride(card_width: f32) -> f32 {
-    card_width * 1.5 + CAPTION + GAP
+    card_width * 1.5 + CAPTION + ROW_GAP
 }
 
 pub fn row_count(cards: usize, columns: usize) -> usize {
@@ -53,14 +54,22 @@ pub fn visible_rows(rows: usize, top: f32, view: f32, stride: f32) -> std::ops::
 
 /// La grille : sa hauteur est celle de TOUTES ses rangées ; seules celles de `rows` sont posées.
 pub fn poster_grid(cards: &[Entity<TitleCard>], columns: usize, stride: f32, rows: std::ops::Range<usize>) -> Div {
+    grid_of(cards, columns, stride, rows, |card| card.clone().into_any_element())
+}
+
+/// La même, chaque affiche posée par `cell` (son survol, sa case).
+pub fn grid_of(
+    cards: &[Entity<TitleCard>],
+    columns: usize,
+    stride: f32,
+    rows: std::ops::Range<usize>,
+    mut cell: impl FnMut(&Entity<TitleCard>) -> AnyElement,
+) -> Div {
     let total = row_count(cards.len(), columns);
     let lines = rows.map(|row| {
         let start = row * columns;
         let end = (start + columns).min(cards.len());
-        let line: Vec<AnyElement> = cards[start..end]
-            .iter()
-            .map(|card| card.clone().into_any_element())
-            .collect();
+        let line: Vec<AnyElement> = cards[start.min(end)..end].iter().map(&mut cell).collect();
         div()
             .absolute()
             .left_0()
@@ -79,12 +88,13 @@ mod tests {
 
     #[test]
     fn the_reference_window_gives_seven_columns() {
-        // La grille de 1368 de la référence (fenêtre de 1440) : sept affiches de 181,7.
-        assert_eq!(columns(1368.0, 1432.0), 7);
-        assert!((card_width(1368.0, 7) - 181.714).abs() < 0.01);
-        // Une rangée : 272,6 + 48 + 16.
-        assert!((row_stride(card_width(1368.0, 7)) - 336.57).abs() < 0.01);
-        assert_eq!(columns(600.0, 640.0), 3);
+        // La maquette à 1440 : 1140 pour la grille, sept affiches de 150,9.
+        assert_eq!(columns(1140.0, 1206.0), 7);
+        assert!((card_width(1140.0, 7) - 150.857).abs() < 0.01);
+        assert!((row_stride(card_width(1140.0, 7)) - 298.28).abs() < 0.01);
+        // La fenêtre la plus petite : 794, quatre affiches.
+        assert_eq!(columns(794.0, 868.0), 4);
+        assert_eq!(columns(526.0, 600.0), 3);
     }
 
     #[test]

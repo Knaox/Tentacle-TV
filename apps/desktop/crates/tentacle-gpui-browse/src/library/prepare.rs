@@ -3,11 +3,11 @@
 //! prête attendait encore un aller-retour. Une bibliothèque déjà vue a sa grille gardée (`memory.rs`) : elle se
 //! montre d'elle-même, rien ne part d'avance.
 use gpui::{App, Pixels, Size, Window, px, size};
-use tentacle_client::{CardModel, CardPage, LibraryBrowseState};
+use tentacle_client::{CardPage, LibraryBrowseState};
 use tentacle_gpui_kit::engine::{self, QueryKey};
-use tentacle_gpui_kit::{images, page, rail};
+use tentacle_gpui_kit::{images, page};
 
-use super::{BANNER_FRESH, FRESH, GRID_GUTTER, above_grid, grid, memory};
+use super::{FRESH, grid, heading, memory, sort};
 use crate::ask;
 
 pub(super) fn libraries_key() -> QueryKey {
@@ -18,9 +18,14 @@ pub(super) fn key(name: &'static str, id: &str) -> QueryKey {
     QueryKey::new(name, &id.to_owned())
 }
 
-/// La première page de la grille, la barre à son état d'office : la seule qui se prépare.
-pub(super) fn first_key(id: &str) -> QueryKey {
-    key("library.first", id)
+/// La première page de la grille dans cet état : seule celle de l'arrivée se prépare.
+pub(super) fn first_key(id: &str, state: &LibraryBrowseState) -> QueryKey {
+    QueryKey::new("library.first", &(id, &state.sort_by, &state.sort_order))
+}
+
+/// Ce qui précède la grille à l'arrivée, avant qu'elle soit posée : la tête, la barre, le spectre.
+pub(super) fn above_grid(window: &Window) -> f32 {
+    f32::from(page::TOP) + heading::height(window) + 28.0 + 36.0 + 136.0
 }
 
 /// Les affiches du premier écran : leur taille, leur nombre.
@@ -32,7 +37,7 @@ struct FirstScreen {
 
 impl FirstScreen {
     fn of(window: &Window) -> Self {
-        let width = f32::from(rail::page_width(window)) - 2.0 * GRID_GUTTER;
+        let width = heading::content_width(window);
         let columns = grid::columns(width, f32::from(page::width(window)));
         let card = grid::card_width(width, columns);
         let view = f32::from(window.viewport_size().height) - above_grid(window);
@@ -52,30 +57,22 @@ impl FirstScreen {
     }
 }
 
-/// Son fond et son halo : la bannière mesure sa place avant de les décoder, leurs octets suffisent.
-fn warm_banner(card: Option<&CardModel>, cx: &App) {
-    let urls = card.map(|card| [card.banner_url.clone(), card.banner_halo_url.clone()]);
-    for url in urls.into_iter().flatten().flatten() {
-        images::fetch_ahead(url, cx);
-    }
-}
-
 /// Demande ce que la page `/library/<id>` demandera en naissant.
 pub(crate) fn prepare(id: &str, cx: &mut App) {
-    let state = LibraryBrowseState::default();
+    let state = sort::arrival(id, cx);
     if memory::recall(id, &state).is_some() {
         return;
     }
-    let ids: [String; 4] = std::array::from_fn(|_| id.to_owned());
-    let [counts, genres, banner, first] = ids;
+    let ids: [String; 3] = std::array::from_fn(|_| id.to_owned());
+    let [counts, genres, first] = ids;
     engine::prefetch(cx, libraries_key(), FRESH, ask::libraries);
     let window = cx.windows().first().copied();
     let screen = window.and_then(|window| window.update(cx, |_, window, _| FirstScreen::of(window)).ok());
     engine::prefetch_then(
         cx,
-        first_key(id),
+        first_key(id, &sort::wire(&state)),
         FRESH,
-        move |client| ask::library_page_cards(client, first, state, 0),
+        move |client| ask::library_page_cards(client, first, sort::wire(&state), 0),
         move |page: &CardPage, cx| {
             if let Some(screen) = screen {
                 screen.warm(page, cx);
@@ -88,11 +85,4 @@ pub(crate) fn prepare(id: &str, cx: &mut App) {
     engine::prefetch(cx, key("library.genres", id), FRESH, move |client| {
         ask::library_genres(client, genres)
     });
-    engine::prefetch_then(
-        cx,
-        key("library.banner", id),
-        BANNER_FRESH,
-        move |client| ask::library_banner(client, banner),
-        |card: &Option<CardModel>, cx| warm_banner(card.as_ref(), cx),
-    );
 }

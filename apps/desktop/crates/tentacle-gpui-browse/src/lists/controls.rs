@@ -1,12 +1,11 @@
 //! Les CONTRÔLES propres à Ma liste — `WatchlistControls.tsx` du web : les étapes de visionnage
 //! et leurs comptes (à la place du statut de la bibliothèque), le type (Tous / Films / Séries),
-//! grille ou liste. Tous dans le segmenté de la bibliothèque (`SegmentedControl` : pastilles de 32,
-//! la choisie sur la plaque `--surface-4`, le compte en petite pilule).
+//! grille ou liste. Tous dans le même segmenté, à la hauteur des puces de la barre.
 use std::rc::Rc;
 
 use gpui::{App, Div, SharedString, Window, div, prelude::*, px};
 use tentacle_client::WatchlistSummary;
-use tentacle_gpui_kit::theme::{self, WEIGHT_BOLD, WEIGHT_SEMIBOLD};
+use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{Icon, bench, i18n, icon};
 
 /// Ce qu'un segment fait au clic : la clé choisie.
@@ -92,7 +91,7 @@ pub(super) fn view_segments(list_view: bool) -> Vec<Segment> {
     ]
 }
 
-/// Le segmenté : une pilule `--surface-2` de 3 de marge, des segments de 32.
+/// Le segmenté : une pilule de 36, des segments de 30 ; le choisi s'inverse, comme une puce.
 pub(super) fn segmented(name: &'static str, segments: Vec<Segment>, selected: &str, on_pick: OnPick) -> Div {
     let p = theme::palette();
     let options = segments.into_iter().map(|segment| {
@@ -100,7 +99,7 @@ pub(super) fn segmented(name: &'static str, segments: Vec<Segment>, selected: &s
         let id = SharedString::from(format!("{name}.{}", segment.key));
         let pick = on_pick.clone();
         let key = segment.key;
-        let ink = if on { p.text_primary } else { p.text_secondary };
+        let ink = if on { p.cta_primary_fg } else { p.text_secondary };
         let option = div()
             .id(id.clone())
             .relative()
@@ -108,11 +107,11 @@ pub(super) fn segmented(name: &'static str, segments: Vec<Segment>, selected: &s
             .flex()
             .items_center()
             .justify_center()
-            .min_h(px(32.0))
+            .h(px(30.0))
             .when(segment.icon.is_some(), |option| option.w(px(36.0)))
             .when(segment.icon.is_none(), |option| option.px(px(14.0)))
             .rounded(theme::RADIUS_PILL)
-            .text_size(px(13.0))
+            .text_size(px(13.5))
             .line_height(px(19.5))
             .font_weight(WEIGHT_SEMIBOLD)
             .whitespace_nowrap()
@@ -124,24 +123,10 @@ pub(super) fn segmented(name: &'static str, segments: Vec<Segment>, selected: &s
                 None => option.child(segment.label.clone()),
             })
             .children(segment.count.map(|count| {
-                let (bg, fg) = if on {
-                    (p.fill_medium, p.text_primary)
-                } else {
-                    (p.fill_soft, p.text_tertiary)
-                };
-                div()
-                    .ml(px(6.0))
-                    .px(px(6.0))
-                    .rounded(theme::RADIUS_PILL)
-                    .bg(bg)
-                    .text_color(fg)
-                    .text_size(px(10.0))
-                    .line_height(px(15.0))
-                    .font_weight(WEIGHT_BOLD)
-                    .child(count.to_string())
+                div().ml(px(7.0)).opacity(0.7).child(count.to_string())
             }));
         if on {
-            option.bg(p.surface_4).shadow(theme_marker_shadow())
+            option.bg(p.cta_primary_bg)
         } else {
             option.hover(move |style| style.text_color(p.text_primary))
         }
@@ -153,26 +138,6 @@ pub(super) fn segmented(name: &'static str, segments: Vec<Segment>, selected: &s
         .gap(px(2.0))
         .p(px(3.0))
         .rounded(theme::RADIUS_PILL)
-        .bg(p.surface_2)
+        .bg(p.fill_subtle)
         .children(options)
-}
-
-/// L'ombre de la plaque choisie (`.lg-seg-marker` : reflet du haut, ombre courte).
-fn theme_marker_shadow() -> Vec<gpui::BoxShadow> {
-    vec![
-        gpui::BoxShadow {
-            color: theme::hex_alpha(0xFFFFFF, 0.07).into(),
-            offset: gpui::point(px(0.0), px(1.0)),
-            blur_radius: px(0.0),
-            spread_radius: px(0.0),
-            inset: true,
-        },
-        gpui::BoxShadow {
-            color: theme::hex_alpha(0x000000, 0.3).into(),
-            offset: gpui::point(px(0.0), px(2.0)),
-            blur_radius: px(6.0),
-            spread_radius: px(0.0),
-            inset: false,
-        },
-    ]
 }

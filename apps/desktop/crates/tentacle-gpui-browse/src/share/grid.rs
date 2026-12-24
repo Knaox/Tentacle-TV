@@ -14,7 +14,7 @@ use super::SharePage;
 use crate::library::grid;
 
 /// L'adresse d'une affiche : celle du proxy du serveur se complète de l'adresse du serveur.
-fn poster_of(item: &SharedListItemView, server: &str) -> Option<String> {
+pub fn poster_of(item: &SharedListItemView, server: &str) -> Option<String> {
     let url = item.poster_url.as_deref()?;
     Some(if url.starts_with('/') {
         format!("{}{url}", server.trim_end_matches('/'))
@@ -165,10 +165,19 @@ fn cell(
         )
 }
 
+/// Peu de titres : de grandes affiches, cinq par ligne au plus ; au-delà, la grille des bibliothèques. PUR.
+fn columns(count: usize, width: f32) -> (usize, f32) {
+    let columns = if count <= 10 {
+        (((width + grid::GAP) / 210.0) as usize).clamp(1, 5)
+    } else {
+        grid::columns(width, width)
+    };
+    (columns, grid::card_width(width, columns).min(300.0))
+}
+
 /// La section : « Tout cocher » au-dessus de la grille, dès qu'un titre se coche.
 pub fn section(page: &SharePage, items: &[SharedListItemView], width: f32, cx: &mut Context<SharePage>) -> Div {
-    let columns = grid::columns(width, width + 96.0);
-    let card_width = grid::card_width(width, columns);
+    let (columns, card_width) = columns(items.len(), width);
     let server = session::view(cx).map(|view| view.server_url).unwrap_or_default();
     let selectable: Vec<String> = items
         .iter()
@@ -181,8 +190,13 @@ pub fn section(page: &SharePage, items: &[SharedListItemView], width: f32, cx: &
         .enumerate()
         .map(|(index, item)| cell(page, index, item, card_width, &server, cx))
         .collect();
+    // Une ligne par rangée : l'arrondi des largeurs ne pousse jamais la dernière à la ligne.
+    let mut cells = cells.into_iter();
+    let rows = (0..items.len().div_ceil(columns)).map(|_| {
+        div().flex().gap(px(grid::GAP)).children(cells.by_ref().take(columns).collect::<Vec<_>>())
+    });
+    let rows: Vec<Div> = rows.collect();
     div()
-        .mt(px(40.0))
         .when(!selectable.is_empty(), |section| {
             section.child(
                 div().mb(px(16.0)).flex().justify_end().child(
@@ -200,7 +214,7 @@ pub fn section(page: &SharePage, items: &[SharedListItemView], width: f32, cx: &
                 ),
             )
         })
-        .child(div().flex().flex_wrap().gap(px(grid::GAP)).children(cells))
+        .child(div().flex().flex_col().gap(px(grid::ROW_GAP)).children(rows))
 }
 
 #[cfg(test)]
@@ -215,6 +229,13 @@ mod tests {
             year: Some(2021.0),
             poster_url: poster.map(str::to_owned),
         }
+    }
+
+    #[test]
+    fn five_titles_fill_the_page_and_a_hundred_make_a_grid() {
+        assert_eq!(columns(5, 1296.0).0, 5);
+        assert_eq!(columns(3, 1296.0), (5, grid::card_width(1296.0, 5)));
+        assert_eq!(columns(100, 1296.0).0, 7);
     }
 
     #[test]
