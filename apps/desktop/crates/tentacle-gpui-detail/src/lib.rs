@@ -47,6 +47,10 @@ pub fn prefetch(cx: &mut gpui::App, item_id: &str) {
         if let Some(url) = view.backdrop_url.as_deref().or(view.poster_url.as_deref()) {
             tentacle_gpui_kit::images::warm(url, cx);
         }
+        // Son logo, à la taille où la scène le montrera.
+        if let Some(window) = cx.windows().first().copied() {
+            let _ = window.update(cx, |_, window, cx| media::title::warm(view, window, cx));
+        }
     };
     let ask = move |client| ask::fiche_view(client, wanted);
     tentacle_gpui_kit::engine::prefetch_then(cx, key, media::FRESH, ask, scene);

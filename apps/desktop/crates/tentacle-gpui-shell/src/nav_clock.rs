@@ -26,8 +26,8 @@ pub struct NavClock {
     pub images_at_data: usize,
     pub reveal: Option<Instant>,
     pub gone: Option<Instant>,
-    /// Images dessinées pendant que la page quittée tenait l'écran.
-    pub held_frames: u32,
+    /// La page d'arrivée est complète : ses données, ses images à l'écran.
+    pub whole: Option<Instant>,
     /// L'arrivée a remplacé la page sans sortie (même section, rien à tenir).
     pub in_place: bool,
 }
@@ -53,8 +53,14 @@ pub fn input_probe() -> impl gpui::IntoElement {
     gpui::canvas(
         |_, _, _| {},
         |_, _, window, _| {
-            window.on_mouse_event(|_: &MouseDownEvent, phase, _, _| {
-                if phase == DispatchPhase::Capture {
+            window.on_mouse_event(|event: &MouseDownEvent, phase, window, cx| {
+                if phase != DispatchPhase::Capture {
+                    return;
+                }
+                if crate::double_press::spent(event) {
+                    window.prevent_default();
+                    cx.stop_propagation();
+                } else {
                     input();
                 }
             });
@@ -82,6 +88,7 @@ pub fn born(route_at: Option<Instant>, in_place: bool) {
         in_place,
         reveal: in_place.then_some(now),
         gone: in_place.then_some(now),
+        whole: in_place.then_some(now),
         ..NavClock::default()
     });
     if in_place {
@@ -104,9 +111,11 @@ fn frame_costs() -> Vec<f64> {
     FRAMES.with_borrow(|frames| frames.windows(2).map(cost).collect())
 }
 
-/// Une image de plus pendant la tenue.
-pub fn held_frame() {
-    CLOCK.with_borrow_mut(|clock| clock.held_frames += 1);
+/// La page d'arrivée est complète.
+pub fn whole() {
+    CLOCK.with_borrow_mut(|clock| {
+        clock.whole.get_or_insert_with(Instant::now);
+    });
 }
 
 /// Les données de l'arrivée sont tenues pour complètes.
@@ -120,7 +129,7 @@ pub fn data(by_cap: bool, images_pending: usize) {
     });
 }
 
-/// La page quittée commence à s'effacer : l'arrivée se voit.
+/// La page quittée a commencé de s'effacer : l'arrivée se voit.
 pub fn reveal() {
     CLOCK.with_borrow_mut(|clock| {
         clock.reveal.get_or_insert_with(Instant::now);
@@ -160,7 +169,7 @@ pub fn report(clock: &NavClock, marks: (Option<Instant>, Option<Instant>)) -> Va
         "imagesAtData": clock.images_at_data,
         "reveal": ms(origin, clock.reveal),
         "gone": ms(origin, clock.gone),
-        "heldFrames": clock.held_frames,
+        "whole": ms(origin, clock.whole),
         "frameCpuMs": frame_costs(),
     })
 }
@@ -171,13 +180,13 @@ fn journal() {
     let show = |at| ms(origin, at).map_or_else(|| "—".to_owned(), |value| format!("{value} ms"));
     log::debug!(
         target: "nav",
-        "{} → page {} · données {}{} · se voit {} · fin {} ({} images tenues)",
+        "{} → page {} · données {}{} · se voit {} · fin {} · complète {}",
         if clock.input.is_some() { "appui" } else { "navigation" },
         show(clock.born),
         show(clock.data),
         if clock.data_by_cap { " (plafond)" } else { "" },
         show(clock.reveal),
         show(clock.gone),
-        clock.held_frames,
+        show(clock.whole),
     );
 }

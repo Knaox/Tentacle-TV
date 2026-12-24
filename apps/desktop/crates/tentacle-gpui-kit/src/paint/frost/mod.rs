@@ -123,8 +123,8 @@ pub fn advance(window: &mut Window, cx: &mut App) -> bool {
         if state.since.is_some_and(|since| since.elapsed() >= live::PASSAGE) {
             state.since = None;
         }
-        let slid =
-            (state.scrolled, state.scenes) != (scrolled, scenes) && (state.to.is_some() || state.since.is_some());
+        let under = state.to.is_some() || state.since.is_some() || page::flat_scene();
+        let slid = (state.scrolled, state.scenes) != (scrolled, scenes) && under;
         (state.scrolled, state.scenes) = (scrolled, scenes);
         (state.since.is_some(), slid)
     });
@@ -142,6 +142,10 @@ pub fn advance(window: &mut Window, cx: &mut App) -> bool {
 /// scènes dans une fenêtre.
 fn behind(picture: Option<&Picture>, (scrolled, scenes): (f32, f32), x: f32, y: f32, cx: &App) -> Rgba {
     let page = ambient::color_behind(x, y, cx);
+    // Une scène sans image (`page::claim_dark_band`) : l'aplat sombre jusqu'à son pied, puis la page.
+    if picture.is_none() && page::flat_scene() && theme::mode() == ThemeMode::Light && (y + scrolled) * scenes < 1.0 {
+        return theme::dark_page_ground();
+    }
     match picture {
         Some(picture) => {
             // La scène couvre les lumières du fond : elle s'enfonce dans l'aplat seul.

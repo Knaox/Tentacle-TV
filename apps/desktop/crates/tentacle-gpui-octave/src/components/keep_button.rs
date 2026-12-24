@@ -66,14 +66,14 @@ fn round(id: SharedString) -> gpui::Stateful<gpui::Div> {
         // Un repère de banc (inerte hors banc) : « Garder » se touche par le canal (`octave-keep-<collection>`).
         .children(tentacle_gpui_kit::bench::probe(id))
         .flex()
-        .size_12()
+        .size(px(52.0))
         .flex_none()
         .items_center()
         .justify_center()
         .rounded_full()
-        .bg(oc.hover)
+        .bg(oc.base.fill_medium)
         .cursor_pointer()
-        .hover(move |style| style.bg(oc.selected))
+        .hover(move |style| style.bg(oc.base.fill_strong))
 }
 
 pub fn keep_button(subject: KeepSubject, cx: &mut App) -> Option<AnyElement> {
@@ -111,7 +111,7 @@ pub fn keep_button(subject: KeepSubject, cx: &mut App) -> Option<AnyElement> {
             Some(
                 round(id)
                     .tooltip(components::tip(tip))
-                    .child(icon(Icon::DownloadSimple, px(20.0), p.text_primary))
+                    .child(icon(Icon::DownloadSimple, px(22.0), p.text_primary))
                     .on_click(move |_, _, cx| offline::keep(&tracks, collection(), cx))
                     .into_any_element(),
             )

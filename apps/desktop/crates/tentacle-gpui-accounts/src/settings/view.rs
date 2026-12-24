@@ -6,7 +6,7 @@ use std::rc::Rc;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Pixels, Render, SharedString, Styled, Window, div, px};
 use tentacle_client::SettingsHere;
 use tentacle_gpui_kit::components::{
-    SearchField, SettingsShell, ShellSection, TitleSize, error_state, loading_state, title,
+    SearchField, SettingsShell, ShellSection, TitleSize, error_state, loading_state, skeleton, title,
 };
 use tentacle_gpui_kit::engine::Loadable;
 use tentacle_gpui_kit::{comeback, i18n, page, route, session, t, theme};
@@ -42,6 +42,17 @@ fn panel_width(window: &Window) -> Pixels {
 /// Ce qu'un grand panneau laisse à son titre.
 pub(crate) fn body_width(window: &Window) -> Pixels {
     panel_width(window) - px(48.0)
+}
+
+/// Les panneaux, avant que le compte ait dit ses réglages.
+fn panels_to_come(width: Pixels) -> gpui::Div {
+    let block = |id: &'static str, height: f32| skeleton(id, width, px(height), theme::RADIUS_LG);
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(20.0))
+        .child(block("settings-wait-a", 320.0))
+        .child(block("settings-wait-b", 180.0))
 }
 
 impl SettingsPage {
@@ -153,7 +164,11 @@ impl SettingsPage {
             let intro = i18n::tr(&format!("settingsWeb:sections.{selected}.intro"));
             (
                 Self::head(label.into(), Some(intro), width),
-                self.panels(sections, selected, window, cx),
+                if self.docs.waiting(selected) {
+                    panels_to_come(width)
+                } else {
+                    self.panels(sections, selected, window, cx)
+                },
             )
         } else {
             (

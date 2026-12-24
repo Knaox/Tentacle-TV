@@ -69,6 +69,7 @@ pub(crate) fn prepare(id: &str, cx: &mut App) {
     let ids: [String; 4] = std::array::from_fn(|_| id.to_owned());
     let [counts, genres, banner, first] = ids;
     engine::prefetch(cx, libraries_key(), FRESH, ask::libraries);
+    crate::deletion::prepare(id, cx);
     let window = cx.windows().first().copied();
     let screen = window.and_then(|window| window.update(cx, |_, window, _| FirstScreen::of(window)).ok());
     engine::prefetch_then(

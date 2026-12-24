@@ -2,15 +2,17 @@
 //! catalogue, sinon une carte par plugin — tuile, nom, identifiant et version, l'interrupteur,
 //! l'état, la mise à jour proposée, la source ; « Mettre à jour », « Désinstaller ».
 use gpui::{
-    AnyElement, Context, Div, FontWeight, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement,
-    Styled, div, prelude::FluentBuilder, px,
+    AnyElement, Context, Div, InteractiveElement, IntoElement, ParentElement, Pixels, StatefulInteractiveElement,
+    Styled, Window, div, prelude::FluentBuilder, px,
 };
 use serde_json::Value;
-use tentacle_gpui_kit::components::{Button, ButtonVariant, panel, tip};
-use tentacle_gpui_kit::{Icon, icon, route, t, theme};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, tip};
+use tentacle_gpui_kit::{Icon, route, t};
 
 use super::{PluginsData, PluginsPage, flag, text};
 use crate::kit::{self, Tone};
+use crate::pan;
+use crate::screen::{narrow, room};
 use crate::switch::switch;
 
 /// Les initiales d'un nom (deux mots au plus), le repli de la tuile d'une extension.
@@ -22,13 +24,12 @@ pub(super) fn initials(name: &str) -> String {
         .to_uppercase()
 }
 
-/// La grille des cartes (`auto-fill, minmax(…, 1fr)`) : `columns` par rangée — les installés
-/// (28rem) en ont deux à 1 440, le marketplace (20rem) trois.
+/// La grille des cartes, `columns` par rangée ; celles d'une rangée ont la même hauteur.
 pub(super) fn grid(cards: Vec<AnyElement>, columns: usize) -> Div {
-    let mut grid = div().flex().flex_col().gap(px(16.0));
+    let mut grid = div().flex().flex_col().gap(pan::BETWEEN);
     let mut cards = cards.into_iter().peekable();
     while cards.peek().is_some() {
-        let mut row = div().flex().gap(px(16.0));
+        let mut row = div().flex().gap(pan::BETWEEN);
         for _ in 0..columns {
             row = row.child(div().flex_1().min_w_0().children(cards.next()));
         }
@@ -38,90 +39,57 @@ pub(super) fn grid(cards: Vec<AnyElement>, columns: usize) -> Div {
 }
 
 impl PluginsPage {
-    pub(super) fn installed_tab(&self, data: &PluginsData, cx: &mut Context<Self>) -> Div {
+    pub(super) fn installed_tab(&self, data: &PluginsData, window: &Window, cx: &mut Context<Self>) -> Div {
         if data.installed.is_empty() {
             return self.empty(cx);
         }
+        let columns = if narrow(window) { 1 } else { 2 };
+        let width = (room(window) - pan::BETWEEN * (columns as f32 - 1.0)) / columns as f32;
         let cards = data
             .installed
             .iter()
             .enumerate()
-            .map(|(index, plugin)| self.installed_card(index, plugin, data, cx).into_any_element())
+            .map(|(index, plugin)| self.installed_card(index, plugin, data, width, cx).into_any_element())
             .collect();
-        grid(cards, 2)
+        // Un dépôt de plus : la feuille d'ajout dit ce qu'est une source tierce avant de l'écouter.
+        let add = Button::new("plugins-add-repository", t!("adminPlugins:addSource"))
+            .size(ButtonSize::Small)
+            .on_click(cx.listener(|page, _, window, cx| page.open_add_source(window, cx)));
+        grid(cards, columns).child(pan::pan().py(px(8.0)).child(pan::line(
+            None,
+            t!("mueAdmin:plugins.addRepository"),
+            Some(t!("mueAdmin:plugins.addRepositoryHint").into()),
+            Some(add.into_any_element()),
+        )))
     }
 
-    /// `EmptyState` : le rond de marque (64), le titre, la phrase, « Explorer le catalogue ».
+    /// Rien d'installé : la phrase, et « Explorer le catalogue ».
     fn empty(&self, cx: &mut Context<Self>) -> Div {
-        let p = theme::palette();
-        let mut edge = p.brand;
-        edge.a = 0.25;
-        div().flex().justify_center().child(
-            div()
-                .max_w(px(448.0))
-                .px(px(24.0))
-                .py(px(64.0))
-                .flex()
-                .flex_col()
-                .items_center()
-                .text_center()
-                .child(
-                    div()
-                        .mb(px(20.0))
-                        .size(px(64.0))
-                        .flex()
-                        .items_center()
-                        .justify_center()
-                        .rounded(theme::RADIUS_PILL)
-                        .bg(p.brand_soft)
-                        .border_1()
-                        .border_color(edge)
-                        .child(icon(Icon::PuzzlePiece, px(28.0), p.brand_light)),
-                )
-                .child(
-                    div()
-                        .text_size(px(20.0))
-                        .line_height(px(28.0))
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(p.text_primary)
-                        .child(t!("adminPlugins:noPlugins")),
-                )
-                .child(
-                    div()
-                        .mt(px(8.0))
-                        .text_size(px(14.0))
-                        .line_height(px(22.75))
-                        .text_color(p.text_tertiary)
-                        .child(t!("adminPlugins:noPluginsHint")),
-                )
-                .child(
-                    div().mt(px(24.0)).child(
-                        div()
-                            .id("plugins-browse")
-                            .h(px(40.0))
-                            .px(px(18.0))
-                            .flex()
-                            .items_center()
-                            .gap(px(8.0))
-                            .rounded(theme::RADIUS_PILL)
-                            .bg(p.accent_soft)
-                            .text_size(px(14.0))
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(p.accent)
-                            .cursor_pointer()
-                            .child(icon(Icon::Storefront, px(16.0), p.accent))
-                            .child(t!("adminPlugins:browseCatalog"))
-                            .on_click(cx.listener(|page, _, _, cx| {
-                                page.tab = "marketplace";
-                                cx.notify();
-                            })),
-                    ),
-                ),
-        )
+        let browse = Button::new("plugins-browse", t!("adminPlugins:browseCatalog"))
+            .variant(ButtonVariant::Solid)
+            .icon(Icon::Storefront)
+            .on_click(cx.listener(|page, _, _, cx| {
+                page.tab = "marketplace";
+                cx.notify();
+            }));
+        pan::pan().child(crate::empty::empty_with_icon(
+            Icon::PuzzlePiece,
+            t!("adminPlugins:noPlugins"),
+            t!("adminPlugins:noPluginsHint"),
+            Some(browse.into_any_element()),
+        ))
     }
 
-    fn installed_card(&self, index: usize, plugin: &Value, data: &PluginsData, cx: &mut Context<Self>) -> Div {
-        let p = theme::palette();
+    /// Une extension : sa tuile et son interrupteur, son nom à l'affiche, ce qu'elle fait, son état, ses
+    /// outils ; au pied, sa version et ses gestes.
+    fn installed_card(
+        &self,
+        index: usize,
+        plugin: &Value,
+        data: &PluginsData,
+        width: Pixels,
+        cx: &mut Context<Self>,
+    ) -> Div {
         let plugin_id = text(plugin, "pluginId").to_owned();
         let enabled = flag(plugin, "enabled");
         let entry = data.market.iter().find(|entry| text(entry, "pluginId") == plugin_id);
@@ -137,7 +105,7 @@ impl PluginsPage {
         let locked = busy && self.busy.as_deref() != Some(&format!("uninstall:{plugin_id}"));
         let target = plugin.clone();
         let mut pills = div()
-            .mt(px(12.0))
+            .mt(px(14.0))
             .flex()
             .flex_wrap()
             .items_center()
@@ -163,117 +131,86 @@ impl PluginsPage {
         let configure = super::catalog::config_route(plugin).filter(|path| route::knows(path, cx));
         let update_target = plugin.clone();
         let uninstall_target = plugin.clone();
-        panel()
-            .p(px(20.0))
+        let name = super::installed_name(plugin, &data.market);
+        let description = entry
+            .map(|entry| text(entry, "description"))
+            .filter(|text| !text.is_empty())
+            .map(|said| {
+                pan::hint(said.to_owned())
+                    .text_size(px(15.0))
+                    .line_clamp(3)
+                    .text_ellipsis()
+            });
+        let head = div()
+            .flex()
+            .items_start()
+            .justify_between()
+            .child(super::card_parts::tile(plugin, &name, !enabled, false))
+            .child(switch(
+                ("plugin-toggle", index),
+                enabled,
+                busy,
+                self.moved.contains(&toggle_key),
+                cx.listener(move |page, _, _, cx| page.toggle(&target, cx)),
+            ));
+        let gestures = div()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap(px(8.0))
+            .when_some(configure, |row, path| {
+                row.child(
+                    Button::new(("plugin-configure", index), t!("adminPlugins:configure"))
+                        .size(ButtonSize::Small)
+                        .on_click(move |_, _, cx| route::navigate(path.as_str(), cx)),
+                )
+            })
+            .when(update.is_some(), |row| {
+                row.child(
+                    Button::new(("plugin-update", index), t!("adminPlugins:update"))
+                        .size(ButtonSize::Small)
+                        .variant(ButtonVariant::Solid)
+                        .disabled(busy)
+                        .on_click(cx.listener(move |page, _, _, cx| page.update(&update_target, cx))),
+                )
+            })
+            .child(
+                // Verrouillé pendant un AUTRE geste : la bulle le dit.
+                div()
+                    .id(("plugin-uninstall-lock", index))
+                    .ml_auto()
+                    .when(locked, |slot| slot.tooltip(tip(t!("adminPlugins:lockedHint"))))
+                    .child(
+                        Button::new(("plugin-uninstall", index), t!("adminPlugins:uninstall"))
+                            .size(ButtonSize::Small)
+                            .variant(ButtonVariant::Ghost)
+                            .disabled(busy)
+                            .on_click(cx.listener(move |page, _, _, cx| page.confirm_uninstall(&uninstall_target, cx))),
+                    ),
+            );
+        pan::pan()
+            .h_full()
+            .p(px(24.0))
             .flex()
             .flex_col()
+            .child(head)
             .child(
                 div()
-                    .flex()
-                    .items_start()
-                    .gap(px(16.0))
-                    .child(super::card_parts::tile(
-                        plugin,
-                        &super::installed_name(plugin, &data.market),
-                        !enabled,
-                        false,
-                    ))
-                    .child(
-                        div()
-                            .min_w_0()
-                            .flex_1()
-                            .child(
-                                div()
-                                    .flex()
-                                    .items_start()
-                                    .justify_between()
-                                    .gap(px(12.0))
-                                    .child(
-                                        div()
-                                            .min_w_0()
-                                            .child(
-                                                // `title={plugin.name}` de CEF : le nom coupé se lit entier.
-                                                div()
-                                                    .id(("plugin-name", index))
-                                                    .truncate()
-                                                    .text_size(px(16.0))
-                                                    .font_weight(FontWeight::SEMIBOLD)
-                                                    .text_color(p.text_primary)
-                                                    .tooltip(tip(super::installed_name(plugin, &data.market)))
-                                                    .child(super::installed_name(plugin, &data.market)),
-                                            )
-                                            .child(super::card_parts::identity(plugin)),
-                                    )
-                                    .child(switch(
-                                        ("plugin-toggle", index),
-                                        enabled,
-                                        busy,
-                                        self.moved.contains(&toggle_key),
-                                        cx.listener(move |page, _, _, cx| page.toggle(&target, cx)),
-                                    )),
-                            )
-                            .child(pills),
-                    ),
+                    .id(("plugin-name", index))
+                    .mt(px(18.0))
+                    .mb(px(6.0))
+                    .tooltip(tip(name.clone()))
+                    .child(pan::big(name, 42.0).max_width(width - px(48.0)).lines(2)),
             )
-            .children(
-                entry
-                    .map(|entry| text(entry, "description"))
-                    .filter(|text| !text.is_empty())
-                    .map(|description| {
-                        div()
-                            .mt(px(12.0))
-                            .text_size(px(14.0))
-                            .line_height(px(22.75))
-                            .text_color(p.text_tertiary)
-                            .line_clamp(2)
-                            .text_ellipsis()
-                            .child(description.to_owned())
-                    }),
-            )
+            .children(description)
+            .child(pills)
             .children(self.tool_grants(index, plugin, cx))
             .child(
                 div()
-                    .mt(px(16.0))
+                    .mt_auto()
                     .pt(px(16.0))
-                    .border_t_1()
-                    .border_color(p.border_subtle)
-                    .flex()
-                    .items_center()
-                    .gap(px(8.0))
-                    .when_some(configure, |row, path| {
-                        row.child(
-                            Button::new(("plugin-configure", index), t!("adminPlugins:configure"))
-                                .variant(ButtonVariant::Soft)
-                                .icon(Icon::SlidersHorizontal)
-                                .on_click(move |_, _, cx| route::navigate(path.as_str(), cx)),
-                        )
-                    })
-                    .when(update.is_some(), |row| {
-                        row.child(
-                            Button::new(("plugin-update", index), t!("adminPlugins:update"))
-                                .variant(ButtonVariant::Accent)
-                                .disabled(busy)
-                                .on_click(cx.listener(move |page, _, _, cx| page.update(&update_target, cx))),
-                        )
-                    })
-                    .child(
-                        // Verrouillé pendant un AUTRE geste : la bulle de CEF (`lockedHint` du `fieldset`).
-                        div()
-                            .id(("plugin-uninstall-lock", index))
-                            .ml_auto()
-                            .when(locked, |slot| slot.tooltip(tip(t!("adminPlugins:lockedHint"))))
-                            .child(
-                                Button::new(("plugin-uninstall", index), t!("adminPlugins:uninstall"))
-                                    .variant(ButtonVariant::Danger)
-                                    .icon(Icon::Trash)
-                                    .disabled(busy)
-                                    .on_click(
-                                        cx.listener(move |page, _, _, cx| {
-                                            page.confirm_uninstall(&uninstall_target, cx)
-                                        }),
-                                    ),
-                            ),
-                    ),
+                    .child(super::card_parts::identity(plugin).mb(px(12.0)))
+                    .child(gestures),
             )
     }
 }

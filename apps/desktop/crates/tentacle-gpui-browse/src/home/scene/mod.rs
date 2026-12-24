@@ -7,9 +7,9 @@
 //! toutes les 8 s, seulement à l'écran, quelqu'un devant (20 s sans geste : elle s'arrête), hors économie
 //! de données ou d'énergie, jamais sous le curseur ; un titre choisi à la main reste.
 mod buttons;
-mod decor;
+pub(crate) mod decor;
 mod gestures;
-mod glow;
+pub(crate) mod glow;
 mod layout;
 mod resume;
 mod skeleton;
@@ -17,9 +17,9 @@ mod strip;
 mod strip_menu;
 mod title;
 mod turning;
-mod veils;
+pub(crate) mod veils;
 mod view;
-mod words;
+pub(crate) mod words;
 
 use std::collections::HashMap;
 use std::time::Instant;

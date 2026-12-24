@@ -4,7 +4,7 @@
 use gpui::{App, Context, Div, Entity, FontWeight, ParentElement, Styled, Window, div, prelude::FluentBuilder, px};
 use serde_json::{Value, json};
 use tentacle_client::{AdminCallMethod, admin_is_http_url};
-use tentacle_gpui_kit::components::{Button, ButtonVariant, Field, InputState, toast};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, Field, InputState, toast};
 use tentacle_gpui_kit::{Icon, engine, icon, t, theme};
 
 use super::{RemoteData, RemotePage, call, text};
@@ -32,8 +32,8 @@ fn url_field(state: &Entity<InputState>, label: String, error: Option<String>, h
         .child(
             div()
                 .mt(px(6.0))
-                .text_size(px(12.0))
-                .line_height(px(19.5))
+                .text_size(px(13.0))
+                .line_height(px(19.0))
                 .text_color(if refused { p.status_error_fg } else { p.text_tertiary })
                 .child(error.unwrap_or(hint)),
         )
@@ -124,7 +124,7 @@ impl RemotePage {
     }
 
     fn cancel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.filled = false;
+        self.filled = None;
         self.failure = false;
         if let Some(data) = self.data.get().cloned() {
             self.fill(&data, window, cx);
@@ -162,8 +162,8 @@ impl RemotePage {
             .items_start()
             .justify_between()
             .gap(px(16.0))
-            .rounded(theme::RADIUS_XL)
-            .bg(p.surface_2)
+            .rounded(px(14.0))
+            .bg(p.fill_subtle)
             .p(px(16.0))
             .child(
                 div()
@@ -178,8 +178,8 @@ impl RemotePage {
                     .child(
                         div()
                             .mt(px(4.0))
-                            .text_size(px(12.0))
-                            .line_height(px(19.5))
+                            .text_size(px(13.0))
+                            .line_height(px(19.0))
                             .text_color(p.text_tertiary)
                             .child(t!("remoteAccess:directHint")),
                     ),
@@ -220,6 +220,7 @@ impl RemotePage {
             .when(dirty, |footer| {
                 footer.child(
                     Button::new("remote-cancel", t!("remoteAccess:addressesCancel"))
+                        .size(ButtonSize::Small)
                         .variant(ButtonVariant::Soft)
                         .disabled(busy)
                         .on_click(cx.listener(|page, _, window, cx| page.cancel(window, cx))),
@@ -234,6 +235,7 @@ impl RemotePage {
                         "remoteAccess:addressesTest"
                     }),
                 )
+                .size(ButtonSize::Small)
                 .variant(ButtonVariant::Soft)
                 .disabled(!can_test)
                 .on_click(cx.listener(move |page, _, _, cx| page.test(&data_test, cx))),
@@ -247,6 +249,7 @@ impl RemotePage {
                         "remoteAccess:save"
                     }),
                 )
+                .size(ButtonSize::Small)
                 .variant(ButtonVariant::Solid)
                 .disabled(!can_save)
                 .on_click(cx.listener(move |page, _, _, cx| page.save(&data_save, cx))),

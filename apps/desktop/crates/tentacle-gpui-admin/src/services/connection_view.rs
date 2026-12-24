@@ -5,7 +5,7 @@
 //! seulement), Tester, Enregistrer (modifié et prêt seulement).
 use gpui::{AnyElement, Context, Div, FontWeight, IntoElement, ParentElement, Styled, div, prelude::FluentBuilder, px};
 use tentacle_client::{AdminJellyfinConnection, AdminServicesPage};
-use tentacle_gpui_kit::components::{Button, ButtonVariant, Field, skeleton};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, Field, skeleton};
 use tentacle_gpui_kit::engine::Loadable;
 use tentacle_gpui_kit::{Icon, icon, t, theme};
 
@@ -25,9 +25,9 @@ fn tone_of(name: &str) -> Tone {
 fn hint(said: String) -> Div {
     div()
         .mt(px(6.0))
-        .text_size(px(12.0))
-        .line_height(px(19.5))
-        .text_color(theme::palette().text_quaternary)
+        .text_size(px(13.0))
+        .line_height(px(19.0))
+        .text_color(theme::palette().text_tertiary)
         .child(said)
 }
 
@@ -67,7 +67,7 @@ impl ServicesPage {
             .into_any_element(),
         ];
         if dirty {
-            badges.push(kit::pill_plain(Tone::Brand, t!("adminServices:unsaved"), true).into_any_element());
+            badges.push(kit::pill(Tone::Brand, t!("adminServices:unsaved"), true).into_any_element());
         }
         let body = div()
             .flex()
@@ -111,9 +111,6 @@ impl ServicesPage {
             .flex_wrap()
             .items_center()
             .gap(px(12.0))
-            .border_t_1()
-            .border_color(p.border_subtle)
-            .pt(px(16.0))
             .child(
                 div()
                     .mr_auto()
@@ -129,8 +126,8 @@ impl ServicesPage {
                                 .flex()
                                 .items_start()
                                 .gap(px(6.0))
-                                .text_size(px(12.0))
-                                .line_height(px(19.5))
+                                .text_size(px(13.0))
+                                .line_height(px(19.0))
                                 .text_color(ink)
                                 .child(div().mt(px(1.0)).child(icon(
                                     if refused {
@@ -149,6 +146,7 @@ impl ServicesPage {
                 let url = saved.url.clone();
                 footer.child(
                     Button::new("jellyfin-cancel", t!("adminServices:cancel"))
+                        .size(ButtonSize::Small)
                         .variant(ButtonVariant::Soft)
                         .disabled(busy)
                         .on_click(cx.listener(move |page, _, window, cx| {
@@ -169,6 +167,7 @@ impl ServicesPage {
                         "adminServices:test"
                     }),
                 )
+                .size(ButtonSize::Small)
                 .variant(ButtonVariant::Soft)
                 .disabled(!ready || busy)
                 .on_click(cx.listener(|page, _, _, cx| page.test_jellyfin(cx))),
@@ -182,6 +181,7 @@ impl ServicesPage {
                         "adminServices:save"
                     }),
                 )
+                .size(ButtonSize::Small)
                 .variant(ButtonVariant::Solid)
                 .disabled(!(dirty && ready) || busy)
                 .on_click(cx.listener(|page, _, window, cx| page.save_jellyfin(window, cx))),

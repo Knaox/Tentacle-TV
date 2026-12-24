@@ -154,7 +154,7 @@ impl Render for TicketDetail {
                         .gap(px(8.0))
                         .child(
                             div()
-                                .text_scale(theme::HEADING_3)
+                                .text_scale(theme::title_at(theme::TitleSize::D3, px(1440.0)))
                                 .text_color(p.text_primary)
                                 .child(ticket.subject.clone()),
                         )

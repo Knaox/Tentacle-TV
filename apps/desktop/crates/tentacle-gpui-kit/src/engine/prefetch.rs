@@ -12,7 +12,7 @@ use std::time::Duration;
 use gpui::App;
 use tentacle_client::{Client, Refused};
 
-use super::cache::{self, QueryKey};
+use super::cache::{self, QueryKey, Standing};
 use super::flight;
 
 /// Demande d'avance ce que la page suivante demandera sous `key` (au type `T` que sa `Resource`
@@ -47,7 +47,7 @@ pub fn prefetch_then<T: Clone + 'static, Fut>(
     }
     let asked = flight::join(cx, &key, ask);
     cx.spawn(async move |cx| {
-        if let (Ok(value), true) = asked.await {
+        if let (Ok(value), Standing::Good) = asked.await {
             cx.update(|cx| then(&value, cx));
         }
     })

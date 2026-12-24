@@ -19,13 +19,9 @@ pub fn mix_play(id: SharedString, amount: f32, mix: &Mix, cx: &App) -> Stateful<
         (current, current && player.snapshot.wants_play)
     });
     let shown = if current { 1.0 } else { amount };
-    let rise = (theme::ease_out())(shown);
     let tracks = mix.tracks.clone();
     div()
         .id(id)
-        .absolute()
-        .right_2()
-        .bottom(px(8.0 - 6.0 * (1.0 - rise)))
         .flex()
         .size_11()
         .items_center()

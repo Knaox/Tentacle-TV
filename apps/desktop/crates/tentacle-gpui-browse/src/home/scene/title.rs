@@ -23,7 +23,7 @@ pub struct SceneTitle {
     pub languages: Option<String>,
     /// Le grand décor ; `None` : pas encore su, ou aucune image.
     pub backdrop: Option<String>,
-    /// Le logo du titre (`words::LOGO`).
+    /// Le logo du titre, ou de la série d'une reprise.
     pub logo: Option<String>,
     pub play: HeroPlay,
     /// La fiche que « Voir la fiche » ouvre (la série d'un épisode).
@@ -176,6 +176,20 @@ impl SceneTitles {
 
     pub fn is_empty(&self) -> bool {
         self.strip.is_empty() && self.turning.is_empty()
+    }
+
+    /// Les titres où la scène a le plus de chances d'aller ensuite : ses voisins au bandeau et dans la bande.
+    pub fn beside(&self, id: &str) -> impl Iterator<Item = &SceneTitle> {
+        let at = self.strip.iter().position(|title| title.id == id);
+        let strip = at
+            .into_iter()
+            .flat_map(|at| [at.checked_sub(1), Some(at + 1)])
+            .flatten();
+        [1, -1]
+            .into_iter()
+            .filter_map(move |delta| self.turned(id, delta))
+            .chain(strip.filter_map(move |at| self.strip.get(at)))
+            .filter(move |title| title.id != id)
     }
 
     /// Le titre de cet identifiant : la bande d'abord (elle en sait plus), puis le bandeau.

@@ -12,6 +12,7 @@ use gpui::{
 };
 use serde_json::json;
 use tentacle_client::{AdminButtonStatus, AdminCallMethod};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
 use tentacle_gpui_kit::{Icon, engine, icon, t, theme};
 
 use super::run::{PLUGINS, offers_restart_anyway, read_run};
@@ -24,8 +25,8 @@ const RUN_FOLLOW_EVERY: Duration = Duration::from_millis(1_500);
 
 fn small(text: String, color: gpui::Rgba) -> Div {
     div()
-        .text_size(px(12.0))
-        .line_height(px(19.5))
+        .text_size(px(13.0))
+        .line_height(px(19.0))
         .text_color(color)
         .child(text)
 }
@@ -125,7 +126,7 @@ impl SetupSection {
             .into_iter()
             .filter_map(|plugin| Some((plugin.homepage?, plugin.state)))
             .collect();
-        let mut grid = div().grid().grid_cols(3).gap(px(8.0));
+        let mut grid = div().grid().grid_cols(3).gap(px(10.0));
         for (index, (key, url)) in PLUGINS.into_iter().enumerate() {
             let state = states
                 .iter()
@@ -146,12 +147,11 @@ impl SetupSection {
                     .flex()
                     .items_start()
                     .gap(px(12.0))
-                    .rounded(theme::RADIUS_XL)
-                    .bg(p.surface_2)
-                    .px(px(12.0))
-                    .py(px(10.0))
+                    .rounded(px(14.0))
+                    .bg(p.fill_subtle)
+                    .p(px(14.0))
                     .cursor_pointer()
-                    .hover(|style| style.bg(theme::palette().surface_3))
+                    .hover(|style| style.bg(theme::palette().fill_medium))
                     .child(
                         div()
                             .min_w_0()
@@ -244,28 +244,16 @@ impl SetupSection {
                 small(t!("adminServices:segmentsStackHelp"), p.text_tertiary)
             }))
             .child(
-                div()
-                    .id("segments-learn-more")
-                    .mt(px(4.0))
-                    .flex()
-                    .items_center()
-                    .gap(px(6.0))
-                    .py(px(6.0))
-                    .text_size(px(14.0))
-                    .font_weight(FontWeight::MEDIUM)
-                    .text_color(p.accent)
-                    .cursor_pointer()
-                    .hover(|style| style.opacity(0.8))
-                    .child(t!("adminServices:segmentsLearnMore"))
-                    .child(icon(
-                        if open { Icon::CaretUp } else { Icon::CaretDown },
-                        px(14.0),
-                        p.accent,
-                    ))
-                    .on_click(cx.listener(|section, _, _, cx| {
-                        section.learn_more = !section.learn_more;
-                        cx.notify();
-                    })),
+                div().mt(px(8.0)).ml(px(-14.0)).flex().child(
+                    Button::new("segments-learn-more", t!("adminServices:segmentsLearnMore"))
+                        .size(ButtonSize::Small)
+                        .variant(ButtonVariant::Ghost)
+                        .icon(if open { Icon::CaretUp } else { Icon::CaretDown })
+                        .on_click(cx.listener(|section, _, _, cx| {
+                            section.learn_more = !section.learn_more;
+                            cx.notify();
+                        })),
+                ),
             )
             .when(open, |body| {
                 body.when(repair, |body| {
