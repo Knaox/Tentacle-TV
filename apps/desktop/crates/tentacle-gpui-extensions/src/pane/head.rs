@@ -136,7 +136,7 @@ impl Pane {
             .gap_x(px(24.0))
             .gap_y(px(18.0));
         if in_sheet {
-            row = row.flex_nowrap().items_center();
+            row = row.flex_nowrap().items_start();
         }
         // Dans une feuille, une page empilée a son Retour ; ailleurs c'est celui de la coquille.
         if self.kind == PaneKind::Stacked && !self.is_page(cx) {
