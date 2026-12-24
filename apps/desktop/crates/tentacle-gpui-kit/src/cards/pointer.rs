@@ -51,8 +51,14 @@ impl TitleCard {
         self.locate_pointer(position, cx);
         let entity = cx.entity();
         cx.defer(move |cx| {
-            entity.update(cx, |card, cx| card.set_hovered(card.card_hover || card.mini_hover, cx));
+            entity.update(cx, |card, cx| card.settle_hover(cx));
         });
+    }
+
+    /// Survolée tant que la souris est sur elle, sur sa bande-annonce, ou dans son menu ouvert.
+    pub(super) fn settle_hover(&mut self, cx: &mut Context<Self>) {
+        let hovered = self.card_hover || self.mini_hover || (self.hovered && self.context_menu_open());
+        self.set_hovered(hovered, cx);
     }
 
     /// La mini-carte n'est plus dessinée (bande-annonce finie, fermée, échouée) alors qu'elle tenait
@@ -77,7 +83,7 @@ impl TitleCard {
         });
         let entity = cx.entity();
         cx.defer(move |cx| {
-            entity.update(cx, |card, cx| card.set_hovered(card.card_hover || card.mini_hover, cx));
+            entity.update(cx, |card, cx| card.settle_hover(cx));
         });
     }
 

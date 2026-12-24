@@ -10,6 +10,9 @@
 //!   celle qui courait s'annule (délai, demande, vidéo préchargée) ; seule une mini-carte déjà
 //!   ouverte reste.
 //!
+//! - La PRÉSENCE (`crate::front`) : Tentacle n'est plus devant, tout s'arrête net ; la main ne fait que
+//!   traverser, rien ne commence.
+//!
 //! Ce n'est qu'un ÉTAT : les cartes l'observent (`cx.observe`) et en tirent ce que voit le moteur
 //! (`engaged`, `pointer.rs`).
 use std::collections::HashSet;
@@ -42,6 +45,10 @@ pub struct PreviewGates {
     wanting: HashSet<EntityId>,
     /// Quand la dernière a cessé de l'être.
     released: Option<Instant>,
+    /// Tentacle est devant et la main y est ; elle ne fait que passer (`crate::front`).
+    present: bool,
+    passing: bool,
+    _front: Option<Subscription>,
     _keys: Option<Subscription>,
 }
 
@@ -64,6 +71,9 @@ pub fn gates(cx: &mut App) -> Entity<PreviewGates> {
         settle: None,
         wanting: HashSet::new(),
         released: None,
+        present: true,
+        passing: false,
+        _front: None,
         _keys: None,
     });
     // Une touche autre qu'Échap est un geste (au clavier, la carte suivante peut montrer son aperçu).
@@ -73,7 +83,18 @@ pub fn gates(cx: &mut App) -> Entity<PreviewGates> {
             let _ = weak.update(cx, |gates, cx| gates.open(cx));
         }
     });
-    entity.update(cx, |gates, _| gates._keys = Some(keys));
+    let front = crate::front::front(cx);
+    entity.update(cx, |gates, cx| {
+        gates._keys = Some(keys);
+        (gates.present, gates.passing) = (front.read(cx).present(), front.read(cx).passing());
+        gates._front = Some(cx.observe(&front, |gates, front, cx| {
+            let now = (front.read(cx).present(), front.read(cx).passing());
+            if now != (gates.present, gates.passing) {
+                (gates.present, gates.passing) = now;
+                cx.notify();
+            }
+        }));
+    });
     cx.set_global(GatesGlobal(entity.clone()));
     entity
 }
@@ -85,6 +106,16 @@ impl PreviewGates {
 
     pub fn is_scrolling(&self) -> bool {
         self.scrolling
+    }
+
+    /// Rien ne COMMENCE : la page défile, ou la main ne fait que passer.
+    pub fn is_moving(&self) -> bool {
+        self.scrolling || self.passing
+    }
+
+    /// Tentacle est devant, et la main y a bougé depuis son retour : sinon tout s'arrête.
+    pub fn is_present(&self) -> bool {
+        self.present
     }
 
     /// La dernière place connue du pointeur.

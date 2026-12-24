@@ -1,198 +1,211 @@
-//! LA CARTE d'un titre HORS bibliothèque — `ExternalResultCard.tsx` (recherche, saga) et `RecoCard`
-//! d'un titre absent (« Pour vous », l'accueil) : l'affiche (ou ses initiales, jamais un carré
-//! vide), la pastille de l'extension (« À la demande » sur une recommandation), la note de la
-//! communauté au repos, le titre et sa petite ligne. Un clic mène à la page de l'extension qui
-//! montre le titre (`href`).
-//!
-//! Au survol : le voile des cartes, les étoiles, puis le plateau — « Demander » en tête dans les
-//! mots de l'extension, Ma liste à l'arrivée, J'aime, « Ne plus me proposer » d'une
-//! recommandation (`card_hover.rs`) ; rien au centre de l'affiche. Sans page où aller (aucune
-//! extension ne sait montrer le titre), la carte ne promet rien : ni survol, ni clic, et sa ligne
-//! le dit (« indisponible »). La mini-carte d'aperçu l'enveloppe (`search/external/preview.rs`).
-use gpui::{AnyElement, App, SharedString, Window, div, prelude::*, px, size};
-use tentacle_client::{CardMarkers, ExtBadge, ExternalCardVariant, TitleRequestOffer};
-use tentacle_gpui_kit::cards::frame::{self, FrameSpec, Scale, card_frame};
-use tentacle_gpui_kit::cards::hover::hover_shell;
-use tentacle_gpui_kit::cards::markers::{RatingPlace, rating_badge};
-use tentacle_gpui_kit::cards::tray::Click;
-use tentacle_gpui_kit::images::ImageBox;
-use tentacle_gpui_kit::theme::{self, TextScaleExt};
-use tentacle_gpui_kit::{bench, i18n, motion, route};
+//! LA CARTE d'un titre HORS bibliothèque (recherche, filmographie, saga, « Pour vous », accueil) : c'est LA carte
+//! de l'app (`TitleCard`, `cards::outside` du kit) — elle s'ouvre dans une rangée, joue sa bande-annonce, prend ses
+//! couleurs. Ici, ce qu'une extension dit du titre, dans ses mots : sa pastille, son offre, sa page, son résumé ; et
+//! ses gestes — demander, garder à son arrivée, aimer, ne plus proposer, voir sa page —, dans l'ordre du moteur.
+use std::rc::Rc;
 
-use super::badge::{media_badge, on_demand_badge};
-use super::card_hover::{HoverAbout, hover_group};
-use super::store;
+use gpui::{App, Entity, SharedString, Window, px};
+use tentacle_client::{CardTrayExtra, ExtBadge, ExternalCardOverlay, ExternalCardVariant, MarkKind, TitleRequestOffer};
+use tentacle_gpui_kit::cards::outside::{
+    Hand, Outside, OutsideAct, OutsideFace, OutsideGesture, OutsideTitle, TitleRef, title_of,
+};
+use tentacle_gpui_kit::cards::{CardShape, TitleCard};
+use tentacle_gpui_kit::{Icon, i18n, route};
 
-/// Ce qu'une carte montre.
-pub struct ExternalCard<'a> {
-    /// Son nom dans l'arbre (et son repère de banc).
+use super::badge::{badge_of, on_demand_badge};
+use super::{request, store};
+
+/// « Ne plus me proposer », rejoué par la page qui sait le faire.
+pub type Dismiss = Rc<dyn Fn(&mut App)>;
+
+/// Un titre absent, tel que sa page le connaît ; le reste (état, offre, résumé, marques, note) se lit au `store`.
+pub struct AbsentTitle<'a> {
+    /// Son nom dans l'arbre et au banc : unique dans la page.
     pub id: SharedString,
-    pub title: &'a str,
+    pub name: &'a str,
+    pub series: bool,
+    pub year: Option<f64>,
+    /// Sa petite ligne, quand l'extension en donne une ; sinon son année.
     pub subtitle: Option<&'a str>,
-    pub image_url: Option<&'a str>,
-    /// La page de l'extension qui montre le titre ; `None` : la carte ne mène nulle part.
-    pub href: Option<&'a str>,
-    /// La pastille : celle de l'état lu, sinon celle du résultat.
-    pub badge: Option<&'a ExtBadge>,
-    /// L'offre de demande de l'extension, et son geste.
-    pub request: Option<(&'a TitleRequestOffer, Click)>,
-    /// La clé TMDB (« movie:603 ») : la note, Ma liste à l'arrivée, J'aime.
+    pub poster: Option<&'a str>,
+    /// Sa note publique.
+    pub vote: Option<f64>,
+    /// Sa clé TMDB (« movie:603 ») : sans elle, ni état, ni geste, ni bande-annonce.
     pub key: Option<&'a str>,
-    /// `Reco` : la pastille « À la demande », « Ne plus me proposer ».
+    /// La page de l'extension qui le montre ; sinon celle que son état donne.
+    pub href: Option<&'a str>,
+    /// Sa pastille, tant que son état n'en dit pas une autre.
+    pub badge: Option<&'a ExtBadge>,
+    /// `Reco` : « À la demande », et « Ne plus me proposer ».
     pub variant: ExternalCardVariant,
-    /// La note de la communauté (TMDB), au repos.
-    pub rating: Option<f64>,
-    pub dismiss: Option<Click>,
-    /// La largeur de l'affiche (2:3).
+    pub dismiss: Option<Dismiss>,
     pub width: f32,
+    /// Dans une rangée : elle s'y ouvre.
+    pub in_rail: bool,
 }
 
-/// Les initiales d'un titre sans affiche : la première lettre de ses deux premiers mots.
-fn initials(title: &str) -> String {
-    title
-        .split_whitespace()
-        .filter_map(|word| word.chars().find(|letter| letter.is_alphanumeric()))
-        .take(2)
-        .flat_map(char::to_uppercase)
-        .collect()
-}
-
-pub fn external_card(card: ExternalCard<'_>, window: &mut Window, cx: &mut App) -> AnyElement {
-    let p = theme::palette();
-    let (width, height) = (card.width, card.width * 1.5);
-    let reco = card.variant == ExternalCardVariant::Reco;
-    let openable = card.href.is_some();
-    // Le survol en TRANSITION, comme les cartes de la bibliothèque (échelle, ombre, voile) ; une
-    // carte qui ne mène nulle part ne s'agrandit pas.
-    let (level, track) = motion::hover(
-        card.id.clone(),
-        (theme::DURATION_CARD, theme::DURATION_CARD),
-        theme::ease_css(),
+/// La carte de ce titre, gardée tant que sa page la dessine.
+pub fn absent_card(title: AbsentTitle<'_>, window: &mut Window, cx: &mut App) -> Entity<TitleCard> {
+    let state = title.key.and_then(|key| store::state(key, cx)).cloned();
+    let page = state.as_ref().and_then(|state| state.page.as_ref());
+    let href = title.href.or(page.map(|page| page.href.as_str())).map(str::to_owned);
+    let offer = state.as_ref().and_then(|state| state.request.clone());
+    let badge = state.as_ref().and_then(|state| state.badge.as_ref()).or(title.badge);
+    let year = title.year.map(|year| format!("{year:.0}"));
+    let identity = title.key.and_then(title_of);
+    let badges = match title.variant {
+        ExternalCardVariant::Reco => vec![on_demand_badge(badge)],
+        ExternalCardVariant::Poster => badge.map(badge_of).into_iter().collect(),
+    };
+    let overlay = store::overlay(title.variant, cx).cloned();
+    let known = identity.is_some();
+    let face = OutsideFace {
+        title: identity,
+        caption: caption(&title, year.clone(), href.is_some(), cx),
+        facts: facts(year, identity, title.series),
+        states: Vec::new(),
+        badges,
+        gestures: gestures(&title, overlay.as_ref(), offer.as_ref(), href.is_some(), cx),
+        stars: overlay
+            .filter(|overlay| overlay.rate && known)
+            .map(|_| title.key.and_then(|key| store::score(key, cx))),
+        opens: href.is_some(),
+        bare: false,
+        foot: 0.0,
+        revision: 0,
+    };
+    let model = OutsideTitle {
+        key: title.id.to_string(),
+        name: title.name.to_owned(),
+        series: identity.map_or(title.series, |title| title.is_series()),
+        year: title.year.map(|year| year as i32),
+        overview: state.and_then(|state| state.overview),
+        poster_url: title.poster.map(str::to_owned),
+        vote: title.vote,
+        ..OutsideTitle::default()
+    };
+    let hand = hand(title.key.map(str::to_owned), offer, href, title.dismiss);
+    let in_rail = title.in_rail;
+    let card = TitleCard::outside(
+        title.id,
+        (model.model(), Outside::new(face, hand)),
+        CardShape::Poster,
+        |card| if in_rail { card.in_rail() } else { card },
         window,
         cx,
     );
-    let level = if openable { level } else { 0.0 };
-    let s = Scale::of_hover(level);
-    let poster: AnyElement = match card.image_url {
-        // Chaque calque aux coins du cadre (`frame::clip`) : GPUI ne rogne qu'en rectangle.
-        Some(url) => frame::clip()
-            .image(
-                ImageBox::new(SharedString::from(format!("{}.poster", card.id)), Some(url.to_owned()))
-                    .display_size(size(px(width), px(height))),
-            )
-            .into_any_element(),
-        None => frame::clip()
-            .fill()
-            .bg(p.fill_soft)
-            .flex()
-            .items_center()
-            .justify_center()
-            .text_scale(theme::HEADING_2)
-            .text_color(p.text_secondary)
-            .child(initials(card.title))
-            .into_any_element(),
-    };
-    let mut layers = vec![poster];
-    // La note de la communauté au repos ; le survol a ses étoiles.
-    let markers = CardMarkers {
-        community_rating: card.rating,
-        user_score: None,
-        statuses: Vec::new(),
-        device: None,
-    };
-    layers.extend(
-        rating_badge(
-            format!("{}.rating", card.id),
-            s,
-            &markers,
-            RatingPlace::BottomLeft,
-            1.0 - level,
+    card.update(cx, |card, cx| card.set_width(px(title.width), cx));
+    card
+}
+
+/// « 2021 · Film ».
+fn facts(year: Option<String>, identity: Option<TitleRef>, series: bool) -> String {
+    let series = identity.map_or(series, |title| title.is_series());
+    let kind = i18n::tr(if series { "common:series" } else { "common:movie" });
+    year.into_iter().chain([kind]).collect::<Vec<_>>().join(" · ")
+}
+
+/// Sa petite ligne ; « — indisponible » quand aucune extension ne sait le montrer.
+fn caption(title: &AbsentTitle<'_>, year: Option<String>, opens: bool, cx: &App) -> Vec<String> {
+    let line = title.subtitle.map(str::to_owned).or(year);
+    // Tant que l'extension n'a pas répondu, on ne sait pas : rien ne se dit, rien ne se dédit.
+    let lost = !opens && title.key.is_none_or(|key| store::answered(key, cx));
+    if !lost {
+        return line.into_iter().collect();
+    }
+    vec![format!(
+        "{} — {}",
+        line.unwrap_or_default(),
+        i18n::tr("reco:unavailableHint")
+    )]
+}
+
+fn gesture(id: &'static str, label: String, glyph: Icon, on: bool) -> OutsideGesture {
+    OutsideGesture {
+        id: SharedString::from(id),
+        words: String::new(),
+        label,
+        glyph,
+        leads: false,
+        on,
+        busy: false,
+    }
+}
+
+/// Ses gestes, dans l'ordre que le moteur rend (`ExternalCardOverlay`) ; tant qu'il n'a pas répondu, « Demander »
+/// et sa page. PUR, hors de la mémoire des marques.
+fn gestures(
+    title: &AbsentTitle<'_>,
+    overlay: Option<&ExternalCardOverlay>,
+    offer: Option<&TitleRequestOffer>,
+    opens: bool,
+    cx: &App,
+) -> Vec<OutsideGesture> {
+    let ask = offer.map(|offer| OutsideGesture {
+        words: offer.label.clone(),
+        leads: true,
+        ..gesture(
+            "request",
+            format!("{} — {}", offer.label, title.name),
+            Icon::PlusBold,
+            false,
         )
-        .map(IntoElement::into_any_element),
-    );
-    if reco {
-        // « À la demande » (ou l'état que l'extension donne) reste au survol (`RecoCard`).
-        let label = card
-            .badge
-            .map_or_else(|| i18n::tr("reco:onDemandBadge"), |badge| badge.label.clone());
-        layers.push(on_demand_badge(s, label).into_any_element());
-    } else if let Some(badge) = card.badge {
-        // La pastille s'efface sous le survol d'un titre identifié (`ExternalResultCard` :
-        // `overlayVisible && title`), qu'il offre « Demander » ou non.
-        let overlaid = card.key.is_some() || card.request.is_some();
-        let opacity = if overlaid { 1.0 - level } else { 1.0 };
-        let badge = div()
-            .absolute()
-            .left(s.px(8.0))
-            .top(s.px(8.0))
-            .opacity(opacity)
-            .child(media_badge(badge));
-        layers.push(badge.into_any_element());
+    });
+    let mut acts: Vec<OutsideGesture> = ask.into_iter().collect();
+    if let (Some(overlay), Some(key)) = (overlay, title.key) {
+        let [watchlist, favorite] = store::marks(key, cx);
+        if overlay.watchlist {
+            let (words, glyph) = if watchlist {
+                ("cards:removeFromWatchlistOnArrival", Icon::BookmarkSimpleFill)
+            } else {
+                ("cards:addToWatchlistOnArrival", Icon::BookmarkSimple)
+            };
+            acts.push(gesture("watchlist", i18n::tr(words), glyph, watchlist));
+        }
+        if overlay.favorite {
+            let (words, glyph) = if favorite {
+                ("cards:removeFromFavoritesOnArrival", Icon::HeartFill)
+            } else {
+                ("cards:addToFavoritesOnArrival", Icon::Heart)
+            };
+            acts.push(gesture("favorite", i18n::tr(words), glyph, favorite));
+        }
+        if title.dismiss.is_some() && overlay.extras.contains(&CardTrayExtra::Dismiss) {
+            acts.push(gesture("dismiss", i18n::tr("cards:dismiss"), Icon::EyeSlash, false));
+        }
     }
-    if openable && level > 0.001 {
-        let about = HoverAbout {
-            id: &card.id,
-            title: card.title,
-            key: card.key,
-            variant: card.variant,
-        };
-        let group = hover_group(about, s, card.request, card.dismiss, window, cx);
-        layers.push(hover_shell(s, false, level, group).into_any_element());
+    if opens {
+        acts.push(gesture("details", i18n::tr("cards:moreInfo"), Icon::Info, false));
     }
-    let spec = FrameSpec {
-        size: size(px(width), px(height)),
-        hover: level,
-        opacity: 1.0,
+    acts
+}
+
+/// La main qui reçoit ses gestes.
+fn hand(key: Option<String>, offer: Option<TitleRequestOffer>, href: Option<String>, dismiss: Option<Dismiss>) -> Hand {
+    let open = move |cx: &mut App| {
+        if let Some(href) = &href {
+            route::navigate(href.as_str(), cx);
+        }
     };
-    // « 2023 — indisponible » : sans page où aller, la ligne le dit (`RecoCard`, `unavailableHint`).
-    let subtitle = match (card.subtitle, openable) {
-        (Some(line), true) => Some(line.to_owned()),
-        (line, false) => Some(format!("{}{}", line.unwrap_or_default(), unavailable())),
-        (None, true) => None,
-    };
-    let key = card.key.map(str::to_owned);
-    let href = card.href.map(str::to_owned);
-    // Le cadre du kit se pose en ABSOLU sur la carte (il déborde au survol sans rien pousser) : la carte
-    // lui réserve sa place, puis la légende ; le cadre, peint en dernier, porte son ombre sur elle.
-    div()
-        .id(card.id.clone())
-        .relative()
-        .children(bench::probe(card.id))
-        .w(px(width))
-        .when(openable, |tile| tile.cursor_pointer())
-        .on_hover(move |hovered, window, cx| {
-            if let (true, Some(key)) = (*hovered, key.as_deref()) {
+    Rc::new(move |act, cx| {
+        let key = key.as_deref();
+        match (act, key) {
+            (OutsideAct::Open, _) => open(cx),
+            (OutsideAct::Aimed, Some(key)) => {
                 // Le survol du moteur (une fois pour toutes les cartes), puis la note du compte.
                 store::want(None::<String>, cx);
                 store::learn_score(key, cx);
             }
-            track(hovered, window, cx);
-        })
-        .when_some(href, |tile, href| {
-            tile.on_click(move |_, _, cx| route::navigate(href.as_str(), cx))
-        })
-        .child(div().h(px(height)))
-        .child(
-            div()
-                .mt(px(8.0))
-                .text_scale(theme::TEXT_SM)
-                .font_weight(theme::WEIGHT_SEMIBOLD)
-                .text_color(p.text_primary)
-                .truncate()
-                .child(card.title.to_owned()),
-        )
-        .children(subtitle.map(|subtitle| {
-            div()
-                .text_scale(theme::TEXT_XS)
-                .text_color(p.text_tertiary)
-                .truncate()
-                .child(subtitle)
-        }))
-        .child(card_frame(spec, layers))
-        .into_any_element()
-}
-
-/// « — indisponible », collé à la petite ligne.
-fn unavailable() -> String {
-    format!(" — {}", i18n::tr("reco:unavailableHint"))
+            (OutsideAct::Rate(score), Some(key)) => store::rate(key, score, cx),
+            (OutsideAct::Gesture(id), key) => match (id.as_ref(), key, &offer) {
+                ("details", ..) => open(cx),
+                ("dismiss", ..) => dismiss.iter().for_each(|dismiss| dismiss(cx)),
+                ("request", Some(key), Some(offer)) => request::from_store(key, offer, cx),
+                ("watchlist", Some(key), _) => store::toggle(key, MarkKind::Watchlist, cx),
+                ("favorite", Some(key), _) => store::toggle(key, MarkKind::Like, cx),
+                _ => {}
+            },
+            (OutsideAct::Aimed | OutsideAct::Rate(_), None) => {}
+        }
+    })
 }

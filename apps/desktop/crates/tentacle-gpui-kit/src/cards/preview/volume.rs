@@ -10,7 +10,7 @@ use std::rc::Rc;
 
 use gpui::{App, Bounds, Div, MouseButton, Pixels, SharedString, Stateful, Window, div, prelude::*, px, relative};
 
-use super::metrics::MiniMetrics;
+use super::metrics::MuteMetrics;
 use crate::theme;
 
 /// La part remplie de la réglette : blanche, comme tout ce qui se pose sur une vidéo.
@@ -37,7 +37,7 @@ pub fn volume_at(x: f32, bounds: Bounds<Pixels>) -> f64 {
 }
 
 /// La réglette seule (piste, part remplie, pastille), à sa taille dépliée.
-fn track(id: SharedString, m: &MiniMetrics, parts: &VolumeParts) -> Stateful<Div> {
+fn track(id: SharedString, m: &MuteMetrics, parts: &VolumeParts) -> Stateful<Div> {
     let height = m.mute * 0.5;
     let bounds: Rc<Cell<Option<Bounds<Pixels>>>> = Rc::default();
     let probe = {
@@ -106,7 +106,7 @@ fn track(id: SharedString, m: &MiniMetrics, parts: &VolumeParts) -> Stateful<Div
 }
 
 /// Le groupe du son : la réglette (dépliée selon `open`) à gauche du rond `button`.
-pub fn sound_group(id: SharedString, m: &MiniMetrics, button: Stateful<Div>, parts: VolumeParts) -> Stateful<Div> {
+pub fn sound_group(id: SharedString, m: &MuteMetrics, button: Stateful<Div>, parts: VolumeParts) -> Stateful<Div> {
     let open = parts.open.clamp(0.0, 1.0);
     let full = m.mute * 2.6;
     // `transform: scaleX(0.6 → 1)` depuis la droite : la largeur visible, calée à droite.

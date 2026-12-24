@@ -38,6 +38,8 @@ pub mod engine;
 /// Le premier écran et l'ouverture : quand il est là, ce qui attend l'arrivée.
 pub mod first_screen;
 pub mod focus;
+/// Tentacle est-il devant, la main vise-t-elle vraiment ? Ce qui se lance au survol en dépend.
+pub mod front;
 /// Le Liquid Glass : la surface de verre, primitive unique (session `verre`).
 pub mod glass;
 pub mod i18n;

@@ -40,7 +40,8 @@ impl TitleCard {
             && !self.card_hover
             && !self.mini_hover
             && !self.is_open()
-            && self.mini_state().is_none()
+            && self.mini.target() == 0.0
+            && !self.mini.is_running()
             && !self.context_menu_open()
             && crate::comeback::halo(&self.model.item.id, theme::RADIUS_LG, cx).is_none()
     }

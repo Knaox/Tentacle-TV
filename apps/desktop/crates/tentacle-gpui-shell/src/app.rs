@@ -188,6 +188,7 @@ impl Render for ShellRoot {
         theme::live::drive(window);
         ambient::advance(window, cx);
         page::settle_scroll(window, cx);
+        tentacle_gpui_kit::front::watch(window, cx);
         arrival::scrolled(page::scroll_top(cx));
         depth::advance(page::scroll_top(cx), window, cx);
         let column_moves = frost::advance(window, cx);
@@ -213,6 +214,8 @@ impl Render for ShellRoot {
             .child(crate::nav_clock::input_probe())
             // Le pointeur sorti de la fenêtre ne laisse rien « survolé » derrière lui (aperçu des cartes, 06/12).
             .child(tentacle_gpui_kit::pointer_leave::leave_watch())
+            // Et une bande-annonce ne part ni derrière une autre app, ni sous une main qui ne fait que passer (24/12).
+            .child(tentacle_gpui_kit::front::pointer_watch())
             .track_focus(&self.focus)
             .on_key_down(crate::nav_menu::slash_opens_search)
             .on_key_down(crate::comeback::escape_goes_back)

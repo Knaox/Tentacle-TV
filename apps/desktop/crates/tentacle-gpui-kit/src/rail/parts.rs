@@ -1,15 +1,11 @@
-//! Les PIÈCES d'une rangée : son en-tête (`RowHeader`), ses flèches (`RowScrollControls`), son
-//! squelette d'attente.
-use gpui::{
-    App, ClickEvent, Div, SharedString, Stateful, Window, div, linear_color_stop, linear_gradient, prelude::*, px,
-};
+//! Les PIÈCES d'une rangée : son en-tête, son squelette d'attente.
+use gpui::{App, Div, SharedString, Stateful, Window, div, prelude::*, px};
 
-use super::scroll::ScrollSide;
 use crate::cards::CardShape;
 use crate::cards::sizes::{self, CardSize, ROW_GAP};
 use crate::components::skeleton;
 use crate::theme::{self, TextScaleExt, TitleSize, WEIGHT_SEMIBOLD};
-use crate::{Icon, i18n, icon, route};
+use crate::{i18n, route};
 
 /// « Tout voir » : des mots, à droite, qui prennent la couleur vive sous le pointeur.
 fn see_all_link(id: &str, path: String) -> Stateful<Div> {
@@ -84,102 +80,6 @@ fn header(id: &str, title: SharedString, subtitle: Option<SharedString>, see_all
                 .child(subtitle)
         }))
         .children(see_all.map(|path| see_all_link(id, path)))
-}
-
-/// Une flèche de rangée : sa bande dégradée dans la gouttière, et son disque de 34. `fade` : l'avancée de son fondu.
-/// Les deux premiers arrêts du fondu d'un bord de rangée (`--row-fade-*`) : au bord, puis à 45 %.
-pub fn fade_stops(glass: bool) -> (f32, f32) {
-    if glass { (0.38, 0.14) } else { (0.92, 0.55) }
-}
-
-pub fn row_arrow(
-    id: SharedString,
-    side: ScrollSide,
-    fade: f32,
-    on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
-    window: &mut Window,
-    cx: &mut App,
-) -> Div {
-    let p = theme::palette();
-    // Le disque au survol : `surface-4` → `surface-3` en 160 ms (`transition-colors`).
-    let (level, track) = crate::motion::hover(
-        SharedString::from(format!("{id}.hover")),
-        (theme::DURATION_HOVER, theme::DURATION_HOVER),
-        theme::ease_css(),
-        window,
-        cx,
-    );
-    // `linear-gradient(90deg, rgba(surface-0, .92) 0%, rgba(surface-0, .55) 45%, transparent 100%)` :
-    // la page elle-même (sombre ou claire) qui recouvre le bord — trois arrêts, donc deux calques.
-    let page = p.surface_0;
-    let ink = |alpha: f32| gpui::Rgba { a: alpha, ..page };
-    // Verre allumé, le bord s'allège (`:root[data-liquid-glass="native"]`, 0,38 → 0,14 → 0) : sous
-    // le voile d'avant, le fond d'ambiance rose devenait une bavure noire autour de la flèche (F-25).
-    let (edge, middle) = fade_stops(crate::glass::enabled());
-    let left = side == ScrollSide::Left;
-    let (angle, glyph) = if left {
-        (90.0, Icon::CaretLeft)
-    } else {
-        (270.0, Icon::CaretRight)
-    };
-    let near = div()
-        .absolute()
-        .top_0()
-        .bottom_0()
-        .w(gpui::relative(0.45))
-        .bg(linear_gradient(
-            angle,
-            linear_color_stop(ink(edge), 0.0),
-            linear_color_stop(ink(middle), 1.0),
-        ));
-    let far = div()
-        .absolute()
-        .top_0()
-        .bottom_0()
-        .w(gpui::relative(0.55))
-        .bg(linear_gradient(
-            angle,
-            linear_color_stop(ink(middle), 0.0),
-            linear_color_stop(ink(0.0), 1.0),
-        ));
-    let (near, far) = if left {
-        (near.left_0(), far.right_0())
-    } else {
-        (near.right_0(), far.left_0())
-    };
-    let mark = crate::bench::probe(id.clone());
-    let button = div()
-        .id(id)
-        .relative()
-        .children(mark)
-        .flex()
-        .items_center()
-        .justify_center()
-        .size(px(34.0))
-        .rounded(theme::RADIUS_PILL)
-        .bg(crate::motion::mix_rgba(p.surface_4, p.surface_3, level))
-        .shadow(theme::elev_2())
-        .cursor_pointer()
-        .on_hover(move |hovered, window, cx| track(hovered, window, cx))
-        .on_click(move |event, window, cx| {
-            cx.stop_propagation();
-            on_click(event, window, cx);
-        })
-        .child(icon(glyph, px(17.0), p.text_primary));
-    let band = div()
-        .absolute()
-        .top_0()
-        .bottom(px(48.0))
-        // Dans la gouttière : la flèche ne mord pas sur la carte ouverte.
-        .w(super::GUTTER_RIGHT)
-        .flex()
-        .items_center()
-        .justify_center()
-        .opacity(fade)
-        .child(near)
-        .child(far)
-        .child(button);
-    if left { band.left_0() } else { band.right_0() }
 }
 
 /// Le squelette d'une rangée en attente, à la FORME de la rangée : son titre, puis ses cartes.

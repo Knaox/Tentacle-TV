@@ -13,7 +13,6 @@ use gpui::{AnyElement, BoxShadow, Context, Div, Rgba, div, point, prelude::*, px
 use tentacle_client::{ViewAction, ViewActionTone, ViewDo, ViewGridItem, ViewTitleAct};
 use tentacle_gpui_kit::cards::clip::CardClip;
 use tentacle_gpui_kit::cards::hover::hover_veil;
-use tentacle_gpui_kit::cards::preview::controls;
 use tentacle_gpui_kit::components::tip;
 use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{Icon, icon};
@@ -56,12 +55,19 @@ fn pressed_look(action: &ViewAction, glyph: Icon) -> Option<(Icon, Tone)> {
             ..
         }
     );
-    let full = match glyph {
+    Some((
+        pressed_glyph(glyph),
+        Tone::On(if liked { p.brand_accent } else { p.on_media_primary }),
+    ))
+}
+
+/// Le glyphe PLEIN d'une bascule allumée.
+pub(super) fn pressed_glyph(glyph: Icon) -> Icon {
+    match glyph {
         Icon::BookmarkSimple => Icon::BookmarkSimpleFill,
         Icon::Heart => Icon::HeartFill,
         other => other,
-    };
-    Some((full, Tone::On(if liked { p.brand_accent } else { p.on_media_primary })))
+    }
 }
 
 /// Le geste « noter » d'une case : le titre visé.
@@ -127,15 +133,12 @@ impl Pane {
             .rounded(theme::RADIUS_PILL)
             .tooltip(tip(label_of(action, None)));
         round = match tone {
-            Tone::Brand => round
-                .bg(theme::cta_brand_gradient())
-                .border_1()
-                .border_color(theme::hex_alpha(0xFFFFFF, 0.25))
-                .shadow(vec![shadow(Rgba { a: 0.5, ..p.brand }, 2.0, 10.0)]),
-            Tone::Quiet => round
-                .bg(theme::hex_alpha(0xFFFFFF, 0.2))
-                .border_1()
-                .border_color(theme::hex_alpha(0xFFFFFF, 0.3)),
+            Tone::Brand => {
+                round
+                    .bg(theme::cta_brand_gradient())
+                    .shadow(vec![shadow(Rgba { a: 0.5, ..p.brand }, 2.0, 10.0)])
+            }
+            Tone::Quiet => round.bg(theme::hex_alpha(0xFFFFFF, 0.2)),
             Tone::Plain => round,
             Tone::On(_) => round.bg(theme::hex_alpha(0xFFFFFF, 0.15)),
         };
@@ -178,7 +181,7 @@ impl Pane {
             .into_any_element()
     }
 
-    /// La capsule : `rounded-full border-white/15 bg-white/12 p-0.5 gap-0.5`, l'ombre du web.
+    /// La capsule : sans trait autour : un fond et son ombre.
     fn capsule(&mut self, scope: &str, item: &ViewGridItem, live: bool, cx: &mut Context<Self>) -> Option<Div> {
         let mut buttons: Vec<AnyElement> = Vec::new();
         if let Some(primary) = &item.primary {
@@ -225,8 +228,6 @@ impl Pane {
                 .gap(px(2.0))
                 .p(px(2.0))
                 .rounded(theme::RADIUS_PILL)
-                .border_1()
-                .border_color(theme::hex_alpha(0xFFFFFF, 0.15))
                 .bg(theme::hex_alpha(0xFFFFFF, 0.12))
                 .shadow(vec![shadow(theme::hex_alpha(0x000000, 0.35), 4.0, 14.0)])
                 .children(buttons)
@@ -261,34 +262,15 @@ impl Pane {
         if let Some(title) = rate_title(item) {
             let title = title.to_owned();
             let stars = self.card_stars(scope, &title, cx);
-            group = group.child(
-                div()
-                    .flex()
-                    .justify_center()
-                    .child(zoned(stars, scope, controls::STARS)),
-            );
+            group = group.child(div().flex().justify_center().child(stars));
         }
         if let Some(capsule) = self.capsule(scope, item, live, cx) {
-            group = group.child(
-                div()
-                    .flex()
-                    .justify_center()
-                    .child(zoned(capsule, scope, controls::TRAY)),
-            );
+            group = group.child(div().flex().justify_center().child(capsule));
         }
         clip.above(px(band))
             .child(hover_veil(clip, band > 0.0).opacity(motion.veil()))
             .child(group)
     }
-}
-
-/// Une commande du plateau et sa zone, relevée au dessin : le pointeur qui s'y tient ne lance pas
-/// l'aperçu de la case (H-3, la règle de toutes les cartes : `controls` du kit).
-fn zoned(control: impl IntoElement, scope: &str, slot: usize) -> Div {
-    div()
-        .relative()
-        .child(control)
-        .child(controls::control_zone(scope, slot))
 }
 
 #[cfg(test)]

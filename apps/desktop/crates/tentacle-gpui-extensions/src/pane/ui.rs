@@ -49,6 +49,8 @@ pub struct Ui {
     pub slide: HashMap<String, usize>,
     /// Le défilement de chaque rangée (clé du nœud) : ses flèches le lisent et le font glisser (L-12).
     pub tracks: HashMap<String, gpui::ScrollHandle>,
+    /// La même piste, qui glisse pour montrer entière sa carte ouverte.
+    pub follows: HashMap<String, tentacle_gpui_kit::rail::follow::Follower>,
     /// Le menu « ⋯ » ouvert (un seul à la fois).
     pub menu: Option<String>,
     /// La case survolée (son plateau se MONTE au survol, jamais masqué à l'opacité 0).
@@ -77,7 +79,7 @@ pub struct Ui {
     pub sticky_offset: std::rc::Rc<std::cell::Cell<Option<f32>>>,
     pub sticky_pinned: bool,
     /// Le BAS de cette barre dans la fenêtre (accrochée ou non), relevé à la peinture : la
-    /// mini-carte d'aperçu d'une case ne monte pas dessus (`safeTopFor` de la référence).
+    /// bande-annonce d'une carte de la grille ne monte pas dessus.
     pub sticky_bottom: std::rc::Rc<std::cell::Cell<Option<f32>>>,
     /// Le jour d'aujourd'hui jusqu'où la page a déjà défilé (M-15) : une fois par jour, jamais à chaque relecture.
     pub today_seen: std::rc::Rc<std::cell::RefCell<Option<String>>>,

@@ -1,7 +1,5 @@
 //! Les PUCES du survol d'une carte — `CardMetaOverlay` (`MetaChips.tsx`) : en haut à gauche de
-//! l'image (6 pt du bord, 4 pt d'écart), la qualité puis la pastille des langues, sur l'encre
-//! `rgba(11,11,12,.72)`, 18 pt de haut, 10 pt en capitales ; la qualité en blanc plein, les
-//! langues un cran plus discrètes (`on-media-secondary`). Elles fondent avec le survol (200 ms à
+//! l'image, la qualité puis la pastille des langues, sur la même pastille sombre que la note. Elles fondent avec le survol (200 ms à
 //! l'entrée, 130 à la sortie). Ce qu'elles disent vient du MOTEUR (`cardMeta`) : une affiche en
 //! densité compacte (une puce qualité, deux langues), une vignette en densité pleine.
 use gpui::{Context, Div, Rgba, div, prelude::*};
@@ -9,6 +7,7 @@ use tentacle_client::{CardMeta, CardsAnswer, CardsIntent, LibraryAnswer, Library
 
 use super::card::{CardShape, TitleCard};
 use super::frame::Scale;
+use super::markers::ON_MEDIA_PILL;
 use crate::engine;
 use crate::theme::{self, WEIGHT_SEMIBOLD};
 
@@ -17,16 +16,15 @@ fn chip(s: Scale, text: &str, ink: Rgba) -> Div {
         .flex()
         .flex_none()
         .items_center()
-        .h(s.px(18.0))
-        .px(s.px(6.0))
-        .rounded(s.px(6.0))
-        // `.chip-on-media` : `rgba(11, 11, 12, 0.72)`, écrit en dur par la feuille.
-        .bg(theme::hex_alpha(0x0B0B0C, 0.72))
+        .h(s.px(22.0))
+        .px(s.px(7.0))
+        .rounded(s.px(7.0))
+        .bg(ON_MEDIA_PILL)
         .text_color(ink)
-        .text_size(s.px(10.0))
-        .line_height(s.px(10.0))
+        .text_size(s.px(12.0))
+        .line_height(s.px(12.0))
         .font_weight(WEIGHT_SEMIBOLD)
-        .child(text.to_uppercase())
+        .child(text.to_owned())
 }
 
 /// Le calque des puces, à cette opacité (le fondu du survol).
@@ -34,9 +32,9 @@ pub(super) fn meta_layer(s: Scale, meta: &CardMeta, opacity: f32) -> Div {
     let p = theme::palette();
     div()
         .absolute()
-        .left(s.px(6.0))
-        .top(s.px(6.0))
-        .right(s.px(6.0))
+        .left(s.px(8.0))
+        .top(s.px(8.0))
+        .right(s.px(8.0))
         .flex()
         .flex_wrap()
         .items_center()

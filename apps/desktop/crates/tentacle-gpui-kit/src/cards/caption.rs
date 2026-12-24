@@ -1,6 +1,11 @@
 //! Les MOTS d'une carte : son titre, sa légende. Les faits viennent du moteur (`CardModel`) ; ici
 //! on ne fait que les poser en mots (i18n).
+use gpui::{Context, Div, Window, div, prelude::*, px};
+
+use super::card::{CardCaption, TitleCard};
+use crate::components::{self, TitleSize};
 use crate::i18n;
+use crate::theme::{self, WEIGHT_650, WEIGHT_SEMIBOLD};
 
 /// Le titre d'une carte : la SÉRIE d'un épisode, sinon le titre.
 pub fn card_title(card: &tentacle_client::CardModel) -> String {
@@ -100,6 +105,66 @@ pub fn spaced(label: &str) -> String {
         Some((hours, minutes)) if !hours.ends_with(' ') => format!("{hours} h {minutes}"),
         None if whole.len() < label.len() && !whole.ends_with(' ') => format!("{whole} min"),
         _ => label.to_owned(),
+    }
+}
+
+impl TitleCard {
+    /// La légende, sous l'image.
+    pub(super) fn caption_words(&self, window: &mut Window, cx: &mut Context<Self>) -> Div {
+        if self.outside.as_ref().is_some_and(|outside| outside.face.bare) {
+            return div();
+        }
+        let p = theme::palette();
+        let (title, words): (_, Vec<String>) = if self.landscape() {
+            (
+                card_title(&self.model),
+                landscape_caption(&self.model).into_iter().collect(),
+            )
+        } else {
+            let words = match self.caption {
+                CardCaption::Row => row_caption(&self.model).into_iter().collect(),
+                CardCaption::Grid | CardCaption::Grand => grid_caption(&self.model),
+                CardCaption::Search => vec![search_caption(&self.model)],
+            };
+            (card_title(&self.model), words)
+        };
+        let (points, weight) = if self.landscape() {
+            (15.0, WEIGHT_650)
+        } else {
+            (14.0, WEIGHT_SEMIBOLD)
+        };
+        let grand = !self.landscape() && self.caption == CardCaption::Grand;
+        let name = if grand {
+            // `clamp(26px, 2.7vw, 40px)`.
+            let points = (self.window_width * 0.027).clamp(26.0, 40.0);
+            let name = components::title(title, TitleSize::D2)
+                .points(px(points))
+                .max_width(self.width)
+                .lines(2);
+            div().pt(px(6.0)).pb(px(4.0)).text_color(p.text_primary).child(name)
+        } else {
+            div()
+                .text_size(px(points))
+                .line_height(px(20.0))
+                .font_weight(weight)
+                .text_color(p.text_primary)
+                .truncate()
+                .child(title)
+        };
+        if let Some(lines) = self.outside_caption() {
+            let under = self.outside_layer(|dress| &dress.under, self.rest_size(), window, cx);
+            return div().w(self.width).child(name).child(Self::stacked(lines, under));
+        }
+        div().w(self.width).child(name).children((!words.is_empty()).then(|| {
+            div()
+                .flex()
+                .items_center()
+                .gap(px(8.0))
+                .text_size(px(13.0))
+                .line_height(px(20.0))
+                .text_color(p.text_tertiary)
+                .children(words.into_iter().map(|text| div().truncate().child(text)))
+        }))
     }
 }
 

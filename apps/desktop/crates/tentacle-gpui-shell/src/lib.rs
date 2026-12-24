@@ -23,6 +23,7 @@ mod bar_editor_rows;
 mod bench;
 mod column;
 mod comeback;
+mod covered;
 mod debug;
 mod double_press;
 mod engine_boot;
@@ -153,6 +154,12 @@ pub fn start_with(launch: &Launch, cx: &mut App, before_window: impl FnOnce(&mut
     glass::prepare_frame_source();
     before_window(cx);
     tentacle_gpui_kit::launch_clock::mark("avant la fenêtre");
+    // Un banc vit derrière, souris factice : c'est lui qui dit s'il est devant.
+    if launch.background {
+        tentacle_gpui_kit::front::rehearse(cx);
+    } else {
+        covered::install(cx);
+    }
     main_window::open(launch, cx);
     tentacle_gpui_kit::launch_clock::mark("fenêtre ouverte");
     if let Some(port) = launch.bench_port {

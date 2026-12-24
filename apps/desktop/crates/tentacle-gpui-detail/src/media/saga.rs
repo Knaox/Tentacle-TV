@@ -5,11 +5,14 @@
 //! titres absents, dessinée par `parcourir` (l'emplacement `SAGA_ABSENT_SLOT`). Le film ouvert est
 //! cerclé et inerte : on y est déjà. Juste avant les similaires. La saga et son ordre sont au moteur
 //! (`library.ficheSaga`) ; rien ne paraît à moitié.
-use gpui::{AnyElement, App, Context, Div, Entity, Window, div, prelude::*, px};
+use std::cell::RefCell;
+
+use gpui::{AnyElement, App, Context, Div, Entity, ScrollHandle, Window, div, prelude::*, px};
 use tentacle_client::{CardModel, ExternalSearchItem, FicheSagaView, FicheView, SagaCue};
 use tentacle_gpui_kit::cards::sizes::{self, CardSize};
-use tentacle_gpui_kit::cards::{CardCaption, CardShape, TitleCard};
+use tentacle_gpui_kit::cards::{self, CardCaption, CardShape, TitleCard};
 use tentacle_gpui_kit::engine::{QueryKey, Resource};
+use tentacle_gpui_kit::rail::follow::Follower;
 use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::wheel::HorizontalTrack;
 use tentacle_gpui_kit::{i18n, rail, t, view_slot};
@@ -31,11 +34,18 @@ fn card_width(window: &Window) -> f32 {
 /// L'emplacement que `parcourir` fournit (`titles::saga_slot::SAGA_ABSENT_SLOT`) ; ses arguments sont du
 /// MÊME type des deux côtés : le volet absent, la largeur d'une carte.
 const SAGA_ABSENT_SLOT: &str = "sagaAbsentCard";
+/// La clé de sa carte, avant l'identifiant du volet (`titles::saga_slot`).
+const SAGA_ABSENT_SLOT_KEY: &str = "detail-saga.absent.";
+/// L'écart entre deux volets.
+const GAP: f32 = 12.0;
 
 pub struct SagaState {
     asked_for: Option<String>,
     found: Resource<Option<(FicheSagaView, Vec<CardModel>)>>,
     cards: Option<Vec<Entity<TitleCard>>>,
+    /// Sa piste, qui glisse pour montrer entière la carte qui s'ouvre.
+    track: ScrollHandle,
+    follow: RefCell<Follower>,
 }
 
 impl Default for SagaState {
@@ -44,6 +54,8 @@ impl Default for SagaState {
             asked_for: None,
             found: Resource::idle(),
             cards: None,
+            track: ScrollHandle::new(),
+            follow: RefCell::default(),
         }
     }
 }
@@ -79,7 +91,13 @@ impl MediaPage {
         };
         let cards = models
             .into_iter()
-            .map(|model| cx.new(|cx| TitleCard::new(model, CardShape::Poster, cx).caption(CardCaption::Row)))
+            .map(|model| {
+                cx.new(|cx| {
+                    TitleCard::new(model, CardShape::Poster, cx)
+                        .caption(CardCaption::Row)
+                        .in_rail()
+                })
+            })
             .collect();
         self.rows.saga.cards = Some(cards);
     }
@@ -115,12 +133,12 @@ fn label(position: Option<u32>, cue: Option<SagaCue>) -> Div {
 /// La colonne d'un volet : sa carte, puis son étiquette.
 fn column(card: AnyElement, width: f32, (position, cue): (Option<u32>, Option<SagaCue>)) -> AnyElement {
     div()
-        .w(px(width))
+        // Sa carte peut s'ouvrir : la colonne s'élargit avec elle, son étiquette garde sa place.
         .flex_none()
         .flex()
         .flex_col()
         .child(card)
-        .child(label(position, cue))
+        .child(label(position, cue).w(px(width)))
         .into_any_element()
 }
 
@@ -141,6 +159,9 @@ pub fn section(page: &MediaPage, window: &mut Window, cx: &mut App) -> Option<Di
     for card in cards {
         card.update(cx, |card, cx| card.set_width(px(width), cx));
     }
+    // La carte ouverte de l'app, si elle est d'ici : son volet se cherche par sa clé (un absent est à `parcourir`).
+    let open = cards::open::turn::opened(cx);
+    let mut keys: Vec<String> = cards.iter().map(|card| card.read(cx).key().to_owned()).collect();
     let mut columns: Vec<AnyElement> = saga
         .entries
         .iter()
@@ -176,7 +197,13 @@ pub fn section(page: &MediaPage, window: &mut Window, cx: &mut App) -> Option<Di
         };
         let at = (absent.at as usize).min(columns.len());
         columns.insert(at, column(card, width, (absent.position, absent.cue)));
+        keys.insert(at.min(keys.len()), format!("{SAGA_ABSENT_SLOT_KEY}{}", absent.item.id));
     }
+    let opened = open.and_then(|(key, wide)| keys.iter().position(|known| *known == key).map(|rank| (rank, wide)));
+    let track = page.rows.saga.track.clone();
+    let gutters = (theme::ROW_GUTTER_DESKTOP, theme::ROW_GUTTER_DESKTOP);
+    let mut follow = page.rows.saga.follow.borrow_mut();
+    follow.step_between(gutters, (&track, opened), width + GAP, window);
     Some(
         div().w_full().child(header(title, Some(summary.join(", ")))).child(
             // Les marges de `MediaRow` (`gap-3 pt-8 pb-6`) : la carte qui grandit au survol, son
@@ -184,11 +211,12 @@ pub fn section(page: &MediaPage, window: &mut Window, cx: &mut App) -> Option<Di
             div()
                 .id("detail-saga")
                 .flex()
-                .gap(px(12.0))
+                .gap(px(GAP))
                 .px(theme::ROW_GUTTER_DESKTOP)
                 .pt(px(32.0))
                 .pb(px(24.0))
                 .horizontal_track()
+                .track_scroll(&track)
                 .children(columns),
         ),
     )

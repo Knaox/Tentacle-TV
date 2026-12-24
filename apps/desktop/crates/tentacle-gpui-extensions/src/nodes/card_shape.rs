@@ -73,5 +73,5 @@ pub fn card_height(item: &ViewGridItem, shape: CardShape, frame: f32) -> Option<
         return None;
     }
     let subtitle = if item.subtitle.is_some() { 20.0 } else { 0.0 };
-    Some(frame + 9.0 + 20.0 + subtitle + item.lines.len() as f32 * 18.0)
+    Some(frame + 10.0 + 20.0 + subtitle + item.lines.len() as f32 * 20.0)
 }

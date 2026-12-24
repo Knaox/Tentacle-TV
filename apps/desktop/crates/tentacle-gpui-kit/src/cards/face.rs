@@ -21,7 +21,18 @@ impl TitleCard {
     }
 
     /// L'image de la carte, aux coins `corners` ; `lift` : l'avancée du survol.
-    pub(super) fn picture(&self, size: Size<Pixels>, corners: Corners<Pixels>, lift: f32) -> Vec<AnyElement> {
+    pub(super) fn picture(
+        &self,
+        size: Size<Pixels>,
+        corners: Corners<Pixels>,
+        lift: f32,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Vec<AnyElement> {
+        // L'hôte la dessine lui-même (une affiche qui reprend ses couleurs).
+        if let Some(drawn) = self.outside_layer(|dress| &dress.picture, size, window, cx) {
+            return vec![drawn];
+        }
         let key = &self.model.key;
         let landscape = self.landscape();
         let url = if landscape {
@@ -90,7 +101,10 @@ impl TitleCard {
             let grouped = i64::from(self.model.item.recently_added_count.unwrap_or(0));
             marks.extend(added_count_badge(s, grouped).map(IntoElement::into_any_element));
         }
-        let place = if started && !landscape {
+        let foot = self.outside_foot();
+        let place = if foot > 0.0 {
+            RatingPlace::Above(foot)
+        } else if started && !landscape {
             RatingPlace::AboveProgress
         } else {
             RatingPlace::BottomLeft
@@ -126,17 +140,33 @@ impl TitleCard {
     }
 
     /// Le plateau au survol, et les puces de qualité ; rien pour une affiche qui s'ouvre.
-    pub(super) fn hover_layers(&self, reveal: f32, window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
+    /// `veiled` : avec son voile ; sans, sur une bande-annonce qui a le sien.
+    pub(super) fn hover_layers(
+        &self,
+        reveal: f32,
+        veiled: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Vec<AnyElement> {
         // Il n'existe que pendant le survol, et le temps de son fondu de sortie.
         if !(self.hovered || reveal > 0.001) || self.opens(cx) {
             return Vec::new();
+        }
+        if let Some(group) = self.outside_hover(window, cx) {
+            let shell = hover_shell(
+                Scale(1.0),
+                (self.landscape(), self.outside_foot(), veiled),
+                reveal,
+                group,
+            );
+            return vec![shell.into_any_element()];
         }
         let Some(overlay) = self.overlay(cx) else {
             return Vec::new();
         };
         let s = Scale(1.0);
         let group = self.hover_group(s, &overlay, window, cx);
-        let shell = hover_shell(s, self.landscape(), reveal, group).into_any_element();
+        let shell = hover_shell(s, (self.landscape(), 0.0, veiled), reveal, group).into_any_element();
         let meta = self.meta.as_ref();
         let meta = meta.map(|meta| super::meta_chips::meta_layer(s, meta, reveal).into_any_element());
         std::iter::once(shell).chain(meta).collect()

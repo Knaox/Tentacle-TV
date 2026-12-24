@@ -4,17 +4,42 @@
 //!
 //! Tout ce qu'une ligne sait faire reste là : l'ouvrir, son action, le menu « ⋯ », la sélection, le détail dépliable.
 use gpui::{AnyElement, Context, Div, div, prelude::*, px};
-use tentacle_client::ViewListItem;
+use tentacle_client::{ViewGridItem, ViewListItem};
 use tentacle_gpui_kit::bench;
 use tentacle_gpui_kit::cards::clip::CardClip;
+use tentacle_gpui_kit::cards::outside::title_of;
 use tentacle_gpui_kit::components::{ButtonSize, TitleSize, check, title};
 use tentacle_gpui_kit::theme::{self, Scope, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
 
 use super::arrival_rules::{GAP, columns, share_of};
+use super::card::CardShape;
+use super::title_card::Spot;
 use crate::pane::Pane;
 use crate::{look, parts};
 
 const RADIUS: f32 = 14.0;
+
+/// Une ligne du mur, telle que la carte d'un titre la lit : ce qui s'écrit dessous reste au mur.
+fn as_case(item: &ViewListItem, share: f32) -> ViewGridItem {
+    ViewGridItem {
+        id: item.id.clone(),
+        title: item.title.clone(),
+        subtitle: item.subtitle.clone(),
+        image: item.image.clone(),
+        backdrop: None,
+        badges: item.badges.clone(),
+        band: None,
+        lines: Vec::new(),
+        logos: Vec::new(),
+        progress: None,
+        rating: None,
+        subject: item.subject.clone(),
+        open: item.open.clone(),
+        primary: item.primary.clone(),
+        actions: item.actions.clone(),
+        reveal: Some(f64::from(share)),
+    }
+}
 
 impl Pane {
     /// Le mur ; `width` : la largeur mesurée de son bloc.
@@ -82,25 +107,21 @@ impl Pane {
         }
     }
 
-    fn arrival_card(
+    /// L'image d'un élément qui n'est pas un titre, ou qu'on est en train de cocher.
+    fn arrival_frame(
         &mut self,
-        key: &str,
         item: &ViewListItem,
-        width: f32,
-        window: &mut gpui::Window,
+        scope: &str,
+        (width, share, value): (f32, f32, Option<f64>),
         cx: &mut Context<Self>,
-    ) -> gpui::Stateful<Div> {
+    ) -> Div {
         let p = theme::palette();
-        let scope = format!("{key}/{}", item.id);
         let height = (width * 1.5).round();
         let clip = CardClip::new(px(RADIUS));
-        let value = item.progress.as_ref().and_then(|progress| self.progress_now(progress));
-        let share = share_of(item, value);
-        let selecting = self.is_selecting(key);
+        let selecting = self.ui.selecting.is_some();
         let chosen = selecting && self.ui.selected.contains(&item.id);
-        let hovered = self.ui.hovered.as_deref() == Some(scope.as_str());
+        let hovered = self.ui.hovered.as_deref() == Some(scope);
         let menu_open = self.ui.menu.as_deref() == Some(format!("{scope}/menu").as_str());
-
         let mut frame = div()
             .relative()
             .w(px(width))
@@ -109,7 +130,7 @@ impl Pane {
             .bg(p.surface_2)
             .shadow(theme::elev_1());
         frame = match &item.image {
-            Some(image) => frame.child(self.revealed_image(&scope, image, (width, height), clip, share, cx)),
+            Some(image) => frame.child(self.revealed_image(scope, image, (width, height), clip, share, cx)),
             None => frame.child(
                 clip.fill().p(px(16.0)).flex().items_center().justify_center().child(
                     title(item.title.clone(), TitleSize::D3)
@@ -147,10 +168,46 @@ impl Pane {
         } else if hovered || menu_open {
             frame = frame.child(div().absolute().top(px(8.0)).right(px(8.0)).children(self.action_menu(
                 &item.actions,
-                &scope,
+                scope,
                 cx,
             )));
         }
+        frame
+    }
+
+    fn arrival_card(
+        &mut self,
+        key: &str,
+        item: &ViewListItem,
+        width: f32,
+        window: &mut gpui::Window,
+        cx: &mut Context<Self>,
+    ) -> gpui::Stateful<Div> {
+        let p = theme::palette();
+        let scope = format!("{key}/{}", item.id);
+        let height = (width * 1.5).round();
+        let value = item.progress.as_ref().and_then(|progress| self.progress_now(progress));
+        let share = share_of(item, value);
+        let selecting = self.is_selecting(key);
+        let chosen = selecting && self.ui.selected.contains(&item.id);
+
+        // Un titre : la carte de l'app, son survol, sa bande-annonce ; ici, ce qui se dit dessous.
+        let titled = item.subject.as_deref().and_then(title_of).is_some() && item.image.is_some() && !selecting;
+        let frame = if titled {
+            let spot = Spot {
+                shape: CardShape::Poster,
+                width,
+                row: false,
+                gap: GAP,
+                figure: value,
+                bare: true,
+            };
+            let card = self.title_card(&scope, &as_case(item, share), spot, window, cx);
+            // La carte réserve dix points sous son image, pour une légende qu'elle n'écrit pas ici.
+            div().w(px(width)).h(px(height)).child(card)
+        } else {
+            self.arrival_frame(item, &scope, (width, share, value), cx)
+        };
         let journey = item
             .journey
             .as_ref()
@@ -195,7 +252,7 @@ impl Pane {
             .flex_col()
             .children(bench::probe(format!("ext.item.{}", item.id)))
             .child(frame.when(chosen, |frame| {
-                frame.child(clip.fill().border_3().border_color(p.accent))
+                frame.child(CardClip::new(px(RADIUS)).fill().border_3().border_color(p.accent))
             }))
             .children(journey)
             .child(caption)

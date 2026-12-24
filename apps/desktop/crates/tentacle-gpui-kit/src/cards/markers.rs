@@ -62,6 +62,8 @@ pub enum RatingPlace {
     BottomLeft,
     /// Relevée au-dessus de la barre de progression (`bottom-[15px] left-[7px]`).
     AboveProgress,
+    /// Relevée au-dessus d'un bandeau de cette hauteur, au pied de l'image.
+    Above(f32),
     /// En haut à gauche (`left-2 top-2`) — la vignette 16:9.
     TopLeft,
 }
@@ -117,7 +119,7 @@ pub fn rating_badge(
     .join(", ");
     let badge = div()
         .id(id.into())
-        .tooltip(super::tip::text(label))
+        .tooltip(crate::components::tip(label))
         .absolute()
         .flex()
         .items_stretch()
@@ -134,6 +136,7 @@ pub fn rating_badge(
     Some(match place {
         RatingPlace::BottomLeft => badge.left(s.px(8.0)).bottom(s.px(8.0)),
         RatingPlace::AboveProgress => badge.left(s.px(8.0)).bottom(s.px(22.0)),
+        RatingPlace::Above(foot) => badge.left(s.px(8.0)).bottom(s.px(8.0 + foot)),
         RatingPlace::TopLeft => badge.left(s.px(8.0)).top(s.px(8.0)),
     })
 }
