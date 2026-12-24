@@ -162,7 +162,7 @@ impl Render for PlaylistView {
                 })
                 .flatten();
             let share = writes
-                .then(|| crate::components::collection_menu::share_button(&detail.playlist, cx))
+                .then(|| crate::components::collection_float::share_button(&detail.playlist, cx))
                 .flatten();
             // Un album : à la fin de CETTE playlist (`ImportIntoButton`).
             let import = writes

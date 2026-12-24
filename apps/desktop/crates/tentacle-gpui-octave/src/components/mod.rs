@@ -6,6 +6,7 @@ pub mod availability_mark;
 pub mod bytes;
 pub mod cards;
 pub mod clock;
+pub mod collection_float;
 pub mod collection_header;
 pub mod collection_menu;
 pub mod collection_subject;

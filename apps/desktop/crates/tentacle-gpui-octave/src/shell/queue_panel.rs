@@ -73,11 +73,7 @@ fn entry(
         .items_center()
         .gap_2()
         .rounded(oc::RADIUS_NAV)
-        .px(px(6.0))
-        // Une entrée À SUIVRE porte, en tête, la place de sa poignée (20) et de sa case de sélection (24).
-        .when(!current, |row| {
-            row.child(div().w_5().flex_none()).child(div().w_6().flex_none())
-        })
+        .px(px(8.0))
         .child(
             div()
                 .flex()
@@ -109,7 +105,7 @@ fn entry(
                         .child(div().truncate().text_xs().text_color(p.text_tertiary).child(line)),
                 )
                 .when(item.suggested, |line| line.child(suggested_mark::mark()))
-                // Le titre en cours : sa houle, au bout (`NowSwell ml-auto mr-1`).
+                // Le titre en cours : sa vague, au bout.
                 .when(current, |line| {
                     line.child(
                         div()

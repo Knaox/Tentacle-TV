@@ -22,8 +22,8 @@ use crate::theme as oc;
 
 /// Une action rendue par le moteur : son identifiant, son groupe, en rouge ou non.
 #[derive(Clone)]
-struct Action {
-    id: String,
+pub(super) struct Action {
+    pub(super) id: String,
     group: String,
     destructive: bool,
     /// Un choix (où entrent les nouveaux titres) : coché s'il est celui en vigueur.
@@ -53,7 +53,7 @@ pub fn close_any(cx: &mut App) -> bool {
     open
 }
 
-fn set_open(key: Option<SharedString>, cx: &mut App) {
+pub(super) fn set_open(key: Option<SharedString>, cx: &mut App) {
     let menus = cx.default_global::<Menus>();
     (menus.open, menus.floating) = (key, None);
     crate::components::fade::poke(cx);
@@ -103,24 +103,6 @@ pub fn playlist_menu(playlist: &Playlist, cx: &mut App) -> Option<AnyElement> {
     collection_menu("head", &Subject::Playlist(playlist.clone()), 52.0, None, cx)
 }
 
-/// « Partager » dans la tête d'une playlist, si le moteur l'offre : ses membres là où un serveur les tient, le
-/// lien sinon.
-pub fn share_button(playlist: &Playlist, cx: &mut App) -> Option<AnyElement> {
-    let subject = Subject::Playlist(playlist.clone());
-    let actions = offered(subject.context(cx)?, cx);
-    let id = ["shareWith", "members", "shareLink"]
-        .into_iter()
-        .find(|wanted| actions.iter().any(|action| action.id == *wanted))?;
-    let (glyph, label) = label_of(id)?;
-    Some(
-        components::Button::new("octave-share", label)
-            .size(components::ButtonSize::Large)
-            .icon(glyph)
-            .on_click(move |_, _, cx| run(id, &subject, cx))
-            .into_any_element(),
-    )
-}
-
 /// La clé du menu de ce sujet, à cette place (la tête, une carte).
 pub fn key_of(place: &str, subject: &Subject) -> SharedString {
     SharedString::from(format!(
@@ -141,34 +123,17 @@ pub fn open_at(subject: Subject, at: Point<Pixels>, cx: &mut App) {
     cx.default_global::<Menus>().floating = Some((subject, at));
 }
 
-/// Le menu ouvert au pointeur : à poser par la coquille d'Octave, par-dessus tout.
-pub fn floating(cx: &mut App) -> Option<AnyElement> {
-    let (subject, at) = cx.try_global::<Menus>()?.floating.clone()?;
-    let context = subject.context(cx)?;
-    let actions = offered(context, cx);
-    if actions.is_empty() {
-        return None;
-    }
-    let list = div()
-        .id("octave-floating-menu")
-        .occlude()
-        .on_mouse_down_out(|_, _, cx| set_open(None, cx))
-        .child(panel(&actions, &subject));
-    let list = tentacle_gpui_kit::motion::fade_in(
-        "octave-floating-menu-in",
-        list,
-        tentacle_gpui_kit::theme::DURATION_MENU_IN,
-    );
-    let place = anchored().position(at).snap_to_window_with_margin(px(8.0)).child(list);
-    Some(deferred(place).with_priority(2).into_any_element())
-}
-
 /// Les actions de ce contexte que l'app sait nommer.
-fn offered(context: Value, cx: &mut App) -> Vec<Action> {
+pub(super) fn offered(context: Value, cx: &mut App) -> Vec<Action> {
     let told = actions_of(context, cx).unwrap_or_default();
     told.into_iter()
         .filter(|action| label_of(&action.id).is_some())
         .collect()
+}
+
+/// Le menu ouvert au pointeur : son sujet, l'endroit du clic.
+pub(super) fn floating(cx: &App) -> Option<(Subject, Point<Pixels>)> {
+    cx.try_global::<Menus>()?.floating.clone()
 }
 
 /// Le menu est-il ouvert ? (Son bouton reste alors visible.)
@@ -220,7 +185,7 @@ pub fn collection_menu(
     ))
 }
 
-fn panel(actions: &[Action], subject: &Subject) -> AnyElement {
+pub(super) fn panel(actions: &[Action], subject: &Subject) -> AnyElement {
     let oc = oc::palette();
     let p = oc.base;
     let mut rows: Vec<AnyElement> = Vec::new();

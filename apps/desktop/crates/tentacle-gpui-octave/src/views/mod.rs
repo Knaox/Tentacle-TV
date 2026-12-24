@@ -19,6 +19,7 @@ mod library;
 mod library_chrome;
 mod liked;
 mod listening;
+mod listening_parts;
 mod mix;
 mod mood;
 mod new_playlist;

@@ -4,7 +4,7 @@
 
 use std::time::Duration;
 
-use gpui::{AnyElement, Context, Entity, IntoElement, Render, SharedString, Window, canvas, div, prelude::*, px};
+use gpui::{AnyElement, Context, Entity, IntoElement, Render, SharedString, Window, div, prelude::*, px};
 use serde_json::{Value, json};
 use tentacle_gpui_kit::engine::{Loadable, QueryKey, Refused, Resource};
 use tentacle_gpui_kit::{components, engine, t};
@@ -13,21 +13,21 @@ use super::home_parts::shelf;
 use crate::components::cards::{CardItem, card_grid};
 use crate::components::collection_header::{Header, collection_header};
 use crate::components::hover::HoverTrack;
-use crate::components::scene::{on_stage, plain};
+use crate::components::scene::{after, content_width, on_stage, plain};
 use crate::components::track_list::{ListShape, track_list};
 use crate::components::track_row::RowShape;
 use crate::data::{door, models::Artist, music};
 use crate::player::actions;
 
-const FRESH: Duration = Duration::from_secs(60);
+pub(super) const FRESH: Duration = Duration::from_secs(60);
 /// `ARTIST_TOP_FOLDED`, `ARTIST_TOP_MAX`.
 const TOP_FOLDED: usize = 5;
 const TOP_MAX: usize = 10;
 
 /// Un artiste et ses parutions rangées : (clé du groupe, rangs dans `albums`).
 #[derive(Clone)]
-struct Loaded {
-    artist: Artist,
+pub(super) struct Loaded {
+    pub artist: Artist,
     groups: Vec<(String, Vec<usize>)>,
 }
 
@@ -40,7 +40,8 @@ pub struct ArtistView {
     hover: HoverTrack,
 }
 
-async fn load(client: tentacle_client::Client, id: String) -> Result<Loaded, Refused> {
+/// L'artiste entier ; la page d'un album la partage (« Du même artiste »), sous la même clé.
+pub(super) async fn load(client: tentacle_client::Client, id: String) -> Result<Loaded, Refused> {
     let artist = music::artist(client.clone(), id).await.map_err(Refused::new)?;
     let releases: Vec<Value> = artist
         .albums
@@ -114,6 +115,7 @@ impl ArtistView {
 impl Render for ArtistView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let me: Entity<Self> = cx.entity();
+        self.width = content_width(window, cx);
         let loaded = match self.artist.state() {
             Loadable::Ready(loaded) => loaded.clone(),
             Loadable::Loading => {
@@ -135,6 +137,11 @@ impl Render for ArtistView {
             crate::data::visits::record("artist", loaded.artist.raw.clone(), cx);
         }
         let artist = &loaded.artist;
+        if artist.image_url.is_none() {
+            // Sans photo : les couleurs de sa première parution.
+            let first = artist.albums.iter().find_map(|album| album.artwork_url.as_deref());
+            crate::data::cover::of_page(first, cx);
+        }
         let context = format!("artist:{}", self.id);
         let top: Vec<_> = artist.top_tracks.iter().take(TOP_MAX).cloned().collect();
         let (play_top, shuffle_top) = (top.clone(), top.clone());
@@ -147,7 +154,6 @@ impl Render for ArtistView {
                 id: SharedString::from(format!("octave-artist-{}", self.id)),
                 kicker: t!("music:artist.kicker"),
                 title: artist.name.clone(),
-                // Sans photo : les couleurs de sa première parution.
                 artwork_url: artist.image_url.clone(),
                 artist: true,
                 meta: (releases > 0).then(|| {
@@ -191,7 +197,6 @@ impl Render for ArtistView {
             let toggle = (top.len() > TOP_FOLDED).then(|| {
                 div()
                     .id("octave-artist-more")
-                    .mx_2()
                     .cursor_pointer()
                     .text_sm()
                     .font_weight(tentacle_gpui_kit::theme::WEIGHT_SEMIBOLD)
@@ -232,37 +237,9 @@ impl Render for ArtistView {
                 grid.into_any_element(),
             ));
         }
-        let measure = me.downgrade();
         div()
-            .pb_10()
             .child(header)
-            .child(
-                div()
-                    .relative()
-                    .flex()
-                    .flex_col()
-                    .gap_10()
-                    .px_6()
-                    .child(
-                        canvas(
-                            move |bounds, _, cx| {
-                                let width = f32::from(bounds.size.width);
-                                let _ = measure.update(cx, |view, cx| {
-                                    if (view.width - width).abs() > 0.5 {
-                                        view.width = width;
-                                        cx.notify();
-                                    }
-                                });
-                            },
-                            |_, _, _, _| {},
-                        )
-                        .absolute()
-                        .left(px(24.0))
-                        .right(px(24.0))
-                        .h(px(1.0)),
-                    )
-                    .children(sections),
-            )
+            .child(after().gap(px(54.0)).children(sections))
             .into_any_element()
     }
 }

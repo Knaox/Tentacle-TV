@@ -29,24 +29,26 @@ pub(super) fn ask_best(album: &Album, cx: &mut Context<AlbumView>) {
     .detach();
 }
 
-/// La ligne de détails : artistes (liens), année, « n titres · durée », la qualité.
+/// La ligne de détails : « Les Phares, 2024. 8 titres, 30 min » (chaque artiste mène à sa page), et la qualité.
 pub(super) fn meta(album: &Album, full: bool, best: Option<&AudioFormat>) -> AnyElement {
-    let p = oc::palette().base;
+    let oc = oc::palette();
     let artists = album.artists.iter().enumerate().map(|(i, artist)| {
-        let name = format!("{}{}", if i > 0 { ", " } else { "" }, artist.name);
         let link = div()
             .id(SharedString::from(format!("octave-album-artist-{i}")))
-            .font_weight(tentacle_gpui_kit::theme::WEIGHT_SEMIBOLD)
-            .text_color(p.text_primary)
-            .child(name);
-        match artist.jellyfin_id.clone() {
+            .font_weight(tentacle_gpui_kit::theme::WEIGHT_650)
+            .text_color(oc.accent)
+            .child(artist.name.clone());
+        let link = match artist.jellyfin_id.clone() {
             Some(id) => link
                 .cursor_pointer()
                 .hover(|style| style.underline())
-                .on_click(move |_, _, cx| route::navigate(paths::artist(&id), cx))
-                .into_any_element(),
-            None => link.into_any_element(),
-        }
+                .on_click(move |_, _, cx| route::navigate(paths::artist(&id), cx)),
+            None => link,
+        };
+        div()
+            .flex()
+            .when(i > 0, |name| name.child(div().mr(px(5.0)).child(",")))
+            .child(link)
     });
     let year = album
         .year
@@ -56,21 +58,21 @@ pub(super) fn meta(album: &Album, full: bool, best: Option<&AudioFormat>) -> Any
     let duration = album
         .duration_ms
         .or_else(|| Some(album.tracks.iter().filter_map(|track| track.duration_ms).sum()));
+    let mut rest = year.map(|year| format!(", {year}")).unwrap_or_default();
+    if full {
+        rest.push_str(&format!(". {}", count_and_duration(count, duration)));
+    }
     div()
         .flex()
         .flex_wrap()
         .items_center()
-        .gap_x(px(6.0))
         .children(artists)
-        .children(year.map(|year| div().flex().gap(px(6.0)).child("·").child(year)))
-        .children(full.then(|| {
-            div()
-                .flex()
-                .gap(px(6.0))
-                .child("·")
-                .child(count_and_duration(count, duration))
-        }))
+        .child(rest)
         // La qualité de la parution : la meilleure de ses pistes (`bestFormat`), en entier.
-        .children(best.filter(|_| full).and_then(full_badge))
+        .children(
+            best.filter(|_| full)
+                .and_then(full_badge)
+                .map(|badge| div().ml(px(10.0)).child(badge)),
+        )
         .into_any_element()
 }

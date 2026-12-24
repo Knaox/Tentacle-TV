@@ -186,6 +186,6 @@ impl Render for OctavePage {
             .children(queue)
             .children(dock)
             .children(first_visit::bubble(cx))
-            .children(crate::components::collection_menu::floating(cx))
+            .children(crate::components::collection_float::floating(cx))
     }
 }

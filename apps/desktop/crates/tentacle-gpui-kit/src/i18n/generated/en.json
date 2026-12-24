@@ -3388,6 +3388,7 @@
 "mueOctave:artist":"Artist",
 "mueOctave:listen":"Play",
 "mueOctave:listening":"Right now",
+"mueOctave:moreFrom":"More from {{artist}}",
 "mueOctave:recent":"Recently played",
 "mueOctave:resumeAt":"Resume at {{time}}",
 "mueOctave:share":"Share",

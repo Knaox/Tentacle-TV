@@ -4,12 +4,14 @@
 
 use std::time::Duration;
 
-use gpui::{Context, IntoElement, Render, SharedString, Window, div, prelude::*, px};
+use gpui::{AnyElement, Context, IntoElement, Render, SharedString, Window, div, prelude::*, px};
 use tentacle_gpui_kit::engine::{Loadable, QueryKey, Refused, Resource};
 use tentacle_gpui_kit::{components, engine, t};
 
+use crate::components::cards::{CardItem, card_grid, columns_for};
 use crate::components::collection_header::{Header, art_side, collection_header};
-use crate::components::scene::{after, on_stage, plain};
+use crate::components::hover::HoverTrack;
+use crate::components::scene::{after, content_width, on_stage, plain};
 use crate::components::track_list::{ListShape, track_list};
 use crate::components::track_row::RowShape;
 use crate::data::models::AudioFormat;
@@ -28,6 +30,9 @@ pub struct AlbumView {
     /// La qualité de la parution (`bestFormat`, la règle du moteur), demandée une fois l'album là.
     best: Option<AudioFormat>,
     best_asked: bool,
+    /// L'artiste de l'album : ses autres parutions, sous la liste.
+    artist: Resource<super::artist::Loaded>,
+    hover: HoverTrack,
 }
 
 async fn load(client: tentacle_client::Client, id: String) -> Result<Album, Refused> {
@@ -61,6 +66,8 @@ impl AlbumView {
             visited: false,
             best: None,
             best_asked: false,
+            artist: Resource::idle(),
+            hover: HoverTrack::default(),
             album: Resource::cached(
                 cx,
                 QueryKey::new("octave.album", &id),
@@ -73,9 +80,34 @@ impl AlbumView {
     }
 }
 
+impl AlbumView {
+    /// « D'autres de … » : une rangée pleine des autres parutions de l'artiste.
+    fn others(&self, album: &Album, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let artist = &self.artist.get()?.artist;
+        let width = content_width(window, cx);
+        let items: Vec<CardItem> = artist
+            .albums
+            .iter()
+            .filter(|other| other.key != album.key)
+            .take(columns_for(width).0)
+            .cloned()
+            .map(CardItem::Album)
+            .collect();
+        if items.is_empty() {
+            return None;
+        }
+        let title = t!("mueOctave:moreFrom", artist = artist.name.clone());
+        let me = cx.entity();
+        let cards = card_grid(&items, width, &self.hover, &me, |view| &mut view.hover, window, cx);
+        let shelf = super::home_parts::shelf(title, None, cards.into_any_element());
+        Some(div().mt(px(50.0)).child(shelf).into_any_element())
+    }
+}
+
 impl Render for AlbumView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = oc::palette().base;
+        let mut asked = None;
         let (album, full) = match self.album.state() {
             Loadable::Ready(album) => {
                 // Une fois par page ouverte (`useRecordVisit`).
@@ -86,6 +118,7 @@ impl Render for AlbumView {
                 if !self.best_asked {
                     self.best_asked = true;
                     super::album_meta::ask_best(album, cx);
+                    asked = album.artists.first().and_then(|artist| artist.jellyfin_id.clone());
                 }
                 (Some(album.clone()), true)
             }
@@ -100,6 +133,15 @@ impl Render for AlbumView {
             }
             Loadable::Failed(_) => (self.preview.clone(), false),
         };
+        if let Some(id) = asked {
+            self.artist = Resource::cached(
+                cx,
+                QueryKey::new("octave.artist", &id),
+                super::artist::FRESH,
+                |view| &mut view.artist,
+                move |client| super::artist::load(client, id),
+            );
+        }
         let Some(album) = album else {
             // Aucune carte connue : la place de la tête et des rangées (squelettes à la forme de la page).
             let side = art_side(false, window);
@@ -244,10 +286,11 @@ impl Render for AlbumView {
                 .text_color(p.text_tertiary)
                 .children(album.label.clone().map(|label| div().child(format!("℗ {label}"))))
         });
+        let others = self.others(&album, window, cx);
         div()
             .pb_10()
             .child(header)
-            .child(after().child(list).children(footer))
+            .child(after().child(list).children(footer).children(others))
             .into_any_element()
     }
 }

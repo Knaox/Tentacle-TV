@@ -4,5 +4,6 @@ export default {
   resumeAt: "Reprendre à {{time}}",
   listening: "En ce moment",
   artist: "Artiste",
+  moreFrom: "D’autres de {{artist}}",
   share: "Partager",
 };

@@ -69,7 +69,7 @@ fn header(shape: RowShape, grip: bool, start: Option<super::selection::ListRef>,
         .children(
             columns
                 .credit
-                .then(|| div().w(px(CREDIT)).flex_none().child(cell(t!("music:track.artist")))),
+                .then(|| div().w(px(CREDIT)).flex_none().child(cell(t!("mueOctave:artist")))),
         )
         .children(
             columns
