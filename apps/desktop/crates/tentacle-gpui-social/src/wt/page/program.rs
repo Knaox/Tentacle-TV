@@ -2,7 +2,7 @@
 //! ou, à défaut, son affiche.
 use tentacle_client::{Client, LibraryAnswer, LibraryIntent, MediaItem, Refused, RemoteDataAnswer, RemoteDataIntent};
 
-#[derive(Clone)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Program {
     pub title: String,
     /// L'épisode, ou l'année et la durée d'un film.
@@ -52,6 +52,11 @@ pub async fn load(client: Client, item_id: String) -> Result<Program, Refused> {
     let LibraryAnswer::RemoteData(RemoteDataAnswer::Item(item)) = client.ask(intent).await? else {
         return Err(Refused::internal());
     };
+    Ok(of(&client, &item).await)
+}
+
+/// Ce que la salle montre d'un titre déjà lu.
+pub async fn of(client: &Client, item: &MediaItem) -> Program {
     let own = item.backdrop_image_tags.as_ref().is_some_and(|tags| !tags.is_empty());
     let decor = if own {
         Some(item.id.clone())
@@ -59,22 +64,22 @@ pub async fn load(client: Client, item_id: String) -> Result<Program, Refused> {
         item.parent_backdrop_item_id.clone()
     };
     let backdrop = match decor {
-        Some(id) => crate::art::address(&client, &id, "Backdrop", BACKDROP).await,
+        Some(id) => crate::art::address(client, &id, "Backdrop", BACKDROP).await,
         None => None,
     };
     let poster = match item.series_id.clone().unwrap_or_else(|| item.id.clone()) {
-        id if backdrop.is_none() => crate::art::address(&client, &id, "Primary", POSTER).await,
+        id if backdrop.is_none() => crate::art::address(client, &id, "Primary", POSTER).await,
         _ => None,
     };
-    let logo = match logo_of(&item) {
-        Some(id) => crate::art::address(&client, &id, "Logo", LOGO).await,
+    let logo = match logo_of(item) {
+        Some(id) => crate::art::address(client, &id, "Logo", LOGO).await,
         None => None,
     };
-    Ok(Program {
+    Program {
         title: item.series_name.clone().unwrap_or_else(|| item.name.clone()),
-        line: line(&item),
+        line: line(item),
         backdrop,
         poster,
         logo,
-    })
+    }
 }

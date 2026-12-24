@@ -141,15 +141,20 @@ fn texts() -> Vec<Step> {
     ]
 }
 
-fn gif() -> Vec<Step> {
+/// Un GIF animé fabriqué ici, dans le dossier temporaire : son adresse.
+pub(in crate::wt) fn sample_url() -> String {
     let path = std::env::temp_dir().join("tentacle-wt-bubbles-demo.gif");
     if !path.exists()
         && let Ok(bytes) = images::sample_gif(24, 220, 124)
     {
         let _ = std::fs::write(&path, bytes);
     }
+    images::file_url(&path)
+}
+
+fn gif() -> Vec<Step> {
     let body = Body::Gif {
-        url: images::file_url(&path),
+        url: sample_url(),
         w: Some(220.0),
         h: Some(124.0),
     };

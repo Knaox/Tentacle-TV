@@ -31,6 +31,7 @@ impl Chat {
                 .rounded(theme::RADIUS_PILL)
                 .cursor_pointer()
                 .hover(move |style| style.bg(fill))
+                .when(open, |button| button.bg(skin.fill_hover))
                 .child(icon(Icon::Smiley, px(20.0), if open { skin.fg } else { skin.fg2 }))
                 .on_click(cx.listener(|chat, _, _, cx| {
                     chat.picker_open = !chat.picker_open;

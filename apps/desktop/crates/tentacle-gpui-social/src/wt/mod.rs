@@ -8,6 +8,7 @@
 mod affinity;
 mod bubbles;
 mod chat;
+mod choice;
 mod detail_action;
 mod hall;
 mod inbox;
@@ -38,6 +39,10 @@ pub struct Seat {
     inbox_seen: inbox::Seen,
     /// Le groupe dont l'avis « ailleurs » a été masqué.
     elsewhere_dismissed: Option<String>,
+    /// Ce que la garde de lecture retient (`choice.rs`).
+    choice: choice::Shared,
+    /// L'adresse de lecture du titre au programme : la version choisie sur sa fiche, son instant.
+    address: Option<route::Route>,
     _session: Subscription,
     _route: Subscription,
     _events: Option<Subscription>,
@@ -53,6 +58,7 @@ pub fn init(cx: &mut App) {
     affinity::init(cx);
     detail_action::init(cx);
     let seat = cx.new(Seat::new);
+    choice::guard(seat.read(cx).choice.clone(), cx);
     cx.set_global(SeatHandle(seat.clone()));
     // Proposé seulement quand on peut rejoindre (`WatchTogetherButton.tsx` : ni invité de la Famille,
     // ni `mayJoin` faux — « aucune trace de Watch Together ») ; la barre lit `bar::available`.
@@ -148,9 +154,12 @@ impl Seat {
             opened: false,
             inbox_seen: Default::default(),
             elsewhere_dismissed: None,
+            choice: Default::default(),
+            address: None,
             _session: session::observe(cx, |seat: &mut Seat, cx| seat.session_changed(cx)),
             _route: route::observe(cx, |seat: &mut Seat, cx| {
                 page::follow_route(cx);
+                seat.follow_choice(cx);
                 // De retour à l'accueil : une invitation en attente s'y présente.
                 seat.consider_inbox(cx);
             }),
@@ -206,14 +215,15 @@ impl Seat {
                     };
                     toast::show(cx, i18n::tr_with(&key, &params));
                 }
-                // Le titre que la salle lance : on le suit (le premier du groupe : tout le monde).
+                // Le titre que la salle lance : on le suit (le premier : tout le monde). Assis dans la salle, toujours.
                 if let Some(follow) = follow {
                     let target = format!("/watch/{}", follow.item_id);
                     let here = route::current(cx).path;
+                    self.let_pass(Some(&follow.item_id));
                     if here != target && here.starts_with("/watch/") {
                         // Il PREND LA PLACE du film d'avant : empilé, le quitter relançait l'ancien pour tous.
                         route::replace(target.as_str(), cx);
-                    } else if here != target && follow.first_launch {
+                    } else if here != target && (follow.first_launch || here == page::PATH) {
                         route::navigate(target.as_str(), cx);
                     }
                 }
@@ -241,6 +251,10 @@ impl Seat {
     /// Un geste de séance, et l'avis à dire s'il est refusé (`refused`, une clé de texte).
     pub(crate) fn ask_or_say(&mut self, intent: WatchTogetherIntent, refused: &'static str, cx: &mut Context<Self>) {
         let created = matches!(intent, WatchTogetherIntent::SessionCreate { .. });
+        let entered = matches!(
+            intent,
+            WatchTogetherIntent::SessionRespond { accept: true, .. } | WatchTogetherIntent::SessionJoinHere
+        );
         let client = engine::client(cx);
         self.busy = true;
         cx.notify();
@@ -258,6 +272,8 @@ impl Seat {
                         toast::show(cx, t!("watchTogether:roomReady"));
                         page::open(cx);
                     }
+                    // Entré dans un groupe : sa salle, sauf si son film emmène déjà au lecteur.
+                    Ok(_) if entered && !route::current(cx).path.starts_with("/watch/") => page::open(cx),
                     Ok(_) => {}
                     Err(_) => toast::failed(cx, i18n::tr(refused)),
                 }

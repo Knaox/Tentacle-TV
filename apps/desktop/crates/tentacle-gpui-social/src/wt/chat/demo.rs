@@ -20,6 +20,8 @@ pub(super) fn install(cx: &mut App) {
     route::register(cx, PATH, |_, _, _, cx| show(true, 0, cx));
     // La file du moteur retient trois envois (au-delà du débit) : la ligne d'état le dit.
     route::register(cx, "/dev/chat/file", |_, _, _, cx| show(true, 3, cx));
+    route::register(cx, "/dev/chat/pire", |_, _, _, cx| show_with(true, 0, Fil::Pire, cx));
+    route::register(cx, "/dev/chat/vide", |_, _, _, cx| show_with(true, 0, Fil::Vide, cx));
     // Le panneau fermé : la bulle, ses non-lus, l'aperçu d'un message reçu (refermer le panneau de la
     // page ouverte ne le montre pas : le moteur, sans séance, rend aussitôt sa vraie vue).
     route::register(cx, "/dev/chat/bulle", |_, _, _, cx| show(false, 0, cx));
@@ -34,50 +36,123 @@ pub(super) fn install(cx: &mut App) {
     );
 }
 
+/// Le fil posé : une soirée ordinaire, le pire de ce qu'on peut y écrire, ou rien encore.
+#[derive(Clone, Copy, PartialEq)]
+enum Fil {
+    Soir,
+    Pire,
+    Vide,
+}
+
 fn pose(open: bool, held: u32, cx: &mut App) {
+    pose_with(open, held, Fil::Soir, cx);
+}
+
+fn pose_with(open: bool, held: u32, fil: Fil, cx: &mut App) {
     if let (Some(view), Some(chat)) = (
-        demo_view(open, held),
+        demo_view(open, held, fil),
         cx.try_global::<ChatHandle>().map(|handle| handle.0.clone()),
     ) {
         chat.update(cx, |chat: &mut Chat, cx| {
-            chat.view = Some(view);
-            cx.notify();
+            chat.moments = Default::default();
+            chat.thread_opens();
+            chat.take(Some(view), cx);
         });
     }
 }
 
 fn show(open: bool, held: u32, cx: &mut App) -> gpui::AnyView {
-    pose(open, held, cx);
+    show_with(open, held, Fil::Soir, cx)
+}
+
+fn show_with(open: bool, held: u32, fil: Fil, cx: &mut App) -> gpui::AnyView {
+    pose_with(open, held, fil, cx);
     cx.new(|_| DemoPage).into()
 }
 
-/// Le fil d'un soir de séance : emojis seuls, emojis dans le texte, teintes, séquences ZWJ.
-fn demo_view(open: bool, held: u32) -> Option<ChatView> {
-    let row = |id: &str, user: &str, name: &str, text: &str, first: bool, last: bool, emoji_only: bool| {
-        json!({
-            "message": { "id": id, "userId": user, "username": name, "text": text, "at": 1_765_000_000_000_u64 },
-            "isSelf": user == "moi", "isAdmin": false, "first": first, "last": last, "emojiOnly": emoji_only,
+/// Ce qui se dit : (membre, texte, minutes depuis le début, emojis seuls).
+const SOIR: &[(&str, &str, u64, bool)] = &[
+    ("Malo", "J'ai le pop-corn 🍿", 0, false),
+    ("Malo", "C'est celui avec les champignons ?", 0, false),
+    ("moi", "Oui, et ils ne sont pas contents", 1, false),
+    ("Inès", "😂😂", 1, true),
+    ("moi", "On lance quand Théo arrive", 14, false),
+    ("moi", "Deux minutes", 14, false),
+    (
+        "Théo",
+        "Me voilà, désolé, le métro était arrêté entre deux stations",
+        16,
+        false,
+    ),
+];
+const PIRE: &[(&str, &str, u64, bool)] = &[
+    (
+        "Aleksandra Wiśniewska-Kowalczyk",
+        "https://jellyfin.exemple.org/web/index.html#!/details?id=1b11542c6c605dc93592c2b1bd21ac22&serverId=22f44bda",
+        0,
+        false,
+    ),
+    ("Jo", "k", 0, false),
+    (
+        "Jo",
+        "Anticonstitutionnellement-hippopotomonstrosesquippedaliophobie",
+        0,
+        false,
+    ),
+    ("美咲", "このシーン、最高だった。もう一回見たい！", 3, false),
+    ("سلمى", "المشهد ده أحلى حاجة في الفيلم", 3, false),
+    (
+        "moi",
+        "Alors là je ne suis pas d'accord : la fin du premier était bien plus belle, plus lente, et on y croyait \
+         vraiment, alors qu'ici tout va trop vite et personne n'a le temps d'avoir peur pour eux avant que ça explose.",
+        25,
+        false,
+    ),
+    ("moi", "👨‍👩‍👧🇫🇷👍🏽", 25, true),
+];
+
+fn demo_view(open: bool, held: u32, fil: Fil) -> Option<ChatView> {
+    let said = match fil {
+        Fil::Soir => SOIR,
+        Fil::Pire => PIRE,
+        Fil::Vide => &[],
+    };
+    let rows: Vec<_> = said
+        .iter()
+        .enumerate()
+        .map(|(rank, (who, text, minutes, emoji_only))| {
+            json!({
+                "message": { "id": format!("m{rank}"), "userId": who, "username": who, "text": text,
+                    "at": 1_765_000_000_000_u64 + minutes * 60_000 },
+                "isSelf": *who == "moi", "isAdmin": false, "first": false, "last": false, "emojiOnly": emoji_only,
+            })
         })
+        .collect();
+    let gif = super::super::bubbles::demo::sample_url();
+    let bursts = if fil == Fil::Vide {
+        json!([])
+    } else {
+        json!([
+            { "id": "Inès|gif:banc", "username": "Inès", "gif": { "url": gif, "w": 220.0, "h": 150.0 }, "count": 1.0,
+              "lastKey": "g1", "lane": 0.0 },
+            { "id": "Malo|emoji:🔥", "username": "Malo", "emoji": "🔥", "count": 7.0, "lastKey": "k7", "lane": 0.0 },
+            { "id": "Malo|emoji:😮", "username": "Malo", "emoji": "😮", "count": 1.0, "lastKey": "k8", "lane": 0.0 },
+        ])
+    };
+    let typing = if fil == Fil::Vide {
+        json!(null)
+    } else {
+        json!({ "key": "typingOne", "params": { "name": "Malo" } })
     };
     serde_json::from_value(json!({
         "groupId": "banc",
-        "rows": [
-            row("1", "ami", "Ami", "Ce générique 🔥🔥🔥 j'adore", true, false, false),
-            row("2", "ami", "Ami", "😂", false, true, true),
-            row("3", "moi", "Knaoxtest", "Trop bien 🐙 ❤️ 👍🏽", true, false, false),
-            row("4", "moi", "Knaoxtest", "🎉🧑‍🚀😭", false, true, true),
-        ],
+        "rows": rows,
         "firstUnreadId": null,
         "unread": if open { 0 } else { 3 },
         "open": open,
-        "toasts": if open { json!([]) } else {
-            json!([{ "id": "5", "userId": "ami", "username": "Ami", "text": "Regarde ça 😱🍿 👀", "at": 1_765_000_000_000_u64 }])
-        },
-        "bursts": [
-            { "id": "ami:🔥", "username": "Ami", "emoji": "🔥", "count": 7.0, "lastKey": "k7", "lane": 0.0 },
-            { "id": "moi:😂", "username": "Knaoxtest", "emoji": "😂", "count": 3.0, "lastKey": "k3", "lane": 1.0 },
-        ],
-        "typing": { "key": "typingOne", "params": { "name": "Ami" } },
+        "toasts": [],
+        "bursts": bursts,
+        "typing": typing,
         "quickReactions": ["😂", "❤️", "🔥", "😮", "👍", "😭"],
         "held": held,
     }))

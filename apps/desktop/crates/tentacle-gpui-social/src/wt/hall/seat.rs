@@ -12,7 +12,7 @@ use super::super::rows::portrait;
 use super::Inks;
 use super::seating::SEAT;
 
-type Act = Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>;
+pub type Act = Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>;
 
 /// Ce qu'un fauteuil montre.
 pub struct Seated {
@@ -170,6 +170,22 @@ pub fn invite(width: f32, inks: &Inks, act: Act) -> AnyElement {
         .cursor_pointer()
         .hover(|style| style.opacity(1.0))
         .child(shell(&cut, head, back))
+        .on_click(act)
+        .into_any_element()
+}
+
+/// Quelqu'un qu'on pourrait inviter : son visage attend dans la pénombre, un clic l'invite.
+pub fn beckon(id: &str, name: String, face: &WtAvatarFace, width: f32, inks: &Inks, act: Act) -> AnyElement {
+    let cut = Cut::of(width);
+    let label = clipped(SharedString::from(format!("wt-beckon-name-{id}")), name).into_any_element();
+    let back = back(&cut, label, t!("watchTogether:invite"), inks).bg(inks.free);
+    div()
+        .id(SharedString::from(format!("wt-beckon-{id}")))
+        .children(bench::probe(format!("wt.beckon.{id}")))
+        .opacity(0.55)
+        .cursor_pointer()
+        .hover(|style| style.opacity(1.0))
+        .child(shell(&cut, portrait(face, cut.face, None), back))
         .on_click(act)
         .into_any_element()
 }

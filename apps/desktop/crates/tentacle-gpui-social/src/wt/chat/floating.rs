@@ -1,4 +1,4 @@
-//! Panneau fermé : la BULLE (48, le point des non-lus, immobile). Toujours : la PILE des bulles à
+//! Panneau fermé : le ROND de 52 (le visage de qui a écrit et le compte des non-lus, immobile). Toujours : la PILE des bulles à
 //! l'écran — messages (les miens compris), GIF animés, rafales d'emojis (`wt/bubbles/`, demande 2 du
 //! 05/12) —, posée d'après la place du chat. Elle remplace les aperçus (`MessageToastLayer`) et les voies
 //! de réactions (`ReactionLayer`) d'avant.
@@ -10,14 +10,44 @@ use tentacle_gpui_kit::{Icon, icon, playback, theme};
 
 use super::{Chat, ChatHandle, Skin};
 use crate::wt::bubbles::{self, ChatSpot, Ink};
+use crate::wt::{face_of, rows::portrait};
 
-pub(super) fn bubble(unread: u32, skin: &Skin, cx: &mut Context<Chat>) -> Div {
-    let filled = unread > 0;
+/// Le rond : rien de neuf, le signe de la discussion ; un message attend, le visage de qui l'a écrit et le compte.
+pub(super) fn bubble(view: &ChatView, skin: &Skin, cx: &mut Context<Chat>) -> Div {
+    let waits = view.unread > 0;
+    let from = view.rows.iter().rev().find(|row| !row.is_self && !row.is_admin);
+    let face = from.filter(|_| waits).map(|row| {
+        let face = face_of(&row.message.user_id, &row.message.username, cx);
+        portrait(&face, 44.0, None)
+    });
+    let count = waits.then(|| {
+        div()
+            .absolute()
+            .top(px(-2.0))
+            .right(px(-2.0))
+            .min_w(px(21.0))
+            .h(px(21.0))
+            .px(px(6.0))
+            .flex()
+            .items_center()
+            .justify_center()
+            .rounded(theme::RADIUS_PILL)
+            .bg(skin.mine_fill())
+            .text_size(px(12.0))
+            .line_height(px(16.0))
+            .font_weight(theme::WEIGHT_650)
+            .text_color(skin.mine_ink())
+            .child(if view.unread > 99 {
+                "99+".to_owned()
+            } else {
+                view.unread.to_string()
+            })
+    });
     div().child(
         div()
             .id("wt-chat-bubble")
             .relative()
-            .size(px(48.0))
+            .size(px(52.0))
             .flex()
             .items_center()
             .justify_center()
@@ -26,30 +56,11 @@ pub(super) fn bubble(unread: u32, skin: &Skin, cx: &mut Context<Chat>) -> Div {
             .shadow(skin.edge())
             .cursor_pointer()
             .children(tentacle_gpui_kit::bench::probe("wt-chat-bubble"))
-            .child(icon(
-                if filled {
-                    Icon::ChatCircleTextFill
-                } else {
-                    Icon::ChatCircleText
-                },
-                px(20.0),
-                skin.fg,
-            ))
-            .when(filled, |bubble| {
-                bubble.child(
-                    div()
-                        .absolute()
-                        .top(px(2.0))
-                        .right(px(2.0))
-                        .size(px(14.0))
-                        .rounded(theme::RADIUS_PILL)
-                        .bg(skin.capsule)
-                        .flex()
-                        .items_center()
-                        .justify_center()
-                        .child(div().size(px(10.0)).rounded(theme::RADIUS_PILL).bg(skin.accent)),
-                )
+            .map(|bubble| match face {
+                Some(face) => bubble.child(face),
+                None => bubble.child(icon(Icon::ChatCircleText, px(22.0), skin.fg)),
             })
+            .children(count)
             .on_mouse_down(
                 gpui::MouseButton::Left,
                 cx.listener(|chat, event: &gpui::MouseDownEvent, _, cx| {
@@ -92,7 +103,7 @@ pub(super) fn layers(view: &ChatView, skin: &Skin, chat: &Chat, window: &mut Win
     let ink = Ink {
         capsule: skin.capsule,
         fg: skin.fg,
-        accent: skin.accent,
+        fg2: skin.fg2,
         edge: skin.edge(),
     };
     bubbles::layer(spot, ink, hall, window, cx).into_iter().collect()

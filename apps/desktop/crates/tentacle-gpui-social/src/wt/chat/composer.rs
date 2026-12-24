@@ -1,10 +1,9 @@
-//! LA SAISIE : le brouillon et son envoi ; les réactions d'un clic (données par le moteur), puis le champ en
-//! pilule et l'envoi, dans le dégradé dès qu'il y a de quoi partir.
-//! Puis « Plus d'emojis » (`picker.rs`) et, à 40 caractères de la limite (500), le compte des
-//! caractères restants dans le champ (`wtc-count`, accentué à zéro).
+//! LA SAISIE : les réactions d'un clic (données par le moteur), puis UN champ en pilule où tout tient — le brouillon,
+//! le compte des caractères restants à 40 de la limite (500), le sélecteur (`picker.rs`), et l'envoi, qui ne paraît
+//! que lorsqu'il y a de quoi partir.
 use gpui::{
-    AppContext, Context, Div, Entity, InteractiveElement, ParentElement, StatefulInteractiveElement, Styled, Window,
-    div, prelude::FluentBuilder, px,
+    Animation, AnimationExt, AppContext, Context, Div, Entity, InteractiveElement, IntoElement, ParentElement,
+    StatefulInteractiveElement, Styled, Window, div, px,
 };
 use tentacle_client::{ChatView, WatchTogetherIntent};
 use tentacle_gpui_kit::components::{Field, FieldLook, InputEvent, InputState};
@@ -52,6 +51,68 @@ impl Chat {
         self.send(WatchTogetherIntent::ChatSend { text }, cx);
     }
 
+    /// Une réaction d'un clic : elle grossit sous la main, et part sans fermer quoi que ce soit.
+    fn quick(&self, index: usize, emoji: &str, skin: &Skin, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let (sent, fill) = (emoji.to_owned(), skin.fill_hover);
+        div()
+            .id(("wt-react", index))
+            .relative()
+            .children(tentacle_gpui_kit::bench::probe(format!("wt-react.{index}")))
+            .size(px(34.0))
+            .flex()
+            .items_center()
+            .justify_center()
+            .rounded(theme::RADIUS_PILL)
+            .text_size(px(19.0))
+            .cursor_pointer()
+            .hover(move |style| style.bg(fill).text_size(px(22.0)))
+            .active(|style| style.text_size(px(18.0)))
+            .child(emoji.to_owned())
+            .on_click(cx.listener(move |chat, _, _, cx| {
+                chat.send(WatchTogetherIntent::ChatReaction { emoji: sent.clone() }, cx)
+            }))
+    }
+
+    /// Au bout du champ : ce qui reste de caractères, le sélecteur, l'envoi dès qu'il y a de quoi partir.
+    fn ends(&self, typed: bool, remaining: i64, skin: &Skin, cx: &mut Context<Self>) -> Div {
+        // `WT_CHAT_MAX_LENGTH` (500) ; le compte paraît à 40 de la limite (`COUNT_FROM`).
+        let count = (remaining <= 40).then(|| {
+            div()
+                .text_size(px(11.5))
+                .font_weight(theme::WEIGHT_650)
+                .text_color(if remaining <= 0 { skin.accent } else { skin.fg3 })
+                .child(remaining.to_string())
+        });
+        let send = typed.then(|| {
+            div()
+                .id("wt-chat-send")
+                .title(t!("watchTogether:chatSend"))
+                .children(tentacle_gpui_kit::bench::probe("wt-chat-send"))
+                .size(px(32.0))
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded(theme::RADIUS_PILL)
+                .bg(skin.mine_fill())
+                .cursor_pointer()
+                .active(|style| style.opacity(0.8))
+                .child(icon(Icon::PaperPlaneRightFill, px(15.0), skin.mine_ink()))
+                .on_click(cx.listener(|chat, _, window, cx| chat.submit(window, cx)))
+                .with_animation(
+                    "wt-chat-send-in",
+                    Animation::new(theme::DURATION_INSTANT).with_easing(theme::ease_out()),
+                    |send, t| send.opacity(t),
+                )
+        });
+        div()
+            .flex()
+            .items_center()
+            .gap(px(4.0))
+            .children(count)
+            .child(self.picker_button(skin, cx))
+            .children(send)
+    }
+
     pub(super) fn composer(
         &self,
         view: &ChatView,
@@ -59,88 +120,36 @@ impl Chat {
         draft: &Entity<InputState>,
         cx: &mut Context<Self>,
     ) -> Div {
-        let mut reactions = div().flex_none().flex().items_center().gap(px(2.0)).py(px(6.0));
-        for (index, emoji) in view.quick_reactions.iter().enumerate() {
-            let emoji = (*emoji).to_owned();
-            let fill = skin.fill_hover;
-            reactions = reactions.child(
-                div()
-                    .id(("wt-react", index))
-                    .relative()
-                    .children(tentacle_gpui_kit::bench::probe(format!("wt-react.{index}")))
-                    .size(px(32.0))
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .rounded(theme::RADIUS_PILL)
-                    .text_size(px(18.0))
-                    .cursor_pointer()
-                    .hover(move |style| style.bg(fill))
-                    .child(emoji.clone())
-                    .on_click(cx.listener(move |chat, _, _, cx| {
-                        chat.send(WatchTogetherIntent::ChatReaction { emoji: emoji.clone() }, cx)
-                    })),
-            );
-        }
-        reactions = reactions.child(div().flex_1()).child(self.picker_button(skin, cx));
-        let typed = !draft.read(cx).value().trim().is_empty();
-        // `WT_CHAT_MAX_LENGTH` (500) ; le compte paraît à 40 de la limite (`COUNT_FROM`).
-        let remaining = 500_i64 - draft.read(cx).value().chars().count() as i64;
-        let count = (remaining <= 40).then(|| {
-            div()
-                .absolute()
-                .right(px(12.0))
-                .top_0()
-                .bottom_0()
-                .flex()
-                .items_center()
-                .text_size(px(11.0))
-                .text_color(if remaining <= 0 { skin.accent } else { skin.fg3 })
-                .child(remaining.to_string())
-        });
-        let send = div()
-            .id("wt-chat-send")
-            .title(t!("watchTogether:chatSend"))
-            .children(tentacle_gpui_kit::bench::probe("wt-chat-send"))
-            .size(px(44.0))
+        let quick = view.quick_reactions.iter().enumerate();
+        let quick: Vec<_> = quick
+            .map(|(index, emoji)| self.quick(index, emoji, skin, cx).into_any_element())
+            .collect();
+        let text = draft.read(cx).value();
+        let typed = !text.trim().is_empty();
+        let remaining = 500_i64 - text.chars().count() as i64;
+        let field = Field::new(draft)
+            .pill()
+            .look(FieldLook {
+                fill: skin.fill,
+                edge: gpui::Rgba { a: 0.0, ..skin.fill },
+                accent: skin.accent,
+                ink: skin.fg,
+            })
+            .suffix(self.ends(typed, remaining, skin, cx));
+        div()
             .flex_none()
             .flex()
-            .items_center()
-            .justify_center()
-            .rounded(theme::RADIUS_PILL)
-            .map(|send| {
-                if typed {
-                    send.bg(skin.mine_fill())
-                } else {
-                    send.bg(skin.fill)
-                }
-            })
-            .when(typed, |send| send.cursor_pointer())
-            .child(icon(
-                Icon::PaperPlaneRightFill,
-                px(18.0),
-                if typed { skin.mine_ink() } else { skin.fg3 },
-            ))
-            .on_click(cx.listener(|chat, _, window, cx| chat.submit(window, cx)));
-        div().flex_none().flex().flex_col().child(reactions).child(
-            div()
-                .flex()
-                .items_center()
-                .gap(px(10.0))
-                .child(
-                    div()
-                        .relative()
-                        .min_w_0()
-                        .flex_1()
-                        .child(Field::new(draft).pill().look(FieldLook {
-                            fill: skin.fill,
-                            edge: gpui::Rgba { a: 0.0, ..skin.fill },
-                            accent: skin.accent,
-                            ink: skin.fg,
-                        }))
-                        .children(count),
-                )
-                .child(send),
-        )
+            .flex_col()
+            .gap(px(6.0))
+            .child(
+                div()
+                    .h(px(34.0))
+                    .mx(px(-4.0))
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .children(quick),
+            )
+            .child(field)
     }
 }

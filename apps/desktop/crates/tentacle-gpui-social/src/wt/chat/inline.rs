@@ -49,7 +49,7 @@ impl Talk {
         if height != self.height {
             self.height = height;
             // Une autre hauteur : le fil se recale sur son dernier message.
-            self.chat.update(cx, |chat, _| chat.seen_rows = 0);
+            self.chat.update(cx, |chat, _| chat.thread_opens());
         }
     }
 }
@@ -72,7 +72,7 @@ impl Render for Talk {
             chat.room = f32::from(room);
             let draft = chat.draft(window, cx);
             let picker = chat.picker(&skin, window, cx);
-            let list = chat.messages(&view, room, &skin, cx);
+            let list = chat.messages(&view, room, &skin, window, cx);
             div()
                 .w_full()
                 .flex()
