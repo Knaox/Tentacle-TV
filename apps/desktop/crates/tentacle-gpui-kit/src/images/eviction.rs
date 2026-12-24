@@ -38,6 +38,9 @@ impl ImagePipeline {
         self.release_cpu_copies();
         self.tour += 1;
         self.owner = 0;
+        if self.tour == 1 {
+            self.adopt_first_screen();
+        }
     }
 
     /// La même éviction, hors de toute image dessinée (minuteur : au repos,

@@ -67,6 +67,17 @@ pub(super) fn take(key: u64) -> Option<Arc<RenderImage>> {
     READY.lock().ok()?.as_mut()?.images.remove(&key)
 }
 
+/// Toutes celles déjà lues.
+fn take_all() -> Vec<(u64, Arc<RenderImage>)> {
+    let Ok(mut ready) = READY.lock() else {
+        return Vec::new();
+    };
+    ready
+        .as_mut()
+        .map(|ready| ready.images.drain().collect())
+        .unwrap_or_default()
+}
+
 /// Rend ce que le premier écran n'a pas demandé.
 fn let_go() {
     if let Ok(mut ready) = READY.lock()
@@ -77,6 +88,18 @@ fn let_go() {
 }
 
 impl ImagePipeline {
+    /// À la toute première image de l'interface : ce qui est lu est PRÊT avant que la moindre boîte ne naisse.
+    /// Sans cela, une boîte se mesurait, demandait à l'image d'après — et la deuxième image d'une fenêtre qui
+    /// s'ouvre n'arrive qu'une centaine de millisecondes plus tard (macOS la dit visible, puis lance sa source
+    /// d'images). Là d'emblée, elles n'arrivent pas : aucun fondu.
+    pub(super) fn adopt_first_screen(&mut self) {
+        for (key, image) in take_all() {
+            self.seen.insert(key);
+            let entry = self.arrived(image, false);
+            self.entries.entry(key).or_insert(entry);
+        }
+    }
+
     /// À chaque purge : ce qui reste du lancement se rend ; et l'accueil au repos, en haut de page, dit quelles
     /// images il montre (`home` : il est à l'écran, posé).
     pub fn note_first_screen(&mut self, home: bool) {

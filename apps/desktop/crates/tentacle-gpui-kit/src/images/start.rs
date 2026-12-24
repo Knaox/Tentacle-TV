@@ -1,8 +1,9 @@
 //! Le DÉPART d'une image : demandée par une boîte, ou préparée d'avance (`warm`) ; et son arrivée, dite à
 //! toutes les vues qui l'attendent. Sorti de `pipeline.rs`.
+use std::sync::Arc;
 use std::time::Instant;
 
-use gpui::{App, Window};
+use gpui::{App, RenderImage, Window};
 use smallvec::SmallVec;
 
 use super::pipeline::{Entry, ImagePipeline, Slot};
@@ -19,11 +20,7 @@ impl ImagePipeline {
         let mut entry = match super::first_screen::take(key) {
             Some(image) => {
                 self.seen.insert(key);
-                Entry {
-                    slot: Slot::Ready(image),
-                    loaded_at: Some(Instant::now()),
-                    ..self.waiting_entry(true)
-                }
+                self.arrived(image, true)
             }
             None => self.run(key, uri, cx),
         };
@@ -99,6 +96,15 @@ impl ImagePipeline {
             });
         }));
         entry
+    }
+
+    /// L'entrée d'une image déjà là, à personne encore.
+    pub(super) fn arrived(&self, image: Arc<RenderImage>, fade: bool) -> Entry {
+        Entry {
+            slot: Slot::Ready(image),
+            loaded_at: Some(Instant::now()),
+            ..self.waiting_entry(fade)
+        }
     }
 
     /// L'entrée d'une image qui charge, à personne encore. `fade` : elle paraîtra en fondu.

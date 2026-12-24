@@ -172,6 +172,21 @@ pub fn warm(url: &str, cx: &mut App) {
     pipeline.update(cx, |pipeline, cx| pipeline.warm(url.to_owned(), cx));
 }
 
+/// `warm`, décodée pour cette taille d'affichage (`ImageBox::display_size`), à la densité de l'écran `scale` :
+/// l'affiche d'une page qu'on vise.
+pub fn warm_at(url: &str, display: gpui::Size<gpui::Pixels>, scale: f32, cx: &mut App) {
+    let uri = fit::cache_uri(url, display, scale, false, None, None);
+    let pipeline = pipeline(cx);
+    pipeline.update(cx, |pipeline, cx| pipeline.warm(uri, cx));
+}
+
+/// Les octets seuls, d'avance, quand la taille affichée ne se sait qu'une fois la page posée (sa bannière).
+pub fn fetch_ahead(url: String, cx: &App) {
+    let loader = pipeline(cx).read(cx).loader.clone();
+    let task = async move { loader.bytes_for(url, &slots::Ticket::new(false)).await.map(|_| ()) };
+    cx.background_executor().spawn(task).detach();
+}
+
 fn ready(uri: &str, cx: &App) -> Option<bool> {
     match status(uri, cx) {
         ImageStatus::Ready { .. } => Some(true),
