@@ -18,8 +18,10 @@ const TOWARD: (f32, f32) = (4.0, 3.5);
 const LIGHT: f32 = 0.26;
 const SHADE: f32 = 0.34;
 
-/// Les quatre côtés : le nom, l'angle d'un dégradé qui part de lui, et ce qu'on y voit d'après le pointeur.
-const SIDES: [(&str, f32, fn((f32, f32)) -> f32); 4] = [
+/// Un côté : son nom, l'angle d'un dégradé qui part de lui, et ce qu'on y voit d'après le pointeur.
+type Side = (&'static str, f32, fn((f32, f32)) -> f32);
+
+const SIDES: [Side; 4] = [
     ("left", 90.0, |(x, _)| -x),
     ("right", 270.0, |(x, _)| x),
     ("top", 180.0, |(_, y)| -y),
@@ -37,7 +39,7 @@ pub fn card(id: &str, child: impl IntoElement) -> Mover {
 
 /// La lumière et l'ombre, à poser sur l'image d'une carte (coins de `radius`) tant que le pointeur est dessus.
 pub fn light(id: &str, radius: Pixels) -> Div {
-    let side = |(name, angle, _): (&str, f32, fn((f32, f32)) -> f32), shade: bool| {
+    let side = |(name, angle, _): Side, shade: bool| {
         let (ink, most) = if shade { (0x000000, SHADE) } else { (0xFFFFFF, LIGHT) };
         let stop = |alpha: f32, at: f32| linear_color_stop(theme::hex_alpha(ink, alpha), at);
         let fill =
