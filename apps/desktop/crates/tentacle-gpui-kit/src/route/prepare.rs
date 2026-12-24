@@ -64,7 +64,11 @@ pub fn aimed(line: Stateful<Div>, address: impl Into<SharedString>) -> Stateful<
         });
         AIMED.set(task);
     })
-    .on_mouse_down(MouseButton::Left, move |_, _, cx| prepare(&pressed, cx))
+    // Une fois l'appui rendu : une préparation peut lire la fenêtre, tenue pendant l'évènement.
+    .on_mouse_down(MouseButton::Left, move |_, _, cx| {
+        let pressed = pressed.clone();
+        cx.defer(move |cx| prepare(&pressed, cx));
+    })
 }
 
 #[cfg(test)]

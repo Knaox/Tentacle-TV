@@ -107,6 +107,8 @@ impl Column {
         self.close_menu(cx);
         if opening {
             if menu == NavMenu::Account {
+                // Ses réglages sont ce qu'on vient y chercher : leur page se prépare pendant qu'on lit le menu.
+                tentacle_gpui_kit::route::prepare("/settings", cx);
                 self.focus.opened();
             }
             self.open = Some(menu);

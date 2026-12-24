@@ -72,6 +72,11 @@ pub struct LibraryPage {
     _session: Subscription,
 }
 
+/// Ce qui précède la grille : la bannière (moins son recouvrement), la barre d'outils et sa marge.
+fn above_grid(window: &Window) -> f32 {
+    f32::from(banner_height(window)) - 56.0 + 135.0 + 24.0
+}
+
 impl LibraryPage {
     pub fn new(id: String, query: String, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let bar = cx.new(|cx| BrowseBar::new(BarOptions::default(), window, cx));
@@ -221,7 +226,7 @@ impl Render for LibraryPage {
         }
         // Le haut de l'écran dans le repère de la grille : la bannière (moins son recouvrement),
         // la barre d'outils et sa marge la précèdent.
-        let grid_top = f32::from(banner_height(window)) - 56.0 + 135.0 + 24.0;
+        let grid_top = above_grid(window);
         let scrolled = f32::from(page::scroll_top(cx));
         let view = f32::from(window.viewport_size().height);
         let rows = grid::row_count(self.cards.len(), columns);
