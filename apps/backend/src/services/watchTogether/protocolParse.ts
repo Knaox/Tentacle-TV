@@ -61,6 +61,11 @@ function finite(v: unknown): number | undefined {
   return typeof v === "number" && Number.isFinite(v) ? v : undefined;
 }
 
+/** Un identifiant de titre Jellyfin : 32 chiffres hexadécimaux, avec ou sans tirets. */
+function isItemId(v: unknown): v is string {
+  return typeof v === "string" && v.length <= 36 && /^[0-9a-f]{32}$/i.test(v.replace(/-/g, ""));
+}
+
 /** Validation de forme des messages entrants (payloads non fiables). */
 export function parseWtClientMessage(msg: { type: string } & Record<string, unknown>): WtClientMessage | null {
   switch (msg.type) {
@@ -166,6 +171,9 @@ export function parseWtClientMessage(msg: { type: string } & Record<string, unkn
     }
     case "wt:typing":
       return typeof msg.typing === "boolean" ? { type: msg.type, typing: msg.typing } : null;
+    case "wt:program":
+      if (msg.itemId === null) return { type: msg.type, itemId: null };
+      return isItemId(msg.itemId) ? { type: msg.type, itemId: msg.itemId } : null;
     case "wt:gif": {
       if (typeof msg.url !== "string") return null;
       const url = msg.url.trim();

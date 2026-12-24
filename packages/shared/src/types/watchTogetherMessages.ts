@@ -249,7 +249,10 @@ export type WtClientMessage =
   | { type: "wt:gif"; url: string; w?: number; h?: number }
   /** « Est en train d'écrire » (1.31.1, `watchTogether.typing`) : début, redit
    *  toutes les 2 s tant qu'on tape, puis fin — rien au repos. */
-  | { type: "wt:typing"; typing: boolean };
+  | { type: "wt:typing"; typing: boolean }
+  /** Le titre qui ATTEND dans la salle (`watchTogether.program`) : choisi seul, montré à qui rejoint,
+   *  jamais lancé par ce message — `wt:setItem` lance. `null` : plus rien n'attend. */
+  | { type: "wt:program"; itemId: string | null };
 
 // ── Messages serveur → clients ──
 
@@ -293,6 +296,9 @@ export type WtServerMessage =
   /** « Est en train d'écrire » d'un AUTRE membre (jamais relayé à soi-même) ;
    *  le serveur l'éteint seul après WT_TYPING_TTL_MS sans nouvelle. */
   | { type: "wt:typing"; userId: string; username: string; typing: boolean }
+  /** Le titre qui attend dans la salle, dit à CHAQUE membre selon ses droits : `waits` sans `itemId`,
+   *  un titre attend mais ce compte ne peut pas le voir. Un client d'avant l'ignore : message inconnu. */
+  | { type: "wt:program"; itemId: string | null; waits: boolean }
   /** Fil complet (ring buffer) — envoyé au join et à chaque syncRequest. */
   | { type: "wt:chatHistory"; groupId: string; messages: WtChatMessageDto[] }
   /** Séance d'affinité (swipe de groupe) — voir `watchTogetherAffinity.ts`.

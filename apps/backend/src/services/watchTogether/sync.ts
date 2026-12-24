@@ -58,7 +58,7 @@ export function applyCommand(
     WtClientMessage,
     | { type: "wt:syncRequest" } | { type: "wt:autonextDismiss" } | { type: "wt:skipIntroDismiss" }
     | { type: "wt:goodbye" } | { type: "wt:chat" } | { type: "wt:reaction" } | { type: "wt:gif" } | { type: "wt:typing" }
-    | { type: "wt:tick" } | { type: "wt:skipPropose" }
+    | { type: "wt:tick" } | { type: "wt:skipPropose" } | { type: "wt:program" }
   >,
   isUserOnline: (userId: string) => boolean,
   deviceKey?: string,
@@ -127,6 +127,7 @@ export function applyCommand(
       const firstLaunch = room.itemId === null;
       room.itemId = msg.itemId;
       room.contextItemId = msg.itemId;
+      room.program = null; // lancé : plus rien n'attend
       room.seekToken = null;
       // Démarrage gelé : attente des membres qui REGARDAIENT (auto-follow →
       // rechargement), toutes versions — un chargement se signale même d'un
@@ -211,6 +212,7 @@ export function applyCommand(
       member.inPlayback = msg.inPlayback && onCurrentItem;
       if (member.inPlayback) {
         member.playbackError = false;
+        room.program = null; // le titre de la salle rejoue : plus rien n'attend
         // Un lecteur qui s'ouvre sur le titre : l'arrivée d'un clic se déclare,
         // un membre qui ne regardait pas commence la sienne (`arrival.ts`).
         if (room.itemId) {

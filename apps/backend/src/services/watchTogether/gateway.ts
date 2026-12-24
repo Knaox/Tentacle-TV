@@ -13,6 +13,7 @@ import { recordTick } from "./syncBeacon";
 import { broadcastRoom, sendRoomState } from "./broadcast";
 import { handleChat, handleGif, handleReaction, sendChatHistory } from "./chat";
 import { handleTyping } from "./chatTyping";
+import { handleProgram, sendProgram } from "./program";
 import type { WtErrorCode, WtServerMessage } from "./protocol";
 import { parseWtClientMessage } from "./protocolParse";
 import { inRoomOrder, membersBlindTo } from "./itemRights";
@@ -83,6 +84,7 @@ export function handleWtMessage(
     wtSrvLog(`${user.username} → syncRequest`, roomSnapshot(room));
     sendRoomState(user.userId, room, "sync");
     sendChatHistory(user.userId, room);
+    void sendProgram(user.userId, room);
     return;
   }
 
@@ -98,6 +100,12 @@ export function handleWtMessage(
 
   if (msg.type === "wt:gif") {
     handleGif(room, user, msg);
+    return;
+  }
+
+  if (msg.type === "wt:program") {
+    // Dans l'ordre des messages du salon : deux choix de suite, le dernier l'emporte.
+    inRoomOrder(room, () => handleProgram(room, user, msg.itemId), true);
     return;
   }
 
