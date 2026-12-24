@@ -25,7 +25,7 @@ use crate::theme::oklch::over;
 use crate::theme::{self, live};
 
 pub use field::{Light, Lights, color_at};
-pub use wave::{glow, touched};
+pub use wave::{front, touched};
 
 /// Ce que la page affichée a derrière elle.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -113,6 +113,7 @@ fn compute(lights: Lights, cx: &App) -> Task<Option<Arc<RenderImage>>> {
 /// Avance les lumières jusqu'à cette image : demande la texture qui manque, fond l'ancienne dans la
 /// nouvelle, redemande une image tant que ça bouge. À appeler UNE fois par rendu de la racine.
 pub fn advance(window: &mut Window, cx: &mut App) {
+    wave::advance(window, cx);
     if backdrop(cx) == Backdrop::Plain {
         return;
     }

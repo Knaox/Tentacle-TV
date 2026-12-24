@@ -91,7 +91,7 @@ pub fn color_at(lights: Lights, x: f32, y: f32) -> ([f32; 3], f32) {
 }
 
 /// Un bruit FIXE par texel (−0,5 → 0,5) : le tramage qui casse les paliers d'un dégradé aussi doux.
-fn dither(column: u32, row: u32) -> f32 {
+pub(super) fn dither(column: u32, row: u32) -> f32 {
     let mut hash = column
         .wrapping_mul(0x9E37_79B1)
         .wrapping_add(row.wrapping_mul(0x85EB_CA77));
