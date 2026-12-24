@@ -12,6 +12,8 @@ use crate::{look, media};
 const DIM: f32 = 0.5;
 /// Le trait de la frontière.
 const LINE: f32 = 3.0;
+/// Un gris, à un centième près : 0 veut dire « aucune saturation demandée » dans le cache des images.
+const GRAY: f32 = 0.01;
 
 /// La hauteur en couleurs d'un cadre haut de `height`, au demi-point : rien ne tremble d'une seconde à l'autre. PUR,
 /// testé.
@@ -40,7 +42,7 @@ impl Pane {
         let mut frame = div().absolute().inset_0().rounded(clip.radius()).bg(p.surface_2);
         if lit < height {
             frame = frame
-                .child(picture("gray", cx).saturate(0.0))
+                .child(picture("gray", cx).saturate(GRAY))
                 .child(clip.fill().bg(theme::scrim_media(DIM)));
         }
         if lit > 0.0 {

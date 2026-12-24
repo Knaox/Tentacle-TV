@@ -44,6 +44,14 @@ pub fn decimal(number: &str) -> String {
     }
 }
 
+/// La première lettre en capitale (« décembre 2026 » en tête de page). PUR.
+pub fn capital(text: &str) -> String {
+    let mut letters = text.chars();
+    letters
+        .next()
+        .map_or_else(String::new, |first| first.to_uppercase().chain(letters).collect())
+}
+
 /// Une part de 0 à 1 en pourcentage entier, dans la langue de l'app (« 72 % », « 72% »).
 pub fn percent(share: f64) -> String {
     let whole = (share.clamp(0.0, 1.0) * 100.0).floor();

@@ -108,7 +108,7 @@ impl Pane {
             .gap(px(16.0))
             .child(
                 div().min_w_0().child(
-                    title(name.clone(), TitleSize::D2)
+                    title(crate::parts::capital(name), TitleSize::D2)
                         .max_width(px(760.0))
                         .color(p.text_primary),
                 ),

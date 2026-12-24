@@ -255,16 +255,7 @@ impl Render for ViewStack {
                     let me = cx.entity_id();
                     cx.defer(move |cx| modal::set_width(cx, me, crate::sheet::sheet_width(width)));
                 }
-                // La feuille défile en elle-même. Sous la barre du haut (`modal::open_in_page`) : dans la
-                // hauteur du cadre de la page, 40 de marge en haut et en bas (la fiche de la référence :
-                // 145 → 860 dans 900) ; ailleurs, dans la fenêtre (64 de marge).
-                let height = window.viewport_size().height;
-                let room = if route::chrome(cx) == route::Chrome::Shell {
-                    height - theme::TOPNAV_HEIGHT - px(80.0)
-                } else {
-                    height - px(64.0)
-                };
-                let room = room.max(px(240.0));
+                let room = crate::sheet::sheet_room(window, cx);
                 let scroll = div()
                     .id("ext-sheet-scroll")
                     .w_full()

@@ -120,7 +120,12 @@ impl Pane {
                 tail = tail.child(set);
             }
             if let Some(primary) = &item.primary {
-                tail = tail.child(self.action_button_sized(primary, &scope, ButtonSize::Small, cx));
+                // Une liste répète son geste à chaque ligne : il reste discret (le dégradé dit LE geste d'un écran).
+                let variant = match look::button_variant(primary.tone) {
+                    ButtonVariant::Danger => ButtonVariant::Danger,
+                    _ => ButtonVariant::Soft,
+                };
+                tail = tail.child(self.action_button_as(primary, &scope, ButtonSize::Small, variant, cx));
             }
             if single.is_none() {
                 tail = tail.children(self.action_menu(&item.actions, &scope, cx));

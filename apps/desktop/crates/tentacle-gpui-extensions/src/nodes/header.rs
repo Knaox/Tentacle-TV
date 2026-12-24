@@ -184,10 +184,21 @@ impl Pane {
             let Some(backdrop) = backdrop else {
                 return content.into_any_element();
             };
-            pane.header_scene(key, backdrop, content, hero, cx).into_any_element()
+            // Dans une petite fenêtre, la fiche garde ses boutons à l'écran, et un peu de sa suite.
+            let tall = hero.then(|| f32::from(crate::sheet::sheet_room(window, cx) - px(44.0)).min(HERO_HEIGHT));
+            pane.header_scene(key, backdrop, content, tall, cx).into_any_element()
         };
         // Sur une image, l'en-tête est sombre dans les deux thèmes.
-        let inner = if on_media {
+        let film = if hero {
+            backdrop.as_ref().and_then(|image| self.skin_of(image, cx))
+        } else {
+            None
+        };
+        let inner = if let Some(skin) = film {
+            // En tête d'une fiche : la nuit du film, pas celle du thème — l'image se fond dans la feuille.
+            let night = || theme::scoped(Scope::Film(skin), || build(self, window, cx));
+            theme::scoped(Scope::Dark, night).into_any_element()
+        } else if on_media {
             theme::scoped(Scope::Dark, || build(self, window, cx)).into_any_element()
         } else {
             build(self, window, cx)
@@ -196,22 +207,18 @@ impl Pane {
         self.clickable(frame, key, open.as_deref(), cx)
     }
 
-    /// L'image, son voile et ce qui s'y pose. Plein cadre (`hero`), elle porte les coins du haut de sa feuille et se
+    /// L'image, son voile et ce qui s'y pose. Plein cadre (`hero` : sa hauteur), elle porte les coins du haut de sa feuille et se
     /// fond dans son fond ; ailleurs, les siens.
     fn header_scene(
         &mut self,
         key: &str,
         backdrop: &tentacle_client::ViewImage,
         content: Div,
-        hero: bool,
+        hero: Option<f32>,
         cx: &mut Context<Self>,
     ) -> Div {
         let p = theme::palette();
-        let (height, pad) = if hero {
-            (HERO_HEIGHT, HERO_PAD)
-        } else {
-            (BANNER_HEIGHT, 28.0)
-        };
+        let (height, pad) = hero.map_or((BANNER_HEIGHT, 28.0), |tall| (tall, HERO_PAD));
         let picture = media::fill_box(look::id(key, "backdrop"), backdrop, cx);
         let frame = div()
             .relative()
@@ -220,7 +227,7 @@ impl Pane {
             .overflow_hidden()
             .text_color(p.text_primary);
         let content = div().absolute().left_0().right_0().bottom_0().p(px(pad)).child(content);
-        if hero {
+        if hero.is_some() {
             let radius = sheet_radius();
             let corners = gpui::Corners {
                 top_left: radius,

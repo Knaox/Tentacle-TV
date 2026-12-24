@@ -107,7 +107,10 @@ impl Pane {
         if let Some(at) = lead.and_then(|lead| lead.search)
             && let Some(search) = self.head_search(&doc.body[at], &format!("n.{at}"), cx)
         {
-            tools = tools.child(search);
+            // Sur une scène, son champ a son fond : l'image passerait au travers.
+            tools = tools.child(search.when(on_scene, |search| {
+                search.rounded(theme::RADIUS_PILL).bg(theme::hex_alpha(0x09090D, 0.62))
+            }));
             tooled = true;
         }
         for action in &doc.toolbar {

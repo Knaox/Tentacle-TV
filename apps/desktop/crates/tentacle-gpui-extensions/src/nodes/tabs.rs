@@ -96,19 +96,25 @@ impl Pane {
         cx: &mut Context<Self>,
     ) -> Stateful<Div> {
         let p = theme::palette();
-        let ink = if on { p.text_primary } else { p.text_tertiary };
+        // Sur une scène, un onglet éteint reste lisible par-dessus l'image.
+        let quiet = if self.ui.scene_height > px(0.0) {
+            theme::hex_alpha(0xFFFFFF, 0.82)
+        } else {
+            p.text_tertiary
+        };
+        let ink = if on { p.text_primary } else { quiet };
         let glyph = tab
             .icon
             .as_deref()
             .and_then(look::glyph)
-            .map(|glyph| icon(glyph, px(19.0), if on { p.accent } else { p.text_tertiary }));
+            .map(|glyph| icon(glyph, px(19.0), if on { p.accent } else { quiet }));
         let badge = tab.badge.as_ref().map(|badge| {
             super::choice::tab_mark(badge).unwrap_or_else(|| {
                 div()
                     .font_family(theme::FONT_TEXT)
                     .text_size(px(13.0))
                     .font_weight(WEIGHT_BOLD)
-                    .text_color(if on { p.accent } else { p.text_tertiary })
+                    .text_color(if on { p.accent } else { quiet })
                     .child(badge.label.clone())
             })
         });

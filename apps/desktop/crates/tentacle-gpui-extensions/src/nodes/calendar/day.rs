@@ -88,11 +88,12 @@ impl Pane {
                             .min_w_0()
                             .flex_1()
                             .flex()
-                            .items_baseline()
+                            .items_end()
                             .gap(px(14.0))
                             .child(title(day_title(date), TitleSize::D2).max_width(px(520.0)))
                             .child(
                                 div()
+                                    .pb(px(4.0))
                                     .text_size(px(15.0))
                                     .text_color(p.text_tertiary)
                                     .child(events.len().to_string()),

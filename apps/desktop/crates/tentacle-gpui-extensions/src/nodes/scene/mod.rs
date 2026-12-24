@@ -14,7 +14,7 @@ pub(super) use banner::foot_veil;
 pub use decor::Decor;
 pub(super) use words::facts_line;
 
-use gpui::{AnyElement, Context, Window, div, prelude::*, px, size};
+use gpui::{AnyElement, Context, Div, Window, div, linear_color_stop, linear_gradient, prelude::*, px, size};
 use tentacle_client::{ViewAction, ViewBadge, ViewDocument, ViewImage, ViewLogo, ViewNode, ViewSlide};
 use tentacle_gpui_kit::paint::scene_veil;
 use tentacle_gpui_kit::theme::{self, Scope};
@@ -91,8 +91,22 @@ impl<'a> Shown<'a> {
 
 /// La hauteur que la tête prend sur la scène.
 const HEAD: f32 = 168.0;
+/// L'ombre qui la porte.
+const SHADE: f32 = 300.0;
 /// Le titre d'une scène, en parts de celui d'une fiche : la page porte déjà son nom.
 const TITLE: f32 = 0.78;
+
+/// L'ombre du haut : le nom de la page, ses onglets et sa recherche se lisent sur n'importe quelle image.
+fn head_shade() -> Div {
+    let stop = |alpha: f32, at: f32| linear_color_stop(theme::scrim_media(alpha), at);
+    div()
+        .absolute()
+        .top_0()
+        .left_0()
+        .right_0()
+        .h(px(SHADE))
+        .bg(linear_gradient(180.0, stop(0.74, 0.0), stop(0.0, 1.0)))
+}
 
 impl Pane {
     /// La scène de cette page, si elle s'ouvre sur une image ; `first` : le premier nœud de son corps.
@@ -175,6 +189,7 @@ impl Pane {
                     .bg(theme::palette().surface_0)
                     .text_color(theme::palette().text_primary)
                     .child(div().absolute().inset_0().child(decor))
+                    .child(head_shade())
                     .child(foot)
                     .child(head)
             })

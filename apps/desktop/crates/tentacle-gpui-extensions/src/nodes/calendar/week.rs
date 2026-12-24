@@ -19,6 +19,8 @@ const SHOWN: usize = 6;
 const THUMB: f32 = 57.0;
 /// Les sorties d'un jour montrées avec leur image de fond.
 const WIDE: usize = 3;
+/// Une colonne plus étroite garde le nom du jour : « Aujourd'hui » y couperait la date.
+const NAMED: f32 = 130.0;
 
 impl Pane {
     pub(super) fn week_board(
@@ -79,7 +81,7 @@ impl Pane {
             .w_full()
             .pb(px(10.0))
             .flex()
-            .items_baseline()
+            .items_end()
             .gap(px(8.0))
             .border_b(px(3.0))
             .border_color(match (is_today, events.is_empty()) {
@@ -95,11 +97,12 @@ impl Pane {
             .child(
                 div()
                     .min_w_0()
+                    .pb(px(3.0))
                     .truncate()
                     .text_size(px(13.0))
                     .font_weight(if is_today { WEIGHT_650 } else { WEIGHT_SEMIBOLD })
                     .text_color(if is_today { p.accent } else { p.text_tertiary })
-                    .child(if is_today {
+                    .child(if is_today && width >= NAMED {
                         t!("extensionViews:today")
                     } else {
                         name.to_owned()
