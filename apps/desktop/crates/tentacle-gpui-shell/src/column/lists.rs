@@ -194,8 +194,11 @@ impl Column {
         if customizable && !button && held.is_none() {
             end.push(self.customize_line(thin, cx).into_any_element());
         }
-        // Une autre page s'ouvre : sa ligne vient à l'écran, une fois ; ensuite, la main fait ce qu'elle veut.
-        if self.revealed != lit {
+        // Une autre page s'ouvre, la place change : sa ligne vient à l'écran, une fois ; ensuite, la main fait
+        // ce qu'elle veut.
+        let (room, resized) = self.room.get();
+        self.room.set((room, false));
+        if resized || self.revealed != lit {
             if let Some(at) = lit_at {
                 self.scroll.scroll_to_item(at);
             }
@@ -233,11 +236,16 @@ impl Column {
 
     /// Ce que la tête et le pied prennent de la fenêtre, relevé à la mise en place : le repli en dépend.
     fn measure(&self, tall: f32, cx: &mut Context<Self>) -> gpui::Canvas<()> {
-        let (around, me) = (self.around.clone(), cx.weak_entity());
+        let (around, room, me) = (self.around.clone(), self.room.clone(), cx.weak_entity());
         canvas(
             move |bounds, _, cx| {
-                let now = tall - f32::from(bounds.size.height);
-                if (around.replace(now) - now).abs() > 0.5 {
+                let height = f32::from(bounds.size.height);
+                let now = tall - height;
+                let resized = (room.get().0 - height).abs() > 0.5;
+                if resized {
+                    room.set((height, true));
+                }
+                if (around.replace(now) - now).abs() > 0.5 || resized {
                     cx.defer(move |cx| {
                         let _ = me.update(cx, |_, cx| cx.notify());
                     });

@@ -59,6 +59,8 @@ pub struct Column {
     scroll: gpui::ScrollHandle,
     /// Ce que sa tête et son pied prennent de la fenêtre (`lists.rs` le relève).
     around: Rc<Cell<f32>>,
+    /// La hauteur de ce milieu, et vient-elle de changer ?
+    room: Rc<Cell<(f32, bool)>>,
     /// L'entrée allumée que la liste a déjà amenée à l'écran (`lists.rs`).
     revealed: Option<String>,
     /// Ce que porte la plaque, en vue à part (`body.rs`).
@@ -115,6 +117,7 @@ impl Column {
             focus: NavFocus::new(cx),
             scroll: gpui::ScrollHandle::new(),
             around: Rc::new(Cell::new(386.0)),
+            room: Rc::default(),
             revealed: None,
             body: body::Body::of(&cx.entity(), cx),
             _watching: watching,

@@ -75,7 +75,12 @@ fn paint(bounds: Bounds<Pixels>, window: &mut Window, cx: &App) {
     } else {
         ambient::ink_of_page()
     };
-    // Rang par rang : le fond change aussi de haut en bas (le passage d'une scène à la page claire).
+    // Sous une scène qui finit, le fond change aussi de haut en bas (le passage à la page claire) : des rangs fins.
+    let ends = |y: f32| {
+        let share = (y / whole.height + place.0) * place.1;
+        place.2 > 0.0 && (0.9..1.1 + place.2).contains(&share)
+    };
+    let fine = ends(0.0) || ends(FULL);
     let mut row = |from: f32, to: f32| {
         let y = (f32::from(bounds.top()) + (from + to) / 2.0) / whole.height;
         let share = (y + place.0) * place.1;
@@ -97,7 +102,7 @@ fn paint(bounds: Bounds<Pixels>, window: &mut Window, cx: &App) {
     };
     let mut y = 0.0;
     while y < f32::from(page::TOP) {
-        let next = y + if y < FULL { WHOLE_ROW } else { ROW };
+        let next = y + if y < FULL && !fine { WHOLE_ROW } else { ROW };
         row(y, next);
         y = next;
     }
