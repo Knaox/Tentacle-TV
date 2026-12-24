@@ -42,7 +42,7 @@ function harvestLibraryLabels(library: LibraryIndex, labels: Record<string, stri
 }
 
 /** Libellés des facettes à IDs TMDB (« director:5655 » → nom). */
-function harvestLabels(meta: TitleMeta, labels: Record<string, string>): void {
+export function harvestLabels(meta: TitleMeta, labels: Record<string, string>): void {
   for (const g of meta.genres) labels[`genre:${g.id}`] = g.name;
   for (const k of meta.keywords) labels[`kw:${k.id}`] = k.name;
   for (const d of meta.directors) if (d.name) labels[`director:${d.id}`] = d.name;

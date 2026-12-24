@@ -245,6 +245,14 @@ les plateformes — les clients gardent l'ordre servi. Les rangées globales
 font de même (`gateGlobalRow`), sauf « Les mieux notés de la bibliothèque »,
 rangée par ses notes. Invariant tenu par `rowOrder.test.ts`.
 
+**Une liste donnée se note aussi** (`POST /api/reco/titles`, `titleMatches.ts`, capacité `reco.titles`) :
+Ma liste se trie par recommandation. Ses titres sont justement ÉCARTÉS du pool (déjà choisis) : la même
+stratégie les note, avec l'étalonnage que le pool a gardé (`scales`), et chacun reçoit la correspondance du rang
+qu'il y prendrait (`matchAgainst`). Un titre encore au pool garde la note de la page. Cinq cents références au plus
+(identifiant Jellyfin ou clé TMDB) ; les fiches viennent du cache, douze au plus de TMDB, le reste du crawler :
+`match: null` jusque-là. Les titres que le compte ne peut pas voir sont absents. Rien ne s'écrit : ni pool, ni page,
+ni mémoire de l'affiché.
+
 ## 6. Les rangées
 
 - **Pour vous**, **Dans votre bibliothèque**, **Animés pour vous** (part

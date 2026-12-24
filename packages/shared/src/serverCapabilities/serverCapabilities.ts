@@ -211,6 +211,9 @@ export const SERVER_CAPABILITIES = {
    *  garde, le dit à qui rejoint — selon ses droits — et le nomme dans les invitations, sans rien lancer.
    *  Sans elle, rien n'est envoyé : l'autre ne voit que le titre choisi à la création du groupe. */
   "watchTogether.program": "1.60.0",
+  /** NOTER une liste donnée pour ce compte (`POST /api/reco/titles`) : Ma liste se trie par recommandation, sur
+   *  l'échelle de « Pour vous ». Sans elle, ce tri n'est pas proposé. */
+  "reco.titles": "1.60.0",
   /** « Qui regarde ? » sur le MOBILE (téléphone, tablette) : la plateforme `mobile` des routes
    *  `/api/family/picker/*` (`FAMILY_PICKER_PLATFORMS`) — profils de la famille, session de
    *  profil de l'appareil, PIN vérifié par le serveur, comme le bureau. Sans elle, le mobile

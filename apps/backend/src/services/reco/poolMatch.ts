@@ -37,12 +37,36 @@ export function matchCeilingOf(signalCount: number): number {
  * au plafond du profil (cf. matchCeilingOf).
  */
 export function assignMatches(ranked: PoolEntry[], signalCount = Infinity): void {
-  const span = Math.max(1, ranked.length - 1);
-  const squeeze = (matchCeilingOf(signalCount) - MATCH_TAIL) / (MATCH_TOP - MATCH_TAIL);
   ranked.forEach((entry, i) => {
-    const rank = MATCH_TOP - ((MATCH_TOP - MATCH_TAIL) * i) / span;
-    const kin = Math.min(1, (entry.breakdown.relevance ?? 0) / MATCH_FULL_RELEVANCE);
-    const raw = Math.min(rank, MATCH_CEILING_FLOOR + (MATCH_TOP - MATCH_CEILING_FLOOR) * kin);
-    entry.match = Math.round(MATCH_TAIL + (raw - MATCH_TAIL) * squeeze);
+    entry.match = matchAt(i, ranked.length, entry.breakdown.relevance ?? 0, signalCount);
   });
+}
+
+/** Pur : la correspondance d'un titre au rang `rank` (0 = tête) d'un classement de `count` titres. */
+function matchAt(rank: number, count: number, relevance: number, signalCount: number): number {
+  const span = Math.max(1, count - 1);
+  const squeeze = (matchCeilingOf(signalCount) - MATCH_TAIL) / (MATCH_TOP - MATCH_TAIL);
+  const ranked = MATCH_TOP - ((MATCH_TOP - MATCH_TAIL) * Math.min(rank, span)) / span;
+  const kin = Math.min(1, relevance / MATCH_FULL_RELEVANCE);
+  const raw = Math.min(ranked, MATCH_CEILING_FLOOR + (MATCH_TOP - MATCH_CEILING_FLOOR) * kin);
+  return Math.round(MATCH_TAIL + (raw - MATCH_TAIL) * squeeze);
+}
+
+/**
+ * Pur : la correspondance qu'aurait un titre noté HORS du pool (Ma liste en est écartée) s'il y prenait
+ * sa place — `totals`, les scores du pool, du plus fort au plus faible.
+ */
+export function matchAgainst(
+  totals: readonly number[],
+  scored: { total: number; relevance?: number },
+  signalCount = Infinity
+): number {
+  let low = 0;
+  let high = totals.length;
+  while (low < high) {
+    const mid = (low + high) >> 1;
+    if (totals[mid] > scored.total) low = mid + 1;
+    else high = mid;
+  }
+  return matchAt(low, totals.length, scored.relevance ?? 0, signalCount);
 }

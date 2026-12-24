@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PoolEntry } from "./generationJob";
-import { MATCH_CONFIDENCE_FLOOR, MATCH_TAIL, MATCH_TOP, assignMatches, matchCeilingOf } from "./poolMatch";
+import { MATCH_CONFIDENCE_FLOOR, MATCH_TAIL, MATCH_TOP, assignMatches, matchAgainst, matchCeilingOf } from "./poolMatch";
 
 const entry = (key: string, relevance: number): PoolEntry => ({
   candidate: { key, mediaType: "movie", tmdbId: 1, title: key, year: 2020, facets: [], voteAverage: 7, voteCount: 500, popularity: 1, source: "library" },
@@ -31,5 +31,22 @@ describe("correspondance bornée par la confiance du profil", () => {
     const full = ranked();
     assignMatches(full);
     expect(full[0].match).toBe(MATCH_TOP);
+  });
+});
+
+describe("un titre noté hors du pool", () => {
+  it("prend exactement la correspondance qu'il aurait eue à sa place", () => {
+    const pool = ranked();
+    pool.forEach((e, i) => (e.breakdown.total = 1 - i / 100));
+    assignMatches(pool, 12);
+    const totals = pool.map((e) => e.breakdown.total);
+    for (const e of pool) expect(matchAgainst(totals, e.breakdown, 12)).toBe(e.match);
+  });
+
+  it("mieux que la tête : la tête ; pire que la queue : la queue ; loin des goûts : plafonné", () => {
+    const totals = [3, 2, 1];
+    expect(matchAgainst(totals, { total: 9, relevance: 1 })).toBe(MATCH_TOP);
+    expect(matchAgainst(totals, { total: -9, relevance: 1 })).toBe(MATCH_TAIL);
+    expect(matchAgainst(totals, { total: 9, relevance: 0 })).toBe(60);
   });
 });
