@@ -1,4 +1,5 @@
-//! Panneau fermé : le ROND de 52 (le visage de qui a écrit et le compte des non-lus, immobile). Toujours : la PILE des bulles à
+//! Panneau fermé : le ROND (le visage de qui a écrit et le compte des non-lus, immobile). D'office il se range dans la
+//! marge droite de la page, à sa taille : aucun bouton n'y passe ; traîné ailleurs, il a ses 52. Toujours : la PILE des bulles à
 //! l'écran — messages (les miens compris), GIF animés, rafales d'emojis (`wt/bubbles/`, demande 2 du
 //! 05/12) —, posée d'après la place du chat. Elle remplace les aperçus (`MessageToastLayer`) et les voies
 //! de réactions (`ReactionLayer`) d'avant.
@@ -6,35 +7,42 @@ use gpui::{
     AnyElement, App, Context, Div, InteractiveElement, ParentElement, Styled, Window, div, prelude::FluentBuilder, px,
 };
 use tentacle_client::ChatView;
-use tentacle_gpui_kit::{Icon, icon, playback, theme};
+use tentacle_gpui_kit::components::Titled as _;
+use tentacle_gpui_kit::{Icon, icon, playback, t, theme};
 
 use super::{Chat, ChatHandle, Skin};
 use crate::wt::bubbles::{self, ChatSpot, Ink};
 use crate::wt::{face_of, rows::portrait};
 
 /// Le rond : rien de neuf, le signe de la discussion ; un message attend, le visage de qui l'a écrit et le compte.
-pub(super) fn bubble(view: &ChatView, skin: &Skin, cx: &mut Context<Chat>) -> Div {
+pub(super) fn bubble(view: &ChatView, skin: &Skin, side: f32, cx: &mut Context<Chat>) -> Div {
     let waits = view.unread > 0;
     let from = view.rows.iter().rev().find(|row| !row.is_self && !row.is_admin);
     let face = from.filter(|_| waits).map(|row| {
         let face = face_of(&row.message.user_id, &row.message.username, cx);
-        portrait(&face, 44.0, None)
+        portrait(&face, side - 8.0, None)
     });
+    // Rangée, elle est petite : son compte aussi, sans cacher le visage.
+    let badge = if side < 40.0 {
+        (16.0, 4.0, 10.5)
+    } else {
+        (21.0, 6.0, 12.0)
+    };
     let count = waits.then(|| {
         div()
             .absolute()
-            .top(px(-2.0))
-            .right(px(-2.0))
-            .min_w(px(21.0))
-            .h(px(21.0))
-            .px(px(6.0))
+            .top(px(-3.0))
+            .right(px(-3.0))
+            .min_w(px(badge.0))
+            .h(px(badge.0))
+            .px(px(badge.1))
             .flex()
             .items_center()
             .justify_center()
             .rounded(theme::RADIUS_PILL)
             .bg(skin.mine_fill())
-            .text_size(px(12.0))
-            .line_height(px(16.0))
+            .text_size(px(badge.2))
+            .line_height(px(badge.2 + 3.0))
             .font_weight(theme::WEIGHT_650)
             .text_color(skin.mine_ink())
             .child(if view.unread > 99 {
@@ -47,7 +55,8 @@ pub(super) fn bubble(view: &ChatView, skin: &Skin, cx: &mut Context<Chat>) -> Di
         div()
             .id("wt-chat-bubble")
             .relative()
-            .size(px(52.0))
+            .size(px(side))
+            .title(t!("watchTogether:chatTitle"))
             .flex()
             .items_center()
             .justify_center()
@@ -58,7 +67,11 @@ pub(super) fn bubble(view: &ChatView, skin: &Skin, cx: &mut Context<Chat>) -> Di
             .children(tentacle_gpui_kit::bench::probe("wt-chat-bubble"))
             .map(|bubble| match face {
                 Some(face) => bubble.child(face),
-                None => bubble.child(icon(Icon::ChatCircleText, px(22.0), skin.fg)),
+                None => bubble.child(icon(
+                    Icon::ChatCircleText,
+                    px(if side < 40.0 { 18.0 } else { 22.0 }),
+                    skin.fg,
+                )),
             })
             .children(count)
             .on_mouse_down(

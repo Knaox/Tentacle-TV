@@ -4,9 +4,10 @@ use gpui::{
     Window, div, prelude::*, px,
 };
 use tentacle_client::{WatchTogetherIntent, WtRoomState, WtSessionView};
+use tentacle_gpui_kit::components::TitleSize;
 use tentacle_gpui_kit::{bench, page, t, theme};
 
-use super::super::hall::{Inks, Screen, hall, plan, seat};
+use super::super::hall::{Inks, Screen, hall, plan, plan_for_acts, seat};
 use super::super::{invite_sheet, rows};
 use super::who::{Place, places};
 use super::{HallPage, guests};
@@ -19,6 +20,21 @@ pub(super) const ABOVE: f32 = 70.0 + 26.0;
 /// La hauteur du titre, de ses deux lignes et de ses gestes ; avec les idées à la place, un peu plus.
 pub(super) const ABOUT: f32 = 262.0;
 pub(super) const ASKING: f32 = 316.0;
+/// La discussion à côté du titre a au moins ça ; dessous, elle a sa hauteur à elle.
+const TALK: f32 = 340.0;
+const TALK_BELOW: f32 = 340.0;
+
+/// Ce qu'une fenêtre haute de `tall` donne au titre choisi : ses lignes, et ce qu'on en dit SOUS les gestes. PUR.
+pub(super) fn terse(tall: Pixels) -> (usize, bool) {
+    (if tall < px(980.0) { 1 } else { 2 }, tall < px(720.0))
+}
+
+/// Du haut du titre choisi au pied de « Lancer pour tous », l'air dessous compris ; `line` : une ligne de titre.
+fn acts(tall: Pixels, line: f32) -> f32 {
+    let (lines, low) = terse(tall);
+    let (facts, said, button, air) = (33.0, if low { 0.0 } else { 56.0 }, 18.0 + 52.0, 24.0);
+    line * lines as f32 + facts + said + button + air
+}
 
 /// Un paragraphe sous un titre.
 pub(super) fn lead(said: String) -> Div {
@@ -72,8 +88,8 @@ impl HallPage {
         &self,
         view: &WtSessionView,
         room: &WtRoomState,
-        wide: Pixels,
-        tall: Pixels,
+        (wide, tall): (Pixels, Pixels),
+        line: f32,
         cx: &mut Context<Self>,
     ) -> Div {
         let inks = Inks::now();
@@ -81,8 +97,15 @@ impl HallPage {
         let alone = room.members.len() == 1;
         let guests = self.guests(view, guests::MOST.saturating_sub(people.len() - 1));
         let seats = people.len() + guests.len() + usize::from(view.may_invite);
-        let below = if self.program_id.is_some() { ABOUT } else { ASKING };
-        let plan = plan(seats, f32::from(wide), f32::from(tall) - ABOVE - below);
+        let beside = wide >= px(SIDE_BY_SIDE);
+        let place = |below: f32| f32::from(tall) - ABOVE - below;
+        let plan = if self.program_id.is_some() {
+            // « Lancer pour tous » se voit d'emblée, et la discussion a de quoi se lire.
+            let talk = if beside && self.talk.is_some() { TALK } else { 0.0 };
+            plan_for_acts(seats, f32::from(wide), place(acts(tall, line).max(talk)))
+        } else {
+            plan(seats, f32::from(wide), place(ASKING))
+        };
         let hall = hall(self.screen(), seats, wide, plan, &inks, |rank, width| {
             match people.get(rank) {
                 Some(place) => self.seat_of(place.clone(), width, &inks),
@@ -100,7 +123,6 @@ impl HallPage {
                 }
             }
         });
-        let beside = wide >= px(SIDE_BY_SIDE);
         let row = div().mt(px(26.0)).flex().gap(px(44.0));
         let part = |part: Div, grow: f32| {
             let mut part = part.min_w_0();
@@ -111,8 +133,8 @@ impl HallPage {
         let talk: AnyElement = match &self.talk {
             Some(talk) => {
                 // Le fil prend ce qui reste sous la salle : sa saisie se voit sans défiler.
-                let left = f32::from(tall) - ABOVE - plan.height - if beside { 0.0 } else { below };
-                talk.update(cx, |talk, cx| talk.fit(left - 22.0, cx));
+                let room = if beside { place(plan.height) - 22.0 } else { TALK_BELOW };
+                talk.update(cx, |talk, cx| talk.fit(room, cx));
                 talk.clone().into_any_element()
             }
             None => super::super::rows_note(t!("watchTogether:direct.noChatHint")).into_any_element(),
@@ -121,7 +143,7 @@ impl HallPage {
             view,
             room,
             alone,
-            if beside { (wide - px(44.0)) * 0.6 } else { wide },
+            (if beside { (wide - px(44.0)) * 0.6 } else { wide }, tall),
             cx,
         );
         div().child(hall).child(if beside {
@@ -138,6 +160,7 @@ impl Render for HallPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let tall = page::height(window);
         let wide = page::width(window) - page::PAD_LEFT - page::PAD_RIGHT;
+        let line = f32::from(theme::title(TitleSize::D1, window).line_height);
         let view = self.seat.read(cx).view.clone();
         // Le titre au programme, sinon l'idée à l'écran : la salle prend ses couleurs.
         let shown = match &self.program_id {
@@ -153,7 +176,7 @@ impl Render for HallPage {
         let content = match &view {
             Some(view) => {
                 let body = match &view.room {
-                    Some(room) => self.open_room(view, room, wide, tall, cx),
+                    Some(room) => self.open_room(view, room, (wide, tall), line, cx),
                     None => self.closed(view, wide, tall, cx),
                 };
                 div().children(self.invites(view, cx)).child(body)

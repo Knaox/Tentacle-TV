@@ -11,7 +11,7 @@ use super::super::hall::{self, Screen};
 use super::super::{affinity, choice};
 use super::HallPage;
 use super::ideas::{Idea, Why};
-use super::view::lead;
+use super::view::{lead, terse};
 
 /// Ce que l'écran dit d'une idée : d'où elle vient, son titre (ou son logo), l'épisode.
 fn said(idea: &Idea) -> Div {
@@ -91,11 +91,11 @@ impl HallPage {
         view: &WtSessionView,
         room: &WtRoomState,
         alone: bool,
-        wide: Pixels,
+        (wide, tall): (Pixels, Pixels),
         cx: &mut Context<Self>,
     ) -> Div {
         match choice::shown(view) {
-            Some(_) => self.programme(view, room, alone, wide, cx),
+            Some(_) => self.programme(view, room, alone, (wide, terse(tall)), cx),
             None => self.asks(alone, view.waiting_hidden, wide, cx),
         }
     }
@@ -136,13 +136,13 @@ impl HallPage {
             .children(affinity::hall_entry(cx))
     }
 
-    /// Le titre au programme et les gestes de la salle.
+    /// Le titre au programme et les gestes de la salle ; dans une fenêtre basse, ils passent avant ce qu'on en dit.
     fn programme(
         &self,
         view: &WtSessionView,
         room: &WtRoomState,
         alone: bool,
-        wide: Pixels,
+        (wide, (lines, low)): (Pixels, (usize, bool)),
         cx: &mut Context<Self>,
     ) -> Div {
         let program = self.program.get();
@@ -193,7 +193,7 @@ impl HallPage {
             )
             .child(Self::elsewhere(t!("watchTogether:hallChange")))
             .child(self.leave(cx));
-        let heading = title(name.clone(), TitleSize::D1).max_width(wide).lines(2);
+        let heading = title(name.clone(), TitleSize::D1).max_width(wide).lines(lines);
         div()
             .child(
                 film_title(
@@ -203,11 +203,13 @@ impl HallPage {
                     heading,
                 )
                 .like(TitleSize::D1)
+                .lines(lines)
                 .room(wide),
             )
             .children(line)
-            .child(lead(said))
+            .children((!low).then(|| lead(said.clone())))
             .child(acts)
+            .children(low.then(|| lead(said).mt(px(14.0))))
             .children(affinity::hall_entry(cx))
     }
 }

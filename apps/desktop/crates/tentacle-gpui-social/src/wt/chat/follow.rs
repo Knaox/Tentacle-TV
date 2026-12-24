@@ -51,6 +51,7 @@ impl Chat {
     pub(super) fn thread_opens(&mut self) {
         self.follow = Follow::default();
         self.known.clear();
+        self.edge.borrow_mut().clear();
     }
 
     pub(super) fn thread_wheeled(&mut self, cx: &mut Context<Self>) {

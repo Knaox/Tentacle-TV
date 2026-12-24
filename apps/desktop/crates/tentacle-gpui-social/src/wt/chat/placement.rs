@@ -21,6 +21,11 @@ const MAX_W: f32 = 560.0;
 const MIN_H: f32 = 300.0;
 const MAX_H: f32 = 760.0;
 
+/// La bulle : dans la marge de la page (`page::PAD_RIGHT`, la barre de défilement au bord), puis traînée ailleurs.
+const DOCKED: f32 = 34.0;
+const FREE: f32 = 52.0;
+const DOCK_RIGHT: f32 = 8.0 + (40.0 - DOCKED) / 2.0;
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum GrabKind {
     Move,
@@ -55,6 +60,27 @@ impl Default for Placement {
     }
 }
 
+impl Placement {
+    /// La bulle est-elle rangée au bord ? D'office, et de nouveau quand on l'y ramène ; sa hauteur est celle qu'on veut.
+    fn docked(&self) -> bool {
+        self.offset.x >= px(0.0)
+    }
+
+    /// Son côté.
+    pub fn side(&self) -> f32 {
+        if self.docked() { DOCKED } else { FREE }
+    }
+
+    /// Le bord droit de la bulle, ou du panneau ouvert.
+    pub fn right(&self, open: bool) -> Pixels {
+        if !open && self.docked() {
+            px(DOCK_RIGHT)
+        } else {
+            px(super::RIGHT) - self.offset.x
+        }
+    }
+}
+
 fn clamp_size(wanted: Size<Pixels>, window: Size<Pixels>) -> Size<Pixels> {
     let max_w = px(MAX_W).min(window.width - px(40.0)).max(px(MIN_W));
     // Le bas du lecteur dessous, son en-tête (et les visages du groupe) dessus : le panneau ne passe pas sous eux.
@@ -75,7 +101,15 @@ impl Chat {
                 f64::from(f32::from(event.position.y)),
             ),
             opens,
-            offset: self.place.offset,
+            // La bulle rangée part de sous la main, à sa pleine taille.
+            offset: if opens && self.place.docked() {
+                point(
+                    px(super::RIGHT + FREE / 2.0 - DOCK_RIGHT - DOCKED / 2.0),
+                    self.place.offset.y,
+                )
+            } else {
+                self.place.offset
+            },
             size: self.place.size,
         });
         cx.stop_propagation();
@@ -160,5 +194,24 @@ impl Chat {
                 MouseButton::Left,
                 cx.listener(|chat, event: &MouseDownEvent, _, cx| chat.grab(GrabKind::Resize, false, event, cx)),
             )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_bubble_stays_in_the_margin_until_one_pulls_it_out() {
+        let mut place = Placement::default();
+        let margin = f32::from(tentacle_gpui_kit::page::PAD_RIGHT) + tentacle_gpui_kit::page::SCROLLBAR_WIDTH;
+        let left = f32::from(place.right(false)) + place.side();
+        assert!(left < margin, "rien de la page n'est dessous");
+        assert_eq!(f32::from(place.right(true)), super::super::RIGHT);
+        place.offset = point(px(-200.0), px(40.0));
+        assert_eq!((place.side(), f32::from(place.right(false))), (FREE, 228.0));
+        // Ramenée au bord, elle s'y range, à la hauteur où on la laisse.
+        place.offset.x = px(12.0);
+        assert_eq!(place.side(), DOCKED);
     }
 }

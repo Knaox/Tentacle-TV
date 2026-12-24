@@ -9,6 +9,7 @@
 mod admin_note;
 mod composer;
 mod demo;
+mod edge;
 mod emoji_data;
 mod entries;
 pub(in crate::wt) mod floating;
@@ -63,6 +64,8 @@ pub struct Chat {
     /// Ce que le fil a déjà montré depuis qu'il est ouvert, et ce qui y est monté sous les yeux.
     known: BTreeSet<String>,
     risen: BTreeSet<String>,
+    /// Ce qu'on voit de chaque ligne au bord du fil (`edge.rs`).
+    edge: edge::Seen,
     /// Le GIF sous le pointeur : il joue.
     gif_under: Option<u64>,
     /// Sa place : déplacée, redimensionnée (`placement.rs`).
@@ -96,6 +99,7 @@ pub fn init(cx: &mut App) {
         moments: moments::Moments::default(),
         known: BTreeSet::new(),
         risen: BTreeSet::new(),
+        edge: edge::Seen::default(),
         gif_under: None,
         place: placement::Placement::default(),
         room: PANEL_W,
@@ -264,7 +268,7 @@ impl Render for Chat {
             let picker = self.picker(&skin, window, cx);
             self.panel(&view, &skin, &draft, picker, window, cx).into_any_element()
         } else {
-            floating::bubble(&view, &skin, cx).into_any_element()
+            floating::bubble(&view, &skin, self.place.side(), cx).into_any_element()
         };
         div()
             .absolute()
@@ -275,7 +279,7 @@ impl Render for Chat {
                 hold::watched(div().floats())
                     .absolute()
                     .bottom(px(BOTTOM) - self.place.offset.y)
-                    .right(px(RIGHT) - self.place.offset.x)
+                    .right(self.place.right(view.open))
                     .flex()
                     .flex_col()
                     .items_end()

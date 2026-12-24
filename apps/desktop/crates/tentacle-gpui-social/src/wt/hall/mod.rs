@@ -11,7 +11,7 @@ use tentacle_gpui_kit::theme::{self, live, oklch::oklch};
 
 use screen::screen;
 pub use screen::{Idea, Screen};
-use seating::GAP;
+use seating::{GAP, SEAT};
 
 /// La marge de la salle autour de son écran.
 const PAD: f32 = 34.0;
@@ -57,10 +57,17 @@ impl Inks {
     }
 }
 
-/// Ce qu'une salle occupe : son écran, et sa hauteur en tout.
+/// L'écran d'une salle qui laisse la place aux gestes : confortable, et le moins qu'il puisse être.
+const SCREEN_EASY: f32 = 420.0;
+const SCREEN_LEAST: f32 = 240.0;
+/// Les fauteuils y cèdent avec lui, par crans.
+const SEATS: [f32; 3] = [SEAT, 108.0, 88.0];
+
+/// Ce qu'une salle occupe : son écran, la largeur d'un fauteuil au plus, et sa hauteur en tout.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Plan {
     pub screen: f32,
+    pub seat: f32,
     pub height: f32,
 }
 
@@ -68,15 +75,7 @@ pub struct Plan {
 /// rapetisse un peu pour laisser voir le titre et ses gestes, jamais au point de ne plus être l'écran. PUR.
 pub fn plan(seats: usize, room: f32, tall: f32) -> Plan {
     let inner = room - PAD * 2.0;
-    let rows = seating::rows(seats, inner);
-    let last = rows.len().saturating_sub(1);
-    let below: f32 = rows
-        .iter()
-        .enumerate()
-        .map(|(rank, row)| seat::height(row.seat) - if rank < last { ROW_OVERLAP } else { 0.0 })
-        .sum::<f32>()
-        + PAD
-        - 6.0;
+    let below = under(seats, inner, SEAT);
     let widest = (inner * 0.76).min(SCREEN_MAX);
     // Il cède jusqu'à un quart de sa taille ; si ça ne suffit pas, la page défile de toute façon : il la garde.
     let fitted = (tall - below) * SCREEN_RATIO;
@@ -85,11 +84,44 @@ pub fn plan(seats: usize, room: f32, tall: f32) -> Plan {
     } else {
         fitted.min(widest)
     };
-    let screen = screen.max(280.0).min(inner).round();
+    of(screen.max(280.0).min(inner), SEAT, below)
+}
+
+fn of(screen: f32, seat: f32, below: f32) -> Plan {
+    let screen = screen.round();
     Plan {
         screen,
+        seat,
         height: (screen / SCREEN_RATIO).round() + below,
     }
+}
+
+/// Ce que prennent les rangées de fauteuils et la marge de la salle, sous l'écran. PUR.
+fn under(seats: usize, inner: f32, seat: f32) -> f32 {
+    let rows = seating::rows(seats, inner, seat);
+    let last = rows.len().saturating_sub(1);
+    let rows = rows
+        .iter()
+        .enumerate()
+        .map(|(rank, row)| seat::height(row.seat) - if rank < last { ROW_OVERLAP } else { 0.0 });
+    rows.sum::<f32>() + PAD - 6.0
+}
+
+/// Un titre est choisi : la salle TIENT dans `tall`, pour que « Lancer pour tous » se voie sans défiler. L'écran cède
+/// d'abord, puis les fauteuils ; une foule dans une très petite fenêtre garde un écran, et la page défile. PUR.
+pub fn plan_for_acts(seats: usize, room: f32, tall: f32) -> Plan {
+    let inner = room - PAD * 2.0;
+    let widest = (inner * 0.76).min(SCREEN_MAX);
+    let mut plan = of(SCREEN_LEAST, SEAT, 0.0);
+    for seat in SEATS {
+        let below = under(seats, inner, seat);
+        let fitted = ((tall - below) * SCREEN_RATIO).floor();
+        plan = of(fitted.min(widest).max(SCREEN_LEAST.min(inner)), seat, below);
+        if fitted >= SCREEN_EASY {
+            break;
+        }
+    }
+    plan
 }
 
 /// La largeur où se rangent les fauteuils, dans une page large de `room`.
@@ -109,7 +141,7 @@ pub fn hall(
 ) -> Div {
     let inner = seats_room(room);
     let mut next = 0;
-    let rows = seating::rows(seats, inner);
+    let rows = seating::rows(seats, inner, plan.seat);
     let last = rows.len().saturating_sub(1);
     let rows: Vec<Div> = rows
         .into_iter()
@@ -154,5 +186,20 @@ mod tests {
         assert!(fitted.screen < 800.0 && fitted.height <= 541.0, "{fitted:?}");
         // Une fenêtre basse : il garde sa taille, la page défile.
         assert_eq!(plan(5, 812.0, 100.0).screen, (744.0_f32 * 0.76).round());
+    }
+
+    #[test]
+    fn with_a_title_chosen_the_whole_hall_leaves_its_room_to_the_gestures() {
+        for (room, tall) in [(1132.0, 488.0), (1132.0, 533.0), (804.0, 321.0), (1900.0, 800.0)] {
+            let plan = plan_for_acts(3, room, tall);
+            assert!(
+                plan.height <= tall + 1.0 && plan.screen >= 300.0,
+                "{room} × {tall} : {plan:?}"
+            );
+        }
+        // Grand ouvert : l'écran et les fauteuils de la maquette. Une fenêtre basse : les deux cèdent.
+        assert_eq!(plan_for_acts(3, 1132.0, 900.0), plan(3, 1132.0, 900.0));
+        assert!(plan_for_acts(3, 804.0, 321.0).seat < SEAT);
+        assert_eq!(plan_for_acts(14, 804.0, 200.0).screen, SCREEN_LEAST);
     }
 }

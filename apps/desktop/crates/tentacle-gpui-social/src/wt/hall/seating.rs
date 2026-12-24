@@ -21,14 +21,15 @@ pub struct Row {
     pub seat: f32,
 }
 
-/// Les rangées de `seats` fauteuils dans `room` points de large.
-pub fn rows(seats: usize, room: f32) -> Vec<Row> {
+/// Les rangées de `seats` fauteuils dans `room` points de large, aucun plus large que `most` (`SEAT` d'office).
+pub fn rows(seats: usize, room: f32, most: f32) -> Vec<Row> {
     if seats == 0 {
         return Vec::new();
     }
-    let width = |per_row: usize| ((room - GAP * (per_row - 1) as f32) / per_row as f32).min(SEAT);
+    let width = |per_row: usize| ((room - GAP * (per_row - 1) as f32) / per_row as f32).min(most);
+    let least = SEAT_MIN.min(most * SEAT_MIN / SEAT);
     let count = (1..=ROWS_MAX)
-        .find(|count| width(seats.div_ceil(*count)) >= SEAT_MIN)
+        .find(|count| width(seats.div_ceil(*count)) >= least)
         .unwrap_or(ROWS_MAX);
     let front = width(seats.div_ceil(count)).max(48.0);
     // Les rangées du fond reçoivent le compte rond, celles de devant le reste : 12 → 6 et 6, 13 → 6 et 7.
@@ -47,7 +48,10 @@ mod tests {
     use super::*;
 
     fn shape(seats: usize, room: f32) -> Vec<(usize, f32)> {
-        rows(seats, room).into_iter().map(|row| (row.seats, row.seat)).collect()
+        rows(seats, room, SEAT)
+            .into_iter()
+            .map(|row| (row.seats, row.seat))
+            .collect()
     }
 
     #[test]
@@ -57,13 +61,16 @@ mod tests {
         // La même salle à 960 de large, colonne repliée puis dépliée.
         assert_eq!(shape(5, 744.0), [(5, 132.0)]);
         assert_eq!(shape(5, 584.0), [(5, 107.0)]);
-        assert!(rows(0, 1000.0).is_empty());
+        assert!(rows(0, 1000.0, SEAT).is_empty());
+        // Une fenêtre basse : les mêmes places, plus petites, sur la même rangée.
+        let small = rows(3, 736.0, 88.0);
+        assert_eq!((small.len(), small[0].seat), (1, 88.0));
     }
 
     #[test]
     fn twelve_people_and_an_empty_seat_fill_two_rows_the_front_one_larger() {
         assert_eq!(shape(13, 1072.0), [(6, 113.0), (7, 132.0)]);
-        let narrow = rows(13, 744.0);
+        let narrow = rows(13, 744.0, SEAT);
         assert_eq!(narrow.iter().map(|row| row.seats).sum::<usize>(), 13);
         assert_eq!(narrow.len(), 3);
     }
@@ -72,7 +79,7 @@ mod tests {
     fn nobody_is_lost_and_no_row_leaves_the_room() {
         for seats in 1..=80 {
             for room in [420.0, 744.0, 1072.0, 1800.0] {
-                let rows = rows(seats, room);
+                let rows = rows(seats, room, SEAT);
                 assert_eq!(rows.iter().map(|row| row.seats).sum::<usize>(), seats);
                 for row in &rows {
                     let wide = row.seats as f32 * row.seat + GAP * (row.seats - 1) as f32;

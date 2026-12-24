@@ -7,8 +7,8 @@ use tentacle_gpui_kit::page;
 
 use super::{Chat, ChatHandle, Skin};
 
-/// La hauteur du fil : ce qui reste sous la salle, entre trois messages et une douzaine.
-const HEIGHT: (f32, f32) = (150.0, 420.0);
+/// La hauteur du fil : tout ce qui reste sous la salle, de trois messages à une vingtaine.
+const HEIGHT: (f32, f32) = (150.0, 760.0);
 /// Ce que prennent la ligne d'état, les réactions et la saisie.
 const FOOT: f32 = 90.0;
 

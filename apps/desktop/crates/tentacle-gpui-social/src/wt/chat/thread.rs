@@ -105,7 +105,8 @@ impl Chat {
         }
         // Les lignes dans UNE boîte : GPUI mesure ce qui défile du haut du premier enfant, et la marge de la
         // première ligne manquerait au bas du fil.
-        let mut lines = div().flex().flex_col().pb(px(6.0));
+        // Peu de messages : ils sont en bas, près de la saisie.
+        let mut lines = div().min_h_full().flex().flex_col().justify_end().pb(px(6.0));
         for entry in &entries {
             let (key, name, body) = self.said(entry, view, room, skin, window, cx);
             let row = match &entry.said {
@@ -113,7 +114,7 @@ impl Chat {
                 _ => None,
             };
             if entry.timed {
-                lines = lines.child(row::hour(entry.at, skin));
+                lines = lines.child(self.whole(&format!("at-{key}"), row::hour(entry.at, skin), cx));
             }
             if row.is_some_and(|row| view.first_unread_id.as_deref() == Some(row.message.id.as_str())) {
                 lines = lines.child(row::unread_mark(t!("watchTogether:chatNewDivider"), skin));
@@ -126,12 +127,13 @@ impl Chat {
             };
             // Seul ce qui arrive SOUS LES YEUX monte : à l'ouverture, le fil est déjà là.
             let fresh = !opening && !self.known.contains(&key);
-            lines = lines.child(if fresh || self.risen.contains(&key) {
+            let line = if fresh || self.risen.contains(&key) {
                 self.risen.insert(key.clone());
                 arrives(line, &key)
             } else {
                 line.into_any_element()
-            });
+            };
+            lines = lines.child(self.whole(&key, line, cx));
             self.known.insert(key);
         }
         let list = div()
