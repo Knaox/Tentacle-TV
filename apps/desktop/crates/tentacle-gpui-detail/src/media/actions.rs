@@ -4,7 +4,6 @@
 use gpui::{AnyElement, Context, Div, div, prelude::*, px};
 use tentacle_client::{CardModel, FicheView, UserDataToggle};
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, IconButton};
-use tentacle_gpui_kit::motion::gesture::Gesture;
 use tentacle_gpui_kit::{Icon, arrival, i18n, route, t};
 
 use super::stage::Lines;
@@ -141,13 +140,7 @@ fn toggle(
     cx: &mut Context<MediaPage>,
 ) -> AnyElement {
     let title = i18n::tr(if active { remove } else { add });
-    let gesture = match toggle {
-        UserDataToggle::Favorite => Gesture::Heart,
-        UserDataToggle::Watchlist => Gesture::Bookmark,
-        UserDataToggle::Played => Gesture::Check,
-    };
     round(id, if active { on } else { off }, active, title)
-        .gesture(gesture)
         .on_click(cx.listener(move |page, _, _, cx| page.toggle(toggle, cx)))
         .into_any_element()
 }

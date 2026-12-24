@@ -1,18 +1,18 @@
 //! LES PETITS GESTES : le cœur éclate, le signet tombe à sa place, la coche se trace. Au clic qui ALLUME, jamais à
 //! une donnée qui arrive, et jamais quand on éteint : retirer n'est pas une fête, l'icône se vide et c'est tout.
 //!
-//! ```ignore
-//! IconButton::new("detail.favorite", glyph).on(favori).gesture(Gesture::Heart).on_click(…)
-//! ```
+//! Rien à demander : un bouton rond (`IconButton`), les ronds d'une carte, le font d'eux-mêmes quand leur icône
+//! est un cœur, un signet ou une coche.
 use std::cell::Cell;
 use std::f32::consts::TAU;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use gpui::{AnyElement, App, Div, Entity, Rgba, Task, Window, div, prelude::*, px};
+use gpui::{AnyElement, App, Div, ElementId, Entity, Rgba, Task, Window, div, prelude::*, px};
 
 use super::mover::{self, Go, Pose, mover};
 use super::spring::{BOUNCE, BURST, slowed};
+use crate::{Icon, icon};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Gesture {
@@ -22,6 +22,21 @@ pub enum Gesture {
     Bookmark,
     /// Elle se trace, de gauche à droite.
     Check,
+}
+
+impl Gesture {
+    /// Le geste de cette icône, et si elle est allumée (pleine) ; `None` : elle n'en a pas.
+    pub fn of(icon: Icon) -> Option<(Self, bool)> {
+        match icon {
+            Icon::Heart => Some((Self::Heart, false)),
+            Icon::HeartFill => Some((Self::Heart, true)),
+            Icon::BookmarkSimple => Some((Self::Bookmark, false)),
+            Icon::BookmarkSimpleFill => Some((Self::Bookmark, true)),
+            Icon::CheckCircle => Some((Self::Check, false)),
+            Icon::CheckCircleFill => Some((Self::Check, true)),
+            _ => None,
+        }
+    }
 }
 
 /// Un clic compte pour l'allumage qui le suit de si près.
@@ -37,21 +52,34 @@ struct Told {
     ends: Option<Task<()>>,
 }
 
-/// L'icône d'une bascule, et de quoi l'armer au clic.
-pub struct Played {
-    pub icon: AnyElement,
-    pub arm: Rc<dyn Fn()>,
+/// À appeler au clic, avant le geste lui-même : l'allumage qui suit se jouera.
+pub type Arm = Rc<dyn Fn()>;
+
+/// L'icône d'un bouton nommé `id`, de `side` points, à l'encre `ink` ; un cœur, un signet, une coche s'y animent, leurs
+/// éclats en `sparks`. À appeler au rendu du bouton.
+pub fn glyph(
+    id: impl Into<ElementId>,
+    shape: Icon,
+    side: f32,
+    (ink, sparks): (Rgba, Rgba),
+    window: &mut Window,
+    cx: &mut App,
+) -> (AnyElement, Arm) {
+    let drawn = icon(shape, px(side), ink).relative();
+    match Gesture::of(shape) {
+        Some((gesture, on)) => window.with_id(id, |window| played(gesture, on, drawn, (side, sparks), window, cx)),
+        None => (drawn.into_any_element(), Rc::new(|| {})),
+    }
 }
 
-/// `glyph` (de `side` points), l'icône de l'état `on` ; `ink` : la couleur de ses éclats. À appeler au rendu du bouton.
-pub fn played(
+fn played(
     gesture: Gesture,
     on: bool,
-    glyph: impl IntoElement,
+    drawn: impl IntoElement,
     (side, ink): (f32, Rgba),
     window: &mut Window,
     cx: &mut App,
-) -> Played {
+) -> (AnyElement, Arm) {
     let told: Entity<Told> = window.keep_entity("gesture", cx, Told::default);
     let key = mover::key(("gesture", told.entity_id()));
     let armed = told.read(cx).armed.clone();
@@ -75,15 +103,12 @@ pub fn played(
         told.update(cx, |told, _| (told.bursting, told.ends) = (true, Some(ends)));
     }
     let sparks = told.read(cx).bursting.then(|| burst(gesture, key, side, ink));
-    let icon = div()
+    let whole = div()
         .relative()
         .children(sparks)
-        .child(mover(key, div().child(glyph)))
+        .child(mover(key, div().child(drawn)))
         .into_any_element();
-    Played {
-        icon,
-        arm: Rc::new(move || armed.set(Some(Instant::now()))),
-    }
+    (whole, Rc::new(move || armed.set(Some(Instant::now()))))
 }
 
 /// L'anneau, et les éclats du cœur, posés au milieu de l'icône.

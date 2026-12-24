@@ -1,6 +1,6 @@
 //! Le BOUTON ROND (`.btn.r`) : une icône seule. Sans fond d'office ; `variant` lui donne celui d'un
 //! bouton simple, sur image, blanc ou gris sur vidéo. ALLUMÉ, son icône prend la couleur vive.
-//! Socle commun : `button.rs`.
+//! Un cœur, un signet, une coche s'animent au clic qui les allume (`motion::gesture`). Socle commun : `button.rs`.
 use gpui::{
     App, ClickEvent, ElementId, IntoElement, ParentElement, RenderOnce, SharedString, Styled, Window,
     prelude::FluentBuilder as _, px,
@@ -9,9 +9,9 @@ use gpui::{
 use super::button::{ButtonSize, ButtonVariant, Click, composed, keyboard, shell};
 use super::button_colors::dressed;
 use super::tooltip::Titled;
-use crate::motion::gesture::{Gesture, played};
+use crate::Icon;
+use crate::motion::gesture;
 use crate::theme;
-use crate::{Icon, icon};
 
 /// Un bouton rond ; `on` = l'état allumé.
 #[derive(IntoElement)]
@@ -24,8 +24,6 @@ pub struct IconButton {
     disabled: bool,
     /// La bulle du `title=` de la référence (H-6).
     title: Option<SharedString>,
-    /// Ce qui se joue au clic qui l'allume.
-    gesture: Option<Gesture>,
     on_click: Option<Click>,
 }
 
@@ -39,7 +37,6 @@ impl IconButton {
             on: false,
             disabled: false,
             title: None,
-            gesture: None,
             on_click: None,
         }
     }
@@ -71,12 +68,6 @@ impl IconButton {
         self
     }
 
-    /// Ce qui se joue au clic qui l'allume (`motion::gesture`).
-    pub fn gesture(mut self, gesture: Gesture) -> Self {
-        self.gesture = Some(gesture);
-        self
-    }
-
     pub fn on_click(mut self, handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static) -> Self {
         self.on_click = Some(Box::new(handler));
         self
@@ -97,20 +88,13 @@ impl RenderOnce for IconButton {
         let ink = if self.on && !keeps { p.accent } else { rest };
         let ink = if self.disabled { composed(ink, behind) } else { ink };
         let key = self.id.clone();
-        let glyph = icon(self.icon, px(m.icon), ink).relative();
-        let (glyph, on_click) = match self.gesture {
-            Some(gesture) => window.with_id(key.clone(), |window| {
-                let played = played(gesture, self.on, glyph, (m.icon, p.accent), window, cx);
-                let act = self.on_click.map(|act| -> Click {
-                    Box::new(move |event, window, cx| {
-                        (played.arm)();
-                        act(event, window, cx);
-                    })
-                });
-                (played.icon, act)
-            }),
-            None => (glyph.into_any_element(), self.on_click),
-        };
+        let (glyph, arm) = gesture::glyph(key.clone(), self.icon, m.icon, (ink, p.accent), window, cx);
+        let on_click = self.on_click.map(|act| -> Click {
+            Box::new(move |event, window, cx| {
+                arm();
+                act(event, window, cx);
+            })
+        });
         let button = shell(self.id, self.variant, m.height, self.disabled, behind, on_click)
             .w(px(m.height))
             .child(glyph)
