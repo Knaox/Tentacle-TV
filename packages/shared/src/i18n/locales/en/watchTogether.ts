@@ -80,6 +80,8 @@ export default {
   groupDissolved: "The group was dissolved",
   accessRevoked: "Watch Together is no longer allowed for your account: you left the group",
   memberCantPlay: "{{name}} can't play this media",
+  /** En direct, à plusieurs : Jellyfin refuse le titre au groupe sans dire à qui il manque. */
+  titleNotForAll: "This title didn't start for the group: one of you doesn't have access to it",
   memberArriving: "{{name}} is joining playback",
   memberArrivalCancelled: "{{name}} didn't join playback",
   memberLeftPlayback: "{{name}} left playback",

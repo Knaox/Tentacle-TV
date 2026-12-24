@@ -26,8 +26,14 @@ pub struct WtDirect {
     pub(super) sending: bool,
     /// La dernière salle dite aux clients : ce qu'un nouvel état change se juge contre elle.
     pub(super) said: Option<WtRoomState>,
-    /// Un lecteur de l'appareil regarde le titre du groupe (sa dernière présence dite).
-    pub(super) watching: bool,
+    /// Le titre que le lecteur de l'appareil regarde (sa dernière présence dite) ; rien : aucun lecteur.
+    pub(super) watched: Option<String>,
+    /// Le titre où la salle a mené l'appareil : l'ouvrir n'est pas le relancer pour tous (`launch`).
+    pub(super) led_to: Option<String>,
+    /// Le titre choisi en créant le groupe (« Regarder ensemble » d'une fiche), pas encore lancé.
+    pub(super) program: Option<String>,
+    /// Le dernier retour dans le groupe demandé après un refus (heure de l'appareil, ms).
+    pub(super) restored_at: f64,
 }
 
 /// Ce que le siège lit du canal en direct à l'instant d'un pas.
@@ -60,6 +66,16 @@ pub fn link(context: &CoreContext, now: f64) -> Option<DirectLink> {
 /// La salle telle que l'adaptateur la connaît ; rien hors d'un groupe.
 pub fn room(context: &CoreContext) -> Option<WtRoomState> {
     context.read_state(|direct: &WtDirect| direct.adapter.as_ref().and_then(SyncPlayAdapter::room))
+}
+
+/// Le titre au programme du groupe, tant que rien n'y est lancé.
+pub fn program(context: &CoreContext) -> Option<String> {
+    context.read_state(|direct: &WtDirect| direct.program.clone().filter(|_| direct.running))
+}
+
+/// Met un titre au programme du groupe que l'appareil vient de créer.
+pub fn set_program(context: &CoreContext, item_id: String) {
+    context.with_state(|direct: &mut WtDirect| direct.program = Some(item_id));
 }
 
 /// Le nom du groupe de l'appareil ; rien hors d'un groupe.

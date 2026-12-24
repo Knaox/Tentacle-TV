@@ -16,10 +16,27 @@ const RESUME_LEAD_MARGIN_MS: f64 = 100.0;
 const RESUME_LEAD_MIN_MS: f64 = 180.0;
 const RESUME_LEAD_MAX_MS: f64 = 900.0;
 
+/// La file du groupe devient ce titre.
+pub const SET_NEW_QUEUE: &str = "/SyncPlay/SetNewQueue";
+
 /// Au-delà, une commande reçue n'est plus tenue pour l'écho d'une demande (ms).
 const OWN_REQUEST_ECHO_MS: f64 = 3_000.0;
 
+/// « Ne m'attendez pas » (aucun lecteur ouvert ici), ou « attendez-moi ».
+fn ignore_wait(ignore: bool) -> SyncPlayCall {
+    SyncPlayCall::new("/SyncPlay/SetIgnoreWait", json!({ "IgnoreWait": ignore }))
+}
+
 impl SyncPlayAdapter {
+    /// Lancer un titre pour le groupe. « Attendez-moi » part d'ABORD : le lecteur d'avant vient de se
+    /// fermer (« ne m'attendez pas ») et ceux des autres se ferment à la réception ; sans personne à
+    /// attendre, Jellyfin lançait la lecture avant que quiconque ait chargé.
+    pub fn launch(&mut self, item_id: &str, start_position_ticks: f64) -> Vec<SyncPlayCall> {
+        self.expect_queue();
+        let queue = json!({ "PlayingQueue": [item_id], "PlayingItemPosition": 0, "StartPositionTicks": start_position_ticks as i64 });
+        vec![ignore_wait(false), SyncPlayCall::new(SET_NEW_QUEUE, queue)]
+    }
+
     /// Cette commande est-elle l'écho d'une de mes demandes ? (elle est alors soldée)
     pub(super) fn take_own_request(&mut self, kind: CommandKind, server_now_ms: f64) -> bool {
         self.own_requests
@@ -33,6 +50,35 @@ impl SyncPlayAdapter {
         }
     }
 
+    /// Une file va arriver de Jellyfin. D'ici là, les rapports de ce lecteur se taisent : ils porteraient
+    /// l'ANCIEN titre, et Jellyfin, qui les écarte, oublie au passage que le groupe devait reprendre —
+    /// tous restaient en pause sur la première image (banc du 24/12). La file arrivée, le moteur se dit
+    /// prêt de lui-même (barrière).
+    pub fn expect_queue(&mut self) {
+        self.queue_expected = true;
+    }
+
+    /// Jellyfin n'a pas répondu par une file : le titre est REFUSÉ au groupe (sans un mot de sa part).
+    /// Vrai une seule fois par lancement.
+    pub fn queue_refused(&mut self) -> bool {
+        std::mem::take(&mut self.queue_expected)
+    }
+
+    /// Les appels qui font RETROUVER son groupe à un appareil que Jellyfin en a sorti (sa socket est
+    /// tombée) ; `watching` : un lecteur est ouvert ici — sans quoi le groupe ne l'attend pas.
+    pub fn restore(&mut self, watching: bool) -> Vec<SyncPlayCall> {
+        let Some(group_id) = self.group_id.clone() else {
+            return Vec::new();
+        };
+        self.restoring = true;
+        self.queue_expected = true;
+        let mut calls = vec![SyncPlayCall::new("/SyncPlay/Join", json!({ "GroupId": group_id }))];
+        if !watching {
+            calls.push(ignore_wait(true));
+        }
+        calls
+    }
+
     /// Un message de séance du moteur → les appels SyncPlay qui le portent.
     /// Ce que SyncPlay ne sait pas dire (chat, refus partagés, décompte de
     /// saut…) ne donne rien. `server_now_ms` : l'heure du serveur estimée.
@@ -41,8 +87,8 @@ impl SyncPlayAdapter {
             return Vec::new();
         }
         let when = || format_utc_ms(server_now_ms);
-        let ignore_wait = |ignore: bool| SyncPlayCall::new("/SyncPlay/SetIgnoreWait", json!({ "IgnoreWait": ignore }));
         match message {
+            WtClientMessage::Buffering { .. } if self.queue_expected => Vec::new(),
             WtClientMessage::Buffering {
                 buffering,
                 position_ticks,
@@ -117,10 +163,7 @@ impl SyncPlayAdapter {
                 item_id,
                 start_position_ticks,
                 ..
-            } => vec![SyncPlayCall::new(
-                "/SyncPlay/SetNewQueue",
-                json!({ "PlayingQueue": [item_id], "PlayingItemPosition": 0, "StartPositionTicks": start_position_ticks.unwrap_or(0.0) as i64 }),
-            )],
+            } => self.launch(item_id, start_position_ticks.unwrap_or(0.0)),
             // Le « ping » de cet appareil : Jellyfin en tire le délai des reprises (deux
             // fois le plus grand). À la sortie d'une attente ce délai n'a pas de plancher :
             // mesuré au banc, il arrive sous le temps de démarrage d'un lecteur, qui part

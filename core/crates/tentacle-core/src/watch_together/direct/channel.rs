@@ -54,7 +54,8 @@ pub fn start(context: &CoreContext) -> Result<(), Refusal> {
         ));
         direct.clock = ClockSync::default();
         direct.said = None;
-        direct.watching = false;
+        (direct.watched, direct.led_to, direct.program) = (None, None, None);
+        direct.restored_at = f64::NEG_INFINITY;
         Some(direct.generation)
     });
     if let Some(generation) = generation {
@@ -113,6 +114,10 @@ async fn watch(context: CoreContext, generation: u64) {
             }
             backoff = INITIAL_BACKOFF_MS;
             context.with_state(|direct: &mut WtDirect| direct.socket = Some(socket.clone()));
+            // Une REouverture : Jellyfin a sorti l'appareil du groupe à la chute de sa socket, sans
+            // rien pouvoir lui en dire. Il y revient (hors d'un groupe : rien à porter), PUIS le
+            // moteur redit où en est son lecteur.
+            outbox::carry(&context, outbox::restore(&context));
             seat::channel_status(&context, true);
             serve(&context, generation, &socket).await;
             context.with_state(|direct: &mut WtDirect| direct.socket = None);
@@ -211,6 +216,9 @@ pub fn on_message(context: &CoreContext, socket: &Rc<dyn Socket>, text: &str) {
 fn say_room(context: &CoreContext, room: Option<super::super::model::WtRoomState>, cause: &str, own: bool) {
     let self_id = context.session.user_id().unwrap_or_default();
     let previous = context.with_state(|direct: &mut WtDirect| std::mem::replace(&mut direct.said, room.clone()));
+    if room.as_ref().is_some_and(|room| room.item_id.is_some()) {
+        context.with_state(|direct: &mut WtDirect| direct.program = None);
+    }
     let effects = room
         .as_ref()
         .map(|next| super::effects::direct_effects(previous.as_ref(), next, cause, own, &self_id));
@@ -218,6 +226,9 @@ fn say_room(context: &CoreContext, room: Option<super::super::model::WtRoomState
         .as_ref()
         .map(|effects| (effects.toasts.clone(), effects.follow.clone()))
         .unwrap_or_default();
+    if let Some(follow) = &follow {
+        super::launch::led_to(context, &follow.item_id);
+    }
     let event = WatchTogetherEvent::Room {
         room: room.map(Box::new),
         cause: cause.to_owned(),

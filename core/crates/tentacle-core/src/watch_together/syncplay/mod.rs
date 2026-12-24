@@ -46,5 +46,6 @@ pub mod time;
 mod wire;
 
 pub use adapter::{RoomChange, SyncPlayAdapter};
+pub use outgoing::SET_NEW_QUEUE;
 pub use time::{format_utc_ms, parse_utc_ms};
 pub use wire::{CommandKind, GroupState, GroupUpdate, SendCommand, SyncPlayCall, parse_utc_time_response};

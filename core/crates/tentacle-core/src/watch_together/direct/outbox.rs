@@ -6,24 +6,57 @@ use serde_json::Value;
 
 use super::super::constants::{WT_CLOCK_BURST_COUNT, WT_CLOCK_BURST_SPACING_MS, WT_CLOCK_SAMPLE_MS};
 use super::super::messages::WtClientMessage;
-use super::super::syncplay::parse_utc_time_response;
+use super::super::syncplay::{SET_NEW_QUEUE, SyncPlayCall, parse_utc_time_response};
+use super::launch;
 use super::state::{WtDirect, is_current};
 use crate::context::CoreContext;
-use crate::jellyfin::JellyfinRequest;
+use crate::jellyfin::{JellyfinError, JellyfinRequest};
+
+/// Deux retours dans le groupe après un refus ne se suivent pas de plus près (ms).
+const RESTORE_GAP_MS: f64 = 10_000.0;
 
 /// Un message du moteur : traduit, mis en file, porté.
 pub fn send(context: &CoreContext, message: &WtClientMessage) {
     let now = context.now_ms() as f64;
-    let start = context.with_state(|direct: &mut WtDirect| {
-        if let WtClientMessage::Presence { in_playback, .. } = message {
-            direct.watching = *in_playback;
-        }
+    let (calls, relaunched) = context.with_state(|direct: &mut WtDirect| {
+        let relaunched = match message {
+            WtClientMessage::Presence {
+                in_playback, item_id, ..
+            } => {
+                let watched = item_id.as_deref().filter(|_| *in_playback);
+                direct.watches(watched).then(|| watched.map(str::to_owned)).flatten()
+            }
+            _ => None,
+        };
         let server_now = direct.clock.server_now(now);
         let calls = direct
             .adapter
             .as_mut()
             .map(|adapter| adapter.translate(message, server_now))
             .unwrap_or_default();
+        (calls, relaunched)
+    });
+    carry(context, calls);
+    if let Some(item_id) = relaunched {
+        launch::relaunch(context, item_id);
+    }
+}
+
+/// Les appels qui font revenir l'appareil dans son groupe, s'il en a un (`SyncPlayAdapter::restore`).
+pub(super) fn restore(context: &CoreContext) -> Vec<SyncPlayCall> {
+    context.with_state(|direct: &mut WtDirect| {
+        let watching = direct.watched.is_some();
+        direct
+            .adapter
+            .as_mut()
+            .map(|adapter| adapter.restore(watching))
+            .unwrap_or_default()
+    })
+}
+
+/// Met ces appels en file, et la vide.
+pub(super) fn carry(context: &CoreContext, calls: Vec<SyncPlayCall>) {
+    let start = context.with_state(|direct: &mut WtDirect| {
         direct.calls.extend(calls);
         let start = !direct.sending && !direct.calls.is_empty();
         direct.sending |= start;
@@ -50,7 +83,34 @@ async fn drain(context: CoreContext) {
         if !call.body.is_null() {
             request = request.json(&call.body);
         }
-        let _ = jellyfin.execute(request).await;
+        let outcome = jellyfin.execute(request).await;
+        if outcome.is_err_and(|error| error == JellyfinError::Forbidden) {
+            come_back(&context, call);
+        } else if call.path == SET_NEW_QUEUE {
+            launch::check_answer(&context);
+        }
+    }
+}
+
+/// « Interdit » : Jellyfin ne compte plus l'appareil dans le groupe (sa socket est tombée, et n'a pas
+/// encore dit sa chute ici). Il y revient et redemande — une fois : un vrai refus ne tourne pas en rond.
+fn come_back(context: &CoreContext, call: SyncPlayCall) {
+    let now = context.now_ms() as f64;
+    let first = context.with_state(|direct: &mut WtDirect| {
+        let first = direct.running && now - direct.restored_at > RESTORE_GAP_MS;
+        if first {
+            direct.restored_at = now;
+        }
+        first
+    });
+    if first && !matches!(call.path, "/SyncPlay/Join" | "/SyncPlay/New" | "/SyncPlay/Leave") {
+        let mut calls = restore(context);
+        calls.push(call);
+        context.with_state(|direct: &mut WtDirect| {
+            for call in calls.into_iter().rev() {
+                direct.calls.push_front(call);
+            }
+        });
     }
 }
 
