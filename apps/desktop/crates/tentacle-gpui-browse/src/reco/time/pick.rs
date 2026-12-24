@@ -33,6 +33,25 @@ pub struct Pick {
     pub source: Source,
 }
 
+/// L'affiche : celle de la SÉRIE pour un épisode, dont l'image à lui est une vue en large. PUR.
+fn poster_of(card: &CardModel) -> Option<String> {
+    let url = card.poster_url.clone()?;
+    let (item, series) = (&card.item.id, card.item.series_id.as_ref());
+    match series.filter(|_| card.item.r#type == "Episode" && url.contains("/Images/Primary")) {
+        Some(series) => Some(untagged(&url.replace(item.as_str(), series))),
+        None => Some(url),
+    }
+}
+
+/// L'adresse sans l'empreinte de l'image d'un autre titre.
+fn untagged(url: &str) -> String {
+    let Some((path, query)) = url.split_once('?') else {
+        return url.to_owned();
+    };
+    let kept: Vec<&str> = query.split('&').filter(|part| !part.starts_with("tag=")).collect();
+    format!("{path}?{}", kept.join("&"))
+}
+
 /// Le titre d'une carte et son temps ; `None` : une série entière, un titre déjà vu, une durée inconnue.
 pub fn pick_of(card: &CardModel, source: Source) -> Option<Pick> {
     let item = &card.item;
@@ -59,7 +78,7 @@ pub fn pick_of(card: &CardModel, source: Source) -> Option<Pick> {
     Some(Pick {
         id: item.id.clone(),
         name,
-        poster: card.poster_url.clone(),
+        poster: poster_of(card),
         minutes,
         started: at.is_some(),
         source,
@@ -101,6 +120,12 @@ pub fn ends(now: i64, minutes: i64) -> (i64, i64) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_poster_of_a_series_does_not_carry_the_mark_of_the_episode() {
+        let url = untagged("http://x/Items/s/Images/Primary?maxHeight=450&tag=abc&quality=90");
+        assert_eq!(url, "http://x/Items/s/Images/Primary?maxHeight=450&quality=90");
+    }
 
     fn pick(id: &str, minutes: i64, source: Source) -> Pick {
         Pick {

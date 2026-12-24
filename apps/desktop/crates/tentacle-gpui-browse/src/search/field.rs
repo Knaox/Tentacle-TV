@@ -54,7 +54,10 @@ pub fn field(
                 .text_size(px(size))
                 .line_height(px((size * 1.12).round()))
                 .text_color(theme::palette().text_primary)
-                .child(ThemedInput::new(input).invite(theme::palette().text_quaternary)),
+                .child(ThemedInput::new(input).invite(gpui::Rgba {
+                    a: 0.4,
+                    ..theme::palette().text_quaternary
+                })),
         )
         .children(filled.then(|| {
             IconButton::new("search.clear", Icon::XBold)

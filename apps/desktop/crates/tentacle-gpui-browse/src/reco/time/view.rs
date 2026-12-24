@@ -43,7 +43,8 @@ fn duration(minutes: i64) -> String {
 /// `(colonnes, largeur d'une affiche)`. PUR.
 fn columns(width: f32) -> (usize, f32) {
     let count = (((width + GAP.0) / (NARROWEST + GAP.0)).floor() as usize).max(1);
-    (count, (width - GAP.0 * (count - 1) as f32) / count as f32)
+    // Un cheveu de moins : l'arrondi de la mise en page ne renvoie pas la dernière à la ligne.
+    (count, (width - GAP.0 * (count - 1) as f32) / count as f32 - 0.05)
 }
 
 impl TimeBudget {

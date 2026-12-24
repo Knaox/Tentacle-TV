@@ -16,8 +16,8 @@ use super::palette::rows::said;
 use crate::departure::Departure;
 use crate::titles::seasons::SeasonTarget;
 
-/// Les titres en lignes, à côté du premier.
-const ROWS: usize = 4;
+/// Les titres en lignes, à côté du premier : la colonne ne dépasse pas son panneau.
+const ROWS: usize = 3;
 /// Sous cette largeur utile, la colonne de droite passe dessous (`@media (max-width: 1100px)`).
 const TWO_COLUMNS_FROM: f32 = 780.0;
 /// Le panneau du premier résultat, en part de la ligne (`1.6fr 1fr`).
@@ -166,6 +166,11 @@ fn title_row(index: usize, card: &CardModel) -> AnyElement {
         .into_any_element()
 }
 
+/// La personne montrée à côté du premier résultat.
+fn beside_person(found: &SearchFound) -> Option<&PersonHit> {
+    found.people.first().filter(|_| !found.top_is_person)
+}
+
 /// Les titres montrés en lignes à côté du premier.
 fn rows_of(found: &SearchFound) -> Vec<&CardModel> {
     let top = found.top_card.as_ref().map(|card| card.item.id.as_str());
@@ -173,7 +178,11 @@ fn rows_of(found: &SearchFound) -> Vec<&CardModel> {
         .chain(&found.series)
         .chain(&found.collections)
         .filter(|card| Some(card.item.id.as_str()) != top)
-        .take(if found.top.is_some() { ROWS } else { 0 })
+        .take(match (&found.top, beside_person(found)) {
+            (None, _) => 0,
+            (Some(_), None) => ROWS,
+            (Some(_), Some(_)) => ROWS - 1,
+        })
         .collect()
 }
 
@@ -187,7 +196,7 @@ pub fn in_top(found: &SearchFound, id: &str) -> bool {
 pub fn top(found: &SearchFound, gap: Option<(usize, SeasonTarget)>, width: f32) -> Option<AnyElement> {
     let line = found.top.as_ref()?;
     let rows = rows_of(found);
-    let person = found.people.iter().find(|_| !found.top_is_person);
+    let person = beside_person(found);
     let beside = width >= TWO_COLUMNS_FROM && (person.is_some() || !rows.is_empty());
     let hero_width = if beside { (width - 14.0) * HERO_SHARE } else { width };
     let side = (person.is_some() || !rows.is_empty()).then(|| {

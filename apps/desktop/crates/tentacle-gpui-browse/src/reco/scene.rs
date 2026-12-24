@@ -71,6 +71,15 @@ impl Default for Dressing {
     }
 }
 
+/// Un sélecteur posé sur l'image : une encre dessous, il se lit sur la plus claire.
+fn held(control: impl IntoElement) -> gpui::Div {
+    let ink = gpui::Rgba {
+        a: 0.62,
+        ..theme::palette().surface_0
+    };
+    div().flex_none().rounded(theme::RADIUS_PILL).bg(ink).child(control)
+}
+
 impl RecoPage {
     /// Les titres que la une propose, dans l'ordre du moteur, moins ceux écartés ici.
     fn choices(&self, view: &RecoPageView) -> Vec<RecoSpotlightItem> {
@@ -209,8 +218,8 @@ impl RecoPage {
                         .flex()
                         .items_center()
                         .justify_between()
-                        .child(section_switch(RecoSection::ForYou))
-                        .child(self.filters.clone()),
+                        .child(held(section_switch(RecoSection::ForYou)))
+                        .child(held(self.filters.clone())),
                 )
                 .child(
                     div()
