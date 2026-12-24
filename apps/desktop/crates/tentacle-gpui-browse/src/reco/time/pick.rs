@@ -99,16 +99,27 @@ pub fn arranged(mut picks: Vec<Pick>, most: usize) -> Vec<Pick> {
     kept
 }
 
+/// Un film fleuve.
+const LONG: i64 = 150;
+/// Les films fleuves ajoutés au plus.
+const LONG_MOST: usize = 18;
+
+/// Les plus longs films s'ajoutent à la suite, sans rien chasser.
+pub fn with_long(mut picks: Vec<Pick>, long: Vec<Pick>) -> Vec<Pick> {
+    let mut left = LONG_MOST;
+    for pick in long.into_iter().filter(|pick| pick.minutes >= LONG) {
+        if left > 0 && !picks.iter().any(|known| known.id == pick.id) {
+            picks.push(pick);
+            left -= 1;
+        }
+    }
+    picks.sort_by(|a, b| (a.minutes, a.source, &a.name).cmp(&(b.minutes, b.source, &b.name)));
+    picks
+}
+
 /// Combien tiennent dans ce temps.
 pub fn fitting(picks: &[Pick], minutes: i64) -> usize {
     picks.iter().filter(|pick| pick.minutes <= minutes).count()
-}
-
-/// Le plus long temps que la glissière propose : le plus long titre, entre une et cinq heures, à cinq minutes
-/// près.
-pub fn longest(picks: &[Pick]) -> f32 {
-    let top = picks.iter().map(|pick| pick.minutes).max().unwrap_or(0).clamp(60, 300);
-    ((top + 4) / 5 * 5) as f32
 }
 
 /// L'heure où un titre de `minutes` finit, l'horloge de l'appareil étant à `now` minutes depuis minuit.
@@ -165,10 +176,22 @@ mod tests {
     }
 
     #[test]
-    fn the_slider_covers_the_longest_title_and_the_clock_passes_midnight() {
-        assert_eq!(longest(&[pick("a", 153, Source::Reco)]), 155.0);
-        assert_eq!(longest(&[pick("a", 9, Source::Reco)]), 60.0);
-        assert_eq!(longest(&[pick("a", 700, Source::Reco)]), 300.0);
+    fn the_longest_films_join_the_others_whatever_their_number() {
+        let crowd: Vec<Pick> = (0..40)
+            .map(|n| pick(&format!("e{n}"), 20 + n, Source::NextUp))
+            .collect();
+        let long = vec![
+            pick("fleuve", 270, Source::Library),
+            pick("e3", 23, Source::Library),
+            pick("court", 95, Source::Library),
+        ];
+        let kept = with_long(arranged(crowd, 36), long);
+        assert_eq!(kept.len(), 37);
+        assert_eq!(kept.last().map(|pick| pick.id.as_str()), Some("fleuve"));
+    }
+
+    #[test]
+    fn the_clock_passes_midnight() {
         assert_eq!(ends(17 * 60 + 10, 100), (18, 50));
         assert_eq!(ends(23 * 60 + 30, 45), (0, 15));
     }
