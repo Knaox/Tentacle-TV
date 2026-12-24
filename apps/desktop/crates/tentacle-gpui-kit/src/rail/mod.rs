@@ -227,6 +227,8 @@ impl Render for Rail {
             let there = arrows_shown && arrow::holds(side, more, hot);
             there.then(|| arrow::row_arrow(name, side, look, click, redraw, window, cx))
         };
+        let me = cx.entity_id();
+        let recheck = arrow::recheck(self.scroll.clone(), arrow::CAPTION, hot, move |_, cx| cx.notify(me));
         let left = draw(ScrollSide::Left, more_left, window, cx);
         let right = draw(ScrollSide::Right, more_right, window, cx);
 
@@ -267,6 +269,7 @@ impl Render for Rail {
                     .child(track_probe)
                     .on_hover(cx.listener(|rail, hovered: &bool, _, cx| rail.set_hovered(*hovered, cx)))
                     .child(track)
+                    .child(recheck)
                     .children(left)
                     .children(right),
             )

@@ -13,8 +13,8 @@
 //! ```
 //! `arrows::with_arrows` pose les deux autour d'une piste et tient leur état : c'est l'appel ordinaire.
 use gpui::{
-    App, Bounds, ClickEvent, Pixels, Point, SharedString, Stateful, Window, div, linear_color_stop, linear_gradient,
-    prelude::*, px, size,
+    App, Bounds, ClickEvent, Div, Pixels, Point, ScrollHandle, SharedString, Stateful, Window, canvas, div,
+    linear_color_stop, linear_gradient, prelude::*, px, size,
 };
 
 use super::scroll::ScrollSide;
@@ -54,6 +54,18 @@ pub fn hot_at(mouse: Point<Pixels>, track: Bounds<Pixels>, foot: f32) -> Hot {
     }
 }
 
+/// La place de la piste n'est connue qu'APRÈS la mise en page : une rangée qui naît sous une souris arrêtée se dessinait
+/// sans flèche, et le clic tombait sur la carte. Posé dans la piste, ce témoin relit la place et la fait se redessiner
+/// si le côté dessiné (`drawn`) n'est pas le bon.
+pub fn recheck(scroll: ScrollHandle, foot: f32, drawn: Hot, redraw: impl Fn(&mut Window, &mut App) + 'static) -> Div {
+    let look = move |_: Bounds<Pixels>, window: &mut Window, cx: &mut App| {
+        if hot_at(window.mouse_position(), scroll.bounds(), foot) != drawn {
+            window.defer(cx, redraw);
+        }
+    };
+    div().absolute().size_0().child(canvas(look, |_, _, _, _| {}))
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct ArrowLook {
     /// L'avancée de son fondu, 0 à 1.
@@ -79,7 +91,7 @@ pub fn row_arrow(
     redraw: impl Fn(&mut Window, &mut App) + 'static,
     window: &mut Window,
     cx: &mut App,
-) -> Stateful<gpui::Div> {
+) -> Stateful<Div> {
     let id: SharedString = id.into();
     let p = theme::palette();
     let (level, track) = crate::motion::hover(

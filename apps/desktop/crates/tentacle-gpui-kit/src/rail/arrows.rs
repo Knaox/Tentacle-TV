@@ -90,6 +90,9 @@ pub fn with_arrows(
         .w_full()
         .on_hover(move |hovered, window, cx| track_hover(hovered, window, cx))
         .child(track)
+        .child(arrow::recheck(scroll.clone(), arrow::CAPTION, held, |window, _| {
+            window.refresh()
+        }))
         .children(left)
         .children(right)
 }
