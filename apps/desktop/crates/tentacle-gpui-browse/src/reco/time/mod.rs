@@ -5,8 +5,13 @@
 //! suivants de l'accueil (le même cache), les recommandations de la page, Ma liste ; et, s'il n'y a pas là de
 //! quoi choisir, les films non vus les mieux notés de la bibliothèque. Rien n'est demandé de plus à notre
 //! serveur, rien n'est envoyé. Le temps choisi reste sur l'appareil.
+//!
+//! Au bout de la glissière (« 3 h 50 et plus », `scale`), tout tient : les plus longs films pas encore vus se
+//! demandent à ce moment-là, et s'ajoutent.
 mod pick;
+mod scale;
 mod view;
+mod wall;
 
 use std::collections::HashMap;
 use std::time::Duration;
@@ -22,7 +27,7 @@ use tentacle_gpui_kit::{device, session};
 
 use crate::ask::{self, ROW_IMAGES};
 use crate::home::row_key;
-use pick::{Pick, Source, arranged, pick_of};
+use pick::{Pick, Source, arranged, pick_of, with_long};
 
 /// Le temps choisi, en minutes, gardé sur l'appareil.
 const STORAGE_KEY: &str = "tentacle_reco_time_budget";
@@ -31,6 +36,8 @@ const USUAL: f32 = 100.0;
 const FRESH: Duration = Duration::from_secs(60);
 /// En deçà, la bibliothèque complète.
 const ENOUGH: usize = 14;
+/// À partir de là, les plus longs films se demandent.
+const NEAR_THE_END: f32 = 165.0;
 /// Les titres montrés au plus.
 const MOST: usize = 36;
 
@@ -42,14 +49,18 @@ pub(super) struct TimeBudget {
     watchlist: Resource<Cards>,
     /// Les films de la bibliothèque : demandés seulement si le reste ne suffit pas.
     library: Option<Resource<Cards>>,
+    /// Les plus longs, demandés quand la main approche du bout.
+    long: Option<Resource<Cards>>,
     /// Les titres des rangées de la page.
     suggested: Vec<Pick>,
     /// Ce qui se montre, et ce dont c'est tiré (rien ne se recalcule pendant qu'on règle le temps).
     picks: Vec<Pick>,
-    counted: [usize; 5],
+    counted: [usize; 6],
     minutes: f32,
     /// La lumière de chaque affiche.
     lit: HashMap<String, Tween>,
+    /// La première rangée montrée : elle suit le temps.
+    row: Option<Tween>,
     /// L'heure de fin avance avec l'horloge.
     clock: Option<Task<()>>,
     _session: gpui::Subscription,
@@ -70,12 +81,12 @@ async fn listed(client: Client) -> Result<Cards, Refused> {
     }
 }
 
-/// Les films pas encore vus, les mieux notés d'abord : une page par bibliothèque de films, deux au plus.
-async fn unseen(client: Client) -> Result<Cards, Refused> {
+/// Les films pas encore vus, `by` d'abord (Jellyfin trie) : une page par bibliothèque de films, deux au plus.
+async fn unseen(client: Client, by: &str) -> Result<Cards, Refused> {
     let libraries = ask::libraries(client.clone()).await?;
     let state = LibraryBrowseState {
         status_filter: Some("IsUnplayed".to_owned()),
-        sort_by: "CommunityRating".to_owned(),
+        sort_by: by.to_owned(),
         sort_order: "Descending".to_owned(),
         ..LibraryBrowseState::default()
     };
@@ -120,9 +131,11 @@ impl TimeBudget {
             library: None,
             suggested: Vec::new(),
             picks: Vec::new(),
-            counted: [usize::MAX; 5],
-            minutes: kept.filter(|minutes| (5.0..=300.0).contains(minutes)).unwrap_or(USUAL),
+            counted: [usize::MAX; 6],
+            long: None,
+            minutes: scale::minutes_at(scale::stop_of(kept.unwrap_or(USUAL))) as f32,
             lit: HashMap::new(),
+            row: None,
             clock: None,
             _session: session::observe(cx, |time: &mut Self, cx| *time = Self::new(cx)),
         }
@@ -148,7 +161,9 @@ impl TimeBudget {
             self.suggested.len(),
             count(&self.watchlist),
             self.library.as_ref().map_or(usize::MAX, count),
+            self.long.as_ref().map_or(usize::MAX, count),
         ];
+        self.want_long(cx);
         if self.counted == counted {
             return;
         }
@@ -165,14 +180,30 @@ impl TimeBudget {
         picks.extend(self.suggested.iter().cloned());
         picks.extend(of(self.watchlist.get(), Source::Watchlist));
         picks.extend(of(self.library.as_ref().and_then(Resource::get), Source::Library));
-        self.picks = arranged(picks, MOST);
+        // Un film fleuve n'est jamais de ceux qui cèdent la place : au bout de la glissière, il est là.
+        let mut long = picks.clone();
+        long.extend(of(self.long.as_ref().and_then(Resource::get), Source::Library));
+        self.picks = with_long(arranged(picks, MOST), long);
         if self.library.is_none() && !self.waiting() && self.picks.len() < ENOUGH {
             self.library = Some(Resource::cached(
                 cx,
                 QueryKey::new("reco.time.library", &()),
                 FRESH,
                 |time: &mut Self| time.library.get_or_insert_with(Resource::idle),
-                unseen,
+                |client| unseen(client, "CommunityRating"),
+            ));
+        }
+    }
+
+    /// Les plus longs films, un peu avant le bout : ils y sont quand la main arrive.
+    fn want_long(&mut self, cx: &mut Context<Self>) {
+        if self.long.is_none() && self.minutes >= NEAR_THE_END {
+            self.long = Some(Resource::cached(
+                cx,
+                QueryKey::new("reco.time.long", &()),
+                FRESH,
+                |time: &mut Self| time.long.get_or_insert_with(Resource::idle),
+                |client| unseen(client, "Runtime"),
             ));
         }
     }

@@ -60,6 +60,7 @@ pub fn init(cx: &mut gpui::App) {
         },
         pending: session::has_pending_reports,
     });
+    tentacle_gpui_kit::playback::plug_film_open(|cx| stage(cx).read(cx).is_open());
     // La musique d'Octave tient le système éveillé (M-4) : elle se dit par le kit.
     tentacle_gpui_kit::playback::on_music_playing(keep_awake::report_music);
     preview::player(cx);

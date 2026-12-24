@@ -6,6 +6,7 @@ use tentacle_client::{ViewDocument, ViewNode};
 use tentacle_gpui_kit::cards::markers::ON_MEDIA_PILL;
 use tentacle_gpui_kit::components::{Button, ButtonVariant, modal, round_back, skeleton};
 use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
+use tentacle_gpui_kit::paint::shore;
 use tentacle_gpui_kit::theme::{self, Scope};
 use tentacle_gpui_kit::{Icon, bench, comeback, icon, page, t};
 
@@ -180,7 +181,10 @@ impl Pane {
         ambient::set_backdrop(backdrop, cx);
         let body = self.nodes(&doc.body, "n", from, window, cx);
         let width = doc.width.map(|_| self.content_width(doc, window));
-        root.child(opening).child(
+        let shore = Some(())
+            .filter(|()| self.ui.scene_height > px(0.0))
+            .and_then(|()| shore::below(window));
+        root.child(opening).children(shore).child(
             framed(gutters)
                 .pt(px(if self.ui.scene_height > px(0.0) { 34.0 } else { 26.0 }))
                 .pb(px(FOOT))

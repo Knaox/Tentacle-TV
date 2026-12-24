@@ -11,6 +11,7 @@ use gpui::{AnyElement, Bounds, Context, Pixels, Size, Window, div, point, prelud
 use tentacle_client::{RecoPageView, RecoSpotlightItem};
 use tentacle_gpui_kit::cards::Tween;
 use tentacle_gpui_kit::motion::billboard::timing::fade;
+use tentacle_gpui_kit::paint::shore;
 use tentacle_gpui_kit::theme::{self, Scope, TitleSize, film, scoped};
 use tentacle_gpui_kit::{bench, comeback, device, page};
 
@@ -248,17 +249,15 @@ impl RecoPage {
                         ),
                 )
         });
-        Some(
-            div()
-                .relative()
-                .children(bench::probe("reco.scene"))
-                .w(full.width)
-                .h(full.height)
-                .flex_none()
-                .overflow_hidden()
-                .child(scene)
-                .into_any_element(),
-        )
+        let scene = div()
+            .relative()
+            .children(bench::probe("reco.scene"))
+            .w(full.width)
+            .h(full.height)
+            .flex_none()
+            .overflow_hidden()
+            .child(scene);
+        Some(div().child(scene).children(shore::below(window)).into_any_element())
     }
 }
 

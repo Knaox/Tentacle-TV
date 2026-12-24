@@ -80,6 +80,23 @@ impl Skin {
         }
     }
 
+    /// Tirée d'une image presque sans couleur : son accent est sobre.
+    pub fn is_pale(self) -> bool {
+        self.key_chroma < 0.06
+    }
+
+    /// Une peau sobre prend la couleur vive de `voice` (l'affiche du même titre), si elle en a une vraie.
+    pub fn voiced_by(self, voice: Option<Self>) -> Self {
+        match voice.filter(|voice| self.is_pale() && voice.key_chroma >= 0.085) {
+            Some(voice) => Self {
+                hue: self.hue,
+                chroma: self.chroma,
+                ..voice
+            },
+            None => self,
+        }
+    }
+
     /// Ce qui se pose sur la vidéo de ce film : le graphite, et sa seule couleur vive.
     pub fn over_video(self) -> Self {
         Self {
@@ -108,6 +125,19 @@ mod tests {
         );
         assert!(red.mix(violet, 0.5).hue.rem_euclid(360.0).min(0.01) < 0.01);
         assert_eq!(red.mix(violet, 1.0).hue.rem_euclid(360.0), 340.0);
+    }
+
+    #[test]
+    fn only_a_pale_skin_borrows_a_real_color() {
+        let (night, red) = (
+            Skin::new(240.0, 0.02, 245.0, 0.022, 0.87),
+            Skin::new(20.0, 0.08, 20.0, 0.19, 0.69),
+        );
+        let voiced = night.voiced_by(Some(red));
+        assert_eq!((voiced.hue, voiced.chroma, voiced.key_hue), (240.0, 0.02, 20.0));
+        assert_eq!(night.voiced_by(Some(night)), night);
+        assert_eq!(red.voiced_by(Some(Skin::BRAND)), red);
+        assert_eq!(night.voiced_by(None), night);
     }
 
     #[test]
