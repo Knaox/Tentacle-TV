@@ -1,28 +1,41 @@
 //! « AU HASARD » : un titre pas encore vu, proposé en tête de la bibliothèque avec son décor ; un second appui
 //! en propose un autre. Le tirage est celui de Jellyfin (`SortBy=Random`), sur ce que la grille montre : la
 //! recherche et les filtres posés tiennent. Le titre d'après se prépare d'avance, son image comprise.
-use gpui::{AnyElement, App, ClickEvent, Context, Subscription, Window, div, prelude::*, px};
+use gpui::{App, Context, EntityId, Subscription, px};
 use tentacle_client::{CardModel, Client, LibraryBrowseState};
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, IconButton, modal, toast};
+use tentacle_gpui_kit::components::{modal, toast};
 use tentacle_gpui_kit::engine::{self, Refused};
+use tentacle_gpui_kit::motion::swap::Swap;
 use tentacle_gpui_kit::theme::film;
-use tentacle_gpui_kit::{Icon, arrival, comeback, images, page, route, t};
+use tentacle_gpui_kit::{comeback, images, page, route, t};
 
-use super::stage::{Stage, stage};
 use super::{LibraryPage, sort};
 use crate::ask;
-use crate::lists::play_title;
 
-#[derive(Default)]
 pub(super) struct Pick {
     /// Le titre proposé ; `None` : rien n'est proposé.
     pub card: Option<CardModel>,
+    /// L'un chasse l'autre.
+    pub swap: Swap<CardModel>,
     /// Celui d'après, prêt.
     next: Option<CardModel>,
     /// Les tirés, pas encore proposés, et les filtres qui les ont donnés.
     deck: Vec<String>,
     drawn_for: Option<LibraryBrowseState>,
     drawing: bool,
+}
+
+impl Pick {
+    pub(super) fn new(owner: EntityId) -> Self {
+        Self {
+            card: None,
+            swap: Swap::new(owner, "library.pick"),
+            next: None,
+            deck: Vec::new(),
+            drawn_for: None,
+            drawing: false,
+        }
+    }
 }
 
 /// Le tirage : la grille montrée, ses filtres, ce qui n'est pas vu, dans le désordre. PUR.
@@ -160,66 +173,6 @@ impl LibraryPage {
         self.pick.card = None;
         self.wear_own(cx);
         cx.notify();
-    }
-
-    /// La scène du titre proposé.
-    pub(super) fn pick_stage(&self, width: f32, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let card = self.pick.card.as_ref()?;
-        let another = cx.listener(|page, _: &ClickEvent, _, cx| page.pick_one(cx));
-        let close = cx.listener(|page, _: &ClickEvent, _, cx| page.close_pick(cx));
-        let (play, open) = (card.clone(), card.clone());
-        let label = if card.progress_percent >= 1.0 {
-            t!("common:resume")
-        } else {
-            t!("common:play")
-        };
-        let actions = move |_: &mut Window, _: &mut App| {
-            let row = div()
-                .mt(px(20.0))
-                .flex()
-                .flex_wrap()
-                .items_center()
-                .gap(px(10.0))
-                .child(
-                    Button::new("library.pick.play", label)
-                        .variant(ButtonVariant::Play)
-                        .size(ButtonSize::Large)
-                        .icon(Icon::PlayFill)
-                        .on_click(move |_, _, cx| play_title(&play, cx)),
-                )
-                .child(
-                    Button::new("library.pick.open", t!("reco:heroOpenDetail"))
-                        .variant(ButtonVariant::OnMedia)
-                        .size(ButtonSize::Large)
-                        .on_click(move |_, _, cx| {
-                            arrival::hand_over(cx, &open.item.id, open.clone());
-                            route::navigate(format!("/media/{}", open.item.id).as_str(), cx);
-                        }),
-                )
-                .child(
-                    Button::new("library.pick.another", t!("mue:library.another"))
-                        .variant(ButtonVariant::OnMedia)
-                        .size(ButtonSize::Large)
-                        .icon(Icon::Shuffle)
-                        .on_click(another),
-                );
-            Some(row.into_any_element())
-        };
-        let corner = move || {
-            let close = IconButton::new("library.pick.close", Icon::X)
-                .variant(ButtonVariant::OnMedia)
-                .title(t!("common:close"))
-                .on_click(close);
-            Some(close.into_any_element())
-        };
-        let scene = Stage {
-            id: "library.pick",
-            card,
-            kicker: Some(t!("mue:library.pickKicker")),
-            words: true,
-            width,
-        };
-        Some(stage(&scene, actions, |_, _| None, corner, window, cx))
     }
 }
 

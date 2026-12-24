@@ -7,11 +7,13 @@ mod bands;
 pub mod bar;
 mod deletion_host;
 mod empty;
+pub(crate) mod flock;
 pub(crate) mod grid;
 pub(crate) mod heading;
 mod load;
 mod memory;
 mod pick;
+mod pick_stage;
 mod prepare;
 mod rest;
 mod series;
@@ -31,6 +33,7 @@ use tentacle_client::{LibraryBrowseState, LibraryEntry, LibraryFacet};
 use tentacle_gpui_kit::cards::TitleCard;
 use tentacle_gpui_kit::carry::pane::Pane;
 use tentacle_gpui_kit::engine::{Loadable, Resource};
+use tentacle_gpui_kit::motion::flow::Flow;
 use tentacle_gpui_kit::theme::film;
 use tentacle_gpui_kit::{comeback, i18n, page, session};
 
@@ -54,6 +57,8 @@ pub struct LibraryPage {
     series: Option<Resource<Option<series::SeriesNow>>>,
     /// « Au hasard » (`pick.rs`).
     pick: pick::Pick,
+    /// Ce qui s'ouvre ou se ferme en tête fait glisser la suite.
+    flow: Flow,
     state: LibraryBrowseState,
     /// L'état de la barre dont la grille MONTRÉE est la réponse.
     shown_state: LibraryBrowseState,
@@ -67,6 +72,8 @@ pub struct LibraryPage {
     /// Les titres dans l'ordre du serveur ; `shelf` : l'ordre de l'écran, et le spectre qui le dit.
     cards: Vec<Entity<TitleCard>>,
     shelf: arrange::Shelf,
+    /// L'ordre change : les affiches volent à leur place.
+    flock: flock::Flock,
     spectrum: Entity<spectrum::Spectrum>,
     /// La page prend la couleur de l'affiche visée.
     tint: tint::Tint,
@@ -99,7 +106,7 @@ impl LibraryPage {
         let state = kept.unwrap_or_else(|| sort::arrival(&id, cx));
         let (for_counts, for_genres) = (id.clone(), id.clone());
         let deletion = crate::deletion::Deletion::new(Some(id.clone()), cx);
-        let spectrum = cx.new(|_| spectrum::Spectrum::new(sort::by_color(&state)));
+        let spectrum = cx.new(|cx| spectrum::Spectrum::new(sort::by_color(&state), cx));
         let mut page = Self {
             libraries: Resource::cached(
                 cx,
@@ -123,7 +130,8 @@ impl LibraryPage {
                 move |client| ask::library_genres(client, for_genres),
             ),
             series: None,
-            pick: Default::default(),
+            pick: pick::Pick::new(cx.entity_id()),
+            flow: Flow::new(cx.entity_id()),
             state: state.clone(),
             shown_state: state.clone(),
             platforms: Vec::new(),
@@ -136,6 +144,7 @@ impl LibraryPage {
             first: Loadable::Loading,
             cards: Vec::new(),
             shelf: Default::default(),
+            flock: flock::Flock::new(cx.entity_id()),
             _spectrum: cx.subscribe(&spectrum, |page: &mut Self, _, over: &spectrum::SpectrumOver, cx| {
                 page.over(over.0.clone(), cx);
             }),

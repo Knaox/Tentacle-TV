@@ -8,13 +8,15 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    App, Bounds, Context, Entity, EventEmitter, IntoElement, Pixels, Render, Window, canvas, div, prelude::*, px,
+    App, Bounds, Context, Entity, EventEmitter, IntoElement, Pixels, Render, Task, Window, canvas, div, prelude::*, px,
 };
 use tentacle_gpui_kit::cards::{TitleCard, card_title};
 use tentacle_gpui_kit::motion::Tween;
+use tentacle_gpui_kit::motion::mover::{self, Go, Pose, mover};
+use tentacle_gpui_kit::motion::spring::{SLIDE, slowed};
 use tentacle_gpui_kit::theme::extract::Tone;
 use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
-use tentacle_gpui_kit::{arrival, bench, device, route, t};
+use tentacle_gpui_kit::{arrival, bench, route, t};
 
 use super::bands::{Band, RADIUS, edges, paint};
 
@@ -26,7 +28,8 @@ const BELOW_CLOSED: f32 = 24.0;
 /// En dessous, pas de spectre.
 const FEWEST: usize = 5;
 const GROW: Duration = Duration::from_millis(350);
-const OPEN: Duration = Duration::from_millis(500);
+/// Refermé, il se fond en ce temps ; la grille remonte déjà.
+const FADES: Duration = Duration::from_millis(300);
 
 /// Le titre visé dans le spectre (`None` : le pointeur l'a quitté).
 pub(super) struct SpectrumOver(pub Option<String>);
@@ -35,7 +38,12 @@ pub(super) struct Spectrum {
     bands: Rc<Vec<Band>>,
     /// Les titres de la bibliothèque, lus ou non.
     total: usize,
-    open: Tween,
+    /// Il a sa place ; et ce qu'il en était au dernier rendu (`None` : jamais rendu).
+    open: bool,
+    was: Option<bool>,
+    key: u64,
+    /// Refermé, il se dessine encore jusque-là.
+    fades: Option<Task<()>>,
     /// Le trait visé, et le précédent qui se resserre.
     over: Option<usize>,
     grown: Vec<(usize, Tween)>,
@@ -45,11 +53,14 @@ pub(super) struct Spectrum {
 impl EventEmitter<SpectrumOver> for Spectrum {}
 
 impl Spectrum {
-    pub fn new(open: bool) -> Self {
+    pub fn new(open: bool, cx: &mut Context<Self>) -> Self {
         Self {
             bands: Rc::default(),
             total: 0,
-            open: Tween::at(if open { 1.0 } else { 0.0 }),
+            open,
+            was: None,
+            key: mover::key(("library.spectrum", cx.entity_id())),
+            fades: None,
             over: None,
             grown: Vec::new(),
             bounds: Rc::default(),
@@ -62,20 +73,41 @@ impl Spectrum {
         self.total = total;
         (self.over, self.grown) = (None, Vec::new());
         // Une poignée de titres n'a pas d'arc-en-ciel à montrer.
-        self.turn(if total < FEWEST { 0.0 } else { 1.0 });
+        self.open = total >= FEWEST;
         cx.notify();
     }
 
     pub fn close(&mut self, cx: &mut Context<Self>) {
-        self.turn(0.0);
+        self.open = false;
         cx.notify();
     }
 
-    fn turn(&mut self, open: f32) {
-        if device::reduced_motion() {
-            self.open.snap(open);
+    /// Il vient de s'ouvrir (il descend de la barre), ou de se fermer (il se fond) : sa place, elle, change d'un coup,
+    /// et la grille glisse (`motion::flow`).
+    fn turn(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let was = self.was.replace(self.open);
+        if was.is_none_or(|was| was == self.open) {
+            return;
+        }
+        if self.open {
+            self.fades = None;
+            let from = Pose {
+                y: -26.0,
+                hidden: [0.0, 0.0, 0.9, 0.0],
+                ..Pose::born(1.0)
+            };
+            mover::leave_from(self.key, from, Go::with(SLIDE), window, cx);
         } else {
-            self.open.go(open, OPEN, theme::ease_out());
+            let key = self.key;
+            mover::go(key, Pose::born(0.98), Go::with(SLIDE), window, cx);
+            self.fades = Some(cx.spawn_in(window, async move |spectrum, cx| {
+                cx.background_executor().timer(FADES.mul_f32(slowed())).await;
+                let _ = spectrum.update_in(cx, |spectrum, window, cx| {
+                    spectrum.fades = None;
+                    mover::forget(key, window, cx);
+                    cx.notify();
+                });
+            }));
         }
     }
 
@@ -163,13 +195,17 @@ impl Spectrum {
 impl Render for Spectrum {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = theme::palette();
-        let open = self.open.value(theme::ease_out());
-        if self.open.is_running() || self.grown.iter().any(|(_, tween)| tween.is_running()) {
+        self.turn(window, cx);
+        if self.grown.iter().any(|(_, tween)| tween.is_running()) {
             window.request_animation_frame();
         }
-        let below = BELOW_CLOSED + (BELOW - BELOW_CLOSED) * open;
-        let holder = div().relative().w_full().pt(px(ABOVE * open)).pb(px(below));
-        if open <= 0.001 {
+        let holder = div().relative().w_full();
+        let holder = if self.open {
+            holder.pt(px(ABOVE)).pb(px(BELOW))
+        } else {
+            holder.pb(px(BELOW_CLOSED))
+        };
+        if !self.open && self.fades.is_none() {
             return holder.into_any_element();
         }
         let (bands, bounds, total, wide) = (self.bands.clone(), self.bounds.clone(), self.total, self.wide());
@@ -196,9 +232,8 @@ impl Render for Spectrum {
             .children(bench::probe("library.spectrum"))
             .relative()
             .w_full()
-            .h(px(HEIGHT * open))
+            .h(px(HEIGHT))
             .rounded(px(RADIUS))
-            .opacity(open)
             .when(reading || total == 0, |strip| strip.bg(p.fill_subtle))
             .when(!self.bands.is_empty(), |strip| strip.cursor_pointer())
             .child(
@@ -223,6 +258,11 @@ impl Render for Spectrum {
                 }
             }))
             .on_click(cx.listener(|spectrum, _, _, cx| spectrum.open_title(cx)));
+        let strip = mover(self.key, strip);
+        if !self.open {
+            let left = div().absolute().top(px(ABOVE)).left_0().right_0().child(strip);
+            return holder.child(left).into_any_element();
+        }
         holder
             .child(div().relative().child(strip).children(self.name(cx)))
             .into_any_element()

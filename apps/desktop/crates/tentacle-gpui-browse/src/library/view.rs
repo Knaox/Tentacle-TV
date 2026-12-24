@@ -8,6 +8,7 @@ use tentacle_gpui_kit::engine::{Loadable, Resource};
 use tentacle_gpui_kit::theme::{self, film};
 use tentacle_gpui_kit::{Icon, carry, comeback, i18n, page, t};
 
+use super::flock::Laid;
 use super::heading::{content, content_width, library_heading};
 use super::{LibraryPage, deletion_host, grid, prepare, series, stage};
 
@@ -70,7 +71,10 @@ impl LibraryPage {
             card.update(cx, |card, cx| card.set_width(px(card_width), cx));
         }
         match &self.first {
-            Loadable::Loading => skeletons(columns, card_width).into_any_element(),
+            Loadable::Loading => {
+                self.flock.waits();
+                skeletons(columns, card_width).into_any_element()
+            }
             Loadable::Failed(refused) => {
                 components::error_state(i18n::tr("common:contentErrorTitle"), refused).into_any_element()
             }
@@ -84,7 +88,16 @@ impl LibraryPage {
                 let over: grid::Over = Rc::new(move |poster, cx| {
                     let _ = page.update(cx, |page, cx| page.over(poster, cx));
                 });
-                grid::poster_grid(&self.shelf.shown, columns, stride, visible, &over).into_any_element()
+                let laid = Laid {
+                    columns,
+                    card: card_width,
+                    stride,
+                    top,
+                    view: f32::from(window.viewport_size().height),
+                };
+                self.flock
+                    .grid(&self.shelf.shown, laid, visible, &over, window, cx)
+                    .into_any_element()
             }
         }
     }
@@ -161,9 +174,13 @@ impl LibraryPage {
                 .into_any_element()
         });
         let head = library_heading(name.clone(), self.facts(), hazard, window);
-        let scene = self
-            .pick_stage(width, window, cx)
-            .or_else(|| self.series_stage(width, window, cx));
+        let pick = self.pick_stage(width, window, cx);
+        let scene = pick.shown.or_else(|| self.series_stage(width, window, cx));
+        // Une scène qui s'en va n'a plus de place : elle se fond sous ce qui remonte, ou sous la suivante.
+        let leaving = pick.leaving.map(|old| {
+            let place = div().absolute().top(px(stage::FOOT)).left_0().child(old);
+            div().relative().h(px(0.0)).child(place)
+        });
         let body = self.body(&name, width, window, cx);
         let card_width = grid::card_width(width, grid::columns(width, f32::from(page::width(window))));
         let beyond = self.beyond(card_width, cx);
@@ -188,12 +205,14 @@ impl LibraryPage {
             // Sous les cases, les rangées se montent d'après le défilement.
             .children(selecting.then(carry::pin))
             .pb(px(if selecting { 112.0 } else { 80.0 }))
+            .child(self.flow.head())
             .child(head)
+            .children(leaving)
             .children(scene.map(|scene| div().mt(px(stage::FOOT)).child(scene)))
-            .child(div().mt(px(28.0)).child(self.bar.clone()))
-            .child(self.spectrum.clone())
-            .child(posters)
-            .children(beyond)
+            .child(self.flow.block("bar", div().pt(px(28.0)).child(self.bar.clone())))
+            .child(self.flow.block("spectrum", self.spectrum.clone()))
+            .child(self.flow.block("posters", posters))
+            .children(beyond.map(|beyond| self.flow.block("beyond", beyond)))
             .into_any_element()
     }
 }
