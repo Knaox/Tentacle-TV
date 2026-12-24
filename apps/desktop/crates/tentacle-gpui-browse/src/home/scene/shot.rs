@@ -16,7 +16,7 @@ pub(super) struct Shot {
     pub since: Instant,
     /// La toute première image : un fondu court, jamais une seconde de fond nu.
     pub entry: bool,
-    /// Elle sort d'une vignette (`show_from`) et grandit par-dessus la précédente : entière d'emblée.
+    /// Elle sort d'une vignette (`Decor::show`) et grandit par-dessus la précédente : entière d'emblée.
     pub grows: Option<u64>,
 }
 

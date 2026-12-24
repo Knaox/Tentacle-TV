@@ -1,6 +1,41 @@
 //! D'où part un décor qui SORT de sa vignette (« Ou bien ») : la scène entière, montrée à la taille de la vignette.
-use gpui::{Bounds, Pixels};
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::rc::Rc;
+
+use gpui::{Bounds, Canvas, Pixels, canvas};
 use tentacle_gpui_kit::motion::mover::Pose;
+
+/// Où sont les vignettes à l'écran, et celle qu'on vient de choisir.
+#[derive(Default)]
+pub(crate) struct Thumbs {
+    places: Rc<RefCell<HashMap<String, Bounds<Pixels>>>>,
+    chosen: Option<String>,
+}
+
+impl Thumbs {
+    /// À poser sur l'image de la vignette `id`, en absolu.
+    pub fn place(&self, id: &str) -> Canvas<()> {
+        let (places, id) = (self.places.clone(), id.to_owned());
+        canvas(
+            move |bounds, _, _| {
+                places.borrow_mut().insert(id.clone(), bounds);
+            },
+            |_, _, _, _| {},
+        )
+    }
+
+    /// Un clic l'a choisie : son décor sortira d'elle.
+    pub fn choose(&mut self, id: &str) {
+        self.chosen = Some(id.to_owned());
+    }
+
+    /// D'où sort le décor de `id`, une fois : `None` si rien ne vient de le choisir.
+    pub fn take(&mut self, id: &str) -> Option<Bounds<Pixels>> {
+        self.chosen.take_if(|chosen| chosen == id)?;
+        self.places.borrow().get(id).copied()
+    }
+}
 
 /// La scène `scene`, montrée dans la vignette `from`, rognée à ses bords. PUR.
 pub(super) fn out_of(from: Bounds<Pixels>, scene: Bounds<Pixels>) -> Option<Pose> {

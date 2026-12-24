@@ -5,9 +5,6 @@
 //!
 //! Calme par construction : rien ne tourne ; le titre ne change qu'au clic. Sombre dans les deux schémas :
 //! en clair l'image garde ses couleurs, et la scène s'arrête net sur la page.
-use std::cell::RefCell;
-use std::collections::HashMap;
-use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{AnyElement, Bounds, Context, Pixels, Size, Window, div, point, prelude::*, px, size};
@@ -23,6 +20,7 @@ use tentacle_gpui_kit::{bench, comeback, page};
 use super::switch::{RecoSection, section_switch};
 use super::{RecoPage, choices, maquette, words};
 use crate::home::scene::glow::{Inks, needed};
+use crate::home::scene::grow::Thumbs;
 use crate::home::scene::veils::edge;
 
 /// `max(84vh, 620px)`, sans jamais dépasser une petite fenêtre.
@@ -68,7 +66,7 @@ pub(super) struct Dressing {
     /// Un titre vient d'être choisi : ses mots montent, son image sort de sa vignette.
     turned: bool,
     /// La place de chaque vignette « Ou bien », par titre.
-    pub thumbs: Rc<RefCell<HashMap<String, Bounds<Pixels>>>>,
+    pub thumbs: Thumbs,
     glows: [Tween; words::GLOWS],
 }
 
@@ -76,7 +74,7 @@ impl Default for Dressing {
     fn default() -> Self {
         Self {
             turned: false,
-            thumbs: Rc::default(),
+            thumbs: Default::default(),
             glows: [Tween::at(0.0); words::GLOWS],
         }
     }
@@ -122,6 +120,7 @@ impl RecoPage {
             return;
         }
         comeback::keep(KEPT, key.clone(), cx);
+        self.dressing.thumbs.choose(&key);
         self.picked = Some(key);
         self.dressing.turned = true;
         cx.notify();
@@ -189,11 +188,11 @@ impl RecoPage {
             };
             mover::leave_from(words_key, from, Go::with(SLIDE), window, cx);
         }
-        let thumb = self.dressing.thumbs.borrow().get(&item.key).copied().filter(|_| turned);
+        let thumb = self.dressing.thumbs.take(&item.key);
         self.decor.update(cx, |decor, cx| {
             decor.place(full, left, cx);
             match &art {
-                Some((url, aspect)) => decor.show_from(url, *aspect, thumb, cx),
+                Some((url, aspect)) => decor.show(url, *aspect, thumb, cx),
                 None => decor.show_nothing(cx),
             }
         });

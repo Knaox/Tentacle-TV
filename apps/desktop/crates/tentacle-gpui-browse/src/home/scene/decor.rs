@@ -58,21 +58,10 @@ impl Decor {
         }
     }
 
-    /// Montre cette image (rien si c'est déjà la sienne) ; `aspect` : sa largeur sur sa hauteur.
-    pub fn show(&mut self, url: &str, aspect: f32, cx: &mut Context<Self>) {
-        let current = self
-            .wanted
-            .as_ref()
-            .map(|(url, _)| url)
-            .or(self.shots.last().and_then(|shot| shot.url.as_ref()));
-        if current.is_some_and(|current| current == url) {
-            return;
-        }
-        // Revenir à l'image encore à l'écran : elle ne s'attend pas.
-        self.wanted = Some((url.to_owned(), Instant::now()));
-        self.light(url, aspect, cx);
-        self.wake(cx);
-        cx.notify();
+    /// Celle qu'elle montre, ou attend.
+    fn current(&self) -> Option<&String> {
+        let wanted = self.wanted.as_ref().map(|(url, _)| url);
+        wanted.or(self.shots.last().and_then(|shot| shot.url.as_ref()))
     }
 
     /// Cette image sera peut-être choisie : elle se décode, à la taille de la scène.
@@ -80,12 +69,18 @@ impl Decor {
         images::warm_at(url, self.size, scale, cx);
     }
 
-    /// De même, et elle sort de cette vignette (sa place dans la fenêtre) : elle grandit jusqu'à être la scène.
-    pub fn show_from(&mut self, url: &str, aspect: f32, from: Option<Bounds<Pixels>>, cx: &mut Context<Self>) {
-        if self.wanted.as_ref().is_none_or(|(wanted, _)| wanted != url) {
-            self.from = from;
+    /// Montre cette image (rien si c'est déjà la sienne) ; `aspect` : sa largeur sur sa hauteur ; `from` : la vignette
+    /// (sa place dans la fenêtre) d'où elle sort, en grandissant jusqu'à être la scène.
+    pub fn show(&mut self, url: &str, aspect: f32, from: Option<Bounds<Pixels>>, cx: &mut Context<Self>) {
+        if self.current().is_some_and(|current| current == url) {
+            return;
         }
-        self.show(url, aspect, cx);
+        self.from = from;
+        // Revenir à l'image encore à l'écran : elle ne s'attend pas.
+        self.wanted = Some((url.to_owned(), Instant::now()));
+        self.light(url, aspect, cx);
+        self.wake(cx);
+        cx.notify();
     }
 
     /// Un titre sans image : le décor du précédent s'efface, il n'est pas le sien.

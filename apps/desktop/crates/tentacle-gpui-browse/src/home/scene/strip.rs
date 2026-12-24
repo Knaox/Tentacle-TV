@@ -178,7 +178,10 @@ impl Scene {
             .w(px(width))
             .cursor_pointer()
             .on_hover(move |hovered, window, cx: &mut App| track(hovered, window, cx))
-            .on_click(cx.listener(move |scene, _: &ClickEvent, _, cx| scene.pick(&pick, cx)))
+            .on_click(cx.listener(move |scene, _: &ClickEvent, _, cx| {
+                scene.thumbs.choose(&pick);
+                scene.pick(&pick, cx);
+            }))
             .on_mouse_down(
                 MouseButton::Right,
                 cx.listener(move |scene, event: &gpui::MouseDownEvent, _, cx| {
@@ -192,6 +195,7 @@ impl Scene {
                     .w_full()
                     .h(px(width * 9.0 / 16.0))
                     .children(ring(lit))
+                    .child(self.thumbs.place(&title.id).absolute().inset_0())
                     .child(picture(title, width, opacity))
                     .children(comeback::halo(&title.id, px(RADIUS), cx)),
             )

@@ -87,6 +87,7 @@ impl Render for Scene {
         }
         self.height = px(at.height);
         let full = size(page::bleed() + page::width(window) + page::bleed_right(), px(at.height));
+        let thumb = self.thumbs.take(&title.id);
         self.decor.update(cx, |decor, cx| {
             decor.place(full, left, cx);
             let aspect = if title.backdrop.is_some() {
@@ -95,7 +96,7 @@ impl Render for Scene {
                 2.0 / 3.0
             };
             match &art {
-                Some(url) => decor.show(url, aspect, cx),
+                Some(url) => decor.show(url, aspect, thumb, cx),
                 None => decor.show_nothing(cx),
             }
         });
