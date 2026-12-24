@@ -5,7 +5,7 @@ use tentacle_gpui_kit::components::{TitleSize, title};
 use tentacle_gpui_kit::images::{ImageBox, Placeholder, image_id};
 use tentacle_gpui_kit::page;
 use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
-use tentacle_gpui_kit::paint::scene_veil;
+use tentacle_gpui_kit::paint::{scene_veil, shore};
 use tentacle_gpui_kit::theme::{self, Scope, scoped};
 use tentacle_gpui_kit::title_logo::{FilmTitle, film_title};
 
@@ -38,6 +38,7 @@ pub fn scene(id: &str, image: Option<String>, content: impl FnOnce() -> Div, win
             .relative()
             .w_full()
             .child(scoped(Scope::Dark, || stage(id, image, content(), window)))
+            .children(shore::below(window))
     } else {
         stage(id, None, content(), window)
     }

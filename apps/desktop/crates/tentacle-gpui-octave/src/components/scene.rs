@@ -1,19 +1,27 @@
 //! LA SCÈNE du haut d'une page d'Octave : la pochette en grand, son titre géant, ses gestes. En sombre, c'est
 //! la page elle-même ; en CLAIR elle reste sombre, aux couleurs vives de la pochette, d'un bord à l'autre de la
-//! fenêtre (la colonne flotte dessus), et s'arrête net sur la page.
+//! fenêtre (la colonne flotte dessus), et passe à la page par son rivage (`paint::shore`).
 use gpui::{
     AnyElement, App, Bounds, Div, IntoElement, Pixels, Window, canvas, div, linear_color_stop, linear_gradient,
     prelude::*, px,
 };
 use tentacle_gpui_kit::page;
+use tentacle_gpui_kit::paint::shore;
 use tentacle_gpui_kit::theme::{self, Scope, ThemeMode, in_scope, scoped};
 
 /// Le pied d'une scène, sous son contenu.
 const FOOT: Pixels = px(38.0);
 
 /// La scène ; `content` se construit dans SES couleurs. À poser en premier, à la largeur de la page.
-pub fn scene<E: IntoElement>(content: impl FnOnce() -> E) -> Div {
-    scene_sized(px(0.0), content)
+pub fn scene<E: IntoElement>(window: &Window, content: impl FnOnce() -> E) -> Div {
+    // Le passage à la page claire, sous elle : lui aussi d'un bord à l'autre de la fenêtre.
+    let shore = shore::below(window).map(|shore| div().ml(-page::bleed()).mr(-page::bleed_right()).child(shore));
+    div()
+        .relative()
+        .w_full()
+        .flex_none()
+        .child(scene_sized(px(0.0), content))
+        .children(shore)
 }
 
 /// Une scène haute d'au moins `height` (l'écoute : toute la fenêtre).

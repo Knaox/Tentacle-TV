@@ -6,4 +6,5 @@ pub mod ambient;
 pub mod frost;
 pub mod glow;
 pub mod scene_veil;
+pub mod shore;
 pub(crate) mod slices;

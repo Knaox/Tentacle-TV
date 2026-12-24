@@ -7,6 +7,7 @@ use tentacle_client::{RecoBanner, RecoPageView};
 use tentacle_gpui_kit::cards::{CardShape, CardSize};
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, panel, skeleton, title};
 use tentacle_gpui_kit::icons::{Icon, icon};
+use tentacle_gpui_kit::paint::shore;
 use tentacle_gpui_kit::theme::{self, Scope, TitleSize, scoped};
 use tentacle_gpui_kit::{bench, i18n, page, rail, route};
 
@@ -213,6 +214,7 @@ pub fn page_skeleton(window: &mut Window, cx: &mut Context<super::RecoPage>) -> 
     div()
         .min_h(page::height(window))
         .child(scene)
+        .children(shore::below(window))
         .child(
             div()
                 .pt(px(56.0))

@@ -137,7 +137,7 @@ impl HomeView {
         let size = px(whole.min(fits).clamp(40.0, 104.0));
         let hello = move || div().min_h(size).child(display(words, room).points(size));
         if has_track {
-            scene(|| div().child(hello()).child(self.resume.clone()))
+            scene(window, || div().child(hello()).child(self.resume.clone()))
         } else {
             plain().child(hello())
         }

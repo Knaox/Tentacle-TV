@@ -17,6 +17,7 @@
 //! à elle, et ne défile pas (la matière défilerait avec elle) : ce qui défile va dans un enfant.
 mod ease;
 mod field;
+mod grade;
 mod rim;
 
 use std::cell::{Cell, RefCell};
@@ -24,40 +25,13 @@ use std::time::Instant;
 
 use gpui::{App, Axis, Bounds, Canvas, Pixels, Rgba, Window, canvas, point, prelude::*, px};
 
-use super::{ambient, slices};
+use super::{ambient, shore, slices};
 use crate::ribbon::Matter;
 use crate::theme::{self, ThemeMode, live};
 use crate::{device, page};
 use field::Picture;
+pub use grade::Grade;
 pub use rim::rim;
-
-/// L'épaisseur de la teinte (`--glass`, `--glass2`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Grade {
-    /// La colonne, le retour, un bouton sur image.
-    Light,
-    /// Un menu, un panneau, une feuille : on y LIT.
-    Deep,
-    /// Un bouton posé sur l'image du film.
-    Image,
-}
-
-impl Grade {
-    /// La teinte, et le plus discret des textes qu'on y pose.
-    fn inks(self) -> (Rgba, Rgba) {
-        let (p, light) = (theme::palette(), theme::reads_light());
-        let tint = |color: Rgba, a: f32| Rgba { a, ..color };
-        match self {
-            Self::Light => (tint(p.glass_tint, if light { 0.58 } else { 0.52 }), p.text_tertiary),
-            Self::Deep => (
-                tint(p.glass_tint_strong, if light { 0.88 } else { 0.82 }),
-                p.text_tertiary,
-            ),
-            Self::Image if theme::reads_light() => (tint(p.glass_tint, 0.58), p.text_secondary),
-            Self::Image => (tint(p.surface_1, 0.52), p.text_secondary),
-        }
-    }
-}
 
 /// L'image sous les plaques : d'où l'on part, où l'on va.
 struct State {
@@ -68,7 +42,12 @@ struct State {
     scrolled: f32,
     /// Combien de scènes tiennent dans la fenêtre (`page::scene_height`).
     scenes: f32,
+    /// Le passage de la scène à la page claire, en parts de la scène (`shore`).
+    shore: f32,
 }
+
+/// Où l'on en est de la scène : `State::scrolled`, `scenes`, `shore`.
+type Place = (f32, f32, f32);
 
 impl Default for State {
     fn default() -> Self {
@@ -79,6 +58,7 @@ impl Default for State {
             since,
             scrolled: 0.0,
             scenes: 1.0,
+            shore: 0.0,
         }
     }
 }
@@ -120,15 +100,17 @@ pub fn advance(window: &mut Window, cx: &mut App) -> bool {
     const NOTCHES: f32 = 90.0;
     let height = f32::from(window.viewport_size().height).max(1.0);
     let scenes = page::scenes_in(height);
-    let scrolled = (f32::from(page::scroll_top(cx)) / height).clamp(0.0, 1.2 / scenes.min(1.0));
+    let scrolled = (f32::from(page::scroll_top(cx)) / height).clamp(0.0, 1.4 / scenes.min(1.0));
+    let shore = page::shore_in(height);
     let scrolled = (scrolled * NOTCHES).round() / NOTCHES;
     let (moving, slid) = STATE.with_borrow_mut(|state| {
         if state.since.is_some_and(|since| since.elapsed() >= live::PASSAGE) {
             state.since = None;
         }
         let under = state.to.is_some() || state.since.is_some() || page::flat_scene();
-        let slid = (state.scrolled, state.scenes) != (scrolled, scenes) && under;
-        (state.scrolled, state.scenes) = (scrolled, scenes);
+        let place = (scrolled, scenes, shore);
+        let slid = (state.scrolled, state.scenes, state.shore) != place && under;
+        (state.scrolled, state.scenes, state.shore) = place;
         (state.since.is_some(), slid)
     });
     // Les couleurs changent en même temps : leur passage redessine déjà tout (`live::drive`).
@@ -141,10 +123,16 @@ pub fn advance(window: &mut Window, cx: &mut App) -> bool {
     slid
 }
 
-/// La couleur derrière une plaque au point (`x`, `y`) de la fenêtre, en parts. `place` : ce qui a défilé, et les
-/// scènes dans une fenêtre.
-fn behind(picture: Option<&Picture>, (scrolled, scenes): (f32, f32), x: f32, y: f32, cx: &App) -> Rgba {
+/// La couleur derrière une plaque au point (`x`, `y`) de la fenêtre, en parts.
+fn behind(picture: Option<&Picture>, (scrolled, scenes, shore): Place, x: f32, y: f32, cx: &App) -> Rgba {
     let page = ambient::color_behind(x, y, cx);
+    // Sous une scène sombre, en clair : le passage à la page, le même que celui qu'elle peint.
+    let below = (y + scrolled) * scenes - 1.0;
+    let scene = picture.map_or(f32::from(page::flat_scene()), |picture| picture.share);
+    if (0.0..shore).contains(&below) && page::dark_scene() && theme::mode() == ThemeMode::Light {
+        let passing = shore::color_at(below / shore);
+        return field::toward(page, passing, passing.a * scene);
+    }
     // Une scène sans image (`page::claim_dark_band`) : l'aplat sombre jusqu'à son pied, puis la page.
     if picture.is_none() && page::flat_scene() && theme::mode() == ThemeMode::Light && (y + scrolled) * scenes < 1.0 {
         return theme::dark_page_ground();
@@ -204,7 +192,7 @@ impl Plate {
         /// Une couleur tous les tant de points, au plus tant de tranches.
         const EVERY: f32 = 40.0;
         const MOST: f32 = 24.0;
-        let (picture, place) = STATE.with_borrow(|state| (state.shown(), (state.scrolled, state.scenes)));
+        let (picture, place) = STATE.with_borrow(|state| (state.shown(), (state.scrolled, state.scenes, state.shore)));
         let whole = window.viewport_size();
         let (width, height) = (f32::from(bounds.size.width), f32::from(bounds.size.height));
         let axis = if width > height {
