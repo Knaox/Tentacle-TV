@@ -54,6 +54,8 @@ pub struct PreviewDrive {
     pub(super) stream: Option<(f64, RelayStream, Vec<RelayHeader>, Vec<f64>)>,
     pub(super) fetched: Option<(f64, f64)>,
     pub(super) loaded: Option<f64>,
+    /// Sa vidéo a été rendue pendant ce cycle : ce qui se préparait encore ne s'ouvre pas.
+    pub(super) given_back: bool,
     pub(super) asked_panel: bool,
     /// La vidéo est tenue en pause, prête mais pas encore montrée.
     pub(super) held: bool,
@@ -65,8 +67,8 @@ pub struct PreviewDrive {
     pub(crate) window: Option<AnyWindowHandle>,
     /// La navigation rend l'aperçu (`leave.rs`).
     _guards: Subscription,
-    /// Fenêtre quittée, fenêtre redimensionnée : posées à la première mini-carte montrée.
-    pub(super) window_guards: Option<[Subscription; 3]>,
+    /// Échap, fenêtre redimensionnée : posées à la première mini-carte montrée.
+    pub(super) window_guards: Option<[Subscription; 2]>,
 }
 
 impl PreviewDrive {
@@ -102,6 +104,7 @@ impl PreviewDrive {
             stream: None,
             fetched: None,
             loaded: None,
+            given_back: false,
             asked_panel: false,
             timing: None,
             held: false,

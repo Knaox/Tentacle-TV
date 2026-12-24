@@ -153,6 +153,10 @@ fn flush(cx: &mut App) {
     if !enabled || !shared::feature_available(cx, FEATURE) || !engine::is_installed(cx) {
         return;
     }
+    // Derrière une autre app, rien ne se prépare ; on y revient.
+    if !crate::front::present(cx) {
+        return schedule(BACKOFF, cx);
+    }
     let at = now_ms();
     let (batch, next) = {
         let answers = shared.read(cx);

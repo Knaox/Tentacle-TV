@@ -7,8 +7,8 @@
 //! - une navigation (`route::observe`) rend l'aperçu tout de suite, sans fondu de sortie ;
 //! - le lecteur dit qu'il n'est plus peint (`VideoEvent::Unseen`, la porte le voit) : la carte
 //!   n'est plus survolée — GPUI ne dit pas « sortie » à un élément qu'il ne dessine plus ;
-//! - les fermetures de `usePreviewListeners` : Échap, un appui ailleurs, la fenêtre quittée (en
-//!   douceur), la fenêtre redimensionnée (net) ; elle ne se rouvre qu'à un NOUVEAU survol.
+//! - Tentacle n'est plus devant : tout s'arrête, à toute étape (`crate::front`, par les portes) ;
+//! - Échap, un appui ailleurs (en douceur), la fenêtre redimensionnée (net) ; elle ne se rouvre qu'à un NOUVEAU survol.
 use gpui::{App, Context, Subscription, Window};
 
 use super::drive::Msg;
@@ -35,6 +35,15 @@ impl TitleCard {
     fn give_back_video(&mut self, cx: &mut App) {
         if let Some(drive) = self.preview.as_mut() {
             super::video::give_back(drive, cx);
+        }
+    }
+
+    /// Tentacle passe derrière une autre app : la vidéo est rendue tout de suite. La carte n'est pas refusée pour
+    /// autant (`dismissed`) : revenu devant, un vrai mouvement la rouvre.
+    pub(crate) fn silence(&mut self, cx: &mut Context<Self>) {
+        if self.preview.as_ref().is_some_and(|drive| drive.loaded.is_some()) {
+            super::trace::line(&self.model.key, || "plus devant : aperçu coupé".to_owned());
+            self.give_back_video(cx);
         }
     }
 
@@ -97,8 +106,7 @@ impl TitleCard {
         cx.notify();
     }
 
-    /// Les gardes de la fenêtre, posées une fois : quittée ou Échap → en douceur ; redimensionnée
-    /// → net. (Un écouteur posé à la peinture n'entend que le chemin du focus, un observateur de
+    /// Les gardes de la fenêtre, posées une fois : Échap → en douceur ; redimensionnée → net. (Un écouteur posé à la peinture n'entend que le chemin du focus, un observateur de
     /// frappes rien de ce qu'une autre surface a pris : Échap passe par l'INTERCEPTION, avant
     /// toute distribution, sans arrêter la touche — le `keydown` de la page.)
     pub(crate) fn watch_window(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -115,11 +123,6 @@ impl TitleCard {
         });
         let guards = [
             escape,
-            cx.observe_window_activation(window, |card, window, cx| {
-                if !window.is_window_active() {
-                    card.dismiss_preview(true, cx);
-                }
-            }),
             cx.observe_window_bounds(window, move |card, window, cx| {
                 let now = window.viewport_size();
                 if now != size {

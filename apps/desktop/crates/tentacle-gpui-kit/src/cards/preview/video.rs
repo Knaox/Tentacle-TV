@@ -26,18 +26,19 @@ fn mount<H: PreviewHost>(host: &mut H, timing: &PreviewTiming, cx: &mut Context<
     else {
         return;
     };
-    if of != cycle || port::port(cx).is_none() {
+    if of != cycle || port::port(cx).is_none() || !crate::front::present(cx) {
         return;
     }
     drive.loaded = Some(cycle);
+    drive.given_back = false;
     drive.video_since = None;
-    let muted = drive.muted;
     let scale = window.update(cx, |_, window, _| window.scale_factor()).unwrap_or(2.0);
     let request = VideoRequest {
         url: String::new(),
         headers: headers.into_iter().map(|header| (header.name, header.value)).collect(),
         start_seconds: timing.start_offset_s,
-        muted,
+        // Sans un son tant que rien ne se voit : il vient avec l'image (`give_sound`).
+        muted: true,
         volume: super::sound::volume(cx),
         size: size(px(placement.width as f32), px(placement.video_height as f32)),
         corners: Corners::all(theme::RADIUS_LG),
@@ -74,7 +75,10 @@ fn open<H: PreviewHost>(host: &mut H, cycle: f64, request: VideoRequest, cx: &mu
     let (Some(window), Some(port)) = (drive.window, port::port(cx)) else {
         return;
     };
-    if drive.loaded != Some(cycle) || drive.state.cycle != cycle || drive.ticket.is_some() {
+    // La carte a pu être quittée pendant qu'on préparait l'adresse : sa vidéo jouerait sans image, son compris.
+    let mounted = drive.step.as_ref().is_some_and(|step| step.mounted) && !drive.given_back;
+    let ours = drive.loaded == Some(cycle) && drive.state.cycle == cycle && drive.ticket.is_none();
+    if !ours || !mounted || !crate::front::present(cx) {
         return;
     }
     let inbox = drive.inbox.clone();
@@ -93,6 +97,15 @@ fn open<H: PreviewHost>(host: &mut H, cycle: f64, request: VideoRequest, cx: &mu
     if let Some(drive) = host.preview_drive() {
         drive.ticket = ticket;
         drive.held = false;
+        give_sound(drive, cx);
+    }
+}
+
+/// Le son, à l'instant où la bande-annonce se montre, et selon le réglage ; muette avant.
+fn give_sound(drive: &PreviewDrive, cx: &mut App) {
+    let shown = drive.visible() && crate::front::present(cx);
+    if let (Some(ticket), Some(port)) = (drive.ticket, port::port(cx)) {
+        port.set_muted(ticket, drive.muted || !shown, cx);
     }
 }
 
@@ -121,10 +134,23 @@ pub(super) fn release(drive: &mut PreviewDrive, cx: &mut App) {
 /// pour « monté » — sa sortie, encore montée le temps du fondu, ne la redemande pas.
 pub(super) fn give_back(drive: &mut PreviewDrive, cx: &mut App) {
     drive.loaded = Some(drive.state.cycle);
+    drive.given_back = true;
     drive.video_since = None;
     if let (Some(ticket), Some(port)) = (drive.ticket.take(), port::port(cx)) {
         port.release(ticket, cx);
     }
+}
+
+/// La souris n'est pas sur nous : la vidéo est rendue, la machine revient au repos.
+fn refuse<H: PreviewHost>(host: &mut H, step: PreviewStep, cx: &mut Context<H>) {
+    host.preview_mini().go(0.0, EXIT, theme::ease_out());
+    if let Some(drive) = host.preview_drive() {
+        give_back(drive, cx);
+        drive.step = Some(step);
+        drive.send(Msg::Hover(false));
+    }
+    host.preview_refused();
+    cx.notify();
 }
 
 /// Le pas suivant de la machine : ce qu'il demande, tout de suite.
@@ -144,6 +170,14 @@ pub(super) fn apply_step<H: PreviewHost>(
     drive.timing = Some(*timing);
     let wants = state.phase == PreviewPhase::Fetching && state.retry_at.is_none();
     let fresh = wants && drive.fetched != Some((state.cycle, state.attempt));
+    // Derrière une autre app, ou sous le Dock : ni recherche, ni préparation. La machine apprend que la carte
+    // n'est plus visée ; un vrai mouvement la relancera. Une sortie en cours, elle, va à son terme.
+    let asks = state.hovered && (fresh || step.mounted);
+    let ours = !asks || (crate::front::present(cx) && crate::front::pointer_is_ours(cx));
+    if !ours {
+        super::trace::line(&subject, || "la souris n'est pas sur nous : rien ne part".to_owned());
+        return refuse(host, step, cx);
+    }
     if fresh {
         drive.fetched = Some((state.cycle, state.attempt));
     }
@@ -186,6 +220,7 @@ pub(super) fn apply_step<H: PreviewHost>(
     host.preview_mini().go(target, duration, theme::ease_out());
     if let Some(drive) = host.preview_drive() {
         drive.step = Some(step);
+        give_sound(drive, cx);
     }
     host.preview_stepped();
     cx.notify();

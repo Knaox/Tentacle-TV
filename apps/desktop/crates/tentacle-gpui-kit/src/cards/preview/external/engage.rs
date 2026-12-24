@@ -158,6 +158,9 @@ impl PreviewSession {
     /// Les portes globales ont changé (fin du silence, fin du défilement) : la page a pu défiler
     /// sous le pointeur, sa place se relit avant de dire au moteur ce qu'il voit.
     pub(super) fn gates_changed(&mut self, gates: Entity<PreviewGates>, cx: &mut Context<Self>) {
+        if !gates.read(cx).is_present() {
+            self.silence(cx);
+        }
         if self.hovered
             && let Some(position) = gates.read(cx).pointer()
         {
@@ -172,16 +175,17 @@ impl PreviewSession {
             return;
         };
         let gates = gates::gates(cx);
-        let (quiet, scrolling) = {
+        let (quiet, moving, present) = {
             let gates = gates.read(cx);
-            (gates.is_quiet(), gates.is_scrolling())
+            (gates.is_quiet(), gates.is_moving(), gates.is_present())
         };
         let leaving = crate::route::current(cx).path != self.born_path;
         // Une fenêtre posée sur la page (palette, feuille, menu) : la case n'est plus sous le
         // pointeur — la référence la quitte, l'aperçu s'arrête.
         let covered = crate::components::modal::is_open(cx);
-        let wanted = self.hovered && Self::enabled(cx) && !leaving && !covered && !self.dismissed && !self.on_control;
-        let engaged = gates::engaged(wanted, drive.visible(), self.engaged, quiet, scrolling);
+        let wanted =
+            present && self.hovered && Self::enabled(cx) && !leaving && !covered && !self.dismissed && !self.on_control;
+        let engaged = gates::engaged(wanted, drive.visible(), self.engaged, quiet, moving);
         if engaged == self.engaged {
             return;
         }

@@ -25,7 +25,8 @@ impl TitleCard {
         }
         let leaving = crate::route::current(cx).path != self.born_path;
         let covered = crate::components::modal::is_open(cx) || self.context_menu_open();
-        let wants = self.hovered && self.opens(cx) && !leaving && !covered && !self.dismissed;
+        let present = crate::front::present(cx);
+        let wants = present && self.hovered && self.opens(cx) && !leaving && !covered && !self.dismissed;
         if wants == self.wants_open {
             return;
         }

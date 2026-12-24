@@ -78,10 +78,11 @@ impl OpenTurn {
         }));
     }
 
-    /// Le pointeur est resté : elle s'ouvre, l'autre se referme. Pendant un défilement, on attend sa fin.
+    /// Le pointeur est resté : elle s'ouvre, l'autre se referme. Pendant un défilement, ou sous une main qui ne
+    /// fait que passer, on attend sa fin.
     fn settle(&mut self, cx: &mut Context<Self>) {
         self.opening = None;
-        if gates::gates(cx).read(cx).is_scrolling() {
+        if gates::gates(cx).read(cx).is_moving() {
             return self.wait(RELAY, cx);
         }
         let Some(card) = self.wanted.take() else {

@@ -24,6 +24,8 @@ pub trait PreviewHost: Sized + 'static {
     fn preview_mini(&mut self) -> &mut Tween;
     /// Un pas vient d'être appliqué (la carte relit ce que son survol montre).
     fn preview_stepped(&mut self) {}
+    /// L'aperçu a été refusé (la souris n'est pas sur l'app) : l'hôte n'est plus engagé, un mouvement le relance.
+    fn preview_refused(&mut self) {}
     /// Le lecteur ne voit plus la vidéo peinte (la porte a déjà rendu le ticket).
     fn preview_lost_sight(&mut self, cx: &mut Context<Self>);
 }

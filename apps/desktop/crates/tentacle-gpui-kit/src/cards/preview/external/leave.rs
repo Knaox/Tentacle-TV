@@ -29,6 +29,13 @@ impl PreviewSession {
         }
     }
 
+    /// Tentacle passe derrière une autre app : la vidéo est rendue tout de suite.
+    pub(super) fn silence(&mut self, cx: &mut Context<Self>) {
+        if self.preview.as_ref().is_some_and(|drive| drive.loaded.is_some()) {
+            self.give_back_video(cx);
+        }
+    }
+
     /// On s'en va (une navigation) : la vidéo est rendue, la mini-carte disparaît sans fondu, la
     /// case n'est plus survolée — la machine repart au repos.
     fn drop_preview(&mut self, cx: &mut Context<Self>) {
@@ -104,11 +111,6 @@ impl PreviewSession {
         });
         let guards = [
             escape,
-            cx.observe_window_activation(window, |session, window, cx| {
-                if !window.is_window_active() {
-                    session.dismiss_preview(true, cx);
-                }
-            }),
             cx.observe_window_bounds(window, move |session, window, cx| {
                 let now = window.viewport_size();
                 if now != size {

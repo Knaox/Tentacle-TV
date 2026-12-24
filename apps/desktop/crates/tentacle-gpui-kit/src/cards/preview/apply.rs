@@ -141,6 +141,10 @@ impl PreviewHost for TitleCard {
         self.sync_reveal();
     }
 
+    fn preview_refused(&mut self) {
+        self.engaged = false;
+    }
+
     fn preview_lost_sight(&mut self, cx: &mut Context<Self>) {
         self.lost_sight(cx);
     }
