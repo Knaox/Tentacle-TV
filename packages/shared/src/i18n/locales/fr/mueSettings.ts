@@ -27,7 +27,7 @@ export default {
     },
     colorRibbon: {
       label: "Ruban de couleurs",
-      description: "Remplace la barre de progression par les couleurs du film.",
+      description: "Sur l'accueil, les fiches et vos listes, l'avancement prend les couleurs du film. Le lecteur garde sa barre blanche.",
       keywords: "ruban, progression, barre, couleur, reprise",
     },
     bootIntro: {

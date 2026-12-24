@@ -27,7 +27,7 @@ export default {
     },
     colorRibbon: {
       label: "Color ribbon",
-      description: "Replaces the progress bar with the film's colors.",
+      description: "On the home page, title pages and your lists, progress takes the film's colors. The player keeps its white bar.",
       keywords: "ribbon, progress, bar, color, resume",
     },
     bootIntro: {

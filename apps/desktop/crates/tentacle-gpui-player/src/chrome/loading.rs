@@ -1,6 +1,6 @@
 //! L'ATTENTE du lecteur : l'image du film en pleine lumière, qui avance à peine ; au pied, son titre (ou son
-//! logo) et — à la place exacte où le ruban de lecture sera — ses couleurs, qui se peignent à mesure que la
-//! lecture se prépare vraiment. La première image de la vidéo naît de l'image fixe, et le ruban devient la barre.
+//! logo) et — à la place exacte où elle restera — la barre de lecture, qui se remplit à mesure que la
+//! lecture se prépare vraiment. La première image de la vidéo naît de l'image fixe.
 //!
 //! Longue, elle parle : une phrase après trois secondes, ce qu'on peut faire après dix.
 
@@ -12,7 +12,6 @@ use gpui::{
     SharedString, Size, Styled, Window, div, linear_color_stop, linear_gradient, prelude::FluentBuilder, px, relative,
 };
 use tentacle_gpui_kit::components::TitleSize;
-use tentacle_gpui_kit::ribbon::RibbonSource;
 use tentacle_gpui_kit::theme::{self, hex_alpha};
 use tentacle_gpui_kit::title_logo::film_title;
 use tentacle_gpui_kit::{bench, device};
@@ -58,9 +57,8 @@ pub struct Loading {
     pub title: Option<SharedString>,
     pub logo: Option<String>,
     pub subtitle: Option<SharedString>,
-    pub ribbon: Option<RibbonSource>,
     pub painting: Painting,
-    /// Ce qu'on voit des mots, du voile sous eux, puis du ruban (0 à 1).
+    /// Ce qu'on voit des mots, du voile sous eux, puis de la barre (0 à 1).
     pub words: f32,
     pub shade: f32,
     pub band: f32,
@@ -79,8 +77,8 @@ pub fn loading(view: Loading, window: &Window) -> Div {
         // Le pied des commandes : sa marge, ses ronds, son écart.
         .bottom(EDGE + ROUND + ROW_GAP)
         .opacity(view.band)
-        .child(waiting(view.ribbon, view.painting))
-        .children(bench::probe("player.waiting-ribbon"));
+        .child(waiting(size.width - INLINE * 2.0, view.painting))
+        .children(bench::probe("player.waiting-bar"));
     let room = size.width * 0.72;
     let logo = view.logo;
     let name = view.title.map(|title| {
@@ -94,7 +92,7 @@ pub fn loading(view: Loading, window: &Window) -> Div {
         .opacity(view.words)
         .children(name)
         .children(view.subtitle.map(line));
-    // Sous le ruban, à la place des commandes : la phrase, puis les gestes.
+    // Sous la barre, à la place des commandes : la phrase, puis les gestes.
     let told = div()
         .absolute()
         .left(INLINE)

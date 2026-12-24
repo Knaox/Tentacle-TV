@@ -3517,7 +3517,7 @@
 "mueSettings:entries.cardOpen.description":"The summary and actions appear beside the poster.",
 "mueSettings:entries.cardOpen.keywords":"card, hover, poster, summary, open",
 "mueSettings:entries.cardOpen.label":"Open the card",
-"mueSettings:entries.colorRibbon.description":"Replaces the progress bar with the film's colors.",
+"mueSettings:entries.colorRibbon.description":"On the home page, title pages and your lists, progress takes the film's colors. The player keeps its white bar.",
 "mueSettings:entries.colorRibbon.keywords":"ribbon, progress, bar, color, resume",
 "mueSettings:entries.colorRibbon.label":"Color ribbon",
 "mueSettings:entries.colorTheme.description":"The app's color at rest. Each profile keeps its own.",

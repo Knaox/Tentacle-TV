@@ -1,4 +1,4 @@
-//! LE FILM à l'écran, vu par l'habillage : son titre, ses chapitres, son ruban et sa couleur vive. Relu
+//! LE FILM à l'écran, vu par l'habillage : son titre, ses chapitres et sa couleur vive. Relu
 //! quand le titre change, jamais à chaque image. Rien ici ne demande quoi que ce soit au serveur.
 
 use std::collections::HashSet;
@@ -20,12 +20,13 @@ pub(super) struct Film {
     watch: Option<Rc<PlaybackWatchItem>>,
     pub heading: Heading,
     pub chapters: Vec<Chapter>,
-    pub ribbon: Option<RibbonSource>,
+    /// Son ruban, que d'AUTRES écrans montrent (sa fiche, ses reprises) : les vignettes décodées ici l'instruisent.
+    ribbon: Option<RibbonSource>,
     /// L'image dont le film tire ses couleurs.
     picture: Option<String>,
     /// Celles qui remplissent l'attente et les pannes.
     pub backdrop: Backdrop,
-    /// Les planches de vignettes déjà lues dans ce ruban.
+    /// Les planches de vignettes déjà lues dans son ruban.
     harvested: HashSet<usize>,
 }
 
@@ -67,8 +68,8 @@ impl PlayerStage {
             _ => false,
         };
         if !same {
-            // L'image que la page de départ montrait déjà, d'abord : ses couleurs sont connues, et le
-            // ruban ne change pas de couleurs quand la réponse du moteur arrive.
+            // L'image que la page de départ montrait déjà, d'abord : ses couleurs sont connues, elles ne changent
+            // pas quand la réponse du moteur arrive.
             let backdrop = Backdrop {
                 here: self.arrived.here.clone(),
                 carried: false,

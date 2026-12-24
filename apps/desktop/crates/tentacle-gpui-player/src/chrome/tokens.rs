@@ -13,20 +13,15 @@ use tentacle_gpui_kit::theme::{self, hex, hex_alpha};
 pub const HEAD_INLINE: Pixels = px(28.0);
 pub const HEAD_TOP: Pixels = px(24.0);
 pub const HEAD_GAP: Pixels = px(16.0);
-/// `.play .ft` : le pied, à 34 des côtés, à 26 du bas. Le ruban va d'une de ces marges à l'autre.
+/// `.play .ft` : le pied, à 34 des côtés, à 26 du bas. La barre va d'une de ces marges à l'autre.
 pub const INLINE: Pixels = px(34.0);
 pub const EDGE: Pixels = px(26.0);
 /// `.btn.r.big` : un rond, et l'écart d'un rond au suivant.
 pub const ROUND: Pixels = px(52.0);
 pub const ROUND_GAP: Pixels = px(8.0);
-/// `.tl` : la zone de la barre, et l'écart qui la sépare des ronds.
-pub const TIMELINE_HEIGHT: Pixels = px(42.0);
-pub const ROW_GAP: Pixels = px(8.0);
-/// `.tl .rb`, `.tl:hover .rb` : le ruban au repos, sous le pointeur.
-pub const RIBBON_HEIGHT: (f32, f32) = (16.0, 34.0);
-/// La barre ordinaire (« Ruban de couleurs » coupé, bande-annonce) : le rail, son survol, sa poignée.
-pub const TRACK_HEIGHT: (f32, f32) = (4.0, 7.0);
-pub const THUMB: f32 = 14.0;
+/// `.tl` : la zone de la barre — ce qui prend le clic, bien plus haut que le trait — et l'écart qui la sépare des ronds.
+pub const TIMELINE_HEIGHT: Pixels = px(34.0);
+pub const ROW_GAP: Pixels = px(4.0);
 /// `.side` : un panneau, à 28 du bord, au-dessus du pied.
 pub const PANEL_WIDTH: Pixels = px(340.0);
 pub const PANEL_RADIUS: Pixels = px(22.0);
@@ -40,7 +35,7 @@ pub const EXIT: Duration = Duration::from_millis(180);
 pub const STAGGER: Duration = Duration::from_millis(30);
 pub const ENTER_START: Duration = Duration::from_millis(28);
 pub const RISE: f32 = 6.0;
-/// `.tl .rb{transition:height .22s}` : le ruban qui s'épaissit, le volume qui s'ouvre.
+/// La barre qui s'épaissit, le volume qui s'ouvre.
 pub const LIFT: Duration = Duration::from_millis(220);
 /// `.btn{transition:background .16s}`.
 pub const HOVER: Duration = Duration::from_millis(160);
@@ -50,9 +45,13 @@ pub const HIDE_AFTER: Duration = Duration::from_millis(3000);
 /// `.opt{font-weight:550}` : une ligne de panneau.
 pub const WEIGHT_550: FontWeight = FontWeight(550.0);
 
-/// `.side{bottom:128px}` : la marge, les ronds, l'écart, la zone de la barre.
+/// L'air entre la barre et ce qui se pose au-dessus.
+const PANEL_GAP: Pixels = px(12.0);
+
+/// `.side{bottom:128px}` : la marge, les ronds, l'écart, la zone de la barre, un peu d'air. La discussion d'un groupe
+/// (`tentacle-gpui-social`) se pose à la même hauteur.
 pub fn panel_bottom() -> Pixels {
-    EDGE + ROUND + ROW_GAP + TIMELINE_HEIGHT
+    EDGE + ROUND + ROW_GAP + TIMELINE_HEIGHT + PANEL_GAP
 }
 
 /// Le haut de l'en-tête : 24 du bord ; sur macOS en fenêtre, sous les feux.

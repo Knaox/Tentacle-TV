@@ -1,5 +1,5 @@
 //! L'ATTENTE d'une bande-annonce : celle du film (`stage::wait`) — l'image d'où l'on vient en pleine lumière, une barre
-//! qui se remplit de ce qui est vraiment prêt. Une bande-annonce n'est pas le film : pas de ruban.
+//! qui se remplit de ce qui est vraiment prêt.
 
 use std::time::Instant;
 
@@ -45,7 +45,7 @@ impl TrailerStage {
             return None;
         }
         let step = self.step(started, cx);
-        let Some(look) = self.wait.look(now, step, false, device::reduced_motion()) else {
+        let Some(look) = self.wait.look(now, step, device::reduced_motion()) else {
             self.waited = false;
             self.wait = Default::default();
             return None;
@@ -77,7 +77,6 @@ impl TrailerStage {
                 title: None,
                 logo: None,
                 subtitle: None,
-                ribbon: None,
                 painting: Painting {
                     painted: look.painted,
                     breath: look.breath,

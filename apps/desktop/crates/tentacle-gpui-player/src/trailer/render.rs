@@ -1,6 +1,5 @@
 //! L'ARBRE du lecteur de bande-annonce, calqué sur celui du lecteur (`stage/render.rs`) : la place de la vidéo,
-//! la surface cliquable, l'attente, puis l'habillage. La barre y est l'ordinaire, fine et blanche : une
-//! bande-annonce n'est pas le film, le ruban de ses couleurs y mentirait.
+//! la surface cliquable, l'attente, puis l'habillage. La barre est la même, sans chapitre ni vignette.
 
 use std::time::Instant;
 
@@ -18,8 +17,9 @@ use crate::chrome::peek::Peek;
 use crate::chrome::row::{row, time};
 use crate::chrome::scrim;
 use crate::chrome::timeline::{Timeline, timeline};
-use crate::chrome::tokens::{EDGE, HEAD_INLINE, INLINE, LIFT, RISE, ease_lift, head_top};
+use crate::chrome::tokens::{EDGE, HEAD_INLINE, HOVER, INLINE, LIFT, RISE, ease_lift, head_top};
 use crate::chrome::top::{Heading, back, heading, lead};
+use crate::chrome::track::Track;
 use crate::stage::input::bar_fraction;
 use crate::stage::lights;
 use crate::video::video_slot;
@@ -89,6 +89,7 @@ impl TrailerStage {
         let scrub = self.chrome.scrub.map(|(fraction, _)| fraction);
         let lifted = self.chrome.hover.is_some() || scrub.is_some();
         let lift = motion::transition("trailer-lift", lifted, LIFT, ease_lift(), window, cx);
+        let held = motion::transition("trailer-held", scrub.is_some(), HOVER, ease_lift(), window, cx);
         let hover = self.chrome.hover.or(scrub);
         let progress = match scrub {
             Some(fraction) => fraction.clamp(0.0, 1.0),
@@ -97,18 +98,21 @@ impl TrailerStage {
         };
         let bar = timeline(Timeline {
             width: area.width - INLINE * 2.0,
-            progress,
-            buffered,
-            lift,
+            track: Track {
+                progress,
+                buffered,
+                lift,
+                aim: hover.or(self.chrome.last_aim),
+                held,
+                ..Track::default()
+            },
             hover: hover.map(|fraction| Peek {
                 fraction,
                 seconds: f64::from(fraction) * duration,
                 chapter: None,
             }),
-            frame: None,
-            ribbon: None,
-            notches: Vec::new(),
             waits: self.stall.light(now),
+            ..Timeline::default()
         })
         .id("trailer-timeline")
         .occlude()
@@ -120,7 +124,9 @@ impl TrailerStage {
             }
         }))
         .on_mouse_move(cx.listener(|this, event: &MouseMoveEvent, window, cx| {
-            this.chrome.hover = Some(bar_fraction(event.position.x, window.viewport_size().width));
+            let fraction = bar_fraction(event.position.x, window.viewport_size().width);
+            this.chrome.hover = Some(fraction);
+            this.chrome.last_aim = Some(fraction);
             cx.notify();
         }))
         .on_mouse_down(

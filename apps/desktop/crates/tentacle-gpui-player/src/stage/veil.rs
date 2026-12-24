@@ -1,4 +1,4 @@
-//! CE QUI SE VOIT d'une attente : l'image du film et ses couches, son titre, son ruban, la phrase et les gestes d'une
+//! CE QUI SE VOIT d'une attente : l'image du film et ses couches, son titre, sa barre, la phrase et les gestes d'une
 //! attente longue. Le déroulé est dans `wait` ; le dessin, dans `chrome/loading` et `chrome/still`.
 
 use gpui::{
@@ -139,7 +139,6 @@ impl PlayerStage {
                 title: title.or_else(|| self.arrived.title.clone()),
                 logo: self.film.heading.logo.clone(),
                 subtitle: (self.film.heading.subtitle.clone()).or_else(|| self.arrived.subtitle.clone()),
-                ribbon: self.film.ribbon.clone(),
                 painting: Painting {
                     painted: look.painted,
                     breath: look.breath,

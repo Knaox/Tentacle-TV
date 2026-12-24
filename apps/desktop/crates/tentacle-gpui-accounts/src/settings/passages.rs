@@ -83,12 +83,12 @@ impl SettingsPage {
         }))
     }
 
-    /// L'aperçu en ruban, à l'image des choix ; `None` tant que les réglages ne sont pas lus.
+    /// L'aperçu, à l'image des choix ; `None` tant que les réglages ne sont pas lus.
     pub(super) fn passages_preview(&self) -> Option<AnyElement> {
         let settings = serde_json::to_value(&self.docs.playback.get()?.settings).ok()?;
         let posters = self.docs.showcase.get().map(Vec::as_slice).unwrap_or_default();
         Some(playback_preview(
-            super::showcase::ribbon_title(posters),
+            super::showcase::pictured_title(posters),
             action_of(&settings["intro"]),
             action_of(&settings["outro"]),
         ))

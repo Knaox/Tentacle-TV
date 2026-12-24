@@ -1,16 +1,15 @@
 //! Le panneau « ÉPISODES » : le style des autres, 416 de large. L'intertitre, les saisons en puces, puis
-//! les épisodes de la saison montrée — la vignette et sa reprise en RUBAN, le numéro, le titre, la
+//! les épisodes de la saison montrée — la vignette et sa reprise, le numéro, le titre, la
 //! durée ; celui qu'on regarde porte la couleur vive du film.
 
 use std::sync::Arc;
 
 use gpui::{
     App, Div, ElementId, InteractiveElement, ParentElement, Pixels, Rgba, SharedString, Stateful,
-    StatefulInteractiveElement, Styled, Window, div, px, size,
+    StatefulInteractiveElement, Styled, Window, div, px, relative, size,
 };
 use tentacle_client::{PlaybackEpisodesRow, PlaybackEpisodesSeason};
 use tentacle_gpui_kit::images::{ImageBox, Placeholder, image_id};
-use tentacle_gpui_kit::ribbon::{Ribbon, RibbonLook, RibbonSource};
 use tentacle_gpui_kit::theme::{self, WEIGHT_650, WEIGHT_SEMIBOLD, hex, hex_alpha};
 use tentacle_gpui_kit::{Icon, bench, icon, motion};
 
@@ -80,7 +79,7 @@ pub fn note(text: impl Into<SharedString>) -> Div {
         .child(text.into())
 }
 
-/// La vignette : son image, la marque « déjà vu », la reprise en ruban au pied.
+/// La vignette : son image, la marque « déjà vu », la reprise au pied.
 fn picture(episode: &PlaybackEpisodesRow) -> Div {
     let shape = size(px(THUMB.0), px(THUMB.1));
     let mut picture = div()
@@ -102,13 +101,25 @@ fn picture(episode: &PlaybackEpisodesRow) -> Div {
         );
     }
     if let Some(percent) = episode.progress_percent.filter(|percent| *percent > 0.0) {
-        let source = RibbonSource::new(&episode.item_id, episode.image_url.as_deref());
+        let line = |share: f32, alpha: f32| {
+            div()
+                .absolute()
+                .left_0()
+                .top_0()
+                .bottom_0()
+                .w(relative(share))
+                .rounded(theme::RADIUS_PILL)
+                .bg(hex_alpha(0xFFFFFF, alpha))
+        };
         picture = picture.child(
-            div().absolute().left(px(7.0)).right(px(7.0)).bottom(px(7.0)).child(
-                Ribbon::new(source)
-                    .look(RibbonLook::Thin)
-                    .progress(percent as f32 / 100.0),
-            ),
+            div()
+                .absolute()
+                .left(px(8.0))
+                .right(px(8.0))
+                .bottom(px(8.0))
+                .h(px(3.0))
+                .child(line(1.0, 0.34))
+                .child(line((percent as f32 / 100.0).clamp(0.0, 1.0), 1.0)),
         );
     }
     if episode.watched {

@@ -1,19 +1,22 @@
-//! La BULLE du ruban (`.peek`) : la scène de l'instant visé, puis le temps et le chapitre. Elle suit
-//! le pointeur, tenue dans la barre. Sans planche de vignettes : le temps et le chapitre seuls.
+//! L'APERÇU au survol de la barre (`.peek`) : la scène de l'instant visé, son temps et son chapitre écrits dessus. Il
+//! suit le pointeur, tenu dans la barre. Sans planche de vignettes : une pastille, le temps et le chapitre seuls.
 
-use gpui::{Corners, IntoElement, ParentElement, Pixels, SharedString, Styled, div, px, size};
+use gpui::{Div, IntoElement, ParentElement, Pixels, SharedString, Styled, div, px, size};
 use tentacle_gpui_kit::images::{ImageBox, Placeholder, image_id};
 use tentacle_gpui_kit::motion;
 use tentacle_gpui_kit::theme::{self, ShadowLayer, WEIGHT_650, hex, hex_alpha};
 
 use super::format::format_duration;
-use super::tokens::{TIMELINE_HEIGHT, fg, fg_3, tabular_nums};
+use super::scrim;
+use super::tokens::{TIMELINE_HEIGHT, fg, fg_2, ink_deep, shade, tabular_nums};
 
-/// La largeur de la bulle et de sa vignette.
+/// La largeur de l'aperçu.
 pub const WIDTH: f32 = 240.0;
 const RADIUS: Pixels = px(12.0);
-/// Le pied de la bulle, au-dessus de la zone (`bottom: 52px`).
-const ABOVE: Pixels = px(10.0);
+/// Le pied de l'aperçu, au-dessus de la zone de la barre.
+const ABOVE: Pixels = px(4.0);
+/// Le voile sous le temps, au pied de la scène.
+const VEIL: Pixels = px(64.0);
 
 /// L'instant visé.
 #[derive(Clone, Debug, PartialEq)]
@@ -57,82 +60,102 @@ fn left_of(bar: Pixels, fraction: f32, width: Pixels) -> Pixels {
     (bar * fraction.clamp(0.0, 1.0)).max(half).min((bar - half).max(half)) - half
 }
 
-/// La bulle ; elle paraît en montant de 3 points, une fois : la clé reste la même tant que le pointeur
+/// L'aperçu ; il paraît en montant de 4 points, une fois : la clé reste la même tant que le pointeur
 /// survole, le geste ne se rejoue pas à chaque instant visé.
 pub fn peek(bar: Pixels, view: Peek, frame: Option<TrickFrame>) -> impl IntoElement {
     let time = format_duration(view.seconds);
     let width = match (&frame, &view.chapter) {
         (Some(frame), _) => frame.width,
-        // Sans vignette, la bulle se serre sur ses mots (13 points : environ 7 par signe).
+        // Sans vignette, la pastille se serre sur ses mots (13 points : environ 7 par signe).
         (None, chapter) => {
             let signs = time.len() + chapter.as_ref().map_or(0, |name| name.chars().count() + 2);
-            (24.0 + 7.4 * signs as f32).clamp(64.0, WIDTH)
+            (26.0 + 7.4 * signs as f32).clamp(64.0, WIDTH)
         }
     };
-    let caption = div()
+    let words = div()
         .w_full()
         .px(px(12.0))
-        .py(px(6.0))
         .flex()
-        .justify_center()
+        .items_baseline()
         .gap(px(8.0))
-        .text_size(px(13.0))
-        .line_height(px(18.0))
+        .line_height(px(20.0))
         .font_weight(WEIGHT_650)
         .font_features(tabular_nums())
         .whitespace_nowrap()
-        .child(div().flex_none().text_color(fg()).child(time))
+        .text_size(px(13.0))
+        .child(div().flex_none().text_size(px(15.0)).text_color(fg()).child(time))
         .children(
             view.chapter
-                .map(|name| div().min_w_0().truncate().text_color(fg_3()).child(name)),
+                .map(|name| div().min_w_0().truncate().text_color(fg_2()).child(name)),
         );
-    let caption = if frame.is_some() {
-        caption.justify_start()
-    } else {
-        caption
-    };
-    let bubble = div()
+    let shadow = theme::box_shadow(&[ShadowLayer {
+        x: 0.0,
+        y: 12.0,
+        blur: 32.0,
+        spread: -10.0,
+        color: hex_alpha(0x000000, 0.7),
+        inset: false,
+    }]);
+    let place = div()
         .absolute()
         .bottom(TIMELINE_HEIGHT + ABOVE)
         .left(left_of(bar, view.fraction, px(width)))
         .w(px(width))
-        .flex()
-        .flex_col()
-        .rounded(RADIUS)
-        .bg(hex(0x161618))
-        .shadow(theme::box_shadow(&[ShadowLayer {
-            x: 0.0,
-            y: 20.0,
-            blur: 40.0,
-            spread: -14.0,
-            color: hex_alpha(0x000000, 0.8),
-            inset: false,
-        }]))
-        .children(frame.map(scene))
-        .child(caption);
-    motion::rise_in("player-peek", bubble, theme::DURATION_MENU_IN, 3.0)
+        .shadow(shadow);
+    let bubble = match frame {
+        Some(frame) => place.rounded(RADIUS).child(scene(frame, words)),
+        None => place
+            .h(px(32.0))
+            .rounded(theme::RADIUS_PILL)
+            .bg(ink_deep())
+            .flex()
+            .items_center()
+            .child(words.justify_center()),
+    };
+    motion::rise_in("player-peek", bubble, theme::DURATION_MENU_IN, 4.0)
 }
 
-/// La case de la planche, aux coins hauts de la bulle, sur le noir de la bulle tant qu'elle arrive.
-fn scene(frame: TrickFrame) -> impl IntoElement {
+/// La case de la planche, ses mots au pied, un filet clair autour : elle se détache d'une image sombre comme d'une claire.
+fn scene(frame: TrickFrame, words: Div) -> Div {
     let (cell, columns, rows) = sheet_layout(&frame);
-    div().flex_none().w(px(frame.width)).h(px(frame.height)).child(
-        ImageBox::new(image_id(frame.url.clone()), Some(frame.url))
-            .display_size(cell)
-            .cell(
-                columns,
-                rows,
-                (frame.x / frame.width).round(),
-                (frame.y / frame.height).round(),
-            )
-            .corners(Corners {
-                top_left: RADIUS,
-                top_right: RADIUS,
-                ..Corners::default()
-            })
-            .placeholder(Placeholder::Color(hex(0x232326)))
-            .eager(),
-    )
+    div()
+        .relative()
+        .w(px(frame.width))
+        .h(px(frame.height))
+        .rounded(RADIUS)
+        .bg(hex(0x1B1B1D))
+        .child(
+            ImageBox::new(image_id(frame.url.clone()), Some(frame.url))
+                .display_size(cell)
+                .cell(
+                    columns,
+                    rows,
+                    (frame.x / frame.width).round(),
+                    (frame.y / frame.height).round(),
+                )
+                .rounded(RADIUS)
+                .placeholder(Placeholder::None)
+                .eager(),
+        )
+        .child(
+            div()
+                .absolute()
+                .left_0()
+                .right_0()
+                .bottom_0()
+                .h(VEIL.min(px(frame.height)))
+                .rounded_b(RADIUS)
+                .bg(scrim::vertical(shade(0.0), shade(0.82))),
+        )
+        .child(div().absolute().left_0().right_0().bottom(px(8.0)).child(words))
+        .child(
+            div()
+                .absolute()
+                .inset_0()
+                .rounded(RADIUS)
+                .border_1()
+                .border_color(hex_alpha(0xFFFFFF, 0.18)),
+        )
 }
 
 #[cfg(test)]
