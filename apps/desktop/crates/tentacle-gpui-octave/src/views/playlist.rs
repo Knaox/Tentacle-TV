@@ -6,11 +6,12 @@ use std::time::Duration;
 
 use gpui::{Context, IntoElement, Render, SharedString, Window, div, prelude::*};
 use tentacle_gpui_kit::engine::{Loadable, QueryKey, Refused, Resource};
-use tentacle_gpui_kit::{components, t};
+use tentacle_gpui_kit::{components, engine, t};
 
-use crate::components::collection_header::{Header, back_row, collection_header};
+use crate::components::collection_header::{Header, collection_header};
 use crate::components::count_and_duration;
 use crate::components::list_arrange::{Arranged, ListSearch, arrange, no_match};
+use crate::components::scene::{after, on_stage, plain};
 use crate::components::track_list::{ListShape, track_list};
 use crate::components::track_row::RowShape;
 use crate::data::{models::PlaylistDetail, music};
@@ -42,6 +43,14 @@ async fn load(client: tentacle_client::Client, id: String) -> Result<Rc<Playlist
         .map_err(Refused::new)?;
     // Ce que l'extension de musique tient encore pour cette playlist, à sa place (`mergePlaylist`).
     Ok(merge_pending(&client, &id, detail, pending).await.into())
+}
+
+/// On vise cette page : ce qu'elle demandera part tout de suite, sous la même clé.
+pub(super) fn prepare(id: &str, cx: &mut gpui::App) {
+    let wanted = id.to_owned();
+    engine::prefetch(cx, QueryKey::new("octave.playlist", &wanted), FRESH, move |client| {
+        load(client, wanted)
+    });
 }
 
 impl PlaylistView {
@@ -86,17 +95,15 @@ impl Render for PlaylistView {
             Loadable::Ready(detail) => detail.clone(),
             Loadable::Loading => {
                 return div()
-                    .child(back_row())
-                    .child(components::loading_state())
+                    .child(plain().child(components::loading_state()))
                     .into_any_element();
             }
             Loadable::Failed(_) => {
                 return div()
-                    .child(back_row())
-                    .child(crate::components::empty::error(
+                    .child(plain().child(crate::components::empty::error(
                         t!("music:playlist.notFound"),
                         cx.listener(|view, _, _, cx| view.retry(cx)),
-                    ))
+                    )))
                     .into_any_element();
             }
         };
@@ -110,8 +117,7 @@ impl Render for PlaylistView {
             Arranged::Natural => (None, None, true),
             Arranged::Waiting => {
                 return div()
-                    .child(back_row())
-                    .child(components::loading_state())
+                    .child(plain().child(components::loading_state()))
                     .into_any_element();
             }
             Arranged::Ready {
@@ -131,17 +137,19 @@ impl Render for PlaylistView {
         }
         let (play, shuffle) = (tracks.clone(), tracks.clone());
         let (play_context, shuffle_context) = (context.clone(), context.clone());
-        let keep = crate::components::keep_button::keep_button(
-            crate::components::keep_button::KeepSubject {
-                kind: "playlist",
-                collection_key: format!("jf:{}", self.id),
-                title: detail.playlist.name.clone(),
-                subtitle: None,
-                tracks: total,
-            },
-            cx,
-        );
-        let extra = {
+        let keep = on_stage(|| {
+            crate::components::keep_button::keep_button(
+                crate::components::keep_button::KeepSubject {
+                    kind: "playlist",
+                    collection_key: format!("jf:{}", self.id),
+                    title: detail.playlist.name.clone(),
+                    subtitle: None,
+                    tracks: total,
+                },
+                cx,
+            )
+        });
+        let extra = on_stage(|| {
             // Hors ligne, rien ne s'écrit (`modeScope`) : ni cœur, ni import, ni menu de la playlist.
             let writes = crate::data::scope::current(cx).writes;
             let heart = writes
@@ -152,6 +160,9 @@ impl Render for PlaylistView {
                         cx,
                     )
                 })
+                .flatten();
+            let share = writes
+                .then(|| crate::components::collection_float::share_button(&detail.playlist, cx))
                 .flatten();
             // Un album : à la fin de CETTE playlist (`ImportIntoButton`).
             let import = writes
@@ -164,7 +175,8 @@ impl Render for PlaylistView {
             div()
                 .flex()
                 .items_center()
-                .gap_3()
+                .gap(gpui::px(10.0))
+                .children(share)
                 .children(heart)
                 .children(crate::components::enrich_toggle::enrich_toggle(&self.id, cx))
                 .children(keep)
@@ -172,15 +184,15 @@ impl Render for PlaylistView {
                 .children(add_all)
                 .children(menu)
                 .into_any_element()
-        };
+        });
         let header = collection_header(
             Header {
                 id: SharedString::from(format!("octave-playlist-{}", self.id)),
                 kicker: t!("music:playlist.kicker"),
                 title: detail.playlist.name.clone(),
                 artwork_url: None,
-                round: false,
-                meta: Some(
+                artist: false,
+                meta: Some(on_stage(|| {
                     div()
                         .flex()
                         .flex_wrap()
@@ -193,17 +205,18 @@ impl Render for PlaylistView {
                             total,
                             cx,
                         ))
-                        .into_any_element(),
-                ),
+                        .into_any_element()
+                })),
                 can_play: !tracks.is_empty(),
                 emblem: None,
-                sub: true,
                 mosaic: detail.playlist.cover_urls(),
+                color_from: whole.tracks.iter().find_map(|track| track.artwork_url.clone()),
                 description: detail.playlist.description.clone(),
                 extra: Some(extra),
             },
             move |cx| actions::play_list(&play, 0, Some(play_context.clone()), cx),
             move |cx| actions::play_shuffled(&shuffle, shuffle_context.clone(), cx),
+            window,
             cx,
         );
         let body = if total.is_empty() {
@@ -252,9 +265,8 @@ impl Render for PlaylistView {
         };
         div()
             .pb_10()
-            .child(back_row())
             .child(header)
-            .child(div().px_6().children(bar.filter(|_| !total.is_empty())).child(body))
+            .child(after().children(bar.filter(|_| !total.is_empty())).child(body))
             .into_any_element()
     }
 }

@@ -1,9 +1,9 @@
 //! Le repère de la PREMIÈRE visite — `shell/OctaveFirstVisitHint.tsx` et `firstVisitHint.ts` : « Octave,
 //! le mode musique de Tentacle — pour revenir aux films et séries, c'est ici », à DROITE du cartouche
-//! du mode (`left: rect.right + 14`, à sa hauteur), une bulle de 256 points (`octave-bubble` : encre de
+//! du mode (la bascule Vidéo / Octave de la colonne), une bulle de 256 points (`octave-bubble` : encre de
 //! menu, rayon et ombre de menu) avec sa pointe vers lui (`octave-hint-tip-left`). Une fois par appareil
 //! (`tentacle_octave_intro_seen` = "1", marquée dès qu'elle paraît) ; relue toutes les 900 ms tant
-//! qu'un recouvrement la retient (le lecteur « En cours », un menu) ; « Compris » la referme. Elle entre
+//! qu'un recouvrement la retient (un menu, une fenêtre) ; « Compris » la referme. Elle entre
 //! en fondu (`octave-enter` : 200 ms, montée de 4 points).
 
 use std::time::Duration;
@@ -33,11 +33,10 @@ fn seen(cx: &App) -> bool {
     device::get(FIRST_VISIT_HINT_KEY, cx).as_deref() == Some("1")
 }
 
-/// Rien par-dessus : ni le lecteur « En cours », ni un menu de titre, ni une FENÊTRE (`modalOpen()` de la
+/// Rien par-dessus : ni un menu de titre, ni une FENÊTRE (`modalOpen()` de la
 /// référence : `aria-modal` — « Nouveautés », code PIN, choix d'une playlist…).
 fn overlay_open(cx: &App) -> bool {
-    let sheet = crate::player::runtime::existing(cx).is_some_and(|player| player.read(cx).sheet_open);
-    sheet || crate::components::track_menu::any_open(cx) || tentacle_gpui_kit::components::modal::is_open(cx)
+    crate::components::track_menu::any_open(cx) || tentacle_gpui_kit::components::modal::is_open(cx)
 }
 
 /// À l'entrée dans Octave : arme la relecture, une fois par lancement, si le repère n'a jamais paru.
@@ -74,7 +73,7 @@ fn close(cx: &mut App) {
     fade::poke(cx);
 }
 
-/// La bulle, posée à droite de ce qui la porte (le cartouche, `relative`).
+/// La bulle, à droite de la colonne, à la hauteur de sa bascule.
 pub fn bubble(cx: &App) -> Option<AnyElement> {
     // Une fenêtre ouverte APRÈS elle la couvre (la référence la pose sous ses modales) : jamais par-dessus.
     if !cx.try_global::<Hint>().is_some_and(|hint| hint.shown) || tentacle_gpui_kit::components::modal::is_open(cx) {
@@ -146,9 +145,8 @@ pub fn bubble(cx: &App) -> Option<AnyElement> {
     Some(
         div()
             .absolute()
-            .top_0()
-            .left_full()
-            .ml(px(14.0))
+            .top(px(112.0))
+            .left(tentacle_gpui_kit::page::bleed() + px(14.0))
             .child(deferred(anchored().child(card)).with_priority(1))
             .into_any_element(),
     )

@@ -7,12 +7,11 @@
 
 use std::rc::Rc;
 
-use gpui::{AnyElement, Context, Div, IntoElement, Render, Stateful, Window, div, prelude::*, px};
+use gpui::{AnyElement, Context, Div, IntoElement, Render, Stateful, Window, div, prelude::*};
 use tentacle_gpui_kit::theme::WEIGHT_MEDIUM;
 
 use super::row_drag::{self, Reorder};
-use crate::data::models::{Playlist, Track};
-use crate::data::playlist_pick;
+use crate::data::models::Track;
 use crate::theme as oc;
 
 /// Ce que tient le glisser : le titre (l'étiquette qui suit le pointeur dit son nom).
@@ -49,20 +48,4 @@ pub fn finish(row: Stateful<Div>, track: &Track, index: usize, reorder: Option<R
         }
         None => row.into_any_element(),
     }
-}
-
-/// Une playlist du rail accueille un titre glissé, si l'on peut la modifier : un contour (2 px, toujours là,
-/// transparent au repos : rien ne bouge) qui prend la teinte franche au survol, l'ajout au lâcher.
-pub fn playlist_target(target: Div, playlist: &Playlist) -> Div {
-    if !playlist.editable {
-        return target;
-    }
-    let accent = oc::palette().accent;
-    let playlist = playlist.clone();
-    target
-        .rounded(px(10.0))
-        .border_2()
-        .border_color(gpui::transparent_black())
-        .drag_over::<DraggedTrack>(move |style, _, _, _| style.border_color(accent))
-        .on_drop(move |dragged: &DraggedTrack, _, cx| playlist_pick::add_to(&dragged.track, &playlist, false, cx))
 }

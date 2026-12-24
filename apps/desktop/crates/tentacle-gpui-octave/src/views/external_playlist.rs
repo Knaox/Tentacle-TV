@@ -9,8 +9,9 @@ use gpui::{Context, IntoElement, Render, SharedString, Window, div, prelude::*, 
 use tentacle_gpui_kit::engine::{Loadable, QueryKey, Refused, Resource};
 use tentacle_gpui_kit::{components, t};
 
-use crate::components::collection_header::{Header, back_row, collection_header};
+use crate::components::collection_header::{Header, collection_header};
 use crate::components::count_and_duration;
+use crate::components::scene::{after, on_stage, plain};
 use crate::components::track_list::{ListShape, track_list};
 use crate::components::track_row::RowShape;
 use crate::data::music::{self, ExternalPlaylistDetail};
@@ -57,17 +58,15 @@ impl Render for ExternalPlaylistView {
             Loadable::Ready(detail) => detail.clone(),
             Loadable::Loading => {
                 return div()
-                    .child(back_row())
-                    .child(components::loading_state())
+                    .child(plain().child(components::loading_state()))
                     .into_any_element();
             }
             Loadable::Failed(_) => {
                 return div()
-                    .child(back_row())
-                    .child(crate::components::empty::error(
+                    .child(plain().child(crate::components::empty::error(
                         t!("music:playlist.notFound"),
                         cx.listener(|view, _, _, cx| view.retry(cx)),
-                    ))
+                    )))
                     .into_any_element();
             }
         };
@@ -75,13 +74,15 @@ impl Render for ExternalPlaylistView {
         let context = format!("playlist:{}", self.key);
         let tracks = detail.tracks.clone();
         let total: f64 = tracks.iter().filter_map(|track| track.duration_ms).sum();
-        let meta = div()
-            .flex()
-            .flex_wrap()
-            .items_center()
-            .gap_x(px(6.0))
-            .when_some(detail.owner.clone(), |line, owner| line.child(owner).child("·"))
-            .child(count_and_duration(tracks.len(), Some(total)));
+        let meta = on_stage(|| {
+            div()
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .gap_x(px(6.0))
+                .when_some(detail.owner.clone(), |line, owner| line.child(owner).child("·"))
+                .child(count_and_duration(tracks.len(), Some(total)))
+        });
         let (play, shuffle) = (tracks.clone(), tracks.clone());
         let (play_context, shuffle_context) = (context.clone(), context.clone());
         let header = collection_header(
@@ -90,17 +91,18 @@ impl Render for ExternalPlaylistView {
                 kicker: t!("music:playlist.kicker"),
                 title: detail.title.clone(),
                 artwork_url: detail.artwork_url.clone(),
-                round: false,
+                artist: false,
                 meta: Some(meta.into_any_element()),
                 can_play: !tracks.is_empty(),
                 emblem: None,
-                sub: true,
                 mosaic: Vec::new(),
+                color_from: None,
                 description: None,
                 extra: None,
             },
             move |cx| actions::play_list(&play, 0, Some(play_context.clone()), cx),
             move |cx| actions::play_shuffled(&shuffle, shuffle_context.clone(), cx),
+            window,
             cx,
         );
         let body = if tracks.is_empty() {
@@ -125,9 +127,8 @@ impl Render for ExternalPlaylistView {
         };
         div()
             .pb_10()
-            .child(back_row())
             .child(header)
-            .child(div().px_6().child(body))
+            .child(after().child(body))
             .into_any_element()
     }
 }

@@ -1,7 +1,6 @@
-//! L'AMBIANCE MARINE du lecteur « En cours » — `motion/OceanAmbience.tsx`, `oceanMotion.css` (F-2 : « aucune
-//! animation de musique […] ultra sobre ») :
+//! L'AMBIANCE MARINE de l'écoute (F-2 : « aucune animation de musique […] ultra sobre ») :
 //!
-//! - une LUEUR derrière la pochette, à sa teinte (`data/tint.rs`), fixe, renouvelée en fondu à chaque titre ;
+//! - une LUEUR derrière la pochette, à sa couleur vive, fixe, renouvelée en fondu à chaque titre ;
 //! - des REFLETS : trois flaques de lumière, en haut, qui jouent lentement ;
 //! - la HOULE : trois bandes d'eau au pied de la scène, toutes à la teinte de la pochette (celle de devant porte
 //!   une crête de lumière), qui dérivent en sens contraires et se soulèvent — plus vite et plus haut quand la
@@ -18,7 +17,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use gpui::{App, Div, RenderImage, Rgba, Window, div, prelude::*, px, relative};
-use tentacle_gpui_kit::theme::{self, ThemeMode};
+use tentacle_gpui_kit::theme;
 
 use crate::player::energy::Drive;
 use crate::theme as oc;
@@ -36,7 +35,7 @@ struct Tones {
 }
 
 fn tones() -> Tones {
-    if theme::mode() == ThemeMode::Light {
+    if theme::reads_light() {
         Tones {
             glow: 0.16,
             band_top: 0.09,
@@ -65,7 +64,7 @@ pub struct Ocean {
     /// La lueur de la teinte en cours, et l'instant où elle a paru.
     glow: Option<(Kept<[u8; 3]>, Instant)>,
     /// La lumière des reflets (blanche ; son alpha suit le thème).
-    light: Option<Kept<ThemeMode>>,
+    light: Option<Kept<bool>>,
 }
 
 fn bytes(color: Rgba) -> [u8; 3] {
@@ -73,7 +72,7 @@ fn bytes(color: Rgba) -> [u8; 3] {
 }
 
 impl Ocean {
-    /// Rend les textures (la feuille se ferme, ou s'en va).
+    /// Rend les textures (l'écoute s'en va).
     pub fn release(&mut self, cx: &mut App) {
         if let Some((kept, _)) = self.glow.take() {
             cx.drop_image(kept.image, None);
@@ -92,7 +91,7 @@ impl Ocean {
                 cx.drop_image(old.image, None);
             }
         }
-        let mode = theme::mode();
+        let mode = theme::reads_light();
         let stale = self.light.as_ref().is_none_or(|kept| kept.key != mode);
         if let Some(image) = stale
             .then(|| texture::radial(theme::hex(0xFFFFFF), tones.light))
@@ -105,20 +104,11 @@ impl Ocean {
         }
     }
 
-    /// La scène, à poser en premier enfant de la feuille. `tint` : la teinte de la pochette (sinon l'accent
-    /// d'Octave) ; `running` : la musique joue et la feuille se voit ; `still` : mouvement réduit (la même
+    /// La scène, à poser en premier enfant de la page. À la couleur vive de la pochette ; `running` : la musique joue et la page se voit ; `still` : mouvement réduit (la même
     /// composition, fixe).
-    pub fn element(
-        &mut self,
-        tint: Option<Rgba>,
-        running: bool,
-        still: bool,
-        drive: Drive,
-        window: &mut Window,
-        cx: &mut App,
-    ) -> Div {
+    pub fn element(&mut self, running: bool, still: bool, drive: Drive, window: &mut Window, cx: &mut App) -> Div {
         let tones = tones();
-        let tint = tint.unwrap_or(oc::palette().accent);
+        let tint = oc::palette().accent;
         self.textures(tint, tones, cx);
         self.clock.advance(Instant::now(), running && !still, drive);
         let (t, amplitude) = (self.clock.t, self.clock.amplitude);

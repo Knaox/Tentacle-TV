@@ -9,8 +9,10 @@ use tentacle_gpui_kit::components::Titled as _;
 use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{device, t};
 
-use crate::components::{display, eyebrow};
+use crate::components::heading;
+use crate::components::scene::{head, plain};
 use crate::shell::appearance::{self, OCTAVE_THEME_KEY};
+use crate::theme as oc;
 
 pub struct SettingsView {
     /// Un réglage changé hors de la vue (la transition douce, le verre) : elle se redessine.
@@ -150,8 +152,7 @@ fn glass_row(cx: &Context<SettingsView>) -> Option<AnyElement> {
     )
 }
 
-/// `SettingsSection` (`@tentacle-tv/ui`) : le titre en capitales tertiaires et sa pastille de portée, la dalle
-/// `rounded-panel bg-surface-1 shadow-edge`, la légende dessous.
+/// Une section : son titre et sa pastille de portée, le panneau (`.pan`), la légende dessous.
 fn settings_section(title: String, caption: String, body: impl IntoElement) -> gpui::Div {
     scoped_section(title, caption, "octave", body)
 }
@@ -160,37 +161,28 @@ fn settings_section(title: String, caption: String, body: impl IntoElement) -> g
 pub(super) fn scoped_section(title: String, caption: String, scope: &'static str, body: impl IntoElement) -> gpui::Div {
     let p = theme::palette();
     div()
-        .mb_6()
+        .mb(px(44.0))
         .child(
             div()
-                .mb_2()
-                .px_1()
+                .mb(px(16.0))
                 .flex()
                 .items_center()
                 .gap_2()
-                .child(
-                    div()
-                        .text_size(px(11.0))
-                        .font_weight(WEIGHT_SEMIBOLD)
-                        .text_color(p.text_tertiary)
-                        .child(title.to_uppercase()),
-                )
+                .child(heading(title))
                 .child(scope_badge(scope)),
         )
         .child(
             div()
-                .rounded(theme::RADIUS_2XL)
+                .rounded(oc::RADIUS_ART_LG)
                 .bg(p.surface_1)
-                .shadow(theme::box_shadow(theme::shadows().shadow_edge))
                 .overflow_hidden()
                 .child(body),
         )
         .when(!caption.is_empty(), |section| {
             section.child(
                 div()
-                    .mt_2()
-                    .px_1()
-                    .text_xs()
+                    .mt(px(10.0))
+                    .text_size(px(14.0))
                     .line_height(px(20.0))
                     .text_color(p.text_tertiary)
                     .child(caption),
@@ -210,85 +202,47 @@ impl Render for SettingsView {
         let choice = segmented(&current, options, cx);
         let autosync = super::settings_autosync::fields(cx);
         let continuous = super::settings_continuous::section(cx);
-        // `SettingsSection` (`@tentacle-tv/ui`) : le titre en capitales tertiaires, la dalle `rounded-panel
-        // bg-surface-1 shadow-edge`, la légende dessous.
-        let section = div()
-            .mb_6()
+        let field = div()
+            .p_5()
             .child(
                 div()
-                    .mb_2()
-                    .px_1()
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .child(
-                        div()
-                            .text_size(px(11.0))
-                            .font_weight(WEIGHT_SEMIBOLD)
-                            .text_color(p.text_tertiary)
-                            .child(t!("octaveShell:settings.appearance").to_uppercase()),
-                    )
-                    .child(scope_badge("octave")),
-            )
-            .child(
-                div()
-                    .rounded(theme::RADIUS_2XL)
-                    .bg(p.surface_1)
-                    .shadow(theme::box_shadow(theme::shadows().shadow_edge))
-                    .overflow_hidden()
-                    .child(
-                        div()
-                            .p_5()
-                            .child(
-                                div()
-                                    .mb_2()
-                                    .text_sm()
-                                    .line_height(px(20.0))
-                                    .font_weight(WEIGHT_MEDIUM)
-                                    .text_color(p.text_primary)
-                                    .child(t!("octaveShell:appearance.theme")),
-                            )
-                            .child(div().flex().child(choice)),
-                    )
-                    .children(glass_row(cx)),
-            )
-            .child(
-                div()
-                    .mt_2()
-                    .px_1()
-                    .text_xs()
+                    .mb_3()
+                    .text_size(px(15.0))
                     .line_height(px(20.0))
-                    .text_color(p.text_tertiary)
-                    .child(t!("octaveShell:appearance.caption")),
-            );
-        div().w_full().flex().justify_center().child(
-            div()
-                .w_full()
-                .max_w(px(672.0))
-                .px_8()
-                .pb_10()
-                .pt_8()
-                .child(eyebrow(t!("octaveShell:settings.kicker")))
-                .child(display(t!("octaveShell:settings.title"), 48.0).mt_2())
-                .child(
-                    div()
-                        .mt_8()
-                        .child(section)
-                        .child(settings_section(
-                            t!("octaveShell:crossfade.section"),
-                            t!("octaveShell:crossfade.caption"),
-                            super::settings_crossfade::fields(cx),
-                        ))
-                        .children(continuous)
-                        .children(autosync.map(|fields| {
-                            settings_section(
-                                t!("musicOffline:autosync.section"),
-                                t!("musicOffline:autosync.caption"),
-                                fields,
-                            )
-                        }))
-                        .child(super::settings_shared::shared(window, cx)),
-                ),
-        )
+                    .font_weight(WEIGHT_MEDIUM)
+                    .text_color(p.text_primary)
+                    .child(t!("octaveShell:appearance.theme")),
+            )
+            .child(div().flex().child(choice));
+        let appearance = settings_section(
+            t!("octaveShell:settings.appearance"),
+            t!("octaveShell:appearance.caption"),
+            div().child(field).children(glass_row(cx)),
+        );
+        let crossfade = settings_section(
+            t!("octaveShell:crossfade.section"),
+            t!("octaveShell:crossfade.caption"),
+            super::settings_crossfade::fields(cx),
+        );
+        let autosync = autosync.map(|fields| {
+            settings_section(
+                t!("musicOffline:autosync.section"),
+                t!("musicOffline:autosync.caption"),
+                fields,
+            )
+        });
+        plain()
+            .child(head(t!("octaveShell:settings.title"), None, None, window, cx))
+            .child(
+                div()
+                    .mt(px(36.0))
+                    .w_full()
+                    .max_w(px(760.0))
+                    .child(appearance)
+                    .child(crossfade)
+                    .children(continuous)
+                    .children(autosync)
+                    .child(super::settings_shared::shared(window, cx)),
+            )
     }
 }

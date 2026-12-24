@@ -4,8 +4,9 @@
 //! voile du bouton et la teinte du fond (règles GPU).
 
 use gpui::{AnyElement, App, SharedString, div, prelude::*, px};
-use tentacle_gpui_kit::icons::{Icon, icon};
-use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
+use tentacle_gpui_kit::components::{Button, ButtonVariant, TitleSize, title};
+use tentacle_gpui_kit::icons::Icon;
+use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{route, t};
 
 use crate::components::artwork::Artwork;
@@ -83,145 +84,84 @@ fn play(top: &Top, side: &[Track], context: &str, cx: &mut App) {
     }
 }
 
-/// La section « Meilleur résultat ».
+/// Le meilleur résultat (`.pan`) : sa pochette, son nom en grand, sa nature, « Écouter ».
 pub fn card(top: &Top, side: &[Track], context: &str, cx: &mut App) -> AnyElement {
     let p = theme::palette();
     let face = face(top);
     let art = {
-        let artwork = Artwork::new("octave-search-top-art", face.art.as_deref(), px(112.0)).eager();
-        let artwork = if face.round { artwork.round().artist() } else { artwork };
+        let artwork = Artwork::new("octave-search-top-art", face.art.as_deref(), px(170.0))
+            .label(face.title.clone())
+            .eager();
+        let artwork = if face.round {
+            artwork.round().artist()
+        } else {
+            artwork.radius(oc::RADIUS_ART)
+        };
         artwork.render(cx).shadow(oc::shadow_art())
     };
+    let mut said = face.kind.clone();
+    if !face.subtitle.is_empty() {
+        said.push_str(", ");
+        said.push_str(&face.subtitle);
+    }
+    let (played, side_played, played_from) = (top.clone(), side.to_vec(), context.to_owned());
+    let button = Button::new("octave-search-top-play", t!("mueOctave:listen"))
+        .variant(ButtonVariant::Play)
+        .icon(Icon::PlayFill)
+        .title(t!("music:search.playTop", title = face.title.clone()))
+        .on_click(move |_, _, cx| {
+            cx.stop_propagation();
+            play(&played, &side_played, &played_from, cx);
+        });
+    // Un TITRE en meilleur résultat a son menu (ajouter à une playlist…).
+    let menu = match top {
+        Top::Track(track) => Some(div().absolute().top(px(14.0)).right(px(14.0)).child(
+            crate::components::track_menu::track_menu(
+                &SharedString::from("octave-search-top"),
+                track,
+                true,
+                1.0,
+                None,
+                cx,
+            ),
+        )),
+        _ => None,
+    };
     let (to, played, side_tracks, context) = (face.to.clone(), top.clone(), side.to_vec(), context.to_owned());
-    let tile = div()
+    div()
         .id("octave-search-top")
-        .group("octave-search-top")
         .relative()
+        .children(tentacle_gpui_kit::bench::probe("octave-search-top"))
         .flex()
-        .flex_col()
-        .justify_between()
-        .gap_4()
-        .min_h(px(240.0))
-        .flex_1()
-        .rounded(theme::RADIUS_XL)
-        .bg(p.fill_subtle)
-        .hover(move |style| style.bg(p.fill_medium))
-        .p_5()
+        .items_center()
+        .gap(px(26.0))
+        .p(px(22.0))
+        .rounded(oc::RADIUS_ART_LG)
+        .bg(p.surface_1)
+        .hover(move |style| style.bg(p.surface_2))
         .cursor_pointer()
         .child(art)
         .child(
             div()
+                .flex_1()
                 .min_w_0()
-                .pr_16()
+                .child(title(face.title.clone(), TitleSize::D2).max_width(px(360.0)).lines(2))
                 .child(
                     div()
-                        .text_size(px(28.0))
-                        .line_height(px(32.0))
-                        .font_weight(WEIGHT_SEMIBOLD)
-                        .text_color(p.text_primary)
-                        .line_clamp(2)
-                        .child(face.title.clone()),
+                        .mt(px(8.0))
+                        .mb(px(18.0))
+                        .truncate()
+                        .text_size(px(15.0))
+                        .line_height(px(21.0))
+                        .text_color(p.text_secondary)
+                        .child(said),
                 )
-                .child(
-                    div()
-                        .mt_2()
-                        .flex()
-                        .items_center()
-                        .gap_2()
-                        .min_w_0()
-                        .text_sm()
-                        .text_color(p.text_tertiary)
-                        .child(
-                            div()
-                                .flex_none()
-                                .rounded_full()
-                                .bg(p.fill_medium)
-                                .px(px(10.0))
-                                .py(px(2.0))
-                                .text_xs()
-                                .font_weight(WEIGHT_SEMIBOLD)
-                                .text_color(p.text_secondary)
-                                .child(face.kind.clone()),
-                        )
-                        .when(!face.subtitle.is_empty(), |line| {
-                            line.child(div().truncate().child(face.subtitle.clone()))
-                        }),
-                ),
+                .child(div().flex().child(button)),
         )
-        .child(play_button(top, side, &context))
-        // Un TITRE en meilleur résultat a son menu (ajouter à une playlist…), au-dessus de la carte.
-        .children(match top {
-            Top::Track(track) => Some(div().absolute().top_5().right_5().child(
-                crate::components::track_menu::track_menu(
-                    &SharedString::from("octave-search-top"),
-                    track,
-                    true,
-                    1.0,
-                    None,
-                    cx,
-                ),
-            )),
-            _ => None,
-        })
+        .children(menu)
         .on_click(move |_, _, cx| match &to {
             Some(to) => route::navigate(to.as_str(), cx),
             None => play(&played, &side_tracks, &context, cx),
-        });
-    div()
-        .flex()
-        .flex_col()
-        .gap_3()
-        .min_w_0()
-        .child(
-            div()
-                .px_2()
-                .text_xl()
-                .font_weight(WEIGHT_SEMIBOLD)
-                .text_color(p.text_primary)
-                .child(t!("music:search.topResult")),
-        )
-        .child(tile)
-        .into_any_element()
-}
-
-/// Le bouton Lecture de la carte : 48 px, le dégradé de la marque, posé en bas à droite.
-fn play_button(top: &Top, side: &[Track], context: &str) -> impl IntoElement {
-    let (played, side, context) = (top.clone(), side.to_vec(), context.to_owned());
-    let title = face(top).title;
-    div()
-        .id(SharedString::from("octave-search-top-play"))
-        .group("octave-search-top-play")
-        .absolute()
-        .bottom_5()
-        .right_5()
-        .size(px(48.0))
-        .flex()
-        .items_center()
-        .justify_center()
-        .rounded_full()
-        .bg(theme::cta_brand_gradient())
-        .shadow(oc::shadow_play())
-        .cursor_pointer()
-        .tooltip(tentacle_gpui_kit::components::tip(t!(
-            "music:search.playTop",
-            title = title
-        )))
-        .child(
-            div()
-                .absolute()
-                .inset_0()
-                .rounded_full()
-                .bg(theme::hex(0xFFFFFF))
-                .opacity(0.0)
-                .group_hover("octave-search-top-play", |style| style.opacity(0.12)),
-        )
-        .child(
-            div()
-                .ml(px(2.0))
-                .child(icon(Icon::PlayFill, px(20.0), oc::here().base.cta_brand_fg)),
-        )
-        .on_click(move |_, _, cx| {
-            cx.stop_propagation();
-            play(&played, &side, &context, cx);
         })
+        .into_any_element()
 }

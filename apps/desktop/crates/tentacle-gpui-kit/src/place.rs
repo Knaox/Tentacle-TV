@@ -46,6 +46,7 @@ thread_local! {
     static BLEEDS: Cell<bool> = const { Cell::new(false) };
     static DARK: Cell<bool> = const { Cell::new(false) };
     static SCENE: Cell<Pixels> = const { Cell::new(px(0.0)) };
+    static FLAT: Cell<bool> = const { Cell::new(false) };
     static SILENT: Cell<bool> = const { Cell::new(false) };
 }
 
@@ -112,6 +113,19 @@ pub(crate) fn dark_scene() -> bool {
     DARK.get()
 }
 
+/// Ma boîte passe sous la colonne SANS image dessous : ma scène est un aplat sombre même en clair (Octave), haute
+/// de ce que `scene_height` en dit — un point, s'il n'y en a pas : la page est alors toute la page. Dit
+/// `claim_dark_scene`.
+pub fn claim_dark_band(cx: &mut App) {
+    claim_dark_scene(cx);
+    FLAT.set(true);
+    SCENE.set(px(1.0));
+}
+
+pub(crate) fn flat_scene() -> bool {
+    FLAT.get()
+}
+
 /// La hauteur de MA scène, quand elle n'est pas celle de la fenêtre (une fiche : neuf dixièmes) : ce qui se
 /// calcule sous la colonne et le retour s'arrête alors à son pied. À dire à chaque rendu (elle suit la fenêtre) ;
 /// 0 : la fenêtre. Oubliée à la navigation.
@@ -156,6 +170,7 @@ pub fn bleeds() -> bool {
 pub fn reset_bleed() -> bool {
     DARK.set(false);
     SCENE.set(px(0.0));
+    FLAT.set(false);
     BLEEDS.replace(false)
 }
 

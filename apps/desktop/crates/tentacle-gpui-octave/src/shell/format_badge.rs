@@ -72,7 +72,7 @@ pub fn format_badge(format: &AudioFormat, only_icon: bool, accent: Rgba) -> Opti
     if format.codec.is_empty() {
         return None;
     }
-    let p = crate::theme::here().base;
+    let p = crate::theme::palette().base;
     let (quality, codec, detail) = parts(format, current_lang());
     let rest = match &detail {
         Some(detail) => format!("{codec} · {detail}"),
