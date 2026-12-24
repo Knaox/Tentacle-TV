@@ -197,12 +197,12 @@ fn direct_waiting(room: &WtRoomState) -> Option<WtLabel> {
 
 /// La vue de la séance EN DIRECT : la salle de l'adaptateur SyncPlay ; l'accès, s'il est su.
 pub fn direct_view(context: &CoreContext, access: Option<WtAccess>) -> SessionView {
-    let mut view = SessionView::of(
-        Transport::Syncplay,
-        context.session.user_id(),
-        direct::room(context),
-        access,
-    );
+    // Rien de lancé encore : le titre choisi en créant le groupe se montre au programme.
+    let mut room = direct::room(context);
+    if let Some(room) = room.as_mut().filter(|room| room.item_id.is_none()) {
+        room.item_id = direct::program(context);
+    }
+    let mut view = SessionView::of(Transport::Syncplay, context.session.user_id(), room, access);
     // Le nom du compte : celui du groupe qu'il crée (« Groupe de … »).
     view.self_name = context.session.current().map(|session| session.user.name.clone());
     // Les invitations en direct : reçues (lues dans la liste des groupes), envoyées (portées par un groupe).

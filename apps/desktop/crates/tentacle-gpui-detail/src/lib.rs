@@ -23,6 +23,11 @@ pub fn init(cx: &mut gpui::App) {
         let season = route.query_value(media::SEASON_PARAM).map(str::to_owned);
         cx.new(|cx| media::MediaPage::new(item_id, season, window, cx)).into()
     });
+    route::on_prepare(cx, "/person/:personId", |_, params, cx| {
+        if let Some(id) = params.get("personId") {
+            person::prepare(id, cx);
+        }
+    });
     // La page d'une personne : pleine fenêtre elle aussi, son propre Retour.
     route::register_with(cx, "/person/:personId", Chrome::Shell, |route, params, _, cx| {
         let person_id = params.get("personId").cloned().unwrap_or_default();
@@ -33,9 +38,16 @@ pub fn init(cx: &mut gpui::App) {
 
 /// Prépare D'AVANCE la fiche d'un titre — au survol tenu de sa carte (`engine::prefetch`), sous la même
 /// clé et au même type que la `Resource::cached` de la fiche : ouverte, elle se montre dans l'image du clic
-/// (D-7). Une réponse encore fraîche ou une demande en vol : rien ne part.
+/// (D-7). Puis son image de scène : sans elle, la fiche attendait encore un aller-retour après sa vue. Une
+/// réponse encore fraîche ou une demande en vol : rien ne part.
 pub fn prefetch(cx: &mut gpui::App, item_id: &str) {
     let wanted = item_id.to_owned();
     let key = tentacle_gpui_kit::engine::QueryKey::new("detail.view", &wanted);
-    tentacle_gpui_kit::engine::prefetch(cx, key, media::FRESH, move |client| ask::fiche_view(client, wanted));
+    let scene = |view: &tentacle_client::FicheView, cx: &mut gpui::App| {
+        if let Some(url) = view.backdrop_url.as_deref().or(view.poster_url.as_deref()) {
+            tentacle_gpui_kit::images::warm(url, cx);
+        }
+    };
+    let ask = move |client| ask::fiche_view(client, wanted);
+    tentacle_gpui_kit::engine::prefetch_then(cx, key, media::FRESH, ask, scene);
 }

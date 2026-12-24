@@ -18,10 +18,15 @@ pub use animated_sample::sample_gif;
 mod approach;
 mod blur;
 mod boxed;
+mod cap;
+mod decodes;
 mod diagnose;
 mod encoded;
 mod eviction;
+mod first_screen;
+pub use first_screen::read_ahead;
 mod fit;
+mod gates;
 mod glide;
 mod image_box;
 mod loader;
@@ -36,6 +41,7 @@ mod raw;
 mod scope;
 mod slots;
 mod spill;
+mod start;
 mod svg;
 mod trace;
 mod types;
@@ -86,7 +92,17 @@ pub fn install(cx: &mut App) {
     cx.spawn(async move |cx| {
         loop {
             cx.background_executor().timer(std::time::Duration::from_secs(5)).await;
-            if weak.update(cx, |pipeline, cx| pipeline.purge_stale(cx)).is_err() {
+            // L'accueil au repos, en haut de page : ce que le prochain lancement montrera d'abord.
+            let home = cx.update(|cx| {
+                crate::route::current(cx).path == "/"
+                    && crate::page::scroll_top(cx) <= gpui::px(1.0)
+                    && !crate::page::transition_in_progress(cx)
+            });
+            let purged = weak.update(cx, |pipeline, cx| {
+                pipeline.purge_stale(cx);
+                pipeline.note_first_screen(home);
+            });
+            if purged.is_err() {
                 break;
             }
         }
@@ -149,6 +165,28 @@ pub fn keep(
     image.and_then(Result::ok).map(|image| types::bytes_of(&image))
 }
 
+/// Prépare l'image ENTIÈRE de cette adresse, sans la montrer (le décor d'une fiche dont on survole la
+/// carte) : téléchargée et décodée après celles de l'écran, gardée sur le disque.
+pub fn warm(url: &str, cx: &mut App) {
+    let pipeline = pipeline(cx);
+    pipeline.update(cx, |pipeline, cx| pipeline.warm(url.to_owned(), cx));
+}
+
+/// `warm`, décodée pour cette taille d'affichage (`ImageBox::display_size`), à la densité de l'écran `scale` :
+/// l'affiche d'une page qu'on vise.
+pub fn warm_at(url: &str, display: gpui::Size<gpui::Pixels>, scale: f32, cx: &mut App) {
+    let uri = fit::cache_uri(url, display, scale, false, None, None);
+    let pipeline = pipeline(cx);
+    pipeline.update(cx, |pipeline, cx| pipeline.warm(uri, cx));
+}
+
+/// Les octets seuls, d'avance, quand la taille affichée ne se sait qu'une fois la page posée (sa bannière).
+pub fn fetch_ahead(url: String, cx: &App) {
+    let loader = pipeline(cx).read(cx).loader.clone();
+    let task = async move { loader.bytes_for(url, &slots::Ticket::new(false)).await.map(|_| ()) };
+    cx.background_executor().spawn(task).detach();
+}
+
 fn ready(uri: &str, cx: &App) -> Option<bool> {
     match status(uri, cx) {
         ImageStatus::Ready { .. } => Some(true),
@@ -183,6 +221,11 @@ pub fn loading_on_screen(owner: u64, cx: &App) -> usize {
     cx.global::<ImagesGlobal>().pipeline.read(cx).loading_on_screen(owner)
 }
 
+/// Une image à l'écran de cet hôte reste à DEMANDER (sa boîte vient seulement de se mesurer).
+pub fn about_to_ask(owner: u64, cx: &App) -> bool {
+    cx.global::<ImagesGlobal>().pipeline.read(cx).about_to_ask(owner)
+}
+
 /// Mène à leur terme les fondus en cours (page révélée par la transition).
 pub fn settle_fades(cx: &mut App) {
     let pipeline = pipeline(cx);
@@ -194,6 +237,12 @@ pub fn settle_fades(cx: &mut App) {
 pub fn enter_owner(owner: u64, cx: &mut App) {
     let pipeline = pipeline(cx);
     pipeline.update(cx, |pipeline, _| pipeline.enter_owner(owner));
+}
+
+/// On quitte la page de cet hôte (elle est encore à l'écran, le temps que la suivante arrive).
+pub fn step_back(owner: u64, cx: &mut App) {
+    let pipeline = pipeline(cx);
+    pipeline.update(cx, |pipeline, _| pipeline.step_back(owner));
 }
 
 /// L'hôte d'une page quittée est parti : ses images ne servent plus.

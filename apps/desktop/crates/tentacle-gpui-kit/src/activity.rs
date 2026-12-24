@@ -66,6 +66,7 @@ pub fn idle_ms() -> u64 {
 
 thread_local! {
     static EPOCH: Cell<u64> = const { Cell::new(0) };
+    static ASIDE: Cell<bool> = const { Cell::new(false) };
     static FIRST_LOADS: RefCell<HashMap<u64, usize>> = RefCell::new(HashMap::new());
 }
 
@@ -81,9 +82,19 @@ pub struct FirstLoad {
     _flight: InFlight,
 }
 
+/// Ce que `ask` demande ne retient PAS l'arrivée de la page : elle ne le montre pas tout de suite (le
+/// document d'une autre rubrique, lu d'avance).
+pub fn aside<R>(ask: impl FnOnce() -> R) -> R {
+    let before = ASIDE.replace(true);
+    let made = ask();
+    ASIDE.set(before);
+    made
+}
+
 /// À prendre AVANT le départ d'une demande dont la vue n'a encore AUCUNE valeur.
 pub fn first_load() -> FirstLoad {
-    let epoch = EPOCH.get();
+    // Demandée à côté : le numéro d'aucune page.
+    let epoch = if ASIDE.get() { u64::MAX } else { EPOCH.get() };
     FIRST_LOADS.with_borrow_mut(|loads| *loads.entry(epoch).or_default() += 1);
     FirstLoad {
         epoch,
@@ -125,6 +136,13 @@ mod tests {
         assert_eq!(page_first_loads(), 1, "un rafraîchissement ne compte pas");
         drop(before);
         assert_eq!(page_first_loads(), 1);
+        let other = aside(first_load);
+        assert_eq!(
+            page_first_loads(),
+            1,
+            "lue d'avance pour plus tard : elle ne retient rien"
+        );
+        drop(other);
         drop(mine);
         assert_eq!(page_first_loads(), 0);
     }

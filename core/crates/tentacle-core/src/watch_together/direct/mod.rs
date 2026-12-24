@@ -20,11 +20,14 @@
 //! sans quoi la file d'un titre lancé se perdait (K-11, vague 4K).
 
 pub mod channel;
+#[cfg(test)]
+mod departure_tests;
 pub mod door;
 pub mod effects;
 pub mod invites;
 #[cfg(test)]
 mod join_tests;
+pub mod launch;
 #[cfg(test)]
 mod launch_tests;
 pub mod outbox;

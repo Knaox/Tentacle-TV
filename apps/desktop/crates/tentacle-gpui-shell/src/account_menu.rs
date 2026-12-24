@@ -93,23 +93,25 @@ pub fn account_menu(nav: &WeakEntity<Column>, focus: &MenuFocus, window: &Window
     // `buildAllGroups` (`menuItems.tsx`), dans son ordre.
     let mut account = Vec::new();
     if online && known("/stats") && here("community.stats") {
-        account.push(row(
+        let line = row(
             "nav-account-stats",
             Icon::ChartBar,
             tr("nav:stats"),
             go(nav, "/stats"),
             rows,
-        ));
+        );
+        account.push(route::aimed(line, "/stats"));
     }
     if known("/settings") {
         let label = tr("nav:preferences");
-        account.push(row(
+        let line = row(
             "nav-account-settings",
             Icon::SlidersHorizontal,
             label,
             go(nav, "/settings"),
             rows,
-        ));
+        );
+        account.push(route::aimed(line, "/settings"));
     }
     if online && view.is_admin && known("/admin") && here("account.administration") && !refused("admin") {
         account.push(row(

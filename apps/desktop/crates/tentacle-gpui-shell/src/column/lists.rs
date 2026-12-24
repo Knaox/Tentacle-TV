@@ -109,10 +109,11 @@ fn current(addresses: &[&str], cx: &App) -> Option<String> {
         .flatten()
 }
 
-/// Une page d'extension se PRÉCHARGE au survol (l'action nommée de la zone qui la fournit).
+/// La page d'une ligne se PRÉPARE quand on la vise (`route::aimed`) ; celle d'une extension, par l'action
+/// nommée de la zone qui la fournit.
 fn warming(line: Stateful<Div>, entry: &ColumnEntry) -> Stateful<Div> {
     if !entry.key.starts_with("nav-tab-page-") {
-        return line;
+        return route::aimed(line, entry.address.clone());
     }
     let nav = entry.address.clone();
     line.on_hover(move |hovered, _, cx| {

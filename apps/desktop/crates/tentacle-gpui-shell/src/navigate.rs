@@ -21,7 +21,8 @@ use crate::app::{Leaving, ShellRoot, build_page, shell_backdrop};
 use crate::nav_clock;
 use crate::page_host::PageHost;
 use crate::page_layers::place_for;
-use crate::transition::{Exit, PAGE_HOLD_DATA, PAGE_HOLD_IMAGES, SettleState};
+use crate::settle::{PAGE_HOLD_DATA, PAGE_HOLD_IMAGES, SettleState};
+use crate::transition::Exit;
 
 /// Rien ne retient une page quittée au-delà (`HOLD_GUARD_MS` du web) : ni une page qui ne dit jamais
 /// qu'elle est prête, ni une demande sans fin.
@@ -94,6 +95,7 @@ impl ShellRoot {
         nav_clock::born(route::navigated_at(cx), swap && !holding);
         self.page_born_in_draw = true;
         let left = std::mem::replace(&mut self.page, arriving);
+        images::step_back(left.entity_id().as_u64(), cx);
         let (was_shell, was_stage) = (self.chrome == Chrome::Shell, self.chrome == Chrome::Stage);
         self.chrome = route::chrome(cx);
         match self.leaving.as_mut() {
@@ -133,7 +135,7 @@ impl ShellRoot {
         let now = Instant::now();
         if let Exit::Holding(settle) = &mut leaving.exit {
             let owner = self.page.entity_id().as_u64();
-            let images_pending = images::loading_on_screen(owner, cx);
+            let images_pending = images::loading_on_screen(owner, cx) + usize::from(images::about_to_ask(owner, cx));
             settle.advance(now, activity::page_first_loads(), images_pending);
             nav_clock::held_frame();
             if settle.has_data() {

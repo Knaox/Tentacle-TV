@@ -7,6 +7,11 @@
 //! self._session = session::observe(cx, |page, cx| page.reload(cx));
 //! ```
 //!
+//! Les VISAGES (photo du compte, couleurs de son rond, autres profils) se suivent à part
+//! (`observe_faces`) : ils ne changent rien de ce qu'une page a demandé. Posés avec la séance, chacun
+//! réveillait toutes les pages, qui se redemandaient en entier au serveur (24/12 : l'accueil lu trois fois à
+//! chaque lancement).
+//!
 //! Les CAPACITÉS du serveur décident de ce qui s'affiche (`session::features(cx)`), jamais un
 //! numéro de version.
 use std::rc::Rc;
@@ -27,6 +32,11 @@ struct SessionState {
     status: SessionStatus,
     features: Option<FeaturesView>,
     profile: Option<ProfileSession>,
+}
+
+/// Ce que montrent le rond et le menu du compte.
+#[derive(Default)]
+struct Faces {
     /// L'adresse de la PHOTO du compte (ou du profil ouvert), posée par `comptes`.
     photo: Option<String>,
     /// Les deux couleurs du rond du compte (`useAccountFaceColor`), posées par `comptes`.
@@ -61,16 +71,15 @@ pub struct ProfileSession {
 }
 
 impl Global for SessionState {}
+impl Global for Faces {}
 
 pub(crate) fn install(cx: &mut App) {
     cx.set_global(SessionState {
         status: SessionStatus::Unknown,
         features: None,
         profile: None,
-        photo: None,
-        face_stops: None,
-        others: Vec::new(),
     });
+    cx.set_global(Faces::default());
 }
 
 pub fn status(cx: &App) -> SessionStatus {
@@ -104,36 +113,36 @@ pub fn set_status(session: Option<SessionView>, cx: &mut App) {
 /// L'adresse de la photo du compte (`useAvatarUpload` : `…/Users/<id>/Images/Primary?maxWidth=160…`),
 /// donnée par le moteur à `comptes` ; `None` : pas de photo, le rond montre l'initiale.
 pub fn account_photo(cx: &App) -> Option<String> {
-    cx.global::<SessionState>().photo.clone()
+    cx.global::<Faces>().photo.clone()
 }
 
 /// Le DÉGRADÉ de l'initiale du rond du compte (barre et menu, `useAccountFaceColor.ts`) : la couleur
 /// que « Qui regarde ? » donne au sujet — séance d'un profil : la sienne ; session personnelle d'une
 /// famille d'au moins deux profils : celle du profil du compte. `None` : le neutre.
 pub fn account_face_stops(cx: &App) -> Option<(gpui::Rgba, gpui::Rgba)> {
-    cx.global::<SessionState>().face_stops
+    cx.global::<Faces>().face_stops
 }
 
 /// `comptes` pose les couleurs du rond (`profiles/face.rs`) ; la coquille les lit (`account_face.rs`).
 pub fn set_account_face_stops(stops: Option<(gpui::Rgba, gpui::Rgba)>, cx: &mut App) {
-    if cx.global::<SessionState>().face_stops != stops {
-        cx.global_mut::<SessionState>().face_stops = stops;
+    if cx.global::<Faces>().face_stops != stops {
+        cx.global_mut::<Faces>().face_stops = stops;
     }
 }
 
 /// Les autres profils de la maison ; vide : pas de famille, ou pas encore lue.
 pub fn other_faces(cx: &App) -> Vec<ProfileFace> {
-    cx.global::<SessionState>().others.clone()
+    cx.global::<Faces>().others.clone()
 }
 
 /// Qui tient « Qui regarde ? » les pose, avec ce qu'il a DÉJÀ lu : aucune requête pour un menu.
 pub fn set_other_faces(faces: Vec<ProfileFace>, cx: &mut App) {
-    cx.global_mut::<SessionState>().others = faces;
+    cx.global_mut::<Faces>().others = faces;
 }
 
 /// `comptes` pose la photo du compte (à la séance, et après un changement de photo).
 pub fn set_account_photo(photo: Option<String>, cx: &mut App) {
-    cx.global_mut::<SessionState>().photo = photo;
+    cx.global_mut::<Faces>().photo = photo;
 }
 
 /// La séance d'un profil de la Famille, s'il y en a une ouverte.
@@ -143,16 +152,38 @@ pub fn profile_session(cx: &App) -> Option<ProfileSession> {
 
 /// Un profil s'ouvre (ou se referme : `None`) — `comptes` seul l'appelle.
 pub fn set_profile_session(profile: Option<ProfileSession>, cx: &mut App) {
-    cx.global_mut::<SessionState>().profile = profile;
+    if cx.global::<SessionState>().profile != profile {
+        cx.global_mut::<SessionState>().profile = profile;
+    }
 }
 
 pub fn set_features(features: Option<FeaturesView>, cx: &mut App) {
-    cx.global_mut::<SessionState>().features = features;
+    // Redites à l'identique (le serveur a répondu ce qu'on savait déjà) : personne n'a rien à relire.
+    if cx.global::<SessionState>().features != features {
+        cx.global_mut::<SessionState>().features = features;
+    }
 }
 
 /// La même chose hors d'une vue (la coquille : la photo du compte gardée pour le hors ligne).
 pub fn observe_app(cx: &mut App, mut on_change: impl FnMut(&mut App) + 'static) {
     cx.observe_global::<SessionState>(move |cx| on_change(cx)).detach();
+}
+
+/// Comme `observe_app`, pour qui suit aussi les visages (la photo du compte).
+pub fn observe_faces_app(cx: &mut App, on_change: impl Fn(&mut App) + Clone + 'static) {
+    let faces = on_change.clone();
+    observe_app(cx, on_change);
+    cx.observe_global::<Faces>(move |cx| faces(cx)).detach();
+}
+
+/// Comme `observe`, pour une vue qui MONTRE les visages (la colonne, le rond d'Octave).
+pub fn observe_faces<V: 'static>(
+    cx: &mut Context<V>,
+    on_change: impl Fn(&mut V, &mut Context<V>) + Clone + 'static,
+) -> Subscription {
+    let faces = on_change.clone();
+    let session = observe(cx, on_change);
+    Subscription::join(session, cx.observe_global::<Faces>(move |view, cx| faces(view, cx)))
 }
 
 /// La vue se réveille quand la session ou les fonctions du serveur changent.
@@ -161,4 +192,46 @@ pub fn observe<V: 'static>(
     mut on_change: impl FnMut(&mut V, &mut Context<V>) + 'static,
 ) -> Subscription {
     cx.observe_global::<SessionState>(move |view, cx| on_change(view, cx))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+
+    use gpui::AppContext as _;
+
+    use super::*;
+
+    #[gpui::test]
+    fn a_photo_does_not_wake_the_pages_that_follow_the_session(cx: &mut gpui::TestAppContext) {
+        let (pages, column) = (Rc::new(Cell::new(0)), Rc::new(Cell::new(0)));
+        let (page, bar) = (pages.clone(), column.clone());
+        let kept = cx.update(|cx| {
+            install(cx);
+            cx.new(|cx| {
+                let page = observe(cx, move |_: &mut Vec<Subscription>, _| page.set(page.get() + 1));
+                let faces = observe_faces(cx, move |_: &mut Vec<Subscription>, _| bar.set(bar.get() + 1));
+                vec![page, faces]
+            })
+        });
+        cx.update(|cx| set_account_photo(Some("https://serveur.test/moi.jpg".into()), cx));
+        cx.run_until_parked();
+        assert_eq!((pages.get(), column.get()), (0, 1));
+        // Les mêmes fonctions, redites : rien ne bouge.
+        cx.update(|cx| set_features(None, cx));
+        cx.run_until_parked();
+        assert_eq!((pages.get(), column.get()), (0, 1));
+        cx.update(|cx| {
+            set_profile_session(
+                Some(ProfileSession {
+                    name: "Banc".into(),
+                    guest: true,
+                }),
+                cx,
+            )
+        });
+        cx.run_until_parked();
+        assert_eq!((pages.get(), column.get()), (1, 2), "un profil s'ouvre : tous relisent");
+        drop(kept);
+    }
 }
