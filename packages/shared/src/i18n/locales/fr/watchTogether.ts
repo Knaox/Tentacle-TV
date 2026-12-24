@@ -251,6 +251,7 @@ export default {
   ideaStarted: "À reprendre",
   ideaListed: "Dans votre liste",
   ideaFeatured: "À découvrir",
+  hallWaitingHidden: "Un titre attend dans la salle, mais votre compte n'y a pas accès.",
   hallElsewhereHint: "Rejoignez-le d'ici : cet appareil s'ajoute au groupe, l'autre y reste.",
   hallNoProgram: "Rien au programme",
   hallStart: "Lancer pour tous",

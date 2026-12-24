@@ -8696,6 +8696,7 @@
 "watchTogether:hallTitle":"Watch together",
 "watchTogether:hallWaiting":"All set. Anyone can start: it begins for everyone at the same moment.",
 "watchTogether:hallWaitingAlone":"All set. Start whenever you like, or invite someone: the title waits.",
+"watchTogether:hallWaitingHidden":"A title is waiting in the room, but your account can't access it.",
 "watchTogether:host":"Host",
 "watchTogether:hostTransferred":"{{name}} is now the host",
 "watchTogether:ideaFeatured":"To discover",

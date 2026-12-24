@@ -112,7 +112,7 @@ fn a_dissolved_room_empties_and_says_why() {
 }
 
 /// Un faux serveur Tentacle : le REST de Watch Together et une socket qui accepte le jeton.
-fn bench() -> (TestHost, Rc<RefCell<Vec<Value>>>) {
+pub(super) fn bench() -> (TestHost, Rc<RefCell<Vec<Value>>>) {
     let host = TestHost::with_server_session();
     host.sockets.serve(|text| {
         let message: Value = serde_json::from_str(text).unwrap_or(Value::Null);
@@ -145,7 +145,7 @@ fn bench() -> (TestHost, Rc<RefCell<Vec<Value>>>) {
     (host, events)
 }
 
-fn ask(host: &TestHost, kind: &str, fields: Value) -> Value {
+pub(super) fn ask(host: &TestHost, kind: &str, fields: Value) -> Value {
     let mut intent = fields.as_object().cloned().unwrap_or_default();
     intent.insert("domain".to_owned(), json!("watchTogether"));
     intent.insert("type".to_owned(), json!(kind));

@@ -50,7 +50,6 @@ use ts_rs::TS;
 use drive::snapshot::PlayerSnapshot;
 use engine::EngineProps;
 use engine::Precision;
-use model::WtRoomState;
 
 pub use answer::WatchTogetherAnswer;
 pub use event::WatchTogetherEvent;

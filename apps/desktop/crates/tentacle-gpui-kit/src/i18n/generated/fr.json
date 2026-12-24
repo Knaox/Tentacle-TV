@@ -8723,6 +8723,7 @@
 "watchTogether:hallTitle":"Regardez ensemble",
 "watchTogether:hallWaiting":"Tout est prêt. Chacun peut lancer : le titre part chez tous, au même instant.",
 "watchTogether:hallWaitingAlone":"Tout est prêt. Lancez quand vous voulez, ou invitez quelqu'un : le titre attend.",
+"watchTogether:hallWaitingHidden":"Un titre attend dans la salle, mais votre compte n'y a pas accès.",
 "watchTogether:host":"Hôte",
 "watchTogether:hostTransferred":"{{name}} est maintenant l'hôte",
 "watchTogether:ideaFeatured":"À découvrir",

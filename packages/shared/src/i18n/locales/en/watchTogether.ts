@@ -246,6 +246,7 @@ export default {
   ideaStarted: "Pick up again",
   ideaListed: "On your list",
   ideaFeatured: "To discover",
+  hallWaitingHidden: "A title is waiting in the room, but your account can't access it.",
   hallElsewhereHint: "Join from here: this device is added to the group, the other one stays in it.",
   hallNoProgram: "Nothing on the programme",
   hallStart: "Start for everyone",

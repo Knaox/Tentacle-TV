@@ -96,13 +96,15 @@ impl HallPage {
     ) -> Div {
         match choice::shown(view) {
             Some(_) => self.programme(view, room, alone, wide, cx),
-            None => self.asks(alone, wide, cx),
+            None => self.asks(alone, view.waiting_hidden, wide, cx),
         }
     }
 
     /// Rien au programme : que regarde-t-on ?
-    fn asks(&self, alone: bool, wide: Pixels, cx: &mut Context<Self>) -> Div {
-        let hint = if alone {
+    fn asks(&self, alone: bool, hidden: bool, wide: Pixels, cx: &mut Context<Self>) -> Div {
+        let hint = if hidden {
+            t!("watchTogether:hallWaitingHidden")
+        } else if alone {
             t!("watchTogether:hallAskAlone")
         } else {
             t!("watchTogether:hallAskTogether")

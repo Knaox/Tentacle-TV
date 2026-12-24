@@ -9,8 +9,16 @@ use crate::host::testing::{TestHost, json_response, path_and_query};
 const GROUP: &str = "0d3c1b5400004000800000000000a1b2";
 const OTHER: &str = "00000000000000000000000000000810";
 
-fn group_with(participants: &[&str]) -> Bench {
-    let bench = Bench::new(TestHost::with_direct_session());
+/// `listed` : qui Jellyfin compte dans le groupe quand on relit la liste.
+fn group_where(participants: &[&str], listed: &'static [&'static str]) -> Bench {
+    let host = TestHost::with_direct_session();
+    host.http.handle(move |request| {
+        (path_and_query(&request.url) == "/SyncPlay/List").then(|| {
+            let groups = json!([{ "GroupId": GROUP, "GroupName": "Salon", "State": "Idle", "Participants": listed }]);
+            Ok(json_response(200, &groups.to_string()))
+        })
+    });
+    let bench = Bench::new(host);
     assert_eq!(
         bench.ask("syncplayCreate", json!({ "groupName": "Salon" }))["status"],
         "ok"
@@ -20,6 +28,10 @@ fn group_with(participants: &[&str]) -> Bench {
         json!({ "GroupId": GROUP, "GroupName": "Salon", "State": "Idle", "Participants": participants }),
     );
     bench
+}
+
+fn group_with(participants: &[&str]) -> Bench {
+    group_where(participants, &["Knaoxtest"])
 }
 
 fn view(bench: &Bench) -> Value {
@@ -105,10 +117,38 @@ fn leaving_the_player_alone_empties_the_queue_and_keeps_the_title_on_the_program
 }
 
 #[test]
+fn a_doubt_about_being_alone_stops_nobody() {
+    // La salle d'ici ne montre que moi, mais Jellyfin compte quelqu'un d'autre : rien ne part.
+    let bench = group_where(&["Knaoxtest"], &["Knaoxtest", "Bob"]);
+    plays(&bench, ITEM);
+    queue(&bench, ITEM);
+    quits(&bench);
+    bench.host.advance(5_000);
+    assert!(
+        !bench.paths().contains(&"/SyncPlay/Stop".to_owned()),
+        "{:?}",
+        bench.paths()
+    );
+    // Quelqu'un est là : ni en quittant le lecteur, ni en mettant un titre au programme.
+    let bench = group_with(&["Knaoxtest", "Bob"]);
+    plays(&bench, ITEM);
+    queue(&bench, ITEM);
+    quits(&bench);
+    bench.host.advance(5_000);
+    bench.ask("sessionProgram", json!({ "itemId": OTHER }));
+    bench.host.advance(1_000);
+    assert!(
+        !bench.paths().contains(&"/SyncPlay/Stop".to_owned()),
+        "{:?}",
+        bench.paths()
+    );
+}
+
+#[test]
 fn who_joins_while_a_title_waits_learns_it_from_the_list_of_groups() {
-    let bench = Bench::new(TestHost::with_direct_session());
+    let host = TestHost::with_direct_session();
     let carrier = format!("Invitation → Knaoxtest | Salon | titre:{ITEM} | tentacle:1:{GROUP}");
-    bench.host.http.handle(move |request| {
+    host.http.handle(move |request| {
         (path_and_query(&request.url) == "/SyncPlay/List").then(|| {
             let groups = json!([
                 { "GroupId": GROUP, "GroupName": "Salon", "State": "Idle", "Participants": ["Bob", "Knaoxtest"] },
@@ -118,6 +158,7 @@ fn who_joins_while_a_title_waits_learns_it_from_the_list_of_groups() {
             Ok(json_response(200, &groups.to_string()))
         })
     });
+    let bench = Bench::new(host);
     let joined = bench.ask("syncplayJoin", json!({ "groupId": GROUP }));
     assert_eq!(joined["status"], "ok", "{joined}");
     bench.update(

@@ -12,7 +12,7 @@ use tentacle_client::{
     Refused,
 };
 use tentacle_gpui_kit::images::{ImageBox, Placeholder};
-use tentacle_gpui_kit::{bench, device, t, theme};
+use tentacle_gpui_kit::{bench, device, t, theme, title_logo};
 
 use super::HallPage;
 use super::program::{self, Program};
@@ -43,7 +43,7 @@ const ROWS: [(HomeRowKind, Why, usize); 3] = [
 const IMAGES: CardImageSizes = CardImageSizes {
     poster_height: 300,
     banner_height: 260,
-    logo_height: 120,
+    logo_height: title_logo::FILE_HEIGHT,
     quality: Some(85),
 };
 /// Une idée reste à l'écran.

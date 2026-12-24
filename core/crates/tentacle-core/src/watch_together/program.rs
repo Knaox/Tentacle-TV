@@ -56,14 +56,14 @@ pub async fn choose(context: &CoreContext, item_id: Option<String>) -> Result<()
     if context.session.mode() == Some(SessionMode::Direct) {
         return direct::program::choose(context, item_id);
     }
-    let in_room = context.with_state(|server: &mut WtServer| {
-        let in_room = server.room().is_some();
-        server.program = item_id.filter(|_| in_room);
-        in_room
-    });
-    if !in_room {
+    if runtime::room(context).is_none() {
         return Err(Refusal(super::lobby::REFUSAL_NO_GROUP));
     }
+    // Le serveur le garde pour qui rejoindra. Un serveur d'avant ne le sait pas : il répondrait `invalid`.
+    if context.capabilities.server_has("watchTogether.program") {
+        runtime::send(context, &json!({ "type": "wt:program", "itemId": item_id }));
+    }
+    context.with_state(|server: &mut WtServer| server.put_on(item_id));
     say(context, Vec::new(), None, None);
     Ok(())
 }

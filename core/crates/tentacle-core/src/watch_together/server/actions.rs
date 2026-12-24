@@ -34,7 +34,7 @@ fn entered(context: &CoreContext, room: WtRoomState, invited: Option<String>) {
     let item_id = room.item_id.clone();
     context.with_state(|server: &mut WtServer| {
         server.apply(WtAction::SetRoom { room: Some(room) });
-        server.program = invited.filter(|_| item_id.is_none());
+        server.put_on(invited.filter(|_| item_id.is_none()));
     });
     if item_id.is_some() && !live {
         // Le serveur croit que mon lecteur arrive : il n'en viendra pas.
@@ -66,7 +66,7 @@ pub async fn create(context: &CoreContext, item_id: Option<String>, group_name: 
         server.apply(WtAction::SetRoom { room: Some(room) });
         server.elsewhere = None;
         // Le serveur ne redit pas le titre choisi en créant le groupe : il attend dans la salle.
-        server.program = item_id.filter(|_| !launched);
+        server.put_on(item_id.filter(|_| !launched));
     });
     say(context, Vec::new(), None, None);
     Ok(())

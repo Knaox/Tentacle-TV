@@ -40,6 +40,8 @@ pub struct WtServer {
     pub(super) pending: Vec<PendingInvite>,
     /// Le titre choisi seul, qui attend dans la salle (`program`) ; rien une fois un titre lancé.
     pub(in crate::watch_together) program: Option<String>,
+    /// Un titre attend, que ce compte n'a pas le droit de voir (dit par le serveur, sans le nommer).
+    pub(super) program_hidden: bool,
     /// L'accès du compte ; `None` tant qu'il n'est pas connu (rien ne s'ouvre).
     pub(super) access: Option<WtAccess>,
     /// Anti-rafale des messages : clé → dernière fois dite (ms).
@@ -62,6 +64,7 @@ impl WtServer {
             // Une autre salle, ou plus de salle : les invitations d'avant ne la concernent pas.
             self.pending.clear();
             self.program = None;
+            self.program_hidden = false;
         }
         if let Some(room) = after {
             // Arrivé dans la salle : l'invitation a abouti.
@@ -69,6 +72,12 @@ impl WtServer {
             // Dans la salle, l'avis « ailleurs » ne vaut plus.
             self.elsewhere = None;
         }
+    }
+
+    /// Le titre qui attend dans la salle change ; `None` : plus rien n'attend.
+    pub(in crate::watch_together) fn put_on(&mut self, item_id: Option<String>) {
+        self.program = item_id;
+        self.program_hidden = false;
     }
 
     /// Faux : ce message se tait (le même, dit il y a moins de `window_ms`).

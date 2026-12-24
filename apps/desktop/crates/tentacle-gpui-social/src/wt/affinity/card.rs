@@ -39,8 +39,6 @@ fn badge() -> Div {
         .px(px(10.0))
         .py(px(4.0))
         .rounded(theme::RADIUS_PILL)
-        .border_1()
-        .border_color(white(0.25))
         .bg(black(0.65))
         .text_size(px(12.0))
         .line_height(px(16.0))
@@ -154,9 +152,7 @@ fn bottom(card: &Value) -> Div {
                         .px(px(10.0))
                         .py(px(2.0))
                         .rounded(theme::RADIUS_PILL)
-                        .border_1()
-                        .border_color(white(0.2))
-                        .bg(white(0.1))
+                        .bg(white(0.16))
                         .text_size(px(12.0))
                         .font_weight(WEIGHT_MEDIUM)
                         .child(genre)
@@ -196,42 +192,35 @@ fn bottom(card: &Value) -> Div {
         )
 }
 
-/// Un tampon du glisser (`SwipeStamps`) : bord de 3, fond noir à 55 %, majuscules ; à gauche
-/// « J'aime » (émeraude), à droite « Non merci » (rose).
+/// Un tampon du glisser (`.stamp`) : le mot à l'affiche, sur la couleur vive ; à gauche « J'aime », à droite
+/// « Non merci », sur un fond sombre.
 fn stamp(verdict: SwipeVerdict, strength: f32) -> Div {
+    let p = theme::palette();
     let like = verdict == SwipeVerdict::Like;
-    let (border, ink) = if like {
-        (0x34D399, 0x6EE7B7)
+    let (ground, ink) = if like {
+        (p.accent, p.on_accent)
     } else {
-        (0xFB7185, 0xFDA4AF)
+        (black(0.75), white(1.0))
     };
-    let placed = div().absolute().top(px(32.0));
+    let size = px(34.0);
+    let placed = div().absolute().top(px(22.0));
     let placed = if like {
-        placed.left(px(24.0))
+        placed.left(px(20.0))
     } else {
-        placed.right(px(24.0))
+        placed.right(px(20.0))
     };
     placed
         .opacity(strength)
-        .flex()
-        .items_center()
-        .gap(px(8.0))
-        .px(px(12.0))
-        .py(px(6.0))
+        .px(px(14.0))
+        .py(px(9.0))
         .rounded(px(12.0))
-        .border(px(3.0))
-        .border_color(theme::hex(border))
-        .bg(black(0.55))
-        .shadow(theme::elev_2())
-        .text_size(px(20.0))
+        .bg(ground)
+        .font_family(theme::title_family(size))
+        .text_size(size)
+        .line_height(size)
         .font_weight(WEIGHT_EXTRABOLD)
-        .text_color(theme::hex(ink))
-        .child(icon(
-            if like { Icon::HeartFill } else { Icon::XBold },
-            px(20.0),
-            theme::hex(ink),
-        ))
-        .child(i18n::tr(if like { "swipe:stampLike" } else { "swipe:stampNope" }).to_uppercase())
+        .text_color(ink)
+        .child(i18n::tr(if like { "swipe:stampLike" } else { "swipe:stampNope" }))
 }
 
 /// La carte à sa taille ; `drag` : l'écart du glisser (la carte du dessus porte ses tampons).
@@ -267,8 +256,6 @@ pub fn face(card: &Value, width: f32, drag: Option<(f32, f32)>) -> Div {
         .rounded(px(RADIUS))
         .overflow_hidden()
         .bg(theme::palette().surface_2)
-        .border_1()
-        .border_color(white(0.1))
         .shadow(vec![gpui::BoxShadow {
             color: black(0.8).into(),
             offset: gpui::point(px(0.0), px(24.0)),

@@ -36,12 +36,46 @@ pub fn choose(context: &CoreContext, item_id: Option<String>) -> Result<(), Refu
         item_id.is_some() && idle_alone(context) && state::room(context).is_some_and(|room| room.item_id.is_some());
     context.with_state(|direct: &mut WtDirect| direct.program = item_id);
     if stale {
-        outbox::carry(context, vec![empty_queue()]);
+        empty_if_alone(context);
     }
     say(context, Vec::new(), None, None);
     // Les invités apprennent le titre par le nom du porteur.
     invites::room_changed(context);
     Ok(())
+}
+
+/// Vide la file du groupe, si l'on est CERTAIN d'y être seul : la liste des groupes est relue chez Jellyfin, et ne
+/// doit nommer que ce compte. Un `Stop` arrête la lecture de TOUS : au moindre doute (Jellyfin muet, groupe
+/// introuvable, quelqu'un d'autre, la salle qui a changé pendant la question), rien ne part.
+fn empty_if_alone(context: &CoreContext) {
+    let generation = context.read_state(|direct: &WtDirect| direct.generation);
+    let task = context.clone();
+    context.tasks.spawn(async move {
+        let (Some(room), Some(name)) = (
+            state::room(&task),
+            task.session.current().map(|session| session.user.name.clone()),
+        ) else {
+            return;
+        };
+        let Ok(groups) = session::groups(&task).await else {
+            return;
+        };
+        let still = state::room(&task).is_some_and(|now| now.group_id == room.group_id && now.item_id == room.item_id);
+        if is_current(&task, generation) && still && idle_alone(&task) && only_me(&groups, &room.group_id, &name) {
+            outbox::carry(&task, vec![empty_queue()]);
+        }
+    });
+}
+
+/// Ce groupe n'a-t-il qu'un participant, ce compte ? PUR.
+fn only_me(groups: &[session::SyncPlayGroup], group_id: &str, account: &str) -> bool {
+    let group = groups
+        .iter()
+        .find(|group| bare_id(&group.group_id) == bare_id(group_id));
+    group.is_some_and(|group| match group.participants.as_slice() {
+        [only] => only.trim().to_lowercase() == account.trim().to_lowercase(),
+        _ => false,
+    })
 }
 
 /// Le lecteur de l'appareil s'est ouvert ou fermé (`left` : le titre quitté) : la vue le dit, et, seul, ce qu'on
@@ -109,5 +143,29 @@ fn settle(context: &CoreContext, item_id: Option<String>) {
     if state::room(context).is_none_or(|room| room.item_id.is_none()) {
         context.with_state(|direct: &mut WtDirect| direct.program = item_id);
         say(context, Vec::new(), None, None);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn alone_is_said_by_jellyfin_or_not_at_all() {
+        const GROUP: &str = "0d3c1b54-0000-4000-8000-00000000a1b2";
+        let list = |participants: &[&str]| {
+            vec![session::SyncPlayGroup {
+                group_id: bare_id(GROUP),
+                group_name: "Salon".to_owned(),
+                state: "Idle".to_owned(),
+                participants: participants.iter().map(|name| (*name).to_owned()).collect(),
+            }]
+        };
+        assert!(only_me(&list(&["Knaoxtest"]), GROUP, "knaoxtest"));
+        for doubt in [&["Knaoxtest", "Bob"][..], &["Bob"], &[]] {
+            assert!(!only_me(&list(doubt), GROUP, "Knaoxtest"), "{doubt:?}");
+        }
+        // Le groupe n'est pas dans la liste.
+        assert!(!only_me(&[], GROUP, "Knaoxtest"));
     }
 }

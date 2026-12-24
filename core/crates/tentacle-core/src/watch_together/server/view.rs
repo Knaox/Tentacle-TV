@@ -62,6 +62,9 @@ pub struct SessionView {
     /// Le titre choisi, qui attend dans la salle qu'on le lance ; rien : la salle montre `room.itemId`.
     #[serde(default)]
     pub waiting_item_id: Option<String>,
+    /// Un titre attend, que ce compte n'a pas le droit de voir : la salle le dit sans le nommer.
+    #[serde(default)]
+    pub waiting_hidden: bool,
     /// Un titre choisi ici ATTEND dans la salle au lieu de se lancer : on y est seul (`program`).
     #[serde(default)]
     pub choice_waits: bool,
@@ -89,6 +92,7 @@ impl SessionView {
             waiting,
             elsewhere_label: None,
             waiting_item_id: None,
+            waiting_hidden: false,
             choice_waits: false,
             self_name: None,
             is_in_group: room.is_some(),
@@ -130,6 +134,7 @@ impl SessionView {
             waiting: None,
             elsewhere_label: None,
             waiting_item_id: None,
+            waiting_hidden: false,
             choice_waits: false,
         }
     }
@@ -157,6 +162,7 @@ pub fn server_view(context: &CoreContext) -> SessionView {
             let watching = view.room.as_ref().and_then(mine).unwrap_or(false);
             view.choice_waits = choice_waits(view.room.as_ref(), self_id.as_deref(), watching);
             view.waiting_item_id = server.program.clone().filter(|_| view.is_in_group);
+            view.waiting_hidden = server.program_hidden && view.is_in_group;
             if allowed {
                 view.invites = server.state.invites.clone();
                 view.pending_invites = server.pending.clone();

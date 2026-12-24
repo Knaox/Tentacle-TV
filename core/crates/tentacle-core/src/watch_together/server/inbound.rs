@@ -45,11 +45,17 @@ pub fn receive(server: &mut WtServer, message: WtServerMessage, self_id: &str) -
             server.apply(WtAction::RoomState { state: *state });
             if cause == "setItem" || relaunched.is_some() {
                 // Un titre est lancé : plus rien n'attend dans la salle.
-                server.program = None;
+                server.put_on(None);
             }
             out.changed = true;
             out.toasts = effects.toasts;
             out.follow = effects.follow.or(relaunched);
+        }
+        WtServerMessage::Program { item_id, waits } if server.room().is_some() => {
+            let hidden = waits && item_id.is_none();
+            server.put_on(item_id);
+            server.program_hidden = hidden;
+            out.changed = true;
         }
         WtServerMessage::Invite { invite } => {
             // « Interdit » : aucune invitation ne s'affiche.
