@@ -9,7 +9,7 @@
 //! - `ahead.rs` : ce qui se demande dès qu'on vise « Lire » ; `negotiate.rs` : le flux négocié puis ouvert ;
 //! - `link.rs`, `aside.rs` : le débit du lien, connu d'avance, mesuré à côté ;
 //! - `watch.rs` : la séance d'un titre — une entité de GPUI ; `tracks.rs` : ses choix de pistes ;
-//!   `local_tracks.rs` : celles d'un titre gardé, d'après la préférence du compte.
+//!   `local_tracks.rs` : celles d'un titre gardé, d'après la préférence du compte ; `local_menu.rs` : son menu.
 
 pub(crate) mod ahead;
 mod aside;
@@ -21,6 +21,7 @@ mod group_start;
 mod link;
 mod local;
 mod local_end;
+mod local_menu;
 mod local_tracks;
 pub mod native_tracks;
 mod negotiate;
@@ -33,6 +34,7 @@ mod tracks;
 mod watch;
 
 pub use detour::Detour;
+pub use local_menu::LocalTracks;
 pub use opening::Opening;
 pub use overlay::Overlay;
 pub use pending::has_pending as has_pending_reports;

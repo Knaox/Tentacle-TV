@@ -5,6 +5,7 @@ import type { Candidate, ScoreBreakdown } from "./scoring/strategy";
 import { buildExclusions } from "./candidates/exclusions";
 import { getLibraryIndexMemo } from "./candidates/libraryMemo";
 import type { SeedRef } from "./candidates/tmdbSource";
+import type { TasteScales } from "./scoring/tasteStrategy";
 import { isPoolStale, readPoolStamp, writePool } from "./poolStore";
 import type { PoolStamp } from "./poolStore";
 import { AttemptGate } from "./attemptGate";
@@ -44,6 +45,8 @@ export interface PoolPayload {
   /** Aversion apprise par univers (0..1) — rangées globales et exploration la lisent ;
    *  additif, un vieux pool n'en a pas. */
   aversion?: Record<string, number>;
+  /** L'étalonnage du classement — noter un titre hors du pool sur la même échelle (titleMatches) ; additif. */
+  scales?: TasteScales;
   /** Personnes que le compte adore (rangées d'auteur, raisons « Avec … ») ; additif. */
   lovedPeople?: Array<{ key: string; id: number; name: string; role: "actor" | "director" | "creator"; count: number }>;
   /** Personnes aimées au moment de la génération (rangées « Avec X »). */

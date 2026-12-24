@@ -41,7 +41,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Instant;
 
-use gpui::{Bounds, Pixels, Size};
+use gpui::{Bounds, Pixels, SharedString, Size};
 
 pub use presence::Presence;
 
@@ -63,7 +63,12 @@ pub struct View {
     pub local: bool,
     pub has_previous: bool,
     pub has_next: bool,
-    pub has_settings: bool,
+    /// Des pistes à choisir.
+    pub has_tracks: bool,
+    /// Une qualité à choisir, ou à dire.
+    pub has_quality: bool,
+    /// La définition servie (« 1080p »), dès qu'on la sait.
+    pub definition: Option<SharedString>,
     pub has_episodes: bool,
     pub subtitles_on: bool,
     pub pip: bool,

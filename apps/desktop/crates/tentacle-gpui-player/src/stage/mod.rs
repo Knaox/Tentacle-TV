@@ -36,6 +36,7 @@ mod problem_screen;
 mod quality_notice;
 pub(crate) mod render;
 mod settings;
+mod settings_kept;
 mod settings_read;
 pub(crate) mod sound;
 pub(crate) mod stall;

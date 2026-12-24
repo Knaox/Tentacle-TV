@@ -66,6 +66,9 @@ impl WatchSession {
     /// Une autre piste audio : le lecteur en change lui-même quand il lit le fichier tel quel ;
     /// sinon le flux se renégocie à la position courante.
     pub fn choose_audio(&mut self, index: f64, cx: &mut Context<Self>) {
+        if self.local.is_some() {
+            return self.choose_local_audio(index, cx);
+        }
         self.audio = Some(index);
         cx.notify();
         let state = self.player.read(cx).state().clone();
@@ -94,6 +97,9 @@ impl WatchSession {
     /// natif ; une IMAGE sur un flux transcodé s'incruste — le flux se renégocie, comme pour la
     /// retirer.
     pub fn show_subtitle(&mut self, index: Option<f64>, cx: &mut Context<Self>) {
+        if self.local.is_some() {
+            return self.show_local_subtitle(index, cx);
+        }
         let previous = std::mem::replace(&mut self.subtitle, index);
         cx.notify();
         let (Some(stream), Some(Ok(watch))) = (self.stream.clone(), self.watch.clone()) else {

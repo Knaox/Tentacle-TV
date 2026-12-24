@@ -97,6 +97,17 @@ pub fn glyph(which: Icon, tone: Tone) -> impl IntoElement {
     icon(which, px(20.0), tone.ink())
 }
 
+/// Un mot au centre d'un rond : la définition servie (« 1080p »).
+pub fn word(text: SharedString, tone: Tone) -> impl IntoElement {
+    div()
+        .text_color(tone.ink())
+        .text_size(px(if text.len() > 4 { 13.0 } else { 15.0 }))
+        .line_height(px(20.0))
+        .font_weight(WEIGHT_BOLD)
+        .whitespace_nowrap()
+        .child(text)
+}
+
 /// Reculer, avancer : la flèche en arc (24) et le nombre de secondes en son centre.
 pub fn skip_glyph(arc: Icon, seconds: u32) -> impl IntoElement {
     div().relative().size(px(24.0)).child(icon(arc, px(24.0), fg())).child(
