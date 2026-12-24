@@ -22,6 +22,7 @@ mod bench;
 mod column;
 mod comeback;
 mod debug;
+mod double_press;
 mod engine_boot;
 mod exit;
 mod gallery;
