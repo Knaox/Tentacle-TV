@@ -3,7 +3,7 @@
 use gpui::{App, Context, ParentElement, Styled, div, px};
 use serde_json::{Value, json};
 use tentacle_client::{AdminButtonStatus, AdminCallMethod};
-use tentacle_gpui_kit::components::{Button, ButtonVariant, skeleton, toast};
+use tentacle_gpui_kit::components::{Button, ButtonSize, skeleton, toast};
 use tentacle_gpui_kit::engine;
 use tentacle_gpui_kit::{Icon, icon, route, t, theme};
 
@@ -17,7 +17,7 @@ use crate::sessions::pills::{PillTone, action_pill};
 fn link(id: String, glyph: Option<Icon>, label: String, path: String, cx: &App) -> Option<Button> {
     // `knows` lit le chemin seul, sans `?tab=…`.
     route::knows(path.split('?').next().unwrap_or(&path), cx).then(|| {
-        let button = Button::new(id, label).variant(ButtonVariant::Soft);
+        let button = Button::new(id, label).size(ButtonSize::Small);
         let button = match glyph {
             Some(glyph) => button.icon(glyph),
             None => button,

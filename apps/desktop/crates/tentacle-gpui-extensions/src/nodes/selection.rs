@@ -4,7 +4,7 @@
 //! changement d'état de la vue en sortent.
 use gpui::{Context, Div, div, prelude::*, px};
 use tentacle_client::{ViewAction, ViewSelect};
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, Chip};
 use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{bench, t};
 
@@ -71,24 +71,8 @@ impl Pane {
                 .on_click(cx.listener(move |pane, _, _, cx| toggle(pane, cx)))
                 .into_any_element();
         }
-        let p = theme::palette();
-        div()
-            .id(look::id(key, "select"))
-            .flex_none()
-            .h(px(36.0))
-            .px(px(14.0))
-            .flex()
-            .items_center()
-            .rounded(theme::RADIUS_PILL)
-            .border_1()
-            .border_color(p.border_subtle)
-            .bg(p.fill_subtle)
-            .text_size(px(13.0))
-            .font_weight(theme::WEIGHT_SEMIBOLD)
-            .text_color(p.text_secondary)
-            .cursor_pointer()
-            .hover(move |style| style.bg(p.fill_soft).text_color(p.text_primary))
-            .child(label)
+        Chip::new(look::id(key, "select"), label)
+            .on(selecting)
             .on_click(cx.listener(move |pane, _, _, cx| toggle(pane, cx)))
             .into_any_element()
     }

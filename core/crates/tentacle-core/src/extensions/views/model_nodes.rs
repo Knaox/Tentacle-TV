@@ -28,6 +28,48 @@ pub struct ViewListItem {
     pub actions: Vec<ViewAction>,
     pub controls: Vec<ViewField>,
     pub detail: Vec<ViewNode>,
+    /// La part de SES COULEURS que l'image a déjà (0 grise, 1 entière) ; rien : l'app en juge. Additif (24/12) :
+    /// absent du fil tant qu'il n'est pas posé, comme tous ceux de cette date.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub reveal: Option<f64>,
+    /// Son parcours, en ruban d'étapes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub journey: Option<ViewJourney>,
+}
+
+/// Un PARCOURS en ruban : deux à six étapes, et la phrase de la suite (« Arrive vers 21 h 40 »).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export, rename = "ExtViewJourney")]
+pub struct ViewJourney {
+    pub steps: Vec<ViewJourneyStep>,
+    pub hint: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export, rename = "ExtViewJourneyStep")]
+pub struct ViewJourneyStep {
+    pub label: String,
+    pub state: ViewStepState,
+}
+
+/// L'habit d'une liste : `wall`, un MUR de ses images ; absent, l'app en juge.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export, rename = "ExtViewListLook")]
+pub enum ViewListLook {
+    Rows,
+    Wall,
+}
+
+/// L'habit de filtres titrés : `chips`, une PUCE par section, qui s'ouvre sur ses champs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export, rename = "ExtViewFiltersLook")]
+pub enum ViewFiltersLook {
+    Panel,
+    Chips,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -95,6 +137,10 @@ pub struct ViewGridItem {
     pub open: Option<ViewAction>,
     pub primary: Option<ViewAction>,
     pub actions: Vec<ViewAction>,
+    /// La part de SES COULEURS que l'image a déjà (additif, 24/12).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub reveal: Option<f64>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -111,6 +157,10 @@ pub struct ViewCalendarEvent {
     pub logos: Vec<ViewLogo>,
     pub subject: Option<String>,
     pub open: Option<ViewAction>,
+    /// L'image de FOND (16:9), là où une colonne la montre (additif, 24/12).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub backdrop: Option<ViewImage>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -215,6 +265,10 @@ pub struct ViewSlide {
     pub subject: Option<String>,
     pub open: Option<ViewAction>,
     pub actions: Vec<ViewAction>,
+    /// Le LOGO du titre, à la place du titre écrit (additif, 24/12).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub logo: Option<ViewImage>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]

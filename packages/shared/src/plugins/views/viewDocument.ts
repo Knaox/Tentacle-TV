@@ -8,7 +8,7 @@
 
 import {
   VIEW_CONTRACT, VIEW_RESERVED_PARAMS, type PluginViewsMeta, type ViewActionResult, type ViewOpen,
-  type ViewPresentation, type ViewTone,
+  type ViewPresentation, type ViewSlot, type ViewSlotPlace, type ViewTone,
 } from "./viewContract";
 import type { ViewDocument, ViewGridItem, ViewListItem, ViewMorePage, ViewWidth } from "./viewContractNodes";
 import { AFTERS, PRESENTATIONS, readActions } from "./viewActions";
@@ -92,6 +92,7 @@ export function readMorePage(
     : { items: readItems(raw.items, context, 200, (item) => readGridItem(item, context)), more };
 }
 
+const SLOT_PLACES: readonly ViewSlotPlace[] = ["home", "title", "search"];
 const TONES: readonly ViewTone[] = ["neutral", "info", "success", "warning", "danger", "brand"];
 
 /**
@@ -128,9 +129,20 @@ export function readPluginViewsMeta(raw: unknown, navPaths: readonly string[]): 
     const view = readViewPath(page.view);
     if (!nav || !view || seen.has(nav)) return null;
     seen.add(nav);
-    return { nav, view };
+    const badge = readViewPath(page.badge);
+    return { nav, view, ...(badge ? { badge } : {}) };
   });
   if (pages.length === 0) return null;
   const imageHosts = [...new Set(readList(raw.imageHosts, 10, readImageHost))];
-  return { contract: VIEW_CONTRACT, pages, imageHosts, generation: readViewPath(raw.generation) };
+  // Un emplacement par lieu (le premier gagne) ; aucun : absent du fil.
+  const places = new Set<ViewSlotPlace>();
+  const slots = readList(raw.slots, 10, (slot): ViewSlot | null => {
+    if (!isRecord(slot)) return null;
+    const place = readEnum(slot.place, SLOT_PLACES);
+    const view = readViewPath(slot.view);
+    if (!place || !view || places.has(place)) return null;
+    places.add(place);
+    return { place, view };
+  });
+  return { contract: VIEW_CONTRACT, pages, imageHosts, generation: readViewPath(raw.generation), ...(slots.length > 0 ? { slots } : {}) };
 }

@@ -25,6 +25,10 @@ fn cards_of(models: &[CardModel], shape: CardShape, cx: &mut Context<SearchPage>
 impl SearchPage {
     /// Les cartes de la réponse connue ; rien ne se refait tant qu'elle n'a pas changé.
     pub(super) fn sync_cards(&mut self, cx: &mut Context<Self>) {
+        // Une saisie nouvelle se cherche encore : la réponse d'avant reste montrée.
+        if self.found.is_loading() && !self.query.is_empty() {
+            return;
+        }
         let found = self.found.get();
         if found == self.shown.as_ref() {
             return;

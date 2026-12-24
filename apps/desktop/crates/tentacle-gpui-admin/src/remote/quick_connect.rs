@@ -7,13 +7,13 @@
 use std::collections::HashSet;
 
 use gpui::{
-    AppContext, Context, Div, FontWeight, IntoElement, ParentElement, Render, Styled, Window, div,
+    AnyElement, AppContext, Context, Div, IntoElement, ParentElement, Render, Styled, Window, div,
     prelude::FluentBuilder, px,
 };
 use tentacle_client::{RapidAnswer, RapidIntent, RapidSettings};
 use tentacle_gpui_kit::{bench, engine, t, theme};
 
-use crate::kit;
+use crate::pan;
 use crate::switch::switch;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
@@ -108,44 +108,21 @@ impl QuickConnectSection {
     }
 
     fn row(&self, toggle: Toggle, on: bool, disabled: bool, note: Option<String>, cx: &mut Context<Self>) -> Div {
-        let p = theme::palette();
         let name = toggle.key();
-        div()
-            .flex()
-            .items_start()
-            .justify_between()
-            .gap(px(16.0))
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(px(4.0))
-                    .min_w_0()
-                    .child(
-                        div()
-                            .text_size(px(14.0))
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(if disabled { p.text_tertiary } else { p.text_primary })
-                            .child(t!(&format!("quickConnect:admin.{name}"))),
-                    )
-                    .child(
-                        div()
-                            .text_size(px(12.0))
-                            .line_height(px(19.5))
-                            .text_color(p.text_tertiary)
-                            .child(t!(&format!("quickConnect:admin.{name}Hint"))),
-                    )
-                    .when_some(note, |block, note| {
-                        block.child(div().text_size(px(12.0)).text_color(p.status_warning_fg).child(note))
-                    }),
-            )
-            .child(switch(
-                gpui::ElementId::Name(format!("quick-connect-{name}").into()),
-                on,
-                disabled || self.busy,
-                self.moved.contains(&toggle),
-                cx.listener(move |section, _, _, cx| section.toggle(toggle, cx)),
-            ))
+        let body = div()
+            .max_w(px(620.0))
+            .when(disabled, |body| body.opacity(0.55))
+            .child(pan::name(t!(&format!("quickConnect:admin.{name}"))))
+            .child(pan::hint(t!(&format!("quickConnect:admin.{name}Hint"))))
+            .children(note.map(|note| pan::hint(note).text_color(theme::palette().status_warning_fg)));
+        let toggle = switch(
+            gpui::ElementId::Name(format!("quick-connect-{name}").into()),
+            on,
+            disabled || self.busy,
+            self.moved.contains(&toggle),
+            cx.listener(move |section, _, _, cx| section.toggle(toggle, cx)),
+        );
+        pan::line_with(None, body, Some(toggle.into_any_element()))
     }
 }
 
@@ -155,48 +132,40 @@ impl Render for QuickConnectSection {
             return div();
         }
         let p = theme::palette();
-        let mut content = div()
-            .px(px(20.0))
-            .pb(px(20.0))
-            .pt(px(16.0))
-            .flex()
-            .flex_col()
-            .gap(px(20.0));
+        let mut rows: Vec<AnyElement> = Vec::new();
         match self.settings {
             None => {
-                content = content.child(
-                    div()
-                        .text_size(px(14.0))
-                        .text_color(p.text_tertiary)
-                        .child(self.failed.map_or_else(|| t!("common:loading"), |key| t!(key))),
-                );
+                let said = self.failed.map_or_else(|| t!("common:loading"), |key| t!(key));
+                rows.push(pan::hint(said).py(px(14.0)).into_any_element());
             }
             Some(RapidSettings { settings, features }) => {
                 let off = !settings.enabled;
                 // Réglées mais éteintes : Quick Connect coupé sur Jellyfin (le serveur le constate).
                 let jellyfin_off = settings.enabled && settings.account && !features.account;
-                content = content
-                    .child(self.row(Toggle::Enabled, settings.enabled, false, None, cx))
-                    .child(self.row(
-                        Toggle::Account,
-                        settings.account,
-                        off,
-                        jellyfin_off.then(|| t!("quickConnect:admin.accountJellyfinOff")),
-                        cx,
-                    ))
-                    .child(self.row(Toggle::Relay, settings.relay, off, None, cx));
+                let note = jellyfin_off.then(|| t!("quickConnect:admin.accountJellyfinOff"));
+                rows.push(
+                    self.row(Toggle::Enabled, settings.enabled, false, None, cx)
+                        .into_any_element(),
+                );
+                rows.push(
+                    self.row(Toggle::Account, settings.account, off, note, cx)
+                        .into_any_element(),
+                );
+                rows.push(
+                    self.row(Toggle::Relay, settings.relay, off, None, cx)
+                        .into_any_element(),
+                );
                 if let Some(key) = self.failed {
-                    content = content.child(div().text_size(px(14.0)).text_color(p.status_error_fg).child(t!(key)));
+                    let refused = pan::hint(t!(key)).py(px(14.0)).text_color(p.status_error_fg);
+                    rows.push(refused.into_any_element());
                 }
             }
         }
-        div().children(bench::probe("admin.quickConnect")).child(
-            kit::section(
-                Some(t!("quickConnect:title")),
-                Some(t!("quickConnect:admin.description")),
-                false,
-            )
-            .child(content),
+        div().relative().children(bench::probe("admin.quickConnect")).child(
+            pan::titled(t!("quickConnect:title"))
+                .pb(px(10.0))
+                .child(pan::hint(t!("quickConnect:admin.description")).max_w(px(640.0)))
+                .child(pan::lines(rows)),
         )
     }
 }

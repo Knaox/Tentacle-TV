@@ -1,19 +1,14 @@
-//! La coquille maître-détail de l'administration (`AdminLayout.tsx`, `SettingsShell fluid`) : le
-//! rail des sections à gauche (240, collé sous la barre), rangées en groupes, la page à droite,
-//! pleine largeur. Les sections viennent du moteur (`admin.sections` : ce que le serveur déclare, sa
-//! Famille). Passer d'une section à l'autre REMPLACE l'adresse : Retour ramène d'où l'on est venu.
-//!
-//! ⚠️ Le rail est le `SettingsShell` des réglages : à remplacer par celui du kit dès qu'il y sera
-//! (`besoins/socle.md`, 16/11).
-use gpui::{
-    App, Div, FontWeight, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled, Window,
-    div, prelude::FluentBuilder, px,
-};
+//! Le SOMMAIRE de l'administration (`.set.adm nav`) : la vue d'ensemble, puis Activité, Comptes, Serveur.
+//! Les sections viennent du moteur (`admin.sections` : ce que le serveur déclare, sa Famille) ; ici, leur
+//! ordre et leurs groupes à l'écran, et « Invitations », qui a sa ligne sous « Utilisateurs ». Le dessin
+//! est au kit (`SettingsShell`). Passer d'une section à l'autre REMPLACE l'adresse : Retour ramène d'où
+//! l'on est venu.
+use std::rc::Rc;
+
+use gpui::{Div, SharedString};
 use tentacle_client::AdminSection;
-use tentacle_gpui_kit::components::glass_rail::{self, RailInk};
-use tentacle_gpui_kit::components::tracked::tracked;
-use tentacle_gpui_kit::theme::TextScale;
-use tentacle_gpui_kit::{Icon, i18n, icon, route, theme};
+use tentacle_gpui_kit::components::{SettingsShell, ShellSection};
+use tentacle_gpui_kit::{Icon, i18n, route, t};
 
 /// Le chemin d'une section : la vue d'ensemble est l'index `/admin`.
 pub fn section_path(id: &str) -> String {
@@ -24,110 +19,162 @@ pub fn section_path(id: &str) -> String {
     }
 }
 
-/// L'icône d'une section (`adminSections.tsx`, Phosphor en 17).
-fn section_icon(id: &str) -> Option<Icon> {
-    Some(match id {
+const ACTIVITY: &str = "admin:groupActivity";
+const ACCOUNTS: &str = "admin:groupAccounts";
+const SERVER: &str = "admin:groupServer";
+
+/// L'ordre et le groupe des sections connues ; une section neuve du moteur suit, dans « Serveur ».
+const ORDER: [(&str, Option<&str>); 12] = [
+    ("overview", None),
+    ("sessions", Some(ACTIVITY)),
+    ("tickets", Some(ACTIVITY)),
+    ("users", Some(ACCOUNTS)),
+    ("invites", Some(ACCOUNTS)),
+    ("family", Some(ACCOUNTS)),
+    ("downloads", Some(ACCOUNTS)),
+    ("services", Some(SERVER)),
+    ("remote-access", Some(SERVER)),
+    ("metadata", Some(SERVER)),
+    ("plugins", Some(SERVER)),
+    ("system", Some(SERVER)),
+];
+
+fn section_icon(id: &str) -> Icon {
+    match id {
         "overview" => Icon::SquaresFour,
-        "sessions" => Icon::MonitorPlay,
+        "sessions" => Icon::Pulse,
         "tickets" => Icon::Lifebuoy,
         "users" => Icon::Users,
-        "family" => Icon::HandHeart,
+        "invites" => Icon::EnvelopeSimple,
+        "family" => Icon::UsersThree,
         "downloads" => Icon::DownloadSimple,
         "services" => Icon::HardDrives,
-        "metadata" => Icon::Database,
+        "metadata" => Icon::ImageSquare,
         "remote-access" => Icon::Globe,
         "plugins" => Icon::PuzzlePiece,
-        "system" => Icon::SlidersHorizontal,
-        _ => return None,
-    })
+        "system" => Icon::Database,
+        _ => Icon::SlidersHorizontal,
+    }
 }
 
-/// Le titre d'un groupe : 11 / 16,5, demi-gras.
-const GROUP_LABEL: TextScale = TextScale {
-    size: px(11.0),
-    line_height: px(16.5),
-    weight: Some(FontWeight::SEMIBOLD),
-    display: false,
-    tracking_em: 0.05,
-};
-
-/// Le rail : les groupes dans l'ordre d'arrivée (la vue d'ensemble, hors groupe, d'abord).
-pub fn rail(sections: &[AdminSection], active: &str, window: &mut Window) -> Div {
-    let ink = RailInk::current();
-    let mut groups: Vec<(Option<&'static str>, Vec<&AdminSection>)> = Vec::new();
-    for section in sections {
-        match groups.iter_mut().find(|(group, _)| *group == section.group) {
-            Some((_, members)) => members.push(section),
-            None => groups.push((section.group, vec![section])),
-        }
-    }
-    let mut column = div().w(px(240.0)).flex_none().flex().flex_col();
-    for (index, (group, members)) in groups.into_iter().enumerate() {
-        let mut block = div().when(index > 0, |block| block.mt(px(24.0)));
-        if let Some(group) = group {
-            block = block.child(
-                // `text-[11px] font-semibold uppercase tracking-wider` : 0,05 em, soit 0,55.
-                div().mb(px(8.0)).px(px(12.0)).child(tracked(
-                    i18n::tr(&format!("admin:{group}")).into(),
-                    GROUP_LABEL,
-                    px(0.55),
-                    ink.label,
-                    window,
-                )),
-            );
-        }
-        let list = members
-            .into_iter()
-            .fold(div().flex().flex_col().gap(px(2.0)), |list, section| {
-                list.child(item(section, section.id == active))
-            });
-        column = column.child(block.child(list));
-    }
-    // Verre allumé : la plaque de `useGlassSidebar` derrière le rail.
-    glass_rail::plate(column)
+/// Une ligne du sommaire : la section, la clé de son nom, la clé de son groupe.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Line {
+    id: String,
+    label: String,
+    group: Option<&'static str>,
 }
 
-/// Une ligne (`lgc-sidebar-item`) : 36 de haut, rayon 12, l'icône de 17 dans 18, 14 points ;
-/// active : `--fill-soft`, 600, l'icône à l'accent ; sinon 500, encre secondaire, survol `--fill-subtle`.
-fn item(section: &AdminSection, active: bool) -> impl IntoElement {
-    let p = theme::palette();
-    let ink = RailInk::current();
-    let path = section_path(section.id);
-    let tone = if active { p.accent } else { p.text_tertiary };
-    let hover = ink.hover;
-    let hover_text = ink.text_active;
-    div()
-        .id(gpui::ElementId::Name(format!("admin-rail-{}", section.id).into()))
-        .h(px(36.0))
-        .px(px(12.0))
-        .flex()
-        .items_center()
-        .gap(px(10.0))
-        .rounded(ink.radius)
-        .text_size(px(14.0))
-        .line_height(px(20.0))
-        .cursor_pointer()
-        .when(active, |row| {
-            let row = row.font_weight(FontWeight::SEMIBOLD).text_color(ink.text_active);
-            match ink.selected.clone() {
-                // Verre : le remplissage rose → violet et son reflet (`.lgc-sidebar-selection`).
-                Some((fill, sheen)) => row.bg(fill).shadow(sheen),
-                None => row.bg(p.fill_soft),
-            }
+/// Les sections du moteur dans l'ordre de l'écran, « Invitations » comprise. PUR.
+fn arrange(sections: &[(&str, &str)]) -> Vec<Line> {
+    let known = |id: &str| sections.iter().find(|(section, _)| *section == id);
+    let mut lines: Vec<Line> = ORDER
+        .iter()
+        .filter_map(|(id, group)| {
+            let label = match *id {
+                "invites" => known("users").map(|_| "navInvites"),
+                id => known(id).map(|(_, label)| *label),
+            }?;
+            Some(Line {
+                id: (*id).to_owned(),
+                label: format!("admin:{label}"),
+                group: *group,
+            })
         })
-        .when(!active, |row| {
-            row.font_weight(FontWeight::MEDIUM)
-                .text_color(ink.text)
-                .hover(move |style| style.bg(hover).text_color(hover_text))
-        })
-        .children(section_icon(section.id).map(|which| {
-            div()
-                .w(px(18.0))
-                .flex_none()
-                .flex()
-                .justify_center()
-                .child(icon(which, px(17.0), tone))
-        }))
-        .child(div().truncate().child(i18n::tr(&format!("admin:{}", section.label))))
-        .on_click(move |_, _, cx: &mut App| route::replace(path.as_str(), cx))
+        .collect();
+    let strangers = sections
+        .iter()
+        .filter(|(id, _)| ORDER.iter().all(|(placed, _)| placed != id));
+    lines.extend(strangers.map(|(id, label)| Line {
+        id: (*id).to_owned(),
+        label: format!("admin:{label}"),
+        group: Some(SERVER),
+    }));
+    lines
+}
+
+/// Le nom d'une section, celui que dit le bouton de retour d'une page ouverte depuis elle.
+pub fn section_name(id: &str) -> SharedString {
+    let key = match id {
+        "sessions" => "admin:navSessions",
+        "tickets" => "admin:navTickets",
+        "users" => "admin:navUsers",
+        "invites" => "admin:navInvites",
+        "family" => "admin:navFamily",
+        "downloads" => "admin:navDownloads",
+        "services" => "admin:navServices",
+        "metadata" => "admin:navMetadata",
+        "remote-access" => "admin:navRemoteAccess",
+        "plugins" => "admin:navPlugins",
+        "system" => "admin:navSystem",
+        _ => "mueAdmin:name",
+    };
+    t!(key).into()
+}
+
+/// Le sommaire ; `stacked` : page étroite, ses lignes à la suite au-dessus de la page.
+pub fn rail(sections: &[AdminSection], active: &'static str, stacked: bool) -> Div {
+    let known: Vec<(&str, &str)> = sections.iter().map(|section| (section.id, section.label)).collect();
+    let rows = arrange(&known).into_iter().map(|line| {
+        let glyph = section_icon(&line.id);
+        ShellSection {
+            id: line.id.into(),
+            label: i18n::tr(&line.label).into(),
+            icon: Some((glyph, glyph)),
+            group: line.group.map(|group| i18n::tr(group).into()),
+        }
+    });
+    SettingsShell {
+        id: "admin-rail",
+        sections: rows.collect(),
+        active: Some(active.into()),
+        on_select: Rc::new(|id, _, cx| route::replace(section_path(id).as_str(), cx)),
+        header: None,
+        title: None,
+        description: None,
+        fluid: true,
+    }
+    .rail(stacked)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const ALL: [(&str, &str); 11] = [
+        ("overview", "navOverview"),
+        ("sessions", "navSessions"),
+        ("tickets", "navTickets"),
+        ("users", "navUsers"),
+        ("family", "navFamily"),
+        ("downloads", "navDownloads"),
+        ("services", "navServices"),
+        ("metadata", "navMetadata"),
+        ("remote-access", "navRemoteAccess"),
+        ("plugins", "navPlugins"),
+        ("system", "navSystem"),
+    ];
+
+    fn ids(lines: &[Line]) -> Vec<&str> {
+        lines.iter().map(|line| line.id.as_str()).collect()
+    }
+
+    #[test]
+    fn toutes_les_sections_et_les_invitations_sous_les_comptes() {
+        let lines = arrange(&ALL);
+        let order: Vec<&str> = ORDER.iter().map(|(id, _)| *id).collect();
+        assert_eq!(ids(&lines), order);
+        assert_eq!(lines[4].label, "admin:navInvites");
+        assert_eq!(lines[4].group, Some(ACCOUNTS));
+    }
+
+    #[test]
+    fn une_section_absente_du_serveur_ne_parait_pas_une_neuve_suit() {
+        let some = [
+            ("overview", "navOverview"),
+            ("system", "navSystem"),
+            ("later", "navLater"),
+        ];
+        assert_eq!(ids(&arrange(&some)), ["overview", "system", "later"]);
+    }
 }

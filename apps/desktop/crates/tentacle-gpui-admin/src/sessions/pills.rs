@@ -2,10 +2,11 @@
 //! qui dit où en est sa commande (en cours, faite, refusée), l'arrêt confirmé dans une bulle, et
 //! l'état de lecture qui suit la commande jusqu'à ce que l'instantané en montre l'effet.
 use gpui::{
-    App, ClickEvent, Div, FontWeight, InteractiveElement, ParentElement, Rgba, Stateful, StatefulInteractiveElement,
-    Styled, Window, div, px,
+    App, ClickEvent, Div, FontWeight, InteractiveElement, ParentElement, Rgba, SharedString, Stateful,
+    StatefulInteractiveElement, Styled, Window, div, px,
 };
 use tentacle_client::{AdminButtonStatus, AdminCommandKind, AdminFeedback, AdminFeedbackPhase};
+use tentacle_gpui_kit::components::Titled as _;
 use tentacle_gpui_kit::{Icon, icon, t, theme};
 
 /// Les tons de `ActionPill.tsx` (« Message », marque, vient avec le compositeur).
@@ -78,6 +79,56 @@ pub fn action_pill(
     };
     pill.children(shown.map(|glyph| icon(glyph, px(16.0), icon_ink)))
         .child(text)
+        .on_click(move |event, window, cx| {
+            if !busy {
+                on_click(event, window, cx);
+            }
+        })
+}
+
+/// Ce qu'un geste à icône risque : rien, ou une lecture arrêtée (rouge au survol).
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Reach {
+    Plain,
+    Danger,
+}
+
+/// Un geste réduit à son icône (`.btn.r.sm.no`, 36) ; son nom au survol, et où en est sa commande.
+pub fn icon_action(
+    id: String,
+    glyph: Icon,
+    label: String,
+    reach: Reach,
+    status: AdminButtonStatus,
+    on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+) -> Stateful<Div> {
+    let p = theme::palette();
+    let (glyph, ink) = match status {
+        AdminButtonStatus::Busy => (Icon::CircleNotchBold, p.text_secondary),
+        AdminButtonStatus::Done => (Icon::CheckBold, p.status_success_fg),
+        AdminButtonStatus::Error => (Icon::WarningCircleBold, p.status_error_fg),
+        AdminButtonStatus::Idle => (glyph, p.text_primary),
+    };
+    let busy = status == AdminButtonStatus::Busy;
+    let hover = if reach == Reach::Danger {
+        p.danger_surface
+    } else {
+        p.fill_subtle
+    };
+    div()
+        .id(SharedString::from(id.clone()))
+        .relative()
+        .children(tentacle_gpui_kit::bench::probe(id))
+        .size(px(36.0))
+        .flex()
+        .flex_none()
+        .items_center()
+        .justify_center()
+        .rounded(theme::RADIUS_PILL)
+        .cursor_pointer()
+        .hover(move |style| style.bg(hover))
+        .title(label)
+        .child(icon(glyph, px(17.0), ink))
         .on_click(move |event, window, cx| {
             if !busy {
                 on_click(event, window, cx);

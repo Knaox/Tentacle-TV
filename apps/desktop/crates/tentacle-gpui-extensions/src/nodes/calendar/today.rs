@@ -1,13 +1,12 @@
 //! AUJOURD'HUI dans un calendrier (M-15) : le jour que l'extension dit être aujourd'hui CHEZ LE CLIENT
-//! (`today` du nœud, relu par elle juste après minuit) est ENCADRÉ au dégradé de marque, nommé
-//! « Aujourd'hui », montré même sans sortie quand la période le contient, et la page s'ouvre dessus.
-//! Aucune date n'est calculée ici : seules des chaînes « AAAA-MM-JJ » se comparent.
+//! (`today` du nœud, relu par elle juste après minuit) se voit d'un coup d'œil, est montré même sans sortie quand la
+//! période le contient, et la page s'ouvre dessus. Aucune date n'est calculée ici : seules des chaînes
+//! « AAAA-MM-JJ » se comparent.
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use gpui::{Context, Div, canvas, div, prelude::*, px};
+use gpui::{Context, canvas, div, prelude::*, px};
 use tentacle_client::ViewCalendarEvent;
-use tentacle_gpui_kit::theme;
 
 use crate::pane::Pane;
 
@@ -42,30 +41,9 @@ pub fn with_today<'a>(
 }
 
 impl Pane {
-    /// Le cadre du jour d'aujourd'hui : un anneau au dégradé de marque autour de sa colonne (ou de sa
-    /// rangée), son fond un cran au-dessus de la page ; `scroll` : la page défile jusqu'à lui à
-    /// l'ouverture (agenda, mois — une semaine tient en largeur).
-    pub(super) fn today_frame(&self, column: Div, today: &str, scroll: bool, cx: &mut Context<Self>) -> Div {
-        let p = theme::palette();
-        let ring = theme::RADIUS_LG + px(2.0);
-        let inner = div()
-            .w_full()
-            .p(px(10.0))
-            .rounded(theme::RADIUS_LG)
-            .bg(p.surface_1)
-            .child(column.w_full());
-        div()
-            .relative()
-            .p(px(2.0))
-            .rounded(ring)
-            .bg(theme::cta_brand_gradient())
-            .child(inner)
-            .when(scroll, |frame| frame.child(self.today_probe(today, cx)))
-    }
-
     /// La sonde du jour : à sa PREMIÈRE peinture pour ce jour-là, s'il est hors de vue, la page
     /// défile pour le poser en haut (avec sa marge) — une fois, jamais en reprenant la main ensuite.
-    fn today_probe(&self, today: &str, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+    pub(super) fn today_probe(&self, today: &str, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let seen: Rc<RefCell<Option<String>>> = self.ui.today_seen.clone();
         if seen.borrow().as_deref() == Some(today) {
             return div().into_any_element();
@@ -125,6 +103,7 @@ mod tests {
             logos: Vec::new(),
             subject: None,
             open: None,
+            backdrop: None,
         }
     }
 

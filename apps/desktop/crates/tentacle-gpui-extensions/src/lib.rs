@@ -11,11 +11,13 @@
 //! - la PRISE `extension.page` (`kit::outlet`) : la même page, montée dans le cadre d'un hôte ;
 //! - les actions nommées `extensions::Warm { nav }` (préchargement) et
 //!   `extensions::OpenSheet { plugin_id, path, params }` (une vue en feuille) ;
+//! - l'EMPLACEMENT `extension.slot` (`kit::view_slot`) et les compteurs de la navigation (`slots`) ;
 //! - la galerie `/dev/vues`, seulement si `TENTACLE_VIEWS_GALLERY` donne un fichier d'exemples.
 //!
 //! Mode d'emploi pour les hôtes : `refonte/vague4f/ext-vues/API.md`.
 
 mod act;
+mod address;
 mod ask;
 mod cache;
 mod confirm;
@@ -34,6 +36,7 @@ mod rate_sheet;
 mod registry;
 mod registry_state;
 mod sheet;
+mod slots;
 mod stack;
 mod stars;
 mod title;
@@ -51,5 +54,7 @@ pub fn init(cx: &mut gpui::App) {
     sheet::init(cx);
     warm::init(cx);
     nav::init(cx);
+    slots::init(cx);
+    slots::watch_badges(cx);
     gallery::init(cx);
 }

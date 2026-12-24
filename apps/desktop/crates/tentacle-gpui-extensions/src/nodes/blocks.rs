@@ -2,51 +2,49 @@
 //! (`steps`) : `steps.rs`.
 use gpui::{Div, div, prelude::*, px};
 use tentacle_client::{ViewFact, ViewStat, ViewTone};
-use tentacle_gpui_kit::theme::{self, FONT_DISPLAY, WEIGHT_BOLD, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
+use tentacle_gpui_kit::components::{TitleSize, title};
+use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
 
 use crate::look;
 
-/// Des tuiles de chiffres : la valeur en grand (à son ton), le libellé, la précision.
+/// Des chiffres, en géant (la valeur à son ton), leur libellé dessous, la précision à côté.
 pub(super) fn stats(items: &[ViewStat]) -> Div {
     let p = theme::palette();
-    let mut row = div().w_full().flex().flex_wrap().gap(px(12.0));
-    for item in items {
-        let mut tile = div()
-            .flex_1()
-            .min_w(px(160.0))
-            .p(px(16.0))
-            .flex()
-            .flex_col()
-            .gap(px(4.0))
-            .rounded(theme::RADIUS_LG)
-            .bg(p.surface_2)
-            .child(
-                div()
-                    .text_size(px(12.0))
-                    .font_weight(WEIGHT_MEDIUM)
-                    .text_color(p.text_tertiary)
-                    .child(item.label.clone()),
-            )
-            .child(
-                div()
-                    .font_family(FONT_DISPLAY)
-                    .text_size(px(28.0))
-                    .line_height(px(34.0))
-                    .font_weight(WEIGHT_BOLD)
-                    .text_color(look::tone_text(item.tone, p.text_primary))
-                    .child(item.value.clone()),
-            );
-        if let Some(hint) = &item.hint {
-            tile = tile.child(
-                div()
-                    .text_size(px(12.0))
-                    .text_color(p.text_tertiary)
-                    .child(hint.clone()),
-            );
-        }
-        row = row.child(tile);
-    }
-    row
+    div()
+        .w_full()
+        .flex()
+        .flex_wrap()
+        .gap_x(px(44.0))
+        .gap_y(px(26.0))
+        .children(items.iter().map(|item| {
+            div()
+                .min_w(px(120.0))
+                .flex()
+                .flex_col()
+                .gap(px(6.0))
+                .child(
+                    title(item.value.clone(), TitleSize::D2)
+                        .points(px(54.0))
+                        .max_width(px(420.0))
+                        .color(look::tone_text(item.tone, p.text_primary)),
+                )
+                .child(
+                    div()
+                        .text_size(px(15.0))
+                        .line_height(px(20.0))
+                        .font_weight(WEIGHT_SEMIBOLD)
+                        .text_color(p.text_secondary)
+                        .child(item.label.clone()),
+                )
+                .children(item.hint.clone().map(|hint| {
+                    div()
+                        .max_w(px(260.0))
+                        .text_size(px(13.0))
+                        .line_height(px(18.0))
+                        .text_color(p.text_tertiary)
+                        .child(hint)
+                }))
+        }))
 }
 
 /// Des faits : le libellé à gauche, la valeur à droite (à son ton), un filet entre deux lignes.

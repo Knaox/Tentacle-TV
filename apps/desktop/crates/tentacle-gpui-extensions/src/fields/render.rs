@@ -126,6 +126,7 @@ impl FieldSet {
                             .child(field.large().claims_hotkey())
                             .into_any_element()
                     }
+                    FieldLayout::Head => div().w_full().child(field.claims_hotkey()).into_any_element(),
                     FieldLayout::Toolbar => div().w(px(320.0)).child(field).into_any_element(),
                     FieldLayout::Row => div()
                         .flex_1()
@@ -208,7 +209,7 @@ impl FieldSet {
             (FieldLayout::Inline, _) => control,
             // En barre d'outils : la recherche et un sélecteur se disent eux-mêmes (texte d'attente,
             // choix courant), un interrupteur garde ses mots à sa gauche.
-            (FieldLayout::Toolbar | FieldLayout::Row, ViewFieldKind::Search) => control,
+            (FieldLayout::Toolbar | FieldLayout::Row | FieldLayout::Head, ViewFieldKind::Search) => control,
             // CEF : le sélecteur d'une rangée d'outils est une PASTILLE à sa largeur (`Select::pill`).
             (FieldLayout::Toolbar | FieldLayout::Row, ViewFieldKind::Select) => {
                 div().flex_none().child(control).into_any_element()
@@ -280,7 +281,9 @@ impl Render for FieldSet {
                 div().flex_1().min_w(px(200.0)).flex().items_center().gap(px(8.0))
             }
             FieldLayout::Row => div().flex_none().flex().items_center().gap(px(8.0)),
-            FieldLayout::Stacked | FieldLayout::Panel => div().w_full().flex().flex_col().gap(px(16.0)),
+            FieldLayout::Stacked | FieldLayout::Panel | FieldLayout::Head => {
+                div().w_full().flex().flex_col().gap(px(16.0))
+            }
         };
         for field in &fields {
             column = column.child(self.row(field, window, cx));

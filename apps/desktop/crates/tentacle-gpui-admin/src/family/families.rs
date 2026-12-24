@@ -5,18 +5,24 @@
 //! réponses et porte les gestes (`AdminFamiliesIntent`) ; un serveur qui ne sait pas composer : pas
 //! de section, sans erreur. La carte d'une famille : `families_card.rs` ; la fenêtre de
 //! composition : `compose.rs`.
-use gpui::{AppContext, Context, Entity, IntoElement, ParentElement, Render, SharedString, Styled, Window, div, px};
+use std::collections::HashSet;
+
+use gpui::{
+    AnyElement, AppContext, Context, Entity, IntoElement, ParentElement, Render, SharedString, Styled, Window, div, px,
+};
 use tentacle_client::{AdminFamiliesAnswer, AdminFamiliesIntent, AdminFamiliesView, FamilyAnswer, FamilyIntent};
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
 use tentacle_gpui_kit::{bench, engine, t, theme};
 
-use crate::kit;
+use crate::pan;
 
 pub struct FamiliesSection {
     /// `None` : pas encore lue ; `Some(None)` : le serveur ne sait pas composer une famille.
     pub(super) view: Option<Option<AdminFamiliesView>>,
     pub(super) error: Option<SharedString>,
     pub(super) busy: bool,
+    /// Les familles dépliées.
+    pub(super) open: HashSet<String>,
 }
 
 /// Un refus du serveur, en mots (`familyAdmin:error_*`) ; le compte en cause n'est pas nommé.
@@ -52,6 +58,7 @@ impl FamiliesSection {
                 view: None,
                 error: None,
                 busy: false,
+                open: HashSet::new(),
             };
             section.act(AdminFamiliesIntent::AdminFamilies, cx);
             section
@@ -109,13 +116,7 @@ impl Render for FamiliesSection {
         // Le serveur ne sait pas composer (ou pas encore lu) : aucune trace.
         let Some(Some(view)) = self.view.clone() else {
             return div().children(self.error.clone().map(|error| {
-                kit::section(Some(t!("familyAdmin:title")), None, false).child(
-                    div()
-                        .p(px(20.0))
-                        .text_size(px(14.0))
-                        .text_color(p.status_error_fg)
-                        .child(error),
-                )
+                pan::titled(t!("familyAdmin:title")).child(pan::hint(error).text_color(p.status_error_fg))
             }));
         };
         let me = cx.entity().downgrade();
@@ -125,34 +126,31 @@ impl Render for FamiliesSection {
             .icon(tentacle_gpui_kit::Icon::UsersThree)
             .disabled(self.busy || !view.enabled)
             .on_click(move |_, _, cx| super::compose::open_compose(me.clone(), view_max(&me, cx), cx));
-        let mut body = div()
-            .px(px(20.0))
-            .pb(px(20.0))
-            .pt(px(16.0))
-            .flex()
-            .flex_col()
-            .gap(px(12.0));
-        if view.families.is_empty() {
-            body = body.child(
-                div()
-                    .text_size(px(14.0))
-                    .text_color(p.text_tertiary)
-                    .child(t!("familyAdmin:empty")),
-            );
-        }
-        for (index, family) in view.families.iter().enumerate() {
-            body = body.child(self.card(index, family, &view, cx));
+        let mut rows: Vec<AnyElement> = view
+            .families
+            .iter()
+            .enumerate()
+            .map(|(index, family)| self.card(index, family, &view, cx).into_any_element())
+            .collect();
+        if rows.is_empty() {
+            rows.push(pan::hint(t!("familyAdmin:empty")).py(px(14.0)).into_any_element());
         }
         if let Some(error) = self.error.clone() {
-            body = body.child(div().text_size(px(14.0)).text_color(p.status_error_fg).child(error));
+            rows.push(
+                pan::hint(error)
+                    .py(px(14.0))
+                    .text_color(p.status_error_fg)
+                    .into_any_element(),
+            );
         }
-        let section = kit::section_with(
-            Some(t!("familyAdmin:title")),
-            Some(t!("familyAdmin:description")),
-            false,
-            Some(compose.into_any_element()),
-        )
-        .child(body);
+        let section = pan::pan()
+            .pb(px(10.0))
+            .child(pan::pan_title(
+                t!("familyAdmin:title"),
+                Some(compose.into_any_element()),
+            ))
+            .child(pan::hint(t!("familyAdmin:description")).max_w(px(640.0)))
+            .child(pan::lines(rows));
         div().relative().children(bench::probe("admin.families")).child(section)
     }
 }

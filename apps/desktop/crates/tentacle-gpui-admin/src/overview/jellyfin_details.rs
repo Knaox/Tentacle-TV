@@ -11,8 +11,8 @@ pub fn render(items: &[String]) -> Div {
     let restart = items.iter().any(|item| item == "restart");
     div()
         .overflow_hidden()
-        .rounded(theme::RADIUS_XL)
-        .bg(p.surface_2)
+        .rounded(px(14.0))
+        .bg(p.fill_subtle)
         .when(restart, |card| {
             card.child(
                 div().p(px(12.0)).child(

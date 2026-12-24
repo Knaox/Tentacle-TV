@@ -6,7 +6,7 @@ use gpui::{
     prelude::FluentBuilder, px,
 };
 use tentacle_client::{AdminMetadataPage, admin_filter_countries};
-use tentacle_gpui_kit::components::{Button, ButtonVariant, SearchField, dropdown};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, SearchField, dropdown};
 use tentacle_gpui_kit::glass::{self, GlassSpec};
 use tentacle_gpui_kit::paint::frost::Grade;
 use tentacle_gpui_kit::{Icon, icon, t, theme};
@@ -32,8 +32,8 @@ impl MetadataPage {
         let small = |text: String| {
             div()
                 .mt(px(8.0))
-                .text_size(px(12.0))
-                .line_height(px(16.0))
+                .text_size(px(13.0))
+                .line_height(px(19.0))
                 .text_color(p.text_tertiary)
                 .child(text)
         };
@@ -64,6 +64,7 @@ impl MetadataPage {
                     .gap(px(8.0))
                     .child(
                         Button::new("region-save", t!("adminMetadata:save"))
+                            .size(ButtonSize::Small)
                             .variant(ButtonVariant::Solid)
                             .disabled(!dirty || busy)
                             .on_click(cx.listener(|page, _, _, cx| page.save_region(cx))),
@@ -71,6 +72,7 @@ impl MetadataPage {
                     .when(dirty, |row| {
                         row.child(
                             Button::new("region-revert", t!("adminMetadata:regionRevert"))
+                                .size(ButtonSize::Small)
                                 .variant(ButtonVariant::Soft)
                                 .disabled(busy)
                                 .on_click(cx.listener(|page, _, _, cx| {

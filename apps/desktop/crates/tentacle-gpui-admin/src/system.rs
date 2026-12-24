@@ -5,11 +5,12 @@ use gpui::{AnyView, App, AppContext, Context, Div, IntoElement, ParentElement, R
 use serde_json::Value;
 use tentacle_client::{AdminAnswer, AdminCallMethod, AdminIntent, AdminOverview, Client, Refused};
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, skeleton};
-use tentacle_gpui_kit::engine::{Loadable, Resource};
+use tentacle_gpui_kit::engine::{Loadable, QueryKey, Resource};
 use tentacle_gpui_kit::{bench, t, theme};
 
 use crate::kit::{self, Header};
 use crate::migration::Remigrate;
+use crate::pan;
 
 pub struct SystemPage {
     overview: Resource<AdminOverview>,
@@ -45,9 +46,14 @@ async fn status(client: Client) -> Result<Value, Refused> {
 impl SystemPage {
     fn new(cx: &mut Context<Self>) -> Self {
         Self {
-            overview: Resource::load(cx, |page| &mut page.overview, overview),
+            overview: Resource::remembered(
+                cx,
+                QueryKey::new("admin.overview", &()),
+                |page| &mut page.overview,
+                overview,
+            ),
             checking: false,
-            status: Resource::load(cx, |page| &mut page.status, status),
+            status: Resource::remembered(cx, QueryKey::new("admin.status", &()), |page| &mut page.status, status),
             remigrate: Remigrate::Idle,
         }
     }
@@ -137,19 +143,17 @@ impl SystemPage {
                     .child(skeleton(("db-wait", 0usize), px(240.0), px(40.0), theme::RADIUS_MD))
                     .child(skeleton(("db-wait", 1usize), px(240.0), px(40.0), theme::RADIUS_MD))
             };
-            return kit::section(Some(title), Some(description), false)
-                .child(div().px(px(20.0)).pb(px(20.0)).pt(px(16.0)).child(content));
+            return pan::titled(title)
+                .child(pan::hint(description).max_w(px(640.0)))
+                .child(content.mt(px(16.0)));
         };
         let (tone, key) = crate::database::summary(database);
         let badge = kit::pill(tone, t!(&format!("adminServices:{key}")), true).into_any_element();
-        kit::section_badged(title, description, badge).child(
-            div()
-                .px(px(20.0))
-                .pb(px(20.0))
-                .pt(px(16.0))
-                .child(crate::database::facts(database))
-                .children(self.migration(cx)),
-        )
+        pan::pan()
+            .child(pan::pan_title(title, Some(badge)))
+            .child(pan::hint(description).max_w(px(640.0)))
+            .child(crate::database::facts(database).mt(px(18.0)))
+            .children(self.migration(cx))
     }
 }
 
@@ -161,7 +165,7 @@ fn section_error(retry: impl Fn(&gpui::ClickEvent, &mut Window, &mut App) + 'sta
         .flex_wrap()
         .items_center()
         .gap(px(12.0))
-        .rounded(theme::RADIUS_LG)
+        .rounded(px(14.0))
         .bg(p.status_error_bg)
         .px(px(16.0))
         .py(px(12.0))
@@ -182,7 +186,7 @@ fn section_error(retry: impl Fn(&gpui::ClickEvent, &mut Window, &mut App) + 'sta
 }
 
 impl Render for SystemPage {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let header = Header::new(t!("adminServices:systemTitle")).description(t!("adminServices:systemDescription"));
         let mut body = kit::body();
         if let Some(overview) = self.overview.get() {
@@ -198,7 +202,7 @@ impl Render for SystemPage {
         body = body.child(crate::danger::section());
         div()
             .children(bench::probe("admin.system"))
-            .child(header.render())
+            .child(header.render(window))
             .child(body)
     }
 }

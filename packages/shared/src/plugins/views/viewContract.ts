@@ -249,10 +249,30 @@ export interface ViewActionResult {
 }
 
 /** Le bloc `views` du manifeste, LU. */
+/**
+ * Un EMPLACEMENT hors des pages d'une extension (additif, 24/12) : l'app demande la vue et la pose là, sans son
+ * titre ni sa barre d'outils ; une vue sans rien à dire (404, corps vide) ne prend aucune place.
+ * - `home` : sur l'accueil, avec ses rangées ;
+ * - `title` : sur la fiche d'un titre (`title` = « movie:603 », `item` = son identifiant Jellyfin) ;
+ * - `search` : sous les résultats d'une recherche (`q`).
+ */
+export type ViewSlotPlace = "home" | "title" | "search";
+
+export interface ViewSlot {
+  place: ViewSlotPlace;
+  view: string;
+}
+
 export interface PluginViewsMeta {
   contract: typeof VIEW_CONTRACT;
-  /** Une page de la navigation (`nav` = le `path` d'une entrée `navItems`) dessinée par une vue. */
-  pages: Array<{ nav: string; view: string }>;
+  /**
+   * Une page de la navigation (`nav` = le `path` d'une entrée `navItems`) dessinée par une vue. `badge` (additif,
+   * 24/12) : une route bon marché qui rend `{ "badge": { "label": "3", "tone": "info" } }` (ou `null`) — le
+   * compteur de sa ligne dans la navigation.
+   */
+  pages: Array<{ nav: string; view: string; badge?: string }>;
+  /** Ses emplacements hors de ses pages, un par lieu ; absent : aucun. */
+  slots?: ViewSlot[];
   /** Les hôtes `https` d'où une vue peut tirer ses images (sans joker). */
   imageHosts: string[];
   /**

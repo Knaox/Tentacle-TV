@@ -15,8 +15,8 @@ pub fn preview(
     let empty = text.trim().is_empty();
     let header = header.to_owned();
     div()
-        .rounded(theme::RADIUS_XL)
-        .bg(p.surface_2)
+        .rounded(px(14.0))
+        .bg(p.fill_subtle)
         .border_1()
         .border_color(p.border_subtle)
         .p(px(14.0))

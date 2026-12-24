@@ -24,8 +24,8 @@ impl CardShape {
     /// La largeur et la hauteur du cadre.
     pub fn frame(self) -> (f32, f32) {
         match self {
-            Self::Poster => (168.0, 252.0),
-            Self::Landscape => (300.0, 168.75),
+            Self::Poster => (182.0, 273.0),
+            Self::Landscape => (320.0, 180.0),
             // `w-[88px] aspect-square` : le logo d'une plateforme (`BrowseShortcuts` de la référence).
             Self::Square => (88.0, 88.0),
             // Une personne de la recherche (`PeopleRow` de la référence) : un rond de 168 points.
@@ -59,7 +59,7 @@ impl CardShape {
             Self::Round => theme::RADIUS_PILL,
             // `rounded-2xl` de Tailwind : 16 points.
             Self::Square => theme::RADIUS_XL,
-            _ => theme::RADIUS_LG,
+            _ => gpui::px(14.0),
         }
     }
 }

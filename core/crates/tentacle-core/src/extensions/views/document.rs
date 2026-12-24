@@ -10,7 +10,7 @@ use super::action::{read_actions, read_after};
 use super::item::{read_grid_item, read_items, read_list_item, read_more};
 use super::media::{ReadContext, read_image};
 use super::model::{VIEW_CONTRACT, VIEW_RESERVED_PARAMS, ViewOpen, ViewPresentation, ViewTone};
-use super::model_fields::{ViewActionResult, ViewPageRef, ViewsMeta};
+use super::model_fields::{ViewActionResult, ViewPageRef, ViewSlot, ViewSlotPlace, ViewsMeta};
 use super::model_nodes::{ViewDocument, ViewMorePage, ViewWidth};
 use super::node::{VIEW_MAX_NODES, read_children};
 use super::path::{read_image_host, read_view_path};
@@ -193,7 +193,8 @@ pub fn read_plugin_views_meta(raw: Option<&Value>, nav_paths: &[String]) -> Opti
             .filter(|nav| nav_paths.iter().any(|known| known == nav));
         let view = read_view_path(get(page, "view"));
         let (nav, view) = (nav?.to_owned(), view?);
-        seen.insert(nav.clone()).then_some(ViewPageRef { nav, view })
+        let badge = read_view_path(get(page, "badge"));
+        seen.insert(nav.clone()).then_some(ViewPageRef { nav, view, badge })
     });
     if pages.is_empty() {
         return None;
@@ -204,10 +205,23 @@ pub fn read_plugin_views_meta(raw: Option<&Value>, nav_paths: &[String]) -> Opti
             image_hosts.push(host);
         }
     }
+    // Un emplacement par lieu (le premier gagne).
+    let mut places = BTreeSet::new();
+    let slots = read_list(get(meta, "slots"), 10, |slot| {
+        let slot = record(Some(slot))?;
+        let place = match read_enum(get(slot, "place"), &["home", "title", "search"])? {
+            "home" => ViewSlotPlace::Home,
+            "title" => ViewSlotPlace::Title,
+            _ => ViewSlotPlace::Search,
+        };
+        let view = read_view_path(get(slot, "view"))?;
+        places.insert(place).then_some(ViewSlot { place, view })
+    });
     Some(ViewsMeta {
         contract: VIEW_CONTRACT,
         pages,
         image_hosts,
         generation: read_view_path(get(meta, "generation")),
+        slots,
     })
 }

@@ -12,8 +12,8 @@ use super::NewInvite;
 fn error(text: String) -> Div {
     div()
         .mt(px(6.0))
-        .text_size(px(12.0))
-        .line_height(px(16.0))
+        .text_size(px(13.0))
+        .line_height(px(19.0))
         .text_color(theme::palette().status_error_fg)
         .child(text)
 }

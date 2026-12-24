@@ -120,6 +120,8 @@ pub struct BarMarks {
     open: HashSet<BarAction>,
     queue: Option<f32>,
     pages: Vec<BarPage>,
+    /// Le compteur d'une page ajoutée, par son chemin.
+    page_counts: HashMap<String, String>,
 }
 
 impl Global for BarMarks {}
@@ -206,5 +208,18 @@ pub fn set_pages(cx: &mut App, pages: Vec<BarPage>) {
 pub fn pages(cx: &App) -> Vec<BarPage> {
     cx.try_global::<BarMarks>()
         .map(|marks| marks.pages.clone())
+        .unwrap_or_default()
+}
+
+/// Les compteurs des pages ajoutées, par chemin (la liste entière) : un petit nombre au bout de leur ligne.
+pub fn set_page_counts(cx: &mut App, counts: HashMap<String, String>) {
+    if self::page_counts(cx) != counts {
+        cx.default_global::<BarMarks>().page_counts = counts;
+    }
+}
+
+pub fn page_counts(cx: &App) -> HashMap<String, String> {
+    cx.try_global::<BarMarks>()
+        .map(|marks| marks.page_counts.clone())
         .unwrap_or_default()
 }
