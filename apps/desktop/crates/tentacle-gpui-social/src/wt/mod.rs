@@ -226,8 +226,10 @@ impl Seat {
                 if let Some(follow) = follow {
                     let target = format!("/watch/{}", follow.item_id);
                     let here = route::current(cx).path;
-                    let watching = here.starts_with("/watch/");
-                    if here != target && (follow.first_launch || watching) {
+                    if here != target && here.starts_with("/watch/") {
+                        // Il PREND LA PLACE du film d'avant : empilé, le quitter relançait l'ancien pour tous.
+                        route::replace(target.as_str(), cx);
+                    } else if here != target && follow.first_launch {
                         route::navigate(target.as_str(), cx);
                     }
                 }
