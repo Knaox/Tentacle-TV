@@ -47,6 +47,26 @@ pub fn open_options(bitrate_bps: Option<f64>, is_hls: bool) -> Vec<(String, Stri
     options
 }
 
+/// Ce qui se charge avant que le film parte, ou reparte après une panne sèche (secondes).
+pub const RESERVE_OPTION: &str = "cache-pause-wait";
+
+impl super::Player {
+    /// Voir `RESERVE_OPTION`.
+    pub(crate) fn set_dry_reserve(&self, seconds: f64) {
+        if let Some(core) = &self.inner.core {
+            core.set(RESERVE_OPTION, &seconds.to_string());
+        }
+    }
+
+    /// De combien le démuxeur recule avant un saut exact (`seek_landing`).
+    pub(crate) fn set_seek_backoff(&self, seconds: f64) {
+        use tentacle_core::playback::engines::seek_landing::BACKOFF_OPTION;
+        if let Some(core) = &self.inner.core {
+            core.set(BACKOFF_OPTION, &seconds.to_string());
+        }
+    }
+}
+
 /// Une étape : écrire une propriété, ou lancer une commande.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Step {
@@ -91,10 +111,13 @@ pub fn steps(request: &LoadRequest) -> Vec<Step> {
 
 /// Options PAR FICHIER de `loadfile` (elles ne survivent pas au fichier suivant).
 fn per_file_options(request: &LoadRequest) -> String {
-    let mut opts = vec![
-        format!("start={}", fmt_seconds(request.start_seconds.max(0.0))),
-        format!("pause={}", if request.start_paused { "yes" } else { "no" }),
-    ];
+    let mut opts = Vec::new();
+    // Un départ au début ne se dit pas : `start=0` est un SAUT pour mpv, qui va d'abord lire l'index au bout du
+    // fichier, puis revient — deux connexions de plus avant la première image (650 ms à 150 ms du serveur).
+    if request.start_seconds > 0.0 {
+        opts.push(format!("start={}", fmt_seconds(request.start_seconds)));
+    }
+    opts.push(format!("pause={}", if request.start_paused { "yes" } else { "no" }));
     if let Some(aid) = &request.audio {
         opts.push(format!("aid={}", sanitize(&aid.0)));
     }

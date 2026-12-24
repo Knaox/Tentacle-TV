@@ -51,6 +51,20 @@ pub(crate) fn frame_of(scene: &Scene, page: (f32, f32)) -> Option<Bounds<ScaledP
     (x1 > x0 && y1 > y0).then(|| rect(x0, y0, x1 - x0, y1 - y0))
 }
 
+/// La couche du contenu d'un VERRE : la boîte du verre au moins. Elle ne bouge donc pas quand son contenu change (un survol,
+/// une ligne de plus) : une couche qui change de cadre peut se voir une trame sans son image.
+pub(crate) fn frame_in(scene: &Scene, page: (f32, f32), glass: &Bounds<ScaledPixels>) -> Option<Bounds<ScaledPixels>> {
+    let hull = frame_of(scene, page)?;
+    let seen = glass.intersect(&full(page));
+    if seen.is_empty() {
+        return Some(hull);
+    }
+    let whole = hull.union(&seen);
+    let (x0, y0) = (whole.origin.x.0.floor(), whole.origin.y.0.floor());
+    let (x1, y1) = ((whole.origin.x.0 + whole.size.width.0).ceil(), (whole.origin.y.0 + whole.size.height.0).ceil());
+    Some(rect(x0, y0, x1.min(page.0) - x0, y1.min(page.1) - y0))
+}
+
 fn shift_bounds(bounds: &mut Bounds<ScaledPixels>, dx: f32, dy: f32) {
     bounds.origin.x.0 -= dx;
     bounds.origin.y.0 -= dy;

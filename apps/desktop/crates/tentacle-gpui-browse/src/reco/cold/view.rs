@@ -3,25 +3,24 @@
 //! « Afficher d'autres titres », et la pilule de bascule une fois le compte atteint.
 use gpui::{AnyElement, Context, Div, SharedString, Window, div, prelude::*, px, size};
 use tentacle_client::{ColdStartCard, RecoPageView};
+use tentacle_gpui_kit::components::title;
 use tentacle_gpui_kit::engine::Loadable;
 use tentacle_gpui_kit::images::ImageBox;
-use tentacle_gpui_kit::theme::{self, WEIGHT_BOLD, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
-use tentacle_gpui_kit::{Icon, bench, components, i18n, icon, rail, route, t};
+use tentacle_gpui_kit::theme::{self, TitleSize, WEIGHT_650, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
+use tentacle_gpui_kit::{Icon, bench, components, i18n, icon, page, route, t};
 
 use super::{PAGE_SIZE, TARGET};
 use crate::reco::RecoPage;
 
 const GAP_X: f32 = 16.0;
 
-/// `grid-cols-2 sm:3 md:4 lg:5 xl:6`, d'après la largeur de la fenêtre.
-fn columns(viewport: f32) -> usize {
-    match viewport {
-        w if w >= 1280.0 => 6,
-        w if w >= 1024.0 => 5,
-        w if w >= 768.0 => 4,
-        w if w >= 640.0 => 3,
-        _ => 2,
-    }
+/// La plus petite affiche de la grille.
+const NARROWEST: f32 = 150.0;
+
+/// `(colonnes, largeur d'une affiche)` dans cette largeur utile. PUR.
+fn columns(room: f32) -> (usize, f32) {
+    let count = (((room + GAP_X) / (NARROWEST + GAP_X)).floor() as usize).max(2);
+    (count, (room - GAP_X * (count as f32 - 1.0)) / count as f32)
 }
 
 fn card(page: &RecoPage, card: &ColdStartCard, width: f32, cx: &mut Context<RecoPage>) -> AnyElement {
@@ -36,7 +35,7 @@ fn card(page: &RecoPage, card: &ColdStartCard, width: f32, cx: &mut Context<Reco
         .h(px(height))
         .rounded(theme::RADIUS_XL)
         .overflow_hidden()
-        .when(liked, |poster| poster.border_2().border_color(p.brand))
+        .when(liked, |poster| poster.border_2().border_color(p.accent))
         .when(!liked, |poster| poster.border_1().border_color(p.border_subtle))
         .child(
             ImageBox::new(id.clone(), card.poster_url.clone())
@@ -90,73 +89,67 @@ fn card(page: &RecoPage, card: &ColdStartCard, width: f32, cx: &mut Context<Reco
         .into_any_element()
 }
 
-fn header(progress: u32) -> Div {
+fn header(progress: u32, room: f32) -> Div {
     let p = theme::palette();
     let shown = progress.min(TARGET);
     div()
-        .max_w(px(672.0))
         .child(
             div()
-                .flex()
-                .items_center()
-                .gap(px(8.0))
-                .text_size(px(12.0))
-                .font_weight(WEIGHT_SEMIBOLD)
-                .text_color(p.brand)
-                .child(icon(Icon::Sparkle, px(14.0), p.brand))
-                .child(i18n::tr("reco:coldKicker").to_uppercase()),
+                .mb(px(10.0))
+                .text_size(px(17.0))
+                .line_height(px(26.0))
+                .font_weight(WEIGHT_650)
+                .text_color(p.accent)
+                .child(i18n::tr("reco:coldKicker")),
+        )
+        .child(
+            title(i18n::tr("reco:coldTitle"), TitleSize::D1)
+                .max_width(px(room))
+                .lines(2)
+                .color(p.text_primary),
         )
         .child(
             div()
-                .mt(px(8.0))
-                .text_size(px(36.0))
-                .font_weight(WEIGHT_BOLD)
-                .text_color(p.text_primary)
-                .child(i18n::tr("reco:coldTitle")),
-        )
-        .child(
-            div()
-                .mt(px(12.0))
+                .mt(px(14.0))
+                .max_w(px(620.0))
+                .text_size(px(16.5))
+                .line_height(px(25.0))
                 .text_color(p.text_secondary)
                 .child(i18n::tr("reco:coldBody")),
         )
         .child(
             div()
-                .mt(px(24.0))
+                .mt(px(26.0))
                 .flex()
                 .items_center()
                 .gap(px(16.0))
                 .child(
                     div()
-                        .w(px(176.0))
+                        .w(px(220.0))
                         .h(px(8.0))
                         .rounded(theme::RADIUS_PILL)
-                        .bg(p.fill_soft)
+                        .bg(p.gauge_track)
                         .child(
                             div()
                                 .h_full()
                                 .w(gpui::relative(shown as f32 / TARGET as f32))
                                 .rounded(theme::RADIUS_PILL)
-                                .bg(theme::cta_brand_gradient()),
+                                .bg(p.accent),
                         ),
                 )
                 .child(
                     div()
-                        .text_size(px(14.0))
-                        .font_weight(WEIGHT_SEMIBOLD)
+                        .text_size(px(15.0))
+                        .font_weight(WEIGHT_650)
                         .text_color(p.text_primary)
                         .child(t!("reco:coldProgress", count = shown)),
                 )
                 .child(
-                    div()
-                        .id("reco.cold.later")
-                        .ml_auto()
-                        .text_size(px(14.0))
-                        .text_color(p.text_tertiary)
-                        .hover(move |style| style.text_color(p.text_secondary))
-                        .cursor_pointer()
-                        .on_click(|_, _, cx| route::navigate("/", cx))
-                        .child(i18n::tr("reco:coldLater")),
+                    div().ml_auto().child(
+                        components::Button::new("reco.cold.later", i18n::tr("reco:coldLater"))
+                            .variant(components::ButtonVariant::Ghost)
+                            .on_click(|_, _, cx| route::navigate("/", cx)),
+                    ),
                 ),
         )
 }
@@ -211,13 +204,12 @@ pub(super) fn ready_pill(cx: &mut Context<RecoPage>) -> Div {
 }
 
 /// L'écran entier (la pilule est posée par la page, par-dessus son défilement).
-pub(super) fn screen(page: &RecoPage, view: &RecoPageView, window: &Window, cx: &mut Context<RecoPage>) -> AnyElement {
-    let page_width = f32::from(rail::page_width(window)) - 2.0 * f32::from(theme::ROW_GUTTER_DESKTOP);
-    let count = columns(f32::from(tentacle_gpui_kit::page::width(window)));
-    let width = (page_width - GAP_X * (count as f32 - 1.0)) / count as f32;
-    let progress = page.cold.progress(view.signal_count);
+pub(super) fn screen(cold: &RecoPage, view: &RecoPageView, window: &Window, cx: &mut Context<RecoPage>) -> AnyElement {
+    let room = f32::from(page::width(window) - page::PAD_LEFT - page::PAD_RIGHT);
+    let (_, width) = columns(room);
+    let progress = cold.cold.progress(view.signal_count);
     let grid: AnyElement =
-        match page.cold.grid.state() {
+        match cold.cold.grid.state() {
             Loadable::Loading => div()
                 .flex()
                 .flex_wrap()
@@ -233,10 +225,10 @@ pub(super) fn screen(page: &RecoPage, view: &RecoPageView, window: &Window, cx: 
             Loadable::Ready(cards) => {
                 let shown: Vec<AnyElement> = cards
                     .iter()
-                    .take(page.cold.visible)
-                    .map(|one| card(page, one, width, cx))
+                    .take(cold.cold.visible)
+                    .map(|one| card(cold, one, width, cx))
                     .collect();
-                let more = cards.len() > page.cold.visible;
+                let more = cards.len() > cold.cold.visible;
                 div()
                     .child(
                         div()
@@ -261,12 +253,17 @@ pub(super) fn screen(page: &RecoPage, view: &RecoPageView, window: &Window, cx: 
                     .into_any_element()
             }
         };
-    div()
-        .px(theme::ROW_GUTTER_DESKTOP)
-        .mt(px(32.0))
+    super::super::body::no_scene(cx);
+    super::super::body::framed(None)
+        .min_h(page::height(window))
         .pb(px(120.0))
-        .min_h(window.viewport_size().height)
-        .child(header(progress))
-        .child(div().mt(px(32.0)).child(grid))
+        .child(
+            div()
+                .mt(px(34.0))
+                .pl(page::PAD_LEFT)
+                .pr(page::PAD_RIGHT)
+                .child(header(progress, room))
+                .child(div().mt(px(34.0)).child(grid)),
+        )
         .into_any_element()
 }

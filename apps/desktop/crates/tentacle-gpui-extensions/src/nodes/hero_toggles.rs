@@ -17,7 +17,7 @@ use crate::parts::spinner;
 const SIDE: f32 = 40.0;
 
 /// Un geste de l'APP qui BASCULE une marque du compte (ou ouvre la note) : dessiné en rond à icône.
-pub(super) fn is_mark(action: &ViewAction) -> bool {
+pub(crate) fn is_mark(action: &ViewAction) -> bool {
     matches!(
         action.action,
         ViewDo::Title {

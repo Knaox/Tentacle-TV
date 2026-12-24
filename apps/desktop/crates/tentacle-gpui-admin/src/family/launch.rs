@@ -3,14 +3,15 @@
 //! (tuiles à cocher), « Enregistrer » — rien ne part avant. L'état de départ est celui que le serveur
 //! RÉPOND (`admin.familySettings` → `launch`) ; un enregistrement repart de sa réponse.
 use gpui::{
-    Context, Div, FontWeight, InteractiveElement, ParentElement, StatefulInteractiveElement, Styled, div,
+    Context, Div, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div,
     prelude::FluentBuilder, px,
 };
 use tentacle_client::{AdminFamilyLaunch, AdminIntent};
-use tentacle_gpui_kit::components::{Button, ButtonVariant, check};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, check};
 use tentacle_gpui_kit::{Icon, icon, t, theme};
 
 use super::FamilyPage;
+use crate::pan;
 use crate::switch::switch;
 
 /// Le brouillon : l'interrupteur et les plateformes cochées, dans l'ordre de l'écran.
@@ -72,42 +73,22 @@ impl FamilyPage {
         let draft = self.launch_draft.clone().unwrap_or_else(|| LaunchDraft::of(saved));
         let dirty = draft != LaunchDraft::of(saved);
         let enabled = draft.enabled;
-        // `SettingItem` : l'interrupteur centré sur le texte (`items-center gap-x-5`).
-        let toggle = div()
-            .flex()
-            .items_center()
-            .justify_between()
-            .gap(px(20.0))
-            .child(
-                div()
-                    .min_w_0()
-                    .child(
-                        div()
-                            .text_size(px(14.0))
-                            .line_height(px(20.0))
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(p.text_primary)
-                            .child(t!("profilePicker:launchSettings.enabled")),
-                    )
-                    .child(
-                        // `mt-0.5 max-w-[62ch] text-[13px] leading-relaxed`.
-                        div()
-                            .mt(px(2.0))
-                            .max_w(px(516.5))
-                            .text_size(px(13.0))
-                            .line_height(px(21.125))
-                            .text_color(p.text_tertiary)
-                            .child(t!("profilePicker:launchSettings.enabledHint")),
-                    ),
-            )
-            .child(switch(
-                "family-launch-enabled",
-                enabled,
-                false,
-                true,
-                cx.listener(|page, _, _, cx| page.launch_change(|draft| draft.enabled = !draft.enabled, cx)),
-            ));
-        let mut tiles = div().mt(px(12.0)).grid().grid_cols(2).gap(px(12.0));
+        let toggle = pan::line(
+            None,
+            t!("profilePicker:launchSettings.enabled"),
+            Some(t!("profilePicker:launchSettings.enabledHint").into()),
+            Some(
+                switch(
+                    "family-launch-enabled",
+                    enabled,
+                    false,
+                    true,
+                    cx.listener(|page, _, _, cx| page.launch_change(|draft| draft.enabled = !draft.enabled, cx)),
+                )
+                .into_any_element(),
+            ),
+        );
+        let mut tiles = div().mt(px(8.0)).grid().grid_cols(2).gap(px(10.0));
         for (index, (platform, on)) in draft.platforms.iter().enumerate() {
             let (on, name) = (*on, platform.clone());
             tiles = tiles.child(
@@ -116,14 +97,16 @@ impl FamilyPage {
                     .flex()
                     .items_start()
                     .gap(px(12.0))
-                    .p(px(16.0))
-                    .rounded(theme::RADIUS_XL)
-                    .border(px(1.5))
+                    .p(px(14.0))
+                    .rounded(px(15.0))
+                    .border_2()
                     .when(on, |tile| tile.bg(p.accent_soft).border_color(p.accent))
                     .when(!on, |tile| {
-                        tile.bg(p.surface_2)
+                        tile.bg(p.fill_subtle)
                             .border_color(gpui::transparent_black())
-                            .when(enabled, |tile| tile.hover(|style| style.bg(theme::palette().surface_3)))
+                            .when(enabled, |tile| {
+                                tile.hover(|style| style.bg(theme::palette().fill_medium))
+                            })
                     })
                     .when(enabled, |tile| tile.cursor_pointer())
                     .child(check(on))
@@ -131,21 +114,12 @@ impl FamilyPage {
                     .child(
                         div()
                             .min_w_0()
-                            .child(
-                                div()
-                                    .text_size(px(14.0))
-                                    .font_weight(FontWeight::SEMIBOLD)
-                                    .text_color(p.text_primary)
-                                    .child(t!(&format!("profilePicker:launchSettings.platform_{platform}"))),
-                            )
-                            .child(
-                                div()
-                                    .mt(px(2.0))
-                                    .text_size(px(12.0))
-                                    .line_height(px(19.5))
-                                    .text_color(p.text_tertiary)
-                                    .child(t!(&format!("profilePicker:launchSettings.platformHint_{platform}"))),
-                            ),
+                            .child(pan::name(t!(&format!(
+                                "profilePicker:launchSettings.platform_{platform}"
+                            ))))
+                            .child(pan::hint(t!(&format!(
+                                "profilePicker:launchSettings.platformHint_{platform}"
+                            )))),
                     )
                     .on_click(cx.listener(move |page, _, _, cx| {
                         if page.launch_draft.as_ref().is_some_and(|draft| draft.enabled) {
@@ -178,9 +152,7 @@ impl FamilyPage {
             .items_center()
             .gap_x(px(16.0))
             .gap_y(px(8.0))
-            .border_t_1()
-            .border_color(p.border_subtle)
-            .pt(px(20.0))
+            .py(px(6.0))
             .child(
                 Button::new(
                     "family-launch-save",
@@ -190,6 +162,7 @@ impl FamilyPage {
                         t!("profilePicker:launchSettings.save")
                     },
                 )
+                .size(ButtonSize::Small)
                 .variant(ButtonVariant::Solid)
                 .disabled(!dirty || self.busy)
                 .on_click(cx.listener(|page, _, _, cx| page.launch_save(cx))),
@@ -198,18 +171,12 @@ impl FamilyPage {
         let body = div()
             .flex()
             .flex_col()
-            .gap(px(24.0))
+            .gap(px(14.0))
             .child(toggle)
             .child(
                 div()
                     .when(!enabled, |set| set.opacity(0.5))
-                    .child(
-                        div()
-                            .text_size(px(14.0))
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(p.text_primary)
-                            .child(t!("profilePicker:launchSettings.platformsLegend")),
-                    )
+                    .child(pan::name(t!("profilePicker:launchSettings.platformsLegend")))
                     .child(tiles),
             )
             .when(nowhere, |body| {
@@ -221,11 +188,12 @@ impl FamilyPage {
                 )
             })
             .child(footer);
-        crate::form::scoped_section(
-            t!("profilePicker:launchSettings.title"),
-            Some(t!("profilePicker:launchSettings.description")),
-            Vec::new(),
-            body,
-        )
+        pan::pan()
+            .child(pan::pan_title(
+                t!("profilePicker:launchSettings.title"),
+                Some(crate::kit::server_scope().into_any_element()),
+            ))
+            .child(pan::hint(t!("profilePicker:launchSettings.description")).max_w(px(640.0)))
+            .child(body)
     }
 }

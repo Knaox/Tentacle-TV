@@ -26,6 +26,7 @@ mod inpage_pip;
 mod load;
 pub mod mpv;
 mod options;
+mod parting;
 mod pip_cover;
 mod pip_link;
 #[cfg(target_os = "linux")]
@@ -49,8 +50,8 @@ mod translate;
 mod vulkan_driver;
 
 pub use host::SurfaceHost;
+pub use load::{RESERVE_OPTION, open_options, reserve_options};
 pub(crate) use load::{Step as LoadStep, steps as load_steps};
-pub use load::{open_options, reserve_options};
 pub use options::init_options;
 pub use player::Player;
 pub use slot::video_slot;

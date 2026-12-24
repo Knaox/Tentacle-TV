@@ -1,44 +1,45 @@
-//! LA RECHERCHE (`/search`, `/search?q=…`) — `pages/Search.tsx` du web : le champ, puis ce que la
-//! bibliothèque a trouvé, par groupes (films, séries, collections, épisodes, personnes). La
-//! saisie posée 250 ms devient une demande au moteur ; Entrée la lance tout de suite et la garde
-//! dans les recherches récentes. Le clic d'une carte ouvre sa fiche (la carte du kit), celui
-//! d'une personne sa page.
+//! LA RECHERCHE (`/search`, `/search?q=…`) : la saisie est le titre de la page, à la taille d'une affiche ;
+//! dessous, le premier résultat en grand, la personne et les titres suivants à côté, puis le reste par
+//! groupes (films, séries, collections, épisodes, personnes). La page prend les couleurs du premier
+//! résultat. Une saisie nouvelle garde à l'écran ce qui y est jusqu'à sa réponse : jamais de page vide
+//! entre deux lettres. Entrée la garde dans les recherches récentes.
 mod address;
 pub mod browse;
 mod deletion_host;
 mod empty;
 pub(crate) mod external;
+mod field;
 mod follow;
 mod groups;
 mod header;
+mod hero;
 mod load;
 mod nothing;
 pub mod palette;
 mod people;
 mod results;
 mod top;
+mod view;
 
 use std::time::Duration;
 
 use gpui::{AnyElement, App, Context, Entity, IntoElement, Render, Subscription, Task, Window, div, prelude::*, px};
 use tentacle_gpui_kit::carry::pane::Pane;
-use tentacle_gpui_kit::components::{self, InputEvent, InputState};
-use tentacle_gpui_kit::engine::{self, Loadable, QueryKey, Resource};
-use tentacle_gpui_kit::theme;
-use tentacle_gpui_kit::{bench, i18n, page, rail, route, session};
+use tentacle_gpui_kit::components::{InputEvent, InputState};
+use tentacle_gpui_kit::engine::{self, QueryKey, Resource};
+use tentacle_gpui_kit::view_slot::{self, ExtensionSlot};
+use tentacle_gpui_kit::{i18n, page, route, session};
 
-use crate::library::grid;
 pub(crate) use address::encode;
 use groups::Groups;
 use header::SearchTab;
 use load::SearchFound;
 
-// `DEBOUNCE_MS` de la référence ; la marge de la page (`md:px-12`) ; les vignettes d'épisodes par
-// ligne ; la plus petite affiche d'une grille de résultats (`PosterGrid`).
-const DEBOUNCE: Duration = Duration::from_millis(250);
-const GUTTER: f32 = 48.0;
+/// Une saisie posée ce temps devient une demande : une frappe rapide n'en fait pas une par lettre.
+const DEBOUNCE: Duration = Duration::from_millis(90);
+/// Les vignettes d'épisodes par ligne ; la plus petite affiche d'une grille de résultats.
 const EPISODE_COLUMNS: usize = 4;
-const POSTER_MIN: f32 = 140.0;
+const POSTER_MIN: f32 = 150.0;
 
 pub struct SearchPage {
     input: Entity<InputState>,
@@ -70,13 +71,15 @@ impl SearchPage {
     pub fn new(query: Option<String>, tab: Option<&str>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let query = query.unwrap_or_default().trim().to_owned();
         let typed = query.clone();
-        let input = cx.new(|cx| {
-            InputState::new(window, cx)
-                .placeholder(i18n::tr("search:placeholder"))
-                .default_value(typed)
-        });
+        let input = cx.new(|cx| InputState::new(window, cx).placeholder(i18n::tr("mueDiscover:searchField")));
         // Le champ a le focus dès l'arrivée : ⌘K puis la frappe, sans clic.
-        input.update(cx, |state, cx| state.focus(window, cx));
+        input.update(cx, |state, cx| {
+            // Le curseur au bout de la saisie venue de l'adresse.
+            if !typed.is_empty() {
+                state.set_value(typed, window, cx);
+            }
+            state.focus(window, cx)
+        });
         let subscriptions = [
             cx.subscribe(&input, |page, _, event: &InputEvent, cx| match event {
                 InputEvent::Change => page.typed(cx),
@@ -227,75 +230,29 @@ impl SearchPage {
     fn content(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         self.apply_pending(window, cx);
         self.sync_cards(cx);
-        let p = theme::palette();
-        let width = f32::from(rail::page_width(window)) - 2.0 * GUTTER;
-        // `PosterGrid` : `repeat(auto-fill, minmax(140px, 1fr))` — plus petit que la bibliothèque (REC-9).
-        let columns = (((width + grid::GAP) / (POSTER_MIN + grid::GAP)).floor() as usize).max(1);
-        let poster = grid::card_width(width, columns);
-        let episode = grid::card_width(width, EPISODE_COLUMNS);
-        let query = self.query.clone();
-        let body: AnyElement = match self.found.state() {
-            _ if query.is_empty() => self.empty_page(width, cx),
-            Loadable::Loading => div()
-                .mt(px(32.0))
-                .children(bench::probe("search-loading"))
-                .child(div().text_color(p.text_secondary).child(i18n::tr("search:searching")))
-                .child(
-                    div()
-                        .mt(px(16.0))
-                        .flex()
-                        .gap(px(grid::GAP))
-                        .children((0..columns).map(|index| {
-                            components::skeleton(
-                                ("search-skeleton", index),
-                                px(poster),
-                                px(poster * 1.5),
-                                theme::RADIUS_LG,
-                            )
-                        })),
-                )
-                .into_any_element(),
-            Loadable::Failed(refused) => {
-                components::error_state(i18n::tr("common:contentErrorTitle"), refused).into_any_element()
-            }
-            Loadable::Ready(found) if found.is_empty() => {
-                let found = found.clone();
-                self.no_results(&found, poster, cx)
-            }
-            Loadable::Ready(found) => {
-                let found = found.clone();
-                self.results(&found, poster, episode, cx)
-            }
-        };
-        let filled = !self.value(cx).is_empty();
+        self.dress(cx);
+        let width = top::room(window);
+        let heading = (!self.query.is_empty()).then(|| self.heading(cx));
+        let body = self.body(width, cx);
         let on_clear = cx.listener(|page, _: &gpui::ClickEvent, window, cx| page.clear(window, cx));
-        let found = self.found.get();
-        let totals = found.map(|found| found.totals).unwrap_or_default();
-        let episodes = found.map(|found| found.episodes.len() as i64);
-        let page = cx.entity().downgrade();
-        let tabs = (!query.is_empty()).then(|| {
-            header::tabs(
-                self.tab,
-                |tab| match tab {
-                    SearchTab::All => None,
-                    SearchTab::Movies => totals[0],
-                    SearchTab::Series => totals[1],
-                    SearchTab::Collections => totals[2],
-                    SearchTab::People => totals[3],
-                    SearchTab::Episodes => episodes,
-                },
-                move |tab, cx| {
-                    let _ = page.update(cx, |page, cx| page.set_tab(tab, cx));
-                },
-            )
-        });
         div()
-            .pt(theme::TOPNAV_HEIGHT + px(24.0))
-            .px(px(GUTTER))
+            .pt(page::TOP)
+            .pl(page::PAD_LEFT)
+            .pr(page::PAD_RIGHT)
             .pb(px(96.0))
-            .child(header::field(&self.input, filled, on_clear))
-            .children(tabs)
+            .child(field::field(&self.input, width, window, cx, on_clear))
+            .children(heading)
             .child(body)
+            .children(self.extensions(window, cx))
             .into_any_element()
+    }
+
+    /// Ce que les extensions posent sous les résultats de cette recherche ; rien si aucune n'a rien à dire.
+    fn extensions(&self, window: &mut Window, cx: &mut Context<Self>) -> Option<gpui::Div> {
+        if self.query.is_empty() || self.tab != SearchTab::All {
+            return None;
+        }
+        let slot = ExtensionSlot::search(&self.query);
+        view_slot::render(view_slot::EXTENSION, &slot, window, cx).map(|view| div().mt(px(56.0)).child(view))
     }
 }

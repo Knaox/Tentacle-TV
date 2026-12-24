@@ -1,12 +1,13 @@
 //! La carte des bandes-annonces (`TrailersCard`) : la ligne AlloCiné (`SettingToggleRow`, grisée
 //! avec son explication si la langue du serveur ne lui convient pas), puis l'état des sources —
 //! normal, ou en pause jusqu'à une heure et pourquoi. Absente face à un serveur sans `trailers.catalog`.
-use gpui::{Context, Div, FontWeight, ParentElement, Styled, div, prelude::FluentBuilder, px};
+use gpui::{Context, Div, IntoElement, ParentElement, Styled, div, prelude::FluentBuilder, px};
 use tentacle_client::{AdminTrailerSource, AdminTrailersView};
 use tentacle_gpui_kit::{t, theme};
 
 use super::MetadataPage;
 use crate::kit::{self, Tone};
+use crate::pan;
 use crate::switch::switch;
 
 /// « en pause jusqu'à HH:MM (raison) », à l'heure de l'appareil.
@@ -43,39 +44,22 @@ impl MetadataPage {
         };
         let on = view.allocine && view.allocine_available;
         let disabled = !view.allocine_available || self.busy == Some("allocine");
-        let toggle = div()
-            .flex()
-            .items_center()
-            .justify_between()
-            .gap(px(16.0))
-            .child(
-                div()
-                    .min_w_0()
-                    .flex_1()
-                    .child(
-                        div()
-                            .text_size(px(15.0))
-                            .line_height(px(22.0))
-                            .font_weight(FontWeight::MEDIUM)
-                            .text_color(p.text_primary)
-                            .child(t!("adminMetadata:trailersAllocine")),
-                    )
-                    .child(
-                        div()
-                            .mt(px(2.0))
-                            .text_size(px(13.0))
-                            .line_height(px(20.0))
-                            .text_color(p.text_tertiary)
-                            .child(hint),
-                    ),
-            )
-            .child(switch(
-                "allocine-switch",
-                on,
-                disabled,
-                self.allocine_moved,
-                cx.listener(move |page, _, _, cx| page.set_allocine(!on, cx)),
-            ));
+        let toggle = pan::line(
+            None,
+            t!("adminMetadata:trailersAllocine"),
+            Some(hint.into()),
+            Some(
+                switch(
+                    "allocine-switch",
+                    on,
+                    disabled,
+                    self.allocine_moved,
+                    cx.listener(move |page, _, _, cx| page.set_allocine(!on, cx)),
+                )
+                .into_any_element(),
+            ),
+        )
+        .py(px(4.0));
         let mut sources = div().flex().flex_col().gap(px(8.0));
         for source in &view.sources {
             sources = sources.child(

@@ -18,7 +18,7 @@ pub fn availability_mark(
     if availability == "library" && !show_library && !failed {
         return None;
     }
-    let oc = crate::theme::here();
+    let oc = crate::theme::palette();
     let p = oc.base;
     let key = if failed { "failed" } else { availability };
     let (glyph, tone) = match key {

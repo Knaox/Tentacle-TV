@@ -41,7 +41,7 @@ fn cell(title: &PersonTitle, repeated: bool, shape: Shape, cx: &mut Context<Pers
         .filter(|role| *role != "Other")
         .map(|role| i18n::tr(&format!("media:role{role}")))
         .or_else(|| (card.kind == "Series").then(|| i18n::tr("media:kindSeries")));
-    let (item_id, image_url) = (card.id.clone(), card.image_url.clone());
+    let item_id = card.id.clone();
     div()
         .id(id.clone())
         .children(bench::probe(id))
@@ -131,7 +131,7 @@ fn cell(title: &PersonTitle, repeated: bool, shape: Shape, cx: &mut Context<Pers
         )
         .on_click(move |_, _, cx| {
             if let Some(bounds) = place.get() {
-                cards::set_detail_origin(cx, item_id.clone(), bounds, image_url.clone());
+                cards::set_detail_origin(cx, item_id.clone(), bounds);
             }
             route::navigate(format!("/media/{item_id}").as_str(), cx);
         })

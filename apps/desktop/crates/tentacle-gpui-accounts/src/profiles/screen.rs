@@ -28,6 +28,8 @@ pub struct WhoIsWatching {
     pub(super) entering: Option<String>,
     /// « Ouverture de … » : seulement si le serveur tarde (`OPENING_HINT_DELAY_MS`, 500).
     pub(super) slow_opening: bool,
+    /// Le serveur l'a ouvert : il ne reste que le mouvement.
+    pub(super) opened: bool,
     /// L'anneau de chargement du profil choisi (F-9) : jamais pour une ouverture instantanée.
     pub(super) spinning: bool,
     /// « Changer de profil » : posé SUR l'app (`switch.rs`), jamais une route.
@@ -80,6 +82,7 @@ impl WhoIsWatching {
             notice: None,
             entering: None,
             slow_opening: false,
+            opened: false,
             spinning: false,
             overlay: false,
             stay: None,
@@ -187,6 +190,7 @@ impl WhoIsWatching {
         if code.is_none() {
             self.entering = Some(tile.id.clone());
         }
+        self.opened = false;
         self.arm_opening_hints(tile.id.clone(), cx);
         cx.notify();
         self.pending = Some(cx.spawn(async move |view, cx| {
@@ -207,9 +211,13 @@ impl WhoIsWatching {
         session: Option<tentacle_client::SessionView>,
         cx: &mut Context<Self>,
     ) {
-        self.entering = None;
         self.slow_opening = false;
         self.spinning = false;
+        // Ouvert, il reste CHOISI : son portrait finit de s'ouvrir, la rangée ne revient pas en arrière.
+        self.opened = matches!(opened, Opened::In { .. });
+        if !self.opened {
+            self.entering = None;
+        }
         if let Opened::Offline(said) = opened {
             self.suspect_server(cx);
             opened = *said;

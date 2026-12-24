@@ -47,7 +47,7 @@ mod view;
 
 pub use caption::card_title;
 pub use card::{CardCaption, CardDismissed, CardShape, TitleCard};
-pub use origin::{DetailOrigin, set_detail_origin, take_detail_origin};
+pub use origin::set_detail_origin;
 pub use prefetch::keep_offline;
 pub use sizes::CardSize;
 pub use tween::Tween;

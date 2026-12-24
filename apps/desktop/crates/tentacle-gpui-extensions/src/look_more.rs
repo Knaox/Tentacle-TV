@@ -1,9 +1,7 @@
-//! Le reste de l'HABIT des vues (`look.rs`) : la pastille « media » d'un en-tête sombre, la méta en rangée avec
-//! l'étoile de la note, les capitales espacées d'un surtitre.
-use gpui::{Div, Rgba, SharedString, div, prelude::*, px};
+//! Le reste de l'HABIT des vues (`look.rs`) : la pastille posée sur une image.
+use gpui::{Div, Rgba, div, prelude::*, px};
 use tentacle_client::{ViewBadge, ViewTone};
 use tentacle_gpui_kit::theme;
-use tentacle_gpui_kit::{Icon, icon};
 
 use crate::look::named_icon;
 
@@ -48,52 +46,4 @@ pub fn badge_on_media(badge: &ViewBadge) -> Div {
         .font_weight(theme::WEIGHT_BOLD)
         .children(glyph)
         .child(badge.label.clone())
-}
-
-/// Des capitales ESPACÉES (`tracking-[0.12em]` de la référence) : GPUI n'espace pas les lettres, et une
-/// espace ultrafine glissée entre elles lui fait perdre les vraies espaces (« MEILLEURRÉSULTAT ») — chaque
-/// lettre est donc posée seule, `spacing` points entre deux (une espace vaut un quart de cadratin).
-pub fn tracked(text: &str, size: f32, spacing: f32) -> Div {
-    div()
-        .flex()
-        .flex_none()
-        .items_center()
-        .gap(px(spacing))
-        .children(text.chars().map(move |c| {
-            if c.is_whitespace() {
-                div().w(px(size * 0.25))
-            } else {
-                div().child(SharedString::from(c.to_string()))
-            }
-        }))
-}
-
-/// La MÉTA d'un titre en rangée : les faits séparés d'un point médian, sauf la NOTE (« ★ 7.8 ») qui suit sans point,
-/// son étoile à l'ambre de la note (« Film · 2021 ★ 7.8 » de la référence). La taille et l'encre viennent du parent.
-pub fn meta_row(parts: &[String]) -> Option<Div> {
-    if parts.is_empty() {
-        return None;
-    }
-    let mut row = div().flex().flex_wrap().items_center().gap(px(6.0));
-    for (index, part) in parts.iter().enumerate() {
-        match part.strip_prefix('★') {
-            Some(rating) => {
-                row = row.child(
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap(px(4.0))
-                        .child(icon(Icon::StarFill, px(13.0), theme::hex(0xF5C518)))
-                        .child(rating.trim().to_owned()),
-                );
-            }
-            None => {
-                if index > 0 && !parts[index - 1].starts_with('★') {
-                    row = row.child("·");
-                }
-                row = row.child(part.clone());
-            }
-        }
-    }
-    Some(row)
 }

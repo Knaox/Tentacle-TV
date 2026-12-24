@@ -10,12 +10,41 @@ use super::action::{read_action, read_actions, read_call_actions};
 use super::field::{LINE_KINDS, read_fields_all};
 use super::media::{ReadContext, read_image, read_logos};
 use super::model_fields::{ViewEmpty, ViewMore, ViewSelect};
-use super::model_nodes::{ViewBand, ViewCalendarEvent, ViewGridItem, ViewListItem, ViewNode, ViewSlide};
+use super::model_nodes::{
+    ViewBand, ViewCalendarEvent, ViewGridItem, ViewJourney, ViewJourneyStep, ViewListItem, ViewNode, ViewSlide,
+    ViewStepState,
+};
 use super::path::read_view_path;
 use super::read::{
-    get, read_badges, read_icon, read_id, read_line, read_lines, read_number, read_paragraphs, read_progress,
-    read_string_map, read_title_key, read_tone, record,
+    get, read_badges, read_enum, read_icon, read_id, read_line, read_lines, read_list, read_number, read_paragraphs,
+    read_progress, read_share, read_string_map, read_title_key, read_tone, record,
 };
+
+/// L'état d'une étape (`steps`, `journey`).
+pub fn read_step_state(value: Option<&Value>) -> Option<ViewStepState> {
+    match read_enum(value, &["done", "current", "todo", "error"])? {
+        "done" => Some(ViewStepState::Done),
+        "current" => Some(ViewStepState::Current),
+        "todo" => Some(ViewStepState::Todo),
+        _ => Some(ViewStepState::Error),
+    }
+}
+
+/// Un parcours : deux à six étapes, chacune un mot et son état ; en dessous de deux, rien.
+pub fn read_journey(value: Option<&Value>) -> Option<ViewJourney> {
+    let journey = record(value)?;
+    let steps = read_list(get(journey, "steps"), 6, |raw| {
+        let step = record(Some(raw))?;
+        Some(ViewJourneyStep {
+            label: read_line(get(step, "label"), 30)?,
+            state: read_step_state(get(step, "state"))?,
+        })
+    });
+    (steps.len() >= 2).then(|| ViewJourney {
+        steps,
+        hint: read_line(get(journey, "hint"), 80),
+    })
+}
 
 pub fn read_empty(value: Option<&Value>, context: &ReadContext) -> Option<ViewEmpty> {
     let empty = record(value)?;
@@ -81,6 +110,8 @@ pub fn read_list_item(
         actions: read_actions(get(raw, "actions"), 6, context),
         controls,
         detail: Vec::new(),
+        reveal: read_share(get(raw, "reveal")),
+        journey: read_journey(get(raw, "journey")),
     };
     Some(ViewListItem {
         detail: read_detail(get(raw, "detail"), context),
@@ -119,6 +150,7 @@ pub fn read_grid_item(value: &Value, context: &ReadContext) -> Option<ViewGridIt
         open: read_action(get(raw, "open"), context),
         primary: read_action(get(raw, "primary"), context),
         actions: read_actions(get(raw, "actions"), 6, context),
+        reveal: read_share(get(raw, "reveal")),
     })
 }
 
@@ -165,6 +197,7 @@ pub fn read_calendar_event(value: &Value, context: &ReadContext) -> Option<ViewC
         logos: read_logos(get(raw, "logos"), context),
         subject: read_title_key(get(raw, "subject")),
         open: read_action(get(raw, "open"), context),
+        backdrop: read_image(get(raw, "backdrop"), context),
     })
 }
 
@@ -184,6 +217,7 @@ pub fn read_slide(value: &Value, context: &ReadContext) -> Option<ViewSlide> {
         subject: read_title_key(get(raw, "subject")),
         open: read_action(get(raw, "open"), context),
         actions: read_actions(get(raw, "actions"), 3, context),
+        logo: read_image(get(raw, "logo"), context),
     })
 }
 

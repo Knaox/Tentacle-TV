@@ -7,7 +7,7 @@ use gpui::{Div, FontWeight, ParentElement, Styled, div, prelude::FluentBuilder, 
 use serde_json::Value;
 use tentacle_client::{PortPlanInput, PortRule, is_private_ipv4, plan_ports};
 use tentacle_gpui_kit::t;
-use tentacle_gpui_kit::theme::{self, TextScaleExt};
+use tentacle_gpui_kit::theme;
 
 /// L'adresse IPv4 du serveur sur le réseau de la maison, tirée de l'adresse locale réglée (`lanAddressOf`).
 pub(super) fn lan_address_of(local_url: &str) -> Option<String> {
@@ -53,7 +53,7 @@ pub(super) fn ports(state: &Value) -> Div {
     let header = div()
         .flex()
         .py(px(8.0))
-        .bg(p.surface_3)
+        .bg(p.fill_subtle)
         .text_size(px(12.0))
         .font_weight(FontWeight::MEDIUM)
         .text_color(p.text_tertiary)
@@ -93,21 +93,15 @@ pub(super) fn ports(state: &Value) -> Div {
                     }),
             )
     });
-    tentacle_gpui_kit::components::panel()
-        .p(px(20.0))
+    crate::pan::pan()
         .flex()
         .flex_col()
         .gap(px(12.0))
-        .child(
-            div()
-                .text_scale(theme::HEADING_3)
-                .text_color(p.text_primary)
-                .child(t!("remoteAccess:portsSectionTitle")),
-        )
+        .child(crate::pan::heading(t!("remoteAccess:portsSectionTitle")))
         .child(
             div()
                 .text_size(px(14.0))
-                .line_height(px(22.75))
+                .line_height(px(20.0))
                 .text_color(p.text_secondary)
                 .child(t!("remoteAccess:portsSectionDescription")),
         )
@@ -121,7 +115,7 @@ pub(super) fn ports(state: &Value) -> Div {
         .child(
             div()
                 .text_size(px(14.0))
-                .line_height(px(22.75))
+                .line_height(px(20.0))
                 .text_color(p.text_tertiary)
                 .child(t!("remoteAccess:portsIntro")),
         )

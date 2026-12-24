@@ -1,12 +1,13 @@
 //! LE BLOC TITRE : le logo du film, ou son titre géant (D0), qui rapetisse avant de se couper ; au-dessus, le
 //! logo de la série d'un épisode, ou la sorte du titre ; dessous, le titre original et la série d'un épisode.
-use gpui::{AnyElement, App, Window, div, prelude::*, px};
+use gpui::{AnyElement, App, Empty, Window, div, prelude::*, px};
 use tentacle_client::FicheView;
 use tentacle_gpui_kit::components::{TitleSize, tip, title as big_title};
 use tentacle_gpui_kit::theme::{self, Scope, WEIGHT_650, WEIGHT_SEMIBOLD, in_scope};
-use tentacle_gpui_kit::title_logo::{self, film_title};
+use tentacle_gpui_kit::title_logo::{FilmTitle, film_title};
 use tentacle_gpui_kit::{Icon, i18n, icon, route, t};
 
+use super::geometry::Geometry;
 use super::stage::Lines;
 
 /// Le corps du logo d'une série, au-dessus du nom d'un épisode ou d'une saison ; et sa hauteur au plus.
@@ -52,35 +53,48 @@ pub fn kicker(view: &FicheView, collection_count: Option<usize>, lines: &mut Lin
     Some(lines.rise("detail-kicker", div().mb(px(12.0)).child(line)))
 }
 
+/// La place d'un titre dans la scène d'une image large.
+pub fn room(geometry: &Geometry) -> f32 {
+    geometry.content().min(1000.0)
+}
+
 /// Le titre géant : le logo du film ou de la série quand il en a un, sinon son nom écrit.
-pub fn title(view: &FicheView, room: f32, window: &Window, lines: &mut Lines) -> AnyElement {
-    let letters = view.name.chars().count();
-    let name = big_title(view.name.clone(), TitleSize::D0)
+pub fn title(name: &str, logo: Option<&str>, room: f32, window: &Window) -> FilmTitle {
+    let letters = name.chars().count();
+    let written = big_title(name.to_owned(), TitleSize::D0)
         .max_width(px(room))
         .lines(if letters > 34 { 3 } else { 2 });
     // Au-delà de seize lettres, un titre part plus petit (`clamp(54px, 8vw, 132px)`).
-    let name = if letters > 16 {
-        name.points(window.viewport_size().width.max(px(675.0)).min(px(1650.0)) * 0.08)
+    let written = if letters > 16 {
+        written.points(window.viewport_size().width.max(px(675.0)).min(px(1650.0)) * 0.08)
     } else {
-        name
+        written
     };
-    let name = div().text_color(theme::palette().text_primary).child(name);
-    let heading = film_title("detail", view.name.clone(), own_logo(view), name).room(px(room));
-    lines.rise("detail-name", heading)
+    let written = div().text_color(theme::palette().text_primary).child(written);
+    film_title("detail", name.to_owned(), logo, written).room(px(room))
 }
 
-/// Demande le logo dès que le titre est connu, pendant que la fiche attend son décor : il paraît avec elle.
-pub fn warm(view: &FicheView, room: f32, window: &Window, cx: &mut App) {
+/// Demande d'avance le logo d'une fiche qu'on vise, à la taille où sa scène le montrera.
+pub(crate) fn warm(view: &FicheView, window: &Window, cx: &mut App) {
+    let room = room(&Geometry::of(window));
     // Une image fait la scène : elle est sombre (`stage`), le logo se compose pour elle.
     let dark = view.backdrop_url.is_some() || view.poster_url.is_some();
-    let points = theme::title(TitleSize::D0, window).size;
-    let mut ask = || title_logo::warm(own_logo(view), points, px(room), window, cx);
+    let mut ask = || {
+        film_title("detail", view.name.clone(), own_logo(view), Empty)
+            .room(px(room))
+            .warm(window, cx)
+    };
     if dark { in_scope(Scope::Dark, ask) } else { ask() }
 }
 
 /// Le logo du TITRE, pas celui qu'un épisode ou une saison emprunte à sa série.
-fn own_logo(view: &FicheView) -> Option<&str> {
-    (view.logo_url.as_deref()).filter(|url| url.contains(&format!("/Items/{}/", view.id)))
+pub fn own_logo(view: &FicheView) -> Option<&str> {
+    (view.logo_url.as_deref()).filter(|url| is_of(url, &view.id))
+}
+
+/// Cette image est-elle à ce titre ?
+pub fn is_of(url: &str, id: &str) -> bool {
+    url.contains(&format!("/Items/{id}/"))
 }
 
 pub fn original_title(view: &FicheView, lines: &mut Lines) -> Option<AnyElement> {

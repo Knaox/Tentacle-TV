@@ -108,7 +108,10 @@ pub fn apply(
                 v.fps = value.as_f64();
             }
         }
-        "demuxer-cache-state" => state.buffered = ranges(value),
+        "demuxer-cache-state" => {
+            state.buffered = ranges(value);
+            state.input_bps = value.f64("raw-input-rate").unwrap_or(0.0).max(0.0) * 8.0;
+        }
         _ => {}
     }
     None

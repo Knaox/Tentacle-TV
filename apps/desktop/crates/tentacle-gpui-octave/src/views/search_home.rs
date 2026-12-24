@@ -169,7 +169,6 @@ fn recent_queries(cx: &mut App) -> Option<AnyElement> {
                     .items_center()
                     .justify_between()
                     .gap_2()
-                    .px_2()
                     .child(heading(t!("music:search.recentTitle")))
                     .child(clear_button(cx)),
             )

@@ -2,24 +2,37 @@
 //! piste qui défile de côté, ses cases à leur largeur. Hors rangée : des colonnes qui REMPLISSENT
 //! la largeur du bloc (mesurée à la mise en place), comme une page de catalogue. Sa tête ouvre le
 //! mode sélection et porte « Tout voir » ; son pied demande la page suivante.
-use gpui::{Context, Div, IntoElement, Window, canvas, div, prelude::*, px};
+use std::ops::Range;
+
+use gpui::{AnyElement, Context, Div, IntoElement, Pixels, Window, canvas, div, prelude::*, px};
 use tentacle_client::{MoreKind, ViewGridItem, ViewGridLayout, ViewNode};
 
 use tentacle_gpui_kit::cards::preview::external;
+use tentacle_gpui_kit::page;
 use tentacle_gpui_kit::rail::arrows::with_arrows;
 
-use super::card::CardShape;
+use super::card::{CardShape, card_height};
 use crate::look;
-use crate::pane::Pane;
+use crate::pane::{Pane, rows};
 use crate::parts::track;
 
 /// L'écart entre deux cases (`ROW_GAP` des rangées de l'app).
-pub(super) const GAP: f32 = 12.0;
+pub(super) const GAP: f32 = 14.0;
+
+/// De quoi voir venir les cases d'une rangée, de chaque côté de la fenêtre.
+const AHEAD: f32 = 420.0;
+
+/// Les cases d'une rangée qui se dessinent : `step` d'une case à la suivante, `scrolled` déjà passés. PUR, testé.
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+fn shown(scrolled: f32, room: f32, step: f32, count: usize) -> Range<usize> {
+    let at = |x: f32| (x / step).max(0.0) as usize;
+    at(scrolled - AHEAD).min(count)..(at(scrolled + room + AHEAD) + 1).min(count)
+}
 
 impl Pane {
     /// La SONDE de largeur d'un bloc : mesurée à la mise en place, gardée par clé. Un changement
     /// redessine APRÈS l'image en cours (jamais un avis pendant le dessin : il serait perdu).
-    fn width_probe(&self, key: &str, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+    pub(super) fn width_probe(&self, key: &str, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let (me, key, known) = (cx.weak_entity(), key.to_owned(), self.ui.widths.get(key).copied());
         canvas(
             move |bounds, _, cx| {
@@ -40,6 +53,29 @@ impl Pane {
         .left_0()
         .w_full()
         .h(px(1.0))
+    }
+
+    /// La largeur d'un bloc : la sienne, mesurée ; à sa première image, celle du contenu de la page.
+    pub(super) fn block_width(&self, key: &str, window: &Window) -> f32 {
+        let whole = || {
+            let doc = self.doc.as_ref();
+            doc.map_or(1140.0, |doc| f32::from(self.content_width(doc, window)))
+        };
+        self.ui.widths.get(key).copied().unwrap_or_else(whole)
+    }
+
+    /// Ce qu'une rangée prend de chaque côté de son bloc : les gouttières de la page, si elle est à son premier niveau
+    /// (ou dans une de ses sections) et que la page prend toute la largeur.
+    fn rail_reach(&self, key: &str, cx: &Context<Self>) -> (Pixels, Pixels) {
+        let top = key.starts_with("n.") && key.matches('.').count() <= 2;
+        let whole = self.doc.as_ref().is_some_and(|doc| doc.width.is_none());
+        // Un emplacement hors des pages est posé entre les gouttières de la page qui le porte.
+        let slot = self.kind == crate::pane::PaneKind::Slot;
+        if top && whole && (slot || self.is_page(cx)) {
+            (page::PAD_LEFT, page::PAD_RIGHT)
+        } else {
+            (px(0.0), px(0.0))
+        }
     }
 
     /// `hoisted` : la section qui porte cette grille a monté son « Tout voir » dans son en-tête.
@@ -95,26 +131,60 @@ impl Pane {
         } else {
             self.ui.widths.get(key).and_then(|width| shape.fitted(*width))
         };
-        let cards = items
-            .iter()
-            .chain(extra.iter())
-            .map(|item| self.grid_card(key, item, shape, fitted, cx))
-            .collect::<Vec<_>>();
+        let count = items.len() + extra.len();
+        let (width, height) = shape.sized(fitted);
+        // Une longue rangée ne dessine que les cases de la fenêtre, une longue grille ses lignes proches.
+        let drawn = if *row {
+            let scrolled = self
+                .ui
+                .tracks
+                .get(key)
+                .map_or(0.0, |track| -f32::from(track.offset().x));
+            shown(scrolled, f32::from(page::width(window)), width + GAP, count)
+        } else {
+            0..count
+        };
+        let places = (!*row && count >= rows::MIN_ROWS).then(|| self.ui.rows.clone());
+        let mut cards: Vec<AnyElement> = Vec::with_capacity(count);
+        for (index, item) in items.iter().chain(extra.iter()).enumerate() {
+            let tall = card_height(item, shape, height);
+            let blank = |tall: f32| div().flex_none().w(px(width)).h(px(tall));
+            let Some(places) = &places else {
+                cards.push(match tall.filter(|_| !drawn.contains(&index)) {
+                    Some(tall) => blank(tall).into_any_element(),
+                    None => self.grid_card(key, item, shape, fitted, cx),
+                });
+                continue;
+            };
+            let scope = format!("{key}/{}", item.id);
+            let far = places.far_height(&scope, window);
+            let card = match far {
+                Some(tall) => blank(tall).into_any_element(),
+                None => self.grid_card(key, item, shape, fitted, cx),
+            };
+            let probe = places.probe(scope, far.is_some(), window);
+            cards.push(div().relative().flex_none().child(card).child(probe).into_any_element());
+        }
         block = if *row {
             // La rangée : une piste qui défile de côté ; ses cases gardent leur largeur.
             // Une mini-carte d'aperçu ouverte : la rangée recule de sa place à gauche (`card_preview.rs`).
             let cards = super::card_preview::rail_back(cards, external::rail_lead(key, cx));
             // Ses flèches au survol, du côté où elle continue — comme les rangées de l'accueil (L-12).
             let scroll = self.ui.tracks.entry(key.to_owned()).or_default().clone();
+            // Dans une page, la piste passe sous ses gouttières : une rangée ne se coupe qu'au bord de la fenêtre.
+            let (left, right) = self.rail_reach(key, cx);
             let track = track(look::id(key, "track"))
                 .track_scroll(&scroll)
                 .gap(px(GAP))
+                .pl(left)
+                .pr(right)
                 .pb(px(4.0))
                 .children(cards);
-            block.child(with_arrows(format!("ext-arrows-{key}"), &scroll, track, window, cx))
+            let row = with_arrows(format!("ext-arrows-{key}"), &scroll, track, window, cx);
+            block.child(div().ml(-left).mr(-right).child(row))
         } else {
             let line_gap = if matches!(layout, ViewGridLayout::Poster | ViewGridLayout::Landscape) {
-                22.0
+                26.0
             } else {
                 GAP
             };
@@ -129,5 +199,17 @@ impl Pane {
             )
         };
         block.children(self.more_footer(key, more.as_ref(), MoreKind::Grid, cx))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::shown;
+
+    #[test]
+    fn a_rail_draws_its_window_and_what_comes() {
+        assert_eq!(shown(0.0, 1140.0, 196.0, 20), 0..8);
+        assert_eq!(shown(1960.0, 1140.0, 196.0, 20), 7..18);
+        assert_eq!(shown(0.0, 1140.0, 196.0, 4), 0..4);
     }
 }

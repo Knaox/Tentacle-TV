@@ -13,11 +13,11 @@ mod episodes;
 mod extras;
 mod extras_online;
 pub(crate) mod facts;
-mod flight;
 mod gallery;
 pub(crate) mod geometry;
 mod gestures;
 mod keep;
+mod known;
 mod overview;
 mod panels;
 mod rating;
@@ -39,7 +39,7 @@ pub(crate) mod state;
 mod strip;
 mod strip_dress;
 mod tech;
-mod title;
+pub(crate) mod title;
 mod together;
 mod trailer_hint;
 mod versions;
@@ -61,8 +61,7 @@ use geometry::Geometry;
 pub const SEASON_PARAM: &str = "season";
 /// La fraîcheur de la fiche (`useMediaItem` : `staleTime` de 30 s).
 pub(crate) const FRESH: std::time::Duration = std::time::Duration::from_secs(30);
-/// Celle de ce qui ne bouge guère (similaires, saga, extras, bandes-annonces) : une fiche rouverte ne les
-/// redemande pas.
+/// Celle de ce qui ne bouge guère (similaires, saga, extras, bandes-annonces) : jamais redemandé en rouvrant.
 pub(crate) const STEADY: std::time::Duration = std::time::Duration::from_secs(300);
 
 pub struct MediaPage {
@@ -83,10 +82,13 @@ pub struct MediaPage {
     /// Le film en couleurs.
     pub(crate) reel: Option<Entity<reel::ReelView>>,
     arrival: Arrival,
-    /// La porte d'arrivée (`usePageArrivalGate`) : la page quittée tient tant que la fiche n'est pas prête.
+    /// La porte d'arrivée (`usePageArrivalGate`) : la fiche dit elle-même quand elle est prête.
     pub(crate) gate: page::ArrivalClaim,
-    /// Le visuel de la carte cliquée, en vol vers la scène.
-    flight: Option<flight::Flight>,
+    /// Le titre montré avant que la fiche ne réponde ; l'image qui la rejoint.
+    pub(crate) known: known::KnownTitle,
+    pub(crate) image: known::LateImage,
+    /// La scène s'est dessinée une fois : les sections montent à l'image d'après.
+    staged: bool,
     pub(crate) rows: rows::RowsState,
     pub(crate) actions: gestures::ActionsState,
     pub(crate) together: together::TogetherState,
@@ -116,8 +118,6 @@ pub struct MediaPage {
 impl MediaPage {
     pub fn new(item_id: String, open_season: Option<String>, _: &mut Window, cx: &mut Context<Self>) -> Self {
         let wanted = item_id.clone();
-        // L'origine de l'ouverture : la carte cliquée a dit d'où part son visuel.
-        let flight = flight::Flight::take(cx, &item_id);
         page::claim_dark_scene(cx); // son image passe sous la colonne, et reste sombre en clair (`stage`)
         Self {
             view: Resource::cached(
@@ -135,10 +135,12 @@ impl MediaPage {
             cast_open: comeback::kept("cast", cx).unwrap_or_default(),
             images: Default::default(),
             reel: None,
-            arrival: Arrival::new(flight.is_some(), cx),
+            arrival: Arrival::new(cx),
             gate: page::claim_arrival(cx),
             handed: tentacle_gpui_kit::arrival::received(cx, &item_id),
-            flight,
+            known: Default::default(),
+            image: Default::default(),
+            staged: false,
             rows: rows::RowsState::default(),
             actions: gestures::ActionsState::default(),
             together: Default::default(),
@@ -250,11 +252,8 @@ impl MediaPage {
         if self.tech.turning() {
             window.request_animation_frame();
         }
-        if let Some(flight) = &self.flight {
-            flight.warm(window, cx);
-        }
         let body = match self.view.state() {
-            Loadable::Loading => stage::placeholder(&geometry).into_any_element(),
+            Loadable::Loading => self.waiting(&geometry, window, cx),
             Loadable::Failed(refused) => {
                 let refused = refused.clone();
                 // L'échec se montre tout de suite.

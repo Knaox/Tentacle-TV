@@ -17,6 +17,11 @@ pub enum Detour {
 }
 
 /// Le détour d'un titre chargé ; `None` : il se lit.
+/// Un film, un épisode : il se lit lui-même.
+pub(super) fn is_playable(watch: &PlaybackWatchItem) -> bool {
+    matches!(watch_kind(&watch.item), WatchKind::Playable)
+}
+
 pub(super) async fn of(client: &Client, watch: &PlaybackWatchItem) -> Option<Detour> {
     let page = || Detour::Page(watch.item_id.clone());
     match watch_kind(&watch.item) {

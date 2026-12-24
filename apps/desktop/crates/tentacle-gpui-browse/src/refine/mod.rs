@@ -1,17 +1,17 @@
-//! « AFFINER » (`/recommendations/refine`) — `SwipeSection.tsx` : le segment « Pour vous ·
-//! Affiner », puis la pile à juger (une carte à la fois, deux derrière), ses compteurs, ses
-//! boutons (annuler, pas pour moi, coup de cœur, j'aime, passer) et la légende du clavier
-//! (← pas pour moi, → j'aime, ↑ coup de cœur, ↓ passer, Z / ⌫ / ⌘Z annuler, Espace ou I : le
-//! synopsis). Toute la séance est au moteur (`session.rs`) ; la page ne fait que la montrer.
+//! « AFFINER » (`/recommendations/refine`) : la pile à juger au milieu — une affiche, deux derrière —, à
+//! gauche ce qu'elle raconte, à droite les touches ; dessous, les cinq gestes (annuler, pas pour moi, coup de
+//! cœur, j'aime, passer). La page prend les couleurs de l'affiche du dessus. Clavier : ← pas pour moi, → j'aime,
+//! ↑ coup de cœur, ↓ passer, Z / ⌫ / ⌘Z annuler, Espace ou I déplie le synopsis. Toute la séance est au moteur
+//! (`session.rs`) ; la page ne fait que la montrer.
 //!
-//! Le glissé à la souris, ses tampons et l'envol de la carte jugée : `drag.rs`. Un clic sur la carte
-//! ouvre sa fiche, ou la page de l'extension pour un titre hors bibliothèque (`open.rs`).
-mod back;
+//! Le glissé à la souris, ses tampons et l'envol de la carte jugée : `drag.rs`. Un clic sur l'affiche ouvre sa
+//! fiche, ou la page de l'extension pour un titre hors bibliothèque (`open.rs`).
 mod card;
 mod chrome;
 mod drag;
 mod open;
 mod session;
+mod side;
 mod view;
 
 use std::cell::Cell;
@@ -23,10 +23,9 @@ use gpui::{
 };
 use serde_json::Value;
 use tentacle_client::{SwipeAction, SwipeDeck, SwipeVerdict};
-use tentacle_gpui_kit::{engine, page, theme};
+use tentacle_gpui_kit::{engine, page};
 
 use crate::frame::page_frame;
-use crate::reco::switch::{RecoSection, section_switch};
 use session::{details, key_of, next_batch, reduce, write};
 
 /// La file se complète quand il ne reste que six cartes.
@@ -40,6 +39,7 @@ pub struct RefinePage {
     fetching: bool,
     /// Le jugement n'a pas été écrit : la carte est revenue (`saveFailed`).
     save_failed: bool,
+    /// Le synopsis est déplié en entier.
     info_open: bool,
     /// Les versos demandés (`None` : en vol).
     versos: HashMap<String, Option<Value>>,
@@ -47,6 +47,8 @@ pub struct RefinePage {
     scroll: ScrollHandle,
     /// Le glissé de la carte du dessus et l'envol de la carte jugée (`drag.rs`).
     gesture: drag::Gesture,
+    /// Les couleurs des affiches qui suivent, lues d'avance : la page ne les attend pas.
+    skins: Option<gpui::Task<()>>,
     /// La place de la carte du dessus dans la fenêtre : un clic ouvre sa page depuis elle (`open.rs`).
     top_place: Rc<Cell<Option<Bounds<Pixels>>>>,
 }
@@ -68,6 +70,7 @@ impl RefinePage {
             focus,
             scroll: page::scroll(cx),
             gesture: Default::default(),
+            skins: None,
             top_place: Rc::default(),
         };
         page.refill(cx);
@@ -82,7 +85,7 @@ impl RefinePage {
             return;
         }
         self.fetching = true;
-        // La première pile : la page quittée tient jusqu'à elle (`INSTANTANE.md`).
+        // La première pile : la page n'est complète qu'avec elle.
         let first = (!self.deck.loaded).then(tentacle_gpui_kit::activity::first_load);
         let (client, exclude) = (engine::client(cx), self.exclude.clone());
         cx.spawn(async move |page, cx| {
@@ -136,9 +139,23 @@ impl RefinePage {
         }
     }
 
+    /// La pile montrée : sans la carte qui vient de partir.
+    fn visible(&self) -> impl Iterator<Item = &Value> {
+        let gone = self.gesture.gone.as_deref();
+        self.deck
+            .queue
+            .iter()
+            .filter(move |card| gone != Some(key_of(card).as_str()))
+    }
+
+    /// La clé de la carte du dessus, telle qu'on la voit.
+    fn top_key(&self) -> Option<String> {
+        self.visible().next().map(key_of)
+    }
+
     /// Un verdict (ou l'annulation du dernier, `None`) : le moteur rend l'état suivant, le
     /// serveur le garde ; refusé, la carte revient.
-    pub(crate) fn judge(&mut self, verdict: Option<SwipeVerdict>, cx: &mut Context<Self>) {
+    fn judge(&mut self, verdict: Option<SwipeVerdict>, cx: &mut Context<Self>) {
         let card = match verdict {
             Some(_) => self.deck.queue.first().cloned(),
             None => self.deck.history.last().map(|judged| judged.card.clone()),
@@ -155,6 +172,7 @@ impl RefinePage {
                 let _ = page.update(cx, |page, cx| {
                     page.deck = deck;
                     page.exclude = exclude;
+                    page.settled(cx);
                     page.save_failed = false;
                     page.fetch_versos(cx);
                     page.refill(cx);
@@ -163,6 +181,7 @@ impl RefinePage {
             }
             if !write(&client, &card, verdict).await && verdict.is_some() {
                 let _ = page.update(cx, |page, cx| {
+                    page.gesture.gone = None;
                     page.deck = state;
                     page.save_failed = true;
                     cx.notify();
@@ -172,7 +191,7 @@ impl RefinePage {
         .detach();
     }
 
-    fn on_key(&mut self, event: &KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
+    fn on_key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         let keystroke = &event.keystroke;
         if event.is_held || keystroke.modifiers.alt {
             return;
@@ -181,17 +200,17 @@ impl RefinePage {
         let key = keystroke.key.as_str();
         if modifiers.platform || modifiers.control {
             if key == "z" && !modifiers.shift {
-                self.judge(None, cx);
+                self.decide(None, window, cx);
             }
             return;
         }
         let top = !self.deck.queue.is_empty();
         match key {
-            "left" if top => self.judge(Some(SwipeVerdict::Dislike), cx),
-            "right" if top => self.judge(Some(SwipeVerdict::Like), cx),
-            "up" if top => self.judge(Some(SwipeVerdict::Superlike), cx),
-            "down" if top => self.judge(Some(SwipeVerdict::Skip), cx),
-            "backspace" | "z" => self.judge(None, cx),
+            "left" if top => self.decide(Some(SwipeVerdict::Dislike), window, cx),
+            "right" if top => self.decide(Some(SwipeVerdict::Like), window, cx),
+            "up" if top => self.decide(Some(SwipeVerdict::Superlike), window, cx),
+            "down" if top => self.decide(Some(SwipeVerdict::Skip), window, cx),
+            "backspace" | "z" => self.decide(None, window, cx),
             "space" | "i" if top => {
                 self.info_open = !self.info_open;
                 cx.notify();
@@ -209,10 +228,7 @@ impl Render for RefinePage {
             .id("refine")
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::on_key))
-            .pt(theme::TOPNAV_HEIGHT)
-            .child(section_switch(RecoSection::Refine))
-            // `mx-auto max-w-4xl` : le bloc centré dans la page.
-            .child(div().w_full().flex().justify_center().child(body));
+            .child(body);
         page_frame("refine-scroll", &self.scroll, content.into_any_element())
     }
 }

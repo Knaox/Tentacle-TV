@@ -21,7 +21,7 @@ mod reco_shelf;
 const FRESH: std::time::Duration = std::time::Duration::from_secs(30);
 
 /// La clé de cache des cartes d'une rangée (sa clé dans la mise en page).
-pub(super) fn cache_key(row: &str) -> QueryKey {
+pub(crate) fn cache_key(row: &str) -> QueryKey {
     QueryKey::new("home.row", &row.to_owned())
 }
 
@@ -108,12 +108,13 @@ impl HomeRow {
         );
         // Une rangée reco lit la page « Pour vous » (une seule demande pour toutes, en cache).
         let reco = if model.reco_row.is_some() {
+            let view = engine::once_known(cx, true, crate::reco::reco_view);
             Resource::cached(
                 cx,
                 crate::reco::page_key(),
                 crate::reco::FRESH,
                 |row: &mut Self| &mut row.reco,
-                crate::reco::reco_view,
+                view,
             )
         } else {
             Resource::idle()

@@ -8,7 +8,7 @@ use gpui::{
 };
 use tentacle_client::{Client, CommunityAnswer, CommunityIntent};
 use tentacle_gpui_kit::components::{Button, ButtonVariant, Field, InputState, Select, TextArea, TextAreaState, toast};
-use tentacle_gpui_kit::theme::{self, TextScaleExt};
+use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{Icon, engine, i18n, icon, t};
 
 use super::TicketsBoard;
@@ -137,12 +137,7 @@ impl Render for NewTicket {
                     .border_color(p.border_subtle)
                     .px(px(20.0))
                     .py(px(16.0))
-                    .child(
-                        div()
-                            .text_scale(theme::HEADING_3)
-                            .text_color(p.text_primary)
-                            .child(t!("tickets:newTicket")),
-                    )
+                    .child(crate::pan::heading(t!("tickets:newTicket")))
                     .child(close),
             )
             .child(

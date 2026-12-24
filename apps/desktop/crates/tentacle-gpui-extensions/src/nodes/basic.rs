@@ -2,9 +2,7 @@
 use gpui::{Context, Div, Window, div, prelude::*, px};
 use tentacle_client::{ViewAction, ViewAlign, ViewNode, ViewTabsStyle, ViewTextStyle, ViewTone};
 use tentacle_gpui_kit::components::ButtonSize;
-use tentacle_gpui_kit::theme::{
-    self, FONT_DISPLAY, FONT_TEXT, WEIGHT_BOLD, WEIGHT_EXTRABOLD, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD,
-};
+use tentacle_gpui_kit::theme::{self, FONT_TEXT, TextScaleExt, TitleSize, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{Icon, icon, t};
 
 use crate::look;
@@ -53,19 +51,12 @@ impl Pane {
                 .text_size(px(14.0))
                 .line_height(px(20.0))
                 .text_color(look::tone_text(tone, p.text_secondary)),
-            // Le grand titre d'une page (`text-3xl font-extrabold tracking-tight` : « Tout le catalogue »).
+            // Un titre et un intertitre : la condensée des titres.
             ViewTextStyle::Title => div()
-                .font_family(FONT_DISPLAY)
-                .text_size(px(30.0))
-                .line_height(px(36.0))
-                .font_weight(WEIGHT_EXTRABOLD)
+                .text_scale(theme::title_at(TitleSize::D2, px(1200.0)))
                 .text_color(look::tone_text(tone, p.text_primary)),
-            // L'intertitre d'une page : la taille d'un titre de section.
             ViewTextStyle::Heading => div()
-                .font_family(FONT_DISPLAY)
-                .text_size(px(20.0))
-                .line_height(px(28.0))
-                .font_weight(WEIGHT_BOLD)
+                .text_scale(theme::title_at(TitleSize::D3, px(0.0)))
                 .text_color(look::tone_text(tone, p.text_primary)),
         };
         let lines = clamp.map(usize::from).filter(|lines| *lines > 0);
@@ -145,9 +136,9 @@ impl Pane {
                     ..
                 })
             );
-        let mut section = div().w_full().flex().flex_col().gap(px(14.0));
+        let mut section = div().w_full().flex().flex_col().gap(px(18.0));
         if title.is_some() || subtitle.is_some() || !actions.is_empty() {
-            let mut words = div().min_w_0().flex_1().flex().flex_col().gap(px(2.0));
+            let mut words = div().min_w_0().flex().flex_col().gap(px(4.0));
             if let Some(title) = title {
                 let mut line = div()
                     .id(look::id(key, "title"))
@@ -166,18 +157,11 @@ impl Pane {
                                 .line_height(px(20.0))
                                 .font_weight(WEIGHT_SEMIBOLD)
                         } else {
-                            line.font_family(FONT_DISPLAY)
-                                .text_size(px(20.0))
-                                .line_height(px(28.0))
-                                .font_weight(WEIGHT_BOLD)
+                            line.text_scale(theme::title_at(TitleSize::D3, px(0.0)))
                         }
                     })
                     .text_color(p.text_primary)
-                    .children(
-                        glyph
-                            .and_then(look::glyph)
-                            .map(|glyph| icon(glyph, px(20.0), p.brand_light)),
-                    )
+                    .children(glyph.and_then(look::glyph).map(|glyph| icon(glyph, px(22.0), p.accent)))
                     .child(title.to_owned())
                     .children(count.map(|count| {
                         div()
@@ -207,15 +191,26 @@ impl Pane {
             if let Some(subtitle) = subtitle {
                 words = words.child(
                     div()
-                        .text_size(px(13.0))
-                        .line_height(px(19.0))
+                        .max_w(px(640.0))
+                        .text_size(px(15.0))
+                        .line_height(px(21.0))
                         .text_color(p.text_tertiary)
                         .child(subtitle.to_owned()),
                 );
             }
-            let mut head = div().w_full().flex().items_center().gap(px(12.0)).child(words);
+            // Plusieurs gestes et une phrase ne tiennent pas de front : les gestes passent dessous.
+            let stacked = actions.len() > 1 && subtitle.is_some();
+            let mut head = div().w_full().flex();
+            head = if stacked {
+                head.flex_col().gap(px(14.0)).child(words)
+            } else {
+                head.items_center().gap(px(12.0)).child(words.flex_1())
+            };
             if !actions.is_empty() || see_all.is_some() || lifted {
-                let mut tools = div().flex_none().flex().items_center().gap(px(8.0));
+                let mut tools = div().flex_none().max_w_full().flex().items_center().gap(px(8.0));
+                if stacked {
+                    tools = tools.flex_wrap();
+                }
                 if lifted {
                     tools = tools.child(self.node(&children[0], &format!("{key}.0"), window, cx));
                 }
@@ -241,7 +236,7 @@ impl Pane {
                     .collect();
                 section.children(rest)
             }
-            _ => section.children(self.nodes(children, key, window, cx)),
+            _ => section.children(self.nodes(children, key, 0, window, cx)),
         }
     }
 
@@ -275,8 +270,8 @@ impl Pane {
         }
         words = words.child(
             div()
-                .text_size(px(13.0))
-                .line_height(px(19.0))
+                .text_size(px(14.0))
+                .line_height(px(20.0))
                 .text_color(p.text_secondary)
                 .child(paragraphs(text, 4.0, None)),
         );
@@ -285,14 +280,13 @@ impl Pane {
         }
         div()
             .w_full()
-            .p(px(14.0))
+            .px(px(18.0))
+            .py(px(16.0))
             .flex()
             .items_start()
             .gap(px(12.0))
-            .rounded(theme::RADIUS_LG)
+            .rounded(theme::RADIUS_2XL)
             .bg(ink.fill)
-            .border_1()
-            .border_color(gpui::Rgba { a: 0.35, ..ink.strong })
             .child(div().mt(px(1.0)).child(icon(glyph, px(18.0), ink.strong)))
             .child(words)
     }

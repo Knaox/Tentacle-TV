@@ -48,7 +48,7 @@ pub fn show_any(urls: &[Option<&str>], cx: &mut App) {
         return;
     }
     // Une page qui passe sous la colonne : l'image s'y devine (`paint::frost`).
-    let under = page::bleeds();
+    let under = page::bleeds() && !page::flat_scene();
     let known = extract::known(first).filter(|_| !under || ribbon::knows_picture(first));
     let urls: Vec<String> = urls.into_iter().map(str::to_owned).collect();
     let reading = match known {

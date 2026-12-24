@@ -1372,6 +1372,8 @@ pub struct Window {
     long_press_timer: Option<Task<()>>,
     long_press_capture: Option<EntityId>,
     pub(crate) refreshing: bool,
+    /// TENTACLE (retouche n° 5) : les vues en cache se rejouent quoi qu'il arrive (`with_frozen_views`).
+    pub(crate) views_frozen: bool,
     pub(crate) activation_observers: SingleSubscriberSet<AnyObserver>,
     pub(crate) focus: Option<FocusId>,
     focus_enabled: bool,
@@ -2497,6 +2499,7 @@ impl Window {
             long_press_timer: None,
             long_press_capture: None,
             refreshing: false,
+            views_frozen: false,
             activation_observers: SingleSubscriberSet::new(),
             focus: None,
             focus_enabled: true,
@@ -4871,6 +4874,24 @@ impl Window {
         self.invalidator.debug_assert_paint();
         let scale_factor = self.scale_factor();
         self.next_frame.scene.zoom = zoom.map(|zoom| zoom.scale(scale_factor));
+    }
+
+    /// TENTACLE (retouche n° 4) : ce qui se peint ENSUITE, jusqu'à la fin de l'image ou jusqu'au prochain appel, est
+    /// montré à cette opacité (`None` : tel quel) — vues en cache comprises, sans les redessiner. À appeler pendant la
+    /// peinture.
+    pub fn set_scene_fade(&mut self, fade: Option<crate::SceneFade>) {
+        self.invalidator.debug_assert_paint();
+        self.next_frame.scene.fade = fade;
+    }
+
+    /// TENTACLE (retouche n° 5) : les vues en cache dessinées pendant `f` se REJOUENT telles quelles, même si l'app
+    /// entière se redessine ou si elles l'ont demandé : une page qui s'en va ne change plus. Seule leur boîte compte.
+    pub fn with_frozen_views<R>(&mut self, frozen: bool, f: impl FnOnce(&mut Self) -> R) -> R {
+        let before = self.views_frozen;
+        self.views_frozen = before || frozen;
+        let result = f(self);
+        self.views_frozen = before;
+        result
     }
 
     /// Creates a new painting layer for the specified bounds. A "layer" is a batch

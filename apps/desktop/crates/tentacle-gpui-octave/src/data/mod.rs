@@ -4,6 +4,7 @@
 pub mod art;
 pub mod bulk_add;
 pub mod continuation;
+pub mod cover;
 pub mod door;
 pub mod enrich;
 pub mod enrich_gestures;
@@ -36,5 +37,4 @@ pub mod scope;
 pub mod search_external;
 pub mod search_history;
 pub mod shelves;
-pub mod tint;
 pub mod visits;

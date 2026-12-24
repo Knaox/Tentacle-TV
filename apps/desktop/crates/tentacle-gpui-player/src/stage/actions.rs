@@ -5,7 +5,6 @@ use std::time::{Duration, Instant};
 
 use gpui::{Context, Window};
 use tentacle_gpui_kit::bar::{self, BarAction};
-use tentacle_gpui_kit::route;
 
 use super::PlayerStage;
 use crate::chrome::Panel;
@@ -117,13 +116,6 @@ impl PlayerStage {
         cx.notify();
     }
 
-    /// Sortir : revenir d'où l'on vient (la route quittée ferme la lecture) ; sans passé, l'accueil.
-    pub(crate) fn leave(&mut self, cx: &mut Context<Self>) {
-        if !route::back(cx) {
-            route::replace("/", cx);
-        }
-    }
-
     /// La sourdine, gardée sur l'appareil pour les lectures suivantes (`sound.rs`).
     pub(crate) fn toggle_mute(&mut self, cx: &mut Context<Self>) {
         let Some(playing) = &self.playing else { return };
@@ -164,8 +156,8 @@ impl PlayerStage {
         } else {
             &watch.previous_episode
         };
-        if let Some(episode) = episode {
-            route::replace(format!("/watch/{}", episode.item_id), cx);
+        if let Some(item_id) = episode.as_ref().map(|episode| episode.item_id.clone()) {
+            self.chain_to(item_id, cx);
         }
     }
 

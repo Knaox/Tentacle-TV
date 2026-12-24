@@ -6,7 +6,7 @@
 //! s'ARRÊTE quand on quitte Octave (`OctavePlayerProvider` démonté sur le web : `dispose`).
 
 use std::rc::Rc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use futures_channel::mpsc::{UnboundedSender, unbounded};
 use futures_util::StreamExt;
@@ -28,8 +28,8 @@ pub struct OctavePlayer {
     pub queue: QueueShown,
     /// La file d'attente ouverte (îlot de droite).
     pub queue_open: bool,
-    /// Le lecteur « En cours » ouvert (par-dessus tout).
-    pub sheet_open: bool,
+    /// Change quand la file change (la comparer entière coûterait à chaque nouvelle).
+    pub queue_epoch: u64,
     /// Le moteur audio a démarré (sinon Octave le dit et ne joue rien).
     #[allow(dead_code)] // lu par le lecteur « en cours » (pas encore porté).
     pub available: bool,
@@ -39,6 +39,9 @@ pub struct OctavePlayer {
     _route: Subscription,
     _keys: Subscription,
 }
+
+/// L'écart entre l'heure dite et l'heure attendue à partir duquel c'est un saut, pas une dérive.
+const DRIFT_MS: f64 = 600.0;
 
 struct PlayerGlobal(Entity<OctavePlayer>);
 
@@ -96,19 +99,19 @@ impl OctavePlayer {
             let _ = sink_tx.unbounded_send(news);
         });
         let port = audio::create(sink, cx);
-        let mut player = Self {
+        let player = Self {
             snapshot: Snapshot::default(),
             position: Position::default(),
             position_at: Instant::now(),
             queue: QueueShown::default(),
             queue_open: false,
-            sheet_open: false,
+            queue_epoch: 0,
             available: port.is_some(),
             port,
             news: tx,
             _events: engine::on_event(cx, |player, event, cx| player.on_engine_event(event, cx)),
-            // Échap ferme ce qui flotte dans Octave : le menu d'un titre, puis la feuille « En cours ».
-            _keys: cx.observe_keystrokes(|player, event, _, cx| {
+            // Échap ferme ce qui flotte dans Octave : le menu d'un titre, une bulle, une sélection.
+            _keys: cx.observe_keystrokes(|_, event, _, cx| {
                 // En sélection, Cmd/Ctrl-A choisit toute la liste (`useListSelection`).
                 let keystroke = &event.keystroke;
                 if keystroke.key == "a" && (keystroke.modifiers.platform || keystroke.modifiers.control) {
@@ -125,11 +128,8 @@ impl OctavePlayer {
                     || crate::shell::crossfade_chip::close_any(cx)
                     || crate::components::selection::close_any(cx)
                 {
-                    return;
-                }
-                if player.sheet_open {
-                    player.sheet_open = false;
-                    cx.notify();
+                    // Ce qui flottait s'est fermé : la même frappe ne ramène pas aussi en arrière.
+                    tentacle_gpui_kit::comeback::escape_spent();
                 }
             }),
             _route: route::observe(cx, |player, cx| {
@@ -139,47 +139,12 @@ impl OctavePlayer {
                 }
             }),
         };
-        player.attach(cx);
+        if let Some(port) = player.port.clone() {
+            super::attach::attach(&port, cx);
+        }
         // Les touches média et « À l'écoute » du système (M-9).
         super::system_media::follow(cx);
         player
-    }
-
-    /// L'attache au moteur Tentacle : sources absolues, transition douce, état de départ, la file.
-    fn attach(&mut self, cx: &mut Context<Self>) {
-        let Some(port) = self.port.clone() else { return };
-        let (volume, muted) = port.initial();
-        let absolute = port.absolute_sources();
-        let client = engine::client(cx);
-        cx.spawn(async move |this, cx| {
-            let _ = door::engine_news(&client, json!({ "type": "attach", "absoluteSources": absolute })).await;
-            if absolute {
-                // Le bureau joint des hôtes tiers et lit un flux direct : il exécute lui-même les requêtes
-                // qu'une extension lui délègue (`octave/client_fetch`).
-                let enable =
-                    json!({ "type": "extension", "call": "clientFetch", "enabled": true, "directStreams": true });
-                let _ = door::ask(&client, enable).await;
-            }
-            if let Ok(settings) = door::ask(&client, json!({ "type": "deviceSettings" })).await
-                && let Some(ms) = settings.get("crossfadeMs").and_then(Value::as_f64)
-            {
-                let _ = door::player(&client, json!({ "do": "setCrossfade", "ms": ms })).await;
-            }
-            let idle = json!({ "type": "state", "state": { "status": "idle", "trackKey": null, "positionMs": 0,
-                "volume": volume, "muted": muted } });
-            if let Ok(told) = door::engine_news(&client, idle).await {
-                let _ = this.update(cx, |player, cx| player.apply(&told, cx));
-            }
-            // La répétition et l'aléatoire retenus par l'appareil, sur la file vide (M-17 : l'app quittée les perdait).
-            let _ = door::ask(&client, json!({ "type": "playModesRestore" })).await;
-            if let Ok(live) = door::live_queue(&client).await {
-                let _ = this.update(cx, |player, cx| {
-                    player.queue = QueueShown::read(&live);
-                    cx.notify();
-                });
-            }
-        })
-        .detach();
     }
 
     fn on_engine_event(&mut self, event: &tentacle_client::Event, cx: &mut Context<Self>) {
@@ -203,9 +168,9 @@ impl OctavePlayer {
                 }
             }
             Some("playerChanged") => {
-                if let Some(snapshot) = event.get("snapshot") {
-                    self.snapshot = Snapshot::read(snapshot);
-                    self.tell_shell(cx);
+                if let Some(snapshot) = event.get("snapshot")
+                    && self.take(Snapshot::read(snapshot), cx)
+                {
                     cx.notify();
                 }
             }
@@ -228,6 +193,7 @@ impl OctavePlayer {
             if let Ok(live) = door::live_queue(&client).await {
                 let _ = this.update(cx, |player, cx| {
                     player.queue = QueueShown::read(&live);
+                    player.queue_epoch += 1;
                     cx.notify();
                 });
             }
@@ -235,17 +201,36 @@ impl OctavePlayer {
         .detach();
     }
 
-    /// La réponse d'un geste ou d'une nouvelle : l'instantané et la position, tout de suite.
+    /// La réponse d'un geste ou d'une nouvelle : l'instantané et la position, tout de suite. Le moteur audio redit
+    /// l'heure trois ou quatre fois par seconde : ce que l'écran sait déjà ne réveille personne.
     pub fn apply(&mut self, told: &Value, cx: &mut Context<Self>) {
+        let mut news = false;
         if let Some(snapshot) = told.get("snapshot") {
-            self.snapshot = Snapshot::read(snapshot);
-            self.tell_shell(cx);
+            news |= self.take(Snapshot::read(snapshot), cx);
         }
+        // La session du système pas encore prête : chaque nouvelle la redemande.
+        news |= self.snapshot.current.is_some() && !super::system_media::claimed();
         if let Some(position) = told.get("position") {
-            self.position = Position::read(position);
+            let expected = self.position_ms();
+            let before = std::mem::replace(&mut self.position, Position::read(position));
             self.position_at = Instant::now();
+            let now = self.position;
+            news |= (now.duration_ms, now.running) != (before.duration_ms, before.running)
+                || (self.position_ms() - expected).abs() > DRIFT_MS;
         }
-        cx.notify();
+        if news {
+            cx.notify();
+        }
+    }
+
+    /// Un instantané ; vrai s'il dit autre chose que le précédent.
+    fn take(&mut self, snapshot: Snapshot, cx: &mut Context<Self>) -> bool {
+        if snapshot == self.snapshot {
+            return false;
+        }
+        self.snapshot = snapshot;
+        self.tell_shell(cx);
+        true
     }
 
     /// Le niveau RMS du son qui joue (dBFS), si le moteur audio le mesure — pour la houle (`energy.rs`).
@@ -263,6 +248,12 @@ impl OctavePlayer {
             Some(duration) if duration > 0.0 => at.min(duration),
             _ => at,
         }
+    }
+
+    /// Le temps d'ici la prochaine seconde du titre : l'heure affichée change alors, et n'en saute aucune.
+    pub fn next_second(&self) -> Duration {
+        let into = self.position_ms().rem_euclid(1000.0);
+        Duration::from_millis((1000.0 - into) as u64 + 15)
     }
 
     pub fn duration_ms(&self) -> Option<f64> {

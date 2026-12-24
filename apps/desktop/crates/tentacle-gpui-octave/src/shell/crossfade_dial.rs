@@ -79,7 +79,7 @@ fn path_of(svg: &str, origin: gpui::Point<gpui::Pixels>, scale: f32) -> Option<g
 }
 
 fn graph(shape: Option<(String, String)>) -> AnyElement {
-    let night = oc::here();
+    let night = oc::palette();
     let (out_ink, in_ink) = (night.accent, night.base.brand_accent_light);
     canvas(
         |_, _, _| {},
@@ -100,7 +100,7 @@ fn graph(shape: Option<(String, String)>) -> AnyElement {
 }
 
 pub(super) fn dial(cx: &mut App) -> AnyElement {
-    let night = oc::here();
+    let night = oc::palette();
     let p = night.base;
     let ms = stored_ms(cx);
     let on = ms > 0.0;

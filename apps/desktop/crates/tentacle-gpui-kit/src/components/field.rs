@@ -113,17 +113,31 @@ pub fn focus_on_press(state: &Entity<InputState>) -> impl Fn(&MouseDownEvent, &m
 #[derive(IntoElement)]
 pub struct ThemedInput {
     state: Entity<InputState>,
+    invite: Option<Rgba>,
 }
 
 impl ThemedInput {
     pub fn new(state: &Entity<InputState>) -> Self {
-        Self { state: state.clone() }
+        Self {
+            state: state.clone(),
+            invite: None,
+        }
+    }
+
+    /// L'encre de l'invite, quand la tertiaire crierait (un champ à la taille d'un titre).
+    pub fn invite(mut self, ink: Rgba) -> Self {
+        self.invite = Some(ink);
+        self
     }
 }
 
 impl RenderOnce for ThemedInput {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
-        project_ink(&self.state, theme::palette().text_primary, cx);
+        let mut style = ink_style(theme::palette().text_primary);
+        if let Some(invite) = self.invite {
+            style.muted_foreground = invite.into();
+        }
+        self.state.update(cx, |state, _| state.set_editor_style(style));
         gpui_base::input::Input::new(&self.state)
     }
 }

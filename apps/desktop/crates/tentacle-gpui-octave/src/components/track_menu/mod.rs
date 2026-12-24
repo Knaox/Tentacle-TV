@@ -130,7 +130,7 @@ pub fn track_menu(
         .tooltip(components::tip(t!("music:track.more", title = track.title.clone())))
         .when(!always && !open, |button| button.opacity(reveal))
         // Le bouton lit les jetons du LIEU (dans le dock : la nuit) ; le menu ouvert, ceux du thème.
-        .child(icon(Icon::DotsThreeBold, px(16.0), oc::here().base.text_secondary))
+        .child(icon(Icon::DotsThreeBold, px(16.0), oc::palette().base.text_secondary))
         .on_click(move |_, _, cx| {
             cx.stop_propagation();
             let next = (!is_open(&toggle_key, cx)).then(|| toggle_key.clone());

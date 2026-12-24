@@ -62,6 +62,19 @@ async fn allowed_in(client: Client, library_id: Option<String>) -> Result<bool, 
     })
 }
 
+fn rights_key(library_id: &Option<String>) -> QueryKey {
+    QueryKey::new("deletion.rights", library_id)
+}
+
+/// Le droit dans la bibliothèque qu'on vise : seul à manquer, il retenait une page déjà prête.
+pub(crate) fn prepare(library_id: &str, cx: &mut gpui::App) {
+    const FRESH: std::time::Duration = std::time::Duration::from_secs(30);
+    let library = Some(library_id.to_owned());
+    engine::prefetch(cx, rights_key(&library), FRESH, move |client| {
+        allowed_in(client, library)
+    });
+}
+
 /// Ce qu'une affiche montre dans son coin en mode sélection (`SelectMark`).
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Mark {
@@ -100,7 +113,7 @@ impl Deletion {
         // Le droit d'une visite d'avant se montre, puis se redemande : il ne retient pas l'arrivée.
         let allowed = Resource::remembered(
             cx,
-            QueryKey::new("deletion.rights", &library_id),
+            rights_key(&library_id),
             |host: &mut V| &mut host.deletion_mut().allowed,
             move |client| allowed_in(client, library_id),
         );

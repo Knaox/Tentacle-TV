@@ -25,7 +25,7 @@ impl TitleCard {
     }
 
     /// La taille de l'image au repos.
-    fn rest_size(&self) -> Size<Pixels> {
+    pub(super) fn rest_size(&self) -> Size<Pixels> {
         let height = if self.landscape() {
             self.width * 9.0 / 16.0
         } else {
@@ -221,7 +221,7 @@ impl TitleCard {
         .left_0()
         .w(whole.width)
         .h(whole.height);
-        let halo = comeback::halo(&self.model.item.id, theme::RADIUS_LG, cx).map(|halo| {
+        let halo = comeback::ring(&self.model.item.id, theme::RADIUS_LG, cx).map(|halo| {
             let place = div().absolute().top_0().left_0().w(rest.width).h(rest.height);
             place.child(halo).into_any_element()
         });
@@ -267,6 +267,11 @@ impl TitleCard {
                 card.pointer_moved(event.position, cx);
             }))
             .on_scroll(cx.listener(|card, event: &gpui::ScrollEvent, _, cx| card.wheel_turned(event.position, cx)))
+            // L'appui prépare déjà la fiche : le temps d'un clic gagné, quand on n'a pas survolé.
+            .on_mouse_down(
+                gpui::MouseButton::Left,
+                cx.listener(|card, _: &gpui::MouseDownEvent, _, cx| card.prefetch_on_press(cx)),
+            )
             .on_click(cx.listener(|card, _: &ClickEvent, _, cx| card.open(cx)))
             .on_mouse_down(
                 gpui::MouseButton::Right,

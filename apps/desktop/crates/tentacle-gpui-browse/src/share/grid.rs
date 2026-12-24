@@ -170,7 +170,9 @@ fn columns(count: usize, width: f32) -> (usize, f32) {
     let columns = if count <= 10 {
         (((width + grid::GAP) / 210.0) as usize).clamp(1, 5)
     } else {
-        grid::columns(width, width)
+        // Cette page est plus large qu'une bibliothèque : la règle de la maquette (150 au moins), au cran près.
+        let roomy = ((width + grid::GAP) / (150.0 + grid::GAP)) as usize;
+        grid::columns(width, width).min(roomy).max(1)
     };
     (columns, grid::card_width(width, columns).min(300.0))
 }

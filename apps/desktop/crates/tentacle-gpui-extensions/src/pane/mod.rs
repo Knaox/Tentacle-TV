@@ -7,9 +7,12 @@
 //! cache, puis la réponse le remplace ; un état jamais vu garde la vue d'avant, l'onglet cliqué
 //! déjà allumé. Un volet lâché cesse d'être surveillé.
 mod arrival;
+mod film;
 pub mod forms;
-pub mod halo;
+pub(crate) mod head;
 mod life;
+pub(crate) mod memory;
+pub(crate) mod place;
 mod render;
 pub mod rows;
 pub mod ui;
@@ -36,6 +39,8 @@ pub enum PaneKind {
     Stacked,
     /// Le premier volet d'une feuille.
     Sheet,
+    /// Une vue posée hors des pages de l'extension (l'accueil, une fiche, une recherche).
+    Slot,
 }
 
 pub struct Pane {
@@ -108,6 +113,7 @@ impl Pane {
             arrived: false,
             _subscriptions: subscriptions,
         };
+        pane.recall_more(cx);
         pane.watch(cx);
         pane.arm_skeleton(cx);
         pane
