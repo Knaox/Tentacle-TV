@@ -2,11 +2,11 @@
 //! attente longue. Le déroulé est dans `wait` ; le dessin, dans `chrome/loading` et `chrome/still`.
 
 use gpui::{
-    AnyElement, Bounds, Context, Div, Entity, InteractiveElement, IntoElement, ParentElement, Pixels, Rgba,
-    SharedString, Size, StatefulInteractiveElement, Styled, Window, div, point, px,
+    AnyElement, Bounds, Context, Div, Entity, InteractiveElement, IntoElement, ParentElement, Pixels, SharedString,
+    Size, StatefulInteractiveElement, Styled, Window, div, point, px,
 };
 use tentacle_core::playback::problems::ProblemActionKey;
-use tentacle_gpui_kit::{bench, images, motion, t};
+use tentacle_gpui_kit::{bench, images, t};
 
 use super::PlayerStage;
 use super::wait::{Look, Step, smooth};
@@ -14,22 +14,14 @@ use crate::chrome::View;
 use crate::chrome::buttons::pill;
 use crate::chrome::loading::{Loading, Scene, loading};
 use crate::chrome::soften::{give_back, soften};
-use crate::chrome::still::{Still, between, drift, is_poster, stills, video_frame};
+use crate::chrome::still::{Still, between, drift, ground, is_poster, stills, video_frame};
 use crate::chrome::timeline::Painting;
-use crate::chrome::tokens::{shade, vivid};
+use crate::chrome::tokens::shade;
 use crate::contract::PlayerPhase;
 use crate::session::WatchSession;
 
 /// La grande image couvre la petite en ce temps (secondes).
 const SHARPEN: f32 = 0.32;
-
-/// Les couleurs du film, sombres : sous son image, et seules quand il n'en a pas.
-fn ground() -> Rgba {
-    let vivid = vivid();
-    // Sans couleur connue, un graphite, pas un gris clair.
-    let coloured = tentacle_gpui_kit::theme::oklch::lch(vivid).chroma > 0.02;
-    motion::mix_rgba(shade(1.0), vivid, if coloured { 0.34 } else { 0.13 })
-}
 
 impl PlayerStage {
     /// Où en est l'ouverture.

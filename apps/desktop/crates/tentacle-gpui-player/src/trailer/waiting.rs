@@ -1,15 +1,15 @@
-//! L'ATTENTE d'une bande-annonce : celle du film (`stage::wait`) — l'image d'où l'on vient en pleine lumière, une barre qui se remplit de ce qui est vraiment prêt. Une bande-annonce n'est pas le film : pas de ruban.
+//! L'ATTENTE d'une bande-annonce : celle du film (`stage::wait`) — l'image d'où l'on vient en pleine lumière, une barre
+//! qui se remplit de ce qui est vraiment prêt. Une bande-annonce n'est pas le film : pas de ruban.
 
 use std::time::Instant;
 
 use gpui::{Bounds, Context, Div, Pixels, Size, Window, point, px};
-use tentacle_gpui_kit::{device, motion, t};
+use tentacle_gpui_kit::{device, t};
 
 use super::stage::{Shown, TrailerStage};
 use crate::chrome::loading::{Loading, Scene, loading};
-use crate::chrome::still::{Still, between, drift, video_frame};
+use crate::chrome::still::{Still, between, drift, ground, video_frame};
 use crate::chrome::timeline::Painting;
-use crate::chrome::tokens::{shade, vivid};
 use crate::contract::PlayerPhase;
 use crate::stage::wait::Step;
 
@@ -71,7 +71,7 @@ impl TrailerStage {
                     poster: None,
                     frame,
                     scale: drift(look.age),
-                    ground: motion::mix_rgba(shade(1.0), vivid(), 0.34),
+                    ground: ground(),
                 }),
                 // Son titre est en haut, avec la sortie, dès la première image.
                 title: None,
@@ -84,7 +84,8 @@ impl TrailerStage {
                 },
                 words: look.words,
                 shade: look.shade,
-                band: look.band,
+                // La barre d'une bande-annonce se fond avec son image.
+                band: look.lands.unwrap_or(look.band),
                 phrase: look.tells.then(|| t!("player:chrome.wait.trailer").into()),
                 actions: Vec::new(),
             },

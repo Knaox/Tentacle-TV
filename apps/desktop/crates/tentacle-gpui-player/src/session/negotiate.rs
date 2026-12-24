@@ -128,11 +128,8 @@ impl WatchSession {
                 let mut load = load_request(&watch, &opening, start, tracks.as_ref());
                 load.start_paused = std::mem::take(&mut session.join_paused);
                 session.backoff_after = lighten_resume(&mut load, session.in_group);
-                let reserve = if session.in_group {
-                    link::FULL_RESERVE
-                } else {
-                    link::start_reserve(known, stream_bitrate(&opening))
-                };
+                session.film_bps = stream_bitrate(&opening).filter(|_| !session.in_group);
+                let reserve = link::start_reserve(known, session.film_bps);
                 load.engine_options
                     .push((RESERVE_OPTION.to_owned(), reserve.to_string()));
                 session.moved = false;

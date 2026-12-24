@@ -9,9 +9,18 @@ use gpui::{
     App, Bounds, Corners, Div, IntoElement, Pixels, Point, RenderImage, Rgba, Size, Styled, Window, canvas, div,
     linear_color_stop, linear_gradient, point, prelude::*, px, size,
 };
-use tentacle_gpui_kit::theme::hex_alpha;
+use tentacle_gpui_kit::motion;
+use tentacle_gpui_kit::theme::{self, hex_alpha};
 
-use super::tokens::shade;
+use super::tokens::{shade, vivid};
+
+/// Les couleurs du film, sombres : sous son image, et seules quand il n'en a pas.
+pub fn ground() -> Rgba {
+    let vivid = vivid();
+    // Sans couleur connue, un graphite, pas un gris clair.
+    let coloured = theme::oklch::lch(vivid).chroma > 0.02;
+    motion::mix_rgba(shade(1.0), vivid, if coloured { 0.34 } else { 0.13 })
+}
 
 /// Une couche : son image, son opacité.
 #[derive(Clone)]

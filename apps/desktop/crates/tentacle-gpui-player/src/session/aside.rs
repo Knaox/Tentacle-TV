@@ -98,6 +98,14 @@ impl WatchSession {
             self.landed_at = None;
             return;
         }
+        if !self.moved && state.buffering {
+            // Le lien se voit à l'œuvre : ce que le film reçoit dit déjà s'il le porte largement.
+            let enough = link::start_reserve(Some(state.input_bps), self.film_bps);
+            if enough < self.reserve {
+                self.reserve = enough;
+                player.set_dry_reserve(enough);
+            }
+        }
         let Some(at) = state
             .position_seconds
             .filter(|_| !self.moved && state.started && state.is_playing())

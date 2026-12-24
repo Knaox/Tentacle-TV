@@ -57,6 +57,8 @@ pub struct WatchSession {
     /// L'instant du film à sa première image, ou à l'arrivée d'un saut.
     pub(super) landed_at: Option<f64>,
     pub(super) reserve: f64,
+    /// Le débit du flux ouvert ; `None` : inconnu, ou une salle, qui garde sa pleine réserve.
+    pub(super) film_bps: Option<f64>,
     /// Un flux a été passé au lecteur ; la mesure du débit faite à côté de lui.
     pub(super) passed: bool,
     pub(super) aside: super::aside::Aside,
@@ -184,6 +186,7 @@ impl WatchSession {
             moved: false,
             landed_at: None,
             reserve: super::link::FULL_RESERVE,
+            film_bps: None,
             passed: false,
             aside: super::aside::Aside::default(),
             held: None,
