@@ -13,6 +13,9 @@ use crate::chrome::overlay::float_slot;
 use crate::chrome::still_watching::{button, card};
 use crate::session::still_watching::StillWatchingShown;
 
+/// La hauteur de l'encart.
+const CARD: f32 = 190.0;
+
 impl PlayerStage {
     /// Un geste qui prouve une présence (touche, appui, molette).
     pub(super) fn still_activity(&self, cx: &mut Context<Self>) {
@@ -61,7 +64,7 @@ impl PlayerStage {
             ],
         };
         Some(
-            float_slot(lift, self.side_width(cx))
+            float_slot(lift, self.room(cx), CARD, self.area().height)
                 .child(card(shown, buttons))
                 .into_any_element(),
         )

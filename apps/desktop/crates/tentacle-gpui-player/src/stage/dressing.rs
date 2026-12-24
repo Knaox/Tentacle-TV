@@ -20,7 +20,7 @@ use crate::chrome::{View, chapters, scrim};
 
 impl PlayerStage {
     pub(super) fn chrome_layer(
-        &self,
+        &mut self,
         view: &View,
         now: Instant,
         window: &mut Window,
@@ -33,11 +33,13 @@ impl PlayerStage {
         let position = scrub.map_or(view.position, |fraction| f64::from(fraction) * view.duration);
         let chapter = self.film.chapter_at(position);
         let bar = self.bar(view, scrub, window, cx).into_any_element();
+        let panels = self.panel_levels(window, cx);
         div()
             .absolute()
             .inset_0()
             .child(scrim::top(view.size.height, level(0)))
             .child(scrim::bottom(view.size.height, level(0)))
+            .children(self.shelf_veil(view, &panels))
             .child(
                 lead()
                     .absolute()
@@ -78,7 +80,7 @@ impl PlayerStage {
                             ),
                     ),
             )
-            .children(self.panel_layers(view, window, cx))
+            .children(self.panel_layers(view, panels, window, cx))
     }
 
     /// La barre et ses gestes : survoler vise, cliquer saute, tirer suit le doigt.

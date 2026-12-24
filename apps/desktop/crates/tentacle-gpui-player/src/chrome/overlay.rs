@@ -15,6 +15,7 @@ use tentacle_gpui_kit::{Icon, bench, icon, t};
 
 use super::tip::tip;
 use super::tokens::{FLOAT_BOTTOM, HEAD_INLINE, INLINE, fg, on_white, tabular_nums, white_hover};
+use crate::stage::panels::Room;
 
 /// La pilule : l'action et son icône, sa jauge, puis — si elle se masque — un filet et la croix. Les
 /// gestes se posent sur ce qu'elle rend.
@@ -91,14 +92,20 @@ pub fn pill(
 const BESIDE: Pixels = px(14.0);
 
 /// Ce qui flotte à droite : au-dessus du pied (`lift` 1), au bord quand les commandes sont parties (0).
-/// Un panneau ouvert tient ce coin : on se pose À CÔTÉ de lui (`beside`, sa largeur), jamais dessous — un
-/// décompte court peut-être. Le panneau s'efface avec les commandes, et le coin se rend avec lui.
-pub fn float_slot(lift: f32, beside: Option<Pixels>) -> Div {
+/// Un panneau ouvert tient ce coin : on se pose À CÔTÉ de lui (`beside`, sa largeur) ou AU-DESSUS du rayon des épisodes
+/// (`above`, son bord haut), jamais dessous — un décompte court peut-être. Le panneau s'efface avec les commandes, et le
+/// coin se rend avec lui. `tall`, dans une scène haute de `area` : ce qui se pose, tenu dans la fenêtre.
+pub fn float_slot(lift: f32, room: Room, tall: f32, area: Pixels) -> Div {
     let edge = f32::from(INLINE);
-    div()
-        .absolute()
-        .right(px(float_right(lift, beside)))
-        .bottom(px(edge + (FLOAT_BOTTOM - edge) * lift))
+    div().absolute().right(px(float_right(lift, room.beside))).bottom(px(
+        edge + (float_bottom(room.above, tall, f32::from(area)) - edge) * lift
+    ))
+}
+
+/// Le pied de ce qui flotte : au-dessus des commandes, ou du rayon. Trop haut pour la fenêtre, il mord sur le rayon.
+fn float_bottom(above: Option<Pixels>, tall: f32, area: f32) -> f32 {
+    let wanted = above.map_or(FLOAT_BOTTOM, |above| f32::from(above + BESIDE));
+    wanted.min(area - tall - f32::from(BESIDE)).max(FLOAT_BOTTOM)
 }
 
 /// La distance au bord droit : du bord de l'habillage à l'autre côté du panneau, à mesure que `lift` monte.
@@ -125,6 +132,14 @@ mod tests {
         // Parti avec les commandes, resté ouvert pour leur retour : le coin est libre.
         assert_eq!(float_right(0.0, panel), f32::from(INLINE));
         assert_eq!(float_right(1.0, None), f32::from(INLINE));
+    }
+
+    #[test]
+    fn what_floats_stands_above_the_episodes_and_stays_in_the_window() {
+        assert_eq!(float_bottom(None, 44.0, 900.0), FLOAT_BOTTOM);
+        assert_eq!(float_bottom(Some(px(376.0)), 44.0, 900.0), 390.0);
+        // La carte « À suivre » dans une petite fenêtre : elle ne sort pas par le haut.
+        assert_eq!(float_bottom(Some(px(330.0)), 302.0, 600.0), 284.0);
     }
 
     #[test]

@@ -105,8 +105,14 @@ impl PlayerStage {
                 row.child(
                     self.opener(Panel::Settings, window, cx)
                         // Des sous-titres sont affichés.
-                        .when(view.subtitles_on, |button| button.child(dot()))
-                        .on_click(cx.listener(|stage, _, window, cx| stage.toggle_panel(Panel::Settings, window, cx))),
+                        .when(
+                            view.subtitles_on && self.chrome.panel != Some(Panel::Settings),
+                            |button| button.child(dot()),
+                        )
+                        .on_click(cx.listener(|stage, _, window, cx| {
+                            stage.toggle_panel(Panel::Settings, window, cx);
+                            stage.read_settings(cx);
+                        })),
                 )
             })
             .child(

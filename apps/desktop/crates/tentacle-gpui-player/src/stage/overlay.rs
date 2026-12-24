@@ -90,7 +90,7 @@ impl PlayerStage {
     ) -> Option<(gpui::AnyElement, bool)> {
         let playing = self.playing.as_ref()?;
         let (view, seen) = playing.overlay.read(cx).view.clone()?;
-        let beside = self.side_width(cx);
+        let (room, area) = (self.room(cx), self.area().height);
         // Entre deux pas du moteur le décompte continue de couler.
         let drift = now.saturating_duration_since(seen).as_secs_f64();
         let running = |seconds: Option<f64>| seconds.map(|seconds| (seconds - drift).max(0.0));
@@ -121,7 +121,7 @@ impl PlayerStage {
                 let elapsed = left.and_then(|left| countdown_elapsed(left, view.countdown_totals.skip_ms));
                 let close = dismissible.then(|| div().id("player-skip-dismiss").on_click(dismiss()));
                 let action = div().id("player-skip").on_click(skip);
-                let element = float_slot(lift, beside).child(rising(
+                let element = float_slot(lift, room, PILL, area).child(rising(
                     "player-pill-in",
                     pill(skip_label(label_key, left), elapsed, action, close),
                     PILL_IN,
@@ -131,7 +131,7 @@ impl PlayerStage {
             PlayerOverlay::NextButton { dismissible } => {
                 let close = dismissible.then(|| div().id("player-skip-dismiss").on_click(dismiss()));
                 let action = div().id("player-skip").on_click(play);
-                let element = float_slot(lift, beside).child(rising(
+                let element = float_slot(lift, room, PILL, area).child(rising(
                     "player-next-pill-in",
                     pill(t!("player:goToNextEpisode"), None, action, close),
                     PILL_IN,
@@ -191,12 +191,17 @@ impl PlayerStage {
                         .tooltip(tip(t!("player:dismiss")))
                         .on_click(dismiss()),
                 );
-                let element = float_slot(lift, beside).child(rising("player-upnext-in", card, theme::DURATION_BASE));
+                let element =
+                    float_slot(lift, room, UP_NEXT, area).child(rising("player-upnext-in", card, theme::DURATION_BASE));
                 Some((element.into_any_element(), left.is_some()))
             }
         }
     }
 }
+
+/// Les hauteurs de ce qui flotte : la pilule, la carte « À suivre ».
+const PILL: f32 = 44.0;
+const UP_NEXT: f32 = 302.0;
 
 /// La pilule entre en montant de 8 points, en fondu, 200 ms ; la carte « À suivre » de même. Une surface
 /// qui reparaît rejoue son entrée (l'état de l'animation ne survit pas à une image sans elle).

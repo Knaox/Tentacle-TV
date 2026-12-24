@@ -1,12 +1,14 @@
 //! L'HABILLAGE du lecteur, celui de la « Mue » : le retour et le titre en haut, la barre de lecture et les
-//! ronds d'encre en bas, un seul style de panneau, les témoins, l'attente, la fin, les pannes. La scène
+//! ronds d'encre en bas, le rayon des épisodes et les menus, les témoins, l'attente, la fin, les pannes. La scène
 //! (`stage/`) tient l'état et les gestes ; ici, seulement ce qui se DESSINE et les règles pures de
 //! présentation. Tout est en graphite (`tokens.rs`) : jamais du violet sur une vidéo.
 
 pub mod buttons;
 pub mod chapters;
+pub mod choice;
 pub mod drawn;
-pub mod episodes;
+pub mod episode_card;
+pub mod episode_picture;
 pub mod final_card;
 pub mod flash;
 pub mod format;
@@ -23,6 +25,7 @@ pub mod quality;
 pub mod row;
 pub mod scrim;
 pub mod season_strip;
+pub mod shelf;
 pub mod spinner;
 pub mod stars;
 pub mod still;
@@ -117,9 +120,6 @@ pub struct ChromeState {
     pub trick_frame: Option<peek::TrickFrame>,
     /// Les planches du titre lu (sa clé, la première case de chacune), gardées décodées (H-24).
     pub trick_sheets: Option<(String, Vec<peek::TrickFrame>)>,
-    /// Le menu dessiné à l'image d'avant, et celui qui s'efface (depuis quand) : sa sortie.
-    pub panel_shown: std::cell::Cell<Option<Panel>>,
-    pub panel_leaving: std::cell::Cell<Option<(Panel, Instant)>>,
     /// Le dernier état du lecteur dessiné : un pas qui ne se voit pas ne redessine rien.
     pub drawn: drawn::Drawn,
 }
@@ -142,8 +142,6 @@ impl ChromeState {
             trick_second: None,
             trick_frame: None,
             trick_sheets: None,
-            panel_shown: std::cell::Cell::new(None),
-            panel_leaving: std::cell::Cell::new(None),
             drawn: drawn::Drawn::default(),
         }
     }

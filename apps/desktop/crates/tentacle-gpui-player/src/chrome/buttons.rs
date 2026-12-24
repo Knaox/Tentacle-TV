@@ -1,6 +1,6 @@
 //! Les BOUTONS du lecteur : des ronds d'encre de 52 (`.btn.r.big.inkb`), une icône de 20, blanche.
-//! L'encre s'éclaircit au survol ; un bouton dont le panneau est ouvert garde cet éclat et son icône
-//! prend la couleur vive du film. À l'appui, le rond se resserre (GPUI n'a pas d'échelle d'élément :
+//! L'encre s'éclaircit au survol ; un bouton dont le panneau est ouvert s'inverse, blanc, comme tout ce
+//! qui est choisi dans le lecteur. À l'appui, le rond se resserre (GPUI n'a pas d'échelle d'élément :
 //! la boîte rétrécit autour de son centre, l'icône garde sa taille).
 //!
 //! Et les PILULES posées sur la vidéo : la blanche (le geste principal), la grise.
@@ -15,7 +15,7 @@ use tentacle_gpui_kit::theme::{self, WEIGHT_650, WEIGHT_BOLD, WEIGHT_EXTRABOLD, 
 use tentacle_gpui_kit::{Icon, bench, icon, motion};
 
 use super::tip::tip;
-use super::tokens::{HOVER, ROUND, fg, ink, ink_hover, on_white, vivid, white_hover};
+use super::tokens::{HOVER, ROUND, fg, ink, ink_hover, on_white, white_hover};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Tone {
@@ -33,7 +33,7 @@ impl Tone {
     fn ink(self) -> Rgba {
         match self {
             Self::Plain => fg(),
-            Self::Open => vivid(),
+            Self::Open => on_white(),
         }
     }
 }
@@ -78,8 +78,11 @@ pub fn round(
     title: Option<SharedString>,
     tone: Tone,
 ) -> Stateful<Div> {
-    let rest = if tone == Tone::Open { ink_hover() } else { ink() };
-    round_of(window, cx, id, ROUND, (rest, ink_hover()), glyph, title)
+    let fill = match tone {
+        Tone::Plain => (ink(), ink_hover()),
+        Tone::Open => (fg(), white_hover()),
+    };
+    round_of(window, cx, id, ROUND, fill, glyph, title)
 }
 
 /// Le bouton du son : sans encre à lui — la pilule qui le porte a la sienne —, un voile au survol.
@@ -120,7 +123,7 @@ pub fn dot() -> impl IntoElement {
         .right(px(12.0))
         .size(px(7.0))
         .rounded(theme::RADIUS_PILL)
-        .bg(vivid())
+        .bg(fg())
 }
 
 /// Une petite marque au bord d'un rond (« 1.5x », « 3 »).
