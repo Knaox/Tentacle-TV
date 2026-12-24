@@ -1,6 +1,5 @@
-//! Les IMAGES de la scène (décor, affiche, logo), par le cache du kit (`images::pipeline`) mais
-//! PEINTES ici : la scène a besoin du cadrage du CSS (`object-position: center 30%`, un logo
-//! `object-contain object-left`) et de savoir QUAND elles sont décodées — la fiche ne se montre
+//! Les IMAGES de la scène (décor, affiche), par le cache du kit (`images::pipeline`) mais
+//! PEINTES ici : la scène a besoin du cadrage du CSS (`object-position: center 30%`) et de savoir QUAND elles sont décodées — la fiche ne se montre
 //! qu'avec elles (`detailArrival.ts`). Besoin déposé au socle (`ImageBox` : `object_position`, état).
 use std::sync::Arc;
 
@@ -42,12 +41,6 @@ impl Art {
             _ => None,
         }
     }
-
-    /// Largeur sur hauteur de l'image décodée.
-    pub fn aspect(&self) -> Option<f32> {
-        let pixels = self.image()?.size(0);
-        (pixels.height.0 > 0).then(|| pixels.width.0 as f32 / pixels.height.0 as f32)
-    }
 }
 
 /// Où poser l'image entière pour qu'elle COUVRE la boîte (`object-fit: cover`), cadrée à
@@ -68,26 +61,10 @@ pub fn cover_bounds(boxed: Bounds<Pixels>, image: Size<f32>, focus_x: f32, focus
     )
 }
 
-/// Où poser l'image entière pour qu'elle TIENNE dans la boîte (`object-fit: contain`), calée à
-/// gauche et en bas (`object-left`, la boîte épousant sa hauteur).
-pub fn contain_left_bounds(boxed: Bounds<Pixels>, image: Size<f32>) -> Bounds<Pixels> {
-    let (bw, bh) = (f32::from(boxed.size.width), f32::from(boxed.size.height));
-    if image.width <= 0.0 || image.height <= 0.0 || bw <= 0.0 || bh <= 0.0 {
-        return boxed;
-    }
-    let scale = (bw / image.width).min(bh / image.height);
-    let (w, h) = (image.width * scale, image.height * scale);
-    Bounds::new(
-        point(boxed.origin.x, boxed.origin.y + px((bh - h) / 2.0)),
-        size(px(w), px(h)),
-    )
-}
-
 /// Comment cadrer l'image dans sa boîte.
 #[derive(Clone, Copy)]
 pub enum Fit {
     Cover { focus_x: f32, focus_y: f32 },
-    ContainLeft,
 }
 
 /// L'élément qui peint l'image sur toute sa boîte (`absolute`), coins arrondis compris.
@@ -98,7 +75,6 @@ pub fn painted(image: Arc<RenderImage>, url: String, fit: Fit, radii: Corners<Pi
             let pixels = image.size(0).map(|v| v.0 as f32);
             let target = match fit {
                 Fit::Cover { focus_x, focus_y } => cover_bounds(bounds, pixels, focus_x, focus_y),
-                Fit::ContainLeft => contain_left_bounds(bounds, pixels),
             };
             if window.paint_image(bounds, target, radii, image, 0, false).is_ok() {
                 // Dans l'atlas : le cache peut rendre sa copie processeur.
@@ -132,13 +108,5 @@ mod tests {
         let target = cover_bounds(boxed(2000.0, 500.0), size(1000.0, 1000.0), 0.5, 0.3);
         assert_eq!(f32::from(target.size.height), 2000.0);
         assert!((f32::from(target.origin.y) - (20.0 - 1500.0 * 0.3)).abs() < 0.01);
-    }
-
-    #[test]
-    fn tenir_cale_a_gauche() {
-        let target = contain_left_bounds(boxed(576.0, 176.0), size(800.0, 400.0));
-        assert_eq!(f32::from(target.origin.x), 10.0);
-        assert_eq!(f32::from(target.size.height), 176.0);
-        assert_eq!(f32::from(target.size.width), 352.0);
     }
 }

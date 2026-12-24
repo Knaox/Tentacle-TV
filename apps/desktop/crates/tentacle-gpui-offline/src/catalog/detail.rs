@@ -2,7 +2,7 @@
 //! (`/offline/series/:seriesKey`) : ce que le disque garde d'un titre (`meta/<id>/item.json`, ses
 //! images), et la lecture du fichier gardé (`/watch/:id` : le lecteur prend la source locale).
 //! « Retirer de l'appareil » confirmé, puis retour au catalogue (`OfflineStageActions`).
-//! ÉCARTS : ni la bande des saisons, ni le geste « vu », ni le logo, ni « Fiche complète ».
+//! ÉCARTS : ni la bande des saisons, ni le geste « vu », ni « Fiche complète ».
 use gpui::{App, AppContext, Context, Div, IntoElement, Render, SharedString, Window, div, prelude::*, px};
 use serde_json::Value;
 use tentacle_client::{Client, OfflineSeriesGroup, Refused};
@@ -47,14 +47,14 @@ fn frame(id: &'static str, scroll: &gpui::ScrollHandle, scene: Div, rest: Option
 }
 
 /// Le titre géant et la ligne de faits.
-fn heading(name: String, facts: String, window: &Window) -> Div {
+fn heading(item_id: &str, name: String, facts: String, window: &Window) -> Div {
     let p = theme::palette();
     div()
         .flex()
         .flex_col()
         .items_start()
         .text_color(p.text_primary)
-        .child(title(name, TitleSize::D0).max_width(px(scene::room(window))).lines(3))
+        .child(scene::headline(item_id, name, 3, window))
         .child(
             div()
                 .mt(px(20.0))
@@ -143,7 +143,7 @@ impl Render for OfflineItemPage {
         film::show(art.as_deref(), cx);
         let content = || {
             let p = theme::palette();
-            heading(name, meta.join(", "), window)
+            heading(&self.id, name, meta.join(", "), window)
                 .children(text("Overview").map(|overview| {
                     div()
                         .mt(px(12.0))
@@ -275,7 +275,7 @@ impl Render for OfflineSeriesPage {
         let art = data::art(&group.poster_item_id, &["backdrop.jpg", "primary.jpg"]);
         film::show(art.as_deref(), cx);
         let count = t!("downloads:episodesCount", count = group.episode_count as usize);
-        let content = || heading(group.series_name.clone(), count, window);
+        let content = || heading(&group.poster_item_id, group.series_name.clone(), count, window);
         let scene = scene::scene(&group.key, art, content, window, cx);
         frame("offline-series", &self.scroll, scene, Some(body)).into_any_element()
     }
