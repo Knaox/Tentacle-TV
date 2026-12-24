@@ -19,6 +19,7 @@ apps/desktop/bench/ask.py 5710 '{"op":"waitCalm"}' '{"op":"shot","path":"/tmp/x/
 | `back` | — | l'adresse d'avant ; `ok: false` s'il n'y en a pas |
 | `pointer` | `x`, `y` ou `find` ; `pressed` | déplace le pointeur (survol) ; `"pressed": true` : bouton gauche tenu (un glisser) |
 | `leave` | — | le pointeur SORT de la fenêtre (vers une autre fenêtre, vers le PiP), sans dernier mouvement : un `MouseExited` à la dernière place vue, comme quand la main part vite. `state.pointer` dit ensuite où GPUI croit le pointeur |
+| `front` | `on` | l'app passe derrière une autre (`false`) ou revient devant (`true`), par le chemin de la vraie activation : une fenêtre de banc n'est jamais active, elle se croit devant jusqu'à cet ordre |
 | `down` / `up` | `x`, `y` ou `find` | appui / relâché du bouton gauche, seuls (le début et la fin d'un GLISSER) |
 | `click` | `x`, `y` ou `find` ; `count` (1) ; `button` (`right`, `back`, `forward`) | clic gauche (2 = double clic), droit, ou l'un des boutons de côté de la souris (le retour) |
 | `wheel` | `x`, `y` ou `find` ; `dx`, `dy` ; `notch` ; `phase` | molette en points (`dy` négatif : vers le bas). Par défaut un déplacement PRÉCIS (pavé tactile ; `"phase": "started"` \| `"ended"` borne un geste, deux crans à plus de 28 ms font deux gestes) ; `"notch": true` : un cran de SOURIS (en lignes, sans verrou d'axe). Maj + molette = un `dx` (la plateforme la rend horizontale) |
