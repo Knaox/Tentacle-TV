@@ -1,16 +1,17 @@
-//! Les PAGES du hors ligne des films : `/downloads` (les titres gardés, la file) ; `/offline/item/:id`
-//! viendra (la fiche d'un titre gardé). Une route posée fait paraître le bouton des transferts de la
-//! barre du haut.
-mod bulk;
+//! LA PAGE « TÉLÉCHARGEMENTS » (`/downloads`) : en tête, ce qui arrive (`hero` : l'avancement de tout, sur l'image
+//! du titre en route) et sa file (`cards`) ; dessous, ce qui est déjà là (`shelf` : les affiches, la place, la
+//! sélection). Une route posée fait paraître la ligne des transferts dans la colonne.
+mod cards;
 pub(crate) mod confirm;
-mod disk;
 pub mod downloads;
+pub(crate) mod empty;
+mod hero;
 mod mode;
 pub(crate) mod parts;
-mod rate;
-mod row;
-mod series_row;
-mod thumb;
+mod pictures;
+mod series_card;
+mod shelf;
+pub(crate) mod words;
 
 use gpui::{App, AppContext};
 use tentacle_gpui_kit::route;

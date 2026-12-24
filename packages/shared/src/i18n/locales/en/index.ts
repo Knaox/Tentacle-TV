@@ -60,6 +60,7 @@ import mueAdmin from "./mueAdmin";
 import mueDetail from "./mueDetail";
 import mueOctave from "./mueOctave";
 import mueDiscover from "./mueDiscover";
+import mueDownloads from "./mueDownloads";
 import profilePicker from "./profilePicker";
 import familyRightsSummary from "./familyRightsSummary";
 import familyAdmin from "./familyAdmin";
@@ -113,6 +114,7 @@ export default {
   mueDetail,
   mueOctave,
   mueDiscover,
+  mueDownloads,
   profilePicker,
   familyRightsSummary,
   familyAdmin,

@@ -33,13 +33,13 @@ pub async fn kept(client: Client) -> Result<Kept, Refused> {
     Ok(Kept { entries, used_bytes })
 }
 
-/// L'affiche d'un titre chez le serveur, le temps que la sienne arrive sur le disque.
-pub async fn poster_url(client: Client, item_id: String) -> Option<String> {
+/// L'image `kind` (« Primary », « Backdrop ») d'un titre chez le serveur, le temps que la sienne arrive sur le disque.
+pub async fn image_url(client: Client, item_id: String, kind: &'static str, width: f64) -> Option<String> {
     let intent = PlaybackAddressIntent::MediaImageUrl {
         item_id,
-        image_type: "Primary".to_owned(),
+        image_type: kind.to_owned(),
         request: Some(MediaImageRequest {
-            width: Some(200.0),
+            width: Some(width),
             ..MediaImageRequest::default()
         }),
     };
@@ -57,7 +57,6 @@ pub async fn poster_url(client: Client, item_id: String) -> Option<String> {
 pub enum Gesture {
     Pause,
     Resume,
-    Cancel,
     Remove,
 }
 
@@ -75,7 +74,6 @@ pub async fn gesture(client: Client, file_id: i64, gesture: Gesture) {
     let intent = match gesture {
         Gesture::Pause => OfflineEngineIntent::Pause { file_id },
         Gesture::Resume => OfflineEngineIntent::Resume { file_id },
-        Gesture::Cancel => OfflineEngineIntent::Cancel { file_id },
         Gesture::Remove => OfflineEngineIntent::Remove { file_id },
     };
     let _ = engine(&client, intent).await;

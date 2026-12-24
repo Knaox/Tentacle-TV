@@ -12,7 +12,7 @@ pub(crate) mod data;
 pub mod detail;
 mod detail_parts;
 mod parts;
-mod scene;
+pub(crate) mod scene;
 mod tiles;
 
 use gpui::{
