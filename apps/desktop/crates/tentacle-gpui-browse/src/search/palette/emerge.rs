@@ -7,7 +7,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
-use gpui::{App, Bounds, Context, Div, EntityId, IntoElement, Pixels, Task, Window, canvas, div, prelude::*};
+use gpui::{App, Bounds, Div, EntityId, IntoElement, Pixels, Window, canvas, div, prelude::*};
 use tentacle_gpui_kit::motion::mover::{self, Go, Mover, Pose, mover};
 use tentacle_gpui_kit::motion::spring::{SHEET, slowed};
 
@@ -16,31 +16,63 @@ use super::{Open, Palette};
 /// Le temps qu'elle met à rentrer, avant de ne plus être dessinée.
 const WITHDRAWS: Duration = Duration::from_millis(260);
 
-pub(super) struct Emerge {
+/// Partagé entre la palette et ce qui la tient : elle se ferme souvent depuis l'un de ses propres gestes, où l'on ne peut
+/// pas la retoucher.
+#[derive(Clone)]
+pub(super) struct Emerge(Rc<Emerging>);
+
+struct Emerging {
+    palette: EntityId,
     anchor: Option<Bounds<Pixels>>,
     key: u64,
     /// Elle n'a pas encore été posée : la première mise en place dit d'où elle part.
-    fresh: Rc<Cell<bool>>,
+    fresh: Cell<bool>,
     /// Sa place, posée.
-    sheet: Rc<Cell<Bounds<Pixels>>>,
-    pub leaving: bool,
-    gone: Option<Task<()>>,
+    sheet: Cell<Bounds<Pixels>>,
+    leaving: Cell<bool>,
 }
 
 impl Emerge {
     pub fn from(anchor: Option<Bounds<Pixels>>, palette: EntityId) -> Self {
-        Self {
+        Self(Rc::new(Emerging {
+            palette,
             anchor,
             key: mover::key(("palette", palette)),
-            fresh: Rc::new(Cell::new(true)),
-            sheet: Rc::default(),
-            leaving: false,
-            gone: None,
-        }
+            fresh: Cell::new(true),
+            sheet: Cell::default(),
+            leaving: Cell::new(false),
+        }))
     }
 
     fn veil(&self) -> u64 {
-        mover::key((self.key, "veil"))
+        mover::key((self.0.key, "veil"))
+    }
+
+    /// Fermée : ce qu'on en voit n'est plus qu'une image.
+    pub fn leaving(&self) -> bool {
+        self.0.leaving.get()
+    }
+
+    /// Elle rentre dans son bouton, puis s'en va.
+    pub fn withdraw(&self, window: &mut Window, cx: &mut App) {
+        self.0.leaving.set(true);
+        let to = on_the_button(self.0.anchor, self.0.sheet.get());
+        let (key, veil, palette) = (self.0.key, self.veil(), self.0.palette);
+        mover::go(key, to, GOES, window, cx);
+        mover::go(veil, Pose::born(1.0), Go::with(SHEET), window, cx);
+        let gone = async move |cx: &mut gpui::AsyncWindowContext| {
+            cx.background_executor().timer(WITHDRAWS.mul_f32(slowed())).await;
+            let _ = cx.update(|window, cx| {
+                mover::forget(key, window, cx);
+                mover::forget(veil, window, cx);
+                let open = cx.global_mut::<Open>();
+                if open.1.as_ref().map(gpui::Entity::entity_id) == Some(palette) {
+                    open.1 = None;
+                }
+                window.refresh();
+            });
+        };
+        window.spawn(cx, gone).detach();
     }
 }
 
@@ -60,28 +92,6 @@ fn on_the_button(anchor: Option<Bounds<Pixels>>, sheet: Bounds<Pixels>) -> Pose 
 const GOES: Go = Go::with(SHEET).around(0.5, 0.0).glassy();
 
 impl Palette {
-    /// Elle rentre dans son bouton, puis s'en va.
-    pub(super) fn withdraw(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let emerge = &mut self.emerge;
-        emerge.leaving = true;
-        let to = on_the_button(emerge.anchor, emerge.sheet.get());
-        let (key, veil) = (emerge.key, emerge.veil());
-        mover::go(key, to, GOES, window, cx);
-        mover::go(veil, Pose::born(1.0), Go::with(SHEET), window, cx);
-        emerge.gone = Some(cx.spawn_in(window, async move |palette, cx| {
-            cx.background_executor().timer(WITHDRAWS.mul_f32(slowed())).await;
-            let _ = cx.update(|window, cx| {
-                mover::forget(key, window, cx);
-                mover::forget(veil, window, cx);
-                let open = cx.global_mut::<Open>();
-                if open.1.as_ref().map(gpui::Entity::entity_id) == Some(palette.entity_id()) {
-                    open.1 = None;
-                }
-                window.refresh();
-            });
-        }));
-    }
-
     /// Le voile, qui se fond.
     pub(super) fn veiled(&self, veil: impl IntoElement) -> Mover {
         mover(self.emerge.veil(), div().absolute().inset_0().child(veil))
@@ -89,13 +99,12 @@ impl Palette {
 
     /// La feuille, qui sort du bouton à sa première mise en place.
     pub(super) fn emerging(&self, sheet: impl IntoElement) -> Div {
-        let emerge = &self.emerge;
-        let (key, veil, anchor) = (emerge.key, emerge.veil(), emerge.anchor);
-        let (fresh, place) = (emerge.fresh.clone(), emerge.sheet.clone());
+        let emerge = self.emerge.clone();
+        let (key, veil) = (emerge.0.key, emerge.veil());
         let probe = move |bounds: Bounds<Pixels>, window: &mut Window, cx: &mut App| {
-            place.set(bounds);
-            if fresh.take() {
-                mover::leave_from(key, on_the_button(anchor, bounds), GOES, window, cx);
+            emerge.0.sheet.set(bounds);
+            if emerge.0.fresh.take() {
+                mover::leave_from(key, on_the_button(emerge.0.anchor, bounds), GOES, window, cx);
                 mover::leave_from(veil, Pose::born(1.0), Go::with(SHEET), window, cx);
             }
         };

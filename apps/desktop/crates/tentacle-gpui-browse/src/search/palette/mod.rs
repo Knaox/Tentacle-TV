@@ -34,7 +34,10 @@ use tentacle_gpui_kit::{i18n, layers, route};
 
 /// La palette ouverte (une seule), et le focus d'avant, rendu à sa fermeture ; celle qui rentre dans son bouton.
 #[derive(Default)]
-struct Open(Option<(Entity<Palette>, Option<FocusHandle>)>, Option<Entity<Palette>>);
+struct Open(
+    Option<(Entity<Palette>, emerge::Emerge, Option<FocusHandle>)>,
+    Option<Entity<Palette>>,
+);
 impl Global for Open {}
 
 pub struct Palette {
@@ -110,19 +113,20 @@ fn show(query: &str, anchor: Option<Bounds<Pixels>>, window: &mut Window, cx: &m
     }
     let previous = window.focused(cx);
     let palette = cx.new(|cx| Palette::new(query, anchor, window, cx));
+    let emerge = palette.read(cx).emerge.clone();
     let open = cx.global_mut::<Open>();
-    (open.0, open.1) = (Some((palette, previous)), None);
+    (open.0, open.1) = (Some((palette, emerge, previous)), None);
     window.refresh();
 }
 
 /// Ferme la palette ; le focus revient où il était, tout de suite. Elle, elle rentre dans son bouton : on ne la touche
 /// plus.
 pub fn close(window: &mut Window, cx: &mut App) {
-    if let Some((palette, previous)) = cx.global_mut::<Open>().0.take() {
+    if let Some((palette, emerge, previous)) = cx.global_mut::<Open>().0.take() {
         if let Some(previous) = previous {
             window.focus(&previous, cx);
         }
-        palette.update(cx, |palette, cx| palette.withdraw(window, cx));
+        emerge.withdraw(window, cx);
         cx.global_mut::<Open>().1 = Some(palette);
     }
     window.refresh();
@@ -131,7 +135,7 @@ pub fn close(window: &mut Window, cx: &mut App) {
 /// La palette ouverte, pour le calque.
 fn current(cx: &App) -> Option<Entity<Palette>> {
     let open = cx.try_global::<Open>()?;
-    let palette = open.0.as_ref().map(|(palette, _)| palette);
+    let palette = open.0.as_ref().map(|(palette, ..)| palette);
     palette.or(open.1.as_ref()).cloned()
 }
 

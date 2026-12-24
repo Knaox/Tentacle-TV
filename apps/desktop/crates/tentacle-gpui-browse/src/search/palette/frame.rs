@@ -232,7 +232,7 @@ impl Palette {
             .key_context(completion::CONTEXT)
             .on_action(cx.listener(Self::accept_completion))
             .capture_key_down(cx.listener(Self::on_key))
-            .when(!self.emerge.leaving, |sheet| {
+            .when(!self.emerge.leaving(), |sheet| {
                 sheet
                     .occlude()
                     .on_mouse_down(gpui::MouseButton::Left, |_, _, cx| cx.stop_propagation())
@@ -275,7 +275,7 @@ impl Render for Palette {
             Some(skin) => scoped(Scope::Film(skin), || self.sheet(height * TALLEST, cx)).into_any_element(),
             None => self.sheet(height * TALLEST, cx),
         };
-        let leaving = self.emerge.leaving;
+        let leaving = self.emerge.leaving();
         div()
             .id("palette-veil")
             .absolute()
