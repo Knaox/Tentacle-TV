@@ -99,13 +99,26 @@ pub fn features(cx: &App) -> Option<FeaturesView> {
     cx.global::<SessionState>().features.clone()
 }
 
+/// À qui sont les réponses : le serveur et le compte. Un nom ou un droit qui change n'en fait pas un autre.
+fn identity(status: &SessionStatus) -> Option<(&str, &str)> {
+    match status {
+        SessionStatus::SignedIn(view) => Some((&view.server_url, &view.user_id)),
+        _ => None,
+    }
+}
+
 /// La session a changé (le moteur l'a dit) : posé par le pont du moteur et par la coquille au
 /// démarrage. Les réponses gardées en cache étaient celles d'un AUTRE compte : oubliées.
 pub fn set_status(session: Option<SessionView>, cx: &mut App) {
     let status = session.map_or(SessionStatus::SignedOut, SessionStatus::SignedIn);
-    if cx.global::<SessionState>().status == status {
+    let before = &cx.global::<SessionState>().status;
+    if *before == status {
         return;
     }
+    if identity(before) != identity(&status) {
+        crate::engine::change_owner();
+    }
+    log::debug!(target: "session", "la séance change, on relit tout");
     crate::engine::invalidate_all(cx);
     cx.global_mut::<SessionState>().status = status;
 }
@@ -158,9 +171,44 @@ pub fn set_profile_session(profile: Option<ProfileSession>, cx: &mut App) {
 }
 
 pub fn set_features(features: Option<FeaturesView>, cx: &mut App) {
+    note_answer(features.as_ref());
     // Redites à l'identique (le serveur a répondu ce qu'on savait déjà) : personne n'a rien à relire.
     if cx.global::<SessionState>().features != features {
+        log::debug!(target: "session", "ce que sait faire le serveur : {features:?}");
         cx.global_mut::<SessionState>().features = features;
+    }
+}
+
+thread_local! {
+    /// Ce qui attend que le serveur ait dit ce qu'il sait faire (`answered`).
+    static WAITING: std::cell::RefCell<Vec<std::task::Waker>> = const { std::cell::RefCell::new(Vec::new()) };
+    static ANSWERED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Le serveur a-t-il dit ce qu'il sait faire (ou la séance n'en a-t-elle pas besoin) ?
+pub(crate) fn server_known(cx: &App) -> bool {
+    view(cx).is_none() || features(cx).is_some_and(|view| view.settled)
+}
+
+/// Attend que le serveur ait dit ce qu'il sait faire. Au lancement, ce qu'une page demande avant se
+/// redemande après : sa première demande est toujours jetée.
+pub(crate) async fn answered() {
+    std::future::poll_fn(|cx| {
+        if ANSWERED.get() {
+            return std::task::Poll::Ready(());
+        }
+        WAITING.with_borrow_mut(|waiting| waiting.push(cx.waker().clone()));
+        std::task::Poll::Pending
+    })
+    .await
+}
+
+fn note_answer(features: Option<&FeaturesView>) {
+    ANSWERED.set(features.is_some_and(|view| view.settled));
+    if ANSWERED.get() {
+        for waker in WAITING.take() {
+            waker.wake();
+        }
     }
 }
 

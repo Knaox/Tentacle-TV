@@ -35,6 +35,7 @@ mod resource;
 use gpui::{App, AppContext, Context, Entity, EventEmitter, Global, Subscription};
 use tentacle_client::{Client, Event};
 
+pub(crate) use cache::change_owner;
 pub use cache::{QueryKey, invalidate, invalidate_all, invalidate_named, keep, recall};
 pub use mirror::Mirror;
 pub use prefetch::{prefetch, prefetch_then, shared};
