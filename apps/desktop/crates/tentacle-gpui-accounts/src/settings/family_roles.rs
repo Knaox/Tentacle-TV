@@ -138,7 +138,7 @@ impl SettingsPage {
             let _ = page.update(cx, |page, cx| {
                 match done {
                     Ok(_) => toast::show(cx, t!("familyWeb:roles.saved")),
-                    Err(refused) => toast::show(cx, super::own_pin::refusal_text(&refused.code)),
+                    Err(refused) => toast::failed(cx, super::own_pin::refusal_text(&refused.code)),
                 }
                 page.reload_family(cx);
             });

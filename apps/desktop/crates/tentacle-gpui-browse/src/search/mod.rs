@@ -23,12 +23,12 @@ mod view;
 
 use std::time::Duration;
 
-use gpui::{App, Context, Entity, IntoElement, Render, ScrollHandle, Subscription, Task, Window, div, prelude::*, px};
+use gpui::{AnyElement, App, Context, Entity, IntoElement, Render, Subscription, Task, Window, div, prelude::*, px};
+use tentacle_gpui_kit::carry::pane::Pane;
 use tentacle_gpui_kit::components::{InputEvent, InputState};
 use tentacle_gpui_kit::engine::{self, QueryKey, Resource};
 use tentacle_gpui_kit::{i18n, page, route, session};
 
-use crate::frame::page_frame;
 pub(crate) use address::encode;
 use groups::Groups;
 use header::SearchTab;
@@ -57,7 +57,7 @@ pub struct SearchPage {
     discover: Resource<Vec<(String, i64)>>,
     /// L'onglet (`?tab=`) : « Tout », ou un seul type.
     tab: SearchTab,
-    scroll: ScrollHandle,
+    pane: Pane,
     debounce: Option<Task<()>>,
     /// Le parcours d'une personne, d'un genre, d'un studio (l'adresse le demande).
     browse: Option<(tentacle_client::BrowseTarget, Entity<browse::BrowsePage>)>,
@@ -111,7 +111,7 @@ impl SearchPage {
                 empty::genres,
             ),
             tab: tab.map(SearchTab::from_key).unwrap_or_default(),
-            scroll: page::scroll(cx),
+            pane: Pane::vertical("search-scroll", &page::scroll(cx), Self::content, cx),
             debounce: None,
             browse,
             pending: None,
@@ -208,10 +208,23 @@ impl SearchPage {
 }
 
 impl Render for SearchPage {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         if let Some((_, view)) = &self.browse {
             return div().size_full().child(view.clone()).into_any_element();
         }
+        let bar = self.deletion.active.then(|| crate::deletion::selection_bar(self, cx));
+        div()
+            .relative()
+            .size_full()
+            .child(self.pane.element())
+            .children(bar)
+            .into_any_element()
+    }
+}
+
+impl SearchPage {
+    /// Ce qui défile, porté d'un bloc (`carry::pane`).
+    fn content(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         self.apply_pending(window, cx);
         self.sync_cards(cx);
         self.dress(cx);
@@ -219,17 +232,14 @@ impl Render for SearchPage {
         let heading = (!self.query.is_empty()).then(|| self.heading(cx));
         let body = self.body(width, cx);
         let on_clear = cx.listener(|page, _: &gpui::ClickEvent, window, cx| page.clear(window, cx));
-        let content = div()
+        div()
             .pt(page::TOP)
             .pl(page::PAD_LEFT)
             .pr(page::PAD_RIGHT)
             .pb(px(96.0))
             .child(field::field(&self.input, width, window, cx, on_clear))
             .children(heading)
-            .child(body);
-        let bar = self.deletion.active.then(|| crate::deletion::selection_bar(self, cx));
-        page_frame("search-scroll", &self.scroll, content.into_any_element())
-            .children(bar)
+            .child(body)
             .into_any_element()
     }
 }

@@ -10,6 +10,7 @@ mod body;
 mod cards;
 mod choices;
 mod cold;
+mod far;
 mod filters;
 mod maquette;
 mod prepare;
@@ -25,16 +26,17 @@ mod words;
 
 use std::time::Duration;
 
-use gpui::{Context, Entity, IntoElement, Render, ScrollHandle, Subscription, Window, div, prelude::*};
+use gpui::{
+    AnyElement, AnyView, Context, Entity, IntoElement, Render, ScrollHandle, Subscription, Window, div, prelude::*,
+};
 use tentacle_client::{
     CardModel, Client, DiscoveryAnswer, DiscoveryIntent, DiscoveryRecoAnswer, DiscoveryRecoIntent, RecoFeedbackAction,
     RecoPageView, RecoSpotlightItem, Refused,
 };
+use tentacle_gpui_kit::carry::pane::{self, Pane};
 use tentacle_gpui_kit::engine::{self, Loadable, QueryKey, Resource};
 use tentacle_gpui_kit::{comeback, components, i18n, page, session};
 
-use crate::frame::page_frame;
-use crate::home::far::FarRows;
 use crate::home::scene::decor::Decor;
 pub(crate) use absent::{Dismiss, absent_card};
 pub(crate) use cards::cards_by_ids;
@@ -81,7 +83,7 @@ pub struct RecoPage {
     asked: std::collections::HashSet<String>,
     /// Le défilement de chaque rangée, et leur place dans la page (loin de l'écran, elles ne se dessinent pas).
     tracks: rows::Tracks,
-    far: FarRows,
+    far: far::FarRows,
     /// « Combien de temps avez-vous ? ».
     time: Entity<time::TimeBudget>,
     /// « Filtres » (plateformes) : un choix fait relire la page (REC-11).
@@ -91,6 +93,10 @@ pub struct RecoPage {
     cold: cold::Cold,
     actors: Option<(Entity<actors::ActorsPanel>, Subscription)>,
     scroll: ScrollHandle,
+    /// Ce qui défile, porté d'un bloc ; les rangées à part : la scène ou la glissière du temps qui s'animent ne
+    /// les refont pas.
+    pane: Pane,
+    shelf: AnyView,
     _session: Subscription,
     /// Les titres hors bibliothèque (état, survol) : chaque arrivée redessine la page.
     _titles: Subscription,
@@ -125,6 +131,8 @@ impl RecoPage {
             far: Default::default(),
             time: cx.new(time::TimeBudget::new),
             scroll: page::scroll(cx),
+            pane: Pane::vertical("reco-scroll", &page::scroll(cx), Self::content, cx),
+            shelf: pane::part(&cx.entity(), Self::below, cx),
             _titles: crate::titles::store::observe(cx),
             _session: session::observe(cx, |page, cx| {
                 page.view.reload(cx, |page| &mut page.view, reco_view);
@@ -193,8 +201,16 @@ impl RecoPage {
 }
 
 impl Render for RecoPage {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let content = match self.view.state() {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let pill = self.floating_pill(cx);
+        div().relative().size_full().child(self.pane.element()).children(pill)
+    }
+}
+
+impl RecoPage {
+    /// Ce qui défile, porté d'un bloc (`carry::pane`).
+    fn content(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        match self.view.state() {
             // La toute première visite : la forme de la page.
             Loadable::Loading => states::page_skeleton(window, cx),
             Loadable::Failed(refused) => {
@@ -209,8 +225,6 @@ impl Render for RecoPage {
                 self.follow_cold(&view, cx);
                 cold::held(self, &view, window, cx).unwrap_or_else(|| self.body(&view, window, cx))
             }
-        };
-        let pill = self.floating_pill(cx);
-        page_frame("reco-scroll", &self.scroll, content).children(pill)
+        }
     }
 }

@@ -1,6 +1,7 @@
 //! « Titres likés » — `views/LikedView.tsx` : la tête à l'EMBLÈME (le cœur plein sur la teinte
 //! franche douce), « n titres · durée », puis la liste ENTIÈRE (pochette, album, en-tête de colonnes).
 
+use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{Context, IntoElement, Render, SharedString, Window, div, prelude::*};
@@ -14,13 +15,16 @@ use crate::components::count_and_duration;
 use crate::components::list_arrange::{Arranged, ListSearch, arrange, no_match};
 use crate::components::track_list::{ListShape, track_list};
 use crate::components::track_row::RowShape;
-use crate::data::{door, list_view, models::Track, music};
+use crate::data::list_view::{self, Rows};
+use crate::data::{door, models::Track, music};
 use crate::player::actions;
 
 const FRESH: Duration = Duration::from_secs(30);
 
 pub struct LikedView {
-    liked: Resource<Vec<Track>>,
+    liked: Resource<Rc<[Track]>>,
+    /// Les rangées de la règle du tri, pour cette réponse (refaites quand elle change).
+    rows: (Rc<[Track]>, Rc<Rows>),
     /// « Chercher dans la liste » (créé au premier rendu : il veut la fenêtre).
     search: Option<ListSearch>,
 }
@@ -33,7 +37,7 @@ const MAX_PAGES: usize = 50;
 
 /// TOUS les titres likés, page après page (`useWholeLiked` : la liste entière avant la première rangée,
 /// jamais une liste qui se complète sous les yeux) — puis ceux qu'on vient d'aimer chez l'extension de musique.
-async fn load(client: tentacle_client::Client) -> Result<Vec<Track>, Refused> {
+async fn load(client: tentacle_client::Client) -> Result<Rc<[Track]>, Refused> {
     let (mut tracks, mut cursor) = music::liked(client.clone(), None).await.map_err(Refused::new)?;
     for _ in 1..MAX_PAGES {
         let Some(next) = cursor.take() else { break };
@@ -41,7 +45,7 @@ async fn load(client: tentacle_client::Client) -> Result<Vec<Track>, Refused> {
         tracks.extend(page);
         cursor = after;
     }
-    Ok(with_pending(&client, tracks).await)
+    Ok(with_pending(&client, tracks).await.into())
 }
 
 /// Les attentes de l'extension de musique (`usePendingMusic`) mêlées par le moteur (`mergeLiked`) : en tête, cœur
@@ -81,6 +85,7 @@ impl LikedView {
                 |view| &mut view.liked,
                 load,
             ),
+            rows: Default::default(),
             search: None,
         }
     }
@@ -92,10 +97,13 @@ impl Render for LikedView {
         let duration: f64 = all.iter().filter_map(|track| track.duration_ms).sum();
         // L'ordre du compte (`useListOrder`) : trié, filtré, cherché ; la lecture suit l'ordre AFFICHÉ.
         let search = self.search.get_or_insert_with(|| ListSearch::new(KEY, window, cx));
-        let rows: Vec<serde_json::Value> = all.iter().map(|track| list_view::row(track, None)).collect();
-        let (tracks, bar, waiting) = match arrange(KEY, &rows, false, search, window, cx) {
+        if !Rc::ptr_eq(&self.rows.0, &all) {
+            let rows: Rows = all.iter().map(|track| list_view::row(track, None)).collect();
+            self.rows = (all.clone(), rows.into());
+        }
+        let (tracks, bar, waiting) = match arrange(KEY, &self.rows.1, false, search, window, cx) {
             Arranged::Natural => (all.clone(), None, false),
-            Arranged::Waiting => (Vec::new(), None, !all.is_empty()),
+            Arranged::Waiting => (Rc::default(), None, !all.is_empty()),
             Arranged::Ready { order, bar, .. } => (
                 order.into_iter().map(|at| all[at].clone()).collect(),
                 (!all.is_empty()).then_some(bar),

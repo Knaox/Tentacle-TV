@@ -105,6 +105,7 @@ impl RenderOnce for ImageBox {
                 move |bounds, window, cx| {
                     let mask = window.content_mask().bounds;
                     let now_near = eager || approaching(bounds, mask, window.viewport_size(), near);
+                    super::approach::bound_carry(bounds, now_near, window);
                     let measured = Some(bounds.size.map(|v| v.round()));
                     if now_near != near || measured != known {
                         if unasked && super::approach::shown(bounds, mask) {
@@ -147,6 +148,12 @@ impl RenderOnce for ImageBox {
                 zoom: self.zoom,
                 blurred: blur.is_some(),
             };
+            // Coins droits, sans flou : une seule passe, au zoom exact.
+            let square = self.corners == gpui::Corners::default();
+            if glide.is_some() && square && !contain && blur.is_none() && !self.left {
+                let layer = spec.paint_through(Some(state.clone()));
+                return div().absolute().size_full().opacity(shown).child(layer);
+            }
             let Some(glide) = glide else {
                 return div()
                     .absolute()

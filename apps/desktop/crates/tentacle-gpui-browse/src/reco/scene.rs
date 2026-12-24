@@ -159,10 +159,6 @@ impl RecoPage {
                 None => decor.show_nothing(cx),
             }
         });
-        // Loin au-dessus de l'écran : sa place seule, ses couleurs restent.
-        if page::scroll_top(cx) > full.height + px(200.0) {
-            return Some(div().w(full.width).h(full.height).flex_none().into_any_element());
-        }
         let entry = self.entry(window);
         // Les faits du titre pas encore là : les mots l'attendent, son logo ne remplace pas un titre déjà lu.
         let known = item.jellyfin_item_id.is_none()

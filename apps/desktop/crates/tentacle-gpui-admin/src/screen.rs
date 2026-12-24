@@ -7,6 +7,7 @@ use gpui::{
     prelude::*, px,
 };
 use tentacle_client::{AdminAnswer, AdminIntent, AdminSection, Client, Refused};
+use tentacle_gpui_kit::carry::carry_whole;
 use tentacle_gpui_kit::engine::{QueryKey, Resource};
 use tentacle_gpui_kit::{bench, page, session, theme};
 
@@ -82,7 +83,13 @@ impl Render for AdminScreen {
                     .ml(-BLEED)
                     .overflow_y_scroll()
                     .track_scroll(&self.scroll)
-                    .child(div().pt(top).pb(px(64.0)).pl(BLEED).child(self.page.clone())),
+                    .child(
+                        div()
+                            .pt(top)
+                            .pb(px(64.0))
+                            .pl(BLEED)
+                            .child(carry_whole(self.page.clone())),
+                    ),
             )
     }
 }

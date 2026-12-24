@@ -36,6 +36,11 @@ fn without_removed(shown: &RecoPageView, served: &RecoPageView) -> RecoPageView 
 }
 
 impl Visit {
+    /// La page à l'écran.
+    pub(super) fn current(&self) -> Option<RecoPageView> {
+        self.shown.clone()
+    }
+
     /// La page à montrer, d'après celle que le moteur sert.
     pub(super) fn show(&mut self, served: &RecoPageView) -> RecoPageView {
         match served_page_verdict(self.shown.as_ref(), Some(served), !self.arrived) {

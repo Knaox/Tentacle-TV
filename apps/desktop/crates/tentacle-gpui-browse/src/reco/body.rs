@@ -6,6 +6,7 @@ use gpui::{AnyElement, Context, Div, Entity, Window, div, prelude::*, px};
 use tentacle_client::RecoPageView;
 use tentacle_gpui_kit::cards::CardShape;
 use tentacle_gpui_kit::cards::sizes::CardSize;
+use tentacle_gpui_kit::carry::carry_whole;
 use tentacle_gpui_kit::page;
 use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
 use tentacle_gpui_kit::rail::{self, row_skeleton};
@@ -47,7 +48,6 @@ impl RecoPage {
                 framed(Some(self.filters.clone())).child(states::compact_header(window))
             }
         };
-        let shelf = self.shelf(view, window, cx);
         div()
             .min_h(page::height(window))
             .pb(px(80.0))
@@ -57,15 +57,27 @@ impl RecoPage {
                     .pl(page::bleed())
                     .pr(page::bleed_right())
                     .pt(px(56.0))
-                    .child(self.time.clone())
-                    .children(states::status_banner(view, cx))
-                    .child(shelf)
-                    .children(self.actors_panel(view, window, cx)),
+                    // Deux blocs portés à part : régler son temps ne refait pas les rangées, la scène ni l'un ni l'autre.
+                    .child(carry_whole(self.time.clone().into()))
+                    .child(carry_whole(self.shelf.clone())),
             )
             .into_any_element()
     }
 
-    fn shelf(&mut self, view: &RecoPageView, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+    /// Sous la scène et le temps : le bandeau d'état, les rangées, « Vos acteurs ».
+    pub(super) fn below(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let Some(view) = self.visit.current() else {
+            return div().into_any_element();
+        };
+        let shelf = self.rows(&view, window, cx);
+        div()
+            .children(states::status_banner(&view, cx))
+            .child(shelf)
+            .children(self.actors_panel(&view, window, cx))
+            .into_any_element()
+    }
+
+    fn rows(&mut self, view: &RecoPageView, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let page_width = f32::from(rail::page_width(window));
         let rows: Vec<_> = view
             .rows

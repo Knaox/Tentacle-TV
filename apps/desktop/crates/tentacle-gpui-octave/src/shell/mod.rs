@@ -21,6 +21,7 @@ mod now_playing;
 mod now_playing_sheet;
 mod ocean;
 mod offline_row;
+mod parts;
 mod profile;
 mod queue_panel;
 mod range;
@@ -50,6 +51,7 @@ use crate::views;
 
 pub struct OctavePage {
     view: AnyView,
+    parts: parts::Parts,
     dock: Entity<dock::Dock>,
     /// La feuille « En cours » : la coquille la possède, son calque de racine la montre (`sheet_layer`).
     _sheet: Entity<now_playing_sheet::NowPlayingSheet>,
@@ -138,6 +140,7 @@ impl OctavePage {
         ];
         Self {
             view,
+            parts: parts::Parts::new(cx),
             dock,
             _sheet: sheet,
             player,
@@ -184,45 +187,14 @@ impl Render for OctavePage {
             return shell;
         }
         let scroll = page::scroll(cx);
-        let playlists = self.playlists.get().cloned().unwrap_or_default();
-        crate::data::playlist_add::remember(&playlists, cx);
-        let rail = sidebar::sidebar(&playlists, window, cx);
-        let queue_open = self.player.read(cx).queue_open;
-        let player = self.player.clone();
-        let queue = queue_open.then(|| {
-            let queue = self.player.read(cx).queue.clone();
-            let content = queue_panel::queue_panel(
-                &queue,
-                move |cx| {
-                    player.update(cx, |player, cx| {
-                        player.queue_open = false;
-                        cx.notify();
-                    })
-                },
-                window,
-                cx,
-            );
-            queue_panel::island(content)
-        });
+        let queue = self.player.read(cx).queue_open.then(|| self.parts.queue());
         let main = div()
             .relative()
             .flex_1()
             .min_w_0()
             .h_full()
-            .child(
-                div()
-                    .id("octave-main")
-                    .size_full()
-                    .overflow_y_scroll()
-                    .track_scroll(&scroll)
-                    .child(
-                        div()
-                            .pb(oc::DOCK_ROOM)
-                            .when(self.scrollable, |content| content.pr(px(page::SCROLLBAR_WIDTH)))
-                            .child(self.view.clone()),
-                    ),
-            )
-            .child(scroll_probe(scroll.clone(), self.scrollable, cx.entity().downgrade()))
+            .child(self.parts.main.element())
+            .child(scroll_probe(scroll, self.scrollable, cx.entity().downgrade()))
             // `.octave-dock-edge` : le bas de la page se fond dans l'encre sous le dock — pas sous le verre
             // (`octaveStage.css` : il peindrait de l'encre opaque sur le fond d'ambiance).
             .children((!tentacle_gpui_kit::glass::enabled()).then(|| {
@@ -241,7 +213,7 @@ impl Render for OctavePage {
             }))
             .children(crate::components::selection::bar::bar(cx))
             .child(self.dock.clone());
-        shell.child(rail).child(main).children(queue)
+        shell.child(self.parts.rail()).child(main).children(queue)
     }
 }
 

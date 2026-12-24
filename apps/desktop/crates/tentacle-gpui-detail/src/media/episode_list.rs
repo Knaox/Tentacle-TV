@@ -18,6 +18,8 @@ use super::geometry::Geometry;
 
 /// Les lignes construites hors de l'écran, de chaque côté.
 const MARGIN: usize = 3;
+/// L'approche d'une image (`images::approach`) : une ligne doit exister quand la sienne se demande.
+const APPROACH: f32 = 400.0;
 
 /// Où commence la liste dans le contenu de la page (relevé à sa peinture).
 pub type ListTop = Rc<Cell<Option<f32>>>;
@@ -27,6 +29,13 @@ pub fn window_of(count: usize, row: f32, top: f32, height: f32) -> Range<usize> 
     let first = ((-top / row).floor().max(0.0) as usize).saturating_sub(MARGIN);
     let last = ((height - top) / row).ceil().max(0.0) as usize + MARGIN;
     first.min(count)..last.min(count).max(first.min(count))
+}
+
+/// Portée avec sa page, une liste de `window_of` se reconstruit avant d'avoir usé ses lignes d'avance : elles couvrent
+/// l'écran, et l'approche de leurs images, sur cette course.
+pub fn bound_course(row: f32, window: &mut Window) {
+    let course = (MARGIN as f32 * row - APPROACH).max(0.0);
+    window.limit_carry(px(-1.0e6)..px(1.0e6), px(-course)..px(course));
 }
 
 fn note(text: String) -> Div {
@@ -87,9 +96,10 @@ pub fn list(
         None => 0..episodes.len().min(2 * MARGIN),
     };
     let probe = {
-        let (place, view) = (page.seasons.list_top.clone(), cx.weak_entity());
+        let (place, view, row) = (page.seasons.list_top.clone(), cx.weak_entity(), shape.row);
         canvas(
-            move |bounds, _, cx| {
+            move |bounds, window, cx| {
+                bound_course(row, window);
                 let at = f32::from(bounds.top()) - scrolled;
                 if place.get().is_none_or(|known| (known - at).abs() > 1.0) {
                     place.set(Some(at));
