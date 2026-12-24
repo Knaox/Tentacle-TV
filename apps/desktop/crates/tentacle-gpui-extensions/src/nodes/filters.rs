@@ -9,7 +9,7 @@ use gpui::{AnyElement, Context, Div, div, prelude::*, px};
 use tentacle_client::{ViewFieldKind, ViewFilterSection};
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, Chip, TitleSize, title};
 use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
-use tentacle_gpui_kit::{Icon, bench, icon, t};
+use tentacle_gpui_kit::{Icon, bench, i18n, icon, t};
 
 use crate::fields::{FieldLayout, is_posed};
 use crate::pane::Pane;
@@ -112,7 +112,7 @@ impl Pane {
     fn filters_foot(&mut self, key: &str, result_count: Option<u32>, closes: bool, cx: &mut Context<Self>) -> Div {
         let pending = self.filters_pending(key, cx);
         let label = match result_count {
-            Some(count) => t!("extensionViews:results", count = count),
+            Some(count) => t!("extensionViews:results", count = count, n = i18n::number(count.into())),
             None => t!("extensionViews:apply"),
         };
         let (apply_key, clear_key) = (key.to_owned(), key.to_owned());

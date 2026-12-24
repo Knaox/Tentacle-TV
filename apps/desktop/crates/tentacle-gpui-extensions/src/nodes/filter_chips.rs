@@ -3,10 +3,9 @@
 //! relit la vue ; sinon le pied de la puce applique (« Voir N résultats »).
 use gpui::{Context, Div, div, prelude::*, px};
 use tentacle_client::ViewFilterSection;
-use tentacle_gpui_kit::bench;
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, Chip, dropdown, menu, scroll_rows};
-use tentacle_gpui_kit::t;
 use tentacle_gpui_kit::theme::{self, WEIGHT_650};
+use tentacle_gpui_kit::{bench, i18n, t};
 
 use super::filters::section_scope;
 use crate::fields::{FieldLayout, is_posed};
@@ -148,7 +147,7 @@ impl Pane {
 
     fn chip_foot(&mut self, key: &str, result_count: Option<u32>, cx: &mut Context<Self>) -> Div {
         let label = match result_count {
-            Some(count) => t!("extensionViews:results", count = count),
+            Some(count) => t!("extensionViews:results", count = count, n = i18n::number(count.into())),
             None => t!("extensionViews:apply"),
         };
         let pending = self.filters_pending(key, cx);
