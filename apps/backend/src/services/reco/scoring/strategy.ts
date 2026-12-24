@@ -70,6 +70,8 @@ export interface ScoreBreakdown {
   qualityGap?: number;
   /** Hors du registre du compte : exigence ou public (0..1, soustrait). */
   misfit?: number;
+  /** D'un autre cinéma que celui auquel le compte est fidèle (0..1, soustrait). */
+  foreign?: number;
   /** Les titres aimés qui portent le plus ce candidat — la raison affichée
    *  « Parce que vous avez aimé… ». */
   /** `similarity` : la parenté de CONTENU au titre aimé (0..1), sans son poids. */

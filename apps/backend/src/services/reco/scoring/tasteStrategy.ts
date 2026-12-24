@@ -14,6 +14,8 @@ import type { AccountCalibration } from "../calibration";
 import { REGISTER_MIN_LOVED, registerCount, smoothedRating } from "../lovedTaste";
 import type { LovedPerson } from "../lovedTaste";
 import { themeAversionOf } from "../themeAversion";
+import { foreignness } from "../languageLoyalty";
+import type { LanguageLoyalty } from "../languageLoyalty";
 import { registerGap } from "../knowledge/register";
 import type { AccountRegister } from "../knowledge/register";
 import { profileOf } from "../knowledge/tasteVector";
@@ -39,6 +41,8 @@ export interface TasteStrategyOptions {
   animeFloor?: { minVotes: number | null; minYear: number | null } | null;
   /** L'exigence et le public de ce qu'il aime (cf. knowledge/register) ; null = trop peu de titres décrits. */
   register?: AccountRegister | null;
+  /** Le cinéma auquel il est fidèle (cf. languageLoyalty) ; null = aucun. */
+  loyalty?: LanguageLoyalty | null;
   weights?: Partial<TasteWeights>;
 }
 
@@ -205,6 +209,7 @@ export class TasteScoringStrategy implements ScoringStrategy {
     const loved = lovedCount >= REGISTER_MIN_LOVED ? Math.min(1, lovedCount / LOVED_FULL) : 0;
     // Hors de son registre : trop creux, trop austère ou d'un autre public que ce qu'il aime.
     const misfit = this.opts.register ? registerGap(this.opts.register, profileOf(candidate.key, keys, candidate.voteAverage)) : 0;
+    const foreign = foreignness(this.opts.loyalty, keys);
     const total =
       w.relevance * relevance +
       w.seed * seed +
@@ -216,7 +221,8 @@ export class TasteScoringStrategy implements ScoringStrategy {
       w.aversion * Math.max(aversion, format) -
       w.themeAversion * themeAversion -
       w.qualityBar * Math.max(belowBar, animeGap) -
-      w.register * misfit +
+      w.register * misfit -
+      w.foreign * foreign +
       w.lovedPeople * loved +
       (candidate.jellyfinItemId ? w.inLibrary : 0);
 
@@ -236,6 +242,7 @@ export class TasteScoringStrategy implements ScoringStrategy {
       aversion: Math.max(aversion, themeAversion, format),
       qualityGap: Math.max(belowBar, animeGap),
       misfit,
+      foreign,
       topAnchors: r.top.slice(0, TOP_ANCHORS).map((t) => ({
         key: anchors[t.anchor].key,
         title: anchors[t.anchor].title,

@@ -34,6 +34,16 @@ const FAMILIES: Array<[MediaType, number, Record<string, string>]> = [
   ["tv", 3, { with_origin_country: "DK|SE|NO|FI|IS" }],
 ];
 
+/** Chaque cinéma du monde a sa part : au seul nombre de votes de TMDB, l'Inde comptait deux
+ *  titres, et qui ne regarde que ce cinéma était moins bien conseillé qu'avant. */
+const WORLD: Array<[MediaType, number, string]> = [
+  ["movie", 11, "hi"], ["movie", 4, "ta"], ["movie", 4, "te"], ["movie", 3, "ml"], ["movie", 7, "es"], ["movie", 7, "it"], ["movie", 5, "de"],
+  ["movie", 4, "pt"], ["movie", 4, "tr"], ["movie", 5, "zh"], ["movie", 4, "cn"], ["movie", 3, "ru"], ["movie", 3, "sv"], ["movie", 3, "da"],
+  ["movie", 2, "no"], ["movie", 2, "pl"], ["movie", 2, "th"], ["movie", 2, "fa"], ["movie", 2, "ar"], ["movie", 1, "nl"], ["movie", 1, "id"],
+  ["tv", 4, "es"], ["tv", 3, "tr"], ["tv", 3, "zh"], ["tv", 2, "it"], ["tv", 2, "de"], ["tv", 2, "pt"], ["tv", 2, "hi"], ["tv", 1, "th"], ["tv", 1, "he"], ["tv", 1, "pl"],
+];
+for (const [type, pages, language] of WORLD) FAMILIES.push([type, pages, { with_original_language: language }]);
+
 interface Raw {
   id: number;
   title?: string;

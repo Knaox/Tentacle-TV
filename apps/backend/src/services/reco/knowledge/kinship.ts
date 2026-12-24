@@ -32,6 +32,9 @@ export const KINSHIP = {
   promiseSharpness: 1,
   /** La ressemblance de contenu (TF-IDF sur genres, mots-clés, auteurs), en appoint. */
   content: 0.25,
+  /** La même, quand l'un des deux n'est pas décrit : c'est alors la seule preuve, elle pèse
+   *  ce que pèse une promesse — sinon tout un cinéma mal connu du savoir passait derrière. */
+  contentAlone: 0.8,
   contentSharpness: 1.2,
   /** Un point d'écart d'exigence retire cette part de la ressemblance. */
   levelStep: 0.1,
@@ -128,7 +131,10 @@ export class KinshipIndex {
     }
     for (const [anchor, sim] of promise) prove(anchor, KINSHIP.promise * Math.pow(sim, KINSHIP.promiseSharpness) * promiseShare(this.profiles[anchor], profile));
 
-    if (content) for (const [anchor, sim] of content) prove(anchor, KINSHIP.content * Math.pow(Math.min(1, sim), KINSHIP.contentSharpness));
+    for (const [anchor, sim] of content ?? []) {
+      const described = profile.trust >= 1 && this.profiles[anchor].trust >= 1;
+      prove(anchor, (described ? KINSHIP.content : KINSHIP.contentAlone) * Math.pow(Math.min(1, sim), KINSHIP.contentSharpness));
+    }
     const out = new Map<number, number>();
     for (const [anchor, m] of miss) if (m < 1) out.set(anchor, 1 - m);
     return out;

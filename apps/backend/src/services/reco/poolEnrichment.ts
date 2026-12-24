@@ -1,5 +1,5 @@
 import { tmdbConfigured } from "../tmdb/client";
-import { titleIn } from "../tmdb/titleTranslations";
+import { readableTitle, titleIn } from "../tmdb/titleTranslations";
 import { titleLanguage } from "./titleLanguage";
 import { getCachedMetaMany, getTitleMeta, metaKey } from "../tmdb/metaCache";
 import type { TitleMeta } from "../tmdb/metaCache";
@@ -53,11 +53,16 @@ function harvestLabels(meta: TitleMeta, labels: Record<string, string>): void {
 
 /** Le titre dans la langue du serveur, si la fiche le connaît et que la liste ne l'a pas donné. */
 function localizeTitle(candidate: Candidate, meta: TitleMeta): void {
-  if (candidate.titleLocalized) return;
-  const title = titleIn(meta.localTitles, titleLanguage());
-  if (!title) return;
-  candidate.title = title;
-  candidate.titleLocalized = true;
+  const language = titleLanguage();
+  if (!candidate.titleLocalized) {
+    const title = titleIn(meta.localTitles, language);
+    if (title) {
+      candidate.title = title;
+      candidate.titleLocalized = true;
+    }
+  }
+  // Un titre de la bibliothèque est celui de Jellyfin : il ne se retouche pas.
+  if (!candidate.jellyfinItemId) candidate.title = readableTitle(candidate.title, meta.title, language);
 }
 
 /**

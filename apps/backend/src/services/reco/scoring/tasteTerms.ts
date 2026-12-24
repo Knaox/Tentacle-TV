@@ -35,6 +35,8 @@ export interface TasteWeights {
   themeAversion: number;
   /** Hors du registre du compte — trop creux, trop austère, d'un autre public (soustrait). */
   register: number;
+  /** D'un autre cinéma que celui auquel le compte est fidèle (cf. languageLoyalty, soustrait). */
+  foreign: number;
   /** Déjà dans la bibliothèque : à goût égal, ce qu'on peut lancer ce soir passe devant. */
   inLibrary: number;
   /** Ancres retenues par candidat : ses plus proches voisins aimés. */
@@ -66,6 +68,7 @@ export const DEFAULT_TASTE_WEIGHTS: Readonly<TasteWeights> = {
   lovedPeople: 0.2,
   themeAversion: 0.5,
   register: 0.4,
+  foreign: 0.4,
   inLibrary: 0.08,
   neighbors: 5,
   relevanceSpan: 2.5,

@@ -1,0 +1,109 @@
+# ÉTALON — deuxième lot de profils GARDÉS À PART, écrit le 24/12/2026 après que le premier a montré une faiblesse
+# (les comptes fidèles à un seul cinéma) et AVANT de lire une sortie du moteur sur ceux-ci. Figé.
+
+@ cinema-indien | Cinéma indien
+H+ 3 Idiots (2009) j=100
+H+ Dangal (2016) j=60
+H+ RRR (2022) j=30
+H= Lagaan: Once Upon a Time in India (2001) j=300
+H+ Like Stars on Earth (2007) j=200
+H= PK (2014) j=150
+H= Andhadhun (2018) j=80
+H= Baahubali: The Beginning (2015) j=250
+H= Bajrangi Bhaijaan (2015) j=120
+Hx Emily in Paris (2020) tv j=90
++ Baahubali 2: The Conclusion (2017) : la suite
++ Zindagi Na Milegi Dobara (2011) : amitié et route
++ My Name Is Khan (2010) : émotion
++ Rang De Basanti (2006) : jeunesse et patrie
++ Swades (2004) : même auteur que Lagaan
++ Chak De! India (2007) : sport, comme Dangal
++ Drishyam (2015) : suspense, comme Andhadhun
++ Barfi! (2012) : tendresse
++ Munna Bhai M.B.B.S. (2003) : auteur de 3 Idiots
++ Lage Raho Munna Bhai (2006) : auteur de 3 Idiots
++ Queen (2014) : émancipation
++ Dilwale Dulhania Le Jayenge (1995) : la grande romance
++ Kabhi Khushi Kabhie Gham (2001) : famille
++ Kal Ho Naa Ho (2003) : rire et larmes
++ Secret Superstar (2017) : même équipe que Dangal
++ 12th Fail (2023) : études et volonté, comme 3 Idiots
++ Super 30 (2019) : professeur et élèves
++ Gully Boy (2019) : ascension
++ Kahaani (2012) : suspense
++ Eega (2012) : même auteur que RRR
++ Magadheera (2009) : même auteur que RRR
++ Jawan (2023) : grand spectacle
++ K.G.F: Chapter 1 (2018) : grand spectacle
++ Devdas (2002) : fresque romantique
++ Gangs of Wasseypur - Part 1 (2012) : fresque criminelle
++ Tumbbad (2018) : fantastique sombre
++ Jodhaa Akbar (2008) : même auteur que Lagaan
++ Sholay (1975) : classique
++ Pink (2016) : procès
++ Hichki (2018) : professeur et élèves
+! Fast X (2023) : action creuse
+! NCIS (2003) tv : procédurale
+! Riverdale (2017) tv : ados américains
+! The Boss Baby (2017) : enfants
+! Naruto (2002) tv : animé ado
+! Saw (2004) : torture
+! The Big Bang Theory (2007) tv : sitcom américaine
+! After (2019) : romance ado
+! Selling Sunset (2019) tv : téléréalité
+! The Walking Dead (2010) tv : horreur
+! South Park (1997) tv : satire crue
+!! anime, kidsAnimation
+
+@ series-espagnoles | Séries espagnoles et latines
+H+ Money Heist (2017) tv j=200
+H+ Elite (2018) tv j=100
+H= Locked Up (2015) tv j=300
+H+ The Snow Girl (2023) tv j=40
+H= Cable Girls (2017) tv j=250
+H= Sky Rojo (2021) tv j=150
+H+ Who Killed Sara? (2021) tv j=80
+H= The Invisible Guest (2017) j=120
+Hx The Crown (2016) tv j=90
++ Berlin (2023) tv : dérivée de La Casa de Papel
++ The Innocent (2021) tv : Harlan Coben espagnol
++ The Pier (2019) tv : auteurs de La Casa de Papel
++ Burning Body (2023) tv : fait divers
++ Toy Boy (2019) tv : secrets et meurtre
++ The Boarding School: Las Cumbres (2021) tv : pensionnat, comme Élite
++ High Seas (2019) tv : meurtre en mer
++ Velvet (2014) tv : même famille que Cable Girls
++ Grand Hotel (2011) tv : secrets et époque
++ The House of Flowers (2018) tv : famille et scandale
++ Control Z (2020) tv : lycée et secrets, comme Élite
++ Dark Desire (2020) tv : liaison et meurtre
++ Queen of the South (2011) tv : ascension criminelle
++ Narcos (2015) tv : trafic
++ Cocaine Coast (2018) tv : trafic espagnol
++ The Platform (2019) : huis clos espagnol
++ Mirage (2018) : même auteur que L'Accusé
++ The Body (2012) : même auteur que L'Accusé
++ 30 Coins (2020) tv : horreur espagnole
++ The Ministry of Time (2015) tv : aventure espagnole
++ Rebelde (2022) tv : lycée et musique
++ Perfil falso (2023) tv : mensonge et désir
++ Welcome to Eden (2022) tv : île et secrets
++ Alba (2021) tv : justice
++ Intimacy (2022) tv : scandale
++ The Mess You Leave Behind (2020) tv : professeure et meurtre
++ Bitter Daisies (2018) tv : enquête galicienne
++ Money Heist: Korea - Joint Economic Area (2022) tv : reprise de La Casa de Papel
++ Triada (2023) tv : secret et identité
++ The Asunta Case (2024) tv : fait divers
+! Grey's Anatomy (2005) tv : feuilleton américain
+! NCIS (2003) tv : procédurale
+! Naruto (2002) tv : animé ado
+! Bluey (2018) tv : tout-petits
+! The Big Bang Theory (2007) tv : sitcom
+! Fast X (2023) : action creuse
+! The Boss Baby (2017) : enfants
+! Downton Abbey (2010) tv : proche d'un abandon
+! South Park (1997) tv : satire crue
+! Transformers (2007) : bruit
+! Little House on the Prairie (1974) tv : sans lien
+!! anime, kidsAnimation

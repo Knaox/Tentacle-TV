@@ -1,5 +1,5 @@
 /**
- * `pnpm bench:reco etalon <étiquette> [--part reglage|a-part|titres|titres-a-part|prive]
+ * `pnpm bench:reco etalon <étiquette> [--part reglage|a-part|a-part-2|a-part-3|titres|titres-a-part|prive]
  *    [--prive <dossier>] [--shard 1/4] [--warm] [--grande] [--bibliotheque-seule] [--savoir 0.5] [--offline]`
  * `pnpm bench:reco bilan <étiquette> [<étiquette de référence>]`
  *
@@ -21,6 +21,9 @@ const ETALON = resolve(__dirname, "etalon");
 const IDS = join(ETALON, "identifiants.json");
 const REGLAGE = "profils-reglage.txt";
 const A_PART = "profils-a-part.txt";
+/** Écrit après que le premier lot a montré une faiblesse : la preuve qu'elle est corrigée ailleurs aussi. */
+const A_PART_2 = "profils-a-part-2.txt";
+const A_PART_3 = "profils-a-part-3.txt";
 
 const option = (args: string[], name: string): string | undefined => {
   const at = args.indexOf(name);
@@ -57,7 +60,7 @@ export async function etalonCommand(args: string[], ctx: { root: string; library
   if (isPrivate && !idsPrivate) throw new Error("--prive <dossier> : le dossier des profils privés");
   const etalon = isPrivate
     ? await loadEtalon(idsPrivate!, readdirSync(idsPrivate!).filter((f) => f.endsWith(".txt")), join(idsPrivate!, "identifiants.json"))
-    : await loadEtalon(ETALON, [part === "a-part" ? A_PART : REGLAGE], IDS);
+    : await loadEtalon(ETALON, [part === "a-part" ? A_PART : part === "a-part-2" ? A_PART_2 : part === "a-part-3" ? A_PART_3 : REGLAGE], IDS);
   // Ce qu'un profil a regardé, il l'a regardé ici : ses titres sont dans la bibliothèque.
   const library = await ensureLibraryHolds(base, etalon.profiles.flatMap((p) => personaOf(p, etalon.keyOf, ctx.personas).history.map((e) => e.key)));
   const population = ctx.personas;
@@ -80,7 +83,7 @@ export async function judgeCommand(args: string[], ctx: { root: string; personas
   const priv = option(args, "--prive");
   const labels: [string, string] = [before, after];
   const publicDirs = (l: string) => [join(ctx.root, "etalon", l)];
-  const etalon = await loadEtalon(ETALON, [REGLAGE, A_PART], IDS);
+  const etalon = await loadEtalon(ETALON, [REGLAGE, A_PART, A_PART_2, A_PART_3], IDS);
   const own = priv ? await loadEtalon(priv, readdirSync(priv).filter((f) => f.endsWith(".txt")), join(priv, "identifiants.json")) : null;
   const dirsOf = (l: string) => [...publicDirs(l), ...(priv ? [join(priv, "rapports", l)] : [])];
   if (step === "preparer") {
@@ -89,8 +92,9 @@ export async function judgeCommand(args: string[], ctx: { root: string; personas
     return;
   }
   const part = option(args, "--part");
-  const chosen = part === "a-part" ? await loadEtalon(ETALON, [A_PART], IDS) : part === "reglage" ? await loadEtalon(ETALON, [REGLAGE], IDS) : etalon;
-  const ids = [...(own && part !== "a-part" ? own.profiles : []), ...chosen.profiles].map((p) => p.id);
+  const file = ({ reglage: REGLAGE, "a-part": A_PART, "a-part-2": A_PART_2, "a-part-3": A_PART_3 } as Record<string, string>)[part ?? ""];
+  const chosen = file ? await loadEtalon(ETALON, [file], IDS) : etalon;
+  const ids = [...(own && !part?.startsWith("a-part") ? own.profiles : []), ...chosen.profiles].map((p) => p.id);
   console.log(gradeTable(out, ids, dirsOf, labels));
 }
 
@@ -125,7 +129,7 @@ export function summary(args: string[], root: string): string {
     return `${old ? `${get(old).toFixed(digits)}→` : ""}${get(r).toFixed(digits)}`;
   };
   const lines = [`| profil | ${COLUMNS.map((c) => c[0]).join(" | ")} |`, `|${"---|".repeat(COLUMNS.length + 1)}`];
-  for (const part of ["prive", "reglage", "a-part"]) {
+  for (const part of ["prive", "reglage", "a-part", "a-part-2", "a-part-3"]) {
     const list = rows.filter((r) => r.part === part);
     if (!list.length) continue;
     for (const r of list) lines.push(`| ${r.id} | ${COLUMNS.map((c) => cell(r, c)).join(" | ")} |`);

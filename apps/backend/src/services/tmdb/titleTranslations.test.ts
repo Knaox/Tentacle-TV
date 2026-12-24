@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { slimTranslations, titleIn } from "./titleTranslations";
+import { readableTitle, slimTranslations, titleIn } from "./titleTranslations";
 
 describe("titres traduits d'une fiche TMDB", () => {
   const raw = {
@@ -23,5 +23,13 @@ describe("titres traduits d'une fiche TMDB", () => {
     expect(titleIn(titles, "es-MX")).toBe("El truco final");
     expect(titleIn(titles, "de-DE")).toBeNull();
     expect(titleIn(undefined, "fr-FR")).toBeNull();
+  });
+
+  it("préfère l'anglais à un titre original que le lecteur ne peut pas lire", () => {
+    expect(readableTitle("मुन्ना भाई एम बी बी एस", "Munna Bhai M.B.B.S.", "fr-FR")).toBe("Munna Bhai M.B.B.S.");
+    expect(readableTitle("Amélie", "Amelie", "fr-FR")).toBe("Amélie");
+    expect(readableTitle("千と千尋の神隠し", "Spirited Away", "ja-JP")).toBe("千と千尋の神隠し");
+    expect(readableTitle("기생충", "기생충", "fr-FR")).toBe("기생충");
+    expect(readableTitle("【OSHI NO KO】", "Oshi no Ko", "fr-FR")).toBe("【OSHI NO KO】");
   });
 });

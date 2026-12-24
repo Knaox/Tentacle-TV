@@ -27,3 +27,16 @@ export function titleIn(titles: Readonly<Record<string, string>> | undefined, la
   const any = Object.keys(titles).find((k) => k.startsWith(`${lang}-`));
   return any ? titles[any] : null;
 }
+
+/** Langues qui s'écrivent autrement qu'en alphabet latin : un titre original y reste lisible. */
+const OTHER_SCRIPTS = new Set(["ar", "be", "bg", "bn", "el", "fa", "he", "hi", "hy", "ja", "ka", "kn", "ko", "mk", "ml", "mr", "ru", "sr", "ta", "te", "th", "uk", "ur", "zh"]);
+const NOT_LATIN = /[^\P{L}\p{Script=Latin}]/u;
+
+/**
+ * Pur : un titre lisible par qui lit la langue du serveur. Sans traduction, une liste TMDB rend le
+ * titre ORIGINAL — « मुन्ना भाई » au milieu d'une page française : l'anglais de la fiche vaut mieux.
+ */
+export function readableTitle(title: string, english: string, language: string | null): string {
+  if (!language || OTHER_SCRIPTS.has(language.slice(0, 2)) || !NOT_LATIN.test(title)) return title;
+  return english.trim() && !NOT_LATIN.test(english) ? english : title;
+}

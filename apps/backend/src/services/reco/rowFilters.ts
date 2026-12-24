@@ -25,15 +25,19 @@ const FILL_QUALITY_GAP_MAX = 0.35;
 export const FILL_MIN_RELEVANCE = 0.15;
 /** Hors du registre du compte (exigence, public) au-delà : pas un remplissage. */
 const FILL_MISFIT_MAX = 0.5;
+/** D'un autre cinéma que celui auquel il est nettement fidèle : sa place se gagne dans « Pour
+ *  vous », à la force de la parenté ; elle ne se remplit pas. */
+const FILL_FOREIGN_MAX = 0.5;
 
 /** Une rangée ne se remplit pas de ce qui déçoit le compte (sous sa barre, univers ou thème
- *  évité, hors de son registre) ni de ce qui ne lui ressemble pas. */
+ *  évité, hors de son registre ou de son cinéma) ni de ce qui ne lui ressemble pas. */
 export function worthFilling(e: PoolEntry): boolean {
   const b = e.breakdown;
   return (
     (b.qualityGap ?? 0) < FILL_QUALITY_GAP_MAX &&
     (b.aversion ?? 0) < 0.5 &&
     (b.misfit ?? 0) < FILL_MISFIT_MAX &&
+    (b.foreign ?? 0) < FILL_FOREIGN_MAX &&
     (b.relevance ?? 1) >= FILL_MIN_RELEVANCE
   );
 }
