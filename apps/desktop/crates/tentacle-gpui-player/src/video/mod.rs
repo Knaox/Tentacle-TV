@@ -26,6 +26,7 @@ mod inpage_pip;
 mod load;
 pub mod mpv;
 mod options;
+mod parting;
 mod pip_cover;
 mod pip_link;
 #[cfg(target_os = "linux")]
