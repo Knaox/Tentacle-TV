@@ -1,12 +1,12 @@
 //! « AU HASARD » : un titre pas encore vu, proposé en tête de la bibliothèque avec son décor ; un second appui
 //! en propose un autre. Le tirage est celui de Jellyfin (`SortBy=Random`), sur ce que la grille montre : la
 //! recherche et les filtres posés tiennent. Le titre d'après se prépare d'avance, son image comprise.
-use gpui::{AnyElement, App, ClickEvent, Context, Window, div, prelude::*, px};
+use gpui::{AnyElement, App, ClickEvent, Context, Subscription, Window, div, prelude::*, px};
 use tentacle_client::{CardModel, Client, LibraryBrowseState};
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, IconButton, toast};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, IconButton, modal, toast};
 use tentacle_gpui_kit::engine::{self, Refused};
 use tentacle_gpui_kit::theme::film;
-use tentacle_gpui_kit::{Icon, arrival, images, page, route, t};
+use tentacle_gpui_kit::{Icon, arrival, comeback, images, page, route, t};
 
 use super::stage::{Stage, stage};
 use super::{LibraryPage, sort};
@@ -131,6 +131,29 @@ impl LibraryPage {
         })
         .detach();
         cx.notify();
+    }
+
+    /// Échap referme le titre proposé avant de quitter la page ; une fenêtre ou un menu ouvert passe avant lui.
+    pub(super) fn escape_closes_pick(cx: &mut Context<Self>) -> Subscription {
+        let page = cx.entity().downgrade();
+        App::intercept_keystrokes(cx, move |event, window, cx| {
+            // Une saisie en cours (la recherche ⌘K, celle de la barre) garde sa touche.
+            let typing = window.context_stack().iter().any(|context| context.contains("Input"));
+            if event.keystroke.key != "escape" || typing || modal::covers(cx) || comeback::escape_is_spent() {
+                return;
+            }
+            let shut = page.update(cx, |page, cx| {
+                let here = route::current(cx).path == format!("/library/{}", page.id);
+                let shown = here && page.pick.card.is_some();
+                if shown {
+                    page.close_pick(cx);
+                }
+                shown
+            });
+            if shut.unwrap_or(false) {
+                comeback::escape_spent();
+            }
+        })
     }
 
     pub(super) fn close_pick(&mut self, cx: &mut Context<Self>) {

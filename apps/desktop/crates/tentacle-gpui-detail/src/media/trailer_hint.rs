@@ -85,7 +85,8 @@ pub fn line(page: &MediaPage, view: &FicheView, cx: &mut Context<MediaPage>) -> 
     let row = || {
         div()
             .relative()
-            .mt(px(14.0))
+            // Ses gestes font 32 points de haut : avec eux, la ligne tient dans les 34 du bas de la scène.
+            .mt(px(2.0))
             .children(bench::probe("detail.trailer-hint"))
             .flex()
             .items_center()

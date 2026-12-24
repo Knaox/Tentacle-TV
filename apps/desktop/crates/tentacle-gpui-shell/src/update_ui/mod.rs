@@ -19,6 +19,7 @@
 pub mod demo;
 mod installed;
 mod mandatory;
+mod pieces;
 mod poster;
 mod server_notice;
 pub(crate) mod settle;

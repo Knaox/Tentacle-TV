@@ -17,7 +17,7 @@ use tentacle_gpui_kit::cards::{CardShape, CardSize};
 use tentacle_gpui_kit::engine::{Loadable, QueryKey, Resource};
 use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
 use tentacle_gpui_kit::rail::{self, row_skeleton};
-use tentacle_gpui_kit::theme::{self, Scope, TitleSize, scoped};
+use tentacle_gpui_kit::theme::{Scope, scoped};
 use tentacle_gpui_kit::view_slot::{self, ExtensionSlot};
 use tentacle_gpui_kit::{components, first_screen, i18n, page, session};
 
@@ -138,25 +138,7 @@ impl HomePage {
 
 /// Un état de page entière, au milieu : un titre, une phrase.
 fn notice(title: String, hint: String, window: &Window) -> gpui::Div {
-    let p = theme::palette();
-    let width = page::width(window) - rail::GUTTER_LEFT - rail::GUTTER_RIGHT;
-    middle(window)
-        .child(
-            components::title(title, TitleSize::D2)
-                .max_width(width)
-                .lines(2)
-                .color(p.text_primary),
-        )
-        .child(
-            div()
-                .mt(px(14.0))
-                .max_w(px(480.0))
-                .text_center()
-                .text_size(px(16.0))
-                .line_height(px(25.0))
-                .text_color(p.text_secondary)
-                .child(hint),
-        )
+    middle(window).child(components::empty_state(title, hint))
 }
 
 /// Ce que les extensions posent sur l'accueil, à la suite des rangées ; rien si aucune n'a rien à dire.
