@@ -39,5 +39,9 @@ serde_json = { workspace = true }
 # test des redirections (`io-util`).
 tokio = { workspace = true, features = ["net", "io-util"] }
 
+[features]
+# Un binaire de BANC : une autorité de certification à lui (`tls_provider.rs`), jamais livré.
+bench = []
+
 [lints]
 workspace = true

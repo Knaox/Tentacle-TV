@@ -38,6 +38,8 @@ web-sys = { workspace = true, features = ["Navigator", "Storage", "Window"] }
 web-worker = []
 # La connexion directe à Jellyfin, compilée dans le moteur (H-11, `tentacle-core/jellyfin-direct`).
 jellyfin-direct = ["tentacle-core/jellyfin-direct"]
+# Un binaire de banc (l'autorité de certification d'un mandataire local), jamais livré.
+bench = ["tentacle-core-native/bench"]
 
 [dev-dependencies]
 # Les doublures du moteur (`host::testing`) : la parité de la façade avec la porte JSON.
