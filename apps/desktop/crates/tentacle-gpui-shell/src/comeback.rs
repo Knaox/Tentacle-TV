@@ -72,7 +72,7 @@ fn family_key(path: &str) -> &'static str {
         "pair-device" => "quickConnect:title",
         "credits" => "nav:credits",
         "downloads" => "nav:downloads",
-        "on-device" => "nav:downloads",
+        "on-device" => "nav:home",
         "octave" => "music:mode.enter",
         _ => "common:back",
     }

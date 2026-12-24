@@ -155,7 +155,7 @@ pub fn content(hero: &Hero, window: &Window) -> Div {
                 .child(icon(Icon::HardDrive, px(17.0), p.accent))
                 .child(format!(
                     "{}, {}",
-                    i18n::tr("downloads:heroLabel"),
+                    i18n::tr("nav:downloads"),
                     i18n::tr(hero.eyebrow).to_lowercase()
                 )),
         )

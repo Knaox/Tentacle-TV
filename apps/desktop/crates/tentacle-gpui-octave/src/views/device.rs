@@ -178,6 +178,8 @@ impl Render for DeviceView {
             body.extend(super::settings_autosync::fields(cx).map(|row| {
                 div()
                     .mx_2()
+                    .px(px(super::settings_line::PAD))
+                    .py(px(4.0))
                     .rounded(crate::theme::RADIUS_PANEL)
                     .bg(crate::theme::palette().hover)
                     .child(row)
