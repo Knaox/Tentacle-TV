@@ -30,7 +30,7 @@ use gpui::{
 
 use crate::cards::open::open_index;
 use crate::cards::sizes::{self, CardSize, ROW_GAP};
-use crate::cards::{CardShape, TitleCard, Tween};
+use crate::cards::{CardShape, TitleCard, Tween, parting};
 use crate::theme;
 use crate::wheel::HorizontalTrack;
 use follow::Follower;
@@ -132,7 +132,7 @@ impl Rail {
             let target = if hovered { 1.0 } else { 0.0 };
             self.arrows
                 .go(target, crate::cards::hover::REVEAL_IN, theme::ease_out());
-            self.hand(hovered, cx);
+            parting::hand(self, hovered, cx);
             cx.notify();
         }
     }
@@ -274,7 +274,7 @@ impl Render for Rail {
                     .id(SharedString::from(format!("rail-{}", self.id)))
                     .relative()
                     .child(track_probe)
-                    .children(self.hand_watch(cx))
+                    .children(parting::hand_watch(self, cx))
                     .on_hover(cx.listener(|rail, hovered: &bool, _, cx| rail.set_hovered(*hovered, cx)))
                     .child(track)
                     .child(recheck)

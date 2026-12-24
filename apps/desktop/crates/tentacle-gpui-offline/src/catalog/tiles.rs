@@ -92,6 +92,7 @@ pub fn tile(
         FrameSpec {
             size: size(px(width), px(height)),
             hover: if hovered { 1.0 } else { 0.0 },
+            rises: false,
             opacity: 1.0,
         },
         layers,

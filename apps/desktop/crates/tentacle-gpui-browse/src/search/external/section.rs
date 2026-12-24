@@ -89,6 +89,7 @@ impl ExternalResults {
                 dismiss: None,
                 width: self.width,
                 in_rail: false,
+                unrolls: self.unrolls,
             };
             let card = absent_card(title, window, cx);
             let seat = Seat::of(name.as_ref(), index, columns, grid::GAP);

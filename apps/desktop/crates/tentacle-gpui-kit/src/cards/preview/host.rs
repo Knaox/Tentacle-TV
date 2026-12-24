@@ -20,6 +20,10 @@ pub trait PreviewHost: Sized + 'static {
     fn prepare_preview(&mut self, cx: &mut Context<Self>);
     /// La transition de la mini-carte (0 rangée, 1 montrée).
     fn preview_mini(&mut self) -> &mut Tween;
+    /// Demandée par un geste : ni réglage du survol, ni délai.
+    fn preview_asked(&self) -> bool {
+        false
+    }
     /// Un pas vient d'être appliqué (la carte relit ce que son survol montre).
     fn preview_stepped(&mut self) {}
     /// L'aperçu a été refusé (la souris n'est pas sur l'app) : l'hôte n'est plus engagé, un mouvement le relance.

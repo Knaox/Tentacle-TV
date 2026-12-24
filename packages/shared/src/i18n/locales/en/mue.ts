@@ -119,6 +119,8 @@ export default {
     sortRating: "Rating",
     sortYear: "Year",
     sortLength: "Length",
+    sortMatch: "Recommended for you",
+    matchBadge: "{{match}}%",
     filter: "Filter",
     select: "Select",
     whole: "{{time}} in all",

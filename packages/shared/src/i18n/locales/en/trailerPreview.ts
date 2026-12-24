@@ -26,6 +26,7 @@ export default {
   // ── La mini-carte ──────────────────────────────────────────────────────
   previewLabel: "Trailer preview for {{title}}",
   previewLabelUntitled: "Trailer preview",
+  none: "No trailer",
   mute: "Mute",
   unmute: "Unmute",
   volume: "Preview volume",

@@ -61,8 +61,9 @@ impl TitleCard {
     }
 
     /// Un geste du plateau.
-    pub(super) fn act(&mut self, action: TrayAction, _: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn act(&mut self, action: TrayAction, window: &mut Window, cx: &mut Context<Self>) {
         match action {
+            TrayAction::Trailer => self.ask_trailer(window, cx),
             // Une série : l'épisode entamé ou le premier non vu (`PosterTile`) ; vue en entier, ou
             // pas encore su, sa fiche.
             TrayAction::Play if self.model.item.r#type == "Series" => {
@@ -101,9 +102,21 @@ impl TitleCard {
         // « Vu » annulé : la position de lecture, que Jellyfin a effacée, revient avec (`ask::resume_at`).
         let undone = kind == CardStatusKind::Watched && !on;
         let place = ask::place_of(&self.model.item).filter(|_| undone);
+        // Ma liste laisse partir un titre vu : l'annuler l'y remet.
+        let relisted = undone && std::mem::take(&mut self.left_list);
+        if kind == CardStatusKind::Watched && on {
+            self.left_list = self.states[slot(CardStatusKind::Watchlist)];
+        }
+        if relisted {
+            self.states[slot(CardStatusKind::Watchlist)] = true;
+        }
+        let list_target = self.model.list_target_id.clone();
         let client = engine::client(cx);
         cx.spawn(async move |card, cx| {
             if ask::set_user_data(&client, toggle, &target, on).await.is_ok() {
+                if relisted {
+                    let _ = ask::set_user_data(&client, UserDataToggle::Watchlist, &list_target, true).await;
+                }
                 let free = cx.update(|cx| !crate::playback::film_open(cx));
                 if let Some(seconds) = place.filter(|_| free) {
                     ask::resume_at(&client, &target, seconds).await;

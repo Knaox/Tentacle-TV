@@ -5,8 +5,8 @@ use gpui::{AnyElement, Context, Corners, IntoElement, Pixels, SharedString, Size
 use super::caption::card_title;
 use super::card::{CardShape, TitleCard};
 use super::frame::{self, Scale};
-use super::hover::hover_shell;
-use super::markers::{RatingPlace, added_count_badge, rating_badge, status_markers};
+use super::hover::{Shell, hover_shell};
+use super::markers::{RatingPlace, added_count_badge, match_badge, rating_badge, status_markers};
 use crate::components::title;
 use crate::images::{ImageBox, Placeholder};
 use crate::ribbon::{Ribbon, RibbonLook, RibbonSource};
@@ -101,6 +101,10 @@ impl TitleCard {
             let grouped = i64::from(self.model.item.recently_added_count.unwrap_or(0));
             marks.extend(added_count_badge(s, grouped).map(IntoElement::into_any_element));
         }
+        marks.extend(
+            self.matched
+                .map(|percent| match_badge(percent, rest).into_any_element()),
+        );
         let foot = self.outside_foot();
         let place = if foot > 0.0 {
             RatingPlace::Above(foot)
@@ -157,8 +161,18 @@ impl TitleCard {
                 .child(layer)
                 .into_any_element()
         };
+        let shell = Shell {
+            corner: self.landscape(),
+            foot: 0.0,
+            veil,
+            slim: self.still(),
+        };
         if let Some(group) = self.outside_hover(window, cx) {
-            let shell = hover_shell(Scale(1.0), (self.landscape(), self.outside_foot(), veil), reveal, group);
+            let shell = Shell {
+                foot: self.outside_foot(),
+                ..shell
+            };
+            let shell = hover_shell(Scale(1.0), shell, reveal, group);
             return vec![still(shell)];
         }
         let Some(overlay) = self.overlay(cx) else {
@@ -166,7 +180,7 @@ impl TitleCard {
         };
         let s = Scale(1.0);
         let group = self.hover_group(s, &overlay, window, cx);
-        let shell = hover_shell(s, (self.landscape(), 0.0, veil), reveal, group);
+        let shell = hover_shell(s, shell, reveal, group);
         let meta = self.meta.as_ref();
         let meta = meta.map(|meta| super::meta_chips::meta_layer(s, meta, reveal * veil).into_any_element());
         std::iter::once(still(shell)).chain(meta).collect()

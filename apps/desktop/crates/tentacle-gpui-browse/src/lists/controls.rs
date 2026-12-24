@@ -43,11 +43,22 @@ fn count_for(stage: &str, counts: &WatchlistSummary) -> usize {
     }
 }
 
-/// Les étapes et leurs comptes ; une étape vide disparaît, sauf « Tout » et l'active.
+/// Un onglet n'a de sens que s'il montre autre chose que « Tout » : une étape vide, ou qui tient toute la liste,
+/// disparaît. L'active reste, on doit pouvoir la quitter. PUR.
+fn splits(key: &str, stage: &str, counts: &WatchlistSummary) -> bool {
+    let count = count_for(key, counts);
+    key == stage || (count > 0 && count < counts.total)
+}
+
+/// Les étapes et leurs comptes ; aucune ne partage la liste : pas d'onglets du tout.
 pub(super) fn stage_segments(stage: &str, counts: &WatchlistSummary) -> Vec<Segment> {
+    let useful = stage != "all"
+        || STAGES
+            .iter()
+            .any(|(key, _)| *key != "all" && splits(key, stage, counts));
     STAGES
         .into_iter()
-        .filter(|(key, _)| *key == "all" || *key == stage || count_for(key, counts) > 0)
+        .filter(|(key, _)| useful && (*key == "all" || splits(key, stage, counts)))
         .map(|(key, label)| Segment {
             key,
             label: i18n::tr(label),
@@ -142,4 +153,33 @@ pub(super) fn segmented(name: &'static str, segments: Vec<Segment>, selected: &s
         .rounded(theme::RADIUS_PILL)
         .bg(p.fill_subtle)
         .children(options)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tabs(stage: &str, (new, in_progress, watched): (usize, usize, usize)) -> Vec<&'static str> {
+        let counts = WatchlistSummary {
+            total: new + in_progress + watched,
+            new,
+            in_progress,
+            watched,
+        };
+        stage_segments(stage, &counts).iter().map(|tab| tab.key).collect()
+    }
+
+    #[test]
+    fn a_tab_that_shows_the_whole_list_is_not_offered() {
+        // Le 24/12 : rien de commencé, « À découvrir » montrait la même chose que « Tout ».
+        assert!(tabs("all", (12, 0, 0)).is_empty());
+        assert_eq!(tabs("all", (12, 3, 0)), ["all", "new", "inProgress"]);
+        assert_eq!(tabs("all", (0, 3, 1)), ["all", "inProgress", "watched"]);
+    }
+
+    #[test]
+    fn the_chosen_tab_never_leaves_under_the_hand() {
+        assert_eq!(tabs("inProgress", (12, 0, 0)), ["all", "inProgress"]);
+        assert_eq!(tabs("new", (12, 0, 0)), ["all", "new"]);
+    }
 }

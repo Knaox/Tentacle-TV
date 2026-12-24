@@ -30,6 +30,10 @@ impl TitleCard {
         }
         self.sync_reveal();
         self.sync_open(cx);
+        // Quittée sans s'être ouverte (une vignette, un mur) : sa bande-annonce n'est plus demandée.
+        if !hovered && !self.is_open() {
+            self.forget_trailer();
+        }
         if hovered && !self.hand_back(OutsideAct::Aimed, cx) && engine::is_installed(cx) {
             self.ask_series_play(cx);
             self.ask_card_meta(cx);
@@ -44,7 +48,8 @@ impl TitleCard {
                 .read(cx)
                 .preview_settings()
                 .is_none_or(|settings| settings.enabled);
-            let has_preview = self.aims_at().is_some() && !leaving && enabled;
+            // Une carte tranquille ne prépare rien : sa bande-annonce est un geste (`still`).
+            let has_preview = self.aims_at().is_some() && !leaving && enabled && !self.still();
             if self.preview.is_none() && hovered && has_preview {
                 self.preview = Some(PreviewDrive::new(cx));
             }

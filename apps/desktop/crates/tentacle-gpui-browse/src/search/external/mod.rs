@@ -44,6 +44,8 @@ pub struct ExternalResults {
     kind: Option<ExternalKind>,
     limit: Option<usize>,
     width: f32,
+    /// Ses cartes s'ouvrent d'elles-mêmes : une filmographie, pas une page qu'on parcourt.
+    unrolls: bool,
     task: Option<Task<()>>,
     /// Où en est chaque titre, ses marques, sa note : la mémoire de toutes les pages (`titles::store`).
     _store: Option<Subscription>,
@@ -73,6 +75,7 @@ impl ExternalResults {
             kind: None,
             limit: None,
             width: 0.0,
+            unrolls: false,
             task: None,
             _store: None,
         }
@@ -161,6 +164,7 @@ impl ExternalResults {
         cx: &mut Context<Self>,
     ) {
         self.query = person.name.clone();
+        self.unrolls = true;
         let client = engine::client(cx);
         let lang = i18n::current_lang().code();
         let ask_for = tentacle_client::ExternalFilmographyAsk {

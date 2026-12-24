@@ -8,6 +8,7 @@ use tentacle_client::{
 use tentacle_gpui_kit::device;
 
 use crate::ask::PAGE_IMAGES;
+use crate::library::sort::wire;
 
 /// La préférence grille / liste de Ma liste — clé de l'ancien web (`useWatchlistView.ts`), qui ne
 /// se renomme pas : c'est un réglage de l'appareil.
@@ -57,7 +58,7 @@ impl ListQuery {
 pub(super) async fn load(client: Client, list: UserList, query: ListQuery) -> Result<UserListPage, Refused> {
     let intent = CardsIntentRemote::UserListPage {
         list,
-        state: Box::new(query.state),
+        state: Box::new(wire(&query.state)),
         kind: query.kind.to_owned(),
         stage: Some(query.stage.to_owned()),
         group: Some(query.group),

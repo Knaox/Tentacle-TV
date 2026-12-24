@@ -69,8 +69,12 @@ pub(super) fn install_slots(bar: &Entity<BrowseBar>, list: UserList, cx: &mut Co
         }
         let stages = page.found.get().map(|found| found.stages).unwrap_or_default();
         let stage = page.query.stage;
+        let tabs = stage_segments(stage, &stages);
+        if tabs.is_empty() {
+            return div().into_any_element();
+        }
         let on_stage = pick(&weak, |page, key, cx| page.set_query(|query| query.stage = key, cx));
-        segmented("watchlist.stage", stage_segments(stage, &stages), stage, on_stage).into_any_element()
+        segmented("watchlist.stage", tabs, stage, on_stage).into_any_element()
     });
     let drawer: Slot = Rc::new(move |_, cx| {
         let Some(page) = for_drawer.upgrade() else {

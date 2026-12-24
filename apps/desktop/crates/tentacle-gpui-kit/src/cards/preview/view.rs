@@ -50,7 +50,12 @@ impl TitleCard {
         let page = f32::from(self.page_area.size.width);
         let (wide, tall) = geometry::floating_size(page, (width, width * 1.5), self.grid_gap);
         // Levée comme sa carte, elle descend jusqu'au pied de l'affiche : rien n'en dépasse, ni des voisines.
-        (wide, tall + LIFT)
+        (wide, tall + self.rise())
+    }
+
+    /// De combien une affiche se lève sous sa bande-annonce ; une carte tranquille, de rien.
+    fn rise(&self) -> f32 {
+        if self.still() { 0.0 } else { LIFT }
     }
 
     /// « Ouvrir la carte » coupé, l'aperçu flotte sur sa rangée : la place qu'il lui demande de chaque côté de
@@ -169,7 +174,7 @@ impl TitleCard {
         let surface = TitleCard::mini_pointer(surface, cx)
             .absolute()
             .left(px(-x))
-            .top(px(-y - LIFT))
+            .top(px(-y - self.rise()))
             .w(px(width))
             .h(px(height))
             .when(self.leads_somewhere(), |surface| surface.cursor_pointer())

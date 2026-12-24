@@ -33,6 +33,7 @@ pub mod opening;
 mod origin;
 pub mod outside;
 mod overlay_set;
+pub mod parting;
 mod pointer;
 mod prefetch;
 pub mod preview;
@@ -40,11 +41,14 @@ mod series;
 pub mod shared;
 pub mod sizes;
 pub mod stars;
+mod still;
 pub mod tip;
 pub mod tray;
 mod tray_button;
 pub mod tween;
 mod view;
+#[cfg(test)]
+mod view_tests;
 
 pub use caption::{card_title, runtime, spaced};
 pub use card::{CardCaption, CardDismissed, CardShape, TitleCard, Watcher};

@@ -15,7 +15,9 @@ pub use tentacle_core::discovery::reco_filters::{RecoFilters, RecoPlatform};
 // ── apercus : le flux de l'aperçu au survol d'une carte, les réglages d'appareil qui le règlent.
 pub use tentacle_core::discovery::reco_dismiss::RecoFeedbackAction;
 pub use tentacle_core::discovery::reco_reason::ReasonText;
+// ── cartes : Ma liste triée par recommandation.
 pub use tentacle_core::discovery::reco_spotlight::{RecoSpotlight, RecoSpotlightItem};
+pub use tentacle_core::discovery::reco_titles::{RecoTitleMatch, RecoTitles};
 // ── parcourir : la page de la visite de « Pour vous » (règles pures, appelées telles quelles).
 pub use tentacle_core::discovery::reco_view::{RecoBanner, RecoCard, RecoPageView, RecoRowView, RowTitle};
 pub use tentacle_core::discovery::reco_visit;

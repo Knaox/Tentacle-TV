@@ -90,6 +90,7 @@ impl ListPage {
         let views = shown.map(|(index, (card, facts))| {
             let row = Row {
                 share: ((minutes(&card) / longest) as f32).clamp(0.03, 1.0),
+                matched: self.match_of(&card),
                 selecting: self.selecting,
                 selected: self.selected.contains(&card.list_target_id),
                 page: cx.entity().downgrade(),
@@ -113,6 +114,8 @@ struct Row {
     facts: WatchlistRowFacts,
     /// La longueur de son ruban, contre le plus long de la liste.
     share: f32,
+    /// Combien il correspond aux goûts du compte, quand la liste est rangée ainsi.
+    matched: Option<f64>,
     selecting: bool,
     selected: bool,
     page: WeakEntity<ListPage>,
@@ -172,6 +175,10 @@ impl Row {
                     .line_height(px(20.0))
                     .text_color(p.text_tertiary)
                     .whitespace_nowrap()
+                    .children(self.matched.map(|percent| {
+                        let words = super::matches::words(percent);
+                        div().text_color(p.accent).font_weight(WEIGHT_BOLD).child(words)
+                    }))
                     .child(meta_line(card))
                     .children(note),
             );

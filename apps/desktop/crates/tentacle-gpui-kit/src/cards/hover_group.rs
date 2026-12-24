@@ -37,7 +37,8 @@ impl TitleCard {
         };
         let mut group = Vec::new();
         let playing = self.playing(cx);
-        if overlay.rate {
+        // Une carte tranquille reste une affiche : une seule ligne de gestes, la note vit sur sa fiche.
+        if overlay.rate && !self.still() {
             let stars = match rating_identity(&self.model) {
                 Some(identity) => {
                     let value = self.shared.read(cx).rating_of(&identity);
@@ -65,15 +66,19 @@ impl TitleCard {
             device: self.shared.read(cx).device_state(&self.model.item.id),
         };
         let entity = cx.entity();
+        let trailer = self.offers_trailer(cx);
         let tray = action_tray(
             &id,
             s,
             about,
             overlay,
             |action| match action {
+                // Cinq ronds au plus : la bande-annonce prend la place du hors ligne, que la fiche garde.
+                TrayAction::Offline if trailer && !corner => None,
                 TrayAction::Play | TrayAction::Toggle(_) | TrayAction::Offline => Some(Self::click(&entity, action)),
                 // « Plus d'infos » d'une vignette ouvre la fiche ; sur une affiche, le clic de la carte le fait.
                 TrayAction::Details if details => Some(Self::click(&entity, action)),
+                TrayAction::Trailer if trailer => Some(Self::click(&entity, action)),
                 _ => None,
             },
             window,

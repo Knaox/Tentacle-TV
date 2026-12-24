@@ -48,8 +48,12 @@ pub const TRAILER_PREVIEW_WARM: Feature = Feature::new(
     &[Supply::TentacleWith("trailers.previewWarm")],
 );
 
+/// Noter une liste donnée (Ma liste) sur l'échelle de « Pour vous » : le serveur seul (`reco_titles`).
+pub const TITLE_MATCHES: Feature = Feature::new("discovery.titleMatches", &[Supply::TentacleWith("reco.titles")]);
+
 pub const FEATURES: &[Feature] = &[
     FOR_YOU,
+    TITLE_MATCHES,
     LIBRARY_ADDITIONS,
     REFINE,
     TRAILER_CATALOG,
