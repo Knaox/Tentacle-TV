@@ -133,4 +133,22 @@ export default {
   tvLoginJellyfinDown: "Le serveur ne parvient pas à joindre Jellyfin. Réessayez dans un instant.",
   tvLoginServerError: "Le serveur a répondu par une erreur ({{status}}). Réessayez dans un instant.",
   tvLoginFailed: "La connexion a échoué. Réessayez dans un instant.",
+
+  // La connexion rapide : celle d'un serveur Tentacle, et celle de Jellyfin en direct (moteur, `pair_entry`).
+  quick: {
+    already: "Ce code est déjà approuvé : l'appareil se connecte.",
+    approved: "C'est fait : l'appareil se connecte à votre compte.",
+    badCode: "Le code compte six chiffres.",
+    busy: "Connexion…",
+    codeLabel: "Code de connexion rapide",
+    expireNote: "Un code vit dix minutes. S'il a expiré, demandez-en un nouveau sur l'appareil.",
+    failed: "La connexion n'a pas abouti. Réessayez.",
+    hint: "Sur l'appareil à connecter, choisissez « Connexion rapide », puis saisissez ici le code à six chiffres qu'il affiche.",
+    lead: "Connectez n'importe quel appareil à votre compte : une TV, un téléphone, un autre ordinateur, toute application Jellyfin.",
+    name: "Connexion rapide",
+    nameJellyfin: "Quick Connect de Jellyfin",
+    off: "La connexion rapide n'est pas activée sur ce serveur. Demandez à son administrateur de l'activer.",
+    submit: "Connecter l'appareil",
+    unknown: "Code de connexion rapide inconnu. Un code vit dix minutes : demandez-en un nouveau sur l'appareil.",
+  },
 } as const;

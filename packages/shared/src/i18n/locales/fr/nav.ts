@@ -6,6 +6,9 @@ export default {
   downloads: "Téléchargements",
   help: "Aide",
   pairDevice: "Jumeler la TV",
+  // La connexion rapide : celle d'un serveur Tentacle, et celle de Jellyfin en direct (moteur, `pair_entry`).
+  quickConnect: "Connexion rapide",
+  quickConnectJellyfin: "Quick Connect de Jellyfin",
   preferences: "Paramètres du compte",
   about: "À propos",
   admin: "Administration",

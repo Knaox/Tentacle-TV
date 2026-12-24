@@ -6,6 +6,9 @@ export default {
   downloads: "Downloads",
   help: "Help",
   pairDevice: "Pair TV",
+  // Quick Connect: a Tentacle server's, and Jellyfin's own when connected directly (engine, `pair_entry`).
+  quickConnect: "Quick Connect",
+  quickConnectJellyfin: "Jellyfin Quick Connect",
   preferences: "Account settings",
   about: "About",
   admin: "Administration",
