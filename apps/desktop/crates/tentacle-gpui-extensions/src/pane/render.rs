@@ -5,6 +5,7 @@ use gpui::{AnyElement, Context, Div, IntoElement, Render, Window, div, prelude::
 use tentacle_client::{ViewDocument, ViewNode};
 use tentacle_gpui_kit::cards::markers::ON_MEDIA_PILL;
 use tentacle_gpui_kit::components::{Button, ButtonVariant, modal, round_back, skeleton};
+use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
 use tentacle_gpui_kit::theme::{self, Scope};
 use tentacle_gpui_kit::{Icon, bench, comeback, icon, page, t};
 
@@ -170,6 +171,13 @@ impl Pane {
             }
         };
         page::scene_height(self.ui.scene_height.max(px(1.0)), cx);
+        // La scène se fond dans l'aplat ; sans elle, la page garde ses lumières.
+        let backdrop = if self.ui.scene_height > px(0.0) {
+            Backdrop::Plain
+        } else {
+            Backdrop::Ours
+        };
+        ambient::set_backdrop(backdrop, cx);
         let body = self.nodes(&doc.body, "n", from, window, cx);
         let width = doc.width.map(|_| self.content_width(doc, window));
         root.child(opening).child(

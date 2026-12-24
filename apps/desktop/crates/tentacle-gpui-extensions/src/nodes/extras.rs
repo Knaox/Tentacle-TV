@@ -107,7 +107,7 @@ impl Pane {
             block = block.child(
                 div()
                     .mt(px(10.0))
-                    .max_w(px(560.0))
+                    .max_w(px(640.0))
                     .text_size(px(16.0))
                     .line_height(px(24.0))
                     .text_color(p.text_secondary)
