@@ -2,11 +2,14 @@
 //! son genre, et son RUBAN, long comme le film dure ; à droite sa durée (ou ce qu'il en reste), Lire et Retirer,
 //! toujours visibles. Toute la ligne ouvre la fiche ; visée, elle habille la page de ses couleurs.
 //! Les faits (étape, part vue, reste) viennent du moteur (`UserListPage::rows`). La liste est fenêtrée.
-use gpui::{AnyElement, ClickEvent, Context, Div, SharedString, Window, div, prelude::*, px, relative};
+use gpui::{
+    AnyElement, App, ClickEvent, Context, Div, SharedString, WeakEntity, Window, div, prelude::*, px, relative,
+};
 use tentacle_client::{CardModel, RemainingInfo, WatchStage, WatchlistRowFacts};
 use tentacle_gpui_kit::cards::{card_title, markers};
 use tentacle_gpui_kit::components::{ButtonVariant, IconButton, TitleSize, title};
 use tentacle_gpui_kit::images::{ImageBox, Placeholder, image_id};
+use tentacle_gpui_kit::near::{Reach, near};
 use tentacle_gpui_kit::ribbon::{Ribbon, RibbonLook, RibbonSource};
 use tentacle_gpui_kit::theme::{self, WEIGHT_BOLD};
 use tentacle_gpui_kit::{Icon, arrival, bench, comeback, i18n, route, t};
@@ -72,43 +75,57 @@ fn state_line(card: &CardModel, facts: &WatchlistRowFacts) -> String {
 }
 
 impl ListPage {
-    /// Les lignes que l'écran montre, dans une boîte haute comme la liste entière.
+    /// Les lignes, dans une boîte haute comme la liste entière ; celles qui approchent de l'écran se construisent.
     pub(super) fn list_rows(
         &self,
-        rows: &[(CardModel, WatchlistRowFacts)],
+        rows: Vec<(CardModel, WatchlistRowFacts)>,
         top: f32,
-        window: &mut Window,
+        window: &Window,
         cx: &mut Context<Self>,
     ) -> Div {
         let longest = rows.iter().map(|(card, _)| minutes(card)).fold(1.0, f64::max);
-        let visible = grid::visible_rows(rows.len(), top, f32::from(window.viewport_size().height), STRIDE);
-        let first = visible.start;
-        let views: Vec<Div> = (rows[visible].iter().enumerate())
-            .map(|(index, (card, facts))| {
-                let view = self.list_row(card, facts, (minutes(card) / longest) as f32, window, cx);
-                let place = div().absolute().left(px(-BLEED)).right(px(-BLEED));
-                place.top(px((first + index) as f32 * STRIDE)).child(view)
-            })
-            .collect();
-        div()
-            .relative()
-            .w_full()
-            .h(px(rows.len() as f32 * STRIDE))
-            .children(views)
+        let placed = grid::placed_rows(rows.len(), top, f32::from(window.viewport_size().height), STRIDE);
+        let (first, total) = (placed.start, rows.len());
+        let shown = rows.into_iter().skip(first).take(placed.len()).enumerate();
+        let views = shown.map(|(index, (card, facts))| {
+            let row = Row {
+                share: ((minutes(&card) / longest) as f32).clamp(0.03, 1.0),
+                selecting: self.selecting,
+                selected: self.selected.contains(&card.list_target_id),
+                page: cx.entity().downgrade(),
+                card,
+                facts,
+            };
+            let line = near(px(STRIDE), move |reach, window, cx| {
+                (reach == Reach::Close).then(|| row.view(window, cx))
+            });
+            let place = div().absolute().left(px(-BLEED)).right(px(-BLEED));
+            place.top(px((first + index) as f32 * STRIDE)).child(line)
+        });
+        let views: Vec<Div> = views.collect();
+        div().relative().w_full().h(px(total as f32 * STRIDE)).children(views)
     }
+}
 
-    fn list_row(
-        &self,
-        card: &CardModel,
-        facts: &WatchlistRowFacts,
-        share: f32,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
+/// Une ligne et ce qu'elle sait de la page.
+struct Row {
+    card: CardModel,
+    facts: WatchlistRowFacts,
+    /// La longueur de son ruban, contre le plus long de la liste.
+    share: f32,
+    selecting: bool,
+    selected: bool,
+    page: WeakEntity<ListPage>,
+}
+
+impl Row {
+    fn view(self, window: &mut Window, cx: &mut App) -> AnyElement {
+        let (card, facts) = (&self.card, &self.facts);
         let p = theme::palette();
         let id = card.item.id.clone();
         let name = SharedString::from(format!("watchlist.row.{id}"));
         let (open, over) = (card.clone(), card.poster_url.clone());
+        let (hovering, clicked, selecting) = (self.page.clone(), self.page.clone(), self.selecting);
         let points = px((f32::from(window.viewport_size().width) * 0.03).clamp(28.0, 42.0));
         let source = RibbonSource::new(&id, card.banner_url.as_deref().or(card.poster_url.as_deref()));
         let ribbon = Ribbon::new(source).look(RibbonLook::Thick);
@@ -162,7 +179,7 @@ impl ListPage {
             .flex_1()
             .min_w_0()
             .child(heading)
-            .child(div().mt(px(9.0)).w(relative(share.clamp(0.03, 1.0))).child(ribbon));
+            .child(div().mt(px(9.0)).w(relative(self.share)).child(ribbon));
         div()
             .id(name.clone())
             .relative()
@@ -175,22 +192,21 @@ impl ListPage {
             .rounded(px(16.0))
             .hover(move |style| style.bg(p.fill_subtle))
             .cursor_pointer()
-            .on_hover(cx.listener(move |page, hovered: &bool, _, cx| {
-                page.over(over.clone().filter(|_| *hovered), cx);
-            }))
-            .on_click(cx.listener(move |page, _, _, cx| {
+            .on_hover(move |hovered, _, cx| {
+                let _ = hovering.update(cx, |page, cx| page.over(over.clone().filter(|_| *hovered), cx));
+            })
+            .on_click(move |_, _, cx| {
                 // Sous les cases, le clic coche ; sinon il ouvre la fiche.
-                if page.selecting {
-                    page.toggle_selected(open.list_target_id.clone(), cx);
+                if selecting {
+                    let target = open.list_target_id.clone();
+                    let _ = clicked.update(cx, |page, cx| page.toggle_selected(target, cx));
                     return;
                 }
                 arrival::hand_over(cx, &open.item.id, open.clone());
                 route::navigate(format!("/media/{}{}", open.item.id, open.detail_query).as_str(), cx);
-            }))
+            })
             .when(self.selecting, |row| {
-                row.child(super::selection::check_mark(
-                    self.selected.contains(&card.list_target_id),
-                ))
+                row.child(super::selection::check_mark(self.selected))
             })
             .child(poster)
             .child(middle)
@@ -204,12 +220,13 @@ impl ListPage {
                     .text_color(p.text_primary)
                     .child(state_line(card, facts)),
             )
-            .when(!self.selecting, |row| row.child(self.row_gestures(card, facts, cx)))
+            .when(!self.selecting, |row| row.child(self.gestures()))
             .into_any_element()
     }
 
     /// Lire (ou Reprendre) et Retirer (le signet plein) : leur clic n'ouvre pas la fiche.
-    fn row_gestures(&self, card: &CardModel, facts: &WatchlistRowFacts, cx: &mut Context<Self>) -> Div {
+    fn gestures(&self) -> Div {
+        let (card, facts, page) = (&self.card, &self.facts, self.page.clone());
         let id = &card.item.id;
         let resume = facts.stage == WatchStage::InProgress;
         let (play, remove) = (card.clone(), card.clone());
@@ -234,10 +251,10 @@ impl ListPage {
                 )
                 .variant(ButtonVariant::Ghost)
                 .title(t!("mue:library.leaveList"))
-                .on_click(cx.listener(move |page, _: &ClickEvent, _, cx| {
+                .on_click(move |_: &ClickEvent, _, cx| {
                     cx.stop_propagation();
-                    page.remove(&remove, cx);
-                })),
+                    let _ = page.update(cx, |page, cx| page.remove(&remove, cx));
+                }),
             )
     }
 }

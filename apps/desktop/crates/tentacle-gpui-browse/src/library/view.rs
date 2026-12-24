@@ -1,33 +1,15 @@
 //! LE RENDU d'une bibliothèque : la tête, la scène (la série en cours, le titre tiré au hasard), la barre, le
 //! spectre, la grille — celles de ses rangées que l'écran montre.
-use gpui::{
-    AnyElement, ClickEvent, Context, Div, Entity, IntoElement, Render, SharedString, Window, canvas, div, prelude::*,
-    px,
-};
-use tentacle_gpui_kit::cards::TitleCard;
+use std::rc::Rc;
+
+use gpui::{AnyElement, ClickEvent, Context, Div, IntoElement, Render, Window, canvas, div, prelude::*, px};
 use tentacle_gpui_kit::components::{self, Button};
 use tentacle_gpui_kit::engine::{Loadable, Resource};
 use tentacle_gpui_kit::theme::{self, film};
-use tentacle_gpui_kit::{Icon, comeback, i18n, page, t};
+use tentacle_gpui_kit::{Icon, carry, comeback, i18n, page, t};
 
 use super::heading::{content, content_width, library_heading};
 use super::{LibraryPage, deletion_host, grid, prepare, series, stage};
-use crate::frame::page_frame;
-
-/// Une affiche dans sa case : la page suit le pointeur (`tint.rs`).
-fn cell(card: &Entity<TitleCard>, cx: &mut Context<LibraryPage>) -> AnyElement {
-    let (key, poster) = {
-        let model = card.read(cx).model();
-        (model.key.clone(), model.poster_url.clone())
-    };
-    div()
-        .id(SharedString::from(format!("library.cell.{key}")))
-        .on_hover(cx.listener(move |page, hovered: &bool, _, cx| {
-            page.over(poster.clone().filter(|_| *hovered), cx);
-        }))
-        .child(card.clone())
-        .into_any_element()
-}
 
 impl LibraryPage {
     /// La bibliothèque est de séries : on demande où l'on en est, une fois.
@@ -69,7 +51,14 @@ impl LibraryPage {
         let stride = grid::row_stride(card_width);
         let rows = grid::row_count(self.shelf.shown.len(), columns);
         let top = f32::from(page::scroll_top(cx)) - self.grid_top.get();
-        let visible = grid::visible_rows(rows, top, f32::from(window.viewport_size().height), stride);
+        let visible = {
+            let view = f32::from(window.viewport_size().height);
+            if self.deletion.active {
+                grid::visible_rows(rows, top, view, stride)
+            } else {
+                grid::placed_rows(rows, top, view, stride)
+            }
+        };
         // La fin approche (deux rangées) : la page suivante part.
         if self.next.is_some() && visible.end + 2 >= rows && matches!(self.first, Loadable::Ready(())) {
             self.load_more(cx);
@@ -90,8 +79,11 @@ impl LibraryPage {
                     .into_any_element()
             }
             Loadable::Ready(()) => {
-                let shown = self.shelf.shown.clone();
-                grid::grid_of(&shown, columns, stride, visible, |card| cell(card, cx)).into_any_element()
+                let page = cx.entity().downgrade();
+                let over: grid::Over = Rc::new(move |poster, cx| {
+                    let _ = page.update(cx, |page, cx| page.over(poster, cx));
+                });
+                grid::poster_grid(&self.shelf.shown, columns, stride, visible, &over).into_any_element()
             }
         }
     }
@@ -129,12 +121,23 @@ pub(crate) fn skeletons(columns: usize, card_width: f32) -> Div {
 }
 
 impl Render for LibraryPage {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let selection_bar = self.deletion.active.then(|| crate::deletion::selection_bar(self, cx));
+        div()
+            .relative()
+            .size_full()
+            .child(self.pane.element())
+            .children(selection_bar)
+    }
+}
+
+impl LibraryPage {
+    /// Ce qui défile, porté d'un bloc (`carry::pane`).
+    pub(super) fn content(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         // Une bibliothèque absente de la liste n'a pas de page (`Library.tsx`) : la musique, les
         // listes de lecture et les collections n'y sont jamais (D-15), une supprimée non plus.
         if self.libraries.get().is_some() && self.library().is_none() {
-            let body = crate::not_found::not_found_body(window, cx);
-            return page_frame("library-scroll", &self.scroll, body);
+            return crate::not_found::not_found_body(window, cx);
         }
         self.ask_series(cx);
         let name = self.library().map(|entry| entry.view.name.clone()).unwrap_or_default();
@@ -180,15 +183,16 @@ impl Render for LibraryPage {
             .on_hover(cx.listener(|page, hovered: &bool, _, cx| page.hold(*hovered, cx)))
             .child(measure)
             .child(body);
-        let content = content()
+        content()
+            // Sous les cases, les rangées se montent d'après le défilement.
+            .children(selecting.then(carry::pin))
             .pb(px(if selecting { 112.0 } else { 80.0 }))
             .child(head)
             .children(scene.map(|scene| div().mt(px(stage::FOOT)).child(scene)))
             .child(div().mt(px(28.0)).child(self.bar.clone()))
             .child(self.spectrum.clone())
             .child(posters)
-            .children(beyond);
-        let selection_bar = selecting.then(|| crate::deletion::selection_bar(self, cx));
-        page_frame("library-scroll", &self.scroll, content.into_any_element()).children(selection_bar)
+            .children(beyond)
+            .into_any_element()
     }
 }

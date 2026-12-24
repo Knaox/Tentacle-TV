@@ -3,7 +3,7 @@ use gpui::{ClickEvent, Context, Div, MouseButton, SharedString, div, prelude::*,
 use tentacle_client::LibraryBrowseGesture;
 use tentacle_gpui_kit::components::{ThemedInput, focus_on_press, menu};
 
-use super::anchor::{Mark, anchored_menu, check_row};
+use super::anchor::{anchored_menu, check_row};
 use tentacle_gpui_kit::i18n;
 use tentacle_gpui_kit::theme;
 
@@ -80,7 +80,6 @@ impl BrowseBar {
             list = list.child(check_row(
                 SharedString::from(format!("library.genre.{id}")),
                 genre.name.clone(),
-                Mark::Box,
                 picked.contains(&id),
                 cx.listener(move |bar, _: &ClickEvent, _, cx| {
                     bar.apply(vec![LibraryBrowseGesture::ToggleGenre { id: id.clone() }], cx);
@@ -133,7 +132,6 @@ impl BrowseBar {
             list = list.child(check_row(
                 SharedString::from(format!("library.platform.{id}")),
                 platform.name.clone(),
-                Mark::Box,
                 picked.contains(&id),
                 cx.listener(move |bar, _: &ClickEvent, _, cx| {
                     bar.apply(vec![LibraryBrowseGesture::TogglePlatform { id }], cx);

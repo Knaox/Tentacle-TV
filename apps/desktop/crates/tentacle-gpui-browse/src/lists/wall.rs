@@ -2,9 +2,10 @@
 //! comme sur un mur. Au-delà de douze, ou regroupés, la grille ordinaire.
 use gpui::{AnyElement, Context, Div, Entity, SharedString, div, prelude::*, px};
 use tentacle_gpui_kit::cards::TitleCard;
+use tentacle_gpui_kit::near::Reach;
 
 use super::ListPage;
-use crate::library::grid::GAP;
+use crate::library::grid::{self, GAP};
 
 /// Plus de titres que cela : la grille.
 const MOST: usize = 12;
@@ -33,12 +34,13 @@ fn columns(count: usize, width: f32) -> (usize, f32) {
 impl ListPage {
     pub(super) fn wall(&self, cards: &[Entity<TitleCard>], width: f32, cx: &mut Context<Self>) -> Div {
         let (columns, card_width) = columns(cards.len(), width);
+        let over = Self::watcher(cx);
         // Par COLONNE : chacune garde son décalage jusqu'en bas.
         let stacks = (0..columns).map(|column| {
             let stack: Vec<AnyElement> = (cards.iter().skip(column).step_by(columns))
                 .map(|card| {
                     card.update(cx, |card, cx| card.set_width(px(card_width), cx));
-                    self.cell(card, cx)
+                    grid::cell(card, Reach::Close, &over, cx)
                 })
                 .collect();
             div()

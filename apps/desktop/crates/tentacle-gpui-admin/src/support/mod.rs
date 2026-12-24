@@ -97,7 +97,7 @@ impl SupportPage {
                     detail::open(id, false, window, cx);
                 } else {
                     // Rien n'est perdu : ce qu'on a écrit reste là.
-                    toast::show(cx, t!("watchTogether:errorGeneric"));
+                    toast::failed(cx, t!("watchTogether:errorGeneric"));
                 }
                 cx.notify();
             });

@@ -67,7 +67,7 @@ pub fn create(name: String, cx: &mut App) {
                     engine::invalidate(cx, &engine::QueryKey::new("octave.playlists", &()));
                     route::navigate(paths::playlist(&id), cx);
                 }
-                None => components::toast::show(cx, t!("music:refusal.failed")),
+                None => components::toast::failed(cx, t!("music:refusal.failed")),
             }
         });
     })

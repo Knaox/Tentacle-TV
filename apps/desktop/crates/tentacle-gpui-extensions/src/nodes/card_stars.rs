@@ -67,7 +67,7 @@ impl Pane {
                 }
                 Err(_) => {
                     SCORES.with_borrow_mut(|scores| scores.remove(&title));
-                    toast::show(cx, t!("extensionViews:callFailed"));
+                    toast::failed(cx, t!("extensionViews:callFailed"));
                     cx.notify();
                 }
             });

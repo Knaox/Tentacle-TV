@@ -92,7 +92,7 @@ pub fn remove_tracks(playlist: String, name: String, keys: Vec<String>, cx: &mut
             refresh(&playlist, cx);
             let gone: Vec<&Value> = removed.iter().chain(&waits).collect();
             if gone.is_empty() {
-                components::toast::show(cx, t!("music:refusal.failed"));
+                components::toast::failed(cx, t!("music:refusal.failed"));
                 return;
             }
             let said = match gone.as_slice() {

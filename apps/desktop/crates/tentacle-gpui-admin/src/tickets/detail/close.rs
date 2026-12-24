@@ -164,7 +164,7 @@ fn confirm_delete(id: String, cx: &mut App) {
                 if ok {
                     sheet::close(cx);
                 } else {
-                    tentacle_gpui_kit::components::toast::show(cx, t!("tickets:deleteFailed"));
+                    tentacle_gpui_kit::components::toast::failed(cx, t!("tickets:deleteFailed"));
                 }
                 super::super::live::changed(cx);
             });

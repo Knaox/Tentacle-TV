@@ -27,6 +27,8 @@ pub struct PreviewPlayer {
     tx: UnboundedSender<(u64, MpvEvent)>,
     ready: UnboundedSender<()>,
     pub(super) core: Option<MpvCore>,
+    /// Le cœur en train de naître, hors du fil de l'interface (`warm`).
+    warming: Option<gpui::Task<()>>,
     pub(super) frames: Option<FrameSource>,
     pub(super) generation: u64,
     pub(super) owner: Option<Owner>,
@@ -70,6 +72,7 @@ impl PreviewPlayer {
             tx,
             ready,
             core: None,
+            warming: None,
             frames: None,
             generation: 0,
             owner: None,
@@ -87,10 +90,15 @@ impl PreviewPlayer {
         if self.core.is_some() {
             return true;
         }
+        self.warming = None;
         self.generation += 1;
         let Ok(core) = MpvCore::create(&preview_options(), OBSERVED, self.generation, self.tx.clone()) else {
             return false;
         };
+        self.adopt(core)
+    }
+
+    fn adopt(&mut self, core: MpvCore) -> bool {
         // Le contexte de rendu naît AVANT la sortie vidéo (créée au premier fichier).
         let Some(frames) = FrameSource::start(&core, self.ready.clone()) else {
             return false;
@@ -102,10 +110,34 @@ impl PreviewPlayer {
     }
 
     /// Préchauffe : le cœur naît (rien ne joue). À appeler dès le survol d'une carte, avant le délai.
+    ///
+    /// Hors du fil de l'interface : au premier survol de la séance, charger libmpv et ce dont elle dépend y prenait
+    /// 36 à 47 ms, cinq images perdues ; ensuite, 5 à 7 ms à chaque cœur neuf. Une carte qui n'attend pas
+    /// (`request`) en crée un tout de suite, comme avant.
     pub fn warm(&mut self, cx: &mut Context<Self>) {
-        if self.ensure_core() && self.owner.is_none() {
-            self.arm_idle(cx);
+        if self.core.is_some() {
+            if self.owner.is_none() {
+                self.arm_idle(cx);
+            }
+            return;
         }
+        if self.warming.is_some() {
+            return;
+        }
+        self.generation += 1;
+        let (generation, tx) = (self.generation, self.tx.clone());
+        let born = cx
+            .background_executor()
+            .spawn(async move { MpvCore::create(&preview_options(), OBSERVED, generation, tx) });
+        self.warming = Some(cx.spawn(async move |player, cx| {
+            let Ok(core) = born.await else { return };
+            let _ = player.update(cx, |player, cx| {
+                player.warming = None;
+                if player.core.is_none() && player.adopt(core) && player.owner.is_none() {
+                    player.arm_idle(cx);
+                }
+            });
+        }));
     }
 
     /// Une carte ouvre sa source : elle devient propriétaire, la précédente est préemptée.

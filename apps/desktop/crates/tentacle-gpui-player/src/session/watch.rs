@@ -113,7 +113,7 @@ impl WatchSession {
                 }
                 let known = loaded.is_ok();
                 session.join_paused = group.is_some_and(|group| group.paused);
-                session.watch = Some(loaded);
+                session.watch = Some(loaded.map(super::evening::follow));
                 cx.notify();
                 if known {
                     session.reopen(start, cx);

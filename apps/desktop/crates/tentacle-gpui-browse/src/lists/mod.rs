@@ -21,9 +21,10 @@ use std::collections::HashSet;
 use std::rc::Rc;
 use std::time::Duration;
 
-use gpui::{Context, Entity, ScrollHandle, Subscription, Window, prelude::*};
+use gpui::{Context, Entity, Subscription, Window, prelude::*};
 use tentacle_client::{Event, LibraryEvent, UserList, UserListPage};
 use tentacle_gpui_kit::cards::{CardShape, TitleCard};
+use tentacle_gpui_kit::carry::pane::Pane;
 use tentacle_gpui_kit::engine::{self, Resource};
 use tentacle_gpui_kit::rail::Rail;
 use tentacle_gpui_kit::{i18n, page, route, session};
@@ -61,7 +62,7 @@ pub struct ListPage {
     resume_models: Vec<tentacle_client::CardModel>,
     /// La barre de la bibliothèque (recherche, tri, filtres) : elle fait avancer `query.state`.
     bar: Entity<BrowseBar>,
-    scroll: ScrollHandle,
+    pane: Pane,
     /// Où commencent les titres dans la page (relevé à chaque image).
     body_top: Rc<Cell<f32>>,
     /// La page prend la couleur du titre visé.
@@ -126,7 +127,7 @@ impl ListPage {
                 page.set_query(|query| query.state = state, cx);
             }),
             bar,
-            scroll: page::scroll(cx),
+            pane: Pane::vertical("list-scroll", &page::scroll(cx), Self::content, cx),
             body_top: Rc::new(Cell::new(300.0)),
             tint: Tint::default(),
             // La session ou les fonctions du serveur changent : on relit (« Partager » compris).

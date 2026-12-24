@@ -25,9 +25,10 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
-use gpui::{Context, Entity, ScrollHandle, Subscription, Window, prelude::*};
+use gpui::{Context, Entity, Subscription, Window, prelude::*};
 use tentacle_client::{LibraryBrowseState, LibraryEntry, LibraryFacet};
 use tentacle_gpui_kit::cards::TitleCard;
+use tentacle_gpui_kit::carry::pane::Pane;
 use tentacle_gpui_kit::engine::{Loadable, Resource};
 use tentacle_gpui_kit::theme::film;
 use tentacle_gpui_kit::{comeback, i18n, page, session};
@@ -74,7 +75,7 @@ pub struct LibraryPage {
     loading_more: bool,
     /// Chaque changement d'état en ouvre une nouvelle : une réponse d'avant ne vaut plus.
     generation: u64,
-    scroll: ScrollHandle,
+    pane: Pane,
     /// Où commence la grille dans la page (relevé à chaque image) : les rangées à monter en dépendent.
     grid_top: Rc<Cell<f32>>,
     /// Supprimer des titres : le mode sélection (`deletion`).
@@ -140,7 +141,7 @@ impl LibraryPage {
             total: 0,
             loading_more: false,
             generation: 0,
-            scroll: page::scroll(cx),
+            pane: Pane::vertical("library-scroll", &page::scroll(cx), Self::content, cx),
             grid_top: Rc::new(Cell::new(prepare::above_grid(window))),
             deletion,
             external: cx.new(crate::search::external::ExternalResults::new),

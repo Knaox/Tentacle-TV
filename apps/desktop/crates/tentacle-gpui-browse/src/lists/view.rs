@@ -1,5 +1,7 @@
 //! LE RENDU d'une liste : sa tête, sa barre, ses titres — en lignes, sur le mur, en grille ou regroupés.
-use gpui::{AnyElement, Context, Entity, IntoElement, Render, SharedString, Window, canvas, div, prelude::*, px};
+use std::rc::Rc;
+
+use gpui::{AnyElement, Context, Entity, IntoElement, Render, Window, canvas, div, prelude::*, px};
 use tentacle_client::{CardModel, UserList, UserListPage, WatchlistRowFacts};
 use tentacle_gpui_kit::cards::TitleCard;
 use tentacle_gpui_kit::engine::Loadable;
@@ -7,8 +9,7 @@ use tentacle_gpui_kit::theme::film;
 use tentacle_gpui_kit::{comeback, components, i18n, page};
 
 use super::{ListPage, panel, wall};
-use crate::frame::page_frame;
-use crate::library::grid;
+use crate::library::grid::{self, Over};
 use crate::library::heading::{content, content_width, list_heading};
 use crate::library::skeletons;
 
@@ -27,19 +28,12 @@ impl ListPage {
         self.tint.over(poster, own, cx);
     }
 
-    /// Une affiche dans sa case : la page suit le pointeur.
-    pub(super) fn cell(&self, card: &Entity<TitleCard>, cx: &mut Context<Self>) -> AnyElement {
-        let (key, poster) = {
-            let model = card.read(cx).model();
-            (model.key.clone(), model.poster_url.clone())
-        };
-        div()
-            .id(SharedString::from(format!("list.cell.{key}")))
-            .on_hover(cx.listener(move |page, hovered: &bool, _, cx| {
-                page.over(poster.clone().filter(|_| *hovered), cx);
-            }))
-            .child(card.clone())
-            .into_any_element()
+    /// Ce que les affiches préviennent : la page suit le pointeur.
+    pub(super) fn watcher(cx: &mut Context<Self>) -> Over {
+        let page = cx.entity().downgrade();
+        Rc::new(move |poster, cx| {
+            let _ = page.update(cx, |page, cx| page.over(poster, cx));
+        })
     }
 
     /// Les titres montrés : la liste, moins ce qu'on vient d'en retirer.
@@ -61,7 +55,7 @@ impl ListPage {
                 .zip(found.rows.iter().cloned())
                 .filter(|(card, _)| !self.removed.contains(&card.list_target_id))
                 .collect();
-            return self.list_rows(&rows, top, window, cx).into_any_element();
+            return self.list_rows(rows, top, window, cx).into_any_element();
         }
         let grouped = !found.groups.is_empty();
         if self.list == UserList::Favorites && !grouped && !self.selecting && wall::fits(shown.len()) {
@@ -88,13 +82,25 @@ impl ListPage {
             return self.selectable_grid(&shown, columns, stride, cx).into_any_element();
         }
         let rows = grid::row_count(shown.len(), columns);
-        let visible = grid::visible_rows(rows, top, f32::from(window.viewport_size().height), stride);
-        grid::grid_of(&shown, columns, stride, visible, |card| self.cell(card, cx)).into_any_element()
+        let visible = grid::placed_rows(rows, top, f32::from(window.viewport_size().height), stride);
+        grid::poster_grid(&shown, columns, stride, visible, &Self::watcher(cx)).into_any_element()
     }
 }
 
 impl Render for ListPage {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let selection_bar = self.selecting.then(|| self.selection_bar(cx));
+        div()
+            .relative()
+            .size_full()
+            .child(self.pane.element())
+            .children(selection_bar)
+    }
+}
+
+impl ListPage {
+    /// Ce qui défile, porté d'un bloc (`carry::pane`).
+    pub(super) fn content(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         self.sync_cards(cx);
         let name = match self.list {
             UserList::Watchlist => i18n::tr("common:myList"),
@@ -148,13 +154,12 @@ impl Render for ListPage {
             let place = div().ml(-page::PAD_LEFT).mr(-page::PAD_RIGHT);
             place.mb(px(8.0)).child(self.resume.clone())
         });
-        let content = content()
+        content()
             .pb(px(if self.selecting { 112.0 } else { 80.0 }))
             .child(head)
             .children(some.then(|| div().mt(px(28.0)).child(self.bar.clone())))
             .children(resume)
-            .child(div().relative().mt(px(24.0)).child(measure).child(body));
-        let selection_bar = self.selecting.then(|| self.selection_bar(cx));
-        page_frame("list-scroll", &self.scroll, content.into_any_element()).children(selection_bar)
+            .child(div().relative().mt(px(24.0)).child(measure).child(body))
+            .into_any_element()
     }
 }

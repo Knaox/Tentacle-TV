@@ -236,6 +236,7 @@ impl Plate {
 
     /// Sans verre : la matière entière.
     fn paint(&self, bounds: Bounds<Pixels>, window: &mut Window, cx: &App) {
+        follows_its_place(bounds, window);
         let (colors, axis) = self.colors(bounds, field::READABLE, window, cx);
         slices::paint(bounds, self.radius, &colors, axis, window);
     }
@@ -252,6 +253,7 @@ impl Plate {
         window: &mut Window,
         cx: &App,
     ) {
+        follows_its_place(bounds, window);
         let light = theme::mode() == ThemeMode::Light;
         // En clair, une scène sombre qui passe au travers mange le contraste d'un texte sombre.
         let cover = match (self.grade, light) {
@@ -270,6 +272,17 @@ impl Plate {
             .map(|color| field::before_glass(*color, cover * opacity))
             .collect();
         slices::paint(bounds, radius, &colors, axis, window);
+    }
+}
+
+/// La couleur d'une plaque est celle de ce qu'elle a derrière elle : dans une vue portée (`crate::carry`), elle se
+/// recalcule où elle va. Hors de l'écran, elle attend d'y revenir.
+fn follows_its_place(bounds: Bounds<Pixels>, window: &mut Window) {
+    let screen = Bounds::new(point(px(0.0), px(0.0)), window.viewport_size());
+    if bounds.intersects(&screen) {
+        window.never_carry();
+    } else {
+        crate::carry::bound(bounds, screen, window);
     }
 }
 
