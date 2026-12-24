@@ -1205,6 +1205,7 @@ name = "tentacle-core"
 version = "0.1.0"
 dependencies = [
  "async-trait",
+ "log",
  "qrcodegen",
  "rusqlite",
  "scrypt",

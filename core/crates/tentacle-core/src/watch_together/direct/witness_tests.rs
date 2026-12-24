@@ -87,7 +87,8 @@ fn a_group_whose_title_is_not_mine_says_so_and_holds_nothing() {
 #[test]
 fn a_silent_socket_is_replaced_and_the_group_found_again() {
     let bench = Bench::in_a_group();
-    bench.host.advance(60_000);
+    // Cinq minutes dans la salle sans que personne ne fasse rien.
+    bench.host.advance(300_000);
     assert_eq!(bench.host.sockets.opened().len(), 1, "elle répond : rien ne bouge");
     bench.deaf.set(true);
     bench.host.advance(32_000);
