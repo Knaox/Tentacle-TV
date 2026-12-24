@@ -147,9 +147,8 @@ impl Column {
         let line = |entry: &ColumnEntry| {
             let is_on = on(entry);
             let glyph = entry.filled.filter(|_| is_on).unwrap_or(entry.icon);
-            let target = entry.address.clone();
-            let line = row(entry.key.clone(), glyph, entry.label.clone(), is_on, thin)
-                .on_click(move |_, _, cx| route::navigate(target.as_str(), cx));
+            let line = row(entry.key.clone(), glyph, entry.label.clone(), is_on, thin);
+            let line = route::leads(line, entry.address.clone());
             let line = match entry.on_menu.clone() {
                 Some(menu) => line.on_mouse_down(gpui::MouseButton::Right, move |event, window, cx| {
                     cx.stop_propagation();

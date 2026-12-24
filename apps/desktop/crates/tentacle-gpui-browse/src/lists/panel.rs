@@ -186,7 +186,7 @@ impl ListPage {
             bar.set_invite(invite, window, cx);
             bar.set_genres(genres, cx);
             bar.set_platforms(platforms, cx);
-            bar.set_total(total, cx);
+            bar.set_total(Some(total), cx);
         });
     }
 

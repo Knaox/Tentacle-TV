@@ -193,6 +193,42 @@ dans le clone (sinon la synchronisation suivante l'efface) — les icônes de `a
   baissé). Le paquet livré est une application fenêtrée (`windows_subsystem`, sans console). Rien n'a encore tourné sur
   un PC : gestes dans `A-TESTER-MISE-A-JOUR.md` et `A-TESTER-WINDOWS.md`.
 
+## Repères de vitesse (« Mue », 24/12/2026)
+
+Ce qui fait qu'une page n'attend pas, et comment ne pas le défaire.
+
+- **Une page se montre à l'image qui suit le geste, toujours**, serveur lent ou non (`shell/src/navigate.rs`, demande de
+  Damien du 24/12 : « le changement de page doit être réactif »). La page quittée ne tient plus l'écran : elle s'efface
+  par-dessus en 120 ms (`transition.rs`), l'arrivée montre ce qu'on sait d'elle et se remplit sous nos yeux. Donc :
+  - une page a TOUJOURS de quoi se dessiner sans ses données : son titre, sa barre, des squelettes à la forme de ce qui vient
+    (`components::skeleton`, qui ne paraît qu'après 120 ms : une réponse rapide ne le montre jamais) ;
+  - ce qui arrive ensuite ne déplace rien : la place d'une ligne qu'on attend est tenue (`banner.rs`), un nombre qu'on ne
+    sait pas ne se dit pas (« 0 titre » mentirait) ;
+  - ce que la page d'avant savait se remet (`arrival::hand_over`) : la fiche écrit son titre et prend ses couleurs avant de
+    répondre (`detail/media/known.rs`), une personne son nom ;
+  - où en est l'arrivée (données, puis images à l'écran) : `shell/src/settle.rs`. Ce verdict ne retient plus rien ; il dit
+    quand la page est complète (barre d'attente, rideau d'un profil, banc). Une demande que la page ne montre pas tout de
+    suite se fait sous `activity::aside`.
+- **Le doigt d'abord** : une ligne de navigation (colonne, rubriques des réglages) part à l'APPUI (`route::leads`,
+  `route::on_press`), une carte et un bouton au clic. Un second clic pendant le fondu change la page dessous, sans remontrer
+  celle qui n'a fait que passer. Le second appui d'un double-clic sur une carte est avalé (`double_press.rs`) : il tomberait
+  sur ce qui a pris sa place.
+- **Garder** : `Resource::cached` (une réponse, fraîche un temps), `Resource::remembered` (ce que l'écran règle : montré tel
+  qu'on l'a laissé, relu derrière), `.remembering(clé)` (une relecture par `reload` se garde aussi). `Resource::load` ne
+  garde rien : la page le redemande à chaque visite ET l'attend. À réserver à ce qui ne se revoit pas.
+- **Une demande en vol se partage** (`engine/flight.rs`) : même clé, même demande. Une réponse demandée avant un changement
+  de compte n'entre jamais au cache.
+- **Préparer** : une zone dit comment se prépare sa page (`route::on_prepare`, sous les MÊMES clés que la page), une ligne
+  qui y mène se pose par `route::aimed` (60 ms de pointeur, ou l'appui). Si la page visée attend encore, chercher la demande
+  oubliée : une seule de 36 octets suffit à la retenir.
+- **Les images** (`images/slots.rs`) : l'écran d'abord, l'approche ensuite, ce qu'on a dépassé abandonné ; six connexions en
+  HTTP/1.1, vingt-quatre demandes en HTTP/2. Une adresse ne se télécharge qu'une fois (`gates.rs`).
+- **Le lancement** : AppKit et la fenêtre en font l'essentiel ; la deuxième image n'arrive qu'environ 100 ms après la
+  première (macOS dit la fenêtre visible, puis lance sa source d'images). Ce qui doit se voir au lancement est donc prêt
+  AVANT la fenêtre : miroir de l'accueil, colonne (`column/last.rs`), bascule d'Octave, images (`images/first_screen.rs`).
+- **Mesurer** : l'horloge ment sur une machine chargée. Compter les demandes, lire `navTimes` (`reveal`, `whole`), et
+  rejouer avec 80 puis 300 ms de latence : c'est là qu'une demande en série se voit.
+
 ## Ce qui n'est PAS fait (29/11/2026)
 
 - **Linux : la vidéo sous Wayland en DÉVELOPPEMENT seulement** (02/12/2026, Bazzite, KDE Plasma Wayland, NVIDIA) — une

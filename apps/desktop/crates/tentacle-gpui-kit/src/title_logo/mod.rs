@@ -5,7 +5,7 @@
 //! title_logo::film_title("detail", &film.name, film.logo_url.as_deref(), title(film.name.clone(), TitleSize::D0))
 //!     .like(TitleSize::D0)                                  // le titre qu'il égale ; un en-tête : `.points(…)`
 //!     .room(px(1000.0))
-//! title_logo::warm(film.logo_url.as_deref(), points, room, window, cx);   // pendant que la page attend son image
+//! film_title(…).lines(2).warm(window, cx);   // d'avance : la page attend son image, ou ce titre vient ensuite
 //! ```
 //! - Sa taille se règle à la SURFACE (`place`) ; son bord gauche et son pied tombent où tombent ceux du titre.
 //! - Il reste lisible (`read`, `bake`) : une encre qui se perdrait est refaite ou éclairée, jamais une plaque.
@@ -52,21 +52,8 @@ pub fn film_title(
         points: None,
         room: px(900.0),
         height: None,
+        lines: None,
     }
-}
-
-/// Prépare un logo qu'on montrera bientôt.
-pub fn warm(logo: Option<&str>, points: Pixels, room: Pixels, window: &Window, cx: &mut App) {
-    let Some(url) = logo.filter(|url| !url.is_empty()) else {
-        return;
-    };
-    let room = Room {
-        points: f32::from(points),
-        width: f32::from(room),
-        height: None,
-    };
-    let wanted = wanted(room, window);
-    store::shared(cx).update(cx, |store, cx| store.ask(url, wanted, None, cx));
 }
 
 fn wanted(room: Room, window: &Window) -> Wanted {
@@ -101,6 +88,7 @@ pub struct FilmTitle {
     points: Option<Pixels>,
     room: Pixels,
     height: Option<Pixels>,
+    lines: Option<usize>,
 }
 
 impl FilmTitle {
@@ -126,6 +114,35 @@ impl FilmTitle {
         self.height = Some(height);
         self
     }
+
+    /// Les lignes que la page a comptées pour son titre écrit : il n'en dépasse pas la hauteur.
+    pub fn lines(mut self, lines: usize) -> Self {
+        self.lines = Some(lines);
+        self
+    }
+
+    /// La place offerte, et ce qui reste sous le pied du logo.
+    fn measure(&self, window: &Window) -> (Room, Pixels) {
+        let scale = theme::title(self.like, window);
+        let points = self.points.unwrap_or(scale.size);
+        let leading = f32::from(scale.line_height) / f32::from(scale.size).max(1.0);
+        let foot = points * foot(leading);
+        let counted = self.lines.map(|lines| points * leading * lines as f32 - foot);
+        let room = Room {
+            points: f32::from(points),
+            width: f32::from(self.room),
+            height: self.height.or(counted).map(f32::from),
+        };
+        (room, foot)
+    }
+
+    /// Demande le logo d'avance, sans rien dessiner : la page attend son image, ou ce titre vient ensuite.
+    pub fn warm(self, window: &Window, cx: &mut App) {
+        let wanted = wanted(self.measure(window).0, window);
+        if let Some(url) = &self.logo {
+            store::shared(cx).update(cx, |store, cx| store.ask(url, wanted, None, cx));
+        }
+    }
 }
 
 /// Du pied de l'encre au pied de la ligne d'un titre écrit, en parts de son corps : le logo s'y pose, ce qui suit ne
@@ -136,9 +153,7 @@ fn foot(leading: f32) -> f32 {
 
 impl RenderOnce for FilmTitle {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let scale = theme::title(self.like, window);
-        let points = self.points.unwrap_or(scale.size);
-        let foot = points * foot(f32::from(scale.line_height) / f32::from(scale.size).max(1.0));
+        let (room, foot) = self.measure(window);
         let holder = div()
             .id(SharedString::from(format!("{}.title", self.id)))
             .role(Role::Heading)
@@ -146,11 +161,6 @@ impl RenderOnce for FilmTitle {
             .relative();
         let Some(url) = self.logo else {
             return holder.child(self.written);
-        };
-        let room = Room {
-            points: f32::from(points),
-            width: f32::from(self.room),
-            height: self.height.map(f32::from),
         };
         let wanted = wanted(room, window);
         let status = store::shared(cx).update(cx, |store, cx| store.ask(&url, wanted, Some(&mut *window), cx));

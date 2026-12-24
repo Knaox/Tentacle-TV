@@ -1,12 +1,12 @@
-//! LA FICHE, SON TITRE CONNU : ce qu'elle demande, ses couleurs, l'arrivée (rien ne se montre avant l'image
-//! de la scène), le vol de l'affiche, puis la scène.
+//! LA FICHE, SON TITRE CONNU : ce qu'elle demande, ses couleurs, l'arrivée, puis la scène — son image s'y fond
+//! quand elle est décodée (`known.rs`).
 use gpui::{AnyElement, App, Bounds, Context, IntoElement, Window, point, px, size};
 use tentacle_client::FicheView;
 use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
 use tentacle_gpui_kit::{comeback, page, theme::film};
 
 use super::geometry::Geometry;
-use super::{MediaPage, stage, title};
+use super::{MediaPage, stage};
 use crate::paint::art::Art;
 
 /// Les images de la scène, demandées à chaque rendu (elles restent « en service »).
@@ -28,6 +28,11 @@ impl StageArt {
 
     fn settled(&self) -> bool {
         self.backdrop.settled() && self.poster.settled()
+    }
+
+    /// Son image se charge : la place est déjà la sienne, sombre dans les deux schémas.
+    pub(super) fn coming(&self) -> bool {
+        matches!(self.backdrop, Art::Loading) || matches!(self.poster, Art::Loading)
     }
 
     pub(super) fn any(&self) -> bool {
@@ -63,12 +68,12 @@ impl MediaPage {
         // elles n'attendent plus un aller-retour de plus. Leurs images, elles, ne partent qu'avec elles.
         self.ensure_seasons(view, cx);
         self.ensure_rows(view, cx);
-        // Rien ne se montre avant que l'image de la scène soit décodée.
-        if holding {
-            title::warm(view, geometry.content().min(1000.0), window, cx);
-            return stage::placeholder(geometry).into_any_element();
+        // La scène d'abord, ses sections à l'image d'après : la première image d'une page est la plus chère.
+        let staged = std::mem::replace(&mut self.staged, true);
+        if !staged {
+            window.request_animation_frame();
         }
-        if revealed || self.scroll.offset().y < px(-1.0) {
+        if staged && (revealed || self.scroll.offset().y < px(-1.0)) {
             self.sections_ready = true;
             self.ensure_reel(view, cx);
             self.center_ribbons(geometry);

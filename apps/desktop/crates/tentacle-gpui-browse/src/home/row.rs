@@ -108,12 +108,13 @@ impl HomeRow {
         );
         // Une rangée reco lit la page « Pour vous » (une seule demande pour toutes, en cache).
         let reco = if model.reco_row.is_some() {
+            let view = engine::once_known(cx, true, crate::reco::reco_view);
             Resource::cached(
                 cx,
                 crate::reco::page_key(),
                 crate::reco::FRESH,
                 |row: &mut Self| &mut row.reco,
-                crate::reco::reco_view,
+                view,
             )
         } else {
             Resource::idle()

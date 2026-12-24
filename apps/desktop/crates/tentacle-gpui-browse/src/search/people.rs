@@ -13,6 +13,7 @@ const GAP: f32 = 24.0;
 fn tile(index: usize, person: &PersonHit) -> AnyElement {
     let p = theme::palette();
     let address = format!("/person/{}", person.id);
+    let name = gpui::SharedString::from(person.name.clone());
     let photo = match &person.photo {
         // L'image REMPLIT son parent : le rond lui donne sa taille.
         Some(url) => div()
@@ -41,7 +42,11 @@ fn tile(index: usize, person: &PersonHit) -> AnyElement {
         .w(px(PHOTO))
         .cursor_pointer()
         .hover(|style| style.opacity(0.85))
-        .on_click(move |_, _, cx| route::navigate(address.as_str(), cx))
+        .on_click(move |_, _, cx| {
+            // Son nom se lit avant que sa page ne réponde.
+            tentacle_gpui_kit::arrival::hand_over(cx, &address, name.clone());
+            route::navigate(address.as_str(), cx)
+        })
         .child(photo)
         .child(
             div()

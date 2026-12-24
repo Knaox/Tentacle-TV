@@ -210,7 +210,8 @@ impl LibraryPage {
         // L'invite du champ suit le nom de la bibliothèque et la langue ; la barre reçoit ce qu'elle
         // montre (genres, nombre).
         let invite = i18n::tr_with("common:searchInLibrary", &[("name", name.clone())]);
-        let (genres, total) = (self.genres.get().cloned().unwrap_or_default(), self.total);
+        let genres = self.genres.get().cloned().unwrap_or_default();
+        let total = (self.total > 0 || matches!(self.first, Loadable::Ready(()))).then_some(self.total);
         self.bar.update(cx, |bar, cx| {
             bar.set_invite(invite, window, cx);
             bar.set_genres(genres, cx);

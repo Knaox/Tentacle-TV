@@ -85,7 +85,7 @@ impl RefinePage {
             return;
         }
         self.fetching = true;
-        // La première pile : la page quittée tient jusqu'à elle (`INSTANTANE.md`).
+        // La première pile : la page n'est complète qu'avec elle.
         let first = (!self.deck.loaded).then(tentacle_gpui_kit::activity::first_load);
         let (client, exclude) = (engine::client(cx), self.exclude.clone());
         cx.spawn(async move |page, cx| {

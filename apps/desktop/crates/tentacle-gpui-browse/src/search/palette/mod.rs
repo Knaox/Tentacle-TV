@@ -20,12 +20,14 @@ pub(super) mod rows;
 mod text;
 mod veil;
 
+use std::time::Duration;
+
 use gpui::{App, Context, Entity, FocusHandle, Global, Subscription, Task, Window, prelude::*};
 use tentacle_client::{
     Client, LibraryAnswer, LibraryIntent, OmniboxPalette, OmniboxTarget, Refused, SearchQueryAnswer, SearchQueryIntent,
 };
 use tentacle_gpui_kit::components::{InputEvent, InputState};
-use tentacle_gpui_kit::engine;
+use tentacle_gpui_kit::engine::{self, QueryKey};
 use tentacle_gpui_kit::theme::Skin;
 use tentacle_gpui_kit::{i18n, layers, route};
 
@@ -67,6 +69,20 @@ async fn ask_palette(client: Client, query: String) -> Result<OmniboxPalette, Re
         LibraryAnswer::SearchQuery(SearchQueryAnswer::SearchPalette(view)) => Ok(*view),
         _ => Err(Refused::internal()),
     }
+}
+
+/// Le champ qu'on vise : ce que la palette montre à vide (reprises, recherches récentes, genres), su d'avance.
+pub fn prepare(cx: &mut App) {
+    const FRESH: Duration = Duration::from_secs(60);
+    let key = QueryKey::new("search.palette", &i18n::current_lang().code());
+    let ask = |client| ask_palette(client, String::new());
+    engine::prefetch_then(cx, key, FRESH, ask, |view: &OmniboxPalette, _| {
+        let memory = memory::memory();
+        // Une réponse plus récente (la palette a été ouverte depuis) reste.
+        if memory.borrow().answer("").is_none() {
+            memory.borrow_mut().learn(&order::arranged(view.clone()));
+        }
+    });
 }
 
 /// Branche le calque de la palette (`init` de la crate).

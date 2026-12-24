@@ -140,6 +140,8 @@ fn heading(text: BannerText) -> Div {
     let p = theme::palette_of(theme::ThemeMode::Dark);
     let mut facts = div()
         .mt(px(12.0))
+        // Sa place est tenue avant qu'on sache les nombres : le titre ne monte pas quand ils arrivent.
+        .min_h(px(20.0))
         .flex()
         .flex_wrap()
         .items_baseline()

@@ -118,13 +118,14 @@ pub(super) fn strip(
 
 #[cfg(test)]
 mod tests {
-    use super::fit;
+    use super::{WIDEST, fit};
 
     #[test]
     fn five_choices_fit_beside_the_buttons_and_a_small_window_shows_fewer() {
-        assert_eq!(fit(1140.0, 5), (5, 148.0));
+        assert_eq!(fit(1132.0, 5), (5, 144.0));
         let (count, width) = fit(790.0, 5);
         assert!((2..5).contains(&count) && width >= 88.0, "{count} {width}");
+        assert_eq!(fit(2000.0, 5), (5, WIDEST));
         assert_eq!(fit(300.0, 5).0, 0);
     }
 }
