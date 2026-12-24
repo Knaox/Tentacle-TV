@@ -10,6 +10,20 @@ livré par ce workflow : une livraison serveur reprend celui de l'image en
 service. Il ne change que par `webos.yml`, qui reconstruit alors l'image — ses
 notes vont dans `changelogs/server-webos.md`, pas ici.
 
+## [1.60.0]
+<!-- Ce bloc est aussi le texte de Tentacle Server pour Windows (Microsoft Store, 1 500 caractères par langue). Rien sur les extensions. -->
+### FR
+- De meilleures recommandations : « Pour vous » sait maintenant pourquoi on aime un titre, et propose moins de titres à côté ; tout se calcule sur votre serveur
+- Ma liste peut se trier par recommandation (application de bureau 1.60)
+- Watch Together : la personne qui rejoint une salle voit le titre qui attend, selon ses droits
+- Le moteur de recommandation prend environ trois fois moins de mémoire
+
+### EN
+- Better recommendations: "For you" now knows why a title is loved and suggests fewer titles that miss the mark; everything is computed on your own server
+- My list can be sorted by recommendation (desktop app 1.60)
+- Watch Together: whoever joins a room sees the title that is waiting, depending on their rights
+- The recommendation engine uses about three times less memory
+
 ## [1.52.0]
 <!-- Ce bloc est aussi le texte de Tentacle Server pour Windows (Microsoft Store, 1 500 caractères par langue). Retours du 11/12 et du 12/12. Rien sur les extensions. -->
 ### FR

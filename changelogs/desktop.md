@@ -13,6 +13,54 @@ cas en 1.20.10 — la 1.20.9 est arrivée sur le Microsoft Store, nulle part
 ailleurs, donc Windows ne reçoit que les correctifs qui ont suivi, là où macOS
 et Linux reçoivent l'ensemble.
 
+## [mac-1.60.0]
+<!-- Bloc Mac : TestFlight et App Store Connect. La refonte du bureau ; textes des nouveautés validés par Damien (24/12). Rien sur les extensions. -->
+### FR
+- Tentacle fait peau neuve : tout est redessiné, et ce sont vos films qui donnent les couleurs
+- Une affiche s'ouvre sous la souris : sur l'accueil, la carte se déroule, ses voisines s'écartent, et la bande-annonce joue dedans quand il y en a une
+- Regardez ensemble, dans votre salle : chacun a son fauteuil, vous discutez à côté, et le film part pour tout le monde en même temps, aussi en connexion directe à Jellyfin
+- Un lecteur qui s'efface : la barre n'est plus qu'un trait fin, les épisodes se choisissent sur de grandes images
+- Combien de temps avez-vous ? Réglez la durée de votre soirée : seuls les titres qui tiennent dedans restent allumés
+- Rangez vos films par couleur : votre bibliothèque devient un arc-en-ciel
+- Téléchargements : l'avancement total, et chaque titre avec le sien
+- Ma liste se trie par recommandation (serveur Tentacle 1.60)
+- Une coupure de réseau ne quitte plus le film : la lecture reprend au même endroit
+
+### EN
+- Tentacle has a whole new look: everything is redesigned, and your films set the colours
+- A poster opens under the mouse: on the home screen the card unfolds, its neighbours move aside, and the trailer plays inside when there is one
+- Watch together, in your own room: everyone has a seat, you chat on the side, and the film starts for everybody at once, also when connected directly to Jellyfin
+- A player that steps back: the bar is now a thin line, and episodes are picked from large pictures
+- How much time do you have? Set the length of your evening: only the titles that fit stay lit
+- Sort your films by colour: your library becomes a rainbow
+- Downloads: the overall progress, and each title with its own
+- My list can be sorted by recommendation (Tentacle server 1.60)
+- A network drop no longer closes the film: playback resumes at the same spot
+
+## [1.60.0]
+<!-- Bloc nu : Linux et Microsoft Store (≤ 1 500 caractères par langue). La refonte du bureau. Rien sur les extensions. -->
+### FR
+- Tentacle fait peau neuve : tout est redessiné, et ce sont vos films qui donnent les couleurs
+- Une affiche s'ouvre sous la souris : sur l'accueil, la carte se déroule, ses voisines s'écartent, et la bande-annonce joue dedans quand il y en a une
+- Regardez ensemble, dans votre salle : chacun a son fauteuil, vous discutez à côté, et le film part pour tout le monde en même temps, aussi en connexion directe à Jellyfin
+- Un lecteur qui s'efface : la barre n'est plus qu'un trait fin, les épisodes se choisissent sur de grandes images
+- Combien de temps avez-vous ? Réglez la durée de votre soirée : seuls les titres qui tiennent dedans restent allumés
+- Rangez vos films par couleur : votre bibliothèque devient un arc-en-ciel
+- Téléchargements : l'avancement total, et chaque titre avec le sien
+- Ma liste se trie par recommandation (serveur Tentacle 1.60)
+- Une coupure de réseau ne quitte plus le film : la lecture reprend au même endroit
+
+### EN
+- Tentacle has a whole new look: everything is redesigned, and your films set the colours
+- A poster opens under the mouse: on the home screen the card unfolds, its neighbours move aside, and the trailer plays inside when there is one
+- Watch together, in your own room: everyone has a seat, you chat on the side, and the film starts for everybody at once, also when connected directly to Jellyfin
+- A player that steps back: the bar is now a thin line, and episodes are picked from large pictures
+- How much time do you have? Set the length of your evening: only the titles that fit stay lit
+- Sort your films by colour: your library becomes a rainbow
+- Downloads: the overall progress, and each title with its own
+- My list can be sorted by recommendation (Tentacle server 1.60)
+- A network drop no longer closes the film: playback resumes at the same spot
+
 ## [mac-1.52.0]
 <!-- Bloc Mac : App Store Connect seulement. Retours du 11/12 (« voir en tant que », import de playlist) et du 12/12 (photos, playlist partagée, Affinité, hors ligne, bibliothèque). Rien sur les extensions ; la case bêta est Linux seulement. -->
 ### FR
