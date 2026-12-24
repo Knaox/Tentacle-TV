@@ -124,9 +124,10 @@ impl PlayerStage {
         if let Some(model) = self.problem_model(cx) {
             return Some(self.problem_screen_layer(model, session, window, cx));
         }
-        self.problem
-            .diagnosing
-            .then(|| self.loading_layer(view, session, window, cx).into_any_element())
+        self.problem.diagnosing.then(|| {
+            self.loading_layer(view, session, super::wait::Look::STEADY, window, cx)
+                .into_any_element()
+        })
     }
 
     fn problem_screen_layer(

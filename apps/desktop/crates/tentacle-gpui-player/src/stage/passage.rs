@@ -12,21 +12,24 @@ use tentacle_gpui_kit::arrival::{self, Picture};
 use tentacle_gpui_kit::{device, images, page, route};
 
 use super::PlayerStage;
+use super::wait::{Look, Step, Wait};
 use crate::chrome::poster::Here;
 
-/// Le fondu de l'attente sur la première image du film.
-const UNVEIL: Duration = Duration::from_millis(260);
 /// Le plus long qu'une sortie attende l'image du film.
-const PATIENCE: Duration = Duration::from_millis(120);
+pub(super) const PATIENCE: Duration = Duration::from_millis(120);
 /// La largeur, en pixels, de l'image qui se replie.
-const STILL: usize = 1920;
+pub(super) const STILL: usize = 1920;
 
 #[derive(Default)]
 pub(super) struct Passage {
     gate: Option<page::ArrivalClaim>,
-    /// L'attente était à l'écran à l'image d'avant ; depuis quand elle se fond.
+    /// L'attente était à l'écran à l'image d'avant, et son déroulé.
     veiled: bool,
-    unveiled: Option<Instant>,
+    pub(super) wait: Wait,
+    /// L'épisode quitté : sa dernière image, où l'image du suivant vient se fondre.
+    pub(super) parting: Option<std::sync::Arc<gpui::RenderImage>>,
+    /// La lecture de l'épisode suivant est déjà en préparation.
+    pub(super) next_prepared: bool,
     /// La place de la vidéo dans la fenêtre.
     area: Size<Pixels>,
     /// L'image du film est demandée : on sort dès qu'elle est là.
@@ -49,28 +52,40 @@ impl PlayerStage {
         area: Size<Pixels>,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) -> Option<f32> {
+    ) -> Option<Look> {
         self.passage.area = area;
-        if !started || page::transition_in_progress(cx) {
+        let sailing = page::transition_in_progress(cx);
+        if !started || sailing {
             self.tell_ready(area, window, cx);
             self.passage.veiled = true;
-            self.passage.unveiled = None;
-            return Some(1.0);
         }
         if !self.passage.veiled {
             return None;
         }
-        let since = *self.passage.unveiled.get_or_insert_with(Instant::now);
-        let left = 1.0 - since.elapsed().as_secs_f32() / UNVEIL.as_secs_f32();
-        if left <= 0.0 || device::reduced_motion() {
+        let (now, flying, calm) = (Instant::now(), arrival::strip_flies(), device::reduced_motion());
+        // Le voyage porte encore l'image : l'attente commence quand elle est posée.
+        if sailing {
+            self.passage.wait.hold(flying);
+        }
+        let step = if started && !sailing {
+            Step::Shown
+        } else {
+            self.step(cx)
+        };
+        let look = self.passage.wait.look(now, step, flying, calm);
+        if look.is_none() {
             self.passage.veiled = false;
+            self.passage.wait = Wait::default();
+            self.passage.parting = None;
             // L'image d'où l'on venait est rendue : elle ne sert plus.
             self.arrived.here = Here::default();
             self.film.backdrop.here = Here::default();
+            self.let_go_of_the_still(cx);
             return None;
         }
+        // L'image avance, le ruban se peint : une attente vit. Elle seule redemande des images.
         window.request_animation_frame();
-        Some(left * left * (3.0 - 2.0 * left))
+        look
     }
 
     /// Le voyage peint-il encore l'image de l'attente ?

@@ -54,6 +54,31 @@ pub(super) fn load_request(
     }
 }
 
+/// Le recul d'un saut sur un flux transcodé, quand on regarde seul (secondes) : l'image clé voisine est à trois
+/// secondes au plus. En groupe, douze (`seek_landing`) : la salle recale au quarantième de seconde.
+const SOLO_BACKOFF_S: f64 = 5.0;
+/// Une reprise vise un peu avant : elle tombe sur l'image clé qui suit.
+const RESUME_LEAD_S: f64 = 2.5;
+
+/// Une REPRISE seule, sur un flux transcodé, n'a pas à tomber à l'image près : sans recul, mpv ne demande qu'un
+/// segment au lieu de cinq, qu'il fallait attendre, décoder et jeter — deux à trois secondes et demie avant la
+/// première image. Rend le recul à remettre une fois le film parti (`None` : rien n'a changé).
+pub(super) fn lighten_resume(load: &mut LoadRequest, in_group: bool) -> Option<f64> {
+    use tentacle_core::playback::engines::seek_landing::BACKOFF_OPTION;
+    if load.kind != StreamKind::Hls || in_group {
+        return None;
+    }
+    for (_, value) in load
+        .engine_options
+        .iter_mut()
+        .filter(|(name, _)| name == BACKOFF_OPTION)
+    {
+        *value = "0".to_owned();
+    }
+    load.start_seconds = (load.start_seconds - RESUME_LEAD_S).max(0.0);
+    Some(SOLO_BACKOFF_S)
+}
+
 /// Le débit TOTAL du flux ouvert, en bit/s : celui de la source en lecture directe ; un
 /// transcodage ne dépasse ni son palier ni la source (une image copiée garde le débit de la
 /// source). `None` : Jellyfin ne l'a pas dit.
@@ -78,4 +103,44 @@ fn stream_bitrate(opening: &PlaybackOpening) -> Option<f64> {
 /// attente entre l'arrivée sur la route et la première image (D-3). Inerte sans la trace.
 pub(super) fn step(name: &'static str) {
     crate::video::mpv::trace::line("open", || serde_json::json!({ "step": name }));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn load(kind: StreamKind, start: f64) -> LoadRequest {
+        LoadRequest {
+            kind,
+            start_seconds: start,
+            engine_options: crate::video::open_options(None, kind == StreamKind::Hls),
+            ..LoadRequest::default()
+        }
+    }
+
+    fn backoff(load: &LoadRequest) -> &str {
+        let option = load.engine_options.iter().find(|(name, _)| name.contains("hr-seek"));
+        option.map_or("", |(_, value)| value)
+    }
+
+    #[test]
+    fn a_resume_alone_on_a_transcoded_film_asks_for_one_segment() {
+        let mut alone = load(StreamKind::Hls, 600.0);
+        assert_eq!(backoff(&alone), "12");
+        assert_eq!(lighten_resume(&mut alone, false), Some(SOLO_BACKOFF_S));
+        assert_eq!((backoff(&alone), alone.start_seconds), ("0", 597.5));
+        let mut start = load(StreamKind::Hls, 0.0);
+        lighten_resume(&mut start, false);
+        assert_eq!(start.start_seconds, 0.0);
+    }
+
+    #[test]
+    fn a_room_and_a_direct_file_keep_their_exact_landing() {
+        let mut room = load(StreamKind::Hls, 600.0);
+        assert_eq!(lighten_resume(&mut room, true), None);
+        assert_eq!((backoff(&room), room.start_seconds), ("12", 600.0));
+        let mut file = load(StreamKind::Progressive, 600.0);
+        assert_eq!(lighten_resume(&mut file, false), None);
+        assert_eq!(file.start_seconds, 600.0);
+    }
 }

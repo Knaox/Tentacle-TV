@@ -71,7 +71,7 @@ impl PlayerStage {
         self.chrome.panel = None;
         cx.notify();
         if !playing {
-            route::replace(format!("/watch/{item_id}"), cx);
+            self.chain_to(item_id, cx);
         }
     }
 

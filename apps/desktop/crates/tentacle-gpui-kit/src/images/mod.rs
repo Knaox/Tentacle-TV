@@ -182,6 +182,21 @@ pub fn picture(
         .and_then(Result::ok)
 }
 
+/// `picture`, floutée au décodage : le fond d'une affiche posée devant elle-même.
+pub fn soft_picture(
+    url: &str,
+    display: gpui::Size<gpui::Pixels>,
+    blur: gpui::Pixels,
+    window: &mut Window,
+    cx: &mut App,
+) -> Option<std::sync::Arc<gpui::RenderImage>> {
+    let uri = fit::cache_uri(url, display, window.scale_factor(), false, Some(blur), None);
+    let pipeline = pipeline(cx);
+    pipeline
+        .update(cx, |pipeline, cx| pipeline.fetch_in_view(uri, true, window, cx))
+        .and_then(Result::ok)
+}
+
 /// Prépare l'image ENTIÈRE de cette adresse, sans la montrer (le décor d'une fiche dont on survole la
 /// carte) : téléchargée et décodée après celles de l'écran, gardée sur le disque.
 pub fn warm(url: &str, cx: &mut App) {

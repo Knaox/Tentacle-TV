@@ -117,6 +117,9 @@ impl WatchSession {
     pub(super) fn heard(&mut self, player: Entity<Player>, notice: &PlayerNotice, cx: &mut Context<Self>) {
         if matches!(notice, PlayerNotice::FirstFrame { .. }) {
             step("first-frame");
+            if let Some(seconds) = self.backoff_after.take() {
+                player.read(cx).set_seek_backoff(seconds);
+            }
         }
         let (position, paused) = {
             let state = player.read(cx).state();

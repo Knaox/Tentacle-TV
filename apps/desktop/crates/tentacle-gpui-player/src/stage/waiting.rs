@@ -87,40 +87,6 @@ fn titles(kind: &str, name: &str, series: Option<&str>, code: Option<&str>) -> (
 }
 
 impl PlayerStage {
-    /// L'écran de chargement et sa sortie : tant que la première image n'est pas là.
-    pub(super) fn loading_layer(
-        &self,
-        view: &View,
-        session: &Entity<WatchSession>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Div {
-        let title = {
-            let session = session.read(cx);
-            let watch = session.watch.as_ref().and_then(|watch| watch.as_ref().ok());
-            watch.map(|watch| SharedString::from(watch.title.clone()))
-        };
-        let known = &self.arrived;
-        let back = self.back_corner(window, cx);
-        div()
-            .absolute()
-            .inset_0()
-            .child(loading(
-                Loading {
-                    size: view.size,
-                    poster: Backdrop {
-                        carried: self.carried(cx),
-                        ..self.film.backdrop.clone()
-                    },
-                    title: title.or_else(|| known.title.clone()),
-                    subtitle: self.film.heading.subtitle.clone().or_else(|| known.subtitle.clone()),
-                    ribbon: self.film.ribbon.clone(),
-                },
-                window,
-            ))
-            .child(back)
-    }
-
     /// Le retour, posé à sa place : l'attente et les pannes l'ont au même endroit que le lecteur.
     pub(super) fn back_corner(&self, window: &mut Window, cx: &mut Context<Self>) -> Div {
         div()

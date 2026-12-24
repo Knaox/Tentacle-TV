@@ -9,16 +9,9 @@ use tentacle_gpui_kit::motion;
 
 use super::PlayerStage;
 use crate::chrome::flash::{FLASH, SKIP_BADGE, playback_badge, skip_badge};
-use crate::chrome::spinner::spinner;
 use crate::chrome::tokens::{LIFT, ease_lift};
 
 impl PlayerStage {
-    fn buffering(&self, cx: &Context<Self>) -> bool {
-        self.playing
-            .as_ref()
-            .is_some_and(|playing| playing.player.read(cx).state().buffering)
-    }
-
     /// Le niveau du ruban survolé (0 → 1, en 220 ms) ; la cible suit le pointeur. La transition du kit
     /// demande ses images tant qu'elle bouge.
     pub(super) fn lift_level(&self, lifted: bool, window: &mut Window, cx: &mut App) -> f32 {
@@ -37,10 +30,6 @@ impl PlayerStage {
         // Un menu qui s'efface (120 ms) : une image de plus (survols et rail : le kit).
         if self.chrome.panel_leaving.get().is_some() {
             window.request_animation_frame();
-        }
-        // L'anneau d'attente : la lecture a commencé et le lecteur attend des données.
-        if started && self.buffering(cx) {
-            layers.push(spinner().into_any_element());
         }
         if let Some((kind, born)) = self.chrome.flash {
             let age = now.saturating_duration_since(born);

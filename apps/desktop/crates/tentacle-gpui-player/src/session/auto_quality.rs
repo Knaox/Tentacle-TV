@@ -24,6 +24,10 @@ fn source_of(item: &Value) -> Option<QualityMediaSource> {
     serde_json::from_value(source.clone()).ok()
 }
 
+/// Le débit du lien est déjà connu : la mesure refaite pour un titre neuf ne retient plus la lecture que ce temps
+/// (sinon 2,5 s, à chaque film) ; passé ce délai, l'ancienne vaut.
+const KNOWN_WAIT_MS: f64 = 600.0;
+
 async fn bitrate(client: &Client, intent: PlaybackBitrateIntent) -> Option<PlaybackBitrateAnswer> {
     match client.ask(PlaybackIntent::Bitrate(Box::new(intent))).await.ok()? {
         PlaybackAnswer::Bitrate(answer) => Some(*answer),
@@ -58,9 +62,13 @@ pub async fn prime(client: &Client) {
 
 /// Le plafond « Auto » de ce titre ; `None` : aucun (pas de mesure, ou le réseau porte le fichier).
 pub async fn auto_cap(client: &Client, item_id: &str, item: &Value) -> Option<AutoCap> {
+    let known = matches!(
+        bitrate(client, PlaybackBitrateIntent::CachedBitrate).await,
+        Some(PlaybackBitrateAnswer::CachedBitrate(measure)) if measure.bitrate.is_some()
+    );
     let intent = PlaybackBitrateIntent::ItemBitrate {
         item_id: item_id.to_owned(),
-        max_wait_ms: None,
+        max_wait_ms: known.then_some(KNOWN_WAIT_MS),
     };
     let measured_bps = match bitrate(client, intent).await? {
         PlaybackBitrateAnswer::ItemBitrate(measure) => measure.bitrate,

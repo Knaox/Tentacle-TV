@@ -157,8 +157,8 @@ impl PlayerStage {
         } else {
             &watch.previous_episode
         };
-        if let Some(episode) = episode {
-            route::replace(format!("/watch/{}", episode.item_id), cx);
+        if let Some(item_id) = episode.as_ref().map(|episode| episode.item_id.clone()) {
+            self.chain_to(item_id, cx);
         }
     }
 

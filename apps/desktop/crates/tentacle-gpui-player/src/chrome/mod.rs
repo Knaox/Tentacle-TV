@@ -25,6 +25,7 @@ pub mod scrim;
 pub mod season_strip;
 pub mod spinner;
 pub mod stars;
+pub mod still;
 pub mod still_watching;
 pub mod timeline;
 pub mod tip;

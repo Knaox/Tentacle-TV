@@ -8,6 +8,7 @@
 
 pub(crate) mod actions;
 mod attach;
+mod chain;
 mod controls;
 pub(crate) mod cursor;
 mod dressing;
@@ -32,11 +33,14 @@ mod problem_screen;
 mod quality_notice;
 pub(crate) mod render;
 pub(crate) mod sound;
+pub(crate) mod stall;
 mod still;
 mod system_media;
 mod target;
 mod trick_sheets;
 mod trickplay;
+mod veil;
+pub(crate) mod wait;
 mod waiting;
 mod wt_port;
 
@@ -96,6 +100,10 @@ pub struct PlayerStage {
     arrived: waiting::Arrived,
     /// L'entrée depuis la page, la sortie vers elle.
     passage: passage::Passage,
+    /// La lecture commencée qui attend des données, ou qui se rouvre.
+    stall: stall::Stall,
+    /// L'épisode qu'on enchaîne : ce qu'on en sait, et la dernière image de celui qui finit.
+    coming: Option<chain::Coming>,
     /// Le titre vu par l'habillage : son nom, ses chapitres, son ruban, sa couleur.
     film: film::Film,
     /// « Qualité réduite » : la baisse soumise au moteur, et l'avis à l'écran.
@@ -147,6 +155,8 @@ pub fn stage(cx: &mut App) -> Entity<PlayerStage> {
         was_paused: true,
         arrived: waiting::Arrived::default(),
         passage: passage::Passage::default(),
+        stall: stall::Stall::default(),
+        coming: None,
         film: film::Film::default(),
         quality: quality_notice::QualityNotice::default(),
         outage: outage::OutageState::default(),
@@ -169,6 +179,7 @@ pub fn stage(cx: &mut App) -> Entity<PlayerStage> {
 pub(crate) fn install(cx: &mut App) {
     stage(cx);
     pip::install(cx);
+    crate::session::ahead::install(cx);
     route::register_with(cx, "/watch/:itemId", Chrome::Stage, |route, params, window, cx| {
         let stage = stage(cx);
         let target = WatchTarget::of(route, params);
@@ -219,9 +230,12 @@ impl PlayerStage {
         }
         self.close_because("other-title", cx);
         self.fullscreen_scope.enter_in(window);
+        let coming = self.coming.take().filter(|coming| coming.item_id == target.item_id);
         self.arrived = waiting::Arrived::of(cx, &target.item_id);
+        self.stall = stall::Stall::default();
         self.film = film::Film::default();
         self.enter_passage(cx);
+        self.chain(coming);
         // D-12 : une lecture s'ouvre, l'aperçu d'une carte (souris dessus ou partie) s'arrête.
         crate::preview::player(cx).update(cx, |preview, cx| preview.release_any(cx));
         let player = cx.new(|cx| Player::new(window, cx));

@@ -26,5 +26,16 @@ export default {
     // n'a nommé (à côté du temps, et dans la bulle du ruban).
     episodeLine: "Saison {{season}}, épisode {{episode}}",
     chapter: "Chapitre {{number}}",
+    // L'attente d'une lecture : ce qui se passe, dit simplement (après trois secondes).
+    wait: {
+      asking: "Votre serveur cherche le film",
+      preparingFilm: "Votre serveur prépare le film",
+      preparingEpisode: "Votre serveur prépare l'épisode",
+      preparingNext: "Votre serveur prépare la suite",
+      opening: "La connexion au serveur est lente",
+      loading: "L'image arrive",
+      next: "La suite arrive",
+      trailer: "La bande-annonce arrive",
+    },
   },
 } as const;
