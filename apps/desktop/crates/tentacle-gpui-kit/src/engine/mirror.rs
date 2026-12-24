@@ -4,6 +4,7 @@
 //! Lu D'UN TRAIT : le moteur le relit dans sa base sans attendre (comme la séance au démarrage,
 //! `engine_boot.rs`) — la page naît avec son contenu, sans squelette. Écrit à chaque réponse fraîche.
 use std::future::Future;
+use std::pin::Pin;
 use std::rc::Rc;
 use std::task::{Poll, Waker};
 use std::time::Duration;
@@ -14,8 +15,34 @@ use tentacle_client::{Client, Refused, SessionAnswer, SessionIntent};
 use super::cache::{self, QueryKey};
 use super::resource::Resource;
 
-/// Au lancement, le plus long qu'une relecture attend la première réponse du serveur.
+/// Au lancement, le plus long qu'une demande attend la première réponse du serveur.
 const PATIENCE: Duration = Duration::from_secs(2);
+
+type Answered<T> = Pin<Box<dyn Future<Output = Result<T, Refused>>>>;
+
+/// Au lancement, une demande que la page REFERA quand le serveur aura dit ce qu'il sait faire (elle suit
+/// `session::observe`) : elle attend cette réponse, sinon elle serait jetée. Muet deux secondes, on demande quand même.
+/// `held` : faux, elle part tout de suite.
+pub fn once_known<T: 'static, Fut, Ask>(
+    cx: &App,
+    held: bool,
+    ask: Ask,
+) -> impl FnOnce(Client) -> Answered<T> + use<T, Fut, Ask>
+where
+    Ask: FnOnce(Client) -> Fut + 'static,
+    Fut: Future<Output = Result<T, Refused>> + 'static,
+{
+    let held = held && !crate::session::server_known(cx);
+    let patience = held.then(|| cx.background_executor().timer(PATIENCE));
+    move |client| {
+        Box::pin(async move {
+            if let Some(patience) = patience {
+                smol::future::or(crate::session::answered(), patience).await;
+            }
+            ask(client).await
+        })
+    }
+}
 
 /// Comment une réponse se garde au miroir : le nom de sa demande (dans la liste du moteur) et sa forme
 /// texte, aller et retour. Une réponse qui ne s'encode pas, ou un texte qui ne se relit plus (un format
@@ -94,17 +121,10 @@ impl<T: Clone + 'static> Resource<T> {
             Some((value, _)) => (false, Some(value)),
             None => (true, read(cx, &mirror)),
         };
-        // Un contenu à montrer, et un serveur qui n'a pas encore dit ce qu'il sait faire : la relecture attend sa
-        // réponse — elle fera tout relire, et celle-ci serait jetée. Muet, on demande quand même.
-        let early = from_mirror && shown.is_some() && !crate::session::server_known(cx);
-        log::debug!(target: "mirror", "{} : gardé {}, relu après la réponse du serveur {early}", mirror.slot, shown.is_some());
-        let patience = early.then(|| cx.background_executor().timer(PATIENCE));
-        let ask = move |client: Client| async move {
-            if let Some(patience) = patience {
-                smol::future::or(crate::session::answered(), patience).await;
-            }
-            ask(client).await
-        };
+        // Un contenu à montrer : sa relecture peut attendre que le serveur ait dit ce qu'il sait faire.
+        let held = from_mirror && shown.is_some();
+        log::debug!(target: "mirror", "{} : {}", mirror.slot, if held { "gardé" } else { "demandé" });
+        let ask = once_known(cx, held, ask);
         remembering(Self::shown_then_asked(cx, key, shown, field, ask))
     }
 }
