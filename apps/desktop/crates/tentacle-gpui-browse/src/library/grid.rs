@@ -3,7 +3,7 @@
 //! page suivante en approchant de sa fin.
 use std::rc::Rc;
 
-use gpui::{AnyElement, App, Div, Entity, EntityId, SharedString, div, prelude::*, px};
+use gpui::{AnyElement, App, Div, Entity, EntityId, div, prelude::*, px};
 use tentacle_gpui_kit::cards::{Seat, TitleCard, Watcher};
 use tentacle_gpui_kit::motion::mover::mover;
 use tentacle_gpui_kit::near::{Reach, near};
@@ -27,7 +27,7 @@ const PLACED_SCREENS: f32 = 3.0;
 /// Ce qu'une grille dit de l'affiche visée : son image (`None` : le pointeur l'a quittée).
 pub type Over = Watcher;
 
-/// La clé d'une affiche qu'une volée envoie à sa place (`flock.rs`).
+/// La clé d'une affiche qui peut paraître en fondu (`flock.rs`).
 pub type Keyed = Rc<dyn Fn(EntityId) -> u64>;
 
 /// Le nombre de colonnes d'une grille de `width` dans une fenêtre de `window_width`.
@@ -76,27 +76,26 @@ fn rows_within(screens: f32, rows: usize, top: f32, view: f32, stride: f32) -> s
 }
 
 /// La grille : sa hauteur est celle de TOUTES ses rangées ; seules celles de `rows` sont posées, et seules
-/// celles qui approchent de l'écran se construisent. `over` : prévenu de l'affiche visée. `flying` : ses affiches
-/// portent une clé, elles peuvent voler ; `under` : ce qui se peint sous elles.
+/// celles qui approchent de l'écran se construisent. `over` : prévenu de l'affiche visée. `keyed` : ses affiches
+/// portent une clé, elles peuvent paraître en fondu.
 pub fn poster_grid(
     cards: &[Entity<TitleCard>],
     columns: usize,
     stride: f32,
     rows: std::ops::Range<usize>,
     over: &Over,
-    flying: Option<&Keyed>,
-    under: Vec<Div>,
+    keyed: Option<&Keyed>,
 ) -> Div {
     let total = row_count(cards.len(), columns);
     let lines = rows.map(|row| {
         let start = row * columns;
         let end = (start + columns).min(cards.len());
-        let (line, over, flying) = (cards[start.min(end)..end].to_vec(), over.clone(), flying.cloned());
+        let (line, over, keyed) = (cards[start.min(end)..end].to_vec(), over.clone(), keyed.cloned());
         let line = near(px(stride - ROW_GAP), move |reach, _, cx| {
             seat(&line, columns, cx);
             let cells = line.iter().map(|card| {
                 let cell = cell(card, reach, &over, cx);
-                match &flying {
+                match &keyed {
                     Some(key) => mover(key(card.entity_id()), cell).into_any_element(),
                     None => cell,
                 }
@@ -111,12 +110,7 @@ pub fn poster_grid(
             .top(px(row as f32 * stride))
             .child(line)
     });
-    div()
-        .relative()
-        .w_full()
-        .h(px(total as f32 * stride))
-        .children(under)
-        .children(lines)
+    div().relative().w_full().h(px(total as f32 * stride)).children(lines)
 }
 
 /// Dit à chaque affiche sa place : la ligne de celle qu'on survole se déroule. La première affiche distingue la

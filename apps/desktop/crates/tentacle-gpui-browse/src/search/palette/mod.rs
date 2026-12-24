@@ -23,7 +23,7 @@ mod veil;
 
 use std::time::Duration;
 
-use gpui::{App, Bounds, Context, Entity, FocusHandle, Global, Pixels, Subscription, Task, Window, prelude::*};
+use gpui::{App, Context, Entity, FocusHandle, Global, Subscription, Task, Window, prelude::*};
 use tentacle_client::{
     Client, LibraryAnswer, LibraryIntent, OmniboxPalette, OmniboxTarget, Refused, SearchQueryAnswer, SearchQueryIntent,
 };
@@ -57,7 +57,7 @@ pub struct Palette {
     skin: Option<Skin>,
     skin_of: Option<String>,
     reading: Option<Task<()>>,
-    /// D'où elle sort, où elle rentre (`emerge.rs`).
+    /// Comment elle paraît et s'efface (`emerge.rs`).
     emerge: emerge::Emerge,
     _input: Subscription,
 }
@@ -97,30 +97,29 @@ pub fn install(cx: &mut App) {
     layers::register(cx, layers::MODAL, frame::render);
 }
 
-/// Ouvre la palette (le champ de la barre, ⌘K) ; déjà ouverte : rien. `anchor` : le bouton d'où elle sort.
-pub fn open(anchor: Option<Bounds<Pixels>>, window: &mut Window, cx: &mut App) {
-    show("", anchor, window, cx);
+/// Ouvre la palette (le champ de la barre, ⌘K) ; déjà ouverte : rien.
+pub fn open(window: &mut Window, cx: &mut App) {
+    show("", window, cx);
 }
 
 /// Ouvre la palette avec une saisie déjà posée (`openOmnibox(q)` : « Chercher dans tout Tentacle »).
 pub fn open_with(query: &str, window: &mut Window, cx: &mut App) {
-    show(query, None, window, cx);
+    show(query, window, cx);
 }
 
-fn show(query: &str, anchor: Option<Bounds<Pixels>>, window: &mut Window, cx: &mut App) {
+fn show(query: &str, window: &mut Window, cx: &mut App) {
     if cx.global::<Open>().0.is_some() {
         return;
     }
     let previous = window.focused(cx);
-    let palette = cx.new(|cx| Palette::new(query, anchor, window, cx));
+    let palette = cx.new(|cx| Palette::new(query, window, cx));
     let emerge = palette.read(cx).emerge.clone();
     let open = cx.global_mut::<Open>();
     (open.0, open.1) = (Some((palette, emerge, previous)), None);
     window.refresh();
 }
 
-/// Ferme la palette ; le focus revient où il était, tout de suite. Elle, elle rentre dans son bouton : on ne la touche
-/// plus.
+/// Ferme la palette ; le focus revient où il était, tout de suite. Elle, elle s'efface : on ne la touche plus.
 pub fn close(window: &mut Window, cx: &mut App) {
     if let Some((palette, emerge, previous)) = cx.global_mut::<Open>().0.take() {
         if let Some(previous) = previous {
@@ -150,7 +149,7 @@ pub fn results_address(query: &str) -> String {
 }
 
 impl Palette {
-    fn new(query: &str, anchor: Option<Bounds<Pixels>>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    fn new(query: &str, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let input = cx.new(|cx| InputState::new(window, cx).placeholder(i18n::tr("search:launcher")));
         input.update(cx, |state, cx| {
             if !query.is_empty() {
@@ -174,7 +173,7 @@ impl Palette {
             skin: None,
             skin_of: None,
             reading: None,
-            emerge: emerge::Emerge::from(anchor, cx.entity_id()),
+            emerge: emerge::Emerge::new(cx.entity_id()),
             _input: subscription,
         };
         palette.answer_from_here(cx);

@@ -70,10 +70,10 @@ impl ShellRoot {
         // Son fond : celui de son habillage ; une page nue peut demander le sien en naissant.
         let left_backdrop = ambient::backdrop(cx);
         ambient::set_backdrop(shell_backdrop(route::chrome(cx)), cx);
-        // Plus de film, jusqu'à ce que la page qui naît dise le sien. Le lecteur garde celui d'où l'on
-        // vient : c'est le film qu'il joue.
+        // Les couleurs d'avant restent, jusqu'à ce que la page qui naît dise les siennes. Le lecteur garde celles
+        // d'où l'on vient : c'est le film qu'il joue.
         if route::chrome(cx) != Chrome::Stage {
-            theme::film::clear(cx);
+            theme::film::leave(cx);
         }
         // Sa place, avant qu'elle naisse ; ses rangées ne sont plus celles d'avant.
         let left_bled = page::reset_bleed();

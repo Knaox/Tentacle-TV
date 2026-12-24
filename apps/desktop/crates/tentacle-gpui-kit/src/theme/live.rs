@@ -1,7 +1,7 @@
 //! LA PEAU EN COURS et le passage de l'une à l'autre : le thème au repos, le film qui l'éclaire, ce que
 //! l'utilisateur veut entre eux. `palette()` rend le résultat à toute l'app, aucun écran ne le sait.
 //!
-//! Le passage dure 700 ms, en `ease-out`, par le plus court chemin des teintes, et repart de ce qui
+//! Le passage dure 320 ms, en `ease-out`, par le plus court chemin des teintes, et repart de ce qui
 //! est À L'ÉCRAN quand on l'interrompt. La racine le mène (`drive`) : une image complète seulement
 //! quand les couleurs ont bougé d'un pas visible, rien du tout quand rien ne bouge. Mouvement
 //! réduit : les couleurs changent d'un coup.
@@ -15,7 +15,7 @@ use super::oklch::oklch;
 use super::skin::Skin;
 
 /// Le passage d'une peau à l'autre.
-pub const PASSAGE: Duration = Duration::from_millis(700);
+pub const PASSAGE: Duration = Duration::from_millis(320);
 /// Les pas d'un passage : au-delà, l'œil ne voit plus la marche.
 const STEPS: f32 = 48.0;
 
@@ -132,16 +132,6 @@ pub fn skin() -> Skin {
 /// Les couleurs sont-elles en train de changer ?
 pub fn moving() -> bool {
     STATE.with_borrow(|state| state.passage.is_some())
-}
-
-/// Vers quelle peau la page est en route, et où elle en est (parts du temps du passage) ; `None` : au repos.
-pub(crate) fn heading() -> Option<(Skin, f32)> {
-    STATE.with_borrow(|state| {
-        let passage = state.passage?;
-        let gone = passage.start.map_or(Duration::ZERO, |start| start.elapsed());
-        let t = gone.as_secs_f32() / passage.length.as_secs_f32().max(0.001);
-        Some((passage.to.page.skin, t.min(1.0)))
-    })
 }
 
 /// Les couleurs suivent-elles un curseur qu'on tire ? Les lumières du fond aussi, alors, sans fondu.
