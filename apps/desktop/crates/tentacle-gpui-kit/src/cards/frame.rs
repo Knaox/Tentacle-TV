@@ -36,9 +36,9 @@ pub struct FrameSpec {
 }
 
 /// De combien la carte se lève.
-const LIFT: f32 = 6.0;
+pub const LIFT: f32 = 6.0;
 /// Le cercle du survol.
-const RING: f32 = 2.5;
+pub const RING: f32 = 2.5;
 
 /// L'ombre portée et le cercle du survol, à leur avancée : ils existent seulement pendant lui.
 fn halo(hover: f32) -> Option<Div> {

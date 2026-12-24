@@ -1,10 +1,8 @@
 //! La GRILLE d'une bibliothèque — `LibraryGrid`, `gridMetrics.ts` du web : des affiches en
 //! colonnes égales, FENÊTRÉE (seules les rangées proches de l'écran existent), qui demande la
 //! page suivante en approchant de sa fin.
-use std::rc::Rc;
-
-use gpui::{AnyElement, App, Div, Entity, SharedString, div, prelude::*, px};
-use tentacle_gpui_kit::cards::TitleCard;
+use gpui::{AnyElement, App, Div, Entity, div, prelude::*, px};
+use tentacle_gpui_kit::cards::{Seat, TitleCard, Watcher};
 use tentacle_gpui_kit::near::{Reach, near};
 
 /// L'écart entre deux affiches (`.grid` : `gap: 22px 14px`), et entre deux rangées.
@@ -24,7 +22,7 @@ const OVERSCAN_SCREENS: f32 = 1.0;
 const PLACED_SCREENS: f32 = 3.0;
 
 /// Ce qu'une grille dit de l'affiche visée : son image (`None` : le pointeur l'a quittée).
-pub type Over = Rc<dyn Fn(Option<String>, &mut App)>;
+pub type Over = Watcher;
 
 /// Le nombre de colonnes d'une grille de `width` dans une fenêtre de `window_width`.
 pub fn columns(width: f32, window_width: f32) -> usize {
@@ -86,6 +84,7 @@ pub fn poster_grid(
         let end = (start + columns).min(cards.len());
         let (line, over) = (cards[start.min(end)..end].to_vec(), over.clone());
         let line = near(px(stride - ROW_GAP), move |reach, _, cx| {
+            seat(&line, columns, cx);
             let cells = line.iter().map(|card| cell(card, reach, &over, cx));
             let cells: Vec<AnyElement> = cells.collect();
             Some(div().w_full().flex().gap(px(GAP)).children(cells).into_any_element())
@@ -100,23 +99,31 @@ pub fn poster_grid(
     div().relative().w_full().h(px(total as f32 * stride)).children(lines)
 }
 
+/// Dit à chaque affiche sa place : la ligne de celle qu'on survole se déroule. La première affiche distingue la
+/// grille.
+pub fn seat(cards: &[Entity<TitleCard>], columns: usize, cx: &mut App) {
+    let Some(first) = cards.first().map(Entity::entity_id) else {
+        return;
+    };
+    for (index, card) in cards.iter().enumerate() {
+        card.update(cx, |card, _| card.set_seat(Some(Seat::of(first, index, columns, GAP))));
+    }
+}
+
+/// Combien d'affiches de `card` tiennent dans une ligne de `width`.
+pub fn across(width: f32, card: f32) -> usize {
+    (((width + GAP) / (card + GAP) + 0.01).floor() as usize).max(1)
+}
+
 /// Une affiche dans sa case. Loin de l'écran, elle ne tient que sa place et son image.
-pub fn cell(card: &Entity<TitleCard>, reach: Reach, over: &Over, cx: &App) -> AnyElement {
+pub fn cell(card: &Entity<TitleCard>, reach: Reach, over: &Over, cx: &mut App) -> AnyElement {
     let place = (reach == Reach::Held).then(|| card.read(cx).away(cx)).flatten();
     if let Some(place) = place {
         return place;
     }
-    let (key, poster) = {
-        let model = card.read(cx).model();
-        (model.key.clone(), model.poster_url.clone())
-    };
     let over = over.clone();
-    div()
-        .id(SharedString::from(format!("grid.cell.{key}")))
-        .flex_none()
-        .on_hover(move |hovered, _, cx| over(poster.clone().filter(|_| *hovered), cx))
-        .child(TitleCard::element(card, cx))
-        .into_any_element()
+    card.update(cx, |card, _| card.watch(over));
+    div().flex_none().child(TitleCard::element(card, cx)).into_any_element()
 }
 
 #[cfg(test)]

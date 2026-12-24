@@ -3,6 +3,7 @@ use gpui::Context;
 
 use super::TitleCard;
 use crate::cards::hover::{REVEAL_IN, REVEAL_OUT};
+use crate::cards::outside::OutsideAct;
 use crate::cards::preview::drive::PreviewDrive;
 use crate::{engine, theme};
 
@@ -23,9 +24,13 @@ impl TitleCard {
                 self.dismissed = false;
             }
         }
+        if let Some(watcher) = self.watcher.clone() {
+            let poster = self.model.poster_url.clone().filter(|_| hovered);
+            cx.defer(move |cx| watcher(poster, cx));
+        }
         self.sync_reveal();
         self.sync_open(cx);
-        if hovered && engine::is_installed(cx) {
+        if hovered && !self.hand_back(OutsideAct::Aimed, cx) && engine::is_installed(cx) {
             self.ask_series_play(cx);
             self.ask_card_meta(cx);
         }
@@ -39,7 +44,7 @@ impl TitleCard {
                 .read(cx)
                 .preview_settings()
                 .is_none_or(|settings| settings.enabled);
-            let has_preview = crate::cards::preview::subject::of_card(&self.model).is_some() && !leaving && enabled;
+            let has_preview = self.aims_at().is_some() && !leaving && enabled;
             if self.preview.is_none() && hovered && has_preview {
                 self.preview = Some(PreviewDrive::new(cx));
             }
@@ -57,10 +62,13 @@ impl TitleCard {
         cx.notify();
     }
 
-    /// Le survol de la carte (voile, étoiles, plateau) cède à la mini-carte quand elle se montre.
+    /// Le survol de la carte (voile, étoiles, plateau) : le même avant et pendant sa bande-annonce.
     pub(in crate::cards) fn sync_reveal(&mut self) {
-        let shown = self.hovered && !self.preview.as_ref().is_some_and(PreviewDrive::visible);
-        let (target, duration) = if shown { (1.0, REVEAL_IN) } else { (0.0, REVEAL_OUT) };
+        let (target, duration) = if self.hovered {
+            (1.0, REVEAL_IN)
+        } else {
+            (0.0, REVEAL_OUT)
+        };
         self.reveal.go(target, duration, theme::ease_out());
     }
 }

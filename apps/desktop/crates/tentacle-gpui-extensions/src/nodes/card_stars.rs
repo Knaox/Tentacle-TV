@@ -38,7 +38,18 @@ fn halves(score: Option<f64>) -> Option<u8> {
         .filter(|half| *half > 0)
 }
 
+/// La note du compte sur ce titre, en demi-crans, telle qu'on la connaît.
+pub(super) fn score_of(title: &str) -> Option<u8> {
+    halves(known(title).flatten())
+}
+
 impl Pane {
+    /// Un demi-cran choisi : il pose la note, ou la retire si c'est déjà elle.
+    pub(super) fn pick_score(&mut self, title: &str, half: u8, cx: &mut Context<Self>) {
+        let score = (score_of(title) != Some(half)).then_some(f64::from(half));
+        self.rate_card(title.to_owned(), score, cx);
+    }
+
     /// Au survol d'une case qui offre « noter » : sa note se lit une fois, la case se redessine.
     pub(super) fn learn_score(&mut self, title: &str, cx: &mut Context<Self>) {
         if known(title).is_some() {

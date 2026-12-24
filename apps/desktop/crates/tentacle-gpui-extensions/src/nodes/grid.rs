@@ -7,11 +7,12 @@ use std::ops::Range;
 use gpui::{AnyElement, Context, Div, IntoElement, Pixels, Window, canvas, div, prelude::*, px};
 use tentacle_client::{MoreKind, ViewGridItem, ViewGridLayout, ViewNode};
 
-use tentacle_gpui_kit::cards::preview::external;
+use tentacle_gpui_kit::cards::{Seat, TitleCard};
 use tentacle_gpui_kit::page;
 use tentacle_gpui_kit::rail::arrows::with_arrows;
 
 use super::card::{CardShape, card_height};
+use super::title_card::{Spot, is_title};
 use crate::look;
 use crate::pane::{Pane, rows};
 use crate::parts::track;
@@ -146,33 +147,58 @@ impl Pane {
         };
         let places = (!*row && count >= rows::MIN_ROWS).then(|| self.ui.rows.clone());
         let mut cards: Vec<AnyElement> = Vec::with_capacity(count);
+        // La carte ouverte de la rangée : son rang, sa largeur ouverte.
+        let mut opened = None;
+        let selecting = self.is_selecting(key);
+        let columns = self.ui.widths.get(key).copied().filter(|_| !*row);
+        let columns = columns.map(|room| ((room + GAP) / (width + GAP) + 0.01).floor() as usize);
         for (index, item) in items.iter().chain(extra.iter()).enumerate() {
             let tall = card_height(item, shape, height);
             let blank = |tall: f32| div().flex_none().w(px(width)).h(px(tall));
-            let Some(places) = &places else {
-                cards.push(match tall.filter(|_| !drawn.contains(&index)) {
-                    Some(tall) => blank(tall).into_any_element(),
-                    None => self.grid_card(key, item, shape, fitted, cx),
-                });
-                continue;
-            };
             let scope = format!("{key}/{}", item.id);
-            let far = places.far_height(&scope, window);
+            let far = match &places {
+                Some(places) => places.far_height(&scope, window),
+                None => tall.filter(|_| !drawn.contains(&index)),
+            };
             let card = match far {
                 Some(tall) => blank(tall).into_any_element(),
+                None if is_title(item, shape, selecting) => {
+                    let coming = item.band.as_ref().and_then(|band| band.value);
+                    let spot = Spot {
+                        shape,
+                        width,
+                        row: *row,
+                        gap: GAP,
+                        seat: columns.map(|columns| Seat::of(key, index, columns, GAP)),
+                        figure: coming.filter(|share| *share < 1.0 && shape == CardShape::Poster),
+                        bare: false,
+                    };
+                    let card = self.title_card(&scope, item, spot, window, cx);
+                    let known = card.read(cx);
+                    opened = known
+                        .is_open()
+                        .then(|| (index, f32::from(known.open_width())))
+                        .or(opened);
+                    TitleCard::element(&card, cx)
+                }
                 None => self.grid_card(key, item, shape, fitted, cx),
+            };
+            let Some(places) = &places else {
+                cards.push(card);
+                continue;
             };
             let probe = places.probe(scope, far.is_some(), window);
             cards.push(div().relative().flex_none().child(card).child(probe).into_any_element());
         }
         block = if *row {
             // La rangée : une piste qui défile de côté ; ses cases gardent leur largeur.
-            // Une mini-carte d'aperçu ouverte : la rangée recule de sa place à gauche (`card_preview.rs`).
-            let cards = super::card_preview::rail_back(cards, external::rail_lead(key, cx));
             // Ses flèches au survol, du côté où elle continue — comme les rangées de l'accueil (L-12).
             let scroll = self.ui.tracks.entry(key.to_owned()).or_default().clone();
             // Dans une page, la piste passe sous ses gouttières : une rangée ne se coupe qu'au bord de la fenêtre.
             let (left, right) = self.rail_reach(key, cx);
+            // Elle glisse pour montrer entière la carte qui s'ouvre.
+            let follow = self.ui.follows.entry(key.to_owned()).or_default();
+            follow.step_between((left, right), (&scroll, opened), width + GAP, window);
             let track = track(look::id(key, "track"))
                 .track_scroll(&scroll)
                 .gap(px(GAP))

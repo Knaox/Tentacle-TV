@@ -13,7 +13,6 @@ mod calendar;
 mod card;
 mod card_band;
 mod card_motion;
-mod card_preview;
 mod card_shape;
 mod card_stars;
 mod card_tiles;
@@ -47,6 +46,8 @@ mod table_width;
 mod tabs;
 mod tabs_pinned;
 mod tiles;
+mod title_card;
+mod title_dress;
 mod toolbar;
 mod tray;
 

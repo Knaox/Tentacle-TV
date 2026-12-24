@@ -1,8 +1,8 @@
 //! Ce que l'aperçu DEMANDE au moteur : ses réglages et ses temps, le pas suivant de la machine
-//! (`discovery.previewReduce`), le flux d'un titre, son bandeau, la place de la mini-carte.
+//! (`discovery.previewReduce`), le flux d'un titre.
 use tentacle_client::{
     Client, DiscoveryAnswer, DiscoveryIntent, DiscoveryTrailersAnswer, DiscoveryTrailersIntent, PreviewAnswer,
-    PreviewEvent, PreviewIntent, PreviewPanel, PreviewState, PreviewStep, PreviewTiming, PreviewWarm, RelayStream,
+    PreviewEvent, PreviewIntent, PreviewState, PreviewStep, PreviewTiming, PreviewWarm, RelayStream,
     TrailerPreviewMediaType, TrailerPreviewOutcome, TrailerPreviewSettings,
 };
 
@@ -113,15 +113,6 @@ pub async fn warm_titles(client: &Client, titles: Vec<String>, lang: &str) -> Op
     });
     match client.ask(intent).await.ok()? {
         DiscoveryAnswer::Trailers(DiscoveryTrailersAnswer::TrailerPreviewWarm(warm)) => Some(warm),
-        _ => None,
-    }
-}
-
-/// Le bandeau de la mini-carte d'un titre : son logo, ses deux lignes.
-pub async fn panel(client: &Client, item_id: String) -> Option<PreviewPanel> {
-    let intent = DiscoveryIntent::Trailers(DiscoveryTrailersIntent::PreviewPanel { item_id });
-    match client.ask(intent).await.ok()? {
-        DiscoveryAnswer::Trailers(DiscoveryTrailersAnswer::PreviewPanel(panel)) => Some(panel),
         _ => None,
     }
 }

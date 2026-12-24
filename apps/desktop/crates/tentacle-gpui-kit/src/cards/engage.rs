@@ -22,7 +22,11 @@ impl TitleCard {
             (false, false)
         } else {
             let inside = self.anchor.get().is_some_and(|frame| frame.contains(&position));
-            let zones: [Option<Bounds<Pixels>>; 2] = self.controls.get();
+            let mut zones: [Option<Bounds<Pixels>>; 2] = self.controls.get();
+            // Les étoiles, effacées par la bande-annonce, ne sont plus un bouton.
+            if self.playing(cx) > 0.5 {
+                zones[controls::STARS] = None;
+            }
             let control = inside && controls::on_control(&zones, None, position);
             (control, !inside)
         };
@@ -47,6 +51,10 @@ impl TitleCard {
     /// Les portes globales ont changé (fin du silence, fin du défilement) : la page a pu défiler
     /// sous le pointeur, sa place se relit avant de dire au moteur ce qu'il voit.
     pub(super) fn gates_changed(&mut self, gates: gpui::Entity<gates::PreviewGates>, cx: &mut Context<Self>) {
+        // Tentacle n'est plus devant : le son et l'image s'arrêtent maintenant, sans attendre la machine.
+        if !gates.read(cx).is_present() {
+            self.silence(cx);
+        }
         // La page défile : le menu du clic droit se referme (la carte s'en va).
         if self.context_menu_open() && gates.read(cx).is_scrolling() {
             self.close_context_menu(cx);
@@ -66,9 +74,9 @@ impl TitleCard {
             return;
         };
         let gates = gates::gates(cx);
-        let (quiet, scrolling) = {
+        let (quiet, moving, present) = {
             let gates = gates.read(cx);
-            (gates.is_quiet(), gates.is_scrolling())
+            (gates.is_quiet(), gates.is_moving(), gates.is_present())
         };
         let leaving = crate::route::current(cx).path != self.born_path;
         // En économie d'énergie (M-8), aucun aperçu ne se lance au survol : un cœur de mpv de plus.
@@ -80,10 +88,12 @@ impl TitleCard {
                 .is_none_or(|settings| settings.enabled);
         // Une fenêtre posée sur la page (palette, feuille, menu) : la carte n'est plus sous le
         // pointeur — la référence la quitte (Chromium rejoue le survol), l'aperçu s'arrête.
-        let covered = crate::components::modal::is_open(cx) || self.context_menu_open();
-        let wanted =
-            self.hovered && enabled && !leaving && !covered && !self.dismissed && !self.on_control && !self.off_image;
-        let engaged = gates::engaged(wanted, drive.visible(), self.engaged, quiet, scrolling);
+        let covered = crate::components::modal::is_open(cx);
+        let wanted = present && self.hovered && enabled && !leaving && !covered && !self.dismissed;
+        // Un bouton, les étoiles, la légende, le menu : rien ne COMMENCE sous eux ; une bande-annonce qui joue y
+        // continue, on vient justement cliquer. Seule la sortie de la carte l'arrête.
+        let elsewhere = self.on_control || self.off_image || self.context_menu_open();
+        let engaged = gates::engaged(wanted, drive.visible(), self.engaged, quiet, moving || elsewhere);
         if engaged == self.engaged {
             return;
         }

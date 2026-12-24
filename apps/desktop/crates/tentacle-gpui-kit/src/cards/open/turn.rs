@@ -9,7 +9,8 @@ use std::time::Instant;
 
 use gpui::{App, AppContext, Context, Entity, EntityId, Global, Task, WeakEntity};
 
-use super::{DWELL, GRACE, RELAY};
+use super::line::Lines;
+use super::{DWELL, GRACE, GRID_DWELL, GRID_RELAY, RELAY};
 use crate::cards::TitleCard;
 use crate::cards::preview::gates;
 
@@ -22,6 +23,8 @@ pub struct OpenTurn {
     closing: Option<Task<()>>,
     /// Quand la dernière s'est refermée.
     shut_at: Option<Instant>,
+    /// Les lignes de grille qui se déroulent ou reviennent.
+    lines: Lines,
 }
 
 struct Handle(Entity<OpenTurn>);
@@ -49,6 +52,21 @@ pub fn watched_since(start: Instant, cx: &mut App) -> bool {
         || gates.read(cx).wanted_since(start)
 }
 
+/// La carte ouverte de l'app, s'il y en a une : sa clé, et la largeur qu'elle a ouverte. Une piste qui dessine des
+/// cartes sans les tenir (un emplacement) s'en sert pour la montrer entière.
+pub fn opened(cx: &App) -> Option<(String, f32)> {
+    let turn = cx.try_global::<Handle>()?.0.read(cx);
+    let card = turn.open.as_ref()?.upgrade()?;
+    let card = card.read(cx);
+    card.is_open()
+        .then(|| (card.key().to_owned(), f32::from(card.open_width())))
+}
+
+/// Les lignes de grille en mouvement.
+pub(super) fn lines(cx: &App) -> Option<&Lines> {
+    Some(&cx.try_global::<Handle>()?.0.read(cx).lines)
+}
+
 fn is(slot: &Option<WeakEntity<TitleCard>>, id: EntityId) -> bool {
     slot.as_ref().is_some_and(|card| card.entity_id() == id)
 }
@@ -68,7 +86,13 @@ impl OpenTurn {
         }
         let relay = self.open.as_ref().is_some_and(|open| open.upgrade().is_some());
         self.wanted = Some(card.downgrade());
-        self.wait(if relay { RELAY } else { DWELL }, cx);
+        let delay = match (relay, card.read(cx).in_grid()) {
+            (true, false) => RELAY,
+            (true, true) => GRID_RELAY,
+            (false, false) => DWELL,
+            (false, true) => GRID_DWELL,
+        };
+        self.wait(delay, cx);
     }
 
     fn wait(&mut self, delay: std::time::Duration, cx: &mut Context<Self>) {
@@ -78,10 +102,11 @@ impl OpenTurn {
         }));
     }
 
-    /// Le pointeur est resté : elle s'ouvre, l'autre se referme. Pendant un défilement, on attend sa fin.
+    /// Le pointeur est resté : elle s'ouvre, l'autre se referme. Pendant un défilement, ou sous une main qui ne
+    /// fait que passer, on attend sa fin.
     fn settle(&mut self, cx: &mut Context<Self>) {
         self.opening = None;
-        if gates::gates(cx).read(cx).is_scrolling() {
+        if gates::gates(cx).read(cx).is_moving() {
             return self.wait(RELAY, cx);
         }
         let Some(card) = self.wanted.take() else {
@@ -91,6 +116,10 @@ impl OpenTurn {
         if let Some(before) = before {
             let _ = before.update(cx, |card, cx| card.set_open(false, cx));
         }
+        // Sa ligne se compte avec elle et celle qui se referme : sa place se choisit avant qu'aucune ne bouge.
+        let lines = &self.lines;
+        let _ = card.update(cx, |card, cx| card.choose_columns(lines, cx));
+        self.lines.add(&card, cx);
         if card.update(cx, |card, cx| card.set_open(true, cx)).is_err() {
             self.open = None;
         }

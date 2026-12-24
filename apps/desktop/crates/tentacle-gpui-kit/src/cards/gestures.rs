@@ -6,6 +6,7 @@ use tentacle_client::{CardStatusKind, UserDataToggle};
 
 use super::ask;
 use super::card::{CardShape, TitleCard};
+use super::outside::OutsideAct;
 use super::shared::rating_identity;
 use super::tray::{TrayAction, slot};
 use crate::{engine, route};
@@ -45,6 +46,14 @@ impl TitleCard {
 
     /// Le clic de la carte : la fiche pour une affiche, la lecture pour une vignette.
     pub(super) fn open(&mut self, cx: &mut Context<Self>) {
+        if self.outside.is_some() {
+            // Son hôte peut porter un clic à lui autour d'elle : un seul des deux ouvre.
+            if self.leads_somewhere() {
+                cx.stop_propagation();
+                self.hand_back(OutsideAct::Open, cx);
+            }
+            return;
+        }
         match self.shape {
             CardShape::Landscape if !self.detail_click => self.play(cx),
             _ => self.open_details(cx),
@@ -111,6 +120,9 @@ impl TitleCard {
 
     /// Un demi-cran d'étoile cliqué : la note part au moteur (ou se retire si c'est déjà elle).
     pub(super) fn rate(&mut self, score: u8, cx: &mut Context<Self>) {
+        if self.hand_back(OutsideAct::Rate(score), cx) {
+            return;
+        }
         let Some(identity) = rating_identity(&self.model) else {
             return;
         };

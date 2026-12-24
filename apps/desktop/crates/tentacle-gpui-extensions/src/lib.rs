@@ -39,6 +39,7 @@ mod sheet;
 mod slots;
 mod stack;
 mod stars;
+mod summaries;
 mod title;
 mod trace;
 mod warm;

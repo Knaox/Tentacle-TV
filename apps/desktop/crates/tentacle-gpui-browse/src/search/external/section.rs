@@ -3,13 +3,14 @@
 //! cartes — et, tant que la réponse s'étoffe, des cellules en attente à la géométrie exacte d'une
 //! carte : la vraie prend sa place sans rien pousser.
 use gpui::{AnyElement, Context, SharedString, Window, div, prelude::*, px};
-use tentacle_client::{ExternalSearchItem, ExternalSearchResult};
+use tentacle_client::{ExternalCardVariant, ExternalKind, ExternalSearchItem, ExternalSearchResult};
+use tentacle_gpui_kit::cards::Seat;
 use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{Icon, bench, components, i18n, icon, route};
 
 use super::{ExternalResults, key_of};
 use crate::library::grid;
-use crate::titles::card::{ExternalCard, external_card};
+use crate::titles::card::{AbsentTitle, absent_card};
 
 impl ExternalResults {
     pub(super) fn section(
@@ -70,31 +71,29 @@ impl ExternalResults {
             )
             .children(see_all);
         let mut cells: Vec<AnyElement> = Vec::with_capacity(items.len() + waiting);
-        for item in items {
+        let columns = grid::across(crate::search::top::room(window), self.width);
+        for (index, item) in items.iter().enumerate() {
             let key = key_of(item);
-            let state = key.as_deref().and_then(|key| self.states.get(key));
-            let click = key.as_deref().and_then(|key| self.request_click(key, cx));
-            let id = SharedString::from(format!("{name}.{}", item.id));
-            let card = ExternalCard {
-                id: id.clone(),
-                title: &item.title,
+            let title = AbsentTitle {
+                id: SharedString::from(format!("{name}.{}", item.id)),
+                name: &item.title,
+                series: item.kind == ExternalKind::Series,
+                year: item.year,
                 subtitle: item.subtitle.as_deref(),
-                image_url: item.image_url.as_deref(),
-                href: Some(&item.href),
-                badge: state.and_then(|state| state.badge.as_ref()).or(item.badge.as_ref()),
-                request: state.and_then(|state| state.request.as_ref()).zip(click),
+                poster: item.image_url.as_deref(),
+                vote: None,
                 key: key.as_deref(),
-                variant: tentacle_client::ExternalCardVariant::Poster,
-                rating: None,
+                href: Some(&item.href),
+                badge: item.badge.as_ref(),
+                variant: ExternalCardVariant::Poster,
                 dismiss: None,
                 width: self.width,
+                in_rail: false,
             };
-            let card = external_card(card, window, cx);
-            // Avec l'identité TMDB du titre, la bande-annonce au survol prolongé (`preview.rs`).
-            cells.push(match key.as_deref() {
-                Some(key) => self.with_preview(card, item, (&id, key), cx),
-                None => card,
-            });
+            let card = absent_card(title, window, cx);
+            let seat = Seat::of(name.as_ref(), index, columns, grid::GAP);
+            card.update(cx, |card, _| card.set_seat(Some(seat)));
+            cells.push(card.into_any_element());
         }
         cells.extend((0..waiting).map(|index| waiting_cell(&name, items.len() + index, self.width)));
         div()
@@ -127,12 +126,12 @@ pub(super) fn waiting_cell(name: &SharedString, index: usize, width: f32) -> Any
             px(width * 1.5),
             theme::RADIUS_LG,
         ))
-        .child(div().mt(px(8.0)).child(line(0.75, 20.0, "search-external.wait.title")))
-        .child(line(0.5, 16.0, "search-external.wait.subtitle"))
+        .child(div().mt(px(10.0)).child(line(0.75, 20.0, "search-external.wait.title")))
+        .child(line(0.5, 20.0, "search-external.wait.subtitle"))
         .into_any_element()
 }
 
-/// `grid gap-x-4 gap-y-6` : les colonnes sont celles de la page (la largeur donnée aux cartes).
+/// Les colonnes sont celles de la page (la largeur donnée aux cartes).
 pub(super) fn grid_of(cells: Vec<AnyElement>) -> AnyElement {
     div()
         .flex()

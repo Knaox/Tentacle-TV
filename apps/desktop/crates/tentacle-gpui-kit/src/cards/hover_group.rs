@@ -7,7 +7,16 @@ use super::card::TitleCard;
 use super::frame::Scale;
 use super::shared::rating_identity;
 use super::stars::{HoverHalf, Pick, hover_stars};
-use super::tray::{TRAY_GAP, TrayAction, TraySize, TrayTitle, action_tray};
+use super::tray::{TrayAction, TraySize, TrayTitle, action_tray, tray_scale};
+
+/// Des étoiles qui cèdent la vue à la bande-annonce ; à demi parties, elles ne prennent plus un clic.
+pub(super) fn yielding(stars: AnyElement, playing: f32) -> AnyElement {
+    div()
+        .opacity(1.0 - playing)
+        .when(playing > 0.5, |stars| stars.invisible())
+        .child(stars)
+        .into_any_element()
+}
 
 impl TitleCard {
     /// Le groupe du bas du survol : les étoiles (si le moteur offre la note), puis le plateau.
@@ -27,6 +36,7 @@ impl TitleCard {
             Scale(s.0 * self.tray_scale(overlay))
         };
         let mut group = Vec::new();
+        let playing = self.playing(cx);
         if overlay.rate {
             let stars = match rating_identity(&self.model) {
                 Some(identity) => {
@@ -39,7 +49,7 @@ impl TitleCard {
                 // La note n'est pas encore connue : sa place est tenue (`h-4`).
                 None => div().h(s.px(16.0)).into_any_element(),
             };
-            group.push(stars);
+            group.push(yielding(stars, playing));
         }
         let size = if corner { TraySize::Md } else { TraySize::Sm };
         let title = match (corner, self.model.item.r#type.as_str(), &self.model.item.series_name) {
@@ -73,12 +83,13 @@ impl TitleCard {
         group
     }
 
-    /// Le plateau se resserre sur une affiche étroite, sans jamais déborder ; jamais sous 24 points par rond.
+    /// Le plateau se resserre sur une affiche étroite (`tray_scale`).
     fn tray_scale(&self, overlay: &CardOverlay) -> f32 {
         let play = usize::from(overlay.play_in_tray && overlay.play.is_some());
-        let count = (play + overlay.toggles.len() + overlay.extras.len()).max(1) as f32;
-        let wanted = count * TraySize::Sm.button() + (count - 1.0) * TRAY_GAP;
-        ((f32::from(self.width) - 12.0) / wanted).clamp(24.0 / 28.0, 1.0)
+        tray_scale(
+            f32::from(self.width),
+            play + overlay.toggles.len() + overlay.extras.len(),
+        )
     }
 
     /// Le survol et le clic d'un cran d'étoile.

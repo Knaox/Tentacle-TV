@@ -227,7 +227,7 @@ impl Pane {
             (scope.clone(), scope.clone(), item.id.clone(), item.open.clone());
         let rate = rate_title(item).map(str::to_owned);
         let clickable = selecting || item.open.as_ref().is_some_and(|open| !open.disabled);
-        let card = div()
+        div()
             .id(look::id(&scope, "card"))
             .relative()
             .flex_none()
@@ -281,16 +281,7 @@ impl Pane {
                 } else if let Some(open) = &open {
                     pane.act(open, &click_scope, Default::default(), None, cx);
                 }
-            }));
-        // L'aperçu de bande-annonce du titre que la case montre (`subject`, G-2 : `card_preview.rs`).
-        let rail = fitted.is_none().then_some(key);
-        self.with_preview(
-            card.into_any_element(),
-            &scope,
-            item,
-            (shape, width, height, rail),
-            selecting || tile,
-            cx,
-        )
+            }))
+            .into_any_element()
     }
 }

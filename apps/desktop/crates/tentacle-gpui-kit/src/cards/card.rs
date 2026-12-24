@@ -46,6 +46,9 @@ pub struct CardDismissed {
 
 impl gpui::EventEmitter<CardDismissed> for TitleCard {}
 
+/// Prévenu de l'affiche visée : son image ; `None` : la souris l'a quittée.
+pub type Watcher = Rc<dyn Fn(Option<String>, &mut gpui::App)>;
+
 pub struct TitleCard {
     pub(super) model: CardModel,
     pub(super) shape: CardShape,
@@ -97,6 +100,12 @@ pub struct TitleCard {
     /// L'ouverture dans sa rangée (0 fermée, 1 ouverte), et si elle la demande (`open`).
     pub(super) open: Tween,
     pub(super) wants_open: bool,
+    /// Sa place dans sa grille, et la première colonne de la carte ouverte (`open::line`).
+    pub(super) seat: Option<super::open::line::Seat>,
+    pub(super) first: Option<usize>,
+    /// Qui veut savoir qu'on la vise (une page prend sa couleur).
+    pub(super) watcher: Option<Watcher>,
+    pub(super) me: gpui::EntityId,
     /// Une vignette 16:9 dont le clic ouvre la FICHE, comme une affiche (Ma liste).
     pub(super) detail_click: bool,
     /// La carte vit dans une rangée, qui écarte ses voisines pour la mini-carte.
@@ -116,10 +125,19 @@ pub struct TitleCard {
     /// Le groupe du son de la mini-carte est survolé ; l'ouverture de sa réglette du volume.
     pub(super) sound_hover: bool,
     pub(super) sound_open: Tween,
+    /// Pendant une bande-annonce : le titre et les gestes sont là (1) ou l'ont laissée seule (0), et le compte de la
+    /// souris immobile (`preview::idle`).
+    pub(super) awake: Tween,
+    pub(super) rest_watch: Option<gpui::Task<()>>,
     /// Ce qu'elle occupait à son dernier dessin : sa place, hors champ (`away.rs`).
     pub(super) laid: super::away::Laid,
     /// Le menu du clic droit, ouvert (`context_menu.rs`).
     pub(super) context_menu: Option<super::context_menu::ContextMenu>,
+    /// Un titre hors bibliothèque : ce que son hôte en dit, et la main qui reçoit ses gestes (`outside`).
+    pub(super) outside: Option<super::outside::Outside>,
+    /// Dans une grille : l'écart entre deux colonnes, et le bas d'une barre accrochée de la page.
+    pub(super) grid_gap: f32,
+    pub(super) ceiling: Option<Rc<Cell<Option<f32>>>>,
 }
 
 fn states_of(model: &CardModel) -> [bool; 3] {
@@ -166,10 +184,16 @@ impl TitleCard {
             page_area: Bounds::default(),
             open: Tween::at(0.0),
             wants_open: false,
+            seat: None,
+            first: None,
+            watcher: None,
+            me: cx.entity_id(),
             detail_click: false,
             in_rail: false,
             sound_hover: false,
             sound_open: Tween::at(0.0),
+            awake: Tween::at(1.0),
+            rest_watch: None,
             born_path: crate::route::current(cx).path,
             series_play: None,
             dismissed: false,
@@ -178,6 +202,9 @@ impl TitleCard {
             meta_asked: false,
             laid: Default::default(),
             context_menu: None,
+            outside: None,
+            grid_gap: super::sizes::ROW_GAP,
+            ceiling: None,
         }
     }
 
@@ -237,6 +264,9 @@ impl TitleCard {
 
     /// Le survol que le moteur donne à cette carte ; `None` tant qu'il n'a pas répondu.
     pub(super) fn overlay(&self, cx: &Context<Self>) -> Option<CardOverlay> {
+        if self.outside.is_some() {
+            return None;
+        }
         let surface = match self.shape {
             _ if self.reco => OverlaySurface::Reco,
             _ if self.detail_click => OverlaySurface::Poster,

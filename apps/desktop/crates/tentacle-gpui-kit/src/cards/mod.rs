@@ -3,7 +3,8 @@
 //! Toute carte d'un titre de la bibliothèque rend le MÊME modèle, celui du moteur (`CardModel`,
 //! `CardOverlay`) : au repos les marqueurs, au survol le voile, les étoiles et le plateau dans
 //! l'ordre partagé. Deux formats : l'affiche 2:3 (le clic ouvre la fiche) et la vignette 16:9 (le
-//! clic lance la lecture). Dans une rangée, l'affiche S'OUVRE (`open`).
+//! clic lance la lecture). Dans une rangée, l'affiche S'OUVRE (`open`). Un titre qui n'est pas dans la bibliothèque
+//! a la MÊME carte (`outside`) : seuls ses gestes changent.
 //!
 //! ```ignore
 //! use tentacle_gpui_kit::cards::{CardShape, TitleCard};
@@ -19,7 +20,6 @@ mod card;
 pub mod clip;
 mod context_menu;
 mod engage;
-pub mod external_tray;
 mod face;
 pub mod frame;
 mod gestures;
@@ -31,6 +31,7 @@ mod meta_chips;
 pub mod open;
 pub mod opening;
 mod origin;
+pub mod outside;
 mod overlay_set;
 mod pointer;
 mod prefetch;
@@ -46,7 +47,8 @@ pub mod tween;
 mod view;
 
 pub use caption::{card_title, runtime, spaced};
-pub use card::{CardCaption, CardDismissed, CardShape, TitleCard};
+pub use card::{CardCaption, CardDismissed, CardShape, TitleCard, Watcher};
+pub use open::line::{Seat, aside};
 pub use origin::set_detail_origin;
 pub use prefetch::keep_offline;
 pub use sizes::CardSize;

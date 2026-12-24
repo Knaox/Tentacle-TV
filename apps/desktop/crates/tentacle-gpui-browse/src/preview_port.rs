@@ -115,7 +115,7 @@ impl PreviewPort for PlayerPort {
             volume: request.volume,
             size: request.size,
             corners: request.corners,
-            crop: 1.0,
+            crop: OVERSCAN,
         };
         let ticket = preview::player(cx).update(cx, |player, cx| player.request(wanted, window, cx));
         let key = {
@@ -164,6 +164,10 @@ impl PreviewPort for PlayerPort {
         }
     }
 }
+
+/// L'image déborde d'un cheveu de son cadre : beaucoup de bandes-annonces ont un filet noir d'un ou deux pixels au
+/// bord, trop mince pour la règle des bandes noires, et qui se voyait en haut de la carte.
+const OVERSCAN: f32 = 1.014;
 
 /// Le pas du guet, et le nombre de pas de suite où des images arrivent sans être peintes avant
 /// de rendre l'aperçu (0,6 s : une page qui se pose, une mini-carte qui s'ouvre ne le trompent pas).

@@ -38,11 +38,10 @@ use tentacle_gpui_kit::engine::{self, Loadable, QueryKey, Resource};
 use tentacle_gpui_kit::{comeback, components, i18n, page, session};
 
 use crate::home::scene::decor::Decor;
-pub(crate) use absent::{Dismiss, absent_card};
+pub(crate) use absent::Dismiss;
 pub(crate) use cards::cards_by_ids;
 pub(crate) use prepare::prepare;
-pub(crate) use reason::reason_line;
-pub(crate) use rows::{reco_card, row_title};
+pub(crate) use rows::{cells, row_title};
 
 /// La fraîcheur de la page (les recommandations bougent peu).
 pub(crate) const FRESH: Duration = Duration::from_secs(60);

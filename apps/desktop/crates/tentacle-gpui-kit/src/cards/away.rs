@@ -20,6 +20,7 @@ impl TitleCard {
     pub(super) fn laid_probe(&self) -> impl IntoElement + use<> {
         let (laid, width) = (self.laid.clone(), self.width);
         canvas(
+            // Dans une grille, elle s'ouvre sans prendre plus de place.
             move |bounds, _, _| laid.set(Some((width, bounds.size))),
             |_, _, _, _| {},
         )
@@ -40,8 +41,10 @@ impl TitleCard {
             && !self.card_hover
             && !self.mini_hover
             && !self.is_open()
-            && self.mini_state().is_none()
+            && self.mini.target() == 0.0
+            && !self.mini.is_running()
             && !self.context_menu_open()
+            && self.aside(cx) == Default::default()
             && crate::comeback::halo(&self.model.item.id, theme::RADIUS_LG, cx).is_none()
     }
 

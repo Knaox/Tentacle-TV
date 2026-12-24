@@ -7,22 +7,18 @@
 //! la section garde la place de ses cartes d'ici là. La réponse d'avant reste affichée pendant
 //! la frappe. Sans extension qui sait chercher : rien, pas même une attente.
 pub mod person;
-mod preview;
 mod section;
 
-use std::collections::BTreeMap;
 use std::time::Duration;
 
-use gpui::{AnyElement, Context, IntoElement, Render, SharedString, Task, Window, div, prelude::*, px};
+use gpui::{AnyElement, Context, IntoElement, Render, SharedString, Subscription, Task, Window, div, prelude::*, px};
 use tentacle_client::{
-    ExternalKind, ExternalSearchAsk, ExternalSearchItem, ExternalSearchPass, LibraryTwin, TitleState, title_key,
-    title_media_type,
+    ExternalKind, ExternalSearchAsk, ExternalSearchItem, ExternalSearchPass, LibraryTwin, title_key, title_media_type,
 };
-use tentacle_gpui_kit::cards::tray::Click;
 use tentacle_gpui_kit::theme::{self, TextScaleExt};
 use tentacle_gpui_kit::{bench, engine, i18n};
 
-use crate::titles::{ask, request};
+use crate::titles::{ask, store};
 use section::{grid_of, waiting_cell};
 
 /// Titres hors bibliothèque demandés par la page — et dont elle garde la place (`EXTERNAL_SEARCH_LIMIT`).
@@ -44,13 +40,13 @@ pub struct ExternalResults {
     available: bool,
     /// La première réponse de cette saisie n'est pas arrivée.
     pending: bool,
-    /// Où en est chaque titre, selon l'extension (« movie:603 »).
-    states: BTreeMap<String, TitleState>,
     /// Ce que la page montre de cette entité (posé par la page avant chaque rendu).
     kind: Option<ExternalKind>,
     limit: Option<usize>,
     width: f32,
     task: Option<Task<()>>,
+    /// Où en est chaque titre, ses marques, sa note : la mémoire de toutes les pages (`titles::store`).
+    _store: Option<Subscription>,
 }
 
 impl ExternalResults {
@@ -62,7 +58,10 @@ impl ExternalResults {
             let _ = results.update(cx, |results, _| results.available = probe.available);
         })
         .detach();
-        Self::idle()
+        Self {
+            _store: Some(store::observe(cx)),
+            ..Self::idle()
+        }
     }
 
     fn idle() -> Self {
@@ -71,11 +70,11 @@ impl ExternalResults {
             pass: ExternalSearchPass::default(),
             available: false,
             pending: false,
-            states: BTreeMap::new(),
             kind: None,
             limit: None,
             width: 0.0,
             task: None,
+            _store: None,
         }
     }
 
@@ -95,9 +94,9 @@ impl ExternalResults {
         let query = query.trim().to_owned();
         // Deux lettres : en dessous, une recherche hors bibliothèque n'a pas de sens (`MIN_QUERY`).
         if query.chars().count() < 2 {
-            let available = self.available;
             *self = Self {
-                available,
+                available: self.available,
+                _store: self._store.take(),
                 ..Self::idle()
             };
             cx.notify();
@@ -135,17 +134,13 @@ impl ExternalResults {
                     results.available = pass.available;
                     results.pass = pass;
                     results.pending = false;
+                    // Les états des titres montrés : leur pastille, leur offre, leur résumé.
+                    store::relearn(keys, cx);
                     cx.notify();
                 });
                 if landed.is_err() {
                     return;
                 }
-                // Les états des titres montrés : la pastille au repos, l'offre au survol.
-                let states = ask::states(&client, keys, lang).await;
-                let _ = results.update(cx, |results, cx| {
-                    results.states.extend(states);
-                    cx.notify();
-                });
                 let Some(wait) = retry else { return };
                 cx.background_executor()
                     .timer(Duration::from_millis(u64::from(wait)))
@@ -182,39 +177,12 @@ impl ExternalResults {
                 .iter()
                 .flat_map(|result| result.items.iter().filter_map(key_of))
                 .collect();
-            let landed = results.update(cx, |results, cx| {
+            let _ = results.update(cx, |results, cx| {
                 (results.available, results.pass, results.pending) = (pass.available, pass, false);
+                store::relearn(keys, cx);
                 cx.notify();
             });
-            if landed.is_ok() {
-                let states = ask::states(&client, keys, lang).await;
-                let _ = results.update(cx, |results, cx| {
-                    results.states.extend(states);
-                    cx.notify();
-                });
-            }
         }));
-    }
-
-    /// Le geste « Demander » d'une carte : l'état rendu par l'extension remplace celui de la carte.
-    pub(super) fn request_click(&self, key: &str, cx: &mut Context<Self>) -> Option<Click> {
-        let offer = self.states.get(key)?.request.clone()?;
-        let (key, entity) = (key.to_owned(), cx.entity().downgrade());
-        Some(Box::new(move |_, _, cx| {
-            let (key, entity) = (key.clone(), entity.clone());
-            let settled: request::Settled = Box::new({
-                let key = key.clone();
-                move |state, cx| {
-                    let _ = entity.update(cx, |results, cx| {
-                        if let Some(state) = state {
-                            results.states.insert(key, state);
-                        }
-                        cx.notify();
-                    });
-                }
-            });
-            request::request(key, &offer, settled, cx);
-        }))
     }
 }
 

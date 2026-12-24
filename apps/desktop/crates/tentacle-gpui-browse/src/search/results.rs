@@ -19,7 +19,8 @@ use crate::library::grid;
 use crate::titles::seasons::SeasonTarget;
 
 /// Des cartes en lignes, à leur largeur.
-pub fn cards_grid(cards: &[Entity<TitleCard>], width: f32, cx: &mut App) -> AnyElement {
+pub fn cards_grid(cards: &[Entity<TitleCard>], (width, columns): (f32, usize), cx: &mut App) -> AnyElement {
+    grid::seat(cards, columns, cx);
     for card in cards {
         card.update(cx, |card, cx| card.set_width(px(width), cx));
     }
@@ -94,6 +95,7 @@ impl SearchPage {
                 .child(body)
                 .into_any_element()
         };
+        let posters = (poster, grid::across(width, poster));
         let mut blocks: Vec<AnyElement> = notice(found).into_iter().collect();
         match self.tab {
             SearchTab::All => {
@@ -124,13 +126,13 @@ impl SearchPage {
                 };
                 let more_movies = rest(&found.movies, &self.groups.movies);
                 if !more_movies.is_empty() {
-                    let body = cards_grid(&more_movies, poster, cx);
+                    let body = cards_grid(&more_movies, posters, cx);
                     let more = Self::see_all(page.clone(), SearchTab::Movies);
                     blocks.push(section("search-movies", "search:movies", movies, more, body));
                 }
                 let more_series = rest(&found.series, &self.groups.series);
                 if !more_series.is_empty() {
-                    let body = cards_grid(&more_series, poster, cx);
+                    let body = cards_grid(&more_series, posters, cx);
                     let more = Self::see_all(page.clone(), SearchTab::Series);
                     blocks.push(section("search-series", "search:series", series, more, body));
                 }
@@ -142,7 +144,7 @@ impl SearchPage {
                 }
                 let more_collections = rest(&found.collections, &self.groups.collections);
                 if !more_collections.is_empty() {
-                    let body = cards_grid(&more_collections, poster, cx);
+                    let body = cards_grid(&more_collections, posters, cx);
                     blocks.push(section(
                         "search-collections",
                         "search:collections",
@@ -153,7 +155,7 @@ impl SearchPage {
                 }
                 if !self.groups.episodes.is_empty() {
                     let shown: Vec<_> = self.groups.episodes.iter().take(6).cloned().collect();
-                    let body = cards_grid(&shown, episode, cx);
+                    let body = cards_grid(&shown, (episode, grid::across(width, episode)), cx);
                     let more = Self::see_all(page, SearchTab::Episodes);
                     blocks.push(section("search-episodes", "search:episodes", None, more, body));
                 }
@@ -181,10 +183,12 @@ impl SearchPage {
                             .children(line)
                             .into_any_element()
                     }
-                    SearchTab::Movies => cards_grid(&self.groups.movies, poster, cx),
-                    SearchTab::Series => cards_grid(&self.groups.series, poster, cx),
-                    SearchTab::Collections => cards_grid(&self.groups.collections, poster, cx),
-                    SearchTab::Episodes => cards_grid(&self.groups.episodes, episode, cx),
+                    SearchTab::Movies => cards_grid(&self.groups.movies, posters, cx),
+                    SearchTab::Series => cards_grid(&self.groups.series, posters, cx),
+                    SearchTab::Collections => cards_grid(&self.groups.collections, posters, cx),
+                    SearchTab::Episodes => {
+                        cards_grid(&self.groups.episodes, (episode, grid::across(width, episode)), cx)
+                    }
                     _ => people::strip(&found.people),
                 };
                 let name = SharedString::from(format!("search-tab-{}", tab.key()));

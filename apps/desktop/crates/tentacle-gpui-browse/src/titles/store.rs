@@ -22,14 +22,14 @@ use super::ask;
 pub struct TitleStore {
     states: BTreeMap<String, TitleState>,
     asked: HashSet<String>,
+    /// Ceux dont la réponse est là, même vide.
+    answered: HashSet<String>,
     /// `[affiche, recommandation]`, rendus par le moteur.
     overlays: Option<[ExternalCardOverlay; 2]>,
     overlays_asked: bool,
     /// `[Ma liste à l'arrivée, J'aime]` tels que les gestes d'ici les ont laissés.
     marks: HashMap<String, [bool; 2]>,
     scores: HashMap<String, Option<u8>>,
-    /// Le demi-cran d'étoile survolé, et de quel titre.
-    pub star_hover: Option<(String, u8)>,
     /// La séance dont tout ceci vient (adresse du serveur, compte).
     owner: Option<String>,
 }
@@ -83,11 +83,21 @@ pub fn score(key: &str, cx: &App) -> Option<u8> {
     cx.try_global::<TitleStore>()?.scores.get(key).copied().flatten()
 }
 
-pub fn star_hover(key: &str, cx: &App) -> Option<u8> {
-    match &cx.try_global::<TitleStore>()?.star_hover {
-        Some((hovered, score)) if hovered == key => Some(*score),
-        _ => None,
+/// L'extension a-t-elle répondu de ce titre ? Sans réponse, on ne dit pas qu'il est introuvable.
+pub fn answered(key: &str, cx: &App) -> bool {
+    cx.try_global::<TitleStore>()
+        .is_some_and(|store| store.answered.contains(key))
+}
+
+/// Redemande l'état de ces titres : une recherche neuve veut celui d'aujourd'hui, pas celui de ce matin.
+pub fn relearn(keys: Vec<String>, cx: &mut App) {
+    if cx.has_global::<TitleStore>() {
+        let store = cx.default_global::<TitleStore>();
+        for key in &keys {
+            store.asked.remove(key);
+        }
     }
+    want(keys, cx);
 }
 
 /// Demande ce qui manque de ces titres : leur état, et le survol des variantes (une fois).
@@ -128,9 +138,11 @@ pub fn want(keys: impl IntoIterator<Item = String>, cx: &mut App) {
     }
     let lang = i18n::current_lang().code();
     cx.spawn(async move |cx| {
-        let states = ask::states(&client, missing, lang).await;
+        let states = ask::states(&client, missing.clone(), lang).await;
         cx.update(|cx| {
-            cx.default_global::<TitleStore>().states.extend(states);
+            let store = cx.default_global::<TitleStore>();
+            store.answered.extend(missing);
+            store.states.extend(states);
             // Une page qui ne s'y abonne pas (la saga d'une fiche, par l'emplacement du kit) se redessine aussi.
             cx.refresh_windows();
         });

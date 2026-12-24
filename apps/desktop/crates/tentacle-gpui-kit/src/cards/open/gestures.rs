@@ -1,7 +1,7 @@
-//! LES GESTES d'une carte, dans l'ordre du modèle partagé (rendu par le moteur, `CardOverlay`) : lire,
-//! demander, Ma liste, favori, vu, puis les extras. Une seule liste, trois habits : le volet aux couleurs du
-//! film, la vidéo en graphite, l'affiche d'une grille. Rien n'est décidé ici.
-use gpui::{AnyElement, App, Div, Rgba, SharedString, Window, div, prelude::*, px};
+//! LES GESTES d'une carte ouverte, dans l'ordre du modèle partagé (rendu par le moteur, `CardOverlay`) : lire,
+//! demander, Ma liste, favori, vu, puis les extras. Une seule rangée, un seul habit, aux couleurs du film : les mêmes
+//! boutons au survol et pendant la bande-annonce. Rien n'est décidé ici.
+use gpui::{AnyElement, App, Div, SharedString, Window, div, prelude::*, px};
 use tentacle_client::{CardOverlay, CardTrayExtra, DeviceItemState, keep_button_look};
 
 use crate::cards::frame::Scale;
@@ -11,15 +11,6 @@ use crate::cards::tray::{Click, TrayAction, slot, toggle_glyph, toggle_label_key
 use crate::components::{Button, ButtonSize, ButtonVariant};
 use crate::theme;
 use crate::{Icon, i18n};
-
-/// L'habit.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Dress {
-    /// Le volet d'une carte ouverte : les couleurs de son film.
-    Flap,
-    /// Sur une VIDÉO : « Lire » blanc, les ronds gris, jamais de violet.
-    Video,
-}
 
 /// Le titre, ce qu'on en sait.
 #[derive(Clone, Copy)]
@@ -31,28 +22,60 @@ pub struct About<'a> {
     pub device: Option<DeviceItemState>,
 }
 
-struct Gesture {
-    action: TrayAction,
-    part: &'static str,
-    glyph: Icon,
-    label: String,
-    on: bool,
-    in_flight: bool,
+/// Un geste en rond : son nom dans la rangée, ce qu'il montre, ce qu'il fait.
+pub struct RoundAct {
+    pub part: SharedString,
+    pub glyph: Icon,
+    pub label: String,
+    pub on: bool,
+    pub in_flight: bool,
+    pub click: Click,
 }
 
-/// Les gestes en ronds, après « Lire » et « Demander ». PUR.
-fn rounds(overlay: &CardOverlay, about: &About<'_>) -> Vec<Gesture> {
-    let mut gestures = Vec::new();
+/// Le premier geste, avec ses mots quand ils tiennent.
+pub struct Lead {
+    pub part: SharedString,
+    pub words: String,
+    pub label: String,
+    pub glyph: Icon,
+    /// La place à lui compter.
+    pub width: f32,
+    pub click: Click,
+}
+
+impl Lead {
+    /// La place d'un petit bouton qui dit `words`. PUR.
+    pub fn width_of(words: &str) -> f32 {
+        56.0 + words.chars().count() as f32 * 7.4
+    }
+}
+
+/// Les gestes en ronds d'un titre de la bibliothèque, après « Lire » et « Demander », ceux que `on` sait faire.
+fn rounds(overlay: &CardOverlay, about: &About<'_>, on: &impl Fn(TrayAction) -> Option<Click>) -> Vec<RoundAct> {
+    let mut acts = Vec::new();
+    let mut offer = |action, part: &'static str, glyph, label, lit, in_flight| {
+        if let Some(click) = on(action) {
+            acts.push(RoundAct {
+                part: part.into(),
+                glyph,
+                label,
+                on: lit,
+                in_flight,
+                click,
+            });
+        }
+    };
     for kind in overlay.toggles.iter().copied() {
-        let on = about.states[slot(kind)];
-        gestures.push(Gesture {
-            action: TrayAction::Toggle(kind),
-            part: kind.as_str(),
-            glyph: toggle_glyph(kind, on),
-            label: i18n::tr(toggle_label_key(kind, on)),
-            on,
-            in_flight: false,
-        });
+        let lit = about.states[slot(kind)];
+        let label = i18n::tr(toggle_label_key(kind, lit));
+        offer(
+            TrayAction::Toggle(kind),
+            kind.as_str(),
+            toggle_glyph(kind, lit),
+            label,
+            lit,
+            false,
+        );
     }
     // Le bouton hors ligne dit ce que l'appareil garde (L-14, règle du moteur) ; le geste ne change pas.
     let keep = keep_button_look(about.device, about.episode);
@@ -63,27 +86,15 @@ fn rounds(overlay: &CardOverlay, about: &About<'_>) -> Vec<Gesture> {
             CardTrayExtra::Dismiss => (TrayAction::Dismiss, "dismiss", Icon::EyeSlash, "cards:dismiss"),
         };
         let offline = extra == CardTrayExtra::Offline;
-        gestures.push(Gesture {
-            action,
-            part,
-            glyph,
-            label: i18n::tr(key),
-            on: offline && keep.on_device,
-            in_flight: offline && keep.in_flight,
-        });
+        let (lit, in_flight) = (offline && keep.on_device, offline && keep.in_flight);
+        offer(action, part, glyph, i18n::tr(key), lit, in_flight);
         // Sur l'appareil en entier : « Retirer de cet appareil » juste après (M-14).
         if offline && keep.on_device {
-            gestures.push(Gesture {
-                action: TrayAction::RemoveFromDevice,
-                part: "remove",
-                glyph: Icon::Trash,
-                label: i18n::tr("offline:remove"),
-                on: false,
-                in_flight: false,
-            });
+            let label = i18n::tr("offline:remove");
+            offer(TrayAction::RemoveFromDevice, "remove", Icon::Trash, label, false, false);
         }
     }
-    gestures
+    acts
 }
 
 /// Le côté d'un rond, pour que la rangée tienne dans `room` à côté d'un premier bouton. PUR.
@@ -106,107 +117,122 @@ fn fits(room: f32, first: f32, count: usize) -> bool {
     first + count as f32 * (SMALLEST + GAP) <= room
 }
 
-fn look(dress: Dress, gesture: &Gesture, side: f32) -> Round {
+/// `over` : la bande-annonce est derrière (0 à 1). Un fond sombre et une encre blanche, qui se lisent sur la neige
+/// comme sur la nuit ; rien d'autre ne change.
+fn look(gesture: &RoundAct, side: f32, over: f32) -> Round {
     let p = theme::palette();
-    let white = |a: f32| theme::hex_alpha(0xFFFFFF, a);
-    let (rest, hover, ink): (Rgba, Rgba, Rgba) = match dress {
-        Dress::Flap => (
-            p.cta_secondary_bg,
-            p.cta_secondary_bg_hover,
-            if gesture.on { p.accent } else { p.text_primary },
-        ),
-        // Allumé : le glyphe plein et un fond plus clair, pas une couleur.
-        Dress::Video => (white(if gesture.on { 0.32 } else { 0.2 }), white(0.36), white(1.0)),
-    };
+    let mix = |rest, film| crate::motion::mix_rgba(rest, film, over);
     Round {
         side,
-        rest,
-        hover,
+        rest: mix(p.cta_secondary_bg, theme::hex_alpha(0x141416, 0.62)),
+        hover: mix(p.cta_secondary_bg_hover, theme::hex_alpha(0x2C2C30, 0.8)),
         face: None,
         glyph: gesture.glyph,
         glyph_size: (side * 0.48).round(),
-        ink,
+        ink: if gesture.on {
+            p.accent
+        } else {
+            mix(p.text_primary, theme::hex(0xFFFFFF))
+        },
         label: gesture.label.clone(),
     }
 }
 
-/// La rangée de gestes, dans `room` points. `id` : le préfixe de leurs noms (`<id>.play`…) ; `on` : le
-/// geste de chacun, `None` s'il n'en a pas ici.
+/// La rangée de gestes d'un titre de la bibliothèque, dans `fit.0` points ; `fit.1` :
+/// la bande-annonce est derrière (0 à 1). `id` : le préfixe de leurs noms
+/// (`<id>.play`…) ; `on` : le geste de chacun, `None` s'il n'en a pas ici.
 pub fn row(
-    (id, dress): (&str, Dress),
+    id: &str,
     (overlay, about): (&CardOverlay, About<'_>),
-    room: f32,
+    fit: (f32, f32),
     on: impl Fn(TrayAction) -> Option<Click>,
+    window: &mut Window,
+    cx: &mut App,
+) -> Div {
+    let acts = rounds(overlay, &about, &on);
+    // Une carte ouverte lit toujours : le clic, lui, ouvre la fiche.
+    let play = overlay.play.as_ref().and_then(|play| {
+        let words = i18n::tr(&format!("cards:{}", play.label_key));
+        Some(Lead {
+            part: "play".into(),
+            label: format!("{words} — {}", about.name),
+            words,
+            glyph: Icon::PlayFill,
+            width: if play.label_key == "resume" {
+                FIRST_RESUME
+            } else {
+                FIRST
+            },
+            click: on(TrayAction::Play)?,
+        })
+    });
+    if let (true, Some(click)) = (overlay.request, on(TrayAction::Request)) {
+        let words = i18n::tr("requests:requestMissing");
+        let ask = Lead {
+            part: "request".into(),
+            label: format!("{words} — {}", about.name),
+            width: Lead::width_of(&words),
+            words,
+            glyph: Icon::PlusBold,
+            click,
+        };
+        return lay(id, play.into_iter().chain([ask]).collect(), acts, fit, window, cx);
+    }
+    lay(id, play.into_iter().collect(), acts, fit, window, cx)
+}
+
+/// Pose des gestes, dans `room` points : les premiers avec leurs mots (le premier est le principal), puis les
+/// ronds, qui se resserrent. Quand tout ne tient pas, ce sont les mots qui partent, jamais un geste.
+pub fn lay(
+    id: &str,
+    leads: Vec<Lead>,
+    acts: Vec<RoundAct>,
+    (room, over): (f32, f32),
     window: &mut Window,
     cx: &mut App,
 ) -> Div {
     let name = |part: &str| SharedString::from(format!("{id}.{part}"));
     let mut row = div().flex().flex_none().items_center().gap(px(GAP));
-    let offered: Vec<(Gesture, Click)> = rounds(overlay, &about)
-        .into_iter()
-        .filter_map(|gesture| on(gesture.action).map(|click| (gesture, click)))
-        .collect();
-    let mut first = 0.0;
-    // Une carte ouverte lit toujours : le clic, lui, ouvre la fiche.
-    if let (Some(play), Some(click)) = (overlay.play.as_ref(), on(TrayAction::Play)) {
-        let words = i18n::tr(&format!("cards:{}", play.label_key));
-        let label = format!("{words} — {}", about.name);
-        first = if play.label_key == "resume" {
-            FIRST_RESUME
-        } else {
-            FIRST
-        };
-        if fits(room, first, offered.len()) {
-            let variant = match dress {
-                Dress::Flap => ButtonVariant::Play,
-                Dress::Video => ButtonVariant::White,
+    let between = GAP * leads.len().saturating_sub(1) as f32;
+    let wordy = leads.iter().map(|lead| lead.width).sum::<f32>() + between;
+    let words = fits(room, wordy, acts.len());
+    let first = if words {
+        wordy
+    } else {
+        SHORT * leads.len() as f32 + between
+    };
+    for (rank, lead) in leads.into_iter().enumerate() {
+        if words {
+            let variant = if rank == 0 {
+                ButtonVariant::Play
+            } else {
+                ButtonVariant::Grey
             };
-            let button = Button::new(name("play"), words)
+            let button = Button::new(name(&lead.part), lead.words)
                 .variant(variant)
                 .size(ButtonSize::Small);
-            row = row.child(button.icon(Icon::PlayFill).title(label).on_click(stopping(click)));
-        } else {
-            // Une vignette étroite : « Lire » perd ses mots, pas sa place.
-            first = SHORT;
-            // Le dégradé du film dans un volet, le blanc sur une vidéo.
-            let (ground, hover, ink) = match dress {
-                Dress::Flap => (None, None, theme::palette().cta_brand_fg),
-                Dress::Video => (Some(0xFFFFFF), Some(0xE4E4E8), theme::hex(0x131315)),
-            };
-            let fill = |color: Option<u32>| color.map_or(theme::hex_alpha(0xFFFFFF, 0.0), theme::hex);
-            let look = Round {
-                side: SHORT,
-                rest: fill(ground),
-                hover: fill(hover),
-                face: (dress == Dress::Flap).then(theme::cta_brand_gradient),
-                glyph: Icon::PlayFill,
-                glyph_size: 16.0,
-                ink,
-                label,
-            };
-            row = row.child(button(name("play"), look, click, window, cx));
+            row = row.child(button.icon(lead.glyph).title(lead.label).on_click(stopping(lead.click)));
+            continue;
         }
+        let look = Round {
+            side: SHORT,
+            rest: theme::hex_alpha(0xFFFFFF, 0.0),
+            hover: theme::hex_alpha(0xFFFFFF, 0.0),
+            face: Some(theme::cta_brand_gradient()),
+            glyph: lead.glyph,
+            glyph_size: 16.0,
+            ink: theme::palette().cta_brand_fg,
+            label: lead.label,
+        };
+        row = row.child(button(name(&lead.part), look, lead.click, window, cx));
     }
-    if let (true, Some(click)) = (overlay.request, on(TrayAction::Request)) {
-        first += FIRST;
-        row = row.child(
-            Button::new(name("request"), i18n::tr("requests:requestMissing"))
-                .variant(if dress == Dress::Flap {
-                    ButtonVariant::Play
-                } else {
-                    ButtonVariant::Grey
-                })
-                .size(ButtonSize::Small)
-                .icon(Icon::PlusBold)
-                .on_click(stopping(click)),
-        );
-    }
-    let side = side(room, first, offered.len());
-    let rounds: Vec<AnyElement> = offered
+    let side = side(room, first, acts.len());
+    let rounds: Vec<AnyElement> = acts
         .into_iter()
-        .map(|(gesture, click)| {
-            let round = button(name(gesture.part), look(dress, &gesture, side), click, window, cx);
-            let round = if gesture.in_flight {
+        .map(|act| {
+            let look = look(&act, side, over);
+            let round = button(name(&act.part), look, act.click, window, cx);
+            let round = if act.in_flight {
                 round.child(in_flight_dot(Scale(1.0)))
             } else {
                 round

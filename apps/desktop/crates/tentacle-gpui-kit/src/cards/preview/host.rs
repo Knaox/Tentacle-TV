@@ -1,8 +1,6 @@
-//! L'HÔTE d'un aperçu — ce qui porte la machine : la carte de bibliothèque (`TitleCard`) ou la
-//! session d'une case d'extension (`external`). Le pilote (`drive.rs`) et ce qu'un pas applique
-//! (`video.rs`) ne connaissent que ce contrat : UNE machine, UNE mini-carte, UN lecteur pour
-//! toutes les cartes de l'app. Seuls changent le sujet (un titre Jellyfin, une clé TMDB), la
-//! demande de son flux et ce que la mini-carte porte.
+//! L'HÔTE d'un aperçu — ce qui porte la machine : la carte (`TitleCard`), que son titre soit dans la bibliothèque
+//! ou non. Le pilote (`drive.rs`) et ce qu'un pas applique (`video.rs`) ne connaissent que ce contrat : UNE machine,
+//! UN lecteur. Seuls changent le sujet (un titre Jellyfin, une clé TMDB) et la demande de son flux (`apply.rs`).
 use gpui::Context;
 
 use super::drive::PreviewDrive;
@@ -24,6 +22,8 @@ pub trait PreviewHost: Sized + 'static {
     fn preview_mini(&mut self) -> &mut Tween;
     /// Un pas vient d'être appliqué (la carte relit ce que son survol montre).
     fn preview_stepped(&mut self) {}
+    /// L'aperçu a été refusé (la souris n'est pas sur l'app) : l'hôte n'est plus engagé, un mouvement le relance.
+    fn preview_refused(&mut self) {}
     /// Le lecteur ne voit plus la vidéo peinte (la porte a déjà rendu le ticket).
     fn preview_lost_sight(&mut self, cx: &mut Context<Self>);
 }

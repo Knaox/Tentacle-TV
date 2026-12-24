@@ -8,8 +8,6 @@
 pub mod ask;
 pub mod badge;
 pub mod card;
-mod card_hover;
-pub mod preview;
 pub mod request;
 pub mod saga_slot;
 mod season_rows;

@@ -36,7 +36,7 @@ pub(crate) fn row_title(row: &RecoRowView) -> String {
 
 /// Une affiche de recommandation : l'image, la note, le titre, l'année ; dans la bibliothèque,
 /// le clic ouvre sa fiche.
-pub(crate) fn reco_card(row: &str, card: &RecoCard, width: f32) -> Stateful<Div> {
+fn reco_card(row: &str, card: &RecoCard, width: f32) -> Stateful<Div> {
     let p = theme::palette();
     let name = SharedString::from(format!("reco.{row}.{}", card.key));
     let height = width * 1.5;
@@ -127,6 +127,41 @@ pub(super) struct Track {
 /// Les pistes de la page, par clé de rangée.
 pub(super) type Tracks = HashMap<String, Track>;
 
+/// Les cartes d'une rangée, et celle qui est ouverte (son rang, sa largeur ouverte) — ici comme sur l'accueil. Un
+/// titre de la bibliothèque et un titre absent ont la même carte ; tant que la première n'est pas là, l'affiche
+/// simple tient sa place.
+pub(crate) fn cells(
+    row: &RecoRowView,
+    width: f32,
+    known: &HashMap<String, Entity<TitleCard>>,
+    dismissed: &[String],
+    dismiss: &Dismiss,
+    window: &mut Window,
+    cx: &mut App,
+) -> (Vec<AnyElement>, Option<(usize, f32)>) {
+    let (mut cells, mut opened) = (Vec::new(), None);
+    for card in row.items.iter().filter(|card| !dismissed.contains(&card.key)) {
+        let entity = match &card.jellyfin_item_id {
+            Some(id) => known.get(id).cloned(),
+            None => Some(absent_card(&row.key, card, width, Some(dismiss), window, cx)),
+        };
+        let cell = match entity {
+            Some(entity) => {
+                let open = entity.update(cx, |title, cx| {
+                    title.set_width(px(width), cx);
+                    title.is_open().then(|| f32::from(title.open_width()))
+                });
+                opened = open.map(|wide| (cells.len(), wide)).or(opened);
+                entity.into_any_element()
+            }
+            None => reco_card(&row.key, card, width).into_any_element(),
+        };
+        let reason = super::reason::reason_line(card).map(|line| div().w(px(width)).child(line));
+        cells.push(div().flex_none().child(cell).children(reason).into_any_element());
+    }
+    (cells, opened)
+}
+
 /// Une rangée de « Pour vous ». Un titre écarté (« Ne plus me proposer ») sort tout de suite, avant que la
 /// page se relise ; tant que la carte du kit n'est pas là, l'affiche simple tient sa place.
 pub(super) fn reco_row(
@@ -138,30 +173,7 @@ pub(super) fn reco_row(
     cx: &mut App,
 ) -> Div {
     want_absent(row, cx);
-    let mut opened = None;
-    let mut cards: Vec<AnyElement> = Vec::new();
-    for card in row.items.iter().filter(|card| !dismissed.contains(&card.key)) {
-        let reason = super::reason::reason_line(card).map(|line| div().w(px(width)).child(line));
-        let entity = card.jellyfin_item_id.as_ref().and_then(|id| known.get(id));
-        let cell = match (entity, card.jellyfin_item_id.is_some()) {
-            (Some(entity), _) => {
-                let (open, wide) = entity.update(cx, |title, cx| {
-                    title.set_width(px(width), cx);
-                    (title.is_open(), f32::from(title.open_width()))
-                });
-                if open {
-                    opened = Some((cards.len(), wide));
-                }
-                entity.clone().into_any_element()
-            }
-            (None, true) => reco_card(&row.key, card, width).into_any_element(),
-            (None, false) => {
-                let tile = absent_card(&row.key, card, width, Some(dismiss), window, cx);
-                div().w(px(width)).child(tile).into_any_element()
-            }
-        };
-        cards.push(div().flex_none().child(cell).children(reason).into_any_element());
-    }
+    let (cards, opened) = cells(row, width, known, dismissed, dismiss, window, cx);
     track.follow.step(&track.scroll, opened, width + ROW_GAP, window);
     let piste = div()
         .id(SharedString::from(format!("reco-track-{}", row.key)))

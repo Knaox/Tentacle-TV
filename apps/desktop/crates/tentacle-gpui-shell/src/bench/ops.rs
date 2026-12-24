@@ -139,6 +139,11 @@ pub(super) fn act(op: &str, request: &Value, window: &mut Window, cx: &mut App) 
             tentacle_gpui_kit::bar::set_queue(cx, number(request, "queue"));
             done()
         }
+        // L'app passe derrière (`"on": false`) ou revient devant, par le chemin de la vraie activation.
+        "front" => {
+            tentacle_gpui_kit::front::pretend(request.get("on").and_then(Value::as_bool) == Some(true), cx);
+            done()
+        }
         "theme" => {
             let mode = if text(request, "mode") == Some("light") {
                 theme::ThemeMode::Light

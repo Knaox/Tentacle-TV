@@ -35,6 +35,10 @@ pub(super) fn menu_kinds(toggles: Option<Vec<CardStatusKind>>) -> Vec<CardStatus
 impl TitleCard {
     /// Le clic droit : le menu s'ouvre au point du clic (un second clic droit le déplace).
     pub(super) fn open_context_menu(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) {
+        // Un titre hors bibliothèque n'a pas ces bascules ; ses gestes sont sur sa carte.
+        if self.outside.is_some() {
+            return;
+        }
         let card = cx.entity().downgrade();
         let escape = App::intercept_keystrokes(cx, move |event, _, cx| {
             if event.keystroke.key == "escape" {
@@ -49,6 +53,7 @@ impl TitleCard {
 
     pub(super) fn close_context_menu(&mut self, cx: &mut Context<Self>) {
         if self.context_menu.take().is_some() {
+            self.settle_hover(cx);
             self.sync_engine(cx);
             cx.notify();
         }
