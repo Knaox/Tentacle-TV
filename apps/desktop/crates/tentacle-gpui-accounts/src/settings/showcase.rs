@@ -1,6 +1,6 @@
 //! LES VRAIES AFFICHES des réglages : celles de la bibliothèque du compte, demandées UNE fois au moteur
 //! (`whatsNewMedia`, complété des derniers ajouts). « Quand un film est à l'écran » les propose à l'essai,
-//! « Intros, résumés et génériques » tire son ruban d'un de leurs décors.
+//! « Intros, résumés et génériques » tire son aperçu d'un de leurs décors.
 use tentacle_client::{
     CardImageSizes, CardsAnswerRemote, CardsIntentRemote, Client, HomeRowKind, LibraryAnswer, LibraryIntent,
     WhatsNewAnswer, WhatsNewIntent, WhatsNewScenePoster,
@@ -79,8 +79,8 @@ fn distinct(posters: Vec<WhatsNewScenePoster>) -> Vec<WhatsNewScenePoster> {
     kept
 }
 
-/// Le titre dont le décor fait le ruban d'exemple : le premier qui en a un.
-pub fn ribbon_title(posters: &[WhatsNewScenePoster]) -> Option<&WhatsNewScenePoster> {
+/// Le titre dont le décor fait l'aperçu : le premier qui en a un.
+pub fn pictured_title(posters: &[WhatsNewScenePoster]) -> Option<&WhatsNewScenePoster> {
     posters.iter().find(|poster| poster.backdrop_url.is_some())
 }
 
@@ -109,9 +109,9 @@ mod tests {
     }
 
     #[test]
-    fn the_sample_ribbon_needs_a_backdrop() {
+    fn the_sample_needs_a_backdrop() {
         let posters = [poster("a", None), poster("b", Some("/b.jpg"))];
-        assert_eq!(ribbon_title(&posters).map(|poster| poster.id.as_str()), Some("b"));
-        assert!(ribbon_title(&posters[..1]).is_none());
+        assert_eq!(pictured_title(&posters).map(|poster| poster.id.as_str()), Some("b"));
+        assert!(pictured_title(&posters[..1]).is_none());
     }
 }

@@ -1,4 +1,4 @@
-//! L'HABILLAGE posé sur la vidéo, assemblé : les voiles, le haut (retour, titre), le pied (le ruban, les
+//! L'HABILLAGE posé sur la vidéo, assemblé : les voiles, le haut (retour, titre), le pied (la barre, les
 //! ronds, le temps), le panneau ouvert. Chaque forme paraît et s'efface à son rang (`chrome/presence`).
 
 use std::time::Instant;
@@ -7,14 +7,15 @@ use gpui::{
     Context, InteractiveElement, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, ParentElement,
     StatefulInteractiveElement, Styled, Window, div, px,
 };
-use tentacle_gpui_kit::bench;
+use tentacle_gpui_kit::{bench, motion};
 
 use super::PlayerStage;
 use super::input::bar_fraction;
 use crate::chrome::row::{row, time};
 use crate::chrome::timeline::{Timeline, timeline};
-use crate::chrome::tokens::{EDGE, HEAD_INLINE, INLINE, RISE, head_top};
+use crate::chrome::tokens::{EDGE, HEAD_INLINE, HOVER, INLINE, RISE, ease_lift, head_top};
 use crate::chrome::top::{back, heading, lead, local_mark};
+use crate::chrome::track::Track;
 use crate::chrome::{View, chapters, scrim};
 
 impl PlayerStage {
@@ -84,16 +85,20 @@ impl PlayerStage {
     fn bar(&self, view: &View, scrub: Option<f32>, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let aimed = self.chrome.hover.or(scrub);
         let lift = self.lift_level(aimed.is_some(), window, cx);
+        let held = motion::transition("player-held", scrub.is_some(), HOVER, ease_lift(), window, cx);
         let width = view.size.width - INLINE * 2.0;
         timeline(Timeline {
             width,
-            progress: view.progress(scrub),
-            buffered: view.buffered,
-            lift,
+            track: Track {
+                progress: view.progress(scrub),
+                buffered: view.buffered,
+                notches: chapters::notches(&self.film.chapters, view.duration, f32::from(width)),
+                lift,
+                aim: aimed.or(self.chrome.last_aim),
+                held,
+            },
             hover: aimed.map(|fraction| self.film.peek(fraction, view.duration)),
             frame: self.chrome.trick_frame.clone().filter(|_| aimed.is_some()),
-            ribbon: self.film.ribbon.clone(),
-            notches: chapters::notches(&self.film.chapters, view.duration, f32::from(width)),
             waits: self.stall.light(std::time::Instant::now()),
         })
         .id("player-timeline")
@@ -106,7 +111,9 @@ impl PlayerStage {
             }
         }))
         .on_mouse_move(cx.listener(|stage, event: &MouseMoveEvent, window, cx| {
-            stage.chrome.hover = Some(bar_fraction(event.position.x, window.viewport_size().width));
+            let fraction = bar_fraction(event.position.x, window.viewport_size().width);
+            stage.chrome.hover = Some(fraction);
+            stage.chrome.last_aim = Some(fraction);
             stage.ask_trickplay(cx);
             cx.notify();
         }))

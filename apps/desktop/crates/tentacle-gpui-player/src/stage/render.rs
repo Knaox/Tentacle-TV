@@ -158,7 +158,7 @@ impl Render for PlayerStage {
             if let Some(look) = veil.filter(|_| held) {
                 content = content.children(self.held_layer(look, area, cx));
             }
-            content = content.children(self.lone_ribbon(&view, now, cx));
+            content = content.children(self.lone_bar(&view, now, cx));
             lit = self.chrome.presence.level(now, 0);
             if self.chrome.presence.mounted(now) {
                 content = content.child(self.chrome_layer(&view, now, window, cx));
@@ -169,9 +169,9 @@ impl Render for PlayerStage {
                 content = content.child(self.loading_layer(&view, &session, look, window, cx).opacity(still));
             }
         }
-        // Le ruban, lui, ne se fond pas avec l'image : il devient la barre du film.
+        // La barre, elle, ne se fond pas avec l'image : elle devient celle du film.
         if !held && !broken {
-            content = content.children(self.landing_ribbon(&view, now, window, cx));
+            content = content.children(self.landing_bar(&view, now, window, cx));
         }
         lights::show(window, lit);
         content = content.children(self.overlay_layers(started, now, window, cx));

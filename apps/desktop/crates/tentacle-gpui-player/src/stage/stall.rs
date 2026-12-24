@@ -1,6 +1,6 @@
 //! UNE LECTURE QUI ATTEND, commencée : un saut loin dans un flux que le serveur prépare, un réseau qui cale, le même
-//! titre rouvert (qualité, piste, version, coupure). La dernière image reste, et c'est le ruban qui dit l'attente :
-//! une lueur respire devant la position. Commandes effacées, il paraît seul, à sa place. Rien ne tourne.
+//! titre rouvert (qualité, piste, version, coupure). La dernière image reste, et c'est la barre qui dit l'attente :
+//! une lueur respire devant la position. Commandes effacées, elle paraît seule, à sa place. Rien ne tourne.
 
 use std::time::{Duration, Instant};
 
@@ -12,6 +12,7 @@ use super::PlayerStage;
 use super::wait::{QUIET, smooth};
 use crate::chrome::timeline::{Timeline, timeline};
 use crate::chrome::tokens::{EDGE, INLINE, ROUND, ROW_GAP, fg, panel_bottom};
+use crate::chrome::track::Track;
 use crate::chrome::{View, chapters, scrim};
 use crate::session::Opening;
 
@@ -73,7 +74,7 @@ impl PlayerStage {
     pub(crate) fn follow_stall(&mut self, reopening: bool, now: Instant, window: &mut Window, cx: &mut Context<Self>) {
         let hungry = self.playing.as_ref().is_some_and(|playing| {
             let state = playing.player.read(cx).state();
-            // Un autre flux se négocie (qualité, piste) : celui d'avant joue encore, le ruban dit déjà qu'on attend.
+            // Un autre flux se négocie (qualité, piste) : celui d'avant joue encore, la barre dit déjà qu'on attend.
             let asked = matches!(playing.session.read(cx).opening, Opening::Pending);
             state.started && (state.buffering || state.seeking || asked)
         });
@@ -85,28 +86,28 @@ impl PlayerStage {
         }
     }
 
-    /// Commandes effacées : le ruban seul, à sa place, sur le voile du pied ; et, à toute heure, la phrase puis les
-    /// gestes d'une attente longue, au-dessus de lui.
-    pub(crate) fn lone_ribbon(&self, view: &View, now: Instant, cx: &mut Context<Self>) -> Vec<AnyElement> {
+    /// Commandes effacées : la barre seule, à sa place, sur le voile du pied ; et, à toute heure, la phrase puis les
+    /// gestes d'une attente longue, au-dessus d'elle.
+    pub(crate) fn lone_bar(&self, view: &View, now: Instant, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let light = self.stall.light(now);
         if light.0 <= 0.0 {
             return Vec::new();
         }
         let mut layers = Vec::new();
         let alone = light.0 * (1.0 - self.chrome.presence.level(now, 0));
-        // Le ruban de l'attente est encore là : il porte la lueur lui-même.
+        // La barre de l'attente est encore là : elle porte la lueur elle-même.
         if alone > 0.0 && self.passage.landing.is_none() {
             let width = view.size.width - INLINE * 2.0;
             let bar = timeline(Timeline {
                 width,
-                progress: view.progress(None),
-                buffered: view.buffered,
-                lift: 0.0,
-                hover: None,
-                frame: None,
-                ribbon: self.film.ribbon.clone(),
-                notches: chapters::notches(&self.film.chapters, view.duration, f32::from(width)),
+                track: Track {
+                    progress: view.progress(None),
+                    buffered: view.buffered,
+                    notches: chapters::notches(&self.film.chapters, view.duration, f32::from(width)),
+                    ..Track::default()
+                },
                 waits: (1.0, light.1),
+                ..Timeline::default()
             });
             layers.push(scrim::bottom(view.size.height, alone * 0.8).into_any_element());
             layers.push(
@@ -117,7 +118,7 @@ impl PlayerStage {
                     .bottom(EDGE + ROUND + ROW_GAP)
                     .opacity(alone)
                     .child(bar)
-                    .children(bench::probe("player.lone-ribbon"))
+                    .children(bench::probe("player.lone-bar"))
                     .into_any_element(),
             );
         }
@@ -166,7 +167,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_short_wait_shows_nothing_and_a_long_one_lights_the_ribbon() {
+    fn a_short_wait_shows_nothing_and_a_long_one_lights_the_bar() {
         let (mut stall, start) = (Stall::default(), Instant::now());
         let at = |ms: u64| start + Duration::from_millis(ms);
         for ms in (0..390).step_by(16) {

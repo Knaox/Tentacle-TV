@@ -28,7 +28,7 @@ pub(super) struct Passage {
     /// L'attente était à l'écran à l'image d'avant, et son déroulé.
     veiled: bool,
     pub(super) wait: Wait,
-    /// Le ruban de l'attente, devenu la barre du film qui vient d'arriver.
+    /// La barre de l'attente, devenue celle du film qui vient d'arriver.
     pub(super) landing: Option<Landing>,
     /// L'épisode quitté : sa dernière image, où l'image du suivant vient se fondre.
     pub(super) parting: Option<std::sync::Arc<gpui::RenderImage>>,
@@ -76,17 +76,17 @@ impl PlayerStage {
             return None;
         }
         self.tell_ready(started, area, window, cx);
-        let (now, flying, calm) = (Instant::now(), arrival::strip_flies(), device::reduced_motion());
+        let (now, calm) = (Instant::now(), device::reduced_motion());
         // Le voyage porte encore l'image : l'attente commence quand elle est posée.
         if sailing {
-            self.passage.wait.hold(flying);
+            self.passage.wait.hold();
         }
         let step = if started && !sailing {
             Step::Shown
         } else {
             self.step(cx)
         };
-        let look = self.passage.wait.look(now, step, flying, calm);
+        let look = self.passage.wait.look(now, step, calm);
         if look.is_none() {
             self.passage.veiled = false;
             self.passage.wait = Wait::default();
@@ -103,7 +103,7 @@ impl PlayerStage {
             }
             None => self.passage.landing = None,
         }
-        // L'image avance, le ruban se peint : une attente vit. Elle seule redemande des images.
+        // L'image avance, la barre se remplit : une attente vit. Elle seule redemande des images.
         window.request_animation_frame();
         look
     }

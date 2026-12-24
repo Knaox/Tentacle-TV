@@ -23,7 +23,7 @@ export default {
   chrome: {
     tracksTitle: "Audio, subtitles and quality",
     // The "Mue" player: the line under an episode's title, and a chapter nobody named (next to the
-    // time, and in the ribbon's bubble).
+    // time, and in the bar's preview).
     episodeLine: "Season {{season}}, episode {{episode}}",
     chapter: "Chapter {{number}}",
     // Waiting for playback: what is going on, in plain words (after three seconds).

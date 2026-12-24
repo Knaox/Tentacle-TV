@@ -1,4 +1,4 @@
-//! L'HABILLAGE du lecteur, celui de la « Mue » : le retour et le titre en haut, le ruban du film et les
+//! L'HABILLAGE du lecteur, celui de la « Mue » : le retour et le titre en haut, la barre de lecture et les
 //! ronds d'encre en bas, un seul style de panneau, les témoins, l'attente, la fin, les pannes. La scène
 //! (`stage/`) tient l'état et les gestes ; ici, seulement ce qui se DESSINE et les règles pures de
 //! présentation. Tout est en graphite (`tokens.rs`) : jamais du violet sur une vidéo.
@@ -31,6 +31,7 @@ pub mod timeline;
 pub mod tip;
 pub mod tokens;
 pub mod top;
+pub mod track;
 pub mod volume;
 
 use std::cell::Cell;
@@ -42,7 +43,7 @@ use gpui::{Bounds, Pixels, Size};
 pub use presence::Presence;
 
 /// Ce que l'habillage montre : l'état du lecteur et de la séance, lu une fois par image. Ce qui ne
-/// change qu'avec le titre (son nom, ses chapitres, son ruban) est à part (`stage/film.rs`).
+/// change qu'avec le titre (son nom, ses chapitres) est à part (`stage/film.rs`).
 #[derive(Clone, Debug)]
 pub struct View {
     /// L'aire du lecteur, en points.
@@ -96,6 +97,8 @@ pub struct ChromeState {
     pub panel: Option<Panel>,
     /// Le pointeur est sur la barre de progression : la fraction survolée.
     pub hover: Option<f32>,
+    /// La dernière fraction visée : la barre s'affine d'où elle était quand le pointeur s'en va.
+    pub last_aim: Option<f32>,
     /// Un glisser est en cours sur la barre : la fraction du doigt, et si la lecture jouait.
     pub scrub: Option<(f32, bool)>,
     /// Le curseur du volume est déplié.
@@ -128,6 +131,7 @@ impl ChromeState {
             wake_epoch: 0,
             panel: None,
             hover: None,
+            last_aim: None,
             scrub: None,
             volume_open: false,
             volume_drag: false,

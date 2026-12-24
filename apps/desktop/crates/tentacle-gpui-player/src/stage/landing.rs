@@ -1,6 +1,5 @@
-//! LE RUBAN DEVIENT LA BARRE. Le film arrive : l'image fixe se fond dessus, les mots s'en vont, mais le ruban, lui, reste
-//! à sa place, à pleine lumière. Ce qu'il avait peint glisse jusqu'à l'instant où l'on en est : c'est maintenant la barre
-//! de lecture. Le film avance ; un temps après, elle s'efface — ou passe la main aux commandes, si on les a appelées.
+//! LA BARRE DE L'ATTENTE DEVIENT CELLE DU FILM. Il arrive : l'image fixe se fond dessus, les mots s'en vont, mais la barre
+//! reste à sa place, à pleine lumière. Ce qui l'avait remplie glisse jusqu'à l'instant où l'on en est. Le film avance ; un temps après, elle s'efface — ou passe la main aux commandes, si on les a appelées.
 
 use std::time::Instant;
 
@@ -12,6 +11,7 @@ use super::PlayerStage;
 use super::wait::smooth;
 use crate::chrome::timeline::{Timeline, timeline};
 use crate::chrome::tokens::{EDGE, INLINE, ROUND, ROW_GAP};
+use crate::chrome::track::Track;
 use crate::chrome::{View, chapters};
 
 /// Le glissement jusqu'à la position, sans rebond.
@@ -31,7 +31,7 @@ pub(crate) struct Landing {
 }
 
 impl Landing {
-    /// Le ruban, tel que l'attente l'a laissé : ce qu'il avait peint, ce qu'on en voyait.
+    /// La barre, telle que l'attente l'a laissée : ce qui la remplissait, ce qu'on en voyait.
     pub fn from(painted: f32, seen: f32) -> Self {
         Self {
             clock: Clock::new(),
@@ -41,7 +41,7 @@ impl Landing {
         }
     }
 
-    /// Un pas : où finit la part vive, et ce qu'on voit du ruban ; `None` : il s'est effacé.
+    /// Un pas : où finit la part vive, et ce qu'on voit de la barre ; `None` : elle s'est effacée.
     pub fn step(&mut self, now: Instant, progress: f32, moves: bool, calm: bool) -> Option<(f32, f32)> {
         let dt = self.clock.tick(now);
         self.place.target = progress.clamp(0.0, 1.0);
@@ -60,8 +60,8 @@ impl Landing {
 }
 
 impl PlayerStage {
-    /// Le ruban de l'attente devenu la barre, tant qu'il se voit.
-    pub(super) fn landing_ribbon(
+    /// La barre de l'attente devenue celle du film, tant qu'elle se voit.
+    pub(super) fn landing_bar(
         &mut self,
         view: &View,
         now: Instant,
@@ -79,14 +79,13 @@ impl PlayerStage {
         let width = view.size.width - INLINE * 2.0;
         let bar = timeline(Timeline {
             width,
-            progress,
-            buffered: 0.0,
-            lift: 0.0,
-            hover: None,
-            frame: None,
-            ribbon: self.film.ribbon.clone(),
-            notches: chapters::notches(&self.film.chapters, view.duration, f32::from(width)),
+            track: Track {
+                progress,
+                notches: chapters::notches(&self.film.chapters, view.duration, f32::from(width)),
+                ..Track::default()
+            },
             waits: self.stall.light(now),
+            ..Timeline::default()
         });
         Some(
             div()
@@ -96,7 +95,7 @@ impl PlayerStage {
                 .bottom(EDGE + ROUND + ROW_GAP)
                 .opacity(seen)
                 .child(bar)
-                .children(bench::probe("player.landing-ribbon"))
+                .children(bench::probe("player.landing-bar"))
                 .into_any_element(),
         )
     }
@@ -109,7 +108,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_ribbon_glides_to_where_the_film_is_and_leaves_once_it_moves() {
+    fn the_bar_glides_to_where_the_film_is_and_leaves_once_it_moves() {
         let (mut landing, start) = (Landing::from(0.9, 1.0), Instant::now());
         let at = |ms: u64| start + Duration::from_millis(ms);
         // Tout de suite à sa place, à pleine lumière : rien ne saute.
@@ -118,7 +117,7 @@ mod tests {
         let mut last = place;
         for ms in (16..3_000).step_by(16) {
             let (place, seen) = landing.step(at(ms), 0.5, false, false).unwrap();
-            assert!(place <= last + 0.001, "il ne revient pas");
+            assert!(place <= last + 0.001, "elle ne revient pas");
             assert_eq!(seen, 1.0, "le film n'avance pas encore : elle reste");
             last = place;
         }

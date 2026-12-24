@@ -8,7 +8,7 @@ use serde_json::Value;
 use tentacle_gpui_kit::t;
 
 const TICKS_PER_SECOND: f64 = 10_000_000.0;
-/// Un cran plus près que ceci du précédent, ou d'un bout du ruban, ne se dessine pas (points).
+/// Un cran plus près que ceci du précédent, ou d'un bout de la barre, ne se dessine pas (points).
 const CLOSEST: f32 = 10.0;
 /// Les mots que les outils de découpe mettent devant un numéro.
 const GENERIC: [&str; 9] = [
@@ -84,7 +84,7 @@ pub fn at(chapters: &[Chapter], seconds: f64) -> Option<&Chapter> {
     chapters.iter().rev().find(|chapter| chapter.at <= seconds + 0.05)
 }
 
-/// Les crans du ruban (0 à 1) sur une barre large de `width` : ni au début, ni à la fin, ni l'un sur
+/// Les coupures (0 à 1) sur une barre large de `width` : ni au début, ni à la fin, ni l'un sur
 /// l'autre.
 pub fn notches(chapters: &[Chapter], duration: f64, width: f32) -> Vec<f32> {
     if duration <= 0.0 || width <= 0.0 {

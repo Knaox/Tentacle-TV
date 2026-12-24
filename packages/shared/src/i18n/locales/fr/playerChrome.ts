@@ -23,7 +23,7 @@ export default {
   chrome: {
     tracksTitle: "Audio, sous-titres et qualité",
     // Le lecteur de la « Mue » : la ligne sous le titre d'un épisode, et un chapitre que personne
-    // n'a nommé (à côté du temps, et dans la bulle du ruban).
+    // n'a nommé (à côté du temps, et dans l'aperçu de la barre).
     episodeLine: "Saison {{season}}, épisode {{episode}}",
     chapter: "Chapitre {{number}}",
     // L'attente d'une lecture : ce qui se passe, dit simplement (après trois secondes).

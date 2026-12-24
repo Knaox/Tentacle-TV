@@ -12,7 +12,7 @@ use crate::chrome::flash::{FLASH, SKIP_BADGE, playback_badge, skip_badge};
 use crate::chrome::tokens::{LIFT, ease_lift};
 
 impl PlayerStage {
-    /// Le niveau du ruban survolé (0 → 1, en 220 ms) ; la cible suit le pointeur. La transition du kit
+    /// Le niveau de la barre survolée (0 → 1, en 220 ms) ; la cible suit le pointeur. La transition du kit
     /// demande ses images tant qu'elle bouge.
     pub(super) fn lift_level(&self, lifted: bool, window: &mut Window, cx: &mut App) -> f32 {
         motion::transition("player-lift", lifted, LIFT, ease_lift(), window, cx)

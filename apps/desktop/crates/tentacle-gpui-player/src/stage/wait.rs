@@ -1,8 +1,8 @@
 //! LE DÉROULÉ d'une attente : ce qui paraît, et quand. PUR, à l'horloge près.
 //!
 //! - avant `QUIET`, rien que l'image : une lecture prête passe directement de l'une à l'autre ;
-//! - puis le titre et le ruban, qui se peint jusqu'où l'on en est VRAIMENT (`Step`) ; entre deux étapes il
-//!   n'avance pas, son bord respire ;
+//! - puis le titre et la barre, qui se remplit jusqu'où l'on en est VRAIMENT (`Step`) ; entre deux étapes elle
+//!   n'avance pas, une lueur respire devant ;
 //! - après `TELL`, une phrase ; après `HELP`, ce qu'on peut faire ;
 //! - la première image montrée, l'image fixe se range dans le cadre de la vidéo et se fond sur elle.
 
@@ -19,7 +19,7 @@ const WORDS_OUT: f32 = 0.16;
 /// L'image fixe se fond sur la vidéo ; plus vite quand rien d'autre n'a paru.
 const UNVEIL: f32 = 0.52;
 const QUICK_UNVEIL: f32 = 0.26;
-/// La peinture du ruban suit ce qui se charge, sans rebond.
+/// La barre suit ce qui se charge, sans rebond.
 const BRUSH: Spring = Spring::new(0.7, 1.0);
 /// Un souffle de la lueur (secondes).
 const BREATH: f32 = 2.2;
@@ -42,7 +42,7 @@ pub(crate) enum Step {
 }
 
 impl Step {
-    /// La part du ruban que cette étape a peinte.
+    /// La part de la barre que cette étape a remplie.
     pub fn share(self) -> f32 {
         match self {
             Self::Asking => 0.06,
@@ -60,8 +60,6 @@ pub(crate) struct Wait {
     since: Option<Instant>,
     clock: Clock,
     painted: Sprung,
-    /// Le ruban de la fiche est venu se poser ici : il ne disparaît pas pour revenir.
-    landed: bool,
     leaving: Option<Instant>,
     /// Le voile des commandes, si elles étaient là quand l'épisode a changé : la lumière ne saute pas.
     pub shaded: f32,
@@ -75,7 +73,6 @@ impl Default for Wait {
             since: None,
             clock: Clock::new(),
             painted: Sprung::at(0.0),
-            landed: false,
             leaving: None,
             shaded: 0.0,
             sharp: None,
@@ -95,7 +92,7 @@ pub(crate) struct Look {
     /// Le voile sous les mots : il reste quand ils s'en vont, celui des commandes prend sa place sans que la
     /// lumière bouge.
     pub shade: f32,
-    /// Le ruban de l'attente ; le film arrivé, il devient la barre (`landing.rs`), d'où il en était.
+    /// La barre de l'attente ; le film arrivé, elle devient la sienne (`landing.rs`), d'où elle en était.
     pub band: f32,
     pub lands: Option<f32>,
     pub painted: f32,
@@ -133,15 +130,13 @@ pub(crate) fn smooth(level: f32) -> f32 {
 }
 
 impl Wait {
-    /// L'image n'est pas encore à sa place : le voyage la porte. `flying` : le ruban de la fiche arrive.
-    pub fn hold(&mut self, flying: bool) {
+    /// L'image n'est pas encore à sa place : le voyage la porte.
+    pub fn hold(&mut self) {
         self.since = None;
-        self.landed |= flying;
     }
 
     /// Ce qu'on voit maintenant ; `None` : la vidéo est seule à l'écran. `calm` : mouvement réduit.
-    pub fn look(&mut self, now: Instant, step: Step, flying: bool, calm: bool) -> Option<Look> {
-        self.landed |= flying;
+    pub fn look(&mut self, now: Instant, step: Step, calm: bool) -> Option<Look> {
         let since = *self.since.get_or_insert(now);
         let waited = now.saturating_duration_since(since);
         let age = waited.as_secs_f32();
@@ -161,7 +156,7 @@ impl Wait {
         if gone >= span {
             return None;
         }
-        if (self.landed || age >= quiet) && step != Step::Shown {
+        if age >= quiet && step != Step::Shown {
             self.painted.target = step.share();
             if calm {
                 self.painted.land();
@@ -172,7 +167,6 @@ impl Wait {
         let risen = smooth((before - quiet) / WORDS_IN);
         let words = risen * (1.0 - smooth(gone / WORDS_OUT));
         let still = 1.0 - smooth(gone / span);
-        let band = if self.landed { 1.0 } else { risen };
         let phase = (age / BREATH).fract() * std::f32::consts::TAU;
         Some(Look {
             age: if calm { 0.0 } else { age },
@@ -180,8 +174,8 @@ impl Wait {
             framed: smooth(gone / (span * 0.7)),
             words,
             shade: risen.max(self.shaded),
-            band: if step == Step::Shown { 0.0 } else { band },
-            lands: (step == Step::Shown && band > 0.01).then_some(band),
+            band: if step == Step::Shown { 0.0 } else { risen },
+            lands: (step == Step::Shown && risen > 0.01).then_some(risen),
             painted: self.painted.value.clamp(0.0, 1.0),
             breath: if calm { 0.5 } else { 0.5 - 0.5 * phase.cos() },
             tells: step != Step::Shown && waited >= TELL,
@@ -202,23 +196,20 @@ mod tests {
     fn a_ready_film_shows_nothing_but_its_picture() {
         let (mut wait, start) = (Wait::default(), Instant::now());
         for ms in [0, 100, 300] {
-            let look = wait.look(at(start, ms), Step::Agreed, false, false).unwrap();
+            let look = wait.look(at(start, ms), Step::Agreed, false).unwrap();
             assert_eq!((look.words, look.band, look.still), (0.0, 0.0, 1.0), "{ms}");
         }
-        let look = wait.look(at(start, 320), Step::Shown, false, false).unwrap();
+        let look = wait.look(at(start, 320), Step::Shown, false).unwrap();
         assert_eq!((look.words, look.still), (0.0, 1.0));
-        assert!(
-            wait.look(at(start, 600), Step::Shown, false, false).is_none(),
-            "vite passée"
-        );
+        assert!(wait.look(at(start, 600), Step::Shown, false).is_none(), "vite passée");
     }
 
     #[test]
-    fn the_ribbon_paints_what_is_really_loaded_and_no_more() {
+    fn the_bar_fills_with_what_is_really_loaded_and_no_more() {
         let (mut wait, start) = (Wait::default(), Instant::now());
         let mut painted = 0.0;
         for ms in (0..4_000).step_by(16) {
-            painted = wait.look(at(start, ms), Step::Agreed, false, false).unwrap().painted;
+            painted = wait.look(at(start, ms), Step::Agreed, false).unwrap().painted;
             assert!(painted <= Step::Agreed.share() + 0.001);
         }
         assert!(
@@ -230,7 +221,7 @@ mod tests {
     #[test]
     fn a_long_wait_speaks_then_helps() {
         let (mut wait, start) = (Wait::default(), Instant::now());
-        let mut look = |ms| wait.look(at(start, ms), Step::Agreed, false, false).unwrap();
+        let mut look = |ms| wait.look(at(start, ms), Step::Agreed, false).unwrap();
         look(0);
         assert!(!look(2_900).tells);
         assert!(look(3_100).tells && !look(3_100).helps);
@@ -238,28 +229,18 @@ mod tests {
     }
 
     #[test]
-    fn the_ribbon_of_the_page_stays_where_it_landed() {
-        let (mut wait, start) = (Wait::default(), Instant::now());
-        wait.hold(true);
-        assert_eq!(wait.look(start, Step::Known, false, false).unwrap().band, 1.0);
-    }
-
-    #[test]
-    fn the_ribbon_is_handed_over_as_it_was_and_only_if_it_was_there() {
+    fn the_bar_is_handed_over_as_it_was_and_only_if_it_was_there() {
         let (mut wait, start) = (Wait::default(), Instant::now());
         let mut before = 0.0;
         for ms in (0..2_000).step_by(16) {
-            before = wait.look(at(start, ms), Step::Open, false, false).unwrap().painted;
+            before = wait.look(at(start, ms), Step::Open, false).unwrap().painted;
         }
-        let look = wait.look(at(start, 2_000), Step::Shown, false, false).unwrap();
+        let look = wait.look(at(start, 2_000), Step::Shown, false).unwrap();
         assert_eq!((look.lands, look.band), (Some(1.0), 0.0));
         assert_eq!(look.painted, before);
         let mut quick = Wait::default();
-        quick.look(start, Step::Open, false, false);
-        assert_eq!(
-            quick.look(at(start, 200), Step::Shown, false, false).unwrap().lands,
-            None
-        );
+        quick.look(start, Step::Open, false);
+        assert_eq!(quick.look(at(start, 200), Step::Shown, false).unwrap().lands, None);
     }
 
     #[test]
@@ -267,7 +248,7 @@ mod tests {
         let (mut wait, start) = (Wait::default(), Instant::now());
         wait.shaded = 1.0;
         for ms in [0, 200, 500, 2_000] {
-            let look = wait.look(at(start, ms), Step::Agreed, false, false).unwrap();
+            let look = wait.look(at(start, ms), Step::Agreed, false).unwrap();
             assert_eq!(look.shade, 1.0, "{ms}");
         }
     }

@@ -3511,7 +3511,7 @@
 "mueSettings:entries.cardOpen.description":"Le résumé et les gestes paraissent à côté de l'affiche.",
 "mueSettings:entries.cardOpen.keywords":"carte, survol, affiche, résumé, ouvrir",
 "mueSettings:entries.cardOpen.label":"Ouvrir la carte",
-"mueSettings:entries.colorRibbon.description":"Remplace la barre de progression par les couleurs du film.",
+"mueSettings:entries.colorRibbon.description":"Sur l'accueil, les fiches et vos listes, l'avancement prend les couleurs du film. Le lecteur garde sa barre blanche.",
 "mueSettings:entries.colorRibbon.keywords":"ruban, progression, barre, couleur, reprise",
 "mueSettings:entries.colorRibbon.label":"Ruban de couleurs",
 "mueSettings:entries.colorTheme.description":"La couleur de l'application au repos. Chaque profil garde le sien.",

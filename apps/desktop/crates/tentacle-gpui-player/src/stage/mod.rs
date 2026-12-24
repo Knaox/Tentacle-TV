@@ -106,7 +106,7 @@ pub struct PlayerStage {
     stall: stall::Stall,
     /// L'épisode qu'on enchaîne : ce qu'on en sait, et la dernière image de celui qui finit.
     coming: Option<chain::Coming>,
-    /// Le titre vu par l'habillage : son nom, ses chapitres, son ruban, sa couleur.
+    /// Le titre vu par l'habillage : son nom, ses chapitres, sa couleur.
     film: film::Film,
     /// « Qualité réduite » : la baisse soumise au moteur, et l'avis à l'écran.
     quality: quality_notice::QualityNotice,

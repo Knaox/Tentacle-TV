@@ -8,7 +8,7 @@ use gpui::{
 use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM, hex, hex_alpha};
 
 /// Le vide sous le mot. GPUI pose l'infobulle sous le pointeur, donc par-dessus le rond VOISIN ; trop haute
-/// pour tenir sous le pied, il la retourne au-dessus : ce vide la porte plus haut que les ronds et le ruban.
+/// pour tenir sous le pied, il la retourne au-dessus : ce vide la porte plus haut que les ronds et la barre.
 const CLEAR: Pixels = px(72.0);
 
 struct Tip(SharedString);

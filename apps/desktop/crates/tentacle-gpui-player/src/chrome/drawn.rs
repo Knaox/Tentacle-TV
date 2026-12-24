@@ -1,5 +1,5 @@
 //! CE QUI SE VOIT d'un pas du lecteur. mpv dit sa position six à sept fois par seconde, et ce qu'il a chargé
-//! d'avance : seul le ruban les montre. Commandes effacées, rien ne doit se redessiner tant que le reste de
+//! d'avance : seule la barre les montre. Commandes effacées, rien ne doit se redessiner tant que le reste de
 //! l'état ne bouge pas — un film entier se regarde sans une image de l'interface.
 
 use crate::contract::PlayerState;
@@ -47,7 +47,7 @@ mod tests {
         assert!(drawn.changed_by(&playing(10.0), false), "le premier pas");
         assert!(!drawn.changed_by(&playing(10.15), false));
         assert!(!drawn.changed_by(&playing(10.3), false));
-        // Les commandes à l'écran : le temps et le ruban avancent.
+        // Les commandes à l'écran : le temps et la barre avancent.
         assert!(drawn.changed_by(&playing(10.45), true));
     }
 
