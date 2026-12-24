@@ -4,7 +4,7 @@
 use gpui::{App, Bounds, Context, Div, SharedString, Stateful, canvas, div, fill, point, prelude::*, px, size};
 use serde_json::json;
 use tentacle_client::NavBarView;
-use tentacle_gpui_kit::column::{self, ColumnEntry, ColumnSection};
+use tentacle_gpui_kit::column::{self, ColumnEntry, ColumnSection, SectionAction};
 use tentacle_gpui_kit::components::IconButton;
 use tentacle_gpui_kit::icons::Icon;
 use tentacle_gpui_kit::{bar, connectivity, i18n, route, theme};
@@ -124,6 +124,42 @@ fn warming(line: Stateful<Div>, entry: &ColumnEntry) -> Stateful<Div> {
     })
 }
 
+/// Le geste d'un groupe, au bout de son intertitre.
+fn section_action(action: SectionAction) -> impl IntoElement {
+    let run = action.run;
+    div()
+        .relative()
+        .my(px(-9.0))
+        .mr(px(-8.0))
+        .child(crate::nav_places::place(action.key.clone()))
+        .child(
+            IconButton::new(action.key, action.icon)
+                .size(tentacle_gpui_kit::components::ButtonSize::Small)
+                .title(action.title)
+                .on_click(move |_, window, cx| run(window, cx)),
+        )
+}
+
+/// Le compteur d'une page ajoutée (`bar::set_page_counts`), discret ; repliée, un point en coin.
+fn tally(count: String, thin: bool) -> Div {
+    let p = theme::palette();
+    if thin {
+        return div()
+            .absolute()
+            .top(px(6.0))
+            .right(px(9.0))
+            .size(px(7.0))
+            .rounded(theme::RADIUS_PILL)
+            .bg(p.accent);
+    }
+    div()
+        .flex_none()
+        .text_size(px(12.5))
+        .font_weight(theme::WEIGHT_650)
+        .text_color(p.accent)
+        .child(count)
+}
+
 impl Column {
     pub(super) fn middle(&self, thin: bool, cx: &mut Context<Self>) -> Div {
         let path = route::current(cx).path;
@@ -144,17 +180,23 @@ impl Column {
         let addresses: Vec<&str> = shown.map(|entry| entry.address.as_str()).collect();
         let lit = current(&addresses, cx);
         let on = |entry: &ColumnEntry| lit.as_deref() == Some(entry.address.as_str());
+        let counts = bar::page_counts(cx);
         let line = |entry: &ColumnEntry| {
             let is_on = on(entry);
             let glyph = entry.filled.filter(|_| is_on).unwrap_or(entry.icon);
-            let target = entry.address.clone();
-            let line = row(entry.key.clone(), glyph, entry.label.clone(), is_on, thin)
-                .on_click(move |_, _, cx| route::navigate(target.as_str(), cx));
+            let line = row(entry.key.clone(), glyph, entry.label.clone(), is_on, thin);
+            // Le compteur d'une extension au bout de sa ligne ; la ligne part à l'appui (`route::leads`).
+            let line = line.children(counts.get(&entry.address).map(|count| tally(count.clone(), thin)));
+            let line = route::leads(line, entry.address.clone());
             let line = match entry.on_menu.clone() {
                 Some(menu) => line.on_mouse_down(gpui::MouseButton::Right, move |event, window, cx| {
                     cx.stop_propagation();
                     menu(event.position, window, cx);
                 }),
+                None => line,
+            };
+            let line = match &entry.dress {
+                Some(dress) => dress(line),
                 None => line,
             };
             warming(line, entry)
@@ -177,7 +219,8 @@ impl Column {
             .track_scroll(&self.scroll);
         for (index, section) in lists.sections.iter().enumerate() {
             let title = caption(section.title.clone(), thin)
-                .map(|title| title.when(button && holder == Some(index), |title| title.child(self.customize(cx))));
+                .map(|title| title.when(button && holder == Some(index), |title| title.child(self.customize(cx))))
+                .map(|title| title.children(section.action.clone().filter(|_| !thin).map(section_action)));
             out = out.children(title).children(section.entries.iter().map(line));
         }
         if !lists.others.is_empty() {

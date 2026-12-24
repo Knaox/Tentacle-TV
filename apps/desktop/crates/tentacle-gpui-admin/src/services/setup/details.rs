@@ -22,8 +22,8 @@ fn line(ink: Ink, text: String) -> Div {
         Ink::Success => p.status_success_fg,
     };
     div()
-        .text_size(px(12.0))
-        .line_height(px(19.5))
+        .text_size(px(13.0))
+        .line_height(px(19.0))
         .text_color(color)
         .child(text)
 }

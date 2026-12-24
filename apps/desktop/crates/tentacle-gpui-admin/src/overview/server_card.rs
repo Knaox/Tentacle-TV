@@ -5,15 +5,16 @@
 //! le reste du rapport brut (`server_report.rs`).
 //! « Copier » lance le guet du redémarrage (`watch`, `useWatchedServerUpdate`).
 //! Un rapport illisible : l'avis et « Réessayer » (la même relecture que « Revérifier »).
-use gpui::{App, Div, FontWeight, IntoElement, ParentElement, Styled, div, prelude::FluentBuilder, px};
+use gpui::{App, Div, IntoElement, ParentElement, Styled, px};
 use serde_json::json;
 use tentacle_client::{AdminAnswer, AdminCallMethod, AdminIntent, AdminOverview, Client, Refused, ServerUpdateStatus};
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
-use tentacle_gpui_kit::{Icon, i18n, icon, t, theme};
+use tentacle_gpui_kit::{Icon, i18n, t};
 
 use super::server_card_parts::{footer, update_block};
 use super::server_report::{self, Latest, ServerReport};
 use crate::kit::{self, Tone};
+use crate::pan;
 use crate::text::format_day;
 
 /// « Revérifier » (`useServerUpdateRefresh`) : le serveur relit les versions publiées, puis la vue
@@ -45,6 +46,7 @@ pub fn recheck_button(
         },
     )
     .icon(Icon::ArrowsClockwise)
+    .size(ButtonSize::Small)
     .variant(ButtonVariant::Soft)
     .disabled(checking)
     .on_click(on_click)
@@ -101,20 +103,17 @@ fn sentence(status: ServerUpdateStatus, required: Option<String>, report: &Serve
 
 /// La carte. `action` : « Revérifier », dans l'en-tête — seulement quand le rapport se lit.
 pub fn render(overview: &AdminOverview, action: Option<gpui::AnyElement>, retry: Option<gpui::AnyElement>) -> Div {
-    let p = theme::palette();
     let french = matches!(i18n::current_lang(), i18n::Lang::Fr);
     let report = overview
         .server_update_report
         .as_ref()
         .and_then(|raw| server_report::read(raw, french));
-    let title = Some(t!("adminOverview:serverTitle"));
     let (Some(report), Some(current)) = (report, overview.server_current.clone()) else {
-        return kit::section(title, None, false).child(
-            div().px(px(20.0)).pb(px(20.0)).pt(px(16.0)).child(
-                kit::notice(Tone::Error, None, t!("adminOverview:serverLoadError"))
-                    .items_center()
-                    .children(retry),
-            ),
+        return pan::titled(t!("adminOverview:serverTitle")).child(
+            kit::notice(Tone::Error, None, t!("adminOverview:serverLoadError"))
+                .mt(px(10.0))
+                .items_center()
+                .children(retry),
         );
     };
     let (status, required) = overview
@@ -124,79 +123,44 @@ pub fn render(overview: &AdminOverview, action: Option<gpui::AnyElement>, retry:
             (verdict.status, verdict.required.clone())
         });
     let (tone, key) = tone_of(status);
-    let (fill, ink, _) = kit::tone_colors(tone);
-    let (fill, ink) = if tone == Tone::Neutral {
-        (p.fill_subtle, p.text_tertiary)
-    } else {
-        (fill, ink)
-    };
     let reminder = (status == ServerUpdateStatus::Mandatory && !report.store)
         .then(|| report.latest.as_ref().map(|latest| latest_line(latest, report.behind)))
         .flatten();
-    let head = div()
-        .flex()
-        .items_start()
-        .gap(px(12.0))
-        .child(
-            div()
-                .size(px(40.0))
-                .flex_none()
-                .flex()
-                .items_center()
-                .justify_center()
-                .rounded(theme::RADIUS_MD)
-                .bg(fill)
-                .child(icon(Icon::HardDrives, px(20.0), ink)),
-        )
-        .child(
-            div()
-                .min_w_0()
-                .flex_1()
-                .child(
-                    div()
-                        .flex()
-                        .flex_wrap()
-                        .items_center()
-                        .gap_x(px(8.0))
-                        .gap_y(px(4.0))
-                        .child(
-                            div()
-                                .text_size(px(18.0))
-                                .line_height(px(28.0))
-                                .font_weight(FontWeight::SEMIBOLD)
-                                .text_color(p.text_primary)
-                                .child(t!("adminOverview:serverVersion", version = current.clone())),
-                        )
-                        .child(kit::pill(tone, t!(&format!("adminOverview:serverState_{key}")), false)),
-                )
-                .children(sentence(status, required, &report).map(|line| {
-                    div()
-                        .mt(px(4.0))
-                        .max_w(px(768.0))
-                        .text_size(px(14.0))
-                        .line_height(px(22.75))
-                        .text_color(p.text_secondary)
-                        .child(line)
-                }))
-                .when_some(reminder, |column, line| {
-                    column.child(
-                        div()
-                            .mt(px(2.0))
-                            .text_size(px(14.0))
-                            .text_color(p.text_tertiary)
-                            .child(line),
-                    )
-                }),
-        );
-    let offer = matches!(status, ServerUpdateStatus::Advised | ServerUpdateStatus::Mandatory);
-    kit::section_with(title, None, false, action).child(
-        div()
-            .px(px(20.0))
-            .pb(px(20.0))
-            .pt(px(16.0))
-            .child(head)
-            .children(offer.then(|| update_block(&report, overview.update_commands.as_ref())))
-            .children(super::watch::outcome_line())
-            .child(footer(&report)),
+    let phrase = sentence(status, required, &report).map(Into::into);
+    let head = pan::line(
+        None,
+        t!("adminOverview:serverVersion", version = current),
+        phrase,
+        Some(kit::pill(tone, t!(&format!("adminOverview:serverState_{key}")), true).into_any_element()),
     )
+    .children(reminder.map(pan::hint));
+    let offer = matches!(status, ServerUpdateStatus::Advised | ServerUpdateStatus::Mandatory);
+    pan::pan()
+        .child(pan::pan_title(t!("adminOverview:serverTitle"), action))
+        .child(head)
+        .children(offer.then(|| update_block(&report, overview.update_commands.as_ref())))
+        .children(super::watch::outcome_line())
+        .child(footer(&report))
+}
+
+/// La carte entière a-t-elle quelque chose à dire à l'accueil ? Une mise à jour à faire, un rapport
+/// illisible, un redémarrage guetté ; sinon l'état suffit, et la page Système la montre toujours.
+pub(super) fn matters(overview: &AdminOverview) -> bool {
+    let offered = overview.server_update.as_ref().is_some_and(|verdict| {
+        matches!(
+            verdict.status,
+            ServerUpdateStatus::Advised | ServerUpdateStatus::Mandatory
+        )
+    });
+    offered || overview.server_current.is_none() || super::watch::outcome().is_some()
+}
+
+/// L'état du serveur en une étiquette.
+pub(super) fn state_tag(overview: &AdminOverview) -> Div {
+    let status = overview
+        .server_update
+        .as_ref()
+        .map_or(ServerUpdateStatus::Unknown, |verdict| verdict.status);
+    let (tone, key) = tone_of(status);
+    kit::pill(tone, t!(&format!("adminOverview:serverState_{key}")), true)
 }

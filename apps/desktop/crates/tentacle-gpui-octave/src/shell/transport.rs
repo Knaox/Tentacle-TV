@@ -1,10 +1,11 @@
-//! Le transport — `shell/Transport.tsx` : aléatoire, précédent, Lecture/Pause (le dégradé du logo),
-//! suivant, répétition ; un état ACTIF à la teinte franche avec son point dessous. Et les boutons
-//! ronds du dock (`.octave-press`, 36 px, secondaire → primaire au survol).
+//! Le transport : aléatoire, précédent, Lecture/Pause (le dégradé des gestes), suivant, répétition ; un état
+//! ACTIF à la couleur vive, avec son point dessous. Et les boutons ronds de la barre de lecture (36 px,
+//! secondaire → primaire au survol).
 
 use gpui::{Div, ElementId, Stateful, div, prelude::*, px};
+use tentacle_gpui_kit::components::{self, ButtonSize, ButtonVariant, IconButton};
 use tentacle_gpui_kit::icons::{Icon, icon};
-use tentacle_gpui_kit::{components, t};
+use tentacle_gpui_kit::t;
 
 use crate::player::actions;
 use crate::player::runtime::OctavePlayer;
@@ -19,7 +20,7 @@ pub fn round_button(
     enabled: bool,
     tip: String,
 ) -> Stateful<Div> {
-    let night = oc::here();
+    let night = oc::palette();
     let p = night.base;
     let color = if on { night.accent } else { p.text_secondary };
     let group: ElementId = id.into();
@@ -60,57 +61,24 @@ pub fn round_button(
     }
 }
 
-/// Le bouton Lecture/Pause : 40 px, `--oc-gradient-deep`, glyphe `--oc-on-gradient`, ombre
-/// `--oc-shadow-play` ; survol : un voile blanc à 12 % (`.octave-play::after`).
-fn play_button(wants_play: bool, enabled: bool, big: bool) -> Stateful<Div> {
-    let night = oc::here();
+/// Le bouton Lecture/Pause (`.btn.r.k`) : 44 dans la barre, 56 à l'écoute.
+fn play_button(wants_play: bool, enabled: bool, big: bool) -> IconButton {
     let glyph = if wants_play { Icon::PauseFill } else { Icon::PlayFill };
-    let tip = t!(if wants_play {
-        "music:player.pause"
-    } else {
-        "music:player.play"
-    });
-    let button = div()
-        .id(if big { "octave-play-lg" } else { "octave-play" })
-        .group("octave-play")
-        .relative()
-        .flex()
-        .flex_none()
-        .size(px(if big { 64.0 } else { 40.0 }))
-        .items_center()
-        .justify_center()
-        .rounded_full()
-        .bg(tentacle_gpui_kit::theme::cta_brand_gradient())
-        .shadow(oc::shadow_play())
-        .tooltip(components::tip(tip))
-        .child(
-            div()
-                .absolute()
-                .inset_0()
-                .rounded_full()
-                .bg(tentacle_gpui_kit::theme::hex(0xFFFFFF))
-                .opacity(0.0)
-                .when(enabled, |veil| {
-                    veil.group_hover("octave-play", |style| style.opacity(0.12))
-                }),
-        )
-        .child(div().when(!wants_play, |glyph| glyph.ml(px(2.0))).child(icon(
-            glyph,
-            px(if big { 28.0 } else { 18.0 }),
-            night.base.cta_brand_fg,
-        )));
-    if enabled {
-        button
-            .cursor_pointer()
-            .on_click(|_, _, cx| actions::simple("toggle", cx))
-    } else {
-        button.opacity(0.4)
-    }
+    IconButton::new(if big { "octave-play-lg" } else { "octave-play" }, glyph)
+        .variant(ButtonVariant::Play)
+        .size(if big { ButtonSize::Large } else { ButtonSize::Medium })
+        .disabled(!enabled)
+        .title(t!(if wants_play {
+            "music:player.pause"
+        } else {
+            "music:player.play"
+        }))
+        .on_click(|_, _, cx| actions::simple("toggle", cx))
 }
 
 /// Le transport ; `big` : celui du lecteur « en cours » (`size="lg"` : Lecture 64, gestes 24 et 20, `gap-6`).
 pub fn transport(player: &OctavePlayer, big: bool) -> Div {
-    let (skip, toggle, gap) = if big { (24.0, 20.0, 24.0) } else { (18.0, 16.0, 10.0) };
+    let (skip, toggle, gap) = if big { (24.0, 20.0, 12.0) } else { (18.0, 17.0, 4.0) };
     let has_track = player.snapshot.current.is_some();
     let shuffle = player.queue.shuffle;
     let repeat = player.queue.repeat.as_str();

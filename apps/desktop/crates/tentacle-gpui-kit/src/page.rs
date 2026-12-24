@@ -10,9 +10,19 @@
 //! transition de page est son entrée » : elle ne rejoue pas ses animations d'entrée.
 pub use crate::place::{
     COLUMN_INSET, COLUMN_THIN, COLUMN_WIDTH, PAD_LEFT, PAD_RIGHT, Place, TOP, bleed, bleed_right, bleeds, bounds,
-    claim_bleed, claim_dark_scene, height, lights, place, reset_bleed, scene_height, set_place, speaks, width,
+    claim_bleed, claim_dark_band, claim_dark_scene, height, lights, place, reset_bleed, scene_height, set_place,
+    speaks, width,
 };
-pub(crate) use crate::place::{dark_scene, in_silence, scenes_in};
+pub(crate) use crate::place::{dark_scene, flat_scene, in_silence, scenes_in};
+
+/// L'aplat sous la page affichée : le sien, sombre même en clair sous une scène (`claim_dark_scene`).
+pub fn ground() -> gpui::Rgba {
+    if dark_scene() {
+        crate::theme::dark_page_ground()
+    } else {
+        crate::theme::page_palette().surface_0
+    }
+}
 
 use std::cell::{Cell, RefCell};
 use std::time::{Duration, Instant};
@@ -131,7 +141,7 @@ const ENTRANCES_GUARD: Duration = Duration::from_millis(200);
 /// Ce que les pages et le banc lisent de la transition.
 #[derive(Default)]
 struct TransitionStatus {
-    /// Une page en remplace une autre : de sa naissance à la FIN du fondu de la page quittée.
+    /// Une page en remplace une autre : de sa naissance à la fin du fondu, et tant qu'elle se remplit.
     busy: bool,
     /// La page d'arrivée se MONTRE (la page quittée commence à s'effacer par-dessus).
     revealed: bool,
@@ -171,7 +181,7 @@ pub fn arrival_marks(cx: &App) -> (Option<Instant>, Option<Instant>) {
 /// web) : la fiche, qui attend ses images décodées, ou qu'un calque couvre déjà.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Arrival {
-    /// La page peut se montrer : la page quittée peut partir.
+    /// La page a de quoi se montrer.
     pub ready: bool,
     /// La page quittée part d'un coup, sans fondu (quelque chose couvre déjà l'écran).
     pub instant: bool,
@@ -185,8 +195,8 @@ pub struct ArrivalClaim {
 }
 
 impl ArrivalClaim {
-    /// Dit où en est la page (à chaque changement). Tant qu'elle n'est pas prête, la page quittée
-    /// reste à l'écran — 1 500 ms au plus (`HOLD_GUARD_MS` du web), puis elle se montre quand même.
+    /// Dit où en est la page (à chaque changement). Prête ou non, elle est à l'écran depuis le clic ; ce
+    /// qui l'attend (la barre fine, le rideau d'un profil) attend 1 500 ms au plus.
     pub fn report(&self, arrival: Arrival, cx: &mut App) {
         let status = cx.global_mut::<TransitionStatus>();
         if status.arrival_epoch == self.epoch {
@@ -194,7 +204,7 @@ impl ArrivalClaim {
         }
     }
 
-    /// La page est-elle MONTRÉE ? Faux tant qu'elle se prépare cachée sous la page quittée. Une
+    /// La page est-elle MONTRÉE ? Vrai dès le clic ; faux pendant qu'un mouvement l'amène encore. Une
     /// chorégraphie qui accompagne l'arrivée (le vol de l'affiche vers la fiche) part de ce signal :
     /// la coquille réveille la page (`cx.notify()`) à l'instant où elle se montre.
     pub fn revealed(&self, cx: &App) -> bool {
@@ -203,8 +213,8 @@ impl ArrivalClaim {
     }
 }
 
-/// Une page prend la main sur son arrivée : la coquille ne juge plus seule (requêtes puis images),
-/// elle attend ce que la page `report`e. À appeler dans le CONSTRUCTEUR de la page.
+/// Une page prend la main sur son arrivée : la coquille ne juge plus seule quand elle est complète
+/// (requêtes puis images), elle s'en remet à ce que la page `report`e. À appeler dans le CONSTRUCTEUR de la page.
 pub fn claim_arrival(cx: &mut App) -> ArrivalClaim {
     let status = cx.global_mut::<TransitionStatus>();
     status.claim.get_or_insert_default();
@@ -228,7 +238,7 @@ pub fn claimed_arrival(cx: &App) -> Option<Arrival> {
 
 impl Global for TransitionStatus {}
 
-/// La coquille dit qu'une transition commence (la page d'arrivée se prépare cachée) ou finit (la
+/// La coquille dit qu'une transition commence (la page d'arrivée naît) ou finit (la
 /// page quittée est partie).
 pub fn set_transition_busy(busy: bool, cx: &mut App) {
     let status = cx.global_mut::<TransitionStatus>();

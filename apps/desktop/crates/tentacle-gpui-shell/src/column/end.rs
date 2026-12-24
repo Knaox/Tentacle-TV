@@ -25,7 +25,13 @@ struct Foot {
     label: SharedString,
     on: bool,
     tail: Tail,
-    act: fn(&mut Window, &mut App),
+    act: Act,
+}
+
+/// Une page part dès l'appui (`route::leads`), un panneau au clic.
+enum Act {
+    Go(&'static str),
+    Open(fn(&mut Window, &mut App)),
 }
 
 fn feet(cx: &App) -> Vec<Foot> {
@@ -45,7 +51,7 @@ fn feet(cx: &App) -> Vec<Foot> {
             label: i18n::tr("nav:downloads").into(),
             on: path == "/downloads",
             tail: queue.map_or(Tail::None, Tail::Ring),
-            act: |_, cx| route::navigate("/downloads", cx),
+            act: Act::Go("/downloads"),
         });
     }
     // Rien pour un invité de la Famille ni quand l'accès ne permet pas de rejoindre : la zone qui tient
@@ -60,9 +66,9 @@ fn feet(cx: &App) -> Vec<Foot> {
                 0 => Tail::None,
                 count => Tail::Count(count),
             },
-            act: |window, cx| {
+            act: Act::Open(|window, cx| {
                 bar::run(BarAction::WatchTogether, nav_places::of("nav-wt"), window, cx);
-            },
+            }),
         });
     }
     // Seulement là où le registre du moteur rend les notifications (un serveur) : en direct, aucune (D-25).
@@ -74,9 +80,9 @@ fn feet(cx: &App) -> Vec<Foot> {
             label: i18n::tr("notifications:title").into(),
             on: bar::is_open(BarAction::Notifications, cx),
             tail: if count > 0 { Tail::Count(count) } else { Tail::None },
-            act: |window, cx| {
+            act: Act::Open(|window, cx| {
                 bar::run(BarAction::Notifications, nav_places::of("nav-bell"), window, cx);
-            },
+            }),
         });
     }
     feet
@@ -105,9 +111,11 @@ fn count(value: usize) -> Div {
 
 /// Une ligne du pied. `tight` : sans libellé (repliée, ou fenêtre basse), le compte en coin.
 fn line(foot: Foot, tight: bool) -> Stateful<Div> {
-    let act = foot.act;
-    let line =
-        row(foot.id.into(), foot.glyph, foot.label, foot.on, tight).on_click(move |_, window, cx| act(window, cx));
+    let line = row(foot.id.into(), foot.glyph, foot.label, foot.on, tight);
+    let line = match foot.act {
+        Act::Go(address) => route::leads(line, address),
+        Act::Open(act) => line.on_click(move |_, window, cx| act(window, cx)),
+    };
     match foot.tail {
         Tail::None => line,
         Tail::Count(value) if tight => line.child(div().absolute().top(px(-2.0)).right(px(2.0)).child(count(value))),
@@ -184,6 +192,8 @@ pub(super) fn end(column: &Column, thin: bool, short: bool, cx: &mut Context<Col
         .hover(move |style| style.bg(p.fill_subtle))
         .child(
             face(&name, px(34.0), Look::of(cx))
+                // Là où le portrait du profil choisi vient se ranger.
+                .child(place("nav-face"))
                 .font_family(theme::FONT_DISPLAY)
                 .text_size(px(14.0)),
         )

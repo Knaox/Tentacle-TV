@@ -10,13 +10,13 @@ use gpui::{AnyElement, BoxShadow, Context, Rgba, div, point, prelude::*, px, siz
 use tentacle_client::ViewGridItem;
 use tentacle_gpui_kit::cards::clip::CardClip;
 use tentacle_gpui_kit::cards::markers::ON_MEDIA_PILL;
-use tentacle_gpui_kit::components::check;
+use tentacle_gpui_kit::components::{TitleSize, check, title};
 use tentacle_gpui_kit::theme::{self, WEIGHT_BOLD, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{Icon, bench, icon};
 
 use super::card_band::{BAND_HEIGHT, PLATE, band};
 use super::card_motion::{self, HoverLook};
-pub use super::card_shape::CardShape;
+pub use super::card_shape::{CardShape, card_height};
 use super::tray::rate_title;
 use crate::pane::Pane;
 use crate::{look, media};
@@ -68,7 +68,19 @@ impl Pane {
             .overflow_hidden()
             .bg(p.surface_2)
             .shadow(vec![ring]);
+        // Ce qui ARRIVE (un bandeau qui dit son avancement) reprend ses couleurs ; ce qu'on survole les a toutes.
+        let coming = item.band.as_ref().and_then(|band| band.value);
+        let revealed = item
+            .reveal
+            .or(coming)
+            .filter(|share| *share < 1.0 && shape == CardShape::Poster && !hovered);
+        let arriving = coming.filter(|_| revealed.is_some());
         frame = match &item.image {
+            Some(image) if revealed.is_some() => {
+                #[allow(clippy::cast_possible_truncation)]
+                let share = revealed.unwrap_or(1.0) as f32;
+                frame.child(self.revealed_image(&scope, image, (width, height), clip, share, cx))
+            }
             Some(image) => frame.child(
                 media::image_box(look::id(&scope, "img"), image, size(px(width), px(height)), cx)
                     .zoom(motion.scale())
@@ -94,7 +106,7 @@ impl Pane {
             ),
         };
         // Au survol, les étoiles disent la note : la pastille cède la place (`!active`).
-        let rated = item.rating.filter(|_| !selecting && !hovered);
+        let rated = item.rating.filter(|_| !selecting && !hovered && arriving.is_none());
         if !item.badges.is_empty() {
             frame = frame.child(
                 div()
@@ -136,8 +148,17 @@ impl Pane {
                     .child(format!("{rating:.1}")),
             );
         }
+        if let Some(value) = arriving {
+            frame = frame.child(super::reveal::figure_shade(clip)).child(
+                div().absolute().top(px(11.0)).left(px(12.0)).child(
+                    title(crate::parts::percent(value), TitleSize::D2)
+                        .points(px((width * 0.19).clamp(28.0, 44.0)))
+                        .color(WHITE),
+                ),
+            );
+        }
         if let Some(state) = &item.band {
-            frame = frame.child(band(state, clip));
+            frame = frame.child(band(state, clip, arriving.is_none()));
         }
         if has_tray && motion.mounted() {
             frame = frame.child(self.tray(&scope, item, lift, clip, motion, cx));
@@ -163,7 +184,7 @@ impl Pane {
         } else if !tile {
             caption = caption.child(
                 div()
-                    .text_size(px(13.0))
+                    .text_size(px(14.0))
                     .line_height(px(20.0))
                     .font_weight(WEIGHT_SEMIBOLD)
                     .text_color(p.text_primary)
@@ -177,8 +198,8 @@ impl Pane {
         if let Some(subtitle) = &item.subtitle {
             caption = caption.child(
                 div()
-                    .text_size(px(12.0))
-                    .line_height(px(16.0))
+                    .text_size(px(13.0))
+                    .line_height(px(18.0))
                     .text_color(p.text_tertiary)
                     .truncate()
                     .when(shape == CardShape::Round, |line| line.text_center())
@@ -213,7 +234,7 @@ impl Pane {
             .w(px(width))
             .flex()
             .flex_col()
-            .gap(px(6.0))
+            .gap(px(9.0))
             .children(bench::probe(format!("ext.item.{}", item.id)))
             .group(scope.clone())
             .child(

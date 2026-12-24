@@ -6,6 +6,8 @@
 use gpui::{Context, Div, div, prelude::*, px};
 use tentacle_client::DeletionGesture;
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, tip};
+use tentacle_gpui_kit::glass::{self, GlassSpec};
+use tentacle_gpui_kit::paint::frost::Grade;
 use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{Icon, i18n, t};
 
@@ -124,8 +126,7 @@ pub fn selection_bar<V: DeletionHost>(page: &V, cx: &mut Context<V>) -> Div {
         .flex()
         .justify_center()
         .child(
-            div()
-                .id("library.delete.bar")
+            glass::surface("library.delete.bar", GlassSpec::surface().radius(24.0))
                 .occlude()
                 .w_full()
                 .max_w(px(896.0))
@@ -137,9 +138,8 @@ pub fn selection_bar<V: DeletionHost>(page: &V, cx: &mut Context<V>) -> Div {
                 .py(px(10.0))
                 .pl(px(20.0))
                 .pr(px(10.0))
-                .rounded(px(20.0))
-                .bg(p.surface_3)
-                .shadow(theme::box_shadow(theme::shadows().shadow_edge))
+                .plate(px(24.0), Grade::Deep)
+                .shadow(theme::shadow_dropdown())
                 .child(status)
                 .child(actions),
         )
@@ -152,13 +152,9 @@ pub fn select_chip<V: DeletionHost>(page: &V, name: &'static str, cx: &mut Conte
         return None;
     }
     let active = page.deletion().active;
-    let ink = if active {
-        theme::palette().accent
-    } else {
-        theme::palette().text_primary
-    };
+    let ink = crate::library::bar::toolbar::chip_ink(active);
     let chip = crate::library::bar::toolbar::chip(name, active)
-        .child(tentacle_gpui_kit::icon(Icon::CheckSquare, px(14.0), ink))
+        .child(tentacle_gpui_kit::icon(Icon::CheckSquare, px(17.0), ink))
         .child(i18n::tr(if active {
             "libraryDelete:done"
         } else {

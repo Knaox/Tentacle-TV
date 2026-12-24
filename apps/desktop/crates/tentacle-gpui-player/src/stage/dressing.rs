@@ -49,7 +49,7 @@ impl PlayerStage {
                             .occlude()
                             .on_click(cx.listener(|stage, _, _, cx| stage.leave(cx))),
                     )
-                    .child(heading(&self.film.heading, window, cx))
+                    .child(heading(&self.film.heading, window))
                     // À la suite du titre : à droite, les avatars d'un groupe la couvriraient.
                     .children(view.local.then(local_mark)),
             )
@@ -94,6 +94,7 @@ impl PlayerStage {
             frame: self.chrome.trick_frame.clone().filter(|_| aimed.is_some()),
             ribbon: self.film.ribbon.clone(),
             notches: chapters::notches(&self.film.chapters, view.duration, f32::from(width)),
+            waits: self.stall.light(std::time::Instant::now()),
         })
         .id("player-timeline")
         .occlude()

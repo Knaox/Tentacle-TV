@@ -14,14 +14,21 @@ mod preview;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use gpui::{
-    AnyView, App, AppContext, Context, FontWeight, IntoElement, ParentElement, Render, Styled, Task, Window, div, px,
+    AnyElement, AnyView, App, AppContext, Context, IntoElement, ParentElement, Render, Styled, Task, Window, div, px,
 };
 use tentacle_client::{AdminAnswer, AdminFeedback, AdminIntent, AdminSessionsPage, Client, Refused};
-use tentacle_gpui_kit::{Icon, bench, engine, i18n, icon, t, theme};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
+use tentacle_gpui_kit::{Icon, bench, engine, i18n, route, t};
 
 use crate::kit::{self, Header, Tone};
+use crate::overview::Watching;
+use crate::pan;
+use crate::screen::narrow;
 
-const REFRESH: Duration = Duration::from_secs(3);
+/// L'instantané, toutes les 3 s sur la page, toutes les 10 s à l'accueil ; entre deux, la barre avance.
+const SECOND: Duration = Duration::from_secs(1);
+const PAGE_EVERY: u32 = 3;
+const GLIMPSE_EVERY: u32 = 10;
 
 pub struct SessionsPage {
     page: Option<AdminSessionsPage>,
@@ -30,6 +37,8 @@ pub struct SessionsPage {
     feedback: Vec<(String, AdminFeedback)>,
     /// La rédaction ouverte, qui attend la réponse de son envoi.
     composer: Option<gpui::WeakEntity<compose::Composer>>,
+    /// « En ce moment », à l'accueil : les lectures seules, sans en-tête.
+    glimpse: bool,
     _poll: Task<()>,
 }
 
@@ -43,6 +52,10 @@ pub(super) fn now_ms() -> f64 {
         .map_or(0.0, |since| since.as_secs_f64() * 1000.0)
 }
 
+fn snapshot_key() -> engine::QueryKey {
+    engine::QueryKey::new("admin.sessions", &i18n::current_lang().code())
+}
+
 async fn snapshot(client: Client) -> Result<AdminSessionsPage, Refused> {
     let locale = i18n::current_lang().code().to_owned();
     match client.ask(AdminIntent::SessionsPage { locale }).await? {
@@ -53,11 +66,32 @@ async fn snapshot(client: Client) -> Result<AdminSessionsPage, Refused> {
 
 impl SessionsPage {
     fn new(cx: &mut Context<Self>) -> Self {
-        // Une boucle : l'instantané toutes les 3 s, la barre à la seconde entre deux.
+        Self::every(PAGE_EVERY, cx)
+    }
+
+    /// Les lectures en cours, pour l'accueil de l'administration.
+    pub(crate) fn glimpse(cx: &mut Context<Self>) -> Self {
+        Self {
+            glimpse: true,
+            ..Self::every(GLIMPSE_EVERY, cx)
+        }
+    }
+
+    /// Combien regardent ; `None` tant que rien n'est lu.
+    pub(crate) fn watching(&self) -> Option<Watching> {
+        self.page.as_ref().map(|page| Watching {
+            playing: page.playing.len() as u32,
+            paused: page.playing.iter().filter(|card| card.is_paused).count() as u32,
+            groups: page.groups.len() as u32,
+        })
+    }
+
+    fn every(period: u32, cx: &mut Context<Self>) -> Self {
+        // Une boucle : l'instantané à sa période, la barre à la seconde entre deux.
         let poll = cx.spawn(async move |page, cx| {
             let mut tick = 0_u32;
             loop {
-                if tick.is_multiple_of(3) {
+                if tick.is_multiple_of(period) {
                     let client = cx.update(|cx| engine::client(cx));
                     let answer = snapshot(client).await;
                     if page.update(cx, |page, cx| page.take(answer, cx)).is_err() {
@@ -67,15 +101,17 @@ impl SessionsPage {
                     break;
                 }
                 tick = tick.wrapping_add(1);
-                cx.background_executor().timer(REFRESH / 3).await;
+                cx.background_executor().timer(SECOND).await;
             }
         });
         Self {
-            page: None,
+            // L'instantané de la visite d'avant, le temps du premier.
+            page: engine::recall(&snapshot_key()),
             failed: false,
             now: now_ms(),
             feedback: Vec::new(),
             composer: None,
+            glimpse: false,
             _poll: poll,
         }
     }
@@ -83,6 +119,7 @@ impl SessionsPage {
     fn take(&mut self, answer: Result<AdminSessionsPage, Refused>, cx: &mut Context<Self>) {
         match answer {
             Ok(page) => {
+                engine::keep(&snapshot_key(), page.clone());
                 self.page = Some(page);
                 self.failed = false;
             }
@@ -117,112 +154,85 @@ impl SessionsPage {
     }
 }
 
-fn section_title(title: String) -> gpui::Div {
-    div()
-        .mb(px(12.0))
-        .text_size(px(16.0))
-        .line_height(px(24.0))
-        .font_weight(FontWeight::SEMIBOLD)
-        .text_color(theme::palette().text_primary)
-        .child(title)
+/// Une section : son titre, ce qui le suit, ses lignes.
+fn section(title: String, trailing: Option<AnyElement>, rows: Vec<AnyElement>) -> gpui::Div {
+    pan::pan()
+        .pb(px(10.0))
+        .child(pan::pan_title(title, trailing))
+        .child(pan::lines(rows))
 }
 
-fn grid(cards: Vec<gpui::Div>) -> gpui::Div {
-    let mut rows = div().flex().flex_col().gap(px(16.0));
-    let mut cards = cards.into_iter();
-    while let Some(first) = cards.next() {
-        let second = cards.next();
-        rows = rows.child(
-            div()
-                .flex()
-                .items_start()
-                .gap(px(16.0))
-                .child(first.flex_1().min_w_0())
-                .child(second.map_or_else(|| div().flex_1(), |card| card.flex_1().min_w_0())),
-        );
+impl SessionsPage {
+    fn playing(&self, page: &AdminSessionsPage, window: &Window, cx: &mut Context<Self>) -> Option<gpui::Div> {
+        if page.playing.is_empty() {
+            return None;
+        }
+        let narrow = narrow(window);
+        let rows = page
+            .playing
+            .iter()
+            .map(|item| card::row(item, narrow, self.glimpse, self, cx))
+            .collect();
+        Some(if self.glimpse {
+            let all = Button::new("sessions-all", t!("mueAdmin:overview.allSessions"))
+                .size(ButtonSize::Small)
+                .variant(ButtonVariant::Ghost)
+                .on_click(|_, _, cx| route::navigate("/admin/sessions", cx));
+            section(t!("mueAdmin:overview.now"), Some(all.into_any_element()), rows)
+        } else {
+            let counts = details::summary(&page.counts).into_any_element();
+            section(t!("sessions:sectionPlaying"), Some(counts), rows)
+        })
     }
-    rows
+
+    fn sections(&self, page: &AdminSessionsPage, window: &Window, cx: &mut Context<Self>) -> gpui::Div {
+        let mut body = kit::body().children(self.playing(page, window, cx));
+        if page.playing.is_empty() && page.groups.is_empty() {
+            body = body.child(pan::pan().child(crate::empty::empty_with_icon(
+                Icon::MonitorPlay,
+                t!("sessions:empty"),
+                t!("sessions:emptyHint"),
+                None,
+            )));
+        }
+        if !page.groups.is_empty() {
+            let rows = page
+                .groups
+                .iter()
+                .map(|group| group::group_row(group, self, cx).into_any_element())
+                .collect();
+            body = body.child(section(t!("sessions:sectionGroups"), None, rows));
+        }
+        if !page.idle.is_empty() {
+            let rows = page
+                .idle
+                .iter()
+                .map(|session| group::idle_row(session, self, cx).into_any_element())
+                .collect();
+            body = body.child(section(t!("sessions:sectionIdle"), None, rows));
+        }
+        body
+    }
 }
 
 impl Render for SessionsPage {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let p = theme::palette();
-        let mut header = Header::new(t!("sessions:title"))
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let page = self.page.clone();
+        if self.glimpse {
+            return div().children(page.and_then(|page| self.playing(&page, window, cx)));
+        }
+        let header = Header::new(t!("sessions:title"))
             .badge(kit::pill(Tone::Success, t!("sessions:live"), false))
             .description(t!("sessions:description"));
-        let mut body = kit::body();
-        match self.page.clone() {
-            None if self.failed => {
-                body = body.child(kit::notice(Tone::Error, None, t!("sessions:loadError")));
-            }
-            None => {
-                body = body.child(grid(vec![
-                    tentacle_gpui_kit::components::panel().h(px(192.0)),
-                    tentacle_gpui_kit::components::panel().h(px(192.0)),
-                ]));
-            }
-            Some(page) => {
-                header = header.summary(details::summary(&page.counts));
-                if page.playing.is_empty() && page.groups.is_empty() {
-                    body = body.child(
-                        tentacle_gpui_kit::components::panel()
-                            .flex()
-                            .flex_col()
-                            .items_center()
-                            .gap(px(12.0))
-                            .px(px(24.0))
-                            .py(px(48.0))
-                            .child(icon(Icon::MonitorPlay, px(32.0), p.text_quaternary))
-                            .child(
-                                div()
-                                    .font_weight(FontWeight::MEDIUM)
-                                    .text_color(p.text_primary)
-                                    .child(t!("sessions:empty")),
-                            )
-                            .child(
-                                div()
-                                    .text_size(px(14.0))
-                                    .text_color(p.text_tertiary)
-                                    .child(t!("sessions:emptyHint")),
-                            ),
-                    );
-                }
-                if !page.playing.is_empty() {
-                    let cards = page
-                        .playing
-                        .iter()
-                        .map(|item| card::session_card(item, self, cx))
-                        .collect();
-                    body = body.child(
-                        div()
-                            .child(section_title(t!("sessions:sectionPlaying")))
-                            .child(grid(cards)),
-                    );
-                }
-                if !page.groups.is_empty() {
-                    let cards = page
-                        .groups
-                        .iter()
-                        .map(|group| group::group_card(group, self, cx))
-                        .collect();
-                    body = body.child(
-                        div()
-                            .child(section_title(t!("sessions:sectionGroups")))
-                            .child(grid(cards)),
-                    );
-                }
-                if !page.idle.is_empty() {
-                    body = body.child(
-                        div()
-                            .child(section_title(t!("sessions:sectionIdle")))
-                            .child(group::idle_list(&page.idle, self, cx)),
-                    );
-                }
-            }
-        }
+        let body = match page {
+            None if self.failed => kit::notice(Tone::Error, None, t!("sessions:loadError")),
+            None => pan::pan().h(px(220.0)),
+            Some(page) => self.sections(&page, window, cx),
+        };
         div()
+            .relative()
             .children(bench::probe("admin.sessions"))
-            .child(header.render())
+            .child(header.render(window))
             .child(body)
     }
 }

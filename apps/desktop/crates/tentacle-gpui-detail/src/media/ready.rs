@@ -1,21 +1,19 @@
-//! LA FICHE, SON TITRE CONNU : ce qu'elle demande, ses couleurs, l'arrivée (rien ne se montre avant l'image
-//! de la scène), le vol de l'affiche, puis la scène.
-use gpui::{AnyElement, App, Bounds, Context, IntoElement, Window, point, px, size};
+//! LA FICHE, SON TITRE CONNU : ce qu'elle demande, ses couleurs, l'arrivée, puis la scène — son image s'y fond
+//! quand elle est décodée (`known.rs`).
+use gpui::{AnyElement, App, Context, IntoElement, Window, px};
 use tentacle_client::FicheView;
 use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
 use tentacle_gpui_kit::{comeback, page, theme::film};
 
 use super::geometry::Geometry;
-use super::{MediaPage, stage, title};
+use super::{MediaPage, stage};
 use crate::paint::art::Art;
 
 /// Les images de la scène, demandées à chaque rendu (elles restent « en service »).
 pub(crate) struct StageArt {
     pub backdrop: Art,
-    /// L'affiche : elle fait la scène d'un titre sans décor, et le visuel du vol.
+    /// L'affiche : elle fait la scène d'un titre sans décor.
     pub poster: Art,
-    /// Le logo du TITRE (`title::LOGO`), pas celui qu'un épisode emprunte à sa série.
-    pub logo: Art,
 }
 
 impl StageArt {
@@ -24,17 +22,17 @@ impl StageArt {
         let alone = matches!(backdrop, Art::Missing | Art::Failed);
         Self {
             poster: Art::fetch(view.poster_url.as_deref().filter(|_| alone), window, cx),
-            logo: Art::fetch(
-                (view.logo_url.as_deref()).filter(|url| title::LOGO && url.contains(&format!("/Items/{}/", view.id))),
-                window,
-                cx,
-            ),
             backdrop,
         }
     }
 
     fn settled(&self) -> bool {
-        self.backdrop.settled() && self.poster.settled() && self.logo.settled()
+        self.backdrop.settled() && self.poster.settled()
+    }
+
+    /// Son image se charge : la place est déjà la sienne, sombre dans les deux schémas.
+    pub(super) fn coming(&self) -> bool {
+        matches!(self.backdrop, Art::Loading) || matches!(self.poster, Art::Loading)
     }
 
     pub(super) fn any(&self) -> bool {
@@ -70,37 +68,17 @@ impl MediaPage {
         // elles n'attendent plus un aller-retour de plus. Leurs images, elles, ne partent qu'avec elles.
         self.ensure_seasons(view, cx);
         self.ensure_rows(view, cx);
-        // Rien ne se montre avant que l'image de la scène soit décodée.
-        if holding {
-            return stage::placeholder(geometry).into_any_element();
+        // La scène d'abord, ses sections à l'image d'après : la première image d'une page est la plus chère.
+        let staged = std::mem::replace(&mut self.staged, true);
+        if !staged {
+            window.request_animation_frame();
         }
-        if revealed || self.scroll.offset().y < px(-1.0) {
+        if staged && (revealed || self.scroll.offset().y < px(-1.0)) {
             self.sections_ready = true;
             self.ensure_reel(view, cx);
             self.center_ribbons(geometry);
         }
-        // Le visuel de la carte grandit jusqu'à la boîte de l'image, et s'y fond.
-        let poster_scene = art.backdrop.image().is_none();
-        let left = if poster_scene {
-            geometry.width + geometry.bleed_right - geometry.poster_width()
-        } else {
-            -geometry.bleed
-        };
-        let target = Bounds::new(
-            point(px(left), px(0.0)),
-            size(
-                px(geometry.width + geometry.bleed_right - left),
-                px(geometry.scene_height),
-            ),
-        );
-        let flying = self.flight.as_mut().and_then(|flight| {
-            let picture = art.poster.image().cloned().zip(view.poster_url.clone());
-            flight.element(target, picture, revealed, window, cx)
-        });
-        if self.flight.as_ref().is_some_and(|flight| flight.over()) {
-            self.flight = None;
-        }
         let cascade = self.arrival.cascade();
-        stage::scene(self, view, (&art, geometry), (cascade, flying), window, cx).into_any_element()
+        stage::scene(self, view, (&art, geometry), cascade, window, cx).into_any_element()
     }
 }

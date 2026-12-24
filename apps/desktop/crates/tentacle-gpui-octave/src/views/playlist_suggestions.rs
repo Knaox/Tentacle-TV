@@ -9,10 +9,11 @@ use std::rc::Rc;
 use gpui::{AnyElement, App, Bounds, Context, Pixels, SharedString, Subscription, WeakEntity, Window, canvas, div};
 use gpui::{prelude::*, px};
 use serde_json::Value;
+use tentacle_gpui_kit::carry::watch_below;
 use tentacle_gpui_kit::{engine, t};
 
 use super::playlist::PlaylistView;
-use crate::components::track_row::{RowShape, RowState, track_row};
+use crate::components::track_row::{OUTSET, RowShape, RowState, track_row};
 use crate::data::continuation::{self, Rubric};
 use crate::data::models::Track;
 use crate::player::{actions, runtime};
@@ -23,8 +24,8 @@ const AHEAD_SCREENS: f32 = 1.0;
 /// Ce que la page tient de sa rubrique.
 pub struct PageSuggestions {
     playlist: String,
-    /// Les titres de la playlist, dans l'ordre affiché, tels que le moteur les a reçus en dernier.
-    keys: Vec<String>,
+    /// Les titres de la playlist, dans l'ordre affiché, tels que la page les a dits en dernier.
+    tracks: Rc<[Track]>,
     rubric: Rubric,
     /// Le bas de la page a été vu (ou va l'être) : le moteur peut demander le lot.
     near: Rc<Cell<bool>>,
@@ -41,7 +42,7 @@ impl PageSuggestions {
         let id = playlist.to_owned();
         Self {
             playlist: playlist.to_owned(),
-            keys: Vec::new(),
+            tracks: Rc::default(),
             rubric: Rubric::default(),
             near: Rc::new(Cell::new(false)),
             // La file a changé (un lot adopté, la lecture entrée dans un autre lot, la répétition), ou le lot de
@@ -63,20 +64,27 @@ impl PageSuggestions {
 
     /// Les titres de la playlist tels qu'ils s'affichent : au premier rendu et à chaque changement, la rubrique
     /// se relit (jamais à chaque rendu).
-    pub fn follow(&mut self, tracks: &[Track], cx: &mut Context<PlaylistView>) {
-        if self.keys.len() == tracks.len() && self.keys.iter().zip(tracks).all(|(key, track)| *key == track.key) {
+    pub fn follow(&mut self, tracks: &Rc<[Track]>, cx: &mut Context<PlaylistView>) {
+        if Rc::ptr_eq(&self.tracks, tracks) {
             return;
         }
-        self.keys = tracks.iter().map(|track| track.key.clone()).collect();
-        self.reload(cx);
+        let before = std::mem::replace(&mut self.tracks, tracks.clone());
+        if !before
+            .iter()
+            .map(|track| &track.key)
+            .eq(tracks.iter().map(|track| &track.key))
+        {
+            self.reload(cx);
+        }
     }
 
     fn reload(&mut self, cx: &mut Context<PlaylistView>) {
-        if self.keys.is_empty() {
+        if self.tracks.is_empty() {
             return;
         }
         let client = engine::client(cx);
-        let (playlist, keys, near) = (self.playlist.clone(), self.keys.clone(), self.near.get());
+        let keys: Vec<String> = self.tracks.iter().map(|track| track.key.clone()).collect();
+        let (playlist, near) = (self.playlist.clone(), self.near.get());
         cx.spawn(async move |view, cx| {
             let rubric = continuation::page(&client, &playlist, &keys, near).await;
             let _ = view.update(cx, |view, cx| {
@@ -96,6 +104,9 @@ impl PageSuggestions {
         canvas(
             move |bounds: Bounds<Pixels>, window: &mut Window, cx: &mut App| {
                 let screen = f32::from(window.viewport_size().height);
+                if !near.get() {
+                    watch_below(bounds, screen * AHEAD_SCREENS, window);
+                }
                 if near.get() || !about_to_be_seen(f32::from(bounds.origin.y), screen) {
                     return;
                 }
@@ -114,7 +125,7 @@ impl PageSuggestions {
     /// titre touché ici) ; `grip` : la liste a ses poignées (la rubrique garde leur place, alignée).
     pub fn render(
         &self,
-        tracks: &[Track],
+        tracks: &Rc<[Track]>,
         grip: bool,
         window: &mut Window,
         cx: &mut Context<PlaylistView>,
@@ -124,7 +135,6 @@ impl PageSuggestions {
             return div().child(probe).into_any_element();
         }
         let playing = runtime::existing(cx).is_some_and(|player| player.read(cx).snapshot.wants_play);
-        let list: Rc<[Track]> = tracks.to_vec().into();
         let rows: Vec<AnyElement> = self
             .rubric
             .tracks
@@ -132,7 +142,7 @@ impl PageSuggestions {
             .enumerate()
             .map(|(index, track)| {
                 let current = self.rubric.current_key.as_deref() == Some(track.key.as_str());
-                let (playlist, key, list) = (self.playlist.clone(), track.key.clone(), list.clone());
+                let (playlist, key, list) = (self.playlist.clone(), track.key.clone(), tracks.clone());
                 let on_click = move |_: gpui::Modifiers, cx: &mut App| {
                     if current {
                         actions::simple("toggle", cx);
@@ -165,14 +175,8 @@ impl PageSuggestions {
         div()
             .child(probe)
             .pt_10()
-            .child(
-                crate::components::heading(t!("music:suggestions.continuous.heading"))
-                    .px_2()
-                    .pb_3()
-                    .text_size(px(18.0))
-                    .line_height(px(28.0)),
-            )
-            .child(div().flex().flex_col().children(rows))
+            .child(crate::components::heading(t!("music:suggestions.continuous.heading")).pb(px(14.0)))
+            .child(div().ml(px(-OUTSET)).mr(px(-12.0)).flex().flex_col().children(rows))
             .into_any_element()
     }
 }

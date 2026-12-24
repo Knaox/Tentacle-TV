@@ -15,9 +15,21 @@ use super::card::{CardShape, TitleCard};
 use crate::arrival;
 
 impl TitleCard {
+    /// Son clic ouvre-t-il la fiche (une affiche), ou lance-t-il la lecture (une vignette) ?
+    fn opens_details(&self) -> bool {
+        self.shape != CardShape::Landscape || self.detail_click
+    }
+
+    /// À l'appui : le clic ouvrira la fiche, elle part tout de suite.
+    pub(super) fn prefetch_on_press(&self, cx: &mut Context<Self>) {
+        if self.opens_details() {
+            arrival::prefetch_detail(cx, &self.model.item.id);
+        }
+    }
+
     /// Au survol : la fiche se prépare si le survol tient ; à sa fin, rien ne part.
     pub(super) fn prefetch_on_hold(&mut self, hovered: bool, cx: &mut Context<Self>) {
-        if !hovered || (self.shape == CardShape::Landscape && !self.detail_click) {
+        if !hovered || !self.opens_details() {
             self.prefetch = None;
             return;
         }

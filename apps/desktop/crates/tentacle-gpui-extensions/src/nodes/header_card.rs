@@ -1,11 +1,12 @@
-//! L'en-tête en CARTE : un en-tête avec surtitre posé DANS une page (le meilleur résultat d'une
-//! recherche — `TopResult.tsx` de la référence) : `rounded-3xl bg-surface-1` cerclé, le fond du titre à
-//! 40 % fondu vers la gauche, l'affiche de 128 × 192, puis le surtitre de marque en capitales espacées,
-//! le titre, sa méta, ses pastilles, deux lignes de résumé et les gestes.
-use gpui::{Context, Div, Rgba, Stateful, div, linear_color_stop, linear_gradient, prelude::*, px, size};
+//! L'en-tête en CARTE : un en-tête avec surtitre posé DANS une page (le meilleur résultat d'une recherche). La carte est
+//! le territoire de son titre : ses couleurs, son décor fondu à droite, l'affiche, le titre en grand, ses faits, ses
+//! gestes. Et l'en-tête COMPACT d'une feuille qui porte déjà le nom (une personne).
+use gpui::{Context, Div, Rgba, Stateful, div, linear_color_stop, linear_gradient, prelude::*, px, relative, size};
 use tentacle_client::{ViewAction, ViewBadge, ViewImage, ViewLogo, ViewTextStyle, ViewTone};
-use tentacle_gpui_kit::theme::{self, WEIGHT_BOLD};
+use tentacle_gpui_kit::components::{TitleSize, title};
+use tentacle_gpui_kit::theme::{self, Scope, WEIGHT_650};
 
+use super::scene::facts_line;
 use crate::pane::Pane;
 use crate::{look, media};
 
@@ -26,127 +27,109 @@ pub(super) struct HeaderCard<'a> {
 
 impl Pane {
     pub(super) fn header_card(&mut self, key: &str, card: HeaderCard<'_>, cx: &mut Context<Self>) -> Stateful<Div> {
+        let open = card.open.cloned();
+        let picture = card.backdrop.or(card.image);
+        self.feature(picture, cx);
+        let film = picture.and_then(|picture| self.skin_of(picture, cx));
+        let body = match film {
+            Some(skin) => theme::scoped(Scope::Film(skin), || self.card_body(key, &card, cx)).into_any_element(),
+            None => self.card_body(key, &card, cx).into_any_element(),
+        };
+        let frame = div().id(look::id(key, "header")).w_full().child(body);
+        self.clickable(frame, key, open.as_ref(), cx)
+    }
+
+    fn card_body(&mut self, key: &str, card: &HeaderCard<'_>, cx: &mut Context<Self>) -> Div {
         let p = theme::palette();
-        let mut words = div()
+        let mut facts: Vec<&str> = card.subtitle.into_iter().collect();
+        facts.extend(card.meta.iter().map(String::as_str));
+        let marks = look::badges(card.badges).map(|row| row.mt(px(12.0)));
+        let words = div()
             .min_w_0()
             .flex_1()
             .flex()
             .flex_col()
             .justify_center()
-            // `text-[11px] font-bold uppercase tracking-[0.12em] text-brand-light`.
             .child(
                 div()
-                    .text_size(px(11.0))
-                    .line_height(px(16.0))
-                    .font_weight(WEIGHT_BOLD)
-                    .text_color(p.brand_light)
-                    .child(look::tracked(&card.eyebrow.to_uppercase(), 11.0, 1.3)),
+                    .mb(px(8.0))
+                    .text_size(px(15.0))
+                    .font_weight(WEIGHT_650)
+                    .text_color(p.accent)
+                    .child(card.eyebrow.to_owned()),
             )
-            // `mt-1 line-clamp-2 text-3xl font-bold leading-tight`.
             .child(
+                title(card.title.to_owned(), TitleSize::D2)
+                    .max_width(px(720.0))
+                    .lines(2)
+                    .color(p.text_primary),
+            )
+            .children(facts_line(&facts).map(|line| line.mt(px(12.0))))
+            .children(marks)
+            .children(media::logos(key, card.logos, 24.0, 6, cx).map(|row| row.mt(px(12.0))))
+            .children(card.text.map(|text| {
                 div()
-                    .mt(px(4.0))
-                    .text_size(px(30.0))
-                    .line_height(px(36.0))
-                    .font_weight(WEIGHT_BOLD)
-                    .text_color(p.text_primary)
-                    .line_clamp(2)
-                    .text_ellipsis()
-                    .child(card.title.to_owned()),
-            );
-        let meta: Vec<String> = card
-            .subtitle
-            .map(str::to_owned)
-            .into_iter()
-            .chain(card.meta.iter().cloned())
-            .collect();
-        if let Some(line) = look::meta_row(&meta) {
-            words = words.child(
-                div()
-                    .mt(px(4.0))
-                    .text_size(px(14.0))
+                    .mt(px(12.0))
+                    .max_w(px(620.0))
+                    .text_size(px(15.5))
+                    .line_height(px(24.0))
                     .text_color(p.text_secondary)
-                    .child(line),
-            );
-        }
-        let mut marks = div().mt(px(8.0)).flex().flex_wrap().items_center().gap(px(8.0));
-        let mut marked = false;
-        if let Some(row) = look::badges(card.badges) {
-            marks = marks.child(row);
-            marked = true;
-        }
-        if let Some(row) = media::logos(key, card.logos, 22.0, 6, cx) {
-            marks = marks.child(row);
-            marked = true;
-        }
-        if marked {
-            words = words.child(marks);
-        }
-        if let Some(text) = card.text {
-            words = words.child(
-                div()
-                    .mt(px(8.0))
-                    .max_w(px(960.0))
-                    .text_size(px(14.0))
-                    .line_height(px(23.0))
-                    .text_color(p.text_tertiary)
-                    .line_clamp(2)
+                    .line_clamp(3)
                     .text_ellipsis()
-                    .child(text.to_owned()),
-            );
-        }
-        if let Some(row) = self.action_row(card.actions, key, cx) {
-            words = words.child(row.mt(px(12.0)));
-        }
+                    .child(text.to_owned())
+            }))
+            .children(self.action_row(card.actions, key, cx).map(|row| row.mt(px(20.0))));
+        let radius = theme::RADIUS_3XL;
         let poster = card.image.map(|image| {
             div()
                 .flex_none()
-                .w(px(128.0))
-                .h(px(192.0))
-                .rounded(theme::RADIUS_LG)
-                .overflow_hidden()
+                .w(px(170.0))
+                .h(px(255.0))
+                .rounded(px(14.0))
                 .shadow(theme::elev_2())
                 .child(
-                    media::image_box(look::id(key, "poster"), image, size(px(128.0), px(192.0)), cx)
-                        .rounded(theme::RADIUS_LG),
+                    media::image_box(look::id(key, "poster"), image, size(px(170.0), px(255.0)), cx).rounded(px(14.0)),
                 )
         });
-        let radius = theme::RADIUS_3XL;
-        let backdrop = card.backdrop.map(|backdrop| {
+        // Le décor sort de la carte par la droite ; à gauche, il s'enfonce dans son fond.
+        let scene = card.backdrop.map(|backdrop| {
+            let ground = |a: f32, at: f32| linear_color_stop(Rgba { a, ..p.surface_1 }, at);
+            let corners = gpui::Corners {
+                top_left: px(0.0),
+                bottom_left: px(0.0),
+                top_right: radius,
+                bottom_right: radius,
+            };
             div()
                 .absolute()
-                .inset_0()
-                .opacity(0.4)
-                .child(media::fill_box(look::id(key, "backdrop"), backdrop, cx).rounded(radius))
+                .top_0()
+                .bottom_0()
+                .right_0()
+                .w(relative(0.58))
+                .child(media::fill_box(look::id(key, "backdrop"), backdrop, cx).corners(corners))
+                .child(div().absolute().inset_0().rounded_r(radius).bg(linear_gradient(
+                    90.0,
+                    ground(1.0, 0.0),
+                    ground(0.24, 1.0),
+                )))
         });
-        // `linear-gradient(90deg, surface-1 0%, scrim 35 % à 60 %, transparent)` : deux arrêts, la surface à gauche.
-        let clear = Rgba { a: 0.0, ..p.surface_1 };
-        let veil = div().absolute().inset_0().rounded(radius).bg(linear_gradient(
-            90.0,
-            linear_color_stop(p.surface_1, 0.0),
-            linear_color_stop(clear, 1.0),
-        ));
-        let frame = div()
-            .id(look::id(key, "header"))
+        div()
             .relative()
             .w_full()
             .overflow_hidden()
             .rounded(radius)
             .bg(p.surface_1)
-            .border_1()
-            .border_color(p.border_subtle)
-            .children(backdrop)
-            .child(veil)
+            .text_color(p.text_primary)
+            .children(scene)
             .child(
                 div()
                     .relative()
                     .flex()
-                    .gap(px(24.0))
-                    .p(px(24.0))
+                    .gap(px(30.0))
+                    .p(px(28.0))
                     .children(poster)
                     .child(words),
-            );
-        self.clickable(frame, key, card.open, cx)
+            )
     }
 
     /// L'en-tête COMPACT d'une feuille qui porte déjà le titre (`PersonSheet` de la référence) : la photo de
@@ -177,7 +160,7 @@ impl Pane {
                 div()
                     .text_size(px(14.0))
                     .font_weight(theme::WEIGHT_SEMIBOLD)
-                    .text_color(p.brand_light)
+                    .text_color(p.accent)
                     .child(subtitle.to_owned()),
             );
         }

@@ -1,18 +1,17 @@
-//! La bibliothèque — `views/LibraryView.tsx` : albums, artistes, playlists, par onglets (des puces
-//! `.octave-chip`). L'onglet vit dans l'adresse (`?tab=`, remplacé : pas d'entrée d'historique).
-//! La grille de cartes se règle sur la largeur MESURÉE de son conteneur (`auto-fill`).
+//! La bibliothèque — `views/LibraryView.tsx` : albums, artistes, playlists, par onglets. L'onglet vit dans l'adresse (`?tab=`, remplacé : pas d'entrée d'historique).
+//! La grille se règle sur la largeur de la page.
 
 use std::time::Duration;
 
 use gpui::{AnyElement, Context, Entity, IntoElement, Render, Window, canvas, div, prelude::*, px};
+use tentacle_gpui_kit::carry::watch_below;
 use tentacle_gpui_kit::engine::{Loadable, QueryKey, Refused, Resource};
 use tentacle_gpui_kit::route::Route;
-use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
-use tentacle_gpui_kit::{components, t};
+use tentacle_gpui_kit::{comeback, components, engine, t};
 
 use crate::components::cards::{CardItem, card_grid};
-use crate::components::display;
 use crate::components::hover::HoverTrack;
+use crate::components::scene::{content_width, head, plain};
 use crate::data::music;
 
 const FRESH: Duration = Duration::from_secs(60);
@@ -80,6 +79,24 @@ async fn load(
     page.map_err(Refused::new)
 }
 
+/// On vise cette page : sa première rangée part tout de suite.
+pub(super) fn prepare(route: &Route, cx: &mut gpui::App) {
+    let (tab, sort) = (Tab::of(route), super::library_chrome::sort(cx));
+    let key = QueryKey::new("octave.library", &(tab.name(), sort));
+    engine::prefetch(cx, key, FRESH, move |client| load(client, tab, sort, None));
+}
+
+/// Les pages déjà chargées, rendues au RETOUR : on retrouve l'album quitté à sa hauteur.
+#[derive(Clone)]
+struct Kept {
+    tab: Tab,
+    sort: &'static str,
+    more: Vec<CardItem>,
+    cursor: Option<String>,
+}
+
+const KEPT: &str = "octave.library.more";
+
 impl LibraryView {
     /// « Réessayer » : redemande, en gardant l'échec affiché jusqu'à la réponse (`refetch`).
     fn retry(&mut self, cx: &mut Context<Self>) {
@@ -91,13 +108,16 @@ impl LibraryView {
     pub fn new(route: &Route, cx: &mut Context<Self>) -> Self {
         let tab = Tab::of(route);
         let sort = super::library_chrome::sort(cx);
+        let kept = comeback::kept::<Kept>(KEPT, cx).filter(|kept| kept.tab == tab && kept.sort == sort);
+        let loaded_more = kept.is_some();
+        let (more, cursor) = kept.map_or((Vec::new(), None), |kept| (kept.more, kept.cursor));
         Self {
             tab,
             sort,
             items: Self::items(tab, sort, cx),
-            more: Vec::new(),
-            cursor: None,
-            loaded_more: false,
+            more,
+            cursor,
+            loaded_more,
             fetching: false,
             width: 0.0,
             hover: HoverTrack::default(),
@@ -153,6 +173,13 @@ impl LibraryView {
                     view.more.extend(items);
                     view.cursor = next;
                     view.loaded_more = true;
+                    let kept = Kept {
+                        tab,
+                        sort,
+                        more: view.more.clone(),
+                        cursor: view.cursor.clone(),
+                    };
+                    comeback::keep(KEPT, kept, cx);
                 }
                 cx.notify();
             });
@@ -166,11 +193,11 @@ impl LibraryView {
     /// bas de la grille approche (600 points, `IntersectionObserver` du web).
     fn load_more(&self, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
         self.next_cursor()?;
-        let p = theme::palette();
         let me = cx.entity().downgrade();
         let viewport = f32::from(window.viewport_size().height);
         let sentinel = canvas(
-            move |bounds, _, cx| {
+            move |bounds, window, cx| {
+                watch_below(bounds, 600.0, window);
                 if f32::from(bounds.origin.y) < viewport + 600.0 {
                     let _ = me.update(cx, |view, cx| view.fetch_more(cx));
                 }
@@ -179,23 +206,9 @@ impl LibraryView {
         )
         .absolute()
         .size_full();
-        let button = div()
-            .id("octave-library-more")
-            .rounded_full()
-            .bg(p.fill_soft)
-            .px_4()
-            .py_2()
-            .text_sm()
-            .font_weight(WEIGHT_SEMIBOLD)
-            .text_color(p.text_secondary)
-            .when(self.fetching, |button| button.opacity(0.5))
-            .when(!self.fetching, |button| {
-                button
-                    .cursor_pointer()
-                    .hover(move |style| style.bg(p.fill_strong).text_color(p.text_primary))
-                    .on_click(cx.listener(|view, _, _, cx| view.fetch_more(cx)))
-            })
-            .child(t!("music:library.more"));
+        let button = components::Button::new("octave-library-more", t!("music:library.more"))
+            .disabled(self.fetching)
+            .on_click(cx.listener(|view, _, _, cx| view.fetch_more(cx)));
         Some(
             div()
                 .relative()
@@ -212,9 +225,7 @@ impl LibraryView {
 impl Render for LibraryView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let me: Entity<Self> = cx.entity();
-        let measure = me.downgrade();
-        let tabs =
-            [Tab::Albums, Tab::Artists, Tab::Playlists].map(|tab| super::library_chrome::chip(tab, tab == self.tab));
+        self.width = content_width(window, cx);
         // Le tri des albums : SA ligne, sous l'état de la page et au-dessus de la grille (REC-18).
         let sort = (self.tab == Tab::Albums).then(|| {
             let me = cx.entity().downgrade();
@@ -250,37 +261,8 @@ impl Render for LibraryView {
                 super::library_chrome::panel(sort.into_iter().chain([grid.into_any_element()]))
             }
         };
-        div()
-            .flex()
-            .flex_col()
-            .gap_6()
-            .px_6()
-            .pb_10()
-            .pt_6()
-            .child(div().px_2().child(display(t!("music:library.title"), 30.0)))
-            .child(div().flex().gap_2().px_2().children(tabs))
-            .child(
-                div()
-                    .relative()
-                    .w_full()
-                    .child(
-                        canvas(
-                            move |bounds, _, cx| {
-                                let width = f32::from(bounds.size.width);
-                                let _ = measure.update(cx, |view, cx| {
-                                    if (view.width - width).abs() > 0.5 {
-                                        view.width = width;
-                                        cx.notify();
-                                    }
-                                });
-                            },
-                            |_, _, _, _| {},
-                        )
-                        .absolute()
-                        .w_full()
-                        .h(px(1.0)),
-                    )
-                    .child(body),
-            )
+        let tabs = super::library_chrome::tabs(self.tab);
+        let head = head(t!("music:library.title"), None, Some(tabs), window, cx);
+        plain().child(head).child(div().mt(px(30.0)).child(body))
     }
 }

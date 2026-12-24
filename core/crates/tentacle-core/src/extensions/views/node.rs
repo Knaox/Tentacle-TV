@@ -6,10 +6,13 @@ use serde_json::Value;
 use super::action::{read_action, read_actions, read_call_action};
 use super::block::{read_calendar, read_carousel, read_facts, read_filters, read_stats, read_steps, read_table};
 use super::field::read_fields_all;
-use super::item::{read_empty, read_grid_item, read_items, read_list_item, read_more, read_select, read_total};
+use super::item::{
+    read_empty, read_grid_item, read_items, read_journey, read_list_item, read_more, read_select, read_total,
+};
 use super::media::{ReadContext, read_image, read_logos};
 use super::model_nodes::{
-    ViewActionsStyle, ViewGridLayout, ViewNode, ViewSectionLook, ViewTab, ViewTabsStyle, ViewTextStyle, ViewThumb,
+    ViewActionsStyle, ViewGridLayout, ViewListLook, ViewNode, ViewSectionLook, ViewTab, ViewTabsStyle, ViewTextStyle,
+    ViewThumb,
 };
 use super::read::{
     get, read_align, read_badge, read_badges, read_enum, read_icon, read_key, read_line, read_lines, read_list,
@@ -157,6 +160,8 @@ pub fn read_node(value: &Value, context: &mut ReadContext, depth: usize) -> Opti
                 open: read_action(at("open"), context).map(Box::new),
                 actions: read_actions(at("actions"), 6, context),
                 icon: read_icon(at("icon")),
+                logo: read_image(at("logo"), context),
+                journey: read_journey(at("journey")),
             })
         }
         "tabs" => {
@@ -194,6 +199,11 @@ pub fn read_node(value: &Value, context: &mut ReadContext, depth: usize) -> Opti
             more: read_more(at("more")),
             select: read_select(at("select"), context),
             thumb: read_thumb(at("thumb")),
+            look: match at("look").and_then(Value::as_str) {
+                Some("rows") => Some(ViewListLook::Rows),
+                Some("wall") => Some(ViewListLook::Wall),
+                _ => None,
+            },
         }),
         "grid" => Some(ViewNode::Grid {
             layout: read_layout(at("layout")),

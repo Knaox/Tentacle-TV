@@ -26,7 +26,7 @@ pub fn notice_with(tone: Tone, title: Option<String>, body: AnyElement) -> Div {
     div()
         .flex()
         .gap(px(12.0))
-        .rounded(theme::RADIUS_XL)
+        .rounded(px(14.0))
         .bg(fill)
         .p(px(16.0))
         .child(icon(glyph, px(18.0), ink).mt(px(1.0)))

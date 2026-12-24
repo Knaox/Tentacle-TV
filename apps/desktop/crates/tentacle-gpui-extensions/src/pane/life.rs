@@ -6,7 +6,7 @@ use std::time::Duration;
 use gpui::{App, Context};
 use tentacle_client::{Refused, VIEW_EVICTED, VIEW_NOT_WATCHED, ViewDocument, WatchedView};
 use tentacle_gpui_kit::components::toast;
-use tentacle_gpui_kit::{engine, route};
+use tentacle_gpui_kit::engine;
 
 use super::{Pane, PaneKind};
 use crate::ask::{self, ViewAddress};
@@ -125,25 +125,6 @@ impl Pane {
         cx.spawn(async move |_| ask::unwatch(&client, handle).await).detach();
     }
 
-    /// Les clés d'ARRIVÉE (`arrival`) consommées par le `open` du document : l'adresse les perd, sans
-    /// entrée d'historique de plus (le `replaceState` de la référence) — un second lien vers le même
-    /// titre rouvre sa feuille (une adresse identique ne navigue pas), Retour ne la rejoue pas. La
-    /// page sans ces clés est gardée d'avance : elle renaît dans l'image.
-    fn forget_arrival_keys(&self, cx: &mut Context<Self>) {
-        let Some(doc) = self.doc.clone() else { return };
-        let consumed = |key: &str, value: &str| super::arrival::consumed(&self.address.state, &doc.state, key, value);
-        let mut current = route::current(cx);
-        let before = current.query.len();
-        current.query.retain(|(key, value)| !consumed(key, value));
-        if current.query.len() == before {
-            return;
-        }
-        let mut kept = self.address.clone();
-        kept.state.retain(|key, value| !consumed(key, value));
-        cache::write(cx, &kept, &doc);
-        cx.defer(move |cx| route::replace_without_exit(current, cx));
-    }
-
     /// Pose une vue lue : elle est gardée pour la prochaine fois, et l'état d'interface qui n'a
     /// plus d'objet (sélection, pages suivantes d'un autre état) est oublié.
     pub(crate) fn set_doc(&mut self, doc: Rc<ViewDocument>, asked: &ViewAddress, cx: &mut Context<Self>) {
@@ -151,6 +132,7 @@ impl Pane {
         let state_changed = self.doc.as_ref().is_some_and(|previous| previous.state != doc.state);
         if state_changed {
             self.ui.more.clear();
+            self.ui.lit = None;
             self.ui.leave_selection();
         }
         self.doc = Some(doc);
@@ -216,8 +198,10 @@ impl Pane {
         if let Some((doc, _)) = cached {
             self.doc = Some(doc);
             self.ui.more.clear();
+            self.ui.lit = None;
         }
         self.ui.leave_selection();
+        self.keep_state(&state, cx);
         self.wanted = Some(state.clone());
         cx.notify();
         if self.restating {

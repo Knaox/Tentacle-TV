@@ -26,5 +26,16 @@ export default {
     // time, and in the ribbon's bubble).
     episodeLine: "Season {{season}}, episode {{episode}}",
     chapter: "Chapter {{number}}",
+    // Waiting for playback: what is going on, in plain words (after three seconds).
+    wait: {
+      asking: "Your server is looking for the film",
+      preparingFilm: "Your server is preparing the film",
+      preparingEpisode: "Your server is preparing the episode",
+      preparingNext: "Your server is preparing what comes next",
+      opening: "The connection to your server is slow",
+      loading: "The picture is on its way",
+      next: "The rest is on its way",
+      trailer: "The trailer is on its way",
+    },
   },
 } as const;

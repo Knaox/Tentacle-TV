@@ -19,7 +19,7 @@ mod titles;
 
 use gpui::prelude::*;
 use tentacle_gpui_kit::bar::{self, BarAction};
-use tentacle_gpui_kit::{engine, route};
+use tentacle_gpui_kit::route;
 
 /// Branche la crate dans l'app (routes, raccourcis, globaux) : appelée une fois par le binaire.
 pub fn init(cx: &mut gpui::App) {
@@ -63,9 +63,8 @@ pub fn init(cx: &mut gpui::App) {
             lists::prepare(list, route, cx)
         });
     }
-    route::on_prepare(cx, "/recommendations", |_, _, cx| {
-        engine::prefetch(cx, reco::page_key(), reco::FRESH, reco::reco_view)
-    });
+    route::on_prepare(cx, "/recommendations", |_, _, cx| reco::prepare(cx));
+    route::on_prepare(cx, "/search", |_, _, cx| search::palette::prepare(cx));
     // La recherche reste en place quand son adresse suit la frappe, l'onglet, un parcours.
     route::keep_in_place(cx, "/search");
     route::register(cx, "/search", |route, _, window, cx| {

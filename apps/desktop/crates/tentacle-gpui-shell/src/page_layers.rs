@@ -58,13 +58,15 @@ pub(crate) struct PageLayer<'a> {
     pub bleeds: bool,
     /// La scène du lecteur : du graphite neutre, jamais les couleurs du thème.
     pub video: bool,
-    /// Le fond de la plaque d'une page quittée, posé SOUS elle : elle ne parle plus pour l'app.
+    /// Une page quittée : elle ne parle plus pour l'app.
+    pub left: bool,
+    /// Sa plaque, posée SOUS elle le temps d'un fondu.
     pub backdrop: Option<Div>,
 }
 
 impl PageLayer<'_> {
     pub fn build(self) -> Div {
-        let left = self.backdrop.is_some();
+        let left = self.left;
         let host = || PageHost::element(self.host, self.cached);
         let (place, bleeds) = (self.place, self.bleeds);
         let page = move || {

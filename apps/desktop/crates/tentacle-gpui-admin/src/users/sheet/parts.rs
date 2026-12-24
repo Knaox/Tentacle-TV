@@ -5,8 +5,8 @@ use gpui::{
     div, prelude::FluentBuilder, px,
 };
 use tentacle_client::{AdminAnswer, AdminIntent};
-use tentacle_gpui_kit::components::{Button, ButtonVariant, modal, toast};
-use tentacle_gpui_kit::theme::{self, TextScaleExt};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, TitleSize, modal, title, toast};
+use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{Icon, engine, icon, route, t};
 
 use super::UserSheet;
@@ -17,8 +17,8 @@ use crate::sheet;
 pub(super) fn sheet_list() -> Div {
     div()
         .overflow_hidden()
-        .rounded(theme::RADIUS_XL)
-        .bg(theme::palette().surface_2)
+        .rounded(px(18.0))
+        .bg(theme::palette().fill_subtle)
 }
 
 /// `UserSheetSection` : l'intertitre discret, une pastille de portée, puis le contenu.
@@ -30,32 +30,15 @@ pub(super) fn section(title: String, scoped: bool) -> Div {
             .items_center()
             .gap(px(8.0))
             .child(kit::eyebrow(title))
-            .when(scoped, |head| head.child(user_scope())),
+            .when(scoped, |head| head.child(crate::form::user_scope())),
     )
-}
-
-/// La pastille « Par compte » (`ScopeBadge scope="user"`).
-fn user_scope() -> Div {
-    let p = theme::palette();
-    div()
-        .h(px(24.0))
-        .px(px(8.0))
-        .flex()
-        .items_center()
-        .gap(px(5.0))
-        .rounded(theme::RADIUS_SM)
-        .bg(p.fill_soft)
-        .text_size(px(12.0))
-        .font_weight(FontWeight::SEMIBOLD)
-        .text_color(p.text_secondary)
-        .child(icon(Icon::UserGear, px(13.0), p.text_secondary))
-        .child(t!("settingsMobile:scope.user"))
 }
 
 impl UserSheet {
     pub(super) fn header(&self, _: &mut Context<Self>) -> Div {
         let p = theme::palette();
         let user = &self.row.user;
+        let badged = user.is_administrator || user.is_disabled || self.row.is_self;
         let mut badges = div().mt(px(6.0)).flex().flex_wrap().gap(px(6.0));
         if user.is_administrator {
             badges = badges.child(kit::pill(Tone::Brand, t!("admin:userAdmin"), true));
@@ -64,12 +47,12 @@ impl UserSheet {
             badges = badges.child(kit::pill(Tone::Error, t!("admin:userDisabled"), true));
         }
         if self.row.is_self {
-            badges = badges.child(kit::pill_plain(Tone::Neutral, t!("admin:userYou"), true));
+            badges = badges.child(kit::pill(Tone::Neutral, t!("admin:userYou"), true));
         }
         div()
             .flex_none()
             .flex()
-            .items_start()
+            .items_center()
             .gap(px(16.0))
             .border_b_1()
             .border_color(p.border_subtle)
@@ -82,15 +65,15 @@ impl UserSheet {
                 div()
                     .min_w_0()
                     .flex_1()
-                    .pt(px(4.0))
                     .child(
-                        div()
-                            .truncate()
-                            .text_scale(theme::HEADING_3)
-                            .text_color(p.text_primary)
-                            .child(user.name.clone()),
+                        div().child(
+                            title(user.name.clone(), TitleSize::D3)
+                                .max_width(px(320.0))
+                                .lines(2)
+                                .color(p.text_primary),
+                        ),
                     )
-                    .child(badges),
+                    .children(badged.then_some(badges)),
             )
             .child(
                 div()
@@ -144,8 +127,8 @@ impl UserSheet {
                         )
                         .children(words.map(|(_, absolute)| {
                             div()
-                                .text_size(px(12.0))
-                                .line_height(px(16.0))
+                                .text_size(px(13.0))
+                                .line_height(px(19.0))
                                 .text_color(p.text_tertiary)
                                 .child(absolute)
                         })),
@@ -194,15 +177,16 @@ impl UserSheet {
                     div()
                         .min_w_0()
                         .flex_1()
-                        .text_size(px(12.0))
-                        .line_height(px(19.5))
+                        .text_size(px(13.0))
+                        .line_height(px(19.0))
                         .text_color(p.text_tertiary)
                         .child(t!("admin:impersonateHint")),
                 )
                 .child(
                     div().flex_none().child(
                         Button::new("user-impersonate", t!("admin:impersonate"))
-                            .variant(ButtonVariant::Accent)
+                            .size(ButtonSize::Small)
+                            .variant(ButtonVariant::Solid)
                             .icon(Icon::Eye)
                             .on_click(
                                 cx.listener(move |_, _, _, cx| confirm_impersonation(id.clone(), name.clone(), cx)),
@@ -222,11 +206,11 @@ fn capital(text: &str) -> String {
 }
 
 /// « Voir en tant que » : la session devient celle du compte ; on revient à l'accueil.
-fn confirm_impersonation(user_id: String, name: String, cx: &mut App) {
+pub(crate) fn confirm_impersonation(user_id: String, name: String, cx: &mut App) {
     modal::open(cx, 400.0, move |_, cx| {
         cx.new(|_| crate::confirm::Confirm {
             title: t!("admin:impersonateConfirmTitle", name = name.clone()),
-            body: t!("admin:impersonateConfirm"),
+            body: t!("mueAdmin:users.seeAsConfirm"),
             confirm: t!("admin:impersonate"),
             on_confirm: Box::new(move |cx: &mut App| {
                 let client = engine::client(cx);

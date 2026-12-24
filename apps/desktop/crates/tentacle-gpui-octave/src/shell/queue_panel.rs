@@ -1,13 +1,14 @@
-//! « À suivre » — `shell/QueuePanel.tsx` : le titre en cours (à la teinte franche), puis les DEUX
-//! files dans l'ordre réel de lecture : la file de l'utilisateur (avec « Vider »), puis la suite du
-//! contexte. Un clic sur une entrée y saute ; son plateau (monter, descendre, retirer) paraît au
-//! survol, par-dessus la fin de la ligne. Un îlot à l'encre de panneau, qui ENTRE en glissant
-//! (`octaveSlideIn` : 24 px et l'opacité, 320 ms, `--ease-drawer`).
+//! « À suivre » : le titre en cours (à la couleur vive), puis les DEUX files dans l'ordre réel de lecture : la
+//! file de l'utilisateur (avec « Vider »), puis la suite du contexte. Un clic sur une entrée y saute ; son
+//! plateau (monter, descendre, retirer) paraît au survol, par-dessus la fin de la ligne.
 
-use gpui::{Animation, AnimationExt, AnyElement, App, Div, SharedString, Stateful, Window, div, prelude::*, px};
+use std::rc::Rc;
+
+use gpui::{AnyElement, App, Div, SharedString, Stateful, Window, div, prelude::*, px};
 use serde_json::json;
 use tentacle_gpui_kit::icons::{Icon, icon};
-use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
+use tentacle_gpui_kit::near::{Reach, near};
+use tentacle_gpui_kit::theme::{WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{components, t};
 
 use crate::components::{artwork::Artwork, eyebrow, fade, suggested_mark};
@@ -15,8 +16,9 @@ use crate::player::actions;
 use crate::player::state::{QueueEntry, QueueShown};
 use crate::theme as oc;
 
-/// La hauteur FIXE d'une entrée (pochette 40 + marges).
+/// La hauteur FIXE d'une entrée (pochette 40 + marges) ; elles se construisent par douze, à l'approche de l'écran.
 const ENTRY_HEIGHT: f32 = 52.0;
+const BLOCK: usize = 12;
 
 /// Un petit bouton rond du panneau (`h-8 w-8`, tertiaire → primaire au survol sur `--oc-hover`).
 fn small(id: impl Into<SharedString>, glyph: Icon, enabled: bool, tip: String) -> Stateful<Div> {
@@ -65,17 +67,14 @@ fn entry(
         .id(group.clone())
         .on_hover(move |hovered, _, cx| fade::hovered(&key, *hovered, cx))
         .relative()
+        .w_full()
         .flex()
         .flex_none()
         .h(px(ENTRY_HEIGHT))
         .items_center()
         .gap_2()
         .rounded(oc::RADIUS_NAV)
-        .px(px(6.0))
-        // Une entrée À SUIVRE porte, en tête, la place de sa poignée (20) et de sa case de sélection (24).
-        .when(!current, |row| {
-            row.child(div().w_5().flex_none()).child(div().w_6().flex_none())
-        })
+        .px(px(8.0))
         .child(
             div()
                 .flex()
@@ -107,9 +106,14 @@ fn entry(
                         .child(div().truncate().text_xs().text_color(p.text_tertiary).child(line)),
                 )
                 .when(item.suggested, |line| line.child(suggested_mark::mark()))
-                // Le titre en cours : sa houle, au bout (`NowSwell ml-auto mr-1`).
+                // Le titre en cours : sa vague, au bout.
                 .when(current, |line| {
-                    line.child(div().ml_auto().mr_1().child(icon(Icon::Waves, px(16.0), oc.accent)))
+                    line.child(
+                        div()
+                            .ml_auto()
+                            .mr_1()
+                            .child(icon(Icon::WaveformBold, px(16.0), oc.accent)),
+                    )
                 }),
         )
         .child(crate::components::track_menu::track_menu(
@@ -166,17 +170,28 @@ fn entry(
 
 /// Une rubrique de la file ; une entrée ne se déplace que dans la sienne (le moteur compte la place dans SA file :
 /// l'attente, la suite du contexte, les suggestions).
-fn section(title: String, items: &[QueueEntry], clear: bool, window: &mut Window, cx: &mut App) -> Option<Div> {
+fn section(title: String, items: &Rc<[QueueEntry]>, clear: bool) -> Option<Div> {
     if items.is_empty() {
         return None;
     }
     let oc = oc::palette();
     let p = oc.base;
-    let rows: Vec<AnyElement> = items
-        .iter()
-        .enumerate()
-        .map(|(i, item)| entry(item, i, items.len(), false, window, cx))
-        .collect();
+    // La suite d'une longue playlist : seules ses rangées proches de l'écran se construisent.
+    let rows = (0..items.len()).step_by(BLOCK).map(|from| {
+        let items = items.clone();
+        let to = items.len().min(from + BLOCK);
+        near(px((to - from) as f32 * ENTRY_HEIGHT), move |reach, window, cx| {
+            let line = |at: usize| entry(&items[at], at, items.len(), false, window, cx);
+            (reach == Reach::Close).then(|| {
+                div()
+                    .w_full()
+                    .flex()
+                    .flex_col()
+                    .children((from..to).map(line))
+                    .into_any_element()
+            })
+        })
+    });
     let head = div()
         .flex()
         .items_center()
@@ -216,10 +231,10 @@ pub fn queue_panel(queue: &QueueShown, close: impl Fn(&mut App) + 'static, windo
             .child(eyebrow(t!("music:queue.nowPlaying")).px_2().pb(px(6.0)).pt_2())
             .child(entry(&item, 0, 0, true, window, cx))
     });
-    let user = section(t!("music:queue.userQueue"), &queue.user_queue, true, window, cx);
-    let context = section(context_title, &queue.context_queue, false, window, cx);
+    let user = section(t!("music:queue.userQueue"), &queue.user_queue, true);
+    let context = section(context_title, &queue.context_queue, false);
     let heading = t!("music:suggestions.continuous.heading");
-    let suggested = section(heading, &queue.suggestions, false, window, cx);
+    let suggested = section(heading, &queue.suggestions, false);
     div()
         .flex()
         .flex_col()
@@ -232,11 +247,7 @@ pub fn queue_panel(queue: &QueueShown, close: impl Fn(&mut App) + 'static, windo
                 .px_4()
                 .pb_2()
                 .pt_4()
-                .child(
-                    crate::components::heading(t!("music:queue.upNext"))
-                        .text_size(px(18.0))
-                        .line_height(px(28.0)),
-                )
+                .child(crate::components::heading(t!("music:queue.upNext")))
                 .child(
                     small("octave-queue-close", Icon::X, true, t!("music:queue.close"))
                         .on_click(move |_, _, cx| close(cx)),
@@ -263,30 +274,4 @@ pub fn queue_panel(queue: &QueueShown, close: impl Fn(&mut App) + 'static, windo
                         .child(t!("music:queue.empty"))
                 })),
         )
-}
-
-/// L'îlot de la file (`octave-drawer octave-island my-2 mr-2 w-[--oc-queue-width]`), qui ENTRE en glissant.
-pub fn island(content: Div) -> AnyElement {
-    let oc = oc::palette();
-    div()
-        .flex_none()
-        .w(oc::QUEUE_WIDTH)
-        .my_2()
-        .mr_2()
-        .rounded(oc::RADIUS_PANEL)
-        .overflow_hidden()
-        .bg(oc.ink_raised)
-        .shadow(oc::shadow_panel())
-        .child(content)
-        .with_animation(
-            "octave-queue-in",
-            Animation::new(oc::DURATION_SLOW).with_easing(theme::ease_drawer()),
-            |panel, delta| {
-                panel
-                    .opacity(delta)
-                    .ml(px(24.0 * (1.0 - delta)))
-                    .mr(px(8.0 - 24.0 * (1.0 - delta)))
-            },
-        )
-        .into_any_element()
 }

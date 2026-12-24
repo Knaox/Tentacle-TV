@@ -26,6 +26,8 @@ pub struct Player {
     pub(crate) pip_motion: Option<Task<()>>,
     /// La largeur de vidéo du dernier PiP fermé.
     pub(crate) last_pip_width: Option<f64>,
+    /// `part_under_the_page`.
+    pub(super) parts_late: bool,
     _pumps: [Task<()>; 2],
 }
 
@@ -65,6 +67,7 @@ impl Player {
             pip_window: None,
             pip_motion: None,
             last_pip_width: None,
+            parts_late: false,
             _pumps: [pump, pip_pump],
         }
     }
@@ -218,26 +221,6 @@ impl Player {
 
     pub fn select_subtitle(&mut self, choice: SubtitleChoice) {
         self.inner.select_subtitle(&choice);
-    }
-
-    /// Arrête et REND tout : le cœur de mpv (détruit hors du fil de l'interface, son cache rendu
-    /// au système) et la couche.
-    pub fn stop(&mut self, cx: &mut Context<Self>) {
-        // La fenêtre PiP part avec la lecture (sa fenêtre GPUI comprise).
-        self.exit_pip(false, cx);
-        let me = &mut self.inner;
-        me.generation += 1; // les évènements du cœur qui s'en va s'écartent
-        me.slot.detach();
-        me.drop_core();
-        me.surface = None;
-        me.request = None;
-        me.update(|s| {
-            *s = PlayerState {
-                load_id: s.load_id,
-                ..Default::default()
-            }
-        });
-        self.publish(cx);
     }
 
     /// La place de la vidéo (lue par `video_slot` à chaque image dessinée).

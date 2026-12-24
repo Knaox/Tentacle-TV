@@ -8,9 +8,9 @@ use tentacle_gpui_kit::cards::{CardCaption, CardShape, TitleCard};
 use tentacle_gpui_kit::engine::{self, Loadable, Refused};
 use tentacle_gpui_kit::session;
 
-use super::LibraryPage;
 use super::memory::{self, KeptGrid, Reread};
 use super::prepare::first_key;
+use super::{LibraryPage, sort};
 use crate::ask;
 
 /// Une première page préparée depuis moins que ceci se montre sans se redemander.
@@ -55,6 +55,7 @@ impl LibraryPage {
         self.next = grid.next;
         self.total = grid.total;
         self.first = Loadable::Ready(());
+        self.settle(cx);
     }
 
     /// La page s'en va, ou sa barre change d'état : la grille se garde comme elle est.
@@ -76,17 +77,19 @@ impl LibraryPage {
     /// La première page de l'état courant : la grille repart de zéro quand elle arrive.
     pub(super) fn load_first(&mut self, cx: &mut Context<Self>) {
         self.generation += 1;
-        let (generation, id, state) = (self.generation, self.id.clone(), self.state.clone());
+        // Le moteur ne connaît pas le tri par couleur : il range par titre, l'appareil fait le reste.
+        let (generation, id, state) = (self.generation, self.id.clone(), sort::wire(&self.state));
         if self.cards.is_empty() {
             self.first = Loadable::Loading;
         }
-        // La page n'a encore rien : la page quittée tient jusqu'à ses titres (`INSTANTANE.md`).
+        // La page n'a encore rien : elle n'est complète qu'avec ses titres.
         let first = self.cards.is_empty().then(tentacle_gpui_kit::activity::first_load);
         let client = engine::client(cx);
-        // À son état d'office, la première page a pu se préparer (le pointeur sur sa ligne).
+        // À son état d'arrivée, la première page a pu se préparer (le pointeur sur sa ligne).
         let (wanted, asked) = (id.clone(), state.clone());
-        let prepared = (state == LibraryBrowseState::default() && self.cards.is_empty()).then(|| {
-            engine::shared(cx, first_key(&id), PREPARED, move |client| {
+        let arrival = self.state == sort::arrival(&id, cx);
+        let prepared = (arrival && self.cards.is_empty()).then(|| {
+            engine::shared(cx, first_key(&id, &state), PREPARED, move |client| {
                 ask::library_page_cards(client, wanted, asked, 0)
             })
         });
@@ -176,7 +179,7 @@ impl LibraryPage {
             return;
         }
         self.loading_more = true;
-        let (generation, id, state) = (self.generation, self.id.clone(), self.state.clone());
+        let (generation, id, state) = (self.generation, self.id.clone(), sort::wire(&self.state));
         let client = engine::client(cx);
         cx.spawn(async move |page, cx| {
             let answer = ask::library_page_cards(client, id, state, start).await;
@@ -189,6 +192,7 @@ impl LibraryPage {
                     let more: Vec<_> = found.cards.into_iter().map(|model| Self::card(model, cx)).collect();
                     page.cards.extend(more);
                     page.next = found.next_page_start;
+                    page.arrange(cx);
                 }
                 cx.notify();
             });

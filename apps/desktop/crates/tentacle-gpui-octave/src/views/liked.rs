@@ -1,26 +1,31 @@
-//! « Titres likés » — `views/LikedView.tsx` : la tête à l'EMBLÈME (le cœur plein sur la teinte
-//! franche douce), « n titres · durée », puis la liste ENTIÈRE (pochette, album, en-tête de colonnes).
+//! « Titres aimés » : le titre de la page, « n titres, durée », « Tout lire », puis la liste ENTIÈRE.
 
+use std::rc::Rc;
 use std::time::Duration;
 
-use gpui::{Context, IntoElement, Render, SharedString, Window, div, prelude::*};
+use gpui::{Context, IntoElement, Render, Window, div, prelude::*, px};
 use serde_json::json;
+use tentacle_gpui_kit::components::{self, Button, ButtonSize, ButtonVariant};
 use tentacle_gpui_kit::engine::{Loadable, QueryKey, Refused, Resource};
 use tentacle_gpui_kit::icons::Icon;
-use tentacle_gpui_kit::{components, t};
+use tentacle_gpui_kit::{engine, t};
 
-use crate::components::collection_header::{Header, collection_header};
+use crate::components::collection_header::round;
 use crate::components::count_and_duration;
 use crate::components::list_arrange::{Arranged, ListSearch, arrange, no_match};
+use crate::components::scene::{head, plain};
 use crate::components::track_list::{ListShape, track_list};
 use crate::components::track_row::RowShape;
-use crate::data::{door, list_view, models::Track, music};
+use crate::data::list_view::{self, Rows};
+use crate::data::{cover, door, models::Track, music};
 use crate::player::actions;
 
 const FRESH: Duration = Duration::from_secs(30);
 
 pub struct LikedView {
-    liked: Resource<Vec<Track>>,
+    liked: Resource<Rc<[Track]>>,
+    /// Les rangées de la règle du tri, pour cette réponse (refaites quand elle change).
+    rows: (Rc<[Track]>, Rc<Rows>),
     /// « Chercher dans la liste » (créé au premier rendu : il veut la fenêtre).
     search: Option<ListSearch>,
 }
@@ -33,7 +38,7 @@ const MAX_PAGES: usize = 50;
 
 /// TOUS les titres likés, page après page (`useWholeLiked` : la liste entière avant la première rangée,
 /// jamais une liste qui se complète sous les yeux) — puis ceux qu'on vient d'aimer chez l'extension de musique.
-async fn load(client: tentacle_client::Client) -> Result<Vec<Track>, Refused> {
+async fn load(client: tentacle_client::Client) -> Result<Rc<[Track]>, Refused> {
     let (mut tracks, mut cursor) = music::liked(client.clone(), None).await.map_err(Refused::new)?;
     for _ in 1..MAX_PAGES {
         let Some(next) = cursor.take() else { break };
@@ -41,7 +46,7 @@ async fn load(client: tentacle_client::Client) -> Result<Vec<Track>, Refused> {
         tracks.extend(page);
         cursor = after;
     }
-    Ok(with_pending(&client, tracks).await)
+    Ok(with_pending(&client, tracks).await.into())
 }
 
 /// Les attentes de l'extension de musique (`usePendingMusic`) mêlées par le moteur (`mergeLiked`) : en tête, cœur
@@ -66,6 +71,11 @@ async fn with_pending(client: &tentacle_client::Client, tracks: Vec<Track>) -> V
     }
 }
 
+/// On vise cette page : sa liste part tout de suite.
+pub(super) fn prepare(cx: &mut gpui::App) {
+    engine::prefetch(cx, QueryKey::new("octave.liked", &()), FRESH, load);
+}
+
 impl LikedView {
     /// « Réessayer » : redemande, en gardant l'échec affiché jusqu'à la réponse (`refetch`).
     fn retry(&mut self, cx: &mut Context<Self>) {
@@ -81,6 +91,7 @@ impl LikedView {
                 |view| &mut view.liked,
                 load,
             ),
+            rows: Default::default(),
             search: None,
         }
     }
@@ -92,41 +103,46 @@ impl Render for LikedView {
         let duration: f64 = all.iter().filter_map(|track| track.duration_ms).sum();
         // L'ordre du compte (`useListOrder`) : trié, filtré, cherché ; la lecture suit l'ordre AFFICHÉ.
         let search = self.search.get_or_insert_with(|| ListSearch::new(KEY, window, cx));
-        let rows: Vec<serde_json::Value> = all.iter().map(|track| list_view::row(track, None)).collect();
-        let (tracks, bar, waiting) = match arrange(KEY, &rows, false, search, window, cx) {
+        if !Rc::ptr_eq(&self.rows.0, &all) {
+            let rows: Rows = all.iter().map(|track| list_view::row(track, None)).collect();
+            self.rows = (all.clone(), rows.into());
+        }
+        let (tracks, bar, waiting) = match arrange(KEY, &self.rows.1, false, search, window, cx) {
             Arranged::Natural => (all.clone(), None, false),
-            Arranged::Waiting => (Vec::new(), None, !all.is_empty()),
+            Arranged::Waiting => (Rc::default(), None, !all.is_empty()),
             Arranged::Ready { order, bar, .. } => (
                 order.into_iter().map(|at| all[at].clone()).collect(),
                 (!all.is_empty()).then_some(bar),
                 false,
             ),
         };
-        let meta = self.liked.get().map(|_| {
+        // Les couleurs du premier titre aimé.
+        cover::of_page(all.iter().find_map(|track| track.artwork_url.as_deref()), cx);
+        let said = (!all.is_empty()).then(|| {
             div()
                 .child(count_and_duration(all.len(), Some(duration)))
                 .into_any_element()
         });
         let (play, shuffle) = (tracks.clone(), tracks.clone());
-        let header = collection_header(
-            Header {
-                id: SharedString::from("octave-liked"),
-                kicker: t!("music:liked.kicker"),
-                title: t!("music:liked.title"),
-                artwork_url: None,
-                round: false,
-                meta,
-                can_play: !all.is_empty(),
-                emblem: Some(Icon::HeartFill),
-                sub: false,
-                mosaic: Vec::new(),
-                description: None,
-                extra: None,
-            },
-            move |cx| actions::play_list(&play, 0, Some("liked".to_owned()), cx),
-            move |cx| actions::play_shuffled(&shuffle, "liked".to_owned(), cx),
-            cx,
-        );
+        let gestures = (!tracks.is_empty()).then(|| {
+            div()
+                .flex()
+                .items_center()
+                .gap(px(10.0))
+                .child(
+                    round("octave-shuffle-all", Icon::Shuffle, t!("music:common.shuffle"))
+                        .on_click(move |_, _, cx| actions::play_shuffled(&shuffle, "liked".to_owned(), cx)),
+                )
+                .child(
+                    Button::new("octave-play-all", t!("mueOctave:listen"))
+                        .variant(ButtonVariant::Play)
+                        .size(ButtonSize::Large)
+                        .icon(Icon::PlayFill)
+                        .on_click(move |_, _, cx| actions::play_list(&play, 0, Some("liked".to_owned()), cx)),
+                )
+                .into_any_element()
+        });
+        let head = head(t!("music:liked.title"), said, gestures, window, cx);
         let body = match self.liked.state() {
             Loadable::Loading => components::loading_state().into_any_element(),
             Loadable::Failed(_) => {
@@ -159,9 +175,6 @@ impl Render for LikedView {
             )
             .into_any_element(),
         };
-        div()
-            .pb_10()
-            .child(header)
-            .child(div().px_6().children(bar).child(body))
+        plain().child(head).child(div().mt(px(30.0)).children(bar).child(body))
     }
 }

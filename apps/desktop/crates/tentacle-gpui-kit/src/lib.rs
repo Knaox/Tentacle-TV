@@ -19,6 +19,9 @@ pub mod bar;
 pub mod bench;
 /// Les cartes d'un titre (session `parcourir`).
 pub mod cards;
+#[cfg(test)]
+mod carried_tests;
+pub mod carry;
 pub mod column;
 pub mod comeback;
 /// Tab complète une barre de recherche (la suite grisée) : la règle, et pourquoi la barre écoute `FocusNext`.
@@ -46,6 +49,7 @@ pub mod keys;
 pub mod launch_clock;
 pub mod layers;
 pub mod motion;
+pub mod near;
 /// Tout ce qui surgit : pannes, mises à jour, messages, confirmations. Une famille, un hôte.
 pub mod notice;
 /// Les prises : une vue qu'une zone fabrique et qu'une autre monte (les pages d'extension).
@@ -68,6 +72,8 @@ mod scene_zoom_tests;
 pub mod session;
 pub mod settings_slot;
 pub mod theme;
+/// Le titre d'un film : son logo, ou son nom écrit.
+pub mod title_logo;
 pub mod view_slot;
 /// La molette : une piste horizontale ne prend que le geste horizontal (F-6).
 pub mod wheel;

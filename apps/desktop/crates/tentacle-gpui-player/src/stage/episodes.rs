@@ -8,7 +8,7 @@ use gpui::{
     div,
 };
 use tentacle_client::PlaybackEpisodesPanel;
-use tentacle_gpui_kit::{motion, route, t, theme};
+use tentacle_gpui_kit::{motion, t, theme};
 
 use super::PlayerStage;
 use crate::chrome::episodes::{WIDTH, episode_row, list, note, season_chip};
@@ -71,7 +71,7 @@ impl PlayerStage {
         self.chrome.panel = None;
         cx.notify();
         if !playing {
-            route::replace(format!("/watch/{item_id}"), cx);
+            self.chain_to(item_id, cx);
         }
     }
 

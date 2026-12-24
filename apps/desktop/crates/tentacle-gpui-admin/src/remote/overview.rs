@@ -7,6 +7,7 @@ use tentacle_gpui_kit::{Icon, icon, t, theme};
 
 use super::{RemoteData, text};
 use crate::kit::{self, Tone};
+use crate::pan;
 
 /// Une origine telle qu'on la lit : `tentacle://app` est « l'application de bureau ».
 fn readable(origins: &Value) -> Vec<String> {
@@ -27,6 +28,66 @@ fn readable(origins: &Value) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// Une étape du chemin : son signe, son nom, ce qu'elle dit d'elle.
+fn step(glyph: Icon, name: String, phrase: String) -> Div {
+    let p = theme::palette();
+    div()
+        .flex_1()
+        .min_w_0()
+        .flex()
+        .flex_col()
+        .items_center()
+        .text_center()
+        .child(icon(glyph, px(42.0), p.accent))
+        .child(pan::heading(name).mt(px(10.0)).max_w_full().truncate())
+        .child(pan::hint(phrase).max_w_full().truncate())
+}
+
+/// Le chemin, d'un appareil à Tentacle : ce qui le mène (un mandataire, un port ouvert, ou rien).
+fn path(state: &Value) -> Div {
+    let p = theme::palette();
+    let public_url = text(state, "/publicUrl");
+    let proxy = match text(state, "/settings/proxy") {
+        "" => "none",
+        known => known,
+    };
+    let title = match proxy {
+        "caddy" | "traefik" | "other" => t!(&format!("remoteAccess:proxy_{proxy}_title")),
+        _ => t!("remoteAccess:proxy_none_title"),
+    };
+    let (reach, way) = if public_url.is_empty() {
+        ("mueAdmin:remote.atHome", "mueAdmin:remote.noPublic")
+    } else if public_url.starts_with("https://") {
+        ("mueAdmin:remote.anywhere", "remoteAccess:overviewHttps")
+    } else {
+        ("mueAdmin:remote.anywhere", "remoteAccess:overviewHttp")
+    };
+    let local = [text(state, "/settings/localUrl"), text(state, "/derivedLocalUrl")]
+        .into_iter()
+        .find(|url| !url.is_empty())
+        .map(|url| url.split_once("://").map_or(url, |(_, rest)| rest).to_owned())
+        .unwrap_or_else(|| t!("mueAdmin:remote.server"));
+    let link = || div().w(px(60.0)).h(px(4.0)).flex_none().rounded(px(2.0)).bg(p.accent);
+    pan::pan()
+        .py(px(34.0))
+        .flex()
+        .items_center()
+        .gap(px(16.0))
+        .child(step(Icon::Devices, t!("mueAdmin:remote.devices"), t!(reach)))
+        .child(link())
+        .child(step(
+            if public_url.starts_with("https://") {
+                Icon::ShieldCheck
+            } else {
+                Icon::Globe
+            },
+            title,
+            t!(way),
+        ))
+        .child(link())
+        .child(step(Icon::HardDrives, "Tentacle".to_owned(), local))
+}
+
 /// Une ligne (`Row`) : le libellé, l'adresse en chasse fixe — sinon ce qui la remplace —, le détail.
 fn row(label: String, value: Option<String>, detail: Option<String>, fallback: String) -> Div {
     let p = theme::palette();
@@ -34,8 +95,8 @@ fn row(label: String, value: Option<String>, detail: Option<String>, fallback: S
         .min_w_0()
         .child(
             div()
-                .text_size(px(12.0))
-                .line_height(px(16.0))
+                .text_size(px(13.0))
+                .line_height(px(19.0))
                 .text_color(p.text_tertiary)
                 .child(label),
         )
@@ -54,8 +115,8 @@ fn row(label: String, value: Option<String>, detail: Option<String>, fallback: S
                 .children(detail.map(|detail| {
                     div()
                         .mt(px(2.0))
-                        .text_size(px(12.0))
-                        .line_height(px(16.0))
+                        .text_size(px(13.0))
+                        .line_height(px(19.0))
                         .text_color(p.text_tertiary)
                         .child(detail)
                 })),
@@ -68,8 +129,8 @@ fn place(glyph: Icon, title: String, rows: Div) -> Div {
     div()
         .flex_1()
         .min_w_0()
-        .rounded(theme::RADIUS_XL)
-        .bg(p.surface_2)
+        .rounded(px(14.0))
+        .bg(p.fill_subtle)
         .p(px(16.0))
         .child(
             div()
@@ -121,7 +182,7 @@ pub(super) fn render(data: &RemoteData) -> Div {
         div().child(
             div()
                 .text_size(px(14.0))
-                .line_height(px(22.75))
+                .line_height(px(20.0))
                 .text_color(p.text_secondary)
                 .child(t!("remoteAccess:overviewNoPublic")),
         )
@@ -186,16 +247,15 @@ pub(super) fn render(data: &RemoteData) -> Div {
         .when_some(cors_line, |body, line| {
             body.child(
                 div()
-                    .text_size(px(12.0))
-                    .line_height(px(19.5))
+                    .text_size(px(13.0))
+                    .line_height(px(19.0))
                     .text_color(p.text_tertiary)
                     .child(line),
             )
         });
-    kit::section(
-        Some(t!("remoteAccess:overviewTitle")),
-        Some(t!("remoteAccess:overviewDescription")),
-        false,
+    kit::body().child(path(state)).child(
+        pan::titled(t!("remoteAccess:overviewTitle"))
+            .child(pan::hint(t!("remoteAccess:overviewDescription")).max_w(px(640.0)))
+            .child(body.mt(px(14.0))),
     )
-    .child(body.px(px(20.0)).pb(px(20.0)).pt(px(16.0)))
 }

@@ -1,51 +1,58 @@
-//! UNE BIBLIOTHÈQUE (`/library/:libraryId`) — `pages/Library.tsx` du web : sa bannière (le fond
-//! d'un de ses titres, son nom, ses nombres), sa barre d'outils (recherche, tri, filtres), puis
-//! sa grille d'affiches, fenêtrée, qui se complète en défilant. Tout vient du moteur : l'état de
-//! la barre (`browse.apply`), les pages de cartes (`browseCards`), les nombres, les genres.
-pub(crate) mod banner;
+//! UNE BIBLIOTHÈQUE (`/library/:libraryId`) : son nom en très grand et ses nombres, « Au hasard », ses tris en
+//! puces, le spectre de ses couleurs, puis sa grille d'affiches, fenêtrée. Tout vient du moteur : l'état de
+//! la barre (`browse.apply`), les pages de cartes (`browseCards`), les nombres, les genres ; la couleur se
+//! range ici (`arrange.rs`).
+mod arrange;
+mod bands;
 pub mod bar;
 mod deletion_host;
 mod empty;
-mod glow;
 pub(crate) mod grid;
+pub(crate) mod heading;
 mod load;
 mod memory;
+mod pick;
 mod prepare;
+mod series;
+pub(crate) mod sort;
+mod spectrum;
+mod stage;
+pub(crate) mod tint;
+mod view;
+pub(crate) use view::skeletons;
 
+use std::cell::Cell;
+use std::rc::Rc;
 use std::time::Duration;
 
-use gpui::{Context, Entity, IntoElement, Render, ScrollHandle, Subscription, Window, div, prelude::*, px};
-use tentacle_client::{CardModel, LibraryBrowseState, LibraryEntry, LibraryFacet};
+use gpui::{Context, Entity, Subscription, Window, prelude::*};
+use tentacle_client::{LibraryBrowseState, LibraryEntry, LibraryFacet};
 use tentacle_gpui_kit::cards::TitleCard;
+use tentacle_gpui_kit::carry::pane::Pane;
 use tentacle_gpui_kit::engine::{Loadable, Resource};
-use tentacle_gpui_kit::{comeback, components, i18n, page, rail, session, theme};
+use tentacle_gpui_kit::theme::film;
+use tentacle_gpui_kit::{comeback, i18n, page, session};
 
 use crate::ask;
 use crate::deletion::DeletionOps;
-use crate::frame::page_frame;
-use banner::{BannerText, banner_height, catalog_banner};
 use bar::{BarOptions, BrowseBar, BrowseBarChanged};
 pub(crate) use prepare::prepare;
+pub(crate) use stage::length;
 
 /// La fraîcheur des données d'en-tête (noms, nombres, genres).
 const FRESH: Duration = Duration::from_secs(60);
-/// Le tirage de la bannière tient une heure.
-const BANNER_FRESH: Duration = Duration::from_secs(60 * 60);
 /// Où la barre se garde pour le retour (`comeback`).
 const KEPT: &str = "library.bar";
-/// La marge de la grille (`md:px-8`).
-const GRID_GUTTER: f32 = 32.0;
 
 pub struct LibraryPage {
     id: String,
     libraries: Resource<Vec<LibraryEntry>>,
     counts: Resource<Option<[u32; 4]>>,
     genres: Resource<Vec<LibraryFacet>>,
-    /// Le titre tiré au sort pour la bannière (REC-2) : son fond ne suit pas les filtres (REC-32c).
-    banner: Resource<Option<CardModel>>,
-    /// Sa lueur de raccord (`glow.rs`), calculée une fois par source et par taille.
-    glow: tentacle_gpui_kit::paint::glow::GlowCache,
-    /// L'état de la barre (recherche, tri, filtres), tel que la barre l'a émis.
+    /// Une bibliothèque de séries : la série en cours (`series.rs`), demandée une fois sa sorte connue.
+    series: Option<Resource<Option<series::SeriesNow>>>,
+    /// « Au hasard » (`pick.rs`).
+    pick: pick::Pick,
     state: LibraryBrowseState,
     /// L'état de la barre dont la grille MONTRÉE est la réponse.
     shown_state: LibraryBrowseState,
@@ -56,39 +63,40 @@ pub struct LibraryPage {
     bar: Entity<BrowseBar>,
     /// Où en est la première page de l'état courant.
     first: Loadable<()>,
+    /// Les titres dans l'ordre du serveur ; `shelf` : l'ordre de l'écran, et le spectre qui le dit.
     cards: Vec<Entity<TitleCard>>,
+    shelf: arrange::Shelf,
+    spectrum: Entity<spectrum::Spectrum>,
+    /// La page prend la couleur de l'affiche visée.
+    tint: tint::Tint,
     /// Le début de la page suivante ; `None` : la grille est entière.
     next: Option<i64>,
     total: i64,
     loading_more: bool,
     /// Chaque changement d'état en ouvre une nouvelle : une réponse d'avant ne vaut plus.
     generation: u64,
-    scroll: ScrollHandle,
+    pane: Pane,
+    /// Où commence la grille dans la page (relevé à chaque image) : les rangées à monter en dépendent.
+    grid_top: Rc<Cell<f32>>,
     /// Supprimer des titres : le mode sélection (`deletion`).
     deletion: crate::deletion::Deletion,
     /// Ce que les extensions trouvent hors bibliothèque pour la recherche en cours (`LibraryExternalResults`).
     external: Entity<crate::search::external::ExternalResults>,
     _bar: Subscription,
+    _spectrum: Subscription,
     _session: Subscription,
-}
-
-/// Ce qui précède la grille : la bannière (moins son recouvrement), la barre d'outils et sa marge.
-fn above_grid(window: &Window) -> f32 {
-    f32::from(banner_height(window)) - 56.0 + 135.0 + 24.0
 }
 
 impl LibraryPage {
     pub fn new(id: String, query: String, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let bar = cx.new(|cx| BrowseBar::new(BarOptions::default(), window, cx));
-        // La texture de la lueur quitte l'atlas avec la page ; sa grille se garde pour le retour.
-        cx.on_release(|page: &mut Self, cx| {
-            page.glow.release(cx);
-            page.keep_grid(cx);
-        })
-        .detach();
+        // La grille se garde pour le retour.
+        cx.on_release(|page: &mut Self, cx| page.keep_grid(cx)).detach();
         let kept = comeback::kept::<LibraryBrowseState>(KEPT, cx).filter(|_| query.is_empty());
-        let (for_counts, for_genres, for_banner) = (id.clone(), id.clone(), id.clone());
+        let state = kept.unwrap_or_else(|| sort::arrival(&id, cx));
+        let (for_counts, for_genres) = (id.clone(), id.clone());
         let deletion = crate::deletion::Deletion::new(Some(id.clone()), cx);
+        let spectrum = cx.new(|_| spectrum::Spectrum::new(sort::by_color(&state)));
         let mut page = Self {
             libraries: Resource::cached(
                 cx,
@@ -111,35 +119,30 @@ impl LibraryPage {
                 |page: &mut Self| &mut page.genres,
                 move |client| ask::library_genres(client, for_genres),
             ),
-            // Le tirage est gardé une heure (`BACKDROP_STALE_TIME`) : la bannière ne change pas à chaque visite.
-            banner: Resource::cached(
-                cx,
-                prepare::key("library.banner", &id),
-                BANNER_FRESH,
-                |page: &mut Self| &mut page.banner,
-                move |client| ask::library_banner(client, for_banner),
-            ),
-            state: LibraryBrowseState::default(),
-            shown_state: LibraryBrowseState::default(),
+            series: None,
+            pick: Default::default(),
+            state: state.clone(),
+            shown_state: state.clone(),
             platforms: Vec::new(),
             account: None,
             _bar: cx.subscribe(&bar, |page: &mut Self, _, changed: &BrowseBarChanged, cx| {
-                page.keep_grid(cx);
-                page.state = changed.0.clone();
-                comeback::keep(KEPT, page.state.clone(), cx);
-                page.remount(cx);
-                page.load_first(cx);
-                page.index_deletable(cx);
+                page.change_state(changed.0.clone(), cx);
             }),
             bar,
             first: Loadable::Loading,
             cards: Vec::new(),
+            shelf: Default::default(),
+            _spectrum: cx.subscribe(&spectrum, |page: &mut Self, _, over: &spectrum::SpectrumOver, cx| {
+                page.over(over.0.clone(), cx);
+            }),
+            spectrum,
+            tint: Default::default(),
             next: None,
             total: 0,
             loading_more: false,
             generation: 0,
-            scroll: page::scroll(cx),
-            glow: Default::default(),
+            pane: Pane::vertical("library-scroll", &page::scroll(cx), Self::content, cx),
+            grid_top: Rc::new(Cell::new(prepare::above_grid(window))),
             deletion,
             external: cx.new(crate::search::external::ExternalResults::new),
             // Le compte change (connexion, profil) : la grille se redemande.
@@ -150,150 +153,118 @@ impl LibraryPage {
             page.adopt_address(query, window, cx);
             return page;
         }
-        // Revenu ici : la barre telle qu'on l'avait laissée.
-        if let Some(state) = kept {
-            page.bar.update(cx, |bar, cx| bar.set_state(state.clone(), window, cx));
-            page.state = state;
-        }
+        // Son tri à elle, ou la barre telle qu'on l'avait laissée.
+        page.bar.update(cx, |bar, cx| bar.set_state(state, window, cx));
         page.remount(cx);
         page.load_first(cx);
         page
+    }
+
+    /// La barre a changé d'état : la grille se redemande, son tri se retient. Un titre tiré au hasard ne
+    /// répond plus aux nouveaux filtres : il s'en va.
+    fn change_state(&mut self, state: LibraryBrowseState, cx: &mut Context<Self>) {
+        self.keep_grid(cx);
+        let sorted = (&self.state.sort_by, &self.state.sort_order) != (&state.sort_by, &state.sort_order);
+        if sorted {
+            sort::keep(&self.id, &state, cx);
+        } else if self.pick.card.is_some() {
+            self.close_pick(cx);
+        }
+        self.state = state;
+        comeback::keep(KEPT, self.state.clone(), cx);
+        // La couleur et le titre sont la même réponse du serveur : la grille se range ici, sans la redemander.
+        let same_answer = sort::wire(&self.state) == sort::wire(&self.shown_state);
+        if same_answer && matches!(self.first, Loadable::Ready(())) {
+            self.shown_state = self.state.clone();
+            self.settle(cx);
+            cx.notify();
+            return;
+        }
+        self.remount(cx);
+        self.load_first(cx);
+        self.index_deletable(cx);
+        cx.notify();
     }
 
     fn library(&self) -> Option<&LibraryEntry> {
         self.libraries.get()?.iter().find(|entry| entry.view.id == self.id)
     }
 
-    /// La ligne de nombres de la bannière : « 22 titres · 17 non vus · 2 en cours · 1 favori ».
-    fn facts(&self) -> Vec<String> {
-        let count = |key: &str, count: i64| i18n::tr_with(key, &[("count", count.to_string())]);
-        match self.counts.get().copied().flatten() {
-            Some([total, unwatched, resuming, favorites]) => {
-                let mut facts = vec![count("library:titles", i64::from(total))];
-                for (key, number) in [
-                    ("library:statUnwatched", unwatched),
-                    ("library:statInProgress", resuming),
-                    ("library:statFavorites", favorites),
-                ] {
-                    if number > 0 {
-                        facts.push(count(key, i64::from(number)));
-                    }
-                }
-                facts
-            }
-            None if matches!(self.first, Loadable::Ready(())) => vec![count("library:titles", self.total)],
-            None => Vec::new(),
+    /// L'image dont la page porte la couleur d'elle-même : le titre proposé, la série en cours.
+    fn own_image(&self) -> Option<String> {
+        let shown = self.pick.card.as_ref();
+        let card = shown.or_else(|| self.series_shown().map(|now| &now.card))?;
+        card.banner_url.clone().or_else(|| card.poster_url.clone())
+    }
+
+    /// La page reprend la sienne.
+    fn wear_own(&mut self, cx: &mut Context<Self>) {
+        match self.own_image() {
+            Some(image) => film::show(Some(&image), cx),
+            None => film::clear(cx),
         }
     }
-}
 
-impl Render for LibraryPage {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        // Une bibliothèque absente de la liste n'a pas de page (`Library.tsx`) : la musique, les
-        // listes de lecture et les collections n'y sont jamais (D-15), une supprimée non plus.
-        if self.libraries.get().is_some() && self.library().is_none() {
-            let body = crate::not_found::not_found_body(window, cx);
-            return page_frame("library-scroll", &self.scroll, body);
-        }
-        let name = self.library().map(|entry| entry.view.name.clone()).unwrap_or_default();
-        // L'invite du champ suit le nom de la bibliothèque et la langue ; la barre reçoit ce qu'elle
-        // montre (genres, nombre).
-        let invite = i18n::tr_with("common:searchInLibrary", &[("name", name.clone())]);
-        let (genres, total) = (self.genres.get().cloned().unwrap_or_default(), self.total);
-        self.bar.update(cx, |bar, cx| {
-            bar.set_invite(invite, window, cx);
-            bar.set_genres(genres, cx);
-            bar.set_total(total, cx);
-        });
-        // La bannière montre le fond du premier titre qui en a un.
-        // Le fond tiré au sort, jamais celui du premier titre filtré ; rien tant qu'il n'est pas tiré.
-        let banner = self.banner.get().cloned().flatten();
-        let featured = banner.as_ref().and_then(|card| card.banner_url.clone());
-        let boxed = (f32::from(rail::page_width(window)), f32::from(banner_height(window)));
-        let glow = glow::layer(
-            &mut self.glow,
-            banner.and_then(|card| card.banner_halo_url),
-            boxed,
-            window,
-            cx,
-        );
-        let width = f32::from(rail::page_width(window)) - 2.0 * GRID_GUTTER;
-        let columns = grid::columns(width, f32::from(tentacle_gpui_kit::page::width(window)));
-        let card_width = grid::card_width(width, columns);
-        let stride = grid::row_stride(card_width);
-        for card in &self.cards {
-            card.update(cx, |card, cx| card.set_width(px(card_width), cx));
-        }
-        // Le haut de l'écran dans le repère de la grille : la bannière (moins son recouvrement),
-        // la barre d'outils et sa marge la précèdent.
-        let grid_top = above_grid(window);
-        let scrolled = f32::from(page::scroll_top(cx));
-        let view = f32::from(window.viewport_size().height);
-        let rows = grid::row_count(self.cards.len(), columns);
-        let visible = grid::visible_rows(rows, scrolled - grid_top, view, stride);
-        // La fin approche (deux rangées) : la page suivante part.
-        if self.next.is_some() && visible.end + 2 >= rows && matches!(self.first, Loadable::Ready(())) {
-            self.load_more(cx);
-        }
-        let body = match &self.first {
-            Loadable::Loading => div()
-                .flex()
-                .gap(px(grid::GAP))
-                .children((0..columns).map(|index| {
-                    components::skeleton(
-                        ("library-skeleton", index),
-                        px(card_width),
-                        px(card_width * 1.5),
-                        theme::RADIUS_LG,
-                    )
-                }))
-                .into_any_element(),
-            Loadable::Failed(refused) => {
-                components::error_state(i18n::tr("common:contentErrorTitle"), refused).into_any_element()
-            }
-            Loadable::Ready(()) if self.cards.is_empty() => self.empty(&name, cx),
-            Loadable::Ready(()) if self.deletion.active => {
-                crate::deletion::selectable_grid(self, &self.cards, columns, (card_width, stride), visible, cx)
-                    .into_any_element()
-            }
-            Loadable::Ready(()) => grid::poster_grid(&self.cards, columns, stride, visible).into_any_element(),
+    /// Le pointeur est sur une affiche (dans la grille, dans le spectre), ou l'a quittée.
+    fn over(&mut self, poster: Option<String>, cx: &mut Context<Self>) {
+        let own = self.own_image();
+        self.tint.over(poster, own, cx);
+    }
+
+    /// Une recherche ou des filtres posés (le tri n'en est pas un).
+    fn narrowed(&self) -> bool {
+        let bare = LibraryBrowseState {
+            sort_by: self.state.sort_by.clone(),
+            sort_order: self.state.sort_order.clone(),
+            ..LibraryBrowseState::default()
         };
-        let text = BannerText {
-            kicker: i18n::tr("common:librariesTitle"),
-            title: name,
-            facts: self.facts(),
-        };
-        // « Sélectionner » paraît dans la barre une fois le droit connu (sans lui, rien).
-        if self.deletion.allowed() && !self.deletion.slot_set {
-            self.deletion.slot_set = true;
-            let slot = deletion_host::select_slot(cx.entity().downgrade());
-            self.bar.update(cx, |bar, cx| bar.set_actions(Some(slot), cx));
+        self.state != bare
+    }
+
+    /// La série en cours, quand sa scène se montre : une bibliothèque de séries, sans filtre ni choix en cours.
+    fn series_shown(&self) -> Option<&series::SeriesNow> {
+        if self.narrowed() || self.deletion.active || self.pick.card.is_some() {
+            return None;
         }
-        let selecting = self.deletion.active;
-        // Sous la grille ENTIÈRE d'une recherche : ce que la bibliothèque n'a pas, du même type qu'elle.
-        let whole = matches!(self.first, Loadable::Ready(())) && self.next.is_none() && !selecting;
-        let beyond = whole.then(|| {
-            let kind = match self.library().and_then(|entry| entry.view.collection_type.as_deref()) {
-                Some("movies") => Some(tentacle_client::ExternalKind::Movie),
-                Some("tvshows") => Some(tentacle_client::ExternalKind::Series),
-                _ => None,
-            };
-            self.external
-                .update(cx, |external, _| external.show(kind, Some(12), card_width));
-            div().px(px(GRID_GUTTER)).pb(px(40.0)).child(self.external.clone())
-        });
-        let content = div()
-            .pb(px(if selecting { 112.0 } else { 80.0 }))
-            .child(catalog_banner(&self.id, featured, text, glow, window))
-            .child(
-                div()
-                    .relative()
-                    .mt(px(-56.0))
-                    .child(div().px(px(GRID_GUTTER)).mb(px(24.0)).child(self.bar.clone()))
-                    .child(div().px(px(GRID_GUTTER)).child(body))
-                    .children(beyond),
-            );
-        let selection_bar = selecting.then(|| crate::deletion::selection_bar(self, cx));
-        page_frame("library-scroll", &self.scroll, content.into_any_element()).children(selection_bar)
+        self.series.as_ref()?.get()?.as_ref()
+    }
+
+    /// Les nombres, sur deux lignes : « 22 titres, 17 non vus », « 2 en cours, 1 favori · 20 h 18 en tout ».
+    fn facts(&self, cx: &gpui::App) -> Vec<String> {
+        let count = |key: &str, count: i64| i18n::tr_with(key, &[("count", count.to_string())]);
+        let Some([total, unwatched, resuming, favorites]) = self.counts.get().copied().flatten() else {
+            let known = matches!(self.first, Loadable::Ready(())) && !self.narrowed();
+            return known.then(|| count("library:titles", self.total)).into_iter().collect();
+        };
+        let some = |key: &str, number: u32| (number > 0).then(|| count(key, i64::from(number)));
+        let first = [
+            Some(count("library:titles", i64::from(total))),
+            some("library:statUnwatched", unwatched),
+        ];
+        let second = [
+            some("library:statInProgress", resuming),
+            some("library:statFavorites", favorites),
+            self.whole_length(cx),
+        ];
+        let line = |parts: &[Option<String>]| parts.iter().flatten().cloned().collect::<Vec<_>>().join(", ");
+        [line(&first), line(&second)]
+            .into_iter()
+            .filter(|line| !line.is_empty())
+            .collect()
+    }
+
+    /// La durée de la bibliothèque, une fois tous ses films lus (« 20 h 18 en tout »).
+    fn whole_length(&self, cx: &gpui::App) -> Option<String> {
+        if self.next.is_some() || self.narrowed() || self.cards.is_empty() {
+            return None;
+        }
+        let ticks: Option<i64> = (self.cards.iter())
+            .map(|card| {
+                let item = &card.read(cx).model().item;
+                (item.r#type == "Movie").then(|| item.run_time_ticks.unwrap_or(0))
+            })
+            .sum();
+        let time = length(ticks?)?;
+        Some(i18n::tr_with("mue:library.whole", &[("time", time)]))
     }
 }

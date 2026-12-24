@@ -247,6 +247,11 @@ pub fn read_badges(value: Option<&Value>) -> Vec<ViewBadge> {
     read_list(value, 4, read_badge)
 }
 
+/// Une part de 0 à 1, bornée ; illisible : rien.
+pub fn read_share(value: Option<&Value>) -> Option<f64> {
+    read_number(value).map(|share| share.clamp(0.0, 1.0))
+}
+
 /// Une progression : 0 à 1 (bornée), ou `null` (indéterminée) ; `value` doit être posé ;
 /// `etaSec` (0 à 10⁷) et `at` (entier ≥ 0) vont ensemble, sinon aucun.
 pub fn read_progress(value: Option<&Value>) -> Option<ViewProgress> {

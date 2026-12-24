@@ -41,6 +41,15 @@ struct WarmTracker {
 
 impl Global for WarmTracker {}
 
+/// Où une carte compte pour visible, dans cette fenêtre.
+pub fn region(viewport: Size<Pixels>) -> Bounds<Pixels> {
+    let margin = gpui::px(MARGIN);
+    Bounds::from_corners(
+        gpui::point(gpui::px(0.0), -margin),
+        gpui::point(viewport.width, viewport.height + margin),
+    )
+}
+
 /// Une carte de ce titre vient d'être peinte en `bounds` dans une fenêtre de taille `viewport` :
 /// `item_id` est l'identifiant Jellyfin du titre, ou la clé TMDB d'une case d'extension.
 pub fn seen(item_id: &str, bounds: Bounds<Pixels>, viewport: Size<Pixels>, cx: &mut App) {

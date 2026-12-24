@@ -13,7 +13,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 static IN_FLIGHT: AtomicUsize = AtomicUsize::new(0);
 static STARTED: AtomicUsize = AtomicUsize::new(0);
@@ -57,12 +57,28 @@ pub fn idle_ms() -> u64 {
     now_ms().saturating_sub(LAST_ACTIVITY_MS.load(Ordering::SeqCst))
 }
 
+/// Attend le repos de l'app : rien en vol pendant `QUIET`, dix secondes au plus. Pour ce qui se lit d'avance sans
+/// passer devant ce que la page demande.
+pub async fn calm(cx: &mut gpui::AsyncApp) {
+    const STEP: Duration = Duration::from_millis(100);
+    const QUIET: u32 = 5;
+    const MOST: u32 = 100;
+    let mut quiet = 0;
+    for _ in 0..MOST {
+        cx.background_executor().timer(STEP).await;
+        quiet = if in_flight() == 0 { quiet + 1 } else { 0 };
+        if quiet >= QUIET {
+            return;
+        }
+    }
+}
+
 // ── Les PREMIERS chargements de la page d'arrivée (`pageSettled.ts`) ─────────────────────────────
 //
-// La page quittée tient l'écran tant que la page d'arrivée attend SES données : les demandes en
-// premier chargement (rien à montrer encore) parties APRÈS sa naissance. Ni un rafraîchissement
-// d'une valeur déjà montrée (le cache la sert), ni une image, ni ce que la page quittée ou la barre
-// demandent ne la retiennent — compter tout le réseau la gardait au plafond (D-7, D-8).
+// La page d'arrivée, déjà montrée, n'est complète qu'avec SES données : les demandes en premier
+// chargement (rien à montrer encore) parties APRÈS sa naissance. Ni un rafraîchissement d'une valeur
+// déjà montrée (le cache la sert), ni une image, ni ce que la page quittée ou la barre demandent n'y
+// comptent (D-7, D-8).
 
 thread_local! {
     static EPOCH: Cell<u64> = const { Cell::new(0) };
@@ -82,7 +98,7 @@ pub struct FirstLoad {
     _flight: InFlight,
 }
 
-/// Ce que `ask` demande ne retient PAS l'arrivée de la page : elle ne le montre pas tout de suite (le
+/// Ce que `ask` demande ne compte PAS dans l'arrivée de la page : elle ne le montre pas tout de suite (le
 /// document d'une autre rubrique, lu d'avance).
 pub fn aside<R>(ask: impl FnOnce() -> R) -> R {
     let before = ASIDE.replace(true);

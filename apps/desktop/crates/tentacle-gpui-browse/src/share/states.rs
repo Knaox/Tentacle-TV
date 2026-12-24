@@ -1,39 +1,44 @@
-//! Les ÉTATS d'un partage — `ShareStates.tsx` du web : le chargement (l'en-tête et la carte, puis
-//! des blocs neutres), la liste vide, et l'erreur (lien révoqué, mal copié, serveur muet : la même
+//! Les ÉTATS d'un partage — `ShareStates.tsx` du web : le chargement (la tête, puis des
+//! affiches en attente), la liste vide, et l'erreur (lien révoqué, mal copié, serveur muet : la même
 //! erreur, une reprise et une sortie). `unavailable` : le lien existe mais son auteur n'a plus le
 //! droit « Partage public » (403 `share_unavailable`) — il reviendra.
 use gpui::{Context, Div, div, prelude::*, px};
 use tentacle_gpui_kit::components::{self, Button, ButtonVariant};
-use tentacle_gpui_kit::theme::{self, WEIGHT_BOLD};
+use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{Icon, i18n, icon, route, t};
 
 use super::SharePage;
+use crate::library::grid;
 
 pub fn skeleton(width: f32) -> Div {
     let block = |id: &'static str, w: f32, h: f32, radius| components::skeleton(id, px(w), px(h), radius);
+    let head = div()
+        .mb(px(34.0))
+        .flex()
+        .items_center()
+        .gap(px(20.0))
+        .child(block("share-wait-author", 88.0, 88.0, theme::RADIUS_PILL))
+        .child(
+            div()
+                .child(block("share-wait-title", width * 0.4, 72.0, theme::RADIUS_LG))
+                .child(
+                    div()
+                        .mt(px(12.0))
+                        .child(block("share-wait-summary", width * 0.25, 16.0, theme::RADIUS_PILL)),
+                ),
+        );
+    let poster = grid::card_width(width, 5);
+    let posters = (0..5usize).map(|index| {
+        components::skeleton(
+            ("share-wait-poster", index),
+            px(poster),
+            px(poster * 1.5),
+            theme::RADIUS_LG,
+        )
+    });
     div()
-        .pt(px(8.0))
-        .child(block("share-wait-kicker", 128.0, 24.0, theme::RADIUS_PILL))
-        .child(
-            div()
-                .mt(px(16.0))
-                .child(block("share-wait-title", width * 0.6, 40.0, theme::RADIUS_XL)),
-        )
-        .child(
-            div()
-                .mt(px(16.0))
-                .child(block("share-wait-summary", width * 0.4, 16.0, theme::RADIUS_PILL)),
-        )
-        .child(
-            div()
-                .mt(px(40.0))
-                .child(block("share-wait-1", width, 176.0, theme::RADIUS_2XL)),
-        )
-        .child(
-            div()
-                .mt(px(16.0))
-                .child(block("share-wait-2", width, 112.0, theme::RADIUS_2XL)),
-        )
+        .child(head)
+        .child(div().flex().gap(px(grid::GAP)).children(posters))
 }
 
 /// L'emblème des états : un aplat au dégradé de marque.
@@ -46,7 +51,7 @@ fn emblem(which: Icon) -> Div {
         .items_center()
         .justify_center()
         .bg(theme::cta_brand_gradient())
-        .child(icon(which, px(34.0), theme::hex(0xFFFFFF)))
+        .child(icon(which, px(34.0), theme::action().ink))
 }
 
 fn centered(which: Icon, title: String, lead: String) -> Div {
@@ -59,12 +64,10 @@ fn centered(which: Icon, title: String, lead: String) -> Div {
         .py(px(80.0))
         .child(emblem(which))
         .child(
-            div()
-                .font_family(theme::FONT_DISPLAY)
-                .text_size(px(24.0))
-                .font_weight(WEIGHT_BOLD)
-                .text_color(p.text_primary)
-                .child(title),
+            components::title(title, components::TitleSize::D2)
+                .max_width(px(640.0))
+                .lines(2)
+                .color(p.text_primary),
         )
         .child(
             div()

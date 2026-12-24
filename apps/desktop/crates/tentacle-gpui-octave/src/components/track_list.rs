@@ -3,12 +3,15 @@
 //! Un clic lit la liste à partir de ce titre, dans SON contexte (`album:<id>`…) ; sur le titre en
 //! cours de ce contexte, il met en pause ou reprend.
 
-use gpui::{AnyElement, App, Div, SharedString, Window, div, prelude::*};
+use std::rc::Rc;
+
+use gpui::{AnyElement, App, Div, Pixels, SharedString, Stateful, StyleRefinement, Window, div, prelude::*, px};
+use tentacle_gpui_kit::carry::cell;
 use tentacle_gpui_kit::t;
 use tentacle_gpui_kit::theme::WEIGHT_SEMIBOLD;
 
 use super::track_menu::RemoveFrom;
-use super::track_row::{RowShape, RowState, TITLE_FLEX, track_row};
+use super::track_row::{ALBUM, CREDIT, OUTSET, RowShape, RowState, columns, frame, track_row};
 use crate::data::models::Track;
 use crate::player::actions;
 use crate::player::runtime;
@@ -38,24 +41,21 @@ pub struct Removable {
     pub entries: Vec<String>,
 }
 
-/// L'en-tête ; `start` : la liste qu'ouvre « Sélectionner » (hors sélection, plus d'un titre).
-fn header(shape: RowShape, grip: bool, start: Option<super::selection::ListRef>) -> Div {
-    let oc = oc::palette();
-    let p = oc.base;
-    let cell = |text: String| div().child(text.to_uppercase());
-    div()
-        .flex()
-        .items_center()
-        .gap_3()
-        .mb_1()
-        .border_b_1()
-        .border_color(oc.line)
-        .px_2()
-        .pb_2()
-        .text_xs()
+/// L'en-tête, discret ; `start` : la liste qu'ouvre « Sélectionner » (hors sélection, plus d'un titre).
+fn header(
+    shape: RowShape,
+    grip: bool,
+    start: Option<super::selection::ListRef>,
+    window: &Window,
+    cx: &App,
+) -> Stateful<Div> {
+    let columns = columns(shape, window, cx);
+    let cell = |text: String| div().truncate().child(text);
+    frame(div().id("octave-list-header"))
+        .h(px(34.0))
+        .text_size(px(13.0))
         .font_weight(WEIGHT_SEMIBOLD)
-        .text_color(p.text_tertiary)
-        .when(grip, |header| header.child(div().w_5().flex_none()))
+        .text_color(oc::palette().base.text_tertiary)
         .child(
             div()
                 .w_6()
@@ -66,25 +66,31 @@ fn header(shape: RowShape, grip: bool, start: Option<super::selection::ListRef>)
         )
         .child(
             div()
-                .w_8()
+                .w(px(28.0))
+                .ml(px(-12.0))
                 .flex_none()
-                .flex()
-                .justify_center()
                 .child(cell(t!("music:track.number"))),
+        )
+        .child(div().flex_1().min_w_0().child(cell(t!("music:track.title"))))
+        .children(
+            columns
+                .credit
+                .then(|| div().w(px(CREDIT)).flex_none().child(cell(t!("mueOctave:artist")))),
+        )
+        .children(
+            columns
+                .album
+                .then(|| div().w(px(ALBUM)).flex_none().child(cell(t!("music:track.album")))),
         )
         .child(
             div()
-                .flex_1()
-                .min_w_0()
-                .child(cell(t!("music:track.title")))
-                .flex_grow(if shape.album { TITLE_FLEX } else { 1.0 }),
+                .flex_none()
+                .w(px(32.0 + 46.0 + 32.0 + 8.0 + if grip { 24.0 } else { 0.0 }))
+                .pr(px(36.0))
+                .flex()
+                .justify_end()
+                .child(cell(t!("music:track.duration"))),
         )
-        .children(
-            shape
-                .album
-                .then(|| div().flex_1().min_w_0().child(cell(t!("music:track.album")))),
-        )
-        .child(div().flex_none().pr_9().child(cell(t!("music:track.duration"))))
 }
 
 /// « Sélectionner » (28, rond) : les cases paraissent, un clic coche (Cmd/Maj-clic restent).
@@ -132,11 +138,10 @@ pub fn track_list(
             player.queue.context_id.as_deref() == Some(context),
         )
     });
-    let all: std::rc::Rc<[Track]> = tracks.to_vec().into();
     // La sélection multiple de CETTE liste (une à la fois dans Octave) : Cmd/Ctrl-clic, Maj-clic, la case.
     let selection = super::selection::ListRef {
         owner: id.to_owned(),
-        tracks: all.clone(),
+        tracks: tracks.into(),
         removable: shape.removable.as_ref().map(|from| super::selection::Removable {
             playlist: from.playlist.clone(),
             name: from.name.clone(),
@@ -146,7 +151,7 @@ pub fn track_list(
     let mut rows: Vec<AnyElement> = Vec::with_capacity(tracks.len() + 2);
     if shape.header {
         let start = (!selecting && tracks.len() > 1).then(|| selection.clone());
-        rows.push(header(shape.row, shape.reorder.is_some(), start).into_any_element());
+        rows.push(header(shape.row, shape.reorder.is_some(), start, window, cx).into_any_element());
     }
     // Une longue liste (sans sections de disque) : seules les rangées proches de l'écran se construisent, entre
     // deux cales à la hauteur des autres (`list_window`, L-6).
@@ -156,19 +161,28 @@ pub fn track_list(
         rows.push(super::list_window::probe(id).into_any_element());
         rows.push(spacer(shown.start).into_any_element());
     }
+    let list = Rc::new(List {
+        id: id.to_owned(),
+        context: context.to_owned(),
+        current: current_key.filter(|_| same_context),
+        playing,
+        selecting,
+        selection,
+        shape,
+    });
     let mut disc = None;
     for (index, track) in tracks.iter().enumerate() {
         if shown.as_ref().is_some_and(|shown| !shown.contains(&index)) {
             continue;
         }
-        if shape.discs && track.disc_number != disc {
+        if list.shape.discs && track.disc_number != disc {
             disc = track.disc_number;
             let number = disc.unwrap_or(1.0) as i64;
             rows.push(
                 div()
-                    .px_2()
+                    .pl(px(OUTSET))
                     .pb_1()
-                    .pt_4()
+                    .pt_5()
                     .text_sm()
                     .font_weight(WEIGHT_SEMIBOLD)
                     .text_color(p.text_secondary)
@@ -176,35 +190,66 @@ pub fn track_list(
                     .into_any_element(),
             );
         }
-        let current = same_context && current_key.as_deref() == Some(track.key.as_str());
+        // Chaque rangée en vue à elle : un survol ne redessine qu'elle, un défilement aucune.
+        let place = StyleRefinement::default().w_full().h(ROW).flex_none();
+        let key = SharedString::from(format!("{id}-cell-{index}"));
+        let list = list.clone();
+        let row = move |window: &mut Window, cx: &mut App| list.row(index, window, cx);
+        rows.push(cell(key, place, window, cx, row).into_any_element());
+    }
+    if let Some(shown) = &shown {
+        rows.push(spacer(tracks.len() - shown.end).into_any_element());
+    }
+    // La liste déborde de la marge de la page : ses numéros s'alignent sur les titres, le fond de ses rangées et leur
+    // case de sélection vivent autour.
+    div().ml(px(-OUTSET)).mr(px(-12.0)).flex().flex_col().children(rows)
+}
+
+/// Ce que les rangées d'une liste ont en commun, tel que la page l'a dit à son dernier rendu.
+struct List {
+    id: String,
+    context: String,
+    /// La clé du titre en cours, s'il joue dans le contexte de cette liste.
+    current: Option<String>,
+    playing: bool,
+    selecting: bool,
+    selection: super::selection::ListRef,
+    shape: ListShape,
+}
+
+impl List {
+    fn row(&self, index: usize, window: &mut Window, cx: &mut App) -> AnyElement {
+        let (shape, tracks) = (&self.shape, &self.selection.tracks);
+        let track = &tracks[index];
+        let current = self.current.as_deref() == Some(track.key.as_str());
         let number = if shape.track_numbers {
             track.track_number.map_or(index + 1, |number| number as usize)
         } else {
             index + 1
         };
-        let (list, context) = (all.clone(), context.to_owned());
-        let on_play: std::rc::Rc<dyn Fn(&mut App)> = std::rc::Rc::new(move |cx: &mut App| {
+        let (list, context) = (tracks.clone(), self.context.clone());
+        let on_play: Rc<dyn Fn(&mut App)> = Rc::new(move |cx: &mut App| {
             if current {
                 actions::simple("toggle", cx);
             } else {
                 actions::play_list(&list, index, Some(context.clone()), cx);
             }
         });
-        let (click_list, click_key) = (selection.clone(), track.key.clone());
+        let (click_list, click_key) = (self.selection.clone(), track.key.clone());
         let on_click = move |modifiers: gpui::Modifiers, cx: &mut App| {
             super::selection::click(click_list.clone(), click_key.clone(), modifiers, on_play.clone(), cx);
         };
-        let (select_list, select_key) = (selection.clone(), track.key.clone());
+        let (select_list, select_key) = (self.selection.clone(), track.key.clone());
         let on_select: super::track_row::OnSelect =
-            std::rc::Rc::new(move |gesture, cx| super::selection::apply(select_list.clone(), &select_key, gesture, cx));
-        rows.push(track_row(
-            SharedString::from(format!("{id}-row-{index}")),
+            Rc::new(move |gesture, cx| super::selection::apply(select_list.clone(), &select_key, gesture, cx));
+        track_row(
+            SharedString::from(format!("{}-row-{index}", self.id)),
             track,
             shape.row,
             RowState {
                 number,
                 current,
-                playing: current && playing,
+                playing: current && self.playing,
                 index,
                 reorder: shape.reorder.clone(),
                 mark_library: shape.mark_library,
@@ -220,24 +265,21 @@ pub fn track_list(
                             name: from.name.clone(),
                         })
                 }),
-                selected: super::selection::selected(id, &track.key, cx),
-                selecting,
+                selected: super::selection::selected(&self.id, &track.key, cx),
+                selecting: self.selecting,
                 on_select: Some(on_select),
             },
             on_click,
             window,
             cx,
-        ));
+        )
     }
-    if let Some(shown) = &shown {
-        rows.push(spacer(tracks.len() - shown.end).into_any_element());
-    }
-    div().flex().flex_col().children(rows)
 }
+
+/// La hauteur d'une rangée (`track_row`).
+const ROW: Pixels = px(super::list_window::ROW_HEIGHT);
 
 /// La cale de `count` rangées non construites.
 fn spacer(count: usize) -> Div {
-    div()
-        .flex_none()
-        .h(gpui::px(count as f32 * super::list_window::ROW_HEIGHT))
+    div().flex_none().h(ROW * count as f32)
 }

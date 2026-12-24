@@ -1,16 +1,15 @@
-//! Une entrée de la vue d'ensemble (`AttentionEntry.tsx`) : l'icône dans sa tuile, un titre, UNE
-//! phrase, UNE action, le détail replié. Une recommandation se masque (préférence du COMPTE, par le
+//! Une entrée de la vue d'ensemble (`.ln` de la maquette) : son signe, un titre, UNE phrase ; à droite son
+//! geste, le détail à déplier, et « Masquer » pour une recommandation (préférence du COMPTE, par le
 //! moteur : `accounts.setHint`) ; masquée, elle se montre en retrait avec « Rétablir » pour seul geste.
-use gpui::{
-    Context, Div, FontWeight, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div,
-    prelude::FluentBuilder, px,
-};
+use gpui::{Context, Div, IntoElement, ParentElement, SharedString, Styled, div, prelude::FluentBuilder, px};
 use tentacle_client::{AccountPrefsIntent, AccountsIntent};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
 use tentacle_gpui_kit::{Icon, engine, icon, route, t, theme};
 
 use super::copy::{EntryAction, entry_action, entry_text, has_text_details};
 use super::details::{entry_icon, has_link_details, link_details, text_details};
 use super::{OverviewPage, jellyfin_details};
+use crate::pan;
 
 /// Ce qu'une entrée montre : son identifiant, sa variante, ses éléments, son rang.
 pub struct Entry<'a> {
@@ -23,7 +22,8 @@ pub struct Entry<'a> {
     pub hidden: bool,
 }
 
-pub fn render(entry: Entry<'_>, page: &OverviewPage, cx: &mut Context<OverviewPage>) -> Div {
+/// `first` : la première de sa famille porte le geste plein.
+pub fn render(entry: Entry<'_>, first: bool, page: &OverviewPage, cx: &mut Context<OverviewPage>) -> Div {
     let p = theme::palette();
     let values = page.values(entry.items);
     let params: Vec<(&str, String)> = values.iter().map(|(name, value)| (*name, value.clone())).collect();
@@ -31,181 +31,109 @@ pub fn render(entry: Entry<'_>, page: &OverviewPage, cx: &mut Context<OverviewPa
     let title = entry_text(&id, entry.variant, "title", &params);
     let body = entry_text(&id, entry.variant, "body", &params);
     let action = entry_action(&id);
-    let open = page.open.contains(&id);
+    let open = !entry.hidden && page.open.contains(&id);
     let foldable = !matches!(action, EntryAction::Toggle { .. }) && (has_text_details(&id) || has_link_details(&id));
-    let (tile, ink) = match (entry.hidden, entry.blocking) {
-        (true, _) => (p.fill_soft, p.text_tertiary),
-        (false, true) => (p.status_error_bg, p.status_error_fg),
-        (false, false) => (p.accent_soft, p.accent),
+    let ink = match (entry.hidden, entry.blocking) {
+        (true, _) => p.text_tertiary,
+        (false, true) => p.status_error_fg,
+        (false, false) => p.text_secondary,
     };
-    let mut text = div()
-        .min_w_0()
-        .flex_1()
-        .child(
-            div()
-                .pt(px(6.0))
-                .when(entry.hint.is_some(), |heading| heading.pr(px(112.0)))
-                .text_size(px(14.0))
-                .line_height(px(20.0))
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(if entry.hidden { p.text_secondary } else { p.text_primary })
-                .child(title.clone()),
-        )
-        .child(
-            div()
-                .mt(px(4.0))
-                .max_w(px(768.0))
-                .text_size(px(14.0))
-                .line_height(px(22.75))
-                .text_color(p.text_tertiary)
-                .child(body),
-        );
+    let mut gestures = pan::aside();
     if !entry.hidden {
-        let mut actions = div()
-            .mt(px(12.0))
-            .flex()
-            .flex_wrap()
-            .items_center()
-            .gap(px(8.0))
-            .child(action_button(&id, action, open, cx));
+        gestures = gestures.child(action_button(&id, action, open, first, cx));
         if foldable {
-            actions = actions.child(quiet_toggle(&id, open, cx));
-        }
-        text = text.child(actions);
-        if open {
-            let details = if has_text_details(&id) {
-                text_details(entry_text(&id, entry.variant, "details", &params))
-            } else if has_link_details(&id) {
-                let check = page
-                    .overview_links()
-                    .and_then(|links| links.iter().find(|check| check.id == id.as_str()));
-                link_details(check, entry.variant)
-            } else if id == "jellyfin" {
-                jellyfin_details::render(entry.items)
-            } else {
-                div()
-            };
-            text = text.child(div().mt(px(12.0)).child(details));
+            gestures = gestures.child(quiet_toggle(&id, open, cx));
         }
     }
-    let mut row = div()
-        .relative()
-        .flex()
-        .gap(px(12.0))
-        .px(px(20.0))
-        .py(px(16.0))
-        .child(
-            div()
-                .mt(px(2.0))
-                .size(px(36.0))
-                .flex_none()
-                .flex()
-                .items_center()
-                .justify_center()
-                .rounded(theme::RADIUS_MD)
-                .bg(tile)
-                .child(icon(entry_icon(&id, entry.variant), px(18.0), ink)),
-        )
-        .child(text);
     if let Some(hint) = entry.hint {
-        row = row.child(dismiss_button(hint, entry.hidden, &title, cx));
+        gestures = gestures.child(dismiss_button(hint, entry.hidden, &title, cx));
     }
-    row
-}
-
-/// `lg-content-control btn btn-soft btn-sm` : l'unique action, son chevron.
-fn action_button(id: &str, action: EntryAction, open: bool, cx: &mut Context<OverviewPage>) -> impl IntoElement {
-    let p = theme::palette();
-    let (label, caret) = match action {
-        EntryAction::Link { label, .. } => (label, Icon::CaretRightBold),
-        EntryAction::Anchor { label, .. } => (label, Icon::CaretDownBold),
-        EntryAction::Toggle { label, hide } => (if open { hide } else { label }, Icon::CaretDownBold),
-    };
-    let key = id.to_owned();
-    div()
-        .id(gpui::ElementId::Name(format!("admin-entry-action-{id}").into()))
-        .h(px(32.0))
-        .px(px(13.0))
-        .flex()
-        .items_center()
-        .gap(px(6.0))
-        .rounded(theme::RADIUS_PILL)
-        .bg(p.cta_secondary_bg)
-        .hover(|style| style.bg(theme::palette().cta_secondary_bg_hover))
-        .text_size(px(13.0))
-        .font_weight(FontWeight::SEMIBOLD)
-        .text_color(p.cta_secondary_fg)
-        .cursor_pointer()
-        .child(t!(&format!("adminOverview:{label}")))
-        .child(icon(caret, px(14.0), p.text_tertiary))
-        .on_click(cx.listener(move |page, _, _, cx| match action {
-            EntryAction::Link { section, .. } => route::navigate(format!("/admin/{section}").as_str(), cx),
-            EntryAction::Anchor { .. } => page.scroll_to_server_card(cx),
-            EntryAction::Toggle { .. } => page.toggle(&key, cx),
-        }))
-}
-
-/// « Détails » (`btn btn-ghost btn-sm`) et son chevron qui se retourne.
-fn quiet_toggle(id: &str, open: bool, cx: &mut Context<OverviewPage>) -> impl IntoElement {
-    let p = theme::palette();
-    let key = id.to_owned();
-    div()
-        .id(gpui::ElementId::Name(format!("admin-entry-details-{id}").into()))
-        .h(px(32.0))
-        .px(px(13.0))
-        .flex()
-        .items_center()
-        .gap(px(6.0))
-        .rounded(theme::RADIUS_PILL)
-        .hover(|style| style.bg(theme::palette().cta_ghost_bg_hover))
-        .text_size(px(13.0))
-        .font_weight(FontWeight::SEMIBOLD)
-        .text_color(p.text_secondary)
-        .cursor_pointer()
-        .child(t!("adminOverview:details"))
-        .child(icon(
-            if open { Icon::CaretUp } else { Icon::CaretDownBold },
-            px(14.0),
-            p.text_secondary,
-        ))
-        .on_click(cx.listener(move |page, _, _, cx| page.toggle(&key, cx)))
-}
-
-/// « Masquer » / « Rétablir » (`btn btn-ghost btn-sm`, en haut à droite) : une préférence du compte.
-fn dismiss_button(hint: &'static str, hidden: bool, title: &str, cx: &mut Context<OverviewPage>) -> impl IntoElement {
-    let p = theme::palette();
-    let label = if hidden {
-        t!("adminOverview:restoreLabel", title = title.to_owned())
-    } else {
-        t!("adminOverview:dismissLabel", title = title.to_owned())
-    };
-    div()
-        .id(gpui::ElementId::Name(format!("admin-entry-dismiss-{hint}").into()))
-        .absolute()
-        .right(px(12.0))
-        .top(px(12.0))
-        .h(px(32.0))
-        .px(px(13.0))
-        .flex()
-        .items_center()
-        .gap(px(6.0))
-        .rounded(theme::RADIUS_PILL)
-        .hover(|style| style.bg(theme::palette().cta_ghost_bg_hover))
-        .text_size(px(13.0))
-        .font_weight(FontWeight::SEMIBOLD)
-        .text_color(p.text_secondary)
-        .cursor_pointer()
-        .tooltip(tentacle_gpui_kit::components::tip(label))
-        .child(icon(
-            if hidden { Icon::Eye } else { Icon::EyeSlash },
-            px(14.0),
-            p.text_secondary,
-        ))
-        .child(if hidden {
-            t!("adminOverview:restore")
+    let details = open.then(|| {
+        if has_text_details(&id) {
+            text_details(entry_text(&id, entry.variant, "details", &params))
+        } else if has_link_details(&id) {
+            let check = page
+                .overview_links()
+                .and_then(|links| links.iter().find(|check| check.id == id.as_str()));
+            link_details(check, entry.variant)
+        } else if id == "jellyfin" {
+            jellyfin_details::render(entry.items)
         } else {
-            t!("adminOverview:dismiss")
-        })
+            div()
+        }
+    });
+    let glyph = icon(entry_icon(&id, entry.variant), px(20.0), ink);
+    div()
+        .when(entry.hidden, |row| row.opacity(0.7))
+        .child(pan::line(
+            Some(glyph.into_any_element()),
+            title.clone(),
+            Some(body.into()),
+            Some(gestures.into_any_element()),
+        ))
+        .children(details.map(|details| div().pl(px(36.0)).pb(px(14.0)).child(details)))
+}
+
+/// L'unique action d'une entrée.
+fn action_button(
+    id: &str,
+    action: EntryAction,
+    open: bool,
+    first: bool,
+    cx: &mut Context<OverviewPage>,
+) -> impl IntoElement {
+    let label = match action {
+        EntryAction::Link { label, .. } | EntryAction::Anchor { label, .. } => label,
+        EntryAction::Toggle { label, hide } => {
+            if open {
+                hide
+            } else {
+                label
+            }
+        }
+    };
+    let key = id.to_owned();
+    Button::new(
+        SharedString::from(format!("admin-entry-action-{id}")),
+        t!(&format!("adminOverview:{label}")),
+    )
+    .size(ButtonSize::Small)
+    .variant(if first {
+        ButtonVariant::Solid
+    } else {
+        ButtonVariant::Soft
+    })
+    .on_click(cx.listener(move |page, _, _, cx| match action {
+        EntryAction::Link { section, .. } => route::navigate(format!("/admin/{section}").as_str(), cx),
+        EntryAction::Anchor { .. } => page.scroll_to_server_card(cx),
+        EntryAction::Toggle { .. } => page.toggle(&key, cx),
+    }))
+}
+
+/// « Détails », et son chevron qui se retourne.
+fn quiet_toggle(id: &str, open: bool, cx: &mut Context<OverviewPage>) -> impl IntoElement {
+    let key = id.to_owned();
+    Button::new(
+        SharedString::from(format!("admin-entry-details-{id}")),
+        t!("adminOverview:details"),
+    )
+    .size(ButtonSize::Small)
+    .variant(ButtonVariant::Ghost)
+    .icon(if open { Icon::CaretUp } else { Icon::CaretDown })
+    .on_click(cx.listener(move |page, _, _, cx| page.toggle(&key, cx)))
+}
+
+/// « Masquer » / « Rétablir » : une préférence du compte.
+fn dismiss_button(hint: &'static str, hidden: bool, title: &str, cx: &mut Context<OverviewPage>) -> impl IntoElement {
+    let (label, full) = if hidden {
+        ("adminOverview:restore", "adminOverview:restoreLabel")
+    } else {
+        ("adminOverview:dismiss", "adminOverview:dismissLabel")
+    };
+    Button::new(SharedString::from(format!("admin-entry-dismiss-{hint}")), t!(label))
+        .size(ButtonSize::Small)
+        .variant(ButtonVariant::Ghost)
+        .title(t!(full, title = title.to_owned()))
         .on_click(cx.listener(move |_, _, _, cx| {
             let client = engine::client(cx);
             let intent = AccountsIntent::Prefs(AccountPrefsIntent::SetHint {

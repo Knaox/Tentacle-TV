@@ -37,13 +37,16 @@ impl Scene {
             } else {
                 t!("common:play")
             };
-            let row = row.child(
-                Button::new("scene.play", label)
-                    .variant(ButtonVariant::Play)
-                    .size(ButtonSize::Large)
-                    .icon(Icon::PlayFill)
-                    .on_click(Self::on(Self::play, cx)),
-            );
+            let play = Button::new("scene.play", label)
+                .variant(ButtonVariant::Play)
+                .size(ButtonSize::Large)
+                .icon(Icon::PlayFill)
+                .on_click(Self::on(Self::play, cx));
+            // La lecture se prépare pendant qu'on vise le bouton.
+            let row = row.child(match &title.play {
+                HeroPlay::Watch(id) => play.aims(format!("/watch/{id}")),
+                HeroPlay::Detail(_) => play,
+            });
             // Une série : « Lecture » ouvre déjà sa fiche, où l'épisode se choisit.
             row.when(matches!(title.play, HeroPlay::Watch(_)), |row| {
                 row.child(

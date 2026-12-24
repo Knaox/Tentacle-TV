@@ -1,44 +1,48 @@
-//! « POUR VOUS » (`/recommendations`) — `pages/Recommendations.tsx` + `RecoPageBody.tsx` : le
-//! segment « Pour vous · Affiner », puis la page telle que le moteur la compose (`recoPageView`) :
-//! « À la une ce soir » (D-17) ou l'en-tête compact, le bandeau d'état, les rangées ; et les
-//! écrans entiers quand il n'y a rien à montrer (pas de clé TMDB, personnalisation coupée).
-//! L'INSTANTANÉ : la page paraît dans l'image du clic (le segment, puis la réponse en cache du
-//! moteur s'il en a une) ; le squelette n'a lieu qu'à la toute première visite.
+//! « POUR VOUS » (`/recommendations`) : la scène du titre à la une (`scene`), « Combien de temps avez-vous ? »
+//! (`time`), puis les rangées telles que le moteur les compose (`recoPageView`), l'accroche d'Affiner et
+//! « Vos acteurs ». Rien de personnel à mettre à la une : le titre de la page prend la place de la scène ;
+//! rien à montrer du tout (pas de clé TMDB, personnalisation coupée) : l'écran entier le dit (`states`).
+//! La page paraît dans l'image du clic (la réponse gardée s'il y en a une) ; le squelette n'a lieu qu'à la
+//! toute première visite.
 mod absent;
 mod actors;
+mod body;
 mod cards;
+mod choices;
 mod cold;
+mod far;
 mod filters;
 mod maquette;
+mod prepare;
 mod reason;
 mod rows;
-mod side;
-mod spotlight;
+mod scene;
 mod states;
 pub mod switch;
 mod teaser;
+mod time;
 mod visit;
+mod words;
 
 use std::time::Duration;
 
-use gpui::{Context, Entity, IntoElement, Render, ScrollHandle, Subscription, Window, div, prelude::*, px};
+use gpui::{
+    AnyElement, AnyView, Context, Entity, IntoElement, Render, ScrollHandle, Subscription, Window, div, prelude::*,
+};
 use tentacle_client::{
     CardModel, Client, DiscoveryAnswer, DiscoveryIntent, DiscoveryRecoAnswer, DiscoveryRecoIntent, RecoFeedbackAction,
     RecoPageView, RecoSpotlightItem, Refused,
 };
-use tentacle_gpui_kit::cards::CardShape;
-use tentacle_gpui_kit::cards::sizes::{self, CardSize};
+use tentacle_gpui_kit::carry::pane::{self, Pane};
 use tentacle_gpui_kit::engine::{self, Loadable, QueryKey, Resource};
-use tentacle_gpui_kit::rail::{self, row_skeleton};
-use tentacle_gpui_kit::{components, i18n, page, session, theme};
+use tentacle_gpui_kit::{comeback, components, i18n, page, session};
 
-use crate::frame::page_frame;
-use crate::home::hero::stage::{self, HeroStage, StageSlide};
+use crate::home::scene::decor::Decor;
 pub(crate) use absent::{Dismiss, absent_card};
 pub(crate) use cards::cards_by_ids;
+pub(crate) use prepare::prepare;
 pub(crate) use reason::reason_line;
 pub(crate) use rows::{reco_card, row_title};
-use switch::{RecoSection, section_switch};
 
 /// La fraîcheur de la page (les recommandations bougent peu).
 pub(crate) const FRESH: Duration = Duration::from_secs(60);
@@ -56,20 +60,32 @@ pub(crate) fn page_key() -> QueryKey {
     QueryKey::new("reco.page", &())
 }
 
+/// La carte d'un titre à la une.
+fn card_key(id: &str) -> QueryKey {
+    QueryKey::new("reco.card", &id.to_owned())
+}
+
 pub struct RecoPage {
     view: Resource<RecoPageView>,
     /// Le titre mis à la une par un clic dans « Ou bien » (sinon la une du moteur).
     picked: Option<String>,
     /// Les titres retirés ici (« Ne plus me proposer ») : ils partent TOUT DE SUITE.
     dismissed: Vec<String>,
-    /// LA bannière de l'accueil (`home::hero::stage`), et la clé qu'elle montre.
-    stage: Entity<HeroStage>,
+    /// Le décor de la scène (celui de l'accueil), le titre qu'elle montre, l'habit de ses mots.
+    decor: Entity<Decor>,
     staged: Option<String>,
-    /// La carte du titre à la une (ses faits, son résumé), par identifiant Jellyfin.
-    card: Option<(String, CardModel)>,
+    dressing: scene::Dressing,
+    /// La carte du titre à la une (ses faits, son logo, son résumé), par identifiant Jellyfin ; `None` au
+    /// second : elle n'est pas venue, la scène se passe d'elle.
+    card: Option<(String, Option<CardModel>)>,
     /// Les cartes du kit des titres de la bibliothèque, par identifiant ; ceux déjà demandés.
     cards: std::collections::HashMap<String, Entity<tentacle_gpui_kit::cards::TitleCard>>,
     asked: std::collections::HashSet<String>,
+    /// Le défilement de chaque rangée, et leur place dans la page (loin de l'écran, elles ne se dessinent pas).
+    tracks: rows::Tracks,
+    far: far::FarRows,
+    /// « Combien de temps avez-vous ? ».
+    time: Entity<time::TimeBudget>,
     /// « Filtres » (plateformes) : un choix fait relire la page (REC-11).
     filters: Entity<filters::RecoFiltersMenu>,
     /// La page de la visite et celle qui attend (`visit.rs`) ; le démarrage à froid (`cold`) ; « Vos acteurs ».
@@ -77,16 +93,20 @@ pub struct RecoPage {
     cold: cold::Cold,
     actors: Option<(Entity<actors::ActorsPanel>, Subscription)>,
     scroll: ScrollHandle,
+    /// Ce qui défile, porté d'un bloc ; les rangées à part : la scène ou la glissière du temps qui s'animent ne
+    /// les refont pas.
+    pane: Pane,
+    shelf: AnyView,
     _session: Subscription,
     /// Les titres hors bibliothèque (état, survol) : chaque arrivée redessine la page.
     _titles: Subscription,
-    _stage: Subscription,
     _filters: Subscription,
 }
 
 impl RecoPage {
     pub fn new(cx: &mut Context<Self>) -> Self {
-        let stage = cx.new(HeroStage::new);
+        // Le décor passe sous la colonne, et reste sombre en clair.
+        page::claim_dark_scene(cx);
         let filters = cx.new(filters::RecoFiltersMenu::new);
         Self {
             _filters: cx.subscribe(&filters, |page: &mut Self, _, _: &filters::FiltersChanged, cx| {
@@ -99,16 +119,20 @@ impl RecoPage {
             actors: None,
             view: Resource::cached(cx, page_key(), FRESH, |page: &mut Self| &mut page.view, reco_view)
                 .remembering(page_key()),
-            picked: None,
+            picked: comeback::kept::<String>(scene::KEPT, cx),
             dismissed: Vec::new(),
-            // Le décor bat pendant un travelling ou un fondu : la page se redessine avec lui.
-            _stage: cx.observe(&stage, |_, _, cx| cx.notify()),
-            stage,
+            decor: cx.new(Decor::new),
             staged: None,
+            dressing: Default::default(),
             card: None,
             cards: Default::default(),
             asked: Default::default(),
+            tracks: Default::default(),
+            far: Default::default(),
+            time: cx.new(time::TimeBudget::new),
             scroll: page::scroll(cx),
+            pane: Pane::vertical("reco-scroll", &page::scroll(cx), Self::content, cx),
+            shelf: pane::part(&cx.entity(), Self::below, cx),
             _titles: crate::titles::store::observe(cx),
             _session: session::observe(cx, |page, cx| {
                 page.view.reload(cx, |page| &mut page.view, reco_view);
@@ -138,176 +162,75 @@ impl RecoPage {
         .detach();
     }
 
-    /// Le titre à la une passe au décor (fondu enchaîné) et sa carte se demande, une fois.
+    /// Le titre à la une : sa carte se demande, une fois.
     fn stage_item(&mut self, item: &RecoSpotlightItem, cx: &mut Context<Self>) {
-        if self.staged.as_deref() != Some(item.key.as_str()) {
-            self.staged = Some(item.key.clone());
-            let slide = StageSlide {
-                key: item.key.clone(),
-                image_url: item.backdrop_url.clone(),
-                halo_url: item.halo_url.clone(),
-            };
-            self.stage.update(cx, |stage, cx| stage.show(slide, cx));
+        if self.staged.as_ref() == Some(&item.key) {
+            return;
         }
+        self.staged = Some(item.key.clone());
         let Some(id) = item.jellyfin_item_id.clone() else {
             return;
         };
         if self.card.as_ref().is_some_and(|(known, _)| known == &id) {
             return;
         }
+        // Déjà lue (un retour, une vignette revue) : ses mots sont là avec l'image.
+        if let Some(card) = engine::recall::<CardModel>(&card_key(&id)) {
+            self.card = Some((id, Some(card)));
+            return;
+        }
         // La une sans ses faits : la page quittée tient jusqu'à eux (`INSTANTANE.md`).
         let first = self.card.is_none().then(tentacle_gpui_kit::activity::first_load);
-        let client = engine::client(cx);
+        let (client, key) = (engine::client(cx), item.key.clone());
         cx.spawn(async move |page, cx| {
             let _first = first;
-            if let Ok(card) = crate::ask::card_of(client, id.clone()).await {
-                let _ = page.update(cx, |page, cx| {
+            let card = crate::ask::card_of(client, id.clone()).await.ok();
+            let _ = page.update(cx, |page, cx| {
+                // Un autre titre choisi entre-temps : sa carte est en route, celle-ci ne parle plus.
+                if let Some(card) = &card {
+                    engine::keep(&card_key(&id), card.clone());
+                }
+                if page.staged.as_ref() == Some(&key) {
                     page.card = Some((id, card));
                     cx.notify();
-                });
-            }
+                }
+            });
         })
         .detach();
-    }
-
-    /// La une et « Ou bien » ; rien quand le moteur n'a rien de personnel à mettre en avant.
-    fn spotlight(
-        &mut self,
-        view: &RecoPageView,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Option<gpui::AnyElement> {
-        let served = view.spotlight.clone().or_else(|| maquette::spotlight(view))?;
-        let choices: Vec<_> = served
-            .choices
-            .into_iter()
-            .filter(|choice| !self.dismissed.contains(&choice.key))
-            .collect();
-        let item = self
-            .picked
-            .as_ref()
-            .and_then(|key| choices.iter().find(|choice| &choice.key == key))
-            .or_else(|| choices.first())?
-            .clone();
-        self.stage_item(&item, cx);
-        let frame = stage::frame_size(window);
-        let viewport_width = f32::from(tentacle_gpui_kit::page::width(window));
-        let page = cx.entity().downgrade();
-        let dismiss_key = item.key.clone();
-        let on_dismiss = move |cx: &mut gpui::App| {
-            let key = dismiss_key.clone();
-            let _ = page.update(cx, |page, cx| page.dismiss(key, cx));
-        };
-        let page = cx.entity().downgrade();
-        let on_pick = move |key: String, cx: &mut gpui::App| {
-            let _ = page.update(cx, |page, cx| {
-                page.picked = Some(key);
-                cx.notify();
-            });
-        };
-        let card = self
-            .card
-            .as_ref()
-            .filter(|(id, _)| item.jellyfin_item_id.as_deref() == Some(id.as_str()))
-            .map(|(_, card)| card);
-        let content = div()
-            .absolute()
-            .left_0()
-            .right_0()
-            .bottom(frame.height * 0.12)
-            .px(px(56.0))
-            .flex()
-            .items_end()
-            .justify_between()
-            .gap(px(32.0))
-            .child(spotlight::content(&item, card, viewport_width, on_dismiss))
-            .children(side::alternatives(&choices, &item.key, on_pick));
-        let section = stage::section(self.stage.read(cx), frame, vec![content.into_any_element()], window);
-        Some(div().pt(px(24.0)).child(section).into_any_element())
-    }
-
-    fn body(&mut self, view: &RecoPageView, window: &mut Window, cx: &mut Context<Self>) -> gpui::AnyElement {
-        if let Some(screen) = states::full_screen(view, window) {
-            return screen;
-        }
-        let page_width = f32::from(rail::page_width(window));
-        let size = CardSize::from_density(&view.card_density);
-        let width = sizes::fitted_width(
-            sizes::poster_widths(size),
-            sizes::POSTER_VW,
-            page_width,
-            f32::from(theme::ROW_GUTTER_DESKTOP),
-        );
-        let rows: Vec<_> = view
-            .rows
-            .iter()
-            .filter(|row| row.for_you && !row.items.is_empty())
-            .collect();
-        let head = self
-            .spotlight(view, window, cx)
-            .unwrap_or_else(|| states::compact_header().into_any_element());
-        let shelf = if view.generating && rows.is_empty() {
-            div()
-                .children((0..3).map(|index| {
-                    row_skeleton(
-                        &format!("reco-{index}"),
-                        CardShape::Poster,
-                        CardSize::Medium,
-                        page_width,
-                    )
-                }))
-                .into_any_element()
-        } else {
-            // Les titres de la bibliothèque deviennent les cartes du kit (`cards.rs`).
-            self.want_cards(&rows, cx);
-            // L'accroche « Affiner » après la rangée que le moteur désigne (`teaserAfter`).
-            let teaser_after = view.teaser_after.map(|index| index as usize);
-            let mut shelf = div();
-            let page = cx.entity().downgrade();
-            let dismiss: absent::Dismiss = std::rc::Rc::new(move |key, cx| {
-                let _ = page.update(cx, |page, cx| page.dismiss(key, cx));
-            });
-            for (index, row) in rows.into_iter().enumerate() {
-                let known = (&self.cards, self.dismissed.as_slice(), &dismiss);
-                shelf = shelf.child(rows::reco_row_with(row, width, known, window, cx));
-                if teaser_after == Some(index) {
-                    shelf = shelf.child(teaser::refine_teaser());
-                }
-            }
-            shelf.into_any_element()
-        };
-        div()
-            .min_h(window.viewport_size().height)
-            .pb(px(80.0))
-            .child(head)
-            .child(self.filters.clone())
-            .children(states::status_banner(view, cx))
-            .child(shelf)
-            .children(self.actors_panel(view, window, cx))
-            .into_any_element()
     }
 }
 
 impl Render for RecoPage {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let body = match self.view.state() {
-            // La toute première visite : la forme de la page (`RecoPageSkeleton`).
-            Loadable::Loading => states::page_skeleton(window),
-            Loadable::Failed(refused) => div()
-                .min_h(tentacle_gpui_kit::page::height(window) * 0.6)
-                .child(components::error_state(i18n::tr("common:contentErrorTitle"), refused))
-                .into_any_element(),
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let pill = self.floating_pill(cx);
+        div().relative().size_full().child(self.pane.element()).children(pill)
+    }
+}
+
+impl RecoPage {
+    /// Ce qui défile, porté d'un bloc (`carry::pane`).
+    fn content(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        match self.view.state() {
+            // La toute première visite : la forme de la page.
+            Loadable::Loading => states::page_skeleton(window, cx),
+            Loadable::Failed(refused) => {
+                body::no_scene(cx);
+                let problem = components::error_state(i18n::tr("common:contentErrorTitle"), refused);
+                body::framed(None)
+                    .child(
+                        div()
+                            .min_h(page::height(window) * 0.6)
+                            .pl(page::PAD_LEFT)
+                            .pr(page::PAD_RIGHT)
+                            .child(problem),
+                    )
+                    .into_any_element()
+            }
             Loadable::Ready(served) => {
                 let view = self.visit.show(&served.clone());
                 self.follow_cold(&view, cx);
                 cold::held(self, &view, window, cx).unwrap_or_else(|| self.body(&view, window, cx))
             }
-        };
-        let content = div()
-            .pt(theme::TOPNAV_HEIGHT)
-            .child(section_switch(RecoSection::ForYou))
-            .child(body);
-        let pill = self.floating_pill(cx);
-        page_frame("reco-scroll", &self.scroll, content.into_any_element()).children(pill)
+        }
     }
 }

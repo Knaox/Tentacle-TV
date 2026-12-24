@@ -1,5 +1,5 @@
-//! Le titre en cours dans le dock — `shell/NowPlayingInfo.tsx` : la pochette (52 px), le titre (vers
-//! son album), artistes · album (ou l'échec, ou « Lecture dans un instant… »), et son cœur.
+//! Le titre en cours dans la barre de lecture : la pochette (56 px, vers l'écoute), le titre (vers son album),
+//! ses artistes (ou l'échec, ou « Lecture dans un instant… »), et ses gestes.
 
 use gpui::{SharedString, div, prelude::*, px};
 use tentacle_gpui_kit::icons::Icon;
@@ -15,7 +15,7 @@ pub fn now_playing(
     fit: super::dock_fit::DockFit,
     cx: &mut gpui::App,
 ) -> gpui::AnyElement {
-    let p = oc::night().base;
+    let p = oc::palette().base;
     let Some(track) = snapshot.current.clone() else {
         return div()
             .px_2()
@@ -26,17 +26,8 @@ pub fn now_playing(
             .into_any_element();
     };
     let album = track.album.as_ref().and_then(|album| album.jellyfin_id.clone());
-    let mut line = track.artist_line();
-    if let Some(album) = &track.album {
-        line.push_str(" · ");
-        line.push_str(&album.title);
-    }
-    let subtitle = match snapshot.error.as_deref() {
-        Some("noSource") => t!("music:player.noSource"),
-        Some(_) => t!("music:player.engineError"),
-        None if snapshot.notice.as_deref() == Some("retrySoon") => t!("music:player.retrySoon"),
-        None => line,
-    };
+    let line = track.artist_line();
+    let subtitle = trouble(snapshot).unwrap_or(line);
     div()
         .flex()
         .min_w_0()
@@ -49,13 +40,14 @@ pub fn now_playing(
                 .group("octave-dock-art-open")
                 .relative()
                 .flex_none()
-                .rounded(oc::RADIUS_ART_SM)
+                .rounded(oc::RADIUS_ART)
                 .shadow(oc::shadow_art())
                 .cursor_pointer()
                 .tooltip(tentacle_gpui_kit::components::tip(t!("music:player.open")))
                 .child(
-                    Artwork::new("octave-dock-art", track.artwork_url.as_deref(), px(52.0))
+                    Artwork::new("octave-dock-art", track.artwork_url.as_deref(), px(56.0))
                         .label(track.title.clone())
+                        .radius(oc::RADIUS_ART)
                         .thumb()
                         .eager()
                         .render(cx),
@@ -67,7 +59,7 @@ pub fn now_playing(
                         .flex()
                         .items_center()
                         .justify_center()
-                        .rounded(oc::RADIUS_ART_SM)
+                        .rounded(oc::RADIUS_ART)
                         .bg(tentacle_gpui_kit::theme::hex_alpha(0x000000, 0.45))
                         .opacity(0.0)
                         .group_hover("octave-dock-art-open", |style| style.opacity(1.0))
@@ -77,52 +69,48 @@ pub fn now_playing(
                             tentacle_gpui_kit::theme::hex(0xFFFFFF),
                         )),
                 )
-                .on_click(|_, _, cx| {
-                    if let Some(player) = crate::player::runtime::existing(cx) {
-                        player.update(cx, |player, cx| {
-                            player.sheet_open = true;
-                            cx.notify();
-                        });
-                    }
-                }),
+                .on_click(|_, _, cx| route::navigate(paths::LISTENING, cx)),
         )
-        .when(fit.now_text, |row| {
-            row.child(
-                div()
-                    .min_w_0()
-                    .child(
-                        div()
-                            .id("octave-dock-title")
-                            .truncate()
-                            .text_sm()
-                            .font_weight(tentacle_gpui_kit::theme::WEIGHT_SEMIBOLD)
-                            .text_color(p.text_primary)
-                            .when_some(album, |title, album| {
-                                title
-                                    .cursor_pointer()
-                                    .hover(|style| style.underline())
-                                    .on_click(move |_, _, cx| route::navigate(paths::album(&album), cx))
-                            })
-                            .child(SharedString::from(track.title.clone())),
-                    )
-                    .child(
-                        div()
-                            .truncate()
-                            .text_size(px(13.0))
-                            .text_color(if snapshot.error.is_some() {
-                                p.status_error_fg
-                            } else {
-                                p.text_tertiary
-                            })
-                            .child(subtitle),
-                    ),
-            )
-        })
+        .child(
+            div()
+                .min_w_0()
+                .child(
+                    div()
+                        .id("octave-dock-title")
+                        .truncate()
+                        .text_size(px(15.0))
+                        .line_height(px(20.0))
+                        .font_weight(tentacle_gpui_kit::theme::WEIGHT_650)
+                        .text_color(p.text_primary)
+                        .when_some(album, |title, album| {
+                            title
+                                .cursor_pointer()
+                                .hover(|style| style.underline())
+                                .on_click(move |_, _, cx| route::navigate(paths::album(&album), cx))
+                        })
+                        .child(SharedString::from(track.title.clone())),
+                )
+                .child(
+                    div()
+                        .truncate()
+                        .text_size(px(13.0))
+                        .text_color(if snapshot.error.is_some() {
+                            p.status_error_fg
+                        } else {
+                            p.text_tertiary
+                        })
+                        .child(subtitle),
+                ),
+        )
         .when(fit.now_actions, |row| {
             let menu = SharedString::from("octave-dock-now");
             row.child(heart(&track, cx))
                 // Le titre EN COURS s'ajoute à une playlist sans quitter le lecteur (`QuickAddButton`).
-                .children(crate::components::quick_add::quick_add(&menu, &track, cx))
+                .children(
+                    fit.quick_add
+                        .then(|| crate::components::quick_add::quick_add(&menu, &track, cx))
+                        .flatten(),
+                )
                 .child(crate::components::track_menu::track_menu(
                     &menu, &track, true, 1.0, None, cx,
                 ))
@@ -132,8 +120,8 @@ pub fn now_playing(
 
 /// Le cœur du titre en cours (`HeartButton` dans le dock, `octave-dock-chip` : 36 px ; sur la feuille « En
 /// cours », 44 px) — aux jetons du LIEU.
-pub(super) fn heart(track: &crate::data::models::Track, cx: &gpui::App) -> gpui::Stateful<gpui::Div> {
-    let night = oc::here();
+pub fn heart(track: &crate::data::models::Track, cx: &gpui::App) -> gpui::Stateful<gpui::Div> {
+    let night = oc::palette();
     let liked = crate::data::likes::liked(track, cx);
     let tip = t!(if liked {
         "music:track.unlike"
@@ -166,4 +154,14 @@ pub(super) fn heart(track: &crate::data::models::Track, cx: &gpui::App) -> gpui:
             }
         })
         .on_click(move |_, _, cx| crate::data::likes::toggle(&target, cx))
+}
+
+/// Ce qui empêche le titre de jouer, ou le fait attendre.
+pub fn trouble(snapshot: &crate::player::state::Snapshot) -> Option<String> {
+    match snapshot.error.as_deref() {
+        Some("noSource") => Some(t!("music:player.noSource")),
+        Some(_) => Some(t!("music:player.engineError")),
+        None if snapshot.notice.as_deref() == Some("retrySoon") => Some(t!("music:player.retrySoon")),
+        None => None,
+    }
 }

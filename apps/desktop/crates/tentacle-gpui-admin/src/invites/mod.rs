@@ -1,5 +1,5 @@
-//! Admin › Invitations (`AdminInvites.tsx`) : les filtres à compteurs (toutes, actives, expirées,
-//! épuisées), les cartes en grille, la suppression confirmée. La page vient du moteur
+//! Admin › Invitations : les filtres à compteurs (toutes, actives, expirées, épuisées), une invitation en
+//! grand et les autres à côté, la suppression confirmée. La page vient du moteur
 //! (`admin.invitesPage` : statuts, jauges, dates en mots) ; la suppression passe par `admin.call`.
 mod card;
 mod dialog;
@@ -7,17 +7,19 @@ mod dialog;
 use std::time::Duration;
 
 use gpui::{
-    AnyView, App, AppContext, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, Render,
-    StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder, px,
+    AnyElement, AnyView, App, AppContext, Context, Div, ElementId, IntoElement, ParentElement, Render, Styled, Window,
+    div, prelude::FluentBuilder, px,
 };
 use tentacle_client::{
     AdminAnswer, AdminCallMethod, AdminIntent, AdminInviteRow, AdminInviteStatus, AdminInvitesPage, Client, Refused,
 };
-use tentacle_gpui_kit::components::{Button, ButtonVariant, modal, panel, skeleton};
-use tentacle_gpui_kit::engine::{Loadable, Resource};
-use tentacle_gpui_kit::{Icon, bench, engine, i18n, t, theme};
+use tentacle_gpui_kit::components::{Button, ButtonVariant, Chip, modal, skeleton};
+use tentacle_gpui_kit::engine::{Loadable, QueryKey, Resource};
+use tentacle_gpui_kit::{Icon, bench, engine, i18n, t};
 
 use crate::kit::{self, Header, Tone};
+use crate::pan;
+use crate::screen::{narrow, room};
 
 const FILTERS: [&str; 4] = ["all", "active", "expired", "exhausted"];
 
@@ -26,6 +28,8 @@ pub struct InvitesPage {
     filter: &'static str,
     pub(crate) copied: Option<String>,
     pub(crate) highlight: Option<String>,
+    /// L'invitation montrée en grand ; `None` : la première active.
+    pub(crate) chosen: Option<String>,
 }
 
 pub fn page(_: &mut Window, cx: &mut App) -> AnyView {
@@ -64,10 +68,16 @@ fn delete_message(row: &AdminInviteRow) -> String {
 impl InvitesPage {
     fn new(cx: &mut Context<Self>) -> Self {
         Self {
-            page: Resource::load(cx, |page| &mut page.page, load),
+            page: Resource::remembered(
+                cx,
+                QueryKey::new("admin.invites", &tentacle_gpui_kit::i18n::current_lang().code()),
+                |page| &mut page.page,
+                load,
+            ),
             filter: "all",
             copied: None,
             highlight: None,
+            chosen: None,
         }
     }
 
@@ -94,6 +104,7 @@ impl InvitesPage {
     /// Une invitation vient d'être créée : la page se relit, sa carte s'allume 2,6 s.
     pub(crate) fn created(&mut self, id: String, cx: &mut Context<Self>) {
         self.filter = "all";
+        self.chosen = Some(id.clone());
         self.highlight = Some(id.clone());
         self.reload(cx);
         cx.spawn(async move |page, cx| {
@@ -150,90 +161,113 @@ impl InvitesPage {
     }
 }
 
+impl InvitesPage {
+    fn filters(&self, page: &AdminInvitesPage, cx: &mut Context<Self>) -> Div {
+        div().flex().flex_wrap().gap(px(8.0)).children(FILTERS.map(|key| {
+            let count = page
+                .counts
+                .iter()
+                .find(|(known, _)| known == key)
+                .map_or(0, |(_, count)| *count);
+            Chip::new(
+                ElementId::Name(format!("invites-filter-{key}").into()),
+                t!(&format!("adminInvites:filter_{key}")),
+            )
+            .count(count as usize)
+            .on(key == self.filter)
+            .on_click(cx.listener(move |page, _, _, cx| {
+                page.filter = key;
+                page.chosen = None;
+                cx.notify();
+            }))
+        }))
+    }
+
+    /// L'invitation en grand et, à côté, les autres.
+    fn split(&self, rows: &[&AdminInviteRow], window: &Window, cx: &mut Context<Self>) -> Div {
+        let chosen = self
+            .chosen
+            .as_deref()
+            .and_then(|id| rows.iter().position(|row| row.card.id == id))
+            .or_else(|| rows.iter().position(|row| row.card.status == AdminInviteStatus::Active))
+            .unwrap_or(0);
+        let others: Vec<AnyElement> = rows
+            .iter()
+            .enumerate()
+            .filter(|(index, _)| *index != chosen)
+            .map(|(_, row)| card::line(row, cx).into_any_element())
+            .collect();
+        let (room, narrow) = (room(window), narrow(window));
+        // `.two` : 1,6 pour l'invitation, 1 pour les autres.
+        let large = if narrow {
+            room
+        } else {
+            (room - pan::BETWEEN) * (1.6 / 2.6)
+        };
+        let aside = (!others.is_empty()).then(|| {
+            pan::pan()
+                .py(px(8.0))
+                .min_w_0()
+                .when(!narrow, |aside| aside.flex_1())
+                .when(narrow, |aside| aside.w(room))
+                .child(pan::lines(others))
+        });
+        div()
+            .flex()
+            .items_start()
+            .gap(pan::BETWEEN)
+            .when(narrow, |split| split.flex_col())
+            .child(card::hero(rows[chosen], large, self, cx).flex_none())
+            .children(aside)
+    }
+}
+
 impl Render for InvitesPage {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let p = theme::palette();
-        let mut header = Header::new(t!("adminInvites:title"))
-            .nav(crate::kit::users_tabs(true))
-            .description(t!("adminInvites:description"));
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let mut header = Header::new(t!("adminInvites:title")).description(t!("adminInvites:description"));
         let state = self.page.state().clone();
         let body = match &state {
-            Loadable::Loading => (0..3usize).fold(div().grid().grid_cols(3).gap(px(12.0)), |grid, index| {
-                grid.child(skeleton(("invite-wait", index), px(320.0), px(188.0), theme::RADIUS_XL))
-            }),
+            Loadable::Loading => pan::columns(2).children((0..2usize).map(|index| {
+                skeleton(
+                    ("invite-wait", index),
+                    room(window) / 2.0 - pan::BETWEEN,
+                    px(260.0),
+                    px(18.0),
+                )
+            })),
             Loadable::Failed(_) => kit::notice(Tone::Error, None, t!("adminInvites:loadError")),
-            // REC-23 : l'enveloppe dans son rond de marque (`MailPlus`), le bouton dessous.
-            Loadable::Ready(page) if page.rows.is_empty() => crate::empty::empty_with_icon(
+            // REC-23 : l'enveloppe dans son rond de marque, le bouton dessous.
+            Loadable::Ready(page) if page.rows.is_empty() => pan::pan().child(crate::empty::empty_with_icon(
                 Icon::EnvelopeSimple,
                 t!("adminInvites:emptyTitle"),
                 t!("adminInvites:emptyDescription"),
                 Some(self.new_button(cx).into_any_element()),
-            ),
+            )),
             Loadable::Ready(page) => {
-                let mut filters = div().flex().flex_wrap().gap(px(8.0));
-                for key in FILTERS {
-                    let on = key == self.filter;
-                    let count = page
-                        .counts
-                        .iter()
-                        .find(|(known, _)| known == key)
-                        .map_or(0, |(_, count)| *count);
-                    filters = filters.child(
-                        div()
-                            .id(gpui::ElementId::Name(format!("invites-filter-{key}").into()))
-                            .h(px(36.0))
-                            .px(px(14.0))
-                            .flex()
-                            .items_center()
-                            .gap(px(6.0))
-                            .rounded(theme::RADIUS_PILL)
-                            .text_size(px(13.0))
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .cursor_pointer()
-                            .when(on, |chip| chip.bg(p.surface_4).text_color(p.text_primary))
-                            .when(!on, |chip| {
-                                chip.bg(p.fill_subtle)
-                                    .text_color(p.text_secondary)
-                                    .hover(|style| style.bg(theme::palette().fill_soft))
-                            })
-                            .child(t!(&format!("adminInvites:filter_{key}")))
-                            .child(div().text_color(p.text_tertiary).child(count.to_string()))
-                            .on_click(cx.listener(move |page, _, _, cx| {
-                                page.filter = key;
-                                cx.notify();
-                            })),
-                    );
-                }
                 let visible: Vec<&AdminInviteRow> = page
                     .rows
                     .iter()
                     .filter(|row| self.filter == "all" || card::status_key(row.card.status) == self.filter)
                     .collect();
                 let list = if visible.is_empty() {
-                    panel()
-                        .mt(px(16.0))
-                        .p(px(32.0))
+                    pan::pan()
+                        .py(px(32.0))
                         .flex()
                         .justify_center()
-                        .text_size(px(14.0))
-                        .text_color(p.text_tertiary)
-                        .child(t!(&format!("adminInvites:emptyFilter_{}", self.filter)))
+                        .child(pan::hint(t!(&format!("adminInvites:emptyFilter_{}", self.filter))))
                 } else {
-                    visible
-                        .into_iter()
-                        .fold(div().mt(px(16.0)).grid().grid_cols(3).gap(px(12.0)), |grid, row| {
-                            grid.child(card::card(row, self, cx))
-                        })
+                    self.split(&visible, window, cx)
                 };
-                div().child(filters).child(list)
+                div().child(self.filters(page, cx)).child(list.mt(px(16.0)))
             }
         };
         if matches!(&state, Loadable::Ready(page) if !page.rows.is_empty()) {
             header = header.action(self.new_button(cx));
         }
         div()
+            .relative()
             .children(bench::probe("admin.invites"))
-            .child(header.render())
+            .child(header.render(window))
             .child(body)
     }
 }

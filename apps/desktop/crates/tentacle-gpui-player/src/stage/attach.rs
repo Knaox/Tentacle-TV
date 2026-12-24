@@ -13,6 +13,19 @@ use crate::session::{Overlay, WatchSession};
 use crate::video::Player;
 
 impl PlayerStage {
+    pub fn is_open(&self) -> bool {
+        self.playing.is_some()
+    }
+
+    /// Le lecteur et la séance en cours (l'habillage, Watch Together, le panneau de débogage).
+    pub fn player(&self) -> Option<&Entity<Player>> {
+        self.playing.as_ref().map(|playing| &playing.player)
+    }
+
+    pub fn session(&self) -> Option<&Entity<WatchSession>> {
+        self.playing.as_ref().map(|playing| &playing.session)
+    }
+
     /// La séance, la coquille de lecture et leurs écoutes, sur ce lecteur : à l'ouverture, ou
     /// quand l'épisode suivant s'enchaîne DANS la fenêtre PiP (le même lecteur, la couche prêtée).
     pub(super) fn attach(

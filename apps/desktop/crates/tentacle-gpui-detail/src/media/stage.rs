@@ -6,7 +6,7 @@ use tentacle_client::{FicheView, ProblemActionKey, ProblemAvailability, Refused,
 use tentacle_gpui_kit::components::page_problem;
 use tentacle_gpui_kit::paint::scene_veil::{self, TextHeight};
 use tentacle_gpui_kit::theme::{self, Scope, scoped};
-use tentacle_gpui_kit::{bench, route};
+use tentacle_gpui_kit::{arrival, bench, route};
 
 use super::arrival::Cascade;
 use super::geometry::{Geometry, PAD_LEFT, PAD_RIGHT, POSTER_ZOOM};
@@ -21,6 +21,17 @@ const POSTER_FOCUS: (f32, f32) = (0.5, 0.2);
 /// L'attente : la page, vide, à la hauteur de la scène.
 pub fn placeholder(geometry: &Geometry) -> Div {
     div().w_full().h(px(geometry.scene_height))
+}
+
+/// Le sol de la scène, là où son image n'est pas (ou pas encore). En sombre, c'est déjà la couleur de la page.
+pub fn ground(geometry: &Geometry) -> Div {
+    div()
+        .absolute()
+        .top_0()
+        .left(px(-geometry.bleed))
+        .right(px(-geometry.bleed_right))
+        .h_full()
+        .bg(theme::palette().surface_0)
 }
 
 /// L'échec : la requête du titre n'a rien rendu — le DIRE par la règle commune (`PageProblem`) : un
@@ -48,9 +59,14 @@ pub fn failed(geometry: &Geometry, refused: &Refused, window: &mut Window, cx: &
     div().relative().w_full().min_h(px(geometry.scene_height)).child(body)
 }
 
-/// L'image de la scène, et ses voiles à part : ce qui vole jusqu'à elle passe entre les deux. Rien quand le
+/// L'image de la scène, et ses voiles. Rien quand le
 /// titre n'a ni décor ni affiche (les lumières du fond la remplacent).
-fn picture(view: &FicheView, stage_art: &StageArt, geometry: &Geometry, text: &TextHeight) -> Option<(Div, Div)> {
+fn picture(
+    view: &FicheView,
+    (stage_art, geometry): (&StageArt, &Geometry),
+    text: &TextHeight,
+    carried: bool,
+) -> Option<(Div, Div)> {
     let layer = || {
         div()
             .absolute()
@@ -64,7 +80,11 @@ fn picture(view: &FicheView, stage_art: &StageArt, geometry: &Geometry, text: &T
         let fit = Fit::Cover { focus_x, focus_y };
         let wide = || layer().left(px(-geometry.bleed));
         return Some((
-            wide().child(art::painted(image.clone(), url, fit, Corners::default())),
+            wide()
+                .child(art::told(image.clone(), BACKDROP_FOCUS, 1.0))
+                .when(!carried, |place| {
+                    place.child(art::painted(image.clone(), url, fit, Corners::default()))
+                }),
             wide().child(scene_veil::scene(text.clone())),
         ));
     }
@@ -72,36 +92,38 @@ fn picture(view: &FicheView, stage_art: &StageArt, geometry: &Geometry, text: &T
     let (focus_x, focus_y) = POSTER_FOCUS;
     let fit = Fit::Cover { focus_x, focus_y };
     let (width, over) = (geometry.poster_width(), (POSTER_ZOOM - 1.0) / 2.0);
-    let image = layer().w(px(width)).child(
-        // L'affiche déborde de sa boîte d'un huitième de chaque côté : ses marges n'y sont plus.
-        div()
-            .absolute()
-            .left(px(-width * over))
-            .right(px(-width * over))
-            .top(px(-geometry.scene_height * over))
-            .bottom(px(-geometry.scene_height * over))
-            .child(art::painted(image.clone(), url, fit, Corners::default())),
-    );
+    let told = art::told(image.clone(), POSTER_FOCUS, POSTER_ZOOM);
+    let image = layer().w(px(width)).child(told).when(!carried, |place| {
+        place.child(
+            // L'affiche déborde de sa boîte d'un huitième de chaque côté : ses marges n'y sont plus.
+            div()
+                .absolute()
+                .left(px(-width * over))
+                .right(px(-width * over))
+                .top(px(-geometry.scene_height * over))
+                .bottom(px(-geometry.scene_height * over))
+                .child(art::painted(image.clone(), url, fit, Corners::default())),
+        )
+    });
     Some((image, layer().w(px(width)).child(scene_veil::poster(text.clone()))))
 }
 
-/// La scène, puis les sections. `flying` : le visuel de la carte cliquée, qui grandit jusqu'à l'image,
-/// SOUS le texte.
+/// La scène, puis les sections.
 pub fn scene(
     page: &MediaPage,
     view: &FicheView,
     (stage_art, geometry): (&StageArt, &Geometry),
-    (cascade, flying): (Cascade, Option<AnyElement>),
+    cascade: Cascade,
     window: &mut Window,
     cx: &mut Context<MediaPage>,
 ) -> Div {
     let arts = (stage_art, geometry);
     // Sombre dans les deux schémas dès qu'une image l'habite : en clair, elle garde sa vivacité, et la scène
     // s'arrête net sur la page. Sans image, la scène est la page elle-même.
-    let stage = if stage_art.any() {
-        scoped(Scope::Dark, || stage(page, view, arts, (cascade, flying), window, cx)).into_any_element()
+    let stage = if stage_art.any() || stage_art.coming() {
+        scoped(Scope::Dark, || stage(page, view, arts, cascade, window, cx)).into_any_element()
     } else {
-        stage(page, view, arts, (cascade, flying), window, cx).into_any_element()
+        stage(page, view, arts, cascade, window, cx).into_any_element()
     };
     div()
         .relative()
@@ -117,11 +139,15 @@ fn stage(
     page: &MediaPage,
     view: &FicheView,
     (stage_art, geometry): (&StageArt, &Geometry),
-    (cascade, flying): (Cascade, Option<AnyElement>),
+    cascade: Cascade,
     window: &mut Window,
     cx: &mut Context<MediaPage>,
 ) -> Div {
-    let mut lines = Lines { cascade, next: 0 };
+    let mut lines = Lines {
+        cascade,
+        next: 0,
+        known: page.known.shown(),
+    };
     let wide = stage_art.backdrop.image().is_some();
     let room = geometry.content().min(if wide { 1000.0 } else { 900.0 });
     let column = div()
@@ -131,7 +157,12 @@ fn stage(
         .flex_col()
         .items_start()
         .children(title::kicker(view, page.rows.collection.count(), &mut lines))
-        .child(title::title(view, (&stage_art.logo, room), window, &mut lines))
+        .child(super::known::joining(&page.known, {
+            // Le logo déjà montré avec le titre de la carte : la même image, à une autre taille.
+            let shown = page.card_logo().filter(|_| page.known.shown());
+            let logo = shown.or(title::own_logo(view));
+            lines.title(title::title(&view.name, logo, room, window))
+        }))
         .child(
             // Ce qui se LIT, sous le titre : le voile du bas monte jusque-là.
             div()
@@ -147,19 +178,25 @@ fn stage(
                 .children(overview::overview(page, view, geometry, &mut lines, cx))
                 .children(actions::actions(page, view, &mut lines, cx))
                 .children(super::versions::picker(page, view, cx))
-                .children(super::trailer_hint::line(page, view, cx)),
+                // Sue une seconde après le reste, elle tient dans la marge du bas : le titre ne remonte pas.
+                .children(super::trailer_hint::line(page, view, cx).map(|hint| {
+                    let line = div().absolute().top_0().left_0().right_0().child(hint);
+                    div().relative().w_full().h(px(0.0)).child(line)
+                })),
         );
-    let (image, veils) = picture(view, stage_art, geometry, &page.text_height).unzip();
-    // Sous une affiche, qui ne couvre que la droite. En sombre, c'est déjà la couleur de la page.
-    let ground = image.is_some().then(|| {
-        div()
-            .absolute()
-            .top_0()
-            .left(px(-geometry.bleed))
-            .right(px(-geometry.bleed_right))
-            .h_full()
-            .bg(theme::palette().surface_0)
-    });
+    // Le voyage qui l'amène peint l'image lui-même, coins ronds compris, jusqu'à ce que la page soit posée.
+    let carried = arrival::sailing() && !page.gate.revealed(cx);
+    let (image, veils) = picture(view, (stage_art, geometry), &page.text_height, carried).unzip();
+    if carried {
+        page.image.posed();
+    }
+    let (opacity, fading) = page.image.opacity(image.is_some() || !stage_art.coming());
+    if fading {
+        window.request_animation_frame();
+    }
+    let image = image.map(|image| image.opacity(opacity));
+    // Sous une affiche, qui ne couvre que la droite, et sous l'image qui se fond.
+    let ground = ((image.is_some() || stage_art.coming()) && !carried).then(|| ground(geometry));
     div()
         .relative()
         .w_full()
@@ -174,23 +211,6 @@ fn stage(
         .pr(px(PAD_RIGHT))
         .children(ground)
         .children(image)
-        // Partie d'une carte plus basse que la scène, elle n'en dépasse pas : rien ne la voilerait dessous.
-        .children(flying.map(|picture| {
-            div()
-                .absolute()
-                .inset_0()
-                .left(px(-geometry.bleed))
-                .right(px(-geometry.bleed_right))
-                .overflow_hidden()
-                .child(
-                    div()
-                        .absolute()
-                        .left(px(geometry.bleed))
-                        .top_0()
-                        .size_full()
-                        .child(picture),
-                )
-        }))
         .children(veils)
         .child(column)
 }
@@ -199,9 +219,20 @@ fn stage(
 pub struct Lines {
     cascade: Cascade,
     next: usize,
+    /// Le titre est déjà à l'écran (`known.rs`).
+    known: bool,
 }
 
 impl Lines {
+    /// Le titre : il entre comme les autres lignes, sauf si on le voyait déjà.
+    pub fn title(&mut self, element: impl IntoElement + 'static) -> AnyElement {
+        if !self.known {
+            return self.rise("detail-name", element);
+        }
+        self.next += 1;
+        element.into_any_element()
+    }
+
     /// `fadeUp` : la ligne suivante de la cascade.
     pub fn rise(&mut self, id: &'static str, element: impl IntoElement + 'static) -> AnyElement {
         let index = self.next;

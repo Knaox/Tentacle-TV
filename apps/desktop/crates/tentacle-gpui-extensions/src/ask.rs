@@ -3,9 +3,9 @@
 use std::collections::BTreeMap;
 
 use tentacle_client::{
-    Client, ExtensionsAnswer, ExtensionsIntent, MarkKind, MarkOutcome, MoreKind, NavEntry, Refused, TitleTarget,
-    ViewActionResult, ViewClientContext, ViewDo, ViewDocument, ViewMore, ViewMorePage, ViewPage, ViewValue,
-    ViewsAnswer, ViewsIntent, WatchedView,
+    Client, ExtensionsAnswer, ExtensionsIntent, MarkKind, MarkOutcome, MoreKind, NavBadge, NavEntry, Refused,
+    SlotEntry, TitleTarget, ViewActionResult, ViewClientContext, ViewDo, ViewDocument, ViewMore, ViewMorePage,
+    ViewPage, ViewValue, ViewsAnswer, ViewsIntent, WatchedView,
 };
 use tentacle_gpui_kit::i18n;
 
@@ -56,6 +56,24 @@ pub async fn pages(client: Client) -> Result<Vec<ViewPage>, Refused> {
     };
     match views(&client, intent).await? {
         ViewsAnswer::ViewPages(pages) => Ok(pages),
+        _ => Err(Refused::internal()),
+    }
+}
+
+/// Les emplacements que les extensions de ce compte déclarent hors de leurs pages.
+pub async fn slots(client: &Client) -> Result<Vec<SlotEntry>, Refused> {
+    let lang = i18n::current_lang().code().to_owned();
+    match views(client, ViewsIntent::ViewSlots { lang }).await? {
+        ViewsAnswer::ViewSlots(slots) => Ok(slots),
+        _ => Err(Refused::internal()),
+    }
+}
+
+/// Les compteurs des lignes de navigation, du moment.
+pub async fn badges(client: &Client) -> Result<Vec<NavBadge>, Refused> {
+    let lang = i18n::current_lang().code().to_owned();
+    match views(client, ViewsIntent::ViewBadges { lang }).await? {
+        ViewsAnswer::ViewBadges(badges) => Ok(badges),
         _ => Err(Refused::internal()),
     }
 }

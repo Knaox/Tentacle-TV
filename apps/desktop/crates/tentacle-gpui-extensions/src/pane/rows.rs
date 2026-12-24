@@ -10,13 +10,15 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use gpui::{AnyElement, IntoElement, Styled, Window, canvas};
+use gpui::{AnyElement, Bounds, IntoElement, Styled, Window, canvas, point};
+use tentacle_gpui_kit::carry::bound;
 
 /// Sous ce nombre de lignes, tout se dessine (une courte liste ne coûte rien).
 pub const MIN_ROWS: usize = 24;
 
-/// La marge, en hauteurs de fenêtre, au-dessus et au-dessous de l'écran où les lignes restent dessinées.
-const MARGIN_SCREENS: f32 = 1.0;
+/// La marge, en hauteurs de fenêtre, au-dessus et au-dessous de l'écran où les lignes restent dessinées : au-delà des
+/// 400 points où les images se demandent, en deçà d'un écran (une page pleine y garderait sept rangées sur dix).
+const MARGIN_SCREENS: f32 = 0.6;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Placed {
@@ -45,12 +47,21 @@ impl RowPlaces {
         .then_some(placed.height)
     }
 
-    /// La sonde à poser dans la ligne (ou sa cale), positionnée en absolu sur toute sa boîte.
-    pub fn probe(&self, key: String, window: &Window) -> AnyElement {
+    /// La sonde à poser dans la ligne (ou sa cale : `far`), positionnée en absolu sur toute sa boîte. Une page qui
+    /// défile se rejoue sans se refaire (`kit/carry.rs`) : elle se refait quand une ligne change de côté, et une fois
+    /// de plus si la ligne s'est dessinée d'après une place d'avant.
+    pub fn probe(&self, key: String, far: bool, window: &Window) -> AnyElement {
         let places = self.0.clone();
         let window_width = f32::from(tentacle_gpui_kit::page::width(window));
         canvas(
-            move |bounds, _, _| {
+            move |bounds, window, _| {
+                let view = window.viewport_size().height;
+                let margin = view * MARGIN_SCREENS;
+                let near = Bounds::from_corners(point(bounds.left(), -margin), point(bounds.right(), view + margin));
+                bound(bounds, near, window);
+                if far != is_far(f32::from(bounds.top()), f32::from(bounds.size.height), f32::from(view)) {
+                    window.request_animation_frame();
+                }
                 let placed = Placed {
                     top: f32::from(bounds.origin.y),
                     height: f32::from(bounds.size.height),
@@ -74,11 +85,11 @@ mod tests {
 
     #[test]
     fn une_ligne_loin_de_l_ecran_devient_une_cale() {
-        // Fenêtre de 900 : la marge est d'un écran au-dessus (-900) et au-dessous (1 800).
+        // Fenêtre de 900 : la marge est de 540 points au-dessus (-540) et au-dessous (1 440).
         assert!(!is_far(100.0, 110.0, 900.0), "à l'écran");
-        assert!(!is_far(-850.0, 110.0, 900.0), "dans la marge du haut");
-        assert!(!is_far(1_790.0, 110.0, 900.0), "dans la marge du bas");
-        assert!(is_far(-1_200.0, 110.0, 900.0), "loin au-dessus");
-        assert!(is_far(1_900.0, 110.0, 900.0), "loin au-dessous");
+        assert!(!is_far(-600.0, 110.0, 900.0), "dans la marge du haut");
+        assert!(!is_far(1_430.0, 110.0, 900.0), "dans la marge du bas");
+        assert!(is_far(-700.0, 110.0, 900.0), "loin au-dessus");
+        assert!(is_far(1_450.0, 110.0, 900.0), "loin au-dessous");
     }
 }

@@ -1,17 +1,24 @@
-//! LA PALETTE de recherche (clic du champ de la barre, ⌘K) — `omnibox/Omnibox.tsx` : une feuille
-//! posée 10 points sous le bandeau, 760 de large, sur un voile ; un champ (et la complétion en
-//! ligne du meilleur résultat), puis ce que le moteur propose (`searchPalette` : meilleur
-//! résultat, titres, personnes, épisodes, genres et studios, « tous les résultats » ; saisie vide :
-//! recherches récentes, reprises, genres), enfin le pied des raccourcis.
+//! LA PALETTE de recherche (« Rechercher » dans la colonne, ⌘K) : une feuille de 760 au-dessus de la page
+//! qui s'efface dans ses couleurs ; un grand champ (et la suite du meilleur résultat, grisée), puis le
+//! premier résultat EN GRAND avec son bouton, aux couleurs de son film, et le reste en lignes. Saisie vide :
+//! les reprises, les recherches récentes, les genres.
+//!
+//! Chaque frappe répond à l'image suivante : d'abord avec ce que la palette a déjà vu (`memory`), puis avec
+//! la réponse du serveur, demandée tout de suite — une demande à la fois, jamais une file.
 //!
 //! Le clavier, comme la référence : ↑ / ↓ parcourent les options (d'un bout à l'autre), ↵ ouvre
 //! l'option (ou tous les résultats), ⌘↵ tous les résultats, ⇥ / → acceptent la complétion,
-//! Échap ferme. La feuille paraît sans animation (`initial={false}`).
+//! Échap ferme.
+mod answer;
+mod chips;
 mod frame;
+mod memory;
+mod order;
 mod reveal;
 mod row;
 pub(super) mod rows;
 mod text;
+mod veil;
 
 use std::time::Duration;
 
@@ -21,10 +28,8 @@ use tentacle_client::{
 };
 use tentacle_gpui_kit::components::{InputEvent, InputState};
 use tentacle_gpui_kit::engine::{self, QueryKey};
+use tentacle_gpui_kit::theme::Skin;
 use tentacle_gpui_kit::{i18n, layers, route};
-
-/// La frappe se pose ce temps avant de partir (`useOmniboxData`).
-const DEBOUNCE: Duration = Duration::from_millis(150);
 
 /// La palette ouverte (une seule), et le focus d'avant, rendu à sa fermeture.
 #[derive(Default)]
@@ -40,9 +45,14 @@ pub struct Palette {
     active: i64,
     /// La liste qui défile jusqu'à l'option active (`reveal.rs`).
     reveal: reveal::Reveal,
-    fetching: bool,
-    debounce: Option<Task<()>>,
-    generation: u64,
+    /// La saisie demandée, sa réponse pas encore là.
+    asked: Option<String>,
+    /// La saisie a changé pendant l'attente : elle part à la réponse, ou à bout de patience.
+    waiting: Option<Task<()>>,
+    /// La peau du premier résultat, et la lecture de son image.
+    skin: Option<Skin>,
+    skin_of: Option<String>,
+    reading: Option<Task<()>>,
     _input: Subscription,
 }
 
@@ -59,6 +69,20 @@ async fn ask_palette(client: Client, query: String) -> Result<OmniboxPalette, Re
         LibraryAnswer::SearchQuery(SearchQueryAnswer::SearchPalette(view)) => Ok(*view),
         _ => Err(Refused::internal()),
     }
+}
+
+/// Le champ qu'on vise : ce que la palette montre à vide (reprises, recherches récentes, genres), su d'avance.
+pub fn prepare(cx: &mut App) {
+    const FRESH: Duration = Duration::from_secs(60);
+    let key = QueryKey::new("search.palette", &i18n::current_lang().code());
+    let ask = |client| ask_palette(client, String::new());
+    engine::prefetch_then(cx, key, FRESH, ask, |view: &OmniboxPalette, _| {
+        let memory = memory::memory();
+        // Une réponse plus récente (la palette a été ouverte depuis) reste.
+        if memory.borrow().answer("").is_none() {
+            memory.borrow_mut().learn(&order::arranged(view.clone()));
+        }
+    });
 }
 
 /// Branche le calque de la palette (`init` de la crate).
@@ -108,7 +132,7 @@ pub fn results_address(query: &str) -> String {
 
 impl Palette {
     fn new(query: &str, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let input = cx.new(|cx| InputState::new(window, cx).placeholder(i18n::tr("search:placeholder")));
+        let input = cx.new(|cx| InputState::new(window, cx).placeholder(i18n::tr("search:launcher")));
         input.update(cx, |state, cx| {
             if !query.is_empty() {
                 state.set_value(query.to_owned(), window, cx);
@@ -126,11 +150,14 @@ impl Palette {
             shown: None,
             active: -1,
             reveal: reveal::Reveal::new(),
-            fetching: false,
-            debounce: None,
-            generation: 0,
+            asked: None,
+            waiting: None,
+            skin: None,
+            skin_of: None,
+            reading: None,
             _input: subscription,
         };
+        palette.answer_from_here(cx);
         palette.fetch(cx);
         palette
     }
@@ -149,59 +176,12 @@ impl Palette {
         self.shown.as_ref().is_some_and(|shown| shown.query == self.value(cx))
     }
 
-    fn typed(&mut self, cx: &mut Context<Self>) {
-        self.debounce = Some(cx.spawn(async move |palette, cx| {
-            cx.background_executor().timer(DEBOUNCE).await;
-            let _ = palette.update(cx, |palette, cx| palette.fetch(cx));
-        }));
-        cx.notify();
-    }
-
-    /// Demande la palette de la saisie ; une réponse en retard sur une autre est ignorée.
-    fn fetch(&mut self, cx: &mut Context<Self>) {
-        self.generation += 1;
-        let (generation, query, client) = (self.generation, self.value(cx), engine::client(cx));
-        // Cherchée tout à l'heure (la palette rouverte, une lettre effacée) : sa réponse d'abord.
-        let key = QueryKey::new("search.palette", &(&query, i18n::current_lang().code()));
-        if let Some(known) = engine::recall::<OmniboxPalette>(&key) {
-            self.answered(known, cx);
-        }
-        self.fetching = true;
-        cx.spawn(async move |palette, cx| {
-            let answer = ask_palette(client, query).await;
-            let _ = palette.update(cx, |palette, cx| {
-                if palette.generation != generation {
-                    return;
-                }
-                palette.fetching = false;
-                if let Ok(view) = answer {
-                    engine::keep(&key, view.clone());
-                    // Déjà montrée telle quelle : l'option que le clavier vient de choisir reste.
-                    if palette.shown.as_ref() != Some(&view) {
-                        palette.answered(view, cx);
-                    }
-                }
-                cx.notify();
-            });
-        })
-        .detach();
-    }
-
-    fn answered(&mut self, view: OmniboxPalette, cx: &mut Context<Self>) {
-        // Une saisie : la première option est active ; la barre vide : aucune.
-        let none = view.query.trim().is_empty() || view.options.is_empty();
-        self.active = if none { -1 } else { 0 };
-        self.shown = Some(view);
-        cx.notify();
-    }
-
     fn set_query(&mut self, query: String, window: &mut Window, cx: &mut Context<Self>) {
         self.input.update(cx, |input, cx| {
             input.set_value(query, window, cx);
             input.focus(window, cx);
         });
-        self.debounce = None;
-        self.fetch(cx);
+        self.typed(cx);
     }
 
     /// Garde la saisie dans les recherches récentes (`pushRecentSearch`).

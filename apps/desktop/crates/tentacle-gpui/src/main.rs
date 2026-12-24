@@ -89,7 +89,10 @@ fn main() {
             // « Au démarrage, ouvrir » : Octave ou Tentacle (une adresse d'ouverture imposée l'emporte), décidé
             // AVANT la fenêtre — d'un trait sur le miroir du moteur, la première image est déjà Octave (L-7).
             let imposed = options.start_route.is_some();
-            tentacle_gpui_shell::start_with(&options, cx, |cx| octave_launch::install(imposed, cx));
+            tentacle_gpui_shell::start_with(&options, cx, |cx| {
+                octave_launch::install(imposed, cx);
+                tentacle_gpui_octave::before_window(cx);
+            });
             // L'icône de la marque dans le Dock, même pour un binaire lancé hors de son paquet (F-10).
             tentacle_gpui_shell::platform::set_app_icon(options.background);
         });

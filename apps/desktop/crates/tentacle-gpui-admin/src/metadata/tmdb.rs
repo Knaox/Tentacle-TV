@@ -7,11 +7,12 @@ use gpui::{
     prelude::FluentBuilder, px,
 };
 use tentacle_client::AdminMetadataPage;
-use tentacle_gpui_kit::components::{Button, ButtonVariant, Field};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, Field};
 use tentacle_gpui_kit::{Icon, icon, t, theme};
 
 use super::{MetadataPage, notice_of};
 use crate::kit::{self, Tone};
+use crate::pan;
 
 const TMDB_API_SETTINGS: &str = "https://www.themoviedb.org/settings/api";
 
@@ -45,7 +46,7 @@ impl MetadataPage {
         kit::scoped_section(
             t!("adminMetadata:tmdbTitle"),
             Some(t!("adminMetadata:tmdbDescription")),
-            vec![kit::pill(tone, t!(&format!("adminMetadata:{key}")), false).into_any_element()],
+            vec![kit::pill(tone, t!(&format!("adminMetadata:{key}")), true).into_any_element()],
             body,
         )
     }
@@ -56,6 +57,7 @@ impl MetadataPage {
         let busy = self.busy == Some("remove");
         let mut buttons = div().flex().flex_wrap().gap(px(8.0)).child(
             Button::new("tmdb-test-saved", t!("adminMetadata:testSaved"))
+                .size(ButtonSize::Small)
                 .variant(ButtonVariant::Soft)
                 .disabled(self.busy == Some("testSaved") || busy)
                 .on_click(cx.listener(|page, _, _, cx| page.test_saved(cx))),
@@ -64,60 +66,33 @@ impl MetadataPage {
             buttons = buttons
                 .child(
                     Button::new("tmdb-replace", t!("adminMetadata:replace"))
+                        .size(ButtonSize::Small)
                         .variant(ButtonVariant::Soft)
                         .disabled(busy)
                         .on_click(cx.listener(|page, _, _, cx| page.start_replace(cx))),
                 )
                 .child(
                     Button::new("tmdb-remove", t!("adminMetadata:remove"))
+                        .size(ButtonSize::Small)
                         .variant(ButtonVariant::Danger)
                         .disabled(busy)
                         .on_click(cx.listener(|page, _, _, cx| page.confirm_remove(cx))),
                 );
         }
-        // `rounded-tile bg-surface-2 p-4` : la clé à gauche, les boutons qui passent dessous s'il le faut.
-        div()
-            .flex()
-            .flex_wrap()
-            .items_center()
-            .gap_x(px(16.0))
-            .gap_y(px(12.0))
-            .rounded(theme::RADIUS_XL)
-            .bg(p.surface_2)
-            .p(px(16.0))
-            .child(
-                div()
-                    .min_w(px(224.0))
-                    .flex_1()
-                    .flex()
-                    .items_center()
-                    .gap(px(12.0))
-                    .child(icon(Icon::Key, px(18.0), p.text_tertiary))
-                    .child(
-                        div()
-                            .min_w_0()
-                            .child(
-                                div()
-                                    .text_size(px(12.0))
-                                    .line_height(px(16.0))
-                                    .text_color(p.text_tertiary)
-                                    .child(format!(
-                                        "{} · {}",
-                                        t!("adminMetadata:keySaved"),
-                                        t!(&format!("adminMetadata:{source}"))
-                                    )),
-                            )
-                            .child(
-                                div()
-                                    .whitespace_nowrap()
-                                    .font_family(tentacle_gpui_kit::theme::FONT_MONO)
-                                    .text_size(px(14.0))
-                                    .text_color(p.text_primary)
-                                    .child(format!("•••• •••• {}", last4.unwrap_or_else(|| "••••".to_owned()))),
-                            ),
-                    ),
-            )
-            .child(buttons)
+        pan::line(
+            Some(icon(Icon::Key, px(20.0), p.text_secondary).into_any_element()),
+            format!("•••• •••• {}", last4.unwrap_or_else(|| "••••".to_owned())),
+            Some(
+                format!(
+                    "{} · {}",
+                    t!("adminMetadata:keySaved"),
+                    t!(&format!("adminMetadata:{source}"))
+                )
+                .into(),
+            ),
+            Some(buttons.into_any_element()),
+        )
+        .py(px(4.0))
     }
 
     fn key_form(&self, replacing: bool, cx: &mut Context<Self>) -> Div {
@@ -150,12 +125,14 @@ impl MetadataPage {
             .gap(px(8.0))
             .child(
                 Button::new("tmdb-test", t!("adminMetadata:test"))
+                    .size(ButtonSize::Small)
                     .variant(ButtonVariant::Soft)
                     .disabled(!typed || busy)
                     .on_click(cx.listener(|page, _, _, cx| page.test_key(cx))),
             )
             .child(
                 Button::new("tmdb-save", t!("adminMetadata:save"))
+                    .size(ButtonSize::Small)
                     .variant(ButtonVariant::Solid)
                     .disabled(!typed || busy)
                     .on_click(cx.listener(|page, _, window, cx| page.save_key(window, cx))),
@@ -163,6 +140,7 @@ impl MetadataPage {
         if replacing {
             buttons = buttons.child(
                 Button::new("tmdb-cancel", t!("adminMetadata:cancel"))
+                    .size(ButtonSize::Small)
                     .variant(ButtonVariant::Soft)
                     .disabled(self.busy == Some("save"))
                     .on_click(cx.listener(|page, _, _, cx| page.cancel_replace(cx))),
@@ -171,8 +149,8 @@ impl MetadataPage {
         let hint = self.hint.as_deref().map(|hint| {
             let v4 = hint == "v4-token";
             div()
-                .text_size(px(12.0))
-                .line_height(px(16.0))
+                .text_size(px(13.0))
+                .line_height(px(19.0))
                 .text_color(if v4 { p.status_warning_fg } else { p.text_tertiary })
                 .child(t!(if v4 {
                     "adminMetadata:keyHintV4"

@@ -1,23 +1,20 @@
 //! LE PARCOURS d'une personne, d'un genre ou d'un studio (`/search?person=…&name=…`,
-//! `/search?genre=…`, `/search?studio=…`) — `SearchBrowseView.tsx` : la flèche de retour (vers
-//! la recherche à défaut d'historique), l'en-tête (surtitre, nom en grand, nombre de titres et
-//! leur ordre), puis la grille de ses titres.
-//!
-//! Une personne : sa photo (sinon ses initiales) et ses rôles (`personMeta`). Écart : pas de
-//! filmographie hors bibliothèque (D-45 : aucune sans extension de demande).
-use gpui::{Context, Entity, IntoElement, Render, ScrollHandle, Window, div, prelude::*, px, size};
+//! `/search?genre=…`, `/search?studio=…`) : ce que c'est, son nom en titre de page, son nombre de titres et
+//! leur ordre, puis la grille. Une personne a son portrait (sinon ses initiales), ses rôles, et dessous sa
+//! filmographie hors bibliothèque quand une extension la connaît. Le retour est à la coquille.
+use gpui::{AnyElement, Context, Div, Entity, IntoElement, Render, Window, div, prelude::*, px, size};
 use serde_json::Value;
 use tentacle_client::{BrowseTarget, CardModel, Client, MediaItem, Refused, SearchQueryAnswer, SearchQueryIntent};
 use tentacle_gpui_kit::cards::{CardCaption, CardShape, TitleCard};
-use tentacle_gpui_kit::components::{self, back_button, eyebrow};
+use tentacle_gpui_kit::carry::pane::Pane;
+use tentacle_gpui_kit::components::{self, title};
 use tentacle_gpui_kit::engine::{Loadable, QueryKey, Resource};
 use tentacle_gpui_kit::images::ImageBox;
-use tentacle_gpui_kit::theme::{self, TextScaleExt};
-use tentacle_gpui_kit::{bench, i18n, page, rail, route};
+use tentacle_gpui_kit::theme::{self, TitleSize};
+use tentacle_gpui_kit::{bench, comeback, i18n, page};
 
 use super::load::{ask, cards_of};
 use super::results::cards_grid;
-use crate::frame::page_frame;
 use crate::library::grid;
 
 /// Ce que le parcours montre : son titre, son nombre, ses cartes.
@@ -89,7 +86,7 @@ pub struct BrowsePage {
     shown: Option<Browsed>,
     /// La filmographie HORS bibliothèque d'une personne (sous la sienne, `ExternalSections`).
     external: Entity<super::external::ExternalResults>,
-    scroll: ScrollHandle,
+    pane: Pane,
 }
 
 impl BrowsePage {
@@ -109,56 +106,112 @@ impl BrowsePage {
             cards: Vec::new(),
             shown: None,
             external: cx.new(super::external::ExternalResults::new),
-            scroll: page::scroll(cx),
+            pane: Pane::vertical("search-browse-scroll", &page::scroll(cx), Self::content, cx),
         }
     }
 }
 
-impl Render for BrowsePage {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let p = theme::palette();
-        if self.found.get() != self.shown.as_ref() {
-            self.shown = self.found.get().cloned();
-            let models = self.shown.as_ref().map(|found| found.cards.clone()).unwrap_or_default();
-            self.cards = models
-                .into_iter()
-                .map(|model| cx.new(|cx| TitleCard::new(model, CardShape::Poster, cx).caption(CardCaption::Search)))
-                .collect();
-            if let (BrowseTarget::Person { .. }, Some(found)) = (&self.target, &self.shown) {
-                let person = tentacle_client::SearchPerson {
-                    name: found.title.clone().unwrap_or_else(|| self.name.clone()),
-                    tmdb_id: found.person_tmdb.clone(),
-                    role: None,
-                };
-                let library = super::external::twins(&found.cards);
-                self.external
-                    .update(cx, |external, cx| external.filmography(person, library, 20, cx));
-            }
+impl BrowsePage {
+    /// Les cartes de la réponse connue, faites une fois ; une personne cherche aussi hors bibliothèque.
+    fn sync(&mut self, cx: &mut Context<Self>) {
+        if self.found.get() == self.shown.as_ref() {
+            return;
         }
-        let person = matches!(self.target, BrowseTarget::Person { .. });
-        let (kicker, sorted) = match self.target {
-            BrowseTarget::Person { .. } => ("search:filmographyTitle", "search:sortedByYear"),
-            BrowseTarget::Genre { .. } => ("search:genre", "search:sortedByRating"),
-            BrowseTarget::Studio { .. } => ("search:studio", "search:sortedByRating"),
+        self.shown = self.found.get().cloned();
+        let models = self.shown.as_ref().map(|found| found.cards.clone()).unwrap_or_default();
+        self.cards = models
+            .into_iter()
+            .map(|model| cx.new(|cx| TitleCard::new(model, CardShape::Poster, cx).caption(CardCaption::Search)))
+            .collect();
+        if let (BrowseTarget::Person { .. }, Some(found)) = (&self.target, &self.shown) {
+            let person = tentacle_client::SearchPerson {
+                name: found.title.clone().unwrap_or_else(|| self.name.clone()),
+                tmdb_id: found.person_tmdb.clone(),
+                role: None,
+            };
+            let library = super::external::twins(&found.cards);
+            self.external
+                .update(cx, |external, cx| external.filmography(person, library, 20, cx));
+        }
+    }
+
+    /// « Interprétation — 3 titres · Du plus récent au plus ancien ».
+    fn facts(&self) -> Option<String> {
+        let sorted = match self.target {
+            BrowseTarget::Person { .. } => "search:sortedByYear",
+            _ => "search:sortedByRating",
         };
-        let title = self
+        let found = self.shown.as_ref()?;
+        let count = found
+            .person_line
+            .clone()
+            .unwrap_or_else(|| i18n::tr_with("search:countTitles", &[("count", found.total.to_string())]));
+        Some(if found.total > 1 {
+            format!("{count} · {}", i18n::tr(sorted))
+        } else {
+            count
+        })
+    }
+
+    /// Le portrait d'une personne, ou ses initiales.
+    fn portrait(&self, name: &str) -> Div {
+        let p = theme::palette();
+        let initials: String = name
+            .split_whitespace()
+            .filter_map(|word| word.chars().next())
+            .take(2)
+            .collect();
+        let photo = self.shown.as_ref().and_then(|found| found.photo.clone());
+        div()
+            .flex_none()
+            .size(px(PORTRAIT))
+            .rounded(px(PORTRAIT / 2.0))
+            .bg(p.fill_subtle)
+            .flex()
+            .items_center()
+            .justify_center()
+            .text_size(px(PORTRAIT * 0.3))
+            .font_weight(theme::WEIGHT_SEMIBOLD)
+            .text_color(p.text_secondary)
+            .child(match photo {
+                Some(url) => ImageBox::new("search-browse-photo", Some(url))
+                    .display_size(size(px(PORTRAIT), px(PORTRAIT)))
+                    .rounded(px(PORTRAIT / 2.0))
+                    .into_any_element(),
+                None => div().child(initials.to_uppercase()).into_any_element(),
+            })
+    }
+}
+
+/// Le portrait, à côté d'un nom en titre de page.
+const PORTRAIT: f32 = 120.0;
+
+impl Render for BrowsePage {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        self.pane.element()
+    }
+}
+
+impl BrowsePage {
+    /// Ce qui défile, porté d'un bloc (`carry::pane`).
+    fn content(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let p = theme::palette();
+        self.sync(cx);
+        let person = matches!(self.target, BrowseTarget::Person { .. });
+        let kicker = match self.target {
+            BrowseTarget::Person { .. } => "search:filmographyTitle",
+            BrowseTarget::Genre { .. } => "search:genre",
+            BrowseTarget::Studio { .. } => "search:studio",
+        };
+        let name = self
             .shown
             .as_ref()
             .and_then(|found| found.title.clone())
             .unwrap_or_else(|| self.name.clone());
-        let facts = self.shown.as_ref().map(|found| {
-            let count = found
-                .person_line
-                .clone()
-                .unwrap_or_else(|| i18n::tr_with("search:countTitles", &[("count", found.total.to_string())]));
-            if found.total > 1 {
-                format!("{count} · {}", i18n::tr(sorted))
-            } else {
-                count
-            }
-        });
-        let width = f32::from(rail::page_width(window)) - 96.0;
-        let columns = grid::columns(width, f32::from(tentacle_gpui_kit::page::width(window)));
+        // Le bouton de retour d'une fiche ouverte d'ici dit où il ramène.
+        comeback::name(name.clone(), cx);
+        let width = super::top::room(window);
+        let columns = grid::columns(width, f32::from(page::width(window)));
         let card_width = grid::card_width(width, columns);
         let body = match self.found.state() {
             Loadable::Loading => div()
@@ -174,83 +227,55 @@ impl Render for BrowsePage {
                 }))
                 .into_any_element(),
             Loadable::Failed(_) => components::empty_state(
-                i18n::tr_with("search:noResults", &[("query", title.clone())]),
+                i18n::tr_with("search:noResults", &[("query", name.clone())]),
                 String::new(),
             )
             .into_any_element(),
             Loadable::Ready(_) => cards_grid(&self.cards, card_width, cx),
         };
-        let back = back_button("search.browse.back", false).on_click(|_, _, cx| {
-            if !route::back(cx) {
-                route::replace("/search", cx);
-            }
-        });
-        let avatar = person.then(|| {
-            let initials: String = title
-                .split_whitespace()
-                .filter_map(|word| word.chars().next())
-                .take(2)
-                .collect();
-            let photo = self.shown.as_ref().and_then(|found| found.photo.clone());
-            div()
-                .flex_none()
-                .size(px(88.0))
-                .rounded(px(44.0))
-                .overflow_hidden()
-                .bg(p.surface_2)
-                .flex()
-                .items_center()
-                .justify_center()
-                .text_scale(theme::HEADING_1)
-                .text_color(p.text_secondary)
-                .child(match photo {
-                    Some(url) => ImageBox::new("search-browse-photo", Some(url))
-                        .display_size(size(px(88.0), px(88.0)))
-                        .rounded(px(44.0))
-                        .into_any_element(),
-                    None => div().child(initials.to_uppercase()).into_any_element(),
-                })
-        });
+        let portrait = person.then(|| self.portrait(&name));
+        let words = width - if person { PORTRAIT + 28.0 } else { 0.0 };
         let content = div()
-            .pt(theme::TOPNAV_HEIGHT + px(24.0))
-            .px(px(48.0))
+            .pt(page::TOP)
+            .pl(page::PAD_LEFT)
+            .pr(page::PAD_RIGHT)
             .pb(px(96.0))
             .children(bench::probe("search-browse"))
-            .child(div().flex().child(back))
             .child(
-                div()
-                    .mt(px(20.0))
-                    .flex()
-                    .items_center()
-                    .gap(px(20.0))
-                    .children(avatar)
-                    .child(
-                        div()
-                            .min_w_0()
-                            .child(eyebrow(i18n::tr(kicker)))
-                            .child(
-                                div()
-                                    .mt(px(6.0))
-                                    .truncate()
-                                    .text_scale(theme::DISPLAY_2)
-                                    .text_color(p.text_primary)
-                                    .child(title),
-                            )
-                            .child(
-                                div()
-                                    .mt(px(8.0))
-                                    .text_size(px(14.0))
-                                    .text_color(p.text_secondary)
-                                    .child(facts.unwrap_or_else(|| " ".to_owned())),
-                            ),
-                    ),
+                div().flex().items_center().gap(px(28.0)).children(portrait).child(
+                    div()
+                        .min_w_0()
+                        .child(
+                            div()
+                                .mb(px(10.0))
+                                .text_size(px(15.0))
+                                .line_height(px(22.0))
+                                .font_weight(theme::WEIGHT_650)
+                                .text_color(p.accent)
+                                .child(i18n::tr(kicker)),
+                        )
+                        .child(
+                            title(name, TitleSize::D1)
+                                .max_width(px(words))
+                                .lines(2)
+                                .color(p.text_primary),
+                        )
+                        .child(
+                            div()
+                                .mt(px(12.0))
+                                .text_size(px(15.0))
+                                .line_height(px(22.0))
+                                .text_color(p.text_secondary)
+                                .child(self.facts().unwrap_or_else(|| " ".to_owned())),
+                        ),
+                ),
             )
             .child(div().mt(px(32.0)).child(body))
             .children(person.then(|| {
                 self.external
                     .update(cx, |external, _| external.show(None, None, card_width));
-                div().mt(px(8.0)).child(self.external.clone())
+                self.external.clone()
             }));
-        page_frame("search-browse-scroll", &self.scroll, content.into_any_element())
+        content.into_any_element()
     }
 }

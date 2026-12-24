@@ -29,8 +29,10 @@ pub enum CardShape {
 pub enum CardCaption {
     /// Une rangée : ce qu'une carte regroupée apporte, « S01E02 · Titre » d'un épisode, sinon l'année.
     Row,
-    /// Une grille de bibliothèque : l'année, puis « Film » ou « Série ».
+    /// Une grille de bibliothèque : « 1958 · 2 h 08 » d'un film, « 2008 · Série ».
     Grid,
+    /// Une GRANDE affiche (Mes favoris) : son nom en lettres étroites, dessous l'année et la durée.
+    Grand,
     /// Un résultat de la RECHERCHE (et du parcours d'une personne, d'un genre) : « Film · 1968 ».
     Search,
 }
@@ -114,6 +116,8 @@ pub struct TitleCard {
     /// Le groupe du son de la mini-carte est survolé ; l'ouverture de sa réglette du volume.
     pub(super) sound_hover: bool,
     pub(super) sound_open: Tween,
+    /// Ce qu'elle occupait à son dernier dessin : sa place, hors champ (`away.rs`).
+    pub(super) laid: super::away::Laid,
     /// Le menu du clic droit, ouvert (`context_menu.rs`).
     pub(super) context_menu: Option<super::context_menu::ContextMenu>,
 }
@@ -172,6 +176,7 @@ impl TitleCard {
             pointer_inside: false,
             meta: None,
             meta_asked: false,
+            laid: Default::default(),
             context_menu: None,
         }
     }
@@ -199,11 +204,21 @@ impl TitleCard {
         }
     }
 
+    /// Une grille passe du mur de grandes affiches à la grille ordinaire, sans perdre la carte.
+    pub fn set_grand(&mut self, grand: bool, cx: &mut Context<Self>) {
+        let caption = if grand { CardCaption::Grand } else { CardCaption::Grid };
+        if self.caption != caption {
+            self.caption = caption;
+            cx.notify();
+        }
+    }
+
     /// Le moteur a relu le titre : la carte garde son survol, prend le nouveau modèle.
     pub fn set_model(&mut self, model: CardModel, cx: &mut Context<Self>) {
         if self.model != model {
             self.states = states_of(&model);
             self.model = model;
+            self.forget_place();
             cx.notify();
         }
     }

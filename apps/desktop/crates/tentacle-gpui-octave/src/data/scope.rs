@@ -142,6 +142,7 @@ fn page_of(view: &View) -> &'static str {
         View::Playlists => "playlists",
         View::Settings => "settings",
         View::Device => "device",
+        View::Listening => "listening",
         View::Playlist(_) => "playlist",
         View::Album(_) => "album",
         View::Artist(_) => "artist",
@@ -153,6 +154,10 @@ fn page_of(view: &View) -> &'static str {
 
 /// Octave sert-il cette vue maintenant ?
 pub fn serves(view: &View, cx: &App) -> bool {
+    // Le titre en cours joue déjà : son écran n'a rien à demander.
+    if *view == View::Listening {
+        return true;
+    }
     let page = page_of(view);
     current(cx)
         .pages

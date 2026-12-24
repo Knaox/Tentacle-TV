@@ -1,6 +1,7 @@
 //! Bancs : l'image que mpv REND, relue en mémoire (`screenshot-raw`) — pour comparer ce que montre
 //! le décodage matériel à ce que décode le logiciel au même instant (une image perdue se compte ;
-//! une image FAUSSE ne se voit que là). Synchrone, donc jamais appelée par l'app.
+//! une image FAUSSE ne se voit que là). Synchrone : l'app ne la demande que d'un autre fil, au moment de
+//! quitter le film (`frame_aside`) — c'est cette image qui se replie dans la page.
 //!
 //! `video` : l'image de la vidéo à sa définition, rendue par la sortie (`gpu-next` relit la trame
 //! du décodeur par le même chemin que l'écran), sans sous-titres ni habillage.
@@ -44,6 +45,10 @@ impl Shot {
 /// `screenshot-raw <what>` (`video`, `window`, `subtitles`). `None` : libmpv sans ces fonctions,
 /// aucune image à l'écran, ou refus de mpv.
 pub fn screenshot_raw(core: &MpvCore, what: &str) -> Option<Shot> {
+    shoot(core.handle(), what)
+}
+
+fn shoot(handle: *mut ffi::mpv_handle, what: &str) -> Option<Shot> {
     let api = ffi::api().ok()?;
     let (command_node, free_node_contents) = (api.command_node?, api.free_node_contents?);
     let words: Vec<CString> = ["screenshot-raw", what, "bgr0"]
@@ -75,7 +80,7 @@ pub fn screenshot_raw(core: &MpvCore, what: &str) -> Option<Shot> {
     // SAFETY : signatures de `client.h` ; `args` (et ses chaînes) vit pendant l'appel, mpv ne le
     // modifie pas ; `result` est rempli par mpv et rendu par `mpv_free_node_contents`.
     unsafe {
-        if command_node(core.handle(), &mut args, &mut result) < 0 {
+        if command_node(handle, &mut args, &mut result) < 0 {
             return None;
         }
         let shot = read(&result);
@@ -120,7 +125,40 @@ unsafe fn read(node: &ffi::mpv_node) -> Option<Shot> {
     })
 }
 
+impl Shot {
+    /// L'image au plus large de `most` pixels, opaque, sans bourrage : prête à devenir une texture. Réduite d'un facteur
+    /// entier, à la moyenne : elle ne se voit que le temps d'un mouvement.
+    pub fn small(&self, most: usize) -> (u32, u32, Vec<u8>) {
+        let step = self.width.div_ceil(most.max(1)).max(1);
+        let (width, height) = (self.width / step, self.height / step);
+        let mut pixels = Vec::with_capacity(width * height * 4);
+        let count = (step * step) as u32;
+        for y in 0..height {
+            for x in 0..width {
+                let mut sums = [0_u32; 3];
+                for row in 0..step {
+                    let line = (y * step + row) * self.stride + x * step * 4;
+                    for pixel in self.data[line..line + step * 4].as_chunks::<4>().0 {
+                        for (sum, part) in sums.iter_mut().zip(pixel) {
+                            *sum += u32::from(*part);
+                        }
+                    }
+                }
+                pixels.extend(sums.map(|sum| (sum / count) as u8));
+                pixels.push(255);
+            }
+        }
+        (width as u32, height as u32, pixels)
+    }
+}
+
 impl crate::video::Player {
+    /// L'image à l'écran, à demander d'un AUTRE fil : mpv la rend en quelques dizaines de millisecondes.
+    pub fn frame_aside(&self) -> Option<impl FnOnce() -> Option<Shot> + Send + use<>> {
+        let core = self.inner.core.as_ref()?.aside();
+        Some(move || core.run(|handle| shoot(handle, "video")))
+    }
+
     /// Bancs : l'image que mpv rend à cet instant (`video` : la vidéo seule, à sa définition).
     pub fn mpv_screenshot(&self, what: &str) -> Option<Shot> {
         self.inner.core.as_ref().and_then(|core| screenshot_raw(core, what))
@@ -130,6 +168,16 @@ impl crate::video::Player {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_big_frame_is_averaged_down_and_opaque() {
+        let mut shot = flat(100);
+        shot.data[0] = 200;
+        let (width, height, pixels) = shot.small(2);
+        assert_eq!((width, height, pixels.len()), (2, 1, 8));
+        assert_eq!(pixels[..4], [125, 100, 100, 255]);
+        assert_eq!(shot.small(4).0, 4);
+    }
 
     fn flat(value: u8) -> Shot {
         Shot {

@@ -1,15 +1,14 @@
-//! L'EN-TÊTE d'une liste partagée — `ShareShell.tsx`, `SharedListHeader.tsx`, `ShareJoinCard.tsx`
-//! (membre) du web : le fond de marque fixe, la barre du haut (« Ouvrir Tentacle TV »), la marque,
-//! le surtitre au point de marque, le titre qui nomme l'auteur, le bilan (« 24 titres · 16 films ·
-//! 8 séries · 2 hors du serveur ») et la promesse de lecture seule ; à droite, ce qu'un membre peut
-//! faire de la liste.
-use gpui::{Div, IntoElement, div, linear_color_stop, linear_gradient, prelude::*, px};
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, panel};
-use tentacle_gpui_kit::theme::{self, WEIGHT_BOLD, WEIGHT_EXTRABOLD, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
-use tentacle_gpui_kit::{Icon, i18n, icon, route, t};
+//! LA TÊTE d'une liste partagée : la pastille de son auteur, son nom en très grand (« La liste de Malo »), le
+//! bilan (« 5 titres · 4 films · 1 série · 1 hors du serveur ») et la promesse de lecture seule ; à droite, ce
+//! qu'un membre en fait : tout ajouter à SA liste, ou retourner dans l'app.
+use gpui::{Context, Div, div, prelude::*, px};
+use tentacle_gpui_kit::components::{Button, ButtonVariant, TitleSize, title};
+use tentacle_gpui_kit::theme::{self, WEIGHT_BOLD};
+use tentacle_gpui_kit::{Icon, i18n, route, t};
 
-/// Au-delà, l'en-tête et la carte se posent côte à côte (`lg:` du web, la marge retirée).
-const SIDE_BY_SIDE: f32 = 1024.0 - 96.0;
+use super::SharePage;
+
+const AVATAR: f32 = 88.0;
 
 pub struct Counts {
     pub total: usize,
@@ -34,108 +33,50 @@ pub fn summary(counts: &Counts) -> String {
     parts.join(" · ")
 }
 
-/// Le fond de marque : un voile fixe en haut de page, peint une fois (rien d'animé).
-pub fn backdrop() -> Div {
-    let p = theme::palette();
+/// Le partage ne transmet que le nom de son auteur : sa pastille porte son initiale.
+fn avatar(owner: &str) -> Div {
+    let letter: String = owner.trim().chars().take(1).flat_map(char::to_uppercase).collect();
     div()
-        .absolute()
-        .top_0()
-        .left_0()
-        .right_0()
-        .h(px(736.0))
-        .bg(linear_gradient(
-            180.0,
-            linear_color_stop(p.brand_soft, 0.0),
-            linear_color_stop(gpui::transparent_black(), 1.0),
-        ))
-}
-
-/// La barre du haut, à droite (la gauche reste aux feux de la fenêtre) : l'app s'ouvre d'ici.
-pub fn top_bar() -> Div {
-    div().relative().flex().justify_end().px(px(48.0)).pt(px(16.0)).child(
-        Button::new("share-open-app", t!("share:openApp"))
-            .variant(ButtonVariant::Soft)
-            .size(ButtonSize::Medium)
-            .on_click(|_, _, cx| route::navigate("/", cx)),
-    )
-}
-
-fn kicker(likes: bool) -> Div {
-    let p = theme::palette();
-    div()
-        .mt(px(24.0))
+        .size(px(AVATAR))
         .flex()
+        .flex_none()
         .items_center()
-        .gap(px(8.0))
-        .child(div().size(px(6.0)).rounded_full().bg(theme::cta_brand_gradient()))
-        .child(
-            div()
-                .text_size(px(11.0))
-                .font_weight(WEIGHT_SEMIBOLD)
-                .text_color(p.text_tertiary)
-                .child(
-                    i18n::tr(if likes {
-                        "share:kickerLikes"
-                    } else {
-                        "share:kickerWatchlist"
-                    })
-                    .to_uppercase(),
-                ),
-        )
+        .justify_center()
+        .rounded_full()
+        .bg(theme::cta_brand_gradient())
+        .font_family(theme::title_family(px(46.0)))
+        .font_weight(WEIGHT_BOLD)
+        .text_size(px(46.0))
+        .line_height(px(AVATAR))
+        .text_color(theme::action().ink)
+        .child(letter)
 }
 
-fn titles(owner: &str, likes: bool, counts: &Counts) -> Div {
+fn words(owner: &str, likes: bool, counts: &Counts, room: f32) -> Div {
     let p = theme::palette();
     let name = [("name", owner.to_owned())];
+    let heading = i18n::tr_with(
+        if likes {
+            "share:titleLikes"
+        } else {
+            "share:titleWatchlist"
+        },
+        &name,
+    );
     div()
-        .relative()
         .min_w_0()
-        .flex_1()
-        .child(
-            div()
-                .flex()
-                .items_center()
-                .gap(px(8.0))
-                .child(icon(Icon::TentacleLogo, px(28.0), p.text_primary))
-                .child(
-                    div()
-                        .font_family(theme::FONT_DISPLAY)
-                        .text_size(px(16.0))
-                        .font_weight(WEIGHT_BOLD)
-                        .text_color(p.text_primary)
-                        .child("Tentacle TV"),
-                ),
-        )
-        .child(kicker(likes))
+        .child(title(heading, TitleSize::D1).max_width(px(room)).lines(2))
         .child(
             div()
                 .mt(px(8.0))
-                .font_family(theme::FONT_DISPLAY)
-                .text_size(px(48.0))
-                .line_height(px(52.0))
-                .font_weight(WEIGHT_EXTRABOLD)
-                .text_color(p.text_primary)
-                .child(i18n::tr_with(
-                    if likes {
-                        "share:titleLikes"
-                    } else {
-                        "share:titleWatchlist"
-                    },
-                    &name,
-                )),
-        )
-        .child(
-            div()
-                .mt(px(12.0))
                 .text_size(px(16.0))
-                .font_weight(WEIGHT_MEDIUM)
+                .line_height(px(24.0))
                 .text_color(p.text_secondary)
                 .child(summary(counts)),
         )
         .child(
             div()
-                .mt(px(8.0))
-                .max_w(px(576.0))
+                .max_w(px(620.0))
                 .text_size(px(14.0))
                 .line_height(px(22.0))
                 .text_color(p.text_tertiary)
@@ -147,46 +88,52 @@ fn titles(owner: &str, likes: bool, counts: &Counts) -> Div {
         )
 }
 
-/// `ShareJoinCard` connecté : ce qu'un membre fait de la liste.
-fn member_card(likes: bool) -> Div {
-    let p = theme::palette();
-    panel()
-        .p(px(24.0))
-        .child(
-            div()
-                .text_size(px(16.0))
-                .font_weight(WEIGHT_BOLD)
-                .text_color(p.text_primary)
-                .child(t!("share:memberTitle")),
-        )
-        .child(
-            div()
-                .mt(px(6.0))
-                .text_size(px(14.0))
-                .line_height(px(22.0))
-                .text_color(p.text_tertiary)
-                .child(i18n::tr(if likes {
-                    "share:memberLeadLikes"
-                } else {
-                    "share:memberLeadWatchlist"
-                })),
-        )
-}
-
-pub fn header(owner: &str, likes: bool, counts: &Counts, width: f32) -> impl IntoElement {
-    let side_by_side = width >= SIDE_BY_SIDE;
-    let card = member_card(likes);
-    div()
-        .relative()
-        .pt(px(8.0))
+/// `selectable` : les titres du partage que ce serveur a ; aucun, rien à ajouter.
+pub fn header(
+    page: &SharePage,
+    owner: &str,
+    likes: bool,
+    counts: &Counts,
+    selectable: Vec<String>,
+    width: f32,
+    cx: &mut Context<SharePage>,
+) -> Div {
+    let add_all = (!selectable.is_empty()).then(|| {
+        let label = match (page.adding, likes) {
+            (true, _) => t!("share:adding"),
+            (false, true) => t!("mue:library.addAllLikes"),
+            (false, false) => t!("mue:library.addAll"),
+        };
+        Button::new("share-add-all", label)
+            .variant(ButtonVariant::Play)
+            .icon(Icon::PlusBold)
+            .disabled(page.adding)
+            .on_click(cx.listener(move |page, _, _, cx| {
+                page.selected = selectable.iter().cloned().collect();
+                page.add(likes, cx);
+            }))
+    });
+    let gestures = div()
         .flex()
-        .gap(px(if side_by_side { 48.0 } else { 32.0 }))
-        .when(side_by_side, |row| row.items_start().justify_between())
-        .when(!side_by_side, |column| column.flex_col())
-        .child(titles(owner, likes, counts))
-        .child(if side_by_side {
-            div().flex_none().w(px(352.0)).child(card)
-        } else {
-            div().w_full().child(card)
-        })
+        .flex_none()
+        .flex_wrap()
+        .gap(px(10.0))
+        .child(Button::new("share-open-app", t!("share:openApp")).on_click(|_, _, cx| route::navigate("/", cx)))
+        .children(add_all);
+    let author = div()
+        .min_w_0()
+        .flex()
+        .items_center()
+        .gap(px(20.0))
+        .child(avatar(owner))
+        .child(words(owner, likes, counts, width * 0.6));
+    div()
+        .mb(px(34.0))
+        .flex()
+        .flex_wrap()
+        .items_center()
+        .justify_between()
+        .gap(px(20.0))
+        .child(author)
+        .child(gestures)
 }

@@ -1,93 +1,89 @@
-//! Le cadre d'Octave — `shell/OctaveShell.tsx` (bureau) : le rail de navigation à gauche, la page
-//! au centre avec le DOCK qui flotte au-dessus d'elle (la page défile dessous, un fondu vers
-//! l'encre au bas), la file d'attente en îlot à droite. Le bandeau des feux de macOS garde sa place.
+//! Le cadre d'Octave : la page, sous la colonne de l'app (qui porte ses vues et ses playlists, `rail.rs`), la
+//! barre de lecture qui flotte dessus, la file d'attente à droite. Trois vues à part, chacune en cache : la
+//! barre de lecture bat une fois par seconde sans que la page se redessine.
 //!
-//! Une page de route (`Chrome::Bare` : la barre de Tentacle n'y est pas). L'état qui doit survivre
-//! d'une vue à l'autre (le lecteur, la file ouverte) vit dans le lecteur global ; les playlists du
-//! rail sont gardées en cache du moteur.
+//! L'état qui doit survivre d'une vue à l'autre (le lecteur, la file ouverte) vit dans le lecteur global ; les
+//! playlists de la colonne sont gardées en cache du moteur.
 
-mod ambient_tint;
 pub mod appearance;
 mod arrival;
+mod body;
+pub use body::pushed;
 pub mod crossfade_chip;
 mod crossfade_dial;
-mod device_link;
 pub mod dock;
 mod dock_fit;
 mod first_visit;
 pub mod format_badge;
-pub mod mode_slot;
-mod now_playing;
-mod now_playing_sheet;
+pub mod listening_chips;
+pub mod now_playing;
 mod ocean;
-mod offline_row;
-mod profile;
 mod queue_panel;
+pub mod queue_view;
+pub mod rail;
 mod range;
-pub use range::duration_label;
-pub use sheet_layer::install as install_sheet_layer;
-pub use showcase::install as install_showcase;
-mod sheet_layer;
-mod sheet_parts;
+mod sea_view;
 mod showcase;
-mod sidebar;
-mod transport;
-mod wordmark;
+pub mod transport;
+pub use range::duration_label;
+pub use showcase::install as install_showcase;
 
-use gpui::{
-    AnyView, Context, Entity, IntoElement, Render, Subscription, Window, div, linear_color_stop, linear_gradient,
-    prelude::*, px,
-};
+use gpui::{AnyView, Context, Entity, IntoElement, Render, StyleRefinement, Subscription, Window, div, prelude::*, px};
 use tentacle_gpui_kit::engine::Resource;
 use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
 use tentacle_gpui_kit::route::Route;
-use tentacle_gpui_kit::{page, session};
+use tentacle_gpui_kit::{carry, page, session};
 
-use crate::data::{art, models::Playlist, queries};
+use crate::data::{art, cover, models::Playlist, queries};
+use crate::paths::View;
 use crate::player::runtime::{self, OctavePlayer};
 use crate::theme as oc;
-use crate::views;
+use body::Body;
 
 pub struct OctavePage {
-    view: AnyView,
+    body: Entity<Body>,
     dock: Entity<dock::Dock>,
-    /// La feuille « En cours » : la coquille la possède, son calque de racine la montre (`sheet_layer`).
-    _sheet: Entity<now_playing_sheet::NowPlayingSheet>,
+    queue: Entity<queue_view::QueueView>,
     player: Entity<OctavePlayer>,
+    /// La pochette en cours et la file ouverte, au dernier rendu : le reste ne concerne que la barre.
+    heard: (Option<String>, bool),
+    /// La mer sous l'écran de l'écoute.
+    sea: Option<Entity<sea_view::SeaView>>,
+    /// L'écran de l'écoute a son propre transport : ni barre de lecture, ni file à droite.
+    listening: bool,
     playlists: Resource<Vec<Playlist>>,
-    /// La page dépasse : CEF lui retire alors les 8 points de SA barre de défilement (l'accueil y fait 6
-    /// colonnes de 170, une bibliothèque courte 7 de 160).
-    scrollable: bool,
     /// La séance pour laquelle les adresses de pochettes et les playlists valent.
     session: Option<tentacle_client::SessionView>,
-    /// La portée a changé (Octave passe hors ligne, ou en revient) : la page se refait au prochain rendu.
-    rebuild: bool,
     _subscriptions: Vec<Subscription>,
+}
+
+/// La pochette du titre en cours, et la file est-elle ouverte ?
+fn heard(player: &OctavePlayer) -> (Option<String>, bool) {
+    let current = player.snapshot.current.as_ref();
+    (current.and_then(|track| track.artwork_url.clone()), player.queue_open)
+}
+
+/// Une vue qui remplit sa boîte, et se rejoue tant qu'elle n'a rien de neuf.
+fn held(view: impl Into<AnyView>) -> impl IntoElement {
+    carry::carry_in(view.into(), StyleRefinement::default().size_full())
 }
 
 impl OctavePage {
     pub fn new(route: &Route, window: &mut Window, cx: &mut Context<Self>) -> Self {
         // Octave dit lui-même quand il se montre (F-8) : avant de rien demander, pour compter SES demandes.
         let arrival = arrival::claim(cx);
-        mode_slot::entered();
         appearance::enter(cx);
-        // Le fond d'ambiance d'Octave (`OctaveAmbient`), peint par la coquille de l'app sous tout.
         ambient::set_backdrop(Backdrop::Ours, cx);
-        // … puis teinté par la pochette en cours, dès le premier rendu (`ambient_tint`).
-        ambient_tint::reset(cx);
-        cx.on_release(|_, cx| ambient_tint::reset(cx)).detach();
+        // La scène d'une page (`components::scene`) passe sous la colonne, et reste sombre en clair.
+        page::claim_dark_band(cx);
+        // La page prendra les couleurs de sa pochette, ou de celle du titre en cours, dès son premier rendu.
+        cover::reset(cx);
         first_visit::arm(cx);
-        // Une autre page : la liste qui tenait la sélection n'est plus là (`useListSelection`).
+        // Une autre page : la liste qui tenait la sélection n'est plus là.
         crate::components::selection::clear(cx);
         let player = runtime::get(cx);
-        let dock = cx.new(dock::Dock::new);
-        let sheet = cx.new(now_playing_sheet::NowPlayingSheet::new);
-        // La feuille vit dans un calque de racine, par-dessus la gouttière de l'app (`sheet_layer`).
-        sheet_layer::host(&sheet, cx);
-        let sheet_id = sheet.entity_id();
-        cx.on_release(move |_, cx| sheet_layer::release(sheet_id, cx)).detach();
-        let view = views::build(route, window, cx);
-        let rail_playlists = Resource::cached(
+        let body = cx.new(|cx| Body::new(route, window, cx));
+        let playlists = Resource::cached(
             cx,
             queries::playlists_key(),
             queries::FRESH,
@@ -96,10 +92,13 @@ impl OctavePage {
         );
         arrival.follow(cx);
         let subscriptions = vec![
-            cx.observe(&player, |_, _, cx| cx.notify()),
+            cx.observe(&player, |page, player, cx| {
+                if heard(player.read(cx)) != page.heard {
+                    cx.notify();
+                }
+            }),
+            // Une adresse de pochette arrivée (les couleurs de la page), un menu ouvert dans la colonne.
             art::observe(cx),
-            crate::data::likes::observe(cx),
-            crate::components::track_menu::observe(cx),
             crate::components::fade::observe(cx),
             // Les ordres gardés sans réseau partent au démarrage en ligne et à chaque retour du réseau.
             crate::data::order_outbox::observe(cx),
@@ -109,13 +108,12 @@ impl OctavePage {
                     crate::data::offline::on_event(event, cx);
                 }
             }),
-            // Octave passe hors ligne (ou en revient) : la page et le rail relisent leur source (`modeScope`).
+            // Octave passe hors ligne (ou en revient) : la colonne relit sa source (`modeScope`).
             crate::data::scope::observe(cx, |page, cx| {
-                page.rebuild = true;
                 page.playlists = Resource::load(cx, |page| &mut page.playlists, queries::playlists);
                 cx.notify();
             }),
-            // Une playlist créée, renommée, dupliquée, supprimée, remplie : le rail se relit.
+            // Une playlist créée, renommée, dupliquée, supprimée, remplie : la colonne se relit.
             crate::data::playlist_add::observe(cx, |page, cx| {
                 page.playlists = Resource::load(cx, |page| &mut page.playlists, queries::playlists);
             }),
@@ -125,8 +123,6 @@ impl OctavePage {
             session::observe_faces(cx, |page, cx| {
                 let now = session::view(cx);
                 if now == page.session {
-                    // La photo du compte au pied du rail, la séance de profil : un nouveau rendu suffit.
-                    cx.notify();
                     return;
                 }
                 page.session = now;
@@ -136,15 +132,17 @@ impl OctavePage {
                 page.playlists = Resource::load(cx, |page| &mut page.playlists, queries::playlists);
             }),
         ];
+        let listening = View::of(&route.path) == View::Listening;
         Self {
-            view,
-            dock,
-            _sheet: sheet,
+            body,
+            sea: listening.then(|| cx.new(sea_view::SeaView::new)),
+            dock: cx.new(dock::Dock::new),
+            queue: cx.new(|cx| queue_view::QueueView::new(queue_view::Place::Side, cx)),
+            heard: heard(player.read(cx)),
             player,
-            playlists: rail_playlists,
-            scrollable: false,
+            listening,
+            playlists,
             session: session::view(cx),
-            rebuild: false,
             _subscriptions: subscriptions,
         }
     }
@@ -152,113 +150,51 @@ impl OctavePage {
 
 impl Render for OctavePage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        if std::mem::take(&mut self.rebuild) {
-            // La vue de l'adresse courante, refaite pour la nouvelle portée (une page qu'elle ne sert plus
-            // mène à l'accueil : `views::build`).
-            let route = tentacle_gpui_kit::route::current(cx);
-            self.view = views::build(&route, window, cx);
-        }
-        let ink = ambient::ink();
-        let artwork = self
-            .player
-            .read(cx)
-            .snapshot
-            .current
-            .as_ref()
-            .and_then(|track| track.artwork_url.clone());
-        ambient_tint::keep(artwork.as_deref(), cx);
-        // La coquille de l'app pose déjà le bandeau des feux au-dessus de la page, et garde 8 points à droite
-        // pour SA barre de défilement : chez CEF, celle d'Octave se pose PAR-DESSUS la page (`#octave-main`
-        // fait 1 196 points sur 1 440) — la page d'Octave s'étend donc sous cette gouttière.
-        let shell = div()
-            .id("octave-shell")
-            .absolute()
-            .top_0()
-            .left_0()
-            .bottom_0()
-            .right(px(-(page::SCROLLBAR_WIDTH)))
-            .flex();
-        // Le lecteur « En cours » posé couvre tout : lui seul se dessine (la mer bat quinze fois par seconde ;
-        // le rail, la page et le dock dessous ne se remettent pas en page pour rien — `useCoverPages`).
-        if now_playing_sheet::covering() && self.player.read(cx).sheet_open {
-            return shell;
-        }
-        let scroll = page::scroll(cx);
+        self.heard = heard(self.player.read(cx));
+        cover::of_player(self.heard.0.as_deref(), cx);
         let playlists = self.playlists.get().cloned().unwrap_or_default();
         crate::data::playlist_add::remember(&playlists, cx);
-        let rail = sidebar::sidebar(&playlists, window, cx);
-        let queue_open = self.player.read(cx).queue_open;
-        let player = self.player.clone();
+        rail::publish(&playlists, cx);
+        let left = page::bleed() + oc::DOCK_SIDE;
+        let queue_open = self.heard.1 && !self.listening;
         let queue = queue_open.then(|| {
-            let queue = self.player.read(cx).queue.clone();
-            let content = queue_panel::queue_panel(
-                &queue,
-                move |cx| {
-                    player.update(cx, |player, cx| {
-                        player.queue_open = false;
-                        cx.notify();
-                    })
-                },
+            // Elle glisse du bord droit en paraissant.
+            let shown = tentacle_gpui_kit::motion::transition(
+                "octave-queue-in",
+                true,
+                std::time::Duration::from_millis(320),
+                tentacle_gpui_kit::theme::ease_drawer(),
                 window,
                 cx,
             );
-            queue_panel::island(content)
+            div()
+                .absolute()
+                .top(px(14.0))
+                .right(oc::DOCK_SIDE - px(24.0 * (1.0 - shown)))
+                .bottom(oc::DOCK_HEIGHT + oc::DOCK_BOTTOM * 2.0)
+                .w(oc::QUEUE_WIDTH)
+                .opacity(shown)
+                .child(held(self.queue.clone()))
         });
-        let main = div()
-            .relative()
-            .flex_1()
-            .min_w_0()
-            .h_full()
-            .child(
-                div()
-                    .id("octave-main")
-                    .size_full()
-                    .overflow_y_scroll()
-                    .track_scroll(&scroll)
-                    .child(
-                        div()
-                            .pb(oc::DOCK_ROOM)
-                            .when(self.scrollable, |content| content.pr(px(page::SCROLLBAR_WIDTH)))
-                            .child(self.view.clone()),
-                    ),
-            )
-            .child(scroll_probe(scroll.clone(), self.scrollable, cx.entity().downgrade()))
-            // `.octave-dock-edge` : le bas de la page se fond dans l'encre sous le dock — pas sous le verre
-            // (`octaveStage.css` : il peindrait de l'encre opaque sur le fond d'ambiance).
-            .children((!tentacle_gpui_kit::glass::enabled()).then(|| {
-                div()
-                    .absolute()
-                    .left_0()
-                    .right(px(8.0))
-                    .bottom_0()
-                    .h(oc::DOCK_HEIGHT + oc::DOCK_INSET * 2.0 + px(24.0))
-                    .bg(linear_gradient(
-                        180.0,
-                        // `transparent` du CSS se mêle en alpha prémultiplié : partir de l'encre transparente, jamais du noir.
-                        linear_color_stop(gpui::Rgba { a: 0.0, ..ink }, 0.0),
-                        linear_color_stop(ink, 0.8),
-                    ))
-            }))
+        let dock = (!self.listening).then(|| {
+            div()
+                .absolute()
+                .left(left)
+                .right(oc::DOCK_SIDE)
+                .bottom(oc::DOCK_BOTTOM)
+                .h(oc::DOCK_HEIGHT)
+                .child(held(self.dock.clone()))
+        });
+        div()
+            .id("octave-shell")
+            .absolute()
+            .inset_0()
+            .children(self.sea.clone().map(|sea| div().absolute().inset_0().child(held(sea))))
+            .child(div().absolute().inset_0().child(self.body.clone()))
             .children(crate::components::selection::bar::bar(cx))
-            .child(self.dock.clone());
-        shell.child(rail).child(main).children(queue)
+            .children(queue)
+            .children(dock)
+            .children(first_visit::bubble(cx))
+            .children(crate::components::collection_float::floating(cx))
     }
-}
-
-/// Après la mise en page : la page dépasse-t-elle (encore) ? Si l'état change, la coquille se redessine.
-fn scroll_probe(scroll: gpui::ScrollHandle, shown: bool, shell: gpui::WeakEntity<OctavePage>) -> impl IntoElement {
-    gpui::canvas(
-        move |_, _, cx| {
-            let scrollable = f32::from(scroll.max_offset().y) > 0.5;
-            if scrollable != shown {
-                let _ = shell.update(cx, |shell, cx| {
-                    shell.scrollable = scrollable;
-                    cx.notify();
-                });
-            }
-        },
-        |_, _, _, _| {},
-    )
-    .absolute()
-    .size_0()
 }

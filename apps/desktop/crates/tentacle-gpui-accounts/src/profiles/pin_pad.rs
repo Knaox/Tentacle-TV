@@ -112,6 +112,7 @@ pub fn pin_screen(
         picture: half.min(viewport.height * 1.25),
         height: viewport.height,
         column: half.min(viewport.height),
+        opens: None,
     };
     let picture = portrait(props.tile, room, "pin", window, cx);
     let skin = skin_of(props.tile);

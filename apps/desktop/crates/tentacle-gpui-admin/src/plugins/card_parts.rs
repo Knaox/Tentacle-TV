@@ -42,14 +42,13 @@ fn nav_icon(plugin: &Value) -> Option<Icon> {
     nav_glyph(text(item, "icon"))
 }
 
-/// La tuile (`PluginIcon`) : md 44, rayon 12, icône 20 ; `large` (la fiche) 64, rayon 16, icône 28 —
-/// sur `surface-3`, l'icône de navigation ou les initiales.
+/// La tuile (`PluginIcon`) : 58, rayon 16, icône 26 ; `large` (la fiche) 64, icône 28 — sur la teinte vive, l'icône de navigation ou les initiales.
 pub(super) fn tile(plugin: &Value, name: &str, muted: bool, large: bool) -> Div {
     let p = theme::palette();
     let (side, radius, glyph_side, letters) = if large {
         (64.0, 16.0, 28.0, 24.0)
     } else {
-        (44.0, 12.0, 20.0, 16.0)
+        (58.0, 16.0, 26.0, 21.0)
     };
     let tile = div()
         .size(px(side))
@@ -58,15 +57,15 @@ pub(super) fn tile(plugin: &Value, name: &str, muted: bool, large: bool) -> Div 
         .items_center()
         .justify_center()
         .rounded(px(radius))
-        .bg(p.surface_3)
+        .bg(p.accent_soft)
         .when(muted, |tile| tile.opacity(0.6));
     match nav_icon(plugin) {
-        Some(glyph) => tile.child(icon(glyph, px(glyph_side), p.text_primary)),
+        Some(glyph) => tile.child(icon(glyph, px(glyph_side), p.accent)),
         None => tile
             .font_family(theme::FONT_DISPLAY)
             .font_weight(FontWeight::BOLD)
             .text_size(px(letters))
-            .text_color(p.text_primary)
+            .text_color(p.accent)
             .child(super::installed::initials(name)),
     }
 }
@@ -84,8 +83,8 @@ pub(super) fn identity(plugin: &Value) -> Div {
         .items_baseline()
         .overflow_hidden()
         .whitespace_nowrap()
-        .text_size(px(12.0))
-        .line_height(px(16.0))
+        .text_size(px(13.0))
+        .line_height(px(19.0))
         .text_color(p.text_tertiary)
         .child(
             div()
@@ -129,22 +128,9 @@ pub(super) fn source_pill(source: &Value) -> Div {
     }
 }
 
-/// « Officiel » : la pastille sans point, précédée du bouclier (`ShieldCheck`, 12).
+/// « Officiel ».
 pub(super) fn shield_pill(tone: Tone, label: String) -> Div {
-    let (fill, ink, _) = kit::tone_colors(tone);
-    div()
-        .h(px(24.0))
-        .px(px(8.0))
-        .flex()
-        .items_center()
-        .gap(px(6.0))
-        .rounded(theme::RADIUS_PILL)
-        .bg(fill)
-        .text_size(px(11.0))
-        .font_weight(FontWeight::SEMIBOLD)
-        .text_color(ink)
-        .child(icon(Icon::ShieldCheck, px(12.0), ink))
-        .child(label)
+    kit::pill(tone, label, true)
 }
 
 impl PluginsPage {
@@ -198,8 +184,8 @@ impl PluginsPage {
                                     .child(
                                         div()
                                             .mt(px(2.0))
-                                            .text_size(px(12.0))
-                                            .line_height(px(19.5))
+                                            .text_size(px(13.0))
+                                            .line_height(px(19.0))
                                             .text_color(p.text_tertiary)
                                             .child(t!("adminPlugins:toolGrantHint", tool = tool.clone())),
                                     ),
@@ -228,8 +214,8 @@ impl PluginsPage {
                 .mt(px(12.0))
                 .px(px(12.0))
                 .py(px(10.0))
-                .rounded(px(10.0))
-                .bg(p.fill_faint)
+                .rounded(px(14.0))
+                .bg(p.fill_subtle)
                 .child(kit::eyebrow(t!("adminPlugins:toolGrantTitle")))
                 .child(list),
         )

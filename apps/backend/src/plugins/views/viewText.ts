@@ -142,6 +142,12 @@ export const readBadges = (value: unknown): ViewBadge[] => readList(value, 4, re
  * Une progression : `value` entre 0 et 1 (bornée), ou `null` (indéterminée) ;
  * `etaSec` (0 à 10⁷) et `at` (millisecondes UTC, entier) vont ensemble, sinon aucun.
  */
+/** Une part de 0 à 1, bornée ; illisible : rien. */
+export function readShare(value: unknown): number | null {
+  const share = readNumber(value);
+  return share === null ? null : Math.min(1, Math.max(0, share));
+}
+
 export function readProgress(value: unknown): ViewProgress | null {
   if (!isRecord(value)) return null;
   const number = readNumber(value.value);

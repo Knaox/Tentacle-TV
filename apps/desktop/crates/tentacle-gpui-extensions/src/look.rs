@@ -7,7 +7,7 @@ use tentacle_gpui_kit::components::ButtonVariant;
 use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{Icon, icon};
 
-pub use crate::look_more::{badge_on_media, meta_row, tracked};
+pub use crate::look_more::badge_on_media;
 
 /// L'icône du kit pour un nom du contrat (`docs/EXTENSIONS-VUES.md` § 3) ou d'un manifeste.
 pub fn glyph(name: &str) -> Option<Icon> {

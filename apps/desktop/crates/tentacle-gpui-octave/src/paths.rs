@@ -8,6 +8,8 @@ pub const LIKED: &str = "/octave/liked";
 pub const PLAYLISTS: &str = "/octave/playlists";
 pub const SETTINGS: &str = "/octave/settings";
 pub const DEVICE: &str = "/octave/device";
+/// L'écoute, plein cadre : le titre en cours.
+pub const LISTENING: &str = "/octave/listening";
 
 pub fn album(id: &str) -> String {
     format!("/octave/album/{}", encode(id))
@@ -45,6 +47,8 @@ pub enum View {
     Playlists,
     Settings,
     Device,
+    /// Le titre en cours, en grand, et ce qui le suit.
+    Listening,
     Playlist(String),
     Album(String),
     Artist(String),
@@ -68,6 +72,7 @@ impl View {
             ["playlists"] => Self::Playlists,
             ["settings"] => Self::Settings,
             ["device"] => Self::Device,
+            ["listening"] => Self::Listening,
             ["playlist", id] => Self::Playlist((*id).to_owned()),
             ["album", id] => Self::Album((*id).to_owned()),
             ["artist", id] => Self::Artist((*id).to_owned()),
@@ -140,6 +145,7 @@ mod tests {
         assert_eq!(View::of("/octave/import"), View::Redirect(PLAYLISTS));
         assert_eq!(View::of("/octave/profiles"), View::Redirect(SETTINGS));
         assert_eq!(View::of("/octave/"), View::Home);
+        assert_eq!(View::of(LISTENING), View::Listening);
         assert_eq!(album("a/b"), "/octave/album/a%2Fb");
     }
 }

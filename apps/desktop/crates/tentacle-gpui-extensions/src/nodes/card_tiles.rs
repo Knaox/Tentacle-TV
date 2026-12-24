@@ -5,15 +5,15 @@
 use gpui::{AnyElement, Context, Div, Rgba, div, linear_color_stop, linear_gradient, prelude::*, px};
 use tentacle_client::ViewGridItem;
 use tentacle_gpui_kit::bench;
-use tentacle_gpui_kit::theme::{self, WEIGHT_BOLD};
+use tentacle_gpui_kit::theme::{self, TextScaleExt, TitleSize};
 
 use crate::look;
 use crate::pane::Pane;
 
 /// `gap-2.5`.
-const GAP: f32 = 10.0;
+const GAP: f32 = 12.0;
 /// `h-14`.
-const HEIGHT: f32 = 56.0;
+const HEIGHT: f32 = 84.0;
 
 /// Les colonnes de la grille pour la largeur du bloc (`grid-cols-2 sm:3 md:4 lg:6`, lus sur la page
 /// du bureau : la page fait la largeur de la fenêtre moins ses marges).
@@ -60,23 +60,13 @@ impl Pane {
                 .id(look::id(&scope, "tile"))
                 .relative()
                 .h(px(HEIGHT))
-                .px(px(12.0))
-                .pb(px(8.0))
+                .px(px(16.0))
+                .pb(px(12.0))
                 .flex()
                 .items_end()
-                .rounded(theme::RADIUS_XL)
+                .rounded(theme::RADIUS_2XL)
                 .bg(tone(index))
-                // `ring-1 ring-border-subtle` : un anneau d'un point autour de la tuile.
-                .shadow(vec![gpui::BoxShadow {
-                    color: p.border_subtle.into(),
-                    offset: gpui::point(px(0.0), px(0.0)),
-                    blur_radius: px(0.0),
-                    spread_radius: px(1.0),
-                    inset: false,
-                }])
-                .text_size(px(14.0))
-                .line_height(px(20.0))
-                .font_weight(WEIGHT_BOLD)
+                .text_scale(theme::title_at(TitleSize::D3, px(0.0)))
                 .text_color(p.text_primary)
                 .children(bench::probe(format!("ext.item.{}", item.id)))
                 .child(div().min_w_0().truncate().child(item.title.clone()))

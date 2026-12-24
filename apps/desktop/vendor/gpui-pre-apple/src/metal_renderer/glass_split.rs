@@ -16,23 +16,27 @@
 //! habit, dessiné comme avant. Sans sentinelle, rien ne change : le chemin de GPUI, tel quel.
 pub mod assign;
 mod ink;
+mod join;
 mod layer;
+mod linger;
 mod local;
 mod overlay;
 mod present;
 mod same;
 mod sample;
+mod slots;
 mod sync;
 mod trace;
 
 use std::cell::RefCell;
 
-use gpui::{Bounds, Hsla, Quad, ScaledPixels};
+use gpui::{BorderStyle, Bounds, Hsla, Quad, ScaledPixels};
 use objc2::rc::Retained;
 use objc2_quartz_core::CAMetalLayer;
 
 pub use ink::InkMap;
-pub(super) use overlay::{GlassState, draw_split};
+pub use linger::LINGER;
+pub(super) use overlay::{GlassState, draw_split, one_queue};
 pub(crate) use present::Prepared;
 pub(super) use trace::{on as trace_on, wait as trace_wait};
 #[cfg(any(test, feature = "bench-support", feature = "test-support"))]
@@ -104,6 +108,8 @@ pub struct GlassRegion {
     pub start: u32,
     pub habit: u32,
     pub end: u32,
+    /// Il paraît ou s'efface pendant que sa page bouge (`SceneMarks`) : son habit reste dessous, éteint d'autant.
+    pub joining: bool,
 }
 
 /// Un verre retenu pour cette image, et son niveau (1 = juste au-dessus de la page).
@@ -114,10 +120,16 @@ pub struct LiveGlass {
 }
 
 /// Une couche « dessus » et sa place dans la page (pixels, origine en haut à gauche ; vide : rien
-/// à montrer, l'hôte la cache).
+/// à montrer, l'hôte la cache). Chaque verre a la SIENNE, pour son contenu ; ce qui est peint par-dessus les verres d'un
+/// niveau va dans la couche LIBRE de ce niveau.
 pub struct OverlayLayer {
     pub layer: Retained<CAMetalLayer>,
     pub frame: Bounds<ScaledPixels>,
+    /// Ce qu'elle montre, d'une image à l'autre : l'identifiant de son verre, ou son niveau si elle est libre.
+    pub key: u32,
+    pub level: u8,
+    /// La couche libre du niveau : au-dessus de tous ses verres et de leurs contenus.
+    pub free: bool,
 }
 
 /// L'hôte des vues natives (la coquille) : il choisit les verres vivants et les pose.
@@ -126,9 +138,14 @@ pub trait GlassHost {
     /// identifiants dans `live`. Une fenêtre que l'hôte ne connaît pas n'en reçoit aucun.
     fn select(&mut self, page: &CAMetalLayer, regions: &[GlassRegion], live: &mut Vec<u32>);
     /// Pose les verres retenus au-dessus de la vue de `page` (la couche de GPUI de la fenêtre), et
-    /// range la couche « dessus » de chaque niveau (`overlays[n - 1]`, à sa place) au-dessus de ses
-    /// verres. Une liste vide retire tout. Appelé sur le fil principal, avant le rendu de l'image.
-    fn place(&mut self, page: &CAMetalLayer, live: &[LiveGlass], overlays: &[OverlayLayer]);
+    /// range les couches « dessus » de chaque niveau au-dessus de ses verres : les contenus, puis la libre. Une liste vide
+    /// retire tout. Appelé sur le fil principal, avant de présenter l'image. Rend vrai si quelque chose S'ATTARDE : la page
+    /// qui le remplace n'est à l'écran que dans une trame ou deux (`sweep`).
+    fn place(&mut self, page: &CAMetalLayer, live: &[LiveGlass], overlays: &[OverlayLayer]) -> bool;
+    /// Retire ce qui s'est assez attardé ; vrai s'il en reste.
+    fn sweep(&mut self) -> bool;
+    /// Cette page est-elle celle d'une fenêtre où il posera des verres ?
+    fn hosts(&self, page: &CAMetalLayer) -> bool;
     /// Les verres dont il faut mesurer le TON maintenant (la luminance de ce qui est dessous) ;
     /// les mesures reviennent par `measured`, à une image suivante.
     fn measure(&mut self, _live: &[LiveGlass]) -> Vec<u32> {
@@ -179,6 +196,7 @@ pub fn regions(quads: &[Quad], out: &mut Vec<GlassRegion>) {
                     start: 0,
                     habit: 0,
                     end: 0,
+                    joining: false,
                 });
                 out.len() - 1
             }
@@ -199,6 +217,7 @@ pub fn regions(quads: &[Quad], out: &mut Vec<GlassRegion>) {
             region.radius = quad.corner_radii.top_left.0;
             region.opacity = quad.border_color.a;
         }
+        region.joining |= quad.border_style == BorderStyle::Dashed;
     }
     out.retain(|region| {
         !broken.contains(&region.id)

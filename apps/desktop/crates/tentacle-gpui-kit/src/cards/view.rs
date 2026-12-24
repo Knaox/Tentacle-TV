@@ -11,6 +11,7 @@ use super::card::{CardCaption, TitleCard};
 use super::frame::{FrameSpec, card_frame};
 use super::open::flap;
 use super::tray::{Click, TrayAction};
+use crate::components::{self, TitleSize};
 use crate::ribbon::{Ribbon, RibbonLook};
 use crate::theme::{self, Scope, WEIGHT_650, WEIGHT_SEMIBOLD, extract};
 use crate::{bench, comeback};
@@ -24,7 +25,7 @@ impl TitleCard {
     }
 
     /// La taille de l'image au repos.
-    fn rest_size(&self) -> Size<Pixels> {
+    pub(super) fn rest_size(&self) -> Size<Pixels> {
         let height = if self.landscape() {
             self.width * 9.0 / 16.0
         } else {
@@ -108,7 +109,7 @@ impl TitleCard {
         } else {
             let words = match self.caption {
                 CardCaption::Row => row_caption(&self.model).into_iter().collect(),
-                CardCaption::Grid => grid_caption(&self.model),
+                CardCaption::Grid | CardCaption::Grand => grid_caption(&self.model),
                 CardCaption::Search => vec![search_caption(&self.model)],
             };
             (card_title(&self.model), words)
@@ -118,27 +119,34 @@ impl TitleCard {
         } else {
             (14.0, WEIGHT_SEMIBOLD)
         };
-        div()
-            .w(self.width)
-            .child(
-                div()
-                    .text_size(px(points))
-                    .line_height(px(20.0))
-                    .font_weight(weight)
-                    .text_color(p.text_primary)
-                    .truncate()
-                    .child(title),
-            )
-            .children((!words.is_empty()).then(|| {
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(8.0))
-                    .text_size(px(13.0))
-                    .line_height(px(20.0))
-                    .text_color(p.text_tertiary)
-                    .children(words.into_iter().map(|text| div().truncate().child(text)))
-            }))
+        let grand = !self.landscape() && self.caption == CardCaption::Grand;
+        let name = if grand {
+            // `clamp(26px, 2.7vw, 40px)`.
+            let points = (self.window_width * 0.027).clamp(26.0, 40.0);
+            let name = components::title(title, TitleSize::D2)
+                .points(px(points))
+                .max_width(self.width)
+                .lines(2);
+            div().pt(px(6.0)).pb(px(4.0)).text_color(p.text_primary).child(name)
+        } else {
+            div()
+                .text_size(px(points))
+                .line_height(px(20.0))
+                .font_weight(weight)
+                .text_color(p.text_primary)
+                .truncate()
+                .child(title)
+        };
+        div().w(self.width).child(name).children((!words.is_empty()).then(|| {
+            div()
+                .flex()
+                .items_center()
+                .gap(px(8.0))
+                .text_size(px(13.0))
+                .line_height(px(20.0))
+                .text_color(p.text_tertiary)
+                .children(words.into_iter().map(|text| div().truncate().child(text)))
+        }))
     }
 
     /// Le ruban d'une vignette, sous son image : la part vue, ou le film entier.
@@ -202,6 +210,7 @@ impl TitleCard {
             move |bounds, window, cx| {
                 anchor.set(Some(bounds));
                 if let Some(subject) = &subject {
+                    crate::carry::bound(bounds, super::preview::warm::region(window.viewport_size()), window);
                     super::preview::warm::seen(subject, bounds, window.viewport_size(), cx);
                 }
             },
@@ -212,7 +221,7 @@ impl TitleCard {
         .left_0()
         .w(whole.width)
         .h(whole.height);
-        let halo = comeback::halo(&self.model.item.id, theme::RADIUS_LG, cx).map(|halo| {
+        let halo = comeback::ring(&self.model.item.id, theme::RADIUS_LG, cx).map(|halo| {
             let place = div().absolute().top_0().left_0().w(rest.width).h(rest.height);
             place.child(halo).into_any_element()
         });
@@ -229,6 +238,7 @@ impl TitleCard {
         self.listen(div().id(SharedString::from(format!("card-{key}"))), cx)
             .relative()
             .children(bench::probe(format!("card.{key}")))
+            .child(self.laid_probe())
             .w(whole.width)
             .flex_none()
             .cursor_pointer()
@@ -257,6 +267,11 @@ impl TitleCard {
                 card.pointer_moved(event.position, cx);
             }))
             .on_scroll(cx.listener(|card, event: &gpui::ScrollEvent, _, cx| card.wheel_turned(event.position, cx)))
+            // L'appui prépare déjà la fiche : le temps d'un clic gagné, quand on n'a pas survolé.
+            .on_mouse_down(
+                gpui::MouseButton::Left,
+                cx.listener(|card, _: &gpui::MouseDownEvent, _, cx| card.prefetch_on_press(cx)),
+            )
             .on_click(cx.listener(|card, _: &ClickEvent, _, cx| card.open(cx)))
             .on_mouse_down(
                 gpui::MouseButton::Right,

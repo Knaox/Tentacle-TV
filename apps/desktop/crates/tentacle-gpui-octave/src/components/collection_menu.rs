@@ -8,11 +8,12 @@
 
 use std::collections::{HashMap, HashSet};
 
-use gpui::{Anchor, AnyElement, App, Global, SharedString, anchored, deferred, div, prelude::*, px};
+use gpui::{Anchor, AnyElement, App, Global, Pixels, Point, SharedString, anchored, deferred, div, prelude::*, px};
 use serde_json::{Value, json};
 use tentacle_gpui_kit::components;
 use tentacle_gpui_kit::engine;
 use tentacle_gpui_kit::icons::{Icon, icon};
+use tentacle_gpui_kit::theme::{Scope, scoped};
 
 use super::collection_subject::{Subject, label_of, run};
 use crate::data::door;
@@ -21,8 +22,8 @@ use crate::theme as oc;
 
 /// Une action rendue par le moteur : son identifiant, son groupe, en rouge ou non.
 #[derive(Clone)]
-struct Action {
-    id: String,
+pub(super) struct Action {
+    pub(super) id: String,
     group: String,
     destructive: bool,
     /// Un choix (où entrent les nouveaux titres) : coché s'il est celui en vigueur.
@@ -35,21 +36,26 @@ struct Menus {
     told: HashMap<String, Vec<Action>>,
     asked: HashSet<String>,
     open: Option<SharedString>,
+    /// Le menu ouvert au POINTEUR (une playlist de la colonne) : son sujet, l'endroit du clic.
+    floating: Option<(Subject, Point<Pixels>)>,
 }
 
 impl Global for Menus {}
 
 /// Ferme le menu ouvert ; vrai s'il y en avait un (Échap).
 pub fn close_any(cx: &mut App) -> bool {
-    let open = cx.try_global::<Menus>().is_some_and(|menus| menus.open.is_some());
+    let open = cx
+        .try_global::<Menus>()
+        .is_some_and(|menus| menus.open.is_some() || menus.floating.is_some());
     if open {
         set_open(None, cx);
     }
     open
 }
 
-fn set_open(key: Option<SharedString>, cx: &mut App) {
-    cx.default_global::<Menus>().open = key;
+pub(super) fn set_open(key: Option<SharedString>, cx: &mut App) {
+    let menus = cx.default_global::<Menus>();
+    (menus.open, menus.floating) = (key, None);
     crate::components::fade::poke(cx);
 }
 
@@ -92,9 +98,9 @@ fn actions_of(context: Value, cx: &mut App) -> Option<Vec<Action>> {
     None
 }
 
-/// « … » d'une playlist dans sa tête (`h-12 w-12`) ; rien s'il n'a rien à offrir.
+/// « … » d'une playlist dans sa tête  ; rien s'il n'a rien à offrir.
 pub fn playlist_menu(playlist: &Playlist, cx: &mut App) -> Option<AnyElement> {
-    collection_menu("head", &Subject::Playlist(playlist.clone()), 48.0, None, cx)
+    collection_menu("head", &Subject::Playlist(playlist.clone()), 52.0, None, cx)
 }
 
 /// La clé du menu de ce sujet, à cette place (la tête, une carte).
@@ -109,6 +115,25 @@ pub fn key_of(place: &str, subject: &Subject) -> SharedString {
 /// Ouvre ce menu (le clic droit d'une carte).
 pub fn open(key: SharedString, cx: &mut App) {
     set_open(Some(key), cx);
+}
+
+/// Ouvre le menu de ce sujet à cet endroit de la fenêtre (le clic droit dans la colonne).
+pub fn open_at(subject: Subject, at: Point<Pixels>, cx: &mut App) {
+    set_open(None, cx);
+    cx.default_global::<Menus>().floating = Some((subject, at));
+}
+
+/// Les actions de ce contexte que l'app sait nommer.
+pub(super) fn offered(context: Value, cx: &mut App) -> Vec<Action> {
+    let told = actions_of(context, cx).unwrap_or_default();
+    told.into_iter()
+        .filter(|action| label_of(&action.id).is_some())
+        .collect()
+}
+
+/// Le menu ouvert au pointeur : son sujet, l'endroit du clic.
+pub(super) fn floating(cx: &App) -> Option<(Subject, Point<Pixels>)> {
+    cx.try_global::<Menus>()?.floating.clone()
 }
 
 /// Le menu est-il ouvert ? (Son bouton reste alors visible.)
@@ -126,11 +151,7 @@ pub fn collection_menu(
     cx: &mut App,
 ) -> Option<AnyElement> {
     let context = subject.context(cx)?;
-    let actions: Vec<Action> = actions_of(context, cx)
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|action| label_of(&action.id).is_some())
-        .collect();
+    let actions = offered(context, cx);
     let key = key_of(place, subject);
     let open = is_open(&key, cx);
     let p = oc::palette().base;
@@ -156,10 +177,15 @@ pub fn collection_menu(
     if !open || actions.is_empty() {
         return Some(trigger.into_any_element());
     }
-    Some(anchor_end(key, trigger, panel(&actions, subject)))
+    Some(anchor_end(
+        key,
+        trigger,
+        // Aux couleurs de la PAGE : son bouton peut vivre dans une scène sombre.
+        scoped(Scope::Page, || panel(&actions, subject)).into_any_element(),
+    ))
 }
 
-fn panel(actions: &[Action], subject: &Subject) -> AnyElement {
+pub(super) fn panel(actions: &[Action], subject: &Subject) -> AnyElement {
     let oc = oc::palette();
     let p = oc.base;
     let mut rows: Vec<AnyElement> = Vec::new();

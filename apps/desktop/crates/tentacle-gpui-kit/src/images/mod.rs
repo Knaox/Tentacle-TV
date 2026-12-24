@@ -18,6 +18,8 @@ pub use animated_sample::sample_gif;
 mod approach;
 mod blur;
 mod boxed;
+mod bytes;
+pub(crate) use bytes::bytes;
 mod cap;
 mod decodes;
 mod diagnose;
@@ -163,6 +165,68 @@ pub fn keep(
     let pipeline = pipeline(cx);
     let image = pipeline.update(cx, |pipeline, cx| pipeline.fetch_in_view(uri, false, window, cx));
     image.and_then(Result::ok).map(|image| types::bytes_of(&image))
+}
+
+/// L'image elle-même, décodée pour cette taille d'affichage, si elle est prête (demandée sinon, et tenue en service) :
+/// pour un grand mouvement qui la peint lui-même (`Window::paint_image`), à une place qui change à chaque image.
+pub fn picture(
+    url: &str,
+    display: gpui::Size<gpui::Pixels>,
+    window: &mut Window,
+    cx: &mut App,
+) -> Option<std::sync::Arc<gpui::RenderImage>> {
+    let uri = fit::cache_uri(url, display, window.scale_factor(), false, None, None);
+    let pipeline = pipeline(cx);
+    pipeline
+        .update(cx, |pipeline, cx| pipeline.fetch_in_view(uri, true, window, cx))
+        .and_then(Result::ok)
+}
+
+/// À la place d'une boîte qui ne se dessine plus : son image reste en service si elle l'était, sans être
+/// demandée, et se relâche à la même distance de l'écran (`approach.rs`). À poser au coin de la boîte. `tile` : la
+/// case d'une planche (`ImageBox::tile`). `cover`, comme une carte.
+pub(crate) fn hold(url: String, display: gpui::Size<gpui::Pixels>, tile: Option<[u32; 4]>) -> impl gpui::IntoElement {
+    use gpui::Styled as _;
+    gpui::canvas(
+        move |bounds, window, cx| {
+            if !approach::approaching(bounds, window.content_mask().bounds, window.viewport_size(), true) {
+                return;
+            }
+            let uri = fit::cache_uri(&url, display, window.scale_factor(), false, None, None);
+            let uri = fit::with_tile(uri, tile);
+            pipeline(cx).update(cx, |pipeline, _| pipeline.hold(types::key_of(&uri)));
+        },
+        |_, _, _, _| {},
+    )
+    .absolute()
+    .top_0()
+    .left_0()
+    .w(display.width)
+    .h(display.height)
+}
+
+/// Relève les images demandées d'ici à `end_demands` (ces relevés s'emboîtent) : `carry`.
+pub(crate) fn begin_demands(cx: &mut App) {
+    pipeline(cx).update(cx, |pipeline, _| pipeline.demands.push(Vec::new()));
+}
+
+pub(crate) fn end_demands(cx: &mut App) -> Vec<u64> {
+    pipeline(cx).update(cx, |pipeline, _| {
+        let demanded = pipeline.demands.pop().unwrap_or_default();
+        if let Some(outer) = pipeline.demands.last_mut() {
+            outer.extend_from_slice(&demanded);
+        }
+        demanded
+    })
+}
+
+/// Tient ces images en service, comme si on les redemandait.
+pub(crate) fn hold_all(keys: &[u64], cx: &mut App) {
+    pipeline(cx).update(cx, |pipeline, _| {
+        for key in keys {
+            pipeline.hold(*key);
+        }
+    });
 }
 
 /// Prépare l'image ENTIÈRE de cette adresse, sans la montrer (le décor d'une fiche dont on survole la

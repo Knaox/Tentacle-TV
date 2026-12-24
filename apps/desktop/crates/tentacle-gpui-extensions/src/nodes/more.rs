@@ -4,6 +4,7 @@
 //! d'état de la vue les oublie.
 use gpui::{Context, Div, canvas, div, prelude::*, px};
 use tentacle_client::{MoreKind, ViewMore, ViewMorePage};
+use tentacle_gpui_kit::carry::watch_below;
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
 use tentacle_gpui_kit::{engine, t, theme};
 
@@ -58,6 +59,7 @@ impl Pane {
                     }
                     Err(_) => state.failed = true,
                 }
+                pane.keep_more(cx);
                 cx.notify();
             });
         })
@@ -89,6 +91,7 @@ impl Pane {
             footer = footer.child(
                 canvas(
                     move |bounds, window, cx| {
+                        watch_below(bounds, APPROACH, window);
                         if bounds.top() < window.viewport_size().height + px(APPROACH) {
                             let (me, owner, wanted) = (me.clone(), owner.clone(), wanted.clone());
                             cx.defer(move |cx| {

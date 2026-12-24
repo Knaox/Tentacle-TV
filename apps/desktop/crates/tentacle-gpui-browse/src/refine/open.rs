@@ -6,20 +6,12 @@
 //! éteinte), le clic ne fait rien. Un clic est un appui relâché sans avoir glissé (`drag.rs`) ; ⓘ et
 //! Espace gardent le synopsis.
 use gpui::{Context, Div, MouseButton, MouseDownEvent, Window, canvas, prelude::*};
-use serde_json::Value;
 use tentacle_gpui_kit::{cards, route};
 
 use super::RefinePage;
-use super::card::RADIUS;
+use super::card::{RADIUS, text};
 use super::session::key_of;
 use crate::titles::store;
-
-fn text(card: &Value, key: &str) -> Option<String> {
-    card.get(key)
-        .and_then(Value::as_str)
-        .filter(|value| !value.is_empty())
-        .map(str::to_owned)
-}
 
 impl RefinePage {
     /// La carte du dessus : sa place dans la fenêtre (le départ de l'ouverture), et l'appui qui la saisit.
@@ -54,11 +46,11 @@ impl RefinePage {
 
     /// Le clic sur la carte du dessus.
     pub(super) fn open_top(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(card) = self.deck.queue.first() else { return };
+        let Some(card) = self.visible().next() else { return };
         let (place, poster) = (self.top_place.get(), text(card, "posterUrl"));
         if let Some(item_id) = text(card, "jellyfinItemId") {
             if let Some(bounds) = place {
-                cards::set_detail_origin(cx, item_id.clone(), bounds, poster);
+                cards::set_detail_origin(cx, item_id.clone(), bounds);
             }
             route::navigate(format!("/media/{item_id}").as_str(), cx);
             return;

@@ -66,14 +66,14 @@ fn round(id: SharedString) -> gpui::Stateful<gpui::Div> {
         // Un repère de banc (inerte hors banc) : « Garder » se touche par le canal (`octave-keep-<collection>`).
         .children(tentacle_gpui_kit::bench::probe(id))
         .flex()
-        .size_12()
+        .size(px(52.0))
         .flex_none()
         .items_center()
         .justify_center()
         .rounded_full()
-        .bg(oc.hover)
+        .bg(oc.base.fill_medium)
         .cursor_pointer()
-        .hover(move |style| style.bg(oc.selected))
+        .hover(move |style| style.bg(oc.base.fill_strong))
 }
 
 pub fn keep_button(subject: KeepSubject, cx: &mut App) -> Option<AnyElement> {
@@ -84,9 +84,16 @@ pub fn keep_button(subject: KeepSubject, cx: &mut App) -> Option<AnyElement> {
     let whole_key = format!("{}:{}", subject.kind, subject.collection_key);
     let told = offline::collection(&whole_key, subject.tracks, cx)?;
     let p = theme::palette();
-    let keys: Vec<String> = subject.tracks.iter().map(|track| track.key.clone()).collect();
-    let collection = json!({ "key": whole_key, "kind": subject.kind, "title": subject.title,
-        "subtitle": subject.subtitle, "trackKeys": keys });
+    let tracks = subject.tracks.to_vec();
+    // Nommer chaque titre d'une longue playlist se fait au geste (ou menu ouvert), pas à chaque rendu.
+    let collection = {
+        let (key, kind, tracks) = (whole_key.clone(), subject.kind, tracks.clone());
+        let (title, subtitle) = (subject.title.clone(), subject.subtitle.clone());
+        move || {
+            let keys: Vec<&str> = tracks.iter().map(|track| track.key.as_str()).collect();
+            json!({ "key": key, "kind": kind, "title": title, "subtitle": subtitle, "trackKeys": keys })
+        }
+    };
     let id = SharedString::from(format!("octave-keep-{whole_key}"));
     let summary = &told["summary"];
     let keepable = told["keepable"].as_bool().unwrap_or(false);
@@ -96,7 +103,6 @@ pub fn keep_button(subject: KeepSubject, cx: &mut App) -> Option<AnyElement> {
             if !keepable {
                 return None;
             }
-            let tracks = subject.tracks.to_vec();
             let tip = label(if subject.kind == "album" {
                 "musicOffline:keepAlbum"
             } else {
@@ -105,8 +111,8 @@ pub fn keep_button(subject: KeepSubject, cx: &mut App) -> Option<AnyElement> {
             Some(
                 round(id)
                     .tooltip(components::tip(tip))
-                    .child(icon(Icon::DownloadSimple, px(20.0), p.text_primary))
-                    .on_click(move |_, _, cx| offline::keep(&tracks, collection.clone(), cx))
+                    .child(icon(Icon::DownloadSimple, px(22.0), p.text_primary))
+                    .on_click(move |_, _, cx| offline::keep(&tracks, collection(), cx))
                     .into_any_element(),
             )
         }
@@ -145,7 +151,7 @@ pub fn keep_button(subject: KeepSubject, cx: &mut App) -> Option<AnyElement> {
                     move |_, _, cx| super::keep_menu::toggle(&key, cx)
                 });
             let menu = super::keep_menu::is_open(&whole_key, cx)
-                .then(|| super::keep_menu::menu(&subject, &told, collection, failed && keepable));
+                .then(|| super::keep_menu::menu(&subject, &told, collection(), failed && keepable));
             Some(div().relative().child(button).children(menu).into_any_element())
         }
     }

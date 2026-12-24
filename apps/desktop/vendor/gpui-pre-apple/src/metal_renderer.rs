@@ -52,6 +52,7 @@ pub mod glass_split;
 mod drawable_rest;
 mod same_page; // TENTACLE (retouche n° 4)
 mod path_on_demand; // TENTACLE (retouche n° 2)
+pub mod gpu_probe; // TENTACLE (retouche n° 5)
 
 pub type Context = Arc<Mutex<InstanceBufferPool>>;
 pub type Renderer = MetalRenderer;
@@ -630,9 +631,11 @@ impl MetalRenderer {
     }
 
     pub fn draw(&mut self, scene: &Scene) {
+        gpu_probe::frame(); // TENTACLE (retouche n° 5)
         // TENTACLE (retouche n° 1) : une scène qui déclare du verre natif se dessine découpée.
         if !glass_split::draw_split(self, scene) {
-            self.glass_sync = false;
+            // Une fenêtre où un verre peut paraître garde la MÊME file, verre ou pas (`sync`).
+            self.glass_sync = glass_split::one_queue(self);
             self.glass_frame = None;
             self.draw_page(scene);
             self.glass_page = None;
@@ -688,7 +691,7 @@ impl MetalRenderer {
                 drawable
             }
             DisplayLinkMode::Detached => {
-                let waited = glass_split::trace_on().then(std::time::Instant::now);
+                let waited = (glass_split::trace_on() || gpu_probe::on()).then(std::time::Instant::now);
                 let Some(drawable) = layer.nextDrawable() else {
                     log::error!(
                         "failed to retrieve next drawable, drawable size: {:?}",
@@ -700,11 +703,15 @@ impl MetalRenderer {
                 if let (Some(n), Some(at)) = (self.glass_frame, waited) {
                     glass_split::trace_wait(n, "page", at.elapsed());
                 }
+                if let Some(at) = waited.filter(|_| gpu_probe::on()) {
+                    gpu_probe::waited(at.elapsed()); // TENTACLE (retouche n° 5)
+                }
                 drawable
             }
         };
         // A display link's drawable was sized when the link handed it out,
         // which can be before a resize the layer has since taken.
+        gpu_probe::count(scene, layer.drawableSize()); // TENTACLE (retouche n° 5)
         let texture = drawable.texture();
         self.glass_page = Some(texture.clone()); // TENTACLE (retouche n° 1) : le ton s'y mesure.
         let viewport_size: Size<DevicePixels> = size(
