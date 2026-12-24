@@ -3,7 +3,7 @@ use gpui::{
     AnyElement, App, Context, Div, IntoElement, ParentElement, Pixels, Render, StatefulInteractiveElement, Styled,
     Window, div, prelude::*, px,
 };
-use tentacle_client::{WatchTogetherIntent, WtRoomState, WtSessionView};
+use tentacle_client::{WatchTogetherIntent, WtRoomState, WtSessionView, WtTransport};
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, TitleSize, title};
 use tentacle_gpui_kit::title_logo::film_title;
 use tentacle_gpui_kit::{Icon, bench, page, route, t, theme};
@@ -168,7 +168,10 @@ impl HallPage {
         };
         let mut acts = div().mt(px(18.0)).flex().flex_wrap().gap(px(10.0));
         if let Some(item_id) = room.item_id.clone() {
-            acts = acts.child(if live(room) {
+            // En direct, Jellyfin ne dit pas si quelqu'un regarde : ouvrir le titre d'ici le (re)lance pour tous,
+            // là où le groupe en est.
+            let direct = view.transport == Some(WtTransport::Syncplay);
+            acts = acts.child(if live(room) && !direct {
                 Button::new("wt-hall-rejoin", t!("watchTogether:hallRejoin"))
                     .variant(ButtonVariant::Play)
                     .size(ButtonSize::Large)

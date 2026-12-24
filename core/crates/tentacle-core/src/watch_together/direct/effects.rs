@@ -22,6 +22,12 @@ pub fn direct_effects(
 ) -> WtStateEffects {
     let origin = own.then_some(self_id);
     let mut effects = state_effects(prev, next, cause, origin, self_id);
+    // Un titre lancé emmène TOUT le groupe, pas seulement le premier : SyncPlay ne dit pas qui regarde,
+    // et un membre sorti du film d'avant ne voyait jamais partir le suivant (24/12). C'est ce que fait
+    // l'interface web de Jellyfin ; avec le serveur Tentacle, qui sait qui regarde, la règle reste la sienne.
+    if let Some(follow) = effects.follow.as_mut() {
+        follow.first_launch = true;
+    }
     if origin.is_none() {
         effects.toasts.retain(|toast| !AUTHORED.contains(&toast.key));
     }

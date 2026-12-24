@@ -97,7 +97,8 @@ impl RecoPage {
             visit: Default::default(),
             cold: Default::default(),
             actors: None,
-            view: Resource::cached(cx, page_key(), FRESH, |page: &mut Self| &mut page.view, reco_view),
+            view: Resource::cached(cx, page_key(), FRESH, |page: &mut Self| &mut page.view, reco_view)
+                .remembering(page_key()),
             picked: None,
             dismissed: Vec::new(),
             // Le décor bat pendant un travelling ou un fondu : la page se redessine avec lui.

@@ -25,7 +25,7 @@ use gpui::{
     px,
 };
 use tentacle_gpui_kit::components::{self, InputEvent, InputState};
-use tentacle_gpui_kit::engine::{self, Loadable, Resource};
+use tentacle_gpui_kit::engine::{self, Loadable, QueryKey, Resource};
 use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{bench, i18n, page, rail, route, session};
 
@@ -101,8 +101,18 @@ impl SearchPage {
             groups: Groups::default(),
             external: cx.new(external::ExternalResults::new),
             gaps: Default::default(),
-            recents: Resource::load(cx, |page: &mut Self| &mut page.recents, empty::recents),
-            discover: Resource::load(cx, |page: &mut Self| &mut page.discover, empty::genres),
+            recents: Resource::remembered(
+                cx,
+                QueryKey::new("search.recents", &()),
+                |page: &mut Self| &mut page.recents,
+                empty::recents,
+            ),
+            discover: Resource::remembered(
+                cx,
+                QueryKey::new("search.genres", &()),
+                |page: &mut Self| &mut page.discover,
+                empty::genres,
+            ),
             tab: tab.map(SearchTab::from_key).unwrap_or_default(),
             scroll: page::scroll(cx),
             debounce: None,
@@ -188,8 +198,10 @@ impl SearchPage {
             self.found = Resource::idle();
         } else {
             let (query, wide) = (self.query.clone(), self.tab != SearchTab::All);
-            self.found = Resource::load(
+            // Cherché tout à l'heure (un retour, un mot effacé) : ses résultats d'abord, relus derrière.
+            self.found = Resource::remembered(
                 cx,
+                QueryKey::new("search.found", &(&query, wide)),
                 |page: &mut Self| &mut page.found,
                 move |client| load::search_found(client, query, wide),
             );

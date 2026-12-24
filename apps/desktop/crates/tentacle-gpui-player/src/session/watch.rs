@@ -16,7 +16,7 @@ use crate::video::Player;
 
 use super::auto_quality::{AutoCap, auto_cap, drop_of, prime, source_quality};
 use super::engine::{Failure, OpenRequest, open, quality_ladder, report, tracking_props, watch_item};
-use super::group_start::group_start;
+use super::group_start::{asked_start, group_start};
 use super::native_tracks::{image_subtitle, open_tracks};
 use super::opening::{Opening, load_request, step};
 use super::reports::{Mailbox, post_stop};
@@ -100,8 +100,8 @@ impl WatchSession {
             let known = loaded.as_ref().ok();
             let runtime = known.and_then(|watch| watch.runtime_seconds);
             let asked = this.update(cx, |session, _| session.keep_start(runtime));
-            let start = group
-                .map(|group| group.seconds)
+            // Le groupe a fini ce titre (son heure court sans lecteur) : on ne l'ouvre pas au-delà de sa fin.
+            let start = asked_start(group.map(|group| group.seconds), runtime)
                 .or(asked.ok().flatten())
                 .or(known.and_then(|watch| watch.resume_seconds))
                 .unwrap_or(0.0);

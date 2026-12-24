@@ -9,7 +9,7 @@ use tentacle_client::{
     AccountsAnswer, AccountsIntent, Client, LibraryPreference, LibraryPrefsAnswer, LibraryPrefsIntent,
 };
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, Select};
-use tentacle_gpui_kit::engine::{self, Refused, Resource};
+use tentacle_gpui_kit::engine::{self, QueryKey, Refused, Resource};
 use tentacle_gpui_kit::{connectivity, i18n, t, theme};
 
 use super::group::{framed, panel_title, scope_badge};
@@ -93,8 +93,9 @@ impl LibraryTracks {
         Self {
             _connectivity: watch,
             writes: 0,
-            shown: Resource::load(
+            shown: Resource::remembered(
                 cx,
+                QueryKey::new("settings.libraryTracks", &()),
                 |view: &mut Self| &mut view.shown,
                 |client| prefs(client, LibraryPrefsIntent::LibraryPrefs),
             ),

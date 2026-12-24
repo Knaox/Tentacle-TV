@@ -20,7 +20,8 @@ use tentacle_client::{
     Client, LibraryAnswer, LibraryIntent, OmniboxPalette, OmniboxTarget, Refused, SearchQueryAnswer, SearchQueryIntent,
 };
 use tentacle_gpui_kit::components::{InputEvent, InputState};
-use tentacle_gpui_kit::{engine, i18n, layers, route};
+use tentacle_gpui_kit::engine::{self, QueryKey};
+use tentacle_gpui_kit::{i18n, layers, route};
 
 /// La frappe se pose ce temps avant de partir (`useOmniboxData`).
 const DEBOUNCE: Duration = Duration::from_millis(150);
@@ -160,6 +161,11 @@ impl Palette {
     fn fetch(&mut self, cx: &mut Context<Self>) {
         self.generation += 1;
         let (generation, query, client) = (self.generation, self.value(cx), engine::client(cx));
+        // Cherchée tout à l'heure (la palette rouverte, une lettre effacée) : sa réponse d'abord.
+        let key = QueryKey::new("search.palette", &(&query, i18n::current_lang().code()));
+        if let Some(known) = engine::recall::<OmniboxPalette>(&key) {
+            self.answered(known, cx);
+        }
         self.fetching = true;
         cx.spawn(async move |palette, cx| {
             let answer = ask_palette(client, query).await;
@@ -169,18 +175,24 @@ impl Palette {
                 }
                 palette.fetching = false;
                 if let Ok(view) = answer {
-                    // Une saisie : la première option est active ; la barre vide : aucune.
-                    palette.active = if view.query.trim().is_empty() || view.options.is_empty() {
-                        -1
-                    } else {
-                        0
-                    };
-                    palette.shown = Some(view);
+                    engine::keep(&key, view.clone());
+                    // Déjà montrée telle quelle : l'option que le clavier vient de choisir reste.
+                    if palette.shown.as_ref() != Some(&view) {
+                        palette.answered(view, cx);
+                    }
                 }
                 cx.notify();
             });
         })
         .detach();
+    }
+
+    fn answered(&mut self, view: OmniboxPalette, cx: &mut Context<Self>) {
+        // Une saisie : la première option est active ; la barre vide : aucune.
+        let none = view.query.trim().is_empty() || view.options.is_empty();
+        self.active = if none { -1 } else { 0 };
+        self.shown = Some(view);
+        cx.notify();
     }
 
     fn set_query(&mut self, query: String, window: &mut Window, cx: &mut Context<Self>) {

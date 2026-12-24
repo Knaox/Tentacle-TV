@@ -3,7 +3,7 @@
 //! note —, vu tout de suite et défait sur un refus.
 use gpui::Context;
 use tentacle_client::{FicheTrailers, FicheView, PersonalIdentity, RatingMediaType, UserDataToggle};
-use tentacle_gpui_kit::engine::{self, Resource};
+use tentacle_gpui_kit::engine::{self, QueryKey, Resource};
 use tentacle_gpui_kit::i18n;
 
 use super::{MediaPage, state};
@@ -86,8 +86,9 @@ impl MediaPage {
             && let Some(identity) = self.identity(view)
         {
             self.actions.score_for = Some(view.id.clone());
-            self.actions.score = Resource::load(
+            self.actions.score = Resource::remembered(
                 cx,
+                QueryKey::new("detail.score", &view.id),
                 |page| &mut page.actions.score,
                 move |client| ask::my_score(client, identity),
             );
@@ -100,16 +101,19 @@ impl MediaPage {
             && !offline
             && let Some(series_id) = view.series_id.clone()
         {
-            self.actions.series_tmdb = Resource::load(
+            self.actions.series_tmdb = Resource::cached(
                 cx,
+                QueryKey::new("detail.seriesTmdb", &series_id),
+                super::STEADY,
                 |page| &mut page.actions.series_tmdb,
                 move |client| async move { Ok(ask::fiche_view(client, series_id).await?.tmdb_id) },
             );
         }
         if view.kind == "Series" {
             let series_id = view.id.clone();
-            self.actions.series = Resource::load(
+            self.actions.series = Resource::remembered(
                 cx,
+                QueryKey::new("detail.seriesPlay", &series_id),
                 |page| &mut page.actions.series,
                 move |client| ask::series_play(client, series_id),
             );
@@ -118,8 +122,10 @@ impl MediaPage {
             return;
         }
         let (item_id, lang) = (view.id.clone(), i18n::current_lang().code().to_owned());
-        self.actions.trailers = Resource::load(
+        self.actions.trailers = Resource::cached(
             cx,
+            QueryKey::new("detail.trailers", &(&item_id, &lang)),
+            super::STEADY,
             |page| &mut page.actions.trailers,
             move |client| ask::fiche_trailers(client, item_id, lang),
         );

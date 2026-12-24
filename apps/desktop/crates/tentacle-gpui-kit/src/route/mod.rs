@@ -30,6 +30,7 @@ mod keys;
 pub mod legacy;
 mod pattern;
 mod place;
+mod prepare;
 
 use std::rc::Rc;
 use std::time::Instant;
@@ -41,6 +42,7 @@ pub use guards::{add_guard, apply_guards};
 pub use keys::{PLAYER_GROUP, group_key, is_another_page, section_key};
 pub use pattern::{Params, Pattern};
 pub use place::{keep_in_place, navigate_without_exit, replace_without_exit, stays_in_place, take_no_exit};
+pub use prepare::{Prepare, aimed, on_prepare, prepare};
 
 /// Ce que la coquille pose autour d'une page.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -74,6 +76,8 @@ struct Router {
     /// Les motifs dont la page RESTE d'une adresse à l'autre (`keep_in_place`).
     kept: Vec<Pattern>,
     guards: Vec<Guard>,
+    /// Comment se prépare la page de chaque motif (`prepare.rs`).
+    prepares: Vec<(Pattern, Prepare)>,
     history: Vec<Visit>,
     index: usize,
     /// Monte à chaque navigation : la coquille sait qu'il faut une page neuve.
@@ -96,6 +100,7 @@ pub fn install(cx: &mut App) {
         table: Vec::new(),
         kept: Vec::new(),
         guards: Vec::new(),
+        prepares: Vec::new(),
         history: vec![home],
         index: 0,
         generation: 0,

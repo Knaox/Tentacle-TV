@@ -19,7 +19,7 @@ use tentacle_client::{
     LibraryIntent, Refused,
 };
 use tentacle_gpui_kit::components::modal;
-use tentacle_gpui_kit::engine::{self, Resource};
+use tentacle_gpui_kit::engine::{self, QueryKey, Resource};
 
 pub(crate) use bar::{select_chip, selection_bar};
 pub(crate) use marks::{selectable_grid, selectable_line};
@@ -93,8 +93,10 @@ pub(crate) struct Deletion {
 impl Deletion {
     /// `library_id` : le droit dans CETTE bibliothèque ; `None` : quelque part (la recherche).
     pub fn new<V: DeletionHost>(library_id: Option<String>, cx: &mut Context<V>) -> Self {
-        let allowed = Resource::load(
+        // Le droit d'une visite d'avant se montre, puis se redemande : il ne retient pas l'arrivée.
+        let allowed = Resource::remembered(
             cx,
+            QueryKey::new("deletion.rights", &library_id),
             |host: &mut V| &mut host.deletion_mut().allowed,
             move |client| allowed_in(client, library_id),
         );

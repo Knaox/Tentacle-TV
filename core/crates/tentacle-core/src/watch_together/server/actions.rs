@@ -5,7 +5,7 @@
 
 use super::super::direct::invites as direct_invites;
 use super::super::direct::session as syncplay;
-use super::super::lobby;
+use super::super::direct::state as direct_state;
 use super::super::model::WtRoomState;
 use super::super::room_state::{WtAction, WtFollow};
 use super::rest::{self, InvitableUser};
@@ -36,7 +36,14 @@ fn entered(context: &CoreContext, room: WtRoomState) {
 pub async fn create(context: &CoreContext, item_id: Option<String>, group_name: &str) -> Result<(), Refusal> {
     if direct(context) {
         return match item_id {
-            Some(item_id) => lobby::start(context, group_name, &item_id).await,
+            // Au programme, pas lancé : la salle s'ouvre, on invite, puis « Lancer pour tous ». Le mettre
+            // tout de suite dans la file de Jellyfin le faisait jouer sans personne (24/12).
+            Some(item_id) => {
+                syncplay::create(context, group_name).await?;
+                direct_state::set_program(context, item_id);
+                say(context, Vec::new(), None, None);
+                Ok(())
+            }
             None => syncplay::create(context, group_name).await,
         };
     }
@@ -124,7 +131,7 @@ pub async fn join_here(context: &CoreContext) -> Result<(), Refusal> {
 /// « Rejoindre » la lecture du groupe : la salle se gèle au clic (`watchTogether.arrival`), puis le lecteur.
 pub async fn join_playback(context: &CoreContext) -> Result<(), Refusal> {
     let room = if direct(context) {
-        super::super::direct::state::room(context)
+        direct_state::room(context)
     } else {
         context.read_state(|server: &WtServer| server.room().cloned())
     };
@@ -137,6 +144,7 @@ pub async fn join_playback(context: &CoreContext) -> Result<(), Refusal> {
     {
         context.with_state(|server: &mut WtServer| server.apply(WtAction::RoomState { state: frozen }));
     }
+    super::super::direct::launch::led_to(context, &item_id);
     let follow = WtFollow {
         item_id,
         first_launch: true,

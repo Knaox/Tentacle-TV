@@ -25,6 +25,9 @@ fn ready(side: u32, owner: u64, tour: u64, seq: u64) -> Entry {
         ghost: false,
         failures: 0,
         shown: None,
+        waiting: Default::default(),
+        ticket: Default::default(),
+        task: None,
     }
 }
 

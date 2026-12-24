@@ -35,6 +35,9 @@ pub struct NavClock {
 thread_local! {
     static LAST_INPUT: Cell<Option<Instant>> = const { Cell::new(None) };
     static CLOCK: RefCell<NavClock> = RefCell::new(NavClock::default());
+    /// Le processeur du fil de l'interface au début de chaque image, de la naissance de la page au départ
+    /// de celle qu'on quitte : ce que COÛTE chacune (`frameCpuMs`).
+    static FRAMES: RefCell<Vec<f64>> = const { RefCell::new(Vec::new()) };
 }
 
 /// Un appui vient d'arriver à la racine de la fenêtre.
@@ -71,6 +74,7 @@ pub fn born(route_at: Option<Instant>, in_place: bool) {
     let now = Instant::now();
     let from = route_at.unwrap_or(now);
     let input = LAST_INPUT.get().filter(|at| *at <= from && from - *at <= INPUT_WINDOW);
+    FRAMES.set(vec![crate::skin_trace::thread_ms()]);
     CLOCK.set(NavClock {
         input,
         route: route_at,
@@ -83,6 +87,21 @@ pub fn born(route_at: Option<Instant>, in_place: bool) {
     if in_place {
         journal();
     }
+}
+
+/// Une image de la racine commence (la navigation suivie).
+pub fn frame() {
+    FRAMES.with_borrow_mut(|frames| {
+        if !frames.is_empty() && frames.len() < 64 {
+            frames.push(crate::skin_trace::thread_ms());
+        }
+    });
+}
+
+/// Ce qu'a coûté chaque image depuis la naissance de la page, en millisecondes de processeur.
+fn frame_costs() -> Vec<f64> {
+    let cost = |pair: &[f64]| ((pair[1] - pair[0]) * 10.0).round() / 10.0;
+    FRAMES.with_borrow(|frames| frames.windows(2).map(cost).collect())
 }
 
 /// Une image de plus pendant la tenue.
@@ -142,6 +161,7 @@ pub fn report(clock: &NavClock, marks: (Option<Instant>, Option<Instant>)) -> Va
         "reveal": ms(origin, clock.reveal),
         "gone": ms(origin, clock.gone),
         "heldFrames": clock.held_frames,
+        "frameCpuMs": frame_costs(),
     })
 }
 

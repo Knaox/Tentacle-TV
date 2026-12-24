@@ -59,6 +59,10 @@ impl MediaPage {
         let holding = self.arrival.holding(art.settled(), window);
         // La porte d'arrivée (`arrival.rs`) ; les sections viennent une fois la fiche montrée.
         let revealed = self.report_arrival(holding, art.any(), cx);
+        // Ce que montrent les sections se demande dès le titre connu, pendant que son image se charge : montées,
+        // elles n'attendent plus un aller-retour de plus. Leurs images, elles, ne partent qu'avec elles.
+        self.ensure_seasons(view, cx);
+        self.ensure_rows(view, cx);
         // Rien ne se montre avant que l'image de la scène soit décodée.
         if holding {
             title::warm(view, geometry.content().min(1000.0), window, cx);
@@ -67,9 +71,7 @@ impl MediaPage {
         if revealed || self.scroll.offset().y < px(-1.0) {
             self.sections_ready = true;
             self.ensure_reel(view, cx);
-            self.ensure_seasons(view, cx);
             self.center_ribbons(geometry);
-            self.ensure_rows(view, cx);
         }
         // Le visuel de la carte grandit jusqu'à la boîte de l'image, et s'y fond.
         let poster_scene = art.backdrop.image().is_none();

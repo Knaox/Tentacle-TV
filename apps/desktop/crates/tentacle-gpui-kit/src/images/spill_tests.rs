@@ -1,5 +1,9 @@
 //! I-7 : le cache disque des images décodées — relu à l'identique, refusé s'il est abîmé, borné.
-use super::{encode, parse, prune};
+use super::{encode, prune};
+
+fn parse(bytes: Vec<u8>) -> Option<image::RgbaImage> {
+    super::parse(&bytes[..], bytes.len() as u64)
+}
 
 #[test]
 fn une_image_relue_du_disque_est_identique() {

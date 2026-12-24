@@ -41,7 +41,12 @@ impl WhoIsWatching {
             }
             let _flight = activity::track();
             let found = ops::launch_listing(client, mode).await;
-            let _ = view.update(cx, |view, cx| view.launched(found, cx));
+            let _ = view.update(cx, |view, cx| {
+                if mode == Mode::Server {
+                    super::refusal::heard(found.as_ref().err(), cx);
+                }
+                view.launched(found, cx);
+            });
         })
     }
 }

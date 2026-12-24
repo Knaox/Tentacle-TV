@@ -8649,6 +8649,7 @@
 "watchTogether:startPlayback":"Play",
 "watchTogether:syncing":"Syncing…",
 "watchTogether:title":"Watch Together",
+"watchTogether:titleNotForAll":"This title didn't start for the group: one of you doesn't have access to it",
 "watchTogether:typingMany_one":"{{name}} and {{count}} other are typing…",
 "watchTogether:typingMany_other":"{{name}} and {{count}} others are typing…",
 "watchTogether:typingOne":"{{name}} is typing…",
