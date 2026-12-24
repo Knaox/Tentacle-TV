@@ -166,8 +166,8 @@ mod tests {
 
     #[test]
     fn la_vague_ne_change_que_batonnet_par_batonnet() {
-        assert_eq!(lit(396.0, false, 0.0), 0);
-        assert_eq!(lit(396.0, false, 0.5), lit(396.0, false, 0.501));
-        assert_eq!(lit(396.0, false, 1.0), 90);
+        assert_eq!(lit(400.0, false, 0.0), 0);
+        assert_eq!(lit(400.0, false, 0.502), lit(400.0, false, 0.51));
+        assert_eq!(lit(400.0, false, 1.0), 90);
     }
 }

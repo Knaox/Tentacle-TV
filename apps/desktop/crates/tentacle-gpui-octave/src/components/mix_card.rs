@@ -14,7 +14,7 @@ use crate::paths;
 const HEIGHT: Pixels = px(216.0);
 const COVER: f32 = 122.0;
 /// Ce que l'éventail prend à droite : les mots s'arrêtent avant lui.
-const FAN: f32 = 200.0;
+const FAN: f32 = 214.0;
 
 pub fn mix_card(mix: &Mix, width: Pixels, window: &mut Window, cx: &mut App) -> AnyElement {
     let covers = mix.covers(3);
