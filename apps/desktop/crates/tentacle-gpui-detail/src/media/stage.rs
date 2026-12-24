@@ -45,6 +45,7 @@ pub fn failed(geometry: &Geometry, refused: &Refused, window: &mut Window, cx: &
             can_go_back: Some(true),
             ..ProblemAvailability::default()
         },
+        tentacle_gpui_kit::session::direct(cx),
     );
     let page = cx.entity().downgrade();
     let body = page_problem("detail.problem", &model, window, cx, move |key, _, cx| match key {

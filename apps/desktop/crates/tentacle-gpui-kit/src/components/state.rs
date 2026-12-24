@@ -123,7 +123,7 @@ impl RenderOnce for ErrorState {
 
 impl ErrorState {
     fn page(self, room: Room, window: &mut Window, cx: &mut App) -> AnyElement {
-        let model = page_problem_of_refusal(&self.code, ProblemAvailability::default());
+        let model = page_problem_of_refusal(&self.code, ProblemAvailability::default(), crate::session::direct(cx));
         let silent = is_silence(&model.reason_key);
         let kept = window.use_keyed_state("error-state-kept", cx, |_, cx| Kept::read(cx));
         let mut lines = Vec::new();

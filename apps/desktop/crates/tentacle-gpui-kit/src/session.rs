@@ -17,7 +17,7 @@
 use std::rc::Rc;
 
 use gpui::{App, Context, Global, SharedString, Subscription, Window};
-use tentacle_client::{FeaturesView, SessionView};
+use tentacle_client::{FeaturesView, SessionMode, SessionView};
 
 /// Où en est la session.
 #[derive(Clone, Debug, PartialEq)]
@@ -84,6 +84,11 @@ pub(crate) fn install(cx: &mut App) {
 
 pub fn status(cx: &App) -> SessionStatus {
     cx.global::<SessionState>().status.clone()
+}
+
+/// La session parle-t-elle à Jellyfin en direct, sans serveur Tentacle ?
+pub fn direct(cx: &App) -> bool {
+    view(cx).is_some_and(|view| view.mode == SessionMode::Direct)
 }
 
 /// Le compte connecté, s'il y en a un.
