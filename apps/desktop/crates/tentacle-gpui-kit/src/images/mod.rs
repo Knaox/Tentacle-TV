@@ -18,6 +18,8 @@ pub use animated_sample::sample_gif;
 mod approach;
 mod blur;
 mod boxed;
+mod bytes;
+pub(crate) use bytes::bytes;
 mod diagnose;
 mod encoded;
 mod eviction;

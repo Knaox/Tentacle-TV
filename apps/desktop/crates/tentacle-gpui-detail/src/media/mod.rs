@@ -226,6 +226,8 @@ impl Render for MediaPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         crate::text::begin(window);
         let geometry = Geometry::of(window);
+        // Sous la colonne aussi, la scène s'arrête à son pied.
+        page::scene_height(px(geometry.scene_height), cx);
         for strip in [
             &mut self.seasons.strip,
             &mut self.seasons.ribbons,

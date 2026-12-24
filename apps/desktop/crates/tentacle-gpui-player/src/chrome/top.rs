@@ -3,24 +3,23 @@
 //! Llamigos » d'un épisode. À droite, la marque « Lecture locale » d'un fichier lu sur l'appareil.
 
 use gpui::{
-    App, Div, Font, FontStyle, IntoElement, ObjectFit, ParentElement, Pixels, SharedString, Stateful, Styled, TextRun,
-    Window, div, px, size,
+    App, Div, Font, FontStyle, IntoElement, ParentElement, Pixels, SharedString, Stateful, Styled, TextRun, Window,
+    div, px,
 };
 use serde_json::Value;
 use tentacle_client::PlaybackWatchItem;
 use tentacle_gpui_kit::components::{TitleSize, title};
-use tentacle_gpui_kit::images::{self, ImageBox, Placeholder};
 use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM};
+use tentacle_gpui_kit::title_logo::film_title;
 use tentacle_gpui_kit::{Icon, bench, icon, t};
 
 use super::buttons::{Tone, glyph, round};
 use super::scrim::halo;
 use super::tokens::{HEAD_GAP, ROUND, fg, fg_2, ink};
 
-/// Le logo du titre à la place du titre ÉCRIT (L-4, demandé le 04/12). La maquette de la « Mue » écrit
-/// tous les titres : coupé, le temps que Damien tranche. `true` le rend, rien d'autre à toucher.
-const TITLE_LOGO: bool = false;
-const LOGO_BOX: (f32, f32) = (240.0, 44.0);
+/// Le logo du film ou de la série, à la place de son nom : le corps du titre qu'il égale, et sa hauteur au plus.
+/// Il porte des détails que des lettres n'ont pas : un peu plus grand qu'elles.
+const LOGO: (f32, f32) = (46.0, 44.0);
 /// Le titre : les 32 pixels de la maquette, et jamais plus large que ceci.
 const TITLE_POINTS: f32 = 32.0;
 const TITLE_WIDTH: f32 = 900.0;
@@ -138,12 +137,14 @@ fn width_of(text: &SharedString, points: Pixels, window: &Window) -> Pixels {
 }
 
 /// Le titre et sa ligne, sur leur ombre douce.
-pub fn heading(heading: &Heading, window: &mut Window, cx: &mut App) -> impl IntoElement {
+pub fn heading(heading: &Heading, window: &Window) -> impl IntoElement {
     let room = (window.viewport_size().width * 0.6).min(px(TITLE_WIDTH));
-    let name = match logo(heading, window, cx) {
-        Some(logo) => logo.into_any_element(),
-        None => written(heading.title.clone(), room, window).into_any_element(),
-    };
+    let name = written(heading.title.clone(), room, window);
+    let name = film_title("player", heading.title.clone(), heading.logo.as_deref(), name)
+        .like(TitleSize::D3)
+        .points(px(LOGO.0))
+        .max_height(px(LOGO.1))
+        .room(room);
     let mut column = div()
         .min_w_0()
         .flex()
@@ -167,31 +168,6 @@ pub fn heading(heading: &Heading, window: &mut Window, cx: &mut App) -> impl Int
         );
     }
     column
-}
-
-/// Le logo, une fois DÉCODÉ : gardé en service tant que l'en-tête le demande.
-fn logo(heading: &Heading, window: &mut Window, cx: &mut App) -> Option<Div> {
-    if !TITLE_LOGO {
-        return None;
-    }
-    let display = size(px(LOGO_BOX.0), px(LOGO_BOX.1));
-    let url = heading.logo.clone()?;
-    images::keep(&url, display, true, window, cx)?;
-    Some(
-        div()
-            .relative()
-            .w(display.width)
-            .h(display.height)
-            .children(bench::probe("player.title-logo"))
-            .child(
-                ImageBox::new("player-title-logo", Some(url))
-                    .display_size(display)
-                    .placeholder(Placeholder::None)
-                    .object_fit(ObjectFit::Contain)
-                    .object_left()
-                    .eager(),
-            ),
-    )
 }
 
 /// « Lecture locale » (L-3), d'un fichier GARDÉ sur l'appareil : une pastille d'encre, l'icône du disque

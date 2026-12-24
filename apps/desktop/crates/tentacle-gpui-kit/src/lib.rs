@@ -66,6 +66,8 @@ mod scene_zoom_tests;
 pub mod session;
 pub mod settings_slot;
 pub mod theme;
+/// Le titre d'un film : son logo, ou son nom écrit.
+pub mod title_logo;
 pub mod view_slot;
 /// La molette : une piste horizontale ne prend que le geste horizontal (F-6).
 pub mod wheel;
