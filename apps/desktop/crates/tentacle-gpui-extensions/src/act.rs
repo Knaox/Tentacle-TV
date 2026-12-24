@@ -151,12 +151,12 @@ impl Pane {
             if answer.is_ok() { "réponse" } else { "refus" },
         );
         let Ok(result) = answer else {
-            toast::show(cx, t!("extensionViews:callFailed"));
+            toast::failed(cx, t!("extensionViews:callFailed"));
             return;
         };
         match (&result.message, result.ok) {
             (Some(message), _) => toast::show(cx, message.clone()),
-            (None, false) => toast::show(cx, t!("extensionViews:callFailed")),
+            (None, false) => toast::failed(cx, t!("extensionViews:callFailed")),
             (None, true) => {}
         }
         if !result.ok {

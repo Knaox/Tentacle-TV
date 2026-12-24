@@ -1,5 +1,5 @@
 //! L'avis « SERVEUR TENTACLE À METTRE À JOUR » (H-23) — `NoticeHost` de la référence, pour ses
-//! deux avis du serveur, dans la PEAU de la fenêtre de mise à jour de l'app (`skin`) :
+//! deux avis du serveur, parmi les autres (`kit::notice`) :
 //!
 //! - `serverUpdate` (sous `minServer`) : bloquant, reste jusqu'à ce qu'on le ferme, jamais masquable ;
 //! - `serverNews` (une nouveauté de ce client attend un serveur plus récent et PUBLIÉ) : s'efface
@@ -9,25 +9,18 @@
 //!
 //! La règle est au moteur (`app_update/server_notice.rs`) ; ici, la vue. Administrateurs seulement
 //! (le moteur le décide) ; jamais sur le lecteur ni sur le tableau de bord (`/admin`, qui le dit
-//! déjà) ; fermé ou effacé, il ne revient pas de ce lancement. En haut à droite, sous la barre.
-use std::time::Duration;
+//! déjà) ; fermé ou effacé, il ne revient pas de ce lancement.
+use std::time::{Duration, Instant};
 
-use gpui::{
-    AnyElement, App, AppContext as _, Context, Entity, IntoElement, Render, Subscription, Task, Window, div,
-    prelude::*, px,
-};
+use gpui::{App, AppContext as _, Context, Entity, Subscription, Task};
 use tentacle_client::{AccountPrefsIntent, AccountsIntent, AppUpdateAnswer, AppUpdateIntent};
 use tentacle_core::app_update::server_notice::{ServerNotice, ServerNoticeKind};
-use tentacle_gpui_kit::components::Titled as _;
-use tentacle_gpui_kit::icons::{Icon, icon};
-use tentacle_gpui_kit::{engine, layers, route, session, t, theme};
-
-use super::skin::{self, FG_2};
+use tentacle_gpui_kit::icons::Icon;
+use tentacle_gpui_kit::notice::{self, Clock, Notice, Stage, TICK, Weight};
+use tentacle_gpui_kit::{engine, route, session, t};
 
 /// Le temps de lecture d'une recommandation (`NOTICE_AUTO_HIDE_MS`).
 const AUTO_HIDE: Duration = Duration::from_secs(6);
-/// Sous la barre du haut (`top` de `NoticeHost`), à 20 du bord comme l'avis de mise à jour.
-const TOP: f32 = 76.0;
 
 pub struct ServerNoticeLayer {
     notice: Option<ServerNotice>,
@@ -35,7 +28,8 @@ pub struct ServerNoticeLayer {
     closed: Vec<ServerNoticeKind>,
     /// « Masqué jusqu'aux prochaines nouveautés » et « Annuler » : la marque reprise si l'on annule.
     confirming: Option<String>,
-    hovered: bool,
+    /// Le temps qu'il lui reste ; `None` : il reste jusqu'à la croix.
+    clock: Option<Clock>,
     /// La session (compte, fonctions du serveur) dont l'avis a été lu.
     read_for: Option<(String, bool)>,
     _timer: Option<Task<()>>,
@@ -48,7 +42,7 @@ pub fn install(cx: &mut App) {
             notice: None,
             closed: Vec::new(),
             confirming: None,
-            hovered: false,
+            clock: None,
             read_for: None,
             _timer: None,
             _session: session::observe(cx, |layer: &mut ServerNoticeLayer, cx| layer.refresh(cx)),
@@ -56,10 +50,8 @@ pub fn install(cx: &mut App) {
         layer.refresh(cx);
         layer
     });
-    // Sous l'avis de mise à jour de l'app (`TOAST + 80`) et sous l'écran de migration.
-    layers::register(cx, layers::TOAST + 70, move |_, _| {
-        Some(layer.clone().into_any_element())
-    });
+    cx.observe(&layer, |_, cx| notice::changed(cx)).detach();
+    notice::source(cx, move |stage, _, cx| said(&layer, stage, cx).into_iter().collect());
 }
 
 impl ServerNoticeLayer {
@@ -99,18 +91,23 @@ impl ServerNoticeLayer {
     /// Une recommandation (ou la confirmation) s'efface seule ; le survol suspend le décompte.
     fn arm(&mut self, cx: &mut Context<Self>) {
         let timed = self.confirming.is_some() || self.notice.as_ref().is_some_and(|notice| !notice.blocking);
+        self.clock = timed.then(|| Clock::new(AUTO_HIDE, Instant::now()));
         self._timer = timed.then(|| {
             cx.spawn(async move |layer, cx| {
-                cx.background_executor().timer(AUTO_HIDE).await;
-                layer
-                    .update(cx, |layer, cx| {
-                        if layer.hovered {
-                            layer.arm(cx);
-                        } else {
+                loop {
+                    cx.background_executor().timer(TICK).await;
+                    let over = layer.update(cx, |layer, cx| {
+                        let over = layer.clock.is_none_or(|clock| clock.over(Instant::now()));
+                        if over {
                             layer.close(cx);
                         }
-                    })
-                    .ok();
+                        cx.notify();
+                        over
+                    });
+                    if over.unwrap_or(true) {
+                        break;
+                    }
+                }
             })
         });
     }
@@ -120,6 +117,7 @@ impl ServerNoticeLayer {
             self.closed.push(notice.kind);
         }
         self.confirming = None;
+        self.clock = None;
         self._timer = None;
         cx.notify();
     }
@@ -153,139 +151,56 @@ impl ServerNoticeLayer {
     }
 }
 
-fn close_button(cx: &mut Context<ServerNoticeLayer>) -> AnyElement {
-    div()
-        .id("server-notice-close")
-        .title(t!("common:close"))
-        .size(px(32.0))
-        .mt(px(-4.0))
-        .mr(px(-4.0))
-        .flex()
-        .items_center()
-        .justify_center()
-        .rounded(theme::RADIUS_PILL)
-        .cursor_pointer()
-        .hover(|style| style.bg(theme::hex_alpha(0xFFFFFF, 0.09)))
-        .child(icon(Icon::XBold, px(14.0), FG_2))
-        .on_click(cx.listener(|layer, _, _, cx| layer.close(cx)))
-        .into_any_element()
-}
-
-impl Render for ServerNoticeLayer {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let here = route::current(cx).address();
-        // Jamais sur le lecteur, ni sur le tableau de bord qui le dit déjà.
-        let silent = here.starts_with("/watch") || here == "/admin" || here.starts_with("/admin?");
-        if silent || (self.notice.is_none() && self.confirming.is_none()) {
-            return div().into_any_element();
-        }
-        let card = if let Some(text) = self.confirming.clone() {
-            let head = div().pt(px(6.0)).child(skin::body(t!(&text)));
-            let undo = skin::pill("server-notice-undo", t!("notices:undo"), false, false, false, {
-                let me = cx.entity().downgrade();
-                move |_, _, cx| {
-                    me.update(cx, |layer, cx| layer.undo(cx)).ok();
-                }
-            });
-            frame(
-                badge(false, Icon::CheckBold),
-                head,
-                Some(close_button(cx)),
-                vec![div().flex().justify_end().child(undo).into_any_element()],
-            )
-        } else {
-            let Some(notice) = self.notice.clone() else {
-                return div().into_any_element();
-            };
-            let head = div().child(skin::title(t!(&notice.title_key))).child(skin::body(t!(
-                &notice.text_key,
-                required = notice.required,
-                server = notice.server
-            )));
-            let path = notice.action_path.clone();
-            let me = cx.entity().downgrade();
-            let how = skin::pill(
-                "server-notice-how",
-                t!(&notice.action_key),
-                true,
-                false,
-                false,
-                move |_, _, cx| {
-                    me.update(cx, |layer, cx| layer.close(cx)).ok();
-                    route::navigate(path.as_str(), cx);
-                },
-            );
-            let mut wide: Vec<AnyElement> = vec![div().flex().justify_end().gap(px(8.0)).child(how).into_any_element()];
-            if let Some(dismiss) = notice.dismiss_key.clone() {
-                let me = cx.entity().downgrade();
-                wide.push(
-                    div()
-                        .flex()
-                        .child(skin::link("server-notice-dismiss", t!(&dismiss), move |_, _, cx| {
-                            me.update(cx, |layer, cx| layer.dismiss_for_good(cx)).ok();
-                        }))
-                        .into_any_element(),
-                );
-            }
-            frame(
-                badge(notice.blocking, Icon::HardDrivesBold),
-                head,
-                Some(close_button(cx)),
-                wide,
-            )
-        };
-        div()
-            .absolute()
-            .inset_0()
-            .child(
-                card.id("server-notice")
-                    .on_hover(cx.listener(|layer, hovered: &bool, _, _| layer.hovered = *hovered)),
-            )
-            .into_any_element()
+/// L'avis du moment, s'il y a lieu.
+fn said(entity: &Entity<ServerNoticeLayer>, stage: Stage, cx: &App) -> Option<Notice> {
+    let here = route::current(cx).address();
+    // Jamais sur le lecteur, ni sur le tableau de bord qui le dit déjà.
+    if stage == Stage::Film || here == "/admin" || here.starts_with("/admin?") {
+        return None;
     }
-}
-
-/// Le rond de l'icône (36), ambre quand l'avis bloque — celui de l'avis de mise à jour de l'app.
-fn badge(warn: bool, which: Icon) -> gpui::Div {
-    let (bg, ink) = if warn {
-        (theme::hex_alpha(0xFBBF24, 0.16), theme::hex(0xFBBF24))
-    } else {
-        (theme::hex_alpha(0xE58CF0, 0.16), theme::hex(0xE58CF0))
+    let layer = entity.read(cx);
+    let act = |run: fn(&mut ServerNoticeLayer, &mut Context<ServerNoticeLayer>)| {
+        let me = entity.downgrade();
+        move |cx: &mut App| {
+            me.update(cx, run).ok();
+        }
     };
-    div()
-        .size(px(36.0))
-        .flex_none()
-        .flex()
-        .items_center()
-        .justify_center()
-        .rounded(theme::RADIUS_PILL)
-        .bg(bg)
-        .child(icon(which, px(18.0), ink))
-}
-
-/// Le cadre de l'avis de mise à jour de l'app (`notice::toast`), posé en haut à droite.
-fn frame(badge: gpui::Div, head: gpui::Div, close: Option<AnyElement>, wide: Vec<AnyElement>) -> gpui::Div {
-    skin::panel()
-        .absolute()
-        .right(px(20.0))
-        .top(px(TOP))
-        .w(px(368.0))
-        .rounded(px(20.0))
-        .px(px(16.0))
-        .pt(px(16.0))
-        .pb(px(14.0))
-        .flex()
-        .flex_col()
-        .gap(px(12.0))
-        .occlude()
-        .child(
-            div()
-                .flex()
-                .items_start()
-                .gap(px(12.0))
-                .child(badge)
-                .child(head.flex_1().min_w_0())
-                .children(close),
-        )
-        .children(wide)
+    let (close, undo, dismiss) = (
+        act(ServerNoticeLayer::close),
+        act(ServerNoticeLayer::undo),
+        act(ServerNoticeLayer::dismiss_for_good),
+    );
+    let held = entity.downgrade();
+    let notice = if let Some(text) = &layer.confirming {
+        Notice::new("server-notice-dismissed", Weight::Done, Icon::Check)
+            .title(t!(text))
+            .primary(t!("notices:undo"), move |_, cx| undo(cx))
+    } else {
+        let said = layer.notice.as_ref()?;
+        let weight = if said.blocking { Weight::Warning } else { Weight::Info };
+        let (path, seen) = (said.action_path.clone(), act(ServerNoticeLayer::close));
+        let notice = Notice::new("server-notice", weight, Icon::HardDrives)
+            .title(t!(&said.title_key))
+            .line(t!(&said.text_key, required = said.required, server = said.server))
+            .primary(t!(&said.action_key), move |_, cx| {
+                seen(cx);
+                route::navigate(path.as_str(), cx);
+            });
+        match &said.dismiss_key {
+            Some(key) => notice.link(t!(key), move |_, cx| dismiss(cx)),
+            None => notice,
+        }
+    };
+    let notice = notice.close(move |_, cx| close(cx)).hover(move |hovered, cx| {
+        held.update(cx, |layer, _| {
+            if let Some(clock) = layer.clock.as_mut() {
+                clock.hold(hovered, Instant::now());
+            }
+        })
+        .ok();
+    });
+    Some(match layer.clock {
+        Some(clock) => notice.countdown(clock.left(Instant::now()), clock.runs()),
+        None => notice,
+    })
 }

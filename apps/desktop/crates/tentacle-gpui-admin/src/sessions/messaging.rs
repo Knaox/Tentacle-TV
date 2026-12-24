@@ -191,7 +191,7 @@ impl SessionsPage {
                     }
                     _ => {
                         page.settle_command(&id, false);
-                        toast::show(cx, t!("sessions:actionFailed"));
+                        toast::failed(cx, t!("sessions:actionFailed"));
                     }
                 }
                 cx.notify();
