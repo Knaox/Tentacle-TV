@@ -7,7 +7,7 @@ use super::outlook::flying;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Card {
-    Single(OfflineListEntry),
+    Single(Box<OfflineListEntry>),
     Series {
         key: String,
         name: String,
@@ -55,7 +55,7 @@ pub fn cards(entries: &[OfflineListEntry], lot: &[f64]) -> Vec<Card> {
                 name,
                 waiting,
             },
-            _ => Card::Single((*entry).clone()),
+            _ => Card::Single(Box::new((*entry).clone())),
         });
     }
     out
