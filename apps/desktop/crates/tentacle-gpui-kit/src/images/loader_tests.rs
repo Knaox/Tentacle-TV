@@ -9,6 +9,12 @@ fn marqueur_de_decodage() {
     assert_eq!(flou.map(|cap| (cap.contain, cap.blur)), Some((false, 6)));
     let (_, vif) = split_decode_cap("http://h/a#gpui-decode=48x27,blur=6,sat=170");
     assert_eq!(vif.map(|cap| (cap.blur, cap.saturate)), Some((6, 170)));
+    // En gris n'est pas « telle quelle ».
+    let (_, gris) = split_decode_cap("http://h/a#gpui-decode=48x27,sat=0");
+    assert_eq!(
+        (gris.map(|cap| cap.saturate), flou.map(|cap| cap.saturate)),
+        (Some(0), Some(100))
+    );
     let (_, cap) = split_decode_cap("http://h/a#gpui-decode=500x120,contain");
     assert_eq!(cap.map(|c| (c.width, c.height, c.contain)), Some((500, 120, true)));
     assert_eq!(split_decode_cap("http://h/a").1, None);

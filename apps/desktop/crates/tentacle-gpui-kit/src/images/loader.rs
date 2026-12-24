@@ -86,7 +86,7 @@ impl Loader {
         let (url, cap) = split_decode_cap(&uri);
         // Une image ENTIÈRE dit la peau de son film au passage (`theme::extract`) ; un flou, une
         // case de planche, non.
-        let whole = cap.is_none_or(|cap| cap.blur == 0 && cap.saturate == 0 && cap.tile.is_none());
+        let whole = cap.is_none_or(|cap| cap.blur == 0 && cap.saturate == 100 && cap.tile.is_none());
         if let Some(image) = super::spill::read(&uri).await {
             if whole {
                 crate::theme::extract::learn(url, &image);
@@ -227,7 +227,7 @@ fn decode(url: &str, bytes: &[u8], cap: Option<DecodeCap>) -> Result<Arc<RenderI
     if let Some(cap) = cap.filter(|cap| cap.blur > 0) {
         image = super::blur::blurred(&image, cap.blur);
     }
-    if let Some(cap) = cap.filter(|cap| cap.saturate > 0 && cap.saturate != 100) {
+    if let Some(cap) = cap.filter(|cap| cap.saturate != 100) {
         super::blur::saturate(&mut image, cap.saturate as f32 / 100.0);
     }
     for pixel in image.as_chunks_mut::<4>().0 {

@@ -58,7 +58,7 @@ mod tests {
             height,
             contain,
             blur: 0,
-            saturate: 0,
+            saturate: 100,
             tile: None,
         })
     }
