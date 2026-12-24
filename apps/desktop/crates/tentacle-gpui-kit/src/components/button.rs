@@ -87,6 +87,8 @@ pub struct Button {
     behind: Option<Rgba>,
     /// La bulle du `title=` de la référence (H-6).
     title: Option<SharedString>,
+    /// La page où il mène, préparée dès qu'on le vise (`route::aimed`).
+    aims: Option<SharedString>,
     on_click: Option<Click>,
 }
 
@@ -103,6 +105,7 @@ impl Button {
             cta: false,
             behind: None,
             title: None,
+            aims: None,
             on_click: None,
         }
     }
@@ -149,6 +152,12 @@ impl Button {
     /// La bulle au survol (`title=` de la référence).
     pub fn title(mut self, text: impl Into<SharedString>) -> Self {
         self.title = Some(text.into());
+        self
+    }
+
+    /// L'adresse où il mène : le pointeur posé dessus la prépare, l'appui aussitôt.
+    pub fn aims(mut self, address: impl Into<SharedString>) -> Self {
+        self.aims = Some(address.into());
         self
     }
 
@@ -291,7 +300,8 @@ impl RenderOnce for Button {
             .when(self.cta, |button| button.font_weight(theme::WEIGHT_BOLD))
             .children(self.icon.map(|glyph| icon(glyph, px(m.icon), ink).relative()))
             .child(div().relative().child(self.label))
-            .when_some(self.title, |button, text| button.title(text));
+            .when_some(self.title, |button, text| button.title(text))
+            .when_some(self.aims.filter(|_| !self.disabled), crate::route::aimed);
         if self.full_width { button.w_full() } else { button }
     }
 }

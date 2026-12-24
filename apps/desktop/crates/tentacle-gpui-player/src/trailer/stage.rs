@@ -52,6 +52,11 @@ pub struct TrailerStage {
     pub(crate) claim_focus: bool,
     pub(crate) covered: bool,
     was_paused: bool,
+    /// L'attente de la première image : son déroulé, si elle est à l'écran, l'image d'où l'on vient.
+    pub(super) wait: crate::stage::wait::Wait,
+    pub(super) waited: bool,
+    pub(super) here: Option<tentacle_gpui_kit::arrival::Picture>,
+    pub(super) stall: crate::stage::stall::Stall,
     /// Monte à chaque vidéo demandée : une réponse d'avant s'écarte.
     attempt: u64,
     _observers: [Subscription; 1],
@@ -95,6 +100,10 @@ impl TrailerStage {
             claim_focus: true,
             covered: false,
             was_paused: true,
+            wait: crate::stage::wait::Wait::default(),
+            waited: true,
+            here: tentacle_gpui_kit::arrival::take_left_picture(),
+            stall: crate::stage::stall::Stall::default(),
             attempt: 0,
             _observers: observers,
         };

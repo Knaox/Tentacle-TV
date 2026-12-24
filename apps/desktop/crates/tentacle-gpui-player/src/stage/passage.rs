@@ -12,40 +12,47 @@ use tentacle_gpui_kit::arrival::{self, Picture};
 use tentacle_gpui_kit::{device, images, page, route};
 
 use super::PlayerStage;
+use super::landing::Landing;
+use super::wait::{Look, Step, Wait};
 use crate::chrome::poster::Here;
+use crate::chrome::still::give_back;
 
-/// Le fondu de l'attente sur la première image du film.
-const UNVEIL: Duration = Duration::from_millis(260);
 /// Le plus long qu'une sortie attende l'image du film.
 const PATIENCE: Duration = Duration::from_millis(120);
-/// Une attente plus courte ne se dit pas : l'image d'où le film s'ouvre reste en pleine lumière, et la vidéo prend le
-/// relais sans qu'elle ait bougé d'un ton. Au-delà, elle baisse doucement, et le titre paraît.
-const DAYLIGHT: Duration = Duration::from_millis(600);
-const NIGHTFALL: Duration = Duration::from_millis(700);
 /// La largeur, en pixels, de l'image qui se replie.
-const STILL: usize = 1920;
+pub(super) const STILL: usize = 1920;
 
 #[derive(Default)]
 pub(super) struct Passage {
     gate: Option<page::ArrivalClaim>,
-    /// Depuis quand le film est attendu ; à la première image, là où en était la tombée du jour.
-    since: Option<Instant>,
-    night: Option<f32>,
-    /// L'attente était à l'écran à l'image d'avant ; depuis quand elle se fond.
+    /// L'attente était à l'écran à l'image d'avant, et son déroulé.
     veiled: bool,
-    unveiled: Option<Instant>,
+    pub(super) wait: Wait,
+    /// Le ruban de l'attente, devenu la barre du film qui vient d'arriver.
+    pub(super) landing: Option<Landing>,
+    /// L'épisode quitté : sa dernière image, où l'image du suivant vient se fondre.
+    pub(super) parting: Option<std::sync::Arc<gpui::RenderImage>>,
+    /// La lecture de l'épisode suivant est déjà en préparation.
+    pub(super) next_prepared: bool,
     /// La place de la vidéo dans la fenêtre.
     area: Size<Pixels>,
     /// L'image du film est demandée : on sort dès qu'elle est là.
     going: bool,
 }
 
+impl Passage {
+    /// L'image de l'épisode quitté ne sert plus.
+    fn give_back(&mut self, cx: &mut App) {
+        give_back(self.parting.take(), cx);
+    }
+}
+
 impl PlayerStage {
     /// La page du film naît : elle dira elle-même quand elle peut se montrer.
     pub(super) fn enter_passage(&mut self, cx: &mut Context<Self>) {
+        self.passage.give_back(cx);
         self.passage = Passage {
             gate: Some(page::claim_arrival(cx)),
-            since: Some(Instant::now()),
             ..Passage::default()
         };
     }
@@ -57,47 +64,46 @@ impl PlayerStage {
         area: Size<Pixels>,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) -> Option<f32> {
+    ) -> Option<Look> {
         self.passage.area = area;
-        if !started || page::transition_in_progress(cx) {
+        let sailing = page::transition_in_progress(cx);
+        if !started || sailing {
             self.tell_ready(area, window, cx);
             self.passage.veiled = true;
-            self.passage.unveiled = None;
-            self.passage.night = None;
-            return Some(1.0);
         }
         if !self.passage.veiled {
             return None;
         }
-        if self.passage.unveiled.is_none() {
-            self.passage.night = Some(self.night(window));
+        let (now, flying, calm) = (Instant::now(), arrival::strip_flies(), device::reduced_motion());
+        // Le voyage porte encore l'image : l'attente commence quand elle est posée.
+        if sailing {
+            self.passage.wait.hold(flying);
         }
-        let since = *self.passage.unveiled.get_or_insert_with(Instant::now);
-        let left = 1.0 - since.elapsed().as_secs_f32() / UNVEIL.as_secs_f32();
-        if left <= 0.0 || device::reduced_motion() {
+        let step = if started && !sailing {
+            Step::Shown
+        } else {
+            self.step(cx)
+        };
+        let look = self.passage.wait.look(now, step, flying, calm);
+        if look.is_none() {
             self.passage.veiled = false;
+            self.passage.wait = Wait::default();
+            self.passage.give_back(cx);
             // L'image d'où l'on venait est rendue : elle ne sert plus.
             self.arrived.here = Here::default();
             self.film.backdrop.here = Here::default();
+            self.let_go_of_the_still(cx);
             return None;
         }
+        match look.and_then(|look| Some((look.painted, look.lands?))) {
+            Some((painted, seen)) => {
+                (self.passage.landing).get_or_insert_with(|| Landing::from(painted, seen));
+            }
+            None => self.passage.landing = None,
+        }
+        // L'image avance, le ruban se peint : une attente vit. Elle seule redemande des images.
         window.request_animation_frame();
-        Some(left * left * (3.0 - 2.0 * left))
-    }
-
-    /// Où en est la tombée du jour sur l'attente. Le film arrivé, elle s'arrête là où elle en est : l'attente se fond.
-    pub(super) fn night(&self, window: &mut Window) -> f32 {
-        if let Some(night) = self.passage.night {
-            return night;
-        }
-        // Sans passage (un banc, une séance reprise) : l'attente d'avant, tout de suite lisible.
-        let Some(since) = self.passage.since else { return 1.0 };
-        let waited = since.elapsed().saturating_sub(DAYLIGHT);
-        let fallen = (waited.as_secs_f32() / NIGHTFALL.as_secs_f32()).min(1.0);
-        if fallen < 1.0 {
-            window.request_animation_frame();
-        }
-        fallen * fallen * (3.0 - 2.0 * fallen)
+        look
     }
 
     /// Le voyage peint-il encore l'image de l'attente ?
@@ -113,8 +119,10 @@ impl PlayerStage {
             let url = url.as_deref();
             url.is_some_and(|url| images::decoded(url, area, false, window, cx).is_some())
         };
-        let ready =
-            self.film.backdrop.here.0.is_some() || there(&self.film.backdrop.near) || there(&self.film.backdrop.full);
+        let backdrop = &self.film.backdrop;
+        // Un titre sans aucune image : ses couleurs sont là tout de suite, rien ne sert d'attendre.
+        let bare = backdrop.near.is_none() && backdrop.full.is_none();
+        let ready = backdrop.here.0.is_some() || bare || there(&backdrop.near) || there(&backdrop.full);
         gate.report(page::Arrival { ready, instant: false }, cx);
     }
 

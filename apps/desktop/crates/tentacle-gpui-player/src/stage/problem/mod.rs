@@ -207,6 +207,11 @@ impl PlayerStage {
         }))
     }
 
+    /// Un palier plus léger existe-t-il pour ce flux ?
+    pub(in crate::stage) fn can_lower(&self, cx: &Context<Self>) -> bool {
+        self.lower_tier(cx).is_some()
+    }
+
     /// Le palier sous celui servi (`lowerQualityTier`) : de « Originale » à la conversion, puis palier
     /// par palier ; un palier courant inconnu : le premier qui impose un débit.
     fn lower_tier(&self, cx: &Context<Self>) -> Option<tentacle_client::QualityPreset> {

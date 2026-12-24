@@ -8,17 +8,15 @@ use std::time::Instant;
 
 use gpui::{App, Context, Entity, Subscription};
 use tentacle_client::{
-    Client, OfflineLocalSource, PlaybackOpening, PlaybackReportsIntent, PlaybackWatchItem, QualityDrop, QualityPreset,
-    SourceQuality,
+    Client, OfflineLocalSource, PlaybackOpening, PlaybackWatchItem, QualityDrop, QualityPreset, SourceQuality,
 };
 
 use crate::video::Player;
 
-use super::auto_quality::{AutoCap, auto_cap, drop_of, prime, source_quality};
-use super::engine::{Failure, OpenRequest, open, quality_ladder, report, tracking_props, watch_item};
+use super::auto_quality::{AutoCap, prime, source_quality};
+use super::engine::{Failure, watch_item};
 use super::group_start::{asked_start, group_start};
-use super::native_tracks::{image_subtitle, open_tracks};
-use super::opening::{Opening, load_request, step};
+use super::opening::{Opening, step};
 use super::reports::{Mailbox, post_stop};
 
 pub struct WatchSession {
@@ -48,15 +46,33 @@ pub struct WatchSession {
     pub version: Option<String>,
     /// L'instant demandé par l'adresse (`?start=`), s'il est dans le film : la première ouverture en part.
     pub start: Option<f64>,
+    /// Le flux passé au lecteur est préparé par le serveur (transcodé).
+    pub(super) prepared: bool,
+    /// On suit une salle : chaque saut doit tomber à l'image près.
+    pub(super) in_group: bool,
+    /// Le recul des sauts à remettre à la première image (`opening::lighten_resume`).
+    pub(super) backoff_after: Option<f64>,
+    /// Le film avance : jusque-là, sa réserve de départ (`link::start_reserve`) ; ensuite, la pleine.
+    pub(super) moved: bool,
+    /// L'instant du film à sa première image, ou à l'arrivée d'un saut.
+    pub(super) landed_at: Option<f64>,
+    pub(super) reserve: f64,
+    /// Le débit du flux ouvert ; `None` : inconnu, ou une salle, qui garde sa pleine réserve.
+    pub(super) film_bps: Option<f64>,
+    /// Un flux a été passé au lecteur ; la mesure du débit faite à côté de lui.
+    pub(super) passed: bool,
+    pub(super) aside: super::aside::Aside,
+    /// La dernière image montrée, tenue à l'écran pendant que le même titre se rouvre.
+    pub held: Option<std::sync::Arc<gpui::RenderImage>>,
     pub(super) mailbox: Rc<RefCell<Mailbox>>,
     /// Chaque (re)négociation porte un numéro : le résultat d'une négociation dépassée s'écarte.
     pub(super) negotiation: u64,
-    closed: bool,
+    pub(super) closed: bool,
     /// Le fichier GARDÉ lu à la place du réseau (D-9) ; sa progression rangée en dernier.
     pub local: Option<Rc<OfflineLocalSource>>,
     pub(super) local_saved: Option<Instant>,
     /// Watch Together : la salle rejointe est en pause ou attend — la PREMIÈRE ouverture se fait en pause.
-    join_paused: bool,
+    pub(super) join_paused: bool,
     /// La cible n'a pas de flux (une série, un conteneur) : où le lecteur doit aller (`detour.rs`, M-5).
     pub detour: Option<super::detour::Detour>,
     _subscriptions: [Subscription; 3],
@@ -79,13 +95,31 @@ impl WatchSession {
                 let _ = this.update(cx, |session, cx| session.start_local(&item_id, (source, served), cx));
                 return;
             }
-            // La mesure du débit s'amorce tout de suite : sur un réseau local elle aboutit avant
-            // la première décision de flux.
-            prime(&task_client).await;
-            let loaded = watch_item(&task_client, &item_id).await.map(Rc::new);
+            // Ce que le survol de « Lire » a demandé : là, ou encore en route.
+            let ahead = this.update(cx, |session, _| {
+                super::ahead::claim(&item_id, session.version.as_deref(), session.start)
+            });
+            let ahead = match ahead.ok().flatten() {
+                Some(work) => work.await,
+                None => None,
+            };
+            let loaded = match &ahead {
+                Some(work) => Ok(work.watch.clone()),
+                None => {
+                    // Rien de connu sur ce lien : la mesure s'amorce, sans que rien ne l'attende.
+                    if this
+                        .update(cx, |_, cx| super::link::known(cx).is_none())
+                        .unwrap_or(false)
+                    {
+                        prime(&task_client).await;
+                    }
+                    watch_item(&task_client, &item_id).await.map(Rc::new)
+                }
+            };
             step("watch");
             // Une série, un conteneur : rien à négocier — la scène suit le détour (M-5).
-            if let Ok(watch) = &loaded
+            if ahead.is_none()
+                && let Ok(watch) = &loaded
                 && let Some(detour) = super::detour::of(&task_client, watch).await
             {
                 let _ = this.update(cx, |session, cx| {
@@ -113,10 +147,12 @@ impl WatchSession {
                 }
                 let known = loaded.is_ok();
                 session.join_paused = group.is_some_and(|group| group.paused);
+                session.in_group = group.is_some();
                 session.watch = Some(loaded.map(super::evening::follow));
                 cx.notify();
                 if known {
-                    session.reopen(start, cx);
+                    session.measure_aside(cx);
+                    session.reopen_with(start, ahead, cx);
                 }
             });
             if let (Ok(()), Some(item)) = (opened, item) {
@@ -144,6 +180,16 @@ impl WatchSession {
             source: None,
             version: None,
             start: None,
+            prepared: false,
+            in_group: false,
+            backoff_after: None,
+            moved: false,
+            landed_at: None,
+            reserve: super::link::FULL_RESERVE,
+            film_bps: None,
+            passed: false,
+            aside: super::aside::Aside::default(),
+            held: None,
             mailbox: Rc::new(RefCell::new(Mailbox::default())),
             negotiation: 0,
             closed: false,
@@ -160,101 +206,6 @@ impl WatchSession {
         self.client.clone()
     }
 
-    /// Négocie (ou renégocie) le flux à partir de `start` secondes, puis le passe au lecteur ; la
-    /// lecture d'avant est arrêtée côté Jellyfin.
-    pub fn reopen(&mut self, start: f64, cx: &mut Context<Self>) {
-        let Some(Ok(watch)) = self.watch.clone().filter(|_| self.local.is_none()) else {
-            return;
-        };
-        let client = self.client.clone();
-        let (auto, manual_tier, audio_index, subtitle) = (self.auto, self.tier, self.audio, self.subtitle);
-        let version = self.version.clone().or_else(|| watch.media_source_id.clone());
-        let renegotiation = matches!(self.opening, Opening::Ready);
-        self.negotiation += 1;
-        let negotiation = self.negotiation;
-        self.opening = Opening::Pending;
-        cx.notify();
-        cx.spawn(async move |this, cx| {
-            if renegotiation {
-                report(&client, PlaybackReportsIntent::ReportStop).await;
-            }
-            // « Auto » : le plafond d'après le débit mesuré pour CE titre, pris à l'ouverture —
-            // jamais recalculé en lecture continue.
-            let cap = if auto {
-                auto_cap(&client, &watch.item_id, &watch.item).await
-            } else {
-                None
-            };
-            step("cap");
-            let request = OpenRequest {
-                item_id: watch.item_id.clone(),
-                media_source_id: version,
-                audio_index,
-                // Une IMAGE entre dans la négociation : Jellyfin la laisse au lecteur en lecture
-                // directe, l'incruste s'il transcode.
-                subtitle_index: image_subtitle(&watch, subtitle),
-                start_seconds: start,
-                tier: match cap {
-                    Some(cap) => cap.preset.bitrate.map(|bitrate| (bitrate, cap.preset.height)),
-                    None => manual_tier,
-                },
-            };
-            let outcome = open(&client, tentacle_client::PlaybackProfileRequest::Mpv, &request).await;
-            let opening = match outcome {
-                Ok(Ok(opening)) => opening,
-                refused => {
-                    let _ = this.update(cx, |session, cx| {
-                        if session.negotiation == negotiation {
-                            session.cap = cap;
-                            session.opening = match refused {
-                                Ok(Err(failure)) => Opening::Refused(failure),
-                                Err(code) => Opening::Failed(code),
-                                Ok(Ok(_)) => Opening::Pending,
-                            };
-                            cx.notify();
-                        }
-                    });
-                    return;
-                }
-            };
-            step("negotiated");
-            let playback = Box::new(tracking_props(&opening, &watch.item_id, request.audio_index));
-            report(&client, PlaybackReportsIntent::ReportPlayback { playback }).await;
-            step("reported");
-            let tracks = open_tracks(&client, &watch, opening.is_direct_play, audio_index, subtitle).await;
-            step("tracks");
-            let direct = opening.is_direct_play;
-            let passed = this.update(cx, |session, cx| {
-                if session.negotiation != negotiation || session.closed {
-                    return false;
-                }
-                let mut load = load_request(&watch, &opening, start, tracks.as_ref());
-                load.start_paused = std::mem::take(&mut session.join_paused);
-                session.player.update(cx, |player, cx| player.load(load, cx));
-                if direct {
-                    session.settle_tracks(watch.clone(), audio_index, subtitle, cx);
-                }
-                true
-            });
-            if !matches!(passed, Ok(true)) {
-                return;
-            }
-            let presets = quality_ladder(&client, &opening.media_source).await;
-            let drop = drop_of(&client, auto, cap, &watch.item, &opening).await;
-            let _ = this.update(cx, |session, cx| {
-                if session.negotiation == negotiation {
-                    session.cap = cap;
-                    session.stream = Some(Rc::new(opening));
-                    session.opening = Opening::Ready;
-                    session.ladder = presets;
-                    session.drop = drop;
-                    cx.notify();
-                }
-            });
-        })
-        .detach();
-    }
-
     /// Un autre palier de qualité : le flux se renégocie à la position courante.
     pub fn choose_quality(&mut self, preset: QualityPreset, cx: &mut Context<Self>) {
         // L'utilisateur reprend la main : « Auto » se désarme pour ce titre, quel que soit son
@@ -263,6 +214,11 @@ impl WatchSession {
         self.tier = preset.bitrate.map(|bitrate| (bitrate, preset.height));
         let at = self.player.read(cx).state().position_seconds.unwrap_or(0.0);
         self.reopen(at, cx);
+    }
+
+    /// Le flux ouvert est-il préparé par le serveur (transcodé) ?
+    pub fn transcoded(&self) -> bool {
+        self.prepared
     }
 
     /// Le débit du palier RÉELLEMENT servi (plafond « Auto » compris) ; `None` : « Originale ».

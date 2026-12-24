@@ -17,7 +17,6 @@ use crate::chrome::flash::{FLASH, SKIP_BADGE, playback_badge, skip_badge};
 use crate::chrome::peek::Peek;
 use crate::chrome::row::{row, time};
 use crate::chrome::scrim;
-use crate::chrome::spinner::spinner;
 use crate::chrome::timeline::{Timeline, timeline};
 use crate::chrome::tokens::{EDGE, HEAD_INLINE, INLINE, LIFT, RISE, ease_lift, head_top};
 use crate::chrome::top::{Heading, back, heading, lead};
@@ -109,6 +108,7 @@ impl TrailerStage {
             frame: None,
             ribbon: None,
             notches: Vec::new(),
+            waits: self.stall.light(now),
         })
         .id("trailer-timeline")
         .occlude()
@@ -164,7 +164,7 @@ impl TrailerStage {
             .into_any_element()
     }
 
-    /// Les témoins du lecteur : l'anneau d'attente, lecture / pause et son au centre, la pilule de saut.
+    /// Les témoins du lecteur : lecture / pause et son au centre, la pilule de saut.
     fn witness_layers(
         &mut self,
         started: bool,
@@ -174,9 +174,8 @@ impl TrailerStage {
     ) -> Vec<AnyElement> {
         let mut layers = Vec::new();
         let buffering = self.player.read(cx).state().buffering;
-        let waiting = self.shown == Shown::Loading || (self.shown == Shown::Playing && !started);
-        if waiting || (started && buffering) {
-            layers.push(spinner().into_any_element());
+        if self.stall.step(started && buffering, now) {
+            window.request_animation_frame();
         }
         if let Some((kind, born)) = self.chrome.flash {
             let age = now.saturating_duration_since(born);
@@ -242,6 +241,7 @@ impl Render for TrailerStage {
                     }),
             );
         content = content.children(self.witness_layers(started, now, window, cx));
+        content = content.children(self.waiting_layer(area, started, now, window, cx));
         // Les feux s'effacent avec les commandes, jamais avant la première image ni sur un échec.
         let dressed = playing && started;
         lights::show(

@@ -153,6 +153,8 @@ pub struct PlayerState {
     /// Ce qui est déjà en mémoire, pour la barre (mpv `demuxer-cache-state` ;
     /// web `buffered`).
     pub buffered: Vec<TimeRange>,
+    /// Ce que le flux reçoit en ce moment, en bits/s ; zéro : sa réserve est pleine, ou l'on ne sait pas.
+    pub input_bps: f64,
     pub rate: f64,
     /// Volume de 0 à 1.
     pub volume: f64,
@@ -179,6 +181,7 @@ impl Default for PlayerState {
             position_seconds: None,
             duration_seconds: None,
             buffered: Vec::new(),
+            input_bps: 0.0,
             rate: 1.0,
             volume: 1.0,
             muted: false,

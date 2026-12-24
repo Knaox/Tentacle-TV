@@ -6,17 +6,14 @@
 //! image dès la première image, comme CEF que le cache de requêtes du web (`useItem`) sert
 //! aussitôt. La réponse du moteur prend la place dès qu'elle est là.
 
-use gpui::{App, Context, Div, Entity, ParentElement, SharedString, StatefulInteractiveElement, Styled, Window, div};
+use gpui::{App, Context, Div, ParentElement, SharedString, StatefulInteractiveElement, Styled, Window, div};
 use tentacle_client::{CardModel, FicheCard};
 use tentacle_gpui_kit::arrival;
 
 use super::PlayerStage;
-use crate::chrome::View;
-use crate::chrome::loading::{Loading, loading};
-use crate::chrome::poster::{Backdrop, Here};
+use crate::chrome::poster::Here;
 use crate::chrome::tokens::{HEAD_INLINE, head_top};
 use crate::chrome::top::back;
-use crate::session::WatchSession;
 
 /// Ce que l'attente sait du titre avant le moteur.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -87,41 +84,6 @@ fn titles(kind: &str, name: &str, series: Option<&str>, code: Option<&str>) -> (
 }
 
 impl PlayerStage {
-    /// L'écran de chargement et sa sortie : tant que la première image n'est pas là.
-    pub(super) fn loading_layer(
-        &self,
-        view: &View,
-        session: &Entity<WatchSession>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Div {
-        let title = {
-            let session = session.read(cx);
-            let watch = session.watch.as_ref().and_then(|watch| watch.as_ref().ok());
-            watch.map(|watch| SharedString::from(watch.title.clone()))
-        };
-        let known = &self.arrived;
-        let back = self.back_corner(window, cx);
-        div()
-            .absolute()
-            .inset_0()
-            .child(loading(
-                Loading {
-                    size: view.size,
-                    poster: Backdrop {
-                        carried: self.carried(cx),
-                        ..self.film.backdrop.clone()
-                    },
-                    title: title.or_else(|| known.title.clone()),
-                    subtitle: self.film.heading.subtitle.clone().or_else(|| known.subtitle.clone()),
-                    ribbon: self.film.ribbon.clone(),
-                    night: self.night(window),
-                },
-                window,
-            ))
-            .child(back)
-    }
-
     /// Le retour, posé à sa place : l'attente et les pannes l'ont au même endroit que le lecteur.
     pub(super) fn back_corner(&self, window: &mut Window, cx: &mut Context<Self>) -> Div {
         div()

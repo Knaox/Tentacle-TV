@@ -24,7 +24,7 @@ fn start_of(raw: &str) -> Option<f64> {
 }
 
 impl WatchTarget {
-    pub(super) fn of(route: &Route, params: &Params) -> Self {
+    pub(crate) fn of(route: &Route, params: &Params) -> Self {
         Self {
             item_id: params["itemId"].clone(),
             version: route
