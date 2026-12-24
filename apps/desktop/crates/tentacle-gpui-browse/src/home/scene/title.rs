@@ -228,4 +228,4 @@ impl SceneTitles {
 
 #[cfg(test)]
 #[path = "title_tests.rs"]
-mod tests;
+pub(super) mod tests;

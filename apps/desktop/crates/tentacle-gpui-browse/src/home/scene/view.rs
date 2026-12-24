@@ -67,7 +67,8 @@ impl Render for Scene {
         };
         let art = title.backdrop.clone().or_else(|| title.card.poster_url.clone());
         match &art {
-            Some(url) => film::show(Some(url), cx),
+            // Un décor presque sans couleur prend celle de son affiche.
+            Some(url) => film::show_any(&[Some(url), title.card.poster_url.as_deref()], cx),
             // Ni décor ni affiche : ni l'image ni les couleurs du titre d'avant.
             None if page::speaks() => film::clear(cx),
             None => {}
@@ -78,7 +79,12 @@ impl Render for Scene {
         );
         let content = f32::from(page::width(window) - rail::GUTTER_LEFT - rail::GUTTER_RIGHT);
         let line = f32::from(theme::title(TitleSize::D0, window).line_height);
-        let at = layout(content, f32::from(page::height(window)), line, self.titles.strip.len());
+        let (height, thumbs) = (f32::from(page::height(window)), self.titles.strip.len());
+        let mut at = layout(content, height, line, thumbs);
+        if self.fold() {
+            at = self.folded(layout(content, height, line, thumbs + self.folding.len()), at);
+            window.request_animation_frame();
+        }
         self.height = px(at.height);
         let full = size(page::bleed() + page::width(window) + page::bleed_right(), px(at.height));
         self.decor.update(cx, |decor, cx| {
@@ -99,14 +105,15 @@ impl Render for Scene {
         }
         self.arm(cx);
         let entry = self.entry(window);
+        let hands = self.hands.clone();
         let scene = cx.entity();
         // Tout geste dans la fenêtre compte pour la rotation (« quelqu'un est devant »).
         let watcher = canvas(
             |_, _, _| {},
             move |_, _, window, _| {
                 let scene = scene.clone();
-                window.on_mouse_event(move |_: &MouseMoveEvent, _, _, cx| {
-                    scene.update(cx, |scene, cx| scene.wake(cx));
+                window.on_mouse_event(move |event: &MouseMoveEvent, _, _, cx| {
+                    scene.update(cx, |scene, cx| scene.follow_hand(event, cx));
                 });
             },
         );
@@ -131,6 +138,11 @@ impl Render for Scene {
                 .bottom(px(at.foot))
                 .flex()
                 .flex_col()
+                .child(
+                    canvas(move |bounds, _, _| hands.set(Some(bounds)), |_, _, _, _| {})
+                        .absolute()
+                        .size_full(),
+                )
                 .child(
                     div()
                         .id("scene-words")

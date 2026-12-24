@@ -16,6 +16,7 @@ use tentacle_gpui_kit::cards::Tween;
 use tentacle_gpui_kit::motion::aside;
 use tentacle_gpui_kit::motion::mover::{self, Go, Pose, mover};
 use tentacle_gpui_kit::motion::spring::SLIDE;
+use tentacle_gpui_kit::paint::shore;
 use tentacle_gpui_kit::theme::{self, Scope, TitleSize, film, scoped};
 use tentacle_gpui_kit::{bench, comeback, page};
 
@@ -252,17 +253,16 @@ impl RecoPage {
                         ),
                 )
         });
-        Some(
-            div()
-                .relative()
-                .children(bench::probe("reco.scene"))
-                .w(full.width)
-                .h(full.height)
-                .flex_none()
-                .overflow_hidden()
-                .child(scene)
-                .into_any_element(),
-        )
+        let scene = div()
+            .relative()
+            .children(bench::probe("reco.scene"))
+            .w(full.width)
+            .h(full.height)
+            .flex_none()
+            .overflow_hidden()
+            .child(scene);
+        let shore = shore::below(window).map(|shore| aside::behind(shore, cx));
+        Some(div().child(scene).children(shore).into_any_element())
     }
 }
 

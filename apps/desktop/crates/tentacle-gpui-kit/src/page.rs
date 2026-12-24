@@ -13,7 +13,7 @@ pub use crate::place::{
     claim_bleed, claim_dark_band, claim_dark_scene, height, lights, place, reset_bleed, scene_height, set_place,
     speaks, width,
 };
-pub(crate) use crate::place::{dark_scene, flat_scene, in_silence, scenes_in};
+pub(crate) use crate::place::{dark_scene, flat_scene, in_silence, scenes_in, shore_height, shore_in};
 
 /// L'aplat sous la page affichée : le sien, sombre même en clair sous une scène (`claim_dark_scene`).
 pub fn ground() -> gpui::Rgba {

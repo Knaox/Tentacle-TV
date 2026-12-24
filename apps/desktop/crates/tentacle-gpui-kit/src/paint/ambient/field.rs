@@ -7,8 +7,10 @@ use crate::theme::{FilmMode, Skin, ThemeMode};
 
 /// La grille de la texture. Elle est étirée par la carte graphique : assez fine pour que le tramage
 /// ne se lise pas, assez petite pour se calculer en deux ou trois millisecondes hors de l'interface.
-pub(super) const COLUMNS: u32 = 360;
-pub(super) const ROWS: u32 = 225;
+pub(super) const FINE: (u32, u32) = (360, 225);
+/// Sous un curseur qu'on tire : neuf fois moins de points, calculés dans l'image même (un dixième de milliseconde),
+/// au lieu d'arriver plus tard et de faire redessiner toute la fenêtre une seconde fois.
+pub(super) const ROUGH: (u32, u32) = (120, 75);
 
 /// Une lumière : sa couleur, et son opacité au centre (en millièmes : une clé de cache).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -104,16 +106,22 @@ pub(super) fn dither(column: u32, row: u32) -> f32 {
 /// Le tramage, en pas d'opacité : un pas ne change l'écran que d'un demi-niveau environ.
 const GRAIN: f32 = 2.4;
 
-/// La texture des lumières, BGRA droits à fond TRANSPARENT, `COLUMNS` × `ROWS` : elle se pose sur
+/// La texture des lumières, BGRA droits à fond TRANSPARENT, à cette grille : elle se pose sur
 /// l'aplat de la page, qui peut changer de couleur dessous sans qu'on la recalcule.
-pub(super) fn rasterize(lights: Lights) -> Vec<u8> {
-    let mut out = Vec::with_capacity((COLUMNS * ROWS * 4) as usize);
-    for row in 0..ROWS {
-        let y = (row as f32 + 0.5) / ROWS as f32;
-        for column in 0..COLUMNS {
-            let x = (column as f32 + 0.5) / COLUMNS as f32;
+pub(super) fn rasterize(lights: Lights, (columns, rows): (u32, u32)) -> Vec<u8> {
+    // Étiré sur une grille grossière, le grain se verrait.
+    let grainy = columns >= FINE.0;
+    let mut out = Vec::with_capacity((columns * rows * 4) as usize);
+    for row in 0..rows {
+        let y = (row as f32 + 0.5) / rows as f32;
+        for column in 0..columns {
+            let x = (column as f32 + 0.5) / columns as f32;
             let ([r, g, b], alpha) = color_at(lights, x, y);
-            let grain = if alpha > 0.0 { dither(column, row) * GRAIN } else { 0.0 };
+            let grain = if grainy && alpha > 0.0 {
+                dither(column, row) * GRAIN
+            } else {
+                0.0
+            };
             let byte = |v: f32| v.round().clamp(0.0, 255.0) as u8;
             out.extend_from_slice(&[byte(b), byte(g), byte(r), byte(alpha * 255.0 + grain)]);
         }
@@ -149,7 +157,27 @@ mod tests {
     fn the_middle_of_the_page_is_dark() {
         let lights = Lights::of(Skin::BRAND, Some(FILM), FilmMode::Blend, ThemeMode::Dark);
         assert_eq!(color_at(lights, 0.5, 0.95).1, 0.0);
-        assert_eq!(rasterize(lights).len(), (COLUMNS * ROWS * 4) as usize);
+        for grid in [FINE, ROUGH] {
+            assert_eq!(rasterize(lights, grid).len(), (grid.0 * grid.1 * 4) as usize);
+        }
+    }
+
+    /// La grille grossière montre les mêmes couleurs : la fine la remplace sans que l'œil le voie.
+    #[test]
+    fn the_rough_lights_are_the_fine_ones_with_fewer_points() {
+        let lights = Lights::of(Skin::BRAND, Some(FILM), FilmMode::Blend, ThemeMode::Dark);
+        let (rough, fine) = (rasterize(lights, ROUGH), rasterize(lights, FINE));
+        let pixel = |of: &[u8], columns: u32, x: u32, y: u32| -> [u8; 4] {
+            std::array::from_fn(|c| of[((y * columns + x) * 4) as usize + c])
+        };
+        for (x, y) in [(110, 2), (60, 10), (2, 58), (30, 40)] {
+            // Le milieu des neuf points fins que ce point grossier remplace.
+            let (one, nine) = (pixel(&rough, ROUGH.0, x, y), pixel(&fine, FINE.0, x * 3 + 1, y * 3 + 1));
+            assert!(
+                one.iter().zip(nine).all(|(a, b)| a.abs_diff(b) <= 3),
+                "{x} {y} : {one:?} {nine:?}"
+            );
+        }
     }
 
     /// Un texte posé en pleine lumière s'y lit encore, quel que soit le thème.

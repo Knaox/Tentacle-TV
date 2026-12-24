@@ -28,14 +28,15 @@ impl Scene {
             at,
             _escape: escape,
         });
+        self.keeping.menu = true;
+        self.rehold(cx);
         cx.notify();
     }
 
     fn close_menu(&mut self, cx: &mut Context<Self>) {
         if self.menu.take().is_some() {
-            if let (false, Some((resume, _))) = (self.strip_hovered, &self.resume) {
-                resume.update(cx, |resume, cx| resume.hold(false, cx));
-            }
+            self.keeping.menu = false;
+            self.rehold(cx);
             cx.notify();
         }
     }
@@ -56,8 +57,9 @@ impl Scene {
             .strong(active)
             .on_click(cx.listener(move |scene, _: &gpui::ClickEvent, _, cx| {
                 cx.stop_propagation();
-                scene.close_menu(cx);
+                // D'abord l'état : le menu fermé, le titre touché tient encore.
                 scene.toggle(&id, kind, cx);
+                scene.close_menu(cx);
             }))
         });
         let panel = div().child(menu().min_w(px(240.0)).children(rows));

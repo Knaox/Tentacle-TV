@@ -16,6 +16,7 @@ use tentacle_client::{
 use tentacle_gpui_kit::cards::{CardShape, CardSize};
 use tentacle_gpui_kit::engine::{Loadable, QueryKey, Resource};
 use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
+use tentacle_gpui_kit::paint::shore;
 use tentacle_gpui_kit::rail::{self, row_skeleton};
 use tentacle_gpui_kit::theme::{Scope, scoped};
 use tentacle_gpui_kit::view_slot::{self, ExtensionSlot};
@@ -188,7 +189,9 @@ impl HomePage {
             .into_iter()
             .filter(|_| waiting)
             .map(|id| row_skeleton(id, CardShape::Poster, CardSize::Medium, width));
-        div().flex().flex_col().children(scene).child(
+        let shore = scene.as_ref().and_then(|_| shore::below(window));
+        let shore = shore.map(|shore| tentacle_gpui_kit::motion::aside::behind(shore, cx));
+        div().flex().flex_col().children(scene).children(shore).child(
             div()
                 .flex()
                 .flex_col()

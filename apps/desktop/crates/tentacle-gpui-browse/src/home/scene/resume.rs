@@ -2,8 +2,8 @@
 //! même miroir du lancement que la rangée d'avant), et le grand décor de celles que le bandeau ne montre
 //! pas (le fond de la série pour un épisode), demandé en une fois.
 //!
-//! Rien ne bouge sous le curseur (`held_row_view`) : tant qu'on survole la bande, un titre qui la quitte
-//! (« vu ») y reste, ce qui arrive attend.
+//! Rien ne bouge sous le curseur (`held_row_view`) : tant que la main est là (`keeping`), un titre qui quitte la
+//! bande (« vu ») y reste, ce qui arrive attend.
 use std::collections::HashMap;
 use std::time::Duration;
 
@@ -27,7 +27,7 @@ pub struct Resume {
     /// Le grand décor de chaque titre visé (`target`), et ceux déjà demandés.
     wide: HashMap<String, String>,
     asked: Vec<String>,
-    /// La photographie de la bande, le temps du survol.
+    /// La photographie de la bande, tant qu'elle est tenue.
     frozen: Option<Vec<CardModel>>,
     _subscriptions: [Subscription; 2],
 }
@@ -108,7 +108,7 @@ impl Resume {
         )
     }
 
-    /// Le survol de la bande : la photographie, puis la bande suit ses données.
+    /// La bande tenue : la photographie ; lâchée, elle suit ses données.
     pub fn hold(&mut self, held: bool, cx: &mut Context<Self>) {
         if held != self.frozen.is_some() {
             self.frozen = held.then(|| self.cards());

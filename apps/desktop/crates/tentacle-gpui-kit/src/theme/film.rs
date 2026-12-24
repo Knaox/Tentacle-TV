@@ -11,7 +11,7 @@
 //! par le thème si la nouvelle dit son film en naissant.
 use std::time::Duration;
 
-use gpui::{App, Global, Task};
+use gpui::{App, AsyncApp, Global, Task};
 
 use super::skin::Skin;
 use super::{extract, live};
@@ -38,7 +38,8 @@ pub fn show(url: Option<&str>, cx: &mut App) {
 }
 
 /// De même, avec des images de repli : la première qui donne une couleur l'emporte. Le décor, puis
-/// l'affiche : `film::show_any(&[view.backdrop.as_deref(), view.poster.as_deref()], cx)`.
+/// l'affiche : `film::show_any(&[view.backdrop.as_deref(), view.poster.as_deref()], cx)`. Un décor presque sans
+/// couleur garde son fond, et l'affiche lui prête la sienne (`Skin::voiced_by`) : celle de Mr. Robot est rouge.
 pub fn show_any(urls: &[Option<&str>], cx: &mut App) {
     let urls: Vec<&str> = urls.iter().flatten().copied().collect();
     let Some(first) = urls.first().filter(|_| page::speaks()) else {
@@ -50,20 +51,30 @@ pub fn show_any(urls: &[Option<&str>], cx: &mut App) {
     // Une page qui passe sous la colonne : l'image s'y devine (`paint::frost`).
     let under = page::bleeds() && !page::flat_scene();
     let known = extract::known(first).filter(|_| !under || ribbon::knows_picture(first));
+    let voice = urls[1..].iter().find_map(|url| extract::known(url));
     let urls: Vec<String> = urls.into_iter().map(str::to_owned).collect();
     let reading = match known {
         Some(skin) => {
-            wear(&urls[0], Some(skin), under, cx);
-            None
+            wear(&urls[0], Some(skin.voiced_by(voice)), under, cx);
+            let pale = skin.is_pale() && voice.is_none() && urls.len() > 1;
+            pale.then(|| {
+                let urls = urls.clone();
+                cx.spawn(async move |cx| lend(&urls, 0, skin, under, cx).await)
+            })
         }
         None => {
             let urls = urls.clone();
             // Lâchée par une autre demande, la tâche s'arrête : seule la dernière parle.
             Some(cx.spawn(async move |cx| {
                 for wait in RETRIES {
-                    for url in &urls {
+                    for (rank, url) in urls.iter().enumerate() {
                         if let Some(skin) = cx.update(|cx| extract::read(url, cx)).await {
-                            cx.update(|cx| wear(url, Some(skin), under, cx));
+                            // Ses couleurs tout de suite ; celle de l'affiche, s'il lui en faut une, dès qu'elle est là.
+                            let voice = urls[rank + 1..].iter().find_map(|url| extract::known(url));
+                            cx.update(|cx| wear(url, Some(skin.voiced_by(voice)), under, cx));
+                            if skin.is_pale() && voice.is_none() {
+                                lend(&urls, rank, skin, under, cx).await;
+                            }
                             return;
                         }
                     }
@@ -78,6 +89,16 @@ pub fn show_any(urls: &[Option<&str>], cx: &mut App) {
         urls,
         _reading: reading,
     };
+}
+
+/// L'image `rank` est presque sans couleur : la première des suivantes qui se lit lui prête la sienne.
+async fn lend(urls: &[String], rank: usize, skin: Skin, under: bool, cx: &mut AsyncApp) {
+    for url in &urls[rank + 1..] {
+        if let Some(voice) = cx.update(|cx| extract::read(url, cx)).await {
+            cx.update(|cx| wear(&urls[rank], Some(skin.voiced_by(Some(voice))), under, cx));
+            return;
+        }
+    }
 }
 
 fn wear(url: &str, skin: Option<Skin>, under: bool, cx: &mut App) {

@@ -1,16 +1,14 @@
 //! LES GESTES de la scène : lire, ouvrir la fiche, Ma liste, favori, vu, garder hors ligne, noter, « Ne
 //! plus me proposer ». Un état bascule tout de suite, le moteur l'écrit, un refus le rend.
 use gpui::Context;
-use tentacle_client::{
-    CardStatusKind, DiscoveryIntent, DiscoveryRecoIntent, HeroPlay, LibraryIntent, RecoFeedbackAction,
-    RemoteDataIntent, UserDataToggle,
-};
+use tentacle_client::{CardStatusKind, DiscoveryIntent, DiscoveryRecoIntent, HeroPlay, RecoFeedbackAction};
 use tentacle_gpui_kit::cards::shared::rating_identity;
 use tentacle_gpui_kit::cards::tray::slot;
 use tentacle_gpui_kit::{arrival, cards, engine, route};
 
 use super::Scene;
 use super::title::SceneTitle;
+use super::writes::Write;
 
 /// La carte du titre remise à la page ouverte (son titre, son décor tout de suite), si l'adresse vise bien
 /// ce titre : la fiche d'une série n'est pas celle de son épisode.
@@ -54,29 +52,9 @@ impl Scene {
         states[at] = !states[at];
         let on = states[at];
         self.states.insert(title.id.clone(), states);
+        self.touch(cx);
+        self.send(Write::of(&title, kind, on), cx);
         cx.notify();
-        let (toggle, target) = match kind {
-            CardStatusKind::Watchlist => (UserDataToggle::Watchlist, title.card.list_target_id.clone()),
-            CardStatusKind::Favorite => (UserDataToggle::Favorite, title.card.list_target_id.clone()),
-            CardStatusKind::Watched => (UserDataToggle::Played, title.id.clone()),
-        };
-        let client = engine::client(cx);
-        cx.spawn(async move |scene, cx| {
-            let intent = RemoteDataIntent::SetUserData {
-                toggle,
-                item_id: target,
-                on,
-            };
-            if client.ask(LibraryIntent::RemoteData(intent)).await.is_err() {
-                let _ = scene.update(cx, |scene, cx| {
-                    if let Some(states) = scene.states.get_mut(&title.id) {
-                        states[at] = !on;
-                    }
-                    cx.notify();
-                });
-            }
-        })
-        .detach();
     }
 
     /// Un cran d'étoile : la note part au moteur, ou se retire si c'est déjà elle.

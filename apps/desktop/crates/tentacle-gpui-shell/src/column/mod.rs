@@ -7,11 +7,14 @@
 //! Ses destinations viennent du MOTEUR (`NavBarIntent::NavBar`) : l'ordre et le masquage sont ceux de
 //! l'appareil, ce qui est masqué reste rangé sous « Autres » (`lists.rs`). Une zone peut y mettre SA
 //! liste (`kit::column` : Octave). Ce qu'elle OUVRE : `nav_menu.rs`.
+pub(crate) mod arrange;
 mod body;
 mod end;
+mod gestures;
 mod head;
 mod last;
 mod lists;
+mod own;
 mod pill;
 mod row;
 mod state;
@@ -21,12 +24,13 @@ use tentacle_client::{LibraryAnswer, LibraryIntent, NavBarAnswer, NavBarIntent, 
 use tentacle_gpui_kit::engine::{self, Refused, Resource};
 use tentacle_gpui_kit::{bar, column, page, session};
 
+use crate::bar_editor::Editor;
 use crate::nav_focus::NavFocus;
 use crate::nav_menu::{NavMenu, open_menu};
 
 pub(crate) use last::forget as forget_last;
-pub(crate) use lists::entries_of;
-pub(crate) use state::{advance, fit, restore_lists, seen_width};
+pub(crate) use own::entries_of;
+pub(crate) use state::{advance, fit, seen_width};
 pub use state::{install, thin, toggle_thin};
 
 /// Les destinations de base que le bureau sait montrer (`core` de l'intention).
@@ -41,6 +45,10 @@ pub struct Column {
     open: Option<NavMenu>,
     /// « Autres » est-il déplié ? (ce lancement)
     others: bool,
+    /// L'ordre qu'on est en train d'en donner (`gestures.rs`).
+    gestures: gestures::Gestures,
+    /// « Personnaliser la colonne », en vue à elle : la ligne qu'on tient y bouge à chaque image.
+    editor: gpui::Entity<Editor>,
     me: WeakEntity<Self>,
     /// Le clavier du menu du compte (entrée du focus, ↑ ↓, retour au rond).
     focus: NavFocus,
@@ -77,7 +85,7 @@ impl Column {
                 if matches!(event, Event::Session(session)
                     if !matches!(session, SessionEvent::Remote { .. } | SessionEvent::AdminMessage { .. }))
                 {
-                    nav.bar.reload(cx, |nav| &mut nav.bar, nav_bar);
+                    nav.reread(cx);
                 }
             }));
             // Celle du dernier lancement d'abord : les bibliothèques sont là dès la première image.
@@ -93,6 +101,8 @@ impl Column {
             bar,
             open: None,
             others: false,
+            gestures: gestures::Gestures::default(),
+            editor: Editor::of(&cx.entity(), cx),
             me: cx.weak_entity(),
             focus: NavFocus::new(cx),
             scroll: gpui::ScrollHandle::new(),
@@ -116,6 +126,10 @@ impl Column {
                 tentacle_gpui_kit::route::prepare("/settings", cx);
                 self.focus.opened();
             }
+            if menu == NavMenu::Editor {
+                let editor = self.editor.clone();
+                editor.update(cx, |editor, cx| editor.opened(self, cx));
+            }
             self.open = Some(menu);
             cx.notify();
         }
@@ -132,33 +146,15 @@ impl Column {
         true
     }
 
-    /// Un geste sur la colonne : le moteur rend la liste telle qu'elle devient.
-    pub(crate) fn ask_bar(
-        &mut self,
-        intent: impl FnOnce(Vec<String>) -> NavBarIntent + 'static,
-        cx: &mut Context<Self>,
-    ) {
-        let client = engine::client(cx);
-        // « En vol » jusqu'à la réponse : le calme du banc (et la mesure) attendent la liste nouvelle.
-        let busy = tentacle_gpui_kit::activity::track();
-        cx.spawn(async move |nav, cx| {
-            let _busy = busy;
-            let core = CORE.iter().map(|key| (*key).to_owned()).collect();
-            if let Ok(LibraryAnswer::NavBar(
-                NavBarAnswer::NavBar(view)
-                | NavBarAnswer::NavBarPin(view)
-                | NavBarAnswer::NavBarOrder(view)
-                | NavBarAnswer::NavBarReset(view),
-            )) = client.ask(LibraryIntent::NavBar(intent(core))).await
-            {
-                nav.update(cx, |nav, cx| {
-                    nav.bar.set(view);
-                    cx.notify();
-                })
-                .ok();
-            }
-        })
-        .detach();
+    /// Les destinations telles que le moteur les a rendues.
+    pub(crate) fn view(&self) -> Option<&NavBarView> {
+        self.bar.get()
+    }
+
+    /// Échap : la ligne qu'on tient dans l'éditeur revient à sa place, d'abord ; puis le menu se referme.
+    pub(crate) fn dismiss(&mut self, cx: &mut Context<Self>) -> bool {
+        let held = self.open == Some(NavMenu::Editor) && self.editor.update(cx, Editor::let_go);
+        held || self.close_menu(cx)
     }
 
     /// La liste affichée est-elle celle que l'utilisateur range ?
@@ -171,7 +167,7 @@ impl Column {
 
     /// Les pages que le retour peut nommer d'après la colonne : son libellé à cette adresse.
     pub(crate) fn label_of(&self, path: &str, cx: &gpui::App) -> Option<gpui::SharedString> {
-        let lists = lists::own(self.bar.get(), false, cx);
+        let lists = self.own(false, cx);
         let known = lists
             .sections
             .iter()
@@ -192,7 +188,7 @@ impl Render for Column {
             last::write(bar, cx);
         }
         self.focus.rows.start();
-        let menu = open_menu(self.open, &self.me, self.bar.get(), &self.focus.rows, window, cx);
+        let menu = open_menu(self.open, &self.me, &self.editor, &self.focus.rows, window, cx);
         let keys = self.focus.settle(self.open == Some(NavMenu::Account), window, cx);
         let menu = menu.map(|menu| div().when_some(keys, |keyed, keys| keyed.on_key_down(keys)).child(menu));
         let width = if thin() { page::COLUMN_THIN } else { page::COLUMN_WIDTH };

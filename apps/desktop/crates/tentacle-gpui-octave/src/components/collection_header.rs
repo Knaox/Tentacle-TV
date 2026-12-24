@@ -82,7 +82,7 @@ pub fn collection_header_art(
             .map(|_| px((whole * 0.17).clamp(150.0, 250.0)));
         let points = px((whole * 0.17).clamp(90.0, 280.0));
         let width = room - photo.map_or(px(0.0), |photo| photo + px(40.0));
-        return scene(|| {
+        return scene(window, || {
             let art = photo.map(|side| {
                 Artwork::new(SharedString::from(format!("{}-art", header.id)), lead.as_deref(), side)
                     .label(header.title.clone())
@@ -119,7 +119,7 @@ pub fn collection_header_art(
                 .children(art)
         });
     }
-    scene(|| {
+    scene(window, || {
         let art = art(&header, custom, side, cx);
         let gap = px(if whole < 1100.0 { 28.0 } else { 40.0 });
         // `clamp(60px, 9.4vw, 160px)` pour un album, `clamp(56px, 8vw, 136px)` pour une playlist.

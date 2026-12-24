@@ -23,6 +23,7 @@ use gpui::App;
 static MUSIC: AtomicBool = AtomicBool::new(false);
 static PLAYER_CONTROLS: AtomicBool = AtomicBool::new(true);
 static MUSIC_LISTENER: OnceLock<fn(&mut App, bool)> = OnceLock::new();
+static FILM_OPEN: OnceLock<fn(&mut App) -> bool> = OnceLock::new();
 
 /// Une musique joue (ou se charge pour jouer) ; faux à la pause, à l'arrêt, à la fin.
 pub fn set_music_playing(cx: &mut App, playing: bool) {
@@ -38,6 +39,16 @@ pub fn set_music_playing(cx: &mut App, playing: bool) {
 /// s'endort pas en pleine écoute (M-4 ; la zone musique ne dépend pas du lecteur pour autant).
 pub fn on_music_playing(listener: fn(&mut App, bool)) {
     let _ = MUSIC_LISTENER.set(listener);
+}
+
+/// Qui sait si un film est ouvert — posé une fois, par le lecteur.
+pub fn plug_film_open(asked: fn(&mut App) -> bool) {
+    let _ = FILM_OPEN.set(asked);
+}
+
+/// Un film est ouvert : à l'écran, ou en incrustation pendant qu'on parcourt l'app.
+pub fn film_open(cx: &mut App) -> bool {
+    FILM_OPEN.get().is_some_and(|asked| asked(cx))
 }
 
 pub fn music_playing() -> bool {

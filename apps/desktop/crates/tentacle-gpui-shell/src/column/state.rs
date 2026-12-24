@@ -22,6 +22,8 @@ const KEY: &str = "tentacle_column_thin";
 const LISTS_KEY: &str = "tentacle_column_lists";
 /// Le document du moteur (`library/nav_bar/rules.rs` : `PINNED_NAV_KEY`), et les deux listes.
 const PINNED_KEY: &str = "tentacle_pinned_nav";
+/// Les pages d'extension retirées de la colonne (`extensions/pages/nav.rs`).
+const UNPINNED: &str = "pluginsUnpinned";
 const LISTS: [&str; 2] = ["watchlist", "favorites"];
 
 /// De même, dans une fenêtre étroite : d'office elle y est repliée. Jamais renommée.
@@ -48,10 +50,14 @@ fn with_lists(raw: Option<&str>, every: bool) -> String {
             document[list] = Value::Bool(true);
         }
     }
+    // Les pages d'extension qu'on avait retirées reviennent aussi (`resetPluginNav`).
+    if every && document.get(UNPINNED).is_some() {
+        document[UNPINNED] = json!([]);
+    }
     document.to_string()
 }
 
-/// « Réinitialiser » : les deux listes reviennent.
+/// « Réinitialiser » : les deux listes reviennent, et les pages des extensions.
 pub(crate) fn restore_lists(cx: &App) {
     device::set(
         PINNED_KEY,
@@ -185,5 +191,6 @@ mod tests {
             after(Some(chosen), true),
             json!({ "watchlist": true, "favorites": true })
         );
+        assert_eq!(after(Some(web), true)["pluginsUnpinned"], json!([]));
     }
 }

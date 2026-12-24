@@ -231,7 +231,7 @@ impl Moving {
             opacity: pose.opacity,
             inset: (pose.hidden != [0.0; 4]).then_some(pose.hidden),
             edges: (pose.edges != [0.0; 4]).then_some(pose.edges),
-            marks: (self.how.glassy && self.glass < 1.0).then(|| SceneMarks {
+            marks: (self.how.glassy && self.glass < 1.0).then_some(SceneMarks {
                 hue: SENTINEL_HUE,
                 presence: self.glass * self.glass * (3.0 - 2.0 * self.glass),
             }),

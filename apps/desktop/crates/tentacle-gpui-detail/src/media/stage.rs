@@ -6,6 +6,7 @@ use tentacle_client::{FicheView, ProblemActionKey, ProblemAvailability, Refused,
 use tentacle_gpui_kit::components::page_problem;
 use tentacle_gpui_kit::motion::{aside, depth};
 use tentacle_gpui_kit::paint::scene_veil::{self, TextHeight};
+use tentacle_gpui_kit::paint::shore;
 use tentacle_gpui_kit::theme::{self, Scope, scoped};
 use tentacle_gpui_kit::{arrival, bench, route};
 
@@ -120,8 +121,9 @@ pub fn scene(
 ) -> Div {
     let arts = (stage_art, geometry);
     // Sombre dans les deux schémas dès qu'une image l'habite : en clair, elle garde sa vivacité, et la scène
-    // s'arrête net sur la page. Sans image, la scène est la page elle-même.
-    let stage = if stage_art.any() || stage_art.coming() {
+    // passe à la page par son rivage (`shore`). Sans image, la scène est la page elle-même.
+    let dark = stage_art.any() || stage_art.coming();
+    let stage = if dark {
         scoped(Scope::Dark, || stage(page, view, arts, cascade, window, cx)).into_any_element()
     } else {
         stage(page, view, arts, cascade, window, cx).into_any_element()
@@ -130,6 +132,11 @@ pub fn scene(
         .relative()
         .w_full()
         .child(stage)
+        .children(
+            dark.then(|| shore::below(window))
+                .flatten()
+                .map(|shore| aside::behind(shore, cx)),
+        )
         .when(page.sections_ready, |scene| {
             scene.child(sections::sections(page, view, geometry, window, cx))
         })

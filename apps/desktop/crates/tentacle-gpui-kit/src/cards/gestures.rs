@@ -89,9 +89,17 @@ impl TitleCard {
             CardStatusKind::Favorite => (UserDataToggle::Favorite, self.model.list_target_id.clone()),
             CardStatusKind::Watched => (UserDataToggle::Played, self.model.item.id.clone()),
         };
+        // « Vu » annulé : la position de lecture, que Jellyfin a effacée, revient avec (`ask::resume_at`).
+        let undone = kind == CardStatusKind::Watched && !on;
+        let place = ask::place_of(&self.model.item).filter(|_| undone);
         let client = engine::client(cx);
         cx.spawn(async move |card, cx| {
-            if ask::set_user_data(&client, toggle, &target, on).await.is_err() {
+            if ask::set_user_data(&client, toggle, &target, on).await.is_ok() {
+                let free = cx.update(|cx| !crate::playback::film_open(cx));
+                if let Some(seconds) = place.filter(|_| free) {
+                    ask::resume_at(&client, &target, seconds).await;
+                }
+            } else {
                 let _ = card.update(cx, |card, cx| {
                     card.states[index] = !on;
                     cx.notify();

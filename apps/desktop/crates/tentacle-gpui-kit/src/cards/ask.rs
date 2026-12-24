@@ -2,8 +2,9 @@
 //! demande part telle quelle, la réponse revient telle que le moteur l'a montée.
 use tentacle_client::{
     CardOverlay, CardOverlayAsk, CardOverlayInput, CardsAnswer, CardsIntent, Client, DeviceIndex, LibraryAnswer,
-    LibraryIntent, OfflineAnswer, OfflineEngineAnswer, OfflineEngineIntent, OfflineIntent, PersonalAnswer,
-    PersonalIdentity, PersonalIntent, RatingEntry, Refused, RemoteDataAnswer, RemoteDataIntent, UserDataToggle,
+    LibraryIntent, MediaItem, OfflineAnswer, OfflineEngineAnswer, OfflineEngineIntent, OfflineIntent, PersonalAnswer,
+    PersonalIdentity, PersonalIntent, PlaybackIntent, PlaybackReportsIntent, RatingEntry, Refused, RemoteDataAnswer,
+    RemoteDataIntent, TrackingPlaybackProps, UserDataToggle,
 };
 
 /// Le survol de chaque carte demandée (`cardOverlay`), dans l'ordre.
@@ -46,6 +47,46 @@ pub async fn set_user_data(client: &Client, toggle: UserDataToggle, item_id: &st
     match client.ask(LibraryIntent::RemoteData(intent)).await? {
         LibraryAnswer::RemoteData(RemoteDataAnswer::SetUserData(_)) => Ok(()),
         _ => Err(Refused::internal()),
+    }
+}
+
+/// Où en était ce titre, en secondes, si Jellyfin peut en garder la position : il oublie un début (5 %), et tient
+/// pour VU tout ce qui s'arrête vers la fin (90 %) ou dure moins de cinq minutes. PUR.
+pub fn place_of(item: &MediaItem) -> Option<f64> {
+    const SECOND: f64 = 10_000_000.0;
+    let total = item.run_time_ticks? as f64 / SECOND;
+    let at = item.user_data.as_ref()?.playback_position_ticks? as f64 / SECOND;
+    (total >= 300.0 && (0.05..=0.9).contains(&(at / total))).then_some(at)
+}
+
+/// Rend à un titre sa position de lecture, que « vu » avait effacée (Jellyfin ne la garde pas) : la lecture se
+/// dit ouverte puis arrêtée là, et le titre revient dans les reprises. Jamais pendant une vraie lecture, dont le
+/// suivi prendrait ce titre pour le sien (`playback::film_open`).
+pub async fn resume_at(client: &Client, item_id: &str, seconds: f64) {
+    let playback = TrackingPlaybackProps {
+        item_id: Some(item_id.to_owned()),
+        media_source_id: None,
+        is_direct_play: true,
+        is_direct_stream: None,
+        play_session_id: None,
+        audio_stream_index: 0.0,
+        subtitle_stream_index: None,
+        edges_only: Some(true),
+    };
+    let steps = [
+        PlaybackReportsIntent::ReportStart {
+            playback: Some(Box::new(playback)),
+            initial_position_seconds: Some(seconds),
+        },
+        PlaybackReportsIntent::ReportPosition {
+            seconds: Some(seconds),
+            is_paused: true,
+        },
+        PlaybackReportsIntent::ReportStop,
+    ];
+    for step in steps {
+        // Une panne : le titre n'est plus « vu », c'est l'essentiel.
+        let _ = client.ask(PlaybackIntent::Reports(Box::new(step))).await;
     }
 }
 
