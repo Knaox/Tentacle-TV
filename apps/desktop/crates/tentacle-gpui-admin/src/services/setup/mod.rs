@@ -124,7 +124,7 @@ impl SetupSection {
                     (answer, _) => {
                         section.failed = Some(action);
                         let code = answer.err().map(|refused| refused.code);
-                        toast::show(cx, t!(&format!("adminJellyfin:{}", apply_error_key(code.as_deref()))));
+                        toast::failed(cx, t!(&format!("adminJellyfin:{}", apply_error_key(code.as_deref()))));
                     }
                 }
                 cx.notify();

@@ -5,7 +5,8 @@
 //! Un tri part par la file d'envoi de l'appareil (`order_outbox.rs`) : sans réseau, il attend et se rejoue.
 
 use std::collections::{HashMap, HashSet};
-use std::hash::{Hash, Hasher};
+use std::hash::{DefaultHasher, Hash, Hasher};
+use std::rc::Rc;
 
 use gpui::{App, Global};
 use serde_json::{Value, json};
@@ -20,16 +21,65 @@ const DESC_FIRST: [&str; 4] = ["added", "year", "plays", "lastPlayed"];
 
 #[derive(Default)]
 struct Lists {
-    prefs: HashMap<String, Value>,
+    prefs: HashMap<String, Prefs>,
     loading: HashSet<String>,
     /// La recherche et le filtre de l'écran, par liste.
     screens: HashMap<String, (String, String)>,
     /// La dernière réponse de la règle, avec l'empreinte de ce qu'on lui a demandé.
-    views: HashMap<String, (u64, Value)>,
+    views: HashMap<String, (u64, Rc<Value>)>,
     asked: HashSet<String>,
 }
 
 impl Global for Lists {}
+
+impl Lists {
+    fn keep_prefs(&mut self, key: &str, prefs: Value) {
+        let mut hasher = DefaultHasher::new();
+        prefs.to_string().hash(&mut hasher);
+        let print = hasher.finish();
+        self.prefs.insert(
+            key.to_owned(),
+            Prefs {
+                value: prefs.into(),
+                print,
+            },
+        );
+    }
+}
+
+/// La préférence d'une liste, partagée, et son empreinte (l'ordre personnalisé nomme chaque titre).
+#[derive(Clone)]
+struct Prefs {
+    value: Rc<Value>,
+    print: u64,
+}
+
+/// Les rangées d'une liste pour la règle (`row`), et l'empreinte de leurs clés : bâties quand la liste change.
+#[derive(Default)]
+pub struct Rows {
+    values: Vec<Value>,
+    print: u64,
+}
+
+impl Rows {
+    pub fn len(&self) -> usize {
+        self.values.len()
+    }
+}
+
+impl FromIterator<Value> for Rows {
+    fn from_iter<T: IntoIterator<Item = Value>>(rows: T) -> Self {
+        let values: Vec<Value> = rows.into_iter().collect();
+        let mut hasher = DefaultHasher::new();
+        for row in &values {
+            row["key"].as_str().unwrap_or("").hash(&mut hasher);
+        }
+        Self {
+            print: hasher.finish(),
+            values,
+        }
+    }
+}
 
 /// Le serveur sait l'ordre des listes (`music.listOrder`).
 pub fn capable(cx: &App) -> bool {
@@ -41,12 +91,16 @@ pub fn default_direction(sort: &str) -> &'static str {
 }
 
 /// La préférence du compte pour cette liste ; rien tant qu'elle n'est pas lue.
-pub fn prefs(key: &str, cx: &mut App) -> Option<Value> {
-    if let Some(prefs) = cx.default_global::<Lists>().prefs.get(key) {
-        return Some(prefs.clone());
+pub fn prefs(key: &str, cx: &mut App) -> Option<Rc<Value>> {
+    printed_prefs(key, cx).map(|prefs| prefs.value)
+}
+
+fn printed_prefs(key: &str, cx: &mut App) -> Option<Prefs> {
+    let known = cx.default_global::<Lists>().prefs.get(key).cloned();
+    if known.is_none() {
+        load(key, cx);
     }
-    load(key, cx);
-    None
+    known
 }
 
 /// Relire la préférence (la vérité fusionnée du serveur, après un envoi) : l'écran garde la sienne d'ici là.
@@ -80,7 +134,7 @@ fn load(key: &str, cx: &mut App) {
         cx.update(|cx| {
             let state = cx.default_global::<Lists>();
             state.loading.remove(&key);
-            state.prefs.insert(key, prefs);
+            state.keep_prefs(&key, prefs);
             crate::components::fade::poke(cx);
         });
     })
@@ -89,10 +143,11 @@ fn load(key: &str, cx: &mut App) {
 
 /// Choisir un tri : la préférence change aussitôt à l'écran, puis part au serveur par la file d'envoi.
 pub fn sort(key: &str, sort: &str, direction: &str, cx: &mut App) {
-    let Some(mut prefs) = prefs(key, cx) else { return };
+    let Some(prefs) = prefs(key, cx) else { return };
+    let mut prefs = Value::clone(&prefs);
     prefs["sort"] = json!(sort);
     prefs["direction"] = json!(direction);
-    cx.default_global::<Lists>().prefs.insert(key.to_owned(), prefs.clone());
+    cx.default_global::<Lists>().keep_prefs(key, prefs.clone());
     crate::components::fade::poke(cx);
     // Par la file d'envoi de l'appareil : sans réseau, le tri attend et se rejoue au retour (`order_outbox`).
     let write = json!({ "kind": "listPrefs", "key": key, "prefs": prefs });
@@ -102,7 +157,8 @@ pub fn sort(key: &str, sort: &str, direction: &str, cx: &mut App) {
 /// Un glisser (`prefsAfterMove`) : le tri passe à « Personnalisé », l'ordre glissé ; aussitôt à l'écran, puis au
 /// serveur par la file d'envoi (`base` : l'ordre montré avant, ce que la fusion lit au rejeu).
 pub fn moved_to_custom(key: &str, keys: &[String], base: &[String], cx: &mut App) {
-    let Some(mut prefs) = prefs(key, cx) else { return };
+    let Some(prefs) = prefs(key, cx) else { return };
+    let mut prefs = Value::clone(&prefs);
     let mut seen = std::collections::HashSet::new();
     let custom: Vec<Value> = keys
         .iter()
@@ -111,7 +167,7 @@ pub fn moved_to_custom(key: &str, keys: &[String], base: &[String], cx: &mut App
         .collect();
     prefs["sort"] = json!("custom");
     prefs["custom"] = Value::Array(custom);
-    cx.default_global::<Lists>().prefs.insert(key.to_owned(), prefs.clone());
+    cx.default_global::<Lists>().keep_prefs(key, prefs.clone());
     crate::components::fade::poke(cx);
     let write = json!({ "kind": "listPrefs", "key": key, "prefs": prefs, "base": base });
     super::order_outbox::send(write, cx);
@@ -159,20 +215,19 @@ pub fn row(track: &Track, stats: Option<&Value>) -> Value {
 }
 
 /// Ce que la règle montre de ces rangées (`ListViewTold` : `order`, `filters`, `filter`, `block`, `sorts`). La
-/// réponse d'avant se garde le temps d'une frappe ; ses rangs sont à borner par la longueur de la liste.
-pub fn view(key: &str, rows: &[Value], shared: bool, cx: &mut App) -> Option<Value> {
-    let prefs = prefs(key, cx)?;
+/// réponse d'avant se garde le temps d'une frappe ; ses rangs sont à borner par la longueur de la liste. La même
+/// réponse rend la même `Rc` : ce qu'on en tire se garde avec elle.
+pub fn view(key: &str, rows: &Rows, shared: bool, cx: &mut App) -> Option<Rc<Value>> {
+    let prefs = printed_prefs(key, cx)?;
     let (query, filter) = screen(key, cx);
-    let mut hasher = std::collections::hash_map::DefaultHasher::new();
-    for row in rows {
-        row["key"].as_str().unwrap_or("").hash(&mut hasher);
-    }
-    (prefs.to_string(), &query, &filter, shared).hash(&mut hasher);
+    let mut hasher = DefaultHasher::new();
+    (rows.print, prefs.print, &query, &filter, shared).hash(&mut hasher);
     let print = hasher.finish();
     let state = cx.default_global::<Lists>();
     let cached = state.views.get(key).cloned();
     if cached.as_ref().is_none_or(|(of, _)| *of != print) && state.asked.insert(key.to_owned()) {
-        let mut ask = json!({ "type": "listView", "rows": rows, "prefs": prefs, "query": query, "filter": filter });
+        let mut ask = json!({ "type": "listView", "rows": rows.values, "prefs": *prefs.value, "query": query,
+            "filter": filter });
         if shared {
             ask["newcomers"] = json!("end");
         }
@@ -183,7 +238,7 @@ pub fn view(key: &str, rows: &[Value], shared: bool, cx: &mut App) -> Option<Val
                 let state = cx.default_global::<Lists>();
                 state.asked.remove(&key);
                 if let Some(told) = told {
-                    state.views.insert(key, (print, told));
+                    state.views.insert(key, (print, told.into()));
                 }
                 crate::components::fade::poke(cx);
             });
@@ -202,4 +257,33 @@ pub fn order(told: &Value, len: usize) -> Vec<usize> {
         .filter_map(|at| at.as_u64().map(|at| at as usize))
         .filter(|at| *at < len)
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_print_of_the_rows_is_the_print_of_their_keys_in_order() {
+        let rows = |keys: &[&str]| -> Rows { keys.iter().map(|key| json!({ "key": key, "title": "x" })).collect() };
+        assert_eq!(rows(&["a", "b"]).print, rows(&["a", "b"]).print);
+        assert_ne!(rows(&["a", "b"]).print, rows(&["b", "a"]).print);
+        assert_ne!(rows(&["a", "b"]).print, rows(&["a", "b", "c"]).print);
+        assert_eq!(rows(&["a", "b"]).len(), 2);
+    }
+
+    #[test]
+    fn an_order_dragged_by_hand_changes_the_print_of_the_prefs() {
+        let mut lists = Lists::default();
+        lists.keep_prefs(
+            "liked",
+            json!({ "sort": "custom", "custom": [{ "k": "a" }, { "k": "b" }] }),
+        );
+        let before = lists.prefs["liked"].print;
+        lists.keep_prefs(
+            "liked",
+            json!({ "sort": "custom", "custom": [{ "k": "b" }, { "k": "a" }] }),
+        );
+        assert_ne!(lists.prefs["liked"].print, before);
+    }
 }

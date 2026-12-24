@@ -41,6 +41,8 @@ mod fade;
 mod zoom;
 pub use fade::{SceneFade, SceneMarks};
 pub use zoom::SceneZoom;
+// TENTACLE (retouche n° 2) : ce qu'une vue portée a peint, remontré plus loin.
+mod carry;
 
 #[derive(Default)]
 #[expect(missing_docs)]
@@ -48,8 +50,10 @@ pub struct Scene {
     pub(crate) paint_operations: Vec<PaintOperation>,
     /// TENTACLE (retouche n° 1) : le zoom de ce qui se peint en ce moment (`Window::set_scene_zoom`).
     pub(crate) zoom: Option<SceneZoom<ScaledPixels>>,
-    /// TENTACLE (retouche n° 2) : le fondu de ce qui se peint en ce moment (`Window::set_scene_fade`).
+    /// TENTACLE (retouche n° 4) : le fondu de ce qui se peint en ce moment (`Window::set_scene_fade`).
     pub(crate) fade: Option<SceneFade>,
+    /// TENTACLE (retouche n° 2) : ce qu'on voit de la vue portée en cours, et de celles qui la contiennent.
+    carry: Vec<Bounds<ScaledPixels>>,
     primitive_bounds: BoundsTree<ScaledPixels>,
     layer_stack: Vec<DrawOrder>,
     pub shadows: Vec<Shadow>,
@@ -67,7 +71,8 @@ impl Scene {
     pub fn clear(&mut self) {
         self.paint_operations.clear();
         self.zoom = None; // TENTACLE (retouche n° 1)
-        self.fade = None; // TENTACLE (retouche n° 2)
+        self.fade = None; // TENTACLE (retouche n° 4)
+        self.carry.clear(); // TENTACLE (retouche n° 2)
         self.primitive_bounds.clear();
         self.layer_stack.clear();
         self.paths.clear();
@@ -86,7 +91,8 @@ impl Scene {
 
     pub fn push_layer(&mut self, bounds: Bounds<ScaledPixels>) {
         // TENTACLE (retouche n° 1) : l'ordre se calcule là où la couche se VOIT ; l'opération gardée est l'originale.
-        let seen = self.zoom.map_or(bounds, |zoom| zoom.bounds(bounds));
+        let seen = self.carry_clip(bounds); // TENTACLE (retouche n° 2)
+        let seen = self.zoom.map_or(seen, |zoom| zoom.bounds(seen));
         let order = self.primitive_bounds.insert(seen);
         self.layer_stack.push(order);
         self.paint_operations
@@ -110,18 +116,19 @@ impl Scene {
 
         // TENTACLE (retouche n° 1) : la primitive est GARDÉE telle que peinte (une vue en cache la rejouera, sous un
         // autre zoom ou sans) et MONTRÉE réduite ; hors de la découpe, elle est gardée sans être montrée.
+        // (Retouche n° 2 : de même, elle est gardée sans les découpes des parents de sa vue portée, et montrée dessous.)
         let mut painted = None;
-        if self.zoom.is_some() || self.fade.is_some() {
+        if self.zoom.is_some() || self.fade.is_some() || !self.carry.is_empty() {
             painted = Some(primitive.clone());
-            let mut shown = true;
+            self.clip_carried(&mut primitive);
             if let Some(zoom) = self.zoom {
                 zoom.apply(&mut primitive);
-                clipped_bounds = primitive
-                    .bounds()
-                    .intersect(&primitive.content_mask().bounds);
-                shown = !zoom.hidden && !clipped_bounds.is_empty();
             }
-            // TENTACLE (retouche n° 2) : de même pour le fondu.
+            clipped_bounds = primitive
+                .bounds()
+                .intersect(&primitive.content_mask().bounds);
+            let mut shown = !self.zoom.is_some_and(|zoom| zoom.hidden) && !clipped_bounds.is_empty();
+            // TENTACLE (retouche n° 4) : de même pour le fondu.
             if let Some(fade) = self.fade {
                 shown = shown && fade.apply(&mut primitive);
             }
@@ -177,13 +184,7 @@ impl Scene {
     }
 
     pub fn replay(&mut self, range: Range<usize>, prev_scene: &Scene) {
-        for operation in &prev_scene.paint_operations[range] {
-            match operation {
-                PaintOperation::Primitive(primitive) => self.insert_primitive(primitive.clone()),
-                PaintOperation::StartLayer(bounds) => self.push_layer(*bounds),
-                PaintOperation::EndLayer => self.pop_layer(),
-            }
-        }
+        self.replay_moved(range, prev_scene, Point::default()); // TENTACLE (retouche n° 2)
     }
 
     pub fn finish(&mut self) {
@@ -253,6 +254,9 @@ pub(crate) enum PaintOperation {
     Primitive(Primitive),
     StartLayer(Bounds<ScaledPixels>),
     EndLayer,
+    /// TENTACLE (retouche n° 2) : une vue portée commence, vue à travers ce rectangle.
+    StartCarry(Bounds<ScaledPixels>),
+    EndCarry,
 }
 
 #[derive(Clone)]

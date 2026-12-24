@@ -10,7 +10,8 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use gpui::{AnyElement, IntoElement, Styled, Window, canvas};
+use gpui::{AnyElement, Bounds, IntoElement, Styled, Window, canvas, point};
+use tentacle_gpui_kit::carry::bound;
 
 /// Sous ce nombre de lignes, tout se dessine (une courte liste ne coûte rien).
 pub const MIN_ROWS: usize = 24;
@@ -45,12 +46,21 @@ impl RowPlaces {
         .then_some(placed.height)
     }
 
-    /// La sonde à poser dans la ligne (ou sa cale), positionnée en absolu sur toute sa boîte.
-    pub fn probe(&self, key: String, window: &Window) -> AnyElement {
+    /// La sonde à poser dans la ligne (ou sa cale : `far`), positionnée en absolu sur toute sa boîte. Une page qui
+    /// défile se rejoue sans se refaire (`kit/carry.rs`) : elle se refait quand une ligne change de côté, et une fois
+    /// de plus si la ligne s'est dessinée d'après une place d'avant.
+    pub fn probe(&self, key: String, far: bool, window: &Window) -> AnyElement {
         let places = self.0.clone();
         let window_width = f32::from(tentacle_gpui_kit::page::width(window));
         canvas(
-            move |bounds, _, _| {
+            move |bounds, window, _| {
+                let view = window.viewport_size().height;
+                let margin = view * MARGIN_SCREENS;
+                let near = Bounds::from_corners(point(bounds.left(), -margin), point(bounds.right(), view + margin));
+                bound(bounds, near, window);
+                if far != is_far(f32::from(bounds.top()), f32::from(bounds.size.height), f32::from(view)) {
+                    window.request_animation_frame();
+                }
                 let placed = Placed {
                     top: f32::from(bounds.origin.y),
                     height: f32::from(bounds.size.height),

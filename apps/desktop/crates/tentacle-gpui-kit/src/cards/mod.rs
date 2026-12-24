@@ -12,6 +12,7 @@
 //! div().child(card.clone())
 //! ```
 pub mod ask;
+pub(crate) mod away;
 mod builders;
 mod caption;
 mod card;

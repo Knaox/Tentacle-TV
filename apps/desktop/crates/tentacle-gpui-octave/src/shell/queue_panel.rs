@@ -4,9 +4,12 @@
 //! survol, par-dessus la fin de la ligne. Un îlot à l'encre de panneau, qui ENTRE en glissant
 //! (`octaveSlideIn` : 24 px et l'opacité, 320 ms, `--ease-drawer`).
 
+use std::rc::Rc;
+
 use gpui::{Animation, AnimationExt, AnyElement, App, Div, SharedString, Stateful, Window, div, prelude::*, px};
 use serde_json::json;
 use tentacle_gpui_kit::icons::{Icon, icon};
+use tentacle_gpui_kit::near::{Reach, near};
 use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{components, t};
 
@@ -15,8 +18,9 @@ use crate::player::actions;
 use crate::player::state::{QueueEntry, QueueShown};
 use crate::theme as oc;
 
-/// La hauteur FIXE d'une entrée (pochette 40 + marges).
+/// La hauteur FIXE d'une entrée (pochette 40 + marges) ; elles se construisent par douze, à l'approche de l'écran.
 const ENTRY_HEIGHT: f32 = 52.0;
+const BLOCK: usize = 12;
 
 /// Un petit bouton rond du panneau (`h-8 w-8`, tertiaire → primaire au survol sur `--oc-hover`).
 fn small(id: impl Into<SharedString>, glyph: Icon, enabled: bool, tip: String) -> Stateful<Div> {
@@ -166,17 +170,27 @@ fn entry(
 
 /// Une rubrique de la file ; une entrée ne se déplace que dans la sienne (le moteur compte la place dans SA file :
 /// l'attente, la suite du contexte, les suggestions).
-fn section(title: String, items: &[QueueEntry], clear: bool, window: &mut Window, cx: &mut App) -> Option<Div> {
+fn section(title: String, items: &Rc<[QueueEntry]>, clear: bool) -> Option<Div> {
     if items.is_empty() {
         return None;
     }
     let oc = oc::palette();
     let p = oc.base;
-    let rows: Vec<AnyElement> = items
-        .iter()
-        .enumerate()
-        .map(|(i, item)| entry(item, i, items.len(), false, window, cx))
-        .collect();
+    // La suite d'une longue playlist : seules ses rangées proches de l'écran se construisent.
+    let rows = (0..items.len()).step_by(BLOCK).map(|from| {
+        let items = items.clone();
+        let to = items.len().min(from + BLOCK);
+        near(px((to - from) as f32 * ENTRY_HEIGHT), move |reach, window, cx| {
+            let line = |at: usize| entry(&items[at], at, items.len(), false, window, cx);
+            (reach == Reach::Close).then(|| {
+                div()
+                    .flex()
+                    .flex_col()
+                    .children((from..to).map(line))
+                    .into_any_element()
+            })
+        })
+    });
     let head = div()
         .flex()
         .items_center()
@@ -216,10 +230,10 @@ pub fn queue_panel(queue: &QueueShown, close: impl Fn(&mut App) + 'static, windo
             .child(eyebrow(t!("music:queue.nowPlaying")).px_2().pb(px(6.0)).pt_2())
             .child(entry(&item, 0, 0, true, window, cx))
     });
-    let user = section(t!("music:queue.userQueue"), &queue.user_queue, true, window, cx);
-    let context = section(context_title, &queue.context_queue, false, window, cx);
+    let user = section(t!("music:queue.userQueue"), &queue.user_queue, true);
+    let context = section(context_title, &queue.context_queue, false);
     let heading = t!("music:suggestions.continuous.heading");
-    let suggested = section(heading, &queue.suggestions, false, window, cx);
+    let suggested = section(heading, &queue.suggestions, false);
     div()
         .flex()
         .flex_col()
@@ -266,7 +280,7 @@ pub fn queue_panel(queue: &QueueShown, close: impl Fn(&mut App) + 'static, windo
 }
 
 /// L'îlot de la file (`octave-drawer octave-island my-2 mr-2 w-[--oc-queue-width]`), qui ENTRE en glissant.
-pub fn island(content: Div) -> AnyElement {
+pub fn island(content: impl IntoElement) -> AnyElement {
     let oc = oc::palette();
     div()
         .flex_none()

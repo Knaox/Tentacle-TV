@@ -44,8 +44,11 @@ mod trailer_hint;
 mod versions;
 mod viewer;
 
-use gpui::{Context, Entity, IntoElement, Render, ScrollHandle, Subscription, Window, div, point, prelude::*, px};
+use gpui::{
+    AnyElement, Context, Entity, IntoElement, Render, ScrollHandle, Subscription, Window, div, point, prelude::*, px,
+};
 use tentacle_client::FicheView;
+use tentacle_gpui_kit::carry::pane::Pane;
 use tentacle_gpui_kit::engine::{Loadable, QueryKey, Resource};
 use tentacle_gpui_kit::{comeback, page, session};
 
@@ -67,6 +70,8 @@ pub struct MediaPage {
     pub(crate) open_season: Option<String>,
     view: Resource<FicheView>,
     scroll: ScrollHandle,
+    /// Ce qui défile, porté d'un bloc (`carry::pane`).
+    pane: Pane,
     pub(crate) cast: strip::Strip, // la rangée du générique
     /// La hauteur du texte de la scène : son voile en dépend.
     pub(crate) text_height: tentacle_gpui_kit::paint::scene_veil::TextHeight,
@@ -102,7 +107,6 @@ pub struct MediaPage {
     pub(crate) reveals: reveal::Reveals,
     _session: Subscription,
     _capabilities: Subscription,
-    _arriving: Subscription,
     _escape: Subscription,
 }
 
@@ -119,6 +123,7 @@ impl MediaPage {
                 move |client| ask::fiche_view(client, wanted),
             )
             .remembering(QueryKey::new("detail.view", &item_id)),
+            pane: Pane::new("detail-scroll", &page::scroll(cx), Self::content, cx),
             scroll: page::scroll(cx),
             cast: Default::default(),
             text_height: Default::default(),
@@ -142,7 +147,6 @@ impl MediaPage {
             reveals: reveal::Reveals::new(&item_id),
             _session: session::observe(cx, |page, cx| page.reload(cx)),
             _capabilities: state::follow(cx),
-            _arriving: state::refresh_on_notify(cx),
             _escape: cx.observe_keystrokes(|page, event, _, cx| page.escape(&event.keystroke.key, cx)),
             item_id,
             open_season,
@@ -199,7 +203,7 @@ impl MediaPage {
         };
         match &self.reel {
             Some(reel) => reel.update(cx, |reel, cx| reel.update(subject, cx)),
-            None => self.reel = Some(cx.new(|cx| reel::ReelView::new(subject, cx))),
+            None => self.reel = Some(cx.new(|_| reel::ReelView::new(subject))),
         }
     }
 
@@ -220,8 +224,9 @@ impl MediaPage {
     }
 }
 
-impl Render for MediaPage {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+impl MediaPage {
+    /// Ce qui défile : la scène et ses sections.
+    fn content(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         crate::text::begin(window);
         let geometry = Geometry::of(window);
         // Sous la colonne aussi, la scène s'arrête à son pied.
@@ -252,22 +257,27 @@ impl Render for MediaPage {
                 self.ready(&view, &geometry, window, cx)
             }
         };
+        self.reveals.end(window);
+        div()
+            .pl(page::bleed())
+            .pr(page::bleed_right())
+            // Les sections attendent l'arrivée, ou le premier défilement.
+            .children((!self.sections_ready).then(tentacle_gpui_kit::carry::pin))
+            .child(body)
+            .into_any_element()
+    }
+}
+
+impl Render for MediaPage {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // « Voir les images » se pose par-dessus la page, hors de son défilement ; sinon la barre de la sélection.
         let shown = self.view.get().cloned();
         let overlay =
             (shown.and_then(|view| viewer::overlay(self, &view, window, cx))).or_else(|| selection::bar(self, cx));
-        self.reveals.end(window);
         div()
             .relative()
             .size_full()
-            .child(
-                div()
-                    .id("detail-scroll")
-                    .size_full()
-                    .overflow_y_scroll()
-                    .track_scroll(&self.scroll)
-                    .child(div().pl(page::bleed()).pr(page::bleed_right()).child(body)),
-            )
+            .child(self.pane.element())
             .child(div().absolute().inset_0().left(page::bleed()).children(overlay))
     }
 }

@@ -47,16 +47,6 @@ pub fn follow_capabilities<V: 'static>(cx: &mut Context<V>) -> Subscription {
     })
 }
 
-/// `cx.notify()` d'une page ne la redessine pas toujours : la page, son hôte (en cache) et les
-/// autres vues de la coquille partagent le même nœud de GPUI, et l'invalidation remonte par la
-/// DERNIÈRE vue posée sur ce nœud (`view_path_reversed`) — pendant une transition c'est la page
-/// QUITTÉE, et la fiche restait à son attente : le fondu révélait une page vide (défaut F-R1 de la
-/// recette ; correctif de fond demandé au socle). Un signal de la page redessine donc la fenêtre :
-/// la fiche se signale peu (une réponse du moteur, un geste, son entrée) et vit seule à l'écran.
-pub fn refresh_on_notify<V: 'static>(cx: &mut Context<V>) -> Subscription {
-    cx.observe_self(|_, cx| cx.refresh_windows())
-}
-
 /// Les fonctions du serveur, et la CONNECTIVITÉ : passée hors ligne (ou revenue en ligne), la fiche se
 /// relit — le moteur répond alors depuis ce que l'appareil garde (ou de nouveau du serveur). Seule une
 /// BASCULE compte, pas chaque sonde.

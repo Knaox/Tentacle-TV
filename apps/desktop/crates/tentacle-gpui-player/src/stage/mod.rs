@@ -22,6 +22,7 @@ mod hdr_steps;
 pub(crate) mod input;
 mod layers;
 pub(crate) mod lights;
+mod notices;
 mod outage;
 mod outage_notice;
 mod overlay;
@@ -108,6 +109,8 @@ pub struct PlayerStage {
     film: film::Film,
     /// « Qualité réduite » : la baisse soumise au moteur, et l'avis à l'écran.
     quality: quality_notice::QualityNotice,
+    /// Le temps des avis bat tant que l'un d'eux est là (`notices.rs`).
+    notice_tick: Option<gpui::Task<()>>,
     /// La panne de Jellyfin : sa santé dite par le serveur, le portillon des erreurs, le message.
     outage: outage::OutageState,
     /// L'échec de la lecture : diagnostiqué par cause, son écran et ses gestes.
@@ -159,6 +162,7 @@ pub fn stage(cx: &mut App) -> Entity<PlayerStage> {
         coming: None,
         film: film::Film::default(),
         quality: quality_notice::QualityNotice::default(),
+        notice_tick: None,
         outage: outage::OutageState::default(),
         problem: problem::ProblemState::default(),
         end_rating: end_rating::EndRating::default(),
@@ -178,6 +182,7 @@ pub fn stage(cx: &mut App) -> Entity<PlayerStage> {
 /// Pose la scène et sa route. « Lire » d'une carte ou d'une fiche = `route::navigate("/watch/<id>", cx)`.
 pub(crate) fn install(cx: &mut App) {
     stage(cx);
+    notices::install(cx);
     pip::install(cx);
     crate::session::ahead::install(cx);
     route::register_with(cx, "/watch/:itemId", Chrome::Stage, |route, params, window, cx| {

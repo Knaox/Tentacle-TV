@@ -1,7 +1,7 @@
 use crate::{
     AnyElement, AnyEntity, AnyWeakEntity, App, AvailableSpace, Bounds, ContentMask, Context,
     Element, ElementId, Entity, EntityId, GlobalElementId, InspectorElementId, IntoElement,
-    LayoutId, PaintIndex, Pixels, PrepaintStateIndex, Render, RenderOnce, Size, Style,
+    LayoutId, PaintIndex, Pixels, Point, PrepaintStateIndex, Render, RenderOnce, Size, Style,
     StyleRefinement, TextStyle, WeakEntity,
 };
 use crate::{Empty, Window};
@@ -14,6 +14,9 @@ use std::{
     fmt,
     ops::Range,
 };
+
+// TENTACLE (retouche n° 2) : une vue qui n'a fait que bouger se rejoue, décalée.
+mod carried;
 
 /// A dynamically-typed view handle that can be downcast to a specific `Entity<V>`.
 ///
@@ -45,6 +48,23 @@ impl AnyView {
     /// (or [Window::refresh] is called, which ignores caching).
     pub fn cached(self, style: StyleRefinement) -> ViewElement<AnyView> {
         self.into_element().cached(style)
+    }
+
+    /// TENTACLE (retouche n° 2) : comme `cached`, et rejouée, décalée, tant qu'elle n'a fait que bouger
+    /// (`window/carry.rs`). Son contenu ne dépend que d'elle : ce que son parent lui dit passe par `cx.notify()`.
+    pub fn carried(self, style: StyleRefinement) -> ViewElement<AnyView> {
+        let mut element = self.into_element().cached(style);
+        element.carried = true;
+        element
+    }
+
+    /// TENTACLE (retouche n° 2) : portée elle aussi, à sa hauteur NATURELLE — le contenu d'une page, dont personne ne
+    /// sait la hauteur d'avance. Elle prend la largeur de son parent ; tant que rien ne change, sa hauteur est celle
+    /// d'avant ; sinon elle se met en page comme une vue ordinaire.
+    pub fn carried_whole(self) -> ViewElement<AnyView> {
+        let mut element = self.carried(StyleRefinement::default());
+        element.whole = true;
+        element
     }
 
     /// Convert this to a weak handle.
@@ -267,6 +287,11 @@ pub struct ViewElement<V: View> {
     view: Option<V>,
     entity_id: Option<EntityId>,
     cached_style: Option<StyleRefinement>,
+    /// TENTACLE (retouche n° 2) : elle se rejoue aussi quand elle a bougé ; à sa hauteur naturelle (`whole`), et ce que
+    /// sa construction a lu, quand elle a eu lieu dès la mise en page.
+    carried: bool,
+    whole: bool,
+    laid: Option<carried::Laid>,
     #[cfg(feature = "profiler")]
     view_type_name: &'static str,
     #[cfg(debug_assertions)]
@@ -289,6 +314,9 @@ impl<V: View> ViewElement<V> {
         ViewElement {
             entity_id,
             cached_style: None,
+            carried: false, // TENTACLE (retouche n° 2)
+            whole: false,
+            laid: None,
             #[cfg(feature = "profiler")]
             view_type_name,
             view: Some(view),
@@ -325,6 +353,8 @@ struct ViewElementState {
     paint_range: Range<PaintIndex>,
     cache_key: ViewElementCacheKey,
     accessed_entities: FxHashSet<EntityId>,
+    /// TENTACLE (retouche n° 2) : ce qu'il faut pour la rejouer ailleurs (`view/carried.rs`).
+    carry: carried::Kept,
 }
 
 struct ViewElementCacheKey {
@@ -370,11 +400,20 @@ impl<V: View> Element for ViewElement<V> {
 
     fn request_layout(
         &mut self,
-        _id: Option<&GlobalElementId>,
+        id: Option<&GlobalElementId>,
         _inspector_id: Option<&InspectorElementId>,
         window: &mut Window,
         cx: &mut App,
     ) -> (LayoutId, Self::RequestLayoutState) {
+        // TENTACLE (retouche n° 2) : la hauteur d'avant, ou la mise en page entière.
+        if let (true, Some(entity_id), Some(id)) = (self.whole, self.entity_id, id) {
+            let view = &mut self.view;
+            let (layout_id, element, laid) = carried::request_layout_whole(entity_id, id, window, cx, &mut |window, cx| {
+                render_view(view.take().unwrap(), window, cx)
+            });
+            self.laid = laid;
+            return (layout_id, element);
+        }
         if let Some(entity_id) = self.entity_id {
             // Stateful path: create a reactive boundary.
             #[cfg(feature = "profiler")]
@@ -417,6 +456,7 @@ impl<V: View> Element for ViewElement<V> {
             let start = window.window_profiler.begin_view();
             let prepainted = prepaint_view(
                 entity_id,
+                (self.carried, self.whole, self.laid.take()), // TENTACLE (retouche n° 2)
                 global_id,
                 bounds,
                 element,
@@ -453,7 +493,7 @@ impl<V: View> Element for ViewElement<V> {
             let start = window.window_profiler.begin_view();
             paint_view(
                 entity_id,
-                self.cached_style.is_some(),
+                (self.cached_style.is_some(), self.carried), // TENTACLE (retouche n° 2)
                 global_id,
                 element,
                 window,
@@ -524,6 +564,7 @@ fn request_layout_component(
 #[inline(never)]
 fn prepaint_view(
     entity_id: EntityId,
+    (carried, whole, laid): (bool, bool, Option<carried::Laid>),
     global_id: Option<&GlobalElementId>,
     bounds: Bounds<Pixels>,
     element: &mut Option<AnyElement>,
@@ -534,6 +575,10 @@ fn prepaint_view(
     window.set_view_id(entity_id);
     window.with_rendered_view(entity_id, |window| {
         if let Some(mut element) = element.take() {
+            // TENTACLE (retouche n° 2) : construite dès la mise en page, elle se garde comme les autres.
+            if whole {
+                return carried::prepaint_whole(entity_id, laid, global_id.unwrap(), bounds, element, window, cx);
+            }
             element.prepaint(window, cx);
             return Some(element);
         }
@@ -547,8 +592,26 @@ fn prepaint_view(
 
                 // Opacity is compared by bits so that a NaN opacity still matches itself
                 // and the view keeps using its cache.
-                // TENTACLE (retouche n° 3) : figée, une vue se rejoue tant que sa boîte n'a pas changé.
+                // TENTACLE (retouche n° 5) : figée, une vue se rejoue tant que sa boîte n'a pas changé.
                 let frozen = window.views_frozen;
+                // TENTACLE (retouche n° 2) : ses plages parlent-elles de l'image d'avant ?
+                let element_state = element_state
+                    .filter(|state: &ViewElementState| state.carry.fresh(window));
+                if carried {
+                    return carried::prepaint_carried(
+                        (entity_id, whole),
+                        element_state,
+                        ViewElementCacheKey {
+                            bounds,
+                            content_mask,
+                            text_style,
+                            opacity,
+                        },
+                        window,
+                        cx,
+                        render,
+                    );
+                }
                 if let Some(mut element_state) = element_state
                     && element_state.cache_key.bounds == bounds
                     && (frozen
@@ -559,11 +622,15 @@ fn prepaint_view(
                             && !window.refreshing))
                 {
                     let prepaint_start = window.prepaint_index();
-                    window.reuse_prepaint(element_state.prepaint_range.clone());
+                    let reused = element_state.prepaint_range.clone(); // TENTACLE (retouche n° 2)
+                    window.reuse_prepaint(reused.clone());
                     cx.entities
                         .extend_accessed(&element_state.accessed_entities);
                     let prepaint_end = window.prepaint_index();
                     element_state.prepaint_range = prepaint_start..prepaint_end;
+                    element_state.carry.stamp(window); // TENTACLE (retouche n° 2)
+                    // Les vues qu'elle contient se rejouent avec elle : leurs repères suivent.
+                    carried::nested_prepaint(&reused, &element_state.prepaint_range, Point::default(), window);
 
                     return (None, element_state);
                 }
@@ -592,6 +659,7 @@ fn prepaint_view(
                             text_style,
                             opacity,
                         },
+                        carry: carried::Kept::here(entity_id, window), // TENTACLE (retouche n° 2)
                     },
                 )
             },
@@ -615,7 +683,7 @@ fn prepaint_component(
 #[inline(never)]
 fn paint_view(
     entity_id: EntityId,
-    cached: bool,
+    (cached, carried): (bool, bool),
     global_id: Option<&GlobalElementId>,
     element: &mut Option<AnyElement>,
     window: &mut Window,
@@ -629,6 +697,13 @@ fn paint_view(
                 |element_state, window| {
                     let mut element_state = element_state.unwrap();
 
+                    // TENTACLE (retouche n° 2) : elle se garde sans les découpes de ses parents, et se voit dessous.
+                    if carried {
+                        let within = window.snapped_content_mask().bounds;
+                        window.next_frame.scene.push_carry(within);
+                        window.carry.open_level();
+                        window.carry.open_room();
+                    }
                     let paint_start = window.paint_index();
                     let opacity = window.element_opacity();
 
@@ -638,19 +713,35 @@ fn paint_view(
                     // actually painted, and output replayed under a different opacity is
                     // redrawn on the next frame.
                     if let Some(element) = element {
-                        let refreshing = mem::replace(&mut window.refreshing, true);
+                        // TENTACLE (retouche n° 2) : une vue portée ne force pas ses enfants à se refaire.
+                        let force = !carried || window.refreshing;
+                        let refreshing = mem::replace(&mut window.refreshing, force);
                         element.paint(window, cx);
                         window.refreshing = refreshing;
                         element_state.cache_key.opacity = opacity;
                     } else {
-                        window.reuse_paint(element_state.paint_range.clone());
+                        let reused = element_state.paint_range.clone();
+                        window.reuse_paint_moved(reused.clone(), element_state.carry.by);
+                        // TENTACLE (retouche n° 2)
+                        carried::nested_paint(&reused, paint_start.clone()..window.paint_index(), window);
                         if element_state.cache_key.opacity.to_bits() != opacity.to_bits() {
                             window.request_animation_frame();
                         }
                     }
 
                     let paint_end = window.paint_index();
+                    // TENTACLE (retouche n° 2)
+                    if carried {
+                        let room = window.carry.close_room();
+                        window.carry.close_level();
+                        window.next_frame.scene.pop_carry();
+                        if element.is_some() {
+                            element_state.carry.painted_in(room, paint_start.input_handlers_index == paint_end.input_handlers_index);
+                        }
+                    }
+                    element_state.carry.painted = window.carry.frame; // TENTACLE (retouche n° 2)
                     element_state.paint_range = paint_start..paint_end;
+                    carried::follow_pointer(&mut element_state, element.is_some(), window);
 
                     ((), element_state)
                 },
