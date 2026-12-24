@@ -1,6 +1,6 @@
 //! L'écran des NOUVEAUTÉS : une grande feuille (980 au plus, 760 de haut au plus) — son titre à
 //! l'affiche, « Version x » ou « Depuis la version x », la colonne des nouveautés (240), le panneau (la
-//! scène jouée en boucle, la sorte, « n / N », le titre, le texte, « Voir dans l'app »), le pied
+//! scène jouée en boucle, la sorte, « n / N », le titre, le texte, « Essayer »), le pied
 //! (Précédent, les points ou la jauge, Suivant / Terminé). ← → Début Fin. Montré une fois au lancement
 //! (`mod.rs`), et rouvert depuis « Du neuf » (`page.rs`).
 use gpui::{
@@ -9,11 +9,20 @@ use gpui::{
 };
 use tentacle_client::{WhatsNewFeature, WhatsNewSelection};
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, TitleSize, modal, title};
-use tentacle_gpui_kit::{bench, route, t, theme};
+use tentacle_gpui_kit::{bench, t, theme};
 
 /// La largeur d'une scène au plus, et de la colonne des nouveautés.
 const SCENE: f32 = 600.0;
 const LIST: f32 = 240.0;
+
+/// L'en-tête et le pied de la feuille ; ce que les mots d'une nouveauté demandent ; la scène la plus basse.
+const CHROME: f32 = 190.0;
+const WORDS: f32 = 196.0;
+const SCENE_LOW: f32 = 168.0;
+
+fn sheet_height(window: &Window) -> f32 {
+    (f32::from(window.viewport_size().height) * 0.92).min(760.0)
+}
 
 pub struct WhatsNewView {
     pub(super) selection: WhatsNewSelection,
@@ -37,7 +46,7 @@ impl WhatsNewView {
     pub fn new(selection: WhatsNewSelection, index: usize, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let focus = cx.focus_handle();
         focus.focus(window, cx);
-        let scenes = super::scene::SceneHost::new(window, cx, |view: &mut Self| &mut view.scenes);
+        let scenes = super::scene::SceneHost::new(cx);
         Self {
             selection,
             index,
@@ -51,7 +60,7 @@ impl WhatsNewView {
         let next = index.clamp(0, last) as usize;
         if next != self.index {
             self.index = next;
-            self.scenes.restart();
+            self.scenes.restart(self.selection.features[next].scene);
             cx.notify();
         }
     }
@@ -111,14 +120,17 @@ impl WhatsNewView {
         let count = self.selection.features.len();
         // La feuille (980 au plus, moins ses marges), la colonne et ses propres marges.
         let sheet = (f32::from(window.viewport_size().width) - 48.0).min(980.0);
-        let width = (sheet - LIST - 48.0).clamp(240.0, SCENE);
-        let scene =
-            div()
-                .mx_auto()
-                .w_full()
-                .max_w(px(SCENE))
-                .child(self.scenes.playing(feature.scene, width, window, cx));
-        let route = feature.route.map(str::to_owned);
+        let room = (sheet - LIST - 48.0).max(240.0);
+        // Une fenêtre basse : la scène rapetisse, ses mots restent à l'écran.
+        let tall = (sheet_height(window) - CHROME - WORDS).max(SCENE_LOW);
+        let width = room.min(SCENE).min((tall * 16.0 / 9.0).round());
+        let scene = div().mx_auto().w_full().max_w(px(width)).child(self.scenes.playing(
+            feature.scene,
+            width,
+            true,
+            window,
+            cx,
+        ));
         div()
             .id("whatsNew.stage")
             .flex_1()
@@ -156,7 +168,8 @@ impl WhatsNewView {
             .child(
                 div().mt(px(10.0)).child(
                     title(tr(&feature.title_key), TitleSize::D2)
-                        .max_width(px(width))
+                        .points(px(40.0))
+                        .max_width(px(room))
                         .lines(2)
                         .color(p.text_primary),
                 ),
@@ -170,14 +183,14 @@ impl WhatsNewView {
                     .text_color(p.text_secondary)
                     .child(tr(&feature.body_key)),
             )
-            .children(route.map(|path| {
+            .children(feature.route.map(|path| {
                 div().mt(px(16.0)).flex().child(
-                    Button::new("whatsNew.seeInApp", tr("seeInApp"))
+                    Button::new("whatsNew.seeInApp", t!("mueSettings:news.try"))
                         .variant(ButtonVariant::Soft)
                         .size(ButtonSize::Small)
                         .on_click(cx.listener(move |_, _, _, cx| {
                             modal::close(cx);
-                            route::navigate(path.as_str(), cx);
+                            super::try_it::go(path, cx);
                         })),
                 )
             }))
@@ -196,7 +209,7 @@ impl Render for WhatsNewView {
         if !self.focus.contains_focused(window, cx) {
             self.focus.focus(window, cx);
         }
-        let height = (window.viewport_size().height * 0.92).min(px(760.0));
+        let height = px(sheet_height(window));
         let last = self.selection.features.len() as isize - 1;
         div()
             .track_focus(&self.focus)

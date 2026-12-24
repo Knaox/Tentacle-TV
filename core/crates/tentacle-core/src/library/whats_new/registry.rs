@@ -13,6 +13,20 @@ use super::model::{Feature, Kind, Release};
 pub const WHATS_NEW_REVISIONS: &[(&str, u32)] = &[("1.50.0", 1)];
 
 pub const WHATS_NEW_RELEASES: &[Release] = &[
+    // 1.60.0 — « Mue », la refonte du bureau : ses scènes sont dessinées par lui
+    // (`tentacle-gpui-accounts/src/whats_new/scene/v160_*`). Rien sur les extensions ni sur les recommandations.
+    // `/library` : la première bibliothèque de films, que l'interface trouve.
+    Release::new(
+        "1.60.0",
+        &[
+            Feature::new("v1_60_0", "filmColors", Kind::New, "FilmColorsScene").route("/"),
+            Feature::new("v1_60_0", "openingCard", Kind::New, "OpeningCardScene").route("/"),
+            Feature::new("v1_60_0", "cinemaHall", Kind::Improved, "CinemaHallScene").route("/watch-together"),
+            Feature::new("v1_60_0", "quietPlayer", Kind::Improved, "QuietPlayerScene"),
+            Feature::new("v1_60_0", "eveningTime", Kind::New, "EveningTimeScene").route("/recommendations"),
+            Feature::new("v1_60_0", "colorShelf", Kind::New, "ColorShelfScene").route("/library"),
+        ],
+    ),
     // 1.52.0 — des correctifs (« voir en tant que », import de playlist) : rien à montrer, l'entrée reste vide.
     Release::new("1.52.0", &[]),
     // 1.51.0 — des correctifs (Windows et Octave) : rien à montrer, l'entrée reste vide.

@@ -153,6 +153,24 @@ export default {
     title: "Du neuf",
     lead: "Ce qui a changé dans Tentacle, version après version.",
     version: "Version {{version}}",
-    play: "Voir la scène",
+    try: "Essayer",
+    before: "Les versions d'avant",
+    v1_60_0: {
+      title: "Tentacle fait peau neuve",
+      lead: "Tout est redessiné, et ce sont vos films qui donnent les couleurs.",
+    },
+    // Les films imaginaires des scènes : aucun nom de vrai film.
+    scene: {
+      fireflies: "Les Lucioles",
+      volcano: "Le Dernier Volcan",
+      dunes: "Les Dunes rouges",
+      wave: "Sous la vague",
+      planet: "La Planète rose",
+      episode1: "Le Départ",
+      episode2: "La Halte",
+      episode3: "Cap au sud",
+      episode4: "La Moisson",
+      episode5: "Le Réveil",
+    },
   },
 } as const;
