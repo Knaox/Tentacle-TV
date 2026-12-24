@@ -17,7 +17,7 @@ use std::sync::Arc;
 
 use gpui::{App, AppContext, Context, Entity, ScrollHandle, Subscription};
 use tentacle_client::{Client, CommunityAnswer, CommunityIntent, Refused, StatsPage};
-use tentacle_gpui_kit::engine::{self, Resource};
+use tentacle_gpui_kit::engine::{self, QueryKey, Resource};
 use tentacle_gpui_kit::route::{self, Route};
 use tentacle_gpui_kit::{i18n, page, session};
 
@@ -49,6 +49,8 @@ pub struct StatsScreen {
     /// La session ou les fonctions du serveur changent : le droit de partage se redemande (ouverte
     /// au démarrage, la page le demandait avant la configuration du serveur : le moteur dit alors non).
     _session: Subscription,
+    /// L'adresse demande une autre période : la page la prend sans se refaire.
+    _route: Subscription,
 }
 
 async fn share_access(client: Client) -> Result<bool, Refused> {
@@ -58,15 +60,31 @@ async fn share_access(client: Client) -> Result<bool, Refused> {
     }
 }
 
+/// Préparées depuis moins que ceci, les statistiques ne se redemandent pas.
+const PREPARED: std::time::Duration = std::time::Duration::from_secs(10);
+
+/// La période que l'adresse demande.
+fn period_of(route: &Route) -> &'static str {
+    let wanted = route.query_value("period");
+    let mut known = PERIODS.iter().copied();
+    known.find(|known| wanted == Some(*known)).unwrap_or("all")
+}
+
+fn stats_key(period: &str) -> QueryKey {
+    QueryKey::new("stats.page", &period.to_owned())
+}
+
 pub fn init(cx: &mut App) {
     route::register(cx, "/stats", |route, _, _, cx| {
-        let period = PERIODS
-            .iter()
-            .copied()
-            .find(|known| route.query_value("period") == Some(*known))
-            .unwrap_or("all");
+        let period = period_of(route);
         cx.new(|cx| StatsScreen::new(period, cx)).into()
     });
+    route::on_prepare(cx, "/stats", |route, _, cx| {
+        let period = period_of(route);
+        engine::prefetch(cx, stats_key(period), PREPARED, move |client| load(client, period));
+    });
+    // Une autre période change la page en place : ses chiffres d'avant restent, estompés, jusqu'aux nouveaux.
+    route::keep_in_place(cx, "/stats");
     // Les statistiques vivent sur le serveur Tentacle (`community.stats` du registre du moteur) :
     // sans elles (en direct), l'accueil. Tant que les fonctions ne sont pas connues, rien ne bouge.
     route::add_guard(cx, |route: &Route, cx: &App| {
@@ -117,14 +135,30 @@ impl StatsScreen {
     fn new(period: &'static str, cx: &mut Context<Self>) -> Self {
         Self {
             period,
-            stats: Resource::load(cx, |screen| &mut screen.stats, move |client| load(client, period)),
+            stats: Resource::remembered(
+                cx,
+                stats_key(period),
+                |screen| &mut screen.stats,
+                move |client| load(client, period),
+            ),
             year: None,
             posters: HashMap::new(),
             thumbs: HashMap::new(),
             drawn: None,
             scroll: page::scroll(cx),
             about_open: false,
-            share_access: Resource::load(cx, |screen| &mut screen.share_access, share_access),
+            share_access: Resource::remembered(
+                cx,
+                QueryKey::new("share.access", &()),
+                |screen| &mut screen.share_access,
+                share_access,
+            ),
+            _route: route::observe(cx, |screen: &mut Self, cx| {
+                let here = route::current(cx);
+                if here.path == "/stats" && period_of(&here) != screen.period {
+                    screen.choose(period_of(&here), cx);
+                }
+            }),
             _session: session::observe(cx, |screen, cx| {
                 screen
                     .share_access
@@ -136,6 +170,9 @@ impl StatsScreen {
     /// Une autre période : l'ancienne reste affichée (estompée) le temps de la réponse.
     fn choose(&mut self, period: &'static str, cx: &mut Context<Self>) {
         self.period = period;
+        // Déjà vue, la période se montre aussitôt ; sinon les chiffres d'avant restent.
+        let (key, shown) = (stats_key(period), std::mem::replace(&mut self.stats, Resource::idle()));
+        self.stats = engine::recall(&key).map_or(shown, Resource::ready).remembering(key);
         self.stats
             .reload(cx, |screen| &mut screen.stats, move |client| load(client, period));
         let target = if period == "all" {

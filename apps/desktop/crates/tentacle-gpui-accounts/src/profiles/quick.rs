@@ -28,8 +28,10 @@ pub(super) fn asked_now(mode: Mode, cx: &App) -> Option<bool> {
                 .map(|listing| listing.at_launch().wanted_at_launch)
         }),
     };
-    match asked.as_mut().poll(&mut Context::from_waker(Waker::noop())) {
+    let answer = match asked.as_mut().poll(&mut Context::from_waker(Waker::noop())) {
         Poll::Ready(answer) => answer,
         Poll::Pending => None,
-    }
+    };
+    // Sans miroir : un serveur qui a refusé pour de bon ne pose pas la question (`refusal.rs`).
+    answer.or_else(|| (mode == Mode::Server && super::refusal::known(cx)).then_some(false))
 }

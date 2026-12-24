@@ -19,7 +19,7 @@ mod titles;
 
 use gpui::prelude::*;
 use tentacle_gpui_kit::bar::{self, BarAction};
-use tentacle_gpui_kit::route;
+use tentacle_gpui_kit::{engine, route};
 
 /// Branche la crate dans l'app (routes, raccourcis, globaux) : appelée une fois par le binaire.
 pub fn init(cx: &mut gpui::App) {
@@ -49,6 +49,23 @@ pub fn init(cx: &mut gpui::App) {
             cx.new(|cx| lists::ListPage::new(list, route, window, cx)).into()
         });
     }
+    // Ce que demande chaque page, d'avance, quand sa ligne de la colonne est visée.
+    route::on_prepare(cx, "/library/:libraryId", |route, params, cx| {
+        if let (Some(id), false) = (params.get("libraryId"), route.address().contains('?')) {
+            library::prepare(id, cx);
+        }
+    });
+    for list in [
+        tentacle_client::UserList::Watchlist,
+        tentacle_client::UserList::Favorites,
+    ] {
+        route::on_prepare(cx, lists::address::path_of(list), move |route, _, cx| {
+            lists::prepare(list, route, cx)
+        });
+    }
+    route::on_prepare(cx, "/recommendations", |_, _, cx| {
+        engine::prefetch(cx, reco::page_key(), reco::FRESH, reco::reco_view)
+    });
     // La recherche reste en place quand son adresse suit la frappe, l'onglet, un parcours.
     route::keep_in_place(cx, "/search");
     route::register(cx, "/search", |route, _, window, cx| {

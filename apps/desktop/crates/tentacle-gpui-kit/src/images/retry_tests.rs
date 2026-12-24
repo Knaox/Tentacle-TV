@@ -23,6 +23,9 @@ fn failed(failures: usize, owner: u64, tour: u64) -> Entry {
         ghost: false,
         failures,
         shown: None,
+        waiting: Default::default(),
+        ticket: Default::default(),
+        task: None,
     }
 }
 

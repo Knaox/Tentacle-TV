@@ -25,6 +25,7 @@ mod ops;
 mod pin_pad;
 mod portrait;
 mod quick;
+mod refusal;
 mod screen;
 mod stay;
 mod strips;

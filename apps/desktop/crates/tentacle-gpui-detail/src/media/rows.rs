@@ -4,7 +4,7 @@
 use gpui::{Context, Entity, prelude::*};
 use tentacle_client::{CardModel, FicheView};
 use tentacle_gpui_kit::cards::CardShape;
-use tentacle_gpui_kit::engine::Resource;
+use tentacle_gpui_kit::engine::{QueryKey, Resource};
 use tentacle_gpui_kit::i18n;
 use tentacle_gpui_kit::rail::Rail;
 
@@ -55,7 +55,15 @@ impl Row {
         cx: &mut Context<MediaPage>,
     ) {
         self.rail = Some(cx.new(|cx| Rail::new(key, title, CardShape::Poster, cx)));
-        self.cards = Resource::load(cx, field, move |client| ask::related_cards(client, related));
+        let asked = QueryKey::new("detail.related", &related);
+        // Les proches d'un titre ne bougent guère ; ce que contient une collection, si.
+        let fresh = match related {
+            Related::Similar { .. } => super::STEADY,
+            _ => super::FRESH,
+        };
+        self.cards = Resource::cached(cx, asked, fresh, field, move |client| {
+            ask::related_cards(client, related)
+        });
         self.synced = false;
     }
 

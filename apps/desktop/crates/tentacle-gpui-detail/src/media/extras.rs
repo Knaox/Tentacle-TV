@@ -6,7 +6,7 @@
 //! attendent la visionneuse du lecteur (`player::OpenTrailer`).
 use gpui::{Context, Div, SharedString, div, prelude::*, px, size};
 use tentacle_client::{ExtraTitle, FicheCard, FicheRow, FicheView};
-use tentacle_gpui_kit::engine::Resource;
+use tentacle_gpui_kit::engine::{QueryKey, Resource};
 use tentacle_gpui_kit::images::ImageBox;
 use tentacle_gpui_kit::wheel::HorizontalTrack;
 use tentacle_gpui_kit::{Icon, bench, i18n, icon, route, t, theme};
@@ -54,8 +54,10 @@ impl MediaPage {
         if matches!(view.kind.as_str(), "Series" | "Episode") {
             self.rows.extras.asked_for = Some(view.id.clone());
             let item_id = view.id.clone();
-            self.rows.extras.cards = Resource::load(
+            self.rows.extras.cards = Resource::cached(
                 cx,
+                QueryKey::new("detail.extras", &item_id),
+                super::STEADY,
                 |page| &mut page.rows.extras.cards,
                 move |client| ask::fiche_row(client, FicheRow::ItemExtras { item_id }),
             );
@@ -71,8 +73,10 @@ impl MediaPage {
             "LocalTrailerCount": view.local_trailer_count.unwrap_or(0.0),
             "SpecialFeatureCount": view.special_feature_count.unwrap_or(0.0),
         });
-        self.rows.extras.cards = Resource::load(
+        self.rows.extras.cards = Resource::cached(
             cx,
+            QueryKey::new("detail.extras", &view.id),
+            super::STEADY,
             |page| &mut page.rows.extras.cards,
             move |client| ask::fiche_row(client, FicheRow::Extras { owners: vec![owner] }),
         );

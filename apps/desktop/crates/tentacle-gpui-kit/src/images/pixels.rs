@@ -10,6 +10,8 @@
 use gpui::{App, Task};
 use image::imageops::FilterType;
 
+use super::slots::Ticket;
+
 /// RGBA droits, `side` × `side` (4 × side² octets) ; `None` si l'image ne se lit pas. Un marqueur
 /// de décodage (`#gpui-decode=…`) dans l'adresse est ignoré : ce sont les octets de l'image même.
 pub fn pixels(uri: &str, side: u32, cx: &App) -> Task<Option<Vec<u8>>> {
@@ -57,10 +59,21 @@ impl super::loader::Loader {
     /// l'écran — et ils ne restent pas.
     pub(super) async fn bytes_aside(&self, url: String) -> anyhow::Result<std::sync::Arc<[u8]>> {
         if super::local::path(&url).is_some() || self.encoded.lock().unwrap().get(&url).is_some() {
-            return self.bytes_for(url, true).await;
+            return self.bytes_for(url, &Ticket::new(false)).await;
         }
-        let _slot = self.slots.acquire(true).await;
-        Ok(self.fetch(url).await?.into())
+        let gate = self.gates.of(&url);
+        let _alone = gate.lock().await;
+        let cached = self.encoded.lock().unwrap().get(&url);
+        if let Some(bytes) = cached {
+            return Ok(bytes);
+        }
+        let _slot = self.slots.acquire(&Ticket::new(false)).await;
+        let bytes: std::sync::Arc<[u8]> = self.fetch(url.clone()).await?.into();
+        // … sauf si l'écran la demande au même moment : il les lira là.
+        if super::gates::awaited(&gate) {
+            self.encoded.lock().unwrap().insert(url, bytes.clone());
+        }
+        Ok(bytes)
     }
 }
 

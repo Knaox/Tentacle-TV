@@ -1,12 +1,20 @@
 //! Le CHARGEMENT de la grille : la première page de l'état courant, la suivante à l'approche de
 //! la fin ; l'état vient de l'adresse, puis de la barre (`bar::BrowseBar`).
-use gpui::{Context, Entity, prelude::*};
-use tentacle_client::CardPage;
+use std::time::Duration;
+
+use gpui::{App, Context, Entity, prelude::*};
+use tentacle_client::{CardModel, CardPage, Client, LibraryBrowseState};
 use tentacle_gpui_kit::cards::{CardCaption, CardShape, TitleCard};
 use tentacle_gpui_kit::engine::{self, Loadable, Refused};
+use tentacle_gpui_kit::session;
 
 use super::LibraryPage;
+use super::memory::{self, KeptGrid, Reread};
+use super::prepare::first_key;
 use crate::ask;
+
+/// Une première page préparée depuis moins que ceci se montre sans se redemander.
+const PREPARED: Duration = Duration::from_secs(10);
 
 impl LibraryPage {
     /// L'état posé par l'ADRESSE (`?q=…&genres=…`) : le moteur le lit, le champ de recherche le
@@ -28,6 +36,43 @@ impl LibraryPage {
         .detach();
     }
 
+    /// La grille telle qu'on l'avait laissée dans cet état de la barre, s'il en reste une.
+    pub(super) fn remount(&mut self, cx: &mut Context<Self>) {
+        if let Some(kept) = memory::recall(&self.id, &self.state) {
+            self.shown_state = self.state.clone();
+            self.show(kept, cx);
+        }
+    }
+
+    fn show(&mut self, grid: KeptGrid, cx: &mut Context<Self>) {
+        // Une page suivante encore en vol était celle de la grille d'avant.
+        self.generation += 1;
+        self.loading_more = false;
+        self.platforms = grid.platforms.clone();
+        self.bar.update(cx, |bar, cx| bar.set_platforms(grid.platforms, cx));
+        self.account = session::view(cx).map(|view| view.user_id);
+        self.cards = grid.cards.into_iter().map(|model| Self::card(model, cx)).collect();
+        self.next = grid.next;
+        self.total = grid.total;
+        self.first = Loadable::Ready(());
+    }
+
+    /// La page s'en va, ou sa barre change d'état : la grille se garde comme elle est.
+    pub(super) fn keep_grid(&self, cx: &App) {
+        // Celle du compte d'avant ne passe jamais au suivant.
+        let account = session::view(cx).map(|view| view.user_id);
+        if !matches!(self.first, Loadable::Ready(())) || self.account != account {
+            return;
+        }
+        let grid = KeptGrid {
+            cards: self.cards.iter().map(|card| card.read(cx).model().clone()).collect(),
+            next: self.next,
+            total: self.total,
+            platforms: self.platforms.clone(),
+        };
+        memory::keep(&self.id, &self.shown_state, grid);
+    }
+
     /// La première page de l'état courant : la grille repart de zéro quand elle arrive.
     pub(super) fn load_first(&mut self, cx: &mut Context<Self>) {
         self.generation += 1;
@@ -38,37 +83,86 @@ impl LibraryPage {
         // La page n'a encore rien : la page quittée tient jusqu'à ses titres (`INSTANTANE.md`).
         let first = self.cards.is_empty().then(tentacle_gpui_kit::activity::first_load);
         let client = engine::client(cx);
+        // À son état d'office, la première page a pu se préparer (le pointeur sur sa ligne).
+        let (wanted, asked) = (id.clone(), state.clone());
+        let prepared = (state == LibraryBrowseState::default() && self.cards.is_empty()).then(|| {
+            engine::shared(cx, first_key(&id), PREPARED, move |client| {
+                ask::library_page_cards(client, wanted, asked, 0)
+            })
+        });
+        // La même barre qu'à l'écran : une relecture, qui ne touche que ce qui a changé.
+        let again = self.shown_state == self.state;
         cx.spawn(async move |page, cx| {
-            let answer = ask::library_page_cards(client, id, state, 0).await;
+            let answer = match prepared {
+                Some(prepared) => prepared.await,
+                None => ask::library_page_cards(client.clone(), id.clone(), state.clone(), 0).await,
+            };
+            let mut read_on = None;
             let _ = page.update(cx, |page, cx| {
                 if page.generation == generation {
-                    page.take_first(answer, cx);
+                    read_on = page.take_first(answer, again, cx);
                 }
             });
             // Les titres sont posés : la tenue passe à leurs images.
             drop(first);
+            if let Some((start, wanted)) = read_on
+                && let Ok(whole) = read_until(client, id, state, start, wanted).await
+            {
+                let _ = page.update(cx, |page, cx| {
+                    if page.generation == generation {
+                        page.show(whole, cx);
+                        cx.notify();
+                    }
+                });
+            }
         })
         .detach();
     }
 
-    pub(super) fn take_first(&mut self, answer: Result<CardPage, Refused>, cx: &mut Context<Self>) {
-        match answer {
-            Ok(found) => {
-                let platforms = found.platforms;
-                self.bar.update(cx, |bar, cx| bar.set_platforms(platforms, cx));
-                // Hors bibliothèque : la même recherche, sans ce que la grille montre déjà.
-                let (search, library) = (self.state.search.clone(), crate::search::external::twins(&found.cards));
-                self.external
-                    .update(cx, |external, cx| external.search(&search, library, cx));
-                self.cards = found.cards.into_iter().map(|model| Self::card(model, cx)).collect();
-                self.next = found.next_page_start;
-                self.total = found.total;
-                self.first = Loadable::Ready(());
-            }
-            Err(refused) => self.first = Loadable::Failed(refused),
-        }
-        self.loading_more = false;
+    /// Range la première page. Rend, quand la grille montrée va plus loin et que la bibliothèque a bougé, la
+    /// page fraîche et le nombre de titres à relire avant de la remplacer.
+    fn take_first(
+        &mut self,
+        answer: Result<CardPage, Refused>,
+        again: bool,
+        cx: &mut Context<Self>,
+    ) -> Option<(CardPage, usize)> {
         cx.notify();
+        let found = match answer {
+            Ok(found) => found,
+            Err(refused) => {
+                // Une relecture qui échoue laisse la grille montrée.
+                if !(again && matches!(self.first, Loadable::Ready(()))) {
+                    self.first = Loadable::Failed(refused);
+                    self.loading_more = false;
+                }
+                return None;
+            }
+        };
+        // Hors bibliothèque : la même recherche, sans ce que la grille montre déjà.
+        let (search, library) = (self.state.search.clone(), crate::search::external::twins(&found.cards));
+        self.external
+            .update(cx, |external, cx| external.search(&search, library, cx));
+        self.shown_state = self.state.clone();
+        if again && matches!(self.first, Loadable::Ready(())) && !self.cards.is_empty() {
+            let shown: Vec<String> = (self.cards.iter())
+                .map(|card| card.read(cx).model().item.id.clone())
+                .collect();
+            let shown: Vec<&str> = shown.iter().map(String::as_str).collect();
+            let fresh: Vec<&str> = found.cards.iter().map(|card| card.item.id.as_str()).collect();
+            match memory::reread(&shown, self.total, &fresh, &found) {
+                Reread::Same => {
+                    for (card, model) in self.cards.iter().zip(found.cards) {
+                        card.update(cx, |card, cx| card.set_model(model, cx));
+                    }
+                    return None;
+                }
+                Reread::ReadOn => return Some((found, shown.len())),
+                Reread::Replace => {}
+            }
+        }
+        self.show(whole(found), cx);
+        None
     }
 
     pub(super) fn card(model: tentacle_client::CardModel, cx: &mut Context<Self>) -> Entity<TitleCard> {
@@ -101,4 +195,31 @@ impl LibraryPage {
         })
         .detach();
     }
+}
+
+fn whole(page: CardPage) -> KeptGrid {
+    KeptGrid {
+        cards: page.cards,
+        next: page.next_page_start,
+        total: page.total,
+        platforms: page.platforms,
+    }
+}
+
+/// Relit la suite de `first` jusqu'à `wanted` titres (jusqu'où l'on avait défilé).
+async fn read_until(
+    client: Client,
+    id: String,
+    state: LibraryBrowseState,
+    first: CardPage,
+    wanted: usize,
+) -> Result<KeptGrid, Refused> {
+    let mut grid = whole(first);
+    while let Some(start) = grid.next.filter(|_| grid.cards.len() < wanted) {
+        let page = ask::library_page_cards(client.clone(), id.clone(), state.clone(), start).await?;
+        let more: Vec<CardModel> = page.cards;
+        grid.cards.extend(more);
+        grid.next = page.next_page_start;
+    }
+    Ok(grid)
 }

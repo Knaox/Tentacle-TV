@@ -49,6 +49,7 @@ pub(crate) fn ask(cx: &mut App) {
                 let _ = client.ask(SessionIntent::ChangeServer).await;
             }
             cx.update(|cx| {
+                crate::column::forget_last(cx);
                 modal::close(cx);
                 if kept {
                     toast::show(cx, i18n::tr_with("familyDirect:signedOutKept", &[("name", name)]));

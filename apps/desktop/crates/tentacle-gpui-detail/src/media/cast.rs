@@ -84,7 +84,8 @@ fn card(credit: &CastCredit, crew: bool) -> Stateful<Div> {
                 .invisible()
                 .group_hover(group.clone(), |style| style.visible()),
         );
-    div()
+    let aim = address.clone();
+    let card = div()
         .id(id.clone())
         .group(group)
         .relative()
@@ -128,7 +129,8 @@ fn card(credit: &CastCredit, crew: bool) -> Stateful<Div> {
             if !super::state::offline(cx) {
                 route::navigate(address.as_str(), cx)
             }
-        })
+        });
+    route::aimed(card, aim)
 }
 
 /// La rangée des portraits.

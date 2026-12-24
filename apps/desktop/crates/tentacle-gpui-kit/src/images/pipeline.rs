@@ -16,10 +16,11 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use gpui::{App, Context, ImageCache, ImageCacheError, RenderImage, Resource, WeakEntity, Window};
+use gpui::{App, Context, EntityId, ImageCache, ImageCacheError, RenderImage, Resource, Task, WeakEntity, Window};
 use smallvec::SmallVec;
 
 use super::loader::Loader;
+use super::slots::Ticket;
 pub use super::types::{ImageStats, ImageStatus};
 use super::types::{bytes_of, key_of};
 
@@ -64,14 +65,21 @@ pub(super) struct Entry {
     pub(super) failures: usize,
     /// (hôte, tour) de sa dernière demande par une boîte À L'ÉCRAN (`owners.rs`).
     pub(super) shown: Option<(u64, u64)>,
+    /// Les vues qui l'attendent : toutes se redessinent quand elle est prête — pas la première seulement
+    /// (la même image demandée par deux vues, ou préparée d'avance par `warm`).
+    pub(super) waiting: SmallVec<[EntityId; 1]>,
+    /// Son rang dans l'attente d'une connexion : à l'écran, à l'approche (`slots.rs`).
+    pub(super) ticket: Arc<Ticket>,
+    /// Son chargement : l'entrée oubliée, il est annulé.
+    pub(super) task: Option<Task<()>>,
 }
 
 pub struct ImagePipeline {
-    this: WeakEntity<Self>,
+    pub(super) this: WeakEntity<Self>,
     pub(super) loader: Arc<Loader>,
     pub(super) entries: HashMap<u64, Entry>,
     /// Images déjà montrées pendant la séance (`lib/seenImages` du web).
-    seen: HashSet<u64>,
+    pub(super) seen: HashSet<u64>,
     pub(super) tour: u64,
     /// L'hôte de page en cours de rendu (0 : aucun), et le tour du dernier
     /// rendu de chaque hôte vivant. Une page mise en cache par GPUI ne
@@ -85,12 +93,16 @@ pub struct ImagePipeline {
     /// cache (les autres viennent d'`ImageBox`).
     pub(super) img_loads: u64,
     /// La demande en cours vient d'un `img(…)` (posé par `ImageCache::load`).
-    via_img: bool,
+    pub(super) via_img: bool,
     /// La demande en cours vient d'une boîte HORS de l'écran (à l'approche seulement).
     pub(super) offscreen: bool,
     pub(super) evictions: u64,
     /// Les images ÉPINGLÉES (la photo du compte, I-6) : jamais évincées (`pins.rs`).
     pub(super) pins: super::pins::Pins,
+    /// (hôte, tour) où une boîte À L'ÉCRAN a su qu'elle demanderait son image, sans l'avoir encore fait.
+    pub(super) about_to_ask: Option<(u64, u64)>,
+    /// Les images du premier écran, telles qu'écrites (`first_screen.rs`).
+    pub(super) first_screen: Vec<u64>,
 }
 
 impl ImagePipeline {
@@ -110,6 +122,8 @@ impl ImagePipeline {
             offscreen: false,
             evictions: 0,
             pins: Default::default(),
+            about_to_ask: None,
+            first_screen: Vec::new(),
         }
     }
 
@@ -129,69 +143,6 @@ impl ImagePipeline {
             (Slot::Ready(_), None) | (Slot::Loading, _) => ImageStatus::Loading,
             (Slot::Failed { .. }, _) => ImageStatus::Failed,
         }
-    }
-
-    fn start(&mut self, key: u64, uri: String, window: &mut Window, cx: &mut App) {
-        self.loads += 1;
-        if self.via_img {
-            self.img_loads += 1;
-        }
-        let failures = self.entries.get(&key).map_or(0, |entry| entry.failures);
-        let view = window.current_view();
-        let this = self.this.clone();
-        // « En vol » pour le banc, du départ jusqu'à l'image prête à dessiner
-        // (récupération ET décodage : une seule garde).
-        let busy = crate::activity::track();
-        // Hors de l'écran (à l'approche seulement) : après les images qu'on voit (`loader.rs`).
-        let load = cx
-            .background_executor()
-            .spawn(self.loader.clone().load(uri, self.offscreen));
-        cx.spawn(async move |cx| {
-            let result = load.await;
-            let _ = this.update(cx, |this, _cx| {
-                if let Some(entry) = this.entries.get_mut(&key) {
-                    match result {
-                        Ok(image) => {
-                            entry.slot = Slot::Ready(image);
-                            entry.loaded_at = Some(Instant::now());
-                            this.seen.insert(key);
-                        }
-                        Err(err) => {
-                            log::warn!("image : {err:#}");
-                            entry.slot = Slot::Failed {
-                                at: Instant::now(),
-                                wake: false,
-                                settled: err.downcast_ref::<super::diagnose::Unsupported>().is_some(),
-                            };
-                            entry.failures += 1;
-                        }
-                    }
-                }
-                // Fin d'une rafale : le tas rend les tampons de décodage.
-                if !this.entries.values().any(|entry| matches!(entry.slot, Slot::Loading)) {
-                    super::eviction::release_freed_memory();
-                }
-            });
-            drop(busy);
-            cx.update(|cx| cx.notify(view));
-        })
-        .detach();
-        let fade = !self.seen.contains(&key);
-        self.entries.insert(
-            key,
-            Entry {
-                slot: Slot::Loading,
-                uses: SmallVec::from_buf_and_len([(self.owner, self.tour), (0, 0)], 1),
-                used_at: Instant::now(),
-                seq: self.loads,
-                loaded_at: None,
-                fade,
-                painted: false,
-                ghost: false,
-                failures,
-                shown: (!self.offscreen).then_some((self.owner, self.tour)),
-            },
-        );
     }
 
     /// Délai restant avant la prochaine tentative d'un échec (`None` : pas d'échec, ou définitif).
@@ -278,13 +229,27 @@ impl ImagePipeline {
                 entry.used_at = Instant::now();
                 match &entry.slot {
                     Slot::Ready(image) => Some(Ok(image.clone())),
-                    Slot::Loading => None,
+                    Slot::Loading => {
+                        let view = window.current_view();
+                        if !entry.waiting.contains(&view) {
+                            entry.waiting.push(view);
+                        }
+                        // Vue par une boîte au moins à cette image : elle passe devant celles d'en dessous.
+                        if entry.ticket.see(entry.shown == Some((owner, tour))) {
+                            self.loader.slots.nudge();
+                        }
+                        None
+                    }
                     Slot::Failed { .. } => Some(Err(ImageCacheError::Asset("échec".into()))),
                 }
             }
             None => {
                 self.start(key, uri, window, cx);
-                None
+                // Lue avant la fenêtre : elle est là dès cette image.
+                match self.entries.get(&key).map(|entry| &entry.slot) {
+                    Some(Slot::Ready(image)) => Some(Ok(image.clone())),
+                    _ => None,
+                }
             }
         }
     }
