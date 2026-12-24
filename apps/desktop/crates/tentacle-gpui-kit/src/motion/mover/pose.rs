@@ -95,6 +95,8 @@ pub struct Go {
     pub once: bool,
     /// Un élan donné à l'échelle au départ (par seconde) : il se soulève en route et se repose.
     pub lift: f32,
+    /// De même vers la droite (points par seconde) : un voisin qu'on bouscule.
+    pub push: f32,
 }
 
 impl Go {
@@ -108,6 +110,7 @@ impl Go {
             glassy: false,
             once: false,
             lift: 0.0,
+            push: 0.0,
         }
     }
 
@@ -144,6 +147,10 @@ impl Go {
     pub const fn lifted(self, lift: f32) -> Self {
         Self { lift, ..self }
     }
+
+    pub const fn pushed(self, push: f32) -> Self {
+        Self { push, ..self }
+    }
 }
 
 /// Un mobile en route.
@@ -176,6 +183,7 @@ impl Moving {
         }
         (self.how, self.wait) = (how, how.delay.as_secs_f32());
         self.parts[SCALE].velocity += how.lift;
+        self.parts[X].velocity += how.push;
     }
 
     pub(super) fn pose(&self) -> Pose {

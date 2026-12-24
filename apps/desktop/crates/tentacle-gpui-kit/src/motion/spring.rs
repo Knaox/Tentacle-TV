@@ -18,6 +18,7 @@
 //! | `PAINTS` | un ruban se peint, une seule fois | ~800 ms |
 //! | `SOAR` | une réaction s'envole et s'éteint | ~1 s |
 //! | `LEANS` | une carte se penche vers le pointeur, et se redresse | ~300 ms |
+//! | `JOSTLE` | une carte bousculée par sa voisine qui s'ouvre | ~450 ms |
 //! | `TOUCH` | un survol, un bouton, une carte sous le pointeur ; un souffle de rebond | ~200 ms |
 //!
 //! Les trois premiers dépassent leur but de moins de deux points sur toute la largeur d'une fenêtre : cela ne se voit
@@ -48,6 +49,7 @@ pub const BURST: Spring = Spring::new(0.55, 1.0);
 pub const PAINTS: Spring = Spring::new(1.0, 1.0);
 pub const SOAR: Spring = Spring::new(1.15, 1.0);
 pub const LEANS: Spring = Spring::new(0.32, 0.72);
+pub const JOSTLE: Spring = Spring::new(0.44, 0.55);
 pub const TOUCH: Spring = Spring::new(0.24, 0.78);
 
 impl Spring {

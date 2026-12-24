@@ -1,9 +1,10 @@
 //! La PLACE de chaque carte sur la piste d'une rangée.
 use gpui::{Context, div, prelude::*, px};
 
-use super::{GUTTER_LEFT, Rail, entrance};
+use super::{GUTTER_LEFT, Rail, entrance, jostle};
 use crate::cards::sizes::ROW_GAP;
 use crate::cards::{TitleCard, away};
+use crate::motion::mover::mover;
 
 impl Rail {
     /// Les cartes de la piste. Une affiche ouverte prend sa place d'elle-même ; « Ouvrir la carte » coupé, elles
@@ -42,6 +43,7 @@ impl Rail {
                         .child(card.clone())
                         .into_any_element()
                 };
+                let element = mover(jostle::key(card.entity_id()), element).into_any_element();
                 entrance::card(self.entrance, &self.id, index, element)
             })
             .collect()
