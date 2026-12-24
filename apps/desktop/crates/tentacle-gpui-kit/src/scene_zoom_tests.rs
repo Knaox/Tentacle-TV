@@ -152,6 +152,7 @@ fn a_page_that_leaves_fades_and_shrinks_without_being_drawn_again(cx: &mut TestA
             )),
             opacity: 1.0 - step as f32 * 0.2,
             frozen: true,
+            glass: 0.0,
         });
         // L'app entière se redessine (un changement de couleurs), et la page le demande : figée, elle se rejoue.
         root.update(cx, |root, cx| {

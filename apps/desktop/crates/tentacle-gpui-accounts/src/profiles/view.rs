@@ -21,8 +21,6 @@ use crate::auth::{form_width, halves, lead};
 /// `.who span { bottom: 44px }`, et ce que la case « Ne plus proposer » y ajoute.
 pub(super) const NAME_BOTTOM: f32 = 40.0;
 const STAY_ROOM: f32 = 58.0;
-/// La ligne sous le nom (« Invité »), et son écart : le nom choisi la perd.
-const CAPTION: f32 = 28.0;
 /// Le haut des gestes ; à gauche, ils commencent après les feux de macOS.
 const TOP: f32 = 18.0;
 
@@ -71,8 +69,8 @@ impl WhoIsWatching {
                 width: px(edge.1),
                 full: px(room.min(height)),
             });
-            let lost = if tile.caption.is_some() { CAPTION } else { 0.0 };
-            let foot = bottom + (NAME_BOTTOM - bottom) * part + lost * (1.0 - part);
+            // Le nom descend à sa place d'arrivée ; la ligne qui le précise garde sa hauteur, même vide.
+            let foot = bottom + (NAME_BOTTOM - bottom) * part;
             let quiet = chosen.then(|| super::curtain::quiet(tile.clone()));
             columns.push(profile_column(
                 ColumnProps {

@@ -13,7 +13,7 @@ use super::super::MetalRenderer;
 use super::assign::{self, KINDS};
 use super::ink::{InkMap, Inks};
 use super::sample::{self, Below, Measures, Request, Texture};
-use super::{GlassRegion, LiveGlass, OverlayLayer, Prepared, layer, local, regions, same, sync, trace, with_host};
+use super::{GlassRegion, LiveGlass, OverlayLayer, Prepared, layer, leap, local, regions, same, sync, trace, with_host};
 
 /// Ce que la découpe garde d'une image à l'autre (aucune allocation au fil des images).
 #[derive(Default)]
@@ -32,8 +32,12 @@ pub(crate) struct GlassState {
     pending: Vec<Option<Prepared>>,
     /// Les tons mesurés, en route depuis le processeur graphique.
     measures: Measures,
+    /// La fenêtre a un hôte de verres : acquis (`one_queue`).
+    hosted: bool,
     /// L'image d'avant avait des verres posés (ou des couches « dessus ») à retirer.
     placed: bool,
+    /// Ce qui était posé à l'image d'avant : les verres (et leur niveau), la place des couches (`leap`).
+    posed: leap::Posed,
     /// Banc de D-29 (`trace`) : le numéro de l'image, et ce qui était posé à l'image d'avant.
     frame: u64,
     last_geometry: Vec<(u32, Bounds<ScaledPixels>, Bounds<ScaledPixels>)>,
@@ -51,6 +55,20 @@ pub(crate) fn draw_split(renderer: &mut MetalRenderer, scene: &Scene) -> bool {
     };
     renderer.glass = state;
     drew
+}
+
+/// Une image SANS verre d'une fenêtre qui peut en montrer se présente comme les autres, dans la transaction. L'autre file
+/// de Metal garde une ou deux images d'avance : à l'instant où un verre revenait, il se posait sur la page d'AVANT, et on
+/// voyait la colonne en double, grossie au travers (24/12).
+pub(crate) fn one_queue(renderer: &mut MetalRenderer) -> bool {
+    if !sync::enabled() {
+        return false;
+    }
+    if !renderer.glass.hosted {
+        let Some(page) = renderer.layer.as_ref() else { return false };
+        renderer.glass.hosted = with_host(|host| host.hosts(page)).unwrap_or(false);
+    }
+    renderer.glass.hosted
 }
 
 fn draw(renderer: &mut MetalRenderer, scene: &Scene, state: &mut GlassState) {
@@ -126,12 +144,13 @@ fn draw(renderer: &mut MetalRenderer, scene: &Scene, state: &mut GlassState) {
     // en cours quand il attend), les cadres posés ensuite, tout présenté enfin (`present`).
     // `TENTACLE_GLASS_ORDER=old` : l'ordre d'avant, les cadres d'abord (banc de comparaison).
     let place_first = sync::place_first();
+    let leaps = state.posed.leaps(&state.live, state.layers.iter().map(|layer| layer.frame));
     let mut probe = None;
     if place_first {
         place(renderer, &page_layer, state, wanted);
         probe = trace::FlushProbe::arm(&state.layers);
     }
-    let page = renderer.prepare_page(&state.page);
+    let mut page = renderer.prepare_page(&state.page);
     if let Some(probe) = &mut probe {
         probe.check(state.frame, "page");
     }
@@ -161,8 +180,19 @@ fn draw(renderer: &mut MetalRenderer, scene: &Scene, state: &mut GlassState) {
         }
         rendered.push(prepared);
     }
+    // Un verre part ou revient, une couche change de taille d'un coup : la carte FINIT ces images avant la pose, sinon les
+    // cadres arrivent une trame avant elles (`present`). Ailleurs, rien n'attend.
+    if leaps && renderer.glass_sync {
+        for image in page.iter_mut().chain(rendered.iter_mut().flatten()) {
+            image.send();
+        }
+        for image in page.iter().chain(rendered.iter().flatten()) {
+            image.finish();
+        }
+    }
     if !place_first {
         place(renderer, &page_layer, state, wanted);
+        trace::flushed(n, &state.layers, &state.shown);
     }
     if let Some(page) = page {
         renderer.present_page(page);

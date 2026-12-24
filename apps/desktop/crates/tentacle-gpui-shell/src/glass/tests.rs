@@ -199,10 +199,10 @@ fn le_verre_prend_la_forme_de_la_boite_d_ouverture_et_reste_coupe_net_ailleurs()
     let glass = rect(100.0, 100.0, 300.0, 200.0);
     // L'ouverture : la boîte grandit depuis le coin haut droit (0,9 de la taille).
     let opening = rect(130.0, 100.0, 270.0, 180.0);
-    assert_eq!(super::host::shaped(&glass, &opening), opening);
+    assert_eq!(super::shape::shaped(&glass, &opening), opening);
     // Le défilement, le débord d'une feuille latérale : un seul côté rogné, la boîte entière.
-    assert_eq!(super::host::shaped(&glass, &rect(100.0, 150.0, 300.0, 400.0)), glass);
-    assert_eq!(super::host::shaped(&glass, &rect(0.0, 0.0, 380.0, 900.0)), glass);
+    assert_eq!(super::shape::shaped(&glass, &rect(100.0, 150.0, 300.0, 400.0)), glass);
+    assert_eq!(super::shape::shaped(&glass, &rect(0.0, 0.0, 380.0, 900.0)), glass);
     // Une découpe plus grande que le verre : rien ne change.
-    assert_eq!(super::host::shaped(&glass, &rect(0.0, 0.0, 2000.0, 2000.0)), glass);
+    assert_eq!(super::shape::shaped(&glass, &rect(0.0, 0.0, 2000.0, 2000.0)), glass);
 }

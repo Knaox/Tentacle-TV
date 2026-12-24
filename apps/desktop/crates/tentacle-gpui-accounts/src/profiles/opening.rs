@@ -48,7 +48,7 @@ impl WhoIsWatching {
         self.slow_opening = false;
         self.spinning = false;
         cx.spawn(async move |view, cx| {
-            let still = |view: &WhoIsWatching| view.entering.as_deref() == Some(id.as_str());
+            let still = |view: &WhoIsWatching| !view.opened && view.entering.as_deref() == Some(id.as_str());
             cx.background_executor().timer(RING_DELAY).await;
             let _ = view.update(cx, |view, cx| {
                 if still(view) {

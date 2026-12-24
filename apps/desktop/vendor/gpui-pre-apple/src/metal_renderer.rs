@@ -634,7 +634,8 @@ impl MetalRenderer {
         gpu_probe::frame(); // TENTACLE (retouche n° 5)
         // TENTACLE (retouche n° 1) : une scène qui déclare du verre natif se dessine découpée.
         if !glass_split::draw_split(self, scene) {
-            self.glass_sync = false;
+            // Une fenêtre où un verre peut paraître garde la MÊME file, verre ou pas (`sync`).
+            self.glass_sync = glass_split::one_queue(self);
             self.glass_frame = None;
             self.draw_page(scene);
             self.glass_page = None;
@@ -729,6 +730,7 @@ impl MetalRenderer {
             layer,
             drawable,
             command_buffer,
+            finished: false,
         })
     }
 

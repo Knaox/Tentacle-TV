@@ -6,7 +6,7 @@ use objc2::Message;
 use objc2::rc::Retained;
 use objc2_core_foundation::CGSize;
 use objc2_metal::{MTLPixelFormat, MTLTexture};
-use objc2_quartz_core::{CAMetalDrawable, CAMetalLayer};
+use objc2_quartz_core::{CAMetalDrawable, CAMetalLayer, kCAGravityTopLeft};
 
 use super::super::MetalRenderer;
 use super::{Prepared, trace};
@@ -21,6 +21,9 @@ pub(super) fn new_overlay(renderer: &MetalRenderer, page: &CAMetalLayer) -> Reta
     layer.setMaximumDrawableCount(3);
     // Lisible : le ton d'un verre posé au-dessus s'y mesure.
     layer.setFramebufferOnly(false);
+    // Un cadre qui changerait avant son image ne l'ÉTIRE jamais : elle reste où elle était, nette (« Mue »).
+    // SAFETY : une constante de QuartzCore.
+    layer.setContentsGravity(unsafe { kCAGravityTopLeft });
     // Une couche « dessus » ne doit jamais tenir le fil principal : sans image libre, on passe.
     layer.setAllowsNextDrawableTimeout(true);
     layer
@@ -56,6 +59,7 @@ pub(super) fn render(renderer: &mut MetalRenderer, layer: &CAMetalLayer, scene: 
             layer: layer.retain(),
             drawable,
             command_buffer,
+            finished: false,
         }),
         Err(error) => {
             log::error!("verre natif : couche « dessus » non rendue : {error:#}");

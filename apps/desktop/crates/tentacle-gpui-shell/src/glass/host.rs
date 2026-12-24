@@ -25,6 +25,7 @@ use tentacle_gpui_kit::glass::note_frame;
 use tentacle_gpui_kit::glass::{GlassRole, GlassStyle, spec_of};
 
 use super::native::{Look, Overlay, Region, stack_above};
+use super::shape::shaped;
 use super::tone::Tones;
 
 /// Le budget de la référence (`LENS_BUDGET`).
@@ -91,8 +92,7 @@ fn area(bounds: &Bounds<ScaledPixels>) -> f32 {
 impl GlassHost for SharedHost {
     fn select(&mut self, page: &CAMetalLayer, regions: &[GlassRegion], live: &mut Vec<u32>) {
         note_frame();
-        let host = self.0.borrow();
-        if !host.windows.iter().any(|w| is_page_of(&w.view, page)) {
+        if !self.hosts(page) {
             return;
         }
         // Un FLOU (voile de modale) n'est pas un verre : ce qui est posé dans son contenu (la
@@ -125,6 +125,10 @@ impl GlassHost for SharedHost {
             return;
         };
         window.place(page.contentsScale(), live, overlays, tones);
+    }
+
+    fn hosts(&self, page: &CAMetalLayer) -> bool {
+        self.0.borrow().windows.iter().any(|w| is_page_of(&w.view, page))
     }
 
     fn measure(&mut self, live: &[LiveGlass]) -> Vec<u32> {
@@ -280,21 +284,5 @@ impl WindowGlass {
         );
         self.stack = (wanted, self.overlays.len());
         self.reassert = 3;
-    }
-}
-
-/// La forme du verre : sa boîte, sauf quand sa découpe est plus PETITE dans les deux sens — la boîte
-/// d'une ouverture (`components/opening.rs` : le menu grandit depuis son coin d'ancrage, rogné) ; le
-/// verre prend alors la forme de la boîte, coins arrondis, comme le verre MIS À L'ÉCHELLE de la
-/// référence (`floatingMotion.ts`). Rognée d'un seul côté (défilement, bord de la fenêtre) : la
-/// boîte, coupée net. PUR, testé.
-pub(super) fn shaped(bounds: &Bounds<ScaledPixels>, clip: &Bounds<ScaledPixels>) -> Bounds<ScaledPixels> {
-    let inside = bounds.intersect(clip);
-    let narrower = inside.size.width.0 < bounds.size.width.0 - 0.5;
-    let shorter = inside.size.height.0 < bounds.size.height.0 - 0.5;
-    if narrower && shorter && !inside.is_empty() {
-        inside
-    } else {
-        *bounds
     }
 }

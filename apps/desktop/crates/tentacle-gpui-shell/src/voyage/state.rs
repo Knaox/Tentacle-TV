@@ -7,8 +7,9 @@ use tentacle_gpui_kit::comeback;
 use tentacle_gpui_kit::motion::spring::{Clock, GRAND, RETURN, Spring, Sprung, VOYAGE};
 
 use super::fade::Fader;
-use super::geometry::{Frame, Moving};
+use super::geometry::Frame;
 use super::log::Log;
+use super::moving::Moving;
 use super::sail::window_frame;
 use super::{Layer, Role};
 
@@ -25,6 +26,8 @@ const FILM_IN: f32 = 0.24;
 /// La part du trajet où l'image cède la place à la carte ; celle où le film paraît sur l'image qui s'ouvre.
 const HANDS_OVER: f32 = 0.5;
 const FILM_SHOWS: f32 = 0.3;
+/// Les images où le ruban arrivé couvre encore celui du lecteur.
+const STRIP_COVERS: u8 = 3;
 /// Jusqu'à cette part du trajet, la page qui se replie couvre encore presque toute la fenêtre.
 const STILL_COVERED: f32 = 0.3;
 /// La part du trajet où la page d'arrivée monte le reste d'elle-même (ses sections) : le cadre ne bouge plus d'un
@@ -37,8 +40,9 @@ pub(crate) struct Voyage {
     /// La grande image, et ce qu'on en voit.
     pub(super) picture: Option<Picture>,
     pub(super) hero: Fader,
-    /// Le ruban de la page quittée, en route vers celui du lecteur.
+    /// Le ruban de la page quittée, en route vers celui du lecteur ; arrivé, les images où il le couvre encore.
     pub(super) strip: Option<Strip>,
+    covering: u8,
     /// Le trajet, de 0 à 1.
     pub(super) along: Sprung,
     pub(super) frame: Moving,
@@ -62,6 +66,7 @@ impl Voyage {
             arriving,
             picture,
             strip: None,
+            covering: 0,
             hero: Fader::at(hero),
             along: Sprung::toward(0.0, 1.0),
             frame: Moving::toward(leaving.place, arriving.place),
@@ -120,7 +125,7 @@ impl Voyage {
             velocity: -self.along.velocity,
             target: 1.0,
         };
-        self.frame.aim(self.arriving.place);
+        self.frame.turn(self.arriving.place);
         self.ready = false;
         self.told = false;
         self.along(&to, &from)
@@ -159,7 +164,17 @@ impl Voyage {
         let complete = self.told;
         self.follow(window_frame(window));
         self.step(dt);
-        !(complete && self.frame.rests() && self.along.value > 0.99 && self.settled())
+        !(complete && self.frame.rests() && self.along.value > 0.99 && self.settled() && self.strip_handed())
+    }
+
+    /// Le ruban arrivé reste posé sur celui du lecteur le temps qu'il se peigne : né à cette image, il est d'abord gris.
+    fn strip_handed(&mut self) -> bool {
+        if self.strip.is_none() || self.covering >= STRIP_COVERS {
+            return true;
+        }
+        arrival::set_strip_flies(false);
+        self.covering += 1;
+        false
     }
 
     /// Où l'on arrive : la page le dit elle-même, et peut changer d'avis en route (elle défile, la fenêtre change).

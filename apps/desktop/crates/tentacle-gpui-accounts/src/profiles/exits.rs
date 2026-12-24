@@ -25,8 +25,8 @@ impl WhoIsWatching {
             }
             return;
         }
-        // Le rideau est le portrait ouvert : il tombe quand la colonne l'est, pas avant.
-        let opening = self.opening_left();
+        // Le rideau est le portrait ouvert : il prend sa place quand la colonne l'est, pas avant. D'un code tapé, il se fond.
+        let (open, opening) = (self.entering.is_some(), self.opening_left());
         let to = match (landing, self.overlay) {
             (Some(landing), _) => landing.to_owned(),
             (None, true) => "/".to_owned(),
@@ -34,8 +34,10 @@ impl WhoIsWatching {
         };
         cx.spawn(async move |_, cx| {
             cx.background_executor().timer(opening).await;
-            cx.update(|cx| super::curtain::fall(tile, cx));
-            cx.background_executor().timer(super::curtain::FALL).await;
+            let falls = cx.update(|cx| super::curtain::fall(tile, open, cx));
+            if !falls.is_zero() {
+                cx.background_executor().timer(falls).await;
+            }
             cx.update(|cx| {
                 super::switch::dismiss(cx);
                 route::replace(to, cx);

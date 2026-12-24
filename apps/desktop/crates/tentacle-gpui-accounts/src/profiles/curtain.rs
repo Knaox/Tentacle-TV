@@ -6,8 +6,8 @@
 //! Puis le portrait SE RANGE : de toute la fenêtre à l'avatar au pied de la colonne, pendant que l'app monte autour de
 //! lui (`kit::motion::homecoming`). L'app se clique dès la première image.
 //!
-//! Durées : 90 ms sur la colonne déjà ouverte (la même image) ; tenu au moins 140 ms, puis jusqu'au calme du réseau,
-//! 650 ms au plus. Mouvement réduit : il se fond en 260 ms.
+//! Durées : sur la colonne ouverte, il est la même image et la remplace d'un coup ; d'un code tapé, il se fond en 90 ms.
+//! Tenu au moins 100 ms, puis jusqu'au calme du réseau, 650 ms au plus. Mouvement réduit : il se lève en 260 ms.
 use std::time::Duration;
 
 use gpui::{
@@ -19,13 +19,14 @@ use tentacle_gpui_kit::motion::plane::{Shown, onto, plane};
 use tentacle_gpui_kit::{activity, layers, page, theme};
 
 use super::column::foot;
+use super::letter::initial;
 use super::model::Tile;
-use super::portrait::{Room, foot_veil, full_picture, initial, paper, portrait};
+use super::portrait::{Room, foot_veil, full_picture, paper, portrait};
 use super::strips;
 use super::view::NAME_BOTTOM;
 
-pub(super) const FALL: Duration = Duration::from_millis(90);
-const HOLD: Duration = Duration::from_millis(140);
+const FALL: Duration = Duration::from_millis(90);
+const HOLD: Duration = Duration::from_millis(100);
 /// On regarde si la page est prête à ce rythme.
 const LOOK: Duration = Duration::from_millis(16);
 const IDLE_TIMEOUT: Duration = Duration::from_millis(650);
@@ -40,6 +41,8 @@ const RANK: u16 = layers::TOAST + 50;
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Phase {
     Falling,
+    /// Il tient l'écran.
+    Down,
     /// Il se fond (mouvement réduit).
     Leaving,
     /// Il se range en avatar.
@@ -66,17 +69,23 @@ pub fn is_down(cx: &App) -> bool {
         .is_some_and(|curtain| curtain.shown.is_some())
 }
 
-/// Le rideau tombe au nom de ce profil ; il se lèvera seul sur ce qui s'est posé dessous.
-pub fn fall(tile: Tile, cx: &mut App) {
+/// Le rideau tombe au nom de ce profil ; il se lèvera seul sur ce qui s'est posé dessous. `open` : son portrait tient
+/// déjà toute la fenêtre, le rideau en est la suite. Rend ce qu'il met à la couvrir.
+pub fn fall(tile: Tile, open: bool, cx: &mut App) -> Duration {
+    let (phase, falls) = if open {
+        (Phase::Down, Duration::ZERO)
+    } else {
+        (Phase::Falling, FALL)
+    };
     let serial = {
         let curtain = cx.default_global::<Curtain>();
         curtain.serial += 1;
-        curtain.shown = Some((tile, Phase::Falling));
+        curtain.shown = Some((tile, phase));
         curtain.serial
     };
     cx.refresh_windows();
     cx.spawn(async move |cx| {
-        cx.background_executor().timer(FALL + HOLD).await;
+        cx.background_executor().timer(falls + HOLD).await;
         // Le calme du réseau (l'accueil a ses rangées) ET la page quittée partie (la coquille la
         // tient jusqu'à ce que l'arrivée soit posée, puis la fond : jamais sous la levée), au plus
         // `IDLE_TIMEOUT` pour le réseau, `EXIT_TIMEOUT` pour la sortie.
@@ -104,6 +113,7 @@ pub fn fall(tile: Tile, cx: &mut App) {
         }
     })
     .detach();
+    falls
 }
 
 fn set_phase(cx: &mut gpui::AsyncApp, serial: usize, phase: Option<Phase>) -> bool {
@@ -166,6 +176,7 @@ fn render(window: &mut Window, cx: &mut App) -> Option<AnyElement> {
                 |screen, t| screen.opacity(t),
             )
             .into_any_element(),
+        Phase::Down => screen.into_any_element(),
         Phase::Leaving => screen
             .with_animation(
                 SharedString::from(format!("curtain-lift-{serial}")),
@@ -186,7 +197,7 @@ fn landing(tile: Tile, home: Homecoming, room: Room, window: &mut Window, cx: &m
     let carried = |opacity: f32| Shown {
         zoom: Some(onto(whole, frame, frame.size.height / viewport.height, frame)),
         opacity,
-        frozen: false,
+        ..Shown::PLAIN
     };
     let picture = full_picture(&tile, room, window, cx);
     let letter = picture.is_none().then(|| {
@@ -195,10 +206,7 @@ fn landing(tile: Tile, home: Homecoming, room: Room, window: &mut Window, cx: &m
     });
     let paper = paper(&tile);
     let paint = move |_, (), window: &mut Window, _: &mut App| {
-        window.set_scene_fade(Some(SceneFade {
-            opacity,
-            without_border_hue: None,
-        }));
+        window.set_scene_fade(Some(SceneFade { opacity, marks: None }));
         let corners = Corners::all(radius);
         window.paint_quad(fill(frame, paper).corner_radii(corners));
         if let Some(picture) = picture {

@@ -16,7 +16,9 @@
 //! habit, dessiné comme avant. Sans sentinelle, rien ne change : le chemin de GPUI, tel quel.
 pub mod assign;
 mod ink;
+mod join;
 mod layer;
+mod leap;
 mod local;
 mod overlay;
 mod present;
@@ -27,12 +29,12 @@ mod trace;
 
 use std::cell::RefCell;
 
-use gpui::{Bounds, Hsla, Quad, ScaledPixels};
+use gpui::{BorderStyle, Bounds, Hsla, Quad, ScaledPixels};
 use objc2::rc::Retained;
 use objc2_quartz_core::CAMetalLayer;
 
 pub use ink::InkMap;
-pub(super) use overlay::{GlassState, draw_split};
+pub(super) use overlay::{GlassState, draw_split, one_queue};
 pub(crate) use present::Prepared;
 pub(super) use trace::{on as trace_on, wait as trace_wait};
 #[cfg(any(test, feature = "bench-support", feature = "test-support"))]
@@ -104,6 +106,8 @@ pub struct GlassRegion {
     pub start: u32,
     pub habit: u32,
     pub end: u32,
+    /// Il paraît ou s'efface pendant que sa page bouge (`SceneMarks`) : son habit reste dessous, éteint d'autant.
+    pub joining: bool,
 }
 
 /// Un verre retenu pour cette image, et son niveau (1 = juste au-dessus de la page).
@@ -129,6 +133,8 @@ pub trait GlassHost {
     /// range la couche « dessus » de chaque niveau (`overlays[n - 1]`, à sa place) au-dessus de ses
     /// verres. Une liste vide retire tout. Appelé sur le fil principal, avant le rendu de l'image.
     fn place(&mut self, page: &CAMetalLayer, live: &[LiveGlass], overlays: &[OverlayLayer]);
+    /// Cette page est-elle celle d'une fenêtre où il posera des verres ?
+    fn hosts(&self, page: &CAMetalLayer) -> bool;
     /// Les verres dont il faut mesurer le TON maintenant (la luminance de ce qui est dessous) ;
     /// les mesures reviennent par `measured`, à une image suivante.
     fn measure(&mut self, _live: &[LiveGlass]) -> Vec<u32> {
@@ -179,6 +185,7 @@ pub fn regions(quads: &[Quad], out: &mut Vec<GlassRegion>) {
                     start: 0,
                     habit: 0,
                     end: 0,
+                    joining: false,
                 });
                 out.len() - 1
             }
@@ -199,6 +206,7 @@ pub fn regions(quads: &[Quad], out: &mut Vec<GlassRegion>) {
             region.radius = quad.corner_radii.top_left.0;
             region.opacity = quad.border_color.a;
         }
+        region.joining |= quad.border_style == BorderStyle::Dashed;
     }
     out.retain(|region| {
         !broken.contains(&region.id)

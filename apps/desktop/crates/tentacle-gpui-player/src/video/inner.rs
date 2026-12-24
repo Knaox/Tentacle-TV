@@ -11,6 +11,7 @@ use crate::contract::{
 use super::host::SurfaceHost;
 use super::load::Step;
 use super::mpv::{CoreError, MpvCore, MpvEvent, Node, trace};
+use super::parting::Parting;
 use super::slot::SlotHandle;
 use super::surface::{RectPt, VideoSurface};
 use super::translate;
@@ -128,16 +129,19 @@ impl Inner {
         }
     }
 
-    /// Le cœur s'en va : la surface rend d'abord ce qu'elle y a créé (`render.h` : le rendu de mpv
-    /// libéré APRÈS le cœur, comportement indéfini — Mac Intel), puis le cœur est détruit.
+    /// Le cœur s'en va ; la surface, elle, reste.
     pub(crate) fn drop_core(&mut self) {
-        if let Some(surface) = self.surface.as_deref_mut() {
-            surface.release_core();
-            if let (Some(core), Some(keep)) = (self.core.as_mut(), surface.outlive_core()) {
-                core.keep_until_destroyed(keep);
-            }
+        let mut parting = self.part();
+        parting.leave_core();
+        self.surface = parting.surface.take();
+    }
+
+    /// Le cœur et la surface sortent du lecteur, ensemble (`parting`).
+    pub(super) fn part(&mut self) -> Parting {
+        Parting {
+            core: self.core.take(),
+            surface: self.surface.take(),
         }
-        self.core = None;
     }
 
     pub(crate) fn run(&self, steps: &[Step]) {

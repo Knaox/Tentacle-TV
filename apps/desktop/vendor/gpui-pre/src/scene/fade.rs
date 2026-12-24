@@ -4,15 +4,27 @@
 //! d'une page entière ne coûte que sa copie. Une couleur ou une texture à la fois, comme l'opacité d'un élément :
 //! ce qui se superpose dans la page se voit au travers.
 use super::Primitive;
+use crate::BorderStyle;
 
 /// Le fondu d'une image.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SceneFade {
     /// De 0 (peint, pas montré) à 1 (tel quel).
     pub opacity: f32,
-    /// Les quads dont la bordure porte cette teinte, À L'IDENTIQUE, ne sont pas montrés : les sentinelles du verre
-    /// natif, qui se poserait à l'échelle 1 par-dessus une page en mouvement.
-    pub without_border_hue: Option<f32>,
+    /// Ce que deviennent les quads MARQUÉS : les sentinelles du verre natif.
+    pub marks: Option<SceneMarks>,
+}
+
+/// Les quads dont la bordure porte cette teinte, À L'IDENTIQUE, ne se voient jamais : ils disent au rendu où poser un
+/// verre. `presence` : ce qu'on voit de ce verre pendant que sa page bouge. À 0, il n'y est pas (ses marques sont retirées,
+/// la surface porte son habit) ; entre les deux, son opacité est multipliée et la marque de son habit passe en
+/// POINTILLÉS : le rendu garde alors l'habit sous le verre et l'éteint d'autant — l'un se fond dans l'autre.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SceneMarks {
+    /// La teinte.
+    pub hue: f32,
+    /// De 0 à 1.
+    pub presence: f32,
 }
 
 impl SceneFade {
@@ -21,10 +33,14 @@ impl SceneFade {
         if self.opacity <= 0.0 {
             return false;
         }
-        if let (Primitive::Quad(quad), Some(hue)) = (&*primitive, self.without_border_hue)
-            && quad.border_color.h == hue
+        if let (Primitive::Quad(quad), Some(marks)) = (&mut *primitive, self.marks)
+            && quad.border_color.h == marks.hue
         {
-            return false;
+            if marks.presence < 1.0 {
+                quad.border_style = BorderStyle::Dashed;
+            }
+            quad.border_color.a *= marks.presence * self.opacity;
+            return marks.presence > 0.0;
         }
         if self.opacity >= 1.0 {
             return true;

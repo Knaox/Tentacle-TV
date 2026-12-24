@@ -3,15 +3,16 @@
 //! dans la scène (`vendor/gpui-pre`, retouches n° 1 à 3). C'est ce qui rend un grand mouvement gratuit.
 //!
 //! ```ignore
-//! plane(Shown { zoom: Some(zoom), opacity: 0.6, frozen: true }, PageHost::element(&host, true))
+//! plane(Shown { zoom: Some(zoom), opacity: 0.6, frozen: true, glass: 0.0 }, PageHost::element(&host, true))
 //! ```
 //! - La souris n'en sait rien : l'enfant prend les clics là où il est POSÉ. Une page qui arrive se clique donc déjà à sa
 //!   place finale pendant qu'elle grandit.
-//! - Un verre natif ne suit pas un plan : ses surfaces y portent leur habit.
+//! - Un verre natif suit mal un plan : loin de sa place, ses surfaces y portent leur habit, qui se fond dans le verre à
+//!   mesure que la page se pose (`glass`, et `glass_near`).
 //! - ⚠️ Un `deferred(…)` (un menu) se peint après l'arbre, donc hors du plan. Deux plans ne s'emboîtent pas.
 use gpui::{
     AnyElement, App, Bounds, Element, ElementId, GlobalElementId, InspectorElementId, IntoElement, LayoutId, Pixels,
-    SceneFade, SceneZoom, Window, point,
+    SceneFade, SceneMarks, SceneZoom, Window, point,
 };
 
 use crate::glass;
@@ -25,6 +26,8 @@ pub struct Shown {
     pub opacity: f32,
     /// Ses vues en cache se rejouent quoi qu'il arrive : une page qui s'en va ne change plus.
     pub frozen: bool,
+    /// Ce qu'on voit de ses verres natifs, de 0 (leur habit) à 1.
+    pub glass: f32,
 }
 
 impl Shown {
@@ -33,7 +36,17 @@ impl Shown {
         zoom: None,
         opacity: 1.0,
         frozen: false,
+        glass: 1.0,
     };
+}
+
+/// La part du trajet, à chacun de ses bouts, où un verre se fond avec son habit : la page n'y bouge presque plus.
+const GLASS_NEAR: f32 = 0.18;
+
+/// Ce qu'on voit des verres d'une page à cette part de SA place (0 : elle y est).
+pub fn glass_near(far: f32) -> f32 {
+    let near = (1.0 - far.abs() / GLASS_NEAR).clamp(0.0, 1.0);
+    near * near * (3.0 - 2.0 * near)
 }
 
 /// L'homothétie qui montre le rectangle `from` à la place du rectangle `to` : le même milieu, au facteur `factor`.
@@ -121,7 +134,10 @@ impl Element for Plane {
         window.set_scene_zoom(self.shown.zoom);
         window.set_scene_fade(Some(SceneFade {
             opacity: self.shown.opacity,
-            without_border_hue: Some(glass::SENTINEL_HUE),
+            marks: Some(SceneMarks {
+                hue: glass::SENTINEL_HUE,
+                presence: self.shown.glass,
+            }),
         }));
         self.child.paint(window, cx);
         window.set_scene_zoom(None);

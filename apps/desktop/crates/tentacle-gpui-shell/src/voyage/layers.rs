@@ -4,12 +4,13 @@ use gpui::{
     point, prelude::*, px,
 };
 use tentacle_gpui_kit::arrival::{self, Picture};
-use tentacle_gpui_kit::motion::plane::{Shown, plane};
+use tentacle_gpui_kit::motion::plane::{Shown, glass_near, plane};
 use tentacle_gpui_kit::motion::stack::{Stack, stack};
 use tentacle_gpui_kit::paint::ambient;
 use tentacle_gpui_kit::ribbon::{Ribbon, RibbonLook};
 
 use super::geometry::{Frame, around, covering, inside, standing};
+use super::moving::along;
 use super::sail::window_frame;
 use super::state::Voyage;
 use super::{Layer, Role};
@@ -31,7 +32,7 @@ const CENTER: (f32, f32) = (0.5, 0.5);
 
 impl Voyage {
     fn t(&self) -> f32 {
-        self.along.value.clamp(0.0, 1.0)
+        along(self.along.value)
     }
 
     /// Ce qu'on voit de ce que la coquille pose sur la page d'arrivée (le retour, la barre de défilement).
@@ -101,12 +102,14 @@ impl Voyage {
     pub(crate) fn layers(&self, pages: Pages, window: &Window) -> Stack {
         let whole = window_frame(window);
         let clip = self.clip(whole);
-        let shown = |layer: &Layer, frozen: bool| Shown {
+        let shown = |layer: &Layer, frozen: bool, far: f32| Shown {
             zoom: self.zoom(layer, clip, whole),
             opacity: layer.fade.value(),
             frozen,
+            glass: glass_near(far),
         };
-        let (leaving, arriving) = (shown(&self.leaving, true), shown(&self.arriving, false));
+        let t = self.t();
+        let (leaving, arriving) = (shown(&self.leaving, true, t), shown(&self.arriving, false, 1.0 - t));
         // (rang de ce qu'on voit, rang à la souris, le calque)
         let mut layers = vec![
             (
@@ -134,7 +137,7 @@ impl Voyage {
     fn flying_strip(&self, window: Frame) -> Option<AnyElement> {
         let from = self.strip.as_ref()?;
         let to = arrival::strip()?;
-        let t = self.along.value;
+        let t = self.t();
         let start = Frame::of(from.bounds);
         let start = Frame {
             y: start.y.clamp(-start.h, window.h),
@@ -207,10 +210,7 @@ impl Voyage {
             if opacity <= 0.0 {
                 return;
             }
-            window.set_scene_fade(Some(SceneFade {
-                opacity,
-                without_border_hue: None,
-            }));
+            window.set_scene_fade(Some(SceneFade { opacity, marks: None }));
             window.paint_drop_shadows(clip.bounds(), corners, &[shadow(lift)]);
             window.paint_quad(fill(clip.bounds(), ground).corner_radii(corners));
             if let Some((image, boxed, whole)) = picture {
@@ -240,6 +240,7 @@ impl Voyage {
             }),
             opacity: 1.0,
             frozen: false,
+            glass: glass_near(away),
         })
     }
 }
