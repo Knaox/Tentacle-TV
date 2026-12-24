@@ -117,26 +117,34 @@ fn fits(room: f32, first: f32, count: usize) -> bool {
     first + count as f32 * (SMALLEST + GAP) <= room
 }
 
-fn look(gesture: &RoundAct, side: f32) -> Round {
+/// `over` : la bande-annonce est derrière (0 à 1). Un fond sombre et une encre blanche, qui se lisent sur la neige
+/// comme sur la nuit ; rien d'autre ne change.
+fn look(gesture: &RoundAct, side: f32, over: f32) -> Round {
     let p = theme::palette();
+    let mix = |rest, film| crate::motion::mix_rgba(rest, film, over);
     Round {
         side,
-        rest: p.cta_secondary_bg,
-        hover: p.cta_secondary_bg_hover,
+        rest: mix(p.cta_secondary_bg, theme::hex_alpha(0x141416, 0.62)),
+        hover: mix(p.cta_secondary_bg_hover, theme::hex_alpha(0x2C2C30, 0.8)),
         face: None,
         glyph: gesture.glyph,
         glyph_size: (side * 0.48).round(),
-        ink: if gesture.on { p.accent } else { p.text_primary },
+        ink: if gesture.on {
+            p.accent
+        } else {
+            mix(p.text_primary, theme::hex(0xFFFFFF))
+        },
         label: gesture.label.clone(),
     }
 }
 
-/// La rangée de gestes d'un titre de la bibliothèque, dans `room` points. `id` : le préfixe de leurs noms
+/// La rangée de gestes d'un titre de la bibliothèque, dans `fit.0` points ; `fit.1` :
+/// la bande-annonce est derrière (0 à 1). `id` : le préfixe de leurs noms
 /// (`<id>.play`…) ; `on` : le geste de chacun, `None` s'il n'en a pas ici.
 pub fn row(
     id: &str,
     (overlay, about): (&CardOverlay, About<'_>),
-    room: f32,
+    fit: (f32, f32),
     on: impl Fn(TrayAction) -> Option<Click>,
     window: &mut Window,
     cx: &mut App,
@@ -168,14 +176,21 @@ pub fn row(
             glyph: Icon::PlusBold,
             click,
         };
-        return lay(id, play.into_iter().chain([ask]).collect(), acts, room, window, cx);
+        return lay(id, play.into_iter().chain([ask]).collect(), acts, fit, window, cx);
     }
-    lay(id, play.into_iter().collect(), acts, room, window, cx)
+    lay(id, play.into_iter().collect(), acts, fit, window, cx)
 }
 
 /// Pose des gestes, dans `room` points : les premiers avec leurs mots (le premier est le principal), puis les
 /// ronds, qui se resserrent. Quand tout ne tient pas, ce sont les mots qui partent, jamais un geste.
-pub fn lay(id: &str, leads: Vec<Lead>, acts: Vec<RoundAct>, room: f32, window: &mut Window, cx: &mut App) -> Div {
+pub fn lay(
+    id: &str,
+    leads: Vec<Lead>,
+    acts: Vec<RoundAct>,
+    (room, over): (f32, f32),
+    window: &mut Window,
+    cx: &mut App,
+) -> Div {
     let name = |part: &str| SharedString::from(format!("{id}.{part}"));
     let mut row = div().flex().flex_none().items_center().gap(px(GAP));
     let between = GAP * leads.len().saturating_sub(1) as f32;
@@ -215,7 +230,7 @@ pub fn lay(id: &str, leads: Vec<Lead>, acts: Vec<RoundAct>, room: f32, window: &
     let rounds: Vec<AnyElement> = acts
         .into_iter()
         .map(|act| {
-            let look = look(&act, side);
+            let look = look(&act, side, over);
             let round = button(name(&act.part), look, act.click, window, cx);
             let round = if act.in_flight {
                 round.child(in_flight_dot(Scale(1.0)))

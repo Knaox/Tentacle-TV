@@ -89,7 +89,14 @@ impl TitleCard {
                 TrayAction::Request | TrayAction::Details => None,
                 _ => Some(Self::click(&entity, action)),
             };
-            row(&id, (overlay, about), width - PAD * 2.0, on, window, cx)
+            row(
+                &id,
+                (overlay, about),
+                (width - PAD * 2.0, self.playing(cx)),
+                on,
+                window,
+                cx,
+            )
         });
         let stars = overlay.as_ref().filter(|overlay| overlay.rate).map(|_| {
             let p = theme::palette();
@@ -115,7 +122,11 @@ impl TitleCard {
             facts: None,
             stars,
             chips: quality.chain(languages).collect(),
-            gestures: div().relative().children(gestures).child(self.control_zone(1)),
+            gestures: div()
+                .relative()
+                .flex_none()
+                .children(gestures)
+                .child(self.control_zone(1)),
         }
     }
 

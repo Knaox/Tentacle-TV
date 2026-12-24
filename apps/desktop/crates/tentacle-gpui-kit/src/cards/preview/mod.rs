@@ -17,6 +17,7 @@ pub mod controls;
 pub mod drive;
 pub mod gates;
 pub mod host;
+mod idle;
 mod leave;
 pub mod metrics;
 pub mod motion;

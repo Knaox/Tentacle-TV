@@ -116,6 +116,10 @@ pub struct TitleCard {
     /// Le groupe du son de la mini-carte est survolé ; l'ouverture de sa réglette du volume.
     pub(super) sound_hover: bool,
     pub(super) sound_open: Tween,
+    /// Pendant une bande-annonce : le titre et les gestes sont là (1) ou l'ont laissée seule (0), et le compte de la
+    /// souris immobile (`preview::idle`).
+    pub(super) awake: Tween,
+    pub(super) rest_watch: Option<gpui::Task<()>>,
     /// Ce qu'elle occupait à son dernier dessin : sa place, hors champ (`away.rs`).
     pub(super) laid: super::away::Laid,
     /// Le menu du clic droit, ouvert (`context_menu.rs`).
@@ -175,6 +179,8 @@ impl TitleCard {
             in_rail: false,
             sound_hover: false,
             sound_open: Tween::at(0.0),
+            awake: Tween::at(1.0),
+            rest_watch: None,
             born_path: crate::route::current(cx).path,
             series_play: None,
             dismissed: false,

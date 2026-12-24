@@ -4,6 +4,7 @@ use gpui::{AnyElement, App, Context, Div, Entity, IntoElement, ParentElement, Wi
 
 use super::{OutsideAct, OutsideFace, OutsideGesture};
 use crate::cards::frame::Scale;
+use crate::cards::hover_group::yielding;
 use crate::cards::keep_mark::in_flight_dot;
 use crate::cards::markers::{on_accent_ink, on_media_accent};
 use crate::cards::open::flap::{FlapParts, PAD};
@@ -28,7 +29,14 @@ fn click(card: &Entity<TitleCard>, gesture: &OutsideGesture) -> Click {
 
 impl TitleCard {
     /// La rangée de gestes de ce titre, dans `room` points : le premier avec ses mots, les autres en ronds.
-    fn outside_row(&self, face: &OutsideFace, id: &str, room: f32, window: &mut Window, cx: &mut Context<Self>) -> Div {
+    fn outside_row(
+        &self,
+        face: &OutsideFace,
+        id: &str,
+        (room, over): (f32, f32),
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Div {
         let me = cx.entity();
         let (leads, rounds): (Vec<_>, Vec<_>) = face.gestures.iter().partition(|gesture| gesture.leads);
         // Un seul geste garde ses mots : le premier ; un autre geste principal prend sa place de rond.
@@ -49,7 +57,15 @@ impl TitleCard {
             click: click(&me, gesture),
         });
         let more = self.outside_layer(|dress| &dress.more, size(px(36.0), px(36.0)), window, cx);
-        lay(id, first.into_iter().collect(), rounds.collect(), room, window, cx).children(more)
+        lay(
+            id,
+            first.into_iter().collect(),
+            rounds.collect(),
+            (room, over),
+            window,
+            cx,
+        )
+        .children(more)
     }
 
     /// Ce que son volet porte.
@@ -61,7 +77,7 @@ impl TitleCard {
     ) -> Option<FlapParts> {
         let face = self.outside.as_ref()?.face.clone();
         let id = format!("card.{}", self.model.key);
-        let gestures = self.outside_row(&face, &id, width - PAD * 2.0, window, cx);
+        let gestures = self.outside_row(&face, &id, (width - PAD * 2.0, self.playing(cx)), window, cx);
         let stars = face.stars.map(|value| {
             let p = theme::palette();
             let (hover, pick) = self.star_acts(cx);
@@ -138,12 +154,8 @@ impl TitleCard {
         if let Some(value) = face.stars {
             let (hover, pick) = self.star_acts(cx);
             let stars = hover_stars(&id, s, 16.0, value, self.star_hover, hover, pick);
-            group.push(
-                stars
-                    .relative()
-                    .child(self.control_zone(controls::STARS))
-                    .into_any_element(),
-            );
+            let stars = stars.relative().child(self.control_zone(controls::STARS));
+            group.push(yielding(stars.into_any_element(), self.playing(cx)));
         }
         if count > 0 {
             let tray = capsule(s, buttons).children(more).relative();

@@ -22,7 +22,11 @@ impl TitleCard {
             (false, false)
         } else {
             let inside = self.anchor.get().is_some_and(|frame| frame.contains(&position));
-            let zones: [Option<Bounds<Pixels>>; 2] = self.controls.get();
+            let mut zones: [Option<Bounds<Pixels>>; 2] = self.controls.get();
+            // Les étoiles, effacées par la bande-annonce, ne sont plus un bouton.
+            if self.playing(cx) > 0.5 {
+                zones[controls::STARS] = None;
+            }
             let control = inside && controls::on_control(&zones, None, position);
             (control, !inside)
         };

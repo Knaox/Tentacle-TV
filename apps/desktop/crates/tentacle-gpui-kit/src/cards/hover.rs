@@ -37,10 +37,10 @@ pub fn hover_veil(clip: CardClip, above_band: bool) -> Div {
 
 /// La coque : `corner` range le groupe dans le coin bas-droit (vignette 16:9) ; sinon il est
 /// centré, pleine largeur (affiche). `foot` : la hauteur d'un bandeau posé au pied de l'image, qu'elle laisse
-/// voir. `veiled` : elle porte son voile. `opacity` : l'avancée du fondu (0 → 1).
+/// voir. `veil` : son voile, qui s'efface devant une bande-annonce. `opacity` : l'avancée du fondu (0 → 1).
 pub fn hover_shell(
     s: Scale,
-    (corner, foot, veiled): (bool, f32, bool),
+    (corner, foot, veil): (bool, f32, f32),
     opacity: f32,
     group: impl IntoIterator<Item = AnyElement>,
 ) -> Div {
@@ -60,6 +60,6 @@ pub fn hover_shell(
     let clip = CardClip::new(theme::RADIUS_LG);
     clip.above(gpui::px(foot))
         .opacity(opacity)
-        .children(veiled.then(|| hover_veil(clip, foot > 0.0)))
+        .children((veil > 0.001).then(|| hover_veil(clip, foot > 0.0).opacity(veil)))
         .child(column.children(group))
 }

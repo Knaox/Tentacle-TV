@@ -47,7 +47,7 @@ impl TitleCard {
         if self.landscape() {
             layers.extend(self.video_layer(window, cx));
         }
-        layers.extend(self.hover_layers(reveal, true, window, cx));
+        layers.extend(self.hover_layers(reveal, window, cx));
         if self.landscape() {
             layers.extend(self.sound_layer(f32::from(rest.width), cx));
         }
@@ -87,18 +87,15 @@ impl TitleCard {
             .h(whole.height)
             .rounded(theme::RADIUS_LG)
             .when(open > 0.0, |face| face.bg(flap::ground()));
-        // L'image devient la vidéo ; elle remplit la carte, et le volet reste écrit dessus, au même endroit.
-        let playing = self.playing(cx);
+        // L'image devient la vidéo ; elle remplit la carte, sans rien devant que le titre et les gestes.
+        let film = self.film(window, cx);
         let video = self.video_layer(window, cx);
-        let veil = video
-            .is_some()
-            .then(|| flap::veil(f32::from(rest.width), whole, playing));
-        let sound = self.sound_layer(f32::from(rest.width), cx);
+        let sound = self.sound_layer(f32::from(whole.width), cx);
         // Le volet n'existe que pour la carte ouverte (ou qui se referme).
         let flap = (open > 0.001).then(|| {
             let width = f32::from(self.open_width() - rest.width);
             let parts = self.flap_parts(width, window, cx);
-            let flap = flap::flap(&self.model, (width, f32::from(rest.height)), parts, playing, window);
+            let flap = flap::flap(&self.model, (width, f32::from(rest.height)), parts, film, window);
             div()
                 .absolute()
                 .top_0()
@@ -109,11 +106,7 @@ impl TitleCard {
                 .opacity(flap::reveal(open))
                 .child(flap)
         });
-        face.child(image)
-            .children(video)
-            .children(veil)
-            .children(flap)
-            .children(sound)
+        face.child(image).children(video).children(flap).children(sound)
     }
 
     /// Le ruban d'une vignette, sous son image : la part vue, ou le film entier.
@@ -152,7 +145,7 @@ impl TitleCard {
         // entières et porte les mêmes gestes, à la même place.
         let floating = (!self.plays_in_place(cx) && self.playing(cx) > 0.001).then(|| {
             let reveal = self.reveal.value(theme::ease_out());
-            let controls = self.hover_layers(reveal, false, window, cx);
+            let controls = self.hover_layers(reveal, window, cx);
             self.floating_layer(rest, controls, window, cx)
         });
         let floating = floating.flatten();
@@ -160,6 +153,7 @@ impl TitleCard {
             self.mini_gone(window, cx);
         }
         self.watch_hidden(cx);
+        self.watch_rest(cx);
         self.relocate_pointer(window, cx);
         let context_menu = self.context_menu_layer(cx);
         let face = if opens {
