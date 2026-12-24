@@ -61,6 +61,16 @@ async fn ask_palette(client: Client, query: String) -> Result<OmniboxPalette, Re
     }
 }
 
+fn palette_key(query: &str) -> QueryKey {
+    QueryKey::new("search.palette", &(query, i18n::current_lang().code()))
+}
+
+/// Le champ qu'on vise : ce que la palette montre à vide (recherches récentes, reprises, genres).
+pub fn prepare(cx: &mut App) {
+    const FRESH: Duration = Duration::from_secs(60);
+    engine::prefetch(cx, palette_key(""), FRESH, |client| ask_palette(client, String::new()));
+}
+
 /// Branche le calque de la palette (`init` de la crate).
 pub fn install(cx: &mut App) {
     cx.set_global(Open::default());
@@ -162,7 +172,7 @@ impl Palette {
         self.generation += 1;
         let (generation, query, client) = (self.generation, self.value(cx), engine::client(cx));
         // Cherchée tout à l'heure (la palette rouverte, une lettre effacée) : sa réponse d'abord.
-        let key = QueryKey::new("search.palette", &(&query, i18n::current_lang().code()));
+        let key = palette_key(&query);
         if let Some(known) = engine::recall::<OmniboxPalette>(&key) {
             self.answered(known, cx);
         }
