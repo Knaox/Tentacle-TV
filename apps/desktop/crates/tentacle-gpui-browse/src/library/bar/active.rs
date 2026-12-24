@@ -1,4 +1,4 @@
-//! Ce qui est POSÉ, un par un (`LibraryActiveFilterPills`, sous le panneau) : genres, plateformes,
+//! Ce qui est POSÉ, un par un (`LibraryActiveFilterPills`, sous la rangée) : genres, plateformes,
 //! années, note, favoris, visionnage — chaque puce se retire seule, puis « Tout effacer ». On lit
 //! d'un regard pourquoi la grille est plus courte. Rien de posé : pas de rangée.
 //!
@@ -115,27 +115,35 @@ impl BrowseBar {
             let gesture = LibraryBrowseGesture::PickStatus { value: None };
             pills.push(self.pill("library.active.status".into(), label, gesture, cx));
         }
-        if !self.narrowed || pills.is_empty() {
+        // Une recherche ou un filtre : combien de titres il en reste, et pourquoi.
+        let searched = !state.search.trim().is_empty();
+        let narrowed = self.narrowed && !pills.is_empty();
+        if !narrowed && !searched {
             return None;
         }
-        let p = theme::palette();
+        let count = i18n::tr_with("common:resultCount", &[("count", self.total.to_string())]);
         Some(
             div()
-                .mt(px(12.0))
-                .pt(px(12.0))
-                .border_t_1()
-                .border_color(p.border_subtle)
+                .mt(px(14.0))
                 .flex()
                 .flex_wrap()
                 .items_center()
                 .gap(px(6.0))
-                .children(pills)
                 .child(
+                    div()
+                        .mr(px(8.0))
+                        .text_size(px(14.0))
+                        .line_height(px(20.0))
+                        .text_color(theme::palette().text_secondary)
+                        .child(count),
+                )
+                .children(pills)
+                .children(narrowed.then(|| {
                     Button::new("library.active.clear", i18n::tr("library:clearAll"))
                         .variant(ButtonVariant::Ghost)
                         .size(ButtonSize::Small)
-                        .on_click(self.gesture(LibraryBrowseGesture::Reset, cx)),
-                ),
+                        .on_click(self.gesture(LibraryBrowseGesture::Reset, cx))
+                })),
         )
     }
 }

@@ -87,6 +87,19 @@ pub fn matter(rgba: &[[u8; 4]], side: usize) -> Matter {
     out
 }
 
+/// Seize couleurs d'une image, quatre par quatre du haut vers le bas, relevées comme celles d'un ruban et
+/// entremêlées : deux voisines se distinguent, l'image se reconnaît.
+pub fn tints(rgba: &[[u8; 4]], side: usize) -> [[u8; 3]; 16] {
+    const TURN: [usize; 16] = [0, 5, 2, 7, 4, 1, 6, 3, 8, 13, 10, 15, 12, 9, 14, 11];
+    std::array::from_fn(|index| {
+        let (row, column) = (TURN[index] / 4, TURN[index] % 4);
+        let ys = row * side / 4..(row + 1) * side / 4;
+        let cells = ys.flat_map(|y| (column * side / 4..(column + 1) * side / 4).map(move |x| y * side + x));
+        let color = mean(cells.filter_map(|at| rgba.get(at)).map(|[r, g, b, _]| [*r, *g, *b]));
+        lift(color.map(f32::from), if index % 2 == 0 { 1.06 } else { 0.86 }, 0.0)
+    })
+}
+
 /// Un ruban d'après l'image du titre (`strip` de la maquette).
 pub fn from_picture(matter: &Matter, seed: u64) -> Strip {
     let mut dice = Dice::new(seed);

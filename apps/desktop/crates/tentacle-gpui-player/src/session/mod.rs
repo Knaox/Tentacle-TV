@@ -12,6 +12,7 @@
 pub mod auto_quality;
 mod detour;
 pub mod engine;
+mod evening;
 mod group_start;
 mod local;
 mod local_end;

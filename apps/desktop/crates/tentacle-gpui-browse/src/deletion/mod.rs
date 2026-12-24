@@ -35,6 +35,10 @@ pub(crate) trait DeletionHost: Sized + 'static {
     fn forget_cards(&mut self, removed: &[String], cx: &mut Context<Self>);
     /// Le mode s'ouvre ou se ferme (une barre d'outils à redessiner).
     fn deletion_toggled(&mut self, _cx: &mut Context<Self>) {}
+    /// L'ordre de l'écran, quand ce n'est pas celui du relevé (une bibliothèque rangée par couleur).
+    fn shown_order(&self, _cx: &App) -> Option<Vec<String>> {
+        None
+    }
     /// Une précision sur ce que « Tout sélectionner » couvre (recherche plafonnée).
     fn deletion_note(&self) -> Option<String> {
         None
@@ -218,8 +222,16 @@ pub(crate) trait DeletionOps: DeletionHost {
                 }
                 match answer {
                     Some(index) => {
+                        let shown = page.shown_order(cx);
                         let deletion = page.deletion_mut();
                         deletion.order = index.iter().map(|entry| entry.id.clone()).collect();
+                        // L'écran a son ordre à lui : la plage le suit ; ce qu'il ne montre pas encore vient après.
+                        if let Some(shown) = shown {
+                            let rank: HashMap<&String, usize> = shown.iter().zip(0..).collect();
+                            deletion
+                                .order
+                                .sort_by_key(|id| rank.get(id).copied().unwrap_or(usize::MAX));
+                        }
                         let present = deletion.order.clone();
                         deletion.entries = Some(index.into_iter().map(|entry| (entry.id.clone(), entry)).collect());
                         // Le moteur a élagué sa sélection sur le relevé : on la relit.
