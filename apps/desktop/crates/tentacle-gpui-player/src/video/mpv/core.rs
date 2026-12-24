@@ -3,8 +3,8 @@
 //! d'évènements qui les remet par un canal — l'adaptateur les relit sur le fil de l'interface.
 
 use std::ffi::{CStr, CString, c_char, c_void};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 
 use futures_channel::mpsc::UnboundedSender;
@@ -74,6 +74,26 @@ pub struct MpvCore {
     clock: Arc<PlayClock>,
     /// Ce qui doit SURVIVRE à la destruction (`keep_until_destroyed`), rendu juste après elle.
     afterwards: Vec<Box<dyn Send>>,
+    /// Tenu par une commande SYNCHRONE partie sur un autre fil (`aside`) : la destruction l'attend.
+    borrowed: Arc<Mutex<()>>,
+}
+
+/// Le cœur, prêté à un autre fil pour une commande qui attend sa réponse (`shot.rs`).
+pub(crate) struct Aside {
+    raw: Raw,
+    closing: Arc<AtomicBool>,
+    borrowed: Arc<Mutex<()>>,
+}
+
+impl Aside {
+    /// Joue `f` sur le cœur ; `None` : il se ferme.
+    pub(crate) fn run<R>(self, f: impl FnOnce(*mut ffi::mpv_handle) -> Option<R>) -> Option<R> {
+        let _held = self.borrowed.lock().ok()?;
+        if self.closing.load(Ordering::SeqCst) {
+            return None;
+        }
+        f(self.raw.0)
+    }
 }
 
 fn c(s: &str) -> CString {
@@ -147,6 +167,7 @@ impl MpvCore {
             events: Some(events),
             clock,
             afterwards: Vec::new(),
+            borrowed: Arc::default(),
         })
     }
 
@@ -190,6 +211,15 @@ impl MpvCore {
         &self.clock
     }
 
+    /// Prête le cœur à un autre fil : il ne se détruit pas pendant ce temps.
+    pub(crate) fn aside(&self) -> Aside {
+        Aside {
+            raw: self.raw,
+            closing: self.closing.clone(),
+            borrowed: self.borrowed.clone(),
+        }
+    }
+
     /// Le `mpv_handle*` (API de rendu : X11, et OpenGL sur Mac Intel).
     pub(crate) fn handle(&self) -> *mut ffi::mpv_handle {
         self.raw.0
@@ -218,8 +248,12 @@ impl Drop for MpvCore {
         }
         let (raw, api) = (self.raw, self.api);
         let afterwards = std::mem::take(&mut self.afterwards);
+        let borrowed = self.borrowed.clone();
         let _ = std::thread::Builder::new().name("mpv-destroy".into()).spawn(move || {
+            // Une image demandée d'un autre fil finit d'abord.
+            let held = borrowed.lock();
             raw.destroy(api);
+            drop(held);
             drop(afterwards);
             // Sa réserve rendue au tas, le tas la rend au système (`heaps.rs`).
             super::heaps::give_back();

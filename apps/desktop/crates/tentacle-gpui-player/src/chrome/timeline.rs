@@ -5,7 +5,8 @@
 //! « Ruban de couleurs » coupé (Réglages), ou une bande-annonce (elle n'est pas le film) : la barre
 //! ORDINAIRE, fine, blanche. La zone, elle, est la même : un clic vise au même endroit.
 
-use gpui::{Div, IntoElement, ParentElement, Pixels, Styled, div, prelude::FluentBuilder, px, relative};
+use gpui::{Div, IntoElement, ParentElement, Pixels, Styled, canvas, div, prelude::FluentBuilder, px, relative};
+use tentacle_gpui_kit::arrival;
 use tentacle_gpui_kit::ribbon::{self, Ribbon, RibbonLook, RibbonSource};
 use tentacle_gpui_kit::theme::{self, ShadowLayer, hex_alpha};
 
@@ -148,7 +149,12 @@ pub fn waiting(ribbon: Option<RibbonSource>, glow: impl IntoElement) -> Div {
     });
     let zone = div().relative().w_full().h(TIMELINE_HEIGHT);
     let ground = match source {
-        Some(source) => div().child(Ribbon::new(source).look(RibbonLook::PlayerBox).progress(0.0)),
+        // Celui de la fiche vient se poser ici : il dit sa place, et ne se montre qu'une fois l'autre arrivé.
+        Some(source) => div()
+            .child(told(source.clone()))
+            .when(!arrival::strip_flies(), |ground| {
+                ground.child(Ribbon::new(source).look(RibbonLook::PlayerBox).progress(0.0))
+            }),
         None => div().rounded(theme::RADIUS_PILL).bg(hex_alpha(0xFFFFFF, 0.2)),
     };
     let band = |layer: Div| {
@@ -160,7 +166,26 @@ pub fn waiting(ribbon: Option<RibbonSource>, glow: impl IntoElement) -> Div {
             .h(height)
     };
     zone.child(band(ground))
-        .child(band(div().overflow_hidden().child(glow)))
+        // La lueur attend elle aussi.
+        .when(!arrival::strip_flies(), |zone| {
+            zone.child(band(div().overflow_hidden().child(glow)))
+        })
+}
+
+/// Dit à la coquille où est le ruban du lecteur.
+fn told(source: RibbonSource) -> impl IntoElement {
+    canvas(
+        move |bounds, _, _| {
+            arrival::show_strip(arrival::Strip {
+                source,
+                bounds,
+                progress: 0.0,
+            })
+        },
+        |_, (), _, _| {},
+    )
+    .absolute()
+    .size_full()
 }
 
 #[cfg(test)]

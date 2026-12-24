@@ -6,16 +6,14 @@
 //! image dès la première image, comme CEF que le cache de requêtes du web (`useItem`) sert
 //! aussitôt. La réponse du moteur prend la place dès qu'elle est là.
 
-use gpui::{
-    App, Context, Div, Entity, InteractiveElement, IntoElement, ParentElement, SharedString,
-    StatefulInteractiveElement, Styled, Window, div,
-};
+use gpui::{App, Context, Div, Entity, ParentElement, SharedString, StatefulInteractiveElement, Styled, Window, div};
 use tentacle_client::{CardModel, FicheCard};
 use tentacle_gpui_kit::arrival;
 
 use super::PlayerStage;
 use crate::chrome::View;
 use crate::chrome::loading::{Loading, loading};
+use crate::chrome::poster::{Backdrop, Here};
 use crate::chrome::tokens::{HEAD_INLINE, head_top};
 use crate::chrome::top::back;
 use crate::session::WatchSession;
@@ -26,6 +24,8 @@ pub(crate) struct Arrived {
     pub title: Option<SharedString>,
     pub subtitle: Option<SharedString>,
     pub image: Option<String>,
+    /// L'image d'où le film s'ouvre, déjà décodée.
+    pub here: Here,
 }
 
 impl Arrived {
@@ -34,6 +34,13 @@ impl Arrived {
     /// Une carte de bibliothèque (`CardModel` : accueil, rangées, fiche) ou une carte de la fiche
     /// (`FicheCard` : extras, épisode à reprendre d'une série, titre gardé hors ligne).
     pub(crate) fn of(cx: &App, item_id: &str) -> Self {
+        Self {
+            here: Here(arrival::take_left_picture()),
+            ..Self::told(cx, item_id)
+        }
+    }
+
+    fn told(cx: &App, item_id: &str) -> Self {
         if let Some(card) = arrival::received::<CardModel>(cx, item_id) {
             return Self::of_card(&card);
         }
@@ -47,6 +54,7 @@ impl Arrived {
             title: Some(title.into()),
             subtitle: subtitle.map(SharedString::from),
             image: card.image_url.clone(),
+            here: Here::default(),
         }
     }
 
@@ -64,6 +72,7 @@ impl Arrived {
             title: Some(title.into()),
             subtitle: subtitle.map(SharedString::from),
             image: card.banner_url.clone(),
+            here: Here::default(),
         }
     }
 }
@@ -85,7 +94,7 @@ impl PlayerStage {
         session: &Entity<WatchSession>,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) -> impl IntoElement {
+    ) -> Div {
         let title = {
             let session = session.read(cx);
             let watch = session.watch.as_ref().and_then(|watch| watch.as_ref().ok());
@@ -96,11 +105,13 @@ impl PlayerStage {
         div()
             .absolute()
             .inset_0()
-            .occlude()
             .child(loading(
                 Loading {
                     size: view.size,
-                    poster: self.film.backdrop.clone(),
+                    poster: Backdrop {
+                        carried: self.carried(cx),
+                        ..self.film.backdrop.clone()
+                    },
                     title: title.or_else(|| known.title.clone()),
                     subtitle: self.film.heading.subtitle.clone().or_else(|| known.subtitle.clone()),
                     ribbon: self.film.ribbon.clone(),
