@@ -18,6 +18,7 @@ mod gallery;
 pub(crate) mod geometry;
 mod gestures;
 mod keep;
+mod known;
 mod overview;
 mod panels;
 mod rating;
@@ -78,10 +79,15 @@ pub struct MediaPage {
     /// Le film en couleurs.
     pub(crate) reel: Option<Entity<reel::ReelView>>,
     arrival: Arrival,
-    /// La porte d'arrivée (`usePageArrivalGate`) : la page quittée tient tant que la fiche n'est pas prête.
+    /// La porte d'arrivée (`usePageArrivalGate`) : la fiche dit elle-même quand elle est prête.
     pub(crate) gate: page::ArrivalClaim,
     /// Le visuel de la carte cliquée, en vol vers la scène.
     flight: Option<flight::Flight>,
+    /// Le titre montré avant que la fiche ne réponde.
+    pub(crate) known: known::KnownTitle,
+    pub(crate) image: known::LateImage,
+    /// La scène s'est dessinée une fois : les sections montent à l'image d'après.
+    staged: bool,
     pub(crate) rows: rows::RowsState,
     pub(crate) actions: gestures::ActionsState,
     pub(crate) together: together::TogetherState,
@@ -134,6 +140,9 @@ impl MediaPage {
             gate: page::claim_arrival(cx),
             handed: tentacle_gpui_kit::arrival::received(cx, &item_id),
             flight,
+            known: Default::default(),
+            image: Default::default(),
+            staged: false,
             rows: rows::RowsState::default(),
             actions: gestures::ActionsState::default(),
             together: Default::default(),
@@ -247,7 +256,7 @@ impl Render for MediaPage {
             flight.warm(window, cx);
         }
         let body = match self.view.state() {
-            Loadable::Loading => stage::placeholder(&geometry).into_any_element(),
+            Loadable::Loading => self.waiting(&geometry, window, cx),
             Loadable::Failed(refused) => {
                 let refused = refused.clone();
                 // L'échec se montre tout de suite.

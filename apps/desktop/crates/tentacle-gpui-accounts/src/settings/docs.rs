@@ -69,9 +69,17 @@ fn key(name: &'static str) -> QueryKey {
     QueryKey::new("settings.document", &name)
 }
 
+const FRESH: std::time::Duration = std::time::Duration::from_secs(30);
+
 /// Les documents de la première rubrique (« Lecture »), demandés d'avance ; lus il y a peu, rien ne part.
 pub(super) fn prepare(cx: &mut App) {
-    const FRESH: std::time::Duration = std::time::Duration::from_secs(30);
+    prepare_rows(cx);
+    engine::prefetch(cx, key("libraries"), FRESH, super::track_names::read_libraries);
+    engine::prefetch(cx, key("showcase"), FRESH, super::showcase::read_showcase);
+}
+
+/// Les deux sans lesquels « Lecture » n'a pas de lignes à montrer.
+pub(super) fn prepare_rows(cx: &mut App) {
     engine::prefetch(cx, key("playback"), FRESH, super::playback_rows::read_playback);
     engine::prefetch(
         cx,
@@ -79,8 +87,6 @@ pub(super) fn prepare(cx: &mut App) {
         FRESH,
         super::still_watching::read_still_watching,
     );
-    engine::prefetch(cx, key("libraries"), FRESH, super::track_names::read_libraries);
-    engine::prefetch(cx, key("showcase"), FRESH, super::showcase::read_showcase);
 }
 
 /// Un document, montré tel qu'on l'a laissé puis relu ; à côté si `section` ne le montre pas.
@@ -103,6 +109,22 @@ where
 }
 
 impl Docs {
+    /// La rubrique attend encore un document qui décide de ses LIGNES. Dessinée sans lui, elle les verrait venir
+    /// une à une, chacune poussant les suivantes. (Les affiches et les bibliothèques n'y changent rien.)
+    pub fn waiting(&self, section: &str) -> bool {
+        let pending = [
+            ("family", self.family.is_loading()),
+            ("playback", self.playback.is_loading()),
+            ("stillWatching", self.still_watching.is_loading()),
+            ("reco", self.reco.is_loading()),
+            ("devices", self.devices.is_loading()),
+            ("linked", self.linked.is_loading()),
+            ("layout", self.layout.is_loading()),
+            ("homeRows", self.home_rows.is_loading()),
+        ];
+        (pending.iter()).any(|(name, loading)| *loading && shown_in(name).contains(&section))
+    }
+
     pub fn load(section: Option<&str>, cx: &mut Context<SettingsPage>) -> Self {
         let direct_family = tentacle_gpui_kit::session::view(cx)
             .filter(|view| view.mode == tentacle_client::SessionMode::Direct)

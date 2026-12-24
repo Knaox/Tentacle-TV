@@ -1,6 +1,6 @@
 //! LE BLOC TITRE : le titre géant du film (D0), qui rapetisse avant de se couper ; au-dessus, la sorte
 //! du titre quand ce n'est ni un film ni une série ; dessous, le titre original et la série d'un épisode.
-use gpui::{AnyElement, Corners, Window, div, prelude::*, px};
+use gpui::{AnyElement, Corners, Div, Window, div, prelude::*, px};
 use tentacle_client::FicheView;
 use tentacle_gpui_kit::components::{TitleSize, tip, title as big_title};
 use tentacle_gpui_kit::theme::{self, WEIGHT_650, WEIGHT_SEMIBOLD};
@@ -51,8 +51,13 @@ pub fn title(view: &FicheView, (logo, room): (&Art, f32), window: &Window, lines
             .child(drawn);
         return lines.rise("detail-logo", logo);
     }
-    let letters = view.name.chars().count();
-    let name = big_title(view.name.clone(), TitleSize::D0)
+    lines.title(written(&view.name, room, window))
+}
+
+/// Le titre écrit, dans la place `room`.
+pub fn written(name: &str, room: f32, window: &Window) -> Div {
+    let letters = name.chars().count();
+    let name = big_title(name.to_owned(), TitleSize::D0)
         .max_width(px(room))
         .lines(if letters > 34 { 3 } else { 2 });
     // Au-delà de seize lettres, un titre part plus petit (`clamp(54px, 8vw, 132px)`).
@@ -61,8 +66,7 @@ pub fn title(view: &FicheView, (logo, room): (&Art, f32), window: &Window, lines
     } else {
         name
     };
-    let name = div().text_color(theme::palette().text_primary).child(name);
-    lines.rise("detail-name", name)
+    div().text_color(theme::palette().text_primary).child(name)
 }
 
 pub fn original_title(view: &FicheView, lines: &mut Lines) -> Option<AnyElement> {

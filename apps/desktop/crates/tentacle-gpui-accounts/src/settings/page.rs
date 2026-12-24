@@ -63,12 +63,36 @@ fn here_key(facts: &tentacle_client::DeviceSettingsFacts) -> QueryKey {
 
 /// Les réglages qu'on vise (le menu du compte) : leur catalogue, et ce que montre leur première rubrique.
 pub(super) fn prepare(cx: &mut gpui::App) {
+    prepare_here(cx);
+    super::docs::prepare(cx);
+}
+
+/// Le catalogue seul : sans lui, la page n'a ni sommaire ni titre à montrer.
+fn prepare_here(cx: &mut gpui::App) {
     let facts = facts(
         crate::profiles::offer::current(cx).as_ref(),
         tentacle_gpui_kit::glass::setting::setting_on(cx),
     );
     engine::prefetch(cx, here_key(&facts), FRESH, move |client| here(client, facts));
-    super::docs::prepare(cx);
+}
+
+/// À chaque compte ouvert, le catalogue et les lignes de « Lecture » se lisent une fois quand l'app se tait (quatre
+/// petites demandes) : la page s'ouvre alors toute dessinée, même la première fois, même loin du serveur.
+pub(super) fn keep_ready(cx: &mut gpui::App) {
+    let reading = std::cell::RefCell::new(None);
+    session::observe_app(cx, move |cx| {
+        let known = session::features(cx).is_some_and(|features| features.settled);
+        if session::view(cx).is_none() || !known {
+            return;
+        }
+        *reading.borrow_mut() = Some(cx.spawn(async move |cx| {
+            tentacle_gpui_kit::activity::calm(cx).await;
+            cx.update(|cx| {
+                prepare_here(cx);
+                super::docs::prepare_rows(cx);
+            });
+        }));
+    });
 }
 
 impl SettingsPage {

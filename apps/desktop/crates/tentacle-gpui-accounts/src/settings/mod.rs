@@ -79,6 +79,7 @@ pub(crate) use showcase::read_showcase;
 pub(crate) use view::body_width;
 
 pub fn register(cx: &mut gpui::App) {
+    page::keep_ready(cx);
     route::on_prepare(cx, "/settings", |_, _, cx| page::prepare(cx));
     route::register(cx, "/settings", |_, _, window, cx| {
         cx.new(|cx| SettingsPage::new(None, window, cx)).into()
