@@ -27,7 +27,7 @@ pub(super) fn veil() -> Div {
                 .absolute()
                 .inset_0()
                 .opacity(1.0 - GHOST)
-                .child(frost::plate(px(0.0), Grade::Light)),
+                .child(frost::plate(frost::Plate::new(px(0.0), Grade::Light))),
         )
         .child(div().absolute().inset_0().bg(night()))
 }
