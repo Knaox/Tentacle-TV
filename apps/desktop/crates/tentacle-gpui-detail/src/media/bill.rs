@@ -93,23 +93,25 @@ fn poster_words(credits: &[Credit], linked: bool, window: &Window) -> Div {
         );
         for (rank, (name, path)) in credit.names.iter().enumerate() {
             let (id, path) = (SharedString::from(format!("detail.bill.{index}.{rank}")), path.clone());
-            words.push(
-                div()
-                    .id(id.clone())
-                    .relative()
-                    .children(bench::probe(id))
-                    .max_w_full()
-                    .truncate()
-                    .mx(px(size * 0.23))
-                    .child(theme::title_text(name.clone()))
-                    // Hors ligne, la page d'une personne n'existe pas : du texte.
-                    .when(linked, |name| {
-                        name.cursor_pointer()
-                            .hover(move |style| style.text_color(p.accent))
-                            .on_click(move |_, _, cx| route::navigate(path.as_str(), cx))
-                    })
-                    .into_any_element(),
-            );
+            let said = SharedString::from(name.clone());
+            let word = div()
+                .id(id.clone())
+                .relative()
+                .children(bench::probe(id))
+                .max_w_full()
+                .truncate()
+                .mx(px(size * 0.23))
+                .child(theme::title_text(name.clone()));
+            // Hors ligne, la page d'une personne n'existe pas : du texte.
+            let word = if linked {
+                route::aimed(word, path.clone())
+                    .cursor_pointer()
+                    .hover(move |style| style.text_color(p.accent))
+                    .on_click(move |_, _, cx| cast::open_person(&path, &said, cx))
+            } else {
+                word
+            };
+            words.push(word.into_any_element());
         }
     }
     div()

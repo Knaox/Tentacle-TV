@@ -1,7 +1,7 @@
 //! L'ARRIVÉE de la fiche (`detailArrival.ts`, `detailTransition.ts`, `theme/motion.ts`) :
 //!
-//! 1. rien ne se montre avant que le décor, l'affiche et le logo soient décodés — 800 ms au plus
-//!    après l'arrivée du titre (`ARRIVAL_HOLD_MS`) ; une fiche montrée ne se recache jamais ;
+//! 1. elle se dit prête une fois son image décodée — 800 ms au plus après l'arrivée du titre
+//!    (`ARRIVAL_HOLD_MS`) ; elle n'attend pas ce moment pour se montrer (`known.rs`) ;
 //! 2. puis le texte de la scène entre en CASCADE (`textCascadeArrival` : 20 ms, puis 30 ms par
 //!    ligne ; chaque ligne `fadeUp` : 10 points de montée, 220 ms, `easeOut`) — sauf quand la
 //!    fiche ne s'OUVRE pas (`skipsEntrance`) : on revient du lecteur, ou l'app s'est ouverte dessus.

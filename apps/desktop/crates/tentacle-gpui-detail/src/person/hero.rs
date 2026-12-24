@@ -67,6 +67,26 @@ fn like_button(page: &PersonPage, name: &str, cx: &mut Context<PersonPage>) -> O
     )
 }
 
+/// À l'étroit, la colonne de droite passe sous le nom.
+fn beside(geometry: &Geometry) -> bool {
+    geometry.content() >= 780.0
+}
+
+/// Son nom, géant. Un nom de deux mots tient en une ligne ; plus long, il en prend deux plutôt que de fondre.
+pub fn name(name: &str, geometry: &Geometry, window: &Window) -> Div {
+    let room = if beside(geometry) {
+        geometry.content() - ASIDE - GAP
+    } else {
+        geometry.content()
+    };
+    div().text_color(theme::palette().text_primary).child(
+        title(name.to_owned(), TitleSize::D0)
+            .points(px((f32::from(window.viewport_size().width) * 0.154).clamp(80.0, 280.0)))
+            .max_width(px(room))
+            .lines(if name.chars().count() > 22 { 2 } else { 1 }),
+    )
+}
+
 pub fn hero(
     page: &PersonPage,
     person: &PersonView,
@@ -76,13 +96,7 @@ pub fn hero(
     cx: &mut Context<PersonPage>,
 ) -> Div {
     let p = theme::palette();
-    // À l'étroit, la colonne de droite passe sous le nom.
-    let beside = geometry.content() >= 780.0;
-    let room = if beside {
-        geometry.content() - ASIDE - GAP
-    } else {
-        geometry.content()
-    };
+    let beside = beside(geometry);
     let roles: Vec<String> = (person.facets.roles.iter())
         .filter(|entry| entry.role != "Other")
         .take(3)
@@ -118,14 +132,6 @@ pub fn hero(
     div()
         .w_full()
         .when(beside, |hero| hero.flex().items_end().justify_between().gap(px(GAP)))
-        .child(
-            div().text_color(p.text_primary).child(
-                // Un nom de deux mots tient en une ligne ; plus long, il en prend deux plutôt que de fondre.
-                title(person.name.clone(), TitleSize::D0)
-                    .points(px((f32::from(window.viewport_size().width) * 0.154).clamp(80.0, 280.0)))
-                    .max_width(px(room))
-                    .lines(if person.name.chars().count() > 22 { 2 } else { 1 }),
-            ),
-        )
+        .child(name(&person.name, geometry, window))
         .child(aside)
 }

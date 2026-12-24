@@ -38,6 +38,9 @@ const RETRIES: [Duration; 3] = [
     Duration::from_secs(120),
 ];
 
+mod at_launch;
+pub use at_launch::before_window;
+
 pub struct Prepare {
     /// La séance pour laquelle tout ceci vaut.
     session: Option<SessionView>,
@@ -100,7 +103,7 @@ impl Prepare {
             return;
         }
         let client = engine::client(cx);
-        let owner = format!("{}|{}", view.server_url, view.user_id);
+        let owner = owner_of(&view);
         self.task = Some(cx.spawn(async move |this, cx| run(this, client, owner, cx).await));
     }
 
@@ -138,12 +141,42 @@ fn config_known(status: &Value, cx: &App) -> bool {
     })
 }
 
-/// Demande au moteur ce que devient la bascule (`modeStay`), l'applique, et tient le miroir.
-async fn judge(this: &WeakEntity<Prepare>, client: &Client, owner: &str, facts: Facts, cx: &mut AsyncApp) {
-    let offline = cx.update(|cx| connectivity::offline(cx));
+/// L'identité de la séance (`<serveur>|<compte>`), celle du miroir.
+fn owner_of(view: &SessionView) -> String {
+    format!("{}|{}", view.server_url, view.user_id)
+}
+
+/// Le serveur n'a pas encore répondu : ce que dit le miroir de l'appareil.
+async fn waiting(client: &Client, owner: &str) -> Facts {
+    let unknown = json!({ "available": false, "settled": false });
+    let launch = door::ask(
+        client,
+        json!({ "type": "modeLaunch", "owner": owner, "fresh": unknown }),
+    )
+    .await;
+    let mirror_available =
+        launch.is_ok_and(|told| told["mirror"]["owner"] == owner && told["mirror"]["available"] == true);
+    Facts {
+        fresh: unknown,
+        failed: false,
+        config_known: false,
+        mirror_available,
+    }
+}
+
+/// Ce que le moteur dit de la bascule d'après ces faits (`modeStay`).
+async fn switch_shown_for(client: &Client, facts: &Facts, offline: bool) -> Option<Value> {
     let ask = json!({ "type": "modeStay", "fresh": facts.fresh, "failed": facts.failed,
         "configKnown": facts.config_known, "offline": offline, "mirrorAvailable": facts.mirror_available });
-    let Ok(told) = door::ask(client, ask).await else { return };
+    door::ask(client, ask).await.ok()
+}
+
+/// Demande au moteur ce que devient la bascule, l'applique, et tient le miroir.
+async fn judge(this: &WeakEntity<Prepare>, client: &Client, owner: &str, facts: Facts, cx: &mut AsyncApp) {
+    let offline = cx.update(|cx| connectivity::offline(cx));
+    let Some(told) = switch_shown_for(client, &facts, offline).await else {
+        return;
+    };
     let shown = told["switchShown"] == true;
     let note = told["mirrorNote"].as_bool();
     let owner = owner.to_owned();
@@ -175,20 +208,8 @@ async fn calm(cx: &mut AsyncApp) {
 
 async fn run(this: WeakEntity<Prepare>, client: Client, owner: String, cx: &mut AsyncApp) {
     // 1. Le miroir : pour qui avait de la musique au dernier passage, la bascule paraît dès le lancement.
-    let unknown = json!({ "available": false, "settled": false });
-    let launch = door::ask(
-        &client,
-        json!({ "type": "modeLaunch", "owner": owner, "fresh": unknown }),
-    )
-    .await;
-    let mirror_available =
-        launch.is_ok_and(|told| told["mirror"]["owner"] == owner.as_str() && told["mirror"]["available"] == true);
-    let waiting = Facts {
-        fresh: unknown,
-        failed: false,
-        config_known: false,
-        mirror_available,
-    };
+    let waiting = waiting(&client, &owner).await;
+    let mirror_available = waiting.mirror_available;
     judge(&this, &client, &owner, waiting, cx).await;
     // 2. La question, tout de suite (une ou deux lectures légères) — redemandée sur une panne, jamais prise pour
     //    une absence. Ce qui pèse (l'accueil d'Octave) attend le REPOS : l'accueil de Tentacle passe avant.

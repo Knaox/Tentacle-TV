@@ -60,7 +60,7 @@ fn row(shell_id: &'static str, section: &ShellSection, active: bool, tight: bool
     let p = theme::palette();
     let id = section.id.clone();
     let name: SharedString = format!("{shell_id}-{}", section.id).into();
-    div()
+    let line = div()
         .id(ElementId::Name(name.clone()))
         .tab_index(0)
         .focus_visible(|style| style.shadow(crate::focus::ring_shadow()))
@@ -96,8 +96,8 @@ fn row(shell_id: &'static str, section: &ShellSection, active: bool, tight: bool
             };
             icon(glyph, px(19.0), ink)
         }))
-        .child(div().min_w_0().truncate().child(section.label.clone()))
-        .on_click(move |_, window, cx| on_select(&id, window, cx))
+        .child(div().min_w_0().truncate().child(section.label.clone()));
+    crate::route::on_press(line, move |window, cx| on_select(&id, window, cx))
 }
 
 impl SettingsShell {

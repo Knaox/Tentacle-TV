@@ -6,7 +6,7 @@ use std::time::Duration;
 use gpui::{App, Context, Task};
 use tentacle_client::{Client, Refused};
 
-use super::cache::{self, QueryKey};
+use super::cache::{self, QueryKey, Standing};
 use super::flight;
 
 /// L'état d'une donnée : les TROIS états que tout écran rend (plus « vide », lu dans la valeur).
@@ -24,18 +24,18 @@ pub struct Resource<T> {
     state: Loadable<T>,
     _task: Option<Task<()>>,
     /// Où chaque valeur que cette donnée prend se range (`remembered`).
-    remember: Option<Remember<T>>,
+    pub(super) remember: Option<Remember<T>>,
 }
 
 /// Écrit une réponse au miroir du lancement.
-type ToMirror<T> = Rc<dyn Fn(&mut App, &T)>;
+pub(super) type ToMirror<T> = Rc<dyn Fn(&mut App, &T)>;
 
 /// Où se range chaque valeur d'une donnée (posé par qui sait la cloner).
-struct Remember<T> {
+pub(super) struct Remember<T> {
     key: QueryKey,
     keep: Rc<dyn Fn(&T)>,
     /// Une réponse du moteur se garde aussi au miroir du lancement (`mirrored`).
-    mirror: Option<ToMirror<T>>,
+    pub(super) mirror: Option<ToMirror<T>>,
 }
 
 impl<T: 'static> Resource<T> {
@@ -162,7 +162,7 @@ impl<T: Clone + 'static> Resource<T> {
     }
 
     /// Ce qui se sait déjà se montre ; la demande (celle déjà en vol, s'il y en a une) le remplace.
-    fn shown_then_asked<V: 'static, Fut>(
+    pub(super) fn shown_then_asked<V: 'static, Fut>(
         cx: &mut Context<V>,
         key: QueryKey,
         known: Option<T>,
@@ -213,56 +213,14 @@ impl<T: Clone + 'static> Resource<T> {
 /// `remembered` : une valeur plus jeune que ceci ne se redemande pas.
 const JUST_NOW: Duration = Duration::from_secs(3);
 
-impl<T: Clone + 'static> Resource<T> {
-    /// Comme `cached`, avec le MIROIR DU LANCEMENT (L-7) : à la première visite de l'app, quand le cache
-    /// est encore vide, le dernier contenu connu de cette demande (gardé par le moteur au lancement
-    /// d'avant) s'affiche D'UN TRAIT — aucun squelette — et la réponse fraîche le remplace ; chaque
-    /// réponse fraîche est gardée pour le prochain lancement. Le rafraîchissement ne retient pas
-    /// l'arrivée de la page (ce n'est pas un premier chargement).
-    ///
-    /// Une relecture (`reload`) s'y garde comme la première : au lancement, la séance vide le cache et
-    /// l'accueil se relit ainsi — il ne retenait rien, et le premier retour le redemandait en entier.
-    pub fn mirrored<V: 'static, Fut>(
-        cx: &mut Context<V>,
-        key: QueryKey,
-        mirror: super::mirror::Mirror<T>,
-        fresh: Duration,
-        field: fn(&mut V) -> &mut Resource<T>,
-        ask: impl FnOnce(Client) -> Fut + 'static,
-    ) -> Self
-    where
-        Fut: Future<Output = Result<T, Refused>> + 'static,
-    {
-        let (slot, encode, kept) = (mirror.slot.clone(), mirror.encode, key.clone());
-        let remembering = move |mut found: Self| {
-            found = found.remembering(kept);
-            if let Some(remember) = &mut found.remember {
-                remember.mirror = Some(Rc::new(move |cx, value| super::mirror::write(cx, &slot, encode, value)));
-            }
-            found
-        };
-        let known = cache::read::<T>(&key);
-        if let Some((value, age)) = &known
-            && *age <= fresh
-        {
-            return remembering(Self::ready(value.clone()));
-        }
-        let shown = match known {
-            Some((value, _)) => Some(value),
-            None => super::mirror::read(cx, &mirror),
-        };
-        remembering(Self::shown_then_asked(cx, key, shown, field, ask))
-    }
-}
-
 /// Une demande hors de tout vol partagé : sa réponse ne vaut que pour le compte qui l'a demandée.
 async fn dated<T>(asked: impl Future<Output = Result<T, Refused>>) -> flight::Answer<T> {
-    let epoch = cache::epoch();
+    let departed = cache::asking();
     let answer = asked.await;
-    (answer, cache::epoch() == epoch)
+    (answer, departed.standing())
 }
 
-fn spawn<V: 'static, T: 'static>(
+pub(super) fn spawn<V: 'static, T: 'static>(
     cx: &mut Context<V>,
     field: fn(&mut V) -> &mut Resource<T>,
     answer: impl Future<Output = flight::Answer<T>> + 'static,
@@ -276,19 +234,22 @@ fn spawn<V: 'static, T: 'static>(
         (None, Some(crate::activity::track()))
     };
     cx.spawn(async move |view, cx| {
-        let (answer, current) = answer.await;
+        let (answer, standing) = answer.await;
         drop(busy);
+        if standing == Standing::Foreign {
+            return;
+        }
         let _ = view.update(cx, |view, cx| {
             let slot = field(view);
             match answer {
-                Ok(value) if current => {
+                Ok(value) if standing == Standing::Good => {
                     let mirror = slot.remember.as_ref().and_then(|remember| remember.mirror.clone());
                     if let Some(mirror) = mirror {
                         mirror(cx, &value);
                     }
                     slot.take(value);
                 }
-                // Rendue fausse pendant qu'elle volait (un geste, un autre compte) : montrée, jamais gardée.
+                // Rendue fausse par un geste pendant qu'elle volait : montrée, jamais gardée.
                 Ok(value) => slot.state = Loadable::Ready(value),
                 // Un rafraîchissement refusé garde la valeur affichée.
                 Err(refused) if !matches!(slot.state, Loadable::Ready(_)) => slot.state = Loadable::Failed(refused),

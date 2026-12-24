@@ -23,6 +23,8 @@ const HELD: f32 = 0.22;
 const CARD_RADIUS: f32 = 12.0;
 /// La garde de la porte (`HOLD_GUARD_MS` du web) : au-delà, la fiche se montre quand même.
 const HOLD_GUARD: Duration = Duration::from_millis(1300);
+/// La page de la carte est partie depuis le clic : une fiche qui répond plus tard n'a plus d'où faire voler.
+const LATE: Duration = Duration::from_millis(200);
 
 pub struct Flight {
     origin: DetailOrigin,
@@ -80,6 +82,7 @@ impl Flight {
         window: &mut Window,
         cx: &mut App,
     ) -> Option<AnyElement> {
+        self.over |= self.took_off.is_none() && self.origin.at.elapsed() > LATE;
         if self.over {
             return None;
         }

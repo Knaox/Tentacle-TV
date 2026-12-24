@@ -1,18 +1,17 @@
 //! L'ARRIVÉE d'Octave, prise en main (F-8, vague 4F) — `page::claim_arrival`. Sans elle, la coquille de l'app
-//! juge seule : la page quittée tient l'écran jusqu'aux données d'Octave PUIS jusqu'à ses pochettes (300 ms de
-//! plus au plus) — mesuré de 250 à 1 300 ms au premier clic. CEF, lui, montre la coquille d'Octave tout de suite
-//! (54 à 181 ms) : ses pochettes arrivent dedans, en fondu.
+//! juge seule : Octave ne serait complète qu'avec ses données PUIS ses pochettes. Elle se voit dès l'image du clic
+//! (`shell/src/settle.rs`), et ses pochettes arrivent dedans, en fondu.
 //!
-//! La règle : Octave se montre dès que ses PREMIÈRES demandes ont répondu — tout de suite si la préparation au
-//! repos (`prepare.rs`) ou une visite d'avant les a déjà — et, sinon, après `WAIT` au plus : sa coquille (rail,
-//! dock) et l'attente de la page valent mieux qu'un clic sans effet. Jamais d'attente des pochettes.
+//! La règle : Octave se dit complète dès que ses PREMIÈRES demandes ont répondu — tout de suite si la préparation au
+//! repos (`prepare.rs`) ou une visite d'avant les a déjà — et, sinon, après `WAIT` au plus. Jamais d'attente des
+//! pochettes, ni de barre d'attente au-dessus d'une coquille déjà utilisable.
 
 use std::time::{Duration, Instant};
 
 use gpui::{App, Context};
 use tentacle_gpui_kit::{activity, page};
 
-/// Le plus long qu'Octave retient la page quittée (le cache gardé de CEF est borné à 200 ms).
+/// Le plus long qu'Octave se dise en route.
 const WAIT: Duration = Duration::from_millis(200);
 const STEP: Duration = Duration::from_millis(8);
 

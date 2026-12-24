@@ -25,6 +25,13 @@ pub fn person_path(credit: &CastCredit) -> String {
     }
 }
 
+/// Ouvre la page d'une personne : son nom s'y lit avant qu'elle ne réponde (`person/mod.rs`).
+pub fn open_person(path: &str, name: &SharedString, cx: &mut gpui::App) {
+    let page = route::Route::parse(path).path;
+    tentacle_gpui_kit::arrival::hand_over(cx, &page, name.clone());
+    route::navigate(path, cx);
+}
+
 /// Ses métiers sur ce titre (« Réalisation · Scénario »), sinon son personnage.
 fn subtitle(credit: &CastCredit) -> Option<String> {
     if credit.crew_roles.is_empty() {
@@ -46,6 +53,7 @@ fn card(credit: &CastCredit, crew: bool) -> Stateful<Div> {
     let id = SharedString::from(format!("detail.{key}.{}", credit.id));
     let group = SharedString::from(format!("{key}-{}", credit.id));
     let address = person_path(credit);
+    let name = SharedString::from(credit.name.clone());
     let portrait = div()
         .relative()
         .size(px(PORTRAIT))
@@ -127,7 +135,7 @@ fn card(credit: &CastCredit, crew: bool) -> Stateful<Div> {
         // Hors ligne, la page d'une personne n'existe pas (le serveur seul la sait) : la carte reste inerte.
         .on_click(move |_, _, cx| {
             if !super::state::offline(cx) {
-                route::navigate(address.as_str(), cx)
+                open_person(&address, &name, cx)
             }
         });
     route::aimed(card, aim)
