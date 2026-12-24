@@ -246,4 +246,57 @@ mod tests {
         }
         assert_eq!(seen(&mut on_plain), seen(&mut on_carried), "la fenêtre a changé");
     }
+
+    /// Une rangée et ses marges, au-dessus d'un bloc.
+    struct Margined;
+
+    impl Render for Margined {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            div().mt(px(11.0)).mb(px(24.0)).h(px(50.0)).bg(rgb(0x0012_3456))
+        }
+    }
+
+    struct Above {
+        row: Entity<Margined>,
+        carried: bool,
+    }
+
+    impl Render for Above {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            let row = self.row.clone();
+            let row = match self.carried {
+                true => carry_whole(row.into()).into_any_element(),
+                false => row.into_any_element(),
+            };
+            div()
+                .size_full()
+                .flex()
+                .flex_col()
+                .child(row)
+                .child(div().h(px(20.0)).bg(rgb(0x0065_4321)))
+        }
+    }
+
+    #[gpui::test]
+    fn a_view_carried_whole_keeps_its_margins(cx: &mut TestAppContext) {
+        cx.update(crate::images::install);
+        let shown = [false, true].map(|carried| {
+            let row = cx.new(|_| Margined);
+            let window = cx.add_window(|_, _| Above {
+                row: row.clone(),
+                carried,
+            });
+            let mut visual = VisualTestContext::from_window(window.into(), cx);
+            // Trois images : la première, celle qui la mesure, celle qui la rejoue.
+            [false, true, false].map(|again| {
+                if again {
+                    row.update(&mut visual, |_, cx| cx.notify());
+                }
+                visual.update(|window, _| window.refresh());
+                visual.run_until_parked();
+                seen(&mut visual)
+            })
+        });
+        assert_eq!(shown[0], shown[1]);
+    }
 }

@@ -9,8 +9,9 @@ use collections::FxHashSet;
 use super::{ViewElementCacheKey, ViewElementState};
 use crate::window::carry::{Room, Touched};
 use crate::{
-    AnyElement, App, AvailableSpace, Bounds, ContentMask, EntityId, GlobalElementId, LayoutId, LineLayoutIndex, PaintIndex,
-    Pixels, Point, PrepaintStateIndex, Style, TextStyle, Window, px, relative, size,
+    AnyElement, App, AvailableSpace, Bounds, ContentMask, EntityId, GlobalElementId, IntoElement, LayoutId,
+    LineLayoutIndex, PaintIndex, ParentElement, Pixels, Point, PrepaintStateIndex, Style, Styled, TextStyle, Window, div,
+    px, relative, size,
 };
 
 /// Ce qu'une vue en cache garde pour se rejouer ailleurs.
@@ -78,6 +79,11 @@ fn at_width(width: Pixels) -> crate::Size<AvailableSpace> {
     size(AvailableSpace::Definite(width), AvailableSpace::MaxContent)
 }
 
+/// Une racine perd ses marges à la mise en page ; dans cette boîte, elles comptent dans la hauteur de la vue.
+fn with_margins(element: AnyElement) -> AnyElement {
+    div().w_full().flex().flex_col().child(element).into_any_element()
+}
+
 /// La mise en page d'une vue à sa hauteur naturelle : la hauteur d'avant si rien n'a changé ; sinon, construite et
 /// mesurée à la largeur d'avant ; la première fois, comme une vue ordinaire.
 pub(super) fn request_layout_whole(
@@ -105,7 +111,7 @@ pub(super) fn request_layout_whole(
     if known.width <= px(0.0) {
         let (layout_id, element) = window.with_rendered_view(view, |window| {
             window.carry.building.push(view);
-            let mut element = render(window, cx);
+            let mut element = with_margins(render(window, cx));
             let layout_id = element.request_layout(window, cx);
             window.carry.building.pop();
             (layout_id, element)
@@ -119,7 +125,7 @@ pub(super) fn request_layout_whole(
     let ((element, height), accessed) = cx.detect_accessed_entities(|cx| {
         window.with_rendered_view(view, |window| {
             window.carry.building.push(view);
-            let mut element = render(window, cx);
+            let mut element = with_margins(render(window, cx));
             let height = element.layout_as_root(at_width(known.width), window, cx).height;
             window.carry.building.pop();
             (element, height)
@@ -242,7 +248,8 @@ pub(super) fn prepaint_carried(
         bounds.size.into()
     };
     record(view, key, window, cx, |window, cx| {
-        let mut element = render(window, cx);
+        let element = render(window, cx);
+        let mut element = if whole { with_margins(element) } else { element };
         let height = element.layout_as_root(available, window, cx).height;
         // Sa hauteur a changé sans que la mise en page ait pu le voir : elle suit à l'image d'après.
         if whole && height != bounds.size.height {
