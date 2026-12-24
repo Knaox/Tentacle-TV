@@ -231,4 +231,7 @@ pub enum PlayerNotice {
     /// L'image dans l'image s'est fermée d'elle-même (la croix de sa fenêtre,
     /// le système) — `true` : l'utilisateur veut revenir au lecteur.
     PipClosed { restore: bool },
+    /// L'incrustation qu'on rend au lecteur a grandi jusqu'à la place de la vidéo : la page du lecteur s'ouvre dessous,
+    /// avant qu'elle ne la rende (macOS).
+    PipGrown,
 }

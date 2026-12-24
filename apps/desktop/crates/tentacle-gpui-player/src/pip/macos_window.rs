@@ -147,6 +147,11 @@ impl PipWindow {
         Some((pip, target))
     }
 
+    /// La fenêtre est-elle à l'écran ? (Elle se montre au tour de boucle qui suit sa naissance.)
+    pub fn is_up(&self) -> bool {
+        self.panel.isVisible()
+    }
+
     /// Le cadre de la fenêtre en ce moment (repère des règles) ; une place demandée et pas encore
     /// jouée fait foi (l'animation part d'elle).
     pub fn current(&self) -> Box2 {
@@ -183,6 +188,11 @@ impl PipWindow {
     /// La vue qui reçoit la couche vidéo prêtée.
     pub fn host_view(&self) -> &NSView {
         self.host.view()
+    }
+
+    /// La vidéo va repartir au lecteur (`PipHost::yields`).
+    pub fn yields(&self) {
+        self.host.yields();
     }
 
     /// La zone du mode (repère des règles) et la part que le PiP peut en prendre : la zone de la

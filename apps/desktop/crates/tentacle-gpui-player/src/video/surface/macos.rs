@@ -112,7 +112,8 @@ impl MacSurface {
     }
 
     /// Pose la couche : à sa place dans la fenêtre principale, ou plein cadre de la vue prêteuse.
-    fn put(&mut self) {
+    /// `moves` : elle vient de changer de fenêtre.
+    fn put(&mut self, moves: bool) {
         let (rect, scale, fills) = match (&self.lent, self.place) {
             (Some(host), _) => {
                 let b = host.bounds();
@@ -142,7 +143,7 @@ impl MacSurface {
         let mut size = self.size;
         without_animation(|| {
             layer.setAutoresizingMask(mask);
-            size = layer.place(rect, scale);
+            size = layer.place(rect, scale, moves);
         });
         self.size = size;
     }
@@ -160,7 +161,9 @@ impl VideoSurface for MacSurface {
     fn place(&mut self, frame: RectPt) {
         self.place = Some(frame);
         if self.lent.is_none() {
-            self.put();
+            // Une fenêtre qu'on redimensionne : l'image la suit d'elle-même, bord à bord.
+            self.layer.keep_shape("resize");
+            self.put(false);
         }
     }
 
@@ -218,20 +221,25 @@ impl VideoSurface for MacSurface {
     fn lend(&mut self, host: *const std::ffi::c_void) -> Option<(u32, u32)> {
         // SAFETY : l'appelant passe la vue de contenu de la fenêtre PiP, vivante.
         let host: Retained<NSView> = unsafe { Retained::retain(host as *mut NSView) }?;
+        if self.lent.is_some() {
+            return None;
+        }
         let host_layer = host.layer()?;
         without_animation(|| {
             self.layer.removeFromSuperlayer();
             host_layer.insertSublayer_atIndex(&self.layer, 0);
             self.layer.setHidden(false);
+            // Le tampon du lecteur porte ses bandes noires : elles débordent, le temps que mpv en rende un sans elles.
+            self.layer.keep_shape("resizeAspectFill");
         });
         self.lent = Some(host);
-        self.put();
+        self.put(true);
         Some(self.size)
     }
 
     fn fit_lent(&mut self) -> Option<(u32, u32)> {
         self.lent.as_ref()?;
-        self.put();
+        self.put(false);
         Some(self.size)
     }
 
@@ -242,9 +250,12 @@ impl VideoSurface for MacSurface {
         without_animation(|| {
             self.layer.removeFromSuperlayer();
             self.home.root.insertSublayer_atIndex(&self.layer, 0);
+            // Et le tampon de l'incrustation n'en a pas : l'image garde sa forme et sa place entre deux bandes, au lieu de
+            // s'étirer à toute la fenêtre.
+            self.layer.keep_shape("resizeAspect");
         });
         if self.place.is_some() {
-            self.put();
+            self.put(true);
         }
     }
 }

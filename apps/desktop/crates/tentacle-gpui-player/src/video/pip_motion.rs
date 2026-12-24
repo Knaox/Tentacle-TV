@@ -16,10 +16,14 @@ use gpui::Context;
 use crate::pip::geometry::{GROW_MS, MAX_STEP_MS, ease_out_cubic, interpolate};
 use crate::pip::rules::Box2;
 
+use super::parting::{TURN, TURNS};
 use super::player::Player;
+use crate::contract::PlayerNotice;
 
 /// Une image à 60 Hz.
 const FRAME: Duration = Duration::from_millis(16);
+/// Les millisecondes, au plus, où l'on guette la fenêtre qui naît.
+const SOON: u32 = 24;
 
 /// Ce qui suit la fin d'un mouvement.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -43,7 +47,18 @@ impl Player {
                 return;
             };
             super::pip_trace::mark("motion", || format!("{ms} {from:?} -> {to:?}"));
+            if let Some(pip) = self.inner.pip.as_ref().filter(|_| after == AfterMotion::Restore) {
+                pip.yields();
+            }
             self.pip_motion = Some(cx.spawn(async move |this, cx| {
+                // La fenêtre naît : la vidéo y passe dès qu'elle est à l'écran, avant que la page ne couvre le lecteur.
+                for _ in 0..SOON {
+                    let lent = this.update(cx, |player, _| player.inner.lend_to_pip());
+                    if lent.unwrap_or(true) {
+                        break;
+                    }
+                    cx.background_executor().timer(Duration::from_millis(1)).await;
+                }
                 let (mut elapsed, mut last) = (0.0_f64, Instant::now());
                 loop {
                     cx.background_executor().timer(FRAME).await;
@@ -51,9 +66,14 @@ impl Player {
                     elapsed += (now.duration_since(last).as_secs_f64() * 1000.0).min(MAX_STEP_MS);
                     last = now;
                     let t = if ms > 0.0 { (elapsed / ms).min(1.0) } else { 1.0 };
-                    let step = this.update(cx, |player, _| {
+                    let step = this.update(cx, |player, cx| {
+                        player.inner.lend_to_pip();
+                        let along = ease_out_cubic(t);
                         if let Some(pip) = player.inner.pip.as_ref() {
-                            pip.place(&interpolate(&from, &to, ease_out_cubic(t)));
+                            pip.place(&interpolate(&from, &to, along));
+                        }
+                        if after == AfterMotion::Restore {
+                            player.pip_grows(along as f32, cx);
                         }
                         player.inner.pip.is_some()
                     });
@@ -65,6 +85,16 @@ impl Player {
                 }
                 super::pip_trace::mark("motion-end", String::new);
                 if after == AfterMotion::Restore {
+                    // La page du lecteur s'ouvre dessous ; l'image ne lui est rendue qu'une fois cette page à l'écran :
+                    // une fenêtre retirée l'est aussitôt, une image de GPUI arrive une à trois trames plus tard, et l'on
+                    // revoyait la page d'avant entre les deux.
+                    let _ = this.update(cx, |player, cx| {
+                        player.inner.notice(PlayerNotice::PipGrown);
+                        player.publish(cx);
+                    });
+                    for _ in 0..TURNS {
+                        cx.background_executor().timer(TURN).await;
+                    }
                     let _ = this.update(cx, |player, cx| player.exit_pip(true, cx));
                 }
             }));
@@ -85,6 +115,19 @@ impl Player {
             if after == AfterMotion::Restore {
                 self.exit_pip(true, cx);
             }
+        }
+    }
+
+    /// Où en est l'image qui regagne le lecteur (0 → 1) : son cadre et ses commandes s'effacent, et la page derrière elle
+    /// s'enfonce dans le noir du lecteur — à l'arrivée, plus rien n'a à changer d'un coup.
+    #[cfg(target_os = "macos")]
+    fn pip_grows(&mut self, along: f32, cx: &mut Context<Self>) {
+        self.pip_growth = along;
+        if let Some(handle) = self.pip_window {
+            let _ = handle.update(cx, |view, _, cx| {
+                view.growth = along;
+                cx.notify();
+            });
         }
     }
 

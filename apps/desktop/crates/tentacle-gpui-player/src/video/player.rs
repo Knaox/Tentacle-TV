@@ -24,6 +24,8 @@ pub struct Player {
     /// Le mouvement en cours de la fenêtre PiP (lâché : il s'arrête).
     #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     pub(crate) pip_motion: Option<Task<()>>,
+    /// L'image regagne le lecteur : où elle en est (`pip_grows`).
+    pub(crate) pip_growth: f32,
     /// La largeur de vidéo du dernier PiP fermé.
     pub(crate) last_pip_width: Option<f64>,
     /// `part_under_the_page`.
@@ -66,6 +68,7 @@ impl Player {
             pip_tx,
             pip_window: None,
             pip_motion: None,
+            pip_growth: 0.0,
             last_pip_width: None,
             parts_late: false,
             _pumps: [pump, pip_pump],

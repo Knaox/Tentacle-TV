@@ -4,7 +4,7 @@
 //! fenêtre PiP arrête la lecture.
 
 use gpui::{Context, Window};
-use tentacle_gpui_kit::route;
+use tentacle_gpui_kit::{arrival, route};
 
 use super::PlayerStage;
 use crate::contract::{PipMode, PipRequest};
@@ -82,6 +82,8 @@ impl PlayerStage {
         super::lights::restore();
         #[cfg(windows)]
         watch_main_bounds(window, cx);
+        // L'image s'envole de sa place : la page, dessous, paraît d'un coup.
+        arrival::set_film_apart(true);
         if !route::back(cx) {
             route::replace("/", cx);
         }
@@ -111,6 +113,12 @@ impl PlayerStage {
         cx.notify();
     }
 
+    /// Rendue au lecteur, l'incrustation est à la place de la vidéo (macOS) : la page du lecteur s'ouvre SOUS elle, et
+    /// elle ne lui rend l'image qu'une fois cette page à l'écran (`video/pip_motion.rs`).
+    pub(super) fn on_pip_grown(&mut self, cx: &mut Context<Self>) {
+        self.on_pip_closed(true, cx);
+    }
+
     /// Un échec ne se lit pas dans la fenêtre PiP (elle n'a que son attente) : la lecture revient dans
     /// la page, où l'écran d'échec dit sa cause et propose « Réessayer » (M-5).
     pub(super) fn leave_pip_for_problem(&mut self, cx: &mut Context<Self>) {
@@ -121,18 +129,40 @@ impl PlayerStage {
             return;
         };
         crate::video::mpv::trace::line("stage", || serde_json::json!({ "pipLeftFor": "problem" }));
-        self.return_from_pip(cx);
-        route::navigate(format!("/watch/{item_id}"), cx);
-    }
-
-    /// La route du titre réduit est rouverte (un lien, « Lire ») : la vidéo revient dans la page.
-    pub(super) fn return_from_pip(&mut self, cx: &mut Context<Self>) {
-        let Some(session) = self.pip.take() else { return };
-        self.fullscreen_due = session.fullscreen;
+        self.fullscreen_due = self.pip.take().is_some_and(|session| session.fullscreen);
         if let Some(playing) = &self.playing {
             playing.player.update(cx, |player, cx| player.exit_pip(true, cx));
         }
-        self.wake(cx);
+        // L'écran d'échec paraît d'un coup lui aussi : la page n'a rien à ouvrir.
+        arrival::set_film_apart(true);
+        route::navigate(format!("/watch/{item_id}"), cx);
+    }
+
+    /// Plus rien ne joue : ni incrustation, ni film à part.
+    pub(super) fn forget_pip(&mut self) {
+        self.pip = None;
+        arrival::set_film_apart(false);
+    }
+
+    /// La route du titre réduit est rouverte (un lien, « Lire ») : la vidéo revient dans la page — elle y grandit de sa
+    /// place, comme rendue par sa fenêtre.
+    pub(super) fn return_from_pip(&mut self, cx: &mut Context<Self>) {
+        arrival::set_film_apart(false);
+        let Some(session) = self.pip.take() else { return };
+        self.fullscreen_due = session.fullscreen;
+        if let Some(playing) = &self.playing {
+            playing.player.update(cx, |player, cx| {
+                if cfg!(target_os = "macos") {
+                    player.grow_back(cx);
+                } else {
+                    player.exit_pip(true, cx);
+                }
+            });
+        }
+        // Les commandes attendent l'image.
+        if !cfg!(target_os = "macos") {
+            self.wake(cx);
+        }
     }
 }
 

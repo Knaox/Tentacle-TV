@@ -24,9 +24,11 @@
 //! arrival::show_picture(Picture { image, bounds, whole, scene: bounds, ground, film: false });
 //! let known: Option<CardModel> = arrival::received(cx, &id);  // de quoi se montrer tout de suite
 //! ```
+mod apart;
 mod source;
 mod strip;
 
+pub use apart::{film_apart, set_film_apart};
 pub use source::{next_frame, source, take_source};
 pub use strip::{Strip, set_strip_flies, show_strip, strip, strip_flies, take_strip};
 

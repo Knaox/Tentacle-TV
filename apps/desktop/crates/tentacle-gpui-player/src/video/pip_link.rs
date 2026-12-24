@@ -195,11 +195,14 @@ impl Player {
         if let Some(handle) = self.pip_window.take() {
             close_window(handle, cx);
         }
+        self.pip_growth = 0.0;
         self.publish(cx);
     }
 
     pub(crate) fn on_pip_signal(&mut self, signal: PipSignal, cx: &mut Context<Self>) {
         // macOS : le cache de la page suit le PiP (L-2, `pip_cover.rs`).
+        #[cfg(target_os = "macos")]
+        self.inner.lend_to_pip();
         #[cfg(target_os = "macos")]
         if matches!(signal, PipSignal::Moved | PipSignal::Resized) {
             Self::refresh_page(cx);

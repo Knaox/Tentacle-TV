@@ -281,7 +281,7 @@ impl PlayerStage {
         if self.playing.is_some() {
             crate::video::mpv::trace::line("stage", || serde_json::json!({ "close": reason }));
         }
-        self.pip = None;
+        self.forget_pip();
         self.let_go_of_the_still(cx);
         lights::restore();
         // Plus de lecteur : plus de commandes masquées (le chat de Watch Together revient).

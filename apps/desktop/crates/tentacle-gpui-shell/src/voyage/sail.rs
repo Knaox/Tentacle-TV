@@ -32,6 +32,13 @@ fn opens(path: &str) -> Option<(Role, &str)> {
         .or_else(|| title("/watch/").map(|id| (Role::Film, id)))
 }
 
+/// Le film joue dans sa petite fenêtre (`arrival::film_apart`), et l'on va au lecteur ou l'on en vient : c'est elle qui
+/// bouge. Un geste, un mouvement. PUR.
+fn flies_alone(from: &str, to: &str, apart: bool) -> bool {
+    let film = |path: &str| opens(path).is_some_and(|(role, _)| role == Role::Film);
+    apart && (film(from) || film(to))
+}
+
 pub(super) fn window_frame(window: &Window) -> Frame {
     let size = window.viewport_size();
     Frame::new(0.0, 0.0, size.width.into(), size.height.into())
@@ -65,6 +72,10 @@ impl Origins {
             if let Some(source) = card.or_else(scene) {
                 self.0.insert(reached, source);
             }
+        }
+        if flies_alone(leg.from, leg.to, arrival::film_apart()) {
+            arrival::set_left_picture(None);
+            return None;
         }
         // Le film garde l'image d'où il s'est ouvert : son attente la montre, sans la moindre coupure.
         let films = opens(leg.to).is_some_and(|(role, _)| role == Role::Film);
@@ -126,5 +137,18 @@ mod tests {
         assert_eq!(opens("/media/42"), Some((Role::Title, "42")));
         assert_eq!(opens("/watch/42"), Some((Role::Film, "42")));
         assert!(opens("/media/").is_none() && opens("/library/42").is_none() && opens("/").is_none());
+    }
+
+    #[test]
+    fn a_film_in_its_own_window_moves_alone() {
+        // Qui anime ? L'incrustation, dans les deux sens, d'où que l'on vienne — la page ne voyage pas en plus.
+        for page in ["/media/42", "/", "/library/7", "/octave"] {
+            assert!(flies_alone(page, "/watch/42", true), "retour au lecteur depuis {page}");
+            assert!(flies_alone("/watch/42", page, true), "réduire vers {page}");
+            // Sans incrustation : la page devient le film, et le film se replie.
+            assert!(!flies_alone(page, "/watch/42", false) && !flies_alone("/watch/42", page, false));
+        }
+        // Pendant qu'il joue à part, les autres pages voyagent comme d'habitude.
+        assert!(!flies_alone("/", "/media/42", true) && !flies_alone("/media/42", "/", true));
     }
 }

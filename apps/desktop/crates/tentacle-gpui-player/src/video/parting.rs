@@ -15,8 +15,8 @@ use super::surface::VideoSurface;
 
 /// Le temps laissé, en `TURNS` allers et retours par le fil de l'interface : si la page d'arrivée l'occupe en se
 /// construisant, le compte ne reprend qu'une fois cette image partie.
-const TURN: Duration = Duration::from_millis(50);
-const TURNS: u32 = 3;
+pub(super) const TURN: Duration = Duration::from_millis(50);
+pub(super) const TURNS: u32 = 3;
 
 /// Ce qui joue, sorti du lecteur.
 pub(super) struct Parting {

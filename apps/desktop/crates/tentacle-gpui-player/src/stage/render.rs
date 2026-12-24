@@ -123,6 +123,8 @@ impl Render for PlayerStage {
             return div();
         };
         let started = player.read(cx).state().started;
+        // L'image grandit encore jusqu'ici, dans sa petite fenêtre : les commandes l'attendent.
+        let away = player.read(cx).state().pip_active;
         #[cfg(feature = "bench")]
         super::frame_cost::note(self.chrome.presence.mounted(now));
         self.follow_film(cx);
@@ -167,9 +169,11 @@ impl Render for PlayerStage {
             if let Some(look) = veil.filter(|_| held) {
                 content = content.children(self.held_layer(look, area, cx));
             }
-            content = content.children(self.lone_bar(&view, now, cx));
+            if !away {
+                content = content.children(self.lone_bar(&view, now, cx));
+            }
             lit = self.chrome.presence.level(now, 0);
-            if self.chrome.presence.mounted(now) {
+            if self.chrome.presence.mounted(now) && !away {
                 content = content.child(self.chrome_layer(&view, now, window, cx));
             }
             // Elle se fond sur le film, sans retenir un geste : les commandes sont déjà là, dessous.

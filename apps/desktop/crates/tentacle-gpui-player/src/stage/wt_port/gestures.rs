@@ -33,6 +33,7 @@ impl PlayerStage {
     pub(in crate::stage) fn on_player_notice(&mut self, notice: &PlayerNotice, cx: &mut Context<Self>) {
         match notice {
             PlayerNotice::PipClosed { restore } => self.on_pip_closed(*restore, cx),
+            PlayerNotice::PipGrown => self.on_pip_grown(cx),
             PlayerNotice::SeekCompleted { position_seconds, .. } => self.wt_seeked(*position_seconds, cx),
             _ => {}
         }

@@ -56,6 +56,14 @@ impl PipHost {
         &self.view
     }
 
+    /// La couche va repartir, dans un instant : ce qui restera ici ne cachera rien de la fenêtre du lecteur, où elle
+    /// revient. Dit en même temps qu'elle part, son noir couvrait encore le film une trame.
+    pub fn yields(&self) {
+        if let Some(layer) = self.view.layer() {
+            layer.setBackgroundColor(None);
+        }
+    }
+
     /// La même, retenue (un observateur la garde).
     pub fn view_retained(&self) -> Retained<NSView> {
         self.view.clone()

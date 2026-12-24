@@ -17,7 +17,7 @@ use super::super::inner::Inner;
 use super::super::player::Player;
 
 impl Inner {
-    /// Fait de la fenêtre GPUI `window` la fenêtre PiP et lui prête la couche vidéo ; rend la
+    /// Fait de la fenêtre GPUI `window` la fenêtre PiP (`lend_to_pip` lui prêtera la couche vidéo) ; rend la
     /// place visée (la fenêtre est posée sur l'image du lecteur, d'où elle part).
     #[cfg(target_os = "macos")]
     pub(in crate::video) fn adopt_pip(
@@ -51,13 +51,23 @@ impl Inner {
             let _ = moves.unbounded_send(PipSignal::Moved);
         });
         let (pip, target) = crate::pip::PipWindow::adopt(&anchor, &main_view, start, on_resize, on_move)?;
-        let host = (pip.host_view() as *const objc2_app_kit::NSView).cast::<std::ffi::c_void>();
         self.pip = Some(pip);
+        self.update(|s| s.pip_active = true);
+        Some(target)
+    }
+
+    /// La couche vidéo passe à la fenêtre PiP, une fois : quand cette fenêtre est À L'ÉCRAN, posée sur l'image du
+    /// lecteur. Prêtée dès sa naissance, la vidéo n'était plus nulle part pendant deux trames, et le lecteur noir.
+    /// Vrai : c'est fait.
+    pub(in crate::video) fn lend_to_pip(&mut self) -> bool {
+        let Some(host) = self.pip.as_ref().filter(|pip| pip.is_up()).map(|pip| pip.host_view()) else {
+            return false;
+        };
+        let host = (host as *const objc2_app_kit::NSView).cast::<std::ffi::c_void>();
         if let Some(px) = self.surface.as_deref_mut().and_then(|s| s.lend(host)) {
             self.set_output_size(px);
         }
-        self.update(|s| s.pip_active = true);
-        Some(target)
+        true
     }
 }
 

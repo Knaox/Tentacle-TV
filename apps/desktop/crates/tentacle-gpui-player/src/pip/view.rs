@@ -41,6 +41,8 @@ pub struct PipView {
     pub(crate) poster: Option<String>,
     pub(super) frame: PipFrame,
     pub(crate) docked: bool,
+    /// L'image regagne le lecteur (0 → 1) : le cadre et les commandes s'effacent avec le chemin.
+    pub(crate) growth: f32,
     /// Le pointeur est sur la fenêtre.
     pub(super) hovered: bool,
     /// Linux : les bords que la main peut tirer (ceux d'en face du coin tenu par le compositeur).
@@ -85,6 +87,7 @@ impl PipView {
             title,
             frame: PipFrame::of_platform(),
             docked,
+            growth: 0.0,
             hovered: false,
             #[cfg(target_os = "linux")]
             grips: Default::default(),
@@ -132,7 +135,7 @@ impl Render for PipView {
         } = self.snapshot;
         // Visibles : survol, ou en pause (hors chargement) — en fondu dans les deux sens.
         let shown = self.hovered || (paused && !loading);
-        let level = motion::transition("pip.visible", shown, FADE, tailwind(), window, cx);
+        let level = motion::transition("pip.visible", shown, FADE, tailwind(), window, cx) * (1.0 - self.growth);
         // La vue de chargement : posée pendant le chargement, effacée en 320 ms à la première image.
         let exit = Duration::from_millis(super::loading::EXIT_MS);
         let loading_level = motion::transition("pip.loading", loading, exit, tailwind(), window, cx);
@@ -258,7 +261,13 @@ impl Render for PipView {
         let surface = if loading {
             surface
         } else {
-            surface.child(overlay::progress(level, fraction))
+            surface.child(
+                div()
+                    .absolute()
+                    .inset_0()
+                    .opacity(1.0 - self.growth)
+                    .child(overlay::progress(level, fraction)),
+            )
         };
         let root = div()
             .id("pip.root")
@@ -269,7 +278,13 @@ impl Render for PipView {
             .on_hover(cx.listener(Self::on_hover_changed))
             .on_scroll(cx.listener(Self::on_wheel))
             .child(surface)
-            .child(super::bezel::bezel(self.frame, level));
+            .child(
+                div()
+                    .absolute()
+                    .inset_0()
+                    .opacity(1.0 - self.growth)
+                    .child(super::bezel::bezel(self.frame, level)),
+            );
         // Linux : les bords libres se tirent ; pendant l'envol de l'image, le cadre et les
         // commandes s'effacent ; ancrée, la vue est une carte dans son popup (`view_carry.rs`).
         #[cfg(target_os = "linux")]

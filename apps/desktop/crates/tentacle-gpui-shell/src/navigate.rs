@@ -12,6 +12,7 @@
 use std::time::Instant;
 
 use gpui::{Context, Window, px};
+use tentacle_gpui_kit::glass::Appearing;
 use tentacle_gpui_kit::paint::ambient;
 use tentacle_gpui_kit::route::{self, Chrome};
 use tentacle_gpui_kit::{activity, images, page, theme};
@@ -95,6 +96,10 @@ impl ShellRoot {
         let (was_shell, was_stage) = (self.chrome == Chrome::Shell, self.chrome == Chrome::Stage);
         self.chrome = route::chrome(cx);
         if swap {
+            // Du film à une page, d'un coup : le vrai verre de la colonne arrivait une image avant elle, posé sur la vidéo.
+            if was_stage {
+                (self.page_glass, self.column_glass) = (Appearing::Held, Appearing::Held);
+            }
             (self.leaving, self.arriving) = (None, None);
             page::set_transition_busy(false, cx);
             return;

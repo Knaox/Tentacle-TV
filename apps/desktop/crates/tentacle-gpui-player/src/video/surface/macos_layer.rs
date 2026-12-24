@@ -2,6 +2,7 @@
 //! (`macos.rs`), SOUS la vue de GPUI. mpv y dessine par le contexte `moltenvk` de notre libmpv
 //! (`--wid` = la couche). Reprise telle quelle du bureau d'avant (`surface/macos_layer.rs`).
 
+use std::cell::Cell;
 use std::ptr::NonNull;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -13,7 +14,7 @@ use objc2::runtime::ProtocolObject;
 use objc2::{AnyThread, MainThreadMarker, define_class, msg_send};
 use objc2_core_foundation::{CGPoint, CGRect, CGSize};
 use objc2_core_graphics::{CGColor, CGColorSpace};
-use objc2_foundation::{NSObject, NSObjectProtocol, NSThread};
+use objc2_foundation::{NSObject, NSObjectProtocol, NSString, NSThread};
 use objc2_metal::{MTLCreateSystemDefaultDevice, MTLDrawable, MTLPixelFormat};
 use objc2_quartz_core::{CAEDRMetadata, CALayer, CAMetalDrawable, CAMetalLayer, CATransaction};
 
@@ -130,6 +131,15 @@ define_class!(
             unsafe { msg_send![super(self), setOpaque: true] }
         }
 
+        // MoltenVK la remet à « resize » en refaisant sa chaîne d'images, deux ou trois trames avant la première image à
+        // la taille neuve : l'ancienne s'étirait à toute la place (24/12). Seule `keep_shape` la change.
+        #[unsafe(method(setContentsGravity:))]
+        fn set_contents_gravity(&self, gravity: &NSString) {
+            if SHAPING.get() {
+                unsafe { msg_send![super(self), setContentsGravity: gravity] }
+            }
+        }
+
         #[unsafe(method(setColorspace:))]
         fn set_colorspace(&self, cs: Option<&CGColorSpace>) {
             unsafe { msg_send![super(self), setColorspace: cs] }
@@ -165,6 +175,8 @@ define_class!(
 );
 
 thread_local! {
+    /// `keep_shape` parle à la couche.
+    static SHAPING: Cell<bool> = const { Cell::new(false) };
     /// La dernière couche née (fil de l'interface) : relevés des bancs seulement. FAIBLE : une
     /// référence forte gardait la couche — et ses trois images de 2880 × 1800, ~60 Mo — après
     /// la sortie du lecteur, pour toute la vie de l'app (mesuré le 14/11).
@@ -212,8 +224,10 @@ impl VideoLayer {
     }
 
     /// Cadre en points (repère de la couche racine), sans animation implicite ; rend la taille
-    /// en pixels à donner à mpv (`--moltenvk-surface-size`).
-    pub fn place(&self, frame: CGRect, scale: f64) -> (u32, u32) {
+    /// en pixels à donner à mpv (`--moltenvk-surface-size`). `moves` : la couche change de fenêtre ; l'image qu'elle
+    /// montre garde alors sa forme jusqu'à la suivante (`macos.rs`, `keep_shape`), et c'est MoltenVK qui dira la taille
+    /// neuve avec elle — dite ici, Core Animation étirait l'ancienne image à toute la place.
+    pub fn place(&self, frame: CGRect, scale: f64, moves: bool) -> (u32, u32) {
         CATransaction::begin();
         CATransaction::setDisableActions(true);
         self.setFrame(frame);
@@ -221,10 +235,21 @@ impl VideoLayer {
         CATransaction::commit();
         let w = (frame.size.width * scale).round() as u32;
         let h = (frame.size.height * scale).round() as u32;
-        if w > 1 && h > 1 {
+        if w > 1 && h > 1 && !moves {
             self.setDrawableSize(CGSize::new(w as f64, h as f64));
         }
         (w, h)
+    }
+
+    /// Ce que devient une image de mpv dans un cadre qui n'est pas encore le sien (`resize`, `resizeAspect`,
+    /// `resizeAspectFill`) : il en rend une à la taille du cadre quelques dizaines de millisecondes plus tard, et elles se
+    /// confondent alors toutes.
+    pub fn keep_shape(&self, gravity: &str) {
+        SHAPING.set(true);
+        unsafe {
+            let _: () = msg_send![self, setContentsGravity: &*NSString::from_str(gravity)];
+        }
+        SHAPING.set(false);
     }
 
     pub fn color_state(&self) -> SurfaceColorState {
