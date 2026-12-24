@@ -4,7 +4,7 @@ import { getPrisma } from "../../src/services/db";
 import { tmdbFetch } from "../../src/services/tmdb/client";
 import { etalonTitleKey } from "../../src/services/reco/bench/benchEtalon";
 import type { EtalonTitle } from "../../src/services/reco/bench/benchEtalon";
-import { mapLimit } from "./composeLibrary";
+import { mapLimit } from "../../src/utils/mapLimit";
 
 interface Hit {
   id: number;

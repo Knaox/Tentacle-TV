@@ -78,6 +78,8 @@ describe("sélection avec quota d'univers", () => {
     expect(universeCap(10, 0.2)).toBe(3);
     // Un compte sans animé : deux au plus sur trente, jamais une rangée entière.
     expect(universeCap(30, 0)).toBe(2);
-    expect(universeCap(30, 0.93)).toBe(24);
+    // Qui ne regarde presque que des animés n'en reçoit pas un cinquième d'autre chose.
+    expect(universeCap(30, 0.6)).toBe(24);
+    expect(universeCap(30, 0.93)).toBe(28);
   });
 });

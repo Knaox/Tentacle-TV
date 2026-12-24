@@ -55,7 +55,7 @@ export function rankByPool<T extends { key: string }>(
 }
 
 /** Proximité aux goûts exigée d'un titre d'une rangée GLOBALE (tendances, pouls, communauté). */
-export const GLOBAL_RELEVANCE_FLOOR = 0.25;
+export const GLOBAL_RELEVANCE_FLOOR = 0.15;
 /** Au-delà, l'univers du titre est un univers que le compte évite. */
 export const GLOBAL_AVERSION_MAX = 0.5;
 /** La correspondance d'un titre servi que le pool ne classe pas (la queue du pool). */

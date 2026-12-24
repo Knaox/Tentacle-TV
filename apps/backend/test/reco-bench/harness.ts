@@ -157,6 +157,8 @@ export interface PersonaPool {
   pool: PoolPayload;
   exclude: Set<string>;
   missing: string[];
+  /** Les fiches TMDB que le moteur voudrait apprendre (le crawler les apporte entre deux générations). */
+  wanted: Array<{ mediaType: "movie" | "tv"; tmdbId: number }>;
   /** La page d'un jour (AAAA-MM-JJ), exclusions du moment comprises ; `fatigue` : la mémoire de l'affiché. */
   servePage: (dayKey: string, fatigue?: ReadonlyMap<string, number>) => Promise<SnapshotRow[]>;
 }
@@ -229,7 +231,7 @@ export async function computePersonaPool(
   // Comme le serveur (prepareBuildBase) : un titre abandonné ne revient dans aucune rangée.
   for (const a of profile.stored) if (a.kinds.includes("abandon")) exclude.add(a.key);
   const userId = `bench:${persona.id}`;
-  const { payload: pool } = await computePool(
+  const { payload: pool, wanted } = await computePool(
     { userId, quick: false, profileRow, includeVigie, library: inputs.library, likedPeople: [], exclusions: { everywhere: exclude } },
     { vigieSource: vigieEmulation }
   );
@@ -247,7 +249,7 @@ export async function computePersonaPool(
     }, null);
     return applyServeExclusions(snapshot.rows, exclude);
   };
-  return { profile, pool, exclude, missing: inputs.missing, servePage };
+  return { profile, pool, exclude, missing: inputs.missing, wanted, servePage };
 }
 
 /** Le moteur entier pour UN persona : profil, pool, page du jour du banc. */

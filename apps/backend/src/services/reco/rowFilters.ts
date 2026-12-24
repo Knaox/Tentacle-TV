@@ -1,6 +1,7 @@
 import type { PoolEntry } from "./generationJob";
 import { REGISTER_MIN_LOVED, registerCount } from "./lovedTaste";
 import type { LovedPerson } from "./lovedTaste";
+import { knowledgeOf } from "./knowledge/titleKnowledge";
 import { UNIVERSE_FACET, contentWorldOf } from "./universes";
 
 /**
@@ -19,19 +20,50 @@ export function isFranchiseEntry(e: PoolEntry): boolean {
 /** Au-delà, un titre est trop loin sous la barre du compte pour remplir une rangée. */
 const FILL_QUALITY_GAP_MAX = 0.35;
 
-/** Une rangée ne se remplit pas de ce qui déçoit le compte (sous sa barre, univers ou thème évité). */
+/** Proximité aux goûts sous laquelle un titre ne remplit rien : une rangée plus courte vaut
+ *  mieux que des titres que le compte ne verra jamais. Un vieux pool, sans proximité : tous. */
+export const FILL_MIN_RELEVANCE = 0.15;
+/** Hors du registre du compte (exigence, public) au-delà : pas un remplissage. */
+const FILL_MISFIT_MAX = 0.5;
+
+/** Une rangée ne se remplit pas de ce qui déçoit le compte (sous sa barre, univers ou thème
+ *  évité, hors de son registre) ni de ce qui ne lui ressemble pas. */
 export function worthFilling(e: PoolEntry): boolean {
-  return (e.breakdown.qualityGap ?? 0) < FILL_QUALITY_GAP_MAX && (e.breakdown.aversion ?? 0) < 0.5;
+  const b = e.breakdown;
+  return (
+    (b.qualityGap ?? 0) < FILL_QUALITY_GAP_MAX &&
+    (b.aversion ?? 0) < 0.5 &&
+    (b.misfit ?? 0) < FILL_MISFIT_MAX &&
+    (b.relevance ?? 1) >= FILL_MIN_RELEVANCE
+  );
 }
 
 /** Proximité aux goûts exigée d'un parent de graine (réglée au banc, cf. passe 5). */
-export const KIN_MIN_RELEVANCE = 0.2;
+export const KIN_MIN_RELEVANCE = 0.1;
 /** Les titres aimés que cite la raison « similarTo » (cf. recoWhy) : les deux premiers. */
 export const KIN_CITED = 2;
-/** Parenté de CONTENU minimale au titre de la graine (similarité TF-IDF, sans son poids) —
- *  mesurée au banc : les vrais parents (même auteur, mêmes thèmes) sont au-dessus,
- *  entre 0,3 et 0,55 ; les voisins de genre seul en dessous, de 0,13 à 0,19. */
-export const KIN_MIN_SIMILARITY = 0.22;
+/** Parenté à la graine qui se passe d'être parmi les deux premiers : un compte qui a trois
+ *  titres proches n'en garde pas moins le troisième — la rangée le met en tête de la raison. */
+export const KIN_STRONG_SIMILARITY = 0.5;
+/** Parenté minimale au titre de la graine (cf. knowledge/kinship, sans son poids) — mesurée au
+ *  banc : un parent cité est au-dessus de 0,6, une même promesse entre 0,3 et 0,6, un
+ *  voisin de genre seul sous 0,2. */
+export const KIN_MIN_SIMILARITY = 0.35;
+
+/** Pur : la parenté du titre à la graine d'une rangée « Parce que vous avez aimé… » (0 = non citée). */
+function kinshipTo(e: PoolEntry, seedKey: string): number {
+  return e.breakdown.topAnchors?.find((a) => a.key === seedKey)?.similarity ?? 0;
+}
+
+/** Pur : les plus proches de CETTE graine d'abord — la promesse du titre de la rangée —,
+ *  trois titres d'une même franchise au plus. */
+export function closestKin(related: readonly PoolEntry[], seedKey: string, max: number): PoolEntry[] {
+  let franchiseLeft = BECAUSE_FRANCHISE_MAX;
+  return related
+    .filter((e) => !isFranchiseEntry(e) || franchiseLeft-- > 0)
+    .sort((a, b) => kinshipTo(b, seedKey) - kinshipTo(a, seedKey))
+    .slice(0, max);
+}
 
 /** Pur : un titre d'animation (animé japonais compris), d'après ses facettes (cf. contentWorldOf). */
 export function isAnimated(keys: Iterable<string>): boolean {
@@ -39,20 +71,19 @@ export function isAnimated(keys: Iterable<string>): boolean {
 }
 
 /**
- * Un VRAI parent de la graine : la raison du titre la CITE (elle est parmi les
- * deux titres aimés qui portent le plus son score), il lui ressemble par le
- * contenu (auteurs, thèmes, genres pondérés par l'IDF), il plaît au compte, il
+ * Un VRAI parent de la graine : elle est parmi les titres aimés qui portent le
+ * plus son score, il lui est apparenté (cf. knowledge/kinship), il plaît au compte, il
  * ne déçoit pas, et il est du même monde (animé, animation, prises de vues
  * réelles). Être recommandé par TMDB ne suffit pas.
  */
 export function isRealKin(e: PoolEntry, seed: { key: string; universes?: string[]; animated?: boolean }): boolean {
-  const cited = (e.breakdown.topAnchors ?? []).filter((a) => a.liked !== false && a.title.trim()).slice(0, KIN_CITED);
-  const own = cited.find((a) => a.key === seed.key);
-  if (!own || (own.similarity ?? 1) < KIN_MIN_SIMILARITY) return false;
+  const cited = (e.breakdown.topAnchors ?? []).filter((a) => a.liked !== false && a.title.trim());
+  const rank = cited.findIndex((a) => a.key === seed.key);
+  if (rank < 0 || (cited[rank].similarity ?? 1) < (rank < KIN_CITED ? KIN_MIN_SIMILARITY : KIN_STRONG_SIMILARITY)) return false;
   if ((e.breakdown.relevance ?? 0) < KIN_MIN_RELEVANCE || !worthFilling(e)) return false;
   const keys = e.candidate.facets.map((f) => f.key);
-  // Sans fiche (aucun mot-clé connu), la parenté ne tient qu'aux genres : elle ne se prouve pas.
-  if (!keys.some((k) => k.startsWith("kw:"))) return false;
+  // Ni mots-clés ni savoir : la parenté ne tient qu'aux genres, elle ne se prouve pas.
+  if (!keys.some((k) => k.startsWith("kw:")) && !knowledgeOf(e.candidate.key)) return false;
   if (seed.animated !== undefined && seed.animated !== isAnimated(keys)) return false;
   if (!seed.universes) return true;
   return seed.universes.includes(UNIVERSE_FACET.anime) === keys.includes(UNIVERSE_FACET.anime);

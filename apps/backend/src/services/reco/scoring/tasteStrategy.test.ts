@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { FacetEntry } from "../facets";
 import type { Candidate, TasteVector } from "./strategy";
 import { TasteIndex, normalizedVector } from "./tasteIndex";
-import { TasteScoringStrategy, familiarityOf, qualityOf, quantile } from "./tasteStrategy";
+import { TasteScoringStrategy, isOutdatedStrategy, familiarityOf, qualityOf, quantile } from "./tasteStrategy";
 
 const idf = () => 1;
 const f = (...keys: string[]): FacetEntry[] => keys.map((key) => ({ key, mult: 1 }));
@@ -104,5 +104,13 @@ describe("classement à ancres", () => {
     expect(familiarityOf(1000)).toBeGreaterThan(familiarityOf(100));
     expect(quantile([], 0.9)).toBe(0);
     expect(quantile([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 0.9)).toBe(10);
+  });
+});
+
+describe("la version du classement", () => {
+  it("un pool classé par une version antérieure se refait ; celui d'une autre stratégie, non", () => {
+    expect(isOutdatedStrategy("taste-anchors-v4")).toBe(true);
+    expect(isOutdatedStrategy("facet-v1")).toBe(false);
+    expect(isOutdatedStrategy(undefined)).toBe(false);
   });
 });

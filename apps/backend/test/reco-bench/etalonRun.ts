@@ -88,7 +88,11 @@ export interface ProfileResult {
   /** Page entière : conseils et intrus parmi les dix premiers de chaque rangée. */
   pageHits: number;
   pageIntruders: number;
+  /** Part de « Pour vous » que la bibliothèque tient déjà (le reste est à demander). */
+  libraryShare: number;
   causes: Record<string, number>;
+  /** Ce qui a été servi, pour un jugement à l'aveugle : « Pour vous » aux deux bouts, et la tête de chaque rangée. */
+  served: Record<"premier" | "quatorzieme" | "page", string[]>;
   report: string;
 }
 
@@ -99,7 +103,7 @@ export async function runProfile(etalon: EtalonFiles, profile: EtalonProfile, pe
   let run = await computePersonaPool(persona, library, population, now, opts.includeVigie);
   if (opts.warm) {
     // Régime établi : le serveur finit par connaître la fiche de tout son vivier (metaCrawler).
-    await ensureMetas(run.pool.entries.map((e) => ({ mediaType: e.candidate.mediaType, tmdbId: e.candidate.tmdbId })));
+    await ensureMetas([...run.pool.entries.map((e) => ({ mediaType: e.candidate.mediaType, tmdbId: e.candidate.tmdbId })), ...run.wanted]);
     run = await computePersonaPool(persona, library, population, now, opts.includeVigie);
   }
   const served = await serveDays(run);
@@ -142,6 +146,7 @@ export async function runProfile(etalon: EtalonFiles, profile: EtalonProfile, pe
       lines.push(`- **${row.key}${row.seedTitle ? ` — ${row.seedTitle}` : ""}** : ${row.items.slice(0, row.key === "forYou" ? 30 : 10).map((i) => `${adviceKeys.has(i.key) ? "+" : isNever(i.key) ? "!" : ""}${i.title}`).join(" · ")}`);
     }
   }
+  const named = (items: SnapshotRow["items"]) => items.map((i) => `${i.key}|${i.title} (${i.year ?? "?"})${i.mediaType === "tv" ? " tv" : ""}`);
   return {
     run, served,
     result: {
@@ -149,6 +154,8 @@ export async function runProfile(etalon: EtalonFiles, profile: EtalonProfile, pe
       medianRank: median(ranks.map((r) => r ?? 2000)), rankHits30: ranks.filter((r) => r !== null && r < 30).length,
       day1Hits10: top10[0].hits, hits10: mean(top10.map((s) => s.hits)), hits30: mean(all30.map((s) => s.hits)),
       intruders30: mean(all30.map((s) => s.intruders.length)), pageHits: mean(page.map((s) => s.hits)), pageIntruders: mean(page.map((s) => s.intruders.length)),
+      libraryShare: mean(forYou.map((items) => items.filter((i) => i.jellyfinItemId).length / Math.max(1, items.length))),
+      served: { premier: named(forYou[0]), quatorzieme: named(forYou[DAYS - 1]), page: served[0].filter((r) => r.key !== "forYou").flatMap((r) => named(r.items.slice(0, 5)).map((l) => `${l}|${r.key.split(":")[0]}`)) },
       causes, report: lines.join("\n"),
     },
   };
@@ -165,7 +172,7 @@ export async function runPairs(dir: string, idsFile: string, library: readonly B
     const persona: Persona = { id: `titre-${i}`, label: pair.title.title, history: [{ key, signal: "loved", daysAgo: 20 }], expected: [], avoid: [] };
     let run = await computePersonaPool(persona, library, [], now);
     if (warm) {
-      await ensureMetas(run.pool.entries.slice(0, 400).map((e) => ({ mediaType: e.candidate.mediaType, tmdbId: e.candidate.tmdbId })));
+      await ensureMetas([...run.pool.entries.slice(0, 400).map((e) => ({ mediaType: e.candidate.mediaType, tmdbId: e.candidate.tmdbId })), ...run.wanted]);
       run = await computePersonaPool(persona, library, [], now);
     }
     const ranked = run.pool.entries.filter((e) => hasEvidence(e));

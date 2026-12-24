@@ -61,6 +61,11 @@ export function whyOf(
   return out.slice(0, WHY_MAX);
 }
 
+/** Pur : la raison « parce que vous avez aimé » d'une rangée à graine cite CETTE graine d'abord. */
+export function citeFirst(why: RecoWhy[] | undefined, title: { key: string; title: string }): RecoWhy[] | undefined {
+  return why?.map((w) => (w.kind === "similarTo" ? { ...w, titles: [title, ...w.titles.filter((t) => t.key !== title.key)].slice(0, 2) } : w));
+}
+
 /**
  * La correspondance (0..100) : portée par l'entrée du pool, monotone avec son
  * rang (95 en tête, 50 en queue — cf. poolCompute). Un vieux pool n'en a pas.

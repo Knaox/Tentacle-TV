@@ -29,7 +29,8 @@ import { installTape } from "./tape";
 import { setTitleLanguage } from "../../src/services/reco/titleLanguage";
 import { installBenchClock } from "./clock";
 import { composeLibrary } from "./composeLibrary";
-import { etalonCommand, summary } from "./etalonCli";
+import { etalonCommand, judgeCommand, summary } from "./etalonCli";
+import { measureCost } from "./perf";
 
 const ROOT = resolve(__dirname, "../../data/reco-bench");
 const LIBRARY = join(ROOT, "library.json");
@@ -198,7 +199,17 @@ async function main(): Promise<void> {
     await etalonCommand(args, { root: ROOT, library: LIBRARY, personas: loadPersonas([PERSONAS], []), now: NOW });
     return;
   }
-  if (command !== "run") throw new Error("commande : capture | bibliotheque | find | run | etalon | bilan");
+  if (command === "juger") {
+    await judgeCommand(args, { root: ROOT, personas: loadPersonas([PERSONAS], []) });
+    return;
+  }
+  if (command === "duree") {
+    installTape(join(ROOT, "tmdb-tape"), "offline");
+    setTitleLanguage("fr-FR");
+    await measureCost(LIBRARY, loadPersonas([PERSONAS], []), NOW, Number(args[0]) || 2);
+    return;
+  }
+  if (command !== "run") throw new Error("commande : capture | bibliotheque | find | run | etalon | bilan | juger | duree");
   if (!existsSync(LIBRARY)) throw new Error("bibliothèque absente : lancer `capture` d'abord");
   const [label = "base", ...rest] = args;
   const offline = rest.includes("--offline");

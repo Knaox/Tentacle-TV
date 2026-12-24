@@ -1,9 +1,10 @@
 import { bayesianRating, freshnessScore } from "./bayes";
 import {
   ANIME_ERA_SPAN, ANIME_STRONG_KIN, BAR_SPAN, DEFAULT_TASTE_WEIGHTS, LOVED_FULL, TOP_ANCHORS, TOP_CONTRIBUTORS,
-  familiarityOf, lowEvidence, qualityOf, quantile, refusalShare, refusalTraitsOf, saturate,
+  familiarityOf, lowEvidence, qualityOf, quantile, refusalTraitsOf, saturate,
 } from "./tasteTerms";
 import type { TasteWeights } from "./tasteTerms";
+import { anchorEvidence } from "./anchorEvidence";
 import type { Candidate, ScoreBreakdown, ScoringStrategy, TasteVector } from "./strategy";
 import type { TasteIndex } from "./tasteIndex";
 import { aversionOf, formatAversionOf } from "../aversion";
@@ -13,6 +14,9 @@ import type { AccountCalibration } from "../calibration";
 import { REGISTER_MIN_LOVED, registerCount, smoothedRating } from "../lovedTaste";
 import type { LovedPerson } from "../lovedTaste";
 import { themeAversionOf } from "../themeAversion";
+import { registerGap } from "../knowledge/register";
+import type { AccountRegister } from "../knowledge/register";
+import { profileOf } from "../knowledge/tasteVector";
 import type { ThemeAversion } from "../themeAversion";
 
 // Les termes purs vivent dans tasteTerms ; ré-exportés pour les importeurs historiques.
@@ -33,6 +37,8 @@ export interface TasteStrategyOptions {
   lovedPeople?: ReadonlyMap<string, Pick<LovedPerson, "key" | "count" | "genres">>;
   /** La barre de l'univers animé (cf. animeFloor) ; absente = pas de barre. */
   animeFloor?: { minVotes: number | null; minYear: number | null } | null;
+  /** L'exigence et le public de ce qu'il aime (cf. knowledge/register) ; null = trop peu de titres décrits. */
+  register?: AccountRegister | null;
   weights?: Partial<TasteWeights>;
 }
 
@@ -45,11 +51,21 @@ interface Raw {
   contributors: Array<{ key: string; contribution: number }>;
 }
 
+const STRATEGY_FAMILY = "taste-anchors-";
+/** À changer quand le classement change : les pools d'avant se refont au démarrage (cf. fanout). */
+const STRATEGY_ID = `${STRATEGY_FAMILY}v5`;
+
+/** Pur : ce pool a-t-il été classé par une version antérieure de cette stratégie ? */
+export function isOutdatedStrategy(strategyId: string | undefined): boolean {
+  return strategyId !== undefined && strategyId.startsWith(STRATEGY_FAMILY) && strategyId !== STRATEGY_ID;
+}
+
 export class TasteScoringStrategy implements ScoringStrategy {
-  readonly id = "taste-anchors-v4";
+  readonly id = STRATEGY_ID;
   private readonly weights: TasteWeights;
   private scales = { positive: 0, negative: 0, profile: 0, seed: 0 };
   private readonly norms = new WeakMap<Record<string, number>, number>();
+  private readonly raws = new WeakMap<object, Raw>();
   private aversion: UniverseAversion | undefined;
   private themes: ThemeAversion | undefined;
   private formats: FormatAversion | undefined;
@@ -83,7 +99,7 @@ export class TasteScoringStrategy implements ScoringStrategy {
       if (r.seed > 0) seed.push(r.seed);
     }
     this.scales = {
-      positive: quantile(pos, 0.9),
+      positive: quantile(pos, 0.9) * this.weights.relevanceSpan,
       negative: quantile(neg, 0.9),
       profile: quantile(prof, 0.9),
       seed: quantile(seed, 0.9),
@@ -101,24 +117,22 @@ export class TasteScoringStrategy implements ScoringStrategy {
     return norm;
   }
 
+  /**
+   * Les composantes brutes d'un candidat, calculées une fois : l'étalonnage les lit, puis la
+   * note. L'enrichissement remplace ses facettes : c'est à leur identité qu'on les retient.
+   */
   private raw(profile: TasteVector, candidate: Candidate): Raw {
+    const known = this.raws.get(candidate.facets);
+    if (known && known.seed === (candidate.seedSupport ?? 0)) return known;
+    const raw = this.computeRaw(profile, candidate);
+    this.raws.set(candidate.facets, raw);
+    return raw;
+  }
+
+  private computeRaw(profile: TasteVector, candidate: Candidate): Raw {
     const { index, idfFor } = this.opts;
-    const { neighbors, sharpness } = this.weights;
-    const pos: Array<{ anchor: number; contribution: number; similarity: number }> = [];
-    const neg: number[] = [];
     const traits = refusalTraitsOf(candidate.facets.map((f) => f.key));
-    for (const [i, sim] of index.similarities(candidate.facets)) {
-      const anchor = index.anchors[i];
-      // Le titre lui-même (dans Ma liste, par exemple) ne se recommande pas.
-      if (anchor.key === candidate.key || !(sim > 0)) continue;
-      const strength = Math.pow(Math.min(1, sim), sharpness);
-      if (anchor.weight > 0) pos.push({ anchor: i, contribution: strength * anchor.weight, similarity: Math.min(1, sim) });
-      // Un refus pèse par ce qui l'EXPLIQUE (format, époque, saga), pas par le seul genre.
-      else neg.push(strength * -anchor.weight * (anchor.traits ? refusalShare(anchor.traits, traits) : 1));
-    }
-    pos.sort((a, b) => b.contribution - a.contribution);
-    neg.sort((a, b) => b - a);
-    const top = pos.slice(0, neighbors);
+    const evidence = anchorEvidence(index.anchors, index.kinship(candidate), candidate.key, traits, this.weights);
 
     // Affinité au profil moyen : cosinus TF-IDF, et les facettes qui portent.
     const contributors: Array<{ key: string; contribution: number }> = [];
@@ -134,13 +148,14 @@ export class TasteScoringStrategy implements ScoringStrategy {
       }
     }
     const denom = this.profileNorm(profile.facets) * Math.sqrt(candNormSq);
+    contributors.sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution));
     return {
-      positive: top.reduce((s, t) => s + t.contribution, 0),
-      negative: neg.slice(0, neighbors).reduce((s, v) => s + v, 0),
+      positive: evidence.positive,
+      negative: evidence.negative,
       profile: denom > 0 ? dot / denom : 0,
       seed: candidate.seedSupport ?? 0,
-      top,
-      contributors,
+      top: evidence.top,
+      contributors: contributors.slice(0, TOP_CONTRIBUTORS),
     };
   }
 
@@ -188,6 +203,8 @@ export class TasteScoringStrategy implements ScoringStrategy {
       if (person) lovedCount = Math.max(lovedCount, registerCount(person, keys));
     }
     const loved = lovedCount >= REGISTER_MIN_LOVED ? Math.min(1, lovedCount / LOVED_FULL) : 0;
+    // Hors de son registre : trop creux, trop austère ou d'un autre public que ce qu'il aime.
+    const misfit = this.opts.register ? registerGap(this.opts.register, profileOf(candidate.key, keys, candidate.voteAverage)) : 0;
     const total =
       w.relevance * relevance +
       w.seed * seed +
@@ -198,10 +215,10 @@ export class TasteScoringStrategy implements ScoringStrategy {
       w.negative * negative -
       w.aversion * Math.max(aversion, format) -
       w.themeAversion * themeAversion -
-      w.qualityBar * Math.max(belowBar, animeGap) +
+      w.qualityBar * Math.max(belowBar, animeGap) -
+      w.register * misfit +
       w.lovedPeople * loved;
 
-    r.contributors.sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution));
     const { anchors } = this.opts.index;
     return {
       total,
@@ -210,13 +227,14 @@ export class TasteScoringStrategy implements ScoringStrategy {
       quality: bayesianRating(candidate.voteAverage, candidate.voteCount) / 10,
       freshness,
       popularityPenalty: 0,
-      topContributors: r.contributors.slice(0, TOP_CONTRIBUTORS),
+      topContributors: r.contributors,
       relevance,
       seedSupport: seed,
       negative,
       calibration: fit,
       aversion: Math.max(aversion, themeAversion, format),
       qualityGap: Math.max(belowBar, animeGap),
+      misfit,
       topAnchors: r.top.slice(0, TOP_ANCHORS).map((t) => ({
         key: anchors[t.anchor].key,
         title: anchors[t.anchor].title,

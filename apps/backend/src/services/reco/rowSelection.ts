@@ -120,6 +120,8 @@ export function interleaveEvenly<T>(main: T[], extra: T[]): T[] {
 /** Plafond d'univers : la part du compte × 1,3, plus une marge de 5 %. */
 const UNIVERSE_CAP_FACTOR = 1.3;
 const UNIVERSE_CAP_MARGIN = 0.05;
+/** Le plafond le plus haut — sauf pour qui ne regarde presque QUE cet univers : lui imposer
+ *  un titre sur cinq d'ailleurs, c'était lui servir ce qu'il ne regarde jamais. */
 const UNIVERSE_CAP_MAX_SHARE = 0.8;
 
 /**
@@ -130,7 +132,7 @@ const UNIVERSE_CAP_MAX_SHARE = 0.8;
  */
 export function universeCap(slots: number, share: number): number {
   if (slots <= 0) return 0;
-  const ratio = Math.min(UNIVERSE_CAP_MAX_SHARE, share * UNIVERSE_CAP_FACTOR + UNIVERSE_CAP_MARGIN);
+  const ratio = Math.min(Math.max(UNIVERSE_CAP_MAX_SHARE, share), share * UNIVERSE_CAP_FACTOR + UNIVERSE_CAP_MARGIN);
   return Math.min(slots, Math.max(universeQuota(slots, share), Math.round(slots * ratio)));
 }
 

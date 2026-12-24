@@ -13,6 +13,7 @@ import { loadLibrary } from "./harness";
 import { ensureLibraryHolds, mediumLibrary } from "./composeLibrary";
 import { loadEtalon, personaOf, runPairs, runProfile, writeReport } from "./etalonRun";
 import type { ProfileResult } from "./etalonRun";
+import { gradeTable, prepareJudging } from "./judge";
 
 const ETALON = resolve(__dirname, "etalon");
 const IDS = join(ETALON, "identifiants.json");
@@ -62,6 +63,26 @@ export async function etalonCommand(args: string[], ctx: { root: string; library
   }
 }
 
+/** Le jugement à l'aveugle (cf. judge) : `juger preparer|noter <dossier> <avant> <après>`. */
+export async function judgeCommand(args: string[], ctx: { root: string; personas: Persona[] }): Promise<void> {
+  const [step, out, before, after] = args;
+  const priv = option(args, "--prive");
+  const labels: [string, string] = [before, after];
+  const publicDirs = (l: string) => [join(ctx.root, "etalon", l)];
+  const etalon = await loadEtalon(ETALON, [REGLAGE, A_PART], IDS);
+  const own = priv ? await loadEtalon(priv, readdirSync(priv).filter((f) => f.endsWith(".txt")), join(priv, "identifiants.json")) : null;
+  const dirsOf = (l: string) => [...publicDirs(l), ...(priv ? [join(priv, "rapports", l)] : [])];
+  if (step === "preparer") {
+    await prepareJudging(out, etalon, ctx.personas, dirsOf, labels);
+    if (own) await prepareJudging(out, own, ctx.personas, dirsOf, labels);
+    return;
+  }
+  const part = option(args, "--part");
+  const chosen = part === "a-part" ? await loadEtalon(ETALON, [A_PART], IDS) : part === "reglage" ? await loadEtalon(ETALON, [REGLAGE], IDS) : etalon;
+  const ids = [...(own && part !== "a-part" ? own.profiles : []), ...chosen.profiles].map((p) => p.id);
+  console.log(gradeTable(out, ids, dirsOf, labels));
+}
+
 type Row = Omit<ProfileResult, "report"> & { part: string };
 
 function readRows(dirs: string[]): Row[] {
@@ -78,6 +99,7 @@ const COLUMNS: Array<[string, (r: Row) => number, number]> = [
   ["intrus30", (r) => r.intruders30, 1],
   ["page", (r) => r.pageHits, 1],
   ["intrus page", (r) => r.pageIntruders, 1],
+  ["biblio %", (r) => 100 * (r.libraryShare ?? 0), 0],
 ];
 
 /** Le tableau d'un passage, et l'écart à une référence s'il y en a une. */

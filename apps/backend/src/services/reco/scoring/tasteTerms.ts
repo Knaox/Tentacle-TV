@@ -33,8 +33,13 @@ export interface TasteWeights {
   lovedPeople: number;
   /** Thèmes denses que le compte évite (isekai d'une saison d'animés, soustraits). */
   themeAversion: number;
+  /** Hors du registre du compte — trop creux, trop austère, d'un autre public (soustrait). */
+  register: number;
   /** Ancres retenues par candidat : ses plus proches voisins aimés. */
   neighbors: number;
+  /** Étendue de la proximité : à 1, le dixième le plus proche du panier est déjà presque à fond et
+   *  rien ne départage plus ses titres ; au-delà, ils gardent leur ordre. */
+  relevanceSpan: number;
   /** Exposant de la similarité : > 1, une correspondance franche l'emporte
    *  sur dix correspondances vagues. */
   sharpness: number;
@@ -44,21 +49,23 @@ export interface TasteWeights {
  *  de titres aimés retrouvés dans les 30 premiers que l'ancienne formule, et
  *  quatre titres communs sur 50 entre deux comptes au lieu de trente-quatre. */
 export const DEFAULT_TASTE_WEIGHTS: Readonly<TasteWeights> = {
-  relevance: 0.5,
-  seed: 0.2,
-  profile: 0.08,
+  relevance: 1.2,
+  seed: 0.1,
+  profile: 0.15,
   quality: 0.25,
   freshness: 0.2,
   // Un refus doit éloigner ses voisins : à 0,25, un titre très proche de trois
   // refus (trois séries d'un même genre refusées) restait dans le haut du panier.
   negative: 0.45,
   familiarity: 0.25,
-  calibration: 0.3,
+  calibration: 0.15,
   aversion: 0.45,
   qualityBar: 0.35,
   lovedPeople: 0.2,
   themeAversion: 0.5,
+  register: 0.4,
   neighbors: 5,
+  relevanceSpan: 2.5,
   sharpness: 1.5,
 };
 

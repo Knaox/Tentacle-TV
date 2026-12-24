@@ -9,6 +9,7 @@ import { writeFileSync } from "node:fs";
 import { tmdbFetch } from "../../src/services/tmdb/client";
 import { getCachedMetaMany, getTitleMeta, metaKey } from "../../src/services/tmdb/metaCache";
 import type { TitleMeta } from "../../src/services/tmdb/metaCache";
+import { mapLimit } from "../../src/utils/mapLimit";
 import type { BenchLibraryEntry } from "../../src/services/reco/bench/benchPersona";
 
 type MediaType = "movie" | "tv";
@@ -43,19 +44,6 @@ const LISTS: ListQuery[] = [
 ];
 
 const TICKS_PER_MINUTE = 600_000_000;
-
-/** Des tâches bornées en parallèle : le client TMDB espace déjà les départs. */
-export async function mapLimit<T, R>(items: readonly T[], limit: number, run: (item: T) => Promise<R>): Promise<R[]> {
-  const out = new Array<R>(items.length);
-  let next = 0;
-  await Promise.all(Array.from({ length: limit }, async () => {
-    while (next < items.length) {
-      const i = next++;
-      out[i] = await run(items[i]);
-    }
-  }));
-  return out;
-}
 
 function entryOf(meta: TitleMeta): BenchLibraryEntry {
   return {
