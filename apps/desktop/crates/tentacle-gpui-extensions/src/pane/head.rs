@@ -91,6 +91,8 @@ impl Pane {
             .flex()
             .flex_col()
             .gap(px(14.0))
+            // La place d'un titre court : des boutons trop nombreux passent dessous, jamais sur lui.
+            .when(!in_sheet, |words| words.flex_basis(px(400.0)))
             .children((!told).then_some(name));
         if let Some(subtitle) = doc.subtitle.as_ref().filter(|_| !on_scene) {
             words = words.child(
@@ -102,7 +104,13 @@ impl Pane {
                     .child(subtitle.clone()),
             );
         }
-        let mut tools = div().flex_none().max_w_full().flex().items_center().gap(px(10.0));
+        let mut tools = div()
+            .flex_none()
+            .max_w_full()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap(px(10.0));
         let mut tooled = busy;
         if busy {
             tools = tools
