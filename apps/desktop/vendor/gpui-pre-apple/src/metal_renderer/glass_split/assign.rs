@@ -13,6 +13,7 @@
 use gpui::{Bounds, ScaledPixels, Scene};
 
 use super::ink::Inks;
+use super::join::Joins;
 use super::{LiveGlass, SentinelKind, sentinel_of};
 
 /// La primitive est retirée de l'image.
@@ -138,6 +139,8 @@ pub fn assign(scene: &Scene, live: &mut [LiveGlass], targets: &mut [Vec<u8>; KIN
             })
             .max_by_key(|g| g.region.start);
         let target = match inside {
+            // Un verre qui paraît : son habit reste SOUS lui, où il s'éteint (`join`).
+            Some(glass) if order < glass.region.habit && glass.region.joining => lift(&levels, live, &bounds, order),
             Some(glass) if order < glass.region.habit => DROP,
             Some(glass) => glass.level,
             None => lift(&levels, live, &bounds, order),
@@ -170,6 +173,7 @@ pub(crate) fn split_into(
     overlays: &mut [Scene],
     inks: Option<&Inks<'_>>,
 ) {
+    let joins = inks.and_then(|inks| Joins::of(inks.live));
     page.clear();
     for overlay in overlays.iter_mut() {
         overlay.clear();
@@ -192,6 +196,9 @@ pub(crate) fn split_into(
                 let mut copied = $copy(primitive);
                 if level > 0 {
                     $ink(&mut copied, level);
+                }
+                if let Some(joins) = &joins {
+                    joins.dim(&mut copied);
                 }
                 destination.$field.push(copied);
             }

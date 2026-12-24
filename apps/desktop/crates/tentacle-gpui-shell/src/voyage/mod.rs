@@ -21,6 +21,7 @@ mod fade;
 mod geometry;
 mod layers;
 mod log;
+mod moving;
 mod root;
 mod sail;
 mod state;

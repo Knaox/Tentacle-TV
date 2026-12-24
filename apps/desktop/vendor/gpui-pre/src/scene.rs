@@ -39,7 +39,7 @@ impl From<bool> for PaddedBool32 {
 // TENTACLE (retouche n° 1) : ce qui se peint ensuite est montré réduit et rogné.
 mod fade;
 mod zoom;
-pub use fade::SceneFade;
+pub use fade::{SceneFade, SceneMarks};
 pub use zoom::SceneZoom;
 
 #[derive(Default)]

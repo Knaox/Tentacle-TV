@@ -186,7 +186,7 @@ fn landing(tile: Tile, home: Homecoming, room: Room, window: &mut Window, cx: &m
     let carried = |opacity: f32| Shown {
         zoom: Some(onto(whole, frame, frame.size.height / viewport.height, frame)),
         opacity,
-        frozen: false,
+        ..Shown::PLAIN
     };
     let picture = full_picture(&tile, room, window, cx);
     let letter = picture.is_none().then(|| {
@@ -197,7 +197,7 @@ fn landing(tile: Tile, home: Homecoming, room: Room, window: &mut Window, cx: &m
     let paint = move |_, (), window: &mut Window, _: &mut App| {
         window.set_scene_fade(Some(SceneFade {
             opacity,
-            without_border_hue: None,
+            marks: None,
         }));
         let corners = Corners::all(radius);
         window.paint_quad(fill(frame, paper).corner_radii(corners));

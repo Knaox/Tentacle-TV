@@ -12,7 +12,7 @@ use std::time::Instant;
 
 use gpui::{Bounds, Pixels, SceneZoom, Size, Window, point, px, size};
 
-use super::plane::Shown;
+use super::plane::{Shown, glass_near};
 use super::spring::{Clock, GRAND, Sprung};
 use crate::device;
 
@@ -134,6 +134,7 @@ impl Homecoming {
             }),
             opacity: smooth(0.0, 0.3, self.along.value),
             frozen: false,
+            glass: glass_near(left),
         }
     }
 
@@ -149,6 +150,7 @@ impl Homecoming {
             }),
             opacity: 1.0,
             frozen: false,
+            glass: glass_near(left),
         }
     }
 }

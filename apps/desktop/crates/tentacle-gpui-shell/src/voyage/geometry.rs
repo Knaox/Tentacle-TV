@@ -1,6 +1,5 @@
 //! LA GÉOMÉTRIE d'un voyage : le cadre qui va de la carte à la scène, et ce que chaque page montre autour. PURE, testée.
 use gpui::{Bounds, Pixels, SceneZoom, point, px, size};
-use tentacle_gpui_kit::motion::spring::{Spring, Sprung};
 
 /// Un rectangle de la fenêtre, en points nus.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -132,56 +131,9 @@ pub(crate) fn standing(boxed: Frame, image: (f32, f32)) -> Frame {
     }
 }
 
-/// Le cadre en mouvement : son milieu et ses deux côtés ont chacun leur ressort — détourné en route, chacun garde sa
-/// vitesse.
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct Moving {
-    x: Sprung,
-    y: Sprung,
-    w: Sprung,
-    h: Sprung,
-}
-
-impl Moving {
-    pub fn toward(from: Frame, to: Frame) -> Self {
-        let ((x, y), (tx, ty)) = (from.center(), to.center());
-        Self {
-            x: Sprung::toward(x, tx),
-            y: Sprung::toward(y, ty),
-            w: Sprung::toward(from.w, to.w),
-            h: Sprung::toward(from.h, to.h),
-        }
-    }
-
-    pub fn aim(&mut self, to: Frame) {
-        (self.x.target, self.y.target) = to.center();
-        self.w.target = to.w;
-        self.h.target = to.h;
-    }
-
-    /// `width` : le ressort de la largeur. Une page qui se replie dans une affiche en prend la forme avant la taille.
-    pub fn step(&mut self, spring: Spring, width: Spring, dt: f32) {
-        for side in [&mut self.x, &mut self.y, &mut self.h] {
-            side.step(spring, dt);
-        }
-        self.w.step(width, dt);
-    }
-
-    pub fn now(&self) -> Frame {
-        let (w, h) = (self.w.value.max(1.0), self.h.value.max(1.0));
-        Frame::new(self.x.value - w / 2.0, self.y.value - h / 2.0, w, h)
-    }
-
-    /// Posé, à moins d'un demi-point.
-    pub fn rests(&self) -> bool {
-        [self.x, self.y, self.w, self.h].iter().all(|side| side.rests(0.4))
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tentacle_gpui_kit::motion::spring::VOYAGE;
 
     const WINDOW: Frame = Frame::new(0.0, 0.0, 1440.0, 900.0);
     const SCENE: Frame = Frame::new(0.0, 0.0, 1440.0, 810.0);
@@ -229,22 +181,6 @@ mod tests {
             next(0.2) > next(0.0) + 40.0 && next(0.5) > next(0.2),
             "la voisine s'écarte"
         );
-    }
-
-    #[test]
-    fn a_frame_turned_around_leaves_from_where_it_is() {
-        let mut moving = Moving::toward(POSTER, SCENE);
-        for _ in 0..12 {
-            moving.step(VOYAGE, VOYAGE, 1.0 / 120.0);
-        }
-        let before = moving.now();
-        moving.aim(POSTER);
-        moving.step(VOYAGE, VOYAGE, 1.0 / 120.0);
-        assert!((moving.now().w - before.w).abs() < 90.0, "sans saut");
-        for _ in 0..120 {
-            moving.step(VOYAGE, VOYAGE, 1.0 / 120.0);
-        }
-        assert!(moving.rests());
     }
 
     #[test]

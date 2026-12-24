@@ -99,6 +99,20 @@ impl FlushProbe {
     }
 }
 
+/// Le cadre d'une couche qui vient de changer est-il DÉJÀ validé, avant que son image ne soit présentée ? (`X <n> pose
+/// o<niveau>`) : la pose elle-même aurait vidé la transaction.
+pub(crate) fn flushed<T>(n: u64, layers: &[super::OverlayLayer], shown: &[Option<(gpui::Scene, gpui::Bounds<gpui::ScaledPixels>, T)>]) {
+    if !on() {
+        return;
+    }
+    for (i, (layer, shown)) in layers.iter().zip(shown).enumerate() {
+        let moved = shown.as_ref().is_none_or(|(_, at, _)| *at != layer.frame);
+        if moved && committed(&layer.layer) {
+            detail(format!("X {n} pose o{}", i + 1));
+        }
+    }
+}
+
 /// Retient l'instant où `drawable` (la page ou une couche) arrive à l'écran.
 pub(crate) fn watch(n: u64, what: &str, drawable: &ProtocolObject<dyn MTLDrawable>) {
     let Some(trace) = trace() else {

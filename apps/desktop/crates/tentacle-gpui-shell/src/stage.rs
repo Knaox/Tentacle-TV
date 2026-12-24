@@ -92,6 +92,7 @@ impl ShellRoot {
                 let shown = Shown {
                     opacity,
                     frozen: true,
+                    glass: 0.0,
                     ..Shown::PLAIN
                 };
                 let layer = PageLayer {
