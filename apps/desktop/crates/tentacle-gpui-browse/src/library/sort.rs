@@ -30,6 +30,21 @@ pub const LIST_SORTS: [SortChoice; 4] = [
     ("ProductionYear", "mue:library.sortYear", "Descending"),
 ];
 
+/// Le tri de Ma liste que le serveur note (`lists::matches`).
+pub const MATCH: &str = "Recommended";
+/// Les mêmes, quand le serveur sait noter la liste.
+pub const MATCHED_SORTS: [SortChoice; 5] = [
+    (MATCH, "mue:library.sortMatch", "Descending"),
+    LIST_SORTS[0],
+    LIST_SORTS[1],
+    LIST_SORTS[2],
+    LIST_SORTS[3],
+];
+
+pub fn by_match(state: &LibraryBrowseState) -> bool {
+    state.sort_by == MATCH
+}
+
 pub fn by_color(state: &LibraryBrowseState) -> bool {
     state.sort_by == COLOR
 }
@@ -37,7 +52,7 @@ pub fn by_color(state: &LibraryBrowseState) -> bool {
 /// L'état tel que le moteur le comprend. PUR.
 pub fn wire(state: &LibraryBrowseState) -> LibraryBrowseState {
     let mut wired = state.clone();
-    if by_color(state) {
+    if by_color(state) || by_match(state) {
         let office = LibraryBrowseState::default();
         (wired.sort_by, wired.sort_order) = (office.sort_by, office.sort_order);
     }

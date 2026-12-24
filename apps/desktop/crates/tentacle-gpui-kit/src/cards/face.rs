@@ -6,7 +6,7 @@ use super::caption::card_title;
 use super::card::{CardShape, TitleCard};
 use super::frame::{self, Scale};
 use super::hover::{Shell, hover_shell};
-use super::markers::{RatingPlace, added_count_badge, rating_badge, status_markers};
+use super::markers::{RatingPlace, added_count_badge, match_badge, rating_badge, status_markers};
 use crate::components::title;
 use crate::images::{ImageBox, Placeholder};
 use crate::ribbon::{Ribbon, RibbonLook, RibbonSource};
@@ -101,6 +101,10 @@ impl TitleCard {
             let grouped = i64::from(self.model.item.recently_added_count.unwrap_or(0));
             marks.extend(added_count_badge(s, grouped).map(IntoElement::into_any_element));
         }
+        marks.extend(
+            self.matched
+                .map(|percent| match_badge(percent, rest).into_any_element()),
+        );
         let foot = self.outside_foot();
         let place = if foot > 0.0 {
             RatingPlace::Above(foot)

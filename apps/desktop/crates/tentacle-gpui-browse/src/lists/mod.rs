@@ -6,6 +6,7 @@ mod actions;
 pub mod address;
 mod controls;
 mod groups;
+mod matches;
 mod panel;
 mod prepare;
 mod query;
@@ -58,6 +59,8 @@ pub struct ListPage {
     cards: Vec<Entity<TitleCard>>,
     /// Un tri, un filtre, un titre retiré : les affiches volent à leur place.
     flock: Flock,
+    /// « 94 % pour vous », par titre (Ma liste).
+    matches: matches::Matches,
     /// Survolée, la grille ne bouge pas sous le curseur (H-30, `sync.rs`).
     hold: sync::GridHold,
     /// « Reprendre » (Ma liste) : les titres commencés, en vignettes qui lancent la lecture.
@@ -126,6 +129,7 @@ impl ListPage {
             }),
             resume_models: Vec::new(),
             hold: Default::default(),
+            matches: Default::default(),
             _bar: cx.subscribe(&bar, |page: &mut Self, _, changed: &BrowseBarChanged, cx| {
                 let state = changed.0.clone();
                 page.set_query(|query| query.state = state, cx);

@@ -38,6 +38,14 @@ impl TitleCard {
         self.watcher = Some(watcher);
     }
 
+    /// « 94 % » en haut à gauche de son image (`matched`).
+    pub fn set_match(&mut self, percent: Option<f64>, cx: &mut gpui::Context<Self>) {
+        if self.matched != percent {
+            self.matched = percent;
+            cx.notify();
+        }
+    }
+
     pub fn caption(mut self, caption: CardCaption) -> Self {
         self.caption = caption;
         self

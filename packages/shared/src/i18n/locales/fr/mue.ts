@@ -120,6 +120,8 @@ export default {
     sortRating: "Note",
     sortYear: "Année",
     sortLength: "Durée",
+    sortMatch: "Recommandés pour vous",
+    matchBadge: "{{match}}\u00a0%",
     filter: "Filtrer",
     select: "Sélectionner",
     whole: "{{time}} en tout",

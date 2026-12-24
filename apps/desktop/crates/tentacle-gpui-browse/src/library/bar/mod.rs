@@ -227,6 +227,14 @@ impl BrowseBar {
     }
 
     /// En tête de la rangée (Ma liste : les étapes et le type ; Mes favoris : le regroupement).
+    /// Les tris offerts : la page en a appris un de plus.
+    pub fn set_sorts(&mut self, sorts: &'static [SortChoice], cx: &mut Context<Self>) {
+        if self.options.sorts != sorts {
+            self.options.sorts = sorts;
+            cx.notify();
+        }
+    }
+
     pub fn set_segment(&mut self, slot: Option<Slot>, cx: &mut Context<Self>) {
         self.segment = slot;
         cx.notify();

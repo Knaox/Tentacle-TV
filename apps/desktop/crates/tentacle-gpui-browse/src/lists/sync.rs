@@ -43,9 +43,10 @@ impl ListPage {
             let models = self.resume_models.clone();
             self.resume.update(cx, |rail, cx| rail.set_cards(models, cx));
         }
-        let Some(found) = self.found.get() else {
+        let Some(found) = self.found.get().cloned() else {
             return;
         };
+        let found = self.arranged(found);
         let held = self.hold.frozen.is_some();
         if held {
             for model in &found.cards {
@@ -60,6 +61,10 @@ impl ListPage {
             key,
             &self.hold.last_seen,
         );
+        for card in &self.cards {
+            let note = self.match_of(card.read(cx).model());
+            card.update(cx, |card, cx| card.set_match(note, cx));
+        }
         if models.len() == self.cards.len()
             && models
                 .iter()
@@ -76,7 +81,12 @@ impl ListPage {
                     card.update(cx, |card, cx| card.set_model(model, cx));
                     card
                 }
-                None => cx.new(|cx| TitleCard::new(model, CardShape::Poster, cx).caption(CardCaption::Grid)),
+                None => {
+                    let note = self.match_of(&model);
+                    let card = cx.new(|cx| TitleCard::new(model, CardShape::Poster, cx).caption(CardCaption::Grid));
+                    card.update(cx, |card, cx| card.set_match(note, cx));
+                    card
+                }
             });
         }
         self.cards = kept;

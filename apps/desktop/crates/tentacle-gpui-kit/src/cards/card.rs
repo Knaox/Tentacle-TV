@@ -140,6 +140,8 @@ pub struct TitleCard {
     pub(super) context_menu: Option<super::context_menu::ContextMenu>,
     /// Un titre hors bibliothèque : ce que son hôte en dit, et la main qui reçoit ses gestes (`outside`).
     pub(super) outside: Option<super::outside::Outside>,
+    /// Combien il correspond aux goûts du compte (0 à 100), quand sa page est rangée ainsi.
+    pub(super) matched: Option<f64>,
     /// Dans une grille : l'écart entre deux colonnes, et le bas d'une barre accrochée de la page.
     pub(super) grid_gap: f32,
     pub(super) ceiling: Option<Rc<Cell<Option<f32>>>>,
@@ -211,6 +213,7 @@ impl TitleCard {
             laid: Default::default(),
             context_menu: None,
             outside: None,
+            matched: None,
             grid_gap: super::sizes::ROW_GAP,
             ceiling: None,
         }

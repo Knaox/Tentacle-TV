@@ -112,6 +112,7 @@ impl Render for ListPage {
 impl ListPage {
     /// Ce qui défile, porté d'un bloc (`carry::pane`).
     pub(super) fn content(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        self.ask_matches(cx);
         self.sync_cards(cx);
         let name = match self.list {
             UserList::Watchlist => i18n::tr("common:myList"),
@@ -137,7 +138,7 @@ impl ListPage {
                 false,
             ),
             Loadable::Ready(found) => {
-                let found = found.clone();
+                let found = self.arranged(found.clone());
                 let some = found.total > 0;
                 let line = if some {
                     panel::summary(self.list, &found, self.list_view)
