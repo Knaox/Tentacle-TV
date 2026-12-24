@@ -111,12 +111,16 @@ impl RefinePage {
             words(card, verso, self.info_open, side)
         });
         div()
+            .relative()
+            .min_h(px(width * 1.5))
             .flex()
             .items_center()
             .gap(px(GAP))
             .child(div().w(px(side)).flex_none().children(words))
-            .child(stack)
+            // La place de la pile : elle-même se dessine en dernier, une affiche qu'on tire passe devant tout.
+            .child(div().w(px(width)).flex_none())
             .children(beside.then(|| div().flex_1().min_w_0().child(legend(true))))
+            .child(div().absolute().left(px(side + GAP)).top_0().child(stack))
             .into_any_element()
     }
 

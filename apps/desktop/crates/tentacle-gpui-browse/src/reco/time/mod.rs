@@ -185,8 +185,9 @@ impl TimeBudget {
         }
     }
 
-    fn keep(minutes: f32, cx: &App) {
-        device::set(STORAGE_KEY, &format!("{}", minutes as i64), cx);
+    /// Le temps choisi reste sur l'appareil.
+    fn keep(&self, cx: &App) {
+        device::set(STORAGE_KEY, &format!("{}", self.minutes as i64), cx);
     }
 
     /// L'heure de fin se relit à chaque minute, tant que la section est là.

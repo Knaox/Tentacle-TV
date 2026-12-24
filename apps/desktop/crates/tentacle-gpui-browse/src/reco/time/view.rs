@@ -43,8 +43,8 @@ fn duration(minutes: i64) -> String {
 /// `(colonnes, largeur d'une affiche)`. PUR.
 fn columns(width: f32) -> (usize, f32) {
     let count = (((width + GAP.0) / (NARROWEST + GAP.0)).floor() as usize).max(1);
-    // Un cheveu de moins : l'arrondi de la mise en page ne renvoie pas la dernière à la ligne.
-    (count, (width - GAP.0 * (count - 1) as f32) / count as f32 - 0.05)
+    // En points entiers : l'arrondi de la mise en page ne renvoie pas la dernière à la ligne.
+    (count, ((width - GAP.0 * (count - 1) as f32) / count as f32).floor())
 }
 
 impl TimeBudget {
@@ -159,9 +159,10 @@ impl TimeBudget {
                         .on_change(move |minutes, _, cx| {
                             let _ = change.update(cx, |time, cx| time.set(minutes, cx));
                         })
-                        .on_commit(move |minutes, _, cx| {
-                            let _ = commit.update(cx, |time, cx| time.set(minutes, cx));
-                            TimeBudget::keep(minutes, cx);
+                        // Le temps réglé, pas celui que la glissière avait à son dernier dessin : un clic bref
+                        // appuie et relâche dans la même image.
+                        .on_commit(move |_, _, cx| {
+                            let _ = commit.update(cx, |time, cx| time.keep(cx));
                         }),
                 ),
             )
@@ -229,6 +230,6 @@ mod tests {
     fn nine_posters_in_the_reference_window() {
         let (count, width) = columns(1140.0);
         assert_eq!(count, 9);
-        assert!((width - 114.2).abs() < 0.1, "{width}");
+        assert_eq!(width, 114.0);
     }
 }
