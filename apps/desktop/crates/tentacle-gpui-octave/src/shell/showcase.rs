@@ -13,6 +13,7 @@ use crate::data::for_you::Mix;
 use crate::data::models::Track;
 use crate::data::music::Home;
 use crate::data::queries;
+use crate::data::search_external::Top;
 
 const MOODS: [(&str, &str, u32, u32); 8] = [
     ("detente", "Détente", 0x2E7A8C, 0x1D4E5E),
@@ -73,8 +74,20 @@ impl Render for Showcase {
             })
             .map(|mood| mood_card(&mood, quarter, window, cx))
             .collect();
+        // Le meilleur résultat d'une recherche, que seule une extension de musique départage.
+        let heard = self
+            .home
+            .get()
+            .map(|home| home.recently_played.clone())
+            .unwrap_or_default();
+        let top = heard.first().map(|track| {
+            let top = Top::Track(track.clone());
+            let card = crate::views::search_top::card(&top, &heard, "search:vitrine", cx);
+            div().w(px(room * 0.56)).child(card)
+        });
         plain()
             .gap(px(24.0))
+            .children(top)
             .child(heading("Mixes"))
             .child(div().flex().gap(px(14.0)).children(mixes))
             .child(heading("Ambiances"))

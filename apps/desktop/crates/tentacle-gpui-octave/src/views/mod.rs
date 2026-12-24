@@ -40,7 +40,7 @@ pub mod search_home;
 pub mod search_recent_tracks;
 mod search_results;
 mod search_suggest;
-mod search_top;
+pub mod search_top;
 mod settings;
 mod settings_autosync;
 mod settings_continuous;
