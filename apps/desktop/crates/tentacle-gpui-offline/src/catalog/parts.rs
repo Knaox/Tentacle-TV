@@ -47,7 +47,7 @@ pub(super) fn section(title: String, count: Option<usize>, content: Div) -> Div 
 pub(super) fn empty(offline: bool) -> Div {
     let p = theme::palette();
     if !offline {
-        return crate::pages::parts::empty_state();
+        return crate::pages::empty::steps();
     }
     div()
         .mt(px(64.0))

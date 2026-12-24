@@ -31,7 +31,7 @@ async fn catalog(client: &Client, intent: OfflineCatalogIntent) -> Result<Offlin
 }
 
 /// Une ligne du moteur, telle que le catalogue la lit (les mêmes champs, `camelCase`).
-fn as_catalog(entry: &OfflineListEntry) -> Option<OfflineCatalogEntry> {
+pub fn as_catalog(entry: &OfflineListEntry) -> Option<OfflineCatalogEntry> {
     serde_json::to_value(entry)
         .ok()
         .and_then(|value| serde_json::from_value(value).ok())
@@ -99,6 +99,15 @@ pub async fn load(client: Client) -> Result<Catalog, Refused> {
 pub fn item_json(item_id: &str) -> Option<serde_json::Value> {
     let path = driver::disk::media_root()?.join("meta").join(item_id).join("item.json");
     serde_json::from_slice(&std::fs::read(path).ok()?).ok()
+}
+
+/// La photo de ce titre est-elle finie ? Sa fiche s'écrit d'abord, ses images dans les secondes qui suivent.
+pub fn photographed(item_id: &str) -> bool {
+    const TAKEN: std::time::Duration = std::time::Duration::from_secs(6);
+    (driver::disk::media_root())
+        .map(|root| root.join("meta").join(item_id).join("item.json"))
+        .and_then(|path| std::fs::metadata(path).ok()?.modified().ok()?.elapsed().ok())
+        .is_some_and(|age| age > TAKEN)
 }
 
 /// Un épisode ? (le moteur dit `episode`, Jellyfin `Episode`).

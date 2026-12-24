@@ -121,12 +121,16 @@ pub fn drive(client: Client, data_dir: PathBuf, rt: tokio::runtime::Handle, cx: 
         .detach();
     }
     // Les évènements du moteur : ouvrir, lancer un transfert, le suspendre ou l'annuler.
-    cx.spawn(async move |_| {
+    cx.spawn(async move |cx| {
         let mut events = client.events();
         let mut opened = open_engine(&client, &data_dir, &media_root).await;
+        cx.update(crate::queue::refresh);
         while let Some(event) = events.next().await {
             match event {
-                Event::Session(_) if !opened => opened = open_engine(&client, &data_dir, &media_root).await,
+                Event::Session(_) if !opened => {
+                    opened = open_engine(&client, &data_dir, &media_root).await;
+                    cx.update(crate::queue::refresh);
+                }
                 Event::Offline(OfflineEvent::Transfer { file_id, request }) => {
                     let Some(http) = http.clone() else {
                         let outcome = OfflineDriverOutcome::Threw;

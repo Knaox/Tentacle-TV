@@ -14,54 +14,103 @@ pub fn height(window: &Window) -> f32 {
     (f32::from(page::height(window)) * 0.9).max(600.0)
 }
 
+/// La part de la scène que prend une affiche.
+const POSTER_SHARE: f32 = 0.5;
+/// Et son agrandissement, celui des fiches : ses marges n'y sont plus.
+const POSTER_ZOOM: f32 = 1.25;
+
 /// Ce que son texte peut prendre.
 pub fn room(window: &Window) -> f32 {
     f32::from(page::width(window) - page::PAD_LEFT - page::PAD_RIGHT).min(1000.0)
 }
 
-/// La scène, `content` posé à son pied. La page a dit `page::claim_dark_scene` : avec une image, la
+/// Ce qui fait l'image d'une scène.
+#[derive(Clone, Debug, Default)]
+pub struct Picture {
+    /// Le décor, plein cadre.
+    pub image: Option<String>,
+    /// Celui d'avant, dessous, le temps que le nouveau paraisse.
+    pub before: Option<String>,
+    /// Sans décor, l'affiche tient la droite de la scène et sort du noir.
+    pub poster: Option<String>,
+}
+
+/// La scène d'une fiche, `content` posé à son pied. La page a dit `page::claim_dark_scene` : avec une image, la
 /// scène est sombre dans les deux schémas et s'arrête net sur la page (`content` se construit DEDANS) ; sans
 /// image, elle est la page elle-même.
 pub fn scene(id: &str, image: Option<String>, content: impl FnOnce() -> Div, window: &Window, cx: &mut App) -> Div {
+    let picture = Picture {
+        image,
+        ..Picture::default()
+    };
+    let tall = height(window);
+    light(pictured(&picture), cx);
+    page::scene_height(px(tall), cx);
+    staged(id, picture, tall, content, window)
+}
+
+pub fn pictured(picture: &Picture) -> bool {
+    picture.image.is_some() || picture.poster.is_some()
+}
+
+/// Une image couvre les lumières du fond ; sans elle, ce sont elles qui éclairent la page.
+fn light(pictured: bool, cx: &mut App) {
     if page::speaks() {
-        // L'image couvre les lumières du fond ; sans elle, ce sont elles qui éclairent la page.
-        let backdrop = if image.is_some() {
-            Backdrop::Plain
-        } else {
-            Backdrop::Ours
-        };
-        ambient::set_backdrop(backdrop, cx);
+        ambient::set_backdrop(if pictured { Backdrop::Plain } else { Backdrop::Ours }, cx);
     }
-    page::scene_height(px(height(window)), cx);
-    if image.is_some() {
+}
+
+/// Ce que la coquille doit savoir d'une scène haute de `tall`, ou qu'il n'y en a pas : la page est alors claire en
+/// clair jusqu'en haut, colonne comprise.
+pub fn tell(tall: Option<f32>, cx: &mut App) {
+    light(tall.is_some(), cx);
+    page::scene_height(px(tall.unwrap_or(1.0)), cx);
+}
+
+/// La scène, sans rien dire à la coquille.
+pub fn staged(id: &str, picture: Picture, tall: f32, content: impl FnOnce() -> Div, window: &Window) -> Div {
+    if pictured(&picture) {
         div()
             .relative()
             .w_full()
-            .child(scoped(Scope::Dark, || stage(id, image, content(), window)))
+            .child(scoped(Scope::Dark, || stage(id, picture, tall, content(), window)))
     } else {
-        stage(id, None, content(), window)
+        stage(id, picture, tall, content(), window)
     }
 }
 
 /// La scène elle-même, aux couleurs du lieu où on la construit.
-fn stage(id: &str, image: Option<String>, content: Div, window: &Window) -> Div {
-    let tall = height(window);
+fn stage(id: &str, picture: Picture, tall: f32, content: Div, window: &Window) -> Div {
     let wide = page::width(window) + page::bleed() + page::bleed_right();
     let text = scene_veil::TextHeight::default();
-    let picture = image.map(|url| {
+    // Une boîte par adresse : une image qui en remplace une autre paraît en fondu par-dessus elle.
+    let layer = |url: String, room: f32, zoom: f32| {
+        let id = image_id(format!("offline-scene-{id}-{url}"));
+        div().absolute().top_0().right_0().h_full().w(px(room)).child(
+            ImageBox::new(id, Some(url))
+                .display_size(size(px(room), px(tall)))
+                .placeholder(Placeholder::None)
+                .zoom(zoom)
+                .eager(),
+        )
+    };
+    let whole = f32::from(wide);
+    let poster = picture.poster.clone().filter(|_| picture.image.is_none()).map(|url| {
+        let room = (whole * POSTER_SHARE).round();
+        layer(url, room, POSTER_ZOOM).child(scene_veil::poster(text.clone()))
+    });
+    let covered = picture.image.is_some();
+    let picture = pictured(&picture).then(|| {
         div()
             .absolute()
             .inset_0()
             .overflow_hidden()
             // Sous une image absente. En sombre, c'est déjà la couleur de la page.
             .bg(theme::palette().surface_0)
-            .child(
-                ImageBox::new(image_id(format!("offline-scene-{id}")), Some(url))
-                    .display_size(size(wide, px(tall)))
-                    .placeholder(Placeholder::None)
-                    .eager(),
-            )
-            .child(scene_veil::scene(text.clone()))
+            .children(picture.before.filter(|_| covered).map(|url| layer(url, whole, 1.0)))
+            .children(picture.image.map(|url| layer(url, whole, 1.0)))
+            .children(poster)
+            .when(covered, |scene| scene.child(scene_veil::scene(text.clone())))
     });
     div()
         .relative()

@@ -14,6 +14,7 @@ pub mod driver;
 mod format;
 pub mod keep;
 pub mod pages;
+mod queue;
 /// « Retirer de cet appareil » d'une fiche ou d'une carte (M-14), par son action nommée.
 pub mod remove;
 /// Les réglages des titres gardés (emplacement, espace, arrière-plan), dessinés par `comptes`.

@@ -109,9 +109,23 @@ fn count(value: usize) -> Div {
         .child(label)
 }
 
+/// Une part en pour cent, sans le signe.
+fn percent(ratio: f32) -> String {
+    format!("{:.0}", (ratio * 100.0).floor())
+}
+
 /// Une ligne du pied. `tight` : sans libellé (repliée, ou fenêtre basse), le compte en coin.
 fn line(foot: Foot, tight: bool) -> Stateful<Div> {
-    let line = row(foot.id.into(), foot.glyph, foot.label, foot.on, tight);
+    // Sans son libellé, la bulle le dit avec le nombre : « Téléchargements · 42 % ».
+    let label = match foot.tail {
+        Tail::Ring(ratio) if tight => i18n::tr_with(
+            "downloads:overviewNavProgress",
+            &[("label", foot.label.to_string()), ("percent", percent(ratio))],
+        )
+        .into(),
+        _ => foot.label,
+    };
+    let line = row(foot.id.into(), foot.glyph, label, foot.on, tight);
     let line = match foot.act {
         Act::Go(address) => route::leads(line, address),
         Act::Open(act) => line.on_click(move |_, window, cx| act(window, cx)),
@@ -128,12 +142,21 @@ fn line(foot: Foot, tight: bool) -> Stateful<Div> {
                 .size(px(12.0))
                 .child(queue_ring::ring(ratio)),
         ),
+        // Dépliée, la colonne dit le nombre : l'avancement de toute la file se lit sans ouvrir sa page.
         Tail::Ring(ratio) => line.child(
             div()
-                .relative()
                 .flex_none()
-                .size(px(18.0))
-                .child(queue_ring::ring(ratio)),
+                // « Téléchargements 42 % » tient juste : l'écart de la ligne se resserre pour ce nombre.
+                .ml(px(-9.0))
+                .mr(px(-3.0))
+                .text_size(px(12.5))
+                .line_height(px(18.0))
+                .font_weight(theme::WEIGHT_650)
+                .text_color(theme::palette().accent)
+                .child(i18n::tr_with(
+                    "mueDetail:transferPercent",
+                    &[("percent", percent(ratio))],
+                )),
         ),
     }
 }
