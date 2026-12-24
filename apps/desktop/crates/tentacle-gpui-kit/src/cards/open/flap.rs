@@ -220,7 +220,13 @@ fn heading(card: &CardModel, name: &str, (room, lines): (f32, usize), playing: f
                     .w_full()
                     .child(written(theme::hex_alpha(0x000000, alpha)))
             });
-            let words = div().relative().children(shade).child(written(theme::hex(0xFFFFFF)));
+            // En colonne : la marge du titre ne se perd pas dans celle de sa boîte, et l'ombre tombe sous ses lettres.
+            let words = div()
+                .relative()
+                .flex()
+                .flex_col()
+                .children(shade)
+                .child(written(theme::hex(0xFFFFFF)));
             div()
                 .absolute()
                 .top_0()
