@@ -16,6 +16,13 @@ const TICKS = 10_000_000;
 const state = { jellyfinUrl: "http://jf.test" as string | null, itemsFail: false };
 const calls: string[] = [];
 
+// Les fiches réduites se lisent en SQL (cachedTitles) : ici, telles quelles.
+vi.mock("../services/tmdb/cachedTitles", () => ({
+  readCachedTitles: async (refs: Array<{ mediaType: string; tmdbId: number }>) =>
+    META.filter((m) => refs.some((r) => r.mediaType === m.mediaType && r.tmdbId === m.tmdbId)).map((m) => ({
+      mediaType: m.mediaType, tmdbId: m.tmdbId, expiresAt: Number(m.expiresAt), raw: JSON.parse(m.payload) as unknown,
+    })),
+}));
 vi.mock("../services/configStore", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../services/configStore")>()),
   getJellyfinUrl: () => state.jellyfinUrl,
