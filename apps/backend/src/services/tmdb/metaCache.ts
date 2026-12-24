@@ -5,6 +5,8 @@ import { normalizeProviders, watchRegion } from "./providerNormalize";
 import type { ProviderRef, RawWatchProvidersBlock } from "./providerNormalize";
 import { neighborsOf, slimRecommendations } from "./titleNeighbors";
 import type { RawRecommendations, TitleNeighbor } from "./titleNeighbors";
+import { slimTranslations } from "./titleTranslations";
+import type { RawTranslations } from "./titleTranslations";
 
 // Le type des plateformes vit désormais dans providerNormalize ; ré-exporté
 // pour les importeurs historiques (rowBuilder, providerDirectory…).
@@ -58,6 +60,8 @@ export interface TitleMeta {
   adult?: boolean;
   /** Séries : épisodes diffusés — le FORMAT (feuilleton-fleuve). */
   episodeCount?: number | null;
+  /** Le titre par langue (« fr-FR » → « Le Prestige ») ; absent d'une fiche d'avant `translations`. */
+  localTitles?: Readonly<Record<string, string>>;
 }
 
 // Les métadonnées d'un titre ne changent quasiment jamais : 30 jours, avec un
@@ -98,6 +102,9 @@ interface RawTmdbTitle {
   /** Film seulement : la saga dont il fait partie (déjà dans les fiches en cache). */
   belongs_to_collection?: { id: number; name?: string } | null;
   adult?: boolean;
+  /** Réduit aux seuls titres avant stockage (cf. titleTranslations). */
+  translations?: RawTranslations;
+  localTitles?: Record<string, string>;
 }
 
 /** `origin_country` (films ET séries), sinon les pays de production. */
@@ -160,6 +167,7 @@ function normalize(mediaType: "movie" | "tv", raw: RawTmdbTitle): TitleMeta {
     adult: raw.adult === true,
     // Rétroactif aussi : la fiche brute en cache porte déjà le champ.
     episodeCount: raw.number_of_episodes ?? null,
+    ...(raw.localTitles ? { localTitles: raw.localTitles } : {}),
   };
 }
 
@@ -234,9 +242,9 @@ export async function getCachedMetaMany(
 
 /**
  * Métadonnées d'un titre : cache d'abord, sinon UN appel TMDB
- * (`append_to_response=keywords,credits,watch/providers,recommendations` —
- * détails, mots-clés, casting, plateformes et voisins collaboratifs en une
- * seule requête). Rend null si TMDB n'est pas configuré ou en échec : le
+ * (`append_to_response=keywords,credits,watch/providers,recommendations,translations`
+ * — détails, mots-clés, casting, plateformes, voisins collaboratifs et titres
+ * traduits en une seule requête). Rend null si TMDB n'est pas configuré ou en échec : le
  * moteur dégrade sur les facettes Jellyfin.
  *
  * Invalidation DOUCE : une ligne d'avant la clé watch/providers vaut un
@@ -258,10 +266,13 @@ export async function getTitleMeta(
   try {
     const raw = await tmdbFetch<RawTmdbTitle>(
       `/${mediaType}/${tmdbId}`,
-      { append_to_response: "keywords,credits,watch/providers,recommendations" },
+      { append_to_response: "keywords,credits,watch/providers,recommendations,translations" },
       { priority: opts.priority }
     );
     raw.recommendations = slimRecommendations(raw.recommendations, mediaType);
+    // Les titres traduits arrivent dans le même appel ; le reste (résumés) ne se garde pas.
+    raw.localTitles = slimTranslations(raw.translations);
+    delete raw.translations;
     const prisma = getPrisma();
     const expiresAt = new Date(Date.now() + TTL_MS + Math.random() * TTL_JITTER_MS);
     await prisma.tmdbMetaCache.upsert({
