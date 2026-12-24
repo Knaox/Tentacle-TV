@@ -5,7 +5,7 @@
 //! (`wheel.rs`) ; les flèches en sont le pendant VISIBLE — un geste qu'on n'a pas besoin de connaître.
 use gpui::{App, ClickEvent, Div, ElementId, ScrollHandle, SharedString, Stateful, Window, div, point, prelude::*, px};
 
-use super::parts::row_arrow;
+use super::arrow::{self, ArrowLook, row_arrow};
 use super::scroll::{Glide, ScrollSide, scroll_edges, scroll_step};
 use crate::theme;
 
@@ -44,17 +44,23 @@ pub fn with_arrows(
     let offset = -f32::from(scroll.offset().x);
     let range = f32::from(scroll.max_offset().x);
     let (more_left, more_right) = scroll_edges(offset, range);
-    let arrow = |side: ScrollSide, shown: bool, window: &mut Window, cx: &mut App| {
-        (shown && fade > 0.001).then(|| {
+    // La souris sur une flèche n'est plus « dans » la piste pour GPUI (la flèche la couvre) : les flèches restent.
+    let held = arrow::hot_at(window.mouse_position(), scroll.bounds(), arrow::CAPTION);
+    let fade = if held.is_some() { 1.0 } else { fade };
+    let draw = |side: ScrollSide, more: bool, window: &mut Window, cx: &mut App| {
+        (fade > 0.001 && arrow::holds(side, more, held)).then(|| {
             let (scroll, glide) = (scroll.clone(), glide.clone());
+            let redraw = |window: &mut Window, _: &mut App| window.refresh();
             let click = move |_: &ClickEvent, _: &mut Window, cx: &mut App| {
-                let from = -f32::from(scroll.offset().x);
+                let at = -f32::from(scroll.offset().x);
                 let range = f32::from(scroll.max_offset().x);
+                // Un clic pendant qu'elle glisse encore part de là où elle va.
+                let going = glide.read(cx).map_or(at, |running| running.to);
                 let width = f32::from(scroll.bounds().size.width);
-                let to = scroll_step(from, range, width, 0.0, side);
+                let to = scroll_step(going, range, width, 0.0, side);
                 glide.update(cx, |glide, cx| {
                     *glide = Some(Glide {
-                        from,
+                        from: at,
                         to,
                         started: std::time::Instant::now(),
                     });
@@ -64,15 +70,20 @@ pub fn with_arrows(
             row_arrow(
                 SharedString::from(format!("{id}.{side:?}")),
                 side,
-                fade,
+                ArrowLook {
+                    fade,
+                    more,
+                    foot: arrow::CAPTION,
+                },
                 click,
+                redraw,
                 window,
                 cx,
             )
         })
     };
-    let left = arrow(ScrollSide::Left, more_left, window, cx);
-    let right = arrow(ScrollSide::Right, more_right, window, cx);
+    let left = draw(ScrollSide::Left, more_left, window, cx);
+    let right = draw(ScrollSide::Right, more_right, window, cx);
     div()
         .id(id.clone())
         .relative()

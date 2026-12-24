@@ -10,6 +10,7 @@
 //! rail.update(cx, |rail, cx| rail.set_cards(models, cx));
 //! div().child(rail.clone())
 //! ```
+pub mod arrow;
 pub mod arrows;
 mod builders;
 pub mod entrance;
@@ -203,8 +204,9 @@ impl Render for Rail {
         let track_probe = entrance::track_probe(self.track_bounds.clone(), cx.entity_id(), !self.entrance.settled())
             .absolute()
             .inset_0();
-        // Sous la mini-carte d'aperçu d'une de ses cartes, le pointeur est toujours dans la rangée.
-        let over_mini = self.cards.iter().any(|card| card.read(cx).mini_hovered());
+        // Sur une de ses flèches, ou sur la bande-annonce d'une de ses cartes, la souris est toujours dans la rangée.
+        let hot = arrow::hot_at(window.mouse_position(), self.scroll.bounds(), arrow::CAPTION);
+        let over_mini = hot.is_some() || self.cards.iter().any(|card| card.read(cx).mini_hovered());
         if over_mini && !self.hovered {
             self.arrows.go(1.0, crate::cards::hover::REVEAL_IN, theme::ease_out());
         } else if !over_mini && !self.hovered {
@@ -212,13 +214,21 @@ impl Render for Rail {
         }
         let arrows_shown = self.hovered || over_mini || fade > 0.001;
         let id = self.id.clone();
-        let arrow = |side: ScrollSide, shown: bool, window: &mut Window, cx: &mut Context<Self>| {
+        let draw = |side: ScrollSide, more: bool, window: &mut Window, cx: &mut Context<Self>| {
             let click = cx.listener(move |rail, _: &gpui::ClickEvent, _, cx| rail.step(side, stride, cx));
+            let me = cx.entity_id();
+            let redraw = move |_: &mut Window, cx: &mut gpui::App| cx.notify(me);
             let name = SharedString::from(format!("rail.{id}.{side:?}"));
-            shown.then(|| parts::row_arrow(name, side, fade, click, window, cx))
+            let look = arrow::ArrowLook {
+                fade,
+                more,
+                foot: arrow::CAPTION,
+            };
+            let there = arrows_shown && arrow::holds(side, more, hot);
+            there.then(|| arrow::row_arrow(name, side, look, click, redraw, window, cx))
         };
-        let left = arrow(ScrollSide::Left, arrows_shown && more_left, window, cx);
-        let right = arrow(ScrollSide::Right, arrows_shown && more_right, window, cx);
+        let left = draw(ScrollSide::Left, more_left, window, cx);
+        let right = draw(ScrollSide::Right, more_right, window, cx);
 
         let track = div()
             .id(SharedString::from(format!("rail-track-{}", self.id)))
