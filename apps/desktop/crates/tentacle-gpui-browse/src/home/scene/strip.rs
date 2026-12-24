@@ -12,6 +12,7 @@ use tentacle_gpui_kit::wheel::HorizontalTrack;
 use tentacle_gpui_kit::{Icon, bench, comeback, motion};
 
 use super::Scene;
+use super::keeping::Folding;
 use super::layout::{Layout, RING, STRIP_GAP};
 use super::title::SceneTitle;
 
@@ -63,6 +64,26 @@ fn picture(title: &SceneTitle, width: f32, opacity: f32) -> Div {
     div().absolute().inset_0().child(base).children(frame)
 }
 
+/// Une vignette qui se replie : elle s'efface, et sa place se referme, l'écart compris.
+fn leaving(folding: &Folding, width: f32) -> AnyElement {
+    let progress = folding.progress();
+    div()
+        .flex_none()
+        .relative()
+        .w(px(width * (1.0 - progress)))
+        .mr(px(-STRIP_GAP * progress))
+        .h(px(width * 9.0 / 16.0))
+        .overflow_hidden()
+        .child(
+            div()
+                .relative()
+                .w(px(width))
+                .h_full()
+                .child(picture(&folding.title, width, folding.opacity())),
+        )
+        .into_any_element()
+}
+
 impl Scene {
     pub(super) fn strip(&self, at: &Layout, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
         // Rien au pied, mais un bandeau à part : ses tirets restent.
@@ -70,12 +91,18 @@ impl Scene {
         if at.visible == 0 {
             return dashes.map(|dashes| div().relative().child(dashes).into_any_element());
         }
-        let thumbs: Vec<AnyElement> = self
+        let mut thumbs: Vec<AnyElement> = self
             .titles
             .strip
             .iter()
             .map(|title| self.thumb(title, at.thumb, window, cx).into_any_element())
             .collect();
+        let width = at.thumb;
+        // Celles qui s'en vont se replient à leur place.
+        for folding in &self.folding {
+            let at = folding.at.min(thumbs.len());
+            thumbs.insert(at, leaving(folding, width));
+        }
         let more = self.titles.strip.len() > at.visible;
         let track = div()
             .id("scene-strip")
@@ -112,11 +139,8 @@ impl Scene {
             return;
         }
         self.strip_hovered = hovered;
-        if let Some((resume, _)) = &self.resume {
-            // Un menu ouvert tient encore la bande.
-            let held = hovered || self.menu.is_some();
-            resume.update(cx, |resume, cx| resume.hold(held, cx));
-        }
+        self.keeping.strip = hovered;
+        self.rehold(cx);
         self.arm(cx);
         cx.notify();
     }
