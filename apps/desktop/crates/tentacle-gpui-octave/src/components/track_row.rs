@@ -35,11 +35,11 @@ pub struct Columns {
 pub const CREDIT: f32 = 190.0;
 pub const ALBUM: f32 = 200.0;
 
-pub fn columns(shape: RowShape, window: &Window) -> Columns {
-    let width = f32::from(tentacle_gpui_kit::page::width(window));
+pub fn columns(shape: RowShape, window: &Window, cx: &App) -> Columns {
+    let width = super::scene::content_width(window, cx);
     Columns {
-        credit: width >= 720.0,
-        album: shape.album && width >= 980.0,
+        credit: width >= 640.0,
+        album: shape.album && width >= 860.0,
     }
 }
 
@@ -178,7 +178,7 @@ pub fn track_row(
     } else {
         p.text_primary
     };
-    let columns = columns(shape, window);
+    let columns = columns(shape, window, cx);
     let credit = track.artist_line();
     let marks = super::availability_mark::row_marks(&id, track, state.mark_library, cx);
     let explicit = track.explicit.then(|| {

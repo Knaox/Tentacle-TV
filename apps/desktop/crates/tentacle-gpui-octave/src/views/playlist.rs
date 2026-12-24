@@ -210,6 +210,7 @@ impl Render for PlaylistView {
                 can_play: !tracks.is_empty(),
                 emblem: None,
                 mosaic: detail.playlist.cover_urls(),
+                color_from: whole.tracks.iter().find_map(|track| track.artwork_url.clone()),
                 description: detail.playlist.description.clone(),
                 extra: Some(extra),
             },

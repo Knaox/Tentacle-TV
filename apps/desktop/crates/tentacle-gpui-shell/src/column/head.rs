@@ -51,7 +51,10 @@ pub(super) fn head(me: &WeakEntity<Column>, thin: bool, window: &Window, cx: &Ap
     if offline {
         head.children(crate::offline_nav::chip(me, thin, cx))
     } else {
-        head.child(search(thin))
+        // Une zone qui met sa liste dans la colonne y met sa propre recherche (Octave) ; ⌘K cherche toujours partout.
+        let path = route::current(cx).path;
+        let own = tentacle_gpui_kit::column::sections(&path, cx).is_some();
+        head.children((!own).then(|| search(thin)))
     }
 }
 

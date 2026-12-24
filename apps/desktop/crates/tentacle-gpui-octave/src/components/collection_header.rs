@@ -4,11 +4,11 @@
 use gpui::{AnyElement, App, Div, Pixels, SharedString, Window, div, prelude::*, px};
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, IconButton, TitleSize, title};
 use tentacle_gpui_kit::icons::{Icon, icon};
-use tentacle_gpui_kit::{comeback, page, t, theme};
+use tentacle_gpui_kit::{comeback, t, theme};
 
 use super::artwork::{Artwork, playlist_artwork};
 use super::eyebrow;
-use super::scene::scene;
+use super::scene::{content_width, scene};
 use crate::data::cover;
 use crate::theme as oc;
 
@@ -26,6 +26,9 @@ pub struct Header {
     pub emblem: Option<Icon>,
     /// Les jaquettes d'une playlist (sa mosaïque) : à la place de la pochette.
     pub mosaic: Vec<String>,
+    /// La pochette qui donne ses couleurs à la page, si ce n'est pas celle qu'on montre (la jaquette d'une
+    /// playlist peut être un collage : son premier titre).
+    pub color_from: Option<String>,
     /// Une description (playlist) : deux lignes au plus.
     pub description: Option<String>,
     /// Les gestes après « Aléatoire » (« Garder »…).
@@ -65,10 +68,10 @@ pub fn collection_header_art(
     comeback::name(header.title.clone(), cx);
     let lead = header.mosaic.first().or(header.artwork_url.as_ref()).cloned();
     if header.emblem.is_none() {
-        cover::of_page(lead.as_deref(), cx);
+        cover::of_page(header.color_from.as_deref().or(lead.as_deref()), cx);
     }
     let whole = f32::from(window.viewport_size().width);
-    let room = page::width(window) - page::PAD_LEFT - page::PAD_RIGHT;
+    let room = px(content_width(window, cx));
     let playlist = !header.mosaic.is_empty() || header.emblem.is_some() || custom.is_some();
     let side = art_side(playlist, window);
     if header.artist {

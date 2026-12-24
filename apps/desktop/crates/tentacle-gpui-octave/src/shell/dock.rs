@@ -26,22 +26,24 @@ pub const TICK: Duration = Duration::from_secs(1);
 /// Ce que la barre montre, hors de l'heure qui passe : les nouvelles du moteur qui n'y changent rien ne la
 /// redessinent pas.
 #[derive(Clone, PartialEq)]
-struct Shown {
+pub struct Shown {
     snapshot: Snapshot,
     shuffle: bool,
     repeat: String,
     queue_open: bool,
     running: bool,
+    queue: u64,
 }
 
 impl Shown {
-    fn of(player: &OctavePlayer) -> Self {
+    pub fn of(player: &OctavePlayer) -> Self {
         Self {
             snapshot: player.snapshot.clone(),
             shuffle: player.queue.shuffle,
             repeat: player.queue.repeat.clone(),
             queue_open: player.queue_open,
             running: player.running(),
+            queue: player.queue_epoch,
         }
     }
 }

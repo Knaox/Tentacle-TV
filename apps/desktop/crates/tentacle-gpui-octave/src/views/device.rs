@@ -163,6 +163,7 @@ impl Render for DeviceView {
                 can_play: !tracks.is_empty(),
                 emblem: open.is_none().then_some(Icon::DownloadSimpleFill),
                 mosaic: Vec::new(),
+                color_from: None,
                 description: None,
                 extra: None,
             },

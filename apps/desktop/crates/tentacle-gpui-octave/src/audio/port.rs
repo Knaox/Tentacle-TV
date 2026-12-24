@@ -123,4 +123,9 @@ pub trait AudioPort {
     fn absolute_sources(&self) -> bool {
         false
     }
+    /// Le niveau RMS du son QUI JOUE, en dBFS (-120 : silence) ; `None` hors lecture, ou si le moteur ne le
+    /// mesure pas. Lu par la houle de l'écoute, cinq fois par seconde au plus.
+    fn level(&self) -> Option<f64> {
+        None
+    }
 }

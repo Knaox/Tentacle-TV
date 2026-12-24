@@ -164,6 +164,7 @@ impl Render for ArtistView {
                 can_play: !top.is_empty(),
                 emblem: None,
                 mosaic: Vec::new(),
+                color_from: None,
                 description: None,
                 extra,
             },

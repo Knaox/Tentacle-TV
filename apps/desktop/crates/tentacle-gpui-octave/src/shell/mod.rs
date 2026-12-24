@@ -17,12 +17,16 @@ mod first_visit;
 pub mod format_badge;
 pub mod listening_chips;
 pub mod now_playing;
+mod ocean;
 mod queue_panel;
 pub mod queue_view;
 pub mod rail;
 mod range;
+mod sea_view;
+mod showcase;
 pub mod transport;
 pub use range::duration_label;
+pub use showcase::install as install_showcase;
 
 use gpui::{AnyView, Context, Entity, IntoElement, Render, StyleRefinement, Subscription, Window, div, prelude::*, px};
 use tentacle_gpui_kit::engine::Resource;
@@ -43,6 +47,8 @@ pub struct OctavePage {
     player: Entity<OctavePlayer>,
     /// La pochette en cours et la file ouverte, au dernier rendu : le reste ne concerne que la barre.
     heard: (Option<String>, bool),
+    /// La mer sous l'écran de l'écoute.
+    sea: Option<Entity<sea_view::SeaView>>,
     /// L'écran de l'écoute a son propre transport : ni barre de lecture, ni file à droite.
     listening: bool,
     playlists: Resource<Vec<Playlist>>,
@@ -126,13 +132,15 @@ impl OctavePage {
                 page.playlists = Resource::load(cx, |page| &mut page.playlists, queries::playlists);
             }),
         ];
+        let listening = View::of(&route.path) == View::Listening;
         Self {
             body,
+            sea: listening.then(|| cx.new(sea_view::SeaView::new)),
             dock: cx.new(dock::Dock::new),
             queue: cx.new(|cx| queue_view::QueueView::new(queue_view::Place::Side, cx)),
             heard: heard(player.read(cx)),
             player,
-            listening: View::of(&route.path) == View::Listening,
+            listening,
             playlists,
             session: session::view(cx),
             _subscriptions: subscriptions,
@@ -181,6 +189,7 @@ impl Render for OctavePage {
             .id("octave-shell")
             .absolute()
             .inset_0()
+            .children(self.sea.clone().map(|sea| div().absolute().inset_0().child(held(sea))))
             .child(div().absolute().inset_0().child(self.body.clone()))
             .children(crate::components::selection::bar::bar(cx))
             .children(queue)

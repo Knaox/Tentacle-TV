@@ -8,9 +8,10 @@ use std::time::Duration;
 use gpui::{Context, Entity, IntoElement, Render, Subscription, Window, div, prelude::*, px};
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, TitleSize, title};
 use tentacle_gpui_kit::icons::Icon;
-use tentacle_gpui_kit::{bench, page, route, t, theme};
+use tentacle_gpui_kit::{bench, route, t, theme};
 
 use crate::components::artwork::Artwork;
+use crate::components::scene::content_width;
 use crate::components::sound_wave::{lit, wave};
 use crate::paths;
 use crate::player::actions;
@@ -100,7 +101,7 @@ impl Render for ResumeCard {
         let whole = f32::from(window.viewport_size().width);
         let side = px((whole * 0.28).clamp(180.0, 330.0));
         let gap = px(36.0);
-        let room = page::width(window) - page::PAD_LEFT - page::PAD_RIGHT - side - gap;
+        let room = px(content_width(window, cx)) - side - gap;
         self.width = f32::from(room);
         self.shown = self.now(cx);
         let p = theme::palette();

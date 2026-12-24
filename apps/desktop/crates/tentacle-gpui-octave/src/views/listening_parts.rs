@@ -56,7 +56,7 @@ pub(super) fn next_line(entry: &QueueEntry, index: usize, size: f32) -> AnyEleme
     div()
         .id(SharedString::from(format!("octave-next-{uid}")))
         .flex()
-        .items_baseline()
+        .items_end()
         .gap(px(14.0))
         .min_w_0()
         .pb(px(size * 0.36))
@@ -80,6 +80,7 @@ pub(super) fn next_line(entry: &QueueEntry, index: usize, size: f32) -> AnyEleme
                 .flex_none()
                 .max_w(px(180.0))
                 .truncate()
+                .pb(px(size * 0.14))
                 .text_size(px(15.0))
                 .text_color(p.text_secondary)
                 .child(entry.track.artist_line()),

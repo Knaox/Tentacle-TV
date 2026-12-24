@@ -108,6 +108,7 @@ impl Render for MixView {
                 can_play: !tracks.is_empty(),
                 emblem: None,
                 mosaic: mix.mosaic(),
+                color_from: None,
                 description: None,
                 extra: None,
             },

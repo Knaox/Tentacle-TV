@@ -38,6 +38,8 @@ pub fn init(cx: &mut gpui::App) {
     data::offline_sync::install(cx);
     // Ses vues dans la colonne de l'app, avant même la première page d'Octave (ses playlists y viennent ensuite).
     shell::rail::publish(&[], cx);
+    // La vitrine des cartes, pour un banc (`/dev/octave`, comme `/dev/kit`).
+    shell::install_showcase(cx);
     // La bascule de la barre de Tentacle, seulement avec de la musique : on change seulement de PAGE (Octave
     // s'allume en s'ouvrant).
     bar::provide_when(cx, BarAction::Octave, prepare::switch_shown, |_, _, cx| {

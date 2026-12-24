@@ -18,6 +18,7 @@ pub fn scene<E: IntoElement>(content: impl FnOnce() -> E) -> Div {
 
 /// Une scène haute d'au moins `height` (l'écoute : toute la fenêtre).
 pub fn scene_sized<E: IntoElement>(height: Pixels, content: impl FnOnce() -> E) -> Div {
+    let whole = height > px(0.0);
     let inside = |content: AnyElement| {
         div()
             .relative()
@@ -32,7 +33,8 @@ pub fn scene_sized<E: IntoElement>(height: Pixels, content: impl FnOnce() -> E) 
     if theme::mode() == ThemeMode::Dark {
         return frame.child(inside(content().into_any_element()));
     }
-    frame.child(ground()).child(scoped(Scope::Dark, || {
+    // Une scène de toute la page a son aplat sous elle, avec la mer (`shell::sea_view`).
+    frame.children((!whole).then(ground)).child(scoped(Scope::Dark, || {
         inside(content().into_any_element())
             .pb(FOOT)
             .text_color(theme::palette().text_primary)
@@ -48,7 +50,7 @@ pub fn on_stage<R>(build: impl FnOnce() -> R) -> R {
 }
 
 /// L'aplat de la pochette en sombre et sa lumière, qui vient d'en haut à droite.
-fn ground() -> impl IntoElement {
+pub fn ground() -> impl IntoElement {
     scoped(Scope::Dark, || {
         let p = theme::palette();
         let lit = |a: f32| gpui::Rgba { a, ..p.surface_3 };

@@ -247,6 +247,11 @@ impl OctavePlayer {
         cx.notify();
     }
 
+    /// Le niveau RMS du son qui joue (dBFS), si le moteur audio le mesure — pour la houle (`energy.rs`).
+    pub fn level(&self) -> Option<f64> {
+        self.port.as_ref()?.level()
+    }
+
     /// La position À CET INSTANT (glissée depuis la dernière nouvelle si la lecture court).
     pub fn position_ms(&self) -> f64 {
         let mut at = self.position.position_ms;

@@ -15,7 +15,7 @@ use crate::components::{empty, eyebrow};
 use crate::data::models::Track;
 use crate::player::runtime::{self, OctavePlayer};
 use crate::player::state::QueueEntry;
-use crate::shell::dock::{TICK, clock, queue_button, stop_button, volume};
+use crate::shell::dock::{Shown, TICK, clock, queue_button, stop_button, volume};
 use crate::shell::now_playing::{heart, trouble};
 use crate::shell::queue_view::{Place, QueueView};
 use crate::shell::{listening_chips, transport};
@@ -27,6 +27,9 @@ const NARROW: f32 = 940.0;
 pub struct ListeningView {
     player: Entity<OctavePlayer>,
     queue: Entity<QueueView>,
+    /// Ce qui s'y voit, et l'endroit du titre au dernier dessin.
+    shown: Shown,
+    at: f64,
     ticking: bool,
     _player: Subscription,
 }
@@ -34,13 +37,23 @@ pub struct ListeningView {
 impl ListeningView {
     pub fn new(cx: &mut Context<Self>) -> Self {
         let player = runtime::get(cx);
-        let watch = cx.observe(&player, |view, _, cx| {
+        let watch = cx.observe(&player, |view, player, cx| {
             view.keep_ticking(cx);
-            cx.notify();
+            let (now, at) = {
+                let player = player.read(cx);
+                (Shown::of(player), player.position_ms())
+            };
+            // Le moteur redit la position trois fois par seconde : ce n'est pas du neuf. Un saut, si.
+            if now != view.shown || (at - view.at).abs() > 1500.0 {
+                view.shown = now;
+                cx.notify();
+            }
         });
         let mut view = Self {
-            player,
+            shown: Shown::of(player.read(cx)),
+            at: 0.0,
             queue: cx.new(|cx| QueueView::new(Place::Listening, cx)),
+            player,
             ticking: false,
             _player: watch,
         };
@@ -227,6 +240,7 @@ impl ListeningView {
 impl Render for ListeningView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let height = page::height(window);
+        self.at = self.player.read(cx).position_ms();
         comeback::name(t!("music:shell.nowPlaying"), cx);
         let Some(track) = self.player.read(cx).snapshot.current.clone() else {
             // Rien ne joue (arrêté d'ici, ou l'app rouverte sur cette page).

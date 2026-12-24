@@ -224,6 +224,7 @@ impl Render for AlbumView {
                 can_play: !tracks.is_empty(),
                 emblem: None,
                 mosaic: Vec::new(),
+                color_from: None,
                 description: None,
                 extra,
             },

@@ -198,7 +198,9 @@ pub mod greeting {
         if let Some(artist) = &said.artist {
             params.push(("artist", artist.clone()));
         }
-        i18n::tr_with(&format!("music:{}", said.key), &params)
+        // « Encore debout ? » : le signe reste avec son mot.
+        let said = i18n::tr_with(&format!("music:{}", said.key), &params);
+        said.replace(" ?", "\u{a0}?").replace(" !", "\u{a0}!")
     }
 
     /// La phrase de la session, dans la langue de l'interface À CET INSTANT.

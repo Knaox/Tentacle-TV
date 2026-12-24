@@ -42,8 +42,8 @@ pub struct Removable {
 }
 
 /// L'en-tête, discret ; `start` : la liste qu'ouvre « Sélectionner » (hors sélection, plus d'un titre).
-fn header(shape: RowShape, grip: bool, start: Option<super::selection::ListRef>, window: &Window) -> Stateful<Div> {
-    let columns = columns(shape, window);
+fn header(shape: RowShape, grip: bool, start: Option<super::selection::ListRef>, window: &Window, cx: &App) -> Stateful<Div> {
+    let columns = columns(shape, window, cx);
     let cell = |text: String| div().truncate().child(text);
     frame(div().id("octave-list-header"))
         .h(px(34.0))
@@ -145,7 +145,7 @@ pub fn track_list(
     let mut rows: Vec<AnyElement> = Vec::with_capacity(tracks.len() + 2);
     if shape.header {
         let start = (!selecting && tracks.len() > 1).then(|| selection.clone());
-        rows.push(header(shape.row, shape.reorder.is_some(), start, window).into_any_element());
+        rows.push(header(shape.row, shape.reorder.is_some(), start, window, cx).into_any_element());
     }
     // Une longue liste (sans sections de disque) : seules les rangées proches de l'écran se construisent, entre
     // deux cales à la hauteur des autres (`list_window`, L-6).

@@ -38,6 +38,7 @@ pub mod track_drag;
 pub mod track_list;
 pub mod track_menu;
 pub mod track_row;
+pub mod wave;
 
 use gpui::{Div, prelude::*, px};
 use tentacle_gpui_kit::components::{Title, TitleSize, cap, title};

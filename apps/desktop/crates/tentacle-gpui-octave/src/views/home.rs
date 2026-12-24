@@ -5,7 +5,7 @@
 
 use gpui::{AnyElement, Context, Entity, IntoElement, Render, SharedString, Window, div, prelude::*, px};
 use tentacle_gpui_kit::engine::{Loadable, Resource};
-use tentacle_gpui_kit::{components, page, route, t, theme};
+use tentacle_gpui_kit::{components, route, t, theme};
 
 use super::home_parts::{greeting, quick_picks, shelf, shelf_said};
 use crate::components::cards::{CardItem, card_grid, columns_for};
@@ -128,10 +128,13 @@ impl HomeView {
     /// Le haut de la page : le mot d'accueil, et le titre en cours en grand. C'est une scène dès qu'un titre
     /// est là ; sans lui, le mot d'accueil seul.
     fn top(&self, has_track: bool, window: &Window, cx: &mut Context<Self>) -> gpui::Div {
-        let room = page::width(window) - page::PAD_LEFT - page::PAD_RIGHT;
+        let room = px(self.width);
         // Traduite à CHAQUE rendu : la langue du compte, lue après le démarrage, la change.
         let words = greeting::said(cx).unwrap_or_default();
-        let size = px((f32::from(window.viewport_size().width) * 0.07).clamp(46.0, 104.0));
+        // Une phrase courte prend toute sa voix ; une longue tient sur sa ligne (environ 0,42 de corps par lettre).
+        let whole = f32::from(window.viewport_size().width) * 0.07;
+        let fits = f32::from(room) / (words.chars().count().max(1) as f32 * 0.42);
+        let size = px(whole.min(fits).clamp(40.0, 104.0));
         let hello = move || div().min_h(size).child(display(words, room).points(size));
         if has_track {
             scene(|| div().child(hello()).child(self.resume.clone()))

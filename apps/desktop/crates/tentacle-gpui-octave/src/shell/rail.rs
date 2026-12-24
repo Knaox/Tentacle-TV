@@ -4,7 +4,7 @@
 use gpui::{App, Global, prelude::*};
 use tentacle_gpui_kit::column::{self, ColumnEntry, ColumnSection};
 use tentacle_gpui_kit::icons::Icon;
-use tentacle_gpui_kit::{i18n, t, theme};
+use tentacle_gpui_kit::{engine, i18n, t, theme};
 
 use crate::components::collection_menu;
 use crate::components::collection_subject::Subject;
@@ -49,8 +49,10 @@ impl Global for Told {}
 /// À chaque rendu de la coquille d'Octave (et au lancement, sans playlist) : ne coûte rien deux fois.
 pub fn publish(playlists: &[Playlist], cx: &mut App) {
     let offered = scope::current(cx);
-    let kept = offline::kept(cx).is_some_and(|kept| kept.visible);
-    let imports = offered.writes && crate::views::import_playlist::available(cx);
+    // Au lancement, le moteur n'est pas encore là : ses vues d'office suffisent, le reste vient au premier rendu.
+    let alive = engine::is_installed(cx);
+    let kept = alive && offline::kept(cx).is_some_and(|kept| kept.visible);
+    let imports = alive && offered.writes && crate::views::import_playlist::available(cx);
     let mut told = format!(
         "{}|{}|{kept}|{imports}",
         i18n::current_lang().code(),

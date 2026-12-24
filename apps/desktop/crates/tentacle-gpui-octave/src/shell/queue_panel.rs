@@ -67,6 +67,7 @@ fn entry(
         .id(group.clone())
         .on_hover(move |hovered, _, cx| fade::hovered(&key, *hovered, cx))
         .relative()
+        .w_full()
         .flex()
         .flex_none()
         .h(px(ENTRY_HEIGHT))
@@ -183,6 +184,7 @@ fn section(title: String, items: &Rc<[QueueEntry]>, clear: bool) -> Option<Div> 
             let line = |at: usize| entry(&items[at], at, items.len(), false, window, cx);
             (reach == Reach::Close).then(|| {
                 div()
+                    .w_full()
                     .flex()
                     .flex_col()
                     .children((from..to).map(line))

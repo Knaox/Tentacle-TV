@@ -96,6 +96,7 @@ impl Render for ExternalPlaylistView {
                 can_play: !tracks.is_empty(),
                 emblem: None,
                 mosaic: Vec::new(),
+                color_from: None,
                 description: None,
                 extra: None,
             },

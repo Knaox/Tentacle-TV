@@ -32,6 +32,11 @@ pub(super) fn ask_best(album: &Album, cx: &mut Context<AlbumView>) {
 /// La ligne de détails : « Les Phares, 2024. 8 titres, 30 min » (chaque artiste mène à sa page), et la qualité.
 pub(super) fn meta(album: &Album, full: bool, best: Option<&AudioFormat>) -> AnyElement {
     let oc = oc::palette();
+    let year = album
+        .year
+        .map(|year| (year as i64).to_string())
+        .or_else(|| album.release_date.as_ref().map(|date| date.chars().take(4).collect()));
+    let last = album.artists.len();
     let artists = album.artists.iter().enumerate().map(|(i, artist)| {
         let link = div()
             .id(SharedString::from(format!("octave-album-artist-{i}")))
@@ -45,22 +50,22 @@ pub(super) fn meta(album: &Album, full: bool, best: Option<&AudioFormat>) -> Any
                 .on_click(move |_, _, cx| route::navigate(paths::artist(&id), cx)),
             None => link,
         };
+        // La virgule reste avec le nom : rien ne commence une ligne par elle.
+        let comma = i + 1 < last || year.is_some();
         div()
             .flex()
-            .when(i > 0, |name| name.child(div().mr(px(5.0)).child(",")))
+            .mr(px(5.0))
             .child(link)
+            .when(comma, |name| name.child(","))
     });
-    let year = album
-        .year
-        .map(|year| (year as i64).to_string())
-        .or_else(|| album.release_date.as_ref().map(|date| date.chars().take(4).collect()));
     let count = album.track_count.map_or(album.tracks.len(), |count| count as usize);
     let duration = album
         .duration_ms
         .or_else(|| Some(album.tracks.iter().filter_map(|track| track.duration_ms).sum()));
-    let mut rest = year.map(|year| format!(", {year}")).unwrap_or_default();
+    let mut rest = year.clone().unwrap_or_default();
     if full {
-        rest.push_str(&format!(". {}", count_and_duration(count, duration)));
+        let told = count_and_duration(count, duration);
+        rest = if rest.is_empty() { told } else { format!("{rest}. {told}") };
     }
     div()
         .flex()

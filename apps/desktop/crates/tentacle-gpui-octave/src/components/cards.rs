@@ -167,7 +167,7 @@ pub fn card<V: 'static>(
         .children(play_overlay(SharedString::from(format!("{key}-play")), lift, item));
     let text = div()
         .min_w_0()
-        .when(round, |text| text.flex().flex_col().items_center())
+        .when(round, |text| text.text_center())
         .child(
             div()
                 .w_full()
@@ -176,7 +176,6 @@ pub fn card<V: 'static>(
                 .line_height(px(20.0))
                 .font_weight(WEIGHT_SEMIBOLD)
                 .text_color(p.text_primary)
-                .when(round, |line| line.flex().justify_center())
                 .child(title),
         )
         .child(
@@ -186,7 +185,6 @@ pub fn card<V: 'static>(
                 .text_size(px(13.0))
                 .line_height(px(20.0))
                 .text_color(p.text_tertiary)
-                .when(round, |line| line.flex().justify_center())
                 .child(subtitle),
         );
     let (owner, hover_key) = (owner.downgrade(), key.clone());
