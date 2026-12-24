@@ -55,7 +55,14 @@ fn read(kept: Option<&str>) -> LibraryBrowseState {
         .and_then(|text| text.split_once(':'))
         .and_then(|(by, order)| {
             let known = LIBRARY_SORTS.iter().find(|(known, ..)| *known == by)?;
-            Some((known.0, if order == "Descending" { "Descending" } else { "Ascending" }))
+            Some((
+                known.0,
+                if order == "Descending" {
+                    "Descending"
+                } else {
+                    "Ascending"
+                },
+            ))
         })
         .unwrap_or((COLOR, "Ascending"));
     LibraryBrowseState {
@@ -80,7 +87,10 @@ mod tests {
         assert!(by_color(&read(Some("n'importe quoi"))));
         assert!(by_color(&read(Some("Inconnu:Descending"))));
         let kept = read(Some("ProductionYear:Descending"));
-        assert_eq!((kept.sort_by.as_str(), kept.sort_order.as_str()), ("ProductionYear", "Descending"));
+        assert_eq!(
+            (kept.sort_by.as_str(), kept.sort_order.as_str()),
+            ("ProductionYear", "Descending")
+        );
     }
 
     #[test]
@@ -91,7 +101,10 @@ mod tests {
             ..read(None)
         };
         let wired = wire(&state);
-        assert_eq!((wired.sort_by.as_str(), wired.sort_order.as_str()), ("SortName", "Ascending"));
+        assert_eq!(
+            (wired.sort_by.as_str(), wired.sort_order.as_str()),
+            ("SortName", "Ascending")
+        );
         assert_eq!(wired.rating_min, Some(7.0));
         assert_eq!(wire(&read(None)), LibraryBrowseState::default());
     }

@@ -1,6 +1,9 @@
 //! LE RENDU d'une bibliothèque : la tête, la scène (la série en cours, le titre tiré au hasard), la barre, le
 //! spectre, la grille — celles de ses rangées que l'écran montre.
-use gpui::{AnyElement, ClickEvent, Context, Div, Entity, IntoElement, Render, SharedString, Window, canvas, div, prelude::*, px};
+use gpui::{
+    AnyElement, ClickEvent, Context, Div, Entity, IntoElement, Render, SharedString, Window, canvas, div, prelude::*,
+    px,
+};
 use tentacle_gpui_kit::cards::TitleCard;
 use tentacle_gpui_kit::components::{self, Button};
 use tentacle_gpui_kit::engine::{Loadable, Resource};
@@ -154,7 +157,9 @@ impl Render for LibraryPage {
                 .into_any_element()
         });
         let head = library_heading(name.clone(), self.facts(cx), hazard, window);
-        let scene = self.pick_stage(width, window, cx).or_else(|| self.series_stage(width, window, cx));
+        let scene = self
+            .pick_stage(width, window, cx)
+            .or_else(|| self.series_stage(width, window, cx));
         let body = self.body(&name, width, window, cx);
         let card_width = grid::card_width(width, grid::columns(width, f32::from(page::width(window))));
         let beyond = self.beyond(card_width, cx);

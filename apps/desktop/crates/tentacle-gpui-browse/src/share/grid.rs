@@ -193,7 +193,10 @@ pub fn section(page: &SharePage, items: &[SharedListItemView], width: f32, cx: &
     // Une ligne par rangée : l'arrondi des largeurs ne pousse jamais la dernière à la ligne.
     let mut cells = cells.into_iter();
     let rows = (0..items.len().div_ceil(columns)).map(|_| {
-        div().flex().gap(px(grid::GAP)).children(cells.by_ref().take(columns).collect::<Vec<_>>())
+        div()
+            .flex()
+            .gap(px(grid::GAP))
+            .children(cells.by_ref().take(columns).collect::<Vec<_>>())
     });
     let rows: Vec<Div> = rows.collect();
     div()

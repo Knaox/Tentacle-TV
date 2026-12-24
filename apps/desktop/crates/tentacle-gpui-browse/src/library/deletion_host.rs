@@ -5,8 +5,8 @@ use std::rc::Rc;
 
 use gpui::{App, Context, WeakEntity, div, prelude::*, px};
 use tentacle_client::DeletionScope;
-use tentacle_gpui_kit::components::tip;
 use tentacle_gpui_kit::cards::TitleCard;
+use tentacle_gpui_kit::components::tip;
 use tentacle_gpui_kit::{Icon, i18n, icon};
 
 use super::LibraryPage;

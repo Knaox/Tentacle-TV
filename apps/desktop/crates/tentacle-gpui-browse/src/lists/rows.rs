@@ -90,7 +90,11 @@ impl ListPage {
                 place.top(px((first + index) as f32 * STRIDE)).child(view)
             })
             .collect();
-        div().relative().w_full().h(px(rows.len() as f32 * STRIDE)).children(views)
+        div()
+            .relative()
+            .w_full()
+            .h(px(rows.len() as f32 * STRIDE))
+            .children(views)
     }
 
     fn list_row(

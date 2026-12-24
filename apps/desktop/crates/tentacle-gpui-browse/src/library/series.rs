@@ -4,7 +4,10 @@
 use std::time::Duration;
 
 use gpui::{AnyElement, App, ClickEvent, Context, Div, Window, div, prelude::*, px, relative};
-use tentacle_client::{CardModel, Client, HomeRowKind, LibraryAnswer, LibraryBrowseState, LibraryIntent, MediaItem, RemoteDataAnswer, RemoteDataIntent};
+use tentacle_client::{
+    CardModel, Client, HomeRowKind, LibraryAnswer, LibraryBrowseState, LibraryIntent, MediaItem, RemoteDataAnswer,
+    RemoteDataIntent,
+};
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
 use tentacle_gpui_kit::engine::Refused;
 use tentacle_gpui_kit::ribbon::{Ribbon, RibbonLook, RibbonSource};
@@ -75,12 +78,22 @@ async fn segments(client: &Client, current: String) -> Option<Vec<Segment>> {
     let segment = |card: CardModel| {
         let item = &card.item;
         let watched = item.user_data.as_ref().is_some_and(|data| data.played == Some(true));
-        let number = item.index_number.map(|number| format!("{number}. ")).unwrap_or_default();
+        let number = item
+            .index_number
+            .map(|number| format!("{number}. "))
+            .unwrap_or_default();
         Segment {
             title: format!("{number}{}", item.name),
             image: card.banner_url.clone().or_else(|| card.poster_url.clone()),
-            minutes: item.run_time_ticks.map_or(40.0, |ticks| ticks as f32 / 600_000_000.0).max(1.0),
-            seen: if watched { 1.0 } else { (card.progress_percent / 100.0) as f32 },
+            minutes: item
+                .run_time_ticks
+                .map_or(40.0, |ticks| ticks as f32 / 600_000_000.0)
+                .max(1.0),
+            seen: if watched {
+                1.0
+            } else {
+                (card.progress_percent / 100.0) as f32
+            },
             current: item.id == current,
             id: item.id.clone(),
         }
@@ -113,7 +126,11 @@ async fn lives_here(client: &Client, library: &str, episode: &CardModel) -> bool
         ..LibraryBrowseState::default()
     };
     let page = ask::library_page_cards(client.clone(), library.to_owned(), state, 0).await;
-    page.is_ok_and(|page| page.cards.iter().any(|card| Some(&card.item.id) == episode.item.series_id.as_ref()))
+    page.is_ok_and(|page| {
+        page.cards
+            .iter()
+            .any(|card| Some(&card.item.id) == episode.item.series_id.as_ref())
+    })
 }
 
 /// La carte entière d'un titre (les cartes d'une grille n'ont ni logo ni résumé).
@@ -186,7 +203,9 @@ fn segment_view(segment: &Segment, share: f32) -> impl IntoElement + use<> {
 
 fn season(segments: &[Segment]) -> Div {
     let whole: f32 = segments.iter().map(|segment| segment.minutes).sum();
-    let views = segments.iter().map(|segment| segment_view(segment, segment.minutes / whole.max(1.0)));
+    let views = segments
+        .iter()
+        .map(|segment| segment_view(segment, segment.minutes / whole.max(1.0)));
     div().mt(px(18.0)).flex().gap(px(6.0)).children(views)
 }
 
@@ -211,7 +230,8 @@ impl LibraryPage {
             Some(div().mt(px(18.0)).flex().child(play).into_any_element())
         };
         let segments = now.segments.clone();
-        let foot = move |_: &mut Window, _: &mut App| (!segments.is_empty()).then(|| season(&segments).into_any_element());
+        let foot =
+            move |_: &mut Window, _: &mut App| (!segments.is_empty()).then(|| season(&segments).into_any_element());
         let scene = Stage {
             id: "library.series",
             card: &now.card,

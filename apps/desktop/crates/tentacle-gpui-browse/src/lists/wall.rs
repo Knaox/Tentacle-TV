@@ -24,7 +24,10 @@ fn columns(count: usize, width: f32) -> (usize, f32) {
     let most = (((width + GAP) / (LEAST + GAP)) as usize).max(1);
     // À l'aise, quatre par ligne ; une fenêtre très large en prend une de plus.
     let columns = count.min(most).min(if width > 1500.0 { 5 } else { 4 });
-    (columns, ((width - GAP * (columns - 1) as f32) / columns as f32).min(WIDEST))
+    (
+        columns,
+        ((width - GAP * (columns - 1) as f32) / columns as f32).min(WIDEST),
+    )
 }
 
 impl ListPage {

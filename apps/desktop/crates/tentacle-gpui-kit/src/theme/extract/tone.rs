@@ -58,9 +58,7 @@ pub(super) fn tone(sample: &[[u8; 4]], side: usize) -> Option<Tone> {
         let side = |k: usize| wheel[(i + k) % BINS] + wheel[(i + BINS - k) % BINS];
         wheel[i] + side(1) * 0.75 + side(2) * 0.35
     });
-    let top = (0..BINS)
-        .max_by(|a, b| smooth[*a].total_cmp(&smooth[*b]))
-        .unwrap_or(0);
+    let top = (0..BINS).max_by(|a, b| smooth[*a].total_cmp(&smooth[*b])).unwrap_or(0);
     // La moyenne autour du sommet : deux affiches voisines ne tombent pas sur la même case.
     let (mut x, mut y) = (0.0f32, 0.0f32);
     for k in 0..5 {
@@ -95,7 +93,9 @@ fn unpack(bytes: &[u8; SIZE]) -> Tone {
     let mut tints = [[0; 3]; TINTS];
     tints.as_flattened_mut().copy_from_slice(&bytes[5..]);
     Tone {
-        hue: Some(short(0)).filter(|raw| *raw != u16::MAX).map(|raw| f32::from(raw) / 100.0),
+        hue: Some(short(0))
+            .filter(|raw| *raw != u16::MAX)
+            .map(|raw| f32::from(raw) / 100.0),
         light: f32::from(short(2)) / 10_000.0,
         tints,
     }
@@ -133,21 +133,38 @@ mod tests {
     #[test]
     fn the_color_that_fills_the_poster_wins_over_a_vivid_corner() {
         // Une affiche orange, un titre bleu vif sur un huitième.
-        let poster = picture(|i| if i < SIDE * 2 { [20, 70, 230, 255] } else { [226, 88, 34, 255] });
+        let poster = picture(|i| {
+            if i < SIDE * 2 {
+                [20, 70, 230, 255]
+            } else {
+                [226, 88, 34, 255]
+            }
+        });
         let hue = tone(&poster, SIDE).and_then(|tone| tone.hue).unwrap();
         assert!((25.0..60.0).contains(&hue), "{hue}");
     }
 
     #[test]
     fn a_grey_poster_has_no_hue_even_with_a_red_stamp() {
-        let poster = picture(|i| if i < 3 { [200, 30, 30, 255] } else { let v = (i % 200) as u8; [v, v, v, 255] });
+        let poster = picture(|i| {
+            if i < 3 {
+                [200, 30, 30, 255]
+            } else {
+                let v = (i % 200) as u8;
+                [v, v, v, 255]
+            }
+        });
         assert_eq!(tone(&poster, SIDE).unwrap().hue, None);
     }
 
     #[test]
     fn a_packed_tone_is_the_same_to_the_eye() {
         for hue in [None, Some(359.4), Some(0.0)] {
-            let tone = Tone { hue, light: 0.4321, tints: [[1, 128, 255]; TINTS] };
+            let tone = Tone {
+                hue,
+                light: 0.4321,
+                tints: [[1, 128, 255]; TINTS],
+            };
             let back = unpack(&pack(&tone));
             assert_eq!(back.hue.is_some(), hue.is_some());
             assert!((back.hue.unwrap_or(0.0) - hue.unwrap_or(0.0)).abs() < 0.02);

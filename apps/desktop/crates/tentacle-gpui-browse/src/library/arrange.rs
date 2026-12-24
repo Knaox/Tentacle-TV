@@ -191,8 +191,7 @@ impl LibraryPage {
                     .iter()
                     .map(|at| {
                         let (client, id, state, at) = (client.clone(), id.clone(), state.clone(), *at);
-                        cx.background_executor()
-                            .spawn(async move { ask::library_page_cards(client, id, state, at).await })
+                        cx.spawn(async move |_| ask::library_page_cards(client, id, state, at).await)
                     })
                     .collect();
                 for (one, at) in asked.into_iter().zip(lot) {
@@ -249,10 +248,16 @@ mod tests {
         let (white, black) = (tone(None, 0.9), tone(None, 0.1));
         let mut all = [None, Some(&black), Some(&rose), Some(&blue), Some(&white), Some(&red)];
         all.sort_by(|a, b| compare(*a, *b, false));
-        assert_eq!(all, [Some(&red), Some(&blue), Some(&rose), Some(&white), Some(&black), None]);
+        assert_eq!(
+            all,
+            [Some(&red), Some(&blue), Some(&rose), Some(&white), Some(&black), None]
+        );
         // À l'envers, les grises restent à la fin.
         all.sort_by(|a, b| compare(*a, *b, true));
-        assert_eq!(all, [Some(&rose), Some(&blue), Some(&red), Some(&white), Some(&black), None]);
+        assert_eq!(
+            all,
+            [Some(&rose), Some(&blue), Some(&red), Some(&white), Some(&black), None]
+        );
     }
 
     #[test]

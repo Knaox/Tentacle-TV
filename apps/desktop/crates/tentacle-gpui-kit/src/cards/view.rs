@@ -8,10 +8,10 @@ use gpui::{
 
 use super::caption::{card_title, grid_caption, landscape_caption, row_caption, search_caption};
 use super::card::{CardCaption, TitleCard};
-use crate::components::{self, TitleSize};
 use super::frame::{FrameSpec, card_frame};
 use super::open::flap;
 use super::tray::{Click, TrayAction};
+use crate::components::{self, TitleSize};
 use crate::ribbon::{Ribbon, RibbonLook};
 use crate::theme::{self, Scope, WEIGHT_650, WEIGHT_SEMIBOLD, extract};
 use crate::{bench, comeback};
@@ -137,19 +137,16 @@ impl TitleCard {
                 .truncate()
                 .child(title)
         };
-        div()
-            .w(self.width)
-            .child(name)
-            .children((!words.is_empty()).then(|| {
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(8.0))
-                    .text_size(px(13.0))
-                    .line_height(px(20.0))
-                    .text_color(p.text_tertiary)
-                    .children(words.into_iter().map(|text| div().truncate().child(text)))
-            }))
+        div().w(self.width).child(name).children((!words.is_empty()).then(|| {
+            div()
+                .flex()
+                .items_center()
+                .gap(px(8.0))
+                .text_size(px(13.0))
+                .line_height(px(20.0))
+                .text_color(p.text_tertiary)
+                .children(words.into_iter().map(|text| div().truncate().child(text)))
+        }))
     }
 
     /// Le ruban d'une vignette, sous son image : la part vue, ou le film entier.

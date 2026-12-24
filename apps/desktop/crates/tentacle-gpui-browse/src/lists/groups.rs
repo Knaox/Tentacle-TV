@@ -5,8 +5,8 @@
 use gpui::{AnyElement, Context, Div, Entity, SharedString, div, prelude::*, px};
 use tentacle_client::{FavoritesGroupLabel, FavoritesGroupMode, UserListGroup};
 use tentacle_gpui_kit::cards::TitleCard;
-use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::components::{TitleSize, title};
+use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{Icon, bench, i18n, icon};
 
 use super::ListPage;
@@ -153,9 +153,13 @@ impl ListPage {
             let grid = if self.selecting {
                 self.selectable_grid(&cards, columns, stride, cx)
             } else {
-                grid::grid_of(&cards, columns, stride, 0..grid::row_count(cards.len(), columns), |card| {
-                    self.cell(card, cx)
-                })
+                grid::grid_of(
+                    &cards,
+                    columns,
+                    stride,
+                    0..grid::row_count(cards.len(), columns),
+                    |card| self.cell(card, cx),
+                )
             };
             sections.push(grid.into_any_element());
         }

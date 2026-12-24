@@ -142,13 +142,14 @@ impl LibraryPage {
     /// La scène du titre proposé.
     pub(super) fn pick_stage(&self, width: f32, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
         let card = self.pick.card.as_ref()?;
-        let on = |act: fn(&mut Self, &mut Context<Self>), cx: &mut Context<Self>| {
-            cx.listener(move |page, _: &ClickEvent, _, cx| act(page, cx))
-        };
-        let another = on(Self::pick_one, cx);
-        let close = on(Self::close_pick, cx);
+        let another = cx.listener(|page, _: &ClickEvent, _, cx| page.pick_one(cx));
+        let close = cx.listener(|page, _: &ClickEvent, _, cx| page.close_pick(cx));
         let (play, open) = (card.clone(), card.clone());
-        let label = if card.progress_percent >= 1.0 { t!("common:resume") } else { t!("common:play") };
+        let label = if card.progress_percent >= 1.0 {
+            t!("common:resume")
+        } else {
+            t!("common:play")
+        };
         let actions = move |_: &mut Window, _: &mut App| {
             let row = div()
                 .mt(px(20.0))
@@ -212,7 +213,10 @@ mod tests {
             ..LibraryBrowseState::default()
         };
         let drawn = drawing_state(&state);
-        assert_eq!((drawn.sort_by.as_str(), drawn.status_filter.as_deref()), ("Random", Some("IsUnplayed")));
+        assert_eq!(
+            (drawn.sort_by.as_str(), drawn.status_filter.as_deref()),
+            ("Random", Some("IsUnplayed"))
+        );
         assert_eq!((drawn.rating_min, drawn.is_favorite), (Some(7.0), true));
         let going = LibraryBrowseState {
             status_filter: Some("IsResumable".to_owned()),

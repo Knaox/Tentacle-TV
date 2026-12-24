@@ -9,11 +9,11 @@ mod active;
 pub(crate) mod anchor;
 mod filters;
 mod menus;
+mod search;
 pub(crate) mod toolbar;
 
 use std::cell::Cell;
 use std::rc::Rc;
-use std::time::Duration;
 
 use gpui::{
     AnyElement, App, Bounds, Context, Entity, EventEmitter, IntoElement, Pixels, Render, Subscription, Task, Window,
@@ -25,9 +25,6 @@ use tentacle_gpui_kit::{engine, i18n};
 
 use super::sort::{LIBRARY_SORTS, SortChoice};
 use crate::ask;
-
-/// La frappe se pose avant de chercher (`useDebouncedValue`, 300 ms).
-const SEARCH_DEBOUNCE: Duration = Duration::from_millis(300);
 
 /// Le menu ouvert de la barre.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -278,32 +275,6 @@ impl BrowseBar {
             });
         })
         .detach();
-    }
-
-    /// Recherche ET filtres retirés (« Effacer la recherche et les filtres ») : le champ se vide.
-    pub fn reset_all(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.search.update(cx, |search, cx| search.set_value("", window, cx));
-        self.debounce = None;
-        self.apply(
-            vec![
-                LibraryBrowseGesture::Reset,
-                LibraryBrowseGesture::SetSearch { value: String::new() },
-            ],
-            cx,
-        );
-    }
-
-    /// La frappe dans la recherche : posée 300 ms, elle devient un geste.
-    fn search_changed(&mut self, cx: &mut Context<Self>) {
-        let value = self.search.read(cx).value().to_string();
-        self.debounce = Some(cx.spawn(async move |bar, cx| {
-            cx.background_executor().timer(SEARCH_DEBOUNCE).await;
-            let _ = bar.update(cx, |bar, cx| {
-                if bar.state.search != value {
-                    bar.apply(vec![LibraryBrowseGesture::SetSearch { value }], cx);
-                }
-            });
-        }));
     }
 }
 

@@ -3,6 +3,7 @@
 //! la barre (`browse.apply`), les pages de cartes (`browseCards`), les nombres, les genres ; la couleur se
 //! range ici (`arrange.rs`).
 mod arrange;
+mod bands;
 pub mod bar;
 mod deletion_host;
 mod empty;
@@ -245,7 +246,10 @@ impl LibraryPage {
             self.whole_length(cx),
         ];
         let line = |parts: &[Option<String>]| parts.iter().flatten().cloned().collect::<Vec<_>>().join(", ");
-        [line(&first), line(&second)].into_iter().filter(|line| !line.is_empty()).collect()
+        [line(&first), line(&second)]
+            .into_iter()
+            .filter(|line| !line.is_empty())
+            .collect()
     }
 
     /// La durée de la bibliothèque, une fois tous ses films lus (« 20 h 18 en tout »).

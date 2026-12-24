@@ -64,7 +64,10 @@ impl ListPage {
         cx.spawn(async move |_, cx| {
             // Les séries demandent chacune leur épisode : toutes ensemble.
             let asked: Vec<_> = (cards.into_iter())
-                .map(|card| cx.background_executor().spawn(evening_title(client.clone(), card)))
+                .map(|card| {
+                    let client = client.clone();
+                    cx.spawn(async move |_| evening_title(client, card).await)
+                })
                 .collect();
             let mut titles = Vec::with_capacity(asked.len());
             for one in asked {

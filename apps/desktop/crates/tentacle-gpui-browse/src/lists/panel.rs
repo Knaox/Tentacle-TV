@@ -13,8 +13,8 @@ use super::ListPage;
 use super::controls::{OnPick, kind_segments, segmented, stage_segments, view_segments};
 use super::groups::group_picker;
 use super::tiles::favorites_tiles;
-use crate::library::length;
 use crate::library::bar::{BrowseBar, Slot};
+use crate::library::length;
 
 /// La phrase sous le nom : « 7 titres, 7 h 26. La longueur de chaque ruban, c'est la durée du film. » (Ma
 /// liste) ; « 12 titres, 31 h de films. Ceux qu'on montre aux amis. » (Mes favoris). Les étapes vides se taisent.

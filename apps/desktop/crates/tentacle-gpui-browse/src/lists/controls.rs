@@ -122,9 +122,11 @@ pub(super) fn segmented(name: &'static str, segments: Vec<Segment>, selected: &s
                 Some(which) => option.child(icon(which, px(16.0), ink)),
                 None => option.child(segment.label.clone()),
             })
-            .children(segment.count.map(|count| {
-                div().ml(px(7.0)).opacity(0.7).child(count.to_string())
-            }));
+            .children(
+                segment
+                    .count
+                    .map(|count| div().ml(px(7.0)).opacity(0.7).child(count.to_string())),
+            );
         if on {
             option.bg(p.cta_primary_bg)
         } else {

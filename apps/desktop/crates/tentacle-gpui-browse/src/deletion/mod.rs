@@ -215,7 +215,9 @@ pub(crate) trait DeletionOps: DeletionHost {
                         // L'écran a son ordre à lui : la plage le suit ; ce qu'il ne montre pas encore vient après.
                         if let Some(shown) = shown {
                             let rank: HashMap<&String, usize> = shown.iter().zip(0..).collect();
-                            deletion.order.sort_by_key(|id| rank.get(id).copied().unwrap_or(usize::MAX));
+                            deletion
+                                .order
+                                .sort_by_key(|id| rank.get(id).copied().unwrap_or(usize::MAX));
                         }
                         let present = deletion.order.clone();
                         deletion.entries = Some(index.into_iter().map(|entry| (entry.id.clone(), entry)).collect());

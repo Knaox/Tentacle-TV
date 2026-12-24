@@ -107,7 +107,11 @@ fn veils(words: bool) -> [Div; 2] {
         .left_0()
         .w(relative(0.62))
         .rounded_l(RADIUS)
-        .bg(linear_gradient(90.0, stop(if words { 0.62 } else { 0.3 }, 0.0), stop(0.0, 1.0)));
+        .bg(linear_gradient(
+            90.0,
+            stop(if words { 0.62 } else { 0.3 }, 0.0),
+            stop(0.0, 1.0),
+        ));
     [foot, side]
 }
 
@@ -127,7 +131,9 @@ pub fn stage(
         let card = stage.card;
         let name = card_title(card);
         // Une fenêtre basse garde la place des boutons : le titre y est plus petit.
-        let points = (f32::from(window.viewport_size().width) * 0.074).clamp(48.0, 124.0).min(height * 0.24);
+        let points = (f32::from(window.viewport_size().width) * 0.074)
+            .clamp(48.0, 124.0)
+            .min(height * 0.24);
         let written = title(name.clone(), TitleSize::D0)
             .points(px(points))
             .max_width(px(room * 0.8))

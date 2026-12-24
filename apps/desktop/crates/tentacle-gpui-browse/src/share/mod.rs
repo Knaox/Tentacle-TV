@@ -170,11 +170,22 @@ impl Render for SharePage {
                 };
                 let server = session::view(cx).map(|view| view.server_url).unwrap_or_default();
                 // La page prend les couleurs de la première affiche.
-                film::show(items.iter().find_map(|item| grid::poster_of(item, &server)).as_deref(), cx);
+                film::show(
+                    items.iter().find_map(|item| grid::poster_of(item, &server)).as_deref(),
+                    cx,
+                );
                 let selectable = items.iter().filter(|item| !item.id.is_empty());
                 let selectable: Vec<String> = selectable.map(|item| item.id.clone()).collect();
                 let body = div()
-                    .child(header::header(self, owner_username, likes, &counts, selectable, width, cx))
+                    .child(header::header(
+                        self,
+                        owner_username,
+                        likes,
+                        &counts,
+                        selectable,
+                        width,
+                        cx,
+                    ))
                     .child(if items.is_empty() {
                         states::empty(owner_username).into_any_element()
                     } else {

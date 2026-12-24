@@ -8,9 +8,9 @@ use tentacle_gpui_kit::cards::{CardCaption, CardShape, TitleCard};
 use tentacle_gpui_kit::engine::{self, Loadable, Refused};
 use tentacle_gpui_kit::session;
 
-use super::{LibraryPage, sort};
 use super::memory::{self, KeptGrid, Reread};
 use super::prepare::first_key;
+use super::{LibraryPage, sort};
 use crate::ask;
 
 /// Une première page préparée depuis moins que ceci se montre sans se redemander.

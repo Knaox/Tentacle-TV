@@ -55,7 +55,14 @@ fn avatar(owner: &str) -> Div {
 fn words(owner: &str, likes: bool, counts: &Counts, room: f32) -> Div {
     let p = theme::palette();
     let name = [("name", owner.to_owned())];
-    let heading = i18n::tr_with(if likes { "share:titleLikes" } else { "share:titleWatchlist" }, &name);
+    let heading = i18n::tr_with(
+        if likes {
+            "share:titleLikes"
+        } else {
+            "share:titleWatchlist"
+        },
+        &name,
+    );
     div()
         .min_w_0()
         .child(title(heading, TitleSize::D1).max_width(px(room)).lines(2))

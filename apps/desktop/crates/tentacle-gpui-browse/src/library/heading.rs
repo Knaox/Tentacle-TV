@@ -44,7 +44,13 @@ pub fn library_heading(name: String, facts: Vec<String>, action: Option<AnyEleme
         .flex_wrap()
         .items_end()
         .gap_x(px(22.0))
-        .child(title(name, TitleSize::D0).points(px(points(window))).max_width(px(room)).lines(2))
+        .child(
+            title(name, TitleSize::D0)
+                .points(px(points(window)))
+                .max_width(px(room))
+                .lines(2)
+                .color(theme::palette().text_primary),
+        )
         .child(lines(facts));
     div()
         .min_h(px(height(window)))
@@ -60,7 +66,12 @@ pub fn library_heading(name: String, facts: Vec<String>, action: Option<AnyEleme
 pub fn list_heading(name: String, line: String, actions: AnyElement, window: &Window) -> Div {
     let words = div()
         .min_w_0()
-        .child(title(name, TitleSize::D1).max_width(px(content_width(window) * 0.7)).lines(2))
+        .child(
+            title(name, TitleSize::D1)
+                .max_width(px(content_width(window) * 0.7))
+                .lines(2)
+                .color(theme::palette().text_primary),
+        )
         .child(
             div()
                 .mt(px(12.0))
