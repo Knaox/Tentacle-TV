@@ -1,7 +1,7 @@
 //! UN TITRE de la scène : ce qu'elle écrit et montre d'une reprise ou d'un titre du bandeau. Les faits
 //! viennent du moteur (`CardModel`, `HeroSlide`) ; ici on les range sous une seule forme.
 use tentacle_client::{CardModel, HeroPlay, HeroSlide};
-use tentacle_gpui_kit::cards::card_title;
+use tentacle_gpui_kit::cards::{self, card_title};
 use tentacle_gpui_kit::t;
 
 /// Un titre prêt pour la scène.
@@ -42,7 +42,7 @@ impl SceneTitle {
             year: text.year,
             official_rating: text.official_rating.clone(),
             community_rating: text.community_rating,
-            runtime: text.runtime.clone(),
+            runtime: text.runtime.as_deref().map(cards::spaced),
             genres: text.genres.clone(),
             quality: text.quality.iter().map(|chip| chip.text.clone()).collect(),
             languages: text.languages.as_ref().map(|pill| pill.text.clone()),
@@ -72,7 +72,7 @@ impl SceneTitle {
             year: item.production_year,
             official_rating: item.official_rating.clone().filter(|rating| !rating.is_empty()),
             community_rating: item.community_rating,
-            runtime: card.runtime_label.clone(),
+            runtime: cards::runtime(card),
             genres: item.genres.iter().flatten().take(3).cloned().collect(),
             quality: badges.map(|badge| badge.short.to_string()).collect(),
             languages: None,

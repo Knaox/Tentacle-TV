@@ -35,7 +35,7 @@ fn facts(card: &CardModel) -> String {
         parts.push(item.name.clone());
     } else {
         parts.extend(year);
-        parts.extend(card.runtime_label.clone());
+        parts.extend(crate::cards::runtime(card));
         parts.extend(genre);
     }
     parts.join(" · ")
