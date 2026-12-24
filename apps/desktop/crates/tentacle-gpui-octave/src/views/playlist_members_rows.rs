@@ -2,7 +2,7 @@
 //! fait à droite), un bouton rond de 44, le choix d'un droit (le sélecteur commun), un sur-titre de section.
 
 use gpui::{AnyElement, SharedString, div, prelude::*, px};
-use tentacle_gpui_kit::components::{Select, tip};
+use tentacle_gpui_kit::components::{Select, cap, tip};
 use tentacle_gpui_kit::icons::{Icon, icon};
 use tentacle_gpui_kit::t;
 use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
@@ -90,7 +90,7 @@ pub(super) fn right_select(
     value: &str,
     on_change: impl Fn(&'static str, &mut gpui::App) + 'static,
 ) -> AnyElement {
-    let mut select = Select::new(SharedString::from(id), value.to_owned());
+    let mut select = Select::new(SharedString::from(id), value.to_owned()).pill();
     for right in RIGHTS {
         select = select.option(right, t!(&format!("musicPlaylistMembers:rights.{right}")));
     }
@@ -104,12 +104,5 @@ pub(super) fn right_select(
 }
 
 pub(super) fn eyebrow(text: String) -> AnyElement {
-    let p = theme::palette();
-    div()
-        .mb_1()
-        .text_xs()
-        .font_weight(WEIGHT_SEMIBOLD)
-        .text_color(p.text_tertiary)
-        .child(text.to_uppercase())
-        .into_any_element()
+    cap(text).mb_1().into_any_element()
 }

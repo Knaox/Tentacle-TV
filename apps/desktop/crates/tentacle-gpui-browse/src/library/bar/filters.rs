@@ -2,31 +2,15 @@
 //! `YearMenu`, `RatingMenu`, `PlatformMenu` (`LibraryFilterMenus.tsx`) dans leur `FilterMenu` :
 //! une pastille qui ouvre un petit panneau dessous ; posée, elle dit la sélection et porte une
 //! croix qui l'efface sans ouvrir le menu.
-use std::cell::Cell;
-use std::rc::Rc;
-
-use gpui::{
-    Bounds, ClickEvent, Context, Div, Entity, MouseButton, Pixels, SharedString, canvas, div, prelude::*, px, relative,
-};
+use gpui::{ClickEvent, Context, Div, Entity, SharedString, div, prelude::*, px};
 use tentacle_client::LibraryBrowseGesture;
-use tentacle_gpui_kit::components::{InputState, ThemedInput, focus_on_press, menu};
+use tentacle_gpui_kit::components::{Field, InputState, Range, menu};
 use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{Icon, i18n, icon};
 
 use super::anchor::anchored_menu;
 use super::toolbar::chip;
 use super::{BrowseBar, OpenMenu};
-
-/// La piste du curseur de note (`.ctl-range` dans un panneau de 250 : 218 de large).
-const RANGE_WIDTH: f32 = 218.0;
-const THUMB: f32 = 18.0;
-
-/// La note (0 à 10, par demi-point) sous le pointeur.
-pub(super) fn rating_at(x: Pixels, bounds: Bounds<Pixels>) -> f64 {
-    let local = f32::from(x - bounds.origin.x) - THUMB / 2.0;
-    let ratio = (local / (RANGE_WIDTH - THUMB)).clamp(0.0, 1.0);
-    (f64::from(ratio) * 20.0).round() / 2.0
-}
 
 impl BrowseBar {
     /// La pastille d'un filtre : son libellé (ou la sélection), le chevron, ou la croix qui efface.
@@ -93,30 +77,15 @@ impl BrowseBar {
             vec![LibraryBrowseGesture::ClearYears],
             cx,
         );
-        let field = |input: &Entity<InputState>| {
-            div()
-                .flex_1()
-                .h(px(36.0))
-                .px(px(12.0))
-                .flex()
-                .items_center()
-                .rounded(theme::RADIUS_MD)
-                .bg(p.surface_2)
-                .border_1()
-                .border_color(p.border_subtle)
-                .text_size(px(14.0))
-                .cursor_text()
-                .on_mouse_down(MouseButton::Left, focus_on_press(input))
-                .child(ThemedInput::new(input))
-        };
-        let panel = menu().w(px(250.0)).child(
+        let field = |input: &Entity<InputState>| div().flex_1().min_w_0().child(Field::new(input).compact());
+        let panel = menu().w(px(270.0)).child(
             div()
                 .flex()
                 .items_center()
                 .gap(px(8.0))
                 .p(px(4.0))
                 .child(field(&self.year_from))
-                .child(div().text_size(px(14.0)).text_color(p.text_quaternary).child("—"))
+                .child(div().text_size(px(15.0)).text_color(p.text_tertiary).child("—"))
                 .child(field(&self.year_to)),
         );
         anchored_menu(
@@ -143,74 +112,20 @@ impl BrowseBar {
             vec![LibraryBrowseGesture::ClearRating],
             cx,
         );
-        let fill = (current / 10.0) as f32;
-        let bounds: Rc<Cell<Bounds<Pixels>>> = self.rating_bounds.clone();
-        let (down, moved) = (bounds.clone(), bounds.clone());
-        let track = div()
-            .id("library.rating.range")
-            .relative()
-            .w(px(RANGE_WIDTH))
-            .h(px(24.0))
-            .cursor_pointer()
-            .child(
-                canvas(move |frame, _, _| bounds.set(frame), |_, _, _, _| {})
-                    .absolute()
-                    .top_0()
-                    .left_0()
-                    .size_full(),
-            )
-            .child(
-                div()
-                    .absolute()
-                    .left_0()
-                    .right_0()
-                    .top(px(9.0))
-                    .h(px(6.0))
-                    .rounded(theme::RADIUS_PILL)
-                    .bg(p.gauge_track)
-                    .overflow_hidden()
-                    .child(div().h_full().w(relative(fill)).bg(theme::gauge_gradient())),
-            )
-            .child(
-                div()
-                    .absolute()
-                    .left(px(fill * (RANGE_WIDTH - THUMB)))
-                    .top(px(3.0))
-                    .size(px(THUMB))
-                    .rounded(theme::RADIUS_PILL)
-                    .bg(theme::hex(0xFFFFFF))
-                    .shadow(vec![gpui::BoxShadow {
-                        color: theme::hex_alpha(0x000000, 0.45).into(),
-                        offset: gpui::point(px(0.0), px(1.0)),
-                        blur_radius: px(3.0),
-                        spread_radius: px(0.0),
-                        inset: false,
-                    }]),
-            )
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(move |bar, event: &gpui::MouseDownEvent, _, cx| {
-                    bar.rating_dragging = true;
-                    bar.set_rating(rating_at(event.position.x, down.get()), cx);
-                }),
-            )
-            .on_mouse_move(cx.listener(move |bar, event: &gpui::MouseMoveEvent, _, cx| {
-                if bar.rating_dragging && event.pressed_button == Some(MouseButton::Left) {
-                    bar.set_rating(rating_at(event.position.x, moved.get()), cx);
-                }
-            }))
-            .on_mouse_up(
-                MouseButton::Left,
-                cx.listener(|bar, _: &gpui::MouseUpEvent, _, _| bar.rating_dragging = false),
-            );
+        let bar = cx.entity().downgrade();
+        let track = Range::new("library.rating.range", current as f32, 0.0..=10.0)
+            .step(0.5)
+            .on_change(move |value, _, cx| {
+                bar.update(cx, |bar, cx| bar.set_rating(f64::from(value), cx)).ok();
+            });
         let legend = |text: &'static str| div().child(text);
         let header = div()
             .flex()
             .items_center()
             .justify_between()
-            .text_size(px(14.0))
+            .text_size(px(15.0))
             .line_height(px(20.0))
-            .child(div().text_color(p.text_tertiary).child(i18n::tr("common:ratingMin")))
+            .child(div().text_color(p.text_secondary).child(i18n::tr("common:ratingMin")))
             .child(
                 div()
                     .flex()
@@ -225,7 +140,7 @@ impl BrowseBar {
                         i18n::tr("common:ratingAny")
                     }),
             );
-        let panel = menu().w(px(250.0)).child(
+        let panel = menu().w(px(270.0)).child(
             div()
                 .flex()
                 .flex_col()
@@ -239,9 +154,9 @@ impl BrowseBar {
                     div()
                         .flex()
                         .justify_between()
-                        .text_size(px(11.0))
-                        .line_height(px(16.5))
-                        .text_color(p.text_quaternary)
+                        .text_size(px(12.0))
+                        .line_height(px(18.0))
+                        .text_color(p.text_tertiary)
                         .child(legend("0"))
                         .child(legend("5"))
                         .child(legend("10")),

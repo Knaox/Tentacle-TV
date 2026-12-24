@@ -12,11 +12,14 @@ use tentacle_client::{
     ADMIN_CANDIDATES_SEARCH_DELAY_MS, AdminFamiliesAnswer, AdminFamiliesIntent, AdminFamilyCandidate, AdminMemberDraft,
     AdminMemberRole, FamilyAnswer,
 };
-use tentacle_gpui_kit::components::{Button, ButtonVariant, Field, InputEvent, InputState, modal};
-use tentacle_gpui_kit::theme::{self, TextScaleExt};
+use tentacle_gpui_kit::components::{Button, ButtonVariant, Field, InputEvent, InputState, dialog, modal};
+use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{engine, t};
 
 use super::families::{FamiliesSection, ask, refusal_text};
+
+/// La fenêtre.
+const WIDTH: f32 = 560.0;
 
 #[derive(Clone)]
 pub(super) enum Mode {
@@ -58,7 +61,7 @@ pub fn open_add(
 }
 
 fn open(section: WeakEntity<FamiliesSection>, mode: Mode, cx: &mut gpui::App) {
-    modal::open(cx, 560.0, move |window, cx| {
+    modal::open(cx, WIDTH, move |window, cx| {
         cx.new(|cx| {
             let query = cx.new(|cx| InputState::new(window, cx).placeholder(t!("familyAdmin:searchPlaceholder")));
             let typing = cx.subscribe(&query, |dialog: &mut ComposeDialog, _, event: &InputEvent, cx| {
@@ -245,23 +248,15 @@ impl Render for ComposeDialog {
         .disabled(self.pending || problem.is_some())
         .on_click(cx.listener(|dialog, _, _, cx| dialog.submit(cx)));
         div()
-            .p(px(24.0))
+            .p(dialog::PAD)
             .flex()
             .flex_col()
             .gap(px(16.0))
             .child(
                 div()
-                    .text_scale(theme::title_at(theme::TitleSize::D3, px(1440.0)))
-                    .text_color(p.text_primary)
-                    .child(title),
+                    .child(dialog::title(title, WIDTH))
+                    .children((!self.adding()).then(|| dialog::text(t!("familyAdmin:composeHint")))),
             )
-            .children((!self.adding()).then(|| {
-                div()
-                    .text_size(px(14.0))
-                    .line_height(px(22.0))
-                    .text_color(p.text_secondary)
-                    .child(t!("familyAdmin:composeHint"))
-            }))
             .child(Field::new(&self.query).label(t!("familyAdmin:search")))
             .child(list)
             .children(

@@ -43,12 +43,18 @@ pub fn columns(shape: RowShape, window: &Window, cx: &App) -> Columns {
     }
 }
 
-/// Ce dont une liste déborde de la marge gauche de la page.
-pub const OUTSET: f32 = 26.0;
+/// Ce dont une liste déborde de la marge gauche de la page : le voile de ses rangées, autant qu'à droite. Ses numéros
+/// s'alignent sur la pochette et sur les outils au-dessus.
+pub const OUTSET: f32 = 12.0;
 
 /// Une rangée, et l'en-tête de sa liste : du même pas, ils se lisent sur les mêmes colonnes.
 pub fn frame(row: Stateful<Div>) -> Stateful<Div> {
-    row.w_full().flex().items_center().gap(px(12.0)).pl(px(2.0)).pr(px(8.0))
+    row.w_full()
+        .flex()
+        .items_center()
+        .gap(px(12.0))
+        .pl(px(OUTSET))
+        .pr(px(8.0))
 }
 
 /// La case du numéro (34 px) : numéro, ou Lecture au survol ; le titre en cours, son état.
@@ -70,7 +76,6 @@ fn number_cell(reveal: f32, number: usize, current: bool, playing: bool) -> Div 
         .flex()
         .w(px(28.0))
         .h_8()
-        .ml(px(-12.0))
         .flex_none()
         .items_center()
         .text_size(px(15.0))
@@ -187,7 +192,7 @@ pub fn track_row(
             .rounded(px(4.0))
             .bg(p.fill_medium)
             .px_1()
-            .text_size(px(10.0))
+            .text_size(px(12.0))
             .line_height(px(16.0))
             .font_weight(gpui::FontWeight::BOLD)
             .text_color(p.text_secondary)
@@ -240,6 +245,11 @@ pub fn track_row(
         Some(reorder) => Some(super::row_drag::grip(reorder, &id, state.index, &track.title, reveal)),
         None => state.grip_space.then(|| div().w_5().flex_none().into_any_element()),
     };
+    // Hors sélection, « Sélectionner » commence par ce titre, depuis son menu.
+    let choose = state.on_select.clone().filter(|_| !state.selecting).map(|select| {
+        let choose: super::track_menu::Choose = std::rc::Rc::new(move |cx: &mut App| select("toggle", cx));
+        choose
+    });
     let row = frame(div().id(id.clone()))
         .group(id.clone())
         .h(px(super::list_window::ROW_HEIGHT))
@@ -257,8 +267,11 @@ pub fn track_row(
             let key = id.clone();
             move |hovered, _, cx| super::fade::hovered(&key, *hovered, cx)
         })
-        .child(super::select_cell::select_cell(&id, &track.title, reveal, &state))
-        .child(number_cell(reveal, state.number, state.current, state.playing))
+        // En sélection, la case prend la place du numéro.
+        .child(
+            super::select_cell::select_cell(&id, &track.title, &state)
+                .unwrap_or_else(|| number_cell(reveal, state.number, state.current, state.playing).into_any_element()),
+        )
         .child(title_block)
         .children(credit_cell)
         .children(album_cell)
@@ -277,6 +290,7 @@ pub fn track_row(
                     false,
                     reveal,
                     state.remove.clone(),
+                    choose,
                     cx,
                 )),
         )

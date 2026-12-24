@@ -6,9 +6,10 @@
 use gpui::{AnyElement, App, div, prelude::*, px};
 use serde_json::json;
 use tentacle_gpui_kit::components::{Range, Switch};
-use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
+use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{device, engine, t};
 
+use super::settings_line::{line, lines};
 use crate::data::door;
 
 /// ⚠️ Traverse le stockage : jamais renommée (`CROSSFADE_STORAGE_KEY` du moteur, qui la porte).
@@ -38,77 +39,39 @@ pub fn set_ms(ms: f64, cx: &mut App) {
     crate::components::fade::poke(cx);
 }
 
-/// Le contenu de la dalle (la section et sa pastille sont posées par la page).
+/// Les lignes du panneau : l'interrupteur, puis la durée quand il est allumé.
 pub fn fields(cx: &App) -> AnyElement {
-    let p = theme::palette();
     let ms = stored_ms(cx);
     let on = ms > 0.0;
     let seconds = (ms / 1000.0) as f32;
-    let row = div()
-        .flex()
-        .items_start()
-        .justify_between()
-        .gap_4()
-        .p_5()
-        .child(
-            div()
-                .min_w_0()
-                .child(
-                    div()
-                        .text_sm()
-                        .font_weight(WEIGHT_MEDIUM)
-                        .text_color(p.text_primary)
-                        .child(t!("octaveShell:crossfade.label")),
-                )
-                .child(
-                    div()
-                        .mt_1()
-                        .text_xs()
-                        .line_height(px(19.5))
-                        .text_color(p.text_tertiary)
-                        .child(t!("octaveShell:crossfade.hint")),
+    let switch =
+        Switch::new("octave-crossfade-switch", on).on_change(|on, _, cx| set_ms(if on { DEFAULT_MS } else { 0.0 }, cx));
+    let toggle = line(
+        t!("octaveShell:crossfade.label"),
+        t!("octaveShell:crossfade.hint"),
+        switch,
+    );
+    let duration = on.then(|| {
+        let slider = div()
+            .flex()
+            .items_center()
+            .gap(px(16.0))
+            .child(
+                div().w(px(260.0)).child(
+                    Range::new("octave-crossfade", seconds, MIN_S..=MAX_S)
+                        .step(1.0)
+                        .on_change(|value, _, cx| set_ms(f64::from(value.round()) * 1000.0, cx)),
                 ),
-        )
-        .child(
-            Switch::new("octave-crossfade-switch", on)
-                .on_change(|on, _, cx| set_ms(if on { DEFAULT_MS } else { 0.0 }, cx)),
-        );
-    div()
-        .child(row)
-        .when(on, |section| {
-            section.child(
-                div()
-                    .px_5()
-                    .pb_5()
-                    .child(
-                        div()
-                            .flex()
-                            .items_baseline()
-                            .justify_between()
-                            .gap_4()
-                            .child(
-                                div()
-                                    .text_sm()
-                                    .font_weight(WEIGHT_MEDIUM)
-                                    .text_color(p.text_primary)
-                                    .child(t!("octaveShell:crossfade.duration")),
-                            )
-                            .child(
-                                div()
-                                    .text_sm()
-                                    .font_weight(WEIGHT_SEMIBOLD)
-                                    .text_color(p.text_secondary)
-                                    .child(t!("octaveShell:crossfade.seconds", count = seconds as i64)),
-                            ),
-                    )
-                    .child(
-                        div().mt_3().w_full().max_w(px(320.0)).child(
-                            Range::new("octave-crossfade", seconds, MIN_S..=MAX_S)
-                                .step(1.0)
-                                .on_change(|value, _, cx| set_ms(f64::from(value.round()) * 1000.0, cx)),
-                        ),
-                    ),
             )
-        })
-        .into_any_element()
+            .child(
+                div()
+                    .min_w(px(84.0))
+                    .text_size(px(15.0))
+                    .font_weight(WEIGHT_SEMIBOLD)
+                    .text_color(theme::palette().text_primary)
+                    .child(t!("octaveShell:crossfade.seconds", count = seconds as i64)),
+            );
+        line(t!("octaveShell:crossfade.duration"), "", slider).into_any_element()
+    });
+    lines([toggle.into_any_element()].into_iter().chain(duration)).into_any_element()
 }

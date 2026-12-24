@@ -1,14 +1,12 @@
 //! Le menu d'un titre — `components/TrackMenu.tsx` : « … » (32 px), puis le panneau ancré dessous
-//! (`w-64 p-1.5`, encre de menu opaque, rayon `--oc-radius-menu`, `--oc-shadow-menu`) : « Lire
+//! (le menu du kit) : « Lire
 //! ensuite », « Ajouter à la file d'attente », puis « Voir l'album », « Voir l'artiste ». Un seul menu
 //! ouvert à la fois (état global : la rangée qui le porte peut naître et mourir).
 
-use gpui::{
-    Anchor, AnyElement, App, AppContext, Context, Entity, Global, SharedString, Subscription, anchored, deferred, div,
-    prelude::*, px,
-};
+use gpui::{AnyElement, App, AppContext, Context, Entity, Global, SharedString, Subscription, div, prelude::*, px};
+use tentacle_gpui_kit::components::{MenuItem, Titled as _, dropdown_right, menu, menu_separator};
 use tentacle_gpui_kit::icons::{Icon, icon};
-use tentacle_gpui_kit::{components, route, t};
+use tentacle_gpui_kit::{route, t};
 
 use crate::data::models::Track;
 use crate::paths;
@@ -105,16 +103,18 @@ pub struct RemoveFrom {
     pub name: String,
 }
 
+/// Commencer une sélection par ce titre.
+pub type Choose = std::rc::Rc<dyn Fn(&mut App)>;
+
 pub fn track_menu(
     group: &SharedString,
     track: &Track,
     always: bool,
     reveal: f32,
     remove: Option<RemoveFrom>,
+    choose: Option<Choose>,
     cx: &App,
 ) -> AnyElement {
-    let oc = oc::palette();
-    let p = oc.base;
     let key = SharedString::from(format!("{group}-menu"));
     let open = is_open(&key, cx);
     let toggle_key = key.clone();
@@ -127,7 +127,12 @@ pub fn track_menu(
         .justify_center()
         .rounded_full()
         .cursor_pointer()
-        .tooltip(components::tip(t!("music:track.more", title = track.title.clone())))
+        // Menu ouvert, la bulle du bouton se tait : elle en couvrait la tête.
+        .title(if open {
+            String::new()
+        } else {
+            t!("music:track.more", title = track.title.clone())
+        })
         .when(!always && !open, |button| button.opacity(reveal))
         // Le bouton lit les jetons du LIEU (dans le dock : la nuit) ; le menu ouvert, ceux du thème.
         .child(icon(Icon::DotsThreeBold, px(16.0), oc::palette().base.text_secondary))
@@ -144,24 +149,11 @@ pub fn track_menu(
     // Dans une playlist qui le permet : le retrait EN TÊTE, à la couleur d'erreur, puis un filet.
     let mode = picking(cx);
     if let Some(from) = remove.filter(|_| mode == Picking::None) {
-        let p = oc::palette().base;
         let removed_key = track.key.clone();
         rows.push(
-            div()
-                .id(SharedString::from(format!("{key}-remove")))
-                .flex()
-                .w_full()
-                .items_center()
-                .gap_3()
-                .rounded(oc::RADIUS_NAV)
-                .px_3()
-                .py_2()
-                .text_sm()
-                .text_color(p.status_error_fg)
-                .cursor_pointer()
-                .hover(move |style| style.bg(oc::palette().hover))
-                .child(icon(Icon::Trash, px(16.0), p.status_error_fg))
-                .child(t!("music:playlist.remove"))
+            MenuItem::new(SharedString::from(format!("{key}-remove")), t!("music:playlist.remove"))
+                .icon(Icon::Trash)
+                .danger()
                 .on_click(move |_, _, cx| {
                     cx.stop_propagation();
                     set_open(None, cx);
@@ -170,7 +162,7 @@ pub fn track_menu(
                 })
                 .into_any_element(),
         );
-        rows.push(div().my_1().h(px(1.0)).bg(p.border_subtle).into_any_element());
+        rows.push(menu_separator().into_any_element());
     }
     rows.extend([
         item(
@@ -192,7 +184,7 @@ pub fn track_menu(
             format!("{key}-add"),
             Icon::ListPlus,
             t!("music:playlist.addTo"),
-            Some(Icon::CaretRight),
+            true,
             |cx| set_picking(Picking::Add, cx),
         ));
     }
@@ -203,10 +195,18 @@ pub fn track_menu(
                 format!("{key}-remove-from"),
                 Icon::ListDashes,
                 t!("music:playlist.removeFrom"),
-                Some(Icon::CaretRight),
+                true,
                 |cx| set_picking(Picking::Remove, cx),
             ));
         }
+    }
+    if let Some(choose) = choose {
+        rows.push(item(
+            format!("{key}-select"),
+            Some(Icon::ListChecks),
+            t!("music:selection.start"),
+            move |cx| choose(cx),
+        ));
     }
     rows.extend(rows::extra_rows(&key, track, cx));
     if mode != Picking::None {
@@ -224,7 +224,7 @@ pub fn track_menu(
         .filter_map(|artist| artist.jellyfin_id.clone().map(|id| (id, artist.name.clone())))
         .collect();
     if album.is_some() || !artists.is_empty() {
-        rows.push(div().my_1().h(px(1.0)).bg(p.border_subtle).into_any_element());
+        rows.push(menu_separator().into_any_element());
     }
     if let Some(id) = album {
         rows.push(item(
@@ -248,51 +248,16 @@ pub fn track_menu(
             move |cx| route::navigate(paths::artist(&id), cx),
         ));
     }
-    let panel = div()
-        .id(SharedString::from(format!("{key}-list")))
-        .max_h(px(360.0))
-        .overflow_y_scroll()
-        .w_64()
-        .p(px(6.0))
-        .flex()
-        .flex_col()
-        .rounded(theme_radius())
-        .bg(oc.ink_menu)
-        .shadow(oc::shadow_menu())
-        .children(rows);
-    end_aligned(SharedString::from(format!("{key}-panel")), trigger, panel)
-}
-
-/// Le panneau ancré SOUS son bouton, bord DROIT aligné (`FloatingLayer side="bottom" align="end"`), à 6
-/// points ; par-dessus tout, gardé dans la fenêtre ; un appui ailleurs le referme ; il paraît en fondu
-/// (`--duration-menu-in`).
-fn end_aligned(id: SharedString, trigger: impl IntoElement, panel: impl IntoElement) -> AnyElement {
-    let list = div()
-        .id(id.clone())
-        .occlude()
-        .mt(px(6.0))
-        .on_mouse_down_out(|_, _, cx| set_open(None, cx))
-        .child(panel);
-    let list = tentacle_gpui_kit::motion::fade_in(id, list, tentacle_gpui_kit::theme::DURATION_MENU_IN);
-    div()
-        .relative()
-        .flex()
-        .flex_col()
-        .child(trigger)
-        .child(
-            div().absolute().right_0().top_full().child(
-                deferred(
-                    anchored()
-                        .anchor(Anchor::TopRight)
-                        .snap_to_window_with_margin(px(8.0))
-                        .child(list),
-                )
-                .with_priority(1),
-            ),
-        )
-        .into_any_element()
-}
-
-fn theme_radius() -> gpui::Pixels {
-    tentacle_gpui_kit::theme::RADIUS_XL
+    // La plaque ne défile pas : ses lignes, si.
+    let panel = menu().w(px(272.0)).child(
+        div()
+            .id(SharedString::from(format!("{key}-list")))
+            .max_h(px(384.0))
+            .overflow_y_scroll()
+            .flex()
+            .flex_col()
+            .children(rows),
+    );
+    let id = SharedString::from(format!("{key}-panel"));
+    dropdown_right(id, true, trigger, panel, |_, _, cx| set_open(None, cx)).into_any_element()
 }

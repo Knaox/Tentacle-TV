@@ -117,7 +117,7 @@ fn entry(
                 }),
         )
         .child(crate::components::track_menu::track_menu(
-            &group, track, current, reveal, None, cx,
+            &group, track, current, reveal, None, None, cx,
         ));
     if current {
         return row.bg(oc.accent_soft).into_any_element();

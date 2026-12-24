@@ -151,7 +151,7 @@ impl Render for DeviceView {
         let title = open
             .as_ref()
             .and_then(|c| c["title"].as_str().map(str::to_owned))
-            .unwrap_or_else(|| t!("musicOffline:view.title"));
+            .unwrap_or_else(|| t!("mueOctave:downloaded"));
         let header = collection_header(
             Header {
                 id: SharedString::from("octave-device"),
@@ -165,7 +165,7 @@ impl Render for DeviceView {
                 mosaic: Vec::new(),
                 color_from: None,
                 description: None,
-                extra: None,
+                extra: Vec::new(),
             },
             move |cx| actions::play_list(&play, 0, Some(ctx_play.clone()), cx),
             move |cx| actions::play_shuffled(&shuffle, ctx_shuffle.clone(), cx),
@@ -187,7 +187,6 @@ impl Render for DeviceView {
         if self.model.is_some() && model["model"]["tracks"].as_array().is_none_or(Vec::is_empty) {
             body.push(
                 empty::empty(
-                    Some(Icon::WifiSlash),
                     t!("musicOffline:view.empty"),
                     Some(t!("musicOffline:view.emptyHint")),
                     Vec::new(),

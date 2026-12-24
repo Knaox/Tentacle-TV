@@ -1,13 +1,10 @@
 //! Les parties fixes de la fiche : l'en-tête (la photo du compte), « Activité », et le pied « Voir
 //! en tant que » (confirmé ; jamais pour soi ni pour un administrateur). Les appareils : `devices.rs`.
-use gpui::{
-    App, AppContext, Context, Div, FontWeight, InteractiveElement, ParentElement, StatefulInteractiveElement, Styled,
-    div, prelude::FluentBuilder, px,
-};
+use gpui::{App, AppContext, Context, Div, FontWeight, ParentElement, Styled, div, prelude::FluentBuilder, px};
 use tentacle_client::{AdminAnswer, AdminIntent};
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, TitleSize, modal, title, toast};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, IconButton, TitleSize, modal, title, toast};
 use tentacle_gpui_kit::theme;
-use tentacle_gpui_kit::{Icon, engine, icon, route, t};
+use tentacle_gpui_kit::{Icon, engine, route, t};
 
 use super::UserSheet;
 use crate::kit::{self, Tone};
@@ -76,18 +73,9 @@ impl UserSheet {
                     .children(badged.then_some(badges)),
             )
             .child(
-                div()
-                    .id("user-sheet-close")
-                    .size(px(32.0))
-                    .flex_none()
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .rounded(theme::RADIUS_PILL)
-                    .cursor_pointer()
-                    .hover(|style| style.bg(theme::palette().fill_subtle))
-                    .child(icon(Icon::X, px(16.0), p.text_secondary))
-                    .on_click(|_, _, cx: &mut App| sheet::close(cx)),
+                IconButton::new("user-sheet-close", Icon::X)
+                    .size(ButtonSize::Small)
+                    .on_click(|_, _, cx| sheet::close(cx)),
             )
     }
 

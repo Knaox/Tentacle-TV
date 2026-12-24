@@ -2,71 +2,47 @@
 //! choix d'une playlist.
 
 use gpui::{AnyElement, App, SharedString, div, prelude::*, px};
-use tentacle_gpui_kit::icons::{Icon, icon};
+use tentacle_gpui_kit::Icon;
+use tentacle_gpui_kit::components::{MenuItem, menu_separator};
 use tentacle_gpui_kit::t;
 
 use super::{Picking, set_open, set_picking};
 use crate::data::models::Track;
 use crate::theme as oc;
 
-/// Une ligne du menu (`itemClass` : `gap-3 rounded-[10px] px-3 py-2 text-sm`, survol `--oc-hover`).
+/// Une ligne du menu : elle agit et le referme.
 pub(super) fn item(id: String, glyph: Option<Icon>, label: String, run: impl Fn(&mut App) + 'static) -> AnyElement {
-    let oc = oc::palette();
-    let p = oc.base;
-    div()
-        .id(SharedString::from(id))
-        .flex()
-        .w_full()
-        .items_center()
-        .gap_3()
-        .rounded(oc::RADIUS_NAV)
-        .px_3()
-        .py_2()
-        .text_sm()
-        .text_color(p.text_primary)
-        .cursor_pointer()
-        .hover(move |style| style.bg(oc.hover))
-        .children(glyph.map(|glyph| icon(glyph, px(16.0), p.text_tertiary)))
-        .child(div().truncate().child(label))
-        .on_click(move |_, _, cx| {
-            cx.stop_propagation();
-            set_open(None, cx);
-            run(cx);
-        })
-        .into_any_element()
+    acts(MenuItem::new(SharedString::from(id), label), glyph, run)
 }
 
-/// Une ligne qui NE ferme PAS le menu (elle change ce qu'il montre), avec un chevron éventuel.
+fn acts(line: MenuItem, glyph: Option<Icon>, run: impl Fn(&mut App) + 'static) -> AnyElement {
+    let line = match glyph {
+        Some(glyph) => line.icon(glyph),
+        None => line,
+    };
+    line.on_click(move |_, _, cx| {
+        cx.stop_propagation();
+        set_open(None, cx);
+        run(cx);
+    })
+    .into_any_element()
+}
+
+/// Une ligne qui NE ferme PAS le menu : elle change ce qu'il montre (`opens` : un chevron le dit).
 pub(super) fn stay(
     id: String,
     glyph: Icon,
     label: String,
-    trailing: Option<Icon>,
+    opens: bool,
     run: impl Fn(&mut App) + 'static,
 ) -> AnyElement {
-    let oc = oc::palette();
-    let p = oc.base;
-    div()
-        .id(SharedString::from(id))
-        .flex()
-        .w_full()
-        .items_center()
-        .gap_3()
-        .rounded(oc::RADIUS_NAV)
-        .px_3()
-        .py_2()
-        .text_sm()
-        .text_color(p.text_primary)
-        .cursor_pointer()
-        .hover(move |style| style.bg(oc.hover))
-        .child(icon(glyph, px(16.0), p.text_tertiary))
-        .child(div().flex_1().truncate().child(label))
-        .children(trailing.map(|glyph| icon(glyph, px(16.0), p.text_tertiary)))
-        .on_click(move |_, _, cx| {
-            cx.stop_propagation();
-            run(cx);
-        })
-        .into_any_element()
+    let line = MenuItem::new(SharedString::from(id), label).icon(glyph);
+    let line = if opens { line.opens() } else { line };
+    line.on_click(move |_, _, cx| {
+        cx.stop_propagation();
+        run(cx);
+    })
+    .into_any_element()
 }
 
 /// Le choix d'une playlist (`PlaylistPicker`) : ‹ et le titre, un filet, « Nouvelle playlist… » (ajout), puis les
@@ -83,10 +59,10 @@ pub(super) fn picker_rows(key: &SharedString, track: &Track, mode: Picking, cx: 
             } else {
                 "music:playlist.removeFrom"
             }),
-            None,
+            false,
             |cx| set_picking(Picking::None, cx),
         ),
-        div().my_1().h(px(1.0)).bg(p.border_subtle).into_any_element(),
+        menu_separator().into_any_element(),
     ];
     if adding {
         let target = track.clone();
@@ -171,15 +147,15 @@ pub(super) fn extra_rows(key: &SharedString, track: &Track, cx: &App) -> Vec<Any
     if let Some((playlist, suggestion)) = crate::data::enrich::ids(track) {
         let (target, block) = (track.clone(), (playlist.clone(), suggestion.clone()));
         return vec![
-            row_with(
+            item(
                 format!("{key}-enrich-add"),
-                icon(Icon::ListPlus, px(16.0), oc::palette().base.text_tertiary),
+                Some(Icon::ListPlus),
                 t!("music:suggestions.enrich.add"),
                 move |cx| crate::data::enrich_gestures::add(&target, &playlist, &suggestion, cx),
             ),
-            row_with(
+            item(
                 format!("{key}-enrich-block"),
-                icon(Icon::Prohibit, px(16.0), oc::palette().base.text_tertiary),
+                Some(Icon::Prohibit),
                 t!("music:suggestions.enrich.block"),
                 move |cx| crate::data::enrich_gestures::block(&block.0, &block.1, cx),
             ),
@@ -208,44 +184,18 @@ pub(super) fn keep_row(key: &SharedString, track: &Track, cx: &App) -> Option<An
             } else {
                 (Icon::DownloadSimpleFill, p.status_success_fg)
             };
-            row_with(
-                format!("{key}-unkeep"),
-                icon(glyph, px(16.0), ink),
-                t!("musicOffline:remove"),
+            let id = SharedString::from(format!("{key}-unkeep"));
+            acts(
+                MenuItem::new(id, t!("musicOffline:remove")).icon_ink(ink),
+                Some(glyph),
                 move |cx| offline::remove_track(&target.key, cx),
             )
         }
-        None => row_with(
+        None => item(
             format!("{key}-keep"),
-            icon(Icon::DownloadSimple, px(16.0), p.text_tertiary),
+            Some(Icon::DownloadSimple),
             t!("musicOffline:keep"),
             move |cx| offline::keep_track(&target, cx),
         ),
     })
-}
-
-fn row_with(id: String, glyph: impl IntoElement, label: String, run: impl Fn(&mut App) + 'static) -> AnyElement {
-    let oc = oc::palette();
-    let p = oc.base;
-    div()
-        .id(SharedString::from(id))
-        .flex()
-        .w_full()
-        .items_center()
-        .gap_3()
-        .rounded(oc::RADIUS_NAV)
-        .px_3()
-        .py_2()
-        .text_sm()
-        .text_color(p.text_primary)
-        .cursor_pointer()
-        .hover(move |style| style.bg(oc.hover))
-        .child(glyph)
-        .child(div().truncate().child(label))
-        .on_click(move |_, _, cx| {
-            cx.stop_propagation();
-            set_open(None, cx);
-            run(cx);
-        })
-        .into_any_element()
 }

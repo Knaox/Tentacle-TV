@@ -22,6 +22,8 @@ pub struct Chip {
     count: Option<usize>,
     /// Un chevron : la puce ouvre un menu.
     opens: bool,
+    /// Au bout : la croix d'une étiquette qu'on retire, le plus de celle qu'on ajoute.
+    trailing: Option<Icon>,
     on: bool,
     disabled: bool,
     title: Option<SharedString>,
@@ -36,6 +38,7 @@ impl Chip {
             icon: None,
             count: None,
             opens: false,
+            trailing: None,
             on: false,
             disabled: false,
             title: None,
@@ -55,6 +58,12 @@ impl Chip {
 
     pub fn opens(mut self) -> Self {
         self.opens = true;
+        self
+    }
+
+    /// Le signe au bout (retirer, ajouter) ; un libellé très long se coupe.
+    pub fn trailing(mut self, icon: Icon) -> Self {
+        self.trailing = Some(icon);
         self
     }
 
@@ -110,9 +119,10 @@ impl RenderOnce for Chip {
             .font_weight(WEIGHT_SEMIBOLD)
             .whitespace_nowrap()
             .children(self.icon.map(|glyph| icon(glyph, px(17.0), ink)))
-            .child(self.label)
+            .child(div().max_w(px(260.0)).truncate().child(self.label))
             .children(self.count.map(|count| div().opacity(0.7).child(count.to_string())))
             .when(self.opens, |chip| chip.child(icon(Icon::CaretDown, px(13.0), ink)))
+            .children(self.trailing.map(|glyph| icon(glyph, px(13.0), ink)))
             .when_some(focus, |chip, focus| chip.track_focus(&focus))
             .when(ring, |chip| chip.child(crate::focus::ring(theme::RADIUS_PILL, 2.0)))
             .when_some(self.title, |chip, text| chip.title(text))

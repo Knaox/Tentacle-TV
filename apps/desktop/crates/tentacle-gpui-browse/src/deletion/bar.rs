@@ -5,9 +5,7 @@
 //! et « Terminer ».
 use gpui::{Context, Div, div, prelude::*, px};
 use tentacle_client::DeletionGesture;
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, tip};
-use tentacle_gpui_kit::glass::{self, GlassSpec};
-use tentacle_gpui_kit::paint::frost::Grade;
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, float_bar, tip};
 use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{Icon, i18n, t};
 
@@ -96,7 +94,7 @@ pub fn selection_bar<V: DeletionHost>(page: &V, cx: &mut Context<V>) -> Div {
                 .disabled(count == 0)
                 .on_click(cx.listener(|page, _, _, cx| page.select(DeletionGesture::Clear, cx))),
         )
-        .child(div().mx(px(6.0)).w(px(1.0)).h(px(24.0)).bg(p.border_subtle))
+        .child(float_bar::rule())
         .child(
             Button::new("library.delete.open", i18n::tr("libraryDelete:delete"))
                 .variant(ButtonVariant::Danger)
@@ -117,32 +115,12 @@ pub fn selection_bar<V: DeletionHost>(page: &V, cx: &mut Context<V>) -> Div {
                 .id("library.delete.done.tip")
                 .tooltip(tip(i18n::tr("libraryDelete:escapeHint"))),
         );
-    div()
-        .absolute()
-        .left_0()
-        .right_0()
-        .bottom(px(24.0))
-        .px(px(16.0))
-        .flex()
-        .justify_center()
-        .child(
-            glass::surface("library.delete.bar", GlassSpec::surface().radius(24.0))
-                .occlude()
-                .w_full()
-                .max_w(px(896.0))
-                .flex()
-                .flex_wrap()
-                .items_center()
-                .gap_x(px(16.0))
-                .gap_y(px(8.0))
-                .py(px(10.0))
-                .pl(px(20.0))
-                .pr(px(10.0))
-                .plate(px(24.0), Grade::Deep)
-                .shadow(theme::shadow_dropdown())
-                .child(status)
-                .child(actions),
-        )
+    let bar = float_bar::bar("library.delete.bar")
+        .w_full()
+        .max_w(px(896.0))
+        .child(status)
+        .child(actions);
+    float_bar::at_foot(px(24.0), bar)
 }
 
 /// La pastille « Sélectionner » / « Terminer » (`chipCls`) d'un hôte qui la pose lui-même ; rien sans

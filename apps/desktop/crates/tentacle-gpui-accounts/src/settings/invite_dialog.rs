@@ -155,7 +155,7 @@ impl InviteDialog {
                     .justify_center()
                     .rounded(theme::RADIUS_PILL)
                     .bg(p.surface_4)
-                    .text_size(px(13.0))
+                    .text_size(px(14.0))
                     .font_weight(theme::WEIGHT_BOLD)
                     .text_color(p.text_primary)
                     .when(!view.invitable, |round| round.opacity(0.5))

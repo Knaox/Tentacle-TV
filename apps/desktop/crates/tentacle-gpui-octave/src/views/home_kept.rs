@@ -4,7 +4,6 @@
 //! pas qu'il est hors ligne. Un accueil sans rien du tout dit comment garder de la musique.
 
 use gpui::{AnyElement, Context, Entity, Window, prelude::*};
-use tentacle_gpui_kit::icons::Icon;
 use tentacle_gpui_kit::t;
 
 use super::home::HomeView;
@@ -58,7 +57,6 @@ pub fn nothing(home: &Home) -> Option<AnyElement> {
         && home.for_you.because.is_empty();
     empty.then(|| {
         crate::components::empty::empty(
-            Some(Icon::WifiSlash),
             t!("musicOffline:view.empty"),
             Some(t!("musicOffline:view.emptyHint")),
             Vec::new(),

@@ -3,25 +3,18 @@
 
 use gpui::{AnyElement, div, prelude::*, px};
 use serde_json::Value;
-use tentacle_gpui_kit::components::{Button, ButtonVariant, modal};
+use tentacle_gpui_kit::components::{Button, ButtonVariant, dialog, modal};
 use tentacle_gpui_kit::t;
-use tentacle_gpui_kit::theme::{self, FONT_DISPLAY, WEIGHT_650};
+use tentacle_gpui_kit::theme;
 
 pub(super) fn heading(text: String) -> AnyElement {
-    let p = theme::palette();
-    div()
-        .font_family(FONT_DISPLAY)
-        .font_weight(WEIGHT_650)
-        .text_size(px(18.0))
-        .text_color(p.text_primary)
-        .child(text)
-        .into_any_element()
+    dialog::title(text, 560.0).into_any_element()
 }
 
 pub(super) fn line(text: String, tone: gpui::Rgba) -> AnyElement {
     div()
-        .text_sm()
-        .line_height(px(22.0))
+        .text_size(px(15.0))
+        .line_height(px(22.5))
         .text_color(tone)
         .child(text)
         .into_any_element()

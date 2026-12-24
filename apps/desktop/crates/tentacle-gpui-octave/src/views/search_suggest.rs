@@ -1,7 +1,7 @@
 //! Les SUGGESTIONS de la barre pendant la frappe — `search/OctaveSearchBox.tsx` : 90 ms après la dernière lettre,
 //! quelques artistes, titres et albums de la bibliothèque (`search`, 6) et les recherches récentes, rangés par
-//! la RÈGLE du moteur (`page` › `suggestions`) ; une liste flottante sous le champ (encre de menu opaque, rayon et
-//! ombre du menu, `p-1.5`), une rangée de 44 par suggestion (l'icône de sa sorte, le titre · le sous-titre
+//! la RÈGLE du moteur (`page` › `suggestions`) ; une liste flottante sous le champ (le menu du
+//! kit), une rangée de 44 par suggestion (l'icône de sa sorte, le titre · le sous-titre
 //! tertiaire ; une récente a son ✕). Les flèches la parcourent (de la saisie au dernier, puis retour), Entrée
 //! cherche la suggestion désignée, un clic aussi, Échap la ferme. Aucune recherche complète ne part d'ici.
 
@@ -10,7 +10,7 @@ use std::time::Duration;
 use gpui::{AnyElement, Context, SharedString, deferred, div, prelude::*, px};
 use serde_json::{Value, json};
 use tentacle_gpui_kit::icons::{Icon, icon};
-use tentacle_gpui_kit::{engine, t, theme};
+use tentacle_gpui_kit::{components, engine, t, theme};
 
 use super::search::SearchView;
 use crate::data::{door, music, search_history};
@@ -146,7 +146,8 @@ pub fn list(suggest: &Suggest, focused: bool, cx: &mut Context<SearchView>) -> O
             .rounded(oc::RADIUS_NAV)
             .px_3()
             .py(px(6.0))
-            .text_sm()
+            .text_size(px(15.0))
+            .line_height(px(20.0))
             .cursor_pointer()
             .when(active, |row| row.bg(oc.selected))
             .on_hover(cx.listener(move |view, hovered: &bool, _, cx| {
@@ -155,7 +156,7 @@ pub fn list(suggest: &Suggest, focused: bool, cx: &mut Context<SearchView>) -> O
                     cx.notify();
                 }
             }))
-            .child(icon(glyph(&kind), px(16.0), p.text_tertiary))
+            .child(icon(glyph(&kind), px(18.0), p.text_tertiary))
             .child(
                 // Une ligne : le titre puis « · sous-titre », coupés ensemble au bord (`truncate` du web).
                 div()
@@ -197,14 +198,7 @@ pub fn list(suggest: &Suggest, focused: bool, cx: &mut Context<SearchView>) -> O
             .on_click(move |_, _, cx| super::search_home::search(&run, cx))
     });
     // Par-dessus la page (peinte APRÈS elle : `deferred`), sous le champ, à sa largeur.
-    let panel = div()
-        .w_full()
-        .p(px(6.0))
-        .rounded(theme::RADIUS_XL)
-        .bg(oc.ink_menu)
-        .shadow(oc::shadow_menu())
-        .occlude()
-        .children(rows);
+    let panel = components::menu().w_full().occlude().children(rows);
     Some(
         div()
             .absolute()

@@ -16,7 +16,7 @@ pub fn mark() -> Div {
         .rounded_full()
         .bg(oc.accent_soft)
         .text_color(oc.accent)
-        .text_size(px(11.0))
+        .text_size(px(12.0))
         .line_height(px(16.0))
         .font_weight(WEIGHT_SEMIBOLD)
         .child(t!("music:suggestions.badge"))

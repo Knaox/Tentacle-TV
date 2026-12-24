@@ -1,11 +1,8 @@
 //! La BARRE D'AJOUT — `SharedListAddBar.tsx` du web : une pilule flottante en bas, montée
 //! seulement quand elle sert (des titres cochés, ou l'ajout tout juste fait). Elle dit où partent
 //! les titres : Ma liste pour une liste partagée, les favoris pour des titres likés.
-use gpui::{AnyElement, Context, div, prelude::*, px};
-use tentacle_gpui_kit::components::{Button, ButtonVariant};
-use tentacle_gpui_kit::glass::{self, GlassSpec};
-use tentacle_gpui_kit::paint::frost::Grade;
-use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, px};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, float_bar};
 use tentacle_gpui_kit::{i18n, t};
 
 use super::SharePage;
@@ -14,7 +11,6 @@ pub fn bar(count: usize, adding: bool, added: bool, likes: bool, cx: &mut Contex
     if count == 0 && !added {
         return None;
     }
-    let p = theme::palette();
     let status = if added && count == 0 {
         i18n::tr(if likes {
             "share:addedFavorites"
@@ -31,38 +27,13 @@ pub fn bar(count: usize, adding: bool, added: bool, likes: bool, cx: &mut Contex
     } else {
         t!("share:addToWatchlist")
     };
-    Some(
-        div()
-            .absolute()
-            .left_0()
-            .right_0()
-            .bottom(px(20.0))
-            .flex()
-            .justify_center()
-            .child(
-                glass::surface("share-add-bar", GlassSpec::surface().radius(26.0))
-                    .flex()
-                    .items_center()
-                    .gap(px(16.0))
-                    .py(px(8.0))
-                    .pl(px(20.0))
-                    .pr(px(8.0))
-                    .plate(px(26.0), Grade::Deep)
-                    .shadow(theme::shadow_dropdown())
-                    .child(
-                        div()
-                            .text_size(px(14.0))
-                            .font_weight(WEIGHT_MEDIUM)
-                            .text_color(p.text_secondary)
-                            .child(status),
-                    )
-                    .child(
-                        Button::new("share-add", label)
-                            .variant(ButtonVariant::Play)
-                            .disabled(adding || count == 0)
-                            .on_click(cx.listener(move |page, _, _, cx| page.add(likes, cx))),
-                    ),
-            )
-            .into_any_element(),
-    )
+    let add = Button::new("share-add", label)
+        .variant(ButtonVariant::Play)
+        .size(ButtonSize::Small)
+        .disabled(adding || count == 0)
+        .on_click(cx.listener(move |page, _, _, cx| page.add(likes, cx)));
+    let bar = float_bar::bar("share-add-bar")
+        .child(float_bar::count(status))
+        .child(add);
+    Some(float_bar::at_foot(px(24.0), bar).into_any_element())
 }

@@ -6,31 +6,13 @@ use gpui::{Animation, AnimationExt, AnyElement, Context, Div, Entity, SharedStri
 use tentacle_client::{UserDataToggle, UserList};
 use tentacle_gpui_kit::cards::TitleCard;
 use tentacle_gpui_kit::cards::ask::set_user_data;
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, ConfirmSpec, confirm_dialog, modal};
-use tentacle_gpui_kit::glass::{self, GlassSpec};
-use tentacle_gpui_kit::paint::frost::Grade;
-use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
-use tentacle_gpui_kit::{Icon, bench, engine, i18n, icon};
+use tentacle_gpui_kit::components::{
+    Button, ButtonSize, ButtonVariant, ConfirmSpec, check_over_image, confirm_dialog, float_bar, modal,
+};
+use tentacle_gpui_kit::{bench, engine, i18n, theme};
 
 use super::ListPage;
 use crate::library::grid;
-
-/// La case d'un titre (`.ui-check`) : vide au repos, pleine à l'accent cochée.
-pub(super) fn check_mark(on: bool) -> Div {
-    let p = theme::palette();
-    let white = theme::hex_alpha(0xFFFFFF, 1.0);
-    div()
-        .flex()
-        .flex_none()
-        .items_center()
-        .justify_center()
-        .size(px(22.0))
-        .rounded(theme::RADIUS_PILL)
-        .border_2()
-        .border_color(if on { p.accent } else { white })
-        .bg(if on { p.accent } else { theme::hex_alpha(0x000000, 0.35) })
-        .when(on, |mark| mark.child(icon(Icon::CheckBold, px(13.0), white)))
-}
 
 impl ListPage {
     pub(super) fn enter_selection(&mut self, cx: &mut Context<Self>) {
@@ -91,7 +73,13 @@ impl ListPage {
                                 .cursor_pointer()
                                 .when(on, |layer| layer.border_2().border_color(theme::palette().accent))
                                 .on_click(cx.listener(move |page, _, _, cx| page.toggle_selected(target.clone(), cx)))
-                                .child(div().absolute().top(px(10.0)).left(px(10.0)).child(check_mark(on))),
+                                .child(
+                                    div()
+                                        .absolute()
+                                        .top(px(10.0))
+                                        .left(px(10.0))
+                                        .child(check_over_image(on)),
+                                ),
                         )
                         .into_any_element()
                 })
@@ -112,12 +100,8 @@ impl ListPage {
     /// La capsule de la sélection, en bas de la fenêtre (`SelectionBarFrame` : l'encre pleine
     /// d'un avis et son ombre, sans flou).
     pub(super) fn selection_bar(&self, cx: &mut Context<Self>) -> Div {
-        let p = theme::palette();
         let count = self.selected.len();
-        let actions = div()
-            .flex()
-            .items_center()
-            .gap(px(6.0))
+        let actions = float_bar::gestures()
             .child(
                 Button::new("list.select-all", i18n::tr("common:selectAll"))
                     .variant(ButtonVariant::Ghost)
@@ -143,39 +127,18 @@ impl ListPage {
                 .disabled(count == 0)
                 .on_click(cx.listener(|page, _, _, cx| page.confirm_removal(cx))),
             );
-        div()
-            .absolute()
-            .left_0()
-            .right_0()
-            .bottom(px(24.0))
-            .flex()
-            .justify_center()
-            .child(
-                glass::surface("list.selection", GlassSpec::surface().radius(24.0))
-                    .flex()
-                    .items_center()
-                    .gap(px(20.0))
-                    .py(px(8.0))
-                    .pl(px(20.0))
-                    .pr(px(8.0))
-                    .plate(px(24.0), Grade::Deep)
-                    .shadow(theme::shadow_dropdown())
-                    .child(
-                        div()
-                            .text_size(px(14.0))
-                            .font_weight(WEIGHT_SEMIBOLD)
-                            .text_color(p.text_primary)
-                            .child(i18n::tr_with("common:selectedCount", &[("count", count.to_string())])),
-                    )
-                    .child(actions)
-                    // `selectionBarIn` du web : elle monte de 12 en apparaissant. Calée en bas, elle
-                    // descend par une marge NÉGATIVE (une marge haute ne la bougerait pas).
-                    .with_animation(
-                        "list.selection-bar",
-                        Animation::new(theme::DURATION_MENU_IN).with_easing(theme::ease_out()),
-                        |capsule, t| capsule.opacity(t).mb(px(-12.0 * (1.0 - t))),
-                    ),
-            )
+        let said = i18n::tr_with("common:selectedCount", &[("count", count.to_string())]);
+        let bar = float_bar::bar("list.selection")
+            .child(float_bar::count(said))
+            .child(actions)
+            // Elle monte de 12 en apparaissant. Calée en bas, elle descend par une marge NÉGATIVE (une
+            // marge haute ne la bougerait pas).
+            .with_animation(
+                "list.selection-bar",
+                Animation::new(theme::DURATION_MENU_IN).with_easing(theme::ease_out()),
+                |capsule, t| capsule.opacity(t).mb(px(-12.0 * (1.0 - t))),
+            );
+        float_bar::at_foot(px(24.0), bar)
     }
 
     /// Le retrait EN LOT se confirme (« Retirer N titres de Ma liste ? »), puis part au moteur.

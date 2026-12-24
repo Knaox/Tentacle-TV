@@ -39,7 +39,7 @@ impl Palette {
                 .justify_center()
                 .rounded(theme::RADIUS_PILL)
                 .hover(move |style| style.bg(p.fill_medium))
-                .tooltip(tentacle_gpui_kit::cards::tip::text(i18n::tr("search:removeRecent")))
+                .tooltip(tentacle_gpui_kit::components::tip(i18n::tr("search:removeRecent")))
                 .on_click(cx.listener(move |palette, _: &gpui::ClickEvent, _, cx| {
                     cx.stop_propagation();
                     palette.forget(Some(query.clone()), cx);

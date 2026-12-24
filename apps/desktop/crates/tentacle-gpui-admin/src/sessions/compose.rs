@@ -5,15 +5,19 @@
 //! un échec se dit ici, le texte n'est pas perdu.
 use gpui::{
     App, AppContext, Context, Div, Entity, FontWeight, InteractiveElement, IntoElement, KeyDownEvent, ParentElement,
-    Render, StatefulInteractiveElement, Styled, WeakEntity, Window, div, prelude::FluentBuilder, px,
+    Render, Styled, WeakEntity, Window, div, prelude::FluentBuilder, px,
 };
-use tentacle_gpui_kit::components::{Button, ButtonVariant, Field, InputState, TextArea, TextAreaState, modal};
-use tentacle_gpui_kit::theme::{self, TextScaleExt};
+use tentacle_gpui_kit::components::{
+    Button, ButtonVariant, Chip, Field, InputState, TextArea, TextAreaState, dialog, modal,
+};
+use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{Icon, icon, t};
 
 use super::SessionsPage;
 pub use super::recipient::Recipient;
 
+/// La fenêtre.
+const WIDTH: f32 = 560.0;
 const TEXT_MAX: usize = 1_000;
 const HEADER_MAX: usize = 100;
 const DURATIONS: [(Option<u32>, &str); 4] = [
@@ -34,7 +38,7 @@ pub struct Composer {
 }
 
 pub fn open(page: WeakEntity<SessionsPage>, recipient: Recipient, cx: &mut App) {
-    modal::open(cx, 560.0, move |window, cx| {
+    modal::open(cx, WIDTH, move |window, cx| {
         let view = cx.new(|cx| Composer {
             page: page.clone(),
             recipient,
@@ -108,28 +112,8 @@ impl Render for Composer {
         for (index, (value, key)) in DURATIONS.into_iter().enumerate() {
             let on = self.duration == value;
             durations = durations.child(
-                div()
-                    .id(("composer-duration", index))
-                    .h(px(36.0))
-                    .px(px(14.0))
-                    .flex()
-                    .items_center()
-                    .rounded(theme::RADIUS_PILL)
-                    .text_size(px(13.0))
-                    .font_weight(FontWeight::MEDIUM)
-                    .cursor_pointer()
-                    .when(on, |pill| {
-                        pill.bg(p.accent_soft)
-                            .text_color(p.text_primary)
-                            .border(px(1.5))
-                            .border_color(p.accent)
-                    })
-                    .when(!on, |pill| {
-                        pill.bg(p.fill_subtle)
-                            .text_color(p.text_secondary)
-                            .hover(|style| style.bg(theme::palette().fill_soft))
-                    })
-                    .child(t!(key))
+                Chip::new(("composer-duration", index), t!(key))
+                    .on(on)
                     .on_click(cx.listener(move |composer, _, _, cx| {
                         composer.duration = value;
                         cx.notify();
@@ -138,18 +122,6 @@ impl Render for Composer {
         }
         // L'aperçu : le bandeau tel que la personne le verra (ou la note du chat).
         let preview = super::preview::preview(&header, &text, to_chat, self.duration, &DURATIONS);
-        let close = div()
-            .id("composer-close")
-            .size(px(32.0))
-            .flex()
-            .flex_none()
-            .items_center()
-            .justify_center()
-            .rounded(theme::RADIUS_PILL)
-            .cursor_pointer()
-            .hover(|style| style.bg(theme::palette().fill_subtle))
-            .child(icon(Icon::X, px(16.0), p.text_secondary))
-            .on_click(|_, _, cx: &mut App| modal::close(cx));
         let send = Button::new(
             "composer-send",
             if self.pending {
@@ -174,41 +146,11 @@ impl Render for Composer {
                     composer.send(cx);
                 }
             }))
+            .p(dialog::PAD)
+            .child(dialog::head(self.title(), Some(self.subtitle().into()), WIDTH))
             .child(
                 div()
-                    .flex()
-                    .items_start()
-                    .justify_between()
-                    .gap(px(12.0))
-                    .border_b_1()
-                    .border_color(p.border_subtle)
-                    .px(px(24.0))
-                    .py(px(16.0))
-                    .child(
-                        div()
-                            .min_w_0()
-                            .child(
-                                div()
-                                    .text_scale(theme::title_at(theme::TitleSize::D3, px(1440.0)))
-                                    .text_color(p.text_primary)
-                                    .child(self.title()),
-                            )
-                            .child(
-                                div()
-                                    .mt(px(4.0))
-                                    .truncate()
-                                    .text_size(px(13.0))
-                                    .text_color(p.text_tertiary)
-                                    .child(self.subtitle()),
-                            ),
-                    )
-                    .child(close),
-            )
-            .child(
-                div()
-                    .px(px(24.0))
-                    .pt(px(20.0))
-                    .pb(px(24.0))
+                    .mt(px(20.0))
                     .flex()
                     .flex_col()
                     .gap(px(16.0))

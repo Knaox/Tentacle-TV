@@ -166,7 +166,7 @@ impl Render for ArtistView {
                 mosaic: Vec::new(),
                 color_from: None,
                 description: None,
-                extra,
+                extra: extra.into_iter().collect(),
             },
             move |cx| actions::play_list(&play_top, 0, Some(play_context.clone()), cx),
             move |cx| actions::play_shuffled(&shuffle_top, shuffle_context.clone(), cx),

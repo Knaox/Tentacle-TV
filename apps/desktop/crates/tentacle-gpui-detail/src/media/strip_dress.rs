@@ -34,12 +34,10 @@ fn edge_arrow(
         .justify_center()
         .size(px(DISC))
         .rounded(theme::RADIUS_PILL)
-        .bg(p.glass_tint)
-        .border_1()
-        .border_color(p.border_subtle)
+        .bg(p.surface_4)
         .shadow(theme::elev_2())
         .cursor_pointer()
-        .hover(move |style| style.size(px(hover)).border_color(gpui::Rgba { a: 0.55, ..p.brand }))
+        .hover(move |style| style.size(px(hover)).bg(p.surface_3))
         .active(move |style| style.size(px(tap)))
         .on_click(move |event, window, cx| {
             cx.stop_propagation();

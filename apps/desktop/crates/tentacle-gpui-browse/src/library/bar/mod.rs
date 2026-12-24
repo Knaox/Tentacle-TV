@@ -92,8 +92,6 @@ pub struct BrowseBar {
     year_from: Entity<InputState>,
     year_to: Entity<InputState>,
     /// Le cadre du curseur de note (relevé à chaque image), le glissé en cours, la note suivie.
-    rating_bounds: Rc<Cell<Bounds<Pixels>>>,
-    rating_dragging: bool,
     rating_draft: Option<Option<f64>>,
     /// Le cadre de chaque pastille à menu (son panneau s'y ancre), dans l'ordre d'`OpenMenu`.
     anchors: [Rc<Cell<Bounds<Pixels>>>; 4],
@@ -156,8 +154,6 @@ impl BrowseBar {
             genre_search,
             year_from,
             year_to,
-            rating_bounds: Rc::new(Cell::new(Bounds::default())),
-            rating_dragging: false,
             rating_draft: None,
             anchors: Default::default(),
             segment: None,

@@ -2,9 +2,9 @@
 //! aide, l'interrupteur, la liste à cocher par NOM, le choix à quelques valeurs expliquées, la note
 //! d'information, et le refus du serveur dit sous le réglage.
 use gpui::{
-    AnyElement, App, ClickEvent, Div, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString,
-    StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder, px,
+    AnyElement, App, ClickEvent, Div, FontWeight, IntoElement, ParentElement, SharedString, Styled, Window, div, px,
 };
+use tentacle_gpui_kit::components::CheckRow;
 use tentacle_gpui_kit::{Icon, bench, icon, theme};
 
 use crate::switch::switch;
@@ -79,28 +79,6 @@ pub(super) fn toggle_row(
         .children(right_error(error))
 }
 
-/// La case à cocher (`CHECKBOX` : 16, à la teinte franche) ; `round` : un bouton radio.
-pub(super) fn check_mark(on: bool, round: bool) -> Div {
-    let p = theme::palette();
-    let radius = if round { px(8.0) } else { px(4.0) };
-    div()
-        .size(px(16.0))
-        .flex_none()
-        .flex()
-        .items_center()
-        .justify_center()
-        .rounded(radius)
-        .border_1()
-        .border_color(if on { p.accent } else { p.border_strong })
-        .when(on && !round, |mark| {
-            mark.bg(p.accent)
-                .child(icon(Icon::CheckBold, px(11.0), theme::hex(0xFFFFFF)))
-        })
-        .when(on && round, |mark| {
-            mark.child(div().size(px(8.0)).rounded(px(4.0)).bg(p.accent))
-        })
-}
-
 /// Une ligne à cocher (`CheckList` › `label`) : 40 de haut, le nom, un détail discret au bout.
 pub(super) fn check_row(
     id: impl Into<SharedString>,
@@ -110,41 +88,11 @@ pub(super) fn check_row(
     disabled: bool,
     on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
 ) -> impl IntoElement {
-    let p = theme::palette();
     let id: SharedString = id.into();
-    div()
-        .id(gpui::ElementId::Name(id.clone()))
-        .relative()
-        .children(bench::probe(id))
-        .min_h(px(40.0))
-        .px(px(8.0))
-        .flex()
-        .items_center()
-        .gap(px(12.0))
-        .rounded(theme::RADIUS_MD)
-        .when(disabled, |row| row.opacity(0.6))
-        .when(!disabled, |row| {
-            row.cursor_pointer()
-                .hover(|style| style.bg(theme::palette().fill_subtle))
-                .on_click(on_click)
-        })
-        .child(check_mark(on, false))
-        .child(
-            div()
-                .min_w_0()
-                .flex_1()
-                .truncate()
-                .text_size(px(14.0))
-                .text_color(p.text_primary)
-                .child(name),
-        )
-        .children(detail.map(|detail| {
-            div()
-                .flex_none()
-                .text_size(px(12.0))
-                .text_color(p.text_tertiary)
-                .child(detail)
-        }))
+    CheckRow::new(id, name, on)
+        .detail(detail)
+        .disabled(disabled)
+        .on_click(on_click)
 }
 
 /// `CheckList` : le titre, l'aide, puis les lignes — ou la phrase de la liste vide.
@@ -171,45 +119,12 @@ pub(super) fn choice_row(
     disabled: bool,
     on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
 ) -> impl IntoElement {
-    let p = theme::palette();
     let id: SharedString = id.into();
-    div()
-        .id(gpui::ElementId::Name(id.clone()))
-        .relative()
-        .children(bench::probe(id))
-        .min_h(px(40.0))
-        .px(px(8.0))
-        .py(px(8.0))
-        .flex()
-        .items_start()
-        .gap(px(12.0))
-        .rounded(theme::RADIUS_MD)
-        .when(selected, |row| row.bg(p.fill_subtle))
-        .when(!disabled, |row| {
-            row.cursor_pointer()
-                .hover(|style| style.bg(theme::palette().fill_subtle))
-                .on_click(on_click)
-        })
-        .child(div().mt(px(2.0)).child(check_mark(selected, true)))
-        .child(
-            div()
-                .min_w_0()
-                .flex_1()
-                .child(
-                    div()
-                        .text_size(px(14.0))
-                        .line_height(px(20.0))
-                        .text_color(p.text_primary)
-                        .child(label),
-                )
-                .child(
-                    div()
-                        .text_size(px(13.0))
-                        .line_height(px(19.0))
-                        .text_color(p.text_tertiary)
-                        .child(detail),
-                ),
-        )
+    CheckRow::new(id, label, selected)
+        .hint(detail)
+        .round()
+        .disabled(disabled)
+        .on_click(on_click)
 }
 
 /// Une ligne d'information (`Note` d'Octave, « Restreint par… ») : une icône ET des mots.

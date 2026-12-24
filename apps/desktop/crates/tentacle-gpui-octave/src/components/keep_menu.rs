@@ -1,16 +1,15 @@
 //! Le menu d'une collection gardée (`KeepCollectionButton`, gardée ou en défaut) : la place prise, garder
 //! les titres qui manquent (retirés un à un, ajoutés depuis), réessayer, retirer (ce qu'un autre album ou
 //! une autre playlist retient reste) et la place que le retrait rend. Sous le bouton, bord gauche aligné,
-//! à l'encre opaque des menus d'Octave ; un appui ailleurs le referme.
+//! le menu du kit ; un appui ailleurs le referme.
 
-use gpui::{AnyElement, App, Global, SharedString, deferred, div, prelude::*, px};
+use gpui::{AnyElement, App, Global, IntoElement, SharedString, prelude::*, px};
 use serde_json::Value;
-use tentacle_gpui_kit::icons::{Icon, icon};
-use tentacle_gpui_kit::{t, theme};
+use tentacle_gpui_kit::components::{MenuItem, dropdown, menu as kit_menu, menu_label};
+use tentacle_gpui_kit::{Icon, t};
 
 use super::keep_button::{KeepSubject, kept_line};
 use crate::data::offline;
-use crate::theme as oc;
 
 #[derive(Default)]
 struct Open(Option<String>);
@@ -41,7 +40,7 @@ pub fn toggle(key: &str, cx: &mut App) {
     set(next, cx);
 }
 
-/// Une ligne (`ITEM` : `gap-3 rounded-[10px] px-3 py-2 text-sm`), qui referme le menu.
+/// Une ligne, qui referme le menu.
 fn item(
     id: String,
     glyph: Icon,
@@ -50,46 +49,28 @@ fn item(
     trailing: Option<String>,
     run: impl Fn(&mut App) + 'static,
 ) -> AnyElement {
-    let oc = oc::palette();
-    let p = oc.base;
-    let ink = if danger { p.status_error_fg } else { p.text_primary };
-    div()
-        .id(SharedString::from(id))
-        .flex()
-        .w_full()
-        .items_center()
-        .gap_3()
-        .rounded(oc::RADIUS_NAV)
-        .px_3()
-        .py_2()
-        .text_sm()
-        .text_color(ink)
-        .cursor_pointer()
-        .hover(move |style| style.bg(oc.hover))
-        .child(icon(glyph, px(16.0), if danger { ink } else { p.text_tertiary }))
-        .child(div().flex_1().min_w_0().child(label))
-        .children(trailing.map(|size| div().pl_2().text_xs().text_color(p.text_tertiary).child(size)))
-        .on_click(move |_, _, cx| {
-            cx.stop_propagation();
-            set(None, cx);
-            run(cx);
-        })
-        .into_any_element()
+    let line = MenuItem::new(SharedString::from(id), label)
+        .icon(glyph)
+        .detail(trailing);
+    let line = if danger { line.danger() } else { line };
+    line.on_click(move |_, _, cx| {
+        cx.stop_propagation();
+        set(None, cx);
+        run(cx);
+    })
+    .into_any_element()
 }
 
-pub fn menu(subject: &KeepSubject, told: &Value, collection: Value, retry: bool) -> AnyElement {
-    let oc = oc::palette();
-    let p = oc.base;
+/// Le bouton, son menu ouvert dessous.
+pub fn menu(
+    subject: &KeepSubject,
+    told: &Value,
+    collection: Value,
+    retry: bool,
+    button: impl IntoElement,
+) -> AnyElement {
     let key = collection["key"].as_str().unwrap_or_default().to_owned();
-    let mut rows: Vec<AnyElement> = vec![
-        div()
-            .px_3()
-            .py_2()
-            .text_xs()
-            .text_color(p.text_tertiary)
-            .child(kept_line(told))
-            .into_any_element(),
-    ];
+    let mut rows: Vec<AnyElement> = vec![menu_label(kept_line(told)).into_any_element()];
     let missing: Vec<_> = told["missing"]
         .as_array()
         .into_iter()
@@ -142,23 +123,9 @@ pub fn menu(subject: &KeepSubject, told: &Value, collection: Value, retry: bool)
         frees,
         move |cx| offline::remove(own.clone(), Some(whole.clone()), cx),
     ));
-    let panel = div()
-        .id(SharedString::from(format!("{key}-keep-menu")))
-        .occlude()
-        .mt(px(6.0))
-        .w_64()
-        .p(px(6.0))
-        .flex()
-        .flex_col()
-        .rounded(theme::RADIUS_XL)
-        .bg(oc.ink_menu)
-        .shadow(oc::shadow_menu())
-        .on_mouse_down_out(|_, _, cx| set(None, cx))
-        .children(rows);
-    div()
-        .absolute()
-        .left_0()
-        .top_full()
-        .child(deferred(gpui::anchored().snap_to_window_with_margin(px(8.0)).child(panel)).with_priority(1))
-        .into_any_element()
+    let id = SharedString::from(format!("{key}-keep-menu"));
+    dropdown(id, true, button, kit_menu().w(px(280.0)).children(rows), |_, _, cx| {
+        set(None, cx)
+    })
+    .into_any_element()
 }

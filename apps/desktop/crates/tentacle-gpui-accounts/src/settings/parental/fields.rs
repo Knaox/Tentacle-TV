@@ -1,8 +1,8 @@
 //! La note maximale (`RatingSelect`) et les types bloqués sans note (`UnratedTypesField`) — le
 //! libellé et l'aide de chaque champ (`fieldStyles.ts`), comme l'onglet de Jellyfin 10.11.
-use gpui::{Context, Div, ParentElement, SharedString, Styled, div, prelude::*, px};
+use gpui::{Context, Div, ParentElement, SharedString, Styled, div, px};
 use tentacle_client::parental_model;
-use tentacle_gpui_kit::components::Select;
+use tentacle_gpui_kit::components::{CheckRow, Select};
 use tentacle_gpui_kit::{t, theme};
 
 use super::ParentalDialog;
@@ -77,7 +77,6 @@ impl ParentalDialog {
     }
 
     pub(super) fn unrated_field(&self, cx: &mut Context<Self>) -> Div {
-        let p = theme::palette();
         let offered = self
             .options
             .as_ref()
@@ -90,35 +89,20 @@ impl ParentalDialog {
             let on = self.draft.block_unrated_items.contains(&kind);
             let label = t!(&format!("userRights:parental.unrated.{kind}"));
             let key = kind.clone();
-            div()
-                .id(SharedString::from(format!("parental-unrated-{kind}")))
-                .w_1_2()
-                .min_h(px(36.0))
-                .flex()
-                .items_center()
-                .gap(px(10.0))
-                .px(px(4.0))
-                .rounded(theme::RADIUS_MD)
-                .text_size(px(14.0))
-                .text_color(p.text_secondary)
-                .when(!pending, |cell| {
-                    cell.cursor_pointer().hover(|s| s.text_color(p.text_primary))
-                })
-                .child(super::super::check_box::check(on, true))
-                .child(label)
-                .on_click(cx.listener(move |dialog, _, _, cx| {
-                    if dialog.pending {
-                        return;
-                    }
-                    dialog.draft.block_unrated_items =
-                        parental_model::toggle_in_list(&dialog.draft.block_unrated_items, &key, !on);
-                    cx.notify();
-                }))
+            div().w_1_2().child(
+                CheckRow::new(SharedString::from(format!("parental-unrated-{kind}")), label, on)
+                    .disabled(pending)
+                    .on_click(cx.listener(move |dialog, _, _, cx| {
+                        dialog.draft.block_unrated_items =
+                            parental_model::toggle_in_list(&dialog.draft.block_unrated_items, &key, !on);
+                        cx.notify();
+                    })),
+            )
         });
         labelled(
             t!("userRights:fields.blockUnratedItems.label"),
             t!("userRights:fields.blockUnratedItems.hint"),
         )
-        .child(div().mt(px(8.0)).flex().flex_wrap().children(cells))
+        .child(div().mt(px(6.0)).mx(px(-10.0)).flex().flex_wrap().children(cells))
     }
 }

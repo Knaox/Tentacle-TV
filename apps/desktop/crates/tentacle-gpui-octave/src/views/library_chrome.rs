@@ -37,7 +37,7 @@ pub fn remember_sort(sort: &str, cx: &App) {
 /// « Trier par » et le sélecteur commun.
 pub fn sort_control(selected: &'static str, on_change: impl Fn(&'static str, &mut App) + 'static) -> AnyElement {
     let p = theme::palette();
-    let mut select = Select::new("octave-album-sort", selected);
+    let mut select = Select::new("octave-album-sort", selected).pill();
     for (value, key) in SORTS {
         select = select.option(value, t!(key));
     }

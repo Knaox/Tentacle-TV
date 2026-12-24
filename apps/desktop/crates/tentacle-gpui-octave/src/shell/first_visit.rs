@@ -3,14 +3,15 @@
 //! du mode (la bascule Vidéo / Octave de la colonne), une bulle de 256 points (`octave-bubble` : encre de
 //! menu, rayon et ombre de menu) avec sa pointe vers lui (`octave-hint-tip-left`). Une fois par appareil
 //! (`tentacle_octave_intro_seen` = "1", marquée dès qu'elle paraît) ; relue toutes les 900 ms tant
-//! qu'un recouvrement la retient (un menu, une fenêtre) ; « Compris » la referme. Elle entre
+//! qu'un recouvrement la retient (un menu, une fenêtre) ; « Compris », ou le premier clic ailleurs, la referme. Elle entre
 //! en fondu (`octave-enter` : 200 ms, montée de 4 points).
 
 use std::time::Duration;
 
 use gpui::{Animation, AnimationExt, AnyElement, App, Global, anchored, deferred, div, prelude::*, px, svg};
+use tentacle_gpui_kit::components::{Button, ButtonSize};
 use tentacle_gpui_kit::icons::Icon;
-use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
+use tentacle_gpui_kit::theme;
 use tentacle_gpui_kit::{device, t};
 
 use crate::components::fade;
@@ -81,18 +82,17 @@ pub fn bubble(cx: &App) -> Option<AnyElement> {
     }
     let oc = oc::palette();
     let p = oc.base;
-    let accent = oc.accent;
     let card = div()
         .id("octave-first-visit")
         .occlude()
         .relative()
         .w(px(256.0))
-        .p_4()
-        // `text-sm` de Tailwind : 14 sur 20.
-        .line_height(px(20.0))
-        .rounded(theme::RADIUS_XL)
+        .p(px(18.0))
+        .rounded(px(18.0))
         .bg(oc.ink_menu)
         .shadow(oc::shadow_menu())
+        // Elle couvre le titre de la page : le premier geste, où qu'il tombe, la referme.
+        .on_mouse_down_out(|_, _, cx| close(cx))
         // La pointe : un carré de 12 tourné d'un huitième de tour (`top: 18px; left: -5px`).
         .child(
             svg()
@@ -105,35 +105,24 @@ pub fn bubble(cx: &App) -> Option<AnyElement> {
         )
         .child(
             div()
-                .text_sm()
-                .font_weight(WEIGHT_SEMIBOLD)
+                .text_size(px(16.0))
+                .line_height(px(21.6))
+                .font_weight(theme::WEIGHT_650)
                 .text_color(p.text_primary)
                 .child(t!("octaveShell:firstVisit.title")),
         )
         .child(
             div()
-                .mt_1()
-                .text_sm()
+                .mt(px(4.0))
+                .text_size(px(14.0))
+                .line_height(px(20.0))
                 .text_color(p.text_secondary)
                 .child(t!("octaveShell:firstVisit.body")),
         )
         .child(
-            div().flex().child(
-                div()
-                    .id("octave-first-visit-dismiss")
-                    .mt_3()
-                    .flex()
-                    .min_h(px(36.0))
-                    .items_center()
-                    .px_4()
-                    .rounded_full()
-                    .bg(gpui::Rgba { a: 0.2, ..accent })
-                    .hover(move |style| style.bg(gpui::Rgba { a: 0.3, ..accent }))
-                    .text_sm()
-                    .font_weight(WEIGHT_SEMIBOLD)
-                    .text_color(oc.accent)
-                    .cursor_pointer()
-                    .child(t!("octaveShell:firstVisit.dismiss"))
+            div().mt(px(14.0)).flex().child(
+                Button::new("octave-first-visit-dismiss", t!("octaveShell:firstVisit.dismiss"))
+                    .size(ButtonSize::Small)
                     .on_click(|_, _, cx| close(cx)),
             ),
         )

@@ -112,7 +112,7 @@ pub fn now_playing(
                         .flatten(),
                 )
                 .child(crate::components::track_menu::track_menu(
-                    &menu, &track, true, 1.0, None, cx,
+                    &menu, &track, true, 1.0, None, None, cx,
                 ))
         })
         .into_any_element()

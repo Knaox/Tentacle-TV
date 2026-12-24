@@ -108,7 +108,6 @@ impl ActorsPanel {
             .overflow_hidden()
             .bg(p.fill_soft)
             .when(liked, |portrait| portrait.border_2().border_color(p.accent))
-            .when(!liked, |portrait| portrait.border_1().border_color(p.border_subtle))
             .child(match &person.profile_url {
                 Some(url) => ImageBox::new(("reco-actor", id as usize), Some(url.clone()))
                     .display_size(size(px(BUBBLE), px(BUBBLE)))
@@ -144,16 +143,12 @@ impl ActorsPanel {
             .cursor_pointer()
             .tooltip(tip(label))
             .when(liked, |button| {
-                button
-                    .bg(theme::cta_brand_gradient())
-                    .child(icon(Icon::X, px(13.0), p.cta_brand_fg))
+                button.bg(p.accent).child(icon(Icon::XBold, px(13.0), p.on_accent))
             })
             .when(!liked, |button| {
                 button
-                    .bg(p.surface_modal)
-                    .border_1()
-                    .border_color(p.border_strong)
-                    .child(icon(Icon::Plus, px(13.0), p.text_secondary))
+                    .bg(p.surface_4)
+                    .child(icon(Icon::PlusBold, px(13.0), p.text_primary))
             })
             .on_click(cx.listener(move |panel, _, window, cx| panel.act(target.clone(), !liked, window, cx)));
         div()
@@ -174,7 +169,7 @@ impl ActorsPanel {
             .children(person.known_for.clone().map(|known| {
                 div()
                     .truncate()
-                    .text_size(px(11.0))
+                    .text_size(px(12.0))
                     .text_color(p.text_quaternary)
                     .child(known)
             }))

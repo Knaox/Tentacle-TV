@@ -6,12 +6,15 @@ use std::collections::BTreeMap;
 
 use gpui::{App, AppContext, Context, Entity, IntoElement, Render, WeakEntity, Window, div, prelude::*, px};
 use tentacle_client::{ViewAction, ViewActionTone, ViewValue};
-use tentacle_gpui_kit::components::{Button, ButtonVariant, modal};
-use tentacle_gpui_kit::theme::{self, TextScaleExt};
+use tentacle_gpui_kit::components::{Button, ButtonVariant, dialog, modal};
 use tentacle_gpui_kit::{bench, t};
 
 use crate::fields::{FieldLayout, FieldSet};
 use crate::pane::Pane;
+
+/// Une fenêtre qui demande quelque chose ; une fenêtre qui confirme seulement.
+const WIDE: f32 = 520.0;
+const NARROW: f32 = 420.0;
 
 struct ConfirmSheet {
     pane: WeakEntity<Pane>,
@@ -35,7 +38,7 @@ pub fn open(
         .confirm
         .as_ref()
         .is_some_and(|confirm| !confirm.fields.is_empty());
-    modal::open(cx, if has_fields { 520.0 } else { 420.0 }, move |_, cx| {
+    modal::open(cx, if has_fields { WIDE } else { NARROW }, move |_, cx| {
         cx.new(|cx| {
             let fields = action
                 .confirm
@@ -84,7 +87,6 @@ impl ConfirmSheet {
 
 impl Render for ConfirmSheet {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let p = theme::palette();
         let Some(confirm) = self.action.confirm.clone() else {
             return div().into_any_element();
         };
@@ -96,24 +98,16 @@ impl Render for ConfirmSheet {
         let label = confirm.confirm.replace("{count}", &count.to_string());
         div()
             .w_full()
-            .p(px(24.0))
+            .p(dialog::PAD)
             .flex()
             .flex_col()
             .gap(px(12.0))
             .children(bench::probe("ext.confirm"))
-            .child(
-                div()
-                    .text_scale(theme::HEADING_3)
-                    .text_color(p.text_primary)
-                    .child(confirm.title.clone()),
-            )
-            .children(confirm.text.as_ref().map(|text| {
-                div()
-                    .text_size(px(14.0))
-                    .line_height(px(22.75))
-                    .text_color(p.text_tertiary)
-                    .child(text.clone())
-            }))
+            .child(dialog::title(
+                confirm.title.clone(),
+                if self.fields.is_some() { WIDE } else { NARROW },
+            ))
+            .children(confirm.text.as_ref().map(|text| dialog::text(text.clone()).mt_0()))
             .children(self.fields.clone().map(|fields| div().mt(px(4.0)).child(fields)))
             .child(
                 div()

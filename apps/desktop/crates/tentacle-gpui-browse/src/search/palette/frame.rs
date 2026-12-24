@@ -126,7 +126,7 @@ impl Palette {
                     .rounded(theme::RADIUS_PILL)
                     .hover(move |style| style.bg(p.fill_soft))
                     .cursor_pointer()
-                    .tooltip(tentacle_gpui_kit::cards::tip::text(i18n::tr("search:clear")))
+                    .tooltip(tentacle_gpui_kit::components::tip(i18n::tr("search:clear")))
                     .on_click(cx.listener(|palette, _: &gpui::ClickEvent, window, cx| {
                         palette.set_query(String::new(), window, cx)
                     }))

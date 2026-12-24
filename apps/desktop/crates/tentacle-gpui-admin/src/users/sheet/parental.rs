@@ -2,18 +2,15 @@
 //! Jellyfin : classification maximale, types non classés bloqués, étiquettes autorisées,
 //! étiquettes bloquées, programme d'accès. Chaque geste s'écrit aussitôt ; c'est Jellyfin qui
 //! l'applique, et le serveur en filtre aussi les titres hors bibliothèque.
-use gpui::{
-    Context, Div, InteractiveElement, ParentElement, SharedString, StatefulInteractiveElement, Styled, div,
-    prelude::FluentBuilder, px,
-};
+use gpui::{Context, Div, ParentElement, SharedString, Styled, div, px};
 use serde_json::{Map, Value, json};
 use tentacle_client::{AdminUserSheet, parental_model};
-use tentacle_gpui_kit::components::Select;
-use tentacle_gpui_kit::{bench, t, theme};
+use tentacle_gpui_kit::components::{CheckRow, Select};
+use tentacle_gpui_kit::t;
 
 use super::UserSheet;
 use super::bodies::{body, strings};
-use super::rows::{check_mark, labelled, right_error};
+use super::rows::{labelled, right_error};
 
 const NONE: &str = "none";
 
@@ -103,7 +100,6 @@ impl UserSheet {
     /// `UnratedTypesField` : les types bloqués quand un titre n'a pas de classification — les cases
     /// du tableau de bord de Jellyfin, dans son ordre et dans ses mots, sur deux colonnes.
     fn unrated_field(&self, rights: &Value, view: &AdminUserSheet, cx: &mut Context<Self>) -> Div {
-        let p = theme::palette();
         let value = strings(rights, "blockUnratedItems");
         // Un type posé par l'API que le tableau de bord ne propose pas reste visible, et décochable.
         let shown = parental_model::unrated_types_shown(&view.unrated_types, &value);
@@ -112,30 +108,15 @@ impl UserSheet {
             let on = value.contains(&kind);
             let current = value.clone();
             let key = kind.clone();
-            div()
-                .id(SharedString::from(format!("right-unrated-{kind}")))
-                .w_1_2()
-                .min_h(px(36.0))
-                .flex()
-                .items_center()
-                .gap(px(10.0))
-                .px(px(4.0))
-                .rounded(theme::RADIUS_MD)
-                .text_size(px(14.0))
-                .text_color(p.text_secondary)
-                .when(pending, |cell| cell.opacity(0.6))
-                .when(!pending, |cell| {
-                    cell.cursor_pointer()
-                        .hover(|style| style.text_color(theme::palette().text_primary))
-                        .on_click(cx.listener(move |sheet, _, _, cx| {
-                            let next = parental_model::toggle_in_list(&current, &key, !on);
-                            sheet.write_field("blockUnratedItems", json!(next), cx);
-                        }))
-                })
-                .relative()
-                .children(bench::probe(format!("right-unrated-{kind}")))
-                .child(check_mark(on, false))
-                .child(t!(&format!("userRights:parental.unrated.{kind}")))
+            let label = t!(&format!("userRights:parental.unrated.{kind}"));
+            div().w_1_2().child(
+                CheckRow::new(SharedString::from(format!("right-unrated-{kind}")), label, on)
+                    .disabled(pending)
+                    .on_click(cx.listener(move |sheet, _, _, cx| {
+                        let next = parental_model::toggle_in_list(&current, &key, !on);
+                        sheet.write_field("blockUnratedItems", json!(next), cx);
+                    })),
+            )
         });
         let cells: Vec<_> = cells.collect();
         labelled(

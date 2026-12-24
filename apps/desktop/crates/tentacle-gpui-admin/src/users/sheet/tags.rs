@@ -2,14 +2,11 @@
 //! chacune), sinon « Aucune étiquette » ; le champ et « Ajouter » (Entrée aussi). Les étiquettes
 //! connues de la bibliothèque se proposent sous le champ, filtrées par la saisie (la `datalist` du
 //! web : ici des puces à cliquer). Chaque geste écrit la liste entière du champ.
-use gpui::{
-    Context, Div, InteractiveElement, ParentElement, SharedString, StatefulInteractiveElement, Styled, Window, div,
-    prelude::FluentBuilder, px,
-};
+use gpui::{Context, Div, ParentElement, SharedString, Styled, Window, div, prelude::FluentBuilder, px};
 use serde_json::{Value, json};
 use tentacle_client::{AdminUserSheet, parental_model};
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, Field};
-use tentacle_gpui_kit::{Icon, icon, t, theme};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, Chip, Field};
+use tentacle_gpui_kit::{Icon, t, theme};
 
 use super::UserSheet;
 use super::bodies::strings;
@@ -18,30 +15,11 @@ use super::rows::{labelled, right_error};
 /// Six suggestions au plus sous le champ (le web en offre trente dans une liste native).
 const SUGGESTIONS: usize = 6;
 
-/// `CHIP` : une pastille d'étiquette, sa croix (ou son « + » quand elle se propose).
-fn chip(id: String, text: String, trailing: Icon, enabled: bool) -> gpui::Stateful<Div> {
-    let p = theme::palette();
-    div()
-        .id(SharedString::from(id))
-        .flex()
-        .items_center()
-        .gap(px(4.0))
-        .max_w(px(220.0))
-        .pl(px(12.0))
-        .pr(px(6.0))
-        .py(px(4.0))
-        .rounded(theme::RADIUS_PILL)
-        .bg(p.fill_soft)
-        .text_size(px(12.0))
-        .font_weight(gpui::FontWeight::MEDIUM)
-        .text_color(p.text_primary)
-        .when(!enabled, |chip| chip.opacity(0.6))
-        .when(enabled, |chip| {
-            chip.cursor_pointer()
-                .hover(|style| style.bg(theme::palette().fill_strong))
-        })
-        .child(div().min_w_0().truncate().child(text))
-        .child(icon(trailing, px(14.0), p.text_tertiary))
+/// Une étiquette, sa croix (ou son « + » quand elle se propose).
+fn chip(id: String, text: String, trailing: Icon, enabled: bool) -> Chip {
+    Chip::new(SharedString::from(id), text)
+        .trailing(trailing)
+        .disabled(!enabled)
 }
 
 impl UserSheet {
@@ -91,12 +69,12 @@ impl UserSheet {
                 .map(|tag| {
                     let removed = tag.clone();
                     let current = tags.clone();
-                    chip(format!("right-{field}-{tag}"), tag.clone(), Icon::XBold, !pending).when(!pending, |chip| {
-                        chip.on_click(cx.listener(move |sheet, _, _, cx| {
+                    chip(format!("right-{field}-{tag}"), tag.clone(), Icon::XBold, !pending).on_click(cx.listener(
+                        move |sheet, _, _, cx| {
                             let next = parental_model::remove_tag(&current, &removed);
                             sheet.write_field(field, json!(next), cx);
-                        }))
-                    })
+                        },
+                    ))
                 })
                 .collect();
             div().mt(px(8.0)).flex().flex_wrap().gap(px(6.0)).children(chips)
@@ -116,12 +94,12 @@ impl UserSheet {
             .map(|tag| {
                 let picked = tag.clone();
                 let current = tags.clone();
-                chip(format!("right-{field}-suggest-{tag}"), tag, Icon::PlusBold, !pending).when(!pending, |chip| {
-                    chip.on_click(cx.listener(move |sheet, _, _, cx| {
+                chip(format!("right-{field}-suggest-{tag}"), tag, Icon::PlusBold, !pending).on_click(cx.listener(
+                    move |sheet, _, _, cx| {
                         let next = parental_model::add_tag(&current, &picked);
                         sheet.write_field(field, json!(next), cx);
-                    }))
-                })
+                    },
+                ))
             })
             .collect();
         let add = Button::new(

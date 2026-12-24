@@ -101,7 +101,7 @@ fn endpoint_line(endpoint: &LinkEndpointVerdict, hide: Option<&str>) -> Div {
                 .child(t!(&format!("serverLinks:role_{}", endpoint.role))),
         )
         .when_some(endpoint.url.clone(), |head, url| {
-            head.child(div().text_size(px(11.0)).text_color(p.text_tertiary).child(url))
+            head.child(div().text_size(px(12.0)).text_color(p.text_tertiary).child(url))
         });
     let mut list = div().mt(px(4.0)).flex().flex_col().gap(px(4.0));
     for line in lines {

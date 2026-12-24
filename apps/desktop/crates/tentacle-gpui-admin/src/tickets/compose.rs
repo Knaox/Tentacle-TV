@@ -3,13 +3,14 @@
 //! La catégorie est le SÉLECTEUR du kit, le message sa ZONE DE TEXTE (4 à 10 lignes).
 //! Pas encore : « Média concerné » (recherche de titres) (`rapport.md`).
 use gpui::{
-    AppContext, Context, Entity, FontWeight, InteractiveElement, IntoElement, ParentElement, Render,
-    StatefulInteractiveElement, Styled, WeakEntity, Window, div, px,
+    AppContext, Context, Entity, FontWeight, IntoElement, ParentElement, Render, Styled, WeakEntity, Window, div, px,
 };
 use tentacle_client::{Client, CommunityAnswer, CommunityIntent};
-use tentacle_gpui_kit::components::{Button, ButtonVariant, Field, InputState, Select, TextArea, TextAreaState, toast};
+use tentacle_gpui_kit::components::{
+    Button, ButtonSize, ButtonVariant, Field, IconButton, InputState, Select, TextArea, TextAreaState, toast,
+};
 use tentacle_gpui_kit::theme;
-use tentacle_gpui_kit::{Icon, engine, i18n, icon, t};
+use tentacle_gpui_kit::{Icon, engine, i18n, t};
 
 use super::TicketsBoard;
 use crate::sheet;
@@ -113,17 +114,9 @@ impl Render for NewTicket {
                 cx.notify();
             }
         }));
-        let close = div()
-            .id("new-ticket-close")
-            .size(px(32.0))
-            .flex()
-            .items_center()
-            .justify_center()
-            .rounded(theme::RADIUS_PILL)
-            .cursor_pointer()
-            .hover(|style| style.bg(theme::palette().fill_subtle))
-            .child(icon(Icon::X, px(16.0), p.text_secondary))
-            .on_click(|_, _, cx: &mut gpui::App| sheet::close(cx));
+        let close = IconButton::new("new-ticket-close", Icon::X)
+            .size(ButtonSize::Small)
+            .on_click(|_, _, cx| sheet::close(cx));
         div()
             .size_full()
             .flex()

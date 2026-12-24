@@ -47,6 +47,52 @@ pub fn empty_state(title: impl Into<SharedString>, hint: impl Into<SharedString>
         )
 }
 
+/// Rien à montrer dans une PARTIE de page (une grille filtrée, une liste) : le titre à l'affiche, une
+/// phrase, et la sortie qui va avec. Sans pastille ni pictogramme : les mots suffisent.
+pub fn empty_part(
+    title: impl Into<SharedString>,
+    hint: Option<SharedString>,
+    actions: impl IntoIterator<Item = AnyElement>,
+) -> gpui::Div {
+    let p = theme::palette();
+    let mut actions = actions.into_iter().peekable();
+    let foot = actions.peek().is_some().then(|| {
+        div()
+            .mt(px(10.0))
+            .flex()
+            .flex_wrap()
+            .justify_center()
+            .gap(px(8.0))
+            .children(actions)
+    });
+    div()
+        .w_full()
+        .flex()
+        .flex_col()
+        .items_center()
+        .gap(px(12.0))
+        .px(px(32.0))
+        .py(px(72.0))
+        .child(
+            div()
+                .max_w(px(640.0))
+                .text_scale(theme::DISPLAY_3)
+                .text_center()
+                .text_color(p.text_primary)
+                .child(theme::title_text(title)),
+        )
+        .children(hint.map(|hint| {
+            div()
+                .max_w(px(520.0))
+                .text_size(px(15.0))
+                .line_height(px(22.5))
+                .text_center()
+                .text_color(p.text_secondary)
+                .child(hint)
+        }))
+        .children(foot)
+}
+
 /// Un refus du moteur : la phrase vient de la clé i18n de l'écran. À l'échelle d'une PAGE, c'est un grand
 /// incident (`trouble`) : le serveur muet s'y dit « Le large ne répond plus. », toute autre cause garde
 /// ses mots. Dans une rangée ou un panneau : la phrase, « Réessayer », le code discret dessous.

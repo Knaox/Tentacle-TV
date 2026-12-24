@@ -3,8 +3,8 @@
 //! « Réessayer ces titres » pour les deux derniers.
 use gpui::{Context, Div, div, prelude::*, px};
 use tentacle_client::{DeletableEntry, DeletionSummary};
-use tentacle_gpui_kit::components::{Button, ButtonVariant};
-use tentacle_gpui_kit::theme::{self, TextScaleExt, WEIGHT_MEDIUM};
+use tentacle_gpui_kit::components::{Button, ButtonVariant, dialog};
+use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM};
 use tentacle_gpui_kit::{Icon, i18n, icon, t};
 
 use super::dialog::{DeleteDialog, buttons, title_list};
@@ -63,17 +63,13 @@ impl<V: DeletionHost> DeleteDialog<V> {
                     .items_center()
                     .gap(px(10.0))
                     .child(icon(glyph, px(24.0), ink))
-                    .child(
-                        div()
-                            .text_scale(theme::HEADING_2)
-                            .text_color(p.text_primary)
-                            .child(title),
-                    ),
+                    .child(dialog::title(title, super::dialog::WIDTH - 34.0)),
             )
             .child(
                 div()
                     .mt(px(12.0))
-                    .text_size(px(14.0))
+                    .text_size(px(15.0))
+                    .line_height(px(22.5))
                     .text_color(p.text_secondary)
                     .child(said),
             )

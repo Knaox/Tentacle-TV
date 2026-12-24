@@ -6,4 +6,6 @@ export default {
   artist: "Artist",
   moreFrom: "More from {{artist}}",
   share: "Share",
+  seeDownloads: "See downloads",
+  downloaded: "Downloaded music",
 };

@@ -245,7 +245,6 @@ impl Render for LibraryView {
             ),
             Loadable::Ready((items, _)) if items.is_empty() => state(
                 crate::components::empty::empty(
-                    Some(tentacle_gpui_kit::icons::Icon::Books),
                     t!("music:views.libraryEmptyTitle"),
                     Some(t!("music:views.libraryEmptyHint")),
                     Vec::new(),

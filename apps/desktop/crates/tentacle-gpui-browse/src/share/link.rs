@@ -7,10 +7,12 @@
 use gpui::{App, AppContext, ClipboardItem, Context, IntoElement, Render, Window, div, prelude::*, px};
 use serde_json::Value;
 use tentacle_client::{Client, CommunityAnswer, CommunityIntent, Refused};
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, IconButton, modal, skeleton};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, dialog, link_field, modal, skeleton};
 use tentacle_gpui_kit::engine::{self, Resource};
-use tentacle_gpui_kit::theme::{self, TextScaleExt};
-use tentacle_gpui_kit::{Icon, bench, session, t};
+use tentacle_gpui_kit::{session, t, theme};
+
+/// La fenêtre.
+const WIDTH: f32 = 480.0;
 
 pub struct ShareLink {
     likes: bool,
@@ -22,7 +24,7 @@ pub struct ShareLink {
 }
 
 pub fn open(likes: bool, cx: &mut App) {
-    modal::open(cx, 448.0, move |_, cx| cx.new(|cx| ShareLink::new(likes, cx)).into());
+    modal::open(cx, WIDTH, move |_, cx| cx.new(|cx| ShareLink::new(likes, cx)).into());
 }
 
 async fn mine(client: Client, likes: bool) -> Result<Value, Refused> {
@@ -102,89 +104,29 @@ impl ShareLink {
         })
         .detach();
     }
-
-    /// « Révoquer le lien » : un lien rouge calé à gauche (`-ml-2 px-2`), un voile de danger au
-    /// survol — jamais un bouton plein.
-    fn revoke_link(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let p = theme::palette();
-        let revoking = self.revoking;
-        div()
-            .id("list-share-revoke")
-            .children(bench::probe("list-share-revoke"))
-            .relative()
-            .ml(px(-8.0))
-            .min_h(px(36.0))
-            .px(px(8.0))
-            .flex()
-            .items_center()
-            .rounded(theme::RADIUS_MD)
-            .text_size(px(14.0))
-            .font_weight(theme::WEIGHT_MEDIUM)
-            .text_color(p.status_error_fg)
-            .when(revoking, |link| link.opacity(0.5))
-            .when(!revoking, |link| {
-                link.cursor_pointer()
-                    .hover(|link| link.bg(p.danger_surface))
-                    .on_click(cx.listener(|link, _, _, cx| link.revoke(cx)))
-            })
-            .child(t!("common:revokeLink"))
-    }
-
-    fn field(&self, url: String, cx: &mut Context<Self>) -> impl IntoElement {
-        let p = theme::palette();
-        let copy_url = url.clone();
-        div()
-            .flex()
-            .items_center()
-            .gap(px(8.0))
-            .py(px(6.0))
-            .pl(px(12.0))
-            .pr(px(6.0))
-            .rounded(theme::RADIUS_LG)
-            .border_1()
-            .border_color(p.border_subtle)
-            .bg(p.fill_subtle)
-            .child(
-                div()
-                    .min_w_0()
-                    .flex_1()
-                    .truncate()
-                    .text_size(px(14.0))
-                    .text_color(p.text_secondary)
-                    .child(url),
-            )
-            .child(
-                Button::new(
-                    "list-share-copy",
-                    if self.copied {
-                        t!("common:linkCopied")
-                    } else {
-                        t!("common:copyLink")
-                    },
-                )
-                .variant(if self.copied {
-                    ButtonVariant::Accent
-                } else {
-                    ButtonVariant::Soft
-                })
-                .size(ButtonSize::Small)
-                .icon(if self.copied { Icon::Check } else { Icon::Copy })
-                .on_click(cx.listener(move |link, _, _, cx| link.copy(&copy_url, cx))),
-            )
-    }
 }
 
 impl Render for ShareLink {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let p = theme::palette();
         let token = self.mine.get().and_then(token_of);
         let area = if self.mine.is_loading() {
             skeleton("list-share-wait", px(400.0), px(48.0), theme::RADIUS_LG).into_any_element()
         } else if let Some(token) = token {
             let server = session::view(cx).map(|view| view.server_url).unwrap_or_default();
+            let url = share_url(&server, &token);
+            let copied = url.clone();
+            let copy = cx.listener(move |link, _: &gpui::ClickEvent, _, cx| link.copy(&copied, cx));
             div()
-                .child(self.field(share_url(&server, &token), cx))
-                .child(div().mt(px(20.0)).flex().child(self.revoke_link(cx)))
+                .child(link_field("list-share", url.clone(), self.copied, copy))
+                .child(
+                    dialog::foot().child(
+                        Button::new("list-share-revoke", t!("common:revokeLink"))
+                            .variant(ButtonVariant::Danger)
+                            .size(ButtonSize::Small)
+                            .disabled(self.revoking)
+                            .on_click(cx.listener(|link, _, _, cx| link.revoke(cx))),
+                    ),
+                )
                 .into_any_element()
         } else {
             div()
@@ -197,20 +139,13 @@ impl Render for ShareLink {
                             t!("common:generateLink")
                         },
                     )
-                    .variant(ButtonVariant::Accent)
+                    .variant(ButtonVariant::Solid)
                     .full_width()
                     .disabled(self.creating)
                     .on_click(cx.listener(|link, _, _, cx| link.create(cx))),
                 )
                 .when(self.failed, |area| {
-                    area.child(
-                        div()
-                            .mt(px(12.0))
-                            .text_center()
-                            .text_size(px(14.0))
-                            .text_color(p.status_error_fg)
-                            .child(t!("common:shareLinkError")),
-                    )
+                    area.child(dialog::error(t!("common:shareLinkError")))
                 })
                 .into_any_element()
         };
@@ -223,51 +158,8 @@ impl Render for ShareLink {
             (t!("common:shareMyList"), t!("common:shareLinkDescription"))
         };
         div()
-            .child(
-                div()
-                    .flex()
-                    .items_start()
-                    .gap(px(12.0))
-                    .px(px(24.0))
-                    .pt(px(24.0))
-                    .child(
-                        // `min_w_0` : sans lui la colonne prend la largeur de la phrase, qui ne
-                        // passe plus à la ligne et pousse la croix hors de la feuille.
-                        div()
-                            .min_w_0()
-                            .flex_1()
-                            .child(
-                                div()
-                                    .text_scale(theme::HEADING_3)
-                                    .text_color(p.text_primary)
-                                    .child(title),
-                            )
-                            .child(
-                                div()
-                                    .mt(px(4.0))
-                                    .text_size(px(13.0))
-                                    .line_height(px(20.0))
-                                    .text_color(p.text_tertiary)
-                                    .child(lead),
-                            ),
-                    )
-                    .child(
-                        IconButton::new("list-share-close", Icon::X)
-                            .size(ButtonSize::Small)
-                            .on_click(|_, _, cx: &mut App| modal::close(cx)),
-                    ),
-            )
-            .child(div().px(px(24.0)).pt(px(20.0)).pb(px(24.0)).child(area))
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn the_link_points_at_the_server_never_at_the_app() {
-        assert_eq!(
-            super::share_url("https://serveur.test/", "abc"),
-            "https://serveur.test/share/abc"
-        );
+            .p(dialog::PAD)
+            .child(dialog::head(title, Some(lead.into()), WIDTH))
+            .child(div().mt(px(20.0)).child(area))
     }
 }

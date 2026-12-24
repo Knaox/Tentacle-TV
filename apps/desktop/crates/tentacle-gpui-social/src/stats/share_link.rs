@@ -3,7 +3,7 @@
 //! yeux, puis la révocation, à part et confirmée (elle coupe le lien pour tous et ne se défait pas).
 //! L'adresse : celle du serveur + `/share/<jeton>` (`shareListUrl`).
 use gpui::{ClipboardItem, Context, Div, div, prelude::*, px};
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, link_field};
 use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{Icon, session, t};
 
@@ -21,42 +21,8 @@ pub fn panel(share: &ShareStats, token: &str, cx: &mut Context<ShareStats>) -> D
     let (confirming, revoking) = share.confirming();
     let copy_url = url.clone();
     let open_url = url.clone();
-    let field = div()
-        .flex()
-        .items_center()
-        .gap(px(8.0))
-        .py(px(6.0))
-        .pl(px(12.0))
-        .pr(px(6.0))
-        .rounded(px(14.0))
-        .bg(p.fill_soft)
-        .child(
-            div()
-                .min_w_0()
-                .flex_1()
-                .truncate()
-                .text_size(px(14.0))
-                .text_color(p.text_secondary)
-                .child(url),
-        )
-        .child(
-            Button::new(
-                "stats-share-copy",
-                if copied {
-                    t!("common:linkCopied")
-                } else {
-                    t!("common:copyLink")
-                },
-            )
-            .variant(if copied {
-                ButtonVariant::Accent
-            } else {
-                ButtonVariant::Soft
-            })
-            .size(ButtonSize::Small)
-            .icon(if copied { Icon::Check } else { Icon::Copy })
-            .on_click(cx.listener(move |share, _, _, cx| share.copy(&copy_url, cx))),
-        );
+    let copy = cx.listener(move |share, _: &gpui::ClickEvent, _, cx| share.copy(&copy_url, cx));
+    let field = link_field("stats-share", url, copied, copy);
     let preview = Button::new("stats-share-preview", t!("statsShare:preview"))
         .variant(ButtonVariant::Soft)
         .icon(Icon::ArrowSquareOut)
@@ -64,7 +30,7 @@ pub fn panel(share: &ShareStats, token: &str, cx: &mut Context<ShareStats>) -> D
     let revoke = if confirming {
         div()
             .p(px(16.0))
-            .rounded(theme::RADIUS_XL)
+            .rounded(px(14.0))
             .bg(p.danger_surface)
             .child(
                 div()
@@ -112,14 +78,7 @@ pub fn panel(share: &ShareStats, token: &str, cx: &mut Context<ShareStats>) -> D
     div()
         .child(field)
         .child(div().mt(px(12.0)).flex().gap(px(8.0)).child(preview))
-        .child(
-            div()
-                .mt(px(20.0))
-                .pt(px(16.0))
-                .border_t_1()
-                .border_color(p.border_subtle)
-                .child(revoke),
-        )
+        .child(div().mt(px(16.0)).child(revoke))
 }
 
 impl ShareStats {

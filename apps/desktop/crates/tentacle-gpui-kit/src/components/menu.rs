@@ -69,6 +69,9 @@ pub struct MenuItem {
     /// L'encre principale au repos (un état allumé : `text-content-primary`).
     strong: bool,
     checked: Option<bool>,
+    /// Au bout de la ligne : un détail discret (« 340 Mo »), ou un chevron (elle ouvre une suite).
+    detail: Option<SharedString>,
+    opens: bool,
     danger: bool,
     disabled: bool,
     on_click: Option<Click>,
@@ -85,6 +88,8 @@ impl MenuItem {
             icon_ink: None,
             strong: false,
             checked: None,
+            detail: None,
+            opens: false,
             danger: false,
             disabled: false,
             on_click: None,
@@ -118,6 +123,18 @@ impl MenuItem {
     /// Une ligne à cocher : la coche paraît à droite quand elle l'est.
     pub fn checked(mut self, checked: bool) -> Self {
         self.checked = Some(checked);
+        self
+    }
+
+    /// Un détail discret au bout de la ligne.
+    pub fn detail(mut self, detail: Option<impl Into<SharedString>>) -> Self {
+        self.detail = detail.map(Into::into);
+        self
+    }
+
+    /// La ligne ouvre une suite dans le même menu : un chevron au bout.
+    pub fn opens(mut self) -> Self {
+        self.opens = true;
         self
     }
 
@@ -190,7 +207,19 @@ impl RenderOnce for MenuItem {
                 self.icon
                     .map(|glyph| icon(glyph, px(18.0), self.icon_ink.unwrap_or(ink))),
             )
-            .child(div().flex_1().child(self.label))
+            .child(div().flex_1().min_w_0().child(self.label))
+            .children(self.detail.map(|detail| {
+                div()
+                    .flex_none()
+                    .text_size(px(13.0))
+                    .font_weight(theme::WEIGHT_NORMAL)
+                    .text_color(p.text_tertiary)
+                    .child(detail)
+            }))
+            .children(
+                self.opens
+                    .then(|| icon(Icon::CaretRight, px(15.0), p.text_tertiary).flex_none()),
+            )
             .children((self.checked == Some(true)).then(|| icon(Icon::CheckBold, px(15.0), p.accent)));
         if self.disabled {
             return row.opacity(0.45);

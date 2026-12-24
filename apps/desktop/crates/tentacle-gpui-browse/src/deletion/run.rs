@@ -33,7 +33,7 @@ pub(crate) trait DeletionRun: DeletionHost {
         self.deletion_mut().frozen = entries;
         self.deletion_mut().run = None;
         let page = cx.entity();
-        modal::open(cx, 520.0, move |_, cx| {
+        modal::open(cx, super::dialog::WIDTH, move |_, cx| {
             gpui::AppContext::new(cx, |cx| DeleteDialog::new(page, cx)).into()
         });
     }

@@ -11,13 +11,11 @@
 use std::collections::BTreeSet;
 
 use gpui::{Context, Div, div, prelude::*, px};
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, float_bar};
 use tentacle_gpui_kit::engine::Loadable;
-use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
-use tentacle_gpui_kit::{Icon, bench, i18n};
+use tentacle_gpui_kit::{Icon, i18n};
 
 use super::MediaPage;
-use tentacle_gpui_kit::components::Floats as _;
 
 impl MediaPage {
     pub(crate) fn toggle_selected(&mut self, episode_id: &str, cx: &mut Context<Self>) {
@@ -64,45 +62,18 @@ pub fn select_button(page: &MediaPage, cx: &mut Context<MediaPage>) -> Option<Bu
 /// La barre des gestes groupés, en bas et au centre de la page ; rien hors du mode sélection.
 pub fn bar(page: &MediaPage, cx: &mut Context<MediaPage>) -> Option<Div> {
     let count = page.seasons.selection.as_ref()?.len();
-    let p = theme::palette();
     let idle = count == 0;
     let all = page.episode_ids();
     let small = |id: &'static str, key: &str, variant: ButtonVariant| {
         Button::new(id, i18n::tr(key)).variant(variant).size(ButtonSize::Small)
     };
-    // La barre flotte sur les épisodes : elle arrête le clic et le survol (H-29, « Tout marquer comme vu »).
-    let toolbar = div()
-        .floats()
-        .relative()
-        .children(bench::probe("detail.selection-bar"))
-        .max_w_full()
-        .flex()
-        .flex_wrap()
-        .items_center()
-        .justify_between()
-        .gap_x(px(20.0))
-        .gap_y(px(8.0))
-        .py(px(8.0))
-        .pl(px(20.0))
-        .pr(px(8.0))
-        .rounded(px(20.0))
-        .bg(p.surface_modal)
-        .border_1()
-        .border_color(p.border_subtle)
-        .shadow(theme::shadow_dropdown())
+    let toolbar = float_bar::bar("detail.selection-bar")
+        .child(float_bar::count(i18n::tr_with(
+            "common:selectedCount",
+            &[("count", count.to_string())],
+        )))
         .child(
-            div()
-                .text_size(px(14.0))
-                .font_weight(WEIGHT_SEMIBOLD)
-                .text_color(p.text_primary)
-                .child(i18n::tr_with("common:selectedCount", &[("count", count.to_string())])),
-        )
-        .child(
-            div()
-                .flex()
-                .flex_wrap()
-                .items_center()
-                .gap(px(6.0))
+            float_bar::gestures()
                 .child(
                     small("detail.selection.all", "common:selectAll", ButtonVariant::Ghost).on_click(cx.listener(
                         move |page, _, _, cx| {
@@ -121,7 +92,7 @@ pub fn bar(page: &MediaPage, cx: &mut Context<MediaPage>) -> Option<Div> {
                 )
                 .children(keep_selection(page, cx))
                 .child(
-                    small("detail.selection.watched", "common:markWatched", ButtonVariant::Accent)
+                    small("detail.selection.watched", "common:markWatched", ButtonVariant::Solid)
                         .disabled(idle)
                         .on_click(cx.listener(|page, _, _, cx| page.mark_selection(true, cx))),
                 )
@@ -136,17 +107,7 @@ pub fn bar(page: &MediaPage, cx: &mut Context<MediaPage>) -> Option<Div> {
                 )
                 .children(remove_selection(page, cx)),
         );
-    Some(
-        div()
-            .absolute()
-            .left_0()
-            .right_0()
-            .bottom(px(24.0))
-            .px(px(16.0))
-            .flex()
-            .justify_center()
-            .child(toolbar),
-    )
+    Some(float_bar::at_foot(px(24.0), toolbar))
 }
 
 /// « Garder la sélection hors ligne » : la feuille du hors ligne (action NOMMÉE, aucune dépendance
@@ -215,30 +176,24 @@ fn remove_selection(page: &MediaPage, cx: &mut Context<MediaPage>) -> Option<Div
         })
         .collect();
     let count = chosen.len();
-    let p = theme::palette();
     Some(
-        div()
-            .flex()
-            .items_center()
-            .gap(px(6.0))
-            .child(div().w(px(1.0)).h(px(20.0)).mx(px(2.0)).bg(p.border_subtle))
-            .child(
-                div()
-                    .id("detail.selection.remove-tip")
-                    .tooltip(tentacle_gpui_kit::components::tip(i18n::tr("offline:remove")))
-                    .child(
-                        Button::new(
-                            "detail.selection.remove",
-                            tentacle_gpui_kit::t!("offline:bulkRemove", count = count),
-                        )
-                        .variant(ButtonVariant::Danger)
-                        .size(ButtonSize::Small)
-                        .icon(Icon::Trash)
-                        .disabled(count == 0)
-                        .on_click(cx.listener(move |page, _, _, cx| {
-                            page.remove_from_device(chosen.clone(), None, cx);
-                        })),
-                    ),
-            ),
+        div().flex().items_center().gap(px(6.0)).child(float_bar::rule()).child(
+            div()
+                .id("detail.selection.remove-tip")
+                .tooltip(tentacle_gpui_kit::components::tip(i18n::tr("offline:remove")))
+                .child(
+                    Button::new(
+                        "detail.selection.remove",
+                        tentacle_gpui_kit::t!("offline:bulkRemove", count = count),
+                    )
+                    .variant(ButtonVariant::Danger)
+                    .size(ButtonSize::Small)
+                    .icon(Icon::Trash)
+                    .disabled(count == 0)
+                    .on_click(cx.listener(move |page, _, _, cx| {
+                        page.remove_from_device(chosen.clone(), None, cx);
+                    })),
+                ),
+        ),
     )
 }

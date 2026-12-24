@@ -5,10 +5,10 @@
 //! personnel (ni note, ni signet, ni « vu ») : le partage ne transmet que les titres.
 use gpui::{Context, Div, SharedString, div, prelude::*, px};
 use tentacle_client::SharedListItemView;
-use tentacle_gpui_kit::components::Chip;
+use tentacle_gpui_kit::components::{Chip, check_over_image};
 use tentacle_gpui_kit::images::{ImageBox, Placeholder};
 use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
-use tentacle_gpui_kit::{Icon, i18n, icon, route, session, t};
+use tentacle_gpui_kit::{Icon, i18n, route, session, t};
 
 use super::SharePage;
 use crate::library::grid;
@@ -33,24 +33,6 @@ fn meta(item: &SharedListItemView) -> String {
     [year, kind].into_iter().flatten().collect::<Vec<_>>().join(" · ")
 }
 
-/// La case sur l'image (pastille de 28 dans une cible de 44).
-fn check(selected: bool) -> Div {
-    let base = div()
-        .size(px(28.0))
-        .rounded_full()
-        .flex()
-        .items_center()
-        .justify_center();
-    if selected {
-        base.bg(theme::cta_brand_gradient())
-            .child(icon(Icon::CheckBold, px(16.0), theme::hex(0xFFFFFF)))
-    } else {
-        base.border_1()
-            .border_color(theme::hex_alpha(0xFFFFFF, 0.6))
-            .bg(theme::hex_alpha(0x000000, 0.55))
-    }
-}
-
 /// `title={t("share:offServerHint")}` (H-6) : la bulle dit pourquoi le titre ne s'ouvre pas.
 fn off_server_badge(index: usize) -> gpui::Stateful<Div> {
     div()
@@ -63,14 +45,12 @@ fn off_server_badge(index: usize) -> gpui::Stateful<Div> {
         .px(px(8.0))
         .flex()
         .items_center()
-        .rounded_full()
-        .border_1()
-        .border_color(theme::hex_alpha(0xFFFFFF, 0.15))
-        .bg(theme::hex_alpha(0x000000, 0.7))
-        .text_size(px(10.0))
+        .rounded(theme::RADIUS_SM)
+        .bg(theme::hex_alpha(0x0B0B0C, 0.8))
+        .text_size(px(12.0))
         .font_weight(WEIGHT_SEMIBOLD)
         .text_color(theme::hex(0xFFFFFF))
-        .child(i18n::tr("share:offServerBadge").to_uppercase())
+        .child(i18n::tr("share:offServerBadge"))
 }
 
 fn cell(
@@ -139,7 +119,7 @@ fn cell(
                     .cursor_pointer()
                     // La case est posée sur l'affiche : sans `occlude`, le clic ouvrait AUSSI la fiche.
                     .occlude()
-                    .child(check(selected))
+                    .child(check_over_image(selected))
                     .on_click(cx.listener(move |page, _, _, cx| page.toggle(&toggle_id, cx))),
             )
         })

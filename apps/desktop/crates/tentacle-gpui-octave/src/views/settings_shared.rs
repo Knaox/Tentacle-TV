@@ -9,10 +9,11 @@
 
 use gpui::{AnyElement, App, Context, Window, div, prelude::*, px};
 use tentacle_gpui_kit::components::Segmented;
-use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM};
-use tentacle_gpui_kit::{device, settings_slot, t};
+use tentacle_gpui_kit::{device, settings_slot, t, theme};
 
 use super::settings::SettingsView;
+use super::settings_line::{line, section};
+use crate::components::heading;
 
 /// « Au démarrage, ouvrir » (`OCTAVE_STARTUP_KEY`) : jamais renommée.
 const STARTUP_KEY: &str = "tentacle_octave_startup";
@@ -21,26 +22,6 @@ const STARTUP: [(&str, &str); 3] = [
     ("octave", "music:mode.startupOctave"),
     ("tentacle", "music:mode.startupTentacle"),
 ];
-
-fn label(text: String) -> gpui::Div {
-    let p = theme::palette();
-    div()
-        .mb_2()
-        .text_sm()
-        .font_weight(WEIGHT_MEDIUM)
-        .text_color(p.text_primary)
-        .child(text)
-}
-
-fn hint(text: String) -> gpui::Div {
-    let p = theme::palette();
-    div()
-        .mt_2()
-        .text_xs()
-        .line_height(px(19.5))
-        .text_color(p.text_tertiary)
-        .child(text)
-}
 
 /// Le démarrage (`OctaveStartupSetting`) : le dernier mode utilisé (défaut, la clé effacée), Octave, ou Tentacle.
 fn startup(cx: &App) -> AnyElement {
@@ -59,12 +40,7 @@ fn startup(cx: &App) -> AnyElement {
         }
         window.refresh();
     });
-    div()
-        .p_5()
-        .child(label(t!("music:mode.startupLabel")))
-        .child(choice)
-        .child(hint(t!("music:mode.startupHint")))
-        .into_any_element()
+    line(t!("music:mode.startupLabel"), t!("music:mode.startupHint"), choice).into_any_element()
 }
 
 /// Les transferts en arrière-plan (`OctaveTransfersSetting`) : le libellé, l'aide, et l'interrupteur du hors ligne.
@@ -74,29 +50,13 @@ fn transfers(window: &mut Window, cx: &mut App) -> Option<AnyElement> {
         return None;
     }
     let toggle = settings_slot::render("downloadsBackground.trailing", window, cx)?;
-    let p = theme::palette();
     Some(
-        div()
-            .flex()
-            .items_start()
-            .justify_between()
-            .gap_4()
-            .p_5()
-            .child(
-                div()
-                    .min_w_0()
-                    .child(label(t!("settingsWeb:entries.downloadsBackground.label")).mb_0())
-                    .child(
-                        div()
-                            .mt_1()
-                            .text_xs()
-                            .line_height(px(19.5))
-                            .text_color(p.text_tertiary)
-                            .child(t!("settingsWeb:entries.downloadsBackground.description")),
-                    ),
-            )
-            .child(toggle)
-            .into_any_element(),
+        line(
+            t!("settingsWeb:entries.downloadsBackground.label"),
+            t!("settingsWeb:entries.downloadsBackground.description"),
+            toggle,
+        )
+        .into_any_element(),
     )
 }
 
@@ -105,12 +65,9 @@ pub fn shared(window: &mut Window, cx: &mut Context<SettingsView>) -> AnyElement
     let p = theme::palette();
     let mut sections: Vec<AnyElement> = Vec::new();
     if let Some(language) = settings_slot::render("interfaceLanguage", window, cx) {
-        let body = div()
-            .p_5()
-            .child(label(t!("octaveShell:settings.languageLabel")))
-            .child(language);
+        let body = line(t!("octaveShell:settings.languageLabel"), "", language);
         sections.push(
-            super::settings::scoped_section(
+            section(
                 t!("octaveShell:settings.language"),
                 t!("octaveShell:settings.languageCaption"),
                 "account",
@@ -121,7 +78,7 @@ pub fn shared(window: &mut Window, cx: &mut Context<SettingsView>) -> AnyElement
     }
     if let Some(profiles) = settings_slot::render("octave.profiles", window, cx) {
         sections.push(
-            super::settings::scoped_section(
+            section(
                 t!("octaveShell:settings.profiles"),
                 t!("octaveShell:settings.profilesCaption"),
                 "account",
@@ -131,7 +88,7 @@ pub fn shared(window: &mut Window, cx: &mut Context<SettingsView>) -> AnyElement
         );
     }
     sections.push(
-        super::settings::scoped_section(
+        section(
             t!("octaveShell:settings.startup"),
             t!("music:mode.startupCaption"),
             "device",
@@ -141,7 +98,7 @@ pub fn shared(window: &mut Window, cx: &mut Context<SettingsView>) -> AnyElement
     );
     if let Some(body) = transfers(window, cx) {
         sections.push(
-            super::settings::scoped_section(
+            section(
                 t!("settingsWeb:groups.downloads.transfers"),
                 String::new(),
                 "device",
@@ -151,22 +108,15 @@ pub fn shared(window: &mut Window, cx: &mut Context<SettingsView>) -> AnyElement
         );
     }
     div()
-        .mt_10()
+        .mt(px(44.0))
+        .child(heading(t!("octaveShell:settings.shared")))
         .child(
             div()
-                .font_family(theme::FONT_DISPLAY)
-                .text_size(px(18.0))
-                .font_weight(theme::WEIGHT_650)
-                .text_color(p.text_primary)
-                .child(t!("octaveShell:settings.shared")),
-        )
-        .child(
-            div()
-                .mt_1()
-                .mb_5()
-                .text_sm()
+                .mt(px(4.0))
+                .mb(px(18.0))
+                .text_size(px(15.0))
                 .line_height(px(22.0))
-                .text_color(p.text_tertiary)
+                .text_color(p.text_secondary)
                 .child(t!("octaveShell:settings.sharedLead")),
         )
         .children(sections)

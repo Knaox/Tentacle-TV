@@ -64,7 +64,7 @@ pub(super) fn plugins(plugins: &[Plugin]) -> Div {
                 .when(plugin.official && plugin.state == "missing", |cell| {
                     cell.child(
                         div()
-                            .text_size(px(11.0))
+                            .text_size(px(12.0))
                             .text_color(p.text_tertiary)
                             .child(t!("adminJellyfin:pluginOfficial")),
                     )

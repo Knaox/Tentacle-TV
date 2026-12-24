@@ -3,11 +3,11 @@
 //! « Afficher d'autres titres », et la pilule de bascule une fois le compte atteint.
 use gpui::{AnyElement, Context, Div, SharedString, Window, div, prelude::*, px, size};
 use tentacle_client::{ColdStartCard, RecoPageView};
-use tentacle_gpui_kit::components::title;
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, check_over_image, float_bar, title};
 use tentacle_gpui_kit::engine::Loadable;
 use tentacle_gpui_kit::images::ImageBox;
-use tentacle_gpui_kit::theme::{self, TitleSize, WEIGHT_650, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
-use tentacle_gpui_kit::{Icon, bench, components, i18n, icon, page, route, t};
+use tentacle_gpui_kit::theme::{self, TitleSize, WEIGHT_650, WEIGHT_MEDIUM};
+use tentacle_gpui_kit::{bench, components, i18n, page, route, t};
 
 use super::{PAGE_SIZE, TARGET};
 use crate::reco::RecoPage;
@@ -33,35 +33,22 @@ fn card(page: &RecoPage, card: &ColdStartCard, width: f32, cx: &mut Context<Reco
         .relative()
         .w(px(width))
         .h(px(height))
-        .rounded(theme::RADIUS_XL)
+        .rounded(theme::RADIUS_LG)
         .overflow_hidden()
         .when(liked, |poster| poster.border_2().border_color(p.accent))
-        .when(!liked, |poster| poster.border_1().border_color(p.border_subtle))
         .child(
             ImageBox::new(id.clone(), card.poster_url.clone())
                 .display_size(size(px(width), px(height)))
-                .rounded(theme::RADIUS_XL),
+                .rounded(theme::RADIUS_LG),
         )
         .when(liked, |poster| {
-            poster
-                .child(div().absolute().inset_0().bg(gpui::linear_gradient(
-                    0.0,
-                    gpui::linear_color_stop(theme::hex_alpha(0x000000, 0.7), 0.0),
-                    gpui::linear_color_stop(theme::hex_alpha(0x000000, 0.0), 0.9),
-                )))
-                .child(
-                    div()
-                        .absolute()
-                        .top(px(8.0))
-                        .right(px(8.0))
-                        .size(px(28.0))
-                        .flex()
-                        .items_center()
-                        .justify_center()
-                        .rounded(theme::RADIUS_PILL)
-                        .bg(theme::cta_brand_gradient())
-                        .child(icon(Icon::CheckBold, px(15.0), p.cta_brand_fg)),
-                )
+            poster.child(
+                div()
+                    .absolute()
+                    .top(px(8.0))
+                    .right(px(8.0))
+                    .child(check_over_image(true)),
+            )
         });
     div()
         .id(id.clone())
@@ -146,8 +133,8 @@ fn header(progress: u32, room: f32) -> Div {
                 )
                 .child(
                     div().ml_auto().child(
-                        components::Button::new("reco.cold.later", i18n::tr("reco:coldLater"))
-                            .variant(components::ButtonVariant::Ghost)
+                        Button::new("reco.cold.later", i18n::tr("reco:coldLater"))
+                            .variant(ButtonVariant::Ghost)
                             .on_click(|_, _, cx| route::navigate("/", cx)),
                     ),
                 ),
@@ -156,51 +143,14 @@ fn header(progress: u32, room: f32) -> Div {
 
 /// La pilule de bascule, qui flotte au bas de la fenêtre dès que le compte y est.
 pub(super) fn ready_pill(cx: &mut Context<RecoPage>) -> Div {
-    let p = theme::palette();
-    div()
-        .absolute()
-        .left_0()
-        .right_0()
-        .bottom(px(24.0))
-        .flex()
-        .justify_center()
-        .child(
-            div()
-                .id("reco.cold.ready")
-                .occlude()
-                .flex()
-                .items_center()
-                .gap(px(16.0))
-                .py(px(10.0))
-                .pl(px(20.0))
-                .pr(px(10.0))
-                .rounded(theme::RADIUS_PILL)
-                .border_1()
-                .border_color(p.border_subtle)
-                .bg(p.surface_modal)
-                .shadow(theme::box_shadow(theme::shadows().shadow_edge))
-                .child(
-                    div()
-                        .text_size(px(14.0))
-                        .text_color(p.text_secondary)
-                        .child(i18n::tr("reco:coldReadyHint")),
-                )
-                .child(
-                    div()
-                        .id("reco.cold.cta")
-                        .children(bench::probe("reco.cold.cta"))
-                        .px(px(20.0))
-                        .py(px(8.0))
-                        .rounded(theme::RADIUS_PILL)
-                        .bg(theme::cta_brand_gradient())
-                        .text_size(px(14.0))
-                        .font_weight(WEIGHT_SEMIBOLD)
-                        .text_color(p.cta_brand_fg)
-                        .cursor_pointer()
-                        .on_click(cx.listener(|page, _, _, cx| page.finish_cold(cx)))
-                        .child(i18n::tr("reco:coldCta")),
-                ),
-        )
+    let ready = Button::new("reco.cold.cta", i18n::tr("reco:coldCta"))
+        .variant(ButtonVariant::Solid)
+        .size(ButtonSize::Small)
+        .on_click(cx.listener(|page, _, _, cx| page.finish_cold(cx)));
+    let bar = float_bar::bar("reco.cold.ready")
+        .child(float_bar::count(i18n::tr("reco:coldReadyHint")))
+        .child(ready);
+    float_bar::at_foot(px(24.0), bar)
 }
 
 /// L'écran entier (la pilule est posée par la page, par-dessus son défilement).
@@ -216,7 +166,7 @@ pub(super) fn screen(cold: &RecoPage, view: &RecoPageView, window: &Window, cx: 
                 .gap_x(px(GAP_X))
                 .gap_y(px(32.0))
                 .children((0..12usize).map(|index| {
-                    components::skeleton(("reco-cold", index), px(width), px(width * 1.5), theme::RADIUS_XL)
+                    components::skeleton(("reco-cold", index), px(width), px(width * 1.5), theme::RADIUS_LG)
                 }))
                 .into_any_element(),
             Loadable::Failed(refused) => {
@@ -241,8 +191,8 @@ pub(super) fn screen(cold: &RecoPage, view: &RecoPageView, window: &Window, cx: 
                     .when(more, |grid| {
                         grid.child(
                             div().mt(px(40.0)).flex().justify_center().child(
-                                components::Button::new("reco.cold.more", i18n::tr("reco:coldMore"))
-                                    .variant(components::ButtonVariant::Ghost)
+                                Button::new("reco.cold.more", i18n::tr("reco:coldMore"))
+                                    .variant(ButtonVariant::Ghost)
                                     .on_click(cx.listener(|page, _, _, cx| {
                                         page.cold.visible += PAGE_SIZE;
                                         cx.notify();

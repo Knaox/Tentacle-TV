@@ -8,10 +8,10 @@
 use gpui::{
     App, AppContext, Context, Entity, IntoElement, Render, SharedString, Subscription, Window, div, prelude::*, px,
 };
-use tentacle_gpui_kit::components::{Field, InputEvent, InputState, modal};
+use tentacle_gpui_kit::components::{Field, InputEvent, InputState, dialog, modal};
 use tentacle_gpui_kit::icons::{Icon, icon};
 use tentacle_gpui_kit::t;
-use tentacle_gpui_kit::theme::{self, FONT_DISPLAY, WEIGHT_650, WEIGHT_SEMIBOLD};
+use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
 
 use crate::data::models::Track;
 use crate::data::{playlist_add, playlist_pick};
@@ -33,7 +33,7 @@ pub fn open(tracks: Vec<Track>, cx: &mut App) {
     if tracks.is_empty() {
         return;
     }
-    modal::open(cx, 400.0, move |window, cx| {
+    modal::open(cx, 440.0, move |window, cx| {
         cx.new(|cx| PlaylistChooser::new(tracks, window, cx)).into()
     });
 }
@@ -125,11 +125,11 @@ impl Render for PlaylistChooser {
                 .gap_3()
                 .rounded(oc::RADIUS_NAV)
                 .px_3()
-                .text_sm()
+                .text_size(px(15.0))
                 .text_color(p.text_primary)
                 .cursor_pointer()
                 .hover(move |style| style.bg(oc.hover))
-                .child(icon(Icon::Playlist, px(16.0), p.text_tertiary))
+                .child(icon(Icon::Playlist, px(18.0), p.text_tertiary))
                 .child(div().truncate().child(playlist.name.clone()))
                 .on_click(move |_, _, cx| {
                     modal::close(cx);
@@ -149,16 +149,8 @@ impl Render for PlaylistChooser {
             .flex()
             .flex_col()
             .gap_3()
-            .p(px(20.0))
-            .child(
-                div()
-                    .font_family(FONT_DISPLAY)
-                    .font_weight(WEIGHT_650)
-                    .text_size(px(18.0))
-                    .line_height(px(28.0))
-                    .text_color(p.text_primary)
-                    .child(title),
-            )
+            .p(dialog::PAD)
+            .child(dialog::title(title, 440.0))
             .child(
                 div()
                     .flex()

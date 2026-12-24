@@ -207,7 +207,7 @@ impl Row {
                 route::navigate(format!("/media/{}{}", open.item.id, open.detail_query).as_str(), cx);
             })
             .when(self.selecting, |row| {
-                row.child(super::selection::check_mark(self.selected))
+                row.child(tentacle_gpui_kit::components::check(self.selected))
             })
             .child(poster)
             .child(middle)

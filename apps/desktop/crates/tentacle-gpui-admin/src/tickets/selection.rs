@@ -4,11 +4,12 @@
 //! dialogue (`deleteConfirmTitle`). Un calque de racine : aucun conteneur défilant ne la rogne.
 use gpui::{AnyElement, App, Global, IntoElement, ParentElement, Styled, WeakEntity, Window, div, px};
 use tentacle_client::CommunityIntent;
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, ConfirmSpec, confirm_dialog, modal, toast};
+use tentacle_gpui_kit::components::{
+    Button, ButtonSize, ButtonVariant, ConfirmSpec, confirm_dialog, float_bar, modal, toast,
+};
 use tentacle_gpui_kit::{engine, layers, motion, t, theme};
 
 use super::{TicketsBoard, live};
-use tentacle_gpui_kit::components::Floats as _;
 
 /// Le tableau en sélection (le seul : une page à la fois).
 #[derive(Default)]
@@ -39,13 +40,8 @@ fn render(_: &mut Window, cx: &mut App) -> Option<AnyElement> {
     if !selecting {
         return None;
     }
-    let p = theme::palette();
     let (all_weak, cancel_weak, delete_weak) = (weak.clone(), weak.clone(), weak);
-    let actions = div()
-        .flex()
-        .flex_wrap()
-        .items_center()
-        .gap(px(6.0))
+    let actions = float_bar::gestures()
         .child(
             Button::new("tickets-select-all", t!("common:selectAll"))
                 .variant(ButtonVariant::Ghost)
@@ -80,28 +76,8 @@ fn render(_: &mut Window, cx: &mut App) -> Option<AnyElement> {
             .disabled(count == 0 || deleting)
             .on_click(move |_, _, cx| confirm_delete(delete_weak.clone(), count, cx)),
         );
-    // La barre flotte sur la liste : elle arrête le clic et le survol (H-29).
-    let bar = div()
-        .floats()
-        .flex()
-        .flex_wrap()
-        .items_center()
-        .justify_between()
-        .gap_x(px(20.0))
-        .gap_y(px(8.0))
-        .py(px(8.0))
-        .pl(px(20.0))
-        .pr(px(8.0))
-        .rounded(px(26.0))
-        .bg(p.surface_3)
-        .shadow(theme::shadow_dropdown())
-        .child(
-            div()
-                .text_size(px(14.0))
-                .font_weight(theme::WEIGHT_SEMIBOLD)
-                .text_color(p.text_primary)
-                .child(t!("common:selectedCount", count = count)),
-        )
+    let bar = float_bar::bar("tickets-selection")
+        .child(float_bar::count(t!("common:selectedCount", count = count)))
         .child(actions);
     Some(
         div()

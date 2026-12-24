@@ -187,7 +187,7 @@ impl PluginsPage {
                                 .children(failure.detail.clone().map(|detail| {
                                     div()
                                         .font_family(theme::FONT_MONO)
-                                        .text_size(px(11.0))
+                                        .text_size(px(12.0))
                                         .text_color(p.text_tertiary)
                                         .child(format!("— {detail}"))
                                 }))

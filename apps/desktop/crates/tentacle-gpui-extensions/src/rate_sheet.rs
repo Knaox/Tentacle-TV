@@ -4,8 +4,8 @@
 use std::rc::Rc;
 
 use gpui::{App, AppContext, Context, IntoElement, Render, WeakEntity, Window, div, prelude::*, px};
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, modal, toast};
-use tentacle_gpui_kit::theme::{self, TextScaleExt, WEIGHT_SEMIBOLD};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, dialog, modal, toast};
+use tentacle_gpui_kit::theme::{self, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{bench, engine, t};
 
 use crate::ask;
@@ -134,17 +134,12 @@ impl Render for RateSheet {
         );
         div()
             .w_full()
-            .p(px(24.0))
+            .p(dialog::PAD)
             .flex()
             .flex_col()
             .gap(px(14.0))
             .children(bench::probe("ext.rate"))
-            .child(
-                div()
-                    .text_scale(theme::HEADING_3)
-                    .text_color(p.text_primary)
-                    .child(self.label.clone()),
-            )
+            .child(dialog::title(self.label.clone(), 380.0))
             .child(line)
             .child(foot)
     }

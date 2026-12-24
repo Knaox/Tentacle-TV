@@ -114,7 +114,7 @@ pub(super) fn dial(cx: &mut App) -> AnyElement {
     } else {
         t!("octaveShell:crossfade.off")
     };
-    let small = |text: String| div().text_size(px(11.0)).text_color(p.text_tertiary).child(text);
+    let small = |text: String| div().text_size(px(12.0)).text_color(p.text_tertiary).child(text);
     let shape = shape_of(ms, cx);
     div()
         .w_72()

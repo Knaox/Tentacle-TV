@@ -2,8 +2,8 @@
 //! zone de texte, et la feuille latérale (demandés par `ensemble`, 16/11).
 use gpui::{App, Context, Entity, IntoElement, Render, SharedString, Subscription, Window, div, prelude::*, px};
 use tentacle_gpui_kit::components::{
-    Button, ButtonVariant, InputEvent, InputState, SearchField, Segmented, Select, Switch, TextArea, TextAreaState,
-    modal,
+    Button, ButtonSize, ButtonVariant, CheckRow, InputEvent, InputState, SearchField, Segmented, Select, Switch,
+    TextArea, TextAreaState, check, check_over_image, float_bar, link_field, modal, radio,
 };
 use tentacle_gpui_kit::theme;
 
@@ -151,6 +151,52 @@ impl Render for ControlsSample {
             .child(line(
                 "Zone de texte",
                 div().w(px(420.0)).child(TextArea::new(&self.message)),
+            ))
+            .child(line(
+                "Cases",
+                div()
+                    .w(px(420.0))
+                    .flex()
+                    .flex_col()
+                    .child(
+                        div()
+                            .flex()
+                            .gap(px(14.0))
+                            .children([false, true].map(check))
+                            .children([false, true].map(radio))
+                            .children([false, true].map(check_over_image)),
+                    )
+                    .child(CheckRow::new("gallery-check-a", "Films", true).detail(Some("24 titres")))
+                    .child(
+                        CheckRow::new("gallery-check-b", "Toutes les bibliothèques", false)
+                            .hint("Celles qui viendront comprises."),
+                    )
+                    .child(CheckRow::new("gallery-check-c", "Une seule", true).round())
+                    .child(CheckRow::new("gallery-check-d", "Éteinte", false).disabled(true)),
+            ))
+            .child(line(
+                "Lien à copier",
+                div().w(px(480.0)).child(link_field(
+                    "gallery-link",
+                    "https://tentacle.example/share/7f3a",
+                    false,
+                    |_, _, _| {},
+                )),
+            ))
+            .child(line(
+                "Barre qui flotte",
+                float_bar::bar("gallery-float-bar")
+                    .child(float_bar::count("3 sélectionnés"))
+                    .child(
+                        float_bar::gestures()
+                            .child(Button::new("gallery-bar-a", "Annuler").size(ButtonSize::Small))
+                            .child(float_bar::rule())
+                            .child(
+                                Button::new("gallery-bar-b", "Retirer (3)")
+                                    .variant(ButtonVariant::Danger)
+                                    .size(ButtonSize::Small),
+                            ),
+                    ),
             ))
             .child(line(
                 "Feuille latérale",
