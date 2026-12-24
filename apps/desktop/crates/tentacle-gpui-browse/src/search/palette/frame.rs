@@ -232,8 +232,11 @@ impl Palette {
             .key_context(completion::CONTEXT)
             .on_action(cx.listener(Self::accept_completion))
             .capture_key_down(cx.listener(Self::on_key))
-            .occlude()
-            .on_mouse_down(gpui::MouseButton::Left, |_, _, cx| cx.stop_propagation())
+            .when(!self.emerge.leaving, |sheet| {
+                sheet
+                    .occlude()
+                    .on_mouse_down(gpui::MouseButton::Left, |_, _, cx| cx.stop_propagation())
+            })
             .flex()
             .flex_col()
             .w_full()
@@ -272,13 +275,16 @@ impl Render for Palette {
             Some(skin) => scoped(Scope::Film(skin), || self.sheet(height * TALLEST, cx)).into_any_element(),
             None => self.sheet(height * TALLEST, cx),
         };
+        let leaving = self.emerge.leaving;
         div()
             .id("palette-veil")
             .absolute()
             .inset_0()
-            .occlude()
-            .on_mouse_down(gpui::MouseButton::Left, |_, window, cx| close(window, cx))
-            .child(veil())
+            .when(!leaving, |page| {
+                page.occlude()
+                    .on_mouse_down(gpui::MouseButton::Left, |_, window, cx| close(window, cx))
+            })
+            .child(self.veiled(veil()))
             .child(
                 div()
                     .relative()
@@ -289,7 +295,7 @@ impl Render for Palette {
                     .items_start()
                     .px(px(16.0))
                     .pt(height * TOP)
-                    .child(sheet),
+                    .child(self.emerging(sheet)),
             )
     }
 }
