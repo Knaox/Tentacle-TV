@@ -44,6 +44,11 @@ impl WhatsNewView {
             (_, Some(to)) => Some(t!("whatsNew:subtitleVersion", version = to)),
             _ => None,
         };
+        // Une seule version : son titre à l'affiche.
+        let headline = match self.selection.to {
+            Some(to) if !self.selection.spans_releases => super::releases::poster(to).0,
+            _ => t!("mueSettings:news.title"),
+        };
         div()
             .px(px(24.0))
             .pt(px(20.0))
@@ -59,8 +64,8 @@ impl WhatsNewView {
                     .min_w_0()
                     .flex_1()
                     .child(
-                        title(t!("mueSettings:news.title"), TitleSize::D2)
-                            .max_width(px(700.0))
+                        title(headline, TitleSize::D2)
+                            .max_width(px(820.0))
                             .color(p.text_primary),
                     )
                     .children(subtitle.map(|line| {

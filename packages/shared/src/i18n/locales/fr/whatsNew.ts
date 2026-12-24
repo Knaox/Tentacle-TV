@@ -56,6 +56,19 @@ export default {
   sceneMyListToast: "Vu — retiré de Ma liste",
   sceneServerAddress: "https://media.exemple.fr/tentacle",
 
+  // 1.60.0 : le bureau seul (`apps/desktop`, scènes `v160_*`).
+  v1_60_0_filmColors_title: "L'app prend les couleurs de votre film",
+  v1_60_0_filmColors_body: "Choisissez un titre : tout l'écran s'éclaire de sa lumière.",
+  v1_60_0_openingCard_title: "Une affiche s'ouvre sous la souris",
+  v1_60_0_openingCard_body: "Sur l'accueil, la carte se déroule, ses voisines s'écartent, et la bande-annonce joue dedans quand il y en a une.",
+  v1_60_0_cinemaHall_title: "Regardez ensemble, dans votre salle",
+  v1_60_0_cinemaHall_body: "Chacun a son fauteuil, vous discutez à côté, et le film part pour tout le monde en même temps.",
+  v1_60_0_quietPlayer_title: "Un lecteur qui s'efface",
+  v1_60_0_quietPlayer_body: "La barre n'est plus qu'un trait fin, et vous choisissez vos épisodes sur de grandes images.",
+  v1_60_0_eveningTime_title: "Combien de temps avez-vous ?",
+  v1_60_0_eveningTime_body: "Réglez la durée de votre soirée : seuls les titres qui tiennent dedans restent allumés.",
+  v1_60_0_colorShelf_title: "Rangez vos films par couleur",
+  v1_60_0_colorShelf_body: "Vos affiches se suivent du rouge au rose, et votre bibliothèque devient un arc-en-ciel.",
   // 1.50.0 — le bureau natif (scènes : `apps/desktop/crates/tentacle-gpui-accounts/src/whats_new/scene/`).
   v1_50_0_nativeApp_title: "Une application entièrement nouvelle",
   v1_50_0_nativeApp_body: "Tentacle est réécrite en application native, sur un moteur refait en Rust : elle s'ouvre plus vite, chaque écran répond sans attendre et elle demande bien moins de mémoire. Le lecteur vidéo vit désormais dans la même fenêtre que l'interface.",

@@ -6,14 +6,17 @@
 //! où elle était à là où elle va. Seules l'opacité et la place bougent.
 //!
 //! Mouvement réduit : l'image finale, fixe — aucune horloge ne tourne.
+//!
+//! Une scène dessine dans la peau de SES films (`Stage::skin`, `palette_of`), en clair comme en sombre.
 use std::time::{Duration, Instant};
 
 use gpui::{Div, Pixels, Styled, div, px};
-use tentacle_client::{WhatsNewSceneMedia, WhatsNewScenePoster};
-use tentacle_gpui_kit::theme::{self, Palette};
+use tentacle_gpui_kit::theme::{self, Palette, Skin};
 
 pub const STAGE_W: f32 = 640.0;
 pub const STAGE_H: f32 = 360.0;
+/// Les coins d'une scène, en points de l'écran.
+pub const CORNER: f32 = 14.0;
 
 /// Les courbes des scènes (`sceneTween`, `sceneSpring`, `cursorTravel`).
 #[derive(Clone, Copy)]
@@ -26,8 +29,12 @@ pub enum Motion {
     Cursor,
     /// Un changement d'état (une coche, un interrupteur) : 220 ms.
     Fast,
-    /// Un long glissement (une page qui défile, un texte qui se tape) : 1 400 ms.
+    /// Un vol d'un bout à l'autre de la scène : 760 ms, sans rebond.
+    Travel,
+    /// Un long glissement (une page qui défile, un curseur qu'on tire) : 1 400 ms.
     Glide,
+    /// Une vidéo qui joue, une caméra qui avance : tout le pas, sans à-coup (`Spec::plays`).
+    Film,
 }
 
 impl Motion {
@@ -37,7 +44,9 @@ impl Motion {
             Self::Spring => 520.0,
             Self::Cursor => 550.0,
             Self::Fast => 220.0,
+            Self::Travel => 760.0,
             Self::Glide => 1400.0,
+            Self::Film => FILM_MS,
         }
     }
 
@@ -47,7 +56,9 @@ impl Motion {
             Self::Tween | Self::Fast => theme::ease_out_css()(t),
             Self::Spring => theme::ease_spring()(t),
             Self::Cursor => theme::cubic_bezier(0.45, 0.05, 0.25, 1.0)(t),
+            Self::Travel => theme::cubic_bezier(0.7, 0.0, 0.2, 1.0)(t),
             Self::Glide => theme::ease_in_out_css()(t),
+            Self::Film => t,
         }
     }
 }
@@ -55,6 +66,8 @@ impl Motion {
 /// La plus longue des transitions : tant qu'on y est, une image par trame ; ensuite, un réveil au
 /// pas suivant, et rien entre deux (rien ne tourne au repos).
 pub const TRANSITION_MS: f32 = 1420.0;
+/// La durée d'un plan : un pas où une vidéo joue s'y cale.
+pub const FILM_MS: f32 = 2600.0;
 /// Le fondu du canevas quand la boucle repart.
 const CYCLE_FADE_MS: f32 = 450.0;
 
@@ -110,19 +123,32 @@ impl SceneClock {
 }
 
 /// Ce que reçoit une scène pour se dessiner.
-pub struct Stage<'a> {
+pub struct Stage {
     pub scale: f32,
     pub tick: Tick,
     pub steps: &'static [u32],
     pub reduced: bool,
-    pub media: &'a WhatsNewSceneMedia,
     pub palette: Palette,
 }
 
-impl Stage<'_> {
+/// La palette d'un film, telle que la page la porte : claire ou sombre, comme l'app.
+pub fn palette_of(skin: Skin) -> Palette {
+    if theme::reads_light() {
+        skin.stage().light()
+    } else {
+        skin.stage().dark()
+    }
+}
+
+impl Stage {
     /// Une longueur du canevas, à l'échelle.
     pub fn s(&self, value: f32) -> Pixels {
         px(value * self.scale)
+    }
+
+    /// Les coins du cadre, en points du canevas : GPUI ne rogne qu'à angle droit, ce qui touche un bord les porte.
+    pub fn corner(&self) -> f32 {
+        CORNER / self.scale
     }
 
     pub fn step(&self) -> usize {
@@ -156,26 +182,20 @@ impl Stage<'_> {
         self.value(Motion::Tween, |k| if visible(k) { 1.0 } else { 0.0 })
     }
 
-    /// L'entrée EN CASCADE du `index`-ième d'un lot qui paraît au pas `from` (`staggerChildren`) :
-    /// rien avant, décalée de `index × gap` ms pendant le pas, entière après.
-    pub fn stagger(&self, from: usize, index: usize, gap: f32) -> f32 {
+    /// L'arrivée d'une chose qui part au pas `from`, `delay` ms après lui : 0 avant, 1 une fois là.
+    pub fn arrive(&self, from: usize, delay: f32, motion: Motion) -> f32 {
         match self.tick.step {
             step if step < from => 0.0,
             step if step > from || self.reduced => 1.0,
-            _ => Motion::Tween.ease((self.tick.since - index as f32 * gap) / Motion::Tween.duration_ms()),
+            _ => motion.ease((self.tick.since - delay) / motion.duration_ms()),
         }
     }
 
-    /// La même scène, dessinée dans une autre palette (le thème clair ET le sombre côte à côte).
-    pub fn with_palette(&self, palette: Palette) -> Stage<'_> {
-        Stage {
-            scale: self.scale,
-            tick: self.tick,
-            steps: self.steps,
-            reduced: self.reduced,
-            media: self.media,
-            palette,
-        }
+    /// La peau à cet instant, d'un film à l'autre : `at(pas)` dit celle de chaque pas.
+    pub fn skin(&self, at: impl Fn(usize) -> Skin) -> Skin {
+        let step = self.tick.step;
+        let before = at(step.saturating_sub(1));
+        before.mix(at(step), self.arrive(step, 0.0, Motion::Tween))
     }
 
     /// L'opacité du canevas entier : il reparaît en fondu quand la boucle repart.
@@ -195,19 +215,6 @@ impl Stage<'_> {
             .w(self.s(w))
             .h(self.s(h))
     }
-
-    /// L'affiche d'index `index`, en boucle sur ce qu'on a ; `None` sans donnée.
-    pub fn poster(&self, index: usize) -> Option<&WhatsNewScenePoster> {
-        let posters = &self.media.posters;
-        (!posters.is_empty()).then(|| &posters[index % posters.len()])
-    }
-
-    /// Le décor d'une affiche, sinon celui de la une.
-    pub fn backdrop(&self, index: usize) -> Option<String> {
-        self.poster(index)
-            .and_then(|poster| poster.backdrop_url.clone())
-            .or_else(|| self.media.backdrop_url.clone())
-    }
 }
 
 #[cfg(test)]
@@ -216,7 +223,7 @@ mod tests {
 
     const STEPS: &[u32] = &[1000, 500, 2000];
 
-    fn stage_at(media: &WhatsNewSceneMedia, step: usize, since: f32, reduced: bool) -> Stage<'_> {
+    fn stage_at(step: usize, since: f32, reduced: bool) -> Stage {
         Stage {
             scale: 1.0,
             tick: Tick {
@@ -227,7 +234,6 @@ mod tests {
             },
             steps: STEPS,
             reduced,
-            media,
             palette: theme::palette(),
         }
     }
@@ -248,29 +254,21 @@ mod tests {
 
     #[test]
     fn a_value_animates_from_where_it_was_to_its_step() {
-        let media = WhatsNewSceneMedia::default();
         let at = |k: usize| if k >= 1 { 100.0 } else { 0.0 };
-        assert_eq!(stage_at(&media, 0, 500.0, false).value(Motion::Tween, at), 0.0);
-        let half = stage_at(&media, 1, 100.0, false).value(Motion::Tween, at);
+        assert_eq!(stage_at(0, 500.0, false).value(Motion::Tween, at), 0.0);
+        let half = stage_at(1, 100.0, false).value(Motion::Tween, at);
         assert!(half > 0.0 && half < 100.0, "en route : {half}");
-        assert_eq!(stage_at(&media, 1, 450.0, false).value(Motion::Tween, at), 100.0);
-        assert_eq!(
-            stage_at(&media, 2, 0.0, false).value(Motion::Tween, at),
-            100.0,
-            "déjà arrivée"
-        );
-        assert_eq!(stage_at(&media, 2, 0.0, true).value(Motion::Tween, at), 100.0);
+        assert_eq!(stage_at(1, 450.0, false).value(Motion::Tween, at), 100.0);
+        assert_eq!(stage_at(2, 0.0, false).value(Motion::Tween, at), 100.0, "déjà arrivée");
+        assert_eq!(stage_at(2, 0.0, true).value(Motion::Tween, at), 100.0);
     }
 
     #[test]
     fn a_batch_enters_in_cascade() {
-        let media = WhatsNewSceneMedia::default();
-        let stage = stage_at(&media, 1, 100.0, false);
-        assert!(
-            stage.stagger(1, 0, 50.0) > stage.stagger(1, 1, 50.0),
-            "le premier d'abord"
-        );
-        assert_eq!(stage.stagger(2, 0, 50.0), 0.0, "pas encore");
-        assert_eq!(stage.stagger(0, 3, 50.0), 1.0, "entré");
+        let stage = stage_at(1, 100.0, false);
+        let here = |from, delay| stage.arrive(from, delay, Motion::Tween);
+        assert!(here(1, 0.0) > here(1, 50.0), "le premier d'abord");
+        assert_eq!((here(1, 100.0), here(2, 0.0)), (0.0, 0.0), "pas encore");
+        assert_eq!(here(0, 300.0), 1.0, "entré");
     }
 }

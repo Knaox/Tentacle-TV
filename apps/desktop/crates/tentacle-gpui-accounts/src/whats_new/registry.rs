@@ -7,7 +7,20 @@ use super::releases::{Release, of};
 /// Les plus récentes d'abord.
 pub const RELEASES: &[Release] = &[
     Release {
+        version: "1.60.0",
+        poster: Some("v1_60_0"),
+        features: &[
+            of("v1_60_0", "filmColors", New, "FilmColorsScene").route("/"),
+            of("v1_60_0", "openingCard", New, "OpeningCardScene").route("/"),
+            of("v1_60_0", "cinemaHall", Improved, "CinemaHallScene").route("/watch-together"),
+            of("v1_60_0", "quietPlayer", Improved, "QuietPlayerScene"),
+            of("v1_60_0", "eveningTime", New, "EveningTimeScene").route("/recommendations"),
+            of("v1_60_0", "colorShelf", New, "ColorShelfScene").route("/library"),
+        ],
+    },
+    Release {
         version: "1.50.0",
+        poster: None,
         features: &[
             of("v1_50_0", "nativeApp", New, "NativeAppScene"),
             of("v1_50_0", "redesign", Improved, "RedesignScene").route("/settings/appearance"),
@@ -23,6 +36,7 @@ pub const RELEASES: &[Release] = &[
     },
     Release {
         version: "1.40.0",
+        poster: None,
         features: &[
             of("v1_40_0", "octave", New, "OctaveScene")
                 .route("/octave")
@@ -35,6 +49,7 @@ pub const RELEASES: &[Release] = &[
     },
     Release {
         version: "1.30.0",
+        poster: None,
         features: &[
             of("v1_29_0", "trailerPreview", New, "TrailerPreviewScene")
                 .route("/")
@@ -64,10 +79,12 @@ pub const RELEASES: &[Release] = &[
     },
     Release {
         version: "1.28.2",
+        poster: None,
         features: &[of("v1_28_2", "forYou", Improved, "ForYouScene").route("/recommendations")],
     },
     Release {
         version: "1.28.0",
+        poster: None,
         features: &[
             of("v1_28_0", "pip", New, "PipScene"),
             of("v1_28_0", "pipLaunch", New, "PipLaunchScene"),
@@ -76,6 +93,7 @@ pub const RELEASES: &[Release] = &[
     },
     Release {
         version: "1.26.0",
+        poster: None,
         features: &[
             of("v1_26_0", "family", New, "FamilyScene").route("/settings/family"),
             of("v1_26_0", "familyInvite", New, "InviteScene"),
@@ -85,10 +103,12 @@ pub const RELEASES: &[Release] = &[
     },
     Release {
         version: "1.25.4",
+        poster: None,
         features: &[of("v1_25_4", "latest", Improved, "LatestGroupedScene").route("/")],
     },
     Release {
         version: "1.25.0",
+        poster: None,
         features: &[
             of("v1_25_0", "stats", New, "StatsScene").route("/stats"),
             of("v1_25_0", "affinity", New, "AffinityScene"),
@@ -101,6 +121,7 @@ pub const RELEASES: &[Release] = &[
     },
     Release {
         version: "1.24.0",
+        poster: None,
         features: &[
             of("v1_24_0", "detailStage", Improved, "DetailStageScene"),
             of("v1_24_0", "person", New, "PersonScene"),
@@ -112,6 +133,7 @@ pub const RELEASES: &[Release] = &[
     },
     Release {
         version: "1.23.0",
+        poster: None,
         features: &[
             of("v1_23_0", "adminOverview", New, "AdminOverviewScene").admin_only(),
             of("v1_23_0", "adminUsers", Improved, "AdminUsersScene").admin_only(),
@@ -123,6 +145,7 @@ pub const RELEASES: &[Release] = &[
     },
     Release {
         version: "1.22.0",
+        poster: None,
         features: &[
             of("v1_22_0", "search", New, "SearchScene").route("/search"),
             of("v1_22_0", "navBar", Improved, "NavBarScene"),
@@ -135,6 +158,7 @@ pub const RELEASES: &[Release] = &[
     },
     Release {
         version: "1.21.2",
+        poster: None,
         features: &[
             of("v1_21_2", "ratings", Improved, "SeriesRatingScene"),
             of("v1_21_2", "collectionFilters", New, "CollectionFiltersScene").route("/watchlist"),
@@ -142,6 +166,7 @@ pub const RELEASES: &[Release] = &[
     },
     Release {
         version: "1.21.1",
+        poster: None,
         features: &[
             of("v1_21_1", "scope", New, "SeriesScopeScene"),
             of("v1_21_1", "onDevice", New, "OnDeviceScene").route("/on-device"),
@@ -151,6 +176,7 @@ pub const RELEASES: &[Release] = &[
     },
     Release {
         version: "1.21.0",
+        poster: None,
         features: &[
             of("v1_21_0", "reco", New, "RecoScene").route("/recommendations"),
             of("v1_21_0", "rate", New, "RateScene"),

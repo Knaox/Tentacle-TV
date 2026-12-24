@@ -1,181 +1,223 @@
-//! LES SCÈNES de l'écran des nouveautés (J-4) — `whatsNew/scenes/` de l'ancien web, rendu par
-//! GPUI : chaque nouveauté nomme sa scène (`scene` du registre du moteur), l'écran la dessine. Une
-//! scène rejoue un faux morceau de l'app, de VRAIES affiches de la bibliothèque (`whatsNewMedia`)
-//! et un pointeur qui clique, en boucle, dans un cadre 16:9.
+//! LES SCÈNES de l'écran des nouveautés : chaque nouveauté nomme la sienne (`scene` du registre du moteur),
+//! l'écran la dessine. Une scène rejoue un morceau de l'app, avec des films imaginaires (`art`) et un pointeur
+//! qui clique, dans un cadre 16:9, dans les couleurs de ces films, en clair comme en sombre.
 //!
-//! Les scènes de la 1.50 sont ici ; une scène d'avant (registre d'Electron, 1.21 → 1.40) que le
-//! bureau GPUI ne dessine pas encore prend le TABLEAU commun (`generic`) : trois vraies affiches
-//! qui se lèvent — jamais le cadre vide d'avant.
-mod chrome;
+//! La 1.60 est ici, une scène par fichier ; une nouveauté d'une version passée prend le TABLEAU commun
+//! (`generic`) : ses vignettes d'alors montraient l'ancienne app.
+mod art;
 mod faux;
 mod generic;
 mod stage;
-mod v150_account;
-mod v150_app;
-mod v150_glass_direct;
-mod v150_offline_list;
+mod v160_card;
+mod v160_colors;
+mod v160_hall;
+mod v160_player;
+mod v160_rainbow;
+mod v160_time;
 
-use std::rc::Rc;
+use std::collections::HashMap;
 use std::time::Duration;
 
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, Task, Window, div, px};
-use tentacle_client::{LibraryAnswer, LibraryIntent, WhatsNewAnswer, WhatsNewIntent, WhatsNewSceneMedia};
-use tentacle_gpui_kit::{engine, theme};
+use tentacle_gpui_kit::theme;
 
-use stage::{STAGE_H, STAGE_W, SceneClock, Stage, TRANSITION_MS};
+use stage::{CORNER, FILM_MS, STAGE_H, STAGE_W, SceneClock, Stage, TRANSITION_MS, Tick};
 
 /// Le dessin d'une scène à un instant.
 type Draw = fn(&Stage) -> Vec<AnyElement>;
 
-/// Une scène : ses pas (durées en millisecondes) et son dessin.
+/// Une scène : ses pas (durées en millisecondes), son dessin, et le pas où une vidéo joue.
 struct Spec {
     steps: &'static [u32],
-    draw: Draw,
+    /// `None` : le tableau commun.
+    draw: Option<Draw>,
+    plays: Option<usize>,
 }
 
 fn spec(scene: &str) -> Spec {
-    let (steps, draw): (&'static [u32], Draw) = match scene {
-        "NativeAppScene" => (v150_app::NATIVE_STEPS, v150_app::native_app),
-        "RedesignScene" => (v150_app::REDESIGN_STEPS, v150_app::redesign),
-        "NativeGlassScene" => (v150_glass_direct::GLASS_STEPS, v150_glass_direct::native_glass),
-        "DirectJellyfinScene" => (v150_glass_direct::DIRECT_STEPS, v150_glass_direct::direct_jellyfin),
-        "OfflineScene" => (v150_offline_list::OFFLINE_STEPS, v150_offline_list::offline),
-        "MyListScene" => (v150_offline_list::LIST_STEPS, v150_offline_list::my_list),
-        "QuietUpdatesScene" => (v150_account::QUIET_STEPS, v150_account::quiet_updates),
-        "SignOutScene" => (v150_account::SIGN_OUT_STEPS, v150_account::sign_out),
-        _ => (generic::STEPS, generic::tableau),
+    let (steps, draw, plays): (&'static [u32], Draw, Option<usize>) = match scene {
+        "FilmColorsScene" => (v160_colors::STEPS, v160_colors::film_colors, None),
+        "OpeningCardScene" => (v160_card::STEPS, v160_card::opening_card, Some(v160_card::PLAYS)),
+        "CinemaHallScene" => (v160_hall::STEPS, v160_hall::cinema_hall, Some(v160_hall::PLAYS)),
+        "QuietPlayerScene" => (v160_player::STEPS, v160_player::quiet_player, Some(v160_player::PLAYS)),
+        "EveningTimeScene" => (v160_time::STEPS, v160_time::evening_time, None),
+        "ColorShelfScene" => (v160_rainbow::STEPS, v160_rainbow::color_shelf, None),
+        _ => {
+            return Spec {
+                steps: generic::STEPS,
+                draw: None,
+                plays: None,
+            };
+        }
     };
-    Spec { steps, draw }
+    Spec {
+        steps,
+        draw: Some(draw),
+        plays,
+    }
 }
 
-/// Ce que l'écran garde pour ses scènes : l'horloge de la scène courante, les images et le réveil du pas
-/// suivant.
-pub struct SceneHost {
+impl Spec {
+    /// Combien de temps le pas `step` bouge : au-delà, rien ne se redessine jusqu'au suivant.
+    fn moves(&self, step: usize) -> f32 {
+        if self.plays == Some(step) {
+            FILM_MS + 20.0
+        } else {
+            TRANSITION_MS
+        }
+    }
+}
+
+/// Une scène qui joue : son horloge, et le réveil de son pas suivant.
+struct Playing {
     clock: SceneClock,
-    media: Rc<WhatsNewSceneMedia>,
     wake: Option<((u32, usize), Task<()>)>,
-    _media: Option<Task<()>>,
+}
+
+/// Ce que l'écran garde pour ses scènes : l'horloge de chacune de celles qui jouent.
+#[derive(Default)]
+pub struct SceneHost {
+    playing: HashMap<&'static str, Playing>,
 }
 
 impl SceneHost {
-    /// Les images se demandent une fois, à l'ouverture de l'écran ; elles arrivent sous les yeux.
-    pub fn new<V: 'static>(window: &mut Window, cx: &mut Context<V>, host: fn(&mut V) -> &mut SceneHost) -> Self {
-        let client = engine::client(cx);
-        let load = cx.spawn_in(window, async move |view, cx| {
-            let media = match client.ask(LibraryIntent::WhatsNew(WhatsNewIntent::Media {})).await {
-                Ok(LibraryAnswer::WhatsNew(WhatsNewAnswer::Media(media))) => *media,
-                _ => return,
-            };
-            let _ = view.update(cx, |view, cx| {
-                host(view).media = Rc::new(media);
-                cx.notify();
-            });
-        });
-        Self {
-            clock: SceneClock::new(),
-            media: Rc::new(WhatsNewSceneMedia::default()),
-            wake: None,
-            _media: Some(load),
-        }
+    pub fn new<V: 'static>(cx: &mut Context<V>) -> Self {
+        art::hold();
+        // Quitté, l'écran rend ses images.
+        cx.on_release(|_, cx| art::release(cx)).detach();
+        Self::default()
     }
 
-    /// Une autre nouveauté : sa scène repart du début.
-    pub fn restart(&mut self) {
-        self.clock = SceneClock::new();
-        self.wake = None;
+    /// Ces scènes repartent du début à leur prochain dessin.
+    pub fn restart(&mut self, scene: &str) {
+        self.playing.remove(scene);
     }
 
-    /// La scène `scene` au REPOS, son image finale : rien ne tourne.
-    pub fn still(&self, scene: &str, width: f32) -> AnyElement {
+    /// La scène `scene` au REPOS : rien ne tourne. `before` : pas encore jouée, sur sa première image ; sinon sur
+    /// la dernière.
+    pub fn still(&self, scene: &str, width: f32, before: bool) -> AnyElement {
         let spec = spec(scene);
-        let tick = self.clock.tick(spec.steps, true);
-        self.frame(&spec, tick, true, width)
+        let first = Tick {
+            step: 0,
+            since: f32::MAX,
+            cycle: 0,
+            next_in: None,
+        };
+        let waits = before && !reduced_motion();
+        let tick = if waits {
+            first
+        } else {
+            SceneClock::new().tick(spec.steps, true)
+        };
+        frame(scene, &spec, tick, !waits, width)
     }
 
-    /// La scène `scene` à cet instant, à la largeur `width`. Une image par trame pendant une transition,
-    /// puis un réveil au pas suivant ; rien entre deux, rien sous mouvement réduit.
+    /// La scène `scene` à cet instant, à la largeur `width` ; `again` : en boucle, sinon une fois, puis au repos.
+    /// Une image par trame pendant ce qui bouge, puis un réveil au pas suivant ; rien entre deux, rien sous
+    /// mouvement réduit.
     pub fn playing<V: 'static>(
         &mut self,
-        scene: &str,
+        scene: &'static str,
         width: f32,
+        again: bool,
         window: &mut Window,
         cx: &mut Context<V>,
     ) -> AnyElement {
         let spec = spec(scene);
-        let reduced = tentacle_gpui_kit::device::reduced_motion() || cx.reduce_motion();
-        let tick = self.clock.tick(spec.steps, reduced);
+        let live = self.playing.entry(scene).or_insert_with(|| Playing {
+            clock: SceneClock::new(),
+            wake: None,
+        });
+        let reduced = reduced_motion() || cx.reduce_motion();
+        let mut tick = live.clock.tick(spec.steps, reduced);
+        if !again && tick.cycle > 0 {
+            tick = live.clock.tick(spec.steps, true);
+        }
         if let Some(next) = tick.next_in {
-            if tick.since < TRANSITION_MS {
+            let key = (tick.cycle, tick.step);
+            if tick.since < spec.moves(tick.step) {
                 window.request_animation_frame();
-            } else if self
-                .wake
-                .as_ref()
-                .is_none_or(|(key, _)| *key != (tick.cycle, tick.step))
-            {
+            } else if live.wake.as_ref().is_none_or(|(known, _)| *known != key) {
                 let task = cx.spawn_in(window, async move |view, cx| {
                     cx.background_executor().timer(next + Duration::from_millis(2)).await;
                     let _ = view.update(cx, |_, cx| cx.notify());
                 });
-                self.wake = Some(((tick.cycle, tick.step), task));
+                live.wake = Some((key, task));
             }
         }
-        self.frame(&spec, tick, reduced, width)
+        let still = tick.next_in.is_none();
+        frame(scene, &spec, tick, still, width)
     }
+}
 
-    /// Le cadre 16:9 et ce que la scène y dessine.
-    fn frame(&self, spec: &Spec, tick: stage::Tick, reduced: bool, width: f32) -> AnyElement {
-        let stage = Stage {
-            scale: width / STAGE_W,
-            tick,
-            steps: spec.steps,
-            reduced,
-            media: &self.media,
-            palette: theme::palette(),
-        };
-        let height = px(width * STAGE_H / STAGE_W);
-        div()
-            .relative()
-            .w(px(width))
-            .h(height)
-            .overflow_hidden()
-            .rounded(px(14.0))
-            .bg(stage.palette.surface_2)
-            .child(
-                div()
-                    .absolute()
-                    .top_0()
-                    .left_0()
-                    .w(px(width))
-                    .h(height)
-                    .opacity(stage.canvas_opacity())
-                    .children((spec.draw)(&stage)),
-            )
-            .into_any_element()
-    }
+fn reduced_motion() -> bool {
+    tentacle_gpui_kit::device::reduced_motion()
+}
+
+/// Le cadre 16:9 et ce que la scène y dessine.
+fn frame(scene: &str, spec: &Spec, tick: Tick, reduced: bool, width: f32) -> AnyElement {
+    let stage = Stage {
+        scale: width / STAGE_W,
+        tick,
+        steps: spec.steps,
+        reduced,
+        palette: theme::palette(),
+    };
+    let height = px((width * STAGE_H / STAGE_W).round());
+    let drawn = match spec.draw {
+        Some(draw) => draw(&stage),
+        None => generic::tableau(&stage, scene),
+    };
+    div()
+        .relative()
+        .w(px(width))
+        .h(height)
+        .overflow_hidden()
+        .rounded(px(CORNER))
+        .bg(stage.palette.surface_2)
+        .child(
+            div()
+                .absolute()
+                .top_0()
+                .left_0()
+                .w(px(width))
+                .h(height)
+                .opacity(stage.canvas_opacity())
+                .children(drawn),
+        )
+        .into_any_element()
 }
 
 #[cfg(test)]
 mod tests {
-    /// Les scènes que le registre du moteur nomme pour la 1.50 (`registry.rs`).
-    const V1_50: [&str; 8] = [
-        "NativeAppScene",
-        "RedesignScene",
-        "NativeGlassScene",
-        "DirectJellyfinScene",
-        "OfflineScene",
-        "MyListScene",
-        "QuietUpdatesScene",
-        "SignOutScene",
-    ];
+    use super::super::releases::{Audience, RELEASES, shown};
+    use super::*;
 
     #[test]
-    fn every_1_50_scene_is_drawn_and_an_old_one_gets_the_tableau() {
-        for scene in V1_50 {
-            assert!(
-                !std::ptr::eq(super::spec(scene).steps, super::generic::STEPS),
-                "{scene}"
-            );
+    fn the_latest_release_has_its_own_scenes_and_the_past_ones_share_the_tableau() {
+        let audience = Audience {
+            is_admin: true,
+            capable: &|_| true,
+            traits: &["liquidGlass", "liquidGlassPlayer", "jellyfinDirect"],
+        };
+        for (rank, release) in RELEASES.iter().enumerate() {
+            for feature in shown(release, &audience) {
+                assert_eq!(spec(feature.scene).draw.is_some(), rank == 0, "{}", feature.scene);
+            }
         }
-        assert!(std::ptr::eq(super::spec("OctaveScene").steps, super::generic::STEPS));
+    }
+
+    #[test]
+    fn a_step_where_a_film_plays_lasts_as_long_as_it() {
+        for feature in RELEASES[0].features {
+            let spec = spec(feature.scene());
+            assert!(
+                spec.steps.iter().sum::<u32>() < 11_000,
+                "une scène se regarde d'un trait"
+            );
+            if let Some(step) = spec.plays {
+                assert!(spec.steps[step] as f32 >= FILM_MS);
+            }
+        }
     }
 }

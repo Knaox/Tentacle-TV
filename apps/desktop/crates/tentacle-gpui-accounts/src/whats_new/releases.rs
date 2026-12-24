@@ -4,6 +4,7 @@
 
 pub use super::registry::RELEASES;
 use tentacle_client::{WhatsNewFeature, WhatsNewKind};
+use tentacle_gpui_kit::t;
 
 /// Une nouveauté, et ce sans quoi elle n'existe pas ici.
 #[derive(Clone, Copy)]
@@ -20,7 +21,21 @@ pub struct Item {
 
 pub struct Release {
     pub version: &'static str,
+    /// Son titre à l'affiche et sa phrase : la clé, sans `_title` ni `_lead`. Sans elle, « Du neuf ».
+    pub poster: Option<&'static str>,
     pub features: &'static [Item],
+}
+
+/// Le titre à l'affiche et la phrase de cette version.
+pub fn poster(version: &str) -> (String, String) {
+    let release = RELEASES.iter().find(|release| release.version == version);
+    match release.and_then(|release| release.poster) {
+        Some(key) => (
+            t!(&format!("mueSettings:news.{key}.title")),
+            t!(&format!("mueSettings:news.{key}.lead")),
+        ),
+        None => (t!("mueSettings:news.title"), t!("mueSettings:news.lead")),
+    }
 }
 
 pub(super) const fn of(prefix: &'static str, id: &'static str, kind: WhatsNewKind, scene: &'static str) -> Item {
@@ -37,6 +52,11 @@ pub(super) const fn of(prefix: &'static str, id: &'static str, kind: WhatsNewKin
 }
 
 impl Item {
+    #[cfg(test)]
+    pub(super) const fn scene(&self) -> &'static str {
+        self.scene
+    }
+
     pub(super) const fn route(mut self, route: &'static str) -> Self {
         self.route = Some(route);
         self
@@ -125,6 +145,16 @@ mod tests {
         }
     }
 
+    /// L'écran dit la 1.60 dès maintenant, avant même que l'app n'en porte le numéro : la page ne regarde pas la
+    /// version de l'app. La feuille du lancement, elle, attend ce numéro (`whatsNewDecide`).
+    #[test]
+    fn the_page_opens_on_the_newest_release_and_its_poster() {
+        assert_eq!(RELEASES[0].version, "1.60.0");
+        assert!(RELEASES[0].features.len() <= 6);
+        assert_ne!(poster("1.60.0").0, poster("1.50.0").0);
+        assert!(!poster("1.60.0").0.contains("mueSettings:"));
+    }
+
     #[test]
     fn what_is_not_here_is_not_told() {
         assert!(all(false).len() < all(true).len());
@@ -133,10 +163,11 @@ mod tests {
             capable: &|_| false,
             traits: &[],
         };
-        let ids: Vec<_> = shown(&RELEASES[0], &bare)
-            .into_iter()
-            .map(|feature| feature.id)
-            .collect();
+        let release = RELEASES
+            .iter()
+            .find(|release| release.version == "1.50.0")
+            .expect("la 1.50");
+        let ids: Vec<_> = shown(release, &bare).into_iter().map(|feature| feature.id).collect();
         assert!(!ids.contains(&"nativeGlass") && !ids.contains(&"directJellyfin"));
         assert!(ids.contains(&"offline"));
     }

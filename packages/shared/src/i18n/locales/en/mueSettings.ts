@@ -153,6 +153,24 @@ export default {
     title: "What's new",
     lead: "What changed in Tentacle, version after version.",
     version: "Version {{version}}",
-    play: "See the scene",
+    try: "Try it",
+    before: "Earlier versions",
+    v1_60_0: {
+      title: "Tentacle, in a whole new skin",
+      lead: "Everything has been redrawn, and your films set the colors.",
+    },
+    // Les films imaginaires des scènes : aucun nom de vrai film.
+    scene: {
+      fireflies: "The Fireflies",
+      volcano: "The Last Volcano",
+      dunes: "The Red Dunes",
+      wave: "Under the Wave",
+      planet: "The Pink Planet",
+      episode1: "Setting Out",
+      episode2: "The Stopover",
+      episode3: "Heading South",
+      episode4: "The Harvest",
+      episode5: "The Awakening",
+    },
   },
 } as const;
