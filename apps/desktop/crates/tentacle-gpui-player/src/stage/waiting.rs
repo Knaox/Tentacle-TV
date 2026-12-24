@@ -115,6 +115,7 @@ impl PlayerStage {
                     title: title.or_else(|| known.title.clone()),
                     subtitle: self.film.heading.subtitle.clone().or_else(|| known.subtitle.clone()),
                     ribbon: self.film.ribbon.clone(),
+                    night: self.night(window),
                 },
                 window,
             ))

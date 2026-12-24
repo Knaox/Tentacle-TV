@@ -13,7 +13,7 @@ use tentacle_gpui_kit::device;
 use tentacle_gpui_kit::ribbon::RibbonSource;
 use tentacle_gpui_kit::theme::{self, hex_alpha};
 
-use super::poster::{Backdrop, big_title, line, poster, words};
+use super::poster::{Backdrop, big_title, dusk, line, words};
 use super::timeline::waiting;
 use super::tokens::{EDGE, INLINE, ROUND, ROW_GAP, panel_bottom};
 
@@ -27,6 +27,8 @@ pub struct Loading {
     pub title: Option<SharedString>,
     pub subtitle: Option<SharedString>,
     pub ribbon: Option<RibbonSource>,
+    /// De 0 (l'image en pleine lumière) à 1 (elle a baissé, le titre se lit) : voir `stage/passage.rs`.
+    pub night: f32,
 }
 
 /// La couche d'attente, OPAQUE : rien de la vidéo ne paraît dessous.
@@ -40,9 +42,10 @@ pub fn loading(view: Loading, window: &Window) -> Div {
         .child(waiting(view.ribbon, glow("player-waiting", 0.5)));
     let words = words(panel_bottom() + px(18.0))
         .gap(px(10.0))
+        .opacity(view.night)
         .children(view.title.map(|title| big_title(title, TitleSize::D1, window)))
         .children(view.subtitle.map(line));
-    poster("player-loading-poster", view.poster, view.size, 0.3)
+    dusk("player-loading-poster", view.poster, view.size, 0.3, view.night)
         .child(words)
         .child(bar)
 }

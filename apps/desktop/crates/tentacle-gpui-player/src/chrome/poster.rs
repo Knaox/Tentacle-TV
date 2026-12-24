@@ -60,6 +60,11 @@ impl From<Option<String>> for Backdrop {
 
 /// L'image et ses voiles : `dim` sur tout, puis de plus en plus sombre vers le bas.
 pub fn poster(id: impl Into<ElementId>, image: impl Into<Backdrop>, area: Size<Pixels>, dim: f32) -> Div {
+    dusk(id, image, area, dim, 1.0)
+}
+
+/// La même, à la tombée du jour : `night`, de 0 (l'image en pleine lumière) à 1 (tous ses voiles).
+pub fn dusk(id: impl Into<ElementId>, image: impl Into<Backdrop>, area: Size<Pixels>, dim: f32, night: f32) -> Div {
     let Backdrop {
         here,
         carried,
@@ -87,7 +92,7 @@ pub fn poster(id: impl Into<ElementId>, image: impl Into<Backdrop>, area: Size<P
                 .children(near)
                 .children(picture)
         })
-        .child(div().absolute().inset_0().bg(shade(dim)))
+        .child(div().absolute().inset_0().bg(shade(dim * night)))
         .child(
             div()
                 .absolute()
@@ -95,7 +100,7 @@ pub fn poster(id: impl Into<ElementId>, image: impl Into<Backdrop>, area: Size<P
                 .right_0()
                 .bottom_0()
                 .h(relative(0.72))
-                .bg(vertical(shade(0.0), shade(0.92))),
+                .bg(vertical(shade(0.0), shade(0.92 * night))),
         )
         .child(
             div()
@@ -104,7 +109,7 @@ pub fn poster(id: impl Into<ElementId>, image: impl Into<Backdrop>, area: Size<P
                 .right_0()
                 .top_0()
                 .h(relative(0.24))
-                .bg(vertical(shade(0.5), shade(0.0))),
+                .bg(vertical(shade(0.5 * night), shade(0.0))),
         )
 }
 

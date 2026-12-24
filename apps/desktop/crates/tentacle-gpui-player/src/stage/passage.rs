@@ -18,12 +18,19 @@ use crate::chrome::poster::Here;
 const UNVEIL: Duration = Duration::from_millis(260);
 /// Le plus long qu'une sortie attende l'image du film.
 const PATIENCE: Duration = Duration::from_millis(120);
+/// Une attente plus courte ne se dit pas : l'image d'où le film s'ouvre reste en pleine lumière, et la vidéo prend le
+/// relais sans qu'elle ait bougé d'un ton. Au-delà, elle baisse doucement, et le titre paraît.
+const DAYLIGHT: Duration = Duration::from_millis(600);
+const NIGHTFALL: Duration = Duration::from_millis(700);
 /// La largeur, en pixels, de l'image qui se replie.
 const STILL: usize = 1920;
 
 #[derive(Default)]
 pub(super) struct Passage {
     gate: Option<page::ArrivalClaim>,
+    /// Depuis quand le film est attendu ; à la première image, là où en était la tombée du jour.
+    since: Option<Instant>,
+    night: Option<f32>,
     /// L'attente était à l'écran à l'image d'avant ; depuis quand elle se fond.
     veiled: bool,
     unveiled: Option<Instant>,
@@ -38,6 +45,7 @@ impl PlayerStage {
     pub(super) fn enter_passage(&mut self, cx: &mut Context<Self>) {
         self.passage = Passage {
             gate: Some(page::claim_arrival(cx)),
+            since: Some(Instant::now()),
             ..Passage::default()
         };
     }
@@ -55,10 +63,14 @@ impl PlayerStage {
             self.tell_ready(area, window, cx);
             self.passage.veiled = true;
             self.passage.unveiled = None;
+            self.passage.night = None;
             return Some(1.0);
         }
         if !self.passage.veiled {
             return None;
+        }
+        if self.passage.unveiled.is_none() {
+            self.passage.night = Some(self.night(window));
         }
         let since = *self.passage.unveiled.get_or_insert_with(Instant::now);
         let left = 1.0 - since.elapsed().as_secs_f32() / UNVEIL.as_secs_f32();
@@ -71,6 +83,21 @@ impl PlayerStage {
         }
         window.request_animation_frame();
         Some(left * left * (3.0 - 2.0 * left))
+    }
+
+    /// Où en est la tombée du jour sur l'attente. Le film arrivé, elle s'arrête là où elle en est : l'attente se fond.
+    pub(super) fn night(&self, window: &mut Window) -> f32 {
+        if let Some(night) = self.passage.night {
+            return night;
+        }
+        // Sans passage (un banc, une séance reprise) : l'attente d'avant, tout de suite lisible.
+        let Some(since) = self.passage.since else { return 1.0 };
+        let waited = since.elapsed().saturating_sub(DAYLIGHT);
+        let fallen = (waited.as_secs_f32() / NIGHTFALL.as_secs_f32()).min(1.0);
+        if fallen < 1.0 {
+            window.request_animation_frame();
+        }
+        fallen * fallen * (3.0 - 2.0 * fallen)
     }
 
     /// Le voyage peint-il encore l'image de l'attente ?
