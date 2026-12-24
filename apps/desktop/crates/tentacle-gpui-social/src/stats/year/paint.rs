@@ -1,6 +1,9 @@
 //! Le DESSIN de la frise : des rectangles peints d'un coup, jamais un élément par jour — 365 colonnes et
 //! leurs bandes coûtent une seule passe.
+use std::ops::Range;
+
 use gpui::{Bounds, Corners, Pixels, Rgba, Window, fill, point, px, size};
+use tentacle_gpui_kit::motion::mover;
 
 /// Une colonne prête à peindre : sa hauteur (part de la frise), la part mesurée, ses bandes.
 pub struct Bar {
@@ -62,9 +65,37 @@ fn lift(color: Rgba, hovered: Option<bool>) -> Rgba {
 /// Ce que la frise met sur l'estimé : la page, à moitié — la même couleur, en veilleuse.
 const VEIL: f32 = 0.45;
 
-pub fn paint(bars: &[Bar], hovered: Option<usize>, page: Rgba, floor: Rgba, area: Bounds<Pixels>, window: &mut Window) {
+/// La frise pousse en autant de parts, de gauche à droite.
+pub const PARTS: usize = 24;
+
+/// `key` : ce qui la fait pousser (`motion::mover`), part par part ; sinon elle est posée.
+pub fn paint(
+    bars: &[Bar],
+    hovered: Option<usize>,
+    inks: (Rgba, Rgba),
+    area: Bounds<Pixels>,
+    key: u64,
+    window: &mut Window,
+) {
+    let each = bars.len().div_ceil(PARTS).max(1);
+    for part in 0..bars.len().div_ceil(each) {
+        let ranks = part * each..((part + 1) * each).min(bars.len());
+        window.with_scene_move(mover::key((key, part)), area, |window| {
+            columns(bars, ranks, hovered, inks, area, window);
+        });
+    }
+}
+
+fn columns(
+    bars: &[Bar],
+    ranks: Range<usize>,
+    hovered: Option<usize>,
+    (page, floor): (Rgba, Rgba),
+    area: Bounds<Pixels>,
+    window: &mut Window,
+) {
     let (width, height) = (f32::from(area.size.width), f32::from(area.size.height));
-    for (rank, bar) in bars.iter().enumerate() {
+    for (rank, bar) in bars.iter().enumerate().take(ranks.end).skip(ranks.start) {
         let (left, wide) = span(rank, bars.len(), width);
         // Un pas sans rien laisse sa trace au sol : le temps passe, même sans film.
         let tall = (bar.height * height).max(2.0);

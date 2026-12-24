@@ -13,12 +13,16 @@ mod paint;
 use std::cell::Cell;
 use std::collections::HashMap;
 use std::rc::Rc;
+use std::time::Duration;
 
 use gpui::{
     App, AppContext, Bounds, Context, Entity, IntoElement, MouseMoveEvent, ParentElement, Pixels, Render, Rgba, Styled,
     Task, Window, canvas, div, prelude::*, px,
 };
 use serde_json::Value;
+use tentacle_gpui_kit::motion::mover::{self, Go, Pose};
+use tentacle_gpui_kit::motion::seen::seen;
+use tentacle_gpui_kit::motion::spring::{COUNTS, slowed};
 use tentacle_gpui_kit::theme::{self, Skin, ThemeMode, extract, oklch::oklch};
 use tentacle_gpui_kit::{bench, device, engine, t};
 
@@ -186,6 +190,7 @@ impl Render for YearChart {
         let bars: Vec<Bar> = self.frieze.columns.iter().map(|c| self.bar(c, tallest, wide)).collect();
         let (hovered, page, floor) = (self.hovered, p.surface_0, p.fill_medium);
         let (area, entity) = (self.area.clone(), cx.entity_id());
+        let key = mover::key(("stats.year", entity));
         let plot = canvas(
             move |bounds, _, cx| {
                 // La largeur n'est connue qu'ici : la première image, ou une fenêtre redimensionnée.
@@ -193,9 +198,26 @@ impl Render for YearChart {
                     cx.notify(entity);
                 }
             },
-            move |bounds, (), window, _| paint::paint(&bars, hovered, page, floor, bounds, window),
+            move |bounds, (), window, _| paint::paint(&bars, hovered, (page, floor), bounds, key, window),
         )
         .size_full();
+        // La frise pousse du sol, de la première à la dernière colonne ; une autre période, elle repousse.
+        let whole: Vec<u32> = self.frieze.columns.iter().map(|c| c.seconds() as u32).collect();
+        let plot = seen(
+            "stats-year-grows",
+            whole,
+            div().size_full().child(plot),
+            move |_, _, window, cx| {
+                for part in 0..paint::PARTS {
+                    let from = Pose {
+                        hidden: [1.0, 0.0, 0.0, 0.0],
+                        ..Pose::REST
+                    };
+                    let wait = Duration::from_millis(14 * part as u64).mul_f32(slowed());
+                    mover::leave_from(mover::key((key, part)), from, Go::with(COUNTS).after(wait), window, cx);
+                }
+            },
+        );
         let mut marks = div()
             .relative()
             .mt(px(8.0))
