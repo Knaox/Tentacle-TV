@@ -1,15 +1,18 @@
-//! La PILE d'une page d'extension : le volet de l'entrée, puis les pages qu'un geste `view` empile
-//! (Retour les dépile). La page de l'entrée reste VIVANTE sous les pages empilées : son état ne se
-//! perd pas, et le moteur continue de la relire. Trois cadres :
+//! La PILE d'une page d'extension : le volet de l'entrée, puis les pages qu'un geste `view` empile.
+//! Trois cadres :
 //!
-//! - `Page` : sous la barre de Tentacle — elle défile dans SON cadre, qui commence sous la barre
-//!   (le cadre de la référence), pleine largeur, sa barre de défilement en surimpression ;
+//! - `Page` : une page de la coquille comme les autres. Elle va d'un bord à l'autre et défile par la poignée de la
+//!   page (sa hauteur est rendue au retour) ; une page empilée y est une VRAIE adresse (`address.rs`) : le bouton de
+//!   retour, Échap, la souris et le glissé à deux doigts la quittent comme n'importe quelle page ;
 //! - `Embedded` : montée dans le cadre d'un hôte (Octave, administration) — hauteur naturelle,
 //!   aucune marge, aucun défilement : l'hôte s'en charge ;
 //! - `Sheet` : dans la modale du kit — elle défile dans la hauteur de la fenêtre ; la marge est
 //!   celle du volet (un en-tête à fond d'image touche les bords de la feuille).
 use gpui::{Context, Entity, IntoElement, Render, ScrollHandle, WeakEntity, Window, div, point, prelude::*, px};
+use tentacle_gpui_kit::carry::carry_whole;
 use tentacle_gpui_kit::components::{self, modal};
+use tentacle_gpui_kit::glass::{self, GlassSpec};
+use tentacle_gpui_kit::paint::frost::Grade;
 use tentacle_gpui_kit::{bench, page, route, theme};
 
 use crate::ask::ViewAddress;
@@ -17,16 +20,8 @@ use crate::pane::{Pane, PaneKind};
 
 /// Au-delà, la plus ancienne page empilée cède (le moteur surveille huit vues au plus).
 const MAX_STACKED: usize = 3;
-/// La gouttière d'une page d'extension : `md:px-8` de la référence (32), pas celle des rangées de l'app.
-const PAGE_GUTTER: gpui::Pixels = px(32.0);
-/// Le haut du contenu, sous la barre : `pt-7` de l'en-tête du hub de la référence (28).
-const PAGE_TOP: gpui::Pixels = px(28.0);
-
-/// Le fond du cadre : le `--surface-0` d'ORIGINE (`tokens.css`) — le document de l'extension ne
-/// reçoit pas la surcharge du verre (`paneShell.css` : l'encre `#07050c` sous le verre).
-fn frame_ink() -> gpui::Rgba {
-    theme::palette_of(theme::mode()).surface_0
-}
+/// La barre d'onglets accrochée : à la hauteur du bouton de retour.
+pub(crate) const PINNED_TOP: f32 = 14.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StackKind {
@@ -39,34 +34,71 @@ pub struct ViewStack {
     kind: StackKind,
     panes: Vec<Entity<Pane>>,
     scroll: ScrollHandle,
+    /// Un emplacement hors des pages : sa vue a-t-elle quelque chose à montrer ?
+    says: bool,
+    _watch: Option<gpui::Subscription>,
 }
 
 impl ViewStack {
+    /// Une page de la coquille ; `scroll` : la poignée de la page, prise à sa naissance ; `stacked` : c'est une page
+    /// qu'un geste a ouverte, pas celle de l'entrée.
+    pub fn page(address: ViewAddress, stacked: bool, scroll: ScrollHandle, cx: &mut Context<Self>) -> Self {
+        let root = if stacked { PaneKind::Stacked } else { PaneKind::Page };
+        Self::build(address, StackKind::Page, root, scroll, None, cx)
+    }
+
     pub fn new(
         address: ViewAddress,
         kind: StackKind,
         opener: Option<WeakEntity<Pane>>,
         cx: &mut Context<Self>,
     ) -> Self {
-        let me = cx.weak_entity();
-        let root_kind = if kind == StackKind::Sheet {
+        let root = if kind == StackKind::Sheet {
             PaneKind::Sheet
         } else {
             PaneKind::Page
         };
-        let root = cx.new(|cx| Pane::new(address, root_kind, me, opener, cx));
-        let scroll = ScrollHandle::new();
-        // La page de la coquille défile dans SON cadre, comme celui de la référence : la coquille ne
-        // lui réserve pas de gouttière, la barre du haut ne prend pas d'assise, et la barre de
-        // défilement se pose en surimpression sur ce cadre (`page::own_scroll`).
-        if kind == StackKind::Page {
-            page::set_own_scroll(&scroll, cx);
-        }
+        Self::build(address, kind, root, ScrollHandle::new(), opener, cx)
+    }
+
+    fn build(
+        address: ViewAddress,
+        kind: StackKind,
+        root: PaneKind,
+        scroll: ScrollHandle,
+        opener: Option<WeakEntity<Pane>>,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let me = cx.weak_entity();
+        let root = cx.new(|cx| Pane::new(address, root, me, opener, cx));
         Self {
             kind,
             panes: vec![root],
             scroll,
+            says: false,
+            _watch: None,
         }
+    }
+
+    /// Une vue posée hors des pages de son extension (`slots.rs`) : sans titre, sans place tant qu'elle ne dit rien.
+    pub fn slot(address: ViewAddress, cx: &mut Context<Self>) -> Self {
+        let kind = StackKind::Embedded;
+        let mut stack = Self::build(address, kind, PaneKind::Slot, ScrollHandle::new(), None, cx);
+        let root = stack.panes[0].clone();
+        stack.says = root.read(cx).doc.is_some();
+        stack._watch = Some(cx.observe(&root, |stack, root, cx| {
+            let says = root.read(cx).doc.is_some();
+            if says != stack.says {
+                stack.says = says;
+                cx.notify();
+            }
+        }));
+        stack
+    }
+
+    /// La vue a-t-elle quelque chose à montrer ?
+    pub fn has_view(&self) -> bool {
+        self.says
     }
 
     /// Une pile FIGÉE sur une vue donnée, sans moteur (la galerie des exemples).
@@ -81,11 +113,30 @@ impl ViewStack {
             kind: StackKind::Embedded,
             panes: vec![root],
             scroll: ScrollHandle::new(),
+            says: true,
+            _watch: None,
+        }
+    }
+
+    /// La même, en page de la coquille (la galerie des exemples).
+    pub fn fixed_page(
+        address: ViewAddress,
+        doc: std::rc::Rc<tentacle_client::ViewDocument>,
+        scroll: ScrollHandle,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        Self {
+            kind: StackKind::Page,
+            scroll,
+            ..Self::fixed(address, doc, cx)
         }
     }
 
     /// Empile une page (geste `view` en page) ; `from` : le volet dont le geste l'ouvre.
     pub fn push(&mut self, address: ViewAddress, from: WeakEntity<Pane>, cx: &mut Context<Self>) {
+        if self.kind == StackKind::Page {
+            return crate::address::go(&address, cx);
+        }
         if self.panes.len() > MAX_STACKED {
             self.panes.remove(1);
         }
@@ -98,6 +149,9 @@ impl ViewStack {
 
     /// Dépile la page du dessus ; faux s'il n'y a que le volet de l'entrée.
     pub fn pop(&mut self, cx: &mut Context<Self>) -> bool {
+        if self.kind == StackKind::Page {
+            return route::back(cx);
+        }
         if self.panes.len() < 2 {
             return false;
         }
@@ -126,6 +180,19 @@ impl ViewStack {
         self.kind == StackKind::Sheet
     }
 
+    /// La pile est-elle une page de la coquille ?
+    pub fn is_page(&self) -> bool {
+        self.kind == StackKind::Page
+    }
+
+    /// Remonte en haut de la page (un autre onglet est une autre page).
+    pub(crate) fn to_top(&self, cx: &mut Context<Self>) {
+        if self.kind == StackKind::Page {
+            self.scroll.set_offset(point(px(0.0), px(0.0)));
+            cx.notify();
+        }
+    }
+
     /// La pile est-elle montée dans le cadre d'un hôte (administration, Octave) ?
     pub fn is_embedded(&self) -> bool {
         self.kind == StackKind::Embedded
@@ -141,78 +208,42 @@ impl Render for ViewStack {
         match self.kind {
             StackKind::Embedded => div().w_full().children(top).into_any_element(),
             StackKind::Page => {
-                // Comme la référence (le cadre de l'extension sous `pt-[68px]`, qui défile en lui-même) :
-                // la page défile dans une fenêtre qui COMMENCE sous la barre du haut — son contenu ne
-                // passe jamais sous le verre de la barre (G-6 : ses onglets s'y mêlaient au texte de la
-                // barre), et le fond d'ambiance reste derrière la barre.
                 let scroll_top = -f32::from(self.scroll.offset().y);
-                let hub = top.as_ref().is_some_and(|pane| pane.read(cx).is_hub());
-                // Une barre d'onglets ACCROCHÉE (`tabs.sticky`) passée au bord : redessinée au bord haut
-                // de la fenêtre, par-dessus le défilement, sur le fond de la page (`sticky top-0
-                // bg-surface-0`) — décidé au défilement de CETTE image.
+                // Une barre d'onglets ACCROCHÉE (`tabs.sticky`) passée au bord : redessinée en haut de la page, sur sa
+                // plaque — décidé au défilement de CETTE image.
                 let pinned = top
                     .as_ref()
                     .and_then(|pane| pane.update(cx, |pane, cx| pane.pinned_tabs(scroll_top, cx)));
-                // La largeur que la vue demande (`width`) : une COLONNE centrée (« Mes ajouts en cours » de la
-                // référence : `max-w-3xl px-6`, 768 moins deux gouttières de 24 — 720 mesurés), sinon toute la largeur.
-                let column = match top
-                    .as_ref()
-                    .and_then(|pane| pane.read(cx).doc.as_ref().and_then(|doc| doc.width))
-                {
-                    Some(tentacle_client::ViewWidth::Medium) => Some(720.0),
-                    Some(tentacle_client::ViewWidth::Narrow) => Some(512.0),
-                    _ => None,
-                };
-                let body = div()
-                    .w_full()
-                    .when_some(column, |body, width| body.max_w(px(width)).mx_auto())
-                    .children(top);
                 let scroll = div()
                     .id("ext-page-scroll")
                     .size_full()
                     .overflow_y_scroll()
                     .track_scroll(&self.scroll)
-                    .child(
-                        div()
-                            .relative()
-                            .w_full()
-                            .pt(PAGE_TOP)
-                            .px(PAGE_GUTTER)
-                            .pb(px(72.0))
-                            // Le halo de marque sous l'en-tête d'un hub (`HubHeader.tsx`), qui défile
-                            // avec lui ; pleine largeur (un hub n'a pas de colonne).
-                            .when(hub, |content| content.child(crate::pane::halo::layer()))
-                            .child(body),
-                    );
+                    // Portée d'un bloc : défiler la rejoue, sans la reconstruire.
+                    .children(top.map(|top| carry_whole(top.into())));
                 div()
                     .size_full()
                     .relative()
-                    .child(
+                    .child(scroll)
+                    .children(pinned.map(|bar| {
                         div()
                             .absolute()
-                            .top(theme::TOPNAV_HEIGHT)
-                            .left_0()
-                            .right_0()
-                            .bottom_0()
-                            // Sans fond : les lumières de la page, peintes par la coquille, passent derrière.
-                            .child(scroll)
-                            .children(pinned.map(|bar| {
-                                // OCCULTANTE (H-26) : sans elle, un clic sur un onglet accroché traversait la
-                                // bande jusqu'à la carte défilée dessous, et ouvrait sa fiche.
-                                div()
+                            .top(px(PINNED_TOP))
+                            .left(page::bleed())
+                            .right(page::bleed_right())
+                            .flex()
+                            .justify_center()
+                            .child(
+                                glass::surface("ext.pinned-tabs", GlassSpec::surface().radius(24.0))
+                                    // Occultante : un clic sur un onglet ne traverse pas jusqu'à la carte dessous.
                                     .occlude()
-                                    .absolute()
-                                    .top_0()
-                                    .left_0()
-                                    .right_0()
-                                    .px(PAGE_GUTTER)
-                                    .bg(frame_ink())
-                                    .border_b_1()
-                                    .border_color(theme::palette().border_subtle)
-                                    .child(bar)
-                            }))
-                            .children(crate::trace::frame_end(frame)),
-                    )
+                                    .p(px(4.0))
+                                    .plate(px(24.0), Grade::Deep)
+                                    .shadow(theme::shadow_dropdown())
+                                    .child(bar),
+                            )
+                    }))
+                    .children(crate::trace::frame_end(frame))
                     .into_any_element()
             }
             StackKind::Sheet => {
@@ -224,16 +255,7 @@ impl Render for ViewStack {
                     let me = cx.entity_id();
                     cx.defer(move |cx| modal::set_width(cx, me, crate::sheet::sheet_width(width)));
                 }
-                // La feuille défile en elle-même. Sous la barre du haut (`modal::open_in_page`) : dans la
-                // hauteur du cadre de la page, 40 de marge en haut et en bas (la fiche de la référence :
-                // 145 → 860 dans 900) ; ailleurs, dans la fenêtre (64 de marge).
-                let height = window.viewport_size().height;
-                let room = if route::chrome(cx) == route::Chrome::Shell {
-                    height - theme::TOPNAV_HEIGHT - px(80.0)
-                } else {
-                    height - px(64.0)
-                };
-                let room = room.max(px(240.0));
+                let room = crate::sheet::sheet_room(window, cx);
                 let scroll = div()
                     .id("ext-sheet-scroll")
                     .w_full()

@@ -9,7 +9,7 @@ use crate::kit::{self, Tone};
 /// Ce que le serveur voit des adresses de Jellyfin (`AddressTestResults`), ligne par ligne.
 pub(super) fn test_results(result: &Value) -> Div {
     let p = theme::palette();
-    let mut list = div().rounded(theme::RADIUS_MD).bg(p.surface_2);
+    let mut list = div().rounded(px(14.0)).bg(p.fill_subtle);
     let mut rows = 0;
     for (key, label) in [
         ("private", "remoteAccess:testPrivate"),

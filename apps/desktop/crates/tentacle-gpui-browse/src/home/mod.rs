@@ -18,6 +18,7 @@ use tentacle_gpui_kit::engine::{Loadable, QueryKey, Resource};
 use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
 use tentacle_gpui_kit::rail::{self, row_skeleton};
 use tentacle_gpui_kit::theme::{self, Scope, TitleSize, scoped};
+use tentacle_gpui_kit::view_slot::{self, ExtensionSlot};
 use tentacle_gpui_kit::{components, first_screen, i18n, page, session};
 
 use crate::ask;
@@ -158,6 +159,12 @@ fn notice(title: String, hint: String, window: &Window) -> gpui::Div {
         )
 }
 
+/// Ce que les extensions posent sur l'accueil, à la suite des rangées ; rien si aucune n'a rien à dire.
+fn extensions(window: &mut Window, cx: &mut gpui::App) -> Option<gpui::Div> {
+    let slot = view_slot::render(view_slot::EXTENSION, &ExtensionSlot::home(), window, cx)?;
+    Some(div().pl(rail::GUTTER_LEFT).pr(rail::GUTTER_RIGHT).child(slot))
+}
+
 /// Le milieu d'une page qui n'a rien d'autre à montrer.
 fn middle(window: &Window) -> gpui::Div {
     div()
@@ -172,7 +179,7 @@ fn middle(window: &Window) -> gpui::Div {
 
 impl HomePage {
     /// La scène (ou son attente), puis les rangées, après la colonne.
-    fn body(&self, window: &Window, cx: &mut Context<Self>) -> gpui::Div {
+    fn body(&self, window: &mut Window, cx: &mut Context<Self>) -> gpui::Div {
         let loading = self.page.is_loading();
         let empty = self.scene.read(cx).is_empty();
         if !empty || !(loading || self.scene.read(cx).waiting(cx)) {
@@ -208,7 +215,8 @@ impl HomePage {
                 .pt(top)
                 .pb(px(96.0))
                 .children(skeletons)
-                .children(self.rows.iter().map(|(key, row)| self.far.row(key, row, window, cx))),
+                .children(self.rows.iter().map(|(key, row)| self.far.row(key, row, window, cx)))
+                .children(extensions(window, cx).filter(|_| !waiting)),
         )
     }
 }

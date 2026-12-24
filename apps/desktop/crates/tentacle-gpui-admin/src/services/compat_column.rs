@@ -14,8 +14,8 @@ use crate::kit;
 /// Une ligne de la note (`space-y-1 text-xs leading-relaxed`).
 pub(super) fn small(text: String, color: gpui::Rgba) -> Div {
     div()
-        .text_size(px(12.0))
-        .line_height(px(19.5))
+        .text_size(px(13.0))
+        .line_height(px(19.0))
         .text_color(color)
         .child(text)
 }
@@ -49,8 +49,8 @@ pub(super) fn published_line(published: Option<String>, url: Option<String>) -> 
             .items_center()
             .gap_x(px(12.0))
             .gap_y(px(4.0))
-            .text_size(px(12.0))
-            .line_height(px(16.0))
+            .text_size(px(13.0))
+            .line_height(px(19.0))
             .text_color(p.text_tertiary)
             .children(published.map(|date| div().child(t!("adminJellyfin:publishedOn", date = date))))
             .children(url.map(|url| {
@@ -83,8 +83,8 @@ pub(super) fn column(
     let column = div()
         .flex_1()
         .min_w_0()
-        .rounded(theme::RADIUS_XL)
-        .bg(p.surface_2)
+        .rounded(px(14.0))
+        .bg(p.fill_subtle)
         .p(px(16.0))
         .child(kit::eyebrow(title));
     let Some(verdict) = verdict else {
@@ -111,14 +111,10 @@ pub(super) fn column(
                 .items_center()
                 .gap_x(px(12.0))
                 .gap_y(px(6.0))
-                .child(
-                    div()
-                        .text_size(px(18.0))
-                        .line_height(px(28.0))
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(p.text_primary)
-                        .child(t!("adminJellyfin:compatVersion", version = verdict.version.clone())),
-                )
+                .child(crate::pan::big(
+                    t!("adminJellyfin:compatVersion", version = verdict.version.clone()),
+                    27.0,
+                ))
                 .child(kit::pill(
                     tone(&verdict.tone),
                     t!(&format!("adminJellyfin:{}", verdict.label_key)),
@@ -129,7 +125,7 @@ pub(super) fn column(
         .child(
             div()
                 .text_size(px(14.0))
-                .line_height(px(22.75))
+                .line_height(px(20.0))
                 .text_color(p.text_secondary)
                 .child(say(&verdict.explain)),
         )

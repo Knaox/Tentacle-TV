@@ -1,38 +1,41 @@
-//! L'EN-TÊTE d'un titre ou d'une page (`header`) : avec un fond (`backdrop`), une BANNIÈRE — l'image,
-//! le voile qui l'assombrit par le bas, l'affiche, le titre et ses faits posés dessus, en blanc
-//! constant (c'est l'image qui commande le contraste) ; sans fond, l'affiche et les mots sur la page.
-use gpui::{Context, Div, Stateful, div, linear_color_stop, linear_gradient, prelude::*, px, relative, size};
+//! L'EN-TÊTE d'un titre ou d'une page (`header`). Avec un fond (`backdrop`), l'image fait la scène : dans une fiche
+//! (l'en-tête d'une feuille) elle touche ses bords, le titre géant et les gestes posés dessus ; ailleurs, une bannière.
+//! Sans fond, l'affiche et les mots sur la page. En tête d'une PAGE, c'est `scene.rs` qui le dessine.
+use gpui::{AnyElement, Context, Div, Stateful, Window, div, prelude::*, px, size};
 use tentacle_client::ViewNode;
-use tentacle_gpui_kit::theme::{self, FONT_DISPLAY, WEIGHT_EXTRABOLD, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
+use tentacle_gpui_kit::cards::clip::CardClip;
+use tentacle_gpui_kit::components::{TitleSize, title};
+use tentacle_gpui_kit::theme::{self, Scope};
+use tentacle_gpui_kit::title_logo::film_title;
 
 use super::header_card::HeaderCard;
-
+use super::scene::facts_line;
 use crate::pane::Pane;
 use crate::{look, media};
 
-const BANNER_HEIGHT: f32 = 380.0;
-/// La bannière d'une feuille plein cadre : plus haute, ses coins du HAUT à ceux de la feuille.
-const HERO_HEIGHT: f32 = 460.0;
+const BANNER_HEIGHT: f32 = 400.0;
+/// La scène d'une fiche, dans sa feuille.
+const HERO_HEIGHT: f32 = 560.0;
+const HERO_PAD: f32 = 36.0;
 
 /// Le rayon de la feuille du kit (`components::sheet`) : 28 sous le verre, 24 sans (M-16 : GPUI ne découpe
 /// qu'en rectangle, une bannière sans coins débordait de la feuille arrondie).
-fn sheet_radius() -> gpui::Pixels {
+pub(crate) fn sheet_radius() -> gpui::Pixels {
     if tentacle_gpui_kit::glass::enabled() {
         px(28.0)
     } else {
         theme::RADIUS_3XL
     }
 }
-/// Le fond de l'en-tête de cinéma sous son image (`--vg-hero-bg` : #0C0C12), le même dans les deux thèmes.
-const HERO_GROUND: gpui::Rgba = gpui::Rgba {
-    r: 12.0 / 255.0,
-    g: 12.0 / 255.0,
-    b: 18.0 / 255.0,
-    a: 1.0,
-};
 
 impl Pane {
-    pub(super) fn header_node(&mut self, key: &str, node: &ViewNode, cx: &mut Context<Self>) -> Stateful<Div> {
+    pub(super) fn header_node(
+        &mut self,
+        key: &str,
+        node: &ViewNode,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
         // L'en-tête d'ADMINISTRATION (`icon`, sans image ni fond : additif du 29/11) — la carte de CEF.
         if let ViewNode::Header {
             title,
@@ -64,7 +67,7 @@ impl Pane {
         }
         let ViewNode::Header {
             eyebrow,
-            title,
+            title: name,
             subtitle,
             image,
             backdrop,
@@ -74,32 +77,19 @@ impl Pane {
             logos,
             open,
             actions,
+            logo,
+            journey,
             ..
         } = node
         else {
             return div().id(look::id(key, "header"));
         };
-        let p = theme::palette();
-        let on_media = backdrop.is_some();
-        // En tête d'une feuille plein cadre : la bannière touche ses bords et se fond dans son fond.
-        let hero = self.ui.hero && key == "n.0" && on_media;
-        let (banner_height, banner_radius) = if hero {
-            (HERO_HEIGHT, sheet_radius())
-        } else {
-            (BANNER_HEIGHT, theme::RADIUS_2XL)
-        };
-        // Plein cadre : l'image peinte arrondie et PROLONGÉE d'un rayon sous le bord bas, que le cadre coupe —
-        // seuls ses coins du haut se voient ; le bas reste droit, fondu dans le sol de l'en-tête.
-        let (bleed, bottom_radius) = if hero {
-            (banner_radius, px(0.0))
-        } else {
-            (px(0.0), banner_radius)
-        };
-        // Un surtitre dans une PAGE (le meilleur résultat d'une recherche) : la carte de la référence.
+        // Un surtitre dans une PAGE (le meilleur résultat d'une recherche) : la carte.
+        let hero = self.ui.hero && key == "n.0" && backdrop.is_some();
         if let (false, Some(eyebrow)) = (hero, eyebrow.as_deref()) {
             let card = HeaderCard {
                 eyebrow,
-                title,
+                title: name,
                 subtitle: subtitle.as_deref(),
                 image: image.as_ref(),
                 backdrop: backdrop.as_ref(),
@@ -112,182 +102,176 @@ impl Pane {
             };
             return self.header_card(key, card, cx);
         }
-        let (ink, soft) = if on_media {
-            (p.on_media_primary, p.on_media_secondary)
-        } else {
-            (p.text_primary, p.text_secondary)
-        };
-        let mut words = div().min_w_0().flex_1().flex().flex_col().gap(px(8.0));
-        if let Some(eyebrow) = eyebrow {
-            // La méta en SURTITRE (`text-xs font-semibold uppercase tracking-[0.12em]`) : « FILM · 1999 · 2H 16MIN ».
-            words = words.child(
-                div()
-                    .text_size(px(12.0))
-                    .line_height(px(16.0))
-                    .font_weight(WEIGHT_SEMIBOLD)
-                    .text_color(soft)
-                    .child(look::tracked(&eyebrow.to_uppercase(), 12.0, 1.4)),
-            );
-        }
-        words = words.child(
-            div()
-                .font_family(FONT_DISPLAY)
-                .text_size(px(if hero { 44.0 } else { 36.0 }))
-                .line_height(px(if hero { 50.0 } else { 42.0 }))
-                .font_weight(WEIGHT_EXTRABOLD)
-                .text_color(ink)
-                .child(title.clone()),
-        );
-        if let Some(subtitle) = subtitle {
-            words = words.child(div().text_size(px(16.0)).text_color(soft).child(subtitle.clone()));
-        }
-        if let Some(line) = look::meta_row(meta) {
-            words = words.child(
-                div()
-                    .text_size(px(14.0))
-                    .font_weight(WEIGHT_MEDIUM)
-                    .text_color(soft)
-                    .child(line),
-            );
-        }
-        let mut marks = div().flex().flex_wrap().items_center().gap(px(10.0));
-        let mut marked = false;
-        // Sur l'en-tête sombre d'une fiche : les pastilles « media » (les mêmes dans les deux thèmes).
-        if hero && !badges.is_empty() {
-            marks = marks.children(badges.iter().map(look::badge_on_media));
-            marked = true;
-        } else if let Some(row) = look::badges(badges) {
-            marks = marks.child(row);
-            marked = true;
-        }
-        if let Some(row) = media::logos(key, logos, 24.0, 6, cx) {
-            marks = marks.child(row);
-            marked = true;
-        }
-        // Dans une fiche (la bannière d'une feuille), les pastilles et les gestes vont SOUS l'image, sur la
-        // feuille (`TitleHeader` de la référence) ; ailleurs, avec les mots.
-        // L'en-tête de cinéma reste SOMBRE dans les deux thèmes, jusqu'au corps (`--vg-hero-bg` de la référence).
-        let mut below = div()
-            .w_full()
-            .px(px(28.0))
-            .pt(px(20.0))
-            .pb(px(24.0))
-            .bg(HERO_GROUND)
-            .flex()
-            .flex_col()
-            .gap(px(16.0));
-        if marked && hero {
-            below = below.child(marks);
-        } else if marked {
-            words = words.child(marks);
-        }
-        if let Some(text) = text {
-            words = words.child(
-                div()
-                    .max_w(px(720.0))
-                    .text_size(px(15.0))
-                    .line_height(px(23.0))
-                    .text_color(soft)
-                    .line_clamp(4)
-                    .text_ellipsis()
-                    .child(text.clone()),
-            );
-        }
-        if hero {
-            if let Some(row) = self.action_row_on_media(actions, key, cx) {
-                below = below.child(row);
+        let on_media = backdrop.is_some();
+        let mut facts: Vec<&str> = Vec::new();
+        facts.extend(eyebrow.as_deref());
+        facts.extend(subtitle.as_deref());
+        facts.extend(meta.iter().map(String::as_str));
+        let build = |pane: &mut Self, window: &mut Window, cx: &mut Context<Self>| -> AnyElement {
+            let p = theme::palette();
+            let mut words = div().min_w_0().flex_1().flex().flex_col();
+            if !badges.is_empty() {
+                let marks = badges.iter().map(|badge| {
+                    if on_media {
+                        look::badge_on_media(badge)
+                    } else {
+                        look::badge(badge)
+                    }
+                });
+                words = words.child(div().mb(px(12.0)).flex().flex_wrap().gap(px(8.0)).children(marks));
             }
-        } else if let Some(row) = self.action_row(actions, key, cx) {
-            words = words.child(row.mt(px(8.0)));
-        }
-        let poster = image.as_ref().map(|image| {
-            let (width, height) = match (hero, on_media) {
-                (true, _) => (172.0, 258.0),
-                (_, true) => (140.0, 210.0),
-                _ => (180.0, 270.0),
+            let points = theme::title(TitleSize::D1, window).size * if hero { 0.86 } else { 0.7 };
+            let room = px(if hero { 700.0 } else { 620.0 });
+            let written = title(name.clone(), TitleSize::D1)
+                .points(points)
+                .max_width(room)
+                .lines(2)
+                .color(p.text_primary);
+            let logo = logo.as_ref().and_then(|logo| media::shown_url(logo, cx));
+            let titled = film_title("ext-header", name.clone(), logo.as_deref(), written)
+                .like(TitleSize::D1)
+                .points(points)
+                .room(room);
+            words = words
+                .child(titled)
+                .children(facts_line(&facts).map(|line| line.mt(px(14.0))))
+                .children(media::logos(key, logos, 26.0, 6, cx).map(|row| row.mt(px(12.0))));
+            if let Some(text) = text {
+                words = words.child(
+                    div()
+                        .mt(px(12.0))
+                        .max_w(px(640.0))
+                        .text_size(px(15.5))
+                        .line_height(px(24.0))
+                        .text_color(p.text_secondary)
+                        .line_clamp(3)
+                        .text_ellipsis()
+                        .child(text.clone()),
+                );
+            }
+            let gestures = if on_media {
+                pane.action_row_on_media(actions, key, cx)
+            } else {
+                pane.action_row(actions, key, cx)
             };
-            div()
-                .flex_none()
-                .w(px(width))
-                .h(px(height))
-                .rounded(theme::RADIUS_LG)
-                .overflow_hidden()
-                .shadow(theme::elev_2())
-                .child(
-                    media::image_box(look::id(key, "poster"), image, size(px(width), px(height)), cx)
-                        .rounded(theme::RADIUS_LG),
-                )
-        });
-        let content = div()
-            .w_full()
-            .flex()
-            .items_end()
-            .gap(px(24.0))
-            .children(poster)
-            .child(words);
-        let frame = div().id(look::id(key, "header")).w_full();
-        let frame = match backdrop {
-            Some(backdrop) => {
-                let stop = |alpha: f32, at: f32| linear_color_stop(theme::scrim_media(alpha), at);
-                frame
-                    .relative()
-                    .h(px(banner_height))
-                    .rounded_t(banner_radius)
-                    .rounded_b(bottom_radius)
-                    .overflow_hidden()
+            words = words.children(journey.as_ref().map(|journey| {
+                div()
+                    .mt(px(18.0))
+                    .max_w(px(560.0))
+                    .child(super::journey::ribbon(journey, true))
+            }));
+            words = words.children(gestures.map(|row| row.mt(px(20.0))));
+            let poster = image.as_ref().map(|image| {
+                let (width, height) = if hero { (176.0, 264.0) } else { (150.0, 225.0) };
+                div()
+                    .flex_none()
+                    .w(px(width))
+                    .h(px(height))
+                    .rounded(px(14.0))
+                    .shadow(theme::elev_2())
                     .child(
-                        div()
-                            .absolute()
-                            .top_0()
-                            .left_0()
-                            .right_0()
-                            .h(px(banner_height) + bleed)
-                            .child(media::fill_box(look::id(key, "backdrop"), backdrop, cx).rounded(banner_radius)),
+                        media::image_box(look::id(key, "poster"), image, size(px(width), px(height)), cx)
+                            .rounded(px(14.0)),
                     )
-                    // Le voile : rien en haut, presque noir en bas (deux calques : GPUI ne sait que deux arrêts).
-                    .child(
-                        div()
-                            .absolute()
-                            .top_0()
-                            .left_0()
-                            .right_0()
-                            .h(relative(0.4))
-                            .rounded_t(banner_radius)
-                            .bg(linear_gradient(180.0, stop(0.05, 0.0), stop(0.3, 1.0))),
-                    )
-                    .child(
-                        div()
-                            .absolute()
-                            .bottom_0()
-                            .left_0()
-                            .right_0()
-                            .h(relative(0.6))
-                            .rounded_b(bottom_radius)
-                            .bg(linear_gradient(180.0, stop(0.3, 0.0), stop(0.92, 1.0))),
-                    )
-                    .child(
-                        div()
-                            .absolute()
-                            .left_0()
-                            .right_0()
-                            .bottom_0()
-                            .p(px(28.0))
-                            .child(content),
-                    )
-            }
-            None => frame.child(content),
-        };
-        let frame = if hero {
-            div()
-                .id(look::id(key, "hero"))
+            });
+            let content = div()
                 .w_full()
                 .flex()
-                .flex_col()
-                .child(frame)
-                .child(below)
-        } else {
-            frame
+                .items_end()
+                .gap(px(28.0))
+                .children(poster)
+                .child(words);
+            let Some(backdrop) = backdrop else {
+                return content.into_any_element();
+            };
+            // Dans une petite fenêtre, la fiche garde ses boutons à l'écran, et un peu de sa suite.
+            let tall = hero.then(|| f32::from(crate::sheet::sheet_room(window, cx) - px(44.0)).min(HERO_HEIGHT));
+            pane.header_scene(key, backdrop, content, tall, cx).into_any_element()
         };
+        // Sur une image, l'en-tête est sombre dans les deux thèmes.
+        let film = if hero {
+            backdrop.as_ref().and_then(|image| self.skin_of(image, cx))
+        } else {
+            None
+        };
+        let inner = if let Some(skin) = film {
+            // En tête d'une fiche : la nuit du film, pas celle du thème — l'image se fond dans la feuille.
+            let night = || theme::scoped(Scope::Film(skin), || build(self, window, cx));
+            theme::scoped(Scope::Dark, night).into_any_element()
+        } else if on_media {
+            theme::scoped(Scope::Dark, || build(self, window, cx)).into_any_element()
+        } else {
+            build(self, window, cx)
+        };
+        let frame = div().id(look::id(key, "header")).w_full().child(inner);
         self.clickable(frame, key, open.as_deref(), cx)
     }
+
+    /// L'image, son voile et ce qui s'y pose. Plein cadre (`hero` : sa hauteur), elle porte les coins du haut de sa feuille et se
+    /// fond dans son fond ; ailleurs, les siens.
+    fn header_scene(
+        &mut self,
+        key: &str,
+        backdrop: &tentacle_client::ViewImage,
+        content: Div,
+        hero: Option<f32>,
+        cx: &mut Context<Self>,
+    ) -> Div {
+        let p = theme::palette();
+        let (height, pad) = hero.map_or((BANNER_HEIGHT, 28.0), |tall| (tall, HERO_PAD));
+        let picture = media::fill_box(look::id(key, "backdrop"), backdrop, cx);
+        let frame = div()
+            .relative()
+            .w_full()
+            .h(px(height))
+            .overflow_hidden()
+            .text_color(p.text_primary);
+        let content = div().absolute().left_0().right_0().bottom_0().p(px(pad)).child(content);
+        if hero.is_some() {
+            let radius = sheet_radius();
+            let corners = gpui::Corners {
+                top_left: radius,
+                top_right: radius,
+                bottom_right: px(0.0),
+                bottom_left: px(0.0),
+            };
+            return frame
+                .rounded_t(radius)
+                .child(div().absolute().inset_0().child(picture.corners(corners)))
+                .children(sheet_veil(radius))
+                .child(content);
+        }
+        let clip = CardClip::new(theme::RADIUS_3XL);
+        frame
+            .rounded(clip.radius())
+            .child(div().absolute().inset_0().child(picture.rounded(clip.radius())))
+            .children(super::scene::foot_veil(clip))
+            .child(content)
+    }
+}
+
+/// Le voile d'une fiche : l'image s'enfonce dans le fond de la feuille, par le bas et par la gauche.
+fn sheet_veil(radius: gpui::Pixels) -> [Div; 3] {
+    use gpui::{Rgba, linear_color_stop, linear_gradient, relative};
+    let page = theme::palette().surface_0;
+    let stop = |a: f32, at: f32| linear_color_stop(Rgba { a, ..page }, at);
+    let band = || div().absolute().left_0().right_0();
+    [
+        div()
+            .absolute()
+            .top_0()
+            .bottom_0()
+            .left_0()
+            .w(relative(0.62))
+            .rounded_tl(radius)
+            .bg(linear_gradient(90.0, stop(0.62, 0.0), stop(0.0, 1.0))),
+        band()
+            .bottom(relative(0.36))
+            .h(relative(0.34))
+            .bg(linear_gradient(180.0, stop(0.0, 0.0), stop(0.62, 1.0))),
+        band()
+            .bottom_0()
+            .h(relative(0.36))
+            .bg(linear_gradient(180.0, stop(0.62, 0.0), stop(1.0, 0.92))),
+    ]
 }

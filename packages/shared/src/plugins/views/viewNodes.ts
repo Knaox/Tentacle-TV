@@ -11,7 +11,7 @@ import type {
 import { readAction, readActions, readCallAction } from "./viewActions";
 import { readCalendar, readCarousel, readFacts, readFilters, readStats, readSteps, readTable } from "./viewBlocks";
 import { readFieldsAll } from "./viewFields";
-import { readEmpty, readGridItem, readItems, readListItem, readMore, readSelect, readTotal } from "./viewItems";
+import { journey, logo, readEmpty, readGridItem, readItems, readListItem, readMore, readSelect, readTotal } from "./viewItems";
 import { readImage, readLogos, type ViewReadContext } from "./viewMedia";
 import {
   isRecord, readAlign, readBadge, readBadges, readEnum, readIcon, readKey, readLine, readLines, readList, readNumber,
@@ -96,6 +96,9 @@ export function readNode(value: unknown, context: ViewReadContext, depth: number
         actions: readActions(v.actions, 6, context),
         // Additif (29/11) : absent du fil tant qu'il n'est pas posé.
         ...(readIcon(v.icon) ? { icon: readIcon(v.icon) } : {}),
+        // Additifs (24/12), de même.
+        ...logo(v.logo, context),
+        ...journey(v.journey),
       };
     }
     case "tabs": {
@@ -115,6 +118,8 @@ export function readNode(value: unknown, context: ViewReadContext, depth: number
         more: readMore(v.more),
         select: readSelect(v.select, context),
         thumb: readEnum(v.thumb, THUMBS) ?? "square",
+        // Additif (24/12) : absent du fil tant qu'il n'est pas posé.
+        ...(v.look === "rows" || v.look === "wall" ? { look: v.look } : {}),
       };
     case "grid":
       return {
