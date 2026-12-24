@@ -151,12 +151,18 @@ async function vigieEmulation(profile: TasteVector): Promise<Candidate[]> {
   return out;
 }
 
-export interface PersonaRun {
+/** Le goût et le vivier d'un persona, prêts à servir une page n'importe quel jour. */
+export interface PersonaPool {
   profile: ComputedProfile;
   pool: PoolPayload;
-  rows: SnapshotRow[];
   exclude: Set<string>;
   missing: string[];
+  /** La page d'un jour (AAAA-MM-JJ), exclusions du moment comprises ; `fatigue` : la mémoire de l'affiché. */
+  servePage: (dayKey: string, fatigue?: ReadonlyMap<string, number>) => Promise<SnapshotRow[]>;
+}
+
+export interface PersonaRun extends PersonaPool {
+  rows: SnapshotRow[];
 }
 
 /** Les comptes de la population : un persona « famille » compte pour plusieurs. */
@@ -205,8 +211,14 @@ async function globalRowsFor(
   return rows;
 }
 
-/** Le moteur entier pour UN persona : profil, pool, page servie (exclusions du moment comprises). */
-export async function runPersona(persona: Persona, library: readonly BenchLibraryEntry[], population: readonly Persona[], now: number): Promise<PersonaRun> {
+/** Le profil et le vivier d'un persona ; `includeVigie` à faux : la page « bibliothèque seule ». */
+export async function computePersonaPool(
+  persona: Persona,
+  library: readonly BenchLibraryEntry[],
+  population: readonly Persona[],
+  now: number,
+  includeVigie = true
+): Promise<PersonaPool> {
   const inputs = personaInputs(persona, library, now);
   const profile = await computeTasteProfile(
     { now, ratings: inputs.ratings, likes: inputs.likes, feedback: inputs.feedback, swipes: [], pendingWatchlist: [], signals: inputs.signals, measured: new Map() },
@@ -214,23 +226,34 @@ export async function runPersona(persona: Persona, library: readonly BenchLibrar
   );
   const profileRow = { facets: JSON.stringify(profile.vector), signalCount: profile.signalCount, animeShare: profile.animeShare, anchors: serializeAnchors(profile.stored) };
   const exclude = new Set([...inputs.accountKeys, ...libraryExclusionKeys(inputs.library.entries)]);
+  // Comme le serveur (prepareBuildBase) : un titre abandonné ne revient dans aucune rangée.
+  for (const a of profile.stored) if (a.kinds.includes("abandon")) exclude.add(a.key);
   const userId = `bench:${persona.id}`;
   const { payload: pool } = await computePool(
-    { userId, quick: false, profileRow, includeVigie: true, library: inputs.library, likedPeople: [], exclusions: { everywhere: exclude } },
+    { userId, quick: false, profileRow, includeVigie, library: inputs.library, likedPeople: [], exclusions: { everywhere: exclude } },
     { vigieSource: vigieEmulation }
   );
   const ctx: ServeContext = {
-    state: "ready", signalCount: profile.signalCount, lambda: 0.7, includeVigie: true, community: true, trendingNow: true, exclude,
+    state: "ready", signalCount: profile.signalCount, lambda: 0.7, includeVigie, community: true, trendingNow: true, exclude,
     profile: { facets: profile.vector, signalCount: profile.signalCount, animeShare: profile.animeShare },
     bootstrapping: false, tmdbConfigured: true, personalized: true, profileComputedAt: null, settingsUpdatedAt: null,
   };
   const globalRows = await globalRowsFor(persona, population, ctx, { library: inputs.library, pool });
-  const snapshot = await buildPageSnapshot({
-    userId, ctx, pool, poolStamp: null, library: inputs.library, vigieAvailable: true, globalRows, regional: [],
-    providerRefOf: (id) => ({ id, name: "", logoPath: null }), builtAt: `${BENCH_DAY}T12:00:00.000Z`, dayKey: BENCH_DAY,
-    globalsGeneratedAt: null,
-  }, null);
-  return { profile, pool, rows: applyServeExclusions(snapshot.rows, exclude), exclude, missing: inputs.missing };
+  const servePage = async (dayKey: string, fatigue?: ReadonlyMap<string, number>): Promise<SnapshotRow[]> => {
+    const snapshot = await buildPageSnapshot({
+      userId, ctx, pool, poolStamp: null, library: inputs.library, vigieAvailable: includeVigie, globalRows, regional: [],
+      providerRefOf: (id) => ({ id, name: "", logoPath: null }), builtAt: `${dayKey}T12:00:00.000Z`, dayKey,
+      globalsGeneratedAt: null, fatigue,
+    }, null);
+    return applyServeExclusions(snapshot.rows, exclude);
+  };
+  return { profile, pool, exclude, missing: inputs.missing, servePage };
+}
+
+/** Le moteur entier pour UN persona : profil, pool, page du jour du banc. */
+export async function runPersona(persona: Persona, library: readonly BenchLibraryEntry[], population: readonly Persona[], now: number): Promise<PersonaRun> {
+  const run = await computePersonaPool(persona, library, population, now);
+  return { ...run, rows: await run.servePage(BENCH_DAY) };
 }
 
 /** Les fiches TMDB (cache) des titres d'une liste — pour les juger. */

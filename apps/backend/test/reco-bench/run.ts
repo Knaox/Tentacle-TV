@@ -27,6 +27,9 @@ import { captureLibrary, loadLibrary, metasOf, runPersona } from "./harness";
 import type { PersonaRun } from "./harness";
 import { installTape } from "./tape";
 import { setTitleLanguage } from "../../src/services/reco/titleLanguage";
+import { installBenchClock } from "./clock";
+import { composeLibrary } from "./composeLibrary";
+import { etalonCommand, summary } from "./etalonCli";
 
 const ROOT = resolve(__dirname, "../../data/reco-bench");
 const LIBRARY = join(ROOT, "library.json");
@@ -163,11 +166,16 @@ async function benchPersona(persona: Persona, population: Persona[], label: stri
 async function main(): Promise<void> {
   const [command, ...args] = process.argv.slice(2);
   mkdirSync(ROOT, { recursive: true });
+  if (command === "bilan") {
+    console.log(summary(args, ROOT));
+    return;
+  }
+  installBenchClock(NOW);
   if (!(await initPrisma())) throw new Error("base indisponible");
   await detectAppState();
   await loadIdfFromDb();
   // Comme le serveur au démarrage : une table d'IDF d'avant une famille de facettes se recompte.
-  if (command === "run" && idfMissesFacetFamilies()) console.log(`IDF recompté : ${JSON.stringify(await recomputeIdf())}`);
+  if ((command === "run" || command === "etalon") && idfMissesFacetFamilies()) console.log(`IDF recompté : ${JSON.stringify(await recomputeIdf())}`);
   if (command === "capture") {
     console.log(`bibliothèque relevée : ${await captureLibrary(args[0], LIBRARY)} titres`);
     return;
@@ -179,7 +187,18 @@ async function main(): Promise<void> {
     }
     return;
   }
-  if (command !== "run") throw new Error("commande : capture | find | run");
+  if (command === "bibliotheque") {
+    installTape(join(ROOT, "tmdb-tape"), "auto");
+    console.log(`bibliothèque composée : ${await composeLibrary(LIBRARY)} titres`);
+    return;
+  }
+  if (command === "etalon") {
+    installTape(join(ROOT, "tmdb-tape"), args.includes("--offline") ? "offline" : "auto");
+    setTitleLanguage("fr-FR");
+    await etalonCommand(args, { root: ROOT, library: LIBRARY, personas: loadPersonas([PERSONAS], []), now: NOW });
+    return;
+  }
+  if (command !== "run") throw new Error("commande : capture | bibliotheque | find | run | etalon | bilan");
   if (!existsSync(LIBRARY)) throw new Error("bibliothèque absente : lancer `capture` d'abord");
   const [label = "base", ...rest] = args;
   const offline = rest.includes("--offline");

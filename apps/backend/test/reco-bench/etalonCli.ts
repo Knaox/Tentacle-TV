@@ -1,0 +1,118 @@
+/**
+ * `pnpm bench:reco etalon <étiquette> [--part reglage|a-part|titres|titres-a-part|prive]
+ *    [--prive <dossier>] [--shard 1/4] [--warm] [--grande] [--bibliotheque-seule] [--offline]`
+ * `pnpm bench:reco bilan <étiquette> [<étiquette de référence>]`
+ *
+ * Un passage par part (`--shard i/n`) : plusieurs processus se partagent les profils ;
+ * chacun écrit ses résultats, `bilan` les réunit et les compare.
+ */
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { join, resolve } from "node:path";
+import type { Persona } from "../../src/services/reco/bench/benchPersona";
+import { loadLibrary } from "./harness";
+import { ensureLibraryHolds, mediumLibrary } from "./composeLibrary";
+import { loadEtalon, personaOf, runPairs, runProfile, writeReport } from "./etalonRun";
+import type { ProfileResult } from "./etalonRun";
+
+const ETALON = resolve(__dirname, "etalon");
+const IDS = join(ETALON, "identifiants.json");
+const REGLAGE = "profils-reglage.txt";
+const A_PART = "profils-a-part.txt";
+
+const option = (args: string[], name: string): string | undefined => {
+  const at = args.indexOf(name);
+  return at >= 0 ? args[at + 1] : undefined;
+};
+
+export async function etalonCommand(args: string[], ctx: { root: string; library: string; personas: Persona[]; now: number }): Promise<void> {
+  const label = args[0] ?? "base";
+  const part = option(args, "--part") ?? "reglage";
+  const [shard, shards] = (option(args, "--shard") ?? "1/1").split("/").map(Number);
+  const mine = (i: number) => i % shards === shard - 1;
+  const warm = args.includes("--warm");
+  const dir = join(ctx.root, "etalon", label);
+  const full = loadLibrary(ctx.library);
+  const base = args.includes("--grande") ? full : mediumLibrary(full);
+  const idsPrivate = option(args, "--prive");
+  if (part.startsWith("titres")) {
+    const held = part === "titres-a-part";
+    let n = 0;
+    const rows = await runPairs(ETALON, IDS, base, ctx.now, (_, heldOut) => heldOut === held && mine(n++), warm);
+    writeReport(dir, `${part}.${shard}.json`, JSON.stringify(rows, null, 1));
+    return;
+  }
+  const isPrivate = part === "prive";
+  if (isPrivate && !idsPrivate) throw new Error("--prive <dossier> : le dossier des profils privés");
+  const etalon = isPrivate
+    ? await loadEtalon(idsPrivate!, readdirSync(idsPrivate!).filter((f) => f.endsWith(".txt")), join(idsPrivate!, "identifiants.json"))
+    : await loadEtalon(ETALON, [part === "a-part" ? A_PART : REGLAGE], IDS);
+  // Ce qu'un profil a regardé, il l'a regardé ici : ses titres sont dans la bibliothèque.
+  const library = await ensureLibraryHolds(base, etalon.profiles.flatMap((p) => personaOf(p, etalon.keyOf, ctx.personas).history.map((e) => e.key)));
+  const population = ctx.personas;
+  const only = option(args, "--profil");
+  for (const profile of etalon.profiles.filter((p, i) => (only ? p.id === only : mine(i)))) {
+    const persona = personaOf(profile, etalon.keyOf, ctx.personas);
+    const { result } = await runProfile(etalon, profile, persona, library, population, ctx.now, { warm, includeVigie: !args.includes("--bibliotheque-seule") });
+    const { report, ...numbers } = result;
+    // Un rapport privé reste à côté de son étalon, hors du dépôt.
+    const out = isPrivate ? join(idsPrivate!, "rapports", label) : dir;
+    writeReport(out, `${profile.id}.md`, report);
+    writeReport(out, `${profile.id}.json`, JSON.stringify({ part, ...numbers }));
+    console.log(`${profile.id} : ${numbers.hits30.toFixed(1)}/30 conseils, ${numbers.intruders30.toFixed(1)} intrus`);
+  }
+}
+
+type Row = Omit<ProfileResult, "report"> & { part: string };
+
+function readRows(dirs: string[]): Row[] {
+  return dirs.flatMap((dir) => (existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(".json") && !f.startsWith("titres")).map((f) => JSON.parse(readFileSync(join(dir, f), "utf8")) as Row) : []));
+}
+
+const COLUMNS: Array<[string, (r: Row) => number, number]> = [
+  ["vivier %", (r) => (100 * r.adviceInPool) / Math.max(1, r.adviceTotal), 0],
+  ["rang méd.", (r) => r.medianRank ?? 2000, 0],
+  ["class. 30", (r) => r.rankHits30, 1],
+  ["J1 top10", (r) => r.day1Hits10, 1],
+  ["top10", (r) => r.hits10, 1],
+  ["top30", (r) => r.hits30, 1],
+  ["intrus30", (r) => r.intruders30, 1],
+  ["page", (r) => r.pageHits, 1],
+  ["intrus page", (r) => r.pageIntruders, 1],
+];
+
+/** Le tableau d'un passage, et l'écart à une référence s'il y en a une. */
+export function summary(args: string[], root: string): string {
+  const [label, reference] = args.filter((a, i) => !a.startsWith("--") && args[i - 1] !== "--prive");
+  const priv = option(args, "--prive");
+  const dirsOf = (l: string) => [join(root, "etalon", l), ...(priv ? [join(priv, "rapports", l)] : [])];
+  const rows = readRows(dirsOf(label));
+  const before = new Map(reference ? readRows(dirsOf(reference)).map((r) => [r.id, r]) : []);
+  const cell = (r: Row, [, get, digits]: (typeof COLUMNS)[number]) => {
+    const old = before.get(r.id);
+    return `${old ? `${get(old).toFixed(digits)}→` : ""}${get(r).toFixed(digits)}`;
+  };
+  const lines = [`| profil | ${COLUMNS.map((c) => c[0]).join(" | ")} |`, `|${"---|".repeat(COLUMNS.length + 1)}`];
+  for (const part of ["prive", "reglage", "a-part"]) {
+    const list = rows.filter((r) => r.part === part);
+    if (!list.length) continue;
+    for (const r of list) lines.push(`| ${r.id} | ${COLUMNS.map((c) => cell(r, c)).join(" | ")} |`);
+    const avg = (src: Row[], get: (r: Row) => number) => src.reduce((s, r) => s + get(r), 0) / Math.max(1, src.length);
+    const olds = list.map((r) => before.get(r.id)).filter((r): r is Row => !!r);
+    lines.push(`| **${part}** | ${COLUMNS.map(([, get, d]) => `**${olds.length ? `${avg(olds, get).toFixed(d)}→` : ""}${avg(list, get).toFixed(d)}**`).join(" | ")} |`);
+  }
+  for (const part of ["titres", "titres-a-part"]) {
+    const read = (l: string) => {
+      const dir = join(root, "etalon", l);
+      return existsSync(dir) ? readdirSync(dir).filter((f) => f.startsWith(`${part}.`)).flatMap((f) => JSON.parse(readFileSync(join(dir, f), "utf8")) as Array<{ hits10: number; hits20: number; total: number; inPool: number; intruders: string[] }>) : [];
+    };
+    const say = (list: ReturnType<typeof read>) => {
+      const sum = (get: (r: (typeof list)[number]) => number) => list.reduce((s, r) => s + get(r), 0) / Math.max(1, list.length);
+      return `${list.length} titres : ${sum((r) => r.hits10).toFixed(2)} conseils dans les 10, ${sum((r) => r.hits20).toFixed(2)} dans les 20 (sur ${sum((r) => r.total).toFixed(1)}, ${sum((r) => r.inPool).toFixed(1)} au vivier), ${sum((r) => r.intruders.length).toFixed(2)} intrus`;
+    };
+    if (read(label).length) lines.push("", `**${part}** — ${reference && read(reference).length ? `avant : ${say(read(reference))} ; après : ` : ""}${say(read(label))}`);
+  }
+  const causes: Record<string, number> = {};
+  for (const r of rows) for (const [k, n] of Object.entries(r.causes)) causes[k] = (causes[k] ?? 0) + n;
+  lines.push("", `Causes : ${Object.entries(causes).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(", ")}`);
+  return lines.join("\n");
+}
