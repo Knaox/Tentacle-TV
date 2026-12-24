@@ -248,8 +248,8 @@ impl Render for NewInvite {
                     )
                     .children(summary.map(|(uses, date)| {
                         div()
-                            .rounded(theme::RADIUS_MD)
-                            .bg(p.surface_2)
+                            .rounded(px(14.0))
+                            .bg(p.fill_subtle)
                             .px(px(12.0))
                             .py(px(10.0))
                             .text_size(px(14.0))

@@ -12,7 +12,7 @@ use tentacle_client::{
     CardModel, CardsAnswerRemote, CardsIntentRemote, Client, Event, HomeRowKind, LibraryAnswer, LibraryEvent,
     LibraryIntent, held_row_view,
 };
-use tentacle_gpui_kit::engine::{self, Resource};
+use tentacle_gpui_kit::engine::{self, QueryKey, Resource};
 use tentacle_gpui_kit::session;
 
 use crate::ask;
@@ -41,12 +41,19 @@ fn target(card: &CardModel) -> &str {
     }
 }
 
+fn wide_key() -> QueryKey {
+    QueryKey::new("home.wide", &())
+}
+
 async fn read(client: Client) -> Result<Vec<CardModel>, tentacle_client::Refused> {
     ask::home_row_cards(client, HomeRowKind::Resume, None).await
 }
 
 impl Resume {
     pub fn new(cx: &mut Context<Self>) -> Self {
+        // Les grands décors déjà lus : un retour à l'accueil ne les redemande pas, et ne passe plus par la
+        // vignette le temps d'un aller-retour.
+        let wide: HashMap<String, String> = engine::recall(&wide_key()).unwrap_or_default();
         Self {
             cards: Resource::mirrored(
                 cx,
@@ -56,8 +63,8 @@ impl Resume {
                 |resume: &mut Self| &mut resume.cards,
                 read,
             ),
-            wide: HashMap::new(),
-            asked: Vec::new(),
+            asked: wide.keys().cloned().collect(),
+            wide,
             frozen: None,
             _subscriptions: [
                 engine::on_event(cx, |resume: &mut Self, event, cx| {
@@ -143,6 +150,7 @@ impl Resume {
                     .into_iter()
                     .filter_map(|card| Some((card.item.id.clone(), card.banner_url?)));
                 resume.wide.extend(found);
+                engine::keep(&wide_key(), resume.wide.clone());
                 cx.notify();
             });
         })

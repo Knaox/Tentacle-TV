@@ -11,6 +11,7 @@ mod selection;
 pub use selection::init;
 
 use std::collections::HashSet;
+use std::time::Duration;
 
 use gpui::{
     AnyView, App, AppContext, Context, Entity, IntoElement, ParentElement, Render, Styled, Subscription, Window, div,
@@ -18,9 +19,14 @@ use gpui::{
 };
 use tentacle_client::{Client, CommunityAnswer, CommunityIntent, Refused, TicketBoard};
 use tentacle_gpui_kit::components::{Button, ButtonVariant, InputEvent, InputState, SearchField};
-use tentacle_gpui_kit::engine::{Loadable, Resource};
-use tentacle_gpui_kit::theme::{self, TextScaleExt};
-use tentacle_gpui_kit::{bench, t};
+use tentacle_gpui_kit::engine::{Loadable, QueryKey, Resource};
+use tentacle_gpui_kit::theme;
+use tentacle_gpui_kit::{bench, page, t};
+
+use crate::pan;
+
+/// Le tableau d'une visite sert à la suivante, qui le relit derrière.
+const FRESH: Duration = Duration::from_secs(2);
 
 /// Les statuts, dans l'ordre des colonnes, et leur nom.
 const STATUSES: [(&str, &str); 4] = [
@@ -76,8 +82,10 @@ impl TicketsBoard {
         Self {
             all,
             search,
-            board: Resource::load(
+            board: Resource::cached(
                 cx,
+                QueryKey::new("admin.tickets", &all),
+                FRESH,
                 |board| &mut board.board,
                 move |client| load(client, all, String::new()),
             ),
@@ -173,22 +181,21 @@ impl Render for TicketsBoard {
         if !cx.has_active_drag() {
             self.dragging = None;
         }
-        // La page : le rail (240), ses marges (32 × 2) et son écart (24) ; l'aide, ses marges (48 × 2).
-        self.card_width = drag::card_width(window, px(if self.all { 328.0 } else { 96.0 }));
+        let room = if self.all {
+            crate::screen::room(window)
+        } else {
+            page::width(window) - px(96.0)
+        };
+        // Page étroite : deux colonnes, puis deux dessous.
+        let across: u16 = if room < px(760.0) { 2 } else { 4 };
+        self.card_width = drag::card_width(room, f32::from(across), pan::BETWEEN);
         let toolbar = div()
-            .mb(px(16.0))
+            .mb(px(20.0))
             .flex()
             .flex_wrap()
             .items_center()
             .gap(px(12.0))
-            .when(!self.all, |bar| {
-                bar.child(
-                    div()
-                        .text_scale(theme::HEADING_3)
-                        .text_color(p.text_primary)
-                        .child(t!("tickets:myTickets")),
-                )
-            })
+            .when(!self.all, |bar| bar.child(crate::pan::heading(t!("tickets:myTickets"))))
             .child(div().w(px(288.0)).child(SearchField::new(&self.search)))
             .child(div().flex_1())
             .when(!self.all, |bar| {
@@ -233,7 +240,9 @@ impl Render for TicketsBoard {
             Loadable::Ready(board) => Some(board),
             _ => None,
         };
-        let mut columns = div().flex().gap(px(12.0));
+        // Une colonne pleine défile pour elle-même : la page garde ses quatre titres à l'écran.
+        let tallest = (page::height(window) - px(290.0)).max(px(360.0));
+        let mut columns = pan::columns(across);
         for (status, label) in STATUSES {
             // `None` : en attente ; une colonne absente de la réponse : vide.
             let tickets = ready.map(|board| {
@@ -243,8 +252,25 @@ impl Render for TicketsBoard {
                     .find(|column| column.status == status)
                     .map_or(&[][..], |column| column.tickets.as_slice())
             });
-            columns = columns.child(board::column(self, tickets, status, label, cx).max_h(px(630.0)));
+            columns = columns.child(board::column(self, tickets, status, label, cx).max_h(tallest));
         }
+        // Le cycle de vie, dit une fois, sous le tableau.
+        let cycle = format!(
+            "{} : {}. {} : {}.",
+            t!("tickets:statusResolved"),
+            lower_first(&t!("tickets:resolvedAutoClose")),
+            t!("tickets:statusClosed"),
+            lower_first(&t!("tickets:closedAutoHide")),
+        );
         body.child(columns)
+            .child(pan::hint(cycle).text_size(px(13.0)).mt(px(16.0)))
     }
+}
+
+fn lower_first(text: &str) -> String {
+    let mut chars = text.chars();
+    chars
+        .next()
+        .map(|first| first.to_lowercase().chain(chars).collect())
+        .unwrap_or_default()
 }

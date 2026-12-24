@@ -49,7 +49,7 @@ impl PlayerStage {
                             .occlude()
                             .on_click(cx.listener(|stage, _, _, cx| stage.leave(cx))),
                     )
-                    .child(heading(&self.film.heading, window, cx))
+                    .child(heading(&self.film.heading, window))
                     // À la suite du titre : à droite, les avatars d'un groupe la couvriraient.
                     .children(view.local.then(local_mark)),
             )

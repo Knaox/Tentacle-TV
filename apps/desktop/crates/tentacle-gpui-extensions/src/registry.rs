@@ -24,7 +24,7 @@ use crate::ask::{self, ViewAddress};
 use crate::host::PageHost;
 use crate::registry_state::{ListState, Mount};
 use crate::stack::StackKind;
-use crate::{cache, media, nav, sheet};
+use crate::{address, cache, media, nav, sheet, slots};
 
 /// Relire la liste des pages (une extension installée, allumée, éteinte, mise à jour, retirée ;
 /// le serveur revenu) — l'administration la lance sans dépendre de cette crate.
@@ -106,6 +106,7 @@ fn on_session(cx: &mut App) {
     sheet::close_all(cx);
     cache::clear(cx);
     media::sources::forget(cx);
+    slots::forget(cx);
     let pages = cx.global_mut::<Pages>();
     pages.session = now.clone();
     pages.list.clear();
@@ -144,6 +145,7 @@ pub fn refresh(cx: &mut App) {
         cx.update(|cx| {
             if settle(cx, serial, list) {
                 nav::show(cx, &entries);
+                slots::refresh(cx);
             }
         });
     })
@@ -202,14 +204,26 @@ pub fn may_say_missing(cx: &App) -> bool {
         .is_none_or(|pages| pages.state.may_say_missing())
 }
 
-/// La vue qui sert ce `nav` (sa requête, s'il en porte une, est l'état initial de la vue).
-pub fn address_of(nav: &str, cx: &App) -> Option<ViewAddress> {
+/// La vue qui sert ce `nav`, et si c'est une page EMPILÉE par un geste ; la requête du `nav` est l'état de la vue.
+pub fn address_of(nav: &str, cx: &App) -> Option<(ViewAddress, bool)> {
     let route = Route::parse(nav);
-    let pages = cx.try_global::<Pages>()?;
-    let page = pages.list.iter().find(|page| page.nav == route.path)?;
-    Some(ViewAddress {
-        plugin_id: page.plugin_id.clone(),
-        path: page.view.clone(),
-        state: route.query.into_iter().collect(),
-    })
+    let page = page_at(&route.path, cx)?;
+    let (path, state, stacked) = address::read(&route, &page.view);
+    Some((
+        ViewAddress {
+            plugin_id: page.plugin_id.clone(),
+            path,
+            state,
+        },
+        stacked,
+    ))
+}
+
+fn page_at<'a>(path: &str, cx: &'a App) -> Option<&'a ViewPage> {
+    cx.try_global::<Pages>()?.list.iter().find(|page| page.nav == path)
+}
+
+/// La vue de l'entrée elle-même.
+pub fn entry_view(path: &str, cx: &App) -> Option<String> {
+    page_at(path, cx).map(|page| page.view.clone())
 }

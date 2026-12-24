@@ -14,9 +14,9 @@ mod tested;
 use gpui::{AnyView, App, AppContext, Context, Entity, IntoElement, ParentElement, Render, Window, div, px};
 use serde_json::Value;
 use tentacle_client::{AdminAnswer, AdminCallMethod, AdminIntent, Client, Refused};
-use tentacle_gpui_kit::components::{Button, ButtonVariant, InputEvent, InputState, skeleton};
-use tentacle_gpui_kit::engine::{Loadable, Resource};
-use tentacle_gpui_kit::{bench, t, theme};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, InputEvent, InputState, skeleton};
+use tentacle_gpui_kit::engine::{Loadable, QueryKey, Resource};
+use tentacle_gpui_kit::{bench, t};
 
 use crate::kit::{self, Header, Tone};
 
@@ -35,8 +35,8 @@ pub struct RemotePage {
     jellyfin_public: Entity<InputState>,
     /// La lecture directe telle que le formulaire la règle (`None` : celle du serveur).
     enabled: Option<bool>,
-    /// Les champs ont reçu les valeurs du serveur.
-    filled: bool,
+    /// Les réglages du serveur que montrent les champs ; d'autres, relus depuis, les remplacent.
+    filled: Option<([String; 3], bool)>,
     tested: Option<Value>,
     failure: bool,
     busy: Option<&'static str>,
@@ -93,12 +93,12 @@ impl RemotePage {
             state
         };
         Self {
-            data: Resource::load(cx, |page| &mut page.data, load),
+            data: Resource::remembered(cx, QueryKey::new("admin.remote", &()), |page| &mut page.data, load),
             public_url: field("https://tentacle.example.com", window, cx),
             private_url: field("http://192.168.1.50:8096", window, cx),
             jellyfin_public: field("https://jellyfin.example.com", window, cx),
             enabled: None,
-            filled: false,
+            filled: None,
             tested: None,
             failure: false,
             busy: None,
@@ -109,26 +109,26 @@ impl RemotePage {
     }
 
     pub(super) fn reload(&mut self, cx: &mut Context<Self>) {
-        self.filled = false;
         self.data.reload(cx, |page| &mut page.data, load);
     }
 
-    /// Les champs prennent les valeurs du serveur, une fois par lecture.
+    /// Les champs prennent les valeurs du serveur, à l'arrivée et quand elles changent.
     fn fill(&mut self, data: &RemoteData, window: &mut Window, cx: &mut Context<Self>) {
-        if self.filled {
+        let served = (
+            [
+                text(&data.public, "/publicUrl").to_owned(),
+                text(&data.direct, "/privateUrl").to_owned(),
+                text(&data.direct, "/publicUrl").to_owned(),
+            ],
+            data.direct.get("enabled") == Some(&Value::Bool(true)),
+        );
+        if self.filled.as_ref() == Some(&served) {
             return;
         }
-        self.filled = true;
+        self.filled = Some(served.clone());
         self.enabled = None;
-        let values = [
-            (self.public_url.clone(), text(&data.public, "/publicUrl").to_owned()),
-            (self.private_url.clone(), text(&data.direct, "/privateUrl").to_owned()),
-            (
-                self.jellyfin_public.clone(),
-                text(&data.direct, "/publicUrl").to_owned(),
-            ),
-        ];
-        for (state, value) in values {
+        let fields = [&self.public_url, &self.private_url, &self.jellyfin_public];
+        for (state, value) in fields.into_iter().cloned().zip(served.0) {
             state.update(cx, |state, cx| state.set_value(value, window, cx));
         }
     }
@@ -138,7 +138,7 @@ impl Render for RemotePage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let header = Header::new(t!("remoteAccess:pageTitle"))
             .description(t!("remoteAccess:pageDescription"))
-            .render();
+            .render(window);
         let body = match (self.data.get().cloned(), self.data.state()) {
             (Some(data), _) => {
                 self.fill(&data, window, cx);
@@ -150,10 +150,11 @@ impl Render for RemotePage {
             }
             (None, Loadable::Failed(_)) => kit::notice(Tone::Error, None, t!("adminServices:loadError")).child(
                 Button::new("remote-retry", t!("common:retry"))
+                    .size(ButtonSize::Small)
                     .variant(ButtonVariant::Soft)
                     .on_click(cx.listener(|page, _, _, cx| page.reload(cx))),
             ),
-            _ => div().child(skeleton("remote-wait", px(1080.0), px(320.0), theme::RADIUS_2XL)),
+            _ => div().child(skeleton("remote-wait", px(620.0), px(320.0), px(18.0))),
         };
         div()
             .children(bench::probe("admin.remoteAccess"))

@@ -9,10 +9,11 @@
 use std::cell::Cell;
 use std::collections::BTreeMap;
 
-use gpui::{Action, App, AppContext, WeakEntity};
+use gpui::{Action, App, AppContext, Pixels, WeakEntity, Window, px};
 use serde::Deserialize;
 use tentacle_client::ViewWidth;
 use tentacle_gpui_kit::components::modal;
+use tentacle_gpui_kit::{route, theme};
 
 use crate::ask::ViewAddress;
 use crate::pane::Pane;
@@ -44,6 +45,18 @@ pub struct OpenSheet {
     pub path: String,
     #[serde(default)]
     pub params: BTreeMap<String, String>,
+}
+
+/// La hauteur qu'une feuille peut prendre, où elle défile en elle-même : celle du cadre de la page, 40 de marge en haut
+/// et en bas (`modal::open_in_page`) ; ailleurs, la fenêtre (64 de marge).
+pub(crate) fn sheet_room(window: &Window, cx: &App) -> Pixels {
+    let height = window.viewport_size().height;
+    let room = if route::chrome(cx) == route::Chrome::Shell {
+        height - theme::TOPNAV_HEIGHT - px(80.0)
+    } else {
+        height - px(64.0)
+    };
+    room.max(px(240.0))
 }
 
 pub(crate) fn init(cx: &mut App) {

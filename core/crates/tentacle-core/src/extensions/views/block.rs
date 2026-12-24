@@ -10,8 +10,8 @@ use super::field::{FILTER_KINDS, LINE_KINDS, read_field, read_fields_all};
 use super::item::{read_calendar_event, read_empty, read_items, read_slide, read_total};
 use super::media::ReadContext;
 use super::model_nodes::{
-    ViewAlign, ViewCalendarMode, ViewCell, ViewColumn, ViewFact, ViewFilterSection, ViewNode, ViewRow, ViewStat,
-    ViewStep, ViewStepState,
+    ViewAlign, ViewCalendarMode, ViewCell, ViewColumn, ViewFact, ViewFilterSection, ViewFiltersLook, ViewNode, ViewRow,
+    ViewStat, ViewStep, ViewStepState,
 };
 use super::read::{
     get, read_align, read_badge, read_enum, read_id, read_key, read_line, read_list, read_paragraphs, read_tone, record,
@@ -94,6 +94,11 @@ pub fn read_filters(v: &Value, context: &ReadContext) -> Option<ViewNode> {
         result_count: read_total(get(v, "resultCount")),
         live: !matches!(get(v, "live"), Some(Value::Bool(false))),
         align: read_align(get(v, "align")),
+        look: match get(v, "look").and_then(Value::as_str) {
+            Some("panel") => Some(ViewFiltersLook::Panel),
+            Some("chips") => Some(ViewFiltersLook::Chips),
+            _ => None,
+        },
     })
 }
 

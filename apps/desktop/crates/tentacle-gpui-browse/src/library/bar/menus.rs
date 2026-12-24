@@ -127,15 +127,16 @@ impl BrowseBar {
                     .line_height(px(19.5))
                     .font_weight(WEIGHT_SEMIBOLD)
                     .text_color(p.text_secondary)
-                    .child(i18n::tr_with(
+                    // Rien tant que la grille n'a pas répondu : « 0 titre » mentirait.
+                    .children(self.total.map(|total| {
                         // Un filtre posé : « 17 résultats » (`ResultCount`), sinon « 22 titres ».
-                        if self.narrowed {
+                        let key = if self.narrowed {
                             "common:resultCount"
                         } else {
                             "library:titles"
-                        },
-                        &[("count", self.total.to_string())],
-                    )),
+                        };
+                        i18n::tr_with(key, &[("count", total.to_string())])
+                    })),
             )
             .child(anchored_menu(
                 "library.sort.menu",

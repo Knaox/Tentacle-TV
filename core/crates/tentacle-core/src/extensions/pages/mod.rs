@@ -18,6 +18,7 @@ pub mod progress;
 pub mod prune;
 pub mod registry;
 pub mod request;
+pub mod slots;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
@@ -63,6 +64,14 @@ pub enum ViewsIntent {
         platform: String,
         key: String,
         pin: bool,
+    },
+    /// Les emplacements qu'une extension déclare hors de ses pages (accueil, fiche, recherche).
+    ViewSlots {
+        lang: String,
+    },
+    /// Les compteurs des lignes de navigation d'extension, du moment.
+    ViewBadges {
+        lang: String,
     },
     /// Lit une vue, une fois.
     ViewOpen {
@@ -158,6 +167,8 @@ pub enum ViewsAnswer {
     ViewPages(Vec<ViewPage>),
     ViewNav(Vec<nav::NavEntry>),
     ViewNavPin(Vec<nav::NavEntry>),
+    ViewSlots(Vec<slots::SlotEntry>),
+    ViewBadges(Vec<slots::NavBadge>),
     ViewOpen(Box<ViewDocument>),
     ViewWatch(WatchedView),
     ViewRestate(Box<ViewDocument>),
@@ -219,6 +230,8 @@ pub async fn handle(context: &CoreContext, intent: ViewsIntent) -> Result<ViewsA
             key,
             pin,
         } => ViewsAnswer::ViewNavPin(nav::pin(context, &lang, &platform, &key, pin).await?),
+        ViewsIntent::ViewSlots { lang } => ViewsAnswer::ViewSlots(slots::entries(context, &lang).await?),
+        ViewsIntent::ViewBadges { lang } => ViewsAnswer::ViewBadges(slots::badges(context, &lang).await?),
         ViewsIntent::ViewOpen {
             plugin_id,
             path,

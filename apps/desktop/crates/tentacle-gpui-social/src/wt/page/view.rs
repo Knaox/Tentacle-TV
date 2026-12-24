@@ -5,6 +5,7 @@ use gpui::{
 };
 use tentacle_client::{WatchTogetherIntent, WtRoomState, WtSessionView, WtTransport};
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, TitleSize, title};
+use tentacle_gpui_kit::title_logo::film_title;
 use tentacle_gpui_kit::{Icon, bench, page, route, t, theme};
 
 use super::super::hall::{Inks, Screen, hall, plan, seat};
@@ -147,6 +148,9 @@ impl HallPage {
             (None, Some(_)) => "…".to_owned(),
             (_, None) => t!("watchTogether:hallNoProgram"),
         };
+        let logo = program
+            .filter(|_| room.item_id.is_some())
+            .and_then(|program| program.logo.as_deref());
         let line = program
             .filter(|program| room.item_id.is_some() && !program.line.is_empty())
             .map(|program| {
@@ -208,7 +212,16 @@ impl HallPage {
                     })),
             );
         div()
-            .child(title(name, TitleSize::D1).max_width(wide).lines(2))
+            .child(
+                film_title(
+                    "wt-hall",
+                    name.clone(),
+                    logo,
+                    title(name, TitleSize::D1).max_width(wide).lines(2),
+                )
+                .like(TitleSize::D1)
+                .room(wide),
+            )
             .children(line)
             .child(lead(said))
             .child(acts)

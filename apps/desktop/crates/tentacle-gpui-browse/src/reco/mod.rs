@@ -157,7 +157,7 @@ impl RecoPage {
         if self.card.as_ref().is_some_and(|(known, _)| known == &id) {
             return;
         }
-        // La une sans ses faits : la page quittée tient jusqu'à eux (`INSTANTANE.md`).
+        // La une sans ses faits : la page n'est complète qu'avec eux.
         let first = self.card.is_none().then(tentacle_gpui_kit::activity::first_load);
         let client = engine::client(cx);
         cx.spawn(async move |page, cx| {

@@ -4,6 +4,7 @@ use std::time::Duration;
 use gpui::{
     Animation, AnimationExt, Div, ElementId, IntoElement, Rgba, Transformation, div, percentage, prelude::*, px,
 };
+use tentacle_gpui_kit::i18n::{self, Lang};
 use tentacle_gpui_kit::wheel::HorizontalTrack;
 use tentacle_gpui_kit::{Icon, icon};
 
@@ -33,6 +34,31 @@ pub fn paragraphs(text: &str, gap: f32, clamp: Option<usize>) -> Div {
         }
     }
     column
+}
+
+/// Un nombre écrit par l'extension (« 6.3 »), dans la langue de l'app (« 6,3 »). PUR.
+pub fn decimal(number: &str) -> String {
+    match i18n::current_lang() {
+        Lang::Fr => number.replace('.', ","),
+        Lang::En => number.to_owned(),
+    }
+}
+
+/// La première lettre en capitale (« décembre 2026 » en tête de page). PUR.
+pub fn capital(text: &str) -> String {
+    let mut letters = text.chars();
+    letters
+        .next()
+        .map_or_else(String::new, |first| first.to_uppercase().chain(letters).collect())
+}
+
+/// Une part de 0 à 1 en pourcentage entier, dans la langue de l'app (« 72 % », « 72% »).
+pub fn percent(share: f64) -> String {
+    let whole = (share.clamp(0.0, 1.0) * 100.0).floor();
+    match i18n::current_lang() {
+        Lang::Fr => format!("{whole:.0}\u{202f}%"),
+        Lang::En => format!("{whole:.0}%"),
+    }
 }
 
 /// La PISTE d'une rangée horizontale (une rangée de cases) : elle défile de côté par la piste du

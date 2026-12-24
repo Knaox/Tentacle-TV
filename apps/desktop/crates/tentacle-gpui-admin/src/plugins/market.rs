@@ -2,23 +2,24 @@
 //! par plugin publié — tuile, nom, auteur et version, pastilles (officiel ou source, installé
 //! ou mise à jour, catégorie), description, mots-clés ; « Installer », sinon son état.
 use gpui::{
-    Context, Div, FontWeight, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div,
-    prelude::FluentBuilder, px,
+    Context, Div, FontWeight, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled,
+    Window, div, prelude::FluentBuilder, px,
 };
 use serde_json::Value;
-use tentacle_gpui_kit::components::{Button, ButtonVariant, tip};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, tip};
 use tentacle_gpui_kit::{Icon, t, theme};
 
 use super::installed::grid;
 use super::sources::plain_pill;
 use super::{PluginsData, PluginsPage, flag, text};
 use crate::kit::{self, Tone};
+use crate::pan;
+use crate::screen::narrow;
 
 const VISIBLE_TAGS: usize = 3;
 
 impl PluginsPage {
-    pub(super) fn market_tab(&self, data: &PluginsData, cx: &mut Context<Self>) -> Div {
-        let p = theme::palette();
+    pub(super) fn market_tab(&self, data: &PluginsData, window: &Window, cx: &mut Context<Self>) -> Div {
         if data.market.is_empty() {
             let active = data.sources.iter().any(|source| flag(source, "enabled"));
             let (title, hint) = if active {
@@ -29,26 +30,12 @@ impl PluginsPage {
             } else {
                 ("adminPlugins:noActiveSource", "adminPlugins:noActiveSourceHint")
             };
-            return div()
-                .py(px(64.0))
-                .flex()
-                .flex_col()
-                .items_center()
-                .text_center()
-                .child(
-                    div()
-                        .text_size(px(20.0))
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(p.text_primary)
-                        .child(t!(title)),
-                )
-                .child(
-                    div()
-                        .mt(px(8.0))
-                        .text_size(px(14.0))
-                        .text_color(p.text_tertiary)
-                        .child(t!(hint)),
-                );
+            return pan::pan().child(crate::empty::empty_with_icon(
+                Icon::Storefront,
+                t!(title),
+                t!(hint),
+                None,
+            ));
         }
         let query = self.market_query.read(cx).value().to_string();
         let shown = super::catalog::shown(&data.market, self.category.as_deref(), &query);
@@ -59,20 +46,17 @@ impl PluginsPage {
             } else {
                 t!("adminPlugins:noResultsFor", query = query.trim().to_owned())
             };
-            return div().child(toolbar).child(
-                div()
-                    .py(px(48.0))
-                    .text_center()
-                    .text_size(px(14.0))
-                    .text_color(p.text_tertiary)
-                    .child(said),
-            );
+            return div()
+                .child(toolbar)
+                .child(pan::pan().py(px(40.0)).text_center().child(pan::hint(said)));
         }
         let cards = shown
             .into_iter()
             .map(|index| self.market_card(index, &data.market[index], cx).into_any_element())
             .collect();
-        div().child(toolbar).child(grid(cards, 3))
+        div()
+            .child(toolbar)
+            .child(grid(cards, if narrow(window) { 1 } else { 2 }))
     }
 
     fn market_card(&self, index: usize, entry: &Value, cx: &mut Context<Self>) -> Div {
@@ -134,7 +118,7 @@ impl PluginsPage {
                     "adminPlugins:requiresServer",
                     version = text(entry, "minAppVersion").to_owned()
                 ),
-                false,
+                true,
             )
             .into_any_element()
         } else if installed && !update {
@@ -144,7 +128,7 @@ impl PluginsPage {
                     "adminPlugins:installedVersion",
                     version = text(entry, "installedVersion").to_owned()
                 ),
-                false,
+                true,
             )
             .into_any_element()
         } else if installed {
@@ -160,7 +144,8 @@ impl PluginsPage {
                     "adminPlugins:install"
                 }),
             )
-            .variant(ButtonVariant::Accent)
+            .size(ButtonSize::Small)
+            .variant(ButtonVariant::Solid)
             .icon(Icon::DownloadSimple)
             .disabled(self.busy.is_some())
             .on_click(cx.listener(move |page, _, _, cx| page.install(&target, cx)))
@@ -168,7 +153,7 @@ impl PluginsPage {
         };
         let opened = entry.clone();
         let details = Button::new(("plugin-details", index), t!("adminPlugins:details"))
-            .icon(Icon::Info)
+            .size(ButtonSize::Small)
             .variant(ButtonVariant::Soft)
             .on_click(cx.listener(move |page, _, _, cx| page.open_details(&opened, cx)));
         kit_card()
@@ -192,8 +177,9 @@ impl PluginsPage {
                                 div()
                                     .id(("market-name", index))
                                     .truncate()
-                                    .text_size(px(16.0))
-                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .text_size(px(18.0))
+                                    .line_height(px(26.0))
+                                    .font_weight(FontWeight::BOLD)
                                     .text_color(p.text_primary)
                                     .tooltip(tip(super::market_name(entry)))
                                     .child(super::market_name(entry)),
@@ -202,7 +188,7 @@ impl PluginsPage {
                                 div()
                                     .mt(px(2.0))
                                     .truncate()
-                                    .text_size(px(12.0))
+                                    .text_size(px(13.0))
                                     .text_color(p.text_tertiary)
                                     .child(format!("{byline} · v{}", text(entry, "version"))),
                             ),
@@ -214,7 +200,7 @@ impl PluginsPage {
                     .mt(px(12.0))
                     .flex_1()
                     .text_size(px(14.0))
-                    .line_height(px(22.75))
+                    .line_height(px(20.0))
                     .text_color(p.text_tertiary)
                     .line_clamp(3)
                     .text_ellipsis()
@@ -229,17 +215,14 @@ impl PluginsPage {
                     div()
                         .mt(px(8.0))
                         .truncate()
-                        .text_size(px(12.0))
+                        .text_size(px(13.0))
                         .text_color(p.text_quaternary)
                         .child(line),
                 )
             })
             .child(
                 div()
-                    .mt(px(16.0))
-                    .pt(px(16.0))
-                    .border_t_1()
-                    .border_color(p.border_subtle)
+                    .mt(px(18.0))
                     .flex()
                     .items_center()
                     .gap(px(8.0))
@@ -249,7 +232,6 @@ impl PluginsPage {
     }
 }
 
-/// `ui-panel flex flex-col p-5`.
 fn kit_card() -> Div {
-    tentacle_gpui_kit::components::panel().p(px(20.0)).flex().flex_col()
+    pan::pan().h_full().p(px(24.0)).flex().flex_col()
 }

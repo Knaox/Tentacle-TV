@@ -1,13 +1,51 @@
-//! QUAND la page d'arrivée se montre (`pageSettled.ts` du web) : ses données là, puis ses images à l'écran.
-//! COMMENT elle arrive : `transition.rs`.
+//! OÙ EN EST la page d'arrivée (`pageSettled.ts` du web) : ses données là, puis ses images à l'écran. Elle est déjà
+//! montrée : ce verdict dit quand elle est complète (la barre d'attente, le rideau d'un profil, le banc), il ne la
+//! retient plus. COMMENT elle arrive : `transition.rs`.
 use std::time::{Duration, Instant};
 
-/// Le plus long qu'une page quittée attend les DONNÉES de la suivante.
+/// Au-delà, les DONNÉES de la page sont tenues pour ce qu'elle a.
 pub const PAGE_HOLD_DATA: Duration = Duration::from_millis(1000);
-/// Le plus long qu'elle attend ensuite ses IMAGES à l'écran.
+/// Au-delà, ensuite, ses IMAGES à l'écran.
 pub const PAGE_HOLD_IMAGES: Duration = Duration::from_millis(300);
 /// Images de suite sans requête avant de croire les données complètes.
 pub const QUIET_FRAMES: u32 = 2;
+/// Rien n'attend une page au-delà (`HOLD_GUARD_MS` du web) : ni une page qui ne dit jamais qu'elle est prête, ni une
+/// demande sans fin.
+const GUARD: Duration = Duration::from_millis(1500);
+/// Les premières images d'une page : ce qui y paraît était déjà là, aucune image ne s'y fond.
+const POSED_FRAMES: u32 = 2;
+
+/// La page d'arrivée, montrée, qui finit de se remplir.
+#[derive(Clone, Copy, Debug)]
+pub struct Arriving {
+    pub since: Instant,
+    frames: u32,
+    pub settle: SettleState,
+}
+
+impl Arriving {
+    pub fn new(now: Instant) -> Self {
+        Self {
+            since: now,
+            frames: 0,
+            settle: SettleState::new(now),
+        }
+    }
+
+    /// Une image de plus. `claimed` : ce que la page dit elle-même, quand elle en sait plus que nous. Rend vrai
+    /// quand elle est complète.
+    pub fn advance(&mut self, now: Instant, queries: usize, images: usize, claimed: Option<bool>) -> bool {
+        self.frames += 1;
+        self.settle.advance(now, queries, images);
+        claimed.unwrap_or(self.settle.settled) || now - self.since >= GUARD
+    }
+
+    /// Une page déjà vue est entière à ses premières images : ses affiches y sont posées, sans fondu.
+    pub fn posed(&self) -> bool {
+        self.frames <= POSED_FRAMES
+    }
+}
+
 /// `SettleState` de `pageSettled.ts`.
 #[derive(Clone, Copy, Debug)]
 pub struct SettleState {
@@ -102,6 +140,16 @@ mod tests {
         assert!(!state.settled, "née, pas encore dessinée");
         state.advance(t0 + Duration::from_millis(8), 0, 0);
         assert!(state.settled);
+    }
+
+    #[test]
+    fn une_page_qui_parle_d_elle_meme_est_crue_mais_pas_pour_toujours() {
+        let t0 = Instant::now();
+        let mut page = Arriving::new(t0);
+        assert!(!page.advance(t0, 0, 0, Some(false)));
+        assert!(!page.advance(t0 + Duration::from_millis(500), 0, 0, Some(false)));
+        assert!(page.advance(t0 + Duration::from_millis(1500), 0, 0, Some(false)));
+        assert!(Arriving::new(t0).advance(t0, 4, 9, Some(true)));
     }
 
     #[test]

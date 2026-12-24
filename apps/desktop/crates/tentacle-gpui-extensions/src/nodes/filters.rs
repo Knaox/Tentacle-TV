@@ -7,8 +7,8 @@
 //!   « Voir N résultats » applique tout d'un coup.
 use gpui::{AnyElement, Context, Div, div, prelude::*, px};
 use tentacle_client::{ViewFieldKind, ViewFilterSection};
-use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
-use tentacle_gpui_kit::theme::{self, WEIGHT_BOLD, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
+use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant, Chip, TitleSize, title};
+use tentacle_gpui_kit::theme::{self, WEIGHT_MEDIUM, WEIGHT_SEMIBOLD};
 use tentacle_gpui_kit::{Icon, bench, icon, t};
 
 use crate::fields::{FieldLayout, is_posed};
@@ -19,7 +19,7 @@ use crate::{filter_sheet, look};
 
 /// La portée d'une section : la place du nœud, son rang et les clés de ses champs — deux onglets
 /// qui posent des filtres au même endroit de la vue ne se prêtent pas leurs saisies.
-fn section_scope(key: &str, index: usize, section: &ViewFilterSection) -> String {
+pub(crate) fn section_scope(key: &str, index: usize, section: &ViewFilterSection) -> String {
     let keys: Vec<&str> = section.fields.iter().map(|field| field.key.as_str()).collect();
     format!("filters:{key}:{index}:{}", keys.join(","))
 }
@@ -66,7 +66,24 @@ impl Pane {
             }
             return bar;
         }
-        // Le panneau : ses sections sont gardées pour la feuille, qui les dessine par ce volet.
+        self.remember_panel(key, sections, result_count);
+        let set = self.filters_set(key, sections, cx);
+        // La puce dit combien de filtres sont posés, et s'allume quand il y en a : un filtre oublié ne se cache pas.
+        let (me, owner) = (cx.entity(), key.to_owned());
+        let button = Chip::new(look::id(key, "filters"), t!("common:advancedFilters"))
+            .icon(Icon::FilterLinesGlyph)
+            .count(set)
+            .on(set > 0)
+            .on_click(move |_, _, cx| filter_sheet::open(me.clone(), owner.clone(), cx));
+        div()
+            .relative()
+            .flex()
+            .children(bench::probe("ext.filters"))
+            .child(button)
+    }
+
+    /// Les sections d'un nœud, gardées pour ce qui les applique ou les dessine à part (la feuille latérale, les puces).
+    pub(super) fn remember_panel(&mut self, key: &str, sections: &[ViewFilterSection], result_count: Option<u32>) {
         self.ui.panels.insert(
             key.to_owned(),
             FilterPanel {
@@ -74,28 +91,6 @@ impl Pane {
                 result_count,
             },
         );
-        let set = self.filters_set(key, sections, cx);
-        // Le bouton dit combien de filtres sont posés, et se teinte quand il y en a : un filtre
-        // oublié ne se cache pas derrière un bouton gris.
-        let label = if set > 0 {
-            format!("{}  {set}", t!("common:advancedFilters"))
-        } else {
-            t!("common:advancedFilters")
-        };
-        let (me, owner) = (cx.entity(), key.to_owned());
-        let button = Button::new(look::id(key, "filters"), label)
-            .icon(Icon::FilterLinesGlyph)
-            .variant(if set > 0 {
-                ButtonVariant::Accent
-            } else {
-                ButtonVariant::Soft
-            })
-            .on_click(move |_, _, cx| filter_sheet::open(me.clone(), owner.clone(), cx));
-        div()
-            .relative()
-            .flex()
-            .children(bench::probe("ext.filters"))
-            .child(button)
     }
 
     /// Combien de sections ont un filtre POSÉ (autre chose que son repos, saisi ou servi).
@@ -218,11 +213,9 @@ impl Pane {
             }
             column = column.child(block);
         }
-        let title = div()
-            .text_size(px(20.0))
-            .font_weight(WEIGHT_BOLD)
-            .text_color(p.text_primary)
-            .child(t!("common:advancedFilters"));
+        let title = title(t!("common:advancedFilters"), TitleSize::D2)
+            .max_width(px(360.0))
+            .color(p.text_primary);
         Some(
             div()
                 .w_full()

@@ -2,7 +2,6 @@
 //! haut de la page, et la transition entre deux pages (`transition`). Une page sans colonne (la
 //! connexion, « Qui regarde ? ») a la fenêtre entière, sous le bandeau des feux.
 use std::collections::HashMap;
-use std::time::Instant;
 
 use gpui::{AnyView, App, Context, Entity, Pixels, Subscription, Window, div, prelude::*, px, relative};
 use tentacle_gpui_kit::paint::ambient::{self, Backdrop};
@@ -13,9 +12,10 @@ use tentacle_gpui_kit::{comeback, images, page, theme};
 use crate::column::Column;
 use crate::page_host::PageHost;
 use crate::page_layers::{PageLayer, column_layer, lights_at, place_for, window_grip};
+use crate::settle::Arriving;
 use crate::transition::Exit;
 
-/// La page quittée, tenue à l'écran puis effacée par-dessus l'arrivée (`navigate.rs`).
+/// La page quittée, qui s'efface par-dessus l'arrivée (`navigate.rs`).
 pub(crate) struct Leaving {
     pub page: Entity<PageHost>,
     /// Elle était une page de la coquille (à droite de la colonne).
@@ -28,8 +28,6 @@ pub(crate) struct Leaving {
     /// Le fond qu'elle avait derrière elle (sa plaque le reprend pendant le fondu).
     pub backdrop: Backdrop,
     pub exit: Exit,
-    /// Depuis quand elle attend l'arrivée.
-    pub since: Instant,
 }
 
 pub struct ShellRoot {
@@ -41,10 +39,11 @@ pub struct ShellRoot {
     pub(crate) page: Entity<PageHost>,
     pub(crate) nav: Entity<Column>,
     pub(crate) leaving: Option<Leaving>,
+    /// La page d'arrivée, déjà montrée, tant qu'elle se remplit (`settle.rs`).
+    pub(crate) arriving: Option<Arriving>,
     /// Le défilement laissé à chaque visite de l'historique (rendu au retour).
     pub(crate) scrolls: HashMap<u64, Pixels>,
-    /// La page d'arrivée est née PENDANT ce rendu : sa première image se fait SANS cache (voir
-    /// `render`).
+    /// La page d'arrivée est née PENDANT ce rendu : sa première image se fait SANS cache (`render`).
     pub(crate) page_born_in_draw: bool,
     /// Où sont posés les feux de macOS.
     lights: gpui::Point<Pixels>,
@@ -90,6 +89,7 @@ impl ShellRoot {
             page,
             nav,
             leaving: None,
+            arriving: None,
             scrolls: HashMap::new(),
             page_born_in_draw: false,
             lights: lights_at(route::chrome(cx)),
@@ -181,16 +181,14 @@ impl Render for ShellRoot {
         // elle, l'arrivée se lirait à travers pendant le fondu). La barre : dessus entre deux pages
         // de la coquille ; AVEC la page quittée vers une page nue ; SOUS la page nue qui s'efface.
         let leaving = self.leaving.as_ref().zip(exit_opacity);
-        let fading = leaving.is_some_and(|(l, _)| matches!(l.exit, Exit::Fading(_)));
+        let fading = leaving.is_some_and(|(_, opacity)| opacity < 1.0);
         // Une page née PENDANT ce rendu (`follow_route`) se dessine une image SANS cache. GPUI ne
         // retient, pour une vue en cache, que les entités consultées pour la PREMIÈRE fois de l'image
         // pendant son rendu (`detect_accessed_entities` : une différence) — or une entité créée est
         // déjà « consultée » (`EntityMap::insert`). Mise en cache dans l'image de sa naissance, la
         // page et tout ce qu'elle a créé manquaient à l'ensemble de son hôte : dès l'image suivante
-        // la fenêtre ne les suivait plus, et leur `cx.notify()` (la réponse du moteur) ne
-        // redessinait RIEN — « Chargement… » pour toujours, la fiche vide en venant de l'accueil
-        // (besoin n° 18 de `comptes`, F-R1). L'image d'après, son premier rendu en cache les voit
-        // toutes.
+        // la fenêtre ne les suivait plus, et leur `cx.notify()` ne redessinait RIEN — « Chargement… »
+        // pour toujours (F-R1). L'image d'après, son premier rendu en cache les voit toutes.
         let page_cached = !std::mem::take(&mut self.page_born_in_draw) || cache_at_birth();
         if !page_cached {
             window.request_animation_frame();
@@ -227,6 +225,7 @@ impl Render for ShellRoot {
                     }));
             let page = PageLayer {
                 host: &leaving.page,
+                // Pas encore entamée (l'image du geste), elle se rejoue de son cache.
                 cached: !fading,
                 place: leaving.place,
                 bleeds: leaving.bled,
@@ -290,7 +289,7 @@ impl Render for ShellRoot {
                 .child(stage)
         };
         // « La page arrive » : la barre fine, si l'arrivée se fait attendre (serveur lent).
-        let root = root.children(crate::route_progress::bar(self.held_since(), window));
+        let root = root.children(crate::route_progress::bar(self.waiting_since(), window));
         // Les calques de racine (lecteur hors des routes, recouvrements), puis l'ouverture (sa nuit est SOUS
         // tout le reste). Le glissé de retour écoute en dernier : il passe avant.
         root.children(layers.into_iter().map(|layer| div().absolute().inset_0().child(layer)))
